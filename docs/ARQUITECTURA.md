@@ -107,6 +107,8 @@ Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `ap
 
 Escenas en `packages/visuals/` que leen el micrófono del computador con la Web Audio API (análisis de frecuencias) y reaccionan al bajo y a los agudos. Usan el mismo contenedor calibrado que los juegos.
 
+**Pensado para que otros diseñen (D-011):** una escena visual no es código suelto sino **datos**: una plantilla (efecto) + recursos (imágenes, video, logos, colores) + parámetros (qué reacciona al bajo, a los agudos, velocidad). Así, más adelante, el Estudio RASTER (Etapa 8) podrá crear escenas sin programar.
+
 ## RASTER ONE (Etapa 6)
 
-El mismo software empaquetado: un mini PC que arranca directo en la pantalla (modo kiosco) o una app para proyectores y televisores con Android. Por eso todo es web desde el inicio.
+Opción A: el mismo software web en un mini PC que arranca directo en la pantalla (modo kiosco). Opción B: **app nativa** para proyectores y televisores con Android, sin Capacitor ni envoltorios web (D-010). El control sigue siendo web en los celulares (QR) en ambos casos. Pendiente antes de la Etapa 6: decidir si la app nativa trae su propio servidor y motor de dibujo, o si se conecta a un servidor RASTER en la red.

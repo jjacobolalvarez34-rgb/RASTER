@@ -68,3 +68,16 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Decisión:** el control guarda su `playerId` en `sessionStorage` (la pestaña) y en `localStorage` (el celular). Al entrar manda el id y si viene de la misma pestaña (`sameTab`). Misma pestaña: siempre recupera el jugador (recarga, reconexión) y reemplaza la conexión vieja. Otra pestaña: solo lo recupera si ese jugador está desconectado; si sigue conectado, entra como jugador nuevo.
 **Por qué:** la prueba de cierre de la Etapa 0 usa "4 celulares o 4 pestañas". Con solo `localStorage`, 4 pestañas del mismo navegador serían el mismo jugador. Con solo `sessionStorage`, un celular que cierra la pestaña y vuelve a escanear perdería su jugador.
 **Alternativas que se descartaron:** solo `localStorage`; solo `sessionStorage`; pedir un PIN o registro (contra "entrar en menos de 10 segundos").
+
+## D-010 — La app de RASTER ONE es nativa
+**Fecha:** 2026-12-01
+**Decisión:** la app para proyectores y televisores con Android (Etapa 6, opción B) será **nativa**, no Capacitor ni otro envoltorio de la web. Ajusta D-001: pantalla, control y servidor siguen siendo web; el control en los celulares sigue siendo web por QR.
+**Por qué:** decisión del dueño del producto (2026-12-01).
+**Pendiente antes de la Etapa 6:** definir si la app nativa trae su propio servidor y dibujo (y cómo reutiliza la lógica de los juegos, hoy en TypeScript) o si se conecta a un servidor RASTER en la red. La lógica de juegos pura y determinista (`packages/games`) y el protocolo (`packages/shared/protocol.ts`) son la referencia para cualquier versión nativa.
+**Alternativas que se descartaron:** Capacitor o envoltorios web para la app.
+
+## D-011 — Los artes los pueden diseñar otros
+**Fecha:** 2026-12-01
+**Decisión:** las escenas de RASTER VISUAL se construyen como **datos** (plantilla de efecto + recursos + parámetros), no como código suelto por escena. Se agrega la Etapa 8, RASTER Estudio, para que bares, marcas y artistas diseñen y suban sus propias artes sin programar.
+**Por qué:** las personas deben poder diseñar sus artes para usarlas; si las escenas se hacen como datos desde la Etapa 4, el Estudio luego es solo un editor encima, sin reescribir nada.
+**Alternativas que se descartaron:** escenas programadas una por una (cada arte nuevo necesitaría un programador).

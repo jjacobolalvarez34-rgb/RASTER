@@ -190,3 +190,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Conectar Estela: (1) en el servidor, que la sala tenga modo `lobby`/`estela` y un evento para empezar partida (por ahora, la pantalla con la barra espaciadora; el panel del operador es de la Etapa 2), con `tick` de Estela en el bucle y una foto propia del juego en `protocol.ts` (líneas, segmentos nuevos por tick, puntajes, fase, eventos); (2) pantalla: dibujar estelas con PixiJS, marcador arriba, cuenta regresiva, "¡Ganó la mesa X!" y podio; (3) control: solo dos botones (izquierda/derecha, media pantalla cada uno) y estado vivo/fuera; (4) e2e: partida de 5 rondas con 4 controles al azar.
+
+## 2026-12-01 — Decisiones de producto: app nativa y Estudio de artes
+**Etapa:** 1 (sin cambios de código)
+**Qué se hizo:**
+- D-010: la app de RASTER ONE será nativa (no Capacitor). Actualizados ROADMAP (Etapa 6) y ARQUITECTURA.
+- D-011: los artes los diseñan otros. Nueva Etapa 8 "RASTER Estudio" en el ROADMAP; ARQUITECTURA (Etapa 4) dice que las escenas visuales se construyen como datos.
+**Qué se probó y cómo salió:**
+- Nada (solo documentación).
+**Problemas o cosas raras:**
+- Queda abierto cómo la app nativa reutiliza la lógica en TypeScript (ver D-010).
+**Decisiones tomadas:**
+- D-010 y D-011.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Igual que la entrada anterior: conectar Estela a servidor, pantalla y control.

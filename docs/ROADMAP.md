@@ -88,7 +88,7 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 **Objetivo:** que el sistema se instale sin ti.
 
 - Opción A: mini PC que arranca directo en RASTER (modo kiosco).
-- Opción B: app para proyectores y televisores con Android.
+- Opción B: **app nativa** para proyectores y televisores con Android (no Capacitor ni envoltorios web). Ver D-010: antes de empezar esta etapa hay que definir cómo comparte la lógica con el servidor en TypeScript.
 - Segundo y tercer juego.
 
 ## Etapa 7 — Mapping 3D (para fachadas y marcas)
@@ -101,6 +101,21 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 - Opcional: calibración automática con luz estructurada (el proyector lanza patrones de rayas y una webcam los lee).
 
 **Prueba de cierre:** mapear una maqueta o un objeto real con al menos 5 caras usando su modelo 3D, con error de borde menor a 1 cm.
+
+---
+
+## Etapa 8 — RASTER Estudio (que otros diseñen sus artes)
+**Objetivo:** que bares, marcas, artistas y VJs creen y suban sus propias artes para proyectarlas, sin programar.
+
+- Subir recursos propios: imágenes, logos, videos, animaciones.
+- Armar escenas con plantillas de efectos (pulso con el bajo, color con los agudos, glitch, partículas) y ajustar parámetros.
+- Vista previa con el simulador de proyección y sobre la superficie calibrada.
+- Importar desde herramientas que ya usan los diseñadores (video, After Effects/Lottie, Blender/glTF para el 3D de la Etapa 7).
+- Programar qué escena va a qué hora.
+
+**Prueba de cierre:** alguien que no programa diseña una escena con su logo y la proyecta en menos de 15 minutos.
+
+Puede adelantarse si el negocio lo pide (por ejemplo, marcas que quieren su logo en la pared); la Etapa 4 ya se construye pensando en esto (D-011).
 
 ---
 
