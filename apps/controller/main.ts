@@ -1,0 +1,271 @@
+// Control en el celular. Solo manda intenciones (D-002): "apreté derecha", "solté derecha".
+
+import './style.css';
+import { io, type Socket } from 'socket.io-client';
+import {
+  SERVER_PORT,
+  SHAPE_NAME,
+  TEAM_COLOR_NAME,
+  TEAM_COLOR_VAR,
+  randomName,
+  type Action,
+  type ClientToServerEvents,
+  type JoinResponse,
+  type Look,
+  type ServerToClientEvents,
+  type Shape,
+} from '@raster/shared';
+import logoUrl from '../../docs/marca/animados/raster-logo-glitch.svg?url';
+import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const viewJoin = $<HTMLFormElement>('view-join');
+const viewPad = $('view-pad');
+const codeField = $('code-field');
+const codeInput = $<HTMLInputElement>('code');
+const nameInput = $<HTMLInputElement>('name');
+const playButton = $<HTMLButtonElement>('play');
+const joinMessage = $('join-message');
+const overlay = $('overlay');
+const overlayText = $('overlay-text');
+const overlayAction = $<HTMLButtonElement>('overlay-action');
+const pingLabel = $('pad-ping');
+
+$<HTMLImageElement>('logo').src = logoUrl;
+$<HTMLLinkElement>('favicon').href = iconUrl;
+
+// ─── Ganchos para pruebas y medición de latencia (tests/e2e) ────────────────
+const debug = {
+  playerId: '',
+  pingMs: null as number | null,
+  /** Cada intención enviada, con Date.now() justo antes de mandarla. */
+  inputs: [] as { action: Action; pressed: boolean; at: number }[],
+};
+(window as unknown as { __raster: typeof debug }).__raster = debug;
+
+// ─── Almacenamiento (puede fallar en modo privado) ──────────────────────────
+const store = {
+  get(kind: 'session' | 'local', key: string): string | null {
+    try {
+      return (kind === 'session' ? sessionStorage : localStorage).getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(kind: 'session' | 'local', key: string, value: string | null): void {
+    try {
+      const s = kind === 'session' ? sessionStorage : localStorage;
+      if (value === null) s.removeItem(key);
+      else s.setItem(key, value);
+    } catch {
+      /* sin almacenamiento: no se podrá recuperar el jugador al recargar */
+    }
+  },
+};
+const playerKey = (code: string) => `raster.player.${code}`;
+
+// ─── Estado ─────────────────────────────────────────────────────────────────
+let roomCode = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase().trim();
+let joined = false;
+const held = new Set<Action>();
+
+const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
+  `${location.protocol}//${location.hostname}:${SERVER_PORT}`,
+  { transports: ['websocket'] },
+);
+
+// ─── Entrar ─────────────────────────────────────────────────────────────────
+codeField.hidden = roomCode.length > 0;
+codeInput.value = roomCode;
+nameInput.value = store.get('local', 'raster.name') ?? '';
+
+$('random-name').addEventListener('click', () => {
+  nameInput.value = randomName();
+});
+
+viewJoin.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!codeField.hidden) roomCode = codeInput.value.toUpperCase().replace(/\s+/g, '');
+  if (!roomCode) {
+    joinMessage.textContent = 'Escribe el código que aparece en la pared.';
+    return;
+  }
+  if (!nameInput.value.trim()) nameInput.value = randomName();
+  join(nameInput.value);
+});
+
+function join(name: string): void {
+  // Id de esta pestaña (recarga) o, si no hay, el último de este celular (volvió a escanear).
+  const sessionId = store.get('session', playerKey(roomCode));
+  const localId = store.get('local', playerKey(roomCode));
+  playButton.disabled = true;
+  joinMessage.textContent = socket.connected ? '' : 'Conectando…';
+
+  socket.timeout(8000).emit(
+    'player:join',
+    { roomCode, name, playerId: sessionId ?? localId ?? undefined, sameTab: sessionId !== null },
+    (err, res) => {
+      playButton.disabled = false;
+      if (err) {
+        joinMessage.textContent = 'No hay conexión con RASTER. Revisa que estés en el mismo wifi.';
+        return;
+      }
+      onJoin(res);
+    },
+  );
+}
+
+function onJoin(res: JoinResponse): void {
+  if (!res.ok) {
+    joined = false;
+    showJoin(
+      res.error === 'room-full'
+        ? 'La sala está llena. Espera a que alguien salga.'
+        : 'No encontramos esa sala. Revisa el código en la pared.',
+    );
+    if (res.error === 'room-not-found') codeField.hidden = false;
+    return;
+  }
+  joined = true;
+  debug.playerId = res.playerId;
+  store.set('session', playerKey(roomCode), res.playerId);
+  store.set('local', playerKey(roomCode), res.playerId);
+  store.set('local', 'raster.name', res.name);
+  showPad(res.name, res.look);
+}
+
+function showJoin(message = ''): void {
+  releaseAll();
+  overlay.hidden = true;
+  viewPad.hidden = true;
+  viewJoin.hidden = false;
+  joinMessage.textContent = message;
+}
+
+// ─── Control ────────────────────────────────────────────────────────────────
+const SHAPE_SVG: Record<Shape, string> = {
+  circle: '<circle r="10"/>',
+  square: '<rect x="-9" y="-9" width="18" height="18"/>',
+  triangle: '<path d="M0-11 10.5 7.5h-21z"/>',
+  diamond: '<path d="M0-11.5 11.5 0 0 11.5-11.5 0z"/>',
+};
+
+function showPad(name: string, look: Look): void {
+  document.documentElement.style.setProperty('--team', `var(${TEAM_COLOR_VAR[look.color]})`);
+  $('pad-name').textContent = name;
+  $('pad-shape').innerHTML = SHAPE_SVG[look.shape];
+  $('pad-look').textContent = `Eres el ${SHAPE_NAME[look.shape]} ${TEAM_COLOR_NAME[look.color].toLowerCase()}`;
+  viewJoin.hidden = true;
+  viewPad.hidden = false;
+  overlay.hidden = true;
+}
+
+function send(action: Action, pressed: boolean): void {
+  if (pressed === held.has(action)) return; // ya estaba así
+  if (pressed) held.add(action);
+  else held.delete(action);
+  document.querySelector(`[data-action="${action}"]`)?.classList.toggle('is-pressed', pressed);
+  if (!joined || !socket.connected) return;
+  debug.inputs.push({ action, pressed, at: Date.now() });
+  if (debug.inputs.length > 500) debug.inputs.splice(0, 250);
+  socket.emit('player:input', { action, pressed });
+  if (pressed) navigator.vibrate?.(12);
+}
+
+function releaseAll(): void {
+  for (const action of [...held]) send(action, false);
+  held.clear();
+  document.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed'));
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
+  const action = button.dataset.action as Action;
+  button.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    send(action, true);
+  });
+  const release = () => send(action, false);
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+}
+
+// Teclado (para probar en el computador): flechas o WASD.
+const KEYS: Record<string, Action> = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
+};
+window.addEventListener('keydown', (e) => {
+  const action = KEYS[e.code];
+  if (!action || viewPad.hidden) return;
+  e.preventDefault();
+  send(action, true);
+});
+window.addEventListener('keyup', (e) => {
+  const action = KEYS[e.code];
+  if (action) send(action, false);
+});
+
+// Si el celular se bloquea o se cambia de app, nadie se queda moviéndose.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAll();
+});
+window.addEventListener('blur', releaseAll);
+window.addEventListener('pagehide', releaseAll);
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ─── Conexión ───────────────────────────────────────────────────────────────
+socket.on('connect', () => {
+  if (joined) {
+    // Volvió la conexión: recuperar el mismo jugador.
+    join(nameInput.value || ($('pad-name').textContent ?? ''));
+  } else if (roomCode && store.get('session', playerKey(roomCode))) {
+    // Recarga de la página: entrar directo, sin pasar por el formulario.
+    join(store.get('local', 'raster.name') ?? '');
+  } else if (joinMessage.textContent === 'Conectando…') {
+    joinMessage.textContent = '';
+  }
+});
+
+socket.on('disconnect', () => {
+  releaseAll();
+  if (joined) {
+    overlayText.textContent = 'Reconectando…';
+    overlayAction.hidden = true;
+    overlay.hidden = false;
+  }
+});
+
+socket.on('player:replaced', () => {
+  joined = false;
+  releaseAll();
+  overlayText.textContent = 'Tu jugador se abrió en otra pestaña o en otro celular.';
+  overlayAction.hidden = false;
+  overlay.hidden = false;
+});
+
+overlayAction.addEventListener('click', () => {
+  overlay.hidden = true;
+  join(nameInput.value || ($('pad-name').textContent ?? ''));
+});
+
+socket.on('room:closed', () => {
+  joined = false;
+  store.set('session', playerKey(roomCode), null);
+  store.set('local', playerKey(roomCode), null);
+  codeField.hidden = false;
+  codeInput.value = '';
+  showJoin('La sala se cerró. Escribe el código nuevo de la pared.');
+});
+
+// Ping cada 2 segundos (PRUEBAS.md: "el control muestra el ping").
+setInterval(() => {
+  if (!socket.connected || !joined) return;
+  const t0 = performance.now();
+  socket.emit('ping', () => {
+    const ms = Math.round(performance.now() - t0);
+    debug.pingMs = ms;
+    pingLabel.textContent = `${ms} ms`;
+  });
+}, 2000);

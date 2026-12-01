@@ -1,0 +1,240 @@
+/* Control en el celular: una mano, de noche, mirando la pared (DISENO.md). */
+@import '../../docs/marca/tokens.css';
+
+:root {
+  --team: var(--raster-white);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font-family: var(--raster-font-mono);
+  font-size: 20px;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.view {
+  min-height: 100%;
+}
+
+/* ─── Entrar ─────────────────────────────────────────────────────────────── */
+
+.join {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 32px 24px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.join-logo {
+  width: 70%;
+  max-width: 300px;
+  align-self: center;
+  margin-bottom: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field input {
+  font: inherit;
+  font-size: 28px;
+  padding: 14px 16px;
+  min-height: 64px;
+  color: var(--raster-white);
+  background: var(--raster-surface);
+  border: 2px solid var(--raster-line);
+  border-radius: 0;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--raster-white);
+}
+
+#code {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-primary,
+.btn-secondary {
+  min-height: 72px;
+  font-size: 24px;
+  font-weight: 700;
+  border-radius: 0;
+}
+
+.btn-primary {
+  min-height: 96px;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 32px;
+  color: var(--raster-black);
+  background: var(--raster-red);
+  border: 0;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+}
+
+.btn-secondary {
+  color: var(--raster-white);
+  background: transparent;
+  border: 2px solid var(--raster-line);
+}
+
+.message {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--raster-red);
+}
+
+/* ─── Control ────────────────────────────────────────────────────────────── */
+
+.pad {
+  /* El color del equipo llena el fondo, oscurecido para no encandilar. */
+  background: color-mix(in srgb, var(--team) 22%, var(--raster-black));
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 16px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+.pad-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 22px;
+}
+
+.pad-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--team);
+}
+
+.pad-shape {
+  width: 28px;
+  height: 28px;
+  fill: var(--team);
+}
+
+.pad-ping {
+  font-size: 16px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.pad-look {
+  margin: 4px 0 0;
+  font-size: 16px;
+  opacity: 0.8;
+}
+
+.dpad {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
+  width: min(100%, 72vh);
+  aspect-ratio: 1;
+  max-height: 100%;
+  margin: auto;
+}
+
+.dir {
+  min-width: 96px;
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.45);
+  border: 3px solid var(--team);
+  border-radius: 24px;
+  color: var(--team);
+  touch-action: none;
+}
+
+.dir svg {
+  width: 55%;
+  height: 55%;
+  fill: currentColor;
+}
+
+.dir.is-pressed {
+  background: var(--team);
+  color: var(--raster-black);
+}
+
+.up {
+  grid-area: 1 / 2;
+}
+.left {
+  grid-area: 2 / 1;
+}
+.right {
+  grid-area: 2 / 3;
+}
+.down {
+  grid-area: 3 / 2;
+}
+
+/* ─── Avisos ─────────────────────────────────────────────────────────────── */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px;
+  text-align: center;
+  font-size: 24px;
+  background: rgb(0 0 0 / 0.85);
+}
+
+.overlay .btn-primary {
+  width: 100%;
+  max-width: 420px;
+}

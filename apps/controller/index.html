@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>RASTER — Control</title>
+  <link rel="icon" id="favicon">
+</head>
+<body>
+  <!-- 1. Entrar: código de sala (si no vino en el QR) y nombre -->
+  <form class="view join" id="view-join" autocomplete="off" novalidate>
+    <img class="join-logo" id="logo" alt="RASTER">
+    <label class="field" id="code-field" hidden>
+      <span>Código de la sala</span>
+      <input id="code" name="code" inputmode="text" autocapitalize="characters" maxlength="4" spellcheck="false" placeholder="K7Q2">
+    </label>
+    <label class="field">
+      <span>Tu nombre</span>
+      <input id="name" name="name" maxlength="14" spellcheck="false" enterkeyhint="go" placeholder="Mesa 4">
+    </label>
+    <button type="button" class="btn-secondary" id="random-name">Nombre al azar</button>
+    <button type="submit" class="btn-primary" id="play">Jugar</button>
+    <p class="message" id="join-message" role="alert"></p>
+  </form>
+
+  <!-- 2. El control -->
+  <section class="view pad" id="view-pad" hidden>
+    <header class="pad-top">
+      <span class="pad-me">
+        <svg class="pad-shape" id="pad-shape" viewBox="-12 -12 24 24" aria-hidden="true"></svg>
+        <span id="pad-name"></span>
+      </span>
+      <span class="pad-ping" id="pad-ping" aria-label="Ping">… ms</span>
+    </header>
+    <p class="pad-look" id="pad-look"></p>
+    <div class="dpad" role="group" aria-label="Flechas">
+      <button class="dir up" data-action="up" aria-label="Arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 16h16z"/></svg></button>
+      <button class="dir left" data-action="left" aria-label="Izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 16 4v16z"/></svg></button>
+      <button class="dir right" data-action="right" aria-label="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12 8 4v16z"/></svg></button>
+      <button class="dir down" data-action="down" aria-label="Abajo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
+    </div>
+  </section>
+
+  <!-- 3. Avisos que tapan todo -->
+  <div class="overlay" id="overlay" hidden>
+    <p id="overlay-text"></p>
+    <button type="button" class="btn-primary" id="overlay-action" hidden>Volver a entrar</button>
+  </div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

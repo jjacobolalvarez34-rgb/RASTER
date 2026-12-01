@@ -1,0 +1,136 @@
+/* Colores y fuentes salen SOLO de la marca (CLAUDE.md). Funciona sin internet. */
+@import '../../docs/marca/tokens.css';
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  overflow: hidden;
+  cursor: none;
+}
+
+body {
+  font-family: var(--raster-font-mono);
+  font-size: 36px; /* mínimo para texto normal en 1920×1080 (DISENO.md) */
+}
+
+/* Escenario de 1920×1080. main.ts lo escala y lo centra (16:9 o 4:3 con bandas negras). */
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+}
+
+/* Zona segura: nada importante a menos del 5 % del borde. */
+.lobby {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 54px 96px;
+  display: grid;
+  grid-template-columns: 1fr 520px;
+  gap: 64px;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+#field-canvas {
+  border: 2px solid var(--raster-line);
+  line-height: 0;
+}
+
+.field-empty {
+  position: absolute;
+  margin: 0;
+  text-align: center;
+  font-size: 56px;
+  line-height: 1.3;
+  color: var(--raster-white);
+}
+
+.join {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  text-align: center;
+}
+
+.join-logo {
+  width: 460px;
+  height: auto;
+}
+
+.join-call {
+  margin: 0;
+  font-weight: 700;
+  font-size: 44px;
+}
+
+.join-qr {
+  width: 360px;
+  height: 360px;
+  background: #fff; /* el QR necesita fondo claro para que cualquier celular lo lea */
+  line-height: 0;
+}
+
+.join-qr svg {
+  width: 100%;
+  height: 100%;
+}
+
+.join-url {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.3;
+}
+
+.join-url span {
+  display: block;
+  font-weight: 700;
+}
+
+.join-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.join-code-label {
+  font-size: 40px;
+}
+
+.join-code-value {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 120px;
+  line-height: 1;
+  color: var(--raster-red); /* RASTER PLAY */
+  letter-spacing: 0.04em;
+}
+
+.status {
+  position: absolute;
+  left: 96px;
+  bottom: 54px;
+  margin: 0;
+  padding: 12px 24px;
+  background: var(--raster-black);
+  border: 2px solid var(--raster-red);
+}
+
+.status[hidden] {
+  display: none;
+}

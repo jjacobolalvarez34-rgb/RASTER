@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RASTER — Pantalla</title>
+  <link rel="icon" id="favicon">
+</head>
+<body>
+  <!-- Escenario fijo de 1920×1080 que se escala a la ventana (ver main.ts).
+       Los tamaños de DISENO.md están pensados para 1920×1080. -->
+  <div id="stage">
+    <main class="lobby">
+      <section class="field" aria-label="Campo de juego">
+        <div id="field-canvas"></div>
+        <p class="field-empty" id="field-empty">Escanea el código<br>y aparece tu punto</p>
+      </section>
+
+      <aside class="join" aria-label="Cómo entrar">
+        <img class="join-logo" id="logo" alt="RASTER">
+        <p class="join-call">Escanea y juega</p>
+        <div class="join-qr" id="qr" data-testid="qr" aria-label="Código QR para entrar"></div>
+        <p class="join-url">o abre <span id="controller-url" data-testid="controller-url">…</span></p>
+        <div class="join-code">
+          <span class="join-code-label">Sala</span>
+          <span class="join-code-value" id="room-code" data-testid="room-code">····</span>
+        </div>
+      </aside>
+    </main>
+
+    <p class="status" id="status" role="status">Conectando con el servidor…</p>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
