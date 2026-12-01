@@ -43,3 +43,9 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Decisión:** el primer juego es Estela (líneas de luz que dejan rastro, dos botones). Diseño en `docs/juegos/ESTELA.md`.
 **Por qué:** se entiende en 5 segundos, se ve muy bien proyectado sobre negro (es la estética de RASTER), funciona de 2 a 6 mesas y es razonable de programar para una demo.
 **Alternativas que se descartaron:** juegos con más controles o con texto (más difíciles en un bar).
+
+## D-006 — Desarrollar sin proyector
+**Fecha:** 2026-12-01
+**Decisión:** todavía no hay proyector. Las etapas 0, 1, 2 y 4 se desarrollan en un monitor o un televisor. Se agregan dos herramientas de vista previa: un **simulador de proyección** en la pantalla (Etapa 1) y la **calibración sobre una foto** (Etapa 3). Las pruebas de cierre de la Etapa 3 y el piloto (Etapa 5) sí requieren un proyector real.
+**Por qué:** lo que más falla al proyectar (textos que no se leen, colores de equipo que se confunden, negros que no son negros) se puede revisar desde el principio sin proyector; y la calibración se puede construir con una foto, dejando solo la verificación final para el equipo real.
+**Alternativas que se descartaron:** comprar proyector antes de empezar (no hace falta hasta la Etapa 3); esperar a tener proyector para pensar en legibilidad (se descubrirían los problemas tarde).

@@ -25,6 +25,7 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 - Primero lo básico: líneas, curvas, choques, huecos, rondas, marcador y ganador.
 - Después los orbes y los modos pareja y fantasmas.
 - Vibración del celular y sonidos cortos.
+- **Simulador de proyección** (vista previa sin proyector): un modo de la pantalla que muestra el juego como se vería proyectado sobre la foto de una pared de bar, con negros grises por la luz ambiente, menos contraste y colores corridos. Sirve para revisar que los textos se lean y que los equipos se distingan antes de tener proyector. Ver D-006.
 
 **Prueba de cierre:** jugarlo con amigos en la casa, proyectado o en un televisor. Si piden "otra", pasa.
 
@@ -41,6 +42,8 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 
 ## Etapa 3 — Calibración y mapping
 **Objetivo:** que la imagen calce en cualquier superficie, aunque el proyector esté torcido. Se hace en tres partes, cada una con su prueba de cierre.
+
+Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto** (una pared o una caja fotografiada en ángulo): se carga la foto, se arrastran los puntos y se ve el contenido calzar encima. Las pruebas de cierre sí requieren un proyector real (uno barato sirve; anotar cuánto retraso agrega). Ver D-006.
 
 ### 3a — Un plano (4 esquinas)
 - Arrastras cada esquina desde el celular del operador y la imagen se deforma para calzar (homografía, `matrix3d`).
