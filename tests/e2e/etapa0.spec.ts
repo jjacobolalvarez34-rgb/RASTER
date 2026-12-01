@@ -1,0 +1,152 @@
+// Etapa 0: pantalla + 4 controles simulados. Revisa entrar, moverse a la vez,
+// reconectar, y mide la latencia del toque a la pantalla.
+
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { DOT_SPEED, type Action, type RoomSnapshot } from '@raster/shared';
+
+const SCREEN = 'http://localhost:5173';
+const CONTROLLER = 'http://localhost:5174';
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+
+interface ScreenDebug {
+  roomCode: string;
+  snapshot: RoomSnapshot | null;
+  velocityChanges: { playerId: string; vx: number; vy: number; at: number }[];
+}
+interface ControllerDebug {
+  playerId: string;
+  pingMs: number | null;
+  inputs: { action: Action; pressed: boolean; at: number }[];
+}
+
+async function openScreen(browser: Browser): Promise<{ page: Page; code: string }> {
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const page = await ctx.newPage();
+  await page.goto(SCREEN);
+  await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/);
+  const code = (await page.getByTestId('room-code').textContent())!;
+  return { page, code };
+}
+
+async function openController(browser: Browser, code: string, name: string): Promise<Page> {
+  const ctx = await browser.newContext(PHONE);
+  const page = await ctx.newPage();
+  await page.goto(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(page, name);
+  return page;
+}
+
+async function joinAs(page: Page, name: string): Promise<void> {
+  await page.getByLabel('Tu nombre').fill(name);
+  await page.getByRole('button', { name: 'Jugar' }).click();
+  await expect(page.getByRole('group', { name: 'Flechas' })).toBeVisible();
+}
+
+const screenDebug = (page: Page) => page.evaluate(() => (window as unknown as { __raster: ScreenDebug }).__raster);
+const controllerDebug = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __raster: ControllerDebug }).__raster);
+
+async function players(screen: Page) {
+  return (await screenDebug(screen)).snapshot?.players ?? [];
+}
+
+test('4 controles entran, se mueven a la vez, se reconectan y la latencia es baja', async ({ browser }) => {
+  const { page: screen, code } = await openScreen(browser);
+  await expect(screen.getByTestId('qr').locator('svg')).toBeVisible();
+  await expect(screen.getByTestId('controller-url')).toHaveText(/:5174$/);
+
+  // ─── Entran 4 ───
+  const pads: Page[] = [];
+  for (let i = 1; i <= 4; i++) pads.push(await openController(browser, code, `Mesa ${i}`));
+  await expect.poll(async () => (await players(screen)).length).toBe(4);
+  const list = await players(screen);
+  expect(list.map((p) => p.name)).toEqual(['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4']);
+  expect(new Set(list.map((p) => p.look.color)).size).toBe(4);
+  expect(new Set(list.map((p) => p.look.shape)).size).toBe(4);
+  await expect(screen.locator('#field-empty')).toBeHidden();
+
+  // El control muestra quién eres y el ping.
+  await expect(pads[0]!.getByText('Eres el círculo rojo')).toBeVisible();
+  await expect.poll(async () => (await controllerDebug(pads[0]!)).pingMs, { timeout: 5000 }).not.toBeNull();
+
+  // ─── Los 4 se mueven a la derecha a la vez (3 con teclado, 1 tocando el botón) ───
+  const before = new Map((await players(screen)).map((p) => [p.name, p.x]));
+  const right = pads[3]!.getByRole('button', { name: 'Derecha' });
+  const box = (await right.boundingBox())!;
+  await Promise.all([
+    ...pads.slice(0, 3).map((p) => p.keyboard.down('ArrowRight')),
+    pads[3]!.mouse.move(box.x + box.width / 2, box.y + box.height / 2).then(() => pads[3]!.mouse.down()),
+  ]);
+  await screen.waitForTimeout(400);
+  await Promise.all([
+    ...pads.slice(0, 3).map((p) => p.keyboard.up('ArrowRight')),
+    pads[3]!.mouse.up(),
+  ]);
+  await expect.poll(async () => (await players(screen)).every((p) => p.vx === 0)).toBe(true);
+  for (const p of await players(screen)) {
+    const moved = p.x - before.get(p.name)!;
+    expect(moved, `${p.name} se movió`).toBeGreaterThan(DOT_SPEED * 0.25);
+    expect(moved, `${p.name} no se pasó`).toBeLessThan(DOT_SPEED * 0.8);
+  }
+
+  // ─── Latencia: del toque (control) a la foto recibida en la pantalla ───
+  const pad = pads[0]!;
+  const id = (await controllerDebug(pad)).playerId;
+  const samples: number[] = [];
+  for (let i = 0; i < 25; i++) {
+    const key = i % 2 ? 'ArrowLeft' : 'ArrowRight';
+    await pad.keyboard.down(key);
+    const sent = (await controllerDebug(pad)).inputs.at(-1)!.at;
+    await expect
+      .poll(async () => (await screenDebug(screen)).velocityChanges.some((c) => c.playerId === id && c.vx !== 0 && c.at >= sent))
+      .toBe(true);
+    const change = (await screenDebug(screen)).velocityChanges.find((c) => c.playerId === id && c.vx !== 0 && c.at >= sent)!;
+    samples.push(change.at - sent);
+    await pad.keyboard.up(key);
+    await expect.poll(async () => (await players(screen)).find((p) => p.id === id)!.vx).toBe(0);
+  }
+  samples.sort((a, b) => a - b);
+  const pct = (q: number) => samples[Math.min(samples.length - 1, Math.floor(q * samples.length))]!;
+  const report = `latencia toque→pantalla: mediana ${pct(0.5)} ms, p95 ${pct(0.95)} ms, máx ${samples.at(-1)} ms (${samples.length} muestras)`;
+  console.log(report);
+  test.info().annotations.push({ type: 'latencia', description: report });
+  expect(pct(0.95)).toBeLessThan(100);
+
+  // ─── Reconexión: recargar el control recupera el mismo jugador ───
+  const reloaded = pads[1]!;
+  const { playerId: oldId } = await controllerDebug(reloaded);
+  await reloaded.reload();
+  await expect(reloaded.getByRole('group', { name: 'Flechas' })).toBeVisible();
+  expect((await controllerDebug(reloaded)).playerId).toBe(oldId);
+  await expect(reloaded.getByText('Eres el cuadrado verde')).toBeVisible();
+  await expect.poll(async () => (await players(screen)).length).toBe(4);
+  await expect.poll(async () => (await players(screen)).every((p) => p.connected)).toBe(true);
+
+  // ─── Si un celular se va, su punto queda apagado (no desaparece) ───
+  await pads[2]!.context().close();
+  await expect.poll(async () => (await players(screen)).find((p) => p.name === 'Mesa 3')?.connected).toBe(false);
+  expect((await players(screen)).length).toBe(4);
+});
+
+test('varias pestañas del mismo navegador son jugadores distintos', async ({ browser }) => {
+  const { page: screen, code } = await openScreen(browser);
+  const ctx = await browser.newContext(PHONE);
+  const a = await ctx.newPage();
+  await a.goto(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(a, 'Pestaña A');
+  const b = await ctx.newPage();
+  await b.goto(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(b, 'Pestaña B');
+  await expect.poll(async () => (await players(screen)).length).toBe(2);
+  expect((await controllerDebug(a)).playerId).not.toBe((await controllerDebug(b)).playerId);
+});
+
+test('código equivocado muestra un aviso claro', async ({ browser }) => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await ctx.newPage();
+  await page.goto(`${CONTROLLER}/?sala=ZZZZ`);
+  await page.getByLabel('Tu nombre').fill('Ana');
+  await page.getByRole('button', { name: 'Jugar' }).click();
+  await expect(page.getByRole('alert')).toHaveText('No encontramos esa sala. Revisa el código en la pared.');
+  await expect(page.getByLabel('Código de la sala')).toBeVisible();
+});

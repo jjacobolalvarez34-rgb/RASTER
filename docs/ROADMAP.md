@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 0 — no iniciada.** (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 0 — en curso.** Construida y probada con controles simulados; falta la prueba de cierre con celulares reales. (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 

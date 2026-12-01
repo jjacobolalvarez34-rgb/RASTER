@@ -124,3 +124,31 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Correr `/empezar` y arrancar la Etapa 0: crear el monorepo con pnpm workspaces y `pnpm dev`.
+
+## 2026-12-01 — Etapa 0: la conexión (construida, falta prueba con celulares)
+**Etapa:** 0
+**Qué se hizo:**
+- Monorepo pnpm (`apps/screen`, `apps/controller`, `server`, `packages/shared`), `pnpm dev` levanta los tres. Herramientas en D-007.
+- `packages/shared`: protocolo tipado (`protocol.ts`), puertos y constantes (`config.ts`), looks color+forma (`looks.ts`), nombres (`names.ts`).
+- `server`: salas con código de 4 letras (`rooms/codes.ts`, `rooms/registry.ts`), lógica pura de la sala (`rooms/room.ts`: entrar, recuperar jugador, intenciones, movimiento, foto), bucle a paso fijo (`loop/loop.ts`, D-008), IP local para el QR (`net/lan.ts`), Socket.IO en `index.ts`.
+- `apps/screen`: escenario 1920×1080 escalado, campo PixiJS con un punto por jugador (color + forma + nombre de 48 px), panel con logo, QR, dirección y código de sala. Anticipa el movimiento entre fotos.
+- `apps/controller`: entrar con nombre (o al azar) y código si no vino en el QR; cruceta de 4 botones gigantes con el color del equipo de fondo, vibración, ping visible, reconexión automática, aviso si otra pestaña toma el jugador.
+- Roadmap: simulador de proyección (Etapa 1) y calibración sobre foto (Etapa 3), D-006.
+- Docs: ARQUITECTURA (puertos, salas, bucle), PRUEBAS (cómo conectar celulares, firewall), DECISIONES D-006 a D-009.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 29 pruebas en verde (sala, reconexión, movimiento, determinismo, códigos, cierre por inactividad, IP local, bucle).
+- `pnpm lint`: en verde.
+- `pnpm test:e2e`: 3 en verde. Pantalla + 4 controles: entran, los 4 se mueven a la vez (3 con teclado y 1 tocando el botón), recarga recupera el mismo jugador, un control que se va queda apagado, pestañas del mismo navegador son jugadores distintos, código equivocado da aviso claro.
+- **Latencia toque→pantalla (mismo computador): mediana 1 ms, p95 3–5 ms, máx 13–22 ms.** Antes del cambio del bucle: mediana 10 ms, p95 35 ms.
+- Capturas revisadas a 1920×1080 y en celular 390×844.
+**Problemas o cosas raras:**
+- `setInterval` en Windows despierta cada ~36 ms en promedio aunque se pida 16,7 (p95 83 ms, picos de 256 ms). Resuelto con D-008.
+- Vite no carga una configuración que importa TypeScript de `packages/shared`; se usa `--configLoader runner`, que queda obsoleto en Vite 9 (ver D-007).
+- TypeScript 7 no es compatible aún con typescript-eslint: fijado en 6.0.
+- Si dos puntos están muy cerca, sus nombres se enciman. Revisar en la Etapa 1.
+- El QR va con fondo blanco para que lo lea cualquier celular; en la pared es un cuadro brillante. Revisarlo con el simulador de proyección.
+- Wake Lock (que el celular no se apague) no funciona sin HTTPS; pendiente para más adelante.
+**Decisiones tomadas:**
+- D-006 (desarrollar sin proyector), D-007 (herramientas), D-008 (bucle a paso fijo + foto inmediata), D-009 (recuperar jugador).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Prueba de cierre de la Etapa 0 con celulares reales: `pnpm dev`, abrir `http://localhost:5173` en el computador, escanear con 4 celulares (o 2 celulares + 2 pestañas), moverse a la vez, bloquear un celular y volver. Anotar el ping que muestra cada control (Android, iPhone y uno viejo). Si pasa, cerrar la Etapa 0 con `/cerrar-etapa`.

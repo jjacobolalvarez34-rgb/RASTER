@@ -2,10 +2,24 @@
 
 ## 1. En el computador (todos los días)
 - `pnpm test`: pruebas de la lógica de los juegos (choques, puntajes, rondas).
-- `pnpm test:e2e`: Playwright abre la pantalla y 4 controles simulados, juega una partida completa y revisa que termine bien.
+- `pnpm test:e2e`: Playwright abre la pantalla y 4 controles simulados, juega una partida completa y revisa que termine bien. También mide la latencia toque→pantalla y la imprime (`latencia toque→pantalla: mediana … p95 …`); falla si el p95 pasa de 100 ms. Usa el Chrome instalado; si `pnpm dev` ya está corriendo lo reutiliza, si no lo levanta solo.
+- `pnpm lint`: tipos (TypeScript) y estilo (ESLint).
 - Sin proyector: la pantalla se abre en una ventana del navegador o en el televisor por HDMI.
 
 ## 2. Con celulares reales (cada etapa)
+
+### Cómo conectarlos
+1. `pnpm dev` en el computador. La consola dice la dirección de los controles: `Controles: http://192.168.x.x:5174`.
+2. Abrir la pantalla en el computador: `http://localhost:5173` (F11 para pantalla completa).
+3. Escanear el QR de la pantalla con el celular, o escribir la dirección que aparece debajo.
+
+Si el celular no abre la página:
+- **Firewall de Windows:** la primera vez que corre, Windows pregunta si Node.js puede usar la red. Hay que permitirlo en **redes privadas**. Si se negó, buscar "Permitir una aplicación a través del Firewall de Windows" y marcar Node.js en "Privada" (o permitir los puertos 3001 y 5174).
+- **Perfil de red:** la red del computador debe estar como **Privada**, no Pública (Configuración → Red e Internet → la conexión → Tipo de perfil de red).
+- **Misma red:** el celular debe estar en el wifi del mismo router (no en datos móviles ni en una red de invitados aislada).
+- **IP equivocada:** si el QR muestra una dirección que no es la de la red (por ejemplo una VPN), forzarla con `RASTER_HOST=192.168.x.x pnpm dev` o abriendo la pantalla con `http://localhost:5173/?host=192.168.x.x`.
+
+### Qué revisar
 - Computador y celulares en la misma red wifi (o el hotspot del celular).
 - Probar con Android y iPhone, y con al menos un celular viejo.
 - Medir latencia: el control muestra el ping. Meta < 100 ms.

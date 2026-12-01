@@ -27,7 +27,8 @@ raster/
 │  └─ operator/        Panel del operador: iniciar, pausar, cambiar juego, calibrar.
 ├─ server/
 │  ├─ rooms/           Salas, jugadores, reconexión.
-│  ├─ loop/            Bucle del juego a ritmo fijo (30–60 ticks/s).
+│  ├─ loop/            Bucle del juego a paso fijo (60 pasos/s).
+│  ├─ net/             Detección de la IP local para el QR.
 │  └─ index.ts
 ├─ packages/
 │  ├─ shared/          Protocolo de mensajes y tipos. Única fuente de verdad.
@@ -44,11 +45,33 @@ Monorepo con **pnpm workspaces**. TypeScript estricto en todo.
 
 1. La pantalla crea una sala y muestra un QR con la dirección local del control (ej. `http://192.168.0.10:5174/?sala=K7Q2`).
 2. El celular abre el control, elige nombre y se une a la sala. Recibe un `playerId` que guarda en el navegador para reconectarse.
-3. El celular manda **intenciones**: `{ type: "input", action: "left" | "right" | "a", pressed: boolean }`.
-4. El servidor aplica las intenciones al estado del juego en cada tick y manda el estado a la pantalla.
-5. La pantalla solo dibuja. El control solo muestra botones y lo que le diga el servidor (vibrar, "perdiste", "tu turno").
+3. El celular manda **intenciones**: evento `player:input` con `{ action: "up" | "down" | "left" | "right" | "a", pressed: boolean }`.
+4. El servidor aplica las intenciones al estado del juego y manda el estado a la pantalla (`room:snapshot`): **en el momento** en que llega una intención, y además después de cada avance del bucle si algo cambió.
+5. La pantalla solo dibuja. Entre fotos anticipa el movimiento con la velocidad que trae cada jugador (máx. 100 ms), para que se vea fluido aunque las fotos lleguen de forma irregular. El control solo muestra botones y lo que le diga el servidor (vibrar, "perdiste", "tu turno").
 
 Todos los mensajes están tipados en `packages/shared/protocol.ts`. Si se agrega un mensaje, se agrega ahí primero.
+
+### Puertos y direcciones (`packages/shared/config.ts`)
+
+| Qué | Puerto | Notas |
+|---|---|---|
+| Servidor (Socket.IO, solo websocket) | 3001 | `RASTER_PORT` para cambiarlo. |
+| Pantalla (`apps/screen`) | 5173 | Se abre en el computador conectado al proyector. |
+| Control (`apps/controller`) | 5174 | Es la dirección del QR: `http://<ip-local>:5174/?sala=K7Q2`. |
+
+- La IP local la elige el servidor (`server/net/lan.ts`): prefiere 192.168.x.x y el wifi, descarta VPN y adaptadores virtuales. Se puede forzar con la variable `RASTER_HOST` o con `?host=` en la URL de la pantalla.
+- Pantalla y control se conectan al servidor en `<mismo host>:3001`.
+
+### Salas y jugadores (`server/rooms/`)
+
+- Código de sala de 4 caracteres sin letras confusas (sin 0/O, 1/I/L).
+- Cada jugador tiene un **look**: color + forma (8 combinaciones únicas; los 4 primeros, los 4 colores de equipo).
+- Reconexión (D-009): el control guarda su `playerId` en la pestaña (`sessionStorage`) y en el celular (`localStorage`). Desde la misma pestaña siempre recupera su jugador; desde otra pestaña, solo si ese jugador está desconectado. Así 4 pestañas del mismo navegador son 4 jugadores, y un celular que vuelve a escanear recupera el suyo.
+- Un jugador desconectado queda en pantalla apagado 5 minutos y luego se borra. Una sala sin pantalla ni jugadores se cierra a los 10 minutos.
+
+### Bucle (`server/loop/`)
+
+Paso fijo de 1/60 s con acumulador (D-008): cada vez que el temporizador despierta se hacen los pasos que tocan según el tiempo real. La simulación es determinista y va a la velocidad correcta aunque el temporizador de Windows se atrase.
 
 ## Interfaz de un juego
 

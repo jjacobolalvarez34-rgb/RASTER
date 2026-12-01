@@ -49,3 +49,22 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Decisión:** todavía no hay proyector. Las etapas 0, 1, 2 y 4 se desarrollan en un monitor o un televisor. Se agregan dos herramientas de vista previa: un **simulador de proyección** en la pantalla (Etapa 1) y la **calibración sobre una foto** (Etapa 3). Las pruebas de cierre de la Etapa 3 y el piloto (Etapa 5) sí requieren un proyector real.
 **Por qué:** lo que más falla al proyectar (textos que no se leen, colores de equipo que se confunden, negros que no son negros) se puede revisar desde el principio sin proyector; y la calibración se puede construir con una foto, dejando solo la verificación final para el equipo real.
 **Alternativas que se descartaron:** comprar proyector antes de empezar (no hace falta hasta la Etapa 3); esperar a tener proyector para pensar en legibilidad (se descubrirían los problemas tarde).
+
+## D-007 — Herramientas de la Etapa 0
+**Fecha:** 2026-12-01
+**Decisión:** monorepo con pnpm workspaces. TypeScript 6.0 estricto (fijado en `~6.0` porque typescript-eslint aún no soporta TypeScript 7). Vite 8 para pantalla y control, PixiJS 8 en la pantalla, Socket.IO 4 (solo websocket, sin long-polling) en servidor y clientes, `uqr` para el QR (sin dependencias, genera SVG), tsx para correr el servidor en TypeScript, Vitest para la lógica, Playwright para las pruebas de punta a punta usando el **Chrome instalado** (no descarga navegadores) y ESLint con typescript-eslint.
+**Por qué:** todo liviano y web (D-001). Solo websocket baja la latencia. `uqr` evita una dependencia más pesada para algo simple. Usar el Chrome instalado ahorra ~150 MB de descargas.
+**Alternativas que se descartaron:** `qrcode` (más pesado), Playwright con sus propios navegadores, un framework en el control (no hace falta para unos botones).
+**Notas:** las fuentes de pantalla y control salen de `docs/marca/tokens.css` (que carga `docs/marca/fuentes/`), sin copias. Los temporales de Playwright van a `.tmp/` y tsx corre sin caché, para no escribir en el disco C. Vite carga su configuración con `--configLoader runner` porque importa los puertos de `packages/shared` (TypeScript); ese modo queda obsoleto en Vite 9: cuando se use Node ≥ 22.18 se puede cambiar a `native`.
+
+## D-008 — Bucle a paso fijo y foto inmediata al recibir una intención
+**Fecha:** 2026-12-01
+**Decisión:** el bucle del servidor avanza en pasos exactos de 1/60 s con acumulador (hace los pasos que tocan cada vez que despierta, máximo 10 de golpe). Además, cuando llega una intención, el servidor manda la foto a la pantalla en ese mismo momento. La pantalla anticipa el movimiento entre fotos con la velocidad de cada jugador (máx. 100 ms).
+**Por qué:** medido en este Windows, `setInterval` pedido a 16,7 ms despierta en promedio cada 36 ms (~28 por segundo), con p95 de 83 ms y picos de 256 ms. Con el bucle simple, la latencia toque→pantalla medida fue mediana 10 ms / p95 35 ms; con este cambio, mediana 1 ms / p95 3–5 ms (mismo computador). Y el paso fijo deja la simulación determinista, que Estela necesita para los choques.
+**Alternativas que se descartaron:** esperar al próximo tick para mandar la foto (agrega hasta un tick de retraso); un temporizador que gira en espera activa para ser puntual (gasta CPU); interpolar en la pantalla entre dos fotos (agrega retraso).
+
+## D-009 — Cómo se recupera un jugador
+**Fecha:** 2026-12-01
+**Decisión:** el control guarda su `playerId` en `sessionStorage` (la pestaña) y en `localStorage` (el celular). Al entrar manda el id y si viene de la misma pestaña (`sameTab`). Misma pestaña: siempre recupera el jugador (recarga, reconexión) y reemplaza la conexión vieja. Otra pestaña: solo lo recupera si ese jugador está desconectado; si sigue conectado, entra como jugador nuevo.
+**Por qué:** la prueba de cierre de la Etapa 0 usa "4 celulares o 4 pestañas". Con solo `localStorage`, 4 pestañas del mismo navegador serían el mismo jugador. Con solo `sessionStorage`, un celular que cierra la pestaña y vuelve a escanear perdería su jugador.
+**Alternativas que se descartaron:** solo `localStorage`; solo `sessionStorage`; pedir un PIN o registro (contra "entrar en menos de 10 segundos").

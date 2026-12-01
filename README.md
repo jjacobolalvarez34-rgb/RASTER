@@ -33,3 +33,14 @@ pnpm lint       # estilo y tipos
 ```
 
 Con Claude Code: `/empezar` para arrancar una sesión, `/bitacora` para cerrarla.
+
+## Arrancar
+
+```
+pnpm install
+pnpm dev
+```
+
+- Pantalla: `http://localhost:5173` en el computador (F11 para pantalla completa).
+- Control: escanear el QR de la pantalla con el celular (mismo wifi). Si no abre, ver "Cómo conectarlos" en [docs/PRUEBAS.md](docs/PRUEBAS.md).
+- En el computador también se puede probar el control: `http://localhost:5174/?sala=CÓDIGO` y las flechas del teclado.
