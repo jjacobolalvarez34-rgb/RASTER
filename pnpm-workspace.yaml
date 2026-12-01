@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - server
+  - packages/*
+
+# Scripts de instalación permitidos (pnpm los bloquea por defecto).
+allowBuilds:
+  esbuild: true

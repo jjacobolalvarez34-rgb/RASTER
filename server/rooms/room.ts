@@ -1,0 +1,197 @@
+// Lógica de una sala. Pura: no toca la red ni el reloj (se le pasa `now`),
+// para poder probarla sola (ARQUITECTURA.md).
+
+import {
+  DOT_RADIUS,
+  DOT_SPEED,
+  MAX_PLAYERS,
+  PLAYER_GRACE_MS,
+  WORLD,
+  lookAt,
+  sanitizeName,
+  type Action,
+  type JoinResponse,
+  type Look,
+  type RoomSnapshot,
+} from '@raster/shared';
+
+export interface Player {
+  id: string;
+  name: string;
+  lookIndex: number;
+  look: Look;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  held: Set<Action>;
+  connected: boolean;
+  /** Momento en que se desconectó (para borrarlo tras PLAYER_GRACE_MS). */
+  disconnectedAt: number | null;
+}
+
+export interface Room {
+  code: string;
+  tick: number;
+  players: Map<string, Player>;
+  /** Hubo cambios que la pantalla aún no ha visto. */
+  dirty: boolean;
+}
+
+export function createRoom(code: string): Room {
+  return { code, tick: 0, players: new Map(), dirty: true };
+}
+
+/** Puntos de salida repartidos por el mundo, uno por look. */
+function spawnPoint(lookIndex: number): { x: number; y: number } {
+  const cols = 4;
+  const col = lookIndex % cols;
+  const row = Math.floor(lookIndex / cols) % 2;
+  return {
+    x: (WORLD.width * (col + 1)) / (cols + 1),
+    y: (WORLD.height * (row + 1)) / 3,
+  };
+}
+
+function freeLookIndex(room: Room): number | null {
+  const used = new Set([...room.players.values()].map((p) => p.lookIndex));
+  for (let i = 0; i < MAX_PLAYERS; i++) if (!used.has(i)) return i;
+  return null;
+}
+
+export interface JoinOptions {
+  name: unknown;
+  playerId?: unknown;
+  sameTab?: unknown;
+  newId: () => string;
+  now: number;
+}
+
+/**
+ * Entra un jugador, o recupera uno existente.
+ * - Mismo id y misma pestaña: siempre lo recupera (recarga, reconexión).
+ * - Mismo id desde otra pestaña: solo si ese jugador está desconectado;
+ *   si sigue conectado, entra como jugador nuevo (4 pestañas en un navegador).
+ */
+export function joinPlayer(room: Room, opts: JoinOptions): JoinResponse {
+  const name = sanitizeName(opts.name);
+  const existing = typeof opts.playerId === 'string' ? room.players.get(opts.playerId) : undefined;
+
+  if (existing && (opts.sameTab === true || !existing.connected)) {
+    existing.connected = true;
+    existing.disconnectedAt = null;
+    if (name) existing.name = name;
+    room.dirty = true;
+    return { ok: true, playerId: existing.id, name: existing.name, look: existing.look, rejoined: true };
+  }
+
+  const lookIndex = freeLookIndex(room);
+  if (lookIndex === null) return { ok: false, error: 'room-full' };
+
+  const spawn = spawnPoint(lookIndex);
+  const player: Player = {
+    id: opts.newId(),
+    name: name || `Jugador ${lookIndex + 1}`,
+    lookIndex,
+    look: lookAt(lookIndex),
+    x: spawn.x,
+    y: spawn.y,
+    vx: 0,
+    vy: 0,
+    held: new Set(),
+    connected: true,
+    disconnectedAt: null,
+  };
+  room.players.set(player.id, player);
+  room.dirty = true;
+  return { ok: true, playerId: player.id, name: player.name, look: player.look, rejoined: false };
+}
+
+/** Aplica una intención. Devuelve false si el jugador no existe. */
+export function applyInput(room: Room, playerId: string, action: Action, pressed: boolean): boolean {
+  const player = room.players.get(playerId);
+  if (!player || !player.connected) return false;
+  if (pressed) player.held.add(action);
+  else player.held.delete(action);
+  updateVelocity(player);
+  room.dirty = true;
+  return true;
+}
+
+function updateVelocity(player: Player): void {
+  let dx = 0;
+  let dy = 0;
+  if (player.held.has('left')) dx -= 1;
+  if (player.held.has('right')) dx += 1;
+  if (player.held.has('up')) dy -= 1;
+  if (player.held.has('down')) dy += 1;
+  const len = Math.hypot(dx, dy);
+  player.vx = len ? (dx / len) * DOT_SPEED : 0;
+  player.vy = len ? (dy / len) * DOT_SPEED : 0;
+}
+
+export function disconnectPlayer(room: Room, playerId: string, now: number): void {
+  const player = room.players.get(playerId);
+  if (!player) return;
+  player.connected = false;
+  player.disconnectedAt = now;
+  player.held.clear(); // nadie queda moviéndose solo
+  updateVelocity(player);
+  room.dirty = true;
+}
+
+/** Avanza la simulación `dt` segundos. Determinista. */
+export function step(room: Room, dt: number, now: number): void {
+  room.tick++;
+  for (const player of room.players.values()) {
+    if (player.disconnectedAt !== null && now - player.disconnectedAt > PLAYER_GRACE_MS) {
+      room.players.delete(player.id);
+      room.dirty = true;
+      continue;
+    }
+    if (player.vx === 0 && player.vy === 0) continue;
+    player.x = clamp(player.x + player.vx * dt, DOT_RADIUS, WORLD.width - DOT_RADIUS);
+    player.y = clamp(player.y + player.vy * dt, DOT_RADIUS, WORLD.height - DOT_RADIUS);
+    room.dirty = true;
+  }
+}
+
+/** ¿Hay alguien moviéndose? (si no, no hace falta mandar fotos a 60 por segundo). */
+export function isMoving(room: Room): boolean {
+  for (const p of room.players.values()) if (p.vx !== 0 || p.vy !== 0) return true;
+  return false;
+}
+
+export function connectedCount(room: Room): number {
+  let n = 0;
+  for (const p of room.players.values()) if (p.connected) n++;
+  return n;
+}
+
+export function snapshot(room: Room, now: number): RoomSnapshot {
+  return {
+    code: room.code,
+    tick: room.tick,
+    time: now,
+    players: [...room.players.values()]
+      .sort((a, b) => a.lookIndex - b.lookIndex)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        look: p.look,
+        x: round2(p.x),
+        y: round2(p.y),
+        vx: p.vx,
+        vy: p.vy,
+        connected: p.connected,
+      })),
+  };
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
+}

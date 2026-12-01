@@ -1,0 +1,27 @@
+{
+  "name": "raster",
+  "private": true,
+  "type": "module",
+  "description": "RASTER: juegos y arte proyectados. Pantalla, control y servidor.",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./server --filter ./apps/* run dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "lint": "pnpm -r run typecheck && eslint ."
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@raster/shared": "workspace:*",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -25,3 +25,6 @@ Thumbs.db
 
 # Zips originales (ya descomprimidos en el repo)
 _zips/
+
+# Archivos de trabajo locales (en D, nunca en C)
+.tmp/
