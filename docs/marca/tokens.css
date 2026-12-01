@@ -1,0 +1,18 @@
+/* RASTER — tokens de marca v0.1 */
+@import url('./fuentes/fuentes.css'); /* local, sin internet */
+
+:root {
+  --raster-black: #000000;
+  --raster-white: #F2F2F2;
+  --raster-gray: #9A9A9A;
+  --raster-surface: #0B0B0C;
+  --raster-line: #1F1F22;
+
+  --raster-red: #FF2D55;    /* RASTER PLAY */
+  --raster-green: #00FF85;  /* RASTER ONE */
+  --raster-blue: #2E6BFF;   /* RASTER VISUAL */
+  --raster-blue-text: #5C8BFF;
+
+  --raster-font-display: 'Unbounded', sans-serif;
+  --raster-font-mono: 'IBM Plex Mono', monospace;
+}

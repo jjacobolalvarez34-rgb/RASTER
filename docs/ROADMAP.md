@@ -1,0 +1,103 @@
+# RASTER — Hoja de ruta
+
+**Etapa actual: 0 — no iniciada.** (Actualizar esta línea cada vez que se cierre una etapa.)
+
+Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
+
+---
+
+## Etapa 0 — La conexión
+**Objetivo:** que un celular mueva algo en la pantalla.
+
+- Monorepo, `pnpm dev`, servidor con salas.
+- La pantalla muestra un código QR y un código corto de sala (por si el QR falla).
+- El celular escanea, escribe su nombre y aparece en la pantalla como un punto de color.
+- El control tiene un joystick o flechas; el punto se mueve.
+- Si el celular se desconecta y vuelve, recupera su jugador.
+
+**Prueba de cierre:** 4 celulares reales (o 4 pestañas) moviendo 4 puntos a la vez, sin saltos visibles. Medir latencia y anotarla.
+
+## Etapa 1 — El primer juego: "Estela"
+**Objetivo:** un juego de 2 a 6 mesas que enganche en 3 minutos.
+
+El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (turbo, fantasma, borrón), modos (normal, pareja, fantasmas), pantalla, control y pruebas.
+
+- Primero lo básico: líneas, curvas, choques, huecos, rondas, marcador y ganador.
+- Después los orbes y los modos pareja y fantasmas.
+- Vibración del celular y sonidos cortos.
+
+**Prueba de cierre:** jugarlo con amigos en la casa, proyectado o en un televisor. Si piden "otra", pasa.
+
+## Etapa 2 — Modo bar
+**Objetivo:** que funcione una noche entera sin que tú estés encima.
+
+- Pantalla de espera con el logo animado y el QR, mientras nadie juega.
+- Nombres de mesa, tabla de puntajes de la noche.
+- Torneo simple (llaves) para la "noche de torneo".
+- Panel del operador desde tu celular: iniciar, pausar, cambiar de juego, expulsar a alguien.
+- Aguanta 4 horas sin reiniciarse; se recupera solo si se cae el servidor.
+
+**Prueba de cierre:** dejarlo corriendo 4 horas con controles simulados (Playwright) sin errores ni fugas de memoria.
+
+## Etapa 3 — Calibración y mapping
+**Objetivo:** que la imagen calce en cualquier superficie, aunque el proyector esté torcido. Se hace en tres partes, cada una con su prueba de cierre.
+
+### 3a — Un plano (4 esquinas)
+- Arrastras cada esquina desde el celular del operador y la imagen se deforma para calzar (homografía, `matrix3d`).
+- Patrón de prueba: cuadrícula, colores y zona segura.
+- Guarda la calibración por lugar.
+
+**Prueba de cierre:** proyectar en ángulo sobre una pared y dejar la cuadrícula derecha en menos de 2 minutos.
+
+### 3b — Varios planos + máscaras
+- Varias zonas, cada una con sus propias 4 esquinas (una homografía por cara): barras de bar, cajas, escenarios, fondo del DJ.
+- Máscaras: todo lo que no es superficie queda en negro (polígonos que el operador dibuja).
+- El contenido sabe en qué cara está cada cosa (una línea puede pasar de una cara a otra).
+
+**Prueba de cierre:** mapear dos o tres caras de una caja o de un mueble sin que se vea luz por fuera y con los bordes calzando.
+
+### 3c — Malla curva
+- La imagen se divide en una malla de puntos (ej. 8×8) que el operador mueve para pegarla a superficies curvas: globos, carpas, columnas.
+- Interpolación suave entre puntos para que no se vean quiebres.
+
+**Prueba de cierre:** proyectar sobre un objeto curvo (un globo grande o una columna) y que un patrón de cuadrícula se vea continuo.
+
+## Etapa 4 — RASTER VISUAL v0
+**Objetivo:** que la pared se vuelva arte cuando no se juega.
+
+- 3 escenas visuales que reaccionan al sonido (micrófono del computador, Web Audio API): pulso con el bajo, color con los agudos.
+- Cambio de escena manual desde el panel o por horario (ej. juegos hasta las 11 pm, visuales después).
+- Las escenas usan el mismo sistema de calibración de la Etapa 3.
+
+**Prueba de cierre:** poner música y que se note el ritmo en la pared sin tocar nada.
+
+## Etapa 5 — Piloto
+**Objetivo:** una noche real en un bar.
+
+- Lista de montaje (ver `docs/PRUEBAS.md`).
+- Grabar video para el portafolio y anotar todo lo que falló.
+
+**Prueba de cierre:** el bar quiere repetir.
+
+## Etapa 6 — RASTER ONE (después del piloto)
+**Objetivo:** que el sistema se instale sin ti.
+
+- Opción A: mini PC que arranca directo en RASTER (modo kiosco).
+- Opción B: app para proyectores y televisores con Android.
+- Segundo y tercer juego.
+
+## Etapa 7 — Mapping 3D (para fachadas y marcas)
+**Objetivo:** proyectar sobre objetos y fachadas con un modelo 3D, como en los shows grandes.
+
+- Modelo 3D del objeto (medido o escaneado con fotos).
+- Ubicar el proyector como una cámara virtual: el operador marca al menos 6 puntos conocidos y se calcula la matriz de proyección del proyector (DLT / PnP).
+- Render del contenido desde el punto de vista del proyector (Three.js).
+- Efectos 3D: sombras falsas, relieve, ilusiones pensadas para un punto de vista del público.
+- Opcional: calibración automática con luz estructurada (el proyector lanza patrones de rayas y una webcam los lee).
+
+**Prueba de cierre:** mapear una maqueta o un objeto real con al menos 5 caras usando su modelo 3D, con error de borde menor a 1 cm.
+
+---
+
+## Orden y ritmo
+Una etapa a la vez. No empezar la siguiente sin cerrar la anterior. Las etapas 0 y 1 son las que importan para tener la demo. La 7 es para cuando RASTER ya esté vendiendo.

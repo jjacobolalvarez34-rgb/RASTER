@@ -1,0 +1,27 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Entorno y locales
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Zips originales (ya descomprimidos en el repo)
+_zips/

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RASTER — Un producto de Mamut Herd</title>
+<link rel="stylesheet" href="../marca/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--raster-black); color: var(--raster-white); font-family: var(--raster-font-mono); }
+  .raster { max-width: 1200px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 56px; }
+  .raster__eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--raster-gray); }
+
+  /* Logo RGB hecho con CSS: tres capas desplazadas */
+  .raster__logo { position: relative; isolation: isolate; font-family: var(--raster-font-display); font-weight: 900; font-size: clamp(64px, 14vw, 168px); line-height: 1; letter-spacing: -.02em; height: 1.05em; }
+  .raster__logo span { position: absolute; left: 0; top: 0; mix-blend-mode: screen; }
+  .raster__logo .r { color: var(--raster-red); transform: translate(-.04em, 0); }
+  .raster__logo .g { color: var(--raster-green); }
+  .raster__logo .b { color: var(--raster-blue); transform: translate(.04em, .02em); }
+
+  .raster__lead { font-size: clamp(18px, 2.4vw, 24px); line-height: 1.5; max-width: 720px; margin: 0; }
+  .raster__lead strong { font-family: var(--raster-font-display); font-weight: 700; }
+
+  .raster__lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .raster__card { background: var(--raster-surface); border: 1px solid var(--raster-line); border-radius: 8px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+  .raster__card h3 { margin: 0; font-family: var(--raster-font-display); font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .raster__card h3::before { content: ""; width: 6px; height: 22px; border-radius: 2px; background: var(--c); }
+  .raster__card h3 em { font-style: normal; color: var(--c-text, var(--c)); }
+  .raster__card p { margin: 0; font-size: 15px; line-height: 1.6; color: #BDBDBD; }
+
+  .raster__cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--raster-line); padding-top: 32px; }
+  .raster__cta p { margin: 0; font-size: 18px; }
+  .raster__btn { display: inline-block; padding: 14px 24px; border-radius: 6px; background: var(--raster-white); color: var(--raster-black); font-weight: 700; text-decoration: none; }
+  .raster__btn:hover { background: #fff; }
+  .raster__sign { font-size: 13px; color: var(--raster-gray); }
+</style>
+</head>
+<body>
+<section class="raster" aria-labelledby="raster-title">
+  <div class="raster__eyebrow">Próximamente · Un producto de Mamut Herd</div>
+
+  <h2 id="raster-title" class="raster__logo" aria-label="RASTER">
+    <span class="r" aria-hidden="true">RASTER</span>
+    <span class="g" aria-hidden="true">RASTER</span>
+    <span class="b" aria-hidden="true">RASTER</span>
+  </h2>
+
+  <p class="raster__lead"><strong>Todo es pantalla.</strong> RASTER convierte paredes, carpas y globos en pantallas vivas: arte que se mueve con la música y juegos que se juegan en grupo con el celular.</p>
+
+  <div class="raster__lines">
+    <article class="raster__card" style="--c: var(--raster-red)">
+      <h3>RASTER <em>PLAY</em></h3>
+      <p>Juegos en la pared. Mesa contra mesa, el celular es el control. Torneos, noches temáticas y mucha competencia.</p>
+    </article>
+    <article class="raster__card" style="--c: var(--raster-blue); --c-text: var(--raster-blue-text)">
+      <h3>RASTER <em>VISUAL</em></h3>
+      <p>Arte animado y video mapping sobre cualquier superficie, sincronizado con el DJ.</p>
+    </article>
+    <article class="raster__card" style="--c: var(--raster-green)">
+      <h3>RASTER <em>ONE</em></h3>
+      <p>La consola RASTER: conéctala a un proyector y la pared se convierte en tu escenario.</p>
+    </article>
+  </div>
+
+  <div class="raster__cta">
+    <p>¿Tienes un bar o un evento? Llevamos RASTER a tu pared.</p>
+    <a class="raster__btn" href="#contacto">Quiero una demo</a>
+  </div>
+  <div class="raster__sign">Un producto de Mamut Herd.</div>
+</section>
+</body>
+</html>
