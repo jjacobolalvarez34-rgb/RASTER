@@ -109,3 +109,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Correr `/empezar` y arrancar la Etapa 0: crear el monorepo con pnpm workspaces y `pnpm dev`.
+
+## 2026-12-01 — Video de la intro del ícono
+**Etapa:** antes de la 0
+**Qué se hizo:**
+- Nuevo `docs/marca/intro/raster-intro-icono.mp4` a partir de `raster-intro-icono.html`: 1920×1080, 60 fps, 5,6 s, H.264, cuadro a cuadro igual que el del logo.
+- `docs/producto/README.md` lo menciona.
+- Git: `jjacobolalvarez34-rgb` quedó como cuenta predeterminada de GitHub en este computador (identidad global y `credential.https://github.com.username`).
+**Qué se probó y cómo salió:**
+- Revisados cuadros clave (entrada, glitch, alineado y final) y metadatos del MP4 con ffprobe.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Correr `/empezar` y arrancar la Etapa 0: crear el monorepo con pnpm workspaces y `pnpm dev`.
