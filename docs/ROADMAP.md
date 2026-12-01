@@ -1,12 +1,12 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 0 — en curso.** Construida y probada con controles simulados; falta la prueba de cierre con celulares reales. (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 1 — no iniciada.** Etapa 0 cerrada el 2026-12-01. (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 
 ---
 
-## Etapa 0 — La conexión
+## Etapa 0 — La conexión ✅ cerrada (2026-12-01)
 **Objetivo:** que un celular mueva algo en la pantalla.
 
 - Monorepo, `pnpm dev`, servidor con salas.
@@ -16,6 +16,8 @@ Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si
 - Si el celular se desconecta y vuelve, recupera su jugador.
 
 **Prueba de cierre:** 4 celulares reales (o 4 pestañas) moviendo 4 puntos a la vez, sin saltos visibles. Medir latencia y anotarla.
+
+**Resultado:** pasó. Prueba con celulares reales en la red de la casa: funcionó, ping máximo 56 ms. Simulada (Playwright, 4 controles): latencia toque→pantalla mediana 1 ms, p95 3–5 ms. Ver bitácora del 2026-12-01.
 
 ## Etapa 1 — El primer juego: "Estela"
 **Objetivo:** un juego de 2 a 6 mesas que enganche en 3 minutos.

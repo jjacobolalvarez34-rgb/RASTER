@@ -164,21 +164,43 @@ button {
 }
 
 .pad-look {
-  margin: 4px 0 0;
   font-size: 16px;
+  font-weight: 400;
   opacity: 0.8;
+  margin-left: 6px;
 }
 
-.dpad {
+/* Horizontal: dos grupos, uno por pulgar, con un hueco al medio para no tocar sin querer. */
+.controls {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 10px;
-  width: min(100%, 72vh);
-  aspect-ratio: 1;
-  max-height: 100%;
-  margin: auto;
+  grid-template-columns: 1fr 1fr;
+  gap: 8vw;
+  margin-top: 12px;
+  min-height: 0;
+}
+
+.cluster {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+}
+
+.cluster-lr {
+  grid-template-columns: 1fr 1fr;
+}
+
+.cluster-ud {
+  grid-template-rows: 1fr 1fr;
+}
+
+/* Si alguien se queda en vertical: un grupo arriba del otro. */
+@media (orientation: portrait) {
+  .controls {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+  }
 }
 
 .dir {
@@ -205,20 +227,43 @@ button {
   color: var(--raster-black);
 }
 
-.up {
-  grid-area: 1 / 2;
-}
-.left {
-  grid-area: 2 / 1;
-}
-.right {
-  grid-area: 2 / 3;
-}
-.down {
-  grid-area: 3 / 2;
+/* ─── Avisos ─────────────────────────────────────────────────────────────── */
+
+/* "Gira el celular": solo con el control abierto, en vertical, y si no eligió seguir vertical. */
+.rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  background: var(--raster-black);
+  color: var(--team);
 }
 
-/* ─── Avisos ─────────────────────────────────────────────────────────────── */
+@media (orientation: portrait) {
+  body.playing:not(.portrait-ok) .rotate {
+    display: flex;
+  }
+}
+
+.rotate p {
+  margin: 0;
+}
+
+.rotate-icon {
+  width: 120px;
+  height: 120px;
+}
+
+.rotate .btn-secondary {
+  min-width: 260px;
+}
 
 .overlay {
   position: fixed;

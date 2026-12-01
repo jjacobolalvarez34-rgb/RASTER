@@ -31,17 +31,33 @@
       <span class="pad-me">
         <svg class="pad-shape" id="pad-shape" viewBox="-12 -12 24 24" aria-hidden="true"></svg>
         <span id="pad-name"></span>
+        <span class="pad-look" id="pad-look"></span>
       </span>
       <span class="pad-ping" id="pad-ping" aria-label="Ping">… ms</span>
     </header>
-    <p class="pad-look" id="pad-look"></p>
-    <div class="dpad" role="group" aria-label="Flechas">
-      <button class="dir up" data-action="up" aria-label="Arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 16h16z"/></svg></button>
-      <button class="dir left" data-action="left" aria-label="Izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 16 4v16z"/></svg></button>
-      <button class="dir right" data-action="right" aria-label="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12 8 4v16z"/></svg></button>
-      <button class="dir down" data-action="down" aria-label="Abajo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
+    <!-- Horizontal, dos pulgares: izquierda/derecha bajo el pulgar izquierdo, arriba/abajo bajo el derecho. -->
+    <div class="controls" role="group" aria-label="Flechas">
+      <div class="cluster cluster-lr">
+        <button class="dir" data-action="left" aria-label="Izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 16 4v16z"/></svg></button>
+        <button class="dir" data-action="right" aria-label="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12 8 4v16z"/></svg></button>
+      </div>
+      <div class="cluster cluster-ud">
+        <button class="dir" data-action="up" aria-label="Arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 16h16z"/></svg></button>
+        <button class="dir" data-action="down" aria-label="Abajo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
+      </div>
     </div>
   </section>
+
+  <!-- Aviso para girar el celular (iPhone no deja girarlo solo) -->
+  <div class="rotate" id="rotate" role="dialog" aria-label="Gira el celular">
+    <svg class="rotate-icon" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="20" y="8" width="24" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="4"/>
+      <path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4"/>
+      <path d="m30 52 4 8 4-8z" fill="currentColor"/>
+    </svg>
+    <p>Gira el celular</p>
+    <button type="button" class="btn-secondary" id="portrait-ok">Seguir vertical</button>
+  </div>
 
   <!-- 3. Avisos que tapan todo -->
   <div class="overlay" id="overlay" hidden>

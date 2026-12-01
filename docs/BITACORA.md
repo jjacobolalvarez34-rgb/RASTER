@@ -152,3 +152,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-006 (desarrollar sin proyector), D-007 (herramientas), D-008 (bucle a paso fijo + foto inmediata), D-009 (recuperar jugador).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Prueba de cierre de la Etapa 0 con celulares reales: `pnpm dev`, abrir `http://localhost:5173` en el computador, escanear con 4 celulares (o 2 celulares + 2 pestañas), moverse a la vez, bloquear un celular y volver. Anotar el ping que muestra cada control (Android, iPhone y uno viejo). Si pasa, cerrar la Etapa 0 con `/cerrar-etapa`.
+
+## 2026-12-01 — Control horizontal y cierre de la Etapa 0
+**Etapa:** 0 → cerrada
+**Qué se hizo:**
+- Firewall: la red Ethernet de la casa estaba como **Pública** y Windows bloqueaba a los celulares. Se pasó a **Privada** y se creó la regla de entrada "RASTER (red local)" (TCP 3001, 5173, 5174, solo perfil Privado). Script en `.tmp/tools/firewall-raster.ps1` (local, no versionado).
+- Control horizontal: izquierda/derecha bajo el pulgar izquierdo, arriba/abajo bajo el derecho (`apps/controller/index.html`, `style.css`). Al tocar "Jugar" pide pantalla completa y bloquea el giro en horizontal (Android). En vertical aparece "Gira el celular" con "Seguir vertical". DISENO.md actualizado.
+- Pruebas e2e en horizontal (844×390) + 2 nuevas: aviso de girar en vertical y que no aparece en horizontal.
+- Etapa 0 marcada como cerrada en el ROADMAP.
+**Qué se probó y cómo salió:**
+- **Prueba de cierre con celulares reales (hecha por el usuario): funcionó, ping máximo 56 ms** (meta < 100 ms).
+- `pnpm test` 29 en verde, `pnpm lint` en verde, `pnpm test:e2e` 5 en verde (latencia simulada: mediana 1 ms, p95 4 ms).
+- Capturas del control horizontal y del aviso de girar revisadas.
+**Problemas o cosas raras:**
+- No se anotó cuántos celulares ni qué modelos (Android/iPhone) se usaron en la prueba real; conviene anotarlo en la próxima prueba.
+- El bloqueo de giro solo funciona en Android con pantalla completa; en iPhone depende de que la persona gire el celular.
+**Decisiones tomadas:**
+- Control siempre horizontal (DISENO.md).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 1 (Estela): definir la interfaz de juego en `packages/games/` (meta, createState, onInput, tick, render, controllerLayout) y programar lo básico de Estela: líneas que avanzan, curvas con izquierda/derecha, estela, choques y rondas, con sus pruebas.

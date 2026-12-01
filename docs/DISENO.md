@@ -33,7 +33,7 @@ Se usa con una mano, de noche, con trago en la otra y mirando la pared, no el ce
 - **El color del equipo llena el fondo** del control, para que cada persona sepa qué color es en la pared.
 - **Modo oscuro siempre**, brillo bajo para no encandilar en el bar.
 - **Entrar en menos de 10 segundos:** escanear, escribir nombre (o usar uno al azar) y jugar. Sin registro, sin descargar nada.
-- **Orientación:** horizontal para juegos de dos botones; el control lo pide solo.
+- **Orientación:** siempre horizontal, con un grupo de botones por pulgar. Al tocar "Jugar" el control pide pantalla completa y gira solo (Android). En iPhone, que no deja forzarlo, aparece "Gira el celular" con la opción "Seguir vertical" (para quien tenga el giro bloqueado).
 - Accesible: botones reales (`<button>`), etiquetas claras, nada que dependa solo del color.
 
 ## Panel del operador (`apps/operator`)

@@ -85,6 +85,7 @@ $('random-name').addEventListener('click', () => {
 
 viewJoin.addEventListener('submit', (e) => {
   e.preventDefault();
+  void goLandscape(); // tiene que ser dentro del toque: el navegador lo exige
   if (!codeField.hidden) roomCode = codeInput.value.toUpperCase().replace(/\s+/g, '');
   if (!roomCode) {
     joinMessage.textContent = 'Escribe el código que aparece en la pared.';
@@ -134,7 +135,33 @@ function onJoin(res: JoinResponse): void {
   showPad(res.name, res.look);
 }
 
+/**
+ * Control horizontal (DISENO.md): pantalla completa + giro a horizontal.
+ * Funciona en Android (Chrome). iPhone no deja forzarlo: ahí aparece el aviso "Gira el celular".
+ */
+async function goLandscape(): Promise<void> {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+  } catch {
+    /* el navegador no deja: seguimos sin pantalla completa */
+  }
+  try {
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    await orientation.lock?.('landscape');
+  } catch {
+    /* no se puede bloquear el giro: queda el aviso */
+  }
+}
+
+const PORTRAIT_OK = 'raster.portraitOk';
+if (store.get('session', PORTRAIT_OK)) document.body.classList.add('portrait-ok');
+$('portrait-ok').addEventListener('click', () => {
+  document.body.classList.add('portrait-ok');
+  store.set('session', PORTRAIT_OK, '1');
+});
+
 function showJoin(message = ''): void {
+  document.body.classList.remove('playing');
   releaseAll();
   overlay.hidden = true;
   viewPad.hidden = true;
@@ -158,6 +185,7 @@ function showPad(name: string, look: Look): void {
   viewJoin.hidden = true;
   viewPad.hidden = false;
   overlay.hidden = true;
+  document.body.classList.add('playing');
 }
 
 function send(action: Action, pressed: boolean): void {
@@ -247,6 +275,7 @@ socket.on('player:replaced', () => {
 
 overlayAction.addEventListener('click', () => {
   overlay.hidden = true;
+  void goLandscape();
   join(nameInput.value || ($('pad-name').textContent ?? ''));
 });
 

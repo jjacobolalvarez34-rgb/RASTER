@@ -6,7 +6,8 @@ import { DOT_SPEED, type Action, type RoomSnapshot } from '@raster/shared';
 
 const SCREEN = 'http://localhost:5173';
 const CONTROLLER = 'http://localhost:5174';
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const PHONE = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const PHONE_PORTRAIT = { ...PHONE, viewport: { width: 390, height: 844 } };
 
 interface ScreenDebug {
   roomCode: string;
@@ -149,4 +150,23 @@ test('código equivocado muestra un aviso claro', async ({ browser }) => {
   await page.getByRole('button', { name: 'Jugar' }).click();
   await expect(page.getByRole('alert')).toHaveText('No encontramos esa sala. Revisa el código en la pared.');
   await expect(page.getByLabel('Código de la sala')).toBeVisible();
+});
+
+test('en vertical pide girar el celular, y se puede seguir vertical', async ({ browser }) => {
+  const { code } = await openScreen(browser);
+  const ctx = await browser.newContext(PHONE_PORTRAIT);
+  const page = await ctx.newPage();
+  await page.goto(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(page, 'Vertical');
+  const rotate = page.getByRole('dialog', { name: 'Gira el celular' });
+  await expect(rotate).toBeVisible();
+  await page.getByRole('button', { name: 'Seguir vertical' }).click();
+  await expect(rotate).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Derecha' })).toBeVisible();
+});
+
+test('en horizontal no aparece el aviso de girar', async ({ browser }) => {
+  const { code } = await openScreen(browser);
+  const page = await openController(browser, code, 'Horizontal');
+  await expect(page.getByRole('dialog', { name: 'Gira el celular' })).toBeHidden();
 });
