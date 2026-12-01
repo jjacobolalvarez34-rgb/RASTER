@@ -21,7 +21,9 @@ La identidad visual (manual, tokens, logos fijos y animados, intros en HTML) est
 | `docs/marca/tokens.css` / `tokens.json` | Colores y fuentes como variables. |
 | `docs/marca/*.svg` | Wordmark, símbolo R e ícono de app, en color y en un solo color. |
 | `docs/marca/animados/` | Logo e ícono animados: "encendido", "glitch" e "intro" (se reproduce una vez, 2,6 s, y queda quieto). |
-| `docs/marca/intro/` | Intro del logo (16:9, con "Todo es pantalla.") y del ícono en HTML, para grabar video: pantalla completa (F11), grabar, click o barra espaciadora para repetir. |
+| `docs/marca/intro/` | Intro del logo (16:9, con "Todo es pantalla.") y del ícono en HTML: pantalla completa (F11), click o barra espaciadora para repetir. |
+| `docs/marca/intro/raster-intro-logo.mp4` | La intro del logo ya en video: 1920×1080, 60 fps, 5,6 s (2,6 s de animación y 3 s quieto). |
+| `docs/marca/fuentes/` | Unbounded e IBM Plex Mono en woff2, con licencia (SIL OFL). |
 
 ## Usarlo en la web de Mamut
 
@@ -31,9 +33,7 @@ La identidad visual (manual, tokens, logos fijos y animados, intros en HTML) est
 
 ## Nota sobre las fuentes de los logos
 
-Los SVG usan la tipografía **Unbounded** (Google Fonts) y la cargan solos desde internet. En la web se ven perfectos.
-Si los vas a imprimir o abrir sin conexión (por ejemplo en Illustrator), primero convierte el texto a curvas (en Figma o Inkscape: "Convertir a contornos") con la fuente Unbounded instalada.
-
-> Ojo para el software: la pantalla y el control funcionan **sin internet** (ver `CLAUDE.md`). Cuando se usen las fuentes o los logos en `apps/`, hay que servir Unbounded e IBM Plex Mono localmente, no desde Google Fonts.
+Los logos SVG (fijos y animados) tienen el texto convertido a curvas: no dependen de ninguna fuente ni de internet. Se ven igual como `<img>`, en Illustrator o impresos.
+Las intros HTML y `tokens.css` cargan las fuentes desde `docs/marca/fuentes/`, también sin internet.
 
 Versión 0.1 · diciembre 2026

@@ -90,3 +90,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna de arquitectura. Para `apps/`, en la Etapa 0 se decide si se usan estos archivos o los paquetes `@fontsource/*` como dependencia (lo empaqueta Vite y también funciona sin internet).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Correr `/empezar` y arrancar la Etapa 0: crear el monorepo con pnpm workspaces y `pnpm dev`.
+
+## 2026-12-01 — Logos a curvas, intros sin internet y video de la intro
+**Etapa:** antes de la 0
+**Qué se hizo:**
+- Los 14 SVG de `docs/marca/` y `docs/marca/animados/` ya no usan `<text>` ni Google Fonts: cada texto se convirtió a `<path>` con opentype.js usando Unbounded 900 e IBM Plex Mono 400 (las mismas de `docs/marca/fuentes/`). Se conservaron clases, colores y estilos, y los selectores CSS `text{` pasaron a `path{`, así las animaciones (encendido, glitch, intro) y `prefers-reduced-motion` funcionan igual.
+- Las intros HTML (`docs/marca/intro/`) cargan `../fuentes/fuentes.css` en vez de Google Fonts.
+- Nuevo `docs/marca/intro/raster-intro-logo.mp4`: 1920×1080, 60 fps, 5,6 s, H.264, 680 KB. Hecho cuadro a cuadro (Chrome sin interfaz con la animación pausada en cada instante + ffmpeg), sin tirones.
+- `docs/producto/README.md` actualizado (ya no hace falta convertir a contornos para imprimir).
+**Qué se probó y cómo salió:**
+- Comparación visual en Chrome de los 14 logos, original contra convertido: los fijos idénticos; los animados, pausados en los mismos instantes, coinciden cuadro a cuadro.
+- El lema "Todo es pantalla." del intro SVG: misma cantidad de píxeles encendidos que el original (2103 contra 2073).
+- Revisados cuadros clave del MP4 (entrada, glitch, alineado y final con lema).
+**Problemas o cosas raras:**
+- La primera conversión dejó `text{animation:none!important}` dentro de `@media (prefers-reduced-motion)` en los 4 SVG en bucle (el selector va precedido de `{`). Se corrigió a `path{`; se detectó porque Chrome sin interfaz tiene movimiento reducido activado.
+- Diferencia menor que ya existía: la intro HTML usa `letter-spacing:-0.02em` en el logo y el SVG no.
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Correr `/empezar` y arrancar la Etapa 0: crear el monorepo con pnpm workspaces y `pnpm dev`.
