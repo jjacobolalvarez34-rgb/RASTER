@@ -171,3 +171,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Control siempre horizontal (DISENO.md).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 1 (Estela): definir la interfaz de juego en `packages/games/` (meta, createState, onInput, tick, render, controllerLayout) y programar lo básico de Estela: líneas que avanzan, curvas con izquierda/derecha, estela, choques y rondas, con sus pruebas.
+
+## 2026-12-01 — Etapa 1: lógica básica de Estela
+**Etapa:** 1
+**Qué se hizo:**
+- Nuevo paquete `packages/games` (`@raster/games`, export `./estela`).
+- `packages/games/estela/logic.ts`: lógica pura y determinista (semilla por partida, azar mulberry32): `createState`, `onInput` (mantener izquierda/derecha), `tick`, `standings`, `speedAt`. Cuenta regresiva 3 s, salida desde los bordes apuntando al centro, curvas suaves, estela como segmentos con rejilla espacial (celdas de 40), huecos cada 2–4 s, aceleración ×1,08 cada 10 s, choques con borde / estela propia (ignora los últimos 0,25 s) / estela ajena / cabeza contra cabeza, puntos según ESTELA.md, pausa de 3 s entre rondas, partida al mejor de 5 con ronda extra si hay empate arriba. Emite eventos por tick (`roundStart`, `go`, `crash`, `roundWin`, `matchWin`).
+- `packages/games/estela/index.ts`: `meta` y `controllerLayout` (`left`, `right`).
+- Sin poderes ni modos todavía (van después de lo básico, como dice el roadmap).
+**Qué se probó y cómo salió:**
+- `pnpm test`: 42 en verde (13 nuevas de Estela: inicio, borde, estela propia, ajena, hueco, cabeza contra cabeza, puntos con choques simultáneos, aceleración, huecos, partida completa de 4 mesas con ganador, determinismo).
+- `pnpm lint`: en verde.
+- La primera versión de la prueba de huecos falló por la prueba misma (la línea chocaba consigo misma antes del primer hueco); se corrigió la prueba, no el juego.
+**Problemas o cosas raras:**
+- Valores de juego (velocidad 170, giro 2,8 rad/s, grosor 8, cabeza 6) son una primera apuesta: ajustarlos jugando.
+- ESTELA.md pide 6 colores de mesa (agrega ámbar `#FFB020` y magenta `#FF3DCB`); hoy los looks tienen 4 colores × 4 formas. Decidir al conectar la pantalla.
+**Decisiones tomadas:**
+- Ninguna nueva de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Conectar Estela: (1) en el servidor, que la sala tenga modo `lobby`/`estela` y un evento para empezar partida (por ahora, la pantalla con la barra espaciadora; el panel del operador es de la Etapa 2), con `tick` de Estela en el bucle y una foto propia del juego en `protocol.ts` (líneas, segmentos nuevos por tick, puntajes, fase, eventos); (2) pantalla: dibujar estelas con PixiJS, marcador arriba, cuenta regresiva, "¡Ganó la mesa X!" y podio; (3) control: solo dos botones (izquierda/derecha, media pantalla cada uno) y estado vivo/fuera; (4) e2e: partida de 5 rondas con 4 controles al azar.

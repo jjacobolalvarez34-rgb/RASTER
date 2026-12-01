@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 1 — no iniciada.** Etapa 0 cerrada el 2026-12-01. (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 1 — en curso.** Lógica básica de Estela hecha y probada; falta conectarla a servidor, pantalla y control. Etapa 0 cerrada el 2026-12-01. (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 

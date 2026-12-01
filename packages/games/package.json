@@ -1,0 +1,12 @@
+{
+  "name": "@raster/games",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./estela": "./estela/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
