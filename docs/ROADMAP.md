@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 1 — en curso.** Lógica básica de Estela hecha y probada; falta conectarla a servidor, pantalla y control. Etapa 0 cerrada el 2026-12-01. (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 2 — no iniciada.** Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes, ver abajo). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 
@@ -19,7 +19,7 @@ Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si
 
 **Resultado:** pasó. Prueba con celulares reales en la red de la casa: funcionó, ping máximo 56 ms. Simulada (Playwright, 4 controles): latencia toque→pantalla mediana 1 ms, p95 3–5 ms. Ver bitácora del 2026-12-01.
 
-## Etapa 1 — El primer juego: "Estela"
+## Etapa 1 — El primer juego: "Estela" ✅ cerrada por decisión (2026-12-02)
 **Objetivo:** un juego de 2 a 6 mesas que enganche en 3 minutos.
 
 El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (turbo, fantasma, borrón), modos (normal, pareja, fantasmas), pantalla, control y pruebas.
@@ -30,6 +30,9 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 - **Simulador de proyección** (vista previa sin proyector): un modo de la pantalla que muestra el juego como se vería proyectado sobre la foto de una pared de bar, con negros grises por la luz ambiente, menos contraste y colores corridos. Sirve para revisar que los textos se lean y que los equipos se distingan antes de tener proyector. Ver D-006.
 
 **Prueba de cierre:** jugarlo con amigos en la casa, proyectado o en un televisor. Si piden "otra", pasa.
+
+**Resultado:** cerrada por decisión del dueño del producto (D-012). Hecho: lo básico jugable (líneas, curvas, huecos, choques, puntos, rondas, al mejor de 5, marcador, ganador, podio, control de dos botones, vibración), probado por el usuario con celulares.
+**Pendientes de Estela (para retomar cuando se quiera):** poderes (turbo, fantasma, borrón), modos pareja y fantasmas, sonidos, simulador de proyección, prueba con amigos ("piden otra") y mejorar lo visual (el usuario lo encontró sencillo).
 
 ## Etapa 2 — Modo bar
 **Objetivo:** que funcione una noche entera sin que tú estés encima.

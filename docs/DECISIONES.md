@@ -81,3 +81,9 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Decisión:** las escenas de RASTER VISUAL se construyen como **datos** (plantilla de efecto + recursos + parámetros), no como código suelto por escena. Se agrega la Etapa 8, RASTER Estudio, para que bares, marcas y artistas diseñen y suban sus propias artes sin programar.
 **Por qué:** las personas deben poder diseñar sus artes para usarlas; si las escenas se hacen como datos desde la Etapa 4, el Estudio luego es solo un editor encima, sin reescribir nada.
 **Alternativas que se descartaron:** escenas programadas una por una (cada arte nuevo necesitaría un programador).
+
+## D-012 — Cerrar la Etapa 1 con pendientes
+**Fecha:** 2026-12-02
+**Decisión:** la Etapa 1 se cierra con Estela básica jugable, sin poderes, modos, sonidos ni simulador de proyección, y sin la prueba con amigos. Esos puntos quedan como pendientes de Estela en el ROADMAP. Se pasa a la Etapa 2.
+**Por qué:** decisión del dueño del producto: el juego básico ya funciona y prefiere avanzar en lo que hace falta para llevar RASTER a un bar.
+**Alternativas que se descartaron:** terminar todos los puntos de la Etapa 1 antes de seguir.

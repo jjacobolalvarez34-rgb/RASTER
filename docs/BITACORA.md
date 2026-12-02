@@ -256,3 +256,16 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Cambio de regla de partida (documentado en ESTELA.md).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Que el usuario vuelva a probar Estela con celulares y confirme si el anillo en los huecos se entiende y si la velocidad/giro/grosor se sienten bien.
+
+## 2026-12-02 — Cierre de la Etapa 1 por decisión
+**Etapa:** 1 → cerrada (con pendientes)
+**Qué se hizo:**
+- El usuario dio por buena Estela básica ("el juego es sencillo y los gráficos regulares, pero bien") y pidió seguir. ROADMAP: Etapa 1 cerrada por decisión con lista de pendientes; etapa actual: 2. D-012.
+**Qué se probó y cómo salió:**
+- Nada nuevo (pruebas de la entrada anterior en verde).
+**Problemas o cosas raras:**
+- Lo visual de Estela quedó básico; anotado como pendiente.
+**Decisiones tomadas:**
+- D-012.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 2 (Modo bar). Primer paso propuesto: panel del operador en el celular (iniciar, pausar, cambiar de juego, volver a la sala, expulsar con confirmación), que reemplaza a la barra espaciadora.
