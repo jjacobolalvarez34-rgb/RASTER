@@ -1,7 +1,8 @@
 // Cada jugador se distingue por color Y forma (DISENO.md: hay daltónicos y los
-// proyectores baratos cambian los colores). Las 8 combinaciones son únicas.
+// proyectores baratos cambian los colores). Las 8 combinaciones son únicas:
+// 6 colores de mesa (ESTELA.md) y, desde el séptimo jugador, se repite color con otra forma.
 
-export type TeamColor = 'red' | 'green' | 'blue' | 'white';
+export type TeamColor = 'red' | 'green' | 'blue' | 'white' | 'amber' | 'magenta';
 export type Shape = 'circle' | 'square' | 'triangle' | 'diamond';
 
 export interface Look {
@@ -9,7 +10,8 @@ export interface Look {
   shape: Shape;
 }
 
-const COLORS: readonly TeamColor[] = ['red', 'green', 'blue', 'white'];
+// Orden de los colores de mesa de ESTELA.md: los 4 primeros son los de la marca.
+const COLORS: readonly TeamColor[] = ['red', 'green', 'blue', 'white', 'amber', 'magenta'];
 const SHAPES: readonly Shape[] = ['circle', 'square', 'triangle', 'diamond'];
 
 /** Look número `index` (0..7). Los 4 primeros son los 4 colores con 4 formas distintas. */
@@ -25,6 +27,8 @@ export const TEAM_COLOR_VAR: Record<TeamColor, string> = {
   green: '--raster-green',
   blue: '--raster-blue-text', // versión clara del azul: se ve mejor proyectada
   white: '--raster-white',
+  amber: '--raster-amber',
+  magenta: '--raster-magenta',
 };
 
 /** Nombre del color en español, para textos y lectores de pantalla. */
@@ -33,6 +37,8 @@ export const TEAM_COLOR_NAME: Record<TeamColor, string> = {
   green: 'Verde',
   blue: 'Azul',
   white: 'Blanco',
+  amber: 'Ámbar',
+  magenta: 'Magenta',
 };
 
 export const SHAPE_NAME: Record<Shape, string> = {

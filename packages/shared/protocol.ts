@@ -34,6 +34,8 @@ export interface PlayerView {
 
 export interface RoomSnapshot {
   code: string;
+  /** En qué está la sala: esperando (lobby) o jugando. */
+  mode: RoomMode;
   /** Número de tick del servidor. */
   tick: number;
   /** Date.now() del servidor al crear la foto (la pantalla corre en el mismo computador). */
@@ -79,6 +81,10 @@ export type JoinResponse =
 export interface ClientToServerEvents {
   /** La pantalla pide (o retoma) una sala. */
   'screen:hello': (req: ScreenHelloRequest, ack: (res: ScreenHelloResponse) => void) => void;
+  /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
+  'screen:start': (game: GameId) => void;
+  /** La pantalla vuelve a la sala de espera. */
+  'screen:lobby': () => void;
   /** Un celular entra a una sala. */
   'player:join': (req: JoinRequest, ack: (res: JoinResponse) => void) => void;
   /** Un celular aprieta o suelta un botón. */
@@ -94,4 +100,74 @@ export interface ServerToClientEvents {
   'player:replaced': () => void;
   /** La sala ya no existe (el control debe volver a la entrada). */
   'room:closed': () => void;
+  /** Foto de la partida de Estela, a la pantalla (una por despertar del bucle). */
+  'estela:frame': (frame: EstelaFrame) => void;
+  /** Qué tiene que mostrar este celular: botones y si está vivo, fuera o esperando. */
+  'player:status': (status: PlayerStatus) => void;
+  /** Vibrar con este patrón (ms), ej. [40] al arrancar, [300] al chocar. */
+  'player:buzz': (pattern: number[]) => void;
+}
+
+// ─── Partidas (Etapa 1: Estela) ─────────────────────────────────────────────
+
+export type GameId = 'estela';
+export type RoomMode = 'lobby' | GameId;
+
+/** Estado de un celular: en la sala de espera, esperando la próxima partida, vivo o fuera. */
+export type PlayerState = 'lobby' | 'waiting' | 'alive' | 'out';
+
+export interface PlayerStatus {
+  mode: RoomMode;
+  state: PlayerState;
+  /** Botones que muestra el control (Estela: solo izquierda y derecha). */
+  buttons: Action[];
+}
+
+export type EstelaPhase = 'countdown' | 'playing' | 'roundOver' | 'matchOver';
+
+export interface EstelaLineView {
+  id: string;
+  name: string;
+  look: Look;
+  x: number;
+  y: number;
+  angle: number;
+  alive: boolean;
+  inGap: boolean;
+}
+
+export type EstelaEventView =
+  | { type: 'roundStart'; round: number }
+  | { type: 'go' }
+  | { type: 'crash'; id: string; x: number; y: number }
+  | { type: 'roundWin'; id: string | null }
+  | { type: 'matchWin'; id: string };
+
+export interface EstelaFrame {
+  phase: EstelaPhase;
+  /** Segundos desde que empezó la fase. */
+  time: number;
+  round: number;
+  rounds: number;
+  /** Duración de la cuenta regresiva, en segundos. */
+  countdown: number;
+  /** Velocidad actual de las líneas (unidades/s), para anticipar el movimiento. */
+  speed: number;
+  /** Mundo de Estela (unidades). */
+  width: number;
+  height: number;
+  trailWidth: number;
+  lines: EstelaLineView[];
+  /**
+   * Segmentos de estela nuevos, desde el índice `segmentStart` de la ronda.
+   * Aplanados de a 5 números: x1, y1, x2, y2, índice de la línea en `lines`.
+   * `segmentStart === 0` significa "borra todo y dibuja desde cero".
+   */
+  segmentStart: number;
+  segments: number[];
+  scores: { id: string; score: number }[];
+  roundWinner: string | null;
+  matchWinner: string | null;
+  /** Lo que pasó desde la foto anterior (choques, inicio de ronda, ganador). */
+  events: EstelaEventView[];
 }

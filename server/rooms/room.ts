@@ -12,8 +12,10 @@ import {
   type Action,
   type JoinResponse,
   type Look,
+  type RoomMode,
   type RoomSnapshot,
 } from '@raster/shared';
+import type { GameSession } from './game.ts';
 
 export interface Player {
   id: string;
@@ -34,12 +36,15 @@ export interface Room {
   code: string;
   tick: number;
   players: Map<string, Player>;
+  mode: RoomMode;
+  /** Partida en curso (null en la sala de espera). */
+  game: GameSession | null;
   /** Hubo cambios que la pantalla aún no ha visto. */
   dirty: boolean;
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */
@@ -171,6 +176,7 @@ export function connectedCount(room: Room): number {
 export function snapshot(room: Room, now: number): RoomSnapshot {
   return {
     code: room.code,
+    mode: room.mode,
     tick: room.tick,
     time: now,
     players: [...room.players.values()]

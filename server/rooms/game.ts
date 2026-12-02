@@ -1,0 +1,131 @@
+// Puente entre una sala y la partida de Estela. Puro: sin red (index.ts manda lo que esto arma).
+
+import {
+  createState,
+  meta,
+  onInput as estelaInput,
+  speedAt,
+  standings,
+  tick as estelaTick,
+  type EstelaState,
+} from '@raster/games/estela';
+import type { Action, EstelaEventView, EstelaFrame, PlayerStatus } from '@raster/shared';
+import type { Room } from './room.ts';
+
+export interface GameSession {
+  state: EstelaState;
+  /** Jugadores de la partida, en orden (índice = línea). */
+  ids: string[];
+  /** Cuántos segmentos de la ronda ya recibió la pantalla. */
+  sentSegments: number;
+  /** Eventos acumulados desde la última foto (un despertar puede tener varios pasos). */
+  pending: EstelaEventView[];
+}
+
+export const ESTELA_BUTTONS: Action[] = ['left', 'right'];
+export const LOBBY_BUTTONS: Action[] = ['up', 'down', 'left', 'right'];
+
+/** Empieza Estela con los jugadores conectados (2 a 6). Devuelve null si no alcanzan. */
+export function startEstela(room: Room, seed: number): GameSession | null {
+  const ids = [...room.players.values()]
+    .filter((p) => p.connected)
+    .sort((a, b) => a.lookIndex - b.lookIndex)
+    .slice(0, meta.maxPlayers)
+    .map((p) => p.id);
+  if (ids.length < meta.minPlayers) return null;
+  for (const p of room.players.values()) {
+    p.held.clear();
+    p.vx = 0;
+    p.vy = 0;
+  }
+  const state = createState(ids, seed);
+  const session: GameSession = { state, ids, sentSegments: 0, pending: [...state.events] };
+  room.mode = 'estela';
+  room.game = session;
+  room.dirty = true;
+  return session;
+}
+
+export function endGame(room: Room): void {
+  room.mode = 'lobby';
+  room.game = null;
+  room.dirty = true;
+}
+
+export function gameInput(session: GameSession, playerId: string, action: Action, pressed: boolean): void {
+  estelaInput(session.state, playerId, action, pressed);
+}
+
+export function stepGame(session: GameSession, dt: number): void {
+  const before = session.state.round;
+  estelaTick(session.state, dt);
+  if (session.state.round !== before) session.sentSegments = 0; // ronda nueva: la pantalla borra
+  session.pending.push(...session.state.events);
+}
+
+/** Foto para la pantalla: estado actual + segmentos que todavía no tiene + eventos pendientes. */
+export function buildFrame(session: GameSession, room: Room): EstelaFrame {
+  const s = session.state;
+  const index = new Map(session.ids.map((id, i) => [id, i]));
+  const segments: number[] = [];
+  for (let i = session.sentSegments; i < s.segments.length; i++) {
+    const seg = s.segments[i]!;
+    segments.push(r1(seg.x1), r1(seg.y1), r1(seg.x2), r1(seg.y2), index.get(seg.owner) ?? 0);
+  }
+  const frame: EstelaFrame = {
+    phase: s.phase,
+    time: s.time,
+    round: s.round,
+    rounds: s.config.rounds,
+    countdown: s.config.countdown,
+    speed: speedAt(s),
+    width: s.config.width,
+    height: s.config.height,
+    trailWidth: s.config.trailWidth,
+    lines: session.ids.map((id) => {
+      const line = s.lines.get(id)!;
+      const player = room.players.get(id);
+      return {
+        id,
+        name: player?.name ?? '—',
+        look: player?.look ?? { color: 'white', shape: 'circle' },
+        x: r1(line.x),
+        y: r1(line.y),
+        angle: line.angle,
+        alive: line.alive,
+        inGap: line.inGap,
+      };
+    }),
+    segmentStart: session.sentSegments,
+    segments,
+    scores: standings(s),
+    roundWinner: s.roundWinner,
+    matchWinner: s.matchWinner,
+    events: session.pending,
+  };
+  session.sentSegments = s.segments.length;
+  session.pending = [];
+  return frame;
+}
+
+/** Qué debe mostrar el celular de este jugador. */
+export function statusFor(room: Room, playerId: string): PlayerStatus {
+  const session = room.game;
+  if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', buttons: LOBBY_BUTTONS };
+  const line = session.state.lines.get(playerId);
+  if (!line) return { mode: room.mode, state: 'waiting', buttons: ESTELA_BUTTONS };
+  return { mode: room.mode, state: line.alive ? 'alive' : 'out', buttons: ESTELA_BUTTONS };
+}
+
+/** Vibraciones que tocan por cada evento (ESTELA.md: corta al empezar, larga al chocar, doble al ganar). */
+export function buzzesFor(events: EstelaEventView[], ids: string[]): { id: string; pattern: number[] }[] {
+  const out: { id: string; pattern: number[] }[] = [];
+  for (const e of events) {
+    if (e.type === 'go') for (const id of ids) out.push({ id, pattern: [40] });
+    else if (e.type === 'crash') out.push({ id: e.id, pattern: [300] });
+    else if ((e.type === 'roundWin' || e.type === 'matchWin') && e.id) out.push({ id: e.id, pattern: [60, 80, 60] });
+  }
+  return out;
+}
+
+const r1 = (v: number) => Math.round(v * 10) / 10;

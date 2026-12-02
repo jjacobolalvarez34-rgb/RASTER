@@ -13,6 +13,10 @@
   --raster-blue: #2E6BFF;   /* RASTER VISUAL */
   --raster-blue-text: #5C8BFF;
 
+  /* Colores extra de mesa (mesas 5 y 6, docs/juegos/ESTELA.md) */
+  --raster-amber: #FFB020;
+  --raster-magenta: #FF3DCB;
+
   --raster-font-display: 'Unbounded', sans-serif;
   --raster-font-mono: 'IBM Plex Mono', monospace;
 }

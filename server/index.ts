@@ -16,6 +16,7 @@ import {
 import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
 import { applyInput, disconnectPlayer, joinPlayer, snapshot, step, type Room } from './rooms/room.ts';
+import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
 import { startLoop } from './loop/loop.ts';
 import { getLanAddresses } from './net/lan.ts';
 
@@ -60,7 +61,11 @@ function leaveCurrentRole(socket: RasterSocket): void {
     if (playerSockets.get(playerId) === socket.id) {
       playerSockets.delete(playerId);
       const room = registry.get(roomCode);
-      if (room) disconnectPlayer(room, playerId, Date.now());
+      if (room) {
+        disconnectPlayer(room, playerId, Date.now());
+        // En partida, su línea sigue derecho (nadie queda girando solo).
+        if (room.game) for (const a of ['left', 'right'] as const) gameInput(room.game, playerId, a, false);
+      }
     }
   }
   socket.data = {};
@@ -75,6 +80,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.data = { role: 'screen', roomCode: room.code };
     socket.join(screenChannel(room.code));
     registry.screenAttached(room.code);
+    if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort: CONTROLLER_PORT });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
     console.log(`Pantalla conectada a la sala ${room.code}`);
@@ -110,6 +116,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.data = { role: 'player', roomCode: room.code, playerId: res.playerId };
     socket.join(playersChannel(room.code));
     ack(res);
+    socket.emit('player:status', statusFor(room, res.playerId));
     console.log(`${res.rejoined ? 'Volvió' : 'Entró'} ${res.name} a la sala ${room.code}`);
   });
 
@@ -118,9 +125,32 @@ io.on('connection', (socket: RasterSocket) => {
     if (role !== 'player' || !roomCode || !playerId) return;
     if (!msg || !ACTIONS.includes(msg.action as Action) || typeof msg.pressed !== 'boolean') return;
     const room = registry.get(roomCode);
-    if (!room || !applyInput(room, playerId, msg.action, msg.pressed)) return;
+    if (!room) return;
+    if (room.game) {
+      // En partida las intenciones van al juego (Estela: mantener izquierda/derecha).
+      if (room.players.get(playerId)?.connected) gameInput(room.game, playerId, msg.action, msg.pressed);
+      return;
+    }
+    if (!applyInput(room, playerId, msg.action, msg.pressed)) return;
     // La pantalla se entera YA, sin esperar al próximo tick (D-008).
     sendSnapshot(room, Date.now());
+  });
+
+  socket.on('screen:start', (game) => {
+    const room = screenRoom(socket);
+    if (!room || game !== 'estela') return;
+    if (room.game && room.game.state.phase !== 'matchOver') return; // ya hay una partida en curso
+    const session = startEstela(room, Date.now() & 0x7fffffff);
+    if (!session) return;
+    console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas`);
+    sendStatusAll(room);
+  });
+
+  socket.on('screen:lobby', () => {
+    const room = screenRoom(socket);
+    if (!room || !room.game) return;
+    endGame(room);
+    sendStatusAll(room);
   });
 
   socket.on('ping', (ack) => {
@@ -129,6 +159,31 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('disconnect', () => leaveCurrentRole(socket));
 });
+
+function screenRoom(socket: RasterSocket): Room | undefined {
+  const { role, roomCode } = socket.data;
+  return role === 'screen' && roomCode ? registry.get(roomCode) : undefined;
+}
+
+function toPlayer(playerId: string): RasterSocket | undefined {
+  const id = playerSockets.get(playerId);
+  return id ? (io.sockets.sockets.get(id) as RasterSocket | undefined) : undefined;
+}
+
+function sendStatusAll(room: Room): void {
+  for (const id of room.players.keys()) toPlayer(id)?.emit('player:status', statusFor(room, id));
+}
+
+/** Foto de la partida a la pantalla + vibraciones y estados de los celulares según lo que pasó. */
+function sendGame(room: Room): void {
+  const session = room.game;
+  if (!session) return;
+  const frame = buildFrame(session, room);
+  if (registry.hasScreen(room.code)) io.to(screenChannel(room.code)).emit('estela:frame', frame);
+  if (frame.events.length === 0) return;
+  for (const { id, pattern } of buzzesFor(frame.events, session.ids)) toPlayer(id)?.emit('player:buzz', pattern);
+  sendStatusAll(room);
+}
 
 function sendSnapshot(room: Room, now: number): void {
   if (!registry.hasScreen(room.code)) return;
@@ -139,10 +194,16 @@ function sendSnapshot(room: Room, now: number): void {
 const loop = startLoop(
   TICK_HZ,
   (dt, now) => {
-    for (const room of registry.rooms()) step(room, dt, now);
+    for (const room of registry.rooms()) {
+      step(room, dt, now);
+      if (room.game) stepGame(room.game, dt);
+    }
   },
   (now) => {
-    for (const room of registry.rooms()) if (room.dirty) sendSnapshot(room, now);
+    for (const room of registry.rooms()) {
+      if (room.dirty) sendSnapshot(room, now);
+      sendGame(room);
+    }
   },
 );
 
