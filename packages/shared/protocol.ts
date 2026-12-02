@@ -165,7 +165,8 @@ export interface EstelaFrame {
    */
   segmentStart: number;
   segments: number[];
-  scores: { id: string; score: number }[];
+  /** Tabla: rondas ganadas y puntos, de mejor a peor. */
+  scores: { id: string; score: number; wins: number }[];
   roundWinner: string | null;
   matchWinner: string | null;
   /** Lo que pasó desde la foto anterior (choques, inicio de ronda, ganador). */

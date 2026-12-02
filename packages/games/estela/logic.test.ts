@@ -79,6 +79,7 @@ describe('choques', () => {
     expect(s.lines.get('b')!.alive).toBe(false);
     expect(s.roundWinner).toBeNull();
     expect(standings(s).map((r) => r.score)).toEqual([0, 0]);
+    expect(standings(s).map((r) => r.wins)).toEqual([0, 0]);
   });
 });
 
@@ -160,13 +161,33 @@ describe('partida completa', () => {
     return s;
   }
 
-  it('termina con un ganador después de al menos 5 rondas', () => {
+  it('termina con un ganador: 3 rondas ganadas, o el de más puntos tras 5', () => {
     const s = play(42);
     expect(s.phase).toBe('matchOver');
-    expect(s.round).toBeGreaterThanOrEqual(5);
-    expect(s.matchWinner).toBe(standings(s)[0]!.id);
     const [first, second] = standings(s);
-    expect(first!.score).toBeGreaterThan(second!.score);
+    expect(s.matchWinner).toBe(first!.id);
+    if (first!.wins < 3) {
+      expect(s.round).toBeGreaterThanOrEqual(5);
+      expect(first!.wins > second!.wins || first!.score > second!.score).toBe(true);
+    }
+  });
+
+  it('al mejor de 5: quien gana 3 rondas seguidas gana la partida en la ronda 3', () => {
+    const s = createState(['a', 'b'], 3);
+    let placed = 0;
+    for (let i = 0; i < 60 * 60 && s.phase !== 'matchOver'; i++) {
+      // Al empezar cada ronda: b sale directo contra el borde, a por el medio. a gana siempre.
+      if (s.phase === 'playing' && placed !== s.round) {
+        placed = s.round;
+        Object.assign(s.lines.get('b')!, { x: 1590, y: 450, angle: 0 });
+        Object.assign(s.lines.get('a')!, { x: 800, y: 200, angle: Math.PI / 2 });
+      }
+      tick(s, DT);
+    }
+    expect(s.phase).toBe('matchOver');
+    expect(s.matchWinner).toBe('a');
+    expect(s.round).toBe(3);
+    expect(standings(s)[0]).toMatchObject({ id: 'a', wins: 3 });
   });
 
   it('es determinista: misma semilla, mismo resultado', () => {

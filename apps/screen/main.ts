@@ -216,7 +216,7 @@ function renderMessage(frame: EstelaFrame): void {
   } else if (frame.phase === 'matchOver') {
     key = 'm';
     const podium = el('ol', '');
-    frame.scores.slice(0, 3).forEach((s, i) => podium.append(el('li', `${i + 1}. ${nameOf(frame, s.id)} — ${s.score}`, '', colorOf(frame, s.id))));
+    frame.scores.slice(0, 3).forEach((s, i) => podium.append(el('li', `${i + 1}. ${nameOf(frame, s.id)} — ${s.wins} ${s.wins === 1 ? 'ronda' : 'rondas'} · ${s.score} pts`, '', colorOf(frame, s.id))));
     parts = [
       el('p', `¡Ganó ${nameOf(frame, frame.matchWinner)}!`, 'title', colorOf(frame, frame.matchWinner)),
       podium,

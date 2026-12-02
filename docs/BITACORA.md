@@ -241,3 +241,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Probar Estela con celulares reales: `pnpm dev`, pantalla en `http://localhost:5173`, entrar con 2 o más, barra espaciadora. Anotar qué se siente (velocidad, giro, grosor) para ajustar valores en `packages/games/estela/logic.ts` (DEFAULT_CONFIG).
+
+## 2026-12-02 — Estela: partida al primero en ganar 3 rondas y huecos visibles
+**Etapa:** 1
+**Qué se hizo:**
+- Primera prueba real del usuario: la partida se hacía larga (jugaba siempre 5 rondas y ganaba el de más puntos; terminó 6 a 2) y "la rayita se desdibuja un momento y vuelve".
+- Regla nueva (ESTELA.md actualizado): **al mejor de 5 = gana la primera mesa en ganar 3 rondas**. Los puntos siguen y desempatan; si en 5 rondas nadie llega a 3, gana el de más puntos; con empate arriba, una ronda más. `logic.ts`: `roundWins`, `standings` ordena por rondas y luego puntos, `nextRoundOrEnd` nuevo. Protocolo: `scores` trae `wins`. Podio: "N rondas · P pts".
+- "Se desdibuja" = son los **huecos** (a propósito, ESTELA.md). Para que se entienda, durante el hueco la cabeza se dibuja como **anillo hueco** (`apps/screen/scenes/estela.ts`).
+**Qué se probó y cómo salió:**
+- `pnpm test` 48 en verde (nueva: quien gana 3 rondas seguidas gana en la ronda 3). `pnpm lint` en verde. `pnpm test:e2e` 6 en verde (con `pnpm dev` levantado a mano).
+**Problemas o cosas raras:**
+- La primera versión de la prueba nueva reubicaba las líneas en cada paso y `a` chocaba con su propia estela amontonada; se corrigió la prueba.
+**Decisiones tomadas:**
+- Cambio de regla de partida (documentado en ESTELA.md).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Que el usuario vuelva a probar Estela con celulares y confirme si el anillo en los huecos se entiende y si la velocidad/giro/grosor se sienten bien.

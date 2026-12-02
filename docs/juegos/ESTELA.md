@@ -13,7 +13,7 @@ Inspiración: las motos de luz de Tron y el clásico *Achtung, die Kurve*.
 - **Mantener izquierda** curva a la izquierda; **mantener derecha** curva a la derecha; soltar sigue derecho. Las curvas son suaves (radio de giro fijo), no giros de 90°.
 - La línea deja una **estela** permanente durante la ronda.
 - Choca y queda fuera si toca: una estela (propia o ajena), otra cabeza, o el borde de la zona de juego.
-- **Huecos:** cada 2 a 4 segundos (al azar) la estela deja un hueco corto, por donde otras líneas pueden pasar.
+- **Huecos:** cada 2 a 4 segundos (al azar) la estela deja un hueco corto, por donde otras líneas pueden pasar. Mientras está en hueco, la cabeza se ve como un **anillo hueco** (así se entiende que es a propósito y no una falla).
 - **Aceleración:** la velocidad base sube un poco cada 10 segundos para que la ronda no se alargue.
 - **Inicio:** las líneas salen desde los bordes, repartidas y apuntando hacia el centro, tras una cuenta regresiva 3-2-1.
 
@@ -21,7 +21,7 @@ Inspiración: las motos de luz de Tron y el clásico *Achtung, die Kurve*.
 
 - Cuando una mesa choca, **todas las que siguen vivas suman 1 punto**.
 - La última viva suma 1 punto extra.
-- Partida: **al mejor de 5 rondas** (o la primera mesa en llegar a la meta de puntos, configurable).
+- Partida: **al mejor de 5 rondas**: gana la primera mesa que gana **3 rondas**. Los puntos se siguen sumando y desempatan. Si en 5 rondas nadie llega a 3 (por empates), gana quien tenga más puntos; con empate arriba, una ronda más.
 - Empate en el mismo instante: ninguno de los dos suma por el otro.
 
 ## Poderes (orbes)

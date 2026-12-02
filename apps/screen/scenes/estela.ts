@@ -19,6 +19,15 @@ interface LineSprites {
   head: Graphics;
   label: Text;
   color: string;
+  /** La cabeza está dibujada como anillo (en hueco). */
+  ring: boolean;
+}
+
+/** Cabeza llena, o anillo hueco mientras la línea está en un hueco de la estela. */
+function drawHead(g: Graphics, color: string, ring: boolean): void {
+  g.clear().circle(0, 0, HEAD_RADIUS);
+  if (ring) g.stroke({ width: 4, color });
+  else g.fill(color);
 }
 
 interface Burst {
@@ -83,6 +92,10 @@ export class EstelaScene {
       const line = this.lines[i]!;
       line.sprite.tint = view.alive ? line.color : this.gray;
       line.head.visible = view.alive;
+      if (view.inGap !== line.ring) {
+        line.ring = view.inGap;
+        drawHead(line.head, line.color, line.ring);
+      }
     });
 
     for (const e of frame.events) {
@@ -106,7 +119,8 @@ export class EstelaScene {
       const trail = RenderTexture.create({ width: frame.width, height: frame.height, resolution });
       const sprite = new Sprite(trail);
       sprite.tint = color;
-      const head = new Graphics().circle(0, 0, HEAD_RADIUS).fill(color);
+      const head = new Graphics();
+      drawHead(head, color, false);
       const label = new Text({
         text: view.name,
         style: { fontFamily: 'IBM Plex Mono', fontWeight: '700', fontSize: 48, fill: color },
@@ -115,7 +129,7 @@ export class EstelaScene {
       label.scale.set(1 / this.world.scale.x);
       this.world.addChildAt(sprite, 0);
       this.world.addChild(head, label);
-      return { id: view.id, trail, sprite, head, label, color };
+      return { id: view.id, trail, sprite, head, label, color, ring: false };
     });
     this.world.addChild(this.fx); // los choques, encima de todo
   }

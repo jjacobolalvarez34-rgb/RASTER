@@ -22,7 +22,11 @@ export interface EstelaConfig {
   selfIgnoreSeconds: number;
   countdown: number;
   roundEndPause: number;
-  /** Partida al mejor de N rondas; con empate en puntos se juega una ronda más. */
+  /**
+   * Partida al mejor de N rondas: gana la primera mesa que gana más de la mitad
+   * (con 5, la primera en ganar 3). Si nadie llega, gana quien tenga más puntos;
+   * con empate arriba se juega una ronda más.
+   */
   rounds: number;
 }
 
@@ -88,6 +92,8 @@ export interface EstelaState {
   segments: Segment[];
   grid: Map<number, number[]>;
   scores: Map<string, number>;
+  /** Rondas ganadas por cada mesa. */
+  roundWins: Map<string, number>;
   roundWinner: string | null;
   matchWinner: string | null;
   /** Eventos de este tick (los consume el servidor para la pantalla y los celulares). */
@@ -158,6 +164,7 @@ export function createState(playerIds: string[], seed = 1, config: EstelaConfig 
     segments: [],
     grid: new Map(),
     scores: new Map(playerIds.map((id) => [id, 0])),
+    roundWins: new Map(playerIds.map((id) => [id, 0])),
     roundWinner: null,
     matchWinner: null,
     events: [],
@@ -274,6 +281,7 @@ export function tick(state: EstelaState, dt: number): void {
   if (survivors.length <= 1) {
     const winner = survivors[0]?.id ?? null;
     if (winner) state.scores.set(winner, state.scores.get(winner)! + 1);
+    if (winner) state.roundWins.set(winner, state.roundWins.get(winner)! + 1);
     state.roundWinner = winner;
     state.phase = 'roundOver';
     state.time = 0;
@@ -282,24 +290,24 @@ export function tick(state: EstelaState, dt: number): void {
 }
 
 function nextRoundOrEnd(state: EstelaState): void {
-  if (state.round >= state.config.rounds) {
-    const ranking = standings(state);
-    const [first, second] = ranking;
-    if (first && (!second || first.score > second.score)) {
-      state.phase = 'matchOver';
-      state.time = 0;
-      state.matchWinner = first.id;
-      state.events.push({ type: 'matchWin', id: first.id });
-      return;
-    }
-    // Empate arriba: una ronda más.
+  const [first, second] = standings(state);
+  const needed = Math.floor(state.config.rounds / 2) + 1; // con 5 rondas: 3
+  const decidedByWins = !!first && first.wins >= needed;
+  const decidedByPoints =
+    state.round >= state.config.rounds && !!first && (!second || first.wins > second.wins || first.score > second.score);
+  if (first && (decidedByWins || decidedByPoints)) {
+    state.phase = 'matchOver';
+    state.time = 0;
+    state.matchWinner = first.id;
+    state.events.push({ type: 'matchWin', id: first.id });
+    return;
   }
-  startRound(state);
+  startRound(state); // sigue la partida (o ronda extra si hay empate arriba)
 }
 
-/** Tabla de posiciones, de mayor a menor puntaje (empates: orden de entrada). */
-export function standings(state: EstelaState): { id: string; score: number }[] {
+/** Tabla de posiciones: primero rondas ganadas, luego puntos (empates: orden de entrada). */
+export function standings(state: EstelaState): { id: string; score: number; wins: number }[] {
   return state.order
-    .map((id) => ({ id, score: state.scores.get(id) ?? 0 }))
-    .sort((a, b) => b.score - a.score);
+    .map((id) => ({ id, score: state.scores.get(id) ?? 0, wins: state.roundWins.get(id) ?? 0 }))
+    .sort((a, b) => b.wins - a.wins || b.score - a.score);
 }
