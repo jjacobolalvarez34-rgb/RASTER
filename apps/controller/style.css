@@ -283,3 +283,32 @@ button {
   width: 100%;
   max-width: 420px;
 }
+
+/* ─── Estado en partida ──────────────────────────────────────────────────── */
+
+.pad-state {
+  font-size: 20px;
+  font-weight: 700;
+  margin-left: auto;
+  margin-right: 24px;
+  color: var(--raster-white);
+}
+
+/* Estela: solo izquierda y derecha, media pantalla cada una (ESTELA.md). */
+.pad.is-two .cluster-ud {
+  display: none;
+}
+
+.pad.is-two .controls {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.pad.is-two .cluster-lr {
+  gap: 8vw;
+}
+
+/* Fuera o esperando: botones apagados (siguen siendo botones, pero no hacen nada). */
+.pad.is-idle .dir {
+  opacity: 0.3;
+}

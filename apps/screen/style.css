@@ -134,3 +134,103 @@ body {
 .status[hidden] {
   display: none;
 }
+
+/* ─── Partida (Estela) ───────────────────────────────────────────────────── */
+
+/* En partida el campo ocupa todo el ancho y el marcador va arriba (ESTELA.md). */
+.lobby.is-game {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+}
+
+.lobby.is-game .join {
+  display: none;
+}
+
+.scoreboard {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 56px;
+}
+
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 48px; /* nombres de jugadores: 48 px (DISENO.md) */
+  font-weight: 700;
+}
+
+.score b {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 96px; /* marcador: 96 px */
+  line-height: 1;
+}
+
+.score.is-out {
+  color: var(--raster-gray) !important;
+}
+
+.hint {
+  position: absolute;
+  bottom: 0;
+  margin: 0;
+  font-size: 36px;
+}
+
+.hint strong {
+  color: var(--raster-red);
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.message .count {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 280px;
+  line-height: 1;
+}
+
+.message .title {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 140px; /* títulos: 140 px o más */
+  line-height: 1.05;
+  margin: 0;
+}
+
+.message .sub {
+  font-size: 40px;
+  margin: 0;
+  background: var(--raster-black);
+  padding: 4px 16px;
+}
+
+.message ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.3;
+  background: var(--raster-black);
+  padding: 8px 32px;
+}
+
+[hidden] {
+  display: none !important;
+}

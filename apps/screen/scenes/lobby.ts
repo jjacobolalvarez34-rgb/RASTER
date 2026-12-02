@@ -15,7 +15,7 @@ import {
 /** Cuánto se anticipa como máximo el movimiento entre fotos (el temporizador de Windows puede atrasarse, D-008). */
 const MAX_PREDICT_S = 0.1;
 
-function cssColor(color: TeamColor): string {
+export function cssColor(color: TeamColor): string {
   return getComputedStyle(document.documentElement).getPropertyValue(TEAM_COLOR_VAR[color]).trim() || '#F2F2F2';
 }
 
@@ -46,8 +46,13 @@ interface DotSprite {
 }
 
 export class LobbyScene {
-  private app = new Application();
+  readonly app = new Application();
   private world = new Container();
+
+  /** Mostrar u ocultar los puntos (en partida se ven las estelas). */
+  setVisible(visible: boolean): void {
+    this.world.visible = visible;
+  }
   private dots = new Map<string, DotSprite>();
   private last: RoomSnapshot | null = null;
   private receivedAt = 0;

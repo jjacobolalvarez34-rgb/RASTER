@@ -10,10 +10,13 @@
   <!-- Escenario fijo de 1920×1080 que se escala a la ventana (ver main.ts).
        Los tamaños de DISENO.md están pensados para 1920×1080. -->
   <div id="stage">
-    <main class="lobby">
+    <main class="lobby" id="layout">
+      <header class="scoreboard" id="scoreboard" aria-label="Marcador" hidden></header>
       <section class="field" aria-label="Campo de juego">
         <div id="field-canvas"></div>
         <p class="field-empty" id="field-empty">Escanea el código<br>y aparece tu punto</p>
+        <p class="hint" id="hint" hidden>Barra espaciadora: jugar <strong>Estela</strong></p>
+        <div class="message" id="message" data-testid="message" hidden></div>
       </section>
 
       <aside class="join" aria-label="Cómo entrar">

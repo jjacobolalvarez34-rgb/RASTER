@@ -2,7 +2,7 @@
 
 ## 1. En el computador (todos los días)
 - `pnpm test`: pruebas de la lógica de los juegos (choques, puntajes, rondas).
-- `pnpm test:e2e`: Playwright abre la pantalla y 4 controles simulados, juega una partida completa y revisa que termine bien. También mide la latencia toque→pantalla y la imprime (`latencia toque→pantalla: mediana … p95 …`); falla si el p95 pasa de 100 ms. Usa el Chrome instalado; si `pnpm dev` ya está corriendo lo reutiliza, si no lo levanta solo.
+- `pnpm test:e2e`: Playwright abre la pantalla y 4 controles simulados, juega una partida completa y revisa que termine bien. También mide la latencia toque→pantalla y la imprime (`latencia toque→pantalla: mediana … p95 …`); falla si el p95 pasa de 100 ms. Usa el Chrome instalado. **Por ahora hay que levantar `pnpm dev` antes** (Playwright lo reutiliza); levantarlo solo desde Playwright se cuelga, pendiente en la bitácora.
 - `pnpm lint`: tipos (TypeScript) y estilo (ESLint).
 - Sin proyector: la pantalla se abre en una ventana del navegador o en el televisor por HDMI.
 

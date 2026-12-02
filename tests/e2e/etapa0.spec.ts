@@ -170,3 +170,49 @@ test('en horizontal no aparece el aviso de girar', async ({ browser }) => {
   const page = await openController(browser, code, 'Horizontal');
   await expect(page.getByRole('dialog', { name: 'Gira el celular' })).toBeHidden();
 });
+
+// ─── Etapa 1: Estela ────────────────────────────────────────────────────────
+
+interface EstelaDebug {
+  estela: { phase: string; round: number; scores: { id: string; score: number }[]; matchWinner: string | null } | null;
+  estelaEvents: string[];
+}
+const estelaDebug = (page: Page) => page.evaluate(() => (window as unknown as { __raster: EstelaDebug }).__raster);
+
+test('Estela: se empieza con la barra espaciadora, se juega una ronda y se vuelve a la sala', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const a = await openController(browser, code, 'Mesa Uno');
+  const b = await openController(browser, code, 'Mesa Dos');
+  await expect(screen.locator('#hint')).toBeVisible();
+
+  await screen.keyboard.press('Space');
+
+  // Control: solo izquierda y derecha, y el estado.
+  for (const pad of [a, b]) {
+    await expect(pad.getByTestId('pad-state')).toHaveText('¡A jugar!');
+    await expect(pad.getByRole('button', { name: 'Izquierda' })).toBeVisible();
+    await expect(pad.getByRole('button', { name: 'Arriba' })).toBeHidden();
+  }
+  // Pantalla: marcador con las dos mesas y cuenta regresiva.
+  await expect(screen.locator('#scoreboard .score')).toHaveCount(2);
+  await expect(screen.getByTestId('message')).toContainText('Ronda 1 de 5');
+  await expect(screen.getByTestId('qr')).toBeHidden();
+
+  // Arranca, alguien choca y termina la ronda.
+  await expect.poll(async () => (await estelaDebug(screen)).estela?.phase, { timeout: 10_000 }).toBe('playing');
+  await a.keyboard.down('ArrowLeft'); // a gira: así no es siempre el mismo choque
+  await expect.poll(async () => (await estelaDebug(screen)).estela?.phase, { timeout: 30_000 }).toBe('roundOver');
+  await a.keyboard.up('ArrowLeft');
+  const dbg = await estelaDebug(screen);
+  expect(dbg.estelaEvents).toEqual(expect.arrayContaining(['roundStart', 'go', 'crash', 'roundWin']));
+  await expect(screen.getByTestId('message')).toContainText(/¡Ganó|¡Empate!/);
+
+  // Siguiente ronda por sí sola.
+  await expect.poll(async () => (await estelaDebug(screen)).estela?.round, { timeout: 10_000 }).toBe(2);
+
+  // Esc: vuelta a la sala con QR y cruceta completa.
+  await screen.keyboard.press('Escape');
+  await expect(screen.getByTestId('qr')).toBeVisible();
+  await expect(a.getByRole('button', { name: 'Arriba' })).toBeVisible();
+});

@@ -6,12 +6,16 @@ import { renderSVG } from 'uqr';
 import {
   SERVER_PORT,
   WORLD,
+  TEAM_COLOR_VAR,
   type ClientToServerEvents,
+  type EstelaFrame,
+  type RoomMode,
   type RoomSnapshot,
   type ScreenHelloResponse,
   type ServerToClientEvents,
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
+import { EstelaScene } from './scenes/estela.ts';
 import logoUrl from '../../docs/marca/animados/raster-logo-glitch.svg?url';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -40,6 +44,8 @@ const debug = {
   roomCode: '',
   snapshot: null as RoomSnapshot | null,
   velocityChanges: [] as VelocityChange[],
+  estela: null as null | Pick<EstelaFrame, 'phase' | 'round' | 'scores' | 'matchWinner'>,
+  estelaEvents: [] as string[],
 };
 (window as unknown as { __raster: typeof debug }).__raster = debug;
 
@@ -61,6 +67,35 @@ function fieldSize(): { w: number; h: number } {
 
 // ─── Arranque ───────────────────────────────────────────────────────────────
 const scene = new LobbyScene();
+let estela: EstelaScene | null = null;
+let mode: RoomMode = 'lobby';
+const layoutEl = $('layout');
+const scoreboard = $('scoreboard');
+const message = $('message');
+const hint = $('hint');
+
+function resizeField(): void {
+  const size = fieldSize();
+  scene.resize(size.w, size.h, stageScale * window.devicePixelRatio);
+  estela?.layout(size.w, size.h);
+}
+
+/** Sala de espera (puntos + QR) o partida (estelas + marcador a todo el ancho). */
+function setMode(next: RoomMode): void {
+  if (next === mode) return;
+  mode = next;
+  const game = mode !== 'lobby';
+  layoutEl.classList.toggle('is-game', game);
+  scoreboard.hidden = !game;
+  message.hidden = !game;
+  scene.setVisible(!game);
+  estela?.setVisible(game);
+  if (game) {
+    fieldEmpty.hidden = true;
+    hint.hidden = true;
+  }
+  requestAnimationFrame(resizeField); // el campo cambió de tamaño
+}
 
 async function start(): Promise<void> {
   fitStage();
@@ -71,10 +106,13 @@ async function start(): Promise<void> {
   const { w, h } = fieldSize();
   // El campo se dibuja a la resolución real de la pared, no a la del escenario.
   await scene.init(fieldHost, w, h, stageScale * window.devicePixelRatio);
+  estela = new EstelaScene(scene.app);
+  estela.layout(w, h);
   window.addEventListener('resize', () => {
     fitStage();
     const size = fieldSize();
     scene.resize(size.w, size.h, stageScale * window.devicePixelRatio);
+    estela?.layout(size.w, size.h);
   });
   connect();
 }
@@ -104,8 +142,90 @@ function connect(): void {
     trackVelocity(snap);
     debug.snapshot = snap;
     scene.update(snap);
-    fieldEmpty.hidden = snap.players.length > 0;
+    setMode(snap.mode);
+    if (mode === 'lobby') {
+      fieldEmpty.hidden = snap.players.length > 0;
+      hint.hidden = snap.players.filter((p) => p.connected).length < 2;
+    }
   });
+
+  socket.on('estela:frame', (frame) => {
+    setMode('estela');
+    estela?.update(frame);
+    renderScoreboard(frame);
+    renderMessage(frame);
+    debug.estela = { phase: frame.phase, round: frame.round, scores: frame.scores, matchWinner: frame.matchWinner };
+    for (const e of frame.events) debug.estelaEvents.push(e.type);
+  });
+
+  // Barra espaciadora: jugar (o jugar otra vez). Esc: volver a la sala. (Etapa 2: panel del operador.)
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      socket.emit('screen:start', 'estela');
+    } else if (e.code === 'Escape') {
+      socket.emit('screen:lobby');
+    }
+  });
+}
+
+const colorOf = (frame: EstelaFrame, id: string | null) => {
+  const line = frame.lines.find((l) => l.id === id);
+  return line ? `var(${TEAM_COLOR_VAR[line.look.color]})` : 'var(--raster-white)';
+};
+const nameOf = (frame: EstelaFrame, id: string | null) => frame.lines.find((l) => l.id === id)?.name ?? '';
+
+function el(tag: string, text: string, className?: string, color?: string): HTMLElement {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (className) e.className = className;
+  if (color) e.style.color = color;
+  return e;
+}
+
+let scoreKey = '';
+function renderScoreboard(frame: EstelaFrame): void {
+  const key = frame.lines.map((l) => `${l.id}:${l.alive}`).join() + JSON.stringify(frame.scores);
+  if (key === scoreKey) return;
+  scoreKey = key;
+  const score = new Map(frame.scores.map((s) => [s.id, s.score]));
+  scoreboard.replaceChildren(
+    ...frame.lines.map((l) => {
+      const item = el('span', '', 'score', colorOf(frame, l.id));
+      item.classList.toggle('is-out', !l.alive && frame.phase === 'playing');
+      item.append(el('span', l.name), el('b', String(score.get(l.id) ?? 0)));
+      return item;
+    }),
+  );
+}
+
+let messageKey = '';
+function renderMessage(frame: EstelaFrame): void {
+  const roundText = `Ronda ${frame.round} de ${frame.rounds}${frame.round > frame.rounds ? ' (desempate)' : ''}`;
+  let key = '';
+  let parts: HTMLElement[] = [];
+  if (frame.phase === 'countdown') {
+    const n = Math.max(1, Math.ceil(frame.countdown - frame.time));
+    key = `c${frame.round}-${n}`;
+    parts = [el('div', String(n), 'count'), el('p', roundText, 'sub')];
+  } else if (frame.phase === 'roundOver') {
+    key = `r${frame.round}`;
+    parts = frame.roundWinner
+      ? [el('p', `¡Ganó ${nameOf(frame, frame.roundWinner)}!`, 'title', colorOf(frame, frame.roundWinner)), el('p', roundText, 'sub')]
+      : [el('p', '¡Empate!', 'title'), el('p', roundText, 'sub')];
+  } else if (frame.phase === 'matchOver') {
+    key = 'm';
+    const podium = el('ol', '');
+    frame.scores.slice(0, 3).forEach((s, i) => podium.append(el('li', `${i + 1}. ${nameOf(frame, s.id)} — ${s.score}`, '', colorOf(frame, s.id))));
+    parts = [
+      el('p', `¡Ganó ${nameOf(frame, frame.matchWinner)}!`, 'title', colorOf(frame, frame.matchWinner)),
+      podium,
+      el('p', 'Espacio: otra partida · Esc: volver a la sala', 'sub'),
+    ];
+  }
+  if (key === messageKey) return;
+  messageKey = key;
+  message.replaceChildren(...parts);
 }
 
 function showJoinInfo(res: ScreenHelloResponse): void {

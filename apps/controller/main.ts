@@ -11,6 +11,7 @@ import {
   type Action,
   type ClientToServerEvents,
   type JoinResponse,
+  type PlayerStatus,
   type Look,
   type ServerToClientEvents,
   type Shape,
@@ -188,7 +189,30 @@ function showPad(name: string, look: Look): void {
   document.body.classList.add('playing');
 }
 
+// ─── Estado en partida (lo decide el servidor) ──────────────────────────────
+let buttons: Action[] = ['up', 'down', 'left', 'right'];
+const STATE_TEXT: Record<PlayerStatus['state'], string> = {
+  lobby: '',
+  waiting: 'Espera la próxima partida',
+  alive: '¡A jugar!',
+  out: 'Fuera — espera la próxima ronda',
+};
+
+socket.on('player:status', (status) => {
+  buttons = status.buttons;
+  const two = !buttons.includes('up');
+  viewPad.classList.toggle('is-two', two);
+  viewPad.classList.toggle('is-idle', status.state === 'waiting' || status.state === 'out');
+  $('pad-state').textContent = STATE_TEXT[status.state];
+  if (status.state !== 'alive' && status.state !== 'lobby') releaseAll();
+});
+
+socket.on('player:buzz', (pattern) => {
+  navigator.vibrate?.(pattern);
+});
+
 function send(action: Action, pressed: boolean): void {
+  if (pressed && !buttons.includes(action)) return; // ese botón no existe en este juego
   if (pressed === held.has(action)) return; // ya estaba así
   if (pressed) held.add(action);
   else held.delete(action);

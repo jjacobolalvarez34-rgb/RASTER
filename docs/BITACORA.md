@@ -204,3 +204,40 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-010 y D-011.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Igual que la entrada anterior: conectar Estela a servidor, pantalla y control.
+
+## 2026-12-02 — Etapa 1: Estela conectada a servidor, pantalla y control (sin commit de pantalla/control)
+**Etapa:** 1
+**Qué se hizo:**
+- 6 colores de mesa: ámbar `#FFB020` y magenta `#FF3DCB` (de ESTELA.md) agregados a `docs/marca/tokens.css`, `tokens.json` y `packages/shared/looks.ts`.
+- Protocolo (`packages/shared/protocol.ts`): `RoomSnapshot.mode`, `screen:start` / `screen:lobby`, `estela:frame` (segmentos nuevos por foto), `player:status`, `player:buzz`.
+- Servidor: `server/rooms/game.ts` (empezar/terminar partida, foto, estado de cada celular, vibraciones), sala con `mode` y `game`, Estela corre en el bucle (`server/index.ts`). **Commit `be6b6fd`, con push.**
+- Pantalla: `apps/screen/scenes/estela.ts` (estela por línea en textura que no se borra, cabezas anticipadas, nombres al inicio, estallido RGB al chocar), marcador arriba, cuenta regresiva, ganador de ronda, podio; barra espaciadora = jugar, Esc = volver a la sala. **Sin commit.**
+- Control: solo izquierda/derecha en Estela, estado (¡A jugar! / Fuera / Espera la próxima partida), vibración. **Sin commit.**
+- Prueba e2e nueva de Estela en `tests/e2e/etapa0.spec.ts` (empezar, ronda, siguiente ronda, Esc). **Sin commit, sin correr.**
+- Memoria del asistente: corregido el índice (faltaba la regla "todo en D").
+**Qué se probó y cómo salió:**
+- `pnpm test`: 47 en verde (5 nuevas del puente sala–partida). `pnpm lint`: en verde.
+- `pnpm test:e2e` **no se pudo correr**: Playwright no logra levantar `pnpm dev` por su cuenta (Vite se queda sin arrancar). Fuera de Playwright, `pnpm dev` arranca bien, también con stdin ignorado y con TEMP en `.tmp/`.
+**Problemas o cosas raras:**
+- El `pnpm dev` en segundo plano de la sesión anterior murió (código 4) y dejó un Vite huérfano en el puerto 5174; se cerró. El último comando cortado pudo dejar otro: revisar puertos 3001/5173/5174 antes de arrancar.
+- Playwright pasa al proceso `NODE_PATH` (a sus módulos), `PLAYWRIGHT_TEST=1` y `FORCE_COLOR=1`; sospecha principal: `NODE_PATH`. Se agregó `env: { NODE_OPTIONS: '' }` en `playwright.config.ts` (no arregló; se puede quitar o dejar). Se paró la investigación por tiempo.
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Cerrar procesos en 3001/5173/5174, levantar `pnpm dev` a mano, correr `pnpm test:e2e` (lo reutiliza), y si pasa: commit y push de pantalla + control + prueba de Estela. Luego probar Estela con celulares reales (barra espaciadora para empezar). El arreglo del arranque desde Playwright queda pendiente (probar `env: { NODE_PATH: '' }`).
+
+## 2026-12-02 — Estela: pruebas de punta a punta en verde y commit
+**Etapa:** 1
+**Qué se hizo:**
+- Con `pnpm dev` levantado a mano, `pnpm test:e2e` reutiliza el servidor: **6 en verde**, incluida la de Estela (barra espaciadora, ronda con choque y ganador, segunda ronda sola, Esc a la sala). Latencia simulada: mediana 1 ms, p95 4 ms.
+- Commit y push de pantalla, control y prueba de Estela. PRUEBAS.md avisa que hay que levantar `pnpm dev` antes de `pnpm test:e2e`.
+- No se cambió a npm ni de puerto: el problema es solo que Playwright arranque `pnpm dev` por su cuenta.
+**Qué se probó y cómo salió:**
+- `pnpm test` 47, `pnpm lint` y `pnpm test:e2e` 6: todo en verde.
+**Problemas o cosas raras:**
+- Sigue pendiente que Playwright levante `pnpm dev` solo (probar `env: { NODE_PATH: '' }` en `playwright.config.ts`).
+- No se revisó Estela visualmente con capturas ni con celulares todavía.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Probar Estela con celulares reales: `pnpm dev`, pantalla en `http://localhost:5173`, entrar con 2 o más, barra espaciadora. Anotar qué se siente (velocidad, giro, grosor) para ajustar valores en `packages/games/estela/logic.ts` (DEFAULT_CONFIG).
