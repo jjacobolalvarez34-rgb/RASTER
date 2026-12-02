@@ -69,6 +69,8 @@ const playerKey = (code: string) => `raster.player.${code}`;
 // ─── Estado ─────────────────────────────────────────────────────────────────
 let roomCode = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase().trim();
 let joined = false;
+/** Reintentos al volver la conexión: la pantalla puede tardar en recrear la sala. */
+let rejoinTries = 0;
 const held = new Set<Action>();
 
 const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
@@ -83,7 +85,30 @@ nameInput.value = store.get('local', 'raster.name') ?? '';
 
 $('random-name').addEventListener('click', () => {
   nameInput.value = randomName();
+  markTable();
 });
+
+// Mesas 1 a 12: un toque y el nombre queda "Mesa N" (Etapa 2: nombres de mesa).
+const tables = $('tables');
+for (let n = 1; n <= 12; n++) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'table';
+  b.textContent = String(n);
+  b.setAttribute('aria-label', `Mesa ${n}`);
+  b.addEventListener('click', () => {
+    nameInput.value = `Mesa ${n}`;
+    markTable();
+  });
+  tables.append(b);
+}
+function markTable(): void {
+  for (const b of tables.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(nameInput.value === b.getAttribute('aria-label')));
+  }
+}
+nameInput.addEventListener('input', markTable);
+markTable();
 
 viewJoin.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -119,6 +144,15 @@ function join(name: string): void {
 }
 
 function onJoin(res: JoinResponse): void {
+  if (!res.ok && res.error === 'room-not-found' && rejoinTries > 0 && rejoinTries < 15) {
+    rejoinTries++;
+    overlayText.textContent = 'Reconectando…';
+    overlayAction.hidden = true;
+    overlay.hidden = false;
+    setTimeout(() => join(nameInput.value || ($('pad-name').textContent ?? '')), 2000);
+    return;
+  }
+  rejoinTries = 0;
   if (!res.ok) {
     joined = false;
     showJoin(
@@ -271,7 +305,8 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 // ─── Conexión ───────────────────────────────────────────────────────────────
 socket.on('connect', () => {
   if (joined) {
-    // Volvió la conexión: recuperar el mismo jugador.
+    // Volvió la conexión: recuperar el mismo jugador (reintenta si la sala aún no vuelve).
+    rejoinTries = 1;
     join(nameInput.value || ($('pad-name').textContent ?? ''));
   } else if (roomCode && store.get('session', playerKey(roomCode))) {
     // Recarga de la página: entrar directo, sin pasar por el formulario.

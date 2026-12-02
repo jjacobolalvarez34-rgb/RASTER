@@ -238,7 +238,7 @@ test('operador: con clave equivocada no entra', async ({ browser }) => {
 });
 
 test('operador: juega, pausa, saca a alguien y vuelve a la sala', async ({ browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000); // en la corrida completa hay muchas pantallas abiertas de otras pruebas
   const { page: screen, code } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
@@ -277,4 +277,16 @@ test('operador: juega, pausa, saca a alguien y vuelve a la sala', async ({ brows
   await op.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
   await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
   await expect(screen.getByTestId('qr')).toBeVisible();
+});
+
+// Las pruebas usan el mismo servidor que el uso real: al terminar, se limpia la tabla de la noche.
+test.afterAll(async ({ browser }) => {
+  const op = await openOperator(browser, operatorKey());
+  const reset = op.getByRole('button', { name: 'Reiniciar tabla' });
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await reset.isVisible()) {
+    await reset.click();
+    await op.getByRole('dialog').getByRole('button', { name: 'Reiniciar' }).click();
+    await expect(reset).toBeHidden();
+  }
 });

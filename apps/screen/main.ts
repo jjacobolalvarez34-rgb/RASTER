@@ -9,6 +9,7 @@ import {
   TEAM_COLOR_VAR,
   type ClientToServerEvents,
   type EstelaFrame,
+  type NightRow,
   type RoomMode,
   type RoomSnapshot,
   type ScreenHelloResponse,
@@ -81,6 +82,15 @@ function resizeField(): void {
   estela?.layout(size.w, size.h);
 }
 
+/** Pantalla de espera: sin nadie conectado, la pantalla es un afiche (logo, QR grande, tabla de la noche). */
+let waiting = false;
+function setWaiting(next: boolean): void {
+  if (next === waiting) return;
+  waiting = next;
+  layoutEl.classList.toggle('is-waiting', waiting);
+  requestAnimationFrame(resizeField);
+}
+
 /** Sala de espera (puntos + QR) o partida (estelas + marcador a todo el ancho). */
 function setMode(next: RoomMode): void {
   if (next === mode) return;
@@ -92,6 +102,7 @@ function setMode(next: RoomMode): void {
   scene.setVisible(!game);
   estela?.setVisible(game);
   if (game) {
+    setWaiting(false);
     fieldEmpty.hidden = true;
     hint.hidden = true;
   }
@@ -146,9 +157,13 @@ function connect(): void {
     setMode(snap.mode);
     if (mode === 'lobby') {
       fieldEmpty.hidden = snap.players.length > 0;
-      hint.hidden = snap.players.filter((p) => p.connected).length < 2;
+      const connected = snap.players.filter((p) => p.connected).length;
+      hint.hidden = connected < 2;
+      setWaiting(connected === 0);
     }
   });
+
+  socket.on('night:table', (rows) => renderNight(rows));
 
   socket.on('estela:frame', (frame) => {
     setMode('estela');
@@ -230,6 +245,20 @@ function renderMessage(frame: EstelaFrame): void {
   if (key === messageKey) return;
   messageKey = key;
   message.replaceChildren(...parts);
+}
+
+/** Tabla de la noche en el afiche (las 5 primeras mesas). */
+function renderNight(rows: NightRow[]): void {
+  const list = $('night');
+  list.hidden = rows.length === 0;
+  list.replaceChildren(
+    el('li', 'Tabla de la noche', 'night-title'),
+    ...rows.map((r, i) => {
+      const li = el('li', `${i + 1}. `, '', `var(${TEAM_COLOR_VAR[r.look.color]})`);
+      li.append(el('b', r.name), ` · ${r.matchWins} ${r.matchWins === 1 ? 'partida' : 'partidas'} · ${r.roundWins} ${r.roundWins === 1 ? 'ronda' : 'rondas'}`);
+      return li;
+    }),
+  );
 }
 
 function showJoinInfo(res: ScreenHelloResponse): void {

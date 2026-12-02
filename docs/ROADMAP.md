@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 2 — en curso** (panel del operador hecho). Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes, ver abajo). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 2 — en curso** (hecho: panel del operador, pantalla de espera, nombres de mesa, tabla de la noche, recuperación tras reinicio; falta: torneo y prueba de 4 horas). Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes, ver abajo). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 

@@ -287,3 +287,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-013.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Que el usuario pruebe el panel en su celular (URL y clave en la consola de `pnpm dev`). Luego, Etapa 2: pantalla de espera con el logo y QR grande cuando nadie juega, y nombres de mesa.
+
+## 2026-12-02 — Etapa 2: pantalla de espera, mesas, tabla de la noche y recuperación
+**Etapa:** 2
+**Qué se hizo:**
+- Pantalla de espera: sin nadie conectado, la pantalla es un afiche (logo glitch grande, "Todo es pantalla.", "Escanea y juega", tabla de la noche, QR de 440 px y código de 140 px). Clase `is-waiting` en `apps/screen`.
+- Nombres de mesa: botones 1 a 12 en la entrada del control ("Mesa N" con un toque); se puede seguir escribiendo un nombre.
+- Recuperación: si el servidor se reinicia, la pantalla recrea la sala con el mismo código (`RoomRegistry.create(preferred)`) y los controles reintentan entrar hasta ~30 s sin volver a escanear.
+- Tabla de la noche (`server/night/night.ts`): por mesa, partidas ganadas, rondas y puntos; archivo `.raster/noche-AAAA-MM-DD.json` (la noche cambia a las 6 a. m.); se anota al terminar cada partida. Se ve en el afiche y en el panel (con "Reiniciar tabla", confirma).
+- Las pruebas e2e limpian la tabla al terminar (usan el mismo servidor que el uso real).
+**Qué se probó y cómo salió:**
+- `pnpm test` 53 (nuevas: recrear sala con el mismo código; tabla: noche a las 6 a. m., acumular y ordenar, archivo y reinicio, noche nueva vacía). `pnpm lint` y `pnpm test:e2e` 8 en verde.
+- Capturas: afiche de espera a 1920×1080 y entrada con botones de mesa.
+- La prueba del operador se pasaba de 60 s en la corrida completa (muchas pantallas abiertas de otras pruebas): se le dio 120 s.
+**Problemas o cosas raras:**
+- Si un jugador cambia de nombre entre partidas, cuenta como otra mesa en la tabla.
+**Decisiones tomadas:**
+- Ninguna nueva de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 2: torneo simple por llaves (desde el panel) y la prueba de cierre de 4 horas con controles simulados.

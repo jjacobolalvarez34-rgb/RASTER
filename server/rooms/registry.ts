@@ -1,4 +1,4 @@
-import { ROOM_IDLE_MS } from '@raster/shared';
+import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, ROOM_IDLE_MS } from '@raster/shared';
 import { generateRoomCode } from './codes.ts';
 import { connectedCount, createRoom, type Room } from './room.ts';
 
@@ -15,8 +15,15 @@ export class RoomRegistry {
 
   constructor(private random: () => number = Math.random) {}
 
-  create(): Room {
-    let code = generateRoomCode(this.random);
+  /**
+   * Crea una sala. Con `preferred` (el código que traía la pantalla) la recrea con el
+   * mismo código si está libre: así, si el servidor se reinicia, los celulares no
+   * tienen que volver a escanear.
+   */
+  create(preferred?: string): Room {
+    const valid = (c: string) =>
+      c.length === ROOM_CODE_LENGTH && [...c].every((ch) => ROOM_CODE_ALPHABET.includes(ch));
+    let code = preferred && valid(preferred) && !this.entries.has(preferred) ? preferred : generateRoomCode(this.random);
     while (this.entries.has(code)) code = generateRoomCode(this.random);
     const room = createRoom(code);
     this.entries.set(code, { room, screens: 0, idleSince: null });

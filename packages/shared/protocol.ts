@@ -92,6 +92,8 @@ export interface ClientToServerEvents {
   'operator:pause': (req: { room: string; paused: boolean }) => void;
   'operator:lobby': (req: { room: string }) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
+  /** Borra la tabla de la noche. */
+  'operator:resetNight': () => void;
   /** Un celular entra a una sala. */
   'player:join': (req: JoinRequest, ack: (res: JoinResponse) => void) => void;
   /** Un celular aprieta o suelta un botón. */
@@ -115,6 +117,8 @@ export interface ServerToClientEvents {
   'player:buzz': (pattern: number[]) => void;
   /** El operador sacó a este jugador de la sala. */
   'player:kicked': () => void;
+  /** Tabla de la noche, a las pantallas (al conectarse y cada vez que cambia). */
+  'night:table': (rows: NightRow[]) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
   'operator:state': (state: OperatorState) => void;
 }
@@ -215,4 +219,15 @@ export interface OperatorRoom {
 
 export interface OperatorState {
   rooms: OperatorRoom[];
+  night: NightRow[];
+}
+
+/** Una mesa en la tabla de la noche (todas las partidas desde las 6 a. m.). */
+export interface NightRow {
+  name: string;
+  look: Look;
+  matches: number;
+  matchWins: number;
+  roundWins: number;
+  points: number;
 }

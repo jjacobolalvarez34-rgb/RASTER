@@ -93,6 +93,7 @@ if (!key) showGate();
 
 // ─── Estado ─────────────────────────────────────────────────────────────────
 let rooms: OperatorRoom[] = [];
+let nightRows: OperatorState['night'] = [];
 let selected = '';
 const current = () => rooms.find((r) => r.code === selected);
 
@@ -100,6 +101,8 @@ socket.on('operator:state', (state: OperatorState) => {
   // Primero las salas con pantalla abierta, y entre ellas la más nueva.
   rooms = [...state.rooms].reverse().sort((a, b) => Number(b.hasScreen) - Number(a.hasScreen));
   if (!current()) selected = rooms[0]?.code ?? '';
+  nightRows = state.night;
+  renderNight();
   render();
 });
 
@@ -235,6 +238,32 @@ function render(): void {
     }),
   );
 }
+
+let nightKey = '';
+function renderNight(): void {
+  const key = JSON.stringify(nightRows);
+  if (key === nightKey) return;
+  nightKey = key;
+  $('night-empty').hidden = nightRows.length > 0;
+  $('night-reset').hidden = nightRows.length === 0;
+  $('night').replaceChildren(
+    ...nightRows.map((r, i) => {
+      const li = el('li');
+      const n = el('span', `${i + 1}. ${r.name}`, 'player-name');
+      n.append(el('span', `${r.matchWins} de ${r.matches} ${r.matches === 1 ? 'partida' : 'partidas'} · ${r.roundWins} ${r.roundWins === 1 ? 'ronda' : 'rondas'}`, 'player-state'));
+      const pts = el('span', String(r.points), 'pts');
+      pts.append(el('small', ' pts'));
+      li.append(shapeIcon(r.look), n, el('span'), pts);
+      return li;
+    }),
+  );
+}
+
+$('night-reset').addEventListener('click', () =>
+  confirmSheet('¿Reiniciar la tabla de la noche?', 'Se borran los resultados de todas las partidas de esta noche.', 'Reiniciar', () =>
+    socket.emit('operator:resetNight'),
+  ),
+);
 
 // ─── Acciones ───────────────────────────────────────────────────────────────
 $('act-play').addEventListener('click', () => {

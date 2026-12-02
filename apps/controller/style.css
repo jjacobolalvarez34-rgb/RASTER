@@ -312,3 +312,34 @@ button {
 .pad.is-idle .dir {
   opacity: 0.3;
 }
+
+/* ─── Mesas: entrar con un toque ─────────────────────────────────────────── */
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.table {
+  min-height: 56px;
+  background: var(--raster-surface);
+  border: 2px solid var(--raster-line);
+  border-radius: 0;
+  color: var(--raster-white);
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 22px;
+}
+
+.table[aria-pressed='true'] {
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  color: var(--raster-black);
+}

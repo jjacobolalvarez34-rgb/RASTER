@@ -234,3 +234,89 @@ body {
 [hidden] {
   display: none !important;
 }
+
+/* ─── Pantalla de espera (nadie conectado): un afiche ────────────────────── */
+
+.join-brand,
+.join-access {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.join-tagline {
+  display: none;
+  margin: 0;
+  font-size: 48px;
+}
+
+.lobby.is-waiting {
+  grid-template-columns: 1fr;
+}
+
+.lobby.is-waiting .field {
+  display: none;
+}
+
+.lobby.is-waiting .join {
+  flex-direction: row;
+  justify-content: space-evenly;
+  gap: 96px;
+}
+
+.lobby.is-waiting .join-brand {
+  align-items: flex-start;
+  text-align: left;
+  gap: 28px;
+}
+
+.lobby.is-waiting .join-logo {
+  width: 860px;
+}
+
+.lobby.is-waiting .join-tagline {
+  display: block;
+}
+
+.lobby.is-waiting .join-call {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 72px;
+  color: var(--raster-red);
+}
+
+.lobby.is-waiting .join-qr {
+  width: 440px;
+  height: 440px;
+}
+
+.lobby.is-waiting .join-code-value {
+  font-size: 140px;
+}
+
+/* Tabla de la noche, en el afiche. */
+.night {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 40px;
+  line-height: 1.35;
+}
+
+.night li b {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+}
+
+.lobby:not(.is-waiting) .night {
+  display: none;
+}
+
+.night-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}

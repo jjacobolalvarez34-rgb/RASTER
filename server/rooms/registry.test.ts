@@ -31,6 +31,13 @@ describe('registro de salas', () => {
     expect(a.code).not.toBe(b.code);
   });
 
+  it('si el servidor se reinicia, la pantalla recrea la sala con el mismo código', () => {
+    const reg = new RoomRegistry();
+    expect(reg.create('K7Q2').code).toBe('K7Q2');
+    expect(reg.create('K7Q2').code).not.toBe('K7Q2'); // ya ocupado: otro código
+    expect(reg.create('0O1I').code).not.toBe('0O1I'); // letras no válidas: otro código
+  });
+
   it('cierra la sala que lleva mucho tiempo sin pantalla ni jugadores', () => {
     const reg = new RoomRegistry();
     const room = reg.create();

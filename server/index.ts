@@ -24,6 +24,7 @@ import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step,
 import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
 import { standings } from '@raster/games/estela';
 import { startLoop } from './loop/loop.ts';
+import { NightBoard } from './night/night.ts';
 import { getLanAddresses } from './net/lan.ts';
 
 interface SocketData {
@@ -64,6 +65,8 @@ function loadOperatorKey(): string {
   return key;
 }
 const operatorKey = loadOperatorKey();
+const night = new NightBoard(join(dirname(fileURLToPath(import.meta.url)), '..', '.raster'));
+const SCREENS = 'screens';
 const OPERATORS = 'operators';
 
 const registry = new RoomRegistry();
@@ -99,10 +102,12 @@ io.on('connection', (socket: RasterSocket) => {
     if (typeof ack !== 'function') return;
     leaveCurrentRole(socket);
     const wanted = normalizeRoomCode(req?.roomCode);
-    const room = (wanted && registry.get(wanted)) || registry.create();
+    const room = (wanted && registry.get(wanted)) || registry.create(wanted);
     socket.data = { role: 'screen', roomCode: room.code };
     socket.join(screenChannel(room.code));
+    socket.join(SCREENS);
     registry.screenAttached(room.code);
+    socket.emit('night:table', night.table(5));
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort: CONTROLLER_PORT });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
@@ -199,6 +204,12 @@ io.on('connection', (socket: RasterSocket) => {
     const room = operatorRoom(req?.room);
     if (room) toLobby(room);
   });
+  socket.on('operator:resetNight', () => {
+    if (socket.data.role !== 'operator') return;
+    night.reset();
+    io.to(SCREENS).emit('night:table', night.table(5));
+    console.log('El operador reinició la tabla de la noche');
+  });
   socket.on('operator:kick', (req) => {
     const room = operatorRoom(req?.room);
     if (!room || typeof req.playerId !== 'string') return;
@@ -236,6 +247,7 @@ function toLobby(room: Room): void {
 
 function operatorState(): OperatorState {
   return {
+    night: night.table(10),
     rooms: registry.rooms().map((room) => ({
       code: room.code,
       hasScreen: registry.hasScreen(room.code),
@@ -278,8 +290,22 @@ function sendGame(room: Room): void {
   const frame = buildFrame(session, room);
   if (registry.hasScreen(room.code)) io.to(screenChannel(room.code)).emit('estela:frame', frame);
   if (frame.events.length === 0) return;
+  if (frame.events.some((e) => e.type === 'matchWin')) recordMatch(room);
   for (const { id, pattern } of buzzesFor(frame.events, session.ids)) toPlayer(id)?.emit('player:buzz', pattern);
   sendStatusAll(room);
+}
+
+/** Anota en la tabla de la noche el resultado de la partida que acaba de terminar. */
+function recordMatch(room: Room): void {
+  const session = room.game;
+  if (!session) return;
+  const results = standings(session.state).flatMap((s) => {
+    const player = room.players.get(s.id);
+    if (!player) return []; // lo sacaron durante la partida
+    return [{ name: player.name, look: player.look, roundWins: s.wins, points: s.score, won: s.id === session.state.matchWinner }];
+  });
+  night.record(results);
+  io.to(SCREENS).emit('night:table', night.table(5));
 }
 
 function sendSnapshot(room: Room, now: number): void {

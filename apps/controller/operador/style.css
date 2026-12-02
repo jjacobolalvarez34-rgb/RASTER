@@ -422,6 +422,12 @@ code {
   color: var(--raster-gray);
 }
 
+.night-reset {
+  margin-top: 16px;
+  min-height: 52px;
+  font-size: 14px;
+}
+
 .no-screen {
   margin: 24px 0 0;
   padding: 14px 16px;
