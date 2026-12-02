@@ -10,6 +10,7 @@ import {
   type ClientToServerEvents,
   type EstelaFrame,
   type NightRow,
+  type TournamentView,
   type RoomMode,
   type RoomSnapshot,
   type ScreenHelloResponse,
@@ -80,6 +81,80 @@ function resizeField(): void {
   const size = fieldSize();
   scene.resize(size.w, size.h, stageScale * window.devicePixelRatio);
   estela?.layout(size.w, size.h);
+}
+
+/** Torneo: entre llaves, la pantalla muestra el cuadro a todo el ancho. */
+let tournament: TournamentView | null = null;
+let bracketKey = '';
+function setTournament(view: TournamentView | null): void {
+  const was = layoutEl.classList.contains('is-tournament');
+  layoutEl.classList.toggle('is-tournament', !!view);
+  $('bracket').hidden = !view;
+  if (view) {
+    setWaiting(false);
+    renderBracket(view);
+  }
+  if (was !== !!view) requestAnimationFrame(resizeField);
+}
+
+const SHAPE_SVG: Record<string, string> = {
+  circle: '<circle r="10"/>',
+  square: '<rect x="-9" y="-9" width="18" height="18"/>',
+  triangle: '<path d="M0-11 10.5 7.5h-21z"/>',
+  diamond: '<path d="M0-11.5 11.5 0 0 11.5-11.5 0z"/>',
+};
+
+function renderBracket(view: TournamentView): void {
+  const key = JSON.stringify(view);
+  if (key === bracketKey) return;
+  bracketKey = key;
+  const who = (id: string | null) => (id ? view.players[id] : undefined);
+  const head = el('div', '', 'bracket-head');
+  const parts: HTMLElement[] = [head];
+  if (view.champion) {
+    const c = who(view.champion);
+    head.append(el('h2', 'Torneo', 'bracket-title'));
+    parts.push(el('p', `¡Campeón: ${c?.name ?? '—'}!`, 'champion', c ? `var(${TEAM_COLOR_VAR[c.look.color]})` : undefined));
+  } else {
+    head.append(el('h2', 'Torneo', 'bracket-title'));
+    const next = view.rounds.flatMap((r) => r.matches.map((m) => ({ ...m, round: r.name }))).find((m) => m.id === view.next);
+    if (next) {
+      const p = el('p', 'Siguiente: ', 'bracket-next');
+      p.append(el('b', `${who(next.a)?.name ?? '—'} vs ${who(next.b)?.name ?? '—'}`), ` · ${next.round}`);
+      head.append(p);
+    }
+  }
+  const cols = el('div', '', 'bracket-cols');
+  // Con 4 llaves en la primera ronda (5 a 8 mesas), cajas más bajas para que todo quepa.
+  cols.classList.toggle('is-dense', (view.rounds[0]?.matches.length ?? 0) > 2);
+  for (const round of view.rounds) {
+    const col = el('div', '', 'bracket-col');
+    col.append(el('h3', `${round.name} · al mejor de ${round.bestOf}`));
+    for (const m of round.matches) {
+      const box = el('div', '', 'match');
+      box.classList.toggle('is-next', m.id === view.next);
+      box.classList.toggle('is-current', m.id === view.current);
+      for (const id of [m.a, m.b]) {
+        const p = who(id);
+        const slot = el('div', p?.name ?? (m.winner ? 'pasa directo' : 'por definir'), 'slot');
+        if (!p) slot.classList.add('is-empty');
+        else {
+          slot.style.color = `var(${TEAM_COLOR_VAR[p.look.color]})`;
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '-12 -12 24 24');
+          svg.style.fill = 'currentColor';
+          svg.innerHTML = SHAPE_SVG[p.look.shape] ?? '';
+          slot.prepend(svg);
+          if (m.winner && m.winner !== id) slot.classList.add('is-out');
+        }
+        box.append(slot);
+      }
+      col.append(box);
+    }
+    cols.append(col);
+  }
+  parts.push(cols);
+  $('bracket').replaceChildren(...parts);
 }
 
 /** Pantalla de espera: sin nadie conectado, la pantalla es un afiche (logo, QR grande, tabla de la noche). */
@@ -155,6 +230,8 @@ function connect(): void {
     debug.snapshot = snap;
     scene.update(snap);
     setMode(snap.mode);
+    setTournament(snap.mode === 'lobby' ? snap.tournament : null);
+    tournament = snap.tournament;
     if (mode === 'lobby') {
       fieldEmpty.hidden = snap.players.length > 0;
       const connected = snap.players.filter((p) => p.connected).length;
@@ -217,7 +294,8 @@ function renderScoreboard(frame: EstelaFrame): void {
 
 let messageKey = '';
 function renderMessage(frame: EstelaFrame): void {
-  const roundText = `Ronda ${frame.round} de ${frame.rounds}${frame.round > frame.rounds ? ' (desempate)' : ''}`;
+  const stage = tournament?.current ? tournament.rounds.find((r) => r.matches.some((m) => m.id === tournament!.current))?.name : undefined;
+  const roundText = `${stage ? `${stage} · ` : ''}Ronda ${frame.round} de ${frame.rounds}${frame.round > frame.rounds ? ' (desempate)' : ''}`;
   let key = '';
   let parts: HTMLElement[] = [];
   if (frame.paused) {

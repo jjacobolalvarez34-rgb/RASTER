@@ -47,7 +47,23 @@ type RasterSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<st
 const port = Number(process.env.RASTER_PORT ?? SERVER_PORT);
 const debug = process.env.RASTER_DEBUG === '1';
 
-const httpServer = createServer((_req, res) => {
+const startedAt = Date.now();
+const httpServer = createServer((req, res) => {
+  // /salud: memoria y conexiones, para la prueba larga (pnpm test:soak) y para revisar en un bar.
+  if (req.url === '/salud') {
+    const mem = process.memoryUsage();
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+    res.end(
+      JSON.stringify({
+        uptimeS: Math.round((Date.now() - startedAt) / 1000),
+        rssMB: +(mem.rss / 1048576).toFixed(1),
+        heapUsedMB: +(mem.heapUsed / 1048576).toFixed(1),
+        rooms: registry.rooms().length,
+        sockets: io.engine.clientsCount,
+      }),
+    );
+    return;
+  }
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
   res.end('RASTER servidor OK\n');
 });

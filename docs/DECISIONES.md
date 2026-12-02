@@ -97,3 +97,9 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Por qué:** otro puerto obligaba a tocar el firewall de Windows otra vez; una clave evita que cualquiera en el wifi del bar controle RASTER; la intro es parte de la marca y el dueño pidió que se vea siempre.
 **Alternativas que se descartaron:** `apps/operator` en el puerto 5175; PIN visible en la pantalla proyectada (lo vería todo el bar); respetar "reducir movimiento" en la intro.
 **Pendiente:** en RASTER ONE (sin consola visible) habrá que mostrar la clave de otra forma.
+
+## D-014 — Torneo por llaves
+**Fecha:** 2026-12-02
+**Decisión:** el torneo es de eliminación directa 1 contra 1, con las mesas conectadas al armarlo (mínimo 3, por sorteo). Si no son potencia de 2, algunas pasan directo (nunca dos pases en la misma llave). Cada llave es una partida de Estela entre esas dos mesas, al mejor de 3; la final, al mejor de 5. El operador arma el torneo, juega cada llave, puede dar una llave por ganada si una mesa no está, y cancelarlo. Si se corta una llave a mitad, no cuenta. Entre llaves la pantalla muestra el cuadro; al terminar una llave vuelve sola al cuadro a los 6 s. Los resultados también suman a la tabla de la noche.
+**Por qué:** es lo más fácil de entender en un bar ("ganas y pasas"), cabe en una noche con hasta 8 mesas y no necesita que todas jueguen a la vez.
+**Alternativas que se descartaron:** todos contra todos (demasiadas partidas); llaves con varias mesas por partida (difícil de seguir en la pared).

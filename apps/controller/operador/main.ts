@@ -180,15 +180,22 @@ function render(): void {
       : []),
   );
 
-  // Acciones
+  // Acciones (con torneo, el botón principal juega la próxima llave)
   const play = $<HTMLButtonElement>('act-play');
-  play.hidden = inMatch;
-  play.textContent = game?.phase === 'matchOver' ? 'Jugar otra vez' : 'Jugar Estela';
-  play.disabled = connected < 2 || !room.hasScreen;
-  $('play-help').hidden = inMatch || !play.disabled;
+  const t = room.tournament;
+  const nextM = t?.next ? t.rounds.flatMap((r) => r.matches).find((m) => m.id === t.next) : undefined;
+  const tName = (id: string | null) => (id && t?.players[id]?.name) || '—';
+  const missing = nextM ? [nextM.a, nextM.b].filter((id) => !room.players.find((p) => p.id === id)?.connected) : [];
+  play.hidden = inMatch || (!!t && !nextM);
+  play.textContent = t && nextM
+    ? `Jugar llave: ${tName(nextM.a)} vs ${tName(nextM.b)}`
+    : game?.phase === 'matchOver' ? 'Jugar otra vez' : 'Jugar Estela';
+  play.disabled = t ? missing.length > 0 || !room.hasScreen : connected < 2 || !room.hasScreen;
+  $('play-help').hidden = play.hidden || !play.disabled || (!!t && missing.length > 0);
   $('play-help').textContent = !room.hasScreen
     ? 'Primero abre la pantalla en el computador.'
     : 'Hacen falta al menos 2 jugadores conectados.';
+  renderTournament(room, missing);
   const pause = $<HTMLButtonElement>('act-pause');
   pause.hidden = !inMatch;
   pause.textContent = room.paused ? 'Seguir' : 'Pausar';
@@ -267,8 +274,81 @@ $('night-reset').addEventListener('click', () =>
 
 // ─── Acciones ───────────────────────────────────────────────────────────────
 $('act-play').addEventListener('click', () => {
-  if (selected) socket.emit('operator:start', { room: selected, game: 'estela' });
+  if (!selected) return;
+  if (current()?.tournament) socket.emit('operator:tournament', { room: selected, action: 'play' });
+  else socket.emit('operator:start', { room: selected, game: 'estela' });
 });
+
+$('tour-create').addEventListener('click', () => {
+  const room = current();
+  if (!room) return;
+  const n = room.players.filter((p) => p.connected).length;
+  confirmSheet(`¿Armar torneo con ${n} mesas?`, 'Se sortean las llaves con las mesas conectadas ahora. Quien entre después no juega este torneo.', 'Armar', () =>
+    socket.emit('operator:tournament', { room: room.code, action: 'create' }),
+  );
+});
+
+$('tour-cancel').addEventListener('click', () => {
+  const room = current();
+  if (!room?.tournament) return;
+  const go = () => socket.emit('operator:tournament', { room: room.code, action: 'cancel' });
+  if (room.tournament.champion) go();
+  else confirmSheet('¿Cancelar el torneo?', 'Se pierde el cuadro de llaves. La tabla de la noche no se borra.', 'Cancelar torneo', go);
+});
+
+let tourKey = '';
+function renderTournament(room: OperatorRoom, missing: (string | null)[]): void {
+  const t = room.tournament;
+  const connected = room.players.filter((p) => p.connected).length;
+  $('tour-off').hidden = !!t;
+  $('tour-on').hidden = !t;
+  const create = $<HTMLButtonElement>('tour-create');
+  create.disabled = connected < 3 || !!room.game;
+  create.textContent = connected < 3 ? 'Armar torneo (hacen falta 3 mesas)' : `Armar torneo con ${connected} mesas`;
+  if (!t) return;
+  const key = JSON.stringify([t, missing]);
+  if (key === tourKey) return;
+  tourKey = key;
+  const name = (id: string | null) => (id && t.players[id]?.name) || null;
+  const items: HTMLElement[] = [];
+  if (t.champion) items.push(el('li', `¡Campeón: ${name(t.champion)}!`, 'tour-champion'));
+  for (const round of t.rounds) {
+    const li = el('li', '', 'tour-round');
+    li.append(el('p', `${round.name} · al mejor de ${round.bestOf}`, 'eyebrow'));
+    for (const m of round.matches) {
+      const row = el('div', '', 'tour-match');
+      row.classList.toggle('is-next', m.id === t.next);
+      row.classList.toggle('is-current', m.id === t.current);
+      const side = (id: string | null, cls: string) => {
+        const span = el('span', name(id) ?? (m.winner ? 'pasa directo' : 'por definir'), cls);
+        if (m.winner && id) span.classList.add(m.winner === id ? 'is-win' : 'is-out');
+        return span;
+      };
+      row.append(side(m.a, 'a'), el('span', 'vs', 'vs'), side(m.b, 'b'));
+      li.append(row);
+    }
+    items.push(li);
+  }
+  $('tour-rounds').replaceChildren(...items);
+  $('tour-cancel').textContent = t.champion ? 'Cerrar torneo' : 'Cancelar torneo';
+
+  // Si falta una mesa de la próxima llave: darla por ganada a la otra.
+  const nextM = t.rounds.flatMap((r) => r.matches).find((m) => m.id === t.next);
+  $('tour-missing').hidden = !nextM || missing.length === 0;
+  if (nextM && missing.length) {
+    $('tour-missing-text').textContent = `${missing.map(name).join(' y ')} no ${missing.length > 1 ? 'están conectadas' : 'está conectada'}. Espera a que vuelva o da la llave por ganada.`;
+    $('tour-walk').replaceChildren(
+      ...[nextM.a, nextM.b]
+        .filter((id): id is string => !!id && !missing.includes(id))
+        .map((id) => {
+          const b = el('button', `Gana ${name(id)} (por ausencia)`, 'btn btn-ghost');
+          b.type = 'button';
+          b.addEventListener('click', () => socket.emit('operator:walkover', { room: room.code, matchId: nextM.id, winner: id }));
+          return b;
+        }),
+    );
+  }
+}
 $('act-pause').addEventListener('click', () => {
   const room = current();
   if (room) socket.emit('operator:pause', { room: room.code, paused: !room.paused });

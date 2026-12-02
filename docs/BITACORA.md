@@ -306,3 +306,36 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 2: torneo simple por llaves (desde el panel) y la prueba de cierre de 4 horas con controles simulados.
+
+## 2026-12-02 — Etapa 2: torneo por llaves y prueba larga lista
+**Etapa:** 2
+**Qué se hizo:**
+- La sesión anterior se cortó por un apagón del computador del usuario y dejó `server/tournament/bracket.ts` sin commit. Se revisó (estaba bien) y se continuó desde ahí.
+- Torneo (D-014): `server/tournament/bracket.ts` (cuadro puro) y `tournament.ts` (armar, jugar llave con Estela solo entre esas dos mesas y al mejor de 3/5, ganador avanza, ganar por ausencia, cancelar, nota para cada celular). `startEstela` acepta mesas elegidas y número de rondas.
+- Pantalla: cuadro de llaves a todo el ancho entre llaves (siguiente llave en rojo, la que se juega en blanco, eliminados apagados, campeón grande); se compacta con 4 llaves en la primera ronda. La cuenta regresiva dice "Semifinal · Ronda 1 de 3".
+- Panel: bloque "Torneo" (armar con confirmación, cuadro, "Jugar llave: A vs B", ganar por ausencia si falta una mesa, cancelar/cerrar). Control: nota del torneo en la cabecera ("Tu llave: Semifinal contra Mesa 3", "Eliminado del torneo", "¡Campeones del torneo!").
+- Servidor: `/salud` (memoria, salas, conexiones). Prueba larga `pnpm test:soak` (`tests/soak/soak.mjs`), documentada en PRUEBAS.
+- A pedido del usuario se escribió un resumen del sistema de memoria del proyecto para una charla, fuera del repo (no se tocó ningún archivo del proyecto para eso).
+**Qué se probó y cómo salió:**
+- `pnpm test` 74 en verde (15 del cuadro, 6 del torneo en la sala). `pnpm lint` en verde. Prueba e2e del torneo (armar, jugar llave, cortarla, ganar por ausencia, campeón) en verde.
+- **Prueba larga corta (5 min, 6 bots): PASÓ** — 3 partidas, 1 torneo con 4 llaves, 2 reconexiones, heap máx 18,8 MB con crecimiento 3,1 MB, mayor espera entre fotos 532 ms, 0 cortes.
+- Capturas: cuadro con 5 mesas a 1920×1080 (primero se cortaba la última llave: se compactó), panel con torneo y control con nota (primero se apretaba la cabecera: se ocultó "Eres el…" cuando hay nota).
+**Problemas o cosas raras:**
+- Las pruebas e2e completas se ponen lentas cuando quedan muchas salas abiertas de otras pruebas o scripts (no se cierran solas hasta 10 min sin pantalla).
+**Decisiones tomadas:**
+- D-014.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Que el usuario corra `pnpm dev` y, en otra terminal, `pnpm test:soak` (4 horas). Si dice "PASÓ", cerrar la Etapa 2 con `/cerrar-etapa` anotando el resultado.
+
+## 2026-12-02 — Pruebas e2e más estables
+**Etapa:** 2
+**Qué se hizo:**
+- La corrida completa de `pnpm test:e2e` falló una vez (Estela no llegó a la ronda 2 en 10 s) con el computador cargado: cada prueba dejaba sus pantallas y celulares abiertos y se acumulaban conexiones. Ahora cada prueba cierra sus navegadores al terminar (`newCtx` + `afterEach` en `tests/e2e/etapa0.spec.ts`).
+**Qué se probó y cómo salió:**
+- `pnpm test:e2e`: 9 en verde en 3,1 min (antes 7,7 min y 1 falla), con otros programas corriendo en el computador. `pnpm test` 74 y `pnpm lint` en verde.
+**Problemas o cosas raras:**
+- Ninguno nuevo.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Correr la prueba de cierre de 4 horas: `pnpm dev` y, en otra terminal, `pnpm test:soak`. Si dice "PASÓ", cerrar la Etapa 2 con `/cerrar-etapa`.

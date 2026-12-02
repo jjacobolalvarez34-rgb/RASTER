@@ -320,3 +320,147 @@ body {
   text-transform: uppercase;
   color: var(--raster-gray);
 }
+
+/* ─── Torneo: el cuadro de llaves, a todo el ancho entre partidas ────────── */
+
+.lobby.is-tournament {
+  grid-template-columns: 1fr;
+}
+
+.lobby.is-tournament .field,
+.lobby.is-tournament .join {
+  display: none;
+}
+
+.lobby:not(.is-tournament) .bracket,
+.lobby.is-game .bracket {
+  display: none;
+}
+
+.bracket {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-height: 0;
+}
+
+.bracket-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.bracket-title {
+  margin: 0;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 96px;
+  line-height: 1;
+}
+
+.bracket-next {
+  margin: 0;
+  font-size: 40px;
+  text-align: right;
+}
+
+.bracket-next b {
+  color: var(--raster-red);
+}
+
+.bracket-cols {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 56px;
+  min-height: 0;
+}
+
+.bracket-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 24px;
+}
+
+.bracket-col h3 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}
+
+.match {
+  border: 3px solid var(--raster-line);
+  background: var(--raster-surface);
+}
+
+.match.is-next {
+  border-color: var(--raster-red);
+}
+
+.match.is-current {
+  border-color: var(--raster-white);
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 20px;
+  font-size: 44px;
+  font-weight: 700;
+  min-height: 76px;
+}
+
+.slot + .slot {
+  border-top: 1px solid var(--raster-line);
+}
+
+.slot.is-out {
+  opacity: 0.35;
+}
+
+.slot.is-empty {
+  color: var(--raster-gray);
+  font-weight: 400;
+}
+
+.slot svg {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.champion {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 140px;
+  line-height: 1.05;
+  margin: 0;
+  text-align: center;
+}
+
+.bracket-col h3 {
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+.bracket-cols.is-dense .slot {
+  font-size: 34px;
+  min-height: 56px;
+  padding: 6px 18px;
+}
+
+.bracket-cols.is-dense .bracket-col {
+  gap: 14px;
+}
+
+.bracket-cols.is-dense .slot svg {
+  width: 26px;
+  height: 26px;
+}

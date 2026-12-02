@@ -50,6 +50,22 @@
       <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>
     </section>
 
+    <section class="block" id="tour-block">
+      <h2 class="eyebrow">Torneo</h2>
+      <div id="tour-off">
+        <p class="help tour-help">Llaves 1 contra 1 con las mesas conectadas, por sorteo. Cada llave al mejor de 3; la final, al mejor de 5.</p>
+        <button type="button" class="btn btn-ghost" id="tour-create" data-testid="op-tour-create">Armar torneo</button>
+      </div>
+      <div id="tour-on" hidden>
+        <ol class="tour" id="tour-rounds" data-testid="op-tour"></ol>
+        <div class="tour-missing" id="tour-missing" hidden>
+          <p class="help" id="tour-missing-text"></p>
+          <div class="tour-walk" id="tour-walk"></div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="tour-cancel">Cancelar torneo</button>
+      </div>
+    </section>
+
     <section class="block" id="scores-block" hidden>
       <h2 class="eyebrow">Marcador</h2>
       <ol class="scores" id="scores"></ol>

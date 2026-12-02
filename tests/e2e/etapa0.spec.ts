@@ -2,7 +2,19 @@
 // reconectar, y mide la latencia del toque a la pantalla.
 
 import { readFileSync } from 'node:fs';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+
+// Cada prueba cierra sus pantallas y celulares al terminar: si no, se acumulan conexiones
+// vivas durante la corrida y todo se vuelve lento e inestable.
+const openContexts: BrowserContext[] = [];
+async function newCtx(browser: Browser, opts?: Parameters<Browser['newContext']>[0]): Promise<BrowserContext> {
+  const ctx = await browser.newContext(opts);
+  openContexts.push(ctx);
+  return ctx;
+}
+test.afterEach(async () => {
+  await Promise.all(openContexts.splice(0).map((c) => c.close().catch(() => {})));
+});
 import { DOT_SPEED, type Action, type RoomSnapshot } from '@raster/shared';
 
 const SCREEN = 'http://localhost:5173';
@@ -22,7 +34,7 @@ interface ControllerDebug {
 }
 
 async function openScreen(browser: Browser): Promise<{ page: Page; code: string }> {
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
   await page.goto(SCREEN);
   await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/);
@@ -31,7 +43,7 @@ async function openScreen(browser: Browser): Promise<{ page: Page; code: string 
 }
 
 async function openController(browser: Browser, code: string, name: string): Promise<Page> {
-  const ctx = await browser.newContext(PHONE);
+  const ctx = await newCtx(browser, PHONE);
   const page = await ctx.newPage();
   await page.goto(`${CONTROLLER}/?sala=${code}`);
   await joinAs(page, name);
@@ -132,7 +144,7 @@ test('4 controles entran, se mueven a la vez, se reconectan y la latencia es baj
 
 test('varias pestañas del mismo navegador son jugadores distintos', async ({ browser }) => {
   const { page: screen, code } = await openScreen(browser);
-  const ctx = await browser.newContext(PHONE);
+  const ctx = await newCtx(browser, PHONE);
   const a = await ctx.newPage();
   await a.goto(`${CONTROLLER}/?sala=${code}`);
   await joinAs(a, 'Pestaña A');
@@ -144,7 +156,7 @@ test('varias pestañas del mismo navegador son jugadores distintos', async ({ br
 });
 
 test('código equivocado muestra un aviso claro', async ({ browser }) => {
-  const ctx = await browser.newContext(PHONE);
+  const ctx = await newCtx(browser, PHONE);
   const page = await ctx.newPage();
   await page.goto(`${CONTROLLER}/?sala=ZZZZ`);
   await page.getByLabel('Tu nombre').fill('Ana');
@@ -155,7 +167,7 @@ test('código equivocado muestra un aviso claro', async ({ browser }) => {
 
 test('en vertical pide girar el celular, y se puede seguir vertical', async ({ browser }) => {
   const { code } = await openScreen(browser);
-  const ctx = await browser.newContext(PHONE_PORTRAIT);
+  const ctx = await newCtx(browser, PHONE_PORTRAIT);
   const page = await ctx.newPage();
   await page.goto(`${CONTROLLER}/?sala=${code}`);
   await joinAs(page, 'Vertical');
@@ -224,7 +236,7 @@ test('Estela: se empieza con la barra espaciadora, se juega una ronda y se vuelv
 const operatorKey = () => readFileSync('.raster/operator-key', 'utf8').trim();
 
 async function openOperator(browser: Browser, key: string): Promise<Page> {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const ctx = await newCtx(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await page.goto(`${CONTROLLER}/operador/?key=${key}`);
   return page;
@@ -289,4 +301,52 @@ test.afterAll(async ({ browser }) => {
     await op.getByRole('dialog').getByRole('button', { name: 'Reiniciar' }).click();
     await expect(reset).toBeHidden();
   }
+});
+
+test('torneo: armar, jugar una llave, ganar por ausencia y coronar campeón', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const pads = new Map<string, Page>();
+  for (const name of ['Mesa 1', 'Mesa 2', 'Mesa 3']) pads.set(name, await openController(browser, code, name));
+
+  // Armar (con confirmación): 3 mesas → semifinal + final, una pasa directo.
+  await op.getByTestId('op-tour-create').click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Armar' }).click();
+  await expect(op.getByTestId('op-tour')).toContainText('Semifinal');
+  await expect(screen.getByTestId('bracket')).toBeVisible();
+  await expect(screen.getByTestId('bracket')).toContainText('Siguiente:');
+
+  // La llave: solo esas dos mesas juegan; la que pasó directo espera rival.
+  const play = op.getByTestId('op-play');
+  await expect(play).toHaveText(/^Jugar llave: Mesa \d vs Mesa \d$/);
+  const [, first, second] = (await play.textContent())!.match(/(Mesa \d) vs (Mesa \d)/)!;
+  const bye = [...pads.keys()].find((n) => n !== first && n !== second)!;
+  await play.click();
+  await expect(screen.locator('#scoreboard .score')).toHaveCount(2);
+  await expect(screen.getByTestId('message')).toContainText('Semifinal');
+  await expect(pads.get(bye)!.getByTestId('pad-state')).toHaveText('Final · esperando rival');
+  await expect(pads.get(first!)!.getByTestId('pad-state')).toHaveText(`Semifinal contra ${second}`);
+
+  // Cortar la llave: no cuenta y se vuelve al cuadro.
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
+  await expect(screen.getByTestId('bracket')).toBeVisible();
+
+  // Una mesa se va: el panel ofrece dar la llave por ganada a la otra.
+  await pads.get(second!)!.context().close();
+  await op.getByRole('button', { name: `Gana ${first} (por ausencia)` }).click();
+  await expect(play).toHaveText(new RegExp(`Jugar llave: (${first} vs ${bye}|${bye} vs ${first})`));
+
+  // Final: se va la que pasó directo, gana la otra por ausencia → campeón.
+  await pads.get(bye)!.context().close();
+  await op.getByRole('button', { name: `Gana ${first} (por ausencia)` }).click();
+  await expect(op.getByTestId('op-tour')).toContainText(`¡Campeón: ${first}!`);
+  await expect(screen.getByTestId('bracket')).toContainText(`¡Campeón: ${first}!`);
+  await expect(pads.get(first!)!.getByTestId('pad-state')).toHaveText('¡Campeones del torneo!');
+
+  await op.getByRole('button', { name: 'Cerrar torneo' }).click();
+  await expect(screen.getByTestId('bracket')).toBeHidden();
 });

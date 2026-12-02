@@ -29,6 +29,8 @@ raster/
 │  ├─ rooms/           Salas, jugadores, reconexión.
 │  ├─ loop/            Bucle del juego a paso fijo (60 pasos/s).
 │  ├─ net/             Detección de la IP local para el QR.
+│  ├─ night/           Tabla de la noche (se guarda en .raster/, una por noche).
+│  ├─ tournament/      Torneo por llaves: cuadro puro (bracket.ts) y su uso en la sala.
 │  └─ index.ts
 ├─ packages/
 │  ├─ shared/          Protocolo de mensajes y tipos. Única fuente de verdad.

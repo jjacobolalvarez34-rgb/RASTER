@@ -4,6 +4,7 @@
 - `pnpm test`: pruebas de la lógica de los juegos (choques, puntajes, rondas).
 - `pnpm test:e2e`: Playwright abre la pantalla y 4 controles simulados, juega una partida completa y revisa que termine bien. También mide la latencia toque→pantalla y la imprime (`latencia toque→pantalla: mediana … p95 …`); falla si el p95 pasa de 100 ms. Usa el Chrome instalado. **Por ahora hay que levantar `pnpm dev` antes** (Playwright lo reutiliza); levantarlo solo desde Playwright se cuelga, pendiente en la bitácora.
 - `pnpm lint`: tipos (TypeScript) y estilo (ESLint).
+- `pnpm test:soak`: **prueba larga** (cierre de la Etapa 2). Con `pnpm dev` corriendo, simula una noche: pantalla, panel y 6 celulares bot que juegan partidas seguidas, un torneo cada 4 partidas, y un celular que se cae y vuelve cada 2 minutos. Mide la memoria del servidor cada 30 s (`/salud`) y la guarda en `.tmp/soak/`. Pasa si el servidor siempre responde, la pantalla nunca se queda más de 3 s sin fotos en plena partida y la memoria no crece más de 40 MB. Dura 4 horas; `SOAK_MINUTES=5 pnpm test:soak` para una versión corta. Mientras corre no hace falta mirar nada.
 - Sin proyector: la pantalla se abre en una ventana del navegador o en el televisor por HDMI.
 
 ## 2. Con celulares reales (cada etapa)

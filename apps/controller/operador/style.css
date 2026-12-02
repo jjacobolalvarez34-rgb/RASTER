@@ -474,3 +474,85 @@ code {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+
+/* ─── Torneo ─────────────────────────────────────────────────────────────── */
+
+.tour-help {
+  margin: 14px 0;
+}
+
+.tour {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-round {
+  margin-top: 14px;
+}
+
+.tour-round > .eyebrow {
+  border: 0;
+  padding: 0 0 6px;
+}
+
+.tour-match {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tour-match + .tour-match {
+  margin-top: 6px;
+}
+
+.tour-match.is-next {
+  border-color: var(--raster-red);
+}
+
+.tour-match.is-current {
+  border-color: var(--raster-white);
+}
+
+.tour-match .vs {
+  font-weight: 400;
+  color: var(--raster-gray);
+}
+
+.tour-match .b {
+  text-align: right;
+}
+
+.tour-match .is-out {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.tour-match .is-win::after {
+  content: ' ✓';
+}
+
+.tour-missing {
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--raster-red);
+}
+
+.tour-walk {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tour-champion {
+  margin: 14px 0;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 24px;
+}

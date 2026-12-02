@@ -238,7 +238,9 @@ socket.on('player:status', (status) => {
   const two = !buttons.includes('up');
   viewPad.classList.toggle('is-two', two);
   viewPad.classList.toggle('is-idle', status.state === 'waiting' || status.state === 'out');
-  $('pad-state').textContent = status.paused ? 'En pausa' : STATE_TEXT[status.state];
+  viewPad.classList.toggle('has-note', !!status.note);
+  // Prioridad: pausa > nota del torneo > estado.
+  $('pad-state').textContent = status.paused ? 'En pausa' : (status.note ?? STATE_TEXT[status.state]);
   if (status.state !== 'alive' && status.state !== 'lobby') releaseAll();
 });
 

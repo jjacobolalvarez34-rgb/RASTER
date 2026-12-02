@@ -343,3 +343,22 @@ button {
   border-color: var(--raster-red);
   color: var(--raster-black);
 }
+
+.pad-state {
+  max-width: 55%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.pad-me {
+  white-space: nowrap;
+}
+
+/* Con nota del torneo, la cabecera prioriza la nota. */
+.pad.has-note .pad-look {
+  display: none;
+}
+
+.pad.has-note .pad-state {
+  font-size: 18px;
+}
