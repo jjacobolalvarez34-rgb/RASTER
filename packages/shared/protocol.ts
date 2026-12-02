@@ -85,6 +85,13 @@ export interface ClientToServerEvents {
   'screen:start': (game: GameId) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
+  /** El panel del operador entra con su clave. */
+  'operator:hello': (req: { key: string }, ack: (res: { ok: boolean }) => void) => void;
+  /** Acciones del operador sobre una sala. */
+  'operator:start': (req: { room: string; game: GameId }) => void;
+  'operator:pause': (req: { room: string; paused: boolean }) => void;
+  'operator:lobby': (req: { room: string }) => void;
+  'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Un celular entra a una sala. */
   'player:join': (req: JoinRequest, ack: (res: JoinResponse) => void) => void;
   /** Un celular aprieta o suelta un botón. */
@@ -106,6 +113,10 @@ export interface ServerToClientEvents {
   'player:status': (status: PlayerStatus) => void;
   /** Vibrar con este patrón (ms), ej. [40] al arrancar, [300] al chocar. */
   'player:buzz': (pattern: number[]) => void;
+  /** El operador sacó a este jugador de la sala. */
+  'player:kicked': () => void;
+  /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
+  'operator:state': (state: OperatorState) => void;
 }
 
 // ─── Partidas (Etapa 1: Estela) ─────────────────────────────────────────────
@@ -119,6 +130,8 @@ export type PlayerState = 'lobby' | 'waiting' | 'alive' | 'out';
 export interface PlayerStatus {
   mode: RoomMode;
   state: PlayerState;
+  /** La partida está en pausa. */
+  paused: boolean;
   /** Botones que muestra el control (Estela: solo izquierda y derecha). */
   buttons: Action[];
 }
@@ -145,6 +158,8 @@ export type EstelaEventView =
 
 export interface EstelaFrame {
   phase: EstelaPhase;
+  /** El operador pausó la partida. */
+  paused: boolean;
   /** Segundos desde que empezó la fase. */
   time: number;
   round: number;
@@ -171,4 +186,33 @@ export interface EstelaFrame {
   matchWinner: string | null;
   /** Lo que pasó desde la foto anterior (choques, inicio de ronda, ganador). */
   events: EstelaEventView[];
+}
+
+// ─── Panel del operador (Etapa 2) ───────────────────────────────────────────
+
+export interface OperatorPlayer {
+  id: string;
+  name: string;
+  look: Look;
+  connected: boolean;
+}
+
+export interface OperatorRoom {
+  code: string;
+  hasScreen: boolean;
+  mode: RoomMode;
+  paused: boolean;
+  players: OperatorPlayer[];
+  /** Solo si hay partida. */
+  game: null | {
+    phase: EstelaPhase;
+    round: number;
+    rounds: number;
+    scores: { id: string; score: number; wins: number }[];
+    matchWinner: string | null;
+  };
+}
+
+export interface OperatorState {
+  rooms: OperatorRoom[];
 }

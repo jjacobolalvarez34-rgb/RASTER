@@ -1,0 +1,470 @@
+/* Panel del operador: tu celular, en el bar, rápido (DISENO.md). Estética RASTER:
+   negro, Unbounded para títulos, IBM Plex Mono para todo lo demás, rojo = PLAY. */
+@import '../../../docs/marca/tokens.css';
+
+:root {
+  color-scheme: dark;
+  --pad: 20px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font-family: var(--raster-font-mono);
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}
+
+.help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--raster-gray);
+}
+
+code {
+  color: var(--raster-white);
+}
+
+/* ─── Botones ────────────────────────────────────────────────────────────── */
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 20px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  font-weight: 700;
+  font-size: 17px;
+  transition: transform 80ms ease-out, background-color 120ms;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-play {
+  min-height: 76px;
+  background: var(--raster-red);
+  color: var(--raster-black);
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+}
+
+.btn-pause {
+  background: transparent;
+  border-color: var(--raster-white);
+  color: var(--raster-white);
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 20px;
+}
+
+.btn-pause.is-resume {
+  background: var(--raster-green);
+  border-color: var(--raster-green);
+  color: var(--raster-black);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--raster-line);
+  color: var(--raster-white);
+}
+
+.btn-danger {
+  background: var(--raster-red);
+  color: var(--raster-black);
+}
+
+/* ─── Entrar ─────────────────────────────────────────────────────────────── */
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 48px var(--pad);
+}
+
+.gate-logo {
+  width: 220px;
+  margin-bottom: 20px;
+}
+
+.gate-title {
+  margin: 0 0 8px;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+.field input {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 28px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 14px 16px;
+  color: var(--raster-white);
+  background: var(--raster-surface);
+  border: 2px solid var(--raster-line);
+  border-radius: 0;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--raster-red);
+}
+
+.message {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--raster-red);
+}
+
+/* ─── Panel ──────────────────────────────────────────────────────────────── */
+
+.panel {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 var(--pad) 40px;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  background: var(--raster-black);
+  border-bottom: 1px solid var(--raster-line);
+}
+
+.top-logo {
+  width: 104px;
+  height: auto;
+}
+
+.top-room {
+  display: flex;
+  flex-direction: column;
+  margin-left: auto;
+  text-align: right;
+}
+
+.room-code {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--raster-red);
+}
+
+.room-select {
+  font: inherit;
+  font-weight: 700;
+  color: var(--raster-white);
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  padding: 4px 6px;
+}
+
+.conn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--raster-gray);
+}
+
+.conn i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--raster-gray);
+}
+
+.conn.is-on i {
+  background: var(--raster-green);
+}
+
+.conn.is-on span {
+  color: var(--raster-white);
+}
+
+/* "Ahora": lo primero que se lee. Franja roja de RASTER PLAY. */
+.now {
+  margin-top: 20px;
+  padding: 22px 20px 20px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  border-left: 4px solid var(--raster-red);
+}
+
+.now.is-paused {
+  border-left-color: var(--raster-white);
+}
+
+.now.is-lobby {
+  border-left-color: var(--raster-green);
+}
+
+.now-title {
+  margin: 8px 0 6px;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.now-sub {
+  margin: 0;
+  font-size: 15px;
+  min-height: 1.3em;
+}
+
+.rounds {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.rounds:empty {
+  display: none;
+}
+
+.rounds i {
+  flex: 1;
+  height: 6px;
+  background: var(--raster-line);
+}
+
+.rounds i.is-done {
+  background: var(--raster-red);
+}
+
+.rounds i.is-now {
+  background: var(--raster-white);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.block {
+  margin-top: 30px;
+}
+
+.block .eyebrow {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--raster-line);
+}
+
+/* ─── Marcador ───────────────────────────────────────────────────────────── */
+
+.scores {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scores li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--raster-line);
+}
+
+.pips {
+  display: flex;
+  gap: 4px;
+}
+
+.pips i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.pips i.is-on {
+  background: currentColor;
+}
+
+.pts {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 20px;
+  min-width: 2ch;
+  text-align: right;
+  color: var(--raster-white);
+}
+
+.pts small {
+  font-family: var(--raster-font-mono);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--raster-gray);
+}
+
+/* ─── Jugadores ──────────────────────────────────────────────────────────── */
+
+.players {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--raster-line);
+}
+
+.shape {
+  width: 22px;
+  height: 22px;
+}
+
+.player-name {
+  font-weight: 700;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-state {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--raster-gray);
+}
+
+.player.is-off .player-name {
+  opacity: 0.55;
+}
+
+.kick {
+  min-height: 44px;
+  min-width: 72px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font-size: 13px;
+}
+
+.empty {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--raster-gray);
+}
+
+.no-screen {
+  margin: 24px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--raster-red);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ─── Confirmación ───────────────────────────────────────────────────────── */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.7);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  padding: 24px var(--pad) calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--raster-surface);
+  border-top: 4px solid var(--raster-red);
+}
+
+.sheet-title {
+  margin: 0 0 8px;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: 22px;
+}
+
+.sheet-text {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}

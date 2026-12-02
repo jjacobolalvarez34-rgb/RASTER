@@ -23,10 +23,10 @@ describe('partida de Estela en una sala', () => {
 
   it('empieza con los conectados y cambia el estado de cada celular', () => {
     const { room, ids } = roomWith(3);
-    expect(statusFor(room, ids[0]!)).toEqual({ mode: 'lobby', state: 'lobby', buttons: ['up', 'down', 'left', 'right'] });
+    expect(statusFor(room, ids[0]!)).toEqual({ mode: 'lobby', state: 'lobby', paused: false, buttons: ['up', 'down', 'left', 'right'] });
     const session = startEstela(room, 1)!;
     expect(session.ids).toEqual(ids);
-    expect(statusFor(room, ids[0]!)).toEqual({ mode: 'estela', state: 'alive', buttons: ['left', 'right'] });
+    expect(statusFor(room, ids[0]!)).toEqual({ mode: 'estela', state: 'alive', paused: false, buttons: ['left', 'right'] });
     // Alguien que entra con la partida empezada espera la próxima.
     const late = joinPlayer(room, { name: 'Tarde', newId: () => 'late', now: 0 });
     expect(late.ok && statusFor(room, 'late').state).toBe('waiting');

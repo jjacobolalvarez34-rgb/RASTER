@@ -1,6 +1,7 @@
 // Etapa 0: pantalla + 4 controles simulados. Revisa entrar, moverse a la vez,
 // reconectar, y mide la latencia del toque a la pantalla.
 
+import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { DOT_SPEED, type Action, type RoomSnapshot } from '@raster/shared';
 
@@ -215,4 +216,65 @@ test('Estela: se empieza con la barra espaciadora, se juega una ronda y se vuelv
   await screen.keyboard.press('Escape');
   await expect(screen.getByTestId('qr')).toBeVisible();
   await expect(a.getByRole('button', { name: 'Arriba' })).toBeVisible();
+});
+
+// ─── Etapa 2: panel del operador ────────────────────────────────────────────
+
+
+const operatorKey = () => readFileSync('.raster/operator-key', 'utf8').trim();
+
+async function openOperator(browser: Browser, key: string): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto(`${CONTROLLER}/operador/?key=${key}`);
+  return page;
+}
+
+test('operador: con clave equivocada no entra', async ({ browser }) => {
+  const op = await openOperator(browser, 'NOESLA');
+  // En desarrollo, Vite tarda unos segundos en cargar el panel antes de conectar.
+  await expect(op.getByRole('alert')).toContainText('Esa clave no es', { timeout: 15_000 });
+  await expect(op.getByLabel('Clave')).toBeVisible();
+});
+
+test('operador: juega, pausa, saca a alguien y vuelve a la sala', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
+  // Si hay varias salas (pantallas de otras pruebas), se elige en el selector.
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  else await expect(op.getByTestId('op-room')).toHaveText(code);
+
+  // Con 1 jugador no se puede jugar.
+  const a = await openController(browser, code, 'Mesa Uno');
+  await expect(op.getByTestId('op-play')).toBeDisabled();
+  const b = await openController(browser, code, 'Mesa Dos');
+  await expect(op.getByTestId('op-players').locator('li')).toHaveCount(2);
+
+  // Jugar desde el panel.
+  await op.getByTestId('op-play').click();
+  await expect(a.getByTestId('pad-state')).toHaveText('¡A jugar!');
+  await expect(op.getByText('Marcador')).toBeVisible();
+
+  // Pausar y seguir.
+  await op.getByRole('button', { name: 'Pausar' }).click();
+  await expect(op.getByTestId('op-title')).toHaveText('En pausa');
+  await expect(screen.getByTestId('message')).toContainText('Pausa');
+  await expect(a.getByTestId('pad-state')).toHaveText('En pausa');
+  await op.getByRole('button', { name: 'Seguir' }).click();
+  await expect(op.getByTestId('op-title')).not.toHaveText('En pausa');
+
+  // Sacar a alguien (con confirmación).
+  await op.getByRole('button', { name: 'Sacar a Mesa Dos' }).click();
+  await expect(op.getByRole('dialog')).toContainText('¿Sacar a Mesa Dos?');
+  await op.getByRole('dialog').getByRole('button', { name: 'Sacar' }).click();
+  await expect(b.getByRole('alert')).toContainText('El operador te sacó');
+  await expect(op.getByTestId('op-players').locator('li')).toHaveCount(1);
+
+  // Volver a la sala (pide confirmación porque la partida sigue).
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
+  await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
+  await expect(screen.getByTestId('qr')).toBeVisible();
 });

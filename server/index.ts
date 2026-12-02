@@ -2,7 +2,11 @@
 // La pantalla y los controles se conectan aquí por Socket.IO (solo websocket).
 
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { renderUnicodeCompact } from 'uqr';
 import { Server, type Socket } from 'socket.io';
 import {
   ACTIONS,
@@ -11,17 +15,19 @@ import {
   TICK_HZ,
   type Action,
   type ClientToServerEvents,
+  type OperatorState,
   type ServerToClientEvents,
 } from '@raster/shared';
 import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
-import { applyInput, disconnectPlayer, joinPlayer, snapshot, step, type Room } from './rooms/room.ts';
+import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step, type Room } from './rooms/room.ts';
 import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
+import { standings } from '@raster/games/estela';
 import { startLoop } from './loop/loop.ts';
 import { getLanAddresses } from './net/lan.ts';
 
 interface SocketData {
-  role?: 'screen' | 'player';
+  role?: 'screen' | 'player' | 'operator';
   roomCode?: string;
   playerId?: string;
 }
@@ -42,6 +48,23 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
   pingInterval: 5000,
   pingTimeout: 5000,
 });
+
+/**
+ * Clave del panel del operador. Se guarda en .raster/ (ignorado por git) para que no
+ * cambie cada vez que el servidor se reinicia. Se puede fijar con RASTER_OPERATOR_KEY.
+ */
+function loadOperatorKey(): string {
+  if (process.env.RASTER_OPERATOR_KEY) return process.env.RASTER_OPERATOR_KEY.toUpperCase();
+  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '.raster', 'operator-key');
+  if (existsSync(file)) return readFileSync(file, 'utf8').trim();
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const key = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, key);
+  return key;
+}
+const operatorKey = loadOperatorKey();
+const OPERATORS = 'operators';
 
 const registry = new RoomRegistry();
 /** Qué socket controla a cada jugador ahora mismo. */
@@ -138,19 +161,56 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('screen:start', (game) => {
     const room = screenRoom(socket);
-    if (!room || game !== 'estela') return;
-    if (room.game && room.game.state.phase !== 'matchOver') return; // ya hay una partida en curso
-    const session = startEstela(room, Date.now() & 0x7fffffff);
-    if (!session) return;
-    console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas`);
-    sendStatusAll(room);
+    if (room && game === 'estela') startGame(room);
   });
 
   socket.on('screen:lobby', () => {
     const room = screenRoom(socket);
-    if (!room || !room.game) return;
-    endGame(room);
+    if (room) toLobby(room);
+  });
+
+  // ─── Panel del operador ───
+  socket.on('operator:hello', (req, ack) => {
+    if (typeof ack !== 'function') return;
+    if (typeof req?.key !== 'string' || req.key.toUpperCase().trim() !== operatorKey) return ack({ ok: false });
+    leaveCurrentRole(socket);
+    socket.data = { role: 'operator' };
+    socket.join(OPERATORS);
+    ack({ ok: true });
+    socket.emit('operator:state', operatorState());
+    console.log('Panel del operador conectado');
+  });
+
+  const operatorRoom = (code: unknown) =>
+    socket.data.role === 'operator' ? registry.get(normalizeRoomCode(code)) : undefined;
+
+  socket.on('operator:start', (req) => {
+    const room = operatorRoom(req?.room);
+    if (room && req.game === 'estela') startGame(room);
+  });
+  socket.on('operator:pause', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room?.game || typeof req.paused !== 'boolean') return;
+    room.paused = req.paused;
     sendStatusAll(room);
+    sendGame(room);
+  });
+  socket.on('operator:lobby', (req) => {
+    const room = operatorRoom(req?.room);
+    if (room) toLobby(room);
+  });
+  socket.on('operator:kick', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room || typeof req.playerId !== 'string') return;
+    const target = toPlayer(req.playerId);
+    if (room.game) for (const a of ['left', 'right'] as const) gameInput(room.game, req.playerId, a, false);
+    if (!removePlayer(room, req.playerId)) return;
+    playerSockets.delete(req.playerId);
+    if (target) {
+      target.data = {};
+      target.emit('player:kicked');
+    }
+    console.log(`El operador sacó a un jugador de la sala ${room.code}`);
   });
 
   socket.on('ping', (ack) => {
@@ -159,6 +219,43 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('disconnect', () => leaveCurrentRole(socket));
 });
+
+function startGame(room: Room): void {
+  if (room.game && room.game.state.phase !== 'matchOver') return; // ya hay una partida en curso
+  const session = startEstela(room, Date.now() & 0x7fffffff);
+  if (!session) return;
+  console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas`);
+  sendStatusAll(room);
+}
+
+function toLobby(room: Room): void {
+  if (!room.game) return;
+  endGame(room);
+  sendStatusAll(room);
+}
+
+function operatorState(): OperatorState {
+  return {
+    rooms: registry.rooms().map((room) => ({
+      code: room.code,
+      hasScreen: registry.hasScreen(room.code),
+      mode: room.mode,
+      paused: room.paused,
+      players: [...room.players.values()]
+        .sort((a, b) => a.lookIndex - b.lookIndex)
+        .map((p) => ({ id: p.id, name: p.name, look: p.look, connected: p.connected })),
+      game: room.game
+        ? {
+            phase: room.game.state.phase,
+            round: room.game.state.round,
+            rounds: room.game.state.config.rounds,
+            scores: standings(room.game.state),
+            matchWinner: room.game.state.matchWinner,
+          }
+        : null,
+    })),
+  };
+}
 
 function screenRoom(socket: RasterSocket): Room | undefined {
   const { role, roomCode } = socket.data;
@@ -196,7 +293,7 @@ const loop = startLoop(
   (dt, now) => {
     for (const room of registry.rooms()) {
       step(room, dt, now);
-      if (room.game) stepGame(room.game, dt);
+      if (room.game && !room.paused) stepGame(room.game, dt);
     }
   },
   (now) => {
@@ -206,6 +303,11 @@ const loop = startLoop(
     }
   },
 );
+
+// Estado al panel del operador, 4 veces por segundo (solo si hay alguno conectado).
+setInterval(() => {
+  if (io.sockets.adapter.rooms.get(OPERATORS)?.size) io.to(OPERATORS).emit('operator:state', operatorState());
+}, 250);
 
 setInterval(() => {
   for (const code of registry.sweep(Date.now())) {
@@ -224,6 +326,9 @@ httpServer.listen(port, '0.0.0.0', () => {
   console.log(lan.length
     ? `Controles: http://${lan[0]}:${CONTROLLER_PORT}  (red local)`
     : 'No se encontró una red local: conecta el computador al wifi o al hotspot.');
+  const operatorUrl = `http://${lan[0] ?? 'localhost'}:${CONTROLLER_PORT}/operador/?key=${operatorKey}`;
+  console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl}\nClave: ${operatorKey}\n`);
+  console.log(renderUnicodeCompact(operatorUrl, { border: 1 }));
 });
 
 function shutdown(): void {

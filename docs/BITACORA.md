@@ -269,3 +269,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-012.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 2 (Modo bar). Primer paso propuesto: panel del operador en el celular (iniciar, pausar, cambiar de juego, volver a la sala, expulsar con confirmación), que reemplaza a la barra espaciadora.
+
+## 2026-12-02 — Etapa 2: panel del operador e intro del logo
+**Etapa:** 2
+**Qué se hizo:**
+- Panel del operador en `apps/controller/operador/` (`:5174/operador/`): clave (consola del servidor + QR), "Ahora" con estado y rondas, Jugar Estela / Jugar otra vez (deshabilitado con menos de 2 jugadores o sin pantalla), Pausar/Seguir, Volver a la sala (confirma si hay partida), marcador con rondas ganadas y puntos, jugadores con Sacar (confirma). Selector de sala si hay varias (prefiere la más nueva con pantalla).
+- Servidor: rol operador con clave en `.raster/operator-key`, `operator:*`, estado al panel 4 veces/s, pausa (el bucle no avanza el juego), sacar jugador (`removePlayer`, `player:kicked`). Pantalla muestra "Pausa"; control muestra "En pausa" y vuelve a la entrada si lo sacan.
+- `packages/brand`: intro del logo y logo glitch que se reproducen siempre (sin la regla de "reducir movimiento"); usada en pantalla, control y panel. D-013.
+- DISENO, ARQUITECTURA, ROADMAP y D-013 actualizados.
+**Qué se probó y cómo salió:**
+- `pnpm test` 48, `pnpm lint`, `pnpm test:e2e` 8 en verde (2 nuevas del operador: clave equivocada; jugar, pausar, sacar y volver a la sala).
+- Capturas revisadas: intro con "reducir movimiento" ACTIVADO se anima igual (colores desplazados a los 500 ms); panel en sala, jugando y confirmación.
+- La prueba de clave equivocada falló al principio porque Vite en desarrollo tarda ~3 s en cargar el panel; se le dio 15 s.
+**Problemas o cosas raras:**
+- Sigue pendiente que Playwright levante `pnpm dev` solo.
+**Decisiones tomadas:**
+- D-013.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Que el usuario pruebe el panel en su celular (URL y clave en la consola de `pnpm dev`). Luego, Etapa 2: pantalla de espera con el logo y QR grande cuando nadie juega, y nombres de mesa.

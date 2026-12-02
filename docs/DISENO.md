@@ -41,6 +41,13 @@ Se usa con una mano, de noche, con trago en la otra y mirando la pared, no el ce
 - Pensado para tu celular, en el bar, rápido.
 - Acciones grandes: Iniciar, Pausar, Siguiente juego, Modo visual, Calibrar.
 - Acciones peligrosas (expulsar, reiniciar) piden confirmación.
+- Orden de lectura: arriba "Ahora" (qué está pasando, con franja de color: verde = sala de espera, rojo = jugando, blanco = pausa), luego la acción principal grande (rojo RASTER PLAY), el marcador y la lista de jugadores.
+- Confirmaciones en una hoja que sube desde abajo (franja roja), con "Cancelar" a la izquierda y la acción peligrosa en rojo a la derecha.
+- Se entra con la clave que muestra la consola del computador (con QR). La clave no aparece en la pantalla proyectada.
+
+## Intro del logo
+
+- Se reproduce **siempre** al abrir la pantalla, el control y el panel, aunque el celular tenga "reducir movimiento" o ahorro de batería (decisión del dueño, D-013). Tocarla la salta. Dura 2,6 s + un instante quieto.
 
 ## Sonido
 

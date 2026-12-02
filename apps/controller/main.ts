@@ -16,7 +16,7 @@ import {
   type ServerToClientEvents,
   type Shape,
 } from '@raster/shared';
-import logoUrl from '../../docs/marca/animados/raster-logo-glitch.svg?url';
+import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -32,7 +32,8 @@ const overlayText = $('overlay-text');
 const overlayAction = $<HTMLButtonElement>('overlay-action');
 const pingLabel = $('pad-ping');
 
-$<HTMLImageElement>('logo').src = logoUrl;
+$<HTMLImageElement>('logo').src = glitchLogoUrl();
+void playIntro(); // al entrar, siempre (D-013)
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
 // ─── Ganchos para pruebas y medición de latencia (tests/e2e) ────────────────
@@ -203,7 +204,7 @@ socket.on('player:status', (status) => {
   const two = !buttons.includes('up');
   viewPad.classList.toggle('is-two', two);
   viewPad.classList.toggle('is-idle', status.state === 'waiting' || status.state === 'out');
-  $('pad-state').textContent = STATE_TEXT[status.state];
+  $('pad-state').textContent = status.paused ? 'En pausa' : STATE_TEXT[status.state];
   if (status.state !== 'alive' && status.state !== 'lobby') releaseAll();
 });
 
@@ -301,6 +302,13 @@ overlayAction.addEventListener('click', () => {
   overlay.hidden = true;
   void goLandscape();
   join(nameInput.value || ($('pad-name').textContent ?? ''));
+});
+
+socket.on('player:kicked', () => {
+  joined = false;
+  store.set('session', playerKey(roomCode), null);
+  store.set('local', playerKey(roomCode), null);
+  showJoin('El operador te sacó de la sala. Puedes volver a entrar.');
 });
 
 socket.on('room:closed', () => {

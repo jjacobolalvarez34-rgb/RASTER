@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 2 — no iniciada.** Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes, ver abajo). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 2 — en curso** (panel del operador hecho). Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes, ver abajo). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 

@@ -39,12 +39,14 @@ export interface Room {
   mode: RoomMode;
   /** Partida en curso (null en la sala de espera). */
   game: GameSession | null;
+  /** El operador pausó la partida (el bucle no avanza el juego). */
+  paused: boolean;
   /** Hubo cambios que la pantalla aún no ha visto. */
   dirty: boolean;
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, paused: false };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */
@@ -133,6 +135,13 @@ function updateVelocity(player: Player): void {
   const len = Math.hypot(dx, dy);
   player.vx = len ? (dx / len) * DOT_SPEED : 0;
   player.vy = len ? (dy / len) * DOT_SPEED : 0;
+}
+
+/** El operador saca a un jugador: se borra de la sala (puede volver a entrar como nuevo). */
+export function removePlayer(room: Room, playerId: string): boolean {
+  const ok = room.players.delete(playerId);
+  if (ok) room.dirty = true;
+  return ok;
 }
 
 export function disconnectPlayer(room: Room, playerId: string, now: number): void {

@@ -24,7 +24,7 @@ raster/
 │  │  ├─ scenes/       Espera, lobby, juego, ganador, visuales.
 │  │  └─ calibration/  Ajuste de 4 esquinas (homografía) y patrón de prueba.
 │  ├─ controller/      El control en el celular. Vite + TypeScript, sin framework pesado.
-│  └─ operator/        Panel del operador: iniciar, pausar, cambiar juego, calibrar.
+│  │  └─ operador/     Panel del operador (/operador/, mismo puerto 5174, D-013): iniciar, pausar, sacar.
 ├─ server/
 │  ├─ rooms/           Salas, jugadores, reconexión.
 │  ├─ loop/            Bucle del juego a paso fijo (60 pasos/s).
@@ -32,6 +32,7 @@ raster/
 │  └─ index.ts
 ├─ packages/
 │  ├─ shared/          Protocolo de mensajes y tipos. Única fuente de verdad.
+│  ├─ brand/           Marca en la web: intro del logo y logos animados que siempre se reproducen (D-013).
 │  ├─ games/           Un juego por carpeta, todos con la misma interfaz.
 │  │  └─ estela/       El primer juego (diseño en docs/juegos/ESTELA.md).
 │  └─ visuals/         Escenas de RASTER VISUAL (Etapa 4).

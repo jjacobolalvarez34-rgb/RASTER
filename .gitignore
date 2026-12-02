@@ -28,3 +28,6 @@ _zips/
 
 # Archivos de trabajo locales (en D, nunca en C)
 .tmp/
+
+# Datos locales del servidor (clave del operador)
+.raster/

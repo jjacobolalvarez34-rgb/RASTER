@@ -42,6 +42,7 @@ export function startEstela(room: Room, seed: number): GameSession | null {
   const session: GameSession = { state, ids, sentSegments: 0, pending: [...state.events] };
   room.mode = 'estela';
   room.game = session;
+  room.paused = false;
   room.dirty = true;
   return session;
 }
@@ -49,6 +50,7 @@ export function startEstela(room: Room, seed: number): GameSession | null {
 export function endGame(room: Room): void {
   room.mode = 'lobby';
   room.game = null;
+  room.paused = false;
   room.dirty = true;
 }
 
@@ -74,6 +76,7 @@ export function buildFrame(session: GameSession, room: Room): EstelaFrame {
   }
   const frame: EstelaFrame = {
     phase: s.phase,
+    paused: room.paused,
     time: s.time,
     round: s.round,
     rounds: s.config.rounds,
@@ -111,10 +114,11 @@ export function buildFrame(session: GameSession, room: Room): EstelaFrame {
 /** Qué debe mostrar el celular de este jugador. */
 export function statusFor(room: Room, playerId: string): PlayerStatus {
   const session = room.game;
-  if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', buttons: LOBBY_BUTTONS };
+  if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', paused: false, buttons: LOBBY_BUTTONS };
   const line = session.state.lines.get(playerId);
-  if (!line) return { mode: room.mode, state: 'waiting', buttons: ESTELA_BUTTONS };
-  return { mode: room.mode, state: line.alive ? 'alive' : 'out', buttons: ESTELA_BUTTONS };
+  const base = { mode: room.mode, paused: room.paused, buttons: ESTELA_BUTTONS };
+  if (!line) return { ...base, state: 'waiting' };
+  return { ...base, state: line.alive ? 'alive' : 'out' };
 }
 
 /** Vibraciones que tocan por cada evento (ESTELA.md: corta al empezar, larga al chocar, doble al ganar). */

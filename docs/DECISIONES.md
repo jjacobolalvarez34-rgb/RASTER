@@ -87,3 +87,13 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Decisión:** la Etapa 1 se cierra con Estela básica jugable, sin poderes, modos, sonidos ni simulador de proyección, y sin la prueba con amigos. Esos puntos quedan como pendientes de Estela en el ROADMAP. Se pasa a la Etapa 2.
 **Por qué:** decisión del dueño del producto: el juego básico ya funciona y prefiere avanzar en lo que hace falta para llevar RASTER a un bar.
 **Alternativas que se descartaron:** terminar todos los puntos de la Etapa 1 antes de seguir.
+
+## D-013 — Panel del operador y la intro que siempre se reproduce
+**Fecha:** 2026-12-02
+**Decisión:**
+- El panel del operador vive en `apps/controller/operador/` y se sirve en el mismo puerto que el control (`:5174/operador/`), en vez de una app aparte en otro puerto.
+- Se entra con una clave de 6 caracteres que el servidor genera, guarda en `.raster/operator-key` (ignorado por git) y muestra en su consola con un QR. Se puede fijar con `RASTER_OPERATOR_KEY`. No se muestra en la pantalla proyectada.
+- La intro del logo se reproduce siempre al entrar (pantalla, control y panel), aunque el sistema pida "reducir movimiento" o esté en ahorro de batería: el SVG de la intro se usa sin su regla `prefers-reduced-motion`, como imagen aislada (blob). Igual con el logo "glitch". Paquete `packages/brand`. En pruebas automáticas (`navigator.webdriver`) se salta.
+**Por qué:** otro puerto obligaba a tocar el firewall de Windows otra vez; una clave evita que cualquiera en el wifi del bar controle RASTER; la intro es parte de la marca y el dueño pidió que se vea siempre.
+**Alternativas que se descartaron:** `apps/operator` en el puerto 5175; PIN visible en la pantalla proyectada (lo vería todo el bar); respetar "reducir movimiento" en la intro.
+**Pendiente:** en RASTER ONE (sin consola visible) habrá que mostrar la clave de otra forma.

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>RASTER — Operador</title>
+  <link rel="icon" id="favicon">
+</head>
+<body>
+  <!-- 1. Entrar con la clave (la muestra la consola del computador) -->
+  <form class="gate" id="view-key" autocomplete="off" novalidate hidden>
+    <img class="gate-logo" id="logo" alt="RASTER">
+    <p class="eyebrow">Panel del operador</p>
+    <h1 class="gate-title">Tú manejas la noche</h1>
+    <label class="field">
+      <span>Clave</span>
+      <input id="key" inputmode="text" autocapitalize="characters" maxlength="12" spellcheck="false" placeholder="K7Q2MX">
+    </label>
+    <p class="help">Aparece en la consola del computador al correr <code>pnpm dev</code>, junto a un QR.</p>
+    <button type="submit" class="btn btn-play" id="enter">Entrar</button>
+    <p class="message" id="key-message" role="alert"></p>
+  </form>
+
+  <!-- 2. El panel -->
+  <main class="panel" id="view-panel" hidden>
+    <header class="top">
+      <img class="top-logo" id="top-logo" alt="RASTER">
+      <div class="top-room">
+        <span class="eyebrow">Sala</span>
+        <select class="room-select" id="room-select" aria-label="Sala" hidden></select>
+        <b class="room-code" id="room-code" data-testid="op-room">····</b>
+      </div>
+      <span class="conn" id="conn" role="status"><i></i><span>Conectando</span></span>
+    </header>
+
+    <section class="now" id="now" aria-live="polite">
+      <p class="eyebrow" id="now-eyebrow">Ahora</p>
+      <h1 class="now-title" id="now-title" data-testid="op-title">Sala de espera</h1>
+      <p class="now-sub" id="now-sub"></p>
+      <div class="rounds" id="rounds" aria-hidden="true"></div>
+    </section>
+
+    <section class="actions">
+      <button type="button" class="btn btn-play" id="act-play" data-testid="op-play">Jugar Estela</button>
+      <p class="help" id="play-help"></p>
+      <button type="button" class="btn btn-pause" id="act-pause" hidden>Pausar</button>
+      <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>
+    </section>
+
+    <section class="block" id="scores-block" hidden>
+      <h2 class="eyebrow">Marcador</h2>
+      <ol class="scores" id="scores"></ol>
+    </section>
+
+    <section class="block">
+      <h2 class="eyebrow">Jugadores <span id="player-count"></span></h2>
+      <ul class="players" id="players" data-testid="op-players"></ul>
+      <p class="empty" id="players-empty">Nadie todavía. Que escaneen el QR de la pantalla.</p>
+    </section>
+
+    <p class="no-screen" id="no-screen" hidden>No hay ninguna pantalla abierta. En el computador abre <b>localhost:5173</b>.</p>
+  </main>
+
+  <!-- 3. Confirmación (acciones peligrosas, DISENO.md) -->
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 class="sheet-title" id="sheet-title"></h2>
+      <p class="sheet-text" id="sheet-text"></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" id="sheet-cancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="sheet-ok">Sí</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

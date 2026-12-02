@@ -158,7 +158,7 @@ export class EstelaScene {
   private frame(): void {
     const f = this.last;
     if (!f || !this.root.visible) return;
-    const dt = f.phase === 'playing' ? Math.min((performance.now() - this.receivedAt) / 1000, MAX_PREDICT_S) : 0;
+    const dt = f.phase === 'playing' && !f.paused ? Math.min((performance.now() - this.receivedAt) / 1000, MAX_PREDICT_S) : 0;
     const showNames = f.phase === 'countdown' || (f.phase === 'playing' && f.time < 1.5);
     f.lines.forEach((view, i) => {
       const line = this.lines[i];

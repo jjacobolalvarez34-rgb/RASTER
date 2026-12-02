@@ -16,7 +16,7 @@ import {
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
-import logoUrl from '../../docs/marca/animados/raster-logo-glitch.svg?url';
+import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
 const STAGE_W = 1920;
@@ -29,7 +29,8 @@ const fieldHost = $('field-canvas');
 const fieldEmpty = $('field-empty');
 const status = $('status');
 
-$<HTMLImageElement>('logo').src = logoUrl;
+$<HTMLImageElement>('logo').src = glitchLogoUrl();
+void playIntro(); // al entrar, siempre (D-013)
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
 // ─── Ganchos para pruebas y medición de latencia (tests/e2e) ────────────────
@@ -204,7 +205,10 @@ function renderMessage(frame: EstelaFrame): void {
   const roundText = `Ronda ${frame.round} de ${frame.rounds}${frame.round > frame.rounds ? ' (desempate)' : ''}`;
   let key = '';
   let parts: HTMLElement[] = [];
-  if (frame.phase === 'countdown') {
+  if (frame.paused) {
+    key = 'p';
+    parts = [el('p', 'Pausa', 'title'), el('p', roundText, 'sub')];
+  } else if (frame.phase === 'countdown') {
     const n = Math.max(1, Math.ceil(frame.countdown - frame.time));
     key = `c${frame.round}-${n}`;
     parts = [el('div', String(n), 'count'), el('p', roundText, 'sub')];
