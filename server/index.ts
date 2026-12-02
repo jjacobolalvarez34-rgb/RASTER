@@ -25,6 +25,15 @@ import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, step
 import { standings } from '@raster/games/estela';
 import { startLoop } from './loop/loop.ts';
 import { NightBoard } from './night/night.ts';
+import {
+  cancelTournament,
+  createTournament,
+  finishCurrentMatch,
+  playNextMatch,
+  tournamentNote,
+  tournamentView,
+  walkover,
+} from './tournament/tournament.ts';
 import { getLanAddresses } from './net/lan.ts';
 
 interface SocketData {
@@ -144,7 +153,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.data = { role: 'player', roomCode: room.code, playerId: res.playerId };
     socket.join(playersChannel(room.code));
     ack(res);
-    socket.emit('player:status', statusFor(room, res.playerId));
+    socket.emit('player:status', playerStatus(room, res.playerId));
     console.log(`${res.rejoined ? 'Volvió' : 'Entró'} ${res.name} a la sala ${room.code}`);
   });
 
@@ -210,6 +219,25 @@ io.on('connection', (socket: RasterSocket) => {
     io.to(SCREENS).emit('night:table', night.table(5));
     console.log('El operador reinició la tabla de la noche');
   });
+  socket.on('operator:tournament', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room) return;
+    if (req.action === 'create' && !room.tournament && !room.game) {
+      if (createTournament(room)) console.log(`Torneo armado en la sala ${room.code}`);
+    } else if (req.action === 'play') {
+      startGame(room);
+    } else if (req.action === 'cancel' && room.tournament) {
+      if (room.game) toLobby(room);
+      cancelTournament(room);
+      console.log(`Torneo cancelado en la sala ${room.code}`);
+    }
+    sendStatusAll(room);
+  });
+  socket.on('operator:walkover', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room || typeof req.matchId !== 'string' || typeof req.winner !== 'string') return;
+    if (walkover(room, req.matchId, req.winner)) sendStatusAll(room);
+  });
   socket.on('operator:kick', (req) => {
     const room = operatorRoom(req?.room);
     if (!room || typeof req.playerId !== 'string') return;
@@ -232,6 +260,14 @@ io.on('connection', (socket: RasterSocket) => {
 });
 
 function startGame(room: Room): void {
+  if (room.tournament) {
+    const res = playNextMatch(room, Date.now() & 0x7fffffff);
+    if (res.ok) {
+      console.log(`Torneo en la sala ${room.code}: empieza la llave ${res.match.id}`);
+      sendStatusAll(room);
+    }
+    return;
+  }
   if (room.game && room.game.state.phase !== 'matchOver') return; // ya hay una partida en curso
   const session = startEstela(room, Date.now() & 0x7fffffff);
   if (!session) return;
@@ -241,6 +277,8 @@ function startGame(room: Room): void {
 
 function toLobby(room: Room): void {
   if (!room.game) return;
+  // Si se corta una llave a mitad, no cuenta: se puede volver a jugar.
+  if (room.tournament && room.game.state.phase !== 'matchOver') room.tournament.current = null;
   endGame(room);
   sendStatusAll(room);
 }
@@ -253,6 +291,7 @@ function operatorState(): OperatorState {
       hasScreen: registry.hasScreen(room.code),
       mode: room.mode,
       paused: room.paused,
+      tournament: room.tournament ? tournamentView(room.tournament) : null,
       players: [...room.players.values()]
         .sort((a, b) => a.lookIndex - b.lookIndex)
         .map((p) => ({ id: p.id, name: p.name, look: p.look, connected: p.connected })),
@@ -279,8 +318,13 @@ function toPlayer(playerId: string): RasterSocket | undefined {
   return id ? (io.sockets.sockets.get(id) as RasterSocket | undefined) : undefined;
 }
 
+function playerStatus(room: Room, id: string) {
+  const note = tournamentNote(room, id);
+  return note ? { ...statusFor(room, id), note } : statusFor(room, id);
+}
+
 function sendStatusAll(room: Room): void {
-  for (const id of room.players.keys()) toPlayer(id)?.emit('player:status', statusFor(room, id));
+  for (const id of room.players.keys()) toPlayer(id)?.emit('player:status', playerStatus(room, id));
 }
 
 /** Foto de la partida a la pantalla + vibraciones y estados de los celulares según lo que pasó. */
@@ -290,7 +334,14 @@ function sendGame(room: Room): void {
   const frame = buildFrame(session, room);
   if (registry.hasScreen(room.code)) io.to(screenChannel(room.code)).emit('estela:frame', frame);
   if (frame.events.length === 0) return;
-  if (frame.events.some((e) => e.type === 'matchWin')) recordMatch(room);
+  if (frame.events.some((e) => e.type === 'matchWin')) {
+    recordMatch(room);
+    if (finishCurrentMatch(room)) {
+      setTimeout(() => {
+        if (room.game?.state.phase === 'matchOver') toLobby(room);
+      }, 6000);
+    }
+  }
   for (const { id, pattern } of buzzesFor(frame.events, session.ids)) toPlayer(id)?.emit('player:buzz', pattern);
   sendStatusAll(room);
 }

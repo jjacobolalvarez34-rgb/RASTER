@@ -41,6 +41,8 @@ export interface RoomSnapshot {
   /** Date.now() del servidor al crear la foto (la pantalla corre en el mismo computador). */
   time: number;
   players: PlayerView[];
+  /** Torneo en curso en la sala (null si no hay). */
+  tournament: TournamentView | null;
 }
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────
@@ -94,6 +96,10 @@ export interface ClientToServerEvents {
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
+  /** Torneo: armarlo con las mesas conectadas, jugar la próxima llave o cancelarlo. */
+  'operator:tournament': (req: { room: string; action: 'create' | 'play' | 'cancel' }) => void;
+  /** Torneo: dar una llave por ganada (la otra mesa no está). */
+  'operator:walkover': (req: { room: string; matchId: string; winner: string }) => void;
   /** Un celular entra a una sala. */
   'player:join': (req: JoinRequest, ack: (res: JoinResponse) => void) => void;
   /** Un celular aprieta o suelta un botón. */
@@ -136,6 +142,8 @@ export interface PlayerStatus {
   state: PlayerState;
   /** La partida está en pausa. */
   paused: boolean;
+  /** Texto extra para el celular (ej. "Tu llave: Semifinal contra Mesa 3"). */
+  note?: string;
   /** Botones que muestra el control (Estela: solo izquierda y derecha). */
   buttons: Action[];
 }
@@ -207,6 +215,7 @@ export interface OperatorRoom {
   mode: RoomMode;
   paused: boolean;
   players: OperatorPlayer[];
+  tournament: TournamentView | null;
   /** Solo si hay partida. */
   game: null | {
     phase: EstelaPhase;
@@ -230,4 +239,24 @@ export interface NightRow {
   matchWins: number;
   roundWins: number;
   points: number;
+}
+
+// ─── Torneo por llaves (Etapa 2) ────────────────────────────────────────────
+
+export interface TournamentMatchView {
+  id: string;
+  a: string | null;
+  b: string | null;
+  winner: string | null;
+}
+
+export interface TournamentView {
+  rounds: { name: string; bestOf: number; matches: TournamentMatchView[] }[];
+  /** Nombre y look de cada mesa del torneo (aunque después se desconecte). */
+  players: Record<string, { name: string; look: Look }>;
+  /** Llave que se está jugando ahora. */
+  current: string | null;
+  /** Próxima llave por jugar. */
+  next: string | null;
+  champion: string | null;
 }

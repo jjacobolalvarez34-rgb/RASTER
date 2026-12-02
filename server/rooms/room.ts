@@ -16,6 +16,7 @@ import {
   type RoomSnapshot,
 } from '@raster/shared';
 import type { GameSession } from './game.ts';
+import { tournamentView, type Tournament } from '../tournament/tournament.ts';
 
 export interface Player {
   id: string;
@@ -41,12 +42,14 @@ export interface Room {
   game: GameSession | null;
   /** El operador pausó la partida (el bucle no avanza el juego). */
   paused: boolean;
+  /** Torneo por llaves en curso (null si no hay). */
+  tournament: Tournament | null;
   /** Hubo cambios que la pantalla aún no ha visto. */
   dirty: boolean;
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, paused: false };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, paused: false, tournament: null };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */
@@ -186,6 +189,7 @@ export function snapshot(room: Room, now: number): RoomSnapshot {
   return {
     code: room.code,
     mode: room.mode,
+    tournament: room.tournament ? tournamentView(room.tournament) : null,
     tick: room.tick,
     time: now,
     players: [...room.players.values()]

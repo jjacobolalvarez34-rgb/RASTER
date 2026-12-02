@@ -2,6 +2,7 @@
 
 import {
   createState,
+  DEFAULT_CONFIG,
   meta,
   onInput as estelaInput,
   speedAt,
@@ -26,9 +27,17 @@ export const ESTELA_BUTTONS: Action[] = ['left', 'right'];
 export const LOBBY_BUTTONS: Action[] = ['up', 'down', 'left', 'right'];
 
 /** Empieza Estela con los jugadores conectados (2 a 6). Devuelve null si no alcanzan. */
-export function startEstela(room: Room, seed: number): GameSession | null {
+/**
+ * Empieza Estela. Por defecto con todos los conectados; en el torneo, solo con
+ * `only` (los dos de la llave) y al mejor de `rounds`.
+ */
+export function startEstela(
+  room: Room,
+  seed: number,
+  opts: { only?: string[]; rounds?: number } = {},
+): GameSession | null {
   const ids = [...room.players.values()]
-    .filter((p) => p.connected)
+    .filter((p) => p.connected && (!opts.only || opts.only.includes(p.id)))
     .sort((a, b) => a.lookIndex - b.lookIndex)
     .slice(0, meta.maxPlayers)
     .map((p) => p.id);
@@ -38,7 +47,7 @@ export function startEstela(room: Room, seed: number): GameSession | null {
     p.vx = 0;
     p.vy = 0;
   }
-  const state = createState(ids, seed);
+  const state = createState(ids, seed, { ...DEFAULT_CONFIG, rounds: opts.rounds ?? DEFAULT_CONFIG.rounds });
   const session: GameSession = { state, ids, sentSegments: 0, pending: [...state.events] };
   room.mode = 'estela';
   room.game = session;
