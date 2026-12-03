@@ -30,27 +30,26 @@ Juegos web hechos por otras personas que RASTER muestra en la pared y controla c
 - `buttons`: hasta 5 (`action`: `up`, `down`, `left`, `right` o `a`). `code` y `key` son los de la tecla (`KeyboardEvent.code` / `.key`); `label` es lo que se lee en el botón del celular (máx. 16 letras).
 - El juego se ve a pantalla completa y se deforma con la calibración, como todo lo proyectado.
 
-## Ejemplo: PULSO (juego musical de un amigo)
+## PULSO (juego musical de un amigo)
 
-PULSO es un juego musical de plataformas de una persona, con teclado: la letra de la canción es el mapa. Propuesta de botones para el celular (a confirmar jugándolo):
+PULSO es un juego musical de plataformas de una persona: la letra de la canción es el mapa. Repositorio privado `feps345/ballmusic` (el dueño es colaborador). La rama **`raster`** lo prepara para RASTER sin cambiar cómo se juega en su página: trae su `raster.json`, cierra ayuda y ajustes con teclado, Espacio vuelve a jugar en resultados y la ayuda no se abre sola dentro de un marco. Detalle en su `RASTER.md`.
 
-```json
-{
-  "name": "PULSO",
-  "author": "(nombre del amigo)",
-  "entry": "index.html",
-  "players": 1,
-  "buttons": [
-    { "action": "a", "code": "Space", "key": " ", "label": "Saltar" },
-    { "action": "right", "code": "KeyX", "key": "x", "label": "Impulso" },
-    { "action": "down", "code": "ArrowDown", "key": "ArrowDown", "label": "Caer" },
-    { "action": "left", "code": "KeyR", "key": "r", "label": "Rebobinar" },
-    { "action": "up", "code": "Enter", "key": "Enter", "label": "Empezar" }
-  ]
-}
-```
+Botones (en `raster.json` de esa rama):
 
-Notas para PULSO:
-- Elegir la canción y la dificultad es con el mouse en el computador (antes de pasarle el control a la mesa).
-- Es de una persona: en un bar sirve como "reto" por turnos (una mesa a la vez, el operador cambia de jugador volviendo a la sala y lanzándolo otra vez).
+| Celular | Tecla | Menú | Jugando |
+|---|---|---|---|
+| A | Espacio | elegir canción | saltar |
+| Arriba | Flecha arriba | subir | saltar |
+| Abajo | Flecha abajo | bajar | caer rápido |
+| Derecha | X | — | impulso |
+| Izquierda | R | — | rebobinar |
+
+Probado (2026-12-03) en producción: el operador lo lanza, se abre en la pared sin ayuda, el celular mueve el menú y "Saltar" empieza la canción (tarda unos 10 s porque PULSO analiza la música primero). Sin errores. Prueba: `.tmp/tools/pulso-check.mjs`.
+
+Para sumarlo a RASTER: en la rama `raster` de ballmusic, `npm run build`, y copiar `public/*` a `apps/screen/public/invitados/pulso/`. **No se ha copiado al repo de RASTER todavía**: falta que el autor confirme que se puede incluir en los instaladores.
+
+Notas:
+- Es de una persona: en un bar sirve como "reto" por turnos.
+- La onda (C) y el golpe (Z) no tienen botón: RASTER da cinco por celular. Si hacen falta, sumar un botón B al control.
+- Audio: en las apps de RASTER (computador y Android) suena solo; en un navegador común, Chrome puede pedir un toque o tecla en la pantalla antes.
 - Hay un juego de prueba en `apps/screen/public/invitados/demo-salto/` para ver cómo funciona todo sin PULSO.

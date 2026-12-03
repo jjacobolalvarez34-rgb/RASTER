@@ -503,3 +503,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Lo que salga de la prueba del dueño en el celular (si falla, `adb logcat -s RASTER-node` con el celular conectado por USB dice por qué).
 - Luego: landing nueva lista para publicar, con página de descargas (D-018).
 - **Pendiente del usuario:** instalar `RASTER-0.1.0-celular-64bits.apk` en el celular, abrirla, escanear el QR con otro celular y jugar. Si puede, conectar el celular a un televisor por cable USB-C a HDMI: la pared debe salir en el televisor y el panel quedar en el celular. En un proyector o TV box, probar la de 32 bits (o la universal).
+
+## 2026-12-03 — PULSO listo para RASTER (rama en el repo del amigo)
+**Etapa:** 6 (en paralelo; juegos invitados, D-016)
+**Qué se hizo:**
+- El dueño quedó como colaborador del repo privado `feps345/ballmusic` (PULSO). Se encontró con la sesión de git del computador (sin imprimir la clave) y se clonó en `D:/Repositorios/ballmusic`.
+- Rama nueva `raster` (subida, sin pull request): `raster.json` con los cinco botones, ajustes de teclado en `index.html` (ayuda y ajustes se cierran con Enter, Escape o Espacio; Espacio vuelve a jugar en resultados; la ayuda no se abre sola dentro de un marco), `build.js` copia `raster.json`, y `RASTER.md` lo explica. No cambia cómo se juega en su página.
+- `docs/juegos/INVITADOS.md` actualizado con lo real de PULSO.
+- El dueño pidió (otra vez) que los resúmenes sean en español: quedó como regla en la memoria del asistente.
+**Qué se probó y cómo salió:**
+- Las 21 pruebas de PULSO pasan y su build incluye `raster.json`.
+- PULSO dentro de RASTER (servidor de producción, puerto 8093): el panel lo lanza, la pared lo muestra sin ayuda, el celular muestra Saltar, Arriba, Caer, Impulso y Rebobinar, las teclas llegan (el menú se mueve) y "Saltar" empieza la canción a los 10 s. Sin errores de página.
+**Problemas o cosas raras:**
+- PULSO tarda unos 10 s en empezar una canción (analiza la música). Se podría mostrar "cargando" en la pared; es del juego.
+- La copia de prueba de PULSO en `dist/` se borró para que no termine en los instaladores sin permiso del autor.
+**Decisiones tomadas:**
+- PULSO no entra al repo de RASTER hasta que el autor confirme.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Landing nueva lista para publicar (D-018).
+- **Pendiente del usuario:** que el amigo revise la rama `raster` de ballmusic (y la una a `main` si le gusta) y confirme que PULSO puede ir dentro de RASTER. Sigue pendiente probar la APK en el celular.
