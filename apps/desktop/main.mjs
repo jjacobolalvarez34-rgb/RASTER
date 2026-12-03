@@ -5,11 +5,29 @@
 
 import { app, BrowserWindow, Menu, dialog, screen, shell } from 'electron';
 import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const PORT = Number(process.env.RASTER_PORT ?? 3001);
-const BASE = `http://localhost:${PORT}`;
+// Puerto preferido 3001; si está ocupado (otro programa, o pnpm dev), se usa el siguiente libre.
+const PREFERRED_PORT = Number(process.env.RASTER_PORT ?? 3001);
+let PORT = PREFERRED_PORT;
+let BASE = `http://localhost:${PORT}`;
+
+function portFree(port) {
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, '0.0.0.0', () => probe.close(() => resolve(true)));
+  });
+}
+
+async function pickPort() {
+  for (let p = PREFERRED_PORT; p < PREFERRED_PORT + 20; p++) {
+    if (await portFree(p)) return p;
+  }
+  throw new Error(`No hay un puerto libre entre ${PREFERRED_PORT} y ${PREFERRED_PORT + 19}.`);
+}
 
 // Dónde está lo compilado (pnpm build): dentro del instalador, o en dist/raster al probar desde el repo.
 const rasterDir = app.isPackaged
@@ -18,11 +36,21 @@ const rasterDir = app.isPackaged
 const dataDir = join(app.getPath('userData'), 'datos');
 
 if (!app.requestSingleInstanceLock()) app.quit();
+// Si se abre RASTER otra vez, se muestra la ventana que ya está abierta.
+app.on('second-instance', () => {
+  const [win] = BrowserWindow.getAllWindows();
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+});
 
 async function startServer() {
   if (!existsSync(join(rasterDir, 'server.mjs'))) {
     throw new Error(`No está RASTER compilado en ${rasterDir}. Corre "pnpm build" primero.`);
   }
+  PORT = await pickPort();
+  BASE = `http://localhost:${PORT}`;
   process.env.RASTER_PORT = String(PORT);
   process.env.RASTER_PROD = '1';
   process.env.RASTER_PUBLIC_DIR = join(rasterDir, 'public');
@@ -38,7 +66,7 @@ async function startServer() {
     }
     await new Promise((res) => setTimeout(res, 100));
   }
-  throw new Error(`El servidor no respondió en el puerto ${PORT}. ¿Hay otro RASTER abierto?`);
+  throw new Error(`El servidor de RASTER no respondió en el puerto ${PORT}.`);
 }
 
 function operatorUrl() {

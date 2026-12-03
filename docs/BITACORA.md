@@ -450,3 +450,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Luego: versión web, landing nueva, 3b varias caras.
 - El dueño pidió (al final de la sesión) que todo quede como si ya hubiera página web, listo para publicar, y un modo online en la versión paga con Supabase. Quedó en D-018 y en PENDIENTES. La app empaquetada se probó en el puerto 8091: la ventana se conecta al servidor interno a los 2 s.
 - **Pendiente del usuario:** abrir `dist/desktop/RASTER-0.1.0-portable.exe` en el computador (con `pnpm dev` apagado, usa el puerto 3001), escanear el QR con el celular y jugar. Si tiene proyector o un segundo monitor: conectarlo antes de abrir RASTER y ver que la pantalla salga ahí y el panel quede en la laptop. Mirar el fondo nuevo y decir si ya no está "quemado".
+
+## 2026-12-03 — Arreglo de la app de Windows (puerto ocupado) y fondo propio
+**Etapa:** 6 (RASTER ONE)
+**Qué se hizo:**
+- El dueño instaló la app y salió "listen EADDRINUSE 3001" y luego una página con "RASTER servidor OK". Causa: el `pnpm dev` que Claude dejó corriendo ocupaba el 3001; la app no arrancó su servidor y abrió el de desarrollo (que no sirve la pantalla). Arreglo en `apps/desktop/main.mjs`: antes de arrancar busca un puerto libre desde el 3001 (hasta el 3020) y lo usa para todo (pantalla, QR, panel). Si se abre RASTER dos veces, se muestra la ventana que ya estaba.
+- "Quemado" era "demasiado usado": se quitaron el sol synthwave, el piso de cuadrícula y el ecualizador. Fondo nuevo propio de RASTER (`apps/screen/scenes/backdrop.ts`): muro de LED de 160×90 celdas con tramado ordenado (Bayer 4×4) en rojo, azul y magenta, ondas lentas, un haz que barre de arriba abajo dejando estela de fósforo (así se dibuja una imagen raster) y marcas de registro de proyector en las esquinas. 30 cuadros por segundo en un lienzo diminuto; se detiene en partida, con juego invitado o con efectos apagados. D-015 actualizada.
+- Se limpiaron del CSS 37 reglas del fondo viejo.
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (95) en verde. Capturas del afiche y del lobby revisadas: el logo, el QR y el código de sala se leen bien encima del muro.
+- Se apagó el `pnpm dev` de fondo para que la app tome el 3001 (el permiso del firewall de la red local es para 3001).
+**Problemas o cosas raras:**
+- Si el 3001 está ocupado y la app usa otro puerto, Windows pide permiso de red para RASTER la primera vez: hay que aceptar en "Redes privadas" para que entren los celulares.
+**Decisiones tomadas:**
+- Ninguna nueva (cambio dentro de D-015).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- App de Android; luego landing nueva lista para publicar (D-018).
+- **Pendiente del usuario:** desinstalar el RASTER anterior, instalar el nuevo `dist/desktop/RASTER-0.1.0-instalador.exe` (o abrir el portable), escanear el QR y jugar. Si Windows pregunta por la red, permitir en redes privadas. Decir qué tal el fondo nuevo.

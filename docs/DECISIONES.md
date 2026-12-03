@@ -106,10 +106,11 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 
 ## D-015 — Estética retro-moderna
 **Fecha:** 2026-12-03
-**Decisión:** la interfaz (pantalla, control, panel y landing) toma un lenguaje retro de arcade y monitor viejo, moderno en su orden: líneas de barrido (CRT), texto con los tres canales RGB desplazados y glitch ocasional, marcos de esquina tipo HUD, piso de cuadrícula en perspectiva y sol de rayas (synthwave), cartel corrido, botones de arcade con sombra dura que se hunden. Los efectos viven en `packages/brand/retro.css`. Las tipografías y colores siguen siendo los de la marca (Unbounded + IBM Plex Mono, tokens.css): lo retro llega por efectos, no por fuentes nuevas.
+**Decisión:** la interfaz (pantalla, control, panel y landing) toma un lenguaje retro de arcade y monitor viejo, moderno en su orden: líneas de barrido (CRT), texto con los tres canales RGB desplazados y glitch ocasional, marcos de esquina tipo HUD, fondo de muro de LED con tramado y barrido raster (ver abajo), cartel corrido, botones de arcade con sombra dura que se hunden. Los efectos viven en `packages/brand/retro.css`. Las tipografías y colores siguen siendo los de la marca (Unbounded + IBM Plex Mono, tokens.css): lo retro llega por efectos, no por fuentes nuevas.
 **Por qué:** el dueño pidió una interfaz más animada, menos vacía y retro sin perder lo moderno. La skill ui-ux-pro-max sugirió "Pixel Art" con fuentes pixeladas; se tomó su espíritu sin romper la regla "la marca no se inventa".
 **Reglas:** el QR queda siempre por encima de las líneas de monitor (debe escanearse); en partida el fondo animado casi se apaga (la atención va al juego); en los celulares los adornos respetan "reducir movimiento"; la pantalla proyectada no (espacio público, la animación es parte del espectáculo) y la intro del logo se ve siempre (D-013).
 **Alternativas que se descartaron:** fuentes pixeladas (Press Start 2P, VT323) y paleta nueva; fondos animados durante la partida.
+**Cambio (2026-12-03):** el sol de rayas y el piso de cuadrícula (synthwave) se quitaron: el dueño los vio "quemados" (demasiado usados). El fondo ahora es propio de RASTER: un muro de LED de 160×90 celdas con tramado ordenado (Bayer) en rojo, azul y magenta, un haz que barre de arriba abajo dejando estela (como se dibuja una imagen raster) y marcas de registro de proyector en las esquinas (`apps/screen/scenes/backdrop.ts`). Se dibuja a 30 cuadros por segundo en un lienzo diminuto y se detiene en partida.
 
 ## D-016 — Juegos invitados
 **Fecha:** 2026-12-03

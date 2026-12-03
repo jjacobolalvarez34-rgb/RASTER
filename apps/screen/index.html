@@ -10,19 +10,13 @@
   <!-- Escenario fijo de 1920×1080 que se escala a la ventana (ver main.ts).
        Los tamaños de DISENO.md están pensados para 1920×1080. -->
   <div id="stage">
-    <!-- Fondo retro (se deforma con la calibración): cielo de puntos, haz del proyector,
-         sol de líneas con retícula, horizonte-ecualizador y piso de cuadrícula. -->
+    <!-- Fondo (se deforma con la calibración): muro de LED con tramado que barre un haz
+         raster (scenes/backdrop.ts), rejilla de LED, marcas de registro y viñeta. -->
     <div class="fx-bg" aria-hidden="true">
-      <div class="fx-sky"></div>
-      <div class="fx-beam"></div>
-      <div class="fx-sun-wrap">
-        <div class="fx-sun"></div>
-        <div class="fx-reticle"></div>
-      </div>
-      <div class="fx-eq" id="fx-eq"></div>
-      <div class="fx-floor"><div class="fx-floor-grid"></div></div>
-      <div class="fx-horizon"></div>
-      <div class="fx-dust"></div>
+      <canvas class="fx-dither" id="fx-dither"></canvas>
+      <div class="fx-leds"></div>
+      <div class="fx-scan" id="fx-scan"></div>
+      <div class="fx-marks"><i></i><i></i><i></i><i></i></div>
       <div class="fx-vignette"></div>
     </div>
     <main class="lobby" id="layout">

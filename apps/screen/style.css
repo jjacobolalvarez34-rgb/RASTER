@@ -594,7 +594,7 @@ body.is-calibrating {
   z-index: 2;
 }
 
-/* Fondo: sol de rayas (synthwave) y piso de cuadrícula que avanza. */
+/* Fondo: muro de LED con barrido raster (scenes/backdrop.ts). */
 .fx-bg {
   position: absolute;
   inset: 0;
@@ -603,68 +603,10 @@ body.is-calibrating {
   overflow: hidden;
 }
 
-.fx-sun {
-  position: absolute;
-  left: 50%;
-  top: 300px;
-  width: 560px;
-  height: 560px;
-  margin-left: -280px;
-  border-radius: 50%;
-  background: linear-gradient(to bottom, var(--raster-red) 0%, var(--raster-magenta) 100%);
-  opacity: 0.16;
-  /* Rayas horizontales que se cortan, como los soles de los 80. */
-  -webkit-mask: repeating-linear-gradient(to bottom, #000 0 26px, transparent 26px 34px);
-  mask: repeating-linear-gradient(to bottom, #000 0 26px, transparent 26px 34px);
-  animation: sun-breathe 9s ease-in-out infinite;
-}
-
-@keyframes sun-breathe {
-  50% {
-    transform: scale(1.04);
-    opacity: 0.22;
-  }
-}
-
-.fx-floor {
-  position: absolute;
-  left: -50%;
-  right: -50%;
-  bottom: 0;
-  height: 46%;
-  perspective: 420px;
-  perspective-origin: 50% 0%;
-  overflow: hidden;
-  -webkit-mask: linear-gradient(to bottom, transparent, #000 40%);
-  mask: linear-gradient(to bottom, transparent, #000 40%);
-}
-
-.fx-floor-grid {
-  position: absolute;
-  inset: -100% 0 0;
-  transform-origin: 50% 0%;
-  transform: rotateX(62deg);
-  background-image:
-    linear-gradient(rgb(46 107 255 / 0.55) 2px, transparent 2px),
-    linear-gradient(90deg, rgb(255 45 85 / 0.45) 2px, transparent 2px);
-  background-size: 96px 96px;
-  animation: floor-run 2.4s linear infinite;
-}
-
-@keyframes floor-run {
-  to {
-    transform: rotateX(62deg) translateY(96px);
-  }
-}
-
 /* En partida el fondo se calma: la atención va al juego. */
 .lobby.is-game ~ .fx-bg,
 #stage:has(.lobby.is-game) .fx-bg {
   opacity: 0.25;
-}
-
-#stage:has(.lobby:not(.is-waiting)) .fx-sun {
-  opacity: 0.08;
 }
 
 /* Cartel corrido abajo (sala de espera y lobby). */
@@ -838,35 +780,6 @@ body.is-calibrating {
   z-index: 31;
 }
 
-/* Piso de cuadrícula en perspectiva, más visible. */
-.fx-floor {
-  height: 52%;
-  perspective: 300px;
-  perspective-origin: 50% 0%;
-  -webkit-mask: linear-gradient(to bottom, transparent 0%, #000 55%);
-  mask: linear-gradient(to bottom, transparent 0%, #000 55%);
-}
-
-.fx-floor-grid {
-  inset: 0 0 auto;
-  height: 300%;
-  transform: rotateX(72deg);
-  background-image:
-    linear-gradient(rgb(46 107 255 / 0.8) 3px, transparent 3px),
-    linear-gradient(90deg, rgb(255 45 85 / 0.7) 3px, transparent 3px);
-  background-size: 120px 120px;
-  animation: floor-run 1.8s linear infinite;
-}
-
-@keyframes floor-run {
-  from {
-    transform: rotateX(72deg) translateY(0);
-  }
-  to {
-    transform: rotateX(72deg) translateY(120px);
-  }
-}
-
 /* En partida, el fondo casi apagado: la atención va al juego. */
 #stage:has(.lobby.is-game) .fx-bg {
   opacity: 0.14;
@@ -898,8 +811,6 @@ body.is-calibrating {
 /* ─── Rendimiento de los efectos (medido: subían la latencia) ─── */
 
 /* Cada capa animada en su propia capa de la tarjeta de video. */
-.fx-floor-grid,
-.fx-sun,
 .ticker-track,
 .fx-crt::after {
   will-change: transform;
@@ -974,224 +885,7 @@ body.fx-off * {
   pointer-events: none;
 }
 
-/* ─── Fondo v2: más diseño, menos synthwave de catálogo ───
-   Horizonte a 560 px. Capas (de atrás hacia adelante): cielo de puntos, haz del proyector,
-   sol de líneas con fantasma azul y retícula de calibración, ecualizador en silueta,
-   piso opaco con cuadrícula fina, línea de horizonte con corrimiento RGB, polvo y viñeta.
-   Todo se anima con transform u opacity (capa propia en la tarjeta de video). */
-.fx-bg {
-  --horizon: 560px;
-  --sun-mask: linear-gradient(
-    to bottom,
-    #000 0 24%,
-    transparent 24% 25.5%,
-    #000 25.5% 33%,
-    transparent 33% 35%,
-    #000 35% 41%,
-    transparent 41% 43.5%,
-    #000 43.5% 48%,
-    transparent 48% 51%,
-    #000 51% 54%,
-    transparent 54% 57.5%,
-    #000 57.5%
-  );
-  background: var(--raster-black);
-}
-
-/* Cielo: matriz de puntos que deriva despacio, más densa hacia el horizonte. */
-.fx-sky {
-  position: absolute;
-  left: -32px;
-  right: -32px;
-  top: 0;
-  height: var(--horizon);
-  background: radial-gradient(circle, rgb(242 242 242 / 0.28) 1.6px, transparent 2.2px) 0 0 / 32px 32px;
-  -webkit-mask: linear-gradient(to bottom, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.55) 55%, #000 100%);
-  mask: linear-gradient(to bottom, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.55) 55%, #000 100%);
-  animation: sky-drift 14s linear infinite;
-  will-change: transform;
-}
-
-@keyframes sky-drift {
-  to {
-    transform: translateX(32px);
-  }
-}
-
-/* Resplandor bajo del horizonte (detrás del sol). */
-.fx-sky::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 46% 60% at 50% 100%, rgb(255 61 203 / 0.22), transparent 70%);
-}
-
-/* Haz del proyector: cono de luz que baja del techo y titila. */
-.fx-beam {
-  position: absolute;
-  left: 50%;
-  top: -40px;
-  width: 1800px;
-  height: 820px;
-  margin-left: -900px;
-  background: conic-gradient(
-    from 0deg at 50% 0%,
-    transparent 0 156deg,
-    rgb(92 139 255 / 0.09) 166deg,
-    rgb(242 242 242 / 0.07) 180deg,
-    rgb(92 139 255 / 0.09) 194deg,
-    transparent 204deg
-  );
-  -webkit-mask: linear-gradient(to bottom, #000 30%, transparent 92%);
-  mask: linear-gradient(to bottom, #000 30%, transparent 92%);
-  mix-blend-mode: screen;
-  animation: beam-flicker 7s steps(1, end) infinite;
-  will-change: opacity;
-}
-
-@keyframes beam-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  31% {
-    opacity: 0.72;
-  }
-  32% {
-    opacity: 1;
-  }
-  63% {
-    opacity: 0.85;
-  }
-  64% {
-    opacity: 0.6;
-  }
-  65% {
-    opacity: 1;
-  }
-}
-
-/* Sol: disco de líneas cada vez más abiertas, textura de barrido y fantasma azul. */
-.fx-sun-wrap {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--horizon) - 340px);
-  width: 600px;
-  height: 600px;
-  margin-left: -300px;
-}
-
-.fx-sun {
-  position: absolute;
-  inset: 0;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  border-radius: 50%;
-  opacity: 0.62;
-  background:
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 6px),
-    linear-gradient(to bottom, var(--raster-red) 0%, var(--raster-magenta) 62%, var(--raster-blue) 100%);
-  -webkit-mask: var(--sun-mask);
-  mask: var(--sun-mask);
-  animation: sun-rise 10s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes sun-rise {
-  50% {
-    transform: translateY(-14px);
-  }
-}
-
-/* Fantasma azul corrido: el sol sale por un proyector desalineado. */
-.fx-sun-wrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--raster-blue);
-  opacity: 0.3;
-  -webkit-mask: var(--sun-mask);
-  mask: var(--sun-mask);
-  mix-blend-mode: screen;
-  transform: translateX(-10px);
-  animation: sun-ghost 6s steps(1, end) infinite;
-  will-change: transform;
-}
-
-@keyframes sun-ghost {
-  0%,
-  100% {
-    transform: translate(-10px, -4px);
-  }
-  46% {
-    transform: translate(-26px, -4px);
-  }
-  48% {
-    transform: translate(6px, -2px);
-  }
-  50% {
-    transform: translate(-10px, -4px);
-  }
-}
-
-/* Retícula de calibración alrededor del sol: marcas que giran y dos arcos RGB. */
-.fx-reticle {
-  position: absolute;
-  inset: -70px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(rgb(242 242 242 / 0.4) 0 0.8deg, transparent 0.8deg 7.5deg);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 16px), #000 calc(100% - 16px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 16px), #000 calc(100% - 16px));
-  animation: reticle-spin 80s linear infinite;
-  will-change: transform;
-}
-
-.fx-reticle::after {
-  content: '';
-  position: absolute;
-  inset: 26px;
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--raster-red) 0 34deg,
-    transparent 34deg 120deg,
-    var(--raster-white) 120deg 124deg,
-    transparent 124deg 180deg,
-    var(--raster-blue) 180deg 214deg,
-    transparent 214deg 300deg,
-    var(--raster-white) 300deg 304deg,
-    transparent 304deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
-  animation: reticle-spin 26s linear infinite reverse;
-}
-
-@keyframes reticle-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Horizonte-ecualizador: siluetas oscuras con tapa de color, recortadas contra el sol. */
-.fx-eq {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--horizon) - 280px);
-  height: 280px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 10px;
-  -webkit-mask: linear-gradient(to right, transparent 14%, #000 36%, #000 64%, transparent 86%);
-  mask: linear-gradient(to right, transparent 14%, #000 36%, #000 64%, transparent 86%);
-}
-
-/* El logo y la frase se leen siempre: sombra suave detrás, sobre el sol y las barras. */
+/* El logo y la frase se leen siempre: sombra suave detrás, sobre el muro de LED. */
 .lobby.is-waiting .join-brand {
   position: relative;
 }
@@ -1205,126 +899,84 @@ body.fx-off * {
   pointer-events: none;
 }
 
-.fx-eq i {
-  flex: 0 0 28px;
-  transform-origin: 50% 100%;
-  background:
-    linear-gradient(var(--cap), var(--cap)) top / 100% 5px no-repeat,
-    linear-gradient(to bottom, rgb(31 31 34 / 0.95), rgb(11 11 12) 60%);
-  box-shadow: 0 -6px 18px -8px var(--cap);
-  animation: eq-breathe 2.4s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-@keyframes eq-breathe {
-  from {
-    transform: scaleY(0.4);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-/* Piso opaco desde el horizonte: esconde la mitad del sol; la cuadrícula es más fina. */
-.fx-floor {
-  top: var(--horizon);
-  bottom: 0;
-  height: auto;
+/* Muro de LED: el lienzo de 160×90 se agranda sin suavizar (cada celda, 12 px). */
+.fx-bg {
   background: var(--raster-black);
-  -webkit-mask: none;
-  mask: none;
 }
 
-.fx-floor-grid {
-  background-image:
-    linear-gradient(rgb(92 139 255 / 0.55) 2px, transparent 2px),
-    linear-gradient(90deg, rgb(255 45 85 / 0.5) 2px, transparent 2px);
-}
-
-/* Reflejo del sol sobre el piso y bruma cerca del horizonte. */
-.fx-floor::before,
-.fx-floor::after {
-  content: '';
+.fx-dither {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  z-index: 1;
+  width: 1920px;
+  height: 1080px;
+  image-rendering: pixelated;
 }
 
-.fx-floor::before {
-  background: radial-gradient(ellipse 14% 70% at 50% 0%, rgb(255 61 203 / 0.28), transparent 70%);
-  mix-blend-mode: screen;
-}
-
-.fx-floor::after {
-  background: linear-gradient(to bottom, var(--raster-black) 0%, rgb(0 0 0 / 0.55) 18%, transparent 55%);
-}
-
-/* Línea del horizonte con corrimiento RGB. */
-.fx-horizon {
+/* Separación entre LEDs: rejilla negra de 2 px cada 12 px. */
+.fx-leds {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--horizon) - 1px);
-  height: 2px;
-  background: linear-gradient(to right, transparent 6%, var(--raster-red) 30%, var(--raster-white) 50%, var(--raster-red) 70%, transparent 94%);
-  box-shadow: 0 0 22px 3px rgb(255 45 85 / 0.45);
-}
-
-.fx-horizon::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 5px;
-  height: 1px;
-  background: linear-gradient(to right, transparent 15%, var(--raster-blue) 40%, var(--raster-blue) 60%, transparent 85%);
-  opacity: 0.8;
-}
-
-/* Polvo flotando en el haz del proyector. */
-.fx-dust {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 900px;
-  height: 1120px;
-  margin-left: -450px;
+  inset: 0;
   background:
-    radial-gradient(circle at 12% 18%, rgb(242 242 242 / 0.5) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 38% 64%, rgb(242 242 242 / 0.35) 1px, transparent 2px),
-    radial-gradient(circle at 61% 31%, rgb(92 139 255 / 0.6) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 83% 77%, rgb(242 242 242 / 0.4) 1px, transparent 2px),
-    radial-gradient(circle at 49% 9%, rgb(255 61 203 / 0.5) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 24% 88%, rgb(242 242 242 / 0.3) 1px, transparent 2px),
-    radial-gradient(circle at 72% 52%, rgb(242 242 242 / 0.45) 1px, transparent 2px);
-  background-size: 900px 560px;
-  -webkit-mask: linear-gradient(to bottom, #000 0, #000 45%, transparent 50%);
-  mask: linear-gradient(to bottom, #000 0, #000 45%, transparent 50%);
-  animation: dust-float 40s linear infinite;
+    repeating-linear-gradient(to right, var(--raster-black) 0 3px, transparent 3px 12px),
+    repeating-linear-gradient(to bottom, var(--raster-black) 0 3px, transparent 3px 12px);
+}
+
+/* Haz del barrido: lo mueve backdrop.ts al mismo ritmo que la estela del tramado. */
+.fx-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, rgb(242 242 242 / 0.9) 18%, rgb(242 242 242 / 0.9) 82%, transparent);
+  box-shadow:
+    0 0 18px 3px rgb(92 139 255 / 0.55),
+    0 -3px 0 0 rgb(255 45 85 / 0.5);
+  opacity: 0.6;
+  mix-blend-mode: screen;
   will-change: transform;
 }
 
-@keyframes dust-float {
-  to {
-    transform: translateY(-560px);
-  }
+/* Marcas de registro del proyector en las cuatro esquinas (como en una prueba de imagen). */
+.fx-marks i {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border: 2px solid rgb(242 242 242 / 0.35);
+  border-radius: 50%;
+  background:
+    linear-gradient(rgb(242 242 242 / 0.35), rgb(242 242 242 / 0.35)) center / 2px 100% no-repeat,
+    linear-gradient(rgb(242 242 242 / 0.35), rgb(242 242 242 / 0.35)) center / 100% 2px no-repeat;
+}
+
+.fx-marks i:nth-child(1) {
+  left: 40px;
+  top: 40px;
+}
+
+.fx-marks i:nth-child(2) {
+  right: 40px;
+  top: 40px;
+}
+
+.fx-marks i:nth-child(3) {
+  left: 40px;
+  bottom: 110px;
+}
+
+.fx-marks i:nth-child(4) {
+  right: 40px;
+  bottom: 110px;
 }
 
 /* Viñeta: las orillas caen a negro (en el muro, los bordes no queman). */
 .fx-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 75% 75% at 50% 48%, transparent 55%, rgb(0 0 0 / 0.8) 100%);
+  background: radial-gradient(ellipse 75% 75% at 50% 48%, transparent 50%, rgb(0 0 0 / 0.85) 100%);
 }
 
-/* Fuera del afiche (lobby con jugadores) el fondo baja la voz. */
-#stage:has(.lobby:not(.is-waiting)) .fx-sun {
-  opacity: 0.62;
-}
-
-#stage:has(.lobby:not(.is-waiting)) .fx-sun-wrap,
-#stage:has(.lobby:not(.is-waiting)) .fx-eq,
-#stage:has(.lobby:not(.is-waiting)) .fx-beam {
-  opacity: 0.35;
+/* Fuera del afiche (lobby con jugadores) el muro baja la voz. */
+#stage:has(.lobby:not(.is-waiting)) .fx-dither {
+  opacity: 0.45;
 }
