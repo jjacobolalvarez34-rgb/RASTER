@@ -1,5 +1,6 @@
 /* Colores y fuentes salen SOLO de la marca (CLAUDE.md). Funciona sin internet. */
 @import '../../docs/marca/tokens.css';
+@import '../../packages/brand/retro.css';
 
 html,
 body {
@@ -579,4 +580,301 @@ body.is-calibrating {
   fill: var(--raster-red);
   font: 900 64px var(--raster-font-display);
   text-anchor: middle;
+}
+
+/* ═══ Retro-moderno (D-015) ══════════════════════════════════════════════ */
+
+#stage {
+  overflow: hidden;
+  background: var(--raster-black);
+}
+
+.lobby {
+  position: relative;
+  z-index: 2;
+}
+
+/* Fondo: sol de rayas (synthwave) y piso de cuadrícula que avanza. */
+.fx-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-sun {
+  position: absolute;
+  left: 50%;
+  top: 300px;
+  width: 560px;
+  height: 560px;
+  margin-left: -280px;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, var(--raster-red) 0%, var(--raster-magenta) 100%);
+  opacity: 0.16;
+  /* Rayas horizontales que se cortan, como los soles de los 80. */
+  -webkit-mask: repeating-linear-gradient(to bottom, #000 0 26px, transparent 26px 34px);
+  mask: repeating-linear-gradient(to bottom, #000 0 26px, transparent 26px 34px);
+  animation: sun-breathe 9s ease-in-out infinite;
+}
+
+@keyframes sun-breathe {
+  50% {
+    transform: scale(1.04);
+    opacity: 0.22;
+  }
+}
+
+.fx-floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 46%;
+  perspective: 420px;
+  perspective-origin: 50% 0%;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 40%);
+  mask: linear-gradient(to bottom, transparent, #000 40%);
+}
+
+.fx-floor-grid {
+  position: absolute;
+  inset: -100% 0 0;
+  transform-origin: 50% 0%;
+  transform: rotateX(62deg);
+  background-image:
+    linear-gradient(rgb(46 107 255 / 0.55) 2px, transparent 2px),
+    linear-gradient(90deg, rgb(255 45 85 / 0.45) 2px, transparent 2px);
+  background-size: 96px 96px;
+  animation: floor-run 2.4s linear infinite;
+}
+
+@keyframes floor-run {
+  to {
+    transform: rotateX(62deg) translateY(96px);
+  }
+}
+
+/* En partida el fondo se calma: la atención va al juego. */
+.lobby.is-game ~ .fx-bg,
+#stage:has(.lobby.is-game) .fx-bg {
+  opacity: 0.25;
+}
+
+#stage:has(.lobby:not(.is-waiting)) .fx-sun {
+  opacity: 0.08;
+}
+
+/* Cartel corrido abajo (sala de espera y lobby). */
+.ticker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 10px 0;
+  font: 700 28px var(--raster-font-mono);
+  letter-spacing: 0.18em;
+  color: var(--raster-black);
+  background: var(--raster-red);
+}
+
+#stage:has(.lobby.is-game) .ticker,
+#stage:has(.lobby.is-tournament) .ticker {
+  display: none;
+}
+
+/* Afiche de espera, más vivo. */
+.lobby.is-waiting {
+  padding-bottom: 110px;
+}
+
+.lobby.is-waiting .join-tagline {
+  font-size: 52px;
+  letter-spacing: 0.02em;
+}
+
+.lobby.is-waiting .join-call {
+  font-size: 84px;
+  line-height: 1;
+}
+
+.join-qr-frame {
+  padding: 22px;
+  --hud-c: var(--raster-white);
+  --hud-s: 40px;
+  --hud-w: 5px;
+}
+
+.lobby.is-waiting .join-qr-frame {
+  animation: frame-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes frame-pulse {
+  50% {
+    --hud-s: 56px;
+    transform: scale(1.015);
+  }
+}
+
+/* Tabla de la noche como "mejores puntajes" de arcade. */
+.night {
+  min-width: 720px;
+  padding: 18px 26px 22px;
+  background: rgb(0 0 0 / 0.7);
+  border: 2px solid var(--raster-line);
+}
+
+.night li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.night li:not(.night-title)::after {
+  content: '';
+  order: 2;
+  flex: 1;
+  border-bottom: 3px dotted currentColor;
+  opacity: 0.45;
+  transform: translateY(-8px);
+}
+
+.night-title {
+  margin-bottom: 8px;
+  color: var(--raster-red) !important;
+}
+
+/* Campo del lobby con marco HUD. */
+#field-canvas {
+  border: none;
+  padding: 10px;
+}
+
+.field {
+  --hud-c: var(--raster-red);
+  --hud-s: 46px;
+  --hud-w: 4px;
+}
+
+.lobby:not(.is-waiting):not(.is-tournament) .field {
+  background:
+    linear-gradient(var(--hud-c), var(--hud-c)) top left / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) top left / var(--hud-w) var(--hud-s),
+    linear-gradient(var(--hud-c), var(--hud-c)) top right / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) top right / var(--hud-w) var(--hud-s),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom left / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom left / var(--hud-w) var(--hud-s),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-w) var(--hud-s);
+  background-repeat: no-repeat;
+}
+
+.hint {
+  font-size: 40px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Marcador de partida como HUD de arcade. */
+.score b {
+  text-shadow:
+    -0.04em 0 rgb(255 45 85 / 0.7),
+    0.04em 0 rgb(46 107 255 / 0.7);
+}
+
+/* Cuenta regresiva y ganador: golpe de escala + RGB. */
+.message .count {
+  animation: count-punch 1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  text-shadow:
+    -0.04em 0 rgb(255 45 85 / 0.9),
+    0.04em 0 rgb(46 107 255 / 0.9);
+}
+
+@keyframes count-punch {
+  from {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.message .title {
+  animation: pop-in 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  text-shadow:
+    -0.04em 0 rgb(255 45 85 / 0.7),
+    0.04em 0 rgb(46 107 255 / 0.7);
+}
+
+.bracket-title {
+  text-shadow:
+    -0.04em 0 rgb(255 45 85 / 0.8),
+    0.04em 0 rgb(46 107 255 / 0.8);
+}
+
+/* ─── Ajustes tras revisar capturas ─── */
+
+/* El fondo retro va detrás de todo; el escenario (con transform) es su contexto. */
+.fx-bg {
+  z-index: -1;
+}
+
+.lobby {
+  z-index: auto;
+}
+
+/* El logo animado trae fondo negro: en modo "pantalla" el negro desaparece. */
+.join-logo {
+  mix-blend-mode: screen;
+}
+
+/* El QR, por encima de las líneas del monitor viejo: tiene que escanearse siempre. */
+.join-qr-frame {
+  position: relative;
+  z-index: 31;
+}
+
+/* Piso de cuadrícula en perspectiva, más visible. */
+.fx-floor {
+  height: 52%;
+  perspective: 300px;
+  perspective-origin: 50% 0%;
+  -webkit-mask: linear-gradient(to bottom, transparent 0%, #000 55%);
+  mask: linear-gradient(to bottom, transparent 0%, #000 55%);
+}
+
+.fx-floor-grid {
+  inset: 0 0 auto;
+  height: 300%;
+  transform: rotateX(72deg);
+  background-image:
+    linear-gradient(rgb(46 107 255 / 0.8) 3px, transparent 3px),
+    linear-gradient(90deg, rgb(255 45 85 / 0.7) 3px, transparent 3px);
+  background-size: 120px 120px;
+  animation: floor-run 1.8s linear infinite;
+}
+
+@keyframes floor-run {
+  from {
+    transform: rotateX(72deg) translateY(0);
+  }
+  to {
+    transform: rotateX(72deg) translateY(120px);
+  }
+}
+
+/* En partida, el fondo casi apagado: la atención va al juego. */
+#stage:has(.lobby.is-game) .fx-bg {
+  opacity: 0.14;
+}
+
+/* La pista de "barra espaciadora", sobre el campo y lejos del cartel corrido. */
+.lobby:not(.is-waiting) .hint {
+  bottom: 70px;
+  padding: 6px 18px;
+  background: rgb(0 0 0 / 0.75);
 }

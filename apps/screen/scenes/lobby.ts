@@ -58,7 +58,8 @@ export class LobbyScene {
   private receivedAt = 0;
 
   async init(host: HTMLElement, width: number, height: number, resolution: number): Promise<void> {
-    await this.app.init({ width, height, background: '#000000', antialias: true, resolution, autoDensity: true });
+    // Fondo transparente: detrás se ve el fondo retro de la pantalla (D-015).
+    await this.app.init({ width, height, backgroundAlpha: 0, antialias: true, resolution, autoDensity: true });
     host.appendChild(this.app.canvas);
     this.app.stage.addChild(this.world);
     this.layout(width, height);

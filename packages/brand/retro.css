@@ -1,0 +1,170 @@
+/* Efectos retro de RASTER (D-015): arcade y monitor viejo, con la marca de siempre.
+   Las tipografías y colores salen de docs/marca/tokens.css; aquí solo hay efectos.
+   Todo se anima con transform/opacity (barato para el computador del bar).
+   Nada de sombras suaves ni degradados de color: las "sombras" son duras, de arcade. */
+
+/* ─── Monitor viejo (CRT): líneas de barrido y viñeta ───────────────────── */
+.fx-crt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.55) 100%);
+}
+
+/* Barrido de luz que baja lento, como en un tubo de rayos catódicos. */
+.fx-crt::after {
+  content: '';
+  position: absolute;
+  inset: -20% 0 auto;
+  height: 18%;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.035), transparent);
+  animation: crt-sweep 7s linear infinite;
+}
+
+@keyframes crt-sweep {
+  to {
+    transform: translateY(700%);
+  }
+}
+
+/* ─── Texto RGB (los tres canales desplazados, como el logo) ────────────── */
+.rgb-text {
+  text-shadow:
+    -0.035em 0 rgb(255 45 85 / 0.8),
+    0.035em 0 rgb(46 107 255 / 0.8);
+}
+
+/* Glitch: casi siempre quieto; cada tanto un salto corto (nunca sobre algo que hay que leer). */
+.rgb-glitch {
+  animation: rgb-glitch 5.5s steps(1, end) infinite;
+}
+
+@keyframes rgb-glitch {
+  0%,
+  90%,
+  100% {
+    text-shadow:
+      -0.035em 0 rgb(255 45 85 / 0.8),
+      0.035em 0 rgb(46 107 255 / 0.8);
+    transform: none;
+  }
+  91% {
+    text-shadow:
+      -0.12em 0 rgb(255 45 85 / 0.9),
+      0.1em 0.02em rgb(0 255 133 / 0.8);
+    transform: translateX(3px);
+  }
+  93% {
+    text-shadow:
+      0.08em 0 rgb(46 107 255 / 0.9),
+      -0.06em 0 rgb(255 45 85 / 0.9);
+    transform: translateX(-2px) skewX(-6deg);
+  }
+  95% {
+    text-shadow:
+      -0.035em 0 rgb(255 45 85 / 0.8),
+      0.035em 0 rgb(46 107 255 / 0.8);
+    transform: none;
+  }
+}
+
+/* ─── Parpadeo de arcade ("PRESIONA START") y cursor ────────────────────── */
+.blink {
+  animation: blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.cursor::after {
+  content: '_';
+  animation: blink 0.9s steps(1, end) infinite;
+}
+
+/* ─── Marco HUD: esquinas en ángulo (sin borde completo) ────────────────── */
+.hud {
+  --hud-c: var(--raster-red);
+  --hud-s: 26px;
+  --hud-w: 3px;
+  background:
+    linear-gradient(var(--hud-c), var(--hud-c)) top left / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) top left / var(--hud-w) var(--hud-s),
+    linear-gradient(var(--hud-c), var(--hud-c)) top right / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) top right / var(--hud-w) var(--hud-s),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom left / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom left / var(--hud-w) var(--hud-s),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-s) var(--hud-w),
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-w) var(--hud-s);
+  background-repeat: no-repeat;
+}
+
+/* ─── Fondo de cuadrícula (papel milimetrado de pantalla) ───────────────── */
+.grid-bg {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ─── Botón de arcade: sombra dura que se hunde al apretar ──────────────── */
+.arcade {
+  --arcade-depth: 6px;
+  box-shadow: 0 var(--arcade-depth) 0 0 color-mix(in srgb, currentColor 30%, var(--raster-black));
+  transform: translateY(0);
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out;
+}
+
+.arcade:active,
+.arcade.is-pressed {
+  transform: translateY(var(--arcade-depth));
+  box-shadow: 0 0 0 0 transparent;
+}
+
+/* ─── Cartel corrido ────────────────────────────────────────────────────── */
+.ticker {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ticker-track {
+  display: inline-block;
+  animation: ticker 40s linear infinite;
+}
+
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ─── Entrada con rebote corto (para cosas que aparecen) ────────────────── */
+.pop-in {
+  animation: pop-in 380ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* En los celulares se respeta "reducir movimiento" (la pantalla proyectada no:
+   es un espacio público y su animación es parte del espectáculo). La intro del logo
+   se reproduce siempre (D-013). */
+@media (prefers-reduced-motion: reduce) {
+  body:not(.motion-always) .fx-crt::after,
+  body:not(.motion-always) .rgb-glitch,
+  body:not(.motion-always) .ticker-track,
+  body:not(.motion-always) .pop-in {
+    animation: none;
+  }
+}

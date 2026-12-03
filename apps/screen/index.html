@@ -6,16 +6,21 @@
   <title>RASTER — Pantalla</title>
   <link rel="icon" id="favicon">
 </head>
-<body>
+<body class="motion-always">
   <!-- Escenario fijo de 1920×1080 que se escala a la ventana (ver main.ts).
        Los tamaños de DISENO.md están pensados para 1920×1080. -->
   <div id="stage">
+    <!-- Fondo retro: sol de rayas y piso de cuadrícula en perspectiva (se deforma con la calibración). -->
+    <div class="fx-bg" aria-hidden="true">
+      <div class="fx-sun"></div>
+      <div class="fx-floor"><div class="fx-floor-grid"></div></div>
+    </div>
     <main class="lobby" id="layout">
       <header class="scoreboard" id="scoreboard" aria-label="Marcador" hidden></header>
       <section class="field" aria-label="Campo de juego">
         <div id="field-canvas"></div>
         <p class="field-empty" id="field-empty">Escanea el código<br>y aparece tu punto</p>
-        <p class="hint" id="hint" hidden>Barra espaciadora: jugar <strong>Estela</strong></p>
+        <p class="hint blink" id="hint" hidden>Barra espaciadora: jugar <strong>Estela</strong></p>
         <div class="message" id="message" data-testid="message" hidden></div>
       </section>
 
@@ -24,21 +29,25 @@
       <aside class="join" aria-label="Cómo entrar">
         <div class="join-brand">
           <img class="join-logo" id="logo" alt="RASTER">
-          <p class="join-tagline">Todo es pantalla.</p>
-          <p class="join-call">Escanea y juega</p>
+          <p class="join-tagline cursor">Todo es pantalla.</p>
+          <p class="join-call rgb-text">Escanea y juega</p>
           <ol class="night" id="night" aria-label="Tabla de la noche" hidden></ol>
         </div>
         <div class="join-access">
+          <div class="join-qr-frame hud">
           <div class="join-qr" id="qr" data-testid="qr" aria-label="Código QR para entrar"></div>
+          </div>
           <p class="join-url">o abre <span id="controller-url" data-testid="controller-url">…</span></p>
           <div class="join-code">
             <span class="join-code-label">Sala</span>
-            <span class="join-code-value" id="room-code" data-testid="room-code">····</span>
+            <span class="join-code-value rgb-glitch" id="room-code" data-testid="room-code">····</span>
           </div>
         </div>
       </aside>
     </main>
 
+    <div class="ticker" aria-hidden="true"><div class="ticker-track">ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ </div></div>
+    <div class="fx-crt" aria-hidden="true"></div>
     <p class="status" id="status" role="status">Conectando con el servidor…</p>
   </div>
   <script type="module" src="./main.ts"></script>
