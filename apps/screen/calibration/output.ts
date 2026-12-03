@@ -23,7 +23,7 @@ export interface OutputCallbacks {
 }
 
 export class OutputLayer {
-  private state: CalibrationState = { venue: '', corners: null, pattern: false, editing: false };
+  private state: CalibrationState = { venue: '', corners: null, pattern: false, editing: false, effects: true };
   /** Esquinas mientras se arrastran (antes de que el servidor las confirme). */
   private live: NormQuad | null = null;
   private selected = 0;

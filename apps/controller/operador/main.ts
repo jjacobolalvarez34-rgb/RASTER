@@ -96,6 +96,7 @@ if (!key) showGate();
 // ─── Estado ─────────────────────────────────────────────────────────────────
 let rooms: OperatorRoom[] = [];
 let nightRows: OperatorState['night'] = [];
+let guestsAvailable: OperatorState['guests'] = [];
 let selected = '';
 const current = () => rooms.find((r) => r.code === selected);
 
@@ -104,6 +105,7 @@ socket.on('operator:state', (state: OperatorState) => {
   rooms = [...state.rooms].reverse().sort((a, b) => Number(b.hasScreen) - Number(a.hasScreen));
   if (!current()) selected = rooms[0]?.code ?? '';
   nightRows = state.night;
+  guestsAvailable = state.guests;
   renderNight();
   render();
 });
@@ -158,7 +160,11 @@ function render(): void {
   let eyebrow = 'Ahora';
   let title = 'Sala de espera';
   let sub = connected === 1 ? '1 jugador conectado' : `${connected} jugadores conectados`;
-  if (game) {
+  if (room.mode === 'invitado' && room.guest) {
+    eyebrow = 'Juego invitado';
+    title = room.guest;
+    sub = 'Los celulares controlan el juego en la pared';
+  } else if (game) {
     eyebrow = 'Estela';
     const round = `Ronda ${game.round} de ${game.rounds}`;
     if (room.paused) [title, sub] = ['En pausa', `${round} · la pantalla muestra "Pausa"`];
@@ -202,7 +208,8 @@ function render(): void {
   pause.hidden = !inMatch;
   pause.textContent = room.paused ? 'Seguir' : 'Pausar';
   pause.classList.toggle('is-resume', room.paused);
-  $('act-lobby').hidden = !game;
+  $('act-lobby').hidden = !game && room.mode !== 'invitado';
+  renderGuests(room);
 
   // Marcador
   $('scores-block').hidden = !game;
@@ -297,6 +304,30 @@ $('tour-cancel').addEventListener('click', () => {
   if (room.tournament.champion) go();
   else confirmSheet('¿Cancelar el torneo?', 'Se pierde el cuadro de llaves. La tabla de la noche no se borra.', 'Cancelar torneo', go);
 });
+
+let guestKey = '';
+function renderGuests(room: OperatorRoom): void {
+  const list = guestsAvailable;
+  $('guest-block').hidden = list.length === 0;
+  const busy = !!room.game && room.game.phase !== 'matchOver';
+  const key = JSON.stringify([list.map((g) => g.id), room.code, busy, room.mode, room.hasScreen]);
+  if (key === guestKey) return;
+  guestKey = key;
+  $('guest-list').replaceChildren(
+    ...list.map((g) => {
+      const li = el('li', '', 'player');
+      const info = el('span', g.name, 'player-name');
+      info.append(el('span', `${g.author ? g.author + ' · ' : ''}${g.players} ${g.players === 1 ? 'celular' : 'celulares'} · ${g.buttons.map((b) => b.label).join(', ')}`, 'player-state'));
+      const play = el('button', room.mode === 'invitado' ? 'En pantalla' : 'Jugar', 'kick');
+      play.type = 'button';
+      play.disabled = busy || room.mode === 'invitado' || !room.hasScreen;
+      play.setAttribute('aria-label', `Jugar ${g.name}`);
+      play.addEventListener('click', () => socket.emit('operator:guest', { room: room.code, id: g.id }));
+      li.append(el('span'), info, play);
+      return li;
+    }),
+  );
+}
 
 let tourKey = '';
 function renderTournament(room: OperatorRoom, missing: (string | null)[]): void {
@@ -424,6 +455,9 @@ function renderCalib(): void {
   edit.setAttribute('aria-pressed', String(calib.editing));
   edit.textContent = calib.editing ? 'Listo' : 'Calibrar';
   pattern.setAttribute('aria-pressed', String(calib.pattern));
+  const fx = $<HTMLButtonElement>('fx-toggle');
+  fx.setAttribute('aria-pressed', String(calib.effects));
+  fx.textContent = calib.effects ? 'Efectos retro: encendidos' : 'Efectos retro: apagados';
   $('calib-editor').hidden = !calib.editing;
   $('calib-venue').textContent = `· ${calib.venue}`;
   $('calib-status').textContent = calib.corners
@@ -447,6 +481,7 @@ socket.on('calibration:state', (state) => {
 
 $('calib-edit').addEventListener('click', () => socket.emit('calibration:edit', !calib?.editing));
 $('calib-pattern').addEventListener('click', () => socket.emit('calibration:pattern', !calib?.pattern));
+$('fx-toggle').addEventListener('click', () => socket.emit('calibration:effects', !calib?.effects));
 $('calib-reset').addEventListener('click', () =>
   confirmSheet('¿Volver a cero la calibración?', 'La imagen vuelve a ocupar la pantalla tal cual, sin deformar.', 'Volver a cero', () =>
     socket.emit('calibration:reset'),

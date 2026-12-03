@@ -29,7 +29,7 @@ describe('calibración del lugar', () => {
 
   it('empieza sin calibrar; rechaza esquinas inválidas sin cambiar nada', () => {
     const store = new CalibrationStore(null);
-    expect(store.get()).toEqual({ venue: 'principal', corners: null, pattern: false, editing: false });
+    expect(store.get()).toEqual({ venue: 'principal', corners: null, pattern: false, editing: false, effects: true });
     expect(store.setCorners([tilted[0], tilted[2], tilted[1], tilted[3]])).toBe(false);
     expect(store.get().corners).toBeNull();
     expect(store.setCorners(tilted)).toBe(true);

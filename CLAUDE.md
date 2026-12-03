@@ -47,5 +47,10 @@ Al terminar **cada** tarea o sesión, aunque sea pequeña, aunque no haya funcio
 - `/empezar` — lee la bitácora y el roadmap y propone qué hacer hoy.
 - `/bitacora` — escribe la entrada de la sesión.
 - `/cerrar-etapa` — revisa si la etapa actual cumple su prueba de cierre.
+- `/verificar` — corre todas las comprobaciones (lint, pruebas, e2e, prueba larga corta, capturas) y reporta con evidencia.
+
+## Trabajo de corrido
+
+Si el dueño no está para aprobar el cierre de una etapa, se sigue con la siguiente sin esperar. Lo que solo él puede probar (proyector, celulares reales, prueba de 4 horas, "piden otra") queda como **pendiente del usuario** con pasos exactos en la bitácora y en el ROADMAP. Al volver, se le dice dónde quedó todo y qué debe probar.
 
 Hay un control automático (`.claude/hooks/check-bitacora.sh`): si al terminar hay cambios sin entrada en la bitácora, Claude Code no da la sesión por cerrada hasta escribirla. Haz commit al final de cada sesión para que el control funcione bien en la siguiente.

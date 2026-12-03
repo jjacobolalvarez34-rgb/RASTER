@@ -1,0 +1,64 @@
+// Catálogo de juegos invitados (D-016): juegos web de otras personas, guardados en
+// apps/screen/public/invitados/<id>/ con un raster.json que dice qué tecla aprieta
+// cada botón del celular. El juego no necesita cambios.
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ACTIONS, type Action, type GuestButton, type GuestGame } from '@raster/shared';
+
+const SAFE_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const SAFE_ENTRY = /^[\w./-]+\.html?$/;
+
+/** Valida un raster.json. Devuelve el juego o un error legible. */
+export function parseGuest(id: string, raw: unknown): GuestGame | string {
+  if (!SAFE_ID.test(id)) return 'la carpeta debe llamarse en minúsculas, números y guiones';
+  if (!raw || typeof raw !== 'object') return 'raster.json vacío o mal escrito';
+  const r = raw as Record<string, unknown>;
+  if (typeof r.name !== 'string' || !r.name.trim()) return 'falta "name"';
+  const entry = typeof r.entry === 'string' ? r.entry : 'index.html';
+  if (!SAFE_ENTRY.test(entry) || entry.includes('..')) return '"entry" debe ser un .html dentro de la carpeta';
+  const players = typeof r.players === 'number' && r.players >= 1 && r.players <= 8 ? Math.floor(r.players) : 1;
+  if (!Array.isArray(r.buttons) || r.buttons.length === 0) return 'faltan "buttons"';
+  const buttons: GuestButton[] = [];
+  for (const b of r.buttons as Record<string, unknown>[]) {
+    if (!b || !ACTIONS.includes(b.action as Action)) return `botón con "action" inválida (usa: ${ACTIONS.join(', ')})`;
+    if (typeof b.code !== 'string' || typeof b.key !== 'string') return 'cada botón necesita "code" y "key" de teclado';
+    if (buttons.some((x) => x.action === b.action)) return `"action" repetida: ${b.action}`;
+    buttons.push({
+      action: b.action as Action,
+      code: b.code,
+      key: b.key,
+      label: typeof b.label === 'string' && b.label.trim() ? b.label.trim().slice(0, 16) : String(b.action),
+    });
+  }
+  return {
+    id,
+    name: r.name.trim().slice(0, 40),
+    ...(typeof r.author === 'string' ? { author: r.author.trim().slice(0, 40) } : {}),
+    entry,
+    players,
+    buttons,
+  };
+}
+
+/** Lee todos los juegos invitados de la carpeta. Los que tienen errores se avisan y se saltan. */
+export function loadGuests(dir: string, warn: (msg: string) => void = console.warn): GuestGame[] {
+  if (!existsSync(dir)) return [];
+  const games: GuestGame[] = [];
+  for (const id of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+    const file = join(dir, id, 'raster.json');
+    if (!existsSync(file)) continue;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      warn(`Juego invitado "${id}": raster.json no es JSON válido`);
+      continue;
+    }
+    const game = parseGuest(id, raw);
+    if (typeof game === 'string') warn(`Juego invitado "${id}": ${game}`);
+    else if (!existsSync(join(dir, id, game.entry))) warn(`Juego invitado "${id}": no está ${game.entry}`);
+    else games.push(game);
+  }
+  return games.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}

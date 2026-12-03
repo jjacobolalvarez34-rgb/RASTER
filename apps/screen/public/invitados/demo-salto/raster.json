@@ -1,0 +1,11 @@
+{
+  "name": "Salto (demo)",
+  "author": "RASTER",
+  "entry": "index.html",
+  "players": 2,
+  "buttons": [
+    { "action": "left", "code": "ArrowLeft", "key": "ArrowLeft", "label": "Izquierda" },
+    { "action": "right", "code": "ArrowRight", "key": "ArrowRight", "label": "Derecha" },
+    { "action": "a", "code": "Space", "key": " ", "label": "Saltar" }
+  ]
+}

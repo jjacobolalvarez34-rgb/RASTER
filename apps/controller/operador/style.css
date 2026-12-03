@@ -762,3 +762,18 @@ body.grid-bg {
     linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-w) var(--hud-s) no-repeat,
     var(--raster-surface);
 }
+
+.fx-toggle {
+  margin-top: 10px;
+  min-height: 52px;
+  font-size: 14px;
+}
+
+.fx-toggle[aria-pressed='true'] {
+  border-color: var(--raster-green);
+  color: var(--raster-green);
+}
+
+.fx-toggle + .help {
+  margin-top: 8px;
+}

@@ -2,6 +2,12 @@
 // reconectar, y mide la latencia del toque a la pantalla.
 
 import { readFileSync } from 'node:fs';
+
+declare global {
+  interface Window {
+    __keys: string[];
+  }
+}
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 // Cada prueba cierra sus pantallas y celulares al terminar: si no, se acumulan conexiones
@@ -431,4 +437,34 @@ test('calibración desde el panel: arrastrar con el dedo deforma la pantalla y s
   await expect(op.locator('#calib-status')).toContainText('Sin calibrar');
   await op.getByTestId('op-calib-edit').click();
   await expect(screen.locator('.calib-pattern')).toBeHidden();
+});
+
+// ─── Juegos invitados (D-016) ───────────────────────────────────────────────
+
+test('juego invitado: el panel lo lanza, la pantalla lo muestra y el celular aprieta sus teclas', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const pad = await openController(browser, code, 'Mesa 1');
+
+  await op.getByRole('button', { name: 'Jugar Salto (demo)' }).click();
+  await expect(op.getByTestId('op-title')).toHaveText('Salto (demo)');
+
+  // La pantalla muestra el juego; el celular, solo sus botones con sus nombres.
+  const frame = screen.frameLocator('#guest');
+  await expect(frame.getByText('SALTO')).toBeVisible({ timeout: 15_000 });
+  await expect(pad.getByRole('button', { name: 'Saltar' })).toBeVisible();
+  await expect(pad.getByRole('button', { name: 'Arriba' })).toBeHidden();
+
+  // Apretar "Saltar" en el celular = tecla Espacio dentro del juego.
+  await pad.keyboard.press('Space');
+  const keys = () => screen.locator('#guest').evaluate((el) => (el as HTMLIFrameElement).contentWindow!.__keys as string[]);
+  await expect.poll(keys).toEqual(expect.arrayContaining(['down:Space', 'up:Space']));
+
+  // Volver a la sala: el juego desaparece y el celular recupera sus flechas.
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await expect(screen.locator('#guest')).toBeHidden();
+  await expect(pad.getByRole('button', { name: 'Arriba' })).toBeVisible();
 });

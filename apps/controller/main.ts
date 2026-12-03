@@ -235,6 +235,24 @@ const STATE_TEXT: Record<PlayerStatus['state'], string> = {
 
 socket.on('player:status', (status) => {
   buttons = status.buttons;
+  // Solo los botones que pide el juego, con su nombre si lo trae (juegos invitados).
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
+    const action = b.dataset.action as Action;
+    b.hidden = !buttons.includes(action);
+    const label = status.labels?.[action];
+    let span = b.querySelector<HTMLElement>('.dir-label');
+    if (label) {
+      if (!span) {
+        span = document.createElement('span');
+        span.className = 'dir-label';
+        b.append(span);
+      }
+      span.textContent = label;
+      b.setAttribute('aria-label', label);
+    } else if (span && action !== 'a') {
+      span.remove();
+    }
+  }
   const two = !buttons.includes('up');
   viewPad.classList.toggle('is-two', two);
   viewPad.classList.toggle('is-idle', status.state === 'waiting' || status.state === 'out');
@@ -284,6 +302,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]
 const KEYS: Record<string, Action> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
+  Space: 'a', Enter: 'a',
 };
 window.addEventListener('keydown', (e) => {
   const action = KEYS[e.code];

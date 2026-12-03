@@ -10,6 +10,7 @@ import {
   lookAt,
   sanitizeName,
   type Action,
+  type GuestGame,
   type JoinResponse,
   type Look,
   type RoomMode,
@@ -44,12 +45,14 @@ export interface Room {
   paused: boolean;
   /** Torneo por llaves en curso (null si no hay). */
   tournament: Tournament | null;
+  /** Juego invitado en pantalla: el juego y los celulares que lo controlan (en orden). */
+  guest: { game: GuestGame; players: string[] } | null;
   /** Hubo cambios que la pantalla aún no ha visto. */
   dirty: boolean;
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, paused: false, tournament: null };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, paused: false, tournament: null, guest: null };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */
@@ -190,6 +193,9 @@ export function snapshot(room: Room, now: number): RoomSnapshot {
     code: room.code,
     mode: room.mode,
     tournament: room.tournament ? tournamentView(room.tournament) : null,
+    guest: room.guest
+      ? { id: room.guest.game.id, entry: room.guest.game.entry, name: room.guest.game.name, buttons: room.guest.game.buttons }
+      : null,
     tick: room.tick,
     time: now,
     players: [...room.players.values()]

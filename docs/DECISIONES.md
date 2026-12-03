@@ -110,3 +110,9 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Por qué:** el dueño pidió una interfaz más animada, menos vacía y retro sin perder lo moderno. La skill ui-ux-pro-max sugirió "Pixel Art" con fuentes pixeladas; se tomó su espíritu sin romper la regla "la marca no se inventa".
 **Reglas:** el QR queda siempre por encima de las líneas de monitor (debe escanearse); en partida el fondo animado casi se apaga (la atención va al juego); en los celulares los adornos respetan "reducir movimiento"; la pantalla proyectada no (espacio público, la animación es parte del espectáculo) y la intro del logo se ve siempre (D-013).
 **Alternativas que se descartaron:** fuentes pixeladas (Press Start 2P, VT323) y paleta nueva; fondos animados durante la partida.
+
+## D-016 — Juegos invitados
+**Fecha:** 2026-12-03
+**Decisión:** RASTER puede mostrar juegos web de otras personas sin modificarlos. Se copian en `apps/screen/public/invitados/<id>/` con un `raster.json` (nombre, autor, archivo de entrada, cuántos celulares, y qué tecla aprieta cada botón). El operador los lanza desde el panel; la pantalla los muestra en un marco del mismo origen, a pantalla completa (se deforma con la calibración), y convierte cada toque del celular en el evento de teclado que el juego espera (con `key`, `code` y el `keyCode` clásico). El celular muestra solo los botones del juego, con su nombre.
+**Por qué:** el dueño quiere sumar el juego de un amigo (PULSO). Copiar los archivos (con permiso del autor) en vez de mostrar su página de internet cumple "todo funciona sin internet" y permite mandar teclas al juego (un marco de otro sitio no deja hacerlo).
+**Alternativas que se descartaron:** mostrar la página publicada del juego en un marco (necesita internet y no deja mandarle teclas); pedirle al autor que integre una librería de RASTER (más trabajo para él).

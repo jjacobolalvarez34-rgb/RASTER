@@ -43,6 +43,8 @@ export interface RoomSnapshot {
   players: PlayerView[];
   /** Torneo en curso en la sala (null si no hay). */
   tournament: TournamentView | null;
+  /** Juego invitado en pantalla (solo en modo 'invitado'). */
+  guest: { id: string; entry: string; name: string; buttons: GuestButton[] } | null;
 }
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────
@@ -99,8 +101,11 @@ export interface ClientToServerEvents {
   'calibration:pattern': (on: boolean) => void;
   'calibration:edit': (on: boolean) => void;
   'calibration:reset': () => void;
+  'calibration:effects': (on: boolean) => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
+  /** Lanza un juego invitado en la sala. */
+  'operator:guest': (req: { room: string; id: string }) => void;
   /** Torneo: armarlo con las mesas conectadas, jugar la próxima llave o cancelarlo. */
   'operator:tournament': (req: { room: string; action: 'create' | 'play' | 'cancel' }) => void;
   /** Torneo: dar una llave por ganada (la otra mesa no está). */
@@ -132,6 +137,8 @@ export interface ServerToClientEvents {
   'calibration:state': (state: CalibrationState) => void;
   /** Tabla de la noche, a las pantallas (al conectarse y cada vez que cambia). */
   'night:table': (rows: NightRow[]) => void;
+  /** Juego invitado: un celular apretó o soltó un botón (la pantalla lo vuelve tecla). */
+  'guest:input': (msg: { slot: number; action: Action; pressed: boolean }) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
   'operator:state': (state: OperatorState) => void;
 }
@@ -139,7 +146,8 @@ export interface ServerToClientEvents {
 // ─── Partidas (Etapa 1: Estela) ─────────────────────────────────────────────
 
 export type GameId = 'estela';
-export type RoomMode = 'lobby' | GameId;
+/** 'invitado': un juego web de otra persona, mostrado en la pantalla (D-016). */
+export type RoomMode = 'lobby' | GameId | 'invitado';
 
 /** Estado de un celular: en la sala de espera, esperando la próxima partida, vivo o fuera. */
 export type PlayerState = 'lobby' | 'waiting' | 'alive' | 'out';
@@ -153,6 +161,8 @@ export interface PlayerStatus {
   note?: string;
   /** Botones que muestra el control (Estela: solo izquierda y derecha). */
   buttons: Action[];
+  /** Nombre de cada botón cuando el juego lo define (juegos invitados: "Saltar"). */
+  labels?: Partial<Record<Action, string>>;
 }
 
 export type EstelaPhase = 'countdown' | 'playing' | 'roundOver' | 'matchOver';
@@ -223,6 +233,8 @@ export interface OperatorRoom {
   paused: boolean;
   players: OperatorPlayer[];
   tournament: TournamentView | null;
+  /** Nombre del juego invitado en pantalla (null si no hay). */
+  guest: string | null;
   /** Solo si hay partida. */
   game: null | {
     phase: EstelaPhase;
@@ -236,6 +248,8 @@ export interface OperatorRoom {
 export interface OperatorState {
   rooms: OperatorRoom[];
   night: NightRow[];
+  /** Juegos invitados instalados. */
+  guests: GuestGame[];
 }
 
 /** Una mesa en la tabla de la noche (todas las partidas desde las 6 a. m.). */
@@ -288,4 +302,30 @@ export interface CalibrationState {
   pattern: boolean;
   /** Modo calibrar: la pantalla muestra las 4 esquinas para arrastrarlas. */
   editing: boolean;
+  /** Efectos retro de fondo (D-015). Se apagan en computadores lentos; se guarda por lugar. */
+  effects: boolean;
+}
+
+// ─── Juegos invitados (D-016) ───────────────────────────────────────────────
+
+/** Un botón del celular y la tecla que aprieta dentro del juego. */
+export interface GuestButton {
+  action: Action;
+  /** KeyboardEvent.code, ej. "Space", "ArrowLeft", "KeyX". */
+  code: string;
+  /** KeyboardEvent.key, ej. " ", "ArrowLeft", "x". */
+  key: string;
+  label: string;
+}
+
+/** raster.json de un juego invitado (apps/screen/public/invitados/<id>/raster.json). */
+export interface GuestGame {
+  id: string;
+  name: string;
+  author?: string;
+  /** Archivo que abre el juego, relativo a su carpeta (normalmente index.html). */
+  entry: string;
+  /** Cuántos celulares lo controlan a la vez (el resto espera). */
+  players: number;
+  buttons: GuestButton[];
 }

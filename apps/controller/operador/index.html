@@ -57,6 +57,8 @@
         <button type="button" class="btn btn-ghost" id="calib-edit" data-testid="op-calib-edit" aria-pressed="false">Calibrar</button>
         <button type="button" class="btn btn-ghost" id="calib-pattern" aria-pressed="false">Patrón de prueba</button>
       </div>
+      <button type="button" class="btn btn-ghost fx-toggle" id="fx-toggle" aria-pressed="true">Efectos retro: encendidos</button>
+      <p class="help">Apágalos si el computador del lugar va lento. Se guarda para este lugar.</p>
       <div class="calib-editor" id="calib-editor" hidden>
         <p class="help">Arrastra cada esquina hasta donde la ves en la pared. Para afinar, elige una y usa las flechas.</p>
         <div class="calib-pad" id="calib-pad" data-testid="op-calib-pad">
@@ -72,6 +74,11 @@
         </div>
         <button type="button" class="btn btn-ghost" id="calib-reset">Volver a cero</button>
       </div>
+    </section>
+
+    <section class="block" id="guest-block" hidden>
+      <h2 class="eyebrow">Juegos invitados</h2>
+      <ul class="players" id="guest-list" data-testid="op-guests"></ul>
     </section>
 
     <section class="block" id="tour-block">

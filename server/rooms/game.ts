@@ -122,6 +122,16 @@ export function buildFrame(session: GameSession, room: Room): EstelaFrame {
 
 /** Qué debe mostrar el celular de este jugador. */
 export function statusFor(room: Room, playerId: string): PlayerStatus {
+  if (room.mode === 'invitado' && room.guest) {
+    const { game, players } = room.guest;
+    return {
+      mode: 'invitado',
+      state: players.includes(playerId) ? 'alive' : 'waiting',
+      paused: false,
+      buttons: game.buttons.map((b) => b.action),
+      labels: Object.fromEntries(game.buttons.map((b) => [b.action, b.label])),
+    };
+  }
   const session = room.game;
   if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', paused: false, buttons: LOBBY_BUTTONS };
   const line = session.state.lines.get(playerId);

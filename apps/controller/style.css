@@ -438,3 +438,51 @@ body.grid-bg {
     -1px 0 rgb(255 45 85 / 0.7),
     1px 0 rgb(46 107 255 / 0.7);
 }
+
+/* ─── Botones según el juego (juegos invitados: solo los que pide, con su nombre) ─── */
+.dir[hidden] {
+  display: none !important;
+}
+
+.cluster:not(:has(.dir:not([hidden]))) {
+  display: none;
+}
+
+.controls {
+  grid-template-columns: none !important;
+  grid-template-rows: none !important;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+@media (orientation: portrait) {
+  .controls {
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+
+.cluster-a {
+  display: grid;
+}
+
+.dir-a {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  max-height: 100%;
+  justify-self: center;
+  align-self: center;
+  width: min(100%, 60vh);
+}
+
+.dir {
+  position: relative;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dir-label {
+  font: 900 clamp(16px, 4vh, 26px) var(--raster-font-display);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}

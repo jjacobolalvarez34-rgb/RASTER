@@ -358,3 +358,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Esquinas normalizadas (0–1 de la ventana) para que la calibración sirva en cualquier resolución.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Calibración desde el panel del operador (celular). Luego: rediseño retro-moderno con ui-ux-pro-max, landing page, juego invitado (PULSO), comando /verificar.
+
+## 2026-12-03 (madrugada) — Calibración en el panel, estética retro, landing, juegos invitados
+**Etapa:** 3 (3a construida). Trabajo de corrido (memoria y CLAUDE.md): la Etapa 2 queda construida con su prueba de 4 horas pendiente del usuario.
+**Qué se hizo:**
+- Calibración desde el panel del operador: Calibrar / Patrón de prueba, recuadro 16:9 con las 4 esquinas para arrastrar con el dedo, cruceta de ajuste fino (1 o 10 px), Volver a cero con confirmación.
+- Estética retro-moderna (D-015) con la skill ui-ux-pro-max: `packages/brand/retro.css` (monitor viejo, texto RGB, glitch, marcos HUD, botones de arcade, cartel corrido). Pantalla: afiche synthwave (sol de rayas, piso de cuadrícula que avanza), tabla de la noche como mejores puntajes, lobby con fondo vivo, cuenta regresiva con golpe RGB. Control y panel: cuadrícula, teclas y botones de arcade, LED de conexión, marco HUD.
+- Interruptor "Efectos retro" en el panel (se guarda por lugar con la calibración).
+- Landing page de RASTER: `docs/producto/landing/index.html` (portada con una pared en perspectiva donde Estela se juega sola, cómo funciona, tres líneas, una noche, lo que trae, para quién, cierre). Publicada como página privada para el usuario.
+- Juegos invitados (D-016): `server/guests/catalog.ts` lee `apps/screen/public/invitados/<id>/raster.json`; el panel los lanza; la pantalla los muestra en un marco del mismo origen y convierte cada botón del celular en la tecla del juego; el control muestra solo esos botones con su nombre (nuevo botón A). Juego de prueba `demo-salto`. Guía y `raster.json` sugerido para PULSO en `docs/juegos/INVITADOS.md`.
+- Comando `/verificar` (adaptado de otros proyectos del usuario). CLAUDE.md: sección "Trabajo de corrido".
+- Revisadas las skills de los otros proyectos: las de diseño son globales; no se copió nada más (agente y comandos propios de otros productos).
+**Qué se probó y cómo salió:**
+- `pnpm test` 91, `pnpm lint` y `pnpm test:e2e` **12 en verde** (nuevas: calibración desde el panel, juego invitado). Latencia: mediana 3 ms, p95 7 ms.
+- Capturas revisadas: pantalla calibrada en ángulo con el patrón; afiche y lobby retro; entrada, control y panel retro; landing en 1440 px y 390 px (sin errores ni desborde).
+- Latencia y efectos: con el computador cargado la prueba de 4 controles llegó a p95 101–110 ms. Medido aparte: la pantalla sola dibuja a 60 cuadros por segundo con o sin efectos; con 5 navegadores a la vez los efectos suman algo de latencia, pero el ruido dominante era la carga del equipo (con todo apagado también subía). Se optimizó: en partida el fondo animado se apaga del todo, capas en la tarjeta de video, sin animaciones que obliguen a redibujar; y el interruptor del panel.
+**Problemas o cosas raras:**
+- El control de red del usuario lee el texto de los comandos: los textos largos (bitácora, commits) se escriben con el editor de archivos, nunca por terminal.
+- La landing todavía no tiene un contacto real: el botón "Quiero una demo" dice que pronto habrá formulario.
+**Decisiones tomadas:**
+- D-015 (estética retro-moderna) y D-016 (juegos invitados).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del usuario: probar 3a con proyector (pasos en ROADMAP), prueba de 4 horas de la Etapa 2, conseguir los archivos de PULSO (ver `docs/juegos/INVITADOS.md`) y el contacto real para la landing.
+- Para Claude: Etapa 3b (varios planos + máscaras).

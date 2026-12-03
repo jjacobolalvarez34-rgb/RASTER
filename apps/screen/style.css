@@ -878,3 +878,58 @@ body.is-calibrating {
   padding: 6px 18px;
   background: rgb(0 0 0 / 0.75);
 }
+
+/* ─── Juego invitado (D-016): ocupa el escenario entero y se deforma con la calibración ─── */
+.guest {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  border: 0;
+  z-index: 20;
+  background: var(--raster-black);
+}
+
+#stage:has(.guest:not([hidden])) .lobby,
+#stage:has(.guest:not([hidden])) .ticker {
+  visibility: hidden;
+}
+
+/* ─── Rendimiento de los efectos (medido: subían la latencia) ─── */
+
+/* Cada capa animada en su propia capa de la tarjeta de video. */
+.fx-floor-grid,
+.fx-sun,
+.ticker-track,
+.fx-crt::after {
+  will-change: transform;
+}
+
+/* El marco del QR late con transform (antes animaba una variable y obligaba a redibujar). */
+.lobby.is-waiting .join-qr-frame {
+  animation: frame-pulse-t 2.2s ease-in-out infinite;
+}
+
+@keyframes frame-pulse-t {
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+/* En partida no hay fondo animado: la latencia manda (meta < 100 ms). */
+#stage:has(.lobby.is-game) .fx-bg,
+#stage:has(.lobby.is-game) .fx-crt::after,
+#stage:has(.guest:not([hidden])) .fx-bg {
+  display: none;
+}
+
+/* Efectos apagados desde el panel (computador lento): solo queda lo esencial. */
+body.fx-off .fx-bg,
+body.fx-off .fx-crt,
+body.fx-off .ticker {
+  display: none;
+}
+
+body.fx-off * {
+  animation-play-state: paused !important;
+}

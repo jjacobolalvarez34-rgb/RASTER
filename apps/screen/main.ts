@@ -84,6 +84,21 @@ function resizeField(): void {
   estela?.layout(size.w, size.h);
 }
 
+// ─── Juego invitado (D-016) ───
+const guestFrame = $<HTMLIFrameElement>('guest');
+let guestNow: RoomSnapshot['guest'] = null;
+/** keyCode clásico de las teclas más comunes (algunos juegos viejos todavía lo leen). */
+const KEY_CODES: Record<string, number> = {
+  Space: 32, Enter: 13, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, KeyX: 88, KeyZ: 90, KeyC: 67, KeyR: 82,
+};
+function showGuest(guest: RoomSnapshot['guest']): void {
+  if (guest?.id === guestNow?.id) return;
+  guestNow = guest;
+  guestFrame.hidden = !guest;
+  if (guest) guestFrame.src = `/invitados/${guest.id}/${guest.entry}`;
+  else guestFrame.removeAttribute('src');
+}
+
 /** Torneo: entre llaves, la pantalla muestra el cuadro a todo el ancho. */
 let tournament: TournamentView | null = null;
 let bracketKey = '';
@@ -221,7 +236,10 @@ function connect(): void {
     { transports: ['websocket'] },
   ));
 
-  socket.on('calibration:state', (state) => output?.setState(state));
+  socket.on('calibration:state', (state) => {
+    output?.setState(state);
+    document.body.classList.toggle('fx-off', !state.effects);
+  });
 
   socket.on('connect', () => {
     const roomCode = safeGet(ROOM_KEY) ?? undefined;
@@ -242,7 +260,8 @@ function connect(): void {
     trackVelocity(snap);
     debug.snapshot = snap;
     scene.update(snap);
-    setMode(snap.mode);
+    showGuest(snap.mode === 'invitado' ? snap.guest : null);
+    setMode(snap.mode === 'invitado' ? 'lobby' : snap.mode);
     setTournament(snap.mode === 'lobby' ? snap.tournament : null);
     tournament = snap.tournament;
     if (mode === 'lobby') {
@@ -254,6 +273,21 @@ function connect(): void {
   });
 
   socket.on('night:table', (rows) => renderNight(rows));
+
+  // Juego invitado: cada botón del celular se vuelve la tecla que el juego espera.
+  socket.on('guest:input', ({ action, pressed }) => {
+    const button = guestNow?.buttons.find((b) => b.action === action);
+    const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+    const doc = guestFrame.contentDocument;
+    if (!button || !win || !doc) return;
+    const ev = new win.KeyboardEvent(pressed ? 'keydown' : 'keyup', { key: button.key, code: button.code, bubbles: true, cancelable: true });
+    const legacy = KEY_CODES[button.code];
+    if (legacy) {
+      Object.defineProperty(ev, 'keyCode', { get: () => legacy });
+      Object.defineProperty(ev, 'which', { get: () => legacy });
+    }
+    (doc.activeElement ?? doc.body ?? doc).dispatchEvent(ev);
+  });
 
   socket.on('estela:frame', (frame) => {
     setMode('estela');

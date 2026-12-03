@@ -26,6 +26,7 @@ import { standings } from '@raster/games/estela';
 import { startLoop } from './loop/loop.ts';
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
+import { loadGuests } from './guests/catalog.ts';
 import {
   cancelTournament,
   createTournament,
@@ -93,6 +94,9 @@ function loadOperatorKey(): string {
 const operatorKey = loadOperatorKey();
 const night = new NightBoard(join(dirname(fileURLToPath(import.meta.url)), '..', '.raster'));
 const SCREENS = 'screens';
+/** Juegos invitados (D-016), leídos al arrancar desde la carpeta pública de la pantalla. */
+const guests = loadGuests(join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'screen', 'public', 'invitados'));
+if (guests.length) console.log(`Juegos invitados: ${guests.map((g) => g.name).join(', ')}`);
 /** Calibración del lugar (Etapa 3a). RASTER_VENUE elige el lugar; cada uno guarda la suya. */
 const calibration = new CalibrationStore(
   join(dirname(fileURLToPath(import.meta.url)), '..', '.raster', 'lugares'),
@@ -191,6 +195,12 @@ io.on('connection', (socket: RasterSocket) => {
     if (!msg || !ACTIONS.includes(msg.action as Action) || typeof msg.pressed !== 'boolean') return;
     const room = registry.get(roomCode);
     if (!room) return;
+    if (room.mode === 'invitado' && room.guest) {
+      // Juego invitado: la pantalla convierte el botón en una tecla dentro del juego.
+      const slot = room.guest.players.indexOf(playerId);
+      if (slot >= 0) io.to(screenChannel(room.code)).emit('guest:input', { slot, action: msg.action, pressed: msg.pressed });
+      return;
+    }
     if (room.game) {
       // En partida las intenciones van al juego (Estela: mantener izquierda/derecha).
       if (room.players.get(playerId)?.connected) gameInput(room.game, playerId, msg.action, msg.pressed);
@@ -257,11 +267,33 @@ io.on('connection', (socket: RasterSocket) => {
     calibration.setEditing(on);
     sendCalibration();
   });
+  socket.on('calibration:effects', (on) => {
+    if (!canCalibrate() || typeof on !== 'boolean') return;
+    calibration.setEffects(on);
+    sendCalibration();
+  });
   socket.on('calibration:reset', () => {
     if (!canCalibrate()) return;
     calibration.reset();
     sendCalibration();
     console.log('Calibración reiniciada');
+  });
+
+  socket.on('operator:guest', (req) => {
+    const room = operatorRoom(req?.room);
+    const game = guests.find((g) => g.id === req?.id);
+    if (!room || !game || (room.game && room.game.state.phase !== 'matchOver')) return;
+    if (room.game) endGame(room);
+    const players = [...room.players.values()]
+      .filter((p) => p.connected)
+      .sort((a, b) => a.lookIndex - b.lookIndex)
+      .slice(0, game.players)
+      .map((p) => p.id);
+    room.mode = 'invitado';
+    room.guest = { game, players };
+    room.dirty = true;
+    sendStatusAll(room);
+    console.log(`Juego invitado "${game.name}" en la sala ${room.code}`);
   });
 
   socket.on('operator:resetNight', () => {
@@ -327,6 +359,13 @@ function startGame(room: Room): void {
 }
 
 function toLobby(room: Room): void {
+  if (room.guest) {
+    room.guest = null;
+    room.mode = 'lobby';
+    room.dirty = true;
+    sendStatusAll(room);
+    return;
+  }
   if (!room.game) return;
   // Si se corta una llave a mitad, no cuenta: se puede volver a jugar.
   if (room.tournament && room.game.state.phase !== 'matchOver') room.tournament.current = null;
@@ -337,12 +376,14 @@ function toLobby(room: Room): void {
 function operatorState(): OperatorState {
   return {
     night: night.table(10),
+    guests,
     rooms: registry.rooms().map((room) => ({
       code: room.code,
       hasScreen: registry.hasScreen(room.code),
       mode: room.mode,
       paused: room.paused,
       tournament: room.tournament ? tournamentView(room.tournament) : null,
+      guest: room.guest?.game.name ?? null,
       players: [...room.players.values()]
         .sort((a, b) => a.lookIndex - b.lookIndex)
         .map((p) => ({ id: p.id, name: p.name, look: p.look, connected: p.connected })),

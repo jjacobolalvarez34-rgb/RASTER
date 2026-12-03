@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 2 — en curso** (hecho: panel del operador, pantalla de espera, nombres de mesa, tabla de la noche, recuperación tras reinicio y torneo por llaves; falta: correr la prueba de cierre de 4 horas con `pnpm test:soak`). Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes, ver abajo). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 3 — en curso** (3a construida: falta su prueba con proyector). Trabajo de corrido: las etapas construidas quedan con su prueba pendiente del usuario. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 
@@ -34,7 +34,7 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 **Resultado:** cerrada por decisión del dueño del producto (D-012). Hecho: lo básico jugable (líneas, curvas, huecos, choques, puntos, rondas, al mejor de 5, marcador, ganador, podio, control de dos botones, vibración), probado por el usuario con celulares.
 **Pendientes de Estela (para retomar cuando se quiera):** poderes (turbo, fantasma, borrón), modos pareja y fantasmas, sonidos, simulador de proyección, prueba con amigos ("piden otra") y mejorar lo visual (el usuario lo encontró sencillo).
 
-## Etapa 2 — Modo bar
+## Etapa 2 — Modo bar 🔧 construida (2026-12-03), falta la prueba de 4 horas del usuario
 **Objetivo:** que funcione una noche entera sin que tú estés encima.
 
 - Pantalla de espera con el logo animado y el QR, mientras nadie juega.
@@ -50,12 +50,14 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 
 Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto** (una pared o una caja fotografiada en ángulo): se carga la foto, se arrastran los puntos y se ve el contenido calzar encima. Las pruebas de cierre sí requieren un proyector real (uno barato sirve; anotar cuánto retraso agrega). Ver D-006.
 
-### 3a — Un plano (4 esquinas)
+### 3a — Un plano (4 esquinas) 🔧 construida (2026-12-03), falta la prueba con proyector
 - Arrastras cada esquina desde el celular del operador y la imagen se deforma para calzar (homografía, `matrix3d`).
 - Patrón de prueba: cuadrícula, colores y zona segura.
 - Guarda la calibración por lugar.
 
 **Prueba de cierre:** proyectar en ángulo sobre una pared y dejar la cuadrícula derecha en menos de 2 minutos.
+
+**Cómo probarla (usuario):** proyector apuntando en ángulo a una pared → en el computador, pantalla `http://localhost:5173` a pantalla completa → **C** (o "Calibrar" en el panel) → arrastrar las 4 esquinas hasta los bordes de la pared, afinar con las flechas → **Enter**. Medir el tiempo. Sin proyector se puede practicar soltando una foto de una pared sobre la ventana.
 
 ### 3b — Varios planos + máscaras
 - Varias zonas, cada una con sus propias 4 esquinas (una homografía por cara): barras de bar, cajas, escenarios, fondo del DJ.

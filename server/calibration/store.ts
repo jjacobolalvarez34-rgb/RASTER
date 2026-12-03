@@ -39,7 +39,7 @@ export class CalibrationStore {
     private dir: string | null,
     venue = 'principal',
   ) {
-    this.state = { venue, corners: null, pattern: false, editing: false };
+    this.state = { venue, corners: null, pattern: false, editing: false, effects: true };
     this.load();
   }
 
@@ -51,8 +51,9 @@ export class CalibrationStore {
     const file = this.file();
     if (!file || !existsSync(file)) return;
     try {
-      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown };
+      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown; effects?: unknown };
       if (isValidCorners(saved.corners)) this.state.corners = saved.corners;
+      if (typeof saved.effects === 'boolean') this.state.effects = saved.effects;
     } catch {
       /* archivo dañado: sin calibrar */
     }
@@ -64,7 +65,11 @@ export class CalibrationStore {
     mkdirSync(this.dir!, { recursive: true });
     writeFileSync(
       file,
-      JSON.stringify({ venue: this.state.venue, corners: this.state.corners, savedAt: new Date().toISOString() }, null, 2),
+      JSON.stringify(
+        { venue: this.state.venue, corners: this.state.corners, effects: this.state.effects, savedAt: new Date().toISOString() },
+        null,
+        2,
+      ),
     );
   }
 
@@ -82,6 +87,11 @@ export class CalibrationStore {
 
   reset(): void {
     this.state.corners = null;
+    this.save();
+  }
+
+  setEffects(on: boolean): void {
+    this.state.effects = on;
     this.save();
   }
 
