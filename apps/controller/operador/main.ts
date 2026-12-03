@@ -6,7 +6,9 @@ import {
   SERVER_PORT,
   TEAM_COLOR_VAR,
   type ClientToServerEvents,
+  type CalibrationState,
   type Look,
+  type NormQuad,
   type OperatorRoom,
   type OperatorState,
   type ServerToClientEvents,
@@ -363,6 +365,107 @@ $('act-lobby').addEventListener('click', () => {
 });
 
 // ─── Confirmación ───────────────────────────────────────────────────────────
+// ─── Calibración de la imagen (Etapa 3a) ────────────────────────────────────
+let calib: CalibrationState | null = null;
+let liveCorners: NormQuad | null = null;
+let selectedCorner = 0;
+let draggingCorner = -1;
+let lastCalibSend = 0;
+const DEFAULT_CORNERS: NormQuad = [
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 1, y: 1 },
+  { x: 0, y: 1 },
+];
+const pad = $('calib-pad');
+const dots = [0, 1, 2, 3].map((i) => {
+  const d = el('button', String(i + 1), 'calib-dot');
+  d.type = 'button';
+  d.setAttribute('aria-label', `Esquina ${i + 1}`);
+  d.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    d.setPointerCapture(e.pointerId);
+    selectedCorner = i;
+    draggingCorner = i;
+    liveCorners = corners().map((p) => ({ ...p })) as NormQuad;
+    renderCalib();
+  });
+  d.addEventListener('pointermove', (e) => {
+    if (draggingCorner !== i || !liveCorners) return;
+    const r = pad.getBoundingClientRect();
+    liveCorners[i] = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    renderCalib();
+    sendCorners(false);
+  });
+  const end = () => {
+    if (draggingCorner !== i) return;
+    draggingCorner = -1;
+    sendCorners(true);
+  };
+  d.addEventListener('pointerup', end);
+  d.addEventListener('pointercancel', end);
+  pad.append(d);
+  return d;
+});
+
+const corners = (): NormQuad => liveCorners ?? calib?.corners ?? DEFAULT_CORNERS;
+
+function sendCorners(final: boolean): void {
+  const now = performance.now();
+  if (!liveCorners || (!final && now - lastCalibSend < 60)) return;
+  lastCalibSend = now;
+  socket.emit('calibration:set', liveCorners.map((p) => ({ ...p })) as NormQuad);
+}
+
+function renderCalib(): void {
+  if (!calib) return;
+  const edit = $<HTMLButtonElement>('calib-edit');
+  const pattern = $<HTMLButtonElement>('calib-pattern');
+  edit.setAttribute('aria-pressed', String(calib.editing));
+  edit.textContent = calib.editing ? 'Listo' : 'Calibrar';
+  pattern.setAttribute('aria-pressed', String(calib.pattern));
+  $('calib-editor').hidden = !calib.editing;
+  $('calib-venue').textContent = `· ${calib.venue}`;
+  $('calib-status').textContent = calib.corners
+    ? 'Calibrada para este lugar. Se guarda sola.'
+    : 'Sin calibrar: la imagen ocupa la pantalla tal cual.';
+  const q = corners();
+  $('calib-poly').setAttribute('points', q.map((p) => `${p.x * 160},${p.y * 90}`).join(' '));
+  dots.forEach((d, i) => {
+    d.style.left = `${q[i]!.x * 100}%`;
+    d.style.top = `${q[i]!.y * 100}%`;
+    d.classList.toggle('is-selected', i === selectedCorner);
+  });
+  $('calib-which').textContent = `Esquina ${selectedCorner + 1}`;
+}
+
+socket.on('calibration:state', (state) => {
+  calib = state;
+  if (draggingCorner < 0) liveCorners = null;
+  renderCalib();
+});
+
+$('calib-edit').addEventListener('click', () => socket.emit('calibration:edit', !calib?.editing));
+$('calib-pattern').addEventListener('click', () => socket.emit('calibration:pattern', !calib?.pattern));
+$('calib-reset').addEventListener('click', () =>
+  confirmSheet('¿Volver a cero la calibración?', 'La imagen vuelve a ocupar la pantalla tal cual, sin deformar.', 'Volver a cero', () =>
+    socket.emit('calibration:reset'),
+  ),
+);
+for (const b of document.querySelectorAll<HTMLButtonElement>('.nudge')) {
+  b.addEventListener('click', () => {
+    // Fino: 1 px de una pantalla de 1920×1080; normal: 10 px.
+    const step = $<HTMLInputElement>('calib-fine').checked ? 1 : 10;
+    const q = corners().map((p) => ({ ...p })) as NormQuad;
+    q[selectedCorner]!.x += (Number(b.dataset.dx) * step) / 1920;
+    q[selectedCorner]!.y += (Number(b.dataset.dy) * step) / 1080;
+    liveCorners = q;
+    renderCalib();
+    sendCorners(true);
+    liveCorners = null;
+  });
+}
+
 let onConfirm: (() => void) | null = null;
 function confirmSheet(title: string, text: string, ok: string, action: () => void): void {
   $('sheet-title').textContent = title;

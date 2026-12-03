@@ -556,3 +556,115 @@ code {
   font-weight: 900;
   font-size: 24px;
 }
+
+/* ─── Calibración (Etapa 3a) ─────────────────────────────────────────────── */
+
+.calib-status {
+  margin: 12px 0;
+}
+
+.calib-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.calib-toggles .btn[aria-pressed='true'] {
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  color: var(--raster-black);
+}
+
+.calib-editor {
+  margin-top: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+/* La pantalla en miniatura (16:9) con las 4 esquinas para arrastrar. */
+.calib-pad {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--raster-surface);
+  border: 1px dashed var(--raster-line);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.calib-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.calib-shape polygon {
+  fill: rgb(255 45 85 / 0.12);
+  stroke: var(--raster-red);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.calib-dot {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 2px solid var(--raster-white);
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font: 700 14px var(--raster-font-mono);
+  touch-action: none;
+}
+
+.calib-dot.is-selected {
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  color: var(--raster-black);
+}
+
+.calib-nudge {
+  display: grid;
+  grid-template-columns: 1fr 52px 52px 52px;
+  grid-template-rows: 52px 52px;
+  gap: 6px;
+  align-items: center;
+}
+
+.calib-which {
+  grid-row: 1 / 3;
+  font-weight: 700;
+}
+
+.nudge {
+  height: 52px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font-size: 16px;
+}
+
+.nudge[aria-label='Subir'] { grid-area: 1 / 3; }
+.nudge[aria-label='Izquierda'] { grid-area: 2 / 2; }
+.nudge[aria-label='Derecha'] { grid-area: 2 / 4; }
+.nudge[aria-label='Bajar'] { grid-area: 2 / 3; }
+
+.calib-fine {
+  grid-area: 1 / 4;
+  font-size: 12px;
+  color: var(--raster-gray);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.calib-pad {
+  margin: 22px;
+}
+
+.calib-nudge {
+  margin-top: 6px;
+}

@@ -50,6 +50,30 @@
       <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>
     </section>
 
+    <section class="block calib" id="calib-block">
+      <h2 class="eyebrow">Imagen en la pared <span id="calib-venue"></span></h2>
+      <p class="help calib-status" id="calib-status">Sin calibrar: la imagen ocupa la pantalla tal cual.</p>
+      <div class="calib-toggles">
+        <button type="button" class="btn btn-ghost" id="calib-edit" data-testid="op-calib-edit" aria-pressed="false">Calibrar</button>
+        <button type="button" class="btn btn-ghost" id="calib-pattern" aria-pressed="false">Patrón de prueba</button>
+      </div>
+      <div class="calib-editor" id="calib-editor" hidden>
+        <p class="help">Arrastra cada esquina hasta donde la ves en la pared. Para afinar, elige una y usa las flechas.</p>
+        <div class="calib-pad" id="calib-pad" data-testid="op-calib-pad">
+          <svg class="calib-shape" id="calib-shape" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><polygon id="calib-poly" points=""/></svg>
+        </div>
+        <div class="calib-nudge" role="group" aria-label="Ajuste fino">
+          <span class="calib-which" id="calib-which">Esquina 1</span>
+          <button type="button" class="nudge" data-dx="0" data-dy="-1" aria-label="Subir">▲</button>
+          <button type="button" class="nudge" data-dx="-1" data-dy="0" aria-label="Izquierda">◀</button>
+          <button type="button" class="nudge" data-dx="1" data-dy="0" aria-label="Derecha">▶</button>
+          <button type="button" class="nudge" data-dx="0" data-dy="1" aria-label="Bajar">▼</button>
+          <label class="calib-fine"><input type="checkbox" id="calib-fine" checked> fino</label>
+        </div>
+        <button type="button" class="btn btn-ghost" id="calib-reset">Volver a cero</button>
+      </div>
+    </section>
+
     <section class="block" id="tour-block">
       <h2 class="eyebrow">Torneo</h2>
       <div id="tour-off">

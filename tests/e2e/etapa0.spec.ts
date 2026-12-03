@@ -394,3 +394,41 @@ test('calibración: arrastrar una esquina deforma la imagen, se guarda y se pued
     expect(Math.abs(v[3]!) + Math.abs(v[7]!)).toBeLessThan(1e-9);
   }
 });
+
+test('calibración desde el panel: arrastrar con el dedo deforma la pantalla y se puede volver a cero', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  const stage = screen.locator('#stage');
+
+  // Calibrar desde el panel: la pantalla muestra sus manijas y el patrón.
+  await op.getByTestId('op-calib-edit').click();
+  await expect(screen.getByRole('button', { name: /^Esquina 1/ })).toBeVisible();
+  await expect(screen.locator('.calib-pattern')).toBeVisible();
+
+  // Arrastrar la esquina 1 del recuadro del panel hacia adentro.
+  const dot = op.getByTestId('op-calib-pad').getByRole('button', { name: 'Esquina 1' });
+  const p = await dot.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await op.mouse.move(p.x, p.y);
+  await op.mouse.down();
+  await op.mouse.move(p.x + 40, p.y + 30, { steps: 6 });
+  await op.mouse.up();
+  await expect.poll(async () => stage.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix3d\(/);
+  await expect(op.locator('#calib-status')).toContainText('Calibrada');
+
+  // Ajuste fino: la flecha mueve la esquina elegida.
+  const before = await stage.evaluate((el) => el.style.transform);
+  await op.getByRole('button', { name: 'Derecha' }).click();
+  await expect.poll(async () => stage.evaluate((el) => el.style.transform)).not.toBe(before);
+
+  // Volver a cero (con confirmación) y terminar.
+  await op.getByRole('button', { name: 'Volver a cero' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Volver a cero' }).click();
+  await expect(op.locator('#calib-status')).toContainText('Sin calibrar');
+  await op.getByTestId('op-calib-edit').click();
+  await expect(screen.locator('.calib-pattern')).toBeHidden();
+});
