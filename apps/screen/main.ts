@@ -18,6 +18,7 @@ import {
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
+import { OutputLayer } from './calibration/output.ts';
 import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -54,11 +55,11 @@ const debug = {
 
 // ─── Escenario escalado ─────────────────────────────────────────────────────
 let stageScale = 1;
+let output: OutputLayer | null = null;
+/** El escenario lo ubica la capa de salida (calibración de 4 esquinas, Etapa 3a). */
 function fitStage(): void {
-  stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
-  const x = (window.innerWidth - STAGE_W * stageScale) / 2;
-  const y = (window.innerHeight - STAGE_H * stageScale) / 2;
-  stage.style.transform = `translate(${x}px, ${y}px) scale(${stageScale})`;
+  output?.apply();
+  stageScale = output?.scale ?? Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
 }
 
 /** Tamaño del campo dentro del escenario (lo que deja libre el panel del QR). */
@@ -185,6 +186,15 @@ function setMode(next: RoomMode): void {
 }
 
 async function start(): Promise<void> {
+  output = new OutputLayer(stage, {
+    onCorners: (c) => socketRef?.emit('calibration:set', c),
+    onEdit: (on) => socketRef?.emit('calibration:edit', on),
+    onReset: () => socketRef?.emit('calibration:reset'),
+    onScale: (scale) => {
+      stageScale = scale;
+      if (estela) resizeField();
+    },
+  });
   fitStage();
   await Promise.all([
     document.fonts.load('900 120px "Unbounded"'),
@@ -204,11 +214,14 @@ async function start(): Promise<void> {
   connect();
 }
 
+let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
 function connect(): void {
-  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
+  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(
     `${location.protocol}//${location.hostname}:${SERVER_PORT}`,
     { transports: ['websocket'] },
-  );
+  ));
+
+  socket.on('calibration:state', (state) => output?.setState(state));
 
   socket.on('connect', () => {
     const roomCode = safeGet(ROOM_KEY) ?? undefined;
@@ -253,6 +266,7 @@ function connect(): void {
 
   // Barra espaciadora: jugar (o jugar otra vez). Esc: volver a la sala. (Etapa 2: panel del operador.)
   window.addEventListener('keydown', (e) => {
+    if (output?.editing) return;
     if (e.code === 'Space') {
       e.preventDefault();
       socket.emit('screen:start', 'estela');

@@ -350,3 +350,47 @@ test('torneo: armar, jugar una llave, ganar por ausencia y coronar campeón', as
   await op.getByRole('button', { name: 'Cerrar torneo' }).click();
   await expect(screen.getByTestId('bracket')).toBeHidden();
 });
+
+// ─── Etapa 3a: calibración de 4 esquinas ────────────────────────────────────
+
+test('calibración: arrastrar una esquina deforma la imagen, se guarda y se puede volver a cero', async ({ browser }) => {
+  const { page: screen } = await openScreen(browser);
+  const stage = screen.locator('#stage');
+  // C: modo calibrar → manijas y patrón de prueba.
+  await screen.keyboard.press('KeyC');
+  const handle = screen.getByRole('button', { name: /^Esquina 2/ });
+  await expect(handle).toBeVisible();
+  await expect(screen.locator('.calib-pattern')).toBeVisible();
+
+  // Arrastrar la esquina 2 (arriba a la derecha) hacia adentro.
+  const box = await handle.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await screen.mouse.move(box.x, box.y);
+  await screen.mouse.down();
+  await screen.mouse.move(box.x - 200, box.y + 120, { steps: 8 });
+  await screen.mouse.up();
+  await expect.poll(async () => stage.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix3d\(/);
+
+  // Ajuste fino con las flechas: la transformación cambia.
+  const before = await stage.evaluate((el) => el.style.transform);
+  await screen.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(async () => stage.evaluate((el) => el.style.transform)).not.toBe(before);
+
+  // Se guardó en el servidor: una pantalla nueva del mismo lugar la recibe.
+  const { page: other } = await openScreen(browser);
+  await expect.poll(async () => other.locator('#stage').evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix3d\(/);
+
+  // R: volver a cero (sin perspectiva). Enter: salir.
+  await screen.keyboard.press('KeyR');
+  await screen.keyboard.press('Enter');
+  await expect(handle).toBeHidden();
+  await expect(screen.locator('.calib-pattern')).toBeHidden();
+  const m = await stage.evaluate((el) => getComputedStyle(el).transform);
+  // Sin calibrar, la transformación no tiene perspectiva (los términos 4 y 8 de matrix3d son 0).
+  if (m.startsWith('matrix3d(')) {
+    const v = m.slice(9, -1).split(',').map(Number);
+    expect(Math.abs(v[3]!) + Math.abs(v[7]!)).toBeLessThan(1e-9);
+  }
+});

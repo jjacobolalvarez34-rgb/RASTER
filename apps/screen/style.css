@@ -464,3 +464,119 @@ body {
   width: 26px;
   height: 26px;
 }
+
+/* ─── Calibración (Etapa 3a) ─────────────────────────────────────────────── */
+
+/* Con foto de fondo (práctica sin proyector), lo proyectado se suma como luz. */
+body {
+  background-size: cover;
+  background-position: center;
+}
+
+body.has-photo #stage {
+  mix-blend-mode: screen;
+}
+
+body.is-calibrating {
+  cursor: default;
+}
+
+.calib-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.calib-handle {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--raster-white);
+  background: rgb(0 0 0 / 0.6);
+  color: var(--raster-white);
+  font: 700 18px var(--raster-font-mono);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.calib-handle.is-selected {
+  border-color: var(--raster-red);
+  background: var(--raster-red);
+  color: var(--raster-black);
+}
+
+.calib-help {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  background: rgb(0 0 0 / 0.8);
+  border: 1px solid var(--raster-line);
+  font: 14px/1.6 var(--raster-font-mono);
+  color: var(--raster-white);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.calib-help b {
+  color: var(--raster-red);
+}
+
+/* Patrón de prueba: dentro del escenario, se deforma con todo lo demás. */
+.calib-pattern {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--raster-black);
+}
+
+.calib-pattern .g {
+  stroke: var(--raster-gray);
+  stroke-width: 2;
+}
+
+.calib-pattern .g-strong {
+  stroke: var(--raster-white);
+  stroke-width: 3;
+}
+
+.calib-pattern .edge {
+  fill: none;
+  stroke: var(--raster-red);
+  stroke-width: 4;
+}
+
+.calib-pattern .safe {
+  fill: none;
+  stroke: var(--raster-green);
+  stroke-width: 3;
+  stroke-dasharray: 18 12;
+}
+
+.calib-pattern .cross,
+.calib-pattern .circle {
+  fill: none;
+  stroke: var(--raster-white);
+  stroke-width: 3;
+}
+
+.calib-pattern .label {
+  fill: var(--raster-white);
+  font: 700 36px var(--raster-font-mono);
+  text-anchor: middle;
+}
+
+.calib-pattern .corner {
+  fill: var(--raster-red);
+  font: 900 64px var(--raster-font-display);
+  text-anchor: middle;
+}

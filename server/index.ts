@@ -25,6 +25,7 @@ import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, step
 import { standings } from '@raster/games/estela';
 import { startLoop } from './loop/loop.ts';
 import { NightBoard } from './night/night.ts';
+import { CalibrationStore } from './calibration/store.ts';
 import {
   cancelTournament,
   createTournament,
@@ -92,6 +93,16 @@ function loadOperatorKey(): string {
 const operatorKey = loadOperatorKey();
 const night = new NightBoard(join(dirname(fileURLToPath(import.meta.url)), '..', '.raster'));
 const SCREENS = 'screens';
+/** Calibración del lugar (Etapa 3a). RASTER_VENUE elige el lugar; cada uno guarda la suya. */
+const calibration = new CalibrationStore(
+  join(dirname(fileURLToPath(import.meta.url)), '..', '.raster', 'lugares'),
+  process.env.RASTER_VENUE ?? 'principal',
+);
+function sendCalibration(): void {
+  const state = calibration.get();
+  io.to(SCREENS).emit('calibration:state', state);
+  io.to(OPERATORS).emit('calibration:state', state);
+}
 const OPERATORS = 'operators';
 
 const registry = new RoomRegistry();
@@ -133,6 +144,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.join(SCREENS);
     registry.screenAttached(room.code);
     socket.emit('night:table', night.table(5));
+    socket.emit('calibration:state', calibration.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort: CONTROLLER_PORT });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
@@ -208,6 +220,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.join(OPERATORS);
     ack({ ok: true });
     socket.emit('operator:state', operatorState());
+    socket.emit('calibration:state', calibration.get());
     console.log('Panel del operador conectado');
   });
 
@@ -229,6 +242,28 @@ io.on('connection', (socket: RasterSocket) => {
     const room = operatorRoom(req?.room);
     if (room) toLobby(room);
   });
+  // ─── Calibración: la pueden mover la pantalla (con el mouse) o el operador ───
+  const canCalibrate = () => socket.data.role === 'screen' || socket.data.role === 'operator';
+  socket.on('calibration:set', (corners) => {
+    if (canCalibrate() && calibration.setCorners(corners)) sendCalibration();
+  });
+  socket.on('calibration:pattern', (on) => {
+    if (!canCalibrate() || typeof on !== 'boolean') return;
+    calibration.setPattern(on);
+    sendCalibration();
+  });
+  socket.on('calibration:edit', (on) => {
+    if (!canCalibrate() || typeof on !== 'boolean') return;
+    calibration.setEditing(on);
+    sendCalibration();
+  });
+  socket.on('calibration:reset', () => {
+    if (!canCalibrate()) return;
+    calibration.reset();
+    sendCalibration();
+    console.log('Calibración reiniciada');
+  });
+
   socket.on('operator:resetNight', () => {
     if (socket.data.role !== 'operator') return;
     night.reset();

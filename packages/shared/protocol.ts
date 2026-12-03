@@ -94,6 +94,11 @@ export interface ClientToServerEvents {
   'operator:pause': (req: { room: string; paused: boolean }) => void;
   'operator:lobby': (req: { room: string }) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
+  /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
+  'calibration:set': (corners: NormQuad) => void;
+  'calibration:pattern': (on: boolean) => void;
+  'calibration:edit': (on: boolean) => void;
+  'calibration:reset': () => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
   /** Torneo: armarlo con las mesas conectadas, jugar la próxima llave o cancelarlo. */
@@ -123,6 +128,8 @@ export interface ServerToClientEvents {
   'player:buzz': (pattern: number[]) => void;
   /** El operador sacó a este jugador de la sala. */
   'player:kicked': () => void;
+  /** Calibración del lugar, a las pantallas y al panel (al conectarse y cada vez que cambia). */
+  'calibration:state': (state: CalibrationState) => void;
   /** Tabla de la noche, a las pantallas (al conectarse y cada vez que cambia). */
   'night:table': (rows: NightRow[]) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
@@ -259,4 +266,26 @@ export interface TournamentView {
   /** Próxima llave por jugar. */
   next: string | null;
   champion: string | null;
+}
+
+// ─── Calibración (Etapa 3a) ─────────────────────────────────────────────────
+
+/** Esquina en coordenadas de la ventana de la pantalla, de 0 a 1 (sirve para cualquier resolución). */
+export interface NormPoint {
+  x: number;
+  y: number;
+}
+
+/** Arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda. */
+export type NormQuad = [NormPoint, NormPoint, NormPoint, NormPoint];
+
+export interface CalibrationState {
+  /** Lugar (bar, casa…): cada uno guarda su calibración. */
+  venue: string;
+  /** null = sin calibrar (la imagen ocupa la ventana tal cual). */
+  corners: NormQuad | null;
+  /** Mostrar el patrón de prueba (cuadrícula, colores, zona segura). */
+  pattern: boolean;
+  /** Modo calibrar: la pantalla muestra las 4 esquinas para arrastrarlas. */
+  editing: boolean;
 }
