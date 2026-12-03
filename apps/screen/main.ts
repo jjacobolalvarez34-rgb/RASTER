@@ -233,7 +233,7 @@ async function start(): Promise<void> {
 let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
 function connect(): void {
   const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(
-    `${location.protocol}//${location.hostname}:${SERVER_PORT}`,
+    import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin,
     { transports: ['websocket'] },
   ));
 
@@ -399,8 +399,9 @@ function showJoinInfo(res: ScreenHelloResponse): void {
     $('qr').innerHTML = '';
     return;
   }
-  const url = `http://${host}:${res.controllerPort}/?sala=${res.roomCode}`;
-  $('controller-url').textContent = `${host}:${res.controllerPort}`;
+  const path = res.controllerPath ?? '/';
+  const url = `http://${host}:${res.controllerPort}${path}?sala=${res.roomCode}`;
+  $('controller-url').textContent = `${host}:${res.controllerPort}${path === '/' ? '' : path.replace(/\/$/, '')}`;
   $('qr').innerHTML = renderSVG(url, { border: 2, ecc: 'M' });
   $('qr').dataset.url = url;
 }

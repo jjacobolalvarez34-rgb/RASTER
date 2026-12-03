@@ -56,6 +56,8 @@ export interface ScreenHelloRequest {
 
 export interface ScreenHelloResponse {
   roomCode: string;
+  /** Ruta del control en el servidor: "/" en desarrollo (Vite aparte), "/c/" en RASTER ONE (un solo puerto). */
+  controllerPath: string;
   /** Direcciones IPv4 del computador en la red local, la mejor primero. */
   lanAddresses: string[];
   controllerPort: number;

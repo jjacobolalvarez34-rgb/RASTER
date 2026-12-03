@@ -48,7 +48,7 @@ let key = (params.get('key') ?? storedKey()).toUpperCase();
 if (params.has('key')) history.replaceState(null, '', location.pathname);
 
 const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  `${location.protocol}//${location.hostname}:${SERVER_PORT}`,
+  import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin,
   { transports: ['websocket'] },
 );
 

@@ -26,6 +26,7 @@ import { standings } from '@raster/games/estela';
 import { startLoop } from './loop/loop.ts';
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
+import { serveStatic, type StaticMount } from './static.ts';
 import { loadGuests } from './guests/catalog.ts';
 import {
   cancelTournament,
@@ -47,10 +48,28 @@ interface SocketData {
 type RasterSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 
 const port = Number(process.env.RASTER_PORT ?? SERVER_PORT);
+
+// ─── Modo producción / RASTER ONE (D-017) ───
+// En desarrollo, Vite sirve la pantalla (5173) y el control (5174). En producción
+// (pnpm build + pnpm start, o las apps de escritorio y Android) este mismo puerto
+// sirve todo: pantalla en /, control en /c/, panel en /c/operador/.
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** Carpeta con lo compilado (public/screen, public/c). Solo existe en producción. */
+const PUBLIC_DIR = process.env.RASTER_PUBLIC_DIR ?? join(HERE, 'public');
+const PROD = process.env.RASTER_PROD === '1' || existsSync(join(PUBLIC_DIR, 'screen', 'index.html'));
+/** Datos que deben sobrevivir: clave del operador, tabla de la noche, lugares. */
+const DATA_DIR = process.env.RASTER_DATA_DIR ?? join(HERE, '..', '.raster');
+const mounts: StaticMount[] = [
+  { prefix: '/', dir: join(PUBLIC_DIR, 'screen') },
+  { prefix: '/c/', dir: join(PUBLIC_DIR, 'c') },
+];
+const controllerPort = PROD ? port : CONTROLLER_PORT;
+const controllerPath = PROD ? '/c/' : '/';
 const debug = process.env.RASTER_DEBUG === '1';
 
 const startedAt = Date.now();
 const httpServer = createServer((req, res) => {
+  if (PROD && req.url !== '/salud' && serveStatic(mounts, req, res)) return;
   // /salud: memoria y conexiones, para la prueba larga (pnpm test:soak) y para revisar en un bar.
   if (req.url === '/salud') {
     const mem = process.memoryUsage();
@@ -83,7 +102,7 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
  */
 function loadOperatorKey(): string {
   if (process.env.RASTER_OPERATOR_KEY) return process.env.RASTER_OPERATOR_KEY.toUpperCase();
-  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '.raster', 'operator-key');
+  const file = join(DATA_DIR, 'operator-key');
   if (existsSync(file)) return readFileSync(file, 'utf8').trim();
   const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const key = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
@@ -92,14 +111,14 @@ function loadOperatorKey(): string {
   return key;
 }
 const operatorKey = loadOperatorKey();
-const night = new NightBoard(join(dirname(fileURLToPath(import.meta.url)), '..', '.raster'));
+const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
 /** Juegos invitados (D-016), leídos al arrancar desde la carpeta pública de la pantalla. */
-const guests = loadGuests(join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'screen', 'public', 'invitados'));
+const guests = loadGuests(PROD ? join(PUBLIC_DIR, 'screen', 'invitados') : join(HERE, '..', 'apps', 'screen', 'public', 'invitados'));
 if (guests.length) console.log(`Juegos invitados: ${guests.map((g) => g.name).join(', ')}`);
 /** Calibración del lugar (Etapa 3a). RASTER_VENUE elige el lugar; cada uno guarda la suya. */
 const calibration = new CalibrationStore(
-  join(dirname(fileURLToPath(import.meta.url)), '..', '.raster', 'lugares'),
+  join(DATA_DIR, 'lugares'),
   process.env.RASTER_VENUE ?? 'principal',
 );
 function sendCalibration(): void {
@@ -150,7 +169,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('night:table', night.table(5));
     socket.emit('calibration:state', calibration.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
-    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort: CONTROLLER_PORT });
+    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
     console.log(`Pantalla conectada a la sala ${room.code}`);
   });
@@ -496,9 +515,10 @@ httpServer.listen(port, '0.0.0.0', () => {
   const lan = getLanAddresses();
   console.log(`RASTER servidor en el puerto ${port}`);
   console.log(lan.length
-    ? `Controles: http://${lan[0]}:${CONTROLLER_PORT}  (red local)`
+    ? `Controles: http://${lan[0]}:${controllerPort}${controllerPath}  (red local)`
     : 'No se encontró una red local: conecta el computador al wifi o al hotspot.');
-  const operatorUrl = `http://${lan[0] ?? 'localhost'}:${CONTROLLER_PORT}/operador/?key=${operatorKey}`;
+  if (PROD) console.log(`Pantalla: http://localhost:${port}/  (ábrela a pantalla completa en el aparato conectado al proyector)`);
+  const operatorUrl = `http://${lan[0] ?? 'localhost'}:${controllerPort}${controllerPath}operador/?key=${operatorKey}`;
   console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl}\nClave: ${operatorKey}\n`);
   console.log(renderUnicodeCompact(operatorUrl, { border: 1 }));
 });

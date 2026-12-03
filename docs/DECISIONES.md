@@ -116,3 +116,13 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 **Decisión:** RASTER puede mostrar juegos web de otras personas sin modificarlos. Se copian en `apps/screen/public/invitados/<id>/` con un `raster.json` (nombre, autor, archivo de entrada, cuántos celulares, y qué tecla aprieta cada botón). El operador los lanza desde el panel; la pantalla los muestra en un marco del mismo origen, a pantalla completa (se deforma con la calibración), y convierte cada toque del celular en el evento de teclado que el juego espera (con `key`, `code` y el `keyCode` clásico). El celular muestra solo los botones del juego, con su nombre.
 **Por qué:** el dueño quiere sumar el juego de un amigo (PULSO). Copiar los archivos (con permiso del autor) en vez de mostrar su página de internet cumple "todo funciona sin internet" y permite mandar teclas al juego (un marco de otro sitio no deja hacerlo).
 **Alternativas que se descartaron:** mostrar la página publicada del juego en un marco (necesita internet y no deja mandarle teclas); pedirle al autor que integre una librería de RASTER (más trabajo para él).
+
+## D-017 — RASTER ONE: un núcleo, varias cáscaras (reemplaza a D-010)
+**Fecha:** 2026-12-03
+**Decisión:** RASTER ONE es la forma de llevar RASTER a cualquier aparato. El núcleo es el mismo para todos (servidor + pantalla + control + panel, en TypeScript/web) y cada plataforma tiene una "cáscara" que lo instala y lo arranca:
+1. **Computador** (Windows primero): programa instalable que arranca el servidor y abre la pantalla completa. Funciona sin internet.
+2. **Android** (proyectores con Android, Android TV, TV box y celulares): app que lleva el servidor adentro y muestra la pantalla; en un celular conectado a un monitor o TV, la imagen va a la pantalla externa y el celular queda como panel del operador. Funciona sin internet.
+3. **Web**: versión publicada en internet para jugar sin instalar nada (necesita internet).
+Todas sirven el control a los celulares por la red local con el mismo QR. Base común: un solo puerto (`pnpm start`) que sirve pantalla, control y panel ya compilados.
+**Por qué:** el dueño aclaró que "no importa si es app nativa, página o TV, ni si son varios archivos: lo importante es que funcione" en proyectores, celulares conectados a monitores y computadores, con o sin internet. Inspiración: Wall War (Maybros Studio), juego de proyección que se instala en el teléfono. Reemplaza a D-010 ("app nativa sin envoltorios web"): se permite mostrar el núcleo web dentro de la app.
+**Alternativas que se descartaron:** reescribir todo en Kotlin para Android (dos códigos que mantener); solo versión web (no funciona sin internet en un proyector).
