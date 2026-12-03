@@ -459,7 +459,8 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Se limpiaron del CSS 37 reglas del fondo viejo.
 **Qué se probó y cómo salió:**
 - `pnpm lint` y `pnpm test` (95) en verde. Capturas del afiche y del lobby revisadas: el logo, el QR y el código de sala se leen bien encima del muro.
-- Se apagó el `pnpm dev` de fondo para que la app tome el 3001 (el permiso del firewall de la red local es para 3001).
+- Se apagó el `pnpm dev` de fondo para que la app tome el 3001 (el permiso del firewall de la red local es para 3001). Ojo: en Windows, detener `pnpm dev` deja vivos sus procesos hijos (servidor, Vite); hubo que cerrarlos por número de proceso.
+- Prueba de la app empaquetada con el 3001 ocupado (por esos procesos que quedaron): RASTER arrancó en el 3002, sirvió la pantalla y la ventana se conectó a los 6 s (`.tmp/tools/port-test.mjs`). Ejecutables nuevos en `dist/desktop/` (08:24 y 08:26).
 **Problemas o cosas raras:**
 - Si el 3001 está ocupado y la app usa otro puerto, Windows pide permiso de red para RASTER la primera vez: hay que aceptar en "Redes privadas" para que entren los celulares.
 **Decisiones tomadas:**
