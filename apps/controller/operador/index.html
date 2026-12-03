@@ -9,18 +9,18 @@
   <title>RASTER — Operador</title>
   <link rel="icon" id="favicon">
 </head>
-<body>
+<body class="grid-bg">
   <!-- 1. Entrar con la clave (la muestra la consola del computador) -->
   <form class="gate" id="view-key" autocomplete="off" novalidate hidden>
     <img class="gate-logo" id="logo" alt="RASTER">
     <p class="eyebrow">Panel del operador</p>
-    <h1 class="gate-title">Tú manejas la noche</h1>
+    <h1 class="gate-title rgb-text">Tú manejas la noche</h1>
     <label class="field">
       <span>Clave</span>
       <input id="key" inputmode="text" autocapitalize="characters" maxlength="12" spellcheck="false" placeholder="K7Q2MX">
     </label>
     <p class="help">Aparece en la consola del computador al correr <code>pnpm dev</code>, junto a un QR.</p>
-    <button type="submit" class="btn btn-play" id="enter">Entrar</button>
+    <button type="submit" class="btn btn-play arcade" id="enter">Entrar</button>
     <p class="message" id="key-message" role="alert"></p>
   </form>
 
@@ -36,7 +36,7 @@
       <span class="conn" id="conn" role="status"><i></i><span>Conectando</span></span>
     </header>
 
-    <section class="now" id="now" aria-live="polite">
+    <section class="now hud" id="now" aria-live="polite">
       <p class="eyebrow" id="now-eyebrow">Ahora</p>
       <h1 class="now-title" id="now-title" data-testid="op-title">Sala de espera</h1>
       <p class="now-sub" id="now-sub"></p>
@@ -44,7 +44,7 @@
     </section>
 
     <section class="actions">
-      <button type="button" class="btn btn-play" id="act-play" data-testid="op-play">Jugar Estela</button>
+      <button type="button" class="btn btn-play arcade" id="act-play" data-testid="op-play">Jugar Estela</button>
       <p class="help" id="play-help"></p>
       <button type="button" class="btn btn-pause" id="act-pause" hidden>Pausar</button>
       <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>

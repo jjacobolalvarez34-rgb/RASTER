@@ -8,7 +8,7 @@
   <title>RASTER — Control</title>
   <link rel="icon" id="favicon">
 </head>
-<body>
+<body class="grid-bg">
   <!-- 1. Entrar: código de sala (si no vino en el QR) y nombre -->
   <form class="view join" id="view-join" autocomplete="off" novalidate>
     <img class="join-logo" id="logo" alt="RASTER">
@@ -25,7 +25,7 @@
       <input id="name" name="name" maxlength="14" spellcheck="false" enterkeyhint="go" placeholder="Mesa 4">
     </label>
     <button type="button" class="btn-secondary" id="random-name">Nombre al azar</button>
-    <button type="submit" class="btn-primary" id="play">Jugar</button>
+    <button type="submit" class="btn-primary arcade" id="play">Jugar</button>
     <p class="message" id="join-message" role="alert"></p>
   </form>
 
@@ -43,12 +43,12 @@
     <!-- Horizontal, dos pulgares: izquierda/derecha bajo el pulgar izquierdo, arriba/abajo bajo el derecho. -->
     <div class="controls" role="group" aria-label="Flechas">
       <div class="cluster cluster-lr">
-        <button class="dir" data-action="left" aria-label="Izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 16 4v16z"/></svg></button>
-        <button class="dir" data-action="right" aria-label="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12 8 4v16z"/></svg></button>
+        <button class="dir arcade" data-action="left" aria-label="Izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 16 4v16z"/></svg></button>
+        <button class="dir arcade" data-action="right" aria-label="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12 8 4v16z"/></svg></button>
       </div>
       <div class="cluster cluster-ud">
-        <button class="dir" data-action="up" aria-label="Arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 16h16z"/></svg></button>
-        <button class="dir" data-action="down" aria-label="Abajo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
+        <button class="dir arcade" data-action="up" aria-label="Arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 16h16z"/></svg></button>
+        <button class="dir arcade" data-action="down" aria-label="Abajo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
       </div>
     </div>
   </section>
@@ -70,6 +70,7 @@
     <button type="button" class="btn-primary" id="overlay-action" hidden>Volver a entrar</button>
   </div>
 
+  <div class="phone-crt" aria-hidden="true"></div>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>

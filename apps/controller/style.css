@@ -1,5 +1,6 @@
 /* Control en el celular: una mano, de noche, mirando la pared (DISENO.md). */
 @import '../../docs/marca/tokens.css';
+@import '../../packages/brand/retro.css';
 
 :root {
   --team: var(--raster-white);
@@ -361,4 +362,79 @@ button {
 
 .pad.has-note .pad-state {
   font-size: 18px;
+}
+
+/* ═══ Retro-moderno (D-015) ══════════════════════════════════════════════ */
+
+body.grid-bg {
+  background-color: var(--raster-black);
+}
+
+/* Líneas de monitor viejo, muy suaves en el celular (no deben cansar la vista). */
+.phone-crt {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 4px);
+}
+
+.join-logo {
+  mix-blend-mode: screen;
+}
+
+.tables-label,
+.field > span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}
+
+/* Teclas de mesa como teclas de arcade. */
+.table {
+  --arcade-depth: 4px;
+  color: var(--raster-white);
+}
+
+.table[aria-pressed='true'] {
+  color: var(--raster-black);
+}
+
+/* Botón JUGAR: arcade grande, rojo PLAY, con texto RGB. */
+.btn-primary.arcade {
+  --arcade-depth: 8px;
+  color: var(--raster-black);
+  box-shadow: 0 8px 0 0 #8a1830;
+  letter-spacing: 0.04em;
+}
+
+.btn-primary.arcade:active {
+  box-shadow: 0 0 0 0 transparent;
+}
+
+/* Botones del control: arcade, con sombra dura del color del equipo. */
+.dir.arcade {
+  --arcade-depth: 7px;
+  box-shadow: 0 7px 0 0 color-mix(in srgb, var(--team) 40%, var(--raster-black));
+}
+
+.dir.arcade.is-pressed {
+  box-shadow: 0 0 0 0 transparent;
+}
+
+.dir svg {
+  filter: drop-shadow(-2px 0 0 rgb(255 45 85 / 0.6)) drop-shadow(2px 0 0 rgb(46 107 255 / 0.6));
+}
+
+.dir.is-pressed svg {
+  filter: none;
+}
+
+/* Nombre del jugador con RGB, como en el arcade. */
+.pad-me #pad-name {
+  text-shadow:
+    -1px 0 rgb(255 45 85 / 0.7),
+    1px 0 rgb(46 107 255 / 0.7);
 }

@@ -93,7 +93,7 @@ const tables = $('tables');
 for (let n = 1; n <= 12; n++) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'table';
+  b.className = 'table arcade';
   b.textContent = String(n);
   b.setAttribute('aria-label', `Mesa ${n}`);
   b.addEventListener('click', () => {

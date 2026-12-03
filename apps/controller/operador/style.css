@@ -1,6 +1,7 @@
 /* Panel del operador: tu celular, en el bar, rápido (DISENO.md). Estética RASTER:
    negro, Unbounded para títulos, IBM Plex Mono para todo lo demás, rojo = PLAY. */
 @import '../../../docs/marca/tokens.css';
+@import '../../../packages/brand/retro.css';
 
 :root {
   color-scheme: dark;
@@ -667,4 +668,97 @@ code {
 
 .calib-nudge {
   margin-top: 6px;
+}
+
+/* ═══ Retro-moderno (D-015) ══════════════════════════════════════════════ */
+
+body.grid-bg {
+  background-color: var(--raster-black);
+}
+
+.top {
+  background: rgb(0 0 0 / 0.92);
+}
+
+.top-logo {
+  mix-blend-mode: screen;
+}
+
+/* "En línea" que late, como el LED de una consola. */
+.conn.is-on i {
+  box-shadow: 0 0 0 0 rgb(0 255 133 / 0.6);
+  animation: led 1.8s ease-out infinite;
+}
+
+@keyframes led {
+  70% {
+    box-shadow: 0 0 0 7px rgb(0 255 133 / 0);
+  }
+}
+
+/* "Ahora" con marco HUD de esquinas (el color sigue al estado). */
+.now.hud {
+  --hud-c: var(--raster-red);
+  --hud-s: 18px;
+  --hud-w: 3px;
+  background-color: var(--raster-surface);
+}
+
+.now.is-lobby.hud {
+  --hud-c: var(--raster-green);
+}
+
+.now.is-paused.hud {
+  --hud-c: var(--raster-white);
+}
+
+.now-title {
+  text-shadow:
+    -0.03em 0 rgb(255 45 85 / 0.7),
+    0.03em 0 rgb(46 107 255 / 0.7);
+}
+
+/* Botón principal de arcade, con sombra dura. */
+.btn-play.arcade {
+  --arcade-depth: 7px;
+  box-shadow: 0 7px 0 0 #8a1830;
+}
+
+.btn-play.arcade:active {
+  box-shadow: 0 0 0 0 transparent;
+}
+
+.btn-play:disabled {
+  opacity: 1;
+  background: var(--raster-surface);
+  color: var(--raster-gray);
+  box-shadow: none;
+  border: 2px dashed var(--raster-line);
+}
+
+/* La barra de rondas como "energía" segmentada. */
+.rounds i.is-now {
+  animation: blink 1.1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conn.is-on i,
+  .rounds i.is-now {
+    animation: none;
+  }
+}
+
+/* El fondo de la tarjeta tapaba el marco HUD: se declaran juntos. */
+.now.hud {
+  border-left-width: 1px;
+  background:
+    linear-gradient(var(--hud-c), var(--hud-c)) top left / var(--hud-s) var(--hud-w) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) top left / var(--hud-w) var(--hud-s) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) top right / var(--hud-s) var(--hud-w) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) top right / var(--hud-w) var(--hud-s) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom left / var(--hud-s) var(--hud-w) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom left / var(--hud-w) var(--hud-s) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-s) var(--hud-w) no-repeat,
+    linear-gradient(var(--hud-c), var(--hud-c)) bottom right / var(--hud-w) var(--hud-s) no-repeat,
+    var(--raster-surface);
 }
