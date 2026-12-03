@@ -412,3 +412,16 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna (falta la del dueño sobre la app nativa, D-010).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Lo que elija el dueño de `docs/PENDIENTES.md`; si no elige, seguir en orden: landing nueva, 3b varias caras, 3c, Etapa 4.
+
+## 2026-12-03 — Sin emojis
+**Etapa:** 3
+**Qué se hizo:**
+- El usuario notó emojis en la lista de pendientes y en el roadmap (no se venían usando; DISENO.md los prohíbe en la marca). Se reemplazaron por texto: [Claude], [Dueño], [Equipo], [Decidir] en `docs/PENDIENTES.md` y "(cerrada el …)", "(construida el …)" en los títulos del ROADMAP. Regla guardada en la memoria del asistente.
+**Qué se probó y cómo salió:**
+- Búsqueda de emojis en todos los documentos: solo quedan las flechas del diagrama original de ARQUITECTURA (caracteres de dibujo, se dejan).
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Igual que la entrada anterior.

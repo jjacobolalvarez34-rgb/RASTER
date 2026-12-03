@@ -6,7 +6,7 @@ Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si
 
 ---
 
-## Etapa 0 — La conexión ✅ cerrada (2026-12-01)
+## Etapa 0 — La conexión (cerrada el 2026-12-01)
 **Objetivo:** que un celular mueva algo en la pantalla.
 
 - Monorepo, `pnpm dev`, servidor con salas.
@@ -19,7 +19,7 @@ Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si
 
 **Resultado:** pasó. Prueba con celulares reales en la red de la casa: funcionó, ping máximo 56 ms. Simulada (Playwright, 4 controles): latencia toque→pantalla mediana 1 ms, p95 3–5 ms. Ver bitácora del 2026-12-01.
 
-## Etapa 1 — El primer juego: "Estela" ✅ cerrada por decisión (2026-12-02)
+## Etapa 1 — El primer juego: "Estela" (cerrada por decisión el 2026-12-02)
 **Objetivo:** un juego de 2 a 6 mesas que enganche en 3 minutos.
 
 El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (turbo, fantasma, borrón), modos (normal, pareja, fantasmas), pantalla, control y pruebas.
@@ -34,7 +34,7 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 **Resultado:** cerrada por decisión del dueño del producto (D-012). Hecho: lo básico jugable (líneas, curvas, huecos, choques, puntos, rondas, al mejor de 5, marcador, ganador, podio, control de dos botones, vibración), probado por el usuario con celulares.
 **Pendientes de Estela (para retomar cuando se quiera):** poderes (turbo, fantasma, borrón), modos pareja y fantasmas, sonidos, simulador de proyección, prueba con amigos ("piden otra") y mejorar lo visual (el usuario lo encontró sencillo).
 
-## Etapa 2 — Modo bar 🔧 construida (2026-12-03), falta la prueba de 4 horas del usuario
+## Etapa 2 — Modo bar (construida el 2026-12-03; falta la prueba de 4 horas del usuario)
 **Objetivo:** que funcione una noche entera sin que tú estés encima.
 
 - Pantalla de espera con el logo animado y el QR, mientras nadie juega.
@@ -50,7 +50,7 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 
 Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto** (una pared o una caja fotografiada en ángulo): se carga la foto, se arrastran los puntos y se ve el contenido calzar encima. Las pruebas de cierre sí requieren un proyector real (uno barato sirve; anotar cuánto retraso agrega). Ver D-006.
 
-### 3a — Un plano (4 esquinas) 🔧 construida (2026-12-03), falta la prueba con proyector
+### 3a — Un plano (4 esquinas) (construida el 2026-12-03; falta la prueba con proyector)
 - Arrastras cada esquina desde el celular del operador y la imagen se deforma para calzar (homografía, `matrix3d`).
 - Patrón de prueba: cuadrícula, colores y zona segura.
 - Guarda la calibración por lugar.
@@ -59,7 +59,7 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Cómo probarla (usuario):** proyector apuntando en ángulo a una pared → en el computador, pantalla `http://localhost:5173` a pantalla completa → **C** (o "Calibrar" en el panel) → arrastrar las 4 esquinas hasta los bordes de la pared, afinar con las flechas → **Enter**. Medir el tiempo. Sin proyector se puede practicar soltando una foto de una pared sobre la ventana.
 
-### 3b — Varios planos + máscaras 🔧 máscaras hechas (2026-12-03); falta: varios planos
+### 3b — Varios planos + máscaras (máscaras hechas el 2026-12-03; falta: varios planos)
 - Varias zonas, cada una con sus propias 4 esquinas (una homografía por cara): barras de bar, cajas, escenarios, fondo del DJ.
 - Máscaras: todo lo que no es superficie queda en negro (polígonos que el operador dibuja).
 - El contenido sabe en qué cara está cada cosa (una línea puede pasar de una cara a otra).
