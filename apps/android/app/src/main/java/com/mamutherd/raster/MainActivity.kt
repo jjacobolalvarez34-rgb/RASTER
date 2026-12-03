@@ -2,7 +2,11 @@ package com.mamutherd.raster
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlertDialog
+import android.app.ApplicationExitInfo
+import android.os.Build
+import java.io.File
 import android.app.Presentation
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -70,6 +74,83 @@ class MainActivity : Activity() {
         web.setOnLongClickListener { showOperatorAccess(); true }
         hideSystemBars()
 
+        // Si la app se cayó la vez anterior, mostrar por qué antes de volver a arrancar.
+        installCrashRecorder()
+        val previous = previousCrash()
+        if (previous != null) {
+            status.text = "RASTER se cerró la última vez.
+Mándale una foto de esto a soporte.
+
+$previous
+
+Toca la pantalla para intentar de nuevo."
+            status.textSize = 13f
+            status.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            status.setPadding(48, 48, 48, 48)
+            status.isClickable = true
+            status.isFocusable = true
+            status.setOnClickListener {
+                status.setOnClickListener(null)
+                status.textSize = 22f
+                status.gravity = Gravity.CENTER
+                status.text = "RASTER
+
+Arrancando…"
+                bootServer()
+            }
+            status.requestFocus()
+            return
+        }
+        bootServer()
+    }
+
+    /** Guarda en un archivo cualquier error de la app (Kotlin) antes de que Android la cierre. */
+    private fun installCrashRecorder() {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        val file = File(filesDir, "error-app.txt")
+        Thread.setDefaultUncaughtExceptionHandler { thread, err ->
+            runCatching { file.writeText("Hilo " + thread.name + ":
+" + err.stackTraceToString().take(4000)) }
+            previousHandler?.uncaughtException(thread, err)
+        }
+    }
+
+    /** Qué pasó la última vez, si la app terminó mal (null si todo bien). */
+    private fun previousCrash(): String? {
+        val parts = mutableListOf<String>()
+        val appError = File(filesDir, "error-app.txt")
+        if (appError.exists()) {
+            parts += appError.readText()
+            appError.delete()
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            val am = getSystemService(ActivityManager::class.java)
+            val last = am?.getHistoricalProcessExitReasons(packageName, 0, 1)?.firstOrNull()
+            val bad = setOf(
+                ApplicationExitInfo.REASON_CRASH,
+                ApplicationExitInfo.REASON_CRASH_NATIVE,
+                ApplicationExitInfo.REASON_EXIT_SELF,
+                ApplicationExitInfo.REASON_SIGNALED,
+                ApplicationExitInfo.REASON_ANR,
+                ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
+            )
+            val seenFile = File(filesDir, "ultima-salida-vista")
+            val seen = runCatching { seenFile.readText().toLong() }.getOrDefault(0L)
+            if (last != null && last.timestamp > seen && last.reason in bad) {
+                seenFile.writeText(last.timestamp.toString())
+                parts += "Motivo: " + last.reason + " (" + (last.description ?: "sin detalle") + "), estado " + last.status
+            }
+        }
+        if (parts.isEmpty()) return null
+        val node = NodeLog.tail(this)
+        if (node.isNotBlank()) parts += "Servidor (últimas líneas):
+" + node
+        return parts.joinToString("
+
+")
+    }
+
+    private fun bootServer() {
         Thread {
             val port = runCatching { NodeRunner.start(this) }.getOrElse { err ->
                 main.post { status.text = "RASTER\n\nNo pudo arrancar:\n${err.message}" }
@@ -83,7 +164,11 @@ class MainActivity : Activity() {
                     arrange()
                 }
             } else {
-                main.post { status.text = "RASTER\n\nEl servidor no respondió en el puerto $port." }
+                val node = NodeLog.tail(this)
+                main.post {
+                    status.textSize = 13f
+                    status.text = "RASTER\n\nEl servidor no respondió en el puerto $port.\n\n$node"
+                }
             }
         }.start()
     }

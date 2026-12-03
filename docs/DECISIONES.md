@@ -138,3 +138,11 @@ Todas sirven el control a los celulares por la red local con el mismo QR. Base c
 **Por qué:** el dueño pidió un modo online "como parte de la versión paga o suscripción" y que todo quede diseñado como si ya hubiera página web, para "solo publicar y listo". La regla del proyecto exige que se pueda jugar sin internet; por eso lo online va como capa aparte.
 **Alternativas que se descartaron:** Supabase Realtime para la partida (agrega un salto por internet y rompe la meta de < 100 ms); exigir cuenta para jugar (rompe "funciona sin internet").
 **Pendiente del dueño:** crear el proyecto en Supabase y elegir el proveedor de pagos cuando toque construir esta parte.
+
+## D-019 — Cada modo es una experiencia distinta (consola y bar)
+**Fecha:** 2026-12-03
+**Decisión:** RASTER no arranca directo en el afiche del bar. Al abrir la app hay una pantalla de inicio para elegir modo:
+1. **Modo consola / juego** (casa, amigos): catálogo de juegos, cuenta (en línea, D-018), se juega con mandos (Xbox, PlayStation, Nintendo, genéricos, con o sin cable), con teclado y mouse, o con celulares.
+2. **Modo bar / eventos** (lugares): lo que existe hoy: afiche con QR, mesas, panel del operador, torneo, tabla de la noche, calibración.
+Cada modo es específico; no se mezclan sus pantallas. Todas las apps llevan botón para salir.
+**Por qué:** el dueño: "esa es como el modo bar, el modo experiencia de un lugar, mas no un modo consola o juego, donde haya catálogo, cuenta, todo eso".

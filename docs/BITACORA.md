@@ -538,3 +538,27 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Recompilar instaladores (Windows y Android) para que lleven PULSO.
 - Mejoras posibles a PULSO en RASTER (propuestas al dueño): aviso de "cargando" mientras analiza la canción, botón B para la onda, modo reto por mesas con tabla.
 - Landing nueva lista para publicar (D-018).
+
+## 2026-12-03 — Pausa: app de Android que no abre, modos y mandos (sesión cortada)
+**Etapa:** 6 (RASTER ONE)
+**Qué se hizo:**
+- El dueño probó la APK: **la app de Android no abre** (se cierra al arrancar). Sin celular conectado ni emulador no se ve el error. Se agregó diagnóstico (SIN COMPILAR NI PROBAR todavía, la sesión se cortó):
+  - `native-lib.cpp` copia lo que imprime Node a `node.log` (ruta en `RASTER_NODE_LOG`).
+  - `MainActivity.kt`: guarda errores de Kotlin en `error-app.txt`; al abrir, si la vez anterior se cayó (motivos de salida de Android 11+), muestra el motivo y las últimas líneas del servidor, y espera un toque para reintentar. `NodeLog` aparte de `NodeRunner` para leer el registro sin cargar Node.
+  - `server/index.ts`: en producción, los errores no atrapados se anotan y el servidor sigue (en Android, si Node se cierra se cierra la app).
+- Al dueño le encantó el fondo de muro de LED ("guárdate ese estilo"): queda como referencia para pantallas nuevas.
+- Pedidos nuevos del dueño (D-019): pantalla de inicio con modos (consola/juego con catálogo y cuenta; bar/eventos como hoy); mandos con y sin cable (Xbox, PlayStation, Nintendo, genéricos); teclado y mouse que sí funcionen en la app; botón para salir. PULSO por ahora se queda como está (un jugador, sin mejoras).
+- Supabase: el dueño aún no crea correo ni proyecto. Construir el modo en línea como si existiera (tablas, reglas y conexión apagada hasta poner la dirección y la clave) y pasarlo cuando lo cree.
+**Qué se probó y cómo salió:**
+- Nada de lo nuevo: la compilación se interrumpió porque el dueño se llevó el computador (sin internet).
+**Problemas o cosas raras:**
+- La APK actual no abre en el celular del dueño. Causa desconocida.
+**Decisiones tomadas:**
+- D-019 (modos).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+1. `pnpm lint`, `pnpm test`, `pnpm build` y compilar la APK con el diagnóstico (`cd apps/android && GRADLE_USER_HOME=D:/.gradle ./gradlew.bat assembleDebug`, JAVA_HOME al JDK 21). Copiar a `dist/android/`.
+2. Mejor aún: que el dueño conecte el celular por USB con depuración activada (Ajustes > Acerca del teléfono > tocar 7 veces "Número de compilación"; luego Opciones de desarrollador > Depuración USB) y correr `D:/Android/sdk/platform-tools/adb.exe logcat -s RASTER-node AndroidRuntime DEBUG` para ver el error exacto.
+3. D-019: pantalla de inicio con modos; modo consola con catálogo, mandos (API de gamepad del navegador), teclado y mouse; botón salir en escritorio y Android.
+4. Modo en línea con Supabase preparado y apagado (D-018).
+5. Landing lista para publicar.
+- **Pendiente del usuario:** cuando vuelva con internet, conectar el celular por USB (paso 2) o volver a probar la APK nueva y mandar foto de lo que muestre.

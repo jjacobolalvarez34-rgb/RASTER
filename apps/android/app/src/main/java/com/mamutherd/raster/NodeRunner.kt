@@ -50,6 +50,7 @@ object NodeRunner {
         setEnv("RASTER_PROD", "1")
         setEnv("RASTER_PUBLIC_DIR", File(rasterDir, "public").absolutePath)
         setEnv("RASTER_DATA_DIR", dataDir.absolutePath)
+        setEnv("RASTER_NODE_LOG", NodeLog.file(app).absolutePath)
         host?.let { setEnv("RASTER_HOST", it) }
 
         val script = File(rasterDir, "server.mjs").absolutePath
@@ -122,4 +123,15 @@ object NodeRunner {
             s
         }?.second?.hostAddress
     }
+}
+
+/** Registro de Node, aparte de NodeRunner para poder leerlo sin cargar Node. */
+object NodeLog {
+    /** Archivo donde queda lo que imprime Node (lo escribe native-lib.cpp). */
+    fun file(context: Context): File = File(context.filesDir, "node.log")
+
+    /** Últimas líneas de lo que imprimió Node (para mostrar si algo falla). */
+    fun tail(context: Context, lines: Int = 25): String =
+        runCatching { file(context).readLines().takeLast(lines).joinToString("
+") }.getOrDefault("")
 }

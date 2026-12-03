@@ -18,6 +18,8 @@ namespace {
 
 const char *kTag = "RASTER-node";
 int pipeOut[2];
+// Copia de lo que imprime Node en un archivo (ruta en RASTER_NODE_LOG), para mostrarlo si algo falla.
+FILE *logFile = nullptr;
 int pipeErr[2];
 pthread_t threadOut;
 pthread_t threadErr;
@@ -31,11 +33,16 @@ void *forward(void *arg) {
     if (buf[n - 1] == '\n') --n;
     buf[n] = 0;
     __android_log_write(priority, kTag, buf);
+    if (logFile) {
+      fprintf(logFile, "%s\n", buf);
+      fflush(logFile);
+    }
   }
   return nullptr;
 }
 
 void redirectOutput() {
+  if (const char *path = getenv("RASTER_NODE_LOG")) logFile = fopen(path, "w");
   setvbuf(stdout, nullptr, _IOLBF, 0);
   setvbuf(stderr, nullptr, _IONBF, 0);
   pipe(pipeOut);

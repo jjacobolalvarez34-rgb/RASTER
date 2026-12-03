@@ -57,6 +57,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** Carpeta con lo compilado (public/screen, public/c). Solo existe en producción. */
 const PUBLIC_DIR = process.env.RASTER_PUBLIC_DIR ?? join(HERE, 'public');
 const PROD = process.env.RASTER_PROD === '1' || existsSync(join(PUBLIC_DIR, 'screen', 'index.html'));
+// En producción (bar, apps de escritorio y Android) un error inesperado se anota y RASTER sigue:
+// dentro de la app de Android, si Node se cierra se cierra la app entera.
+if (PROD) {
+  process.on('uncaughtException', (err) => console.error('Error no atrapado (RASTER sigue):', err));
+  process.on('unhandledRejection', (err) => console.error('Promesa rechazada (RASTER sigue):', err));
+}
 /** Datos que deben sobrevivir: clave del operador, tabla de la noche, lugares. */
 const DATA_DIR = process.env.RASTER_DATA_DIR ?? join(HERE, '..', '.raster');
 const mounts: StaticMount[] = [
