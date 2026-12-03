@@ -522,3 +522,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Landing nueva lista para publicar (D-018).
 - **Pendiente del usuario:** que el amigo revise la rama `raster` de ballmusic (y la una a `main` si le gusta) y confirme que PULSO puede ir dentro de RASTER. Sigue pendiente probar la APK en el celular.
+
+## 2026-12-03 — PULSO dentro de RASTER
+**Etapa:** 6 (juegos invitados, D-016)
+**Qué se hizo:**
+- El dueño confirmó que el autor de PULSO dio permiso (por eso lo hizo colaborador). Se copió el build de la rama `raster` de ballmusic a `apps/screen/public/invitados/pulso/`: ya aparece en el panel del operador y va en los próximos instaladores.
+- El dueño preguntó si el RASTER de celular necesita proyector: no. Sirve solo (la pantalla del celular hace de pared, para probar), con un televisor por cable USB-C a HDMI (la pared en el televisor y el panel en el celular) o duplicando la pantalla al televisor sin cable. Lo obligatorio es que todos estén en la misma wifi (o en la zona wifi que comparta el celular de RASTER).
+**Qué se probó y cómo salió:**
+- `pnpm test` (95) en verde. PULSO ya se había probado dentro de RASTER en la entrada anterior.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Recompilar instaladores (Windows y Android) para que lleven PULSO.
+- Mejoras posibles a PULSO en RASTER (propuestas al dueño): aviso de "cargando" mientras analiza la canción, botón B para la onda, modo reto por mesas con tabla.
+- Landing nueva lista para publicar (D-018).

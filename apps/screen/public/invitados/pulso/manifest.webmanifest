@@ -1,0 +1,20 @@
+{
+  "name": "PULSO — la letra es el mapa",
+  "short_name": "PULSO",
+  "description": "Juego musical de plataformas en el navegador: las letras son el mapa.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

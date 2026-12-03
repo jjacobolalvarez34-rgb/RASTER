@@ -46,7 +46,7 @@ Botones (en `raster.json` de esa rama):
 
 Probado (2026-12-03) en producción: el operador lo lanza, se abre en la pared sin ayuda, el celular mueve el menú y "Saltar" empieza la canción (tarda unos 10 s porque PULSO analiza la música primero). Sin errores. Prueba: `.tmp/tools/pulso-check.mjs`.
 
-Para sumarlo a RASTER: en la rama `raster` de ballmusic, `npm run build`, y copiar `public/*` a `apps/screen/public/invitados/pulso/`. **No se ha copiado al repo de RASTER todavía**: falta que el autor confirme que se puede incluir en los instaladores.
+**Incluido en RASTER (2026-12-03), con permiso del autor**, en `apps/screen/public/invitados/pulso/`. Para actualizarlo: en la rama `raster` de ballmusic, `npm run build`, y copiar `public/*` a esa carpeta.
 
 Notas:
 - Es de una persona: en un bar sirve como "reto" por turnos.
