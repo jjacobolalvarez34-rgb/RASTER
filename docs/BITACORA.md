@@ -398,3 +398,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 3b, varios planos: mostrar distintas partes del contenido en varias caras (barra, caja, fondo del DJ), cada una con sus 4 esquinas. Diseño a resolver: el contenido es DOM + un lienzo de PixiJS; habrá que repetir el escenario por cara (o espejar el lienzo) sin duplicar la lógica.
 - Pendientes del usuario: los de la entrada anterior.
+
+## 2026-12-03 — Lista completa de pendientes
+**Etapa:** 3
+**Qué se hizo:**
+- El usuario pidió ver todo lo que falta (etapas 4 a 8, RASTER ONE, app). Nuevo `docs/PENDIENTES.md` con todo, por etapa, marcando qué puede hacer Claude solo, qué debe probar el dueño, qué necesita equipo y qué necesita una decisión.
+- Al usuario **no le gustó la landing** (estructura clásica, fondo vacío, pocos efectos): queda anotado rehacerla como experiencia inmersiva.
+**Qué se probó y cómo salió:**
+- Nada (documentación).
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna (falta la del dueño sobre la app nativa, D-010).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Lo que elija el dueño de `docs/PENDIENTES.md`; si no elige, seguir en orden: landing nueva, 3b varias caras, 3c, Etapa 4.
