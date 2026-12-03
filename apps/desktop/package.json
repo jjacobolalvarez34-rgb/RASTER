@@ -1,0 +1,58 @@
+{
+  "name": "@raster/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RASTER ONE para computador: arranca el servidor y abre la pantalla.",
+  "main": "main.mjs",
+  "type": "module",
+  "scripts": {
+    "app": "electron .",
+    "pack:dir": "electron-builder --dir",
+    "pack": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Mamut Herd",
+  "build": {
+    "appId": "com.mamutherd.raster",
+    "productName": "RASTER",
+    "copyright": "Mamut Herd",
+    "directories": {
+      "output": "../../dist/desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.mjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../dist/raster",
+        "to": "raster",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "RASTER-${version}-instalador.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "RASTER"
+    },
+    "portable": {
+      "artifactName": "RASTER-${version}-portable.${ext}"
+    }
+  }
+}

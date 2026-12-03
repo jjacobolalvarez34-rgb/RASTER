@@ -89,12 +89,16 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Prueba de cierre:** el bar quiere repetir.
 
-## Etapa 6 — RASTER ONE (después del piloto)
-**Objetivo:** que el sistema se instale sin ti.
+## Etapa 6 — RASTER ONE (adelantada por pedido del dueño, en curso)
+**Objetivo:** que el sistema se instale sin ti, con o sin internet, en cualquier aparato. Ver D-017.
 
-- Opción A: mini PC que arranca directo en RASTER (modo kiosco).
-- Opción B: **app nativa** para proyectores y televisores con Android (no Capacitor ni envoltorios web). Ver D-010: antes de empezar esta etapa hay que definir cómo comparte la lógica con el servidor en TypeScript.
+- [hecho] Núcleo de producción: `pnpm build` deja todo en `dist/raster/` (servidor en un archivo + pantalla + control), un solo puerto. `pnpm start` lo corre con Node 18 o más nuevo.
+- [hecho] Computador (Windows): app de escritorio (`apps/desktop`, Electron). Arranca el servidor adentro y abre la pantalla a pantalla completa; con proyector como segundo monitor, la pantalla va al proyector y el panel del operador queda en la laptop. Ejecutables en `dist/desktop/` (portable e instalador).
+- [pendiente] Android (proyector Android, o celular conectado a un televisor): app Kotlin que corre el mismo servidor (nodejs-mobile) y muestra la pantalla; en el celular, la pantalla sale por el televisor (Presentation) y el celular queda como panel.
+- [pendiente] Versión web (nube) para jugar sin instalar nada.
 - Segundo y tercer juego.
+
+**Prueba de cierre:** instalar RASTER en un computador y en un aparato Android sin ayuda, sin internet, y jugar una partida con 4 celulares.
 
 ## Etapa 7 — Mapping 3D (para fachadas y marcas)
 **Objetivo:** proyectar sobre objetos y fachadas con un modelo 3D, como en los shows grandes.

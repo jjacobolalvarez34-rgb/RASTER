@@ -425,3 +425,27 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Igual que la entrada anterior.
+
+## 2026-12-03 — RASTER ONE: núcleo de producción, app de Windows y fondo nuevo
+**Etapa:** 6 (RASTER ONE, adelantada por pedido del dueño; la 3 sigue con pendientes)
+**Qué se hizo:**
+- El dueño aclaró RASTER ONE: instalable y jugable en todas partes, con o sin internet (proyector Android, celular conectado a un televisor, computador y web). Decisión D-017 (un núcleo, una cáscara por plataforma; reemplaza a D-010).
+- Núcleo de producción: `pnpm build` deja todo en `dist/raster/` (servidor en un solo archivo con esbuild para Node 18, pantalla en `/`, control en `/c/`, panel en `/c/operador/`), un solo puerto. `pnpm start` lo corre. Servidor de archivos propio (`server/static.ts`, con pruebas: no deja salir de la carpeta).
+- App de Windows (`apps/desktop`, Electron): arranca el servidor adentro, abre la pantalla a pantalla completa en el proyector (segundo monitor) y el panel del operador en la laptop. F11 pantalla completa, Ctrl+Q salir. Datos en la carpeta de usuario del sistema. Ejecutables en `dist/desktop/`: `RASTER-0.1.0-portable.exe` (se abre sin instalar) y el instalador.
+- Fondo de la pantalla rehecho a pedido del dueño ("me gusta, pero está muy quemado, métele más diseño"): cielo de puntos que deriva, haz de proyector que titila con polvo flotando, sol de líneas con fantasma azul corrido y retícula de calibración girando, horizonte-ecualizador en silueta contra el sol, piso opaco con cuadrícula fina y reflejo, línea de horizonte con corrimiento RGB y viñeta. Sombra suave detrás del logo para que se lea sobre el sol. Todo con transform u opacity; en partida sigue apagado.
+**Qué se probó y cómo salió:**
+- Producción en el puerto 8080: QR a `/c/`, control entra, panel abre, juego invitado listado, logo y fuente sin internet, sin errores de página.
+- App de escritorio en el puerto 8090 (para no chocar con `pnpm dev`): la ventana muestra el afiche y el QR apunta a `192.168.1.34:8090/c`.
+- `pnpm lint` y `pnpm test` (95) en verde. Capturas del afiche y del lobby con el fondo nuevo revisadas (`.tmp/shots/retro-espera.png`, `retro-lobby.png`).
+- E2E no se corrió después de los cambios de producción (el modo desarrollo no cambió; queda para `/verificar`).
+**Problemas o cosas raras:**
+- El commit f84e3fd (el núcleo de producción) salió con el mensaje equivocado "Quitar emojis de pendientes y roadmap": el archivo del mensaje no se reescribió. No se corrigió para no forzar el push. Desde ahora cada commit usa un archivo de mensaje nuevo.
+- Electron no bajó su binario al instalar (pnpm bloquea scripts): se corrió su instalador a mano con las cachés en D. electron-builder empaqueta Electron 45 aunque el proyecto tenga 44 instalado (baja el suyo, también en D).
+- El nombre del instalador no aceptaba `${target}`: se cambió a `RASTER-<versión>-instalador.exe`.
+- El ejecutable no está firmado: Windows SmartScreen puede avisar "aplicación no reconocida" (Más información, Ejecutar de todas formas).
+**Decisiones tomadas:**
+- D-017 (ver DECISIONES).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- App de Android (Kotlin + nodejs-mobile + WebView + Presentation), compilada con el SDK en `D:/Android/sdk` y Gradle con su caché en D.
+- Luego: versión web, landing nueva, 3b varias caras.
+- **Pendiente del usuario:** abrir `dist/desktop/RASTER-0.1.0-portable.exe` en el computador (con `pnpm dev` apagado, usa el puerto 3001), escanear el QR con el celular y jugar. Si tiene proyector o un segundo monitor: conectarlo antes de abrir RASTER y ver que la pantalla salga ahí y el panel quede en la laptop. Mirar el fondo nuevo y decir si ya no está "quemado".

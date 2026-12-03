@@ -36,6 +36,24 @@ $<HTMLImageElement>('logo').src = glitchLogoUrl();
 void playIntro(); // al entrar, siempre (D-013)
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
+// Horizonte-ecualizador del fondo: barras con alturas y ritmos fijos (pseudoaleatorios,
+// iguales en cada arranque). Solo transform: no pesa en la latencia.
+{
+  const eq = $('fx-eq');
+  const caps = ['var(--raster-red)', 'var(--raster-blue)', 'var(--raster-green)', 'var(--raster-magenta)'];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 48; i++) {
+    const bar = document.createElement('i');
+    const fromCenter = Math.abs(i - 23.5) / 23.5; // más altas al centro, detrás del sol
+    bar.style.height = `${Math.round(40 + (1 - fromCenter) * 120 + rnd() * 70)}px`;
+    bar.style.animationDuration = `${(1.6 + rnd() * 2.4).toFixed(2)}s`;
+    bar.style.animationDelay = `-${(rnd() * 4).toFixed(2)}s`;
+    bar.style.setProperty('--cap', caps[i % caps.length] ?? 'var(--raster-red)');
+    eq.append(bar);
+  }
+}
+
 // ─── Ganchos para pruebas y medición de latencia (tests/e2e) ────────────────
 interface VelocityChange {
   playerId: string;
