@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isValidQuad, type CalibrationState, type NormQuad } from '@raster/shared';
+import { isValidQuad, type CalibrationState, type NormPoint, type NormQuad } from '@raster/shared';
 
 /** Nombre de archivo seguro para el lugar: minúsculas, números y guiones. */
 export function venueSlug(name: string): string {
@@ -31,6 +31,24 @@ export function isValidCorners(value: unknown): value is NormQuad {
   return isValidQuad(value as NormQuad);
 }
 
+export const MAX_MASKS = 16;
+export const MAX_MASK_POINTS = 32;
+
+/** ¿Son máscaras válidas? Hasta 16 polígonos de 3 a 32 puntos, cerca de la ventana. */
+export function isValidMasks(value: unknown): value is NormPoint[][] {
+  if (!Array.isArray(value) || value.length > MAX_MASKS) return false;
+  return value.every(
+    (poly) =>
+      Array.isArray(poly) &&
+      poly.length >= 3 &&
+      poly.length <= MAX_MASK_POINTS &&
+      poly.every((p) => {
+        const { x, y } = (p ?? {}) as { x: unknown; y: unknown };
+        return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) && x >= -0.5 && x <= 1.5 && y >= -0.5 && y <= 1.5;
+      }),
+  );
+}
+
 export class CalibrationStore {
   private state: CalibrationState;
 
@@ -39,7 +57,7 @@ export class CalibrationStore {
     private dir: string | null,
     venue = 'principal',
   ) {
-    this.state = { venue, corners: null, pattern: false, editing: false, effects: true };
+    this.state = { venue, corners: null, pattern: false, editing: false, effects: true, masks: [] };
     this.load();
   }
 
@@ -51,7 +69,8 @@ export class CalibrationStore {
     const file = this.file();
     if (!file || !existsSync(file)) return;
     try {
-      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown; effects?: unknown };
+      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown; effects?: unknown; masks?: unknown };
+      if (isValidMasks(saved.masks)) this.state.masks = saved.masks;
       if (isValidCorners(saved.corners)) this.state.corners = saved.corners;
       if (typeof saved.effects === 'boolean') this.state.effects = saved.effects;
     } catch {
@@ -66,7 +85,13 @@ export class CalibrationStore {
     writeFileSync(
       file,
       JSON.stringify(
-        { venue: this.state.venue, corners: this.state.corners, effects: this.state.effects, savedAt: new Date().toISOString() },
+        {
+          venue: this.state.venue,
+          corners: this.state.corners,
+          effects: this.state.effects,
+          masks: this.state.masks,
+          savedAt: new Date().toISOString(),
+        },
         null,
         2,
       ),
@@ -88,6 +113,14 @@ export class CalibrationStore {
   reset(): void {
     this.state.corners = null;
     this.save();
+  }
+
+  /** Reemplaza las máscaras. Devuelve false (y no cambia nada) si no son válidas. */
+  setMasks(masks: unknown): boolean {
+    if (!isValidMasks(masks)) return false;
+    this.state.masks = masks.map((poly) => poly.map(({ x, y }) => ({ x: round(x), y: round(y) })));
+    this.save();
+    return true;
   }
 
   setEffects(on: boolean): void {

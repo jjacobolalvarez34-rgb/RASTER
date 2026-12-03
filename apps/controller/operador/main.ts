@@ -455,6 +455,11 @@ function renderCalib(): void {
   edit.setAttribute('aria-pressed', String(calib.editing));
   edit.textContent = calib.editing ? 'Listo' : 'Calibrar';
   pattern.setAttribute('aria-pressed', String(calib.pattern));
+  const n = calib.masks.length;
+  $('mask-status').textContent = n
+    ? `${n} ${n === 1 ? 'máscara tapa' : 'máscaras tapan'} lo que no es superficie.`
+    : 'Sin máscaras. Se dibujan en el computador: modo Calibrar + tecla M.';
+  $('mask-clear').hidden = n === 0;
   const fx = $<HTMLButtonElement>('fx-toggle');
   fx.setAttribute('aria-pressed', String(calib.effects));
   fx.textContent = calib.effects ? 'Efectos retro: encendidos' : 'Efectos retro: apagados';
@@ -482,6 +487,11 @@ socket.on('calibration:state', (state) => {
 $('calib-edit').addEventListener('click', () => socket.emit('calibration:edit', !calib?.editing));
 $('calib-pattern').addEventListener('click', () => socket.emit('calibration:pattern', !calib?.pattern));
 $('fx-toggle').addEventListener('click', () => socket.emit('calibration:effects', !calib?.effects));
+$('mask-clear').addEventListener('click', () =>
+  confirmSheet('¿Borrar las máscaras?', 'Vuelve a verse toda la imagen, también donde no hay superficie.', 'Borrar', () =>
+    socket.emit('calibration:masks', []),
+  ),
+);
 $('calib-reset').addEventListener('click', () =>
   confirmSheet('¿Volver a cero la calibración?', 'La imagen vuelve a ocupar la pantalla tal cual, sin deformar.', 'Volver a cero', () =>
     socket.emit('calibration:reset'),

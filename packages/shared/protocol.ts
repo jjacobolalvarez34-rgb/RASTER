@@ -102,6 +102,7 @@ export interface ClientToServerEvents {
   'calibration:edit': (on: boolean) => void;
   'calibration:reset': () => void;
   'calibration:effects': (on: boolean) => void;
+  'calibration:masks': (masks: NormPoint[][]) => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
   /** Lanza un juego invitado en la sala. */
@@ -304,6 +305,8 @@ export interface CalibrationState {
   editing: boolean;
   /** Efectos retro de fondo (D-015). Se apagan en computadores lentos; se guarda por lugar. */
   effects: boolean;
+  /** Máscaras (Etapa 3b): polígonos en negro, en coordenadas de la ventana (0–1). Tapan lo que no es superficie. */
+  masks: NormPoint[][];
 }
 
 // ─── Juegos invitados (D-016) ───────────────────────────────────────────────

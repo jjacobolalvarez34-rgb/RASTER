@@ -381,3 +381,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del usuario: probar 3a con proyector (pasos en ROADMAP), prueba de 4 horas de la Etapa 2, conseguir los archivos de PULSO (ver `docs/juegos/INVITADOS.md`) y el contacto real para la landing.
 - Para Claude: Etapa 3b (varios planos + máscaras).
+
+## 2026-12-03 — Etapa 3b: máscaras
+**Etapa:** 3 (3b, primera parte)
+**Qué se hizo:**
+- Máscaras: polígonos negros por encima de todo lo proyectado (tapan puertas, ventanas, cuadros: lo que no es superficie). Se guardan por lugar con la calibración (`masks` en `.raster/lugares/<lugar>.json`, hasta 16 de 3 a 32 puntos, validadas).
+- Pantalla: en modo calibrar, **M** dibuja una máscara (clic en cada punto, Enter la cierra, Retroceso borra el último punto o la última máscara, Esc cancela); al calibrar se ven con contorno rojo; fuera de calibrar, negras.
+- Panel: cuántas máscaras hay y "Borrar máscaras" (con confirmación).
+**Qué se probó y cómo salió:**
+- `pnpm test` (7 de calibración, 2 nuevas de máscaras) y `pnpm lint` en verde. E2E de máscaras en verde (dibujar, tapar, guardar, otra pantalla la recibe, borrar desde el panel).
+- Arreglos por la prueba: un clic sobre el cuadro de ayuda no contaba como punto (ahora la ayuda deja pasar los clics); la prueba parte con el modo calibrar apagado (es compartido por lugar).
+**Problemas o cosas raras:**
+- Ninguno nuevo.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 3b, varios planos: mostrar distintas partes del contenido en varias caras (barra, caja, fondo del DJ), cada una con sus 4 esquinas. Diseño a resolver: el contenido es DOM + un lienzo de PixiJS; habrá que repetir el escenario por cara (o espejar el lienzo) sin duplicar la lógica.
+- Pendientes del usuario: los de la entrada anterior.

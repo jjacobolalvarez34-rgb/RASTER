@@ -6,7 +6,7 @@
 // En modo calibrar se ven 4 manijas para arrastrar con el mouse, y el patrón de prueba.
 // Para practicar sin proyector (D-006): soltar una foto de una pared sobre la ventana.
 
-import { cssMatrix3d, type CalibrationState, type NormQuad, type Quad } from '@raster/shared';
+import { cssMatrix3d, type CalibrationState, type NormPoint, type NormQuad, type Quad } from '@raster/shared';
 
 const W = 1920;
 const H = 1080;
@@ -18,12 +18,17 @@ export interface OutputCallbacks {
   onCorners(corners: NormQuad): void;
   onEdit(on: boolean): void;
   onReset(): void;
+  /** Las máscaras cambiaron desde esta pantalla. */
+  onMasks(masks: NormPoint[][]): void;
   /** El escenario cambió de tamaño en la ventana (para dibujar a la resolución real). */
   onScale(scale: number): void;
 }
 
 export class OutputLayer {
-  private state: CalibrationState = { venue: '', corners: null, pattern: false, editing: false, effects: true };
+  private state: CalibrationState = { venue: '', corners: null, pattern: false, editing: false, effects: true, masks: [] };
+  /** Máscara que se está dibujando (null = no se está dibujando). */
+  private draft: NormPoint[] | null = null;
+  private maskSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   /** Esquinas mientras se arrastran (antes de que el servidor las confirme). */
   private live: NormQuad | null = null;
   private selected = 0;
@@ -58,7 +63,17 @@ export class OutputLayer {
     this.help.innerHTML =
       '<b>Calibrar</b> · arrastra las 4 esquinas hasta los bordes de la pared<br>' +
       'Tab: siguiente esquina · Flechas: ajuste fino (Shift: ×10) · R: volver a cero · Enter: listo<br>' +
+      '<b>M</b>: dibujar una máscara (clic en cada punto, Enter la cierra, Retroceso borra, Esc cancela)<br>' +
       'Sin proyector: suelta aquí una foto de una pared para practicar · F: quitar la foto';
+    // Máscaras: negro por encima de lo proyectado (Etapa 3b). Clic para agregar puntos.
+    this.maskSvg.setAttribute('class', 'calib-masks');
+    this.maskSvg.setAttribute('aria-hidden', 'true');
+    document.body.append(this.maskSvg);
+    this.overlay.addEventListener('pointerdown', (e) => {
+      if (!this.draft || (e.target as HTMLElement).closest('.calib-handle')) return;
+      this.draft.push({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+      this.renderMasks();
+    });
     this.overlay.append(this.help);
     document.body.append(this.overlay);
 
@@ -70,7 +85,10 @@ export class OutputLayer {
     window.addEventListener('pointerup', () => this.endDrag());
     window.addEventListener('pointercancel', () => this.endDrag());
     window.addEventListener('keydown', (e) => this.onKey(e));
-    window.addEventListener('resize', () => this.apply());
+    window.addEventListener('resize', () => {
+      this.apply();
+      this.renderMasks();
+    });
     this.setupPhotoDrop();
     this.apply();
   }
@@ -85,7 +103,9 @@ export class OutputLayer {
     this.overlay.hidden = !state.editing;
     document.body.classList.toggle('is-calibrating', state.editing);
     this.pattern.style.display = state.pattern ? '' : 'none';
+    if (!state.editing) this.setDraft(null);
     this.apply();
+    this.renderMasks();
   }
 
   /** Esquinas actuales en píxeles de la ventana (calibradas o, si no, el ajuste por defecto). */
@@ -171,6 +191,30 @@ export class OutputLayer {
       return;
     }
     if (!this.state.editing) return;
+    // Dibujando una máscara: Enter la cierra, Retroceso borra el último punto, Esc cancela.
+    if (this.draft) {
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        if (this.draft.length >= 3) this.cb.onMasks([...this.state.masks, this.draft]);
+        this.setDraft(null);
+      } else if (e.code === 'Backspace') {
+        e.preventDefault();
+        this.draft.pop();
+        this.renderMasks();
+      } else if (e.code === 'Escape') {
+        this.setDraft(null);
+      }
+      return;
+    }
+    if (e.code === 'KeyM') {
+      this.setDraft([]);
+      return;
+    }
+    if (e.code === 'Backspace' && this.state.masks.length) {
+      e.preventDefault();
+      this.cb.onMasks(this.state.masks.slice(0, -1));
+      return;
+    }
     if (e.code === 'Tab') {
       e.preventDefault();
       this.selected = (this.selected + (e.shiftKey ? 3 : 1)) % 4;
@@ -200,6 +244,26 @@ export class OutputLayer {
     } else if (e.code === 'KeyF') {
       this.setPhoto(null);
     }
+  }
+
+  private setDraft(draft: NormPoint[] | null): void {
+    this.draft = draft;
+    this.overlay.classList.toggle('is-drawing', !!draft);
+    this.renderMasks();
+  }
+
+  /** Dibuja las máscaras guardadas (negras) y, al calibrar, su contorno y la que se está dibujando. */
+  private renderMasks(): void {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    this.maskSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    const pts = (poly: NormPoint[]) => poly.map((p) => `${(p.x * vw).toFixed(1)},${(p.y * vh).toFixed(1)}`).join(' ');
+    const parts = this.state.masks.map((m) => `<polygon class="mask${this.state.editing ? ' is-editing' : ''}" points="${pts(m)}"/>`);
+    if (this.draft) {
+      parts.push(`<polyline class="mask-draft" points="${pts(this.draft)}"/>`);
+      for (const p of this.draft) parts.push(`<circle class="mask-dot" cx="${p.x * vw}" cy="${p.y * vh}" r="7"/>`);
+    }
+    this.maskSvg.innerHTML = parts.join('');
   }
 
   /** Modo foto: soltar una imagen sobre la ventana la pone de fondo; lo proyectado se suma como luz. */

@@ -468,3 +468,46 @@ test('juego invitado: el panel lo lanza, la pantalla lo muestra y el celular apr
   await expect(screen.locator('#guest')).toBeHidden();
   await expect(pad.getByRole('button', { name: 'Arriba' })).toBeVisible();
 });
+
+// ─── Etapa 3b: máscaras ─────────────────────────────────────────────────────
+
+test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel las borra', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+
+  // El modo calibrar es del lugar (compartido): partir siempre con él apagado y sin máscaras.
+  await screen.waitForTimeout(500);
+  if (await screen.locator('.calib-pattern').isVisible()) await screen.keyboard.press('Enter');
+  await expect(screen.locator('.calib-pattern')).toBeHidden();
+  if (await op.getByRole('button', { name: 'Borrar máscaras' }).isVisible()) {
+    await op.getByRole('button', { name: 'Borrar máscaras' }).click();
+    await op.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  }
+
+  // Calibrar + M: dibujar un rectángulo (una "puerta") con 4 clics y cerrarlo con Enter.
+  await screen.keyboard.press('KeyC');
+  await expect(screen.locator('.calib-pattern')).toBeVisible();
+  await screen.keyboard.press('KeyM');
+  for (const [x, y] of [[1300, 300], [1600, 300], [1600, 1000], [1300, 1000]]) await screen.mouse.click(x, y);
+  await expect(screen.locator('.calib-masks .mask-dot')).toHaveCount(4);
+  await screen.keyboard.press('Enter');
+  await expect(screen.locator('.calib-masks .mask')).toHaveCount(1);
+  await expect(op.locator('#mask-status')).toContainText('1 máscara');
+
+  // Al salir de calibrar la máscara sigue tapando (en negro, sin contorno).
+  await screen.keyboard.press('Enter');
+  await expect(screen.locator('.calib-pattern')).toBeHidden();
+  await expect(screen.locator('.calib-masks .mask')).toHaveCount(1);
+  await expect(screen.locator('.calib-masks .mask.is-editing')).toHaveCount(0);
+
+  // Una pantalla nueva del mismo lugar la recibe (se guardó).
+  const { page: other } = await openScreen(browser);
+  await expect(other.locator('.calib-masks .mask')).toHaveCount(1);
+
+  // El panel las borra (con confirmación).
+  await op.getByRole('button', { name: 'Borrar máscaras' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  await expect(screen.locator('.calib-masks .mask')).toHaveCount(0);
+});

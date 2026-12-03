@@ -777,3 +777,13 @@ body.grid-bg {
 .fx-toggle + .help {
   margin-top: 8px;
 }
+
+#mask-status {
+  margin-top: 14px;
+}
+
+#mask-clear {
+  margin-top: 8px;
+  min-height: 48px;
+  font-size: 14px;
+}

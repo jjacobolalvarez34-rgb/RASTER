@@ -933,3 +933,43 @@ body.fx-off .ticker {
 body.fx-off * {
   animation-play-state: paused !important;
 }
+
+/* ─── Máscaras (Etapa 3b): negro por encima de lo proyectado ─── */
+.calib-masks {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.calib-masks .mask {
+  fill: #000;
+}
+
+.calib-masks .mask.is-editing {
+  stroke: var(--raster-red);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+}
+
+.calib-masks .mask-draft {
+  fill: rgb(255 45 85 / 0.18);
+  stroke: var(--raster-red);
+  stroke-width: 3;
+}
+
+.calib-masks .mask-dot {
+  fill: var(--raster-red);
+}
+
+.calib-overlay.is-drawing {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+/* La ayuda no estorba: los clics pasan a través (para dibujar máscaras detrás). */
+.calib-help {
+  pointer-events: none;
+}

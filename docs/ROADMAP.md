@@ -59,7 +59,7 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Cómo probarla (usuario):** proyector apuntando en ángulo a una pared → en el computador, pantalla `http://localhost:5173` a pantalla completa → **C** (o "Calibrar" en el panel) → arrastrar las 4 esquinas hasta los bordes de la pared, afinar con las flechas → **Enter**. Medir el tiempo. Sin proyector se puede practicar soltando una foto de una pared sobre la ventana.
 
-### 3b — Varios planos + máscaras
+### 3b — Varios planos + máscaras 🔧 máscaras hechas (2026-12-03); falta: varios planos
 - Varias zonas, cada una con sus propias 4 esquinas (una homografía por cara): barras de bar, cajas, escenarios, fondo del DJ.
 - Máscaras: todo lo que no es superficie queda en negro (polígonos que el operador dibuja).
 - El contenido sabe en qué cara está cada cosa (una línea puede pasar de una cara a otra).

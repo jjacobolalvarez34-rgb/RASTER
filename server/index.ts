@@ -267,6 +267,9 @@ io.on('connection', (socket: RasterSocket) => {
     calibration.setEditing(on);
     sendCalibration();
   });
+  socket.on('calibration:masks', (masks) => {
+    if (canCalibrate() && calibration.setMasks(masks)) sendCalibration();
+  });
   socket.on('calibration:effects', (on) => {
     if (!canCalibrate() || typeof on !== 'boolean') return;
     calibration.setEffects(on);
