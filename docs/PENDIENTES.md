@@ -50,7 +50,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [Claude] Editor para que bares, marcas y artistas armen sus artes sin programar: subir logos/imágenes/video, elegir plantilla de efecto, ajustar parámetros, vista previa, programar horario.
 
 ## Producto y marca
-- [Claude] **Rehacer la landing** (no gustó: estructura clásica, fondo vacío, pocos efectos). Nueva: experiencia inmersiva, fondo vivo en toda la página, la página "se proyecta" a medida que se baja, efectos retro de verdad.
+- [Claude] **Rehacer la landing** (no gustó: estructura clásica, fondo vacío, pocos efectos). Nueva: experiencia inmersiva, fondo vivo en toda la página, la página "se proyecta" a medida que se baja, efectos retro de verdad. **Lista para publicar (D-018):** sitio estático del repo que se compila y se sube tal cual, con metadatos, página de descargas (Windows y Android) y la URL del sitio en una sola variable.
+- [Claude] **Modo online (versión paga, D-018):** cuentas, suscripción, récords y lugares en la nube, catálogo descargable, jugar fuera de la red local. Con Supabase para cuentas y datos; la partida sigue en el servidor de RASTER.
+- [Dueño] Crear el proyecto de Supabase y elegir el proveedor de pagos (cuando toque el modo online).
 - [Dueño] Contacto real para "Quiero una demo" (correo, WhatsApp o formulario).
 - [Claude] Video promocional con las intros y capturas reales (hay skills de video instaladas).
 - [Claude] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.

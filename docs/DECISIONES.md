@@ -126,3 +126,14 @@ Registro de decisiones importantes de arquitectura y diseño. Una por entrada, l
 Todas sirven el control a los celulares por la red local con el mismo QR. Base común: un solo puerto (`pnpm start`) que sirve pantalla, control y panel ya compilados.
 **Por qué:** el dueño aclaró que "no importa si es app nativa, página o TV, ni si son varios archivos: lo importante es que funcione" en proyectores, celulares conectados a monitores y computadores, con o sin internet. Inspiración: Wall War (Maybros Studio), juego de proyección que se instala en el teléfono. Reemplaza a D-010 ("app nativa sin envoltorios web"): se permite mostrar el núcleo web dentro de la app.
 **Alternativas que se descartaron:** reescribir todo en Kotlin para Android (dos códigos que mantener); solo versión web (no funciona sin internet en un proyector).
+
+## D-018 — Gratis sin internet, modo online de pago; todo listo para publicar
+**Fecha:** 2026-12-03
+**Decisión:**
+1. **Sin internet (gratis, núcleo):** todo lo que existe hoy. Pantalla, control y panel en la red local, sin cuentas. Nunca depende de un servicio externo para jugar.
+2. **Modo online (versión paga / suscripción):** se suma encima del núcleo y nunca lo reemplaza. Planeado con **Supabase** para cuentas (operadores y bares), suscripción y licencia, tabla de la noche y récords guardados en la nube, lugares y calibraciones sincronizados entre aparatos, catálogo de juegos y artes descargables, y jugar desde fuera de la red local (celulares con datos móviles).
+3. **El tráfico de la partida no pasa por Supabase:** las intenciones del celular siguen yendo al servidor de RASTER (local, o uno publicado en la nube para el modo online). Supabase guarda cuentas y datos; no corre la partida.
+4. **Todo listo para publicar:** la landing es un sitio estático del repo que se compila y se sube tal cual; tiene página de descargas (ejecutables de Windows y APK de Android) y la URL del sitio está en una sola variable de configuración (el dominio no se inventa).
+**Por qué:** el dueño pidió un modo online "como parte de la versión paga o suscripción" y que todo quede diseñado como si ya hubiera página web, para "solo publicar y listo". La regla del proyecto exige que se pueda jugar sin internet; por eso lo online va como capa aparte.
+**Alternativas que se descartaron:** Supabase Realtime para la partida (agrega un salto por internet y rompe la meta de < 100 ms); exigir cuenta para jugar (rompe "funciona sin internet").
+**Pendiente del dueño:** crear el proyecto en Supabase y elegir el proveedor de pagos cuando toque construir esta parte.

@@ -448,4 +448,5 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - App de Android (Kotlin + nodejs-mobile + WebView + Presentation), compilada con el SDK en `D:/Android/sdk` y Gradle con su caché en D.
 - Luego: versión web, landing nueva, 3b varias caras.
+- El dueño pidió (al final de la sesión) que todo quede como si ya hubiera página web, listo para publicar, y un modo online en la versión paga con Supabase. Quedó en D-018 y en PENDIENTES. La app empaquetada se probó en el puerto 8091: la ventana se conecta al servidor interno a los 2 s.
 - **Pendiente del usuario:** abrir `dist/desktop/RASTER-0.1.0-portable.exe` en el computador (con `pnpm dev` apagado, usa el puerto 3001), escanear el QR con el celular y jugar. Si tiene proyector o un segundo monitor: conectarlo antes de abrir RASTER y ver que la pantalla salga ahí y el panel quede en la laptop. Mirar el fondo nuevo y decir si ya no está "quemado".
