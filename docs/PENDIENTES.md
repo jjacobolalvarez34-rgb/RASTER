@@ -9,6 +9,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [Claude] Sonidos cortos de arcade (cuenta, choque, orbe, ganador) con volumen desde el panel.
 - [Claude] Simulador de proyección (ver la pantalla como se vería en una pared con luz).
 - [Claude] Mejorar lo visual del juego: brillo en las estelas, partículas en los choques, pantalla de ganador.
+- [Claude] **La pared es el nivel** (idea tomada de Wall War, ver `docs/producto/REFERENCIAS.md`): los cuadros, repisas y marcos que se trazan sobre la pared al calibrar se vuelven obstáculos donde la estela choca.
+- [Claude] Opcional: mandos Bluetooth leídos por la pantalla (API de gamepad del navegador), además de los celulares.
 - [Dueño] Prueba de cierre: jugarlo con amigos ("¿piden otra?").
 
 ## Etapa 2 — Modo bar (construida)

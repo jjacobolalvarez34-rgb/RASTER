@@ -468,3 +468,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - App de Android; luego landing nueva lista para publicar (D-018).
 - **Pendiente del usuario:** desinstalar el RASTER anterior, instalar el nuevo `dist/desktop/RASTER-0.1.0-instalador.exe` (o abrir el portable), escanear el QR y jugar. Si Windows pregunta por la red, permitir en redes privadas. Decir qué tal el fondo nuevo.
+
+## 2026-12-03 — App de Android (en construcción) y referencias de Maybros
+**Etapa:** 6 (RASTER ONE)
+**Qué se hizo:**
+- Referencias: el dueño pidió revisar Maybros (su app está en Apple). Nuevo `docs/producto/REFERENCIAS.md` con Wall War (iPhone + cable HDMI al proyector, se trazan los objetos de la pared y se vuelven plataformas, mandos obligatorios, gratis) y Nug of War (copia abierta para Android y Windows). Ideas que pasaron a PENDIENTES: "la pared es el nivel" (lo trazado al calibrar como obstáculos de Estela) y mandos Bluetooth opcionales.
+- App de Android en `apps/android` (Kotlin, sin librerías extra): corre `dist/raster/server.mjs` con nodejs-mobile v18.20.4 (puente en C++ `native-lib.cpp`), muestra la pantalla en un WebView a pantalla completa; con pantalla externa (celular + televisor) la pared sale por el televisor (Presentation) y el celular queda como panel; en proyector o TV sin segunda pantalla, el botón de menú del control remoto (o mantener presionado) muestra la dirección del panel y la clave por 20 s. Aparece en el menú de Android TV (banner). Elige puerto libre desde el 3001 y le pasa al servidor la IP de la red local. Guía en `apps/android/LEEME.md`.
+- Servidor: `os.networkInterfaces()` ya no tumba el servidor si falla (pasa en Android 11+); usa la IP que da la app (`RASTER_HOST`).
+- Herramientas en D: NDK 27.2.12479018 y CMake 3.22.1 en `D:/Android/sdk`, nodejs-mobile en `D:/.cache/nodejs-mobile`, Node 18 portable en `D:/.cache/node18`. Gradle 8.14.3, plugin de Android 8.13 y Kotlin 2.0.21 ya estaban en la caché `D:/.gradle`.
+**Qué se probó y cómo salió:**
+- El servidor compilado corre en Node 18 (la versión de la app) de punta a punta: QR con la IP forzada, control entra, panel abre, juego invitado, logo y fuente; sin errores de página.
+- Primera compilación de la APK en curso al escribir esta entrada (ver la siguiente).
+- No se pudo probar en emulador: falta el controlador del hipervisor de Windows (necesita administrador y reiniciar).
+**Problemas o cosas raras:**
+- `gh` no tiene sesión iniciada en este computador; la versión de nodejs-mobile se consultó por la API pública.
+**Decisiones tomadas:**
+- La clave del panel en Android de una sola pantalla se muestra solo a pedido y por 20 s (la regla es que no quede en la pared).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Terminar de compilar la APK, revisar errores y dejarla en `dist/android/`.
+- **Pendiente del usuario:** instalar la APK en un celular Android (y, si puede, en un proyector o TV box), escanear el QR y jugar; con el celular conectado por cable a un televisor, ver que la pared salga en el televisor y el panel en el celular.

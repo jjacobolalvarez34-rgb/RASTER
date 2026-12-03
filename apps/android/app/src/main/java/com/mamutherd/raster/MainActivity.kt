@@ -1,0 +1,211 @@
+package com.mamutherd.raster
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.Presentation
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.graphics.Color
+import android.graphics.Typeface
+import android.hardware.display.DisplayManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Display
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.TextView
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * RASTER para Android (D-017).
+ *
+ * - Proyector Android, Android TV o TV box: la pantalla de RASTER ocupa todo.
+ * - Celular conectado a un televisor o proyector (cable HDMI o pantalla inalámbrica):
+ *   la pantalla de RASTER sale por el televisor y el celular queda como panel del operador.
+ *
+ * El servidor corre adentro (NodeRunner). Sin internet: los celulares de los jugadores
+ * entran por la red local escaneando el QR, igual que en el computador.
+ */
+class MainActivity : Activity() {
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var web: WebView
+    private lateinit var status: TextView
+    private var base: String? = null
+    private var wall: WallPresentation? = null
+    private val displays by lazy { getSystemService(DisplayManager::class.java) }
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = arrange()
+        override fun onDisplayRemoved(displayId: Int) = arrange()
+        override fun onDisplayChanged(displayId: Int) = Unit
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        web = makeWebView(this)
+        status = TextView(this).apply {
+            text = "RASTER\n\nArrancando…"
+            setTextColor(Color.rgb(242, 242, 242))
+            typeface = Typeface.MONOSPACE
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.BLACK)
+        }
+        setContentView(FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(web)
+            addView(status)
+        })
+        // Mantener presionado (pantalla táctil): ver la dirección y la clave del panel.
+        web.setOnLongClickListener { showOperatorAccess(); true }
+        hideSystemBars()
+
+        Thread {
+            val port = runCatching { NodeRunner.start(this) }.getOrElse { err ->
+                main.post { status.text = "RASTER\n\nNo pudo arrancar:\n${err.message}" }
+                return@Thread
+            }
+            val url = "http://localhost:$port"
+            if (waitForServer(url)) {
+                main.post {
+                    base = url
+                    status.visibility = View.GONE
+                    arrange()
+                }
+            } else {
+                main.post { status.text = "RASTER\n\nEl servidor no respondió en el puerto $port." }
+            }
+        }.start()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        displays.registerDisplayListener(displayListener, main)
+        hideSystemBars()
+        arrange()
+    }
+
+    override fun onPause() {
+        displays.unregisterDisplayListener(displayListener)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        wall?.dismiss()
+        wall = null
+        super.onDestroy()
+    }
+
+    /** Con pantalla externa: la pared allá y el panel aquí. Sin pantalla externa: la pared aquí. */
+    private fun arrange() {
+        val url = base ?: return
+        val external = displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
+        if (external != null) {
+            if (wall?.display?.displayId != external.displayId) {
+                wall?.dismiss()
+                wall = WallPresentation(this, external, "$url/").also { it.show() }
+            }
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            val key = NodeRunner.operatorKey()
+            val panel = if (key != null) "$url/c/operador/?key=$key" else "$url/c/operador/"
+            if (web.url?.contains("/c/operador/") != true) web.loadUrl(panel)
+        } else {
+            wall?.dismiss()
+            wall = null
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            if (web.url == null || web.url?.contains("/c/operador/") == true) web.loadUrl("$url/")
+        }
+    }
+
+    /**
+     * Botón de menú del control remoto: muestra cómo abrir el panel desde otro celular.
+     * Se ve en la pared, por eso solo aparece cuando se pide y se cierra solo.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS) {
+            showOperatorAccess()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    private fun showOperatorAccess() {
+        val port = NodeRunner.port.takeIf { it > 0 } ?: return
+        val host = NodeRunner.host ?: "esta-ip"
+        val key = NodeRunner.operatorKey() ?: "(todavía no)"
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Panel del operador")
+            .setMessage("En tu celular (misma red wifi), abre:\n\n$host:$port/c/operador/\n\nClave: $key\n\nSe cierra solo en 20 segundos.")
+            .setPositiveButton("Cerrar", null)
+            .show()
+        main.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, 20_000)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun hideSystemBars() {
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+    }
+
+    private fun waitForServer(url: String): Boolean {
+        repeat(150) {
+            val ok = runCatching {
+                (URL("$url/salud").openConnection() as HttpURLConnection).run {
+                    connectTimeout = 300
+                    readTimeout = 300
+                    val code = responseCode
+                    disconnect()
+                    code == 200
+                }
+            }.getOrDefault(false)
+            if (ok) return true
+            Thread.sleep(100)
+        }
+        return false
+    }
+
+    /** La pared en la pantalla externa (televisor o proyector conectado al celular). */
+    private class WallPresentation(context: Context, display: Display, private val url: String) :
+        Presentation(context, display) {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val web = makeWebView(context)
+            setContentView(web)
+            web.loadUrl(url)
+        }
+    }
+
+    companion object {
+        @SuppressLint("SetJavaScriptEnabled")
+        fun makeWebView(context: Context): WebView = WebView(context).apply {
+            setBackgroundColor(Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false // la intro del logo suena y se ve sola
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
+    }
+}

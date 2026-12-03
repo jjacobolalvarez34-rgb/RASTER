@@ -15,12 +15,22 @@ function score(name: string, address: string): number {
 }
 
 /**
+ * En Android 11 o más nuevo, el sistema no deja leer las interfaces de red desde Node
+ * (os.networkInterfaces() lanza error). Ahí la app de Android pasa la IP en RASTER_HOST.
+ */
+function safeInterfaces(): NodeJS.Dict<NetworkInterfaceInfo[]> {
+  try {
+    return networkInterfaces();
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Direcciones IPv4 de este computador en la red local, la más probable primero.
  * La pantalla usa la primera para armar el QR. Se puede forzar con RASTER_HOST.
  */
-export function getLanAddresses(
-  interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces(),
-): string[] {
+export function getLanAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = safeInterfaces()): string[] {
   const forced = process.env.RASTER_HOST?.trim();
   const found: { address: string; s: number }[] = [];
   for (const [name, infos] of Object.entries(interfaces)) {

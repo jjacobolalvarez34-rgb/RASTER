@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+keystore/
+keystore.properties
+# Lo que se copia al compilar (sale de dist/raster): no se guarda en git.
+app/src/main/assets/raster/
