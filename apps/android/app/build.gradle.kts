@@ -52,6 +52,16 @@ android {
         assets.srcDir(generatedAssets)
     }
 
+    // Una APK por tipo de procesador (más liviana) y una universal que sirve en todos.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     packaging {
         // Las librerías van comprimidas en la APK (libnode pesa ~60 MB por arquitectura).
         jniLibs.useLegacyPackaging = true
@@ -71,7 +81,8 @@ android {
 }
 
 kotlin {
-    jvmToolchain(17)
+    // Compila con el JDK que haya (17 o más nuevo) y genera código para Java 17.
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 // Copia lo compilado de RASTER (servidor + pantalla + control) a los assets de la app.

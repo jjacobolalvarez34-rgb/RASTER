@@ -485,5 +485,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Decisiones tomadas:**
 - La clave del panel en Android de una sola pantalla se muestra solo a pedido y por 20 s (la regla es que no quede en la pared).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
-- Terminar de compilar la APK, revisar errores y dejarla en `dist/android/`.
 - **Pendiente del usuario:** instalar la APK en un celular Android (y, si puede, en un proyector o TV box), escanear el QR y jugar; con el celular conectado por cable a un televisor, ver que la pared salga en el televisor y el panel en el celular.
+
+## 2026-12-03 — APK de Android compilada
+**Etapa:** 6 (RASTER ONE)
+**Qué se hizo:**
+- La primera compilación falló porque Gradle pedía exactamente Java 17 (hay Java 21): se quitó esa exigencia (compila con el JDK que haya y genera código para Java 17).
+- APK separadas por procesador (la universal pesa 53 MB y no se podía mandar al celular): `dist/android/RASTER-0.1.0-celular-64bits.apk` (19 MB, casi todos los celulares), `RASTER-0.1.0-proyector-32bits.apk` (18 MB, muchos proyectores y TV box baratos) y `RASTER-0.1.0-universal.apk` (53 MB, sirve en todos). Se le envió al dueño la de 64 bits.
+**Qué se probó y cómo salió:**
+- Compila sin errores. La APK lleva libnode, el puente y libc++ para cada procesador, y el servidor y las páginas de RASTER.
+- No probada en un aparato real ni en emulador (ver la entrada anterior).
+**Problemas o cosas raras:**
+- Está firmada con la clave de depuración: sirve para instalar a mano, no para la Play Store.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Lo que salga de la prueba del dueño en el celular (si falla, `adb logcat -s RASTER-node` con el celular conectado por USB dice por qué).
+- Luego: landing nueva lista para publicar, con página de descargas (D-018).
+- **Pendiente del usuario:** instalar `RASTER-0.1.0-celular-64bits.apk` en el celular, abrirla, escanear el QR con otro celular y jugar. Si puede, conectar el celular a un televisor por cable USB-C a HDMI: la pared debe salir en el televisor y el panel quedar en el celular. En un proyector o TV box, probar la de 32 bits (o la universal).
