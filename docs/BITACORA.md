@@ -965,3 +965,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - PULSO: pantalla de "cargando" al elegir canción y menos tirón al morir. Después, el stickman de TRAZO con física de muñeco de trapo.
 - **Pendiente del usuario:** conectar el mando y ver que el primer botón ya responde; en TRAZO, saltar con A y atacar con X.
+
+## 2026-12-04 — PULSO: pantalla de carga y muerte más ágil; CPU del computador del dueño
+**Etapa:** pedidos del dueño (PULSO)
+**Qué se hizo:**
+- PULSO (rama `raster` de ballmusic, commits 17377bf y siguiente), copiado a `apps/screen/public/invitados/pulso/`:
+  - **Pantalla de "cargando"** al elegir canción, en INFINITO y en las canciones guardadas: nombre en grande, artista, ecualizador y barra animados, paso en curso y un consejo de controles. Tapa el armado del nivel (unos 300 ms de trabada). Desde el menú dura al menos 0,9 s; al reintentar, solo lo que tarde. Captura: `.tmp/shots/pulso-cargando-quieta.png`.
+  - **Al morir:** repetición de 1,2 a 1,8 s (antes 2 a 3) que se corta saltando; con la pregunta a la vista, saltar reintenta. Antes, con teclado o dentro de RASTER no se podía reintentar (solo con el mouse). El cartel de muerte va en su propia capa.
+- Medición del "lag al morir": ninguna función de JavaScript pasa de 40 ms; el cuadro lento (250 a 400 ms) era el navegador pintando el cartel encima del juego.
+- CPU del computador del dueño (4 núcleos), con las pruebas cerradas: el proceso de gráficos de Chrome ~50 %, dos pestañas ~27 % y ~15 %, y **una extensión de Chrome ~16 %**. Eso hace lento todo y coincide con la sospecha de un minero en el navegador.
+**Qué se probó y cómo salió:**
+- `npm test` de PULSO: 35 de 35. En el navegador: la pantalla de carga sale, muestra título, paso y consejo, y se va al empezar; Espacio corta la repetición y otra vez reintenta.
+**Problemas o cosas raras:**
+- Las mediciones de cuadros quedaron con ruido por la carga del computador.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- TRAZO: stickman con física de muñeco de trapo (pedido del dueño, referencia Stick Fight: The Game).
+- **Pendiente del usuario:** en Chrome, Shift+Esc (administrador de tareas) para ver qué pestaña o extensión gasta CPU; en chrome://extensions quitar las que no conozca. Probar la pantalla de carga y la muerte en PULSO.
