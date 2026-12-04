@@ -1434,7 +1434,7 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Decisiones tomadas:**
 - D-029: superficies por lugar y montaje (no por juego), objetos con papel y editor sobre la pared.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
-- Recompilar el .exe (con instalar en limpio) y las APK con el editor nuevo, si no quedó hecho en esta sesión.
+- El .exe ya quedó recompilado con todo esto (`dist/desktop/RASTER-0.1.0-instalador.exe` y el portable, 2026-12-04 18:48). Faltan las APK.
 - Peligro y rebote en TRAZO; que Estela use los objetos; montajes y objetos en el panel del operador.
 - Revisar la e2e "4 controles entran…" (falla por tiempos en este PC, también sin los cambios de hoy).
 - El .md para que otro Claude haga la publicidad; el catálogo de juegos descargables.
