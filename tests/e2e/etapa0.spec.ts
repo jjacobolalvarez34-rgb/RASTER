@@ -549,6 +549,17 @@ test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel 
     await op.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
   }
 
+  // Esc sale de calibrar SIN guardar: la máscara recién dibujada desaparece.
+  await screen.keyboard.press('KeyC');
+  await expect(screen.locator('.calib-pattern')).toBeVisible();
+  await screen.keyboard.press('KeyM');
+  for (const [x, y] of [[300, 300], [600, 300], [600, 700]]) await screen.mouse.click(x, y);
+  await screen.keyboard.press('Enter');
+  await expect(screen.locator('.calib-masks .mask')).toHaveCount(1);
+  await screen.keyboard.press('Escape');
+  await expect(screen.locator('.calib-pattern')).toBeHidden();
+  await expect(screen.locator('.calib-masks .mask')).toHaveCount(0);
+
   // Calibrar + M: dibujar un rectángulo (una "puerta") con 4 clics y cerrarlo con Enter.
   await screen.keyboard.press('KeyC');
   await expect(screen.locator('.calib-pattern')).toBeVisible();

@@ -73,6 +73,8 @@ export class OutputLayer {
   private facesHost = document.createElement('div');
   private facePatterns: SVGSVGElement[] = [];
   private photoUrl: string | null = null;
+  /** Cómo estaba todo al entrar a calibrar: Esc sale sin guardar y vuelve a esto. */
+  private before: Pick<CalibrationState, 'corners' | 'faces' | 'masks'> | null = null;
   scale = 1;
 
   constructor(
@@ -87,9 +89,9 @@ export class OutputLayer {
     this.help.className = 'calib-help';
     this.help.innerHTML =
       '<b>Calibrar</b> · arrastra las esquinas hasta los bordes de cada superficie<br>' +
-      'Tab: siguiente esquina · Flechas: ajuste fino (Shift: ×10) · R: volver a cero · Enter: listo<br>' +
+      'Tab: siguiente esquina · Flechas: ajuste fino (Shift: ×10) · R: volver a cero · <b>Enter</b>: guardar · <b>Esc</b>: salir sin guardar<br>' +
       '<b>N</b>: nueva cara (caja, barra…) · <b>P</b>: siguiente superficie · <b>Supr</b>: quitar la cara · las esquinas cercanas se pegan<br>' +
-      '<b>M</b>: dibujar una máscara (clic en cada punto, Enter la cierra, Retroceso borra, Esc cancela)<br>' +
+      '<b>M</b>: dibujar una máscara (clic en cada punto, Enter la cierra, Retroceso borra un punto, Esc la deja) · Retroceso: quitar la última máscara<br>' +
       'Sin proyector: suelta aquí una foto para practicar · F: quitar la foto';
     // Máscaras: negro por encima de lo proyectado (Etapa 3b). Clic para agregar puntos.
     this.maskSvg.setAttribute('class', 'calib-masks');
@@ -134,6 +136,10 @@ export class OutputLayer {
   }
 
   setState(state: CalibrationState): void {
+    if (state.editing && !this.state.editing) {
+      this.before = structuredClone({ corners: state.corners, faces: state.faces ?? [], masks: state.masks });
+    }
+    if (!state.editing) this.before = null;
     this.state = { ...state, faces: state.faces ?? [] };
     if (this.dragging < 0) this.live = null; // si no estoy arrastrando, manda el servidor
     if (this.plane > this.state.faces.length) this.plane = this.state.faces.length;
@@ -413,12 +419,28 @@ export class OutputLayer {
         faces[this.plane - 1]!.corners = defaultFace(this.plane - 1);
         this.cb.onFaces(faces);
       }
-    } else if (e.code === 'Enter' || e.code === 'Escape' || e.code === 'KeyC') {
+    } else if (e.code === 'Escape') {
+      e.preventDefault();
+      this.discard();
+    } else if (e.code === 'Enter' || e.code === 'KeyC') {
       e.preventDefault();
       this.cb.onEdit(false);
     } else if (e.code === 'KeyF') {
       this.setPhoto(null);
     }
+  }
+
+  /** Esc: deja la pared, las caras y las máscaras como estaban al entrar, y sale. */
+  private discard(): void {
+    const b = this.before;
+    if (b) {
+      this.live = null;
+      if (b.corners) this.cb.onCorners(b.corners);
+      else this.cb.onReset(); // el reinicio también quita las caras; se ponen abajo
+      this.cb.onFaces(b.faces);
+      this.cb.onMasks(b.masks);
+    }
+    this.cb.onEdit(false);
   }
 
   private setDraft(draft: NormPoint[] | null): void {

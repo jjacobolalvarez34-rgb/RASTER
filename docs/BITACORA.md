@@ -1335,3 +1335,25 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** instalar el `.exe` nuevo y la APK nueva; crear una cuenta con un correo real (llega un correo de confirmación de Supabase), entrar y ver el plan. Para ver "Pro": Supabase > Table Editor > profiles > `plan` = `pro`.
 - **Pendiente del usuario:** decidir si la comunidad de PULSO va después del producto mínimo (ver PENDIENTES).
+
+## 2026-12-04 — Esc en calibrar sale sin guardar (a medias: el dueño pidió pausa)
+**Etapa:** producto mínimo / Etapa 3 (calibración)
+**Qué se hizo:**
+- El dueño dibujó una superficie en calibrar, salió con Esc y quedó un bloque negro tapando el inicio (Esc guardaba igual que Enter).
+- `apps/screen/calibration/output.ts`: al entrar a calibrar se guarda cómo estaba todo; **Esc sale sin guardar** (vuelven la pared, las caras y las máscaras de antes) y **Enter guarda**. Ayuda en pantalla actualizada.
+- `tests/e2e/etapa0.spec.ts`: la prueba de máscaras ahora revisa que Esc descarta la máscara recién dibujada.
+**Qué se probó y cómo salió:**
+- Las dos pruebas de calibración pasan. Las de máscaras y caras fallan **también sin este cambio** (revisado con git stash): la segunda pantalla que abren (`openScreen` en las líneas 580 y 636 de la prueba) no recibe código de sala en 5 s. Falta investigar; no es del cambio de Esc.
+**Problemas o cosas raras:**
+- El servidor de desarrollo que llevaba horas corriendo se detuvo; las pruebas levantan uno propio.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Investigar por qué la segunda pantalla no recibe código de sala en las pruebas de máscaras y caras.
+- Pedidos del dueño en este mismo mensaje, sin empezar:
+  - Mando de Xbox genérico: Start no hace nada.
+  - Soporte de mando en PULSO, en los menús de los juegos y un menú de pausa.
+  - Cómo se guardan las superficies: ¿por juego, predeterminadas, o se calibra antes de cada juego?
+  - Rehacer la calibración como un editor claro, con mouse, táctil en el celular y mando. Superficies que son "pantalla" (planas o 3D) y superficies que son obstáculos. El texto de ayuda de abajo se ve feo.
+- Escribir un .md para que otro Claude haga la publicidad de RASTER: cómo está hoy y qué viene.
+- **Pendiente del usuario:** si quedó el bloque negro en el inicio: C, después Retroceso (quita la última máscara) o, en el panel del operador, "Borrar máscaras" / "Volver a cero".
