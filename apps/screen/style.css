@@ -1393,7 +1393,7 @@ body:has(.guest.is-full:not([hidden])) #stage {
 }
 
 /* Solo en el bar, con la sala en espera y al mover el mouse o tocar. */
-body.mode-bar:not(.cursor-idle) .back-home {
+body.mode-fiesta:not(.cursor-idle) .back-home {
   display: block;
 }
 

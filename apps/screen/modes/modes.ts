@@ -1,10 +1,11 @@
 // Modos de RASTER (D-019): cada modo es una experiencia distinta.
 //
-//   inicio  → pantalla de entrada: Jugar (consola), Bar y eventos, Cuenta (próximamente), Salir.
+//   inicio  → pantalla de entrada: Jugar (consola), Modo Fiesta, Cuenta (próximamente), Salir.
 //   consola → casa y amigos: catálogo de juegos; se juega con mandos, teclado, mouse o celulares.
-//   bar     → la pared de un lugar: afiche con QR, mesas, panel del operador, torneo (lo de siempre).
+//   fiesta  → la pared de un bar o un evento: afiche con QR, mesas, panel del operador, torneo.
+//             Antes se llamaba "bar"; el dueño pidió un nombre más comercial (2026-12-04).
 //
-// Se puede entrar directo con ?modo=bar o ?modo=consola (un bar deja la pantalla así).
+// Se puede entrar directo con ?modo=fiesta (o ?modo=bar, el nombre viejo) o ?modo=consola.
 //
 // Entradas en consola:
 //   - Celulares: como siempre (QR).
@@ -27,7 +28,7 @@ import type {
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { Pads, type PadButton, type PadInfo } from '../input/pads.ts';
 
-export type AppMode = 'inicio' | 'consola' | 'bar';
+export type AppMode = 'inicio' | 'consola' | 'fiesta';
 type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export interface ModesOptions {
@@ -125,13 +126,15 @@ export class Modes {
   estelaOver = false;
 
   private readonly home = byId('home');
-  private readonly homeMenu = byId('home-menu');
+  /** Menús del inicio: el principal y el de Modo Fiesta (local u online). */
+  private readonly homeMenus = [byId('home-menu'), byId('home-fiesta-menu')];
+  private homePage = 0;
   private readonly consoleEl = byId('console');
   private readonly games = byId('console-games');
   private readonly playersEl = byId('console-players');
   private readonly toastEl = byId('console-toast');
   private readonly guestBack = byId('guest-back');
-  /** Dónde va el juego invitado dentro del escenario (para devolverlo en el modo bar). */
+  /** Dónde va el juego invitado dentro del escenario (para devolverlo en Modo Fiesta). */
   private guestSlot!: { parent: HTMLElement; next: ChildNode | null };
 
   constructor(private readonly opts: ModesOptions) {
@@ -164,14 +167,16 @@ export class Modes {
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
 
-    this.homeMenu.addEventListener('pointermove', (e) => {
-      const li = (e.target as HTMLElement).closest<HTMLElement>('li');
-      if (li && !li.hidden) this.selectHome(this.homeItems().indexOf(li));
-    });
-    this.homeMenu.addEventListener('click', (e) => {
-      const li = (e.target as HTMLElement).closest<HTMLElement>('li');
-      if (li) this.activateHome(li);
-    });
+    for (const menu of this.homeMenus) {
+      menu.addEventListener('pointermove', (e) => {
+        const li = (e.target as HTMLElement).closest<HTMLElement>('li');
+        if (li && !li.hidden) this.selectHome(this.homeItems().indexOf(li));
+      });
+      menu.addEventListener('click', (e) => {
+        const li = (e.target as HTMLElement).closest<HTMLElement>('li');
+        if (li) this.activateHome(li);
+      });
+    }
     this.games.addEventListener('pointermove', (e) => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('li');
       if (li) this.selectGame([...this.games.children].indexOf(li));
@@ -186,7 +191,7 @@ export class Modes {
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
 
     const wanted = new URLSearchParams(location.search).get('modo');
-    this.go(wanted === 'bar' || wanted === 'consola' ? wanted : 'inicio');
+    this.go(wanted === 'fiesta' || wanted === 'bar' ? 'fiesta' : wanted === 'consola' ? 'consola' : 'inicio');
     this.selectHome(0);
   }
 
@@ -198,6 +203,10 @@ export class Modes {
     byId('console-qr').innerHTML = controllerUrl ? this.opts.qr(controllerUrl) : '';
     this.renderGames();
     if (this.mode === 'consola') this.joinLocals();
+    if (this.pendingLobby) {
+      this.pendingLobby = false;
+      this.opts.socket()?.emit('screen:lobby');
+    }
   }
 
   /** Cada foto de la sala. */
@@ -220,6 +229,10 @@ export class Modes {
 
   /** Atrás: juego → catálogo → inicio. Devuelve false si ya está en el inicio (la app decide). */
   back(): boolean {
+    if (this.mode === 'inicio' && this.homePage > 0) {
+      this.showHomePage(0);
+      return true;
+    }
     if (this.mode === 'inicio') return false;
     if (this.mode === 'consola' && this.roomMode !== 'lobby') this.backToCatalog();
     else this.go('inicio');
@@ -271,7 +284,7 @@ export class Modes {
     const body = document.body;
     body.classList.toggle('mode-inicio', this.mode === 'inicio');
     body.classList.toggle('mode-consola', this.mode === 'consola');
-    body.classList.toggle('mode-bar', this.mode === 'bar');
+    body.classList.toggle('mode-fiesta', this.mode === 'fiesta');
     body.classList.toggle('console-playing', this.mode === 'consola' && this.roomMode !== 'lobby');
     this.home.hidden = this.mode !== 'inicio';
     this.consoleEl.hidden = !(this.mode === 'consola' && this.roomMode === 'lobby');
@@ -279,8 +292,15 @@ export class Modes {
 
   // ─── Inicio ───
 
+  /** Cambia de menú en el inicio (0: principal, 1: Modo Fiesta). */
+  private showHomePage(page: number): void {
+    this.homePage = page;
+    this.homeMenus.forEach((m, i) => (m.hidden = i !== page));
+    this.selectHome(0);
+  }
+
   private homeItems(): HTMLElement[] {
-    return [...this.homeMenu.querySelectorAll<HTMLElement>('li')].filter((li) => !li.hidden);
+    return [...this.homeMenus[this.homePage]!.querySelectorAll<HTMLElement>('li')].filter((li) => !li.hidden);
   }
 
   private selectHome(i: number): void {
@@ -292,7 +312,13 @@ export class Modes {
 
   private activateHome(li: HTMLElement | undefined = this.homeItems()[this.homeSel]): void {
     const go = li?.dataset.go;
-    if (go === 'consola' || go === 'bar') this.go(go);
+    if (go === 'consola') this.go(go);
+    else if (go === 'fiesta') this.showHomePage(1);
+    else if (go === 'fiesta-local') {
+      this.showHomePage(0);
+      this.go('fiesta');
+    } else if (go === 'fiesta-online') this.toast('Online: próximamente, con la versión Pro. Por ahora se juega en la red del lugar.');
+    else if (go === 'volver') this.showHomePage(0);
     else if (go === 'salir') this.quit();
     else if (go === 'cuenta') this.toast('Cuentas en línea: próximamente');
   }
@@ -346,7 +372,11 @@ export class Modes {
   private launch(i = this.gameSel): void {
     const item = this.catalog()[i];
     const sock = this.opts.socket();
-    if (!item || !sock) return;
+    if (!item) return;
+    if (!sock) {
+      this.toast('Reconectando con el servidor… intenta otra vez en un momento');
+      return;
+    }
     const connected = this.players.filter((p) => p.connected).length;
     if (connected < item.min) {
       this.toast(`${item.name} necesita ${item.min} jugadores: conecta un mando, usa el teclado o escanea el QR con otro celular`);
@@ -356,8 +386,12 @@ export class Modes {
     else sock.emit('screen:guest', item.id);
   }
 
+  /** Volver al catálogo; si la conexión se cortó, se pide apenas vuelva. */
+  private pendingLobby = false;
   private backToCatalog(): void {
-    this.opts.socket()?.emit('screen:lobby');
+    const sock = this.opts.socket();
+    if (sock) sock.emit('screen:lobby');
+    else this.pendingLobby = true;
   }
 
   private playersKey = '';
@@ -423,9 +457,10 @@ export class Modes {
       if (button === 'up' || button === 'left') this.selectHome(this.homeSel - 1);
       else if (button === 'down' || button === 'right') this.selectHome(this.homeSel + 1);
       else if (button === 'a' || button === 'start') this.activateHome();
+      else if (button === 'b' && this.homePage > 0) this.showHomePage(0);
       return;
     }
-    if (this.mode === 'bar') {
+    if (this.mode === 'fiesta') {
       // En el bar los mandos solo sirven para volver al inicio (Select + Start juntos no hace falta: Select).
       if (pressed && button === 'select') this.go('inicio');
       return;
@@ -454,6 +489,9 @@ export class Modes {
   }
 
   private onKey(e: KeyboardEvent, pressed: boolean): void {
+    // Esc mientras algo carga (un juego invitado) es "detener" para el navegador, y eso corta
+    // la conexión de la pantalla con el servidor. Esc es de RASTER, no del navegador.
+    if (e.code === 'Escape') e.preventDefault();
     if (e.target instanceof HTMLInputElement || this.opts.blocked?.()) return;
     const [slot, action] = KEY_ACTIONS[e.code] ?? [0, undefined];
     if (this.mode === 'inicio') {
@@ -461,11 +499,12 @@ export class Modes {
       if (action === 'up' || action === 'left') this.selectHome(this.homeSel - 1);
       else if (action === 'down' || action === 'right') this.selectHome(this.homeSel + 1);
       else if (action === 'a') this.activateHome();
+      else if ((e.code === 'Escape' || e.code === 'Backspace') && this.homePage > 0) this.showHomePage(0);
       else return;
       e.preventDefault();
       return;
     }
-    if (this.mode === 'bar') {
+    if (this.mode === 'fiesta') {
       // En el bar: Esc dos veces seguidas (con la sala en espera) vuelve al inicio.
       if (pressed && e.code === 'Escape' && this.roomMode === 'lobby') {
         const now = performance.now();
@@ -529,7 +568,9 @@ export class Modes {
     win.addEventListener(
       'keydown',
       (e) => {
-        if (e.code !== 'Escape' || e.repeat || this.mode !== 'consola') return;
+        if (e.code !== 'Escape') return;
+        e.preventDefault(); // que el navegador no "detenga la carga" (corta la conexión)
+        if (e.repeat || this.mode !== 'consola') return;
         clearTimeout(this.escTimer);
         this.escTimer = window.setTimeout(() => this.backToCatalog(), 700);
       },

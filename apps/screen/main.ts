@@ -60,6 +60,8 @@ interface VelocityChange {
 }
 const debug = {
   roomCode: '',
+  /** La pantalla saludó al servidor y puede mandar órdenes (se pierde al cortarse la conexión). */
+  ready: false,
   snapshot: null as RoomSnapshot | null,
   velocityChanges: [] as VelocityChange[],
   estela: null as null | Pick<EstelaFrame, 'phase' | 'round' | 'scores' | 'matchWinner'>,
@@ -258,6 +260,7 @@ async function start(): Promise<void> {
   const { w, h } = fieldSize();
   // El campo se dibuja a la resolución real de la pared, no a la del escenario.
   await scene.init(fieldHost, w, h, stageScale * window.devicePixelRatio);
+  sceneReady = true;
   estela = new EstelaScene(scene.app);
   estela.layout(w, h);
   window.addEventListener('resize', () => {
@@ -270,17 +273,20 @@ async function start(): Promise<void> {
 }
 
 let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
+/** La escena del campo ya existe (antes no se puede cambiar su tamaño). */
+let sceneReady = false;
 const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
 
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
 const modes = new Modes({
   serverUrl: SERVER_URL,
-  socket: () => socketRef,
+  // Solo con el saludo hecho: una orden que sale antes del saludo (al reconectar) se pierde.
+  socket: () => (debug.ready ? socketRef : null),
   guestKey: sendGuestKey,
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing,
-  onChange: () => requestAnimationFrame(resizeField),
+  onChange: () => sceneReady && requestAnimationFrame(resizeField),
 });
 
 function connect(): void {
@@ -296,6 +302,7 @@ function connect(): void {
     socket.emit('screen:hello', { roomCode }, (res) => {
       safeSet(ROOM_KEY, res.roomCode);
       debug.roomCode = res.roomCode;
+      debug.ready = true;
       const url = showJoinInfo(res);
       modes.hello(res.roomCode, res.guests ?? [], url);
       status.hidden = true;
@@ -303,6 +310,7 @@ function connect(): void {
   });
 
   socket.on('disconnect', () => {
+    debug.ready = false;
     status.textContent = 'Sin conexión con el servidor. Reintentando…';
     status.hidden = false;
   });
@@ -343,7 +351,7 @@ function connect(): void {
   // Con un juego invitado en pantalla las teclas son del juego: solo se le pasa el foco.
   // (En el inicio y en la consola manda modes.ts.)
   window.addEventListener('keydown', (e) => {
-    if (output?.editing || modes.mode !== 'bar') return;
+    if (output?.editing || modes.mode !== 'fiesta') return;
     if (!guestFrame.hidden) {
       focusGuest();
       return;

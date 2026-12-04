@@ -663,3 +663,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Seguir `docs/PEDIDOS-2026-12-04.md` desde el punto 1.
 - **Pendiente del usuario:** decidir qué hacer con la descarga de YouTube (ver las opciones en el documento de pedidos).
+
+## 2026-12-04 — Modo Fiesta (local u online) y Esc ya no deja la pantalla sorda
+**Etapa:** Modos (D-019)
+**Qué se hizo:**
+- "Bar y eventos" pasa a llamarse **Modo Fiesta**. Al elegirlo sale un submenú: Local, Online ("Próximamente", con la versión Pro) y Volver. Atrás, B o Esc en el submenú vuelven al menú principal. `?modo=fiesta` entra directo (`?modo=bar` sigue sirviendo).
+- Arreglo: en Chrome, Esc mientras un juego invitado carga se toma como "detener" y corta las conexiones. Al reconectar, la orden siguiente salía antes del saludo y el servidor la ignoraba (el segundo PULSO no abría). Ahora la pantalla solo manda órdenes con el saludo hecho; volver al catálogo queda pendiente hasta reconectar; lanzar sin conexión avisa "Reconectando".
+- Arreglo: el error "Cannot set properties of undefined (setting 'resolution')" al arrancar (se ajustaba el campo antes de crear la escena).
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (102) en verde. e2e de modos en verde (incluye Modo Fiesta local/online y volver dos veces a PULSO).
+- e2e completa: 13 de 14. Falla "4 controles…" por tiempos (un punto se movió 450 de máximo 416; la latencia p95 dio 112 ms contra 100). Con el código del commit anterior falla igual: es la carga de este equipo (VS Code, Chrome, Gradle), no este cambio.
+**Problemas o cosas raras:**
+- El Esc de Chrome es solo del navegador: en Electron y Android no corta nada, pero el arreglo sirve igual si se cae el wifi.
+**Decisiones tomadas:**
+- D-019 ampliada (Modo Fiesta, órdenes solo tras el saludo).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Recompilar instaladores de Windows, APK y landing con el Modo Fiesta.
+- Punto 3 de `docs/PEDIDOS-2026-12-04.md`: Estela en solitario con bots y mejores gráficos.
+- **Pendiente del usuario:** probar el Modo Fiesta en el proyector; e2e de latencia con el equipo libre.

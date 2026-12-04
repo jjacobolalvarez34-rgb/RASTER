@@ -140,7 +140,7 @@ Todas sirven el control a los celulares por la red local con el mismo QR. Base c
 **Pendiente del dueño:** crear el proyecto en Supabase y elegir el proveedor de pagos cuando toque construir esta parte.
 **Cómo quedó (2026-12-04):** esquema listo y apagado. `supabase/migrations/20261204000000_inicial.sql` (perfiles con plan gratis/pro, lugares con calibración, resultados por lugar, suscripción que solo escribe el servidor; RLS en todo, el plan no se puede subir a mano). `packages/shared/online.ts` lee RASTER_SUPABASE_URL / RASTER_SUPABASE_ANON_KEY (o VITE_...) y sin ellas todo queda apagado. Sin dependencias nuevas: cuando se construya el cliente se evaluará supabase-js frente a fetch directo. Pasos para el dueño en `supabase/LEEME.md`.
 
-## D-019 — Cada modo es una experiencia distinta (consola y bar)
+## D-019 — Cada modo es una experiencia distinta (consola y Modo Fiesta)
 **Fecha:** 2026-12-03
 **Decisión:** RASTER no arranca directo en el afiche del bar. Al abrir la app hay una pantalla de inicio para elegir modo:
 1. **Modo consola / juego** (casa, amigos): catálogo de juegos, cuenta (en línea, D-018), se juega con mandos (Xbox, PlayStation, Nintendo, genéricos, con o sin cable), con teclado y mouse, o con celulares.
@@ -154,3 +154,5 @@ Cada modo es específico; no se mezclan sus pantallas. Todas las apps llevan bot
 - Juegos invitados en consola: el teclado y el mouse le llegan directo (el marco recibe el foco); los mandos se traducen a las teclas del juego. Salir: Select del mando o mantener Esc 0,7 s (un toque corto de Esc sigue siendo del juego).
 - El puntero se ve en inicio y consola (se esconde tras 3 s quieto); en el bar sigue oculto.
 - Salir: Electron cierra la ventana (y la app); Android expone `RasterApp.quit()` y cierra el proceso (Node no puede arrancar dos veces en el mismo proceso).
+**Cambio (2026-12-04):** el modo bar se llama **Modo Fiesta** (el dueño pidió un nombre más comercial). Al elegirlo se escoge **local** (la red del lugar, como siempre) u **online** (con "Próximamente" hasta que exista el servidor publicado y la cuenta, D-018). `?modo=fiesta` entra directo; `?modo=bar` sigue funcionando por compatibilidad.
+- La pantalla solo manda órdenes al servidor después de saludarlo. Si la conexión se corta (en Chrome, Esc mientras carga un juego corta todo), la orden de volver al catálogo queda pendiente y sale apenas reconecta; lanzar un juego sin conexión avisa "Reconectando".

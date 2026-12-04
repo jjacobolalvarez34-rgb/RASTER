@@ -42,7 +42,7 @@ interface ControllerDebug {
 async function openScreen(browser: Browser): Promise<{ page: Page; code: string }> {
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
-  await page.goto(`${SCREEN}/?modo=bar`);
+  await page.goto(`${SCREEN}/?modo=fiesta`);
   await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/);
   const code = (await page.getByTestId('room-code').textContent())!;
   return { page, code };
@@ -573,6 +573,8 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
 
   // Atrás de Android (window.__rasterBack): juego → catálogo → inicio → la app decide.
   const back = () => page.evaluate(() => (window as unknown as { __rasterBack: () => boolean }).__rasterBack());
+  // En Chrome, Esc con algo cargando corta las conexiones (en la app no): esperar la reconexión.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
   await games.locator('li', { hasText: 'PULSO' }).click();
   await expect(page.locator('#guest')).toBeVisible();
   await expect(page.locator('#guest')).toHaveClass(/is-full/); // pantalla completa real, fuera del escenario
@@ -584,10 +586,12 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('console')).toBeVisible();
 
-  // B en el catálogo: de vuelta al inicio. Y de ahí, "Bar y eventos" con el mouse.
+  // B en el catálogo: de vuelta al inicio. Y de ahí, "Modo Fiesta" (local) con el mouse.
   await tap(1);
   await expect(page.getByTestId('home')).toBeVisible();
-  await page.getByTestId('home-bar').click();
+  await page.getByTestId('home-fiesta').click();
+  await expect(page.getByTestId('fiesta-online')).toBeVisible(); // elegir local u online
+  await page.getByTestId('fiesta-local').click();
   await expect(page.getByTestId('room-code')).toBeVisible();
   await expect(page.getByTestId('home')).toBeHidden();
 });

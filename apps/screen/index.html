@@ -62,10 +62,10 @@
           <b>Jugar</b>
           <small>Catálogo de juegos · mandos, teclado o celulares</small>
         </li>
-        <li role="menuitem" data-go="bar" data-testid="home-bar">
+        <li role="menuitem" data-go="fiesta" data-testid="home-fiesta">
           <span class="home-num">02</span>
-          <b>Bar y eventos</b>
-          <small>La pared del lugar: QR, mesas, torneo y panel del operador</small>
+          <b>Modo Fiesta</b>
+          <small>Bares y eventos: QR en la pared, mesas, torneo y panel del operador</small>
         </li>
         <li role="menuitem" data-go="cuenta" class="is-soon">
           <span class="home-num">03</span>
@@ -76,6 +76,23 @@
           <span class="home-num">04</span>
           <b>Salir</b>
           <small>Cerrar RASTER</small>
+        </li>
+      </ul>
+      <ul class="home-menu" id="home-fiesta-menu" role="menu" aria-label="Modo Fiesta: dónde se juega" hidden>
+        <li role="menuitem" data-go="fiesta-local" data-testid="fiesta-local">
+          <span class="home-num">L</span>
+          <b>Local</b>
+          <small>Todos en el mismo wifi del lugar. Sin internet.</small>
+        </li>
+        <li role="menuitem" data-go="fiesta-online" class="is-soon" data-testid="fiesta-online">
+          <span class="home-num">O</span>
+          <b>Online</b>
+          <small>Desde cualquier red, con datos móviles. Versión Pro.</small>
+        </li>
+        <li role="menuitem" data-go="volver">
+          <span class="home-num">&larr;</span>
+          <b>Volver</b>
+          <small>Al inicio</small>
         </li>
       </ul>
       <p class="home-hint">Mando: cruz y A · Teclado: flechas y Enter · o haz clic</p>
