@@ -63,6 +63,7 @@ Sigue `docs/DISENO.md`.
 - Choque: la cabeza explota con el efecto glitch RGB (corto, menos de 0,5 s) y la estela de esa mesa se apaga a gris.
 - Fin de ronda: "¡Ganó la mesa X!" grande, 3 segundos, y siguiente ronda.
 - Fin de partida: podio con las 3 primeras y el logo RASTER en glitch.
+  - **Hecho (2026-12-04):** logo RASTER en glitch, "Ganó la partida" y el nombre del ganador en grande con su color (el tamaño se ajusta para que entre entero), y un podio de tres escalones (2.º, 1.º, 3.º) del color de cada mesa, con rondas y puntos, que sube escalón por escalón.
 
 ## Control (celular)
 

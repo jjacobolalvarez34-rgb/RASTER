@@ -838,3 +838,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Punto 6: pantalla de ganador de Estela (hoy es un mensaje con podio), modos pareja y fantasmas, simulador de proyección.
 - **Pendiente del usuario:** en el computador del bar, mover un punto en la sala de espera y decir si se siente al instante (con el fondo LED andando).
+
+## 2026-12-04 — Estela: pantalla de ganador
+**Etapa:** pedidos del dueño (punto 6: lo incompleto de Estela)
+**Qué se hizo:**
+- Fin de partida de Estela con pantalla de ganador (antes era un título y una lista): logo RASTER en glitch, "Ganó la partida" y el nombre del ganador en grande con su color (el tamaño se ajusta al largo del nombre para que entre entero), y un podio de tres escalones (2.º, 1.º, 3.º) con el color de cada mesa, rondas y puntos. Los escalones suben uno por uno; con movimiento reducido, sin animación.
+- Gancho de prueba `window.__rasterSocket` en la pantalla, para pasarle fotos inventadas (capturas y e2e sin jugar 5 rondas).
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde. e2e nueva "la pantalla de ganador…" en verde; las de Estela, torneo y solitario en verde.
+- Capturas (`.tmp/shots/estela-ganador*.png`) con un nombre largo ("Mesa del fondo") y uno corto ("Juli"), con 4 y con 2 mesas. La primera versión cortaba el nombre largo y el 3.º escalón era bajo para su texto: corregido.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue ESTELA.md: podio y logo en glitch; DISENO.md: RGB solo en momentos especiales como el ganador).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Punto 6: modos pareja y fantasmas de Estela, simulador de proyección.
+- **Pendiente del usuario:** ver la pantalla de ganador en el proyector al terminar una partida de Estela.

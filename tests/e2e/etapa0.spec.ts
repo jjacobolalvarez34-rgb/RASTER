@@ -690,6 +690,34 @@ test('modo solitario: una persona con el teclado juega Estela contra dos bots', 
   await ctx.close();
 });
 
+test('Estela: la pantalla de ganador muestra el logo, el ganador en grande y el podio de tres', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=fiesta&silencio`);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  // Una foto de fin de partida inventada, pasada directo al manejador de la pantalla.
+  await page.evaluate(() => {
+    type Handler = (f: unknown) => void;
+    const sock = (window as unknown as { __rasterSocket: () => { listeners: (e: string) => Handler[] } }).__rasterSocket();
+    const mk = (id: string, name: string, color: string, shape: string) => ({ id, name, look: { color, shape }, x: 100, y: 100, angle: 0, alive: false, inGap: false });
+    const frame = {
+      phase: 'matchOver', paused: false, time: 1, round: 5, rounds: 5, countdown: 3, speed: 0, width: 1920, height: 1080, trailWidth: 8,
+      lines: [mk('a', 'Mesa del fondo', 'green', 'square'), mk('b', 'Juli', 'red', 'circle'), mk('c', 'Barra', 'blue', 'triangle'), mk('d', 'Pipe', 'amber', 'diamond')],
+      orbs: [], segmentStart: 0, segments: [],
+      scores: [{ id: 'a', score: 412, wins: 3 }, { id: 'b', score: 380, wins: 1 }, { id: 'c', score: 250, wins: 1 }, { id: 'd', score: 90, wins: 0 }],
+      roundWinner: 'a', matchWinner: 'a', events: [],
+    };
+    for (const h of sock.listeners('estela:frame')) h(frame);
+  });
+  const message = page.getByTestId('message');
+  await expect(message.locator('.winner-logo')).toBeVisible();
+  await expect(message.locator('.winner-name')).toHaveText('Mesa del fondo');
+  await expect(message.locator('.podium-step')).toHaveCount(3);
+  await expect(message.locator('.podium-step.place-1 .podium-name')).toHaveText('Mesa del fondo');
+  await expect(message.locator('.podium-step.place-3 .podium-score')).toHaveText('1 ronda · 250 pts');
+  await ctx.close();
+});
+
 test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras; Esc vuelve', async ({ browser }) => {
   test.setTimeout(60_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });

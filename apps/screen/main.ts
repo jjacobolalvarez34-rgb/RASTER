@@ -283,6 +283,8 @@ async function start(): Promise<void> {
 }
 
 let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
+/** Para pruebas y capturas: pasarle a la pantalla una foto inventada (por ejemplo, un fin de partida). */
+(window as unknown as { __rasterSocket: () => typeof socketRef }).__rasterSocket = () => socketRef;
 /** La escena del campo ya existe (antes no se puede cambiar su tamaño). */
 let sceneReady = false;
 const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
@@ -395,6 +397,40 @@ const colorOf = (frame: EstelaFrame, id: string | null) => {
 };
 const nameOf = (frame: EstelaFrame, id: string | null) => frame.lines.find((l) => l.id === id)?.name ?? '';
 
+/**
+ * Pantalla de ganador de Estela: logo RASTER en glitch, el nombre del ganador en grande con su color
+ * y un podio de tres escalones (2.º, 1.º, 3.º) que sube. Con una sola mesa contra bots, igual.
+ */
+function winnerScreen(frame: EstelaFrame): HTMLElement[] {
+  const logo = document.createElement('img');
+  logo.className = 'winner-logo';
+  logo.src = glitchLogoUrl();
+  logo.alt = 'RASTER';
+  const name = el('p', nameOf(frame, frame.matchWinner), 'winner-name', colorOf(frame, frame.matchWinner));
+  // Que entre entero: Unbounded ocupa unos 0,82 em por letra; tope de 180 px, ancho útil 1700 px.
+  name.style.fontSize = `${Math.min(180, Math.floor(1700 / (Math.max(1, name.textContent!.length) * 0.82)))}px`;
+  const head = el('div', '', 'winner-head');
+  head.append(el('p', 'Ganó la partida', 'winner-label'), name);
+  const podium = el('ol', '', 'podium');
+  podium.setAttribute('aria-label', 'Podio');
+  const top = frame.scores.slice(0, 3);
+  // Orden en pantalla: 2.º a la izquierda, 1.º al centro, 3.º a la derecha.
+  for (const place of [2, 1, 3]) {
+    const s = top[place - 1];
+    if (!s) continue;
+    const color = colorOf(frame, s.id);
+    const step = el('li', '', `podium-step place-${place}`);
+    step.style.setProperty('--c', color);
+    step.append(
+      el('span', nameOf(frame, s.id), 'podium-name', color),
+      el('span', `${s.wins} ${s.wins === 1 ? 'ronda' : 'rondas'} · ${s.score} pts`, 'podium-score'),
+      el('span', `${place}.º`, 'podium-place'),
+    );
+    podium.append(step);
+  }
+  return [logo, head, podium];
+}
+
 function el(tag: string, text: string, className?: string, color?: string): HTMLElement {
   const e = document.createElement(tag);
   e.textContent = text;
@@ -439,13 +475,10 @@ function renderMessage(frame: EstelaFrame): void {
       : [el('p', '¡Empate!', 'title'), el('p', roundText, 'sub')];
   } else if (frame.phase === 'matchOver') {
     key = 'm';
-    const podium = el('ol', '');
-    frame.scores.slice(0, 3).forEach((s, i) => podium.append(el('li', `${i + 1}. ${nameOf(frame, s.id)} — ${s.wins} ${s.wins === 1 ? 'ronda' : 'rondas'} · ${s.score} pts`, '', colorOf(frame, s.id))));
-    parts = [
-      el('p', `¡Ganó ${nameOf(frame, frame.matchWinner)}!`, 'title', colorOf(frame, frame.matchWinner)),
-      podium,
+    parts = winnerScreen(frame);
+    parts.push(
       el('p', modes.mode === 'consola' ? 'A o Enter: otra partida · Select o Esc: catálogo' : 'Espacio: otra partida · Esc: volver a la sala', 'sub'),
-    ];
+    );
   }
   if (key === messageKey) return;
   messageKey = key;
