@@ -454,6 +454,7 @@ export class TrazoScene {
       phase: anim.phase,
       speed: Math.min(1, Math.abs(h.vx) / 380),
       ground: h.ground,
+      vx: h.vx,
       vy: h.vy,
       color: this.colors.get(h.id) ?? '#F2F2F2',
       hollow: false,
@@ -481,6 +482,7 @@ export class TrazoScene {
       phase: anim.phase,
       speed: Math.min(1, Math.abs(f.vx) / 200),
       ground: f.ground,
+      vx: f.vx,
       vy: f.vy,
       color: FOE_COLOR,
       hollow: true,
@@ -1005,6 +1007,7 @@ interface StickOpts extends StickLook {
   x: number;
   y: number;
   ground: boolean;
+  vx: number;
   vy: number;
   /** Segundos desde el ataque (-1 = no ataca). */
   atk: number;
@@ -1029,7 +1032,9 @@ function stickPose(o: StickOpts): { pts: Pt[]; w: Pose } {
   const air = !o.ground;
   const sp = air ? 0 : o.speed;
   const bob = -Math.abs(Math.sin(o.phase)) * 4 * sp + (sp < 0.05 ? Math.sin(o.t * 2.4) * 1.2 : 0);
-  const lean = 0.18 * sp + (air ? 0.06 : 0);
+  // Se inclina hacia donde va (más corriendo; en el aire, según el impulso que lleva).
+  const forward = Math.max(-1, Math.min(1, (o.vx * face) / 460));
+  const lean = 0.26 * sp + (air ? 0.06 + 0.3 * forward : 0);
   // Parado se ve de frente: piernas abiertas en "A" (la cadera baja un poco para que los pies pisen).
   const spread = 0.34 * (1 - 0.7 * sp);
   const stand = 1 - sp;

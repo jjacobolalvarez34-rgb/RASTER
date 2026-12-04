@@ -21,12 +21,26 @@ export const CONFIG = {
   jump: 950,
   /** Al soltar el salto antes de tiempo, la subida se corta a esta velocidad. */
   jumpCut: 320,
-  walk: 300,
-  run: 440,
-  /** Segundos caminando para empezar a correr. */
-  runAfter: 0.5,
-  accel: 2600,
-  airAccel: 1500,
+  // Movilidad como en Stick Fight (pedido del dueño, 2026-12-04): sale casi a toda velocidad de
+  // una vez (antes caminaba a 300 y corría recién a los 0,5 s), conserva el impulso al soltar
+  // (resbala un poco en el piso y en el aire sigue volando) y controla bien en el aire.
+  walk: 400,
+  run: 460,
+  /** Segundos moviéndose para llegar a la velocidad máxima. */
+  runAfter: 0.3,
+  accel: 3200,
+  airAccel: 2200,
+  /** Frenado al soltar: en el piso resbala un poco; en el aire casi no frena. */
+  friction: 2000,
+  airDrag: 260,
+  /** Pegado a un borde en el aire: cae despacio y puede saltar de la pared (trepar saltando). */
+  wallSlide: 260,
+  wallJump: 880,
+  wallPush: 420,
+  /** Cada golpe lanza un poco hacia adelante; en el aire sostiene (dos golpes por salto). */
+  lunge: 230,
+  airHop: 260,
+  airHits: 2,
   bodyHeight: 96,
   lives: 3,
   maxLives: 5,
@@ -56,10 +70,10 @@ interface WeaponSpec {
 }
 
 export const WEAPON_SPEC: Record<Weapon, WeaponSpec> = {
-  espada: { cooldown: 0.3, hitFrom: 0.06, hitTo: 0.16, reach: 80, damage: 1, knockback: 260, pierce: 3, stun: 0.2 },
-  lanza: { cooldown: 0.5, hitFrom: 0.1, hitTo: 0.22, reach: 125, damage: 1, knockback: 200, pierce: 2, stun: 0.2 },
-  arco: { cooldown: 0.65, hitFrom: 0.12, hitTo: 0.12, reach: 0, damage: 1, knockback: 150, pierce: 1, stun: 0.1 },
-  maza: { cooldown: 0.8, hitFrom: 0.22, hitTo: 0.32, reach: 85, damage: 2, knockback: 560, pierce: 3, stun: 0.7 },
+  espada: { cooldown: 0.3, hitFrom: 0.06, hitTo: 0.16, reach: 80, damage: 1, knockback: 420, pierce: 3, stun: 0.3 },
+  lanza: { cooldown: 0.5, hitFrom: 0.1, hitTo: 0.22, reach: 125, damage: 1, knockback: 360, pierce: 2, stun: 0.3 },
+  arco: { cooldown: 0.65, hitFrom: 0.12, hitTo: 0.12, reach: 0, damage: 1, knockback: 260, pierce: 1, stun: 0.15 },
+  maza: { cooldown: 0.8, hitFrom: 0.22, hitTo: 0.32, reach: 85, damage: 2, knockback: 760, pierce: 3, stun: 0.8 },
 };
 
 export const FOE_SPEC: Record<FoeKind, { hp: number; speed: number; reach: number; windup: number; rest: number; scale: number; points: number }> = {
@@ -86,6 +100,8 @@ export interface Body {
   lastPlane: number;
   lastPlaneUntil: number;
   scale: number;
+  /** Pegado a un borde de su superficie: -1 izquierda, 1 derecha, 0 ninguno. */
+  wall: -1 | 0 | 1;
 }
 
 export interface Hero extends Body {
@@ -108,6 +124,8 @@ export interface Hero extends Body {
   /** No recoge armas hasta este momento (acaba de soltar una). */
   pickupLockUntil: number;
   jumpHeld: boolean;
+  /** Golpes dados en el aire desde el último salto (los primeros sostienen). */
+  airHits: number;
 }
 
 export interface Foe extends Body {
@@ -180,7 +198,7 @@ function random(s: TrazoState): number {
 }
 
 function newBody(id: string, plane: number, x: number, y: number, scale = 1): Body {
-  return { id, plane, x, y, vx: 0, vy: 0, face: 1, ground: false, ledge: -1, dropUntil: 0, lastPlane: -1, lastPlaneUntil: 0, scale };
+  return { id, plane, x, y, vx: 0, vy: 0, face: 1, ground: false, ledge: -1, dropUntil: 0, lastPlane: -1, lastPlaneUntil: 0, scale, wall: 0 };
 }
 
 /** Dónde aparece (o reaparece) el héroe número i: en la pared, repartidos. */
@@ -226,6 +244,7 @@ export function createState(planes: Plane[], heroes: { id: string; name: string 
       invulnerableUntil: 0,
       pickupLockUntil: 0,
       jumpHeld: false,
+      airHits: 0,
     });
   });
   return s;
@@ -243,6 +262,14 @@ export function onInput(s: TrazoState, id: string, input: Input, pressed: boolea
     h.ground = false;
     h.ledge = -1;
     h.jumpHeld = true;
+  } else if (input === 'up' && h.wall) {
+    // Salto de pared: sale despedido hacia el otro lado; saltando de nuevo se trepa.
+    h.vy = -CONFIG.wallJump;
+    h.vx = -h.wall * CONFIG.wallPush;
+    h.face = h.wall > 0 ? -1 : 1;
+    h.jumpHeld = true;
+    h.airHits = 0;
+    h.wall = 0;
   }
   if (input === 'down' && h.ground && h.ledge >= 0) h.dropUntil = s.time + 0.25;
 }
@@ -253,6 +280,13 @@ function attack(s: TrazoState, h: Hero): void {
   h.combo = h.weapon === 'espada' && s.time - h.attackAt < spec.cooldown + 0.3 ? (h.combo + 1) % 3 : 0;
   h.attackAt = s.time;
   h.hitIds.clear();
+  if (h.weapon !== 'arco') {
+    h.vx = clampAbs(h.vx + h.face * CONFIG.lunge, CONFIG.run * 1.35);
+    if (!h.ground && h.airHits < CONFIG.airHits) {
+      h.airHits++;
+      h.vy = Math.min(h.vy, -CONFIG.airHop);
+    }
+  }
   s.events.push({ type: 'swing', id: h.id, weapon: h.weapon });
   if (h.weapon === 'arco') {
     s.arrows.push({
@@ -340,12 +374,15 @@ function settlePlane(s: TrazoState, b: Body, dt: number): void {
   }
   // Sin a dónde ir: se queda en su superficie.
   const p = s.planes[b.plane]!;
-  if (b.x < 0) {
+  b.wall = 0;
+  if (b.x <= 0) {
     b.x = 0;
     b.vx = Math.max(0, b.vx);
-  } else if (b.x > p.w) {
+    if (!b.ground) b.wall = -1;
+  } else if (b.x >= p.w) {
     b.x = p.w;
     b.vx = Math.min(0, b.vx);
+    if (!b.ground) b.wall = 1;
   }
   if (b.plane === 0 && b.y < -p.h * 0.5) b.y = -p.h * 0.5;
 }
@@ -367,6 +404,7 @@ function transfer(s: TrazoState, b: Body, target: number, feet: Point, dt: numbe
   b.vy = clampAbs((q.y - p.y) / step, 1800);
   b.ground = b.y >= to.h;
   b.ledge = -1;
+  b.wall = 0;
   if (b.ground) b.vy = 0;
   s.events.push({ type: 'transfer', id: b.id, at: { x: feet.x, y: feet.y } });
 }
@@ -486,6 +524,7 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
       const i = [...s.heroes.keys()].indexOf(h.id);
       const spot = heroSpot(s, i);
       Object.assign(h, newBody(h.id, 0, spot.x, spot.y));
+      h.airHits = 0;
       h.alive = true;
       h.invulnerableUntil = s.time + CONFIG.invulnerable;
       s.events.push({ type: 'heroBack', id: h.id });
@@ -495,9 +534,20 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
   const dir = (h.held.has('right') ? 1 : 0) - (h.held.has('left') ? 1 : 0);
   h.walkFor = dir ? h.walkFor + dt : 0;
   const top = h.walkFor > CONFIG.runAfter ? CONFIG.run : CONFIG.walk;
-  const accel = h.ground ? CONFIG.accel : CONFIG.airAccel;
-  const want = dir * top;
-  h.vx += clampAbs(want - h.vx, accel * dt);
+  if (dir) {
+    const accel = h.ground ? CONFIG.accel : CONFIG.airAccel;
+    // Si ya va más rápido en esa dirección (lo lanzó un golpe o una pared), no lo frena de golpe.
+    const want = dir * top;
+    if (Math.sign(h.vx) !== dir || Math.abs(h.vx) < top) h.vx += clampAbs(want - h.vx, accel * dt);
+    else h.vx += clampAbs(want - h.vx, CONFIG.airDrag * dt);
+  } else {
+    h.vx += clampAbs(-h.vx, (h.ground ? CONFIG.friction : CONFIG.airDrag) * dt);
+  }
+  if (h.ground) h.airHits = 0;
+  // Pegado a la pared, empujando hacia ella: resbala despacio.
+  const hugging = h.wall !== 0 && !h.ground && dir === h.wall;
+  if (hugging && h.vy > CONFIG.wallSlide) h.vy = CONFIG.wallSlide;
+  if (!hugging && dir !== h.wall) h.wall = 0;
   if (dir) h.face = dir > 0 ? 1 : -1;
   // Salto variable: soltar antes corta la subida.
   if (!h.held.has('up') && h.vy < -CONFIG.jumpCut) h.vy = -CONFIG.jumpCut;
@@ -561,7 +611,7 @@ function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: n
   const pb = fromProj(fp, b);
   const kx = Math.sign(pb.x - pa.x) || by.face;
   f.vx = (kx * knockback) / f.scale;
-  f.vy = -knockback * 0.35;
+  f.vy = -knockback * 0.5;
   f.ground = false;
   f.windupAt = -1;
   f.stunUntil = s.time + stun;

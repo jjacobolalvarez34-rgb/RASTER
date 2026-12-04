@@ -1034,3 +1034,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ver con el dueño si quiere otros escenarios (uno por oleada o al azar) y si la tinta debe ser más o menos.
 - PULSO: crédito siempre visible y exportar o importar canciones.
 - **Pendiente del usuario:** recargar http://localhost:5173/?modo=consola, jugar TRAZO y decir qué le parece; con proyector, ver cómo se ve el escenario en su pared.
+
+## 2026-12-04 — TRAZO: movilidad como Stick Fight
+**Etapa:** pedidos del dueño (TRAZO)
+**Qué se hizo:**
+- El dueño sentía TRAZO "diferente" a Stick Fight en la movilidad. Diferencias encontradas y corregidas en `packages/games/trazo/logic.ts` (el servidor sigue mandando):
+  - Velocidad de una vez: 400 de entrada y 460 a los 0,3 s (antes 300 y 440 recién a los 0,5 s); más aceleración en el piso y en el aire.
+  - Impulso: al soltar resbala en el piso (`friction`) y en el aire casi no frena (`airDrag`); lo que lo lanzó más rápido no se corta de golpe.
+  - Paredes: pegado a un borde en el aire resbala despacio (`wallSlide`) y el salto lo despide hacia el otro lado (`wallJump`, `wallPush`): se trepa saltando. Campo nuevo `wall` en los cuerpos.
+  - Golpe que lanza (`lunge`) y, en el aire, los dos primeros golpes de cada salto sostienen (`airHop`, `airHits`).
+  - Empuje de las armas más fuerte: las sombras salen volando.
+- `apps/screen/scenes/trazo.ts`: el cuerpo se inclina hacia donde va (más al correr; en el aire según el impulso).
+- `docs/juegos/TRAZO.md`: sección de movilidad.
+**Qué se probó y cómo salió:**
+- 4 pruebas nuevas (velocidad de entrada, resbalar y volar con impulso, pared y salto de pared, golpe que lanza y sostiene dos veces). `pnpm test` 167 de 167, `pnpm lint` en verde, e2e de TRAZO 2 de 2. Tira de cuadros `.tmp/shots/rag-tira.png`.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Un golpe de sombra sigue quitando una vida al héroe (en Stick Fight hay barra de vida). Se deja así hasta que el dueño diga.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Preguntar al dueño si quiere vida por golpes (varios golpes para caer, con empuje) en vez de un golpe = una vida.
+- **Pendiente del usuario:** recargar http://localhost:5173/?modo=consola y jugar TRAZO: correr, soltar, saltar contra el borde de la pantalla y saltar otra vez, pegar en el aire.

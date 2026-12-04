@@ -297,3 +297,78 @@ describe('TRAZO: caja apoyada en el piso (más abajo que la pared)', () => {
     expect(h.ground).toBe(true);
   });
 });
+
+describe('TRAZO: movilidad como Stick Fight', () => {
+  /** Héroe solo en la pared sin cajas, parado en el piso. */
+  function alone(): { s: TrazoState; h: ReturnType<TrazoState['heroes']['get']> & object } {
+    const s = quiet(buildPlanes(null, []));
+    run(s, 0.3);
+    return { s, h: s.heroes.get('h')! };
+  }
+
+  it('sale casi a toda velocidad de una vez', () => {
+    const { s, h } = alone();
+    onInput(s, 'h', 'right', true);
+    run(s, 0.15);
+    expect(h.vx).toBeGreaterThanOrEqual(CONFIG.walk * 0.95);
+  });
+
+  it('al soltar resbala un poco y en el aire sigue volando', () => {
+    const { s, h } = alone();
+    onInput(s, 'h', 'right', true);
+    run(s, 0.5);
+    onInput(s, 'h', 'right', false);
+    run(s, 1 / 60);
+    expect(h.vx).toBeGreaterThan(300);
+    run(s, 0.4);
+    expect(h.vx).toBe(0);
+    // En el aire: suelta y casi no frena.
+    onInput(s, 'h', 'right', true);
+    run(s, 0.5);
+    onInput(s, 'h', 'up', true);
+    run(s, 1 / 60);
+    onInput(s, 'h', 'right', false);
+    run(s, 0.3);
+    expect(h.ground).toBe(false);
+    expect(h.vx).toBeGreaterThan(CONFIG.walk * 0.7);
+  });
+
+  it('pegado a la pared resbala despacio y salta de ella hacia el otro lado (trepa saltando)', () => {
+    const { s, h } = alone();
+    h.x = 40;
+    onInput(s, 'h', 'left', true);
+    onInput(s, 'h', 'up', true);
+    run(s, 0.5);
+    expect(h.x).toBe(0);
+    expect(h.wall).toBe(-1);
+    expect(h.vy).toBeLessThanOrEqual(CONFIG.wallSlide);
+    const y0 = h.y;
+    onInput(s, 'h', 'up', false);
+    onInput(s, 'h', 'up', true);
+    expect(h.vy).toBe(-CONFIG.wallJump);
+    expect(h.vx).toBeGreaterThan(0);
+    expect(h.face).toBe(1);
+    run(s, 0.15);
+    expect(h.y).toBeLessThan(y0);
+  });
+
+  it('cada golpe lanza hacia adelante y en el aire sostiene dos veces por salto', () => {
+    const { s, h } = alone();
+    onInput(s, 'h', 'a', true);
+    expect(h.vx).toBe(CONFIG.lunge);
+    onInput(s, 'h', 'a', false);
+    onInput(s, 'h', 'up', true);
+    run(s, 0.4);
+    const hops: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      run(s, 0.35);
+      h.vy = 200; // cayendo
+      onInput(s, 'h', 'a', false);
+      onInput(s, 'h', 'a', true);
+      hops.push(h.vy);
+    }
+    expect(hops[0]).toBe(-CONFIG.airHop);
+    expect(hops[1]).toBe(-CONFIG.airHop);
+    expect(hops[2]).toBe(200);
+  });
+});

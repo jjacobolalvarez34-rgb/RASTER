@@ -9,6 +9,14 @@ Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas 
 
 **Salto (2026-12-04):** a pedido del dueño, algo más largo: gravedad 2200 y salto 950 (unos 205 px de alto y 0,86 s en el aire; antes 169 px y 0,75 s). Soltar antes corta la subida, como siempre.
 
+**Movilidad como Stick Fight (2026-12-04, el dueño sentía el movimiento "diferente"):**
+- Sale casi a toda velocidad de una vez (400, y 460 a los 0,3 s; antes caminaba a 300 y corría recién a los 0,5 s).
+- Conserva el impulso: al soltar, en el piso resbala unos pasos; en el aire casi no frena. Si un golpe o una pared lo lanzó más rápido, no se frena de golpe.
+- **Paredes:** en el aire, pegado al borde de su superficie (donde no hay otra a la que pasar) y empujando hacia él, resbala despacio; saltar ahí lo despide hacia el otro lado. Saltando de pared en pared se trepa.
+- **Golpes que lanzan:** cada golpe (menos el arco) empuja al héroe hacia adelante, y en el aire los dos primeros golpes de cada salto lo sostienen un instante: se puede pelear volando.
+- Las sombras salen volando más lejos con cada golpe (empuje de espada 420, lanza 360, arco 260, maza 760; antes 260, 200, 150 y 560).
+- El dibujo se inclina hacia donde va: más al correr, y en el aire según el impulso.
+
 ## La idea en el lugar
 
 El proyector apunta a una pared con una caja delante (o un mueble, una barra, una tarima). Con la calibración de varias caras (Etapa 3b) cada superficie queda con sus 4 esquinas: **la pared** (la cara principal) y las **caras** de la caja (frente, costado, tapa…).
