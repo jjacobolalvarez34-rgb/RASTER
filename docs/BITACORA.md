@@ -983,3 +983,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - TRAZO: stickman con física de muñeco de trapo (pedido del dueño, referencia Stick Fight: The Game).
 - **Pendiente del usuario:** en Chrome, Shift+Esc (administrador de tareas) para ver qué pestaña o extensión gasta CPU; en chrome://extensions quitar las que no conozca. Probar la pantalla de carga y la muerte en PULSO.
+
+## 2026-12-04 — TRAZO: stickmen con física de muñeco de trapo
+**Etapa:** pedidos del dueño (TRAZO)
+**Qué se hizo:**
+- `apps/screen/scenes/trazo-rig.ts` (nuevo): muñeco de trapo activo de 11 articulaciones. La animación por código de siempre pasa a ser la postura que "quiere" el cuerpo; el muñeco la persigue con músculos (inercia, gravedad, huesos de largo fijo, cadera clavada a la posición real). Torso y pies firmes, brazos sueltos; el brazo del arma se pone firme mientras golpea.
+- `apps/screen/scenes/trazo.ts`: `drawStick` se partió en `stickPose` (postura) y `renderStick` (dibujo en las articulaciones del muñeco). Cada cuadro, `stepBodies` mueve todos los muñecos una vez. Al caer, cabeza y brazos amortiguan; un golpe (`hit`) sacude al cuerpo más cercano, lejos del héroe que pegó. Al morir (`kill`, `heroDown`) el muñeco pierde los músculos, sale despedido girando, cae sobre el piso o la plataforma de abajo y se apaga titilando en 1,7 s. El arma sigue al antebrazo; los cuernos siguen a la cabeza.
+- `docs/juegos/TRAZO.md`: estilo visual y caída.
+**Qué se probó y cómo salió:**
+- 6 pruebas nuevas del muñeco (`trazo-rig.test.ts`): quieto se queda en su postura, los huesos no se estiran al correr, al frenar la mano sigue de largo y vuelve, un golpe tira la cabeza y se recupera, cambiar de superficie no lo estira, muerto cae y no atraviesa el piso. `pnpm test` 163 de 163, `pnpm lint` en verde, e2e de TRAZO 2 de 2.
+- Capturas: `.tmp/shots/rag-tira.png` (correr, frenar, saltar, golpear, cuadro a cuadro) y `rag-cae-*.png` (sombras cayendo). 60 cuadros por segundo con varias sombras.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- El muñeco es solo dibujo: no toca la lógica ni el servidor, así que no cambia golpes, posiciones ni latencia. Los cuerpos caídos no chocan con los vivos (para que no tapen ni confundan).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Ajustar qué tan sueltos van los brazos y el torso según lo que diga el dueño al verlo (números en `MUSCLE` de `trazo-rig.ts`).
+- PULSO: crédito siempre visible por canción; exportar e importar canciones guardadas.
+- **Pendiente del usuario:** abrir TRAZO (`pnpm dev`, o la app) y mirar cómo se mueven y caen los stickmen; decir si los quiere más sueltos o más firmes.

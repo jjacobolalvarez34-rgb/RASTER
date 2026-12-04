@@ -19,6 +19,27 @@ import {
   type TrazoPlaneView,
   type TrazoWeapon,
 } from '@raster/shared';
+import {
+  createRig,
+  ELBOW_B,
+  ELBOW_F,
+  FOOT_B,
+  FOOT_F,
+  HAND_B,
+  HAND_F,
+  HEAD,
+  HIP,
+  kickRig,
+  KNEE_B,
+  KNEE_F,
+  makeCorpse,
+  NECK,
+  stepCorpse,
+  stepRig,
+  type Corpse,
+  type Pt,
+  type Rig,
+} from './trazo-rig';
 
 const BH = 96; // alto del cuerpo (como en la lógica)
 const FOE_COLOR = '#FFB020'; // --raster-amber
@@ -76,7 +97,25 @@ interface BodyAnim {
   /** Momento en que una sombra soltó el golpe (para dibujar el corte). */
   strikeAt: number;
   lastWindup: number;
+  /** Muñeco de trapo que persigue la postura (trazo-rig.ts). */
+  rig: Rig;
+  /** Dónde estaban los pies al mover el muñeco (para dibujarlo en otra superficie). */
+  at: Pt;
+  /** Postura pedida en este cuadro y cómo se ve. */
+  pose: Pt[];
+  look: StickOpts | null;
+  weapon: Pose | null;
+  wasGround: boolean;
+  lastVy: number;
 }
+
+/** Un cuerpo que cayó: muñeco sin músculos que se apaga. */
+interface Fallen {
+  c: Corpse;
+  look: StickLook;
+}
+
+const FALLEN_LIFE = 1.7;
 
 export class TrazoScene {
   private root = document.createElement('div');
@@ -88,6 +127,10 @@ export class TrazoScene {
   private frameAt = 0;
   private anims = new Map<string, BodyAnim>();
   private pieces: Piece[] = [];
+  private fallen: Fallen[] = [];
+  private lastDraw = 0;
+  /** Quienes mueren en la foto actual (el golpe que los mata no sacude a otro). */
+  private dying = new Set<string>();
   private sparks: Spark[] = [];
   private rings: { at: Point; color: string; born: number }[] = [];
   private banner: { text: string; sub: string; born: number } | null = null;
@@ -119,6 +162,8 @@ export class TrazoScene {
       cancelAnimationFrame(this.raf);
       this.frame = null;
       this.pieces = [];
+      this.fallen = [];
+      this.lastDraw = 0;
       this.sparks = [];
       this.rings = [];
       this.anims.clear();
@@ -136,6 +181,8 @@ export class TrazoScene {
     this.debug.wave = frame.wave;
     for (const h of frame.heroes) this.colors.set(h.id, teamColor(h.look.color));
     this.syncPlanes(frame);
+    this.dying.clear();
+    for (const e of frame.events) if (e.type === 'kill' || e.type === 'heroDown') this.dying.add(e.id);
     for (const e of frame.events) this.onEvent(e, frame);
   }
 
@@ -195,10 +242,11 @@ export class TrazoScene {
     const now = performance.now();
     if (e.type === 'kill') {
       const foe = this.lastFoes.get(e.id);
-      this.burst(e.plane, e.x, e.y, e.vx, e.face, FOE_COLOR, true, foe?.scale ?? (e.kind === 'bruto' ? 1.6 : 1));
+      this.fall(e, () => this.burst(e.plane, e.x, e.y, e.vx, e.face, FOE_COLOR, true, foe?.scale ?? (e.kind === 'bruto' ? 1.6 : 1)));
     } else if (e.type === 'heroDown') {
-      this.burst(e.plane, e.x, e.y, e.vx, e.face, this.colors.get(e.id) ?? '#F2F2F2', false, 1);
+      this.fall(e, () => this.burst(e.plane, e.x, e.y, e.vx, e.face, this.colors.get(e.id) ?? '#F2F2F2', false, 1));
     } else if (e.type === 'hit') {
+      this.shake(e, frame);
       const color = e.foe ? '#F2F2F2' : '#FF2D55';
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
@@ -262,9 +310,12 @@ export class TrazoScene {
     // Se adelanta un poco lo que pasó desde la última foto (como mucho 1/30 s).
     const ahead = frame.paused ? 0 : Math.min((now - this.frameAt) / 1000, 1 / 30);
     const t = now / 1000;
+    const dt = this.lastDraw ? Math.min((now - this.lastDraw) / 1000, 1 / 20) : 0;
+    this.lastDraw = now;
     for (const f of frame.foes) this.lastFoes.set(f.id, f);
     if (this.lastFoes.size > 64) for (const id of [...this.lastFoes.keys()].slice(0, 32)) this.lastFoes.delete(id);
     this.stepParticles(now);
+    this.stepBodies(frame, ahead, t, frame.paused ? 0 : dt);
 
     this.planes.forEach((p, i) => {
       const ctx = p.ctx;
@@ -275,10 +326,11 @@ export class TrazoScene {
       ctx.lineJoin = 'round';
       this.drawDrops(p, i, frame, t);
       this.drawArrows(p, i, frame, ahead);
-      for (const f of frame.foes) this.drawBodyOn(p, i, f, ahead, (pt, at) => this.drawFoe(ctx, f, pt, t, at));
+      this.drawFallen(ctx, i);
+      for (const f of frame.foes) this.drawBodyOn(p, i, f, (pt, at) => this.drawFoe(ctx, f, pt, at));
       for (const h of frame.heroes) {
         if (!h.alive) continue;
-        this.drawBodyOn(p, i, h, ahead, (pt, at) => this.drawHero(ctx, h, pt, t, at));
+        this.drawBodyOn(p, i, h, (pt, at) => this.drawHero(ctx, h, pt, t, at));
       }
       this.drawParticles(p, i, now);
       if (i === 0) this.drawHud(p, frame, now);
@@ -286,60 +338,55 @@ export class TrazoScene {
     this.drawOverlay(now);
   }
 
-  /**
-   * Dibuja un cuerpo en esta superficie: en la suya siempre; si está en una cara, también en las
-   * superficies vecinas cuando está cerca del borde (así no se corta al cruzar).
-   * La pared nunca presta su gente a las caras: lo que pasa detrás de la caja queda tapado.
-   */
-  private drawBodyOn(
-    p: PlaneView,
-    i: number,
-    b: { id: string; plane: number; x: number; y: number; vx: number; vy: number },
-    ahead: number,
-    draw: (pt: Point, anim: BodyAnim) => void,
-  ): void {
+  // ─── Muñecos de trapo ──────────────────────────────────────────────────────
+
+  /** Una vez por cuadro: cada cuerpo calcula su postura y su muñeco la persigue. */
+  private stepBodies(frame: TrazoFrame, ahead: number, t: number, dt: number): void {
+    const seen = new Set<string>();
+    for (const f of frame.foes) {
+      seen.add(f.id);
+      const anim = this.prepare(f, ahead);
+      if (!anim) continue;
+      this.stepBody(f, anim, this.foeLook(f, anim, t), dt);
+    }
+    for (const h of frame.heroes) {
+      if (!h.alive) continue;
+      seen.add(h.id);
+      const anim = this.prepare(h, ahead);
+      if (!anim) continue;
+      this.stepBody(h, anim, this.heroLook(h, anim, t), dt);
+    }
+    for (const id of this.anims.keys()) if (!seen.has(id)) this.anims.delete(id);
+    this.fallen = this.fallen.filter((fl) => {
+      const plane = this.planes[fl.c.plane];
+      if (!plane || fl.c.age > FALLEN_LIFE) return false;
+      stepCorpse(fl.c, dt, (x, y) => floorAt(plane.def, x, y));
+      return true;
+    });
+  }
+
+  /** Posición (adelantada) del cuerpo y su ciclo de pasos. */
+  private prepare(b: TrazoHeroView | TrazoFoeView, ahead: number): BodyAnim | null {
     const home = this.planes[b.plane];
-    if (!home) return;
+    if (!home) return null;
     const x = b.x + b.vx * ahead;
     const y = Math.min(b.y + b.vy * ahead, home.def.h);
     const anim = this.anim(b.id, x, b.plane);
-    if (i === b.plane) {
-      draw({ x, y }, anim);
-      return;
-    }
-    if (b.plane === 0) return;
-    const feet = applyHomography(home.toProj, { x, y });
-    const head = applyHomography(home.toProj, { x, y: y - BH });
-    if (!nearQuad(p.quad, feet, 90) && !nearQuad(p.quad, head, 90)) return;
-    const pt = applyHomography(p.fromProj, feet);
-    draw(pt, anim);
+    anim.at = { x, y };
+    return anim;
   }
 
-  private anim(id: string, x: number, plane: number): BodyAnim {
-    let a = this.anims.get(id);
-    if (!a) {
-      a = { phase: 0, lastX: x, lastPlane: plane, strikeAt: -1, lastWindup: -1 };
-      this.anims.set(id, a);
-    }
-    if (a.lastPlane === plane) a.phase += Math.abs(x - a.lastX) / 26;
-    a.lastX = x;
-    a.lastPlane = plane;
-    return a;
-  }
-
-  private drawHero(ctx: CanvasRenderingContext2D, h: TrazoHeroView, pt: Point, t: number, anim: BodyAnim): void {
-    if (h.inv && Math.floor(t * 12) % 2 === 0) return; // parpadea al volver
-    const color = this.colors.get(h.id) ?? '#F2F2F2';
-    drawStick(ctx, {
-      x: pt.x,
-      y: pt.y,
+  private heroLook(h: TrazoHeroView, anim: BodyAnim, t: number): StickOpts {
+    return {
+      x: anim.at.x,
+      y: anim.at.y,
       s: 1,
       face: h.face,
       phase: anim.phase,
       speed: Math.min(1, Math.abs(h.vx) / 380),
       ground: h.ground,
       vy: h.vy,
-      color,
+      color: this.colors.get(h.id) ?? '#F2F2F2',
       hollow: false,
       horns: false,
       scarf: true,
@@ -348,26 +395,18 @@ export class TrazoScene {
       combo: h.combo,
       windup: -1,
       t,
-    });
-    // Nombre corto encima, para saber quién es quién.
-    ctx.font = '600 15px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.85;
-    ctx.fillText(h.name.slice(0, 12), pt.x, pt.y - BH - 22);
-    ctx.globalAlpha = 1;
+    };
   }
 
-  private drawFoe(ctx: CanvasRenderingContext2D, f: TrazoFoeView, pt: Point, t: number, anim: BodyAnim): void {
+  private foeLook(f: TrazoFoeView, anim: BodyAnim, t: number): StickOpts {
     // Soltó el golpe: la preparación pasa de casi completa a nada.
     if (anim.lastWindup > 0.6 && f.windup < 0) anim.strikeAt = t;
     anim.lastWindup = f.windup;
     const striking = anim.strikeAt >= 0 && t - anim.strikeAt < 0.25;
     const weapon: TrazoWeapon = f.kind === 'arquera' ? 'arco' : f.kind === 'bruto' ? 'maza' : 'espada';
-    ctx.globalAlpha = 0.25 + 0.75 * f.spawn;
-    drawStick(ctx, {
-      x: pt.x,
-      y: pt.y,
+    return {
+      x: anim.at.x,
+      y: anim.at.y,
       s: f.scale,
       face: f.face,
       phase: anim.phase,
@@ -383,7 +422,170 @@ export class TrazoScene {
       combo: 0,
       windup: f.windup,
       t,
+    };
+  }
+
+  private stepBody(b: TrazoHeroView | TrazoFoeView, anim: BodyAnim, look: StickOpts, dt: number): void {
+    const { pts, w } = stickPose(look);
+    anim.pose = pts;
+    anim.look = look;
+    anim.weapon = w;
+    const striking = look.windup >= 0 || (look.atk >= 0 && look.atk < ATTACK[look.weapon].cooldown);
+    // Al caer, la cabeza y los brazos siguen bajando un instante: el cuerpo amortigua.
+    if (b.ground && !anim.wasGround && anim.lastVy > 300) {
+      const k = Math.min(anim.lastVy, 1400) * 0.32;
+      kickRig(anim.rig, [HEAD, NECK], 0, k);
+      kickRig(anim.rig, [ELBOW_B, HAND_B, ELBOW_F, HAND_F], 0, k * 0.8);
+    }
+    anim.wasGround = b.ground;
+    anim.lastVy = b.vy;
+    stepRig(anim.rig, pts, b.plane, dt, { striking, floor: b.ground ? anim.at.y : null });
+  }
+
+  /**
+   * Un golpe sacude al que lo recibe: la cabeza y los brazos salen para atrás y el cuerpo se
+   * tambalea hasta recuperar la postura.
+   */
+  private shake(e: Extract<TrazoEventView, { type: 'hit' }>, frame: TrazoFrame): void {
+    const victims: (TrazoHeroView | TrazoFoeView)[] = e.foe ? frame.foes : frame.heroes;
+    let best: BodyAnim | null = null;
+    let bestD = 140;
+    for (const v of victims) {
+      const a = this.anims.get(v.id);
+      if (!a || this.dying.has(v.id) || a.rig.plane !== e.plane) continue;
+      const d = Math.hypot(a.at.x - e.x, a.at.y - BH * 0.55 - e.y);
+      if (d < bestD) {
+        bestD = d;
+        best = a;
+      }
+    }
+    // Para un enemigo, el golpe viene del héroe más cercano; si no se sabe, de donde mira.
+    let dir: number = best?.look?.face ? -best.look.face : 1;
+    if (best && e.foe) {
+      let near = Infinity;
+      for (const h of frame.heroes) {
+        if (!h.alive || h.plane !== e.plane) continue;
+        const d = Math.abs(h.x - best.at.x);
+        if (d < near) {
+          near = d;
+          dir = best.at.x >= h.x ? 1 : -1;
+        }
+      }
+    }
+    if (!best) return;
+    kickRig(best.rig, [HEAD], dir * 620, -260);
+    kickRig(best.rig, [NECK], dir * 420, -120);
+    kickRig(best.rig, [ELBOW_B, HAND_B, ELBOW_F, HAND_F], dir * 300, -420);
+    kickRig(best.rig, [KNEE_B, KNEE_F], -dir * 160, 0);
+  }
+
+  /** Al morir: el muñeco pierde los músculos y sale despedido. Si no había muñeco, se desarma. */
+  private fall(e: Extract<TrazoEventView, { type: 'kill' | 'heroDown' }>, fallback: () => void): void {
+    const anim = this.anims.get(e.id);
+    if (!anim?.rig.ready || !anim.look) {
+      fallback();
+      return;
+    }
+    const dir = e.vx !== 0 ? Math.sign(e.vx) : -e.face;
+    const heavy = e.type === 'kill' && e.kind === 'bruto';
+    const c = makeCorpse(anim.rig, dir * (heavy ? 260 : 420) + e.vx * 0.3, heavy ? -380 : -560, 0.9);
+    const { look } = anim;
+    this.fallen.push({
+      c,
+      look: { s: look.s, face: look.face, phase: 0, speed: 0, color: look.color, hollow: look.hollow, horns: look.horns, scarf: look.scarf, weapon: look.weapon, t: look.t },
     });
+    if (this.fallen.length > 24) this.fallen.shift();
+    this.anims.delete(e.id);
+  }
+
+  private drawFallen(ctx: CanvasRenderingContext2D, i: number): void {
+    const a0 = ctx.globalAlpha;
+    for (const fl of this.fallen) {
+      if (fl.c.plane !== i) continue;
+      // Se apaga al final, titilando como un trazo que se corta.
+      const left = FALLEN_LIFE - fl.c.age;
+      let alpha = Math.min(1, left / 0.6);
+      if (left < 0.6 && Math.floor(fl.c.age * 20) % 3 === 0) alpha *= 0.4;
+      ctx.globalAlpha = a0 * Math.max(0, alpha);
+      renderStick(ctx, fl.c.pts, { ...fl.look, t: fl.look.t + fl.c.age }, { angle: limpWeaponAngle(fl.c.pts, fl.look.face), trail: null, reach: 1 });
+    }
+    ctx.globalAlpha = a0;
+  }
+
+  /**
+   * Dibuja un cuerpo en esta superficie: en la suya siempre; si está en una cara, también en las
+   * superficies vecinas cuando está cerca del borde (así no se corta al cruzar).
+   * La pared nunca presta su gente a las caras: lo que pasa detrás de la caja queda tapado.
+   */
+  private drawBodyOn(p: PlaneView, i: number, b: { id: string; plane: number }, draw: (pt: Point, anim: BodyAnim) => void): void {
+    const home = this.planes[b.plane];
+    const anim = this.anims.get(b.id);
+    if (!home || !anim?.look) return;
+    const { x, y } = anim.at;
+    if (i === b.plane) {
+      draw({ x, y }, anim);
+      return;
+    }
+    if (b.plane === 0) return;
+    const feet = applyHomography(home.toProj, { x, y });
+    const head = applyHomography(home.toProj, { x, y: y - BH });
+    if (!nearQuad(p.quad, feet, 90) && !nearQuad(p.quad, head, 90)) return;
+    const pt = applyHomography(p.fromProj, feet);
+    draw(pt, anim);
+  }
+
+  private anim(id: string, x: number, plane: number): BodyAnim {
+    let a = this.anims.get(id);
+    if (!a) {
+      a = {
+        phase: 0,
+        lastX: x,
+        lastPlane: plane,
+        strikeAt: -1,
+        lastWindup: -1,
+        rig: createRig(),
+        at: { x, y: 0 },
+        pose: [],
+        look: null,
+        weapon: null,
+        wasGround: true,
+        lastVy: 0,
+      };
+      this.anims.set(id, a);
+    }
+    if (a.lastPlane === plane) a.phase += Math.abs(x - a.lastX) / 26;
+    a.lastX = x;
+    a.lastPlane = plane;
+    return a;
+  }
+
+  /** El muñeco, corrido a donde toca dibujarlo en esta superficie. */
+  private drawRig(ctx: CanvasRenderingContext2D, pt: Point, anim: BodyAnim): void {
+    const look = anim.look!;
+    const w = anim.weapon!;
+    const dx = pt.x - anim.at.x;
+    const dy = pt.y - anim.at.y;
+    const P = dx || dy ? anim.rig.pts.map((q) => ({ x: q.x + dx, y: q.y + dy })) : anim.rig.pts;
+    const angle = weaponAngleFor(anim.rig.pts, anim.pose, w.weaponAngle, look.face);
+    renderStick(ctx, P, look, { angle, trail: w.trail, reach: w.reach });
+  }
+
+  private drawHero(ctx: CanvasRenderingContext2D, h: TrazoHeroView, pt: Point, t: number, anim: BodyAnim): void {
+    if (h.inv && Math.floor(t * 12) % 2 === 0) return; // parpadea al volver
+    const color = anim.look!.color;
+    this.drawRig(ctx, pt, anim);
+    // Nombre corto encima, para saber quién es quién.
+    ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.85;
+    ctx.fillText(h.name.slice(0, 12), pt.x, pt.y - BH - 22);
+    ctx.globalAlpha = 1;
+  }
+
+  private drawFoe(ctx: CanvasRenderingContext2D, f: TrazoFoeView, pt: Point, anim: BodyAnim): void {
+    ctx.globalAlpha = 0.25 + 0.75 * f.spawn;
+    this.drawRig(ctx, pt, anim);
     ctx.globalAlpha = 1;
     // Aparece "trazándose": una línea que barre el cuerpo de arriba abajo.
     if (f.spawn < 1) {
@@ -624,6 +826,18 @@ function teamColor(color: keyof typeof TEAM_COLOR_VAR): string {
   return v || '#F2F2F2';
 }
 
+/** Suelo bajo un punto de la superficie: el piso o la plataforma más alta que tenga debajo. */
+function floorAt(def: TrazoPlaneView, x: number, y: number): number {
+  let floor = def.h - 3;
+  for (let i = 0; i + 3 < def.ledges.length; i += 4) {
+    const [x1, y1, x2, y2] = def.ledges.slice(i, i + 4) as [number, number, number, number];
+    if (x < Math.min(x1, x2) || x > Math.max(x1, x2)) continue;
+    const ly = x2 === x1 ? Math.min(y1, y2) : y1 + ((y2 - y1) * (x - x1)) / (x2 - x1);
+    if (ly >= y - 2 && ly < floor) floor = ly;
+  }
+  return floor;
+}
+
 function nearQuad(q: Quad, p: Point, margin: number): boolean {
   for (let i = 0; i < 4; i++) {
     const a = q[i]!;
@@ -704,26 +918,30 @@ function strokeBody(ctx: CanvasRenderingContext2D, color: string, hollow: boolea
   }
 }
 
-interface StickOpts {
-  x: number;
-  y: number;
+/** Cómo se ve un stickman (vivo o caído). */
+interface StickLook {
   s: number;
   face: 1 | -1;
   phase: number;
   speed: number;
-  ground: boolean;
-  vy: number;
   color: string;
   hollow: boolean;
   horns: boolean;
   scarf: boolean;
   weapon: TrazoWeapon;
+  t: number;
+}
+
+interface StickOpts extends StickLook {
+  x: number;
+  y: number;
+  ground: boolean;
+  vy: number;
   /** Segundos desde el ataque (-1 = no ataca). */
   atk: number;
   combo: number;
   /** Preparando el golpe (0–1), o -1. */
   windup: number;
-  t: number;
 }
 
 /** Punto a `len` desde `p` en el ángulo `a` (0 = adelante, π/2 = abajo), mirando a `face`. */
@@ -733,8 +951,11 @@ function limb(p: Point, a: number, len: number, face: number): Point {
 
 const ease = (k: number) => 1 - (1 - Math.max(0, Math.min(1, k))) ** 3;
 
-/** Stickman animado por código: caminar, correr, saltar, atacar con su arma. */
-function drawStick(ctx: CanvasRenderingContext2D, o: StickOpts): void {
+/**
+ * Postura que "quiere" el stickman (caminar, correr, saltar, atacar con su arma), en el orden de
+ * articulaciones del muñeco (trazo-rig.ts). El muñeco la persigue con inercia; esto no se dibuja tal cual.
+ */
+function stickPose(o: StickOpts): { pts: Pt[]; w: Pose } {
   const { s, face } = o;
   const air = !o.ground;
   const sp = air ? 0 : o.speed;
@@ -744,7 +965,7 @@ function drawStick(ctx: CanvasRenderingContext2D, o: StickOpts): void {
   const neck = limb(hip, -Math.PI / 2 + lean, 30 * s, face);
   const head = limb(neck, -Math.PI / 2 + lean * 1.2, 15 * s, face);
 
-  // Piernas.
+  // Piernas: [adelante, atrás].
   const legs: [number, number][] = [];
   if (air) {
     const up = o.vy < 0;
@@ -772,16 +993,45 @@ function drawStick(ctx: CanvasRenderingContext2D, o: StickOpts): void {
   const elbow = limb(neck, w.upper, 17 * s, face);
   const hand = limb(elbow, w.fore, 16 * s * w.reach, face);
 
+  const pts: Pt[] = [];
+  pts[HIP] = hip;
+  pts[NECK] = neck;
+  pts[HEAD] = head;
+  pts[KNEE_F] = legPts[0]![0];
+  pts[FOOT_F] = legPts[0]![1];
+  pts[KNEE_B] = legPts[1]![0];
+  pts[FOOT_B] = legPts[1]![1];
+  pts[ELBOW_B] = backElbow;
+  pts[HAND_B] = backHand;
+  pts[ELBOW_F] = elbow;
+  pts[HAND_F] = hand;
+  return { pts, w };
+}
+
+/** Ángulo en pantalla de a→b. */
+const screenAngle = (a: Pt, b: Pt) => Math.atan2(b.y - a.y, b.x - a.x);
+
+/**
+ * Dibuja el stickman en las articulaciones del muñeco `P` (ya puestas en esta superficie).
+ * El arma sigue al antebrazo de verdad: si el brazo quedó colgando, el arma también.
+ */
+function renderStick(ctx: CanvasRenderingContext2D, P: readonly Pt[], o: StickLook, weapon: { angle: number; trail: Pose['trail']; reach: number } | null): void {
+  const { s, face } = o;
+  const neck = P[NECK]!;
+  const head = P[HEAD]!;
+  const hip = P[HIP]!;
+  const sp = o.speed;
+
   ctx.beginPath();
   // Atrás primero: pierna y brazo de atrás algo más tenues.
   const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * 0.8;
   ctx.moveTo(hip.x, hip.y);
-  ctx.lineTo(legPts[1]![0].x, legPts[1]![0].y);
-  ctx.lineTo(legPts[1]![1].x, legPts[1]![1].y);
+  ctx.lineTo(P[KNEE_B]!.x, P[KNEE_B]!.y);
+  ctx.lineTo(P[FOOT_B]!.x, P[FOOT_B]!.y);
   ctx.moveTo(neck.x, neck.y);
-  ctx.lineTo(backElbow.x, backElbow.y);
-  ctx.lineTo(backHand.x, backHand.y);
+  ctx.lineTo(P[ELBOW_B]!.x, P[ELBOW_B]!.y);
+  ctx.lineTo(P[HAND_B]!.x, P[HAND_B]!.y);
   strokeBody(ctx, o.color, o.hollow, s);
   ctx.globalAlpha = a0;
 
@@ -801,12 +1051,12 @@ function drawStick(ctx: CanvasRenderingContext2D, o: StickOpts): void {
   }
 
   ctx.beginPath();
-  ctx.moveTo(legPts[0]![1].x, legPts[0]![1].y);
-  ctx.lineTo(legPts[0]![0].x, legPts[0]![0].y);
+  ctx.moveTo(P[FOOT_F]!.x, P[FOOT_F]!.y);
+  ctx.lineTo(P[KNEE_F]!.x, P[KNEE_F]!.y);
   ctx.lineTo(hip.x, hip.y);
   ctx.lineTo(neck.x, neck.y);
-  ctx.lineTo(elbow.x, elbow.y);
-  ctx.lineTo(hand.x, hand.y);
+  ctx.lineTo(P[ELBOW_F]!.x, P[ELBOW_F]!.y);
+  ctx.lineTo(P[HAND_F]!.x, P[HAND_F]!.y);
   strokeBody(ctx, o.color, o.hollow, s);
 
   // Cabeza.
@@ -818,41 +1068,65 @@ function drawStick(ctx: CanvasRenderingContext2D, o: StickOpts): void {
     ctx.fill();
   }
   if (o.horns) {
+    // Los cuernos siguen la inclinación de la cabeza.
+    const tilt = screenAngle(neck, head) + Math.PI / 2;
+    const c = Math.cos(tilt);
+    const sn = Math.sin(tilt);
+    const at = (dx: number, dy: number) => ({ x: head.x + (dx * c - dy * sn) * s, y: head.y + (dx * sn + dy * c) * s });
     ctx.beginPath();
     for (const side of [-1, 1]) {
-      ctx.moveTo(head.x + side * 6 * s, head.y - 8 * s);
-      ctx.lineTo(head.x + side * 11 * s, head.y - 19 * s);
+      const a = at(side * 6, -8);
+      const b = at(side * 11, -19);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
     }
     ctx.strokeStyle = o.color;
     ctx.lineWidth = 4 * s;
     ctx.stroke();
   }
 
-  // Arma en la mano.
-  drawWeapon(ctx, o.weapon, hand.x, hand.y, w.weaponAngle, s, o.color, o.hollow, face);
+  if (!weapon) return;
+  const hand = P[HAND_F]!;
+  drawWeapon(ctx, o.weapon, hand.x, hand.y, weapon.angle, s, o.color, o.hollow, face);
   // Corte de luz que deja el golpe.
-  if (w.trail) {
-    const r = (17 + 16 * w.reach + w.trail.len) * s;
+  const tr = weapon.trail;
+  if (tr) {
+    const r = (17 + 16 * weapon.reach + tr.len) * s;
     ctx.beginPath();
-    const from = w.trail.from;
-    const to = w.trail.to;
     const steps = 14;
     for (let i = 0; i <= steps; i++) {
-      const a = from + ((to - from) * i) / steps;
+      const a = tr.from + ((tr.to - tr.from) * i) / steps;
       const pt = limb(neck, a, r, face);
       if (i === 0) ctx.moveTo(pt.x, pt.y);
       else ctx.lineTo(pt.x, pt.y);
     }
-    ctx.globalAlpha = a0 * w.trail.alpha;
+    ctx.globalAlpha = a0 * tr.alpha;
     ctx.strokeStyle = o.hollow ? o.color : '#F2F2F2';
     ctx.lineWidth = 6 * s;
     ctx.stroke();
-    ctx.globalAlpha = a0 * w.trail.alpha * 0.3;
+    ctx.globalAlpha = a0 * tr.alpha * 0.3;
     ctx.lineWidth = 16 * s;
     ctx.strokeStyle = o.color;
     ctx.stroke();
     ctx.globalAlpha = a0;
   }
+}
+
+/**
+ * Ángulo del arma (en el mismo sistema que `limb`) corregido por cuánto se desvió el antebrazo
+ * del muñeco respecto a la postura pedida.
+ */
+function weaponAngleFor(P: readonly Pt[], target: readonly Pt[], wanted: number, face: number): number {
+  let d = screenAngle(P[ELBOW_F]!, P[HAND_F]!) - screenAngle(target[ELBOW_F]!, target[HAND_F]!);
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return wanted + d * face;
+}
+
+/** Ángulo del arma de un cuerpo caído: sigue el antebrazo. */
+function limpWeaponAngle(P: readonly Pt[], face: number): number {
+  const a = screenAngle(P[ELBOW_F]!, P[HAND_F]!);
+  return face > 0 ? a : Math.PI - a;
 }
 
 interface Pose {

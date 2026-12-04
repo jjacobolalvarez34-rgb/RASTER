@@ -56,7 +56,7 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 - **Arquera:** se queda lejos y dispara (desde la oleada 3).
 - **Bruto:** el doble de grande, con maza, 4 golpes para caer (cada 3 oleadas, como jefe).
 - Aparecen por los bordes de las superficies con una línea que se dibuja sola (se "trazan" en 0,5 s) para que se vean venir.
-- Al caer se **desarman**: cada línea del cuerpo sale volando con gravedad y se apaga. 20 % deja caer un arma.
+- Al caer quedan **como muñecos de trapo**: se les apagan los músculos, salen despedidos hacia donde los empujó el golpe (girando), caen sobre el piso o la plataforma de abajo y se apagan titilando en 1,7 s. 20 % deja caer un arma. (Antes se desarmaban en líneas sueltas; eso queda solo si un cuerpo muere sin haberse dibujado nunca.)
 
 ## Partida
 
@@ -71,6 +71,8 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 - Cada superficie se marca con un contorno tenue y una rejilla de puntos muy suave, para que se note que está "viva".
 - Héroes: trazo grueso del color de su mesa (rojo, verde, azul… según el celular) con brillo suave, cabeza rellena, extremos redondos. Enemigos: rojo intenso con núcleo blanco.
 - Animación procedimental: ciclo de caminar con piernas y brazos por seno, inclinación al correr, agachado al caer, estiramiento corto al saltar. Nada de sprites.
+- **Muñeco de trapo activo** (2026-12-04, pedido del dueño: que se muevan como en Stick Fight): esa animación es solo la postura que "quiere" el cuerpo. Un esqueleto de 11 articulaciones (`apps/screen/scenes/trazo-rig.ts`) la persigue con músculos: cada articulación tiene inercia y gravedad, los huesos guardan su largo y la cadera va clavada a la posición real. Torso y pies firmes (se lee de lejos y los pies pisan), brazos sueltos. Así al frenar el cuerpo se balancea, al correr las manos quedan atrás, al caer la cabeza y los brazos amortiguan, al girar los brazos cruzan y un golpe sacude al que lo recibe (cabeza y brazos para atrás) hasta que se recupera. Mientras golpea, el brazo del arma se pone firme para que el golpe se lea; el arma sigue al antebrazo de verdad.
+- Todo eso es solo dibujo en la pantalla: no cambia posiciones ni golpes (el servidor manda) ni agrega latencia. Se mueve una vez por cuadro aunque el cuerpo se vea en dos superficies.
 - Armas dibujadas con trazo; cada golpe deja un arco de luz que se desvanece en 0,2 s.
 - Chispas al pegar, temblor corto de la superficie al caer un bruto.
 - Nada pixelado: todo se dibuja a la resolución real de cada superficie.
