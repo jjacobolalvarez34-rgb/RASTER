@@ -6,11 +6,12 @@ Este repositorio es el software: una **pantalla** que se proyecta, un **control*
 ## Antes de empezar cualquier tarea, lee en este orden
 
 1. `docs/BITACORA.md` — qué se hizo en las sesiones anteriores y qué quedó pendiente. **Empieza por la última entrada.**
-2. `docs/ROADMAP.md` — en qué etapa estamos y qué cuenta como terminado.
-3. `docs/ARQUITECTURA.md` — cómo está organizado el código y por qué.
-4. `docs/DISENO.md` — reglas de diseño de la pantalla y del control.
-5. `docs/PRUEBAS.md` — cómo se prueba antes de dar algo por hecho.
-6. `docs/juegos/<juego>.md` — el diseño del juego en el que se esté trabajando. Si cambias las reglas de un juego, actualiza su documento.
+2. `docs/VISION.md` — hacia dónde va RASTER y por qué. Si una decisión no está clara, se decide a favor de la visión.
+3. `docs/ROADMAP.md` — en qué etapa estamos y qué cuenta como terminado.
+4. `docs/ARQUITECTURA.md` — cómo está organizado el código y por qué.
+5. `docs/DISENO.md` — reglas de diseño de la pantalla y del control.
+6. `docs/PRUEBAS.md` — cómo se prueba antes de dar algo por hecho.
+7. `docs/juegos/<juego>.md` — el diseño del juego en el que se esté trabajando. Si cambias las reglas de un juego, actualiza su documento.
 
 `docs/producto/` tiene la ficha comercial y los textos para la web de Mamut Herd; solo hace falta leerla si la tarea es de producto o de textos.
 

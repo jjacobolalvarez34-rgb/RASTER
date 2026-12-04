@@ -1125,3 +1125,28 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Fase 1 del plan de arte (guía y maquetas).
+
+## 2026-12-04 — Visión de RASTER (`docs/VISION.md`)
+**Etapa:** documentación (pedido del dueño)
+**Qué se hizo:**
+- El dueño agregó `docs/VISION.md`. Se leyó y se sumó a la lista de lectura de `CLAUDE.md` (segundo, después de la bitácora) y al comando `/empezar`.
+- Registrada en `docs/DECISIONES.md` como D-024.
+- Se comparó con `docs/ROADMAP.md` y `docs/PENDIENTES.md`. No se cambió ninguno de los dos: lo que choca queda para que decida el dueño.
+**Contradicciones con la visión:**
+1. **RASTER ONE significa dos cosas.** En la visión es el aparato propio hecho con un fabricante de proyectores (fase 4, al final). En el ROADMAP, la Etapa 6 "RASTER ONE" son los instaladores de Windows y Android, que la visión pone en la fase 2 (Casa). También `docs/marca/tokens.css` usa RASTER ONE como línea de producto (verde). Hay que elegir un nombre para los instaladores, o cambiar el de la fase 4.
+2. **Orden.** La visión dice "una fase a la vez; la fase 1 (Lugares: piloto y primeros clientes) paga las siguientes". El ROADMAP adelantó la Etapa 6 (Casa) por pedido del dueño y la Etapa 5 (Piloto) sigue sin empezar. No es un error, pero según la visión el piloto debería ir antes que más trabajo de casa.
+3. **Mapping 3D.** El ROADMAP titula la Etapa 7 "para fachadas y marcas" y la deja para "cuando RASTER ya esté vendiendo". La visión lo pone en la fase 5 como "el cuarto entero como juego" y dice que no somos un estudio de mapping de fachadas. Además, "varios proyectores a la vez" (fase 5) no aparece en ninguna etapa.
+4. **Dos numeraciones.** La visión tiene fases 1 a 5; el ROADMAP, etapas 0 a 8; el plan de arte de TRAZO, fases 1 a 5. Conviene llamar "fases del camino" a las de la visión para no confundir.
+**Desactualizado en PENDIENTES (no choca con la visión, pero está viejo):**
+- Etapa 6 dice "no empezada", y el ROADMAP la tiene en curso con computador hecho y Android construido.
+- Sigue "[Decidir] cómo es la app nativa (D-010)", cuando ya se hizo con Kotlin y nodejs-mobile.
+- "Empaquetar para producción" en Técnicos ya está hecho (`pnpm build`, `pnpm start`).
+- "Contacto real para Quiero una demo" está dos veces en Producto y marca.
+**Coincide con la visión:** "la pared es el nivel" en Estela y el plan de TRAZO (D-023); sin internet como base y lo online como capa de pago (D-018); el riesgo de patentes ya revisado.
+**Qué se probó y cómo salió:**
+- Solo documentación.
+**Decisiones tomadas:**
+- D-024.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** decidir el nombre de RASTER ONE y si el piloto va antes que más trabajo de casa. Con eso se ajustan ROADMAP y PENDIENTES.
+- Seguir con la fase 1 del arte de TRAZO (guía y maquetas).
