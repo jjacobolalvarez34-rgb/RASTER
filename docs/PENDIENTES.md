@@ -3,6 +3,12 @@
 Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitácora lo anota).
 **Leyenda:** [Claude] lo puede hacer Claude solo · [Dueño] lo tiene que hacer o probar el dueño · [Equipo] necesita equipo (proyector, mini PC, Android) · [Decidir] necesita una decisión del dueño.
 
+## Producto mínimo (prioridad del dueño, 2026-12-04)
+El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes de sumar cosas nuevas, esto tiene que andar bien con celulares reales:
+- [Dueño] **Gestos del control en el celular** (PULSO): el dueño reportó que no los reconocía bien. Arreglado el 2026-12-04 (`apps/controller/gestures.ts`: sin límite de tiempo, mantener y luego deslizar funciona, se revisa también al soltar, deslizar ya no deja un salto completo). Falta probarlo en el celular: tocar salta, deslizar a la derecha da impulso, deslizar abajo cae rápido.
+- [Dueño] **PULSO al morir se devuelve** (rebobina unos 2,4 s, cuenta "SIGUES EN 2, 1" y sigue en sincronía con la música). Falta probarlo con parlantes: si la cuenta se siente corta o larga y si devolverse 2,4 s está bien.
+- [Dueño] Las pruebas que ya estaban pendientes: proyector (3a y 3b), 4 horas, Estela con amigos, APK en un aparato Android.
+
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
 - ~~[Claude] Poderes (orbes): turbo, fantasma, borrón.~~ Hecho (2026-12-04).
 - ~~[Claude] Modo solitario con bots.~~ Hecho (2026-12-04, D-020).

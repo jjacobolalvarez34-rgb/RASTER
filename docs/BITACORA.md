@@ -1187,3 +1187,38 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - TRAZO en neón: llevar el look de la maqueta al juego y darle al stickman más poses (correr, despegue, aire, caída, aterrizaje, pegado a la pared, salto de pared, golpe por arma con preparación y remate, recibir golpe, girarse) sobre el ragdoll que ya tiene.
 - Recibir el resultado del agente de PULSO (al morir, devolverse con rebobinado).
+
+## 2026-12-04 — PULSO se devuelve al morir; gestos del celular arreglados
+**Etapa:** producto mínimo (pedidos del dueño)
+**Qué se hizo:**
+- **PULSO al morir** (lo hizo un agente en `D:\Repositorios\ballmusic`, rama `raster`, commit `6dc42f1`, ya subido). El dueño dijo que al morir "se atrasa o se adelanta y sigue, se ve forzado, trabado". Causas:
+  - La bola reaparecía 180 px adelante y la canción saltaba lo mismo.
+  - La cámara daba un salto al final.
+  - El nivel seguía al reloj del audio, que avanza a saltos de unos 10 ms.
+- Ahora, si quedan vidas:
+  - Se queda quieto 0,16 s y rebobina 0,6 a 1 s con efecto de cinta (la música baja de tono y volumen).
+  - Vuelve a un pulso seguro unos 2,4 s antes del choque, con cuenta "SIGUES EN 2, 1", y la música arranca exacto en ese segundo.
+  - El nivel sigue un reloj suavizado.
+  - Constantes `DEATH_BACK` y la cuenta en el bloque `rebobinar-puro`.
+  - Copiado a RASTER: `apps/screen/public/invitados/pulso/index.html` (con `npm run build` en ballmusic).
+- **Gestos del control:** el dueño reportó que en el celular no reconocía bien los gestos. La prueba e2e de PULSO fallaba al azar por lo mismo, también con la versión anterior de PULSO. Causas:
+  - Un deslizamiento solo contaba si se hacía en menos de 350 ms desde el toque.
+  - Solo se revisaba mientras el dedo se movía.
+  - Arreglo en `apps/controller/gestures.ts` (puro, con 7 pruebas):
+    - Sin límite de tiempo.
+    - Si el dedo estuvo quieto y arranca, cuenta desde ahí: mantener y luego deslizar funciona, y lo que se corrió mientras mantenía no se suma.
+    - Se revisa también al soltar.
+    - Distancia mínima de 32 a 56 px según el celular.
+    - Al deslizar se suelta A, así el deslizamiento no deja un salto completo.
+- Prueba e2e de gestos: tiempo máximo de 90 a 150 s (con PULSO en Chrome sin ventana tarda unos 55 s y a veces pasaba de 90).
+- `docs/PENDIENTES.md`: sección nueva "Producto mínimo" arriba de todo (prioridad del dueño).
+- Datos de Supabase que dio el dueño (URL, clave pública y contraseña de la base) guardados en `.env.local` en la raíz, que git ignora. No se copiaron a ningún documento. Se usarán en el modo online (D-018).
+**Qué se probó y cómo salió:**
+- `pnpm test` 179 de 179 (7 nuevas de gestos), `pnpm lint` en verde. e2e de gestos con PULSO: antes 1 de 3 (y 1 de 3 con el PULSO viejo); ahora 3 de 3. PULSO en su repositorio: 40 de 40, y medido en el navegador: salto de cámara de 85–119 px a 6–22 px; desfase entre lo que suena y el nivel de 0 a 14 ms.
+**Problemas o cosas raras:**
+- Al tocar, el control manda A enseguida (para que saltar no tenga demora). Por eso un deslizamiento todavía puede dar un saltito al empezar. Si molesta, la alternativa es esperar unos 50 ms antes de saltar, pero eso suma demora al salto.
+**Decisiones tomadas:**
+- Ninguna nueva de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** probar en el celular los gestos de PULSO y el rebobinado al morir, con parlantes.
+- TRAZO en neón con más poses del stickman.

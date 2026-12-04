@@ -18,6 +18,7 @@ import {
 } from '@raster/shared';
 import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
+import { moveTrack, startTrack, swipeMin, type Track } from './gestures.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const viewJoin = $<HTMLFormElement>('view-join');
@@ -353,40 +354,38 @@ gestureBack.addEventListener('click', () => {
 });
 
 /** Dirección de un deslizamiento rápido, o null si todavía no lo es. */
-export function swipeOf(dx: number, dy: number, ms: number, min: number): 'left' | 'right' | 'up' | 'down' | null {
-  if (Math.hypot(dx, dy) < min || ms > 350) return null;
-  if (Math.abs(dx) > Math.abs(dy) * 1.2) return dx > 0 ? 'right' : 'left';
-  if (Math.abs(dy) > Math.abs(dx) * 1.2) return dy > 0 ? 'down' : 'up';
-  return null;
-}
-
-const touches = new Map<number, { x: number; y: number; t: number; done: boolean }>();
+// Reconocer deslizamientos: ver gestures.ts (sin límite de tiempo; mantener y deslizar funciona).
+const touches = new Map<number, Track>();
 const dot = $('gesture-dot');
 gestureArea.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   gestureArea.setPointerCapture(e.pointerId);
-  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), done: false });
+  touches.set(e.pointerId, startTrack(e.clientX, e.clientY, performance.now()));
   const r = gestureArea.getBoundingClientRect();
   dot.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`;
   gestureArea.classList.add('is-pressed');
   send('a', true);
 });
-gestureArea.addEventListener('pointermove', (e) => {
-  const t = touches.get(e.pointerId);
-  if (!t || t.done) return;
-  const dir = swipeOf(e.clientX - t.x, e.clientY - t.y, performance.now() - t.t, Math.max(36, window.innerHeight * 0.08));
+/** Revisa si el dedo ya hizo un deslizamiento y lo manda. */
+function checkSwipe(e: PointerEvent, lifting: boolean): void {
+  const tr = touches.get(e.pointerId);
+  if (!tr || tr.done) return;
+  const dir = moveTrack(tr, e.clientX, e.clientY, performance.now(), swipeMin(window.innerWidth, window.innerHeight));
   if (!dir || dir === 'up' || !buttons.includes(dir)) return;
-  t.done = true;
   gestureArea.dataset.swipe = dir;
-  if (dir === 'down') {
-    send('a', false); // soltar A corta el salto antes de caer
+  // El toque ya mandó A (para que saltar no tenga demora). Al deslizar se suelta A, así el
+  // deslizamiento no se vuelve un salto completo (queda en un saltito o en nada, según el juego).
+  if (touches.size === 1) send('a', false);
+  if (dir === 'down' && !lifting) {
     send('down', true);
     return;
   }
   send(dir, true);
   setTimeout(() => send(dir, false), 90);
-});
+}
+gestureArea.addEventListener('pointermove', (e) => checkSwipe(e, false));
 const endTouch = (e: PointerEvent) => {
+  if (e.type === 'pointerup') checkSwipe(e, true);
   touches.delete(e.pointerId);
   if (touches.size) return;
   send('a', false);

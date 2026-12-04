@@ -31,7 +31,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-f
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
-@media(prefers-reduced-motion:reduce){.layer,.toast,#sect,#orient,#hint,#card{transition:none!important}.reel,#tape,#busy.on{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.layer,.toast,#sect,#orient,#hint,#card{transition:none!important}.reel,#tape,#busy.on,#resumeCount b.beat{animation:none!important}}
 @media(prefers-contrast:more){#hud .tl,#hud .tr,#menu footer{color:#ccc}#list li{opacity:.5}#list li.sel{opacity:1}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .glow{text-shadow:0 0 6px #fff,0 0 22px rgba(255,255,255,.55)}
@@ -183,6 +183,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @keyframes rewindSweep{0%{transform:translateX(32%) scaleX(.45);opacity:0}18%{opacity:1}100%{transform:translateX(-32%) scaleX(1.3);opacity:0}}
 @keyframes rewindScan{0%{top:-25%;opacity:0}12%{opacity:1}100%{top:105%;opacity:0}}
 @keyframes rewindLabel{0%{opacity:0;letter-spacing:.9em;filter:blur(8px)}20%{opacity:1;filter:blur(0)}75%{opacity:1}100%{opacity:0;letter-spacing:.3em;filter:blur(3px)}}
+#resumeCount{position:fixed;z-index:11;left:50%;top:36%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+#resumeCount.on{opacity:1;visibility:visible}
+#resumeCount small{display:block;font:10px var(--mono);letter-spacing:.4em;color:#bbb}
+#resumeCount b{display:block;margin-top:6px;font:800 clamp(46px,9vw,96px) var(--sans);color:#fff;text-shadow:0 0 14px #c58aff,0 0 38px #a14dff}
+#resumeCount b.beat{animation:countBeat .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes countBeat{0%{transform:scale(1.45);opacity:.25}100%{transform:scale(1);opacity:1}}
 @keyframes rewindProgress{0%{transform:scaleX(0)}90%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
 .toast{font:10px var(--mono);letter-spacing:.34em;color:#fff;text-shadow:0 0 14px #fff;border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:30px;background:rgba(0,0,0,.55);animation:ts 2.2s forwards}
 @keyframes ts{0%{opacity:0;transform:translateY(-10px) scale(.96)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
@@ -253,6 +259,7 @@ input[type=range]{width:100%;accent-color:#fff}
 
 <div id="toasts"></div>
 <div id="rewindFX" aria-hidden="true"><span>⟲ REBOBINANDO · 3 s</span><i></i></div>
+<div id="resumeCount" aria-hidden="true"><small>SIGUES EN</small><b></b></div>
 <div id="diag"></div>
 <div id="busy">ANALIZANDO EL AUDIO…</div>
 <div id="loading" class="layer" role="status" aria-live="polite">
@@ -342,7 +349,7 @@ input[type=range]{width:100%;accent-color:#fff}
   <div><b>CORRIENTES</b><span>Cian: flotas. Naranja: caes más rápido</span></div>
   <div><b>PALABRAS FALSAS</b><span>Glitch rosa: al pisarlas se hunden y rompen la racha</span></div>
   <div><b>RELOJ 0.90×</b><span>Recógelo en el aire: la canción va más lenta 4,5 s</span></div>
-  <div><b>VIDAS</b><span>3 (Extremo: 1). Chocar con estática, espíritus o láseres quita una</span></div>
+  <div><b>VIDAS</b><span>3 (Extremo: 1). Chocar con estática, espíritus o láseres, o caer, quita una: el juego se devuelve unos segundos y sigue con la música</span></div>
   </div>
   <div class="btns"><button class="btn pri" id="helpClose">A JUGAR</button><button class="btn" id="helpTut">TUTORIAL</button></div></div>
 </div>
@@ -931,6 +938,42 @@ const DASH_BURST=.16,DASH_RETURN=2.4,DASH_PEAK=170,PHASE_DASH_PEAK=260,PHASE_DAS
 function dashOffset(age,from,peak,ret){if(!(age>=0))return 0;if(age<DASH_BURST){const k=age/DASH_BURST;return from+(peak-from)*(1-Math.pow(1-k,3))}
   const k=(age-DASH_BURST)/ret;if(k>=1)return 0;return peak*(1+Math.cos(Math.PI*k))/2}
 // </dash-puro>
+// <rebobinar-puro>
+// Al perder una vida el juego se devuelve: se queda un instante en el choque (DEATH_HOLD), rebobina
+// (0,6 a 1 s, más largo si vuelve más lejos) hasta un punto seguro unos segundos atrás alineado a un pulso de la canción, hace
+// una cuenta corta y la música vuelve a sonar desde ese mismo segundo. El nivel sale siempre del
+// tiempo de la canción (x = t·v + xBoost), así que música y nivel quedan juntos.
+const DEATH_BACK=2.4,DEATH_MIN_BACK=1.2,DEATH_HOLD=.16,DEATH_COUNT=2;
+/** Duración del rebobinado según cuántos segundos de canción retrocede: 0,6 a 1 s. */
+function deathRewindDuration(back){return Math.min(1,Math.max(.6,.45+.15*back))}
+/** Pulso (múltiplo de "period" desde el segundo 0) más cercano a deathT-DEATH_BACK que deje al menos DEATH_MIN_BACK atrás. */
+function deathRewindTarget(deathT,period){const p=period>0?period:.6;let t=Math.round((deathT-DEATH_BACK)/p)*p;while(t>deathT-DEATH_MIN_BACK+1e-9)t-=p;return t}
+/** Foto del historial a la que se vuelve, siempre al menos DEATH_MIN_BACK antes de la muerte: la segura (isSafe) justo
+ *  en el pulso destino o, si ahí iba en el aire, en el pulso más cercano (antes, después, dos antes…), para que la
+ *  música vuelva a entrar en un golpe. Si ninguna cae en un pulso, la segura más cercana; si ninguna es segura,
+ *  la más vieja. -1 si no hay historial. */
+function pickDeathSnapshot(history,deathT,target,isSafe,period){const limit=deathT-DEATH_MIN_BACK+1e-9,p=period>0?period:.6,beats=[target];
+  for(let k=1;k<16;k++){beats.push(target-k*p);if(target+k*p<=limit)beats.push(target+k*p)}
+  for(const B of beats)for(let i=history.length-1;i>=0;i--){const s=history[i];if(s.t>B+1e-9||s.t>limit)continue;if(s.t<B-.07)break;if(isSafe(s))return i}
+  let best=-1,bestScore=Infinity;
+  for(let i=0;i<history.length;i++){const s=history[i];if(s.t>limit)break;if(!isSafe(s))continue;
+    const score=s.t<=target?target-s.t:(s.t-target)*2;if(score<bestScore){bestScore=score;best=i}}
+  if(best<0&&history.length&&history[0].t<deathT)best=0;return best}
+/** La cuenta antes de seguir: DEATH_COUNT golpes de un pulso (o de medio pulso si la canción es lenta). */
+function deathCountUnit(period){return period>.5?period/2:period}
+/** Curva del rebobinado: arranca suave, acelera y frena al llegar (sin saltos de velocidad). */
+function rewindEase(p){p=p<0?0:p>1?1:p;return p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2}
+/** Estado de la bola y la cámara en el tiempo t, interpolado entre fotos ordenadas por t. */
+function sampleRewindFrames(frames,t){const n=frames.length;if(!n)return null;if(t<=frames[0].t)return frames[0];if(t>=frames[n-1].t)return frames[n-1];
+  let lo=0,hi=n-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(frames[mid].t<=t)lo=mid;else hi=mid}
+  const a=frames[lo],b=frames[hi],q=b.t>a.t?(t-a.t)/(b.t-a.t):0,out={t};for(const k in a)if(k!=='t')out[k]=a[k]+(b[k]-a[k])*q;return out}
+/** Reloj suave de la canción: avanza con el tiempo real del cuadro y se corrige de a poco hacia el reloj del
+ *  audio (que en el navegador avanza a saltos de ~10 ms y movería el nivel a tirones). Si se separan más de
+ *  CLOCK_SNAP, toma el del audio. Nunca va hacia atrás. */
+const CLOCK_SNAP=.08,CLOCK_PULL=.15;
+function followSongClock(prev,measured,dt,rate){if(!isFinite(measured))return prev;if(!isFinite(prev))return measured;
+  const pred=prev+Math.max(0,dt)*rate,err=measured-pred,t=Math.abs(err)>CLOCK_SNAP?measured:pred+err*CLOCK_PULL;return Math.max(prev,t)}
+// </rebobinar-puro>
 function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;const phase=resonance>=100;dashFrom=xBoost;dashAge=0;dashPeak=phase?PHASE_DASH_PEAK:DASH_PEAK;dashRet=phase?PHASE_DASH_RETURN:DASH_RETURN;phaseDashT=phase?.9:0;dashT=phase?.9:.5;dashCd=phase?2.1:1.7;if(phase){resonance=0;updateResonance()}sfx('dash');burst(ball.x,ball.y,phase?28:18,phase?280:220,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,phase?.35:.22);flash=Math.max(flash,phase?.18:.06);toast(phase?'DASH DE FASE · VENTANA AMPLIADA':'DASH · FASE BREVE')}
 function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;
   for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hy=h.sweep?hazardY(h,gt):(h.ceil?h.y+h.h*.5:h.y-h.h*.5);
@@ -956,7 +999,7 @@ function updateKaraoke(t=gt){if(!LV||!LV.lines.length)return;
   let html='';for(let i=start;i<end;i++){const w=LV.words[i],cls=(w.t<t?'done ':'')+(i===keyWord?'now ':'');html+='<span class="kw '+cls.trim()+'">'+escapeHTML(w.text)+'</span> '}
   $('kLine').innerHTML=html.trim();const nx=LV.lines[li+1];$('kNext').textContent=nx?nx.text:''}
 let rewindHistory=[],lastRewindSnap=-Infinity,rewindAnim=null;
-function showRewindOverlay(){const el=$('rewindFX');el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('on'),1120)}
+function showRewindOverlay(label){const el=$('rewindFX');el.querySelector('span').textContent=label||'⟲ REBOBINANDO · 3 s';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('on'),1120)}
 function packFields(list,fields){const out=new Float64Array(list.length*fields.length);let k=0;for(const item of list)for(const key of fields){const value=item[key];out[k++]=value===undefined?NaN:value===true?1:value===false?0:value??0}return out}
 function unpackFields(list,fields,packed){let k=0;for(const item of list)for(const key of fields){const value=packed[k++];if(Number.isNaN(value))delete item[key];else item[key]=value}}
 function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
@@ -970,18 +1013,22 @@ function activateRewind(){
   if(!snap){toast('EL REBOBINADO NECESITA 3 s DE HISTORIAL');return}
   const points=[{x:ball.x,y:ball.y},...rewindHistory.filter(s=>s.t>snap.t&&s.t<gt).reverse().map(s=>({x:s.ball.x,y:s.ball.y})),{x:snap.ball.x,y:snap.ball.y}];
   rewindAnim={elapsed:0,duration:1.05,points,fromCam:{x:cam.x,y:cam.y},toCam:{x:snap.cam.x,y:snap.cam.y}};showRewindOverlay();
-  rewindCharges--;Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
-  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars}=snap.vars);
-  unpackFields(LV.words,['lit','miss','pop'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
-  unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);
-  LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]});
+  rewindCharges--;restoreRewindSnapshot(snap);
   rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;const now=AC.currentTime,song=curSong;
   stopAudio();bus=newBus();T0=now-gt-slowDebt;lastAudioCtx=now;mode='play';
   if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);if(gt<0)audioSrc.start(T0,0);else audioSrc.start(now,Math.min(gt,Math.max(0,song.duration-.01)))}
   else startSynthPlayback(song,Math.max(0,gt));
-  trail.length=parts.length=rings.length=0;flash=Math.max(flash,.25);cam.shake=Math.max(cam.shake,.3);replayFrames.length=0;lastReplaySample=-Infinity;lastNow=performance.now();lastLives=-1;lastAbil='';karaokeLine=karaokeWi=-1;
+  trail.length=parts.length=rings.length=0;flash=Math.max(flash,.25);cam.shake=Math.max(cam.shake,.3);replayFrames.length=0;lastReplaySample=-Infinity;lastNow=performance.now();
+  refreshHudAfterRewind();sfx('ring');toast('REBOBINADO · 3 SEGUNDOS')}
+/** Deja la partida exactamente como estaba en la foto "snap" del historial (bola, cámara, nivel y contadores). */
+function restoreRewindSnapshot(snap){Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
+  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars}=snap.vars);
+  unpackFields(LV.words,['lit','miss','pop'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
+  unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);
+  LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]})}
+function refreshHudAfterRewind(){lastLives=-1;lastAbil='';karaokeLine=karaokeWi=-1;
   $('score').textContent=score.toLocaleString('es');$('mult').textContent='×'+mult;$('combo').textContent=combo>=5?'RACHA '+combo:'';$('hud').classList.toggle('over',!!over);$('hLight').textContent=infinite?Math.round(ball.x/100)+' M':Math.round(lit/LV.total*100)+'%';
-  $('bar').style.width=infinite?((gt%30)/30*100)+'%':clamp(gt/LV.endT,0,1)*100+'%';updateLives();updateAbil();updateResonance();updateKaraoke();sfx('ring');toast('REBOBINADO · 3 SEGUNDOS')}
+  $('bar').style.width=infinite?((gt%30)/30*100)+'%':clamp(gt/LV.endT,0,1)*100+'%';updateLives();updateAbil();updateResonance();updateKaraoke()}
 let replayFrames=[],lastReplaySample=-Infinity,replayElapsed=0,replayDuration=3,replayLitTimes=[],replaySlowTimes=[],replayStarted=0,replayFinishTimer=0;
 function playRewindFx(duration){
   if(!AC||!bus)return;const at=AC.currentTime,o=AC.createOscillator(),f=AC.createBiquadFilter(),gn=AC.createGain();
@@ -990,8 +1037,65 @@ function playRewindFx(duration){
   gn.gain.setValueAtTime(.0001,at);gn.gain.linearRampToValueAtTime(.16,at+.06);gn.gain.exponentialRampToValueAtTime(.0001,at+duration);
   o.connect(f);f.connect(gn);gn.connect(bus.dry);o.start(at);o.stop(at+duration+.03);rewindOsc=o;
   noise(at,duration,.06,'bandpass',1900,bus,.12);
-  for(let i=1;i<13;i++)setTimeout(()=>{if(mode==='replay'&&bus)try{noise(AC.currentTime,.025+Math.random()*.035,.04,'highpass',2800,bus)}catch(e){}},duration*1000*i/13)
+  for(let i=1;i<13;i++)setTimeout(()=>{if((mode==='replay'||mode==='rewind')&&bus)try{noise(AC.currentTime,.025+Math.random()*.035,.04,'highpass',2800,bus)}catch(e){}},duration*1000*i/13)
 }
+// Perder una vida (si quedan): el juego se devuelve. Fases de deathRw: 'hold' (el instante del choque),
+// 'rewind' (bola, cámara y nivel retroceden hasta el punto seguro, con la cinta sonando) y 'count' (cuenta
+// al pulso; la música ya quedó programada en el reloj del audio para sonar desde el punto seguro justo al
+// terminar la cuenta, así que al seguir no hay saltos ni desfase).
+let deathRw=null,clockFresh=false;
+/** Foto segura: la bola corre pisando una plataforma firme (ni falsa ni frágil) que sigue un buen trecho. */
+function isSafeRewindSnap(s){const b=s.ball;if(!LV||!b.grounded||b.state!=='run')return false;
+  for(let i=Math.max(0,(s.vars.si|0)-2);i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.x0>b.x+8)break;
+    if(b.x>=sg.x0-8&&b.x<=sg.x1+8&&Math.abs(segY(sg,b.x)-b.groundY)<3)return sg.type!=='fake'&&!sg.fragile&&sg.x1-b.x>=.35*LV.v}
+  return false}
+/** Baja la canción como una cinta que se frena (tono y volumen abajo) y la suelta. */
+function tapeStop(dur){clearInterval(schedTimer);schedTimer=0;if(!bus)return;const b=bus,s=audioSrc,n=AC.currentTime;bus=null;audioSrc=null;
+  try{if(s){s.playbackRate.cancelScheduledValues(n);s.playbackRate.setValueAtTime(s.playbackRate.value,n);s.playbackRate.exponentialRampToValueAtTime(.3,n+dur)}
+    const fq=b.filt.frequency;fq.cancelScheduledValues(n);fq.setValueAtTime(Math.min(20000,fq.value),n);fq.exponentialRampToValueAtTime(420,n+dur);
+    b.out.gain.cancelScheduledValues(n);b.out.gain.setValueAtTime(b.out.gain.value,n);b.out.gain.linearRampToValueAtTime(0,n+dur);b.wet.gain.setTargetAtTime(0,n,dur/3)}catch(e){}
+  setTimeout(()=>{try{s&&s.stop()}catch(e){}try{b.out.disconnect();b.wet.disconnect()}catch(e){}},dur*1000+150)}
+function beginDeathRewind(){
+  if(!LV||!AC||!rewindHistory.length)return false;
+  const deathT=gt,bpm=clamp(LV.S.an&&LV.S.an.bpm||LV.S.def&&LV.S.def.bpm||100,60,190),period=60/bpm;
+  const idx=pickDeathSnapshot(rewindHistory,deathT,deathRewindTarget(deathT,period),isSafeRewindSnap,period);if(idx<0)return false;
+  const snap=rewindHistory[idx],frames=[];
+  for(let i=idx;i<rewindHistory.length;i++){const s=rewindHistory[i],c=s.cam;if(s.t<deathT)frames.push({t:s.t,x:s.ball.x,y:s.ball.y,cx:c.x,cy:c.y,zoom:c.zoom,rot:c.rot,flow:c.flow,ax:c.ax,ay:c.ay})}
+  frames.push({t:deathT,x:ball.x,y:ball.y,cx:cam.x,cy:cam.y,zoom:cam.zoom,rot:cam.rot,flow:cam.flow,ax:cam.ax,ay:cam.ay});
+  // Lo que pasó después del punto seguro (letras pisadas, notas, trampas) se deshace mientras el tiempo retrocede.
+  const undo=[],mark=(list,key)=>{for(const o of list){const v=o[key];if(typeof v==='number'&&v>snap.t)undo.push(o,key,v)}};
+  mark(LV.words,'lit');mark(LV.orbs,'got');mark(LV.ringsA,'got');mark(LV.pickups,'got');mark(LV.slowdowns,'got');mark(LV.hazards,'hit');mark(LV.hazards,'pass');mark(LV.segs,'lit');
+  deathRw={phase:'hold',elapsed:0,dur:deathRewindDuration(deathT-snap.t),deathT,snap,frames,undo,period,unit:deathCountUnit(period),keep:{lives,hits,maxCombo},startAt:0,shown:0};
+  mode='rewind';jumpBuf=0;jumpHeld=false;fastFall=false;
+  tapeStop(.45);bus=newBus();return true}
+function deathRewindStep(dt){const d=deathRw;if(!d)return;
+  if(d.phase==='hold'){d.elapsed+=dt;if(d.elapsed>=DEATH_HOLD){d.phase='rewind';d.elapsed=0;showRewindOverlay('⟲ REBOBINANDO');try{playRewindFx(d.dur)}catch(e){}trail.length=0}return}
+  if(d.phase==='rewind'){d.elapsed+=dt;const p=Math.min(1,d.elapsed/d.dur),prev=gt;gt=lerp(d.deathT,d.snap.t,rewindEase(p));
+    const f=sampleRewindFrames(d.frames,gt);ball.x=f.x;ball.y=f.y;ball.spin+=(gt-prev)*LV.v/R;cam.x=f.cx;cam.y=f.cy;cam.zoom=f.zoom;cam.rot=f.rot;cam.flow=f.flow;cam.ax=f.ax;cam.ay=f.ay;
+    trail.push(ball.x,ball.y);if(trail.length>BALLSET.trail*2)trail.splice(0,2);
+    const u=d.undo;for(let i=0;i<u.length;i+=3)u[i][u[i+1]]=u[i+2]<=gt?u[i+2]:0;
+    updateKaraoke(gt);$('bar').style.width=infinite?((gt%30)/30*100)+'%':clamp(gt/LV.endT,0,1)*100+'%';
+    if(p>=1)startDeathCount();return}
+  const songNow=audioClockNow()-T0-slowDebt,el=$('resumeCount');
+  if(songNow>=d.snap.t){mode='play';lastAudioCtx=d.startAt;clockFresh=true;deathRw=null;el.classList.remove('on');return}
+  const left=clamp(Math.ceil((d.snap.t-songNow)/d.unit-1e-6),1,DEATH_COUNT);
+  if(left!==d.shown){d.shown=left;const b=el.querySelector('b');b.textContent=left;b.classList.remove('beat');void b.offsetWidth;b.classList.add('beat');el.classList.add('on')}}
+/** Fin del rebobinado: la partida queda como en el punto seguro (con las vidas de ahora) y la música se programa
+ *  para sonar desde ese segundo al terminar la cuenta. T0 sale del mismo instante, así que nivel y audio coinciden. */
+function startDeathCount(){const d=deathRw,snap=d.snap,song=curSong;
+  restoreRewindSnapshot(snap);
+  lives=d.keep.lives;hits=d.keep.hits;maxCombo=Math.max(maxCombo,d.keep.maxCombo);combo=0;rhythmStreak=0;setMult();
+  jumpBuf=0;jumpHeld=false;jumpHoldT=0;fastFall=false;invulnT=Math.max(invulnT,.5);
+  rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;
+  while(replayFrames.length&&replayFrames[replayFrames.length-1].t>snap.t)replayFrames.pop();lastReplaySample=replayFrames.length?replayFrames[replayFrames.length-1].t:-Infinity;
+  trail.length=0;refreshHudAfterRewind();
+  stopAudio();bus=newBus();const now=AC.currentTime,startAt=now+d.unit*DEATH_COUNT;d.startAt=startAt;songStartAt=startAt;T0=startAt-snap.t-slowDebt;
+  const gn=bus.out.gain;gn.setValueAtTime(1,now);gn.setValueAtTime(0,startAt);gn.linearRampToValueAtTime(1,startAt+.02);
+  if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);
+    if(snap.t<0)audioSrc.start(T0,0);else audioSrc.start(startAt,Math.min(snap.t,Math.max(0,song.duration-.01)))}
+  else startSynthPlayback(song,Math.max(0,snap.t));
+  for(let k=DEATH_COUNT;k>=1;k--)tone('sine',k===1?1046:784,Math.max(now,startAt-k*d.unit),.14,.07,.004,bus,0,.3);
+  d.phase='count';d.shown=0}
 /** Al morir, saltar corta la repetición; con la pregunta ya a la vista, saltar reintenta. */
 function deathSkipOrRetry(){if(!$('death').classList.contains('on'))return;if($('deathActions').style.display!=='none'){$('deathAgain').click();return}
   if(mode==='replay'){replayElapsed=replayDuration;try{rewindOsc&&rewindOsc.stop()}catch(e){}showDeathRetry()}}
@@ -1027,15 +1131,19 @@ function replayStep(dt){
   if(replayElapsed>=replayDuration){replayElapsed=replayDuration;showDeathRetry()}
 }
 function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return false;slamPending=false;slamT=0;lives--;updateLives();combo=0;rhythmStreak=0;setMult();$('combo').textContent='';
-  flash=Math.max(flash,.5);cam.shake=1;sfx('life');invulnT=1.25;
+  flash=Math.max(flash,.5);cam.shake=1;invulnT=1.25;
+  // Quedan vidas: el juego se devuelve a un punto seguro y la música vuelve a sonar desde ahí (beginDeathRewind).
+  if(lives>0&&beginDeathRewind()){sfx('life');toast((why==='obstaculo'?'CHOQUE':'CAÍDA')+' · QUEDAN '+lives);return true}
+  sfx('life');
   if(bus){const f=bus.filt.frequency,n=AC.currentTime;f.cancelScheduledValues(n);f.setValueAtTime(350,n);f.exponentialRampToValueAtTime(20000,n+1.1)}
   if(lives<=0){beginDeathReplay();return true}
   toast((why==='obstaculo'?'CHOQUE':'CAÍDA')+' · QUEDAN '+lives);
+  // Sin historial para volver (casi nunca pasa): reaparece más adelante como antes.
   let tgt=null;for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.type!=='fake'&&sg.x1>ball.x+80&&(sg.x1-sg.x0)>.4*LV.v){tgt=sg;break}}
   if(!tgt)for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.type!=='fake'&&sg.x1>ball.x&&(sg.x1-sg.x0)>80){tgt=sg;break}}
   if(tgt){const rx=clamp(ball.x+180,tgt.x0+16,tgt.x1-16),targetT=respawnSongTime(rx,LV.v,gt),now=AC.currentTime,song=curSong;
 
-    gt=targetT;T0=audioAnchorAt(now,targetT,slowDebt);lastAudioCtx=now;xBoost=0;dashAge=-1;stopAudio();bus=newBus();
+    gt=targetT;T0=audioAnchorAt(now,targetT,slowDebt);lastAudioCtx=now;clockFresh=true;xBoost=0;dashAge=-1;stopAudio();bus=newBus();
     if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);audioSrc.start(now,Math.min(targetT,Math.max(0,song.duration-.01)))}else startSynthPlayback(song,targetT);
     ball.x=rx;ball.y=segY(tgt,rx)-R;ball.vy=0;ball.state='run';ball.grounded=true;ball.groundY=segY(tgt,rx);ball.air=0;ball.jumped=true;ball.eco=false;respawnCam=.48;
     rewindHistory=[];lastRewindSnap=-Infinity;karaokeLine=karaokeWi=-1;updateKaraoke(targetT);$('bar').style.width=infinite?((targetT%30)/30*100)+'%':clamp(targetT/LV.endT,0,1)*100+'%';return true}
@@ -1068,8 +1176,11 @@ function landingSurface(surfaces,x,feet,nextFeet,grounded,stick){let surface=nul
 function burst(x,y,n,sp,up){for(let i=0;i<n&&parts.length<400;i++){const a=Math.random()*6.283,s=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*s+LV.v*.25,vy:Math.sin(a)*s-(up||0),life:0,max:.4+Math.random()*.6,s:1.5+Math.random()*2})}}
 
 function audioClockNow(){if(!AC)return 0;const latency=Number(AC.outputLatency||AC.baseLatency||0);return AC.currentTime-clamp(isFinite(latency)?latency:0,0,.15)}
+// songStartAt: si la canción quedó programada para empezar más adelante (la cuenta tras rebobinar), el tiempo
+// lento se cuenta desde ahí y no desde ahora.
+let songStartAt=0;
 function scheduleSongAt(songT){
-  const now=AC.currentTime,songNow=now-T0-slowDebt,delta=Math.max(0,songT-songNow);
+  const now=Math.max(AC.currentTime,songStartAt),songNow=now-T0-slowDebt,delta=Math.max(0,songT-songNow);
   if(slowReal>0){const slowedSong=.9*slowReal;return delta<=slowedSong?now+delta/.9:now+slowReal+(delta-slowedSong)}
   return now+delta;
 }
@@ -1087,7 +1198,7 @@ function showLoading(title,artist,min){const el=$('loading');if(!el.classList.co
 function loadingStep(text){$('ldStep').textContent=text;return nextPaint()}
 async function hideLoading(){const el=$('loading');if(!el.classList.contains('on'))return;const left=loadingMin-(performance.now()-loadingAt);if(left>0)await new Promise(r=>setTimeout(r,left));el.classList.remove('on')}
 async function startGame(S,inf){
-  if(starting)return;starting=true;infinite=!!inf;slowReal=0;slowDebt=0;rewindOsc=null;respawnCam=0;
+  if(starting)return;starting=true;infinite=!!inf;slowReal=0;slowDebt=0;rewindOsc=null;respawnCam=0;deathRw=null;songStartAt=0;clockFresh=true;$('resumeCount').classList.remove('on');
   const wait=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(undefined),ms))]);
   try{
     initAudio();try{await wait(AC.resume(),1500)}catch(e){}
@@ -1149,7 +1260,7 @@ function playStep(S,i,at){
   if(ly.includes('r')&&bm.last)snare(at,.25+s/16*.75);
 }
 function endGame(toMenu){
-  stopAudio();mode='menu';LV=null;$('tip').classList.remove('on');infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
+  stopAudio();mode='menu';LV=null;deathRw=null;$('resumeCount').classList.remove('on');$('tip').classList.remove('on');infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
   for(const k of['pause','results','import','death'])$(k).classList.remove('on');
   if(AC&&AC.state==='suspended')AC.resume();
   trS=sampleTriggers(null,0,trS);cam.flowGoal=0;cam.flow=0;cam.dyn=.4;setShot('menu',true);flash=0;cam.x=0;cam.y=0;$('orient').classList.remove('on');renderList();$('menu').classList.add('on');
@@ -1344,7 +1455,7 @@ function render(t){
   const bgx=W*(.5+Math.sin(t*.19)*.28),bgy=H*(.48+Math.cos(t*.16)*.22),radius=Math.max(W,H)*.78;
   let halo=g.createRadialGradient(bgx,bgy,0,bgx,bgy,radius);halo.addColorStop(0,`hsla(${hue},100%,55%,${energy})`);halo.addColorStop(.48,`hsla(${(hue+92)%360},100%,48%,${energy*.32})`);halo.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=halo;g.fillRect(0,0,W,H);
 
-  if(mode==='play'&&!LOWFX()){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+  if((mode==='play'||mode==='rewind')&&!LOWFX()){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
 
   const D=Math.hypot(W,H)*1.25;g.translate(W/2,H/2);g.rotate(rot);g.fillStyle='#fff';
   for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(LOWFX()&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
@@ -1527,17 +1638,20 @@ function watchSpeed(dtR){if(SET.quality!=='auto'||autoLow||mode!=='play')return;
   if(slowFrames>90){autoLow=true;resize();toast('CALIDAD AUTOMÁTICA · EFECTOS SUAVES PARA IR FLUIDO')}}
 function frame(now){
   requestAnimationFrame(frame);try{pollPad()}catch(e){}
-  const dtR=Math.min(.05,Math.max(0,(now-lastNow)/1000));lastNow=now;let t=0;watchSpeed(dtR);
+  const rawDt=Math.max(0,(now-lastNow)/1000),dtR=Math.min(.05,rawDt);lastNow=now;let t=0;watchSpeed(dtR);
   try{
+    if(mode==='rewind')deathRewindStep(dtR);
     if(mode==='play'){
       const audioNow=AC.currentTime,audioDelta=lastAudioCtx<0?0:Math.max(0,audioNow-lastAudioCtx);lastAudioCtx=audioNow;
       if(slowReal>0){const sd=Math.min(audioDelta,slowReal);slowReal=Math.max(0,slowReal-audioDelta);slowDebt+=sd*.1;
         if(audioSrc)try{audioSrc.playbackRate.setTargetAtTime(slowReal>0?.9:1,AC.currentTime,.025)}catch(e){}}
       const prev=gt;
 
-      const a=audioClockNow()-T0-slowDebt;gt=isFinite(a)?Math.max(prev,a):prev;
+      // El nivel sale del reloj del audio, suavizado para que no avance a saltos (ver followSongClock).
+      const a=audioClockNow()-T0-slowDebt;gt=clockFresh?(isFinite(a)?Math.max(prev,a):prev):followSongClock(prev,a,rawDt,slowReal>0?.9:1);clockFresh=false;
       update(gt,clamp(gt-prev,0,.05));t=gt;if(mode==='play'||mode==='results')fx(dtR,t);
-    }else if(mode==='paused'){t=gt}
+    }else if(mode==='rewind'){t=gt;fx(dtR,t)}
+    else if(mode==='paused'){t=gt}
     else if(mode==='replay'){replayStep(dtR);t=gt;fx(dtR,t)}
     else{idleT+=dtR;t=mode==='results'?gt+idleT:idleT;
       if(mode==='menu'){cam.x+=dtR*70;cam.y=Math.sin(idleT*.3)*30;cam.zoom=1+Math.sin(idleT*.17)*.06;cam.rot=Math.sin(idleT*.13)*.05;cam.ax+=(.5-cam.ax)*.05;cam.ay+=(.5-cam.ay)*.05;bars+=(.08-bars)*.03}
@@ -1713,12 +1827,13 @@ addEventListener('keydown',e=>{
     else if(act==='pause')pause()}
   else if(mode==='paused'){if(act==='pause'||k==='Enter')resume()}
   else if(mode==='results'){if(k==='Enter'||k===' ')infinite?startInfinite():startGame(curSong);else if(k==='Escape')endGame()}
+  else if(mode==='rewind'){e.preventDefault()}
   else if(mode==='replay'){e.preventDefault();if(e.repeat)return;if(act==='jump'||k==='Enter'||k===' ')deathSkipOrRetry();else if(k==='Escape'&&$('deathActions').style.display!=='none')$('deathMenu').click()}
   else if($('import').classList.contains('on')){if(k==='Escape')$('import').classList.remove('on')}
   else{if(k==='ArrowDown'||k==='s'){e.preventDefault();select(sel+1)}else if(k==='ArrowUp'||k==='w'){e.preventDefault();select(sel-1)}else if(k==='Enter'||k===' '){e.preventDefault();choose()}}
 });
 addEventListener('keyup',e=>{const act=actionFor(KEYS,keyCodeOf(e));if(act==='jump')releaseJump();if(act==='fall')fastFall=false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(mode==='rewind'){try{document.hidden?AC.suspend():AC.resume()}catch(e){}}else if(document.hidden)pause()});
 
 function segOn(id,attr,val){[...$(id).children].forEach(b=>b.classList.toggle('on',String(b.dataset[attr])===String(val)))}
 function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);segOn('mSeg','m',SET.touch);renderKeyEditor();renderBindings();segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);

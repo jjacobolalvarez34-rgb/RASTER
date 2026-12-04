@@ -836,7 +836,7 @@ test('TRAZO desde el panel: el celular muestra Saltar, Bajar y Atacar y mueve a 
 });
 
 test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es impulso)', async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000); // con PULSO cargado en Chrome sin ventana tarda 55 s, a veces más de 90
   const { page: screen, code } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
