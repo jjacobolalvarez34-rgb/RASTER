@@ -31,3 +31,6 @@ _zips/
 
 # Datos locales del servidor (clave del operador)
 .raster/
+
+# Archivos temporales del compilador de Kotlin
+apps/android/.kotlin/

@@ -911,3 +911,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Probar el buscador en el navegador (`node .tmp/tools/pulso-yt-shot.mjs` con PULSO servido en el puerto 8000: `node .tmp/tools/serve-pulso.cjs D:/Repositorios/ballmusic 8000`). Copiar `public/index.html` de ballmusic (tras `npm run build`) a `apps/screen/public/invitados/pulso/`.
 - Volver a compilar la APK y copiarla a `dist/android/`.
 - Pendientes que pidió el dueño: crédito siempre visible de cada canción, calibración del desfase audio/imagen (confirmar que era eso), control de altura del salto en Ajustes, exportar e importar canciones guardadas.
+
+## 2026-12-04 — PULSO con buscador dentro de RASTER, enlaces externos en Android y APK nueva
+**Etapa:** pedidos del dueño (punto 4: PULSO, YouTube)
+**Qué se hizo:**
+- Buscador de YouTube de PULSO probado en el navegador: con "bad bunny titi me pregunto" salen 8 videos con miniatura; al elegir uno quedan el enlace (https://youtu.be/…), título, artista y la letra sincronizada de LRCLIB. Captura en `.tmp/shots/pulso-yt-2-elegido.png`.
+- Copiado a RASTER (`apps/screen/public/invitados/pulso/index.html`, desde `npm run build` de ballmusic, commit 3a6194f).
+- App de Android: los enlaces a internet (como ABRIR del buscador) se abren afuera, en el navegador o la app de YouTube del aparato; antes podían reemplazar la pantalla de RASTER dentro de la app. Las direcciones locales (127.x, 10.x, 192.168.x, 172.16-31.x, localhost) siguen adentro.
+- APK con todo lo de la noche (sonidos, ganador, modos, simulador, efectos de PULSO) copiada a `dist/android/`. Se está compilando otra con el buscador y el arreglo de enlaces.
+- `apps/android/.kotlin/` (temporales del compilador) fuera del repositorio.
+**Qué se probó y cómo salió:**
+- `npm test` de PULSO: 34 de 34. Buscador en el navegador: sin errores.
+**Problemas o cosas raras:**
+- La primera vez que se abre PULSO sale la ayuda encima del menú (en la prueba hay que cerrarla con "A JUGAR").
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Cuando termine la compilación: copiar los APK de `apps/android/app/build/outputs/apk/release/` a `dist/android/` (64 bits → celular, 32 bits → proyector, universal).
+- Pendientes que pidió el dueño: crédito siempre visible de cada canción, calibración del desfase audio/imagen (confirmar), control de altura del salto en Ajustes, exportar e importar canciones guardadas.
+- **Pendiente del usuario:** probar el buscador en http://localhost:8000/ (Tu canción → Buscar en YouTube) y la APK nueva en el celular, incluido que ABRIR lleve a YouTube sin cerrar RASTER.

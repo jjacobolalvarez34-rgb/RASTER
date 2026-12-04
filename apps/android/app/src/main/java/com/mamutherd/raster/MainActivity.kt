@@ -9,6 +9,8 @@ import android.os.Build
 import java.io.File
 import android.app.Presentation
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
@@ -23,6 +25,7 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -313,6 +316,17 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        /** ¿El enlace sale de la red local? (RASTER corre en este aparato o en la red del lugar.) */
+        fun isExternal(uri: Uri): Boolean {
+            val scheme = uri.scheme ?: return false
+            if (scheme != "http" && scheme != "https") return scheme != "about" && scheme != "data" && scheme != "blob" && scheme != "javascript"
+            val host = uri.host ?: return false
+            if (host == "localhost" || host.startsWith("127.") || host.startsWith("10.") || host.startsWith("192.168.")) return false
+            val m = Regex("""^172\.(\d+)\.""").find(host)
+            if (m != null && m.groupValues[1].toInt() in 16..31) return false
+            return true
+        }
+
         @SuppressLint("SetJavaScriptEnabled")
         fun makeWebView(context: Context, onQuit: () -> Unit): WebView = WebView(context).apply {
             // Botón Salir del inicio de RASTER (D-019): la página llama RasterApp.quit().
@@ -329,7 +343,20 @@ class MainActivity : Activity() {
             settings.builtInZoomControls = false
             settings.displayZoomControls = false
             settings.textZoom = 100
-            webViewClient = WebViewClient()
+            // Los enlaces a internet (por ejemplo el de YouTube que da PULSO) se abren afuera, en el
+            // navegador o la app de YouTube: la pantalla de RASTER nunca se reemplaza por otra página.
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    if (!isExternal(uri)) return false
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (_: Exception) {
+                        // Sin navegador en el aparato (algunos proyectores): no se hace nada.
+                    }
+                    return true
+                }
+            }
             webChromeClient = WebChromeClient()
             WebView.setWebContentsDebuggingEnabled(true)
         }

@@ -137,6 +137,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #import .note{font:10px var(--mono);color:#777;line-height:1.7;margin-top:8px;letter-spacing:.04em}
 #import .err{color:#fff;font:11px var(--mono);margin-top:12px;min-height:1.2em}
 #import .btns{justify-content:flex-start;margin-top:14px}
+#import .yt-row{display:flex;gap:10px;align-items:stretch}
+#import .yt-row input{flex:1;min-width:0}
+#import .yt-row .btn{min-width:0}
+#import .yt-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:300px;overflow:auto}
+#import .yt-list:empty{display:none}
+#import .yt-list button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#000;border:1px solid #333;border-radius:4px;padding:6px;color:#fff;font:11px var(--mono);cursor:pointer}
+#import .yt-list button:hover,#import .yt-list button:focus-visible,#import .yt-list button.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.25)}
+#import .yt-list img{width:96px;height:54px;object-fit:cover;flex:none;background:#111;border-radius:2px}
+#import .yt-list b{font-weight:700;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#import .yt-list small{display:block;color:#888;margin-top:3px}
+#import .yt-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;font:11px var(--mono);color:#aaa}
+#import .yt-pick[hidden]{display:none}
+#import .yt-pick a{color:#fff;word-break:break-all}
+#import .yt-pick .btn{min-width:0;padding:8px 14px}
+#import .note a{color:#fff}
 #score{display:block;font:800 17px var(--sans);letter-spacing:-.02em;color:#fff;line-height:1.2;margin-top:2px}
 #mult{display:block;font:10px var(--mono);letter-spacing:.2em;color:#9a9a9a;transition:.2s}
 #mult.hi{color:#fff;text-shadow:0 0 10px #fff}
@@ -235,6 +250,11 @@ input[type=range]{width:100%;accent-color:#fff}
   <div class="box">
     <h2 class="glow">tu canción</h2>
     <div class="sub" style="margin-bottom:6px">AUDIO + LETRA → NIVEL</div>
+    <label for="ytQ">BUSCAR EN YOUTUBE — PARA ELEGIR LA CANCIÓN</label>
+    <div class="yt-row"><input type="text" id="ytQ" placeholder="Artista y canción" maxlength="80" autocomplete="off"><button class="btn" id="ytGo">BUSCAR</button></div>
+    <ul id="ytList" class="yt-list" aria-label="Videos encontrados"></ul>
+    <div id="ytPick" class="yt-pick" hidden><span>ENLACE:</span><a id="ytLink" target="_blank" rel="noopener noreferrer"></a><button class="btn" id="ytOpen">ABRIR</button><button class="btn" id="ytCopy">COPIAR</button></div>
+    <div class="note" id="ytNote">Elige el video y PULSO te da el enlace, el título, el artista y la letra. El audio lo consigues tú y lo cargas abajo: PULSO no descarga ni convierte nada.</div>
     <label>TÍTULO</label>
     <input type="text" id="iTitle" placeholder="Nombre de la canción" maxlength="40">
     <label>AUDIO (MP3 · OGG · WAV · M4A) — OPCIONAL</label>
@@ -1518,6 +1538,46 @@ function choose(){const built=SONGS.length,users=customSongs.length;
   else if(sel===built+users)startInfinite();
   else{impFile=null;$('iAudio').value='';$('iAudioName').textContent='sin audio: se genera una base instrumental';$('iLrc').value='';$('iLrcName').textContent='';$('iTitle').value='';$('iArtist').value='';$('iLyrics').value='';$('iErr').textContent='';lyricHits=[];impDuration=0;$('import').classList.add('on')}}
 
+
+// <youtube-puros>
+/** Resultados de Invidious → lista corta y limpia (solo videos con id válido). */
+function ytResults(json){return(Array.isArray(json)?json:[]).filter(v=>v&&(v.type==='video'||!v.type)&&/^[\w-]{11}$/.test(v.videoId||'')).slice(0,8).map(v=>({id:v.videoId,title:String(v.title||''),author:String(v.author||'').replace(/\s*-\s*Topic$/i,''),seconds:Math.max(0,+v.lengthSeconds||0)}))}
+function fmtDur(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function ytLink(id){return'https://youtu.be/'+id}
+function ytSearchUrl(q){return'https://www.youtube.com/results?search_query='+encodeURIComponent(q)}
+/** "Artista - Canción (Official Video)" → {artist, title}. Sin guion: el canal es el artista. */
+function songFromVideo(v){const clean=String(v.title||'').replace(/\s*[([][^)\]]*(official|oficial|video|lyrics?|letra|audio|visuali[sz]er|hd|4k|mv)[^)\]]*[)\]]/gi,'').replace(/\s*[|｜].*$/,'').trim();const m=/^(.+?)\s+[-–—]\s+(.+)$/.exec(clean);return m?{artist:m[1].trim(),title:m[2].trim()}:{artist:String(v.author||'').trim(),title:clean}}
+// </youtube-puros>
+
+// Buscador de YouTube por servidores públicos de Invidious (sin clave). Se prueba la lista viva de
+// api.invidious.io y unos de respaldo; el que responde queda guardado. Si ninguno responde, se ofrece
+// abrir la búsqueda en YouTube. Nunca se baja audio.
+const YT_INSTANCES=['https://yt.chocolatemoo53.com','https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yewtu.be'];
+let ytBases=null,ytPicked=null;
+function ytSaved(v){try{if(v)localStorage.setItem('pulso-yt-base',v);return localStorage.getItem('pulso-yt-base')}catch(e){return null}}
+async function ytFetchJson(url,ms){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(tm)}}
+async function ytInstanceList(){if(ytBases)return ytBases;let found=[];
+  try{const list=await ytFetchJson('https://api.invidious.io/instances.json?sort_by=health',5000);found=(list||[]).map(x=>x&&x[1]).filter(x=>x&&x.api&&x.cors&&x.type==='https'&&x.uri).map(x=>x.uri.replace(/\/$/,''))}catch(e){}
+  ytBases=[...new Set([ytSaved(),...found,...YT_INSTANCES].filter(Boolean))];return ytBases}
+async function ytSearch(q){for(const base of await ytInstanceList()){try{const r=ytResults(await ytFetchJson(base+'/api/v1/search?'+new URLSearchParams({q,type:'video'}),7000));if(r.length){ytSaved(base);return r}}catch(e){}}return null}
+async function runYtSearch(){const q=$('ytQ').value.trim(),list=$('ytList'),note=$('ytNote');if(!q){$('ytQ').focus();return}
+  list.textContent='';$('ytPick').hidden=true;ytPicked=null;$('ytGo').disabled=true;note.textContent='Buscando en YouTube…';
+  const found=await ytSearch(q);$('ytGo').disabled=false;
+  if(!found){note.textContent='El buscador no responde ahora (o no hay internet). ';const a=document.createElement('a');a.href=ytSearchUrl(q);a.target='_blank';a.rel='noopener noreferrer';a.textContent='Buscar "'+q+'" en YouTube';note.append(a);return}
+  note.textContent='Elige el video de la canción.';
+  for(const v of found){const li=document.createElement('li'),b=document.createElement('button'),img=document.createElement('img'),txt=document.createElement('span'),t=document.createElement('b'),m=document.createElement('small');
+    b.type='button';img.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';img.alt='';img.loading='lazy';t.textContent=v.title;m.textContent=[v.author,v.seconds?fmtDur(v.seconds):''].filter(Boolean).join(' · ');
+    txt.append(t,m);b.append(img,txt);b.onclick=()=>pickYt(v,b);li.append(b);list.append(li)}}
+function pickYt(v,btn){ytPicked=v;for(const x of $('ytList').querySelectorAll('button'))x.classList.toggle('on',x===btn);
+  const link=ytLink(v.id),a=$('ytLink');a.href=link;a.textContent=link;$('ytPick').hidden=false;
+  const s=songFromVideo(v);$('iTitle').value=s.title.slice(0,40);$('iArtist').value=s.artist.slice(0,60);
+  if(!impFile&&v.seconds)impDuration=v.seconds;lyricHits=[];$('iLyrics').value='';findLyrics(true);
+  $('ytNote').textContent='Listo: abre el enlace, consigue el audio por tu cuenta y cárgalo abajo en AUDIO. El título, el artista y la letra ya quedaron.'}
+function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();try{document.execCommand('copy')}finally{ta.remove()}return Promise.resolve()}
+$('ytGo').onclick=runYtSearch;
+$('ytQ').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();runYtSearch()}});
+$('ytOpen').onclick=()=>{if(ytPicked)window.open(ytLink(ytPicked.id),'_blank','noopener')};
+$('ytCopy').onclick=()=>{if(!ytPicked)return;copyText(ytLink(ytPicked.id)).then(()=>toast('ENLACE COPIADO'),()=>toast('NO SE PUDO COPIAR · SELECCIONA EL ENLACE'))};
 
 let impFile=null;
 $('iAudioBtn').onclick=()=>$('iAudio').click();$('iLrcBtn').onclick=()=>$('iLrc').click();
