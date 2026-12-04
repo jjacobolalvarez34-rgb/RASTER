@@ -947,5 +947,5 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Decisiones tomadas:**
 - El dash de PULSO es un desvío que vuelve, no un adelanto permanente: la bola va amarrada al tiempo de la canción.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
-- Rehacer todo con lo último: `pnpm build`, instaladores de Windows (`cd apps/desktop && pnpm run pack`, cachés en D), APK y la landing (copia los instaladores).
+- Hecho al final de la sesión: todo rehecho con lo último (Windows en `dist/desktop`, APK en `dist/android`, landing con sus descargas en `dist/landing`).
 - **Pendiente del usuario:** probar el dash y el salto en PULSO, el salto de TRAZO, y la landing en http://localhost:8081/.
