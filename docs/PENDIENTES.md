@@ -36,8 +36,10 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [Claude] Lista de montaje imprimible, QR para las mesas, guía rápida para el personal del bar.
 - [Dueño] Grabar video para el portafolio y anotar qué falló.
 
-## Etapa 6 — RASTER ONE (no empezada)
-- [Decidir] **Decidir cómo es la app nativa** (D-010): ¿trae su propio servidor y dibujo (reescribir en Kotlin) o se conecta a un servidor RASTER en la red? ¿Para qué equipos: proyectores Android, Android TV, TV box?
+## Etapa 6 — App RASTER ONE (en curso)
+- ~~[Decidir] Cómo es la app nativa~~ Decidido en D-017: un núcleo, varias cáscaras. App de Windows hecha; app de Android (Kotlin + nodejs-mobile) construida.
+- [Equipo] [Dueño] Probar el APK en un aparato Android (proyector, TV box o celular con televisor).
+- [Claude] Versión web (nube) para jugar sin instalar nada.
 - [Claude] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).
 - [Claude] Opción B — app nativa Android (sin Capacitor): proyecto, pantalla, servidor o conexión, QR, calibración.
 - [Equipo] [Dueño] Probarlo en el equipo real.
@@ -57,7 +59,6 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [Dueño] Dominio y contacto real para "Quiero una demo" (`VITE_SITE_URL` y `VITE_CONTACT_URL` en `apps/landing/.env`).
 - [Claude] **Modo online (versión paga, D-018):** cuentas, suscripción, récords y lugares en la nube, catálogo descargable, jugar fuera de la red local. Con Supabase para cuentas y datos; la partida sigue en el servidor de RASTER.
 - [Dueño] Crear el proyecto de Supabase y elegir el proveedor de pagos (cuando toque el modo online).
-- [Dueño] Contacto real para "Quiero una demo" (correo, WhatsApp o formulario).
 - [Claude] Video promocional con las intros y capturas reales (hay skills de video instaladas).
 - [Claude] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.
 
@@ -65,4 +66,4 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [x] Que Playwright levante `pnpm dev` solo (2026-12-04, con `scripts/dev-e2e.mjs`). Si ya está levantado, lo reutiliza.
 - [Claude] Cambiar el cargador de configuración de Vite antes de Vite 9 (hoy `--configLoader runner`).
 - [Claude] Que el celular no se apague mientras se juega (necesita HTTPS en la red local).
-- [Claude] Empaquetar para producción (build de pantalla y control servidos por el mismo servidor, un solo comando para arrancar en un bar).
+- ~~[Claude] Empaquetar para producción~~ Hecho: `pnpm build` y `pnpm start` (ROADMAP, Etapa 6).

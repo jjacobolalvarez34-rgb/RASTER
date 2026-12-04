@@ -2,6 +2,8 @@
 
 **Etapa actual: 3 — en curso** (3a construida: falta su prueba con proyector). Trabajo de corrido: las etapas construidas quedan con su prueba pendiente del usuario. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
+Las etapas son los pasos técnicos; las **fases del camino** (las metas del negocio) están en `docs/VISION.md`, con una tabla de qué etapas corresponden a cada fase.
+
 Cada etapa tiene un objetivo, lo que se construye y una **prueba de cierre**: si no pasa, la etapa no está terminada.
 
 ---
@@ -91,7 +93,9 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Prueba de cierre:** el bar quiere repetir.
 
-## Etapa 6 — RASTER ONE (adelantada por pedido del dueño, en curso)
+## Etapa 6 — App RASTER ONE (adelantada por pedido del dueño, en curso)
+
+Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tiene etapa todavía (ver `docs/VISION.md`).
 **Objetivo:** que el sistema se instale sin ti, con o sin internet, en cualquier aparato. Ver D-017.
 
 - [hecho] Núcleo de producción: `pnpm build` deja todo en `dist/raster/` (servidor en un archivo + pantalla + control), un solo puerto. `pnpm start` lo corre con Node 18 o más nuevo.
@@ -102,7 +106,7 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Prueba de cierre:** instalar RASTER en un computador y en un aparato Android sin ayuda, sin internet, y jugar una partida con 4 celulares.
 
-## Etapa 7 — Mapping 3D (para fachadas y marcas)
+## Etapa 7 — Mapping 3D (espacios completos; también shows de marcas y fachadas)
 **Objetivo:** proyectar sobre objetos y fachadas con un modelo 3D, como en los shows grandes.
 
 - Modelo 3D del objeto (medido o escaneado con fotos).

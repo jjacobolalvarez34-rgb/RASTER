@@ -72,13 +72,19 @@ Cuando haya que decidir algo, estos principios mandan (en este orden):
 
 ## 6. El camino (de hoy al futuro)
 
-| Fase | Qué | Para qué |
-|---|---|---|
-| **1. Lugares** (hoy) | Modo Fiesta en bares y eventos. Piloto, primeros clientes con mensualidad. | Ingresos desde el inicio y aprender qué juegos enganchan de verdad. |
-| **2. Casa** | Modo Consola, instaladores de Windows y Android, app en proyectores con Android. | Llegar a los hogares sin fabricar nada. |
-| **3. Plataforma** | Juegos de otros desarrolladores, RASTER Estudio para artes, modo online de pago (cuentas, récords, catálogo descargable). | Que el catálogo crezca más rápido de lo que nosotros solos podemos construir. |
-| **4. RASTER ONE** | Un aparato propio, hecho con un fabricante de proyectores (marca blanca), con RASTER adentro. | Solo cuando haya catálogo y gente que lo pida. La consola es el destino, no el punto de partida. |
-| **5. Espacios completos** | Varias superficies y varios proyectores a la vez, mapping 3D, el cuarto entero como juego. | La versión completa de "juegos para espacios". |
+Las **fases del camino** son las grandes metas del negocio. Las **etapas** del `ROADMAP.md` son los pasos técnicos para llegar; la última columna dice cuáles son y cómo van (actualizado el 2026-12-04).
+
+**RASTER ONE** es la línea de "RASTER en cualquier aparato" (D-017, `producto/RASTER.md`): primero el software que se instala (computador, Android, proyectores con Android), y al final la caja propia. Por eso aparece en dos fases: la app en la 2 y la caja en la 4.
+
+| Fase | Qué | Para qué | Etapas del ROADMAP y estado |
+|---|---|---|---|
+| **1. Lugares** (hoy) | Modo Fiesta en bares y eventos. Piloto, primeros clientes con mensualidad. | Ingresos desde el inicio y aprender qué juegos enganchan de verdad. | Etapas 0 a 3 (conexión, Estela, modo bar, calibración): construidas, con pruebas del dueño pendientes (proyector, 4 horas, amigos). Etapa 4 (RASTER VISUAL): sin empezar. Etapa 5 (piloto en un bar): sin empezar. Juegos: Estela, TRAZO y PULSO como invitado. |
+| **2. Casa** | Modo Consola y la app RASTER ONE: instaladores de Windows y Android, app en proyectores con Android. | Llegar a los hogares sin fabricar nada. | **Adelantada por pedido del dueño** (Etapa 6): app de Windows hecha, app de Android construida sin probar en un aparato, Modo Consola con mandos hecho (D-019). Falta la versión web. |
+| **3. Plataforma** | Juegos de otros desarrolladores, RASTER Estudio para artes, modo online de pago (cuentas, récords, catálogo descargable). | Que el catálogo crezca más rápido de lo que nosotros solos podemos construir. | Juegos invitados posibles (D-016, PULSO ya entra). Etapa 8 (RASTER Estudio) y modo online (D-018): sin empezar. |
+| **4. La caja RASTER ONE** | Un aparato propio, hecho con un fabricante de proyectores (marca blanca), con RASTER adentro. | Solo cuando haya catálogo y gente que lo pida. La consola es el destino, no el punto de partida. | Sin etapa todavía. |
+| **5. Espacios completos** | Varias superficies y varios proyectores a la vez, mapping 3D, el cuarto entero como juego. También sirve para shows de marcas y fachadas, como trabajo aparte. | La versión completa de "juegos para espacios". | Varias caras de un objeto ya funcionan (3b, D-021) y TRAZO las usa. Etapa 3c (malla curva) y Etapa 7 (mapping 3D): sin empezar. Varios proyectores: sin etapa todavía. |
+
+Que la fase 2 se haya adelantado no cambia la prioridad: lo siguiente que más importa es cerrar la fase 1 con un piloto real en un bar.
 
 ## 7. Riesgos que hay que vigilar
 
@@ -102,4 +108,4 @@ Si la respuesta a la 1 o a la 3 es "no", no se hace así. Si la 4 o la 5 son "no
 
 ---
 
-*Visión escrita el 2026-12-04. Fuentes: Bimber y Raskar, "Spatial Augmented Reality" (2005); Microsoft Research, IllumiRoom (2013) y RoomAlive (2014); informes de mercado de Laser TV (2025); investigación propia en `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`.*
+*Visión escrita el 2026-12-04 y puesta al día con el estado del proyecto el mismo día (D-024). Fuentes: Bimber y Raskar, "Spatial Augmented Reality" (2005); Microsoft Research, IllumiRoom (2013) y RoomAlive (2014); informes de mercado de Laser TV (2025); investigación propia en `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`.*

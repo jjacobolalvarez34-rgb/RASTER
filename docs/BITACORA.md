@@ -1168,3 +1168,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** con `pnpm dev`, abrir `http://localhost:5173/maquetas/trazo-arte.html`, mirar los tres estilos (teclas 1, 2, 3; W para ver solo la proyección; L para más luz) y elegir uno o pedir cambios.
 - Con el estilo elegido: fase 2 (trazar objetos reales con tipo en la calibración).
+
+## 2026-12-04 — Visión al día con el proyecto y estilo de TRAZO elegido
+**Etapa:** documentación y pedidos del dueño (TRAZO)
+**Qué se hizo:**
+- El dueño pidió poner al día la visión con lo que ya existe. `docs/VISION.md`:
+  - La tabla del camino ahora dice qué etapas del ROADMAP corresponden a cada fase y en qué estado están.
+  - RASTER ONE queda como la línea "RASTER en cualquier aparato" (D-017): la app en la fase 2 (adelantada) y la caja propia en la fase 4.
+  - Mapping 3D también para shows de marcas, como trabajo aparte.
+  - Adelantar la fase 2 no cambia la prioridad: el piloto en un bar.
+- `docs/ROADMAP.md`: enlace a las fases de la visión, Etapa 6 renombrada "App RASTER ONE", Etapa 7 con los espacios completos.
+- `docs/PENDIENTES.md`: Etapa 6 en curso, la app nativa ya decidida (D-017) con su prueba en un aparato y la versión web, empaquetado hecho, contacto repetido quitado.
+- Estilo de TRAZO elegido por el dueño: **1, Neón**. Le gustaron los stickmen de la maqueta y pidió más poses para más fluidez. Anotado en D-023 y en `docs/juegos/TRAZO-arte.md`.
+**Qué se probó y cómo salió:**
+- Solo documentación.
+**Decisiones tomadas:**
+- D-024 resuelta (contradicciones de la visión). Estilo neón en D-023.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- TRAZO en neón: llevar el look de la maqueta al juego y darle al stickman más poses (correr, despegue, aire, caída, aterrizaje, pegado a la pared, salto de pared, golpe por arma con preparación y remate, recibir golpe, girarse) sobre el ragdoll que ya tiene.
+- Recibir el resultado del agente de PULSO (al morir, devolverse con rebobinado).

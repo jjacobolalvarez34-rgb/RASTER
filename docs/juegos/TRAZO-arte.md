@@ -1,6 +1,6 @@
 # TRAZO — Guía de arte
 
-**Estado:** borrador para elegir estilo (fase 1 del plan de D-023). **Aprobación:** pendiente del dueño.
+**Estado:** aprobada. El dueño eligió el **estilo 1, Neón** (2026-12-04). También le gustaron los stickmen de la maqueta y pidió más poses para que se muevan con más fluidez. Los estilos 2 y 3 quedan como referencia.
 **Maquetas:** `apps/screen/maquetas/trazo-arte.html` (con `pnpm dev`, abrir `http://localhost:5173/maquetas/trazo-arte.html`). Teclas: 1 neón, 2 LED, 3 mezcla, W pared o solo proyección, L luz del bar, Espacio pausa. Capturas en `.tmp/shots/arte-*.png`.
 
 Esta guía sigue la plantilla de la skill `create-game-assets` (`.claude/skills/create-game-assets/assets/art-direction-brief.md`).
@@ -55,8 +55,8 @@ Esta guía sigue la plantilla de la skill `create-game-assets` (`.claude/skills/
 
 ## Objetivo visual
 
-- **Referencias aprobadas:** el muro de LED con tramado y barrido raster (pantalla de espera, landing). Pendiente: el estilo de TRAZO que elija el dueño con estas maquetas.
+- **Referencias aprobadas:** `.tmp/shots/arte-neon-pared.png` (estilo de TRAZO) y el muro de LED con tramado y barrido raster (pantalla de espera, landing; no se usa en TRAZO).
 - **Sí:** objetos reales intactos y bordeados de luz; personajes que se distinguen por color y por forma; tinta que cuenta la pelea.
 - **No:** fondos pintados encima de los objetos; colores de mesa usados en estructuras; brillos tan fuertes que tapen a los personajes.
 - **Captura de referencia:** `.tmp/shots/arte-neon-pared.png`, `arte-led-pared.png`, `arte-mezcla-pared.png` (sobre la pared simulada, bar oscuro) y sus versiones `-cruda` (solo lo que sale del proyector).
-- **Aprobación:** dueño, fecha pendiente.
+- **Aprobación:** dueño, 2026-12-04: estilo 1, Neón.
