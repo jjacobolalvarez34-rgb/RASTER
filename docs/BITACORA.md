@@ -647,3 +647,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Recompilar los instaladores de Windows con los modos y volver a compilar la landing para que los lleve.
 - e2e completa con el equipo libre (latencia).
 - **Pendiente del usuario:** el dominio y el contacto para "Quiero una demo"; mirar la web (`pnpm --filter @raster/landing dev:web`, http://localhost:5180/) y decir si gusta.
+
+## 2026-12-04 — Pedidos nuevos del dueño (anotados)
+**Etapa:** varias
+**Qué se hizo:**
+- El dueño dejó a Claude trabajando toda la noche, con alarmas para retomar solo a las 5:10 y 5:20.
+- Pidió: Modo Fiesta en vez de "bar" con local u online; mejorar Estela y un modo solitario con bots; para PULSO, rendimiento, salto, tutorial, editor de controles, gestos, letras, triggers estilo Geometry Dash, letras automáticas y buscador/descarga de YouTube; un juego nuevo de stickman que cruza entre planos reales (pared y caja); y al final, terminar lo incompleto de fases anteriores.
+- Todo quedó en `docs/PEDIDOS-2026-12-04.md` con el orden de trabajo. Ahí también va la advertencia sobre bajar audio de YouTube (condiciones de uso y derechos de autor) y las opciones para que el dueño decida.
+**Qué se probó y cómo salió:**
+- Nada (solo anotación).
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva todavía; el orden de trabajo está en el documento de pedidos.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Seguir `docs/PEDIDOS-2026-12-04.md` desde el punto 1.
+- **Pendiente del usuario:** decidir qué hacer con la descarga de YouTube (ver las opciones en el documento de pedidos).
