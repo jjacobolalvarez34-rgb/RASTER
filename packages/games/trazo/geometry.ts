@@ -21,7 +21,24 @@ export interface Ledge {
   y2: number;
   /** Cara a la que pertenece este borde de arriba (para "abajo = entrar"); -1 si es una repisa suelta. */
   face: number;
+  /** Techo de un muro: no se atraviesa hacia abajo. */
+  solid?: boolean;
 }
+
+/**
+ * Muro sólido (una torre): no se atraviesa de lado. Pegado a él se resbala y se trepa saltando
+ * hacia afuera; arriba se pisa (su techo es una plataforma sólida).
+ */
+export interface Block {
+  x1: number;
+  x2: number;
+  top: number;
+  bottom: number;
+}
+
+/** Mapas de la pared. Se turnan entre partidas. */
+export type TrazoMap = 'torres' | 'repisas';
+export const TRAZO_MAPS: readonly TrazoMap[] = ['torres', 'repisas'];
 
 export interface Plane {
   id: number;
@@ -33,6 +50,7 @@ export interface Plane {
   toProj: Mat3;
   fromProj: Mat3;
   ledges: Ledge[];
+  blocks: Block[];
 }
 
 export interface PlaneInput {
@@ -50,8 +68,12 @@ const FULL: NormQuad = [
 
 const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 
+/** Medio ancho del cuerpo contra los muros, y cuánto sobresale el techo de un muro para pisarlo. */
+export const BODY_HALF = 12;
+export const BLOCK_EDGE = 10;
+
 /** Superficies del juego: la pared (`wall`, null = sin calibrar: toda la imagen) y las caras. */
-export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[]): Plane[] {
+export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[], map: TrazoMap = 'repisas'): Plane[] {
   const inputs: PlaneInput[] = [{ name: 'Pared', corners: wall ?? FULL }, ...faces];
   const planes: Plane[] = [];
   for (const input of inputs) {
@@ -68,9 +90,9 @@ export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[]): Plane[]
     const toProj = homography(rect, quad);
     const fromProj = homography(quad, rect);
     if (!toProj || !fromProj) continue; // cara degenerada: se ignora
-    planes.push({ id: planes.length, name: input.name, quad, w, h, toProj, fromProj, ledges: [] });
+    planes.push({ id: planes.length, name: input.name, quad, w, h, toProj, fromProj, ledges: [], blocks: [] });
   }
-  addLedges(planes);
+  addLedges(planes, map);
   return planes;
 }
 
@@ -111,7 +133,7 @@ export function ledgeY(l: Ledge, x: number): number | null {
  *   Se omiten las que caerían encima de una cara.
  * - En las caras altas, una repisa a media altura.
  */
-function addLedges(planes: Plane[]): void {
+function addLedges(planes: Plane[], map: TrazoMap): void {
   const wall = planes[0];
   if (!wall) return;
   for (const face of planes.slice(1)) {
@@ -121,17 +143,41 @@ function addLedges(planes: Plane[]): void {
     if (r.x - l.x < 30 || l.y < 0 || l.y > wall.h) continue;
     wall.ledges.push({ x1: l.x, y1: l.y, x2: r.x, y2: r.y, face: face.id });
   }
-  const free: [number, number, number][] = [
-    [0.1, 0.3, 0.64],
-    [0.7, 0.9, 0.64],
-    [0.4, 0.6, 0.4],
-  ];
-  for (const [x1, x2, y] of free) {
-    const ledge = { x1: wall.w * x1, y1: wall.h * y, x2: wall.w * x2, y2: wall.h * y, face: -1 };
-    const covered = planes.slice(1).some((f) =>
-      [0, 0.5, 1].some((t) => insideQuad(f.quad, toProj(wall, ledge.x1 + (ledge.x2 - ledge.x1) * t, ledge.y1), 40)),
-    );
-    if (!covered) wall.ledges.push(ledge);
+  // Alturas en unidades sobre el piso, a la medida del salto (unos 205 mantenido; ver CONFIG):
+  // antes las repisas estaban a 0,64 y 0,4 del alto (300 y 500 sobre el piso) y no se alcanzaban.
+  const up = (u: number) => wall.h - Math.min(u, wall.h * 0.82);
+  const covered = (x1: number, x2: number, y: number) =>
+    planes.slice(1).some((f) => [0, 0.5, 1].some((t) => insideQuad(f.quad, toProj(wall, x1 + (x2 - x1) * t, y), 40)));
+  const free: [number, number, number][] =
+    map === 'torres'
+      ? [
+          [0.03, 0.17, 165],
+          [0.83, 0.97, 165],
+          [0.05, 0.19, 345],
+          [0.81, 0.95, 345],
+          [0.41, 0.59, 560],
+        ]
+      : [
+          [0.1, 0.3, 170],
+          [0.7, 0.9, 170],
+          [0.4, 0.6, 350],
+        ];
+  for (const [x1, x2, u] of free) {
+    const ledge = { x1: wall.w * x1, y1: up(u), x2: wall.w * x2, y2: up(u), face: -1 };
+    if (!covered(ledge.x1, ledge.x2, ledge.y1)) wall.ledges.push(ledge);
+  }
+  // Torres para trepar (mapa "Torres"): del piso hasta 400 sobre él; el techo se pisa.
+  if (map === 'torres') {
+    for (const [x1, x2] of [
+      [0.28, 0.36],
+      [0.64, 0.72],
+    ] as const) {
+      const block = { x1: wall.w * x1, x2: wall.w * x2, top: up(400), bottom: wall.h };
+      const hidden = [block.top, (block.top + block.bottom) / 2].some((y) => covered(block.x1, block.x2, y));
+      if (hidden) continue;
+      wall.blocks.push(block);
+      wall.ledges.push({ x1: block.x1 - BLOCK_EDGE, y1: block.top, x2: block.x2 + BLOCK_EDGE, y2: block.top, face: -1, solid: true });
+    }
   }
   for (const face of planes.slice(1)) {
     if (face.h < 330 || face.w < 220) continue;

@@ -1070,3 +1070,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Respuesta del dueño sobre la vida por golpes en TRAZO. PULSO: crédito siempre visible y exportar o importar canciones.
 - **Pendiente del usuario:** recargar la pantalla (F5) para que tome la calibración limpia.
+
+## 2026-12-04 — TRAZO: mapa "Torres" para trepar, repisas alcanzables y extremidades sueltas
+**Etapa:** pedidos del dueño (TRAZO)
+**Qué se hizo:**
+- El dueño no alcanzaba ninguna plataforma: estaban a 300 y 500 sobre el piso y el salto llega a unos 205. Pidió otro mapa con muros para escalar saltando hacia afuera, y extremidades menos rígidas.
+- `packages/games/trazo/geometry.ts`: muros sólidos (`Block`), techo sólido (`Ledge.solid`, no se atraviesa con abajo), mapas `TRAZO_MAPS` (`torres`, `repisas`), alturas en unidades sobre el piso a la medida del salto.
+- `packages/games/trazo/logic.ts`: choque de lado con los muros (y pegarse a ellos para resbalar y saltar de pared), aparecer encima de una torre si el punto cae en ella, sombras que resbalan y trepan saltando de la pared.
+- Servidor (`server/rooms/trazo.ts`): los mapas se turnan entre partidas, el primero es Torres; manda los muros en `TrazoPlaneView.blocks`.
+- Pantalla: `paintTower` en `trazo-look.ts` (edificio con ventanas de LED, cantos de luz con marcas de agarre, techo brillante). Muñeco: brazos y piernas más sueltos, torso algo más firme para que el salto se lea.
+- `docs/juegos/TRAZO.md`: mapas.
+**Qué se probó y cómo salió:**
+- 5 pruebas nuevas: todo alcanzable en los dos mapas, la torre no se atraviesa, se trepa una torre saltando de la pared y arriba no se cae con abajo, las sombras trepan, con 4 héroes nadie aparece dentro de una torre. `pnpm test` 172 de 172, `pnpm lint` en verde, e2e de TRAZO 2 de 2. Capturas: `.tmp/shots/rag-salta.png` (mapa Torres) y `rag-tira.png`.
+**Problemas o cosas raras:**
+- La primera prueba de trepar fallaba porque la prueba mantenía la derecha y pasaba de largo sobre la torre: las torres se ensancharon un poco (0,08 del ancho) para que sea más fácil caer encima.
+**Decisiones tomadas:**
+- Los mapas se turnan entre partidas (sin menú para elegir por ahora).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Lo que diga el dueño al trepar. Pendiente su respuesta sobre vida por golpes.
+- **Pendiente del usuario:** jugar TRAZO (si sale el mapa de repisas, terminar con Esc y entrar de nuevo: se turnan) y trepar una torre: saltar contra ella, y con la flecha hacia la torre apretada, saltar otra vez cada vez que se pega.

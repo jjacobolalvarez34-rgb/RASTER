@@ -412,6 +412,8 @@ export interface TrazoPlaneView {
   h: number;
   /** Plataformas: x1, y1, x2, y2 de cada una, seguidas. */
   ledges: number[];
+  /** Muros sólidos (torres): x1, arriba, x2, abajo de cada uno, seguidos. */
+  blocks: number[];
 }
 
 export interface TrazoBodyView {

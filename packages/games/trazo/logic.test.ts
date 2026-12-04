@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
-import { buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
+import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
 import { CONFIG, createState, onInput, standings, tick, waveFoes, type Foe, type TrazoState } from './logic.ts';
 
 const DT = 1 / 60;
@@ -357,6 +357,7 @@ describe('TRAZO: movilidad como Stick Fight', () => {
     onInput(s, 'h', 'a', true);
     expect(h.vx).toBe(CONFIG.lunge);
     onInput(s, 'h', 'a', false);
+    h.x = s.planes[0]!.w * 0.5; // sin repisas al alcance encima
     onInput(s, 'h', 'up', true);
     run(s, 0.4);
     const hops: number[] = [];
@@ -370,5 +371,101 @@ describe('TRAZO: movilidad como Stick Fight', () => {
     expect(hops[0]).toBe(-CONFIG.airHop);
     expect(hops[1]).toBe(-CONFIG.airHop);
     expect(hops[2]).toBe(200);
+  });
+});
+
+describe('TRAZO: mapa "Torres" (muros para trepar)', () => {
+  const towers = () => {
+    const s = quiet(buildPlanes(null, [], 'torres'));
+    run(s, 0.3);
+    return { s, h: s.heroes.get('h')!, wall: s.planes[0]! };
+  };
+  /** Mantiene apretada una tecla un instante (soltar y apretar). */
+  const tap = (s: TrazoState, input: 'up' | 'a') => {
+    onInput(s, 'h', input, false);
+    onInput(s, 'h', input, true);
+  };
+
+  it('tiene dos torres y todo lo que se pisa queda al alcance de un salto desde algo más bajo', () => {
+    const { wall } = towers();
+    expect(wall.blocks).toHaveLength(2);
+    const heights = [0, ...wall.ledges.map((l) => wall.h - l.y1)].sort((a, b) => a - b);
+    for (let i = 1; i < heights.length; i++) expect(heights[i]! - heights[i - 1]!).toBeLessThanOrEqual(200);
+    // Mapa de siempre: también alcanzable (antes las repisas quedaban a 300 y 500 sobre el piso).
+    const old = buildPlanes(null, [])[0]!;
+    const oldH = [0, ...old.ledges.map((l) => old.h - l.y1)].sort((a, b) => a - b);
+    for (let i = 1; i < oldH.length; i++) expect(oldH[i]! - oldH[i - 1]!).toBeLessThanOrEqual(200);
+  });
+
+  it('una torre no se atraviesa caminando', () => {
+    const { s, h, wall } = towers();
+    const t = wall.blocks[0]!;
+    h.x = t.x1 - 80;
+    onInput(s, 'h', 'right', true);
+    run(s, 1.5);
+    expect(h.x).toBeCloseTo(t.x1 - BODY_HALF, 3);
+    expect(h.ground).toBe(true);
+  });
+
+  it('se trepa una torre saltando de la pared hacia afuera y volviendo, y arriba no se cae con abajo', () => {
+    const { s, h, wall } = towers();
+    const t = wall.blocks[0]!;
+    h.x = t.x1 - 60;
+    onInput(s, 'h', 'right', true);
+    tap(s, 'up');
+    let wallJumps = 0;
+    run(s, 6, () => {
+      if (h.ground && h.y <= t.top + 0.5) return;
+      // Ya por encima del techo: suelta la derecha y frena con la izquierda, para caer arriba.
+      if (h.y < t.top - 10 && h.x > t.x1 + 30 && h.held.has('right')) {
+        onInput(s, 'h', 'right', false);
+        onInput(s, 'h', 'left', true);
+      }
+      if (h.held.has('left') && h.vx <= 0) onInput(s, 'h', 'left', false);
+      if (h.wall === 1 && h.vy > -100) {
+        tap(s, 'up');
+        wallJumps++;
+      }
+    });
+    expect(wallJumps).toBeGreaterThanOrEqual(1);
+    expect(h.ground).toBe(true);
+    expect(h.y).toBeCloseTo(t.top, 3);
+    onInput(s, 'h', 'down', true);
+    run(s, 0.5);
+    expect(h.y).toBeCloseTo(t.top, 3);
+  });
+
+  it('las sombras también trepan la torre para alcanzar al héroe', () => {
+    const { s, h, wall } = towers();
+    const t = wall.blocks[0]!;
+    Object.assign(h, { x: (t.x1 + t.x2) / 2, y: t.top, ground: true, ledge: wall.ledges.findIndex((l) => l.solid) });
+    s.queue = ['sombra'];
+    s.phase = 'wave';
+    s.nextSpawnAt = 0;
+    tick(s, DT);
+    const f = [...s.foes.values()].at(-1)!;
+    Object.assign(f, { plane: 0, x: t.x1 - 120, y: wall.h, readyAt: 0, nextJumpAt: 0 });
+    h.invulnerableUntil = 1e9;
+    let best = Infinity;
+    run(s, 10, () => {
+      best = Math.min(best, f.y);
+    });
+    expect(best).toBeLessThanOrEqual(t.top + 1);
+  });
+});
+
+describe('TRAZO: aparecer en el mapa "Torres"', () => {
+  it('con 4 héroes, ninguno aparece dentro de una torre (los que caen en una, arriba)', () => {
+    const s = createState(buildPlanes(null, [], 'torres'), ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id })), 3);
+    s.phase = 'rest';
+    s.phaseAt = 1e9;
+    run(s, 0.5);
+    const wall = s.planes[0]!;
+    for (const h of s.heroes.values()) {
+      expect(h.ground).toBe(true);
+      const inside = wall.blocks.some((k) => h.x > k.x1 - BODY_HALF + 0.5 && h.x < k.x2 + BODY_HALF - 0.5 && h.y > k.top + 1);
+      expect(inside).toBe(false);
+    }
+    expect([...s.heroes.values()].filter((h) => wall.blocks.some((k) => Math.abs(h.y - k.top) < 0.5))).toHaveLength(2);
   });
 });

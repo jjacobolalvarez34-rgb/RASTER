@@ -6,7 +6,7 @@
 // proyector: el punto no salta, solo cambia la perspectiva y hacia dónde cae.
 
 import type { Point, TrazoEventView, TrazoFoeKind, TrazoPhase, TrazoWeapon } from '@raster/shared';
-import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane } from './geometry.ts';
+import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane, BODY_HALF } from './geometry.ts';
 
 export type Weapon = TrazoWeapon;
 export const WEAPONS: readonly Weapon[] = ['espada', 'lanza', 'arco', 'maza'];
@@ -141,6 +141,8 @@ export interface Foe extends Body {
   stuckFor: number;
   lastX: number;
   nextJumpAt: number;
+  /** No vuelve a saltar de una pared hasta este momento. */
+  wallJumpAt: number;
 }
 
 export interface Arrow {
@@ -204,7 +206,10 @@ function newBody(id: string, plane: number, x: number, y: number, scale = 1): Bo
 /** Dónde aparece (o reaparece) el héroe número i: en la pared, repartidos. */
 function heroSpot(s: TrazoState, i: number): { x: number; y: number } {
   const wall = s.planes[0]!;
-  return { x: wall.w * (0.18 + 0.16 * (i % 4)), y: wall.h };
+  const x = wall.w * (0.18 + 0.16 * (i % 4));
+  // Si cae en una torre, aparece parado encima.
+  const tower = wall.blocks.find((k) => x >= k.x1 - BODY_HALF && x <= k.x2 + BODY_HALF);
+  return { x, y: tower ? tower.top : wall.h };
 }
 
 export function createState(planes: Plane[], heroes: { id: string; name: string }[], seed = 1): TrazoState {
@@ -271,7 +276,7 @@ export function onInput(s: TrazoState, id: string, input: Input, pressed: boolea
     h.airHits = 0;
     h.wall = 0;
   }
-  if (input === 'down' && h.ground && h.ledge >= 0) h.dropUntil = s.time + 0.25;
+  if (input === 'down' && h.ground && h.ledge >= 0 && !s.planes[h.plane]!.ledges[h.ledge]!.solid) h.dropUntil = s.time + 0.25;
 }
 
 function attack(s: TrazoState, h: Hero): void {
@@ -312,13 +317,14 @@ function moveBody(s: TrazoState, b: Body, dt: number): void {
   const plane = s.planes[b.plane]!;
   const prevY = b.y;
   b.vy = Math.min(b.vy + CONFIG.gravity * dt, 1800);
-  const x = b.x + b.vx * dt;
+  let x = b.x + b.vx * dt;
   let y = b.y + b.vy * dt;
   b.ground = false;
   // Plataformas de un solo sentido: se aterriza si se venía de arriba.
   let landed = -1;
-  if (b.vy >= 0 && s.time >= b.dropUntil) {
+  if (b.vy >= 0) {
     plane.ledges.forEach((l, i) => {
+      if (s.time < b.dropUntil && !l.solid) return;
       const ly = ledgeY(l, x);
       const lyPrev = ledgeY(l, b.x);
       if (ly === null || lyPrev === null) return;
@@ -339,9 +345,30 @@ function moveBody(s: TrazoState, b: Body, dt: number): void {
     b.ground = true;
     b.ledge = -1;
   }
+  // Muros: no se atraviesan de lado (por encima del techo se pisa, eso lo hace la plataforma).
+  const r = BODY_HALF * b.scale;
+  let hit: -1 | 0 | 1 = 0;
+  for (const k of plane.blocks) {
+    if (y <= k.top + 1) continue;
+    const left = k.x1 - r;
+    const right = k.x2 + r;
+    if (x <= left || x >= right) continue;
+    const fromLeft = b.x <= left + 0.5 || (b.x < right - 0.5 && x - left < right - x);
+    if (fromLeft) {
+      x = left;
+      b.vx = Math.min(0, b.vx);
+      hit = 1;
+    } else {
+      x = right;
+      b.vx = Math.max(0, b.vx);
+      hit = -1;
+    }
+  }
   b.x = x;
   b.y = y;
+  const home = b.plane;
   settlePlane(s, b, dt);
+  if (hit && !b.ground && b.plane === home) b.wall = hit;
 }
 
 /** Si el cuerpo pisó otra superficie (o salió de la suya), pasa a ella en el mismo punto de la imagen. */
@@ -513,6 +540,7 @@ function spawnFoes(s: TrazoState): void {
     stuckFor: 0,
     lastX: 0,
     nextJumpAt: s.time + 1 + random(s),
+    wallJumpAt: 0,
   };
   foe.face = side === 0 ? 1 : -1;
   s.foes.set(id, foe);
@@ -719,7 +747,16 @@ function stepFoe(s: TrazoState, f: Foe, dt: number): void {
         f.nextJumpAt = s.time + 1.2 + random(s) * 0.8;
         f.stuckFor = 0;
       }
-      if (f.ground && f.ledge >= 0 && them.y > me.y + 120) f.dropUntil = s.time + 0.25;
+      if (f.ground && f.ledge >= 0 && them.y > me.y + 120 && !plane.ledges[f.ledge]!.solid) f.dropUntil = s.time + 0.25;
+      // Contra un muro en el aire: resbala y trepa saltando de la pared, como los héroes.
+      if (!f.ground && f.wall !== 0 && dir === f.wall) {
+        if (f.vy > CONFIG.wallSlide) f.vy = CONFIG.wallSlide;
+        if (f.vy > -60 && s.time >= f.wallJumpAt && them.y < me.y + 40) {
+          f.vy = -CONFIG.wallJump * 0.92;
+          f.vx = -f.wall * CONFIG.wallPush * 0.5;
+          f.wallJumpAt = s.time + 0.35;
+        }
+      }
     }
   }
   const accel = f.ground ? CONFIG.accel * 0.7 : CONFIG.airAccel * 0.6;

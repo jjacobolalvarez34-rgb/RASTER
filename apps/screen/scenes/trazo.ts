@@ -40,7 +40,7 @@ import {
   type Pt,
   type Rig,
 } from './trazo-rig';
-import { paintFace, paintFloor, paintLight, paintSlab, paintSplat, paintStage, paintSweep, seeded } from './trazo-look';
+import { paintFace, paintFloor, paintLight, paintSlab, paintSplat, paintStage, paintSweep, paintTower, seeded } from './trazo-look';
 
 const BH = 96; // alto del cuerpo (como en la lógica)
 const FOE_COLOR = '#FFB020'; // --raster-amber
@@ -965,8 +965,14 @@ function drawDeco(p: PlaneView, wall: boolean): void {
   ctx.lineWidth = wall ? 2 : 3;
   ctx.strokeRect(1.5, 1.5, def.w - 3, def.h - 3);
   paintFloor(ctx, def.w, def.h);
+  const towers: [number, number, number, number][] = [];
+  const blocks = def.blocks ?? [];
+  for (let i = 0; i + 3 < blocks.length; i += 4) towers.push(blocks.slice(i, i + 4) as [number, number, number, number]);
+  for (const [x1, top, x2, bottom] of towers) paintTower(ctx, x1, top, x2, bottom);
   for (let i = 0; i + 3 < def.ledges.length; i += 4) {
     const [x1, y1, x2, y2] = def.ledges.slice(i, i + 4) as [number, number, number, number];
+    // El techo de una torre ya está dibujado con ella.
+    if (towers.some(([tx1, top, tx2]) => Math.abs(top - y1) < 1 && x1 < tx2 && x2 > tx1)) continue;
     paintSlab(ctx, x1, y1, x2, y2);
   }
 }

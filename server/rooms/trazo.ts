@@ -3,6 +3,7 @@
 
 import {
   buildPlanes,
+  TRAZO_MAPS,
   CONFIG,
   createState,
   FOE_SPEC,
@@ -30,13 +31,17 @@ export const TRAZO_BUTTONS: Action[] = ['up', 'down', 'left', 'right', 'a'];
 export const TRAZO_LABELS: Partial<Record<Action, string>> = { up: 'Saltar', down: 'Bajar', a: 'Atacar' };
 
 /** Empieza TRAZO con los conectados (1 a 4) sobre las superficies calibradas. null si no hay nadie. */
+let mapTurn = 0;
+
 export function startTrazo(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners' | 'faces'>): TrazoSession | null {
   const players = [...room.players.values()]
     .filter((p) => p.connected)
     .sort((a, b) => a.lookIndex - b.lookIndex)
     .slice(0, meta.maxPlayers);
   if (players.length < meta.minPlayers) return null;
-  const planes = buildPlanes(calibration.corners, calibration.faces ?? []);
+  // Los mapas se turnan entre partidas; el primero es "Torres".
+  const map = TRAZO_MAPS[mapTurn++ % TRAZO_MAPS.length]!;
+  const planes = buildPlanes(calibration.corners, calibration.faces ?? [], map);
   for (const p of room.players.values()) {
     p.held.clear();
     p.vx = 0;
@@ -100,6 +105,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
       w: r1(p.w),
       h: r1(p.h),
       ledges: p.ledges.flatMap((l) => [r1(l.x1), r1(l.y1), r1(l.x2), r1(l.y2)]),
+      blocks: p.blocks.flatMap((k) => [r1(k.x1), r1(k.top), r1(k.x2), r1(k.bottom)]),
     })),
     heroes: session.ids.flatMap((id) => {
       const h = s.heroes.get(id);

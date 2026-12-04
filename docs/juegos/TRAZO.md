@@ -17,6 +17,11 @@ Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas 
 - Las sombras salen volando más lejos con cada golpe (empuje de espada 420, lanza 360, arco 260, maza 760; antes 260, 200, 150 y 560).
 - El dibujo se inclina hacia donde va: más al correr, y en el aire según el impulso.
 
+**Mapas (2026-12-04):** se turnan entre partidas (el primero es Torres). Las alturas están a la medida del salto (unos 205 mantenido): nada que se pise queda a más de 200 de algo más bajo. Antes las repisas estaban a 300 y 500 sobre el piso y no se alcanzaban.
+- **Torres** (pedido del dueño: "muros por los que pueda escalar"): dos torres sólidas del piso hasta 400 (x 0,28–0,36 y 0,64–0,72 del ancho). No se atraviesan de lado; pegado a una en el aire se resbala, y se trepa saltando hacia afuera y volviendo a la pared (dos o tres saltos). Arriba se pisa y no se cae con abajo. Repisas a los lados a 165 y 345, y un puente en el centro a 560 al que se llega desde las torres. Si con 3 o 4 jugadores alguno aparece en una torre, aparece parado encima. Las sombras también trepan.
+- **Repisas** (el de siempre, corregido): dos repisas a 170 y una en el centro a 350.
+- Con caja calibrada, las torres y repisas que quedarían tapadas por una cara no se ponen.
+
 ## La idea en el lugar
 
 El proyector apunta a una pared con una caja delante (o un mueble, una barra, una tarima). Con la calibración de varias caras (Etapa 3b) cada superficie queda con sus 4 esquinas: **la pared** (la cara principal) y las **caras** de la caja (frente, costado, tapa…).

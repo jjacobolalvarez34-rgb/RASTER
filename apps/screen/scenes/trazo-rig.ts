@@ -45,12 +45,12 @@ export const BONES: readonly [number, number][] = [
  * Fuerza de cada músculo (por segundo): cuánto corre la articulación hacia su postura.
  * Torso y pies firmes (se lee bien de lejos y los pies pisan), brazos sueltos (ahí está la gracia).
  */
-const MUSCLE: readonly number[] = [0, 22, 15, 24, 40, 9, 7, 24, 40, 14, 16];
+const MUSCLE: readonly number[] = [0, 26, 17, 17, 32, 5.5, 4.5, 17, 32, 9, 10];
 /** Brazo del arma mientras golpea: firme, para que el golpe se lea. */
-const MUSCLE_STRIKE = 70;
+const MUSCLE_STRIKE = 60;
 const GRAVITY = 1500;
 /** Cuánta velocidad queda tras 1/60 s. */
-const DAMP = 0.93;
+const DAMP = 0.955;
 const CORPSE_DAMP = 0.985;
 
 export interface Rig {

@@ -274,3 +274,54 @@ export function paintSweep(ctx: CanvasRenderingContext2D, w: number, h: number, 
   ctx.fillStyle = g;
   ctx.fillRect(0, y - 160, w, 200);
 }
+
+/**
+ * Torre (muro sólido que se trepa): bloque oscuro con ventanas de LED, cantos de luz a los lados
+ * con marcas de agarre (se ve que ahí uno se pega) y techo brillante donde se pisa.
+ */
+export function paintTower(ctx: CanvasRenderingContext2D, x1: number, top: number, x2: number, bottom: number): void {
+  ctx.save();
+  const g = ctx.createLinearGradient(x1, 0, x2, 0);
+  g.addColorStop(0, '#1C1430');
+  g.addColorStop(0.5, '#140E22');
+  g.addColorStop(1, '#1C1430');
+  ctx.fillStyle = g;
+  ctx.fillRect(x1, top, x2 - x1, bottom - top);
+  // Ventanas de LED.
+  for (let y = top + 22; y < bottom - 24; y += 26) {
+    for (let x = x1 + 16; x < x2 - 18; x += 22) {
+      const on = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const lit = on - Math.floor(on);
+      ctx.fillStyle = lit > 0.72 ? `rgba(${AMBER},0.5)` : `rgba(${MAGENTA},0.12)`;
+      ctx.fillRect(x, y, 8, 11);
+    }
+  }
+  // Cantos que se trepan: línea de luz y marcas de agarre.
+  for (const x of [x1, x2]) {
+    ctx.strokeStyle = `rgba(${WHITE},0.14)`;
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${WHITE},0.6)`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(${MAGENTA},0.75)`;
+    for (let y = top + 30; y < bottom - 10; y += 34) ctx.fillRect(x - 6, y, 12, 3);
+  }
+  ctx.restore();
+  // Techo: como una plataforma.
+  for (const [width, alpha] of [
+    [14, 0.12],
+    [4, 0.9],
+  ] as const) {
+    ctx.strokeStyle = `rgba(${WHITE},${alpha})`;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, top);
+    ctx.lineTo(x2, top);
+    ctx.stroke();
+  }
+}
