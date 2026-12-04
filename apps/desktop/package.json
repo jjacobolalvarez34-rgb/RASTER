@@ -25,7 +25,8 @@
     },
     "files": [
       "main.mjs",
-      "package.json"
+      "package.json",
+      "splash/**"
     ],
     "extraResources": [
       {
@@ -37,6 +38,11 @@
       }
     ],
     "asar": true,
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ],
     "win": {
       "target": [
         "portable",

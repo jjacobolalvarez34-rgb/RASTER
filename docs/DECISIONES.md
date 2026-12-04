@@ -210,3 +210,16 @@ No se usan efectos de cine genéricos (letras al azar, grano de película, giros
 **Por qué:** el dueño vio la página publicada quieta, y casi todos los que la abrieron tienen apagados los "efectos de animación" de Windows, con lo que el navegador pide reducir movimiento. Pidió que se vea "wosh, casi cinematográfico" y "como de RASTER", sin importar ese ajuste.
 **Costo:** quien activó ese ajuste porque el movimiento lo marea va a ver las animaciones. Para que moleste lo menos posible: nada de parallax fuerte ni giros, la entrada dura menos de 2 s y no hay parpadeos rápidos de pantalla completa.
 **Alternativas que se descartaron:** respetar el ajuste del todo (la página se veía muerta) o una versión suave solo con fundidos (el dueño la quería con todo).
+
+## D-027 — Cuentas con Supabase, hablando directo con su API
+**Fecha:** 2026-12-04
+**Decisión:** la pantalla tiene un inicio de sesión sencillo (Inicio > Cuenta): entrar, crear cuenta, ver el plan (Gratis o Pro) y el tipo de cuenta (personal, lugar o evento), y cerrar sesión. Se usa Supabase Auth llamando directo a su API (`apps/screen/account/auth.ts`), sin la librería `supabase-js`. El plan vive en la tabla `public.profiles` (`supabase/migrations/20261204_perfiles.sql`): se crea sola al registrarse (gratis y personal), cada quien solo puede leer la suya y nadie la puede cambiar desde la app. Hasta que haya pagos, el plan se cambia a mano en el panel de Supabase (Table Editor > profiles > plan = pro).
+**Por qué:** el dueño pidió ver ya el estado de la cuenta (si es premium o no, qué tipo de cuenta). Son cinco llamadas; la librería sumaba peso a la pantalla sin necesidad. La cuenta es opcional y sin internet RASTER funciona igual (D-018): la sesión se guarda y, sin conexión, se conserva.
+**Seguridad:** en la app solo van la URL y la clave pública (hechas para ir en el cliente); lo que protege los datos son las reglas de la base. La contraseña de la base solo está en `.env.local` (fuera de git) y se usa solo para aplicar migraciones.
+**Alternativas que se descartaron:** `supabase-js` (más peso, mismo resultado); dejar que la app escriba el plan (cualquiera se haría Pro).
+
+## D-028 — El programa de computador abre con una ventana de carga
+**Fecha:** 2026-12-04
+**Decisión:** `apps/desktop/main.mjs` muestra al instante una ventana pequeña sin bordes con el logo de RASTER y una línea que barre (`apps/desktop/splash/`), mientras arranca el servidor y la pantalla carga escondida. Cuando la pantalla pintó su primer cuadro, se muestra y la ventana de carga se cierra (se ve al menos 1,2 s). La pantalla abre con el encendido del proyector y la intro del logo (`playIntro({ powerOn: true })`). El instalador solo trae los idiomas de Chromium en español e inglés. `RASTER_TRACE=1` imprime cuánto tarda cada paso.
+**Por qué:** el dueño pidió que el .exe "inicie rápido" y que mientras carga se vea el logo, después el encendido y el logo, y luego la app. Antes no se veía nada hasta que todo estaba listo y la pantalla salía de golpe.
+**Medido en el PC del dueño:** ventana de carga en ~1 s y pantalla en ~1,6 s (la meta del dueño: menos de 5 s). La primera vez que se abre un .exe recién instalado, Windows lo revisa (~7 s antes de que corra); pasa solo esa vez. El instalador abre más rápido que el portable (el portable se descomprime cada vez).

@@ -1308,3 +1308,30 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Subir siempre a los dos remotos.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** aceptar la invitación al fork (correo de GitHub) para que se suba solo, o conectar Cloudflare directo a `jjacobolalvarez34-rgb/RASTER`. Mientras tanto, "Sync fork" en GitHub después de cada cambio. Ver que aparezca el despliegue nuevo y recargar con Ctrl+F5.
+
+## 2026-12-04 — Inicio de sesión, ventana de carga del .exe y APK nuevas
+**Etapa:** producto mínimo / Etapa 6 (App RASTER ONE)
+**Qué se hizo:**
+- **Cuenta (D-027):**
+  - `apps/screen/account/auth.ts`: entrar, crear cuenta, renovar la sesión, cerrar sesión y leer el plan, hablando directo con la API de Supabase. Mensajes de error en español; sin internet avisa y no rompe nada.
+  - `apps/screen/account/panel.ts` y estilos en `apps/screen/style.css`: ventana sobre el inicio (Inicio > Cuenta). Debajo de "Cuenta" se ve el estado ("Gratis · correo"). Esc o "Listo" cierra; mientras está abierta, el teclado y los mandos no mueven el menú de atrás.
+  - `supabase/migrations/20261204_perfiles.sql`, aplicada en la base: tabla `profiles` (plan gratis/pro, tipo personal/lugar/evento), se llena sola al registrarse, cada quien lee solo la suya.
+  - `apps/screen/vite.config.ts`: `envDir` en la raíz, para leer la URL y la clave pública de `.env.local`.
+- **Intro de la pantalla:** antes del logo, el encendido del proyector (punto de luz, línea, se abre a toda la pantalla con franjas y se apaga). `packages/brand/index.ts`, opción `powerOn`; solo en la pantalla de la pared.
+- **Programa de computador (D-028):** ventana de carga con el logo (`apps/desktop/splash/`); la pantalla carga escondida y aparece cuando está lista; idiomas de Chromium solo español e inglés; `RASTER_TRACE=1` para medir.
+- Reconstruidos: `dist/raster`, `dist/desktop/RASTER-0.1.0-instalador.exe` y `-portable.exe`, y las tres APK en `dist/android/`.
+- PENDIENTES: pruebas de la cuenta y de los instaladores; la idea del dueño de la comunidad de PULSO (niveles propios con su música y editor con disparadores).
+**Qué se probó y cómo salió:**
+- `pnpm test` 187/187 (dos veces seguidas; una corrida anterior falló en algo intermitente que no se repitió). `pnpm lint` en verde. 8 pruebas nuevas de la cuenta.
+- En el navegador (`.tmp/tools/cuenta-shots.mjs`): la ventana abre, valida el correo y, contra el Supabase real, una cuenta falsa responde "Correo o contraseña incorrectos." Esc cierra. Capturas en `.tmp/shots/cuenta-*.png`; la intro en `.tmp/shots/on-sheet.png`.
+- El compilado trae la URL pública de Supabase y no la contraseña de la base (buscado en todo `dist/raster`).
+- Arranque del .exe empaquetado (`.tmp/tools/desktop-trace.mjs`): ventana de carga en ~1 s, pantalla en ~1,6 s. El primer arranque de un .exe recién hecho tardó ~7 s antes de correr (Windows lo revisa; solo la primera vez).
+- La APK trae la pantalla nueva (revisado dentro del archivo).
+**Problemas o cosas raras:**
+- Las primeras mediciones daban de 3 a 8 s hasta la primera ventana: era el arranque en frío de Chromium (disco). Al repetir, ~1 s. No hizo falta ninguna opción especial.
+- Con Playwright la intro no se ve (se salta en pruebas); para las capturas se le escondió `navigator.webdriver`.
+**Decisiones tomadas:**
+- D-027 (cuentas con Supabase por su API) y D-028 (ventana de carga del .exe).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** instalar el `.exe` nuevo y la APK nueva; crear una cuenta con un correo real (llega un correo de confirmación de Supabase), entrar y ver el plan. Para ver "Pro": Supabase > Table Editor > profiles > `plan` = `pro`.
+- **Pendiente del usuario:** decidir si la comunidad de PULSO va después del producto mínimo (ver PENDIENTES).

@@ -42,6 +42,8 @@ export interface ModesOptions {
   onChange?: (mode: AppMode) => void;
   /** Mientras se calibra, las teclas son de la calibración. */
   blocked?: () => boolean;
+  /** Abre la ventana de cuenta (D-027). */
+  openAccount?: () => void;
 }
 
 interface CatalogItem {
@@ -334,7 +336,7 @@ export class Modes {
     } else if (go === 'fiesta-online') this.toast('Online: próximamente, con la versión Pro. Por ahora se juega en la red del lugar.');
     else if (go === 'volver') this.showHomePage(0);
     else if (go === 'salir') this.quit();
-    else if (go === 'cuenta') this.toast('Cuentas en línea: próximamente');
+    else if (go === 'cuenta') this.opts.openAccount?.();
   }
 
   private quit(): void {
@@ -498,7 +500,7 @@ export class Modes {
 
   private onPad(pad: number, button: PadButton, pressed: boolean): void {
     if (this.mode === 'inicio') {
-      if (!pressed) return;
+      if (!pressed || this.opts.blocked?.()) return;
       if (button === 'up' || button === 'left') this.selectHome(this.homeSel - 1);
       else if (button === 'down' || button === 'right') this.selectHome(this.homeSel + 1);
       else if (button === 'a' || button === 'start') this.activateHome();

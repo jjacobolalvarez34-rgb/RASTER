@@ -2,12 +2,20 @@
 // Arranca el servidor de RASTER dentro del programa y abre la pantalla a pantalla completa.
 // Con dos monitores (laptop + proyector): la pantalla va al proyector y el panel del
 // operador queda en la laptop. Sin internet: todo corre en este computador.
+//
+// Arranque (D-028): la ventana de carga (solo el logo) sale apenas abre el programa; mientras,
+// arranca el servidor y la pantalla carga escondida. Cuando la pantalla está lista, se muestra
+// (con el encendido del proyector y la intro del logo) y se cierra la ventana de carga.
 
 import { app, BrowserWindow, Menu, dialog, screen, shell } from 'electron';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// RASTER_TRACE=1: imprime cuánto tarda cada paso del arranque (para medir que abra rápido).
+const T0 = Date.now();
+const trace = (what) => process.env.RASTER_TRACE && console.log(`[arranque] ${what}: ${Date.now() - T0} ms`);
 
 // Puerto preferido 3001; si está ocupado (otro programa, o pnpm dev), se usa el siguiente libre.
 const PREFERRED_PORT = Number(process.env.RASTER_PORT ?? 3001);
@@ -78,11 +86,45 @@ function operatorUrl() {
   }
 }
 
-function openWindows() {
-  const displays = screen.getAllDisplays();
+// El proyector suele ser la pantalla que NO es la principal.
+function displaysInUse() {
   const primary = screen.getPrimaryDisplay();
-  // El proyector suele ser la pantalla que NO es la principal.
-  const projector = displays.find((d) => d.id !== primary.id) ?? primary;
+  const projector = screen.getAllDisplays().find((d) => d.id !== primary.id) ?? primary;
+  return { primary, projector };
+}
+
+/** Ventana de carga: el logo en el centro de la pantalla donde va a salir RASTER. */
+function openSplash() {
+  const { projector } = displaysInUse();
+  const width = Math.round(Math.min(560, projector.workArea.width * 0.5));
+  const height = Math.round(width * 0.5);
+  const splash = new BrowserWindow({
+    width,
+    height,
+    x: Math.round(projector.workArea.x + (projector.workArea.width - width) / 2),
+    y: Math.round(projector.workArea.y + (projector.workArea.height - height) / 2),
+    frame: false,
+    resizable: false,
+    movable: false,
+    skipTaskbar: false,
+    alwaysOnTop: true,
+    backgroundColor: '#000000',
+    title: 'RASTER',
+    show: false,
+  });
+  splash.once('ready-to-show', () => {
+    splash.show();
+    trace('ventana de carga visible');
+  });
+  splash.webContents.once('did-finish-load', () => trace('ventana de carga: html cargado'));
+  splash.loadFile(join(import.meta.dirname, 'splash', 'index.html'));
+  return splash;
+}
+
+const SPLASH_MIN_MS = 1200; // que el logo alcance a verse aunque todo cargue muy rápido
+
+function openWindows(splash, splashSince) {
+  const { primary, projector } = displaysInUse();
 
   const wall = new BrowserWindow({
     x: projector.bounds.x,
@@ -93,8 +135,21 @@ function openWindows() {
     autoHideMenuBar: true,
     backgroundColor: '#000000',
     title: 'RASTER — Pantalla',
+    show: false,
     webPreferences: { backgroundThrottling: false },
   });
+  // La pantalla se muestra cuando ya pintó (sin parpadeo blanco) y la ventana de carga se va.
+  wall.once('ready-to-show', () => {
+    const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - splashSince));
+    setTimeout(() => {
+      wall.show();
+      wall.focus();
+      trace('pantalla visible');
+      if (splash && !splash.isDestroyed()) splash.close();
+    }, wait);
+  });
+  wall.webContents.once('dom-ready', () => trace('pantalla: dom listo'));
+  wall.webContents.once('did-finish-load', () => trace('pantalla: carga completa'));
   wall.loadURL(`${BASE}/`);
   // F11: entrar/salir de pantalla completa. Ctrl+Q: salir.
   wall.webContents.on('before-input-event', (_e, input) => {
@@ -130,12 +185,18 @@ function openWindows() {
 
 Menu.setApplicationMenu(null);
 app.whenReady().then(async () => {
+  trace('electron listo');
+  const splashSince = Date.now();
+  const splash = openSplash();
   try {
     await startServer();
-    openWindows();
+    trace('servidor listo');
+    openWindows(splash, splashSince);
   } catch (err) {
+    if (!splash.isDestroyed()) splash.close();
     dialog.showErrorBox('RASTER', String(err?.message ?? err));
     app.quit();
   }
 });
+// Cerrar la ventana de carga mientras arranca también cierra RASTER.
 app.on('window-all-closed', () => app.quit());

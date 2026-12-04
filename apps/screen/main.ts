@@ -23,6 +23,7 @@ import { TrazoScene } from './scenes/trazo.ts';
 import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
+import { AccountPanel } from './account/panel.ts';
 import { ProjectionSim } from './sim/projection.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
@@ -39,7 +40,7 @@ const status = $('status');
 
 $<HTMLImageElement>('logo').src = glitchLogoUrl();
 $<HTMLImageElement>('home-logo').src = glitchLogoUrl();
-void playIntro(); // al entrar, siempre (D-013)
+void playIntro({ powerOn: true }); // al entrar, siempre (D-013): encendido del proyector y logo
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
 // Fondo: muro de LED con barrido raster. Quieto en partida, con juego invitado o efectos apagados
@@ -290,6 +291,12 @@ let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
 let sceneReady = false;
 const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
 
+// Cuenta (D-027): opcional; el estado se ve debajo de "Cuenta" en el inicio.
+const account = new AccountPanel(document.body, (text) => {
+  const small = document.querySelector<HTMLElement>('[data-go="cuenta"] small');
+  if (small) small.textContent = text;
+});
+
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
 const modes = new Modes({
   serverUrl: SERVER_URL,
@@ -298,14 +305,15 @@ const modes = new Modes({
   guestKey: sendGuestKey,
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
-  blocked: () => !!output?.editing,
+  blocked: () => !!output?.editing || account.isOpen,
+  openAccount: () => account.open(),
   onChange: () => sceneReady && requestAnimationFrame(resizeField),
 });
 
 // Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
 const sim = new ProjectionSim({
   toast: (text) => modes.toast(text),
-  blocked: () => !!output?.editing || !guestFrame.hidden,
+  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen,
 });
 (window as unknown as { __sim: ProjectionSim }).__sim = sim;
 

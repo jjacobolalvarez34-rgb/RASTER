@@ -30,8 +30,10 @@ export const INTRO_MS = 2600;
 /**
  * Intro del logo a pantalla completa, al entrar. Se reproduce siempre; tocar la salta.
  * Se resuelve cuando la intro termina (o se salta).
+ * powerOn: antes del logo, el "encendido" del proyector (una línea de luz que se abre, como un
+ * televisor de tubo, con el corrimiento rojo/azul de la marca). Para la pantalla de la pared.
  */
-export function playIntro({ holdMs = 700 }: { holdMs?: number } = {}): Promise<void> {
+export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; powerOn?: boolean } = {}): Promise<void> {
   // En pruebas automáticas (Playwright) se salta, para no demorar cada prueba.
   if (navigator.webdriver) return Promise.resolve();
   return new Promise((resolve) => {
@@ -70,10 +72,71 @@ export function playIntro({ holdMs = 700 }: { holdMs?: number } = {}): Promise<v
     overlay.addEventListener('click', finish);
     img.addEventListener('load', () => setTimeout(finish, INTRO_MS + holdMs), { once: true });
     img.addEventListener('error', finish, { once: true });
-    setTimeout(finish, INTRO_MS + holdMs + 2500); // nunca se queda pegada
-    img.src = alwaysAnimated(introSvg);
+    const showLogo = () => {
+      if (finished) return;
+      setTimeout(finish, INTRO_MS + holdMs + 2500); // nunca se queda pegada
+      img.src = alwaysAnimated(introSvg);
+    };
     document.body.append(overlay);
+    if (powerOn) powerOnBeam(overlay, showLogo);
+    else showLogo();
   });
+}
+
+/** Duración del encendido del proyector (antes del logo). */
+export const POWER_ON_MS = 1100;
+
+/**
+ * Encendido: punto de luz que se estira en una línea, la línea se abre a toda la pantalla con
+ * las franjas del raster y se apaga en negro. Con la Web Animations API, así se ve siempre.
+ */
+function powerOnBeam(overlay: HTMLElement, then: () => void): void {
+  const layer = (style: Partial<CSSStyleDeclaration>) => {
+    const el = document.createElement('div');
+    Object.assign(el.style, { position: 'absolute', inset: '0', pointerEvents: 'none', ...style });
+    overlay.append(el);
+    return el;
+  };
+  const beam = layer({
+    background: '#F2F2F2',
+    boxShadow: '0 -3px 0 #FF2D55, 0 3px 0 #2E6BFF, 0 0 40px 6px rgb(242 242 242 / 0.6)',
+    transform: 'scale(0, 0.004)',
+  });
+  const lines = layer({
+    background: 'repeating-linear-gradient(0deg, rgb(0 0 0 / 0.55) 0 2px, transparent 2px 4px)',
+    opacity: '0',
+  });
+  const t = POWER_ON_MS;
+  const anim = beam.animate(
+    [
+      { transform: 'scale(0, 0.004)', filter: 'brightness(1)', opacity: 1 },
+      { transform: 'scale(0.02, 0.004)', offset: 0.12, easing: 'cubic-bezier(.2,.9,.2,1)' },
+      { transform: 'scale(1, 0.004)', offset: 0.36 },
+      { transform: 'scale(1, 0.004)', offset: 0.46, easing: 'cubic-bezier(.8,0,.2,1)' },
+      { transform: 'scale(1, 1)', filter: 'brightness(1.6)', opacity: 1, offset: 0.66 },
+      { transform: 'scale(1, 1)', filter: 'brightness(1)', opacity: 0 },
+    ],
+    { duration: t, fill: 'forwards' },
+  );
+  lines.animate(
+    [
+      { opacity: 0 },
+      { opacity: 0, offset: 0.46 },
+      { opacity: 1, offset: 0.66 },
+      { opacity: 0 },
+    ],
+    { duration: t, fill: 'forwards' },
+  );
+  let done = false;
+  const next = () => {
+    if (done) return;
+    done = true;
+    beam.remove();
+    lines.remove();
+    then();
+  };
+  anim.finished.then(next, next);
+  setTimeout(next, t + 400); // por si el navegador no anima
 }
 
 export { startBackdrop, type Backdrop } from './backdrop.ts';

@@ -1743,3 +1743,157 @@ html.sim-far body {
   transform: scale(0.4);
   transform-origin: 50% 50%;
 }
+
+/* ─── Cuenta (D-027): ventana sobre el inicio. Se maneja con teclado y mouse. ─── */
+.account {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.82);
+  animation: account-in 220ms steps(6) both;
+}
+.account[hidden] {
+  display: none;
+}
+@keyframes account-in {
+  from {
+    clip-path: inset(50% 0 50% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.account-box {
+  width: min(560px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 28px 32px 32px;
+  background: var(--raster-black);
+  border: 2px solid var(--raster-line);
+  box-shadow:
+    -4px 0 0 var(--raster-red),
+    4px 0 0 var(--raster-blue);
+}
+.account-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.account-kicker {
+  margin: 0;
+  font: 700 13px var(--raster-font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--raster-red);
+}
+.account-x {
+  border: 1px solid var(--raster-line);
+  background: none;
+  color: var(--raster-gray);
+  font: 13px var(--raster-font-mono);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.account h2 {
+  margin: 4px 0 10px;
+  font: 800 28px/1.15 var(--raster-font-display);
+  color: var(--raster-white);
+}
+.account-text {
+  margin: 0 0 18px;
+  font: 15px/1.55 var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.account-form {
+  display: grid;
+  gap: 14px;
+}
+.account-form label {
+  display: grid;
+  gap: 6px;
+  font: 700 13px var(--raster-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--raster-white);
+}
+.account-form input {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 2px solid var(--raster-line);
+  background: var(--raster-surface);
+  color: var(--raster-white);
+  font: 17px var(--raster-font-mono);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.account-form input:focus-visible {
+  outline: none;
+  border-color: var(--raster-red);
+}
+.account-note {
+  min-height: 1.5em;
+  margin: 0;
+  font: 14px/1.5 var(--raster-font-mono);
+  color: var(--raster-amber);
+}
+.account-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.account-btn {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2px solid var(--raster-white);
+  background: none;
+  color: var(--raster-white);
+  font: 700 16px var(--raster-font-mono);
+  cursor: pointer;
+}
+.account-btn:hover,
+.account-btn:focus-visible {
+  outline: none;
+  border-color: var(--raster-red);
+}
+.account-btn-main {
+  border-color: var(--raster-red);
+  background: var(--raster-red);
+  color: var(--raster-black);
+}
+.account-btn-main:hover,
+.account-btn-main:focus-visible {
+  background: var(--raster-white);
+  border-color: var(--raster-white);
+}
+.account-data {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 18px;
+  margin: 0 0 18px;
+  font: 16px var(--raster-font-mono);
+}
+.account-data dt {
+  color: var(--raster-gray);
+}
+.account-data dd {
+  margin: 0;
+  color: var(--raster-white);
+  overflow-wrap: anywhere;
+}
+.account-plan {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+.account-plan-gratis {
+  color: var(--raster-white);
+}
+.account-plan-pro {
+  color: var(--raster-green);
+}

@@ -8,6 +8,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Dueño] **Gestos del control en el celular** (PULSO): el dueño reportó que no los reconocía bien. Arreglado el 2026-12-04 (`apps/controller/gestures.ts`: sin límite de tiempo, mantener y luego deslizar funciona, se revisa también al soltar, deslizar ya no deja un salto completo). Falta probarlo en el celular: tocar salta, deslizar a la derecha da impulso, deslizar abajo cae rápido.
 - [Dueño] **PULSO al morir se devuelve** (rebobina unos 2,4 s, cuenta "SIGUES EN 2, 1" y sigue en sincronía con la música). Falta probarlo con parlantes: si la cuenta se siente corta o larga y si devolverse 2,4 s está bien.
 - [Decidir] **Versión web de RASTER** (el dueño preguntó por un botón en la landing para ir a la versión web; todavía no existe). RASTER necesita su servidor para conectar los celulares y Cloudflare Pages solo sirve páginas fijas. Opciones: (A) demo en el navegador para un solo aparato, con teclado o mandos, sin celulares; (B) RASTER completo en la nube, con un servidor pagado (unos 5 dólares al mes) o rehecho para Cloudflare. Cuando exista, botón "Probar en la web" en la landing.
+- [Dueño] **Cuenta** (D-027): Inicio > Cuenta > Crear cuenta con un correo real, confirmar el correo, entrar y ver "Plan: Gratis". Para probar Pro: en Supabase, Table Editor > profiles > cambiar `plan` a `pro` y volver a abrir la ventana.
+- [Dueño] **.exe y APK nuevos** (2026-12-04): instalar `dist/desktop/RASTER-0.1.0-instalador.exe` (abre más rápido que el portable) y ver la ventana de carga, el encendido y el logo. La APK nueva es `dist/android/RASTER-0.1.0-celular-64bits.apk`.
 - [Dueño] Las pruebas que ya estaban pendientes: proyector (3a y 3b), 4 horas, Estela con amigos, APK en un aparato Android.
 
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
@@ -51,6 +53,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Claude] Opción B — app nativa Android (sin Capacitor): proyecto, pantalla, servidor o conexión, QR, calibración.
 - [Equipo] [Dueño] Probarlo en el equipo real.
 - [Claude] Segundo y tercer juego (ideas: carrera de relevos, trivia rápida, "pinta la pared" por equipos).
+- [Decidir] **Idea del dueño: comunidad de PULSO** (2026-12-04). Que cada quien haga sus niveles con la música que quiera, con un editor de niveles con disparadores (cambios de color, cámara, velocidad y efectos al golpe de la música), y un apartado de la comunidad para compartirlos y jugar los de otros. Va con las cuentas (D-027) y Supabase (niveles y puntajes en la nube). Antes de construirlo: (1) la música que sube la gente tiene derechos de autor: compartir el nivel sin el audio (cada quien pone su copia de la canción) o con música libre evita el problema; (2) moderar lo que se sube; (3) es trabajo de PULSO (repositorio ballmusic) y va después del producto mínimo.
 - [Dueño] Sumar PULSO como juego invitado (pedir al amigo la carpeta del juego y su permiso; guía en `docs/juegos/INVITADOS.md`).
 
 ## Etapa 7 — Mapping 3D (no empezada)
@@ -65,7 +68,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [x] **Landing nueva** (2026-12-04): `apps/landing`, muro de LED vivo, secciones que se proyectan al bajar, página de descargas, lista para publicar (ver `apps/landing/LEEME.md`). La vieja en `docs/producto/landing/` queda como referencia.
 - [Dueño] Dominio y contacto real para "Quiero una demo" (`VITE_SITE_URL` y `VITE_CONTACT_URL` en `apps/landing/.env`).
 - [Claude] **Modo online (versión paga, D-018):** cuentas, suscripción, récords y lugares en la nube, catálogo descargable, jugar fuera de la red local. Con Supabase para cuentas y datos; la partida sigue en el servidor de RASTER.
-- [Dueño] Crear el proyecto de Supabase y elegir el proveedor de pagos (cuando toque el modo online).
+- [x] Proyecto de Supabase creado por el dueño; tabla de perfiles aplicada (D-027).
+- [Dueño] Elegir el proveedor de pagos (cuando toque el modo online).
 - [Claude] Video promocional con las intros y capturas reales (hay skills de video instaladas).
 - [Claude] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.
 
