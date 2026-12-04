@@ -5,6 +5,7 @@ Los colores y fuentes exactos están en `docs/marca/tokens.css`. El manual de ma
 ## Marca
 
 - **Fondo negro siempre** (`--raster-black`). La proyección vive en lo oscuro, y en un proyector el negro es "no luz": todo lo demás brilla encima.
+  - Excepción (D-022): un juego puede pintar su escenario si es oscuro y poco saturado y lo que se juega resalta encima (TRAZO lo hace: en una pared blanca, el negro desperdicia la imagen).
 - **Un color por submarca:** rojo `--raster-red` = PLAY (juegos), azul `--raster-blue` = VISUAL (arte), verde `--raster-green` = ONE (consola).
 - **El efecto RGB** (tres capas desplazadas) es solo para el logo y momentos especiales (inicio, ganador). No en botones ni textos normales.
 - **Fuentes:** Unbounded para títulos, números grandes y el logo. IBM Plex Mono para todo lo demás.

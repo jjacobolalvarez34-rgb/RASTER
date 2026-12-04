@@ -67,8 +67,10 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 
 ## Estilo visual
 
-- Fondo negro (lo negro no se proyecta: solo se ven las líneas, como si las dibujaran en la pared).
-- Cada superficie se marca con un contorno tenue y una rejilla de puntos muy suave, para que se note que está "viva".
+- **Escenario pintado** (D-022, 2026-12-04): en la pared, cielo oscuro de tarde, un foco grande hecho de puntos de LED, textura de LED con tramado y una ciudad en silueta en dos capas con ventanas ámbar y neblina; viñeta en los bordes y un barrido raster muy tenue. Las caras de las cajas son bloques oscuros lisos con contorno de luz. Todo en `apps/screen/scenes/trazo-look.ts`.
+- Plataformas: losas sólidas con borde de luz arriba (donde se pisa) y lucecitas en el canto. Piso: línea firme con resplandor.
+- **Tinta:** cada golpe salpica gotas del color de quien lo recibe (ámbar las sombras, el color de la mesa los héroes); al tocar piso o plataforma quedan pegadas como manchas, a veces chorreando por el borde. Se limpian al empezar otra partida.
+- Luz del color de cada héroe a su alrededor; temblor de cámara al caer alguien (más fuerte con el bruto).
 - Héroes: trazo grueso del color de su mesa (rojo, verde, azul… según el celular) con brillo suave, cabeza rellena, extremos redondos. Enemigos: rojo intenso con núcleo blanco.
 - Parado se ve **de frente**, como en Stick Fight: piernas abiertas en "A", el arma adelante y el brazo libre colgando del otro lado. Al empezar a caminar las piernas se juntan en el paso.
 - Animación procedimental: ciclo de caminar con piernas y brazos por seno, inclinación al correr, agachado al caer, estiramiento corto al saltar. Nada de sprites.

@@ -1016,3 +1016,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Lo que diga el dueño al verlo. Después, PULSO: crédito siempre visible y exportar o importar canciones.
 - **Pendiente del usuario:** recargar http://localhost:5173/?modo=consola y mirar TRAZO.
+
+## 2026-12-04 — TRAZO: motor gráfico con escenario pintado, tinta y luz
+**Etapa:** pedidos del dueño (TRAZO)
+**Qué se hizo:**
+- El dueño pidió "mejorar el motor gráfico" con capturas de *Stick Fight* y autorizó un fondo pintado (en una pared blanca el negro desperdicia la imagen). Decisión D-022.
+- `apps/screen/scenes/trazo-look.ts` (nuevo): escenario de la pared (cielo de tarde, foco de LED, textura tramada, ciudad en dos capas con ventanas y neblina, viñeta), caras de caja oscuras, losas sólidas, piso con resplandor, manchas de tinta, luz de héroe y barrido raster tenue.
+- `apps/screen/scenes/trazo.ts`: gotas de tinta en cada golpe y muerte que se pegan en el fondo fijo al caer (sin costo por cuadro), temblor de cámara, luz de cada héroe, trazo más grueso y cabeza más grande. Las manchas se limpian al empezar otra partida.
+- Docs: DECISIONES (D-022), DISENO (excepción al fondo negro para juegos), TRAZO.md (estilo visual).
+**Qué se probó y cómo salió:**
+- `pnpm test` 163 de 163, `pnpm lint` en verde, e2e de TRAZO 2 de 2. 60 cuadros por segundo con varias sombras. Capturas: `.tmp/shots/rag-cae-*.png`, `rag-corre.png` (pared) y `trazo-caja-2-plano1.png` (con caja).
+**Problemas o cosas raras:**
+- El barrido raster dejaba una línea dura que parecía un error: se suavizó.
+**Decisiones tomadas:**
+- D-022: escenario pintado en TRAZO; el fondo negro sigue siendo la regla fuera de los juegos.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Ver con el dueño si quiere otros escenarios (uno por oleada o al azar) y si la tinta debe ser más o menos.
+- PULSO: crédito siempre visible y exportar o importar canciones.
+- **Pendiente del usuario:** recargar http://localhost:5173/?modo=consola, jugar TRAZO y decir qué le parece; con proyector, ver cómo se ve el escenario en su pared.

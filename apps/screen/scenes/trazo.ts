@@ -40,6 +40,7 @@ import {
   type Pt,
   type Rig,
 } from './trazo-rig';
+import { paintFace, paintFloor, paintLight, paintSlab, paintSplat, paintStage, paintSweep, seeded } from './trazo-look';
 
 const BH = 96; // alto del cuerpo (como en la lógica)
 const FOE_COLOR = '#FFB020'; // --raster-amber
@@ -76,6 +77,18 @@ interface Piece {
   head: boolean;
   color: string;
   hollow: boolean;
+  born: number;
+}
+
+/** Gota de tinta: vuela con gravedad y deja mancha donde cae. */
+interface Ink {
+  plane: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: string;
+  size: number;
   born: number;
 }
 
@@ -128,6 +141,11 @@ export class TrazoScene {
   private anims = new Map<string, BodyAnim>();
   private pieces: Piece[] = [];
   private fallen: Fallen[] = [];
+  private inks: Ink[] = [];
+  private inkRand = seeded(7);
+  /** Temblor de cámara (unidades del juego), se apaga solo. */
+  private shakeAmp = 0;
+  private lastPhase = '';
   private lastDraw = 0;
   /** Quienes mueren en la foto actual (el golpe que los mata no sacude a otro). */
   private dying = new Set<string>();
@@ -163,6 +181,9 @@ export class TrazoScene {
       this.frame = null;
       this.pieces = [];
       this.fallen = [];
+      this.inks = [];
+      this.shakeAmp = 0;
+      this.lastPhase = '';
       this.lastDraw = 0;
       this.sparks = [];
       this.rings = [];
@@ -181,6 +202,8 @@ export class TrazoScene {
     this.debug.wave = frame.wave;
     for (const h of frame.heroes) this.colors.set(h.id, teamColor(h.look.color));
     this.syncPlanes(frame);
+    if (frame.phase === 'intro' && this.lastPhase !== 'intro' && this.lastPhase !== '') this.planes.forEach((p, i) => drawDeco(p, i === 0));
+    this.lastPhase = frame.phase;
     this.dying.clear();
     for (const e of frame.events) if (e.type === 'kill' || e.type === 'heroDown') this.dying.add(e.id);
     for (const e of frame.events) this.onEvent(e, frame);
@@ -243,10 +266,17 @@ export class TrazoScene {
     if (e.type === 'kill') {
       const foe = this.lastFoes.get(e.id);
       this.fall(e, () => this.burst(e.plane, e.x, e.y, e.vx, e.face, FOE_COLOR, true, foe?.scale ?? (e.kind === 'bruto' ? 1.6 : 1)));
+      const big = e.kind === 'bruto';
+      this.splash(e.plane, e.x, e.y - BH * 0.5, FOE_COLOR, big ? 22 : 12, big ? 1.6 : 1.1);
+      this.shakeAmp = Math.max(this.shakeAmp, big ? 14 : 5);
     } else if (e.type === 'heroDown') {
       this.fall(e, () => this.burst(e.plane, e.x, e.y, e.vx, e.face, this.colors.get(e.id) ?? '#F2F2F2', false, 1));
+      this.splash(e.plane, e.x, e.y - BH * 0.5, this.colors.get(e.id) ?? '#F2F2F2', 16, 1.3);
+      this.shakeAmp = Math.max(this.shakeAmp, 10);
     } else if (e.type === 'hit') {
       this.shake(e, frame);
+      this.splash(e.plane, e.x, e.y, e.foe ? FOE_COLOR : this.heroColorNear(e, frame), 9, 1);
+      this.shakeAmp = Math.max(this.shakeAmp, e.foe ? 3 : 8);
       const color = e.foe ? '#F2F2F2' : '#FF2D55';
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
@@ -264,6 +294,33 @@ export class TrazoScene {
   }
 
   private lastFoes = new Map<string, TrazoFoeView>();
+
+  /** Color del héroe más cercano a un golpe (la tinta es de quien lo recibe). */
+  private heroColorNear(e: { plane: number; x: number }, frame: TrazoFrame): string {
+    let best = '#F2F2F2';
+    let near = Infinity;
+    for (const h of frame.heroes) {
+      if (h.plane !== e.plane) continue;
+      const d = Math.abs(h.x - e.x);
+      if (d < near) {
+        near = d;
+        best = this.colors.get(h.id) ?? best;
+      }
+    }
+    return best;
+  }
+
+  /** Salpicadura: gotas de tinta que salen del golpe y se pegan donde caen. */
+  private splash(plane: number, x: number, y: number, color: string, n: number, power: number): void {
+    const now = performance.now();
+    const r = this.inkRand;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (r() - 0.5) * 2.6;
+      const v = (180 + r() * 420) * power;
+      this.inks.push({ plane, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, size: (5 + r() * 9) * Math.min(power, 1.4), born: now });
+    }
+    if (this.inks.length > 240) this.inks.splice(0, this.inks.length - 240);
+  }
 
   /** El cuerpo se desarma: cada línea sale volando con gravedad y se apaga. */
   private burst(plane: number, x: number, y: number, vx: number, face: 1 | -1, color: string, hollow: boolean, s: number): void {
@@ -319,9 +376,21 @@ export class TrazoScene {
 
     this.planes.forEach((p, i) => {
       const ctx = p.ctx;
+      const ox = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
+      const oy = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(p.deco, 0, 0);
-      ctx.setTransform(p.res, 0, 0, p.res, 0, 0);
+      if (ox || oy) {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, p.canvas.width, p.canvas.height);
+      }
+      ctx.drawImage(p.deco, ox * p.res, oy * p.res);
+      ctx.setTransform(p.res, 0, 0, p.res, ox * p.res, oy * p.res);
+      if (i === 0) paintSweep(ctx, p.def.w, p.def.h, t);
+      for (const h of frame.heroes) {
+        const a = this.anims.get(h.id);
+        if (!h.alive || h.plane !== i || !a?.look) continue;
+        paintLight(ctx, a.at.x, a.at.y - BH * 0.5, a.look.color, 200);
+      }
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       this.drawDrops(p, i, frame, t);
@@ -679,10 +748,37 @@ export class TrazoScene {
       return true;
     });
     this.rings = this.rings.filter((r) => now - r.born < 320);
+    this.inks = this.inks.filter((d) => {
+      const plane = this.planes[d.plane];
+      if (!plane || now - d.born > 2500 || d.x < -40 || d.x > plane.def.w + 40) return false;
+      const floor = floorAt(plane.def, d.x, d.y);
+      d.vy += 1700 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.y < floor) return true;
+      const ctx = plane.deco.getContext('2d')!;
+      ctx.setTransform(plane.res, 0, 0, plane.res, 0, 0);
+      paintSplat(ctx, d.x, floor, d.color, d.size, this.inkRand, floor < plane.def.h - 10);
+      return false;
+    });
+    this.shakeAmp *= Math.exp(-dt * 11);
+    if (this.shakeAmp < 0.3) this.shakeAmp = 0;
   }
 
   private drawParticles(p: PlaneView, i: number, now: number): void {
     const ctx = p.ctx;
+    for (const d of this.inks) {
+      if (d.plane !== i) continue;
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      // Gota estirada en la dirección en que vuela.
+      const sp = Math.hypot(d.vx, d.vy) || 1;
+      const k = Math.min(2.4, 1 + sp / 500);
+      ctx.ellipse(d.x, d.y, (d.size * 0.42 * k), d.size * 0.42, Math.atan2(d.vy, d.vx), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     for (const pc of this.pieces) {
       if (pc.plane !== i) continue;
       const life = 1 - (now - pc.born) / 1800;
@@ -849,54 +945,27 @@ function nearQuad(q: Quad, p: Point, margin: number): boolean {
   return true;
 }
 
-/** Fondo fijo de una superficie: negro, rejilla de puntos tenue, contorno, piso y plataformas. */
+/**
+ * Fondo fijo de una superficie: en la pared el escenario pintado, en las cajas una cara lisa;
+ * contorno, piso y plataformas sólidas. Las manchas de tinta se pintan después encima de esto.
+ */
 function drawDeco(p: PlaneView, wall: boolean): void {
   const { def, res } = p;
   const c = p.deco;
   c.width = p.canvas.width;
   c.height = p.canvas.height;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, c.width, c.height);
   ctx.setTransform(res, 0, 0, res, 0, 0);
-  ctx.fillStyle = 'rgba(242,242,242,0.13)';
-  const step = 48;
-  for (let x = step / 2; x < def.w; x += step) {
-    for (let y = step / 2; y < def.h; y += step) {
-      ctx.beginPath();
-      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  if (wall) paintStage(ctx, def.w, def.h, 11);
+  else paintFace(ctx, def.w, def.h);
   ctx.lineCap = 'round';
   ctx.strokeStyle = wall ? 'rgba(242,242,242,0.18)' : 'rgba(242,242,242,0.45)';
   ctx.lineWidth = wall ? 2 : 3;
   ctx.strokeRect(1.5, 1.5, def.w - 3, def.h - 3);
-  // Piso: una línea firme con brillo.
-  for (const [width, alpha] of [
-    [12, 0.12],
-    [4, 0.85],
-  ] as const) {
-    ctx.strokeStyle = `rgba(242,242,242,${alpha})`;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(0, def.h - 2);
-    ctx.lineTo(def.w, def.h - 2);
-    ctx.stroke();
-  }
+  paintFloor(ctx, def.w, def.h);
   for (let i = 0; i + 3 < def.ledges.length; i += 4) {
     const [x1, y1, x2, y2] = def.ledges.slice(i, i + 4) as [number, number, number, number];
-    for (const [width, alpha] of [
-      [12, 0.12],
-      [4, 0.8],
-    ] as const) {
-      ctx.strokeStyle = `rgba(242,242,242,${alpha})`;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
+    paintSlab(ctx, x1, y1, x2, y2);
   }
 }
 
@@ -905,11 +974,11 @@ function strokeBody(ctx: CanvasRenderingContext2D, color: string, hollow: boolea
   ctx.strokeStyle = color;
   ctx.globalCompositeOperation = 'source-over';
   const a = ctx.globalAlpha;
-  ctx.globalAlpha = a * 0.22;
-  ctx.lineWidth = 15 * s;
+  ctx.globalAlpha = a * 0.18;
+  ctx.lineWidth = 18 * s;
   ctx.stroke();
   ctx.globalAlpha = a;
-  ctx.lineWidth = (hollow ? 8 : 6.5) * s;
+  ctx.lineWidth = (hollow ? 10 : 8.5) * s;
   ctx.stroke();
   if (hollow) {
     ctx.strokeStyle = '#000';
@@ -1068,7 +1137,7 @@ function renderStick(ctx: CanvasRenderingContext2D, P: readonly Pt[], o: StickLo
 
   // Cabeza.
   ctx.beginPath();
-  ctx.arc(head.x, head.y, 10.5 * s, 0, Math.PI * 2);
+  ctx.arc(head.x, head.y, 12.5 * s, 0, Math.PI * 2);
   strokeBody(ctx, o.color, o.hollow, s * 0.8);
   if (!o.hollow) {
     ctx.fillStyle = o.color;
