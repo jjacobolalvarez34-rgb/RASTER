@@ -1246,3 +1246,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:** terminar la configuración en Cloudflare y avisar si la compilación pasa; decidir el dominio y el contacto de "Quiero una demo".
 - Subir los instaladores a las versiones de GitHub y enlazarlos desde la página de descargas.
 - TRAZO en neón con más poses del stickman.
+
+## 2026-12-04 — Landing: versión suave con "reducir movimiento" (antes quedaba quieta)
+**Etapa:** producto y marca (pedido del dueño)
+**Qué se hizo:**
+- El dueño abrió la landing publicada en Cloudflare Pages (`raster-8p2.pages.dev`) y la vio quieta: solo se movía el logo.
+- Causa más probable: Windows con los "efectos de animación" apagados. Así Chrome pide "reducir movimiento" y la página apagaba todo, incluso el muro de LED. El logo animado no respeta ese ajuste.
+- Otra posible causa: que Cloudflare haya publicado un commit anterior a las animaciones.
+- Ahora, con "reducir movimiento" hay una versión suave en lugar de nada:
+  - El muro de LED sigue vivo.
+  - Las secciones se barren sin destello.
+  - Portada, cascadas y números aparecen con fundido; el título y los kickers se decodifican.
+  - No hay desplazamientos, zoom, titileo ni haz siguiendo al mouse.
+  - Cambios en `motion.css`, `motion.ts`, `style.css` y `site.ts`.
+**Qué se probó y cómo salió:**
+- Build y lint en verde. Capturas con reducir movimiento: `.tmp/shots/land-5-suave-medio.png` (aparece con fundido, muro vivo) y `land-4-reducido.png`. Sin errores en la página.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Con "reducir movimiento" se anima solo con fundidos y cambios de luz, nunca con desplazamiento o zoom (lo que de verdad marea).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** en Cloudflare, revisar que el último despliegue sea de este commit o más nuevo (si no, "Retry deployment"); recargar la página con Ctrl+F5. Para ver la versión completa: Windows, Configuración, Accesibilidad, Efectos visuales, "Efectos de animación" activado.

@@ -456,10 +456,9 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .proj,
+  /* El barrido de cada sección se mantiene (no desplaza nada), sin el destello de brillo. */
   .proj.is-on {
-    opacity: 1;
-    animation: none;
+    animation: project-calm 700ms ease-out both;
   }
 
   .proj::after,
@@ -755,4 +754,13 @@ h3 .soon {
 
 .howto b {
   color: var(--raster-white);
+}
+
+@keyframes project-calm {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }

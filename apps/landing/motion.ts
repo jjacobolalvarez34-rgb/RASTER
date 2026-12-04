@@ -3,7 +3,7 @@
 //  - cascada del contenido de cada sección (índice --i por elemento);
 //  - kickers ("01 / Cómo funciona") que se decodifican al aparecer la sección;
 //  - barra de avance arriba, haz del proyector que sigue al mouse y luz en las tarjetas.
-// Con "reducir movimiento" no se hace nada de esto y todo queda quieto y visible.
+// Con "reducir movimiento" hay una versión suave: aparece sin desplazarse (ver motion.css) y sin haz del mouse.
 
 import './motion.css';
 
@@ -37,7 +37,6 @@ function scramble(el: HTMLElement, ms: number, delay = 0): void {
 }
 
 export function startMotion(): void {
-  if (reduced) return;
   document.documentElement.classList.add('js-motion');
 
   // Portada: se enciende al cargar.
@@ -83,7 +82,7 @@ export function startMotion(): void {
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  if (!finePointer) return;
+  if (!finePointer || reduced) return;
 
   // Haz del proyector que sigue al mouse (con un poco de retraso, como una luz pesada).
   const beam = document.createElement('div');

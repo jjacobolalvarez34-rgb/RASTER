@@ -300,41 +300,49 @@
   }
 }
 
-/* ─── Reducir movimiento: todo quieto y visible ─── */
-@media (prefers-reduced-motion: reduce) {
-  .js-motion .hero-logo,
-  .js-motion .hero-title,
-  .js-motion .hero-lead,
-  .js-motion .hero-actions,
-  .js-motion .hero-note,
-  .js-motion .hero-down,
-  .js-motion .marks i,
-  .js-motion .proj .cascade > * {
+/* ─── Reducir movimiento: versión suave ───
+   Antes todo quedaba quieto. El dueño tiene apagados los "efectos de animación" de Windows y veía
+   la página muerta. Ahora, con ese ajuste, las cosas aparecen (fundido y decodificado) pero no se
+   desplazan, no hacen zoom ni titilan, y no hay haz que siga al mouse. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
+}
 
+@media (prefers-reduced-motion: reduce) {
   .is-ready .hero-logo,
+  .is-ready .marks i {
+    animation: fade 900ms ease-out 150ms both;
+  }
+
   .is-ready .hero-title,
   .is-ready .hero-lead,
   .is-ready .hero-actions,
   .is-ready .hero-note,
-  .is-ready .hero-down,
-  .is-ready .marks i,
-  .is-ready .marks i::before,
-  .is-ready .marks i::after,
+  .is-ready .hero-down {
+    animation-name: fade;
+  }
+
+  .is-ready .hero-down {
+    animation: fade 600ms ease-out 1900ms both;
+  }
+
   .proj.is-on .cascade > *,
-  .proj.is-on .step-n,
-  .proj.is-on .who li,
+  .proj.is-on .who li {
+    animation: fade 600ms ease-out calc(300ms + var(--i, 0) * 110ms) both;
+  }
+
+  .proj.is-on .step-n {
+    animation: fade 700ms ease-out calc(500ms + var(--i, 0) * 160ms) both;
+  }
+
   .btn:hover,
   .closing.is-on .btn-red {
     animation: none;
-  }
-
-  .line,
-  .mode,
-  .plan,
-  .steps li {
-    transition: none;
   }
 
   .line:hover,

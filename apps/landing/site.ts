@@ -15,7 +15,6 @@ declare const __DOWNLOADS__: {
 }[];
 declare const __VERSION__: string;
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ─── Fondo: el muro de LED (quieto si la persona pidió menos movimiento) ───
 const canvas = document.getElementById('wall-dither') as HTMLCanvasElement | null;
@@ -24,12 +23,7 @@ if (canvas && beam) {
   let hidden = document.hidden;
   document.addEventListener('visibilitychange', () => (hidden = document.hidden));
   // 90 filas de LED a lo alto de la ventana.
-  startBackdrop(canvas, beam, () => hidden || (reduced && started()), () => window.innerHeight / 90);
-}
-/** Con "reducir movimiento" se dibuja un cuadro y se queda quieto. */
-let frames = 0;
-function started(): boolean {
-  return ++frames > 2;
+  startBackdrop(canvas, beam, () => hidden, () => window.innerHeight / 90);
 }
 
 // ─── Logo animado ───
@@ -39,7 +33,7 @@ startMotion();
 
 // ─── Secciones que se proyectan: un haz las dibuja de arriba abajo al entrar en pantalla ───
 const sections = document.querySelectorAll<HTMLElement>('.proj');
-if (reduced || !('IntersectionObserver' in window)) {
+if (!('IntersectionObserver' in window)) {
   sections.forEach((s) => s.classList.add('is-on'));
 } else {
   const io = new IntersectionObserver(
