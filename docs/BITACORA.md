@@ -1267,3 +1267,30 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Con "reducir movimiento" se anima solo con fundidos y cambios de luz, nunca con desplazamiento o zoom (lo que de verdad marea).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** en Cloudflare, revisar que el último despliegue sea de este commit o más nuevo (si no, "Retry deployment"); recargar la página con Ctrl+F5. Para ver la versión completa: Windows, Configuración, Accesibilidad, Efectos visuales, "Efectos de animación" activado.
+
+## 2026-12-04 — Landing cinematográfica con el lenguaje de RASTER
+**Etapa:** producto y marca (pedidos del dueño)
+**Qué se hizo:**
+- El dueño dijo que casi todos tienen apagados los efectos de animación y pidió que la landing anime igual, "wosh, casi cinematográfico". Después dijo que las transiciones y las animaciones de texto "se ven raras, no como de RASTER". D-026.
+- `apps/landing/motion.ts` y `motion.css`:
+  - Entrada: la línea del proyector se abre; el logo cae con rojo y azul separados y se junta al golpear, con destello y temblor.
+  - Títulos (portada, secciones y cierre): se dibujan por franjas con rojo y azul que se juntan. Kickers: se escriben con cursor de bloque. Contenido: entra como una señal que parpadea.
+  - Cintas de texto gigante (dos, en `index.html`) que corren con la velocidad del scroll y se inclinan.
+  - Portada con profundidad al bajar; tarjetas que se inclinan hacia el mouse; botones con imán.
+  - Líneas de barrido con franja de refresco; barra de avance RGB.
+  - Se quitaron las letras al azar, las palabras en ranura, el giro 3D y el grano de película (no eran de la marca).
+- `style.css`:
+  - Las secciones se dibujan por franjas.
+  - Sin el bloque de reducir movimiento.
+  - Transición por franjas entre inicio y descargas (`@view-transition`).
+- `index.html`: la clase `js-motion` se pone desde el primer cuadro (la portada no parpadea antes de la entrada).
+- `docs/PENDIENTES.md`: versión web de RASTER (el dueño preguntó por un botón para ir a ella; todavía no existe), con las dos opciones.
+**Qué se probó y cómo salió:**
+- Build y lint en verde, sin errores en la página. Hoja de cuadros con "reducir movimiento" activado: `.tmp/shots/seq-hoja.png` (script `.tmp/tools/landing-seq.mjs`). Página de descargas y la transición: `.tmp/shots/land-descargas.png`.
+**Problemas o cosas raras:**
+- Un script de edición recortó por error todo `style.css` después del bloque de reducir movimiento: las tarjetas quedaron sin estilo. Se vio en la hoja de cuadros y se reconstruyó desde git antes del commit.
+- Al bajar, el logo se montaba sobre el título (velocidades de profundidad al revés): corregido.
+**Decisiones tomadas:**
+- D-026.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** ver la landing publicada (Cloudflare la vuelve a publicar sola con este commit; recargar con Ctrl+F5) y decir qué ajustar. Decidir qué versión web se quiere (A o B en PENDIENTES).

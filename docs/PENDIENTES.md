@@ -7,6 +7,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes de sumar cosas nuevas, esto tiene que andar bien con celulares reales:
 - [Dueño] **Gestos del control en el celular** (PULSO): el dueño reportó que no los reconocía bien. Arreglado el 2026-12-04 (`apps/controller/gestures.ts`: sin límite de tiempo, mantener y luego deslizar funciona, se revisa también al soltar, deslizar ya no deja un salto completo). Falta probarlo en el celular: tocar salta, deslizar a la derecha da impulso, deslizar abajo cae rápido.
 - [Dueño] **PULSO al morir se devuelve** (rebobina unos 2,4 s, cuenta "SIGUES EN 2, 1" y sigue en sincronía con la música). Falta probarlo con parlantes: si la cuenta se siente corta o larga y si devolverse 2,4 s está bien.
+- [Decidir] **Versión web de RASTER** (el dueño preguntó por un botón en la landing para ir a la versión web; todavía no existe). RASTER necesita su servidor para conectar los celulares y Cloudflare Pages solo sirve páginas fijas. Opciones: (A) demo en el navegador para un solo aparato, con teclado o mandos, sin celulares; (B) RASTER completo en la nube, con un servidor pagado (unos 5 dólares al mes) o rehecho para Cloudflare. Cuando exista, botón "Probar en la web" en la landing.
 - [Dueño] Las pruebas que ya estaban pendientes: proyector (3a y 3b), 4 horas, Estela con amigos, APK en un aparato Android.
 
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)

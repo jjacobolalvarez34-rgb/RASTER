@@ -13,6 +13,8 @@
     <meta property="og:description" content="Juegos y arte proyectados en la pared. El celular es el control. Sin internet, sin descargar nada.">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+    <!-- Esconde la portada desde el primer cuadro para que la entrada no parpadee (motion.ts). -->
+    <script>document.documentElement.classList.add('js-motion')</script>
   </head>
   <body>
     <!-- Fondo: el mismo muro de LED de la pantalla de RASTER (packages/brand/backdrop.ts). -->
@@ -50,6 +52,15 @@
         <p class="hero-note">Funciona sin internet · El celular es el control · Sin descargar nada para jugar</p>
         <a class="hero-down" href="#como" aria-label="Bajar">&darr;</a>
       </section>
+
+      <!-- Cinta de texto gigante: corre con la velocidad del scroll (motion.ts). -->
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>LA PARED ES EL <b>JUEGO</b> <i>■</i></span>
+          <span>EL CELULAR ES EL <b>CONTROL</b> <i>■</i></span>
+          <span>SIN <b>INTERNET</b> <i>■</i></span>
+        </div>
+      </div>
 
       <!-- Cómo funciona -->
       <section class="band proj" id="como" aria-labelledby="como-title">
@@ -137,6 +148,16 @@
           <li>Tu casa</li>
         </ul>
       </section>
+
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>BARES <i>■</i></span>
+          <span>EVENTOS <i>■</i></span>
+          <span>MATRIMONIOS <i>■</i></span>
+          <span>MARCAS <i>■</i></span>
+          <span>TU <b>CASA</b> <i>■</i></span>
+        </div>
+      </div>
 
       <!-- Planes (D-018) -->
       <section class="band proj" id="planes" aria-labelledby="planes-title">

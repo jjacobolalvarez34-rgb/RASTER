@@ -196,3 +196,17 @@ Cada modo es específico; no se mezclan sus pantallas. Todas las apps llevan bot
 **Por qué:** el resplandor (bloom) es lo que hace que el neón se vea como luz y no como líneas de colores. Hacerlo a mano en Canvas2D (con `shadowBlur`) es lento con muchas líneas; en PixiJS es un shader en la tarjeta de video. Es liviano (se importa solo lo que se usa), no necesita internet y ya se usa PixiJS en Estela y en la sala.
 **Alternativas que se descartaron:** escribir el shader de bloom nosotros (más trabajo, mismo resultado); `shadowBlur` de Canvas2D (lento con decenas de trazos por cuadro).
 **Resuelto (2026-12-04):** el dueño pidió poner la visión al día con lo que hay. RASTER ONE es la línea "RASTER en cualquier aparato" (D-017): la app (fase 2, Etapa 6, ya adelantada) y después la caja propia (fase 4). La tabla del camino ahora dice qué etapas del ROADMAP corresponden a cada fase y cómo van; se aclara que adelantar la fase 2 no cambia la prioridad (el piloto en un bar). El ROADMAP enlaza la visión, la Etapa 6 pasa a llamarse "App RASTER ONE" y la Etapa 7 incluye los espacios completos. PENDIENTES quedó al día (Etapa 6 en curso, app decidida, empaquetado hecho, contacto repetido quitado).
+
+## D-026 — La landing anima siempre, también con "reducir movimiento"
+**Fecha:** 2026-12-04
+**Decisión:** las animaciones de la landing (`apps/landing/motion.ts`, `motion.css`, `style.css`) se ven aunque el aparato pida "reducir movimiento". El lenguaje de las animaciones es el de RASTER:
+- la línea del proyector que se abre;
+- la imagen que se dibuja por franjas, como el barrido de una pantalla;
+- rojo y azul que se separan y se juntan;
+- la señal que parpadea al entrar;
+- líneas de barrido, cintas de texto gigante y transición por franjas entre páginas.
+
+No se usan efectos de cine genéricos (letras al azar, grano de película, giros 3D).
+**Por qué:** el dueño vio la página publicada quieta, y casi todos los que la abrieron tienen apagados los "efectos de animación" de Windows, con lo que el navegador pide reducir movimiento. Pidió que se vea "wosh, casi cinematográfico" y "como de RASTER", sin importar ese ajuste.
+**Costo:** quien activó ese ajuste porque el movimiento lo marea va a ver las animaciones. Para que moleste lo menos posible: nada de parallax fuerte ni giros, la entrada dura menos de 2 s y no hay parpadeos rápidos de pantalla completa.
+**Alternativas que se descartaron:** respetar el ajuste del todo (la página se veía muerta) o una versión suave solo con fundidos (el dueño la quería con todo).

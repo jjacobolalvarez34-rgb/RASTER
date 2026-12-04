@@ -1,13 +1,113 @@
-/* Animaciones del sitio (2026-12-04, pedido del dueño): todo se "enciende" como una proyección.
-   Solo se anima transform, opacity, filter y clip-path (baratos). Con "reducir movimiento" todo
-   queda quieto y visible (bloque al final). Lo que necesita JavaScript está en motion.ts. */
+/* Animaciones del sitio, cinematográficas y con el lenguaje de RASTER (2026-12-04, pedidos del
+   dueño: "que se vea wosh, casi cinematográfico" y "que se vea como de RASTER, no raro"):
+   barrido por franjas, rojo y azul que se separan y se juntan, señal que parpadea al entrar,
+   líneas de barrido de pantalla. Se ven SIEMPRE, también con "reducir movimiento" (D-026).
+   Solo se anima transform, translate, scale, opacity, filter y clip-path (baratos).
+   Lo que necesita JavaScript está en motion.ts. */
 
-/* ─── Barra de avance de la página: un trazo RGB arriba ─── */
+/* ─── Entrada: la línea del proyector se abre ─── */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: var(--raster-black);
+  animation: intro-out 600ms cubic-bezier(0.6, 0, 0.2, 1) 520ms both;
+}
+
+.intro-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--raster-white);
+  box-shadow:
+    0 0 24px 6px rgb(255 255 255 / 0.7),
+    0 -6px 30px 2px rgb(255 45 85 / 0.6),
+    0 6px 30px 2px rgb(46 107 255 / 0.6);
+  transform: scaleX(0);
+  animation: intro-line 900ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+@keyframes intro-line {
+  0% {
+    transform: scaleX(0);
+  }
+  40% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1) scaleY(400);
+    opacity: 0;
+  }
+}
+
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Destello al caer el logo. */
+.slam-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.55), rgb(255 45 85 / 0.15) 35%, transparent 70%);
+  opacity: 0;
+  animation: flash 700ms ease-out 1080ms both;
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ─── Líneas de barrido y una franja de refresco que baja (pantalla de RASTER, no cine) ─── */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.22) 2px 3px);
+}
+
+.scanlines::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22vh;
+  top: -22vh;
+  background: linear-gradient(to bottom, transparent, rgb(92 139 255 / 0.05) 70%, rgb(242 242 242 / 0.07) 96%, transparent);
+  animation: refresh 7s linear infinite;
+}
+
+@keyframes refresh {
+  to {
+    transform: translateY(130vh);
+  }
+}
+
+/* ─── Barra de avance: un trazo RGB arriba ─── */
 .progress {
   position: fixed;
   inset: 0 0 auto 0;
   height: 3px;
-  z-index: 50;
+  z-index: 70;
   pointer-events: none;
   background: linear-gradient(90deg, var(--raster-red), var(--raster-green), var(--raster-blue));
   transform-origin: 0 50%;
@@ -15,18 +115,18 @@
   box-shadow: 0 0 12px rgb(46 107 255 / 0.6);
 }
 
-/* ─── Haz del proyector que sigue al mouse sobre el muro ─── */
+/* ─── Haz del proyector que sigue al mouse ─── */
 .beam-cursor {
   position: fixed;
   left: 0;
   top: 0;
-  width: 560px;
-  height: 560px;
-  margin: -280px 0 0 -280px;
+  width: 640px;
+  height: 640px;
+  margin: -320px 0 0 -320px;
   z-index: -1;
   pointer-events: none;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(92 139 255 / 0.16), rgb(255 45 85 / 0.06) 40%, transparent 68%);
+  background: radial-gradient(circle, rgb(92 139 255 / 0.2), rgb(255 45 85 / 0.08) 40%, transparent 68%);
   mix-blend-mode: screen;
   opacity: 0;
   transition: opacity 400ms;
@@ -37,7 +137,7 @@
   opacity: 1;
 }
 
-/* ─── Portada: se enciende como un televisor viejo, las marcas se calibran ─── */
+/* ─── Portada ─── */
 .js-motion .hero-logo,
 .js-motion .hero-title,
 .js-motion .hero-lead,
@@ -48,77 +148,24 @@
   opacity: 0;
 }
 
+/* El logo cae desde la cámara con los colores separados y se junta al golpear. */
 .is-ready .hero-logo {
-  animation: power-on 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms both;
+  animation: slam 620ms cubic-bezier(0.5, 0, 0.3, 1.25) 640ms both;
 }
 
-.is-ready .hero-title {
-  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 900ms both;
-}
-
-.is-ready .hero-lead {
-  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 1150ms both;
-}
-
-.is-ready .hero-actions {
-  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 1300ms both;
-}
-
-.is-ready .hero-note {
-  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 1450ms both;
-}
-
-.is-ready .hero-down {
-  animation:
-    rise 600ms ease-out 1900ms both,
-    nudge 1.6s ease-in-out 2500ms infinite;
-}
-
-.is-ready .marks i {
-  animation: calibrate 900ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
-}
-
-.is-ready .marks i:nth-child(1) {
-  --fx: 60px;
-  --fy: 40px;
-  animation-delay: 300ms;
-}
-
-.is-ready .marks i:nth-child(2) {
-  --fx: -60px;
-  --fy: 40px;
-  animation-delay: 380ms;
-}
-
-.is-ready .marks i:nth-child(3) {
-  --fx: 60px;
-  --fy: -40px;
-  animation-delay: 460ms;
-}
-
-.is-ready .marks i:nth-child(4) {
-  --fx: -60px;
-  --fy: -40px;
-  animation-delay: 540ms;
-}
-
-@keyframes power-on {
+@keyframes slam {
   0% {
-    opacity: 1;
-    transform: scale(0.25, 0.006);
-    filter: brightness(6);
-  }
-  35% {
-    opacity: 1;
-    transform: scale(1.04, 0.012);
-    filter: brightness(4);
+    opacity: 0;
+    transform: scale(2.6) translateY(-6%);
+    filter: blur(18px) drop-shadow(-40px 0 0 rgb(255 45 85 / 0.9)) drop-shadow(40px 0 0 rgb(46 107 255 / 0.9));
   }
   60% {
-    transform: scale(1, 1.08);
-    filter: brightness(1.8) saturate(1.4);
+    opacity: 1;
+    filter: blur(2px) drop-shadow(-12px 0 0 rgb(255 45 85 / 0.8)) drop-shadow(12px 0 0 rgb(46 107 255 / 0.8));
   }
   75% {
-    transform: scale(1, 0.97);
+    transform: scale(0.97);
+    filter: brightness(2) drop-shadow(-4px 0 0 rgb(255 45 85 / 0.6)) drop-shadow(4px 0 0 rgb(46 107 255 / 0.6));
   }
   100% {
     opacity: 1;
@@ -127,13 +174,144 @@
   }
 }
 
+/* Al golpear, toda la portada tiembla un instante. */
+.is-ready .hero {
+  animation: shake 420ms cubic-bezier(0.3, 0, 0.3, 1) 1060ms both;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translate(-10px, 6px) rotate(-0.4deg);
+  }
+  30% {
+    transform: translate(8px, -6px) rotate(0.3deg);
+  }
+  50% {
+    transform: translate(-6px, 3px);
+  }
+  70% {
+    transform: translate(4px, -2px);
+  }
+  85% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+.is-ready .hero-title {
+  animation:
+    raster-wipe 560ms steps(9, end) 1150ms both,
+    rgb-converge 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 1150ms both;
+}
+
+.is-ready .hero-lead {
+  animation: raster-wipe 500ms steps(6, end) 1500ms both;
+}
+
+.is-ready .hero-actions {
+  animation: signal-in 700ms linear 1700ms both;
+}
+
+.is-ready .hero-note {
+  animation: raster-wipe 400ms steps(4, end) 1900ms both;
+}
+
+.is-ready .hero-down {
+  animation:
+    rise 600ms ease-out 2200ms both,
+    nudge 1.6s ease-in-out 2800ms infinite;
+}
+
+.is-ready .marks i {
+  animation: calibrate 900ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
+}
+
+.is-ready .marks i:nth-child(1) {
+  --fx: 30vw;
+  --fy: 30vh;
+  animation-delay: 420ms;
+}
+
+.is-ready .marks i:nth-child(2) {
+  --fx: -30vw;
+  --fy: 30vh;
+  animation-delay: 480ms;
+}
+
+.is-ready .marks i:nth-child(3) {
+  --fx: 30vw;
+  --fy: -30vh;
+  animation-delay: 540ms;
+}
+
+.is-ready .marks i:nth-child(4) {
+  --fx: -30vw;
+  --fy: -30vh;
+  animation-delay: 600ms;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
-    filter: blur(6px);
+    transform: translateY(28px);
+    filter: blur(8px);
   }
   to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* La imagen se dibuja de arriba abajo por franjas, como el barrido de una pantalla. */
+@keyframes raster-wipe {
+  from {
+    opacity: 1;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-20% -5% -20% -5%);
+  }
+}
+
+/* Rojo y azul llegan separados y se juntan en blanco. */
+@keyframes rgb-converge {
+  from {
+    filter: drop-shadow(-26px 0 0 rgb(255 45 85 / 0.9)) drop-shadow(26px 0 0 rgb(46 107 255 / 0.9)) brightness(1.6);
+  }
+  to {
+    filter: drop-shadow(0 0 0 rgb(255 45 85 / 0)) drop-shadow(0 0 0 rgb(46 107 255 / 0));
+  }
+}
+
+/* Señal que entra: parpadea, se corre de lado y se asienta (una pantalla que agarra señal). */
+@keyframes signal-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+    filter: brightness(3) drop-shadow(-8px 0 0 rgb(255 45 85 / 0.8)) drop-shadow(8px 0 0 rgb(46 107 255 / 0.8));
+  }
+  12% {
+    opacity: 1;
+    transform: translateX(10px);
+  }
+  20% {
+    opacity: 0.15;
+  }
+  30% {
+    opacity: 1;
+    transform: translateX(-5px);
+  }
+  42% {
+    opacity: 0.6;
+    transform: translateX(2px);
+  }
+  55%,
+  100% {
     opacity: 1;
     transform: none;
     filter: none;
@@ -143,7 +321,7 @@
 @keyframes calibrate {
   0% {
     opacity: 0;
-    transform: translate(var(--fx), var(--fy)) rotate(-90deg) scale(1.6);
+    transform: translate(var(--fx), var(--fy)) rotate(-180deg) scale(2.4);
   }
   60% {
     opacity: 1;
@@ -154,10 +332,10 @@
   }
 }
 
-/* Las marcas quedan "buscando" señal: un pulso lento. */
+/* Las marcas quedan buscando señal: un pulso lento. */
 .is-ready .marks i::before,
 .is-ready .marks i::after {
-  animation: mark-pulse 2.8s ease-in-out 1.6s infinite;
+  animation: mark-pulse 2.8s ease-in-out 1.8s infinite;
 }
 
 @keyframes mark-pulse {
@@ -166,18 +344,82 @@
   }
 }
 
-/* ─── Contenido de cada sección: entra en cascada después del haz ─── */
-.js-motion .proj .cascade > * {
+/* ─── Cintas de texto gigante (se mueven con la velocidad del scroll, motion.ts) ─── */
+.marquee {
+  position: relative;
+  overflow: hidden;
+  margin: clamp(20px, 5vw, 60px) 0 clamp(40px, 7vw, 96px);
+  padding: 10px 0;
+  border-block: 1px solid var(--raster-line);
+  background: rgb(0 0 0 / 0.55);
+  user-select: none;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.marquee-track span {
+  flex: none;
+  padding-right: 0.6em;
+  font: 900 clamp(44px, 8vw, 128px) / 1.1 var(--raster-font-display);
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 2px rgb(242 242 242 / 0.55);
+}
+
+.marquee-track b {
+  font-weight: inherit;
+  color: var(--raster-red);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 30px rgb(255 45 85 / 0.5);
+}
+
+.marquee-track i {
+  font-style: normal;
+  color: var(--raster-blue);
+  -webkit-text-stroke: 0;
+}
+
+/* ─── Títulos de sección: se dibujan por franjas y los colores se juntan ─── */
+.js-motion .band h2 {
   opacity: 0;
 }
 
+.proj.is-on h2 {
+  animation:
+    raster-wipe 520ms steps(8, end) 280ms both,
+    rgb-converge 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms both;
+}
+
+/* Kicker escribiéndose (motion.ts): cursor de bloque que titila. */
+.kicker.is-typing::after {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: cursor 0.5s steps(1, end) infinite;
+}
+
+@keyframes cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ─── Contenido de cada sección: entra en cascada después del haz ─── */
 .proj.is-on .cascade > * {
-  animation: rise 650ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(420ms + var(--i, 0) * 110ms) both;
+  animation: signal-in 700ms linear calc(560ms + var(--i, 0) * 140ms) backwards;
 }
 
 /* Números de los pasos: un tubo de neón que prende titilando. */
 .proj.is-on .step-n {
-  animation: neon-on 1.2s steps(1, end) calc(600ms + var(--i, 0) * 160ms) both;
+  animation: neon-on 1.2s steps(1, end) calc(800ms + var(--i, 0) * 160ms) both;
 }
 
 @keyframes neon-on {
@@ -199,14 +441,14 @@
   40%,
   100% {
     opacity: 1;
-    filter: drop-shadow(0 0 10px rgb(255 45 85 / 0.6));
+    filter: drop-shadow(0 0 12px rgb(255 45 85 / 0.7));
   }
 }
 
 /* "Para quién": las palabras se encienden una tras otra, como un cartel de LED. */
 .proj.is-on .who li {
   animation:
-    rise 650ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(420ms + var(--i, 0) * 110ms) both,
+    signal-in 700ms linear calc(500ms + var(--i, 0) * 110ms) backwards,
     led-chase 6s linear calc(1.5s + var(--i, 0) * 1s) infinite;
 }
 
@@ -220,48 +462,52 @@
   4% {
     border-color: currentColor;
     box-shadow:
-      0 0 18px -2px currentColor,
-      inset 0 0 14px -6px currentColor;
+      0 0 22px -2px currentColor,
+      inset 0 0 16px -6px currentColor;
   }
 }
 
-/* ─── Tarjetas: una luz sigue al puntero y el borde de color se enciende ─── */
+/* ─── Tarjetas: se inclinan hacia el mouse (motion.ts) y una luz las recorre ─── */
 .line,
 .mode,
-.plan,
-.steps li {
+.plan {
   --mx: 50%;
   --my: 0%;
   transition:
-    transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 250ms,
+    box-shadow 250ms;
+  transform-style: preserve-3d;
+  background-image: radial-gradient(300px circle at var(--mx) var(--my), rgb(242 242 242 / var(--spot, 0)), transparent 65%);
+}
+
+.line.is-tilt,
+.mode.is-tilt,
+.plan.is-tilt {
+  --spot: 0.09;
+  transition:
+    transform 80ms linear,
     border-color 250ms,
     box-shadow 250ms;
 }
 
-.line,
-.mode,
-.plan {
-  background-image: radial-gradient(260px circle at var(--mx) var(--my), rgb(242 242 242 / var(--spot, 0)), transparent 65%);
+.line.is-tilt {
+  box-shadow: 0 -10px 40px -10px var(--c);
 }
 
-.line:hover,
-.mode:hover,
-.plan:hover {
-  --spot: 0.07;
-  transform: translateY(-4px);
-}
-
-.line:hover {
-  box-shadow: 0 -6px 30px -10px var(--c);
-}
-
-.mode:hover,
-.plan:hover {
+.mode.is-tilt,
+.plan.is-tilt {
   border-color: rgb(255 45 85 / 0.6);
-  box-shadow: 0 0 30px -12px var(--raster-red);
+  box-shadow: 0 0 40px -12px var(--raster-red);
 }
 
-/* ─── Botones: al pasar, el texto se separa en rojo y azul ─── */
+/* ─── Botones: imán hacia el mouse (motion.ts) y salto de color al pasar ─── */
+.btn {
+  transition:
+    translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms;
+}
+
 .btn:hover:not([aria-disabled='true']) {
   animation: btn-glitch 420ms steps(1, end);
 }
@@ -269,13 +515,13 @@
 @keyframes btn-glitch {
   0% {
     text-shadow:
-      -2px 0 var(--raster-red),
-      2px 0 var(--raster-blue);
+      -3px 0 var(--raster-red),
+      3px 0 var(--raster-blue);
   }
   33% {
     text-shadow:
-      2px 0 var(--raster-red),
-      -2px 0 var(--raster-blue);
+      3px 0 var(--raster-red),
+      -3px 0 var(--raster-blue);
   }
   66% {
     text-shadow:
@@ -287,7 +533,7 @@
   }
 }
 
-/* El botón principal del cierre respira (llama la vista sin parpadear). */
+/* El botón principal del cierre respira. */
 .closing.is-on .btn-red:not([aria-disabled='true']) {
   animation: breathe 2.6s ease-in-out 1.4s infinite;
 }
@@ -295,63 +541,26 @@
 @keyframes breathe {
   50% {
     box-shadow:
-      0 0 0 6px rgb(255 45 85 / 0.18),
-      0 0 40px rgb(255 45 85 / 0.45);
+      0 0 0 8px rgb(255 45 85 / 0.18),
+      0 0 50px rgb(255 45 85 / 0.5);
   }
 }
 
-/* ─── Reducir movimiento: versión suave ───
-   Antes todo quedaba quieto. El dueño tiene apagados los "efectos de animación" de Windows y veía
-   la página muerta. Ahora, con ese ajuste, las cosas aparecen (fundido y decodificado) pero no se
-   desplazan, no hacen zoom ni titilan, y no hay haz que siga al mouse. */
-@keyframes fade {
+/* Cierre: el título entra enorme y se asienta. */
+.closing.is-on h2 {
+  animation:
+    raster-wipe 700ms steps(10, end) 200ms both,
+    rgb-converge 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both,
+    closing-in 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
+}
+
+@keyframes closing-in {
   from {
-    opacity: 0;
+    transform: scale(1.25);
+    letter-spacing: 0.12em;
   }
   to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-ready .hero-logo,
-  .is-ready .marks i {
-    animation: fade 900ms ease-out 150ms both;
-  }
-
-  .is-ready .hero-title,
-  .is-ready .hero-lead,
-  .is-ready .hero-actions,
-  .is-ready .hero-note,
-  .is-ready .hero-down {
-    animation-name: fade;
-  }
-
-  .is-ready .hero-down {
-    animation: fade 600ms ease-out 1900ms both;
-  }
-
-  .proj.is-on .cascade > *,
-  .proj.is-on .who li {
-    animation: fade 600ms ease-out calc(300ms + var(--i, 0) * 110ms) both;
-  }
-
-  .proj.is-on .step-n {
-    animation: fade 700ms ease-out calc(500ms + var(--i, 0) * 160ms) both;
-  }
-
-  .btn:hover,
-  .closing.is-on .btn-red {
-    animation: none;
-  }
-
-  .line:hover,
-  .mode:hover,
-  .plan:hover {
     transform: none;
-  }
-
-  .beam-cursor {
-    display: none;
+    letter-spacing: normal;
   }
 }

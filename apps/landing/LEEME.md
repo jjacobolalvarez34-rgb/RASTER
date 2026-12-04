@@ -31,7 +31,7 @@ Los instaladores pesan entre 17 y 122 MB. Si el hosting limita el tamaño, súbe
 
 - Fondo vivo: el mismo muro de LED de la pantalla de RASTER (`packages/brand/backdrop.ts`).
 - Cada sección "se proyecta" al bajar: un haz la dibuja de arriba abajo. Con "reducir movimiento" se ve quieta.
-- Animaciones (`motion.ts` y `motion.css`): la portada se enciende como un televisor viejo, las marcas de las esquinas se calibran, el título y los kickers se decodifican, el contenido entra en cascada, los números de los pasos prenden como neón, "Para quién" se enciende como un cartel de LED, barra de avance RGB arriba, un haz que sigue al mouse y luz en las tarjetas, botones con salto de color. Todo quieto con "reducir movimiento".
+- Animaciones (`motion.ts` y `motion.css`, D-026), siempre activas, con el lenguaje de RASTER: entrada con la línea del proyector que se abre y el logo que cae con rojo y azul separados (destello y temblor), títulos que se dibujan por franjas, kickers que se escriben con cursor, contenido que entra como señal, cintas de texto gigante que corren con el scroll, portada con profundidad al bajar, tarjetas que se inclinan hacia el mouse, botones con imán, haz que sigue al mouse, líneas de barrido, barra de avance RGB y transición por franjas entre inicio y descargas.
 - Página de descargas: Windows (instalador y portable) y Android (celular, proyector y universal), con tamaño. Desde un Android salen primero los APK.
 - Fuentes locales (sin Google Fonts), funciona sin internet.
 - Imagen para compartir: `public/compartir.png`.
