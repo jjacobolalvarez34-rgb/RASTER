@@ -1222,3 +1222,27 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** probar en el celular los gestos de PULSO y el rebobinado al morir, con parlantes.
 - TRAZO en neón con más poses del stickman.
+
+## 2026-12-04 — Landing: animaciones y cómo publicarla en Cloudflare Pages
+**Etapa:** producto y marca (pedido del dueño)
+**Qué se hizo:**
+- El dueño está subiendo la landing a Cloudflare Pages y preguntó qué poner en la configuración. Se documentó en `apps/landing/LEEME.md`:
+  - Build: `npx -y pnpm@10 install --no-frozen-lockfile && npx -y pnpm@10 --filter @raster/landing build`.
+  - Salida: `dist/landing`, con la raíz del repositorio vacía.
+  - Variables: `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1`, `VITE_SITE_URL` y `VITE_CONTACT_URL`.
+- Animaciones nuevas en `apps/landing/motion.ts` y `motion.css` (conectadas desde `site.ts`):
+  - La portada se enciende como un televisor viejo, las marcas de las esquinas se calibran, el título y los kickers se decodifican.
+  - El contenido de cada sección entra en cascada, los números de los pasos prenden como neón y "Para quién" se enciende como un cartel de LED.
+  - Barra de avance RGB, un haz que sigue al mouse, luz en las tarjetas, botones con salto de color y el botón del cierre que respira.
+  - Solo se anima lo barato (transform, opacity, filter, clip-path). Con "reducir movimiento" todo queda quieto y visible.
+**Qué se probó y cómo salió:**
+- Typecheck y build de la landing en verde. Capturas sin errores en la página: `.tmp/shots/land-0-encendido.png`, `land-1-portada.png`, `land-2-cascada.png`, `land-3-lineas.png`, `land-4-reducido.png` (script `.tmp/tools/landing-motion-shots.mjs`).
+**Problemas o cosas raras:**
+- La configuración de Cloudflare no se pudo probar desde aquí. Si falla la compilación, revisar el registro de Cloudflare (lo más probable: la versión de pnpm o de Node).
+- Los instaladores no están en git y pesan más de 25 MB (el límite de Cloudflare): las descargas dicen "Muy pronto" hasta subirlos a las versiones de GitHub.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** terminar la configuración en Cloudflare y avisar si la compilación pasa; decidir el dominio y el contacto de "Quiero una demo".
+- Subir los instaladores a las versiones de GitHub y enlazarlos desde la página de descargas.
+- TRAZO en neón con más poses del stickman.

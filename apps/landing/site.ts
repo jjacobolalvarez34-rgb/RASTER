@@ -3,6 +3,7 @@
 
 import './style.css';
 import { glitchLogoUrl, startBackdrop } from '@raster/brand';
+import { startMotion } from './motion.ts';
 
 declare const __DOWNLOADS__: {
   id: string;
@@ -34,6 +35,7 @@ function started(): boolean {
 // ─── Logo animado ───
 const logo = document.getElementById('hero-logo') as HTMLImageElement | null;
 if (logo) logo.src = glitchLogoUrl();
+startMotion();
 
 // ─── Secciones que se proyectan: un haz las dibuja de arriba abajo al entrar en pantalla ───
 const sections = document.querySelectorAll<HTMLElement>('.proj');
