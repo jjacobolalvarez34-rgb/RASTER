@@ -223,3 +223,34 @@ No se usan efectos de cine genéricos (letras al azar, grano de película, giros
 **Decisión:** `apps/desktop/main.mjs` muestra al instante una ventana pequeña sin bordes con el logo de RASTER y una línea que barre (`apps/desktop/splash/`), mientras arranca el servidor y la pantalla carga escondida. Cuando la pantalla pintó su primer cuadro, se muestra y la ventana de carga se cierra (se ve al menos 1,2 s). La pantalla abre con el encendido del proyector y la intro del logo (`playIntro({ powerOn: true })`). El instalador solo trae los idiomas de Chromium en español e inglés. `RASTER_TRACE=1` imprime cuánto tarda cada paso.
 **Por qué:** el dueño pidió que el .exe "inicie rápido" y que mientras carga se vea el logo, después el encendido y el logo, y luego la app. Antes no se veía nada hasta que todo estaba listo y la pantalla salía de golpe.
 **Medido en el PC del dueño:** ventana de carga en ~1 s y pantalla en ~1,6 s (la meta del dueño: menos de 5 s). La primera vez que se abre un .exe recién instalado, Windows lo revisa (~7 s antes de que corra); pasa solo esa vez. El instalador abre más rápido que el portable (el portable se descomprime cada vez).
+
+## D-029 — Editor de superficies y montajes con nombre
+**Fecha:** 2026-12-04
+**Decisión:** la calibración se guarda **por lugar y por montaje**, no por juego. Un lugar tiene uno o más montajes con nombre (por ejemplo, "Pared del fondo" o "Tarima del viernes"); cada montaje guarda:
+- la pared (4 esquinas);
+- las caras (pantallas extra, planas o de una caja);
+- lo tapado (zonas en negro);
+- los objetos reales.
+
+Todos los juegos usan el montaje activo. Los objetos son rectángulos o formas libres con un papel para los juegos (D-023): plataforma, muro, peligro, rebote o decorativo. TRAZO ya usa las plataformas y los muros; si hay alguno trazado, no inventa repisas ni torres. Peligro y rebote quedan para después.
+
+El archivo del lugar pasa a `{venue, effects, active, montajes[]}`. El formato de antes se convierte solo en "Montaje 1" sin perder nada.
+
+El editor (`apps/screen/calibration/editor.ts`) se ve sobre la pared mientras se proyecta, como los editores de hoy:
+- barra de herramientas arriba: Mover, + Pantalla, + Objeto, + Objeto libre, + Tapar, + Tapar libre;
+- capas a la izquierda: montaje, lista de superficies, papel de cada objeto, renombrar y borrar;
+- una línea de ayuda abajo;
+- modo "puntos" o "transformar" (caja con manijas para mover, escalar y girar);
+- deshacer y rehacer;
+- Guardar, o Salir sin guardar (vuelve a como estaba al entrar).
+
+Se maneja con mouse, dedo, teclado o mando; el mando mueve un cursor propio: A agarra, LT da precisión y RT velocidad. Mientras se arrastra, el editor manda todo el montaje al servidor (como mucho 20 veces por segundo, `calibration:layout`). El servidor lo guarda solo si todo es válido.
+
+`output.ts` quedó solo para dibujar (deformar el escenario, lo tapado y los patrones).
+**Por qué:** el dueño pidió un editor "como se haga hoy en día", con soporte para mouse, celular y mando, que distinga pantallas de obstáculos y que deje claro cómo se guardan las superficies. Guardarlas por juego obligaría a calibrar varias veces la misma pared; por montaje, se calibra una vez y todos los juegos la usan. Los nombres los pone cada quien, porque cada lugar es distinto.
+**Alternativas que se descartaron:**
+- calibrar antes de cada juego (lento en un bar);
+- guardar por juego (repetido);
+- un editor solo en el panel del celular (no se ve qué se toca en la pared).
+
+El panel del operador sigue con su editor táctil de esquinas y caras, que va sobre el mismo montaje activo.

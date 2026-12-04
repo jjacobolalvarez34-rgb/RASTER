@@ -421,6 +421,10 @@ test('torneo: armar, jugar una llave, ganar por ausencia y coronar campeón', as
 test('calibración: arrastrar una esquina deforma la imagen, se guarda y se puede volver a cero', async ({ browser }) => {
   const { page: screen } = await openScreen(browser);
   const stage = screen.locator('#stage');
+  // El modo calibrar es del lugar (compartido): partir con él apagado.
+  await screen.waitForTimeout(500);
+  if (await screen.locator('.calib-overlay').isVisible()) await screen.keyboard.press('Enter');
+  await expect(screen.locator('.calib-overlay')).toBeHidden();
   // C: modo calibrar → manijas y patrón de prueba.
   await screen.keyboard.press('KeyC');
   const handle = screen.getByRole('button', { name: /^Esquina 2/ });
@@ -537,7 +541,7 @@ test('juego invitado: el panel lo lanza, la pantalla lo muestra y el celular apr
 // ─── Etapa 3b: máscaras ─────────────────────────────────────────────────────
 
 test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel las borra', async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000); // abre dos pantallas: sin tarjeta de video es lento
   const { page: screen } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
@@ -567,7 +571,7 @@ test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel 
   await expect(screen.locator('.calib-pattern')).toBeVisible();
   await screen.keyboard.press('KeyM');
   for (const [x, y] of [[1300, 300], [1600, 300], [1600, 1000], [1300, 1000]]) await screen.mouse.click(x, y);
-  await expect(screen.locator('.calib-masks .mask-dot')).toHaveCount(4);
+  await expect(screen.locator('.calib-outline .ce-dot')).toHaveCount(4);
   await screen.keyboard.press('Enter');
   await expect(screen.locator('.calib-masks .mask')).toHaveCount(1);
   await expect(op.locator('#mask-status')).toContainText('1 máscara');
@@ -589,7 +593,7 @@ test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel 
 });
 
 test('caras (Etapa 3b): agregar una cara, pegar su esquina a la pared, quedar en negro y quitarla desde el panel', async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000); // abre dos pantallas: sin tarjeta de video es lento
   const { page: screen } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
@@ -648,6 +652,108 @@ test('caras (Etapa 3b): agregar una cara, pegar su esquina a la pared, quedar en
   await op.getByRole('dialog').getByRole('button', { name: 'Volver a cero' }).click();
   await op.getByRole('button', { name: 'Listo' }).click();
   await expect(screen.locator('.calib-masks .face-fill')).toHaveCount(0);
+});
+
+test('editor de superficies (D-029): objetos, papel, deshacer, transformar, montajes y mando', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const screen = await ctx.newPage();
+  // Mando falso (la API de gamepad no se puede conectar desde Playwright).
+  await screen.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    const w = window as unknown as { __pad: { on: boolean; set(i: number, v: boolean): void } };
+    w.__pad = { on: false, set: (i, v) => void (buttons[i]!.pressed = v) };
+    navigator.getGamepads = () => [w.__pad.on ? (pad as unknown as Gamepad) : null, null, null, null];
+  });
+  const setPad = (i: number, on: boolean) =>
+    screen.evaluate(([b, v]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(b as number, v as boolean), [i, on]);
+  await screen.goto(`${SCREEN}/?modo=fiesta`);
+  await expect(screen.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  const overlay = screen.locator('.calib-overlay');
+  await screen.waitForTimeout(500);
+  if (await overlay.isVisible()) await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  await expect(screen.getByTestId('calib-save')).toBeVisible();
+  const objs = screen.locator('.calib-outline .obj');
+  const start = await objs.count();
+
+  // O: objeto como rectángulo, arrastrando sobre la pared. Queda como plataforma.
+  await screen.keyboard.press('KeyO');
+  await screen.mouse.move(900, 500);
+  await screen.mouse.down();
+  await screen.mouse.move(1200, 600, { steps: 6 });
+  await screen.mouse.up();
+  await expect(objs).toHaveCount(start + 1);
+  const row = screen.locator('.ce-list li.is-sel');
+  await expect(row).toContainText('Plataforma');
+
+  // Cambiar el papel a muro; deshacer dos veces (papel y objeto) y rehacer.
+  await screen.locator('.ce-layers select[name="role"]').selectOption('muro');
+  await expect(screen.locator('.ce-list li.is-sel')).toContainText('Muro');
+  await screen.mouse.move(1500, 900);
+  await screen.keyboard.press('Control+KeyZ');
+  await expect(screen.locator('.ce-list li.is-sel')).toContainText('Plataforma');
+  await screen.keyboard.press('Control+KeyZ');
+  await expect(objs).toHaveCount(start);
+  await screen.keyboard.press('Control+KeyY');
+  await expect(objs).toHaveCount(start + 1);
+
+  // Q: transformar (caja con 8 manijas y la de girar). Arrastrar por dentro mueve la forma.
+  await screen.mouse.click(1050, 550);
+  await screen.keyboard.press('KeyQ');
+  await expect(screen.locator('.calib-outline .ce-knob')).toHaveCount(8);
+  await expect(screen.locator('.calib-outline .ce-rot')).toHaveCount(1);
+  const before = await objs.last().getAttribute('points');
+  await screen.mouse.move(1050, 550);
+  await screen.mouse.down();
+  await screen.mouse.move(1100, 520, { steps: 5 });
+  await screen.mouse.up();
+  await expect.poll(() => objs.last().getAttribute('points')).not.toBe(before);
+  await screen.keyboard.press('KeyQ');
+
+  // Montajes: uno nuevo empieza vacío; al volver al primero está el objeto.
+  const montaje = screen.getByTestId('calib-montaje');
+  const first = await montaje.inputValue();
+  await screen.getByRole('button', { name: 'Nuevo', exact: true }).click();
+  await expect(montaje.locator('option')).toHaveCount(2);
+  await expect(objs).toHaveCount(0);
+  const second = await montaje.inputValue();
+  expect(second).not.toBe(first);
+  await montaje.selectOption(first);
+  await expect(objs).toHaveCount(start + 1);
+  // Borrar el montaje de prueba (pide confirmar).
+  await montaje.selectOption(second);
+  await expect(objs).toHaveCount(0);
+  await screen.locator('.ce-layers [data-act="m-del"]').click();
+  await screen.getByRole('button', { name: '¿Seguro?' }).click();
+  await expect(montaje.locator('option')).toHaveCount(1);
+  await expect(objs).toHaveCount(start + 1);
+
+  // Mando: aparece su cursor y la cruz lo mueve; Start guarda y sale.
+  await screen.evaluate(() => {
+    (window as unknown as { __pad: { on: boolean } }).__pad.on = true;
+    window.dispatchEvent(new Event('gamepadconnected'));
+  });
+  const cursor = screen.locator('.ce-cursor');
+  await setPad(15, true); // cruz derecha
+  await expect(cursor).toBeVisible();
+  const c1 = await cursor.getAttribute('style');
+  await screen.waitForTimeout(300);
+  await setPad(15, false);
+  await expect.poll(() => cursor.getAttribute('style')).not.toBe(c1);
+
+  // Dejar el lugar como estaba: borrar el objeto (Supr) y guardar con Start.
+  await screen.locator('.ce-list li', { hasText: 'Objeto' }).last().click();
+  await screen.keyboard.press('Delete');
+  await expect(objs).toHaveCount(start);
+  await setPad(9, true);
+  await screen.waitForTimeout(150);
+  await setPad(9, false);
+  await expect(overlay).toBeHidden();
 });
 
 test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado', async ({ browser }) => {

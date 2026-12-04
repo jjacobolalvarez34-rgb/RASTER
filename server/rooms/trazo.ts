@@ -33,7 +33,7 @@ export const TRAZO_LABELS: Partial<Record<Action, string>> = { up: 'Saltar', dow
 /** Empieza TRAZO con los conectados (1 a 4) sobre las superficies calibradas. null si no hay nadie. */
 let mapTurn = 0;
 
-export function startTrazo(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners' | 'faces'>): TrazoSession | null {
+export function startTrazo(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners' | 'faces'> & { objects?: CalibrationState['objects'] }): TrazoSession | null {
   const players = [...room.players.values()]
     .filter((p) => p.connected)
     .sort((a, b) => a.lookIndex - b.lookIndex)
@@ -41,7 +41,7 @@ export function startTrazo(room: Room, seed: number, calibration: Pick<Calibrati
   if (players.length < meta.minPlayers) return null;
   // Los mapas se turnan entre partidas; el primero es "Torres".
   const map = TRAZO_MAPS[mapTurn++ % TRAZO_MAPS.length]!;
-  const planes = buildPlanes(calibration.corners, calibration.faces ?? [], map);
+  const planes = buildPlanes(calibration.corners, calibration.faces ?? [], map, calibration.objects ?? []);
   for (const p of room.players.values()) {
     p.held.clear();
     p.vx = 0;

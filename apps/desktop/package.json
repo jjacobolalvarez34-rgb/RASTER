@@ -55,7 +55,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "RASTER"
+      "shortcutName": "RASTER",
+      "include": "build/installer.nsh"
     },
     "portable": {
       "artifactName": "RASTER-${version}-portable.${ext}"

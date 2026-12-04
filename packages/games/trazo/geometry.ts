@@ -6,7 +6,7 @@
 // Se mide en unidades del juego: la imagen mide PROJ_W × PROJ_H (1920×1080 dividido por UNIT,
 // así el stickman ocupa un poco más de un décimo del alto y se ve bien de lejos).
 
-import { applyHomography, homography, type Mat3, type NormQuad, type Point, type Quad } from '@raster/shared';
+import { applyHomography, homography, type Mat3, type NormPoint, type NormQuad, type ObjectRole, type Point, type Quad } from '@raster/shared';
 
 /** Píxeles (de una imagen de 1920×1080) por unidad del juego. */
 export const UNIT = 1.3;
@@ -72,8 +72,18 @@ const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export const BODY_HALF = 12;
 export const BLOCK_EDGE = 10;
 
-/** Superficies del juego: la pared (`wall`, null = sin calibrar: toda la imagen) y las caras. */
-export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[], map: TrazoMap = 'repisas'): Plane[] {
+/** Un objeto real trazado en la pared (D-023, D-029), en coordenadas de la ventana (0–1). */
+export interface RealObject {
+  role: ObjectRole;
+  points: NormPoint[];
+}
+
+/**
+ * Superficies del juego: la pared (`wall`, null = sin calibrar: toda la imagen) y las caras.
+ * `objects`: lo real es el nivel (D-023). Las plataformas se pisan y los muros se trepan; si hay
+ * alguno, la pared no lleva las repisas y torres inventadas (quedan para paredes vacías).
+ */
+export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[], map: TrazoMap = 'repisas', objects: RealObject[] = []): Plane[] {
   const inputs: PlaneInput[] = [{ name: 'Pared', corners: wall ?? FULL }, ...faces];
   const planes: Plane[] = [];
   for (const input of inputs) {
@@ -92,8 +102,34 @@ export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[], map: Tra
     if (!toProj || !fromProj) continue; // cara degenerada: se ignora
     planes.push({ id: planes.length, name: input.name, quad, w, h, toProj, fromProj, ledges: [], blocks: [] });
   }
-  addLedges(planes, map);
+  const real = addRealObjects(planes, objects);
+  addLedges(planes, map, real);
   return planes;
+}
+
+/** Plataformas y muros de los objetos reales, en la pared. Devuelve cuántos se usaron. */
+function addRealObjects(planes: Plane[], objects: RealObject[]): number {
+  const wall = planes[0];
+  if (!wall) return 0;
+  let used = 0;
+  for (const o of objects) {
+    if (o.role !== 'plataforma' && o.role !== 'muro') continue; // peligro y rebote: próximamente
+    const pts = o.points.map((p) => fromProj(wall, { x: p.x * PROJ_W, y: p.y * PROJ_H }));
+    if (pts.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) continue;
+    const x1 = Math.max(0, Math.min(...pts.map((p) => p.x)));
+    const x2 = Math.min(wall.w, Math.max(...pts.map((p) => p.x)));
+    const top = Math.max(0, Math.min(...pts.map((p) => p.y)));
+    const bottom = Math.min(wall.h, Math.max(...pts.map((p) => p.y)));
+    if (x2 - x1 < 20 || top >= wall.h - 4) continue; // muy chico o fuera de la pared
+    if (o.role === 'plataforma') {
+      wall.ledges.push({ x1, y1: top, x2, y2: top, face: -1 });
+    } else {
+      wall.blocks.push({ x1, x2, top, bottom: Math.max(bottom, top + 20) });
+      wall.ledges.push({ x1: x1 - BLOCK_EDGE, y1: top, x2: x2 + BLOCK_EDGE, y2: top, face: -1, solid: true });
+    }
+    used++;
+  }
+  return used;
 }
 
 /** Punto de una superficie → píxeles del proyector. */
@@ -133,7 +169,7 @@ export function ledgeY(l: Ledge, x: number): number | null {
  *   Se omiten las que caerían encima de una cara.
  * - En las caras altas, una repisa a media altura.
  */
-function addLedges(planes: Plane[], map: TrazoMap): void {
+function addLedges(planes: Plane[], map: TrazoMap, real = 0): void {
   const wall = planes[0];
   if (!wall) return;
   for (const face of planes.slice(1)) {
@@ -162,12 +198,14 @@ function addLedges(planes: Plane[], map: TrazoMap): void {
           [0.7, 0.9, 170],
           [0.4, 0.6, 350],
         ];
+  // Con objetos reales trazados, el nivel es lo real: no se inventan repisas ni torres.
+  if (real > 0) free.length = 0;
   for (const [x1, x2, u] of free) {
     const ledge = { x1: wall.w * x1, y1: up(u), x2: wall.w * x2, y2: up(u), face: -1 };
     if (!covered(ledge.x1, ledge.x2, ledge.y1)) wall.ledges.push(ledge);
   }
   // Torres para trepar (mapa "Torres"): del piso hasta 400 sobre él; el techo se pisa.
-  if (map === 'torres') {
+  if (map === 'torres' && real === 0) {
     for (const [x1, x2] of [
       [0.28, 0.36],
       [0.64, 0.72],

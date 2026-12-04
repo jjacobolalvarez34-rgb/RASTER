@@ -54,6 +54,8 @@ export interface ModesOptions {
   blocked?: () => boolean;
   /** Abre la ventana de cuenta (D-027). */
   openAccount?: () => void;
+  /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
+  padHook?: (button: PadButton, pressed: boolean) => boolean;
 }
 
 interface CatalogItem {
@@ -572,6 +574,7 @@ export class Modes {
   // ─── Entradas ───
 
   private onPad(pad: number, button: PadButton, pressed: boolean): void {
+    if (this.opts.padHook?.(button, pressed)) return;
     if (this.mode === 'inicio') {
       if (!pressed || this.opts.blocked?.()) return;
       if (button === 'up' || button === 'left') this.selectHome(this.homeSel - 1);

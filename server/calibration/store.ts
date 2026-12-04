@@ -1,10 +1,27 @@
-// Calibración del lugar (Etapa 3a): las 4 esquinas donde cae la imagen.
-// Una por lugar, guardada en .raster/lugares/<lugar>.json (sobrevive a reinicios).
+// Calibración del lugar (Etapas 3a y 3b, D-029): dónde cae la imagen y qué hay en la pared.
+// Se guarda por lugar en .raster/lugares/<lugar>.json (sobrevive a reinicios).
+//
+// Cada lugar tiene uno o más **montajes** con nombre (la pared del fondo, la tarima del viernes…).
+// Un montaje guarda: la pared (4 esquinas), las caras extra, lo tapado (máscaras) y los objetos
+// reales trazados (repisas, cuadros…). El estado que se manda siempre es el del montaje activo,
+// así los juegos y el panel no necesitan saber de montajes.
+//
 // El patrón de prueba y el modo calibrar no se guardan: son de la sesión.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isValidQuad, type CalibrationFace, type CalibrationState, type NormPoint, type NormQuad } from '@raster/shared';
+import {
+  isValidQuad,
+  OBJECT_ROLES,
+  type CalibrationFace,
+  type CalibrationLayout,
+  type CalibrationObject,
+  type CalibrationState,
+  type MontajeAction,
+  type NormPoint,
+  type NormQuad,
+  type ObjectRole,
+} from '@raster/shared';
 
 /** Nombre de archivo seguro para el lugar: minúsculas, números y guiones. */
 export function venueSlug(name: string): string {
@@ -27,16 +44,15 @@ export function venueSlug(name: string): string {
   return slug || 'principal';
 }
 
+/** Un punto con números válidos, cerca de la ventana (se permite salir un poco: proyector que desborda). */
+function okPoint(p: unknown): boolean {
+  const { x, y } = (p ?? {}) as { x: unknown; y: unknown };
+  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) && x >= -0.5 && x <= 1.5 && y >= -0.5 && y <= 1.5;
+}
+
 /** ¿Son 4 esquinas con números válidos, dentro de un margen razonable y sin cruzarse? */
 export function isValidCorners(value: unknown): value is NormQuad {
-  if (!Array.isArray(value) || value.length !== 4) return false;
-  for (const p of value) {
-    if (!p || typeof p !== 'object') return false;
-    const { x, y } = p as { x: unknown; y: unknown };
-    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return false;
-    // Se permite salir un poco de la ventana (proyector que desborda la pared), no más.
-    if (x < -0.5 || x > 1.5 || y < -0.5 || y > 1.5) return false;
-  }
+  if (!Array.isArray(value) || value.length !== 4 || !value.every(okPoint)) return false;
   return isValidQuad(value as NormQuad);
 }
 
@@ -46,16 +62,7 @@ export const MAX_MASK_POINTS = 32;
 /** ¿Son máscaras válidas? Hasta 16 polígonos de 3 a 32 puntos, cerca de la ventana. */
 export function isValidMasks(value: unknown): value is NormPoint[][] {
   if (!Array.isArray(value) || value.length > MAX_MASKS) return false;
-  return value.every(
-    (poly) =>
-      Array.isArray(poly) &&
-      poly.length >= 3 &&
-      poly.length <= MAX_MASK_POINTS &&
-      poly.every((p) => {
-        const { x, y } = (p ?? {}) as { x: unknown; y: unknown };
-        return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) && x >= -0.5 && x <= 1.5 && y >= -0.5 && y <= 1.5;
-      }),
-  );
+  return value.every((poly) => Array.isArray(poly) && poly.length >= 3 && poly.length <= MAX_MASK_POINTS && poly.every(okPoint));
 }
 
 export const MAX_FACES = 6;
@@ -69,31 +76,91 @@ export function isValidFaces(value: unknown): value is CalibrationFace[] {
   });
 }
 
+export const MAX_OBJECTS = 24;
+export const MAX_MONTAJES = 12;
+const SAFE_ID = /^[\w-]{1,24}$/;
+
+/** ¿Son objetos válidos? Hasta 24, con id, nombre, papel y de 3 a 32 puntos (4 si es rectángulo). */
+export function isValidObjects(value: unknown): value is CalibrationObject[] {
+  if (!Array.isArray(value) || value.length > MAX_OBJECTS) return false;
+  const ids = new Set<string>();
+  return value.every((o) => {
+    const { id, name, role, shape, points } = (o ?? {}) as Record<string, unknown>;
+    if (typeof id !== 'string' || !SAFE_ID.test(id) || ids.has(id)) return false;
+    ids.add(id);
+    if (typeof name !== 'string' || !name.trim() || name.length > 24) return false;
+    if (!OBJECT_ROLES.includes(role as ObjectRole)) return false;
+    if (shape !== 'rect' && shape !== 'libre') return false;
+    if (!Array.isArray(points) || points.length < 3 || points.length > MAX_MASK_POINTS || !points.every(okPoint)) return false;
+    return shape === 'libre' || points.length === 4;
+  });
+}
+
+interface Montaje extends CalibrationLayout {
+  id: string;
+  name: string;
+}
+
+const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [] });
+const cleanName = (name: unknown, fallback: string) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 32) : fallback);
+const round = (n: number) => Math.round(n * 1e5) / 1e5;
+const roundPts = <T extends NormPoint[]>(pts: T): T => pts.map(({ x, y }) => ({ x: round(x), y: round(y) })) as T;
+
 export class CalibrationStore {
-  private state: CalibrationState;
+  private montajes: Montaje[] = [emptyMontaje('m1', 'Montaje 1')];
+  private active = 'm1';
+  private readonly venue: string;
+  private effects = true;
+  private pattern = false;
+  private editing = false;
 
   /** `dir`: carpeta de lugares (null = solo en memoria, para pruebas). */
   constructor(
     private dir: string | null,
     venue = 'principal',
   ) {
-    this.state = { venue, corners: null, pattern: false, editing: false, effects: true, masks: [], faces: [] };
+    this.venue = venue;
     this.load();
   }
 
   private file(): string | null {
-    return this.dir ? join(this.dir, `${venueSlug(this.state.venue)}.json`) : null;
+    return this.dir ? join(this.dir, `${venueSlug(this.venue)}.json`) : null;
+  }
+
+  private get cur(): Montaje {
+    return this.montajes.find((m) => m.id === this.active) ?? this.montajes[0]!;
+  }
+
+  /** Lee un montaje guardado; lo que no sea válido queda vacío (no se pierde el resto). */
+  private static readMontaje(raw: Record<string, unknown>, id: string, name: string): Montaje {
+    const m = emptyMontaje(id, name);
+    if (isValidCorners(raw.corners)) m.corners = raw.corners;
+    if (isValidFaces(raw.faces)) m.faces = raw.faces;
+    if (isValidMasks(raw.masks)) m.masks = raw.masks;
+    if (isValidObjects(raw.objects)) m.objects = raw.objects;
+    return m;
   }
 
   private load(): void {
     const file = this.file();
     if (!file || !existsSync(file)) return;
     try {
-      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown; effects?: unknown; masks?: unknown; faces?: unknown };
-      if (isValidMasks(saved.masks)) this.state.masks = saved.masks;
-      if (isValidFaces(saved.faces)) this.state.faces = saved.faces;
-      if (isValidCorners(saved.corners)) this.state.corners = saved.corners;
-      if (typeof saved.effects === 'boolean') this.state.effects = saved.effects;
+      const saved = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      if (typeof saved.effects === 'boolean') this.effects = saved.effects;
+      if (Array.isArray(saved.montajes) && saved.montajes.length) {
+        const list: Montaje[] = [];
+        for (const raw of saved.montajes.slice(0, MAX_MONTAJES) as Record<string, unknown>[]) {
+          const r = raw ?? {};
+          const id = typeof r.id === 'string' && SAFE_ID.test(r.id) && !list.some((m) => m.id === r.id) ? r.id : `m${list.length + 1}`;
+          list.push(CalibrationStore.readMontaje(r, id, cleanName(r.name, `Montaje ${list.length + 1}`)));
+        }
+        this.montajes = list;
+        this.active = list.some((m) => m.id === saved.active) ? String(saved.active) : list[0]!.id;
+      } else {
+        // Formato viejo (antes de los montajes): todo pasa al "Montaje 1".
+        this.montajes = [CalibrationStore.readMontaje(saved, 'm1', 'Montaje 1')];
+        this.active = 'm1';
+      }
     } catch {
       /* archivo dañado: sin calibrar */
     }
@@ -103,46 +170,45 @@ export class CalibrationStore {
     const file = this.file();
     if (!file) return;
     mkdirSync(this.dir!, { recursive: true });
-    writeFileSync(
-      file,
-      JSON.stringify(
-        {
-          venue: this.state.venue,
-          corners: this.state.corners,
-          effects: this.state.effects,
-          masks: this.state.masks,
-          faces: this.state.faces,
-          savedAt: new Date().toISOString(),
-        },
-        null,
-        2,
-      ),
-    );
+    const data = { venue: this.venue, effects: this.effects, active: this.active, montajes: this.montajes, savedAt: new Date().toISOString() };
+    writeFileSync(file, JSON.stringify(data, null, 2));
   }
 
   get(): CalibrationState {
-    return structuredClone(this.state);
+    const m = this.cur;
+    return structuredClone({
+      venue: this.venue,
+      corners: m.corners,
+      pattern: this.pattern,
+      editing: this.editing,
+      effects: this.effects,
+      masks: m.masks,
+      faces: m.faces,
+      objects: m.objects,
+      montaje: m.id,
+      montajes: this.montajes.map(({ id, name }) => ({ id, name })),
+    });
   }
 
   /** Mueve las esquinas. Devuelve false (y no cambia nada) si no son válidas. */
   setCorners(corners: unknown): boolean {
     if (!isValidCorners(corners)) return false;
-    this.state.corners = corners.map(({ x, y }) => ({ x: round(x), y: round(y) })) as NormQuad;
+    this.cur.corners = roundPts(corners);
     this.save();
     return true;
   }
 
-  /** Vuelve a cero la pared y quita las caras (las máscaras se borran aparte). */
+  /** Vuelve a cero la pared y quita las caras (las máscaras y los objetos se borran aparte). */
   reset(): void {
-    this.state.corners = null;
-    this.state.faces = [];
+    this.cur.corners = null;
+    this.cur.faces = [];
     this.save();
   }
 
   /** Reemplaza las máscaras. Devuelve false (y no cambia nada) si no son válidas. */
   setMasks(masks: unknown): boolean {
     if (!isValidMasks(masks)) return false;
-    this.state.masks = masks.map((poly) => poly.map(({ x, y }) => ({ x: round(x), y: round(y) })));
+    this.cur.masks = masks.map((p) => roundPts(p));
     this.save();
     return true;
   }
@@ -150,28 +216,72 @@ export class CalibrationStore {
   /** Reemplaza las caras extra. Devuelve false (y no cambia nada) si no son válidas. */
   setFaces(faces: unknown): boolean {
     if (!isValidFaces(faces)) return false;
-    this.state.faces = faces.map((f) => ({
-      name: f.name.trim(),
-      corners: f.corners.map(({ x, y }) => ({ x: round(x), y: round(y) })) as NormQuad,
-    }));
+    this.cur.faces = faces.map((f) => ({ name: f.name.trim(), corners: roundPts(f.corners) }));
+    this.save();
+    return true;
+  }
+
+  /** Reemplaza los objetos trazados. Devuelve false (y no cambia nada) si no son válidos. */
+  setObjects(objects: unknown): boolean {
+    if (!isValidObjects(objects)) return false;
+    this.cur.objects = objects.map((o) => ({ id: o.id, name: o.name.trim(), role: o.role, shape: o.shape, points: roundPts(o.points) }));
+    this.save();
+    return true;
+  }
+
+  /** Reemplaza todo el montaje activo de una vez. Si algo no es válido, no cambia nada. */
+  setLayout(layout: unknown): boolean {
+    const l = (layout ?? {}) as Record<string, unknown>;
+    const cornersOk = l.corners === null || isValidCorners(l.corners);
+    if (!cornersOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
+    const m = this.cur;
+    m.corners = l.corners ? roundPts(l.corners as NormQuad) : null;
+    m.faces = l.faces.map((f) => ({ name: f.name.trim(), corners: roundPts(f.corners) }));
+    m.masks = l.masks.map((p) => roundPts(p));
+    m.objects = l.objects.map((o) => ({ id: o.id, name: o.name.trim(), role: o.role, shape: o.shape, points: roundPts(o.points) }));
+    this.save();
+    return true;
+  }
+
+  /** Elegir, crear (vacío o copia del activo), renombrar o borrar un montaje. */
+  montaje(req: unknown): boolean {
+    const r = (req ?? {}) as MontajeAction;
+    if (r.action === 'select') {
+      if (!this.montajes.some((m) => m.id === r.id)) return false;
+      this.active = r.id;
+    } else if (r.action === 'new') {
+      if (this.montajes.length >= MAX_MONTAJES) return false;
+      let n = this.montajes.length + 1;
+      while (this.montajes.some((m) => m.id === `m${n}`)) n++;
+      const base = r.copy ? structuredClone(this.cur) : emptyMontaje('', '');
+      const m: Montaje = { ...base, id: `m${n}`, name: cleanName(r.name, `Montaje ${n}`) };
+      this.montajes.push(m);
+      this.active = m.id;
+    } else if (r.action === 'rename') {
+      const m = this.montajes.find((x) => x.id === r.id);
+      if (!m || typeof r.name !== 'string' || !r.name.trim()) return false;
+      m.name = cleanName(r.name, m.name);
+    } else if (r.action === 'delete') {
+      if (this.montajes.length <= 1 || !this.montajes.some((m) => m.id === r.id)) return false;
+      this.montajes = this.montajes.filter((m) => m.id !== r.id);
+      if (this.active === r.id) this.active = this.montajes[0]!.id;
+    } else return false;
     this.save();
     return true;
   }
 
   setEffects(on: boolean): void {
-    this.state.effects = on;
+    this.effects = on;
     this.save();
   }
 
   setPattern(on: boolean): void {
-    this.state.pattern = on;
+    this.pattern = on;
   }
 
   setEditing(on: boolean): void {
-    this.state.editing = on;
+    this.editing = on;
     // Al calibrar se ve el patrón (es lo que se alinea con la pared); al terminar, se apaga.
-    this.state.pattern = on;
+    this.pattern = on;
   }
 }
-
-const round = (n: number) => Math.round(n * 1e5) / 1e5;

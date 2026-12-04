@@ -47,6 +47,23 @@ describe('TRAZO: superficies', () => {
     expect(p.y).toBeCloseTo(PROJ_H / 2);
   });
 
+  it('objetos reales (D-029): la repisa es plataforma, el cuadro es muro y no se inventan repisas', () => {
+    const shelf = rect(0.1, 0.5, 0.3, 0.53);
+    const tower = rect(0.6, 0.4, 0.7, 1);
+    const [wall] = buildPlanes(null, [], 'torres', [
+      { role: 'plataforma', points: shelf },
+      { role: 'muro', points: tower },
+      { role: 'decorativo', points: rect(0.8, 0.1, 0.9, 0.2) },
+    ]);
+    // Una repisa (la real) y el techo del muro; nada inventado.
+    expect(wall!.ledges).toHaveLength(2);
+    const top = wall!.ledges.find((l) => !l.solid)!;
+    expect(top.y1).toBeCloseTo(0.5 * PROJ_H);
+    expect(top.x1).toBeCloseTo(0.1 * PROJ_W);
+    expect(wall!.blocks).toHaveLength(1);
+    expect(wall!.blocks[0]!.top).toBeCloseTo(0.4 * PROJ_H);
+  });
+
   it('con una caja: el borde de arriba de cada cara es una plataforma de la pared', () => {
     const planes = box();
     expect(planes.map((p) => p.name)).toEqual(['Pared', 'Frente', 'Costado']);

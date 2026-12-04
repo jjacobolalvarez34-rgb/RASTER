@@ -116,6 +116,12 @@ export interface ClientToServerEvents {
   'calibration:masks': (masks: NormPoint[][]) => void;
   /** Reemplaza las caras extra (agregar, mover, quitar). */
   'calibration:faces': (faces: CalibrationFace[]) => void;
+  /** Reemplaza los objetos trazados (D-029). */
+  'calibration:objects': (objects: CalibrationObject[]) => void;
+  /** Reemplaza todo el montaje de una vez (deshacer, rehacer, salir sin guardar). */
+  'calibration:layout': (layout: CalibrationLayout) => void;
+  /** Elegir, crear, renombrar o borrar un montaje. */
+  'calibration:montaje': (req: MontajeAction) => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
   /** Lanza un juego invitado en la sala. */
@@ -364,7 +370,54 @@ export interface CalibrationState {
   masks: NormPoint[][];
   /** Caras extra (Etapa 3b, D-021): cada superficie con su nombre y sus 4 esquinas. La pared es `corners`. */
   faces: CalibrationFace[];
+  /** Objetos reales trazados (D-023, D-029): repisas, cuadros, la barra… Los juegos los usan como nivel. */
+  objects: CalibrationObject[];
+  /** Montaje activo (D-029): cada lugar puede guardar varios (pared del fondo, tarima del viernes…). */
+  montaje: string;
+  /** Todos los montajes del lugar, en orden. */
+  montajes: MontajeInfo[];
 }
+
+export interface MontajeInfo {
+  id: string;
+  name: string;
+}
+
+/** Qué es un objeto para los juegos (D-023). */
+export type ObjectRole = 'plataforma' | 'muro' | 'peligro' | 'rebote' | 'decorativo';
+export const OBJECT_ROLES: readonly ObjectRole[] = ['plataforma', 'muro', 'peligro', 'rebote', 'decorativo'];
+export const OBJECT_ROLE_NAME: Record<ObjectRole, string> = {
+  plataforma: 'Plataforma',
+  muro: 'Muro',
+  peligro: 'Peligro',
+  rebote: 'Rebote',
+  decorativo: 'Decorativo',
+};
+
+/** Un objeto real de la pared, trazado como rectángulo o forma libre (en coordenadas de la ventana, 0–1). */
+export interface CalibrationObject {
+  id: string;
+  name: string;
+  role: ObjectRole;
+  /** 'rect': 4 puntos (se edita como caja); 'libre': de 3 a 32 puntos. */
+  shape: 'rect' | 'libre';
+  points: NormPoint[];
+}
+
+/** Todo lo que se dibuja de un montaje (para deshacer, rehacer y salir sin guardar de una vez). */
+export interface CalibrationLayout {
+  corners: NormQuad | null;
+  faces: CalibrationFace[];
+  masks: NormPoint[][];
+  objects: CalibrationObject[];
+}
+
+/** Acciones sobre los montajes del lugar. */
+export type MontajeAction =
+  | { action: 'select'; id: string }
+  | { action: 'new'; name?: string; copy?: boolean }
+  | { action: 'rename'; id: string; name: string }
+  | { action: 'delete'; id: string };
 
 /** Una cara de un volumen (frente o costado de una caja, una barra…). */
 export interface CalibrationFace {

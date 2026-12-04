@@ -1,8 +1,8 @@
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { NormQuad } from '@raster/shared';
-import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, venueSlug } from './store.ts';
+import type { CalibrationObject, NormQuad } from '@raster/shared';
+import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, isValidObjects, venueSlug } from './store.ts';
 
 const tilted: NormQuad = [
   { x: 0.08, y: 0.05 },
@@ -29,7 +29,18 @@ describe('calibración del lugar', () => {
 
   it('empieza sin calibrar; rechaza esquinas inválidas sin cambiar nada', () => {
     const store = new CalibrationStore(null);
-    expect(store.get()).toEqual({ venue: 'principal', corners: null, pattern: false, editing: false, effects: true, masks: [], faces: [] });
+    expect(store.get()).toEqual({
+      venue: 'principal',
+      corners: null,
+      pattern: false,
+      editing: false,
+      effects: true,
+      masks: [],
+      faces: [],
+      objects: [],
+      montaje: 'm1',
+      montajes: [{ id: 'm1', name: 'Montaje 1' }],
+    });
     expect(store.setCorners([tilted[0], tilted[2], tilted[1], tilted[3]])).toBe(false);
     expect(store.get().corners).toBeNull();
     expect(store.setCorners(tilted)).toBe(true);
@@ -108,5 +119,70 @@ describe('caras (Etapa 3b, D-021)', () => {
     expect(again.get().faces[0]!.corners).toEqual(tilted);
     again.reset();
     expect(new CalibrationStore(dir, 'Bar Caja').get().faces).toEqual([]);
+  });
+});
+
+describe('objetos y montajes (D-029)', () => {
+  const shelf: CalibrationObject = {
+    id: 'o1',
+    name: 'Repisa',
+    role: 'plataforma',
+    shape: 'rect',
+    points: [
+      { x: 0.2, y: 0.5 },
+      { x: 0.4, y: 0.5 },
+      { x: 0.4, y: 0.55 },
+      { x: 0.2, y: 0.55 },
+    ],
+  };
+
+  it('valida los objetos: papel conocido, ids sin repetir, el rectángulo con 4 puntos', () => {
+    expect(isValidObjects([shelf])).toBe(true);
+    expect(isValidObjects([shelf, shelf])).toBe(false);
+    expect(isValidObjects([{ ...shelf, role: 'volar' }])).toBe(false);
+    expect(isValidObjects([{ ...shelf, points: shelf.points.slice(0, 3) }])).toBe(false);
+    expect(isValidObjects([{ ...shelf, shape: 'libre', points: shelf.points.slice(0, 3) }])).toBe(true);
+  });
+
+  it('montajes: crear (vacío o copia), elegir, renombrar y borrar; cada uno con lo suyo', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const s = new CalibrationStore(dir, 'Bar Montajes');
+    s.setCorners(tilted);
+    expect(s.setObjects([shelf])).toBe(true);
+    expect(s.montaje({ action: 'new', name: 'Tarima del viernes' })).toBe(true);
+    expect(s.get()).toMatchObject({ montaje: 'm2', corners: null, objects: [] });
+    expect(s.montaje({ action: 'new', copy: true })).toBe(true); // copia del activo (vacío)
+    expect(s.montaje({ action: 'select', id: 'm1' })).toBe(true);
+    expect(s.get()).toMatchObject({ corners: tilted, objects: [shelf] });
+    expect(s.montaje({ action: 'rename', id: 'm1', name: '  Pared del fondo ' })).toBe(true);
+    expect(s.montaje({ action: 'delete', id: 'm3' })).toBe(true);
+    const again = new CalibrationStore(dir, 'Bar Montajes');
+    expect(again.get().montajes).toEqual([
+      { id: 'm1', name: 'Pared del fondo' },
+      { id: 'm2', name: 'Tarima del viernes' },
+    ]);
+    expect(again.get()).toMatchObject({ montaje: 'm1', corners: tilted, objects: [shelf] });
+    // No se borra el último.
+    again.montaje({ action: 'delete', id: 'm2' });
+    expect(again.montaje({ action: 'delete', id: 'm1' })).toBe(false);
+  });
+
+  it('el layout reemplaza todo de una vez; si algo no es válido no cambia nada', () => {
+    const s = new CalibrationStore(null);
+    expect(s.setLayout({ corners: tilted, faces: [], masks: [], objects: [shelf] })).toBe(true);
+    expect(s.setLayout({ corners: null, faces: [], masks: [], objects: [{ ...shelf, role: 'x' }] })).toBe(false);
+    expect(s.get()).toMatchObject({ corners: tilted, objects: [shelf] });
+  });
+
+  it('el archivo de antes de los montajes pasa al "Montaje 1" sin perder nada', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const door = [
+      { x: 0.7, y: 0.2 },
+      { x: 0.8, y: 0.2 },
+      { x: 0.8, y: 0.9 },
+    ];
+    writeFileSync(join(dir, 'viejo.json'), JSON.stringify({ venue: 'Viejo', corners: tilted, effects: false, masks: [door], faces: [] }));
+    const s = new CalibrationStore(dir, 'Viejo');
+    expect(s.get()).toMatchObject({ corners: tilted, masks: [door], effects: false, montaje: 'm1', montajes: [{ id: 'm1', name: 'Montaje 1' }] });
   });
 });

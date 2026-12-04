@@ -30,6 +30,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] 3a: prueba con proyector (cuadrícula derecha en < 2 min).
 - ~~[Claude] 3b: **varias caras** (barra, caja, fondo del DJ), cada una con sus 4 esquinas y su parte del contenido.~~ Hecho (2026-12-04, D-021; lo usa TRAZO).
 - [Equipo] [Dueño] 3b: prueba con proyector sobre una caja (2–3 caras, sin luz por fuera).
+- ~~[Claude] Editor de superficies nuevo y montajes con nombre (pared, caras, objetos reales, tapar; mouse, dedo, teclado y mando).~~ Hecho (2026-12-04, D-029).
+- [Equipo] [Dueño] Probar el editor nuevo con el proyector: crear un montaje con nombre, trazar una repisa como objeto (plataforma) y jugar TRAZO encima; probarlo con mando (cruz para el cursor, A agarra, LT fino).
+- [Claude] Papeles "peligro" y "rebote" de los objetos en TRAZO; que Estela use los objetos (muros reales).
+- [Claude] Montajes y objetos en el panel del operador (hoy el panel edita esquinas y caras del montaje activo).
 - [Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.
 
@@ -47,6 +51,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 
 ## Etapa 6 — App RASTER ONE (en curso)
 - ~~[Decidir] Cómo es la app nativa~~ Decidido en D-017: un núcleo, varias cáscaras. App de Windows hecha; app de Android (Kotlin + nodejs-mobile) construida.
+- ~~[Claude] Instalar en limpio: el instalador pregunta si borrar los datos guardados (calibración, montajes, cuenta).~~ Hecho (2026-12-04).
+- [Equipo] [Dueño] Probar el instalador nuevo encima del viejo: decir "Sí" a instalar en limpio y ver que arranca sin zonas tapadas ni calibración.
 - [Equipo] [Dueño] Probar el APK en un aparato Android (proyector, TV box o celular con televisor).
 - [Claude] Versión web (nube) para jugar sin instalar nada.
 - [Claude] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).

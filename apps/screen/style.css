@@ -486,7 +486,12 @@ body.is-calibrating {
   position: fixed;
   inset: 0;
   z-index: 50;
-  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.calib-overlay[hidden] {
+  display: none;
 }
 
 .calib-handle {
@@ -509,24 +514,6 @@ body.is-calibrating {
   border-color: var(--raster-red);
   background: var(--raster-red);
   color: var(--raster-black);
-}
-
-.calib-help {
-  position: absolute;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  padding: 12px 20px;
-  background: rgb(0 0 0 / 0.8);
-  border: 1px solid var(--raster-line);
-  font: 14px/1.6 var(--raster-font-mono);
-  color: var(--raster-white);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.calib-help b {
-  color: var(--raster-red);
 }
 
 /* Patrón de prueba: dentro del escenario, se deforma con todo lo demás. */
@@ -863,26 +850,6 @@ body.fx-off * {
   stroke: var(--raster-red);
   stroke-width: 3;
   stroke-dasharray: 10 8;
-}
-
-.calib-masks .mask-draft {
-  fill: rgb(255 45 85 / 0.18);
-  stroke: var(--raster-red);
-  stroke-width: 3;
-}
-
-.calib-masks .mask-dot {
-  fill: var(--raster-red);
-}
-
-.calib-overlay.is-drawing {
-  pointer-events: auto;
-  cursor: crosshair;
-}
-
-/* La ayuda no estorba: los clics pasan a través (para dibujar máscaras detrás). */
-.calib-help {
-  pointer-events: none;
 }
 
 /* El logo y la frase se leen siempre: sombra suave detrás, sobre el muro de LED. */
@@ -1492,7 +1459,7 @@ body.is-volume .calib-masks .face-fill {
   fill: var(--raster-red);
 }
 
-.calib-handle.is-face {
+.calib-handle.is-cara {
   width: 40px;
   font-size: 15px;
   border-color: var(--raster-blue);
@@ -1962,4 +1929,348 @@ html.sim-far body {
   margin: 18px 0 0;
   font: 14px var(--raster-font-mono);
   color: var(--raster-gray);
+}
+
+/* ─── Editor de superficies (D-029): barra arriba, capas a la izquierda, ayuda abajo ─── */
+.calib-overlay.is-drawing {
+  cursor: crosshair;
+}
+
+.ce-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ce-handles .calib-handle {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.calib-handle.is-objeto,
+.calib-handle.is-tapar {
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+  background: var(--raster-black);
+}
+
+.calib-handle.is-objeto.is-selected,
+.calib-handle.is-tapar.is-selected {
+  background: var(--raster-red);
+}
+
+.calib-outline .obj {
+  fill: color-mix(in srgb, var(--c) 22%, transparent);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+
+.calib-outline .obj.is-current {
+  stroke-width: 4;
+  fill: color-mix(in srgb, var(--c) 34%, transparent);
+}
+
+.calib-outline .cover {
+  fill: none;
+  stroke: var(--raster-gray);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+}
+
+.calib-outline .cover.is-current {
+  stroke: var(--raster-red);
+  stroke-width: 3;
+}
+
+.calib-outline .ce-box {
+  fill: none;
+  stroke: var(--raster-white);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.calib-outline .ce-knob {
+  fill: var(--raster-black);
+  stroke: var(--raster-white);
+  stroke-width: 2;
+}
+
+.calib-outline .ce-rot {
+  fill: var(--raster-black);
+  stroke: var(--raster-amber);
+  stroke-width: 3;
+}
+
+.calib-outline .ce-draft {
+  fill: rgb(0 255 133 / 0.12);
+  stroke: var(--raster-green);
+  stroke-width: 3;
+}
+
+.calib-outline .ce-draft.is-cover {
+  fill: rgb(255 45 85 / 0.14);
+  stroke: var(--raster-red);
+}
+
+.calib-outline .ce-dot {
+  fill: var(--raster-white);
+}
+
+.calib-outline .ce-dot.is-first {
+  fill: var(--raster-green);
+  stroke: var(--raster-black);
+  stroke-width: 2;
+}
+
+.ce-bar,
+.ce-layers,
+.ce-hint {
+  position: absolute;
+  background: rgb(11 11 12 / 0.92);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 13px/1.4 var(--raster-font-mono);
+}
+
+/* Barra: arriba al centro, sin tapar las esquinas de la pared (que quedan a 26 px del borde). */
+.ce-bar {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 180px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 6px 8px;
+}
+
+.ce-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ce-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+  color: var(--raster-white);
+  font: 600 13px var(--raster-font-mono);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ce-btn:hover:not(:disabled) {
+  border-color: var(--raster-gray);
+}
+
+.ce-btn:focus-visible {
+  outline: 2px solid var(--raster-blue-text);
+  outline-offset: 1px;
+}
+
+.ce-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ce-btn.is-on {
+  border-color: var(--raster-white);
+  background: var(--raster-white);
+  color: var(--raster-black);
+}
+
+.ce-btn.ce-main {
+  border-color: var(--raster-green);
+  background: var(--raster-green);
+  color: var(--raster-black);
+}
+
+.ce-btn.ce-danger {
+  color: var(--raster-red);
+}
+
+.ce-btn kbd {
+  font: 500 11px var(--raster-font-mono);
+  opacity: 0.6;
+}
+
+/* Capas: a la izquierda, entre las dos esquinas de ese lado. */
+.ce-layers {
+  top: 84px;
+  bottom: 84px;
+  left: 10px;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: auto;
+}
+
+.ce-montaje {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--raster-line);
+}
+
+.ce-field {
+  display: grid;
+  gap: 4px;
+  color: var(--raster-gray);
+  font-size: 12px;
+}
+
+.ce-layers select,
+.ce-layers input {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font: 13px var(--raster-font-mono);
+}
+
+.ce-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ce-title {
+  margin: 0;
+  color: var(--raster-gray);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ce-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.ce-list li {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.ce-list li:hover {
+  border-color: var(--raster-line);
+}
+
+.ce-list li.is-sel {
+  border-color: var(--raster-red);
+  background: rgb(255 45 85 / 0.1);
+}
+
+.ce-list li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ce-list li small {
+  color: var(--raster-gray);
+  font-size: 11px;
+}
+
+.ce-list li input {
+  min-height: 26px;
+  width: 100%;
+}
+
+.ce-chip {
+  width: 12px;
+  height: 12px;
+  background: var(--c, var(--raster-white));
+}
+
+.ce-chip.is-screen {
+  background: none;
+  border: 2px solid var(--raster-white);
+}
+
+.ce-chip.is-cover {
+  background: var(--raster-black);
+  border: 2px dashed var(--raster-gray);
+}
+
+.ce-props {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--raster-line);
+}
+
+/* Ayuda: una sola línea abajo; los clics pasan a través. */
+.ce-hint {
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 180px);
+  padding: 8px 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ce-hint:empty {
+  display: none;
+}
+
+.calib-overlay.panels-hidden .ce-layers,
+.calib-overlay.panels-hidden .ce-hint {
+  display: none;
+}
+
+.calib-overlay.panels-hidden .ce-bar {
+  opacity: 0.5;
+}
+
+/* Cursor del mando. */
+.ce-cursor {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--raster-green);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--raster-black);
+}
+
+.ce-cursor::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  background: var(--raster-green);
+}
+
+.ce-cursor[hidden] {
+  display: none;
 }

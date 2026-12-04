@@ -24,6 +24,13 @@ Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas 
 
 **Rumbo nuevo (D-023, 2026-12-04):** el nivel se arma trazando los objetos reales de la pared, con estilo de neón con resplandor y LED. Plan por fases e investigación: `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`. Los mapas Torres y Repisas quedan como respaldo para paredes vacías.
 
+**Objetos reales (D-029, 2026-12-04):** en el editor de superficies se trazan los objetos de la pared (rectángulo o forma libre) y se les da un papel. En TRAZO:
+- una **plataforma** se pisa por arriba: su borde de arriba es una repisa;
+- un **muro** es un bloque sólido que se trepa como las torres, y se pisa encima;
+- **peligro** y **rebote** todavía no hacen nada (próximamente); **decorativo** no cuenta.
+
+Si el montaje tiene al menos una plataforma o un muro, el nivel es eso: no se ponen las repisas ni las torres inventadas. El piso sigue siendo el borde de abajo de la pared.
+
 ## La idea en el lugar
 
 El proyector apunta a una pared con una caja delante (o un mueble, una barra, una tarima). Con la calibración de varias caras (Etapa 3b) cada superficie queda con sus 4 esquinas: **la pared** (la cara principal) y las **caras** de la caja (frente, costado, tapa…).
@@ -112,7 +119,8 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 
 - Música.
 - Más armas (hacha, bumerán) y enemigos (voladores que cruzan entre superficies por el aire).
-- Plataformas propias por lugar (dibujarlas en la calibración).
+- ~~Plataformas propias por lugar (dibujarlas en la calibración).~~ Hecho con los objetos reales (D-029).
+- Papeles peligro (quita vida) y rebote (impulsa hacia arriba).
 
 ## Cómo quedó (2026-12-04)
 

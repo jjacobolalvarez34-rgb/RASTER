@@ -23,6 +23,7 @@ import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
 import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
+import { CalibEditor } from './calibration/editor.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
 import { AccountPanel } from './account/panel.ts';
@@ -78,6 +79,7 @@ const debug = {
 // ─── Escenario escalado ─────────────────────────────────────────────────────
 let stageScale = 1;
 let output: OutputLayer | null = null;
+let editor: CalibEditor | null = null;
 /** El escenario lo ubica la capa de salida (calibración de 4 esquinas, Etapa 3a). */
 function fitStage(): void {
   output?.apply();
@@ -280,15 +282,17 @@ function setMode(next: RoomMode): void {
 
 async function start(): Promise<void> {
   output = new OutputLayer(stage, {
-    onCorners: (c) => socketRef?.emit('calibration:set', c),
-    onEdit: (on) => socketRef?.emit('calibration:edit', on),
-    onReset: () => socketRef?.emit('calibration:reset'),
-    onMasks: (masks) => socketRef?.emit('calibration:masks', masks),
-    onFaces: (faces) => socketRef?.emit('calibration:faces', faces),
     onScale: (scale) => {
       stageScale = scale;
       if (estela) resizeField();
     },
+  });
+  // Editor de superficies (D-029): se ve sobre la pared mientras se calibra.
+  editor = new CalibEditor(output, {
+    onEdit: (on) => socketRef?.emit('calibration:edit', on),
+    onLayout: (layout) => socketRef?.emit('calibration:layout', layout),
+    onMontaje: (req) => socketRef?.emit('calibration:montaje', req),
+    onPattern: (on) => socketRef?.emit('calibration:pattern', on),
   });
   fitStage();
   await Promise.all([
@@ -331,6 +335,7 @@ const modes = new Modes({
   guestKey: sendGuestKey,
   guestPad: sendGuestPad,
   calibrate: () => socketRef?.emit('calibration:edit', true),
+  padHook: (button, pressed) => !!output?.editing && !!editor?.onPad(button, pressed),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen,
@@ -351,6 +356,7 @@ function connect(): void {
   socket.on('calibration:state', (state) => {
     const wasEditing = !!output?.editing;
     output?.setState(state);
+    editor?.setState(state);
     if (wasEditing && !state.editing) modes.calibrationDone();
     document.body.classList.toggle('fx-off', !state.effects);
   });

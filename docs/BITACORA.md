@@ -1391,3 +1391,55 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Editor de superficies y montajes. Arreglar la e2e de caras junto con él.
 - **Pendiente del usuario:** probar en el proyector con el .exe nuevo (Start = pausa; PULSO con gatillos).
+
+## 2026-12-04 — Editor de superficies nuevo, montajes con nombre e instalar en limpio (D-029)
+**Etapa:** producto mínimo (calibración)
+**Qué se hizo:**
+- **Montajes por lugar** (`server/calibration/store.ts`): cada lugar tiene montajes con nombre (crear vacío o como copia, elegir, renombrar, borrar; hasta 12). Cada montaje guarda la pared, las caras, lo tapado y los objetos reales, y todos los juegos usan el activo. El archivo viejo pasa solo a "Montaje 1".
+- **Objetos reales** (`packages/shared/protocol.ts`): rectángulo o forma libre, con un papel para los juegos: plataforma, muro, peligro, rebote o decorativo. **TRAZO** ya usa las plataformas (repisa en el borde de arriba) y los muros (bloque que se trepa). Si hay alguno trazado, no inventa repisas ni torres (`packages/games/trazo/geometry.ts`).
+- **Editor nuevo** (`apps/screen/calibration/editor.ts`, estilos `.ce-*` en `apps/screen/style.css`): se ve sobre la pared mientras se proyecta.
+  - Barra arriba: Mover V, + Pantalla N, + Objeto O, + Objeto libre L, + Tapar B, + Tapar libre M, Deshacer, Rehacer, Puntos/Transformar Q, Patrón G, Esconder H, Salir sin guardar Esc y Guardar Enter.
+  - Capas a la izquierda: montaje, lista de superficies, papel de cada objeto, renombrar (doble clic), borrar (Supr).
+  - Una línea de ayuda abajo.
+  - Modo "transformar": caja con 8 manijas para escalar, una para girar, y arrastrar por dentro para mover.
+  - Deshacer y rehacer (Ctrl+Z y Ctrl+Y).
+  - Las esquinas se pegan a las de otra superficie.
+  - Mando: la cruz mueve un cursor que acelera (LT fino, RT rápido); A agarra, B cancela, X pasa al otro punto o cierra la forma, Y cambia la herramienta, LB/RB cambian de superficie, Start guarda y Select sale sin guardar.
+- `output.ts` quedó solo para dibujar. `main.ts` crea el editor; `modes.ts` tiene `padHook` para que el mando sea del editor mientras se calibra.
+- Arreglo: si el panel del operador cambiaba algo mientras se calibraba, la pantalla seguía mostrando la vista previa vieja del editor.
+- **Instalar en limpio** (`apps/desktop/build/installer.nsh`): si el computador ya tiene datos de RASTER, el instalador pregunta si borrarlos (la calibración, los montajes, lo tapado y la sesión de la cuenta, en `%APPDATA%\RASTER`). Por defecto "No", que es lo normal al actualizar. Al desinstalar también pregunta. Motivo: el dueño reinstaló y la zona tapada vieja (el bloque negro) seguía sobre el inicio.
+- Documentos: D-029 en DECISIONES, PENDIENTES y TRAZO.md al día.
+- **PULSO, menú de pausa con mando** (pedido del dueño mientras probaba: con Start pausaba, pero no podía moverse por el menú). Rama `raster` de ballmusic, commit `5944a81`, subido y copiado a `apps/screen/public/invitados/pulso/`:
+  - la cruz (y el stick) eligen el botón y el elegido se ve lleno y más grande;
+  - A acepta; B o Start siguen jugando (antes B mandaba a canciones);
+  - abajo, una línea dice qué apretar, con mando o con teclado;
+  - con teclado: flechas y Enter;
+  - en los resultados también se elige con la cruz; A sin elegir sigue siendo "otra vez".
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde y `pnpm test` 195/195. Una vez, la prueba de bots de Estela se pasó de 5 s por la carga del PC; sola pasa.
+- e2e nueva "editor de superficies (D-029)", que pasa:
+  - objeto rectángulo arrastrando;
+  - cambio de papel;
+  - deshacer dos veces y rehacer;
+  - transformar con manijas y mover;
+  - montaje nuevo vacío y volver al primero con su objeto;
+  - borrar montaje con confirmación;
+  - mando simulado: cursor que se mueve y Start que guarda.
+- e2e de calibración, panel, máscaras y caras: pasan. A máscaras y caras se les subió el límite a 150 s porque abren dos pantallas y el navegador de pruebas sin tarjeta de video es lento.
+- Todas las e2e: 23 de 24 pasan. La que falla es "4 controles entran…": un jugador avanzó 433 y el límite es 416. Falla igual con el código del commit anterior (se probó guardando los cambios aparte), así que ya pasaba antes: la prueba mide tiempos y este PC va cargado. Queda anotada.
+- PULSO: pruebas 40/40. Se revisó la pausa en el navegador: al pausar queda elegido CONTINUAR, abajo pasa a los siguientes y Enter acepta.
+- Capturas del editor revisadas (`.tmp/shots/editor-1.png` y `editor-2.png`).
+**Problemas o cosas raras:**
+- Las e2e reutilizan un servidor de pruebas si quedó prendido. Uno viejo seguía con calibración en modo editar y hacía fallar todo; se cerró. La primera prueba de calibración ahora parte apagando el modo calibrar.
+**Decisiones tomadas:**
+- D-029: superficies por lugar y montaje (no por juego), objetos con papel y editor sobre la pared.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Recompilar el .exe (con instalar en limpio) y las APK con el editor nuevo, si no quedó hecho en esta sesión.
+- Peligro y rebote en TRAZO; que Estela use los objetos; montajes y objetos en el panel del operador.
+- Revisar la e2e "4 controles entran…" (falla por tiempos en este PC, también sin los cambios de hoy).
+- El .md para que otro Claude haga la publicidad; el catálogo de juegos descargables.
+- **Pendiente del usuario:**
+  1. Con el .exe nuevo, decir "Sí" a "Instalar en limpio" y ver que el inicio sale sin el bloque negro.
+  2. Con el proyector: C abre el editor. Ajustar las 4 esquinas, crear un montaje con nombre y trazar una repisa real con "+ Objeto" (papel Plataforma). Guardar con Enter y jugar TRAZO: se debe poder pisar la repisa.
+  3. Repetir con el mando: la cruz mueve el cursor, A agarra, LT da precisión y Start guarda.
+  4. PULSO con el mando: Start pausa, la cruz se mueve por el menú, A elige y B sigue.

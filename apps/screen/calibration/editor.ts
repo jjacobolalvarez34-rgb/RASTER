@@ -1,0 +1,1191 @@
+// Editor de superficies (D-029): se ve sobre la pared mientras se calibra.
+//
+// Tres tipos de cosas en un montaje:
+//   - Pantallas: la pared y las caras (4 esquinas cada una). Ahí se dibuja.
+//   - Objetos: lo real que hay en la pared (repisas, cuadros…), como rectángulo o forma libre,
+//     con un papel para los juegos (plataforma, muro, peligro, rebote, decorativo). D-023.
+//   - Tapar: zonas en negro (un televisor, una ventana).
+//
+// Como en los editores de hoy (Photoshop, Figma): barra de herramientas arriba, capas a la
+// izquierda, una sola línea de ayuda abajo; modo "puntos" (cada punto por separado) o
+// "transformar" (una caja con manijas para mover, escalar y girar la forma entera);
+// deshacer y rehacer; Guardar o Salir sin guardar.
+//
+// Se maneja con mouse o dedo, con teclado y con mando (el mando mueve un cursor: A agarra,
+// la cruz o el stick mueven; ver PAD_HELP). Todo pasa por las mismas funciones down/move/up.
+//
+// Lo que cambia se manda al servidor al momento (y se guarda): así se ve en la pared y en el
+// panel. "Salir sin guardar" vuelve todo a como estaba al entrar.
+
+import {
+  isValidQuad,
+  OBJECT_ROLE_NAME,
+  OBJECT_ROLES,
+  type CalibrationLayout,
+  type CalibrationObject,
+  type CalibrationState,
+  type MontajeAction,
+  type NormPoint,
+  type NormQuad,
+  type ObjectRole,
+  type Point,
+} from '@raster/shared';
+import type { PadButton } from '../input/pads.ts';
+import { escapeXml, letter, type OutputLayer } from './output.ts';
+
+const CORNER_NAMES = ['arriba a la izquierda', 'arriba a la derecha', 'abajo a la derecha', 'abajo a la izquierda'];
+const MAX_FACES = 6;
+const MAX_OBJECTS = 24;
+const MAX_MASKS = 16;
+const MAX_POINTS = 32;
+/** Distancia (px) a la que un punto se pega al de otra superficie. */
+const SNAP = 14;
+/** Radio (px) para agarrar un punto. */
+const GRAB = 24;
+
+type Kind = 'pared' | 'cara' | 'objeto' | 'tapar';
+interface Ref {
+  kind: Kind;
+  i: number;
+}
+type Tool = 'mover' | 'objeto-rect' | 'objeto-libre' | 'tapar-rect' | 'tapar-libre';
+type Mode = 'puntos' | 'transformar';
+
+const TOOLS: { id: Tool | 'pantalla'; label: string; key: string; title: string }[] = [
+  { id: 'mover', label: 'Mover', key: 'V', title: 'Elegir y mover puntos o formas' },
+  { id: 'pantalla', label: '+ Pantalla', key: 'N', title: 'Nueva cara: el frente o el costado de una caja, una barra…' },
+  { id: 'objeto-rect', label: '+ Objeto', key: 'O', title: 'Objeto real (repisa, cuadro…) como rectángulo: arrastra' },
+  { id: 'objeto-libre', label: '+ Objeto libre', key: 'L', title: 'Objeto con forma libre: clic en cada punto, Enter lo cierra' },
+  { id: 'tapar-rect', label: '+ Tapar', key: 'B', title: 'Zona en negro (televisor, ventana) como rectángulo: arrastra' },
+  { id: 'tapar-libre', label: '+ Tapar libre', key: 'M', title: 'Zona en negro con forma libre: clic en cada punto, Enter la cierra' },
+];
+
+const ROLE_COLOR: Record<ObjectRole, string> = {
+  plataforma: 'var(--raster-green)',
+  muro: 'var(--raster-blue-text)',
+  peligro: 'var(--raster-red)',
+  rebote: 'var(--raster-amber)',
+  decorativo: 'var(--raster-magenta)',
+};
+
+export interface EditorCallbacks {
+  onEdit(on: boolean): void;
+  /** Todo el montaje (se manda al servidor). */
+  onLayout(layout: CalibrationLayout): void;
+  onMontaje(req: MontajeAction): void;
+  onPattern(on: boolean): void;
+}
+
+type Drag =
+  | { type: 'point'; ref: Ref; idx: number; dx: number; dy: number }
+  | { type: 'move'; ref: Ref; from: Point; orig: Point[] }
+  | { type: 'scale'; ref: Ref; handle: number; box: Box; orig: Point[] }
+  | { type: 'rotate'; ref: Ref; center: Point; start: number; orig: Point[] }
+  | { type: 'rect'; tool: 'objeto-rect' | 'tapar-rect'; start: Point; now: Point };
+
+interface Box {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+const clone = <T>(v: T): T => structuredClone(v);
+const sameRef = (a: Ref | null, b: Ref | null) => !!a && !!b && a.kind === b.kind && a.i === b.i;
+
+export class CalibEditor {
+  private L: CalibrationLayout = { corners: null, faces: [], masks: [], objects: [] };
+  /** Lo último confirmado (para deshacer). */
+  private committed: CalibrationLayout = clone(this.L);
+  private undoStack: CalibrationLayout[] = [];
+  private redoStack: CalibrationLayout[] = [];
+  /** Cómo estaba todo al entrar a calibrar (Salir sin guardar). */
+  private before: CalibrationLayout | null = null;
+  private lastNudge = 0;
+  private montajeAtStart = '';
+
+  private sel: Ref = { kind: 'pared', i: 0 };
+  private selPoint = 0;
+  private tool: Tool = 'mover';
+  private mode: Mode = 'puntos';
+  private drag: Drag | null = null;
+  /** Forma libre que se está dibujando (px de la ventana). */
+  private draft: Point[] | null = null;
+  private lastSent = 0;
+  private panelsHidden = false;
+  private renaming: Ref | null = null;
+  private confirmDelete = false;
+
+  private readonly overlay = document.createElement('div');
+  private readonly svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  private readonly handlesHost = document.createElement('div');
+  private readonly bar = document.createElement('div');
+  private readonly layers = document.createElement('aside');
+  private readonly hint = document.createElement('div');
+  private readonly cursor = document.createElement('div');
+  private handles: HTMLButtonElement[] = [];
+
+  // Mando: cursor propio (el mouse del sistema no se puede mover desde la página).
+  private padCursor: Point = { x: 0, y: 0 };
+  private padOn = false;
+  private padHeld = new Set<PadButton>();
+  private padDown = false;
+  private padRaf = 0;
+  private padSpeed = 0;
+
+  constructor(
+    private readonly output: OutputLayer,
+    private readonly cb: EditorCallbacks,
+  ) {
+    this.overlay.className = 'calib-overlay';
+    this.overlay.hidden = true;
+    this.svg.setAttribute('class', 'calib-outline');
+    this.svg.setAttribute('aria-hidden', 'true');
+    this.handlesHost.className = 'ce-handles';
+    this.bar.className = 'ce-bar';
+    this.bar.setAttribute('role', 'toolbar');
+    this.bar.setAttribute('aria-label', 'Herramientas de calibración');
+    this.layers.className = 'ce-layers';
+    this.layers.setAttribute('aria-label', 'Superficies');
+    this.hint.className = 'ce-hint';
+    this.hint.setAttribute('role', 'status');
+    this.cursor.className = 'ce-cursor';
+    this.cursor.hidden = true;
+    this.overlay.append(this.svg, this.handlesHost, this.bar, this.layers, this.hint, this.cursor);
+    document.body.append(this.overlay);
+
+    // Todo lo que se toca en la pared (no en las barras) pasa por down/move/up.
+    this.overlay.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('.ce-bar, .ce-layers')) return;
+      e.preventDefault();
+      this.overlay.setPointerCapture?.(e.pointerId);
+      this.down({ x: e.clientX, y: e.clientY }, e.detail >= 2);
+    });
+    this.overlay.addEventListener('pointermove', (e) => {
+      if (this.drag || this.draft) this.move({ x: e.clientX, y: e.clientY });
+    });
+    const up = (e: PointerEvent) => this.up({ x: e.clientX, y: e.clientY });
+    this.overlay.addEventListener('pointerup', up);
+    this.overlay.addEventListener('pointercancel', up);
+    this.overlay.addEventListener('dblclick', (e) => {
+      if ((e.target as HTMLElement).closest('.ce-bar, .ce-layers')) return;
+      if (this.draft) this.closeDraft();
+    });
+    this.bar.addEventListener('click', (e) => this.onBarClick(e));
+    this.layers.addEventListener('click', (e) => this.onLayersClick(e));
+    this.layers.addEventListener('dblclick', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('[data-ref]');
+      if (li) this.startRename(parseRef(li.dataset.ref!));
+    });
+    this.layers.addEventListener('change', (e) => this.onLayersChange(e));
+    this.layers.addEventListener('keydown', (e) => this.onLayersKey(e));
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    window.addEventListener('resize', () => this.render());
+  }
+
+  get editing(): boolean {
+    return this.output.editing;
+  }
+
+  // ─── Estado del servidor ───
+
+  /** Llega el estado guardado. Si no se está arrastrando ni dibujando, manda el servidor. */
+  setState(state: CalibrationState): void {
+    const wasEditing = !this.overlay.hidden;
+    if (state.editing && !wasEditing) {
+      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []) };
+      this.montajeAtStart = state.montaje;
+      this.undoStack = [];
+      this.redoStack = [];
+      this.tool = 'mover';
+      this.mode = 'puntos';
+      this.sel = { kind: 'pared', i: 0 };
+      this.selPoint = 0;
+      this.padCursor = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    }
+    if (!state.editing) {
+      this.before = null;
+      this.draft = null;
+      this.drag = null;
+      this.stopPadLoop();
+      this.output.preview(null);
+    }
+    this.overlay.hidden = !state.editing;
+    if (!this.drag) {
+      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [] };
+      // Otro montaje elegido mientras se calibra: lo de antes ya no aplica a este.
+      if (state.editing && wasEditing && state.montaje !== this.montajeAtStart) {
+        this.montajeAtStart = state.montaje;
+        this.before = clone(layout);
+        this.undoStack = [];
+        this.redoStack = [];
+        this.sel = { kind: 'pared', i: 0 };
+      }
+      this.L = clone(layout);
+      this.committed = clone(layout);
+      if (!this.exists(this.sel)) this.sel = { kind: 'pared', i: 0 };
+      // Lo que se ve es lo guardado (también si lo cambió el panel del operador).
+      this.output.preview(null);
+    }
+    if (state.editing) this.render();
+  }
+
+  // ─── Datos ───
+
+  private vw = () => window.innerWidth;
+  private vh = () => window.innerHeight;
+  private px = (p: NormPoint): Point => ({ x: p.x * this.vw(), y: p.y * this.vh() });
+  private norm = (p: Point): NormPoint => ({ x: round(p.x / this.vw()), y: round(p.y / this.vh()) });
+
+  private refs(): Ref[] {
+    return [
+      { kind: 'pared', i: 0 },
+      ...this.L.faces.map((_, i) => ({ kind: 'cara' as const, i })),
+      ...this.L.objects.map((_, i) => ({ kind: 'objeto' as const, i })),
+      ...this.L.masks.map((_, i) => ({ kind: 'tapar' as const, i })),
+    ];
+  }
+
+  private exists(r: Ref): boolean {
+    if (r.kind === 'pared') return true;
+    if (r.kind === 'cara') return r.i < this.L.faces.length;
+    if (r.kind === 'objeto') return r.i < this.L.objects.length;
+    return r.i < this.L.masks.length;
+  }
+
+  /** Puntos de una cosa, en px de la ventana. */
+  private points(r: Ref): Point[] {
+    if (r.kind === 'pared') return this.output.wallPx(this.L.corners);
+    if (r.kind === 'cara') return (this.L.faces[r.i]?.corners ?? []).map(this.px);
+    if (r.kind === 'objeto') return (this.L.objects[r.i]?.points ?? []).map(this.px);
+    return (this.L.masks[r.i] ?? []).map(this.px);
+  }
+
+  private setPoints(r: Ref, pts: Point[]): void {
+    const n = pts.map(this.norm);
+    if (r.kind === 'pared') this.L.corners = n as NormQuad;
+    else if (r.kind === 'cara' && this.L.faces[r.i]) this.L.faces[r.i]!.corners = n as NormQuad;
+    else if (r.kind === 'objeto' && this.L.objects[r.i]) this.L.objects[r.i]!.points = n;
+    else if (r.kind === 'tapar' && this.L.masks[r.i]) this.L.masks[r.i] = n;
+  }
+
+  private name(r: Ref): string {
+    if (r.kind === 'pared') return 'Pared';
+    if (r.kind === 'cara') return `${letter(r.i + 1)} · ${this.L.faces[r.i]?.name ?? ''}`;
+    if (r.kind === 'objeto') return this.L.objects[r.i]?.name ?? 'Objeto';
+    return `Tapar ${r.i + 1}`;
+  }
+
+  private isQuad(r: Ref): boolean {
+    return r.kind === 'pared' || r.kind === 'cara';
+  }
+
+  /** ¿Se puede mandar? Las pantallas no pueden quedar cruzadas (se espera a que vuelvan a ser válidas). */
+  private valid(l: CalibrationLayout): boolean {
+    if (l.corners && !isValidQuad(l.corners)) return false;
+    return l.faces.every((f) => isValidQuad(f.corners));
+  }
+
+  /** Manda lo que va quedando (como mucho 20 veces por segundo mientras se arrastra). */
+  private sendLive(): void {
+    this.output.preview(this.L);
+    const now = performance.now();
+    if (now - this.lastSent < 50 || !this.valid(this.L)) return;
+    this.lastSent = now;
+    this.cb.onLayout(clone(this.L));
+  }
+
+  /** Confirma un cambio: queda en el historial y se manda. `merge`: se suma al último (flechas seguidas). */
+  private commit(merge = false): void {
+    if (!this.valid(this.L)) {
+      this.L = clone(this.committed); // cruzada al soltar: vuelve a como estaba
+      this.output.preview(null);
+      this.render();
+      return;
+    }
+    if (JSON.stringify(this.L) === JSON.stringify(this.committed)) {
+      this.output.preview(null);
+      this.render();
+      return;
+    }
+    if (!merge) this.undoStack.push(clone(this.committed));
+    this.redoStack = [];
+    this.committed = clone(this.L);
+    this.lastSent = performance.now();
+    this.cb.onLayout(clone(this.L));
+    this.output.preview(this.L);
+    this.render();
+  }
+
+  private undo(): void {
+    const prev = this.undoStack.pop();
+    if (!prev) return this.flash('No hay nada para deshacer');
+    this.redoStack.push(clone(this.committed));
+    this.restore(prev);
+  }
+
+  private redo(): void {
+    const next = this.redoStack.pop();
+    if (!next) return this.flash('No hay nada para rehacer');
+    this.undoStack.push(clone(this.committed));
+    this.restore(next);
+  }
+
+  private restore(l: CalibrationLayout): void {
+    this.L = clone(l);
+    this.committed = clone(l);
+    if (!this.exists(this.sel)) this.sel = { kind: 'pared', i: 0 };
+    this.cb.onLayout(clone(l));
+    this.output.preview(this.L);
+    this.render();
+  }
+
+  // ─── Guardar y salir ───
+
+  private save(): void {
+    this.cb.onEdit(false);
+  }
+
+  /** Vuelve la pared, las caras, los objetos y lo tapado a como estaban al entrar, y sale. */
+  private discard(): void {
+    if (this.before) this.cb.onLayout(clone(this.before));
+    this.cb.onEdit(false);
+  }
+
+  // ─── Crear y borrar ───
+
+  private addFace(): void {
+    if (this.L.faces.length >= MAX_FACES) return this.flash(`Máximo ${MAX_FACES} caras`);
+    const n = this.L.faces.length;
+    const names = new Set(this.L.faces.map((f) => f.name));
+    let k = n + 1;
+    while (names.has(`Cara ${k}`)) k++;
+    this.L.faces.push({ name: `Cara ${k}`, corners: defaultFace(n) });
+    this.sel = { kind: 'cara', i: n };
+    this.selPoint = 0;
+    this.commit();
+  }
+
+  private addShape(kind: 'objeto' | 'tapar', shape: 'rect' | 'libre', pts: Point[]): void {
+    const n = pts.map(this.norm);
+    if (kind === 'tapar') {
+      if (this.L.masks.length >= MAX_MASKS) return this.flash(`Máximo ${MAX_MASKS} zonas tapadas`);
+      this.L.masks.push(n);
+      this.sel = { kind: 'tapar', i: this.L.masks.length - 1 };
+    } else {
+      if (this.L.objects.length >= MAX_OBJECTS) return this.flash(`Máximo ${MAX_OBJECTS} objetos`);
+      const ids = new Set(this.L.objects.map((o) => o.id));
+      let k = this.L.objects.length + 1;
+      while (ids.has(`o${k}`)) k++;
+      const obj: CalibrationObject = { id: `o${k}`, name: `Objeto ${k}`, role: 'plataforma', shape, points: n };
+      this.L.objects.push(obj);
+      this.sel = { kind: 'objeto', i: this.L.objects.length - 1 };
+    }
+    this.selPoint = 0;
+    this.tool = 'mover';
+    this.commit();
+  }
+
+  private remove(r: Ref = this.sel): void {
+    if (r.kind === 'pared') return this.flash('La pared no se borra: R la vuelve a cero');
+    if (r.kind === 'cara') this.L.faces.splice(r.i, 1);
+    else if (r.kind === 'objeto') this.L.objects.splice(r.i, 1);
+    else this.L.masks.splice(r.i, 1);
+    this.sel = { kind: 'pared', i: 0 };
+    this.commit();
+  }
+
+  /** R: la pared sin calibrar (toda la imagen); una cara, al centro. */
+  private resetSelected(): void {
+    if (this.sel.kind === 'pared') this.L.corners = null;
+    else if (this.sel.kind === 'cara' && this.L.faces[this.sel.i]) this.L.faces[this.sel.i]!.corners = defaultFace(this.sel.i);
+    else return;
+    this.commit();
+  }
+
+  // ─── Mouse, dedo y cursor del mando ───
+
+  private down(p: Point, double = false): void {
+    if (this.draft) {
+      const first = this.draft[0];
+      if ((first && this.draft.length >= 3 && Math.hypot(first.x - p.x, first.y - p.y) < GRAB) || (double && this.draft.length >= 3)) return this.closeDraft();
+      if (this.draft.length >= MAX_POINTS) return this.flash(`Máximo ${MAX_POINTS} puntos`);
+      this.draft.push(p);
+      this.render();
+      return;
+    }
+    if (this.tool === 'objeto-libre' || this.tool === 'tapar-libre') {
+      this.draft = [p];
+      this.render();
+      return;
+    }
+    if (this.tool === 'objeto-rect' || this.tool === 'tapar-rect') {
+      this.drag = { type: 'rect', tool: this.tool, start: p, now: p };
+      return;
+    }
+    // Mover: manijas de transformar, puntos, y si no, la forma que esté debajo.
+    if (this.mode === 'transformar' && !this.isQuad(this.sel)) {
+      const h = this.hitTransform(p);
+      if (h !== null) {
+        const orig = this.points(this.sel);
+        if (h === 8) {
+          const box = bbox(orig);
+          const center = { x: (box.x1 + box.x2) / 2, y: (box.y1 + box.y2) / 2 };
+          this.drag = { type: 'rotate', ref: this.sel, center, start: Math.atan2(p.y - center.y, p.x - center.x), orig };
+        } else this.drag = { type: 'scale', ref: this.sel, handle: h, box: bbox(orig), orig };
+        return;
+      }
+    }
+    const hit = this.hitPoint(p);
+    if (hit) {
+      this.sel = hit.ref;
+      this.selPoint = hit.idx;
+      const q = this.points(hit.ref)[hit.idx]!;
+      this.drag = { type: 'point', ref: hit.ref, idx: hit.idx, dx: q.x - p.x, dy: q.y - p.y };
+      this.render();
+      return;
+    }
+    const body = this.hitBody(p);
+    if (body) {
+      const changed = !sameRef(body, this.sel);
+      this.sel = body;
+      if (changed) this.selPoint = 0;
+      // Las formas se mueven enteras arrastrando por dentro; las pantallas, por sus esquinas.
+      if (!this.isQuad(body)) this.drag = { type: 'move', ref: body, from: p, orig: this.points(body) };
+      this.render();
+    }
+  }
+
+  private move(p: Point): void {
+    if (this.draft) {
+      this.renderDraft(p);
+      return;
+    }
+    const d = this.drag;
+    if (!d) return;
+    if (d.type === 'rect') {
+      d.now = p;
+      this.renderDraft();
+      return;
+    }
+    if (d.type === 'point') {
+      const pts = this.points(d.ref);
+      pts[d.idx] = this.snap({ x: p.x + d.dx, y: p.y + d.dy }, d.ref);
+      this.setPoints(d.ref, pts);
+    } else if (d.type === 'move') {
+      this.setPoints(
+        d.ref,
+        d.orig.map((q) => ({ x: q.x + p.x - d.from.x, y: q.y + p.y - d.from.y })),
+      );
+    } else if (d.type === 'scale') {
+      this.setPoints(d.ref, scaleBox(d.orig, d.box, d.handle, p));
+    } else if (d.type === 'rotate') {
+      const a = Math.atan2(p.y - d.center.y, p.x - d.center.x) - d.start;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      this.setPoints(
+        d.ref,
+        d.orig.map((q) => ({ x: d.center.x + (q.x - d.center.x) * c - (q.y - d.center.y) * s, y: d.center.y + (q.x - d.center.x) * s + (q.y - d.center.y) * c })),
+      );
+    }
+    this.render();
+    this.sendLive();
+  }
+
+  private up(p: Point): void {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    if (d.type === 'rect') {
+      d.now = p;
+      const b = { x1: Math.min(d.start.x, p.x), y1: Math.min(d.start.y, p.y), x2: Math.max(d.start.x, p.x), y2: Math.max(d.start.y, p.y) };
+      if (b.x2 - b.x1 < 12 || b.y2 - b.y1 < 12) {
+        this.flash('Arrastra para dibujar el rectángulo');
+        this.render();
+        return;
+      }
+      const pts = [
+        { x: b.x1, y: b.y1 },
+        { x: b.x2, y: b.y1 },
+        { x: b.x2, y: b.y2 },
+        { x: b.x1, y: b.y2 },
+      ];
+      this.addShape(d.tool === 'objeto-rect' ? 'objeto' : 'tapar', 'rect', pts);
+      return;
+    }
+    this.commit();
+  }
+
+  private closeDraft(): void {
+    const pts = this.draft;
+    this.draft = null;
+    if (!pts || pts.length < 3) {
+      this.flash('Una forma necesita al menos 3 puntos');
+      this.render();
+      return;
+    }
+    this.addShape(this.tool === 'objeto-libre' ? 'objeto' : 'tapar', 'libre', pts);
+  }
+
+  /** Pega el punto al de otra superficie si está a menos de SNAP px. */
+  private snap(p: Point, self: Ref): Point {
+    let best: Point | null = null;
+    let bestD = SNAP;
+    for (const r of this.refs()) {
+      if (sameRef(r, self)) continue;
+      for (const c of this.points(r)) {
+        const d = Math.hypot(c.x - p.x, c.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = c;
+        }
+      }
+    }
+    return best ? { ...best } : p;
+  }
+
+  /** Punto que se puede agarrar: los de lo elegido primero, luego las esquinas de las pantallas. */
+  private hitPoint(p: Point): { ref: Ref; idx: number } | null {
+    const candidates: Ref[] = [this.sel, ...this.refs().filter((r) => this.isQuad(r) && !sameRef(r, this.sel)).reverse()];
+    for (const r of candidates) {
+      if (!this.isQuad(r) && this.mode === 'transformar') continue;
+      const pts = this.handlePoints(r);
+      let best = -1;
+      let bestD = GRAB;
+      pts.forEach((q, i) => {
+        const d = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      if (best >= 0) return { ref: r, idx: best };
+    }
+    return null;
+  }
+
+  /** La forma de más arriba que tiene el punto adentro (lo tapado y los objetos van sobre las pantallas). */
+  private hitBody(p: Point): Ref | null {
+    const order = this.refs().reverse();
+    for (const r of order) if (inside(this.points(r), p)) return r;
+    return null;
+  }
+
+  /** Manija de transformar bajo el punto: 0-7 escalar (esquinas y lados), 8 girar. */
+  private hitTransform(p: Point): number | null {
+    const hs = transformHandles(bbox(this.points(this.sel)));
+    for (let i = 0; i < hs.length; i++) if (Math.hypot(hs[i]!.x - p.x, hs[i]!.y - p.y) < GRAB) return i;
+    return null;
+  }
+
+  /** Dónde se dibuja cada manija (se ve entera aunque la esquina esté en el borde). */
+  private handlePoints(r: Ref): Point[] {
+    const R = 26;
+    const clamp = (v: number, max: number) => Math.min(Math.max(v, R), max - R);
+    const pts = this.points(r);
+    return this.isQuad(r) ? pts.map((q) => ({ x: clamp(q.x, this.vw()), y: clamp(q.y, this.vh()) })) : pts;
+  }
+
+  // ─── Teclado ───
+
+  private onKey(e: KeyboardEvent): void {
+    const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
+    if (!this.editing) {
+      if (e.code === 'KeyC' && !typing && !e.ctrlKey && !e.metaKey && !e.repeat) this.cb.onEdit(true);
+      return;
+    }
+    if (typing) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.code === 'KeyZ') {
+      e.preventDefault();
+      if (e.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
+    if (ctrl && e.code === 'KeyY') {
+      e.preventDefault();
+      this.redo();
+      return;
+    }
+    if (ctrl && e.code === 'KeyT') {
+      e.preventDefault();
+      this.toggleMode();
+      return;
+    }
+    if (ctrl) return;
+    // Dibujando una forma libre: Enter la cierra, Retroceso borra el último punto, Esc la deja.
+    if (this.draft) {
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        this.closeDraft();
+      } else if (e.code === 'Backspace') {
+        e.preventDefault();
+        this.draft.pop();
+        if (!this.draft.length) this.draft = null;
+        this.render();
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        this.draft = null;
+        this.render();
+      }
+      return;
+    }
+    const key = e.code;
+    const toolKey = TOOLS.find((t) => `Key${t.key}` === key);
+    if (toolKey) {
+      e.preventDefault();
+      this.pickTool(toolKey.id);
+      return;
+    }
+    if (key === 'Enter') {
+      e.preventDefault();
+      this.save();
+    } else if (key === 'Escape') {
+      e.preventDefault();
+      if (this.tool !== 'mover') this.pickTool('mover');
+      else this.discard();
+    } else if (key === 'KeyC') {
+      e.preventDefault();
+      this.save();
+    } else if (key === 'KeyQ') {
+      this.toggleMode();
+    } else if (key === 'KeyH') {
+      this.panelsHidden = !this.panelsHidden;
+      this.render();
+    } else if (key === 'KeyG') {
+      this.cb.onPattern(!this.output.current.pattern);
+    } else if (key === 'KeyP') {
+      this.cycleSelection(e.shiftKey ? -1 : 1);
+    } else if (key === 'Tab') {
+      e.preventDefault();
+      const n = this.points(this.sel).length;
+      this.selPoint = (this.selPoint + (e.shiftKey ? n - 1 : 1)) % n;
+      this.render();
+    } else if (key.startsWith('Digit') && +e.key >= 1 && +e.key <= 9) {
+      const i = +e.key - 1;
+      if (i < this.points(this.sel).length) {
+        this.selPoint = i;
+        this.render();
+      }
+    } else if (key.startsWith('Arrow')) {
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 1;
+      const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
+      const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
+      this.nudge(dx, dy, e.altKey || this.mode === 'transformar');
+    } else if (key === 'KeyR') {
+      this.resetSelected();
+    } else if (key === 'Delete') {
+      e.preventDefault();
+      this.remove();
+    } else if (key === 'Backspace') {
+      e.preventDefault();
+      // Lo elegido se borra; con la pared elegida, la última zona tapada (como antes).
+      if (this.sel.kind !== 'pared') this.remove();
+      else if (this.L.masks.length) this.remove({ kind: 'tapar', i: this.L.masks.length - 1 });
+    } else if (key === 'KeyF') {
+      this.output.setPhoto(null);
+    }
+  }
+
+  /** Flechas: mueven el punto elegido (o la forma entera en "transformar" o con Alt). */
+  private nudge(dx: number, dy: number, whole: boolean): void {
+    const pts = this.points(this.sel);
+    if (whole && !this.isQuad(this.sel)) this.setPoints(this.sel, pts.map((q) => ({ x: q.x + dx, y: q.y + dy })));
+    else {
+      const q = pts[this.selPoint];
+      if (!q) return;
+      pts[this.selPoint] = { x: q.x + dx, y: q.y + dy };
+      this.setPoints(this.sel, pts);
+    }
+    const now = performance.now();
+    this.commit(now - this.lastNudge < 800 && this.undoStack.length > 0);
+    this.lastNudge = now;
+  }
+
+  private cycleSelection(dir: number): void {
+    const all = this.refs();
+    const at = all.findIndex((r) => sameRef(r, this.sel));
+    this.sel = all[(at + dir + all.length) % all.length]!;
+    this.selPoint = 0;
+    this.render();
+  }
+
+  private toggleMode(): void {
+    if (this.isQuad(this.sel)) return this.flash('Las pantallas se ajustan por sus 4 esquinas');
+    this.mode = this.mode === 'puntos' ? 'transformar' : 'puntos';
+    this.render();
+  }
+
+  private pickTool(id: Tool | 'pantalla'): void {
+    this.draft = null;
+    if (id === 'pantalla') {
+      this.tool = 'mover';
+      this.addFace();
+      return;
+    }
+    this.tool = id;
+    this.render();
+  }
+
+  // ─── Barra y capas ───
+
+  private onBarClick(e: MouseEvent): void {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act!;
+    if (act.startsWith('tool:')) this.pickTool(act.slice(5) as Tool | 'pantalla');
+    else if (act === 'undo') this.undo();
+    else if (act === 'redo') this.redo();
+    else if (act === 'mode') this.toggleMode();
+    else if (act === 'pattern') this.cb.onPattern(!this.output.current.pattern);
+    else if (act === 'hide') {
+      this.panelsHidden = !this.panelsHidden;
+      this.render();
+    } else if (act === 'save') this.save();
+    else if (act === 'discard') this.discard();
+  }
+
+  private onLayersClick(e: MouseEvent): void {
+    const t = e.target as HTMLElement;
+    const act = t.closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'm-new') return this.cb.onMontaje({ action: 'new' });
+    if (act === 'm-copy') return this.cb.onMontaje({ action: 'new', copy: true });
+    if (act === 'm-del') {
+      if (!this.confirmDelete) {
+        this.confirmDelete = true;
+        this.render();
+        setTimeout(() => {
+          this.confirmDelete = false;
+          if (this.editing) this.render();
+        }, 3000);
+        return;
+      }
+      this.confirmDelete = false;
+      return this.cb.onMontaje({ action: 'delete', id: this.output.current.montaje });
+    }
+    if (act === 'remove') return this.remove();
+    if (act === 'rename') return this.startRename(this.sel);
+    if (act === 'mode') return this.toggleMode();
+    if (act === 'reset') return this.resetSelected();
+    if (t.closest('input, select')) return;
+    const li = t.closest<HTMLElement>('[data-ref]');
+    if (li) {
+      this.sel = parseRef(li.dataset.ref!);
+      this.selPoint = 0;
+      this.render();
+    }
+  }
+
+  private onLayersChange(e: Event): void {
+    const t = e.target as HTMLInputElement | HTMLSelectElement;
+    if (t.name === 'montaje') this.cb.onMontaje({ action: 'select', id: t.value });
+    else if (t.name === 'montaje-name' && t.value.trim()) this.cb.onMontaje({ action: 'rename', id: this.output.current.montaje, name: t.value });
+    else if (t.name === 'role' && this.sel.kind === 'objeto' && this.L.objects[this.sel.i]) {
+      this.L.objects[this.sel.i]!.role = t.value as ObjectRole;
+      this.commit();
+    }
+  }
+
+  private onLayersKey(e: KeyboardEvent): void {
+    const t = e.target as HTMLInputElement;
+    if (t.name !== 'item-name') return;
+    e.stopPropagation();
+    if (e.key === 'Enter') this.finishRename(t.value);
+    else if (e.key === 'Escape') {
+      this.renaming = null;
+      this.render();
+    }
+  }
+
+  private startRename(r: Ref): void {
+    if (r.kind === 'pared' || r.kind === 'tapar') return;
+    this.sel = r;
+    this.renaming = r;
+    this.render();
+    const input = this.layers.querySelector<HTMLInputElement>('input[name="item-name"]');
+    input?.focus();
+    input?.select();
+    input?.addEventListener('blur', () => this.finishRename(input.value), { once: true });
+  }
+
+  private finishRename(value: string): void {
+    const r = this.renaming;
+    this.renaming = null;
+    const name = value.trim().slice(0, 24);
+    if (r && name) {
+      if (r.kind === 'cara' && this.L.faces[r.i]) this.L.faces[r.i]!.name = name;
+      if (r.kind === 'objeto' && this.L.objects[r.i]) this.L.objects[r.i]!.name = name;
+      this.commit();
+    } else this.render();
+  }
+
+  // ─── Mando ───
+
+  /** Un botón del mando mientras se calibra. Devuelve true (el mando es del editor). */
+  onPad(button: PadButton, pressed: boolean): boolean {
+    if (!this.editing) return false;
+    if (pressed) this.padHeld.add(button);
+    else this.padHeld.delete(button);
+    if (!this.padOn) {
+      this.padOn = true;
+      this.render();
+    }
+    const dir = button === 'up' || button === 'down' || button === 'left' || button === 'right';
+    if (dir) {
+      if (pressed) this.startPadLoop();
+      return true;
+    }
+    if (button === 'a') {
+      if (pressed && !this.padDown) {
+        this.padDown = true;
+        this.down({ ...this.padCursor });
+      } else if (!pressed && this.padDown) {
+        this.padDown = false;
+        this.up({ ...this.padCursor });
+      }
+      return true;
+    }
+    if (!pressed) return true;
+    if (button === 'b') {
+      if (this.draft) this.draft = null;
+      else if (this.tool !== 'mover') this.tool = 'mover';
+      this.render();
+    } else if (button === 'x') {
+      if (this.draft) this.closeDraft();
+      else {
+        const pts = this.points(this.sel);
+        this.selPoint = (this.selPoint + 1) % pts.length;
+        this.padCursor = { ...pts[this.selPoint]! };
+        this.render();
+      }
+    } else if (button === 'y') {
+      const order: (Tool | 'pantalla')[] = ['mover', 'objeto-rect', 'objeto-libre', 'tapar-rect', 'tapar-libre'];
+      this.pickTool(order[(order.indexOf(this.tool) + 1) % order.length]!);
+    } else if (button === 'lb' || button === 'rb') {
+      this.cycleSelection(button === 'rb' ? 1 : -1);
+      const pts = this.points(this.sel);
+      const c = centroid(pts);
+      this.padCursor = this.isQuad(this.sel) ? { ...pts[0]! } : c;
+      this.render();
+    } else if (button === 'start') this.save();
+    else if (button === 'select') this.discard();
+    return true;
+  }
+
+  private startPadLoop(): void {
+    if (this.padRaf) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const h = this.padHeld;
+      const dx = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0);
+      const dy = (h.has('down') ? 1 : 0) - (h.has('up') ? 1 : 0);
+      if (!dx && !dy) {
+        this.padRaf = 0;
+        this.padSpeed = 0;
+        return;
+      }
+      // Acelera mientras se mantiene; LT = fino (preciso), RT = rápido.
+      this.padSpeed = Math.min(900, this.padSpeed + 1400 * dt);
+      const base = h.has('lt') ? 40 : h.has('rt') ? 1600 : 60 + this.padSpeed;
+      const len = Math.hypot(dx, dy);
+      this.padCursor = {
+        x: Math.min(Math.max(this.padCursor.x + (dx / len) * base * dt, 0), this.vw()),
+        y: Math.min(Math.max(this.padCursor.y + (dy / len) * base * dt, 0), this.vh()),
+      };
+      this.move({ ...this.padCursor });
+      this.placeCursor();
+      this.padRaf = requestAnimationFrame(step);
+    };
+    this.padRaf = requestAnimationFrame(step);
+  }
+
+  private stopPadLoop(): void {
+    cancelAnimationFrame(this.padRaf);
+    this.padRaf = 0;
+    this.padHeld.clear();
+    this.padDown = false;
+  }
+
+  private placeCursor(): void {
+    this.cursor.hidden = !this.padOn;
+    this.cursor.style.transform = `translate(${this.padCursor.x}px, ${this.padCursor.y}px)`;
+  }
+
+  // ─── Dibujo ───
+
+  private flashTimer = 0;
+  private flashText = '';
+  private flash(text: string): void {
+    this.flashText = text;
+    clearTimeout(this.flashTimer);
+    this.flashTimer = window.setTimeout(() => {
+      this.flashText = '';
+      if (this.editing) this.renderHint();
+    }, 2600);
+    this.renderHint();
+  }
+
+  render(): void {
+    if (this.overlay.hidden) return;
+    this.overlay.classList.toggle('is-drawing', this.tool !== 'mover' || !!this.draft);
+    this.overlay.classList.toggle('panels-hidden', this.panelsHidden);
+    this.renderOutline();
+    this.renderHandles();
+    this.renderBar();
+    this.renderLayers();
+    this.renderHint();
+    this.placeCursor();
+  }
+
+  private renderOutline(extra = ''): void {
+    const vw = this.vw();
+    const vh = this.vh();
+    this.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    const pts = (ps: Point[]) => ps.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const parts: string[] = [];
+    // Pantallas primero (pared y caras, en orden), después objetos y lo tapado.
+    for (const r of this.refs()) {
+      const ps = this.points(r);
+      if (ps.length < 3) continue;
+      const cur = sameRef(r, this.sel);
+      const c = centroid(ps);
+      let style = '';
+      let cls = 'plane';
+      if (r.kind === 'objeto') {
+        cls = 'obj';
+        style = ` style="--c:${ROLE_COLOR[this.L.objects[r.i]!.role]}"`;
+      } else if (r.kind === 'tapar') cls = 'cover';
+      parts.push(`<polygon class="${cls}${cur ? ' is-current' : ''}"${style} points="${pts(ps)}"/>`);
+      parts.push(`<text class="plane-name${cur ? ' is-current' : ''}" x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}">${escapeXml(this.name(r))}</text>`);
+    }
+    // Caja de transformar.
+    if (this.mode === 'transformar' && !this.isQuad(this.sel)) {
+      const b = bbox(this.points(this.sel));
+      parts.push(`<rect class="ce-box" x="${b.x1}" y="${b.y1}" width="${b.x2 - b.x1}" height="${b.y2 - b.y1}"/>`);
+      const hs = transformHandles(b);
+      parts.push(`<line class="ce-box" x1="${(b.x1 + b.x2) / 2}" y1="${b.y1}" x2="${hs[8]!.x}" y2="${hs[8]!.y}"/>`);
+      hs.forEach((h, i) => parts.push(i === 8 ? `<circle class="ce-rot" cx="${h.x}" cy="${h.y}" r="10"/>` : `<rect class="ce-knob" x="${h.x - 8}" y="${h.y - 8}" width="16" height="16"/>`));
+    }
+    this.svg.innerHTML = parts.join('') + extra;
+  }
+
+  /** Forma o rectángulo que se está dibujando. */
+  private renderDraft(hover?: Point): void {
+    const d = this.drag;
+    let extra = '';
+    if (d?.type === 'rect') {
+      const b = { x1: Math.min(d.start.x, d.now.x), y1: Math.min(d.start.y, d.now.y), x2: Math.max(d.start.x, d.now.x), y2: Math.max(d.start.y, d.now.y) };
+      extra = `<rect class="ce-draft${d.tool === 'tapar-rect' ? ' is-cover' : ''}" x="${b.x1}" y="${b.y1}" width="${b.x2 - b.x1}" height="${b.y2 - b.y1}"/>`;
+    } else if (this.draft) {
+      const ps = hover ? [...this.draft, hover] : this.draft;
+      extra = `<polyline class="ce-draft${this.tool === 'tapar-libre' ? ' is-cover' : ''}" points="${ps.map((p) => `${p.x},${p.y}`).join(' ')}"/>`;
+      extra += this.draft.map((p, i) => `<circle class="ce-dot${i === 0 && this.draft!.length >= 3 ? ' is-first' : ''}" cx="${p.x}" cy="${p.y}" r="${i === 0 ? 10 : 7}"/>`).join('');
+    }
+    this.renderOutline(extra);
+  }
+
+  private renderHandles(): void {
+    if (this.draft || this.drag?.type === 'rect') this.renderDraft();
+    // Manijas: las esquinas de todas las pantallas y los puntos de lo elegido (en modo puntos).
+    const list: { ref: Ref; idx: number; p: Point }[] = [];
+    for (const r of this.refs()) {
+      if (!this.isQuad(r) && !(sameRef(r, this.sel) && this.mode === 'puntos')) continue;
+      this.handlePoints(r).forEach((p, idx) => list.push({ ref: r, idx, p }));
+    }
+    while (this.handles.length < list.length) {
+      const h = document.createElement('button');
+      h.type = 'button';
+      h.className = 'calib-handle';
+      h.tabIndex = -1;
+      this.handles.push(h);
+      this.handlesHost.append(h);
+    }
+    while (this.handles.length > list.length) this.handles.pop()!.remove();
+    list.forEach(({ ref, idx, p }, k) => {
+      const h = this.handles[k]!;
+      const cur = sameRef(ref, this.sel);
+      h.dataset.ref = `${ref.kind}:${ref.i}`;
+      h.dataset.idx = String(idx);
+      h.className = `calib-handle is-${ref.kind}${cur ? ' is-current' : ''}${cur && idx === this.selPoint ? ' is-selected' : ''}`;
+      if (ref.kind === 'pared') {
+        h.textContent = String(idx + 1);
+        h.setAttribute('aria-label', `Esquina ${idx + 1}, ${CORNER_NAMES[idx]}`);
+      } else if (ref.kind === 'cara') {
+        const name = this.L.faces[ref.i]?.name ?? `Cara ${ref.i + 1}`;
+        h.textContent = `${letter(ref.i + 1)}${idx + 1}`;
+        h.setAttribute('aria-label', `${name}, esquina ${idx + 1}, ${CORNER_NAMES[idx]}`);
+      } else {
+        h.textContent = '';
+        h.setAttribute('aria-label', `${this.name(ref)}, punto ${idx + 1}`);
+      }
+      h.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    });
+  }
+
+  private renderBar(): void {
+    const t = this.tool;
+    const tools = TOOLS.map(
+      (x) =>
+        `<button type="button" data-act="tool:${x.id}" class="ce-btn${x.id === t ? ' is-on' : ''}" title="${x.title} (${x.key})" aria-pressed="${x.id === t}">${x.label}<kbd>${x.key}</kbd></button>`,
+    ).join('');
+    const canMode = !this.isQuad(this.sel);
+    this.bar.innerHTML = `
+      <div class="ce-group">${tools}</div>
+      <div class="ce-group">
+        <button type="button" data-act="undo" class="ce-btn" ${this.undoStack.length ? '' : 'disabled'} title="Deshacer (Ctrl+Z)">Deshacer</button>
+        <button type="button" data-act="redo" class="ce-btn" ${this.redoStack.length ? '' : 'disabled'} title="Rehacer (Ctrl+Y)">Rehacer</button>
+        <button type="button" data-act="mode" class="ce-btn${this.mode === 'transformar' ? ' is-on' : ''}" ${canMode ? '' : 'disabled'} title="Puntos o transformar (Q)">${this.mode === 'transformar' ? 'Transformar' : 'Puntos'}<kbd>Q</kbd></button>
+        <button type="button" data-act="pattern" class="ce-btn${this.output.current.pattern ? ' is-on' : ''}" title="Patrón de prueba (G)">Patrón<kbd>G</kbd></button>
+        <button type="button" data-act="hide" class="ce-btn" title="Esconder los paneles para ver la pared (H)">${this.panelsHidden ? 'Paneles' : 'Esconder'}<kbd>H</kbd></button>
+      </div>
+      <div class="ce-group">
+        <button type="button" data-act="discard" class="ce-btn" data-testid="calib-discard" title="Deja todo como estaba al entrar (Esc)">Salir sin guardar<kbd>Esc</kbd></button>
+        <button type="button" data-act="save" class="ce-btn ce-main" data-testid="calib-save" title="Guardar y salir (Enter)">Guardar<kbd>Enter</kbd></button>
+      </div>`;
+  }
+
+  private renderLayers(): void {
+    const st = this.output.current;
+    const montajes = st.montajes.length ? st.montajes : [{ id: st.montaje, name: 'Montaje 1' }];
+    const current = montajes.find((m) => m.id === st.montaje);
+    const icon = (r: Ref) => {
+      if (r.kind === 'objeto') return `<i class="ce-chip" style="--c:${ROLE_COLOR[this.L.objects[r.i]!.role]}"></i>`;
+      if (r.kind === 'tapar') return '<i class="ce-chip is-cover"></i>';
+      return '<i class="ce-chip is-screen"></i>';
+    };
+    const kindName = (r: Ref) =>
+      r.kind === 'objeto' ? OBJECT_ROLE_NAME[this.L.objects[r.i]!.role] : r.kind === 'tapar' ? 'Tapar' : 'Pantalla';
+    const rows = this.refs()
+      .map((r) => {
+        const cur = sameRef(r, this.sel);
+        const label =
+          this.renaming && sameRef(this.renaming, r)
+            ? `<input name="item-name" maxlength="24" value="${escapeXml(r.kind === 'cara' ? (this.L.faces[r.i]?.name ?? '') : this.name(r))}" aria-label="Nombre">`
+            : `<span>${escapeXml(this.name(r))}</span>`;
+        return `<li data-ref="${r.kind}:${r.i}" class="${cur ? 'is-sel' : ''}">${icon(r)}${label}<small>${kindName(r)}</small></li>`;
+      })
+      .join('');
+    const sel = this.sel;
+    let props = '';
+    if (sel.kind === 'objeto' && this.L.objects[sel.i]) {
+      const o = this.L.objects[sel.i]!;
+      props = `<label class="ce-field">Para los juegos es
+        <select name="role">${OBJECT_ROLES.map((r) => `<option value="${r}"${r === o.role ? ' selected' : ''}>${OBJECT_ROLE_NAME[r]}</option>`).join('')}</select></label>`;
+    }
+    const actions =
+      sel.kind === 'pared'
+        ? '<button type="button" data-act="reset" class="ce-btn">Volver a cero<kbd>R</kbd></button>'
+        : `${sel.kind !== 'tapar' ? '<button type="button" data-act="rename" class="ce-btn">Renombrar</button>' : ''}
+           ${sel.kind === 'cara' ? '<button type="button" data-act="reset" class="ce-btn">Al centro<kbd>R</kbd></button>' : ''}
+           <button type="button" data-act="remove" class="ce-btn ce-danger">Borrar<kbd>Supr</kbd></button>`;
+    this.layers.innerHTML = `
+      <div class="ce-montaje">
+        <label class="ce-field">Montaje
+          <select name="montaje" data-testid="calib-montaje">${montajes.map((m) => `<option value="${escapeXml(m.id)}"${m.id === st.montaje ? ' selected' : ''}>${escapeXml(m.name)}</option>`).join('')}</select>
+        </label>
+        <input name="montaje-name" maxlength="32" value="${escapeXml(current?.name ?? '')}" aria-label="Nombre del montaje">
+        <div class="ce-row">
+          <button type="button" data-act="m-new" class="ce-btn" title="Montaje vacío">Nuevo</button>
+          <button type="button" data-act="m-copy" class="ce-btn" title="Copia de este montaje">Duplicar</button>
+          <button type="button" data-act="m-del" class="ce-btn ce-danger" ${montajes.length > 1 ? '' : 'disabled'}>${this.confirmDelete ? '¿Seguro?' : 'Borrar'}</button>
+        </div>
+      </div>
+      <p class="ce-title">Superficies</p>
+      <ul class="ce-list">${rows}</ul>
+      <div class="ce-props">${props}<div class="ce-row">${actions}</div></div>`;
+  }
+
+  private renderHint(): void {
+    if (this.overlay.hidden) return;
+    let text: string;
+    if (this.flashText) text = this.flashText;
+    else if (this.draft) text = 'Clic en cada punto · clic en el primero, doble clic o Enter para cerrar · Retroceso borra un punto · Esc la deja';
+    else if (this.tool === 'objeto-rect' || this.tool === 'tapar-rect') text = 'Arrastra sobre la pared para dibujar el rectángulo · Esc: volver a Mover';
+    else if (this.tool === 'objeto-libre' || this.tool === 'tapar-libre') text = 'Clic en el primer punto de la forma';
+    else if (this.isQuad(this.sel)) text = `${this.name(this.sel)}: arrastra cada esquina hasta el borde real · flechas: ajuste fino (Shift ×10) · Tab: otra esquina · P: otra superficie`;
+    else if (this.mode === 'transformar') text = 'Transformar: arrastra por dentro para mover, las manijas para escalar, el círculo para girar · Q: puntos';
+    else text = 'Puntos: arrastra cada punto · por dentro mueve la forma · Q: transformar · Supr: borrar';
+    if (this.padOn && !this.flashText) text += ' · Mando: A agarra · X otro punto · Y herramienta · LB/RB superficie · LT fino · Start guarda';
+    this.hint.textContent = text;
+  }
+}
+
+// ─── Geometría ───
+
+const round = (n: number) => Math.round(n * 1e5) / 1e5;
+
+function parseRef(s: string): Ref {
+  const [kind, i] = s.split(':');
+  return { kind: kind as Kind, i: Number(i) };
+}
+
+function bbox(pts: Point[]): Box {
+  return {
+    x1: Math.min(...pts.map((p) => p.x)),
+    y1: Math.min(...pts.map((p) => p.y)),
+    x2: Math.max(...pts.map((p) => p.x)),
+    y2: Math.max(...pts.map((p) => p.y)),
+  };
+}
+
+function centroid(pts: Point[]): Point {
+  return { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
+}
+
+/** Manijas de la caja: 0-3 esquinas (horario desde arriba-izq), 4-7 lados (arriba, der, abajo, izq), 8 girar. */
+function transformHandles(b: Box): Point[] {
+  const mx = (b.x1 + b.x2) / 2;
+  const my = (b.y1 + b.y2) / 2;
+  return [
+    { x: b.x1, y: b.y1 },
+    { x: b.x2, y: b.y1 },
+    { x: b.x2, y: b.y2 },
+    { x: b.x1, y: b.y2 },
+    { x: mx, y: b.y1 },
+    { x: b.x2, y: my },
+    { x: mx, y: b.y2 },
+    { x: b.x1, y: my },
+    { x: mx, y: b.y1 - 40 },
+  ];
+}
+
+/** Escala los puntos llevando la manija `h` hasta `p` (el lado o la esquina opuesta queda quieta). */
+function scaleBox(orig: Point[], b: Box, h: number, p: Point): Point[] {
+  const moveX1 = h === 0 || h === 3 || h === 7;
+  const moveX2 = h === 1 || h === 2 || h === 5;
+  const moveY1 = h === 0 || h === 1 || h === 4;
+  const moveY2 = h === 2 || h === 3 || h === 6;
+  const nb = { ...b };
+  if (moveX1) nb.x1 = Math.min(p.x, b.x2 - 8);
+  if (moveX2) nb.x2 = Math.max(p.x, b.x1 + 8);
+  if (moveY1) nb.y1 = Math.min(p.y, b.y2 - 8);
+  if (moveY2) nb.y2 = Math.max(p.y, b.y1 + 8);
+  const sx = (nb.x2 - nb.x1) / Math.max(1, b.x2 - b.x1);
+  const sy = (nb.y2 - nb.y1) / Math.max(1, b.y2 - b.y1);
+  return orig.map((q) => ({ x: nb.x1 + (q.x - b.x1) * sx, y: nb.y1 + (q.y - b.y1) * sy }));
+}
+
+/** ¿El punto está dentro del polígono? (regla par-impar) */
+function inside(poly: Point[], p: Point): boolean {
+  let ok = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]!;
+    const b = poly[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) ok = !ok;
+  }
+  return ok;
+}
+
+/** Dónde aparece una cara nueva: en el centro, corrida un poco por cada cara que ya haya. */
+function defaultFace(n: number): NormQuad {
+  const x0 = 0.35 + 0.04 * n;
+  const y0 = 0.3 + 0.04 * n;
+  return [
+    { x: x0, y: y0 },
+    { x: x0 + 0.3, y: y0 },
+    { x: x0 + 0.3, y: y0 + 0.4 },
+    { x: x0, y: y0 + 0.4 },
+  ];
+}
