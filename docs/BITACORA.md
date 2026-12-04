@@ -1301,10 +1301,10 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Cloudflare Pages construye la landing desde el fork `rastermamut-del/RASTER` (no desde `origin`). Había publicado el commit `5f7123f`, anterior a todas las animaciones: por eso el dueño la veía quieta.
 - Se agregó el remoto `fork` en git. Desde ahora, cada `git push` a `origin` va seguido de `git push fork main`, para que Cloudflare publique solo.
 **Qué se probó y cómo salió:**
-- El fork ya estaba en `dfefa0b`; este commit es el primero que se sube directo a los dos.
+- El fork ya estaba en `dfefa0b` (el dueño lo sincronizó), pero Cloudflare no lo había vuelto a construir. `git push fork main` falló con "permission denied": la cuenta de origin tiene una invitación de colaborador al fork sin aceptar.
 **Problemas o cosas raras:**
 - Ninguno.
 **Decisiones tomadas:**
 - Subir siempre a los dos remotos.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
-- **Pendiente del usuario:** ver en Cloudflare que aparezca un despliegue nuevo de este commit y recargar `raster-8p2.pages.dev` con Ctrl+F5.
+- **Pendiente del usuario:** aceptar la invitación al fork (correo de GitHub) para que se suba solo, o conectar Cloudflare directo a `jjacobolalvarez34-rgb/RASTER`. Mientras tanto, "Sync fork" en GitHub después de cada cambio. Ver que aparezca el despliegue nuevo y recargar con Ctrl+F5.
