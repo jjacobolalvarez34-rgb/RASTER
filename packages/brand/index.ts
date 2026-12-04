@@ -75,3 +75,5 @@ export function playIntro({ holdMs = 700 }: { holdMs?: number } = {}): Promise<v
     document.body.append(overlay);
   });
 }
+
+export { startBackdrop, type Backdrop } from './backdrop.ts';

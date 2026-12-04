@@ -1,0 +1,758 @@
+/* Sitio de RASTER: el muro de LED de la pantalla, en la web.
+   Colores y fuentes salen solo de la marca (docs/marca/tokens.css), con las fuentes locales. */
+@import '../../docs/marca/tokens.css';
+
+:root {
+  color-scheme: dark;
+  --pad: max(5vw, 18px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  background: var(--raster-black);
+}
+
+body {
+  margin: 0;
+  color: var(--raster-white);
+  font: 17px/1.6 var(--raster-font-mono);
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--raster-green);
+  outline-offset: 3px;
+}
+
+/* ─── Muro de LED (fondo fijo de toda la página) ─── */
+.wall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--raster-black);
+}
+
+.wall-dither {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  opacity: 0.55;
+}
+
+/* La rejilla negra entre LED: 90 filas a lo alto de la ventana. */
+.wall-leds {
+  position: absolute;
+  inset: 0;
+  --cell: calc(100vh / 90);
+  background:
+    linear-gradient(var(--raster-black) 0 22%, transparent 22%) 0 0 / 100% var(--cell),
+    linear-gradient(90deg, var(--raster-black) 0 22%, transparent 22%) 0 0 / var(--cell) 100%;
+}
+
+.wall-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14vh;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.05) 85%, rgb(255 255 255 / 0.16));
+  will-change: transform;
+}
+
+.wall-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(0 0 0 / 0.75) 100%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.55));
+}
+
+/* ─── Barra de arriba ─── */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px var(--pad);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.6));
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--raster-line);
+}
+
+.top-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 900 20px var(--raster-font-display);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.5vw, 32px);
+  font-size: 15px;
+}
+
+.top-nav a {
+  text-decoration: none;
+  color: var(--raster-gray);
+}
+
+.top-nav a:hover {
+  color: var(--raster-white);
+}
+
+.top-nav .top-cta {
+  color: var(--raster-black);
+  background: var(--raster-red);
+  padding: 8px 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .top-nav a:not(.top-cta) {
+    display: none;
+  }
+}
+
+/* ─── Botones de arcade ─── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  font: 700 16px var(--raster-font-mono);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: var(--raster-white);
+  background: rgb(0 0 0 / 0.6);
+  border: 2px solid var(--raster-white);
+  box-shadow: 0 6px 0 rgb(242 242 242 / 0.25);
+  cursor: pointer;
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+}
+
+.btn:active {
+  transform: translateY(6px);
+  box-shadow: none;
+}
+
+.btn-red {
+  color: var(--raster-black);
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  box-shadow: 0 6px 0 #8a0f2b;
+}
+
+.btn-big {
+  min-height: 64px;
+  padding: 0 40px;
+  font-size: 20px;
+}
+
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+  transform: none;
+}
+
+/* ─── Portada ─── */
+.hero {
+  position: relative;
+  min-height: calc(100svh - 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vh, 30px);
+  padding: 48px var(--pad) 80px;
+  text-align: center;
+}
+
+.hero::before {
+  /* Sombra detrás del logo para leerlo sobre el muro. */
+  content: '';
+  position: absolute;
+  inset: 10% 5%;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.85), transparent 70%);
+}
+
+.hero-logo {
+  width: min(820px, 88vw);
+  height: auto;
+  mix-blend-mode: screen;
+}
+
+.hero-title {
+  font-size: clamp(34px, 6.4vw, 92px);
+}
+
+.hero-lead {
+  max-width: 46ch;
+  font-size: clamp(17px, 1.6vw, 21px);
+  color: var(--raster-white);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.hero-note {
+  font-size: 14px;
+  color: var(--raster-gray);
+  letter-spacing: 0.06em;
+}
+
+.hero-down {
+  position: absolute;
+  bottom: 20px;
+  font-size: 28px;
+  text-decoration: none;
+  color: var(--raster-gray);
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+/* Marcas de registro del proyector en las esquinas de la portada. */
+.marks i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2px solid rgb(242 242 242 / 0.28);
+  border-radius: 50%;
+}
+
+.marks i::before,
+.marks i::after {
+  content: '';
+  position: absolute;
+  background: rgb(242 242 242 / 0.28);
+}
+
+.marks i::before {
+  left: 50%;
+  top: -8px;
+  bottom: -8px;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.marks i::after {
+  top: 50%;
+  left: -8px;
+  right: -8px;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.marks i:nth-child(1) {
+  top: 24px;
+  left: 24px;
+}
+
+.marks i:nth-child(2) {
+  top: 24px;
+  right: 24px;
+}
+
+.marks i:nth-child(3) {
+  bottom: 24px;
+  left: 24px;
+}
+
+.marks i:nth-child(4) {
+  bottom: 24px;
+  right: 24px;
+}
+
+/* Título con separación de color (rojo y azul) que salta de vez en cuando. */
+.rgb-split {
+  position: relative;
+  display: inline-block;
+  text-shadow:
+    -0.035em 0 rgb(255 45 85 / 0.85),
+    0.035em 0 rgb(46 107 255 / 0.85);
+  animation: glitch 5.5s steps(1, end) infinite;
+}
+
+@keyframes glitch {
+  0%,
+  91%,
+  100% {
+    transform: none;
+  }
+  92% {
+    transform: translateX(3px) skewX(-8deg);
+    text-shadow:
+      0.09em 0 rgb(46 107 255 / 0.9),
+      -0.07em 0 rgb(255 45 85 / 0.9);
+  }
+  94% {
+    transform: translateX(-2px);
+  }
+}
+
+/* ─── Bandas (secciones) ─── */
+.band {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto clamp(40px, 7vw, 96px);
+  padding: clamp(32px, 5vw, 64px) clamp(20px, 4vw, 56px);
+  background: rgb(5 5 6 / 0.86);
+  border: 1px solid var(--raster-line);
+}
+
+/* Esquinas de visor (HUD). */
+.band::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  --c: var(--raster-red);
+  --s: 22px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--s) 3px,
+    linear-gradient(var(--c), var(--c)) top left / 3px var(--s),
+    linear-gradient(var(--c), var(--c)) top right / var(--s) 3px,
+    linear-gradient(var(--c), var(--c)) top right / 3px var(--s),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--s) 3px,
+    linear-gradient(var(--c), var(--c)) bottom left / 3px var(--s),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--s) 3px,
+    linear-gradient(var(--c), var(--c)) bottom right / 3px var(--s);
+  background-repeat: no-repeat;
+}
+
+@media (min-width: 1300px) {
+  .band {
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 1300px) {
+  .band {
+    margin-inline: var(--pad);
+  }
+}
+
+.kicker {
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--raster-red);
+  margin-bottom: 14px;
+}
+
+.band h2 {
+  font-size: clamp(28px, 4.4vw, 60px);
+  margin-bottom: clamp(24px, 4vw, 44px);
+}
+
+.band h3 {
+  font-size: clamp(20px, 2vw, 26px);
+  margin-bottom: 10px;
+}
+
+/* ─── "Se proyecta": un haz dibuja la sección de arriba abajo al entrar en pantalla ─── */
+/* Invisibles (no recortadas: si no, el navegador cree que no están en pantalla y nunca se
+   encienden). El recorte va solo en la animación. */
+.proj {
+  opacity: 0;
+}
+
+.proj.is-on {
+  opacity: 1;
+  animation: project 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.proj::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 0;
+  height: 3px;
+  background: var(--raster-white);
+  box-shadow:
+    0 0 18px 4px rgb(255 45 85 / 0.7),
+    0 0 40px 10px rgb(46 107 255 / 0.35);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.proj.is-on::after {
+  animation: beam 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes project {
+  from {
+    clip-path: inset(0 0 100% 0);
+    filter: brightness(2.2) saturate(0.4);
+  }
+  70% {
+    filter: brightness(1.15);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    filter: none;
+  }
+}
+
+@keyframes beam {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proj,
+  .proj.is-on {
+    opacity: 1;
+    animation: none;
+  }
+
+  .proj::after,
+  .rgb-split,
+  .hero-down {
+    animation: none;
+  }
+}
+
+/* ─── Pasos ─── */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 28px;
+}
+
+.steps li {
+  position: relative;
+  padding-top: 8px;
+}
+
+.step-n {
+  display: block;
+  font: 900 64px/1 var(--raster-font-display);
+  color: transparent;
+  -webkit-text-stroke: 2px var(--raster-red);
+  margin-bottom: 12px;
+}
+
+.steps p,
+.line p,
+.mode li,
+.plan li {
+  color: #c9c9c9;
+}
+
+/* ─── Líneas ─── */
+.lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.line {
+  --c: var(--raster-red);
+  padding: 26px;
+  border: 2px solid var(--raster-line);
+  border-top: 6px solid var(--c);
+  background: rgb(0 0 0 / 0.5);
+}
+
+.line-visual {
+  --c: var(--raster-blue);
+}
+
+.line-one {
+  --c: var(--raster-green);
+}
+
+.line-tag {
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: 13px;
+  color: var(--c);
+  margin-bottom: 12px;
+}
+
+.line-visual .line-tag {
+  color: var(--raster-blue-text);
+}
+
+.soon,
+.line p.soon {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 2px 10px;
+  font: 700 12px var(--raster-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--raster-black);
+  background: var(--raster-amber);
+  vertical-align: middle;
+}
+
+h3 .soon {
+  margin: 0 0 0 10px;
+}
+
+/* ─── Modos ─── */
+.modes,
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.mode,
+.plan {
+  padding: 28px;
+  border: 2px solid var(--raster-line);
+  background: rgb(0 0 0 / 0.5);
+}
+
+.mode ul,
+.plan ul {
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.mode li,
+.plan li {
+  position: relative;
+  padding: 6px 0 6px 22px;
+}
+
+.mode li::before,
+.plan li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.95em;
+  width: 9px;
+  height: 9px;
+  background: var(--raster-red);
+}
+
+/* ─── Para quién ─── */
+.who {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.who li {
+  font: 900 clamp(20px, 3vw, 34px) var(--raster-font-display);
+  padding: 10px 20px;
+  border: 2px solid var(--raster-line);
+}
+
+.who li:nth-child(3n + 1) {
+  color: var(--raster-red);
+}
+
+.who li:nth-child(3n + 2) {
+  color: var(--raster-blue-text);
+}
+
+.who li:nth-child(3n) {
+  color: var(--raster-green);
+}
+
+/* ─── Planes ─── */
+.plan-price {
+  font: 900 clamp(26px, 3vw, 38px) var(--raster-font-display);
+  margin: 6px 0 18px;
+}
+
+.plan-pro {
+  border-color: var(--raster-red);
+}
+
+/* ─── Cierre ─── */
+.closing {
+  text-align: center;
+  background: var(--raster-red);
+  color: var(--raster-black);
+  border: 0;
+}
+
+.closing::before {
+  --c: var(--raster-black);
+}
+
+.closing h2 {
+  margin-bottom: 14px;
+}
+
+.closing p {
+  font-size: 20px;
+  margin-bottom: 28px;
+}
+
+.closing .btn-red {
+  background: var(--raster-black);
+  color: var(--raster-white);
+  border-color: var(--raster-black);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.4);
+}
+
+/* ─── Pie ─── */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 28px var(--pad) 40px;
+  font-size: 14px;
+  color: var(--raster-gray);
+  background: rgb(0 0 0 / 0.85);
+  border-top: 1px solid var(--raster-line);
+}
+
+/* ─── Descargas ─── */
+.downloads-band {
+  margin-top: clamp(28px, 5vw, 64px);
+}
+
+.downloads-title {
+  font-size: clamp(32px, 5vw, 64px);
+  margin-bottom: 14px;
+}
+
+.downloads-lead {
+  max-width: 60ch;
+  color: #c9c9c9;
+  margin-bottom: 32px;
+}
+
+.downloads {
+  list-style: none;
+  margin: 0 0 44px;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.dl {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 22px;
+  border: 2px solid var(--raster-line);
+  background: rgb(0 0 0 / 0.55);
+}
+
+.dl-icon svg {
+  width: 44px;
+  height: 44px;
+  fill: var(--raster-white);
+}
+
+.dl-android .dl-icon svg {
+  fill: var(--raster-green);
+}
+
+.dl h3 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.dl p {
+  color: #c9c9c9;
+  font-size: 15px;
+}
+
+.dl .dl-file {
+  color: var(--raster-gray);
+  font-size: 13px;
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+@media (max-width: 640px) {
+  .dl {
+    grid-template-columns: 40px 1fr;
+  }
+
+  .dl .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+.howto h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  margin-bottom: 18px;
+}
+
+.howto ol {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 12px;
+  color: #c9c9c9;
+}
+
+.howto b {
+  color: var(--raster-white);
+}

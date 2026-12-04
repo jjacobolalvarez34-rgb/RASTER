@@ -18,11 +18,10 @@ import {
   type ServerToClientEvents,
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
-import { startBackdrop } from './scenes/backdrop.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
-import { glitchLogoUrl, playIntro } from '@raster/brand';
+import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
 const STAGE_W = 1920;

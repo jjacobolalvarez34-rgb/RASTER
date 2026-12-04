@@ -629,3 +629,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Landing lista para publicar (estilo muro de LED, página de descargas, dominio en una variable).
 - Instaladores de Windows con los modos. e2e completa con el equipo libre.
 - **Pendiente del usuario:** crear el correo del proyecto y el proyecto en Supabase, y seguir `supabase/LEEME.md`.
+
+## 2026-12-04 — Landing nueva lista para publicar
+**Etapa:** Producto y marca (D-018)
+**Qué se hizo:**
+- `apps/landing`: sitio estático con Vite (portada + `descargas/`). Fondo vivo con el mismo muro de LED de la pantalla (se movió `backdrop.ts` a `packages/brand`, ahora lo comparten la pantalla y la web). Cada sección "se proyecta" al bajar: un haz la dibuja de arriba abajo. Secciones: portada, cómo funciona, las tres líneas, dos modos, para quién, planes (gratis sin internet / Pro próximamente) y cierre con "Quiero una demo".
+- Página de descargas: Windows (instalador, portable) y Android (celular, proyector, universal) con tamaño, y los pasos de la primera noche. Al compilar copia los instaladores de `dist/desktop` y `dist/android`. Desde un Android salen primero los APK.
+- Configuración en una sola variable cada una: `VITE_SITE_URL` (metadatos, nada inventado si falta) y `VITE_CONTACT_URL` (sin ella el botón final dice "Muy pronto"). Imagen para compartir `public/compartir.png` (de la portada). Cómo publicar: `apps/landing/LEEME.md`.
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde; la landing compila (`dist/landing`, con los 5 instaladores copiados).
+- Capturas en escritorio (1440×900) y celular (390×844): sin errores en la consola; las 6 secciones se proyectan al bajar.
+**Problemas o cosas raras:**
+- Las secciones no se encendían: Chrome tiene en cuenta el `clip-path` al ver si algo está en pantalla, y empezaban recortadas del todo. Ahora empiezan invisibles (opacidad) y el recorte va solo en la animación.
+**Decisiones tomadas:**
+- La web va en `apps/landing` (antes era un HTML suelto en `docs/producto/landing/`, que queda como referencia).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Recompilar los instaladores de Windows con los modos y volver a compilar la landing para que los lleve.
+- e2e completa con el equipo libre (latencia).
+- **Pendiente del usuario:** el dominio y el contacto para "Quiero una demo"; mirar la web (`pnpm --filter @raster/landing dev:web`, http://localhost:5180/) y decir si gusta.

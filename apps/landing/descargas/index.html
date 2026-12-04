@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Descargar RASTER</title>
+    <meta name="description" content="Descarga RASTER para Windows y Android. Gratis y sin internet: pantalla, control y panel en tu red local.">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="Descargar RASTER">
+    <meta property="og:description" content="Windows y Android. Gratis y sin internet.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body class="page-downloads">
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="../" aria-label="RASTER, inicio">
+        <img src="../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="../#como">Cómo funciona</a>
+        <a href="../#planes">Planes</a>
+      </nav>
+    </header>
+
+    <main class="band downloads-band">
+      <p class="kicker">Versión <span id="version">0.1.0</span></p>
+      <h1 class="downloads-title">Descargar RASTER</h1>
+      <p class="downloads-lead">Gratis y sin internet. Instálalo en el aparato que va al proyector; los jugadores solo escanean el QR.</p>
+
+      <ul class="downloads" id="downloads" aria-label="Descargas"></ul>
+
+      <section class="howto" aria-labelledby="howto-title">
+        <h2 id="howto-title">Antes de la primera noche</h2>
+        <ol>
+          <li><b>Misma red.</b> El aparato de RASTER y los celulares de los jugadores van en el mismo wifi (o en la zona wifi que comparta el celular de RASTER).</li>
+          <li><b>Windows avisa.</b> La primera vez puede decir "Windows protegió su PC": toca "Más información" y "Ejecutar de todas formas". Y deja pasar a RASTER en el firewall de redes privadas.</li>
+          <li><b>Android avisa.</b> Para instalar el archivo APK, permite "instalar apps de origen desconocido" al navegador o a la app de archivos.</li>
+          <li><b>Al proyector.</b> Con un computador, la pared sale sola en la segunda pantalla y el panel queda en la tuya. Con un celular, conéctalo al televisor o proyector por cable.</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="../">Inicio</a></p>
+    </footer>
+
+    <script type="module" src="../site.ts"></script>
+  </body>
+</html>

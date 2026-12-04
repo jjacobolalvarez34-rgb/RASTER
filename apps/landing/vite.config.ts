@@ -1,0 +1,98 @@
+// Sitio web de RASTER (D-018): estático, se compila y se sube tal cual a cualquier hosting.
+//
+//   pnpm --filter @raster/landing build   →   dist/landing/
+//
+// Configuración (en apps/landing/.env, ver .env.example):
+//   VITE_SITE_URL     dirección del sitio (metadatos y al compartir). Vacía: no se inventa.
+//   VITE_CONTACT_URL  a dónde lleva "Quiero una demo". Vacía: el botón dice "Muy pronto".
+//
+// Descargas: si existen los instaladores en dist/desktop y dist/android, se copian a
+// dist/landing/descargas/archivos/ y la página de descargas los lista con su tamaño.
+
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '..', '..');
+const outDir = join(root, 'dist', 'landing');
+const version = (JSON.parse(readFileSync(join(root, 'apps', 'desktop', 'package.json'), 'utf8')) as { version: string }).version;
+
+export interface DownloadItem {
+  id: string;
+  platform: 'windows' | 'android';
+  title: string;
+  detail: string;
+  file: string;
+  /** Tamaño en MB (0 si el archivo no estaba al compilar). */
+  mb: number;
+}
+
+const ITEMS: Omit<DownloadItem, 'mb'>[] = [
+  { id: 'win-instalador', platform: 'windows', title: 'Windows · instalador', detail: 'Se instala y queda en el menú de inicio. Windows 10 u 11, 64 bits.', file: `RASTER-${version}-instalador.exe` },
+  { id: 'win-portable', platform: 'windows', title: 'Windows · portable', detail: 'Sin instalar: se abre directo, sirve desde una memoria USB.', file: `RASTER-${version}-portable.exe` },
+  { id: 'android-celular', platform: 'android', title: 'Android · celular', detail: 'Celulares de los últimos años (64 bits). Android 7 o más nuevo.', file: `RASTER-${version}-celular-64bits.apk` },
+  { id: 'android-proyector', platform: 'android', title: 'Android · proyector o TV box', detail: 'Proyectores con Android, Android TV y TV box (32 bits).', file: `RASTER-${version}-proyector-32bits.apk` },
+  { id: 'android-universal', platform: 'android', title: 'Android · universal', detail: 'Si no sabes cuál: funciona en todos, pesa más.', file: `RASTER-${version}-universal.apk` },
+];
+
+function sourceOf(item: Omit<DownloadItem, 'mb'>): string {
+  return join(root, 'dist', item.platform === 'windows' ? 'desktop' : 'android', item.file);
+}
+
+const downloads: DownloadItem[] = ITEMS.map((item) => {
+  const src = sourceOf(item);
+  return { ...item, mb: existsSync(src) ? Math.round(statSync(src).size / 1e5) / 10 : 0 };
+});
+
+/** Metadatos con la dirección del sitio (solo si existe) y copia de los instaladores. */
+function site(env: Record<string, string>): Plugin {
+  const siteUrl = (env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
+  return {
+    name: 'raster-site',
+    transformIndexHtml(html, ctx) {
+      if (!siteUrl) return html;
+      const path = ctx.path.replace(/index\.html$/, '');
+      const url = siteUrl + path;
+      const tags = [
+        `<link rel="canonical" href="${url}">`,
+        `<meta property="og:url" content="${url}">`,
+        `<meta property="og:image" content="${siteUrl}/compartir.png">`,
+        `<meta name="twitter:image" content="${siteUrl}/compartir.png">`,
+      ].join('\n    ');
+      return html.replace('</head>', `    ${tags}\n  </head>`);
+    },
+    closeBundle() {
+      const dest = join(outDir, 'descargas', 'archivos');
+      mkdirSync(dest, { recursive: true });
+      for (const item of ITEMS) {
+        const src = sourceOf(item);
+        if (existsSync(src)) copyFileSync(src, join(dest, item.file));
+      }
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, here, 'VITE_');
+  return {
+    base: './', // funciona en la raíz del dominio o en una subcarpeta
+    plugins: [site(env)],
+    define: {
+      __DOWNLOADS__: JSON.stringify(downloads),
+      __VERSION__: JSON.stringify(version),
+    },
+    server: { host: true, port: 5180 },
+    build: {
+      outDir,
+      emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          index: join(here, 'index.html'),
+          descargas: join(here, 'descargas', 'index.html'),
+        },
+      },
+    },
+  };
+});

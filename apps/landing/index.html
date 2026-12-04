@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>RASTER — Todo es pantalla</title>
+    <meta name="description" content="RASTER convierte paredes, carpas y globos en pantallas vivas: juegos que se juegan en grupo con el celular y arte que se mueve con la música. Funciona sin internet. Un producto de Mamut Herd.">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="RASTER — Todo es pantalla">
+    <meta property="og:description" content="Juegos y arte proyectados en la pared. El celular es el control. Sin internet, sin descargar nada.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <!-- Fondo: el mismo muro de LED de la pantalla de RASTER (packages/brand/backdrop.ts). -->
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="./" aria-label="RASTER, inicio">
+        <img src="../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="#como">Cómo funciona</a>
+        <a href="#lineas">Líneas</a>
+        <a href="#planes">Planes</a>
+        <a class="top-cta" href="./descargas/">Descargar</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Portada -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <img class="hero-logo" id="hero-logo" alt="RASTER" width="820" height="200">
+        <h1 class="hero-title" id="hero-title"><span class="rgb-split" data-text="Todo es pantalla.">Todo es pantalla.</span></h1>
+        <p class="hero-lead">Paredes, carpas y globos que se encienden: juegos que se juegan en grupo con el celular y arte que se mueve con la música.</p>
+        <div class="hero-actions">
+          <a class="btn btn-red" data-contact href="#demo">Quiero una demo</a>
+          <a class="btn" href="./descargas/">Descargar RASTER</a>
+        </div>
+        <p class="hero-note">Funciona sin internet · El celular es el control · Sin descargar nada para jugar</p>
+        <a class="hero-down" href="#como" aria-label="Bajar">&darr;</a>
+      </section>
+
+      <!-- Cómo funciona -->
+      <section class="band proj" id="como" aria-labelledby="como-title">
+        <p class="kicker">01 / Cómo funciona</p>
+        <h2 id="como-title">Proyector, QR y a jugar.</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-n">1</span>
+            <h3>Enciende la pared</h3>
+            <p>RASTER corre en un computador, un celular o un proyector con Android. Lo conectas al proyector o al televisor.</p>
+          </li>
+          <li>
+            <span class="step-n">2</span>
+            <h3>Escanea el código</h3>
+            <p>La pared muestra un QR. Cada quien lo escanea y su celular se vuelve el control. Nadie descarga nada.</p>
+          </li>
+          <li>
+            <span class="step-n">3</span>
+            <h3>Mesa contra mesa</h3>
+            <p>Partidas cortas, torneos y tabla de la noche. En casa, también con mandos de Xbox, PlayStation o Nintendo.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Tres líneas -->
+      <section class="band proj" id="lineas" aria-labelledby="lineas-title">
+        <p class="kicker">02 / Las líneas</p>
+        <h2 id="lineas-title">Un muro, tres formas de encenderlo.</h2>
+        <div class="lines">
+          <article class="line line-play">
+            <p class="line-tag">RASTER PLAY</p>
+            <h3>Juegos en la pared</h3>
+            <p>Mesa contra mesa, el celular es el control. Torneos, noches temáticas y mucha competencia.</p>
+          </article>
+          <article class="line line-visual">
+            <p class="line-tag">RASTER VISUAL</p>
+            <h3>Arte que se mueve</h3>
+            <p>Arte animado y video mapping sobre cualquier superficie, sincronizado con el DJ.</p>
+            <p class="soon">Próximamente</p>
+          </article>
+          <article class="line line-one">
+            <p class="line-tag">RASTER ONE</p>
+            <h3>La consola RASTER</h3>
+            <p>Instálala en el computador o en Android, conéctala a un proyector y la pared se vuelve tu escenario.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Dos modos -->
+      <section class="band proj" aria-labelledby="modos-title">
+        <p class="kicker">03 / Dos modos</p>
+        <h2 id="modos-title">Para la noche del bar y para la sala de la casa.</h2>
+        <div class="modes">
+          <article class="mode">
+            <h3>Bar y eventos</h3>
+            <ul>
+              <li>Afiche con QR gigante mientras nadie juega</li>
+              <li>Mesas, torneo por llaves y tabla de la noche</li>
+              <li>Panel del operador en tu celular</li>
+              <li>Calibración a cualquier pared, con máscaras</li>
+            </ul>
+          </article>
+          <article class="mode">
+            <h3>Consola</h3>
+            <ul>
+              <li>Catálogo de juegos</li>
+              <li>Mandos con o sin cable: Xbox, PlayStation, Nintendo y genéricos</li>
+              <li>Teclado y mouse, o celulares</li>
+              <li>Juegos de otros creadores, como PULSO</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- Para quién -->
+      <section class="band proj" aria-labelledby="quien-title">
+        <p class="kicker">04 / Para quién</p>
+        <h2 id="quien-title">Lo que la gente graba y comparte.</h2>
+        <ul class="who">
+          <li>Bares</li>
+          <li>Discotecas</li>
+          <li>Eventos</li>
+          <li>Matrimonios</li>
+          <li>Marcas</li>
+          <li>Tu casa</li>
+        </ul>
+      </section>
+
+      <!-- Planes (D-018) -->
+      <section class="band proj" id="planes" aria-labelledby="planes-title">
+        <p class="kicker">05 / Planes</p>
+        <h2 id="planes-title">El núcleo es gratis. Sin internet.</h2>
+        <div class="plans">
+          <article class="plan">
+            <h3>Gratis</h3>
+            <p class="plan-price">$0</p>
+            <ul>
+              <li>Pantalla, control y panel en tu red local</li>
+              <li>Juegos, torneos y tabla de la noche</li>
+              <li>Windows y Android</li>
+              <li>Sin cuentas, sin internet</li>
+            </ul>
+            <a class="btn" href="./descargas/">Descargar</a>
+          </article>
+          <article class="plan plan-pro">
+            <h3>Pro <span class="soon">Próximamente</span></h3>
+            <p class="plan-price">Suscripción</p>
+            <ul>
+              <li>Cuenta para tus lugares</li>
+              <li>Récords y tabla de la noche en la nube</li>
+              <li>Calibraciones guardadas entre aparatos</li>
+              <li>Jugar desde fuera de la red del lugar</li>
+            </ul>
+            <a class="btn btn-red" data-contact href="#demo">Quiero saber más</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Cierre -->
+      <section class="band proj closing" id="demo" aria-labelledby="demo-title">
+        <h2 id="demo-title">¿Tienes un bar o un evento?</h2>
+        <p>Llevamos RASTER a tu pared.</p>
+        <a class="btn btn-red btn-big" data-contact href="#demo">Quiero una demo</a>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="./descargas/">Descargas</a></p>
+    </footer>
+
+    <script type="module" src="./site.ts"></script>
+  </body>
+</html>

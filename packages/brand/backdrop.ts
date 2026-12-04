@@ -25,7 +25,16 @@ export interface Backdrop {
   stop(): void;
 }
 
-export function startBackdrop(canvas: HTMLCanvasElement, beam: HTMLElement, paused: () => boolean): Backdrop {
+/**
+ * @param cellPx alto de una celda en píxeles de la página, para ubicar el haz (en la pantalla
+ *   de 1920×1080 son 12 px; en la web depende del alto de la ventana).
+ */
+export function startBackdrop(
+  canvas: HTMLCanvasElement,
+  beam: HTMLElement,
+  paused: () => boolean,
+  cellPx: () => number = () => CELL,
+): Backdrop {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
@@ -43,7 +52,7 @@ export function startBackdrop(canvas: HTMLCanvasElement, beam: HTMLElement, paus
 
     // El haz: fila actual (con margen arriba y abajo para que entre y salga de cuadro).
     const scanRow = ((now % SCAN_MS) / SCAN_MS) * (H + 24) - 12;
-    beam.style.transform = `translateY(${(scanRow * CELL).toFixed(1)}px)`;
+    beam.style.transform = `translateY(${(scanRow * cellPx()).toFixed(1)}px)`;
 
     for (let y = 0; y < H; y++) {
       // Estela de fósforo: las filas que el haz acaba de pasar brillan y se apagan.
