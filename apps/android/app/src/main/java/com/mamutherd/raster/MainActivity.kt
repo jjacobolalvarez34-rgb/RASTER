@@ -78,12 +78,7 @@ class MainActivity : Activity() {
         installCrashRecorder()
         val previous = previousCrash()
         if (previous != null) {
-            status.text = "RASTER se cerró la última vez.
-Mándale una foto de esto a soporte.
-
-$previous
-
-Toca la pantalla para intentar de nuevo."
+            status.text = "RASTER se cerró la última vez.\nMándale una foto de esto a soporte.\n\n$previous\n\nToca la pantalla para intentar de nuevo."
             status.textSize = 13f
             status.gravity = Gravity.START or Gravity.CENTER_VERTICAL
             status.setPadding(48, 48, 48, 48)
@@ -93,9 +88,7 @@ Toca la pantalla para intentar de nuevo."
                 status.setOnClickListener(null)
                 status.textSize = 22f
                 status.gravity = Gravity.CENTER
-                status.text = "RASTER
-
-Arrancando…"
+                status.text = "RASTER\n\nArrancando…"
                 bootServer()
             }
             status.requestFocus()
@@ -109,8 +102,7 @@ Arrancando…"
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         val file = File(filesDir, "error-app.txt")
         Thread.setDefaultUncaughtExceptionHandler { thread, err ->
-            runCatching { file.writeText("Hilo " + thread.name + ":
-" + err.stackTraceToString().take(4000)) }
+            runCatching { file.writeText("Hilo " + thread.name + ":\n" + err.stackTraceToString().take(4000)) }
             previousHandler?.uncaughtException(thread, err)
         }
     }
@@ -143,11 +135,8 @@ Arrancando…"
         }
         if (parts.isEmpty()) return null
         val node = NodeLog.tail(this)
-        if (node.isNotBlank()) parts += "Servidor (últimas líneas):
-" + node
-        return parts.joinToString("
-
-")
+        if (node.isNotBlank()) parts += "Servidor (últimas líneas):\n" + node
+        return parts.joinToString("\n\n")
     }
 
     private fun bootServer() {

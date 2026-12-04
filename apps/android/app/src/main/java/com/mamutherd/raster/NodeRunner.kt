@@ -132,6 +132,5 @@ object NodeLog {
 
     /** Últimas líneas de lo que imprimió Node (para mostrar si algo falla). */
     fun tail(context: Context, lines: Int = 25): String =
-        runCatching { file(context).readLines().takeLast(lines).joinToString("
-") }.getOrDefault("")
+        runCatching { file(context).readLines().takeLast(lines).joinToString("\n") }.getOrDefault("")
 }
