@@ -1294,3 +1294,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-026.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** ver la landing publicada (Cloudflare la vuelve a publicar sola con este commit; recargar con Ctrl+F5) y decir qué ajustar. Decidir qué versión web se quiere (A o B en PENDIENTES).
+
+## 2026-12-04 — Cloudflare publicaba una versión vieja: se sube también al fork
+**Etapa:** producto y marca
+**Qué se hizo:**
+- Cloudflare Pages construye la landing desde el fork `rastermamut-del/RASTER` (no desde `origin`). Había publicado el commit `5f7123f`, anterior a todas las animaciones: por eso el dueño la veía quieta.
+- Se agregó el remoto `fork` en git. Desde ahora, cada `git push` a `origin` va seguido de `git push fork main`, para que Cloudflare publique solo.
+**Qué se probó y cómo salió:**
+- El fork ya estaba en `dfefa0b`; este commit es el primero que se sube directo a los dos.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Subir siempre a los dos remotos.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** ver en Cloudflare que aparezca un despliegue nuevo de este commit y recargar `raster-8p2.pages.dev` con Ctrl+F5.
