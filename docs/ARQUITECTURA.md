@@ -22,6 +22,7 @@ raster/
 ├─ apps/
 │  ├─ screen/          Lo que se proyecta. Vite + TypeScript + PixiJS (2D rápido con WebGL).
 │  │  ├─ scenes/       Espera, lobby, juego, ganador, visuales.
+│  │  ├─ audio/        Sonidos sintetizados con Web Audio (sin archivos); la M los apaga.
 │  │  └─ calibration/  Ajuste de 4 esquinas (homografía) y patrón de prueba.
 │  ├─ controller/      El control en el celular. Vite + TypeScript, sin framework pesado.
 │  │  └─ operador/     Panel del operador (/operador/, mismo puerto 5174, D-013): iniciar, pausar, sacar.

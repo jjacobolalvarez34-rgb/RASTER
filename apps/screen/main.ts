@@ -20,6 +20,7 @@ import {
 import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
+import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
@@ -92,6 +93,9 @@ let estela: EstelaScene | null = null;
 /** TRAZO dibuja fuera del escenario: un lienzo por superficie (D-021). */
 const trazo = new TrazoScene();
 (window as unknown as { __trazo: TrazoScene['debug'] }).__trazo = trazo.debug;
+/** Sonidos de los juegos (sintetizados). La M los apaga y prende; ?silencio arranca callado. */
+const sfx = new Sfx();
+(window as unknown as { __sfx: Sfx }).__sfx = sfx;
 let mode: RoomMode = 'lobby';
 const layoutEl = $('layout');
 const scoreboard = $('scoreboard');
@@ -347,6 +351,7 @@ function connect(): void {
     setMode('trazo');
     modes.estelaOver = frame.phase === 'won' || frame.phase === 'lost';
     trazo.update(frame);
+    if (!frame.paused) sfx.playAll(trazoSounds(frame.events));
   });
 
   socket.on('estela:frame', (frame) => {
@@ -357,11 +362,18 @@ function connect(): void {
     renderMessage(frame);
     debug.estela = { phase: frame.phase, round: frame.round, scores: frame.scores, matchWinner: frame.matchWinner };
     for (const e of frame.events) debug.estelaEvents.push(e.type);
+    sfx.playAll(estelaSounds(frame.events));
   });
 
   // Modo bar: barra espaciadora para jugar (o jugar otra vez), Esc para volver a la sala.
   // Con un juego invitado en pantalla las teclas son del juego: solo se le pasa el foco.
   // (En el inicio y en la consola manda modes.ts.)
+  // M: sonido sí o no (en cualquier modo, salvo con un juego invitado, que tiene sus teclas).
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || output?.editing || !guestFrame.hidden || e.target instanceof HTMLInputElement) return;
+    sfx.setMuted(!sfx.muted);
+    modes.toast(sfx.muted ? 'Sonido apagado (M para prenderlo)' : 'Sonido prendido');
+  });
   window.addEventListener('keydown', (e) => {
     if (output?.editing || modes.mode !== 'fiesta') return;
     if (!guestFrame.hidden) {

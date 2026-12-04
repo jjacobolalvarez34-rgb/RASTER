@@ -798,3 +798,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - TRAZO: sonidos.
 - Punto 6 de los pedidos: lo incompleto de fases anteriores (sonidos y pantalla de ganador de Estela, Playwright que levante `pnpm dev`, medición de latencia).
 - **Pendiente del usuario:** jugar PULSO en RASTER y decir si los efectos del coro y del puente se sienten bien (con T se ven los disparadores). Avisarle a Rubén de la rama `raster`. Decidir lo de YouTube.
+
+## 2026-12-04 — Sonidos de TRAZO y Estela
+**Etapa:** pedidos del dueño (TRAZO, y punto 6: sonidos de Estela)
+**Qué se hizo:**
+- La pantalla ahora suena: `apps/screen/audio/sfx.ts`, sonidos sintetizados con Web Audio (sin archivos: no pesa y funciona sin internet) con un compresor para que muchos golpes juntos no saturen.
+  - TRAZO: corte distinto por arma, golpe, sombra que se desarma (más grande si es bruto), héroe que cae y vuelve, paso de superficie, arma recogida, vida extra, oleada, victoria y derrota.
+  - Estela: cuenta, salida, choque, orbe, ronda ganada y partida ganada.
+  - Qué suena con cada evento sale de funciones puras (`trazoSounds`, `estelaSounds`) con tope por cuadro (si caen 6 sombras, suenan 2).
+  - **M** en el teclado de la pantalla: sonido sí o no (queda guardado; con un juego invitado la M es del juego). `?silencio` arranca callado. En el escritorio y en Android suena sin tocar la pantalla; en un navegador común despierta con la primera tecla o toque.
+- Arreglo en TRAZO: los eventos que nacen al apretar un botón (el corte del arma) se perdían porque el siguiente paso de la lógica vaciaba la lista; ahora el servidor los guarda al momento (`trazoGameInput`).
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (148; 3 nuevas de sonidos y 1 del corte que llega a la pantalla) en verde.
+- e2e "TRAZO con el teclado" ahora comprueba que suenan la oleada y el corte de la espada: en verde. Corrida completa: 17 de 19; fallan "4 controles…" (tiempos, como siempre) y "gestos con PULSO" por tiempo con la máquina cargada (sola pasa en 28 s).
+**Problemas o cosas raras:**
+- El oído no se puede probar en automático: las pruebas miran la lista de lo que sonó (`window.__sfx.played`).
+**Decisiones tomadas:**
+- Sonidos sintetizados y no archivos de audio: cero peso, cero licencias y se ajustan en código.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Punto 6 de los pedidos: Playwright que levante `pnpm dev` solo, pantalla de ganador de Estela, medición de latencia con el equipo libre.
+- **Pendiente del usuario:** escuchar TRAZO y Estela en el bar (volumen y si molestan con música); si hay DJ, M para apagarlos.

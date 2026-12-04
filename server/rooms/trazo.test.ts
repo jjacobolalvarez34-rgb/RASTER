@@ -59,6 +59,17 @@ describe('partida de TRAZO en una sala', () => {
     expect(buildTrazoFrame(session, room).events).toEqual([]);
   });
 
+  it('el corte del arma llega a la pantalla aunque la lógica dé un paso antes de mandar la foto', () => {
+    const { room, ids } = roomWith(1);
+    const session = startTrazo(room, 5, { corners: null, faces: [] })!;
+    stepTrazo(session, 1 / 60);
+    buildTrazoFrame(session, room);
+    trazoGameInput(session, ids[0]!, 'a', true);
+    stepTrazo(session, 1 / 60);
+    const events = buildTrazoFrame(session, room).events;
+    expect(events.filter((e) => e.type === 'swing')).toEqual([{ type: 'swing', id: ids[0], weapon: 'espada' }]);
+  });
+
   it('vibra al tumbar una sombra y al caer', () => {
     const out = trazoBuzzes(
       [

@@ -64,6 +64,11 @@ export function endTrazo(room: Room): void {
 
 export function trazoGameInput(session: TrazoSession, playerId: string, action: Action, pressed: boolean): void {
   trazoInput(session.state, playerId, action as Input, pressed);
+  // Lo que pasa al apretar (el corte del arma) se guarda ya: el próximo paso de la lógica vacía la lista.
+  if (session.state.events.length) {
+    session.pending.push(...session.state.events);
+    session.state.events = [];
+  }
 }
 
 export function stepTrazo(session: TrazoSession, dt: number): void {

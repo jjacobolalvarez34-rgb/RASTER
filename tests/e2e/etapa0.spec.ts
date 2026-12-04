@@ -708,8 +708,14 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await page.waitForTimeout(700);
   await page.keyboard.up('ArrowRight');
   await expect.poll(async () => (await dbg()).heroes[0]!.x !== x0).toBe(true);
+  // Atacar (Enter) suena: el corte de la espada.
+  const played = () => page.evaluate(() => (window as unknown as { __sfx: { played: string[] } }).__sfx.played);
+  await page.keyboard.press('Enter');
+  await expect.poll(played).toContain('swordSwing');
   // Tras la presentación empieza la oleada 1 y salen sombras.
   await expect.poll(async () => (await dbg()).foes, { timeout: 10_000 }).toBeGreaterThan(0);
+  // Suena la oleada al empezar.
+  expect(await played()).toContain('wave');
   await page.keyboard.press('Escape');
   await expect(page.locator('.trazo')).toBeHidden();
   await expect(page.locator('.game-card.is-sel')).toBeVisible();

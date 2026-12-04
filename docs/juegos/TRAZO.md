@@ -86,7 +86,7 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 
 ## Pendiente para después
 
-- Sonidos y música.
+- Música.
 - Más armas (hacha, bumerán) y enemigos (voladores que cruzan entre superficies por el aire).
 - Plataformas propias por lugar (dibujarlas en la calibración).
 
@@ -100,4 +100,5 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 - Vidas: 3, y +1 cada 3 oleadas superadas (máximo 5). Con una caja que llega más abajo que la pared (lo normal: está delante, en el piso), al salir de la caja por un costado se vuelve al piso de la pared.
 - Cuando un stickman está en una cara cerca del borde, también se dibuja en la superficie de al lado, para que no se corte al cruzar. Lo que camina por la pared detrás de la caja queda tapado por la caja.
 - Tabla de la noche: cada sombra cuenta 1 punto (como un punto de Estela) y ganar las 10 oleadas cuenta como partida ganada.
-- Pendiente: sonidos; probar con proyector sobre una caja real.
+- Sonidos (2026-12-04), sintetizados en la pantalla: un corte distinto por arma (espada, lanza, arco, maza), golpe, sombra que se desarma (más grande si es un bruto), héroe que cae y vuelve, paso de superficie, arma recogida, vida extra, oleada, victoria y derrota. Si caen muchas sombras juntas suenan dos, no todas. La M los apaga.
+- Pendiente: probar con proyector sobre una caja real.

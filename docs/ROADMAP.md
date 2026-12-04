@@ -32,7 +32,7 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 **Prueba de cierre:** jugarlo con amigos en la casa, proyectado o en un televisor. Si piden "otra", pasa.
 
 **Resultado:** cerrada por decisión del dueño del producto (D-012). Hecho: lo básico jugable (líneas, curvas, huecos, choques, puntos, rondas, al mejor de 5, marcador, ganador, podio, control de dos botones, vibración), probado por el usuario con celulares.
-**Pendientes de Estela (para retomar cuando se quiera):** modos pareja y fantasmas, sonidos, simulador de proyección, pantalla de ganador y prueba con amigos ("piden otra"). Hechos el 2026-12-04: poderes (turbo, fantasma, borrón), modo solitario con bots (D-020) y lo visual (brillo neón, chispas, orbes animados).
+**Pendientes de Estela (para retomar cuando se quiera):** modos pareja y fantasmas, simulador de proyección, pantalla de ganador y prueba con amigos ("piden otra"). Hechos el 2026-12-04: poderes (turbo, fantasma, borrón), modo solitario con bots (D-020), lo visual (brillo neón, chispas, orbes animados) y los sonidos (sintetizados; la M los apaga).
 
 ## Etapa 2 — Modo bar (construida el 2026-12-03; falta la prueba de 4 horas del usuario)
 **Objetivo:** que funcione una noche entera sin que tú estés encima.

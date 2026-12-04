@@ -644,7 +644,7 @@ export class Modes {
     if (this.mode === 'consola') this.focusGuest();
   }
 
-  private toast(text: string): void {
+  toast(text: string): void {
     this.toastEl.textContent = text;
     this.toastEl.hidden = false;
     clearTimeout(this.toastTimer);

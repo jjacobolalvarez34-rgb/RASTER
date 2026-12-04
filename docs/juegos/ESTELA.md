@@ -75,6 +75,8 @@ Sigue `docs/DISENO.md`.
 
 Cortos y secos: cuenta regresiva, orbe tomado, choque, ganador. Apagados por defecto si hay DJ.
 
+**Hecho (2026-12-04):** sintetizados en la pantalla (`apps/screen/audio/sfx.ts`, sin archivos): cuenta, salida, choque, orbe, ronda ganada y partida ganada. Si hay DJ, el operador los apaga con la **M** en el teclado de la pantalla (queda guardado) o abre la pantalla con `?silencio`.
+
 ## Detalles técnicos
 
 - Simulación en el servidor a 60 ticks por segundo; la pantalla interpola.
