@@ -961,7 +961,11 @@ function stickPose(o: StickOpts): { pts: Pt[]; w: Pose } {
   const sp = air ? 0 : o.speed;
   const bob = -Math.abs(Math.sin(o.phase)) * 4 * sp + (sp < 0.05 ? Math.sin(o.t * 2.4) * 1.2 : 0);
   const lean = 0.18 * sp + (air ? 0.06 : 0);
-  const hip = { x: o.x, y: o.y - 44 * s + bob };
+  // Parado se ve de frente: piernas abiertas en "A" (la cadera baja un poco para que los pies pisen).
+  const spread = 0.34 * (1 - 0.7 * sp);
+  const stand = 1 - sp;
+  const hipDrop = air ? 0 : (44 - 22 * (Math.cos(spread) + Math.cos(spread + 0.1))) * s * stand;
+  const hip = { x: o.x, y: o.y - 44 * s + bob + hipDrop };
   const neck = limb(hip, -Math.PI / 2 + lean, 30 * s, face);
   const head = limb(neck, -Math.PI / 2 + lean * 1.2, 15 * s, face);
 
@@ -971,10 +975,13 @@ function stickPose(o: StickOpts): { pts: Pt[]; w: Pose } {
     const up = o.vy < 0;
     legs.push([Math.PI / 2 - (up ? 0.9 : 0.5), up ? 1.5 : 0.7], [Math.PI / 2 + 0.35, up ? 0.9 : 0.4]);
   } else {
-    for (const off of [0, Math.PI]) {
+    for (const [off, side] of [
+      [0, 1],
+      [Math.PI, -1],
+    ] as const) {
       const A = 0.62 * Math.sin(o.phase + off) * sp;
-      const k = 0.1 + 0.85 * Math.max(0, Math.sin(o.phase + off + Math.PI / 2)) * sp;
-      legs.push([Math.PI / 2 - A, k]);
+      const k = -side * 0.1 * stand + (0.1 + 0.85 * Math.max(0, Math.sin(o.phase + off + Math.PI / 2))) * sp;
+      legs.push([Math.PI / 2 - side * spread - A, k]);
     }
   }
   const legPts = legs.map(([a, k]) => {
@@ -983,10 +990,10 @@ function stickPose(o: StickOpts): { pts: Pt[]; w: Pose } {
     return [knee, foot] as const;
   });
 
-  // Brazo de atrás: se balancea al caminar.
-  const backA = Math.PI / 2 + 0.7 * Math.sin(o.phase) * sp + (air ? -1.6 : 0.15);
+  // Brazo libre: parado cuelga hacia atrás (del otro lado del arma); al caminar se balancea.
+  const backA = Math.PI / 2 + 0.7 * Math.sin(o.phase) * sp + (air ? -1.6 : 0.15 + 0.45 * stand);
   const backElbow = limb(neck, backA, 17 * s, face);
-  const backHand = limb(backElbow, backA - 0.5, 16 * s, face);
+  const backHand = limb(backElbow, backA + (air ? -0.5 : 0.2 * stand - 0.5 * sp), 16 * s, face);
 
   // Brazo del arma.
   const w = weaponPose(o);

@@ -1001,3 +1001,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ajustar qué tan sueltos van los brazos y el torso según lo que diga el dueño al verlo (números en `MUSCLE` de `trazo-rig.ts`).
 - PULSO: crédito siempre visible por canción; exportar e importar canciones guardadas.
 - **Pendiente del usuario:** abrir TRAZO (`pnpm dev`, o la app) y mirar cómo se mueven y caen los stickmen; decir si los quiere más sueltos o más firmes.
+
+## 2026-12-04 — TRAZO: stickman parado de frente
+**Etapa:** pedidos del dueño (TRAZO)
+**Qué se hizo:**
+- El dueño lo vio "de lado, no de frente": parado tenía las piernas juntas y los dos brazos del mismo lado. Ahora (`stickPose` en `apps/screen/scenes/trazo.ts`) parado abre las piernas en "A" con las rodillas apenas hacia afuera (la cadera baja un poco para que los pies pisen), y el brazo libre cuelga del lado contrario al arma. Al caminar y correr se mezcla con el paso de siempre.
+- `docs/juegos/TRAZO.md`: la postura.
+**Qué se probó y cómo salió:**
+- `pnpm test` y `pnpm lint` en verde. Tira de cuadros `.tmp/shots/rag-tira.png`: parado, frenando, saltando y golpeando se ve de frente.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Lo que diga el dueño al verlo. Después, PULSO: crédito siempre visible y exportar o importar canciones.
+- **Pendiente del usuario:** recargar http://localhost:5173/?modo=consola y mirar TRAZO.
