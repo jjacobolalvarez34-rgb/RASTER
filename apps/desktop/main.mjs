@@ -102,6 +102,8 @@ function openWindows() {
     if (input.key === 'F11') wall.setFullScreen(!wall.isFullScreen());
     if (input.control && input.key.toLowerCase() === 'q') app.quit();
   });
+  // Cerrar la pantalla (botón Salir del inicio, D-019) cierra RASTER entero, aunque quede el panel.
+  wall.on('closed', () => app.quit());
 
   // Con dos monitores, el panel del operador en la laptop.
   if (projector.id !== primary.id) {

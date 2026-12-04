@@ -91,6 +91,8 @@ val copyRaster by tasks.registering(Copy::class) {
         check(rasterDist.resolve("server.mjs").exists()) { "Falta dist/raster: corre 'pnpm build' en la raíz primero." }
     }
     from(rasterDist)
+    // Arranque para Android: anota errores y no deja que Node cierre la app (node/boot.cjs).
+    from(rootProject.file("node/boot.cjs"))
     into(generatedAssets.map { it.dir("raster") })
 }
 tasks.named("preBuild") { dependsOn(copyRaster) }

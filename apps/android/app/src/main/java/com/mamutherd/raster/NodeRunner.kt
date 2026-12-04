@@ -51,9 +51,12 @@ object NodeRunner {
         setEnv("RASTER_PUBLIC_DIR", File(rasterDir, "public").absolutePath)
         setEnv("RASTER_DATA_DIR", dataDir.absolutePath)
         setEnv("RASTER_NODE_LOG", NodeLog.file(app).absolutePath)
+        NodeLog.trimErrors(app)
+        setEnv("RASTER_NODE_ERR", NodeLog.errors(app).absolutePath)
         host?.let { setEnv("RASTER_HOST", it) }
 
-        val script = File(rasterDir, "server.mjs").absolutePath
+        // boot.cjs anota los errores y no deja que Node cierre la app; él carga server.mjs.
+        val script = File(rasterDir, "boot.cjs").absolutePath
         // Pila grande: V8 la necesita para el hilo principal de Node.
         Thread(null, { startNode(arrayOf("node", script)) }, "raster-node", 8L * 1024 * 1024).start()
         started = true
@@ -133,4 +136,16 @@ object NodeLog {
     /** Últimas líneas de lo que imprimió Node (para mostrar si algo falla). */
     fun tail(context: Context, lines: Int = 25): String =
         runCatching { file(context).readLines().takeLast(lines).joinToString("\n") }.getOrDefault("")
+
+    /** Errores del servidor (los anota boot.cjs; sobreviven aunque la app se cierre). */
+    fun errors(context: Context): File = File(context.filesDir, "node-errores.txt")
+
+    fun errorsTail(context: Context, lines: Int = 30): String =
+        runCatching { errors(context).readLines().takeLast(lines).joinToString("\n") }.getOrDefault("")
+
+    /** Que el archivo de errores no crezca sin fin. */
+    fun trimErrors(context: Context) {
+        val f = errors(context)
+        if (f.length() > 64 * 1024) runCatching { f.writeText(errorsTail(context, 60) + "\n") }
+    }
 }

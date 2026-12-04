@@ -14,12 +14,14 @@ import {
   type RoomMode,
   type RoomSnapshot,
   type ScreenHelloResponse,
+  type Action,
   type ServerToClientEvents,
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
 import { startBackdrop } from './scenes/backdrop.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { OutputLayer } from './calibration/output.ts';
+import { Modes } from './modes/modes.ts';
 import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -34,6 +36,7 @@ const fieldEmpty = $('field-empty');
 const status = $('status');
 
 $<HTMLImageElement>('logo').src = glitchLogoUrl();
+$<HTMLImageElement>('home-logo').src = glitchLogoUrl();
 void playIntro(); // al entrar, siempre (D-013)
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
@@ -103,6 +106,31 @@ let guestNow: RoomSnapshot['guest'] = null;
 const KEY_CODES: Record<string, number> = {
   Space: 32, Enter: 13, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, KeyX: 88, KeyZ: 90, KeyC: 67, KeyR: 82,
 };
+/** Manda al juego invitado la tecla que corresponde a un botón (celular o mando). */
+function sendGuestKey(action: Action, pressed: boolean): void {
+  const button = guestNow?.buttons.find((b) => b.action === action);
+  const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+  const doc = guestFrame.contentDocument;
+  if (!button || !win || !doc) return;
+  const ev = new win.KeyboardEvent(pressed ? 'keydown' : 'keyup', { key: button.key, code: button.code, bubbles: true, cancelable: true });
+  const legacy = KEY_CODES[button.code];
+  if (legacy) {
+    Object.defineProperty(ev, 'keyCode', { get: () => legacy });
+    Object.defineProperty(ev, 'which', { get: () => legacy });
+  }
+  (doc.activeElement ?? doc.body ?? doc).dispatchEvent(ev);
+}
+
+/** Pasa el foco al juego invitado: así el teclado y el mouse le llegan directo. */
+function focusGuest(): void {
+  guestFrame.focus();
+  try {
+    guestFrame.contentWindow?.focus();
+  } catch {
+    /* otro origen: no pasa con los invitados de RASTER */
+  }
+}
+
 function showGuest(guest: RoomSnapshot['guest']): void {
   if (guest?.id === guestNow?.id) return;
   guestNow = guest;
@@ -243,11 +271,21 @@ async function start(): Promise<void> {
 }
 
 let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
+const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
+
+// Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
+const modes = new Modes({
+  serverUrl: SERVER_URL,
+  socket: () => socketRef,
+  guestKey: sendGuestKey,
+  guestFrame,
+  qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
+  blocked: () => !!output?.editing,
+  onChange: () => requestAnimationFrame(resizeField),
+});
+
 function connect(): void {
-  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(
-    import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin,
-    { transports: ['websocket'] },
-  ));
+  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(SERVER_URL, { transports: ['websocket'] }));
 
   socket.on('calibration:state', (state) => {
     output?.setState(state);
@@ -259,7 +297,8 @@ function connect(): void {
     socket.emit('screen:hello', { roomCode }, (res) => {
       safeSet(ROOM_KEY, res.roomCode);
       debug.roomCode = res.roomCode;
-      showJoinInfo(res);
+      const url = showJoinInfo(res);
+      modes.hello(res.roomCode, res.guests ?? [], url);
       status.hidden = true;
     });
   });
@@ -274,6 +313,7 @@ function connect(): void {
     debug.snapshot = snap;
     scene.update(snap);
     showGuest(snap.mode === 'invitado' ? snap.guest : null);
+    modes.update(snap);
     setMode(snap.mode === 'invitado' ? 'lobby' : snap.mode);
     setTournament(snap.mode === 'lobby' ? snap.tournament : null);
     tournament = snap.tournament;
@@ -288,22 +328,11 @@ function connect(): void {
   socket.on('night:table', (rows) => renderNight(rows));
 
   // Juego invitado: cada botón del celular se vuelve la tecla que el juego espera.
-  socket.on('guest:input', ({ action, pressed }) => {
-    const button = guestNow?.buttons.find((b) => b.action === action);
-    const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
-    const doc = guestFrame.contentDocument;
-    if (!button || !win || !doc) return;
-    const ev = new win.KeyboardEvent(pressed ? 'keydown' : 'keyup', { key: button.key, code: button.code, bubbles: true, cancelable: true });
-    const legacy = KEY_CODES[button.code];
-    if (legacy) {
-      Object.defineProperty(ev, 'keyCode', { get: () => legacy });
-      Object.defineProperty(ev, 'which', { get: () => legacy });
-    }
-    (doc.activeElement ?? doc.body ?? doc).dispatchEvent(ev);
-  });
+  socket.on('guest:input', ({ action, pressed }) => sendGuestKey(action, pressed));
 
   socket.on('estela:frame', (frame) => {
     setMode('estela');
+    modes.estelaOver = frame.phase === 'matchOver';
     estela?.update(frame);
     renderScoreboard(frame);
     renderMessage(frame);
@@ -311,9 +340,15 @@ function connect(): void {
     for (const e of frame.events) debug.estelaEvents.push(e.type);
   });
 
-  // Barra espaciadora: jugar (o jugar otra vez). Esc: volver a la sala. (Etapa 2: panel del operador.)
+  // Modo bar: barra espaciadora para jugar (o jugar otra vez), Esc para volver a la sala.
+  // Con un juego invitado en pantalla las teclas son del juego: solo se le pasa el foco.
+  // (En el inicio y en la consola manda modes.ts.)
   window.addEventListener('keydown', (e) => {
-    if (output?.editing) return;
+    if (output?.editing || modes.mode !== 'bar') return;
+    if (!guestFrame.hidden) {
+      focusGuest();
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       socket.emit('screen:start', 'estela');
@@ -378,7 +413,7 @@ function renderMessage(frame: EstelaFrame): void {
     parts = [
       el('p', `¡Ganó ${nameOf(frame, frame.matchWinner)}!`, 'title', colorOf(frame, frame.matchWinner)),
       podium,
-      el('p', 'Espacio: otra partida · Esc: volver a la sala', 'sub'),
+      el('p', modes.mode === 'consola' ? 'A o Enter: otra partida · Select o Esc: catálogo' : 'Espacio: otra partida · Esc: volver a la sala', 'sub'),
     ];
   }
   if (key === messageKey) return;
@@ -400,7 +435,8 @@ function renderNight(rows: NightRow[]): void {
   );
 }
 
-function showJoinInfo(res: ScreenHelloResponse): void {
+/** Muestra el QR y la dirección del control; devuelve la dirección (o null sin red). */
+function showJoinInfo(res: ScreenHelloResponse): string | null {
   const params = new URLSearchParams(location.search);
   const isLocal = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
   const host = params.get('host') ?? res.lanAddresses[0] ?? (isLocal ? null : location.hostname);
@@ -409,13 +445,14 @@ function showJoinInfo(res: ScreenHelloResponse): void {
   if (!host) {
     $('controller-url').textContent = 'conecta el computador al wifi';
     $('qr').innerHTML = '';
-    return;
+    return null;
   }
   const path = res.controllerPath ?? '/';
   const url = `http://${host}:${res.controllerPort}${path}?sala=${res.roomCode}`;
   $('controller-url').textContent = `${host}:${res.controllerPort}${path === '/' ? '' : path.replace(/\/$/, '')}`;
   $('qr').innerHTML = renderSVG(url, { border: 2, ecc: 'M' });
   $('qr').dataset.url = url;
+  return url;
 }
 
 function trackVelocity(snap: RoomSnapshot): void {

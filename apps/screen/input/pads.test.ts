@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { hatDirections, padKind, readPad } from './pads.ts';
+
+const pad = (mapping: string, pressed: number[], axes: number[] = [0, 0, 0, 0]) => ({
+  mapping: mapping as GamepadMappingType,
+  axes,
+  buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i), touched: false, value: 0 })),
+});
+
+describe('mandos', () => {
+  it('reconoce Xbox, PlayStation, Nintendo y genéricos por su nombre', () => {
+    expect(padKind('Xbox 360 Controller (XInput STANDARD GAMEPAD)')).toBe('Xbox');
+    expect(padKind('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)')).toBe('PlayStation');
+    expect(padKind('Pro Controller (STANDARD GAMEPAD Vendor: 057e)')).toBe('Nintendo');
+    expect(padKind('USB Gamepad (Vendor: 0079 Product: 0006)')).toBe('Mando');
+  });
+
+  it('mando estándar: cruz, palanca, A, B, Start y Select', () => {
+    expect(readPad(pad('standard', [12, 0]))).toMatchObject({ up: true, a: true, b: false });
+    expect(readPad(pad('standard', [], [0.9, 0]))).toMatchObject({ right: true, left: false });
+    expect(readPad(pad('standard', [1, 9, 8]))).toMatchObject({ b: true, start: true, select: true });
+    // Palanca apenas movida (zona muerta): nada.
+    expect(readPad(pad('standard', [], [0.2, -0.3]))).toMatchObject({ up: false, down: false, left: false, right: false });
+  });
+
+  it('genérico: cruz como sombrero en el eje 9 y cualquier botón principal como A', () => {
+    const axes = (hat: number) => [0, 0, 0, 0, 0, 0, 0, 0, 0, hat];
+    expect(readPad(pad('', [2], axes(-1)))).toMatchObject({ up: true, a: true });
+    expect(readPad(pad('', [], axes(1.28)))).toMatchObject({ up: false, down: false, left: false, right: false });
+    expect(hatDirections(-1 + 2 / 7)).toMatchObject({ up: true, right: true });
+    expect(hatDirections(1 / 7)).toMatchObject({ down: true, up: false });
+  });
+
+  it('genérico: cruz como ejes 6 y 7', () => {
+    expect(readPad(pad('', [], [0, 0, 0, 0, 0, 0, -1, 0]))).toMatchObject({ left: true });
+    expect(readPad(pad('', [], [0, 0, 0, 0, 0, 0, 0, 1]))).toMatchObject({ down: true });
+  });
+});

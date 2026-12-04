@@ -8,9 +8,18 @@ import { isValidQuad, type CalibrationState, type NormPoint, type NormQuad } fro
 
 /** Nombre de archivo seguro para el lugar: minúsculas, números y guiones. */
 export function venueSlug(name: string): string {
+  // Sin \p{M}: el Node de Android viene sin datos de Unicode (ver names.ts). Allí normalize()
+  // puede no separar las tildes, así que las más comunes se quitan también a mano.
   const slug = name
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[áàäâã]/gi, 'a')
+    .replace(/[éèëê]/gi, 'e')
+    .replace(/[íìïî]/gi, 'i')
+    .replace(/[óòöôõ]/gi, 'o')
+    .replace(/[úùüû]/gi, 'u')
+    .replace(/ñ/gi, 'n')
+    .replace(/ç/gi, 'c')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')

@@ -146,3 +146,10 @@ Todas sirven el control a los celulares por la red local con el mismo QR. Base c
 2. **Modo bar / eventos** (lugares): lo que existe hoy: afiche con QR, mesas, panel del operador, torneo, tabla de la noche, calibración.
 Cada modo es específico; no se mezclan sus pantallas. Todas las apps llevan botón para salir.
 **Por qué:** el dueño: "esa es como el modo bar, el modo experiencia de un lugar, mas no un modo consola o juego, donde haya catálogo, cuenta, todo eso".
+**Cómo quedó (2026-12-03):**
+- `apps/screen/modes/modes.ts`: inicio (Jugar, Bar y eventos, Cuenta "pronto", Salir solo dentro de la app), consola (catálogo con Estela y los juegos invitados) y bar (lo de siempre). `?modo=bar` o `?modo=consola` entran directo (un bar deja su pantalla así; las pruebas usan `?modo=bar`).
+- Mandos con la API de gamepad del navegador (`apps/screen/input/pads.ts`): distribución "standard" (Xbox, PlayStation, Nintendo) y genéricos (cruz en ejes 6/7 o sombrero en el eje 9; cualquiera de los 4 botones principales sirve de A).
+- En consola, cada mando y el teclado (flechas + Enter, y WASD + Espacio: dos jugadores) abren su propia conexión al servidor como si fueran un celular: el servidor sigue mandando (D-002). El teclado entra solo cuando alguien lo toca (si no, sería un jugador fantasma).
+- Juegos invitados en consola: el teclado y el mouse le llegan directo (el marco recibe el foco); los mandos se traducen a las teclas del juego. Salir: Select del mando o mantener Esc 0,7 s (un toque corto de Esc sigue siendo del juego).
+- El puntero se ve en inicio y consola (se esconde tras 3 s quieto); en el bar sigue oculto.
+- Salir: Electron cierra la ventana (y la app); Android expone `RasterApp.quit()` y cierra el proceso (Node no puede arrancar dos veces en el mismo proceso).

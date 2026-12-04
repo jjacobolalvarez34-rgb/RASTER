@@ -42,7 +42,7 @@ interface ControllerDebug {
 async function openScreen(browser: Browser): Promise<{ page: Page; code: string }> {
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
-  await page.goto(SCREEN);
+  await page.goto(`${SCREEN}/?modo=bar`);
   await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/);
   const code = (await page.getByTestId('room-code').textContent())!;
   return { page, code };
@@ -510,4 +510,71 @@ test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel 
   await op.getByRole('button', { name: 'Borrar máscaras' }).click();
   await op.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
   await expect(screen.locator('.calib-masks .mask')).toHaveCount(0);
+});
+
+test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const page = await ctx.newPage();
+  // Mando falso: la API de gamepad no se puede conectar desde Playwright.
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    const w = window as unknown as { __pad: { on: boolean; set(i: number, v: boolean): void } };
+    w.__pad = { on: false, set: (i, v) => void (buttons[i]!.pressed = v) };
+    navigator.getGamepads = () => [w.__pad.on ? (pad as unknown as Gamepad) : null, null, null, null];
+  });
+  const tap = async (button: number) => {
+    for (const v of [true, false]) {
+      await page.evaluate(([i, on]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(i as number, on as boolean), [button, v]);
+      await page.waitForTimeout(120);
+    }
+  };
+
+  // Sin ?modo: arranca en el inicio, no en la sala del bar.
+  await page.goto(SCREEN);
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(page.getByTestId('room-code')).toBeHidden();
+
+  // Teclado: Enter sobre "Jugar" abre el catálogo.
+  await page.keyboard.press('Enter');
+  const games = page.getByTestId('console-games');
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect(games.locator('li').first()).toContainText('Estela');
+  await expect(games).toContainText('PULSO');
+
+  // Quien toca el teclado entra como jugador.
+  const players = page.getByTestId('console-players');
+  await page.keyboard.press('ArrowRight');
+  await expect(players).toContainText('Flechas');
+
+  // Se conecta un mando: entra como otro jugador y navega el catálogo.
+  await page.evaluate(() => {
+    (window as unknown as { __pad: { on: boolean } }).__pad.on = true;
+    window.dispatchEvent(new Event('gamepadconnected')); // lo que hace el navegador al apretar un botón
+  });
+  await expect(players).toContainText('Xbox 1');
+  await tap(14); // cruz izquierda: de vuelta a Estela
+  await expect(games.locator('li.is-sel')).toContainText('Estela');
+  await tap(0); // A: jugar
+  await expect(page.locator('#layout')).toHaveClass(/is-game/);
+  await expect(page.getByTestId('console')).toBeHidden();
+  await tap(8); // Select: volver al catálogo
+  await expect(page.getByTestId('console')).toBeVisible();
+
+  // Mouse: clic en PULSO abre el juego invitado; mantener Esc vuelve al catálogo.
+  await games.locator('li', { hasText: 'PULSO' }).click();
+  await expect(page.locator('#guest')).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.keyboard.down('Escape');
+  await page.waitForTimeout(1000);
+  await page.keyboard.up('Escape');
+  await expect(page.locator('#guest')).toBeHidden();
+  await expect(page.getByTestId('console')).toBeVisible();
+
+  // B en el catálogo: de vuelta al inicio. Y de ahí, "Bar y eventos" con el mouse.
+  await tap(1);
+  await expect(page.getByTestId('home')).toBeVisible();
+  await page.getByTestId('home-bar').click();
+  await expect(page.getByTestId('room-code')).toBeVisible();
+  await expect(page.getByTestId('home')).toBeHidden();
 });

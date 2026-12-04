@@ -21,6 +21,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -56,7 +57,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        web = makeWebView(this)
+        web = makeWebView(this) { quitApp() }
         status = TextView(this).apply {
             text = "RASTER\n\nArrancando…"
             setTextColor(Color.rgb(242, 242, 242))
@@ -136,6 +137,8 @@ class MainActivity : Activity() {
         if (parts.isEmpty()) return null
         val node = NodeLog.tail(this)
         if (node.isNotBlank()) parts += "Servidor (últimas líneas):\n" + node
+        val errors = NodeLog.errorsTail(this, 20)
+        if (errors.isNotBlank()) parts += "Errores del servidor:\n" + errors
         return parts.joinToString("\n\n")
     }
 
@@ -153,10 +156,13 @@ class MainActivity : Activity() {
                     arrange()
                 }
             } else {
-                val node = NodeLog.tail(this)
+                val node = NodeLog.tail(this, 10)
+                val errors = NodeLog.errorsTail(this, 25)
                 main.post {
-                    status.textSize = 13f
-                    status.text = "RASTER\n\nEl servidor no respondió en el puerto $port.\n\n$node"
+                    status.textSize = 12f
+                    status.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                    status.setPadding(48, 48, 48, 48)
+                    status.text = "RASTER\n\nEl servidor no arrancó (puerto $port). Mándale una foto de esto a soporte.\n\n$errors\n\n$node"
                 }
             }
         }.start()
@@ -187,7 +193,7 @@ class MainActivity : Activity() {
         if (external != null) {
             if (wall?.display?.displayId != external.displayId) {
                 wall?.dismiss()
-                wall = WallPresentation(this, external, "$url/").also { it.show() }
+                wall = WallPresentation(this, external, "$url/") { quitApp() }.also { it.show() }
             }
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             val key = NodeRunner.operatorKey()
@@ -257,20 +263,49 @@ class MainActivity : Activity() {
     }
 
     /** La pared en la pantalla externa (televisor o proyector conectado al celular). */
-    private class WallPresentation(context: Context, display: Display, private val url: String) :
+    private class WallPresentation(
+        context: Context,
+        display: Display,
+        private val url: String,
+        private val onQuit: () -> Unit,
+    ) :
         Presentation(context, display) {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val web = makeWebView(context)
+            val web = makeWebView(context, onQuit)
             setContentView(web)
             web.loadUrl(url)
         }
     }
 
+    /** Puente para que la página cierre la app. */
+    private class QuitBridge(private val onQuit: () -> Unit) {
+        private val main = Handler(Looper.getMainLooper())
+
+        @JavascriptInterface
+        fun quit() {
+            main.post(onQuit)
+        }
+    }
+
+    /**
+     * Salir de verdad: Node no puede arrancar dos veces en el mismo proceso, así que se cierra
+     * el proceso entero. Se marca como salida normal para no mostrar el aviso de error al volver.
+     */
+    private fun quitApp() {
+        runCatching { File(filesDir, "ultima-salida-vista").writeText((System.currentTimeMillis() + 10_000).toString()) }
+        wall?.dismiss()
+        wall = null
+        finishAndRemoveTask()
+        main.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 300)
+    }
+
     companion object {
         @SuppressLint("SetJavaScriptEnabled")
-        fun makeWebView(context: Context): WebView = WebView(context).apply {
+        fun makeWebView(context: Context, onQuit: () -> Unit): WebView = WebView(context).apply {
+            // Botón Salir del inicio de RASTER (D-019): la página llama RasterApp.quit().
+            addJavascriptInterface(QuitBridge(onQuit), "RasterApp")
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true

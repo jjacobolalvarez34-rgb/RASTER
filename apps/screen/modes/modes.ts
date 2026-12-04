@@ -1,0 +1,522 @@
+// Modos de RASTER (D-019): cada modo es una experiencia distinta.
+//
+//   inicio  → pantalla de entrada: Jugar (consola), Bar y eventos, Cuenta (próximamente), Salir.
+//   consola → casa y amigos: catálogo de juegos; se juega con mandos, teclado, mouse o celulares.
+//   bar     → la pared de un lugar: afiche con QR, mesas, panel del operador, torneo (lo de siempre).
+//
+// Se puede entrar directo con ?modo=bar o ?modo=consola (un bar deja la pantalla así).
+//
+// Entradas en consola:
+//   - Celulares: como siempre (QR).
+//   - Mandos y teclado: en el menú navegan; en Estela juegan como un jugador más (cada uno abre
+//     su propia conexión al servidor, igual que un celular: el servidor sigue mandando).
+//   - Juegos invitados: el teclado y el mouse le llegan directo al juego; los mandos se
+//     traducen a las teclas del juego aquí mismo.
+//   - Volver al catálogo: Select del mando, Esc (en un juego invitado, mantener Esc).
+
+import { io, type Socket } from 'socket.io-client';
+import type {
+  Action,
+  ClientToServerEvents,
+  GuestGame,
+  PlayerView,
+  RoomMode,
+  RoomSnapshot,
+  ServerToClientEvents,
+} from '@raster/shared';
+import { TEAM_COLOR_VAR } from '@raster/shared';
+import { Pads, type PadButton, type PadInfo } from '../input/pads.ts';
+
+export type AppMode = 'inicio' | 'consola' | 'bar';
+type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+export interface ModesOptions {
+  serverUrl: string;
+  socket: () => Sock | null;
+  /** Manda una tecla del juego invitado (según sus botones) dentro del marco. */
+  guestKey: (action: Action, pressed: boolean) => void;
+  guestFrame: HTMLIFrameElement;
+  /** QR del control (SVG) para una dirección. */
+  qr: (url: string) => string;
+  onChange?: (mode: AppMode) => void;
+  /** Mientras se calibra, las teclas son de la calibración. */
+  blocked?: () => boolean;
+}
+
+interface CatalogItem {
+  id: string; // 'estela' o el id del invitado
+  name: string;
+  players: string;
+  blurb: string;
+  author?: string;
+  min: number;
+}
+
+const ESTELA: CatalogItem = {
+  id: 'estela',
+  name: 'Estela',
+  players: '2 a 6 jugadores',
+  blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera.',
+  min: 2,
+};
+
+/** Teclado: dos jugadores en el mismo teclado (flechas + Enter, y WASD + Espacio). */
+const KEY_ACTIONS: Record<string, [slot: 0 | 1, action: Action]> = {
+  ArrowUp: [0, 'up'],
+  ArrowDown: [0, 'down'],
+  ArrowLeft: [0, 'left'],
+  ArrowRight: [0, 'right'],
+  Enter: [0, 'a'],
+  ShiftRight: [0, 'a'],
+  KeyW: [1, 'up'],
+  KeyS: [1, 'down'],
+  KeyA: [1, 'left'],
+  KeyD: [1, 'right'],
+  Space: [1, 'a'],
+};
+
+/** Un jugador local (teclado o mando) conectado al servidor como si fuera un celular. */
+class LocalPlayer {
+  private sock: Sock | null = null;
+  private held = new Set<Action>();
+
+  constructor(
+    readonly label: string,
+    private readonly url: string,
+  ) {}
+
+  join(roomCode: string): void {
+    if (this.sock) return;
+    const sock: Sock = (this.sock = io(this.url, { transports: ['websocket'], forceNew: true }));
+    sock.on('connect', () => sock.emit('player:join', { roomCode, name: this.label }, () => undefined));
+  }
+
+  input(action: Action, pressed: boolean): void {
+    if (!this.sock?.connected) return;
+    if (pressed === this.held.has(action)) return;
+    if (pressed) this.held.add(action);
+    else this.held.delete(action);
+    this.sock.emit('player:input', { action, pressed });
+  }
+
+  leave(): void {
+    this.sock?.disconnect();
+    this.sock = null;
+    this.held.clear();
+  }
+}
+
+export class Modes {
+  mode: AppMode = 'inicio';
+  private roomCode = '';
+  private roomMode: RoomMode = 'lobby';
+  private players: PlayerView[] = [];
+  private guests: GuestGame[] = [];
+  private homeSel = 0;
+  private gameSel = 0;
+  private keyboard: [LocalPlayer, LocalPlayer];
+  private pads = new Map<number, LocalPlayer>();
+  private padInfo: PadInfo[] = [];
+  private escTimer = 0;
+  private barEscAt = 0;
+  private toastTimer = 0;
+  private readonly isApp: boolean;
+  /** La partida de Estela terminó (A o Espacio: otra). */
+  estelaOver = false;
+
+  private readonly home = byId('home');
+  private readonly homeMenu = byId('home-menu');
+  private readonly consoleEl = byId('console');
+  private readonly games = byId('console-games');
+  private readonly playersEl = byId('console-players');
+  private readonly toastEl = byId('console-toast');
+
+  constructor(private readonly opts: ModesOptions) {
+    this.keyboard = [new LocalPlayer('Flechas', opts.serverUrl), new LocalPlayer('WASD', opts.serverUrl)];
+    const w = window as unknown as { RasterApp?: { quit?: () => void } };
+    this.isApp = !!w.RasterApp?.quit || /Electron/i.test(navigator.userAgent);
+    byId('home-exit').hidden = !this.isApp;
+
+    new Pads({
+      onButton: (pad, button, pressed) => this.onPad(pad, button, pressed),
+      onChange: (pads) => {
+        this.padInfo = pads;
+        this.syncPadPlayers();
+        this.renderPlayers();
+      },
+    });
+
+    // El puntero se ve al moverlo y se esconde solo tras 3 s quieto (en la pared no estorba).
+    let idle = 0;
+    window.addEventListener('mousemove', () => {
+      document.body.classList.remove('cursor-idle');
+      clearTimeout(idle);
+      idle = window.setTimeout(() => document.body.classList.add('cursor-idle'), 3000);
+    });
+
+    window.addEventListener('keydown', (e) => this.onKey(e, true));
+    window.addEventListener('keyup', (e) => this.onKey(e, false));
+
+    this.homeMenu.addEventListener('pointermove', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('li');
+      if (li && !li.hidden) this.selectHome(this.homeItems().indexOf(li));
+    });
+    this.homeMenu.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('li');
+      if (li) this.activateHome(li);
+    });
+    this.games.addEventListener('pointermove', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('li');
+      if (li) this.selectGame([...this.games.children].indexOf(li));
+    });
+    this.games.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('li');
+      if (li) this.launch([...this.games.children].indexOf(li));
+    });
+    byId('console-back').addEventListener('click', () => this.go('inicio'));
+
+    // Juego invitado: el teclado le llega directo; mantener Esc (0,7 s) vuelve al catálogo.
+    opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
+
+    const wanted = new URLSearchParams(location.search).get('modo');
+    this.go(wanted === 'bar' || wanted === 'consola' ? wanted : 'inicio');
+    this.selectHome(0);
+  }
+
+  /** La pantalla se conectó a su sala. */
+  hello(roomCode: string, guests: GuestGame[], controllerUrl: string | null): void {
+    this.roomCode = roomCode;
+    this.guests = guests;
+    byId('console-code').textContent = roomCode;
+    byId('console-qr').innerHTML = controllerUrl ? this.opts.qr(controllerUrl) : '';
+    this.renderGames();
+    if (this.mode === 'consola') this.joinLocals();
+  }
+
+  /** Cada foto de la sala. */
+  update(snap: RoomSnapshot): void {
+    const was = this.roomMode;
+    this.roomMode = snap.mode;
+    this.players = snap.players;
+    this.renderPlayers();
+    if (was !== snap.mode) {
+      this.applyVisibility();
+      if (snap.mode === 'invitado' && this.mode === 'consola') this.focusGuest();
+      // De vuelta en la sala: el teclado vuelve a la pantalla (el juego invitado se cerró).
+      if (snap.mode === 'lobby') {
+        this.opts.guestFrame.blur();
+        window.focus();
+      }
+    }
+  }
+
+  go(mode: AppMode): void {
+    if (mode === 'inicio' && this.roomMode !== 'lobby') this.opts.socket()?.emit('screen:lobby');
+    this.mode = mode;
+    if (mode === 'consola') {
+      this.joinLocals();
+      this.playersKey = '';
+      this.renderPlayers();
+    }
+    else this.leaveLocals();
+    this.applyVisibility();
+    this.opts.onChange?.(mode);
+  }
+
+  // ─── Visibilidad ───
+
+  private applyVisibility(): void {
+    const body = document.body;
+    body.classList.toggle('mode-inicio', this.mode === 'inicio');
+    body.classList.toggle('mode-consola', this.mode === 'consola');
+    body.classList.toggle('mode-bar', this.mode === 'bar');
+    body.classList.toggle('console-playing', this.mode === 'consola' && this.roomMode !== 'lobby');
+    this.home.hidden = this.mode !== 'inicio';
+    this.consoleEl.hidden = !(this.mode === 'consola' && this.roomMode === 'lobby');
+  }
+
+  // ─── Inicio ───
+
+  private homeItems(): HTMLElement[] {
+    return [...this.homeMenu.querySelectorAll<HTMLElement>('li')].filter((li) => !li.hidden);
+  }
+
+  private selectHome(i: number): void {
+    const items = this.homeItems();
+    if (!items.length) return;
+    this.homeSel = (i + items.length) % items.length;
+    items.forEach((li, k) => li.classList.toggle('is-sel', k === this.homeSel));
+  }
+
+  private activateHome(li: HTMLElement | undefined = this.homeItems()[this.homeSel]): void {
+    const go = li?.dataset.go;
+    if (go === 'consola' || go === 'bar') this.go(go);
+    else if (go === 'salir') this.quit();
+    else if (go === 'cuenta') this.toast('Cuentas en línea: próximamente');
+  }
+
+  private quit(): void {
+    const w = window as unknown as { RasterApp?: { quit?: () => void } };
+    if (w.RasterApp?.quit) w.RasterApp.quit();
+    else window.close();
+  }
+
+  // ─── Catálogo ───
+
+  private catalog(): CatalogItem[] {
+    return [
+      ESTELA,
+      ...this.guests.map((g) => ({
+        id: g.id,
+        name: g.name,
+        players: g.players === 1 ? '1 jugador' : `hasta ${g.players} jugadores`,
+        blurb: g.author ? `Juego invitado de ${g.author}` : 'Juego invitado',
+        author: g.author,
+        min: 0, // en consola se juega con el teclado, el mouse o un mando, directo en el juego
+      })),
+    ];
+  }
+
+  private renderGames(): void {
+    this.games.replaceChildren(
+      ...this.catalog().map((item, i) => {
+        const li = document.createElement('li');
+        li.className = 'game-card';
+        li.dataset.id = item.id;
+        li.style.setProperty('--seed', String(i));
+        li.innerHTML = `<div class="game-cover" aria-hidden="true"><span>${esc(item.name.slice(0, 1))}</span></div>
+          <b class="game-name">${esc(item.name)}</b>
+          <span class="game-players">${esc(item.players)}</span>
+          <small class="game-blurb">${esc(item.blurb)}</small>`;
+        return li;
+      }),
+    );
+    this.selectGame(Math.min(this.gameSel, this.games.children.length - 1));
+  }
+
+  private selectGame(i: number): void {
+    const n = this.games.children.length;
+    if (!n || i < 0) return;
+    this.gameSel = (i + n) % n;
+    [...this.games.children].forEach((li, k) => li.classList.toggle('is-sel', k === this.gameSel));
+  }
+
+  private launch(i = this.gameSel): void {
+    const item = this.catalog()[i];
+    const sock = this.opts.socket();
+    if (!item || !sock) return;
+    const connected = this.players.filter((p) => p.connected).length;
+    if (connected < item.min) {
+      this.toast(`${item.name} es de ${item.players}: conecta otro mando o un celular`);
+      return;
+    }
+    if (item.id === 'estela') sock.emit('screen:start', 'estela');
+    else sock.emit('screen:guest', item.id);
+  }
+
+  private backToCatalog(): void {
+    this.opts.socket()?.emit('screen:lobby');
+  }
+
+  private playersKey = '';
+  /** Lista de jugadores de la consola: solo se redibuja si cambió (llegan 60 fotos por segundo). */
+  private renderPlayers(): void {
+    if (this.mode !== 'consola') return;
+    const connected = this.players.filter((p) => p.connected);
+    const key = connected.map((p) => p.id + p.name + p.look.color).join('|');
+    if (key === this.playersKey) return;
+    this.playersKey = key;
+    this.playersEl.replaceChildren(
+      ...connected.map((p) => {
+        const li = document.createElement('li');
+        li.textContent = p.name;
+        li.style.setProperty('--c', `var(${TEAM_COLOR_VAR[p.look.color]})`);
+        return li;
+      }),
+    );
+    if (!connected.length) {
+      const li = document.createElement('li');
+      li.className = 'is-empty';
+      li.textContent = 'Nadie todavía';
+      this.playersEl.append(li);
+    }
+  }
+
+  // ─── Jugadores locales (teclado y mandos) ───
+
+  /** Los mandos entran al conectarse; el teclado, al usarlo (si no, sería un jugador fantasma). */
+  private joinLocals(): void {
+    if (!this.roomCode) return;
+    this.syncPadPlayers();
+  }
+
+  private leaveLocals(): void {
+    for (const k of this.keyboard) k.leave();
+    for (const p of this.pads.values()) p.leave();
+    this.pads.clear();
+  }
+
+  private syncPadPlayers(): void {
+    const present = new Set(this.padInfo.map((p) => p.index));
+    for (const [i, p] of this.pads) {
+      if (!present.has(i)) {
+        p.leave();
+        this.pads.delete(i);
+      }
+    }
+    if (this.mode !== 'consola' || !this.roomCode) return;
+    for (const info of this.padInfo) {
+      if (this.pads.has(info.index)) continue;
+      const player = new LocalPlayer(`${info.kind} ${info.index + 1}`, this.opts.serverUrl);
+      player.join(this.roomCode);
+      this.pads.set(info.index, player);
+    }
+  }
+
+  // ─── Entradas ───
+
+  private onPad(pad: number, button: PadButton, pressed: boolean): void {
+    if (this.mode === 'inicio') {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.selectHome(this.homeSel - 1);
+      else if (button === 'down' || button === 'right') this.selectHome(this.homeSel + 1);
+      else if (button === 'a' || button === 'start') this.activateHome();
+      return;
+    }
+    if (this.mode === 'bar') {
+      // En el bar los mandos solo sirven para volver al inicio (Select + Start juntos no hace falta: Select).
+      if (pressed && button === 'select') this.go('inicio');
+      return;
+    }
+    // Consola
+    if (this.roomMode === 'lobby') {
+      if (!pressed) return;
+      if (button === 'left' || button === 'up') this.selectGame(this.gameSel - 1);
+      else if (button === 'right' || button === 'down') this.selectGame(this.gameSel + 1);
+      else if (button === 'a' || button === 'start') this.launch();
+      else if (button === 'b' || button === 'select') this.go('inicio');
+      return;
+    }
+    if (button === 'select') {
+      if (pressed) this.backToCatalog();
+      return;
+    }
+    if (button === 'start') {
+      if (pressed && this.estelaOver) this.opts.socket()?.emit('screen:start', 'estela');
+      return;
+    }
+    if (button === 'b') return;
+    if (this.roomMode === 'invitado') this.opts.guestKey(button, pressed);
+    else if (pressed && button === 'a' && this.estelaOver) this.opts.socket()?.emit('screen:start', 'estela');
+    else this.pads.get(pad)?.input(button, pressed);
+  }
+
+  private onKey(e: KeyboardEvent, pressed: boolean): void {
+    if (e.target instanceof HTMLInputElement || this.opts.blocked?.()) return;
+    const [slot, action] = KEY_ACTIONS[e.code] ?? [0, undefined];
+    if (this.mode === 'inicio') {
+      if (!pressed) return;
+      if (action === 'up' || action === 'left') this.selectHome(this.homeSel - 1);
+      else if (action === 'down' || action === 'right') this.selectHome(this.homeSel + 1);
+      else if (action === 'a') this.activateHome();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (this.mode === 'bar') {
+      // En el bar: Esc dos veces seguidas (con la sala en espera) vuelve al inicio.
+      if (pressed && e.code === 'Escape' && this.roomMode === 'lobby') {
+        const now = performance.now();
+        if (now - this.barEscAt < 2500) this.go('inicio');
+        else this.toast('Esc otra vez: volver al inicio');
+        this.barEscAt = now;
+      }
+      return;
+    }
+    // Consola
+    if (this.roomMode === 'lobby') {
+      if (!pressed) return;
+      if (e.code === 'Escape' || e.code === 'Backspace') this.go('inicio');
+      else if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
+      else if (action === 'right' || action === 'down') this.selectGame(this.gameSel + 1);
+      else if (action === 'a') this.launch();
+      else return;
+      if (this.roomCode) this.keyboard[slot].join(this.roomCode); // quien toca el teclado, juega
+      e.preventDefault();
+      return;
+    }
+    if (this.roomMode === 'estela') {
+      if (pressed && e.code === 'Escape') {
+        this.backToCatalog();
+        return;
+      }
+      if (!action) return;
+      e.preventDefault();
+      if (pressed && action === 'a' && this.estelaOver) {
+        this.opts.socket()?.emit('screen:start', 'estela');
+        return;
+      }
+      if (this.roomCode) this.keyboard[slot].join(this.roomCode);
+      this.keyboard[slot].input(action, pressed);
+      return;
+    }
+    // Juego invitado con el foco en la pantalla (no en el juego): pasarle el foco al juego.
+    if (pressed) this.focusGuest();
+  }
+
+  private focusGuest(): void {
+    const frame = this.opts.guestFrame;
+    if (frame.hidden) return;
+    frame.focus();
+    try {
+      frame.contentWindow?.focus();
+    } catch {
+      /* otro origen: no pasa con los invitados de RASTER */
+    }
+  }
+
+  /** Dentro del juego invitado: mantener Esc vuelve al catálogo (un toque corto sigue siendo del juego). */
+  private watchGuestKeys(): void {
+    let win: Window | null;
+    try {
+      win = this.opts.guestFrame.contentWindow;
+      if (!win?.document || this.opts.guestFrame.hidden) return;
+    } catch {
+      return;
+    }
+    win.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.code !== 'Escape' || e.repeat || this.mode !== 'consola') return;
+        clearTimeout(this.escTimer);
+        this.escTimer = window.setTimeout(() => this.backToCatalog(), 700);
+      },
+      true,
+    );
+    win.addEventListener(
+      'keyup',
+      (e) => {
+        if (e.code === 'Escape') clearTimeout(this.escTimer);
+      },
+      true,
+    );
+    if (this.mode === 'consola') this.focusGuest();
+  }
+
+  private toast(text: string): void {
+    this.toastEl.textContent = text;
+    this.toastEl.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => (this.toastEl.hidden = true), 2600);
+  }
+}
+
+function byId(id: string): HTMLElement {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Falta #${id} en la pantalla`);
+  return el;
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}

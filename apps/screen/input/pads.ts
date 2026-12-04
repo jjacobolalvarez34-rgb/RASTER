@@ -1,0 +1,159 @@
+// Mandos (D-019): Xbox, PlayStation, Nintendo y genéricos, con cable o inalámbricos.
+//
+// El navegador los entrega con la API de gamepad. Los conocidos traen la distribución
+// "standard" (botón 0 = el de abajo: A en Xbox, X en PlayStation, B en Nintendo).
+// Los genéricos a veces no: ahí se toma cualquiera de los 4 botones principales como A,
+// y la cruz puede llegar como ejes (6 y 7) o como un "sombrero" en un solo eje (9).
+//
+// Cada mando se lee como cinco intenciones (arriba, abajo, izquierda, derecha, A) más
+// B (volver), Start y Select. El mando aparece cuando se aprieta cualquier botón.
+
+import type { Action } from '@raster/shared';
+
+export type PadButton = Action | 'b' | 'start' | 'select';
+export const PAD_BUTTONS: readonly PadButton[] = ['up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'];
+
+export interface PadEvents {
+  /** Un mando apretó o soltó algo. `pad` es el índice del mando (0..3). */
+  onButton(pad: number, button: PadButton, pressed: boolean): void;
+  /** Se conectó o desconectó un mando. */
+  onChange?(pads: PadInfo[]): void;
+}
+
+export interface PadInfo {
+  index: number;
+  /** Nombre corto para mostrar: "Xbox", "PlayStation", "Nintendo" o "Mando". */
+  kind: string;
+}
+
+const DEAD = 0.5;
+
+/** Qué tipo de mando es, por el nombre que da el sistema. */
+export function padKind(id: string): string {
+  const s = id.toLowerCase();
+  if (/xbox|xinput|microsoft|045e/.test(s)) return 'Xbox';
+  if (/playstation|dualshock|dualsense|sony|054c|wireless controller/.test(s)) return 'PlayStation';
+  if (/nintendo|switch|pro controller|joy-con|057e/.test(s)) return 'Nintendo';
+  return 'Mando';
+}
+
+/** Dirección de un "sombrero" (cruz en un solo eje): valores de -1 a 1 en pasos de 1/7. */
+export function hatDirections(v: number): Partial<Record<Action, boolean>> {
+  if (v < -1.05 || v > 1.05) return {}; // suelto (muchos mandos dan ~1.28)
+  const step = Math.round((v + 1) * 3.5); // 0 arriba, 1 arriba-der, 2 der, 3 abajo-der, 4 abajo, 5 abajo-izq, 6 izq, 7 arriba-izq
+  return {
+    up: step === 0 || step === 1 || step === 7,
+    right: step === 1 || step === 2 || step === 3,
+    down: step === 3 || step === 4 || step === 5,
+    left: step === 5 || step === 6 || step === 7,
+  };
+}
+
+/** Estado de los botones de un mando, ya traducido a intenciones de RASTER. */
+export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Record<PadButton, boolean> {
+  const b = (i: number) => !!gp.buttons[i]?.pressed;
+  const ax = (i: number) => gp.axes[i] ?? 0;
+  const standard = gp.mapping === 'standard';
+  const state: Record<PadButton, boolean> = {
+    up: ax(1) < -DEAD,
+    down: ax(1) > DEAD,
+    left: ax(0) < -DEAD,
+    right: ax(0) > DEAD,
+    a: false,
+    b: false,
+    start: false,
+    select: false,
+  };
+  if (standard) {
+    state.up ||= b(12);
+    state.down ||= b(13);
+    state.left ||= b(14);
+    state.right ||= b(15);
+    state.a = b(0);
+    state.b = b(1);
+    state.select = b(8);
+    state.start = b(9);
+  } else {
+    // Genéricos: cruz como ejes 6/7 o como sombrero en el eje 9.
+    if (gp.axes.length > 7) {
+      state.left ||= ax(6) < -DEAD;
+      state.right ||= ax(6) > DEAD;
+      state.up ||= ax(7) < -DEAD;
+      state.down ||= ax(7) > DEAD;
+    }
+    if (gp.axes.length > 9) {
+      const hat = hatDirections(ax(9));
+      state.up ||= !!hat.up;
+      state.down ||= !!hat.down;
+      state.left ||= !!hat.left;
+      state.right ||= !!hat.right;
+    }
+    // Algunos genéricos mandan la cruz como botones 12..15 aunque no digan "standard".
+    state.up ||= b(12);
+    state.down ||= b(13);
+    state.left ||= b(14);
+    state.right ||= b(15);
+    state.a = b(0) || b(2); // el de abajo o el de la izquierda, según el fabricante
+    state.b = b(1) || b(3);
+    state.select = b(8) || b(6);
+    state.start = b(9) || b(7);
+  }
+  return state;
+}
+
+/** Lee los mandos en cada cuadro y avisa solo los cambios. */
+export class Pads {
+  private last = new Map<number, Record<PadButton, boolean>>();
+  private known = '';
+  private raf = 0;
+
+  constructor(private readonly events: PadEvents) {
+    // Sin mandos no se sondea nada (la latencia manda): el ciclo arranca con el primer mando
+    // y se detiene cuando se desconecta el último.
+    window.addEventListener('gamepadconnected', () => this.wake());
+    window.addEventListener('gamepaddisconnected', () => this.poll());
+    if (this.connected().length) this.wake();
+  }
+
+  private wake(): void {
+    if (this.raf) return;
+    const loop = () => {
+      this.poll();
+      this.raf = this.connected().length ? requestAnimationFrame(loop) : 0;
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  list(): PadInfo[] {
+    return this.connected().map((gp) => ({ index: gp.index, kind: padKind(gp.id) }));
+  }
+
+  stop(): void {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  private connected(): Gamepad[] {
+    const all = navigator.getGamepads?.() ?? [];
+    return [...all].filter((g): g is Gamepad => !!g && g.connected);
+  }
+
+  private poll(): void {
+    const pads = this.connected();
+    const key = pads.map((p) => `${p.index}:${p.id}`).join('|');
+    if (key !== this.known) {
+      this.known = key;
+      for (const i of [...this.last.keys()]) if (!pads.some((p) => p.index === i)) this.last.delete(i);
+      this.events.onChange?.(this.list());
+    }
+    for (const gp of pads) {
+      const now = readPad(gp);
+      const before = this.last.get(gp.index);
+      this.last.set(gp.index, now);
+      if (!before) continue; // primera lectura: solo se guarda
+      for (const btn of PAD_BUTTONS) {
+        if (now[btn] !== before[btn]) this.events.onButton(gp.index, btn, now[btn]);
+      }
+    }
+  }
+}

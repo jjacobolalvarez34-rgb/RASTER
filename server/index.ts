@@ -15,6 +15,7 @@ import {
   TICK_HZ,
   type Action,
   type ClientToServerEvents,
+  type GuestGame,
   type OperatorState,
   type ServerToClientEvents,
 } from '@raster/shared';
@@ -162,6 +163,23 @@ function leaveCurrentRole(socket: RasterSocket): void {
   socket.data = {};
 }
 
+/** Lanza un juego invitado en la sala (desde el panel o, en modo consola, desde la pantalla). */
+function launchGuest(room: Room, game: GuestGame): void {
+  if (room.game && room.game.state.phase !== 'matchOver') return;
+  if (room.game) endGame(room);
+
+    const players = [...room.players.values()]
+      .filter((p) => p.connected)
+      .sort((a, b) => a.lookIndex - b.lookIndex)
+      .slice(0, game.players)
+      .map((p) => p.id);
+    room.mode = 'invitado';
+    room.guest = { game, players };
+    room.dirty = true;
+    sendStatusAll(room);
+  console.log(`Juego invitado "${game.name}" en la sala ${room.code}`);
+}
+
 io.on('connection', (socket: RasterSocket) => {
   socket.on('screen:hello', (req, ack) => {
     if (typeof ack !== 'function') return;
@@ -175,7 +193,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('night:table', night.table(5));
     socket.emit('calibration:state', calibration.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
-    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath });
+    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
     console.log(`Pantalla conectada a la sala ${room.code}`);
   });
@@ -246,6 +264,12 @@ io.on('connection', (socket: RasterSocket) => {
     if (room) toLobby(room);
   });
 
+  socket.on('screen:guest', (id) => {
+    const room = screenRoom(socket);
+    const game = guests.find((g) => g.id === id);
+    if (room && game) launchGuest(room, game);
+  });
+
   // ─── Panel del operador ───
   socket.on('operator:hello', (req, ack) => {
     if (typeof ack !== 'function') return;
@@ -310,18 +334,7 @@ io.on('connection', (socket: RasterSocket) => {
   socket.on('operator:guest', (req) => {
     const room = operatorRoom(req?.room);
     const game = guests.find((g) => g.id === req?.id);
-    if (!room || !game || (room.game && room.game.state.phase !== 'matchOver')) return;
-    if (room.game) endGame(room);
-    const players = [...room.players.values()]
-      .filter((p) => p.connected)
-      .sort((a, b) => a.lookIndex - b.lookIndex)
-      .slice(0, game.players)
-      .map((p) => p.id);
-    room.mode = 'invitado';
-    room.guest = { game, players };
-    room.dirty = true;
-    sendStatusAll(room);
-    console.log(`Juego invitado "${game.name}" en la sala ${room.code}`);
+    if (room && game) launchGuest(room, game);
   });
 
   socket.on('operator:resetNight', () => {

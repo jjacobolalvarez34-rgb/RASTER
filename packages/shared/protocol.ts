@@ -61,6 +61,8 @@ export interface ScreenHelloResponse {
   /** Direcciones IPv4 del computador en la red local, la mejor primero. */
   lanAddresses: string[];
   controllerPort: number;
+  /** Juegos invitados disponibles (catálogo del modo consola, D-019). */
+  guests: GuestGame[];
 }
 
 export interface JoinRequest {
@@ -91,6 +93,8 @@ export interface ClientToServerEvents {
   'screen:start': (game: GameId) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
+  /** Modo consola (D-019): la pantalla lanza un juego invitado del catálogo. */
+  'screen:guest': (id: string) => void;
   /** El panel del operador entra con su clave. */
   'operator:hello': (req: { key: string }, ack: (res: { ok: boolean }) => void) => void;
   /** Acciones del operador sobre una sala. */

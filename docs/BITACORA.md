@@ -562,3 +562,33 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 4. Modo en línea con Supabase preparado y apagado (D-018).
 5. Landing lista para publicar.
 - **Pendiente del usuario:** cuando vuelva con internet, conectar el celular por USB (paso 2) o volver a probar la APK nueva y mandar foto de lo que muestre.
+
+## 2026-12-03 — Modos (inicio, consola, bar), mandos, teclado, mouse, salir; Android anota su error
+**Etapa:** 6 (RASTER ONE) y D-019
+**Qué se hizo:**
+- **Inicio con modos (D-019):** al abrir RASTER ya no sale el afiche del bar. Sale el inicio: Jugar (consola), Bar y eventos, Cuenta (pronto) y Salir (solo dentro de la app). Estilo del muro de LED. `?modo=bar` o `?modo=consola` entran directo.
+- **Consola:** catálogo con Estela y los juegos invitados (PULSO, Salto). Panel de jugadores, QR pequeño y código de sala por si alguien entra con el celular.
+- **Mandos** (`apps/screen/input/pads.ts`): Xbox, PlayStation, Nintendo y genéricos ("piratas"), con o sin cable. Navegan el menú y en Estela juegan como un jugador más (cada mando abre su conexión al servidor como un celular). En juegos invitados se traducen a las teclas del juego.
+- **Teclado:** dos jugadores en el mismo teclado (flechas + Enter, WASD + Espacio); entra como jugador solo quien lo toca.
+- **Teclado y mouse en juegos invitados:** antes la pantalla se robaba la barra espaciadora (arrancaba Estela) y el puntero estaba oculto en toda la pantalla (`cursor: none`). Ahora el juego recibe el foco y el puntero se ve en inicio y consola (se esconde tras 3 s quieto). Salir del juego: Select del mando o mantener Esc.
+- **Salir:** Electron cierra RASTER al cerrar la pantalla; Android tiene `RasterApp.quit()`.
+- **Servidor:** `screen:guest` (la pantalla lanza un invitado) y la lista de invitados en la respuesta de `screen:hello`.
+- **Android que se cierra:** el dueño mandó la foto del diagnóstico: "Motivo 1, estado 1" (el proceso se cerró solo con código 1) y solo líneas "FORTIFY ... destroyed mutex" (ruido del cierre). Es decir: Node falla al arrancar y, en nodejs-mobile, eso cierra la app entera sin alcanzar a escribir el error. Se agregó `apps/android/node/boot.cjs`: arranca el servidor, anota cualquier error de forma sincrónica en `node-errores.txt` y no deja que Node termine; la app muestra ese error en pantalla en vez de cerrarse.
+- **Causa real del cierre en Android (encontrada con la foto del dueño):** `boot.cjs` mostró `SyntaxError: Invalid regular expression: /[\p{Cc}\p{Cf}]/: Invalid property name`. El Node de nodejs-mobile viene compilado sin los datos de Unicode (ICU), y las categorías `\p{...}` ni compilan. Se usaban en `packages/shared/names.ts` (limpiar nombres) y `server/calibration/store.ts` (nombre de archivo del lugar). Se cambiaron por rangos explícitos. `scripts/build.mjs` ahora falla si el servidor empaquetado trae `\p{`, para que no vuelva a pasar. (`normalize`, `localeCompare` y `toLocaleLowerCase` no fallan sin ICU; solo ignoran el idioma.)
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (99) en verde.
+- e2e nueva de modos (inicio, catálogo, teclado como jugador, mando simulado que entra/navega/lanza Estela/vuelve con Select, clic en PULSO, mantener Esc, B al inicio, clic en "Bar y eventos"): pasa.
+- e2e completa: 13 de 14. Falla la de latencia: p95 113 a 205 ms (meta < 100), mediana 22 a 62 ms. Con la pantalla de antes también fallaba en este equipo (p95 119 ms): el computador estaba cargado (Gradle compilando). Lo mío que la subía (la lista de jugadores de la consola se redibujaba con cada foto, 60 por segundo) se corrigió, y los mandos solo se leen si hay alguno conectado.
+- `boot.cjs` probado con Node 18 en el computador: arranca el servidor; con el puerto ocupado anota el error completo y Node sigue vivo.
+- Servidor empaquetado sin `\p{` carga en Node 18 y responde la pantalla.
+**Problemas o cosas raras:**
+- `pnpm test:e2e` a veces no alcanza a levantar los servidores en 60 s si el equipo está ocupado; levantarlos antes con `pnpm dev` y la prueba los reutiliza.
+- La prueba de latencia es sensible a la carga del equipo; hay que repetirla con el equipo libre.
+**Decisiones tomadas:**
+- D-019 ampliada con cómo quedó (DECISIONES.md).
+- Nada de `\p{...}` en el servidor (candado en el build).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Repetir `pnpm test:e2e` con el equipo libre (latencia).
+- Recompilar los instaladores de Windows con los modos.
+- Modo en línea con Supabase preparado y apagado (D-018). Landing lista para publicar.
+- **Pendiente del usuario:** instalar la APK nueva (`dist/android/RASTER-0.1.0-celular-64bits.apk`) encima de la anterior, abrirla y mandar foto de lo que salga. Debe salir el inicio de RASTER (Jugar, Bar y eventos, Cuenta, Salir). Si sale otro error, ahora queda escrito en pantalla.

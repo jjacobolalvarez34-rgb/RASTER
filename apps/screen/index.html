@@ -50,6 +50,57 @@
       </aside>
     </main>
 
+    <!-- Inicio (D-019): cada modo es una experiencia distinta. Se navega con mando, teclado o mouse. -->
+    <section class="home" id="home" data-testid="home" aria-label="Inicio" hidden>
+      <header class="home-head">
+        <img class="home-logo" id="home-logo" alt="RASTER">
+        <p class="home-tag cursor">Todo es pantalla.</p>
+      </header>
+      <ul class="home-menu" id="home-menu" role="menu">
+        <li role="menuitem" data-go="consola" data-testid="home-consola">
+          <span class="home-num">01</span>
+          <b>Jugar</b>
+          <small>Catálogo de juegos · mandos, teclado o celulares</small>
+        </li>
+        <li role="menuitem" data-go="bar" data-testid="home-bar">
+          <span class="home-num">02</span>
+          <b>Bar y eventos</b>
+          <small>La pared del lugar: QR, mesas, torneo y panel del operador</small>
+        </li>
+        <li role="menuitem" data-go="cuenta" class="is-soon">
+          <span class="home-num">03</span>
+          <b>Cuenta</b>
+          <small>Próximamente: juegos en línea y tus partidas guardadas</small>
+        </li>
+        <li role="menuitem" data-go="salir" id="home-exit" hidden>
+          <span class="home-num">04</span>
+          <b>Salir</b>
+          <small>Cerrar RASTER</small>
+        </li>
+      </ul>
+      <p class="home-hint">Mando: cruz y A · Teclado: flechas y Enter · o haz clic</p>
+    </section>
+
+    <!-- Consola (D-019): catálogo para jugar en casa o con amigos. -->
+    <section class="console" id="console" data-testid="console" aria-label="Catálogo" hidden>
+      <header class="console-head">
+        <button class="console-back" id="console-back" type="button">&larr; Inicio</button>
+        <h1 class="console-title">Catálogo</h1>
+      </header>
+      <ul class="console-games" id="console-games" data-testid="console-games"></ul>
+      <aside class="console-side">
+        <h2>Jugadores</h2>
+        <ul class="console-players" id="console-players" data-testid="console-players"></ul>
+        <p class="console-how">Conecta un mando y aprieta cualquier botón, usa el teclado (flechas o WASD) o escanea con el celular.</p>
+        <div class="console-join">
+          <div class="console-qr" id="console-qr"></div>
+          <span class="console-code" id="console-code">····</span>
+        </div>
+      </aside>
+      <p class="console-hint">A o Enter: jugar · B o Esc: volver · En un juego: Select o mantener Esc para salir</p>
+    </section>
+    <p class="console-toast" id="console-toast" role="status" hidden></p>
+
     <iframe class="guest" id="guest" title="Juego invitado" hidden></iframe>
     <div class="ticker" aria-hidden="true"><div class="ticker-track">ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ </div></div>
     <div class="fx-crt" aria-hidden="true"></div>

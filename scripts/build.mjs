@@ -7,7 +7,7 @@
 // Uso: pnpm build    →    pnpm start   (o las apps de escritorio y Android, que llevan esta carpeta)
 
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -36,6 +36,18 @@ await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: 'warning',
 });
+
+// Candado: el Node de Android (nodejs-mobile) viene sin los datos de Unicode y allí
+// \p{...} en una expresión regular ni siquiera compila: el servidor no arranca y la app se
+// cerraba sin decir por qué (pasó el 2026-12-03). Mejor que falle aquí.
+const bundled = readFileSync(join(out, 'server.mjs'), 'utf8');
+const unicodeProps = bundled.match(/.{0,60}\\[pP]\{[A-Za-z_=]+\}.{0,20}/g);
+if (unicodeProps) {
+  console.error('\nEl servidor usa categorías Unicode (\\p{...}), que no funcionan en Android:');
+  for (const m of unicodeProps) console.error('  ' + m);
+  console.error('Cámbialas por rangos explícitos (ver packages/shared/names.ts).');
+  process.exit(1);
+}
 
 step('Copiando lo compilado');
 cpSync(join(root, 'apps', 'screen', 'dist'), join(out, 'public', 'screen'), { recursive: true });
