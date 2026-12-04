@@ -63,8 +63,14 @@
       <p class="help">Apágalos si el computador del lugar va lento. Se guarda para este lugar.</p>
       <div class="calib-editor" id="calib-editor" hidden>
         <p class="help">Arrastra cada esquina hasta donde la ves en la pared. Para afinar, elige una y usa las flechas.</p>
+        <div class="calib-planes" id="calib-planes" role="group" aria-label="Superficie que se mueve" data-testid="op-calib-planes"></div>
+        <div class="calib-face-actions">
+          <button type="button" class="btn btn-ghost" id="face-add" data-testid="op-face-add">Agregar cara</button>
+          <button type="button" class="btn btn-ghost" id="face-remove" hidden>Quitar esta cara</button>
+        </div>
+        <p class="help">Caras: el frente o el costado de una caja, una barra… Cada una con sus 4 esquinas. Los juegos de volumen (TRAZO) caminan por ellas; lo demás las deja en negro.</p>
         <div class="calib-pad" id="calib-pad" data-testid="op-calib-pad">
-          <svg class="calib-shape" id="calib-shape" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><polygon id="calib-poly" points=""/></svg>
+          <svg class="calib-shape" id="calib-shape" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><g id="calib-others"></g><polygon id="calib-poly" points=""/></svg>
         </div>
         <div class="calib-nudge" role="group" aria-label="Ajuste fino">
           <span class="calib-which" id="calib-which">Esquina 1</span>

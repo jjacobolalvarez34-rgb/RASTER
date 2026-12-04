@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
-import { CalibrationStore, isValidCorners, isValidMasks, venueSlug } from './store.ts';
+import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, venueSlug } from './store.ts';
 
 const tilted: NormQuad = [
   { x: 0.08, y: 0.05 },
@@ -29,7 +29,7 @@ describe('calibración del lugar', () => {
 
   it('empieza sin calibrar; rechaza esquinas inválidas sin cambiar nada', () => {
     const store = new CalibrationStore(null);
-    expect(store.get()).toEqual({ venue: 'principal', corners: null, pattern: false, editing: false, effects: true, masks: [] });
+    expect(store.get()).toEqual({ venue: 'principal', corners: null, pattern: false, editing: false, effects: true, masks: [], faces: [] });
     expect(store.setCorners([tilted[0], tilted[2], tilted[1], tilted[3]])).toBe(false);
     expect(store.get().corners).toBeNull();
     expect(store.setCorners(tilted)).toBe(true);
@@ -82,5 +82,31 @@ describe('máscaras (Etapa 3b)', () => {
     expect(store.setMasks([door])).toBe(true);
     expect(store.setMasks([[door[0]]])).toBe(false);
     expect(new CalibrationStore(dir, 'Bar Uno').get().masks).toEqual([door]);
+  });
+});
+
+describe('caras (Etapa 3b, D-021)', () => {
+  const front = { name: 'Frente', corners: tilted };
+
+  it('valida: hasta 6, con nombre y esquinas válidas', () => {
+    expect(isValidFaces([])).toBe(true);
+    expect(isValidFaces([front])).toBe(true);
+    expect(isValidFaces([{ ...front, name: '' }])).toBe(false);
+    expect(isValidFaces([{ ...front, name: 'x'.repeat(30) }])).toBe(false);
+    expect(isValidFaces([{ name: 'Mal', corners: [tilted[0], tilted[2], tilted[1], tilted[3]] }])).toBe(false);
+    expect(isValidFaces(Array.from({ length: 7 }, () => front))).toBe(false);
+    expect(isValidFaces({})).toBe(false);
+  });
+
+  it('se guardan por lugar, sobreviven a un reinicio y se van al volver a cero', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const store = new CalibrationStore(dir, 'Bar Caja');
+    expect(store.setFaces([front, { name: '  Costado ', corners: tilted }])).toBe(true);
+    expect(store.setFaces([{ name: 'Mal' }])).toBe(false);
+    const again = new CalibrationStore(dir, 'Bar Caja');
+    expect(again.get().faces.map((f) => f.name)).toEqual(['Frente', 'Costado']);
+    expect(again.get().faces[0]!.corners).toEqual(tilted);
+    again.reset();
+    expect(new CalibrationStore(dir, 'Bar Caja').get().faces).toEqual([]);
   });
 });

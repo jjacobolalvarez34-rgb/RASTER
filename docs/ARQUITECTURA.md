@@ -98,7 +98,7 @@ Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `ap
 | Nivel | Etapa | Cómo funciona | Para qué |
 |---|---|---|---|
 | Un plano | 3a | Una homografía a partir de 4 esquinas, aplicada con `matrix3d`. | Paredes. |
-| Varios planos | 3b | Una homografía por zona + máscaras de polígonos en negro. Cada zona recibe su parte del contenido. | Barras, cajas, escenarios. |
+| Varios planos | 3b | Una homografía por cara + máscaras de polígonos en negro. El contenido normal va en la pared y las caras quedan en negro; los juegos de volumen dibujan un lienzo por cara (D-021). | Barras, cajas, escenarios. |
 | Malla | 3c | La imagen se dibuja como textura en WebGL sobre una malla de N×M puntos movibles, con interpolación suave. | Globos, carpas, columnas. |
 | 3D | 7 | Modelo 3D del objeto + cámara virtual con la matriz de proyección del proyector (3×4, calculada con DLT/PnP a partir de ≥ 6 puntos). Render con Three.js. | Fachadas, objetos, marcas. |
 

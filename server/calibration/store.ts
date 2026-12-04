@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isValidQuad, type CalibrationState, type NormPoint, type NormQuad } from '@raster/shared';
+import { isValidQuad, type CalibrationFace, type CalibrationState, type NormPoint, type NormQuad } from '@raster/shared';
 
 /** Nombre de archivo seguro para el lugar: minúsculas, números y guiones. */
 export function venueSlug(name: string): string {
@@ -58,6 +58,17 @@ export function isValidMasks(value: unknown): value is NormPoint[][] {
   );
 }
 
+export const MAX_FACES = 6;
+
+/** ¿Son caras válidas? Hasta 6, cada una con nombre corto y 4 esquinas válidas. */
+export function isValidFaces(value: unknown): value is CalibrationFace[] {
+  if (!Array.isArray(value) || value.length > MAX_FACES) return false;
+  return value.every((f) => {
+    const { name, corners } = (f ?? {}) as { name: unknown; corners: unknown };
+    return typeof name === 'string' && name.trim().length > 0 && name.length <= 24 && isValidCorners(corners);
+  });
+}
+
 export class CalibrationStore {
   private state: CalibrationState;
 
@@ -66,7 +77,7 @@ export class CalibrationStore {
     private dir: string | null,
     venue = 'principal',
   ) {
-    this.state = { venue, corners: null, pattern: false, editing: false, effects: true, masks: [] };
+    this.state = { venue, corners: null, pattern: false, editing: false, effects: true, masks: [], faces: [] };
     this.load();
   }
 
@@ -78,8 +89,9 @@ export class CalibrationStore {
     const file = this.file();
     if (!file || !existsSync(file)) return;
     try {
-      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown; effects?: unknown; masks?: unknown };
+      const saved = JSON.parse(readFileSync(file, 'utf8')) as { corners?: unknown; effects?: unknown; masks?: unknown; faces?: unknown };
       if (isValidMasks(saved.masks)) this.state.masks = saved.masks;
+      if (isValidFaces(saved.faces)) this.state.faces = saved.faces;
       if (isValidCorners(saved.corners)) this.state.corners = saved.corners;
       if (typeof saved.effects === 'boolean') this.state.effects = saved.effects;
     } catch {
@@ -99,6 +111,7 @@ export class CalibrationStore {
           corners: this.state.corners,
           effects: this.state.effects,
           masks: this.state.masks,
+          faces: this.state.faces,
           savedAt: new Date().toISOString(),
         },
         null,
@@ -119,8 +132,10 @@ export class CalibrationStore {
     return true;
   }
 
+  /** Vuelve a cero la pared y quita las caras (las máscaras se borran aparte). */
   reset(): void {
     this.state.corners = null;
+    this.state.faces = [];
     this.save();
   }
 
@@ -128,6 +143,17 @@ export class CalibrationStore {
   setMasks(masks: unknown): boolean {
     if (!isValidMasks(masks)) return false;
     this.state.masks = masks.map((poly) => poly.map(({ x, y }) => ({ x: round(x), y: round(y) })));
+    this.save();
+    return true;
+  }
+
+  /** Reemplaza las caras extra. Devuelve false (y no cambia nada) si no son válidas. */
+  setFaces(faces: unknown): boolean {
+    if (!isValidFaces(faces)) return false;
+    this.state.faces = faces.map((f) => ({
+      name: f.name.trim(),
+      corners: f.corners.map(({ x, y }) => ({ x: round(x), y: round(y) })) as NormQuad,
+    }));
     this.save();
     return true;
   }

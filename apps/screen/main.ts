@@ -247,6 +247,7 @@ async function start(): Promise<void> {
     onEdit: (on) => socketRef?.emit('calibration:edit', on),
     onReset: () => socketRef?.emit('calibration:reset'),
     onMasks: (masks) => socketRef?.emit('calibration:masks', masks),
+    onFaces: (faces) => socketRef?.emit('calibration:faces', faces),
     onScale: (scale) => {
       stageScale = scale;
       if (estela) resizeField();

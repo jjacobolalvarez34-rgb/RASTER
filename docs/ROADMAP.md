@@ -59,12 +59,14 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Cómo probarla (usuario):** proyector apuntando en ángulo a una pared → en el computador, pantalla `http://localhost:5173` a pantalla completa → **C** (o "Calibrar" en el panel) → arrastrar las 4 esquinas hasta los bordes de la pared, afinar con las flechas → **Enter**. Medir el tiempo. Sin proyector se puede practicar soltando una foto de una pared sobre la ventana.
 
-### 3b — Varios planos + máscaras (máscaras hechas el 2026-12-03; falta: varios planos)
+### 3b — Varios planos + máscaras (construida el 2026-12-04; falta la prueba con proyector)
 - Varias zonas, cada una con sus propias 4 esquinas (una homografía por cara): barras de bar, cajas, escenarios, fondo del DJ.
 - Máscaras: todo lo que no es superficie queda en negro (polígonos que el operador dibuja).
 - El contenido sabe en qué cara está cada cosa (una línea puede pasar de una cara a otra).
 
 **Prueba de cierre:** mapear dos o tres caras de una caja o de un mueble sin que se vea luz por fuera y con los bordes calzando.
+
+**Cómo probarla (usuario):** caja frente a una pared, proyector apuntando a las dos → en el computador, **C** → acomodar la pared con sus 4 esquinas → **N** por cada cara de la caja que se vea (frente, costado, tapa) y arrastrar sus esquinas a las de la caja (las esquinas cercanas se pegan solas, así la arista queda compartida) → **P** cambia de superficie, **Supr** quita una cara → **Enter**. Fuera de calibrar, las caras quedan en negro con el afiche y los juegos normales; TRAZO camina por ellas. También se puede desde el panel del operador (Calibrar → elegir la superficie → Agregar cara).
 
 ### 3c — Malla curva
 - La imagen se divide en una malla de puntos (ej. 8×8) que el operador mueve para pegarla a superficies curvas: globos, carpas, columnas.

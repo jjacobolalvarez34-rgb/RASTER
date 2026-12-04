@@ -729,3 +729,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - PULSO: triggers estilo editor de Geometry Dash y mejor estructura y efectos de las letras.
 - Punto 5 de los pedidos: diseño del juego de stickman y calibración de varias caras.
 - **Pendiente del usuario:** probar PULSO en el celular (gestos) y en RASTER; decir si el salto quedó bien; avisarle a Rubén de la rama `raster`; decidir lo de YouTube.
+
+## 2026-12-04 — TRAZO diseñado y calibración de varias caras (Etapa 3b)
+**Etapa:** 3b (varios planos) y pedidos del dueño (punto 5)
+**Qué se hizo:**
+- Diseño del juego del stickman: **TRAZO** (`docs/juegos/TRAZO.md`). Stickman con armas (espada, lanza, arco, maza) contra oleadas de sombras, 1 a 4 en cooperativo. Cada superficie (pared, caras de una caja) es un escenario de perfil con su propia gravedad; el stickman pasa de una a otra sin que su punto en la imagen salte (borde compartido, entrar a una cara desde la pared, pararse encima de la caja, volver a la pared).
+- Calibración de **varias caras** (D-021): además de la pared, hasta 6 caras con nombre y 4 esquinas, guardadas por lugar.
+  - En la pantalla: **N** cara nueva, **P** cambia de superficie, **Supr** la quita, **R** en una cara la devuelve al centro. Cada cara muestra su patrón de prueba con su letra y nombre. Contornos y nombres de todas las superficies al calibrar.
+  - Las esquinas a menos de 14 px de la esquina de otra superficie se pegan (aristas compartidas exactas).
+  - En el panel del operador: botones por superficie, "Agregar cara", "Quitar esta cara" (con confirmación). Las demás superficies se ven tenues en el recuadro.
+  - Fuera de calibrar, las caras quedan en negro con el contenido normal (no se ve la pared encima de la caja). "Volver a cero" también quita las caras.
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (122; 2 nuevas de caras en el servidor) en verde.
+- e2e nueva "caras (Etapa 3b)" y las 3 de calibración y máscaras en verde. La del panel ahora desplaza el recuadro a la vista antes de arrastrar (el editor creció) y parte con el modo calibrar apagado.
+- Captura con una caja de dos caras (`.tmp/shots/caras-1-calibrar.png`, `caras-2-listo.png`): la arista compartida calza y las caras salen en negro al terminar.
+**Problemas o cosas raras:**
+- El modo calibrar es del lugar (lo comparten todas las pantallas): si una e2e falla a la mitad lo deja encendido y la siguiente lo apagaba al "encenderlo". Las e2e de calibración ahora parten apagándolo.
+**Decisiones tomadas:**
+- D-021: una homografía por cara; el contenido normal en la pared y las caras en negro; los juegos de volumen dibujan un lienzo por cara.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- TRAZO: lógica (superficies, pasos entre caras, combate, oleadas), servidor, escena de la pantalla y e2e.
+- **Pendiente del usuario:** prueba de cierre de la 3b con proyector (caja frente a una pared, ver "Cómo probarla" en el ROADMAP).

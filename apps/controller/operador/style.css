@@ -666,6 +666,42 @@ code {
   margin: 22px;
 }
 
+/* Varias caras (Etapa 3b, D-021): qué superficie se está moviendo. */
+.calib-planes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.calib-planes button {
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 600 14px var(--raster-font-mono);
+}
+
+.calib-planes button[aria-pressed='true'] {
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  color: var(--raster-black);
+}
+
+.calib-face-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.calib-shape .other {
+  fill: rgb(92 139 255 / 0.1);
+  stroke: var(--raster-blue);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
 .calib-nudge {
   margin-top: 6px;
 }

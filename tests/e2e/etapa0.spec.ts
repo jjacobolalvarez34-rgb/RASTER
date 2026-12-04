@@ -408,6 +408,11 @@ test('calibración desde el panel: arrastrar con el dedo deforma la pantalla y s
   await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
   const stage = screen.locator('#stage');
 
+  // El modo calibrar es del lugar (compartido): partir con él apagado.
+  await expect(op.getByTestId('op-calib-edit')).toHaveText(/Calibrar|Listo/);
+  if ((await op.getByTestId('op-calib-edit').textContent()) === 'Listo') await op.getByTestId('op-calib-edit').click();
+  await expect(op.getByTestId('op-calib-edit')).toHaveText('Calibrar');
+
   // Calibrar desde el panel: la pantalla muestra sus manijas y el patrón.
   await op.getByTestId('op-calib-edit').click();
   await expect(screen.getByRole('button', { name: /^Esquina 1/ })).toBeVisible();
@@ -415,6 +420,7 @@ test('calibración desde el panel: arrastrar con el dedo deforma la pantalla y s
 
   // Arrastrar la esquina 1 del recuadro del panel hacia adentro.
   const dot = op.getByTestId('op-calib-pad').getByRole('button', { name: 'Esquina 1' });
+  await dot.scrollIntoViewIfNeeded();
   const p = await dot.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -510,6 +516,68 @@ test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel 
   await op.getByRole('button', { name: 'Borrar máscaras' }).click();
   await op.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
   await expect(screen.locator('.calib-masks .mask')).toHaveCount(0);
+});
+
+test('caras (Etapa 3b): agregar una cara, pegar su esquina a la pared, quedar en negro y quitarla desde el panel', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+
+  // Partir sin calibrar (la calibración es del lugar y otras pruebas la tocan).
+  await screen.waitForTimeout(500);
+  if (await screen.locator('.calib-pattern').first().isVisible()) await screen.keyboard.press('Enter');
+  await op.getByRole('button', { name: 'Calibrar' }).click();
+  await op.getByRole('button', { name: 'Volver a cero' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Volver a cero' }).click();
+
+  // N: cara nueva con sus 4 manijas, su patrón y su nombre en el panel.
+  await expect(screen.getByRole('button', { name: /^Esquina 1/ })).toBeVisible();
+  await screen.keyboard.press('KeyN');
+  const corner = screen.getByRole('button', { name: /^Cara 1, esquina 1/ });
+  await expect(corner).toBeVisible();
+  await expect(screen.locator('.calib-face-pattern')).toHaveCount(1);
+  await expect(op.getByTestId('op-calib-planes').getByRole('button', { name: 'A · Cara 1' })).toBeVisible();
+
+  // Arrastrar su esquina 1 cerca de la esquina 1 de la pared: se pega exacto.
+  // La esquina real de la pared (la manija se ve corrida hacia adentro si está en el borde).
+  const [wx, wy] = (await screen.locator('.calib-outline polygon').first().getAttribute('points'))!.split(' ')[0]!.split(',').map(Number);
+  const wall = { x: wx!, y: wy! };
+  const from = await corner.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await screen.mouse.move(from.x, from.y);
+  await screen.mouse.down();
+  await screen.mouse.move(wall.x + 8, wall.y + 6, { steps: 10 });
+  await screen.mouse.up();
+  await expect
+    .poll(async () => {
+      const [a, b] = await Promise.all([
+        screen.locator('.calib-outline polygon').nth(0).getAttribute('points'),
+        screen.locator('.calib-outline polygon').nth(1).getAttribute('points'),
+      ]);
+      return a?.split(' ')[0] === b?.split(' ')[0];
+    })
+    .toBe(true);
+
+  // Al salir de calibrar, la cara queda en negro (la pared no se ve encima de la caja).
+  await screen.keyboard.press('Enter');
+  await expect(screen.locator('.calib-masks .face-fill')).toHaveCount(1);
+  // Se guardó: otra pantalla del mismo lugar la recibe.
+  const { page: other } = await openScreen(browser);
+  await expect(other.locator('.calib-masks .face-fill')).toHaveCount(1);
+
+  // El panel la quita (con confirmación).
+  await op.getByRole('button', { name: 'Calibrar' }).click();
+  await op.getByTestId('op-calib-planes').getByRole('button', { name: 'A · Cara 1' }).click();
+  await op.getByRole('button', { name: 'Quitar esta cara' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click();
+  await expect(screen.locator('.calib-face-pattern')).toHaveCount(0);
+  await op.getByRole('button', { name: 'Volver a cero' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Volver a cero' }).click();
+  await op.getByRole('button', { name: 'Listo' }).click();
+  await expect(screen.locator('.calib-masks .face-fill')).toHaveCount(0);
 });
 
 test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado', async ({ browser }) => {

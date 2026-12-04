@@ -1413,3 +1413,88 @@ body.mode-fiesta:not(.cursor-idle) .back-home {
 .guest-back[hidden] {
   display: none;
 }
+
+/* ─── Caras (Etapa 3b, D-021): patrón de prueba de cada cara, contornos y nombres al calibrar ─── */
+.calib-faces {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.calib-faces[hidden] {
+  display: none;
+}
+
+.calib-faces .calib-pattern {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.calib-faces .calib-pattern .edge {
+  stroke: var(--raster-blue);
+}
+
+.calib-faces .calib-pattern .label {
+  font-size: 96px;
+  font-weight: 900;
+}
+
+/* Las caras van en negro con el contenido normal; un juego de volumen las dibuja él mismo. */
+.calib-masks .face-fill {
+  fill: #000;
+}
+
+body.is-volume .calib-masks .face-fill {
+  display: none;
+}
+
+.calib-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.calib-outline .plane {
+  fill: none;
+  stroke: var(--raster-white);
+  stroke-width: 2;
+  stroke-dasharray: 8 8;
+  opacity: 0.6;
+}
+
+.calib-outline .plane.is-current {
+  stroke: var(--raster-red);
+  stroke-width: 3;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.calib-outline .plane-name {
+  fill: var(--raster-white);
+  font: 700 18px var(--raster-font-mono);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 5px;
+}
+
+.calib-outline .plane-name.is-current {
+  fill: var(--raster-red);
+}
+
+.calib-handle.is-face {
+  width: 40px;
+  font-size: 15px;
+  border-color: var(--raster-blue);
+}
+
+.calib-handle:not(.is-current) {
+  opacity: 0.55;
+}

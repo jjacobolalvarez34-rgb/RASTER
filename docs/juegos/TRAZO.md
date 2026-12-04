@@ -1,0 +1,91 @@
+# TRAZO — diseño del juego
+
+**Línea:** RASTER PLAY (primer juego de proyección sobre volumen) · **Jugadores:** 1 a 4 (cooperativo) · **Partida:** 5 a 8 minutos · **Etapa:** pedidos del dueño 2026-12-04 (punto 5), usa la Etapa 3b
+
+## En una frase
+Un stickman con armas pelea contra oleadas de sombras y **camina por las superficies reales**: la pared, la cara de una caja, su costado; pasa de una a otra como si de verdad estuviera pintado encima.
+
+Inspiración de estilo: *Stick War* (trazo vectorial limpio, movimientos fluidos, cuerpos que se desarman en líneas). No es 3D: es mapping sobre volumen.
+
+## La idea en el lugar
+
+El proyector apunta a una pared con una caja delante (o un mueble, una barra, una tarima). Con la calibración de varias caras (Etapa 3b) cada superficie queda con sus 4 esquinas: **la pared** (la cara principal) y las **caras** de la caja (frente, costado, tapa…).
+
+Cada superficie es un **escenario de perfil** propio: su piso es su borde de abajo y la gravedad apunta hacia él. El stickman se dibuja *en* esa superficie (con su perspectiva), así que en el frente de la caja se ve derecho y en el costado se ve en escorzo, igual que si estuviera pintado.
+
+Sin caras extra se juega igual sobre una pared plana (con plataformas flotantes); las caras lo vuelven especial.
+
+## Cómo se pasa de una superficie a otra
+
+La regla de fondo: **el punto donde está el stickman en la imagen del proyector nunca salta**. Al cambiar de superficie solo cambia su perspectiva (y hacia dónde cae). Por eso se ve continuo en la pared real.
+
+1. **Borde compartido.** Dos caras que comparten un borde (el frente y el costado de la caja comparten la arista vertical) quedan unidas: se camina de una a la otra sin parar. La calibración pega las esquinas cercanas para que el borde quede exacto.
+2. **De la pared a una cara.** Si en la pared el stickman entra por el costado al área de una cara (camina contra la caja), pasa a esa cara en ese mismo punto y cae a su piso.
+3. **Encima de la caja.** Para quien está en la pared, el borde de arriba de cada cara es una **plataforma**: se puede saltar encima de la caja y caminar por su tapa. **Abajo** encima de una cara entra en ella.
+4. **De una cara a la pared.** Salir de una cara por un borde sin vecina (saltando por arriba o caminando por un lado) devuelve a la pared en ese mismo punto.
+
+Al cruzar se ve un **destello de trazo**: una estela corta de luz del color del jugador que une el punto de salida con el de entrada (150 ms).
+
+## Controles (celular, mando o teclado)
+
+| Botón | Acción |
+|---|---|
+| ← → | Caminar (correr si se mantiene más de medio segundo) |
+| ↑ | Saltar (mantener salta más alto) |
+| ↓ | Bajar de una plataforma, o entrar a la cara que está debajo |
+| A | Atacar con el arma que lleve |
+
+Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se cambia sola; la vieja queda tirada).
+
+## Armas
+
+| Arma | Golpe | Alcance | Ritmo | Nota |
+|---|---|---|---|---|
+| Espada (inicial) | Corte en arco | Corto | Rápido | Combo de 3 cortes si se toca A seguido |
+| Lanza | Estocada | Largo | Medio | Atraviesa a dos enemigos |
+| Arco | Flecha | Toda la superficie | Lento | La flecha cae un poco y pasa de superficie igual que el stickman |
+| Maza | Golpe de arriba abajo | Corto | Lento | Empuja lejos y aturde |
+
+## Enemigos (sombras)
+
+- **Sombra:** stickman rojo con espada; camina hacia el héroe más cercano en su misma superficie (o hacia un borde que lleve a él).
+- **Arquera:** se queda lejos y dispara (desde la oleada 3).
+- **Bruto:** el doble de grande, con maza, 4 golpes para caer (cada 3 oleadas, como jefe).
+- Aparecen por los bordes de las superficies con una línea que se dibuja sola (se "trazan" en 0,5 s) para que se vean venir.
+- Al caer se **desarman**: cada línea del cuerpo sale volando con gravedad y se apaga. 20 % deja caer un arma.
+
+## Partida
+
+- Oleadas: la 1 trae 3 sombras; cada oleada trae 2 más (con tope de 10 a la vez en pared y caja). Entre oleadas, 4 s de respiro con el número de la siguiente.
+- Cada héroe tiene **3 vidas**. Un golpe quita una; tras caer, vuelve a los 3 s en la pared con 1,5 s de invulnerabilidad (parpadea).
+- **Gana el equipo** si sobrevive la oleada 10. **Pierde** si caen todos los héroes sin vidas.
+- Puntos por héroe: 100 por sombra, 150 por arquera, 500 por bruto. Al final se muestra la tabla (y en Modo Fiesta suma a la tabla de la noche).
+
+## Estilo visual
+
+- Fondo negro (lo negro no se proyecta: solo se ven las líneas, como si las dibujaran en la pared).
+- Cada superficie se marca con un contorno tenue y una rejilla de puntos muy suave, para que se note que está "viva".
+- Héroes: trazo grueso del color de su mesa (rojo, verde, azul… según el celular) con brillo suave, cabeza rellena, extremos redondos. Enemigos: rojo intenso con núcleo blanco.
+- Animación procedimental: ciclo de caminar con piernas y brazos por seno, inclinación al correr, agachado al caer, estiramiento corto al saltar. Nada de sprites.
+- Armas dibujadas con trazo; cada golpe deja un arco de luz que se desvanece en 0,2 s.
+- Chispas al pegar, temblor corto de la superficie al caer un bruto.
+- Nada pixelado: todo se dibuja a la resolución real de cada superficie.
+
+## Reglas técnicas
+
+- **El servidor manda** (D-002): la lógica (`packages/games/trazo/`) corre en el servidor a 60 Hz, pura y determinista; la pantalla solo dibuja e interpola. Los celulares mandan intenciones.
+- El servidor arma las superficies con la calibración del lugar (pared + caras) al empezar la partida. Si la calibración cambia en medio de la partida, la partida sigue con las superficies de antes.
+- La pantalla dibuja **un lienzo por superficie** (Canvas 2D) deformado con su homografía, igual que la pared. Mientras se juega TRAZO el escenario normal se esconde (D-021).
+- Tamaño de cada superficie en el juego: su ancho y alto medidos en la imagen del proyector (a 1920×1080). Así el stickman mide lo mismo en todas.
+
+## Cómo se prueba
+
+- Lógica: superficies a partir de la calibración, bordes compartidos, pasos de una superficie a otra (el punto en la imagen no salta), salto, golpes, armas, oleadas, fin de partida.
+- e2e: empezar TRAZO con el teclado, moverse, que aparezcan sombras; con una caja calibrada (dos caras), caminar de la pared a una cara.
+- Con proyector (pendiente del usuario): una caja frente a una pared, calibrar pared + 2 o 3 caras y caminar por todas.
+
+## Pendiente para después
+
+- Sonidos y música.
+- Más armas (hacha, bumerán) y enemigos (voladores que cruzan entre superficies por el aire).
+- Plataformas propias por lugar (dibujarlas en la calibración).

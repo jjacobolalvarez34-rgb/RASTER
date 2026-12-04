@@ -110,6 +110,8 @@ export interface ClientToServerEvents {
   'calibration:reset': () => void;
   'calibration:effects': (on: boolean) => void;
   'calibration:masks': (masks: NormPoint[][]) => void;
+  /** Reemplaza las caras extra (agregar, mover, quitar). */
+  'calibration:faces': (faces: CalibrationFace[]) => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
   /** Lanza un juego invitado en la sala. */
@@ -334,6 +336,14 @@ export interface CalibrationState {
   effects: boolean;
   /** Máscaras (Etapa 3b): polígonos en negro, en coordenadas de la ventana (0–1). Tapan lo que no es superficie. */
   masks: NormPoint[][];
+  /** Caras extra (Etapa 3b, D-021): cada superficie con su nombre y sus 4 esquinas. La pared es `corners`. */
+  faces: CalibrationFace[];
+}
+
+/** Una cara de un volumen (frente o costado de una caja, una barra…). */
+export interface CalibrationFace {
+  name: string;
+  corners: NormQuad;
 }
 
 // ─── Juegos invitados (D-016) ───────────────────────────────────────────────

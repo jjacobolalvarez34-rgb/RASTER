@@ -400,6 +400,8 @@ $('act-lobby').addEventListener('click', () => {
 let calib: CalibrationState | null = null;
 let liveCorners: NormQuad | null = null;
 let selectedCorner = 0;
+/** Superficie que se mueve: 0 = pared, 1… = caras (Etapa 3b). */
+let selectedPlane = 0;
 let draggingCorner = -1;
 let lastCalibSend = 0;
 const DEFAULT_CORNERS: NormQuad = [
@@ -439,13 +441,30 @@ const dots = [0, 1, 2, 3].map((i) => {
   return d;
 });
 
-const corners = (): NormQuad => liveCorners ?? calib?.corners ?? DEFAULT_CORNERS;
+/** Esquinas de una superficie (0 = pared). */
+const planeCorners = (plane: number): NormQuad =>
+  plane === 0 ? (calib?.corners ?? DEFAULT_CORNERS) : (calib?.faces[plane - 1]?.corners ?? DEFAULT_CORNERS);
+const corners = (): NormQuad => liveCorners ?? planeCorners(selectedPlane);
+
+/** Cara nueva en el centro (corrida un poco por cada cara que ya haya). */
+function defaultFace(n: number): NormQuad {
+  const x0 = 0.35 + 0.04 * n;
+  const y0 = 0.3 + 0.04 * n;
+  return [
+    { x: x0, y: y0 },
+    { x: x0 + 0.3, y: y0 },
+    { x: x0 + 0.3, y: y0 + 0.4 },
+    { x: x0, y: y0 + 0.4 },
+  ];
+}
 
 function sendCorners(final: boolean): void {
   const now = performance.now();
   if (!liveCorners || (!final && now - lastCalibSend < 60)) return;
   lastCalibSend = now;
-  socket.emit('calibration:set', liveCorners.map((p) => ({ ...p })) as NormQuad);
+  const q = liveCorners.map((p) => ({ ...p })) as NormQuad;
+  if (selectedPlane === 0) socket.emit('calibration:set', q);
+  else if (calib) socket.emit('calibration:faces', calib.faces.map((f, i) => (i === selectedPlane - 1 ? { name: f.name, corners: q } : f)));
 }
 
 function renderCalib(): void {
@@ -468,6 +487,29 @@ function renderCalib(): void {
   $('calib-status').textContent = calib.corners
     ? 'Calibrada para este lugar. Se guarda sola.'
     : 'Sin calibrar: la imagen ocupa la pantalla tal cual.';
+  if (selectedPlane > calib.faces.length) selectedPlane = calib.faces.length;
+  const names = ['Pared', ...calib.faces.map((f, i) => `${String.fromCharCode(65 + i)} · ${f.name}`)];
+  const planes = $('calib-planes');
+  planes.replaceChildren(
+    ...names.map((name, i) => {
+      const b = el('button', name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(i === selectedPlane));
+      b.addEventListener('click', () => {
+        selectedPlane = i;
+        selectedCorner = 0;
+        liveCorners = null;
+        renderCalib();
+      });
+      return b;
+    }),
+  );
+  $('face-add').hidden = calib.faces.length >= 6;
+  $('face-remove').hidden = selectedPlane === 0;
+  const pts = (q: NormQuad) => q.map((p) => `${p.x * 160},${p.y * 90}`).join(' ');
+  $('calib-others').innerHTML = names
+    .map((_, i) => (i === selectedPlane ? '' : `<polygon class="other" points="${pts(planeCorners(i))}"/>`))
+    .join('');
   const q = corners();
   $('calib-poly').setAttribute('points', q.map((p) => `${p.x * 160},${p.y * 90}`).join(' '));
   dots.forEach((d, i) => {
@@ -484,6 +526,26 @@ socket.on('calibration:state', (state) => {
   renderCalib();
 });
 
+$('face-add').addEventListener('click', () => {
+  if (!calib || calib.faces.length >= 6) return;
+  const used = new Set(calib.faces.map((f) => f.name));
+  let k = calib.faces.length + 1;
+  while (used.has(`Cara ${k}`)) k++;
+  selectedPlane = calib.faces.length + 1;
+  selectedCorner = 0;
+  socket.emit('calibration:faces', [...calib.faces, { name: `Cara ${k}`, corners: defaultFace(calib.faces.length) }]);
+});
+$('face-remove').addEventListener('click', () => {
+  if (!calib || selectedPlane === 0) return;
+  const i = selectedPlane - 1;
+  const face = calib.faces[i];
+  if (!face) return;
+  confirmSheet(`¿Quitar ${face.name}?`, 'Esa superficie deja de usarse. La pared y las otras caras quedan como están.', 'Quitar', () => {
+    if (!calib) return;
+    selectedPlane = 0;
+    socket.emit('calibration:faces', calib.faces.filter((_, j) => j !== i));
+  });
+});
 $('calib-edit').addEventListener('click', () => socket.emit('calibration:edit', !calib?.editing));
 $('calib-pattern').addEventListener('click', () => socket.emit('calibration:pattern', !calib?.pattern));
 $('fx-toggle').addEventListener('click', () => socket.emit('calibration:effects', !calib?.effects));
@@ -493,7 +555,7 @@ $('mask-clear').addEventListener('click', () =>
   ),
 );
 $('calib-reset').addEventListener('click', () =>
-  confirmSheet('¿Volver a cero la calibración?', 'La imagen vuelve a ocupar la pantalla tal cual, sin deformar.', 'Volver a cero', () =>
+  confirmSheet('¿Volver a cero la calibración?', 'La imagen vuelve a ocupar la pantalla tal cual, sin deformar, y se quitan las caras.', 'Volver a cero', () =>
     socket.emit('calibration:reset'),
   ),
 );
