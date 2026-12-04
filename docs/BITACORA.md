@@ -892,3 +892,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Con esto queda hecho lo de Claude del punto 6. Lo que falta es del dueño (abajo) y la decisión de YouTube (punto 4).
 - **Pendiente del usuario:** sacar una foto de la pared del bar donde se va a proyectar, abrir la pantalla, tocar V y soltar la foto encima: mirar si se leen el código de sala y los nombres, y si se distinguen las mesas. Después, lo mismo con el proyector real.
+
+## 2026-12-04 — PULSO: buscador de YouTube (solo enlace) y APK en compilación (sesión cortada)
+**Etapa:** pedidos del dueño (punto 4: PULSO, YouTube)
+**Qué se hizo:**
+- Decisión del dueño sobre YouTube: buscador dentro de PULSO que muestra los videos, deja elegir uno y da el enlace (abrir o copiar). PULSO no descarga ni convierte: el audio lo consigue la persona por su cuenta y lo carga. Al elegir el video se llenan título y artista y se busca la letra con la duración del video.
+- Busca por servidores públicos de Invidious (sin clave): primero el último que funcionó, luego la lista viva de api.invidious.io y unos de respaldo. Si ninguno responde, ofrece abrir la búsqueda en YouTube.
+- Rama `raster` de ballmusic, commit 3a6194f (subido). Prueba nueva: 34 de 34 en `npm test`.
+- NCS revisado: para juegos piden licencia comercial aunque el juego sea gratis (el crédito solo sirve para videos y streams).
+- Se empezó a recompilar la APK con todo lo de la noche (`pnpm build` + `gradlew assembleRelease`); la sesión se cortó antes de terminar.
+**Qué se probó y cómo salió:**
+- Pruebas de las funciones del buscador: en verde. La prueba en el navegador (buscar y elegir) se interrumpió: falta verla.
+**Problemas o cosas raras:**
+- El dueño cortó la sesión para reiniciar el computador (sospecha de un minador en el navegador).
+**Decisiones tomadas:**
+- YouTube: solo buscar y dar el enlace; nada de conversión dentro de PULSO ni de RASTER.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Probar el buscador en el navegador (`node .tmp/tools/pulso-yt-shot.mjs` con PULSO servido en el puerto 8000: `node .tmp/tools/serve-pulso.cjs D:/Repositorios/ballmusic 8000`). Copiar `public/index.html` de ballmusic (tras `npm run build`) a `apps/screen/public/invitados/pulso/`.
+- Volver a compilar la APK y copiarla a `dist/android/`.
+- Pendientes que pidió el dueño: crédito siempre visible de cada canción, calibración del desfase audio/imagen (confirmar que era eso), control de altura del salto en Ajustes, exportar e importar canciones guardadas.
