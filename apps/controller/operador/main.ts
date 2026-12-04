@@ -7,6 +7,7 @@ import {
   TEAM_COLOR_VAR,
   type ClientToServerEvents,
   type CalibrationState,
+  type EstelaMode,
   type Look,
   type NormQuad,
   type OperatorRoom,
@@ -219,6 +220,11 @@ function render(): void {
   pause.textContent = room.paused ? 'Seguir' : 'Pausar';
   pause.classList.toggle('is-resume', room.paused);
   $('act-lobby').hidden = !game && !tz && room.mode !== 'invitado';
+  // Modo de Estela (lo guarda el servidor por sala).
+  $('estela-modes').hidden = inMatch || !!t;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#estela-modes [data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === room.estelaMode));
+  $('mode-help').hidden = inMatch || !!t;
+  $('mode-help').textContent = MODE_HELP[room.estelaMode];
   const trazoBtn = $<HTMLButtonElement>('act-trazo');
   trazoBtn.hidden = inMatch || !!t;
   trazoBtn.disabled = connected < 1 || !room.hasScreen;
@@ -294,7 +300,19 @@ $('night-reset').addEventListener('click', () =>
   ),
 );
 
+const MODE_HELP: Record<EstelaMode, string> = {
+  normal: 'Normal: un celular por mesa.',
+  fantasmas: 'Fantasmas: las mesas que quedan fuera sueltan orbes en la pared (uno cada 5 s).',
+  pareja: 'Pareja: dos celulares por línea, uno gira a la izquierda y el otro a la derecha. Hacen falta 3 o más.',
+};
+
 // ─── Acciones ───────────────────────────────────────────────────────────────
+for (const b of document.querySelectorAll<HTMLButtonElement>('#estela-modes [data-mode]')) {
+  b.addEventListener('click', () => {
+    if (selected) socket.emit('operator:estelaMode', { room: selected, mode: b.dataset.mode as EstelaMode });
+  });
+}
+
 $('act-play').addEventListener('click', () => {
   if (!selected) return;
   if (current()?.tournament) socket.emit('operator:tournament', { room: selected, action: 'play' });

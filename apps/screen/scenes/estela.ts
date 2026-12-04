@@ -190,6 +190,7 @@ export class EstelaScene {
     for (const e of frame.events) {
       if (e.type === 'crash') this.crash(e.x, e.y, this.colorOf(frame, e.id));
       else if (e.type === 'orb') this.pickup(e.kind, e.x, e.y);
+      else if (e.type === 'drop') this.drop(e.x, e.y, this.colorOf(frame, e.id));
     }
 
     this.last = frame;
@@ -330,6 +331,17 @@ export class EstelaScene {
   }
 
   /** Orbe tomado: onda del color del orbe y su nombre flotando. El Borrón barre la pared. */
+  /** Fantasmas: un orbe soltado por una mesa fuera cae con un anillo de su color que se cierra. */
+  private drop(x: number, y: number, color: string): void {
+    const ring = new Graphics().circle(0, 0, ORB_R).stroke({ width: 4, color });
+    ring.blendMode = 'add';
+    ring.position.set(x, y);
+    this.addFx(ring, PICKUP_S * 0.6, (t) => {
+      ring.scale.set(6 - t * 5);
+      ring.alpha = t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2;
+    });
+  }
+
   private pickup(kind: OrbKind, x: number, y: number): void {
     const color = this.palette[kind];
     const wave = new Graphics().circle(0, 0, ORB_R).stroke({ width: 5, color });

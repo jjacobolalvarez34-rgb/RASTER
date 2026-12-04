@@ -102,6 +102,8 @@ export interface ClientToServerEvents {
   'operator:start': (req: { room: string; game: GameId }) => void;
   'operator:pause': (req: { room: string; paused: boolean }) => void;
   'operator:lobby': (req: { room: string }) => void;
+  /** Modo de Estela para las próximas partidas de esa sala. */
+  'operator:estelaMode': (req: { room: string; mode: EstelaMode }) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;
@@ -205,8 +207,19 @@ export interface OrbView {
   y: number;
 }
 
+/**
+ * Modos de Estela (ESTELA.md): normal (un celular por mesa), fantasmas (las mesas eliminadas
+ * sueltan orbes) y pareja (dos celulares por línea: uno gira a la izquierda y otro a la derecha).
+ */
+export type EstelaMode = 'normal' | 'fantasmas' | 'pareja';
+export const ESTELA_MODES: readonly EstelaMode[] = ['normal', 'fantasmas', 'pareja'];
+
 export type EstelaEventView =
   | { type: 'roundStart'; round: number }
+  /** Modo fantasmas: una mesa eliminada soltó un orbe. */
+  | { type: 'drop'; id: string; kind: OrbKind; x: number; y: number }
+  /** Modo fantasmas: ese celular ya puede soltar otro orbe. */
+  | { type: 'ghostReady'; id: string }
   | { type: 'go' }
   | { type: 'crash'; id: string; x: number; y: number }
   | { type: 'orb'; id: string; kind: OrbKind; x: number; y: number }
@@ -265,6 +278,8 @@ export interface OperatorRoom {
   tournament: TournamentView | null;
   /** Nombre del juego invitado en pantalla (null si no hay). */
   guest: string | null;
+  /** Modo de Estela elegido para la sala. */
+  estelaMode: EstelaMode;
   /** Solo si hay partida. */
   game: null | {
     phase: EstelaPhase;

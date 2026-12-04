@@ -313,6 +313,40 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test('modos de Estela desde el panel: en Pareja cada celular tiene un solo lado y la línea lleva los dos nombres', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const a = await openController(browser, code, 'Ana');
+  const b = await openController(browser, code, 'Beto');
+  const c = await openController(browser, code, 'Caro');
+  await expect(op.getByTestId('op-players').locator('li')).toHaveCount(3);
+
+  await op.getByTestId('op-mode-pareja').click();
+  await expect(op.getByTestId('op-mode-pareja')).toHaveAttribute('aria-pressed', 'true');
+  await expect(op.locator('#mode-help')).toContainText('dos celulares por línea');
+  await op.getByTestId('op-play').click();
+
+  // Ana gira a la izquierda, Beto a la derecha; Caro (sobra) maneja sola con los dos.
+  await expect(a.getByTestId('pad-state')).toHaveText('En pareja con Beto: tú giras a la izquierda');
+  await expect(a.getByRole('button', { name: 'Izquierda' })).toBeVisible();
+  await expect(a.getByRole('button', { name: 'Derecha' })).toBeHidden();
+  await expect(b.getByRole('button', { name: 'Derecha' })).toBeVisible();
+  await expect(b.getByRole('button', { name: 'Izquierda' })).toBeHidden();
+  await expect(c.getByRole('button', { name: 'Izquierda' })).toBeVisible();
+  await expect(c.getByRole('button', { name: 'Derecha' })).toBeVisible();
+  await expect(screen.locator('#scoreboard')).toContainText('Ana + Beto');
+
+  // Volver a Normal para las demás pruebas (el modo queda guardado en la sala).
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
+  await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
+  await op.locator('#estela-modes [data-mode="normal"]').click();
+  await expect(op.locator('#estela-modes [data-mode="normal"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('torneo: armar, jugar una llave, ganar por ausencia y coronar campeón', async ({ browser }) => {
   test.setTimeout(150_000);
   const { page: screen, code } = await openScreen(browser);

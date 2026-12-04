@@ -823,3 +823,16 @@ body.grid-bg {
   min-height: 48px;
   font-size: 14px;
 }
+
+/* Modo de Estela: tres botones en fila; el elegido, encendido. */
+.estela-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.estela-modes .btn[aria-pressed='true'] {
+  border-color: var(--raster-red);
+  color: var(--raster-white);
+  background: color-mix(in srgb, var(--raster-red) 22%, transparent);
+}

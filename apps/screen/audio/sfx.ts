@@ -67,6 +67,7 @@ export function estelaSounds(events: readonly EstelaEventView[]): SfxName[] {
     else if (e.type === 'go') out.push('go');
     else if (e.type === 'crash') out.push('crash');
     else if (e.type === 'orb') out.push('orb');
+    else if (e.type === 'drop') out.push('transfer');
     else if (e.type === 'roundWin') out.push('roundWin');
     else if (e.type === 'matchWin') out.push('matchWin');
   }

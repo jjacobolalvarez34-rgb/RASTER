@@ -46,6 +46,12 @@
     <section class="actions">
       <button type="button" class="btn btn-play arcade" id="act-play" data-testid="op-play">Jugar Estela</button>
       <p class="help" id="play-help"></p>
+      <div class="estela-modes" id="estela-modes" role="group" aria-label="Modo de Estela">
+        <button type="button" class="btn btn-ghost" data-mode="normal" aria-pressed="true">Normal</button>
+        <button type="button" class="btn btn-ghost" data-mode="fantasmas" aria-pressed="false" data-testid="op-mode-fantasmas">Fantasmas</button>
+        <button type="button" class="btn btn-ghost" data-mode="pareja" aria-pressed="false" data-testid="op-mode-pareja">Pareja</button>
+      </div>
+      <p class="help" id="mode-help"></p>
       <button type="button" class="btn btn-ghost" id="act-trazo" data-testid="op-trazo">Jugar TRAZO (stickman, pared y caja)</button>
       <button type="button" class="btn btn-pause" id="act-pause" hidden>Pausar</button>
       <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>

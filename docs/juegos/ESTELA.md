@@ -53,6 +53,10 @@ Cómo quedó (2026-12-04):
 - **Pareja:** dos celulares por mesa: uno solo tiene el botón izquierdo y el otro solo el derecho. Tienen que coordinarse.
 - **Fantasmas (los eliminados):** cuando tu mesa queda fuera, tu celular muestra un botón "Soltar orbe": tocas y cae un orbe al azar en la pared. Uno cada 5 segundos por mesa eliminada.
 
+**Pareja y Fantasmas, hechos (2026-12-04):** el operador elige el modo en el panel (Normal, Fantasmas, Pareja) y queda para las partidas siguientes de esa sala.
+- Pareja: de a dos por línea en orden de llegada; la primera persona solo tiene el botón izquierdo y la segunda solo el derecho. Si sobra una, maneja sola con los dos. El celular dice "En pareja con X: tú giras a la izquierda". En la pantalla la línea lleva los dos nombres ("Ana + Beto"). Los dos vibran y los dos suman en la tabla de la noche. Con menos de 2 líneas se juega normal; el torneo siempre es normal.
+- Fantasmas: con la mesa fuera, el celular muestra "Soltar orbe" (o "Recargando…") y la nota "Eres fantasma: suelta un orbe cada 5 s". El orbe cae en un sitio libre (mismas reglas que los normales) hasta un máximo de 5 en la pared, y en la pantalla cae con un anillo del color de la mesa fantasma que se cierra sobre él (así se ve quién lo soltó) y un sonido. Al recargar, el celular vibra corto. Fuera de la ronda en juego no se puede soltar.
+
 ## Pantalla (pared)
 
 Sigue `docs/DISENO.md`.

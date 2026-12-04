@@ -10,6 +10,7 @@ import {
   lookAt,
   sanitizeName,
   type Action,
+  type EstelaMode,
   type GuestGame,
   type JoinResponse,
   type Look,
@@ -44,6 +45,8 @@ export interface Room {
   game: GameSession | null;
   /** Partida de TRAZO en curso (null si no). */
   trazo: TrazoSession | null;
+  /** Modo de Estela para las próximas partidas (lo elige el operador). */
+  estelaMode: EstelaMode;
   /** El operador pausó la partida (el bucle no avanza el juego). */
   paused: boolean;
   /** Torneo por llaves en curso (null si no hay). */
@@ -55,7 +58,7 @@ export interface Room {
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, paused: false, tournament: null, guest: null };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, estelaMode: 'normal', paused: false, tournament: null, guest: null };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */

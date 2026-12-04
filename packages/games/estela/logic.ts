@@ -405,8 +405,24 @@ export function wipeTrails(state: EstelaState): void {
 
 /** Un orbe nuevo en un sitio libre: lejos del borde, de las estelas, de las cabezas y de otros orbes. */
 function spawnOrb(state: EstelaState): void {
+  if (state.orbs.length >= state.config.orbMax) return;
+  placeOrb(state);
+}
+
+/** Máximo de orbes en la pared contando los que sueltan los fantasmas. */
+export const GHOST_ORB_MAX = 5;
+
+/**
+ * Modo fantasmas: una mesa eliminada suelta un orbe al azar en un sitio libre (ESTELA.md).
+ * Solo con la ronda en juego y con lugar en la pared. Devuelve el orbe o null.
+ */
+export function ghostOrb(state: EstelaState): Orb | null {
+  if (state.phase !== 'playing' || state.orbs.length >= GHOST_ORB_MAX) return null;
+  return placeOrb(state);
+}
+
+function placeOrb(state: EstelaState): Orb | null {
   const c = state.config;
-  if (state.orbs.length >= c.orbMax) return;
   const heads = [...state.lines.values()].filter((l) => l.alive);
   for (let attempt = 0; attempt < 16; attempt++) {
     const x = between(state, 100, c.width - 100, 'orbRng');
@@ -415,9 +431,11 @@ function spawnOrb(state: EstelaState): void {
     if (trailNear(state, x, y, c.orbRadius + 30)) continue;
     if (heads.some((h) => Math.hypot(h.x - x, h.y - y) < 160)) continue;
     if (state.orbs.some((o) => Math.hypot(o.x - x, o.y - y) < 200)) continue;
-    state.orbs.push({ id: ++state.orbSeq, kind, x, y });
-    return;
+    const orb = { id: ++state.orbSeq, kind, x, y };
+    state.orbs.push(orb);
+    return orb;
   }
+  return null;
 }
 
 /** Saca un orbe a mano (pruebas, y más adelante el modo fantasmas: los eliminados sueltan orbes). */

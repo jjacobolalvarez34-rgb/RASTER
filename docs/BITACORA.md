@@ -854,3 +854,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Punto 6: modos pareja y fantasmas de Estela, simulador de proyección.
 - **Pendiente del usuario:** ver la pantalla de ganador en el proyector al terminar una partida de Estela.
+
+## 2026-12-04 — Estela: modos Pareja y Fantasmas desde el panel
+**Etapa:** pedidos del dueño (punto 6: lo incompleto de Estela)
+**Qué se hizo:**
+- El panel del operador tiene tres botones de modo para Estela: Normal, Fantasmas y Pareja, con una línea que explica cada uno. El modo queda guardado en la sala para las partidas siguientes.
+- **Pareja:** dos celulares por línea (el primero solo gira a la izquierda, el segundo solo a la derecha; si sobra uno, maneja solo). El celular muestra un solo botón y la nota "En pareja con X: tú giras a la izquierda/derecha". En la pantalla la línea se llama "Ana + Beto". Vibran los dos y suman los dos en la tabla de la noche. Con menos de 2 líneas, o en el torneo, se juega normal.
+- **Fantasmas:** cuando una mesa queda fuera, su celular muestra "Soltar orbe": cae un orbe al azar en un sitio libre (máximo 5 en la pared), con recarga de 5 s ("Recargando…") y vibración corta cuando ya puede soltar otro. En la pantalla el orbe cae con un anillo del color de la mesa fantasma que se cierra sobre él, y suena.
+- Lógica en `server/rooms/game.ts` (quién maneja qué línea, recarga, nombres) y `packages/games/estela/logic.ts` (`ghostOrb`, que reusa el sitio libre de los orbes normales).
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde; `pnpm test`: 152 de 152 (4 nuevas: fantasma suelta con recarga, solo con la mesa fuera, pareja con un lado cada uno, impar maneja solo).
+- e2e nueva "modos de Estela desde el panel" (Pareja con 3 celulares: botones, nota y "Ana + Beto" en la pantalla): en verde.
+- e2e completa: una corrida 20 de 21 (falló "gestos con PULSO": el deslizar no llegó a tiempo), la siguiente 21 de 21; esa prueba sola, 4 de 4. Queda anotada como intermitente con la suite completa (no tiene que ver con este cambio).
+**Problemas o cosas raras:**
+- La prueba de pareja fallaba al final porque "Volver a la sala" con partida en curso pide confirmación; se confirma con "Terminar".
+**Decisiones tomadas:**
+- El modo lo elige el operador y queda en la sala (no por partida): así una noche entera puede ser "de parejas" sin tocar nada más.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Punto 6: simulador de proyección (D-006). Si la e2e de gestos vuelve a fallar con la suite completa, darle más margen o mirar si el iframe se recarga.
+- **Pendiente del usuario:** probar Pareja y Fantasmas con amigos (elegir el modo en el panel antes de "Jugar").

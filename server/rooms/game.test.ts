@@ -121,3 +121,75 @@ describe('modo solitario con bots', () => {
     expect(buzzesFor([{ type: 'orb', id: 'a', kind: 'turbo', x: 0, y: 0 }], ['a'])).toEqual([{ id: 'a', pattern: [25, 40, 25] }]);
   });
 });
+
+describe('modos de Estela: fantasmas y pareja', () => {
+  /** Avanza hasta que la ronda esté en juego (pasa la cuenta regresiva). */
+  function toPlaying(session: ReturnType<typeof startEstela> & object) {
+    for (let i = 0; i < 400 && session.state.phase !== 'playing'; i++) stepGame(session, 1 / 60);
+  }
+
+  it('fantasmas: la mesa fuera ve "Soltar orbe", suelta uno y recarga 5 s', () => {
+    const { room, ids } = roomWith(3);
+    const session = startEstela(room, 7, { mode: 'fantasmas' })!;
+    expect(session.mode).toBe('fantasmas');
+    toPlaying(session);
+    session.state.lines.get(ids[0]!)!.alive = false; // queda fuera
+    expect(statusFor(room, ids[0]!)).toMatchObject({ state: 'out', buttons: ['a'], labels: { a: 'Soltar orbe' } });
+    const before = session.state.orbs.length;
+    gameInput(session, ids[0]!, 'a', true);
+    expect(session.state.orbs.length).toBe(before + 1);
+    expect(session.pending.some((e) => e.type === 'drop' && e.id === ids[0])).toBe(true);
+    expect(statusFor(room, ids[0]!)).toMatchObject({ labels: { a: 'Recargando…' } });
+    // Durante la recarga no suelta otro.
+    gameInput(session, ids[0]!, 'a', true);
+    expect(session.state.orbs.length).toBe(before + 1);
+    session.clock += 5; // la recarga, sin simular 5 s (la ronda podría terminar)
+    stepGame(session, 1 / 60);
+    expect(session.pending.some((e) => e.type === 'ghostReady' && e.id === ids[0])).toBe(true);
+    expect(buzzesFor(session.pending, session.ids).some((b) => b.id === ids[0] && b.pattern.length === 1)).toBe(true);
+    expect(statusFor(room, ids[0]!)).toMatchObject({ labels: { a: 'Soltar orbe' } });
+  });
+
+  it('fantasmas: una mesa viva no suelta orbes, y en modo normal nadie', () => {
+    const { room, ids } = roomWith(2);
+    const session = startEstela(room, 7, { mode: 'fantasmas' })!;
+    toPlaying(session);
+    gameInput(session, ids[0]!, 'a', true);
+    expect(session.pending.some((e) => e.type === 'drop')).toBe(false);
+    const normal = startEstela(roomWith(2).room, 7)!;
+    toPlaying(normal);
+    const id = normal.ids[0]!;
+    normal.state.lines.get(id)!.alive = false;
+    gameInput(normal, id, 'a', true);
+    expect(normal.pending.some((e) => e.type === 'drop')).toBe(false);
+  });
+
+  it('pareja: 4 personas manejan 2 líneas, cada una solo su lado, y la línea lleva los dos nombres', () => {
+    const { room, ids } = roomWith(4);
+    const session = startEstela(room, 3, { mode: 'pareja' })!;
+    expect(session.mode).toBe('pareja');
+    expect(session.ids).toEqual([ids[0], ids[2]]);
+    expect(statusFor(room, ids[0]!)).toMatchObject({ state: 'alive', buttons: ['left'], note: 'En pareja con Mesa 2: tú giras a la izquierda' });
+    expect(statusFor(room, ids[1]!)).toMatchObject({ state: 'alive', buttons: ['right'] });
+    // La de la derecha no puede girar a la izquierda.
+    gameInput(session, ids[1]!, 'left', true);
+    expect(session.state.lines.get(ids[0]!)!.left).toBe(false);
+    gameInput(session, ids[1]!, 'right', true);
+    expect(session.state.lines.get(ids[0]!)!.right).toBe(true);
+    expect(buildFrame(session, room).lines[0]!.name).toBe('Mesa 1 + Mesa 2');
+    // Al chocar la línea vibran los dos celulares.
+    const buzz = buzzesFor([{ type: 'crash', id: ids[0]!, x: 0, y: 0 }], session.ids, (l) => (l === ids[0] ? [ids[0]!, ids[1]!] : [l]));
+    expect(buzz.map((b) => b.id)).toEqual([ids[0], ids[1]]);
+  });
+
+  it('pareja: con 3 personas la última maneja sola; con 2 se juega normal; en el torneo, normal', () => {
+    const three = roomWith(3);
+    const s3 = startEstela(three.room, 3, { mode: 'pareja' })!;
+    expect(s3.ids).toEqual([three.ids[0], three.ids[2]]);
+    expect(statusFor(three.room, three.ids[2]!)).toMatchObject({ buttons: ['left', 'right'] });
+    const two = roomWith(2);
+    expect(startEstela(two.room, 3, { mode: 'pareja' })!.mode).toBe('normal');
+    const tour = roomWith(4);
+    expect(startEstela(tour.room, 3, { mode: 'pareja', only: tour.ids.slice(0, 2) })!.mode).toBe('normal');
+  });
+});

@@ -8,6 +8,7 @@ import {
   isTurbo,
   newBotMemory,
   DEFAULT_CONFIG,
+  ghostOrb,
   meta,
   onInput as estelaInput,
   speedAt,
@@ -16,7 +17,16 @@ import {
   type BotMemory,
   type EstelaState,
 } from '@raster/games/estela';
-import { lookAt, TEAM_COLOR_NAME, type Action, type EstelaEventView, type EstelaFrame, type Look, type PlayerStatus } from '@raster/shared';
+import {
+  lookAt,
+  TEAM_COLOR_NAME,
+  type Action,
+  type EstelaEventView,
+  type EstelaFrame,
+  type EstelaMode,
+  type Look,
+  type PlayerStatus,
+} from '@raster/shared';
 import type { Room } from './room.ts';
 import { trazoStatus } from './trazo.ts';
 
@@ -32,7 +42,23 @@ export interface GameSession {
   bots: Map<string, { name: string; look: Look; memory: BotMemory }>;
   /** Cuántas veces se borró la pared la última vez que se mandó una foto. */
   sentWipes: number;
+  /** Modo de la partida (ESTELA.md). */
+  mode: EstelaMode;
+  /**
+   * Quién maneja qué línea. En pareja, dos personas por línea: la primera solo gira a la
+   * izquierda y la segunda solo a la derecha (`only`). Sin entrada: la persona es su propia línea.
+   */
+  pilots: Map<string, { line: string; only: 'left' | 'right' | null }>;
+  /** Personas de la partida (en pareja hay más personas que líneas). */
+  people: string[];
+  /** Reloj de la partida (segundos): para la recarga de los orbes de los fantasmas. */
+  clock: number;
+  /** Fantasmas: desde cuándo puede soltar otro orbe cada persona. */
+  dropReadyAt: Map<string, number>;
 }
+
+/** Fantasmas: segundos entre un orbe y el siguiente de la misma mesa eliminada (ESTELA.md). */
+export const GHOST_DROP_EVERY = 5;
 
 /** Máximo de bots en una partida (la pantalla se llena con 6 líneas). */
 export const MAX_BOTS = 5;
@@ -48,13 +74,31 @@ export const LOBBY_BUTTONS: Action[] = ['up', 'down', 'left', 'right'];
 export function startEstela(
   room: Room,
   seed: number,
-  opts: { only?: string[]; rounds?: number; bots?: number } = {},
+  opts: { only?: string[]; rounds?: number; bots?: number; mode?: EstelaMode } = {},
 ): GameSession | null {
-  const ids = [...room.players.values()]
+  const people = [...room.players.values()]
     .filter((p) => p.connected && (!opts.only || opts.only.includes(p.id)))
     .sort((a, b) => a.lookIndex - b.lookIndex)
-    .slice(0, meta.maxPlayers)
     .map((p) => p.id);
+  // Pareja: de a dos por línea, en orden de llegada (la última, si sobra, maneja sola). Con menos de
+  // 2 líneas no hay partida: se juega normal. En el torneo, siempre normal.
+  let mode: EstelaMode = opts.only ? 'normal' : (opts.mode ?? 'normal');
+  const pilots: GameSession['pilots'] = new Map();
+  if (mode === 'pareja' && Math.ceil(people.length / 2) + Math.max(0, opts.bots ?? 0) < meta.minPlayers) mode = 'normal';
+  let ids: string[];
+  if (mode === 'pareja') {
+    ids = [];
+    for (let i = 0; i < people.length && ids.length < meta.maxPlayers; i += 2) {
+      const a = people[i]!;
+      const b = people[i + 1];
+      ids.push(a);
+      pilots.set(a, { line: a, only: b ? 'left' : null });
+      if (b) pilots.set(b, { line: a, only: 'right' });
+    }
+  } else {
+    ids = people.slice(0, meta.maxPlayers);
+  }
+  const playing = people.filter((id) => ids.includes(id) || pilots.has(id));
   // Bots: rellenan con los colores que no usa nadie. Nunca en el torneo (only).
   const bots: GameSession['bots'] = new Map();
   const wanted = opts.only ? 0 : Math.max(0, Math.min(MAX_BOTS, Math.floor(opts.bots ?? 0), meta.maxPlayers - ids.length));
@@ -75,7 +119,19 @@ export function startEstela(
     p.vy = 0;
   }
   const state = createState(ids, seed, { ...DEFAULT_CONFIG, rounds: opts.rounds ?? DEFAULT_CONFIG.rounds });
-  const session: GameSession = { state, ids, sentSegments: 0, pending: [...state.events], bots, sentWipes: 0 };
+  const session: GameSession = {
+    state,
+    ids,
+    sentSegments: 0,
+    pending: [...state.events],
+    bots,
+    sentWipes: 0,
+    mode,
+    pilots,
+    people: playing,
+    clock: 0,
+    dropReadyAt: new Map(),
+  };
   room.mode = 'estela';
   room.game = session;
   room.paused = false;
@@ -90,12 +146,39 @@ export function endGame(room: Room): void {
   room.dirty = true;
 }
 
+/** Línea que maneja esta persona (en pareja, la de su pareja). */
+export function lineOf(session: GameSession, playerId: string): string {
+  return session.pilots.get(playerId)?.line ?? playerId;
+}
+
 export function gameInput(session: GameSession, playerId: string, action: Action, pressed: boolean): void {
-  estelaInput(session.state, playerId, action, pressed);
+  const pilot = session.pilots.get(playerId);
+  const line = session.state.lines.get(lineOf(session, playerId));
+  if (!line) return;
+  // Fantasmas: con la mesa fuera, A suelta un orbe (uno cada GHOST_DROP_EVERY segundos).
+  if (action === 'a') {
+    if (!pressed || session.mode !== 'fantasmas' || line.alive) return;
+    if (session.clock < (session.dropReadyAt.get(playerId) ?? 0)) return;
+    const orb = ghostOrb(session.state);
+    if (!orb) return;
+    session.dropReadyAt.set(playerId, session.clock + GHOST_DROP_EVERY);
+    session.pending.push({ type: 'drop', id: playerId, kind: orb.kind, x: orb.x, y: orb.y });
+    return;
+  }
+  // Pareja: cada uno solo su lado.
+  if (pilot?.only && action !== pilot.only) return;
+  estelaInput(session.state, line.id, action, pressed);
 }
 
 export function stepGame(session: GameSession, dt: number): void {
   const before = session.state.round;
+  session.clock += dt;
+  // Fantasmas: avisar al celular cuando ya puede soltar otro orbe.
+  for (const [id, at] of session.dropReadyAt) {
+    if (session.clock < at) continue;
+    session.dropReadyAt.delete(id);
+    session.pending.push({ type: 'ghostReady', id });
+  }
   for (const [id, bot] of session.bots) {
     const { left, right } = botSteer(session.state, id, bot.memory, BOT_NORMAL);
     estelaInput(session.state, id, 'left', left);
@@ -133,9 +216,12 @@ export function buildFrame(session: GameSession, room: Room): EstelaFrame {
     lines: session.ids.map((id) => {
       const line = s.lines.get(id)!;
       const player = room.players.get(id) ?? session.bots.get(id);
+      // Pareja: la línea lleva los dos nombres.
+      const partner = [...session.pilots].find(([pid, p]) => p.line === id && pid !== id)?.[0];
+      const partnerName = partner ? room.players.get(partner)?.name : undefined;
       return {
         id,
-        name: player?.name ?? '—',
+        name: partnerName ? `${player?.name ?? '—'} + ${partnerName}` : (player?.name ?? '—'),
         look: player?.look ?? { color: 'white', shape: 'circle' },
         bot: session.bots.has(id),
         turbo: isTurbo(s, line),
@@ -176,22 +262,48 @@ export function statusFor(room: Room, playerId: string): PlayerStatus {
   if (room.mode === 'trazo' && room.trazo) return trazoStatus(room.trazo, room, playerId);
   const session = room.game;
   if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', paused: false, buttons: LOBBY_BUTTONS };
-  const line = session.state.lines.get(playerId);
-  const base = { mode: room.mode, paused: room.paused, buttons: ESTELA_BUTTONS };
+  const line = session.state.lines.get(lineOf(session, playerId));
+  const pilot = session.pilots.get(playerId);
+  const base = { mode: room.mode, paused: room.paused, buttons: pilot?.only ? [pilot.only] : ESTELA_BUTTONS };
   if (!line) return { ...base, state: 'waiting' };
+  if (!line.alive && session.mode === 'fantasmas' && session.state.phase === 'playing') {
+    const ready = session.clock >= (session.dropReadyAt.get(playerId) ?? 0);
+    return { ...base, state: 'out', buttons: ['a'], labels: { a: ready ? 'Soltar orbe' : 'Recargando…' }, note: 'Eres fantasma: suelta un orbe cada 5 s' };
+  }
+  if (pilot?.only && session.state.phase !== 'matchOver') {
+    const partner = [...session.pilots].find(([pid, p]) => p.line === pilot.line && pid !== playerId)?.[0];
+    const name = partner ? room.players.get(partner)?.name : undefined;
+    const side = pilot.only === 'left' ? 'izquierda' : 'derecha';
+    return { ...base, state: line.alive ? 'alive' : 'out', note: `En pareja${name ? ` con ${name}` : ''}: tú giras a la ${side}` };
+  }
   return { ...base, state: line.alive ? 'alive' : 'out' };
 }
 
-/** Vibraciones que tocan por cada evento (ESTELA.md: corta al empezar, larga al chocar, doble al ganar). */
-export function buzzesFor(events: EstelaEventView[], ids: string[]): { id: string; pattern: number[] }[] {
+/**
+ * Vibraciones que tocan por cada evento (ESTELA.md: corta al empezar, larga al chocar, doble al ganar).
+ * `crew` reparte lo de una línea entre quienes la manejan (pareja).
+ */
+export function buzzesFor(events: EstelaEventView[], ids: string[], crew: (line: string) => string[] = (l) => [l]): { id: string; pattern: number[] }[] {
+  const raw = buzzesForLines(events, ids);
+  return raw.flatMap((b) => crew(b.id).map((id) => ({ id, pattern: b.pattern })));
+}
+
+function buzzesForLines(events: EstelaEventView[], ids: string[]): { id: string; pattern: number[] }[] {
   const out: { id: string; pattern: number[] }[] = [];
   for (const e of events) {
     if (e.type === 'go') for (const id of ids) out.push({ id, pattern: [40] });
     else if (e.type === 'crash') out.push({ id: e.id, pattern: [300] });
     else if ((e.type === 'roundWin' || e.type === 'matchWin') && e.id) out.push({ id: e.id, pattern: [60, 80, 60] });
     else if (e.type === 'orb') out.push({ id: e.id, pattern: [25, 40, 25] });
+    else if (e.type === 'ghostReady') out.push({ id: e.id, pattern: [20] });
   }
   return out;
+}
+
+/** Personas que manejan la línea `line` (en pareja, las dos). */
+export function crewOf(session: GameSession, line: string): string[] {
+  const crew = [...session.pilots].filter(([, p]) => p.line === line).map(([id]) => id);
+  return crew.length ? crew : [line];
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;

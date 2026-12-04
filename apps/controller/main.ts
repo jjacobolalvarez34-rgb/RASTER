@@ -256,11 +256,13 @@ socket.on('player:status', (status) => {
   showGestures(status);
   const two = !buttons.includes('up');
   viewPad.classList.toggle('is-two', two);
-  viewPad.classList.toggle('is-idle', status.state === 'waiting' || status.state === 'out');
+  // Fuera o esperando, los botones se apagan; salvo el del fantasma (Estela, modo fantasmas: Soltar orbe).
+  const ghost = status.state === 'out' && buttons.length === 1 && buttons[0] === 'a';
+  viewPad.classList.toggle('is-idle', (status.state === 'waiting' || status.state === 'out') && !ghost);
   viewPad.classList.toggle('has-note', !!status.note);
   // Prioridad: pausa > nota del torneo > estado.
   $('pad-state').textContent = status.paused ? 'En pausa' : (status.note ?? STATE_TEXT[status.state]);
-  if (status.state !== 'alive' && status.state !== 'lobby') releaseAll();
+  if (status.state !== 'alive' && status.state !== 'lobby' && !ghost) releaseAll();
 });
 
 socket.on('player:buzz', (pattern) => {

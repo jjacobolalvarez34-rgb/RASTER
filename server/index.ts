@@ -11,6 +11,7 @@ import { Server, type Socket } from 'socket.io';
 import {
   ACTIONS,
   CONTROLLER_PORT,
+  ESTELA_MODES,
   SERVER_PORT,
   TICK_HZ,
   type Action,
@@ -22,7 +23,7 @@ import {
 import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
 import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step, type Room } from './rooms/room.ts';
-import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
+import { buildFrame, buzzesFor, crewOf, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
 import { standings } from '@raster/games/estela';
 import {
   buildTrazoFrame,
@@ -321,6 +322,12 @@ io.on('connection', (socket: RasterSocket) => {
     sendGame(room);
     sendTrazo(room);
   });
+  socket.on('operator:estelaMode', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room || !ESTELA_MODES.includes(req.mode)) return;
+    room.estelaMode = req.mode;
+    io.to(OPERATORS).emit('operator:state', operatorState());
+  });
   socket.on('operator:lobby', (req) => {
     const room = operatorRoom(req?.room);
     if (room) toLobby(room);
@@ -424,7 +431,7 @@ function startGame(room: Room, bots = 0): void {
     if (!trazoOver(room.trazo)) return;
     endTrazo(room);
   }
-  const session = startEstela(room, Date.now() & 0x7fffffff, { bots });
+  const session = startEstela(room, Date.now() & 0x7fffffff, { bots, mode: room.estelaMode });
   if (!session) return;
   const withBots = session.bots.size ? ` (${session.bots.size} bots)` : '';
   console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas${withBots}`);
@@ -478,6 +485,7 @@ function operatorState(): OperatorState {
       paused: room.paused,
       tournament: room.tournament ? tournamentView(room.tournament) : null,
       guest: room.guest?.game.name ?? null,
+      estelaMode: room.estelaMode,
       trazo: room.trazo
         ? {
             phase: room.trazo.state.phase,
@@ -537,7 +545,7 @@ function sendGame(room: Room): void {
       }, 6000);
     }
   }
-  for (const { id, pattern } of buzzesFor(frame.events, session.ids)) toPlayer(id)?.emit('player:buzz', pattern);
+  for (const { id, pattern } of buzzesFor(frame.events, session.ids, (line) => crewOf(session, line))) toPlayer(id)?.emit('player:buzz', pattern);
   sendStatusAll(room);
 }
 
@@ -568,11 +576,14 @@ function sendTrazo(room: Room): void {
 function recordMatch(room: Room): void {
   const session = room.game;
   if (!session) return;
-  const results = standings(session.state).flatMap((s) => {
-    const player = room.players.get(s.id);
-    if (!player) return []; // lo sacaron durante la partida
-    return [{ name: player.name, look: player.look, roundWins: s.wins, points: s.score, won: s.id === session.state.matchWinner }];
-  });
+  // En pareja, lo de la línea cuenta para las dos personas.
+  const results = standings(session.state).flatMap((s) =>
+    crewOf(session, s.id).flatMap((id) => {
+      const player = room.players.get(id);
+      if (!player) return []; // lo sacaron durante la partida
+      return [{ name: player.name, look: player.look, roundWins: s.wins, points: s.score, won: s.id === session.state.matchWinner }];
+    }),
+  );
   night.record(results);
   io.to(SCREENS).emit('night:table', night.table(5));
 }
