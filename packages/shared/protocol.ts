@@ -171,6 +171,8 @@ export interface PlayerStatus {
   buttons: Action[];
   /** Nombre de cada botón cuando el juego lo define (juegos invitados: "Saltar"). */
   labels?: Partial<Record<Action, string>>;
+  /** El juego se juega mejor con gestos: tocar = A, deslizar = flechas (el celular deja elegir botones). */
+  gestures?: boolean;
 }
 
 export type EstelaPhase = 'countdown' | 'playing' | 'roundOver' | 'matchOver';
@@ -356,4 +358,6 @@ export interface GuestGame {
   /** Cuántos celulares lo controlan a la vez (el resto espera). */
   players: number;
   buttons: GuestButton[];
+  /** Control por gestos en el celular (tocar = A; deslizar = flechas). */
+  gestures?: boolean;
 }

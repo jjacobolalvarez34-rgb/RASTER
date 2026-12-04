@@ -4,10 +4,36 @@
   "entry": "index.html",
   "players": 1,
   "buttons": [
-    { "action": "a", "code": "Space", "key": " ", "label": "Saltar" },
-    { "action": "up", "code": "ArrowUp", "key": "ArrowUp", "label": "Arriba" },
-    { "action": "down", "code": "ArrowDown", "key": "ArrowDown", "label": "Caer" },
-    { "action": "right", "code": "KeyX", "key": "x", "label": "Impulso" },
-    { "action": "left", "code": "KeyR", "key": "r", "label": "Rebobinar" }
-  ]
+    {
+      "action": "a",
+      "code": "Space",
+      "key": " ",
+      "label": "Saltar"
+    },
+    {
+      "action": "up",
+      "code": "ArrowUp",
+      "key": "ArrowUp",
+      "label": "Arriba"
+    },
+    {
+      "action": "down",
+      "code": "ArrowDown",
+      "key": "ArrowDown",
+      "label": "Caer"
+    },
+    {
+      "action": "right",
+      "code": "KeyX",
+      "key": "x",
+      "label": "Impulso"
+    },
+    {
+      "action": "left",
+      "code": "KeyR",
+      "key": "r",
+      "label": "Rebobinar"
+    }
+  ],
+  "gestures": true
 }

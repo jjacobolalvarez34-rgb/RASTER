@@ -72,6 +72,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #card em{display:block;font:10px var(--mono);font-style:normal;letter-spacing:.3em;color:#777;margin-top:18px}
 #hint{position:absolute;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));text-align:center;font:10px var(--mono);letter-spacing:.3em;color:#888;opacity:0;transition:opacity .8s}
 #hint.on{opacity:1}
+#tip{position:absolute;left:50%;top:calc(25% + env(safe-area-inset-top));transform:translate(-50%,-8px);text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;max-width:min(560px,86vw)}
+#tip.on{opacity:1;transform:translate(-50%,0)}
+#tip small{display:block;font:700 11px var(--mono);letter-spacing:.34em;color:#9ff}
+#tip b{display:inline-block;margin:8px 0 6px;padding:8px 18px;border:2px solid #fff;border-radius:12px;font:800 clamp(22px,4vw,38px) var(--sans);letter-spacing:.02em;box-shadow:0 0 26px rgba(255,255,255,.45)}
+#tip span{display:block;font:11px/1.6 var(--mono);letter-spacing:.08em;color:#bbb}
 #hEn{color:#fff;letter-spacing:.12em}#hEn i{font-style:normal;color:#555}
 #busy{position:fixed;z-index:9;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));text-align:center;font:10px var(--mono);letter-spacing:.4em;color:#fff;opacity:0;pointer-events:none;transition:opacity .25s;text-shadow:0 0 12px #fff}
 #diag{position:fixed;z-index:20;left:12px;right:12px;bottom:8px;font:10px var(--mono);color:#fff;background:#000;pointer-events:none;white-space:pre-wrap;opacity:.85}
@@ -104,6 +109,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 
 .panel{display:grid;place-items:center;background:rgba(0,0,0,.78);z-index:8;padding:20px}
 .box{width:min(520px,100%);max-height:100%;overflow:auto;text-align:center}
+.helph{font:700 10px var(--mono);letter-spacing:.3em;color:#888;margin:18px 0 8px}
+.keylist{display:grid;gap:6px;margin:6px 0 4px;text-align:left}
+.krow{display:flex;align-items:center;justify-content:space-between;gap:10px;font:10px var(--mono);letter-spacing:.14em;color:#ccc}
+.krow button{min-width:150px;border:1px solid #666;border-radius:20px;padding:7px 12px;font:700 10px var(--mono);letter-spacing:.14em;color:#fff}
+.krow button.wait{border-color:#9ff;color:#9ff;animation:blink .8s infinite}
+@keyframes blink{50%{opacity:.4}}
+.keynote{font:10px/1.6 var(--mono);color:#888;letter-spacing:.08em;margin:6px 0 0}
 .box h2{font-size:clamp(34px,7vw,72px);letter-spacing:-.06em;line-height:.9;margin:0 0 10px}
 .box .sub{font:10px var(--mono);letter-spacing:.3em;color:#888;margin-bottom:26px}
 .stats{display:flex;justify-content:center;gap:clamp(18px,5vw,44px);margin:26px 0 30px}
@@ -169,7 +181,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #touch button{width:54px;height:54px;border:1px solid #555;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:700 9px var(--mono);letter-spacing:.1em}
 #touch button:active{background:#fff;color:#000}
 #touch button:disabled{opacity:.28;filter:grayscale(1)}
-@media(pointer:coarse){#touch{display:flex}}
+@media(pointer:coarse){#touch{display:flex}body.gestos #touch{display:none}}
 .hbtn{border:1px solid #444;border-radius:50%;width:28px;height:28px;font:12px var(--mono);color:#bbb;margin-left:6px;vertical-align:middle}
 .hbtn:hover{background:#fff;color:#000}
 .diffs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font:10px var(--mono);letter-spacing:.2em;color:#888}
@@ -197,6 +209,7 @@ input[type=range]{width:100%;accent-color:#fff}
   <div id="card"><small>AHORA SUENA</small><strong class="glow" id="cTitle"></strong><em id="cArtist"></em></div>
   <div id="sect"></div>
   <div id="orient"><span>EL MAPA GIRA</span><b>VERTICAL ↑</b></div>
+  <div id="tip" aria-live="polite"></div>
   <div id="hint">LAS LETRAS SON PLATAFORMAS · SALTA HUECOS · HALO EN BEAT = SALTO POTENCIADO</div>
   <div id="abil"></div>
   <div id="resonance" role="progressbar" aria-label="Resonancia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span>RESONANCIA</span><i><b></b></i><em>0</em></div>
@@ -215,7 +228,7 @@ input[type=range]{width:100%;accent-color:#fff}
 <div id="menu" class="layer on">
   <header><div><b>PULSO</b>LA LETRA ES EL MAPA</div><div><button class="hbtn" id="bHelp" title="Cómo jugar" aria-label="Cómo jugar">?</button><button class="hbtn" id="bSet" title="Ajustes" aria-label="Ajustes">⚙</button> ELIGE UNA CANCIÓN</div></header>
   <ul id="list"></ul>
-  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA<br>LA BOLA AVANZA SOLA · SALTA (ESPACIO) · ECO (2º SALTO) · DASH (SHIFT) · REBOBINAR 3s (R) · CAÍDA RÁPIDA (↓) · ONDA (C) · GOLPE (Z)<div id="gstats"></div></footer>
+  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA<br><span id="keyHints"></span><div id="gstats"></div></footer>
 </div>
 
 <div id="import" class="layer panel">
@@ -227,9 +240,11 @@ input[type=range]{width:100%;accent-color:#fff}
     <label>AUDIO (MP3 · OGG · WAV · M4A) — OPCIONAL</label>
     <div class="file"><button class="btn" id="iAudioBtn">ELEGIR ARCHIVO</button><span id="iAudioName">sin audio: se genera una base instrumental</span></div>
     <input type="file" id="iAudio" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden>
-    <label>LETRA — PEGA TEXTO O UN ARCHIVO .LRC</label>
+    <label>ARTISTA — OPCIONAL (AYUDA A ENCONTRAR LA LETRA)</label>
+    <input type="text" id="iArtist" placeholder="Quién la canta" maxlength="60">
+    <label>LETRA — SE BUSCA SOLA, O PEGA TEXTO / UN .LRC</label>
     <textarea id="iLyrics" spellcheck="false" placeholder="[00:12.50] Primera línea de la canción&#10;[00:16.20] Segunda línea&#10;&#10;…o simplemente la letra, una línea por verso."></textarea>
-    <div class="file" style="margin-top:8px"><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT</button><span id="iLrcName"></span></div>
+    <div class="file" style="margin-top:8px"><button class="btn" id="iFind">BUSCAR LETRA</button><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT</button><span id="iLrcName"></span></div>
     <input type="file" id="iLrc" accept=".lrc,.txt,text/plain" hidden>
     <div class="note">La sincronía se calcula automáticamente con las marcas del archivo <b>.LRC</b> (incluido <b>[offset:...]</b>); el karaoke sigue ese reloj de audio. Sin marcas, estimamos versos por palabras, sílabas, pausas y picos de energía del audio. Es aproximado (no separa voces); para máxima precisión, usa un .LRC.</div>
     <div class="err" id="iErr"></div>
@@ -259,38 +274,45 @@ input[type=range]{width:100%;accent-color:#fff}
 <div id="settings" class="layer panel">
   <div class="box"><h2 class="glow">ajustes</h2><div class="sub">SONIDO · CALIDAD · BOLA</div>
   <label class="setlab">VOLUMEN <span id="vVal">90</span></label><input type="range" id="vVol" min="0" max="100" value="90">
-  <label class="setlab">CALIDAD DE EFECTOS</label><div class="seg" id="qSeg"><button data-q="alta" class="on">ALTA</button><button data-q="baja">BAJA</button></div>
+  <label class="setlab">CALIDAD DE EFECTOS</label><div class="seg" id="qSeg"><button data-q="auto" class="on">AUTO</button><button data-q="alta">ALTA</button><button data-q="baja">BAJA</button></div>
+  <label class="setlab">CONTROLES</label><div class="keylist" id="keyList"></div>
+  <p class="keynote" id="keyNote"></p>
+  <label class="setlab">EN EL CELULAR</label><div class="seg" id="mSeg"><button data-m="gestos" class="on">GESTOS</button><button data-m="botones">BOTONES</button></div>
   <label class="setlab">TAMAÑO DE LA BOLA</label><div class="seg" id="sSeg"><button data-s="12">PEQUEÑA</button><button data-s="15" class="on">MEDIA</button><button data-s="19">GRANDE</button></div>
   <label class="setlab">BRILLO DE LA BOLA</label><div class="seg" id="gSeg"><button data-g="0.7">SUAVE</button><button data-g="1" class="on">NORMAL</button><button data-g="1.5">FUERTE</button></div>
   <label class="setlab">ESTELA</label><div class="seg" id="tSeg"><button data-t="14">CORTA</button><button data-t="26" class="on">MEDIA</button><button data-t="40">LARGA</button></div>
-  <div class="btns" style="margin-top:22px"><button class="btn pri" id="setClose">LISTO</button><button class="btn" id="setReset">BORRAR RÉCORDS</button></div></div>
+  <div class="btns" style="margin-top:22px"><button class="btn pri" id="setClose">LISTO</button><button class="btn" id="keyReset">CONTROLES DE FÁBRICA</button><button class="btn" id="setReset">BORRAR RÉCORDS</button></div></div>
 </div>
 <div id="help" class="layer panel">
   <div class="box"><h2 class="glow">cómo jugar</h2><div class="sub">LA LETRA ES EL MAPA</div>
+  <div class="helpgrid" id="helpControls"></div>
+  <h3 class="helph">EN EL MAPA</h3>
   <div class="helpgrid">
-  <div><b>ESPACIO / ↑ / TOCA</b><span>Mantén para saltar más lejos; suelta pronto para un salto corto</span></div>
-  <div><b>2º SALTO EN EL AIRE</b><span>Eco (una vez por salto)</span></div>
-  <div><b>SHIFT / X</b><span>Dash de fase breve; atraviesa trampas</span></div>
-  <div><b>R / BOTÓN REV 3s</b><span>Activa el rebobinado recogido; vuelve 3 segundos</span></div>
-  <div><b>↓ / S (mantener)</b><span>Caída rápida</span></div>
-  <div><b>C · ONDA</b><span>Deshace estática cercana; recarga en 4,5 s</span></div>
-  <div><b>Z · GOLPE (EN AIRE)</b><span>Caída explosiva que rompe ruido al aterrizar</span></div>
-  <div><b>HALO AL RITMO</b><span>Si saltas en el pulso, ganas altura y cargas resonancia</span></div>
-  <div><b>RESONANCIA 100%</b><span>Los aterrizajes perfectos y casi-choques cargan un dash de fase mejorado</span></div>
-  <div><b>RUTAS VIOLETAS</b><span>Salta a las plataformas elevadas y recoge sus tres notas; completar la ruta da escudo y resonancia</span></div>
-  <div><b>CORRIENTES</b><span>Los remolinos cian hacen flotar el salto; los naranjas vuelven más pesada la caída</span></div>
-  <div><b>PALABRAS FALSAS</b><span>Los señuelos tienen un glitch rosa sutil; al pisarlos rompen la racha y se hunden</span></div>
-  <div><b>RELOJ 0.90×</b><span>Recógelo en el aire: ralentiza la canción 4,5 s</span></div>
-  <div><b>ESC / P</b><span>Pausa</span></div>
-  <div><b>M</b><span>Silencio</span></div>
+  <div><b>LAS LETRAS</b><span>Son las plataformas: aterriza encima para encenderlas y cantar</span></div>
+  <div><b>HALO AL RITMO</b><span>Salta en el pulso: más altura y cargas resonancia</span></div>
+  <div><b>RESONANCIA 100%</b><span>El dash se vuelve una fase larga</span></div>
+  <div><b>RUTAS VIOLETAS</b><span>Plataformas altas con 3 notas: completarlas da escudo</span></div>
+  <div><b>CORRIENTES</b><span>Cian: flotas. Naranja: caes más rápido</span></div>
+  <div><b>PALABRAS FALSAS</b><span>Glitch rosa: al pisarlas se hunden y rompen la racha</span></div>
+  <div><b>RELOJ 0.90×</b><span>Recógelo en el aire: la canción va más lenta 4,5 s</span></div>
+  <div><b>VIDAS</b><span>3 (Extremo: 1). Chocar con estática, espíritus o láseres quita una</span></div>
   </div>
-  <p class="note">Las letras mismas son las plataformas: aterriza sobre el borde superior para encenderlas y cantar. Los huecos exigen saltar; esquiva la estática, los espíritus cian móviles y los láseres rojos que se encienden al tempo. Algunas letras se quiebran después de aterrizar: salta antes de que caigan. Chocar con obstáculos quita una vida. Aterriza al pulso para hacer una racha rítmica: cada tercer aterrizaje perfecto recarga dash, onda y golpe. La barra de resonancia se llena con aterrizajes perfectos y casi-choques; al 100%, el dash se convierte en una fase ampliada. Busca los potenciadores: escudo, imán de notas, recarga y rebobinado violeta. Los anillos recuperan el eco; una racha de 16 palabras da escudo. El reloj 0.90× ralentiza la canción 4,5 segundos. Tienes 3 vidas en Fácil/Normal/Difícil y solo 1 en Extremo; recoge el rebobinado violeta y pulsa R para volver exactamente 3 segundos; al perder la última vida, se reproduce la cinta de la partida.</p>
-  <div class="btns"><button class="btn pri" id="helpClose">A JUGAR</button></div></div>
+  <div class="btns"><button class="btn pri" id="helpClose">A JUGAR</button><button class="btn" id="helpTut">TUTORIAL</button></div></div>
 </div>
 <script>
 'use strict';
 
 const SONGS=[
+{id:'tutorial',title:'Cómo se juega',artist:'TUTORIAL · LA LETRA TE ENSEÑA',level:'TUTORIAL',bpm:80,style:'balada',tutorial:true,
+ // Qué acción se muestra en grande mientras suena cada línea (en orden).
+ tips:['jump','jump','jump','jump','jump',null,'dash','wave','slam','fall','rewind',null,null],sections:[
+ {name:'INTRO',bars:1,layers:'pa',prog:['Cmaj7']},
+ {name:'LO BÁSICO',bars:6,layers:'khbpa',prog:['Cmaj7','Am7','Fmaj7','G'],lines:[
+  [0,'Toca para saltar'],[1,'mantén y subes alto'],[2,'suelta y saltas bajo'],[3,'en el aire otra vez'],[4,'eso se llama eco'],[5,'pisa las letras y brillan']]},
+ {name:'PODERES',bars:6,layers:'kshbpa',prog:['Fmaj7','G','Am7','Cmaj7','Fmaj7','G'],lines:[
+  [0,'dash cruza las trampas'],[1,'la onda borra estática'],[2,'golpe cae y rompe'],[3,'caída rápida abajo'],[4,'rebobina si caes'],[5,'salta al pulso: halo']]},
+ {name:'FINAL',bars:2,layers:'pa',prog:['Fmaj7','Cmaj7'],lines:[[0,'ya sabes jugar']]}
+]},
 {id:'marea',title:'Marea lenta',artist:'ORIGINAL · BALADA',level:'FÁCIL',bpm:76,style:'balada',sections:[
  {name:'INTRO',bars:1,layers:'pa',prog:['Cmaj7']},
  {name:'VERSO 1',bars:6,layers:'khbpa',prog:['Cmaj7','Am7','Fmaj7','G'],lines:[
@@ -325,7 +347,38 @@ const best=store.get('pulso-best')||{};
 const DIFFS={facil:{vMul:.85,gapMul:.8,hzMul:.7,scoreMul:1,lives:3,label:'FÁCIL'},normal:{vMul:1,gapMul:1,hzMul:1.35,scoreMul:1.5,lives:3,label:'NORMAL'},dificil:{vMul:1.22,gapMul:1.3,hzMul:1.9,scoreMul:2,lives:3,label:'DIFÍCIL'},extremo:{vMul:1.36,gapMul:1.48,hzMul:2.15,scoreMul:2.7,lives:1,label:'EXTREMO'}};
 let diffKey=store.get('pulso-diff')||'normal';if(!DIFFS[diffKey])diffKey='normal';
 let DIFF=DIFFS[diffKey];
-const SET=Object.assign({vol:90,quality:'alta'},store.get('pulso-set')||{});
+const SET=Object.assign({vol:90,quality:'auto',touch:'gestos'},store.get('pulso-set')||{});
+// Dentro de RASTER (en un marco) la pared es pública: controles fijos (RASTER manda las teclas) y sin mando directo.
+const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+// Calidad automática: si el equipo no da 45 cuadros por segundo, se apagan los efectos caros y baja la resolución.
+let autoLow=false,slowFrames=0;
+const LOWFX=()=>SET.quality==='baja'||(SET.quality==='auto'&&autoLow);
+// <controles-puros>
+const ACTIONS=[
+ {id:'jump',label:'Saltar',hint:'Mantén para llegar más alto; suelta pronto para un salto corto. En el aire, otra vez: eco.'},
+ {id:'fall',label:'Caída rápida',hint:'Mantener: bajas más rápido.'},
+ {id:'dash',label:'Dash',hint:'Un instante en fase: atraviesas trampas.'},
+ {id:'wave',label:'Onda',hint:'Borra la estática cercana. Se recarga en 4,5 s.'},
+ {id:'slam',label:'Golpe',hint:'En el aire: caes de golpe y rompes el ruido al aterrizar.'},
+ {id:'rewind',label:'Rebobinar 3 s',hint:'Si recogiste el rebobinado violeta, vuelves 3 segundos.'},
+ {id:'pause',label:'Pausa',hint:''}];
+const DEFAULT_KEYS={jump:['Space','ArrowUp','KeyW'],fall:['ArrowDown','KeyS'],dash:['ShiftLeft','ShiftRight','KeyX'],wave:['KeyC'],slam:['KeyZ'],rewind:['KeyR'],pause:['Escape','KeyP']};
+const PAD_NAMES={jump:'A',fall:'↓',dash:'B',wave:'X',slam:'Y',rewind:'LB',pause:'START'};
+const TOUCH_NAMES={jump:'TOCA',fall:'DESLIZA ↓',dash:'DESLIZA →',wave:'DOS DEDOS',slam:'DESLIZA ↓ EN EL AIRE',rewind:'DESLIZA ←',pause:'II'};
+function keyCodeOf(e){if(e.code)return e.code;const k=e.key||'';if(k===' ')return'Space';if(/^[a-z]$/i.test(k))return'Key'+k.toUpperCase();if(/^[0-9]$/.test(k))return'Digit'+k;return k}
+function keyName(code){const n={Space:'ESPACIO',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ControlLeft:'CTRL',ControlRight:'CTRL',AltLeft:'ALT',AltRight:'ALT',Escape:'ESC',Enter:'ENTER',Tab:'TAB',Backspace:'BORRAR'};if(n[code])return n[code];if(/^Key[A-Z]$/.test(code))return code.slice(3);if(/^Digit[0-9]$/.test(code))return code.slice(5);return String(code||'').toUpperCase()}
+function actionFor(keys,code){for(const a in keys)if(keys[a].includes(code))return a;return null}
+/** Asigna una tecla a una acción (la quita de las demás). Escape queda siempre para pausa. */
+function bindKey(keys,act,code){if(code==='Escape'&&act!=='pause')return keys;const out={};for(const a in keys)out[a]=keys[a].filter(c=>c!==code);out[act]=[code,...(out[act]||[]).filter(c=>c!==code)].slice(0,3);return out}
+/** Gesto en la pantalla táctil: null si todavía no es un deslizamiento. */
+function classifySwipe(dx,dy,ms,min){const d=Math.hypot(dx,dy);if(d<min||ms>350)return null;if(Math.abs(dx)>Math.abs(dy)*1.2)return dx>0?'right':'left';if(Math.abs(dy)>Math.abs(dx)*1.2)return dy>0?'down':'up';return null}
+// </controles-puros>
+let KEYS=(()=>{const saved=EMBEDDED?null:store.get('pulso-keys');const k={};for(const a in DEFAULT_KEYS)k[a]=Array.isArray(saved&&saved[a])&&saved[a].length?saved[a].slice(0,3):DEFAULT_KEYS[a].slice();return k})();
+/** Con qué se está jugando ahora: teclado, mando o pantalla táctil (para mostrar la tecla correcta). */
+let inputKind=EMBEDDED?'raster':(matchMedia&&matchMedia('(pointer:coarse)').matches)?'touch':'keys';
+// En RASTER, los botones del celular (o el mando, traducido por la pantalla) llegan como teclas sintéticas.
+const RASTER_NAMES={jump:'SALTAR (A)',fall:'CAER (↓)',dash:'IMPULSO (→)',wave:'C (SOLO CON TECLADO)',slam:'Z (SOLO CON TECLADO)',rewind:'REBOBINAR (←)',pause:'—'};
+function bindingText(act){if(inputKind==='raster')return RASTER_NAMES[act];if(inputKind==='pad')return PAD_NAMES[act];if(inputKind==='touch'&&!EMBEDDED)return SET.touch==='botones'?({jump:'TOCA',fall:'CAÍDA',dash:'DASH',wave:'ONDA',slam:'GOLPE',rewind:'REV',pause:'II'})[act]:TOUCH_NAMES[act];return KEYS[act].map(keyName).filter((v,i,a)=>a.indexOf(v)===i).join(' / ')}
 const BALLSET=Object.assign({size:15,glow:1,trail:26},store.get('pulso-ball')||{});
 const infBest=store.get('pulso-inf')||{dist:0,score:0};
 
@@ -333,7 +386,7 @@ const infBest=store.get('pulso-inf')||{dist:0,score:0};
 const cv=$('scene'),g=cv.getContext('2d');
 let W=1,H=1,DPR=1,base=1,portrait=false,vig=null;
 function resize(){
-  DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  DPR=Math.min(LOWFX()?1.25:2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   portrait=W<H;base=portrait?W/760:Math.min(W/1280,H/720);
   vig=document.createElement('canvas');vig.width=256;vig.height=256;const c=vig.getContext('2d');
   const gr=c.createRadialGradient(128,128,60,128,128,182);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.85)');c.fillStyle=gr;c.fillRect(0,0,256,256);
@@ -500,9 +553,18 @@ async function renderSynth(S){
   try{for(let i=0;i<S.barMap.length*16;i++)playStep(S,i,i*S.stepDur)}finally{AC=sAC;bus=sBus;noiseBuf=sN}
   return oc.startRendering();
 }
+// Análisis guardado: sintetizar una canción para analizarla tarda de 4 a 12 s y ocupa el equipo.
+// Las canciones de fábrica ya traen su análisis (PRE_AN); las demás se guardan en el navegador la primera vez.
+// Si se cambia una canción, su clave cambia y se vuelve a analizar sola.
+const PRE_AN={"tutorial-9s1kej":{"e":"04040404040404393430302e2f446c6c6e8754807d78797c69828082848b659a99938d8f7a8e8c8d8d8f5d948f8a87836c807d7a7c7c48817d7d7b7b6a848586898b5a86827e7e806b838183858c669997918d8f7a93919395986b9a9a999693788e8c898989557f7d7b7a7f6a86878a8e93709a9a9a98957e9893949496669a9894929277938f929498689a9a969391758b8886878652514e4d484c363a0f101004060704040404040404040404060f141516120f","step":0.25,"G":0.1439,"rate":1.0892,"bpm":161},"marea-1h2i87u":{"e":"06060606060606061b0f090706082760656b7e4b877f7476785978407b7e68605aa29c8f8b8d6c514e856d714895978d827b5e593a767257772f7d7670706f557434797e694a4b877a7678795d414e866e7561a2a2a29c9d7e7f619f9d849665a2a299908e6a4e44767c60383b746e666c64574277826f7b62a2a2a09893718a53918c755e559e96908c8d6e575497828562a2a2a29b94756f4d89896a784796918a86866682427f82694a488478717475573e4179646c549c9d9087886b6a4a88836e914e9e93867d7b5d43356e725a3436807d767781694d5997818a65a2a2a29a957271498984698146807a7471785a4743828075649aa2a29893706d5084846a724c948c84828064814f8b8e785e5ea2a0918987684944826d6c4548403931341a1c06060606060606060606060606060606060606060606060606","step":0.25,"G":0.1887,"rate":1.2415,"bpm":152}};
+function anKey(def){return def.id+'-'+hash(JSON.stringify(def.sections)+'|'+def.bpm+'|'+def.style).toString(36)}
+function packAn(an){let e='';for(const v of an.en)e+=Math.round(clamp(isFinite(v)?v:.5,0,1)*255).toString(16).padStart(2,'0');return{e,step:an.step,G:+(+an.G).toFixed(4),rate:+(+an.rate).toFixed(4),bpm:an.bpm}}
+function unpackAn(p){const n=p.e.length>>1,en=new Float32Array(n);for(let i=0;i<n;i++)en[i]=parseInt(p.e.substr(i*2,2),16)/255;return{en,step:p.step,G:p.G,rate:p.rate,bpm:p.bpm}}
 function getAnalysis(def){
-  if(!anCache[def.id])anCache[def.id]=(async()=>{try{const an=analyze(await renderSynth(prepareSynth(def)));def.an=an;if(mode==='menu')renderList();return an}catch(e){console.warn('análisis',e);return null}})();
-  return anCache[def.id];
+  if(anCache[def.id])return anCache[def.id];
+  const key=anKey(def),saved=PRE_AN[key]||store.get('pulso-an-'+key);
+  if(saved&&saved.e){try{const an=unpackAn(saved);def.an=an;return anCache[def.id]=Promise.resolve(an)}catch(e){}}
+  return anCache[def.id]=(async()=>{try{const an=analyze(await renderSynth(prepareSynth(def)));def.an=an;store.set('pulso-an-'+key,packAn(an));if(mode==='menu')renderList();return an}catch(e){console.warn('análisis',e);return null}})();
 }
 function analyze(buf){
   const sr=buf.sampleRate,a=buf.getChannelData(0),b=buf.numberOfChannels>1?buf.getChannelData(1):null;
@@ -531,7 +593,9 @@ function energyAt(an,t){if(!an||!an.en||!an.en.length||!isFinite(t))return .5;co
 
 
 const LEAD=3.4;
-let R=BALLSET.size,GRAV=2500,JUMP=900,PRE=3.2;
+let R=BALLSET.size,GRAV=2500,JUMP=840,PRE=3.2;
+// Cuánto tiempo cuenta "mantener" el salto (con la gravedad al 40 %). Antes 0,3 s al 28 %: saltaba demasiado.
+const JUMP_HOLD=.22;
 function segY(s,x){const y0=s.y0!==undefined?s.y0:s.y,y1=s.y1!==undefined?s.y1:s.y;const xx=x===undefined?s.x0:x;const k=s.x1>s.x0?clamp((xx-s.x0)/(s.x1-s.x0),0,1):0;return lerp(y0,y1,k)+(s.my?Math.sin(gt*s.mySp+s.ph)*s.amp:0)}
 function hazardY(h,t){return h.sweep?h.y+Math.sin(t*h.freq+h.phase)*h.amp:h.y}
 function hazardActive(h,t){if(!h.pulse)return true;const p=h.period||1,phase=((t+h.pulsePhase)%p+p)%p;return phase<p*.48}
@@ -714,8 +778,12 @@ function updateAbil(){const eco=ball.eco?'×':'✓',imp=dashCd>0?'…':'✓',wav
 function updateLives(){$('lives').style.display='block';
   if(lives!==lastLives){lastLives=lives;$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,maxLives-lives))}}
 function escapeHTML(text){return String(text).replace(/[&<>]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':'&gt;')}
+let tipLine=-1;
+/** Tutorial: la acción de la línea que suena, en grande, con la tecla o el gesto de quien juega. */
+function showTip(li){const tips=curSong&&curSong.def&&curSong.def.tips;if(!tips||li===tipLine)return;tipLine=li;const act=tips[li],el=$('tip');
+  if(!act){el.classList.remove('on');return}const a=ACTIONS.find(x=>x.id===act);el.innerHTML='<small>'+escapeHTML(a.label.toUpperCase())+'</small><b>'+escapeHTML(bindingText(act))+'</b><span>'+escapeHTML(a.hint)+'</span>';el.classList.add('on')}
 function updateKaraoke(t=gt){if(!LV||!LV.lines.length)return;
-  const li=clamp(upperBoundT(LV.lines,t)-1,0,LV.lines.length-1),ln=LV.lines[li];if(!ln)return;
+  const li=clamp(upperBoundT(LV.lines,t)-1,0,LV.lines.length-1),ln=LV.lines[li];if(!ln)return;if(t>=LV.lines[0].t-.4)showTip(li);
   const start=ln.wordStart||0,end=ln.wordEnd===undefined?start:ln.wordEnd;let lo=start,hi=end;
   while(lo<hi){const mid=(lo+hi)>>>1;if(LV.words[mid].t<=t)lo=mid+1;else hi=mid}
   const active=lo>start?lo-1:start,keyWord=active<end?active:-1;
@@ -854,7 +922,7 @@ async function startGame(S,inf){
   for(const k of['menu','import','pause','results','death'])$(k).classList.remove('on');
   si=wi=wLo=shotI=sectI=turnI=hzI=0;lit=notes=combo=maxCombo=0;
   score=0;mult=1;dodges=hits=ecos=0;over=0;overTime=0;shownToast={};$('toasts').innerHTML='';$('hud').classList.remove('over');
-  maxLives=DIFF.lives||3;lives=maxLives;shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
+  maxLives=S.def&&S.def.tutorial?9:DIFF.lives||3;lives=maxLives;tipLine=-1;$('tip').classList.remove('on');shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
   $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;jumpHeld=false;jumpHoldT=0;flash=0;resultsAt=0;
   trail.length=parts.length=rings.length=0;
@@ -898,7 +966,7 @@ function playStep(S,i,at){
   if(ly.includes('r')&&bm.last)snare(at,.25+s/16*.75);
 }
 function endGame(toMenu){
-  stopAudio();mode='menu';LV=null;infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
+  stopAudio();mode='menu';LV=null;$('tip').classList.remove('on');infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
   for(const k of['pause','results','import','death'])$(k).classList.remove('on');
   if(AC&&AC.state==='suspended')AC.resume();
   cam.flowGoal=0;cam.flow=0;cam.dyn=.4;setShot('menu',true);flash=0;cam.x=0;cam.y=0;$('orient').classList.remove('on');renderList();$('menu').classList.add('on');
@@ -928,7 +996,7 @@ function showResults(){
   $('hud').classList.remove('on');$('bPause').style.display='none';$('results').classList.add('on');
   if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}
 }
-function jumpGravityScale(held,remaining,vy){return held&&remaining>0&&vy<0?.28:1}
+function jumpGravityScale(held,remaining,vy){return held&&remaining>0&&vy<0?.4:1}
 function jumpReleaseVelocity(vy,remaining,jumpSpeed){return remaining>0&&vy<0?Math.max(vy,-jumpSpeed*.55):vy}
 function jump(){if(mode==='play'){jumpHeld=true;jumpBuf=.13}}
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(ball&&ball.state==='run'){ball.vy=jumpReleaseVelocity(ball.vy,jumpHoldT,JUMP);jumpHoldT=0}}
@@ -976,11 +1044,11 @@ function update(t,dt){
     if(b.grounded&&seg){b.y=segY(seg,b.x)-R;b.groundY=segY(seg,b.x)}
     if(jumpBuf>0&&(b.grounded||(!b.jumped&&b.air<.1))){
       const bpm=clamp(LV.S.an&&LV.S.an.bpm||LV.S.def&&LV.S.def.bpm||100,60,190),period=60/bpm,phase=((t%period)+period)%period,nearBeat=Math.min(phase,period-phase),perfect=nearBeat<.105;
-      b.vy=-JUMP*(perfect?1.12:1);b.grounded=false;b.jumped=true;jumpBuf=0;jumpHoldT=.3;if(!jumpHeld){b.vy=jumpReleaseVelocity(b.vy,jumpHoldT,JUMP);jumpHoldT=0}sfx(perfect?'ring':'jump');burst(b.x,b.y+R,perfect?12:4,perfect?130:70,0);
+      b.vy=-JUMP*(perfect?1.12:1);b.grounded=false;b.jumped=true;jumpBuf=0;jumpHoldT=JUMP_HOLD;if(!jumpHeld){b.vy=jumpReleaseVelocity(b.vy,jumpHoldT,JUMP);jumpHoldT=0}sfx(perfect?'ring':'jump');burst(b.x,b.y+R,perfect?12:4,perfect?130:70,0);
       if(perfect){addScore(180);dashCd=Math.max(0,dashCd-.45);cam.shake=Math.max(cam.shake,.22);flash=Math.max(flash,.13);if(t-lastPulseToast>1.3){toast('SALTO AL PULSO · +180');lastPulseToast=t}$('score').textContent=score.toLocaleString('es')}
     }
     else if(jumpBuf>0&&!b.eco&&!b.grounded){
-      b.eco=true;ecos++;b.vy=-JUMP*.8;jumpBuf=0;jumpHoldT=.3;if(!jumpHeld){b.vy=jumpReleaseVelocity(b.vy,jumpHoldT,JUMP);jumpHoldT=0}sfx('jump');rings.push({x:b.x,y:b.y,life:0});burst(b.x,b.y,8,110,0);
+      b.eco=true;ecos++;b.vy=-JUMP*.8;jumpBuf=0;jumpHoldT=JUMP_HOLD;if(!jumpHeld){b.vy=jumpReleaseVelocity(b.vy,jumpHoldT,JUMP);jumpHoldT=0}sfx('jump');rings.push({x:b.x,y:b.y,life:0});burst(b.x,b.y,8,110,0);
       cam.shake=Math.max(cam.shake,.18);$('abil').innerHTML='ECO <b style="color:#666;text-shadow:none">USADO</b>';toast('ECO',true)}
     const ref=seg?segY(seg,b.x):Math.max(segY(segs[si],b.x),segY(segs[si+1]||segs[si],b.x));
     if(b.y>ref+300){
@@ -1065,7 +1133,7 @@ const stars=Array.from({length:150},()=>{const f=Math.random();return{x:Math.ran
 const ambienceDust=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*2.2,speed:5+Math.random()*18,phase:Math.random()*6.28,depth:.4+Math.random()*.6}));
 const skyline=Array.from({length:34},(_,i)=>({x:i/34,w:.012+Math.random()*.022,h:.035+Math.random()*.12,seed:Math.random(),tower:Math.random()>.72}));
 function drawAmbient(t,hue){
-  g.save();g.setTransform(DPR,0,0,DPR,0,0);const low=SET.quality==='baja',sec=LV&&LV.lines[curLine]?LV.lines[curLine].section:'',chorus=/CORO/i.test(sec),en=LV?energyAt(LV.S.an,t):.35,power=.55+en*.9+(chorus?.3:0);
+  g.save();g.setTransform(DPR,0,0,DPR,0,0);const low=LOWFX(),sec=LV&&LV.lines[curLine]?LV.lines[curLine].section:'',chorus=/CORO/i.test(sec),en=LV?energyAt(LV.S.an,t):.35,power=.55+en*.9+(chorus?.3:0);
   const horizon=H*.82,glow=g.createLinearGradient(0,H*.56,0,H);glow.addColorStop(0,'rgba(0,0,0,0)');glow.addColorStop(.62,`hsla(${hue},95%,45%,${.025*power})`);glow.addColorStop(1,`hsla(${(hue+42)%360},100%,28%,${.12*power})`);g.fillStyle=glow;g.fillRect(0,H*.56,W,H*.44);
 
   g.beginPath();g.moveTo(0,H);for(let i=0;i<skyline.length;i++){const b=skyline[i],x=b.x*W,w=b.w*W,h=b.h*H*power*(.78+.22*Math.sin(t*.7+b.seed*9));g.lineTo(x,horizon);g.lineTo(x,horizon-h);if(b.tower){g.lineTo(x+w*.45,horizon-h-9-beat*9);g.lineTo(x+w*.55,horizon-h-9-beat*9)}g.lineTo(x+w,horizon-h*.72);g.lineTo(x+w,horizon)}g.lineTo(W,H);g.closePath();g.fillStyle=`hsla(${(hue+24)%360},78%,20%,${chorus?.58:.42})`;g.fill();
@@ -1090,10 +1158,10 @@ function render(t){
   const bgx=W*(.5+Math.sin(t*.19)*.28),bgy=H*(.48+Math.cos(t*.16)*.22),radius=Math.max(W,H)*.78;
   let halo=g.createRadialGradient(bgx,bgy,0,bgx,bgy,radius);halo.addColorStop(0,`hsla(${hue},100%,55%,${energy})`);halo.addColorStop(.48,`hsla(${(hue+92)%360},100%,48%,${energy*.32})`);halo.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=halo;g.fillRect(0,0,W,H);
 
-  if(mode==='play'&&SET.quality!=='baja'){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+  if(mode==='play'&&!LOWFX()){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
 
   const D=Math.hypot(W,H)*1.25;g.translate(W/2,H/2);g.rotate(rot);g.fillStyle='#fff';
-  for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(SET.quality==='baja'&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
+  for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(LOWFX()&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
     g.globalAlpha=s.a*(.55+.45*Math.sin(t*s.tw+s.p));g.fillRect(px,py,sz+s.f*v*.035*(.3+1.6*cam.dyn),sz)}
   drawAmbient(t,hue);
 
@@ -1109,7 +1177,7 @@ function render(t){
   if(tData){const wy=cam.y*.55+330;g.globalAlpha=.2+beat*.2;g.lineWidth=1.5/Z;g.beginPath();for(let i=0;i<=64;i++){const x=xmin+(xmax-xmin)*i/64,yy=wy+(tData[i*2]-128)/128*90;i?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
   if(LV){
 
-    if(SET.quality!=='baja'&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+    if(!LOWFX()&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
     if(dashT>0){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let k=0;k<7;k++){const fade=(1-k/8)*(dashT/.5),yy=ball.y+(k-3)*11/Z,x=ball.x-(22+k*11)/Z;g.globalAlpha=fade*.3;g.strokeStyle=k%2?'#8ffaff':'#ffffff';g.lineWidth=(3-k*.25)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-48/Z,yy+(k%2?1:-1)*3/Z);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
 
     for(let i=0;i<LV.fields.length;i++){const f=LV.fields[i];if(f.x0>xmax)break;if(f.x1<xmin||t<f.tA)continue;const cx=(f.x0+f.x1)*.5,up=f.force<0,col=up?'#72edff':'#ffad70',pulse=.75+.25*Math.sin(t*5+i);g.globalCompositeOperation='lighter';g.globalAlpha=(.12+beat*.1)*pulse;g.drawImage(glowSprite,cx-66,f.y-148,132,170);g.globalAlpha=(.2+beat*.14)*pulse;g.strokeStyle=col;g.lineWidth=1.2/Z;for(let k=0;k<5;k++){const x=f.x0+(f.x1-f.x0)*(k/4);g.beginPath();g.moveTo(x,f.y+4);for(let j=1;j<=5;j++)g.lineTo(x+Math.sin(t*3+j*1.3+k)*7,f.y-j*28);g.stroke()}for(let k=0;k<3;k++){const x=cx+(k-1)*22,y=f.y-40-k*38,dir=up?-1:1;g.beginPath();g.moveTo(x,y+dir*7);g.lineTo(x,y-dir*7);g.lineTo(x-5,y-dir*1);g.moveTo(x,y-dir*7);g.lineTo(x+5,y-dir*1);g.stroke()}g.globalCompositeOperation='source-over'}
@@ -1208,7 +1276,7 @@ function render(t){
     const rr=R*(1.1+.12*Math.sin(p*20));g.globalAlpha=(1-p)*.9;g.drawImage(glowSprite,x-rr*2.5,y-rr*2.5,rr*5,rr*5);g.strokeStyle='#fff';g.lineWidth=2/Z;g.beginPath();g.arc(x,y,rr,0,6.283);g.stroke();g.restore();g.globalCompositeOperation='source-over'}
 
   g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.drawImage(vig,0,0,W,H);
-  if(SET.quality!=='baja'){g.globalAlpha=.022;g.globalCompositeOperation='lighter';const ox=Math.random()*128|0,oy=Math.random()*128|0;for(let x=-ox;x<W;x+=128)for(let y=-oy;y<H;y+=128)g.drawImage(grain,x,y)}
+  if(!LOWFX()){g.globalAlpha=.022;g.globalCompositeOperation='lighter';const ox=Math.random()*128|0,oy=Math.random()*128|0;for(let x=-ox;x<W;x+=128)for(let y=-oy;y<H;y+=128)g.drawImage(grain,x,y)}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
   const bh=H*bars*(portrait?.6:1);g.fillStyle='#000';g.fillRect(0,0,W,bh);g.fillRect(0,H-bh,W,bh);g.fillStyle='#fff';g.globalAlpha=.14;g.fillRect(0,bh,W,1);g.fillRect(0,H-bh-1,W,1);
   if(flash>0){g.globalAlpha=Math.min(.6,flash);g.fillRect(0,0,W,H)}
@@ -1223,9 +1291,29 @@ function sane(){
   else{if(!isFinite(cam.x))cam.x=0;if(!isFinite(cam.y))cam.y=0}
   if(!isFinite(cam.zE)||cam.zE<=0)cam.zE=cam.zoom;if(!isFinite(cam.rE))cam.rE=cam.rot+cam.flow;
 }
+let padPrev={};
+function pollPad(){if(EMBEDDED||!navigator.getGamepads)return;let p=null;for(const x of navigator.getGamepads()||[])if(x&&x.connected){p=x;break}if(!p){padPrev={};return}
+  const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed),ay=p.axes[1]||0;
+  const now={a:b(0),b:b(1),x:b(2),y:b(3),lb:b(4)||b(6),rb:b(5)||b(7),start:b(9),up:b(12)||ay<-.6,down:b(13)||ay>.6};
+  const was=padPrev;padPrev=now;const hit=k=>now[k]&&!was[k],off=k=>!now[k]&&was[k];
+  if(Object.keys(now).some(k=>hit(k))&&inputKind!=='pad'){inputKind='pad';renderBindings()}
+  const overlay=['help','settings'].find(id=>$(id).classList.contains('on'));
+  if(overlay){if(hit('a')||hit('b')||hit('start')){$(overlay).classList.remove('on');if(overlay==='help')store.set('pulso-seen',1)}return}
+  if(mode==='play'){if(hit('a')||hit('up'))jump();if((off('a')&&!now.up)||(off('up')&&!now.a))releaseJump();
+    if(hit('down'))fastFall=true;if(off('down'))fastFall=false;
+    if(hit('b')||hit('rb'))dash();if(hit('x'))pulseWave();if(hit('y'))slam();if(hit('lb'))activateRewind();if(hit('start'))pause()}
+  else if(mode==='paused'){if(hit('start')||hit('a'))resume();else if(hit('b'))endGame()}
+  else if(mode==='results'){if(hit('a')||hit('start'))infinite?startInfinite():startGame(curSong);else if(hit('b'))endGame()}
+  else if($('death').classList.contains('on')){if($('deathActions').style.display!=='none'){if(hit('a'))$('deathAgain').click();else if(hit('b'))$('deathMenu').click()}}
+  else if($('import').classList.contains('on')){if(hit('b'))$('import').classList.remove('on')}
+  else if(mode==='menu'){if(hit('down'))select(sel+1);else if(hit('up'))select(sel-1);else if(hit('a')||hit('start'))choose()}}
+addEventListener('gamepadconnected',()=>{if(EMBEDDED)return;inputKind='pad';renderBindings();toast('MANDO CONECTADO · A SALTA · B DASH · X ONDA · Y GOLPE · LB REBOBINA')});
+/** Calidad automática: muchos cuadros lentos seguidos → efectos suaves y menos resolución. */
+function watchSpeed(dtR){if(SET.quality!=='auto'||autoLow||mode!=='play')return;slowFrames=dtR>1/45?slowFrames+1:Math.max(0,slowFrames-.5);
+  if(slowFrames>90){autoLow=true;resize();toast('CALIDAD AUTOMÁTICA · EFECTOS SUAVES PARA IR FLUIDO')}}
 function frame(now){
-  requestAnimationFrame(frame);
-  const dtR=Math.min(.05,Math.max(0,(now-lastNow)/1000));lastNow=now;let t=0;
+  requestAnimationFrame(frame);try{pollPad()}catch(e){}
+  const dtR=Math.min(.05,Math.max(0,(now-lastNow)/1000));lastNow=now;let t=0;watchSpeed(dtR);
   try{
     if(mode==='play'){
       const audioNow=AC.currentTime,audioDelta=lastAudioCtx<0?0:Math.max(0,audioNow-lastAudioCtx);lastAudioCtx=audioNow;
@@ -1289,12 +1377,31 @@ function choose(){const built=SONGS.length,users=customSongs.length;
   if(sel<built){lastSongSel=sel;startGame(prepareSynth(SONGS[sel]))}
   else if(sel<built+users)playLibrarySong(customSongs[sel-built]);
   else if(sel===built+users)startInfinite();
-  else{impFile=null;$('iAudio').value='';$('iAudioName').textContent='sin audio: se genera una base instrumental';$('iLrc').value='';$('iLrcName').textContent='';$('iTitle').value='';$('iLyrics').value='';$('iErr').textContent='';$('import').classList.add('on')}}
+  else{impFile=null;$('iAudio').value='';$('iAudioName').textContent='sin audio: se genera una base instrumental';$('iLrc').value='';$('iLrcName').textContent='';$('iTitle').value='';$('iArtist').value='';$('iLyrics').value='';$('iErr').textContent='';lyricHits=[];impDuration=0;$('import').classList.add('on')}}
 
 
 let impFile=null;
 $('iAudioBtn').onclick=()=>$('iAudio').click();$('iLrcBtn').onclick=()=>$('iLrc').click();
-$('iAudio').onchange=e=>{impFile=e.target.files[0]||null;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';if(impFile&&!$('iTitle').value)$('iTitle').value=impFile.name.replace(/\.[^.]+$/,'').slice(0,40)};
+/** "Artista - Título.mp3" → {artist, title} (lo más común al bajar canciones). */
+function guessFromFile(name){const base=String(name||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*[([](official|lyrics?|audio|video|letra|oficial)[^)\]]*[)\]]/gi,'').trim();const m=/^(.+?)\s+[-–—]\s+(.+)$/.exec(base);return m?{artist:m[1].trim(),title:m[2].trim()}:{artist:'',title:base}}
+/** Elige la mejor letra de LRCLIB: sincronizada primero, y la de duración más parecida al audio. */
+function pickLyrics(results,duration){const ok=(results||[]).filter(r=>r&&(r.syncedLyrics||r.plainLyrics));ok.sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||(duration?Math.abs((a.duration||0)-duration)-Math.abs((b.duration||0)-duration):0));return ok}
+let impDuration=0,lyricHits=[],lyricI=0;
+async function findLyrics(auto){const title=$('iTitle').value.trim(),artist=$('iArtist').value.trim(),err=$('iErr');if(!title){if(!auto)err.textContent='Escribe el título para buscar la letra.';return}
+  err.textContent='Buscando la letra…';
+  try{const q=new URLSearchParams({track_name:title});if(artist)q.set('artist_name',artist);
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+    const res=await fetch('https://lrclib.net/api/search?'+q,{signal:ctl.signal});clearTimeout(tm);if(!res.ok)throw new Error('http '+res.status);
+    lyricHits=pickLyrics(await res.json(),impDuration);lyricI=0;
+    if(!lyricHits.length){err.textContent='No encontré la letra. Revisa el título y el artista, o pégala a mano.';return}
+    useLyric(0)}
+  catch(e){err.textContent='No se pudo buscar la letra (¿sin internet?). Pégala a mano o carga un .LRC.'}}
+function useLyric(i){const r=lyricHits[i];if(!r)return;lyricI=i;$('iLyrics').value=r.syncedLyrics||r.plainLyrics;
+  $('iLrcName').textContent=(r.syncedLyrics?'sincronizada':'sin tiempos')+' · '+r.trackName+' — '+r.artistName+(lyricHits.length>1?' · ('+(i+1)+'/'+lyricHits.length+', toca BUSCAR para otra)':'');$('iErr').textContent=''}
+$('iFind').onclick=()=>{if(lyricHits.length>1&&$('iLyrics').value===(lyricHits[lyricI].syncedLyrics||lyricHits[lyricI].plainLyrics))useLyric((lyricI+1)%lyricHits.length);else findLyrics(false)};
+$('iAudio').onchange=e=>{impFile=e.target.files[0]||null;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';impDuration=0;lyricHits=[];
+  if(impFile){const g=guessFromFile(impFile.name);if(!$('iTitle').value)$('iTitle').value=g.title.slice(0,40);if(!$('iArtist').value&&g.artist)$('iArtist').value=g.artist.slice(0,60);
+    const url=URL.createObjectURL(impFile),probe=new Audio();probe.preload='metadata';probe.onloadedmetadata=()=>{impDuration=isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.onerror=()=>{URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.src=url}};
 $('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;$('iLyrics').value=await f.text();const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
 $('iCancel').onclick=()=>$('import').classList.remove('on');
 $('iPlay').onclick=async()=>{
@@ -1320,45 +1427,70 @@ function mute(){muted=!muted;$('bMute').textContent=muted?'×':'♪';if(master)m
 $('bMute').onclick=mute;
 function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}}
 $('bFull').onclick=toggleFull;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
-addEventListener('pointerup',releaseJump);addEventListener('pointercancel',releaseJump);
+// Tocar = saltar (mantener = más alto). Deslizar: → dash · ← rebobinar · ↓ caída (en el aire, golpe). Dos dedos: onda.
+const gest=new Map();
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch'&&inputKind!=='touch'){inputKind='touch';renderBindings()}
+  const touchy=e.pointerType!=='mouse'&&SET.touch!=='botones';
+  if(touchy&&gest.size>=1&&mode==='play'){gest.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),done:true});pulseWave();return}
+  gest.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),done:!touchy});jump()});
+cv.addEventListener('pointermove',e=>{const st=gest.get(e.pointerId);if(!st||st.done||mode!=='play')return;
+  const dir=classifySwipe(e.clientX-st.x,e.clientY-st.y,performance.now()-st.t,Math.max(34,Math.min(W,H)*.07));if(!dir)return;st.done=true;
+  if(dir==='right')dash();else if(dir==='left')activateRewind();
+  else if(dir==='down'){releaseJump();if(ball&&!ball.grounded&&ball.state==='run')slam();else{fastFall=true;st.fall=true}}});
+const endGest=e=>{const st=gest.get(e.pointerId);gest.delete(e.pointerId);if(st&&st.fall)fastFall=false;if(!gest.size)releaseJump()};
+addEventListener('pointerup',endGest);addEventListener('pointercancel',endGest);
 addEventListener('keydown',e=>{
+  if(capturing){e.preventDefault();e.stopPropagation();const code=keyCodeOf(e);if(code==='Escape'&&capturing!=='pause'){capturing=null;renderKeyEditor();return}
+    KEYS=bindKey(KEYS,capturing,code);capturing=null;store.set('pulso-keys',KEYS);renderKeyEditor();renderBindings();return}
   // Ayuda y ajustes se cierran con teclado (en RASTER no hay mouse: los botones llegan como teclas).
   if(!/INPUT|TEXTAREA/.test(e.target.tagName)){const ov=['help','settings'].find(id=>$(id).classList.contains('on'));if(ov&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();$(ov).classList.remove('on');if(ov==='help')store.set('pulso-seen',1);return}}
   if(/INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='Escape')$('import').classList.remove('on');return}
-  const k=e.key;
+  const k=e.key,act=actionFor(KEYS,keyCodeOf(e)),kind=EMBEDDED&&!e.isTrusted?'raster':'keys';if(!e.repeat&&inputKind!==kind){inputKind=kind;renderBindings()}
   if(k==='m'||k==='M')mute();
   if(k==='f'||k==='F')toggleFull();
   if(mode==='play'){
-    if(k===' '||k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();if(!e.repeat)jump()}
-    else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();fastFall=true}
-    else if(k==='Shift'||k==='x'||k==='X'){e.preventDefault();if(!e.repeat)dash()}
-    else if(k==='c'||k==='C'){e.preventDefault();if(!e.repeat)pulseWave()}
-    else if(k==='z'||k==='Z'){e.preventDefault();if(!e.repeat)slam()}
-    else if(k==='r'||k==='R'){e.preventDefault();if(!e.repeat)activateRewind()}
-    else if(k==='Escape'||k==='p'||k==='P')pause()}
-  else if(mode==='paused'){if(k==='Escape'||k==='p'||k==='P'||k==='Enter')resume()}
+    if(act==='jump'){e.preventDefault();if(!e.repeat)jump()}
+    else if(act==='fall'){e.preventDefault();fastFall=true}
+    else if(act==='dash'){e.preventDefault();if(!e.repeat)dash()}
+    else if(act==='wave'){e.preventDefault();if(!e.repeat)pulseWave()}
+    else if(act==='slam'){e.preventDefault();if(!e.repeat)slam()}
+    else if(act==='rewind'){e.preventDefault();if(!e.repeat)activateRewind()}
+    else if(act==='pause')pause()}
+  else if(mode==='paused'){if(act==='pause'||k==='Enter')resume()}
   else if(mode==='results'){if(k==='Enter'||k===' ')infinite?startInfinite():startGame(curSong);else if(k==='Escape')endGame()}
   else if(mode==='replay'){e.preventDefault()}
   else if($('import').classList.contains('on')){if(k==='Escape')$('import').classList.remove('on')}
   else{if(k==='ArrowDown'||k==='s'){e.preventDefault();select(sel+1)}else if(k==='ArrowUp'||k==='w'){e.preventDefault();select(sel-1)}else if(k==='Enter'||k===' '){e.preventDefault();choose()}}
 });
-addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w'||e.key==='W')releaseJump();if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')fastFall=false});
+addEventListener('keyup',e=>{const act=actionFor(KEYS,keyCodeOf(e));if(act==='jump')releaseJump();if(act==='fall')fastFall=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 function segOn(id,attr,val){[...$(id).children].forEach(b=>b.classList.toggle('on',String(b.dataset[attr])===String(val)))}
-function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);
+function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);segOn('mSeg','m',SET.touch);renderKeyEditor();renderBindings();segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);
   [...document.querySelectorAll('.diffs button')].forEach(b=>b.classList.toggle('on',b.dataset.d===diffKey));
   if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 $('vVol').oninput=e=>{SET.vol=+e.target.value;$('vVal').textContent=SET.vol;store.set('pulso-set',SET);if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)};
-$('qSeg').onclick=e=>{if(e.target.dataset.q){SET.quality=e.target.dataset.q;store.set('pulso-set',SET);applySet()}};
+$('qSeg').onclick=e=>{if(e.target.dataset.q){SET.quality=e.target.dataset.q;autoLow=false;slowFrames=0;store.set('pulso-set',SET);applySet();resize()}};
 $('sSeg').onclick=e=>{if(e.target.dataset.s){BALLSET.size=+e.target.dataset.s;R=BALLSET.size;store.set('pulso-ball',BALLSET);applySet()}};
 $('gSeg').onclick=e=>{if(e.target.dataset.g){BALLSET.glow=+e.target.dataset.g;store.set('pulso-ball',BALLSET);applySet()}};
 $('tSeg').onclick=e=>{if(e.target.dataset.t){BALLSET.trail=+e.target.dataset.t;store.set('pulso-ball',BALLSET);applySet()}};
 document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;diffKey=d;DIFF=DIFFS[d];store.set('pulso-diff',d);applySet();toast(d==='extremo'?'EXTREMO · 1 VIDA · VELOCIDAD Y RUIDO +++':'DIFICULTAD '+DIFF.label,true)};
 $('bSet').onclick=()=>$('settings').classList.add('on');$('pSet').onclick=()=>$('settings').classList.add('on');
-$('setClose').onclick=()=>$('settings').classList.remove('on');
+$('setClose').onclick=()=>{capturing=null;$('settings').classList.remove('on')};
 $('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set('pulso-best',best);infBest.dist=0;infBest.score=0;store.set('pulso-inf',infBest);stats.games=0;stats.score=0;stats.lit=0;store.set('pulso-stats',stats);renderList();toast('RÉCORDS BORRADOS',true)};
+let capturing=null;
+/** Ayuda, pie del menú y editor: siempre con los controles de quien juega (teclado, mando o táctil). */
+function renderBindings(){
+  const hc=$('helpControls');if(hc)hc.innerHTML=ACTIONS.filter(a=>a.id!=='pause'||inputKind!=='touch').map(a=>'<div><b>'+escapeHTML(bindingText(a.id))+'</b><span>'+escapeHTML(a.label+(a.hint?': '+a.hint:''))+'</span></div>').join('');
+  const kh=$('keyHints');if(kh)kh.textContent='LA BOLA AVANZA SOLA · '+ACTIONS.filter(a=>a.id!=='pause').map(a=>a.label.toUpperCase()+' ('+bindingText(a.id)+')').join(' · ');
+  document.body.classList.toggle('gestos',SET.touch!=='botones')}
+function renderKeyEditor(){const list=$('keyList');if(!list)return;
+  list.innerHTML=ACTIONS.map(a=>'<div class="krow"><span>'+escapeHTML(a.label.toUpperCase())+'</span><button data-act="'+a.id+'"'+(capturing===a.id?' class="wait"':'')+(EMBEDDED?' disabled':'')+'>'+(capturing===a.id?'PRESIONA UNA TECLA…':escapeHTML(KEYS[a.id].map(keyName).filter((v,i,x)=>x.indexOf(v)===i).join(' / ')))+'</button></div>').join('');
+  $('keyNote').textContent=EMBEDDED?'En RASTER cada botón del celular ya trae su tecla.':'Toca una acción y presiona la tecla nueva (Esc cancela). Mando: A salta · B dash · X onda · Y golpe · LB rebobina · ↓ caída · START pausa.'}
+$('keyList').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b||EMBEDDED)return;capturing=capturing===b.dataset.act?null:b.dataset.act;renderKeyEditor()};
+$('keyReset').onclick=()=>{KEYS={};for(const a in DEFAULT_KEYS)KEYS[a]=DEFAULT_KEYS[a].slice();store.set('pulso-keys',KEYS);capturing=null;renderKeyEditor();renderBindings();toast('CONTROLES DE FÁBRICA',true)};
+$('mSeg').onclick=e=>{if(e.target.dataset.m){SET.touch=e.target.dataset.m;store.set('pulso-set',SET);applySet()}};
+$('helpTut').onclick=()=>{$('help').classList.remove('on');store.set('pulso-seen',1);lastSongSel=0;startGame(prepareSynth(SONGS[0]))};
 $('bHelp').onclick=()=>$('help').classList.add('on');$('pHelp').onclick=()=>$('help').classList.add('on');
 $('helpClose').onclick=()=>{$('help').classList.remove('on');store.set('pulso-seen',1)};
 $('tDash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
@@ -1368,7 +1500,6 @@ $('tWave').addEventListener('pointerdown',e=>{e.preventDefault();pulseWave()});
 $('tSlam').addEventListener('pointerdown',e=>{e.preventDefault();slam()});
 $('tRewind').addEventListener('pointerdown',e=>{e.preventDefault();activateRewind()});
 // Dentro de RASTER (en un marco) no se abre la ayuda sola: la pared es pública y nadie tiene mouse.
-const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 applySet();if(!store.get('pulso-seen')&&!EMBEDDED)$('help').classList.add('on');
 renderList();loadLibrary();setTimeout(async()=>{for(const d of SONGS)await getAnalysis(d)},400);lastNow=performance.now();requestAnimationFrame(frame);
 </script>

@@ -28,6 +28,7 @@ Juegos web hechos por otras personas que RASTER muestra en la pared y controla c
 
 - `players`: cuántos celulares lo controlan (los primeros en entrar); el resto espera.
 - `buttons`: hasta 5 (`action`: `up`, `down`, `left`, `right` o `a`). `code` y `key` son los de la tecla (`KeyboardEvent.code` / `.key`); `label` es lo que se lee en el botón del celular (máx. 16 letras).
+- `gestures` (opcional, `true`): el celular muestra una **zona táctil** en vez de botones: tocar o mantener = `a`; deslizar → / ← = `right` / `left` (un toque); deslizar ↓ = `down` mientras el dedo siga. Dos flechas chicas a un lado mueven los menús del juego (`up` / `down`). La persona puede volver a los botones ("Usar botones"), y queda guardado en ese celular.
 - El juego se ve a pantalla completa y se deforma con la calibración, como todo lo proyectado.
 
 ## PULSO (juego musical de un amigo)
@@ -44,7 +45,9 @@ Botones (en `raster.json` de esa rama):
 | Derecha | X | — | impulso |
 | Izquierda | R | — | rebobinar |
 
-Probado (2026-12-03) en producción: el operador lo lanza, se abre en la pared sin ayuda, el celular mueve el menú y "Saltar" empieza la canción (tarda unos 10 s porque PULSO analiza la música primero). Sin errores. Prueba: `.tmp/tools/pulso-check.mjs`.
+Probado (2026-12-03) en producción: el operador lo lanza, se abre en la pared sin ayuda, el celular mueve el menú y "Saltar" empieza la canción. Sin errores. Prueba: `.tmp/tools/pulso-check.mjs`.
+
+**Actualizado (2026-12-04):** gestos en el celular (`"gestures": true`), salto más bajo, tutorial (primera canción), editor de controles, mando directo fuera de RASTER, calidad automática, letras automáticas (LRCLIB) y las canciones de fábrica empiezan en menos de medio segundo (antes esperaban unos 10 s analizando la música). Detalle en el `RASTER.md` de la rama. e2e: "gestos: con PULSO el celular es una zona táctil".
 
 **Incluido en RASTER (2026-12-03), con permiso del autor**, en `apps/screen/public/invitados/pulso/`. Para actualizarlo: en la rama `raster` de ballmusic, `npm run build`, y copiar `public/*` a esa carpeta.
 

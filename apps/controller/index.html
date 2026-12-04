@@ -54,6 +54,20 @@
         <button class="dir arcade" data-action="down" aria-label="Abajo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
       </div>
     </div>
+    <!-- Gestos (juegos invitados que lo piden): toda la pantalla es el control. -->
+    <div class="gesture" id="gesture" data-testid="gesture" hidden>
+      <div class="gesture-area" id="gesture-area" role="button" aria-label="Zona de gestos: toca para la acción principal, desliza para las demás">
+        <ul class="gesture-help" id="gesture-help"></ul>
+        <span class="gesture-dot" id="gesture-dot" aria-hidden="true"></span>
+      </div>
+      <div class="gesture-side">
+        <span class="gesture-cap">Menú</span>
+        <button class="gesture-nav arcade" data-nav="up" aria-label="Arriba en el menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 16h16z"/></svg></button>
+        <button class="gesture-nav arcade" data-nav="down" aria-label="Abajo en el menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 4 8h16z"/></svg></button>
+        <button class="gesture-switch" id="gesture-switch" type="button">Usar botones</button>
+      </div>
+    </div>
+    <button class="gesture-switch gesture-back" id="gesture-back" type="button" hidden>Usar gestos</button>
   </section>
 
   <!-- Aviso para girar el celular (iPhone no deja girarlo solo) -->

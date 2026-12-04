@@ -169,6 +169,7 @@ export function statusFor(room: Room, playerId: string): PlayerStatus {
       paused: false,
       buttons: game.buttons.map((b) => b.action),
       labels: Object.fromEntries(game.buttons.map((b) => [b.action, b.label])),
+      ...(game.gestures ? { gestures: true } : {}),
     };
   }
   const session = room.game;

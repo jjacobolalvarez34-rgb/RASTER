@@ -253,6 +253,7 @@ socket.on('player:status', (status) => {
       span.remove();
     }
   }
+  showGestures(status);
   const two = !buttons.includes('up');
   viewPad.classList.toggle('is-two', two);
   viewPad.classList.toggle('is-idle', status.state === 'waiting' || status.state === 'out');
@@ -296,6 +297,114 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]
   button.addEventListener('pointerup', release);
   button.addEventListener('pointercancel', release);
   button.addEventListener('lostpointercapture', release);
+}
+
+// ─── Gestos (juegos invitados que lo piden) ─────────────────────────────────
+// Tocar o mantener = A (el juego decide: en PULSO, mantener salta más alto).
+// Deslizar → / ← = derecha / izquierda (un toque). Deslizar ↓ = abajo mientras el dedo siga.
+// Las flechas chicas de la derecha son para moverse en los menús del juego.
+const gesture = $('gesture');
+const gestureArea = $('gesture-area');
+const gestureBack = $('gesture-back');
+let gestureWanted = false;
+const preferButtons = () => store.get('local', 'raster.botones') === '1';
+
+function showGestures(status: PlayerStatus): void {
+  gestureWanted = !!status.gestures;
+  const on = gestureWanted && !preferButtons();
+  viewPad.classList.toggle('is-gesture', on);
+  gesture.hidden = !on;
+  gestureBack.hidden = !gestureWanted || on;
+  if (!on) return;
+  const l = status.labels ?? {};
+  const rows: [string, string | undefined][] = [
+    ['Toca o mantén', l.a],
+    ['Desliza →', buttons.includes('right') ? l.right : undefined],
+    ['Desliza ←', buttons.includes('left') ? l.left : undefined],
+    ['Desliza ↓', buttons.includes('down') ? l.down : undefined],
+  ];
+  $('gesture-help').replaceChildren(
+    ...rows
+      .filter(([, label]) => label)
+      .map(([how, label]) => {
+        const li = document.createElement('li');
+        const b = document.createElement('b');
+        b.textContent = how;
+        li.append(b, document.createTextNode(` ${label}`));
+        return li;
+      }),
+  );
+}
+
+$('gesture-switch').addEventListener('click', () => {
+  store.set('local', 'raster.botones', '1');
+  releaseAll();
+  viewPad.classList.remove('is-gesture');
+  gesture.hidden = true;
+  gestureBack.hidden = false;
+});
+gestureBack.addEventListener('click', () => {
+  store.set('local', 'raster.botones', '0');
+  viewPad.classList.add('is-gesture');
+  gesture.hidden = false;
+  gestureBack.hidden = true;
+});
+
+/** Dirección de un deslizamiento rápido, o null si todavía no lo es. */
+export function swipeOf(dx: number, dy: number, ms: number, min: number): 'left' | 'right' | 'up' | 'down' | null {
+  if (Math.hypot(dx, dy) < min || ms > 350) return null;
+  if (Math.abs(dx) > Math.abs(dy) * 1.2) return dx > 0 ? 'right' : 'left';
+  if (Math.abs(dy) > Math.abs(dx) * 1.2) return dy > 0 ? 'down' : 'up';
+  return null;
+}
+
+const touches = new Map<number, { x: number; y: number; t: number; done: boolean }>();
+const dot = $('gesture-dot');
+gestureArea.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  gestureArea.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), done: false });
+  const r = gestureArea.getBoundingClientRect();
+  dot.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`;
+  gestureArea.classList.add('is-pressed');
+  send('a', true);
+});
+gestureArea.addEventListener('pointermove', (e) => {
+  const t = touches.get(e.pointerId);
+  if (!t || t.done) return;
+  const dir = swipeOf(e.clientX - t.x, e.clientY - t.y, performance.now() - t.t, Math.max(36, window.innerHeight * 0.08));
+  if (!dir || dir === 'up' || !buttons.includes(dir)) return;
+  t.done = true;
+  gestureArea.dataset.swipe = dir;
+  if (dir === 'down') {
+    send('a', false); // soltar A corta el salto antes de caer
+    send('down', true);
+    return;
+  }
+  send(dir, true);
+  setTimeout(() => send(dir, false), 90);
+});
+const endTouch = (e: PointerEvent) => {
+  touches.delete(e.pointerId);
+  if (touches.size) return;
+  send('a', false);
+  send('down', false);
+  gestureArea.classList.remove('is-pressed');
+  delete gestureArea.dataset.swipe;
+};
+gestureArea.addEventListener('pointerup', endTouch);
+gestureArea.addEventListener('pointercancel', endTouch);
+gestureArea.addEventListener('lostpointercapture', endTouch);
+for (const nav of document.querySelectorAll<HTMLButtonElement>('[data-nav]')) {
+  const action = nav.dataset.nav as Action;
+  nav.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    send(action, true);
+  });
+  const up = () => send(action, false);
+  nav.addEventListener('pointerup', up);
+  nav.addEventListener('pointercancel', up);
+  nav.addEventListener('pointerleave', up);
 }
 
 // Teclado (para probar en el computador): flechas o WASD.

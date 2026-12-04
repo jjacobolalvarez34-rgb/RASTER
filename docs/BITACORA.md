@@ -703,3 +703,29 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Punto 4 de `docs/PEDIDOS-2026-12-04.md`: PULSO (salto, rendimiento, tutorial, controles, gestos, editor de controles, letras automáticas).
 - Pendientes de Estela: sonidos, pantalla de ganador, modos pareja y fantasmas.
 - **Pendiente del usuario:** jugar Estela en solitario (Jugar → Estela con el teclado o un mando) y decir si los bots están muy fáciles o muy difíciles.
+
+## 2026-12-04 — PULSO: salto, controles, gestos, tutorial, rendimiento y letras automáticas
+**Etapa:** Juegos invitados (D-016) y pedidos del dueño (punto 4)
+**Qué se hizo:**
+- En la rama `raster` de `feps345/ballmusic` (commits 31943b9 y b50bd8c, subidos a esa rama; `main` de Rubén no se tocó):
+  - Salto: mantenido subía ~334 px; ahora ~237 px (sigue pasando los huecos más largos).
+  - Controles por acción con **editor de controles** en Ajustes; **mando** (Xbox/PS) cuando se juega fuera de RASTER; **gestos** en el celular (tocar salta, deslizar → dash, ← rebobinar, ↓ caída o golpe, dos dedos onda).
+  - Ayuda reorganizada con los controles de quien juega; **tutorial** como canción ("Cómo se juega": la letra enseña y en grande sale la tecla o el gesto de cada acción).
+  - **Rendimiento:** calidad AUTO (baja efectos y resolución si no da 45 cuadros por segundo) y análisis de las canciones de fábrica precalculado: empezar una canción pasó de 4 a 12 s a menos de medio segundo.
+  - **Letras automáticas** con LRCLIB al elegir el audio (título y artista del nombre del archivo).
+  - Se sacó `public/` del repositorio (se había colado en el primer commit; es lo que genera `npm run build`).
+- En RASTER: los juegos invitados pueden pedir **gestos** (`"gestures": true`): el celular muestra una zona táctil en vez de botones, con "Usar botones" para volver. PULSO actualizado en `apps/screen/public/invitados/pulso/`.
+**Qué se probó y cómo salió:**
+- PULSO: `npm test` 27 en verde (8 nuevas). Capturas de ayuda, ajustes (editor de controles) y tutorial sin errores; medido el inicio de las canciones (361 ms y 94 ms).
+- RASTER: `pnpm lint`, `pnpm test` (120) y e2e de gestos, juego invitado, modos y solitario en verde.
+**Problemas o cosas raras:**
+- PULSO usa finales de línea CRLF: los scripts de cambios trabajan en LF y lo devuelven en CRLF.
+- Un reemplazo automático de la calidad dejó `LOWFX` llamándose a sí misma (página en blanco); se vio en la primera captura y se corrigió.
+- Los juegos invitados se leen al arrancar el servidor: tras cambiar un `raster.json` hay que reiniciar `pnpm dev`.
+**Decisiones tomadas:**
+- Dentro de RASTER, PULSO usa siempre sus teclas de fábrica (RASTER manda esas) y no lee el mando directo (la pantalla ya lo traduce: si no, saltaría dos veces).
+- Onda y golpe siguen sin botón en RASTER (5 acciones por celular).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PULSO: triggers estilo editor de Geometry Dash y mejor estructura y efectos de las letras.
+- Punto 5 de los pedidos: diseño del juego de stickman y calibración de varias caras.
+- **Pendiente del usuario:** probar PULSO en el celular (gestos) y en RASTER; decir si el salto quedó bien; avisarle a Rubén de la rama `raster`; decidir lo de YouTube.

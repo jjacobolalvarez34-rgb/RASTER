@@ -617,3 +617,49 @@ test('modo solitario: una persona con el teclado juega Estela contra dos bots', 
     .toBeGreaterThan(0);
   await ctx.close();
 });
+
+test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es impulso)', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const pad = await openController(browser, code, 'Mesa 1');
+
+  await op.getByRole('button', { name: 'Jugar PULSO' }).click();
+  await expect(pad.getByTestId('gesture')).toBeVisible({ timeout: 15_000 });
+  await expect(pad.getByTestId('gesture')).toContainText('Impulso');
+  const guest = screen.locator('#guest');
+  await expect(guest).toBeVisible();
+  await expect.poll(() => guest.evaluate((el) => !!(el as HTMLIFrameElement).contentDocument?.getElementById('scene'))).toBe(true);
+  await guest.evaluate((el) => {
+    const w = (el as HTMLIFrameElement).contentWindow! as Window & { __k: string[] };
+    w.__k = [];
+    w.addEventListener('keydown', (e) => w.__k.push(`down:${e.code}`), true);
+    w.addEventListener('keyup', (e) => w.__k.push(`up:${e.code}`), true);
+  });
+  const keys = () => guest.evaluate((el) => ((el as HTMLIFrameElement).contentWindow as Window & { __k: string[] }).__k);
+
+  // Tocar = Saltar (Espacio dentro del juego).
+  const area = pad.locator('#gesture-area');
+  const box = (await area.boundingBox())!;
+  await pad.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await pad.mouse.down();
+  await pad.mouse.up();
+  await expect.poll(keys).toEqual(expect.arrayContaining(['down:Space', 'up:Space']));
+
+  // Deslizar a la derecha = Impulso (X).
+  await pad.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+  await pad.mouse.down();
+  await pad.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 3 });
+  await pad.mouse.up();
+  await expect.poll(keys, { timeout: 20_000 }).toEqual(expect.arrayContaining(['down:KeyX', 'up:KeyX']));
+
+  // Se puede volver a los botones (y queda guardado).
+  await pad.getByRole('button', { name: 'Usar botones' }).click();
+  await expect(pad.getByRole('button', { name: 'Impulso' })).toBeVisible();
+  await pad.getByRole('button', { name: 'Usar gestos' }).click();
+  await expect(pad.getByTestId('gesture')).toBeVisible();
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await expect(pad.getByTestId('gesture')).toBeHidden();
+});

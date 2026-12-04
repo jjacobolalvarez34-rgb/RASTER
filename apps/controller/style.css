@@ -228,6 +228,124 @@ button {
   color: var(--raster-black);
 }
 
+/* ─── Gestos (juegos invitados que lo piden) ─────────────────────────────── */
+
+.pad.is-gesture .controls {
+  display: none;
+}
+
+.gesture {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  margin-top: 12px;
+  min-height: 0;
+}
+
+.gesture[hidden] {
+  display: none;
+}
+
+.gesture-area {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed color-mix(in srgb, var(--team) 70%, transparent);
+  border-radius: 24px;
+  background: rgb(0 0 0 / 0.35);
+  touch-action: none;
+}
+
+.gesture-area.is-pressed {
+  border-style: solid;
+  background: color-mix(in srgb, var(--team) 18%, rgb(0 0 0 / 0.5));
+}
+
+.gesture-help {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font: 600 clamp(14px, 3.6vh, 20px) / 1.3 var(--raster-font-mono, monospace);
+  color: var(--raster-white);
+  pointer-events: none;
+  text-align: left;
+}
+
+.gesture-help b {
+  display: inline-block;
+  min-width: 9.5em;
+  color: var(--team);
+}
+
+.gesture-dot {
+  position: absolute;
+  left: -36px;
+  top: -36px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid var(--team);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gesture-area.is-pressed .gesture-dot {
+  opacity: 1;
+}
+
+.gesture-side {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr auto;
+  gap: 10px;
+  width: clamp(84px, 18vw, 130px);
+}
+
+.gesture-cap {
+  font: 600 12px var(--raster-font-mono, monospace);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+  text-align: center;
+}
+
+.gesture-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--team);
+  border-radius: 18px;
+  background: rgb(0 0 0 / 0.45);
+  color: var(--team);
+  touch-action: none;
+}
+
+.gesture-nav svg {
+  width: 50%;
+  height: 50%;
+  fill: currentColor;
+}
+
+.gesture-switch {
+  min-height: 44px;
+  border: 1px solid var(--raster-gray);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--raster-white);
+  font: 600 12px var(--raster-font-mono, monospace);
+}
+
+.gesture-back {
+  position: fixed;
+  right: 16px;
+  bottom: 12px;
+  padding: 0 14px;
+}
+
 /* ─── Avisos ─────────────────────────────────────────────────────────────── */
 
 /* "Gira el celular": solo con el control abierto, en vertical, y si no eligió seguir vertical. */

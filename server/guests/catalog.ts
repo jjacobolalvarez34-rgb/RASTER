@@ -38,6 +38,7 @@ export function parseGuest(id: string, raw: unknown): GuestGame | string {
     entry,
     players,
     buttons,
+    ...(r.gestures === true ? { gestures: true } : {}),
   };
 }
 
