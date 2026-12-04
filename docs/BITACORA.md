@@ -1055,3 +1055,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Preguntar al dueño si quiere vida por golpes (varios golpes para caer, con empuje) en vez de un golpe = una vida.
 - **Pendiente del usuario:** recargar http://localhost:5173/?modo=consola y jugar TRAZO: correr, soltar, saltar contra el borde de la pantalla y saltar otra vez, pegar en el aire.
+
+## 2026-12-04 — Bloque negro en el inicio: calibración de prueba que quedó guardada
+**Etapa:** mantenimiento
+**Qué se hizo:**
+- El dueño vio un recuadro negro en medio del inicio (tapando "Cuenta") y la imagen sin llegar abajo. Causa: un script de prueba de TRAZO con caja (`.tmp/tools/trazo-caja.mjs`) calibró en el servidor de desarrollo una pared al 86 % del alto y una caja de dos caras, y no la borró. Fuera de los juegos de volumen las caras se pintan de negro (D-021), y la calibración se guarda en `.raster/lugares/principal.json`, así que quedó.
+- Se reinició la calibración (`calibration:reset`: pared completa, sin caras; efectos y máscaras intactos). El script de la caja ahora la reinicia al terminar (`.tmp/tools/calib-reset.mjs`).
+**Qué se probó y cómo salió:**
+- Captura con la ventana del dueño (1366×640) antes y después: el bloque y el corte de abajo ya no están (`.tmp/shots/home-3.png`).
+**Problemas o cosas raras:**
+- No era un error del programa: era la calibración de prueba. Con un proyector real se calibra desde el panel y no pasa.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Respuesta del dueño sobre la vida por golpes en TRAZO. PULSO: crédito siempre visible y exportar o importar canciones.
+- **Pendiente del usuario:** recargar la pantalla (F5) para que tome la calibración limpia.
