@@ -254,9 +254,10 @@ io.on('connection', (socket: RasterSocket) => {
     sendSnapshot(room, Date.now());
   });
 
-  socket.on('screen:start', (game) => {
+  socket.on('screen:start', (game, opts) => {
     const room = screenRoom(socket);
-    if (room && game === 'estela') startGame(room);
+    const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
+    if (room && game === 'estela') startGame(room, bots);
   });
 
   socket.on('screen:lobby', () => {
@@ -288,7 +289,9 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('operator:start', (req) => {
     const room = operatorRoom(req?.room);
-    if (room && req.game === 'estela') startGame(room);
+    // Con una sola persona en la sala, el panel la pone a jugar contra dos bots.
+    const people = room ? [...room.players.values()].filter((p) => p.connected).length : 0;
+    if (room && req.game === 'estela') startGame(room, people === 1 ? 2 : 0);
   });
   socket.on('operator:pause', (req) => {
     const room = operatorRoom(req?.room);
@@ -383,7 +386,7 @@ io.on('connection', (socket: RasterSocket) => {
   socket.on('disconnect', () => leaveCurrentRole(socket));
 });
 
-function startGame(room: Room): void {
+function startGame(room: Room, bots = 0): void {
   if (room.tournament) {
     const res = playNextMatch(room, Date.now() & 0x7fffffff);
     if (res.ok) {
@@ -393,9 +396,10 @@ function startGame(room: Room): void {
     return;
   }
   if (room.game && room.game.state.phase !== 'matchOver') return; // ya hay una partida en curso
-  const session = startEstela(room, Date.now() & 0x7fffffff);
+  const session = startEstela(room, Date.now() & 0x7fffffff, { bots });
   if (!session) return;
-  console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas`);
+  const withBots = session.bots.size ? ` (${session.bots.size} bots)` : '';
+  console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas${withBots}`);
   sendStatusAll(room);
 }
 
@@ -435,6 +439,7 @@ function operatorState(): OperatorState {
             rounds: room.game.state.config.rounds,
             scores: standings(room.game.state),
             matchWinner: room.game.state.matchWinner,
+            bots: [...room.game.bots].map(([id, b]) => ({ id, name: b.name, look: b.look })),
           }
         : null,
     })),

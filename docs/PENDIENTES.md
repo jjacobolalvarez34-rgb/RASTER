@@ -4,13 +4,14 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 **Leyenda:** [Claude] lo puede hacer Claude solo · [Dueño] lo tiene que hacer o probar el dueño · [Equipo] necesita equipo (proyector, mini PC, Android) · [Decidir] necesita una decisión del dueño.
 
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
-- [Claude] Poderes (orbes): turbo, fantasma, borrón.
+- ~~[Claude] Poderes (orbes): turbo, fantasma, borrón.~~ Hecho (2026-12-04).
+- ~~[Claude] Modo solitario con bots.~~ Hecho (2026-12-04, D-020).
 - [Claude] Modos: pareja (dos celulares por mesa) y fantasmas (los eliminados sueltan orbes).
 - [Claude] Sonidos cortos de arcade (cuenta, choque, orbe, ganador) con volumen desde el panel.
 - [Claude] Simulador de proyección (ver la pantalla como se vería en una pared con luz).
-- [Claude] Mejorar lo visual del juego: brillo en las estelas, partículas en los choques, pantalla de ganador.
+- [Claude] Mejorar lo visual del juego: ~~brillo en las estelas, partículas en los choques~~ (hecho 2026-12-04); falta la pantalla de ganador.
 - [Claude] **La pared es el nivel** (idea tomada de Wall War, ver `docs/producto/REFERENCIAS.md`): los cuadros, repisas y marcos que se trazan sobre la pared al calibrar se vuelven obstáculos donde la estela choca.
-- [Claude] Opcional: mandos Bluetooth leídos por la pantalla (API de gamepad del navegador), además de los celulares.
+- ~~[Claude] Opcional: mandos Bluetooth leídos por la pantalla~~ Hecho en el modo consola (D-019).
 - [Dueño] Prueba de cierre: jugarlo con amigos ("¿piden otra?").
 
 ## Etapa 2 — Modo bar (construida)

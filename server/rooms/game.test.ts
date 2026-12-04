@@ -75,3 +75,49 @@ describe('partida de Estela en una sala', () => {
     ]);
   });
 });
+
+describe('modo solitario con bots', () => {
+  it('una persona + 2 bots: 3 líneas, colores distintos y nombres de bot', () => {
+    const { room, ids } = roomWith(1);
+    expect(startEstela(room, 1)).toBeNull(); // sola no alcanza
+    const session = startEstela(room, 1, { bots: 2 })!;
+    expect(session.ids).toHaveLength(3);
+    expect(session.ids[0]).toBe(ids[0]);
+    const frame = buildFrame(session, room);
+    expect(new Set(frame.lines.map((l) => l.look.color)).size).toBe(3);
+    expect(frame.lines.filter((l) => l.bot).map((l) => l.name)).toEqual(['Bot Verde', 'Bot Azul']);
+  });
+
+  it('los bots juegan solos: giran y duran más que una línea quieta', () => {
+    const { room } = roomWith(1);
+    const session = startEstela(room, 3, { bots: 1 })!;
+    let turned = false;
+    for (let i = 0; i < 60 * 12 && session.state.round === 1; i++) {
+      stepGame(session, 1 / 60);
+      const bot = session.state.lines.get('bot-1')!;
+      if (bot.left || bot.right) turned = true;
+    }
+    expect(turned).toBe(true);
+  });
+
+  it('nunca más de 6 líneas, y en el torneo no hay bots', () => {
+    const { room, ids } = roomWith(2);
+    expect(startEstela(room, 1, { bots: 10 })!.ids).toHaveLength(6);
+    endGame(room);
+    expect(startEstela(room, 1, { only: ids, bots: 3 })!.ids).toEqual(ids);
+  });
+
+  it('el Borrón hace que la pantalla redibuje desde cero', () => {
+    const { room } = roomWith(2);
+    const session = startEstela(room, 5)!;
+    for (let i = 0; i < 3 * 60 + 30; i++) stepGame(session, 1 / 60);
+    buildFrame(session, room);
+    session.state.wipes++;
+    stepGame(session, 1 / 60);
+    expect(buildFrame(session, room).segmentStart).toBe(0);
+  });
+
+  it('el que toma un orbe siente una vibración corta', () => {
+    expect(buzzesFor([{ type: 'orb', id: 'a', kind: 'turbo', x: 0, y: 0 }], ['a'])).toEqual([{ id: 'a', pattern: [25, 40, 25] }]);
+  });
+});

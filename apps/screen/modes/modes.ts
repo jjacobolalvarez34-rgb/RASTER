@@ -56,9 +56,9 @@ interface CatalogItem {
 const ESTELA: CatalogItem = {
   id: 'estela',
   name: 'Estela',
-  players: '2 a 6 jugadores',
-  blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera.',
-  min: 2,
+  players: '1 a 6 jugadores',
+  blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera. Solo: contra bots.',
+  min: 1,
 };
 
 /** Teclado: dos jugadores en el mismo teclado (flechas + Enter, y WASD + Espacio). */
@@ -215,6 +215,12 @@ export class Modes {
     this.roomMode = snap.mode;
     this.players = snap.players;
     this.renderPlayers();
+    // Alguien estaba entrando (teclado o mando) cuando se pidió jugar: ahora sí.
+    const pending = this.launchPending;
+    if (pending && this.connectedCount() >= (this.catalog()[pending.i]?.min ?? 0)) {
+      this.launchPending = null;
+      this.launch(pending.i);
+    }
     if (was !== snap.mode) {
       this.applyVisibility();
       if (snap.mode === 'invitado' && this.mode === 'consola') this.focusGuest();
@@ -377,13 +383,36 @@ export class Modes {
       this.toast('Reconectando con el servidor… intenta otra vez en un momento');
       return;
     }
-    const connected = this.players.filter((p) => p.connected).length;
-    if (connected < item.min) {
-      this.toast(`${item.name} necesita ${item.min} jugadores: conecta un mando, usa el teclado o escanea el QR con otro celular`);
+    if (this.connectedCount() < item.min) {
+      // Puede que alguien esté entrando justo ahora (el teclado entra al tocarlo): esperar un momento.
+      const pending = { i };
+      this.launchPending = pending;
+      setTimeout(() => {
+        if (this.launchPending !== pending) return;
+        this.launchPending = null;
+        this.toast(`Para jugar ${item.name}: conecta un mando, usa el teclado o escanea el QR con un celular`);
+      }, 1500);
       return;
     }
-    if (item.id === 'estela') sock.emit('screen:start', 'estela');
+    if (item.id === 'estela') this.startEstela();
     else sock.emit('screen:guest', item.id);
+  }
+
+  private launchPending: { i: number } | null = null;
+
+  private connectedCount(): number {
+    return this.players.filter((p) => p.connected).length;
+  }
+
+  /** Bots para completar una partida: con una sola persona, dos bots (modo solitario). */
+  soloBots(): number {
+    const people = this.connectedCount();
+    return people === 1 ? 2 : 0;
+  }
+
+  /** Empezar (o repetir) Estela, con bots si hay una sola persona. */
+  private startEstela(): void {
+    this.opts.socket()?.emit('screen:start', 'estela', { bots: this.soloBots() });
   }
 
   /** Volver al catálogo; si la conexión se cortó, se pide apenas vuelva. */
@@ -479,12 +508,12 @@ export class Modes {
       return;
     }
     if (button === 'start') {
-      if (pressed && this.estelaOver) this.opts.socket()?.emit('screen:start', 'estela');
+      if (pressed && this.estelaOver) this.startEstela();
       return;
     }
     if (button === 'b') return;
     if (this.roomMode === 'invitado') this.opts.guestKey(button, pressed);
-    else if (pressed && button === 'a' && this.estelaOver) this.opts.socket()?.emit('screen:start', 'estela');
+    else if (pressed && button === 'a' && this.estelaOver) this.startEstela();
     else this.pads.get(pad)?.input(button, pressed);
   }
 
@@ -517,12 +546,16 @@ export class Modes {
     // Consola
     if (this.roomMode === 'lobby') {
       if (!pressed) return;
-      if (e.code === 'Escape' || e.code === 'Backspace') this.go('inicio');
-      else if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
+      if (e.code === 'Escape' || e.code === 'Backspace') {
+        this.go('inicio');
+        e.preventDefault();
+        return;
+      }
+      if (!action) return;
+      if (this.roomCode) this.keyboard[slot].join(this.roomCode); // quien toca el teclado, juega
+      if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
       else if (action === 'right' || action === 'down') this.selectGame(this.gameSel + 1);
       else if (action === 'a') this.launch();
-      else return;
-      if (this.roomCode) this.keyboard[slot].join(this.roomCode); // quien toca el teclado, juega
       e.preventDefault();
       return;
     }
@@ -534,7 +567,7 @@ export class Modes {
       if (!action) return;
       e.preventDefault();
       if (pressed && action === 'a' && this.estelaOver) {
-        this.opts.socket()?.emit('screen:start', 'estela');
+        this.startEstela();
         return;
       }
       if (this.roomCode) this.keyboard[slot].join(this.roomCode);

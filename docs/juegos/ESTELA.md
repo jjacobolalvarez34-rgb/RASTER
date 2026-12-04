@@ -1,6 +1,6 @@
 # Estela — diseño del juego
 
-**Línea:** RASTER PLAY · **Jugadores:** 2 a 6 mesas · **Partida:** 3 a 5 minutos · **Etapa:** 1
+**Línea:** RASTER PLAY · **Jugadores:** 2 a 6 mesas (o 1 persona contra bots) · **Partida:** 3 a 5 minutos · **Etapa:** 1
 
 ## En una frase
 Cada mesa es una línea de luz que avanza sola y deja rastro; solo puedes curvar a la izquierda o a la derecha, y el último que no choca gana la ronda.
@@ -36,9 +36,20 @@ Aparecen en la pared cada 8 a 12 segundos, en un sitio libre. Los toma la cabeza
 
 Máximo 2 orbes a la vez en la pared.
 
+Cómo quedó (2026-12-04):
+- Turbo: ×1,6 de velocidad durante 3 s. En pantalla, la cabeza late más grande y lleva tres rayas de velocidad.
+- Fantasma: 2 s sin chocar con estelas (sí con el borde y con otras cabezas) y **sin dejar estela** mientras dura (más claro que una estela punteada: por donde pasa el fantasma se puede volver a pasar). La cabeza parpadea con un anillo punteado.
+- Borrón: la pared queda limpia y una franja azul la barre de arriba abajo.
+- Al tomar un orbe: onda del color del orbe, su nombre flotando y una vibración corta en el celular de quien lo tomó.
+- Los orbes usan su propio azar (semilla aparte): una ronda con o sin orbes tiene los mismos huecos.
+- Salen en un sitio libre: a más de 100 del borde, lejos de estelas, de cabezas (160) y de otros orbes (200).
+
 ## Modos
 
 - **Normal:** un celular por mesa, con los dos botones.
+- **Solitario (con bots):** si hay una sola persona (celular, teclado o mando), la partida se completa con 2 bots ("Bot Verde", "Bot Azul": los colores que nadie usa). Funciona en la consola, en el Modo Fiesta (Espacio) y desde el panel. Los bots no cuentan para la tabla de la noche y nunca entran al torneo (D-020).
+  - Cómo piensan (`packages/games/estela/bot.ts`): prueban izquierda, derecho y derecha; imaginan por dónde pasarían manteniendo cada uno (o girando un rato y enderezando) y se quedan con el que más tarda en chocar. Deciden cada 0,1 s (no son perfectos). Si el camino está libre, van por los orbes cercanos.
+  - Hay dos niveles en el código (normal y fácil); hoy se usa el normal.
 - **Pareja:** dos celulares por mesa: uno solo tiene el botón izquierdo y el otro solo el derecho. Tienen que coordinarse.
 - **Fantasmas (los eliminados):** cuando tu mesa queda fuera, tu celular muestra un botón "Soltar orbe": tocas y cae un orbe al azar en la pared. Uno cada 5 segundos por mesa eliminada.
 

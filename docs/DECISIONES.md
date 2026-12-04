@@ -156,3 +156,9 @@ Cada modo es específico; no se mezclan sus pantallas. Todas las apps llevan bot
 - Salir: Electron cierra la ventana (y la app); Android expone `RasterApp.quit()` y cierra el proceso (Node no puede arrancar dos veces en el mismo proceso).
 **Cambio (2026-12-04):** el modo bar se llama **Modo Fiesta** (el dueño pidió un nombre más comercial). Al elegirlo se escoge **local** (la red del lugar, como siempre) u **online** (con "Próximamente" hasta que exista el servidor publicado y la cuenta, D-018). `?modo=fiesta` entra directo; `?modo=bar` sigue funcionando por compatibilidad.
 - La pantalla solo manda órdenes al servidor después de saludarlo. Si la conexión se corta (en Chrome, Esc mientras carga un juego corta todo), la orden de volver al catálogo queda pendiente y sale apenas reconecta; lanzar un juego sin conexión avisa "Reconectando".
+
+## D-020 — Bots en Estela solo para completar (modo solitario)
+**Fecha:** 2026-12-04
+**Decisión:** Estela tiene bots que juegan como un celular más (solo deciden izquierda o derecha, en el servidor). Entran solo cuando hay **una** persona: la partida se completa con 2 bots. No entran al torneo ni a la tabla de la noche (la tabla es de personas).
+**Por qué:** el dueño pidió un modo solitario "para probar el juego sin más gente". Con 2 o más personas no hacen falta, y meterlos sin pedirlo le quitaría protagonismo a la gente del bar.
+**Cómo quedó:** `packages/games/estela/bot.ts` (puro, determinista, con pruebas), `startEstela(room, seed, { bots })` en el servidor, `screen:start` acepta `{ bots }`, la pantalla y el panel los piden solos cuando hay una persona. En pantalla, el nombre dice "· bot" al inicio de la ronda.

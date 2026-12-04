@@ -595,3 +595,25 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await expect(page.getByTestId('room-code')).toBeVisible();
   await expect(page.getByTestId('home')).toBeHidden();
 });
+
+test('modo solitario: una persona con el teclado juega Estela contra dos bots', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  // Enter sin haber tocado nada: el teclado entra y la partida espera a que llegue.
+  await page.keyboard.press('Enter');
+  const lines = () => page.evaluate(() => (window as unknown as { __raster: { estela: { scores: { id: string }[] } | null } }).__raster.estela?.scores.map((s) => s.id) ?? []);
+  await expect.poll(lines, { timeout: 8000 }).toHaveLength(3);
+  const ids = await lines();
+  expect(ids.filter((id) => id.startsWith('bot-'))).toHaveLength(2);
+  // Los bots juegan solos: al rato hay rondas y puntos sin que nadie más toque nada.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __raster: { estela: { round: number; scores: { score: number }[] } | null } }).__raster.estela), { timeout: 30_000 })
+    .toMatchObject({ round: expect.any(Number) });
+  await expect
+    .poll(async () => (await page.evaluate(() => (window as unknown as { __raster: { estela: { scores: { score: number }[] } } }).__raster.estela.scores.reduce((a, s) => a + s.score, 0))), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  await ctx.close();
+});

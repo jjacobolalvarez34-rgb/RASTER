@@ -90,7 +90,8 @@ export interface ClientToServerEvents {
   /** La pantalla pide (o retoma) una sala. */
   'screen:hello': (req: ScreenHelloRequest, ack: (res: ScreenHelloResponse) => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
-  'screen:start': (game: GameId) => void;
+  /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
+  'screen:start': (game: GameId, opts?: { bots?: number }) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
   /** Modo consola (D-019): la pantalla lanza un juego invitado del catálogo. */
@@ -183,12 +184,26 @@ export interface EstelaLineView {
   angle: number;
   alive: boolean;
   inGap: boolean;
+  /** Línea manejada por un bot (modo solitario). */
+  bot?: boolean;
+  /** Poderes activos. */
+  turbo?: boolean;
+  ghost?: boolean;
+}
+
+export type OrbKind = 'turbo' | 'fantasma' | 'borron';
+export interface OrbView {
+  id: number;
+  kind: OrbKind;
+  x: number;
+  y: number;
 }
 
 export type EstelaEventView =
   | { type: 'roundStart'; round: number }
   | { type: 'go' }
   | { type: 'crash'; id: string; x: number; y: number }
+  | { type: 'orb'; id: string; kind: OrbKind; x: number; y: number }
   | { type: 'roundWin'; id: string | null }
   | { type: 'matchWin'; id: string };
 
@@ -209,6 +224,8 @@ export interface EstelaFrame {
   height: number;
   trailWidth: number;
   lines: EstelaLineView[];
+  /** Orbes en la pared. */
+  orbs?: OrbView[];
   /**
    * Segmentos de estela nuevos, desde el índice `segmentStart` de la ronda.
    * Aplanados de a 5 números: x1, y1, x2, y2, índice de la línea en `lines`.
@@ -249,6 +266,8 @@ export interface OperatorRoom {
     rounds: number;
     scores: { id: string; score: number; wins: number }[];
     matchWinner: string | null;
+    /** Bots de la partida (modo solitario), para mostrar su nombre y color. */
+    bots?: { id: string; name: string; look: Look }[];
   };
 }
 

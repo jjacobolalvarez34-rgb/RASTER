@@ -681,3 +681,25 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Recompilar instaladores de Windows, APK y landing con el Modo Fiesta.
 - Punto 3 de `docs/PEDIDOS-2026-12-04.md`: Estela en solitario con bots y mejores gráficos.
 - **Pendiente del usuario:** probar el Modo Fiesta en el proyector; e2e de latencia con el equipo libre.
+
+## 2026-12-04 — Estela: orbes, modo solitario con bots y gráficos nuevos
+**Etapa:** Estela (pendientes de la Etapa 1) y pedidos del dueño (punto 3)
+**Qué se hizo:**
+- Poderes que faltaban (orbes): turbo, fantasma y borrón, con su propio azar. Salen cada 8 a 12 s en un sitio libre, máximo 2.
+- Bots (`packages/games/estela/bot.ts`): miran hacia adelante y esquivan; van por orbes si el camino está libre. Con una sola persona, la partida se completa con 2 bots (consola, Modo Fiesta con Espacio, y panel). No cuentan para la tabla de la noche ni entran al torneo (D-020). El panel muestra su nombre y color.
+- Gráficos: estelas con núcleo nítido y dos capas de brillo neón (mezcla "max" para que no se acumule) que se suman donde se cruzan; cabezas con halo que late; turbo con rayas de velocidad; fantasma con anillo punteado que parpadea; chispas del color de la mesa y temblor corto al chocar; orbes animados (aparecen con rebote y laten); onda + nombre del orbe al tomarlo; barrido azul del Borrón; rejilla de puntos tenue en la pared.
+- Celular: vibración corta al tomar un orbe.
+- Consola: Estela ahora es "1 a 6 jugadores". Si se pide jugar mientras el teclado o un mando está entrando, espera un momento en vez de avisar que faltan jugadores.
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` en verde (120; 18 nuevas de orbes, bots y modo solitario).
+- e2e nueva "modo solitario" y las de modos, Estela, torneo y panel en verde (7).
+- Capturas a 1600×900 (`.tmp/shots/estela-*.png`, `seq-*.png`): sin errores en la consola; los bots juegan rondas completas solos.
+**Problemas o cosas raras:**
+- Primer intento: las estelas salían como triángulos rellenos (cada foto empezaba el trazo en la esquina 0,0) y el núcleo no se pintaba al repetir el trazo en el mismo pincel de PixiJS. Se arregló con tres pinceles (brillo ancho, brillo medio, núcleo).
+**Decisiones tomadas:**
+- D-020: bots solo para completar cuando hay una persona.
+- Fantasma: no deja estela mientras dura (ESTELA.md, "Cómo quedó").
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Punto 4 de `docs/PEDIDOS-2026-12-04.md`: PULSO (salto, rendimiento, tutorial, controles, gestos, editor de controles, letras automáticas).
+- Pendientes de Estela: sonidos, pantalla de ganador, modos pareja y fantasmas.
+- **Pendiente del usuario:** jugar Estela en solitario (Jugar → Estela con el teclado o un mando) y decir si los bots están muy fáciles o muy difíciles.

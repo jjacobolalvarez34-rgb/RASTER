@@ -358,7 +358,7 @@ function connect(): void {
     }
     if (e.code === 'Space') {
       e.preventDefault();
-      socket.emit('screen:start', 'estela');
+      socket.emit('screen:start', 'estela', { bots: modes.soloBots() }); // una sola persona: contra bots
     } else if (e.code === 'Escape') {
       socket.emit('screen:lobby');
     }

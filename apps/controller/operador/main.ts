@@ -217,7 +217,7 @@ function render(): void {
     const needed = Math.floor(game.rounds / 2) + 1;
     $('scores').replaceChildren(
       ...game.scores.map((s) => {
-        const p = room.players.find((x) => x.id === s.id);
+        const p = room.players.find((x) => x.id === s.id) ?? game.bots?.find((x) => x.id === s.id);
         const li = el('li');
         li.style.color = p ? color(p.look) : 'var(--raster-gray)';
         const pips = el('span', '', 'pips');
