@@ -138,6 +138,7 @@ Todas sirven el control a los celulares por la red local con el mismo QR. Base c
 **Por qué:** el dueño pidió un modo online "como parte de la versión paga o suscripción" y que todo quede diseñado como si ya hubiera página web, para "solo publicar y listo". La regla del proyecto exige que se pueda jugar sin internet; por eso lo online va como capa aparte.
 **Alternativas que se descartaron:** Supabase Realtime para la partida (agrega un salto por internet y rompe la meta de < 100 ms); exigir cuenta para jugar (rompe "funciona sin internet").
 **Pendiente del dueño:** crear el proyecto en Supabase y elegir el proveedor de pagos cuando toque construir esta parte.
+**Cómo quedó (2026-12-04):** esquema listo y apagado. `supabase/migrations/20261204000000_inicial.sql` (perfiles con plan gratis/pro, lugares con calibración, resultados por lugar, suscripción que solo escribe el servidor; RLS en todo, el plan no se puede subir a mano). `packages/shared/online.ts` lee RASTER_SUPABASE_URL / RASTER_SUPABASE_ANON_KEY (o VITE_...) y sin ellas todo queda apagado. Sin dependencias nuevas: cuando se construya el cliente se evaluará supabase-js frente a fetch directo. Pasos para el dueño en `supabase/LEEME.md`.
 
 ## D-019 — Cada modo es una experiencia distinta (consola y bar)
 **Fecha:** 2026-12-03

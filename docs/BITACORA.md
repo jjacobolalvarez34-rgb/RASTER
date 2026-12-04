@@ -612,3 +612,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - A las 3:40 Claude retoma solo: modo en línea con Supabase apagado (D-018), landing lista para publicar, instaladores de Windows con los modos, e2e completa con el equipo libre.
 - **Pendiente del usuario:** instalar la APK nueva encima (`dist/android/RASTER-0.1.0-celular-64bits.apk`) y probar: el inicio sin zoom raro, PULSO fluido y a pantalla completa, y el botón atrás en cada sección.
+
+## 2026-12-04 — Modo en línea preparado y apagado (D-018)
+**Etapa:** 6 (en paralelo; D-018)
+**Qué se hizo:**
+- `supabase/migrations/20261204000000_inicial.sql`: perfiles (nombre y plan gratis/pro), lugares (con calibración), resultados de partidas por lugar y suscripción. Todo con RLS: cada cuenta ve y cambia solo lo suyo. El plan no se puede cambiar desde el cliente (permiso solo para el nombre) y sigue solo a la suscripción, que escribe únicamente el servidor.
+- `packages/shared/online.ts`: lee la dirección y la clave pública. Sin ellas todo queda apagado y RASTER funciona como siempre.
+- `supabase/LEEME.md`: pasos exactos para cuando el dueño cree el correo y el proyecto, y el orden de lo que falta construir (cuenta, lugares sincronizados, resultados en la nube, pagos, servidor publicado).
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (102, con 3 nuevas de la configuración) en verde. El SQL no se ha ejecutado: no hay proyecto todavía.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- D-018 ampliada con cómo quedó. Sin dependencias nuevas por ahora.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Landing lista para publicar (estilo muro de LED, página de descargas, dominio en una variable).
+- Instaladores de Windows con los modos. e2e completa con el equipo libre.
+- **Pendiente del usuario:** crear el correo del proyecto y el proyecto en Supabase, y seguir `supabase/LEEME.md`.
