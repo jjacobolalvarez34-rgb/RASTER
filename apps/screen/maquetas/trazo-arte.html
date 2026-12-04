@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RASTER · Maquetas de arte de TRAZO</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      #stage canvas {
+        width: min(100vw, 177.78vh);
+        height: min(56.25vw, 100vh);
+      }
+      #label {
+        position: absolute;
+        left: 16px;
+        top: 12px;
+        font: 600 15px/1.4 'IBM Plex Mono', monospace;
+        color: #f2f2f2;
+        background: rgb(0 0 0 / 0.65);
+        padding: 8px 12px;
+        letter-spacing: 0.02em;
+      }
+      #label b {
+        font-size: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="label"></div>
+    <script type="module" src="./trazo-arte.ts"></script>
+  </body>
+</html>

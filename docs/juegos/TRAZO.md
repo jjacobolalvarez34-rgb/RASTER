@@ -126,3 +126,4 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 - Tabla de la noche: cada sombra cuenta 1 punto (como un punto de Estela) y ganar las 10 oleadas cuenta como partida ganada.
 - Sonidos (2026-12-04), sintetizados en la pantalla: un corte distinto por arma (espada, lanza, arco, maza), golpe, sombra que se desarma (más grande si es un bruto), héroe que cae y vuelve, paso de superficie, arma recogida, vida extra, oleada, victoria y derrota. Si caen muchas sombras juntas suenan dos, no todas. La M los apaga.
 - Pendiente: probar con proyector sobre una caja real.
+- Guía de arte: `docs/juegos/TRAZO-arte.md` (maquetas para elegir estilo, fase 1 de D-023).

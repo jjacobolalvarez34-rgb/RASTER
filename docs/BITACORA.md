@@ -1150,3 +1150,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** decidir el nombre de RASTER ONE y si el piloto va antes que más trabajo de casa. Con eso se ajustan ROADMAP y PENDIENTES.
 - Seguir con la fase 1 del arte de TRAZO (guía y maquetas).
+
+## 2026-12-04 — TRAZO: guía de arte y maquetas de tres estilos (fase 1 de D-023)
+**Etapa:** pedidos del dueño (TRAZO, arte)
+**Qué se hizo:**
+- `docs/juegos/TRAZO-arte.md`: guía de arte con la plantilla de la skill `create-game-assets` (marco del juego, sistema visual, roles de color, contrato técnico, objetivo visual). Idea central: lo real es el nivel, el proyector solo traza e ilumina los objetos; nada pintado encima de ellos.
+- Maquetas en `apps/screen/maquetas/trazo-arte.html` y `.ts` (no es código del juego): una pared de bar simulada con banca, caja, repisa con botellas, cuadro, televisor y bafle; tres héroes y cuatro sombras con movimiento armado a mano (correr, saltar botellas, trepar el bafle saltando de pared, un golpe con chispas y tinta). Tres estilos: 1 neón con resplandor, 2 pantalla LED (320 × 180 puntos, tramado Bayer, paleta corta, máscara de puntos), 3 mezcla (LED de fondo, neón en lo que se juega). Se ven sobre la pared (luz del bar + proyector, multiplicado por el color de la pared) o solo lo que sale del proyector.
+- `pixi-filters` 6.1.5 agregado a la pantalla (D-025).
+- ESLint ya no revisa `.claude/**` (el código de la skill codixel rompía `pnpm lint`; no es nuestro).
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde, `pnpm test` 172 de 172. Capturas: `.tmp/shots/arte-neon-pared.png`, `arte-led-pared.png`, `arte-mezcla-pared.png` y sus versiones `-cruda`. Script: `.tmp/tools/arte-shots.mjs`.
+**Problemas o cosas raras:**
+- El halo del LED era azul y se confundía con el héroe azul: se pasó a violeta (no es color de ninguna mesa).
+- En Chrome sin ventana la maqueta mide 18 a 20 cuadros por segundo en los tres estilos (incluso el neón, que no usa el tramado): es el dibujo por software del modo sin ventana, no una medida real. Hay que mirarla en el computador con la ventana abierta.
+**Decisiones tomadas:**
+- D-025 (`pixi-filters`).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** con `pnpm dev`, abrir `http://localhost:5173/maquetas/trazo-arte.html`, mirar los tres estilos (teclas 1, 2, 3; W para ver solo la proyección; L para más luz) y elegir uno o pedir cambios.
+- Con el estilo elegido: fase 2 (trazar objetos reales con tipo en la calibración).
