@@ -592,3 +592,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Recompilar los instaladores de Windows con los modos.
 - Modo en línea con Supabase preparado y apagado (D-018). Landing lista para publicar.
 - **Pendiente del usuario:** instalar la APK nueva (`dist/android/RASTER-0.1.0-celular-64bits.apk`) encima de la anterior, abrirla y mandar foto de lo que salga. Debe salir el inicio de RASTER (Jugar, Bar y eventos, Cuenta, Salir). Si sale otro error, ahora queda escrito en pantalla.
+
+## 2026-12-04 — Android: ya abre; escala, PULSO a pantalla completa y volver entre secciones
+**Etapa:** 6 (RASTER ONE) y D-019
+**Qué se hizo:**
+- El dueño confirmó que la APK ya abre (el arreglo de `\p{...}` funcionó). Reportó: la interfaz salía con mucho zoom pegada a una esquina (tuvo que ajustarla con los dedos); PULSO iba lento, cortado a la derecha y "cada tanto un letrero de conecte"; y no se podía devolver entre secciones.
+- **Zoom:** la vista web de Android tenía el zoom de "vista general" y el pellizco activos, y respetaba el tamaño de letra del sistema. Se apagaron (`loadWithOverviewMode=false`, sin zoom, `textZoom=100`) y la página bloquea el zoom (`user-scalable=no`).
+- **PULSO lento y cortado:** el juego invitado vivía dentro del escenario fijo de 1920×1080, así que el celular lo dibujaba a resolución de televisor y luego lo encogía. En consola ahora va a pantalla completa real, fuera del escenario, a la resolución del aparato. Detrás no se dibuja nada y las líneas de monitor viejo ya no van encima. En el bar sigue dentro del escenario (lo deforma la calibración del proyector).
+- **El letrero:** era el aviso de la consola al intentar Estela con un solo jugador ("conecta otro mando o un celular"). Ahora dice cuántos jugadores necesita y cómo sumar más.
+- **Volver:** el botón atrás de Android pasa por la página (`window.__rasterBack`): juego, luego catálogo, luego inicio. En el inicio la app pasa a segundo plano sin cerrarse. En pantalla aparecen "Catálogo" (al tocar dentro de un juego) e "Inicio" (en el bar, al mover el mouse o tocar); los dos se esconden solos.
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (99) en verde. La e2e de modos pasa, ahora también con atrás (juego, catálogo, inicio, y en el inicio devuelve false) y con PULSO a pantalla completa.
+- Capturas en un celular simulado acostado (800×360, densidad 3): el inicio y el catálogo caben enteros; PULSO ocupa toda la pantalla con sus botones táctiles y "Catálogo" arriba a la izquierda.
+**Problemas o cosas raras:**
+- En un celular más ancho que 16:9 el inicio y el catálogo quedan con franjas negras a los lados (el escenario es 16:9). Se ve bien; más adelante se podría estirar el fondo.
+- El dueño preguntó si es Capacitor o nativa: es una app nativa de Android (Kotlin) que muestra la interfaz web en una vista web y lleva el servidor Node adentro. La interfaz no es nativa.
+**Decisiones tomadas:**
+- En consola, los juegos invitados van fuera del escenario (pantalla completa del aparato).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- A las 3:40 Claude retoma solo: modo en línea con Supabase apagado (D-018), landing lista para publicar, instaladores de Windows con los modos, e2e completa con el equipo libre.
+- **Pendiente del usuario:** instalar la APK nueva encima (`dist/android/RASTER-0.1.0-celular-64bits.apk`) y probar: el inicio sin zoom raro, PULSO fluido y a pantalla completa, y el botón atrás en cada sección.

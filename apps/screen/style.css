@@ -1353,3 +1353,63 @@ body.mode-consola.cursor-idle {
 .console-toast[hidden] {
   display: none;
 }
+
+/* ─── Juego invitado en consola: pantalla completa real, a la resolución del aparato ─── */
+.guest.is-full {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 60;
+}
+
+/* Con el juego encima, el escenario no se ve (y no se dibuja de más detrás). */
+body:has(.guest.is-full:not([hidden])) #stage {
+  visibility: hidden;
+}
+
+/* Las líneas de monitor viejo no van encima de un juego invitado. */
+#stage:has(.guest:not([hidden])) .fx-crt {
+  display: none;
+}
+
+/* ─── Volver ─── */
+.back-home,
+.guest-back {
+  font: 700 32px var(--raster-font-mono);
+  color: var(--raster-white);
+  background: rgb(0 0 0 / 0.85);
+  border: 3px solid var(--raster-red);
+  padding: 12px 28px;
+  cursor: pointer;
+}
+
+.back-home {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  z-index: 32;
+  display: none;
+}
+
+/* Solo en el bar, con la sala en espera y al mover el mouse o tocar. */
+body.mode-bar:not(.cursor-idle) .back-home {
+  display: block;
+}
+
+#stage:has(.lobby.is-game) .back-home {
+  display: none;
+}
+
+.guest-back {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 61;
+  font-size: 16px;
+  padding: 8px 16px;
+}
+
+.guest-back[hidden] {
+  display: none;
+}

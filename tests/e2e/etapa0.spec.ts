@@ -571,6 +571,19 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await expect(page.locator('#guest')).toBeHidden();
   await expect(page.getByTestId('console')).toBeVisible();
 
+  // Atrás de Android (window.__rasterBack): juego → catálogo → inicio → la app decide.
+  const back = () => page.evaluate(() => (window as unknown as { __rasterBack: () => boolean }).__rasterBack());
+  await games.locator('li', { hasText: 'PULSO' }).click();
+  await expect(page.locator('#guest')).toBeVisible();
+  await expect(page.locator('#guest')).toHaveClass(/is-full/); // pantalla completa real, fuera del escenario
+  expect(await back()).toBe(true);
+  await expect(page.getByTestId('console')).toBeVisible();
+  expect(await back()).toBe(true);
+  await expect(page.getByTestId('home')).toBeVisible();
+  expect(await back()).toBe(false);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('console')).toBeVisible();
+
   // B en el catálogo: de vuelta al inicio. Y de ahí, "Bar y eventos" con el mouse.
   await tap(1);
   await expect(page.getByTestId('home')).toBeVisible();

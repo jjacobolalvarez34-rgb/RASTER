@@ -231,9 +231,20 @@ class MainActivity : Activity() {
         main.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, 20_000)
     }
 
+    /**
+     * Atrás de Android: la página decide (juego → catálogo → inicio). En el inicio, la app pasa
+     * a segundo plano sin cerrarse (el servidor sigue y la sala no se pierde).
+     * Con pantalla externa, aquí está el panel del operador: atrás solo lo manda a segundo plano.
+     */
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        if (wall != null || base == null) {
+            moveTaskToBack(true)
+            return
+        }
+        web.evaluateJavascript("(window.__rasterBack ? window.__rasterBack() : false)") { handled ->
+            if (handled != "true") moveTaskToBack(true)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -310,8 +321,14 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false // la intro del logo suena y se ve sola
+            // La página se escala sola (1920×1080 al tamaño de la pantalla): nada de zoom de
+            // "vista general", ni pellizcos, ni letra agrandada por el sistema.
             settings.useWideViewPort = true
-            settings.loadWithOverviewMode = true
+            settings.loadWithOverviewMode = false
+            settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
+            settings.displayZoomControls = false
+            settings.textZoom = 100
             webViewClient = WebViewClient()
             webChromeClient = WebChromeClient()
             WebView.setWebContentsDebuggingEnabled(true)

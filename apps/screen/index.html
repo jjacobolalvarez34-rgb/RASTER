@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>RASTER — Pantalla</title>
   <link rel="icon" id="favicon">
 </head>
@@ -102,10 +102,14 @@
     <p class="console-toast" id="console-toast" role="status" hidden></p>
 
     <iframe class="guest" id="guest" title="Juego invitado" hidden></iframe>
+    <!-- Modo bar: volver al inicio (se ve solo al mover el mouse o tocar la pantalla). -->
+    <button class="back-home" id="back-home" type="button">&larr; Inicio</button>
     <div class="ticker" aria-hidden="true"><div class="ticker-track">ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ ESCANEA Y JUEGA ◆ MESA CONTRA MESA ◆ EL CELULAR ES EL CONTROL ◆ SIN DESCARGAR NADA ◆ TODO ES PANTALLA ◆ </div></div>
     <div class="fx-crt" aria-hidden="true"></div>
     <p class="status" id="status" role="status">Conectando con el servidor…</p>
   </div>
+  <!-- Consola: volver al catálogo desde un juego (aparece al tocar dentro del juego). -->
+  <button class="guest-back" id="guest-back" type="button" hidden>&larr; Catálogo</button>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>

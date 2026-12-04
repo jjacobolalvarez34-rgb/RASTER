@@ -130,6 +130,9 @@ export class Modes {
   private readonly games = byId('console-games');
   private readonly playersEl = byId('console-players');
   private readonly toastEl = byId('console-toast');
+  private readonly guestBack = byId('guest-back');
+  /** Dónde va el juego invitado dentro del escenario (para devolverlo en el modo bar). */
+  private guestSlot!: { parent: HTMLElement; next: ChildNode | null };
 
   constructor(private readonly opts: ModesOptions) {
     this.keyboard = [new LocalPlayer('Flechas', opts.serverUrl), new LocalPlayer('WASD', opts.serverUrl)];
@@ -146,13 +149,17 @@ export class Modes {
       },
     });
 
-    // El puntero se ve al moverlo y se esconde solo tras 3 s quieto (en la pared no estorba).
-    let idle = 0;
-    window.addEventListener('mousemove', () => {
-      document.body.classList.remove('cursor-idle');
-      clearTimeout(idle);
-      idle = window.setTimeout(() => document.body.classList.add('cursor-idle'), 3000);
-    });
+    // El puntero (y los botones de volver) se ven al mover el mouse o tocar la pantalla, y se
+    // esconden solos tras 3 s quietos (en la pared no estorban).
+    document.body.classList.add('cursor-idle');
+    window.addEventListener('pointermove', () => this.wakePointer());
+    window.addEventListener('pointerdown', () => this.wakePointer());
+
+    // Volver: Android (botón atrás) llama a window.__rasterBack(); en pantalla, los botones.
+    (window as unknown as { __rasterBack: () => boolean }).__rasterBack = () => this.back();
+    byId('back-home').addEventListener('click', () => this.go('inicio'));
+    this.guestBack.addEventListener('click', () => this.backToCatalog());
+    this.guestSlot = { parent: opts.guestFrame.parentElement!, next: opts.guestFrame.nextSibling };
 
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
@@ -204,15 +211,50 @@ export class Modes {
       if (snap.mode === 'invitado' && this.mode === 'consola') this.focusGuest();
       // De vuelta en la sala: el teclado vuelve a la pantalla (el juego invitado se cerró).
       if (snap.mode === 'lobby') {
+        this.guestBack.hidden = true;
         this.opts.guestFrame.blur();
         window.focus();
       }
     }
   }
 
+  /** Atrás: juego → catálogo → inicio. Devuelve false si ya está en el inicio (la app decide). */
+  back(): boolean {
+    if (this.mode === 'inicio') return false;
+    if (this.mode === 'consola' && this.roomMode !== 'lobby') this.backToCatalog();
+    else this.go('inicio');
+    return true;
+  }
+
+  private pointerTimer = 0;
+  private wakePointer(): void {
+    document.body.classList.remove('cursor-idle');
+    clearTimeout(this.pointerTimer);
+    this.pointerTimer = window.setTimeout(() => {
+      document.body.classList.add('cursor-idle');
+      this.guestBack.hidden = true;
+    }, 3000);
+  }
+
+  /**
+   * En consola el juego invitado va a pantalla completa de verdad, fuera del escenario de
+   * 1920×1080: así se dibuja a la resolución del aparato (en un celular, escalar un juego de
+   * 1920×1080 lo vuelve lento) y no queda cortado. En el bar sigue dentro del escenario, que
+   * es el que se deforma con la calibración del proyector.
+   */
+  private placeGuest(): void {
+    const frame = this.opts.guestFrame;
+    const full = this.mode === 'consola';
+    if (full === frame.classList.contains('is-full')) return;
+    frame.classList.toggle('is-full', full);
+    if (full) document.body.append(frame);
+    else this.guestSlot.parent.insertBefore(frame, this.guestSlot.next);
+  }
+
   go(mode: AppMode): void {
     if (mode === 'inicio' && this.roomMode !== 'lobby') this.opts.socket()?.emit('screen:lobby');
     this.mode = mode;
+    this.placeGuest();
     if (mode === 'consola') {
       this.joinLocals();
       this.playersKey = '';
@@ -307,7 +349,7 @@ export class Modes {
     if (!item || !sock) return;
     const connected = this.players.filter((p) => p.connected).length;
     if (connected < item.min) {
-      this.toast(`${item.name} es de ${item.players}: conecta otro mando o un celular`);
+      this.toast(`${item.name} necesita ${item.min} jugadores: conecta un mando, usa el teclado o escanea el QR con otro celular`);
       return;
     }
     if (item.id === 'estela') sock.emit('screen:start', 'estela');
@@ -500,6 +542,15 @@ export class Modes {
       },
       true,
     );
+    // Tocar o mover el mouse dentro del juego muestra "Catálogo" unos segundos (en un celular
+    // sin teclado ni mando es la forma de salir, además del botón atrás de Android).
+    const show = () => {
+      if (this.mode !== 'consola') return;
+      this.guestBack.hidden = false;
+      this.wakePointer();
+    };
+    win.addEventListener('pointerdown', show, true);
+    win.addEventListener('pointermove', show, true);
     if (this.mode === 'consola') this.focusGuest();
   }
 
