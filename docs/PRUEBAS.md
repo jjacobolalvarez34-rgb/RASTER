@@ -27,6 +27,8 @@ Si el celular no abre la página:
 - Probar desconexiones: bloquear el celular, salir del navegador, apagar el wifi y volver.
 
 ## 3. Con el proyector (Etapas 1, 3 y 4)
+**Antes de tener proyector: el simulador (D-006).** En la pantalla, la tecla **V** la muestra como se vería proyectada en la pared de un bar: cada vez que se toca cambia la luz del lugar (bar oscuro, bar con luces, luz de día) y a la cuarta se apaga. **Mayús+V** la muestra como desde el fondo del bar (al 40 %: una pared de 3 m vista a 8 m). La pared por defecto es pintada clara; con `?simulador=luces&pared=ladrillo` se abre prendido sobre ladrillo, y soltar una foto de una pared real sobre la ventana (con el simulador prendido) la usa de pared. Abajo a la izquierda dice qué se está simulando. No reemplaza la prueba con proyector: sirve para descartar antes lo que obviamente no se va a leer.
+
 - Cuarto oscuro y luego con una luz prendida (como un bar).
 - Pared blanca y luego una pared de color o con textura.
 - Distancia: anotar a cuántos metros da qué tamaño de imagen.

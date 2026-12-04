@@ -23,6 +23,7 @@ import { TrazoScene } from './scenes/trazo.ts';
 import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
+import { ProjectionSim } from './sim/projection.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -300,6 +301,13 @@ const modes = new Modes({
   blocked: () => !!output?.editing,
   onChange: () => sceneReady && requestAnimationFrame(resizeField),
 });
+
+// Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
+const sim = new ProjectionSim({
+  toast: (text) => modes.toast(text),
+  blocked: () => !!output?.editing || !guestFrame.hidden,
+});
+(window as unknown as { __sim: ProjectionSim }).__sim = sim;
 
 function connect(): void {
   const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(SERVER_URL, { transports: ['websocket'] }));

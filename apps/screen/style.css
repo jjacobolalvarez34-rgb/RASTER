@@ -1679,3 +1679,67 @@ body.has-photo .trazo {
     animation: none;
   }
 }
+
+/* ─── Simulador de proyección (D-006, sim/projection.ts) ─────────────────────
+   Lo de la pantalla pierde contraste y color; encima, la pared multiplica (su color),
+   la lámpara deja las esquinas más oscuras y la luz del lugar sube los negros. */
+.sim-layers {
+  display: contents; /* sin grupo propio: cada capa se mezcla con la página */
+}
+
+.sim-layers > div,
+.sim-tag {
+  display: none;
+}
+
+body.sim-on > :not(.sim-layers):not(.sim-tag) {
+  filter: var(--sim-filter);
+}
+
+body.sim-on .sim-layers > div {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+body.sim-on .sim-wall {
+  background: var(--sim-wall) center / cover;
+  mix-blend-mode: multiply;
+}
+
+body.sim-on .sim-hotspot {
+  background: radial-gradient(ellipse at 50% 50%, rgb(255 255 255) 35%, rgb(178 178 178) 100%);
+  mix-blend-mode: multiply;
+}
+
+body.sim-on .sim-ambient {
+  background: var(--sim-wall) center / cover;
+  mix-blend-mode: screen;
+  opacity: var(--sim-ambient);
+  filter: sepia(var(--sim-warm));
+}
+
+body.sim-on .sim-tag {
+  display: block;
+  position: fixed;
+  left: 16px;
+  bottom: 12px;
+  z-index: 61;
+  margin: 0;
+  padding: 4px 10px;
+  font-family: var(--raster-font-mono);
+  font-size: 14px;
+  color: var(--raster-white);
+  background: rgb(0 0 0 / 0.7);
+  pointer-events: none;
+}
+
+/* Desde el fondo del bar: una pared de 3 m vista a 8 m ocupa unos 21° de la vista;
+   un monitor a 60 cm, unos 53°. Por eso se ve al 40 %. */
+html.sim-far body {
+  height: 100vh;
+  transform: scale(0.4);
+  transform-origin: 50% 50%;
+}

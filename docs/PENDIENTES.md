@@ -6,10 +6,10 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
 - ~~[Claude] Poderes (orbes): turbo, fantasma, borrón.~~ Hecho (2026-12-04).
 - ~~[Claude] Modo solitario con bots.~~ Hecho (2026-12-04, D-020).
-- [Claude] Modos: pareja (dos celulares por mesa) y fantasmas (los eliminados sueltan orbes).
-- [Claude] Sonidos cortos de arcade (cuenta, choque, orbe, ganador) con volumen desde el panel.
-- [Claude] Simulador de proyección (ver la pantalla como se vería en una pared con luz).
-- [Claude] Mejorar lo visual del juego: ~~brillo en las estelas, partículas en los choques~~ (hecho 2026-12-04); falta la pantalla de ganador.
+- ~~[Claude] Modos: pareja (dos celulares por mesa) y fantasmas (los eliminados sueltan orbes).~~ Hecho (2026-12-04).
+- ~~[Claude] Sonidos cortos de arcade (cuenta, choque, orbe, ganador).~~ Hecho (2026-12-04; se apagan con la M, sin volumen en el panel).
+- ~~[Claude] Simulador de proyección (ver la pantalla como se vería en una pared con luz).~~ Hecho (2026-12-04, tecla V).
+- ~~[Claude] Mejorar lo visual del juego: brillo en las estelas, partículas en los choques, pantalla de ganador.~~ Hecho (2026-12-04).
 - [Claude] **La pared es el nivel** (idea tomada de Wall War, ver `docs/producto/REFERENCIAS.md`): los cuadros, repisas y marcos que se trazan sobre la pared al calibrar se vuelven obstáculos donde la estela choca.
 - ~~[Claude] Opcional: mandos Bluetooth leídos por la pantalla~~ Hecho en el modo consola (D-019).
 - [Dueño] Prueba de cierre: jugarlo con amigos ("¿piden otra?").
@@ -19,7 +19,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Etapa 3 — Calibración y mapping
 - [Equipo] [Dueño] 3a: prueba con proyector (cuadrícula derecha en < 2 min).
-- [Claude] 3b: **varias caras** (barra, caja, fondo del DJ), cada una con sus 4 esquinas y su parte del contenido. (Las máscaras ya están.)
+- ~~[Claude] 3b: **varias caras** (barra, caja, fondo del DJ), cada una con sus 4 esquinas y su parte del contenido.~~ Hecho (2026-12-04, D-021; lo usa TRAZO).
 - [Equipo] [Dueño] 3b: prueba con proyector sobre una caja (2–3 caras, sin luz por fuera).
 - [Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.

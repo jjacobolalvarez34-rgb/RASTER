@@ -301,6 +301,25 @@ test('operador: juega, pausa, saca a alguien y vuelve a la sala', async ({ brows
   await expect(screen.getByTestId('qr')).toBeVisible();
 });
 
+test('simulador de proyección: V cambia la luz y Mayús+V lo muestra desde lejos', async ({ browser }) => {
+  const { page } = await openScreen(browser);
+  const tag = page.getByTestId('sim-tag');
+  await expect(tag).toBeHidden();
+  await page.keyboard.press('KeyV');
+  await expect(tag).toHaveText('Simulador · Bar oscuro · pared pintada');
+  await expect(page.locator('body')).toHaveClass(/sim-on/);
+  await page.keyboard.press('Shift+KeyV');
+  await expect(tag).toContainText('desde lejos');
+  await expect(page.locator('html')).toHaveClass(/sim-far/);
+  await page.keyboard.press('KeyV');
+  await page.keyboard.press('KeyV');
+  await expect(tag).toContainText('Con luz de día');
+  await page.keyboard.press('KeyV'); // después de la última luz, se apaga
+  await expect(tag).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/sim-on/);
+  await expect(page.locator('html')).not.toHaveClass(/sim-far/);
+});
+
 // Las pruebas usan el mismo servidor que el uso real: al terminar, se limpia la tabla de la noche.
 test.afterAll(async ({ browser }) => {
   const op = await openOperator(browser, operatorKey());

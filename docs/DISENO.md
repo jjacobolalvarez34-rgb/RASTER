@@ -20,6 +20,7 @@ Se ve desde lejos, en un lugar con luz y en una pared que no es perfecta.
 - **Contraste alto:** texto blanco o en color de submarca sobre negro. Nunca gris claro sobre negro para algo que hay que leer.
 - **Cada equipo se distingue por color y por algo más** (forma, nombre, patrón), porque hay daltónicos y los proyectores baratos cambian los colores.
 - **Colores de equipo:** rojo `#FF2D55`, verde `#00FF85`, azul `#5C8BFF` (versión clara para que se vea proyectado), blanco `#F2F2F2`.
+  - Revisado con el simulador de proyección (2026-12-04): en pared pintada clara, con o sin luces, rojo, verde y azul se distinguen bien. **Sobre ladrillo** el azul se apaga (queda gris violeta) y el gris de los eliminados se ve naranja: ahí la mesa se reconoce más por su nombre que por su color. Si el bar tiene ladrillo, proyectar sobre una parte pintada o un telón; confirmarlo con el proyector real.
 - **Movimiento claro:** las cosas importantes se mueven poco y en un solo sitio a la vez. El glitch es un detalle, nunca encima de algo que hay que leer.
 - **Siempre visible:** QR y código de sala en la pantalla de espera y en el lobby.
 - Pensar en 16:9, pero que funcione en 4:3 (algunos proyectores).

@@ -27,12 +27,12 @@ El diseño completo está en `docs/juegos/ESTELA.md`: reglas, puntos, orbes (tur
 - Primero lo básico: líneas, curvas, choques, huecos, rondas, marcador y ganador.
 - Después los orbes y los modos pareja y fantasmas.
 - Vibración del celular y sonidos cortos.
-- **Simulador de proyección** (vista previa sin proyector): un modo de la pantalla que muestra el juego como se vería proyectado sobre la foto de una pared de bar, con negros grises por la luz ambiente, menos contraste y colores corridos. Sirve para revisar que los textos se lean y que los equipos se distingan antes de tener proyector. Ver D-006.
+- **Simulador de proyección** (vista previa sin proyector): un modo de la pantalla que muestra el juego como se vería proyectado sobre la foto de una pared de bar, con negros grises por la luz ambiente, menos contraste y colores corridos. Sirve para revisar que los textos se lean y que los equipos se distingan antes de tener proyector. Ver D-006. **Hecho (2026-12-04):** tecla V en la pantalla (ver `docs/PRUEBAS.md`).
 
 **Prueba de cierre:** jugarlo con amigos en la casa, proyectado o en un televisor. Si piden "otra", pasa.
 
 **Resultado:** cerrada por decisión del dueño del producto (D-012). Hecho: lo básico jugable (líneas, curvas, huecos, choques, puntos, rondas, al mejor de 5, marcador, ganador, podio, control de dos botones, vibración), probado por el usuario con celulares.
-**Pendientes de Estela (para retomar cuando se quiera):** simulador de proyección y prueba con amigos ("piden otra"). Hechos el 2026-12-04: poderes (turbo, fantasma, borrón), modo solitario con bots (D-020), lo visual (brillo neón, chispas, orbes animados) los sonidos (sintetizados; la M los apaga), la pantalla de ganador (logo, ganador en grande y podio de tres escalones) y los modos Pareja y Fantasmas (se eligen en el panel).
+**Pendientes de Estela (para retomar cuando se quiera):** prueba con amigos ("piden otra"). Hechos el 2026-12-04: poderes (turbo, fantasma, borrón), modo solitario con bots (D-020), lo visual (brillo neón, chispas, orbes animados) los sonidos (sintetizados; la M los apaga), la pantalla de ganador (logo, ganador en grande y podio de tres escalones) los modos Pareja y Fantasmas (se eligen en el panel) y el simulador de proyección (tecla V).
 
 ## Etapa 2 — Modo bar (construida el 2026-12-03; falta la prueba de 4 horas del usuario)
 **Objetivo:** que funcione una noche entera sin que tú estés encima.

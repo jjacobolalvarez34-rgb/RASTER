@@ -873,3 +873,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Punto 6: simulador de proyección (D-006). Si la e2e de gestos vuelve a fallar con la suite completa, darle más margen o mirar si el iframe se recarga.
 - **Pendiente del usuario:** probar Pareja y Fantasmas con amigos (elegir el modo en el panel antes de "Jugar").
+
+## 2026-12-04 — Simulador de proyección (tecla V)
+**Etapa:** pedidos del dueño (punto 6: lo incompleto de fases anteriores; D-006)
+**Qué se hizo:**
+- `apps/screen/sim/projection.ts`: la pantalla se puede ver como se vería proyectada en la pared de un bar, sin proyector. Lo que se ve = color de la pared × (luz del proyector + luz del lugar): la imagen pierde contraste y color, la pared la tiñe (textura dibujada en código: pintura clara o ladrillo), el centro queda más brillante que las esquinas y la luz del lugar sube los negros.
+- Tecla **V**: bar oscuro, bar con luces, luz de día, apagado. **Mayús+V**: desde el fondo del bar (al 40 %). Soltar una foto de pared con el simulador prendido la usa de pared. Por dirección: `?simulador=oscuro|luces|dia&pared=ladrillo|pintura`. Cubre todo lo que se ve (escenario, TRAZO, juegos invitados); no se activa calibrando ni con un juego invitado al frente (sus teclas son del juego).
+- Abajo a la izquierda, una etiqueta chica dice qué se está simulando (solo con el simulador prendido).
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde; 3 pruebas nuevas de la parte pura (orden de las luces, dirección, que más luz dé menos contraste).
+- e2e nueva "simulador de proyección": en verde. Suite completa: **22 de 22** (la de gestos de PULSO también); `pnpm test`: 155 de 155.
+- Capturas en `.tmp/shots/sim-*.png` (sala de espera con las tres luces; Estela sobre pintura y sobre ladrillo; desde lejos).
+**Problemas o cosas raras:**
+- **Hallazgo del simulador:** sobre ladrillo rojo el azul de mesa se apaga (gris violeta) y el gris de los eliminados se ve naranja; en pared pintada las tres mesas se distinguen bien. Anotado en `docs/DISENO.md`. No se cambiaron los colores de la marca: hay que confirmarlo con el proyector real.
+- La sala de espera con luz de día sigue legible (QR, código y textos), aunque lavada; el fondo LED casi no se nota.
+**Decisiones tomadas:**
+- Ninguna nueva (implementa D-006). Textura de pared dibujada en código y no una foto incluida: cero peso y sin licencias; quien tenga la foto del bar la suelta encima.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con esto queda hecho lo de Claude del punto 6. Lo que falta es del dueño (abajo) y la decisión de YouTube (punto 4).
+- **Pendiente del usuario:** sacar una foto de la pared del bar donde se va a proyectar, abrir la pantalla, tocar V y soltar la foto encima: mirar si se leen el código de sala y los nombres, y si se distinguen las mesas. Después, lo mismo con el proyector real.
