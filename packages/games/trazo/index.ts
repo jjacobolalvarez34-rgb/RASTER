@@ -1,0 +1,17 @@
+export * from './geometry.ts';
+export * from './logic.ts';
+
+/** Ficha del juego (ARQUITECTURA.md: interfaz de un juego). */
+export const meta = {
+  id: 'trazo',
+  name: 'TRAZO',
+  minPlayers: 1,
+  maxPlayers: 4,
+  /** Minutos aproximados de una partida. */
+  minutes: [5, 8] as const,
+  /** Submarca: RASTER PLAY. */
+  color: 'red' as const,
+};
+
+/** Botones que muestra el celular: flechas (caminar, saltar, bajar) y A (atacar). */
+export const controllerLayout = ['up', 'down', 'left', 'right', 'a'] as const;

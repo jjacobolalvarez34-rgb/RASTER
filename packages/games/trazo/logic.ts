@@ -1,0 +1,759 @@
+// TRAZO (docs/juegos/TRAZO.md): stickman con armas contra oleadas de sombras, caminando por
+// la pared y por las caras de una caja. Puro y determinista: sin DOM, sin red, sin reloj.
+//
+// Cada cuerpo vive en una superficie (coordenadas propias, piso en y = h). Al salir de ella, o al
+// pisar una cara desde la pared, pasa a la superficie que hay en ese mismo punto de la imagen del
+// proyector: el punto no salta, solo cambia la perspectiva y hacia dónde cae.
+
+import type { Point, TrazoEventView, TrazoFoeKind, TrazoPhase, TrazoWeapon } from '@raster/shared';
+import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane } from './geometry.ts';
+
+export type Weapon = TrazoWeapon;
+export const WEAPONS: readonly Weapon[] = ['espada', 'lanza', 'arco', 'maza'];
+export type FoeKind = TrazoFoeKind;
+export type Phase = TrazoPhase;
+export type Input = 'up' | 'down' | 'left' | 'right' | 'a';
+
+export const CONFIG = {
+  gravity: 2400,
+  jump: 900,
+  /** Al soltar el salto antes de tiempo, la subida se corta a esta velocidad. */
+  jumpCut: 320,
+  walk: 300,
+  run: 440,
+  /** Segundos caminando para empezar a correr. */
+  runAfter: 0.5,
+  accel: 2600,
+  airAccel: 1500,
+  bodyHeight: 96,
+  lives: 3,
+  maxLives: 5,
+  respawn: 3,
+  invulnerable: 1.5,
+  waves: 10,
+  introSeconds: 3,
+  restSeconds: 4,
+  maxFoes: 10,
+  spawnEvery: 0.8,
+  /** Tras pasar de superficie, no se puede volver a la de antes durante este tiempo (evita rebotes). */
+  transferCooldown: 0.15,
+  dropChance: 0.2,
+  dropLife: 15,
+};
+
+interface WeaponSpec {
+  cooldown: number;
+  /** Ventana del golpe (desde que se aprieta A). */
+  hitFrom: number;
+  hitTo: number;
+  reach: number;
+  damage: number;
+  knockback: number;
+  pierce: number;
+  stun: number;
+}
+
+export const WEAPON_SPEC: Record<Weapon, WeaponSpec> = {
+  espada: { cooldown: 0.3, hitFrom: 0.06, hitTo: 0.16, reach: 80, damage: 1, knockback: 260, pierce: 3, stun: 0.2 },
+  lanza: { cooldown: 0.5, hitFrom: 0.1, hitTo: 0.22, reach: 125, damage: 1, knockback: 200, pierce: 2, stun: 0.2 },
+  arco: { cooldown: 0.65, hitFrom: 0.12, hitTo: 0.12, reach: 0, damage: 1, knockback: 150, pierce: 1, stun: 0.1 },
+  maza: { cooldown: 0.8, hitFrom: 0.22, hitTo: 0.32, reach: 85, damage: 2, knockback: 560, pierce: 3, stun: 0.7 },
+};
+
+export const FOE_SPEC: Record<FoeKind, { hp: number; speed: number; reach: number; windup: number; rest: number; scale: number; points: number }> = {
+  sombra: { hp: 1, speed: 170, reach: 62, windup: 0.4, rest: 0.9, scale: 1, points: 100 },
+  arquera: { hp: 1, speed: 150, reach: 0, windup: 0.6, rest: 2.2, scale: 0.95, points: 150 },
+  bruto: { hp: 4, speed: 115, reach: 92, windup: 0.6, rest: 1.3, scale: 1.6, points: 500 },
+};
+
+export interface Body {
+  id: string;
+  plane: number;
+  /** Pies, en coordenadas de su superficie. */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  face: 1 | -1;
+  ground: boolean;
+  /** Sobre qué plataforma está parado (-1 = piso o en el aire). */
+  ledge: number;
+  /** Atravesar plataformas hasta este momento (abajo). */
+  dropUntil: number;
+  /** De qué superficie vino y hasta cuándo no puede volver a ella. */
+  lastPlane: number;
+  lastPlaneUntil: number;
+  scale: number;
+}
+
+export interface Hero extends Body {
+  name: string;
+  weapon: Weapon;
+  held: Set<Input>;
+  /** Momento del último ataque (-Infinity = nunca). */
+  attackAt: number;
+  combo: number;
+  /** Ya golpeó en este ataque (no pega dos veces el mismo golpe). */
+  hitIds: Set<string>;
+  walkFor: number;
+  lives: number;
+  score: number;
+  kills: number;
+  alive: boolean;
+  /** Cuándo vuelve (si cayó y le quedan vidas). */
+  respawnAt: number;
+  invulnerableUntil: number;
+  /** No recoge armas hasta este momento (acaba de soltar una). */
+  pickupLockUntil: number;
+  jumpHeld: boolean;
+}
+
+export interface Foe extends Body {
+  kind: FoeKind;
+  hp: number;
+  /** Aparece "trazándose": hasta este momento no se mueve ni pega. */
+  readyAt: number;
+  /** Preparando el golpe desde este momento (-1 = no). */
+  windupAt: number;
+  restUntil: number;
+  stunUntil: number;
+  /** Para detectar que está atascado (y saltar). */
+  stuckFor: number;
+  lastX: number;
+  nextJumpAt: number;
+}
+
+export interface Arrow {
+  id: number;
+  plane: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** true = de una arquera (pega a héroes); false = de un héroe. */
+  foe: boolean;
+  owner: string;
+  born: number;
+  lastPlane: number;
+  lastPlaneUntil: number;
+}
+
+export interface Drop {
+  id: number;
+  plane: number;
+  x: number;
+  y: number;
+  vy: number;
+  weapon: Weapon;
+  born: number;
+}
+
+export type TrazoEvent = TrazoEventView;
+
+export interface TrazoState {
+  planes: Plane[];
+  phase: Phase;
+  /** Momento en que empezó la fase. */
+  phaseAt: number;
+  time: number;
+  wave: number;
+  heroes: Map<string, Hero>;
+  foes: Map<string, Foe>;
+  arrows: Arrow[];
+  drops: Drop[];
+  /** Enemigos de la oleada que aún no salen. */
+  queue: FoeKind[];
+  nextSpawnAt: number;
+  seq: number;
+  rng: number;
+  events: TrazoEvent[];
+}
+
+// ─── Azar determinista (mulberry32) ─────────────────────────────────────────
+function random(s: TrazoState): number {
+  let t = (s.rng = (s.rng + 0x6d2b79f5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function newBody(id: string, plane: number, x: number, y: number, scale = 1): Body {
+  return { id, plane, x, y, vx: 0, vy: 0, face: 1, ground: false, ledge: -1, dropUntil: 0, lastPlane: -1, lastPlaneUntil: 0, scale };
+}
+
+/** Dónde aparece (o reaparece) el héroe número i: en la pared, repartidos. */
+function heroSpot(s: TrazoState, i: number): { x: number; y: number } {
+  const wall = s.planes[0]!;
+  return { x: wall.w * (0.18 + 0.16 * (i % 4)), y: wall.h };
+}
+
+export function createState(planes: Plane[], heroes: { id: string; name: string }[], seed = 1): TrazoState {
+  if (!planes.length) throw new Error('TRAZO necesita al menos una superficie');
+  const s: TrazoState = {
+    planes,
+    phase: 'intro',
+    phaseAt: 0,
+    time: 0,
+    wave: 0,
+    heroes: new Map(),
+    foes: new Map(),
+    arrows: [],
+    drops: [],
+    queue: [],
+    nextSpawnAt: 0,
+    seq: 0,
+    rng: seed | 0,
+    events: [],
+  };
+  heroes.forEach((h, i) => {
+    const spot = heroSpot(s, i);
+    s.heroes.set(h.id, {
+      ...newBody(h.id, 0, spot.x, spot.y),
+      name: h.name,
+      weapon: 'espada',
+      held: new Set(),
+      attackAt: -Infinity,
+      combo: 0,
+      hitIds: new Set(),
+      walkFor: 0,
+      lives: CONFIG.lives,
+      score: 0,
+      kills: 0,
+      alive: true,
+      respawnAt: 0,
+      invulnerableUntil: 0,
+      pickupLockUntil: 0,
+      jumpHeld: false,
+    });
+  });
+  return s;
+}
+
+export function onInput(s: TrazoState, id: string, input: Input, pressed: boolean): void {
+  const h = s.heroes.get(id);
+  if (!h) return;
+  if (pressed) h.held.add(input);
+  else h.held.delete(input);
+  if (!pressed || !h.alive || s.phase === 'won' || s.phase === 'lost') return;
+  if (input === 'a') attack(s, h);
+  if (input === 'up' && h.ground) {
+    h.vy = -CONFIG.jump;
+    h.ground = false;
+    h.ledge = -1;
+    h.jumpHeld = true;
+  }
+  if (input === 'down' && h.ground && h.ledge >= 0) h.dropUntil = s.time + 0.25;
+}
+
+function attack(s: TrazoState, h: Hero): void {
+  const spec = WEAPON_SPEC[h.weapon];
+  if (s.time - h.attackAt < spec.cooldown) return;
+  h.combo = h.weapon === 'espada' && s.time - h.attackAt < spec.cooldown + 0.3 ? (h.combo + 1) % 3 : 0;
+  h.attackAt = s.time;
+  h.hitIds.clear();
+  s.events.push({ type: 'swing', id: h.id, weapon: h.weapon });
+  if (h.weapon === 'arco') {
+    s.arrows.push({
+      id: ++s.seq,
+      plane: h.plane,
+      x: h.x + h.face * 24,
+      y: h.y - CONFIG.bodyHeight * 0.62,
+      vx: h.face * 950,
+      vy: -60,
+      foe: false,
+      owner: h.id,
+      born: s.time,
+      lastPlane: -1,
+      lastPlaneUntil: 0,
+    });
+  }
+}
+
+// ─── Física y paso entre superficies ────────────────────────────────────────
+
+/** Mueve un cuerpo un paso: gravedad, piso, plataformas y, si sale de su superficie, la cambia. */
+function moveBody(s: TrazoState, b: Body, dt: number): void {
+  const plane = s.planes[b.plane]!;
+  const prevY = b.y;
+  b.vy = Math.min(b.vy + CONFIG.gravity * dt, 1800);
+  const x = b.x + b.vx * dt;
+  let y = b.y + b.vy * dt;
+  b.ground = false;
+  // Plataformas de un solo sentido: se aterriza si se venía de arriba.
+  let landed = -1;
+  if (b.vy >= 0 && s.time >= b.dropUntil) {
+    plane.ledges.forEach((l, i) => {
+      const ly = ledgeY(l, x);
+      const lyPrev = ledgeY(l, b.x);
+      if (ly === null || lyPrev === null) return;
+      if (prevY <= lyPrev + 2 && y >= ly && (landed < 0 || ly < y)) {
+        y = ly;
+        landed = i;
+      }
+    });
+  }
+  if (landed >= 0) {
+    b.vy = 0;
+    b.ground = true;
+  }
+  b.ledge = landed;
+  if (y >= plane.h) {
+    y = plane.h;
+    b.vy = 0;
+    b.ground = true;
+    b.ledge = -1;
+  }
+  b.x = x;
+  b.y = y;
+  settlePlane(s, b, dt);
+}
+
+/** Si el cuerpo pisó otra superficie (o salió de la suya), pasa a ella en el mismo punto de la imagen. */
+function settlePlane(s: TrazoState, b: Body, dt: number): void {
+  const plane = s.planes[b.plane]!;
+  const feet = toProj(plane, b.x, b.y);
+  let target = -1;
+  if (b.plane === 0) {
+    // En la pared: si los pies caen dentro de una cara (y no está parado encima de ella), entra.
+    if (!b.ground || b.ledge < 0 || plane.ledges[b.ledge]!.face < 0) {
+      for (let i = s.planes.length - 1; i >= 1; i--) {
+        if (i === b.lastPlane && s.time < b.lastPlaneUntil) continue;
+        if (insideQuad(s.planes[i]!.quad, feet, -1)) {
+          target = i;
+          break;
+        }
+      }
+    }
+  } else if (b.x < 0 || b.x > plane.w || b.y < 0) {
+    // Salió de una cara: a la superficie que haya en ese punto (otra cara o la pared).
+    target = planeAt(s.planes, feet, b.plane, 1);
+    // La caja suele llegar más abajo que la pared (está delante, en el piso): si los pies no caen
+    // en ninguna superficie, se mira la cintura y se baja al piso de la que la tenga.
+    if (target < 0) target = planeAt(s.planes, toProj(plane, b.x, b.y - CONFIG.bodyHeight * b.scale * 0.5), b.plane, 1);
+    if (target === b.lastPlane && s.time < b.lastPlaneUntil && target !== 0) target = -1;
+  }
+  if (target >= 0 && target !== b.plane) {
+    transfer(s, b, target, feet, dt);
+    return;
+  }
+  // Sin a dónde ir: se queda en su superficie.
+  const p = s.planes[b.plane]!;
+  if (b.x < 0) {
+    b.x = 0;
+    b.vx = Math.max(0, b.vx);
+  } else if (b.x > p.w) {
+    b.x = p.w;
+    b.vx = Math.min(0, b.vx);
+  }
+  if (b.plane === 0 && b.y < -p.h * 0.5) b.y = -p.h * 0.5;
+}
+
+function transfer(s: TrazoState, b: Body, target: number, feet: Point, dt: number): void {
+  const from = s.planes[b.plane]!;
+  const to = s.planes[target]!;
+  // Velocidad: se lleva por la imagen del proyector (diferencia finita).
+  const step = Math.max(dt, 1 / 120);
+  const ahead = toProj(from, b.x + b.vx * step, b.y + b.vy * step);
+  const p = fromProj(to, feet);
+  const q = fromProj(to, ahead);
+  b.lastPlane = b.plane;
+  b.lastPlaneUntil = s.time + CONFIG.transferCooldown;
+  b.plane = target;
+  b.x = Math.min(Math.max(p.x, 0), to.w);
+  b.y = Math.min(p.y, to.h);
+  b.vx = clampAbs((q.x - p.x) / step, 1400);
+  b.vy = clampAbs((q.y - p.y) / step, 1800);
+  b.ground = b.y >= to.h;
+  b.ledge = -1;
+  if (b.ground) b.vy = 0;
+  s.events.push({ type: 'transfer', id: b.id, at: { x: feet.x, y: feet.y } });
+}
+
+const clampAbs = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+
+/** Punto del cuerpo a cierta altura (0 = pies, 1 = cabeza), en el proyector. */
+function projAt(s: TrazoState, b: Body, height: number): Point {
+  return toProj(s.planes[b.plane]!, b.x, b.y - CONFIG.bodyHeight * b.scale * height);
+}
+
+// ─── Paso del juego ─────────────────────────────────────────────────────────
+
+export function tick(s: TrazoState, dt: number): void {
+  s.events = [];
+  s.time += dt;
+  if (s.phase === 'won' || s.phase === 'lost') {
+    for (const h of s.heroes.values()) if (h.alive) moveBody(s, h, dt);
+    return;
+  }
+  if (s.phase === 'intro' && s.time - s.phaseAt >= CONFIG.introSeconds) startWave(s, 1);
+  if (s.phase === 'rest' && s.time - s.phaseAt >= CONFIG.restSeconds) startWave(s, s.wave + 1);
+  if (s.phase === 'wave') spawnFoes(s);
+
+  for (const h of s.heroes.values()) stepHero(s, h, dt);
+  for (const f of s.foes.values()) stepFoe(s, f, dt);
+  stepArrows(s, dt);
+  stepDrops(s, dt);
+
+  if (s.phase === 'wave' && s.queue.length === 0 && s.foes.size === 0) {
+    if (s.wave >= CONFIG.waves) {
+      s.phase = 'won';
+      s.phaseAt = s.time;
+      s.events.push({ type: 'won' });
+    } else {
+      s.phase = 'rest';
+      s.phaseAt = s.time;
+      // Vida extra cada 3 oleadas superadas.
+      if (s.wave % 3 === 0) {
+        for (const h of s.heroes.values()) {
+          if (h.lives > 0 && h.lives < CONFIG.maxLives) {
+            h.lives++;
+            s.events.push({ type: 'life', id: h.id });
+          }
+        }
+      }
+    }
+  }
+  if ([...s.heroes.values()].every((h) => !h.alive && h.lives <= 0)) {
+    s.phase = 'lost';
+    s.phaseAt = s.time;
+    s.events.push({ type: 'lost' });
+  }
+}
+
+/** Qué trae la oleada n: sombras, arqueras desde la 3 y un bruto cada 3 oleadas. */
+export function waveFoes(n: number): FoeKind[] {
+  const total = 3 + 2 * (n - 1);
+  const brutes = n % 3 === 0 ? (n >= 9 ? 2 : 1) : 0;
+  const archers = n >= 3 ? Math.floor(total / 4) : 0;
+  const out: FoeKind[] = [];
+  for (let i = 0; i < total - brutes - archers; i++) out.push('sombra');
+  for (let i = 0; i < archers; i++) out.splice(1 + i * 3, 0, 'arquera');
+  for (let i = 0; i < brutes; i++) out.push('bruto');
+  return out;
+}
+
+function startWave(s: TrazoState, n: number): void {
+  s.wave = n;
+  s.phase = 'wave';
+  s.phaseAt = s.time;
+  s.queue = waveFoes(n);
+  s.nextSpawnAt = s.time + 0.5;
+  s.events.push({ type: 'wave', n });
+}
+
+function spawnFoes(s: TrazoState): void {
+  if (!s.queue.length || s.time < s.nextSpawnAt || s.foes.size >= CONFIG.maxFoes) return;
+  const kind = s.queue.shift()!;
+  s.nextSpawnAt = s.time + CONFIG.spawnEvery;
+  // Superficie al azar (más probable la más ancha), por uno de sus costados, lejos de los héroes.
+  const weights = s.planes.map((p) => p.w);
+  let r = random(s) * weights.reduce((a, b) => a + b, 0);
+  let plane = 0;
+  for (; plane < s.planes.length - 1; plane++) {
+    r -= weights[plane]!;
+    if (r <= 0) break;
+  }
+  const p = s.planes[plane]!;
+  const heroesHere = [...s.heroes.values()].filter((h) => h.alive && h.plane === plane);
+  const leftFar = heroesHere.every((h) => h.x > p.w * 0.35);
+  const rightFar = heroesHere.every((h) => h.x < p.w * 0.65);
+  let side = random(s) < 0.5 ? 0 : 1;
+  if (side === 0 && !leftFar && rightFar) side = 1;
+  if (side === 1 && !rightFar && leftFar) side = 0;
+  const spec = FOE_SPEC[kind];
+  const id = `foe-${++s.seq}`;
+  const foe: Foe = {
+    ...newBody(id, plane, side === 0 ? 20 : p.w - 20, p.h, spec.scale),
+    kind,
+    hp: spec.hp,
+    readyAt: s.time + 0.5,
+    windupAt: -1,
+    restUntil: 0,
+    stunUntil: 0,
+    stuckFor: 0,
+    lastX: 0,
+    nextJumpAt: s.time + 1 + random(s),
+  };
+  foe.face = side === 0 ? 1 : -1;
+  s.foes.set(id, foe);
+}
+
+function stepHero(s: TrazoState, h: Hero, dt: number): void {
+  if (!h.alive) {
+    if (h.lives > 0 && s.time >= h.respawnAt) {
+      const i = [...s.heroes.keys()].indexOf(h.id);
+      const spot = heroSpot(s, i);
+      Object.assign(h, newBody(h.id, 0, spot.x, spot.y));
+      h.alive = true;
+      h.invulnerableUntil = s.time + CONFIG.invulnerable;
+      s.events.push({ type: 'heroBack', id: h.id });
+    }
+    return;
+  }
+  const dir = (h.held.has('right') ? 1 : 0) - (h.held.has('left') ? 1 : 0);
+  h.walkFor = dir ? h.walkFor + dt : 0;
+  const top = h.walkFor > CONFIG.runAfter ? CONFIG.run : CONFIG.walk;
+  const accel = h.ground ? CONFIG.accel : CONFIG.airAccel;
+  const want = dir * top;
+  h.vx += clampAbs(want - h.vx, accel * dt);
+  if (dir) h.face = dir > 0 ? 1 : -1;
+  // Salto variable: soltar antes corta la subida.
+  if (!h.held.has('up') && h.vy < -CONFIG.jumpCut) h.vy = -CONFIG.jumpCut;
+  moveBody(s, h, dt);
+  heroStrikes(s, h);
+  // Recoger armas del piso (se cambia sola; la vieja queda tirada).
+  if (s.time >= h.pickupLockUntil) {
+    const feet = toProj(s.planes[h.plane]!, h.x, h.y);
+    const drop = s.drops.find((d) => s.time - d.born > 0.4 && dist(toProj(s.planes[d.plane]!, d.x, d.y), feet) < 46);
+    if (drop) {
+      const old = h.weapon;
+      h.weapon = drop.weapon;
+      drop.weapon = old;
+      drop.born = s.time;
+      h.pickupLockUntil = s.time + 0.8;
+      s.events.push({ type: 'pickup', id: h.id, weapon: h.weapon });
+    }
+  }
+}
+
+const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
+
+/** El golpe del héroe (espada, lanza, maza): pega a las sombras frente a él, medido en la imagen. */
+function heroStrikes(s: TrazoState, h: Hero): void {
+  const spec = WEAPON_SPEC[h.weapon];
+  const t = s.time - h.attackAt;
+  if (h.weapon === 'arco' || t < spec.hitFrom || t > spec.hitTo) return;
+  const plane = s.planes[h.plane]!;
+  const hip = toProj(plane, h.x, h.y - CONFIG.bodyHeight * 0.55);
+  // Hacia dónde es "adelante" en la imagen (la cara puede estar girada).
+  const ahead = toProj(plane, h.x + h.face * 10, h.y - CONFIG.bodyHeight * 0.55);
+  const fx = (ahead.x - hip.x) / 10;
+  const fy = (ahead.y - hip.y) / 10;
+  const fl = Math.hypot(fx, fy) || 1;
+  let hits = 0;
+  const foes = [...s.foes.values()].filter((f) => s.time >= f.readyAt && !h.hitIds.has(f.id));
+  foes.sort((a, b) => dist(projAt(s, a, 0.5), hip) - dist(projAt(s, b, 0.5), hip));
+  for (const f of foes) {
+    if (hits >= spec.pierce) break;
+    const c = projAt(s, f, 0.5);
+    const dx = c.x - hip.x;
+    const dy = c.y - hip.y;
+    const along = (dx * fx + dy * fy) / fl;
+    const across = Math.abs(dx * fy - dy * fx) / fl;
+    if (along < -18 || along > spec.reach + 20 * f.scale || across > 60 * f.scale) continue;
+    h.hitIds.add(f.id);
+    hits++;
+    damageFoe(s, f, spec.damage + (h.weapon === 'espada' && h.combo === 2 ? 1 : 0), h, spec.knockback, spec.stun);
+  }
+}
+
+function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: number, stun: number): void {
+  f.hp -= damage;
+  s.events.push({ type: 'hit', plane: f.plane, x: f.x, y: f.y - CONFIG.bodyHeight * f.scale * 0.55, foe: true });
+  // Empuje en la dirección en que mira el héroe, llevado a la superficie del enemigo.
+  const fp = s.planes[f.plane]!;
+  const hp = s.planes[by.plane]!;
+  const a = toProj(hp, by.x, by.y);
+  const b = toProj(hp, by.x + by.face * 10, by.y);
+  const pa = fromProj(fp, a);
+  const pb = fromProj(fp, b);
+  const kx = Math.sign(pb.x - pa.x) || by.face;
+  f.vx = (kx * knockback) / f.scale;
+  f.vy = -knockback * 0.35;
+  f.ground = false;
+  f.windupAt = -1;
+  f.stunUntil = s.time + stun;
+  if (f.hp > 0) return;
+  s.foes.delete(f.id);
+  by.kills++;
+  by.score += FOE_SPEC[f.kind].points;
+  s.events.push({ type: 'kill', id: f.id, kind: f.kind, plane: f.plane, x: f.x, y: f.y, vx: f.vx, face: f.face, by: by.id });
+  if (random(s) < CONFIG.dropChance) {
+    const weapon = WEAPONS[1 + Math.floor(random(s) * 3)]!;
+    s.drops.push({ id: ++s.seq, plane: f.plane, x: f.x, y: f.y - 20, vy: -200, weapon, born: s.time });
+  }
+}
+
+function hurtHero(s: TrazoState, h: Hero, fromX: number): void {
+  if (!h.alive || s.time < h.invulnerableUntil) return;
+  h.alive = false;
+  h.lives--;
+  h.respawnAt = s.time + CONFIG.respawn;
+  h.held.clear();
+  s.events.push({ type: 'hit', plane: h.plane, x: h.x, y: h.y - CONFIG.bodyHeight * 0.55, foe: false });
+  s.events.push({ type: 'heroDown', id: h.id, plane: h.plane, x: h.x, y: h.y, vx: h.x >= fromX ? 300 : -300, face: h.face });
+}
+
+/** Héroe vivo más cercano en la imagen del proyector. */
+function nearestHero(s: TrazoState, from: Point): Hero | null {
+  let best: Hero | null = null;
+  let bestD = Infinity;
+  for (const h of s.heroes.values()) {
+    if (!h.alive) continue;
+    const d = dist(projAt(s, h, 0.5), from);
+    if (d < bestD) {
+      bestD = d;
+      best = h;
+    }
+  }
+  return best;
+}
+
+function stepFoe(s: TrazoState, f: Foe, dt: number): void {
+  const spec = FOE_SPEC[f.kind];
+  const plane = s.planes[f.plane]!;
+  if (s.time < f.readyAt) return;
+  const me = projAt(s, f, 0.5);
+  const target = nearestHero(s, me);
+  let dir = 0;
+  if (target && s.time >= f.stunUntil) {
+    const them = projAt(s, target, 0.5);
+    // "Adelante" de esta superficie en la imagen: hacia dónde avanza x.
+    const right = toProj(plane, f.x + 10, f.y);
+    const here = toProj(plane, f.x, f.y);
+    const xSign = Math.sign(right.x - here.x) || 1;
+    const dxImg = them.x - me.x;
+    const sameish = target.plane === f.plane;
+    const gap = sameish ? Math.abs(target.x - f.x) : Math.abs(dxImg);
+    const towards = (sameish ? Math.sign(target.x - f.x) : Math.sign(dxImg) * xSign) || 1;
+    if (f.kind === 'arquera') {
+      // Se queda a distancia y dispara.
+      if (gap < 260) dir = -towards;
+      else if (gap > 560) dir = towards;
+      f.face = towards > 0 ? 1 : -1;
+      if (f.windupAt < 0 && s.time >= f.restUntil && gap < 900) f.windupAt = s.time;
+      if (f.windupAt >= 0 && s.time - f.windupAt >= spec.windup) {
+        f.windupAt = -1;
+        f.restUntil = s.time + spec.rest;
+        const speed = 620;
+        s.arrows.push({
+          id: ++s.seq,
+          plane: f.plane,
+          x: f.x + f.face * 20,
+          y: f.y - CONFIG.bodyHeight * 0.62 * f.scale,
+          vx: f.face * speed,
+          vy: -Math.min(420, gap * 0.35),
+          foe: true,
+          owner: f.id,
+          born: s.time,
+          lastPlane: -1,
+          lastPlaneUntil: 0,
+        });
+      }
+    } else if (f.windupAt >= 0) {
+      // Golpe preparado: se suelta pase lo que pase (se ve venir).
+      if (s.time - f.windupAt >= spec.windup) {
+        f.windupAt = -1;
+        f.restUntil = s.time + spec.rest;
+        for (const h of s.heroes.values()) {
+          if (!h.alive) continue;
+          const c = projAt(s, h, 0.5);
+          const ahead = c.x - me.x;
+          if (Math.abs(c.y - me.y) < 70 * f.scale && ahead * f.face * xSign > -20 && Math.abs(ahead) < spec.reach + 30) hurtHero(s, h, f.x);
+        }
+      }
+    } else {
+      const close = gap < spec.reach && Math.abs(them.y - me.y) < 70 * f.scale;
+      if (close && s.time >= f.restUntil) {
+        f.windupAt = s.time;
+        f.face = towards > 0 ? 1 : -1;
+      } else if (!close || gap > spec.reach * 0.6) {
+        dir = towards;
+      }
+      // Saltar si el héroe está más arriba o si está atascado; bajar de la plataforma si está abajo.
+      if (f.ground && s.time >= f.nextJumpAt && (them.y < me.y - 120 || f.stuckFor > 0.6)) {
+        f.vy = -CONFIG.jump * 0.95;
+        f.ground = false;
+        f.nextJumpAt = s.time + 1.2 + random(s) * 0.8;
+        f.stuckFor = 0;
+      }
+      if (f.ground && f.ledge >= 0 && them.y > me.y + 120) f.dropUntil = s.time + 0.25;
+    }
+  }
+  const accel = f.ground ? CONFIG.accel * 0.7 : CONFIG.airAccel * 0.6;
+  if (s.time >= f.stunUntil) f.vx += clampAbs(dir * spec.speed - f.vx, accel * dt);
+  if (dir) f.face = dir > 0 ? 1 : -1;
+  f.stuckFor = dir && Math.abs(f.x - f.lastX) < spec.speed * dt * 0.2 ? f.stuckFor + dt : 0;
+  f.lastX = f.x;
+  moveBody(s, f, dt);
+}
+
+function stepArrows(s: TrazoState, dt: number): void {
+  s.arrows = s.arrows.filter((a) => {
+    a.vy += CONFIG.gravity * 0.25 * dt;
+    a.x += a.vx * dt;
+    a.y += a.vy * dt;
+    const plane = s.planes[a.plane]!;
+    const tip = toProj(plane, a.x, a.y);
+    // Las flechas pasan de superficie igual que los cuerpos.
+    if (a.x < 0 || a.x > plane.w || a.y < 0 || (a.plane === 0 && planeAt(s.planes, tip, 0) > 0)) {
+      const target = a.plane === 0 ? planeAt(s.planes, tip, 0) : planeAt(s.planes, tip, a.plane, 1);
+      if (target < 0 || (target === a.lastPlane && s.time < a.lastPlaneUntil)) {
+        if (a.plane !== 0 || a.x < 0 || a.x > plane.w || a.y < -plane.h) return false;
+      } else {
+        const ahead = toProj(plane, a.x + a.vx / 120, a.y + a.vy / 120);
+        const to = s.planes[target]!;
+        const p = fromProj(to, tip);
+        const q = fromProj(to, ahead);
+        a.lastPlane = a.plane;
+        a.lastPlaneUntil = s.time + CONFIG.transferCooldown;
+        a.plane = target;
+        a.x = p.x;
+        a.y = p.y;
+        a.vx = (q.x - p.x) * 120;
+        a.vy = (q.y - p.y) * 120;
+      }
+    }
+    if (a.y >= s.planes[a.plane]!.h || s.time - a.born > 3) return false;
+    const at = toProj(s.planes[a.plane]!, a.x, a.y);
+    if (a.foe) {
+      for (const h of s.heroes.values()) {
+        if (!h.alive) continue;
+        const c = projAt(s, h, 0.5);
+        if (Math.abs(c.x - at.x) < 22 && Math.abs(c.y - at.y) < CONFIG.bodyHeight * 0.55) {
+          hurtHero(s, h, a.x - a.vx);
+          return false;
+        }
+      }
+    } else {
+      const owner = s.heroes.get(a.owner);
+      for (const f of s.foes.values()) {
+        if (s.time < f.readyAt) continue;
+        const c = projAt(s, f, 0.5);
+        if (Math.abs(c.x - at.x) < 24 * f.scale && Math.abs(c.y - at.y) < CONFIG.bodyHeight * 0.55 * f.scale) {
+          if (owner) damageFoe(s, f, WEAPON_SPEC.arco.damage, owner, WEAPON_SPEC.arco.knockback, WEAPON_SPEC.arco.stun);
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+}
+
+function stepDrops(s: TrazoState, dt: number): void {
+  s.drops = s.drops.filter((d) => {
+    const plane = s.planes[d.plane]!;
+    d.vy = Math.min(d.vy + CONFIG.gravity * dt, 1500);
+    let y = d.y + d.vy * dt;
+    for (const l of plane.ledges) {
+      const ly = ledgeY(l, d.x);
+      if (ly !== null && d.y <= ly + 2 && y >= ly) {
+        y = ly;
+        d.vy = 0;
+      }
+    }
+    if (y >= plane.h) {
+      y = plane.h;
+      d.vy = 0;
+    }
+    d.y = y;
+    return s.time - d.born < CONFIG.dropLife;
+  });
+}
+
+/** Tabla final: héroes por puntos. */
+export function standings(s: TrazoState): { id: string; name: string; score: number; kills: number; lives: number }[] {
+  return [...s.heroes.values()]
+    .map((h) => ({ id: h.id, name: h.name, score: h.score, kills: h.kills, lives: Math.max(0, h.lives) }))
+    .sort((a, b) => b.score - a.score);
+}

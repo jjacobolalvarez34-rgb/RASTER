@@ -61,6 +61,14 @@ const ESTELA: CatalogItem = {
   min: 1,
 };
 
+const TRAZO: CatalogItem = {
+  id: 'trazo',
+  name: 'TRAZO',
+  players: '1 a 4 jugadores',
+  blurb: 'Un stickman con armas contra sombras. Camina por la pared y por las caras de una caja.',
+  min: 1,
+};
+
 /** Teclado: dos jugadores en el mismo teclado (flechas + Enter, y WASD + Espacio). */
 const KEY_ACTIONS: Record<string, [slot: 0 | 1, action: Action]> = {
   ArrowUp: [0, 'up'],
@@ -340,6 +348,7 @@ export class Modes {
   private catalog(): CatalogItem[] {
     return [
       ESTELA,
+      TRAZO,
       ...this.guests.map((g) => ({
         id: g.id,
         name: g.name,
@@ -395,6 +404,7 @@ export class Modes {
       return;
     }
     if (item.id === 'estela') this.startEstela();
+    else if (item.id === 'trazo') sock.emit('screen:start', 'trazo');
     else sock.emit('screen:guest', item.id);
   }
 
@@ -413,6 +423,12 @@ export class Modes {
   /** Empezar (o repetir) Estela, con bots si hay una sola persona. */
   private startEstela(): void {
     this.opts.socket()?.emit('screen:start', 'estela', { bots: this.soloBots() });
+  }
+
+  /** Otra partida del juego que se acaba de jugar (Estela o TRAZO). */
+  private replay(): void {
+    if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo');
+    else this.startEstela();
   }
 
   /** Volver al catálogo; si la conexión se cortó, se pide apenas vuelva. */
@@ -508,12 +524,12 @@ export class Modes {
       return;
     }
     if (button === 'start') {
-      if (pressed && this.estelaOver) this.startEstela();
+      if (pressed && this.estelaOver) this.replay();
       return;
     }
     if (button === 'b') return;
     if (this.roomMode === 'invitado') this.opts.guestKey(button, pressed);
-    else if (pressed && button === 'a' && this.estelaOver) this.startEstela();
+    else if (pressed && button === 'a' && this.estelaOver) this.replay();
     else this.pads.get(pad)?.input(button, pressed);
   }
 
@@ -559,7 +575,7 @@ export class Modes {
       e.preventDefault();
       return;
     }
-    if (this.roomMode === 'estela') {
+    if (this.roomMode === 'estela' || this.roomMode === 'trazo') {
       if (pressed && e.code === 'Escape') {
         this.backToCatalog();
         return;
@@ -567,7 +583,7 @@ export class Modes {
       if (!action) return;
       e.preventDefault();
       if (pressed && action === 'a' && this.estelaOver) {
-        this.startEstela();
+        this.replay();
         return;
       }
       if (this.roomCode) this.keyboard[slot].join(this.roomCode);

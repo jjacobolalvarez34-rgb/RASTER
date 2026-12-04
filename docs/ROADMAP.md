@@ -98,7 +98,7 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 - [hecho] Computador (Windows): app de escritorio (`apps/desktop`, Electron). Arranca el servidor adentro y abre la pantalla a pantalla completa; con proyector como segundo monitor, la pantalla va al proyector y el panel del operador queda en la laptop. Ejecutables en `dist/desktop/` (portable e instalador).
 - [construida, falta probar en un aparato] Android (proyector Android, Android TV, TV box, o celular conectado a un televisor): app Kotlin (`apps/android`) que corre el mismo servidor con nodejs-mobile y muestra la pantalla; con televisor conectado, la pared sale allá y el celular queda como panel. APK en `dist/android/`.
 - [pendiente] Versión web (nube) para jugar sin instalar nada.
-- Segundo y tercer juego.
+- Segundo y tercer juego. (TRAZO, el segundo, hecho el 2026-12-04: `docs/juegos/TRAZO.md`.)
 
 **Prueba de cierre:** instalar RASTER en un computador y en un aparato Android sin ayuda, sin internet, y jugar una partida con 4 celulares.
 

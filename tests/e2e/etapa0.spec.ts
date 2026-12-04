@@ -686,6 +686,64 @@ test('modo solitario: una persona con el teclado juega Estela contra dos bots', 
   await ctx.close();
 });
 
+test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras; Esc vuelve', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  type Dbg = { frames: number; planes: number; heroes: { plane: number; x: number }[]; foes: number; phase: string };
+  const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
+  // Flecha derecha: el teclado entra y pasa a TRAZO (segundo del catálogo).
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await dbg()).frames, { timeout: 8000 }).toBeGreaterThan(0);
+  // El escenario normal se esconde; se ve un lienzo por superficie.
+  await expect(page.locator('.trazo-plane').first()).toBeVisible();
+  expect(await page.locator('.trazo-plane').count()).toBe((await dbg()).planes);
+  const x0 = (await dbg()).heroes[0]!.x;
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('ArrowRight');
+  await expect.poll(async () => (await dbg()).heroes[0]!.x !== x0).toBe(true);
+  // Tras la presentación empieza la oleada 1 y salen sombras.
+  await expect.poll(async () => (await dbg()).foes, { timeout: 10_000 }).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.trazo')).toBeHidden();
+  await expect(page.locator('.game-card.is-sel')).toBeVisible();
+  await ctx.close();
+});
+
+test('TRAZO desde el panel: el celular muestra Saltar, Bajar y Atacar y mueve a su stickman', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const pad = await openController(browser, code, 'Mesa 1');
+
+  await op.getByTestId('op-trazo').click();
+  await expect(op.getByTestId('op-title')).toHaveText(/Presentación|Oleada/);
+  await expect(pad.getByRole('button', { name: 'Atacar' })).toBeVisible();
+  await expect(pad.getByRole('button', { name: 'Saltar' })).toBeVisible();
+  await expect(pad.getByRole('button', { name: 'Bajar' })).toBeVisible();
+
+  type Dbg = { frames: number; heroes: { x: number }[] };
+  const hx = () => screen.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo.heroes[0]?.x ?? -1);
+  await expect.poll(hx).toBeGreaterThan(0);
+  const x0 = await hx();
+  await pad.keyboard.down('ArrowRight');
+  await screen.waitForTimeout(600);
+  await pad.keyboard.up('ArrowRight');
+  await expect.poll(async () => (await hx()) > x0 + 50).toBe(true);
+
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await expect(screen.locator('.trazo')).toBeHidden();
+  await expect(pad.getByRole('button', { name: 'Atacar' })).toBeHidden();
+});
+
 test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es impulso)', async ({ browser }) => {
   test.setTimeout(90_000);
   const { page: screen, code } = await openScreen(browser);

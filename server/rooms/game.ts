@@ -18,6 +18,7 @@ import {
 } from '@raster/games/estela';
 import { lookAt, TEAM_COLOR_NAME, type Action, type EstelaEventView, type EstelaFrame, type Look, type PlayerStatus } from '@raster/shared';
 import type { Room } from './room.ts';
+import { trazoStatus } from './trazo.ts';
 
 export interface GameSession {
   state: EstelaState;
@@ -172,6 +173,7 @@ export function statusFor(room: Room, playerId: string): PlayerStatus {
       ...(game.gestures ? { gestures: true } : {}),
     };
   }
+  if (room.mode === 'trazo' && room.trazo) return trazoStatus(room.trazo, room, playerId);
   const session = room.game;
   if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', paused: false, buttons: LOBBY_BUTTONS };
   const line = session.state.lines.get(playerId);

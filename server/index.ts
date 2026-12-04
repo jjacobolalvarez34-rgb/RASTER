@@ -24,6 +24,17 @@ import { RoomRegistry } from './rooms/registry.ts';
 import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step, type Room } from './rooms/room.ts';
 import { buildFrame, buzzesFor, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
 import { standings } from '@raster/games/estela';
+import {
+  buildTrazoFrame,
+  endTrazo,
+  startTrazo,
+  stepTrazo,
+  TRAZO_BUTTONS,
+  trazoBuzzes,
+  trazoGameInput,
+  trazoOver,
+  trazoResults,
+} from './rooms/trazo.ts';
 import { startLoop } from './loop/loop.ts';
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
@@ -157,6 +168,7 @@ function leaveCurrentRole(socket: RasterSocket): void {
         disconnectPlayer(room, playerId, Date.now());
         // En partida, su línea sigue derecho (nadie queda girando solo).
         if (room.game) for (const a of ['left', 'right'] as const) gameInput(room.game, playerId, a, false);
+        if (room.trazo) for (const a of TRAZO_BUTTONS) trazoGameInput(room.trazo, playerId, a, false);
       }
     }
   }
@@ -166,7 +178,9 @@ function leaveCurrentRole(socket: RasterSocket): void {
 /** Lanza un juego invitado en la sala (desde el panel o, en modo consola, desde la pantalla). */
 function launchGuest(room: Room, game: GuestGame): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
+  if (room.trazo && !trazoOver(room.trazo)) return;
   if (room.game) endGame(room);
+  if (room.trazo) endTrazo(room);
 
     const players = [...room.players.values()]
       .filter((p) => p.connected)
@@ -244,6 +258,10 @@ io.on('connection', (socket: RasterSocket) => {
       if (slot >= 0) io.to(screenChannel(room.code)).emit('guest:input', { slot, action: msg.action, pressed: msg.pressed });
       return;
     }
+    if (room.trazo) {
+      if (room.players.get(playerId)?.connected) trazoGameInput(room.trazo, playerId, msg.action, msg.pressed);
+      return;
+    }
     if (room.game) {
       // En partida las intenciones van al juego (Estela: mantener izquierda/derecha).
       if (room.players.get(playerId)?.connected) gameInput(room.game, playerId, msg.action, msg.pressed);
@@ -258,6 +276,7 @@ io.on('connection', (socket: RasterSocket) => {
     const room = screenRoom(socket);
     const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
     if (room && game === 'estela') startGame(room, bots);
+    if (room && game === 'trazo') startTrazoGame(room);
   });
 
   socket.on('screen:lobby', () => {
@@ -292,13 +311,15 @@ io.on('connection', (socket: RasterSocket) => {
     // Con una sola persona en la sala, el panel la pone a jugar contra dos bots.
     const people = room ? [...room.players.values()].filter((p) => p.connected).length : 0;
     if (room && req.game === 'estela') startGame(room, people === 1 ? 2 : 0);
+    if (room && req.game === 'trazo') startTrazoGame(room);
   });
   socket.on('operator:pause', (req) => {
     const room = operatorRoom(req?.room);
-    if (!room?.game || typeof req.paused !== 'boolean') return;
+    if ((!room?.game && !room?.trazo) || typeof req.paused !== 'boolean') return;
     room.paused = req.paused;
     sendStatusAll(room);
     sendGame(room);
+    sendTrazo(room);
   });
   socket.on('operator:lobby', (req) => {
     const room = operatorRoom(req?.room);
@@ -399,6 +420,10 @@ function startGame(room: Room, bots = 0): void {
     return;
   }
   if (room.game && room.game.state.phase !== 'matchOver') return; // ya hay una partida en curso
+  if (room.trazo) {
+    if (!trazoOver(room.trazo)) return;
+    endTrazo(room);
+  }
   const session = startEstela(room, Date.now() & 0x7fffffff, { bots });
   if (!session) return;
   const withBots = session.bots.size ? ` (${session.bots.size} bots)` : '';
@@ -406,7 +431,28 @@ function startGame(room: Room, bots = 0): void {
   sendStatusAll(room);
 }
 
+/** Empieza TRAZO sobre las superficies calibradas del lugar (D-021). */
+function startTrazoGame(room: Room): void {
+  if (room.game && room.game.state.phase !== 'matchOver') return;
+  if (room.trazo && !trazoOver(room.trazo)) return;
+  if (room.tournament) return; // el torneo es de Estela
+  if (room.game) endGame(room);
+  if (room.guest) {
+    room.guest = null;
+    room.mode = 'lobby';
+  }
+  const session = startTrazo(room, Date.now() & 0x7fffffff, calibration.get());
+  if (!session) return;
+  console.log(`Empieza TRAZO en la sala ${room.code} con ${session.ids.length} jugadores y ${session.state.planes.length} superficies`);
+  sendStatusAll(room);
+}
+
 function toLobby(room: Room): void {
+  if (room.trazo) {
+    endTrazo(room);
+    sendStatusAll(room);
+    return;
+  }
   if (room.guest) {
     room.guest = null;
     room.mode = 'lobby';
@@ -432,6 +478,14 @@ function operatorState(): OperatorState {
       paused: room.paused,
       tournament: room.tournament ? tournamentView(room.tournament) : null,
       guest: room.guest?.game.name ?? null,
+      trazo: room.trazo
+        ? {
+            phase: room.trazo.state.phase,
+            wave: room.trazo.state.wave,
+            waves: 10,
+            heroes: [...room.trazo.state.heroes.values()].map((h) => ({ id: h.id, score: h.score, lives: Math.max(0, h.lives), alive: h.alive })),
+          }
+        : null,
       players: [...room.players.values()]
         .sort((a, b) => a.lookIndex - b.lookIndex)
         .map((p) => ({ id: p.id, name: p.name, look: p.look, connected: p.connected })),
@@ -487,6 +541,29 @@ function sendGame(room: Room): void {
   sendStatusAll(room);
 }
 
+/** Foto de TRAZO a la pantalla + vibraciones; al terminar, anota en la tabla y vuelve a la sala. */
+function sendTrazo(room: Room): void {
+  const session = room.trazo;
+  if (!session) return;
+  const frame = buildTrazoFrame(session, room);
+  if (registry.hasScreen(room.code)) io.to(screenChannel(room.code)).emit('trazo:frame', frame);
+  if (!frame.events.length) return;
+  for (const { id, pattern } of trazoBuzzes(frame.events, session.ids)) toPlayer(id)?.emit('player:buzz', pattern);
+  if (frame.events.some((e) => e.type === 'won' || e.type === 'lost')) {
+    // Tabla de la noche: una sombra = 1 punto (así se compara con Estela); ganar = partida ganada.
+    const results = trazoResults(session).flatMap((r) => {
+      const player = room.players.get(r.id);
+      return player ? [{ name: player.name, look: player.look, roundWins: 0, points: Math.round(r.points / 100), won: r.won }] : [];
+    });
+    night.record(results);
+    io.to(SCREENS).emit('night:table', night.table(5));
+    setTimeout(() => {
+      if (room.trazo === session) toLobby(room);
+    }, 10_000);
+  }
+  if (frame.events.some((e) => e.type === 'heroDown' || e.type === 'heroBack' || e.type === 'won' || e.type === 'lost')) sendStatusAll(room);
+}
+
 /** Anota en la tabla de la noche el resultado de la partida que acaba de terminar. */
 function recordMatch(room: Room): void {
   const session = room.game;
@@ -512,12 +589,14 @@ const loop = startLoop(
     for (const room of registry.rooms()) {
       step(room, dt, now);
       if (room.game && !room.paused) stepGame(room.game, dt);
+      if (room.trazo && !room.paused) stepTrazo(room.trazo, dt);
     }
   },
   (now) => {
     for (const room of registry.rooms()) {
       if (room.dirty) sendSnapshot(room, now);
       sendGame(room);
+      sendTrazo(room);
     }
   },
 );

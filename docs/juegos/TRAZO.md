@@ -89,3 +89,15 @@ Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se ca
 - Sonidos y música.
 - Más armas (hacha, bumerán) y enemigos (voladores que cruzan entre superficies por el aire).
 - Plataformas propias por lugar (dibujarlas en la calibración).
+
+## Cómo quedó (2026-12-04)
+
+- Lógica en `packages/games/trazo/` (`geometry.ts`: superficies desde la calibración; `logic.ts`: física, pasos entre superficies, combate, oleadas). Pura y determinista, con 18 pruebas.
+- Servidor: `server/rooms/trazo.ts`. Se empieza desde el catálogo de la consola (TRAZO, segundo juego) o desde el panel del operador ("Jugar TRAZO"). No entra al torneo (el torneo es de Estela).
+- Pantalla: `apps/screen/scenes/trazo.ts`, un lienzo 2D por superficie deformado con `matrix3d`; los destellos de paso van en una capa sin deformar.
+- Tamaño: la unidad del juego es 1,3 píxeles de una imagen de 1920×1080 (`UNIT`), así el stickman mide algo más de un décimo del alto de la pared.
+- Las sombras son **ámbar y huecas, con cuernos** (no rojas): el rojo es el color de la primera mesa, y así se distinguen por forma y por color.
+- Vidas: 3, y +1 cada 3 oleadas superadas (máximo 5). Con una caja que llega más abajo que la pared (lo normal: está delante, en el piso), al salir de la caja por un costado se vuelve al piso de la pared.
+- Cuando un stickman está en una cara cerca del borde, también se dibuja en la superficie de al lado, para que no se corte al cruzar. Lo que camina por la pared detrás de la caja queda tapado por la caja.
+- Tabla de la noche: cada sombra cuenta 1 punto (como un punto de Estela) y ganar las 10 oleadas cuenta como partida ganada.
+- Pendiente: sonidos; probar con proyector sobre una caja real.

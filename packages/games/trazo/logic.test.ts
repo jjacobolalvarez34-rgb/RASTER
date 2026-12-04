@@ -1,0 +1,299 @@
+import { describe, expect, it } from 'vitest';
+import type { NormQuad } from '@raster/shared';
+import { buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
+import { CONFIG, createState, onInput, standings, tick, waveFoes, type Foe, type TrazoState } from './logic.ts';
+
+const DT = 1 / 60;
+const run = (s: TrazoState, seconds: number, each?: () => void) => {
+  for (let i = 0; i < Math.round(seconds / DT); i++) {
+    each?.();
+    tick(s, DT);
+  }
+};
+/** Rectángulo en coordenadas normalizadas (0–1). */
+const rect = (x1: number, y1: number, x2: number, y2: number): NormQuad => [
+  { x: x1, y: y1 },
+  { x: x2, y: y1 },
+  { x: x2, y: y2 },
+  { x: x1, y: y2 },
+];
+// Una caja frente a la pared: frente (A) y costado en perspectiva (B), con la arista compartida.
+const FRONT = rect(0.42, 0.6, 0.57, 1.02);
+const SIDE: NormQuad = [FRONT[1], { x: 0.64, y: 0.55 }, { x: 0.64, y: 0.95 }, FRONT[2]];
+const box = () => buildPlanes(null, [
+  { name: 'Frente', corners: FRONT },
+  { name: 'Costado', corners: SIDE },
+]);
+
+/** Estado con un héroe, ya en la oleada 1 pero sin enemigos (para probar movimiento). */
+function quiet(planes = box()): TrazoState {
+  const s = createState(planes, [{ id: 'h', name: 'Ana' }], 7);
+  s.phase = 'rest';
+  // Descanso eterno: que no lleguen enemigos.
+  s.phaseAt = 1e9;
+  s.wave = 1;
+  return s;
+}
+
+describe('TRAZO: superficies', () => {
+  it('sin calibrar, la pared es toda la imagen con tres repisas', () => {
+    const [wall, ...rest] = buildPlanes(null, []);
+    expect(rest).toHaveLength(0);
+    expect(wall!.w).toBeCloseTo(PROJ_W);
+    expect(wall!.h).toBeCloseTo(PROJ_H);
+    expect(wall!.ledges).toHaveLength(3);
+    const p = toProj(wall!, PROJ_W / 2, PROJ_H / 2);
+    expect(p.x).toBeCloseTo(PROJ_W / 2);
+    expect(p.y).toBeCloseTo(PROJ_H / 2);
+  });
+
+  it('con una caja: el borde de arriba de cada cara es una plataforma de la pared', () => {
+    const planes = box();
+    expect(planes.map((p) => p.name)).toEqual(['Pared', 'Frente', 'Costado']);
+    const tops = planes[0]!.ledges.filter((l) => l.face >= 0);
+    expect(tops.map((l) => l.face).sort()).toEqual([1, 2]);
+    // El costado está en perspectiva: su borde de arriba sube hacia la derecha.
+    const side = tops.find((l) => l.face === 2)!;
+    expect(side.y2).toBeLessThan(side.y1);
+    // Ninguna repisa suelta cae encima de la caja.
+    for (const l of planes[0]!.ledges.filter((x) => x.face < 0)) {
+      const mid = toProj(planes[0]!, (l.x1 + l.x2) / 2, l.y1);
+      expect(planeAt(planes, mid)).toBe(0);
+    }
+  });
+
+  it('las caras tapan a la pared: el punto del frente es del frente', () => {
+    const planes = box();
+    expect(planeAt(planes, { x: 0.5 * PROJ_W, y: 0.8 * PROJ_H })).toBe(1);
+    expect(planeAt(planes, { x: 0.6 * PROJ_W, y: 0.8 * PROJ_H })).toBe(2);
+    expect(planeAt(planes, { x: 0.2 * PROJ_W, y: 0.8 * PROJ_H })).toBe(0);
+    expect(insideQuad(planes[1]!.quad, { x: 0.3 * PROJ_W, y: 0.8 * PROJ_H })).toBe(false);
+  });
+});
+
+describe('TRAZO: caminar por las superficies', () => {
+  it('camina y salta en la pared sin salirse', () => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    const x0 = h.x;
+    onInput(s, 'h', 'right', true);
+    run(s, 1);
+    expect(h.x).toBeGreaterThan(x0 + 250);
+    expect(h.ground).toBe(true);
+    onInput(s, 'h', 'up', true);
+    run(s, 0.2);
+    expect(h.y).toBeLessThan(s.planes[0]!.h - 100);
+    run(s, 1.5);
+    expect(h.ground).toBe(true);
+    onInput(s, 'h', 'right', true);
+    run(s, 6);
+    expect(h.x).toBeLessThanOrEqual(s.planes[0]!.w);
+  });
+
+  it('de la pared entra al frente de la caja sin que su punto en la imagen salte', () => {
+    const s = quiet();
+    const h = s.heroes.get('h')!;
+    onInput(s, 'h', 'right', true);
+    let jump = 0;
+    for (let i = 0; i < 600 && h.plane === 0; i++) {
+      const before = toProj(s.planes[h.plane]!, h.x, h.y);
+      tick(s, DT);
+      if (h.plane !== 0) {
+        const after = toProj(s.planes[h.plane]!, h.x, h.y);
+        jump = Math.hypot(after.x - before.x, after.y - before.y);
+      }
+    }
+    expect(h.plane).toBe(1);
+    // Lo que avanza en un cuadro (unos 7 px), no un salto.
+    expect(jump).toBeLessThan(20);
+  });
+
+  it('del frente pasa al costado por la arista compartida, y del costado vuelve a la pared', () => {
+    const s = quiet();
+    const h = s.heroes.get('h')!;
+    Object.assign(h, { plane: 1, x: 100, y: s.planes[1]!.h });
+    onInput(s, 'h', 'right', true);
+    const seen: number[] = [];
+    run(s, 4, () => {
+      if (seen[seen.length - 1] !== h.plane) seen.push(h.plane);
+    });
+    expect(seen.slice(0, 3)).toEqual([1, 2, 0]);
+  });
+
+  it('se para encima de la caja y con abajo entra en ella', () => {
+    const s = quiet();
+    const h = s.heroes.get('h')!;
+    const wall = s.planes[0]!;
+    const top = wall.ledges.find((l) => l.face === 1)!;
+    // Cae desde arriba sobre la tapa del frente.
+    Object.assign(h, { plane: 0, x: (top.x1 + top.x2) / 2, y: top.y1 - 100, vy: 0 });
+    run(s, 1);
+    expect(h.plane).toBe(0);
+    expect(h.ground).toBe(true);
+    expect(wall.ledges[h.ledge]!.face).toBe(1);
+    onInput(s, 'h', 'down', true);
+    run(s, 0.5);
+    expect(h.plane).toBe(1);
+    run(s, 1);
+    expect(h.plane).toBe(1);
+    expect(h.ground).toBe(true);
+  });
+
+  it('saltando desde el frente sale por arriba y cae parado sobre la caja', () => {
+    // Una caja baja: el frente mide menos que el salto, así que sale por arriba.
+    const s = quiet(buildPlanes(null, [{ name: 'Frente', corners: rect(0.42, 0.85, 0.57, 0.95) }]));
+    const h = s.heroes.get('h')!;
+    Object.assign(h, { plane: 1, x: s.planes[1]!.w / 2, y: s.planes[1]!.h });
+    run(s, 0.1);
+    onInput(s, 'h', 'up', true);
+    run(s, 1.5);
+    expect(h.plane).toBe(0);
+    expect(h.ground).toBe(true);
+    expect(s.planes[0]!.ledges[h.ledge]?.face).toBe(1);
+  });
+});
+
+describe('TRAZO: combate y oleadas', () => {
+  const foeNextTo = (s: TrazoState, kind: Foe['kind'] = 'sombra', gap = 50): Foe => {
+    const h = s.heroes.get('h')!;
+    s.queue = [kind];
+    s.phase = 'wave';
+    s.nextSpawnAt = 0;
+    tick(s, DT);
+    const f = [...s.foes.values()].at(-1)!;
+    Object.assign(f, { plane: h.plane, x: h.x + gap, y: h.y, readyAt: 0, face: -1 });
+    return f;
+  };
+
+  it('qué trae cada oleada', () => {
+    expect(waveFoes(1)).toEqual(['sombra', 'sombra', 'sombra']);
+    expect(waveFoes(3).filter((k) => k === 'bruto')).toHaveLength(1);
+    expect(waveFoes(3).filter((k) => k === 'arquera').length).toBeGreaterThan(0);
+    expect(waveFoes(9).filter((k) => k === 'bruto')).toHaveLength(2);
+    expect(waveFoes(10)).toHaveLength(21);
+  });
+
+  it('la espada tumba a una sombra de un golpe y suma 100', () => {
+    const s = quiet(buildPlanes(null, []));
+    const f = foeNextTo(s);
+    onInput(s, 'h', 'a', true);
+    run(s, 0.3);
+    expect(s.foes.has(f.id)).toBe(false);
+    expect(standings(s)[0]).toMatchObject({ id: 'h', score: 100, kills: 1 });
+  });
+
+  it('el bruto aguanta 4 golpes de espada', () => {
+    const s = quiet(buildPlanes(null, []));
+    const f = foeNextTo(s, 'bruto', 60);
+    f.restUntil = 1e9; // que no pegue mientras tanto
+    for (let i = 0; i < 3; i++) {
+      Object.assign(f, { x: s.heroes.get('h')!.x + 60, vx: 0, windupAt: -1 });
+      onInput(s, 'h', 'a', true);
+      run(s, 0.75);
+      onInput(s, 'h', 'a', false);
+    }
+    expect(s.foes.has(f.id)).toBe(true);
+    Object.assign(f, { x: s.heroes.get('h')!.x + 60, vx: 0 });
+    onInput(s, 'h', 'a', true);
+    run(s, 0.4);
+    expect(s.foes.has(f.id)).toBe(false);
+  });
+
+  it('una sombra que alcanza al héroe le quita una vida; vuelve a los 3 s y parpadea', () => {
+    const s = quiet(buildPlanes(null, []));
+    foeNextTo(s, 'sombra', 40);
+    const h = s.heroes.get('h')!;
+    run(s, 1);
+    expect(h.alive).toBe(false);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+    run(s, CONFIG.respawn);
+    expect(h.alive).toBe(true);
+    expect(h.invulnerableUntil).toBeGreaterThan(s.time);
+  });
+
+  it('sin vidas se pierde la partida', () => {
+    const s = quiet(buildPlanes(null, []));
+    s.heroes.get('h')!.lives = 1;
+    foeNextTo(s, 'sombra', 40);
+    run(s, 1.2);
+    expect(s.phase).toBe('lost');
+  });
+
+  it('la flecha del arco tumba a una sombra lejana', () => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    h.weapon = 'arco';
+    const f = foeNextTo(s, 'sombra', 500);
+    f.restUntil = 1e9;
+    f.readyAt = 0;
+    f.stunUntil = 1e9;
+    onInput(s, 'h', 'a', true);
+    run(s, 1);
+    expect(s.foes.has(f.id)).toBe(false);
+  });
+
+  it('recoge el arma del piso y deja la suya', () => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    s.drops.push({ id: 99, plane: 0, x: h.x + 10, y: h.y, vy: 0, weapon: 'maza', born: -1 });
+    run(s, 0.1);
+    expect(h.weapon).toBe('maza');
+    expect(s.drops[0]!.weapon).toBe('espada');
+  });
+
+  it('presentación → oleada 1; al acabar con todos, respiro y oleada 2', () => {
+    const s = createState(buildPlanes(null, []), [{ id: 'h', name: 'Ana' }], 3);
+    run(s, CONFIG.introSeconds + 0.1);
+    expect(s.phase).toBe('wave');
+    expect(s.wave).toBe(1);
+    // Tumbar a todas a medida que salen (el héroe es invencible para la prueba).
+    const h = s.heroes.get('h')!;
+    run(s, 4, () => {
+      h.invulnerableUntil = Infinity;
+      for (const f of s.foes.values()) f.hp = 0;
+      for (const f of [...s.foes.values()]) if (f.hp <= 0) s.foes.delete(f.id);
+    });
+    expect(s.phase).toBe('rest');
+    run(s, 4.1);
+    expect(s.wave).toBe(2);
+  });
+
+  it('es determinista: misma semilla y mismas intenciones, mismo resultado', () => {
+    const play = () => {
+      const s = createState(box(), [{ id: 'h', name: 'Ana' }, { id: 'k', name: 'Leo' }], 11);
+      let t = 0;
+      run(s, 20, () => {
+        t++;
+        if (t % 50 === 0) onInput(s, 'h', 'a', true);
+        if (t % 50 === 5) onInput(s, 'h', 'a', false);
+        if (t === 10) onInput(s, 'k', 'right', true);
+        if (t % 90 === 0) onInput(s, 'k', 'up', true);
+        if (t % 90 === 20) onInput(s, 'k', 'up', false);
+      });
+      return JSON.stringify({
+        heroes: [...s.heroes.values()].map((h) => [h.plane, h.x.toFixed(3), h.y.toFixed(3), h.lives, h.score]),
+        foes: [...s.foes.values()].map((f) => [f.kind, f.plane, f.x.toFixed(3)]),
+        wave: s.wave,
+      });
+    };
+    expect(play()).toBe(play());
+  });
+});
+
+describe('TRAZO: caja apoyada en el piso (más abajo que la pared)', () => {
+  it('de la pared entra al frente, pasa al costado y vuelve a la pared por el otro lado', () => {
+    const planes = buildPlanes(rect(0, 0, 1, 0.86), [
+      { name: 'Frente', corners: rect(0.4, 0.56, 0.55, 0.97) },
+      { name: 'Costado', corners: [{ x: 0.55, y: 0.56 }, { x: 0.63, y: 0.5 }, { x: 0.63, y: 0.9 }, { x: 0.55, y: 0.97 }] },
+    ]);
+    const s = quiet(planes);
+    const h = s.heroes.get('h')!;
+    onInput(s, 'h', 'right', true);
+    const seen: number[] = [];
+    run(s, 8, () => {
+      if (seen[seen.length - 1] !== h.plane) seen.push(h.plane);
+    });
+    expect(seen.slice(0, 4)).toEqual([0, 1, 2, 0]);
+    expect(h.ground).toBe(true);
+  });
+});

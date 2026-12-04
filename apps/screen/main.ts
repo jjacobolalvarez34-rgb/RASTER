@@ -19,6 +19,7 @@ import {
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
+import { TrazoScene } from './scenes/trazo.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
@@ -88,6 +89,9 @@ function fieldSize(): { w: number; h: number } {
 // ─── Arranque ───────────────────────────────────────────────────────────────
 const scene = new LobbyScene();
 let estela: EstelaScene | null = null;
+/** TRAZO dibuja fuera del escenario: un lienzo por superficie (D-021). */
+const trazo = new TrazoScene();
+(window as unknown as { __trazo: TrazoScene['debug'] }).__trazo = trazo.debug;
 let mode: RoomMode = 'lobby';
 const layoutEl = $('layout');
 const scoreboard = $('scoreboard');
@@ -232,7 +236,8 @@ function setMode(next: RoomMode): void {
   scoreboard.hidden = !game;
   message.hidden = !game;
   scene.setVisible(!game);
-  estela?.setVisible(game);
+  estela?.setVisible(game && mode !== 'trazo');
+  trazo.setVisible(mode === 'trazo');
   if (game) {
     setWaiting(false);
     fieldEmpty.hidden = true;
@@ -337,6 +342,12 @@ function connect(): void {
 
   // Juego invitado: cada botón del celular se vuelve la tecla que el juego espera.
   socket.on('guest:input', ({ action, pressed }) => sendGuestKey(action, pressed));
+
+  socket.on('trazo:frame', (frame) => {
+    setMode('trazo');
+    modes.estelaOver = frame.phase === 'won' || frame.phase === 'lost';
+    trazo.update(frame);
+  });
 
   socket.on('estela:frame', (frame) => {
     setMode('estela');

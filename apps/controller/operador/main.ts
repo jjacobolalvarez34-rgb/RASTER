@@ -151,7 +151,8 @@ function render(): void {
   const connected = room.players.filter((p) => p.connected).length;
   const name = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? '—';
   const game = room.game;
-  const inMatch = !!game && game.phase !== 'matchOver';
+  const tz = room.trazo ?? null;
+  const inMatch = (!!game && game.phase !== 'matchOver') || (!!tz && tz.phase !== 'won' && tz.phase !== 'lost');
 
   // Ahora
   const now = $('now');
@@ -164,6 +165,15 @@ function render(): void {
     eyebrow = 'Juego invitado';
     title = room.guest;
     sub = 'Los celulares controlan el juego en la pared';
+  } else if (tz) {
+    eyebrow = 'TRAZO';
+    const alive = tz.heroes.filter((h) => h.alive || h.lives > 0).length;
+    const pts = tz.heroes.reduce((a, h) => a + h.score, 0);
+    if (room.paused) [title, sub] = ['En pausa', `Oleada ${tz.wave} de ${tz.waves}`];
+    else if (tz.phase === 'intro') [title, sub] = ['Presentación', 'Empieza en unos segundos'];
+    else if (tz.phase === 'won') [title, sub] = ['¡Ganaron!', `${pts} puntos entre todos`];
+    else if (tz.phase === 'lost') [title, sub] = ['Cayeron', `Llegaron a la oleada ${tz.wave}`];
+    else [title, sub] = [`Oleada ${tz.wave} de ${tz.waves}`, `${alive} en pie · ${pts} puntos`];
   } else if (game) {
     eyebrow = 'Estela';
     const round = `Ronda ${game.round} de ${game.rounds}`;
@@ -208,7 +218,10 @@ function render(): void {
   pause.hidden = !inMatch;
   pause.textContent = room.paused ? 'Seguir' : 'Pausar';
   pause.classList.toggle('is-resume', room.paused);
-  $('act-lobby').hidden = !game && room.mode !== 'invitado';
+  $('act-lobby').hidden = !game && !tz && room.mode !== 'invitado';
+  const trazoBtn = $<HTMLButtonElement>('act-trazo');
+  trazoBtn.hidden = inMatch || !!t;
+  trazoBtn.disabled = connected < 1 || !room.hasScreen;
   renderGuests(room);
 
   // Marcador
@@ -286,6 +299,10 @@ $('act-play').addEventListener('click', () => {
   if (!selected) return;
   if (current()?.tournament) socket.emit('operator:tournament', { room: selected, action: 'play' });
   else socket.emit('operator:start', { room: selected, game: 'estela' });
+});
+
+$('act-trazo').addEventListener('click', () => {
+  if (selected) socket.emit('operator:start', { room: selected, game: 'trazo' });
 });
 
 $('tour-create').addEventListener('click', () => {

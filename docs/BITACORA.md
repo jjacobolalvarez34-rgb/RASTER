@@ -750,3 +750,29 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - TRAZO: lógica (superficies, pasos entre caras, combate, oleadas), servidor, escena de la pantalla y e2e.
 - **Pendiente del usuario:** prueba de cierre de la 3b con proyector (caja frente a una pared, ver "Cómo probarla" en el ROADMAP).
+
+## 2026-12-04 — TRAZO: el juego del stickman sobre pared y caja
+**Etapa:** pedidos del dueño (punto 5) y Etapa 6 (segundo juego)
+**Qué se hizo:**
+- **TRAZO** jugable de punta a punta (`docs/juegos/TRAZO.md`, "Cómo quedó"):
+  - Lógica pura en `packages/games/trazo/`: superficies desde la calibración (pared + caras), plataformas (el borde de arriba de cada cara es piso para quien está en la pared, más repisas sueltas), física de perfil por superficie y paso entre superficies sin que el punto en la imagen salte (pared → frente → costado → pared).
+  - Combate: espada (combo de 3), lanza, arco (las flechas también cruzan de superficie) y maza; armas que caen del 20 % de las sombras. Sombras, arqueras (desde la oleada 3) y brutos (cada 3 oleadas). 10 oleadas, 3 vidas (+1 cada 3 oleadas).
+  - Servidor: `server/rooms/trazo.ts` (partida, foto para la pantalla, vibraciones, tabla de la noche). Celular: Saltar, Bajar, Atacar y flechas.
+  - Pantalla: `apps/screen/scenes/trazo.ts`, un lienzo por superficie deformado con su homografía; stickmen vectoriales animados por código (caminar, correr, saltar, cortes con estela de luz), sombras ámbar huecas con cuernos, cuerpos que se desarman en líneas, chispas, destello al cruzar de superficie, marcador y carteles en la pared.
+  - Consola: TRAZO en el catálogo (segundo). Panel del operador: "Jugar TRAZO", con estado de la oleada, pausa y volver a la sala.
+- Calibración: el patrón de las caras ya no comparte clase con el de la pared (las e2e de calibración se confundían con varios patrones).
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (144; 18 de TRAZO en la lógica y 4 en el servidor) en verde.
+- e2e nuevas: "TRAZO con el teclado" y "TRAZO desde el panel" en verde; calibración, máscaras, caras, modos, solitario, gestos, torneo, operador e invitado en verde. "4 controles…" sigue fallando por tiempos (igual que antes de estos cambios).
+- Capturas (`.tmp/shots/trazo-*.png`): presentación, pelea (golpes, sombras que se desarman, 200 puntos), y con una caja calibrada en el piso el stickman pasa pared → frente → costado con su perspectiva.
+**Problemas o cosas raras:**
+- Con la caja más baja que la pared, al salir de la caja por un costado no había superficie bajo los pies: ahora se mira la cintura y se baja al piso de la pared.
+- El stickman se veía chico a 1920×1080: el mundo usa una unidad de 1,3 px.
+**Decisiones tomadas:**
+- Sombras ámbar y huecas (no rojas) para no confundirse con la mesa roja (TRAZO.md).
+- TRAZO no entra al torneo; en la tabla de la noche cada sombra vale 1 punto.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PULSO: triggers estilo Geometry Dash y mejor estructura y efectos de las letras.
+- TRAZO: sonidos.
+- Punto 6 de los pedidos: lo incompleto de fases anteriores.
+- **Pendiente del usuario:** probar TRAZO con el proyector sobre una caja frente a una pared: calibrar pared + 2 caras (C, N, arrastrar, Enter) y luego Jugar → TRAZO. Decir si el stickman se ve del tamaño correcto y si el paso entre caras se ve continuo.

@@ -137,6 +137,8 @@ export interface ServerToClientEvents {
   'room:closed': () => void;
   /** Foto de la partida de Estela, a la pantalla (una por despertar del bucle). */
   'estela:frame': (frame: EstelaFrame) => void;
+  /** Foto de TRAZO (60 por segundo mientras se juega). */
+  'trazo:frame': (frame: TrazoFrame) => void;
   /** Qué tiene que mostrar este celular: botones y si está vivo, fuera o esperando. */
   'player:status': (status: PlayerStatus) => void;
   /** Vibrar con este patrón (ms), ej. [40] al arrancar, [300] al chocar. */
@@ -155,7 +157,7 @@ export interface ServerToClientEvents {
 
 // ─── Partidas (Etapa 1: Estela) ─────────────────────────────────────────────
 
-export type GameId = 'estela';
+export type GameId = 'estela' | 'trazo';
 /** 'invitado': un juego web de otra persona, mostrado en la pantalla (D-016). */
 export type RoomMode = 'lobby' | GameId | 'invitado';
 
@@ -273,6 +275,13 @@ export interface OperatorRoom {
     /** Bots de la partida (modo solitario), para mostrar su nombre y color. */
     bots?: { id: string; name: string; look: Look }[];
   };
+  /** Solo si se juega TRAZO. */
+  trazo?: null | {
+    phase: TrazoPhase;
+    wave: number;
+    waves: number;
+    heroes: { id: string; score: number; lives: number; alive: boolean }[];
+  };
 }
 
 export interface OperatorState {
@@ -370,4 +379,89 @@ export interface GuestGame {
   buttons: GuestButton[];
   /** Control por gestos en el celular (tocar = A; deslizar = flechas). */
   gestures?: boolean;
+}
+
+// ─── TRAZO (docs/juegos/TRAZO.md) ───────────────────────────────────────────
+
+export type TrazoWeapon = 'espada' | 'lanza' | 'arco' | 'maza';
+export type TrazoFoeKind = 'sombra' | 'arquera' | 'bruto';
+export type TrazoPhase = 'intro' | 'wave' | 'rest' | 'won' | 'lost';
+
+/** Una superficie del juego: la pared o una cara (D-021). */
+export interface TrazoPlaneView {
+  name: string;
+  /** Esquinas normalizadas (0–1): x1, y1, x2, y2, x3, y3, x4, y4 (arriba-izq en sentido horario). */
+  quad: number[];
+  /** Tamaño en unidades del juego (≈ píxeles de una imagen de 1920×1080). */
+  w: number;
+  h: number;
+  /** Plataformas: x1, y1, x2, y2 de cada una, seguidas. */
+  ledges: number[];
+}
+
+export interface TrazoBodyView {
+  id: string;
+  plane: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  face: 1 | -1;
+  ground: boolean;
+}
+
+export interface TrazoHeroView extends TrazoBodyView {
+  name: string;
+  look: Look;
+  weapon: TrazoWeapon;
+  /** Segundos desde que atacó (-1 si hace mucho). */
+  atk: number;
+  combo: number;
+  lives: number;
+  score: number;
+  kills: number;
+  alive: boolean;
+  /** Parpadea: recién vuelto, no le pegan. */
+  inv: boolean;
+}
+
+export interface TrazoFoeView extends TrazoBodyView {
+  kind: TrazoFoeKind;
+  hp: number;
+  /** Preparando el golpe: 0 a 1 (-1 = no). */
+  windup: number;
+  /** Trazándose al aparecer: 0 a 1 (1 = listo). */
+  spawn: number;
+  scale: number;
+}
+
+export type TrazoEventView =
+  | { type: 'wave'; n: number }
+  | { type: 'swing'; id: string; weapon: TrazoWeapon }
+  | { type: 'hit'; plane: number; x: number; y: number; foe: boolean }
+  | { type: 'kill'; id: string; kind: TrazoFoeKind; plane: number; x: number; y: number; vx: number; face: 1 | -1; by: string }
+  | { type: 'heroDown'; id: string; plane: number; x: number; y: number; vx: number; face: 1 | -1 }
+  | { type: 'heroBack'; id: string }
+  | { type: 'transfer'; id: string; at: { x: number; y: number } }
+  | { type: 'pickup'; id: string; weapon: TrazoWeapon }
+  | { type: 'life'; id: string }
+  | { type: 'won' }
+  | { type: 'lost' };
+
+export interface TrazoFrame {
+  phase: TrazoPhase;
+  /** Segundos desde que empezó la fase. */
+  phaseTime: number;
+  time: number;
+  paused: boolean;
+  wave: number;
+  waves: number;
+  /** Tamaño de la imagen entera en unidades del juego (los eventos con punto "at" usan estas unidades). */
+  proj: { w: number; h: number };
+  planes: TrazoPlaneView[];
+  heroes: TrazoHeroView[];
+  foes: TrazoFoeView[];
+  arrows: { id: number; plane: number; x: number; y: number; vx: number; vy: number; foe: boolean }[];
+  drops: { id: number; plane: number; x: number; y: number; weapon: TrazoWeapon }[];
+  events: TrazoEventView[];
 }

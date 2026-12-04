@@ -202,7 +202,7 @@ export class OutputLayer {
     });
     while (this.facePatterns.length < this.state.faces.length) {
       const svg = buildPattern('');
-      svg.classList.add('calib-face-pattern');
+      svg.setAttribute('class', 'calib-face-pattern');
       this.facePatterns.push(svg);
       this.facesHost.append(svg);
     }
