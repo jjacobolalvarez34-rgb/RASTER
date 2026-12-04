@@ -1357,3 +1357,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - Rehacer la calibración como un editor claro, con mouse, táctil en el celular y mando. Superficies que son "pantalla" (planas o 3D) y superficies que son obstáculos. El texto de ayuda de abajo se ve feo.
 - Escribir un .md para que otro Claude haga la publicidad de RASTER: cómo está hoy y qué viene.
 - **Pendiente del usuario:** si quedó el bloque negro en el inicio: C, después Retroceso (quita la última máscara) o, en el panel del operador, "Borrar máscaras" / "Volver a cero".
+
+## 2026-12-04 — Start abre la pausa y PULSO con mando completo (gatillos)
+**Etapa:** producto mínimo
+**Qué se hizo:**
+- **Mando:** ahora se leen también Y, LB, RB, LT y RT; los gatillos cuentan desde la mitad del recorrido (`apps/screen/input/pads.ts`). En TRAZO, RB y RT también atacan.
+- **Menú de pausa** (`apps/screen/modes/pause.ts`): Start del mando o P del teclado, en Estela y TRAZO. Opciones: Seguir, Volver a empezar, Ajustar proyección, Catálogo de juegos y Salir al inicio. La partida se detiene de verdad (`screen:pause` en el servidor, igual que la pausa del panel). Al volver de "Ajustar proyección" reaparece el menú, con la partida todavía en pausa. Se maneja con mando (cruz + A; B o Start sigue), teclado o mouse.
+- **Juegos invitados con mando completo** (`docs/juegos/INVITADOS.md`): `raster.json` puede traer `pad` (qué tecla aprieta cada botón del mando) o `padEvents` (RASTER le pasa cada botón con el evento `raster-pad` y el juego usa su propia lógica). Select siempre vuelve al catálogo; Start es la pausa del juego si la define.
+- **PULSO** (rama `raster` de ballmusic, subida, y copiado a RASTER): usa `padEvents`. Distribución nueva: A o RT salta, B o RB impulso, LT o abajo cae, X onda, Y golpe, LB rebobina, Start pausa. En los menús B vuelve. En pantalla muestra los botones del mando.
+**Qué se probó y cómo salió:**
+- `pnpm test` 190/190, `pnpm lint` en verde, pruebas de PULSO 40/40.
+- e2e nueva con un mando simulado ("pausa con Start…"): Start pausa Estela y abre el menú, abajo mueve, B sigue, P y el mouse funcionan, y a PULSO le llegan RT, LB y Start tal cual (sin abrir la pausa de RASTER); Select vuelve al catálogo. La e2e de modos sigue pasando.
+**Problemas o cosas raras:**
+- Las e2e de máscaras y caras siguen fallando como antes (la segunda pantalla no recibe código de sala). Pendiente.
+**Decisiones tomadas:**
+- Ninguna nueva de arquitectura (el formato de `raster.json` queda en INVITADOS.md).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Editor de superficies y montajes (plan aprobado por el dueño: diseñarlo como se hace hoy).
+- **Pendiente del usuario:** probar con el mando de Xbox genérico: Start en Estela o TRAZO abre la pausa; en PULSO, RT salta y LT cae.

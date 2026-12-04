@@ -285,6 +285,15 @@ io.on('connection', (socket: RasterSocket) => {
     if (room) toLobby(room);
   });
 
+  socket.on('screen:pause', (paused) => {
+    const room = screenRoom(socket);
+    if ((!room?.game && !room?.trazo) || typeof paused !== 'boolean') return;
+    room.paused = paused;
+    sendStatusAll(room);
+    sendGame(room);
+    sendTrazo(room);
+  });
+
   socket.on('screen:guest', (id) => {
     const room = screenRoom(socket);
     const game = guests.find((g) => g.id === id);

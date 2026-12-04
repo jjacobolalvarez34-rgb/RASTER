@@ -14,12 +14,17 @@
 //   - Juegos invitados: el teclado y el mouse le llegan directo al juego; los mandos se
 //     traducen a las teclas del juego aquí mismo.
 //   - Volver al catálogo: Select del mando, Esc (en un juego invitado, mantener Esc).
+//   - Pausa: Start del mando o P del teclado abre el menú de pausa (seguir, volver a empezar,
+//     ajustar la proyección, catálogo, inicio). En un juego invitado con mando propio
+//     (raster.json "pad"), Start es la pausa del juego.
 
 import { io, type Socket } from 'socket.io-client';
+import { ACTIONS } from '@raster/shared';
 import type {
   Action,
   ClientToServerEvents,
   GuestGame,
+  GuestPadButton,
   PlayerView,
   RoomMode,
   RoomSnapshot,
@@ -27,6 +32,7 @@ import type {
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { Pads, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
+import { PauseMenu, type PauseItem } from './pause.ts';
 
 export type AppMode = 'inicio' | 'consola' | 'fiesta';
 type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -36,6 +42,10 @@ export interface ModesOptions {
   socket: () => Sock | null;
   /** Manda una tecla del juego invitado (según sus botones) dentro del marco. */
   guestKey: (action: Action, pressed: boolean) => void;
+  /** Mando completo en un juego invitado (raster.json "pad"): true si el juego usa ese botón. */
+  guestPad?: (button: GuestPadButton, pressed: boolean) => boolean;
+  /** Abre el ajuste de la proyección (calibración). */
+  calibrate?: () => void;
   guestFrame: HTMLIFrameElement;
   /** QR del control (SVG) para una dirección. */
   qr: (url: string) => string;
@@ -131,6 +141,9 @@ export class Modes {
   private escTimer = 0;
   private barEscAt = 0;
   private toastTimer = 0;
+  private readonly pause: PauseMenu;
+  /** La partida está en pausa porque la pausó este menú (al calibrar, vuelve el menú al terminar). */
+  private pausedByMenu = false;
   private readonly isApp: boolean;
   /** La partida de Estela terminó (A o Espacio: otra). */
   estelaOver = false;
@@ -200,6 +213,8 @@ export class Modes {
     // Juego invitado: el teclado le llega directo; mantener Esc (0,7 s) vuelve al catálogo.
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
 
+    this.pause = new PauseMenu(document.body, (id) => this.pickPause(id));
+
     const wanted = new URLSearchParams(location.search).get('modo');
     this.go(wanted === 'fiesta' || wanted === 'bar' ? 'fiesta' : wanted === 'consola' ? 'consola' : 'inicio');
     this.selectHome(0);
@@ -232,6 +247,8 @@ export class Modes {
       this.launch(pending.i);
     }
     if (was !== snap.mode) {
+      this.closePause(false);
+      this.pausedByMenu = false;
       this.applyVisibility();
       if (snap.mode === 'invitado' && this.mode === 'consola') this.focusGuest();
       // De vuelta en la sala: el teclado vuelve a la pantalla (el juego invitado se cerró).
@@ -433,6 +450,62 @@ export class Modes {
     else this.startEstela();
   }
 
+  // ─── Pausa ───
+
+  get pauseOpen(): boolean {
+    return this.pause.isOpen;
+  }
+
+  private openPause(): void {
+    if (this.mode !== 'consola' || this.roomMode === 'lobby' || this.pause.isOpen) return;
+    const own = this.roomMode === 'estela' || this.roomMode === 'trazo';
+    const items: PauseItem[] = [{ id: 'seguir', label: 'Seguir' }];
+    if (own) {
+      items.push({ id: 'otra', label: 'Volver a empezar' });
+      if (this.opts.calibrate) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
+      this.opts.socket()?.emit('screen:pause', true);
+      this.pausedByMenu = true;
+    }
+    items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
+    this.pause.open(items);
+  }
+
+  /** Cierra el menú; `resume` sigue la partida si la pausó el menú. */
+  private closePause(resume = true): void {
+    if (!this.pause.isOpen) return;
+    this.pause.close();
+    if (resume && this.pausedByMenu) {
+      this.pausedByMenu = false;
+      this.opts.socket()?.emit('screen:pause', false);
+    }
+  }
+
+  private pickPause(id: string): void {
+    if (id === 'seguir') this.closePause();
+    else if (id === 'otra') {
+      this.closePause(false);
+      this.pausedByMenu = false;
+      this.replay();
+    } else if (id === 'proyeccion') {
+      this.closePause(false); // sigue en pausa mientras se calibra
+      this.opts.calibrate?.();
+    } else if (id === 'catalogo') {
+      this.closePause(false);
+      this.backToCatalog();
+    } else if (id === 'inicio') {
+      this.closePause(false);
+      this.go('inicio');
+    }
+  }
+
+  /** Terminó la calibración: si se entró desde la pausa, vuelve el menú (la partida sigue en pausa). */
+  calibrationDone(): void {
+    if (this.pausedByMenu && this.mode === 'consola' && this.roomMode !== 'lobby') {
+      this.pausedByMenu = false; // openPause lo vuelve a marcar
+      this.openPause();
+    }
+  }
+
   /** Volver al catálogo; si la conexión se cortó, se pide apenas vuelva. */
   private pendingLobby = false;
   private backToCatalog(): void {
@@ -513,6 +586,14 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.pause.isOpen) {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.pause.move(-1);
+      else if (button === 'down' || button === 'right') this.pause.move(1);
+      else if (button === 'a') this.pause.accept();
+      else if (button === 'b' || button === 'start') this.closePause();
+      return;
+    }
     if (this.roomMode === 'lobby') {
       if (!pressed) return;
       if (button === 'left' || button === 'up') this.selectGame(this.gameSel - 1);
@@ -526,7 +607,10 @@ export class Modes {
       return;
     }
     if (button === 'start') {
-      if (pressed && this.estelaOver) this.replay();
+      if (this.roomMode === 'invitado' && this.opts.guestPad?.('start', pressed)) return; // la pausa del juego
+      if (!pressed) return;
+      if (this.estelaOver) this.replay();
+      else this.openPause();
       return;
     }
     // TRAZO con mando (como en los juegos de peleas de stickmen): A salta, X o B atacan, y el stick
@@ -536,7 +620,8 @@ export class Modes {
       if (action) this.pads.get(pad)?.input(action, pressed);
       return;
     }
-    if (button === 'b' || button === 'x') return;
+    if (this.roomMode === 'invitado' && this.opts.guestPad?.(button, pressed)) return;
+    if (!isAction(button)) return;
     if (this.roomMode === 'invitado') this.opts.guestKey(button, pressed);
     else if (pressed && button === 'a' && this.estelaOver) this.replay();
     else this.pads.get(pad)?.input(button, pressed);
@@ -584,7 +669,20 @@ export class Modes {
       e.preventDefault();
       return;
     }
+    if (this.pause.isOpen) {
+      if (!pressed) return;
+      e.preventDefault();
+      if (action === 'up' || action === 'left') this.pause.move(-1);
+      else if (action === 'down' || action === 'right') this.pause.move(1);
+      else if (action === 'a') this.pause.accept();
+      else if (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Backspace') this.closePause();
+      return;
+    }
     if (this.roomMode === 'estela' || this.roomMode === 'trazo') {
+      if (pressed && e.code === 'KeyP' && !this.estelaOver) {
+        this.openPause();
+        return;
+      }
       if (pressed && e.code === 'Escape') {
         this.backToCatalog();
         return;
@@ -659,6 +757,10 @@ export class Modes {
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => (this.toastEl.hidden = true), 2600);
   }
+}
+
+function isAction(b: PadButton): b is Action {
+  return (ACTIONS as readonly string[]).includes(b);
 }
 
 function byId(id: string): HTMLElement {

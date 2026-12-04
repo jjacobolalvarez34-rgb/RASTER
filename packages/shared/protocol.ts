@@ -44,7 +44,7 @@ export interface RoomSnapshot {
   /** Torneo en curso en la sala (null si no hay). */
   tournament: TournamentView | null;
   /** Juego invitado en pantalla (solo en modo 'invitado'). */
-  guest: { id: string; entry: string; name: string; buttons: GuestButton[] } | null;
+  guest: { id: string; entry: string; name: string; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean } | null;
 }
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────
@@ -94,6 +94,8 @@ export interface ClientToServerEvents {
   'screen:start': (game: GameId, opts?: { bots?: number }) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
+  /** La pantalla pausa o sigue la partida (Start del mando, menú de pausa). */
+  'screen:pause': (paused: boolean) => void;
   /** Modo consola (D-019): la pantalla lanza un juego invitado del catálogo. */
   'screen:guest': (id: string) => void;
   /** El panel del operador entra con su clave. */
@@ -394,6 +396,32 @@ export interface GuestGame {
   buttons: GuestButton[];
   /** Control por gestos en el celular (tocar = A; deslizar = flechas). */
   gestures?: boolean;
+  /**
+   * Mando completo (opcional): qué tecla (KeyboardEvent.code) aprieta cada botón del mando.
+   * Sin esto, el mando usa los mismos botones que el celular. Select queda para RASTER (catálogo).
+   */
+  pad?: Partial<Record<GuestPadButton, string>>;
+  /**
+   * El juego lee el mando por su cuenta: RASTER le manda cada botón con el evento
+   * `raster-pad` (detail: { button, pressed }) en su ventana, sin traducirlo a teclas.
+   * Así el juego usa su propia distribución (B = volver en los menús, impulso al jugar…).
+   */
+  padEvents?: boolean;
+}
+
+/** Botones del mando que un juego invitado puede usar (Select es de RASTER: vuelve al catálogo). */
+export type GuestPadButton = Action | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | 'start';
+export const GUEST_PAD_BUTTONS: readonly GuestPadButton[] = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'start'];
+
+/** KeyboardEvent.key que corresponde a un KeyboardEvent.code ("KeyX" → "x", "Space" → " "). */
+export function keyForCode(code: string): string {
+  if (code === 'Space') return ' ';
+  const letter = /^Key([A-Z])$/.exec(code);
+  if (letter) return letter[1]!.toLowerCase();
+  const digit = /^Digit([0-9])$/.exec(code);
+  if (digit) return digit[1]!;
+  if (/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(code)) return code.replace(/(Left|Right)$/, '');
+  return code; // ArrowUp, Enter, Escape, Tab… se llaman igual
 }
 
 // ─── TRAZO (docs/juegos/TRAZO.md) ───────────────────────────────────────────

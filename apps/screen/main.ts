@@ -7,6 +7,8 @@ import {
   SERVER_PORT,
   WORLD,
   TEAM_COLOR_VAR,
+  keyForCode,
+  type GuestPadButton,
   type ClientToServerEvents,
   type EstelaFrame,
   type NightRow,
@@ -68,7 +70,7 @@ const debug = {
   ready: false,
   snapshot: null as RoomSnapshot | null,
   velocityChanges: [] as VelocityChange[],
-  estela: null as null | Pick<EstelaFrame, 'phase' | 'round' | 'scores' | 'matchWinner'>,
+  estela: null as null | Pick<EstelaFrame, 'phase' | 'round' | 'scores' | 'matchWinner' | 'paused'>,
   estelaEvents: [] as string[],
 };
 (window as unknown as { __raster: typeof debug }).__raster = debug;
@@ -115,21 +117,45 @@ const guestFrame = $<HTMLIFrameElement>('guest');
 let guestNow: RoomSnapshot['guest'] = null;
 /** keyCode clásico de las teclas más comunes (algunos juegos viejos todavía lo leen). */
 const KEY_CODES: Record<string, number> = {
-  Space: 32, Enter: 13, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, KeyX: 88, KeyZ: 90, KeyC: 67, KeyR: 82,
+  Space: 32, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, ShiftRight: 16,
 };
-/** Manda al juego invitado la tecla que corresponde a un botón (celular o mando). */
-function sendGuestKey(action: Action, pressed: boolean): void {
-  const button = guestNow?.buttons.find((b) => b.action === action);
+/** keyCode viejo (algunos juegos todavía lo leen): letras y números = su código ASCII. */
+function legacyKeyCode(code: string): number | undefined {
+  if (KEY_CODES[code]) return KEY_CODES[code];
+  const m = /^(?:Key|Digit)([A-Z0-9])$/.exec(code);
+  return m ? m[1]!.charCodeAt(0) : undefined;
+}
+/** Aprieta o suelta una tecla dentro del juego invitado. `fromPad`: la apretó un mando (el juego puede mostrar los botones del mando). */
+function guestKeyEvent(code: string, key: string, pressed: boolean, fromPad = false): void {
   const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
   const doc = guestFrame.contentDocument;
-  if (!button || !win || !doc) return;
-  const ev = new win.KeyboardEvent(pressed ? 'keydown' : 'keyup', { key: button.key, code: button.code, bubbles: true, cancelable: true });
-  const legacy = KEY_CODES[button.code];
+  if (!win || !doc) return;
+  const ev = new win.KeyboardEvent(pressed ? 'keydown' : 'keyup', { key, code, bubbles: true, cancelable: true });
+  const legacy = legacyKeyCode(code);
   if (legacy) {
     Object.defineProperty(ev, 'keyCode', { get: () => legacy });
     Object.defineProperty(ev, 'which', { get: () => legacy });
   }
+  if (fromPad) Object.defineProperty(ev, 'rasterPad', { value: true });
   (doc.activeElement ?? doc.body ?? doc).dispatchEvent(ev);
+}
+/** Manda al juego invitado la tecla que corresponde a un botón del celular (o del mando, si el juego no define el suyo). */
+function sendGuestKey(action: Action, pressed: boolean): void {
+  const button = guestNow?.buttons.find((b) => b.action === action);
+  if (button) guestKeyEvent(button.code, button.key, pressed);
+}
+/** Mando completo en un juego invitado (raster.json "padEvents" o "pad"). Devuelve false si el juego no lo define. */
+function sendGuestPad(button: GuestPadButton, pressed: boolean): boolean {
+  if (guestNow?.padEvents) {
+    const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+    win?.dispatchEvent(new win.CustomEvent('raster-pad', { detail: { button, pressed } }));
+    return true;
+  }
+  const pad = guestNow?.pad;
+  if (!pad) return false;
+  const code = pad[button];
+  if (code) guestKeyEvent(code, keyForCode(code), pressed, true);
+  return true;
 }
 
 /** Pasa el foco al juego invitado: así el teclado y el mouse le llegan directo. */
@@ -303,6 +329,8 @@ const modes = new Modes({
   // Solo con el saludo hecho: una orden que sale antes del saludo (al reconectar) se pierde.
   socket: () => (debug.ready ? socketRef : null),
   guestKey: sendGuestKey,
+  guestPad: sendGuestPad,
+  calibrate: () => socketRef?.emit('calibration:edit', true),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen,
@@ -321,7 +349,9 @@ function connect(): void {
   const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(SERVER_URL, { transports: ['websocket'] }));
 
   socket.on('calibration:state', (state) => {
+    const wasEditing = !!output?.editing;
     output?.setState(state);
+    if (wasEditing && !state.editing) modes.calibrationDone();
     document.body.classList.toggle('fx-off', !state.effects);
   });
 
@@ -378,7 +408,7 @@ function connect(): void {
     estela?.update(frame);
     renderScoreboard(frame);
     renderMessage(frame);
-    debug.estela = { phase: frame.phase, round: frame.round, scores: frame.scores, matchWinner: frame.matchWinner };
+    debug.estela = { phase: frame.phase, round: frame.round, scores: frame.scores, matchWinner: frame.matchWinner, paused: frame.paused };
     for (const e of frame.events) debug.estelaEvents.push(e.type);
     sfx.playAll(estelaSounds(frame.events));
   });

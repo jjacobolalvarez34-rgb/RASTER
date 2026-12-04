@@ -6,14 +6,17 @@
 // y la cruz puede llegar como ejes (6 y 7) o como un "sombrero" en un solo eje (9).
 //
 // Cada mando se lee como cinco intenciones (arriba, abajo, izquierda, derecha, A) más
-// B (volver), X (el de la izquierda: Cuadrado en PlayStation), Start y Select.
+// B (volver), X (el de la izquierda: Cuadrado en PlayStation), Y, los bumpers (LB, RB),
+// los gatillos (LT, RT), Start y Select.
 // El navegador no muestra el mando hasta que se aprieta un botón: ese primer botón ya cuenta
 // (antes se guardaba sin usarlo y había que apretar dos veces).
 
 import type { Action } from '@raster/shared';
 
-export type PadButton = Action | 'b' | 'x' | 'start' | 'select';
-export const PAD_BUTTONS: readonly PadButton[] = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'start', 'select'];
+export type PadButton = Action | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | 'start' | 'select';
+export const PAD_BUTTONS: readonly PadButton[] = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'start', 'select'];
+/** Los gatillos son analógicos: cuentan como apretados desde la mitad del recorrido. */
+const TRIGGER = 0.5;
 
 export interface PadEvents {
   /** Un mando apretó o soltó algo. `pad` es el índice del mando (0..3). */
@@ -64,6 +67,11 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
     a: false,
     b: false,
     x: false,
+    y: false,
+    lb: false,
+    rb: false,
+    lt: false,
+    rt: false,
     start: false,
     select: false,
   };
@@ -75,6 +83,11 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
     state.a = b(0);
     state.b = b(1);
     state.x = b(2);
+    state.y = b(3);
+    state.lb = b(4);
+    state.rb = b(5);
+    state.lt = (gp.buttons[6]?.value ?? 0) > TRIGGER || b(6);
+    state.rt = (gp.buttons[7]?.value ?? 0) > TRIGGER || b(7);
     state.select = b(8);
     state.start = b(9);
   } else {
@@ -99,16 +112,20 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
     state.right ||= b(15);
     state.a = b(0) || b(2); // el de abajo o el de la izquierda, según el fabricante
     state.b = b(1) || b(3);
+    // Bumpers: casi todos los genéricos los mandan como 4 y 5. Los gatillos y Start/Select
+    // cambian de lugar según el fabricante (6/7 pueden ser gatillos o Select/Start).
+    state.lb = b(4);
+    state.rb = b(5);
     state.select = b(8) || b(6);
     state.start = b(9) || b(7);
   }
   return state;
 }
 
-/** TRAZO con mando: A salta, X o B atacan, el stick y la cruz solo mueven (abajo baja de la plataforma). */
+/** TRAZO con mando: A salta, X, B, RB o RT atacan, el stick y la cruz solo mueven (abajo baja de la plataforma). */
 export function trazoPadAction(button: PadButton): Action | null {
   if (button === 'a') return 'up';
-  if (button === 'x' || button === 'b') return 'a';
+  if (button === 'x' || button === 'b' || button === 'rb' || button === 'rt') return 'a';
   if (button === 'left' || button === 'right' || button === 'down') return button;
   return null;
 }

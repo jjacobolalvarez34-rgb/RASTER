@@ -4,7 +4,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ACTIONS, type Action, type GuestButton, type GuestGame } from '@raster/shared';
+import { ACTIONS, GUEST_PAD_BUTTONS, type Action, type GuestButton, type GuestGame, type GuestPadButton } from '@raster/shared';
 
 const SAFE_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const SAFE_ENTRY = /^[\w./-]+\.html?$/;
@@ -31,6 +31,16 @@ export function parseGuest(id: string, raw: unknown): GuestGame | string {
       label: typeof b.label === 'string' && b.label.trim() ? b.label.trim().slice(0, 16) : String(b.action),
     });
   }
+  let pad: Partial<Record<GuestPadButton, string>> | undefined;
+  if (r.pad !== undefined) {
+    if (!r.pad || typeof r.pad !== 'object' || Array.isArray(r.pad)) return '"pad" debe ser un objeto: { "a": "Space", "rb": "KeyX", … }';
+    pad = {};
+    for (const [btn, code] of Object.entries(r.pad as Record<string, unknown>)) {
+      if (!GUEST_PAD_BUTTONS.includes(btn as GuestPadButton)) return `"pad" con un botón que no existe: ${btn} (usa: ${GUEST_PAD_BUTTONS.join(', ')})`;
+      if (typeof code !== 'string' || !/^[A-Za-z0-9]{2,20}$/.test(code)) return `"pad.${btn}" debe ser un código de tecla, ej. "Space" o "KeyX"`;
+      pad[btn as GuestPadButton] = code;
+    }
+  }
   return {
     id,
     name: r.name.trim().slice(0, 40),
@@ -39,6 +49,8 @@ export function parseGuest(id: string, raw: unknown): GuestGame | string {
     players,
     buttons,
     ...(r.gestures === true ? { gestures: true } : {}),
+    ...(pad ? { pad } : {}),
+    ...(r.padEvents === true ? { padEvents: true } : {}),
   };
 }
 

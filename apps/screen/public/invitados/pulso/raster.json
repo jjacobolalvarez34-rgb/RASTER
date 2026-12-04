@@ -35,5 +35,6 @@
       "label": "Rebobinar"
     }
   ],
-  "gestures": true
+  "gestures": true,
+  "padEvents": true
 }

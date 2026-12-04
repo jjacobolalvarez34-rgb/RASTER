@@ -15,6 +15,13 @@ describe('mandos', () => {
     expect(padKind('USB Gamepad (Vendor: 0079 Product: 0006)')).toBe('Mando');
   });
 
+  it('mando estándar: Y, bumpers y gatillos (analógicos, desde la mitad)', () => {
+    const gp = pad('standard', [3, 4, 5]);
+    gp.buttons[6] = { pressed: false, touched: false, value: 0.7 };
+    gp.buttons[7] = { pressed: false, touched: false, value: 0.2 };
+    expect(readPad(gp)).toMatchObject({ y: true, lb: true, rb: true, lt: true, rt: false });
+  });
+
   it('mando estándar: cruz, palanca, A, B, Start y Select', () => {
     expect(readPad(pad('standard', [12, 0]))).toMatchObject({ up: true, a: true, b: false });
     expect(readPad(pad('standard', [], [0.9, 0]))).toMatchObject({ right: true, left: false });

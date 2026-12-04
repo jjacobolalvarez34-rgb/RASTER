@@ -417,7 +417,7 @@ const ACTIONS=[
  {id:'rewind',label:'Rebobinar 3 s',hint:'Si recogiste el rebobinado violeta, vuelves 3 segundos.'},
  {id:'pause',label:'Pausa',hint:''}];
 const DEFAULT_KEYS={jump:['Space','ArrowUp','KeyW'],fall:['ArrowDown','KeyS'],dash:['ShiftLeft','ShiftRight','KeyX'],wave:['KeyC'],slam:['KeyZ'],rewind:['KeyR'],pause:['Escape','KeyP']};
-const PAD_NAMES={jump:'A',fall:'↓',dash:'B',wave:'X',slam:'Y',rewind:'LB',pause:'START'};
+const PAD_NAMES={jump:'A / RT',fall:'↓ / LT',dash:'B / RB',wave:'X',slam:'Y',rewind:'LB',pause:'START'};
 const TOUCH_NAMES={jump:'TOCA',fall:'DESLIZA ↓',dash:'DESLIZA →',wave:'DOS DEDOS',slam:'DESLIZA ↓ EN EL AIRE',rewind:'DESLIZA ←',pause:'II'};
 function keyCodeOf(e){if(e.code)return e.code;const k=e.key||'';if(k===' ')return'Space';if(/^[a-z]$/i.test(k))return'Key'+k.toUpperCase();if(/^[0-9]$/.test(k))return'Digit'+k;return k}
 function keyName(code){const n={Space:'ESPACIO',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ControlLeft:'CTRL',ControlRight:'CTRL',AltLeft:'ALT',AltRight:'ALT',Escape:'ESC',Enter:'ENTER',Tab:'TAB',Backspace:'BORRAR'};if(n[code])return n[code];if(/^Key[A-Z]$/.test(code))return code.slice(3);if(/^Digit[0-9]$/.test(code))return code.slice(5);return String(code||'').toUpperCase()}
@@ -1617,9 +1617,17 @@ function sane(){
   if(!isFinite(cam.zE)||cam.zE<=0)cam.zE=cam.zoom;if(!isFinite(cam.rE))cam.rE=cam.rot+cam.flow;
 }
 let padPrev={};
-function pollPad(){if(EMBEDDED||!navigator.getGamepads)return;let p=null;for(const x of navigator.getGamepads()||[])if(x&&x.connected){p=x;break}if(!p){padPrev={};return}
-  const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed),ay=p.axes[1]||0;
-  const now={a:b(0),b:b(1),x:b(2),y:b(3),lb:b(4)||b(6),rb:b(5)||b(7),start:b(9),up:b(12)||ay<-.6,down:b(13)||ay>.6};
+// Dentro de RASTER el mando lo lee RASTER y manda cada botón con el evento 'raster-pad'
+// (raster.json "padEvents": true). Select es de RASTER (vuelve al catálogo).
+const RPAD={};let rpadOn=false;
+addEventListener('raster-pad',e=>{const d=e.detail||{};if(typeof d.button!=='string')return;RPAD[d.button]=!!d.pressed;if(!rpadOn){rpadOn=true}if(d.pressed&&inputKind!=='pad'){inputKind='pad';renderBindings()}});
+/** Distribución: A o RT salta (mantener = más alto), B o RB impulso, X onda, Y golpe, LT o abajo cae, LB rebobina, Start pausa. */
+function pollPad(){let raw;
+  if(EMBEDDED){if(!rpadOn)return;const r=k=>!!RPAD[k];raw={a:r('a'),b:r('b'),x:r('x'),y:r('y'),lb:r('lb'),rb:r('rb'),lt:r('lt'),rt:r('rt'),start:r('start'),up:r('up'),down:r('down')}}
+  else{if(!navigator.getGamepads)return;let p=null;for(const x of navigator.getGamepads()||[])if(x&&x.connected){p=x;break}if(!p){padPrev={};return}
+    const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed),tr=i=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5)),ay=p.axes[1]||0;
+    raw={a:b(0),b:b(1),x:b(2),y:b(3),lb:b(4),rb:b(5),lt:tr(6),rt:tr(7),start:b(9),up:b(12)||ay<-.6,down:b(13)||ay>.6}}
+  const now={a:raw.a||raw.rt,b:raw.b,x:raw.x,y:raw.y,lb:raw.lb,rb:raw.rb,start:raw.start,up:raw.up,down:raw.down||raw.lt};
   const was=padPrev;padPrev=now;const hit=k=>now[k]&&!was[k],off=k=>!now[k]&&was[k];
   if(Object.keys(now).some(k=>hit(k))&&inputKind!=='pad'){inputKind='pad';renderBindings()}
   const overlay=['help','settings'].find(id=>$(id).classList.contains('on'));
@@ -1632,7 +1640,7 @@ function pollPad(){if(EMBEDDED||!navigator.getGamepads)return;let p=null;for(con
   else if($('death').classList.contains('on')){if(hit('a')||hit('start'))deathSkipOrRetry();else if(hit('b')&&$('deathActions').style.display!=='none')$('deathMenu').click()}
   else if($('import').classList.contains('on')){if(hit('b'))$('import').classList.remove('on')}
   else if(mode==='menu'){if(hit('down'))select(sel+1);else if(hit('up'))select(sel-1);else if(hit('a')||hit('start'))choose()}}
-addEventListener('gamepadconnected',()=>{if(EMBEDDED)return;inputKind='pad';renderBindings();toast('MANDO CONECTADO · A SALTA · B DASH · X ONDA · Y GOLPE · LB REBOBINA')});
+addEventListener('gamepadconnected',()=>{if(EMBEDDED)return;inputKind='pad';renderBindings();toast('MANDO CONECTADO · A/RT SALTA · B/RB DASH · LT CAE · X ONDA · Y GOLPE · LB REBOBINA')});
 /** Calidad automática: muchos cuadros lentos seguidos → efectos suaves y menos resolución. */
 function watchSpeed(dtR){if(SET.quality!=='auto'||autoLow||mode!=='play')return;slowFrames=dtR>1/45?slowFrames+1:Math.max(0,slowFrames-.5);
   if(slowFrames>90){autoLow=true;resize();toast('CALIDAD AUTOMÁTICA · EFECTOS SUAVES PARA IR FLUIDO')}}

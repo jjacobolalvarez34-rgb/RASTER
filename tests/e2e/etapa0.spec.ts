@@ -732,6 +732,72 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await expect(page.getByTestId('home')).toBeHidden();
 });
 
+test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pad)', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'Controller (XBOX 360 For Windows)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    const w = window as unknown as { __pad: { set(i: number, v: boolean): void } };
+    w.__pad = { set: (i, v) => void ((buttons[i]!.pressed = v), (buttons[i]!.value = v ? 1 : 0)) };
+    navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
+  });
+  const tap = async (button: number) => {
+    for (const v of [true, false]) {
+      await page.evaluate(([i, on]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(i as number, on as boolean), [button, v]);
+      await page.waitForTimeout(120);
+    }
+  };
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+  await expect(page.getByTestId('console-players')).toContainText('Xbox');
+  const paused = () => page.evaluate(() => (window as unknown as { __raster: { estela: { paused: boolean } | null } }).__raster.estela?.paused ?? null);
+
+  // A: Estela. Start: menú de pausa y la partida se detiene.
+  await tap(0);
+  await expect(page.locator('#layout')).toHaveClass(/is-game/);
+  await expect.poll(paused, { timeout: 10_000 }).toBe(false);
+  await tap(9);
+  await expect(page.getByTestId('pause')).toBeVisible();
+  await expect.poll(paused).toBe(true);
+  await expect(page.getByTestId('pause-seguir')).toHaveClass(/is-sel/);
+  // Abajo mueve; B sigue jugando.
+  await tap(13);
+  await expect(page.getByTestId('pause-otra')).toHaveClass(/is-sel/);
+  await tap(1);
+  await expect(page.getByTestId('pause')).toBeHidden();
+  await expect.poll(paused).toBe(false);
+  // Teclado: P abre la pausa; "Catálogo de juegos" con el mouse vuelve al catálogo.
+  await page.keyboard.press('KeyP');
+  await expect(page.getByTestId('pause')).toBeVisible();
+  await page.getByTestId('pause-catalogo').click();
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect(page.getByTestId('pause')).toBeHidden();
+
+  // PULSO lee el mando por su cuenta: le llegan los botones tal cual (RT, LB, Start).
+  await page.getByTestId('console-games').locator('li', { hasText: 'PULSO' }).click();
+  await expect(page.locator('#guest')).toBeVisible();
+  const frame = page.frameLocator('#guest');
+  await frame.locator('body').waitFor();
+  const guest = page.frames().find((f) => f.url().includes('/invitados/pulso/'))!;
+  await guest.evaluate(() => {
+    const w = window as unknown as { __got: string[] };
+    w.__got = [];
+    addEventListener('raster-pad', (e) => w.__got.push(`${(e as CustomEvent).detail.button}:${(e as CustomEvent).detail.pressed}`));
+  });
+  await tap(7); // RT
+  await tap(4); // LB
+  await tap(9); // Start: la pausa de PULSO, no la de RASTER
+  await expect.poll(() => guest.evaluate(() => (window as unknown as { __got: string[] }).__got)).toEqual(['rt:true', 'rt:false', 'lb:true', 'lb:false', 'start:true', 'start:false']);
+  await expect(page.getByTestId('pause')).toBeHidden();
+  // Select sigue siendo de RASTER: vuelve al catálogo.
+  await tap(8);
+  await expect(page.getByTestId('console')).toBeVisible();
+});
+
 test('modo solitario: una persona con el teclado juega Estela contra dos bots', async ({ browser }) => {
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
   const page = await ctx.newPage();

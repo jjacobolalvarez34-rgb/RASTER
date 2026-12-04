@@ -27,6 +27,13 @@ describe('juegos invitados', () => {
     expect(parseGuest('pulso', { ...ok, buttons: [ok.buttons[0], ok.buttons[0]] })).toMatch(/repetida/);
   });
 
+  it('mando completo: mapa de teclas por botón o eventos de mando', () => {
+    expect(parseGuest('pulso', { ...ok, pad: { a: 'Space', rt: 'Space', lb: 'KeyR', start: 'KeyP' } })).toMatchObject({ pad: { a: 'Space', rt: 'Space', lb: 'KeyR', start: 'KeyP' } });
+    expect(parseGuest('pulso', { ...ok, padEvents: true })).toMatchObject({ padEvents: true });
+    expect(parseGuest('pulso', { ...ok, pad: { select: 'Escape' } })).toMatch(/no existe/);
+    expect(parseGuest('pulso', { ...ok, pad: { a: 'tecla rara' } })).toMatch(/código de tecla/);
+  });
+
   it('carga la carpeta, avisa los rotos y los que no tienen su .html', () => {
     const dir = mkdtempSync(join('.tmp', 'invitados-'));
     const put = (id: string, json: string, html = true) => {
