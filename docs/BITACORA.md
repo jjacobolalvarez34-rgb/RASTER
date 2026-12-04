@@ -1089,3 +1089,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Lo que diga el dueño al trepar. Pendiente su respuesta sobre vida por golpes.
 - **Pendiente del usuario:** jugar TRAZO (si sale el mapa de repisas, terminar con Esc y entrar de nuevo: se turnan) y trepar una torre: saltar contra ella, y con la flecha hacia la torre apretada, saltar otra vez cada vez que se pega.
+
+## 2026-12-04 — Investigación: arte de videojuegos, mapping con objetos reales y skills
+**Etapa:** pedidos del dueño (TRAZO, planeación; sin código)
+**Qué se hizo:**
+- El dueño pidió buscar repos o skills de diseño de sprites y videojuegos, dijo que TRAZO "se ve terrible" y que no tiene sentido inventar estructuras si el juego lo dicta el plano 3D frente al proyector. Pidió solo planear.
+- Investigación documentada en `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`: skills encontradas, juegos de mapping con objetos reales (Wall War, Nug of War, Beam, Tee Ken Ng, i.Ge, patentes), herramientas (pixi-filters v6, `PerspectiveMesh`), por qué se ve mal, plan por fases y respuesta a "¿ya existe? ¿es escalable?".
+- Decisiones del dueño: trazar los objetos reales; estilo neón con resplandor y LED en pixel art (las dos, con maquetas para elegir la mezcla); instalar las skills. Registrado en D-023.
+- Skills instaladas en `.claude/skills/` (14 de gamedev-skills, Apache-2.0, commit `523eb36`; codixel, MIT, commit `604a9dc`) con sus licencias en `.claude/skills/_licencias/`. Bajadas a `D:/.cache/skills-src` (nada en C).
+- Enlaces desde `docs/producto/REFERENCIAS.md` y `docs/juegos/TRAZO.md`.
+**Qué se probó y cómo salió:**
+- Sin cambios de código. Las skills tienen su `SKILL.md` con nombre válido; se cargan en la próxima sesión de Claude Code.
+**Problemas o cosas raras:**
+- Beam no muestra licencia: se toman ideas, no código.
+**Decisiones tomadas:**
+- D-023.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Fase 1 del plan: guía de arte `docs/juegos/TRAZO-arte.md` y maquetas de neón, LED y mezcla para que el dueño elija. Sin código del juego hasta su visto bueno.
+- **Pendiente del usuario:** elegir el estilo con las maquetas; más adelante, consultar a un abogado sobre las patentes antes de vender a escala.

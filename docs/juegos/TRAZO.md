@@ -22,6 +22,8 @@ Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas 
 - **Repisas** (el de siempre, corregido): dos repisas a 170 y una en el centro a 350.
 - Con caja calibrada, las torres y repisas que quedarían tapadas por una cara no se ponen.
 
+**Rumbo nuevo (D-023, 2026-12-04):** el nivel se arma trazando los objetos reales de la pared, con estilo de neón con resplandor y LED. Plan por fases e investigación: `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`. Los mapas Torres y Repisas quedan como respaldo para paredes vacías.
+
 ## La idea en el lugar
 
 El proyector apunta a una pared con una caja delante (o un mueble, una barra, una tarima). Con la calibración de varias caras (Etapa 3b) cada superficie queda con sus 4 esquinas: **la pared** (la cara principal) y las **caras** de la caja (frente, costado, tapa…).

@@ -1,5 +1,7 @@
 # Referencias: Wall War (May Bros Studio) y Nug of War
 
+Más referencias (Beam, Tee Ken Ng, i.Ge, patentes) y la respuesta a "¿ya existe? ¿es escalable?": `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`.
+
 Revisado el 2026-12-03. Fuentes: maybrosstudio.com, wallwar.app y github.com/terpenesalad/nug-of-war.
 No se encontró la ficha de Wall War en la App Store de EE. UU. con la búsqueda; el sitio de May Bros dice que es gratis allí.
 
