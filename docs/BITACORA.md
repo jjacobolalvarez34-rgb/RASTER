@@ -1107,3 +1107,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Fase 1 del plan: guía de arte `docs/juegos/TRAZO-arte.md` y maquetas de neón, LED y mezcla para que el dueño elija. Sin código del juego hasta su visto bueno.
 - **Pendiente del usuario:** elegir el estilo con las maquetas; más adelante, consultar a un abogado sobre las patentes antes de vender a escala.
+
+## 2026-12-04 — Revisión de las patentes de mapping
+**Etapa:** pedidos del dueño (investigación; sin código)
+**Qué se hizo:**
+- El dueño pidió revisar las patentes por si acaso y preguntó si son solo de Estados Unidos.
+- Se leyeron las cuatro en Google Patents (reivindicaciones, familia y vencimiento). Sección "2b" en `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`.
+- Resultado: las patentes valen solo en el país que las concede. Ninguna de las cuatro tiene familia fuera de Estados Unidos, así que en Colombia y el resto del mundo no aplican.
+  - US8292733 (Disney, vence 2031-01-13): exige seguir con un sistema de rastreo objetos físicos que se mueven. RASTER calibra a mano superficies quietas.
+  - US11600132 y US12039828 (Konami, vencen 2040-10-14): mesas de casino con sensores de toque y programas de fidelidad.
+  - US11666825 (Delamont, vence 2038-07-12): laser tag de realidad mixta.
+**Qué se probó y cómo salió:**
+- Sin cambios de código.
+**Problemas o cosas raras:**
+- No es asesoría legal: antes de vender en Estados Unidos, o si se agrega cámara que siga objetos en movimiento, consultar a un abogado.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Fase 1 del plan de arte (guía y maquetas).

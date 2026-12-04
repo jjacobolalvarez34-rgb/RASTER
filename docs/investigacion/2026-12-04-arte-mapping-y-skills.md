@@ -39,7 +39,7 @@ No se instaló el "router" (supone que están las 79 skills y todos los motores)
 | Tee Ken Ng, [Plato](https://daily.dev/posts/this-platformer-lets-you-use-shadows-of-real-life-objects-to-play-95oevifma) | Las sombras de objetos reales (y manos) son rampas, leídas con una cámara | TouchDesigner + Godot + MadMapper. |
 | i.Ge ([ACM, 2015](https://dl.acm.org/doi/pdf/10.1145/2677199.2687910)) | Una cámara reconoce objetos reales y los vuelve plataformas | Académico. |
 | EELS (B-Reel), [juego multijugador en mapping](https://projection-mapping.org/projection-mapping-multiplayer-game/) | Anguilas sobre superficies 3D, controladas con el celular | Antiguo. |
-| Patentes de EE. UU. | Superficies de juego aumentadas ([8292733](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8292733)), juego en superficie proyectada ([11600132](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11600132), [12039828](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12039828)), realidad mixta ([11666825](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11666825)) | **No las revisamos a fondo.** Antes de vender a escala o en otros países, que un abogado de propiedad intelectual las mire. |
+| Patentes de EE. UU. | Superficies de juego aumentadas ([8292733](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8292733)), juego en superficie proyectada ([11600132](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11600132), [12039828](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12039828)), realidad mixta ([11666825](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11666825)) | Revisadas el mismo día: sección 2b. |
 
 **Cómo lo hace Beam (ideas que nos sirven):**
 - Dibuja directo en el espacio del proyector con three.js: la cámara es la homografía pared → proyector.
@@ -49,6 +49,20 @@ No se instaló el "router" (supone que están las 79 skills y todos los motores)
 - Se puede editar el nivel desde el celular durante la partida.
 - Dos modos de control: preciso (tiempo de gracia, salto anticipado, altura variable) y "de goma" (muñeco de trapo que se cae y se agarra de los bordes).
 - Física: Rapier 2D.
+
+## 2b. Las patentes, revisadas (2026-12-04)
+
+**Esto no es asesoría legal**: es una primera lectura hecha con Google Patents (estado y vencimiento son estimados de Google, no conclusiones legales). Antes de vender en Estados Unidos hay que pedir a un abogado un estudio de "libertad de operación", que además busca patentes que esta búsqueda rápida no encontró.
+
+**Son solo de Estados Unidos.** Una patente vale únicamente en el país que la concede: en EE. UU. prohíbe fabricar, usar, vender o importar lo patentado allá. Ninguna de estas cuatro tiene versiones en otros países (ni internacional WO, ni europea EP, ni china CN), y ya no pueden sacarlas: el plazo para pedir protección en otros países con la misma prioridad es de 12 meses y pasó hace años, y lo publicado ya no es "nuevo". **Fuera de EE. UU. no aplican.**
+
+| Patente | Dueño | Vence (estimado) | Qué protege | ¿Se parece a RASTER? |
+|---|---|---|---|---|
+| [US 8292733](https://patents.google.com/patent/US8292733B2/en) "Superficies de juego aumentadas" | Disney | 13-01-2031 | Proyector + un **mecanismo que sigue objetos físicos que se mueven** sobre la superficie + imágenes que se ajustan y animan sobre esos objetos mientras se mueven (reivindicaciones 1 y 14). | Poco. RASTER no sigue objetos que se mueven: los objetos se trazan a mano una vez y quedan fijos, y los celulares son controles, no objetos seguidos sobre la pared. **Ojo** si algún día se agrega una cámara que siga objetos o personas en movimiento (como Plato): eso se acerca a esta patente en EE. UU. |
+| [US 11600132](https://patents.google.com/patent/US11600132B2/en) y [US 12039828](https://patents.google.com/patent/US12039828B2/en) | Konami Gaming | 14-10-2040 | Mesas de casino: se proyecta en la mesa, un sensor detecta lo que el jugador toca y se responde con otra imagen, unido a cuentas de jugador, fidelidad y bonos. | No. Es de casinos y de detectar toques sobre la superficie; RASTER usa celulares y no es juego de azar. |
+| [US 11666825](https://patents.google.com/patent/US11666825B2/en) "Sistema de juego de realidad mixta" | Dean Delamont (persona) | 12-07-2038 | Láser tag con armas, trajes, escudos y robots seguidos, cascos de realidad aumentada y proyectores, sincronizados por un servidor. | No. |
+
+**Conclusión:** para vender en Latinoamérica u otros países fuera de EE. UU., estas cuatro no son un obstáculo. Para EE. UU., a primera vista ninguna cubre lo que hace RASTER hoy; si se va a vender allá (o se agrega seguimiento de objetos con cámara), consultar antes a un abogado de propiedad intelectual. Si RASTER quiere protegerse, lo patentable sería algo propio y nuevo; lo de "trazar la pared" ya es público (Wall War, Beam, i.Ge), así que eso no se puede patentar.
 
 ## 3. Herramientas técnicas para que se vea bien
 
@@ -81,7 +95,7 @@ No se instaló el "router" (supone que están las 79 skills y todos los motores)
 **Qué escala y qué no:**
 - No escala competir solo con la mecánica: es fácil de copiar y ya está copiada.
 - Sí escala el **paquete para el local**: instalación y calibración fáciles, que aguante 4 horas sin fallar, catálogo de juegos que crece, eventos y torneos, relación con los bares, marca. Eso es lo que hay que vender y cuidar.
-- **Riesgos:** que un competidor agregue el celular como control (Wall War lo tiene como pendiente "solo táctil"), y las patentes de la sección 2 (consultar a un abogado antes de crecer a escala).
+- **Riesgos:** que un competidor agregue el celular como control (Wall War lo tiene como pendiente "solo táctil"), y las patentes de EE. UU. (sección 2b: fuera de EE. UU. no aplican; para vender allá, consultar a un abogado).
 
 **Qué hacer con esto:** que el trazado de la pared sea parte de toda la plataforma y no solo de TRAZO (en Estela, lo trazado también puede ser obstáculo; ya estaba en PENDIENTES), y poner el esfuerzo de producto en lo que es del local.
 
