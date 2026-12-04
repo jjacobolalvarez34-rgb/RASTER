@@ -949,3 +949,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Hecho al final de la sesión: todo rehecho con lo último (Windows en `dist/desktop`, APK en `dist/android`, landing con sus descargas en `dist/landing`).
 - **Pendiente del usuario:** probar el dash y el salto en PULSO, el salto de TRAZO, y la landing en http://localhost:8081/.
+
+## 2026-12-04 — Mandos: el primer botón cuenta y TRAZO con salto en A
+**Etapa:** pedidos del dueño (mandos y TRAZO)
+**Qué se hizo:**
+- El dueño notó que el mando "se demora en reconocerse". Causa: el navegador solo muestra un mando cuando se aprieta un botón, y la pantalla guardaba esa primera lectura sin usarla, así que el primer botón no hacía nada. Ahora ese primer botón cuenta.
+- TRAZO con mando: **A** salta (en PlayStation, la X de abajo), **X o B** atacan, y el stick y la cruz solo mueven (← → y ↓); arriba ya no salta con mando, para no saltar sin querer en diagonal. Celular y teclado siguen igual. Botón X nuevo en `apps/screen/input/pads.ts` (solo en mandos estándar; en los genéricos el botón 2 sigue siendo A). `trazoPadAction` decide la acción.
+- `docs/juegos/TRAZO.md`: controles con mando.
+**Qué se probó y cómo salió:**
+- `pnpm test` en verde (2 pruebas nuevas de mandos). `pnpm lint` en verde. No hay mando conectado al computador: falta probarlo con uno real.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Con mando, el salto de TRAZO va en A (la posición de abajo en todos los mandos), no en Triángulo: es lo estándar en juegos de plataformas.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PULSO: pantalla de "cargando" al elegir canción y menos tirón al morir. Después, el stickman de TRAZO con física de muñeco de trapo.
+- **Pendiente del usuario:** conectar el mando y ver que el primer botón ya responde; en TRAZO, saltar con A y atacar con X.

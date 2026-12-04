@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hatDirections, padKind, readPad } from './pads.ts';
+import { hatDirections, padKind, readPad, trazoPadAction } from './pads.ts';
 
 const pad = (mapping: string, pressed: number[], axes: number[] = [0, 0, 0, 0]) => ({
   mapping: mapping as GamepadMappingType,
@@ -34,5 +34,23 @@ describe('mandos', () => {
   it('genérico: cruz como ejes 6 y 7', () => {
     expect(readPad(pad('', [], [0, 0, 0, 0, 0, 0, -1, 0]))).toMatchObject({ left: true });
     expect(readPad(pad('', [], [0, 0, 0, 0, 0, 0, 0, 1]))).toMatchObject({ down: true });
+  });
+});
+
+describe('mandos en TRAZO', () => {
+  it('X es el botón de la izquierda (Cuadrado en PlayStation) solo en los mandos estándar', () => {
+    expect(readPad(pad('standard', [2]))).toMatchObject({ x: true, a: false });
+    expect(readPad(pad('', [2]))).toMatchObject({ x: false, a: true }); // genéricos: sigue siendo A
+  });
+
+  it('A salta, X o B atacan, y el stick o la cruz solo mueven', () => {
+    expect(trazoPadAction('a')).toBe('up');
+    expect(trazoPadAction('x')).toBe('a');
+    expect(trazoPadAction('b')).toBe('a');
+    expect(trazoPadAction('left')).toBe('left');
+    expect(trazoPadAction('right')).toBe('right');
+    expect(trazoPadAction('down')).toBe('down');
+    expect(trazoPadAction('up')).toBeNull();
+    expect(trazoPadAction('start')).toBeNull();
   });
 });

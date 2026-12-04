@@ -26,7 +26,7 @@ import type {
   ServerToClientEvents,
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
-import { Pads, type PadButton, type PadInfo } from '../input/pads.ts';
+import { Pads, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 
 export type AppMode = 'inicio' | 'consola' | 'fiesta';
 type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -527,7 +527,14 @@ export class Modes {
       if (pressed && this.estelaOver) this.replay();
       return;
     }
-    if (button === 'b') return;
+    // TRAZO con mando (como en los juegos de peleas de stickmen): A salta, X o B atacan, y el stick
+    // y la cruz solo mueven (arriba no salta: así no se salta sin querer al moverse en diagonal).
+    if (this.roomMode === 'trazo') {
+      const action = trazoPadAction(button);
+      if (action) this.pads.get(pad)?.input(action, pressed);
+      return;
+    }
+    if (button === 'b' || button === 'x') return;
     if (this.roomMode === 'invitado') this.opts.guestKey(button, pressed);
     else if (pressed && button === 'a' && this.estelaOver) this.replay();
     else this.pads.get(pad)?.input(button, pressed);

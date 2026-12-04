@@ -6,12 +6,14 @@
 // y la cruz puede llegar como ejes (6 y 7) o como un "sombrero" en un solo eje (9).
 //
 // Cada mando se lee como cinco intenciones (arriba, abajo, izquierda, derecha, A) más
-// B (volver), Start y Select. El mando aparece cuando se aprieta cualquier botón.
+// B (volver), X (el de la izquierda: Cuadrado en PlayStation), Start y Select.
+// El navegador no muestra el mando hasta que se aprieta un botón: ese primer botón ya cuenta
+// (antes se guardaba sin usarlo y había que apretar dos veces).
 
 import type { Action } from '@raster/shared';
 
-export type PadButton = Action | 'b' | 'start' | 'select';
-export const PAD_BUTTONS: readonly PadButton[] = ['up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'];
+export type PadButton = Action | 'b' | 'x' | 'start' | 'select';
+export const PAD_BUTTONS: readonly PadButton[] = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'start', 'select'];
 
 export interface PadEvents {
   /** Un mando apretó o soltó algo. `pad` es el índice del mando (0..3). */
@@ -61,6 +63,7 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
     right: ax(0) > DEAD,
     a: false,
     b: false,
+    x: false,
     start: false,
     select: false,
   };
@@ -71,6 +74,7 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
     state.right ||= b(15);
     state.a = b(0);
     state.b = b(1);
+    state.x = b(2);
     state.select = b(8);
     state.start = b(9);
   } else {
@@ -99,6 +103,14 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
     state.start = b(9) || b(7);
   }
   return state;
+}
+
+/** TRAZO con mando: A salta, X o B atacan, el stick y la cruz solo mueven (abajo baja de la plataforma). */
+export function trazoPadAction(button: PadButton): Action | null {
+  if (button === 'a') return 'up';
+  if (button === 'x' || button === 'b') return 'a';
+  if (button === 'left' || button === 'right' || button === 'down') return button;
+  return null;
 }
 
 /** Lee los mandos en cada cuadro y avisa solo los cambios. */
@@ -150,9 +162,9 @@ export class Pads {
       const now = readPad(gp);
       const before = this.last.get(gp.index);
       this.last.set(gp.index, now);
-      if (!before) continue; // primera lectura: solo se guarda
+      // Primera lectura: lo que ya está apretado cuenta (es el botón que hizo aparecer el mando).
       for (const btn of PAD_BUTTONS) {
-        if (now[btn] !== before[btn]) this.events.onButton(gp.index, btn, now[btn]);
+        if (now[btn] !== (before ? before[btn] : false)) this.events.onButton(gp.index, btn, now[btn]);
       }
     }
   }

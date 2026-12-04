@@ -37,6 +37,8 @@ Al cruzar se ve un **destello de trazo**: una estela corta de luz del color del 
 | ↓ | Bajar de una plataforma, o entrar a la cara que está debajo |
 | A | Atacar con el arma que lleve |
 
+**Con mando (2026-12-04, pedido del dueño):** como en los juegos de peleas de stickmen, el salto va en un botón y no en el stick. **A** salta (en PlayStation, la X de abajo, en el mismo lugar), **X o B** atacan (Cuadrado o Círculo), y el stick y la cruz solo mueven (← → caminar, ↓ bajar). Así no se salta sin querer al moverse en diagonal. En el celular y en el teclado sigue igual (↑ salta).
+
 Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se cambia sola; la vieja queda tirada).
 
 ## Armas
