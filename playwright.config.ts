@@ -25,12 +25,13 @@ export default defineConfig({
     headless: true,
   },
   webServer: {
-    command: 'pnpm dev',
+    command: 'node scripts/dev-e2e.mjs',
     url: 'http://localhost:5174',
     reuseExistingServer: true,
     timeout: 60_000,
-    // Playwright pasa su propio cargador de TypeScript en NODE_OPTIONS; heredado, cuelga el
-    // arranque de Vite (--configLoader runner). Los procesos de pnpm dev no lo necesitan.
-    env: { NODE_OPTIONS: '' },
+    // Se levanta a través de scripts/dev-e2e.mjs: lanzado directo, Vite a veces no abre el puerto.
+    // Playwright pasa su cargador de TypeScript en NODE_OPTIONS y sus módulos en NODE_PATH;
+    // los procesos de pnpm dev no necesitan ninguno de los dos.
+    env: { NODE_OPTIONS: '', NODE_PATH: '' },
   },
 });

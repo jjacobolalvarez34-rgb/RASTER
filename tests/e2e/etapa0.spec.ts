@@ -110,6 +110,10 @@ test('4 controles entran, se mueven a la vez, se reconectan y la latencia es baj
   }
 
   // ─── Latencia: del toque (control) a la foto recibida en la pantalla ───
+  // Se mide como en partida: con el fondo LED quieto (en partida se queda quieto solo). Animado, en este
+  // equipo se dibuja con el procesador en 5 navegadores sin tarjeta gráfica a la vez y la medición sale
+  // de la carga de la prueba, no de RASTER (2026-12-04: animado p95 106 ms; quieto p95 3 ms; el servidor solo, 2 ms).
+  await screen.evaluate(() => document.body.classList.add('fx-off'));
   const pad = pads[0]!;
   const id = (await controllerDebug(pad)).playerId;
   const samples: number[] = [];

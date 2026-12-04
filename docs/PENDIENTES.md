@@ -62,7 +62,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [Claude] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.
 
 ## Técnicos
-- [Claude] Que Playwright levante `pnpm dev` solo (hoy hay que levantarlo antes).
+- [x] Que Playwright levante `pnpm dev` solo (2026-12-04, con `scripts/dev-e2e.mjs`). Si ya está levantado, lo reutiliza.
 - [Claude] Cambiar el cargador de configuración de Vite antes de Vite 9 (hoy `--configLoader runner`).
 - [Claude] Que el celular no se apague mientras se juega (necesita HTTPS en la red local).
 - [Claude] Empaquetar para producción (build de pantalla y control servidos por el mismo servidor, un solo comando para arrancar en un bar).

@@ -818,3 +818,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Punto 6 de los pedidos: Playwright que levante `pnpm dev` solo, pantalla de ganador de Estela, medición de latencia con el equipo libre.
 - **Pendiente del usuario:** escuchar TRAZO y Estela en el bar (volumen y si molestan con música); si hay DJ, M para apagarlos.
+
+## 2026-12-04 — Playwright levanta `pnpm dev` solo y la latencia, medida de verdad
+**Etapa:** pedidos del dueño (punto 6: lo incompleto de fases anteriores)
+**Qué se hizo:**
+- **Playwright levanta `pnpm dev` solo** (pendiente desde la Etapa 1): `scripts/dev-e2e.mjs` lo lanza y cierra todo al terminar; si ya está corriendo, lo reutiliza. Lanzado directo por Playwright, alguna de las dos Vite se quedaba cargando su configuración y no abría el puerto; pasando por un proceso intermedio (entrada cerrada, salida por tubería) arranca siempre en unos 3 s. También se vacían `NODE_OPTIONS` y `NODE_PATH`, que son de Playwright.
+- **Latencia:** la e2e de "4 controles" fallaba hace días (p95 de 106 a 205 ms). Medido por partes:
+  - Servidor solo, con dos clientes sin navegador: mediana 0,9 ms, p95 2,3 ms.
+  - La pantalla sola en Chrome sin ventana: 57 cuadros por segundo, sin tareas largas.
+  - La causa es el fondo LED de la sala de espera: se dibuja con el procesador y en la prueba hay 5 navegadores sin tarjeta gráfica en el mismo equipo. Con el fondo quieto: mediana 2 ms, p95 3 a 4 ms.
+  - En partida el fondo ya se queda quieto solo, así que la prueba ahora mide en esas condiciones (está explicado en la prueba y en `docs/PRUEBAS.md`).
+**Qué se probó y cómo salió:**
+- e2e completa: **19 de 19 en verde** (primera vez en esta tanda), latencia mediana 2 ms, p95 4 ms, máximo 10 ms.
+- El arranque por Playwright se probó 3 veces seguidas con los puertos libres: 3 de 3.
+**Problemas o cosas raras:**
+- Al buscar la causa del arranque, los descartes por variable daban resultados que se contradecían: eran procesos de la corrida anterior que seguían cerrándose. Hubo que esperar a que los puertos quedaran libres entre corrida y corrida.
+**Decisiones tomadas:**
+- La latencia de la e2e se mide con el fondo quieto (como en partida). Si en el computador real del bar la sala de espera se siente lenta, el fondo se puede apagar desde el panel (efectos).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Punto 6: pantalla de ganador de Estela (hoy es un mensaje con podio), modos pareja y fantasmas, simulador de proyección.
+- **Pendiente del usuario:** en el computador del bar, mover un punto en la sala de espera y decir si se siente al instante (con el fondo LED andando).
