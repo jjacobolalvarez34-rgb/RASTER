@@ -43,7 +43,9 @@ async function openScreen(browser: Browser): Promise<{ page: Page; code: string 
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
   await page.goto(`${SCREEN}/?modo=fiesta`);
-  await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/);
+  // Con otra pantalla abierta, cargar tarda hasta ~13 s en un PC lento: el navegador de las
+  // pruebas dibuja sin tarjeta de video y cada pantalla abierta se come el procesador.
+  await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
   const code = (await page.getByTestId('room-code').textContent())!;
   return { page, code };
 }

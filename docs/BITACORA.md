@@ -1375,3 +1375,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Editor de superficies y montajes (plan aprobado por el dueño: diseñarlo como se hace hoy).
 - **Pendiente del usuario:** probar con el mando de Xbox genérico: Start en Estela o TRAZO abre la pausa; en PULSO, RT salta y LT cae.
+
+## 2026-12-04 — Por qué fallaban las e2e de máscaras y caras
+**Etapa:** producto mínimo (pruebas)
+**Qué se hizo:**
+- Se midió la carga de la pantalla en las pruebas (`.tmp/tools/cpu-check*.mjs`): sola carga en ~1,3 s; con otra pantalla abierta tarda 7 a 13 s. El navegador de las pruebas dibuja sin tarjeta de video y cada pantalla abierta (1920×1080) se come el procesador de este PC. No es una falla de RASTER.
+- `tests/e2e/etapa0.spec.ts`: `openScreen` espera el código de sala hasta 25 s.
+- Se empezó a recompilar el .exe y las APK con la pausa y el mando nuevo (en curso al cerrar esta entrada).
+**Qué se probó y cómo salió:**
+- e2e de máscaras: pasa. e2e de caras: todavía falla por tiempo (se cierra la página a los 90 s); hay que revisarla con el editor nuevo, que cambia esa parte.
+**Problemas o cosas raras:**
+- Ninguno más.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Editor de superficies y montajes. Arreglar la e2e de caras junto con él.
+- **Pendiente del usuario:** probar en el proyector con el .exe nuevo (Start = pausa; PULSO con gatillos).
