@@ -776,3 +776,25 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - TRAZO: sonidos.
 - Punto 6 de los pedidos: lo incompleto de fases anteriores.
 - **Pendiente del usuario:** probar TRAZO con el proyector sobre una caja frente a una pared: calibrar pared + 2 caras (C, N, arrastrar, Enter) y luego Jugar → TRAZO. Decir si el stickman se ve del tamaño correcto y si el paso entre caras se ve continuo.
+
+## 2026-12-04 — Instaladores al día y PULSO con disparadores estilo Geometry Dash
+**Etapa:** pedidos del dueño (punto 4, PULSO)
+**Qué se hizo:**
+- Instaladores rehechos con TRAZO y las caras (commit 2c75304): Windows en `dist/desktop`, APK en `dist/android` (celular 64 bits, proyector 32 bits, universal), landing en `dist/landing` (menciona TRAZO, Estela contra bots y las caras). La calibración "principal" quedó en cero después de las pruebas.
+- PULSO (rama `raster` de ballmusic, commit ffa5d56), **disparadores** como los del editor de Geometry Dash 2.2: color, alfa (fondo o todo), pulso, rotación, cámara, mover, temblor, área y letra, con curvas (lineal, entrada, salida, rebote, elástico…). Sin estado guardado: rebobinar o reaparecer no los desordena.
+  - Se arman solos por sección (los "sectores"): el coro cambia el tono, enciende el fondo, abre la cámara, pone la letra grande y tira pulsos al compás; el puente entra con un apagón, gira lento y la letra va en ola; el final con golpe, temblor y glitch.
+  - Cada canción puede traer los suyos (`triggers:[...]` en su definición). Tecla T: línea de tiempo de los disparadores mientras se juega (para armarlos).
+  - **Letras:** estructura por sección (coro más plano y grande, puente en escalera más marcada); al pisar una palabra queda una línea del color de la sección. Los efectos solo son dibujo: la plataforma no se mueve y cerca de la bola no actúan.
+  - Documentado en el `RASTER.md` de la rama (tabla de tipos y ejemplo) y en `docs/juegos/INVITADOS.md`. Copiado a `apps/screen/public/invitados/pulso/`.
+**Qué se probó y cómo salió:**
+- PULSO: `npm test` 33 en verde (6 nuevas: curvas y corte entre disparadores, sin estado, pulso y temblor, disparadores rotos, sectores automáticos con pulsos en el compás, área que no actúa cerca de la bola).
+- Capturas jugando "Marea lenta" (`.tmp/shots/pulso-trig-*.png`): verso y coro con sus valores (tono +150, fondo 1,25, zoom 0,9, letra grande, área de caída), y las palabras con ola, giro, glitch y caída forzados. Sin errores en la consola.
+- RASTER: e2e de juego invitado, modos y gestos con PULSO en verde.
+**Problemas o cosas raras:**
+- La vista de depuración tapaba la línea de karaoke: se subió.
+**Decisiones tomadas:**
+- Los efectos de la letra nunca mueven la plataforma (solo el dibujo) para que el juego siga igual de justo.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- TRAZO: sonidos.
+- Punto 6 de los pedidos: lo incompleto de fases anteriores (sonidos y pantalla de ganador de Estela, Playwright que levante `pnpm dev`, medición de latencia).
+- **Pendiente del usuario:** jugar PULSO en RASTER y decir si los efectos del coro y del puente se sienten bien (con T se ven los disparadores). Avisarle a Rubén de la rama `raster`. Decidir lo de YouTube.

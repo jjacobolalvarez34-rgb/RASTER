@@ -49,6 +49,8 @@ Probado (2026-12-03) en producción: el operador lo lanza, se abre en la pared s
 
 **Actualizado (2026-12-04):** gestos en el celular (`"gestures": true`), salto más bajo, tutorial (primera canción), editor de controles, mando directo fuera de RASTER, calidad automática, letras automáticas (LRCLIB) y las canciones de fábrica empiezan en menos de medio segundo (antes esperaban unos 10 s analizando la música). Detalle en el `RASTER.md` de la rama. e2e: "gestos: con PULSO el celular es una zona táctil".
 
+**Disparadores y letras (2026-12-04, commit ffa5d56 de la rama):** efectos al estilo del editor de Geometry Dash 2.2 (color, alfa, pulso, rotación, cámara, mover, temblor, área y letra), armados solos por sección (verso, coro, puente, final) y también escribibles por canción. Las letras cambian de estructura y de efecto según la sección (coro grande y plano, puente en escalera y en ola, final con glitch); todo es solo dibujo y no cambia cómo se juega. Tecla T: línea de tiempo de los disparadores mientras se juega. Detalle en el `RASTER.md` de la rama.
+
 **Incluido en RASTER (2026-12-03), con permiso del autor**, en `apps/screen/public/invitados/pulso/`. Para actualizarlo: en la rama `raster` de ballmusic, `npm run build`, y copiar `public/*` a esa carpeta.
 
 Notas:
