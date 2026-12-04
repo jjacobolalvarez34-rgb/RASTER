@@ -5,7 +5,9 @@
 ## En una frase
 Un stickman con armas pelea contra oleadas de sombras y **camina por las superficies reales**: la pared, la cara de una caja, su costado; pasa de una a otra como si de verdad estuviera pintado encima.
 
-Inspiración de estilo: *Stick War* (trazo vectorial limpio, movimientos fluidos, cuerpos que se desarman en líneas). No es 3D: es mapping sobre volumen.
+Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas rápidas de stickmen, armas que caen al escenario, saltos algo largos y flotantes. Inspiración de estilo: *Stick War* (trazo vectorial limpio, movimientos fluidos, cuerpos que se desarman en líneas). No es 3D: es mapping sobre volumen.
+
+**Salto (2026-12-04):** a pedido del dueño, algo más largo: gravedad 2200 y salto 950 (unos 205 px de alto y 0,86 s en el aire; antes 169 px y 0,75 s). Soltar antes corta la subida, como siempre.
 
 ## La idea en el lugar
 

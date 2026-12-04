@@ -713,9 +713,11 @@ function lyricSafe(dist,v){return Math.min(1,Math.abs(dist)/(.6*v))}
 // </triggers-puros>
 
 const LEAD=3.4;
-let R=BALLSET.size,GRAV=2500,JUMP=840,PRE=3.2;
-// Cuánto tiempo cuenta "mantener" el salto (con la gravedad al 40 %). Antes 0,3 s al 28 %: saltaba demasiado.
-const JUMP_HOLD=.22;
+let R=BALLSET.size,GRAV=2500,JUMP=720,PRE=3.2;
+// Cuánto tiempo cuenta "mantener" el salto (con la gravedad al 40 %). Toque: ~31 px; mantenido: ~178 px y
+// 0,79 s en el aire (alcanza para el hueco más largo, 0,71·v en extremo).
+// Historia: 0,3 s al 28 % con JUMP 900 (334 px); 0,22 s al 40 % con 840 (237 px): seguía siendo gigante.
+const JUMP_HOLD=.2;
 function segY(s,x){const y0=s.y0!==undefined?s.y0:s.y,y1=s.y1!==undefined?s.y1:s.y;const xx=x===undefined?s.x0:x;const k=s.x1>s.x0?clamp((xx-s.x0)/(s.x1-s.x0),0,1):0;return lerp(y0,y1,k)+(s.my?Math.sin(gt*s.mySp+s.ph)*s.amp:0)}
 function hazardY(h,t){return h.sweep?h.y+Math.sin(t*h.freq+h.phase)*h.amp:h.y}
 function hazardActive(h,t){if(!h.pulse)return true;const p=h.period||1,phase=((t+h.pulsePhase)%p+p)%p;return phase<p*.48}
@@ -886,14 +888,23 @@ let enBucket=-1,starting=false,errShown=0;
 let slowReal=0,slowDebt=0,lastAudioCtx=-1,rewindOsc=null,respawnCam=0;
 let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,jumpHeld=false,jumpHoldT=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
 let score=0,mult=1,dodges=0,hits=0,ecos=0,over=0,overTime=0,shownToast={},lastPulseToast=-99;
-let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,phaseDashT=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,lastSongSel=0,lastKaraoke='',lastAbil='',lastLives=-1;
+let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,phaseDashT=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,dashAge=-1,dashFrom=0,dashPeak=170,dashRet=1.4,lastSongSel=0,lastKaraoke='',lastAbil='',lastLives=-1;
 let karaokeLine=-1,karaokeWi=-1;
 const stats=store.get('pulso-stats')||{games:0,score:0,lit:0};
 function addScore(n){score+=Math.round(n*mult*(over?2:1)*DIFF.scoreMul)}
 function updateResonance(){const el=$('resonance');if(!el)return;el.querySelector('i b').style.transform='scaleX('+(resonance/100)+')';el.querySelector('em').textContent=Math.round(resonance);el.setAttribute('aria-valuenow',Math.round(resonance));el.classList.toggle('ready',resonance>=100)}
 function addResonance(n){const old=resonance;resonance=clamp(resonance+n,0,100);if(resonance!==old)updateResonance();if(old<100&&resonance>=100){toast('RESONANCIA COMPLETA · DASH DE FASE LISTO');sfx('ring')}}
 function collectRouteNote(route){if(!route)return false;route.got=Math.min(route.total,route.got+1);if(route.got>=route.total&&!route.claimed){route.claimed=true;return true}return false}
-function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;const phase=resonance>=100;phaseDashT=phase?.9:0;dashT=phase?.9:.5;dashCd=phase?2.1:1.7;if(phase){resonance=0;updateResonance()}sfx('dash');burst(ball.x,ball.y,phase?28:18,phase?280:220,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,phase?.35:.22);flash=Math.max(flash,phase?.18:.06);toast(phase?'DASH DE FASE · VENTANA AMPLIADA':'DASH · FASE BREVE')}
+// <dash-puro>
+// El dash empuja la bola hacia adelante. La posición de la bola va amarrada al tiempo de la canción
+// (x = t·v + xBoost), así que el empujón es un desvío: sube rápido (DASH_BURST) y vuelve suave a cero
+// (DASH_RETURN) para que la letra no quede corrida.
+const DASH_BURST=.16,DASH_RETURN=2.4,DASH_PEAK=170,PHASE_DASH_PEAK=260,PHASE_DASH_RETURN=3;
+/** Desvío hacia adelante a los "age" segundos del dash, partiendo de "from" (otro dash a medias). */
+function dashOffset(age,from,peak,ret){if(!(age>=0))return 0;if(age<DASH_BURST){const k=age/DASH_BURST;return from+(peak-from)*(1-Math.pow(1-k,3))}
+  const k=(age-DASH_BURST)/ret;if(k>=1)return 0;return peak*(1+Math.cos(Math.PI*k))/2}
+// </dash-puro>
+function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;const phase=resonance>=100;dashFrom=xBoost;dashAge=0;dashPeak=phase?PHASE_DASH_PEAK:DASH_PEAK;dashRet=phase?PHASE_DASH_RETURN:DASH_RETURN;phaseDashT=phase?.9:0;dashT=phase?.9:.5;dashCd=phase?2.1:1.7;if(phase){resonance=0;updateResonance()}sfx('dash');burst(ball.x,ball.y,phase?28:18,phase?280:220,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,phase?.35:.22);flash=Math.max(flash,phase?.18:.06);toast(phase?'DASH DE FASE · VENTANA AMPLIADA':'DASH · FASE BREVE')}
 function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;
   for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hy=h.sweep?hazardY(h,gt):(h.ceil?h.y+h.h*.5:h.y-h.h*.5);
     if(Math.hypot(h.x-ball.x,hy-ball.y)<240){h.pass=gt;count++;dodges++;addScore(180);burst(h.x,hy,9,150,25)}}
@@ -923,7 +934,7 @@ function packFields(list,fields){const out=new Float64Array(list.length*fields.l
 function unpackFields(list,fields,packed){let k=0;for(const item of list)for(const key of fields){const value=packed[k++];if(Number.isNaN(value))delete item[key];else item[key]=value}}
 function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
-    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars},
+    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars},
     words:packFields(LV.words,['lit','miss','pop']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
   while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
 function activateRewind(){
@@ -933,7 +944,7 @@ function activateRewind(){
   const points=[{x:ball.x,y:ball.y},...rewindHistory.filter(s=>s.t>snap.t&&s.t<gt).reverse().map(s=>({x:s.ball.x,y:s.ball.y})),{x:snap.ball.x,y:snap.ball.y}];
   rewindAnim={elapsed:0,duration:1.05,points,fromCam:{x:cam.x,y:cam.y},toCam:{x:snap.cam.x,y:snap.cam.y}};showRewindOverlay();
   rewindCharges--;Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
-  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars}=snap.vars);
+  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars}=snap.vars);
   unpackFields(LV.words,['lit','miss','pop'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
   unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);
   LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]});
@@ -994,7 +1005,7 @@ function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return false
   if(!tgt)for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.type!=='fake'&&sg.x1>ball.x&&(sg.x1-sg.x0)>80){tgt=sg;break}}
   if(tgt){const rx=clamp(ball.x+180,tgt.x0+16,tgt.x1-16),targetT=respawnSongTime(rx,LV.v,gt),now=AC.currentTime,song=curSong;
 
-    gt=targetT;T0=audioAnchorAt(now,targetT,slowDebt);lastAudioCtx=now;xBoost=0;stopAudio();bus=newBus();
+    gt=targetT;T0=audioAnchorAt(now,targetT,slowDebt);lastAudioCtx=now;xBoost=0;dashAge=-1;stopAudio();bus=newBus();
     if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);audioSrc.start(now,Math.min(targetT,Math.max(0,song.duration-.01)))}else startSynthPlayback(song,targetT);
     ball.x=rx;ball.y=segY(tgt,rx)-R;ball.vy=0;ball.state='run';ball.grounded=true;ball.groundY=segY(tgt,rx);ball.air=0;ball.jumped=true;ball.eco=false;respawnCam=.48;
     rewindHistory=[];lastRewindSnap=-Infinity;karaokeLine=karaokeWi=-1;updateKaraoke(targetT);$('bar').style.width=infinite?((targetT%30)/30*100)+'%':clamp(targetT/LV.endT,0,1)*100+'%';return true}
@@ -1052,7 +1063,7 @@ async function startGame(S,inf){
   for(const k of['menu','import','pause','results','death'])$(k).classList.remove('on');
   si=wi=wLo=shotI=sectI=turnI=hzI=0;lit=notes=combo=maxCombo=0;
   score=0;mult=1;dodges=hits=ecos=0;over=0;overTime=0;shownToast={};$('toasts').innerHTML='';$('hud').classList.remove('over');
-  maxLives=S.def&&S.def.tutorial?9:DIFF.lives||3;lives=maxLives;tipLine=-1;$('tip').classList.remove('on');shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
+  maxLives=S.def&&S.def.tutorial?9:DIFF.lives||3;lives=maxLives;tipLine=-1;$('tip').classList.remove('on');shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;dashAge=-1;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
   $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;jumpHeld=false;jumpHoldT=0;flash=0;resultsAt=0;
   trail.length=parts.length=rings.length=0;
@@ -1142,6 +1153,7 @@ function update(t,dt){
   if(t>-.6)$('card').classList.remove('on');if(t>4)$('hint').classList.remove('on');
 
   dashT=Math.max(0,dashT-dt);phaseDashT=Math.max(0,phaseDashT-dt);dashCd=Math.max(0,dashCd-dt);pulseT=Math.max(0,pulseT-dt);pulseCd=Math.max(0,pulseCd-dt);slamT=Math.max(0,slamT-dt);slamCd=Math.max(0,slamCd-dt);invulnT=Math.max(0,invulnT-dt);magnetT=Math.max(0,magnetT-dt);
+  if(dashAge>=0){dashAge+=dt;xBoost=dashOffset(dashAge,dashFrom,dashPeak,dashRet);if(dashAge>=DASH_BURST+dashRet){dashAge=-1;xBoost=0}}
   b.x=t*v+xBoost;b.spin+=dt*v/R;const activeField=fieldAt(LV.fields,b.x);
   if(activeField&&!activeField.seen){activeField.seen=true;toast(activeField.force<0?'CORRIENTE ASCENDENTE · SALTO FLOTANTE':'CORRIENTE DESCENDENTE · CAÍDA MÁS PESADA');flash=Math.max(flash,.08)}
   while(si<segs.length-1&&segs[si].x1<b.x-10)si++;
@@ -1152,6 +1164,7 @@ function update(t,dt){
     b.y+=(segY(tg,tg.x0)-R-46-b.y)*Math.min(1,dt*7);
     if(b.ghostT>.75&&seg&&seg.x1-b.x>.3*v){b.state='run';b.vy=0;b.air=0;b.jumped=true;b.eco=false;b.grounded=false}
   }else{
+    if(dashAge>=0&&dashAge<DASH_BURST&&!b.grounded&&b.state==='run')b.vy=Math.min(b.vy,0)*.15;
     const jumpScale=jumpGravityScale(jumpHeld&&!fastFall&&slamT<=0,jumpHoldT,b.vy);if(jumpScale<1)jumpHoldT=Math.max(0,jumpHoldT-dt);
     b.vy=Math.min(1900,b.vy+(GRAV*jumpScale*(fastFall?2.6:slamT>0?3.4:1)+(activeField?activeField.force:0))*dt);let ny=b.y+b.vy*dt,landed=false;
     if(b.vy>=0){const contact=landingSurface(supports,b.x,b.y+R,ny+R,b.grounded,Math.max(42,F0*CAPR*1.8));

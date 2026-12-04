@@ -15,8 +15,10 @@ export type Phase = TrazoPhase;
 export type Input = 'up' | 'down' | 'left' | 'right' | 'a';
 
 export const CONFIG = {
-  gravity: 2400,
-  jump: 900,
+  // Salto algo largo y flotante, como en Stick Fight: The Game (la referencia del dueño): unos 205 px de
+  // alto y 0,86 s en el aire (antes 2400/900: 169 px y 0,75 s).
+  gravity: 2200,
+  jump: 950,
   /** Al soltar el salto antes de tiempo, la subida se corta a esta velocidad. */
   jumpCut: 320,
   walk: 300,

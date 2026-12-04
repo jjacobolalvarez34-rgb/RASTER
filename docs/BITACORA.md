@@ -929,3 +929,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendientes que pidió el dueño: crédito siempre visible de cada canción, calibración del desfase audio/imagen (confirmar), control de altura del salto en Ajustes, exportar e importar canciones guardadas.
 - **Pendiente del usuario:** probar el buscador en http://localhost:8000/ (Tu canción → Buscar en YouTube) y la APK nueva en el celular, incluido que ABRIR lleve a YouTube sin cerrar RASTER.
+
+## 2026-12-04 — PULSO: dash que empuja y salto más bajo; TRAZO con salto más largo
+**Etapa:** pedidos del dueño (PULSO y TRAZO)
+**Qué se hizo:**
+- PULSO (rama `raster` de ballmusic, commits 15069ac y e5c604c):
+  - El dash no movía la bola: solo daba medio segundo para atravesar trampas (`xBoost` existía pero nunca se sumaba). Ahora la lanza unos 170 px hacia adelante en 0,16 s (260 el dash de fase) y en el aire la deja un instante sin caer. Como la posición va amarrada a la canción, vuelve suave a su lugar en 2,4 s (frena como mucho un 30 %) para que la letra no quede corrida.
+  - El dueño seguía sintiendo el salto mantenido "gigante". Ahora: salto 720, mantener 0,2 s con la gravedad al 40 %. Toque unos 31 px; mantenido unos 178 px (antes 237) y 0,79 s en el aire, que alcanza para el hueco más largo del modo extremo (0,71·v). Mantener más sigue dando más altura, de forma pareja.
+  - Copiado a `apps/screen/public/invitados/pulso/`.
+- TRAZO: el dueño dijo que su referencia es *Stick Fight: The Game* y que el salto debe ser algo más largo. Gravedad 2200 y salto 950: unos 205 px y 0,86 s en el aire (antes 169 px y 0,75 s). Anotado en `docs/juegos/TRAZO.md`.
+- Instaladores de Windows rehechos (quedaron antes del dash y los saltos: se vuelven a hacer con todo).
+**Qué se probó y cómo salió:**
+- PULSO `npm test`: 35 de 35 (pruebas nuevas del dash). En el navegador, el dash empuja +139 px a los 0,07 s y llega a +167 px.
+- TRAZO: 23 de 23. `pnpm lint` en verde.
+**Problemas o cosas raras:**
+- Primer intento de los instaladores con `pnpm pack` (empaqueta un .tgz): es `pnpm run pack`.
+**Decisiones tomadas:**
+- El dash de PULSO es un desvío que vuelve, no un adelanto permanente: la bola va amarrada al tiempo de la canción.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Rehacer todo con lo último: `pnpm build`, instaladores de Windows (`cd apps/desktop && pnpm run pack`, cachés en D), APK y la landing (copia los instaladores).
+- **Pendiente del usuario:** probar el dash y el salto en PULSO, el salto de TRAZO, y la landing en http://localhost:8081/.
