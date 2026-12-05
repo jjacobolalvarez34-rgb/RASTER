@@ -1722,3 +1722,48 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Personaje v3: cabeza redonda, lomo en curva de babosa y orejas más chicas. Después, poses clave (quieto, corriendo estirado, salto, agarrado a la pared).
 - RISCO R1: movimiento en una sala de prueba.
 - **Pendiente del usuario:** decir qué le gusta o no de la v2; decidir los colores de los jugadores en RISCO; "Sync fork" para la landing.
+
+## 2026-12-05 — RISCO: personaje v3 con todas sus animaciones (vista previa)
+**Etapa:** 6 (RISCO, R2 adelantado: personaje)
+**Qué se hizo:**
+- El dueño aprobó la dirección de la v2 y pidió el sprite completo con animación. Sus ideas:
+  - quieto, como en su boceto;
+  - estirarse hacia arriba;
+  - correr estirándose hacia el frente;
+  - dash haciéndose chiquito;
+  - saltar.
+- Personaje v3 (`.tmp/tools/risco-pj3.cjs`, se corre con `node risco-pj3.cjs blanco|azul`):
+  - el cuerpo son formas fundidas (cabeza, pecho, lomo, cola) con las orejas dentro de la silueta;
+  - cada animación mueve esas formas, sin redibujar a mano, así que un cambio de proporción se aplica a todos los cuadros;
+  - sombreado por bordes en bandas planas: luz arriba a la izquierda y sombra abajo a la derecha;
+  - contorno de color con dos tonos en vez de negro: en el proyector el negro no emite luz y sobre fondo oscuro desaparece;
+  - los ojos son el visor del dash: verde con dash, gris sin dash.
+- Animaciones, en un lienzo de 32×32:
+  - quieto, 5 cuadros con respiración y parpadeo;
+  - estirarse, 4;
+  - correr, 6, en onda de babosa (estira y encoge);
+  - dash, 4 (se encoge, bala con las orejas atrás y el visor apagado, se abre);
+  - salto, 5 (anticipación, despegue, cima, caída, aterrizaje);
+  - pared, 3 (agarre y cansancio).
+- Investigación de técnica:
+  - el volumen se conserva al estirar y aplastar;
+  - la base de una babosa se arrastra con fricción;
+  - quieto en 4 cuadros a unos 6 por segundo;
+  - en pixel art se mueven píxeles en vez de escalar el sprite.
+- Vistas previas en `.tmp/risco/`: `pj-v3-hoja-{blanco,azul}.png`, `pj-v3-escena-{blanco,azul}.png` y `pj-v3-{blanco,azul}.gif`.
+**Qué se probó y cómo salió:**
+- Se revisó cada cuadro ampliado y sobre piso y pared. Se arregló:
+  - la mezcla de colores (`P.mix` pide listas, no números);
+  - píxeles sueltos del sombreado;
+  - el punto dentro de las orejas;
+  - la caída del salto, que parecía tener una tercera oreja;
+  - el personaje separado de la pared.
+**Problemas o cosas raras:**
+- El núcleo de codixel no carga con `require` dentro del repo (la raíz es de módulos ES). Se usa la copia `.tmp/tools/pixel.cjs`.
+- No se generó ningún archivo del juego: son solo vistas previas hasta que el dueño apruebe.
+**Decisiones tomadas:**
+- Contorno de color en vez de negro, por el proyector.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con el visto bueno del dueño: hoja de sprites del juego (`P.pack`) y R1, movimiento en la sala de prueba con este personaje.
+- Opcional: exportar a .aseprite para que el dueño retoque cuadros a mano.
+- **Pendiente del usuario:** ver los GIF y decir qué cambiar; decidir los colores de los jugadores en RISCO; "Sync fork".
