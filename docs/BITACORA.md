@@ -1461,3 +1461,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - **Pendiente del usuario:** instalar el .exe nuevo en el PC del amigo (el proyector es su única pantalla, por un HDMI) y probar el editor: esquinas con el patrón (G), una repisa como objeto y TRAZO encima.
+
+## 2026-12-04 — Descargas de la landing apuntan a la versión 0.1.0 de GitHub
+**Etapa:** producto mínimo (web)
+**Qué se hizo:**
+- Pedido urgente del dueño: el HDMI en casa del amigo no funciona y quieren probar la app de Android bajándola desde la página. El dueño subió los instaladores a `https://github.com/rastermamut-del/RASTER/releases/tag/0.1.0`.
+- `apps/landing/site.ts`: si el sitio se compila sin los instaladores (como en Cloudflare), "Descargar" lleva a esa versión publicada. Se puede cambiar con `VITE_RELEASE_URL`. Antes decía "Muy pronto".
+- Quedó a medias, sin aplicar: lo que faltaba del plan del editor (mira, parpadeo en la lista, "¿Salir sin guardar? N cambios", stick y cruz separados, menú circular con Y, íconos). El script `.tmp/tools/editor-plan2.py` no llegó a escribirse; hay que rehacerlo.
+**Qué se probó y cómo salió:**
+- La landing compila sin `dist/desktop` ni `dist/android` y el enlace queda en el JS.
+**Problemas o cosas raras:**
+- El push al fork falla como siempre: el dueño tiene que hacer "Sync fork" para que Cloudflare publique.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Terminar lo que falta del plan del editor (lista de arriba) y el panel del operador con montajes y objetos.
+- Recompilar las APK con el editor nuevo y subirlas a una versión nueva.
+- **Pendiente del usuario:** "Sync fork" en GitHub; probar la APK en el proyector o TV box.
