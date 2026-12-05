@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { Agc, bandEnergy, BeatDetector, demoLevels, spectrumEdges, SPECTRUM_BANDS, type Levels } from './audio.ts';
+import { FH, FW, litCells, newSceneState, SCENES } from './scenes.ts';
+
+describe('RASTER VISUAL: escuchar', () => {
+  it('energía de una banda: promedio de los valores entre dos frecuencias', () => {
+    // 1024 valores para 0–24 kHz: cada uno vale 23,4 Hz.
+    const f = new Uint8Array(1024);
+    for (let i = 0; i < 7; i++) f[i] = 255; // hasta ~160 Hz a tope
+    expect(bandEnergy(f, 48000, 30, 140)).toBeCloseTo(1, 5);
+    expect(bandEnergy(f, 48000, 4000, 12000)).toBe(0);
+  });
+
+  it('bandas del espectro: de 40 Hz a 14 kHz, cada vez más anchas', () => {
+    const e = spectrumEdges();
+    expect(e).toHaveLength(SPECTRUM_BANDS + 1);
+    expect(e[0]).toBeCloseTo(40, 5);
+    expect(e[SPECTRUM_BANDS]).toBeCloseTo(14000, 5);
+    expect(e[2]! - e[1]!).toBeLessThan(e[31]! - e[30]!);
+  });
+
+  it('control de ganancia: la música bajita también llega arriba', () => {
+    const agc = new Agc();
+    let out = 0;
+    for (let i = 0; i < 200; i++) out = agc.push(0.15);
+    expect(out).toBeGreaterThan(0.9);
+    expect(agc.push(0.6)).toBe(1); // un golpe fuerte sube el máximo al instante
+    expect(agc.push(0.15)).toBeLessThan(0.3);
+  });
+
+  it('golpes: detecta el bombo sobre un fondo parejo, con descanso entre golpes', () => {
+    const b = new BeatDetector();
+    const hits: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      const t = i / 60;
+      const kick = i % 30 === 0; // 120 BPM
+      if (b.push(kick ? 0.8 : 0.2, t)) hits.push(i);
+    }
+    expect(hits.length).toBeGreaterThanOrEqual(8);
+    expect(hits.every((i) => i % 30 === 0)).toBe(true);
+    // Fondo parejo, sin golpes: nada.
+    const quiet = new BeatDetector();
+    let any = false;
+    for (let i = 0; i < 120; i++) any ||= quiet.push(0.3, i / 60);
+    expect(any).toBe(false);
+  });
+
+  it('sin micrófono: ritmo de muestra de 120 BPM', () => {
+    const spec = new Float32Array(SPECTRUM_BANDS);
+    let beats = 0;
+    for (let i = 1; i <= 120; i++) if (demoLevels(i / 60, (i - 1) / 60, spec).beat) beats++;
+    expect(beats).toBe(4);
+    expect([...spec].every((v) => v >= 0 && v <= 1)).toBe(true);
+  });
+});
+
+describe('RASTER VISUAL: escenas', () => {
+  const run = (scene: keyof typeof SCENES, levels: (t: number) => Levels, seconds = 1) => {
+    const px = new Uint8ClampedArray(FW * FH * 4);
+    const st = newSceneState();
+    for (let i = 0; i < seconds * 30; i++) SCENES[scene](px, i / 30, 1 / 30, levels(i / 30), st);
+    return px;
+  };
+  const quiet = (): Levels => ({ bass: 0, mid: 0, treble: 0, beat: false, beatAge: 9, spectrum: new Float32Array(SPECTRUM_BANDS), live: true });
+  const loud = (t: number): Levels => ({ ...demoLevels(t, t - 1 / 30, new Float32Array(SPECTRUM_BANDS)), live: true });
+
+  for (const scene of Object.keys(SCENES) as (keyof typeof SCENES)[]) {
+    it(`${scene}: con música se prende bastante más que en silencio`, () => {
+      const silent = litCells(run(scene, quiet));
+      const music = litCells(run(scene, loud));
+      expect(music).toBeGreaterThan(silent * 1.3 + 50);
+      expect(music).toBeLessThanOrEqual(FW * FH);
+    });
+  }
+
+  it('latido: un golpe saca un anillo que se agranda', () => {
+    const px = new Uint8ClampedArray(FW * FH * 4);
+    const st = newSceneState();
+    SCENES.latido(px, 0, 1 / 30, { ...quiet(), beat: true, bass: 1 }, st);
+    expect(st.rings).toHaveLength(1);
+    const ring = (t: number) => {
+      SCENES.latido(px, t, 1 / 30, quiet(), st);
+      // Celda más brillante sobre la fila del medio, a la derecha del centro.
+      let best = 0, at = 0;
+      for (let x = FW / 2; x < FW; x++) {
+        const a = px[((FH / 2) * FW + x) * 4 + 3]!;
+        if (a > best) [best, at] = [a, x];
+      }
+      return at - FW / 2;
+    };
+    expect(ring(0.5)).toBeLessThan(ring(1));
+  });
+});

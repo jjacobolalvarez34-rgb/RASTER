@@ -38,6 +38,7 @@ import {
   trazoResults,
 } from './rooms/trazo.ts';
 import { startLoop } from './loop/loop.ts';
+import { VisualControl } from './visual/visual.ts';
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -168,6 +169,13 @@ function refreshGuests(): void {
   // El panel del operador recibe la lista con su estado (4 veces por segundo).
 }
 /** Calibración del lugar (Etapa 3a). RASTER_VENUE elige el lugar; cada uno guarda la suya. */
+const visual = new VisualControl(DATA_DIR);
+function sendVisual(): void {
+  const state = visual.view();
+  io.to(SCREENS).emit('visual:state', state);
+  io.to(OPERATORS).emit('visual:state', state);
+}
+
 const calibration = new CalibrationStore(
   join(DATA_DIR, 'lugares'),
   process.env.RASTER_VENUE ?? 'principal',
@@ -239,6 +247,7 @@ io.on('connection', (socket: RasterSocket) => {
     registry.screenAttached(room.code);
     socket.emit('night:table', night.table(5));
     socket.emit('calibration:state', calibration.get());
+    socket.emit('visual:state', visual.view());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
@@ -385,6 +394,7 @@ io.on('connection', (socket: RasterSocket) => {
     ack({ ok: true });
     socket.emit('operator:state', operatorState());
     socket.emit('calibration:state', calibration.get());
+    socket.emit('visual:state', visual.view());
     console.log('Panel del operador conectado');
   });
 
@@ -420,6 +430,9 @@ io.on('connection', (socket: RasterSocket) => {
   const canCalibrate = () => socket.data.role === 'screen' || socket.data.role === 'operator';
   socket.on('calibration:set', (corners) => {
     if (canCalibrate() && calibration.setCorners(corners)) sendCalibration();
+  });
+  socket.on('visual:set', (req) => {
+    if (canCalibrate() && visual.set(req)) sendVisual();
   });
   socket.on('calibration:pattern', (on) => {
     if (!canCalibrate() || typeof on !== 'boolean') return;
@@ -706,6 +719,11 @@ const loop = startLoop(
     }
   },
 );
+
+// RASTER VISUAL: horario de la noche y rotación de escenas.
+setInterval(() => {
+  if (visual.tick()) sendVisual();
+}, 5_000);
 
 // Estado al panel del operador, 4 veces por segundo (solo si hay alguno conectado).
 setInterval(() => {

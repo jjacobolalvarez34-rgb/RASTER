@@ -1867,3 +1867,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 4: RASTER VISUAL v0, escenas que reaccionan al sonido.
 - **Pendiente del usuario:** prueba de cierre de la 3d con una pared real (pasos en el ROADMAP).
+
+## 2026-12-05 — Etapa 4, RASTER VISUAL v0: a medio hacer (pausa pedida por el dueño)
+**Etapa:** 4 (RASTER VISUAL v0), en construcción
+**Qué se hizo:**
+- `packages/shared/visual.ts`: estado de las visuales (prendidas, escena, rotación cada N minutos, horario "visuales desde / juegos desde") y su validación.
+- `server/visual/visual.ts`: el servidor decide y lo guarda en `.raster/visual.json`. El horario actúa solo al pasar por la hora. Conectado en `server/index.ts` (`visual:set`, `visual:state`, revisión cada 5 s).
+- `apps/screen/visual/`: escucha el micrófono (graves, medios, agudos, espectro y golpes, con control de ganancia) o, sin micrófono, un ritmo de muestra de 120 BPM; tres escenas en el estilo muro de LED (latido, ecualizador, marea); la capa `VisualLayer`.
+- `apps/screen/main.ts`: la capa ya está conectada. Se ve en modo fiesta, en la sala de espera, sin juego invitado ni calibración. Tecla **V** en la pantalla las prende y apaga.
+**Qué se probó y cómo salió:**
+- 19 pruebas nuevas de visuales en verde. Tipos de pantalla y servidor limpios.
+- No se corrió aún `pnpm test` completo, ni `pnpm lint`, ni e2e, ni se miró en el navegador.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Las visuales nunca tapan una partida: si a la hora del horario hay juego, aparecen al volver a la sala.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Botones en el panel del operador (`apps/controller/operador/`): prender o apagar, escena, rotar, horario. Va como una sección nueva junto a "Imagen en la pared".
+- Permiso de micrófono en Android (RECORD_AUDIO en el manifiesto y `onPermissionRequest` en MainActivity.kt); revisar Electron.
+- `pnpm test`, `pnpm lint`, una prueba e2e (tecla V o panel: aparece `[data-testid=visual]`), mirarlo en el navegador.
+- Documentos: ROADMAP (Etapa 4 construida y su prueba de cierre para el dueño: poner música y ver que la pared sigue el ritmo), DISENO y ARQUITECTURA.

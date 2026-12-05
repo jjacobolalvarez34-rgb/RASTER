@@ -5,6 +5,7 @@
 
 import type { Look } from './looks.ts';
 import type { ObjectClass, Orientation, SpaceScale } from './spacemap.ts';
+import type { VisualRequest, VisualState } from './visual.ts';
 
 // ─── Intenciones del control ────────────────────────────────────────────────
 
@@ -126,6 +127,8 @@ export interface ClientToServerEvents {
   'calibration:reset': () => void;
   'calibration:effects': (on: boolean) => void;
   'calibration:masks': (masks: NormPoint[][]) => void;
+  /** RASTER VISUAL (Etapa 4): prender, escena, rotación, horario (pantalla u operador). */
+  'visual:set': (req: VisualRequest) => void;
   /** Reemplaza las caras extra (agregar, mover, quitar). */
   'calibration:faces': (faces: CalibrationFace[]) => void;
   /** Reemplaza los objetos trazados (D-029). */
@@ -173,6 +176,8 @@ export interface ServerToClientEvents {
   'player:kicked': () => void;
   /** Calibración del lugar, a las pantallas y al panel (al conectarse y cada vez que cambia). */
   'calibration:state': (state: CalibrationState) => void;
+  /** RASTER VISUAL, a las pantallas y al panel (al conectarse y cada vez que cambia). */
+  'visual:state': (state: VisualState) => void;
   /** Tabla de la noche, a las pantallas (al conectarse y cada vez que cambia). */
   'night:table': (rows: NightRow[]) => void;
   /** Juego invitado: un celular apretó o soltó un botón (la pantalla lo vuelve tecla). */

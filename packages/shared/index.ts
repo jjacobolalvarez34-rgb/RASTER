@@ -6,3 +6,4 @@ export * from './geometry/homography.ts';
 export * from './online.ts';
 export * from './geometry/mesh.ts';
 export * from './spacemap.ts';
+export * from './visual.ts';

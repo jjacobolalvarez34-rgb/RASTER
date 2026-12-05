@@ -2608,3 +2608,52 @@ p.ce-field {
   font: 14px var(--raster-font-mono);
   color: var(--raster-gray);
 }
+
+/* ─── RASTER VISUAL (Etapa 4): la pared como arte que escucha el lugar ─── */
+.visual {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  background: var(--raster-black);
+  pointer-events: none;
+}
+
+.visual-canvas {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  image-rendering: pixelated;
+}
+
+/* Rótulo chico abajo a la izquierda; late con los graves. */
+.visual-label {
+  position: absolute;
+  left: 48px;
+  bottom: 40px;
+  margin: 0;
+  color: var(--raster-white);
+  font: 600 22px var(--raster-font-mono);
+  letter-spacing: 0.14em;
+  opacity: calc(0.45 + var(--beat, 0) * 0.5);
+}
+
+.visual-label b {
+  font: 900 24px var(--raster-font-display);
+  letter-spacing: 0.02em;
+  color: var(--raster-blue-text);
+}
+
+.visual-label span {
+  color: var(--raster-gray);
+}
+
+.visual-note {
+  position: absolute;
+  right: 48px;
+  bottom: 40px;
+  margin: 0;
+  color: var(--raster-gray);
+  font: 18px var(--raster-font-mono);
+}

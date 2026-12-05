@@ -34,6 +34,7 @@ import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
 import { AccountPanel } from './account/panel.ts';
 import { ProjectionSim } from './sim/projection.ts';
+import { VisualLayer } from './visual/layer.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -43,6 +44,9 @@ const ROOM_KEY = 'raster.screen.room';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = $('stage');
+// RASTER VISUAL (Etapa 4): la pared como arte que escucha el lugar, cuando no se juega.
+const visualLayer = new VisualLayer(stage);
+let visualOn = false;
 const fieldHost = $('field-canvas');
 const fieldEmpty = $('field-empty');
 const status = $('status');
@@ -59,6 +63,7 @@ startBackdrop($<HTMLCanvasElement>('fx-dither'), $('fx-scan'), () => {
   return (
     document.body.classList.contains('fx-off') ||
     !!layout?.classList.contains('is-game') ||
+    visualLayer.showing ||
     !document.querySelector<HTMLIFrameElement>('#guest')?.hidden
   );
 });
@@ -330,6 +335,12 @@ function setMode(next: RoomMode): void {
     hint.hidden = true;
   }
   requestAnimationFrame(resizeField); // el campo cambió de tamaño
+  syncVisual();
+}
+
+/** Las visuales se ven en el modo fiesta, en la sala de espera, sin juego invitado ni calibración. */
+function syncVisual(): void {
+  visualLayer.setBlocked(mode !== 'lobby' || !guestFrame.hidden || !!output?.editing || modes.mode !== 'fiesta');
 }
 
 async function start(): Promise<void> {
@@ -393,7 +404,10 @@ const modes = new Modes({
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen,
   openAccount: () => account.open(),
-  onChange: () => sceneReady && requestAnimationFrame(resizeField),
+  onChange: () => {
+    if (sceneReady) requestAnimationFrame(resizeField);
+    syncVisual();
+  },
 });
 
 // Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
@@ -417,6 +431,13 @@ function connect(): void {
     syncObstacles();
     if (wasEditing && !state.editing) modes.calibrationDone();
     document.body.classList.toggle('fx-off', !state.effects);
+    syncVisual();
+  });
+
+  socket.on('visual:state', (state) => {
+    visualOn = state.on;
+    visualLayer.setState(state);
+    syncVisual();
   });
 
   socket.on('connect', () => {
@@ -444,6 +465,7 @@ function connect(): void {
     showGuest(snap.mode === 'invitado' ? snap.guest : null);
     modes.update(snap);
     setMode(snap.mode === 'invitado' ? 'lobby' : snap.mode);
+    syncVisual();
     setTournament(snap.mode === 'lobby' ? snap.tournament : null);
     tournament = snap.tournament;
     if (mode === 'lobby') {
@@ -492,7 +514,9 @@ function connect(): void {
       focusGuest();
       return;
     }
-    if (e.code === 'Space') {
+    if (e.code === 'KeyV' && !e.repeat) {
+      socket.emit('visual:set', { on: !visualOn }); // V: visuales sí o no (también desde el panel)
+    } else if (e.code === 'Space') {
       e.preventDefault();
       socket.emit('screen:start', 'estela', { bots: modes.soloBots() }); // una sola persona: contra bots
     } else if (e.code === 'Escape') {
