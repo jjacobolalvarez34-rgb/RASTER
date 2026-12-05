@@ -1606,3 +1606,29 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   3. Probar la tienda en el programa instalado y en Android.
   4. Las pruebas con proyector de la Etapa 3.
 - Idea del dueño anotada: Steam / Steam Deck. Se puede probar ya el .exe en un Steam Deck como "juego que no es de Steam" (Proton), conectado al proyector. Publicar en la tienda de Steam va después del producto mínimo.
+
+## 2026-12-05 — Paquete de documentos del dueño revisado, guía de publicidad al día y plan
+**Etapa:** 6 (en curso); planeación de RISCO
+**Qué se hizo:**
+- Se revisó el .zip que dejó el dueño (`.tmp/shots/raster-docs-2026-12-05.zip`):
+  - diseño de escaneo y generación procedural;
+  - concepto "Mundo plegado";
+  - dos investigaciones (juegos de espacio, y escaneo con modelos y sus licencias);
+  - referencias nuevas (dfifty, Laser Dance, Valo Motion);
+  - una `VISION.md` y 7 decisiones propuestas.
+  Todavía no se copió nada al repositorio: primero el plan al dueño, como pide el propio paquete.
+- Encontrado: la `VISION.md` del paquete parte de una versión anterior. Copiarla encima borraría la columna de estado de las fases: hay que fusionarla, no reemplazarla.
+- El dueño confirmó: **RISCO va, con ese nombre**, y quiere que el escaneo y la generación del paquete se apliquen a RISCO (el paquete los proponía para TRAZO).
+- `docs/producto/PUBLICIDAD.md` al día (versión 0.2): tienda, PULSO en la tienda con crédito a su autor, malla curva sin probar, RISCO como "próximamente", escaneo y mundo plegado como ideas (no anunciar), aviso de que el .exe no tiene firma. Es el documento para darle a otra sesión de Claude que haga publicidad.
+- El dueño todavía no compra el certificado de Windows.
+**Qué se probó y cómo salió:**
+- Solo documentos; nada de código.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva todavía. Las 7 propuestas del paquete (D-033 en adelante) esperan el visto bueno del plan.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con el visto bueno del dueño:
+  1. integrar el paquete (fusionar VISION, copiar diseño, investigaciones y mundo plegado, sumar referencias, decisiones y etapas);
+  2. transición en el menú de la landing;
+  3. RISCO fase 1 (movimiento).

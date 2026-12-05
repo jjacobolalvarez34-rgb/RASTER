@@ -1,6 +1,6 @@
 # RASTER: guía para hacer publicidad
 
-Este documento es para quien vaya a hacer la publicidad de RASTER (otra sesión de Claude, un diseñador o un community manager). Dice qué es RASTER, cómo está hoy, qué viene, cómo se habla de él y qué no se puede prometer. Todo lo que está aquí es cierto al **4 de diciembre de 2026**. Si algo no está aquí, se pregunta antes de inventarlo.
+Este documento es para quien vaya a hacer la publicidad de RASTER (otra sesión de Claude, un diseñador o un community manager). Dice qué es RASTER, cómo está hoy, qué viene, cómo se habla de él y qué no se puede prometer. Todo lo que está aquí es cierto al **5 de diciembre de 2026** (versión 0.2). Si algo no está aquí, se pregunta antes de inventarlo.
 
 ---
 
@@ -30,7 +30,7 @@ Funciona **sin internet**: todo corre en la red local del lugar. Del toque en el
 |---|---|---|---|
 | **Estela** | Cada mesa es una línea de luz que avanza sola y deja rastro; solo curvas a izquierda o derecha y el último que no choca gana. Con poderes (turbo, fantasma, borrón), modos Pareja y Fantasmas, y bots para jugar solo. Inspiración: las motos de luz y *Achtung, die Kurve*. | 2 a 6 mesas (o 1 contra bots) | Jugable y probado con celulares reales. |
 | **TRAZO** | Un stickman con armas pelea contra oleadas de sombras y **camina por las superficies reales**: la pared, la cara de una caja, su costado. Si en la pared hay una repisa trazada, se puede pisar. | 1 a 4, cooperativo | Jugable. Falta probarlo sobre una caja real con proyector. |
-| **PULSO** | Juego musical de plataformas donde la letra de la canción es el mapa. **Es de un amigo del proyecto** (juego invitado). | 1 | Jugable dentro de RASTER, con celular o mando. |
+| **PULSO** | Juego musical de plataformas donde la letra de la canción es el mapa. **Es de un amigo del proyecto** (juego invitado, autor: feps345). | 1 | Se baja gratis desde la **Tienda** de RASTER y se juega con celular o mando. |
 
 PULSO no es de Mamut Herd. Antes de usarlo en publicidad hay que pedir permiso a su autor y darle crédito.
 
@@ -38,6 +38,7 @@ PULSO no es de Mamut Herd. Antes de usarlo en publicidad hay que pedir permiso a
 
 - **Modo Fiesta** (bares y eventos): QR en la pared, nombres de mesa, **tabla de la noche**, **torneo por llaves** y un **panel del operador** en el celular del encargado (empezar, pausar, cambiar de juego, sacar a alguien).
 - **Modo Consola** (casa): inicio con catálogo, mandos y teclado, menú de pausa, cuenta.
+- **Tienda de juegos** (desde la versión 0.2): en el catálogo hay una tarjeta "Tienda" para bajar juegos nuevos. Se bajan una vez, con internet, y después se juegan sin internet. Hoy tiene un juego (PULSO); el catálogo va a crecer.
 
 ### Calibración: la imagen calza en la pared
 
@@ -45,13 +46,16 @@ PULSO no es de Mamut Herd. Antes de usarlo en publicidad hay que pedir permiso a
 - Se pueden agregar **caras** (el frente y el costado de una caja, una barra) y el contenido se adapta a cada una.
 - **Objetos reales** (una repisa, un cuadro) se trazan como rectángulo o forma libre, y se dice qué son para los juegos: plataforma, muro, peligro, rebote o decorativo. **Lo real es el nivel.**
 - **Zonas en negro** para tapar un televisor o una ventana.
+- **Superficies curvas:** una malla de puntos deja curvar la imagen para que calce en una columna, una carpa o un objeto redondo. Construida; falta probarla con proyector, así que no mostrarla todavía como algo probado.
+- Al abrir TRAZO se elige **sobre qué montaje** jugar (los guardados, la pared vacía o armar uno nuevo).
 - **Montajes con nombre** ("Pared del fondo", "Tarima del viernes"): se calibra una vez y todos los juegos lo usan.
 - Se hace con mouse, con el dedo (desde el celular del operador) o con un mando, viendo el resultado en la pared mientras se ajusta.
 
 ### Dónde corre
 
 - **Windows:** instalador y versión portable. Abre con una animación de encendido del proyector y el logo.
-- **Android:** app construida (para proyectores con Android, TV box o un celular conectado a un televisor). **Todavía no se ha probado en un aparato real.**
+- **Android:** app construida y firmada por Mamut Herd (para proyectores con Android, TV box o un celular conectado a un televisor). **Todavía no se ha probado en un aparato real.**
+- Versión actual: **0.2.0**. Las descargas están en GitHub (`rastermamut-del/RASTER`, sección de versiones) y en los botones de la landing.
 - **Cuenta opcional:** plan Gratis (todo lo de arriba). El plan Pro existe en la cuenta, pero todavía no tiene nada que vender (ver la sección 5).
 
 ### Página web
@@ -64,6 +68,8 @@ PULSO no es de Mamut Herd. Antes de usarlo en publicidad hay que pedir permiso a
 - **No ha habido piloto en un bar.** No hay clientes, testimonios ni cifras de uso. No inventar ninguno.
 - La prueba con **proyector real** recién empieza (diciembre 2026). No hay fotos ni videos de RASTER en una pared real todavía.
 - La app de **Android** no se ha probado en un aparato.
+- La **malla curva** y los objetos de peligro y rebote no se han probado con proyector.
+- El programa de Windows no tiene firma digital comprada: Windows muestra el aviso de "editor desconocido" al instalar. No decir que está verificado.
 - La prueba de **4 horas seguidas** en un bar no se ha hecho.
 - El nombre **RASTER no está registrado** todavía ante la SIC (clases 41 y 42). No usar ® ni ™.
 - **No hay precios** definidos para eventos ni mensualidades.
@@ -75,7 +81,7 @@ En el orden en que se piensa hacer (fases de `docs/VISION.md`):
 1. **Lugares (ahora):** piloto en un bar de Bogotá; primeros clientes con mensualidad.
 2. **Casa:** RASTER ONE como app en Windows y Android, y en proyectores con Android. Ya está adelantada.
 3. **Plataforma:**
-   - catálogo de juegos descargable que crece, como una consola;
+   - más juegos en la Tienda (la tienda ya existe; crece el catálogo);
    - juegos de otros desarrolladores;
    - **RASTER VISUAL**: arte animado que sigue la música del DJ cuando no se juega (no está construido);
    - **RASTER Estudio**, para que bares, marcas y artistas suban sus propias artes;
@@ -83,10 +89,16 @@ En el orden en que se piensa hacer (fases de `docs/VISION.md`):
 4. **La caja RASTER ONE:** un aparato propio con RASTER adentro, solo cuando haya catálogo y demanda.
 5. **Espacios completos:** varios proyectores, mapping 3D, el cuarto entero como juego; también shows de marcas y fachadas.
 
+**Juego confirmado (se puede decir "próximamente", sin fecha):**
+- **RISCO**: plataformas de precisión en pixel art (doble salto, dash, agarrarse a la pared). **El nivel sale de tu pared:** las repisas, los cuadros y la caja de adelante se vuelven el mapa. Detalle en `docs/juegos/RISCO.md`. No hay imágenes todavía: no inventar capturas ni personaje.
+
 **Ideas, no compromisos** (no anunciar todavía):
-- niveles de PULSO hechos por la comunidad;
-- un tercer juego (relevos, trivia rápida o "pinta la pared");
-- superficies curvas (globos, carpas, columnas).
+- **Escaneo del lugar:** apuntar, tomar una foto y que RASTER arme el nivel solo (`docs/diseno/ESCANEO-Y-GENERACION.md`). Es la visión, no existe.
+- **Mundo plegado:** el personaje baja de la pared a la mesa y la vista cambia de lado a desde arriba (`docs/juegos/MUNDO-PLEGADO.md`). Concepto.
+- Comunidad: mapas de RISCO y niveles de PULSO hechos por la gente.
+- Video automático para redes al final de cada partida; liga entre bares; datos de uso para el dueño del bar.
+- Un tercer juego (relevos, trivia rápida o "pinta la pared").
+- Steam y Steam Deck.
 
 ## 6. Las tres líneas de producto
 
@@ -162,6 +174,7 @@ Ideas de piezas, por orden de impacto. Ninguna existe todavía: hay que grabarla
 1. **Plano de la gente, no de la pared:** un grupo riéndose con el celular en la mano y la pared encendida detrás. Es lo que vende.
 2. **"Escanea y juega" en 10 segundos:** desde el QR hasta la línea moviéndose en la pared, en un solo plano.
 3. **TRAZO sobre una caja:** el stickman pasa de la pared a la caja y sube a la repisa real. Demuestra "lo real es el nivel".
+   - Teaser de RISCO (cuando exista): "Tu repisa es el nivel", con un plano de la pared vacía y luego el mismo lugar convertido en mapa.
 4. **Antes y después de calibrar:** imagen torcida, se arrastran las esquinas y queda derecha (timelapse).
 5. **Final de torneo de Estela:** podio en la pared y una mesa celebrando.
 6. **El logo encendiéndose en la pared** (la intro ya existe en video).
@@ -180,4 +193,4 @@ Formatos: reels verticales de 9:16 para Instagram y TikTok (la pared se ve bien 
 
 ---
 
-*Fuentes de este documento: `docs/VISION.md`, `docs/ROADMAP.md`, `docs/producto/RASTER.md`, `docs/producto/textos-web.md`, `docs/juegos/`, `docs/DECISIONES.md` (D-016 a D-029) y la bitácora hasta el 4 de diciembre de 2026. Si alguno cambia, actualizar también este.*
+*Fuentes de este documento: `docs/VISION.md`, `docs/ROADMAP.md`, `docs/producto/RASTER.md`, `docs/producto/textos-web.md`, `docs/juegos/`, `docs/DECISIONES.md` (D-016 a D-032) y la bitácora hasta el 5 de diciembre de 2026. Si alguno cambia, actualizar también este.*
