@@ -13,7 +13,10 @@ import { join } from 'node:path';
 import {
   isValidMesh,
   isValidQuad,
+  isValidScale,
+  OBJECT_CLASSES,
   OBJECT_ROLES,
+  spaceMapFromLayout,
   type CalibrationFace,
   type CalibrationLayout,
   type CalibrationObject,
@@ -21,7 +24,10 @@ import {
   type MontajeAction,
   type NormPoint,
   type NormQuad,
+  type ObjectClass,
   type ObjectRole,
+  type SpaceMap,
+  type SpaceScale,
 } from '@raster/shared';
 
 /** Nombre de archivo seguro para el lugar: minúsculas, números y guiones. */
@@ -72,7 +78,8 @@ export const MAX_FACES = 6;
 export function isValidFaces(value: unknown): value is CalibrationFace[] {
   if (!Array.isArray(value) || value.length > MAX_FACES) return false;
   return value.every((f) => {
-    const { name, corners } = (f ?? {}) as { name: unknown; corners: unknown };
+    const { name, corners, orientacion } = (f ?? {}) as { name: unknown; corners: unknown; orientacion?: unknown };
+    if (orientacion !== undefined && orientacion !== 'vertical' && orientacion !== 'horizontal') return false;
     return typeof name === 'string' && name.trim().length > 0 && name.length <= 24 && isValidCorners(corners);
   });
 }
@@ -86,7 +93,8 @@ export function isValidObjects(value: unknown): value is CalibrationObject[] {
   if (!Array.isArray(value) || value.length > MAX_OBJECTS) return false;
   const ids = new Set<string>();
   return value.every((o) => {
-    const { id, name, role, shape, points } = (o ?? {}) as Record<string, unknown>;
+    const { id, name, role, shape, points, clase } = (o ?? {}) as Record<string, unknown>;
+    if (clase !== undefined && !OBJECT_CLASSES.includes(clase as ObjectClass)) return false;
     if (typeof id !== 'string' || !SAFE_ID.test(id) || ids.has(id)) return false;
     ids.add(id);
     if (typeof name !== 'string' || !name.trim() || name.length > 24) return false;
@@ -102,10 +110,21 @@ interface Montaje extends CalibrationLayout {
   name: string;
 }
 
-const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null });
+const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null, escala: null });
 const cleanName = (name: unknown, fallback: string) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 32) : fallback);
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 const roundPts = <T extends NormPoint[]>(pts: T): T => pts.map(({ x, y }) => ({ x: round(x), y: round(y) })) as T;
+/** Copias limpias: los campos del mapa del espacio (clase, orientación) solo si vienen. */
+const copyObject = (o: CalibrationObject): CalibrationObject => ({
+  id: o.id,
+  name: o.name.trim(),
+  role: o.role,
+  shape: o.shape,
+  points: roundPts(o.points),
+  ...(o.clase ? { clase: o.clase } : {}),
+});
+const copyScale = (e: SpaceScale): SpaceScale => ({ anchoCm: e.anchoCm, altoCm: e.altoCm, fuente: e.fuente });
+const copyFace = (f: CalibrationFace): CalibrationFace => ({ name: f.name.trim(), corners: roundPts(f.corners), ...(f.orientacion ? { orientacion: f.orientacion } : {}) });
 
 export class CalibrationStore {
   private montajes: Montaje[] = [emptyMontaje('m1', 'Montaje 1')];
@@ -140,6 +159,7 @@ export class CalibrationStore {
     if (isValidMasks(raw.masks)) m.masks = raw.masks;
     if (isValidObjects(raw.objects)) m.objects = raw.objects;
     if (isValidMesh(raw.mesh)) m.mesh = raw.mesh;
+    if (isValidScale(raw.escala)) m.escala = raw.escala;
     return m;
   }
 
@@ -188,6 +208,7 @@ export class CalibrationStore {
       faces: m.faces,
       objects: m.objects,
       mesh: m.mesh ?? null,
+      escala: m.escala ?? null,
       montaje: m.id,
       montajes: this.montajes.map(({ id, name }) => ({ id, name })),
     });
@@ -220,7 +241,7 @@ export class CalibrationStore {
   /** Reemplaza las caras extra. Devuelve false (y no cambia nada) si no son válidas. */
   setFaces(faces: unknown): boolean {
     if (!isValidFaces(faces)) return false;
-    this.cur.faces = faces.map((f) => ({ name: f.name.trim(), corners: roundPts(f.corners) }));
+    this.cur.faces = faces.map(copyFace);
     this.save();
     return true;
   }
@@ -228,7 +249,7 @@ export class CalibrationStore {
   /** Reemplaza los objetos trazados. Devuelve false (y no cambia nada) si no son válidos. */
   setObjects(objects: unknown): boolean {
     if (!isValidObjects(objects)) return false;
-    this.cur.objects = objects.map((o) => ({ id: o.id, name: o.name.trim(), role: o.role, shape: o.shape, points: roundPts(o.points) }));
+    this.cur.objects = objects.map(copyObject);
     this.save();
     return true;
   }
@@ -239,13 +260,16 @@ export class CalibrationStore {
     const cornersOk = l.corners === null || isValidCorners(l.corners);
     // La malla es opcional: si no viene, queda como estaba (clientes viejos no la mandan).
     const meshOk = l.mesh === undefined || l.mesh === null || isValidMesh(l.mesh);
-    if (!cornersOk || !meshOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
+    // Las medidas también son opcionales (clientes viejos no las mandan).
+    const scaleOk = l.escala === undefined || l.escala === null || isValidScale(l.escala);
+    if (!cornersOk || !meshOk || !scaleOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
     const m = this.cur;
     m.corners = l.corners ? roundPts(l.corners as NormQuad) : null;
-    m.faces = l.faces.map((f) => ({ name: f.name.trim(), corners: roundPts(f.corners) }));
+    m.faces = l.faces.map(copyFace);
     m.masks = l.masks.map((p) => roundPts(p));
-    m.objects = l.objects.map((o) => ({ id: o.id, name: o.name.trim(), role: o.role, shape: o.shape, points: roundPts(o.points) }));
+    m.objects = l.objects.map(copyObject);
     if (l.mesh !== undefined) m.mesh = l.mesh ? roundPts(l.mesh as NormPoint[]) : null;
+    if (l.escala !== undefined) m.escala = l.escala ? copyScale(l.escala as SpaceScale) : null;
     this.save();
     return true;
   }
@@ -275,6 +299,19 @@ export class CalibrationStore {
     } else return false;
     this.save();
     return true;
+  }
+
+  /** Medidas reales de la pared del montaje activo (null = sin medir). */
+  setScale(escala: unknown): boolean {
+    if (escala !== null && !isValidScale(escala)) return false;
+    this.cur.escala = escala ? copyScale(escala) : null;
+    this.save();
+    return true;
+  }
+
+  /** Mapa del espacio del montaje activo (D-033): lo que leen los juegos y los generadores. */
+  spaceMap(): SpaceMap {
+    return structuredClone(spaceMapFromLayout(this.cur));
   }
 
   setEffects(on: boolean): void {

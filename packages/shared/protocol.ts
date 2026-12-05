@@ -4,6 +4,7 @@
 // Regla D-002: los celulares solo mandan intenciones; el servidor decide.
 
 import type { Look } from './looks.ts';
+import type { ObjectClass, Orientation, SpaceScale } from './spacemap.ts';
 
 // ─── Intenciones del control ────────────────────────────────────────────────
 
@@ -397,6 +398,8 @@ export interface CalibrationState {
   objects: CalibrationObject[];
   /** Malla curva de la pared (Etapa 3c): 8×8 puntos en coordenadas del escenario (0–1). null = plana. */
   mesh?: NormPoint[] | null;
+  /** Medidas reales de la pared (mapa del espacio, D-033). null = sin medir. */
+  escala: SpaceScale | null;
   /** Montaje activo (D-029): cada lugar puede guardar varios (pared del fondo, tarima del viernes…). */
   montaje: string;
   /** Todos los montajes del lugar, en orden. */
@@ -427,6 +430,8 @@ export interface CalibrationObject {
   /** 'rect': 4 puntos (se edita como caja); 'libre': de 3 a 32 puntos. */
   shape: 'rect' | 'libre';
   points: NormPoint[];
+  /** Qué es (mapa del espacio, D-033). Sin esto se adivina por el nombre. */
+  clase?: ObjectClass;
 }
 
 /** Todo lo que se dibuja de un montaje (para deshacer, rehacer y salir sin guardar de una vez). */
@@ -437,6 +442,8 @@ export interface CalibrationLayout {
   objects: CalibrationObject[];
   /** Malla curva de la pared (Etapa 3c). null o ausente = plana. */
   mesh?: NormPoint[] | null;
+  /** Medidas reales de la pared (mapa del espacio, D-033). null o ausente = sin medir. */
+  escala?: SpaceScale | null;
 }
 
 /** Acciones sobre los montajes del lugar. */
@@ -450,6 +457,8 @@ export type MontajeAction =
 export interface CalibrationFace {
   name: string;
   corners: NormQuad;
+  /** Pared o mesa (mapa del espacio, D-033). Sin esto se adivina por el nombre. */
+  orientacion?: Orientation;
 }
 
 // ─── Tienda de juegos (D-032) ───────────────────────────────────────────────

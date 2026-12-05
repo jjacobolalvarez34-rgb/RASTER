@@ -1821,3 +1821,27 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Plan original: Etapa 3d (mapa del espacio, D-033).
 - RISCO, al retomarlo: sprites de daño y muerte, y que el dueño juegue la sala (cierre de R1).
+
+## 2026-12-05 — Etapa 3d, parte 1: el formato del mapa del espacio
+**Etapa:** 3d (mapa del espacio, D-033)
+**Qué se hizo:**
+- `packages/shared/spacemap.ts`, el **mapa del espacio**, que se arma desde el montaje: el montaje sigue siendo lo que se guarda, así que nada de lo trazado se pierde. Contiene:
+  - superficies (la pared y las caras) con su orientación, vertical u horizontal;
+  - los bordes que comparten dos superficies, que es por donde pasará el mundo plegado;
+  - los objetos con su **clase** (cuadro, repisa, mesa, pantalla, puerta, ventana, globo, planta, mueble, otro), su papel en el juego y la superficie donde están;
+  - la **escala** de la pared en cm;
+  - funciones para pasar puntos a cm y medir objetos.
+- Si un objeto no tiene clase, se adivina por el nombre ("Repisa de botellas" → repisa, "TV" → pantalla), con o sin tildes. La orientación de una cara se adivina igual ("Tapa", "Mesa" → horizontal).
+- Montaje (`server/calibration/store.ts`):
+  - nuevos campos opcionales: `clase` en los objetos, `orientacion` en las caras y `escala` en el montaje;
+  - `setScale()` y `spaceMap()`;
+  - los archivos viejos cargan igual.
+**Qué se probó y cómo salió:**
+- 13 pruebas nuevas, entre ellas el caso de la prueba de cierre: una pared con repisa, cuadro, globo y mesa, la mesa horizontal con su borde y las medidas en cm exactas.
+- `pnpm test`: 249 en verde. `pnpm lint`: limpio.
+**Problemas o cosas raras:**
+- "Los bots: el fácil aguanta menos" (ESTELA) falló una vez con `pnpm dev` corriendo al lado; sola pasa y en la corrida siguiente pasó. Es la misma inestabilidad por carga de antes.
+**Decisiones tomadas:**
+- El mapa no se guarda aparte: se calcula desde el montaje (un solo dato guardado, sin migraciones). Las coordenadas siguen siendo las de la ventana (0–1); los cm salen de enderezar la pared con sus medidas.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- 3d, parte 2, en el editor: clase de cada objeto, forma círculo u óvalo, pared o mesa en las caras, y medidas (a mano o con una hoja A4).

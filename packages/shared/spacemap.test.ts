@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import type { CalibrationLayout, CalibrationObject, NormQuad } from './protocol.ts';
+import { faceOrientation, isValidScale, objectClass, objectSizeCm, sharedEdges, spaceMapFromLayout, toWallCm, type SpaceSurface } from './spacemap.ts';
+
+const rect = (x1: number, y1: number, x2: number, y2: number): NormQuad => [
+  { x: x1, y: y1 },
+  { x: x2, y: y1 },
+  { x: x2, y: y2 },
+  { x: x1, y: y2 },
+];
+const obj = (id: string, name: string, pts: NormQuad, extra: Partial<CalibrationObject> = {}): CalibrationObject => ({ id, name, role: 'plataforma', shape: 'rect', points: pts, ...extra });
+
+// La prueba de cierre de la 3d: una pared con una repisa, un cuadro, un globo y una mesa delante.
+// La pared ocupa la parte de arriba de la imagen; la mesa, la de abajo, y comparten el borde.
+const WALL = rect(0.1, 0.1, 0.9, 0.6);
+const TABLE: NormQuad = [{ x: 0.2, y: 0.6 }, { x: 0.8, y: 0.6 }, { x: 0.9, y: 0.95 }, { x: 0.1, y: 0.95 }];
+const layout: CalibrationLayout = {
+  corners: WALL,
+  faces: [{ name: 'Mesa', corners: TABLE }],
+  masks: [],
+  objects: [
+    obj('r1', 'Repisa de botellas', rect(0.5, 0.3, 0.7, 0.32)),
+    obj('c1', 'Cuadro', rect(0.15, 0.15, 0.3, 0.35), { role: 'decorativo' }),
+    obj('g1', 'Bomba roja', rect(0.75, 0.15, 0.85, 0.3), { role: 'rebote', clase: 'globo' }),
+    obj('v1', 'Vaso', rect(0.45, 0.7, 0.5, 0.75), { role: 'muro' }),
+  ],
+  mesh: null,
+  escala: { anchoCm: 400, altoCm: 250, fuente: 'medida' },
+};
+
+describe('mapa del espacio (3d, D-033)', () => {
+  it('arma superficies con su orientación: la pared vertical, la mesa horizontal', () => {
+    const map = spaceMapFromLayout(layout);
+    expect(map.version).toBe(1);
+    expect(map.superficies.map((s) => [s.id, s.nombre, s.orientacion])).toEqual([
+      ['pared', 'Pared', 'vertical'],
+      ['cara-1', 'Mesa', 'horizontal'],
+    ]);
+  });
+
+  it('encuentra el borde que comparten la pared y la mesa', () => {
+    const map = spaceMapFromLayout({ ...layout, faces: [{ name: 'Mesa', corners: [WALL[3], WALL[2], { x: 0.95, y: 0.95 }, { x: 0.05, y: 0.95 }] }] });
+    expect(map.bordes).toHaveLength(1);
+    expect(map.bordes[0]!.entre).toEqual(['pared', 'cara-1']);
+    expect(map.bordes[0]!.segmento).toEqual([WALL[2], WALL[3]]);
+  });
+
+  it('cada objeto lleva su clase (la guardada o la de su nombre) y la superficie donde está', () => {
+    const map = spaceMapFromLayout(layout);
+    expect(map.objetos.map((o) => [o.id, o.clase, o.superficie, o.rol])).toEqual([
+      ['r1', 'repisa', 'pared', 'plataforma'],
+      ['c1', 'cuadro', 'pared', 'decorativo'],
+      ['g1', 'globo', 'pared', 'rebote'],
+      ['v1', 'otro', 'cara-1', 'muro'],
+    ]);
+  });
+
+  it('las medidas en cm se parecen a las reales', () => {
+    const map = spaceMapFromLayout(layout);
+    // La pared mide 400 × 250 cm y ocupa 0,8 × 0,5 de la imagen: la repisa (0,2 × 0,02) mide 100 × 10 cm.
+    const size = objectSizeCm(map, map.objetos[0]!)!;
+    expect(size.ancho).toBeCloseTo(100, 5);
+    expect(size.alto).toBeCloseTo(10, 5);
+    const origin = toWallCm(map, WALL[0])!;
+    expect(origin.x).toBeCloseTo(0, 5);
+    expect(origin.y).toBeCloseTo(0, 5);
+    const far = toWallCm(map, WALL[2])!;
+    expect(far.x).toBeCloseTo(400, 5);
+    expect(far.y).toBeCloseTo(250, 5);
+  });
+
+  it('sin medidas no inventa centímetros', () => {
+    const map = spaceMapFromLayout({ ...layout, escala: null });
+    expect(objectSizeCm(map, map.objetos[0]!)).toBeNull();
+  });
+
+  it('un montaje viejo (sin clase, orientación ni medidas) se convierte igual', () => {
+    const old: CalibrationLayout = { corners: null, faces: [], masks: [], objects: [obj('a', 'Tele del fondo', rect(0.4, 0.4, 0.6, 0.6))] };
+    const map = spaceMapFromLayout(old);
+    expect(map.escala).toBeNull();
+    expect(map.superficies[0]!.esquinas).toEqual(rect(0, 0, 1, 1));
+    expect(map.objetos[0]).toMatchObject({ clase: 'pantalla', superficie: 'pared' });
+  });
+
+  it('adivina la clase por el nombre, con o sin tildes', () => {
+    expect(objectClass({ name: 'Estante' })).toBe('repisa');
+    expect(objectClass({ name: 'TV' })).toBe('pantalla');
+    expect(objectClass({ name: 'Sofá' })).toBe('mueble');
+    expect(objectClass({ name: 'La barra' })).toBe('mesa');
+    expect(objectClass({ name: 'Póster de la banda' })).toBe('cuadro');
+    expect(objectClass({ name: 'Cosa rara' })).toBe('otro');
+    expect(objectClass({ name: 'Cosa rara', clase: 'planta' })).toBe('planta');
+  });
+
+  it('orientación de las caras: la guardada manda; si no, por el nombre', () => {
+    expect(faceOrientation({ name: 'Tapa de la caja' })).toBe('horizontal');
+    expect(faceOrientation({ name: 'Frente' })).toBe('vertical');
+    expect(faceOrientation({ name: 'Frente', orientacion: 'horizontal' })).toBe('horizontal');
+  });
+
+  it('superficies que no se tocan no tienen borde', () => {
+    const a: SpaceSurface = { id: 'a', nombre: 'A', orientacion: 'vertical', esquinas: rect(0, 0, 0.3, 0.3) };
+    const b: SpaceSurface = { id: 'b', nombre: 'B', orientacion: 'vertical', esquinas: rect(0.5, 0.5, 0.8, 0.8) };
+    expect(sharedEdges([a, b])).toEqual([]);
+  });
+
+  it('valida las medidas: entre 10 cm y 50 m, con su fuente', () => {
+    expect(isValidScale({ anchoCm: 400, altoCm: 250, fuente: 'medida' })).toBe(true);
+    expect(isValidScale({ anchoCm: 400, altoCm: 250, fuente: 'a4' })).toBe(true);
+    expect(isValidScale({ anchoCm: 5, altoCm: 250, fuente: 'medida' })).toBe(false);
+    expect(isValidScale({ anchoCm: 400, altoCm: 250 })).toBe(false);
+    expect(isValidScale(null)).toBe(false);
+  });
+});

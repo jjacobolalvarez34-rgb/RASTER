@@ -39,6 +39,7 @@ describe('calibración del lugar', () => {
       faces: [],
       objects: [],
       mesh: null,
+      escala: null,
       montaje: 'm1',
       montajes: [{ id: 'm1', name: 'Montaje 1' }],
     });
@@ -214,3 +215,50 @@ describe('objetos y montajes (D-029)', () => {
   });
 });
 
+
+describe('mapa del espacio en el montaje (3d, D-033)', () => {
+  const shelf: CalibrationObject = { id: 'r1', name: 'Repisa', role: 'plataforma', shape: 'rect', points: [{ x: 0.2, y: 0.3 }, { x: 0.4, y: 0.3 }, { x: 0.4, y: 0.32 }, { x: 0.2, y: 0.32 }] };
+
+  it('guarda la clase de los objetos, la orientación de las caras y las medidas, y las relee', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-mapa-'));
+    const a = new CalibrationStore(dir, 'bar');
+    expect(
+      a.setLayout({
+        corners: tilted,
+        faces: [{ name: 'Barra', corners: [{ x: 0.1, y: 0.7 }, { x: 0.6, y: 0.7 }, { x: 0.6, y: 0.9 }, { x: 0.1, y: 0.9 }], orientacion: 'horizontal' }],
+        masks: [],
+        objects: [{ ...shelf, clase: 'repisa' }],
+        escala: { anchoCm: 420, altoCm: 260, fuente: 'medida' },
+      }),
+    ).toBe(true);
+    const b = new CalibrationStore(dir, 'bar');
+    expect(b.get().escala).toEqual({ anchoCm: 420, altoCm: 260, fuente: 'medida' });
+    expect(b.get().objects[0]!.clase).toBe('repisa');
+    expect(b.get().faces[0]!.orientacion).toBe('horizontal');
+    const map = b.spaceMap();
+    expect(map.superficies[1]).toMatchObject({ nombre: 'Barra', orientacion: 'horizontal' });
+    expect(map.objetos[0]).toMatchObject({ clase: 'repisa', superficie: 'pared' });
+  });
+
+  it('un archivo viejo, sin nada del mapa, carga igual y da un mapa', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-mapa-'));
+    writeFileSync(join(dir, 'viejo.json'), JSON.stringify({ venue: 'viejo', effects: true, active: 'm1', montajes: [{ id: 'm1', name: 'Pared', corners: tilted, faces: [], masks: [], objects: [{ ...shelf, name: 'Cuadro grande' }] }] }));
+    const s = new CalibrationStore(dir, 'viejo');
+    expect(s.get().corners).toEqual(tilted);
+    expect(s.get().escala).toBeNull();
+    expect(s.spaceMap().objetos[0]!.clase).toBe('cuadro');
+  });
+
+  it('rechaza clases, orientaciones o medidas raras sin cambiar nada', () => {
+    const s = new CalibrationStore(null);
+    expect(s.setObjects([{ ...shelf, clase: 'dragon' }])).toBe(false);
+    expect(s.setFaces([{ name: 'Tapa', corners: tilted, orientacion: 'diagonal' }])).toBe(false);
+    expect(s.setScale({ anchoCm: 3, altoCm: 200, fuente: 'medida' })).toBe(false);
+    expect(s.setLayout({ corners: null, faces: [], masks: [], objects: [], escala: { anchoCm: 'mucho' } })).toBe(false);
+    expect(s.get().objects).toEqual([]);
+    expect(s.setScale({ anchoCm: 300, altoCm: 200, fuente: 'a4' })).toBe(true);
+    expect(s.get().escala).toEqual({ anchoCm: 300, altoCm: 200, fuente: 'a4' });
+    expect(s.setScale(null)).toBe(true);
+    expect(s.get().escala).toBeNull();
+  });
+});

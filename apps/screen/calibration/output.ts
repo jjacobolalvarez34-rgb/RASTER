@@ -53,6 +53,7 @@ export class OutputLayer {
     masks: [],
     faces: [],
     objects: [],
+    escala: null,
     montaje: 'm1',
     montajes: [],
   };
