@@ -23,7 +23,8 @@ raster/
 │  ├─ screen/          Lo que se proyecta. Vite + TypeScript + PixiJS (2D rápido con WebGL).
 │  │  ├─ scenes/       Espera, lobby, juego, ganador, visuales.
 │  │  ├─ audio/        Sonidos sintetizados con Web Audio (sin archivos); la M los apaga.
-│  │  └─ calibration/  Ajuste de 4 esquinas (homografía) y patrón de prueba.
+│  │  ├─ calibration/  Ajuste de 4 esquinas (homografía) y patrón de prueba.
+│  │  └─ visual/       RASTER VISUAL: micrófono, escenas y capa (Etapa 4).
 │  ├─ controller/      El control en el celular. Vite + TypeScript, sin framework pesado.
 │  │  └─ operador/     Panel del operador (/operador/, mismo puerto 5174, D-013): iniciar, pausar, sacar.
 ├─ server/
@@ -38,7 +39,6 @@ raster/
 │  ├─ brand/           Marca en la web: intro del logo y logos animados que siempre se reproducen (D-013).
 │  ├─ games/           Un juego por carpeta, todos con la misma interfaz.
 │  │  └─ estela/       El primer juego (diseño en docs/juegos/ESTELA.md).
-│  └─ visuals/         Escenas de RASTER VISUAL (Etapa 4).
 ├─ tests/              Playwright: pantalla + controles simulados.
 └─ docs/               BITACORA, ROADMAP, ARQUITECTURA, DISENO, DECISIONES, PRUEBAS, juegos/, marca/, producto/.
 ```
@@ -109,7 +109,13 @@ Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `ap
 
 ## RASTER VISUAL (Etapa 4)
 
-Escenas en `packages/visuals/` que leen el micrófono del computador con la Web Audio API (análisis de frecuencias) y reaccionan al bajo y a los agudos. Usan el mismo contenedor calibrado que los juegos.
+Cómo está hecho (2026-12-05, D-042):
+
+- `packages/shared/visual.ts`: el estado (`VisualState`: prendidas, escena, rotar, cada cuántos minutos, horario) y la validación de los pedidos (`applyVisualRequest`). Mensajes: `visual:set` (pantalla con la tecla V, o panel) y `visual:state` (servidor a pantalla y panel).
+- `server/visual/visual.ts` (`VisualControl`): el servidor manda. Guarda en `.raster/visual.json`; cada 5 s revisa el horario (actúa solo al **pasar** por la hora, así un cambio a mano se respeta hasta la próxima) y la rotación.
+- `apps/screen/visual/audio.ts`: micrófono sin cancelación de eco ni supresión de ruido, analizador de 2048; graves 30–150 Hz, medios 250–2000 Hz, agudos 4–12 kHz, espectro de 32 bandas (40 Hz a 14 kHz, escala del oído); control de ganancia por banda; golpes cuando los graves saltan 1,35 veces sobre su promedio. Sin micrófono, ritmo de muestra de 120 BPM.
+- `apps/screen/visual/scenes.ts`: escenas puras (escriben píxeles en un arreglo de 160×90, se prueban sin navegador) con tramado Bayer en colores de la marca.
+- `apps/screen/visual/layer.ts` (`VisualLayer`): capa dentro del escenario (así la deforma la misma calibración), a unos 30 cuadros por segundo. Pide el micrófono al mostrarse y lo suelta al esconderse. Mientras se ve, el fondo de la sala se detiene.
 
 **Pensado para que otros diseñen (D-011):** una escena visual no es código suelto sino **datos**: una plantilla (efecto) + recursos (imágenes, video, logos, colores) + parámetros (qué reacciona al bajo, a los agudos, velocidad). Así, más adelante, el Estudio RASTER (Etapa 8) podrá crear escenas sin programar.
 

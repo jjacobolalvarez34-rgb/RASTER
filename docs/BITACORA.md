@@ -1887,3 +1887,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Permiso de micrófono en Android (RECORD_AUDIO en el manifiesto y `onPermissionRequest` en MainActivity.kt); revisar Electron.
 - `pnpm test`, `pnpm lint`, una prueba e2e (tecla V o panel: aparece `[data-testid=visual]`), mirarlo en el navegador.
 - Documentos: ROADMAP (Etapa 4 construida y su prueba de cierre para el dueño: poner música y ver que la pared sigue el ritmo), DISENO y ARQUITECTURA.
+
+## 2026-12-05 — Documentos al día con lo hecho de la Etapa 4, y la idea de la comunidad anotada
+**Etapa:** 4 (RASTER VISUAL v0), en construcción
+**Qué se hizo:**
+- ROADMAP: estado de la Etapa 4 con lo hecho y lo que falta.
+- PENDIENTES: Etapa 4 al día; **idea del dueño anotada: apartado de comunidad** (compartir y jugar lo de otros: niveles de PULSO, mapas de RISCO, temas, lugares y visuales; con cuentas y Supabase; después del producto mínimo).
+- ARQUITECTURA: cómo está hecho RASTER VISUAL y la carpeta `apps/screen/visual/`.
+- DISENO: reglas visuales de RASTER VISUAL.
+- DECISIONES: D-042.
+**Qué se probó y cómo salió:**
+- Solo documentos; nada de código cambió.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- D-042 (escenas en código por ahora, el servidor decide, el horario actúa al pasar por la hora).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Lo mismo que la entrada anterior: panel del operador, micrófono en Android, pruebas completas y cerrar la Etapa 4.

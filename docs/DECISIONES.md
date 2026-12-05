@@ -338,3 +338,9 @@ El panel del operador sigue con su editor táctil de esquinas y caras, que va so
 - ambiente: partículas del estilo y niebla baja;
 - fondo: con niebla y haces de luz, o limpio.
 Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo el agua) y su forma sale de la semilla. Las que cambian el juego (nadar, portal, lava, ácido) tienen reglas que pone RISCO, no la ficha. Amplía D-035 (un tema = paleta + fichas).
+
+## D-042 — RASTER VISUAL v0: escenas en código, el servidor decide, el horario actúa al pasar por la hora
+**Fecha:** 2026-12-05
+**Decisión:** las 3 primeras escenas se escriben en código dentro de `apps/screen/visual/` (y no en `packages/visuals/` como datos): pasarlas a plantilla + recursos + parámetros (D-011) se hace cuando llegue el Estudio (Etapa 8), con estas escenas como primeras plantillas. Prender, escena, rotación y horario los decide y guarda el servidor (`.raster/visual.json`), igual que todo lo demás. El horario solo actúa al pasar por su hora: si el operador cambia algo a mano en medio, se respeta. Las visuales nunca tapan una partida: si llega la hora durante un juego, aparecen al volver a la sala. Sin micrófono se usa un ritmo de muestra para que la pared nunca quede quieta. Ninguna dependencia nueva (Web Audio y canvas del navegador).
+**Por qué:** hacer las escenas como datos antes de tener el editor es trabajo sin uso todavía; así se prueba primero si a la gente le gusta. Que el servidor decida mantiene la regla de siempre y deja que el panel y la pantalla vean lo mismo.
+

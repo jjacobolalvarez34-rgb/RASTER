@@ -52,11 +52,15 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - ~~[Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.~~ Hecho (2026-12-04, D-031: filtro SVG de desplazamiento). TRAZO no usa la malla (sus superficies son planas).
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.
 
-## Etapa 4 — RASTER VISUAL (no empezada)
-- [Claude] Leer el micrófono del computador y analizar bajos y agudos (Web Audio).
-- [Claude] 3 escenas visuales que reaccionan a la música, hechas como **datos** (plantilla + recursos + parámetros, D-011).
-- [Claude] Cambio de escena desde el panel y por horario (ej. juegos hasta las 11 pm, visuales después).
-- [Claude] Que usen la misma calibración (esquinas, máscaras, caras).
+## Etapa 4 — RASTER VISUAL (en construcción, 2026-12-05)
+- [x] Leer el micrófono del computador y analizar bajos y agudos (Web Audio).
+- [x] 3 escenas que reaccionan a la música (latido, ecualizador, marea). Por ahora son código; pasarlas a **datos** (plantilla + recursos + parámetros, D-011) queda para el Estudio (Etapa 8), ver D-042.
+- [x] Servidor: prendidas, escena, rotación y horario (ej. juegos hasta las 11 pm, visuales después).
+- [x] Que usen la misma calibración (van dentro del escenario calibrado).
+- [Claude] Botones en el panel del operador: prender o apagar, escena, rotar, horario.
+- [Claude] Permiso de micrófono en Android (RECORD_AUDIO y `onPermissionRequest` en MainActivity.kt); revisar Electron.
+- [Claude] Pruebas completas, e2e y revisión en el navegador.
+- [Equipo] [Dueño] Probar el micrófono en el aparato real (computador y Android).
 - [Dueño] Prueba de cierre: poner música y que se note el ritmo en la pared sin tocar nada.
 
 ## Etapa 5 — Piloto en un bar (no empezada)
@@ -91,6 +95,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Claude] Editor para que bares, marcas y artistas armen sus artes sin programar: subir logos/imágenes/video, elegir plantilla de efecto, ajustar parámetros, vista previa, programar horario.
 
 ## Producto y marca
+- [Decidir] **Idea del dueño: apartado de comunidad** (2026-12-05, anotada para después). Un lugar de RASTER (en la app y en la web) donde la gente comparta lo que hace y juegue lo de otros: niveles de PULSO (ver arriba), mapas y recetas de RISCO (R7), temas (D-035), lugares y visuales. Necesita las cuentas (D-027) y Supabase. Antes de construirlo: decidir qué se comparte primero, cómo se modera y los derechos de la música. Va después del producto mínimo.
 - [Decidir] **Idea del dueño: Steam** (2026-12-04, para después). (1) Steam Deck como caja de RASTER: salida al proyector por USB-C, wifi para los celulares y mando incluido; se prueba gratis con el .exe como "juego que no es de Steam" (Proton), y si falla se saca versión para Linux. (2) Publicar en la tienda de Steam: 100 USD por app, Steam se queda el 30 %, revisión de Valve; tiene sentido con varios juegos propios pulidos. Va después del producto mínimo.
 - [x] **Landing nueva** (2026-12-04): `apps/landing`, muro de LED vivo, secciones que se proyectan al bajar, página de descargas, lista para publicar (ver `apps/landing/LEEME.md`). La vieja en `docs/producto/landing/` queda como referencia.
 - [Dueño] Dominio y contacto real para "Quiero una demo" (`VITE_SITE_URL` y `VITE_CONTACT_URL` en `apps/landing/.env`).
