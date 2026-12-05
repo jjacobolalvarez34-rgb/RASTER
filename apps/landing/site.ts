@@ -68,7 +68,7 @@ document.querySelectorAll<HTMLAnchorElement>('[data-contact]').forEach((a) => {
 // ─── Descargas (solo en /descargas/) ───
 // Si el sitio se compiló sin los instaladores (por ejemplo en Cloudflare), se descargan de la
 // versión publicada en GitHub. VITE_RELEASE_URL la cambia.
-const RELEASE_URL = (import.meta.env.VITE_RELEASE_URL ?? '').trim() || 'https://github.com/rastermamut-del/RASTER/releases/tag/0.1.0';
+const RELEASE_URL = (import.meta.env.VITE_RELEASE_URL ?? '').trim() || 'https://github.com/rastermamut-del/RASTER/releases/latest';
 const list = document.getElementById('downloads');
 if (list) {
   const icon = (p: 'windows' | 'android') =>

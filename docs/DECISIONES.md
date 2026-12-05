@@ -265,3 +265,9 @@ El panel del operador sigue con su editor táctil de esquinas y caras, que va so
 - **Panel del operador:** elegir el montaje y crear uno nuevo; lista de objetos y zonas tapadas para cambiar el papel de cada objeto o quitarlo. Los objetos y lo tapado se ven en la miniatura de la pared. Trazar objetos sigue siendo en la pantalla.
 
 **Queda para después:** con dos pantallas (laptop y proyector), la barra y la lista solo en la laptop y en la pared solo las líneas.
+
+## D-030 — RASTER se firma como Mamut Herd
+
+**Android:** las APK de entrega se firman con una llave propia de Mamut Herd (RSA 4096, válida unos 27 años, `CN=Mamut Herd, OU=RASTER, O=Mamut Herd, L=Bogota, C=CO`). La llave vive fuera del repositorio (`D:/.keys/raster-mamut-release.jks`) y su contraseña solo en `.env.local`. Gradle la usa si están las variables; si no, firma con la de depuración. Se eligió firmar ya (versión 0.1.1) porque Android solo deja actualizar una app con la misma firma: mientras antes se cambie, menos aparatos hay que reinstalar. La 0.1.0 quedó firmada con la clave de depuración, así que hay que desinstalarla una vez.
+
+**Windows:** el programa dice "Mamut Herd" como autor y empresa, pero el .exe no tiene firma digital. Una firma que Windows acepte (sin el aviso de "editor desconocido") necesita un certificado comprado a nombre de la empresa; uno hecho en casa no sirve. electron-builder firma solo si encuentra `CSC_LINK` y `CSC_KEY_PASSWORD`, así que cuando se compre no hay que tocar el código. Lo decide el dueño (cuesta dinero cada año).

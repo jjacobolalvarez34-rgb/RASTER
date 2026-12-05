@@ -26,7 +26,9 @@ pnpm build                       # en la raíz: deja dist/raster/
 cd apps/android
 GRADLE_USER_HOME=D:/.gradle ./gradlew assembleRelease
 ```
-La APK queda en `app/build/outputs/apk/release/`. Hoy se firma con la clave de depuración (sirve para instalar a mano; para la Play Store hará falta una clave propia).
+La APK queda en `app/build/outputs/apk/release/`.
+
+**Firma (D-030):** si están las variables `RASTER_ANDROID_KEYSTORE`, `RASTER_ANDROID_KEY_ALIAS` y `RASTER_ANDROID_KEY_PASSWORD` (en `.env.local`, que no se sube), se firma con la llave de Mamut Herd (`D:/.keys/raster-mamut-release.jks`). Antes de compilar: `set -a; . ./.env.local; set +a` desde la raíz. Sin esas variables se firma con la clave de depuración (sirve para pruebas, pero no actualiza encima de una APK de Mamut Herd). Para revisar quién firmó: `apksigner verify --print-certs` (de `D:/Android/sdk/build-tools`) debe decir `CN=Mamut Herd`.
 
 ## Cómo se revisa si algo falla
 Con el aparato conectado por USB (depuración activada): `adb logcat -s RASTER-node` muestra lo que imprime el servidor (puerto, dirección de los controles, errores).

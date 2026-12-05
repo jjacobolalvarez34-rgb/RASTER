@@ -1521,3 +1521,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Recompilar el .exe y las APK con todo esto, y subirlos a una versión nueva en GitHub (la 0.1.0 publicada no tiene el editor).
 - Peligro y rebote en TRAZO; que Estela use los objetos.
 - **Pendiente del usuario:** probar el editor en el proyector con el mouse y con el mando (stick, cruz, Y).
+
+## 2026-12-04 — Firma de Mamut Herd, versión 0.1.1 e idea de RISCO
+**Etapa:** producto mínimo (entregables) e ideas del dueño
+**Qué se hizo:**
+- **Firma de Android (D-030):** llave de Mamut Herd fuera del repositorio (`D:/.keys/raster-mamut-release.jks`, contraseña solo en `.env.local`); `apps/android/app/build.gradle.kts` firma con ella si están las variables, si no con la de depuración. Guía en `apps/android/LEEME.md`.
+- **Versión 0.1.1** (Android código 2, escritorio 0.1.1), con el editor de superficies nuevo:
+  - `dist/android/RASTER-0.1.1-celular-64bits.apk`, `-proyector-32bits.apk`, `-universal.apk` (las 0.1.0 quedaron en `dist/android/viejas/`);
+  - `dist/desktop/RASTER-0.1.1-instalador.exe` y `-portable.exe`.
+- La landing apunta a "la última versión" de GitHub (`releases/latest`), así no hay que cambiarla con cada versión.
+- **Windows:** el autor y la empresa ya dicen Mamut Herd; la firma digital necesita comprar un certificado (queda para decidir, ver D-030 y PENDIENTES).
+- **Idea del dueño, anotada:** RISCO, plataformas de precisión en pixel art donde el mapa se arma donde apunta el proyector (`docs/juegos/RISCO.md`: movimiento, piezas, editor de mapa, comunidad, 4 estilos con colores sacados de la marca, riesgos y fases).
+- **Pedido del dueño, anotado:** al abrir un juego de volumen, "Elige el montaje" (guardados, pared vacía o armar uno nuevo).
+**Qué se probó y cómo salió:**
+- `apksigner verify --print-certs` en las 4 APK: firmante `CN=Mamut Herd, OU=RASTER, O=Mamut Herd`.
+- `pnpm build`, `gradlew assembleRelease` y `electron-builder` sin errores.
+**Problemas o cosas raras:**
+- La APK 0.1.1 no se instala encima de la 0.1.0 (firma distinta): hay que desinstalar la vieja una vez.
+**Decisiones tomadas:**
+- D-030: RASTER se firma como Mamut Herd.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- "Elige el montaje" al abrir TRAZO.
+- Volver a correr las e2e del editor con el computador libre: `npx playwright test -g "calibración|máscaras|caras|editor de superficies|panel del operador"`.
+- **Pendiente del usuario:** subir la versión 0.1.1 a GitHub con los 5 archivos; guardar copia de la llave de Android; decidir si se compra el certificado de Windows; decir si RISCO va y con qué nombre.

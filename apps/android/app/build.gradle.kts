@@ -26,8 +26,8 @@ android {
         applicationId = "com.mamutherd.raster"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         ndk {
             // 64 bits (celulares y proyectores nuevos), 32 bits (muchos proyectores y TV box), emulador.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -67,10 +67,27 @@ android {
         jniLibs.useLegacyPackaging = true
     }
 
+    // Firma de Mamut Herd: la llave y su contraseña NO están en el repositorio. Se pasan por
+    // variables de entorno (las de .env.local): RASTER_ANDROID_KEYSTORE, RASTER_ANDROID_KEY_ALIAS
+    // y RASTER_ANDROID_KEY_PASSWORD. Sin ellas, la APK de "release" se firma con la llave de prueba
+    // (sirve para probar, pero no se puede publicar ni actualizar la versión firmada por Mamut Herd).
+    val keystorePath = System.getenv("RASTER_ANDROID_KEYSTORE")
+    val keystoreFile = keystorePath?.let { file(it) }
+    signingConfigs {
+        if (keystoreFile != null && keystoreFile.exists()) {
+            create("mamut") {
+                storeFile = keystoreFile
+                storePassword = System.getenv("RASTER_ANDROID_KEY_PASSWORD")
+                keyAlias = System.getenv("RASTER_ANDROID_KEY_ALIAS") ?: "mamut-herd"
+                keyPassword = System.getenv("RASTER_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("mamut") ?: signingConfigs.getByName("debug")
         }
     }
 
