@@ -1703,3 +1703,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - RISCO R1: movimiento en una sala de prueba (correr, salto, doble salto, dash, agarre con cansancio, ayudas invisibles), con pruebas de lógica.
 - **Pendiente del usuario:** el personaje en 32×32 en `.tmp/shots/`; "Sync fork" para la landing.
+
+## 2026-12-05 — RISCO: primer paso del personaje desde el boceto del dueño
+**Etapa:** 6 (RISCO, R2 adelantado: personaje)
+**Qué se hizo:**
+- Se leyó el boceto del dueño (`.tmp/risco/Sprite-0002.ase`): un gato babosa sentado, más babosa que gato. Ocupa 19×16 px de un lienzo de 32×32, tiene dos orejas, la cara de frente y la cola sobre el piso.
+- Lector de Aseprite propio, sin dependencias (`.tmp/tools/ase2png.py`). El núcleo de codixel se copió como `.tmp/tools/pixel.cjs`, porque el `package.json` de la raíz es de módulos ES y `require` no lo carga.
+- Paso 1 (`pj-paso1-*.png`): el boceto limpio, sin los píxeles semitransparentes del pincel. Las orejas quedaron solo como contorno y la cola como una escalera delgada.
+- Versión 2 (`pj-v2.png`, `pj-v2-escena.png`): el personaje redibujado en 22×15 con orejas rellenas, cola gruesa en escalones de 2, ojos como visor (verde con dash, gris sin dash), luz desde arriba y colores mezclados de la marca. Se muestra en blanco, azul, rojo y el rojo del boceto, y a tamaño real junto a bloques de 16.
+**Qué se probó y cómo salió:**
+- Se lee bien a tamaño real y el visor verde se distingue. Defecto: la cabeza es un rectángulo y el pecho una pared recta, así que parece una pantufla más que una babosa. Hace falta una v3 más redonda.
+**Problemas o cosas raras:**
+- El rojo de equipo choca con el rojo de peligro, y el verde de equipo con el visor. Hay que decidir cómo se distinguen los jugadores en RISCO.
+- El dueño pasó una lista de repositorios de pixel art con IA. No se agregó ninguno: el juego debe funcionar sin internet y sin dependencias pesadas. Como mucho, sirven fuera del repo para que el dueño haga referencias.
+**Decisiones tomadas:**
+- Ninguna nueva. El boceto es la idea, no el dibujo exacto, según el dueño.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Personaje v3: cabeza redonda, lomo en curva de babosa y orejas más chicas. Después, poses clave (quieto, corriendo estirado, salto, agarrado a la pared).
+- RISCO R1: movimiento en una sala de prueba.
+- **Pendiente del usuario:** decir qué le gusta o no de la v2; decidir los colores de los jugadores en RISCO; "Sync fork" para la landing.
