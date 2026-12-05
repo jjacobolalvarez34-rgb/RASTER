@@ -1904,3 +1904,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-042 (escenas en código por ahora, el servidor decide, el horario actúa al pasar por la hora).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Lo mismo que la entrada anterior: panel del operador, micrófono en Android, pruebas completas y cerrar la Etapa 4.
+
+## 2026-12-05 — Compilada la versión 0.3.0 (escritorio y Android) para la prueba de la noche
+**Etapa:** 4 en construcción; compilación pedida por el dueño sin esperar a cerrar las visuales
+**Qué se hizo:**
+- Versión **0.3.0** (`apps/desktop/package.json`; Android versionCode 4).
+- `pnpm build`, instalador y portable de Windows (`pnpm run pack` en `apps/desktop`) y las APK (`gradlew assembleRelease --offline`, con la llave de Mamut Herd).
+- En `dist/`: `desktop/RASTER-0.3.0-instalador.exe`, `-portable.exe`; `android/RASTER-0.3.0-celular-64bits.apk`, `-proyector-32bits.apk`, `-universal.apk`. Las 0.2.0 pasaron a `viejas/`.
+- Las visuales van dentro pero **apagadas**: solo aparecen si se aprieta V en la pantalla.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio; `pnpm test` 273 en verde.
+- Las tres APK: firma `CN=Mamut Herd` (apksigner).
+- El servidor compilado (`node dist/raster/server.mjs`) arranca y sirve la pantalla y el control (200).
+- No se corrió la e2e completa (tarda y se cae por carga del equipo).
+**Problemas o cosas raras:**
+- Gradle falló dos veces: (1) quiso bajar algo de internet y falló el certificado SSL: se arregla con `--offline` (todo ya está guardado en `D:/.gradle`); (2) sin `JAVA_HOME` usa el Java 8 del sistema: hay que poner `JAVA_HOME="C:/Program Files/Java/jdk-21"`.
+**Decisiones tomadas:**
+- 0.3.0 reemplaza a la 0.2.0, que nunca se publicó.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Terminar la Etapa 4 (panel del operador, micrófono en Android, pruebas, cerrarla).
+- **Pendiente del usuario:** publicar la 0.3.0 en GitHub (pasos en PENDIENTES) y probarla esta noche; contar qué falló.

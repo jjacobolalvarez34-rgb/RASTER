@@ -1,6 +1,6 @@
 {
   "name": "@raster/desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "RASTER ONE para computador: arranca el servidor y abre la pantalla.",
   "main": "main.mjs",

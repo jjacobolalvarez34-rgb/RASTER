@@ -24,7 +24,7 @@ Pasos:
 ```
 pnpm build                       # en la raíz: deja dist/raster/
 cd apps/android
-GRADLE_USER_HOME=D:/.gradle ./gradlew assembleRelease
+JAVA_HOME="C:/Program Files/Java/jdk-21" GRADLE_USER_HOME=D:/.gradle ./gradlew assembleRelease --offline
 ```
 La APK queda en `app/build/outputs/apk/release/`.
 
