@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./estela": "./estela/index.ts",
-    "./trazo": "./trazo/index.ts"
+    "./trazo": "./trazo/index.ts",
+    "./risco": "./risco/physics.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

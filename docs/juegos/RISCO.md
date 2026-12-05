@@ -102,7 +102,13 @@ El estilo se elige por mapa. Con fondo pintado igual se respetan las máscaras: 
 
 Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las chispas se confunden con los fragmentos y en Selva las esporas con el visor; bajarles el brillo.
 
-**Personaje:** lo diseña el dueño con un boceto; se pasa a pixel art paso a paso (quieto, colores, animaciones), mostrando cada paso.
+**Personaje (aprobado por el dueño el 2026-12-05):** un gato babosa, desde su boceto.
+- Lienzo de 32×32 y cuerpo de unos 22×19 px quieto.
+- Contorno de color, no negro: en el proyector el negro no emite luz y sobre fondo oscuro se pierde.
+- Los ojos son el visor del dash: verdes con dash, grises sin dash. Llevan un píxel oscuro al lado para que se lean sobre cualquier color de cuerpo.
+- Animaciones: quieto (respira y parpadea), estirarse (mira arriba), correr (onda de babosa: estira y encoge), dash (se hace bolita), salto (anticipación, despegue, cima, caída, aterrizaje), pared (agarre y cansancio) y nadar.
+- Se genera con código: `node scripts/risco-personaje.mjs` deja las hojas en `apps/screen/public/risco/` (con `--preview`, también una hoja ampliada y un GIF en `.tmp/risco/`). El cuerpo son formas fundidas, así que un cambio de proporción vale para todos los cuadros.
+- Colores: por ahora blanco y azul. El dueño quiere que cada jugador lo personalice; eso se habla después (el rojo choca con los peligros y el verde con el visor).
 
 ## Controles
 - **Mando (lo recomendado para precisión):** stick o cruz para moverse, A saltar, X dash, RT o RB mantener para agarrarse.
@@ -117,6 +123,13 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
 
 ## Cómo se construye (fases, igual que en el ROADMAP)
 1. **R1** Movimiento solo, en una sala de prueba con bloques fijos y teclado o mando: correr, salto, doble salto, dash, agarre con cansancio, ayudas invisibles. Pruebas de lógica para cada uno. **Prueba de cierre: que el dueño diga que se siente bien.**
+   - Hecho (2026-12-05):
+     - Física en `packages/games/risco/physics.ts`, pura y determinista, con paso de 1/60 s, lista para que la corra el servidor en R5.
+     - Movimientos: correr, salto variable, doble salto, dash en 8 direcciones (uno en el aire, se recupera en el piso o en el agua), agarre con cansancio, trepar, salto de pared, deslizar por la pared, nadar y pinchos.
+     - Ayudas invisibles: salto tardío, salto adelantado y esquinas.
+     - 20 pruebas.
+     - Sala de prueba: `pnpm dev` y abrir `http://localhost:5173/maquetas/risco-sala.html`. Teclado: flechas, Z saltar, X dash, C agarrar, R reiniciar, T color. Mando: A saltar, X dash, RB o RT agarrar.
+     - Los números se ajustan en `CONFIG`.
 2. **R2** Personaje (desde el boceto del dueño), sprites, animaciones, los 4 estilos y el fondo en paralaje.
 3. **R3** Generador desde el mapa del espacio (D-034, necesita la Etapa 3d), simulador de paredes y "Elige el montaje".
 4. **R4** Editor de mapa, guardar mapas, "Probar".

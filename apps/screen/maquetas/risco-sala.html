@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RASTER · RISCO · Sala de prueba (R1)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        color: #f2f2f2;
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      }
+      #stage {
+        position: absolute;
+        inset: 0 0 56px 0;
+        display: grid;
+        place-items: center;
+      }
+      canvas {
+        image-rendering: pixelated;
+      }
+      #help {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        font-size: 15px;
+        color: #9a9a9a;
+      }
+      #help b {
+        color: #f2f2f2;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas id="view" width="640" height="368"></canvas></div>
+    <div id="help">
+      <span><b>Flechas</b> mover</span>
+      <span><b>Z</b> saltar</span>
+      <span><b>X</b> dash</span>
+      <span><b>C</b> agarrar</span>
+      <span><b>R</b> reiniciar</span>
+      <span><b>T</b> color</span>
+      <span>Mando: <b>A</b> saltar · <b>X</b> dash · <b>RB/RT</b> agarrar</span>
+    </div>
+    <script type="module" src="./risco-sala.ts"></script>
+  </body>
+</html>

@@ -115,8 +115,8 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - [pendiente] Versión web (nube) para jugar sin instalar nada.
 - Segundo y tercer juego. (TRAZO, el segundo, hecho el 2026-12-04: `docs/juegos/TRAZO.md`.)
 - **RISCO** (tercer juego, aprobado el 2026-12-05: `docs/juegos/RISCO.md`), por fases:
-  - R1 [en curso] Movimiento en una sala de prueba, con teclado o mando. Cierre: el dueño dice que se siente bien.
-  - R2 Personaje y arte desde el boceto del dueño: sprites, animaciones, 4 estilos y fondo en capas.
+  - R1 [construida, falta el visto bueno del dueño] Movimiento en una sala de prueba, con teclado o mando (`/maquetas/risco-sala.html`). Cierre: el dueño dice que se siente bien.
+  - R2 Personaje y arte desde el boceto del dueño: sprites, animaciones, 4 estilos y fondo en capas. (Personaje con sus 7 animaciones aprobado el 2026-12-05; faltan los estilos y el fondo.)
   - R3 Generador desde el mapa del espacio (D-034, necesita la 3d), con simulador de paredes; "Elige el montaje".
   - R4 Editor de mapa, guardar, "Probar".
   - R5 Varios jugadores, celular como control, latencia medida con celulares reales.

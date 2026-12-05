@@ -1,0 +1,48 @@
+{
+  "frame": {
+    "w": 32,
+    "h": 32
+  },
+  "cols": 6,
+  "anchor": {
+    "x": 19,
+    "y": 31
+  },
+  "anims": {
+    "quieto": {
+      "row": 0,
+      "count": 5,
+      "fps": 6
+    },
+    "estirarse": {
+      "row": 1,
+      "count": 4,
+      "fps": 8
+    },
+    "correr": {
+      "row": 2,
+      "count": 6,
+      "fps": 12
+    },
+    "dash": {
+      "row": 3,
+      "count": 4,
+      "fps": 14
+    },
+    "salto": {
+      "row": 4,
+      "count": 5,
+      "fps": 0
+    },
+    "pared": {
+      "row": 5,
+      "count": 3,
+      "fps": 5
+    },
+    "nadar": {
+      "row": 6,
+      "count": 6,
+      "fps": 10
+    }
+  }
+}

@@ -1767,3 +1767,42 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Con el visto bueno del dueño: hoja de sprites del juego (`P.pack`) y R1, movimiento en la sala de prueba con este personaje.
 - Opcional: exportar a .aseprite para que el dueño retoque cuadros a mano.
 - **Pendiente del usuario:** ver los GIF y decir qué cambiar; decidir los colores de los jugadores en RISCO; "Sync fork".
+
+## 2026-12-05 — RISCO: personaje aprobado y R1 construida (movimiento en la sala de prueba)
+**Etapa:** 6 (RISCO, R1, y R2 en parte)
+**Qué se hizo:**
+- **Personaje aprobado** por el dueño ("me gusta me gusta"):
+  - los ojos verdes casi no se veían sobre el azul; ahora llevan un píxel oscuro al lado (se probaron tres opciones y se eligió esa);
+  - se sumó la animación de **nadar**, como un renacuajo que ondula.
+- Generador del personaje en el repo, `scripts/risco-personaje.mjs`. Las hojas del juego quedan en `apps/screen/public/risco/` (`personaje-blanco.png`, `personaje-azul.png`, `personaje.json` con filas, cuadros y velocidad de cada animación).
+- **R1, física** (`packages/games/risco/physics.ts`): pura, determinista, con paso de 1/60 s.
+  - Movimientos:
+    - correr con aceleración;
+    - salto variable con gravedad suave en la cima;
+    - doble salto;
+    - dash en 8 direcciones: uno en el aire, se recupera en el piso o en el agua;
+    - agarre con cansancio (quieto gasta poco, trepar más, saltar desde la pared de una vez) y saltito al llegar arriba;
+    - salto de pared y deslizar por la pared;
+    - nadar, y salir saltando por la superficie;
+    - pinchos y caída fuera del mapa, con reaparición.
+  - Ayudas invisibles: salto tardío (0,1 s), salto adelantado (0,08 s) y esquinas (4 px en techo y en dash).
+  - 20 pruebas de lógica.
+- **Sala de prueba** (`apps/screen/maquetas/risco-sala.html`):
+  - 640×368 ampliada en múltiplos enteros, estilo Noche;
+  - repisas, escalón, pozo de pinchos, muro para trepar, techo con esquina y cuadro de agua;
+  - teclado y mando, estela del dash, polvo al saltar y aterrizar, visor gris sin dash, parpadeo al cansarse.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 236 en verde (28 archivos). `pnpm lint`: limpio.
+- Sala abierta con Playwright, jugando con teclas: corre, salta el pozo con doble salto, hace el dash, se agarra y trepa. Capturas en `.tmp/risco/sala-*.png`.
+**Problemas o cosas raras:**
+- Al estar agarrado, el salto tardío le ganaba al salto de pared. Arreglado: agarrado, gana el salto de pared.
+- El núcleo de codixel no carga con `require` en un repo de módulos ES: el generador lo evalúa a mano.
+**Decisiones tomadas:**
+- La física de la sala corre en la pantalla porque es solo para sentir el movimiento. El juego de verdad la corre en el servidor (R5), con la misma función `step`.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Ajustar `CONFIG` según lo que diga el dueño al jugar la sala.
+- Después: R2, los 4 estilos y el fondo en capas con fichas.
+- **Pendiente del usuario:**
+  1. Jugar la sala: `pnpm dev` y abrir `http://localhost:5173/maquetas/risco-sala.html`. Mejor con mando. Decir qué se siente lento, flotante o difícil; ese es el cierre de R1.
+  2. Más adelante: cómo se personaliza el color del personaje.
+  3. "Sync fork" para la landing.
