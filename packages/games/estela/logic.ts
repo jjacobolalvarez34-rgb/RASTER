@@ -1,6 +1,8 @@
 // Estela — lógica pura (docs/juegos/ESTELA.md). Sin DOM ni red: corre en el servidor y se prueba sola.
 // Determinista: misma semilla + mismas intenciones = mismo resultado.
 
+import { blocked, touch, type Obstacle } from './obstacles.ts';
+
 export interface EstelaConfig {
   width: number;
   height: number;
@@ -103,12 +105,15 @@ export interface Line {
   /** Hasta qué segundo de la ronda dura el turbo y el fantasma. */
   turboUntil: number;
   ghostUntil: number;
+  /** Acaba de rebotar en un objeto de rebote: no vuelve a rebotar hasta este segundo. */
+  bounceUntil: number;
 }
 
 export type EstelaEvent =
   | { type: 'roundStart'; round: number }
   | { type: 'go' }
   | { type: 'crash'; id: string; x: number; y: number }
+  | { type: 'bounce'; id: string; x: number; y: number }
   | { type: 'orb'; id: string; kind: OrbKind; x: number; y: number }
   | { type: 'roundWin'; id: string | null }
   | { type: 'matchWin'; id: string };
@@ -132,6 +137,8 @@ export interface EstelaState {
   orbRng: number;
   /** Cuántas veces se borró la pared en la ronda (Borrón): la pantalla redibuja desde cero. */
   wipes: number;
+  /** Objetos reales de la pared (D-023): chocan o rebotan. */
+  obstacles: Obstacle[];
   scores: Map<string, number>;
   /** Rondas ganadas por cada mesa. */
   roundWins: Map<string, number>;
@@ -218,7 +225,7 @@ export function trailNear(
 }
 
 // ─── Partida ────────────────────────────────────────────────────────────────
-export function createState(playerIds: string[], seed = 1, config: EstelaConfig = DEFAULT_CONFIG): EstelaState {
+export function createState(playerIds: string[], seed = 1, config: EstelaConfig = DEFAULT_CONFIG, obstacles: Obstacle[] = []): EstelaState {
   const state: EstelaState = {
     config,
     phase: 'countdown',
@@ -230,6 +237,7 @@ export function createState(playerIds: string[], seed = 1, config: EstelaConfig 
     orbSeq: 0,
     orbRng: (seed ^ 0x5bd1e995) | 0,
     wipes: 0,
+    obstacles,
     order: [...playerIds],
     lines: new Map(),
     segments: [],
@@ -261,15 +269,49 @@ function startRound(state: EstelaState): void {
   const offset = random(state) * Math.PI * 2;
   state.order.forEach((id, i) => {
     const a = offset + (i / n) * Math.PI * 2;
-    const x = width / 2 + Math.cos(a) * (width / 2 - 120);
-    const y = height / 2 + Math.sin(a) * (height / 2 - 90);
+    const { x, y } = clearSpot(state, a);
     const angle = Math.atan2(height / 2 - y, width / 2 - x) + between(state, -0.3, 0.3);
     state.lines.set(id, {
       id, alive: true, x, y, angle, left: false, right: false,
-      inGap: false, gapUntil: 0, nextGapAt: between(state, gapMin, gapMax), turboUntil: 0, ghostUntil: 0,
+      inGap: false, gapUntil: 0, nextGapAt: between(state, gapMin, gapMax), turboUntil: 0, ghostUntil: 0, bounceUntil: 0,
     });
   });
   state.events.push({ type: 'roundStart', round: state.round });
+}
+
+/**
+ * Lugar de salida en el anillo cerca del borde, en el ángulo `a`. Si ahí hay un objeto real, se
+ * busca al lado y más adentro (nunca se sale encima de una repisa).
+ */
+function clearSpot(state: EstelaState, a: number): { x: number; y: number } {
+  const { width, height } = state.config;
+  const at = (ang: number, k: number) => ({ x: width / 2 + Math.cos(ang) * (width / 2 - 120) * k, y: height / 2 + Math.sin(ang) * (height / 2 - 90) * k });
+  if (!state.obstacles.length) return at(a, 1);
+  for (const k of [1, 0.85, 0.7, 0.55, 0.4]) {
+    for (let step = 0; step < 12; step++) {
+      const ang = a + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 0.12;
+      const p = at(ang, k);
+      // Lugar libre alrededor y también hacia adelante (para no chocar al arrancar).
+      const ahead = { x: p.x + (width / 2 - p.x) * 0.15, y: p.y + (height / 2 - p.y) * 0.15 };
+      if (!blocked(state.obstacles, p.x, p.y, 50) && !blocked(state.obstacles, ahead.x, ahead.y, 30)) return p;
+    }
+  }
+  return at(a, 1);
+}
+
+/** Cambia los objetos reales. En la cuenta regresiva, las líneas que quedaron encima se reubican. */
+export function setObstacles(state: EstelaState, obstacles: Obstacle[]): void {
+  state.obstacles = obstacles;
+  if (state.phase !== 'countdown') return;
+  const { width, height } = state.config;
+  for (const line of state.lines.values()) {
+    if (!blocked(obstacles, line.x, line.y, 50)) continue;
+    const a = Math.atan2(line.y - height / 2, line.x - width / 2);
+    const p = clearSpot(state, a);
+    line.x = p.x;
+    line.y = p.y;
+    line.angle = Math.atan2(height / 2 - p.y, width / 2 - p.x);
+  }
 }
 
 /** Intención del celular: mantener izquierda o derecha. Lo demás se ignora. */
@@ -339,6 +381,26 @@ export function tick(state: EstelaState, dt: number): void {
     const r = c.headRadius;
     const out = line.x < r || line.y < r || line.x > c.width - r || line.y > c.height - r;
     if (out || (!isGhost(state, line) && hitsTrail(state, line))) crashed.add(line.id);
+    // Objetos reales: los sólidos chocan (también en fantasma: son de verdad), los de rebote rebotan.
+    for (const o of state.obstacles) {
+      const t = touch(o, line.x, line.y, r);
+      if (!t) continue;
+      if (o.role === 'solido') {
+        crashed.add(line.id);
+        break;
+      }
+      if (state.time < line.bounceUntil) continue;
+      const dx = Math.cos(line.angle);
+      const dy = Math.sin(line.angle);
+      const dot = dx * t.nx + dy * t.ny;
+      if (dot < 0) line.angle = Math.atan2(dy - 2 * dot * t.ny, dx - 2 * dot * t.nx);
+      // De frente volvería por su propia estela y chocaría: sale desviado hacia donde gira.
+      if (dot < -0.85) line.angle += (line.right ? 1 : line.left ? -1 : random(state) < 0.5 ? -1 : 1) * 0.6;
+      line.x = t.x + t.nx * (r + 1);
+      line.y = t.y + t.ny * (r + 1);
+      line.bounceUntil = state.time + 0.12;
+      state.events.push({ type: 'bounce', id: line.id, x: line.x, y: line.y });
+    }
   }
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
@@ -429,6 +491,7 @@ function placeOrb(state: EstelaState): Orb | null {
     const y = between(state, 100, c.height - 100, 'orbRng');
     const kind = ORB_KINDS[Math.floor(random(state, 'orbRng') * ORB_KINDS.length)]!;
     if (trailNear(state, x, y, c.orbRadius + 30)) continue;
+    if (blocked(state.obstacles, x, y, c.orbRadius + 20)) continue;
     if (heads.some((h) => Math.hypot(h.x - x, h.y - y) < 160)) continue;
     if (state.orbs.some((o) => Math.hypot(o.x - x, o.y - y) < 200)) continue;
     const orb = { id: ++state.orbSeq, kind, x, y };

@@ -18,8 +18,15 @@
 // panel. "Salir sin guardar" vuelve todo a como estaba al entrar.
 
 import {
+  applyHomography,
+  clampMeshPoint,
+  flatMesh,
+  homography,
   isValidQuad,
+  MESH_N,
+  meshForward,
   OBJECT_ROLE_NAME,
+  rectQuad,
   OBJECT_ROLES,
   type CalibrationLayout,
   type CalibrationObject,
@@ -58,7 +65,7 @@ const ICON: Record<string, string> = {
 };
 const icon = (id: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[id] ?? ''}</svg>`;
 
-type Kind = 'pared' | 'cara' | 'objeto' | 'tapar';
+type Kind = 'pared' | 'malla' | 'cara' | 'objeto' | 'tapar';
 interface Ref {
   kind: Kind;
   i: number;
@@ -232,7 +239,7 @@ export class CalibEditor {
   setState(state: CalibrationState): void {
     const wasEditing = !this.overlay.hidden;
     if (state.editing && !wasEditing) {
-      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []) };
+      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null) };
       this.montajeAtStart = state.montaje;
       this.undoStack = [];
       this.redoStack = [];
@@ -254,7 +261,7 @@ export class CalibEditor {
     }
     this.overlay.hidden = !state.editing;
     if (!this.drag) {
-      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [] };
+      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null };
       // Otro montaje elegido mientras se calibra: lo de antes ya no aplica a este.
       if (state.editing && wasEditing && state.montaje !== this.montajeAtStart) {
         this.montajeAtStart = state.montaje;
@@ -282,6 +289,7 @@ export class CalibEditor {
   private refs(): Ref[] {
     return [
       { kind: 'pared', i: 0 },
+      ...(this.L.mesh ? [{ kind: 'malla' as const, i: 0 }] : []),
       ...this.L.faces.map((_, i) => ({ kind: 'cara' as const, i })),
       ...this.L.objects.map((_, i) => ({ kind: 'objeto' as const, i })),
       ...this.L.masks.map((_, i) => ({ kind: 'tapar' as const, i })),
@@ -290,6 +298,7 @@ export class CalibEditor {
 
   private exists(r: Ref): boolean {
     if (r.kind === 'pared') return true;
+    if (r.kind === 'malla') return !!this.L.mesh;
     if (r.kind === 'cara') return r.i < this.L.faces.length;
     if (r.kind === 'objeto') return r.i < this.L.objects.length;
     return r.i < this.L.masks.length;
@@ -298,12 +307,30 @@ export class CalibEditor {
   /** Puntos de una cosa, en px de la ventana. */
   private points(r: Ref): Point[] {
     if (r.kind === 'pared') return this.output.wallPx(this.L.corners);
+    if (r.kind === 'malla') {
+      const h = this.wallMap();
+      return h ? (this.L.mesh ?? []).map((p) => applyHomography(h, p)) : [];
+    }
     if (r.kind === 'cara') return (this.L.faces[r.i]?.corners ?? []).map(this.px);
     if (r.kind === 'objeto') return (this.L.objects[r.i]?.points ?? []).map(this.px);
     return (this.L.masks[r.i] ?? []).map(this.px);
   }
 
+  /** Escenario (0-1) -> ventana, con la pared como está ahora. */
+  private wallMap() {
+    return homography(rectQuad(1, 1), this.output.wallPx(this.L.corners));
+  }
+
   private setPoints(r: Ref, pts: Point[]): void {
+    if (r.kind === 'malla') {
+      const back = homography(this.output.wallPx(this.L.corners), rectQuad(1, 1));
+      if (!back || !this.L.mesh) return;
+      this.L.mesh = pts.map((p, k) => {
+        const q = clampMeshPoint(k, applyHomography(back, p));
+        return { x: round(q.x), y: round(q.y) };
+      });
+      return;
+    }
     const n = pts.map(this.norm);
     if (r.kind === 'pared') this.L.corners = n as NormQuad;
     else if (r.kind === 'cara' && this.L.faces[r.i]) this.L.faces[r.i]!.corners = n as NormQuad;
@@ -313,6 +340,7 @@ export class CalibEditor {
 
   private name(r: Ref): string {
     if (r.kind === 'pared') return 'Pared';
+    if (r.kind === 'malla') return 'Malla curva';
     if (r.kind === 'cara') return `${letter(r.i + 1)} · ${this.L.faces[r.i]?.name ?? ''}`;
     if (r.kind === 'objeto') return this.L.objects[r.i]?.name ?? 'Objeto';
     return `Tapar ${r.i + 1}`;
@@ -453,16 +481,33 @@ export class CalibEditor {
 
   private remove(r: Ref = this.sel): void {
     if (r.kind === 'pared') return this.flash('La pared no se borra: R la vuelve a cero');
-    if (r.kind === 'cara') this.L.faces.splice(r.i, 1);
+    if (r.kind === 'malla') this.L.mesh = null;
+    else if (r.kind === 'cara') this.L.faces.splice(r.i, 1);
     else if (r.kind === 'objeto') this.L.objects.splice(r.i, 1);
     else this.L.masks.splice(r.i, 1);
     this.sel = { kind: 'pared', i: 0 };
     this.commit();
   }
 
-  /** R: la pared sin calibrar (toda la imagen); una cara, al centro. */
+  /** Malla curva (3c, K): la crea plana sobre la pared, o la elige si ya está. */
+  private toggleMesh(): void {
+    this.sel = { kind: 'malla', i: 0 };
+    this.mode = 'puntos';
+    if (!this.L.mesh) {
+      this.L.mesh = flatMesh();
+      this.selPoint = Math.floor(MESH_N / 2) * MESH_N + Math.floor(MESH_N / 2);
+      this.render();
+      this.flash('Malla curva: arrastra los puntos hasta que la cuadrícula siga la curva del objeto');
+      return;
+    }
+    this.blink(this.sel);
+    this.render();
+  }
+
+  /** R: la pared sin calibrar (toda la imagen); una cara, al centro; la malla, plana. */
   private resetSelected(): void {
-    if (this.sel.kind === 'pared') this.L.corners = null;
+    if (this.sel.kind === 'malla') this.L.mesh = flatMesh();
+    else if (this.sel.kind === 'pared') this.L.corners = null;
     else if (this.sel.kind === 'cara' && this.L.faces[this.sel.i]) this.L.faces[this.sel.i]!.corners = defaultFace(this.sel.i);
     else return;
     this.commit();
@@ -599,8 +644,9 @@ export class CalibEditor {
   private snap(p: Point, self: Ref): Point {
     let best: Point | null = null;
     let bestD = SNAP;
+    if (self.kind === 'malla') return p;
     for (const r of this.refs()) {
-      if (sameRef(r, self)) continue;
+      if (sameRef(r, self) || r.kind === 'malla') continue;
       for (const c of this.points(r)) {
         const d = Math.hypot(c.x - p.x, c.y - p.y);
         if (d < bestD) {
@@ -635,7 +681,7 @@ export class CalibEditor {
   /** La forma de más arriba que tiene el punto adentro (lo tapado y los objetos van sobre las pantallas). */
   private hitBody(p: Point): Ref | null {
     const order = this.refs().reverse();
-    for (const r of order) if (inside(this.points(r), p)) return r;
+    for (const r of order) if (r.kind !== 'malla' && inside(this.points(r), p)) return r;
     return null;
   }
 
@@ -741,6 +787,8 @@ export class CalibEditor {
       const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
       const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
       this.nudge(dx, dy, e.altKey || this.mode === 'transformar');
+    } else if (key === 'KeyK') {
+      this.toggleMesh();
     } else if (key === 'KeyR') {
       this.resetSelected();
     } else if (key === 'Delete') {
@@ -759,7 +807,7 @@ export class CalibEditor {
   /** Flechas: mueven el punto elegido (o la forma entera en "transformar" o con Alt). */
   private nudge(dx: number, dy: number, whole: boolean): void {
     const pts = this.points(this.sel);
-    if (whole && !this.isQuad(this.sel)) this.setPoints(this.sel, pts.map((q) => ({ x: q.x + dx, y: q.y + dy })));
+    if (whole && !this.isQuad(this.sel) && this.sel.kind !== 'malla') this.setPoints(this.sel, pts.map((q) => ({ x: q.x + dx, y: q.y + dy })));
     else {
       const q = pts[this.selPoint];
       if (!q) return;
@@ -800,6 +848,7 @@ export class CalibEditor {
 
   private toggleMode(): void {
     if (this.isQuad(this.sel)) return this.flash('Las pantallas se ajustan por sus 4 esquinas');
+    if (this.sel.kind === 'malla') return this.flash('La malla se ajusta punto por punto');
     this.mode = this.mode === 'puntos' ? 'transformar' : 'puntos';
     this.render();
   }
@@ -855,6 +904,7 @@ export class CalibEditor {
     if (act === 'rename') return this.startRename(this.sel);
     if (act === 'mode') return this.toggleMode();
     if (act === 'reset') return this.resetSelected();
+    if (act === 'mesh') return this.toggleMesh();
     if (t.closest('input, select')) return;
     const li = t.closest<HTMLElement>('[data-ref]');
     if (li) {
@@ -1138,6 +1188,10 @@ export class CalibEditor {
       const ps = this.points(r);
       if (ps.length < 3) continue;
       const cur = sameRef(r, this.sel);
+      if (r.kind === 'malla') {
+        parts.push(this.meshLines(cur, this.blinkRef !== null && sameRef(r, this.blinkRef)));
+        continue;
+      }
       const c = centroid(ps);
       let style = '';
       let cls = 'plane';
@@ -1168,6 +1222,30 @@ export class CalibEditor {
       parts.push(`<circle class="ce-guide-ring" cx="${gp.x.toFixed(1)}" cy="${gp.y.toFixed(1)}" r="18"/>`);
     }
     this.svg.innerHTML = parts.join('') + extra;
+  }
+
+  /** La malla curva como cuadrícula: cada línea sigue la curva real (no rectas entre puntos). */
+  private meshLines(cur: boolean, blink: boolean): string {
+    const mesh = this.L.mesh;
+    const h = this.wallMap();
+    if (!mesh || !h) return '';
+    const n = MESH_N - 1;
+    const steps = 6 * n;
+    const lines: string[] = [];
+    const at = (u: number, v: number) => applyHomography(h, meshForward(mesh, { x: u, y: v }));
+    const line = (f: (t: number) => Point) => {
+      const pts: string[] = [];
+      for (let s = 0; s <= steps; s++) {
+        const p = f(s / steps);
+        pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+      }
+      lines.push(`<polyline class="ce-mesh${cur ? ' is-current' : ''}${blink ? ' is-blink' : ''}" points="${pts.join(' ')}"/>`);
+    };
+    for (let k = 0; k <= n; k++) {
+      line((t) => at(t, k / n));
+      line((t) => at(k / n, t));
+    }
+    return lines.join('');
   }
 
   /** Forma o rectángulo que se está dibujando. */
@@ -1217,7 +1295,10 @@ export class CalibEditor {
         h.setAttribute('aria-label', `${name}, esquina ${idx + 1}, ${CORNER_NAMES[idx]}`);
       } else {
         h.textContent = '';
-        h.setAttribute('aria-label', `${this.name(ref)}, punto ${idx + 1}`);
+        h.setAttribute(
+          'aria-label',
+          ref.kind === 'malla' ? `Malla curva, fila ${Math.floor(idx / MESH_N) + 1}, columna ${(idx % MESH_N) + 1}` : `${this.name(ref)}, punto ${idx + 1}`,
+        );
       }
       h.style.transform = `translate(${p.x}px, ${p.y}px)`;
     });
@@ -1252,10 +1333,11 @@ export class CalibEditor {
     const icon = (r: Ref) => {
       if (r.kind === 'objeto') return `<i class="ce-chip" style="--c:${ROLE_COLOR[this.L.objects[r.i]!.role]}"></i>`;
       if (r.kind === 'tapar') return '<i class="ce-chip is-cover"></i>';
+      if (r.kind === 'malla') return '<i class="ce-chip is-mesh"></i>';
       return '<i class="ce-chip is-screen"></i>';
     };
     const kindName = (r: Ref) =>
-      r.kind === 'objeto' ? OBJECT_ROLE_NAME[this.L.objects[r.i]!.role] : r.kind === 'tapar' ? 'Tapar' : 'Pantalla';
+      r.kind === 'objeto' ? OBJECT_ROLE_NAME[this.L.objects[r.i]!.role] : r.kind === 'tapar' ? 'Tapar' : r.kind === 'malla' ? 'Curva' : 'Pantalla';
     const rows = this.refs()
       .map((r) => {
         const cur = sameRef(r, this.sel);
@@ -1275,8 +1357,12 @@ export class CalibEditor {
     }
     const actions =
       sel.kind === 'pared'
-        ? '<button type="button" data-act="reset" class="ce-btn">Volver a cero<kbd>R</kbd></button>'
-        : `${sel.kind !== 'tapar' ? '<button type="button" data-act="rename" class="ce-btn">Renombrar</button>' : ''}
+        ? `<button type="button" data-act="reset" class="ce-btn">Volver a cero<kbd>R</kbd></button>
+           <button type="button" data-act="mesh" class="ce-btn" data-testid="calib-mesh" title="Para superficies curvas: globo, carpa, columna">${this.L.mesh ? 'Malla curva' : 'Curvar'}<kbd>K</kbd></button>`
+        : sel.kind === 'malla'
+          ? `<button type="button" data-act="reset" class="ce-btn">Aplanar<kbd>R</kbd></button>
+             <button type="button" data-act="remove" class="ce-btn ce-danger">Quitar malla<kbd>Supr</kbd></button>`
+          : `${sel.kind !== 'tapar' ? '<button type="button" data-act="rename" class="ce-btn">Renombrar</button>' : ''}
            ${sel.kind === 'cara' ? '<button type="button" data-act="reset" class="ce-btn">Al centro<kbd>R</kbd></button>' : ''}
            <button type="button" data-act="remove" class="ce-btn ce-danger">Borrar<kbd>Supr</kbd></button>`;
     this.layers.innerHTML = `
@@ -1303,6 +1389,8 @@ export class CalibEditor {
     else if (this.draft) text = 'Clic en cada punto · clic en el primero, doble clic o Enter para cerrar · Retroceso borra un punto · Esc la deja';
     else if (this.tool === 'objeto-rect' || this.tool === 'tapar-rect') text = 'Arrastra sobre la pared para dibujar el rectángulo · Esc: volver a Mover';
     else if (this.tool === 'objeto-libre' || this.tool === 'tapar-libre') text = 'Clic en el primer punto de la forma';
+    else if (this.sel.kind === 'malla')
+      text = 'Malla curva: arrastra cada punto hasta que la cuadrícula siga la curva del objeto · flechas: ajuste fino · Tab: otro punto · R: aplanar · Supr: quitar';
     else if (this.isQuad(this.sel)) text = `${this.name(this.sel)}: arrastra cada esquina hasta el borde real · flechas: ajuste fino (Shift ×10) · Tab: otra esquina · P: otra superficie`;
     else if (this.mode === 'transformar') text = 'Transformar: arrastra por dentro para mover, las manijas para escalar, el círculo para girar · Q: puntos';
     else text = 'Puntos: arrastra cada punto · por dentro mueve la forma · Q: transformar · Supr: borrar';

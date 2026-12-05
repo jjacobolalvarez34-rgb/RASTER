@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  isValidMesh,
   isValidQuad,
   OBJECT_ROLES,
   type CalibrationFace,
@@ -101,7 +102,7 @@ interface Montaje extends CalibrationLayout {
   name: string;
 }
 
-const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [] });
+const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null });
 const cleanName = (name: unknown, fallback: string) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 32) : fallback);
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 const roundPts = <T extends NormPoint[]>(pts: T): T => pts.map(({ x, y }) => ({ x: round(x), y: round(y) })) as T;
@@ -138,6 +139,7 @@ export class CalibrationStore {
     if (isValidFaces(raw.faces)) m.faces = raw.faces;
     if (isValidMasks(raw.masks)) m.masks = raw.masks;
     if (isValidObjects(raw.objects)) m.objects = raw.objects;
+    if (isValidMesh(raw.mesh)) m.mesh = raw.mesh;
     return m;
   }
 
@@ -185,6 +187,7 @@ export class CalibrationStore {
       masks: m.masks,
       faces: m.faces,
       objects: m.objects,
+      mesh: m.mesh ?? null,
       montaje: m.id,
       montajes: this.montajes.map(({ id, name }) => ({ id, name })),
     });
@@ -198,9 +201,10 @@ export class CalibrationStore {
     return true;
   }
 
-  /** Vuelve a cero la pared y quita las caras (las máscaras y los objetos se borran aparte). */
+  /** Vuelve a cero la pared (y su malla) y quita las caras (las máscaras y los objetos se borran aparte). */
   reset(): void {
     this.cur.corners = null;
+    this.cur.mesh = null;
     this.cur.faces = [];
     this.save();
   }
@@ -233,12 +237,15 @@ export class CalibrationStore {
   setLayout(layout: unknown): boolean {
     const l = (layout ?? {}) as Record<string, unknown>;
     const cornersOk = l.corners === null || isValidCorners(l.corners);
-    if (!cornersOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
+    // La malla es opcional: si no viene, queda como estaba (clientes viejos no la mandan).
+    const meshOk = l.mesh === undefined || l.mesh === null || isValidMesh(l.mesh);
+    if (!cornersOk || !meshOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
     const m = this.cur;
     m.corners = l.corners ? roundPts(l.corners as NormQuad) : null;
     m.faces = l.faces.map((f) => ({ name: f.name.trim(), corners: roundPts(f.corners) }));
     m.masks = l.masks.map((p) => roundPts(p));
     m.objects = l.objects.map((o) => ({ id: o.id, name: o.name.trim(), role: o.role, shape: o.shape, points: roundPts(o.points) }));
+    if (l.mesh !== undefined) m.mesh = l.mesh ? roundPts(l.mesh as NormPoint[]) : null;
     this.save();
     return true;
   }

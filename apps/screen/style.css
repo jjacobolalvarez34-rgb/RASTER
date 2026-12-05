@@ -2414,3 +2414,38 @@ html.sim-far body {
   font: 11px var(--raster-font-mono);
   text-align: center;
 }
+
+/* Malla curva (Etapa 3c). */
+.calib-mesh-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.calib-outline .ce-mesh {
+  fill: none;
+  stroke: var(--raster-magenta);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+
+.calib-outline .ce-mesh.is-current {
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.calib-handle.is-malla {
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+  border-color: var(--raster-magenta);
+}
+
+.ce-chip.is-mesh {
+  background: transparent;
+  border: 2px solid var(--raster-magenta);
+  border-radius: 50%;
+}

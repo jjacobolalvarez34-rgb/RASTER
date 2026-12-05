@@ -969,12 +969,68 @@ function drawDeco(p: PlaneView, wall: boolean): void {
   const blocks = def.blocks ?? [];
   for (let i = 0; i + 3 < blocks.length; i += 4) towers.push(blocks.slice(i, i + 4) as [number, number, number, number]);
   for (const [x1, top, x2, bottom] of towers) paintTower(ctx, x1, top, x2, bottom);
+  const springs = def.springs ?? [];
+  const isSpring = (x1: number, y1: number) => {
+    for (let i = 0; i + 3 < springs.length; i += 4) if (Math.abs(springs[i]! - x1) < 0.5 && Math.abs(springs[i + 1]! - y1) < 0.5) return true;
+    return false;
+  };
   for (let i = 0; i + 3 < def.ledges.length; i += 4) {
     const [x1, y1, x2, y2] = def.ledges.slice(i, i + 4) as [number, number, number, number];
     // El techo de una torre ya está dibujado con ella.
     if (towers.some(([tx1, top, tx2]) => Math.abs(top - y1) < 1 && x1 < tx2 && x2 > tx1)) continue;
-    paintSlab(ctx, x1, y1, x2, y2);
+    if (isSpring(x1, y1)) paintSpring(ctx, x1, y1, x2);
+    else paintSlab(ctx, x1, y1, x2, y2);
   }
+  const hazards = def.hazards ?? [];
+  for (let i = 0; i + 3 < hazards.length; i += 4) paintHazard(ctx, hazards[i]!, hazards[i + 1]!, hazards[i + 2]!, hazards[i + 3]!);
+}
+
+/** Resorte (objeto "rebote"): una barra ámbar con zigzag debajo. */
+function paintSpring(ctx: CanvasRenderingContext2D, x1: number, y: number, x2: number): void {
+  const amber = '#FFB020';
+  ctx.save();
+  ctx.strokeStyle = amber;
+  ctx.shadowColor = amber;
+  ctx.shadowBlur = 14;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const n = Math.max(3, Math.round((x2 - x1) / 18));
+  for (let k = 0; k <= n; k++) {
+    const x = x1 + ((x2 - x1) * k) / n;
+    if (k === 0) ctx.moveTo(x, y + 4);
+    else ctx.lineTo(x, y + (k % 2 ? 22 : 4));
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Peligro: caja roja con pinchos arriba (tocarla quita una vida). */
+function paintHazard(ctx: CanvasRenderingContext2D, x1: number, top: number, x2: number, bottom: number): void {
+  const red = '#FF2D55';
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,45,85,0.16)';
+  ctx.fillRect(x1, top, x2 - x1, bottom - top);
+  ctx.strokeStyle = red;
+  ctx.shadowColor = red;
+  ctx.shadowBlur = 16;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x1, top, x2 - x1, bottom - top);
+  ctx.beginPath();
+  const n = Math.max(2, Math.round((x2 - x1) / 22));
+  for (let k = 0; k < n; k++) {
+    const a = x1 + ((x2 - x1) * k) / n;
+    const b = x1 + ((x2 - x1) * (k + 1)) / n;
+    ctx.moveTo(a, top);
+    ctx.lineTo((a + b) / 2, top - 18);
+    ctx.lineTo(b, top);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 function strokeBody(ctx: CanvasRenderingContext2D, color: string, hollow: boolean, s: number): void {

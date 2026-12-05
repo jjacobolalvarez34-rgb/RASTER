@@ -19,6 +19,8 @@ export const CONFIG = {
   // alto y 0,86 s en el aire (antes 2400/900: 169 px y 0,75 s).
   gravity: 2200,
   jump: 950,
+  /** Resorte (objeto "rebote"): lanza a esta velocidad hacia arriba (unos 410 de alto, el doble del salto). */
+  bounce: 1350,
   /** Al soltar el salto antes de tiempo, la subida se corta a esta velocidad. */
   jumpCut: 320,
   // Movilidad como en Stick Fight (pedido del dueño, 2026-12-04): sale casi a toda velocidad de
@@ -102,6 +104,8 @@ export interface Body {
   scale: number;
   /** Pegado a un borde de su superficie: -1 izquierda, 1 derecha, 0 ninguno. */
   wall: -1 | 0 | 1;
+  /** Lo lanzó un resorte: hasta este momento soltar el salto no corta la subida. */
+  bounceUntil?: number;
 }
 
 export interface Hero extends Body {
@@ -334,7 +338,12 @@ function moveBody(s: TrazoState, b: Body, dt: number): void {
       }
     });
   }
-  if (landed >= 0) {
+  if (landed >= 0 && plane.ledges[landed]!.bounce) {
+    // Resorte: no se queda parado, sale disparado hacia arriba.
+    b.vy = -CONFIG.bounce;
+    b.bounceUntil = s.time + 0.8;
+    landed = -1;
+  } else if (landed >= 0) {
     b.vy = 0;
     b.ground = true;
   }
@@ -578,8 +587,12 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
   if (!hugging && dir !== h.wall) h.wall = 0;
   if (dir) h.face = dir > 0 ? 1 : -1;
   // Salto variable: soltar antes corta la subida.
-  if (!h.held.has('up') && h.vy < -CONFIG.jumpCut) h.vy = -CONFIG.jumpCut;
+  if (!h.held.has('up') && h.vy < -CONFIG.jumpCut && !(h.bounceUntil && s.time < h.bounceUntil)) h.vy = -CONFIG.jumpCut;
   moveBody(s, h, dt);
+  if (touchesHazard(s, h)) {
+    hurtHero(s, h, h.x - h.face * 10);
+    return;
+  }
   heroStrikes(s, h);
   // Recoger armas del piso (se cambia sola; la vieja queda tirada).
   if (s.time >= h.pickupLockUntil) {
@@ -652,6 +665,13 @@ function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: n
     const weapon = WEAPONS[1 + Math.floor(random(s) * 3)]!;
     s.drops.push({ id: ++s.seq, plane: f.plane, x: f.x, y: f.y - 20, vy: -200, weapon, born: s.time });
   }
+}
+
+/** ¿El cuerpo toca un peligro de su superficie? */
+function touchesHazard(s: TrazoState, b: Body): boolean {
+  const r = BODY_HALF * b.scale;
+  const top = b.y - CONFIG.bodyHeight * b.scale;
+  return s.planes[b.plane]!.hazards.some((k) => b.x + r > k.x1 && b.x - r < k.x2 && b.y > k.top && top < k.bottom);
 }
 
 function hurtHero(s: TrazoState, h: Hero, fromX: number): void {

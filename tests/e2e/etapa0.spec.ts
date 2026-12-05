@@ -787,6 +787,67 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await expect(overlay).toBeHidden();
 });
 
+test('malla curva (Etapa 3c): K la crea, arrastrar un punto curva todo, se guarda y se quita', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const screen = await ctx.newPage();
+  await screen.goto(`${SCREEN}/?modo=fiesta`);
+  await expect(screen.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  const overlay = screen.locator('.calib-overlay');
+  const stage = screen.locator('#stage');
+  await screen.waitForTimeout(500);
+  if (await overlay.isVisible()) await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  // K: malla plana (todavía no curva nada).
+  await screen.keyboard.press('KeyK');
+  await expect(screen.locator('.ce-list li', { hasText: 'Malla curva' })).toHaveCount(1);
+  const knobs = screen.locator('.calib-handle.is-malla');
+  await expect(knobs).toHaveCount(64);
+  await expect(stage).toHaveCSS('filter', 'none');
+  await expect(screen.locator('.calib-outline .ce-mesh')).toHaveCount(16);
+
+  // Arrastrar el punto (fila 4, columna 4) hacia afuera: el escenario se curva.
+  const knob = knobs.nth(3 * 8 + 3);
+  const box = (await knob.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await screen.mouse.move(cx, cy);
+  await screen.mouse.down();
+  await screen.mouse.move(cx - 90, cy - 60, { steps: 6 });
+  await screen.mouse.up();
+  await expect(stage).toHaveCSS('filter', /url/);
+  const moved = (await knob.boundingBox())!;
+  expect(Math.hypot(moved.x - box.x, moved.y - box.y)).toBeGreaterThan(60);
+
+  // No se puede llevar un punto más lejos que el límite (15 % de la pared).
+  await screen.mouse.move(moved.x + 11, moved.y + 11);
+  await screen.mouse.down();
+  await screen.mouse.move(moved.x - 900, moved.y - 700, { steps: 6 });
+  await screen.mouse.up();
+  const far = (await knob.boundingBox())!;
+  expect(cx - (far.x + far.width / 2)).toBeLessThan(0.15 * 1920 + 4);
+
+  // Guardar: queda curvado al volver a entrar.
+  await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+  await expect(stage).toHaveCSS('filter', /url/);
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  await screen.locator('.ce-list li', { hasText: 'Malla curva' }).click();
+  // R: aplanar; Supr: quitar. Enter guarda sin malla.
+  await screen.keyboard.press('KeyR');
+  await expect(stage).toHaveCSS('filter', 'none');
+  await expect(screen.locator('.ce-list li', { hasText: 'Malla curva' })).toHaveCount(1);
+  await screen.keyboard.press('Delete');
+  await expect(screen.locator('.ce-list li', { hasText: 'Malla curva' })).toHaveCount(0);
+  await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+  await expect(stage).toHaveCSS('filter', 'none');
+});
+
 test('panel del operador (D-029): montajes y objetos desde el celular', async ({ browser }) => {
   test.setTimeout(150_000); // abre pantalla y panel: sin tarjeta de video es lento
   const { page: screen } = await openScreen(browser);
@@ -1015,6 +1076,40 @@ test('modo solitario: una persona con el teclado juega Estela contra dos bots', 
   await ctx.close();
 });
 
+test('Estela con objetos reales (D-023): un muro trazado en la pared es obstáculo en el campo', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  type Sock = { __rasterSocket: () => { emit(ev: string, v: unknown): void } };
+  const layout = (objects: unknown[]) =>
+    page.evaluate((o) => (window as unknown as Sock).__rasterSocket().emit('calibration:layout', { corners: null, faces: [], masks: [], objects: o, mesh: null }), objects);
+  const muro = { id: 'o1', name: 'Cuadro', role: 'muro', shape: 'rect', points: [{ x: 0.42, y: 0.45 }, { x: 0.58, y: 0.45 }, { x: 0.58, y: 0.6 }, { x: 0.42, y: 0.6 }] };
+  const rebote = { id: 'o2', name: 'Resorte', role: 'rebote', shape: 'rect', points: [{ x: 0.1, y: 0.8 }, { x: 0.2, y: 0.8 }, { x: 0.2, y: 0.85 }, { x: 0.1, y: 0.85 }] };
+  const deco = { id: 'o3', name: 'Planta', role: 'decorativo', shape: 'rect', points: [{ x: 0.8, y: 0.2 }, { x: 0.9, y: 0.2 }, { x: 0.9, y: 0.3 }, { x: 0.8, y: 0.3 }] };
+  await layout([muro, rebote, deco]);
+  try {
+    await page.keyboard.press('Enter'); // Estela contra bots
+    type Obs = { role: string; points: { x: number; y: number }[] }[];
+    const obstacles = () => page.evaluate(() => (window as unknown as { __raster: { obstacles: Obs } }).__raster.obstacles);
+    await expect.poll(async () => (await obstacles()).length, { timeout: 15_000 }).toBe(2);
+    const list = await obstacles();
+    expect(list.map((o) => o.role).sort()).toEqual(['rebote', 'solido']);
+    // El cuadro cae cerca del centro del campo (1600×900), no fuera.
+    const wall = list.find((o) => o.role === 'solido')!;
+    const cx = wall.points.reduce((a, p) => a + p.x, 0) / 4;
+    const cy = wall.points.reduce((a, p) => a + p.y, 0) / 4;
+    expect(cx).toBeGreaterThan(650);
+    expect(cx).toBeLessThan(950);
+    expect(cy).toBeGreaterThan(350);
+    expect(cy).toBeLessThan(750);
+  } finally {
+    await layout([]);
+    await ctx.close();
+  }
+});
+
 test('Estela: la pantalla de ganador muestra el logo, el ganador en grande y el podio de tres', async ({ browser }) => {
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
   const page = await ctx.newPage();
@@ -1056,6 +1151,18 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
   await page.keyboard.press('Enter');
+  // Juego de volumen: primero "¿Sobre qué montaje?" (el de ahora marcado, pared vacía o uno nuevo).
+  const pick = page.getByTestId('montaje-pick');
+  await expect(pick).toBeVisible();
+  await expect(pick.getByTestId('pause-vacia')).toBeVisible();
+  await expect(pick.getByTestId('pause-nuevo')).toBeVisible();
+  await expect(pick.locator('li.is-sel')).toContainText('El de ahora');
+  await page.keyboard.press('Escape');
+  await expect(pick).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(pick).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(pick).toBeHidden();
   await expect.poll(async () => (await dbg()).frames, { timeout: 8000 }).toBeGreaterThan(0);
   // El escenario normal se esconde; se ve un lienzo por superficie.
   await expect(page.locator('.trazo-plane').first()).toBeVisible();

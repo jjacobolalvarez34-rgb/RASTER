@@ -7,7 +7,7 @@
 // Las texturas se suman a la pared ("add"): donde se cruzan dos estelas, la luz se mezcla.
 
 import { Application, Container, Graphics, RenderTexture, Sprite, Text } from 'pixi.js';
-import type { EstelaFrame, EstelaLineView, OrbKind, OrbView } from '@raster/shared';
+import type { EstelaFrame, EstelaLineView, EstelaObstacle, OrbKind, OrbView } from '@raster/shared';
 import { cssColor } from './lobby.ts';
 
 const W = 1600;
@@ -98,6 +98,8 @@ export class EstelaScene {
   private root = new Container();
   private world = new Container();
   private arena = new Graphics();
+  /** Objetos reales de la pared (D-023): se dibujan encima del objeto de verdad. */
+  private obstacleLayer = new Graphics();
   private trails = new Container();
   private orbLayer = new Container();
   private heads = new Container();
@@ -119,7 +121,7 @@ export class EstelaScene {
   constructor(private app: Application) {
     this.root.visible = false;
     this.root.addChild(this.world);
-    this.world.addChild(this.arena, this.trails, this.orbLayer, this.heads, this.fx);
+    this.world.addChild(this.arena, this.obstacleLayer, this.trails, this.orbLayer, this.heads, this.fx);
     app.stage.addChild(this.root);
     this.gray = css('--raster-gray', this.gray);
     this.rgb = [css('--raster-red', '#FF2D55'), css('--raster-green', '#00FF85'), css('--raster-blue', '#5C8BFF')];
@@ -144,6 +146,23 @@ export class EstelaScene {
     for (const l of this.lines) l.label.scale.set(1 / s);
   }
   private base = { x: 0, y: 0 };
+
+  /** Dónde queda el campo dentro del lienzo (px del lienzo) y cuánto mide una unidad del juego. */
+  fieldBox(): { x: number; y: number; scale: number } {
+    return { x: this.base.x, y: this.base.y, scale: this.world.scale.x };
+  }
+
+  /** Dibuja los objetos reales: los sólidos con un borde blanco, los de rebote en ámbar. */
+  setObstacles(list: EstelaObstacle[]): void {
+    const g = this.obstacleLayer.clear();
+    const white = css('--raster-white', '#F2F2F2');
+    const amber = css('--raster-amber', '#FFB020');
+    for (const o of list) {
+      const flat = o.points.flatMap((p) => [p.x, p.y]);
+      if (o.role === 'rebote') g.poly(flat).fill({ color: amber, alpha: 0.12 }).stroke({ width: 5, color: amber, alpha: 0.9 });
+      else g.poly(flat).fill({ color: white, alpha: 0.08 }).stroke({ width: 3, color: white, alpha: 0.55 });
+    }
+  }
 
   /** Marco de la pared: borde tenue y una rejilla de puntos casi invisible (las esquinas de HUD ya las pone la pantalla). */
   private drawArena(): void {

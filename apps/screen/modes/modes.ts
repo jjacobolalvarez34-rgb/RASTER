@@ -56,6 +56,8 @@ export interface ModesOptions {
   openAccount?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
   padHook?: (button: PadButton, pressed: boolean) => boolean;
+  /** Montajes guardados del lugar (para "¿Sobre qué montaje?" al abrir un juego de volumen). */
+  montajes?: () => { list: { id: string; name: string }[]; current: string } | null;
 }
 
 interface CatalogItem {
@@ -144,6 +146,10 @@ export class Modes {
   private barEscAt = 0;
   private toastTimer = 0;
   private readonly pause: PauseMenu;
+  /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
+  private readonly montajePick: PauseMenu;
+  /** TRAZO se juega sin los objetos del montaje ("Pared vacía"); "otra partida" repite lo mismo. */
+  private trazoEmpty = false;
   /** La partida está en pausa porque la pausó este menú (al calibrar, vuelve el menú al terminar). */
   private pausedByMenu = false;
   private readonly isApp: boolean;
@@ -216,6 +222,11 @@ export class Modes {
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
 
     this.pause = new PauseMenu(document.body, (id) => this.pickPause(id));
+    this.montajePick = new PauseMenu(document.body, (id) => this.pickMontaje(id), {
+      title: '¿Sobre qué montaje?',
+      help: 'Cruz o flechas: elegir · A o Enter: jugar · B o Esc: volver',
+      testid: 'montaje-pick',
+    });
 
     const wanted = new URLSearchParams(location.search).get('modo');
     this.go(wanted === 'fiesta' || wanted === 'bar' ? 'fiesta' : wanted === 'consola' ? 'consola' : 'inicio');
@@ -425,8 +436,40 @@ export class Modes {
       return;
     }
     if (item.id === 'estela') this.startEstela();
-    else if (item.id === 'trazo') sock.emit('screen:start', 'trazo');
+    else if (item.id === 'trazo') this.askMontaje();
     else sock.emit('screen:guest', item.id);
+  }
+
+  /** Antes de TRAZO: sobre qué montaje se juega (el de ahora viene marcado: A y listo). */
+  private askMontaje(): void {
+    const info = this.opts.montajes?.();
+    if (!info) {
+      this.trazoEmpty = false;
+      this.opts.socket()?.emit('screen:start', 'trazo');
+      return;
+    }
+    const list = info.list.length ? info.list : [{ id: info.current, name: 'Montaje 1' }];
+    const items: PauseItem[] = list.map((m) => ({ id: `m:${m.id}`, label: m.name, hint: m.id === info.current ? 'El de ahora' : undefined }));
+    items.push({ id: 'vacia', label: 'Pared vacía', hint: 'Sin objetos: las repisas y torres del juego' });
+    if (this.opts.calibrate) items.push({ id: 'nuevo', label: 'Armar uno nuevo', hint: 'Abre el editor de superficies' });
+    this.montajePick.open(items, Math.max(0, list.findIndex((m) => m.id === info.current)));
+  }
+
+  private pickMontaje(id: string): void {
+    this.montajePick.close();
+    const sock = this.opts.socket();
+    if (!sock) return;
+    if (id === 'nuevo') {
+      sock.emit('calibration:montaje', { action: 'new' });
+      this.opts.calibrate?.();
+      return;
+    }
+    this.trazoEmpty = id === 'vacia';
+    if (id.startsWith('m:')) {
+      const want = id.slice(2);
+      if (want !== this.opts.montajes?.()?.current) sock.emit('calibration:montaje', { action: 'select', id: want });
+    }
+    sock.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
   }
 
   private launchPending: { i: number } | null = null;
@@ -448,7 +491,7 @@ export class Modes {
 
   /** Otra partida del juego que se acaba de jugar (Estela o TRAZO). */
   private replay(): void {
-    if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo');
+    if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
     else this.startEstela();
   }
 
@@ -589,6 +632,14 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.montajePick.isOpen) {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.montajePick.move(-1);
+      else if (button === 'down' || button === 'right') this.montajePick.move(1);
+      else if (button === 'a' || button === 'start') this.montajePick.accept();
+      else if (button === 'b' || button === 'select') this.montajePick.close();
+      return;
+    }
     if (this.pause.isOpen) {
       if (!pressed) return;
       if (button === 'up' || button === 'left') this.pause.move(-1);
@@ -657,6 +708,15 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.montajePick.isOpen) {
+      if (!pressed) return;
+      e.preventDefault();
+      if (action === 'up' || action === 'left') this.montajePick.move(-1);
+      else if (action === 'down' || action === 'right') this.montajePick.move(1);
+      else if (action === 'a') this.montajePick.accept();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.montajePick.close();
+      return;
+    }
     if (this.roomMode === 'lobby') {
       if (!pressed) return;
       if (e.code === 'Escape' || e.code === 'Backspace') {

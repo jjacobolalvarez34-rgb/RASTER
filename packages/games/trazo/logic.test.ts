@@ -64,6 +64,36 @@ describe('TRAZO: superficies', () => {
     expect(wall!.blocks[0]!.top).toBeCloseTo(0.4 * PROJ_H);
   });
 
+  it('peligro y rebote: el resorte lanza más alto que el salto y el peligro quita una vida', () => {
+    const planes = buildPlanes(null, [], 'torres', [
+      { role: 'rebote', points: rect(0.1, 0.85, 0.3, 0.9) },
+      { role: 'peligro', points: rect(0.7, 0.9, 0.85, 1) },
+    ]);
+    const wall = planes[0]!;
+    expect(wall.ledges.filter((l) => l.bounce)).toHaveLength(1);
+    expect(wall.hazards).toHaveLength(1);
+    // Cae sobre el resorte: sale disparado bien arriba.
+    const s = quiet(planes);
+    const h = s.heroes.get('h')!;
+    h.x = 0.2 * PROJ_W;
+    h.y = 0.7 * PROJ_H;
+    h.vy = 0;
+    let highest = h.y;
+    run(s, 1.2, () => (highest = Math.min(highest, h.y)));
+    const springTop = 0.85 * PROJ_H;
+    expect(springTop - highest).toBeGreaterThan(300);
+    // Camina hacia el peligro: pierde una vida.
+    const t = quiet(planes);
+    const g = t.heroes.get('h')!;
+    g.x = 0.6 * PROJ_W;
+    g.y = PROJ_H;
+    g.invulnerableUntil = 0;
+    const lives = g.lives;
+    onInput(t, 'h', 'right', true);
+    run(t, 1.5);
+    expect(g.lives).toBe(lives - 1);
+  });
+
   it('con una caja: el borde de arriba de cada cara es una plataforma de la pared', () => {
     const planes = box();
     expect(planes.map((p) => p.name)).toEqual(['Pared', 'Frente', 'Costado']);

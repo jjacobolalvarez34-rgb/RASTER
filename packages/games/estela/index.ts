@@ -1,5 +1,6 @@
 export * from './logic.ts';
 export * from './bot.ts';
+export * from './obstacles.ts';
 
 /** Ficha del juego (ARQUITECTURA.md: interfaz de un juego). */
 export const meta = {

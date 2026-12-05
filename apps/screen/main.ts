@@ -4,6 +4,11 @@ import './style.css';
 import { io, type Socket } from 'socket.io-client';
 import { renderSVG } from 'uqr';
 import {
+  applyHomography,
+  homography,
+  isFlatMesh,
+  meshInverse,
+  rectQuad,
   SERVER_PORT,
   WORLD,
   TEAM_COLOR_VAR,
@@ -11,6 +16,7 @@ import {
   type GuestPadButton,
   type ClientToServerEvents,
   type EstelaFrame,
+  type EstelaObstacle,
   type NightRow,
   type TournamentView,
   type RoomMode,
@@ -73,6 +79,8 @@ const debug = {
   velocityChanges: [] as VelocityChange[],
   estela: null as null | Pick<EstelaFrame, 'phase' | 'round' | 'scores' | 'matchWinner' | 'paused'>,
   estelaEvents: [] as string[],
+  /** Objetos reales que la pantalla mandó como obstáculos de Estela (en unidades del campo). */
+  obstacles: [] as EstelaObstacle[],
 };
 (window as unknown as { __raster: typeof debug }).__raster = debug;
 
@@ -112,6 +120,49 @@ function resizeField(): void {
   const size = fieldSize();
   scene.resize(size.w, size.h, stageScale * window.devicePixelRatio);
   estela?.layout(size.w, size.h);
+  syncObstacles();
+}
+
+/**
+ * Estela con objetos reales (D-023): cada objeto trazado en la pared, pasado a unidades del campo
+ * (ventana -> escenario con la homografía y la malla -> campo). Lo decide el servidor; aquí solo
+ * se calcula dónde cae cada objeto, porque solo la pantalla sabe dónde quedó el campo.
+ */
+let sentObstacles = '';
+function syncObstacles(): void {
+  if (!estela || !output || mode !== 'estela') return;
+  const list: EstelaObstacle[] = [];
+  const canvas = fieldHost.querySelector('canvas');
+  const back = homography(output.wallPx(), rectQuad(STAGE_W, STAGE_H));
+  if (canvas && back) {
+    let cx = 0;
+    let cy = 0;
+    for (let el: HTMLElement | null = canvas; el && el !== stage; el = el.offsetParent as HTMLElement | null) {
+      cx += el.offsetLeft;
+      cy += el.offsetTop;
+    }
+    const box = estela.fieldBox();
+    const mesh = output.layout.mesh;
+    const curved = mesh && !isFlatMesh(mesh) ? mesh : null;
+    for (const o of output.layout.objects) {
+      if (o.role === 'decorativo') continue;
+      const points = o.points.map((p) => {
+        let q = applyHomography(back, { x: p.x * window.innerWidth, y: p.y * window.innerHeight });
+        if (curved) {
+          const g = meshInverse(curved, { x: q.x / STAGE_W, y: q.y / STAGE_H });
+          q = { x: g.x * STAGE_W, y: g.y * STAGE_H };
+        }
+        return { x: Math.round(((q.x - cx - box.x) / box.scale) * 10) / 10, y: Math.round(((q.y - cy - box.y) / box.scale) * 10) / 10 };
+      });
+      list.push({ role: o.role === 'rebote' ? 'rebote' : 'solido', points });
+    }
+  }
+  const key = JSON.stringify(list);
+  if (key === sentObstacles) return;
+  sentObstacles = key;
+  debug.obstacles = list;
+  estela.setObstacles(list);
+  socketRef?.emit('screen:obstacles', list);
 }
 
 // ─── Juego invitado (D-016) ───
@@ -335,6 +386,7 @@ const modes = new Modes({
   guestKey: sendGuestKey,
   guestPad: sendGuestPad,
   calibrate: () => socketRef?.emit('calibration:edit', true),
+  montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   padHook: (button, pressed) => !!output?.editing && !!editor?.onPad(button, pressed),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
@@ -357,6 +409,7 @@ function connect(): void {
     const wasEditing = !!output?.editing;
     output?.setState(state);
     editor?.setState(state);
+    syncObstacles();
     if (wasEditing && !state.editing) modes.calibrationDone();
     document.body.classList.toggle('fx-off', !state.effects);
   });

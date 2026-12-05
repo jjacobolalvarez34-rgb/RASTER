@@ -1,6 +1,7 @@
 // Lógica de una sala. Pura: no toca la red ni el reloj (se le pasa `now`),
 // para poder probarla sola (ARQUITECTURA.md).
 
+import type { Obstacle } from '@raster/games/estela';
 import {
   DOT_RADIUS,
   DOT_SPEED,
@@ -55,10 +56,12 @@ export interface Room {
   guest: { game: GuestGame; players: string[] } | null;
   /** Hubo cambios que la pantalla aún no ha visto. */
   dirty: boolean;
+  /** Objetos reales de la pared como obstáculos de Estela (los manda la pantalla, D-023). */
+  obstacles: Obstacle[];
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, estelaMode: 'normal', paused: false, tournament: null, guest: null };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, estelaMode: 'normal', paused: false, tournament: null, guest: null, obstacles: [] };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */

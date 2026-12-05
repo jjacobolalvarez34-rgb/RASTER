@@ -118,7 +118,7 @@ export function startEstela(
     p.vx = 0;
     p.vy = 0;
   }
-  const state = createState(ids, seed, { ...DEFAULT_CONFIG, rounds: opts.rounds ?? DEFAULT_CONFIG.rounds });
+  const state = createState(ids, seed, { ...DEFAULT_CONFIG, rounds: opts.rounds ?? DEFAULT_CONFIG.rounds }, room.obstacles ?? []);
   const session: GameSession = {
     state,
     ids,
@@ -293,6 +293,7 @@ function buzzesForLines(events: EstelaEventView[], ids: string[]): { id: string;
   for (const e of events) {
     if (e.type === 'go') for (const id of ids) out.push({ id, pattern: [40] });
     else if (e.type === 'crash') out.push({ id: e.id, pattern: [300] });
+    else if (e.type === 'bounce') out.push({ id: e.id, pattern: [40] });
     else if ((e.type === 'roundWin' || e.type === 'matchWin') && e.id) out.push({ id: e.id, pattern: [60, 80, 60] });
     else if (e.type === 'orb') out.push({ id: e.id, pattern: [25, 40, 25] });
     else if (e.type === 'ghostReady') out.push({ id: e.id, pattern: [20] });

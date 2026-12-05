@@ -21,7 +21,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - ~~[Claude] Sonidos cortos de arcade (cuenta, choque, orbe, ganador).~~ Hecho (2026-12-04; se apagan con la M, sin volumen en el panel).
 - ~~[Claude] Simulador de proyección (ver la pantalla como se vería en una pared con luz).~~ Hecho (2026-12-04, tecla V).
 - ~~[Claude] Mejorar lo visual del juego: brillo en las estelas, partículas en los choques, pantalla de ganador.~~ Hecho (2026-12-04).
-- [Claude] **La pared es el nivel** (idea tomada de Wall War, ver `docs/producto/REFERENCIAS.md`): los cuadros, repisas y marcos que se trazan sobre la pared al calibrar se vuelven obstáculos donde la estela choca.
+- ~~[Claude] **La pared es el nivel**: los objetos trazados son obstáculos de la estela.~~ Hecho (2026-12-04): chocan, y los de rebote la hacen rebotar (ver ESTELA.md).
 - ~~[Claude] Opcional: mandos Bluetooth leídos por la pantalla~~ Hecho en el modo consola (D-019).
 - [Dueño] Prueba de cierre: jugarlo con amigos ("¿piden otra?").
 
@@ -34,11 +34,13 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] 3b: prueba con proyector sobre una caja (2–3 caras, sin luz por fuera).
 - ~~[Claude] Editor de superficies nuevo y montajes con nombre (pared, caras, objetos reales, tapar; mouse, dedo, teclado y mando).~~ Hecho (2026-12-04, D-029).
 - [Equipo] [Dueño] Probar el editor nuevo con el proyector: crear un montaje con nombre, trazar una repisa como objeto (plataforma) y jugar TRAZO encima; probarlo con mando (cruz para el cursor, A agarra, LT fino).
-- [Claude] Papeles "peligro" y "rebote" de los objetos en TRAZO; que Estela use los objetos (muros reales).
+- ~~[Claude] Papeles "peligro" y "rebote" en TRAZO; que Estela use los objetos.~~ Hecho (2026-12-04).
+- ~~[Claude] "Elige el montaje" al abrir un juego de volumen.~~ Hecho (2026-12-04) en el catálogo (TRAZO). Desde el panel del operador se elige el montaje en Calibrar.
+- [Equipo] [Dueño] Probar con proyector: un objeto de peligro y uno de rebote en TRAZO; un cuadro como muro en Estela.
 - ~~[Claude] Montajes y objetos en el panel del operador.~~ Hecho (2026-12-04): elegir y crear montaje, papel de cada objeto, quitar objetos y zonas tapadas.
 - [Claude] Editor con dos pantallas (laptop + proyector): barra y lista solo en la laptop; en la pared, solo líneas y esquinas.
 - [Claude] Trazar objetos con el dedo desde el panel del operador (hoy se trazan en la pantalla).
-- [Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.
+- ~~[Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.~~ Hecho (2026-12-04, D-031: filtro SVG de desplazamiento). TRAZO no usa la malla (sus superficies son planas).
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.
 
 ## Etapa 4 — RASTER VISUAL (no empezada)

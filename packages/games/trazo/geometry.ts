@@ -23,6 +23,8 @@ export interface Ledge {
   face: number;
   /** Techo de un muro: no se atraviesa hacia abajo. */
   solid?: boolean;
+  /** Resorte (objeto "rebote"): al caer encima lanza hacia arriba. */
+  bounce?: boolean;
 }
 
 /**
@@ -51,6 +53,8 @@ export interface Plane {
   fromProj: Mat3;
   ledges: Ledge[];
   blocks: Block[];
+  /** Peligros (objetos "peligro"): tocarlos quita una vida. Cajas x1, x2, arriba, abajo. */
+  hazards: Block[];
 }
 
 export interface PlaneInput {
@@ -100,20 +104,20 @@ export function buildPlanes(wall: NormQuad | null, faces: PlaneInput[], map: Tra
     const toProj = homography(rect, quad);
     const fromProj = homography(quad, rect);
     if (!toProj || !fromProj) continue; // cara degenerada: se ignora
-    planes.push({ id: planes.length, name: input.name, quad, w, h, toProj, fromProj, ledges: [], blocks: [] });
+    planes.push({ id: planes.length, name: input.name, quad, w, h, toProj, fromProj, ledges: [], blocks: [], hazards: [] });
   }
   const real = addRealObjects(planes, objects);
   addLedges(planes, map, real);
   return planes;
 }
 
-/** Plataformas y muros de los objetos reales, en la pared. Devuelve cuántos se usaron. */
+/** Plataformas, muros, peligros y resortes de los objetos reales, en la pared. Devuelve cuántos se usaron. */
 function addRealObjects(planes: Plane[], objects: RealObject[]): number {
   const wall = planes[0];
   if (!wall) return 0;
   let used = 0;
   for (const o of objects) {
-    if (o.role !== 'plataforma' && o.role !== 'muro') continue; // peligro y rebote: próximamente
+    if (o.role === 'decorativo') continue;
     const pts = o.points.map((p) => fromProj(wall, { x: p.x * PROJ_W, y: p.y * PROJ_H }));
     if (pts.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) continue;
     const x1 = Math.max(0, Math.min(...pts.map((p) => p.x)));
@@ -123,6 +127,10 @@ function addRealObjects(planes: Plane[], objects: RealObject[]): number {
     if (x2 - x1 < 20 || top >= wall.h - 4) continue; // muy chico o fuera de la pared
     if (o.role === 'plataforma') {
       wall.ledges.push({ x1, y1: top, x2, y2: top, face: -1 });
+    } else if (o.role === 'rebote') {
+      wall.ledges.push({ x1, y1: top, x2, y2: top, face: -1, bounce: true });
+    } else if (o.role === 'peligro') {
+      wall.hazards.push({ x1, x2, top, bottom: Math.max(bottom, top + 12) });
     } else {
       wall.blocks.push({ x1, x2, top, bottom: Math.max(bottom, top + 20) });
       wall.ledges.push({ x1: x1 - BLOCK_EDGE, y1: top, x2: x2 + BLOCK_EDGE, y2: top, face: -1, solid: true });

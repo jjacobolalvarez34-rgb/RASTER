@@ -1544,3 +1544,32 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - "Elige el montaje" al abrir TRAZO.
 - Volver a correr las e2e del editor con el computador libre: `npx playwright test -g "calibración|máscaras|caras|editor de superficies|panel del operador"`.
 - **Pendiente del usuario:** subir la versión 0.1.1 a GitHub con los 5 archivos; guardar copia de la llave de Android; decidir si se compra el certificado de Windows; decir si RISCO va y con qué nombre.
+
+## 2026-12-04 — Etapa 3 completa: malla curva, peligro y rebote, Estela con objetos y "Elige el montaje"
+**Etapa:** 3 (calibración y mapping): construida completa
+**Qué se hizo:**
+- **3c, malla curva (D-031):**
+  - `packages/shared/geometry/mesh.ts`: malla de 8×8 puntos con interpolación de Catmull-Rom, camino de vuelta y límites (15 % por punto);
+  - servidor: la malla se guarda en el montaje (`mesh`), "volver a cero" la quita, y los clientes viejos que no la mandan no la tocan;
+  - pantalla: filtro SVG de desplazamiento sobre el escenario (curva la sala, el QR, los juegos y los invitados); sin malla, no hay filtro;
+  - editor: **K** (o "Curvar" con la pared elegida) crea la malla; sus 64 puntos se arrastran como los de cualquier superficie (mouse, flechas, mando); R la aplana, Supr la quita; las líneas rosadas siguen la curva real.
+- **TRAZO:** los objetos de **peligro** (pinchos rojos, quitan una vida) y **rebote** (resorte ámbar, lanza el doble del salto) ya funcionan.
+- **Estela con objetos reales** ("la pared es el nivel"): plataformas, muros y peligros hacen chocar la línea; los de rebote la hacen rebotar. La pantalla convierte los objetos a unidades del campo y los manda (`screen:obstacles`); el servidor decide. Nadie sale encima de un objeto, los orbes no caen encima y los bots los esquivan.
+- **"¿Sobre qué montaje?"** al abrir TRAZO desde el catálogo: los montajes guardados (el de ahora marcado), "Pared vacía" (sin objetos) y "Armar uno nuevo" (abre el editor). Se maneja con mando, teclado o mouse.
+- ROADMAP (3c construida), D-031, TRAZO.md, ESTELA.md y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 208 pruebas en verde. Nuevas: malla (6), malla en el almacén, peligro y rebote en TRAZO, obstáculos de Estela (5).
+- `pnpm lint` en verde.
+- e2e nuevas o cambiadas, en verde:
+  - "malla curva (Etapa 3c)": K, arrastrar, límite del 15 %, guardar, aplanar y quitar;
+  - "Estela con objetos reales": un muro llega como obstáculo cerca del centro del campo; el decorativo no cuenta;
+  - "TRAZO: con el teclado…": ahora pasa por "¿Sobre qué montaje?".
+- Capturas revisadas: la sala curvada como un globo (fondo, textos y QR siguen la curva) y el selector de montaje.
+**Problemas o cosas raras:**
+- Rebotar de frente devolvía la línea por su propia estela y chocaba: ahora sale algo desviada.
+- El salto variable cortaba el impulso del resorte en TRAZO: el resorte queda exento.
+**Decisiones tomadas:**
+- D-031: malla curva con filtro SVG de desplazamiento. TRAZO no usa la malla.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Versión 0.2: la tienda de juegos (D-032), con PULSO pasando a la tienda.
+- **Pendiente del usuario:** las pruebas con proyector de la Etapa 3: 3a (pared en ángulo), 3b (caja), 3c (objeto curvo: ver "Cómo probarla" en el ROADMAP), y peligro y rebote en TRAZO.

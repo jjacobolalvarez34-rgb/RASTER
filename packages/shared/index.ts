@@ -4,3 +4,4 @@ export * from './names.ts';
 export * from './protocol.ts';
 export * from './geometry/homography.ts';
 export * from './online.ts';
+export * from './geometry/mesh.ts';

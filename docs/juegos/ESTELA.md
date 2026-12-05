@@ -57,6 +57,16 @@ Cómo quedó (2026-12-04):
 - Pareja: de a dos por línea en orden de llegada; la primera persona solo tiene el botón izquierdo y la segunda solo el derecho. Si sobra una, maneja sola con los dos. El celular dice "En pareja con X: tú giras a la izquierda". En la pantalla la línea lleva los dos nombres ("Ana + Beto"). Los dos vibran y los dos suman en la tabla de la noche. Con menos de 2 líneas se juega normal; el torneo siempre es normal.
 - Fantasmas: con la mesa fuera, el celular muestra "Soltar orbe" (o "Recargando…") y la nota "Eres fantasma: suelta un orbe cada 5 s". El orbe cae en un sitio libre (mismas reglas que los normales) hasta un máximo de 5 en la pared, y en la pantalla cae con un anillo del color de la mesa fantasma que se cierra sobre él (así se ve quién lo soltó) y un sonido. Al recargar, el celular vibra corto. Fuera de la ronda en juego no se puede soltar.
 
+## La pared es el nivel (objetos reales, 2026-12-04)
+Los objetos trazados en el editor de superficies (D-029) son parte del campo:
+- **plataforma, muro y peligro:** la línea choca contra ellos, como contra el borde (también en fantasma: son de verdad);
+- **rebote:** la línea rebota como una bola de billar; si pega de frente sale algo desviada (unos 34°, hacia donde gira) para no volver por su propia estela; el celular vibra corto;
+- **decorativo:** no cuenta.
+
+En la pared se ve un borde blanco tenue sobre el objeto sólido y uno ámbar sobre el de rebote. Nadie sale encima de un objeto: las salidas se corren al lado o más adentro, y los orbes no aparecen encima. Los bots los esquivan.
+
+Cómo funciona: la pantalla sabe dónde quedó el campo en la pared, así que convierte cada objeto (ventana → escenario con la homografía y la malla → campo) y se lo manda al servidor (`screen:obstacles`). El servidor limpia lo que llega y decide los choques.
+
 ## Pantalla (pared)
 
 Sigue `docs/DISENO.md`.

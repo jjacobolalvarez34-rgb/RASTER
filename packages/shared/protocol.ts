@@ -91,11 +91,16 @@ export interface ClientToServerEvents {
   'screen:hello': (req: ScreenHelloRequest, ack: (res: ScreenHelloResponse) => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
   /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
-  'screen:start': (game: GameId, opts?: { bots?: number }) => void;
+  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean }) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
   /** La pantalla pausa o sigue la partida (Start del mando, menú de pausa). */
   'screen:pause': (paused: boolean) => void;
+  /**
+   * Objetos reales de la pared ya convertidos a unidades del campo de Estela (D-023). Los manda la
+   * pantalla, que sabe dónde quedó el campo en la pared; el servidor decide los choques.
+   */
+  'screen:obstacles': (list: EstelaObstacle[]) => void;
   /** Modo consola (D-019): la pantalla lanza un juego invitado del catálogo. */
   'screen:guest': (id: string) => void;
   /** El panel del operador entra con su clave. */
@@ -230,9 +235,17 @@ export type EstelaEventView =
   | { type: 'ghostReady'; id: string }
   | { type: 'go' }
   | { type: 'crash'; id: string; x: number; y: number }
+  /** Rebotó en un objeto real de rebote (D-023). */
+  | { type: 'bounce'; id: string; x: number; y: number }
   | { type: 'orb'; id: string; kind: OrbKind; x: number; y: number }
   | { type: 'roundWin'; id: string | null }
   | { type: 'matchWin'; id: string };
+
+/** Un objeto real como obstáculo de Estela: sólido (choca) o de rebote. Puntos en unidades del campo. */
+export interface EstelaObstacle {
+  role: 'solido' | 'rebote';
+  points: { x: number; y: number }[];
+}
 
 export interface EstelaFrame {
   phase: EstelaPhase;
@@ -372,6 +385,8 @@ export interface CalibrationState {
   faces: CalibrationFace[];
   /** Objetos reales trazados (D-023, D-029): repisas, cuadros, la barra… Los juegos los usan como nivel. */
   objects: CalibrationObject[];
+  /** Malla curva de la pared (Etapa 3c): 8×8 puntos en coordenadas del escenario (0–1). null = plana. */
+  mesh?: NormPoint[] | null;
   /** Montaje activo (D-029): cada lugar puede guardar varios (pared del fondo, tarima del viernes…). */
   montaje: string;
   /** Todos los montajes del lugar, en orden. */
@@ -410,6 +425,8 @@ export interface CalibrationLayout {
   faces: CalibrationFace[];
   masks: NormPoint[][];
   objects: CalibrationObject[];
+  /** Malla curva de la pared (Etapa 3c). null o ausente = plana. */
+  mesh?: NormPoint[] | null;
 }
 
 /** Acciones sobre los montajes del lugar. */
@@ -495,6 +512,10 @@ export interface TrazoPlaneView {
   ledges: number[];
   /** Muros sólidos (torres): x1, arriba, x2, abajo de cada uno, seguidos. */
   blocks: number[];
+  /** Peligros (quitan una vida): x1, arriba, x2, abajo de cada uno, seguidos. */
+  hazards?: number[];
+  /** Resortes (lanzan hacia arriba; también están en `ledges`): x1, y1, x2, y2 de cada uno. */
+  springs?: number[];
 }
 
 export interface TrazoBodyView {

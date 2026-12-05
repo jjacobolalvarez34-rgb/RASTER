@@ -24,7 +24,7 @@ import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
 import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step, type Room } from './rooms/room.ts';
 import { buildFrame, buzzesFor, crewOf, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
-import { standings } from '@raster/games/estela';
+import { DEFAULT_CONFIG, parseObstacles, setObstacles, standings } from '@raster/games/estela';
 import {
   buildTrazoFrame,
   endTrazo,
@@ -277,12 +277,19 @@ io.on('connection', (socket: RasterSocket) => {
     const room = screenRoom(socket);
     const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
     if (room && game === 'estela') startGame(room, bots);
-    if (room && game === 'trazo') startTrazoGame(room);
+    if (room && game === 'trazo') startTrazoGame(room, opts?.empty === true);
   });
 
   socket.on('screen:lobby', () => {
     const room = screenRoom(socket);
     if (room) toLobby(room);
+  });
+
+  socket.on('screen:obstacles', (list) => {
+    const room = screenRoom(socket);
+    if (!room) return;
+    room.obstacles = parseObstacles(list, DEFAULT_CONFIG.width, DEFAULT_CONFIG.height);
+    if (room.game) setObstacles(room.game.state, room.obstacles);
   });
 
   socket.on('screen:pause', (paused) => {
@@ -457,7 +464,7 @@ function startGame(room: Room, bots = 0): void {
 }
 
 /** Empieza TRAZO sobre las superficies calibradas del lugar (D-021). */
-function startTrazoGame(room: Room): void {
+function startTrazoGame(room: Room, empty = false): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
   if (room.trazo && !trazoOver(room.trazo)) return;
   if (room.tournament) return; // el torneo es de Estela
@@ -466,7 +473,9 @@ function startTrazoGame(room: Room): void {
     room.guest = null;
     room.mode = 'lobby';
   }
-  const session = startTrazo(room, Date.now() & 0x7fffffff, calibration.get());
+  // "Pared vacía": las superficies del montaje, pero sin sus objetos (repisas y torres del juego).
+  const cal = calibration.get();
+  const session = startTrazo(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal);
   if (!session) return;
   console.log(`Empieza TRAZO en la sala ${room.code} con ${session.ids.length} jugadores y ${session.state.planes.length} superficies`);
   sendStatusAll(room);

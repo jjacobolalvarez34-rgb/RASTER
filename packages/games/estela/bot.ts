@@ -7,6 +7,7 @@
 // prueba girar un rato y enderezar, para no dar vueltas en círculo. Si hay orbes
 // cerca y el camino está libre, va por ellos.
 
+import { blocked } from './obstacles.ts';
 import { isGhost, lineSpeed, trailNear, type EstelaState, type Line } from './logic.ts';
 
 export interface BotSkill {
@@ -88,6 +89,7 @@ function freeTime(state: EstelaState, line: Line, turn: number, horizon: number,
     x += Math.cos(angle) * speed * STEP;
     y += Math.sin(angle) * speed * STEP;
     if (x < margin || y < margin || x > c.width - margin || y > c.height - margin) return t;
+    if (state.obstacles.length && blocked(state.obstacles, x, y, margin)) return t;
     // La estela propia recién hecha no cuenta (igual que en los choques).
     const since = state.time - c.selfIgnoreSeconds;
     if (t > ghostLeft && trailNear(state, x, y, c.headRadius + c.trailWidth / 2 + 3, line.id, since)) return t;

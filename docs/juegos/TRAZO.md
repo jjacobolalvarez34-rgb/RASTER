@@ -27,7 +27,11 @@ Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas 
 **Objetos reales (D-029, 2026-12-04):** en el editor de superficies se trazan los objetos de la pared (rectángulo o forma libre) y se les da un papel. En TRAZO:
 - una **plataforma** se pisa por arriba: su borde de arriba es una repisa;
 - un **muro** es un bloque sólido que se trepa como las torres, y se pisa encima;
-- **peligro** y **rebote** todavía no hacen nada (próximamente); **decorativo** no cuenta.
+- un **peligro** es una caja con pinchos rojos: tocarla quita una vida (a las sombras no les hace nada);
+- un **rebote** es un resorte ámbar: al caer encima lanza unos 410 hacia arriba (el doble del salto), y soltar el botón no corta esa subida;
+- **decorativo** no cuenta.
+
+**Elige el montaje (2026-12-04):** al abrir TRAZO desde el catálogo sale "¿Sobre qué montaje?": los montajes guardados (el de ahora viene marcado: A y listo), **Pared vacía** (las superficies del montaje sin sus objetos: repisas y torres del juego) y **Armar uno nuevo** (abre el editor). "Otra partida" repite lo mismo.
 
 Si el montaje tiene al menos una plataforma o un muro, el nivel es eso: no se ponen las repisas ni las torres inventadas. El piso sigue siendo el borde de abajo de la pared.
 

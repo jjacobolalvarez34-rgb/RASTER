@@ -17,21 +17,24 @@ export class PauseMenu {
   constructor(
     host: HTMLElement,
     private readonly onPick: (id: string) => void,
+    look: { title?: string; help?: string; testid?: string } = {},
   ) {
+    const title = look.title ?? 'Pausa';
     this.el.className = 'pause';
     this.el.hidden = true;
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-modal', 'true');
-    this.el.setAttribute('aria-label', 'Pausa');
-    this.el.dataset.testid = 'pause';
+    this.el.setAttribute('aria-label', title);
+    this.el.dataset.testid = look.testid ?? 'pause';
     const box = document.createElement('div');
     box.className = 'pause-box';
-    box.innerHTML = '<p class="pause-kicker">RASTER</p><h2 class="pause-title">Pausa</h2>';
+    box.innerHTML = '<p class="pause-kicker">RASTER</p><h2 class="pause-title"></h2>';
+    box.querySelector('.pause-title')!.textContent = title;
     this.list.className = 'pause-list';
     this.list.setAttribute('role', 'menu');
     const help = document.createElement('p');
     help.className = 'pause-help';
-    help.textContent = 'Cruz o flechas: elegir · A o Enter: aceptar · Start, B o Esc: seguir';
+    help.textContent = look.help ?? 'Cruz o flechas: elegir · A o Enter: aceptar · Start, B o Esc: seguir';
     box.append(this.list, help);
     this.el.append(box);
     host.append(this.el);
@@ -49,16 +52,16 @@ export class PauseMenu {
     return !this.el.hidden;
   }
 
-  open(items: PauseItem[]): void {
+  open(items: PauseItem[], first = 0): void {
     this.items = items;
     this.list.innerHTML = items
       .map(
         (it, i) =>
-          `<li role="menuitem" data-id="${it.id}" data-i="${i}" data-testid="pause-${it.id}"><b>${it.label}</b>${it.hint ? `<small>${it.hint}</small>` : ''}</li>`,
+          `<li role="menuitem" data-id="${esc(it.id)}" data-i="${i}" data-testid="pause-${esc(it.id)}"><b>${esc(it.label)}</b>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}</li>`,
       )
       .join('');
     this.el.hidden = false;
-    this.select(0);
+    this.select(Math.min(Math.max(first, 0), items.length - 1));
   }
 
   close(): void {
@@ -80,3 +83,5 @@ export class PauseMenu {
     this.list.querySelectorAll('li').forEach((li, j) => li.classList.toggle('is-sel', j === i));
   }
 }
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

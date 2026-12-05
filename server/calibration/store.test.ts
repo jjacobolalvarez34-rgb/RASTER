@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { CalibrationObject, NormQuad } from '@raster/shared';
+import { flatMesh, isFlatMesh, type CalibrationObject, type NormQuad } from '@raster/shared';
 import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, isValidObjects, venueSlug } from './store.ts';
 
 const tilted: NormQuad = [
@@ -38,6 +38,7 @@ describe('calibración del lugar', () => {
       masks: [],
       faces: [],
       objects: [],
+      mesh: null,
       montaje: 'm1',
       montajes: [{ id: 'm1', name: 'Montaje 1' }],
     });
@@ -185,4 +186,31 @@ describe('objetos y montajes (D-029)', () => {
     const s = new CalibrationStore(dir, 'Viejo');
     expect(s.get()).toMatchObject({ corners: tilted, masks: [door], effects: false, montaje: 'm1', montajes: [{ id: 'm1', name: 'Montaje 1' }] });
   });
+
+  it('malla curva (3c): se guarda con el montaje, se vuelve a leer y "volver a cero" la quita', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const mesh = flatMesh();
+    mesh[27] = { x: 0.47, y: 0.4 };
+    const s = new CalibrationStore(dir, 'Globo');
+    expect(s.get().mesh).toBeNull();
+    const base = { corners: tilted, faces: [], masks: [], objects: [] };
+    expect(s.setLayout({ ...base, mesh })).toBe(true);
+    expect(s.get().mesh?.[27]).toEqual(mesh[27]);
+    // Sin "mesh" (cliente viejo) no se toca; una malla fuera de límite no se acepta.
+    expect(s.setLayout(base)).toBe(true);
+    expect(s.get().mesh?.[27]).toEqual(mesh[27]);
+    const far = flatMesh();
+    far[0] = { x: 0.5, y: 0.5 };
+    expect(s.setLayout({ ...base, mesh: far })).toBe(false);
+    expect(new CalibrationStore(dir, 'Globo').get().mesh?.[27]).toEqual(mesh[27]);
+    // Una malla plana se guarda (para seguir editándola) pero no curva nada.
+    expect(s.setLayout({ ...base, mesh: flatMesh() })).toBe(true);
+    expect(isFlatMesh(s.get().mesh)).toBe(true);
+    expect(s.setLayout({ ...base, mesh: null })).toBe(true);
+    expect(s.get().mesh).toBeNull();
+    expect(s.setLayout({ ...base, mesh })).toBe(true);
+    s.reset();
+    expect(s.get().mesh).toBeNull();
+  });
 });
+

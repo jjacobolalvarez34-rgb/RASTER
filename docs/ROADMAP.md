@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 3 — en curso** (3a construida: falta su prueba con proyector). Trabajo de corrido: las etapas construidas quedan con su prueba pendiente del usuario. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Por trabajo de corrido se sigue con la versión 0.2 (tienda de juegos, D-032). Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Las etapas son los pasos técnicos; las **fases del camino** (las metas del negocio) están en `docs/VISION.md`, con una tabla de qué etapas corresponden a cada fase.
 
@@ -70,9 +70,11 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Cómo probarla (usuario):** caja frente a una pared, proyector apuntando a las dos → en el computador, **C** → acomodar la pared con sus 4 esquinas → **N** por cada cara de la caja que se vea (frente, costado, tapa) y arrastrar sus esquinas a las de la caja (las esquinas cercanas se pegan solas, así la arista queda compartida) → **P** cambia de superficie, **Supr** quita una cara → **Enter**. Fuera de calibrar, las caras quedan en negro con el afiche y los juegos normales; TRAZO camina por ellas. También se puede desde el panel del operador (Calibrar → elegir la superficie → Agregar cara).
 
-### 3c — Malla curva
+### 3c — Malla curva (construida el 2026-12-04; falta la prueba con proyector)
 - La imagen se divide en una malla de puntos (ej. 8×8) que el operador mueve para pegarla a superficies curvas: globos, carpas, columnas.
 - Interpolación suave entre puntos para que no se vean quiebres.
+
+**Cómo probarla (usuario):** proyector apuntando a un objeto curvo (globo grande, columna, carpa) → **C** → acomodar la pared con sus 4 esquinas → **K** (o "Curvar" en la lista, con la pared elegida) → arrastrar los puntos rosados hasta que la cuadrícula del patrón siga la curva del objeto (flechas: de a 1 px; Tab: otro punto; R: aplanar; Supr: quitar la malla) → **Enter**. Cada punto se mueve como mucho un 15 % de la pared.
 
 **Prueba de cierre:** proyectar sobre un objeto curvo (un globo grande o una columna) y que un patrón de cuadrícula se vea continuo.
 

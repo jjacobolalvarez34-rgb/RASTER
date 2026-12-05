@@ -9,13 +9,34 @@
 // Esta capa solo dibuja. El editor (editor.ts) es el que cambia las cosas; mientras arrastra,
 // le pasa lo que va quedando con `preview()` para que se vea al instante.
 //
+// Malla curva (Etapa 3c): si la pared tiene malla, el escenario además se curva con un filtro SVG
+// de desplazamiento (feDisplacementMap). Así se curva todo lo que se proyecta (la sala, los juegos,
+// los juegos invitados), no solo lo que se dibuja en un lienzo. Con la malla plana no hay filtro
+// y no cuesta nada.
+//
 // Sin calibrar, el escenario se ajusta a la ventana (con bandas negras si hace falta).
 // Para practicar sin proyector (D-006): soltar una foto de una pared sobre la ventana.
 
-import { cssMatrix3d, type CalibrationLayout, type CalibrationState, type NormPoint, type NormQuad, type Quad } from '@raster/shared';
+import {
+  cssMatrix3d,
+  isFlatMesh,
+  MESH_MAX,
+  meshInverse,
+  type CalibrationLayout,
+  type CalibrationState,
+  type NormPoint,
+  type NormQuad,
+  type Quad,
+} from '@raster/shared';
 
 export const W = 1920;
 export const H = 1080;
+
+/** Resolución del mapa de desplazamiento de la malla (el navegador lo agranda suave). */
+const MAP_W = 240;
+const MAP_H = 135;
+/** Escala del filtro: el corrimiento más grande posible, ida y vuelta, en px del escenario. */
+const MAP_SCALE = 2 * MESH_MAX * W;
 
 export interface OutputCallbacks {
   /** El escenario cambió de tamaño en la ventana (para dibujar a la resolución real). */
@@ -43,6 +64,10 @@ export class OutputLayer {
   private facesHost = document.createElement('div');
   private facePatterns: SVGSVGElement[] = [];
   private photoUrl: string | null = null;
+  /** Filtro de la malla curva y la malla que tiene dibujada (para no rehacer el mapa si no cambió). */
+  private meshImage: SVGFEImageElement;
+  private meshKey = '';
+  private mapCanvas = document.createElement('canvas');
   scale = 1;
 
   constructor(
@@ -57,6 +82,20 @@ export class OutputLayer {
     this.facesHost.className = 'calib-faces';
     this.facesHost.setAttribute('aria-hidden', 'true');
     document.body.append(this.facesHost);
+
+    // Malla curva: un filtro SVG que el escenario usa solo cuando la malla no es plana.
+    const NS = 'http://www.w3.org/2000/svg';
+    const defs = document.createElementNS(NS, 'svg');
+    defs.setAttribute('class', 'calib-mesh-defs');
+    defs.setAttribute('aria-hidden', 'true');
+    defs.innerHTML = `<filter id="raster-mesh" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB">
+      <feImage x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="${MAP_SCALE}" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>`;
+    document.body.append(defs);
+    this.meshImage = defs.querySelector('feImage')!;
+    this.mapCanvas.width = MAP_W;
+    this.mapCanvas.height = MAP_H;
 
     this.pattern = buildPattern('RASTER · patrón de prueba · la cuadrícula debe verse derecha');
     this.pattern.style.display = 'none';
@@ -77,7 +116,7 @@ export class OutputLayer {
 
   /** Lo que se ve ahora: lo que el editor está moviendo o, si no, lo guardado. */
   get layout(): CalibrationLayout {
-    return this.live ?? { corners: this.state.corners, faces: this.state.faces, masks: this.state.masks, objects: this.state.objects };
+    return this.live ?? { corners: this.state.corners, faces: this.state.faces, masks: this.state.masks, objects: this.state.objects, mesh: this.state.mesh ?? null };
   }
 
   setState(state: CalibrationState): void {
@@ -121,6 +160,7 @@ export class OutputLayer {
     const q = quads[0]!;
     const m = cssMatrix3d(W, H, q);
     if (m) this.stage.style.transform = m;
+    this.applyMesh();
     // Escala aproximada (lado más largo / tamaño original), para dibujar nítido.
     const len = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(b.x - a.x, b.y - a.y);
     const scale = Math.max(len(q[0], q[1]) / W, len(q[3], q[2]) / W, len(q[0], q[3]) / H, len(q[1], q[2]) / H);
@@ -135,6 +175,23 @@ export class OutputLayer {
       if (fm) svg.style.transform = fm;
     });
     this.renderMasks();
+  }
+
+  /** Curva el escenario con la malla (o le quita el filtro si es plana). */
+  private applyMesh(): void {
+    const mesh = this.layout.mesh;
+    if (!mesh || isFlatMesh(mesh)) {
+      this.stage.style.filter = '';
+      document.body.classList.remove('has-mesh');
+      return;
+    }
+    const key = JSON.stringify(mesh);
+    if (key !== this.meshKey) {
+      this.meshKey = key;
+      this.meshImage.setAttribute('href', meshMap(mesh, this.mapCanvas));
+    }
+    this.stage.style.filter = 'url(#raster-mesh)';
+    document.body.classList.add('has-mesh');
   }
 
   private syncFacePatterns(): void {
@@ -188,6 +245,30 @@ export class OutputLayer {
     document.body.classList.toggle('has-photo', !!url);
     document.body.style.backgroundImage = url ? `url("${url}")` : '';
   }
+}
+
+/**
+ * Mapa de desplazamiento de la malla: para cada punto de la pared, de dónde de la imagen plana
+ * hay que tomar el color (rojo = corrimiento en x, verde = en y; 128 = nada).
+ */
+export function meshMap(mesh: readonly NormPoint[], canvas: HTMLCanvasElement): string {
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(canvas.width, canvas.height);
+  const d = img.data;
+  const byte = (v: number) => Math.min(255, Math.max(0, Math.round((v / MAP_SCALE + 0.5) * 255)));
+  for (let y = 0; y < canvas.height; y++) {
+    for (let x = 0; x < canvas.width; x++) {
+      const q = { x: (x + 0.5) / canvas.width, y: (y + 0.5) / canvas.height };
+      const g = meshInverse(mesh, q);
+      const k = (y * canvas.width + x) * 4;
+      d[k] = byte((g.x - q.x) * W);
+      d[k + 1] = byte((g.y - q.y) * H);
+      d[k + 2] = 0;
+      d[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL('image/png');
 }
 
 /** Letra de cada cara (A, B, C…): la pared no lleva. */
