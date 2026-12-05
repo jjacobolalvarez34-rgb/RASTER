@@ -1595,8 +1595,10 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - La máquina estaba muy cargada (CPU al 87 %): quedaron vivos dos demonios de Gradle de la APK y una vista previa de la landing. Se cerraron. Con eso "modos de Estela desde el panel" volvió a pasar; antes fallaba porque el celular no alcanzaba a entrar.
 **Decisiones tomadas:**
 - D-032: tienda de juegos; los juegos viven en `datos/juegos/<id>/`; el catálogo es la versión `juegos` de GitHub; PULSO pasa a la tienda.
+- **Compilado 0.2.0:** `dist/desktop/RASTER-0.2.0-instalador.exe` y `-portable.exe`; `dist/android/RASTER-0.2.0-celular-64bits.apk`, `-proyector-32bits.apk` y `-universal.apk`, las tres firmadas por Mamut Herd (`apksigner`). Las 0.1.x quedaron en `viejas/`. PULSO ya no va dentro (en `dist/raster` solo queda `demo-salto`).
+- Ojo: `pnpm pack` en `apps/desktop` corre el comando de pnpm (arma un .tgz), no el script: usar `pnpm run pack`.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
-- Compilar y probar el .exe y las APK 0.2.0 (si no quedaron hechos en esta sesión).
+- Repetir las 6 e2e de tiempo con el computador libre (comando arriba).
 - Tienda en el panel del operador (opcional).
 - **Pendiente del usuario:**
   1. En GitHub, crear la versión con etiqueta `juegos` y subirle `dist/tienda/catalogo.json` y `dist/tienda/pulso-1.0.0.zip`.
