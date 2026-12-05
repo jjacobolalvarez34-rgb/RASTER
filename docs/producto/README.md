@@ -22,8 +22,9 @@ La identidad visual (manual, tokens, logos fijos y animados, intros en HTML) est
 | `docs/marca/*.svg` | Wordmark, símbolo R e ícono de app, en color y en un solo color. |
 | `docs/marca/animados/` | Logo e ícono animados: "encendido", "glitch" e "intro" (se reproduce una vez, 2,6 s, y queda quieto). |
 | `docs/marca/intro/` | Intro del logo (16:9, con "Todo es pantalla.") y del ícono en HTML: pantalla completa (F11), click o barra espaciadora para repetir. |
-| `docs/marca/intro/raster-intro-logo.mp4` | La intro del logo ya en video: 1920×1080, 60 fps, 5,6 s (2,6 s de animación y 3 s quieto). |
-| `docs/marca/intro/raster-intro-icono.mp4` | La intro del ícono en video, mismo formato. |
+| `docs/marca/intro/raster-intro-logo.mp4` | La intro del logo en video **con sonido** (2026-12-05): 1920×1080, 60 fps, 5,6 s. Es la que suena al abrir la pantalla, el control y el panel. |
+| `docs/marca/intro/raster-intro-logo-vertical.mp4` | La misma, vertical (1080×1920): la que sale en los celulares. |
+| `docs/marca/intro/raster-intro-icono.mp4` | La intro del ícono con sonido, 1920×1080; también `-vertical` (1080×1920) y `-cuadrado` (1080×1080). |
 | `docs/marca/fuentes/` | Unbounded e IBM Plex Mono en woff2, con licencia (SIL OFL). |
 
 ## Usarlo en la web de Mamut

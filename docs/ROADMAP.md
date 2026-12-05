@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Por trabajo de corrido se sigue con la versión 0.2 (tienda de juegos, D-032). Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **Ahora (2026-12-05): RISCO fase 1 (movimiento)**; después la 3d (mapa del espacio), que necesita el generador de RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Las etapas son los pasos técnicos; las **fases del camino** (las metas del negocio) están en `docs/VISION.md`, con una tabla de qué etapas corresponden a cada fase.
 
@@ -78,6 +78,14 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Prueba de cierre:** proyectar sobre un objeto curvo (un globo grande o una columna) y que un patrón de cuadrícula se vea continuo.
 
+### 3d — Mapa del espacio (no empezada; D-033)
+- Formato común: superficies, bordes compartidos, orientación (pared o mesa), objetos con clase (cuadro, repisa, mesa, pantalla, puerta, ventana, globo, planta, mueble, otro) y escala en cm.
+- El montaje de hoy se convierte a ese formato (sin perder lo guardado).
+- Forma **círculo/óvalo** al trazar (globos y objetos redondos).
+- Escala: una medida que da el operador o una hoja A4 en la pared.
+
+**Prueba de cierre:** trazar una pared con una repisa, un cuadro, un globo y una mesa; el mapa guardado tiene las 4 cosas con su clase, la mesa como horizontal y su borde con la pared, y las medidas en cm se parecen a las reales (±10 %).
+
 ## Etapa 4 — RASTER VISUAL v0
 **Objetivo:** que la pared se vuelva arte cuando no se juega.
 
@@ -106,6 +114,14 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - [hecho] Tienda de juegos (versión 0.2, D-032): la tarjeta "Tienda" del catálogo baja juegos de GitHub a los datos de RASTER; después se juegan sin internet. PULSO pasó a la tienda.
 - [pendiente] Versión web (nube) para jugar sin instalar nada.
 - Segundo y tercer juego. (TRAZO, el segundo, hecho el 2026-12-04: `docs/juegos/TRAZO.md`.)
+- **RISCO** (tercer juego, aprobado el 2026-12-05: `docs/juegos/RISCO.md`), por fases:
+  - R1 [en curso] Movimiento en una sala de prueba, con teclado o mando. Cierre: el dueño dice que se siente bien.
+  - R2 Personaje y arte desde el boceto del dueño: sprites, animaciones, 4 estilos y fondo en capas.
+  - R3 Generador desde el mapa del espacio (D-034, necesita la 3d), con simulador de paredes; "Elige el montaje".
+  - R4 Editor de mapa, guardar, "Probar".
+  - R5 Varios jugadores, celular como control, latencia medida con celulares reales.
+  - R6 Mundo plegado: de la pared a la mesa (D-038).
+  - R7 Comunidad: mapas y recetas, ranking (con el modo online).
 
 **Prueba de cierre:** instalar RASTER en un computador y en un aparato Android sin ayuda, sin internet, y jugar una partida con 4 celulares.
 
@@ -130,10 +146,24 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - Vista previa con el simulador de proyección y sobre la superficie calibrada.
 - Importar desde herramientas que ya usan los diseñadores (video, After Effects/Lottie, Blender/glTF para el 3D de la Etapa 7).
 - Programar qué escena va a qué hora.
+- Temas y recetas de la comunidad para los juegos (D-035): subir, revisar y publicar en el catálogo.
 
 **Prueba de cierre:** alguien que no programa diseña una escena con su logo y la proyecta en menos de 15 minutos.
 
 Puede adelantarse si el negocio lo pide (por ejemplo, marcas que quieren su logo en la pared); la Etapa 4 ya se construye pensando en esto (D-011).
+
+## Etapa 9 — Escaneo con cámara: el nivel nace del lugar (D-033 a D-037)
+**Objetivo:** apuntar, tomar una foto y que RASTER entienda el espacio y arme el nivel en segundos.
+
+1. Captura: el proyector muestra marcas y se toma una foto con el celular del operador o una webcam; con las marcas se pasa de la foto a la pared.
+2. Visión clásica (OpenCV, sin internet): bordes, repisas, cuadros, globos.
+3. Corrección humana desde el celular (unos 30 s): cambiar la clase, borrar, trazar lo que faltó.
+4. Escaneo inteligente (SAM 2 y Depth Anything V2 Small), como función Pro (D-037).
+5. Medir la detección con **20 fotos de paredes reales** etiquetadas a mano.
+
+**Prueba de cierre:** en una pared que RASTER nunca vio, de la foto a un nivel de RISCO jugable en menos de 2 minutos, con a lo sumo 30 s de corrección.
+
+Va después de RISCO R3. Es lo que justificaría la caja RASTER ONE (D-039).
 
 ---
 

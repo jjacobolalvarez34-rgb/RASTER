@@ -6,6 +6,8 @@
 
 import introSvg from '../../docs/marca/animados/raster-logo-intro.svg?raw';
 import glitchSvg from '../../docs/marca/animados/raster-logo-glitch.svg?raw';
+import introVideo from '../../docs/marca/intro/raster-intro-logo.mp4?url';
+import introVideoVertical from '../../docs/marca/intro/raster-intro-logo-vertical.mp4?url';
 
 const REDUCED_MOTION_RULE = /@media \(prefers-reduced-motion: reduce\)\{[^{}]*\{[^{}]*\}\}/g;
 
@@ -27,9 +29,16 @@ export const glitchLogoUrl = (): string => alwaysAnimated(glitchSvg);
 /** Duración de la animación de la intro (los colores llegan y se alinean). */
 export const INTRO_MS = 2600;
 
+/** Si el video no empezó en este tiempo (wifi lento), se usa la animación SVG. */
+const VIDEO_START_MS = 2000;
+
 /**
  * Intro del logo a pantalla completa, al entrar. Se reproduce siempre; tocar la salta.
  * Se resuelve cuando la intro termina (o se salta).
+ * Es el video con sonido (2026-12-05, `docs/marca/intro/`): horizontal o vertical según la
+ * pantalla. En las apps (Windows y Android) suena solo. En un navegador que no deja sonar sin
+ * un toque, arranca mudo con "Toca para el sonido": el primer toque lo activa y el segundo salta.
+ * Si el video no carga a tiempo, sale la animación SVG de siempre (nunca se queda en negro).
  * powerOn: antes del logo, el "encendido" del proyector (una línea de luz que se abre, como un
  * televisor de tubo, con el corrimiento rojo/azul de la marca). Para la pantalla de la pared.
  */
@@ -63,23 +72,86 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
       const fade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-out', fill: 'forwards' });
       const done = () => {
         overlay.remove();
+        stopVideo();
         resolve();
       };
       fade.finished.then(done, done);
       setTimeout(done, 600); // por si el navegador no anima
     };
 
-    overlay.addEventListener('click', finish);
-    img.addEventListener('load', () => setTimeout(finish, INTRO_MS + holdMs), { once: true });
-    img.addEventListener('error', finish, { once: true });
-    const showLogo = () => {
-      if (finished) return;
+    // ─── Video con sonido ───
+    const video = document.createElement('video');
+    video.src = innerHeight > innerWidth * 1.1 ? introVideoVertical : introVideo;
+    video.preload = 'auto';
+    video.playsInline = true;
+    Object.assign(video.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'none' } satisfies Partial<CSSStyleDeclaration>);
+    const hint = document.createElement('p');
+    hint.textContent = 'Toca para el sonido';
+    Object.assign(hint.style, {
+      position: 'absolute',
+      left: '0',
+      right: '0',
+      bottom: '6vh',
+      margin: '0',
+      textAlign: 'center',
+      font: '500 16px "IBM Plex Mono", monospace',
+      letterSpacing: '0.12em',
+      color: 'rgb(242 242 242 / 0.75)',
+      display: 'none',
+    } satisfies Partial<CSSStyleDeclaration>);
+    overlay.append(video, hint);
+    let svgMode = false;
+    const stopVideo = () => {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+      hint.remove();
+    };
+
+    const showSvg = () => {
+      if (finished || svgMode) return;
+      svgMode = true;
+      stopVideo();
+      overlay.append(img);
       setTimeout(finish, INTRO_MS + holdMs + 2500); // nunca se queda pegada
       img.src = alwaysAnimated(introSvg);
     };
+    const showVideo = () => {
+      if (finished) return;
+      img.remove();
+      video.style.display = 'block';
+      const late = setTimeout(showSvg, VIDEO_START_MS);
+      video.addEventListener('playing', () => clearTimeout(late), { once: true });
+      video.addEventListener('ended', finish, { once: true });
+      video.addEventListener('error', showSvg, { once: true });
+      video.muted = false;
+      video
+        .play()
+        .catch(() => {
+          // El navegador no deja sonar sin un toque: mudo, con aviso.
+          if (finished || svgMode) return;
+          video.muted = true;
+          hint.style.display = 'block';
+          return video.play();
+        })
+        .catch(showSvg);
+      setTimeout(finish, 9000); // nunca se queda pegada
+    };
+
+    overlay.addEventListener('click', () => {
+      if (!svgMode && video.muted && hint.style.display === 'block') {
+        video.muted = false;
+        hint.style.display = 'none';
+        return;
+      }
+      finish();
+    });
+    img.addEventListener('load', () => setTimeout(finish, INTRO_MS + holdMs), { once: true });
+    img.addEventListener('error', finish, { once: true });
     document.body.append(overlay);
-    if (powerOn) powerOnBeam(overlay, showLogo);
-    else showLogo();
+    if (powerOn) powerOnBeam(overlay, showVideo);
+    else showVideo();
   });
 }
 

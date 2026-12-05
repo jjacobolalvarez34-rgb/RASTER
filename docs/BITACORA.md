@@ -1632,3 +1632,45 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   1. integrar el paquete (fusionar VISION, copiar diseño, investigaciones y mundo plegado, sumar referencias, decisiones y etapas);
   2. transición en el menú de la landing;
   3. RISCO fase 1 (movimiento).
+
+## 2026-12-05 — Paquete integrado (D-033 a D-039), barrido en la landing, intros con sonido y arte de RISCO
+**Etapa:** 6 (en curso); planeación de RISCO y de la Etapa 3d
+**Qué se hizo:**
+- **Paquete del dueño integrado** (con su visto bueno al plan):
+  - `docs/diseno/ESCANEO-Y-GENERACION.md`, `docs/juegos/MUNDO-PLEGADO.md` y las dos investigaciones del 2026-12-05;
+  - referencias sumadas a `docs/producto/REFERENCIAS.md`;
+  - `VISION.md` **fusionada**: puntos 7 y 8, caja con cámara, 6b (lo que se copia de Valo Motion), riesgos de licencias; se conservó la columna de estado.
+  - El generador y el mundo plegado pasan de TRAZO a **RISCO** (pedido del dueño).
+  - Decisiones D-033 a D-039.
+  - ROADMAP: Etapa 3d (mapa del espacio), RISCO R1 a R7 en la Etapa 6, Etapa 9 (escaneo con cámara), temas y recetas en la 8.
+  - PENDIENTES con sección propia.
+  - El .zip quedó en `.tmp/recibidos/` (salió de `.tmp/shots/`).
+- **Landing:** los saltos largos del menú ya no recorren toda la página (cada sección del camino disparaba su entrada y se veía trabado). Ahora una cortina con líneas de pantalla y borde de luz rojo y azul baja, salta a la sección y la descubre (unos 0,7 s). Los saltos cortos siguen con desplazamiento suave. `apps/landing/motion.ts` (`jumpWipe`) y `motion.css`.
+- **Intros con sonido:**
+  - Los videos del dueño reemplazan a los mudos en `docs/marca/intro/`: logo e ícono, más versiones vertical y cuadrada. La carpeta "intro 2" se borró.
+  - `playIntro` (`packages/brand`) ahora reproduce el video (horizontal o vertical según la pantalla) con sonido en la pantalla, el control y el panel.
+  - En un navegador que no deja sonar sin un toque: mudo con "Toca para el sonido"; el primer toque activa el sonido y el segundo salta.
+  - Si el video no arranca en 2 s, sale la animación SVG de antes.
+  - PUBLICIDAD y producto/README al día. La música la hará el dueño.
+- **RISCO, dirección de arte (propuesta):**
+  - maqueta animada `.tmp/risco/maqueta.html`: 3 resoluciones, 4 estilos con paletas más ricas (mezclas de colores de la marca), cielo tramado, niebla, haces de luz;
+  - las **fichas** del dueño funcionando: fuego, agua o lava, enredaderas, pasto y flores, partículas, todo por semilla;
+  - anotado en `RISCO.md` (propuesta 640×360) y en el diseño de escaneo (un tema = paleta + fichas).
+**Qué se probó y cómo salió:**
+- `pnpm lint` y `pnpm test` (216) en verde.
+- Landing compilada y probada con Playwright: llega a `#planes` con el encabezado en su sitio (top 80 px), sin errores; captura con la cortina congelada a la mitad.
+- Intro: con autoplay permitido (como en las apps) suena el video horizontal y se cierra solo al terminar. Con autoplay bloqueado (celular en un navegador) sale el vertical mudo con el aviso; un toque activa el sonido y otro lo salta.
+- Maqueta de RISCO: 61 cuadros por segundo a 640×360, sin errores; capturas de los 4 estilos y de 320×180 y 480×270.
+**Problemas o cosas raras:**
+- La carpeta "intro 2" no se dejaba borrar mientras la consola estaba parada dentro; al salir, se borró.
+**Decisiones tomadas:**
+- D-033 a D-039 (mapa del espacio; generación por juego, empezando por RISCO; temas y formatos; licencias de modelos; escaneo como Pro; mundo plegado como modo de RISCO; caja con cámara).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- RISCO R1: movimiento en una sala de prueba.
+- Las e2e de tiempo pendientes, con el computador libre.
+- **Pendiente del usuario:**
+  1. "Sync fork" en GitHub para publicar el barrido de la landing.
+  2. Abrir `.tmp/risco/maqueta.html` y decidir resolución, estilos y fichas.
+  3. Boceto del personaje en `.tmp/shots/`.
+  4. La música de la intro.
+  5. Publicar la tienda (versión `juegos`) y la 0.2.0, que siguen pendientes. Las intros con sonido entran en la próxima compilación del .exe y las APK.

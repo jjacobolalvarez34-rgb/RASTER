@@ -291,3 +291,32 @@ El panel del operador sigue con su editor táctil de esquinas y caras, que va so
 **Por qué:** el instalador no crece con cada juego, los juegos se actualizan sin sacar otra versión de RASTER, y la regla de "todo funciona sin internet" se cumple para jugar (bajar es lo único que necesita conexión). GitHub ya aloja las descargas de RASTER y no cuesta.
 **Sin dependencias nuevas:** el .zip se lee con `node:zlib` (`server/store/zip.ts`).
 **Alternativas descartadas:** guardar los juegos junto al programa (se borran al actualizar y en Windows puede no tener permiso de escritura); un servidor propio o Supabase para el catálogo (más que mantener, sin ventaja por ahora); dejar PULSO incluido (el dueño prefirió que pase a la tienda).
+
+## D-033 — Mapa del espacio: un formato común para todos los juegos
+**Fecha:** 2026-12-05
+**Decisión:** las superficies, sus bordes compartidos, su orientación (vertical u horizontal), los objetos con su clase y la escala en centímetros se guardan en un formato neutro, el **mapa del espacio**, junto al montaje. Todos los juegos lo leen. El montaje de hoy (D-029) se convierte a ese formato; se puede llenar a mano (trazado) o con escaneo (D-037). Se suma la forma círculo/óvalo al trazado. Detalle y ejemplo en `docs/diseno/ESCANEO-Y-GENERACION.md`.
+**Por qué:** cada pared es distinta; si cada juego lee lo mismo, un escaneo o un trazado sirve para todos.
+
+## D-034 — Cada juego genera su nivel desde el mapa (empieza RISCO)
+**Fecha:** 2026-12-05
+**Decisión:** cada juego con volumen trae `generar(mapa, tema, semilla) → nivel`, determinista, con prueba de alcanzabilidad (con las medidas reales del salto en cm) y botón "otro nivel". Si falla, otra semilla; si la pared está vacía, niveles de respaldo (amplía D-023). **El primero es RISCO** (pedido del dueño), no TRAZO. Cada generador se prueba contra un **simulador de paredes** (paredes reales y raras).
+
+## D-035 — El arte va en temas, aparte del nivel; la comunidad sube datos, nunca código
+**Fecha:** 2026-12-05
+**Decisión:** el generador decide la forma del nivel y el **tema** decide cómo se ve. Formatos aceptados para temas de la comunidad: PNG/WebP con JSON de sprites (Aseprite o TexturePacker), SVG, Tiled (.tmj), Lottie, OGG/MP3/WAV, MP4/WebM, glTF/GLB y WOFF2, con un `tema.json`. Se comparten **recetas** (reglas declarativas que se adaptan a cualquier pared), lugares y temas. Con límites de tamaño, revisión antes de publicar y licencia declarada por el autor. Va con la Etapa 8 y el modo online.
+
+## D-036 — Solo modelos de IA con pesos de uso comercial
+**Fecha:** 2026-12-05
+**Decisión:** se usan OpenCV, SAM 1 y SAM 2 (Apache-2.0) y Depth Anything V2 **Small** (Apache-2.0). Prohibido Depth Anything V2 Base, Large y Giant (no comercial). SAM 3 solo después de revisar su licencia. Cada modelo nuevo entra con su decisión aquí. Investigación: `docs/investigacion/2026-12-05-escaneo-y-generacion-procedural.md`.
+
+## D-037 — Escaneo inteligente como función Pro; jugar nunca necesita internet
+**Fecha:** 2026-12-05
+**Decisión:** gratis y sin internet: trazado a mano, generadores básicos, temas incluidos y visión clásica (OpenCV) en el computador. Pro: escaneo inteligente (segmentación y profundidad: foto → nivel en segundos), recetas y temas de la comunidad, lugares en la nube. Lo pesado corre en el computador si alcanza o en la nube. Coherente con D-018.
+
+## D-038 — El mundo plegado es un modo de RISCO
+**Fecha:** 2026-12-05
+**Decisión:** el personaje pasa de la pared (vista de lado, con gravedad) a la mesa (vista desde arriba) por el borde real que las une, y la vista y la gravedad cambian con el plano. Se hace como **modo de RISCO** (decisión del dueño), después de su generador. Lo que hay que leer para jugar va pegado a la superficie (se ve bien desde cualquier lugar). Diseño: `docs/juegos/MUNDO-PLEGADO.md`.
+
+## D-039 — La caja RASTER ONE se justifica con la cámara
+**Fecha:** 2026-12-05
+**Decisión:** el diferencial de una consola propia sería **calibrar y armar el nivel solo con una cámara**. No se diseña hardware hasta que eso funcione bien en software (Etapa 9). Complementa D-017. Los intentos de hardware para el hogar sin esa "magia" fracasaron (Lightform, Sony Xperia Touch).

@@ -51,6 +51,8 @@ Si un juego se juega igual en un televisor, puede estar en RASTER (los juegos in
 4. **Funciona sin internet** y en cualquier aparato (computador, Android, proyector con Android).
 5. **Varias superficies a la vez**: pared, caras de una caja, objetos trazados, y más adelante 3D.
 6. **Fácil de montar**: calibrar y trazar debe tomar minutos, no horas, y sin saber de mapping.
+7. **El nivel nace del lugar**: apuntas, tomas una foto y RASTER entiende el espacio y cada juego arma su nivel (`diseno/ESCANEO-Y-GENERACION.md`). El primero es RISCO. En gafas ya existe (Laser Dance); en proyección para grupos, nadie lo tiene.
+8. **El mundo se dobla con el espacio**: el personaje pasa de la pared a la mesa y la vista cambia con el plano real (`juegos/MUNDO-PLEGADO.md`, modo de RISCO).
 
 **Lo que NO somos:**
 - No somos "un proyector con 30.000 juegos retro". Eso ya se vende por 100 dólares y no es nuestra pelea.
@@ -81,10 +83,21 @@ Las **fases del camino** son las grandes metas del negocio. Las **etapas** del `
 | **1. Lugares** (hoy) | Modo Fiesta en bares y eventos. Piloto, primeros clientes con mensualidad. | Ingresos desde el inicio y aprender qué juegos enganchan de verdad. | Etapas 0 a 3 (conexión, Estela, modo bar, calibración): construidas, con pruebas del dueño pendientes (proyector, 4 horas, amigos). Etapa 4 (RASTER VISUAL): sin empezar. Etapa 5 (piloto en un bar): sin empezar. Juegos: Estela, TRAZO y PULSO como invitado. |
 | **2. Casa** | Modo Consola y la app RASTER ONE: instaladores de Windows y Android, app en proyectores con Android. | Llegar a los hogares sin fabricar nada. | **Adelantada por pedido del dueño** (Etapa 6): app de Windows hecha, app de Android construida sin probar en un aparato, Modo Consola con mandos hecho (D-019). Falta la versión web. |
 | **3. Plataforma** | Juegos de otros desarrolladores, RASTER Estudio para artes, modo online de pago (cuentas, récords, catálogo descargable). | Que el catálogo crezca más rápido de lo que nosotros solos podemos construir. | Juegos invitados posibles (D-016, PULSO ya entra). Etapa 8 (RASTER Estudio) y modo online (D-018): sin empezar. |
-| **4. La caja RASTER ONE** | Un aparato propio, hecho con un fabricante de proyectores (marca blanca), con RASTER adentro. | Solo cuando haya catálogo y gente que lo pida. La consola es el destino, no el punto de partida. | Sin etapa todavía. |
+| **4. La caja RASTER ONE** | Un aparato propio, hecho con un fabricante de proyectores (marca blanca), **con cámara** y RASTER adentro: **el proyector que se calibra y arma el nivel solo** (D-039). | Solo cuando el escaneo automático funcione bien en software, haya catálogo y gente que lo pida. La consola es el destino, no el punto de partida. Los intentos de hardware para el hogar sin esa "magia" fracasaron (Lightform, Sony Xperia Touch). | Sin etapa todavía. El escaneo con cámara tiene etapa propia (9) en el ROADMAP. |
 | **5. Espacios completos** | Varias superficies y varios proyectores a la vez, mapping 3D, el cuarto entero como juego. También sirve para shows de marcas y fachadas, como trabajo aparte. | La versión completa de "juegos para espacios". | Varias caras de un objeto ya funcionan (3b, D-021) y TRAZO las usa. Etapa 3c (malla curva) y Etapa 7 (mapping 3D): sin empezar. Varios proyectores: sin etapa todavía. |
 
 Que la fase 2 se haya adelantado no cambia la prioridad: lo siguiente que más importa es cerrar la fase 1 con un piloto real en un bar.
+
+## 6b. Lo que copiamos de los que ya funcionan en lugares
+
+Valo Motion (1.650+ instalaciones), Lü, Le Petit Chef y Activate venden experiencias de espacio a lugares y crecen (`investigacion/2026-12-05-juegos-de-espacio-estudios-y-viabilidad.md`). De ellos:
+- **Suscripción con servicio** (equipo + soporte + contenido nuevo), no venta suelta.
+- **Funciona sin personal** toda la noche.
+- **Video automático para redes** al final de cada partida, con QR para descargar.
+- **Liga entre lugares** (con el modo online).
+- **Datos para el dueño** (partidas, horas pico, jugadores): el argumento para renovar.
+- **Juegos donde perder también es divertido** (rondas cortas, revancha inmediata).
+- **Visuales solas no bastan**: el juego es el centro.
 
 ## 7. Riesgos que hay que vigilar
 
@@ -92,6 +105,8 @@ Que la fase 2 se haya adelantado no cambia la prioridad: lo siguiente que más i
 - **Patentes en Estados Unidos**: hoy ninguna de las revisadas cubre lo que hace RASTER, pero seguir objetos o personas en movimiento con cámara se acerca a una de Disney. Antes de vender en EE. UU. o de agregar seguimiento con cámara, consultar a un abogado (ver `investigacion/2026-12-04-arte-mapping-y-skills.md`).
 - **Derechos de música** en juegos con canciones (PULSO) cuando se cobra en un local.
 - **Gafas de realidad aumentada**: son el otro camino para "reemplazar pantallas". Ventaja nuestra: en un grupo nadie tiene que ponerse nada.
+- **Licencias de modelos de IA**: usar solo pesos con licencia comercial (por ejemplo Depth Anything V2 Small sí; Base/Large no). D-036.
+- **Niveles generados que fallan en paredes raras**: simulador de paredes y corrección humana siempre.
 - **Hacer demasiadas cosas a la vez.** Una fase a la vez; la fase 1 paga las siguientes.
 
 ## 8. Preguntas para decidir
@@ -108,4 +123,4 @@ Si la respuesta a la 1 o a la 3 es "no", no se hace así. Si la 4 o la 5 son "no
 
 ---
 
-*Visión escrita el 2026-12-04 y puesta al día con el estado del proyecto el mismo día (D-024). Fuentes: Bimber y Raskar, "Spatial Augmented Reality" (2005); Microsoft Research, IllumiRoom (2013) y RoomAlive (2014); informes de mercado de Laser TV (2025); investigación propia en `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`.*
+*Visión escrita el 2026-12-04 y puesta al día con el estado del proyecto el mismo día (D-024). Fuentes: Bimber y Raskar, "Spatial Augmented Reality" (2005); Microsoft Research, IllumiRoom (2013) y RoomAlive (2014); informes de mercado de Laser TV (2025); investigación propia en `docs/investigacion/2026-12-04-arte-mapping-y-skills.md`. Ampliada el 2026-12-05 con el escaneo del lugar, el mundo plegado y lo que enseñan los negocios de espacio (`investigacion/2026-12-05-*.md`, D-033 a D-039).*

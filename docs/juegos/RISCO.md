@@ -1,6 +1,6 @@
-# RISCO — diseño del juego (idea, todavía sin construir)
+# RISCO — diseño del juego (aprobado, en construcción)
 
-**Línea:** RASTER PLAY · **Jugadores:** 1 a 4 (cada uno su camino, o carrera) · **Partida:** un mapa dura 1 a 5 minutos · **Estado:** idea del dueño anotada el 2026-12-04. Nombre provisional: lo decide el dueño.
+**Línea:** RASTER PLAY · **Jugadores:** 1 a 4 (cada uno su camino, o carrera) · **Partida:** un mapa dura 1 a 5 minutos · **Estado:** idea del dueño anotada el 2026-12-04; **aprobada con ese nombre el 2026-12-05**. Fases en el ROADMAP (Etapa 6, R1 a R7).
 
 ## En una frase
 Un plataformas de precisión en pixel art donde **el nivel es la pared**: lo que hay donde apunta el proyector (repisas, cuadros, la caja de adelante) se vuelve el mapa; encima se ponen pinchos, resortes y cristales, se juega haciendo parkour para conseguir los fragmentos y llegar a la cumbre, y el mapa se guarda (más adelante, se sube a la comunidad).
@@ -45,12 +45,36 @@ Valores de arranque, en píxeles de la resolución interna (480×270, ver "Estil
 3. **Editor de mapa** (en la pantalla, con mouse o mando, como el editor de superficies): poner piezas sobre una cuadrícula de 8 px: inicio, cumbre, fragmento, cristal de dash, punto de control, pinchos, resorte, bloque que se cae, bloque normal (para paredes sin nada). Botón "Probar" que juega al instante desde donde está el cursor.
 4. Se guarda como **mapa** con nombre, pegado al montaje. Un montaje puede tener varios mapas.
 
+**El nivel se genera solo (D-034, pedido del dueño 2026-12-05):** RISCO es el primer juego con generador. Lee el **mapa del espacio** (D-033: superficies, objetos con clase, escala en cm) y arma el nivel: pone inicio, cumbre, fragmentos, cristales y pinchos donde el salto real alcanza, comprueba que se puede terminar y, si no, prueba otra semilla. Botón "otro nivel". El editor sirve para retocar lo generado. Con escaneo (Etapa 9) basta una foto. Diseño completo: `docs/diseno/ESCANEO-Y-GENERACION.md`.
+
+**Mundo plegado (D-038):** modo de RISCO donde el personaje baja de la pared a la mesa y la vista pasa de lado a desde arriba. Ver `docs/juegos/MUNDO-PLEGADO.md`.
+
 **Comunidad (después, con cuentas y nube: D-027 y D-018):** subir un mapa, jugar los de otros, ranking de tiempo por mapa. Un mapa de otra pared no calza con la tuya, así que al jugarlo sus objetos se dibujan como bloques pixel sobre tu pared (como si estuviera vacía). Hace falta moderar lo que se sube (nombres y reportes).
 
 ## Al abrir un juego de volumen: "Elige el montaje"
 Pedido del dueño (2026-12-04), para RISCO, TRAZO y todo juego que use superficies y objetos: antes de empezar sale en la pared una lista con los montajes guardados ("Montaje 1", "Bar La Esquina", etc.), más **"Pared vacía"** (sin objetos) y **"Armar uno nuevo"** (abre el editor). Se elige con el mando, el teclado o desde el panel del operador. Si solo hay uno, se usa ese sin preguntar. En RISCO, después del montaje se elige el mapa (o "Mapa nuevo").
 
-## Estilo pixel
+## Dirección de arte: propuesta del 2026-12-05 (por decidir con el dueño)
+El dueño ve 480×270 bajito y se imagina algo como Celeste o Rain World. Dato: Celeste se dibuja a 320×180; lo que da el aire de Rain World no es la resolución sino las capas de fondo con niebla, la luz y las paletas por zona. Propuesta:
+- **Resolución 640×360**, ampliada ×3 a 1920×1080 (sigue siendo pixel nítido). Bloques de 16×16; el personaje, alrededor de 1 bloque de ancho por 1,5 de alto (el tamaño final sale del boceto del dueño).
+- **Fondo con profundidad:** cielo con **tramado** (como el muro de LED de la marca), dos o tres capas de siluetas con niebla (más lejos, más niebla), haces de luz diagonales tramados y brillo alrededor del fuego, los cristales y los fragmentos.
+- **Paletas más ricas:** cada estilo mezcla dos colores de la marca entre sí y con negro (por ejemplo, Noche = azul con un toque de magenta en el horizonte). Sigue sin inventarse ningún color.
+- **Maqueta para decidir:** `.tmp/risco/maqueta.html` (abrir con doble clic): cambia la resolución (320×180, 480×270, 640×360), el estilo y la semilla, y prende o apaga cada ficha.
+
+## Fichas de diseño (idea del dueño, 2026-12-05)
+En vez de dibujar cada cosa fija, el mundo se arma con **fichas**: piezas que se dibujan y se animan solas, y que el generador (D-034) pone donde tienen sentido.
+- **Qué tiene una ficha:** nombre; **dónde puede ir** (sobre un bloque con aire arriba, colgando de un techo, llenando un hueco, en una pared); tamaño mínimo y máximo; cómo se anima; qué colores usa (los toma de la paleta del estilo); y la **semilla**, que decide su forma exacta. Misma semilla = misma ficha.
+- **Primeras fichas** (en la maqueta):
+  - **fuego**: autómata de calor de píxeles, sobre un brasero, con brillo;
+  - **agua** (o **lava** en Brasa): llena huecos, con olas, brillo en la superficie y burbujas; la lava es peligro;
+  - **enredaderas**: cuelgan de los bloques con aire debajo y se mecen;
+  - **pasto y flores**: sobre los bloques, se mecen;
+  - **partículas** según el estilo: polvo, brasas, luciérnagas o lluvia.
+- **Siguientes:** cascada, niebla baja, hongos que brillan, cadenas, raíces, letreros de neón y cristales de roca.
+- **Fichas que se juegan** (no solo decoran): el agua frena, la lava mata, la enredadera se puede trepar, la flor que rebota. Esas reglas las pone el juego, no la ficha.
+- **Cómo se une con lo procedural:** el generador primero decide la forma del nivel (por dónde se pasa, D-034) y después **viste** el mapa con fichas según sus reglas y el estilo. Un **tema** (D-035) es una paleta más su juego de fichas. Las fichas de la comunidad son datos (hojas de sprites y parámetros), nunca código; el fuego y el agua son motores de RASTER que se ajustan con parámetros.
+
+## Estilo pixel (base de la primera versión; la resolución puede cambiar a 640×360, ver arriba)
 - **Resolución interna 480×270**, escalada ×4 a 1920×1080 sin suavizado (píxeles cuadrados y nítidos). En la pared se deforma con la calibración como todo lo demás.
 - Bloques de 8×8. Personaje de 10×14 dentro de un cuadro de 16×16 (de lejos se ve de unos 4 cm por cada 10 cm de pared a 3 m).
 - **Animación:** quieto (4 cuadros, respira), correr (6), saltar, caer, doble salto (giro de 4), dash (estiramiento con estela de 3 copias que se desvanecen), agarrado (2), trepando (4), cansado (tiembla), aterrizar (aplastado 2 cuadros), morir (estalla en 12 píxeles). Polvo al aterrizar y al saltar de pared.
@@ -69,6 +93,10 @@ Reglas fijas en todos: **peligro = rojo RASTER `#FF2D55`**, **fragmento = ámbar
 
 El estilo se elige por mapa. Con fondo pintado igual se respetan las máscaras: lo tapado queda negro.
 
+Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las chispas se confunden con los fragmentos y en Selva las esporas con el visor; bajarles el brillo.
+
+**Personaje:** lo diseña el dueño con un boceto; se pasa a pixel art paso a paso (quieto, colores, animaciones), mostrando cada paso.
+
 ## Controles
 - **Mando (lo recomendado para precisión):** stick o cruz para moverse, A saltar, X dash, RT o RB mantener para agarrarse.
 - **Celular:** cruz a la izquierda; a la derecha tres botones grandes: Saltar, Dash y Agarrar (mantener). Vibra corto al morir y al tomar un fragmento.
@@ -80,10 +108,11 @@ El estilo se elige por mapa. Con fondo pintado igual se respetan las máscaras: 
 3. **Comunidad:** depende de cuentas y nube (D-027, D-018) y de moderar lo que se sube. Va después.
 4. **Producto mínimo:** la prioridad de hoy es que lo que ya hay funcione bien con celulares reales. RISCO entra después de eso.
 
-## Cómo se construiría (fases)
-1. Movimiento solo, en una sala de prueba con bloques fijos y teclado o mando: correr, salto, doble salto, dash, agarre con cansancio, ayudas invisibles. Pruebas de lógica para cada uno. **Prueba de cierre: que el dueño diga que se siente bien.**
-2. Sprites, animaciones, los 4 estilos y el fondo en paralaje.
-3. El mapa desde el montaje (objetos → bloques) y "Elige el montaje".
-4. Editor de mapa, guardar mapas, "Probar".
-5. Varios jugadores (carrera y fantasmas), celular como control, medición de latencia.
-6. Comunidad (subir, bajar, ranking), con el modo online.
+## Cómo se construye (fases, igual que en el ROADMAP)
+1. **R1** Movimiento solo, en una sala de prueba con bloques fijos y teclado o mando: correr, salto, doble salto, dash, agarre con cansancio, ayudas invisibles. Pruebas de lógica para cada uno. **Prueba de cierre: que el dueño diga que se siente bien.**
+2. **R2** Personaje (desde el boceto del dueño), sprites, animaciones, los 4 estilos y el fondo en paralaje.
+3. **R3** Generador desde el mapa del espacio (D-034, necesita la Etapa 3d), simulador de paredes y "Elige el montaje".
+4. **R4** Editor de mapa, guardar mapas, "Probar".
+5. **R5** Varios jugadores (carrera y fantasmas), celular como control, medición de latencia.
+6. **R6** Mundo plegado (D-038).
+7. **R7** Comunidad (mapas y recetas, ranking), con el modo online.

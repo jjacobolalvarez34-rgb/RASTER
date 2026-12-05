@@ -14,6 +14,14 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Decidir] **Firma del .exe de Windows:** hoy sale sin firmar (Windows muestra "editor desconocido"). Quitar el aviso necesita comprar un certificado de firma de código a nombre de Mamut Herd (OV, unos 200 a 400 dólares al año, o Azure Trusted Signing si la empresa cumple los requisitos). Con el certificado, basta poner `CSC_LINK` y `CSC_KEY_PASSWORD` y compilar: no hay que tocar el código.
 - [Dueño] Las pruebas que ya estaban pendientes: proyector (3a y 3b), 4 horas, Estela con amigos, APK en un aparato Android.
 
+## RISCO y el nivel que nace del lugar (2026-12-05)
+- [Dueño] Boceto del personaje de RISCO (y, si quiere, de un bloque, una repisa y un pincho): foto en `.tmp/shots/`.
+- [Dueño] Decidir la resolución de RISCO con la maqueta `.tmp/risco/maqueta.html` (propuesta: 640×360) y si le gustan los estilos y las fichas.
+- [Claude] Más fichas (cascada, niebla baja, hongos, cadenas, raíces, neón) cuando el dueño apruebe la dirección de arte.
+- [Equipo] [Dueño] Juntar **20 fotos de paredes reales** (casa, amigos, bares) para el simulador de paredes y para medir el escaneo.
+- [Decidir] SAM 3: revisar su licencia antes de usarlo (D-036).
+- [Claude] Ideas de Valo Motion para lugares: **video automático para redes** al final de cada partida, **liga entre bares** (con el modo online), **panel de datos para el dueño del bar** (partidas, horas pico). Van con la Etapa 5 y el modo online.
+
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
 - ~~[Claude] Poderes (orbes): turbo, fantasma, borrón.~~ Hecho (2026-12-04).
 - ~~[Claude] Modo solitario con bots.~~ Hecho (2026-12-04, D-020).
@@ -65,7 +73,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Claude] Opción B — app nativa Android (sin Capacitor): proyecto, pantalla, servidor o conexión, QR, calibración.
 - [Equipo] [Dueño] Probarlo en el equipo real.
 - [Claude] Segundo y tercer juego (ideas: carrera de relevos, trivia rápida, "pinta la pared" por equipos).
-- [Decidir] **Idea del dueño: RISCO** (2026-12-04), plataformas de precisión en pixel art (dash, doble salto, agarrarse a la pared con cansancio) donde el mapa se arma con lo que hay donde apunta el proyector, se guarda y después se comparte en la comunidad. Diseño en `docs/juegos/RISCO.md` (movimiento, estilos y colores, riesgos y fases). Va después del producto mínimo; antes hay que medir la latencia con celulares reales.
+- [Decidido 2026-12-05: va, con ese nombre; ver ROADMAP, Etapa 6] **RISCO** (idea del dueño, 2026-12-04), plataformas de precisión en pixel art (dash, doble salto, agarrarse a la pared con cansancio) donde el mapa se arma con lo que hay donde apunta el proyector, se guarda y después se comparte en la comunidad. Diseño en `docs/juegos/RISCO.md` (movimiento, estilos y colores, riesgos y fases). Va después del producto mínimo; antes hay que medir la latencia con celulares reales.
 - ~~[Claude] "Elige el montaje" al abrir un juego de volumen.~~ Hecho para TRAZO (ver Etapa 3); RISCO lo usará igual.
 - [Decidir] **Idea del dueño: comunidad de PULSO** (2026-12-04). Que cada quien haga sus niveles con la música que quiera, con un editor de niveles con disparadores (cambios de color, cámara, velocidad y efectos al golpe de la música), y un apartado de la comunidad para compartirlos y jugar los de otros. Va con las cuentas (D-027) y Supabase (niveles y puntajes en la nube). Antes de construirlo: (1) la música que sube la gente tiene derechos de autor: compartir el nivel sin el audio (cada quien pone su copia de la canción) o con música libre evita el problema; (2) moderar lo que se sube; (3) es trabajo de PULSO (repositorio ballmusic) y va después del producto mínimo.
 - ~~[Dueño] Sumar PULSO como juego invitado.~~ Hecho; desde la 0.2 está en la tienda (D-032).

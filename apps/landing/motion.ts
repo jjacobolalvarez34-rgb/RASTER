@@ -7,6 +7,7 @@
 //  - Cintas de texto gigante que corren con la velocidad del scroll y se inclinan.
 //  - Tarjetas que se inclinan hacia el mouse, botones con imán, haz que sigue al mouse.
 //  - Barra de avance arriba y líneas de barrido de pantalla.
+//  - Saltos del menú con barrido: una cortina baja, salta a la sección y la descubre (2026-12-05).
 
 import './motion.css';
 
@@ -132,6 +133,8 @@ export function startMotion(): void {
   // Hasta que termina la entrada, la opacidad de la portada la maneja la animación.
   for (const [node] of depth) node?.style.removeProperty('opacity');
 
+  jumpWipe();
+
   if (!finePointer) return;
 
   // ─── Haz del proyector que sigue al mouse ───
@@ -189,4 +192,57 @@ export function startMotion(): void {
     });
     btn.addEventListener('pointerleave', () => (btn.style.translate = ''));
   }
+}
+
+/**
+ * Saltos del menú (2026-12-05). Recorrer toda la página con el desplazamiento suave hace que
+ * cada sección del camino dispare su entrada y se ve trabado. En su lugar: una cortina con
+ * líneas de pantalla baja (con el borde de luz rojo y azul), se salta al instante a la sección
+ * y la cortina sigue bajando para descubrirla. Para saltos cortos queda el desplazamiento suave.
+ */
+function jumpWipe(): void {
+  const wipe = el('jump-wipe');
+  const label = el('jump-label', wipe);
+  const edge = el('jump-edge');
+  const HEADER = 80; // igual que scroll-padding-top en style.css
+  let jumping = false;
+  const sweep = (duration: number, easing: string) =>
+    edge.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${innerHeight}px)` }], { duration, easing, fill: 'forwards' });
+
+  document.addEventListener('click', (e) => {
+    if (jumping || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+    const id = a?.getAttribute('href')?.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    if (!a || !target) return;
+    const top = Math.max(0, target.getBoundingClientRect().top + scrollY - HEADER);
+    if (Math.abs(top - scrollY) < innerHeight * 1.2) return; // cerca: basta el desplazamiento suave
+    e.preventDefault();
+    jumping = true;
+    label.textContent = a.textContent?.trim() ?? '';
+    wipe.classList.add('is-on');
+    edge.classList.add('is-on');
+    const IN = 'cubic-bezier(0.7, 0, 0.9, 0.4)';
+    const OUT = 'cubic-bezier(0.1, 0.6, 0.3, 1)';
+    sweep(260, IN);
+    wipe
+      .animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 260, easing: IN, fill: 'forwards' })
+      .finished.then(() => {
+        const root = document.documentElement;
+        root.style.scrollBehavior = 'auto';
+        scrollTo(0, top);
+        root.style.scrollBehavior = '';
+        history.pushState(null, '', `#${id}`);
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        sweep(380, OUT);
+        return wipe.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(100% 0 0 0)' }], { duration: 380, delay: 60, easing: OUT, fill: 'forwards' })
+          .finished;
+      })
+      .finally(() => {
+        wipe.classList.remove('is-on');
+        edge.classList.remove('is-on');
+        jumping = false;
+      });
+  });
 }

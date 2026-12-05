@@ -31,3 +31,26 @@ No se encontró la ficha de Wall War en la App Store de EE. UU. con la búsqueda
 5. **Modo proyector negro:** en partida el fondo ya es negro; el afiche de espera ilumina la pared a propósito (es el gancho). Mantenerlo así.
 6. **Distribución:** como Nug of War, publicar la APK y el exe en la página de descargas (D-018) y explicar el aviso de SmartScreen y "orígenes desconocidos" en Android.
 7. **Online y cosas físicas** están en su lista de pendientes: el modo online de pago de RASTER (D-018) va en la misma dirección.
+
+---
+
+# Más referencias (2026-12-05)
+
+## dfifty — "The Bubba Crook" (Instagram, 2026)
+- **Qué es:** mapping artístico sobre la esquina de un cuarto y sobre globos: cuadrículas de neón con íconos dibujados a mano, círculos de color sobre cada globo.
+- **Cómo lo hace:** After Effects + Photoshop, con un proyector láser Valerion en trípode. Ajusta cada cuadrícula arrastrando sus 4 esquinas (*Corner Pin*) mirando la pared en vivo; una cuadrícula por plano; máscaras negras alrededor de los globos.
+- **Qué nos enseña:**
+  - El proyector puede estar en cualquier ángulo: la homografía por plano lo compensa (lo que ya hace RASTER).
+  - Su contenido es video pre-renderizado: si algo se mueve, hay que volver a ajustar y exportar. RASTER lo hace en vivo, desde el celular, y se puede jugar encima.
+  - Falta en el trazado de RASTER la forma **círculo/óvalo** (globos, objetos redondos).
+  - Dibujos simples de líneas brillantes sobre negro se ven muy bien proyectados (confirma D-023).
+
+## Laser Dance (Thomas Van Bouwel, Meta Quest 3)
+- **Qué es:** juego de realidad mixta que convierte el cuarto en un circuito de láseres; analiza la forma del cuarto y calcula cada nivel para ese cuarto.
+- **Qué nos enseña:** es el mejor ejemplo de **generación de niveles a partir del espacio real** (en gafas). Su creador construyó herramientas para simular cuartos porque los niveles adaptativos fallan en distribuciones raras → RASTER necesita un **simulador de paredes**.
+- Fuente: https://roadtovr.com/designing-mixed-reality-apps-dynamic-spaces-laser-dance-case-study/
+
+## Valo Motion (ValoClimb, ValoJump)
+- **Qué es:** juegos proyectados en muros de escalar y trampolines, vendidos a parques con plan de servicio obligatorio.
+- **Qué nos enseña:** modelo de negocio probado para lugares (suscripción, sin personal, datos de uso para el dueño, video automático para redes, liga entre lugares).
+- Fuente: https://www.valomotion.com/llms.txt

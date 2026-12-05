@@ -564,3 +564,48 @@
     letter-spacing: normal;
   }
 }
+
+/* ─── Saltos del menú: cortina con barrido (motion.ts, jumpWipe) ─── */
+.jump-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgb(242 242 242 / 0.06) 2px 3px),
+    var(--raster-black);
+  clip-path: inset(0 0 100% 0);
+}
+
+.jump-wipe.is-on,
+.jump-edge.is-on {
+  visibility: visible;
+}
+
+.jump-label {
+  font: 900 clamp(40px, 8vw, 120px) / 1 var(--raster-font-display);
+  text-transform: uppercase;
+  color: var(--raster-white);
+  text-shadow:
+    -4px 0 var(--raster-red),
+    4px 0 var(--raster-blue);
+}
+
+.jump-edge {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 96;
+  height: 2px;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--raster-white);
+  box-shadow:
+    0 0 24px 6px rgb(255 255 255 / 0.6),
+    0 -6px 30px 2px rgb(255 45 85 / 0.6),
+    0 6px 30px 2px rgb(46 107 255 / 0.6);
+}

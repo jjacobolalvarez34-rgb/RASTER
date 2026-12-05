@@ -161,8 +161,10 @@ Todo sale de `docs/marca/`. No inventar colores ni fuentes.
   - ícono de app;
   - versiones animadas: encendido, glitch e intro.
 - **Videos listos:**
-  - `docs/marca/intro/raster-intro-logo.mp4` (1920×1080, 60 fps, 5,6 s);
-  - `raster-intro-icono.mp4`.
+  - `docs/marca/intro/raster-intro-logo.mp4` (1920×1080, 60 fps, 5,6 s, **con sonido**);
+  - `raster-intro-logo-vertical.mp4` (1080×1920, para reels e historias);
+  - `raster-intro-icono.mp4` (1920×1080), `raster-intro-icono-vertical.mp4` (1080×1920) y `raster-intro-icono-cuadrado.mp4` (1080×1080, para publicaciones), todos con sonido.
+  - La música de RASTER la hace el dueño: no usar otra encima de la intro.
 - **Imagen para compartir:** `apps/landing/public/compartir.png`.
 - **Estilo aprobado por el dueño:** "muro de LED", un fondo negro con puntos de luz en trama, barrido de líneas como una pantalla y separación rojo/azul en los bordes del logo (efecto RGB/glitch). **No usar estética synthwave** (soles, cuadrículas moradas en perspectiva, palmeras).
 - Manual completo: `docs/marca/manual.md`.
