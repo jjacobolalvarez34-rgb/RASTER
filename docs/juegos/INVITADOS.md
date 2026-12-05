@@ -66,7 +66,7 @@ Probado (2026-12-03) en producción: el operador lo lanza, se abre en la pared s
 
 **Disparadores y letras (2026-12-04, commit ffa5d56 de la rama):** efectos al estilo del editor de Geometry Dash 2.2 (color, alfa, pulso, rotación, cámara, mover, temblor, área y letra), armados solos por sección (verso, coro, puente, final) y también escribibles por canción. Las letras cambian de estructura y de efecto según la sección (coro grande y plano, puente en escalera y en ola, final con glitch); todo es solo dibujo y no cambia cómo se juega. Tecla T: línea de tiempo de los disparadores mientras se juega. Detalle en el `RASTER.md` de la rama.
 
-**Incluido en RASTER (2026-12-03), con permiso del autor**, en `apps/screen/public/invitados/pulso/`. Para actualizarlo: en la rama `raster` de ballmusic, `npm run build`, y copiar `public/*` a esa carpeta.
+**En la tienda de RASTER desde la versión 0.2 (D-032), con permiso del autor.** Del 2026-12-03 al 2026-12-04 venía incluido; ahora se baja desde la tarjeta "Tienda" del catálogo. La fuente está en `store/juegos/pulso/`. Para actualizarlo: en la rama `raster` de ballmusic, `npm run build`; copiar `public/*` a `store/juegos/pulso/`; subir la versión en `store/juegos/pulso/tienda.json`; `pnpm tienda`; y subir lo que queda en `dist/tienda/` a la versión `juegos` de GitHub (reemplazando `catalogo.json`).
 
 Notas:
 - Es de una persona: en un bar sirve como "reto" por turnos.

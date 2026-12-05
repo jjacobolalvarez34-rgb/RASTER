@@ -26,8 +26,8 @@ android {
         applicationId = "com.mamutherd.raster"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
         ndk {
             // 64 bits (celulares y proyectores nuevos), 32 bits (muchos proyectores y TV box), emulador.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

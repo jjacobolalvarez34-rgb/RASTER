@@ -225,7 +225,8 @@ function showGuest(guest: RoomSnapshot['guest']): void {
   if (guest?.id === guestNow?.id) return;
   guestNow = guest;
   guestFrame.hidden = !guest;
-  if (guest) guestFrame.src = `/invitados/${guest.id}/${guest.entry}`;
+  // Los bajados de la tienda (D-032) los sirve el servidor en /juegos/; los que vienen con RASTER, /invitados/.
+  if (guest) guestFrame.src = `/${guest.source === 'tienda' ? 'juegos' : 'invitados'}/${guest.id}/${guest.entry}`;
   else guestFrame.removeAttribute('src');
 }
 
@@ -404,6 +405,10 @@ const sim = new ProjectionSim({
 
 function connect(): void {
   const socket: Socket<ServerToClientEvents, ClientToServerEvents> = (socketRef = io(SERVER_URL, { transports: ['websocket'] }));
+
+  // Tienda de juegos (D-032).
+  socket.on('store:progress', (p) => modes.storeProgress(p));
+  socket.on('guests:update', (list) => modes.setGuests(list));
 
   socket.on('calibration:state', (state) => {
     const wasEditing = !!output?.editing;

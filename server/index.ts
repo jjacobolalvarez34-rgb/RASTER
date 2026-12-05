@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { renderUnicodeCompact } from 'uqr';
 import { Server, type Socket } from 'socket.io';
 import {
@@ -19,6 +19,7 @@ import {
   type GuestGame,
   type OperatorState,
   type ServerToClientEvents,
+  type StoreProgress,
 } from '@raster/shared';
 import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
@@ -41,6 +42,7 @@ import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { loadGuests } from './guests/catalog.ts';
+import { GameStore } from './store/store.ts';
 import {
   cancelTournament,
   createTournament,
@@ -88,6 +90,8 @@ const debug = process.env.RASTER_DEBUG === '1';
 
 const startedAt = Date.now();
 const httpServer = createServer((req, res) => {
+  // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
+  if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
   if (PROD && req.url !== '/salud' && serveStatic(mounts, req, res)) return;
   // /salud: memoria y conexiones, para la prueba larga (pnpm test:soak) y para revisar en un bar.
   if (req.url === '/salud') {
@@ -133,8 +137,36 @@ const operatorKey = loadOperatorKey();
 const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
 /** Juegos invitados (D-016), leídos al arrancar desde la carpeta pública de la pantalla. */
-const guests = loadGuests(PROD ? join(PUBLIC_DIR, 'screen', 'invitados') : join(HERE, '..', 'apps', 'screen', 'public', 'invitados'));
+/** Juegos que vienen con RASTER (D-016). */
+const builtinGuests = loadGuests(PROD ? join(PUBLIC_DIR, 'screen', 'invitados') : join(HERE, '..', 'apps', 'screen', 'public', 'invitados'));
+
+/**
+ * Tienda de juegos (D-032): los juegos bajados quedan en los datos de RASTER (juegos/<id>/).
+ * El catálogo se baja de la versión "juegos" de GitHub; en desarrollo, del que arma `pnpm tienda`.
+ */
+const STORE_URL =
+  process.env.RASTER_STORE_URL ??
+  (PROD
+    ? 'https://github.com/rastermamut-del/RASTER/releases/download/juegos/catalogo.json'
+    : pathToFileURL(join(HERE, '..', 'dist', 'tienda', 'catalogo.json')).href);
+const store = new GameStore(join(DATA_DIR, 'juegos'), STORE_URL);
+const storeMounts: StaticMount[] = [{ prefix: '/juegos/', dir: store.dir }];
+
+/** Todos los juegos invitados: los que vienen con RASTER y los bajados (si se repite, gana el bajado). */
+function allGuests(): typeof builtinGuests {
+  const bought = store.installed((msg) => console.warn(`Tienda: ${msg}`));
+  const ids = new Set(bought.map((g) => g.id));
+  return [...builtinGuests.filter((g) => !ids.has(g.id)), ...bought].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+let guests = allGuests();
 if (guests.length) console.log(`Juegos invitados: ${guests.map((g) => g.name).join(', ')}`);
+
+/** Se bajó o se quitó un juego: todos ven la lista nueva. */
+function refreshGuests(): void {
+  guests = allGuests();
+  io.to(SCREENS).emit('guests:update', guests);
+  // El panel del operador recibe la lista con su estado (4 veces por segundo).
+}
 /** Calibración del lugar (Etapa 3a). RASTER_VENUE elige el lugar; cada uno guarda la suya. */
 const calibration = new CalibrationStore(
   join(DATA_DIR, 'lugares'),
@@ -299,6 +331,42 @@ io.on('connection', (socket: RasterSocket) => {
     sendStatusAll(room);
     sendGame(room);
     sendTrazo(room);
+  });
+
+  // ─── Tienda de juegos (D-032): la pantalla o el panel del operador ───
+  const canShop = () => socket.data.role === 'screen' || socket.data.role === 'operator';
+  socket.on('store:list', (opts, ack) => {
+    if (typeof ack !== 'function' || !canShop()) return;
+    void store.list(opts?.refresh === true).then(ack);
+  });
+  socket.on('store:install', (id) => {
+    if (!canShop() || typeof id !== 'string') return;
+    const tell = (p: StoreProgress) => {
+      io.to(SCREENS).emit('store:progress', p);
+      io.to(OPERATORS).emit('store:progress', p);
+    };
+    store
+      .install(id, tell)
+      .then((g) => {
+        console.log(`Tienda: instalado ${g.name} (${store.versionOf(id)})`);
+        refreshGuests();
+      })
+      .catch((err: Error) => console.warn(`Tienda: no se pudo instalar ${id}: ${err.message}`));
+  });
+  socket.on('store:remove', (id) => {
+    if (!canShop() || typeof id !== 'string') return;
+    // No se quita un juego que se está jugando.
+    if (registry.rooms().some((r) => r.guest?.game.id === id)) {
+      socket.emit('store:progress', { id, state: 'error', pct: 0, error: 'Se está jugando: vuelve a la sala primero' });
+      return;
+    }
+    void store.remove(id).then((ok) => {
+      if (!ok) return;
+      console.log(`Tienda: quitado ${id}`);
+      io.to(SCREENS).emit('store:progress', { id, state: 'quitado', pct: 0 });
+      io.to(OPERATORS).emit('store:progress', { id, state: 'quitado', pct: 0 });
+      refreshGuests();
+    });
   });
 
   socket.on('screen:guest', (id) => {

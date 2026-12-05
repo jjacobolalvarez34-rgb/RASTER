@@ -24,6 +24,7 @@ export default defineConfig({
     channel: 'chrome',
     headless: true,
   },
+  globalSetup: './tests/e2e/setup.ts',
   webServer: {
     command: 'node scripts/dev-e2e.mjs',
     url: 'http://localhost:5174',

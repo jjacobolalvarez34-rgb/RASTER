@@ -1573,3 +1573,34 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Versión 0.2: la tienda de juegos (D-032), con PULSO pasando a la tienda.
 - **Pendiente del usuario:** las pruebas con proyector de la Etapa 3: 3a (pared en ángulo), 3b (caja), 3c (objeto curvo: ver "Cómo probarla" en el ROADMAP), y peligro y rebote en TRAZO.
+
+## 2026-12-04 — Versión 0.2: tienda de juegos (PULSO pasa a la tienda)
+**Etapa:** 6 (app RASTER ONE), por trabajo de corrido mientras la Etapa 3 espera el proyector
+**Qué se hizo:**
+- **Tienda de juegos (D-032).** El dueño decidió: los juegos se guardan en los datos de RASTER; el catálogo sale de GitHub; PULSO pasa a la tienda.
+  - Servidor: `server/store/store.ts` (catálogo, bajar, revisar huella y paquete, instalar de una vez, quitar) y `server/store/zip.ts` (leer y escribir .zip sin dependencias). Sirve los juegos bajados en `/juegos/<id>/`; avisa a pantallas y paneles cuando cambia la lista. No deja quitar un juego que se está jugando.
+  - Pantalla: tarjeta "Tienda" al final del catálogo, con Descargar, Bajando N %, Actualizar, Jugar y Quitar (pide confirmar). Se maneja con mando, teclado o mouse. Sin internet lo dice y deja jugar lo ya bajado.
+  - `pnpm tienda` arma `dist/tienda/` (catálogo y un .zip por juego) desde `store/juegos/<id>/`.
+  - PULSO se movió de `apps/screen/public/invitados/pulso/` a `store/juegos/pulso/` (versión 1.0.0).
+  - Instalador de Windows: "Instalar en limpio" (y desinstalar borrando datos) pregunta aparte si borrar los juegos bajados.
+- Versión **0.2.0** (escritorio y Android, versionCode 3).
+- D-032, INVITADOS.md, ROADMAP y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde. Pruebas de la tienda (8) en verde.
+- `pnpm test` completo dio 6 fallos mientras corría la e2e a la vez (bots y determinismo de Estela, tienda): por tiempo; solas pasan (22 de 22). Se repite al final.
+- e2e nueva "tienda (D-032)": bajar PULSO con el mouse, quitarlo (con confirmación), bajarlo y jugarlo con el teclado desde `/juegos/pulso/`, y no dejar quitarlo mientras se juega. En verde.
+- e2e que usan PULSO (modos, pausa con mando, gestos) ahora lo bajan primero de la tienda local (`tests/e2e/setup.ts` corre `pnpm tienda`). En verde.
+- Suite e2e completa: 22 en verde y 6 con fallos de tiempo (4 controles, operador, modos de Estela, torneo, calibración, caras). Todas abren pantalla, panel y celulares a la vez, con la CPU al 67-87 % por otros programas. La de 4 controles falla igual con el código del último commit (sin la tienda, guardando los cambios aparte), así que es la carga del equipo, no la tienda. **Repetirlas con el computador libre:** `npx playwright test -g "4 controles|operador: juega|modos de Estela|torneo|calibración: arrastrar|caras"`.
+**Problemas o cosas raras:**
+- La máquina estaba muy cargada (CPU al 87 %): quedaron vivos dos demonios de Gradle de la APK y una vista previa de la landing. Se cerraron. Con eso "modos de Estela desde el panel" volvió a pasar; antes fallaba porque el celular no alcanzaba a entrar.
+**Decisiones tomadas:**
+- D-032: tienda de juegos; los juegos viven en `datos/juegos/<id>/`; el catálogo es la versión `juegos` de GitHub; PULSO pasa a la tienda.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Compilar y probar el .exe y las APK 0.2.0 (si no quedaron hechos en esta sesión).
+- Tienda en el panel del operador (opcional).
+- **Pendiente del usuario:**
+  1. En GitHub, crear la versión con etiqueta `juegos` y subirle `dist/tienda/catalogo.json` y `dist/tienda/pulso-1.0.0.zip`.
+  2. Publicar la versión 0.2.0 con el .exe y las APK.
+  3. Probar la tienda en el programa instalado y en Android.
+  4. Las pruebas con proyector de la Etapa 3.
+- Idea del dueño anotada: Steam / Steam Deck. Se puede probar ya el .exe en un Steam Deck como "juego que no es de Steam" (Proton), conectado al proyector. Publicar en la tienda de Steam va después del producto mínimo.

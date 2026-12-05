@@ -103,6 +103,7 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - [hecho] Núcleo de producción: `pnpm build` deja todo en `dist/raster/` (servidor en un archivo + pantalla + control), un solo puerto. `pnpm start` lo corre con Node 18 o más nuevo.
 - [hecho] Computador (Windows): app de escritorio (`apps/desktop`, Electron). Arranca el servidor adentro y abre la pantalla a pantalla completa; con proyector como segundo monitor, la pantalla va al proyector y el panel del operador queda en la laptop. Ejecutables en `dist/desktop/` (portable e instalador).
 - [construida, falta probar en un aparato] Android (proyector Android, Android TV, TV box, o celular conectado a un televisor): app Kotlin (`apps/android`) que corre el mismo servidor con nodejs-mobile y muestra la pantalla; con televisor conectado, la pared sale allá y el celular queda como panel. APK en `dist/android/`.
+- [hecho] Tienda de juegos (versión 0.2, D-032): la tarjeta "Tienda" del catálogo baja juegos de GitHub a los datos de RASTER; después se juegan sin internet. PULSO pasó a la tienda.
 - [pendiente] Versión web (nube) para jugar sin instalar nada.
 - Segundo y tercer juego. (TRAZO, el segundo, hecho el 2026-12-04: `docs/juegos/TRAZO.md`.)
 

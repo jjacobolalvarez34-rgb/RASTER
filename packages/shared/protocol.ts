@@ -44,7 +44,7 @@ export interface RoomSnapshot {
   /** Torneo en curso en la sala (null si no hay). */
   tournament: TournamentView | null;
   /** Juego invitado en pantalla (solo en modo 'invitado'). */
-  guest: { id: string; entry: string; name: string; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean } | null;
+  guest: { id: string; entry: string; name: string; source?: GuestGame['source']; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean } | null;
 }
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────
@@ -101,6 +101,12 @@ export interface ClientToServerEvents {
    * pantalla, que sabe dónde quedó el campo en la pared; el servidor decide los choques.
    */
   'screen:obstacles': (list: EstelaObstacle[]) => void;
+  /** Tienda de juegos (D-032): el catálogo con lo instalado (pantalla u operador). */
+  'store:list': (opts: { refresh?: boolean }, ack: (res: StoreList) => void) => void;
+  /** Bajar (o actualizar) un juego de la tienda. El progreso llega con `store:progress`. */
+  'store:install': (id: string) => void;
+  /** Quitar un juego bajado. */
+  'store:remove': (id: string) => void;
   /** Modo consola (D-019): la pantalla lanza un juego invitado del catálogo. */
   'screen:guest': (id: string) => void;
   /** El panel del operador entra con su clave. */
@@ -144,6 +150,10 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+  /** Tienda (D-032): cómo va una descarga. */
+  'store:progress': (p: StoreProgress) => void;
+  /** Cambió la lista de juegos (se bajó o se quitó uno). */
+  'guests:update': (guests: GuestGame[]) => void;
   /** Estado de la sala, a la pantalla. */
   'room:snapshot': (snapshot: RoomSnapshot) => void;
   /** Otra pestaña tomó este jugador; este control debe dejar de mandar. */
@@ -442,6 +452,47 @@ export interface CalibrationFace {
   corners: NormQuad;
 }
 
+// ─── Tienda de juegos (D-032) ───────────────────────────────────────────────
+
+/** Un juego del catálogo de la tienda (catalogo.json). */
+export interface StoreGame {
+  id: string;
+  name: string;
+  author?: string;
+  version: string;
+  description: string;
+  /** Ej. "1 jugador", "1 a 4 jugadores". */
+  players: string;
+  /** Tamaño del paquete en bytes. */
+  size: number;
+  /** Huella SHA-256 del paquete (se revisa antes de instalar). */
+  sha256: string;
+  /** Nombre del .zip, al lado del catálogo. */
+  file: string;
+}
+
+/** Un juego de la tienda con la versión instalada (null si no está). */
+export interface StoreItem extends StoreGame {
+  installed: string | null;
+}
+
+export interface StoreList {
+  games: StoreItem[];
+  /** Lo que ya está bajado (también sin internet). */
+  installed: { id: string; name: string; version: string }[];
+  /** Sin internet o el catálogo no se pudo leer: los juegos bajados funcionan igual. */
+  error?: string;
+  offline?: boolean;
+}
+
+/** Cómo va una descarga. */
+export interface StoreProgress {
+  id: string;
+  state: 'bajando' | 'instalando' | 'listo' | 'error' | 'quitado';
+  pct: number;
+  error?: string;
+}
+
 // ─── Juegos invitados (D-016) ───────────────────────────────────────────────
 
 /** Un botón del celular y la tecla que aprieta dentro del juego. */
@@ -457,6 +508,8 @@ export interface GuestButton {
 /** raster.json de un juego invitado (apps/screen/public/invitados/<id>/raster.json). */
 export interface GuestGame {
   id: string;
+  /** "tienda": bajado de la tienda (se sirve en /juegos/<id>/); si no, viene con RASTER (/invitados/<id>/). */
+  source?: 'tienda';
   name: string;
   author?: string;
   /** Archivo que abre el juego, relativo a su carpeta (normalmente index.html). */

@@ -1,11 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { SCREEN_PORT } from '@raster/shared';
+import { SCREEN_PORT, SERVER_PORT } from '@raster/shared';
 
 export default defineConfig({
   // .env.local vive en la raíz del repositorio (datos públicos de Supabase para la cuenta, D-027).
   envDir: fileURLToPath(new URL('../..', import.meta.url)),
   // host: true para que se pueda abrir desde otro equipo de la red (ej. un TV con navegador).
-  server: { host: true, port: SCREEN_PORT, strictPort: true },
+  // /juegos/: los juegos bajados de la tienda (D-032) los sirve el servidor; mismo origen que la pantalla.
+  server: { host: true, port: SCREEN_PORT, strictPort: true, proxy: { '/juegos/': `http://localhost:${SERVER_PORT}` } },
   preview: { host: true, port: SCREEN_PORT, strictPort: true },
 });

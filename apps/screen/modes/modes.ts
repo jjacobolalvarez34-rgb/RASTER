@@ -29,10 +29,12 @@ import type {
   RoomMode,
   RoomSnapshot,
   ServerToClientEvents,
+  StoreProgress,
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { Pads, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
+import { StoreView } from './store.ts';
 
 export type AppMode = 'inicio' | 'consola' | 'fiesta';
 type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -75,6 +77,15 @@ const ESTELA: CatalogItem = {
   players: '1 a 6 jugadores',
   blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera. Solo: contra bots.',
   min: 1,
+};
+
+/** Tarjeta de la tienda (D-032): al final del catálogo. */
+const TIENDA: CatalogItem = {
+  id: 'tienda',
+  name: 'Tienda',
+  players: 'Más juegos',
+  blurb: 'Baja juegos nuevos. Después se juegan sin internet.',
+  min: 0,
 };
 
 const TRAZO: CatalogItem = {
@@ -148,6 +159,8 @@ export class Modes {
   private readonly pause: PauseMenu;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
   private readonly montajePick: PauseMenu;
+  /** Tienda de juegos (D-032). */
+  private readonly store: StoreView;
   /** TRAZO se juega sin los objetos del montaje ("Pared vacía"); "otra partida" repite lo mismo. */
   private trazoEmpty = false;
   /** La partida está en pausa porque la pausó este menú (al calibrar, vuelve el menú al terminar). */
@@ -222,6 +235,23 @@ export class Modes {
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
 
     this.pause = new PauseMenu(document.body, (id) => this.pickPause(id));
+    this.store = new StoreView(document.body, {
+      list: (refresh) =>
+        new Promise((resolve) => {
+          const sock = this.opts.socket();
+          if (!sock) return resolve(null);
+          sock.timeout(20_000).emit('store:list', { refresh }, (err, res) => resolve(err ? null : res));
+        }),
+      install: (id) => this.opts.socket()?.emit('store:install', id),
+      remove: (id) => this.opts.socket()?.emit('store:remove', id),
+      play: (id) => {
+        this.store.close();
+        const i = this.catalog().findIndex((c) => c.id === id);
+        if (i < 0) return;
+        this.selectGame(i);
+        this.launch(i);
+      },
+    });
     this.montajePick = new PauseMenu(document.body, (id) => this.pickMontaje(id), {
       title: '¿Sobre qué montaje?',
       help: 'Cruz o flechas: elegir · A o Enter: jugar · B o Esc: volver',
@@ -389,7 +419,22 @@ export class Modes {
         author: g.author,
         min: 0, // en consola se juega con el teclado, el mouse o un mando, directo en el juego
       })),
+      TIENDA,
     ];
+  }
+
+  /** Avance de una descarga de la tienda. */
+  storeProgress(p: StoreProgress): void {
+    this.store.onProgress(p);
+  }
+
+  /** Se bajó o se quitó un juego: el catálogo cambia. */
+  setGuests(guests: GuestGame[]): void {
+    const selected = this.catalog()[this.gameSel]?.id;
+    this.guests = guests;
+    this.renderGames();
+    const i = this.catalog().findIndex((c) => c.id === selected);
+    if (i >= 0) this.selectGame(i);
   }
 
   private renderGames(): void {
@@ -422,6 +467,10 @@ export class Modes {
     if (!item) return;
     if (!sock) {
       this.toast('Reconectando con el servidor… intenta otra vez en un momento');
+      return;
+    }
+    if (item.id === 'tienda') {
+      void this.store.open();
       return;
     }
     if (this.connectedCount() < item.min) {
@@ -632,6 +681,15 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.store.isOpen) {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.store.move(-1);
+      else if (button === 'down' || button === 'right') this.store.move(1);
+      else if (button === 'a' || button === 'start') this.store.accept();
+      else if (button === 'y' || button === 'x') this.store.removeSelected();
+      else if (button === 'b' || button === 'select') this.store.close();
+      return;
+    }
     if (this.montajePick.isOpen) {
       if (!pressed) return;
       if (button === 'up' || button === 'left') this.montajePick.move(-1);
@@ -708,6 +766,16 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.store.isOpen) {
+      if (!pressed) return;
+      e.preventDefault();
+      if (action === 'up' || action === 'left') this.store.move(-1);
+      else if (action === 'down' || action === 'right') this.store.move(1);
+      else if (action === 'a') this.store.accept();
+      else if (e.code === 'Delete' || e.code === 'KeyY') this.store.removeSelected();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.store.close();
+      return;
+    }
     if (this.montajePick.isOpen) {
       if (!pressed) return;
       e.preventDefault();

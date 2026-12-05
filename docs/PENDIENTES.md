@@ -66,9 +66,12 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] Probarlo en el equipo real.
 - [Claude] Segundo y tercer juego (ideas: carrera de relevos, trivia rápida, "pinta la pared" por equipos).
 - [Decidir] **Idea del dueño: RISCO** (2026-12-04), plataformas de precisión en pixel art (dash, doble salto, agarrarse a la pared con cansancio) donde el mapa se arma con lo que hay donde apunta el proyector, se guarda y después se comparte en la comunidad. Diseño en `docs/juegos/RISCO.md` (movimiento, estilos y colores, riesgos y fases). Va después del producto mínimo; antes hay que medir la latencia con celulares reales.
-- [Claude] **"Elige el montaje" al abrir un juego de volumen** (pedido del dueño, 2026-12-04): TRAZO y RISCO preguntan qué montaje usar (los guardados, "Pared vacía" o "Armar uno nuevo"); si hay uno solo, no pregunta. Detalle en `docs/juegos/RISCO.md`.
+- ~~[Claude] "Elige el montaje" al abrir un juego de volumen.~~ Hecho para TRAZO (ver Etapa 3); RISCO lo usará igual.
 - [Decidir] **Idea del dueño: comunidad de PULSO** (2026-12-04). Que cada quien haga sus niveles con la música que quiera, con un editor de niveles con disparadores (cambios de color, cámara, velocidad y efectos al golpe de la música), y un apartado de la comunidad para compartirlos y jugar los de otros. Va con las cuentas (D-027) y Supabase (niveles y puntajes en la nube). Antes de construirlo: (1) la música que sube la gente tiene derechos de autor: compartir el nivel sin el audio (cada quien pone su copia de la canción) o con música libre evita el problema; (2) moderar lo que se sube; (3) es trabajo de PULSO (repositorio ballmusic) y va después del producto mínimo.
-- [Dueño] Sumar PULSO como juego invitado (pedir al amigo la carpeta del juego y su permiso; guía en `docs/juegos/INVITADOS.md`).
+- ~~[Dueño] Sumar PULSO como juego invitado.~~ Hecho; desde la 0.2 está en la tienda (D-032).
+- [Dueño] **Publicar la tienda:** en GitHub, crear una versión con la etiqueta `juegos` (título "Juegos de la tienda") y subirle los archivos de `dist/tienda/` (`catalogo.json` y `pulso-1.0.0.zip`). Sin eso, la tienda del programa instalado dice "No se pudo leer el catálogo". Cada vez que cambie un juego: `pnpm tienda` y reemplazar los archivos.
+- [Equipo] [Dueño] Probar la tienda en el programa instalado y en Android: abrir "Tienda", bajar PULSO, jugarlo sin internet, quitarlo. E instalar en limpio diciendo "No" a borrar los juegos: PULSO debe seguir ahí.
+- [Claude] Tienda en el panel del operador (hoy se maneja desde la pantalla; el panel ya lanza los juegos bajados).
 
 ## Etapa 7 — Mapping 3D (no empezada)
 - [Claude] Cargar el modelo 3D del objeto (glTF), cámara virtual del proyector, calibración con ≥ 6 puntos (DLT/PnP), render con Three.js.
@@ -79,6 +82,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Claude] Editor para que bares, marcas y artistas armen sus artes sin programar: subir logos/imágenes/video, elegir plantilla de efecto, ajustar parámetros, vista previa, programar horario.
 
 ## Producto y marca
+- [Decidir] **Idea del dueño: Steam** (2026-12-04, para después). (1) Steam Deck como caja de RASTER: salida al proyector por USB-C, wifi para los celulares y mando incluido; se prueba gratis con el .exe como "juego que no es de Steam" (Proton), y si falla se saca versión para Linux. (2) Publicar en la tienda de Steam: 100 USD por app, Steam se queda el 30 %, revisión de Valve; tiene sentido con varios juegos propios pulidos. Va después del producto mínimo.
 - [x] **Landing nueva** (2026-12-04): `apps/landing`, muro de LED vivo, secciones que se proyectan al bajar, página de descargas, lista para publicar (ver `apps/landing/LEEME.md`). La vieja en `docs/producto/landing/` queda como referencia.
 - [Dueño] Dominio y contacto real para "Quiero una demo" (`VITE_SITE_URL` y `VITE_CONTACT_URL` en `apps/landing/.env`).
 - [Claude] **Modo online (versión paga, D-018):** cuentas, suscripción, récords y lugares en la nube, catálogo descargable, jugar fuera de la red local. Con Supabase para cuentas y datos; la partida sigue en el servidor de RASTER.

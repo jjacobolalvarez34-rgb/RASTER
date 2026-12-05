@@ -207,6 +207,7 @@ export function snapshot(room: Room, now: number): RoomSnapshot {
           id: room.guest.game.id,
           entry: room.guest.game.entry,
           name: room.guest.game.name,
+          ...(room.guest.game.source ? { source: room.guest.game.source } : {}),
           buttons: room.guest.game.buttons,
           ...(room.guest.game.pad ? { pad: room.guest.game.pad } : {}),
           ...(room.guest.game.padEvents ? { padEvents: true } : {}),

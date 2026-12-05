@@ -50,6 +50,36 @@ async function openScreen(browser: Browser): Promise<{ page: Page; code: string 
   return { page, code };
 }
 
+/** ¿Está PULSO bajado? Se pregunta por el socket de una pantalla abierta. */
+function pulsoInstalled(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        type Ack = (err: unknown, res: { installed: { id: string }[] }) => void;
+        type Sock = { timeout(ms: number): { emit(ev: string, v: unknown, ack: Ack): void } };
+        const sock = (window as unknown as { __rasterSocket: () => Sock | null }).__rasterSocket();
+        if (!sock) return resolve(false);
+        sock.timeout(10_000).emit('store:list', { refresh: false }, (err, res) => resolve(!err && res.installed.some((g) => g.id === 'pulso')));
+      }),
+  );
+}
+
+/** Emite un evento por el socket de la pantalla. */
+function screenEmit(page: Page, ev: string, value: unknown): Promise<void> {
+  return page.evaluate(
+    ([e, v]) => (window as unknown as { __rasterSocket: () => { emit(ev: string, v: unknown): void } }).__rasterSocket().emit(e as string, v),
+    [ev, value],
+  );
+}
+
+/** PULSO ya no viene incluido (D-032): las pruebas que lo usan lo bajan de la tienda local. */
+async function ensurePulso(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+  if (await pulsoInstalled(page)) return;
+  await screenEmit(page, 'store:install', 'pulso');
+  await expect.poll(() => pulsoInstalled(page), { timeout: 20_000 }).toBe(true);
+}
+
 async function openController(browser: Browser, code: string, name: string): Promise<Page> {
   const ctx = await newCtx(browser, PHONE);
   const page = await ctx.newPage();
@@ -904,6 +934,66 @@ test('panel del operador (D-029): montajes y objetos desde el celular', async ({
   await expect(overlay).toBeHidden();
 });
 
+test('tienda (D-032): bajar PULSO, jugarlo desde los datos de RASTER y quitarlo', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  const games = page.getByTestId('console-games');
+  await expect(games).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+  // Se empieza sin PULSO: ya no viene con RASTER.
+  if (await pulsoInstalled(page)) {
+    await screenEmit(page, 'store:remove', 'pulso');
+    await expect.poll(() => pulsoInstalled(page)).toBe(false);
+  }
+  await expect(games).not.toContainText('PULSO');
+
+  // La tarjeta "Tienda" va al final del catálogo y abre la lista.
+  await expect(games.locator('li').last()).toContainText('Tienda');
+  await games.locator('li', { hasText: 'Tienda' }).click();
+  const store = page.getByTestId('store');
+  await expect(store).toBeVisible();
+  await expect(page.getByTestId('store-item-pulso')).toContainText('PULSO');
+  await expect(page.getByTestId('store-item-pulso')).toContainText('de feps345');
+  const main = page.getByTestId('store-main-pulso');
+  await expect(main).toHaveText(/Descargar · \d+ KB/);
+
+  // Mouse: bajar. Al terminar dice "Jugar" y PULSO aparece en el catálogo.
+  await main.click();
+  await expect(main).toHaveText('Jugar', { timeout: 20_000 });
+  await expect(games).toContainText('PULSO');
+
+  // Quitar pide confirmar; después vuelve a "Descargar" y sale del catálogo.
+  const remove = page.getByTestId('store-remove-pulso');
+  await remove.click();
+  await expect(remove).toHaveText('¿Quitar? otra vez');
+  await remove.click();
+  await expect(main).toHaveText(/Descargar/);
+  await expect(games).not.toContainText('PULSO');
+
+  // Teclado: Enter baja y Enter otra vez juega. El juego sale de /juegos/ (los datos de RASTER).
+  await page.keyboard.press('Enter');
+  await expect(main).toHaveText('Jugar', { timeout: 20_000 });
+  await page.keyboard.press('Enter');
+  await expect(store).toBeHidden();
+  const guest = page.locator('#guest');
+  await expect(guest).toBeVisible();
+  await expect(guest).toHaveAttribute('src', /\/juegos\/pulso\/index\.html/);
+  await expect.poll(() => guest.evaluate((el) => !!(el as HTMLIFrameElement).contentDocument?.getElementById('scene')), { timeout: 30_000 }).toBe(true);
+
+  // Mientras se juega no se puede quitar.
+  const errors: string[] = [];
+  await page.exposeFunction('__storeErr', (e: string) => errors.push(e));
+  await page.evaluate(() => {
+    const sock = (window as unknown as { __rasterSocket: () => { on(ev: string, fn: (p: { state: string; error?: string }) => void): void } }).__rasterSocket();
+    sock.on('store:progress', (p) => p.state === 'error' && (window as unknown as { __storeErr: (e: string) => void }).__storeErr(p.error ?? ''));
+  });
+  await screenEmit(page, 'store:remove', 'pulso');
+  await expect.poll(() => errors).toEqual([expect.stringContaining('Se está jugando')]);
+  expect(await pulsoInstalled(page)).toBe(true);
+});
+
 test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado', async ({ browser }) => {
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
@@ -926,6 +1016,8 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await page.goto(SCREEN);
   await expect(page.getByTestId('home')).toBeVisible();
   await expect(page.getByTestId('room-code')).toBeHidden();
+
+  await ensurePulso(page);
 
   // Teclado: Enter sobre "Jugar" abre el catálogo.
   await page.keyboard.press('Enter');
@@ -1007,7 +1099,7 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   };
   await page.goto(`${SCREEN}/?modo=consola`);
   await expect(page.getByTestId('console')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  await ensurePulso(page);
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
   await expect(page.getByTestId('console-players')).toContainText('Xbox');
   const paused = () => page.evaluate(() => (window as unknown as { __raster: { estela: { paused: boolean } | null } }).__raster.estela?.paused ?? null);
@@ -1038,7 +1130,7 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   await expect(page.locator('#guest')).toBeVisible();
   const frame = page.frameLocator('#guest');
   await frame.locator('body').waitFor();
-  const guest = page.frames().find((f) => f.url().includes('/invitados/pulso/'))!;
+  const guest = page.frames().find((f) => f.url().includes('/juegos/pulso/'))!;
   await guest.evaluate(() => {
     const w = window as unknown as { __got: string[] };
     w.__got = [];
@@ -1221,6 +1313,7 @@ test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es
   await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
   if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
   const pad = await openController(browser, code, 'Mesa 1');
+  await ensurePulso(screen);
 
   await op.getByRole('button', { name: 'Jugar PULSO' }).click();
   await expect(pad.getByTestId('gesture')).toBeVisible({ timeout: 15_000 });

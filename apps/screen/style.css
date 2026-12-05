@@ -2449,3 +2449,140 @@ html.sim-far body {
   border: 2px solid var(--raster-magenta);
   border-radius: 50%;
 }
+
+/* ─── Tienda de juegos (D-032) ─── */
+.store {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 14px;
+  padding: 56px max(64px, 6vw) 40px;
+  background: rgb(0 0 0 / 0.94);
+  animation: account-in 200ms steps(5) both;
+}
+
+.store[hidden] {
+  display: none;
+}
+
+.store-kicker {
+  margin: 0;
+  font: 700 14px var(--raster-font-mono);
+  letter-spacing: 0.2em;
+  color: var(--raster-red);
+}
+
+.store-title {
+  margin: 4px 0 0;
+  font: 900 64px/1 var(--raster-font-display);
+  color: var(--raster-white);
+}
+
+.store-status {
+  margin: 0;
+  font: 16px var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+
+.store-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  overflow: auto;
+}
+
+.store-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  align-items: center;
+  padding: 18px 22px;
+  border: 2px solid var(--raster-line);
+  background: var(--raster-surface);
+  overflow: hidden;
+}
+
+.store-item.is-sel {
+  border-color: var(--raster-red);
+  box-shadow: inset 6px 0 0 var(--raster-red);
+}
+
+.store-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.store-name {
+  font: 800 30px/1.1 var(--raster-font-display);
+  color: var(--raster-white);
+}
+
+.store-meta {
+  font: 14px var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+
+.store-desc {
+  font: 16px/1.4 var(--raster-font-mono);
+  color: var(--raster-white);
+  opacity: 0.8;
+}
+
+.store-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.store-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--raster-line);
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font: 700 16px var(--raster-font-mono);
+  cursor: pointer;
+}
+
+.store-item.is-new .store-main,
+.store-item.is-update .store-main {
+  border-color: var(--raster-green);
+  color: var(--raster-green);
+}
+
+.store-item.is-installed .store-main {
+  border-color: var(--raster-white);
+  background: var(--raster-white);
+  color: var(--raster-black);
+}
+
+.store-item.is-busy .store-main {
+  border-color: var(--raster-amber);
+  color: var(--raster-amber);
+}
+
+.store-remove {
+  color: var(--raster-gray);
+}
+
+.store-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: var(--p, 0%);
+  background: var(--raster-amber);
+  transition: width 0.2s linear;
+}
+
+.store-help {
+  margin: 0;
+  font: 14px var(--raster-font-mono);
+  color: var(--raster-gray);
+}
