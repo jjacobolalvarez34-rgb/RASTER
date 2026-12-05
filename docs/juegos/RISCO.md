@@ -54,7 +54,11 @@ Valores de arranque, en píxeles de la resolución interna (480×270, ver "Estil
 ## Al abrir un juego de volumen: "Elige el montaje"
 Pedido del dueño (2026-12-04), para RISCO, TRAZO y todo juego que use superficies y objetos: antes de empezar sale en la pared una lista con los montajes guardados ("Montaje 1", "Bar La Esquina", etc.), más **"Pared vacía"** (sin objetos) y **"Armar uno nuevo"** (abre el editor). Se elige con el mando, el teclado o desde el panel del operador. Si solo hay uno, se usa ese sin preguntar. En RISCO, después del montaje se elige el mapa (o "Mapa nuevo").
 
-## Dirección de arte: propuesta del 2026-12-05 (por decidir con el dueño)
+## Dirección de arte (decidida el 2026-12-05: D-040 y D-041)
+
+**Decidido:** 640×360 y ampliable (en una pared más grande cabe más mundo; el bloque mide lo mismo en cm). Los 4 estilos le gustaron al dueño. Personaje: lienzo de **32×32**, cuerpo de unos 14-16 × 22-24 px, 4 a 6 colores más el visor. Lo dibuja el dueño.
+
+### Propuesta original
 El dueño ve 480×270 bajito y se imagina algo como Celeste o Rain World. Dato: Celeste se dibuja a 320×180; lo que da el aire de Rain World no es la resolución sino las capas de fondo con niebla, la luz y las paletas por zona. Propuesta:
 - **Resolución 640×360**, ampliada ×3 a 1920×1080 (sigue siendo pixel nítido). Bloques de 16×16; el personaje, alrededor de 1 bloque de ancho por 1,5 de alto (el tamaño final sale del boceto del dueño).
 - **Fondo con profundidad:** cielo con **tramado** (como el muro de LED de la marca), dos o tres capas de siluetas con niebla (más lejos, más niebla), haces de luz diagonales tramados y brillo alrededor del fuego, los cristales y los fragmentos.
@@ -70,7 +74,10 @@ En vez de dibujar cada cosa fija, el mundo se arma con **fichas**: piezas que se
   - **enredaderas**: cuelgan de los bloques con aire debajo y se mecen;
   - **pasto y flores**: sobre los bloques, se mecen;
   - **partículas** según el estilo: polvo, brasas, luciérnagas o lluvia.
-- **Siguientes:** cascada, niebla baja, hongos que brillan, cadenas, raíces, letreros de neón y cristales de roca.
+- **Ya en la maqueta (segunda versión):** lava, ácido, **cuadros de agua para nadar o de lava que quema**, **portales**, ventanas, cadenas, raíces, estalactitas, hongos que brillan, cristales de roca, faroles, cascada y niebla baja. Todas cambiables desde la maqueta.
+- **Anotadas para después** (pedido del dueño, para no quedarse solo en el arte):
+  - **bordes de los bloques como ficha:** borde de fuego, borde futurista (líneas de luz), borde de hielo, de musgo, de metal oxidado...;
+  - letreros de neón y cables con chispas.
 - **Fichas que se juegan** (no solo decoran): el agua frena, la lava mata, la enredadera se puede trepar, la flor que rebota. Esas reglas las pone el juego, no la ficha.
 - **Cómo se une con lo procedural:** el generador primero decide la forma del nivel (por dónde se pasa, D-034) y después **viste** el mapa con fichas según sus reglas y el estilo. Un **tema** (D-035) es una paleta más su juego de fichas. Las fichas de la comunidad son datos (hojas de sprites y parámetros), nunca código; el fuego y el agua son motores de RASTER que se ajustan con parámetros.
 

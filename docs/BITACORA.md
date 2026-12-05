@@ -1674,3 +1674,32 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   3. Boceto del personaje en `.tmp/shots/`.
   4. La música de la intro.
   5. Publicar la tienda (versión `juegos`) y la 0.2.0, que siguen pendientes. Las intros con sonido entran en la próxima compilación del .exe y las APK.
+
+## 2026-12-05 — RISCO: 640×360 ampliable, fichas cambiables y cuadros de agua o lava
+**Etapa:** 6 (RISCO, antes de R1)
+**Qué se hizo:**
+- El dueño eligió **640×360**, que sea **ampliable**. Regla: el bloque mide lo mismo en la pared; en una superficie más grande o con varios proyectores cabe más mundo; con 4K se ve igual de nítido (D-040).
+- Personaje: lienzo de **32×32**, cuerpo de unos 14-16 × 22-24 px. Lo dibuja el dueño.
+- **Maqueta v2** (`.tmp/risco/maqueta.html`): todo el arte son **fichas cambiables** por tipo de lugar (D-041), cada una elegible desde un menú:
+  - huecos: agua, lava, ácido o vacío;
+  - cuadros de la pared: agua para nadar (con el personaje nadando), lava, uno de cada, portal, ventana o solo el marco;
+  - debajo de los bloques: enredaderas, cadenas, raíces o estalactitas;
+  - encima: pasto y flores, hongos que brillan o cristales;
+  - luces: fogatas o faroles;
+  - bordes: cascada;
+  - ambiente: partículas y niebla baja;
+  - fondo con o sin niebla y luz.
+- Arreglos en la maqueta:
+  - las fichas de encima salían bajo el agua del pozo: ahora cada ficha sabe dónde no puede ir;
+  - en Neón las ventanas de los edificios salían en diagonal porque el azar con semilla no mezclaba la semilla: arreglado;
+  - sin haces de sol en la ciudad.
+- Anotado para después (pedido del dueño, para no quedarse solo en el arte): bordes de los bloques como ficha (fuego, futurista, hielo, musgo, metal), letreros de neón, cables con chispas.
+**Qué se probó y cómo salió:**
+- Capturas de los 4 estilos con distintas combinaciones de fichas, y de agua y lava juntas. Sin errores; entre 32 y 61 cuadros por segundo a 640×360 según las fichas prendidas (la maqueta dibuja píxel a píxel en el procesador; el juego usará PixiJS).
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- D-040 (640×360 ampliable) y D-041 (todo el arte son fichas cambiables).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- RISCO R1: movimiento en una sala de prueba (correr, salto, doble salto, dash, agarre con cansancio, ayudas invisibles), con pruebas de lógica.
+- **Pendiente del usuario:** el personaje en 32×32 en `.tmp/shots/`; "Sync fork" para la landing.

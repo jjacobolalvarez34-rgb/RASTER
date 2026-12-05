@@ -320,3 +320,21 @@ El panel del operador sigue con su editor táctil de esquinas y caras, que va so
 ## D-039 — La caja RASTER ONE se justifica con la cámara
 **Fecha:** 2026-12-05
 **Decisión:** el diferencial de una consola propia sería **calibrar y armar el nivel solo con una cámara**. No se diseña hardware hasta que eso funcione bien en software (Etapa 9). Complementa D-017. Los intentos de hardware para el hogar sin esa "magia" fracasaron (Lightform, Sony Xperia Touch).
+
+## D-040 — RISCO a 640×360, ampliable: en una pared más grande cabe más mundo
+**Fecha:** 2026-12-05
+**Decisión:** el dueño eligió **640×360** como base (bloques de 16×16, ampliado ×3 a 1080p). La regla para que sea ampliable: **un bloque mide siempre lo mismo en la pared** (en cm, con la escala del mapa del espacio, D-033). En una superficie más grande, o con varios proyectores, no se agrandan los bloques: **cabe más mundo** (más bloques, más fichas, más caminos). Con un proyector 4K cada píxel del juego se dibuja con más píxeles reales (×6) y se ve igual de nítido. El personaje se dibuja una vez en un lienzo de **32×32** (cuerpo de unos 14-16 × 22-24 px) y sirve en cualquier pared.
+**Por qué:** Celeste se dibuja a 320×180 y se ve bien porque es pixel nítido; lo que el dueño busca de Rain World es la profundidad (capas, niebla, luz), no más píxeles. 640×360 da el detalle para las fichas sin perder el pixel.
+
+## D-041 — Todo el arte de RISCO son fichas cambiables
+**Fecha:** 2026-12-05
+**Decisión:** el mundo no se dibuja fijo: cada tipo de lugar se llena con una **ficha** que se puede cambiar por otra (idea del dueño). Lugares y fichas de la primera maqueta (`.tmp/risco/maqueta.html`):
+- huecos del piso: agua, lava, ácido o vacío;
+- **cuadros de la pared** (los cuadros reales trazados en el montaje): **agua para meterse a nadar** o **lava que quema** (o uno de cada), **portal** entre dos cuadros, ventana a otro cielo o solo el marco (idea del dueño);
+- debajo de los bloques: enredaderas, cadenas, raíces o estalactitas;
+- encima de los bloques: pasto y flores, hongos que brillan o cristales de roca;
+- luces: fogatas o faroles;
+- bordes de las repisas: cascada;
+- ambiente: partículas del estilo y niebla baja;
+- fondo: con niebla y haces de luz, o limpio.
+Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo el agua) y su forma sale de la semilla. Las que cambian el juego (nadar, portal, lava, ácido) tienen reglas que pone RISCO, no la ficha. Amplía D-035 (un tema = paleta + fichas).
