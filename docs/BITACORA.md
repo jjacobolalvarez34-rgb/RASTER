@@ -1806,3 +1806,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   1. Jugar la sala: `pnpm dev` y abrir `http://localhost:5173/maquetas/risco-sala.html`. Mejor con mando. Decir qué se siente lento, flotante o difícil; ese es el cierre de R1.
   2. Más adelante: cómo se personaliza el color del personaje.
   3. "Sync fork" para la landing.
+
+## 2026-12-05 — RISCO en pausa; faltan los sprites de daño y muerte
+**Etapa:** 6 (RISCO) → se vuelve al plan original
+**Qué se hizo:**
+- El dueño pidió pausar RISCO y dejar anotado que faltan los sprites de **recibir daño** y **morir**. Quedó en `docs/juegos/RISCO.md` y en el ROADMAP.
+- Se levantó `pnpm dev`. No arrancaba porque seguía vivo un Vite de la pantalla que se había usado para las capturas; se cerró ese proceso.
+**Qué se probó y cómo salió:**
+- Pantalla (5173) y control (5174) responden.
+**Problemas o cosas raras:**
+- Al detener una tarea de fondo con `npx vite`, el proceso de Node puede quedar vivo y ocupar el puerto. Revisar con `netstat -ano` y cerrarlo con `taskkill`.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Plan original: Etapa 3d (mapa del espacio, D-033).
+- RISCO, al retomarlo: sprites de daño y muerte, y que el dueño juegue la sala (cierre de R1).

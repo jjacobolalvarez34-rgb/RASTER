@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **Ahora (2026-12-05): RISCO fase 1 (movimiento)**; después la 3d (mapa del espacio), que necesita el generador de RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **RISCO en pausa (2026-12-05, pedido del dueño):** R1 construida, falta que el dueño la juegue; faltan los sprites de daño y muerte. **Se vuelve al plan original:** la 3d (mapa del espacio), que necesita el generador de RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Las etapas son los pasos técnicos; las **fases del camino** (las metas del negocio) están en `docs/VISION.md`, con una tabla de qué etapas corresponden a cada fase.
 
@@ -116,7 +116,7 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - Segundo y tercer juego. (TRAZO, el segundo, hecho el 2026-12-04: `docs/juegos/TRAZO.md`.)
 - **RISCO** (tercer juego, aprobado el 2026-12-05: `docs/juegos/RISCO.md`), por fases:
   - R1 [construida, falta el visto bueno del dueño] Movimiento en una sala de prueba, con teclado o mando (`/maquetas/risco-sala.html`). Cierre: el dueño dice que se siente bien.
-  - R2 Personaje y arte desde el boceto del dueño: sprites, animaciones, 4 estilos y fondo en capas. (Personaje con sus 7 animaciones aprobado el 2026-12-05; faltan los estilos y el fondo.)
+  - R2 Personaje y arte desde el boceto del dueño: sprites, animaciones, 4 estilos y fondo en capas. (Personaje con sus 7 animaciones aprobado el 2026-12-05; faltan los sprites de recibir daño y morir, los estilos y el fondo.)
   - R3 Generador desde el mapa del espacio (D-034, necesita la 3d), con simulador de paredes; "Elige el montaje".
   - R4 Editor de mapa, guardar, "Probar".
   - R5 Varios jugadores, celular como control, latencia medida con celulares reales.

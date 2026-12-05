@@ -108,6 +108,7 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
 - Los ojos son el visor del dash: verdes con dash, grises sin dash. Llevan un píxel oscuro al lado para que se lean sobre cualquier color de cuerpo.
 - Animaciones: quieto (respira y parpadea), estirarse (mira arriba), correr (onda de babosa: estira y encoge), dash (se hace bolita), salto (anticipación, despegue, cima, caída, aterrizaje), pared (agarre y cansancio) y nadar.
 - Se genera con código: `node scripts/risco-personaje.mjs` deja las hojas en `apps/screen/public/risco/` (con `--preview`, también una hoja ampliada y un GIF en `.tmp/risco/`). El cuerpo son formas fundidas, así que un cambio de proporción vale para todos los cuadros.
+- **Faltan sprites** (anotado por el dueño el 2026-12-05): **recibir daño** y **morir**.
 - Colores: por ahora blanco y azul. El dueño quiere que cada jugador lo personalice; eso se habla después (el rojo choca con los peligros y el verde con el visor).
 
 ## Controles
