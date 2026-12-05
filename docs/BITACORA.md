@@ -1845,3 +1845,25 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - El mapa no se guarda aparte: se calcula desde el montaje (un solo dato guardado, sin migraciones). Las coordenadas siguen siendo las de la ventana (0–1); los cm salen de enderezar la pared con sus medidas.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - 3d, parte 2, en el editor: clase de cada objeto, forma círculo u óvalo, pared o mesa en las caras, y medidas (a mano o con una hoja A4).
+
+## 2026-12-05 — Etapa 3d, parte 2: el mapa del espacio en el editor de calibración
+**Etapa:** 3d (mapa del espacio, D-033), construida
+**Qué se hizo:**
+- Editor de calibración (`apps/screen/calibration/editor.ts`):
+  - herramienta **+ Óvalo (E)**: se arrastra la caja y queda un óvalo de 24 puntos guardado como forma libre (todos los juegos ya la entienden), con clase "globo";
+  - en cada objeto, **"Es"**: cuadro, repisa, mesa, pantalla, puerta, ventana, globo, planta, mueble u otro. Viene adivinado por el nombre;
+  - en cada cara extra, **"Esta superficie es"**: de pie (pared, frente) o acostada (mesa, tapa, piso);
+  - en la pared, **medidas en cm** (ancho × alto) a mano, o **Medir con hoja A4**: se traza una hoja A4 pegada en la pared, llamada "Hoja A4", y se calcula la pared. Sirve con la hoja parada o acostada y con la pared en perspectiva;
+  - "Quitar medidas".
+- `packages/shared/spacemap.ts`: `ellipsePoints()` y `scaleFromPaper()`, con pruebas.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 254 en verde. `pnpm lint`: limpio.
+- Prueba en navegador con la pantalla real: crear un globo con + Óvalo, ver "Es: Globo", escribir 400 × 225 y ver "Medida a mano: 4 m × 2,3 m". Se salió sin guardar, así que la calibración del dueño no cambió. Capturas en `.tmp/mapa-*.png`.
+- e2e de calibración: 7 de 7. La del editor esperaba 6 herramientas en el menú circular del mando y ahora son 7; se actualizó.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- El óvalo se guarda como forma libre de 24 puntos y no como una forma nueva, para no tocar los juegos que ya leen los objetos.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 4: RASTER VISUAL v0, escenas que reaccionan al sonido.
+- **Pendiente del usuario:** prueba de cierre de la 3d con una pared real (pasos en el ROADMAP).

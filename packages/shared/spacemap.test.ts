@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CalibrationLayout, CalibrationObject, NormQuad } from './protocol.ts';
-import { faceOrientation, isValidScale, objectClass, objectSizeCm, sharedEdges, spaceMapFromLayout, toWallCm, type SpaceSurface } from './spacemap.ts';
+import { applyHomography, homography, rectQuad } from './geometry/homography.ts';
+import { ellipsePoints, faceOrientation, isValidScale, objectClass, objectSizeCm, scaleFromPaper, sharedEdges, spaceMapFromLayout, toWallCm, type SpaceSurface } from './spacemap.ts';
 
 const rect = (x1: number, y1: number, x2: number, y2: number): NormQuad => [
   { x: x1, y: y1 },
@@ -110,5 +111,44 @@ describe('mapa del espacio (3d, D-033)', () => {
     expect(isValidScale({ anchoCm: 5, altoCm: 250, fuente: 'medida' })).toBe(false);
     expect(isValidScale({ anchoCm: 400, altoCm: 250 })).toBe(false);
     expect(isValidScale(null)).toBe(false);
+  });
+});
+
+describe('óvalos y hoja A4 en el trazado (3d)', () => {
+  it('el óvalo queda dentro de su caja y la toca en los cuatro lados', () => {
+    const pts = ellipsePoints({ x1: 0.2, y1: 0.1, x2: 0.4, y2: 0.5 }, 24);
+    expect(pts).toHaveLength(24);
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    expect(Math.min(...xs)).toBeCloseTo(0.2, 5);
+    expect(Math.max(...xs)).toBeCloseTo(0.4, 5);
+    expect(Math.min(...ys)).toBeCloseTo(0.1, 5);
+    expect(Math.max(...ys)).toBeCloseTo(0.5, 5);
+  });
+
+  // Pared de 400 × 225 cm que llena una ventana de 16:9: 1 unidad de x = 400 cm, 1 de y = 225 cm.
+  const WALL_FULL = rect(0, 0, 1, 1);
+  it('hoja A4 parada: mide la pared', () => {
+    const paper = rect(0.5, 0.5, 0.5 + 21 / 400, 0.5 + 29.7 / 225);
+    expect(scaleFromPaper(WALL_FULL, paper, 16 / 9)).toEqual({ anchoCm: 400, altoCm: 225, fuente: 'a4' });
+  });
+
+  it('hoja A4 acostada: también', () => {
+    const paper = rect(0.3, 0.3, 0.3 + 29.7 / 400, 0.3 + 21 / 225);
+    expect(scaleFromPaper(WALL_FULL, paper, 16 / 9)).toEqual({ anchoCm: 400, altoCm: 225, fuente: 'a4' });
+  });
+
+  it('con la pared en perspectiva, se acerca a la medida real (±10 %)', () => {
+    // Pared inclinada: se arma la hoja en coordenadas de la pared y se lleva a la imagen.
+    const wall: NormQuad = [{ x: 0.1, y: 0.05 }, { x: 0.92, y: 0.12 }, { x: 0.88, y: 0.95 }, { x: 0.06, y: 0.9 }];
+    const toImage = homography(rectQuad(400, 225), wall)!;
+    const paper = rect(150, 80, 171, 109.7).map((p) => applyHomography(toImage, p));
+    const s = scaleFromPaper(wall, paper, 16 / 9)!;
+    expect(Math.abs(s.anchoCm - 400) / 400).toBeLessThan(0.1);
+    expect(Math.abs(s.altoCm - 225) / 225).toBeLessThan(0.1);
+  });
+
+  it('una hoja que no es de 4 puntos o es un punto no da medidas', () => {
+    expect(scaleFromPaper(WALL_FULL, rect(0.5, 0.5, 0.6, 0.6).slice(0, 3), 16 / 9)).toBeNull();
+    expect(scaleFromPaper(WALL_FULL, rect(0.5, 0.5, 0.5, 0.5), 16 / 9)).toBeNull();
   });
 });

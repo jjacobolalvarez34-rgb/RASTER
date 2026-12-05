@@ -224,3 +224,47 @@ export function isValidScale(value: unknown): value is SpaceScale {
   const ok = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 10 && n <= 5000;
   return ok(s.anchoCm) && ok(s.altoCm) && (s.fuente === 'medida' || s.fuente === 'a4');
 }
+
+// ---- Óvalos y hoja A4 (trazado) ----
+
+/** Óvalo dentro de una caja, como polígono de n puntos (así lo entienden todos los juegos como forma libre). */
+export function ellipsePoints(box: { x1: number; y1: number; x2: number; y2: number }, n = 24): Point[] {
+  const cx = (box.x1 + box.x2) / 2, cy = (box.y1 + box.y2) / 2, rx = Math.abs(box.x2 - box.x1) / 2, ry = Math.abs(box.y2 - box.y1) / 2;
+  return Array.from({ length: n }, (_, i) => {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+  });
+}
+
+/** Hoja A4 (cm). */
+export const A4 = { corto: 21, largo: 29.7 } as const;
+
+/**
+ * Medidas de la pared a partir de una hoja A4 pegada en ella y trazada como rectángulo.
+ * Se endereza la pared; la hoja ocupa una fracción de su ancho y de su alto, y como la hoja mide
+ * 21 × 29,7 cm, sale cuánto mide la pared. La hoja puede estar parada o acostada: se elige la
+ * lectura cuya proporción se parece más a la de la pared en la imagen (`aspect` = ancho/alto de
+ * la ventana en píxeles, para pasar de coordenadas 0–1 a proporciones reales).
+ */
+export function scaleFromPaper(wall: NormQuad, paper: readonly Point[], aspect: number): SpaceScale | null {
+  if (paper.length !== 4) return null;
+  const m = homography(wall as Quad, rectQuad(1, 1));
+  if (!m) return null;
+  const p = paper.map((q) => applyHomography(m, q));
+  const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+  // Lados de la hoja en fracciones de la pared: arriba y abajo (ancho), izquierda y derecha (alto).
+  const w = (dist(p[0]!, p[1]!) + dist(p[3]!, p[2]!)) / 2;
+  const h = (dist(p[0]!, p[3]!) + dist(p[1]!, p[2]!)) / 2;
+  if (!(w > 0.005 && h > 0.005)) return null;
+  // Proporción de la pared en la imagen (aproximada: la perspectiva de la pared es leve).
+  const wallW = ((dist(wall[0], wall[1]) + dist(wall[3], wall[2])) / 2) * aspect;
+  const wallH = (dist(wall[0], wall[3]) + dist(wall[1], wall[2])) / 2;
+  const seen = wallW / wallH;
+  const options = [
+    { anchoCm: A4.corto / w, altoCm: A4.largo / h }, // parada
+    { anchoCm: A4.largo / w, altoCm: A4.corto / h }, // acostada
+  ];
+  const best = options.reduce((a, b) => (Math.abs(Math.log(a.anchoCm / a.altoCm / seen)) <= Math.abs(Math.log(b.anchoCm / b.altoCm / seen)) ? a : b));
+  const scale: SpaceScale = { anchoCm: Math.round(best.anchoCm), altoCm: Math.round(best.altoCm), fuente: 'a4' };
+  return isValidScale(scale) ? scale : null;
+}

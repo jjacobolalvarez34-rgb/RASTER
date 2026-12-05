@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **RISCO en pausa (2026-12-05, pedido del dueño):** R1 construida, falta que el dueño la juegue; faltan los sprites de daño y muerte. **Se vuelve al plan original:** la 3d (mapa del espacio), que necesita el generador de RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **RISCO en pausa (2026-12-05, pedido del dueño):** R1 construida, falta que el dueño la juegue; faltan los sprites de daño y muerte. **Se volvió al plan original:** la 3d (construida el 2026-12-05, falta su prueba con pared real); ahora la Etapa 4 (RASTER VISUAL v0). El generador de RISCO (R3), que usa el mapa del espacio, espera a que se retome RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Las etapas son los pasos técnicos; las **fases del camino** (las metas del negocio) están en `docs/VISION.md`, con una tabla de qué etapas corresponden a cada fase.
 
@@ -78,7 +78,19 @@ Mientras no haya proyector, 3a, 3b y 3c se construyen y prueban **sobre una foto
 
 **Prueba de cierre:** proyectar sobre un objeto curvo (un globo grande o una columna) y que un patrón de cuadrícula se vea continuo.
 
-### 3d — Mapa del espacio (no empezada; D-033)
+### 3d — Mapa del espacio (construida el 2026-12-05; falta la prueba con una pared real; D-033)
+**Cómo probarla (usuario):**
+1. Pegar una hoja A4 en la pared.
+2. **C** para calibrar.
+3. Acomodar la pared.
+4. Trazar la hoja con **+ Objeto (O)** y llamarla "Hoja A4".
+5. Elegir la pared y apretar **Medir con hoja A4**, o escribir el ancho y el alto en cm.
+6. Trazar una repisa y un cuadro con **+ Objeto**, y un globo con **+ Óvalo (E)**.
+7. Agregar una **+ Pantalla** para la mesa, pegar sus esquinas al borde de abajo de la pared y elegir "Acostada (mesa…)".
+8. En cada objeto, revisar "Es" (se adivina por el nombre).
+9. Comparar con un metro: el ancho de la repisa y del cuadro deben dar ±10 %.
+
+La lógica está en `packages/shared/spacemap.ts`; el montaje guarda `clase`, `orientacion` y `escala`.
 - Formato común: superficies, bordes compartidos, orientación (pared o mesa), objetos con clase (cuadro, repisa, mesa, pantalla, puerta, ventana, globo, planta, mueble, otro) y escala en cm.
 - El montaje de hoy se convierte a ese formato (sin perder lo guardado).
 - Forma **círculo/óvalo** al trazar (globos y objetos redondos).

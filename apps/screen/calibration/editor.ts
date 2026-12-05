@@ -2,8 +2,9 @@
 //
 // Tres tipos de cosas en un montaje:
 //   - Pantallas: la pared y las caras (4 esquinas cada una). Ahí se dibuja.
-//   - Objetos: lo real que hay en la pared (repisas, cuadros…), como rectángulo o forma libre,
-//     con un papel para los juegos (plataforma, muro, peligro, rebote, decorativo). D-023.
+//   - Objetos: lo real que hay en la pared (repisas, cuadros…), como rectángulo, óvalo o forma
+//     libre, con un papel para los juegos (plataforma, muro, peligro, rebote, decorativo, D-023)
+//     y qué son (cuadro, repisa, globo…: el mapa del espacio, D-033).
 //   - Tapar: zonas en negro (un televisor, una ventana).
 //
 // Como en los editores de hoy (Photoshop, Figma): barra de herramientas arriba, capas a la
@@ -20,21 +21,29 @@
 import {
   applyHomography,
   clampMeshPoint,
+  ellipsePoints,
+  faceOrientation,
   flatMesh,
   homography,
   isValidQuad,
   MESH_N,
   meshForward,
+  OBJECT_CLASS_NAME,
+  OBJECT_CLASSES,
+  objectClass,
   OBJECT_ROLE_NAME,
   rectQuad,
   OBJECT_ROLES,
+  scaleFromPaper,
   type CalibrationLayout,
   type CalibrationObject,
   type CalibrationState,
   type MontajeAction,
   type NormPoint,
   type NormQuad,
+  type ObjectClass,
   type ObjectRole,
+  type Orientation,
   type Point,
 } from '@raster/shared';
 import type { PadButton } from '../input/pads.ts';
@@ -60,6 +69,7 @@ const ICON: Record<string, string> = {
   pantalla: '<path d="M3 5l13-2 1 13-14 1z"/>',
   'objeto-rect': '<rect x="3" y="6" width="14" height="8" class="f"/>',
   'objeto-libre': '<path d="M4 15l2-9 7-3 4 7-5 6z" class="f"/>',
+  'objeto-ovalo': '<ellipse cx="10" cy="10" rx="7" ry="5.5" class="f"/>',
   'tapar-rect': '<rect x="3" y="5" width="14" height="10"/><path d="M3 11l6-6M7 15l10-10M13 15l4-4"/>',
   'tapar-libre': '<path d="M4 15l2-9 7-3 4 7-5 6z" stroke-dasharray="3 2"/>',
 };
@@ -70,13 +80,15 @@ interface Ref {
   kind: Kind;
   i: number;
 }
-type Tool = 'mover' | 'objeto-rect' | 'objeto-libre' | 'tapar-rect' | 'tapar-libre';
+type Tool = 'mover' | 'objeto-rect' | 'objeto-ovalo' | 'objeto-libre' | 'tapar-rect' | 'tapar-libre';
+type BoxTool = 'objeto-rect' | 'objeto-ovalo' | 'tapar-rect';
 type Mode = 'puntos' | 'transformar';
 
 const TOOLS: { id: Tool | 'pantalla'; label: string; key: string; title: string }[] = [
   { id: 'mover', label: 'Mover', key: 'V', title: 'Elegir y mover puntos o formas' },
   { id: 'pantalla', label: '+ Pantalla', key: 'N', title: 'Nueva cara: el frente o el costado de una caja, una barra…' },
   { id: 'objeto-rect', label: '+ Objeto', key: 'O', title: 'Objeto real (repisa, cuadro…) como rectángulo: arrastra' },
+  { id: 'objeto-ovalo', label: '+ Óvalo', key: 'E', title: 'Objeto redondo (globo, reloj, plato): arrastra la caja que lo rodea' },
   { id: 'objeto-libre', label: '+ Objeto libre', key: 'L', title: 'Objeto con forma libre: clic en cada punto, Enter lo cierra' },
   { id: 'tapar-rect', label: '+ Tapar', key: 'B', title: 'Zona en negro (televisor, ventana) como rectángulo: arrastra' },
   { id: 'tapar-libre', label: '+ Tapar libre', key: 'M', title: 'Zona en negro con forma libre: clic en cada punto, Enter la cierra' },
@@ -103,7 +115,7 @@ type Drag =
   | { type: 'move'; ref: Ref; from: Point; orig: Point[] }
   | { type: 'scale'; ref: Ref; handle: number; box: Box; orig: Point[] }
   | { type: 'rotate'; ref: Ref; center: Point; start: number; orig: Point[] }
-  | { type: 'rect'; tool: 'objeto-rect' | 'tapar-rect'; start: Point; now: Point };
+  | { type: 'rect'; tool: BoxTool; start: Point; now: Point };
 
 interface Box {
   x1: number;
@@ -239,7 +251,7 @@ export class CalibEditor {
   setState(state: CalibrationState): void {
     const wasEditing = !this.overlay.hidden;
     if (state.editing && !wasEditing) {
-      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null) };
+      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null), escala: clone(state.escala ?? null) };
       this.montajeAtStart = state.montaje;
       this.undoStack = [];
       this.redoStack = [];
@@ -261,7 +273,7 @@ export class CalibEditor {
     }
     this.overlay.hidden = !state.editing;
     if (!this.drag) {
-      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null };
+      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null, escala: state.escala ?? null };
       // Otro montaje elegido mientras se calibra: lo de antes ya no aplica a este.
       if (state.editing && wasEditing && state.montaje !== this.montajeAtStart) {
         this.montajeAtStart = state.montaje;
@@ -459,7 +471,7 @@ export class CalibEditor {
     this.commit();
   }
 
-  private addShape(kind: 'objeto' | 'tapar', shape: 'rect' | 'libre', pts: Point[]): void {
+  private addShape(kind: 'objeto' | 'tapar', shape: 'rect' | 'libre', pts: Point[], clase?: ObjectClass): void {
     const n = pts.map(this.norm);
     if (kind === 'tapar') {
       if (this.L.masks.length >= MAX_MASKS) return this.flash(`Máximo ${MAX_MASKS} zonas tapadas`);
@@ -470,7 +482,7 @@ export class CalibEditor {
       const ids = new Set(this.L.objects.map((o) => o.id));
       let k = this.L.objects.length + 1;
       while (ids.has(`o${k}`)) k++;
-      const obj: CalibrationObject = { id: `o${k}`, name: `Objeto ${k}`, role: 'plataforma', shape, points: n };
+      const obj: CalibrationObject = { id: `o${k}`, name: clase ? `${OBJECT_CLASS_NAME[clase]} ${k}` : `Objeto ${k}`, role: 'plataforma', shape, points: n, ...(clase ? { clase } : {}) };
       this.L.objects.push(obj);
       this.sel = { kind: 'objeto', i: this.L.objects.length - 1 };
     }
@@ -529,7 +541,7 @@ export class CalibEditor {
       this.render();
       return;
     }
-    if (this.tool === 'objeto-rect' || this.tool === 'tapar-rect') {
+    if (this.tool === 'objeto-rect' || this.tool === 'objeto-ovalo' || this.tool === 'tapar-rect') {
       this.drag = { type: 'rect', tool: this.tool, start: p, now: p };
       return;
     }
@@ -613,7 +625,7 @@ export class CalibEditor {
       d.now = p;
       const b = { x1: Math.min(d.start.x, p.x), y1: Math.min(d.start.y, p.y), x2: Math.max(d.start.x, p.x), y2: Math.max(d.start.y, p.y) };
       if (b.x2 - b.x1 < 12 || b.y2 - b.y1 < 12) {
-        this.flash('Arrastra para dibujar el rectángulo');
+        this.flash(d.tool === 'objeto-ovalo' ? 'Arrastra la caja que rodea el óvalo' : 'Arrastra para dibujar el rectángulo');
         this.render();
         return;
       }
@@ -623,7 +635,9 @@ export class CalibEditor {
         { x: b.x2, y: b.y2 },
         { x: b.x1, y: b.y2 },
       ];
-      this.addShape(d.tool === 'objeto-rect' ? 'objeto' : 'tapar', 'rect', pts);
+      // El óvalo se guarda como forma libre de 24 puntos: todos los juegos ya la entienden.
+      if (d.tool === 'objeto-ovalo') this.addShape('objeto', 'libre', ellipsePoints(b), 'globo');
+      else this.addShape(d.tool === 'objeto-rect' ? 'objeto' : 'tapar', 'rect', pts);
       return;
     }
     this.commit();
@@ -905,6 +919,11 @@ export class CalibEditor {
     if (act === 'mode') return this.toggleMode();
     if (act === 'reset') return this.resetSelected();
     if (act === 'mesh') return this.toggleMesh();
+    if (act === 'a4') return this.measureWithPaper();
+    if (act === 'unmeasure') {
+      this.L.escala = null;
+      return this.commit();
+    }
     if (t.closest('input, select')) return;
     const li = t.closest<HTMLElement>('[data-ref]');
     if (li) {
@@ -922,7 +941,33 @@ export class CalibEditor {
     else if (t.name === 'role' && this.sel.kind === 'objeto' && this.L.objects[this.sel.i]) {
       this.L.objects[this.sel.i]!.role = t.value as ObjectRole;
       this.commit();
+    } else if (t.name === 'clase' && this.sel.kind === 'objeto' && this.L.objects[this.sel.i]) {
+      this.L.objects[this.sel.i]!.clase = t.value as ObjectClass;
+      this.commit();
+    } else if (t.name === 'orientacion' && this.sel.kind === 'cara' && this.L.faces[this.sel.i]) {
+      this.L.faces[this.sel.i]!.orientacion = t.value as Orientation;
+      this.commit();
+    } else if (t.name === 'ancho' || t.name === 'alto') {
+      const box = t.closest('.ce-props');
+      const read = (name: string) => Number((box?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? '').replace(',', '.'));
+      const anchoCm = Math.round(read('ancho')), altoCm = Math.round(read('alto'));
+      if (anchoCm >= 10 && anchoCm <= 5000 && altoCm >= 10 && altoCm <= 5000) {
+        this.L.escala = { anchoCm, altoCm, fuente: 'medida' };
+        this.commit();
+      } else if (anchoCm && altoCm) this.flash('Medidas entre 10 cm y 50 m');
     }
+  }
+
+  /** Medidas de la pared con una hoja A4 pegada en ella y trazada como objeto rectángulo. */
+  private measureWithPaper(): void {
+    const paper = this.L.objects.find((o) => o.shape === 'rect' && /\ba4\b|hoja|papel/i.test(o.name));
+    if (!paper) return this.flash('Pega una hoja A4 en la pared, trázala con + Objeto (O) y llámala "Hoja A4"', 4500);
+    const wall = this.L.corners ?? rectQuad(1, 1);
+    const s = scaleFromPaper(wall, paper.points, this.vw() / this.vh());
+    if (!s) return this.flash('No se pudo medir con esa hoja: revisa que esté bien trazada');
+    this.L.escala = s;
+    this.commit();
+    this.flash(`La pared mide unos ${fmtCm(s.anchoCm)} × ${fmtCm(s.altoCm)}`, 3500);
   }
 
   private onLayersKey(e: KeyboardEvent): void {
@@ -1254,7 +1299,10 @@ export class CalibEditor {
     let extra = '';
     if (d?.type === 'rect') {
       const b = { x1: Math.min(d.start.x, d.now.x), y1: Math.min(d.start.y, d.now.y), x2: Math.max(d.start.x, d.now.x), y2: Math.max(d.start.y, d.now.y) };
-      extra = `<rect class="ce-draft${d.tool === 'tapar-rect' ? ' is-cover' : ''}" x="${b.x1}" y="${b.y1}" width="${b.x2 - b.x1}" height="${b.y2 - b.y1}"/>`;
+      extra =
+        d.tool === 'objeto-ovalo'
+          ? `<ellipse class="ce-draft" cx="${(b.x1 + b.x2) / 2}" cy="${(b.y1 + b.y2) / 2}" rx="${(b.x2 - b.x1) / 2}" ry="${(b.y2 - b.y1) / 2}"/>`
+          : `<rect class="ce-draft${d.tool === 'tapar-rect' ? ' is-cover' : ''}" x="${b.x1}" y="${b.y1}" width="${b.x2 - b.x1}" height="${b.y2 - b.y1}"/>`;
     } else if (this.draft) {
       const ps = hover ? [...this.draft, hover] : this.draft;
       extra = `<polyline class="ce-draft${this.tool === 'tapar-libre' ? ' is-cover' : ''}" points="${ps.map((p) => `${p.x},${p.y}`).join(' ')}"/>`;
@@ -1352,8 +1400,31 @@ export class CalibEditor {
     let props = '';
     if (sel.kind === 'objeto' && this.L.objects[sel.i]) {
       const o = this.L.objects[sel.i]!;
-      props = `<label class="ce-field">Para los juegos es
+      const clase = objectClass(o);
+      props = `<label class="ce-field">Es
+        <select name="clase" data-testid="calib-clase">${OBJECT_CLASSES.map((c) => `<option value="${c}"${c === clase ? ' selected' : ''}>${OBJECT_CLASS_NAME[c]}</option>`).join('')}</select></label>
+        <label class="ce-field">Para los juegos es
         <select name="role">${OBJECT_ROLES.map((r) => `<option value="${r}"${r === o.role ? ' selected' : ''}>${OBJECT_ROLE_NAME[r]}</option>`).join('')}</select></label>`;
+    } else if (sel.kind === 'cara' && this.L.faces[sel.i]) {
+      const or = faceOrientation(this.L.faces[sel.i]!);
+      props = `<label class="ce-field">Esta superficie es
+        <select name="orientacion" data-testid="calib-orientacion">
+          <option value="vertical"${or === 'vertical' ? ' selected' : ''}>De pie (pared, frente)</option>
+          <option value="horizontal"${or === 'horizontal' ? ' selected' : ''}>Acostada (mesa, tapa, piso)</option>
+        </select></label>`;
+    } else if (sel.kind === 'pared') {
+      const e = this.L.escala;
+      props = `<p class="ce-field">Medidas de la pared (cm)</p>
+        <div class="ce-row ce-measure">
+          <input name="ancho" inputmode="decimal" placeholder="Ancho" aria-label="Ancho en cm" data-testid="calib-ancho" value="${e ? e.anchoCm : ''}">
+          <span>×</span>
+          <input name="alto" inputmode="decimal" placeholder="Alto" aria-label="Alto en cm" data-testid="calib-alto" value="${e ? e.altoCm : ''}">
+        </div>
+        <div class="ce-row">
+          <button type="button" data-act="a4" class="ce-btn" title="Pega una hoja A4 en la pared y trázala como objeto llamado Hoja A4">Medir con hoja A4</button>
+          ${e ? '<button type="button" data-act="unmeasure" class="ce-btn">Quitar medidas</button>' : ''}
+        </div>
+        ${e ? `<p class="ce-note">${e.fuente === 'a4' ? 'Medida con la hoja A4' : 'Medida a mano'}: ${fmtCm(e.anchoCm)} × ${fmtCm(e.altoCm)}</p>` : ''}`;
     }
     const actions =
       sel.kind === 'pared'
@@ -1475,4 +1546,9 @@ function defaultFace(n: number): NormQuad {
     { x: x0 + 0.3, y: y0 + 0.4 },
     { x: x0, y: y0 + 0.4 },
   ];
+}
+
+/** 420 → "4,2 m"; 85 → "85 cm". */
+function fmtCm(cm: number): string {
+  return cm >= 100 ? `${(cm / 100).toFixed(cm % 100 ? 1 : 0).replace('.', ',')} m` : `${cm} cm`;
 }

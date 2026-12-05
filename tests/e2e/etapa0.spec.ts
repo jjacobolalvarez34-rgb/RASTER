@@ -799,7 +799,7 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await tapPad(3);
   const radial = screen.locator('.ce-radial');
   await expect(radial).toBeVisible();
-  await expect(radial.locator('.ce-radial-item')).toHaveCount(6);
+  await expect(radial.locator('.ce-radial-item')).toHaveCount(7);
   await expect(radial.locator('.ce-radial-item.is-on')).toContainText('Mover');
   await tapPad(13); // abajo: la herramienta de abajo del círculo
   await expect(radial.locator('.ce-radial-item.is-on')).toContainText('Objeto libre');

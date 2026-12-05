@@ -2223,6 +2223,28 @@ html.sim-far body {
   border-top: 1px solid var(--raster-line);
 }
 
+/* Medidas de la pared (mapa del espacio, D-033): ancho × alto en cm. */
+.ce-measure {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.ce-layers .ce-measure input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.ce-note {
+  margin: 0;
+  color: var(--raster-gray);
+  font-size: 12px;
+}
+
+p.ce-field {
+  margin: 0;
+}
+
 /* Ayuda: una sola línea abajo; los clics pasan a través. */
 .ce-hint {
   left: 50%;
