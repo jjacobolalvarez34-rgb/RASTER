@@ -1443,3 +1443,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   2. Con el proyector: C abre el editor. Ajustar las 4 esquinas, crear un montaje con nombre y trazar una repisa real con "+ Objeto" (papel Plataforma). Guardar con Enter y jugar TRAZO: se debe poder pisar la repisa.
   3. Repetir con el mando: la cruz mueve el cursor, A agarra, LT da precisión y Start guarda.
   4. PULSO con el mando: Start pausa, la cruz se mueve por el menú, A elige y B sigue.
+
+## 2026-12-04 — La "manchota" era una cara guardada; instalar en limpio corregido
+**Etapa:** producto mínimo
+**Qué se hizo:**
+- El dueño reinstaló y seguía el bloque negro sobre el inicio. Se miraron los datos del .exe instalado:
+  - Electron los guarda con el nombre del paquete, en `%APPDATA%\@raster\desktop` (no en `%APPDATA%\RASTER`, como suponía el instalador). Por eso "instalar en limpio" no habría borrado nada.
+  - El bloque no era una zona tapada: era una **cara** ("Cara 1") que quedó guardada. Las caras van en negro mientras no haya un juego de volumen, y Retroceso solo borra zonas tapadas. En el editor nuevo sale en la lista como "A · Cara 1" y se borra con Supr.
+- `apps/desktop/build/installer.nsh`: ahora usa `$PROFILE\AppData\Roaming\@raster`, sin cambiar `SetShellVarContext` (la instalación es para todos los usuarios, y ahí `$APPDATA` apunta a ProgramData).
+- A pedido del dueño, se desinstaló RASTER de su PC (`D:\RASTER`, para todos los usuarios) y se borraron `%APPDATA%\@raster` y `%LOCALAPPDATA%\@rasterdesktop-updater`. Quedó la carpeta `D:\RASTER` vacía: la revisión de seguridad no deja borrar carpetas en la raíz de un disco, así que la borra el dueño.
+- Instalador recompilado.
+**Qué se probó y cómo salió:**
+- El instalador compila con el archivo corregido y el texto con tildes queda bien (UTF-8 con BOM). La pregunta en sí no se probó en un PC con datos (el del dueño quedó limpio).
+**Problemas o cosas raras:**
+- Ninguno más.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- **Pendiente del usuario:** instalar el .exe nuevo en el PC del amigo (el proyector es su única pantalla, por un HDMI) y probar el editor: esquinas con el patrón (G), una repisa como objeto y TRAZO encima.
