@@ -66,6 +66,9 @@ document.querySelectorAll<HTMLAnchorElement>('[data-contact]').forEach((a) => {
 });
 
 // ─── Descargas (solo en /descargas/) ───
+// Si el sitio se compiló sin los instaladores (por ejemplo en Cloudflare), se descargan de la
+// versión publicada en GitHub. VITE_RELEASE_URL la cambia.
+const RELEASE_URL = (import.meta.env.VITE_RELEASE_URL ?? '').trim() || 'https://github.com/rastermamut-del/RASTER/releases/tag/0.1.0';
 const list = document.getElementById('downloads');
 if (list) {
   const icon = (p: 'windows' | 'android') =>
@@ -87,7 +90,7 @@ if (list) {
           <p>${d.detail}</p>
           <p class="dl-file">${d.file}${ready ? ` · ${d.mb.toLocaleString('es')} MB` : ''}</p>
         </div>
-        ${ready ? `<a class="btn btn-red" href="./archivos/${d.file}" download>Descargar</a>` : '<span class="btn" aria-disabled="true">Muy pronto</span>'}`;
+        ${ready ? `<a class="btn btn-red" href="./archivos/${d.file}" download>Descargar</a>` : `<a class="btn btn-red" href="${RELEASE_URL}" target="_blank" rel="noopener">Descargar</a>`}`;
       return li;
     }),
   );
