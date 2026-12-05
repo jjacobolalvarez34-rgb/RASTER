@@ -33,7 +33,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - ~~[Claude] Editor de superficies nuevo y montajes con nombre (pared, caras, objetos reales, tapar; mouse, dedo, teclado y mando).~~ Hecho (2026-12-04, D-029).
 - [Equipo] [Dueño] Probar el editor nuevo con el proyector: crear un montaje con nombre, trazar una repisa como objeto (plataforma) y jugar TRAZO encima; probarlo con mando (cruz para el cursor, A agarra, LT fino).
 - [Claude] Papeles "peligro" y "rebote" de los objetos en TRAZO; que Estela use los objetos (muros reales).
-- [Claude] Montajes y objetos en el panel del operador (hoy el panel edita esquinas y caras del montaje activo).
+- ~~[Claude] Montajes y objetos en el panel del operador.~~ Hecho (2026-12-04): elegir y crear montaje, papel de cada objeto, quitar objetos y zonas tapadas.
+- [Claude] Editor con dos pantallas (laptop + proyector): barra y lista solo en la laptop; en la pared, solo líneas y esquinas.
+- [Claude] Trazar objetos con el dedo desde el panel del operador (hoy se trazan en la pantalla).
 - [Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.
 

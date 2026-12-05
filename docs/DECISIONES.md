@@ -254,3 +254,14 @@ Se maneja con mouse, dedo, teclado o mando; el mando mueve un cursor propio: A a
 - un editor solo en el panel del celular (no se ve qué se toca en la pared).
 
 El panel del operador sigue con su editor táctil de esquinas y caras, que va sobre el mismo montaje activo.
+
+**Segunda parte (2026-12-04, lo que faltaba del plan):**
+- **Mira en vez de lupa:** dos líneas finas cruzan toda la pared por el punto que se mueve. En un proyector, una lupa agranda la imagen, no la pared real; la mira deja ver exacto dónde cae el punto contra el borde real.
+- Mientras se arrastra, la barra y la lista casi desaparecen.
+- Al elegir una superficie en la lista, parpadea en la pared.
+- "Salir sin guardar" pregunta si hay cambios ("¿Salir? Se pierden N cambios"); la segunda vez sale.
+- **Mando:** el stick mueve el cursor (más rápido mientras más se inclina; LT preciso, RT rápido). La cruz mueve el punto elegido de a 1 px, como las flechas (RT: de a 10). Y abre un menú circular con las 6 herramientas.
+- Íconos en las herramientas.
+- **Panel del operador:** elegir el montaje y crear uno nuevo; lista de objetos y zonas tapadas para cambiar el papel de cada objeto o quitarlo. Los objetos y lo tapado se ven en la miniatura de la pared. Trazar objetos sigue siendo en la pantalla.
+
+**Queda para después:** con dos pantallas (laptop y proyector), la barra y la lista solo en la laptop y en la pared solo las líneas.

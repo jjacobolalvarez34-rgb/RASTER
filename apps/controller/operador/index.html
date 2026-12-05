@@ -64,6 +64,13 @@
         <button type="button" class="btn btn-ghost" id="calib-edit" data-testid="op-calib-edit" aria-pressed="false">Calibrar</button>
         <button type="button" class="btn btn-ghost" id="calib-pattern" aria-pressed="false">Patrón de prueba</button>
       </div>
+      <div class="calib-montaje">
+        <label class="calib-montaje-field">Montaje
+          <select id="calib-montaje" data-testid="op-calib-montaje"></select>
+        </label>
+        <button type="button" class="btn btn-ghost" id="montaje-new">Nuevo</button>
+      </div>
+      <p class="help">Cada montaje guarda su pared, sus caras, sus objetos y lo tapado. Todos los juegos usan el elegido.</p>
       <p class="help" id="mask-status">Sin máscaras.</p>
       <button type="button" class="btn btn-ghost" id="mask-clear" hidden>Borrar máscaras</button>
       <button type="button" class="btn btn-ghost fx-toggle" id="fx-toggle" aria-pressed="true">Efectos retro: encendidos</button>
@@ -76,6 +83,9 @@
           <button type="button" class="btn btn-ghost" id="face-remove" hidden>Quitar esta cara</button>
         </div>
         <p class="help">Caras: el frente o el costado de una caja, una barra… Cada una con sus 4 esquinas. Los juegos de volumen (TRAZO) caminan por ellas; lo demás las deja en negro.</p>
+        <h3 class="calib-sub">Objetos y zonas tapadas</h3>
+        <ul class="calib-objects" id="calib-objects" data-testid="op-calib-objects"></ul>
+        <p class="help">Se trazan en la pantalla (Calibrar, después O o L para objetos, B o M para tapar). Aquí eliges qué es cada objeto para los juegos o lo quitas.</p>
         <div class="calib-pad" id="calib-pad" data-testid="op-calib-pad">
           <svg class="calib-shape" id="calib-shape" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><g id="calib-others"></g><polygon id="calib-poly" points=""/></svg>
         </div>

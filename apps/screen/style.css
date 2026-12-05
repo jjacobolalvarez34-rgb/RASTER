@@ -2274,3 +2274,143 @@ html.sim-far body {
 .ce-cursor[hidden] {
   display: none;
 }
+
+/* ─── Editor (D-029, segunda parte): íconos, mira, parpadeo, menú circular ─── */
+.ce-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+
+.ce-btn svg .f {
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+/* Herramientas más grandes: se leen de lejos en la pared. */
+.ce-tools .ce-btn {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.ce-btn.is-ask {
+  border-color: var(--raster-red);
+  background: var(--raster-red);
+  color: var(--raster-black);
+}
+
+/* Mientras se arrastra, los paneles casi desaparecen: se ve la pared completa. */
+.ce-bar,
+.ce-layers,
+.ce-hint {
+  transition: opacity 0.18s ease-out;
+}
+
+.calib-overlay.is-dragging .ce-bar,
+.calib-overlay.is-dragging .ce-layers,
+.calib-overlay.is-dragging .ce-hint {
+  opacity: 0.12;
+}
+
+/* Mira: líneas finas por el punto que se mueve. */
+.calib-outline .ce-guide {
+  stroke: var(--raster-green);
+  stroke-width: 1;
+  opacity: 0.85;
+}
+
+.calib-outline .ce-guide-ring {
+  fill: none;
+  stroke: var(--raster-green);
+  stroke-width: 2;
+}
+
+/* Parpadeo al elegir una superficie en la lista. */
+@keyframes ce-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.1;
+  }
+}
+
+.calib-outline .is-blink {
+  fill: rgb(242 242 242 / 0.3);
+  stroke: var(--raster-white);
+  stroke-width: 6;
+  stroke-dasharray: none;
+  opacity: 1;
+  animation: ce-blink 0.32s steps(2, jump-none) 4;
+}
+
+/* Menú circular del mando (Y). */
+.ce-radial {
+  position: absolute;
+  left: -175px;
+  top: -175px;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.94);
+  border: 1px solid var(--raster-line);
+  z-index: 2;
+}
+
+.ce-radial[hidden] {
+  display: none;
+}
+
+.ce-radial-item {
+  position: absolute;
+  left: calc(50% - 48px);
+  top: calc(50% - 36px);
+  width: 96px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+  color: var(--raster-white);
+  font: 600 12px var(--raster-font-mono);
+  cursor: pointer;
+}
+
+.ce-radial-item svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.ce-radial-item svg .f {
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+.ce-radial-item.is-on {
+  border-color: var(--raster-white);
+  background: var(--raster-white);
+  color: var(--raster-black);
+}
+
+.ce-radial-hint {
+  position: absolute;
+  left: calc(50% - 120px);
+  top: calc(50% - 10px);
+  width: 240px;
+  margin: 0;
+  color: var(--raster-gray);
+  font: 11px var(--raster-font-mono);
+  text-align: center;
+}

@@ -42,6 +42,21 @@ const MAX_POINTS = 32;
 const SNAP = 14;
 /** Radio (px) para agarrar un punto. */
 const GRAB = 24;
+/** Zona muerta del stick (el stick mueve el cursor; la cruz, el punto de a 1 px). */
+const STICK_DEAD = 0.25;
+/** Cuánto se ve la mira después de soltar o de un ajuste fino (ms). */
+const GUIDE_MS = 1500;
+
+/** Íconos de la barra (trazo simple, se leen de lejos). */
+const ICON: Record<string, string> = {
+  mover: '<path d="M5 3l11 7-5 1.5L8.5 17z"/>',
+  pantalla: '<path d="M3 5l13-2 1 13-14 1z"/>',
+  'objeto-rect': '<rect x="3" y="6" width="14" height="8" class="f"/>',
+  'objeto-libre': '<path d="M4 15l2-9 7-3 4 7-5 6z" class="f"/>',
+  'tapar-rect': '<rect x="3" y="5" width="14" height="10"/><path d="M3 11l6-6M7 15l10-10M13 15l4-4"/>',
+  'tapar-libre': '<path d="M4 15l2-9 7-3 4 7-5 6z" stroke-dasharray="3 2"/>',
+};
+const icon = (id: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[id] ?? ''}</svg>`;
 
 type Kind = 'pared' | 'cara' | 'objeto' | 'tapar';
 interface Ref {
@@ -131,7 +146,21 @@ export class CalibEditor {
   private padHeld = new Set<PadButton>();
   private padDown = false;
   private padRaf = 0;
-  private padSpeed = 0;
+  /** Repetición de la cruz mantenida (ajuste fino). */
+  private dpadTimers = new Map<PadButton, number>();
+  /** Menú circular de herramientas (Y del mando). */
+  private radialOpen = false;
+  private radialIdx = 0;
+  private readonly radial = document.createElement('div');
+  /** La mira (líneas por el punto elegido) se ve hasta este momento. */
+  private guideUntil = 0;
+  private guideTimer = 0;
+  /** Superficie que parpadea en la pared al elegirla en la lista. */
+  private blinkRef: Ref | null = null;
+  private blinkTimer = 0;
+  /** "¿Salir sin guardar?" ya se preguntó (la segunda vez sale). */
+  private confirmDiscard = false;
+  private confirmTimer = 0;
 
   constructor(
     private readonly output: OutputLayer,
@@ -151,12 +180,16 @@ export class CalibEditor {
     this.hint.setAttribute('role', 'status');
     this.cursor.className = 'ce-cursor';
     this.cursor.hidden = true;
-    this.overlay.append(this.svg, this.handlesHost, this.bar, this.layers, this.hint, this.cursor);
+    this.radial.className = 'ce-radial';
+    this.radial.hidden = true;
+    this.radial.setAttribute('role', 'menu');
+    this.radial.setAttribute('aria-label', 'Herramientas');
+    this.overlay.append(this.svg, this.handlesHost, this.bar, this.layers, this.hint, this.radial, this.cursor);
     document.body.append(this.overlay);
 
     // Todo lo que se toca en la pared (no en las barras) pasa por down/move/up.
     this.overlay.addEventListener('pointerdown', (e) => {
-      if ((e.target as HTMLElement).closest('.ce-bar, .ce-layers')) return;
+      if ((e.target as HTMLElement).closest('.ce-bar, .ce-layers, .ce-radial')) return;
       e.preventDefault();
       this.overlay.setPointerCapture?.(e.pointerId);
       this.down({ x: e.clientX, y: e.clientY }, e.detail >= 2);
@@ -172,6 +205,12 @@ export class CalibEditor {
       if (this.draft) this.closeDraft();
     });
     this.bar.addEventListener('click', (e) => this.onBarClick(e));
+    this.radial.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+      if (!b) return;
+      this.radialIdx = Number(b.dataset.i);
+      this.closeRadial(true);
+    });
     this.layers.addEventListener('click', (e) => this.onLayersClick(e));
     this.layers.addEventListener('dblclick', (e) => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('[data-ref]');
@@ -208,6 +247,9 @@ export class CalibEditor {
       this.draft = null;
       this.drag = null;
       this.stopPadLoop();
+      this.radialOpen = false;
+      this.confirmDiscard = false;
+      this.overlay.classList.remove('is-dragging');
       this.output.preview(null);
     }
     this.overlay.hidden = !state.editing;
@@ -343,11 +385,34 @@ export class CalibEditor {
   // ─── Guardar y salir ───
 
   private save(): void {
+    this.confirmDiscard = false;
     this.cb.onEdit(false);
   }
 
-  /** Vuelve la pared, las caras, los objetos y lo tapado a como estaban al entrar, y sale. */
+  /** Cuántos cambios hay desde que se entró (0 si todo está como estaba). */
+  private changes(): number {
+    if (!this.before || JSON.stringify(this.before) === JSON.stringify(this.L)) return 0;
+    return Math.max(1, this.undoStack.length);
+  }
+
+  /**
+   * Vuelve la pared, las caras, los objetos y lo tapado a como estaban al entrar, y sale.
+   * Si hay cambios, la primera vez pregunta; la segunda (dentro de 4 s) sale.
+   */
   private discard(): void {
+    const n = this.changes();
+    if (n > 0 && !this.confirmDiscard) {
+      this.confirmDiscard = true;
+      clearTimeout(this.confirmTimer);
+      this.confirmTimer = window.setTimeout(() => {
+        this.confirmDiscard = false;
+        if (this.editing) this.render();
+      }, 4000);
+      this.flash(`¿Salir sin guardar? ${n === 1 ? 'Hay 1 cambio' : `Hay ${n} cambios`} · otra vez para salir · Enter guarda`, 4000);
+      this.render();
+      return;
+    }
+    this.confirmDiscard = false;
     if (this.before) this.cb.onLayout(clone(this.before));
     this.cb.onEdit(false);
   }
@@ -463,6 +528,8 @@ export class CalibEditor {
     }
     const d = this.drag;
     if (!d) return;
+    // Mientras se arrastra, la barra y la lista casi desaparecen: se ve la pared completa.
+    this.overlay.classList.add('is-dragging');
     if (d.type === 'rect') {
       d.now = p;
       this.renderDraft();
@@ -495,6 +562,8 @@ export class CalibEditor {
     const d = this.drag;
     if (!d) return;
     this.drag = null;
+    this.overlay.classList.remove('is-dragging');
+    if (d.type === 'point') this.showGuide();
     if (d.type === 'rect') {
       d.now = p;
       const b = { x1: Math.min(d.start.x, p.x), y1: Math.min(d.start.y, p.y), x2: Math.max(d.start.x, p.x), y2: Math.max(d.start.y, p.y) };
@@ -698,8 +767,26 @@ export class CalibEditor {
       this.setPoints(this.sel, pts);
     }
     const now = performance.now();
+    this.showGuide();
     this.commit(now - this.lastNudge < 800 && this.undoStack.length > 0);
     this.lastNudge = now;
+  }
+
+  /** La mira se ve un rato después de mover un punto (y siempre mientras se arrastra). */
+  private showGuide(): void {
+    this.guideUntil = performance.now() + GUIDE_MS;
+    clearTimeout(this.guideTimer);
+    this.guideTimer = window.setTimeout(() => this.editing && this.render(), GUIDE_MS + 50);
+  }
+
+  /** Hace parpadear una superficie en la pared (para saber cuál es). */
+  private blink(r: Ref): void {
+    this.blinkRef = r;
+    clearTimeout(this.blinkTimer);
+    this.blinkTimer = window.setTimeout(() => {
+      this.blinkRef = null;
+      if (this.editing) this.render();
+    }, 1300);
   }
 
   private cycleSelection(dir: number): void {
@@ -707,6 +794,7 @@ export class CalibEditor {
     const at = all.findIndex((r) => sameRef(r, this.sel));
     this.sel = all[(at + dir + all.length) % all.length]!;
     this.selPoint = 0;
+    this.blink(this.sel);
     this.render();
   }
 
@@ -772,6 +860,7 @@ export class CalibEditor {
     if (li) {
       this.sel = parseRef(li.dataset.ref!);
       this.selPoint = 0;
+      this.blink(this.sel);
       this.render();
     }
   }
@@ -832,7 +921,31 @@ export class CalibEditor {
     }
     const dir = button === 'up' || button === 'down' || button === 'left' || button === 'right';
     if (dir) {
-      if (pressed) this.startPadLoop();
+      clearTimeout(this.dpadTimers.get(button));
+      this.dpadTimers.delete(button);
+      if (!pressed) return true;
+      if (this.radialOpen) {
+        if (this.stick()) this.startPadLoop();
+        else this.radialFromDir();
+        return true;
+      }
+      // Stick inclinado: mueve el cursor. Si no, es la cruz: ajuste fino de a 1 px (RT: de a 10).
+      if (this.stick()) this.startPadLoop();
+      else {
+        this.padStep(button);
+        const repeat = () => {
+          if (!this.padHeld.has(button) || !this.editing) return;
+          this.padStep(button);
+          this.dpadTimers.set(button, window.setTimeout(repeat, 60));
+        };
+        this.dpadTimers.set(button, window.setTimeout(repeat, 350));
+      }
+      return true;
+    }
+    if (this.radialOpen) {
+      if (!pressed) return true;
+      if (button === 'a' || button === 'y') this.closeRadial(true);
+      else if (button === 'b') this.closeRadial(false);
       return true;
     }
     if (button === 'a') {
@@ -856,20 +969,39 @@ export class CalibEditor {
         const pts = this.points(this.sel);
         this.selPoint = (this.selPoint + 1) % pts.length;
         this.padCursor = { ...pts[this.selPoint]! };
+        this.showGuide();
         this.render();
       }
-    } else if (button === 'y') {
-      const order: (Tool | 'pantalla')[] = ['mover', 'objeto-rect', 'objeto-libre', 'tapar-rect', 'tapar-libre'];
-      this.pickTool(order[(order.indexOf(this.tool) + 1) % order.length]!);
-    } else if (button === 'lb' || button === 'rb') {
+    } else if (button === 'y') this.openRadial();
+    else if (button === 'lb' || button === 'rb') {
       this.cycleSelection(button === 'rb' ? 1 : -1);
       const pts = this.points(this.sel);
-      const c = centroid(pts);
-      this.padCursor = this.isQuad(this.sel) ? { ...pts[0]! } : c;
+      this.padCursor = this.isQuad(this.sel) ? { ...pts[0]! } : centroid(pts);
       this.render();
     } else if (button === 'start') this.save();
     else if (button === 'select') this.discard();
     return true;
+  }
+
+  /** Stick izquierdo del primer mando conectado, o null si está quieto. */
+  private stick(): Point | null {
+    const gp = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected);
+    if (!gp) return null;
+    const x = gp.axes[0] ?? 0;
+    const y = gp.axes[1] ?? 0;
+    return Math.hypot(x, y) > STICK_DEAD ? { x, y } : null;
+  }
+
+  /** Un paso de la cruz: con A apretado mueve lo agarrado; si no, el punto elegido (como las flechas). */
+  private padStep(button: PadButton): void {
+    const step = this.padHeld.has('rt') ? 10 : 1;
+    const dx = button === 'left' ? -step : button === 'right' ? step : 0;
+    const dy = button === 'up' ? -step : button === 'down' ? step : 0;
+    if (this.drag || this.draft) {
+      this.padCursor = { x: this.padCursor.x + dx, y: this.padCursor.y + dy };
+      this.move({ ...this.padCursor });
+      this.placeCursor();
+    } else this.nudge(dx, dy, this.mode === 'transformar');
   }
 
   private startPadLoop(): void {
@@ -878,21 +1010,23 @@ export class CalibEditor {
     const step = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const h = this.padHeld;
-      const dx = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0);
-      const dy = (h.has('down') ? 1 : 0) - (h.has('up') ? 1 : 0);
-      if (!dx && !dy) {
+      const s = this.stick();
+      if (!s || !this.editing) {
         this.padRaf = 0;
-        this.padSpeed = 0;
         return;
       }
-      // Acelera mientras se mantiene; LT = fino (preciso), RT = rápido.
-      this.padSpeed = Math.min(900, this.padSpeed + 1400 * dt);
-      const base = h.has('lt') ? 40 : h.has('rt') ? 1600 : 60 + this.padSpeed;
-      const len = Math.hypot(dx, dy);
+      if (this.radialOpen) {
+        this.radialFromAngle(Math.atan2(s.y, s.x));
+        this.padRaf = requestAnimationFrame(step);
+        return;
+      }
+      // Más inclinado = más rápido (curva suave para poder ir lento). LT: preciso. RT: rápido.
+      const mag = Math.min(1, Math.hypot(s.x, s.y));
+      const max = this.padHeld.has('lt') ? 160 : this.padHeld.has('rt') ? 2400 : 1100;
+      const k = max * mag;
       this.padCursor = {
-        x: Math.min(Math.max(this.padCursor.x + (dx / len) * base * dt, 0), this.vw()),
-        y: Math.min(Math.max(this.padCursor.y + (dy / len) * base * dt, 0), this.vh()),
+        x: Math.min(Math.max(this.padCursor.x + s.x * k * dt, 0), this.vw()),
+        y: Math.min(Math.max(this.padCursor.y + s.y * k * dt, 0), this.vh()),
       };
       this.move({ ...this.padCursor });
       this.placeCursor();
@@ -906,6 +1040,59 @@ export class CalibEditor {
     this.padRaf = 0;
     this.padHeld.clear();
     this.padDown = false;
+    for (const t of this.dpadTimers.values()) clearTimeout(t);
+    this.dpadTimers.clear();
+  }
+
+  // ─── Menú circular (Y) ───
+
+  private openRadial(): void {
+    this.radialOpen = true;
+    this.radialIdx = Math.max(0, TOOLS.findIndex((t) => t.id === this.tool));
+    if (this.stick()) this.startPadLoop();
+    this.renderRadial();
+  }
+
+  /** Cierra el menú; `accept`: usa la herramienta elegida. */
+  private closeRadial(accept: boolean): void {
+    this.radialOpen = false;
+    this.radial.hidden = true;
+    if (accept) this.pickTool(TOOLS[this.radialIdx]!.id);
+    else this.render();
+  }
+
+  /** Las herramientas van en círculo desde arriba, en el sentido del reloj. */
+  private radialFromAngle(a: number): void {
+    const n = TOOLS.length;
+    const turn = (a + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
+    const i = Math.round(turn / ((Math.PI * 2) / n)) % n;
+    if (i !== this.radialIdx) {
+      this.radialIdx = i;
+      this.renderRadial();
+    }
+  }
+
+  private radialFromDir(): void {
+    const h = this.padHeld;
+    const dx = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0);
+    const dy = (h.has('down') ? 1 : 0) - (h.has('up') ? 1 : 0);
+    if (dx || dy) this.radialFromAngle(Math.atan2(dy, dx));
+  }
+
+  private renderRadial(): void {
+    this.radial.hidden = !this.radialOpen;
+    if (!this.radialOpen) return;
+    const R = 130;
+    const c = this.padOn ? this.padCursor : { x: this.vw() / 2, y: this.vh() / 2 };
+    const cx = Math.min(Math.max(c.x, R + 70), this.vw() - R - 70);
+    const cy = Math.min(Math.max(c.y, R + 50), this.vh() - R - 50);
+    this.radial.style.transform = `translate(${cx}px, ${cy}px)`;
+    this.radial.innerHTML =
+      TOOLS.map((t, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / TOOLS.length;
+        const on = i === this.radialIdx;
+        return `<button type="button" role="menuitem" data-i="${i}" class="ce-radial-item${on ? ' is-on' : ''}" style="transform: translate(${(Math.cos(a) * R).toFixed(1)}px, ${(Math.sin(a) * R).toFixed(1)}px)">${icon(t.id)}<span>${t.label.replace('+ ', '')}</span></button>`;
+      }).join('') + '<p class="ce-radial-hint">Stick o cruz elige · A acepta · B cierra</p>';
   }
 
   private placeCursor(): void {
@@ -917,13 +1104,13 @@ export class CalibEditor {
 
   private flashTimer = 0;
   private flashText = '';
-  private flash(text: string): void {
+  private flash(text: string, ms = 2600): void {
     this.flashText = text;
     clearTimeout(this.flashTimer);
     this.flashTimer = window.setTimeout(() => {
       this.flashText = '';
       if (this.editing) this.renderHint();
-    }, 2600);
+    }, ms);
     this.renderHint();
   }
 
@@ -931,6 +1118,7 @@ export class CalibEditor {
     if (this.overlay.hidden) return;
     this.overlay.classList.toggle('is-drawing', this.tool !== 'mover' || !!this.draft);
     this.overlay.classList.toggle('panels-hidden', this.panelsHidden);
+    this.renderRadial();
     this.renderOutline();
     this.renderHandles();
     this.renderBar();
@@ -957,7 +1145,8 @@ export class CalibEditor {
         cls = 'obj';
         style = ` style="--c:${ROLE_COLOR[this.L.objects[r.i]!.role]}"`;
       } else if (r.kind === 'tapar') cls = 'cover';
-      parts.push(`<polygon class="${cls}${cur ? ' is-current' : ''}"${style} points="${pts(ps)}"/>`);
+      const blink = this.blinkRef && sameRef(r, this.blinkRef) ? ' is-blink' : '';
+      parts.push(`<polygon class="${cls}${cur ? ' is-current' : ''}${blink}"${style} points="${pts(ps)}"/>`);
       parts.push(`<text class="plane-name${cur ? ' is-current' : ''}" x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}">${escapeXml(this.name(r))}</text>`);
     }
     // Caja de transformar.
@@ -967,6 +1156,16 @@ export class CalibEditor {
       const hs = transformHandles(b);
       parts.push(`<line class="ce-box" x1="${(b.x1 + b.x2) / 2}" y1="${b.y1}" x2="${hs[8]!.x}" y2="${hs[8]!.y}"/>`);
       hs.forEach((h, i) => parts.push(i === 8 ? `<circle class="ce-rot" cx="${h.x}" cy="${h.y}" r="10"/>` : `<rect class="ce-knob" x="${h.x - 8}" y="${h.y - 8}" width="16" height="16"/>`));
+    }
+    // Mira: dos líneas finas por el punto que se mueve, a lo largo de toda la pared, para ver
+    // exacto dónde cae contra el borde real (en un proyector una lupa agrandaría la imagen, no la pared).
+    const dragIdx = this.drag?.type === 'point' ? this.drag.idx : null;
+    const moving = dragIdx !== null || performance.now() < this.guideUntil;
+    const gp = moving && (this.isQuad(this.sel) || this.mode === 'puntos') ? this.points(this.sel)[dragIdx ?? this.selPoint] : undefined;
+    if (gp) {
+      parts.push(`<line class="ce-guide" x1="0" y1="${gp.y.toFixed(1)}" x2="${vw}" y2="${gp.y.toFixed(1)}"/>`);
+      parts.push(`<line class="ce-guide" x1="${gp.x.toFixed(1)}" y1="0" x2="${gp.x.toFixed(1)}" y2="${vh}"/>`);
+      parts.push(`<circle class="ce-guide-ring" cx="${gp.x.toFixed(1)}" cy="${gp.y.toFixed(1)}" r="18"/>`);
     }
     this.svg.innerHTML = parts.join('') + extra;
   }
@@ -1028,11 +1227,11 @@ export class CalibEditor {
     const t = this.tool;
     const tools = TOOLS.map(
       (x) =>
-        `<button type="button" data-act="tool:${x.id}" class="ce-btn${x.id === t ? ' is-on' : ''}" title="${x.title} (${x.key})" aria-pressed="${x.id === t}">${x.label}<kbd>${x.key}</kbd></button>`,
+        `<button type="button" data-act="tool:${x.id}" class="ce-btn${x.id === t ? ' is-on' : ''}" title="${x.title} (${x.key})" aria-pressed="${x.id === t}">${icon(x.id)}${x.label}<kbd>${x.key}</kbd></button>`,
     ).join('');
     const canMode = !this.isQuad(this.sel);
     this.bar.innerHTML = `
-      <div class="ce-group">${tools}</div>
+      <div class="ce-group ce-tools">${tools}</div>
       <div class="ce-group">
         <button type="button" data-act="undo" class="ce-btn" ${this.undoStack.length ? '' : 'disabled'} title="Deshacer (Ctrl+Z)">Deshacer</button>
         <button type="button" data-act="redo" class="ce-btn" ${this.redoStack.length ? '' : 'disabled'} title="Rehacer (Ctrl+Y)">Rehacer</button>
@@ -1041,7 +1240,7 @@ export class CalibEditor {
         <button type="button" data-act="hide" class="ce-btn" title="Esconder los paneles para ver la pared (H)">${this.panelsHidden ? 'Paneles' : 'Esconder'}<kbd>H</kbd></button>
       </div>
       <div class="ce-group">
-        <button type="button" data-act="discard" class="ce-btn" data-testid="calib-discard" title="Deja todo como estaba al entrar (Esc)">Salir sin guardar<kbd>Esc</kbd></button>
+        <button type="button" data-act="discard" class="ce-btn${this.confirmDiscard ? ' ce-danger is-ask' : ''}" data-testid="calib-discard" title="Deja todo como estaba al entrar (Esc)">${this.confirmDiscard ? (this.changes() === 1 ? '¿Salir? Se pierde 1 cambio' : `¿Salir? Se pierden ${this.changes()} cambios`) : 'Salir sin guardar'}<kbd>Esc</kbd></button>
         <button type="button" data-act="save" class="ce-btn ce-main" data-testid="calib-save" title="Guardar y salir (Enter)">Guardar<kbd>Enter</kbd></button>
       </div>`;
   }
@@ -1107,7 +1306,7 @@ export class CalibEditor {
     else if (this.isQuad(this.sel)) text = `${this.name(this.sel)}: arrastra cada esquina hasta el borde real · flechas: ajuste fino (Shift ×10) · Tab: otra esquina · P: otra superficie`;
     else if (this.mode === 'transformar') text = 'Transformar: arrastra por dentro para mover, las manijas para escalar, el círculo para girar · Q: puntos';
     else text = 'Puntos: arrastra cada punto · por dentro mueve la forma · Q: transformar · Supr: borrar';
-    if (this.padOn && !this.flashText) text += ' · Mando: A agarra · X otro punto · Y herramienta · LB/RB superficie · LT fino · Start guarda';
+    if (this.padOn && !this.flashText) text += ' · Mando: stick mueve el cursor · cruz: ajuste de a 1 px · A agarra · X otro punto · Y herramientas · LB/RB superficie · Start guarda';
     this.hint.textContent = text;
   }
 }

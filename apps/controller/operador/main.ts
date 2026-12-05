@@ -3,6 +3,8 @@
 import './style.css';
 import { io, type Socket } from 'socket.io-client';
 import {
+  OBJECT_ROLE_NAME,
+  OBJECT_ROLES,
   SERVER_PORT,
   TEAM_COLOR_VAR,
   type ClientToServerEvents,
@@ -10,6 +12,7 @@ import {
   type EstelaMode,
   type Look,
   type NormQuad,
+  type ObjectRole,
   type OperatorRoom,
   type OperatorState,
   type ServerToClientEvents,
@@ -512,7 +515,7 @@ function renderCalib(): void {
   const n = calib.masks.length;
   $('mask-status').textContent = n
     ? `${n} ${n === 1 ? 'máscara tapa' : 'máscaras tapan'} lo que no es superficie.`
-    : 'Sin máscaras. Se dibujan en el computador: modo Calibrar + tecla M.';
+    : 'Sin zonas tapadas. Se dibujan en la pantalla: Calibrar, después B (rectángulo) o M (forma libre).';
   $('mask-clear').hidden = n === 0;
   const fx = $<HTMLButtonElement>('fx-toggle');
   fx.setAttribute('aria-pressed', String(calib.effects));
@@ -541,10 +544,13 @@ function renderCalib(): void {
   );
   $('face-add').hidden = calib.faces.length >= 6;
   $('face-remove').hidden = selectedPlane === 0;
-  const pts = (q: NormQuad) => q.map((p) => `${p.x * 160},${p.y * 90}`).join(' ');
-  $('calib-others').innerHTML = names
-    .map((_, i) => (i === selectedPlane ? '' : `<polygon class="other" points="${pts(planeCorners(i))}"/>`))
-    .join('');
+  const pts = (q: readonly { x: number; y: number }[]) => q.map((p) => `${p.x * 160},${p.y * 90}`).join(' ');
+  $('calib-others').innerHTML =
+    names.map((_, i) => (i === selectedPlane ? '' : `<polygon class="other" points="${pts(planeCorners(i))}"/>`)).join('') +
+    calib.objects.map((o) => `<polygon class="obj is-${o.role}" points="${pts(o.points)}"/>`).join('') +
+    calib.masks.map((m) => `<polygon class="cover" points="${pts(m)}"/>`).join('');
+  renderMontajes();
+  renderObjects();
   const q = corners();
   $('calib-poly').setAttribute('points', q.map((p) => `${p.x * 160},${p.y * 90}`).join(' '));
   dots.forEach((d, i) => {
@@ -554,6 +560,73 @@ function renderCalib(): void {
   });
   $('calib-which').textContent = `Esquina ${selectedCorner + 1}`;
 }
+
+/** Montajes del lugar (D-029): elegir cuál usan los juegos o crear uno nuevo. */
+function renderMontajes(): void {
+  if (!calib) return;
+  const sel = $<HTMLSelectElement>('calib-montaje');
+  const list = calib.montajes.length ? calib.montajes : [{ id: calib.montaje, name: 'Montaje 1' }];
+  sel.replaceChildren(
+    ...list.map((m) => {
+      const o = el('option', m.name);
+      o.value = m.id;
+      o.selected = m.id === calib!.montaje;
+      return o;
+    }),
+  );
+  $<HTMLButtonElement>('montaje-new').hidden = list.length >= 12;
+}
+
+/** Objetos reales y zonas tapadas: qué es cada objeto para los juegos, y quitarlos. */
+function renderObjects(): void {
+  if (!calib) return;
+  const rows: HTMLElement[] = [];
+  calib.objects.forEach((o, i) => {
+    const li = el('li', '', 'calib-object');
+    const chip = el('i', '', `calib-chip is-${o.role}`);
+    const name = el('span', o.name);
+    const role = el('select');
+    role.setAttribute('aria-label', `Qué es ${o.name} para los juegos`);
+    for (const r of OBJECT_ROLES) {
+      const opt = el('option', OBJECT_ROLE_NAME[r]);
+      opt.value = r;
+      opt.selected = r === o.role;
+      role.append(opt);
+    }
+    role.addEventListener('change', () => {
+      if (!calib) return;
+      socket.emit('calibration:objects', calib.objects.map((x, j) => (j === i ? { ...x, role: role.value as ObjectRole } : x)));
+    });
+    const del = el('button', 'Quitar', 'btn btn-ghost');
+    del.type = 'button';
+    del.addEventListener('click', () =>
+      confirmSheet(`¿Quitar ${o.name}?`, 'Deja de contar para los juegos. Se puede volver a trazar en la pantalla.', 'Quitar', () => {
+        if (calib) socket.emit('calibration:objects', calib.objects.filter((_, j) => j !== i));
+      }),
+    );
+    li.append(chip, name, role, del);
+    rows.push(li);
+  });
+  calib.masks.forEach((_, i) => {
+    const li = el('li', '', 'calib-object');
+    const del = el('button', 'Quitar', 'btn btn-ghost');
+    del.type = 'button';
+    del.addEventListener('click', () =>
+      confirmSheet(`¿Quitar Tapar ${i + 1}?`, 'Esa zona vuelve a mostrar la imagen.', 'Quitar', () => {
+        if (calib) socket.emit('calibration:masks', calib.masks.filter((_, j) => j !== i));
+      }),
+    );
+    li.append(el('i', '', 'calib-chip is-cover'), el('span', `Tapar ${i + 1}`), el('small', 'Zona en negro'), del);
+    rows.push(li);
+  });
+  if (!rows.length) rows.push(el('li', 'Todavía no hay objetos ni zonas tapadas en este montaje.', 'calib-empty'));
+  $('calib-objects').replaceChildren(...rows);
+}
+
+$<HTMLSelectElement>('calib-montaje').addEventListener('change', (e) =>
+  socket.emit('calibration:montaje', { action: 'select', id: (e.target as HTMLSelectElement).value }),
+);
+$('montaje-new').addEventListener('click', () => socket.emit('calibration:montaje', { action: 'new' }));
 
 socket.on('calibration:state', (state) => {
   calib = state;

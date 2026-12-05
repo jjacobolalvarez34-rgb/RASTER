@@ -563,6 +563,8 @@ test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel 
   await screen.keyboard.press('Enter');
   await expect(screen.locator('.calib-masks .mask')).toHaveCount(1);
   await screen.keyboard.press('Escape');
+  await expect(screen.getByTestId('calib-discard')).toContainText('Se pierde 1 cambio');
+  await screen.keyboard.press('Escape');
   await expect(screen.locator('.calib-pattern')).toBeHidden();
   await expect(screen.locator('.calib-masks .mask')).toHaveCount(0);
 
@@ -662,12 +664,19 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await screen.addInitScript(() => {
     const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
     const pad = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
-    const w = window as unknown as { __pad: { on: boolean; set(i: number, v: boolean): void } };
-    w.__pad = { on: false, set: (i, v) => void (buttons[i]!.pressed = v) };
+    const w = window as unknown as { __pad: { on: boolean; set(i: number, v: boolean): void; axis(i: number, v: number): void } };
+    w.__pad = { on: false, set: (i, v) => void (buttons[i]!.pressed = v), axis: (i, v) => void (pad.axes[i] = v) };
     navigator.getGamepads = () => [w.__pad.on ? (pad as unknown as Gamepad) : null, null, null, null];
   });
-  const setPad = (i: number, on: boolean) =>
-    screen.evaluate(([b, v]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(b as number, v as boolean), [i, on]);
+  type FakePad = { __pad: { set(i: number, v: boolean): void; axis(i: number, v: number): void } };
+  const setPad = (i: number, on: boolean) => screen.evaluate(([b, v]) => (window as unknown as FakePad).__pad.set(b as number, v as boolean), [i, on]);
+  const setAxis = (i: number, v: number) => screen.evaluate(([a, x]) => (window as unknown as FakePad).__pad.axis(a!, x!), [i, v]);
+  const tapPad = async (i: number) => {
+    await setPad(i, true);
+    await screen.waitForTimeout(120);
+    await setPad(i, false);
+    await screen.waitForTimeout(120);
+  };
   await screen.goto(`${SCREEN}/?modo=fiesta`);
   await expect(screen.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
   const overlay = screen.locator('.calib-overlay');
@@ -733,18 +742,40 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await expect(montaje.locator('option')).toHaveCount(1);
   await expect(objs).toHaveCount(start + 1);
 
-  // Mando: aparece su cursor y la cruz lo mueve; Start guarda y sale.
+  // Elegir en la lista hace parpadear la superficie en la pared.
+  await screen.locator('.ce-list li', { hasText: 'Objeto' }).last().click();
+  await expect(screen.locator('.calib-outline .is-blink')).toHaveCount(1);
+
+  // Mando: el stick mueve el cursor.
   await screen.evaluate(() => {
     (window as unknown as { __pad: { on: boolean } }).__pad.on = true;
     window.dispatchEvent(new Event('gamepadconnected'));
   });
   const cursor = screen.locator('.ce-cursor');
-  await setPad(15, true); // cruz derecha
+  await setAxis(0, 1); // stick a la derecha
   await expect(cursor).toBeVisible();
   const c1 = await cursor.getAttribute('style');
   await screen.waitForTimeout(300);
-  await setPad(15, false);
+  await setAxis(0, 0);
   await expect.poll(() => cursor.getAttribute('style')).not.toBe(c1);
+
+  // La cruz mueve el punto elegido de a 1 px y muestra la mira.
+  const p1 = await objs.last().getAttribute('points');
+  await tapPad(15); // cruz derecha
+  await expect.poll(() => objs.last().getAttribute('points')).not.toBe(p1);
+  await expect(screen.locator('.calib-outline .ce-guide')).toHaveCount(2);
+
+  // Y abre el menú circular de herramientas; la cruz elige y A acepta.
+  await tapPad(3);
+  const radial = screen.locator('.ce-radial');
+  await expect(radial).toBeVisible();
+  await expect(radial.locator('.ce-radial-item')).toHaveCount(6);
+  await expect(radial.locator('.ce-radial-item.is-on')).toContainText('Mover');
+  await tapPad(13); // abajo: la herramienta de abajo del círculo
+  await expect(radial.locator('.ce-radial-item.is-on')).toContainText('Objeto libre');
+  await tapPad(1); // B: cierra sin cambiar
+  await expect(radial).toBeHidden();
+  await expect(screen.locator('.ce-bar [aria-pressed="true"]')).toContainText('Mover');
 
   // Dejar el lugar como estaba: borrar el objeto (Supr) y guardar con Start.
   await screen.locator('.ce-list li', { hasText: 'Objeto' }).last().click();
@@ -753,6 +784,62 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await setPad(9, true);
   await screen.waitForTimeout(150);
   await setPad(9, false);
+  await expect(overlay).toBeHidden();
+});
+
+test('panel del operador (D-029): montajes y objetos desde el celular', async ({ browser }) => {
+  test.setTimeout(150_000); // abre pantalla y panel: sin tarjeta de video es lento
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  const overlay = screen.locator('.calib-overlay');
+  await screen.waitForTimeout(500);
+  if (await overlay.isVisible()) await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+
+  // El panel muestra el montaje activo.
+  const montaje = op.getByTestId('op-calib-montaje');
+  await expect(montaje.locator('option')).not.toHaveCount(0);
+
+  // En la pantalla se traza un objeto; el panel lo lista como plataforma.
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  const objs = screen.locator('.calib-outline .obj');
+  const start = await objs.count();
+  await screen.keyboard.press('KeyO');
+  await screen.mouse.move(800, 760);
+  await screen.mouse.down();
+  await screen.mouse.move(1100, 820, { steps: 5 });
+  await screen.mouse.up();
+  await expect(objs).toHaveCount(start + 1);
+  const rows = op.getByTestId('op-calib-objects').locator('li.calib-object');
+  await expect(rows).toHaveCount(start + 1 + (await screen.locator('.calib-masks .mask').count()));
+  const row = rows.nth(start);
+  await expect(row.locator('select')).toHaveValue('plataforma');
+
+  // Cambiar el papel desde el celular: la pantalla lo ve.
+  await row.locator('select').selectOption('muro');
+  await expect(screen.locator('.ce-list li', { hasText: 'Muro' })).not.toHaveCount(0);
+
+  // Quitarlo desde el celular (con confirmación).
+  await row.getByRole('button', { name: 'Quitar' }).click();
+  await op.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click();
+  await expect(objs).toHaveCount(start);
+
+  // Montaje nuevo desde el celular: la pantalla cambia a él (vacío) y se vuelve al de antes.
+  const first = await montaje.inputValue();
+  await op.locator('#montaje-new').click();
+  await expect(screen.getByTestId('calib-montaje').locator('option')).toHaveCount((await montaje.locator('option').count()));
+  await expect.poll(() => montaje.inputValue()).not.toBe(first);
+  const nuevo = await montaje.inputValue();
+  await montaje.selectOption(first);
+  await expect(screen.getByTestId('calib-montaje')).toHaveValue(first);
+  // Borrar el montaje de prueba desde la pantalla.
+  await screen.getByTestId('calib-montaje').selectOption(nuevo);
+  await screen.locator('.ce-layers [data-act="m-del"]').click();
+  await screen.getByRole('button', { name: '¿Seguro?' }).click();
+  await expect(montaje).toHaveValue(first);
+  await screen.keyboard.press('Enter');
   await expect(overlay).toBeHidden();
 });
 

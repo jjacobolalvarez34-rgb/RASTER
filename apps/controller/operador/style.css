@@ -836,3 +836,115 @@ body.grid-bg {
   color: var(--raster-white);
   background: color-mix(in srgb, var(--raster-red) 22%, transparent);
 }
+
+/* Montajes, objetos y zonas tapadas (D-029). */
+.calib-montaje {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-top: 14px;
+}
+
+.calib-montaje-field {
+  display: grid;
+  gap: 6px;
+  color: var(--raster-gray);
+  font-size: 13px;
+}
+
+.calib-montaje select,
+.calib-object select {
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 600 14px var(--raster-font-mono);
+}
+
+.calib-sub {
+  margin: 6px 0 0;
+  font: 700 13px var(--raster-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}
+
+.calib-objects {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.calib-object {
+  display: grid;
+  grid-template-columns: 14px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.calib-object span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calib-object small {
+  color: var(--raster-gray);
+  font-size: 12px;
+}
+
+.calib-object .btn {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.calib-empty {
+  color: var(--raster-gray);
+  font-size: 13px;
+}
+
+.calib-chip {
+  width: 12px;
+  height: 12px;
+  background: var(--c, var(--raster-white));
+}
+
+.calib-chip.is-cover {
+  background: var(--raster-black);
+  border: 2px dashed var(--raster-gray);
+}
+
+.is-plataforma { --c: var(--raster-green); }
+.is-muro { --c: var(--raster-blue-text); }
+.is-peligro { --c: var(--raster-red); }
+.is-rebote { --c: var(--raster-amber); }
+.is-decorativo { --c: var(--raster-magenta); }
+
+.calib-shape .obj {
+  fill: color-mix(in srgb, var(--c) 30%, transparent);
+  stroke: var(--c);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.calib-shape .cover {
+  fill: var(--raster-black);
+  stroke: var(--raster-gray);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.calib-montaje select,
+.calib-montaje .btn {
+  height: 48px;
+  min-height: 0;
+}
+
+.calib-montaje .btn {
+  padding: 0 18px;
+}

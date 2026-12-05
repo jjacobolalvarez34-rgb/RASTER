@@ -1478,3 +1478,46 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Terminar lo que falta del plan del editor (lista de arriba) y el panel del operador con montajes y objetos.
 - Recompilar las APK con el editor nuevo y subirlas a una versión nueva.
 - **Pendiente del usuario:** "Sync fork" en GitHub; probar la APK en el proyector o TV box.
+
+## 2026-12-04 — Lo que faltaba del plan del editor y montajes en el panel
+**Etapa:** producto mínimo (calibración, D-029)
+**Qué se hizo:**
+- El dueño preguntó si faltaban cosas del plan. Se comparó con lo que se le mostró y se hizo lo que faltaba (`apps/screen/calibration/editor.ts`, `apps/screen/style.css`):
+  - **mira** en vez de lupa: dos líneas que cruzan la pared por el punto que se mueve (en un proyector, la lupa agranda la imagen, no la pared);
+  - mientras se arrastra, la barra y la lista quedan casi transparentes;
+  - elegir una superficie en la lista (o con P o LB/RB) la hace parpadear en la pared;
+  - "Salir sin guardar" pregunta si hay cambios ("¿Salir? Se pierde 1 cambio"); la segunda vez sale;
+  - **mando:** el stick mueve el cursor (proporcional; LT preciso, RT rápido); la cruz mueve el punto elegido de a 1 px (RT: de a 10), y si se mantiene, repite; **Y abre un menú circular** con las 6 herramientas (stick o cruz elige, A acepta, B cierra);
+  - íconos en las herramientas, botones más grandes.
+- **Panel del operador** (`apps/controller/operador/`):
+  - elegir el montaje y crear uno nuevo;
+  - lista de objetos (con su papel para los juegos y "Quitar") y de zonas tapadas ("Quitar");
+  - los objetos y lo tapado se dibujan en la miniatura de la pared.
+- D-029 y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- Las e2e de máscaras y del editor se actualizaron:
+  - Esc pregunta y la segunda vez sale;
+  - el stick mueve el cursor y la cruz mueve el punto, con la mira;
+  - Y abre el menú circular, abajo elige "Objeto libre" y B cierra;
+  - el parpadeo al elegir en la lista.
+- e2e nueva "panel del operador (D-029)":
+  - objeto trazado en la pantalla aparece en el panel como plataforma;
+  - cambiarlo a muro desde el panel se ve en la pantalla;
+  - quitarlo con confirmación;
+  - montaje nuevo desde el panel y volver al de antes.
+- `pnpm lint` en verde y `pnpm test` 195/195.
+- e2e:
+  - las 5 de calibración y del editor pasaron;
+  - la nueva del panel también pasó;
+  - después se corrigieron el texto "Se pierde 1 cambio", la opacidad del menú circular y los estilos del panel.
+- La última pasada completa se cortó: el dueño abrió RASTER.exe en el mismo PC y las pruebas empezaron a fallar por tiempo (páginas sin responder), también la de "operador: juega", que no se tocó. Se detuvieron para no quitarle procesador. **Hay que repetirlas con el PC libre.**
+- Capturas revisadas: arrastre con la mira y los paneles apagados, menú circular, "¿Salir?", panel del operador.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- La lupa del plan se cambió por la mira (ver D-029, segunda parte).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con el PC libre: repetir las e2e de calibración, editor y panel (`npx playwright test -g "calibración|máscaras|caras|editor de superficies|panel del operador"`).
+- Recompilar el .exe y las APK con todo esto, y subirlos a una versión nueva en GitHub (la 0.1.0 publicada no tiene el editor).
+- Peligro y rebote en TRAZO; que Estela use los objetos.
+- **Pendiente del usuario:** probar el editor en el proyector con el mouse y con el mando (stick, cruz, Y).
