@@ -112,6 +112,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Claude] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.
 
 ## Técnicos
+- [Claude] [Para el final, pedido del dueño 2026-12-05] **Modo liviano** para aparatos débiles (proyectores Android baratos): intro más simple (sin video), fondo quieto, menos efectos; que se active solo si el aparato va lento o a mano. Contexto: en un proyector chino sin modelo la APK llegó a la pantalla del QR y "no avanzó" (puede que solo esperara jugadores: falta probar escaneando con un celular).
+- [Dueño] En el proyector Android: escanear el QR con un celular y ver si el punto aparece (para saber si estaba trabado o esperando).
 - [x] Que Playwright levante `pnpm dev` solo (2026-12-04, con `scripts/dev-e2e.mjs`). Si ya está levantado, lo reutiliza.
 - [Claude] Cambiar el cargador de configuración de Vite antes de Vite 9 (hoy `--configLoader runner`).
 - [Claude] Que el celular no se apague mientras se juega (necesita HTTPS en la red local).

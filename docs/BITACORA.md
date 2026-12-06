@@ -2069,3 +2069,16 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Diagnosticar la traba en el proyector con los datos del dueño (o `adb logcat -s RASTER-node chromium`).
+
+## 2026-12-05 — Anotado el modo liviano (para el final)
+**Etapa:** 6
+**Qué se hizo:**
+- PENDIENTES (Técnicos): modo liviano para aparatos débiles, pedido del dueño para el final. El proyector es un chino sin modelo; la APK quedó en la pantalla del QR (puede que solo esperara jugadores). Pendiente del dueño: escanear con un celular para confirmarlo.
+**Qué se probó y cómo salió:**
+- Nada (solo documentos).
+**Problemas o cosas raras:**
+- El adaptador VGA a HDMI del dueño va al revés: todavía no puede probar con el proyector por HDMI.
+**Decisiones tomadas:**
+- Modo liviano al final del plan.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 7: editor "objeto 3D".
