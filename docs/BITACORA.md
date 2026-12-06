@@ -2456,3 +2456,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: instalar `RASTER-0.4.0-celular-64bits.apk` (la nueva) y probar la 0.4.0. Publicarla en GitHub solo cuando él lo diga.
+
+## 2026-12-06 — Lo que el dueño vio en RISCO (0.4.0), anotado sin arreglar
+**Etapa:** 9, trabajo de corrido.
+**Qué se hizo:**
+- El dueño probó RISCO en la 0.4.0 y reportó: (1) Esc no pausa; (2) "se siente muerto aún", aunque sí parece un Celeste.
+- Se revisó el código: RISCO no tiene pausa (Esc solo le pasa el foco al juego) y no tiene ningún sonido, ni estirarse y aplastarse al saltar y caer, ni el instante de pausa al morir.
+- Se empezó a agregar la pausa (Esc, P y Start) y el dueño pidió no arreglar nada aún: se deshizo (`git checkout` de los dos archivos), no quedó nada a medias.
+- Anotado en `docs/PENDIENTES.md`, sección de RISCO, con el arreglo pensado para cada cosa.
+**Qué se probó y cómo salió:**
+- Nada nuevo: no hubo cambios de código.
+**Problemas o cosas raras:**
+- El dueño todavía no logra conectar el computador al proyector; va a probar desde el celular.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Esperar lo que el dueño diga de sus pruebas desde el celular. Cuando dé el visto bueno: pausa en RISCO y luego lo de "sentirse vivo" (preguntarle primero qué le falta más: sonido, movimiento del personaje, efectos).

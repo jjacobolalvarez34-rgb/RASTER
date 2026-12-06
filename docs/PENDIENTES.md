@@ -16,6 +16,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Dueño] Las pruebas que ya estaban pendientes: proyector (3a y 3b), 4 horas, Estela con amigos, APK en un aparato Android.
 
 ## RISCO y el nivel que nace del lugar (2026-12-05)
+- [Claude] **RISCO no tiene pausa** (el dueño lo probó en la 0.4.0, 2026-12-06): Esc no hace nada; con el juego en pantalla las teclas van al juego y RISCO no escucha Esc. Arreglo pensado: Esc o P en el teclado y Start en el mando pausan (la física y el tiempo se detienen, tarjeta "PAUSA"), y al seguir lo apretado no cuenta como salto. Falta ver cómo pausar desde el celular (hoy solo manda flechas y saltar). **El dueño pidió no arreglarlo todavía.**
+- [Claude] **RISCO "se siente muerto"** (el dueño, 2026-12-06: "sí parece un Celeste", pero no se siente vivo). Lo que falta, visto en el código: no tiene **ningún sonido** (ni música ni efectos: salto, dash, aterrizaje, agarre, muerte, fragmento, cumbre), el personaje no se estira al saltar ni se aplasta al caer, no hay un instante de pausa ni sacudida fuerte al morir o al hacer dash, y el polvo al aterrizar es poco. Antes de tocarlo, preguntarle al dueño qué es lo que más le falta. **El dueño pidió no arreglarlo todavía.**
+- [Dueño] Probar RISCO desde el celular (todavía no logra conectar el computador al proyector): control, salto, dash con dos toques, agarre contra la pared.
 - [Dueño] Boceto del personaje de RISCO (y, si quiere, de un bloque, una repisa y un pincho): foto en `.tmp/shots/`.
 - ~~[Dueño] Decidir la resolución de RISCO.~~ 640×360, ampliable (D-040). Le gustaron los 4 estilos.
 - [Dueño] Personaje en un lienzo de 32×32 (cuerpo de unos 14-16 × 22-24 px).
