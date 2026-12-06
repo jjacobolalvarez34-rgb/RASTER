@@ -1997,3 +1997,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Que la Tienda explique mejor cuando el catálogo no está publicado.
 - **Pendiente del usuario:** publicar la versión `juegos` en GitHub; "Sync fork" para que la landing salga con la demo.
+
+## 2026-12-05 — Tienda: mensaje claro cuando los juegos no están publicados
+**Etapa:** 6
+**Qué se hizo:**
+- `server/store/store.ts`: si el catálogo da 404 la tienda dice "Tienda: todavía no hay juegos publicados. Vuelve a intentarlo más tarde" (antes: "el catálogo respondió 404"). Otros errores: "Tienda: <motivo>. Vuelve a intentarlo más tarde".
+- Prueba nueva en `store.test.ts`.
+- Respondido al dueño: la 0.3.1 busca la tienda en `rastermamut-del/RASTER` (dirección fija en el programa) y el botón Descargar de la landing también apunta ahí (`VITE_RELEASE_URL` lo cambia). Las publicaciones `juegos` y `v0.3.1` van en esa cuenta, y el repositorio tiene que ser público.
+**Qué se probó y cómo salió:**
+- Pruebas de la tienda: 9 en verde.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Tienda en el panel del operador; después Etapa 7.

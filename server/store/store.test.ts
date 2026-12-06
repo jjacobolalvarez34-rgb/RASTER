@@ -112,4 +112,12 @@ describe('tienda de juegos (D-032)', () => {
     const list = await store.list();
     expect(list).toMatchObject({ games: [], installed: [], offline: true, error: 'Sin conexión a internet' });
   });
+
+  it('catálogo sin publicar (404): lo dice en palabras simples, sin el número', async () => {
+    const missing = (() => Promise.resolve(new Response('no', { status: 404 }))) as unknown as typeof fetch;
+    const store = new GameStore(resolve(mkdtempSync(join('.tmp', 'tienda-'))), 'https://ejemplo.invalid/catalogo.json', missing);
+    const list = await store.list();
+    expect(list.offline).toBeFalsy();
+    expect(list.error).toBe('Tienda: todavía no hay juegos publicados. Vuelve a intentarlo más tarde');
+  });
 });

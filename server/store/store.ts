@@ -141,6 +141,8 @@ export class GameStore {
       ? JSON.parse(await readFile(fileURLToPath(this.catalogUrl), 'utf8'))
       : await (async () => {
           const res = await this.fetchImpl(this.catalogUrl, { signal: AbortSignal.timeout(10_000) });
+          // 404: la versión "juegos" todavía no está publicada en GitHub (o cambió de lugar).
+          if (res.status === 404) throw new Error('todavía no hay juegos publicados');
           if (!res.ok) throw new Error(`el catálogo respondió ${res.status}`);
           return res.json();
         })();
@@ -157,7 +159,7 @@ export class GameStore {
       return { games: games.map((g) => ({ ...g, installed: this.versionOf(g.id) })), installed };
     } catch (err) {
       const offline = err instanceof TypeError || (err as Error)?.name === 'TimeoutError';
-      return { games: [], installed, offline, error: offline ? 'Sin conexión a internet' : `No se pudo leer el catálogo: ${(err as Error).message}` };
+      return { games: [], installed, offline, error: offline ? 'Sin conexión a internet' : `Tienda: ${(err as Error).message}. Vuelve a intentarlo más tarde` };
     }
   }
 
