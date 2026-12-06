@@ -2441,3 +2441,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Antes de publicar la 0.4.0: recompilar la de proyector y la universal con la clave de Mamut Herd.
 - Pendiente del dueño: instalar la APK de celular encima de la 0.3.1 y probar la 0.4.0.
+
+## 2026-12-06 — APK 0.4.0: "paquete no válido" y las tres recompiladas con la firma de Mamut Herd
+**Etapa:** 9, trabajo de corrido.
+**Qué se hizo:**
+- El dueño no pudo instalar la APK de celular de la entrada anterior ("el paquete no es válido"), ni desinstalando la 0.3.1. Causa: `-Pandroid.injected.build.abi` es una opción de Android Studio y marca la APK como `testOnly`; Android no instala una APK así desde el celular. La firma estaba bien.
+- Se recompilaron las tres con `gradlew assembleRelease --offline` normal (sin esa opción), con `.env.local` cargado, y reemplazaron a las de `dist/android/`.
+**Qué se probó y cómo salió:**
+- Las tres: firmadas por "CN=Mamut Herd, OU=RASTER", versionCode 6 / 0.4.0, alineadas (zipalign) y sin `testOnly` en el manifiesto. La de celular solo trae arm64, la de proyector solo armeabi-v7a.
+**Problemas o cosas raras:**
+- **Lección:** nunca usar `-Pandroid.injected.*` para compilar una APK que se va a entregar. Antes de entregar, revisar con `aapt2 dump xmltree --file AndroidManifest.xml` que no diga `testOnly`.
+- El dueño ya desinstaló la 0.3.1 de su celular: perdió lo que esa app tenía guardado en el celular.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: instalar `RASTER-0.4.0-celular-64bits.apk` (la nueva) y probar la 0.4.0. Publicarla en GitHub solo cuando él lo diga.
