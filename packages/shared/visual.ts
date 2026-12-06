@@ -24,6 +24,8 @@ export interface VisualSchedule {
 export interface VisualState {
   on: boolean;
   scene: VisualScene;
+  /** Arte del Estudio que se proyecta en vez de la escena (Etapa 8, D-049). null = la escena. */
+  art: string | null;
   /** Cambiar de escena sola cada `rotateMin` minutos. */
   rotate: boolean;
   rotateMin: number;
@@ -33,13 +35,14 @@ export interface VisualState {
 export const DEFAULT_VISUAL: VisualState = {
   on: false,
   scene: 'latido',
+  art: null,
   rotate: true,
   rotateMin: 4,
   schedule: { visualDesde: null, juegosDesde: null },
 };
 
 /** Lo que se puede pedir (todo opcional: se cambia solo lo que viene). */
-export type VisualRequest = Partial<Pick<VisualState, 'on' | 'scene' | 'rotate' | 'rotateMin'>> & { schedule?: Partial<VisualSchedule> };
+export type VisualRequest = Partial<Pick<VisualState, 'on' | 'scene' | 'art' | 'rotate' | 'rotateMin'>> & { schedule?: Partial<VisualSchedule> };
 
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -82,6 +85,12 @@ export function applyVisualRequest(cur: VisualState, req: unknown): VisualState 
   if (r.scene !== undefined) {
     if (!VISUAL_SCENES.includes(r.scene as VisualScene)) return null;
     next.scene = r.scene as VisualScene;
+    // Elegir una escena deja de mostrar el arte (salvo que el pedido traiga uno).
+    if (r.art === undefined) next.art = null;
+  }
+  if (r.art !== undefined) {
+    if (r.art !== null && (typeof r.art !== 'string' || !/^[a-z0-9]{4,16}$/.test(r.art))) return null;
+    next.art = r.art;
   }
   if (r.rotate !== undefined) {
     if (typeof r.rotate !== 'boolean') return null;

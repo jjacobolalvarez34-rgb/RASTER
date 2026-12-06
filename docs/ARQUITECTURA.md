@@ -142,3 +142,11 @@ Opción A: el mismo software web en un mini PC que arranca directo en la pantall
 
 ## Mapa del espacio para los juegos (`/espacio`)
 El servidor entrega en `GET /espacio` el mapa del espacio del lugar (D-033), armado desde la calibración. Lo usa RISCO para generar su nivel con lo que hay en la pared (D-034, D-046). En desarrollo Vite lo pasa al servidor (proxy, como `/juegos/`). La versión web no lo tiene: RISCO usa sus salas de respaldo.
+
+## RASTER Estudio (Etapa 8, D-049)
+
+- `packages/shared/studio.ts`: el modelo (`StudioAsset`, `StudioArt`, efectos, colores, fondos), `sniffImage` (qué imagen es por sus bytes) y `cleanArt` (valida lo que llega del panel).
+- `packages/shared/studio-render.ts`: `logoCells` (la imagen a celdas del muro, separando el logo del fondo) y `renderArt` (pulso, glitch, partículas). La usan la pantalla y la vista previa del panel.
+- `server/studio/studio.ts` (`StudioStore`): imágenes en `.raster/estudio/<id>.<ext>` y la lista en `estudio.json`. En `server/index.ts`: `POST /estudio/subir`, `GET /estudio/<id>`, eventos `studio:art`, `studio:delete` (solo el panel) y `studio:state` (a pantallas y paneles). Si se borra el arte que se muestra, las visuales vuelven a la escena.
+- `apps/screen/visual/layer.ts`: si `VisualState.art` apunta a un arte, dibuja su fondo (negro o una escena más tenue) y el logo encima.
+- `apps/controller/operador/studio.ts`: la sección Estudio del panel (subir, editar con vista previa, proyectar, borrar).

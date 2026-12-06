@@ -1,7 +1,7 @@
 // Servidor de RASTER: salas, jugadores y bucle del juego.
 // La pantalla y los controles se conectan aquí por Socket.IO (solo websocket).
 
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,6 +12,7 @@ import {
   ACTIONS,
   CONTROLLER_PORT,
   ESTELA_MODES,
+  MAX_ASSET_BYTES,
   SERVER_PORT,
   TICK_HZ,
   type Action,
@@ -39,6 +40,7 @@ import {
 } from './rooms/trazo.ts';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
+import { StudioStore } from './studio/studio.ts';
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -91,6 +93,11 @@ const debug = process.env.RASTER_DEBUG === '1';
 
 const startedAt = Date.now();
 const httpServer = createServer((req, res) => {
+  // Estudio (Etapa 8, D-049): subir imágenes (solo el panel, con su clave) y servirlas.
+  if (req.url?.startsWith('/estudio/')) {
+    handleStudioHttp(req, res);
+    return;
+  }
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
   if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;
@@ -190,6 +197,69 @@ function sendVisual(): void {
   io.to(OPERATORS).emit('visual:state', state);
 }
 
+/** RASTER Estudio (Etapa 8, D-049): imágenes subidas y artes del lugar. */
+const studio = new StudioStore(DATA_DIR);
+visual.dropArt((id) => studio.hasArt(id));
+function sendStudio(): void {
+  const state = studio.get();
+  io.to(SCREENS).emit('studio:state', state);
+  io.to(OPERATORS).emit('studio:state', state);
+  if (visual.dropArt((id) => studio.hasArt(id))) sendVisual();
+}
+
+const STUDIO_CORS = { 'access-control-allow-origin': '*' };
+/** POST /estudio/subir (cuerpo = la imagen; cabeceras x-raster-key y x-nombre) y GET /estudio/<id>. */
+function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
+  const path = (req.url ?? '').split('?')[0]!;
+  if (path === '/estudio/subir' && req.method === 'OPTIONS') {
+    res.writeHead(204, { ...STUDIO_CORS, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, x-raster-key, x-nombre', 'access-control-max-age': '600' });
+    res.end();
+    return;
+  }
+  const reply = (code: number, body: unknown) => {
+    res.writeHead(code, { ...STUDIO_CORS, 'content-type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
+  };
+  if (path === '/estudio/subir' && req.method === 'POST') {
+    const key = String(req.headers['x-raster-key'] ?? '').toUpperCase().trim();
+    if (key !== operatorKey) return reply(403, { ok: false, error: 'Clave del panel incorrecta' });
+    let name = 'Imagen';
+    try {
+      name = decodeURIComponent(String(req.headers['x-nombre'] ?? 'Imagen'));
+    } catch {
+      /* nombre mal escrito: queda "Imagen" */
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let tooBig = false;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_ASSET_BYTES) {
+        tooBig = true;
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('close', () => {
+      if (tooBig && !res.headersSent) reply(413, { ok: false, error: 'La imagen pesa más de 3 MB: achícala antes de subirla' });
+    });
+    req.on('end', () => {
+      if (tooBig) return;
+      const r = studio.addAsset(name, Buffer.concat(chunks));
+      if (typeof r === 'string') return reply(400, { ok: false, error: r });
+      reply(200, { ok: true, asset: r });
+      sendStudio();
+    });
+    return;
+  }
+  const m = /^\/estudio\/([a-z0-9]{4,16})$/.exec(path);
+  const img = m && (req.method === 'GET' || req.method === 'HEAD') ? studio.readAsset(m[1]!) : null;
+  if (!img) return reply(404, { ok: false });
+  res.writeHead(200, { ...STUDIO_CORS, 'content-type': img.mime, 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=31536000, immutable' });
+  res.end(req.method === 'HEAD' ? undefined : img.data);
+}
+
 const calibration = new CalibrationStore(
   join(DATA_DIR, 'lugares'),
   process.env.RASTER_VENUE ?? 'principal',
@@ -262,6 +332,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('night:table', night.table(5));
     socket.emit('calibration:state', calibration.get());
     socket.emit('visual:state', visual.view());
+    socket.emit('studio:state', studio.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
@@ -409,6 +480,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('operator:state', operatorState());
     socket.emit('calibration:state', calibration.get());
     socket.emit('visual:state', visual.view());
+    socket.emit('studio:state', studio.get());
     console.log('Panel del operador conectado');
   });
 
@@ -446,7 +518,18 @@ io.on('connection', (socket: RasterSocket) => {
     if (canCalibrate() && calibration.setCorners(corners)) sendCalibration();
   });
   socket.on('visual:set', (req) => {
+    // Un arte del Estudio tiene que existir.
+    if (typeof req?.art === 'string' && !studio.hasArt(req.art)) return;
     if (canCalibrate() && visual.set(req)) sendVisual();
+  });
+  // ─── Estudio (Etapa 8): solo el panel del operador ───
+  socket.on('studio:art', (art) => {
+    if (socket.data.role === 'operator' && studio.saveArt(art)) sendStudio();
+  });
+  socket.on('studio:delete', (req) => {
+    if (socket.data.role !== 'operator') return;
+    const ok = req?.kind === 'arte' ? studio.deleteArt(req.id) : req?.kind === 'imagen' ? studio.deleteAsset(req.id) : false;
+    if (ok) sendStudio();
   });
   socket.on('calibration:pattern', (on) => {
     if (!canCalibrate() || typeof on !== 'boolean') return;

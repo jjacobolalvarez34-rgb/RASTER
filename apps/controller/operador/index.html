@@ -117,6 +117,32 @@
       <p class="help">Horario de la noche: a esa hora se prenden o apagan solas. Vacío = a mano.</p>
     </section>
 
+    <section class="block studio-block" id="studio-block" data-testid="op-studio">
+      <h2 class="eyebrow">Estudio</h2>
+      <p class="help">Tu logo o tu arte en la pared, sin programar: sube una imagen (PNG, JPG, GIF o WebP), elige cómo se mueve con la música y proyéctala.</p>
+      <label class="btn btn-ghost studio-upload">Subir imagen<input type="file" id="studio-file" data-testid="op-studio-file" accept="image/png,image/jpeg,image/gif,image/webp" /></label>
+      <p class="help studio-msg" id="studio-msg" role="status" aria-live="polite"></p>
+      <form class="studio-editor" id="studio-editor" data-testid="op-studio-editor" hidden>
+        <canvas class="studio-preview" id="studio-preview" data-testid="op-studio-preview" aria-label="Vista previa"></canvas>
+        <label class="calib-montaje-field">Nombre<input type="text" id="studio-name" maxlength="32" autocomplete="off" /></label>
+        <p class="calib-sub">Movimiento</p>
+        <div class="calib-planes studio-group" id="studio-effects" role="group" aria-label="Movimiento"></div>
+        <p class="calib-sub">Color</p>
+        <div class="calib-planes studio-group" id="studio-colors" role="group" aria-label="Color"></div>
+        <label class="calib-montaje-field">Tamaño<input type="range" id="studio-size" min="20" max="95" step="5" /></label>
+        <label class="calib-montaje-field">Cuánto sigue la música<input type="range" id="studio-intensity" min="0" max="100" step="5" /></label>
+        <label class="calib-montaje-field">Fondo<select id="studio-fondo"></select></label>
+        <div class="studio-actions">
+          <button type="button" class="btn btn-play" id="studio-project" data-testid="op-studio-project">Proyectar</button>
+          <button type="button" class="btn btn-ghost" id="studio-close">Listo</button>
+          <button type="button" class="btn btn-ghost" id="studio-delete">Borrar</button>
+        </div>
+      </form>
+      <p class="calib-sub">Tus artes</p>
+      <p class="help" id="studio-empty">Todavía no hay artes. Sube una imagen para empezar.</p>
+      <ul class="studio-arts" id="studio-arts" data-testid="op-studio-arts"></ul>
+    </section>
+
     <section class="block">
       <h2 class="eyebrow">Para imprimir</h2>
       <p class="help">Tarjetas con QR para las mesas (6 por hoja A4) y la guía rápida del personal del bar.</p>

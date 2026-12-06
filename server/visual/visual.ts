@@ -51,8 +51,14 @@ export class VisualControl {
   /** Lo que ven la pantalla y el panel (con la escena que toca si rota sola). */
   view(now = Date.now()): VisualState {
     const s = structuredClone(this.state);
-    if (s.on && s.rotate) s.scene = rotatedScene(this.state.scene, (now - this.since) / 60000, s.rotateMin);
+    if (s.on && s.rotate && !s.art) s.scene = rotatedScene(this.state.scene, (now - this.since) / 60000, s.rotateMin);
     return s;
+  }
+
+  /** Si se muestra un arte que ya no existe (se borró), vuelve a la escena. Devuelve true si cambió. */
+  dropArt(exists: (id: string) => boolean): boolean {
+    if (!this.state.art || exists(this.state.art)) return false;
+    return this.set({ art: null });
   }
 
   /** Cambia lo que venga en el pedido. Devuelve false si algo no es válido (y no cambia nada). */

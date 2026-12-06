@@ -1016,3 +1016,116 @@ a.btn {
   gap: 8px;
 }
 
+
+/* RASTER Estudio (Etapa 8, D-049): subir una imagen y proyectarla. */
+.studio-upload {
+  position: relative;
+  cursor: pointer;
+}
+
+.studio-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.studio-upload:focus-within {
+  outline: 2px solid var(--raster-blue);
+  outline-offset: 2px;
+}
+
+.studio-msg.is-bad {
+  color: var(--raster-red);
+}
+
+.studio-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+}
+
+.studio-editor[hidden] {
+  display: none;
+}
+
+.studio-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--raster-black);
+  border: 1px solid var(--raster-line);
+  image-rendering: pixelated;
+}
+
+.studio-editor > *,
+.studio-editor label > * {
+  min-width: 0;
+}
+
+.studio-editor input[type='text'],
+.studio-editor select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--raster-black);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 600 14px var(--raster-font-mono);
+}
+
+.studio-editor input[type='range'] {
+  min-height: 44px;
+  accent-color: var(--raster-blue);
+}
+
+.studio-group button[aria-pressed='true'] {
+  background: var(--raster-blue);
+  border-color: var(--raster-blue);
+  color: var(--raster-white);
+}
+
+.studio-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+#studio-project.is-on {
+  background: var(--raster-green);
+  border-color: var(--raster-green);
+  color: var(--raster-black);
+}
+
+.studio-arts {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-art {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--raster-line);
+}
+
+.studio-art-name {
+  overflow: hidden;
+  color: var(--raster-white);
+  font: 600 14px var(--raster-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-art-name small {
+  color: var(--raster-green);
+  font-weight: 400;
+}

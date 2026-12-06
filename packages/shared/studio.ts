@@ -1,0 +1,116 @@
+// RASTER Estudio v0 (Etapa 8, D-049): que un bar, una marca o un artista proyecte su logo sin
+// programar. Un "arte" es solo datos (D-011): una imagen subida + un efecto + color, tamaño,
+// intensidad y fondo. El servidor guarda imágenes y artes; la pantalla y la vista previa del panel
+// dibujan el arte con la misma cuenta (`studio-render.ts`), como muro de LED.
+
+import { VISUAL_SCENES, type VisualScene } from './visual.ts';
+
+export type ArtEffect = 'pulso' | 'glitch' | 'particulas';
+export const ART_EFFECTS: readonly ArtEffect[] = ['pulso', 'glitch', 'particulas'];
+export const ART_EFFECT_NAME: Record<ArtEffect, string> = {
+  pulso: 'Pulso con el bajo',
+  glitch: 'Glitch',
+  particulas: 'Partículas',
+};
+
+/** 'original' respeta los colores de la imagen; los demás la pintan con un color de la marca. */
+export type ArtColor = 'original' | 'blanco' | 'azul' | 'magenta' | 'rojo' | 'verde';
+export const ART_COLORS: readonly ArtColor[] = ['original', 'blanco', 'azul', 'magenta', 'rojo', 'verde'];
+export const ART_COLOR_NAME: Record<ArtColor, string> = {
+  original: 'Sus colores',
+  blanco: 'Blanco',
+  azul: 'Azul',
+  magenta: 'Magenta',
+  rojo: 'Rojo',
+  verde: 'Verde',
+};
+
+/** Detrás del logo: negro o una de las escenas de RASTER VISUAL (más tenue). */
+export type ArtBackground = 'negro' | VisualScene;
+export const ART_BACKGROUNDS: readonly ArtBackground[] = ['negro', ...VISUAL_SCENES];
+
+/** Una imagen subida (logo, afiche…). El archivo queda en los datos de RASTER (estudio/<id>). */
+export interface StudioAsset {
+  id: string;
+  name: string;
+  mime: StudioMime;
+  bytes: number;
+}
+
+export interface StudioArt {
+  id: string;
+  name: string;
+  /** Id de la imagen. */
+  asset: string;
+  effect: ArtEffect;
+  color: ArtColor;
+  /** Alto del logo, en % del alto de la pared (20–95). */
+  size: number;
+  /** Cuánto se mueve con la música (0–100). */
+  intensity: number;
+  fondo: ArtBackground;
+}
+
+export interface StudioState {
+  assets: StudioAsset[];
+  arts: StudioArt[];
+}
+
+export type StudioMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
+
+export const MAX_ASSETS = 24;
+export const MAX_ARTS = 24;
+/** Tamaño máximo de una imagen subida. Un logo pesa mucho menos; un afiche grande entra. */
+export const MAX_ASSET_BYTES = 3 * 1024 * 1024;
+export const STUDIO_ID = /^[a-z0-9]{4,16}$/;
+export const MIME_EXT: Record<StudioMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
+
+/**
+ * Qué imagen es mirando sus primeros bytes (no el nombre ni lo que diga quien la sube). Solo PNG,
+ * JPEG, GIF y WebP: SVG no, porque puede llevar código adentro.
+ */
+export function sniffImage(b: Uint8Array): StudioMime | null {
+  const at = (i: number, ...v: number[]) => v.every((x, k) => b[i + k] === x);
+  if (b.length >= 8 && at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (b.length >= 3 && at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (b.length >= 6 && (at(0, 0x47, 0x49, 0x46, 0x38, 0x37, 0x61) || at(0, 0x47, 0x49, 0x46, 0x38, 0x39, 0x61))) return 'image/gif';
+  if (b.length >= 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  return null;
+}
+
+/** Nombre limpio (sin caracteres de control), de 1 a 32 letras. */
+export function cleanStudioName(v: unknown, fallback: string): string {
+  if (typeof v !== 'string') return fallback;
+  // eslint-disable-next-line no-control-regex
+  const s = v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32).trim();
+  return s || fallback;
+}
+
+/** Arte nuevo con valores que se ven bien de entrada. */
+export function newArt(id: string, asset: string, name = 'Mi arte'): StudioArt {
+  return { id, name, asset, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro' };
+}
+
+/** Valida y limpia un arte que llega del panel. null si algo no sirve (la imagen se revisa aparte). */
+export function cleanArt(raw: unknown): StudioArt | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== 'string' || !STUDIO_ID.test(r.id)) return null;
+  if (typeof r.asset !== 'string' || !STUDIO_ID.test(r.asset)) return null;
+  if (!ART_EFFECTS.includes(r.effect as ArtEffect)) return null;
+  if (!ART_COLORS.includes(r.color as ArtColor)) return null;
+  if (!ART_BACKGROUNDS.includes(r.fondo as ArtBackground)) return null;
+  const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v) : null);
+  const size = num(r.size, 20, 95), intensity = num(r.intensity, 0, 100);
+  if (size === null || intensity === null) return null;
+  return {
+    id: r.id,
+    name: cleanStudioName(r.name, 'Mi arte'),
+    asset: r.asset,
+    effect: r.effect as ArtEffect,
+    color: r.color as ArtColor,
+    size,
+    intensity,
+    fondo: r.fondo as ArtBackground,
+  };
+}

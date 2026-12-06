@@ -25,6 +25,7 @@ import {
 } from '@raster/shared';
 import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../../docs/marca/raster-icono-app.svg?url';
+import { setupStudio } from './studio.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const KEY_STORE = 'raster.operatorKey';
@@ -57,10 +58,10 @@ const params = new URLSearchParams(location.search);
 let key = (params.get('key') ?? storedKey()).toUpperCase();
 if (params.has('key')) history.replaceState(null, '', location.pathname);
 
-const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin,
-  { transports: ['websocket'] },
-);
+const SERVER = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
+const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER, { transports: ['websocket'] });
+/** RASTER Estudio (Etapa 8): subir una imagen y proyectarla. */
+const studioPanel = setupStudio({ socket, server: SERVER, key: () => key });
 
 function showGate(message = ''): void {
   $('view-panel').hidden = true;
@@ -149,6 +150,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className 
   return e;
 }
 
+let playersKey = '';
 function render(): void {
   const room = current();
   $('no-screen').hidden = !!room?.hasScreen;
@@ -264,6 +266,11 @@ function render(): void {
   // Jugadores
   $('player-count').textContent = room.players.length ? `· ${connected}/${room.players.length}` : '';
   $('players-empty').hidden = room.players.length > 0;
+  // Solo se rehace si cambió algo: si no, el botón "Sacar" se reemplaza en cada estado del
+  // servidor (varias veces por segundo en una partida) y cuesta tocarlo.
+  const pk = JSON.stringify([room.code, room.players.map((p) => [p.id, p.name, p.connected, p.look])]);
+  if (pk === playersKey) return;
+  playersKey = pk;
   $('players').replaceChildren(
     ...room.players.map((p) => {
       const li = el('li', '', `player${p.connected ? '' : ' is-off'}`);
@@ -728,7 +735,7 @@ function renderVisual(): void {
       const b = el('button', VISUAL_SCENE_NAME[scene]);
       b.type = 'button';
       b.dataset.scene = scene;
-      b.setAttribute('aria-pressed', String(visual?.scene === scene));
+      b.setAttribute('aria-pressed', String(visual?.scene === scene && !visual?.art));
       b.addEventListener('click', () => socket.emit('visual:set', { scene }));
       return b;
     }),
@@ -742,6 +749,7 @@ function renderVisual(): void {
 socket.on('visual:state', (state) => {
   visual = state;
   renderVisual();
+  studioPanel.setVisual(state);
 });
 $('visual-toggle').addEventListener('click', () => socket.emit('visual:set', { on: !visual?.on }));
 $<HTMLInputElement>('visual-rotate').addEventListener('change', (e) => socket.emit('visual:set', { rotate: (e.target as HTMLInputElement).checked }));

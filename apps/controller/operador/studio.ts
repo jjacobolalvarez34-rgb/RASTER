@@ -1,0 +1,265 @@
+// RASTER Estudio v0 en el panel del operador (Etapa 8, D-049): subir una imagen, elegir cómo se
+// mueve y proyectarla. Pensado para alguien que no programa: subir ya crea un arte con valores
+// que se ven bien, la vista previa se mueve como en la pared y "Proyectar" lo pone de una.
+
+import type { Socket } from 'socket.io-client';
+import {
+  ART_BACKGROUNDS,
+  ART_COLOR_NAME,
+  ART_COLORS,
+  ART_EFFECT_NAME,
+  ART_EFFECTS,
+  artBox,
+  logoCells,
+  newArt,
+  renderArt,
+  VISUAL_SCENE_NAME,
+  type ClientToServerEvents,
+  type LogoCells,
+  type ServerToClientEvents,
+  type StudioArt,
+  type StudioState,
+  type VisualState,
+} from '@raster/shared';
+
+const PW = 160, PH = 90;
+
+export interface StudioPanelOptions {
+  socket: Socket<ServerToClientEvents, ClientToServerEvents>;
+  /** Dirección del servidor (para subir y bajar imágenes). */
+  server: string;
+  /** Clave del panel (para subir). */
+  key: () => string;
+}
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (className) e.className = className;
+  return e;
+}
+
+function randomId(): string {
+  const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return [...bytes].map((b) => abc[b % abc.length]).join('');
+}
+
+export function setupStudio({ socket, server, key }: StudioPanelOptions): { setVisual(v: VisualState): void } {
+  let studio: StudioState = { assets: [], arts: [] };
+  let visual: VisualState | null = null;
+  let editing: StudioArt | null = null;
+  let saveTimer = 0;
+  const sources = new Map<string, { px: Uint8ClampedArray; w: number; h: number } | null>();
+  let logo: { key: string; cells: LogoCells } | null = null;
+
+  const msg = $('studio-msg');
+  const say = (text: string, bad = false) => {
+    msg.textContent = text;
+    msg.classList.toggle('is-bad', bad);
+  };
+
+  // ─── Subir ───
+  const file = $<HTMLInputElement>('studio-file');
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (!f) return;
+    say(`Subiendo ${f.name}…`);
+    try {
+      const res = await fetch(`${server}/estudio/subir`, {
+        method: 'POST',
+        headers: { 'x-raster-key': key(), 'x-nombre': encodeURIComponent(f.name.replace(/\.[a-z0-9]+$/i, '')) },
+        body: f,
+      });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; asset?: { id: string; name: string } };
+      if (!body.ok || !body.asset) return say(body.error ?? 'No se pudo subir la imagen', true);
+      // Subir ya crea el arte, listo para proyectar.
+      const art = newArt(randomId(), body.asset.id, body.asset.name);
+      editing = art;
+      socket.emit('studio:art', art);
+      say('Lista. Elige cómo se mueve y aprieta Proyectar.');
+      renderEditor();
+    } catch {
+      say('Sin conexión con RASTER', true);
+    }
+  });
+
+  // ─── Editor ───
+  const form = $<HTMLFormElement>('studio-editor');
+  const nameIn = $<HTMLInputElement>('studio-name');
+  const sizeIn = $<HTMLInputElement>('studio-size');
+  const intensityIn = $<HTMLInputElement>('studio-intensity');
+  const fondoIn = $<HTMLSelectElement>('studio-fondo');
+  fondoIn.replaceChildren(...ART_BACKGROUNDS.map((f) => {
+    const o = el('option', f === 'negro' ? 'Negro' : `Escena ${VISUAL_SCENE_NAME[f]}`);
+    o.value = f;
+    return o;
+  }));
+
+  const change = (patch: Partial<StudioArt>, now = false) => {
+    if (!editing) return;
+    editing = { ...editing, ...patch };
+    window.clearTimeout(saveTimer);
+    const send = () => editing && socket.emit('studio:art', editing);
+    if (now) send();
+    else saveTimer = window.setTimeout(send, 250);
+    renderEditor();
+  };
+  nameIn.addEventListener('input', () => change({ name: nameIn.value }));
+  sizeIn.addEventListener('input', () => change({ size: Number(sizeIn.value) }));
+  intensityIn.addEventListener('input', () => change({ intensity: Number(intensityIn.value) }));
+  fondoIn.addEventListener('change', () => change({ fondo: fondoIn.value as StudioArt['fondo'] }, true));
+  form.addEventListener('submit', (e) => e.preventDefault());
+
+  const project = (id: string) => socket.emit('visual:set', { on: true, art: id });
+  $('studio-project').addEventListener('click', () => {
+    if (!editing) return;
+    window.clearTimeout(saveTimer);
+    socket.emit('studio:art', editing);
+    project(editing.id);
+  });
+  $('studio-close').addEventListener('click', () => {
+    editing = null;
+    renderEditor();
+  });
+  $('studio-delete').addEventListener('click', () => {
+    if (!editing) return;
+    socket.emit('studio:delete', { kind: 'arte', id: editing.id });
+    // Si ningún otro arte usa la imagen, se borra también (no quedan imágenes sueltas).
+    const asset = editing.asset;
+    if (!studio.arts.some((a) => a.asset === asset && a.id !== editing!.id)) socket.emit('studio:delete', { kind: 'imagen', id: asset });
+    editing = null;
+    renderEditor();
+  });
+
+  function group(id: string, items: readonly string[], names: Record<string, string>, current: string, onPick: (v: string) => void): void {
+    $(id).replaceChildren(
+      ...items.map((v) => {
+        const b = el('button', names[v]!);
+        b.type = 'button';
+        b.dataset.value = v;
+        b.setAttribute('aria-pressed', String(v === current));
+        b.addEventListener('click', () => onPick(v));
+        return b;
+      }),
+    );
+  }
+
+  function renderEditor(): void {
+    form.hidden = !editing;
+    if (!editing) return;
+    if (document.activeElement !== nameIn) nameIn.value = editing.name;
+    sizeIn.value = String(editing.size);
+    intensityIn.value = String(editing.intensity);
+    fondoIn.value = editing.fondo;
+    group('studio-effects', ART_EFFECTS, ART_EFFECT_NAME, editing.effect, (v) => change({ effect: v as StudioArt['effect'] }, true));
+    group('studio-colors', ART_COLORS, ART_COLOR_NAME, editing.color, (v) => change({ color: v as StudioArt['color'] }, true));
+    const onWall = !!visual?.on && visual.art === editing.id;
+    $('studio-project').textContent = onWall ? 'En la pared' : 'Proyectar';
+    $('studio-project').classList.toggle('is-on', onWall);
+    loadSource(editing.asset);
+    startPreview();
+  }
+
+  // ─── Lista de artes ───
+  function renderList(): void {
+    const list = $('studio-arts');
+    list.replaceChildren(
+      ...studio.arts.map((a) => {
+        const li = el('li', '', 'studio-art');
+        li.dataset.art = a.id;
+        const name = el('span', a.name, 'studio-art-name');
+        const onWall = !!visual?.on && visual.art === a.id;
+        if (onWall) name.append(el('small', ' · en la pared'));
+        const edit = el('button', 'Editar', 'btn btn-ghost');
+        edit.type = 'button';
+        edit.addEventListener('click', () => {
+          editing = structuredClone(a);
+          renderEditor();
+        });
+        const go = el('button', 'Proyectar', 'btn btn-ghost');
+        go.type = 'button';
+        go.addEventListener('click', () => project(a.id));
+        li.append(name, edit, go);
+        return li;
+      }),
+    );
+    $('studio-empty').hidden = studio.arts.length > 0;
+  }
+
+  socket.on('studio:state', (s) => {
+    studio = s;
+    // Si el arte que se edita se borró (por ejemplo, desde otro panel), se cierra.
+    if (editing && !s.arts.some((a) => a.id === editing!.id) && !s.assets.some((x) => x.id === editing!.asset)) editing = null;
+    renderList();
+    renderEditor();
+  });
+
+  // ─── Vista previa: la misma cuenta que la pared, con un ritmo de muestra ───
+  const canvas = $<HTMLCanvasElement>('studio-preview');
+  canvas.width = PW;
+  canvas.height = PH;
+  const ctx = canvas.getContext('2d');
+  const img = ctx?.createImageData(PW, PH) ?? null;
+  let raf = 0;
+  let last = 0;
+
+  function loadSource(id: string): void {
+    if (sources.has(id)) return;
+    sources.set(id, null);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      const k = Math.min(1, 480 / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const cx = c.getContext('2d');
+      if (!cx) return;
+      cx.drawImage(im, 0, 0, w, h);
+      sources.set(id, { px: cx.getImageData(0, 0, w, h).data, w, h });
+      logo = null;
+    };
+    im.onerror = () => sources.delete(id);
+    im.src = `${server}/estudio/${id}`;
+  }
+
+  function startPreview(): void {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  function frame(now: number): void {
+    raf = 0;
+    if (!editing || form.hidden || !ctx || !img) return;
+    raf = requestAnimationFrame(frame);
+    if (now - last < 33) return;
+    last = now;
+    const t = now / 1000;
+    const src = sources.get(editing.asset);
+    if (!src) return;
+    const k = `${editing.asset}:${editing.size}`;
+    if (logo?.key !== k) {
+      const box = artBox(PW, PH, editing.size);
+      logo = { key: k, cells: logoCells(src.px, src.w, src.h, box.maxW, box.maxH) };
+    }
+    // Ritmo de muestra: un golpe cada medio segundo.
+    const beatAge = t % 0.5;
+    const lv = { bass: Math.max(0, 1 - beatAge * 2.5), treble: 0.3 + 0.2 * Math.sin(t * 3), beatAge };
+    img.data.fill(0);
+    const n = renderArt(img.data, PW, PH, logo.cells, editing, t, lv);
+    canvas.dataset.cells = String(n);
+    ctx.putImageData(img, 0, 0);
+  }
+
+  return {
+    setVisual(v: VisualState) {
+      visual = v;
+      renderList();
+      renderEditor();
+    },
+  };
+}

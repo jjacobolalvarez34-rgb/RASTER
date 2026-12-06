@@ -5,6 +5,7 @@
 
 import type { Look } from './looks.ts';
 import type { ObjectClass, Orientation, SpaceScale } from './spacemap.ts';
+import type { StudioArt, StudioState } from './studio.ts';
 import type { VisualRequest, VisualState } from './visual.ts';
 
 // ─── Intenciones del control ────────────────────────────────────────────────
@@ -129,6 +130,10 @@ export interface ClientToServerEvents {
   'calibration:masks': (masks: NormPoint[][]) => void;
   /** RASTER VISUAL (Etapa 4): prender, escena, rotación, horario (pantalla u operador). */
   'visual:set': (req: VisualRequest) => void;
+  /** Estudio (Etapa 8, D-049), solo el panel: crear o cambiar un arte. Las imágenes se suben por HTTP (POST /estudio/subir). */
+  'studio:art': (art: StudioArt) => void;
+  /** Estudio, solo el panel: borrar un arte o una imagen (y los artes que la usan). */
+  'studio:delete': (req: { kind: 'arte' | 'imagen'; id: string }) => void;
   /** Reemplaza las caras extra (agregar, mover, quitar). */
   'calibration:faces': (faces: CalibrationFace[]) => void;
   /** Reemplaza los objetos trazados (D-029). */
@@ -178,6 +183,8 @@ export interface ServerToClientEvents {
   'calibration:state': (state: CalibrationState) => void;
   /** RASTER VISUAL, a las pantallas y al panel (al conectarse y cada vez que cambia). */
   'visual:state': (state: VisualState) => void;
+  /** Imágenes y artes del Estudio (a la pantalla y al panel). */
+  'studio:state': (state: StudioState) => void;
   /** Tabla de la noche, a las pantallas (al conectarse y cada vez que cambia). */
   'night:table': (rows: NightRow[]) => void;
   /** Juego invitado: un celular apretó o soltó un botón (la pantalla lo vuelve tecla). */

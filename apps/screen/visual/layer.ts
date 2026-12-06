@@ -5,7 +5,19 @@
 // juego invitado, el editor de calibración o el menú de inicio. El micrófono se pide al mostrarse
 // y se suelta al esconderse.
 
-import { VISUAL_SCENE_NAME, type CalibrationFace, type CalibrationSolid, type Quad, type VisualState } from '@raster/shared';
+import {
+  artBox,
+  logoCells,
+  renderArt,
+  VISUAL_SCENE_NAME,
+  type CalibrationFace,
+  type CalibrationSolid,
+  type LogoCells,
+  type Quad,
+  type StudioArt,
+  type StudioState,
+  type VisualState,
+} from '@raster/shared';
 import { Listener } from './audio.ts';
 import { FaceLights } from './facelight.ts';
 import { FH, FW, newSceneState, SCENES, type SceneState } from './scenes.ts';
@@ -29,6 +41,13 @@ export class VisualLayer {
   private lastT = 0;
   /** Etapa 7: las caras del objeto se iluminan con una luz que gira (en vez de quedar en negro). */
   private readonly faceLights = new FaceLights();
+  /** Estudio (Etapa 8): artes e imágenes del lugar, y de dónde bajar las imágenes. */
+  private studio: StudioState = { assets: [], arts: [] };
+  private studioBase = '';
+  /** Imágenes ya bajadas (pixeles a un tamaño razonable), por id. null = bajando o falló. */
+  private readonly sources = new Map<string, { px: Uint8ClampedArray; w: number; h: number } | null>();
+  private logo: { key: string; cells: LogoCells } | null = null;
+  private labelKey = '';
   private facesOf: (() => { faces: readonly CalibrationFace[]; quads: readonly Quad[]; solids?: readonly CalibrationSolid[] }) | null = null;
 
   constructor(stage: HTMLElement) {
@@ -61,6 +80,53 @@ export class VisualLayer {
     this.facesOf = get;
   }
 
+  /** Artes del Estudio y la dirección del servidor (para bajar las imágenes). */
+  setStudio(state: StudioState, base: string): void {
+    this.studio = state;
+    this.studioBase = base;
+    this.sync();
+  }
+
+  /** El arte que hay que mostrar ahora (si el pedido de visuales trae uno que existe). */
+  private art(): StudioArt | null {
+    const id = this.state?.art;
+    return (id && this.studio.arts.find((a) => a.id === id)) || null;
+  }
+
+  /** Baja la imagen una vez y la deja en pixeles (a lo más 480 de lado; el muro tiene 160 × 90). */
+  private loadSource(id: string): void {
+    if (this.sources.has(id)) return;
+    this.sources.set(id, null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const k = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, w, h);
+      this.sources.set(id, { px: ctx.getImageData(0, 0, w, h).data, w, h });
+      this.logo = null;
+    };
+    img.onerror = () => this.sources.delete(id);
+    img.src = `${this.studioBase}/estudio/${id}`;
+  }
+
+  /** La imagen del arte hecha celdas (se rehace si cambia la imagen o el tamaño). */
+  private logoFor(art: StudioArt): LogoCells | null {
+    const key = `${art.asset}:${art.size}`;
+    if (this.logo?.key === key) return this.logo.cells;
+    this.loadSource(art.asset);
+    const src = this.sources.get(art.asset);
+    if (!src) return null;
+    const box = artBox(FW, FH, art.size);
+    this.logo = { key, cells: logoCells(src.px, src.w, src.h, box.maxW, box.maxH) };
+    return this.logo.cells;
+  }
+
   /** Se está viendo (el fondo de la sala se detiene mientras tanto). */
   get showing(): boolean {
     return !this.el.hidden;
@@ -80,12 +146,22 @@ export class VisualLayer {
 
   private sync(): void {
     const show = !!this.state?.on && !this.blocked;
-    const scene = this.state?.scene ?? 'latido';
+    const art = this.art();
+    const scene = art ? (art.fondo === 'negro' ? 'latido' : art.fondo) : (this.state?.scene ?? 'latido');
     if (scene !== this.sceneNow) {
       this.sceneNow = scene;
       this.st = newSceneState();
       this.el.dataset.scene = scene;
-      this.label.innerHTML = `<b>RASTER</b> VISUAL <span>· ${VISUAL_SCENE_NAME[scene]}</span>`;
+    }
+    if (art) {
+      this.el.dataset.art = art.id;
+      this.loadSource(art.asset);
+    } else delete this.el.dataset.art;
+    const name = art ? art.name : VISUAL_SCENE_NAME[scene];
+    if (name !== this.labelKey) {
+      this.labelKey = name;
+      this.label.innerHTML = '<b>RASTER</b> VISUAL <span></span>';
+      this.label.querySelector('span')!.textContent = `· ${name}`;
     }
     if (show === this.showing) return;
     this.el.hidden = !show;
@@ -113,7 +189,19 @@ export class VisualLayer {
     const dt = this.lastT ? Math.min(0.1, t - this.lastT) : FRAME_MS / 1000;
     this.lastT = t;
     const lv = this.listener.read(t);
-    SCENES[this.state.scene](this.img.data, t, dt, lv, this.st);
+    const art = this.art();
+    if (!art) SCENES[this.state.scene](this.img.data, t, dt, lv, this.st);
+    else {
+      // Arte del Estudio: el fondo (negro o una escena más tenue) y el logo encima.
+      const px = this.img.data;
+      if (art.fondo === 'negro') px.fill(0);
+      else {
+        SCENES[art.fondo](px, t, dt, lv, this.st);
+        for (let i = 3; i < px.length; i += 4) px[i] = px[i]! * 0.35;
+      }
+      const logo = this.logoFor(art);
+      if (logo) this.el.dataset.cells = String(renderArt(px, FW, FH, logo, art, t, lv));
+    }
     this.ctx.putImageData(this.img, 0, 0);
     const fq = this.facesOf?.();
     if (fq) this.faceLights.render(fq.faces, fq.quads, t, lv, fq.solids);

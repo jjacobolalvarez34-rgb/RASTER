@@ -436,6 +436,7 @@ function connect(): void {
     syncVisual();
   });
 
+  socket.on('studio:state', (state) => visualLayer.setStudio(state, SERVER_URL));
   socket.on('visual:state', (state) => {
     visualOn = state.on;
     visualLayer.setState(state);

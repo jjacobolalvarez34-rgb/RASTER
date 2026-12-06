@@ -8,3 +8,5 @@ export * from './geometry/mesh.ts';
 export * from './spacemap.ts';
 export * from './visual.ts';
 export * from './projector3d.ts';
+export * from './studio.ts';
+export * from './studio-render.ts';

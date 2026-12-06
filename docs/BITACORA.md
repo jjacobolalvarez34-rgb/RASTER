@@ -2195,3 +2195,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: con una caja real calibrada (C, D, Enter), prender las visuales (I), esperar el hueco y mirar desde distintos lugares si se cree.
 - Etapa 7, lo que falta: objetos con más formas que una caja (cilindro, varias cajas juntas) y la prueba de cierre (objeto real con 5 caras y error menor a 1 cm, la hace el dueño). Después, Etapa 8 (Estudio).
+
+## 2026-12-06 — Etapa 8: RASTER Estudio v0 (subir un logo y proyectarlo)
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido. La Etapa 7 queda con todo lo que se puede hacer sin proyector; su prueba de cierre es del dueño.
+**Qué se hizo:**
+- **Panel del operador, sección Estudio:** "Subir imagen" (PNG, JPG, GIF o WebP, hasta 3 MB) ya crea un arte listo. Se elige movimiento (Pulso con el bajo, Glitch, Partículas), color (sus colores o uno de la marca), tamaño, cuánto sigue la música y fondo (negro o una escena tenue). La vista previa se mueve con un ritmo de muestra. "Proyectar" lo pone en la pared; la lista "Tus artes" marca cuál está en la pared. "Borrar" quita el arte y su imagen.
+- **Pantalla:** dibuja el arte como muro de LED con la misma cuenta que la vista previa. Un logo sobre fondo blanco queda sin el blanco; lo negro del logo se muestra en blanco (en un proyector el negro no se ve).
+- **Servidor:** guarda imágenes y artes en `.raster/estudio/`, revisa que la imagen sea imagen de verdad (por sus bytes; SVG no entra), sirve las imágenes y solo deja cambiar al panel con clave. D-049.
+- **Arreglo de paso:** la lista de jugadores del panel se rehacía varias veces por segundo durante una partida y el botón "Sacar" costaba tocarlo (la e2e "operador: juega, pausa, saca…" fallaba ya antes de hoy). Ahora solo se rehace si algo cambió.
+- Pruebas nuevas: `server/studio/studio.test.ts` (6), `packages/shared/studio-render.test.ts` (7), e2e "Estudio (Etapa 8)".
+**Qué se probó y cómo salió:**
+- `pnpm test`: 323 en verde. `pnpm lint` limpio. e2e Estudio, RASTER VISUAL, panel (3 pruebas del operador): todas en verde.
+- Capturas: `.tmp/estudio-panel.png` (editor en un celular de 390 px), `.tmp/estudio-pared-pulso.png` (logo con sus colores), `.tmp/estudio-pared-glitch.png` (azul, glitch, fondo Marea).
+**Problemas o cosas raras:**
+- En el servidor de desarrollo, la primera vez que se abre el panel después de agregar un archivo nuevo Vite recarga la página y se pierde la clave del enlace; una e2e falló por eso una vez y pasó al repetirla. En producción no pasa.
+- Los GIF se muestran quietos (su primer cuadro).
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- D-049 (el arte es datos; imágenes por HTTP al servidor local; sin SVG; sin dependencias).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño (prueba de cierre de la Etapa 8): darle el panel a alguien que no programa, pedirle que suba el logo del bar y lo proyecte; medir el tiempo (meta: menos de 15 minutos) y anotar dónde se trabó.
+- Etapa 8, lo que falta: más plantillas (texto que corre, cuenta regresiva), horario por arte, vista previa sobre la superficie calibrada, videos y animaciones.

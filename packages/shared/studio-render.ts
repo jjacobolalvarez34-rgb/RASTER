@@ -1,0 +1,166 @@
+// Dibujo de un arte del Estudio (Etapa 8, D-049) como muro de LED: la imagen se achica a celdas y
+// cada celda se prende o no (con tramado), como el resto de RASTER VISUAL. La misma cuenta la usan
+// la pantalla y la vista previa del panel del operador. Puro: sin DOM.
+
+import type { ArtColor, StudioArt } from './studio.ts';
+
+type Rgb = readonly [number, number, number];
+// docs/marca/tokens.css
+const TINT: Record<Exclude<ArtColor, 'original'>, Rgb> = {
+  blanco: [242, 242, 242],
+  azul: [46, 107, 255],
+  magenta: [255, 61, 203],
+  rojo: [255, 45, 85],
+  verde: [0, 255, 133],
+};
+const RED: Rgb = [255, 45, 85];
+const BLUE: Rgb = [46, 107, 255];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+/** La imagen hecha celdas: color de cada una y cuánto "es logo" (0–1). */
+export interface LogoCells {
+  w: number;
+  h: number;
+  rgb: Uint8ClampedArray;
+  mask: Float32Array;
+}
+
+/** Lo que el arte escucha de la música (lo mismo que dan las visuales). */
+export interface ArtLevels {
+  bass: number;
+  treble: number;
+  /** Segundos desde el último golpe. */
+  beatAge: number;
+}
+
+/**
+ * Achica la imagen (RGBA, sw × sh) a lo más maxW × maxH celdas sin deformarla (promedio por área).
+ * Qué parte es logo: si la imagen tiene transparencia, lo que no es transparente; si no, lo que se
+ * distingue del color de las esquinas (un logo sobre fondo blanco queda sin el blanco).
+ */
+export function logoCells(src: Uint8ClampedArray, sw: number, sh: number, maxW: number, maxH: number): LogoCells {
+  const k = Math.min(maxW / sw, maxH / sh);
+  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+  // ¿Tiene transparencia de verdad?
+  let clear = 0;
+  for (let i = 3; i < src.length; i += 4) if (src[i]! < 128) clear++;
+  const transparent = clear > (sw * sh) / 50;
+  // Color del fondo: promedio de las 4 esquinas.
+  const corner = [0, sw - 1, (sh - 1) * sw, sh * sw - 1].map((p) => [src[p * 4]!, src[p * 4 + 1]!, src[p * 4 + 2]!]);
+  const bg = [0, 1, 2].map((c) => corner.reduce((s, v) => s + v[c]!, 0) / 4);
+  const rgb = new Uint8ClampedArray(w * h * 3);
+  const mask = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.floor((y * sh) / h), y1 = Math.max(y0 + 1, Math.floor(((y + 1) * sh) / h));
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.floor((x * sw) / w), x1 = Math.max(x0 + 1, Math.floor(((x + 1) * sw) / w));
+      let r = 0, g = 0, b = 0, a = 0, d = 0, n = 0, wsum = 0;
+      for (let yy = y0; yy < y1; yy++)
+        for (let xx = x0; xx < x1; xx++) {
+          const i = (yy * sw + xx) * 4;
+          const al = src[i + 3]! / 255;
+          const dist = Math.hypot(src[i]! - bg[0]!, src[i + 1]! - bg[1]!, src[i + 2]! - bg[2]!) / 441.7;
+          // El color sale de lo que es logo: sin transparencia, pesa más lo que se aleja del fondo
+          // (así el borde de un logo sobre blanco no queda desteñido).
+          const wt = transparent ? al : al * dist;
+          r += src[i]! * wt;
+          g += src[i + 1]! * wt;
+          b += src[i + 2]! * wt;
+          wsum += wt;
+          a += al;
+          d += dist;
+          n++;
+        }
+      const o = y * w + x;
+      rgb[o * 3] = wsum ? r / wsum : 0;
+      rgb[o * 3 + 1] = wsum ? g / wsum : 0;
+      rgb[o * 3 + 2] = wsum ? b / wsum : 0;
+      mask[o] = transparent ? a / n : Math.min(1, ((d / n) * 2.2) ** 1.2);
+    }
+  }
+  return { w, h, rgb, mask };
+}
+
+const hash = (n: number) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/**
+ * Dibuja el arte encima de lo que ya hay en `px` (W × H, RGBA): el logo al centro, con su efecto.
+ * Devuelve cuántas celdas prendió.
+ */
+export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: LogoCells, art: Pick<StudioArt, 'effect' | 'color' | 'intensity'>, t: number, lv: ArtLevels): number {
+  const k = art.intensity / 100;
+  const hit = Math.max(0, 1 - lv.beatAge * 3); // golpe reciente: 1 → 0 en 0,33 s
+  const tint = art.color === 'original' ? null : TINT[art.color];
+  let lit = 0;
+  const put = (x: number, y: number, c: Rgb | readonly number[], gain = 1) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const i = (y * W + x) * 4;
+    if (!px[i + 3]) lit++;
+    px[i] = c[0]! * gain;
+    px[i + 1] = c[1]! * gain;
+    px[i + 2] = c[2]! * gain;
+    px[i + 3] = 255;
+  };
+  const colorAt = (o: number): readonly number[] => {
+    if (tint) return tint;
+    const c = [logo.rgb[o * 3]!, logo.rgb[o * 3 + 1]!, logo.rgb[o * 3 + 2]!];
+    // El negro en un proyector es luz apagada: lo muy oscuro del logo se muestra en blanco.
+    return Math.max(c[0]!, c[1]!, c[2]!) < 90 ? TINT.blanco : c;
+  };
+
+  if (art.effect === 'particulas') {
+    // Cada celda del logo es una partícula: con cada golpe salen volando y vuelven a su lugar.
+    const spread = k * (2 + 26 * hit + 4 * lv.bass);
+    const ox = Math.round((W - logo.w) / 2), oy = Math.round((H - logo.h) / 2);
+    for (let y = 0; y < logo.h; y++)
+      for (let x = 0; x < logo.w; x++) {
+        const o = y * logo.w + x;
+        if (logo.mask[o]! <= BAYER[((y & 3) << 2) | (x & 3)]!) continue;
+        const a = hash(o) * Math.PI * 2 + t * 0.4 * (hash(o + 7) - 0.5);
+        const r = spread * (0.3 + hash(o + 3));
+        put(Math.round(ox + x + Math.cos(a) * r), Math.round(oy + y + Math.sin(a) * r * 0.7), colorAt(o), 0.8 + 0.2 * (1 - hit));
+      }
+    return lit;
+  }
+
+  // Pulso: el logo crece con el bajo. Glitch y pulso comparten el dibujo celda por celda.
+  const s = art.effect === 'pulso' ? 1 + k * (0.1 * lv.bass + 0.06 * hit) : 1;
+  const bw = logo.w * s, bh = logo.h * s;
+  const x0 = (W - bw) / 2, y0 = (H - bh) / 2;
+  const gain = art.effect === 'pulso' ? 0.75 + 0.25 * Math.min(1, lv.bass + hit) * (0.4 + 0.6 * k) : 0.9;
+  // Glitch: renglones corridos (más con cada golpe) y bordes rojo/azul.
+  const glitchAmt = art.effect === 'glitch' ? k * (0.06 + 0.5 * hit) : 0;
+  const split = art.effect === 'glitch' ? Math.round(k * (1 + 3 * hit)) : 0;
+  const frame = Math.floor(t * 9);
+  const sample = (fx: number, fy: number) => {
+    const sx = Math.floor((fx - x0) / s), sy = Math.floor((fy - y0) / s);
+    if (sx < 0 || sy < 0 || sx >= logo.w || sy >= logo.h) return -1;
+    return sy * logo.w + sx;
+  };
+  for (let y = Math.max(0, Math.floor(y0)); y < Math.min(H, Math.ceil(y0 + bh)); y++) {
+    const band = Math.floor(y / 3);
+    const shift = glitchAmt && hash(band * 13 + frame) < glitchAmt ? Math.round((hash(band + frame * 7) - 0.5) * 24 * k) : 0;
+    for (let x = Math.max(0, Math.floor(x0) - split - 12); x < Math.min(W, Math.ceil(x0 + bw) + split + 12); x++) {
+      const th = BAYER[((y & 3) << 2) | (x & 3)]!;
+      const o = sample(x - shift, y);
+      if (o >= 0 && logo.mask[o]! > th) {
+        put(x, y, colorAt(o), gain);
+        continue;
+      }
+      if (!split) continue;
+      // Bordes de color corrido: rojo de un lado, azul del otro.
+      const l = sample(x - shift - split, y), r = sample(x - shift + split, y);
+      if (l >= 0 && logo.mask[l]! > th) put(x, y, RED, 0.85);
+      else if (r >= 0 && logo.mask[r]! > th) put(x, y, BLUE, 0.85);
+    }
+  }
+  return lit;
+}
+
+/** Celdas que entran en el muro para el tamaño del arte (alto en % del muro; ancho hasta el 90 %). */
+export function artBox(W: number, H: number, size: number): { maxW: number; maxH: number } {
+  return { maxW: Math.round(W * 0.9), maxH: Math.max(4, Math.round((H * size) / 100)) };
+}

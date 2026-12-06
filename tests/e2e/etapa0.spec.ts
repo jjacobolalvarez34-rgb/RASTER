@@ -1497,6 +1497,60 @@ test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla I la
   await op.context().close();
 });
 
+test('Estudio (Etapa 8): sube un logo desde el panel, lo ve en la vista previa y lo proyecta', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  const studio = op.getByTestId('op-studio');
+  await expect(studio).toBeVisible({ timeout: 15_000 });
+  // Un logo de prueba hecho en el navegador: un círculo y una barra sobre fondo transparente.
+  const png = await op.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 240;
+    c.height = 120;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#ff2d55';
+    x.beginPath();
+    x.arc(60, 60, 50, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#2e6bff';
+    x.fillRect(130, 30, 100, 60);
+    return c.toDataURL('image/png').split(',')[1]!;
+  });
+  const input = op.getByTestId('op-studio-file');
+  // Lo que no es imagen no entra (aunque diga .png).
+  await input.setInputFiles({ name: 'truco.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>') });
+  await expect(op.locator('#studio-msg')).toContainText('Solo se aceptan');
+  await input.setInputFiles({ name: 'logo-bar.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const editor = op.getByTestId('op-studio-editor');
+  await expect(editor).toBeVisible();
+  await expect(op.locator('#studio-name')).toHaveValue('logo-bar');
+  // La vista previa se mueve con un ritmo de muestra.
+  const preview = op.getByTestId('op-studio-preview');
+  await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await editor.locator('#studio-effects button[data-value="glitch"]').click();
+  await expect(editor.locator('#studio-effects button[data-value="glitch"]')).toHaveAttribute('aria-pressed', 'true');
+  const arts = op.getByTestId('op-studio-arts');
+  await expect(arts.locator('li')).toHaveCount(1);
+  // Proyectar: la pantalla muestra el logo como muro de LED.
+  await op.getByTestId('op-studio-project').click();
+  const visual = screen.getByTestId('visual');
+  await expect(visual).toBeVisible();
+  await expect(visual).toHaveAttribute('data-art', /^[a-z0-9]{8}$/);
+  await expect(visual.locator('.visual-label')).toContainText('logo-bar');
+  await expect.poll(async () => Number(await visual.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await expect(op.getByTestId('op-studio-project')).toHaveText('En la pared');
+  await expect(arts.locator('li')).toContainText('en la pared');
+  // Borrar: el arte y su imagen se van, y la pared vuelve a las escenas.
+  await editor.locator('#studio-delete').click();
+  await expect(arts.locator('li')).toHaveCount(0);
+  await expect(visual).not.toHaveAttribute('data-art', /./);
+  await op.getByTestId('op-visual-toggle').click();
+  await expect(visual).toBeHidden();
+  await screen.context().close();
+  await op.context().close();
+});
+
 test('para imprimir (Etapa 5): tarjetas con QR al control sin código de sala y guía del personal', async ({ browser }) => {
   const op = await openOperator(browser, operatorKey());
   const [print] = await Promise.all([op.context().waitForEvent('page'), op.getByTestId('op-print').click()]);

@@ -172,6 +172,7 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 **Objetivo:** que bares, marcas, artistas y VJs creen y suban sus propias artes para proyectarlas, sin programar.
 
 - Subir recursos propios: imágenes, logos, videos, animaciones.
+  - [hecho 2026-12-06] Estudio v0 (D-049): desde el panel del operador se sube una imagen (PNG, JPG, GIF o WebP, hasta 3 MB), se elige movimiento (pulso con el bajo, glitch, partículas), color, tamaño, cuánto sigue la música y fondo, con vista previa animada, y "Proyectar" la pone en la pared como muro de LED. Falta: videos y animaciones, más plantillas, vista previa sobre la superficie calibrada, horario por arte, importar Lottie/glTF. Pendiente del usuario: la prueba de cierre con alguien que no programa.
 - Armar escenas con plantillas de efectos (pulso con el bajo, color con los agudos, glitch, partículas) y ajustar parámetros.
 - Vista previa con el simulador de proyección y sobre la superficie calibrada.
 - Importar desde herramientas que ya usan los diseñadores (video, After Effects/Lottie, Blender/glTF para el 3D de la Etapa 7).

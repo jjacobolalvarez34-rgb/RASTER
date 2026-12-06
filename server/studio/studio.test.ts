@@ -1,0 +1,87 @@
+import { mkdtempSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { applyVisualRequest, cleanArt, DEFAULT_VISUAL, MAX_ASSET_BYTES, newArt, sniffImage } from '@raster/shared';
+import { StudioStore } from './studio.ts';
+
+const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
+const GIF = new TextEncoder().encode('GIF89a......');
+const WEBP = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
+const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+
+describe('Estudio (Etapa 8, D-049): imágenes', () => {
+  it('reconoce la imagen por sus bytes, no por el nombre; SVG y HTML no entran', () => {
+    expect(sniffImage(PNG)).toBe('image/png');
+    expect(sniffImage(JPG)).toBe('image/jpeg');
+    expect(sniffImage(GIF)).toBe('image/gif');
+    expect(sniffImage(WEBP)).toBe('image/webp');
+    expect(sniffImage(SVG)).toBeNull();
+    expect(sniffImage(new TextEncoder().encode('<html>'))).toBeNull();
+    expect(sniffImage(new Uint8Array())).toBeNull();
+  });
+
+  it('guarda, sirve y borra imágenes; rechaza lo que no es imagen o pesa demasiado', () => {
+    const s = new StudioStore(null);
+    expect(s.addAsset('logo.svg', SVG)).toMatch(/PNG, JPG, GIF o WebP/);
+    expect(s.addAsset('vacio', new Uint8Array())).toMatch(/vacío/);
+    expect(s.addAsset('grande', new Uint8Array(MAX_ASSET_BYTES + 1))).toMatch(/3 MB/);
+    const a = s.addAsset('  Logo del bar\u0007 ', PNG);
+    if (typeof a === 'string') throw new Error(a);
+    expect(a).toMatchObject({ name: 'Logo del bar', mime: 'image/png', bytes: PNG.length });
+    expect(a.id).toMatch(/^[a-z0-9]{8}$/);
+    expect(s.readAsset(a.id)?.mime).toBe('image/png');
+    expect(s.readAsset('../../etc')).toBeNull();
+    expect(s.deleteAsset(a.id)).toBe(true);
+    expect(s.readAsset(a.id)).toBeNull();
+  });
+
+  it('en disco: el archivo lo nombra el servidor y todo sobrevive a reinicios', () => {
+    const dir = mkdtempSync(join('.tmp', 'estudio-'));
+    const s = new StudioStore(dir);
+    const a = s.addAsset('../../malo.html', PNG);
+    if (typeof a === 'string') throw new Error(a);
+    expect(readdirSync(join(dir, 'estudio')).sort()).toEqual(['estudio.json', `${a.id}.png`].sort());
+    expect(s.saveArt(newArt('arte01', a.id, 'Viernes'))).toBe(true);
+    const again = new StudioStore(dir);
+    expect(again.get().assets.map((x) => x.id)).toEqual([a.id]);
+    expect(again.get().arts.map((x) => x.name)).toEqual(['Viernes']);
+    expect(again.readAsset(a.id)?.data.length).toBe(PNG.length);
+  });
+});
+
+describe('Estudio: artes', () => {
+  it('valida el arte: efecto, color, fondo, tamaño e intensidad', () => {
+    const ok = newArt('arte01', 'imagen1');
+    expect(cleanArt(ok)).toEqual(ok);
+    expect(cleanArt({ ...ok, effect: 'fuego' })).toBeNull();
+    expect(cleanArt({ ...ok, color: '#ff0000' })).toBeNull();
+    expect(cleanArt({ ...ok, fondo: 'video' })).toBeNull();
+    expect(cleanArt({ ...ok, size: 5 })).toBeNull();
+    expect(cleanArt({ ...ok, intensity: 101 })).toBeNull();
+    expect(cleanArt({ ...ok, id: '../x' })).toBeNull();
+    expect(cleanArt({ ...ok, name: '' })?.name).toBe('Mi arte');
+    expect(cleanArt({ ...ok, size: 40.4 })?.size).toBe(40);
+  });
+
+  it('un arte necesita su imagen; borrar la imagen borra sus artes', () => {
+    const s = new StudioStore(null);
+    expect(s.saveArt(newArt('arte01', 'noexiste'))).toBe(false);
+    const a = s.addAsset('Logo', JPG);
+    if (typeof a === 'string') throw new Error(a);
+    expect(s.saveArt(newArt('arte01', a.id))).toBe(true);
+    expect(s.saveArt({ ...newArt('arte01', a.id), effect: 'glitch' })).toBe(true); // cambia, no duplica
+    expect(s.get().arts).toHaveLength(1);
+    expect(s.get().arts[0]!.effect).toBe('glitch');
+    expect(s.deleteAsset(a.id)).toBe(true);
+    expect(s.get().arts).toEqual([]);
+  });
+
+  it('las visuales muestran un arte en vez de la escena; elegir escena lo saca', () => {
+    const on = applyVisualRequest(DEFAULT_VISUAL, { on: true, art: 'arte01' })!;
+    expect(on.art).toBe('arte01');
+    expect(applyVisualRequest(on, { scene: 'marea' })!.art).toBeNull();
+    expect(applyVisualRequest(on, { art: 'Arte 1' })).toBeNull();
+    expect(applyVisualRequest(on, { art: null })!.art).toBeNull();
+  });
+});
