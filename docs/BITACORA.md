@@ -2472,3 +2472,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Esperar lo que el dueño diga de sus pruebas desde el celular. Cuando dé el visto bueno: pausa en RISCO y luego lo de "sentirse vivo" (preguntarle primero qué le falta más: sonido, movimiento del personaje, efectos).
+
+## 2026-12-06 — Anotado: pantalla que no se adapta y entrar sin QR
+**Etapa:** 9, trabajo de corrido.
+**Qué se hizo:**
+- El dueño mandó una captura del Catálogo de consola a 1366×768: la segunda fila de juegos y el QR quedan cortados. Dice que pasa en todos los aparatos.
+- Pidió poder entrar con código y no solo con QR: en el proyector su celular nunca lee el QR.
+- Revisado sin cambiar nada: el control ya acepta escribir el código, pero la dirección para abrir el control solo se muestra en la sala de espera del modo bar; en el Catálogo no aparece.
+- Las dos cosas quedaron en `docs/PENDIENTES.md`, sección "Producto mínimo", con lo que hay que revisar. El dueño pidió no arreglar nada todavía.
+**Qué se probó y cómo salió:**
+- Nada: no hubo cambios de código.
+**Problemas o cosas raras:**
+- Ninguno nuevo.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Cuando el dueño dé el visto bueno: pantallas que quepan en cualquier tamaño, entrar sin QR, y lo de RISCO (pausa, que se sienta vivo). Las dos primeras son de producto mínimo: van antes.
