@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Agc, bandEnergy, BeatDetector, demoLevels, spectrumEdges, SPECTRUM_BANDS, type Levels } from './audio.ts';
+import { drawFace, faceNormal, faceShade, LH, lightDir, LW } from './facelight.ts';
 import { FH, FW, litCells, newSceneState, SCENES } from './scenes.ts';
 
 describe('RASTER VISUAL: escuchar', () => {
@@ -89,5 +90,40 @@ describe('RASTER VISUAL: escenas', () => {
       return at - FW / 2;
     };
     expect(ring(0.5)).toBeLessThan(ring(1));
+  });
+});
+
+describe('Etapa 7: luz que gira sobre las caras del objeto', () => {
+  it('hacia dónde mira cada cara sale del nombre, con o sin acentos, o de la orientación', () => {
+    expect(faceNormal({ name: 'Caja · Derecha' })).toEqual({ x: 1, y: 0, z: 0 });
+    expect(faceNormal({ name: 'Caja · Izquierda' })).toEqual({ x: -1, y: 0, z: 0 });
+    expect(faceNormal({ name: 'Caja · Atrás' })).toEqual({ x: 0, y: 0, z: -1 });
+    expect(faceNormal({ name: 'Caja · Arriba' })).toEqual({ x: 0, y: 1, z: 0 });
+    expect(faceNormal({ name: 'Barra', orientacion: 'horizontal' })).toEqual({ x: 0, y: 1, z: 0 });
+    expect(faceNormal({ name: 'Cara 1' })).toEqual({ x: 0, y: 0, z: 1 });
+  });
+
+  it('la luz da la vuelta: el frente brilla de frente y queda tenue cuando la luz está atrás', () => {
+    const front = { x: 0, y: 0, z: 1 };
+    const right = { x: 1, y: 0, z: 0 };
+    const atFront = faceShade(front, lightDir(0));
+    const atBack = faceShade(front, lightDir(4.5)); // media vuelta de 9 s
+    expect(atFront).toBeGreaterThan(0.7);
+    expect(atBack).toBeCloseTo(0.1, 5);
+    expect(faceShade(right, lightDir(9 / 4))).toBeGreaterThan(0.7); // un cuarto: luz a la derecha
+    // La tapa recibe siempre algo (la luz viene un poco de arriba).
+    for (const t of [0, 2, 4, 6, 8]) expect(faceShade({ x: 0, y: 1, z: 0 }, lightDir(t))).toBeGreaterThan(0.5);
+  });
+
+  it('una cara con más luz prende más celdas, y el borde se ve siempre', () => {
+    const lit = (shade: number) => {
+      const px = new Uint8ClampedArray(LW * LH * 4);
+      drawFace(px, shade, 1, { bass: 0, treble: 0, beatAge: 9 });
+      let n = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i]! > 200) n++;
+      return { n, edge: px[3]! };
+    };
+    expect(lit(0.9).n).toBeGreaterThan(lit(0.2).n * 2);
+    expect(lit(0.1).edge).toBeGreaterThan(100);
   });
 });

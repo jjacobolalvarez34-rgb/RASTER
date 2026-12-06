@@ -2142,3 +2142,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: con el proyector, poner una caja real (una caja de cartón sirve), medirla, `pnpm dev`, en la pantalla C (calibrar) y luego D; llevar cada marca a su esquina y Enter. Mirar si las caras calzan (meta de la etapa: error de borde menor a 1 cm).
 - Etapa 7, lo que falta: guardar modelo y matriz, efectos 3D (sombras falsas, relieve) y objetos con más formas que una caja.
+
+## 2026-12-06 — Etapa 7: primer efecto 3D (luz que gira sobre las caras del objeto)
+**Etapa:** 7 (mapping 3D), trabajo de corrido
+**Qué se hizo:**
+- `apps/screen/visual/facelight.ts`: con RASTER VISUAL prendido (tecla I o panel), las caras calibradas ya no quedan en negro: se pintan como muro de LED y una luz virtual da la vuelta al objeto cada 9 s. La cara que mira a la luz brilla, la de espaldas queda tenue; los graves la hacen latir, los agudos la llevan al magenta y cada golpe enciende el borde. Sirve para las caras del asistente Objeto 3D y para las trazadas a mano (hacia dónde mira cada una sale del nombre o de la orientación).
+- Conectado en `VisualLayer.setFaces` (main.ts le pasa las caras y dónde caen).
+- 3 pruebas nuevas en `visual.test.ts`.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 298 en verde. `pnpm lint` limpio. e2e de RASTER VISUAL y Objeto 3D: 2 de 2.
+- Capturas: `.tmp/o3d-luz-1.png` (versión borrosa, antes del arreglo) y `.tmp/o3d-luz-2.png` (nítida).
+**Problemas o cosas raras:**
+- El lienzo chico se veía borroso al deformarse en 3D (el navegador suaviza): se dibuja 4 veces más grande sin suavizar.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue D-047: el efecto usa las caras normales, sin Three.js).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: con una caja real calibrada con D, prender las visuales (I) y mirar si se lee el volumen desde donde está el público.
+- Etapa 7: guardar la matriz del proyector para sombras proyectadas en la pared y relieve; objetos con más formas que una caja. Después, Etapa 8 (Estudio).

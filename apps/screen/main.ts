@@ -351,6 +351,7 @@ async function start(): Promise<void> {
       if (estela) resizeField();
     },
   });
+  visualLayer.setFaces(() => ({ faces: output!.layout.faces, quads: output!.planeQuads().slice(1) }));
   // Editor de superficies (D-029): se ve sobre la pared mientras se calibra.
   editor = new CalibEditor(output, {
     onEdit: (on) => socketRef?.emit('calibration:edit', on),

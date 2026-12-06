@@ -2787,6 +2787,30 @@ p.ce-field {
   pointer-events: none;
 }
 
+/* Etapa 7: luz sobre las caras del objeto (encima del negro de las caras, debajo del editor). */
+.face-lights {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.face-lights[hidden] {
+  display: none;
+}
+
+.face-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 256px;
+  height: 144px;
+  transform-origin: 0 0;
+  image-rendering: pixelated;
+  background: var(--raster-black);
+}
+
 .visual-canvas {
   position: absolute;
   inset: 0;

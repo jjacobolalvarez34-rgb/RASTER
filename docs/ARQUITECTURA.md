@@ -111,7 +111,8 @@ Cómo está hecha la parte 3D hasta ahora (2026-12-06, D-047):
 
 - `packages/shared/projector3d.ts`: la cuenta, pura y con pruebas. `solveProjection` (DLT normalizado de Hartley con ≥ 6 puntos que no estén en un plano), `project`, `faceVisible`, `boxModel` (caja de ancho × alto × fondo en cm) y `solveBox`, que de las medidas y las esquinas marcadas saca el proyector y las caras que se ven, ya como caras de calibración (Arriba queda horizontal). Filtra lo que el servidor rechazaría (fuera de −0,5 a 1,5, caras de canto, nombres de más de 24 letras).
 - `apps/screen/calibration/object3d.ts` (`Object3DTool`): el asistente del editor (tecla D, "+ Objeto 3D"). 8 marcas que se arrastran (o con Tab, 1–8 y flechas), una casilla por esquina para quitar las que no se ven, el alambre de la caja y el error en píxeles en vivo. Enter suma las caras al montaje con el mismo `commit` del editor (se deshace con Ctrl+Z).
-- Las caras que salen son caras normales de la Etapa 3b: todo lo que ya sabe dibujar en caras (juegos de volumen, visuales) funciona sobre el objeto sin cambios. El render 3D propio (sombras, relieve) es lo que falta.
+- Las caras que salen son caras normales de la Etapa 3b: todo lo que ya sabe dibujar en caras (juegos de volumen, visuales) funciona sobre el objeto sin cambios.
+- `apps/screen/visual/facelight.ts` (`FaceLights`): primer efecto 3D. Con RASTER VISUAL prendido, cada cara (en vez de quedar en negro) se pinta como muro de LED con una luz virtual que da la vuelta al objeto cada 9 s: la cara que mira a la luz brilla, la que le da la espalda queda tenue, y el borde late con cada golpe. Hacia dónde mira cada cara sale de su nombre (Frente, Derecha, Izquierda, Arriba, Atrás) o de su orientación. Cada cara es un lienzo de 64×36 celdas agrandado 4 veces sin suavizar y deformado con `cssMatrix3d`, encima del negro de las caras.
 
 ## RASTER VISUAL (Etapa 4)
 
