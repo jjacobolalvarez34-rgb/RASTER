@@ -107,6 +107,12 @@ Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `ap
 - La homografía y la matriz de proyección viven en `packages/shared/geometry/` con pruebas propias (casos conocidos, error de reproyección).
 - Una superficie puede combinar niveles (ej. pared plana + globo con malla).
 
+Cómo está hecha la parte 3D hasta ahora (2026-12-06, D-047):
+
+- `packages/shared/projector3d.ts`: la cuenta, pura y con pruebas. `solveProjection` (DLT normalizado de Hartley con ≥ 6 puntos que no estén en un plano), `project`, `faceVisible`, `boxModel` (caja de ancho × alto × fondo en cm) y `solveBox`, que de las medidas y las esquinas marcadas saca el proyector y las caras que se ven, ya como caras de calibración (Arriba queda horizontal). Filtra lo que el servidor rechazaría (fuera de −0,5 a 1,5, caras de canto, nombres de más de 24 letras).
+- `apps/screen/calibration/object3d.ts` (`Object3DTool`): el asistente del editor (tecla D, "+ Objeto 3D"). 8 marcas que se arrastran (o con Tab, 1–8 y flechas), una casilla por esquina para quitar las que no se ven, el alambre de la caja y el error en píxeles en vivo. Enter suma las caras al montaje con el mismo `commit` del editor (se deshace con Ctrl+Z).
+- Las caras que salen son caras normales de la Etapa 3b: todo lo que ya sabe dibujar en caras (juegos de volumen, visuales) funciona sobre el objeto sin cambios. El render 3D propio (sombras, relieve) es lo que falta.
+
 ## RASTER VISUAL (Etapa 4)
 
 Cómo está hecho (2026-12-05, D-042):

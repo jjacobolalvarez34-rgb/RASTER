@@ -6,6 +6,8 @@
 //
 // Puro: sin DOM ni dependencias, para probarlo solo.
 
+import { isValidQuad } from './geometry/homography.ts';
+
 export interface Vec3 {
   x: number;
   y: number;
@@ -185,4 +187,122 @@ export function faceVisible(P: Projection, face: ModelFace): boolean {
     area += a.x * b.y - b.x * a.y;
   }
   return area > 0; // pantalla con y hacia abajo: horario = área positiva
+}
+
+/**
+ * Un proyector de mentira parado en `eye` mirando a `target` (y de la imagen hacia abajo,
+ * coordenadas 0–1 de una ventana con proporción `aspect`). Sirve para dejar las marcas del
+ * asistente en un lugar razonable antes de que el operador las mueva, y para las pruebas.
+ */
+export function cameraAt(eye: Vec3, target: Vec3, f = 1.4, aspect = 16 / 9): Projection {
+  const sub = (a: Vec3, b: Vec3) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+  const cross = (a: Vec3, b: Vec3) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+  const unit = (a: Vec3) => {
+    const l = Math.hypot(a.x, a.y, a.z) || 1;
+    return { x: a.x / l, y: a.y / l, z: a.z / l };
+  };
+  const fw = unit(sub(target, eye));
+  const r = unit(cross(fw, { x: 0, y: 1, z: 0 }));
+  const d = cross(fw, r);
+  const R = [r, d, fw];
+  const t = R.map((row) => -(row.x * eye.x + row.y * eye.y + row.z * eye.z));
+  const K = [
+    [f, 0, 0.5],
+    [0, f * aspect, 0.5],
+    [0, 0, 1],
+  ];
+  const Rt = R.map((row, i) => [row.x, row.y, row.z, t[i]!]);
+  return K.map((k) => [0, 1, 2, 3].map((j) => k[0]! * Rt[0]![j]! + k[1]! * Rt[1]![j]! + k[2]! * Rt[2]![j]!)).flat();
+}
+
+/** Nombres de las 8 esquinas de la caja, en el orden de `boxModel().vertices`. */
+export const BOX_CORNERS = [
+  'Frente arriba izq.',
+  'Frente arriba der.',
+  'Frente abajo der.',
+  'Frente abajo izq.',
+  'Atrás arriba izq.',
+  'Atrás arriba der.',
+  'Atrás abajo der.',
+  'Atrás abajo izq.',
+] as const;
+
+/** Aristas de la caja (índices de `boxModel().vertices`), para dibujar el alambre. */
+export const BOX_EDGES: [number, number][] = [
+  [0, 1], [1, 2], [2, 3], [3, 0],
+  [4, 5], [5, 6], [6, 7], [7, 4],
+  [0, 4], [1, 5], [2, 6], [3, 7],
+];
+
+/** Dónde poner las 8 marcas al abrir el asistente: la caja vista de frente, un poco desde arriba y la derecha. */
+export function defaultBoxMarks(w: number, h: number, d: number, aspect = 16 / 9): Vec2[] {
+  const size = Math.max(w, h, d, 1);
+  const target = { x: w / 2, y: h / 2, z: -d / 2 };
+  const eye = { x: target.x + size * 1.6, y: target.y + size * 1.7, z: target.z + size * 4.6 };
+  const P = cameraAt(eye, target, 1.4, aspect);
+  return boxModel(w, h, d).vertices.map((v) => project(P, v)!);
+}
+
+export interface BoxFace {
+  name: string;
+  corners: [Vec2, Vec2, Vec2, Vec2];
+  orientacion: 'vertical' | 'horizontal';
+}
+
+export type BoxSolve =
+  | { ok: true; P: Projection; error: number; faces: BoxFace[]; edges: [Vec2, Vec2][] }
+  | { ok: false; reason: string };
+
+/** Largo máximo del nombre del objeto: "Nombre 2 · Izquierda" tiene que caber en los 24 de una cara. */
+export const BOX_NAME_MAX = 10;
+
+/**
+ * Del objeto medido (caja de w × h × d cm) y las esquinas marcadas en la imagen (null = esa
+ * esquina no se ve o no se marcó) saca el proyector y las caras que se ven, listas para ser
+ * caras de calibración: cada una con sus 4 esquinas en la imagen (0–1). Arriba es horizontal (mesa).
+ */
+export function solveBox(name: string, w: number, h: number, d: number, marks: readonly (Vec2 | null)[]): BoxSolve {
+  name = name.trim().slice(0, BOX_NAME_MAX).trim() || 'Caja';
+  if (!(w > 0 && h > 0 && d > 0)) return { ok: false, reason: 'Pon las medidas del objeto (ancho, alto y fondo en cm)' };
+  const model = boxModel(w, h, d);
+  const pairs: PointPair[] = [];
+  model.vertices.forEach((world, i) => {
+    const m = marks[i];
+    if (m) pairs.push({ world, screen: m });
+  });
+  if (pairs.length < MIN_POINTS) return { ok: false, reason: `Marca al menos ${MIN_POINTS} esquinas (van ${pairs.length})` };
+  if (coplanar(pairs.map((p) => p.world))) return { ok: false, reason: 'Las esquinas marcadas están en una sola cara: marca esquinas de al menos dos caras' };
+  const sol = solveProjection(pairs);
+  if (!sol) return { ok: false, reason: 'No se pudo calcular: revisa las marcas' };
+  // Si alguna esquina queda detrás del proyector (o justo en él), la cuenta no sirve.
+  const P = sol.P;
+  if (model.vertices.some((v) => P[8]! * v.x + P[9]! * v.y + P[10]! * v.z + P[11]! <= 1e-9)) return { ok: false, reason: 'No se pudo calcular: revisa las marcas' };
+  const r = (n: number) => Math.round(n * 1e5) / 1e5;
+  const pt = (v: Vec3) => {
+    const p = project(sol.P, v)!;
+    return { x: r(p.x), y: r(p.y) };
+  };
+  // Solo las caras que se ven, y que sirven como cara de calibración: dentro del margen que
+  // acepta el servidor (−0,5 a 1,5) y sin quedar de canto (casi una línea).
+  const inRange = (p: Vec2) => p.x >= -0.5 && p.x <= 1.5 && p.y >= -0.5 && p.y <= 1.5;
+  const faces: BoxFace[] = model.faces
+    .filter((f) => faceVisible(sol.P, f))
+    .map((f) => ({
+      name: `${name} · ${f.name}`,
+      corners: f.corners.map(pt) as [Vec2, Vec2, Vec2, Vec2],
+      orientacion: f.name === 'Arriba' ? ('horizontal' as const) : ('vertical' as const),
+    }))
+    .filter((f) => f.corners.every(inRange) && isValidQuad(f.corners) && Math.abs(quadArea(f.corners)) > 1e-4);
+  const edges = BOX_EDGES.map(([a, b]) => [pt(model.vertices[a]!), pt(model.vertices[b]!)] as [Vec2, Vec2]);
+  return { ok: true, P: sol.P, error: sol.error, faces, edges };
+}
+
+/** Área (con signo) de un polígono en la imagen. */
+function quadArea(q: readonly Vec2[]): number {
+  let a = 0;
+  for (let i = 0; i < q.length; i++) {
+    const p = q[i]!, n = q[(i + 1) % q.length]!;
+    a += p.x * n.y - n.x * p.y;
+  }
+  return a / 2;
 }

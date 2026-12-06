@@ -1,0 +1,292 @@
+// Etapa 7: asistente "Objeto 3D" del editor de calibración (tecla D). El operador pone las
+// medidas de una caja real (ancho × alto × fondo en cm) y lleva 6 u 8 marcas a sus esquinas
+// en la pared. Con eso RASTER calcula dónde está el proyector (projector3d.ts) y crea solas
+// las caras que se ven, como caras de calibración normales (el mismo sistema de la Etapa 3).
+// La cuenta está en @raster/shared (solveBox); aquí solo la pantalla.
+
+import { BOX_CORNERS, BOX_EDGES, BOX_NAME_MAX, defaultBoxMarks, MIN_POINTS, solveBox, type BoxFace, type BoxSolve, type Vec2 } from '@raster/shared';
+import { escapeXml } from './output.ts';
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** Radio (px) para agarrar una marca. */
+const GRAB = 26;
+
+export interface Object3DCallbacks {
+  /** Caras listas para sumar al montaje. */
+  onCreate(faces: BoxFace[]): void;
+  onClose(): void;
+}
+
+export class Object3DTool {
+  readonly root = document.createElement('div');
+  private readonly svg = document.createElementNS(SVG, 'svg');
+  private readonly panel = document.createElement('div');
+  private name = 'Caja';
+  private dims = { w: 60, h: 40, d: 30 };
+  /** Las 8 marcas (0–1). Se recuerdan entre una apertura y otra. */
+  private marks: Vec2[] = defaultBoxMarks(60, 40, 30, innerWidth / innerHeight);
+  private used = [true, true, true, true, true, true, true, true];
+  private sel = 0;
+  private drag: { i: number; dx: number; dy: number } | null = null;
+  private slots = 6;
+  private last: BoxSolve = { ok: false, reason: '' };
+
+  constructor(private readonly cb: Object3DCallbacks) {
+    this.root.className = 'o3d';
+    this.root.hidden = true;
+    this.root.dataset.testid = 'o3d';
+    this.svg.setAttribute('class', 'o3d-wire');
+    this.svg.setAttribute('aria-hidden', 'true');
+    this.panel.className = 'o3d-panel';
+    this.panel.setAttribute('role', 'dialog');
+    this.panel.setAttribute('aria-label', 'Objeto 3D');
+    this.root.append(this.svg, this.panel);
+    document.body.append(this.root);
+
+    this.root.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('.o3d-panel')) return;
+      e.preventDefault();
+      const i = this.nearest({ x: e.clientX, y: e.clientY });
+      if (i < 0) return;
+      this.root.setPointerCapture?.(e.pointerId);
+      const m = this.px(this.marks[i]!);
+      this.sel = i;
+      this.used[i] = true;
+      this.drag = { i, dx: m.x - e.clientX, dy: m.y - e.clientY };
+      this.render();
+    });
+    this.root.addEventListener('pointermove', (e) => {
+      if (!this.drag) return;
+      this.marks[this.drag.i] = this.norm({ x: e.clientX + this.drag.dx, y: e.clientY + this.drag.dy });
+      this.render(false);
+    });
+    const up = () => {
+      if (!this.drag) return;
+      this.drag = null;
+      this.render();
+    };
+    this.root.addEventListener('pointerup', up);
+    this.root.addEventListener('pointercancel', up);
+    this.panel.addEventListener('input', (e) => this.onInput(e));
+    this.panel.addEventListener('click', (e) => this.onClick(e));
+    window.addEventListener('resize', () => this.active && this.render());
+  }
+
+  get active(): boolean {
+    return !this.root.hidden;
+  }
+
+  /** `slots`: cuántas caras caben todavía en el montaje. */
+  open(slots: number): void {
+    this.slots = slots;
+    this.root.hidden = false;
+    this.render();
+    this.panel.querySelector<HTMLInputElement>('[name="w"]')?.focus();
+  }
+
+  close(): void {
+    if (!this.active) return;
+    this.root.hidden = true;
+    this.drag = null;
+    this.cb.onClose();
+  }
+
+  /** Teclas mientras está abierto. Devuelve true si la usó. */
+  key(e: KeyboardEvent): boolean {
+    const typing = e.target instanceof HTMLInputElement;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      this.close();
+      return true;
+    }
+    if (e.code === 'Enter') {
+      e.preventDefault();
+      this.create();
+      return true;
+    }
+    if (typing) return false;
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      this.sel = (this.sel + (e.shiftKey ? 7 : 1)) % 8;
+      this.render();
+      return true;
+    }
+    if (e.code.startsWith('Digit') && +e.key >= 1 && +e.key <= 8) {
+      this.sel = +e.key - 1;
+      this.render();
+      return true;
+    }
+    if (e.code === 'KeyX' || e.code === 'Delete') {
+      this.toggle(this.sel);
+      return true;
+    }
+    if (e.code.startsWith('Arrow')) {
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 1;
+      const p = this.px(this.marks[this.sel]!);
+      if (e.code === 'ArrowLeft') p.x -= step;
+      if (e.code === 'ArrowRight') p.x += step;
+      if (e.code === 'ArrowUp') p.y -= step;
+      if (e.code === 'ArrowDown') p.y += step;
+      this.marks[this.sel] = this.norm(p);
+      this.used[this.sel] = true;
+      this.render(false);
+      return true;
+    }
+    return true; // el resto de las teclas del editor no aplican aquí
+  }
+
+  // ─── Acciones ───
+
+  private create(): void {
+    const r = this.last;
+    if (!r.ok) return this.say(r.reason);
+    if (r.faces.length > this.slots) return this.say(this.slots ? `Solo caben ${this.slots} caras más: borra alguna antes` : 'Ya hay 6 caras: borra alguna antes');
+    this.cb.onCreate(r.faces);
+    this.close();
+  }
+
+  private toggle(i: number): void {
+    this.used[i] = !this.used[i];
+    this.render();
+  }
+
+  /** Vuelve a poner las marcas de partida con las medidas actuales. */
+  private reset(): void {
+    this.marks = defaultBoxMarks(this.dims.w, this.dims.h, this.dims.d, innerWidth / innerHeight);
+    this.used = this.used.map(() => true);
+    this.render();
+  }
+
+  private onInput(e: Event): void {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'name') this.name = t.value.trim() || 'Caja';
+    else if (t.name === 'w' || t.name === 'h' || t.name === 'd') this.dims[t.name] = Number(t.value);
+    else if (t.name === 'use') return this.toggle(Number(t.value));
+    this.render(false);
+  }
+
+  private onClick(e: MouseEvent): void {
+    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'create') this.create();
+    else if (act === 'cancel') this.close();
+    else if (act === 'reset') this.reset();
+    else if (act?.startsWith('sel:')) {
+      this.sel = Number(act.slice(4));
+      this.render();
+    }
+  }
+
+  // ─── Cuenta y dibujo ───
+
+  private vw = () => innerWidth;
+  private vh = () => innerHeight;
+  private px = (p: Vec2): Vec2 => ({ x: p.x * this.vw(), y: p.y * this.vh() });
+  private norm = (p: Vec2): Vec2 => ({ x: Math.round((p.x / this.vw()) * 1e5) / 1e5, y: Math.round((p.y / this.vh()) * 1e5) / 1e5 });
+
+  private nearest(p: Vec2): number {
+    let best = -1, dist = GRAB;
+    this.marks.forEach((m, i) => {
+      const q = this.px(m);
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < dist) {
+        dist = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  private sayText = '';
+  private sayTimer = 0;
+  private say(text: string): void {
+    this.sayText = text;
+    clearTimeout(this.sayTimer);
+    this.sayTimer = window.setTimeout(() => {
+      this.sayText = '';
+      if (this.active) this.render(false);
+    }, 3000);
+    this.render(false);
+  }
+
+  /** `full`: rehacer también el panel (no mientras se escribe ni se arrastra, para no perder el foco). */
+  private render(full = true): void {
+    const { w, h, d } = this.dims;
+    this.last = solveBox(this.name, w, h, d, this.marks.map((m, i) => (this.used[i] ? m : null)));
+    this.drawWire();
+    if (full || !this.panel.childElementCount) this.drawPanel();
+    else this.drawStatus();
+  }
+
+  private drawWire(): void {
+    const W = this.vw(), H = this.vh();
+    this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const r = this.last;
+    const P = (p: Vec2) => `${(p.x * W).toFixed(1)},${(p.y * H).toFixed(1)}`;
+    let out = '';
+    if (r.ok) {
+      // Caras que se van a crear, rellenas; el alambre entero, encima.
+      for (const f of r.faces) out += `<polygon class="o3d-face${f.orientacion === 'horizontal' ? ' is-top' : ''}" points="${f.corners.map(P).join(' ')}"/>`;
+      for (const [a, b] of r.edges) out += `<line class="o3d-edge" x1="${(a.x * W).toFixed(1)}" y1="${(a.y * H).toFixed(1)}" x2="${(b.x * W).toFixed(1)}" y2="${(b.y * H).toFixed(1)}"/>`;
+    } else {
+      // Sin cuenta todavía: las marcas unidas como caja, en punteado.
+      for (const [a, b] of BOX_EDGES) {
+        const p = this.px(this.marks[a]!), q = this.px(this.marks[b]!);
+        out += `<line class="o3d-edge is-draft" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`;
+      }
+    }
+    this.marks.forEach((m, i) => {
+      const p = this.px(m);
+      const cls = ['o3d-mark', i < 4 ? 'is-front' : 'is-back', this.used[i] ? '' : 'is-off', i === this.sel ? 'is-sel' : ''].filter(Boolean).join(' ');
+      out += `<g class="${cls}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><circle r="13"/><text dy="5">${i + 1}</text></g>`;
+    });
+    this.svg.innerHTML = out;
+  }
+
+  private status(): { text: string; ok: boolean } {
+    if (this.sayText) return { text: this.sayText, ok: false };
+    const r = this.last;
+    if (!r.ok) return { text: r.reason, ok: false };
+    const px = Math.round(r.error * Math.hypot(this.vw(), this.vh()) / Math.SQRT2);
+    const fit = px <= 3 ? 'calza muy bien' : px <= 10 ? 'calza bien' : 'calza mal: revisa las marcas o las medidas';
+    return { text: `Error ${px} px (${fit}) · ${r.faces.length} ${r.faces.length === 1 ? 'cara' : 'caras'}: ${r.faces.map((f) => f.name.split(' · ')[1]).join(', ')}`, ok: px <= 10 };
+  }
+
+  private drawStatus(): void {
+    const el = this.panel.querySelector<HTMLElement>('.o3d-status');
+    const s = this.status();
+    if (el) {
+      el.textContent = s.text;
+      el.classList.toggle('is-ok', s.ok);
+    }
+    this.panel.querySelectorAll<HTMLElement>('[data-act^="sel:"]').forEach((b, i) => b.classList.toggle('is-sel', i === this.sel));
+  }
+
+  private drawPanel(): void {
+    const { w, h, d } = this.dims;
+    const s = this.status();
+    const n = this.used.filter(Boolean).length;
+    const corners = BOX_CORNERS.map(
+      (label, i) => `<li class="${i === this.sel ? 'is-sel' : ''}">
+        <input type="checkbox" name="use" value="${i}" ${this.used[i] ? 'checked' : ''} aria-label="Usar esquina ${i + 1}" />
+        <button type="button" class="o3d-corner" data-act="sel:${i}"><b>${i + 1}</b> ${label}</button></li>`,
+    ).join('');
+    this.panel.innerHTML = `
+      <h2>Objeto 3D</h2>
+      <p class="o3d-help">Mide la caja real y lleva cada marca a su esquina en la pared. Hacen falta ${MIN_POINTS} de 8 (van ${n}); quita la que no se vea.</p>
+      <label class="ce-field">Nombre<input name="name" value="${escapeXml(this.name)}" maxlength="${BOX_NAME_MAX}" /></label>
+      <div class="o3d-dims">
+        <label class="ce-field">Ancho cm<input name="w" type="number" min="1" max="2000" value="${w}" /></label>
+        <label class="ce-field">Alto cm<input name="h" type="number" min="1" max="2000" value="${h}" /></label>
+        <label class="ce-field">Fondo cm<input name="d" type="number" min="1" max="2000" value="${d}" /></label>
+      </div>
+      <ol class="o3d-corners">${corners}</ol>
+      <p class="o3d-status${s.ok ? ' is-ok' : ''}" role="status">${escapeXml(s.text)}</p>
+      <p class="o3d-keys">Arrastra · Tab o 1–8 elige · flechas mueven (Mayús ×10) · X quita</p>
+      <div class="o3d-actions">
+        <button type="button" class="ce-btn" data-act="reset">Volver a ubicar</button>
+        <button type="button" class="ce-btn" data-act="cancel">Cancelar<kbd>Esc</kbd></button>
+        <button type="button" class="ce-btn ce-main" data-act="create" data-testid="o3d-create">Crear caras<kbd>Enter</kbd></button>
+      </div>`;
+  }
+}

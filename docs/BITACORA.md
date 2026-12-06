@@ -2123,3 +2123,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: trazar su pared (repisas, cuadros, la tele) y jugar RISCO; aprobar las animaciones nuevas.
 - RISCO: medidas en cm para el tamaño del personaje, "Elige el montaje". Después, seguir las etapas en orden (Etapa 7: editor "objeto 3D").
+
+## 2026-12-06 — Etapa 7: asistente "Objeto 3D" en el editor de calibración
+**Etapa:** 7 (mapping 3D), trabajo de corrido mientras el dueño no está
+**Qué se hizo:**
+- **Asistente** `apps/screen/calibration/object3d.ts` (tecla D o "+ Objeto 3D" en la barra del editor): medidas de la caja en cm, 8 marcas que se arrastran a las esquinas reales (mínimo 6; casilla para quitar las que no se ven), alambre de la caja y error en píxeles en vivo. Enter crea las caras que se ven ("Caja · Frente", "Caja · Derecha", "Caja · Arriba"), como caras normales de calibración (D-047). Se deshace con Ctrl+Z. Si el nombre ya está, se numera ("Caja 2 · Frente"). Respeta el máximo de 6 caras.
+- **Cuenta** en `packages/shared/projector3d.ts`: `solveBox` (de medidas y marcas a caras válidas para el servidor), `defaultBoxMarks` (caja de partida), `cameraAt`, `BOX_CORNERS`, `BOX_EDGES`.
+- Pruebas: 6 nuevas en `projector3d.test.ts` y e2e "Objeto 3D (Etapa 7)". El menú circular del mando ahora tiene 8 herramientas (la prueba del editor se ajustó).
+**Qué se probó y cómo salió:**
+- `pnpm test`: 295 en verde. `pnpm lint` limpio. e2e del editor, Objeto 3D, modos y pausa: 4 de 4.
+- Captura: `.tmp/o3d.png`.
+**Problemas o cosas raras:**
+- El servidor rechaza caras con nombre de más de 24 letras: el nombre del objeto se corta a 10 para que "Nombre 2 · Izquierda" quepa.
+- El modelo y la matriz del proyector no se guardan todavía (solo las caras); hará falta para sombras y relieve.
+- No se armó ninguna versión ni instalador (pedido del dueño).
+**Decisiones tomadas:**
+- D-047 (el objeto 3D produce caras normales; sin Three.js por ahora).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: con el proyector, poner una caja real (una caja de cartón sirve), medirla, `pnpm dev`, en la pantalla C (calibrar) y luego D; llevar cada marca a su esquina y Enter. Mirar si las caras calzan (meta de la etapa: error de borde menor a 1 cm).
+- Etapa 7, lo que falta: guardar modelo y matriz, efectos 3D (sombras falsas, relieve) y objetos con más formas que una caja.

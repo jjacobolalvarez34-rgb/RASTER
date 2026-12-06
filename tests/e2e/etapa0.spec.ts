@@ -826,7 +826,7 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await tapPad(3);
   const radial = screen.locator('.ce-radial');
   await expect(radial).toBeVisible();
-  await expect(radial.locator('.ce-radial-item')).toHaveCount(7);
+  await expect(radial.locator('.ce-radial-item')).toHaveCount(8);
   await expect(radial.locator('.ce-radial-item.is-on')).toContainText('Mover');
   await tapPad(13); // abajo: la herramienta de abajo del círculo
   await expect(radial.locator('.ce-radial-item.is-on')).toContainText('Objeto libre');
@@ -841,6 +841,77 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await setPad(9, true);
   await screen.waitForTimeout(150);
   await setPad(9, false);
+  await expect(overlay).toBeHidden();
+});
+
+test('Objeto 3D (Etapa 7): D abre el asistente, marca las esquinas de una caja y crea sus caras', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const screen = await ctx.newPage();
+  await screen.goto(`${SCREEN}/?modo=fiesta`);
+  await expect(screen.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  const overlay = screen.locator('.calib-overlay');
+  await screen.waitForTimeout(500);
+  if (await overlay.isVisible()) await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  // Un montaje de prueba, vacío, para no tocar la calibración de verdad.
+  const montaje = screen.getByTestId('calib-montaje');
+  const first = await montaje.inputValue();
+  await screen.getByRole('button', { name: 'Nuevo', exact: true }).click();
+  await expect.poll(() => montaje.inputValue()).not.toBe(first);
+
+  // D: el asistente. Ya viene con la caja de partida resuelta (8 marcas, 3 caras).
+  await screen.keyboard.press('KeyD');
+  const o3d = screen.getByTestId('o3d');
+  await expect(o3d).toBeVisible();
+  await expect(o3d.locator('.o3d-mark')).toHaveCount(8);
+  const status = o3d.locator('.o3d-status');
+  await expect(status).toContainText('3 caras');
+  await expect(o3d.locator('.o3d-edge')).toHaveCount(12);
+
+  // Medidas y nombre.
+  await o3d.locator('input[name="name"]').fill('Barra');
+  await o3d.locator('input[name="w"]').fill('120');
+
+  // Arrastrar una marca cambia el alambre; quitar 3 esquinas deja 5 y pide al menos 6.
+  const mark = o3d.locator('.o3d-mark').nth(1);
+  const box = (await mark.boundingBox())!;
+  const before = await o3d.locator('.o3d-edge').first().getAttribute('x2');
+  await screen.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await screen.mouse.down();
+  await screen.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 10, { steps: 5 });
+  await screen.mouse.up();
+  await expect.poll(() => o3d.locator('.o3d-edge').first().getAttribute('x2')).not.toBe(before);
+  for (const i of [5, 6, 7]) await o3d.locator(`input[name="use"][value="${i}"]`).click();
+  await expect(status).toContainText('al menos 6');
+  await screen.locator('body').press('Enter');
+  await expect(o3d).toBeVisible(); // con 5 no crea nada
+  for (const i of [5, 6]) await o3d.locator(`input[name="use"][value="${i}"]`).click();
+  await expect(status).toContainText('caras');
+
+  // Enter: crea las caras que se ven y cierra.
+  await o3d.getByTestId('o3d-create').click();
+  await expect(o3d).toBeHidden();
+  const list = screen.locator('.ce-list li');
+  await expect(list.filter({ hasText: 'Barra · Frente' })).toHaveCount(1);
+  await expect(list.filter({ hasText: 'Barra · Arriba' })).toHaveCount(1);
+  // Otra vez: el nombre se numera para no repetir.
+  await screen.keyboard.press('KeyD');
+  await o3d.getByTestId('o3d-create').click();
+  await expect(list.filter({ hasText: 'Barra 2 · Frente' })).toHaveCount(1);
+  // Ya no caben más (6 caras): avisa y no abre.
+  await screen.keyboard.press('KeyD');
+  await expect(o3d).toBeHidden();
+
+  // Dejar todo como estaba: borrar el montaje de prueba.
+  await screen.locator('.ce-layers [data-act="m-del"]').click();
+  await screen.getByRole('button', { name: '¿Seguro?' }).click();
+  await expect.poll(() => montaje.inputValue()).toBe(first);
+  await screen.keyboard.press('Escape');
+  await screen.keyboard.press('Escape');
   await expect(overlay).toBeHidden();
 });
 

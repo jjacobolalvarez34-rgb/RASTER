@@ -1931,6 +1931,173 @@ html.sim-far body {
   color: var(--raster-gray);
 }
 
+/* ─── Asistente Objeto 3D (Etapa 7): alambre de la caja y panel a la derecha ─── */
+.o3d {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  touch-action: none;
+  user-select: none;
+}
+
+.o3d[hidden] {
+  display: none;
+}
+
+.o3d-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.o3d-face {
+  fill: rgb(0 255 133 / 0.14);
+  stroke: none;
+}
+
+.o3d-face.is-top {
+  fill: rgb(46 107 255 / 0.2);
+}
+
+.o3d-edge {
+  stroke: var(--raster-green);
+  stroke-width: 2;
+}
+
+.o3d-edge.is-draft {
+  stroke: var(--raster-gray);
+  stroke-dasharray: 6 5;
+}
+
+.o3d-mark circle {
+  fill: var(--raster-black);
+  stroke: var(--raster-white);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.o3d-mark.is-back circle {
+  stroke: var(--raster-blue-text);
+}
+
+.o3d-mark.is-sel circle {
+  fill: var(--raster-red);
+  stroke-width: 3;
+}
+
+.o3d-mark.is-off {
+  opacity: 0.35;
+}
+
+.o3d-mark.is-off circle {
+  stroke-dasharray: 3 3;
+}
+
+.o3d-mark text {
+  fill: var(--raster-white);
+  font: 700 13px var(--raster-font-mono);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.o3d-panel {
+  position: absolute;
+  top: 84px;
+  right: 10px;
+  bottom: 84px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: auto;
+  background: rgb(11 11 12 / 0.92);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 13px/1.4 var(--raster-font-mono);
+}
+
+.o3d-panel h2 {
+  margin: 0;
+  font: 700 16px var(--raster-font-display);
+}
+
+.o3d-panel p {
+  margin: 0;
+}
+
+.o3d-help,
+.o3d-keys {
+  color: var(--raster-gray);
+  font-size: 12px;
+}
+
+.o3d-panel input:not([type='checkbox']) {
+  min-height: 34px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+  color: var(--raster-white);
+  font: 13px var(--raster-font-mono);
+}
+
+.o3d-dims {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.o3d-corners {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.o3d-corners li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.o3d-corner {
+  flex: 1;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--raster-white);
+  font: 12px var(--raster-font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.o3d-corners li.is-sel .o3d-corner,
+.o3d-corner.is-sel {
+  border-color: var(--raster-red);
+}
+
+.o3d-status {
+  padding: 8px;
+  border: 1px solid var(--raster-amber);
+  color: var(--raster-amber);
+}
+
+.o3d-status.is-ok {
+  border-color: var(--raster-green);
+  color: var(--raster-green);
+}
+
+.o3d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
 /* ─── Editor de superficies (D-029): barra arriba, capas a la izquierda, ayuda abajo ─── */
 .calib-overlay.is-drawing {
   cursor: crosshair;

@@ -47,6 +47,7 @@ import {
   type Point,
 } from '@raster/shared';
 import type { PadButton } from '../input/pads.ts';
+import { Object3DTool } from './object3d.ts';
 import { escapeXml, letter, type OutputLayer } from './output.ts';
 
 const CORNER_NAMES = ['arriba a la izquierda', 'arriba a la derecha', 'abajo a la derecha', 'abajo a la izquierda'];
@@ -67,6 +68,7 @@ const GUIDE_MS = 1500;
 const ICON: Record<string, string> = {
   mover: '<path d="M5 3l11 7-5 1.5L8.5 17z"/>',
   pantalla: '<path d="M3 5l13-2 1 13-14 1z"/>',
+  'objeto-3d': '<path d="M3 7l7-4 7 4v7l-7 4-7-4z"/><path d="M3 7l7 4 7-4M10 11v7"/>',
   'objeto-rect': '<rect x="3" y="6" width="14" height="8" class="f"/>',
   'objeto-libre': '<path d="M4 15l2-9 7-3 4 7-5 6z" class="f"/>',
   'objeto-ovalo': '<ellipse cx="10" cy="10" rx="7" ry="5.5" class="f"/>',
@@ -81,10 +83,12 @@ interface Ref {
   i: number;
 }
 type Tool = 'mover' | 'objeto-rect' | 'objeto-ovalo' | 'objeto-libre' | 'tapar-rect' | 'tapar-libre';
+/** Lo que se elige en la barra: una herramienta, o una acción que abre algo (cara nueva, objeto 3D). */
+type PickId = Tool | 'pantalla' | 'objeto-3d';
 type BoxTool = 'objeto-rect' | 'objeto-ovalo' | 'tapar-rect';
 type Mode = 'puntos' | 'transformar';
 
-const TOOLS: { id: Tool | 'pantalla'; label: string; key: string; title: string }[] = [
+const TOOLS: { id: PickId; label: string; key: string; title: string }[] = [
   { id: 'mover', label: 'Mover', key: 'V', title: 'Elegir y mover puntos o formas' },
   { id: 'pantalla', label: '+ Pantalla', key: 'N', title: 'Nueva cara: el frente o el costado de una caja, una barra…' },
   { id: 'objeto-rect', label: '+ Objeto', key: 'O', title: 'Objeto real (repisa, cuadro…) como rectángulo: arrastra' },
@@ -92,6 +96,7 @@ const TOOLS: { id: Tool | 'pantalla'; label: string; key: string; title: string 
   { id: 'objeto-libre', label: '+ Objeto libre', key: 'L', title: 'Objeto con forma libre: clic en cada punto, Enter lo cierra' },
   { id: 'tapar-rect', label: '+ Tapar', key: 'B', title: 'Zona en negro (televisor, ventana) como rectángulo: arrastra' },
   { id: 'tapar-libre', label: '+ Tapar libre', key: 'M', title: 'Zona en negro con forma libre: clic en cada punto, Enter la cierra' },
+  { id: 'objeto-3d', label: '+ Objeto 3D', key: 'D', title: 'Caja real medida (cm): marca sus esquinas y se crean solas las caras que se ven' },
 ];
 
 const ROLE_COLOR: Record<ObjectRole, string> = {
@@ -171,6 +176,11 @@ export class CalibEditor {
   private radialOpen = false;
   private radialIdx = 0;
   private readonly radial = document.createElement('div');
+  /** Asistente de la Etapa 7: caras de un objeto 3D medido. */
+  private readonly obj3d = new Object3DTool({
+    onCreate: (faces) => this.addBoxFaces(faces),
+    onClose: () => this.editing && this.render(),
+  });
   /** La mira (líneas por el punto elegido) se ve hasta este momento. */
   private guideUntil = 0;
   private guideTimer = 0;
@@ -262,6 +272,7 @@ export class CalibEditor {
       this.padCursor = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     }
     if (!state.editing) {
+      this.obj3d.close();
       this.before = null;
       this.draft = null;
       this.drag = null;
@@ -469,6 +480,21 @@ export class CalibEditor {
     this.sel = { kind: 'cara', i: n };
     this.selPoint = 0;
     this.commit();
+  }
+
+  /** Las caras que armó el asistente Objeto 3D. Si el nombre ya está, se numera ("Caja 2 · Frente"). */
+  private addBoxFaces(faces: { name: string; corners: NormQuad; orientacion: Orientation }[]): void {
+    if (!faces.length) return;
+    const names = new Set(this.L.faces.map((f) => f.name));
+    const base = faces[0]!.name.split(' · ')[0]!;
+    let prefix = base;
+    for (let k = 2; faces.some((f) => names.has(f.name.replace(base, prefix))); k++) prefix = `${base} ${k}`;
+    const first = this.L.faces.length;
+    for (const f of faces.slice(0, MAX_FACES - first)) this.L.faces.push({ name: f.name.replace(base, prefix), corners: clone(f.corners), orientacion: f.orientacion });
+    this.sel = { kind: 'cara', i: first };
+    this.selPoint = 0;
+    this.commit();
+    this.flash(`${prefix}: ${this.L.faces.length - first} ${this.L.faces.length - first === 1 ? 'cara creada' : 'caras creadas'}. Ajusta cada una si hace falta.`);
   }
 
   private addShape(kind: 'objeto' | 'tapar', shape: 'rect' | 'libre', pts: Point[], clase?: ObjectClass): void {
@@ -722,6 +748,10 @@ export class CalibEditor {
       if (e.code === 'KeyC' && !typing && !e.ctrlKey && !e.metaKey && !e.repeat) this.cb.onEdit(true);
       return;
     }
+    if (this.obj3d.active) {
+      this.obj3d.key(e);
+      return;
+    }
     if (typing) return;
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && e.code === 'KeyZ') {
@@ -867,11 +897,18 @@ export class CalibEditor {
     this.render();
   }
 
-  private pickTool(id: Tool | 'pantalla'): void {
+  private pickTool(id: PickId): void {
     this.draft = null;
     if (id === 'pantalla') {
       this.tool = 'mover';
       this.addFace();
+      return;
+    }
+    if (id === 'objeto-3d') {
+      this.tool = 'mover';
+      if (this.L.faces.length >= MAX_FACES) return this.flash(`Máximo ${MAX_FACES} caras: borra alguna para sumar un objeto 3D`);
+      this.obj3d.open(MAX_FACES - this.L.faces.length);
+      this.render();
       return;
     }
     this.tool = id;
@@ -884,7 +921,7 @@ export class CalibEditor {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!b) return;
     const act = b.dataset.act!;
-    if (act.startsWith('tool:')) this.pickTool(act.slice(5) as Tool | 'pantalla');
+    if (act.startsWith('tool:')) this.pickTool(act.slice(5) as PickId);
     else if (act === 'undo') this.undo();
     else if (act === 'redo') this.redo();
     else if (act === 'mode') this.toggleMode();
