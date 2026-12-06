@@ -250,7 +250,7 @@ export interface BoxFace {
 }
 
 export type BoxSolve =
-  | { ok: true; P: Projection; error: number; faces: BoxFace[]; edges: [Vec2, Vec2][] }
+  | { ok: true; name: string; P: Projection; error: number; faces: BoxFace[]; edges: [Vec2, Vec2][] }
   | { ok: false; reason: string };
 
 /** Largo máximo del nombre del objeto: "Nombre 2 · Izquierda" tiene que caber en los 24 de una cara. */
@@ -294,7 +294,7 @@ export function solveBox(name: string, w: number, h: number, d: number, marks: r
     }))
     .filter((f) => f.corners.every(inRange) && isValidQuad(f.corners) && Math.abs(quadArea(f.corners)) > 1e-4);
   const edges = BOX_EDGES.map(([a, b]) => [pt(model.vertices[a]!), pt(model.vertices[b]!)] as [Vec2, Vec2]);
-  return { ok: true, P: sol.P, error: sol.error, faces, edges };
+  return { ok: true, name, P: sol.P, error: sol.error, faces, edges };
 }
 
 /** Área (con signo) de un polígono en la imagen. */
@@ -305,4 +305,71 @@ function quadArea(q: readonly Vec2[]): number {
     a += p.x * n.y - n.x * p.y;
   }
   return a / 2;
+}
+
+// ─── Sombras en la pared (Etapa 7, D-048) ───────────────────────────────────
+
+/** Hasta cuántos objetos 3D guarda un montaje. */
+export const MAX_SOLIDS = 3;
+
+/** ¿El objeto todavía tiene alguna cara en la calibración? (si se borraron todas, ya no se usa). */
+export function solidInUse(solid: { name: string }, faces: readonly { name: string }[]): boolean {
+  return faces.some((f) => f.name.startsWith(`${solid.name} · `));
+}
+
+/** Envolvente convexa (cadena monótona). */
+function hull(pts: Vec2[]): Vec2[] {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (p.length < 3) return p;
+  const cross = (o: Vec2, a: Vec2, b: Vec2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo: Vec2[] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo.at(-2)!, lo.at(-1)!, q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: Vec2[] = [];
+  for (const q of [...p].reverse()) {
+    while (up.length >= 2 && cross(up.at(-2)!, up.at(-1)!, q) <= 0) up.pop();
+    up.push(q);
+  }
+  return [...lo.slice(0, -1), ...up.slice(0, -1)];
+}
+
+/** Recorta un polígono (en el plano de la pared, x/y en cm) a lo que queda en y ≥ 0. */
+function clipAboveFloor(poly: Vec2[]): Vec2[] {
+  const out: Vec2[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!, b = poly[(i + 1) % poly.length]!;
+    const ina = a.y >= 0, inb = b.y >= 0;
+    if (ina) out.push(a);
+    if (ina !== inb) {
+      const t = a.y / (a.y - b.y);
+      out.push({ x: a.x + (b.x - a.x) * t, y: 0 });
+    }
+  }
+  return out;
+}
+
+/**
+ * La sombra que la caja (apoyada contra la pared, su fondo en z = −d) echa sobre la pared con una
+ * luz lejana que viene de la dirección `l` (x derecha, y arriba, z hacia el público). Devuelve el
+ * polígono en la imagen (0–1) o null si la luz viene de atrás o de canto (no hay sombra en la pared).
+ * No baja del apoyo de la caja (y = 0): debajo suele estar la mesa o la repisa.
+ */
+export function boxShadow(solid: { w: number; h: number; d: number; P: Projection }, l: Vec3, minZ = 0.12): Vec2[] | null {
+  if (!(l.z > minZ)) return null;
+  const { w, h, d, P } = solid;
+  const onWall = boxModel(w, h, d).vertices.map((v) => {
+    const t = (v.z + d) / l.z;
+    return { x: v.x - l.x * t, y: v.y - l.y * t };
+  });
+  const poly = clipAboveFloor(hull(onWall));
+  if (poly.length < 3) return null;
+  const out: Vec2[] = [];
+  for (const p of poly) {
+    const q = project(P, { x: p.x, y: p.y, z: -d });
+    if (!q || P[8]! * p.x + P[9]! * p.y + P[10]! * -d + P[11]! <= 0) return null;
+    out.push(q);
+  }
+  return out;
 }

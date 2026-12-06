@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxModel, coplanar, defaultBoxMarks, faceVisible, cameraAt, project, solveBox, solveProjection, type PointPair, type Projection, type Vec3 } from './projector3d.ts';
+import { boxModel, boxShadow, coplanar, defaultBoxMarks, faceVisible, cameraAt, project, solidInUse, solveBox, solveProjection, type PointPair, type Projection, type Vec3 } from './projector3d.ts';
 
 /** Un proyector de verdad (para las pruebas): parado en `eye`, mirando a `target`. */
 function camera(eye: Vec3, target: Vec3, f = 1.4): Projection {
@@ -124,5 +124,39 @@ describe('asistente Objeto 3D: de las marcas a las caras', () => {
     const r = solveBox('Mueble de la barra grande', 60, 40, 30, marksOf(truth, 60, 40, 30));
     if (!r.ok) throw new Error(r.reason);
     for (const f of r.faces) expect(`${f.name.replace(' · ', ' 9 · ')}`.length).toBeLessThanOrEqual(24);
+  });
+});
+
+describe('sombra de la caja en la pared (Etapa 7, D-048)', () => {
+  const solid = { w: 60, h: 40, d: 30, P: truth };
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
+
+  it('con la luz de frente, la sombra es justo el fondo de la caja (queda tapada por la caja)', () => {
+    const poly = boxShadow(solid, { x: 0, y: 0, z: 1 })!;
+    expect(poly).toHaveLength(4);
+    const back = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 40 }, { x: 0, y: 40 }].map((p) => project(truth, { ...p, z: -30 })!);
+    for (const b of back) expect(poly.some((p) => near(p, b))).toBe(true);
+  });
+
+  it('con la luz arriba a la derecha, la sombra cae a la izquierda y no baja del apoyo', () => {
+    const l = { x: 0.5, y: 0.5, z: 0.7 };
+    const poly = boxShadow(solid, l)!;
+    const k = 30 / 0.7;
+    // La esquina de arriba a la izquierda del frente cae en la pared, corrida a la izquierda y abajo.
+    expect(poly.some((p) => near(p, project(truth, { x: -0.5 * k, y: 40 - 0.5 * k, z: -30 })!))).toBe(true);
+    // Lo que bajaría del apoyo (y < 0) se corta en y = 0.
+    expect(poly.some((p) => near(p, project(truth, { x: -0.5 * k, y: 0, z: -30 })!))).toBe(true);
+    const floorY = Math.max(project(truth, { x: 0, y: 0, z: -30 })!.y, project(truth, { x: 60, y: 0, z: -30 })!.y);
+    for (const p of poly) expect(p.y).toBeLessThanOrEqual(floorY + 0.05);
+  });
+
+  it('con la luz detrás o de canto no hay sombra en la pared', () => {
+    expect(boxShadow(solid, { x: 0, y: 0.5, z: -0.8 })).toBeNull();
+    expect(boxShadow(solid, { x: 1, y: 0, z: 0.05 })).toBeNull();
+  });
+
+  it('un objeto sin caras ya no se usa', () => {
+    expect(solidInUse({ name: 'Caja' }, [{ name: 'Caja · Frente' }])).toBe(true);
+    expect(solidInUse({ name: 'Caja' }, [{ name: 'Caja 2 · Frente' }, { name: 'Cara 1' }])).toBe(false);
   });
 });

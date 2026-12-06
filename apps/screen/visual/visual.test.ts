@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Agc, bandEnergy, BeatDetector, demoLevels, spectrumEdges, SPECTRUM_BANDS, type Levels } from './audio.ts';
-import { drawFace, faceNormal, faceShade, LH, lightDir, LW } from './facelight.ts';
+import { drawFace, drawShadows, faceNormal, faceShade, LH, lightDir, LW, shadowStrength } from './facelight.ts';
 import { FH, FW, litCells, newSceneState, SCENES } from './scenes.ts';
 
 describe('RASTER VISUAL: escuchar', () => {
@@ -125,5 +125,28 @@ describe('Etapa 7: luz que gira sobre las caras del objeto', () => {
     };
     expect(lit(0.9).n).toBeGreaterThan(lit(0.2).n * 2);
     expect(lit(0.1).edge).toBeGreaterThan(100);
+  });
+});
+
+describe('Etapa 7: sombra del objeto en la pared', () => {
+  it('pinta el cuadrado oscuro adentro, con borde de puntos, y nada si la luz viene de atrás', () => {
+    const w = 40, h = 30;
+    const px = new Uint8ClampedArray(w * h * 4);
+    const sq = [{ x: 0.25, y: 0.2 }, { x: 0.75, y: 0.2 }, { x: 0.75, y: 0.8 }, { x: 0.25, y: 0.8 }];
+    const n = drawShadows(px, w, h, [sq], 1);
+    // Centro oscuro; el borde tiene menos celdas que el área entera (penumbra tramada).
+    expect(px[(15 * w + 20) * 4 + 3]).toBeGreaterThan(200);
+    expect(px[(2 * w + 2) * 4 + 3]).toBe(0);
+    expect(n).toBeGreaterThan(20 * 18 * 0.6);
+    expect(n).toBeLessThan(20 * 18);
+    expect(drawShadows(px, w, h, [sq], 0)).toBe(0);
+    expect(px.every((v) => v === 0)).toBe(true);
+  });
+
+  it('la sombra se apaga a medida que la luz se va detrás del objeto', () => {
+    expect(shadowStrength(1)).toBe(1);
+    expect(shadowStrength(0.27)).toBeCloseTo(0.5, 5);
+    expect(shadowStrength(0)).toBe(0);
+    expect(shadowStrength(-0.6)).toBe(0);
   });
 });

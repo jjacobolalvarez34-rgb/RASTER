@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { flatMesh, isFlatMesh, type CalibrationObject, type NormQuad } from '@raster/shared';
-import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, isValidObjects, venueSlug } from './store.ts';
+import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, isValidObjects, isValidSolids, venueSlug } from './store.ts';
 
 const tilted: NormQuad = [
   { x: 0.08, y: 0.05 },
@@ -40,6 +40,7 @@ describe('calibración del lugar', () => {
       objects: [],
       mesh: null,
       escala: null,
+      solids: [],
       montaje: 'm1',
       montajes: [{ id: 'm1', name: 'Montaje 1' }],
     });
@@ -260,5 +261,33 @@ describe('mapa del espacio en el montaje (3d, D-033)', () => {
     expect(s.get().escala).toEqual({ anchoCm: 300, altoCm: 200, fuente: 'a4' });
     expect(s.setScale(null)).toBe(true);
     expect(s.get().escala).toBeNull();
+  });
+});
+
+describe('objetos 3D en el montaje (Etapa 7, D-048)', () => {
+  const P = [1, 0, 0, 0.5, 0, 1, 0, 0.5, 0, 0, 0.01, 1];
+  const caja = { name: 'Caja', w: 60, h: 40, d: 30, P };
+
+  it('valida nombre, medidas y matriz', () => {
+    expect(isValidSolids([caja])).toBe(true);
+    expect(isValidSolids([caja, { ...caja }])).toBe(false); // nombre repetido
+    expect(isValidSolids([{ ...caja, w: 0 }])).toBe(false);
+    expect(isValidSolids([{ ...caja, P: P.slice(1) }])).toBe(false);
+    expect(isValidSolids([{ ...caja, P: P.map(() => 0) }])).toBe(false);
+    expect(isValidSolids([{ ...caja, P: [...P.slice(1), Number.NaN] }])).toBe(false);
+    expect(isValidSolids([1, 2, 3, 4].map((k) => ({ ...caja, name: `Caja ${k}` })))).toBe(false); // más de 3
+  });
+
+  it('se guardan con el montaje, sobreviven a reinicios y se borran al reiniciar la pared', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const s = new CalibrationStore(dir, 'bar');
+    const base = { corners: null, faces: [], masks: [], objects: [] };
+    expect(s.setLayout({ ...base, solids: [caja] })).toBe(true);
+    expect(new CalibrationStore(dir, 'bar').get().solids).toEqual([caja]);
+    expect(s.setLayout(base)).toBe(true); // sin `solids`: quedan como estaban
+    expect(s.get().solids).toHaveLength(1);
+    expect(s.setLayout({ ...base, solids: [{ ...caja, d: -1 }] })).toBe(false);
+    s.reset();
+    expect(s.get().solids).toEqual([]);
   });
 });

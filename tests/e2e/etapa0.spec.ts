@@ -906,6 +906,18 @@ test('Objeto 3D (Etapa 7): D abre el asistente, marca las esquinas de una caja y
   await screen.keyboard.press('KeyD');
   await expect(o3d).toBeHidden();
 
+  // Guardar y prender las visuales: la luz que gira echa la sombra de las cajas en la pared (D-048).
+  await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+  await screen.keyboard.press('KeyI');
+  await expect(screen.getByTestId('visual')).toBeVisible();
+  const shadow = screen.getByTestId('face-shadow');
+  await expect.poll(async () => Number(await shadow.getAttribute('data-cells')), { timeout: 15_000 }).toBeGreaterThan(50);
+  await screen.keyboard.press('KeyI');
+  await expect(screen.getByTestId('visual')).toBeHidden();
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+
   // Dejar todo como estaba: borrar el montaje de prueba.
   await screen.locator('.ce-layers [data-act="m-del"]').click();
   await screen.getByRole('button', { name: '¿Seguro?' }).click();

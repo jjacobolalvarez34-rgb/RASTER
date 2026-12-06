@@ -405,6 +405,8 @@ export interface CalibrationState {
   mesh?: NormPoint[] | null;
   /** Medidas reales de la pared (mapa del espacio, D-033). null = sin medir. */
   escala: SpaceScale | null;
+  /** Objetos 3D medidos (Etapa 7, D-048): caja en cm y matriz del proyector, para sombras y relieve. */
+  solids?: CalibrationSolid[];
   /** Montaje activo (D-029): cada lugar puede guardar varios (pared del fondo, tarima del viernes…). */
   montaje: string;
   /** Todos los montajes del lugar, en orden. */
@@ -449,6 +451,21 @@ export interface CalibrationLayout {
   mesh?: NormPoint[] | null;
   /** Medidas reales de la pared (mapa del espacio, D-033). null o ausente = sin medir. */
   escala?: SpaceScale | null;
+  /** Objetos 3D medidos (Etapa 7). Ausente = quedan como estaban. */
+  solids?: CalibrationSolid[];
+}
+
+/**
+ * Un objeto 3D medido con el asistente (Etapa 7, D-048): una caja de w × h × d cm y la matriz
+ * del proyector (3×4, por filas) que lleva sus puntos (cm) a la ventana (0–1). Sus caras visibles
+ * son caras normales que empiezan con `${name} · `; si se borran todas, el objeto ya no se usa.
+ */
+export interface CalibrationSolid {
+  name: string;
+  w: number;
+  h: number;
+  d: number;
+  P: number[];
 }
 
 /** Acciones sobre los montajes del lugar. */

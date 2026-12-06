@@ -117,7 +117,7 @@ export class OutputLayer {
 
   /** Lo que se ve ahora: lo que el editor está moviendo o, si no, lo guardado. */
   get layout(): CalibrationLayout {
-    return this.live ?? { corners: this.state.corners, faces: this.state.faces, masks: this.state.masks, objects: this.state.objects, mesh: this.state.mesh ?? null };
+    return this.live ?? { corners: this.state.corners, faces: this.state.faces, masks: this.state.masks, objects: this.state.objects, mesh: this.state.mesh ?? null, solids: this.state.solids ?? [] };
   }
 
   setState(state: CalibrationState): void {

@@ -160,6 +160,7 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - Render del contenido desde el punto de vista del proyector (Three.js).
 - Efectos 3D: sombras falsas, relieve, ilusiones pensadas para un punto de vista del público.
   - [hecho 2026-12-06] Primero: con RASTER VISUAL prendido, las caras del objeto se iluminan con una luz virtual que gira (`apps/screen/visual/facelight.ts`). Faltan sombras proyectadas en la pared y relieve, que necesitan guardar la matriz del proyector.
+  - [hecho 2026-12-06] Sombras en la pared: el montaje guarda cada caja medida y la matriz del proyector (`solids`, D-048) y la misma luz que gira echa la sombra de la caja sobre la pared (tramada, se apaga cuando la luz pasa por detrás). Falta: relieve y objetos con más formas que una caja.
 - Opcional: calibración automática con luz estructurada (el proyector lanza patrones de rayas y una webcam los lee).
 
 **Prueba de cierre:** mapear una maqueta o un objeto real con al menos 5 caras usando su modelo 3D, con error de borde menor a 1 cm.

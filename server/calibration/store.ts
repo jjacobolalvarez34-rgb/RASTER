@@ -14,12 +14,14 @@ import {
   isValidMesh,
   isValidQuad,
   isValidScale,
+  MAX_SOLIDS,
   OBJECT_CLASSES,
   OBJECT_ROLES,
   spaceMapFromLayout,
   type CalibrationFace,
   type CalibrationLayout,
   type CalibrationObject,
+  type CalibrationSolid,
   type CalibrationState,
   type MontajeAction,
   type NormPoint,
@@ -84,6 +86,20 @@ export function isValidFaces(value: unknown): value is CalibrationFace[] {
   });
 }
 
+/** ¿Son objetos 3D válidos? Hasta 3, con nombre corto, medidas de 1 a 2000 cm y una matriz 3×4 de números. */
+export function isValidSolids(value: unknown): value is CalibrationSolid[] {
+  if (!Array.isArray(value) || value.length > MAX_SOLIDS) return false;
+  const names = new Set<string>();
+  return value.every((o) => {
+    const { name, w, h, d, P } = (o ?? {}) as Record<string, unknown>;
+    if (typeof name !== 'string' || !name.trim() || name.length > 24 || names.has(name)) return false;
+    names.add(name);
+    const cm = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 2000;
+    if (!cm(w) || !cm(h) || !cm(d)) return false;
+    return Array.isArray(P) && P.length === 12 && P.every((k) => typeof k === 'number' && Number.isFinite(k)) && P.some((k) => k !== 0);
+  });
+}
+
 export const MAX_OBJECTS = 24;
 export const MAX_MONTAJES = 12;
 const SAFE_ID = /^[\w-]{1,24}$/;
@@ -110,7 +126,7 @@ interface Montaje extends CalibrationLayout {
   name: string;
 }
 
-const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null, escala: null });
+const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null, escala: null, solids: [] });
 const cleanName = (name: unknown, fallback: string) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 32) : fallback);
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 const roundPts = <T extends NormPoint[]>(pts: T): T => pts.map(({ x, y }) => ({ x: round(x), y: round(y) })) as T;
@@ -123,6 +139,7 @@ const copyObject = (o: CalibrationObject): CalibrationObject => ({
   points: roundPts(o.points),
   ...(o.clase ? { clase: o.clase } : {}),
 });
+const copySolid = (o: CalibrationSolid): CalibrationSolid => ({ name: o.name.trim(), w: o.w, h: o.h, d: o.d, P: [...o.P] });
 const copyScale = (e: SpaceScale): SpaceScale => ({ anchoCm: e.anchoCm, altoCm: e.altoCm, fuente: e.fuente });
 const copyFace = (f: CalibrationFace): CalibrationFace => ({ name: f.name.trim(), corners: roundPts(f.corners), ...(f.orientacion ? { orientacion: f.orientacion } : {}) });
 
@@ -160,6 +177,7 @@ export class CalibrationStore {
     if (isValidObjects(raw.objects)) m.objects = raw.objects;
     if (isValidMesh(raw.mesh)) m.mesh = raw.mesh;
     if (isValidScale(raw.escala)) m.escala = raw.escala;
+    if (isValidSolids(raw.solids)) m.solids = raw.solids;
     return m;
   }
 
@@ -209,6 +227,7 @@ export class CalibrationStore {
       objects: m.objects,
       mesh: m.mesh ?? null,
       escala: m.escala ?? null,
+      solids: m.solids ?? [],
       montaje: m.id,
       montajes: this.montajes.map(({ id, name }) => ({ id, name })),
     });
@@ -227,6 +246,7 @@ export class CalibrationStore {
     this.cur.corners = null;
     this.cur.mesh = null;
     this.cur.faces = [];
+    this.cur.solids = [];
     this.save();
   }
 
@@ -262,7 +282,9 @@ export class CalibrationStore {
     const meshOk = l.mesh === undefined || l.mesh === null || isValidMesh(l.mesh);
     // Las medidas también son opcionales (clientes viejos no las mandan).
     const scaleOk = l.escala === undefined || l.escala === null || isValidScale(l.escala);
-    if (!cornersOk || !meshOk || !scaleOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
+    // Los objetos 3D también (Etapa 7).
+    const solidsOk = l.solids === undefined || isValidSolids(l.solids);
+    if (!cornersOk || !meshOk || !scaleOk || !solidsOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
     const m = this.cur;
     m.corners = l.corners ? roundPts(l.corners as NormQuad) : null;
     m.faces = l.faces.map(copyFace);
@@ -270,6 +292,7 @@ export class CalibrationStore {
     m.objects = l.objects.map(copyObject);
     if (l.mesh !== undefined) m.mesh = l.mesh ? roundPts(l.mesh as NormPoint[]) : null;
     if (l.escala !== undefined) m.escala = l.escala ? copyScale(l.escala as SpaceScale) : null;
+    if (l.solids !== undefined) m.solids = (l.solids as CalibrationSolid[]).map(copySolid);
     this.save();
     return true;
   }

@@ -2800,6 +2800,15 @@ p.ce-field {
   display: none;
 }
 
+/* Sombra de los objetos 3D en la pared (Etapa 7): LED gruesos, sin suavizar. */
+.face-shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
 .face-light {
   position: absolute;
   left: 0;

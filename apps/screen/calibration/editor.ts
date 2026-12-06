@@ -35,7 +35,10 @@ import {
   rectQuad,
   OBJECT_ROLES,
   scaleFromPaper,
+  MAX_SOLIDS,
+  solidInUse,
   type CalibrationLayout,
+  type CalibrationSolid,
   type CalibrationObject,
   type CalibrationState,
   type MontajeAction,
@@ -178,7 +181,7 @@ export class CalibEditor {
   private readonly radial = document.createElement('div');
   /** Asistente de la Etapa 7: caras de un objeto 3D medido. */
   private readonly obj3d = new Object3DTool({
-    onCreate: (faces) => this.addBoxFaces(faces),
+    onCreate: (faces, solid) => this.addBoxFaces(faces, solid),
     onClose: () => this.editing && this.render(),
   });
   /** La mira (líneas por el punto elegido) se ve hasta este momento. */
@@ -261,7 +264,7 @@ export class CalibEditor {
   setState(state: CalibrationState): void {
     const wasEditing = !this.overlay.hidden;
     if (state.editing && !wasEditing) {
-      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null), escala: clone(state.escala ?? null) };
+      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null), escala: clone(state.escala ?? null), solids: clone(state.solids ?? []) };
       this.montajeAtStart = state.montaje;
       this.undoStack = [];
       this.redoStack = [];
@@ -284,7 +287,7 @@ export class CalibEditor {
     }
     this.overlay.hidden = !state.editing;
     if (!this.drag) {
-      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null, escala: state.escala ?? null };
+      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null, escala: state.escala ?? null, solids: state.solids ?? [] };
       // Otro montaje elegido mientras se calibra: lo de antes ya no aplica a este.
       if (state.editing && wasEditing && state.montaje !== this.montajeAtStart) {
         this.montajeAtStart = state.montaje;
@@ -390,6 +393,8 @@ export class CalibEditor {
 
   /** Confirma un cambio: queda en el historial y se manda. `merge`: se suma al último (flechas seguidas). */
   private commit(merge = false): void {
+    // Un objeto 3D sin caras ya no se usa (se borraron o renombraron todas).
+    if (this.L.solids?.length) this.L.solids = this.L.solids.filter((s) => solidInUse(s, this.L.faces));
     if (!this.valid(this.L)) {
       this.L = clone(this.committed); // cruzada al soltar: vuelve a como estaba
       this.output.preview(null);
@@ -483,7 +488,7 @@ export class CalibEditor {
   }
 
   /** Las caras que armó el asistente Objeto 3D. Si el nombre ya está, se numera ("Caja 2 · Frente"). */
-  private addBoxFaces(faces: { name: string; corners: NormQuad; orientacion: Orientation }[]): void {
+  private addBoxFaces(faces: { name: string; corners: NormQuad; orientacion: Orientation }[], solid: CalibrationSolid): void {
     if (!faces.length) return;
     const names = new Set(this.L.faces.map((f) => f.name));
     const base = faces[0]!.name.split(' · ')[0]!;
@@ -491,6 +496,8 @@ export class CalibEditor {
     for (let k = 2; faces.some((f) => names.has(f.name.replace(base, prefix))); k++) prefix = `${base} ${k}`;
     const first = this.L.faces.length;
     for (const f of faces.slice(0, MAX_FACES - first)) this.L.faces.push({ name: f.name.replace(base, prefix), corners: clone(f.corners), orientacion: f.orientacion });
+    // El objeto medido se guarda también (sombras en la pared); si ya hay 3, sale el más viejo.
+    this.L.solids = [...(this.L.solids ?? []).filter((s) => s.name !== prefix), { ...clone(solid), name: prefix }].slice(-MAX_SOLIDS);
     this.sel = { kind: 'cara', i: first };
     this.selPoint = 0;
     this.commit();

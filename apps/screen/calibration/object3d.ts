@@ -4,7 +4,7 @@
 // las caras que se ven, como caras de calibración normales (el mismo sistema de la Etapa 3).
 // La cuenta está en @raster/shared (solveBox); aquí solo la pantalla.
 
-import { BOX_CORNERS, BOX_EDGES, BOX_NAME_MAX, defaultBoxMarks, MIN_POINTS, solveBox, type BoxFace, type BoxSolve, type Vec2 } from '@raster/shared';
+import { BOX_CORNERS, BOX_EDGES, BOX_NAME_MAX, defaultBoxMarks, MIN_POINTS, solveBox, type BoxFace, type BoxSolve, type CalibrationSolid, type Vec2 } from '@raster/shared';
 import { escapeXml } from './output.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -12,8 +12,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 const GRAB = 26;
 
 export interface Object3DCallbacks {
-  /** Caras listas para sumar al montaje. */
-  onCreate(faces: BoxFace[]): void;
+  /** Caras listas para sumar al montaje, y el objeto medido (para sombras y relieve). */
+  onCreate(faces: BoxFace[], solid: CalibrationSolid): void;
   onClose(): void;
 }
 
@@ -142,7 +142,7 @@ export class Object3DTool {
     const r = this.last;
     if (!r.ok) return this.say(r.reason);
     if (r.faces.length > this.slots) return this.say(this.slots ? `Solo caben ${this.slots} caras más: borra alguna antes` : 'Ya hay 6 caras: borra alguna antes');
-    this.cb.onCreate(r.faces);
+    this.cb.onCreate(r.faces, { name: r.name, ...this.dims, P: r.P });
     this.close();
   }
 

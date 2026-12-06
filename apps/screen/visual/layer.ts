@@ -5,7 +5,7 @@
 // juego invitado, el editor de calibración o el menú de inicio. El micrófono se pide al mostrarse
 // y se suelta al esconderse.
 
-import { VISUAL_SCENE_NAME, type CalibrationFace, type Quad, type VisualState } from '@raster/shared';
+import { VISUAL_SCENE_NAME, type CalibrationFace, type CalibrationSolid, type Quad, type VisualState } from '@raster/shared';
 import { Listener } from './audio.ts';
 import { FaceLights } from './facelight.ts';
 import { FH, FW, newSceneState, SCENES, type SceneState } from './scenes.ts';
@@ -29,7 +29,7 @@ export class VisualLayer {
   private lastT = 0;
   /** Etapa 7: las caras del objeto se iluminan con una luz que gira (en vez de quedar en negro). */
   private readonly faceLights = new FaceLights();
-  private facesOf: (() => { faces: readonly CalibrationFace[]; quads: readonly Quad[] }) | null = null;
+  private facesOf: (() => { faces: readonly CalibrationFace[]; quads: readonly Quad[]; solids?: readonly CalibrationSolid[] }) | null = null;
 
   constructor(stage: HTMLElement) {
     this.el = document.createElement('section');
@@ -57,7 +57,7 @@ export class VisualLayer {
   }
 
   /** De dónde sacar las caras calibradas y dónde caen (en píxeles de la ventana). */
-  setFaces(get: () => { faces: readonly CalibrationFace[]; quads: readonly Quad[] }): void {
+  setFaces(get: () => { faces: readonly CalibrationFace[]; quads: readonly Quad[]; solids?: readonly CalibrationSolid[] }): void {
     this.facesOf = get;
   }
 
@@ -116,7 +116,7 @@ export class VisualLayer {
     SCENES[this.state.scene](this.img.data, t, dt, lv, this.st);
     this.ctx.putImageData(this.img, 0, 0);
     const fq = this.facesOf?.();
-    if (fq) this.faceLights.render(fq.faces, fq.quads, t, lv);
+    if (fq) this.faceLights.render(fq.faces, fq.quads, t, lv, fq.solids);
     // El rótulo late con los graves (se nota de lejos que escucha).
     this.label.style.setProperty('--beat', lv.bass.toFixed(2));
   };

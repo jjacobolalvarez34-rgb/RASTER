@@ -2159,3 +2159,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: con una caja real calibrada con D, prender las visuales (I) y mirar si se lee el volumen desde donde está el público.
 - Etapa 7: guardar la matriz del proyector para sombras proyectadas en la pared y relieve; objetos con más formas que una caja. Después, Etapa 8 (Estudio).
+
+## 2026-12-06 — Etapa 7: el montaje guarda la caja y la matriz; sombra de la caja en la pared
+**Etapa:** 7 (mapping 3D), trabajo de corrido mientras el dueño no está
+**Qué se hizo:**
+- El asistente Objeto 3D ahora guarda en el montaje, además de las caras, el objeto medido: medidas en cm y la matriz del proyector (`CalibrationSolid`, campo `solids`, hasta 3 por montaje). El servidor lo valida (`isValidSolids`), lo guarda en el archivo del lugar y lo borra al reiniciar la pared. Si se borran todas las caras de un objeto, el objeto se quita solo.
+- Con RASTER VISUAL prendido, la misma luz que gira sobre las caras echa la **sombra de la caja sobre la pared**: cae al lado contrario de la luz, no baja del apoyo de la caja, tiene el borde tramado como el muro de LED y se apaga cuando la luz pasa por detrás del objeto. La cuenta está en `boxShadow` (`packages/shared/projector3d.ts`); el dibujo en `FaceLights` (`apps/screen/visual/facelight.ts`, lienzo `.face-shadow`).
+- Pruebas nuevas: 4 de la sombra (`projector3d.test.ts`), 2 del almacén (`store.test.ts`), 2 del dibujo (`visual.test.ts`); la e2e "Objeto 3D (Etapa 7)" ahora guarda, prende las visuales y comprueba que la sombra aparece.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 306 en verde. `pnpm lint` limpio. e2e "Objeto 3D (Etapa 7)": 1 de 1.
+- Capturas: `.tmp/o3d-sombra-1.png` (luz desde la derecha, sombra a la izquierda) y `.tmp/o3d-sombra-2.png` (al revés).
+**Problemas o cosas raras:**
+- La prueba del estado inicial del almacén se ajustó: ahora el estado trae `solids: []`.
+- No se armó ninguna versión ni instalador (pedido del dueño).
+**Decisiones tomadas:**
+- D-048 (el montaje guarda los objetos 3D; sombras sin Three.js).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: con una caja real calibrada con D, prender las visuales (I) y mirar desde donde está el público si la sombra parece de verdad sobre la pared.
+- Etapa 7, lo que falta: relieve (ilusión de profundidad para un punto de vista) y objetos con más formas que una caja. Después, Etapa 8 (Estudio).

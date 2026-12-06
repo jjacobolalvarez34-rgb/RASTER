@@ -6,7 +6,7 @@
 // Hacia dónde mira cada cara sale de su nombre (Frente, Derecha, Izquierda, Arriba, Atrás) o de
 // su orientación (vertical = de frente; horizontal = hacia arriba). La parte de cuentas es pura.
 
-import { cssMatrix3d, type CalibrationFace, type Quad } from '@raster/shared';
+import { boxShadow, cssMatrix3d, solidInUse, type CalibrationFace, type CalibrationSolid, type Quad, type Vec2 } from '@raster/shared';
 import type { Levels } from './audio.ts';
 
 /** Tamaño del lienzo de cada cara, en celdas de LED (se agranda sin suavizar). */
@@ -80,6 +80,51 @@ export function drawFace(px: Uint8ClampedArray, shade: number, t: number, lv: Pi
   }
 }
 
+/** Píxeles de la ventana por cada píxel de la sombra (la sombra es de LED gruesos, como todo). */
+const SHADOW_PX = 8;
+
+/** Cuánto se ve la sombra según de dónde viene la luz: nada si viene de atrás, entera si viene de frente. */
+export function shadowStrength(lz: number): number {
+  return Math.max(0, Math.min(1, (lz - 0.12) / 0.3));
+}
+
+/**
+ * Pinta las sombras (polígonos en 0–1 de la ventana) en `px` (w × h, RGBA) con tramado: negro
+ * casi entero adentro y un borde que se deshace en puntos. `alpha` 0–1.
+ */
+export function drawShadows(px: Uint8ClampedArray, w: number, h: number, polys: readonly Vec2[][], alpha: number): number {
+  px.fill(0);
+  let lit = 0;
+  if (alpha <= 0) return lit;
+  for (const poly of polys) {
+    const pts = poly.map((p) => ({ x: p.x * w, y: p.y * h }));
+    const y0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.y))));
+    const y1 = Math.min(h - 1, Math.ceil(Math.max(...pts.map((p) => p.y))));
+    for (let y = y0; y <= y1; y++) {
+      const cy = y + 0.5;
+      // Cruces del renglón con los bordes (polígono convexo: dos).
+      const xs: number[] = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]!, b = pts[(i + 1) % pts.length]!;
+        if ((a.y <= cy) !== (b.y <= cy)) xs.push(a.x + ((cy - a.y) / (b.y - a.y)) * (b.x - a.x));
+      }
+      if (xs.length < 2) continue;
+      const xa = Math.min(...xs), xb = Math.max(...xs);
+      for (let x = Math.max(0, Math.ceil(xa - 0.5)); x <= Math.min(w - 1, Math.floor(xb - 0.5)); x++) {
+        // Cerca del borde la sombra se deshace (penumbra de puntos).
+        const edge = Math.min(x + 0.5 - xa, xb - x - 0.5, cy - y0, y1 + 1 - cy);
+        const k = Math.min(1, edge / 2.5);
+        const th = BAYER[((y & 3) << 2) | (x & 3)]!;
+        if (k < th) continue;
+        const i = (y * w + x) * 4 + 3;
+        px[i] = Math.max(px[i]!, Math.round(225 * alpha));
+        lit++;
+      }
+    }
+  }
+  return lit;
+}
+
 /** Los lienzos de las caras, encima del negro de las caras (calib-masks). */
 export class FaceLights {
   private readonly host = document.createElement('div');
@@ -89,12 +134,20 @@ export class FaceLights {
   private readonly sctx: CanvasRenderingContext2D | null;
   private readonly img: ImageData | null;
   private key = '';
+  /** Sombras de los objetos 3D en la pared (debajo de las caras). */
+  private readonly shadow = document.createElement('canvas');
+  private readonly shctx: CanvasRenderingContext2D | null;
+  private shimg: ImageData | null = null;
 
   constructor() {
     this.host.className = 'face-lights';
     this.host.dataset.testid = 'face-lights';
     this.host.setAttribute('aria-hidden', 'true');
     this.host.hidden = true;
+    this.shadow.className = 'face-shadow';
+    this.shadow.dataset.testid = 'face-shadow';
+    this.shctx = this.shadow.getContext('2d');
+    this.host.append(this.shadow);
     document.body.append(this.host);
     this.small.width = LW;
     this.small.height = LH;
@@ -107,9 +160,10 @@ export class FaceLights {
   }
 
   /** Un cuadro: ubica cada lienzo sobre su cara y lo pinta. */
-  render(faces: readonly CalibrationFace[], quads: readonly Quad[], t: number, lv: Levels): void {
+  render(faces: readonly CalibrationFace[], quads: readonly Quad[], t: number, lv: Levels, solids: readonly CalibrationSolid[] = []): void {
     this.host.hidden = !faces.length;
     if (!faces.length) return;
+    this.renderShadows(faces, solids, lightDir(t));
     while (this.canvases.length < faces.length) {
       const canvas = document.createElement('canvas');
       canvas.width = LW * UP;
@@ -137,5 +191,21 @@ export class FaceLights {
       c.ctx.clearRect(0, 0, LW * UP, LH * UP);
       c.ctx.drawImage(this.small, 0, 0, LW * UP, LH * UP);
     });
+  }
+
+  /** La sombra de cada objeto 3D en la pared, con la misma luz que ilumina sus caras. */
+  private renderShadows(faces: readonly CalibrationFace[], solids: readonly CalibrationSolid[], l: ReturnType<typeof lightDir>): void {
+    const w = Math.max(1, Math.ceil(innerWidth / SHADOW_PX));
+    const h = Math.max(1, Math.ceil(innerHeight / SHADOW_PX));
+    if (this.shadow.width !== w || this.shadow.height !== h || !this.shimg) {
+      this.shadow.width = w;
+      this.shadow.height = h;
+      this.shimg = this.shctx?.createImageData(w, h) ?? null;
+    }
+    if (!this.shctx || !this.shimg) return;
+    const polys = solids.filter((s) => solidInUse(s, faces)).map((s) => boxShadow(s, l)).filter((p): p is Vec2[] => !!p);
+    const n = drawShadows(this.shimg.data, w, h, polys, shadowStrength(l.z));
+    this.shadow.dataset.cells = String(n);
+    this.shctx.putImageData(this.shimg, 0, 0);
   }
 }
