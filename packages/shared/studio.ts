@@ -3,6 +3,7 @@
 // intensidad y fondo. El servidor guarda imágenes y artes; la pantalla y la vista previa del panel
 // dibujan el arte con la misma cuenta (`studio-render.ts`), como muro de LED.
 
+import { isLottie } from './lottie.ts';
 import { crossed, parseHHMM, VISUAL_SCENES, type VisualScene } from './visual.ts';
 
 export type ArtEffect = 'pulso' | 'glitch' | 'particulas';
@@ -63,7 +64,8 @@ export interface StudioState {
   arts: StudioArt[];
 }
 
-export type StudioMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'video/mp4' | 'video/webm';
+/** 'application/json' es una animación Lottie (After Effects). */
+export type StudioMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'video/mp4' | 'video/webm' | 'application/json';
 
 export const MAX_ASSETS = 24;
 export const MAX_ARTS = 24;
@@ -73,12 +75,14 @@ export const MAX_ASSET_BYTES = 3 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 export const STUDIO_ID = /^[a-z0-9]{4,16}$/;
 export const ART_TEXT_MAX = 48;
-export const MIME_EXT: Record<StudioMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+export const MIME_EXT: Record<StudioMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'application/json': 'json' };
 
 /** ¿Es un video? */
 export const isVideo = (mime: StudioMime): boolean => mime.startsWith('video/');
-/** ¿Se mueve? (video o GIF animado: la pantalla lo redibuja cuadro a cuadro). */
-export const isMoving = (mime: StudioMime): boolean => isVideo(mime) || mime === 'image/gif';
+/** ¿Es una animación Lottie? */
+export const isLottieMime = (mime: StudioMime): boolean => mime === 'application/json';
+/** ¿Se mueve? (video, GIF animado o Lottie: la pantalla lo redibuja cuadro a cuadro). */
+export const isMoving = (mime: StudioMime): boolean => isVideo(mime) || mime === 'image/gif' || isLottieMime(mime);
 
 /**
  * Qué archivo es mirando sus primeros bytes (no el nombre ni lo que diga quien lo sube). Solo PNG,
@@ -93,6 +97,11 @@ export function sniffImage(b: Uint8Array): StudioMime | null {
   if (b.length >= 12 && at(4, 0x66, 0x74, 0x79, 0x70)) return 'video/mp4'; // "ftyp"
   if (b.length >= 4 && at(0, 0x1a, 0x45, 0xdf, 0xa3)) return 'video/webm'; // EBML
   return null;
+}
+
+/** Como `sniffImage`, y además animaciones Lottie (un JSON que se lee entero para revisarlo). */
+export function sniffAsset(b: Uint8Array): StudioMime | null {
+  return sniffImage(b) ?? (b.length <= MAX_ASSET_BYTES && isLottie(b) ? 'application/json' : null);
 }
 
 /** Nombre limpio (sin caracteres de control), de 1 a 32 letras. */

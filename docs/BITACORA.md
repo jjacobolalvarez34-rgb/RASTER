@@ -2313,3 +2313,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: con su pared calibrada, abrir un arte en el panel, tocar "En tu pared" y comparar con lo que se ve proyectado.
 - Etapa 8: importar animaciones Lottie (After Effects), después temas de la comunidad (D-035).
+
+## 2026-12-06 — Etapa 8: animaciones Lottie (After Effects) en el Estudio
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- El Estudio acepta animaciones Lottie: el JSON que exporta After Effects (Bodymovin) o que se baja de LottieFiles. Se ven en la pared cuadro a cuadro como muro de LED, en loop, con los mismos efectos, colores y texto.
+- Lector propio (`packages/shared/lottie.ts`, D-050), sin dependencias y sin ejecutar nada del archivo. Entiende capas de formas, sólidos, padres, precomposiciones, grupos, trazados, rectángulos, elipses, rellenos, contornos, degradados (como un color) y transformaciones con fotogramas clave y suavizado.
+- Lo que no entiende (máscaras, mates, texto, imágenes, efectos, recorte de trazados, repetidores) se avisa en el panel: "Esta animación trae máscaras: eso no se ve en la pared. Si queda rara, expórtala como video."
+- El servidor reconoce un Lottie leyendo el JSON, no por el nombre; un JSON cualquiera no entra.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 357 en verde (12 del lector, 1 del servidor). `pnpm lint` limpio. e2e del Estudio: en verde (ahora también sube `tests/e2e/fixtures/logo-animado.json`, ve el aviso de la máscara, lo proyecta y revisa que cambie de cuadro).
+- Capturas: `.tmp/estudio-lottie-1.png`, `.tmp/estudio-lottie-2.png` y `.tmp/estudio-lottie-panel.png`. Midiendo el canvas de la pantalla, la barra azul gira de 35×10 a 18×37 celdas en medio segundo, como debe.
+**Problemas o cosas raras:**
+- `packages/shared` no carga tipos de navegador ni de Node: `TextDecoder` se declaró en `lottie.ts`.
+- Los degradados se ven de un solo color (su promedio); el redondeo de rectángulos y la posición en curva (no en línea recta) no se dibujan. En 160 × 90 casi no se nota.
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- D-050: lector propio de Lottie en vez de lottie-web (peso, `eval` con archivos ajenos, necesita internet para instalar).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: subir un Lottie real (de su marca o de LottieFiles) y verlo proyectado.
+- Etapa 8: temas y recetas de la comunidad para los juegos (D-035), y más plantillas. glTF queda para cuando se retome el Objeto 3D.

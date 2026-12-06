@@ -59,6 +59,8 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
   let editing: StudioArt | null = null;
   let saveTimer = 0;
   const sources = new Map<string, StudioSource>();
+  /** Animaciones Lottie de las que ya se avisó lo que no se dibuja. */
+  const warned = new Set<string>();
   let logo: { key: string; cells: ArtCells } | null = null;
 
   const msg = $('studio-msg');
@@ -290,7 +292,12 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     if (now - last < 33) return;
     last = now;
     const t = now / 1000;
-    const src = editing.asset ? loadSource(editing.asset)?.frame(PW, PH) : null;
+    const source = editing.asset ? loadSource(editing.asset) : null;
+    if (source?.notes.length && !warned.has(editing.asset!)) {
+      warned.add(editing.asset!);
+      say(`Esta animación trae ${source.notes.join(', ')}: eso no se ve en la pared. Si queda rara, expórtala como video.`, true);
+    }
+    const src = source?.frame(PW, PH) ?? null;
     if (editing.asset && !src) return;
     const text = artText(editing, new Date());
     const k = JSON.stringify([editing.asset, src?.version, text, editing.size]);

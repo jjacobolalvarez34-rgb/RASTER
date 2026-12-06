@@ -81,6 +81,18 @@ describe('Estudio: videos y GIF animados', () => {
     expect(s.saveArt(newArt('arte1', v.id))).toBe(true);
   });
 
+  it('acepta animaciones Lottie (JSON) mirando su contenido; un JSON cualquiera no', () => {
+    const s = new StudioStore(null);
+    const lottie = new TextEncoder().encode(JSON.stringify({ v: '5.7.0', w: 400, h: 200, fr: 30, ip: 0, op: 60, layers: [] }));
+    const a = s.addAsset('logo animado', lottie);
+    if (typeof a === 'string') throw new Error(a);
+    expect(a).toMatchObject({ mime: 'application/json' });
+    expect(isMoving(a.mime)).toBe(true);
+    expect(s.readAsset(a.id)?.mime).toBe('application/json');
+    expect(s.addAsset('datos', new TextEncoder().encode('{"usuario":"x"}'))).toMatch(/Lottie/);
+    expect(s.addAsset('grande', sized(new TextEncoder().encode('{"w":1,'), MAX_ASSET_BYTES + 1))).toMatch(/3 MB/);
+  });
+
   it('sirve el video por partes (Range), como lo pide el navegador', () => {
     expect(byteRange(undefined, 100)).toBeNull();
     expect(byteRange('bytes=0-', 100)).toEqual({ start: 0, end: 99 });

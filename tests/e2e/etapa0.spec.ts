@@ -1497,7 +1497,7 @@ test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla I la
   await op.context().close();
 });
 
-test('Estudio (Etapa 8): sube un logo y un video desde el panel, los ve en la vista previa y los proyecta', async ({ browser }) => {
+test('Estudio (Etapa 8): sube un logo, un video y una animación desde el panel, los ve en la vista previa y los proyecta', async ({ browser }) => {
   test.setTimeout(120_000);
   const { page: screen } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
@@ -1577,6 +1577,18 @@ test('Estudio (Etapa 8): sube un logo y un video desde el panel, los ve en la vi
   await expect.poll(frameNow, { timeout: 10_000 }).toBeGreaterThan(0);
   const f0 = await frameNow();
   await expect.poll(frameNow, { timeout: 10_000 }).toBeGreaterThan(f0 + 5); // cambia de cuadro: se mueve
+  await editor.locator('#studio-delete').click();
+  await expect(arts.locator('li')).toHaveCount(0);
+  // Una animación Lottie (After Effects): avisa lo que no dibuja (una máscara) y se mueve en la pared.
+  await input.setInputFiles('tests/e2e/fixtures/logo-animado.json');
+  await expect(op.locator('#studio-name')).toHaveValue('logo-animado');
+  await expect(op.locator('#studio-msg')).toContainText('máscaras', { timeout: 10_000 });
+  await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await op.getByTestId('op-studio-project').click();
+  await expect(visual.locator('.visual-label')).toContainText('logo-animado');
+  await expect.poll(frameNow, { timeout: 10_000 }).toBeGreaterThan(0);
+  const l0 = await frameNow();
+  await expect.poll(frameNow, { timeout: 10_000 }).toBeGreaterThan(l0 + 5);
   await editor.locator('#studio-delete').click();
   await expect(arts.locator('li')).toHaveCount(0);
   await expect(visual).not.toHaveAttribute('data-art', /./);

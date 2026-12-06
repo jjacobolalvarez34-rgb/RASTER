@@ -6,8 +6,9 @@
 // - GIF animado: con ImageDecoder (cada cuadro dura lo que dice el GIF); si el navegador no lo
 //   tiene, se ve quieto.
 // - Video (MP4, WebM): en silencio y en loop; cada cuadro se toma del video al tamaño del muro.
+// - Lottie (JSON de After Effects): con el lector propio (`lottie.ts`), pintado con trazados de canvas.
 
-import { isMoving, isVideo, type StudioMime } from '@raster/shared';
+import { isLottieMime, isMoving, isVideo, lottieFrame, lottieFrameAt, parseLottie, type LottieAnim, type StudioMime } from '@raster/shared';
 
 export interface SourceFrame {
   px: Uint8ClampedArray;
@@ -38,13 +39,17 @@ export class StudioSource {
   private version = 0;
   private last: SourceFrame | null = null;
   private lastKey = '';
+  private lottie: LottieAnim | null = null;
   failed = false;
+  /** Lo que trae una animación Lottie y no se dibuja (máscaras, texto…), para avisar en el panel. */
+  notes: string[] = [];
 
   constructor(
     private readonly url: string,
     readonly mime: StudioMime,
   ) {
     if (isVideo(mime)) this.startVideo();
+    else if (isLottieMime(mime)) void this.startLottie();
     else if (mime === 'image/gif' && 'ImageDecoder' in window) void this.startGif().catch(() => this.startStill());
     else this.startStill();
   }
@@ -83,6 +88,67 @@ export class StudioSource {
     void v.play().catch(() => undefined);
   }
 
+  private async startLottie(): Promise<void> {
+    try {
+      const r = parseLottie(await (await fetch(this.url)).text());
+      if (typeof r === 'string') {
+        this.failed = true;
+        return;
+      }
+      this.lottie = r.anim;
+      this.notes = r.unsupported;
+    } catch {
+      this.failed = true;
+    }
+  }
+
+  /** Pinta el fotograma de ahora de la animación Lottie, a lo más de 2·maxW × 2·maxH. */
+  private lottieFrame(maxW: number, maxH: number): SourceFrame | null {
+    const anim = this.lottie!;
+    const f = lottieFrameAt(anim, performance.now() / 1000);
+    const k = Math.min((maxW * 2) / anim.w, (maxH * 2) / anim.h);
+    const w = Math.max(1, Math.round(anim.w * k)), h = Math.max(1, Math.round(anim.h * k));
+    const key = `l${Math.floor(f)}:${w}x${h}`;
+    if (key === this.lastKey && this.last) return this.last;
+    const ctx = this.ctx!;
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const d of lottieFrame(anim, Math.floor(f))) {
+      const p = new Path2D();
+      for (const path of d.paths) {
+        const n = path.v.length;
+        if (!n) continue;
+        p.moveTo(path.v[0]!.x, path.v[0]!.y);
+        for (let q = 1; q <= (path.closed ? n : n - 1); q++) {
+          const a = q - 1, b = q % n;
+          p.bezierCurveTo(path.o[a]!.x, path.o[a]!.y, path.i[b]!.x, path.i[b]!.y, path.v[b]!.x, path.v[b]!.y);
+        }
+        if (path.closed) p.closePath();
+      }
+      const [r, g, b, a] = d.rgba;
+      const css = `rgba(${r},${g},${b},${a / 255})`;
+      if (d.kind === 'fill') {
+        ctx.fillStyle = css;
+        ctx.fill(p, d.rule);
+      } else {
+        ctx.strokeStyle = css;
+        ctx.lineWidth = d.width;
+        ctx.stroke(p);
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.lastKey = key;
+    this.last = { px: ctx.getImageData(0, 0, w, h).data, w, h, version: ++this.version, photo: false };
+    return this.last;
+  }
+
   private async startGif(): Promise<void> {
     const data = await (await fetch(this.url)).arrayBuffer();
     const Decoder = (window as unknown as { ImageDecoder: new (o: { data: ArrayBuffer; type: string }) => GifDecoder }).ImageDecoder;
@@ -111,6 +177,7 @@ export class StudioSource {
   frame(maxW: number, maxH: number): SourceFrame | null {
     if (this.still) return this.still;
     if (!this.ctx) return null;
+    if (this.lottie) return this.lottieFrame(maxW, maxH);
     let src: CanvasImageSource | null = null, sw = 0, sh = 0, key = '';
     if (this.video && this.video.readyState >= 2 && this.video.videoWidth) {
       src = this.video;

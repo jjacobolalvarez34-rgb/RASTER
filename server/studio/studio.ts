@@ -17,7 +17,7 @@ import {
   MAX_ASSETS,
   MAX_VIDEO_BYTES,
   MIME_EXT,
-  sniffImage,
+  sniffAsset,
   STUDIO_ID,
   type StudioArt,
   type StudioAsset,
@@ -94,8 +94,8 @@ export class StudioStore {
   addAsset(name: unknown, data: Uint8Array): StudioAsset | string {
     if (this.assets.length >= MAX_ASSETS) return `Ya hay ${MAX_ASSETS} imágenes: borra alguna antes`;
     if (!data.length) return 'El archivo está vacío';
-    const mime = sniffImage(data);
-    if (!mime) return 'Solo se aceptan imágenes PNG, JPG, GIF o WebP, o videos MP4 o WebM';
+    const mime = sniffAsset(data);
+    if (!mime) return data.length > MAX_ASSET_BYTES && data[0] === 0x7b ? 'La animación pesa más de 3 MB' : 'Solo se aceptan imágenes PNG, JPG, GIF o WebP, videos MP4 o WebM, o animaciones Lottie (JSON)';
     if (isVideo(mime) ? data.length > MAX_VIDEO_BYTES : data.length > MAX_ASSET_BYTES)
       return isVideo(mime) ? 'El video pesa más de 40 MB: usa uno más corto' : 'La imagen pesa más de 3 MB: achícala antes de subirla';
     const id = this.newId((x) => this.hasAsset(x));
