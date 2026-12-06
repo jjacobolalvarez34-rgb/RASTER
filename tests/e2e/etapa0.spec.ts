@@ -1550,6 +1550,12 @@ test('Estudio (Etapa 8): sube un logo y un video desde el panel, los ve en la vi
   await expect(editor).toBeVisible();
   await op.getByTestId('op-studio-text').fill('2x1 hasta las 12');
   await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  // Vista previa sobre la pared calibrada (con lo tapado y la luz del lugar), y de vuelta al arte.
+  await op.getByTestId('op-studio-view-wall').click();
+  await expect(preview).toHaveAttribute('data-view', 'pared');
+  await expect.poll(async () => Number(await preview.getAttribute('data-wall-lit')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await editor.locator('#studio-view button[data-view="arte"]').click();
+  await expect(preview).toHaveAttribute('data-view', 'arte');
   // Horario: la lista avisa a qué hora sale.
   await op.getByTestId('op-studio-desde').fill('23:30');
   await op.getByTestId('op-studio-desde').dispatchEvent('change');

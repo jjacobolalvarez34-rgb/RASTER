@@ -127,6 +127,11 @@
       <p class="help studio-msg" id="studio-msg" role="status" aria-live="polite"></p>
       <form class="studio-editor" id="studio-editor" data-testid="op-studio-editor" hidden>
         <canvas class="studio-preview" id="studio-preview" data-testid="op-studio-preview" aria-label="Vista previa"></canvas>
+        <div class="calib-planes studio-group studio-view" id="studio-view" role="group" aria-label="Qué muestra la vista previa">
+          <button type="button" data-view="arte" aria-pressed="true">El arte</button>
+          <button type="button" data-view="pared" data-testid="op-studio-view-wall" aria-pressed="false">En tu pared</button>
+        </div>
+        <p class="help" id="studio-view-help" hidden>Así cae en tu pared calibrada, con las zonas tapadas y la luz del lugar.</p>
         <label class="calib-montaje-field">Nombre<input type="text" id="studio-name" maxlength="32" autocomplete="off" /></label>
         <label class="calib-montaje-field">Texto (si no cabe, corre)<input type="text" id="studio-text" data-testid="op-studio-text" maxlength="48" autocomplete="off" placeholder="2X1 HASTA LAS 12" /></label>
         <label class="calib-montaje-field">Cuenta regresiva hasta (opcional)<input type="time" id="studio-cuenta" data-testid="op-studio-cuenta" /></label>

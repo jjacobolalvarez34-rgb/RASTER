@@ -770,6 +770,7 @@ $<HTMLInputElement>('visual-to').addEventListener('change', (e) =>
 
 socket.on('calibration:state', (state) => {
   calib = state;
+  studioPanel.setCalibration(state);
   if (draggingCorner < 0) liveCorners = null;
   renderCalib();
 });

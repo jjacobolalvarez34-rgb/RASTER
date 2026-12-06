@@ -2294,3 +2294,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: subir un video real de su marca (MP4 corto) y verlo en el proyector.
 - Etapa 8: vista previa sobre la pared calibrada (ver el arte en el editor de calibración), después importar Lottie.
+
+## 2026-12-06 — Etapa 8: vista previa del arte en tu pared calibrada
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- En el editor del arte (panel del operador), debajo de la vista previa: "El arte" / "En tu pared". "En tu pared" muestra el arte como cae en la pared calibrada: deformado por la perspectiva de las 4 esquinas, con lo de fuera de la pared más oscuro, las zonas tapadas con rayas y la luz del lugar sumada.
+- Sirve para ver antes de proyectar si algo queda mal (en la captura, una zona tapada se come el "2X" de "RASTER NIGHT 2X1").
+- La cuenta es pura y con pruebas (`packages/shared/wall-preview.ts`): la tabla se arma una vez por calibración y cada cuadro solo la lee, así el celular no se cansa.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 344 en verde (4 nuevas). `pnpm lint` limpio. e2e del Estudio: en verde (ahora también pasa a "En tu pared" y vuelve).
+- Captura: `.tmp/estudio-en-pared.png`, con un montaje de prueba (pared en perspectiva y una zona tapada) que después se borró; el montaje del dueño quedó como estaba.
+**Problemas o cosas raras:**
+- No dibuja la malla curva (Etapa 3c): usa la pared plana de sus 4 esquinas. Tampoco las caras de objetos 3D.
+- Supone una ventana 16:9 (la de casi todos los proyectores).
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue D-049).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: con su pared calibrada, abrir un arte en el panel, tocar "En tu pared" y comparar con lo que se ve proyectado.
+- Etapa 8: importar animaciones Lottie (After Effects), después temas de la comunidad (D-035).

@@ -13,7 +13,10 @@ import {
   artText,
   newArt,
   renderArtCells,
+  renderWallPreview,
   VISUAL_SCENE_NAME,
+  wallLookup,
+  type CalibrationState,
   type ClientToServerEvents,
   type ArtCells,
   type ServerToClientEvents,
@@ -24,6 +27,8 @@ import {
 import { StudioSource } from '@raster/brand';
 
 const PW = 160, PH = 90;
+/** Vista "en tu pared": la ventana del proyector, un poco más fina que el muro. */
+const WW = 192, WH = 108;
 
 export interface StudioPanelOptions {
   socket: Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -48,7 +53,7 @@ function randomId(): string {
   return [...bytes].map((b) => abc[b % abc.length]).join('');
 }
 
-export function setupStudio({ socket, server, key }: StudioPanelOptions): { setVisual(v: VisualState): void } {
+export function setupStudio({ socket, server, key }: StudioPanelOptions): { setVisual(v: VisualState): void; setCalibration(c: CalibrationState): void } {
   let studio: StudioState = { assets: [], arts: [] };
   let visual: VisualState | null = null;
   let editing: StudioArt | null = null;
@@ -253,6 +258,24 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     return src;
   }
 
+  // "El arte" o "En tu pared" (sobre la pared calibrada, con lo tapado y la luz del lugar).
+  let view: 'arte' | 'pared' = 'arte';
+  let calibKey = '';
+  let lut: Int32Array | null = null;
+  const wallImg = ctx?.createImageData(WW, WH) ?? null;
+  const viewHelp = $('studio-view-help');
+  const setView = (v: 'arte' | 'pared') => {
+    view = v;
+    canvas.width = v === 'pared' ? WW : PW;
+    canvas.height = v === 'pared' ? WH : PH;
+    canvas.dataset.view = v;
+    viewHelp.hidden = v !== 'pared';
+    for (const b of $('studio-view').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+  };
+  for (const b of $('studio-view').querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => setView(b.dataset.view as 'arte' | 'pared'));
+  let calibCorners: CalibrationState['corners'] = null;
+  let calibMasks: CalibrationState['masks'] = [];
+
   function startPreview(): void {
     if (!raf) raf = requestAnimationFrame(frame);
   }
@@ -278,7 +301,15 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     img.data.fill(0);
     const n = renderArtCells(img.data, PW, PH, logo.cells, editing, t, lv);
     canvas.dataset.cells = String(n);
-    ctx.putImageData(img, 0, 0);
+    if (view === 'pared' && wallImg) {
+      const k = JSON.stringify([calibCorners, calibMasks]);
+      if (k !== calibKey || !lut) {
+        calibKey = k;
+        lut = wallLookup(calibCorners, calibMasks, WW, WH, PW, PH);
+      }
+      canvas.dataset.wallLit = String(renderWallPreview(wallImg.data, lut, WW, img.data));
+      ctx.putImageData(wallImg, 0, 0);
+    } else ctx.putImageData(img, 0, 0);
   }
 
   return {
@@ -286,6 +317,10 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
       visual = v;
       renderList();
       renderEditor();
+    },
+    setCalibration(c: CalibrationState) {
+      calibCorners = c.corners;
+      calibMasks = c.masks;
     },
   };
 }
