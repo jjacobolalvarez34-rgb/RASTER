@@ -1398,3 +1398,15 @@ test('para imprimir (Etapa 5): tarjetas con QR al control sin código de sala y 
   await expect(print.locator('.card')).toHaveCount(6);
   await op.context().close();
 });
+
+test('tienda desde el panel (D-032): lista los juegos y baja PULSO', async ({ browser }) => {
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-store-open').click();
+  const row = op.locator('#store-list li[data-game="pulso"]');
+  await expect(row).toBeVisible({ timeout: 20_000 });
+  const get = row.getByRole('button', { name: /^(Bajar|Actualizar) PULSO$/ });
+  if (await get.count()) await get.click();
+  await expect(row.locator('.player-state')).toContainText('instalado', { timeout: 30_000 });
+  await expect(row.getByRole('button', { name: 'Quitar PULSO' })).toBeVisible();
+  await op.context().close();
+});

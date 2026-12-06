@@ -2012,3 +2012,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Tienda en el panel del operador; después Etapa 7.
+
+## 2026-12-05 — Tienda de juegos en el panel del operador
+**Etapa:** 6
+**Qué se hizo:**
+- Panel del operador: sección "Tienda de juegos" (Ver la tienda / Actualizar la lista; por juego Bajar, Actualizar o Quitar con confirmación; avance "Bajando N %", "Instalando…", errores). Usa los mensajes que el servidor ya aceptaba del operador (`store:list`, `store:install`, `store:remove`, `store:progress`).
+- e2e nueva "tienda desde el panel (D-032)".
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio. e2e: tienda (pantalla), tienda (panel), para imprimir y RASTER VISUAL: 4 de 4 en verde (con el RASTER del dueño cerrado).
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Correr la e2e completa; después Etapa 7 (mapping 3D).

@@ -17,6 +17,8 @@ import {
   type OperatorState,
   type ServerToClientEvents,
   type Shape,
+  type StoreList,
+  type StoreProgress,
   type VisualState,
   VISUAL_SCENE_NAME,
   VISUAL_SCENES,
@@ -344,6 +346,88 @@ $('tour-cancel').addEventListener('click', () => {
   const go = () => socket.emit('operator:tournament', { room: room.code, action: 'cancel' });
   if (room.tournament.champion) go();
   else confirmSheet('¿Cancelar el torneo?', 'Se pierde el cuadro de llaves. La tabla de la noche no se borra.', 'Cancelar torneo', go);
+});
+
+// Tienda de juegos (D-032) desde el panel: la misma del catálogo de la pantalla.
+let storeData: StoreList | null = null;
+const storeBusy = new Map<string, StoreProgress>();
+const kb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+function loadStore(refresh = false): void {
+  $('store-status').textContent = 'Buscando juegos…';
+  socket.timeout(20_000).emit('store:list', { refresh }, (err: unknown, res?: StoreList) => {
+    storeData = err || !res ? { games: [], installed: [], error: 'El computador no respondió. Vuelve a intentarlo.' } : res;
+    renderStore();
+  });
+}
+function renderStore(): void {
+  const data = storeData;
+  if (!data) return;
+  $('store-open').textContent = 'Actualizar la lista';
+  $('store-status').textContent = data.error
+    ? `${data.error}. Los juegos que ya bajaste funcionan igual.`
+    : data.games.length
+      ? 'Elige qué bajar. Al terminar aparece en Juegos invitados.'
+      : 'No hay juegos en la tienda por ahora.';
+  const rows = new Map<string, { name: string; sub: string; installed: string | null; latest: string | null }>();
+  for (const g of data.games) rows.set(g.id, { name: g.name, sub: `${g.author ? g.author + ' · ' : ''}${g.players} · ${kb(g.size)}`, installed: g.installed, latest: g.version });
+  for (const g of data.installed) if (!rows.has(g.id)) rows.set(g.id, { name: g.name, sub: 'Bajado', installed: g.version, latest: null });
+  $('store-list').replaceChildren(
+    ...[...rows].map(([id, r]) => {
+      const li = el('li', '', 'player');
+      li.dataset.game = id;
+      const p = storeBusy.get(id);
+      const state = p
+        ? p.state === 'error'
+          ? `Error: ${p.error ?? 'no se pudo'}`
+          : p.state === 'bajando'
+            ? `Bajando ${Math.round(p.pct)} %`
+            : p.state === 'instalando'
+              ? 'Instalando…'
+              : r.sub
+        : r.installed
+          ? `${r.sub} · instalado ${r.installed}`
+          : r.sub;
+      const info = el('span', r.name, 'player-name');
+      info.append(el('span', state, 'player-state'));
+      const working = p?.state === 'bajando' || p?.state === 'instalando';
+      const update = !!r.installed && !!r.latest && r.latest !== r.installed;
+      const actions = el('span', '', 'store-actions');
+      if (!r.installed || update) {
+        const get = el('button', update ? 'Actualizar' : 'Bajar', 'kick');
+        get.type = 'button';
+        get.disabled = working || !r.latest;
+        get.setAttribute('aria-label', `${update ? 'Actualizar' : 'Bajar'} ${r.name}`);
+        get.addEventListener('click', () => {
+          storeBusy.set(id, { id, state: 'bajando', pct: 0 });
+          renderStore();
+          socket.emit('store:install', id);
+        });
+        actions.append(get);
+      }
+      if (r.installed) {
+        const rm = el('button', 'Quitar', 'kick');
+        rm.type = 'button';
+        rm.disabled = working;
+        rm.setAttribute('aria-label', `Quitar ${r.name}`);
+        rm.addEventListener('click', () =>
+          confirmSheet(`¿Quitar ${r.name}?`, 'Se borra del computador. Se puede volver a bajar con internet.', 'Quitar', () => socket.emit('store:remove', id)),
+        );
+        actions.append(rm);
+      }
+      li.append(el('span'), info, actions);
+      return li;
+    }),
+  );
+}
+$('store-open').addEventListener('click', () => loadStore(true));
+socket.on('store:progress', (p) => {
+  if (p.state === 'listo' || p.state === 'quitado') {
+    storeBusy.delete(p.id);
+    if (storeData) loadStore();
+    return;
+  }
+  storeBusy.set(p.id, p);
+  renderStore();
 });
 
 let guestKey = '';

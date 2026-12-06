@@ -88,7 +88,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - ~~[Dueño] Sumar PULSO como juego invitado.~~ Hecho; desde la 0.2 está en la tienda (D-032).
 - [Dueño] **Publicar la tienda:** en GitHub, crear una versión con la etiqueta `juegos` (título "Juegos de la tienda") y subirle los archivos de `dist/tienda/` (`catalogo.json` y `pulso-1.0.0.zip`). Sin eso, la tienda del programa instalado dice "No se pudo leer el catálogo". Cada vez que cambie un juego: `pnpm tienda` y reemplazar los archivos.
 - [Equipo] [Dueño] Probar la tienda en el programa instalado y en Android: abrir "Tienda", bajar PULSO, jugarlo sin internet, quitarlo. E instalar en limpio diciendo "No" a borrar los juegos: PULSO debe seguir ahí.
-- [Claude] Tienda en el panel del operador (hoy se maneja desde la pantalla; el panel ya lanza los juegos bajados).
+- [x] Tienda en el panel del operador (2026-12-05: sección "Tienda de juegos": ver la lista, Bajar, Actualizar y Quitar, con el avance).
 
 ## Etapa 7 — Mapping 3D (no empezada)
 - [Claude] Cargar el modelo 3D del objeto (glTF), cámara virtual del proyector, calibración con ≥ 6 puntos (DLT/PnP), render con Three.js.

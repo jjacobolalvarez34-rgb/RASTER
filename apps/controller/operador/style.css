@@ -1009,3 +1009,10 @@ body.grid-bg {
 a.btn {
   text-decoration: none;
 }
+
+/* Tienda desde el panel (D-032). */
+.store-actions {
+  display: flex;
+  gap: 8px;
+}
+
