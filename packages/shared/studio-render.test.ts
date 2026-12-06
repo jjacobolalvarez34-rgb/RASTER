@@ -42,11 +42,26 @@ describe('Estudio: la imagen hecha celdas', () => {
 
 describe('Estudio: efectos', () => {
   const logo = logoCells(square(80, 80, 'nada'), 80, 80, 40, 40);
-  const draw = (effect: 'pulso' | 'glitch' | 'particulas', lv = quiet, color: 'original' | 'azul' = 'original') => {
+  const draw = (effect: 'pulso' | 'agudos' | 'glitch' | 'particulas', lv = quiet, color: 'original' | 'azul' = 'original', t = 1.3) => {
     const px = new Uint8ClampedArray(W * H * 4);
-    const n = renderArt(px, W, H, logo, { effect, color, intensity: 100 }, 1.3, lv);
+    const n = renderArt(px, W, H, logo, { effect, color, intensity: 100 }, t, lv);
     return { px, n };
   };
+
+  it('color con los agudos: el logo cambia de color con los agudos (y no de tamaño)', () => {
+    const at = (treble: number) => {
+      const { px, n } = draw('agudos', { bass: 0, treble, beatAge: 9 });
+      const i = (45 * W + 80) * 4;
+      return { rgb: [px[i]!, px[i + 1]!, px[i + 2]!], n };
+    };
+    const calm = at(0), loud = at(0.6);
+    expect(loud.n).toBe(calm.n);
+    expect(loud.rgb).not.toEqual(calm.rgb);
+    // Con los agudos fuertes el color del logo (rojo oscuro) se tiñe más de un color de la marca.
+    const orig = [200, 20, 40];
+    const dist = (c: number[]) => Math.hypot(c[0]! - orig[0]!, c[1]! - orig[1]!, c[2]! - orig[2]!);
+    expect(dist(loud.rgb.map((v) => v / 0.9))).toBeGreaterThan(dist(calm.rgb.map((v) => v / 0.75)));
+  });
 
   it('pulso: el logo al centro, y crece con el bajo', () => {
     const calm = draw('pulso');

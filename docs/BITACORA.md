@@ -2333,3 +2333,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: subir un Lottie real (de su marca o de LottieFiles) y verlo proyectado.
 - Etapa 8: temas y recetas de la comunidad para los juegos (D-035), y más plantillas. glTF queda para cuando se retome el Objeto 3D.
+
+## 2026-12-06 — Etapa 8: efecto "Color con los agudos" en el Estudio
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- Cuarto movimiento para los artes: "Color con los agudos". El arte recorre los colores de la marca (azul, magenta, rojo, verde): avanza solo y salta con los agudos de la música, y en cada golpe brilla más. No cambia de tamaño (eso es el pulso con el bajo). Con esto están las cuatro plantillas que pedía el ROADMAP.
+- Primera versión salía en tonos pastel sobre texto blanco (mezclaba a medias); se subió la mezcla para que se vean los colores llenos.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 358 en verde (1 nueva). `pnpm lint` limpio.
+- Capturas: `.tmp/estudio-agudos-0.png` y `.tmp/estudio-agudos-1.png` (el mismo cartel en verde y en azul) y `.tmp/estudio-agudos-botones.png`.
+**Problemas o cosas raras:**
+- Ninguno. No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue D-049; colores de `docs/marca/tokens.css`).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: la prueba de cierre de la Etapa 8 (alguien que no programa diseña una escena con su logo y la proyecta en menos de 15 minutos).
+- Lo que queda de la Etapa 8 necesita al dueño o el modo online: temas y recetas de la comunidad (D-035: subir, revisar y publicar) y glTF (con el Objeto 3D). Siguiente en orden: Etapa 9 (escaneo con cámara).

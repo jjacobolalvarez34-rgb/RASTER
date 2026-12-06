@@ -6,10 +6,11 @@
 import { isLottie } from './lottie.ts';
 import { crossed, parseHHMM, VISUAL_SCENES, type VisualScene } from './visual.ts';
 
-export type ArtEffect = 'pulso' | 'glitch' | 'particulas';
-export const ART_EFFECTS: readonly ArtEffect[] = ['pulso', 'glitch', 'particulas'];
+export type ArtEffect = 'pulso' | 'agudos' | 'glitch' | 'particulas';
+export const ART_EFFECTS: readonly ArtEffect[] = ['pulso', 'agudos', 'glitch', 'particulas'];
 export const ART_EFFECT_NAME: Record<ArtEffect, string> = {
   pulso: 'Pulso con el bajo',
+  agudos: 'Color con los agudos',
   glitch: 'Glitch',
   particulas: 'Partículas',
 };

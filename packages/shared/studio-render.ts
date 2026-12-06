@@ -16,6 +16,8 @@ const TINT: Record<Exclude<ArtColor, 'original'>, Rgb> = {
 };
 const RED: Rgb = [255, 45, 85];
 const BLUE: Rgb = [46, 107, 255];
+/** "Color con los agudos": el logo recorre estos colores de la marca. */
+const TREBLE_RAMP: readonly Rgb[] = [TINT.azul, TINT.magenta, TINT.rojo, TINT.verde];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 /** La imagen hecha celdas: color de cada una y cuánto "es logo" (0–1). */
@@ -116,6 +118,19 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
     // El negro en un proyector es luz apagada: lo muy oscuro del logo se muestra en blanco.
     return Math.max(c[0]!, c[1]!, c[2]!) < 90 ? TINT.blanco : c;
   };
+  // Color con los agudos: el tono avanza solo y salta con los agudos; cuánto tiñe depende de ellos.
+  let treble: Rgb | null = null, trebleMix = 0;
+  if (art.effect === 'agudos') {
+    const pos = (((t * 0.15 + lv.treble * k * 1.5) % 1) + 1) % 1 * TREBLE_RAMP.length;
+    const a = TREBLE_RAMP[Math.floor(pos)]!, b = TREBLE_RAMP[(Math.floor(pos) + 1) % TREBLE_RAMP.length]!, f = pos % 1;
+    treble = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    trebleMix = Math.min(1, 0.5 + k * (0.45 + 0.3 * lv.treble + 0.3 * hit));
+  }
+  const cellColor = (o: number): readonly number[] => {
+    const c = colorAt(o);
+    if (!treble) return c;
+    return [c[0]! + (treble[0] - c[0]!) * trebleMix, c[1]! + (treble[1] - c[1]!) * trebleMix, c[2]! + (treble[2] - c[2]!) * trebleMix];
+  };
 
   if (art.effect === 'particulas') {
     // Cada celda del logo es una partícula: con cada golpe salen volando y vuelven a su lugar.
@@ -136,7 +151,8 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
   const s = art.effect === 'pulso' ? 1 + k * (0.1 * lv.bass + 0.06 * hit) : 1;
   const bw = logo.w * s, bh = logo.h * s;
   const x0 = (W - bw) / 2, y0 = (H - bh) / 2;
-  const gain = art.effect === 'pulso' ? 0.75 + 0.25 * Math.min(1, lv.bass + hit) * (0.4 + 0.6 * k) : 0.9;
+  const gain =
+    art.effect === 'pulso' ? 0.75 + 0.25 * Math.min(1, lv.bass + hit) * (0.4 + 0.6 * k) : art.effect === 'agudos' ? 0.75 + 0.25 * Math.min(1, lv.treble + hit) : 0.9;
   // Glitch: renglones corridos (más con cada golpe) y bordes rojo/azul.
   const glitchAmt = art.effect === 'glitch' ? k * (0.06 + 0.5 * hit) : 0;
   const split = art.effect === 'glitch' ? Math.round(k * (1 + 1.5 * hit)) : 0;
@@ -153,7 +169,7 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
       const th = BAYER[((y & 3) << 2) | (x & 3)]!;
       const o = sample(x - shift, y);
       if (o >= 0 && logo.mask[o]! > th) {
-        put(x, y, colorAt(o), gain);
+        put(x, y, cellColor(o), gain);
         continue;
       }
       if (!split) continue;
