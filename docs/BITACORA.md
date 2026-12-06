@@ -2054,3 +2054,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Visuales con la I.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 7: editor "objeto 3D". Próxima versión (0.3.2) con todo lo de hoy.
+
+## 2026-12-05 — Sin destello de la página antes del intro
+**Etapa:** 6 (pedido del dueño tras probar la APK en el proyector)
+**Qué se hizo:**
+- El dueño vio "Escanea y juega" un instante antes del intro en las apps. Causa: el HTML de la pantalla (y del control y el panel) ya trae la sala escrita; el intro lo pone el JavaScript cuando termina de cargar, y en un aparato lento ese rato se ve.
+- `apps/screen/index.html`, `apps/controller/index.html` y `apps/controller/operador/index.html`: `<html class="booting">` con un estilo en el `<head>` que deja todo invisible sobre negro; cada `main.ts` quita la clase justo después de poner el intro.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio; e2e del panel, modo solitario y RASTER VISUAL: 3 de 3.
+**Problemas o cosas raras:**
+- El dueño también dice que la APK del proyector "se trabó y no avanzó". Falta saber dónde se trabó y qué proyector es (modelo, versión de Android y de "Android System WebView").
+- El dueño pidió **no armar versión nueva todavía**: el arreglo queda en el código para la próxima.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Diagnosticar la traba en el proyector con los datos del dueño (o `adb logcat -s RASTER-node chromium`).

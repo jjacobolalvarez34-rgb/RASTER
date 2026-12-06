@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="booting">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -7,6 +7,8 @@
   <meta name="color-scheme" content="dark">
   <title>RASTER — Control</title>
   <link rel="icon" id="favicon">
+  <!-- Negro hasta que el intro esté puesto (main.ts quita "booting"): sin esto, en un aparato lento se ve la página un instante antes del intro. -->
+  <style>html { background: #000; } html.booting body > * { visibility: hidden; }</style>
 </head>
 <body class="grid-bg">
   <!-- 1. Entrar: código de sala (si no vino en el QR) y nombre -->

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="booting">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,6 +8,8 @@
   <meta name="robots" content="noindex">
   <title>RASTER — Operador</title>
   <link rel="icon" id="favicon">
+  <!-- Negro hasta que el intro esté puesto (main.ts quita "booting"): sin esto, en un aparato lento se ve la página un instante antes del intro. -->
+  <style>html { background: #000; } html.booting body > * { visibility: hidden; }</style>
 </head>
 <body class="grid-bg">
   <!-- 1. Entrar con la clave (la muestra la consola del computador) -->

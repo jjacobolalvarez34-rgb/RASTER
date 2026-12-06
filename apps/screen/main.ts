@@ -54,6 +54,7 @@ const status = $('status');
 $<HTMLImageElement>('logo').src = glitchLogoUrl();
 $<HTMLImageElement>('home-logo').src = glitchLogoUrl();
 void playIntro({ powerOn: true }); // al entrar, siempre (D-013): encendido del proyector y logo
+document.documentElement.classList.remove('booting'); // el intro ya tapa la página
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
 // Fondo: muro de LED con barrido raster. Quieto en partida, con juego invitado o efectos apagados

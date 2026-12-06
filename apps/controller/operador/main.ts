@@ -33,6 +33,7 @@ $<HTMLLinkElement>('favicon').href = iconUrl;
 $<HTMLImageElement>('logo').src = glitchLogoUrl();
 $<HTMLImageElement>('top-logo').src = glitchLogoUrl();
 void playIntro(); // al entrar, siempre (D-013)
+document.documentElement.classList.remove('booting'); // el intro ya tapa la página
 
 // ─── Clave ──────────────────────────────────────────────────────────────────
 function storedKey(): string {

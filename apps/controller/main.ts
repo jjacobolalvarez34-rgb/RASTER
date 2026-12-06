@@ -35,6 +35,7 @@ const pingLabel = $('pad-ping');
 
 $<HTMLImageElement>('logo').src = glitchLogoUrl();
 void playIntro(); // al entrar, siempre (D-013)
+document.documentElement.classList.remove('booting'); // el intro ya tapa la página
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
 // ─── Ganchos para pruebas y medición de latencia (tests/e2e) ────────────────
