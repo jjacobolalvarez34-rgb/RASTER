@@ -2425,3 +2425,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Antes de publicar la 0.4.0: recompilar las APK con la clave de Mamut Herd (cargar `.env.local` con `set -a; . ./.env.local; set +a` y `gradlew assembleRelease --offline`) y revisar con apksigner que diga Mamut Herd.
 - Pendiente del dueño: instalar y probar la 0.4.0 (Estudio con un video y un Lottie, vista "En tu pared", escaneo de su pared y RISCO armado con eso). Publicarla en GitHub solo cuando él lo diga.
+
+## 2026-12-06 — APK de celular 0.4.0 con la firma de Mamut Herd
+**Etapa:** 9, trabajo de corrido.
+**Qué se hizo:**
+- El dueño preguntó si debía subir RISCO a la tienda: no, viene con RASTER como juego invitado (D-045); la tienda solo tiene PULSO.
+- A pedido del dueño, se recompiló solo la APK de celular con la clave de Mamut Herd: `.env.local` cargado con `set -a; . ./.env.local; set +a` y `gradlew assembleRelease --offline -Pandroid.injected.build.abi=arm64-v8a`. Reemplaza a `dist/android/RASTER-0.4.0-celular-64bits.apk`.
+**Qué se probó y cómo salió:**
+- apksigner: firmada por "CN=Mamut Herd, OU=RASTER". aapt2: versionCode 6, versionName 0.4.0. Solo trae librerías arm64.
+**Problemas o cosas raras:**
+- Con `android.injected.build.abi` la APK queda en `app/build/intermediates/apk/release/`, no en `outputs/` (allí siguen las de las 10:44, con la clave de prueba).
+- La de proyector (32 bits) y la universal siguen con la clave de prueba.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Antes de publicar la 0.4.0: recompilar la de proyector y la universal con la clave de Mamut Herd.
+- Pendiente del dueño: instalar la APK de celular encima de la 0.3.1 y probar la 0.4.0.
