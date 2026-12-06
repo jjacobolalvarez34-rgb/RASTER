@@ -105,7 +105,7 @@ La lógica está en `packages/shared/spacemap.ts`; el montaje guarda `clase`, `o
 - [x] Escuchar el micrófono: graves, medios, agudos, espectro y golpes, con control de ganancia (`apps/screen/visual/audio.ts`). Sin micrófono, ritmo de muestra de 120 BPM.
 - [x] 3 escenas en el estilo muro de LED: **latido** (anillos con cada golpe), **ecualizador** (columnas con su pico), **marea** (ondas y barrido de luz con cada golpe) (`apps/screen/visual/scenes.ts`).
 - [x] El servidor decide: prendidas o no, escena, rotación cada N minutos y horario "visuales desde / juegos desde" (`server/visual/visual.ts`, se guarda en `.raster/visual.json`).
-- [x] En la pantalla: van dentro del escenario calibrado; se ven en modo fiesta, en la sala de espera, sin juego invitado ni calibración. Tecla **V** las prende y apaga.
+- [x] En la pantalla: van dentro del escenario calibrado; se ven en modo fiesta, en la sala de espera, sin juego invitado ni calibración. Tecla **I** las prende y apaga (la V es del simulador de proyección).
 - [x] Botones en el panel del operador, sección **Visuales** (prender, escena, rotar, horario).
 - [x] Permiso de micrófono en Android (pregunta una vez; Electron lo da solo).
 - [x] `pnpm test`, `pnpm lint` y e2e de visuales en verde. Va en la versión 0.3.1.

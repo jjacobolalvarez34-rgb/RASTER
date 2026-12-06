@@ -1353,13 +1353,13 @@ test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es
   await expect(pad.getByTestId('gesture')).toBeHidden();
 });
 
-test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla V las apaga', async ({ browser }) => {
+test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla I las apaga', async ({ browser }) => {
   const { page: screen } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   const visual = screen.getByTestId('visual');
   const toggle = op.getByTestId('op-visual-toggle');
-  // Si quedaron prendidas de otra corrida, se apagan primero.
-  await expect(toggle).toHaveAttribute('aria-pressed', /true|false/);
+  // Esperar a que el panel sepa el estado (si quedaron prendidas de otra corrida, se apagan primero).
+  await expect(op.locator('#visual-scenes button')).toHaveCount(3);
   if ((await toggle.getAttribute('aria-pressed')) === 'true') await toggle.click();
   await expect(visual).toBeHidden();
   await toggle.click();
@@ -1379,8 +1379,8 @@ test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla V la
       return n;
     });
   await expect.poll(lit, { timeout: 10_000 }).toBeGreaterThan(500);
-  // La tecla V en la pantalla las apaga, y el panel se entera.
-  await screen.keyboard.press('KeyV');
+  // La tecla I en la pantalla las apaga, y el panel se entera.
+  await screen.keyboard.press('KeyI');
   await expect(visual).toBeHidden();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await screen.context().close();

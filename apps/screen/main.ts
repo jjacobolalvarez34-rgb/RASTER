@@ -514,8 +514,9 @@ function connect(): void {
       focusGuest();
       return;
     }
-    if (e.code === 'KeyV' && !e.repeat) {
-      socket.emit('visual:set', { on: !visualOn }); // V: visuales sí o no (también desde el panel)
+    if (e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // I (de imagen): visuales sí o no (también desde el panel). La V es del simulador de proyección.
+      socket.emit('visual:set', { on: !visualOn });
     } else if (e.code === 'Space') {
       e.preventDefault();
       socket.emit('screen:start', 'estela', { bots: modes.soloBots() }); // una sola persona: contra bots

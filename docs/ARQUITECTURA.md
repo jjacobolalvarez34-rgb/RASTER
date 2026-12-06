@@ -111,7 +111,7 @@ Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `ap
 
 Cómo está hecho (2026-12-05, D-042):
 
-- `packages/shared/visual.ts`: el estado (`VisualState`: prendidas, escena, rotar, cada cuántos minutos, horario) y la validación de los pedidos (`applyVisualRequest`). Mensajes: `visual:set` (pantalla con la tecla V, o panel) y `visual:state` (servidor a pantalla y panel).
+- `packages/shared/visual.ts`: el estado (`VisualState`: prendidas, escena, rotar, cada cuántos minutos, horario) y la validación de los pedidos (`applyVisualRequest`). Mensajes: `visual:set` (pantalla con la tecla I, o panel) y `visual:state` (servidor a pantalla y panel).
 - `server/visual/visual.ts` (`VisualControl`): el servidor manda. Guarda en `.raster/visual.json`; cada 5 s revisa el horario (actúa solo al **pasar** por la hora, así un cambio a mano se respeta hasta la próxima) y la rotación.
 - `apps/screen/visual/audio.ts`: micrófono sin cancelación de eco ni supresión de ruido, analizador de 2048; graves 30–150 Hz, medios 250–2000 Hz, agudos 4–12 kHz, espectro de 32 bandas (40 Hz a 14 kHz, escala del oído); control de ganancia por banda; golpes cuando los graves saltan 1,35 veces sobre su promedio. Sin micrófono, ritmo de muestra de 120 BPM.
 - `apps/screen/visual/scenes.ts`: escenas puras (escriben píxeles en un arreglo de 160×90, se prueban sin navegador) con tramado Bayer en colores de la marca.

@@ -2040,3 +2040,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Sin Three.js por ahora: para caras planas basta la matriz y las caras de la 3b.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - En el editor: "objeto 3D" (caja medida), marcar esquinas, caras automáticas.
+
+## 2026-12-05 — e2e completa; la tecla de las visuales pasa de V a I
+**Etapa:** 4 y 6
+**Qué se hizo:**
+- e2e completa con el computador libre: 27 de 31 en verde. Fallaron 4: tres ya conocidas por carga (4 controles, modos de Estela, torneo), que solas pasan (3 de 3), y la de RASTER VISUAL.
+- **Error real encontrado:** la tecla V ya era del simulador de proyección (D-006). Apretar V prendía el simulador y las visuales a la vez; la prueba del simulador dejaba las visuales prendidas. Las visuales pasan a la tecla **I** (de imagen). Corregido en `main.ts`, la e2e (ahora espera a que el panel sepa el estado antes de mirar), ROADMAP, PENDIENTES y ARQUITECTURA.
+**Qué se probó y cómo salió:**
+- e2e RASTER VISUAL y simulador: 2 de 2. Las tres de carga, solas: 3 de 3. `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- La 0.3.1 instalada del dueño tiene la V para las dos cosas: si aprieta V para el simulador, también se prenden las visuales (se apagan desde el panel). Se arregla en la próxima versión.
+**Decisiones tomadas:**
+- Visuales con la I.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Etapa 7: editor "objeto 3D". Próxima versión (0.3.2) con todo lo de hoy.
