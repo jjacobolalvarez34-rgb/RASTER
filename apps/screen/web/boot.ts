@@ -1,0 +1,47 @@
+// Arranque de la versión web (Etapa 6, opción A, D-044): primero el servidor de RASTER dentro de la
+// página, después la pantalla de siempre. Un solo aparato, con teclado o mandos; sin celulares.
+import './shims/process.ts';
+import { seedFile } from './shims/fs.ts';
+import { memServer } from './bus.ts';
+
+declare global {
+  interface Window {
+    __RASTER_WEB__?: boolean;
+  }
+}
+window.__RASTER_WEB__ = true;
+
+// En la web se juega en un solo aparato: sin Modo Fiesta (celulares), sin cuenta y sin tienda.
+const hide = (sel: string) => document.querySelector<HTMLElement>(sel)?.setAttribute('hidden', '');
+hide('[data-testid="home-fiesta"]');
+hide('[data-testid="home-cuenta"]');
+const consolaHint = document.querySelector('[data-testid="home-consola"] small');
+if (consolaHint) consolaHint.textContent = 'Catálogo de juegos · mandos o teclado';
+const how = document.querySelector('.console-how');
+if (how) how.textContent = 'Conecta un mando y aprieta cualquier botón, o usa el teclado (flechas o WASD).';
+const note = document.createElement('p');
+note.className = 'web-note';
+note.dataset.testid = 'web-note';
+note.innerHTML = 'Versión web de prueba, en un solo aparato. Con celulares como control y en la pared: <a href="../descargas/">descarga RASTER</a>.';
+document.querySelector('.home-head')?.append(note);
+
+// Juegos invitados que vienen con la versión web: el servidor los busca en su carpeta de siempre.
+const GUESTS = '/raster/apps/screen/public/invitados';
+const manifests = {
+  ...import.meta.glob<string>('../public/invitados/*/raster.json', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob<string>('../../../store/juegos/*/raster.json', { query: '?raw', import: 'default', eager: true }),
+};
+for (const [file, raw] of Object.entries(manifests)) {
+  const id = file.split('/').slice(-2, -1)[0]!;
+  seedFile(`${GUESTS}/${id}/raster.json`, raw);
+  try {
+    const entry = (JSON.parse(raw) as { entry?: string }).entry ?? 'index.html';
+    seedFile(`${GUESTS}/${id}/${entry}`, ''); // el servidor solo revisa que exista; lo sirve la página
+  } catch {
+    /* manifiesto dañado: el servidor avisa */
+  }
+}
+
+await import('../../../server/index.ts');
+(window as unknown as { __rasterWebServer: unknown }).__rasterWebServer = memServer(); // para revisar desde las pruebas
+await import('../main.ts');

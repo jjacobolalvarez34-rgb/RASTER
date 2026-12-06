@@ -1977,3 +1977,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Con RASTER cerrado: correr las e2e "para imprimir" y "RASTER VISUAL", y las 6 de tiempo.
 - La página para imprimir no está en la 0.3.1 ya compilada: entra en la próxima versión.
+
+## 2026-12-05 — Versión web de RASTER (Etapa 6, opción A): se juega en el navegador sin instalar nada
+**Etapa:** 6 (App RASTER ONE)
+**Qué se hizo:**
+- El dueño eligió la opción A. El servidor de RASTER corre dentro de la página (D-044): `apps/screen/web/bus.ts` (Socket.IO en memoria), `web/shims/` (fs en localStorage, path, url, os, crypto, http, zlib, process), `web/boot.ts` (siembra Salto y PULSO, arranca servidor y pantalla), `vite.web.config.ts`.
+- En la web: sin Modo Fiesta, Cuenta ni Tienda; textos sin celular; aviso con enlace a descargar RASTER.
+- `pnpm build:web` → `dist/web/`. La landing la compila en `dist/landing/jugar/` y suma el botón "Probar en el navegador".
+- Pruebas del bus (4). ROADMAP, PENDIENTES, ARQUITECTURA, D-044 y LEEME de la landing al día.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio; `pnpm test` 277 en verde.
+- En un navegador, con la landing compilada servida como sitio estático: el botón abre `/jugar/`, el catálogo trae ESTELA, TRAZO, PULSO y Salto, y ESTELA se juega con el teclado contra 2 bots; TRAZO abre "¿Sobre qué montaje?". Capturas en `.tmp/web-*.png` y `.tmp/landing-play.png`.
+**Problemas o cosas raras:**
+- Primera compilación: `transformIndexHtml` necesitaba `order: 'pre'`; sin eso Vite compilaba `main.ts` sin el servidor y la pantalla quedaba "Conectando…".
+- Al pasar de la landing a `/jugar/` el navegador avisa que cancela la animación de cambio de página (la landing la usa y la demo no): no afecta.
+- **El dueño reportó en la 0.3.1 instalada:** la Tienda dice "el catálogo respondió 404". No es un error: falta publicar en GitHub la versión `juegos` con `dist/tienda/catalogo.json` y `pulso-1.0.0.zip` (pendiente desde la 0.2). Sin eso PULSO no aparece en el programa instalado.
+**Decisiones tomadas:**
+- D-044.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Que la Tienda explique mejor cuando el catálogo no está publicado.
+- **Pendiente del usuario:** publicar la versión `juegos` en GitHub; "Sync fork" para que la landing salga con la demo.

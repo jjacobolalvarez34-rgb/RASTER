@@ -419,7 +419,8 @@ export class Modes {
         author: g.author,
         min: 0, // en consola se juega con el teclado, el mouse o un mando, directo en el juego
       })),
-      TIENDA,
+      // La tienda necesita el programa instalado (guarda los juegos en el computador).
+      ...(window.__RASTER_WEB__ ? [] : [TIENDA]),
     ];
   }
 

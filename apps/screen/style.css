@@ -2658,3 +2658,18 @@ p.ce-field {
   color: var(--raster-gray);
   font: 18px var(--raster-font-mono);
 }
+
+/* Versión web (D-044): aviso en el inicio. */
+.web-note {
+  max-width: 34ch;
+  margin: 28px 0 0;
+  padding: 10px 14px;
+  background: rgb(0 0 0 / 0.72); /* legible sobre el muro de LED */
+  color: var(--raster-white);
+  font: 400 22px/1.5 var(--raster-font-mono);
+}
+
+.web-note a {
+  color: var(--raster-white);
+}
+

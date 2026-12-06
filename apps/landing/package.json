@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev:web": "vite --configLoader runner",
-    "build": "vite build --configLoader runner",
+    "build": "vite build --configLoader runner && pnpm --dir ../screen exec vite build --config vite.web.config.ts --configLoader runner --outDir ../../dist/landing/jugar",
     "preview": "vite preview --configLoader runner",
     "typecheck": "tsc -p tsconfig.json"
   },

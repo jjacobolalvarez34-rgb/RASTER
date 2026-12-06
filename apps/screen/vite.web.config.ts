@@ -1,0 +1,48 @@
+// Versión web (Etapa 6, opción A, D-044): la pantalla con el servidor de RASTER adentro, para
+// publicar como sitio estático. `pnpm build:web` deja todo en dist/web/.
+import { cpSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { defineConfig } from 'vite';
+
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+const shim = (f: string) => here(`./web/shims/${f}`);
+let outDir = here('../../dist/web');
+
+export default defineConfig({
+  base: './',
+  // Sin .env: la versión web no lleva la cuenta (Supabase) ni ningún otro dato del dueño.
+  envDir: here('./web'),
+  resolve: {
+    alias: [
+      { find: /^socket\.io-client$/, replacement: shim('socket-io-client.ts') },
+      { find: /^socket\.io$/, replacement: shim('socket-io-server.ts') },
+      { find: /^node:fs\/promises$/, replacement: shim('fs-promises.ts') },
+      { find: /^node:fs$/, replacement: shim('fs.ts') },
+      { find: /^node:path$/, replacement: shim('path.ts') },
+      { find: /^node:(url|os|crypto|http|zlib)$/, replacement: shim('misc.ts') },
+    ],
+  },
+  build: {
+    outDir: here('../../dist/web'),
+    emptyOutDir: true,
+    target: 'es2022',
+  },
+  plugins: [
+    {
+      name: 'raster-web',
+      // La landing la compila en dist/landing/jugar/ (--outDir): PULSO va donde quede la página.
+      configResolved(config) {
+        outDir = config.build.outDir;
+      },
+      // La misma página de la pantalla, arrancando por web/boot.ts.
+      // `pre`: antes de que Vite lea los scripts de la página (si no, compila main.ts sin el servidor).
+      transformIndexHtml: { order: 'pre', handler: (html) => html.replace('./main.ts', './web/boot.ts') },
+      // PULSO viene en la tienda (D-032); en la web va incluido como juego invitado.
+      writeBundle() {
+        const pulso = here('../../store/juegos/pulso');
+        if (existsSync(pulso)) cpSync(pulso, join(outDir, 'invitados', 'pulso'), { recursive: true });
+      },
+    },
+  ],
+});
