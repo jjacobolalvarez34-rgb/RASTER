@@ -2407,3 +2407,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Exportar la versión 0.4.0 (instalador y portable de Windows, APK) — en esta misma sesión.
 - Pendiente del dueño: la prueba de cierre de la Etapa 9 en una pared que RASTER nunca vio: marcas, foto, revisar, agregar, abrir RISCO; cronometrar (meta: menos de 2 minutos, a lo sumo 30 s corrigiendo).
+
+## 2026-12-06 — Versión 0.4.0 compilada (Windows y Android)
+**Etapa:** 9, trabajo de corrido. El dueño pidió exportar todo.
+**Qué se hizo:**
+- Versión **0.4.0** (versionCode 6): `dist/desktop/RASTER-0.4.0-instalador.exe` y `-portable.exe`; `dist/android/RASTER-0.4.0-celular-64bits.apk`, `-proyector-32bits.apk` y `-universal.apk`. Trae las etapas 7 a 9. Las 0.3.1 pasaron a `viejas/`.
+- `docs/PENDIENTES.md`: instrucciones de publicación de la 0.4.0.
+**Qué se probó y cómo salió:**
+- `pnpm test` 369 en verde y `pnpm lint` limpio (entrada anterior).
+- La versión compilada en un navegador real, en el puerto 3101 con datos aparte (`.tmp/smoke-data`, para no tocar los del dueño): aparece el código de sala y no hay errores en la página.
+- Firmas revisadas con apksigner.
+**Problemas o cosas raras:**
+- **Las APK salieron firmadas con la clave de prueba** (Android Debug), no con la de Mamut Herd: Gradle lee la clave de variables de entorno (`RASTER_ANDROID_*` de `.env.local`) y no se cargaron al compilar. El dueño pidió dejarlas así para no esperar más. Consecuencia: no se instalan encima de la 0.3.1; hay que desinstalarla antes y eso borra los datos de la app en ese aparato.
+- El empaquetado de Windows tardó unos 45 minutos (el servidor de desarrollo seguía corriendo a la vez).
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Antes de publicar la 0.4.0: recompilar las APK con la clave de Mamut Herd (cargar `.env.local` con `set -a; . ./.env.local; set +a` y `gradlew assembleRelease --offline`) y revisar con apksigner que diga Mamut Herd.
+- Pendiente del dueño: instalar y probar la 0.4.0 (Estudio con un video y un Lottie, vista "En tu pared", escaneo de su pared y RISCO armado con eso). Publicarla en GitHub solo cuando él lo diga.
