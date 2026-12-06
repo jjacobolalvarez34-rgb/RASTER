@@ -33,6 +33,7 @@ describe('calibración del lugar', () => {
       venue: 'principal',
       corners: null,
       pattern: false,
+      scan: false,
       editing: false,
       effects: true,
       masks: [],

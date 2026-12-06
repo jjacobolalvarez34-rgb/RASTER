@@ -124,6 +124,8 @@ export interface ClientToServerEvents {
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;
   'calibration:pattern': (on: boolean) => void;
+  /** Escaneo (Etapa 9): la pantalla muestra las 4 marcas verdes para tomar la foto de la pared. */
+  'calibration:scan': (on: boolean) => void;
   'calibration:edit': (on: boolean) => void;
   'calibration:reset': () => void;
   'calibration:effects': (on: boolean) => void;
@@ -398,6 +400,8 @@ export interface CalibrationState {
   corners: NormQuad | null;
   /** Mostrar el patrón de prueba (cuadrícula, colores, zona segura). */
   pattern: boolean;
+  /** Escaneo (Etapa 9): mostrando las marcas para la foto. Pasajero, no se guarda. */
+  scan?: boolean;
   /** Modo calibrar: la pantalla muestra las 4 esquinas para arrastrarlas. */
   editing: boolean;
   /** Efectos retro de fondo (D-015). Se apagan en computadores lentos; se guarda por lugar. */

@@ -551,6 +551,11 @@ io.on('connection', (socket: RasterSocket) => {
     calibration.setPattern(on);
     sendCalibration();
   });
+  socket.on('calibration:scan', (on) => {
+    if (!canCalibrate() || typeof on !== 'boolean') return;
+    calibration.setScan(on);
+    sendCalibration();
+  });
   socket.on('calibration:edit', (on) => {
     if (!canCalibrate() || typeof on !== 'boolean') return;
     calibration.setEditing(on);

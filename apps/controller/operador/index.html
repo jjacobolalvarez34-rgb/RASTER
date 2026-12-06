@@ -103,6 +103,17 @@
       </div>
     </section>
 
+    <section class="block scan-block" id="scan-block" data-testid="op-scan">
+      <h2 class="eyebrow">Escanear la pared</h2>
+      <p class="help">Para que RASTER vea tu pared con una foto: muestra las marcas, toma la foto con las 4 marcas verdes a la vista y listo. Funciona mejor de frente y con la luz del lugar como siempre.</p>
+      <div class="studio-start">
+        <button type="button" class="btn btn-ghost" id="scan-markers" data-testid="op-scan-markers" aria-pressed="false">Mostrar marcas</button>
+        <label class="btn btn-ghost studio-upload">Tomar foto<input type="file" id="scan-photo" data-testid="op-scan-photo" accept="image/*" capture="environment" /></label>
+      </div>
+      <p class="help studio-msg" id="scan-msg" role="status" aria-live="polite"></p>
+      <canvas class="studio-preview" id="scan-result" data-testid="op-scan-result" hidden aria-label="Tu pared vista desde el proyector"></canvas>
+    </section>
+
     <section class="block visual-block" id="visual-block" data-testid="op-visual">
       <h2 class="eyebrow">Visuales</h2>
       <p class="help">Arte que sigue la música del lugar (escucha por el micrófono del aparato que proyecta). Se ve en la sala de espera; nunca tapa un juego.</p>

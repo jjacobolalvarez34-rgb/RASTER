@@ -2873,3 +2873,36 @@ p.ce-field {
   color: var(--raster-white);
 }
 
+/* ─── Escaneo (Etapa 9, calibration/output.ts) ─────────────────────────────
+   Las 4 marcas verdes en la ventana del proyector, sobre negro, encima de todo. El panel las busca
+   en la foto de la pared. */
+.scan-markers {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: var(--raster-black);
+}
+
+.scan-markers[hidden] {
+  display: none;
+}
+
+.scan-marker {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  transform: translate(-50%, -50%);
+  background: var(--raster-green);
+}
+
+.scan-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60vw;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: var(--raster-white);
+  font: 600 clamp(14px, 2.2vw, 28px) / 1.4 var(--raster-font-mono);
+  text-align: center;
+}

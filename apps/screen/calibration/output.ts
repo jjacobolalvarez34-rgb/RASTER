@@ -22,6 +22,8 @@ import {
   isFlatMesh,
   MESH_MAX,
   meshInverse,
+  SCAN_MARKER_SIZE,
+  SCAN_MARKERS,
   type CalibrationLayout,
   type CalibrationState,
   type NormPoint,
@@ -65,6 +67,8 @@ export class OutputLayer {
   private facesHost = document.createElement('div');
   private facePatterns: SVGSVGElement[] = [];
   private photoUrl: string | null = null;
+  /** Escaneo (Etapa 9): las 4 marcas verdes, en la ventana (no en el escenario calibrado). */
+  private scanLayer = document.createElement('div');
   /** Filtro de la malla curva y la malla que tiene dibujada (para no rehacer el mapa si no cambió). */
   private meshImage: SVGFEImageElement;
   private meshKey = '';
@@ -102,6 +106,23 @@ export class OutputLayer {
     this.pattern.style.display = 'none';
     stage.append(this.pattern);
 
+    this.scanLayer.className = 'scan-markers';
+    this.scanLayer.dataset.testid = 'scan-markers';
+    this.scanLayer.hidden = true;
+    for (const m of SCAN_MARKERS) {
+      const d = document.createElement('div');
+      d.className = 'scan-marker';
+      d.style.left = `${m.x * 100}%`;
+      d.style.top = `${m.y * 100}%`;
+      d.style.setProperty('--size', `${SCAN_MARKER_SIZE * 100}vh`);
+      this.scanLayer.append(d);
+    }
+    const note = document.createElement('p');
+    note.className = 'scan-note';
+    note.textContent = 'Escaneo: toma una foto de la pared desde el panel, con las 4 marcas verdes a la vista';
+    this.scanLayer.append(note);
+    document.body.append(this.scanLayer);
+
     window.addEventListener('resize', () => this.apply());
     this.setupPhotoDrop();
     this.apply();
@@ -124,6 +145,7 @@ export class OutputLayer {
     this.state = { ...state, faces: state.faces ?? [], objects: state.objects ?? [], montajes: state.montajes ?? [] };
     document.body.classList.toggle('is-calibrating', state.editing);
     this.pattern.style.display = state.pattern ? '' : 'none';
+    this.scanLayer.hidden = !state.scan;
     this.apply();
   }
 

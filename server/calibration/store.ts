@@ -149,6 +149,7 @@ export class CalibrationStore {
   private readonly venue: string;
   private effects = true;
   private pattern = false;
+  private scan = false;
   private editing = false;
 
   /** `dir`: carpeta de lugares (null = solo en memoria, para pruebas). */
@@ -220,6 +221,7 @@ export class CalibrationStore {
       venue: this.venue,
       corners: m.corners,
       pattern: this.pattern,
+      scan: this.scan,
       editing: this.editing,
       effects: this.effects,
       masks: m.masks,
@@ -344,6 +346,11 @@ export class CalibrationStore {
 
   setPattern(on: boolean): void {
     this.pattern = on;
+  }
+
+  /** Escaneo (Etapa 9): mostrar las marcas para la foto. */
+  setScan(on: boolean): void {
+    this.scan = on;
   }
 
   setEditing(on: boolean): void {

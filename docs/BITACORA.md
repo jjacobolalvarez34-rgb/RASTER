@@ -2349,3 +2349,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: la prueba de cierre de la Etapa 8 (alguien que no programa diseña una escena con su logo y la proyecta en menos de 15 minutos).
 - Lo que queda de la Etapa 8 necesita al dueño o el modo online: temas y recetas de la comunidad (D-035: subir, revisar y publicar) y glTF (con el Objeto 3D). Siguiente en orden: Etapa 9 (escaneo con cámara).
+
+## 2026-12-06 — Etapa 9, paso 1: la captura (marcas y foto enderezada)
+**Etapa:** 9 (escaneo con cámara), trabajo de corrido. La Etapa 8 queda con su prueba de cierre pendiente del dueño (alguien que no programa, menos de 15 minutos); lo que falta de ella necesita el modo online (temas de la comunidad) o el Objeto 3D (glTF).
+**Qué se hizo:**
+- Panel, sección nueva "Escanear la pared": "Mostrar marcas" hace que la pantalla muestre 4 cuadrados verdes en las esquinas de la imagen del proyector, con un texto que explica qué hacer. "Tomar foto" abre la cámara del celular.
+- El celular busca las 4 marcas en la foto (manchas del verde de la marca), las ordena, calcula la perspectiva y muestra la foto enderezada: la pared como la ve el proyector. Si no las encuentra, dice qué hacer ("Encontré 3 de las 4 marcas verdes: que se vea toda la imagen del proyector en la foto"). Con la foto lista, las marcas se apagan solas.
+- La foto no sale del celular. El resultado queda guardado en el panel para el paso 2 (encontrar repisas y cuadros).
+- Sin OpenCV ni dependencias nuevas (D-051).
+**Qué se probó y cómo salió:**
+- `pnpm test`: 363 en verde (5 nuevas con fotos sintéticas en perspectiva, con poca y mucha luz, con una planta verde de distractor, y con marcas fuera de la foto). `pnpm lint` limpio.
+- e2e nueva "escaneo (Etapa 9)": muestra las marcas, prueba una foto sin marcas (mensaje), arma una foto girada e inclinada a partir de una captura de la pantalla, la sube y revisa que se encuentren las 4 marcas y que se apaguen solas. En verde.
+- Capturas: `.tmp/escaneo-marcas.png` (la pantalla), `.tmp/escaneo-foto.jpg` (la foto de prueba) y `.tmp/escaneo-panel.png` (el resultado enderezado en el panel).
+**Problemas o cosas raras:**
+- Las fotos de prueba son sintéticas; falta una foto real con proyector (la luz del proyector sobre una pared real tiñe las marcas).
+- El orden de las marcas supone la foto derecha (no de cabeza).
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- D-051: marcas verdes, búsqueda en el celular sin OpenCV, la foto no viaja.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: con el proyector, "Mostrar marcas" y tomar la foto con su celular, de frente y un poco de lado. Si alguna foto falla, guardarla para usarla en las pruebas.
+- Etapa 9, paso 2: visión clásica sobre la foto enderezada (bordes, repisas, cuadros) y pasarlo al mapa del espacio.

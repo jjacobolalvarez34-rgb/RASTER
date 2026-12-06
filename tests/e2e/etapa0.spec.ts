@@ -1598,6 +1598,57 @@ test('Estudio (Etapa 8): sube un logo, un video y una animación desde el panel,
   await op.context().close();
 });
 
+test('escaneo (Etapa 9): la pantalla muestra las marcas, el panel encuentra la pared en la foto', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  const scan = op.getByTestId('op-scan');
+  await expect(scan).toBeVisible({ timeout: 15_000 });
+  await op.getByTestId('op-scan-markers').click();
+  const markers = screen.getByTestId('scan-markers');
+  await expect(markers).toBeVisible();
+  await expect(op.getByTestId('op-scan-markers')).toHaveAttribute('aria-pressed', 'true');
+  // Una foto que no muestra las marcas: dice qué hacer.
+  const blank = await op.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 400;
+    c.height = 300;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#8a8070';
+    x.fillRect(0, 0, 400, 300);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+  });
+  await op.getByTestId('op-scan-photo').setInputFiles({ name: 'pared.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(blank, 'base64') });
+  await expect(op.locator('#scan-msg')).toContainText('No veo las marcas');
+  // La "foto": lo que muestra la pantalla, girado e inclinado, sumado como luz sobre una pared gris.
+  const shot = (await screen.screenshot({ type: 'png' })).toString('base64');
+  const photo = await op.evaluate(async (png) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 900;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#5a5248';
+    x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'lighter';
+    x.setTransform(0.5, 0.06, -0.04, 0.55, 140, 120);
+    x.drawImage(img, 0, 0);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1]!;
+  }, shot);
+  await op.getByTestId('op-scan-photo').setInputFiles({ name: 'pared.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64') });
+  const result = op.getByTestId('op-scan-result');
+  await expect(result).toBeVisible();
+  await expect(result).toHaveAttribute('data-found', '4');
+  await expect(op.locator('#scan-msg')).toContainText('así ve tu pared el proyector');
+  // Con la foto lista, las marcas se apagan solas.
+  await expect(markers).toBeHidden();
+  await expect(op.getByTestId('op-scan-markers')).toHaveAttribute('aria-pressed', 'false');
+  await screen.context().close();
+  await op.context().close();
+});
+
 test('para imprimir (Etapa 5): tarjetas con QR al control sin código de sala y guía del personal', async ({ browser }) => {
   const op = await openOperator(browser, operatorKey());
   const [print] = await Promise.all([op.context().waitForEvent('page'), op.getByTestId('op-print').click()]);

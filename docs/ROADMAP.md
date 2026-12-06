@@ -194,6 +194,7 @@ Puede adelantarse si el negocio lo pide (por ejemplo, marcas que quieren su logo
 **Objetivo:** apuntar, tomar una foto y que RASTER entienda el espacio y arme el nivel en segundos.
 
 1. Captura: el proyector muestra marcas y se toma una foto con el celular del operador o una webcam; con las marcas se pasa de la foto a la pared.
+   - [hecho 2026-12-06] Paso 1 (D-051): en el panel, "Escanear la pared": "Mostrar marcas" pone 4 marcas verdes en la pantalla, "Tomar foto" abre la cámara, el celular las encuentra y muestra la foto enderezada (la pared como la ve el proyector); las marcas se apagan solas. Falta: webcam USB. Pendiente del usuario: probar con el proyector y su celular, de frente y un poco de lado, con la luz de siempre.
 2. Visión clásica (OpenCV, sin internet): bordes, repisas, cuadros, globos.
 3. Corrección humana desde el celular (unos 30 s): cambiar la clase, borrar, trazar lo que faltó.
 4. Escaneo inteligente (SAM 2 y Depth Anything V2 Small), como función Pro (D-037).
