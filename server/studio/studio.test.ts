@@ -1,14 +1,22 @@
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyVisualRequest, artScheduleAction, artText, cleanArt, countdownText, DEFAULT_VISUAL, MAX_ASSET_BYTES, newArt, sniffImage } from '@raster/shared';
+import { applyVisualRequest, artScheduleAction, artText, cleanArt, countdownText, DEFAULT_VISUAL, isMoving, isVideo, MAX_ASSET_BYTES, MAX_VIDEO_BYTES, newArt, sniffImage } from '@raster/shared';
 import { VisualControl } from '../visual/visual.ts';
-import { StudioStore } from './studio.ts';
+import { byteRange, StudioStore } from './studio.ts';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
 const GIF = new TextEncoder().encode('GIF89a......');
 const WEBP = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
+const MP4 = Uint8Array.from([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]); // ....ftypisom
+const WEBM = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
+/** Un archivo de `n` bytes que empieza como `head`. */
+const sized = (head: Uint8Array, n: number) => {
+  const b = new Uint8Array(n);
+  b.set(head);
+  return b;
+};
 const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 
 describe('Estudio (Etapa 8, D-049): imágenes', () => {
@@ -26,7 +34,7 @@ describe('Estudio (Etapa 8, D-049): imágenes', () => {
     const s = new StudioStore(null);
     expect(s.addAsset('logo.svg', SVG)).toMatch(/PNG, JPG, GIF o WebP/);
     expect(s.addAsset('vacio', new Uint8Array())).toMatch(/vacío/);
-    expect(s.addAsset('grande', new Uint8Array(MAX_ASSET_BYTES + 1))).toMatch(/3 MB/);
+    expect(s.addAsset('grande', sized(PNG, MAX_ASSET_BYTES + 1))).toMatch(/3 MB/);
     const a = s.addAsset('  Logo del bar\u0007 ', PNG);
     if (typeof a === 'string') throw new Error(a);
     expect(a).toMatchObject({ name: 'Logo del bar', mime: 'image/png', bytes: PNG.length });
@@ -48,6 +56,40 @@ describe('Estudio (Etapa 8, D-049): imágenes', () => {
     expect(again.get().assets.map((x) => x.id)).toEqual([a.id]);
     expect(again.get().arts.map((x) => x.name)).toEqual(['Viernes']);
     expect(again.readAsset(a.id)?.data.length).toBe(PNG.length);
+  });
+});
+
+describe('Estudio: videos y GIF animados', () => {
+  it('reconoce MP4 y WebM por sus bytes; GIF y video se mueven, PNG no', () => {
+    expect(sniffImage(MP4)).toBe('video/mp4');
+    expect(sniffImage(WEBM)).toBe('video/webm');
+    expect(isVideo('video/webm')).toBe(true);
+    expect(isVideo('image/gif')).toBe(false);
+    expect(isMoving('image/gif')).toBe(true);
+    expect(isMoving('video/mp4')).toBe(true);
+    expect(isMoving('image/png')).toBe(false);
+  });
+
+  it('un video puede pesar hasta 40 MB; una imagen sigue en 3 MB', () => {
+    const s = new StudioStore(null);
+    const v = s.addAsset('loop', sized(MP4, MAX_ASSET_BYTES + 1));
+    if (typeof v === 'string') throw new Error(v);
+    expect(v).toMatchObject({ mime: 'video/mp4' });
+    expect(s.addAsset('largo', sized(WEBM, MAX_VIDEO_BYTES + 1))).toMatch(/40 MB/);
+    expect(s.addAsset('afiche', sized(GIF, MAX_ASSET_BYTES + 1))).toMatch(/3 MB/);
+    // Un arte puede usar un video igual que una imagen.
+    expect(s.saveArt(newArt('arte1', v.id))).toBe(true);
+  });
+
+  it('sirve el video por partes (Range), como lo pide el navegador', () => {
+    expect(byteRange(undefined, 100)).toBeNull();
+    expect(byteRange('bytes=0-', 100)).toEqual({ start: 0, end: 99 });
+    expect(byteRange('bytes=10-19', 100)).toEqual({ start: 10, end: 19 });
+    expect(byteRange('bytes=-30', 100)).toEqual({ start: 70, end: 99 });
+    expect(byteRange('bytes=50-500', 100)).toEqual({ start: 50, end: 99 });
+    expect(byteRange('bytes=200-', 100)).toBe('fuera');
+    expect(byteRange('bytes=0-1,5-6', 100)).toBeNull(); // varias partes: va el archivo entero
+    expect(byteRange('cosas', 100)).toBeNull();
   });
 });
 

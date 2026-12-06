@@ -12,8 +12,10 @@ import {
   cleanArt,
   cleanStudioName,
   MAX_ARTS,
+  isVideo,
   MAX_ASSET_BYTES,
   MAX_ASSETS,
+  MAX_VIDEO_BYTES,
   MIME_EXT,
   sniffImage,
   STUDIO_ID,
@@ -92,9 +94,10 @@ export class StudioStore {
   addAsset(name: unknown, data: Uint8Array): StudioAsset | string {
     if (this.assets.length >= MAX_ASSETS) return `Ya hay ${MAX_ASSETS} imágenes: borra alguna antes`;
     if (!data.length) return 'El archivo está vacío';
-    if (data.length > MAX_ASSET_BYTES) return 'La imagen pesa más de 3 MB: achícala antes de subirla';
     const mime = sniffImage(data);
-    if (!mime) return 'Solo se aceptan imágenes PNG, JPG, GIF o WebP';
+    if (!mime) return 'Solo se aceptan imágenes PNG, JPG, GIF o WebP, o videos MP4 o WebM';
+    if (isVideo(mime) ? data.length > MAX_VIDEO_BYTES : data.length > MAX_ASSET_BYTES)
+      return isVideo(mime) ? 'El video pesa más de 40 MB: usa uno más corto' : 'La imagen pesa más de 3 MB: achícala antes de subirla';
     const id = this.newId((x) => this.hasAsset(x));
     const asset: StudioAsset = { id, name: cleanStudioName(name, 'Imagen'), mime, bytes: data.length };
     const f = this.folder();
@@ -152,4 +155,16 @@ export class StudioStore {
     this.save();
     return true;
   }
+}
+
+/**
+ * Qué parte del archivo pide el navegador (encabezado Range: "bytes=0-99", "bytes=100-",
+ * "bytes=-50"). null = el archivo entero; 'fuera' = pidió algo que no está (416).
+ */
+export function byteRange(header: string | undefined, total: number): { start: number; end: number } | 'fuera' | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const start = Math.max(0, m[1] ? Number(m[1]) : total - Number(m[2]));
+  const end = Math.min(total - 1, m[1] && m[2] ? Number(m[2]) : total - 1);
+  return start > end ? 'fuera' : { start, end };
 }

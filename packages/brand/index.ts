@@ -212,3 +212,5 @@ function powerOnBeam(overlay: HTMLElement, then: () => void): void {
 }
 
 export { startBackdrop, type Backdrop } from './backdrop.ts';
+
+export { StudioSource, type SourceFrame } from './studio-source.ts';

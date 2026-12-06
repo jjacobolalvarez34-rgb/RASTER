@@ -2271,3 +2271,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: probar el Estudio con alguien que no programa (logo, cartel, horario y cuenta).
 - Etapa 8: vista previa sobre la pared calibrada (ver el arte en el editor de calibración), videos y animaciones.
+
+## 2026-12-06 — Etapa 8: videos y GIF animados en el Estudio
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- El Estudio acepta videos cortos MP4 y WebM (hasta 40 MB, sin sonido) y GIF animados. En la pared se ven cuadro a cuadro como muro de LED, con los mismos efectos, colores, texto, horario y cuenta.
+- Lo negro del video queda apagado (modo foto): no se busca fondo por las esquinas (parpadearía) ni se pasa lo oscuro a blanco como en un logo.
+- `StudioSource` (en `packages/brand/studio-source.ts`) da el cuadro de ahora a la pantalla y a la vista previa del panel. Solo corre el video que se está mostrando; los demás se pausan.
+- El servidor sirve los archivos por partes (Range), como lo piden los navegadores para los videos (`byteRange`, con pruebas).
+- El panel dice "Subir imagen o video" y acepta los dos.
+- Se arregló en `docs/ARQUITECTURA.md` un `"\n"` que había quedado como salto de línea real.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 340 en verde. `pnpm lint` limpio. e2e del Estudio: en verde (ahora también sube un video, lo proyecta y revisa que cambie de cuadro).
+- Capturas: `.tmp/estudio-video-1.png` y `.tmp/estudio-video-2.png` (el mismo video en dos momentos: se mueve) y `.tmp/estudio-video-panel.png`.
+- El video de las pruebas es `tests/e2e/fixtures/loop.webm` (53 KB, hecho con el navegador).
+**Problemas o cosas raras:**
+- Dentro de la prueba e2e, grabar el video en el navegador del panel (que simula un celular) daba un archivo vacío; por eso se dejó un video fijo para las pruebas.
+- Los MP4 con H.264 dependen del navegador: Chrome y Edge los reproducen; el Chromium de las pruebas puede que no. WebM funciona en todos.
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ampliación de D-049 (videos, Range, `@raster/brand` depende de `@raster/shared`). Sin dependencias nuevas.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: subir un video real de su marca (MP4 corto) y verlo en el proyector.
+- Etapa 8: vista previa sobre la pared calibrada (ver el arte en el editor de calibración), después importar Lottie.

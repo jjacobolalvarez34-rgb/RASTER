@@ -135,3 +135,21 @@ describe('Estudio: carteles (texto)', () => {
     expect([...lastRow].some((v) => v > 0.5)).toBe(true);
   });
 });
+
+describe('Estudio: videos (modo foto)', () => {
+  it('sin buscar fondo: lo negro queda apagado, lo claro prende con su color (no se pasa a blanco)', () => {
+    const sw = 40, sh = 40;
+    const src = new Uint8ClampedArray(sw * sh * 4);
+    // Mitad izquierda negra, mitad derecha azul oscuro (en un logo, el azul oscuro saldría blanco).
+    for (let i = 0; i < sw * sh; i++) src.set(i % sw < 20 ? [0, 0, 0, 255] : [10, 20, 80, 255], i * 4);
+    const cells = logoCells(src, sw, sh, 20, 20, true);
+    expect(cells.photo).toBe(true);
+    expect(cells.mask[10 * 20 + 2]).toBe(0);
+    expect(cells.mask[10 * 20 + 17]).toBeGreaterThan(0.4);
+    const px = new Uint8ClampedArray(160 * 90 * 4);
+    renderArt(px, 160, 90, { ...cells, mask: cells.mask.map((m) => (m > 0 ? 1 : 0)) }, { effect: 'glitch', color: 'original', intensity: 0 }, 0, { bass: 0, treble: 0, beatAge: 9 });
+    const i = (45 * 160 + 88) * 4;
+    expect(px[i + 3]).toBe(255);
+    expect(px[i + 2]).toBeGreaterThan(px[i]! * 3); // sigue azul
+  });
+});

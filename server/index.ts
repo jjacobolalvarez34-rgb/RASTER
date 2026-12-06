@@ -12,7 +12,7 @@ import {
   ACTIONS,
   CONTROLLER_PORT,
   ESTELA_MODES,
-  MAX_ASSET_BYTES,
+  MAX_VIDEO_BYTES,
   SERVER_PORT,
   TICK_HZ,
   type Action,
@@ -40,7 +40,7 @@ import {
 } from './rooms/trazo.ts';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
-import { StudioStore } from './studio/studio.ts';
+import { byteRange, StudioStore } from './studio/studio.ts';
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore } from './calibration/store.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -234,7 +234,7 @@ function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
     let tooBig = false;
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > MAX_ASSET_BYTES) {
+      if (size > MAX_VIDEO_BYTES) {
         tooBig = true;
         req.destroy();
         return;
@@ -242,7 +242,7 @@ function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
       chunks.push(c);
     });
     req.on('close', () => {
-      if (tooBig && !res.headersSent) reply(413, { ok: false, error: 'La imagen pesa más de 3 MB: achícala antes de subirla' });
+      if (tooBig && !res.headersSent) reply(413, { ok: false, error: 'El archivo pesa más de 40 MB' });
     });
     req.on('end', () => {
       if (tooBig) return;
@@ -256,7 +256,22 @@ function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
   const m = /^\/estudio\/([a-z0-9]{4,16})$/.exec(path);
   const img = m && (req.method === 'GET' || req.method === 'HEAD') ? studio.readAsset(m[1]!) : null;
   if (!img) return reply(404, { ok: false });
-  res.writeHead(200, { ...STUDIO_CORS, 'content-type': img.mime, 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=31536000, immutable' });
+  const head = { ...STUDIO_CORS, 'content-type': img.mime, 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=31536000, immutable', 'accept-ranges': 'bytes' };
+  // Por partes (Range): el navegador lo pide así para los videos.
+  const total = img.data.length;
+  const range = byteRange(req.headers.range, total);
+  if (range === 'fuera') {
+    res.writeHead(416, { ...STUDIO_CORS, 'content-range': `bytes */${total}` });
+    res.end();
+    return;
+  }
+  if (range) {
+    const { start, end } = range;
+    res.writeHead(206, { ...head, 'content-range': `bytes ${start}-${end}/${total}`, 'content-length': String(end - start + 1) });
+    res.end(req.method === 'HEAD' ? undefined : img.data.subarray(start, end + 1));
+    return;
+  }
+  res.writeHead(200, { ...head, 'content-length': String(total) });
   res.end(req.method === 'HEAD' ? undefined : img.data);
 }
 

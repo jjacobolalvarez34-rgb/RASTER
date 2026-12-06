@@ -63,19 +63,26 @@ export interface StudioState {
   arts: StudioArt[];
 }
 
-export type StudioMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
+export type StudioMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'video/mp4' | 'video/webm';
 
 export const MAX_ASSETS = 24;
 export const MAX_ARTS = 24;
 /** Tamaño máximo de una imagen subida. Un logo pesa mucho menos; un afiche grande entra. */
 export const MAX_ASSET_BYTES = 3 * 1024 * 1024;
+/** Tamaño máximo de un video (un loop corto; en la pared se ve a 160 × 90 celdas). */
+export const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 export const STUDIO_ID = /^[a-z0-9]{4,16}$/;
 export const ART_TEXT_MAX = 48;
-export const MIME_EXT: Record<StudioMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
+export const MIME_EXT: Record<StudioMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+
+/** ¿Es un video? */
+export const isVideo = (mime: StudioMime): boolean => mime.startsWith('video/');
+/** ¿Se mueve? (video o GIF animado: la pantalla lo redibuja cuadro a cuadro). */
+export const isMoving = (mime: StudioMime): boolean => isVideo(mime) || mime === 'image/gif';
 
 /**
- * Qué imagen es mirando sus primeros bytes (no el nombre ni lo que diga quien la sube). Solo PNG,
- * JPEG, GIF y WebP: SVG no, porque puede llevar código adentro.
+ * Qué archivo es mirando sus primeros bytes (no el nombre ni lo que diga quien lo sube). Solo PNG,
+ * JPEG, GIF, WebP y videos MP4 o WebM: SVG no, porque puede llevar código adentro.
  */
 export function sniffImage(b: Uint8Array): StudioMime | null {
   const at = (i: number, ...v: number[]) => v.every((x, k) => b[i + k] === x);
@@ -83,6 +90,8 @@ export function sniffImage(b: Uint8Array): StudioMime | null {
   if (b.length >= 3 && at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
   if (b.length >= 6 && (at(0, 0x47, 0x49, 0x46, 0x38, 0x37, 0x61) || at(0, 0x47, 0x49, 0x46, 0x38, 0x39, 0x61))) return 'image/gif';
   if (b.length >= 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  if (b.length >= 12 && at(4, 0x66, 0x74, 0x79, 0x70)) return 'video/mp4'; // "ftyp"
+  if (b.length >= 4 && at(0, 0x1a, 0x45, 0xdf, 0xa3)) return 'video/webm'; // EBML
   return null;
 }
 

@@ -21,6 +21,7 @@ import {
   type StudioState,
   type VisualState,
 } from '@raster/shared';
+import { StudioSource } from '@raster/brand';
 
 const PW = 160, PH = 90;
 
@@ -52,7 +53,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
   let visual: VisualState | null = null;
   let editing: StudioArt | null = null;
   let saveTimer = 0;
-  const sources = new Map<string, { px: Uint8ClampedArray; w: number; h: number } | null>();
+  const sources = new Map<string, StudioSource>();
   let logo: { key: string; cells: ArtCells } | null = null;
 
   const msg = $('studio-msg');
@@ -75,7 +76,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
         body: f,
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; asset?: { id: string; name: string } };
-      if (!body.ok || !body.asset) return say(body.error ?? 'No se pudo subir la imagen', true);
+      if (!body.ok || !body.asset) return say(body.error ?? 'No se pudo subir el archivo', true);
       // Subir ya crea el arte, listo para proyectar.
       const art = newArt(randomId(), body.asset.id, body.asset.name);
       editing = art;
@@ -214,6 +215,11 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
 
   socket.on('studio:state', (s) => {
     studio = s;
+    for (const [id, src] of sources)
+      if (!s.assets.some((a) => a.id === id)) {
+        src.dispose();
+        sources.delete(id);
+      }
     // Si el arte que se edita se borró (por ejemplo, desde otro panel), se cierra.
     if (editing && !s.arts.some((a) => a.id === editing!.id) && !s.assets.some((x) => x.id === editing!.asset)) editing = null;
     renderList();
@@ -229,25 +235,22 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
   let raf = 0;
   let last = 0;
 
-  function loadSource(id: string): void {
-    if (sources.has(id)) return;
-    sources.set(id, null);
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => {
-      const k = Math.min(1, 480 / Math.max(im.naturalWidth, im.naturalHeight));
-      const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const cx = c.getContext('2d');
-      if (!cx) return;
-      cx.drawImage(im, 0, 0, w, h);
-      sources.set(id, { px: cx.getImageData(0, 0, w, h).data, w, h });
-      logo = null;
-    };
-    im.onerror = () => sources.delete(id);
-    im.src = `${server}/estudio/${id}`;
+  /** La imagen o el video (se baja la primera vez); solo corre el que se está editando. */
+  function loadSource(id: string): StudioSource | null {
+    let src = sources.get(id);
+    if (src?.failed) {
+      src.dispose();
+      sources.delete(id);
+      src = undefined;
+    }
+    if (!src) {
+      const asset = studio.assets.find((a) => a.id === id);
+      if (!asset) return null;
+      src = new StudioSource(`${server}/estudio/${id}`, asset.mime);
+      sources.set(id, src);
+    }
+    for (const [other, s] of sources) s.setActive(other === id);
+    return src;
   }
 
   function startPreview(): void {
@@ -256,15 +259,18 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
 
   function frame(now: number): void {
     raf = 0;
-    if (!editing || form.hidden || !ctx || !img) return;
+    if (!editing || form.hidden || !ctx || !img) {
+      for (const src of sources.values()) src.setActive(false);
+      return;
+    }
     raf = requestAnimationFrame(frame);
     if (now - last < 33) return;
     last = now;
     const t = now / 1000;
-    const src = editing.asset ? sources.get(editing.asset) : null;
+    const src = editing.asset ? loadSource(editing.asset)?.frame(PW, PH) : null;
     if (editing.asset && !src) return;
     const text = artText(editing, new Date());
-    const k = JSON.stringify([editing.asset, text, editing.size]);
+    const k = JSON.stringify([editing.asset, src?.version, text, editing.size]);
     if (logo?.key !== k) logo = { key: k, cells: artCells(src ?? null, text, PW, PH, editing.size) };
     // Ritmo de muestra: un golpe cada medio segundo.
     const beatAge = t % 0.5;

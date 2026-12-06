@@ -1497,7 +1497,7 @@ test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla I la
   await op.context().close();
 });
 
-test('Estudio (Etapa 8): sube un logo desde el panel, lo ve en la vista previa y lo proyecta', async ({ browser }) => {
+test('Estudio (Etapa 8): sube un logo y un video desde el panel, los ve en la vista previa y los proyecta', async ({ browser }) => {
   test.setTimeout(120_000);
   const { page: screen } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
@@ -1558,6 +1558,19 @@ test('Estudio (Etapa 8): sube un logo desde el panel, lo ve en la vista previa y
   await expect(visual).toHaveAttribute('data-art', /^[a-z0-9]{8}$/);
   await expect(visual.locator('.visual-label')).toContainText('Cartel');
   await expect.poll(async () => Number(await visual.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await editor.locator('#studio-delete').click();
+  await expect(arts.locator('li')).toHaveCount(0);
+  await expect(visual).not.toHaveAttribute('data-art', /./);
+  // Un video corto (tests/e2e/fixtures/loop.webm: un círculo y un cuadrado que se mueven). En la pared se ve cuadro a cuadro.
+  await input.setInputFiles('tests/e2e/fixtures/loop.webm');
+  await expect(op.locator('#studio-name')).toHaveValue('loop');
+  await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(50);
+  await op.getByTestId('op-studio-project').click();
+  await expect(visual.locator('.visual-label')).toContainText('loop');
+  const frameNow = async () => Number((await visual.getAttribute('data-frame')) ?? 0);
+  await expect.poll(frameNow, { timeout: 10_000 }).toBeGreaterThan(0);
+  const f0 = await frameNow();
+  await expect.poll(frameNow, { timeout: 10_000 }).toBeGreaterThan(f0 + 5); // cambia de cuadro: se mueve
   await editor.locator('#studio-delete').click();
   await expect(arts.locator('li')).toHaveCount(0);
   await expect(visual).not.toHaveAttribute('data-art', /./);

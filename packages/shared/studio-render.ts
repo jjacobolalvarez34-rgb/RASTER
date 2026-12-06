@@ -24,6 +24,8 @@ export interface LogoCells {
   h: number;
   rgb: Uint8ClampedArray;
   mask: Float32Array;
+  /** Video o GIF: lo oscuro queda apagado (no se pasa a blanco como en un logo). */
+  photo?: boolean;
 }
 
 /** Lo que el arte escucha de la música (lo mismo que dan las visuales). */
@@ -38,8 +40,10 @@ export interface ArtLevels {
  * Achica la imagen (RGBA, sw × sh) a lo más maxW × maxH celdas sin deformarla (promedio por área).
  * Qué parte es logo: si la imagen tiene transparencia, lo que no es transparente; si no, lo que se
  * distingue del color de las esquinas (un logo sobre fondo blanco queda sin el blanco).
+ * Con `photo` (video o GIF) no se busca fondo: cada celda prende según lo clara que es (el negro
+ * del video es pared apagada), así no parpadea cuando cambian las esquinas de un cuadro a otro.
  */
-export function logoCells(src: Uint8ClampedArray, sw: number, sh: number, maxW: number, maxH: number): LogoCells {
+export function logoCells(src: Uint8ClampedArray, sw: number, sh: number, maxW: number, maxH: number, photo = false): LogoCells {
   const k = Math.min(maxW / sw, maxH / sh);
   const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
   // ¿Tiene transparencia de verdad?
@@ -63,23 +67,23 @@ export function logoCells(src: Uint8ClampedArray, sw: number, sh: number, maxW: 
           const dist = Math.hypot(src[i]! - bg[0]!, src[i + 1]! - bg[1]!, src[i + 2]! - bg[2]!) / 441.7;
           // El color sale de lo que es logo: sin transparencia, pesa más lo que se aleja del fondo
           // (así el borde de un logo sobre blanco no queda desteñido).
-          const wt = transparent ? al : al * dist;
+          const wt = transparent || photo ? al : al * dist;
           r += src[i]! * wt;
           g += src[i + 1]! * wt;
           b += src[i + 2]! * wt;
           wsum += wt;
           a += al;
-          d += dist;
+          d += photo ? (Math.max(src[i]!, src[i + 1]!, src[i + 2]!) / 255) * al : dist;
           n++;
         }
       const o = y * w + x;
       rgb[o * 3] = wsum ? r / wsum : 0;
       rgb[o * 3 + 1] = wsum ? g / wsum : 0;
       rgb[o * 3 + 2] = wsum ? b / wsum : 0;
-      mask[o] = transparent ? a / n : Math.min(1, ((d / n) * 2.2) ** 1.2);
+      mask[o] = photo ? Math.min(1, (d / n) * 1.8) : transparent ? a / n : Math.min(1, ((d / n) * 2.2) ** 1.2);
     }
   }
-  return { w, h, rgb, mask };
+  return photo ? { w, h, rgb, mask, photo } : { w, h, rgb, mask };
 }
 
 const hash = (n: number) => {
@@ -108,6 +112,7 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
   const colorAt = (o: number): readonly number[] => {
     if (tint) return tint;
     const c = [logo.rgb[o * 3]!, logo.rgb[o * 3 + 1]!, logo.rgb[o * 3 + 2]!];
+    if (logo.photo) return c;
     // El negro en un proyector es luz apagada: lo muy oscuro del logo se muestra en blanco.
     return Math.max(c[0]!, c[1]!, c[2]!) < 90 ? TINT.blanco : c;
   };
@@ -189,7 +194,7 @@ function stack(a: LogoCells, b: LogoCells, gap: number): LogoCells {
   };
   put(a, Math.floor((w - a.w) / 2), 0);
   put(b, Math.floor((w - b.w) / 2), a.h + gap);
-  return { w, h, rgb, mask };
+  return a.photo || b.photo ? { w, h, rgb, mask, photo: true } : { w, h, rgb, mask };
 }
 
 /** Lo que se dibuja de un arte: el bloque del centro (imagen y/o texto) y, si el texto no cabe, el texto que corre. */
@@ -202,12 +207,12 @@ export interface ArtCells {
  * Arma el arte: la imagen (si hay) con el texto debajo; solo texto, lo más grande que quepa.
  * Si el texto no cabe ni a tamaño 1, corre de derecha a izquierda (abajo, o al medio si va solo).
  */
-export function artCells(src: { px: Uint8ClampedArray; w: number; h: number } | null, texto: string, W: number, H: number, size: number): ArtCells {
+export function artCells(src: { px: Uint8ClampedArray; w: number; h: number; photo?: boolean } | null, texto: string, W: number, H: number, size: number): ArtCells {
   const { maxW, maxH } = artBox(W, H, size);
   const text = texto.trim().toUpperCase();
   const flat = text.replace(/\s*\n\s*/g, '  ');
   const tw = text.includes('\n') ? Infinity : textWidth(text);
-  if (!text) return { cells: src ? logoCells(src.px, src.w, src.h, maxW, maxH) : null, marquee: null };
+  if (!text) return { cells: src ? logoCells(src.px, src.w, src.h, maxW, maxH, src.photo) : null, marquee: null };
   if (!src) {
     const block = fitText(text, maxW, maxH, 8);
     if (block) return { cells: block, marquee: null };
@@ -216,8 +221,8 @@ export function artCells(src: { px: Uint8ClampedArray; w: number; h: number } | 
   // Con imagen: el texto debajo, en uno o dos renglones de hasta un sexto del alto cada uno.
   const ts = Math.max(1, Math.min(3, Math.floor((H * 0.16) / GLYPH_H)));
   const block = tw <= maxW ? textCells(text, Math.max(1, Math.min(ts, Math.floor(maxW / tw)))) : fitText(text, maxW, (GLYPH_H * 2 + 2) * ts, ts);
-  if (!block) return { cells: logoCells(src.px, src.w, src.h, maxW, Math.max(4, Math.min(maxH, H - GLYPH_H - 12))), marquee: textCells(flat, 1) };
-  const logo = logoCells(src.px, src.w, src.h, maxW, Math.max(4, maxH - block.h - 3));
+  if (!block) return { cells: logoCells(src.px, src.w, src.h, maxW, Math.max(4, Math.min(maxH, H - GLYPH_H - 12)), src.photo), marquee: textCells(flat, 1) };
+  const logo = logoCells(src.px, src.w, src.h, maxW, Math.max(4, maxH - block.h - 3), src.photo);
   return { cells: stack(logo, block, 3), marquee: null };
 }
 

@@ -18,6 +18,7 @@ import {
   type StudioState,
   type VisualState,
 } from '@raster/shared';
+import { StudioSource } from '@raster/brand';
 import { Listener } from './audio.ts';
 import { FaceLights } from './facelight.ts';
 import { FH, FW, newSceneState, SCENES, type SceneState } from './scenes.ts';
@@ -44,8 +45,8 @@ export class VisualLayer {
   /** Estudio (Etapa 8): artes e imágenes del lugar, y de dónde bajar las imágenes. */
   private studio: StudioState = { assets: [], arts: [] };
   private studioBase = '';
-  /** Imágenes ya bajadas (pixeles a un tamaño razonable), por id. null = bajando o falló. */
-  private readonly sources = new Map<string, { px: Uint8ClampedArray; w: number; h: number } | null>();
+  /** Imágenes, GIF y videos del Estudio, por id (se bajan una vez; los videos se pausan si no se ven). */
+  private readonly sources = new Map<string, StudioSource>();
   private logo: { key: string; cells: ArtCells } | null = null;
   private labelKey = '';
   private facesOf: (() => { faces: readonly CalibrationFace[]; quads: readonly Quad[]; solids?: readonly CalibrationSolid[] }) | null = null;
@@ -84,6 +85,11 @@ export class VisualLayer {
   setStudio(state: StudioState, base: string): void {
     this.studio = state;
     this.studioBase = base;
+    for (const [id, src] of this.sources)
+      if (!state.assets.some((a) => a.id === id)) {
+        src.dispose();
+        this.sources.delete(id);
+      }
     this.sync();
   }
 
@@ -93,40 +99,32 @@ export class VisualLayer {
     return (id && this.studio.arts.find((a) => a.id === id)) || null;
   }
 
-  /** Baja la imagen una vez y la deja en pixeles (a lo más 480 de lado; el muro tiene 160 × 90). */
-  private loadSource(id: string): void {
-    if (this.sources.has(id)) return;
-    this.sources.set(id, null);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      const k = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-      if (!ctx) return;
-      ctx.drawImage(img, 0, 0, w, h);
-      this.sources.set(id, { px: ctx.getImageData(0, 0, w, h).data, w, h });
-      this.logo = null;
-    };
-    img.onerror = () => this.sources.delete(id);
-    img.src = `${this.studioBase}/estudio/${id}`;
+  /** La fuente de una imagen o video (se crea la primera vez que hace falta). */
+  private source(id: string): StudioSource | null {
+    let src = this.sources.get(id);
+    if (src?.failed) {
+      src.dispose();
+      this.sources.delete(id);
+      src = undefined;
+    }
+    if (!src) {
+      const asset = this.studio.assets.find((a) => a.id === id);
+      if (!asset) return null;
+      src = new StudioSource(`${this.studioBase}/estudio/${id}`, asset.mime);
+      this.sources.set(id, src);
+    }
+    return src;
   }
 
-  /** La imagen y el texto del arte hechos celdas (se rehace si cambia la imagen, el texto o el tamaño). */
+  /** La imagen y el texto del arte hechos celdas (se rehace si cambia el cuadro, el texto o el tamaño). */
   private logoFor(art: StudioArt): ArtCells | null {
     const text = artText(art, new Date());
-    const key = JSON.stringify([art.asset, text, art.size]);
+    const frame = art.asset ? this.source(art.asset)?.frame(FW, FH) : null;
+    if (art.asset && !frame) return null;
+    if (frame) this.el.dataset.frame = String(frame.version);
+    const key = JSON.stringify([art.asset, frame?.version, text, art.size]);
     if (this.logo?.key === key) return this.logo.cells;
-    let src = null;
-    if (art.asset) {
-      this.loadSource(art.asset);
-      src = this.sources.get(art.asset);
-      if (!src) return null;
-    }
-    this.logo = { key, cells: artCells(src, text, FW, FH, art.size) };
+    this.logo = { key, cells: artCells(frame ?? null, text, FW, FH, art.size) };
     return this.logo.cells;
   }
 
@@ -158,8 +156,10 @@ export class VisualLayer {
     }
     if (art) {
       this.el.dataset.art = art.id;
-      if (art.asset) this.loadSource(art.asset);
+      if (art.asset) this.source(art.asset);
     } else delete this.el.dataset.art;
+    // Solo corre el video que se está mostrando.
+    for (const [id, src] of this.sources) src.setActive(show && art?.asset === id);
     const name = art ? art.name : VISUAL_SCENE_NAME[scene];
     if (name !== this.labelKey) {
       this.labelKey = name;
