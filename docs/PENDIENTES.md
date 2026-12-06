@@ -90,7 +90,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] Probar la tienda en el programa instalado y en Android: abrir "Tienda", bajar PULSO, jugarlo sin internet, quitarlo. E instalar en limpio diciendo "No" a borrar los juegos: PULSO debe seguir ahí.
 - [x] Tienda en el panel del operador (2026-12-05: sección "Tienda de juegos": ver la lista, Bajar, Actualizar y Quitar, con el avance).
 
-## Etapa 7 — Mapping 3D (no empezada)
+## Etapa 7 — Mapping 3D (empezada 2026-12-05)
+- [x] La cuenta del proyector como cámara (DLT con ≥ 6 puntos, caja medida, caras visibles): `packages/shared/projector3d.ts`.
+- [Claude] En el editor de calibración: elegir "objeto 3D" (caja de ancho × alto × fondo), marcar sus esquinas en la pared y que cada cara visible quede como una cara de la Etapa 3b.
 - [Claude] Cargar el modelo 3D del objeto (glTF), cámara virtual del proyector, calibración con ≥ 6 puntos (DLT/PnP), render con Three.js.
 - [Claude] Efectos 3D: relieve falso, sombras, ilusiones.
 - [Equipo] [Dueño] Prueba: maqueta de 5 caras con error de borde < 1 cm.

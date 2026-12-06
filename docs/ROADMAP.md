@@ -153,6 +153,7 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 
 - Modelo 3D del objeto (medido o escaneado con fotos).
 - Ubicar el proyector como una cámara virtual: el operador marca al menos 6 puntos conocidos y se calcula la matriz de proyección del proyector (DLT / PnP).
+  - [hecho 2026-12-05] La cuenta: `packages/shared/projector3d.ts` (DLT normalizado, sin dependencias; modelo medido de caja; qué caras se ven). Falta la pantalla para marcar los puntos y el render 3D.
 - Render del contenido desde el punto de vista del proyector (Three.js).
 - Efectos 3D: sombras falsas, relieve, ilusiones pensadas para un punto de vista del público.
 - Opcional: calibración automática con luz estructurada (el proyector lanza patrones de rayas y una webcam los lee).

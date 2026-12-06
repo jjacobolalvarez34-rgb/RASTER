@@ -2026,3 +2026,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna nueva.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Correr la e2e completa; después Etapa 7 (mapping 3D).
+
+## 2026-12-05 — Etapa 7 empezada: el proyector como cámara (DLT)
+**Etapa:** 7 (mapping 3D)
+**Qué se hizo:**
+- `packages/shared/projector3d.ts`: `solveProjection` (DLT normalizado de Hartley, autovalores por Jacobi, sin dependencias), `project`, `reprojectionError`, `coplanar`, `boxModel(ancho, alto, fondo)` con 5 caras y `faceVisible` (qué caras ve el proyector).
+- Idea para seguir: con P, cada cara plana del objeto da 4 esquinas en la imagen, y el sistema de caras de la Etapa 3b ya las deforma; Three.js recién para los efectos 3D (relieve, sombras).
+**Qué se probó y cómo salió:**
+- 4 pruebas con un proyector simulado: recupera la matriz con 7 esquinas de una caja (error < 1e-9) y acierta puntos que no se usaron; con marcas a ±1 px el error queda bajo 2 px; rechaza menos de 6 puntos o todos en un plano; ve frente, derecha y tapa desde adelante-derecha-arriba.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Sin Three.js por ahora: para caras planas basta la matriz y las caras de la 3b.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- En el editor: "objeto 3D" (caja medida), marcar esquinas, caras automáticas.
