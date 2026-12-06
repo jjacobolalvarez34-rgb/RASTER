@@ -10,7 +10,7 @@ Sitio estático: se compila y la carpeta resultante se sube tal cual a cualquier
 2. Para que la página de descargas tenga los archivos, compila antes los instaladores:
    - Windows: `dist/desktop/` (ver `apps/desktop`).
    - Android: `dist/android/` (ver `apps/android/LEEME.md`).
-3. `pnpm --filter @raster/landing build` deja todo en `dist/landing/`, con los instaladores copiados a `dist/landing/descargas/archivos/`.
+3. `pnpm --filter @raster/landing build` deja todo en `dist/landing/`, con los instaladores copiados a `dist/landing/descargas/archivos/` y la versión web de RASTER en `dist/landing/jugar/` (D-044; botón "Probar en el navegador").
 4. Sube el contenido de `dist/landing/` al hosting.
 
 Los instaladores pesan entre 17 y 122 MB. Si el hosting limita el tamaño, súbelos a un lugar de descargas (por ejemplo, las versiones de GitHub) y cambia los enlaces.

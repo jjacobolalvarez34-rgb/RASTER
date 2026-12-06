@@ -119,6 +119,14 @@ Cómo está hecho (2026-12-05, D-042):
 
 **Pensado para que otros diseñen (D-011):** una escena visual no es código suelto sino **datos**: una plantilla (efecto) + recursos (imágenes, video, logos, colores) + parámetros (qué reacciona al bajo, a los agudos, velocidad). Así, más adelante, el Estudio RASTER (Etapa 8) podrá crear escenas sin programar.
 
+## Versión web (Etapa 6, D-044)
+
+La pantalla con **el mismo servidor de RASTER corriendo dentro de la página**, para jugar en un solo aparato sin instalar nada. Nada del juego se reescribe:
+
+- `apps/screen/vite.web.config.ts` compila la pantalla arrancando por `web/boot.ts` y cambia, solo en esa compilación, lo que es de Node: `socket.io` y `socket.io-client` por `web/bus.ts` (Socket.IO en memoria: salas, respuestas, timeout; los mensajes viajan copiados y en otra tarea, como por la red), `node:fs` por archivos en memoria guardados en localStorage, y `node:path`, `url`, `os`, `crypto`, `http`, `zlib` por versiones mínimas (`web/shims/`).
+- `web/boot.ts` siembra los manifiestos de los juegos invitados (Salto y PULSO), importa `server/index.ts` y después `main.ts`. En la web se esconden Modo Fiesta, Cuenta y Tienda (`window.__RASTER_WEB__`).
+- `pnpm build:web` deja `dist/web/`; la landing la compila en `dist/landing/jugar/`.
+
 ## RASTER ONE (Etapa 6)
 
 Opción A: el mismo software web en un mini PC que arranca directo en la pantalla (modo kiosco). Opción B: **app nativa** para proyectores y televisores con Android, sin Capacitor ni envoltorios web (D-010). El control sigue siendo web en los celulares (QR) en ambos casos. Pendiente antes de la Etapa 6: decidir si la app nativa trae su propio servidor y motor de dibujo, o si se conecta a un servidor RASTER en la red.
