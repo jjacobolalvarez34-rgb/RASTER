@@ -55,7 +55,7 @@ export class StudioStore {
       const arts = Array.isArray(saved.arts) ? saved.arts : [];
       for (const raw of arts.slice(0, MAX_ARTS)) {
         const art = cleanArt(raw);
-        if (art && this.hasAsset(art.asset) && !this.arts.some((x) => x.id === art.id)) this.arts.push(art);
+        if (art && (art.asset === null || this.hasAsset(art.asset)) && !this.arts.some((x) => x.id === art.id)) this.arts.push(art);
       }
     } catch {
       /* archivo dañado: Estudio vacío (las imágenes siguen en la carpeta) */
@@ -123,7 +123,7 @@ export class StudioStore {
   /** Crea o cambia un arte. false si no es válido o su imagen no existe. */
   saveArt(raw: unknown): boolean {
     const art = cleanArt(raw);
-    if (!art || !this.hasAsset(art.asset)) return false;
+    if (!art || (art.asset !== null && !this.hasAsset(art.asset))) return false;
     const i = this.arts.findIndex((a) => a.id === art.id);
     if (i >= 0) this.arts[i] = art;
     else if (this.arts.length >= MAX_ARTS) return false;

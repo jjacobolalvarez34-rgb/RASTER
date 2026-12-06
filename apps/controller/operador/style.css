@@ -1129,3 +1129,9 @@ a.btn {
   color: var(--raster-green);
   font-weight: 400;
 }
+
+.studio-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}

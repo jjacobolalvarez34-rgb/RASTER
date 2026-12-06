@@ -120,11 +120,15 @@
     <section class="block studio-block" id="studio-block" data-testid="op-studio">
       <h2 class="eyebrow">Estudio</h2>
       <p class="help">Tu logo o tu arte en la pared, sin programar: sube una imagen (PNG, JPG, GIF o WebP), elige cómo se mueve con la música y proyéctala.</p>
-      <label class="btn btn-ghost studio-upload">Subir imagen<input type="file" id="studio-file" data-testid="op-studio-file" accept="image/png,image/jpeg,image/gif,image/webp" /></label>
+      <div class="studio-start">
+        <label class="btn btn-ghost studio-upload">Subir imagen<input type="file" id="studio-file" data-testid="op-studio-file" accept="image/png,image/jpeg,image/gif,image/webp" /></label>
+        <button type="button" class="btn btn-ghost" id="studio-new-text" data-testid="op-studio-new-text">Escribir un cartel</button>
+      </div>
       <p class="help studio-msg" id="studio-msg" role="status" aria-live="polite"></p>
       <form class="studio-editor" id="studio-editor" data-testid="op-studio-editor" hidden>
         <canvas class="studio-preview" id="studio-preview" data-testid="op-studio-preview" aria-label="Vista previa"></canvas>
         <label class="calib-montaje-field">Nombre<input type="text" id="studio-name" maxlength="32" autocomplete="off" /></label>
+        <label class="calib-montaje-field">Texto (si no cabe, corre)<input type="text" id="studio-text" data-testid="op-studio-text" maxlength="48" autocomplete="off" placeholder="2X1 HASTA LAS 12" /></label>
         <p class="calib-sub">Movimiento</p>
         <div class="calib-planes studio-group" id="studio-effects" role="group" aria-label="Movimiento"></div>
         <p class="calib-sub">Color</p>

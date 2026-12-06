@@ -2,6 +2,7 @@
 // cada celda se prende o no (con tramado), como el resto de RASTER VISUAL. La misma cuenta la usan
 // la pantalla y la vista previa del panel del operador. Puro: sin DOM.
 
+import { GLYPH_H, GLYPH_W, textMask, textWidth } from './pixelfont.ts';
 import type { ArtColor, StudioArt } from './studio.ts';
 
 type Rgb = readonly [number, number, number];
@@ -163,4 +164,117 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
 /** Celdas que entran en el muro para el tamaño del arte (alto en % del muro; ancho hasta el 90 %). */
 export function artBox(W: number, H: number, size: number): { maxW: number; maxH: number } {
   return { maxW: Math.round(W * 0.9), maxH: Math.max(4, Math.round((H * size) / 100)) };
+}
+
+/** El texto hecho celdas (blanco; el color del arte lo pinta igual que a un logo). */
+export function textCells(text: string, scale = 1): LogoCells {
+  const m = textMask(text, scale);
+  const rgb = new Uint8ClampedArray(m.w * m.h * 3).fill(242);
+  const mask = Float32Array.from(m.mask);
+  return { w: m.w, h: m.h, rgb, mask };
+}
+
+/** Pega `b` debajo de `a`, centrados, con `gap` celdas entre los dos. */
+function stack(a: LogoCells, b: LogoCells, gap: number): LogoCells {
+  const w = Math.max(a.w, b.w), h = a.h + gap + b.h;
+  const rgb = new Uint8ClampedArray(w * h * 3);
+  const mask = new Float32Array(w * h);
+  const put = (c: LogoCells, ox: number, oy: number) => {
+    for (let y = 0; y < c.h; y++)
+      for (let x = 0; x < c.w; x++) {
+        const s = y * c.w + x, d = (y + oy) * w + x + ox;
+        mask[d] = c.mask[s]!;
+        rgb.set(c.rgb.subarray(s * 3, s * 3 + 3), d * 3);
+      }
+  };
+  put(a, Math.floor((w - a.w) / 2), 0);
+  put(b, Math.floor((w - b.w) / 2), a.h + gap);
+  return { w, h, rgb, mask };
+}
+
+/** Lo que se dibuja de un arte: el bloque del centro (imagen y/o texto) y, si el texto no cabe, el texto que corre. */
+export interface ArtCells {
+  cells: LogoCells | null;
+  marquee: LogoCells | null;
+}
+
+/**
+ * Arma el arte: la imagen (si hay) con el texto debajo; solo texto, lo más grande que quepa.
+ * Si el texto no cabe ni a tamaño 1, corre de derecha a izquierda (abajo, o al medio si va solo).
+ */
+export function artCells(src: { px: Uint8ClampedArray; w: number; h: number } | null, texto: string, W: number, H: number, size: number): ArtCells {
+  const { maxW, maxH } = artBox(W, H, size);
+  const text = texto.trim().toUpperCase();
+  const tw = textWidth(text);
+  if (!text) return { cells: src ? logoCells(src.px, src.w, src.h, maxW, maxH) : null, marquee: null };
+  if (!src) {
+    const block = fitText(text, maxW, maxH, 8);
+    if (block) return { cells: block, marquee: null };
+    return { cells: null, marquee: textCells(text, Math.max(1, Math.min(3, Math.floor(maxH / GLYPH_H)))) };
+  }
+  // Con imagen: el texto debajo, en uno o dos renglones de hasta un sexto del alto cada uno.
+  const ts = Math.max(1, Math.min(3, Math.floor((H * 0.16) / GLYPH_H)));
+  const block = tw <= maxW ? textCells(text, Math.max(1, Math.min(ts, Math.floor(maxW / tw)))) : fitText(text, maxW, (GLYPH_H * 2 + 2) * ts, ts);
+  if (!block) return { cells: logoCells(src.px, src.w, src.h, maxW, Math.max(4, Math.min(maxH, H - GLYPH_H - 12))), marquee: textCells(text, 1) };
+  const logo = logoCells(src.px, src.w, src.h, maxW, Math.max(4, maxH - block.h - 3));
+  return { cells: stack(logo, block, 3), marquee: null };
+}
+
+/** Parte el texto en renglones de a lo más `max` letras (por palabras). null si una palabra no cabe. */
+export function wrapText(text: string, max: number): string[] | null {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    if ([...w].length > max) return null;
+    const next = cur ? `${cur} ${w}` : w;
+    if ([...next].length <= max) cur = next;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** Varios renglones de texto, centrados, con 2 casillas (por escala) entre renglones. */
+function textBlock(lines: string[], scale: number): LogoCells {
+  return lines.map((l) => textCells(l, scale)).reduce((a, b) => stack(a, b, 2 * scale));
+}
+
+/** El texto lo más grande que quepa en `maxW` × `maxH`, partido en renglones si hace falta (hasta 4). null si ni a tamaño 1 entra. */
+function fitText(text: string, maxW: number, maxH: number, maxScale: number): LogoCells | null {
+  for (let sc = maxScale; sc >= 1; sc--) {
+    const perLine = Math.floor((maxW / sc + 1) / (GLYPH_W + 1));
+    const lines = perLine > 0 ? wrapText(text, perLine) : null;
+    if (!lines || lines.length > 4) continue;
+    if (lines.length * (GLYPH_H + 2) * sc - 2 * sc <= maxH) return textBlock(lines, sc);
+  }
+  return null;
+}
+
+/** Dibuja el arte entero: el bloque del centro con su efecto y el texto que corre. Devuelve celdas prendidas. */
+export function renderArtCells(px: Uint8ClampedArray, W: number, H: number, ac: ArtCells, art: Pick<StudioArt, 'effect' | 'color' | 'intensity'>, t: number, lv: ArtLevels): number {
+  let lit = ac.cells ? renderArt(px, W, H, ac.cells, art, t, lv) : 0;
+  const m = ac.marquee;
+  if (!m) return lit;
+  const speed = 14 + 12 * (m.h / GLYPH_H); // celdas por segundo: más rápido si la letra es más grande
+  const x0 = Math.round(W - ((t * speed) % (W + m.w)));
+  const y0 = ac.cells ? H - m.h - 4 : Math.round((H - m.h) / 2);
+  const c = art.color === 'original' ? TINT.blanco : TINT[art.color];
+  const gain = 0.8 + 0.2 * Math.min(1, lv.bass * (art.intensity / 100));
+  for (let y = 0; y < m.h; y++)
+    for (let x = 0; x < m.w; x++) {
+      if (m.mask[y * m.w + x]! < 0.5) continue;
+      const X = x0 + x, Y = y0 + y;
+      if (X < 0 || X >= W || Y < 0 || Y >= H) continue;
+      const i = (Y * W + X) * 4;
+      if (!px[i + 3]) lit++;
+      px[i] = c[0] * gain;
+      px[i + 1] = c[1] * gain;
+      px[i + 2] = c[2] * gain;
+      px[i + 3] = 255;
+    }
+  return lit;
 }

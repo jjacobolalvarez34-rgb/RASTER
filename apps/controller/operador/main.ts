@@ -56,7 +56,12 @@ function storeKey(key: string | null): void {
 // La clave del QR se guarda y se quita de la barra de direcciones (para no compartirla sin querer).
 const params = new URLSearchParams(location.search);
 let key = (params.get('key') ?? storedKey()).toUpperCase();
-if (params.has('key')) history.replaceState(null, '', location.pathname);
+if (params.has('key')) {
+  // Se guarda ya (no recién al entrar): si la página se recarga antes de conectar, no se pierde.
+  // Si resulta que no es la clave, el login la borra.
+  storeKey(key);
+  history.replaceState(null, '', location.pathname);
+}
 
 const SERVER = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
 const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER, { transports: ['websocket'] });

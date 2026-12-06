@@ -40,8 +40,10 @@ export interface StudioAsset {
 export interface StudioArt {
   id: string;
   name: string;
-  /** Id de la imagen. */
-  asset: string;
+  /** Id de la imagen (null = solo texto, un cartel). */
+  asset: string | null;
+  /** Texto del cartel (debajo de la imagen, o solo). Hasta 48 letras; si no cabe, corre. */
+  texto: string;
   effect: ArtEffect;
   color: ArtColor;
   /** Alto del logo, en % del alto de la pared (20–95). */
@@ -63,6 +65,7 @@ export const MAX_ARTS = 24;
 /** Tamaño máximo de una imagen subida. Un logo pesa mucho menos; un afiche grande entra. */
 export const MAX_ASSET_BYTES = 3 * 1024 * 1024;
 export const STUDIO_ID = /^[a-z0-9]{4,16}$/;
+export const ART_TEXT_MAX = 48;
 export const MIME_EXT: Record<StudioMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
 
 /**
@@ -87,8 +90,15 @@ export function cleanStudioName(v: unknown, fallback: string): string {
 }
 
 /** Arte nuevo con valores que se ven bien de entrada. */
-export function newArt(id: string, asset: string, name = 'Mi arte'): StudioArt {
-  return { id, name, asset, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro' };
+export function newArt(id: string, asset: string | null, name = 'Mi arte', texto = ''): StudioArt {
+  return { id, name, asset, texto, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro' };
+}
+
+/** Texto limpio para el cartel: una línea, sin caracteres de control, hasta 48 letras. */
+export function cleanArtText(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  // eslint-disable-next-line no-control-regex
+  return [...v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()].slice(0, ART_TEXT_MAX).join('').trim();
 }
 
 /** Valida y limpia un arte que llega del panel. null si algo no sirve (la imagen se revisa aparte). */
@@ -96,7 +106,10 @@ export function cleanArt(raw: unknown): StudioArt | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || !STUDIO_ID.test(r.id)) return null;
-  if (typeof r.asset !== 'string' || !STUDIO_ID.test(r.asset)) return null;
+  if (r.asset !== null && (typeof r.asset !== 'string' || !STUDIO_ID.test(r.asset))) return null;
+  const texto = cleanArtText(r.texto);
+  // Un arte necesita imagen o texto.
+  if (r.asset === null && !texto) return null;
   if (!ART_EFFECTS.includes(r.effect as ArtEffect)) return null;
   if (!ART_COLORS.includes(r.color as ArtColor)) return null;
   if (!ART_BACKGROUNDS.includes(r.fondo as ArtBackground)) return null;
@@ -107,6 +120,7 @@ export function cleanArt(raw: unknown): StudioArt | null {
     id: r.id,
     name: cleanStudioName(r.name, 'Mi arte'),
     asset: r.asset,
+    texto,
     effect: r.effect as ArtEffect,
     color: r.color as ArtColor,
     size,

@@ -6,13 +6,12 @@
 // y se suelta al esconderse.
 
 import {
-  artBox,
-  logoCells,
-  renderArt,
+  artCells,
+  renderArtCells,
   VISUAL_SCENE_NAME,
   type CalibrationFace,
   type CalibrationSolid,
-  type LogoCells,
+  type ArtCells,
   type Quad,
   type StudioArt,
   type StudioState,
@@ -46,7 +45,7 @@ export class VisualLayer {
   private studioBase = '';
   /** Imágenes ya bajadas (pixeles a un tamaño razonable), por id. null = bajando o falló. */
   private readonly sources = new Map<string, { px: Uint8ClampedArray; w: number; h: number } | null>();
-  private logo: { key: string; cells: LogoCells } | null = null;
+  private logo: { key: string; cells: ArtCells } | null = null;
   private labelKey = '';
   private facesOf: (() => { faces: readonly CalibrationFace[]; quads: readonly Quad[]; solids?: readonly CalibrationSolid[] }) | null = null;
 
@@ -115,15 +114,17 @@ export class VisualLayer {
     img.src = `${this.studioBase}/estudio/${id}`;
   }
 
-  /** La imagen del arte hecha celdas (se rehace si cambia la imagen o el tamaño). */
-  private logoFor(art: StudioArt): LogoCells | null {
-    const key = `${art.asset}:${art.size}`;
+  /** La imagen y el texto del arte hechos celdas (se rehace si cambia la imagen, el texto o el tamaño). */
+  private logoFor(art: StudioArt): ArtCells | null {
+    const key = JSON.stringify([art.asset, art.texto, art.size]);
     if (this.logo?.key === key) return this.logo.cells;
-    this.loadSource(art.asset);
-    const src = this.sources.get(art.asset);
-    if (!src) return null;
-    const box = artBox(FW, FH, art.size);
-    this.logo = { key, cells: logoCells(src.px, src.w, src.h, box.maxW, box.maxH) };
+    let src = null;
+    if (art.asset) {
+      this.loadSource(art.asset);
+      src = this.sources.get(art.asset);
+      if (!src) return null;
+    }
+    this.logo = { key, cells: artCells(src, art.texto, FW, FH, art.size) };
     return this.logo.cells;
   }
 
@@ -155,7 +156,7 @@ export class VisualLayer {
     }
     if (art) {
       this.el.dataset.art = art.id;
-      this.loadSource(art.asset);
+      if (art.asset) this.loadSource(art.asset);
     } else delete this.el.dataset.art;
     const name = art ? art.name : VISUAL_SCENE_NAME[scene];
     if (name !== this.labelKey) {
@@ -200,7 +201,7 @@ export class VisualLayer {
         for (let i = 3; i < px.length; i += 4) px[i] = px[i]! * 0.35;
       }
       const logo = this.logoFor(art);
-      if (logo) this.el.dataset.cells = String(renderArt(px, FW, FH, logo, art, t, lv));
+      if (logo) this.el.dataset.cells = String(renderArtCells(px, FW, FH, logo, art, t, lv));
     }
     this.ctx.putImageData(this.img, 0, 0);
     const fq = this.facesOf?.();

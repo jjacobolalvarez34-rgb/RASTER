@@ -9,13 +9,12 @@ import {
   ART_COLORS,
   ART_EFFECT_NAME,
   ART_EFFECTS,
-  artBox,
-  logoCells,
+  artCells,
   newArt,
-  renderArt,
+  renderArtCells,
   VISUAL_SCENE_NAME,
   type ClientToServerEvents,
-  type LogoCells,
+  type ArtCells,
   type ServerToClientEvents,
   type StudioArt,
   type StudioState,
@@ -53,7 +52,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
   let editing: StudioArt | null = null;
   let saveTimer = 0;
   const sources = new Map<string, { px: Uint8ClampedArray; w: number; h: number } | null>();
-  let logo: { key: string; cells: LogoCells } | null = null;
+  let logo: { key: string; cells: ArtCells } | null = null;
 
   const msg = $('studio-msg');
   const say = (text: string, bad = false) => {
@@ -109,6 +108,18 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     renderEditor();
   };
   nameIn.addEventListener('input', () => change({ name: nameIn.value }));
+  const textIn = $<HTMLInputElement>('studio-text');
+  textIn.addEventListener('input', () => change({ texto: textIn.value }));
+  // Un cartel sin imagen: solo texto.
+  $('studio-new-text').addEventListener('click', () => {
+    const art = newArt(randomId(), null, 'Cartel', '2X1 HASTA LAS 12');
+    editing = art;
+    socket.emit('studio:art', art);
+    say('Escribe tu texto y aprieta Proyectar.');
+    renderEditor();
+    textIn.focus();
+    textIn.select();
+  });
   sizeIn.addEventListener('input', () => change({ size: Number(sizeIn.value) }));
   intensityIn.addEventListener('input', () => change({ intensity: Number(intensityIn.value) }));
   fondoIn.addEventListener('change', () => change({ fondo: fondoIn.value as StudioArt['fondo'] }, true));
@@ -130,7 +141,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     socket.emit('studio:delete', { kind: 'arte', id: editing.id });
     // Si ningún otro arte usa la imagen, se borra también (no quedan imágenes sueltas).
     const asset = editing.asset;
-    if (!studio.arts.some((a) => a.asset === asset && a.id !== editing!.id)) socket.emit('studio:delete', { kind: 'imagen', id: asset });
+    if (asset && !studio.arts.some((a) => a.asset === asset && a.id !== editing!.id)) socket.emit('studio:delete', { kind: 'imagen', id: asset });
     editing = null;
     renderEditor();
   });
@@ -152,6 +163,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     form.hidden = !editing;
     if (!editing) return;
     if (document.activeElement !== nameIn) nameIn.value = editing.name;
+    if (document.activeElement !== textIn) textIn.value = editing.texto;
     sizeIn.value = String(editing.size);
     intensityIn.value = String(editing.intensity);
     fondoIn.value = editing.fondo;
@@ -160,7 +172,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     const onWall = !!visual?.on && visual.art === editing.id;
     $('studio-project').textContent = onWall ? 'En la pared' : 'Proyectar';
     $('studio-project').classList.toggle('is-on', onWall);
-    loadSource(editing.asset);
+    if (editing.asset) loadSource(editing.asset);
     startPreview();
   }
 
@@ -239,18 +251,15 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     if (now - last < 33) return;
     last = now;
     const t = now / 1000;
-    const src = sources.get(editing.asset);
-    if (!src) return;
-    const k = `${editing.asset}:${editing.size}`;
-    if (logo?.key !== k) {
-      const box = artBox(PW, PH, editing.size);
-      logo = { key: k, cells: logoCells(src.px, src.w, src.h, box.maxW, box.maxH) };
-    }
+    const src = editing.asset ? sources.get(editing.asset) : null;
+    if (editing.asset && !src) return;
+    const k = JSON.stringify([editing.asset, editing.texto, editing.size]);
+    if (logo?.key !== k) logo = { key: k, cells: artCells(src ?? null, editing.texto, PW, PH, editing.size) };
     // Ritmo de muestra: un golpe cada medio segundo.
     const beatAge = t % 0.5;
     const lv = { bass: Math.max(0, 1 - beatAge * 2.5), treble: 0.3 + 0.2 * Math.sin(t * 3), beatAge };
     img.data.fill(0);
-    const n = renderArt(img.data, PW, PH, logo.cells, editing, t, lv);
+    const n = renderArtCells(img.data, PW, PH, logo.cells, editing, t, lv);
     canvas.dataset.cells = String(n);
     ctx.putImageData(img, 0, 0);
   }

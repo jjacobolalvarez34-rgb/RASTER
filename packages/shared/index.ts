@@ -10,3 +10,4 @@ export * from './visual.ts';
 export * from './projector3d.ts';
 export * from './studio.ts';
 export * from './studio-render.ts';
+export * from './pixelfont.ts';

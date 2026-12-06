@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artBox, logoCells, renderArt } from './studio-render.ts';
+import { artBox, artCells, logoCells, renderArt, renderArtCells, wrapText } from './studio-render.ts';
 
 /** Imagen de prueba: un cuadrado de color en el medio, sobre fondo blanco o transparente. */
 function square(sw: number, sh: number, bg: 'blanco' | 'nada'): Uint8ClampedArray {
@@ -89,5 +89,48 @@ describe('Estudio: logos oscuros', () => {
     const i = (45 * 160 + 80) * 4;
     expect(px[i + 3]).toBe(255);
     expect(px[i]).toBeGreaterThan(200);
+  });
+});
+
+describe('Estudio: carteles (texto)', () => {
+  const Wd = 160, Hd = 90;
+  it('texto solo y corto: grande al medio, sin correr', () => {
+    const ac = artCells(null, '2x1', Wd, Hd, 55);
+    expect(ac.marquee).toBeNull();
+    expect(ac.cells!.h).toBeGreaterThanOrEqual(7 * 4);
+    expect(ac.cells!.w).toBeLessThanOrEqual(144);
+  });
+
+  it('texto largo: se parte en renglones con la letra más grande que quepa', () => {
+    expect(wrapText('HAPPY HOUR DE 6 A 9', 10)).toEqual(['HAPPY HOUR', 'DE 6 A 9']);
+    expect(wrapText('SUPERCALIFRAGILISTICO', 10)).toBeNull();
+    const ac = artCells(null, 'Happy hour de 6 a 9 todos los viernes', Wd, Hd, 55);
+    expect(ac.marquee).toBeNull();
+    expect(ac.cells!.h).toBeGreaterThan(7 + 2); // más de un renglón
+    const short = artCells(null, '2x1 hasta las 12', Wd, Hd, 55).cells!;
+    expect(short.h).toBeGreaterThanOrEqual(7 * 2 * 2); // dos renglones a tamaño 2 o más
+  });
+
+  it('texto que ni partido cabe: corre de lado a lado', () => {
+    const long = 'SUPERCALIFRAGILISTICOESPIALIDOSO';
+    const ac = artCells(null, long, Wd, Hd, 55);
+    expect(ac.cells).toBeNull();
+    expect(ac.marquee!.w).toBeGreaterThan(Wd);
+    const at = (t: number) => {
+      const px = new Uint8ClampedArray(Wd * Hd * 4);
+      renderArtCells(px, Wd, Hd, ac, { effect: 'pulso', color: 'original', intensity: 50 }, t, { bass: 0, treble: 0, beatAge: 9 });
+      return px;
+    };
+    expect(at(3).join()).not.toBe(at(4).join()); // se mueve
+  });
+
+  it('imagen con texto: el texto va debajo de la imagen', () => {
+    const src = { px: new Uint8ClampedArray(40 * 40 * 4).fill(255), w: 40, h: 40 };
+    const solo = artCells(src, '', Wd, Hd, 55).cells!;
+    const both = artCells(src, 'BAR', Wd, Hd, 55).cells!;
+    expect(both.h).toBeGreaterThan(solo.h - 1);
+    // Renglón de abajo: texto (prendido en algún lado); arriba al medio: la imagen.
+    const lastRow = both.mask.subarray((both.h - 1) * both.w, both.h * both.w);
+    expect([...lastRow].some((v) => v > 0.5)).toBe(true);
   });
 });

@@ -85,3 +85,13 @@ describe('Estudio: artes', () => {
     expect(applyVisualRequest(on, { art: null })!.art).toBeNull();
   });
 });
+
+describe('Estudio: carteles sin imagen', () => {
+  it('un arte puede ser solo texto; sin imagen ni texto no sirve', () => {
+    const s = new StudioStore(null);
+    expect(s.saveArt(newArt('cartel1', null, 'Cartel', '2x1 hasta las 12'))).toBe(true);
+    expect(s.saveArt(newArt('cartel2', null, 'Vacío', '   '))).toBe(false);
+    expect(cleanArt({ ...newArt('cartel3', null), texto: 'x'.repeat(80) })!.texto).toHaveLength(48);
+    expect(cleanArt({ ...newArt('cartel4', null), texto: 'hola\nmundo' })!.texto).toBe('hola mundo');
+  });
+});

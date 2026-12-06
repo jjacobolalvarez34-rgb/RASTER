@@ -2216,3 +2216,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño (prueba de cierre de la Etapa 8): darle el panel a alguien que no programa, pedirle que suba el logo del bar y lo proyecte; medir el tiempo (meta: menos de 15 minutos) y anotar dónde se trabó.
 - Etapa 8, lo que falta: más plantillas (texto que corre, cuenta regresiva), horario por arte, vista previa sobre la superficie calibrada, videos y animaciones.
+
+## 2026-12-06 — Etapa 8: carteles de texto en el Estudio
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- Un arte puede llevar **texto**: debajo del logo, o solo con el botón "Escribir un cartel" (por ejemplo "2X1 HASTA LAS 12"). Hasta 48 letras. Los efectos (pulso, glitch, partículas) y los colores funcionan igual sobre el texto.
+- Letra de píxeles propia de 5×7 (`packages/shared/pixelfont.ts`): mayúsculas, números, Ñ y los signos de bar ($ % ¡! ¿? + - / # @ &). Las tildes se muestran sin tilde; lo que no está sale como "?".
+- El texto se parte en renglones (hasta 4) con la letra más grande que quepa; solo corre de lado a lado si ni así entra, y corre más rápido si la letra es grande.
+- La clave del panel que llega en el enlace del QR se guarda apenas se abre (antes, solo al entrar): si la página se recargaba antes de conectar, se perdía. Hacía fallar a veces la e2e del Estudio en desarrollo.
+- Pruebas nuevas: `pixelfont.test.ts` (3), carteles en `studio-render.test.ts` (4) y en `studio.test.ts` (1); la e2e del Estudio ahora también arma y proyecta un cartel.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 331 en verde. `pnpm lint` limpio. e2e Estudio y "operador: juega, pausa, saca…": en verde (la segunda falló una vez porque quedó abierta una sala de las capturas; sola pasa).
+- Capturas: `.tmp/estudio-cartel.png` (corto, dos renglones grandes) y `.tmp/estudio-cartel-largo.png` (largo, tres renglones).
+**Problemas o cosas raras:**
+- Ninguno nuevo. No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue D-049; la letra es propia para no depender de archivos de fuente ni de internet).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: probar el Estudio con alguien que no programa (logo y cartel, menos de 15 minutos).
+- Etapa 8: horario por arte (qué arte va a qué hora), cuenta regresiva, vista previa sobre la pared calibrada, videos.

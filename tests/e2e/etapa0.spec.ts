@@ -1545,6 +1545,18 @@ test('Estudio (Etapa 8): sube un logo desde el panel, lo ve en la vista previa y
   await editor.locator('#studio-delete').click();
   await expect(arts.locator('li')).toHaveCount(0);
   await expect(visual).not.toHaveAttribute('data-art', /./);
+  // Un cartel sin imagen: solo texto.
+  await op.getByTestId('op-studio-new-text').click();
+  await expect(editor).toBeVisible();
+  await op.getByTestId('op-studio-text').fill('2x1 hasta las 12');
+  await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await op.getByTestId('op-studio-project').click();
+  await expect(visual).toHaveAttribute('data-art', /^[a-z0-9]{8}$/);
+  await expect(visual.locator('.visual-label')).toContainText('Cartel');
+  await expect.poll(async () => Number(await visual.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await editor.locator('#studio-delete').click();
+  await expect(arts.locator('li')).toHaveCount(0);
+  await expect(visual).not.toHaveAttribute('data-art', /./);
   await op.getByTestId('op-visual-toggle').click();
   await expect(visual).toBeHidden();
   await screen.context().close();
