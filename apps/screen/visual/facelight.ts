@@ -6,7 +6,7 @@
 // Hacia dónde mira cada cara sale de su nombre (Frente, Derecha, Izquierda, Arriba, Atrás) o de
 // su orientación (vertical = de frente; horizontal = hacia arriba). La parte de cuentas es pura.
 
-import { boxShadow, cssMatrix3d, solidInUse, type CalibrationFace, type CalibrationSolid, type Quad, type Vec2 } from '@raster/shared';
+import { boxShadow, boxTunnel, cssMatrix3d, solidInUse, type BoxTunnel, type CalibrationFace, type CalibrationSolid, type Quad, type Vec2 } from '@raster/shared';
 import type { Levels } from './audio.ts';
 
 /** Tamaño del lienzo de cada cara, en celdas de LED (se agranda sin suavizar). */
@@ -125,6 +125,83 @@ export function drawShadows(px: Uint8ClampedArray, w: number, h: number, polys: 
   return lit;
 }
 
+/** Píxeles de la ventana por cada píxel del relieve (más fino que la sombra: son líneas). */
+const RELIEF_PX = 4;
+/** Cada cuánto (s) se pasa de "luz y sombra" a "hueco" y de vuelta. */
+export const RELIEF_CYCLE = 32;
+
+/** Cuánto se ve el hueco (0–1): media vuelta sí, media no, con un fundido de 1,5 s. */
+export function reliefStrength(t: number, cycle = RELIEF_CYCLE): number {
+  const half = cycle / 2;
+  const k = ((t % cycle) + cycle) % cycle;
+  if (k < half) return 0;
+  const fade = 1.5;
+  return Math.max(0, Math.min(1, (k - half) / fade, (cycle - k) / fade));
+}
+
+/** ¿El punto está dentro del polígono convexo? (sirve en cualquier sentido de giro). */
+function inside(poly: readonly Vec2[], x: number, y: number): boolean {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!, b = poly[(i + 1) % poly.length]!;
+    const c = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+    if (c === 0) continue;
+    if (sign === 0) sign = Math.sign(c);
+    else if (Math.sign(c) !== sign) return false;
+  }
+  return true;
+}
+
+/**
+ * Dibuja el túnel (marcos y aristas) en `px` (w × h, RGBA), solo dentro del frente de la caja.
+ * Los marcos cercanos son blancos y los hondos se van al azul y al magenta, más tenues. Devuelve
+ * cuántas celdas prendió.
+ */
+export function drawTunnel(px: Uint8ClampedArray, w: number, h: number, tun: BoxTunnel, alpha: number): number {
+  if (alpha <= 0) return 0;
+  const front = tun.front.map((p) => ({ x: p.x * w, y: p.y * h }));
+  let lit = 0;
+  const plot = (x: number, y: number, c: Rgb, a: number) => {
+    if (x < 0 || y < 0 || x >= w || y >= h || !inside(front, x + 0.5, y + 0.5)) return;
+    const i = (y * w + x) * 4;
+    if (px[i + 3]! >= a) return;
+    if (!px[i + 3]) lit++;
+    px[i] = c[0];
+    px[i + 1] = c[1];
+    px[i + 2] = c[2];
+    px[i + 3] = a;
+  };
+  const line = (a: Vec2, b: Vec2, c: Rgb, al: number) => {
+    let x0 = Math.floor(a.x * w), y0 = Math.floor(a.y * h);
+    const x1 = Math.floor(b.x * w), y1 = Math.floor(b.y * h);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (let n = 0; n < 4096; n++) {
+      plot(x0, y0, c, al);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) {
+        err += dy;
+        x0 += sx;
+      }
+      if (e2 <= dx) {
+        err += dx;
+        y0 += sy;
+      }
+    }
+  };
+  for (const [a, b] of tun.rays) line(a, b, BLUE, Math.round(150 * alpha));
+  for (const r of tun.rings) {
+    const k = r.depth;
+    const c: Rgb = k < 0.35 ? WHITE : k < 0.7 ? BLUE : MAGENTA;
+    const al = Math.round(255 * alpha * Math.pow(1 - k, 0.6));
+    if (al <= 0) continue;
+    for (let i = 0; i < r.pts.length; i++) line(r.pts[i]!, r.pts[(i + 1) % r.pts.length]!, c, al);
+  }
+  return lit;
+}
+
 /** Los lienzos de las caras, encima del negro de las caras (calib-masks). */
 export class FaceLights {
   private readonly host = document.createElement('div');
@@ -138,6 +215,10 @@ export class FaceLights {
   private readonly shadow = document.createElement('canvas');
   private readonly shctx: CanvasRenderingContext2D | null;
   private shimg: ImageData | null = null;
+  /** Relieve: el hueco que se hunde en el frente de cada objeto (encima de las caras). */
+  private readonly relief = document.createElement('canvas');
+  private readonly rctx: CanvasRenderingContext2D | null;
+  private rimg: ImageData | null = null;
 
   constructor() {
     this.host.className = 'face-lights';
@@ -147,7 +228,10 @@ export class FaceLights {
     this.shadow.className = 'face-shadow';
     this.shadow.dataset.testid = 'face-shadow';
     this.shctx = this.shadow.getContext('2d');
-    this.host.append(this.shadow);
+    this.relief.className = 'face-shadow face-relief';
+    this.relief.dataset.testid = 'face-relief';
+    this.rctx = this.relief.getContext('2d');
+    this.host.append(this.shadow, this.relief);
     document.body.append(this.host);
     this.small.width = LW;
     this.small.height = LH;
@@ -163,13 +247,19 @@ export class FaceLights {
   render(faces: readonly CalibrationFace[], quads: readonly Quad[], t: number, lv: Levels, solids: readonly CalibrationSolid[] = []): void {
     this.host.hidden = !faces.length;
     if (!faces.length) return;
-    this.renderShadows(faces, solids, lightDir(t));
+    const l = lightDir(t);
+    const live = solids.filter((s) => solidInUse(s, faces));
+    this.renderShadows(live, l);
+    // En la media vuelta del hueco, el frente de cada objeto se apaga y aparece el túnel.
+    const r = live.length ? reliefStrength(t) : 0;
+    const hollow = new Set(r > 0 ? live.map((s) => `${s.name} · Frente`) : []);
+    this.renderRelief(live, t, r);
     while (this.canvases.length < faces.length) {
       const canvas = document.createElement('canvas');
       canvas.width = LW * UP;
       canvas.height = LH * UP;
       canvas.className = 'face-light';
-      this.host.append(canvas);
+      this.host.insertBefore(canvas, this.relief);
       const ctx = canvas.getContext('2d');
       if (ctx) ctx.imageSmoothingEnabled = false;
       this.canvases.push({ canvas, ctx });
@@ -178,7 +268,6 @@ export class FaceLights {
     const key = JSON.stringify(quads);
     const moved = key !== this.key;
     this.key = key;
-    const l = lightDir(t);
     faces.forEach((f, i) => {
       const c = this.canvases[i]!;
       if (moved) {
@@ -186,7 +275,8 @@ export class FaceLights {
         if (m) c.canvas.style.transform = m;
       }
       if (!c.ctx || !this.sctx || !this.img) return;
-      drawFace(this.img.data, faceShade(faceNormal(f), l), t, lv, i * 1.7);
+      const shade = faceShade(faceNormal(f), l) * (hollow.has(f.name) ? 1 - r : 1);
+      drawFace(this.img.data, shade, t, lv, i * 1.7);
       this.sctx.putImageData(this.img, 0, 0);
       c.ctx.clearRect(0, 0, LW * UP, LH * UP);
       c.ctx.drawImage(this.small, 0, 0, LW * UP, LH * UP);
@@ -194,7 +284,7 @@ export class FaceLights {
   }
 
   /** La sombra de cada objeto 3D en la pared, con la misma luz que ilumina sus caras. */
-  private renderShadows(faces: readonly CalibrationFace[], solids: readonly CalibrationSolid[], l: ReturnType<typeof lightDir>): void {
+  private renderShadows(solids: readonly CalibrationSolid[], l: ReturnType<typeof lightDir>): void {
     const w = Math.max(1, Math.ceil(innerWidth / SHADOW_PX));
     const h = Math.max(1, Math.ceil(innerHeight / SHADOW_PX));
     if (this.shadow.width !== w || this.shadow.height !== h || !this.shimg) {
@@ -203,9 +293,30 @@ export class FaceLights {
       this.shimg = this.shctx?.createImageData(w, h) ?? null;
     }
     if (!this.shctx || !this.shimg) return;
-    const polys = solids.filter((s) => solidInUse(s, faces)).map((s) => boxShadow(s, l)).filter((p): p is Vec2[] => !!p);
+    const polys = solids.map((s) => boxShadow(s, l)).filter((p): p is Vec2[] => !!p);
     const n = drawShadows(this.shimg.data, w, h, polys, shadowStrength(l.z));
     this.shadow.dataset.cells = String(n);
     this.shctx.putImageData(this.shimg, 0, 0);
+  }
+
+  /** El túnel de cada objeto, con fundido de entrada y salida (`r`). */
+  private renderRelief(solids: readonly CalibrationSolid[], t: number, r: number): void {
+    const w = Math.max(1, Math.ceil(innerWidth / RELIEF_PX));
+    const h = Math.max(1, Math.ceil(innerHeight / RELIEF_PX));
+    if (this.relief.width !== w || this.relief.height !== h || !this.rimg) {
+      this.relief.width = w;
+      this.relief.height = h;
+      this.rimg = this.rctx?.createImageData(w, h) ?? null;
+    }
+    if (!this.rctx || !this.rimg) return;
+    this.rimg.data.fill(0);
+    let n = 0;
+    if (r > 0)
+      for (const s of solids) {
+        const tun = boxTunnel(s, t);
+        if (tun) n += drawTunnel(this.rimg.data, w, h, tun, r);
+      }
+    this.relief.dataset.cells = String(n);
+    this.rctx.putImageData(this.rimg, 0, 0);
   }
 }

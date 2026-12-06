@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Agc, bandEnergy, BeatDetector, demoLevels, spectrumEdges, SPECTRUM_BANDS, type Levels } from './audio.ts';
-import { drawFace, drawShadows, faceNormal, faceShade, LH, lightDir, LW, shadowStrength } from './facelight.ts';
+import { drawFace, drawShadows, drawTunnel, faceNormal, faceShade, LH, lightDir, LW, reliefStrength, shadowStrength } from './facelight.ts';
 import { FH, FW, litCells, newSceneState, SCENES } from './scenes.ts';
 
 describe('RASTER VISUAL: escuchar', () => {
@@ -148,5 +148,30 @@ describe('Etapa 7: sombra del objeto en la pared', () => {
     expect(shadowStrength(0.27)).toBeCloseTo(0.5, 5);
     expect(shadowStrength(0)).toBe(0);
     expect(shadowStrength(-0.6)).toBe(0);
+  });
+});
+
+describe('Etapa 7: relieve (túnel en el frente)', () => {
+  it('se alterna con la luz: media vuelta sí y media no, con fundido', () => {
+    expect(reliefStrength(5)).toBe(0);
+    expect(reliefStrength(16.75)).toBeCloseTo(0.5, 5);
+    expect(reliefStrength(24)).toBe(1);
+    expect(reliefStrength(31.25)).toBeCloseTo(0.5, 5);
+    expect(reliefStrength(32 + 5)).toBe(0);
+  });
+
+  it('dibuja los marcos solo dentro del frente', () => {
+    const w = 80, h = 60;
+    const px = new Uint8ClampedArray(w * h * 4);
+    const front = [{ x: 0.25, y: 0.25 }, { x: 0.75, y: 0.25 }, { x: 0.75, y: 0.75 }, { x: 0.25, y: 0.75 }];
+    const ring = (k: number) => [{ x: 0.1 + k, y: 0.1 + k }, { x: 0.9 - k, y: 0.1 + k }, { x: 0.9 - k, y: 0.9 - k }, { x: 0.1 + k, y: 0.9 - k }];
+    const tun = { front, rings: [{ pts: ring(0.2), depth: 0.1 }, { pts: ring(0), depth: 0.2 }], rays: [] };
+    const n = drawTunnel(px, w, h, tun, 1);
+    expect(n).toBeGreaterThan(50);
+    // El marco grande (0,1–0,9) queda fuera del frente: nada en la orilla de la ventana.
+    expect(px[(Math.floor(0.1 * h) * w + Math.floor(0.5 * w)) * 4 + 3]).toBe(0);
+    // El marco de 0,3–0,7 sí se ve.
+    expect(px[(Math.floor(0.3 * h) * w + Math.floor(0.5 * w)) * 4 + 3]).toBeGreaterThan(200);
+    expect(drawTunnel(new Uint8ClampedArray(w * h * 4), w, h, tun, 0)).toBe(0);
   });
 });

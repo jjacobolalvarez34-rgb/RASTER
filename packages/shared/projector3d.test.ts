@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxModel, boxShadow, coplanar, defaultBoxMarks, faceVisible, cameraAt, project, solidInUse, solveBox, solveProjection, type PointPair, type Projection, type Vec3 } from './projector3d.ts';
+import { boxModel, boxShadow, boxTunnel, coplanar, defaultBoxMarks, faceVisible, cameraAt, project, solidInUse, solveBox, solveProjection, type PointPair, type Projection, type Vec3 } from './projector3d.ts';
 
 /** Un proyector de verdad (para las pruebas): parado en `eye`, mirando a `target`. */
 function camera(eye: Vec3, target: Vec3, f = 1.4): Projection {
@@ -158,5 +158,33 @@ describe('sombra de la caja en la pared (Etapa 7, D-048)', () => {
   it('un objeto sin caras ya no se usa', () => {
     expect(solidInUse({ name: 'Caja' }, [{ name: 'Caja · Frente' }])).toBe(true);
     expect(solidInUse({ name: 'Caja' }, [{ name: 'Caja 2 · Frente' }, { name: 'Cara 1' }])).toBe(false);
+  });
+});
+
+describe('relieve: túnel en el frente de la caja (Etapa 7)', () => {
+  const solid = { w: 60, h: 40, d: 30, P: truth };
+
+  it('los marcos van del frente al fondo y avanzan hacia adentro con el tiempo', () => {
+    const a = boxTunnel(solid, 0)!;
+    expect(a.front).toHaveLength(4);
+    expect(a.rings).toHaveLength(7);
+    expect(a.rays).toHaveLength(4);
+    expect(a.rings[0]!.depth).toBe(0);
+    for (let i = 1; i < a.rings.length; i++) expect(a.rings[i]!.depth).toBeGreaterThan(a.rings[i - 1]!.depth);
+    // El primer marco está en el frente (z = 0), un poco hacia adentro de las esquinas.
+    const m = 40 * 0.08;
+    const tl = project(truth, { x: m, y: 40 - m, z: 0 })!;
+    expect(a.rings[0]!.pts[0]!.x).toBeCloseTo(tl.x, 9);
+    expect(a.rings[0]!.pts[0]!.y).toBeCloseTo(tl.y, 9);
+    // Un rato después, el mismo marco está más hondo.
+    const b = boxTunnel(solid, 1)!;
+    expect(b.rings[0]!.depth).toBeGreaterThan(0);
+    expect(b.rings[0]!.depth).toBeLessThan(1 / 7);
+  });
+
+  it('sin frente a la vista no hay túnel', () => {
+    // Proyector detrás de la caja: el frente le da la espalda.
+    const P = cameraAt({ x: 30, y: 60, z: -260 }, { x: 30, y: 20, z: -15 });
+    expect(boxTunnel({ ...solid, P }, 0)).toBeNull();
   });
 });

@@ -373,3 +373,48 @@ export function boxShadow(solid: { w: number; h: number; d: number; P: Projectio
   }
   return out;
 }
+
+// ─── Relieve: un hueco que se hunde en el frente (Etapa 7, D-048) ───────────
+
+export interface BoxTunnel {
+  /** El frente de la caja en la imagen (para recortar lo que se dibuja). */
+  front: Vec2[];
+  /** Los marcos del túnel, del más cercano al más hondo, con su hondura (0 = en el frente, 1 = el fondo). */
+  rings: { pts: Vec2[]; depth: number }[];
+  /** Las 4 aristas que van de las esquinas del hueco al fondo. */
+  rays: [Vec2, Vec2][];
+}
+
+/**
+ * Ilusión de relieve: el frente de la caja se abre en un túnel que se hunde (más hondo que la caja
+ * real, `deep` veces el fondo). Los marcos avanzan hacia adentro con el tiempo. Se dibuja con la
+ * matriz del proyector, así se ve bien desde cerca de él. null si el frente no se ve.
+ */
+export function boxTunnel(solid: { w: number; h: number; d: number; P: Projection }, t: number, opts: { rings?: number; speed?: number; deep?: number; margin?: number } = {}): BoxTunnel | null {
+  const { w, h, d, P } = solid;
+  const { rings = 7, speed = 0.35, deep = 3, margin = 0.08 } = opts;
+  const model = boxModel(w, h, d);
+  const frontFace = model.faces[0]!;
+  if (!faceVisible(P, frontFace)) return null;
+  const front = frontFace.corners.map((c) => project(P, c)!);
+  const m = Math.min(w, h) * margin;
+  const D = d * deep;
+  const rect = (z: number): Vec2[] | null => {
+    const out: Vec2[] = [];
+    for (const [x, y] of [[m, h - m], [w - m, h - m], [w - m, m], [m, m]] as const) {
+      if (P[8]! * x + P[9]! * y + P[10]! * z + P[11]! <= 1e-9) return null;
+      out.push(project(P, { x, y, z })!);
+    }
+    return out;
+  };
+  const phase = (((t * speed) % 1) + 1) % 1;
+  const out: BoxTunnel['rings'] = [];
+  for (let i = 0; i < rings; i++) {
+    const depth = (i + phase) / rings;
+    const pts = rect(-D * depth);
+    if (pts) out.push({ pts, depth });
+  }
+  const mouth = rect(0), back = rect(-D);
+  if (!mouth || !back) return null;
+  return { front, rings: out, rays: mouth.map((p, i) => [p, back[i]!] as [Vec2, Vec2]) };
+}

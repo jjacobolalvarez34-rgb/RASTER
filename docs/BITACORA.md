@@ -2177,3 +2177,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: con una caja real calibrada con D, prender las visuales (I) y mirar desde donde está el público si la sombra parece de verdad sobre la pared.
 - Etapa 7, lo que falta: relieve (ilusión de profundidad para un punto de vista) y objetos con más formas que una caja. Después, Etapa 8 (Estudio).
+
+## 2026-12-06 — Etapa 7: relieve (túnel que se hunde en el frente de la caja)
+**Etapa:** 7 (mapping 3D), trabajo de corrido
+**Qué se hizo:**
+- Con RASTER VISUAL prendido y un objeto del asistente, cada 32 s la pantalla alterna: 16 s de "luz que gira y sombra en la pared" y 16 s de **hueco**: el frente de la caja se apaga y se abre en un túnel de marcos que avanzan hacia adentro (blancos cerca, azules y magenta al fondo), con fundido de 1,5 s entre uno y otro.
+- La cuenta es `boxTunnel` (`packages/shared/projector3d.ts`): marcos a distintas honduras (hasta 3 veces el fondo de la caja) proyectados con la matriz del proyector. El dibujo es `drawTunnel` en `apps/screen/visual/facelight.ts`, en un lienzo `.face-relief` recortado al frente.
+- 2 pruebas nuevas en `projector3d.test.ts` y 2 en `visual.test.ts`.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 310 en verde. `pnpm lint` limpio. e2e "Objeto 3D (Etapa 7)" y "RASTER VISUAL": 2 de 2.
+- Capturas: `.tmp/o3d-hueco-1.png` y `.tmp/o3d-hueco-2.png` (se lee como caja abierta y honda).
+**Problemas o cosas raras:**
+- La ilusión está calculada desde el proyector: se ve mejor si el público mira desde cerca de donde está el proyector. Para otro punto de vista hará falta saber dónde está el público (se deja para cuando se pruebe en un lugar real).
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue D-048).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: con una caja real calibrada (C, D, Enter), prender las visuales (I), esperar el hueco y mirar desde distintos lugares si se cree.
+- Etapa 7, lo que falta: objetos con más formas que una caja (cilindro, varias cajas juntas) y la prueba de cierre (objeto real con 5 caras y error menor a 1 cm, la hace el dueño). Después, Etapa 8 (Estudio).
