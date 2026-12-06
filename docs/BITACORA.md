@@ -2391,3 +2391,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: escanear su pared real (marcas, foto, revisar, agregar) y guardar las fotos donde se equivoque.
 - Etapa 9: generar un nivel de RISCO desde lo agregado (ya existe el generador desde el mapa del espacio) y medir con 20 fotos reales (paso 5, necesita las fotos del dueño). El escaneo inteligente (paso 4) es función Pro y necesita modelos.
+
+## 2026-12-06 — Etapa 9: de la pared escaneada a un nivel de RISCO
+**Etapa:** 9 (escaneo con cámara), trabajo de corrido. El dueño pidió "lo cortico" y después exportar todo.
+**Qué se hizo:**
+- Prueba nueva que recorre la cadena entera: foto enderezada (sintética, girada 6°) con tres repisas y un cuadro → lo que encuentra el escaneo → se agrega al montaje igual que el botón del panel → mapa del espacio → RISCO arma la subida desde la pared, y cada sala se puede subir hasta arriba, con bandera al final.
+- El panel, después de "Agregar al montaje", ahora dice que RISCO (en Juegos invitados) ya arma su subida con eso.
+- La prueba de Estela "el fácil aguanta menos que el normal" simula 12 partidas y en este equipo tarda unos 7 s; pasaba el límite por defecto de 5 s. Se le dio un límite propio de 60 s, como las otras simulaciones largas; lo que comprueba no cambió.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 369 en verde. `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Ninguno nuevo. Sigue faltando una pared real.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Exportar la versión 0.4.0 (instalador y portable de Windows, APK) — en esta misma sesión.
+- Pendiente del dueño: la prueba de cierre de la Etapa 9 en una pared que RASTER nunca vio: marcas, foto, revisar, agregar, abrir RISCO; cronometrar (meta: menos de 2 minutos, a lo sumo 30 s corrigiendo).

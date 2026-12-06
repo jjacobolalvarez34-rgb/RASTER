@@ -138,7 +138,7 @@ describe('bots', () => {
     expect(avg).toBeGreaterThan(12);
   });
 
-  it('el fácil aguanta menos que el normal (en promedio)', () => {
+  it('el fácil aguanta menos que el normal (en promedio)', { timeout: 60_000 }, () => {
     const avg = (skill: BotSkill) => {
       let total = 0;
       for (let seed = 1; seed <= 6; seed++) total += Math.min(...survive(['a', 'b', 'c', 'd'], seed, skill, 60).values());

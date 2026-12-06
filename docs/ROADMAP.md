@@ -199,6 +199,7 @@ Puede adelantarse si el negocio lo pide (por ejemplo, marcas que quieren su logo
    - [hecho 2026-12-06] Paso 2 (D-052): con la foto enderezada, el celular encuentra repisas, cuadros, globos y otras cosas (sin OpenCV), aunque la foto salga un poco girada. Pendiente del usuario: probar con su pared real; las fotos donde se equivoque sirven para el paso 5.
 3. Corrección humana desde el celular (unos 30 s): cambiar la clase, borrar, trazar lo que faltó.
    - [hecho 2026-12-06] Paso 3: lo encontrado se ve numerado sobre la foto y en una lista; se cambia qué es o se quita, y "Agregar al montaje" lo suma a los objetos. Lo que faltó se traza en la pantalla (Calibrar), como siempre.
+   - [hecho 2026-12-06] De la foto al nivel: lo agregado desde el escaneo entra al mapa del espacio y RISCO arma su subida con eso (repisas = plataformas, cuadros = cristales); una prueba recorre la cadena entera con una foto sintética y revisa que cada sala se pueda subir. Pendiente del usuario: la prueba de cierre con una pared real, cronometrada.
 4. Escaneo inteligente (SAM 2 y Depth Anything V2 Small), como función Pro (D-037).
 5. Medir la detección con **20 fotos de paredes reales** etiquetadas a mano.
 

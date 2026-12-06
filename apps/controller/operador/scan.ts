@@ -138,7 +138,7 @@ export function setupScan(socket: Socket<ServerToClientEvents, ClientToServerEve
       return { id: `e${k}`, name: `${OBJECT_CLASS_NAME[f.clase]} ${n}`, role: f.role, shape: f.shape, points: f.points.map((p) => ({ x: Math.round(p.x * 10000) / 10000, y: Math.round(p.y * 10000) / 10000 })), clase: f.clase };
     });
     socket.emit('calibration:objects', [...calib.objects, ...added]);
-    say(added.length < findings.length ? `Agregué ${added.length}: el montaje llegó a ${MAX_OBJECTS} objetos.` : `Agregué ${added.length} al montaje. Los ves y ajustas en Calibrar.`);
+    say(added.length < findings.length ? `Agregué ${added.length}: el montaje llegó a ${MAX_OBJECTS} objetos.` : `Agregué ${added.length} al montaje. Los ves y ajustas en Calibrar, y RISCO (en Juegos invitados) ya arma su subida con ellos.`);
     findings = [];
     drawResult();
     renderFound();
