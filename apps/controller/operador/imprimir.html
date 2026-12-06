@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>RASTER — Para imprimir</title>
+</head>
+<body>
+  <!-- Barra de pantalla (no sale en el papel) -->
+  <header class="bar" data-testid="print-bar">
+    <p class="bar-title"><b>RASTER</b> · Para imprimir</p>
+    <label>Hojas de tarjetas
+      <select id="sheets"><option value="1">1 (6 mesas)</option><option value="2" selected>2 (12 mesas)</option><option value="3">3 (18 mesas)</option><option value="4">4 (24 mesas)</option></select>
+    </label>
+    <label><input type="checkbox" id="with-guide" checked> Guía del personal</label>
+    <button type="button" id="print">Imprimir</button>
+    <p class="bar-note" id="net-note">Buscando la dirección de la red…</p>
+  </header>
+  <main id="pages"></main>
+  <script type="module" src="./imprimir.ts"></script>
+</body>
+</html>

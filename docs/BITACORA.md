@@ -1959,3 +1959,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Visuales sin QR encima (ver DISENO).
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Siguiente del plan: Etapa 5 (piloto en un bar, casi todo del dueño) y Etapa 6 (versión web).
+
+## 2026-12-05 — Etapa 5 (parte de Claude): tarjetas con QR para las mesas y guía del personal, para imprimir
+**Etapa:** 5 (piloto en un bar)
+**Qué se hizo:**
+- `apps/controller/operador/imprimir.html` (+ `.ts`, `.css`): 6 tarjetas por hoja A4 ("Escanea y juega", QR, 3 pasos, dirección) y la guía rápida del personal (antes de abrir con casillas, durante la noche, si algo falla). Se elige cuántas hojas y si va la guía; botón Imprimir.
+- Panel del operador: sección "Para imprimir" con "Abrir para imprimir".
+- Servidor: `/red` (direcciones de la red local, puerto y ruta del control).
+- e2e nueva "para imprimir (Etapa 5)" (escrita; falta correrla, ver abajo). D-043. ROADMAP, PENDIENTES y PRUEBAS al día.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio; `pnpm test` 273 en verde; `pnpm build` deja `c/operador/imprimir.html`.
+- La página en un navegador (con la red simulada): tarjetas y guía bien, sin errores (`.tmp/print-cards.png`, `.tmp/print-guide.png`, `.tmp/imprimir.pdf`).
+**Problemas o cosas raras:**
+- El dueño tiene RASTER instalado y abierto en este computador (`D:\RASTER\RASTER.exe`, ocupa el puerto 3001). Las capturas de las visuales de antes se conectaron a ese RASTER (las prendieron unos segundos y las dejaron apagadas). Mientras esté abierto no se levanta el servidor de desarrollo ni se corre la e2e; la página para imprimir se probó simulando `/red`.
+**Decisiones tomadas:**
+- D-043 (tarjetas sin código de sala; papel blanco).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con RASTER cerrado: correr las e2e "para imprimir" y "RASTER VISUAL", y las 6 de tiempo.
+- La página para imprimir no está en la 0.3.1 ya compilada: entra en la próxima versión.

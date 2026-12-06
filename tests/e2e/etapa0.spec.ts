@@ -1386,3 +1386,18 @@ test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla V la
   await screen.context().close();
   await op.context().close();
 });
+
+test('para imprimir (Etapa 5): tarjetas con QR al control sin código de sala y guía del personal', async ({ browser }) => {
+  const ctx = await newCtx(browser);
+  const page = await ctx.newPage();
+  const op = await openOperator(browser, operatorKey());
+  const [print] = await Promise.all([op.context().waitForEvent('page'), op.getByTestId('op-print').click()]);
+  await print.waitForLoadState();
+  await expect(print.locator('#pages')).toHaveAttribute('data-url', /^http:\/\/[\d.]+:\d+\/(c\/)?$/);
+  await expect(print.locator('.card')).toHaveCount(12);
+  await expect(print.locator('.guide')).toHaveCount(1);
+  await print.locator('#sheets').selectOption('1');
+  await expect(print.locator('.card')).toHaveCount(6);
+  await ctx.close();
+  await op.context().close();
+});

@@ -121,6 +121,7 @@ La lógica está en `packages/shared/spacemap.ts`; el montaje guarda `clase`, `o
 **Objetivo:** una noche real en un bar.
 
 - Lista de montaje (ver `docs/PRUEBAS.md`).
+- [hecho 2026-12-05] **Para imprimir** (panel del operador, "Abrir para imprimir"): tarjetas con QR para las mesas (6 por hoja A4) y guía rápida del personal con la lista de montaje (`apps/controller/operador/imprimir.html`).
 - Grabar video para el portafolio y anotar todo lo que falló.
 
 **Prueba de cierre:** el bar quiere repetir.

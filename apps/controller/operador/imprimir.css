@@ -1,0 +1,206 @@
+/* Para imprimir (Etapa 5): A4, papel blanco y tinta negra (no se gasta un cartucho en fondos
+   negros); el rojo RASTER solo en acentos. Fuentes y colores de docs/marca/tokens.css. */
+@import '../../../docs/marca/tokens.css';
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #3a3a3e;
+  color: var(--raster-black);
+  font: 400 12pt var(--raster-font-mono);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 20px;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font-size: 14px;
+}
+
+.bar-title {
+  margin: 0;
+  font-family: var(--raster-font-display);
+}
+
+.bar select,
+.bar button {
+  min-height: 44px;
+  margin-left: 6px;
+  padding: 0 14px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 600 14px var(--raster-font-mono);
+}
+
+.bar input {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: var(--raster-red);
+}
+
+.bar button {
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  color: var(--raster-black);
+  font-weight: 700;
+}
+
+.bar-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--raster-gray);
+}
+
+.bar-note.bad {
+  color: var(--raster-amber);
+}
+
+.page {
+  width: 210mm;
+  height: 297mm;
+  margin: 16px auto;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* 6 tarjetas por hoja (2 × 3), con líneas finas para cortar. */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7mm 8mm;
+  border: 0.2mm dashed #b5b5b5;
+  text-align: center;
+}
+
+.card-brand {
+  margin: 0;
+  color: var(--raster-red);
+  font: 900 13pt var(--raster-font-display);
+  letter-spacing: 0.04em;
+}
+
+.card-title {
+  margin: 1mm 0 3mm;
+  font: 900 17pt var(--raster-font-display);
+}
+
+.card-qr svg {
+  display: block;
+  width: 38mm;
+  height: 38mm;
+}
+
+.card-steps {
+  margin: 3mm 0 2mm;
+  padding-left: 5mm;
+  font-size: 8.5pt;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.card-url,
+.card-foot {
+  margin: 0;
+  font-size: 8pt;
+}
+
+.card-foot {
+  margin-top: 1.5mm;
+  color: #555;
+}
+
+/* Guía del personal (una hoja). */
+.guide {
+  padding: 16mm 16mm 12mm;
+  font-size: 10.5pt;
+  line-height: 1.45;
+}
+
+.guide-head h2 {
+  margin: 1mm 0 6mm;
+  font: 900 20pt var(--raster-font-display);
+}
+
+.guide-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10mm;
+}
+
+.guide h3 {
+  margin: 0 0 2mm;
+  padding-bottom: 1mm;
+  border-bottom: 0.6mm solid var(--raster-red);
+  font: 700 12pt var(--raster-font-display);
+}
+
+.guide ul {
+  margin: 0 0 6mm;
+  padding-left: 5mm;
+}
+
+.guide li {
+  margin-bottom: 1.5mm;
+}
+
+.guide .check {
+  padding-left: 0;
+  list-style: none;
+}
+
+.guide .check li::before {
+  content: '';
+  display: inline-block;
+  width: 3.2mm;
+  height: 3.2mm;
+  margin-right: 2.5mm;
+  border: 0.35mm solid var(--raster-black);
+  vertical-align: -0.4mm;
+}
+
+.guide-foot {
+  margin-top: 4mm;
+  padding: 3mm 4mm;
+  border: 0.35mm solid var(--raster-black);
+  font-weight: 700;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .bar {
+    display: none;
+  }
+
+  .page {
+    margin: 0;
+    break-after: page;
+  }
+}

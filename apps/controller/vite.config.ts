@@ -14,6 +14,7 @@ export default defineConfig(({ command }) => ({
       input: {
         control: resolve(import.meta.dirname, 'index.html'),
         operador: resolve(import.meta.dirname, 'operador/index.html'),
+        imprimir: resolve(import.meta.dirname, 'operador/imprimir.html'),
       },
     },
   },

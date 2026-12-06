@@ -65,9 +65,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] Probar el micrófono en el aparato real (computador y Android).
 - [Dueño] Prueba de cierre: poner música y que se note el ritmo en la pared sin tocar nada.
 
-## Etapa 5 — Piloto en un bar (no empezada)
+## Etapa 5 — Piloto en un bar
 - [Dueño] [Equipo] Conseguir el bar, montar, una noche real.
-- [Claude] Lista de montaje imprimible, QR para las mesas, guía rápida para el personal del bar.
+- [x] Lista de montaje imprimible, QR para las mesas, guía rápida para el personal del bar (2026-12-05: panel del operador, "Para imprimir"). Falta correr su e2e con el computador libre.
+- [Dueño] Imprimir una hoja y probar: escanear una tarjeta con un celular, escribir el código de la pared y entrar.
 - [Dueño] Grabar video para el portafolio y anotar qué falló.
 
 ## Etapa 6 — App RASTER ONE (en curso)

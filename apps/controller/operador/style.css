@@ -1005,3 +1005,7 @@ body.grid-bg {
   margin-top: 12px;
 }
 
+
+a.btn {
+  text-decoration: none;
+}

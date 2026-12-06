@@ -41,5 +41,6 @@ Si el celular no abre la página:
 - [ ] Router o celular para hotspot (no depender del wifi del bar)
 - [ ] Soporte o trípode para el proyector
 - [ ] Calibración hecha y guardada antes de abrir
-- [ ] QR impreso en las mesas como respaldo
+- [ ] QR impreso en las mesas como respaldo (panel del operador > Para imprimir; imprimir de nuevo si el computador cambia de red)
+- [ ] Guía rápida del personal impresa (misma página)
 - [ ] Celular para grabar

@@ -93,7 +93,13 @@ const startedAt = Date.now();
 const httpServer = createServer((req, res) => {
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
-  if (PROD && req.url !== '/salud' && serveStatic(mounts, req, res)) return;
+  if (PROD && req.url !== '/salud' && req.url !== '/red' && serveStatic(mounts, req, res)) return;
+  // /red: dirección del control en la red local, para las tarjetas de las mesas (operador/imprimir.html).
+  if (req.url === '/red') {
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+    res.end(JSON.stringify({ lanAddresses: getLanAddresses(), controllerPort, controllerPath }));
+    return;
+  }
   // /salud: memoria y conexiones, para la prueba larga (pnpm test:soak) y para revisar en un bar.
   if (req.url === '/salud') {
     const mem = process.memoryUsage();
