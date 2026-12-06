@@ -11,6 +11,7 @@ export * from './projector3d.ts';
 export * from './lottie.ts';
 export * from './studio.ts';
 export * from './scan.ts';
+export * from './wall-vision.ts';
 export * from './studio-render.ts';
 export * from './wall-preview.ts';
 export * from './pixelfont.ts';

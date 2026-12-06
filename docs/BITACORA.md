@@ -2370,3 +2370,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: con el proyector, "Mostrar marcas" y tomar la foto con su celular, de frente y un poco de lado. Si alguna foto falla, guardarla para usarla en las pruebas.
 - Etapa 9, paso 2: visión clásica sobre la foto enderezada (bordes, repisas, cuadros) y pasarlo al mapa del espacio.
+
+## 2026-12-06 — Etapa 9, pasos 2 y 3: encontrar lo que hay en la pared y corregirlo desde el celular
+**Etapa:** 9 (escaneo con cámara), trabajo de corrido
+**Qué se hizo:**
+- Después de la foto, el panel busca en la foto enderezada lo que no es pared y lo clasifica: repisa, cuadro, globo u otro (D-052, sin OpenCV). Mide cada cosa en su propia inclinación, así una foto un poco girada no confunde un cuadro con un globo (la primera versión sí lo hacía; lo mostró la e2e).
+- Lo encontrado se ve numerado sobre la foto, con colores de la marca, y en una lista: se cambia qué es cada cosa o se quita ("seguro" o "revisar" según qué tan clara es la forma). "Agregar al montaje" lo suma a los objetos trazados.
+- La pantalla de marcas ya no muestra texto: salía en la foto y se tomaba por un objeto.
+- El dueño preguntó a mitad de la tarea qué es Laravel: se le explicó (framework de PHP) y por qué RASTER no lo usa.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 368 en verde (5 nuevas: pared vacía con luz despareja, repisa + cuadro + globo, repisa y cuadro girados, marcas y negro ignorados, sombra suave ignorada). `pnpm lint` limpio.
+- e2e "escaneo (Etapa 9)": en un montaje de prueba, marcas, foto sin marcas (mensaje), foto con un cuadro y una repisa, encuentra las 2 con su clase, las agrega al montaje y borra el montaje de prueba. En verde.
+- Captura: `.tmp/escaneo-encontrado.png`.
+**Problemas o cosas raras:**
+- Las corridas fallidas de la e2e dejaron 4 montajes de prueba (m2 a m5) y el modo calibrar a medias; se borraron y el activo volvió a "Montaje 1" (el único que había, sin objetos). La prueba ahora abre el editor solo si está cerrado.
+- Todo probado con fotos sintéticas; falta una pared real.
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- D-052: visión clásica propia en el celular; nada entra al montaje sin que el operador lo vea.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: escanear su pared real (marcas, foto, revisar, agregar) y guardar las fotos donde se equivoque.
+- Etapa 9: generar un nivel de RISCO desde lo agregado (ya existe el generador desde el mapa del espacio) y medir con 20 fotos reales (paso 5, necesita las fotos del dueño). El escaneo inteligente (paso 4) es función Pro y necesita modelos.

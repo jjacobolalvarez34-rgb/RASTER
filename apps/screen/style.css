@@ -2894,15 +2894,3 @@ p.ce-field {
   transform: translate(-50%, -50%);
   background: var(--raster-green);
 }
-
-.scan-note {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 60vw;
-  margin: 0;
-  transform: translate(-50%, -50%);
-  color: var(--raster-white);
-  font: 600 clamp(14px, 2.2vw, 28px) / 1.4 var(--raster-font-mono);
-  text-align: center;
-}

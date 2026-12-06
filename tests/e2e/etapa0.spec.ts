@@ -1598,12 +1598,19 @@ test('Estudio (Etapa 8): sube un logo, un video y una animación desde el panel,
   await op.context().close();
 });
 
-test('escaneo (Etapa 9): la pantalla muestra las marcas, el panel encuentra la pared en la foto', async ({ browser }) => {
-  test.setTimeout(90_000);
+test('escaneo (Etapa 9): marcas, foto, lo que hay en la pared y agregarlo al montaje', async ({ browser }) => {
+  test.setTimeout(150_000);
   const { page: screen } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   const scan = op.getByTestId('op-scan');
   await expect(scan).toBeVisible({ timeout: 15_000 });
+  // Un montaje de prueba, vacío, para no tocar la calibración de verdad.
+  const montaje = op.getByTestId('op-calib-montaje');
+  await expect(montaje.locator('option')).not.toHaveCount(0);
+  const first = await montaje.inputValue();
+  await op.locator('#montaje-new').click();
+  await expect.poll(() => montaje.inputValue()).not.toBe(first);
+  const nuevo = await montaje.inputValue();
   await op.getByTestId('op-scan-markers').click();
   const markers = screen.getByTestId('scan-markers');
   await expect(markers).toBeVisible();
@@ -1630,8 +1637,13 @@ test('escaneo (Etapa 9): la pantalla muestra las marcas, el panel encuentra la p
     c.width = 1200;
     c.height = 900;
     const x = c.getContext('2d')!;
+    // La pared, con un cuadro oscuro y una repisa de madera.
     x.fillStyle = '#5a5248';
     x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#1e1a2a';
+    x.fillRect(420, 300, 220, 150);
+    x.fillStyle = '#8a5a30';
+    x.fillRect(260, 560, 460, 20);
     x.globalCompositeOperation = 'lighter';
     x.setTransform(0.5, 0.06, -0.04, 0.55, 140, 120);
     x.drawImage(img, 0, 0);
@@ -1645,6 +1657,29 @@ test('escaneo (Etapa 9): la pantalla muestra las marcas, el panel encuentra la p
   // Con la foto lista, las marcas se apagan solas.
   await expect(markers).toBeHidden();
   await expect(op.getByTestId('op-scan-markers')).toHaveAttribute('aria-pressed', 'false');
+  // Lo que encontró: el cuadro y la repisa. Se corrige uno y se agregan al montaje.
+  const found = op.getByTestId('op-scan-found').locator('li');
+  await expect(found).toHaveCount(2);
+  const clases = await found.locator('select').evaluateAll((sel) => (sel as HTMLSelectElement[]).map((x) => x.value).sort());
+  expect(clases).toEqual(['cuadro', 'repisa']);
+  await op.getByTestId('op-scan-add').click();
+  await expect(op.locator('#scan-msg')).toContainText('Agregué 2 al montaje');
+  const objs = op.getByTestId('op-calib-objects').locator('li.calib-object');
+  await expect(objs).toHaveCount(2);
+  await expect(op.getByTestId('op-calib-objects')).toContainText('Repisa 1');
+  await expect(op.getByTestId('op-calib-objects')).toContainText('Cuadro 1');
+  // Dejar todo como estaba: volver al montaje de antes y borrar el de prueba (desde la pantalla).
+  const overlay = screen.locator('.calib-overlay');
+  if (!(await overlay.isVisible())) await op.getByTestId('op-calib-edit').click();
+  await expect(overlay).toBeVisible();
+  await montaje.selectOption(first);
+  await expect(screen.getByTestId('calib-montaje')).toHaveValue(first);
+  await screen.getByTestId('calib-montaje').selectOption(nuevo);
+  await screen.locator('.ce-layers [data-act="m-del"]').click();
+  await screen.getByRole('button', { name: '¿Seguro?' }).click();
+  await expect(montaje).toHaveValue(first);
+  await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
   await screen.context().close();
   await op.context().close();
 });

@@ -112,6 +112,11 @@
       </div>
       <p class="help studio-msg" id="scan-msg" role="status" aria-live="polite"></p>
       <canvas class="studio-preview" id="scan-result" data-testid="op-scan-result" hidden aria-label="Tu pared vista desde el proyector"></canvas>
+      <div class="scan-found" id="scan-found-block" hidden>
+        <p class="help">Esto encontró en tu pared. Cambia qué es cada cosa o quítala; después se ajusta en Calibrar.</p>
+        <ul class="calib-objects" id="scan-found" data-testid="op-scan-found"></ul>
+        <button type="button" class="btn btn-primary" id="scan-add" data-testid="op-scan-add">Agregar al montaje</button>
+      </div>
     </section>
 
     <section class="block visual-block" id="visual-block" data-testid="op-visual">
