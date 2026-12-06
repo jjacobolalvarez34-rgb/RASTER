@@ -136,6 +136,11 @@
         <label class="calib-montaje-field">Tamaño<input type="range" id="studio-size" min="20" max="95" step="5" /></label>
         <label class="calib-montaje-field">Cuánto sigue la música<input type="range" id="studio-intensity" min="0" max="100" step="5" /></label>
         <label class="calib-montaje-field">Fondo<select id="studio-fondo"></select></label>
+        <div class="visual-schedule">
+          <label class="calib-montaje-field">Sale a las<input type="time" id="studio-desde" data-testid="op-studio-desde" /></label>
+          <label class="calib-montaje-field">Se va a las<input type="time" id="studio-hasta" data-testid="op-studio-hasta" /></label>
+        </div>
+        <p class="help">Horario (opcional): a esa hora este arte sale solo en la pared y después vuelven las escenas. Vacío = a mano.</p>
         <div class="studio-actions">
           <button type="button" class="btn btn-play" id="studio-project" data-testid="op-studio-project">Proyectar</button>
           <button type="button" class="btn btn-ghost" id="studio-close">Listo</button>

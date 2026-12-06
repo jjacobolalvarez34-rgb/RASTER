@@ -3,7 +3,7 @@
 // intensidad y fondo. El servidor guarda imágenes y artes; la pantalla y la vista previa del panel
 // dibujan el arte con la misma cuenta (`studio-render.ts`), como muro de LED.
 
-import { VISUAL_SCENES, type VisualScene } from './visual.ts';
+import { crossed, parseHHMM, VISUAL_SCENES, type VisualScene } from './visual.ts';
 
 export type ArtEffect = 'pulso' | 'glitch' | 'particulas';
 export const ART_EFFECTS: readonly ArtEffect[] = ['pulso', 'glitch', 'particulas'];
@@ -51,6 +51,9 @@ export interface StudioArt {
   /** Cuánto se mueve con la música (0–100). */
   intensity: number;
   fondo: ArtBackground;
+  /** Horario (opcional, "HH:MM"): a la hora `desde` sale este arte en la pared y a la hora `hasta` vuelven las escenas. */
+  desde: string | null;
+  hasta: string | null;
 }
 
 export interface StudioState {
@@ -91,7 +94,7 @@ export function cleanStudioName(v: unknown, fallback: string): string {
 
 /** Arte nuevo con valores que se ven bien de entrada. */
 export function newArt(id: string, asset: string | null, name = 'Mi arte', texto = ''): StudioArt {
-  return { id, name, asset, texto, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro' };
+  return { id, name, asset, texto, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro', desde: null, hasta: null };
 }
 
 /** Texto limpio para el cartel: una línea, sin caracteres de control, hasta 48 letras. */
@@ -116,6 +119,9 @@ export function cleanArt(raw: unknown): StudioArt | null {
   const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v) : null);
   const size = num(r.size, 20, 95), intensity = num(r.intensity, 0, 100);
   if (size === null || intensity === null) return null;
+  const hora = (v: unknown) => (v === undefined || v === null || v === '' ? null : parseHHMM(v) === null ? undefined : (v as string));
+  const desde = hora(r.desde), hasta = hora(r.hasta);
+  if (desde === undefined || hasta === undefined) return null;
   return {
     id: r.id,
     name: cleanStudioName(r.name, 'Mi arte'),
@@ -126,5 +132,24 @@ export function cleanArt(raw: unknown): StudioArt | null {
     size,
     intensity,
     fondo: r.fondo as ArtBackground,
+    desde,
+    hasta,
   };
+}
+
+/**
+ * Horario de los artes: qué hacer al pasar del minuto `prev` al `now` (minutos del día). Si se pasa
+ * por el `desde` de un arte, sale ese arte (y se prenden las visuales); si se pasa por el `hasta`
+ * del que se está mostrando, vuelven las escenas. null = nada que hacer. Como el horario de la
+ * noche, actúa solo al pasar por la hora: lo que el operador cambie a mano entre medio se respeta.
+ */
+export function artScheduleAction(arts: readonly Pick<StudioArt, 'id' | 'desde' | 'hasta'>[], prev: number, now: number, showing: string | null): { on: true; art: string } | { art: null } | null {
+  for (const a of arts) {
+    const d = parseHHMM(a.desde);
+    if (d !== null && crossed(prev, now, d)) return { on: true, art: a.id };
+  }
+  const cur = showing ? arts.find((a) => a.id === showing) : undefined;
+  const h = cur ? parseHHMM(cur.hasta) : null;
+  if (h !== null && crossed(prev, now, h)) return { art: null };
+  return null;
 }

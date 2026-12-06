@@ -123,6 +123,9 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
   sizeIn.addEventListener('input', () => change({ size: Number(sizeIn.value) }));
   intensityIn.addEventListener('input', () => change({ intensity: Number(intensityIn.value) }));
   fondoIn.addEventListener('change', () => change({ fondo: fondoIn.value as StudioArt['fondo'] }, true));
+  const desdeIn = $<HTMLInputElement>('studio-desde'), hastaIn = $<HTMLInputElement>('studio-hasta');
+  desdeIn.addEventListener('change', () => change({ desde: desdeIn.value || null }, true));
+  hastaIn.addEventListener('change', () => change({ hasta: hastaIn.value || null }, true));
   form.addEventListener('submit', (e) => e.preventDefault());
 
   const project = (id: string) => socket.emit('visual:set', { on: true, art: id });
@@ -167,6 +170,8 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     sizeIn.value = String(editing.size);
     intensityIn.value = String(editing.intensity);
     fondoIn.value = editing.fondo;
+    if (document.activeElement !== desdeIn) desdeIn.value = editing.desde ?? '';
+    if (document.activeElement !== hastaIn) hastaIn.value = editing.hasta ?? '';
     group('studio-effects', ART_EFFECTS, ART_EFFECT_NAME, editing.effect, (v) => change({ effect: v as StudioArt['effect'] }, true));
     group('studio-colors', ART_COLORS, ART_COLOR_NAME, editing.color, (v) => change({ color: v as StudioArt['color'] }, true));
     const onWall = !!visual?.on && visual.art === editing.id;
@@ -186,6 +191,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
         const name = el('span', a.name, 'studio-art-name');
         const onWall = !!visual?.on && visual.art === a.id;
         if (onWall) name.append(el('small', ' · en la pared'));
+        else if (a.desde) name.append(el('small', ` · sale a las ${a.desde}`, 'is-later'));
         const edit = el('button', 'Editar', 'btn btn-ghost');
         edit.type = 'button';
         edit.addEventListener('click', () => {

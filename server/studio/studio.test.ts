@@ -1,7 +1,8 @@
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyVisualRequest, cleanArt, DEFAULT_VISUAL, MAX_ASSET_BYTES, newArt, sniffImage } from '@raster/shared';
+import { applyVisualRequest, artScheduleAction, cleanArt, DEFAULT_VISUAL, MAX_ASSET_BYTES, newArt, sniffImage } from '@raster/shared';
+import { VisualControl } from '../visual/visual.ts';
 import { StudioStore } from './studio.ts';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -93,5 +94,39 @@ describe('Estudio: carteles sin imagen', () => {
     expect(s.saveArt(newArt('cartel2', null, 'Vacío', '   '))).toBe(false);
     expect(cleanArt({ ...newArt('cartel3', null), texto: 'x'.repeat(80) })!.texto).toHaveLength(48);
     expect(cleanArt({ ...newArt('cartel4', null), texto: 'hola\nmundo' })!.texto).toBe('hola mundo');
+  });
+});
+
+describe('Estudio: horario por arte', () => {
+  const logo = { ...newArt('logo1', 'img1'), desde: '23:00', hasta: '01:00' };
+  const promo = { ...newArt('promo1', null, 'Promo', '2x1'), desde: '20:00', hasta: null };
+
+  it('valida las horas', () => {
+    expect(cleanArt({ ...logo })!.desde).toBe('23:00');
+    expect(cleanArt({ ...logo, desde: '' })!.desde).toBeNull();
+    expect(cleanArt({ ...logo, hasta: '25:00' })).toBeNull();
+    expect(cleanArt({ ...logo, desde: 'tarde' })).toBeNull();
+  });
+
+  it('al pasar por la hora sale el arte; a su hora de fin vuelven las escenas; lo demás no hace nada', () => {
+    const arts = [logo, promo];
+    expect(artScheduleAction(arts, 22 * 60 + 59, 23 * 60, null)).toEqual({ on: true, art: 'logo1' });
+    expect(artScheduleAction(arts, 19 * 60 + 59, 20 * 60, 'logo1')).toEqual({ on: true, art: 'promo1' });
+    // Cruza la medianoche hasta la 01:00.
+    expect(artScheduleAction(arts, 59, 60, 'logo1')).toEqual({ art: null });
+    // A la 01:00 no se saca un arte que no es el de ese horario.
+    expect(artScheduleAction(arts, 59, 60, 'promo1')).toBeNull();
+    expect(artScheduleAction(arts, 21 * 60, 21 * 60 + 1, null)).toBeNull();
+  });
+
+  it('el reloj de las visuales lo aplica', () => {
+    const v = new VisualControl(null);
+    const at = (h: number, m: number) => new Date(2026, 11, 6, h, m, 0);
+    v.tick(at(22, 59), [logo]);
+    expect(v.tick(at(23, 0), [logo])).toBe(true);
+    expect(v.view()).toMatchObject({ on: true, art: 'logo1' });
+    v.tick(at(0, 59), [logo]);
+    v.tick(at(1, 0), [logo]);
+    expect(v.view().art).toBeNull();
   });
 });

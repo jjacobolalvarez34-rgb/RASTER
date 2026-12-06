@@ -8,7 +8,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyVisualRequest, crossed, DEFAULT_VISUAL, parseHHMM, rotatedScene, type VisualState } from '@raster/shared';
+import { applyVisualRequest, artScheduleAction, crossed, DEFAULT_VISUAL, parseHHMM, rotatedScene, type StudioArt, type VisualState } from '@raster/shared';
 
 const minuteOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
@@ -78,7 +78,7 @@ export class VisualControl {
    * Se llama seguido (cada pocos segundos). Aplica el horario al pasar por sus horas y avisa si
    * cambió lo que hay que mostrar (también por la rotación). Devuelve true si hay que mandarlo.
    */
-  tick(date: Date = new Date()): boolean {
+  tick(date: Date = new Date(), arts: readonly Pick<StudioArt, 'id' | 'desde' | 'hasta'>[] = []): boolean {
     const now = date.getTime();
     const minute = minuteOf(date);
     const before = this.lastView;
@@ -86,6 +86,9 @@ export class VisualControl {
       const v = parseHHMM(this.state.schedule.visualDesde), g = parseHHMM(this.state.schedule.juegosDesde);
       if (v !== null && crossed(this.lastMinute, minute, v) && !this.state.on) this.set({ on: true }, now);
       else if (g !== null && crossed(this.lastMinute, minute, g) && this.state.on) this.set({ on: false }, now);
+      // Horario de los artes del Estudio (Etapa 8).
+      const act = artScheduleAction(arts, this.lastMinute, minute, this.state.art);
+      if (act) this.set(act, now);
     }
     this.lastMinute = minute;
     const view = JSON.stringify(this.view(now));

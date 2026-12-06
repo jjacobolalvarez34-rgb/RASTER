@@ -819,7 +819,7 @@ const loop = startLoop(
 
 // RASTER VISUAL: horario de la noche y rotación de escenas.
 setInterval(() => {
-  if (visual.tick()) sendVisual();
+  if (visual.tick(new Date(), studio.get().arts)) sendVisual();
 }, 5_000);
 
 // Estado al panel del operador, 4 veces por segundo (solo si hay alguno conectado).

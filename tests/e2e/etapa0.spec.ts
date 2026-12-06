@@ -1550,6 +1550,10 @@ test('Estudio (Etapa 8): sube un logo desde el panel, lo ve en la vista previa y
   await expect(editor).toBeVisible();
   await op.getByTestId('op-studio-text').fill('2x1 hasta las 12');
   await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  // Horario: la lista avisa a qué hora sale.
+  await op.getByTestId('op-studio-desde').fill('23:30');
+  await op.getByTestId('op-studio-desde').dispatchEvent('change');
+  await expect(arts.locator('li')).toContainText('sale a las 23:30');
   await op.getByTestId('op-studio-project').click();
   await expect(visual).toHaveAttribute('data-art', /^[a-z0-9]{8}$/);
   await expect(visual.locator('.visual-label')).toContainText('Cartel');

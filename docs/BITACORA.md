@@ -2235,3 +2235,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: probar el Estudio con alguien que no programa (logo y cartel, menos de 15 minutos).
 - Etapa 8: horario por arte (qué arte va a qué hora), cuenta regresiva, vista previa sobre la pared calibrada, videos.
+
+## 2026-12-06 — Etapa 8: horario por arte
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- Cada arte del Estudio puede tener horario: "Sale a las" y "Se va a las" en el editor del panel. Al pasar por la hora de salida, el arte aparece solo en la pared (prende las visuales si estaban apagadas); al pasar por la hora de fin, si sigue en la pared, vuelven las escenas. Cruza la medianoche (23:00 a 01:00). La lista "Tus artes" muestra "sale a las HH:MM".
+- Igual que el horario de la noche: actúa solo al pasar por la hora, así que si el operador cambia algo a mano entre medio, se respeta.
+- La cuenta es `artScheduleAction` (pura, en `packages/shared/studio.ts`); la aplica `VisualControl.tick` (servidor).
+- 3 pruebas nuevas en `server/studio/studio.test.ts`; la e2e del Estudio pone una hora y revisa la lista.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 334 en verde. `pnpm lint` limpio. e2e Estudio y RASTER VISUAL: 2 de 2.
+**Problemas o cosas raras:**
+- Si dos artes tienen la misma hora de salida, sale el primero de la lista.
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue D-049 y el criterio del horario de la noche de D-042).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: probar el Estudio con alguien que no programa; poner un arte con horario y ver que salga solo.
+- Etapa 8: cuenta regresiva, vista previa sobre la pared calibrada, videos.
