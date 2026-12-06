@@ -25,7 +25,7 @@ Se ve desde lejos, en un lugar con luz y en una pared que no es perfecta.
 - **Movimiento claro:** las cosas importantes se mueven poco y en un solo sitio a la vez. El glitch es un detalle, nunca encima de algo que hay que leer.
 - **Siempre visible:** QR y código de sala en la pantalla de espera y en el lobby.
 - Pensar en 16:9, pero que funcione en 4:3 (algunos proyectores).
-- **RASTER VISUAL** (Etapa 4): mismo lenguaje del muro de LED (campo de 160×90 celdas, tramado, sin suavizar). Azul de base; los agudos lo llevan al magenta y al rojo; el blanco solo para acentos. Un rótulo chico "RASTER VISUAL · escena" que late con los graves, para que se note de lejos que escucha. Sin micrófono, una nota discreta: "Sin micrófono: ritmo de muestra". Nunca tapa una partida.
+- **RASTER VISUAL** (Etapa 4): mismo lenguaje del muro de LED (campo de 160×90 celdas, tramado, sin suavizar). Azul de base; los agudos lo llevan al magenta y al rojo; el blanco solo para acentos. Un rótulo chico "RASTER VISUAL · escena" que late con los graves, para que se note de lejos que escucha. Sin micrófono, una nota discreta: "Sin micrófono: ritmo de muestra". Nunca tapa una partida. Mientras se ven, tapan también el QR y el código de sala (la pared queda solo para el arte): para jugar, el operador las apaga desde el panel.
 
 ## Control en el celular (`apps/controller`)
 

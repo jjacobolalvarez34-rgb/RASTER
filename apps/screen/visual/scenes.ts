@@ -97,10 +97,8 @@ function ecualizador(px: Uint8ClampedArray, _t: number, dt: number, lv: Levels, 
         plot(px, x, Math.round(mid - 1 - k), lvl, c);
         plot(px, x, Math.round(mid + k), lvl * 0.55, c); // el reflejo de abajo, más tenue
       }
-      if (ph > 1) {
-        plot(px, x, Math.round(mid - 2 - ph), 1, WHITE);
-        plot(px, x, Math.round(mid + 1 + ph), 0.5, WHITE);
-      }
+      // La marca de pico solo arriba: reflejada abajo quedaba como puntos sueltos (ruido).
+      if (ph > 1) plot(px, x, Math.round(mid - 2 - ph), 1, WHITE);
     }
   }
 }

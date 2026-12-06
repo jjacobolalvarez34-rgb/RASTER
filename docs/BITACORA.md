@@ -1943,3 +1943,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Mirar las escenas en el navegador y afinarlas; e2e completa con el computador libre.
 - **Pendiente del usuario:** publicar la 0.3.1 (no la 0.3.0) y probarla esta noche con el proyector; prueba de cierre de la Etapa 4 con música real.
+
+## 2026-12-05 — RASTER VISUAL: revisión en el navegador y dos arreglos
+**Etapa:** 4 (RASTER VISUAL v0), construida
+**Qué se hizo:**
+- Capturas de las 3 escenas en la pantalla real (`.tmp/visual-*.png`).
+- El QR de la sala quedaba pegado encima de las visuales: la capa sube a z-index 33 (encima del QR y del botón de inicio, debajo de máscaras y caras, que siguen tapando lo que no es pared).
+- Ecualizador: se quitó la marca de pico reflejada abajo, que dejaba puntos grises sueltos.
+- DISENO: mientras se ven las visuales no hay QR; para jugar se apagan desde el panel.
+**Qué se probó y cómo salió:**
+- Pruebas de visuales en verde, `pnpm lint` limpio, e2e de visuales en verde. Sin errores en la página.
+**Problemas o cosas raras:**
+- Estos dos arreglos no van en la 0.3.1 ya compilada (son de aspecto, nada se rompe sin ellos). Entran en la próxima versión.
+**Decisiones tomadas:**
+- Visuales sin QR encima (ver DISENO).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Siguiente del plan: Etapa 5 (piloto en un bar, casi todo del dueño) y Etapa 6 (versión web).

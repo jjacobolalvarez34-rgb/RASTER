@@ -2613,7 +2613,8 @@ p.ce-field {
 .visual {
   position: absolute;
   inset: 0;
-  z-index: 15;
+  /* Encima del QR (31) y del botón de inicio (32); debajo de máscaras y caras (41, 45), que tapan lo que no es pared. */
+  z-index: 33;
   overflow: hidden;
   background: var(--raster-black);
   pointer-events: none;
