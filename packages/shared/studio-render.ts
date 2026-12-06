@@ -134,7 +134,7 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
   const gain = art.effect === 'pulso' ? 0.75 + 0.25 * Math.min(1, lv.bass + hit) * (0.4 + 0.6 * k) : 0.9;
   // Glitch: renglones corridos (más con cada golpe) y bordes rojo/azul.
   const glitchAmt = art.effect === 'glitch' ? k * (0.06 + 0.5 * hit) : 0;
-  const split = art.effect === 'glitch' ? Math.round(k * (1 + 3 * hit)) : 0;
+  const split = art.effect === 'glitch' ? Math.round(k * (1 + 1.5 * hit)) : 0;
   const frame = Math.floor(t * 9);
   const sample = (fx: number, fy: number) => {
     const sx = Math.floor((fx - x0) / s), sy = Math.floor((fy - y0) / s);
@@ -143,7 +143,7 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
   };
   for (let y = Math.max(0, Math.floor(y0)); y < Math.min(H, Math.ceil(y0 + bh)); y++) {
     const band = Math.floor(y / 3);
-    const shift = glitchAmt && hash(band * 13 + frame) < glitchAmt ? Math.round((hash(band + frame * 7) - 0.5) * 24 * k) : 0;
+    const shift = glitchAmt && hash(band * 13 + frame) < glitchAmt ? Math.round((hash(band + frame * 7) - 0.5) * 12 * k) : 0;
     for (let x = Math.max(0, Math.floor(x0) - split - 12); x < Math.min(W, Math.ceil(x0 + bw) + split + 12); x++) {
       const th = BAYER[((y & 3) << 2) | (x & 3)]!;
       const o = sample(x - shift, y);
@@ -205,36 +205,39 @@ export interface ArtCells {
 export function artCells(src: { px: Uint8ClampedArray; w: number; h: number } | null, texto: string, W: number, H: number, size: number): ArtCells {
   const { maxW, maxH } = artBox(W, H, size);
   const text = texto.trim().toUpperCase();
-  const tw = textWidth(text);
+  const flat = text.replace(/\s*\n\s*/g, '  ');
+  const tw = text.includes('\n') ? Infinity : textWidth(text);
   if (!text) return { cells: src ? logoCells(src.px, src.w, src.h, maxW, maxH) : null, marquee: null };
   if (!src) {
     const block = fitText(text, maxW, maxH, 8);
     if (block) return { cells: block, marquee: null };
-    return { cells: null, marquee: textCells(text, Math.max(1, Math.min(3, Math.floor(maxH / GLYPH_H)))) };
+    return { cells: null, marquee: textCells(flat, Math.max(1, Math.min(3, Math.floor(maxH / GLYPH_H)))) };
   }
   // Con imagen: el texto debajo, en uno o dos renglones de hasta un sexto del alto cada uno.
   const ts = Math.max(1, Math.min(3, Math.floor((H * 0.16) / GLYPH_H)));
   const block = tw <= maxW ? textCells(text, Math.max(1, Math.min(ts, Math.floor(maxW / tw)))) : fitText(text, maxW, (GLYPH_H * 2 + 2) * ts, ts);
-  if (!block) return { cells: logoCells(src.px, src.w, src.h, maxW, Math.max(4, Math.min(maxH, H - GLYPH_H - 12))), marquee: textCells(text, 1) };
+  if (!block) return { cells: logoCells(src.px, src.w, src.h, maxW, Math.max(4, Math.min(maxH, H - GLYPH_H - 12))), marquee: textCells(flat, 1) };
   const logo = logoCells(src.px, src.w, src.h, maxW, Math.max(4, maxH - block.h - 3));
   return { cells: stack(logo, block, 3), marquee: null };
 }
 
 /** Parte el texto en renglones de a lo más `max` letras (por palabras). null si una palabra no cabe. */
 export function wrapText(text: string, max: number): string[] | null {
-  const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
-  let cur = '';
-  for (const w of words) {
-    if ([...w].length > max) return null;
-    const next = cur ? `${cur} ${w}` : w;
-    if ([...next].length <= max) cur = next;
-    else {
-      lines.push(cur);
-      cur = w;
+  // "\n" fuerza un renglón nuevo (lo usa la cuenta regresiva).
+  for (const para of text.split('\n')) {
+    let cur = '';
+    for (const w of para.split(/\s+/).filter(Boolean)) {
+      if ([...w].length > max) return null;
+      const next = cur ? `${cur} ${w}` : w;
+      if ([...next].length <= max) cur = next;
+      else {
+        lines.push(cur);
+        cur = w;
+      }
     }
+    if (cur) lines.push(cur);
   }
-  if (cur) lines.push(cur);
   return lines;
 }
 

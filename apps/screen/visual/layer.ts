@@ -7,6 +7,7 @@
 
 import {
   artCells,
+  artText,
   renderArtCells,
   VISUAL_SCENE_NAME,
   type CalibrationFace,
@@ -116,7 +117,8 @@ export class VisualLayer {
 
   /** La imagen y el texto del arte hechos celdas (se rehace si cambia la imagen, el texto o el tamaño). */
   private logoFor(art: StudioArt): ArtCells | null {
-    const key = JSON.stringify([art.asset, art.texto, art.size]);
+    const text = artText(art, new Date());
+    const key = JSON.stringify([art.asset, text, art.size]);
     if (this.logo?.key === key) return this.logo.cells;
     let src = null;
     if (art.asset) {
@@ -124,7 +126,7 @@ export class VisualLayer {
       src = this.sources.get(art.asset);
       if (!src) return null;
     }
-    this.logo = { key, cells: artCells(src, art.texto, FW, FH, art.size) };
+    this.logo = { key, cells: artCells(src, text, FW, FH, art.size) };
     return this.logo.cells;
   }
 

@@ -54,6 +54,8 @@ export interface StudioArt {
   /** Horario (opcional, "HH:MM"): a la hora `desde` sale este arte en la pared y a la hora `hasta` vuelven las escenas. */
   desde: string | null;
   hasta: string | null;
+  /** Cuenta regresiva hasta esta hora ("HH:MM"), en un renglón debajo del texto. null = sin cuenta. */
+  cuenta: string | null;
 }
 
 export interface StudioState {
@@ -94,7 +96,7 @@ export function cleanStudioName(v: unknown, fallback: string): string {
 
 /** Arte nuevo con valores que se ven bien de entrada. */
 export function newArt(id: string, asset: string | null, name = 'Mi arte', texto = ''): StudioArt {
-  return { id, name, asset, texto, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro', desde: null, hasta: null };
+  return { id, name, asset, texto, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro', desde: null, hasta: null, cuenta: null };
 }
 
 /** Texto limpio para el cartel: una línea, sin caracteres de control, hasta 48 letras. */
@@ -111,8 +113,8 @@ export function cleanArt(raw: unknown): StudioArt | null {
   if (typeof r.id !== 'string' || !STUDIO_ID.test(r.id)) return null;
   if (r.asset !== null && (typeof r.asset !== 'string' || !STUDIO_ID.test(r.asset))) return null;
   const texto = cleanArtText(r.texto);
-  // Un arte necesita imagen o texto.
-  if (r.asset === null && !texto) return null;
+  // Un arte necesita imagen, texto o cuenta regresiva.
+  if (r.asset === null && !texto && !r.cuenta) return null;
   if (!ART_EFFECTS.includes(r.effect as ArtEffect)) return null;
   if (!ART_COLORS.includes(r.color as ArtColor)) return null;
   if (!ART_BACKGROUNDS.includes(r.fondo as ArtBackground)) return null;
@@ -120,8 +122,8 @@ export function cleanArt(raw: unknown): StudioArt | null {
   const size = num(r.size, 20, 95), intensity = num(r.intensity, 0, 100);
   if (size === null || intensity === null) return null;
   const hora = (v: unknown) => (v === undefined || v === null || v === '' ? null : parseHHMM(v) === null ? undefined : (v as string));
-  const desde = hora(r.desde), hasta = hora(r.hasta);
-  if (desde === undefined || hasta === undefined) return null;
+  const desde = hora(r.desde), hasta = hora(r.hasta), cuenta = hora(r.cuenta);
+  if (desde === undefined || hasta === undefined || cuenta === undefined) return null;
   return {
     id: r.id,
     name: cleanStudioName(r.name, 'Mi arte'),
@@ -134,6 +136,7 @@ export function cleanArt(raw: unknown): StudioArt | null {
     fondo: r.fondo as ArtBackground,
     desde,
     hasta,
+    cuenta,
   };
 }
 
@@ -152,4 +155,31 @@ export function artScheduleAction(arts: readonly Pick<StudioArt, 'id' | 'desde' 
   const h = cur ? parseHHMM(cur.hasta) : null;
   if (h !== null && crossed(prev, now, h)) return { art: null };
   return null;
+}
+
+/** Cuánto falta para la hora `hhmm` (segundos, 0 a 24 h). Si pasó hace menos de 10 min, negativo. */
+export function secondsUntil(hhmm: string, now: Date): number | null {
+  const m = parseHHMM(hhmm);
+  if (m === null) return null;
+  const nowS = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  let d = (m * 60 - nowS + 86400) % 86400;
+  if (d > 86400 - 600) d -= 86400; // recién pasó: se muestra "¡YA!" un rato
+  return d;
+}
+
+/** La cuenta como se ve en la pared: "H:MM:SS", "MM:SS" o "¡YA!". */
+export function countdownText(hhmm: string, now: Date): string {
+  const d = secondsUntil(hhmm, now);
+  if (d === null) return '';
+  if (d <= 0) return '¡YA!';
+  const h = Math.floor(d / 3600), m = Math.floor((d % 3600) / 60), s = d % 60;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
+}
+
+/** El texto que se dibuja ahora: el del arte y, si tiene cuenta, la cuenta en su propio renglón. */
+export function artText(art: Pick<StudioArt, 'texto' | 'cuenta'>, now: Date): string {
+  if (!art.cuenta) return art.texto;
+  const c = countdownText(art.cuenta, now);
+  return art.texto ? `${art.texto}\n${c}` : c;
 }

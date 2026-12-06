@@ -2253,3 +2253,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: probar el Estudio con alguien que no programa; poner un arte con horario y ver que salga solo.
 - Etapa 8: cuenta regresiva, vista previa sobre la pared calibrada, videos.
+
+## 2026-12-06 — Etapa 8: cuenta regresiva en el Estudio (y glitch más suave)
+**Etapa:** 8 (RASTER Estudio), trabajo de corrido
+**Qué se hizo:**
+- Campo "Cuenta regresiva hasta" en el editor del arte: debajo del texto (o sola) aparece cuánto falta ("2:16:47", "12:34"). Al llegar a la hora dice "¡YA!" durante 10 minutos. Cruza la medianoche (para Año Nuevo).
+- El glitch quedó más suave (bordes rojo/azul de 2 celdas como máximo y renglones corridos a la mitad): con texto de trazo fino, en el golpe no se leía.
+- Pruebas: 2 nuevas en `server/studio/studio.test.ts` y una en `studio-render.test.ts`.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 336 en verde. `pnpm lint` limpio. e2e del Estudio: en verde.
+- Captura: `.tmp/estudio-cuenta.png` (con el glitch de antes, en pleno golpe: por eso se suavizó).
+**Problemas o cosas raras:**
+- La cuenta usa la hora del aparato que proyecta: si su reloj está mal, la cuenta también.
+- No se armó ninguna versión ni instalador.
+**Decisiones tomadas:**
+- Ninguna nueva.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: probar el Estudio con alguien que no programa (logo, cartel, horario y cuenta).
+- Etapa 8: vista previa sobre la pared calibrada (ver el arte en el editor de calibración), videos y animaciones.

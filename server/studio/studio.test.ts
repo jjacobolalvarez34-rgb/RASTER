@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyVisualRequest, artScheduleAction, cleanArt, DEFAULT_VISUAL, MAX_ASSET_BYTES, newArt, sniffImage } from '@raster/shared';
+import { applyVisualRequest, artScheduleAction, artText, cleanArt, countdownText, DEFAULT_VISUAL, MAX_ASSET_BYTES, newArt, sniffImage } from '@raster/shared';
 import { VisualControl } from '../visual/visual.ts';
 import { StudioStore } from './studio.ts';
 
@@ -128,5 +128,23 @@ describe('Estudio: horario por arte', () => {
     v.tick(at(0, 59), [logo]);
     v.tick(at(1, 0), [logo]);
     expect(v.view().art).toBeNull();
+  });
+});
+
+describe('Estudio: cuenta regresiva', () => {
+  const at = (h: number, m: number, s = 0) => new Date(2026, 11, 31, h, m, s);
+  it('cuenta hasta la hora, cruza la medianoche y dice ¡YA! un rato al llegar', () => {
+    expect(countdownText('00:00', at(23, 47, 26))).toBe('12:34');
+    expect(countdownText('23:00', at(21, 0, 0))).toBe('2:00:00');
+    expect(countdownText('00:00', at(0, 0, 0))).toBe('¡YA!');
+    expect(countdownText('00:00', at(0, 9, 0))).toBe('¡YA!');
+    expect(countdownText('00:00', at(0, 11, 0))).toBe('23:49:00');
+  });
+
+  it('va en su propio renglón, debajo del texto; un arte puede ser solo la cuenta', () => {
+    expect(artText({ texto: 'Año nuevo', cuenta: '00:00' }, at(23, 59, 0))).toBe('Año nuevo\n01:00');
+    expect(artText({ texto: 'Hola', cuenta: null }, at(23, 59, 0))).toBe('Hola');
+    expect(cleanArt({ ...newArt('cuenta1', null, 'Cuenta'), cuenta: '00:00' })?.cuenta).toBe('00:00');
+    expect(cleanArt({ ...newArt('cuenta2', null, 'Nada') })).toBeNull();
   });
 });

@@ -1067,6 +1067,7 @@ a.btn {
 }
 
 .studio-editor input[type='text'],
+.studio-editor input[type='time'],
 .studio-editor select {
   width: 100%;
   min-height: 44px;
@@ -1075,6 +1076,7 @@ a.btn {
   border: 1px solid var(--raster-line);
   color: var(--raster-white);
   font: 600 14px var(--raster-font-mono);
+  color-scheme: dark;
 }
 
 .studio-editor input[type='range'] {

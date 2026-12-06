@@ -10,6 +10,7 @@ import {
   ART_EFFECT_NAME,
   ART_EFFECTS,
   artCells,
+  artText,
   newArt,
   renderArtCells,
   VISUAL_SCENE_NAME,
@@ -126,6 +127,8 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
   const desdeIn = $<HTMLInputElement>('studio-desde'), hastaIn = $<HTMLInputElement>('studio-hasta');
   desdeIn.addEventListener('change', () => change({ desde: desdeIn.value || null }, true));
   hastaIn.addEventListener('change', () => change({ hasta: hastaIn.value || null }, true));
+  const cuentaIn = $<HTMLInputElement>('studio-cuenta');
+  cuentaIn.addEventListener('change', () => change({ cuenta: cuentaIn.value || null }, true));
   form.addEventListener('submit', (e) => e.preventDefault());
 
   const project = (id: string) => socket.emit('visual:set', { on: true, art: id });
@@ -172,6 +175,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     fondoIn.value = editing.fondo;
     if (document.activeElement !== desdeIn) desdeIn.value = editing.desde ?? '';
     if (document.activeElement !== hastaIn) hastaIn.value = editing.hasta ?? '';
+    if (document.activeElement !== cuentaIn) cuentaIn.value = editing.cuenta ?? '';
     group('studio-effects', ART_EFFECTS, ART_EFFECT_NAME, editing.effect, (v) => change({ effect: v as StudioArt['effect'] }, true));
     group('studio-colors', ART_COLORS, ART_COLOR_NAME, editing.color, (v) => change({ color: v as StudioArt['color'] }, true));
     const onWall = !!visual?.on && visual.art === editing.id;
@@ -259,8 +263,9 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     const t = now / 1000;
     const src = editing.asset ? sources.get(editing.asset) : null;
     if (editing.asset && !src) return;
-    const k = JSON.stringify([editing.asset, editing.texto, editing.size]);
-    if (logo?.key !== k) logo = { key: k, cells: artCells(src ?? null, editing.texto, PW, PH, editing.size) };
+    const text = artText(editing, new Date());
+    const k = JSON.stringify([editing.asset, text, editing.size]);
+    if (logo?.key !== k) logo = { key: k, cells: artCells(src ?? null, text, PW, PH, editing.size) };
     // Ritmo de muestra: un golpe cada medio segundo.
     const beatAge = t % 0.5;
     const lv = { bass: Math.max(0, 1 - beatAge * 2.5), treble: 0.3 + 0.2 * Math.sin(t * 3), beatAge };

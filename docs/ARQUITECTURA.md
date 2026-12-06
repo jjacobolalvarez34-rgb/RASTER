@@ -152,3 +152,5 @@ El servidor entrega en `GET /espacio` el mapa del espacio del lugar (D-033), arm
 - `apps/controller/operador/studio.ts`: la sección Estudio del panel (subir, escribir un cartel, editar con vista previa, proyectar, borrar).
 - Carteles: `packages/shared/pixelfont.ts` (letra de píxeles 5×7 propia, sin archivos de fuente). `artCells` (en `studio-render.ts`) arma imagen + texto (o solo texto, partido en renglones con la letra más grande que quepa) y, si el texto no entra, lo deja para que corra (`renderArtCells`). Un arte sin imagen tiene `asset: null` y necesita texto.
 - Horario por arte: `desde`/`hasta` en `StudioArt`; `artScheduleAction` (en `studio.ts`, pura) dice qué hacer al pasar de un minuto a otro y `VisualControl.tick` lo aplica con los artes del Estudio (el reloj del servidor corre cada 5 s).
+- Cuenta regresiva: `cuenta` en `StudioArt`; `artText` (en `studio.ts`) arma el texto de ese momento (el del arte y la cuenta en su propio renglón, con "
+"), que la pantalla y la vista previa rehacen cada segundo. La cuenta usa la hora del aparato que proyecta.

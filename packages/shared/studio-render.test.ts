@@ -104,6 +104,7 @@ describe('Estudio: carteles (texto)', () => {
   it('texto largo: se parte en renglones con la letra más grande que quepa', () => {
     expect(wrapText('HAPPY HOUR DE 6 A 9', 10)).toEqual(['HAPPY HOUR', 'DE 6 A 9']);
     expect(wrapText('SUPERCALIFRAGILISTICO', 10)).toBeNull();
+    expect(wrapText('AÑO NUEVO\n12:34', 20)).toEqual(['AÑO NUEVO', '12:34']);
     const ac = artCells(null, 'Happy hour de 6 a 9 todos los viernes', Wd, Hd, 55);
     expect(ac.marquee).toBeNull();
     expect(ac.cells!.h).toBeGreaterThan(7 + 2); // más de un renglón

@@ -179,6 +179,7 @@ Es la fase 2 del camino (Casa). La caja propia RASTER ONE es la fase 4 y no tien
 - Importar desde herramientas que ya usan los diseñadores (video, After Effects/Lottie, Blender/glTF para el 3D de la Etapa 7).
 - Programar qué escena va a qué hora.
   - [hecho 2026-12-06] Horario por arte: cada arte puede tener "sale a las" y "se va a las"; al pasar por esa hora sale solo en la pared (y se prenden las visuales) y después vuelven las escenas. Como el horario de la noche, respeta lo que el operador cambie a mano entre medio.
+  - [hecho 2026-12-06] Cuenta regresiva: un arte puede contar hasta una hora ("AÑO NUEVO" y debajo "0:12:34"); al llegar muestra "¡YA!" 10 minutos.
 - Temas y recetas de la comunidad para los juegos (D-035): subir, revisar y publicar en el catálogo.
 
 **Prueba de cierre:** alguien que no programa diseña una escena con su logo y la proyecta en menos de 15 minutos.
