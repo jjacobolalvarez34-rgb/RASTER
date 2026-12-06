@@ -1,6 +1,6 @@
 # RASTER — Hoja de ruta
 
-**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **RISCO en pausa (2026-12-05, pedido del dueño):** R1 construida, falta que el dueño la juegue; faltan los sprites de daño y muerte. **Se volvió al plan original:** la 3d (construida el 2026-12-05, falta su prueba con pared real); ahora la Etapa 4 (RASTER VISUAL v0), **a medio construir** (2026-12-05: escenas, micrófono, servidor y pantalla hechos; faltan el panel, Android y las pruebas completas). El generador de RISCO (R3), que usa el mapa del espacio, espera a que se retome RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
+**Etapa actual: 3 construida completa (3a, 3b y 3c) el 2026-12-04; faltan sus pruebas con proyector (pendiente del usuario).** Versión 0.2 (tienda de juegos, D-032) hecha el 2026-12-04. **RISCO en pausa (2026-12-05, pedido del dueño):** R1 construida, falta que el dueño la juegue; faltan los sprites de daño y muerte. **Se volvió al plan original:** la 3d (construida el 2026-12-05, falta su prueba con pared real); ahora la Etapa 4 (RASTER VISUAL v0), **construida** el 2026-12-05 (falta su prueba de cierre con música real, pendiente del usuario). El generador de RISCO (R3), que usa el mapa del espacio, espera a que se retome RISCO. Etapa 0 cerrada el 2026-12-01. Etapa 1 cerrada por decisión el 2026-12-02 (con pendientes). **Etapa 2 construida: falta la prueba de 4 horas** (`pnpm dev` + `pnpm test:soak`; la versión de 5 min pasó). (Actualizar esta línea cada vez que se cierre una etapa.)
 
 Las etapas son los pasos técnicos; las **fases del camino** (las metas del negocio) están en `docs/VISION.md`, con una tabla de qué etapas corresponden a cada fase.
 
@@ -106,9 +106,10 @@ La lógica está en `packages/shared/spacemap.ts`; el montaje guarda `clase`, `o
 - [x] 3 escenas en el estilo muro de LED: **latido** (anillos con cada golpe), **ecualizador** (columnas con su pico), **marea** (ondas y barrido de luz con cada golpe) (`apps/screen/visual/scenes.ts`).
 - [x] El servidor decide: prendidas o no, escena, rotación cada N minutos y horario "visuales desde / juegos desde" (`server/visual/visual.ts`, se guarda en `.raster/visual.json`).
 - [x] En la pantalla: van dentro del escenario calibrado; se ven en modo fiesta, en la sala de espera, sin juego invitado ni calibración. Tecla **V** las prende y apaga.
-- [ ] Botones en el panel del operador (prender, escena, rotar, horario).
-- [ ] Permiso de micrófono en Android (y revisar Electron).
-- [ ] `pnpm test`, `pnpm lint`, e2e y revisión en el navegador.
+- [x] Botones en el panel del operador, sección **Visuales** (prender, escena, rotar, horario).
+- [x] Permiso de micrófono en Android (pregunta una vez; Electron lo da solo).
+- [x] `pnpm test`, `pnpm lint` y e2e de visuales en verde. Va en la versión 0.3.1.
+- [ ] Prueba de cierre con el dueño (pendiente del usuario): poner música cerca del aparato, prender Visuales desde el panel y ver que la pared sigue el ritmo; probar las 3 escenas y el horario.
 
 - 3 escenas visuales que reaccionan al sonido (micrófono del computador, Web Audio API): pulso con el bajo, color con los agudos.
 - Cambio de escena manual desde el panel o por horario (ej. juegos hasta las 11 pm, visuales después).

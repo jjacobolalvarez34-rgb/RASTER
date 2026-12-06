@@ -1352,3 +1352,37 @@ test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es
   await op.getByRole('button', { name: 'Volver a la sala' }).click();
   await expect(pad.getByTestId('gesture')).toBeHidden();
 });
+
+test('RASTER VISUAL (Etapa 4): el panel las prende, elige escena y la tecla V las apaga', async ({ browser }) => {
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  const visual = screen.getByTestId('visual');
+  const toggle = op.getByTestId('op-visual-toggle');
+  // Si quedaron prendidas de otra corrida, se apagan primero.
+  await expect(toggle).toHaveAttribute('aria-pressed', /true|false/);
+  if ((await toggle.getAttribute('aria-pressed')) === 'true') await toggle.click();
+  await expect(visual).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(visual).toBeVisible();
+  // Sin micrófono en el navegador de pruebas: ritmo de muestra, y la pared igual se mueve.
+  await expect(visual.locator('.visual-label')).toContainText('RASTER');
+  await op.locator('#visual-scenes button[data-scene="marea"]').click();
+  await expect(visual).toHaveAttribute('data-scene', 'marea');
+  await expect(op.locator('#visual-scenes button[data-scene="marea"]')).toHaveAttribute('aria-pressed', 'true');
+  const lit = () =>
+    screen.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('.visual-canvas')!;
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+      return n;
+    });
+  await expect.poll(lit, { timeout: 10_000 }).toBeGreaterThan(500);
+  // La tecla V en la pantalla las apaga, y el panel se entera.
+  await screen.keyboard.press('KeyV');
+  await expect(visual).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await screen.context().close();
+  await op.context().close();
+});

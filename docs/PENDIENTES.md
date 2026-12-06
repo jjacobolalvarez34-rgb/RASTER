@@ -4,7 +4,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 **Leyenda:** [Claude] lo puede hacer Claude solo · [Dueño] lo tiene que hacer o probar el dueño · [Equipo] necesita equipo (proyector, mini PC, Android) · [Decidir] necesita una decisión del dueño.
 
 ## Producto mínimo (prioridad del dueño, 2026-12-04)
-- [Dueño] **Versión 0.3.0** (2026-12-05, reemplaza a la 0.2.0 que no se alcanzó a publicar): en GitHub, Releases > Draft a new release, etiqueta `v0.3.0`, y subir `dist/desktop/RASTER-0.3.0-instalador.exe`, `RASTER-0.3.0-portable.exe` y las tres APK de `dist/android/` (`-celular-64bits`, `-proyector-32bits`, `-universal`). Trae el editor del mapa del espacio (3d), la tienda (0.2) y las visuales a medias, apagadas (solo las prende la tecla V). Las APK están firmadas por Mamut Herd: actualizan encima de la 0.2.0 o la 0.1.1 sin desinstalar.
+- [Dueño] **Versión 0.3.1** (2026-12-05, reemplaza a la 0.2.0 y a la 0.3.0, que tenía un error: la pantalla no mostraba el código de sala; **no publicar la 0.3.0**): en GitHub, Releases > Draft a new release, etiqueta `v0.3.1`, y subir `dist/desktop/RASTER-0.3.1-instalador.exe`, `RASTER-0.3.1-portable.exe` y las tres APK de `dist/android/` (`-celular-64bits`, `-proyector-32bits`, `-universal`). Trae el editor del mapa del espacio (3d), la tienda (0.2) y las visuales (vienen apagadas; se prenden desde el panel, sección Visuales, o con la tecla V). Las APK están firmadas por Mamut Herd: actualizan encima de la 0.2.0 o la 0.1.1 sin desinstalar.
 El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes de sumar cosas nuevas, esto tiene que andar bien con celulares reales:
 - [Dueño] **Gestos del control en el celular** (PULSO): el dueño reportó que no los reconocía bien. Arreglado el 2026-12-04 (`apps/controller/gestures.ts`: sin límite de tiempo, mantener y luego deslizar funciona, se revisa también al soltar, deslizar ya no deja un salto completo). Falta probarlo en el celular: tocar salta, deslizar a la derecha da impulso, deslizar abajo cae rápido.
 - [Dueño] **PULSO al morir se devuelve** (rebobina unos 2,4 s, cuenta "SIGUES EN 2, 1" y sigue en sincronía con la música). Falta probarlo con parlantes: si la cuenta se siente corta o larga y si devolverse 2,4 s está bien.
@@ -58,9 +58,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [x] 3 escenas que reaccionan a la música (latido, ecualizador, marea). Por ahora son código; pasarlas a **datos** (plantilla + recursos + parámetros, D-011) queda para el Estudio (Etapa 8), ver D-042.
 - [x] Servidor: prendidas, escena, rotación y horario (ej. juegos hasta las 11 pm, visuales después).
 - [x] Que usen la misma calibración (van dentro del escenario calibrado).
-- [Claude] Botones en el panel del operador: prender o apagar, escena, rotar, horario.
-- [Claude] Permiso de micrófono en Android (RECORD_AUDIO y `onPermissionRequest` en MainActivity.kt); revisar Electron.
-- [Claude] Pruebas completas, e2e y revisión en el navegador.
+- [x] Botones en el panel del operador: prender o apagar, escena, rotar, horario.
+- [x] Permiso de micrófono en Android (RECORD_AUDIO y `onPermissionRequest`); Electron lo da solo.
+- [x] e2e "RASTER VISUAL (Etapa 4)".
+- [Claude] Mirar las escenas en el navegador y afinarlas; e2e completa con el computador libre.
 - [Equipo] [Dueño] Probar el micrófono en el aparato real (computador y Android).
 - [Dueño] Prueba de cierre: poner música y que se note el ritmo en la pared sin tocar nada.
 

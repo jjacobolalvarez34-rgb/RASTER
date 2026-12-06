@@ -101,6 +101,20 @@
       </div>
     </section>
 
+    <section class="block visual-block" id="visual-block" data-testid="op-visual">
+      <h2 class="eyebrow">Visuales</h2>
+      <p class="help">Arte que sigue la música del lugar (escucha por el micrófono del aparato que proyecta). Se ve en la sala de espera; nunca tapa un juego.</p>
+      <button type="button" class="btn btn-ghost visual-toggle" id="visual-toggle" data-testid="op-visual-toggle" aria-pressed="false">Visuales: apagadas</button>
+      <div class="calib-planes visual-scenes" id="visual-scenes" role="group" aria-label="Escena"></div>
+      <label class="visual-row"><input type="checkbox" id="visual-rotate" /> Cambiar de escena sola cada
+        <select id="visual-rotate-min"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="15">15</option><option value="30">30</option></select> min</label>
+      <div class="visual-schedule">
+        <label class="calib-montaje-field">Visuales desde<input type="time" id="visual-from" /></label>
+        <label class="calib-montaje-field">Juegos desde<input type="time" id="visual-to" /></label>
+      </div>
+      <p class="help">Horario de la noche: a esa hora se prenden o apagan solas. Vacío = a mano.</p>
+    </section>
+
     <section class="block" id="guest-block" hidden>
       <h2 class="eyebrow">Juegos invitados</h2>
       <ul class="players" id="guest-list" data-testid="op-guests"></ul>

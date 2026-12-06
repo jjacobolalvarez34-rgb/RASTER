@@ -24,6 +24,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.Manifest
+import android.content.pm.PackageManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -60,7 +63,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        web = makeWebView(this) { quitApp() }
+        web = makeWebView(this, { quitApp() })
         status = TextView(this).apply {
             text = "RASTER\n\nArrancando…"
             setTextColor(Color.rgb(242, 242, 242))
@@ -240,6 +243,15 @@ class MainActivity : Activity() {
      * Con pantalla externa, aquí está el panel del operador: atrás solo lo manda a segundo plano.
      */
     @Suppress("DEPRECATION")
+    // RASTER VISUAL (Etapa 4): respuesta al permiso de micrófono que pidió la página.
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_MIC) return
+        val req = pendingMic ?: return
+        pendingMic = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else req.deny()
+    }
+
     override fun onBackPressed() {
         if (wall != null || base == null) {
             moveTaskToBack(true)
@@ -287,7 +299,7 @@ class MainActivity : Activity() {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val web = makeWebView(context, onQuit)
+            val web = makeWebView(context, onQuit, ownerActivity) // la pared pide el micrófono a través de la actividad
             setContentView(web)
             web.loadUrl(url)
         }
@@ -316,6 +328,10 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val REQ_MIC = 42
+        /** Pedido de micrófono de la página, esperando a que la persona diga sí o no. */
+        private var pendingMic: PermissionRequest? = null
+
         /** ¿El enlace sale de la red local? (RASTER corre en este aparato o en la red del lugar.) */
         fun isExternal(uri: Uri): Boolean {
             val scheme = uri.scheme ?: return false
@@ -328,7 +344,7 @@ class MainActivity : Activity() {
         }
 
         @SuppressLint("SetJavaScriptEnabled")
-        fun makeWebView(context: Context, onQuit: () -> Unit): WebView = WebView(context).apply {
+        fun makeWebView(context: Context, onQuit: () -> Unit, host: Activity? = context as? Activity): WebView = WebView(context).apply {
             // Botón Salir del inicio de RASTER (D-019): la página llama RasterApp.quit().
             addJavascriptInterface(QuitBridge(onQuit), "RasterApp")
             setBackgroundColor(Color.BLACK)
@@ -357,7 +373,21 @@ class MainActivity : Activity() {
                     return true
                 }
             }
-            webChromeClient = WebChromeClient()
+            // RASTER VISUAL escucha la música del lugar: la página pide el micrófono y aquí se da,
+            // solo a la página de RASTER (servidor local) y solo el micrófono. Sin permiso del
+            // sistema se pregunta una vez; si dicen que no, las visuales usan el ritmo de muestra.
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    val wantsMic = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                    if (!wantsMic || isExternal(request.origin)) return request.deny()
+                    val audio = arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                    if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return request.grant(audio)
+                    val activity = host ?: return request.deny()
+                    pendingMic?.deny()
+                    pendingMic = request
+                    activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+                }
+            }
             WebView.setWebContentsDebuggingEnabled(true)
         }
     }

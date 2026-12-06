@@ -1924,3 +1924,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Terminar la Etapa 4 (panel del operador, micrófono en Android, pruebas, cerrarla).
 - **Pendiente del usuario:** publicar la 0.3.0 en GitHub (pasos en PENDIENTES) y probarla esta noche; contar qué falló.
+
+## 2026-12-05 — Etapa 4 construida (panel y micrófono en Android) y versión 0.3.1, que corrige un error grave de la 0.3.0
+**Etapa:** 4 (RASTER VISUAL v0), construida; falta su prueba de cierre con música real
+**Qué se hizo:**
+- Panel del operador: sección **Visuales** (prender o apagar, las 3 escenas, cambiar sola cada 2 a 30 min, horario "visuales desde / juegos desde").
+- Android: permiso RECORD_AUDIO y `onPermissionRequest` en la WebView (solo micrófono, solo para la página local; pregunta una vez; también en la pared externa a través de su actividad). Electron lo da solo.
+- e2e nueva "RASTER VISUAL (Etapa 4)": el panel prende, elige Marea, la pared se ilumina y la tecla V apaga.
+- **Error grave encontrado en la 0.3.0:** la pantalla nunca mostraba el código de sala. `Modes` avisa `onChange` mientras se crea, y `syncVisual` leía `modes` antes de existir (error de JavaScript al cargar). Arreglado con `queueMicrotask(syncVisual)`.
+- Versión **0.3.1** (versionCode 5) compilada: `dist/desktop/RASTER-0.3.1-instalador.exe`, `-portable.exe`; `dist/android/RASTER-0.3.1-*.apk` (firmadas por Mamut Herd). Las 0.3.0 pasaron a `viejas/`.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio; `pnpm test` 273 en verde; e2e de visuales y del panel en verde.
+- La versión compilada en un navegador real: aparecen el código de sala y el QR, sin errores en la página (`.tmp/smoke-built.png`).
+**Problemas o cosas raras:**
+- La prueba rápida de la 0.3.0 solo miraba que el servidor respondiera (200) y no vio el error. **Lección:** antes de entregar una versión, abrir la pantalla compilada en un navegador y esperar el código de sala (`.tmp/smoke-built.mjs`), o correr al menos una e2e.
+**Decisiones tomadas:**
+- Se sube a 0.3.1 (y no se recompila la 0.3.0) por si el dueño alcanzó a instalar la 0.3.0: así actualiza encima.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Mirar las escenas en el navegador y afinarlas; e2e completa con el computador libre.
+- **Pendiente del usuario:** publicar la 0.3.1 (no la 0.3.0) y probarla esta noche con el proyector; prueba de cierre de la Etapa 4 con música real.

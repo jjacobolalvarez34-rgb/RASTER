@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- RASTER VISUAL: escuchar la música del lugar (Etapa 4). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Funciona en televisores y proyectores (sin pantalla táctil) y en celulares. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

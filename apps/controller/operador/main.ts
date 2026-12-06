@@ -17,6 +17,9 @@ import {
   type OperatorState,
   type ServerToClientEvents,
   type Shape,
+  type VisualState,
+  VISUAL_SCENE_NAME,
+  VISUAL_SCENES,
 } from '@raster/shared';
 import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../../docs/marca/raster-icono-app.svg?url';
@@ -627,6 +630,45 @@ $<HTMLSelectElement>('calib-montaje').addEventListener('change', (e) =>
   socket.emit('calibration:montaje', { action: 'select', id: (e.target as HTMLSelectElement).value }),
 );
 $('montaje-new').addEventListener('click', () => socket.emit('calibration:montaje', { action: 'new' }));
+
+// RASTER VISUAL (Etapa 4): el servidor manda; el panel solo pide cambios.
+let visual: VisualState | null = null;
+function renderVisual(): void {
+  if (!visual) return;
+  const t = $<HTMLButtonElement>('visual-toggle');
+  t.setAttribute('aria-pressed', String(visual.on));
+  t.textContent = visual.on ? 'Visuales: encendidas' : 'Visuales: apagadas';
+  $('visual-scenes').replaceChildren(
+    ...VISUAL_SCENES.map((scene) => {
+      const b = el('button', VISUAL_SCENE_NAME[scene]);
+      b.type = 'button';
+      b.dataset.scene = scene;
+      b.setAttribute('aria-pressed', String(visual?.scene === scene));
+      b.addEventListener('click', () => socket.emit('visual:set', { scene }));
+      return b;
+    }),
+  );
+  $<HTMLInputElement>('visual-rotate').checked = visual.rotate;
+  $<HTMLSelectElement>('visual-rotate-min').value = String(visual.rotateMin);
+  const from = $<HTMLInputElement>('visual-from'), to = $<HTMLInputElement>('visual-to');
+  if (document.activeElement !== from) from.value = visual.schedule.visualDesde ?? '';
+  if (document.activeElement !== to) to.value = visual.schedule.juegosDesde ?? '';
+}
+socket.on('visual:state', (state) => {
+  visual = state;
+  renderVisual();
+});
+$('visual-toggle').addEventListener('click', () => socket.emit('visual:set', { on: !visual?.on }));
+$<HTMLInputElement>('visual-rotate').addEventListener('change', (e) => socket.emit('visual:set', { rotate: (e.target as HTMLInputElement).checked }));
+$<HTMLSelectElement>('visual-rotate-min').addEventListener('change', (e) =>
+  socket.emit('visual:set', { rotateMin: Number((e.target as HTMLSelectElement).value) }),
+);
+$<HTMLInputElement>('visual-from').addEventListener('change', (e) =>
+  socket.emit('visual:set', { schedule: { visualDesde: (e.target as HTMLInputElement).value || null } }),
+);
+$<HTMLInputElement>('visual-to').addEventListener('change', (e) =>
+  socket.emit('visual:set', { schedule: { juegosDesde: (e.target as HTMLInputElement).value || null } }),
+);
 
 socket.on('calibration:state', (state) => {
   calib = state;

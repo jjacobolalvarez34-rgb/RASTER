@@ -948,3 +948,60 @@ body.grid-bg {
 .calib-montaje .btn {
   padding: 0 18px;
 }
+
+/* RASTER VISUAL (Etapa 4): azul, el color de la submarca VISUAL. */
+.visual-toggle {
+  min-height: 52px;
+  font-size: 14px;
+}
+
+.visual-toggle[aria-pressed='true'] {
+  border-color: var(--raster-blue);
+  color: var(--raster-blue-text);
+}
+
+.visual-scenes {
+  margin-top: 12px;
+}
+
+.visual-scenes button[aria-pressed='true'] {
+  background: var(--raster-blue);
+  border-color: var(--raster-blue);
+  color: var(--raster-white);
+}
+
+.visual-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--raster-white);
+  font-size: 14px;
+}
+
+.visual-row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--raster-blue);
+}
+
+.visual-row select,
+.visual-schedule input {
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 600 14px var(--raster-font-mono);
+  color-scheme: dark;
+}
+
+.visual-schedule {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+

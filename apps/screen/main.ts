@@ -406,7 +406,7 @@ const modes = new Modes({
   openAccount: () => account.open(),
   onChange: () => {
     if (sceneReady) requestAnimationFrame(resizeField);
-    syncVisual();
+    queueMicrotask(syncVisual); // puede avisar mientras se crea `modes`: se mira después
   },
 });
 
