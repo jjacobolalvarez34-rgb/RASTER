@@ -81,6 +81,11 @@ body {
 .card .go b {
   color: var(--raster-green);
 }
+.note {
+  margin: -1vh 0 4vh;
+  font-size: 2.6vh;
+  color: var(--raster-blue-text);
+}
 .keys {
   display: grid;
   grid-template-columns: repeat(2, auto);

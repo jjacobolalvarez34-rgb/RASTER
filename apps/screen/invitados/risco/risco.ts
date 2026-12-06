@@ -11,12 +11,15 @@ import './risco.css';
 import { animOf, BODY_H, cellAt, DT, NO_INPUT, TILE, type Anim, type Body, type Input } from '../../../../packages/games/risco/physics.ts';
 import { CRYSTAL_BACK, fragmentKey, newRun, tickRun, totalFragments, type RoomData, type RunEvent, type RunState } from '../../../../packages/games/risco/game.ts';
 import { BETA_ROOMS, COLS, ROWS } from '../../../../packages/games/risco/levels.ts';
+import { generate, type GenResult } from '../../../../packages/games/risco/generate.ts';
+import type { SpaceMap } from '@raster/shared';
 import { Pads, type PadButton } from '../../input/pads.ts';
 
 const BASE = '../../risco/';
 const VW = COLS * TILE;
 const VH = ROWS * TILE;
-const ROOMS = BETA_ROOMS;
+/** Salas de la partida: las arma el generador desde la pared (D-034) o son las de respaldo. */
+let ROOMS: readonly RoomData[] = BETA_ROOMS;
 
 // Colores de la marca (docs/marca/tokens.css) y mezclas con negro.
 const C = {
@@ -180,11 +183,27 @@ function prerender(data: RoomData, seed: number): RoomArt {
     for (let x = 0; x < COLS; x++) {
       if (cellAt(room, x, y) !== '^') continue;
       const X = x * TILE, Y = y * TILE;
-      g.fillStyle = 'rgba(255, 45, 85, 0.12)';
-      g.fillRect(X, Y + 4, TILE, 12);
+      const hz = (dx: number, dy: number) => cellAt(room, x + dx, y + dy) === '^';
+      if (!hz(0, -1) && !hz(0, 1)) {
+        // Fila de pinchos (en el piso o en una repisa).
+        g.fillStyle = 'rgba(255, 45, 85, 0.12)';
+        g.fillRect(X, Y + 4, TILE, 12);
+        g.fillStyle = C.red;
+        for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) g.fillRect(X + i * 4 + (k >> 1), Y + 15 - k, Math.max(1, 4 - k), 1);
+        g.fillRect(X, Y + 14, TILE, 2);
+        continue;
+      }
+      // Zona de peligro (una pantalla, algo marcado como peligro): campo rojo con rayas y borde de
+      // pinchos donde da al aire.
+      g.fillStyle = 'rgba(255, 45, 85, 0.16)';
+      g.fillRect(X, Y, TILE, TILE);
+      g.fillStyle = 'rgba(255, 45, 85, 0.35)';
+      for (let i = 0; i < TILE; i++) for (let k = 0; k < TILE; k++) if ((X + i + Y + k) % 6 === 0) g.fillRect(X + i, Y + k, 1, 1);
       g.fillStyle = C.red;
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) g.fillRect(X + i * 4 + (k >> 1), Y + 15 - k, Math.max(1, 4 - k), 1);
-      g.fillRect(X, Y + 14, TILE, 2);
+      if (!hz(0, -1)) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) g.fillRect(X + i * 4 + (k >> 1), Y + 3 - k, Math.max(1, 4 - k), 1);
+      if (!hz(0, 1)) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) g.fillRect(X + i * 4 + (k >> 1), Y + 12 + k, Math.max(1, 4 - k), 1);
+      if (!hz(-1, 0)) g.fillRect(X, Y, 1, TILE);
+      if (!hz(1, 0)) g.fillRect(X + TILE - 1, Y, 1, TILE);
     }
   // Columnas de agua, para las burbujas.
   const water: RoomArt['water'] = [];
@@ -201,7 +220,33 @@ function prerender(data: RoomData, seed: number): RoomArt {
   }
   return { canvas: c, blades, vines, water };
 }
-const roomArt = ROOMS.map((r, i) => prerender(r, i + 1));
+let roomArt = ROOMS.map((r, i) => prerender(r, i + 1));
+
+// ---- El nivel sale de la pared: el mapa del espacio lo da el servidor de RASTER ----
+let spaceMap: SpaceMap | null = null;
+let level: GenResult = { rooms: BETA_ROOMS, seed: 1, source: 'respaldo', used: 0 };
+async function loadSpace(): Promise<void> {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 1500);
+    const res = await fetch('../../espacio', { signal: ctl.signal });
+    clearTimeout(timer);
+    if (res.ok) spaceMap = (await res.json()) as SpaceMap;
+  } catch {
+    spaceMap = null; // abierto solo, o la versión web: salas de respaldo
+  }
+}
+function newLevel(seed: number): void {
+  level = generate(spaceMap, seed);
+  ROOMS = level.rooms;
+  roomArt = ROOMS.map((r, i) => prerender(r, seed * 13 + i + 1));
+  TOTAL = totalFragments(ROOMS);
+  $('level-note').textContent =
+    level.source === 'mapa'
+      ? `Nivel hecho con tu pared (${level.used} ${level.used === 1 ? 'objeto' : 'objetos'}) · Abajo: otro nivel`
+      : 'Nivel de respaldo · traza la pared desde el panel y la subida se arma con lo que hay';
+}
+
 
 /** Pasto, flores y raíces que se mecen con el viento y se apartan cuando pasa el personaje. */
 function drawLife(art: RoomArt, t: number, dy: number, who: { x: number; y: number; vx: number } | null): void {
@@ -337,7 +382,11 @@ let shift: { from: number; t: number } | null = null;
 let shake = 0;
 let flash = 0;
 let deathAt = { x: 0, y: 0 };
-const TOTAL = totalFragments(ROOMS);
+let TOTAL = totalFragments(ROOMS);
+// Después de declarar todo lo que usa newLevel (si no, el arranque choca con variables sin crear).
+await loadSpace();
+newLevel(1 + Math.floor(Math.random() * 9999));
+run = newRun(ROOMS);
 
 interface Particle {
   x: number;
@@ -424,13 +473,20 @@ function onEvents(ev: RunEvent[], b: Body): void {
 }
 
 let prevJump = false;
+let prevDown = false;
 function tick(): void {
   const inp = readInput();
   const jumpEdge = inp.jump && !prevJump;
   prevJump = inp.jump;
   modeT += DT;
+  const downEdge = inp.down && !prevDown;
+  prevDown = inp.down;
   if (mode === 'title') {
     if (jumpEdge) start();
+    else if (downEdge && level.source === 'mapa') {
+      newLevel(level.seed + 1);
+      run = newRun(ROOMS);
+    }
     return;
   }
   if (mode === 'end') {

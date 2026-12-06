@@ -130,3 +130,6 @@ La pantalla con **el mismo servidor de RASTER corriendo dentro de la página**, 
 ## RASTER ONE (Etapa 6)
 
 Opción A: el mismo software web en un mini PC que arranca directo en la pantalla (modo kiosco). Opción B: **app nativa** para proyectores y televisores con Android, sin Capacitor ni envoltorios web (D-010). El control sigue siendo web en los celulares (QR) en ambos casos. Pendiente antes de la Etapa 6: decidir si la app nativa trae su propio servidor y motor de dibujo, o si se conecta a un servidor RASTER en la red.
+
+## Mapa del espacio para los juegos (`/espacio`)
+El servidor entrega en `GET /espacio` el mapa del espacio del lugar (D-033), armado desde la calibración. Lo usa RISCO para generar su nivel con lo que hay en la pared (D-034, D-046). En desarrollo Vite lo pasa al servidor (proxy, como `/juegos/`). La versión web no lo tiene: RISCO usa sus salas de respaldo.

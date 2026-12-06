@@ -143,6 +143,13 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
      - Muerte: estallido de píxeles, destello y temblor. Si la hoja trae `dano` y `morir`, se usan; nado en direcciones (`nadarArriba`, etc.) igual.
    - **Animaciones nuevas en vista previa, esperando el visto bueno del dueño** (`node scripts/risco-personaje.mjs --nuevas` → `.tmp/risco/pj-nuevas-*`): nado en 5 direcciones (con espejo, 8), recibir daño (respingo, destello, susto) y morir (bolita, se infla, destella y estalla). No están en la hoja del juego hasta que el dueño diga.
 3. **R3** Generador desde el mapa del espacio (D-034, necesita la Etapa 3d), simulador de paredes y "Elige el montaje".
+   - **Generador hecho (2026-12-06, pedido del dueño: "los mapas los genera el entorno"):** `packages/games/risco/generate.ts` (D-046).
+     - Lee el mapa del espacio que da el servidor en `/espacio` (el de la calibración del lugar). Cada objeto trazado en la pared entra a todas las salas según su papel: plataforma → repisa (su borde de arriba), muro → bloque, peligro → zona roja, rebote → cristal. Si es decorativo, cuenta la clase: cuadro o globo → cristal; pantalla → peligro; repisa → plataforma; mueble o mesa → bloque.
+     - Después pone el inicio (abajo, del lado libre), la salida en el techo y los escalones que falten, comprobándolo con un **grafo de alcanzabilidad** con las medidas del salto (`REACH`). Fragmentos sobre tramos alcanzables. Tres salas; la última con bandera.
+     - Determinista: misma pared y misma semilla = mismo nivel. En la pantalla de título, **Abajo = otro nivel**.
+     - Sin objetos que jueguen (o abierto sin RASTER): las cinco salas de respaldo.
+     - **Simulador de paredes** (`paredes/index.ts`): vacía, repisas, bar, llena, esquina (pared en trapecio), chica y peligrosa. 355 de 360 combinaciones de pared y semilla dan nivel (las 5 que no, de la pared "peligrosa", usan el respaldo). `pnpm test:paredes` comprueba con la física de verdad que todo se puede pasar.
+     - Falta: medidas reales en cm (que el personaje mida lo mismo en cualquier pared), las caras y la mesa (mundo plegado, R6), "Elige el montaje" y vestir con fichas según el tema.
 4. **R4** Editor de mapa, guardar mapas, "Probar".
 5. **R5** Varios jugadores (carrera y fantasmas), celular como control, medición de latencia.
 6. **R6** Mundo plegado (D-038).

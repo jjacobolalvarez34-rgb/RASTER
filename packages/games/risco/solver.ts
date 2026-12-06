@@ -82,7 +82,24 @@ class Heap<T> {
 
 /** Busca cómo salir de la sala `index` (o tocar la cumbre). Solo esa sala: no pasa a la siguiente.
  *  Prueba primero lo que acerca a la salida (A* con peso), así no se pierde en el piso de abajo. */
-export function solveRoom(rooms: readonly RoomData[], index: number, maxNodes = 300_000): SolveResult {
+export interface SolveOptions {
+  maxNodes?: number;
+  /** Cómo medir lo que falta: en línea recta o por el aire rodeando bloques y pinchos. */
+  guide?: 'recta' | 'aire';
+  /** Cuánto pesa el tiempo ya usado frente a lo que falta (menos = más directo y más rápido). */
+  greed?: number;
+}
+
+/** Prueba las dos guías, una después de la otra: entre las dos pasan todas las salas probadas. */
+export function solveAny(rooms: readonly RoomData[], index: number, maxNodes = 60_000): SolveResult {
+  const a = solveRoom(rooms, index, { maxNodes, guide: 'recta' });
+  if (a.inputs) return a;
+  const b = solveRoom(rooms, index, { maxNodes, guide: 'aire' });
+  return { inputs: b.inputs, explored: a.explored + b.explored };
+}
+
+export function solveRoom(rooms: readonly RoomData[], index: number, opts: SolveOptions = {}): SolveResult {
+  const { maxNodes = 300_000, guide = 'recta', greed = 0.12 } = opts;
   const only = [rooms[index]!];
   const data = only[0]!;
   const start: RunState = {
@@ -99,7 +116,34 @@ export function solveRoom(rooms: readonly RoomData[], index: number, maxNodes = 
   const top = data.room.cells[0]!;
   const gap = [...top].map((c, i) => (c === '#' ? -1 : i)).filter((i) => i >= 0);
   const goal = data.flag ? { x: (data.flag.cx + 0.5) * TILE, y: (data.flag.cy + 1) * TILE } : { x: ((gap[0]! + gap.at(-1)!) / 2 + 0.5) * TILE, y: 0 };
-  const h = (b: Body) => Math.hypot(b.x - goal.x, (b.y - goal.y) * 1.3) / 180;
+  // Distancia por el aire (rodea bloques y pinchos), en celdas, desde cada celda hasta la meta.
+  const room = data.room;
+  const W = room.w, H = room.h;
+  const nav = new Float32Array(W * H).fill(Infinity);
+  const queue: number[] = [];
+  const passable = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && room.cells[y]![x] !== '#' && room.cells[y]![x] !== '^';
+  const gx = Math.floor(goal.x / TILE), gy = Math.max(0, Math.floor(goal.y / TILE) - (data.flag ? 1 : 0));
+  for (const x of data.flag ? [gx] : gap) if (passable(x, gy)) {
+    nav[gy * W + x] = 0;
+    queue.push(gy * W + x);
+  }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!, x = i % W, y = (i - x) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const nx = x + dx, ny = y + dy;
+      if (!passable(nx, ny) || nav[ny * W + nx]! <= nav[i]! + 1) continue;
+      if (dx && dy && (!passable(x + dx, y) || !passable(x, y + dy))) continue; // no cortar esquinas
+      nav[ny * W + nx] = nav[i]! + 1;
+      queue.push(ny * W + nx);
+    }
+  }
+  const straight = (b: Body) => Math.hypot(b.x - goal.x, (b.y - goal.y) * 1.3) / 180;
+  const h = guide === 'recta' ? straight : (b: Body) => {
+    const cx = Math.floor(b.x / TILE), cy = Math.floor((b.y - 7) / TILE);
+    if (cy < 0) return 0;
+    const d = cx >= 0 && cx < W && cy < H ? nav[cy * W + cx]! : Infinity;
+    return (Number.isFinite(d) ? d * TILE : Math.hypot(b.x - goal.x, b.y - goal.y) * 2) / 180;
+  };
   const done = (r: RunState) => r.finished || leftByTop(r.body) || (!!data.flag && touchesCell(r.body, data.flag));
   type Node = { run: RunState; parent: number; move: number; g: number };
   const nodes: Node[] = [{ run: start, parent: -1, move: -1, g: 0 }];
@@ -136,7 +180,7 @@ export function solveRoom(rooms: readonly RoomData[], index: number, maxNodes = 
       seen.add(k);
       const g = cur.g + MACRO / 60;
       nodes.push({ run, parent: head, move: m, g });
-      open.push(g * 0.35 + h(run.body), nodes.length - 1);
+      open.push(g * greed + h(run.body), nodes.length - 1);
     }
   }
   return { inputs: null, explored: nodes.length };

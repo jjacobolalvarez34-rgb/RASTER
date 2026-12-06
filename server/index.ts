@@ -93,7 +93,13 @@ const startedAt = Date.now();
 const httpServer = createServer((req, res) => {
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
-  if (PROD && req.url !== '/salud' && req.url !== '/red' && serveStatic(mounts, req, res)) return;
+  if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;
+  // /espacio: el mapa del espacio (D-033) del lugar, para los juegos que arman su nivel con la pared (RISCO, D-034).
+  if (req.url === '/espacio') {
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+    res.end(JSON.stringify(calibration.spaceMap()));
+    return;
+  }
   // /red: dirección del control en la red local, para las tarjetas de las mesas (operador/imprimir.html).
   if (req.url === '/red') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });

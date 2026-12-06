@@ -2103,3 +2103,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente del dueño: jugar la beta (`pnpm dev`, panel → Jugar RISCO (beta), o `http://localhost:5173/invitados/risco/index.html`) y mirar `.tmp/risco/pj-nuevas-blanco.gif` (nado, daño, morir) para aprobarlas.
 - Seguir: generador de niveles desde el mapa del espacio (R3, D-034), pedido del dueño: "los mapas los genera el entorno".
+
+## 2026-12-06 — RISCO: los niveles salen de la pared (generador R3) y pasto vivo
+**Etapa:** RISCO R3 (pedido del dueño: "los mapas los genera el entorno, el plano o los planos que se configuren")
+**Qué se hizo:**
+- **Generador** `packages/games/risco/generate.ts` (D-046): lee el mapa del espacio, pone lo trazado (repisa = plataforma, muro = bloque, pantalla = zona de peligro, cuadro o globo = cristal), el inicio, la salida y los escalones que falten, con un grafo de alcanzabilidad. Tres salas; Abajo en el título = otro nivel. Sin objetos, salas de respaldo.
+- **Servidor:** `GET /espacio` entrega el mapa del lugar; Vite lo pasa en desarrollo.
+- **Simulador de paredes** `packages/games/risco/paredes/` (7 paredes) y `pnpm test:paredes` (física real, unos 4 min). El comprobador ahora tiene dos guías (línea recta y por el aire).
+- **Errores encontrados por el simulador:** escalones apilados y subidas que se tocan en la esquina (la cabeza choca): reglas nuevas. Un `else` mal asociado dejaba sin cristales a los cuadros.
+- **Pasto vivo:** pasto, flores y raíces se mecen y se apartan al paso; burbujas en el agua. Las zonas de peligro grandes (la tele) se dibujan como un campo rojo con bordes de pinchos.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 289 en verde. `pnpm test:paredes`: 12 de 12. `pnpm lint` limpio. e2e de invitados y RISCO: 2 de 2.
+- 355 de 360 combinaciones de pared y semilla dan nivel (las otras usan el respaldo).
+- Captura del nivel generado con la pared de prueba "bar": `.tmp/risco/gen-sala1.png`.
+**Problemas o cosas raras:**
+- La pared de desarrollo no tiene objetos: para ver un nivel generado hay que trazar la pared en el panel (o en la prueba se le pasa una pared de mentira).
+**Decisiones tomadas:**
+- D-046.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: trazar su pared (repisas, cuadros, la tele) y jugar RISCO; aprobar las animaciones nuevas.
+- RISCO: medidas en cm para el tamaño del personaje, "Elige el montaje". Después, seguir las etapas en orden (Etapa 7: editor "objeto 3D").

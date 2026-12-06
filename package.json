@@ -10,6 +10,7 @@
     "test:e2e": "playwright test",
     "lint": "pnpm -r run typecheck && eslint .",
     "test:soak": "node tests/soak/soak.mjs",
+    "test:paredes": "vitest run --config vitest.paredes.config.ts",
     "build": "node scripts/build.mjs",
     "build:web": "pnpm --filter ./apps/screen exec vite build --config vite.web.config.ts --configLoader runner",
     "tienda": "pnpm --filter ./server exec tsx store/pack.ts",
