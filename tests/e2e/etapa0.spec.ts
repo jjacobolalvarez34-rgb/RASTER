@@ -568,6 +568,33 @@ test('juego invitado: el panel lo lanza, la pantalla lo muestra y el celular apr
   await expect(pad.getByRole('button', { name: 'Arriba' })).toBeVisible();
 });
 
+test('RISCO beta: el panel la lanza y el celular juega (saltar empieza, la flecha camina)', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const pad = await openController(browser, code, 'Mesa 1');
+
+  await op.getByRole('button', { name: 'Jugar RISCO (beta)' }).click();
+  const frame = screen.frameLocator('#guest');
+  await expect(frame.getByRole('heading', { name: 'RISCO' })).toBeVisible({ timeout: 15_000 });
+  await expect(pad.getByRole('button', { name: 'Saltar' })).toBeVisible();
+
+  const state = () => screen.locator('#guest').evaluate((el) => {
+    const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; run: { body: { x: number } } };
+    return { mode: r.mode, x: r.run.body.x };
+  });
+  await pad.keyboard.press('Space');
+  await expect.poll(async () => (await state()).mode).toBe('play');
+  const x0 = (await state()).x;
+  await pad.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await state()).x).toBeGreaterThan(x0 + 20);
+  await pad.keyboard.up('ArrowRight');
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await expect(screen.locator('#guest')).toBeHidden();
+});
+
 // ─── Etapa 3b: máscaras ─────────────────────────────────────────────────────
 
 test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel las borra', async ({ browser }) => {

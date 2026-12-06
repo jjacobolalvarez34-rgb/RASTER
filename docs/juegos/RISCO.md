@@ -132,6 +132,16 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
      - Sala de prueba: `pnpm dev` y abrir `http://localhost:5173/maquetas/risco-sala.html`. Teclado: flechas, Z saltar, X dash, C agarrar, R reiniciar, T color. Mando: A saltar, X dash, RB o RT agarrar.
      - Los números se ajustan en `CONFIG`.
 2. **R2** Personaje (desde el boceto del dueño), sprites, animaciones, los 4 estilos y el fondo en paralaje.
+   - **Beta jugable (2026-12-05, pedido del dueño):** "RISCO (beta)" en la lista de juegos del panel, como juego invitado que viene con RASTER (D-045).
+     - Cinco salas que se suben una tras otra (`packages/games/risco/levels.ts`): La entrada (saltar), El muro (doble salto y paredes), Los cristales (dash), La cisterna (bucear) y La cumbre. Son los **niveles de respaldo** de D-034: cuando haya generador, se usan si la pared está vacía.
+     - Fragmentos (12), cristales que devuelven el dash y la fuerza (vuelven a los 2,5 s), pinchos, cumbre con bandera, pantalla de título y pantalla final con tiempo, muertes y fragmentos.
+     - Reglas en `packages/games/risco/game.ts` (puras). Comprobador `solver.ts`: con la física de verdad busca cómo pasar cada sala; la prueba falla si una sala queda imposible. Encontró un atajo en La cisterna (se podía pasar por encima del agua) y se tapó.
+     - Fondo con profundidad (técnica tipo Rain World, colores propios): capas lejana, media y cercana con niebla, árboles coral en magenta apagado, ruinas con textura, cables, haces de luz; velo de niebla y niebla baja que se mueven; polvo en el aire. Se generan con `node scripts/risco-fondos.mjs` (`--preview` deja una vista en `.tmp/risco/fondos.png`).
+     - Todo vivo: el pasto, las flores y las raíces se mecen con el viento y se apartan cuando pasa el personaje; burbujas en el agua.
+     - Fluidez: la física a 60 pasos fijos, el dibujo interpola y se pinta en la pantalla grande con escala entera (×3 en 1080p), así el personaje avanza de a un píxel de pantalla.
+     - Controles: teclado (flechas, Z, X, C), mando (A saltar, X o B dash, RB o RT agarrar) y celular: cruz y Saltar; **dos toques seguidos en una flecha = dash** y **mantener hacia la pared = agarrarse** (el celular no tiene esos botones).
+     - Muerte: estallido de píxeles, destello y temblor. Si la hoja trae `dano` y `morir`, se usan; nado en direcciones (`nadarArriba`, etc.) igual.
+   - **Animaciones nuevas en vista previa, esperando el visto bueno del dueño** (`node scripts/risco-personaje.mjs --nuevas` → `.tmp/risco/pj-nuevas-*`): nado en 5 direcciones (con espejo, 8), recibir daño (respingo, destello, susto) y morir (bolita, se infla, destella y estalla). No están en la hoja del juego hasta que el dueño diga.
 3. **R3** Generador desde el mapa del espacio (D-034, necesita la Etapa 3d), simulador de paredes y "Elige el montaje".
 4. **R4** Editor de mapa, guardar mapas, "Probar".
 5. **R5** Varios jugadores (carrera y fantasmas), celular como control, medición de latencia.

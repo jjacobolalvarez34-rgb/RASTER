@@ -1,0 +1,14 @@
+{
+  "name": "RISCO (beta)",
+  "author": "Mamut Herd",
+  "entry": "index.html",
+  "players": 1,
+  "buttons": [
+    { "action": "left", "code": "Numpad4", "key": "4", "label": "Izquierda" },
+    { "action": "right", "code": "Numpad6", "key": "6", "label": "Derecha" },
+    { "action": "up", "code": "Numpad8", "key": "8", "label": "Arriba" },
+    { "action": "down", "code": "Numpad2", "key": "2", "label": "Abajo" },
+    { "action": "a", "code": "Numpad0", "key": "0", "label": "Saltar" }
+  ],
+  "padEvents": true
+}

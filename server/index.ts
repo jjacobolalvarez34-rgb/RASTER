@@ -145,7 +145,9 @@ const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
 /** Juegos invitados (D-016), leídos al arrancar desde la carpeta pública de la pantalla. */
 /** Juegos que vienen con RASTER (D-016). */
-const builtinGuests = loadGuests(PROD ? join(PUBLIC_DIR, 'screen', 'invitados') : join(HERE, '..', 'apps', 'screen', 'public', 'invitados'));
+const builtinGuests = PROD
+  ? loadGuests(join(PUBLIC_DIR, 'screen', 'invitados'))
+  : loadGuests(join(HERE, '..', 'apps', 'screen', 'public', 'invitados'), console.warn, [join(HERE, '..', 'apps', 'screen', 'invitados')]);
 
 /**
  * Tienda de juegos (D-032): los juegos bajados quedan en los datos de RASTER (juegos/<id>/).

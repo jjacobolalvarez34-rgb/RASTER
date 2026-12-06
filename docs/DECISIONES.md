@@ -353,3 +353,9 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Fecha:** 2026-12-05
 **Decisión:** el dueño eligió la opción A (demo en el navegador, un solo aparato, sin celulares, gratis). Se hace compilando la pantalla con el servidor de siempre adentro: Socket.IO se cambia por uno en memoria (`apps/screen/web/bus.ts`) y lo de Node por reemplazos mínimos (`web/shims/`), solo en esa compilación. Sin dependencias nuevas. Se publica en la landing en `/jugar/`. Sin Modo Fiesta, Cuenta ni Tienda; un aviso en el inicio lleva a descargar RASTER.
 **Por qué:** reescribir los juegos para el navegador duplicaría todo y se desfasaría; así la demo es exactamente el mismo RASTER, y la regla "el servidor manda" se cumple igual (solo que el servidor vive en la pestaña). La opción B (celulares por internet) necesita un servidor en la nube y va con el modo online (D-018).
+
+## D-045 — RISCO beta como juego invitado que viene con RASTER
+**Fecha:** 2026-12-05
+**Decisión:** la beta de RISCO entra como juego invitado (D-016) escrito en TypeScript: su página vive en `apps/screen/invitados/risco/` y es una entrada más de Vite (en la compilación normal y en la web); su `raster.json` queda en `public/invitados/risco/`. En desarrollo, el servidor también busca la página en esa carpeta (`loadGuests(..., sourceDirs)`). Los botones del celular llegan como teclas del teclado numérico (Numpad4, 6, 8, 2 y 0), así el juego sabe que vienen del celular y activa sus ayudas: dos toques seguidos en una flecha = dash; mantener contra la pared = agarre. El mando llega completo con `padEvents`. Un jugador.
+**Por qué:** así se puede jugar hoy desde el panel, con celular y mando, sin tocar el protocolo ni el control (que son de todos los juegos). El RISCO de varios jugadores con el servidor mandando (R5) se hace después; la física y las reglas ya son puras y sirven para eso.
+

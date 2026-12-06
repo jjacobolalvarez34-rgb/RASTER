@@ -38,10 +38,12 @@ function render(p, skin) {
   // Orejas dentro de la silueta, para que tengan el mismo contorno y la misma luz.
   const [hx, hy, , ry] = p.head, e = p.ears ?? 0, up = p.earUp ?? 0;
   const tmp = new P.Buf(30, 30), ON = P.rgb(255, 255, 255);
+  const ca = Math.cos(p.ang ?? 0), sa = Math.sin(p.ang ?? 0);
+  const rot = ([x, y]) => [hx + (x - hx) * ca - (y - hy) * sa, hy + (x - hx) * sa + (y - hy) * ca];
   if (p.ears !== null) for (const side of [-1, 1]) {
     const bx0 = hx + side * 0.9, bx1 = hx + side * 3.9, by0 = hy - ry + 0.6, by1 = hy - ry + 2.2;
     const tx = hx + side * 3.2 - e * 2.4, ty = hy - ry - 2.9 - up + e * 1.3;
-    tmp.poly([[bx0, by0], [tx, ty], [bx1, by1]], ON);
+    tmp.poly([[bx0, by0], [tx, ty], [bx1, by1]].map(rot), ON);
   }
   for (let i = 0; i < 900; i++) if (tmp.px[i]) mask[i] = 1;
   const m = (x, y) => x >= 0 && y >= 0 && x < 30 && y < 30 && mask[y * 30 + x];
@@ -54,7 +56,11 @@ function render(p, skin) {
     else if (!m(x, y + 2) || !m(x + 2, y + 1)) c = 1;
     if (!m(x, y - 1) || (!m(x - 1, y) && m(x, y + 1))) c = c === 1 && !m(x + 1, y) ? 1 : 3;
     if (p.ground && y >= G && !m(x - 1, y)) c = 1;
-    o.pset(x, y, S.ramp[c]);
+    o.pset(x, y, S.ramp[p.flash ? 3 : c]);
+  }
+  if (p.eyePts) { // ojos sueltos (nado en diagonal o en vertical): dos píxeles con su sombra
+    for (const [x, y] of p.eyePts) { const X = Math.round(x), Y = Math.round(y); if (o.get(X - 1, Y)) o.pset(X - 1, Y, S.lit); o.pset(X, Y, VISOR[p.visor ?? 'on']); if (!p.blink) o.pset(X, Y + 1, VISOR[p.visor ?? 'on']); }
+    return P.selout(o, p.flash ? S.ramp[2] : S.lit, S.shade);
   }
   // Ojos = visor del dash.
   const ex = p.eyes ?? [hx - 0.6, hx + 2.6], eh = p.blink ? 1 : 2, eyy = Math.round(hy - 0.6 + (p.blink ? 0.6 : 0));
@@ -65,8 +71,8 @@ function render(p, skin) {
   } else if (EYE === 'borde') { // un píxel oscuro detrás y debajo de cada ojo
     for (const x of ex) { const X = Math.round(x); for (let j = 0; j < eh; j++) if (o.get(X - 1, eyy + j)) o.pset(X - 1, eyy + j, S.lit); }
   }
-  for (const x of ex) for (let j = 0; j < eh; j++) o.pset(Math.round(x), eyy + j, VISOR[p.visor ?? 'on']);
-  return P.selout(o, S.lit, S.shade);
+  if (p.eyes !== null) for (const x of ex) for (let j = 0; j < eh; j++) o.pset(Math.round(x), eyy + j, VISOR[p.visor ?? 'on']);
+  return P.selout(o, p.flash ? S.ramp[2] : S.lit, S.shade);
 }
 
 // ---- Poses ----
@@ -114,6 +120,52 @@ function swim(k, n = 6) {
   return { head: [hx, hy, 5.1, 4.4], ears: 1.2, ground: false, eyes: [hx + 0.4, hx + 3], prims };
 }
 
+/** Nado hacia el ángulo `ang` (0 derecha, negativo arriba). Centrado en el cuadro: el juego lo dibuja
+ *  con el centro en el centro del cuerpo. En vertical el cuerpo se acorta un poco (se ve en escorzo). */
+function swimDir(k, ang, n = 6) {
+  const ph = (k / n) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), f = 1 - 0.2 * Math.abs(sa);
+  const cx = 15, cy = 16, at = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca], pts = [];
+  for (let i = 0; i < 6; i++) { const a = 0.3 + i * 0.6, [x, y] = at((9 - i * 3.6) * f, a * Math.sin(ph - i * 0.95)); pts.push([x, y, 4.4 - i * 0.62]); }
+  const [hx, hy] = pts[0], hr = 4.8 + 0.3 * Math.abs(sa), prims = [E(hx, hy, hr, hr)];
+  for (let i = 0; i < 5; i++) prims.push(C(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], pts[i][2], pts[i + 1][2]));
+  // Ojos: de lado se ven uno tras otro; de frente (subiendo o bajando) uno al lado del otro.
+  const [ex, ey] = at(9 * f + 1.7, -0.8), w = 1.3 * Math.abs(sa);
+  const eyePts = Math.abs(sa) > 0.9 ? [[ex - w - 0.2, ey], [ex + w, ey]] : [[ex - 1.3 * ca, ey - 1.3 * sa * 0.5], [ex + 1.3 * ca, ey + 1.3 * sa * 0.5]];
+  return { head: [hx, hy, hr, hr], ang, ears: 1.2, ground: false, eyes: null, eyePts, prims };
+}
+
+// Daño: da un respingo hacia atrás (ojos cerrados, orejas gachas), destello blanco y se estira del susto.
+function hurt(f) {
+  if (f === 0) { const hx = 17, hy = 19; return { head: [hx, hy, 5.8, 4.4], ears: 1.8, ground: true, blink: true, prims: [E(hx, hy, 5.8, 4.4), C(17, 22, 16, 26.5, 4.8, 4.8), C(14, 26, 6, 26.8, 3.8, 2.4), C(6, 26.8, 2, 24.5, 2.4, 1.2)] }; }
+  if (f === 1) return { ...hurt(0), flash: true };
+  const hx = 18, hy = 15; return { head: [hx, hy, 5, 4.8], ears: 0.9, earUp: 0.3, ground: true, blink: true, prims: [E(hx, hy, 5, 4.8), C(18, 18, 18, 26.5, 3.8, 4.4), C(16, 26, 8, 27.4, 3.6, 2.2), C(8, 27.4, 4, 23, 2.2, 1.1)] };
+}
+
+// Morir: se hace bolita, se infla, destella y estalla en píxeles.
+const deathBall = (r, flash) => ({ head: [16, 18, r, r], ears: 0.4 + r * 0.05, ground: false, blink: true, visor: 'off', eyes: [16.5, 19], flash, prims: [E(16, 18, r, r), C(16 - r + 1, 19, 16 - r - 2, 20, 1.6, 0.8)] });
+function burst(src, t, seed) {
+  const b = new P.Buf(32, 32), rnd = P.rng(seed), cx = 17, cy = 19;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const c = src.get(x, y), r1 = rnd(), r2 = rnd();
+    if (!c || r1 < t * 0.28) continue;
+    const g = 1 + t * (0.55 + r2 * 0.35);
+    b.pset(Math.round(cx + (x - cx) * g), Math.round(cy + (y - cy) * g), c);
+  }
+  return b;
+}
+const NEW_ANIMS = (skin) => {
+  const pop = render(deathBall(7.2, true), skin);
+  return [
+    ['NADAR-ARRIBA', [0, 1, 2, 3, 4, 5].map((k) => swimDir(k, -Math.PI / 2)), 100],
+    ['NADAR-DIAG-ARRIBA', [0, 1, 2, 3, 4, 5].map((k) => swimDir(k, -Math.PI / 4)), 100],
+    ['NADAR-LADO', [0, 1, 2, 3, 4, 5].map((k) => swimDir(k, 0)), 100],
+    ['NADAR-DIAG-ABAJO', [0, 1, 2, 3, 4, 5].map((k) => swimDir(k, Math.PI / 4)), 100],
+    ['NADAR-ABAJO', [0, 1, 2, 3, 4, 5].map((k) => swimDir(k, Math.PI / 2)), 100],
+    ['DANO', [0, 1, 2].map(hurt), 70],
+    ['MORIR', [render(deathBall(5.2, false), skin), render(deathBall(6.4, false), skin), pop, burst(pop, 1, 7), burst(pop, 2, 7), burst(pop, 3, 7)], 70],
+  ];
+};
+
 const ANIMS = [
   ['QUIETO', [idle(0), idle(0.5), idle(1, 0.5), idle(0.5), { ...idle(0), blink: true }], 160],
   ['ESTIRARSE', [stretch(0.3), stretch(0.65), stretch(1), { ...stretch(1), eyes: [17.5 - 0.6 + 0.0, 17.5 + 2.6] }], 120],
@@ -153,6 +205,46 @@ for (const { fr, ms, name } of all) {
 P.save(P.sheet(all.map(({ name }) => ({ buf: frames[delays.length ? frames.findIndex((_, i) => i === all.slice(0, all.findIndex((a) => a.name === name)).reduce((s, a) => s + a.fr.length * (a.name === 'PARED' || a.name === 'NADAR' ? 3 : a.name === 'ESTIRARSE' || a.name === 'SALTO' ? 2 : 4), 0) + (name === 'SALTO' ? 2 : 1)) : 0], label: name, scale: 3 })), { cols: 3, gap: 10 }), dir + 'pj-v3-escena-' + skin + '.png');
 fs.writeFileSync(dir + 'pj-v3-' + skin + '.gif', P.gif(frames, { delay: delays, scale: 4 }));
 return all;
+}
+
+// Vista previa de las animaciones nuevas (aún sin aprobar): hoja ampliada y GIF en .tmp/risco/.
+const asBuf = (q, skin) => (q instanceof P.Buf ? q : render(q, skin));
+function previewNew(skin) {
+  const anims = NEW_ANIMS(skin).map(([name, poses, ms]) => ({ name, fr: poses.map((q) => asBuf(q, skin)), ms }));
+  const cells = [];
+  for (const { name, fr } of anims) {
+    fr.forEach((f, i) => cells.push({ buf: f, label: i === 0 ? name : String(i + 1), scale: 5 }));
+    for (let i = 6 - fr.length; i > 0; i--) cells.push({ buf: new P.Buf(32, 32), label: ' ', scale: 5 });
+  }
+  P.save(P.sheet(cells, { cols: 6, gap: 10 }), dir + 'pj-nuevas-hoja-' + skin + '.png');
+  // GIF: nada en círculo dentro del agua (elige la dirección por la velocidad) y después pisa unos pinchos.
+  const by = Object.fromEntries(anims.map((a) => [a.name, a.fr]));
+  const BG = hex('#040914'), WATER = mx('#2E6BFF', '#000000', 0.72), SURF = mx('#5C8BFF', '#000000', 0.35), FLOOR = hex('#193B8C'), FLOOR_IN = hex('#060F24'), RED = hex('#FF2D55');
+  const frames = [], delays = [], W = 96, H = 72;
+  const DIRS = [['NADAR-LADO', 0], ['NADAR-DIAG-ABAJO', 1], ['NADAR-ABAJO', 2], ['NADAR-DIAG-ARRIBA', -1], ['NADAR-ARRIBA', -2]];
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2, x = 48 + Math.cos(a) * 26, y = 38 + Math.sin(a) * 16;
+    const vx = -Math.sin(a) * 26, vy = Math.cos(a) * 16, ang = Math.atan2(vy, Math.abs(vx));
+    const oct = Math.round(ang / (Math.PI / 4)), name = DIRS.find((d) => d[1] === oct)[0];
+    const s = new P.Buf(W, H); s.rect(0, 0, W, H, BG); s.rect(0, 10, W, H, WATER); s.rect(0, 10, W, 11, SURF);
+    const f = by[name][i % 6], flip = vx < 0;
+    const img = flip ? (() => { const b = new P.Buf(32, 32); for (let yy = 0; yy < 32; yy++) for (let xx = 0; xx < 32; xx++) { const c = f.get(xx, yy); if (c) b.pset(31 - xx, yy, c); } return b; })() : f;
+    s.sprite(img, Math.round(x - 16), Math.round(y - 17));
+    frames.push(s); delays.push(90);
+  }
+  const ground = (s) => { s.rect(0, 0, W, H, BG); s.rect(0, 60, W, H, FLOOR); s.rect(0, 61, W, H, FLOOR_IN); for (let x = 40; x < 56; x++) for (let r = 0; r < 4; r++) if ((x % 4) >= r >> 1 && (x % 4) < 4 - (r >> 1)) s.pset(x, 59 - r, RED); };
+  for (const [name, list, ms] of [['DANO', [0, 1, 2, 1, 0], 80], ['MORIR', [0, 1, 2, 3, 4, 5], 70]]) for (const k of list) {
+    const s = new P.Buf(W, H); ground(s); s.sprite(by[name][k], 48 - 19, 60 - 31); frames.push(s); delays.push(ms);
+  }
+  for (let i = 0; i < 6; i++) { const s = new P.Buf(W, H); ground(s); frames.push(s); delays.push(70); }
+  fs.writeFileSync(dir + 'pj-nuevas-' + skin + '.gif', P.gif(frames, { delay: delays, scale: 4 }));
+  P.save(P.sheet([0, 6, 12, 18, 24, 30, 36, 42, 50, 54, 58].map((i) => ({ buf: frames[i], label: String(i + 1), scale: 3 })), { cols: 6, gap: 8 }), dir + 'pj-nuevas-escena-' + skin + '.png');
+}
+if (process.argv.includes('--nuevas')) {
+  fs.mkdirSync(dir, { recursive: true });
+  for (const skin of Object.keys(SKINS)) previewNew(skin);
+  console.log('vista previa en', path.relative(ROOT, dir));
+  process.exit(0);
 }
 
 // Hoja del juego: una fila por animación, 6 columnas de 32×32. El ancla es el punto del piso

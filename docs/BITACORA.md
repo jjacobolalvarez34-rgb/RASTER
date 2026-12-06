@@ -2082,3 +2082,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Modo liviano al final del plan.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Etapa 7: editor "objeto 3D".
+
+## 2026-12-05 — RISCO beta jugable, fondos con profundidad y animaciones nuevas en vista previa
+**Etapa:** RISCO (pedido del dueño: "una beta de una vez"), fuera del orden de etapas por pedido directo
+**Qué se hizo:**
+- **Beta** "RISCO (beta)" en el panel (D-045): cinco salas (`packages/games/risco/levels.ts`), reglas puras (`game.ts`: fragmentos, cristales, cumbre, paso de sala), página en `apps/screen/invitados/risco/`.
+- **Comprobador** `solver.ts` (A* con la física real): prueba que cada sala se puede pasar. Encontró un atajo en La cisterna y se tapó.
+- **Fondos** `scripts/risco-fondos.mjs` (codixel): capas con niebla, ruinas con textura, árboles coral, cables, haces de luz, textura de bloques. Técnica tipo Rain World con colores de la marca (no se copia su arte).
+- **Todo vivo** (pedido del dueño): pasto, flores y raíces que se mecen y se apartan al paso; burbujas; niebla que se mueve.
+- **Animaciones nuevas** en `scripts/risco-personaje.mjs --nuevas` (vista previa, sin entrar a la hoja): nado en direcciones, daño y morir. El juego ya las usa si aparecen en la hoja.
+- Pruebas: `levels.test.ts` (5 salas pasables, objetos en el agua) y e2e "RISCO beta" (panel → pantalla → celular).
+**Qué se probó y cómo salió:**
+- `pnpm test`: 289 en verde. `pnpm lint` limpio. e2e de invitados: 3 de 3. `pnpm build` incluye la página y los fondos.
+- Capturas en `.tmp/risco/beta-sala1.png` a `beta-sala5.png` y `beta-vivo.png`.
+**Problemas o cosas raras:**
+- En el navegador sin tarjeta de video de las pruebas da 36 cuadros por segundo; en un computador normal debería dar 60. En el proyector Android puede pesar: entra al modo liviano.
+- No se armó ninguna versión ni instalador (pedido del dueño).
+**Decisiones tomadas:**
+- D-045 (RISCO beta como invitado; celular con teclas numéricas y ayudas).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente del dueño: jugar la beta (`pnpm dev`, panel → Jugar RISCO (beta), o `http://localhost:5173/invitados/risco/index.html`) y mirar `.tmp/risco/pj-nuevas-blanco.gif` (nado, daño, morir) para aprobarlas.
+- Seguir: generador de niveles desde el mapa del espacio (R3, D-034), pedido del dueño: "los mapas los genera el entorno".

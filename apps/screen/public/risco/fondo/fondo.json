@@ -1,0 +1,21 @@
+{
+  "rooms": 5,
+  "view": {
+    "w": 640,
+    "h": 368
+  },
+  "layers": {
+    "lejos": {
+      "depth": 0.12,
+      "margin": 32
+    },
+    "medio": {
+      "depth": 0.35,
+      "margin": 48
+    },
+    "cerca": {
+      "depth": 0.7,
+      "margin": 64
+    }
+  }
+}

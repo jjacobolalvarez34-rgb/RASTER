@@ -1,0 +1,140 @@
+/* RISCO beta. Colores y fuentes solo de la marca. */
+@import '../../../../docs/marca/tokens.css';
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  overflow: hidden;
+  cursor: none;
+  font-family: var(--raster-font-mono);
+}
+
+#view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+#hud {
+  position: absolute;
+  top: 2.2vh;
+  left: 2.5vw;
+  right: 2.5vw;
+  display: flex;
+  gap: 3vw;
+  font-size: max(16px, 2.6vh);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+#hud-time {
+  margin-left: auto;
+}
+.ico-frag {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  background: var(--raster-amber);
+  transform: rotate(45deg);
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.85));
+}
+.card h1 {
+  margin: 0;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  font-size: min(18vh, 16vw);
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+.card .tag {
+  margin: 1vh 0 0;
+  font-size: 3vh;
+  color: var(--raster-blue-text);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+}
+.card .go {
+  margin: 6vh 0 3vh;
+  font-size: 4vh;
+  animation: blink 1.2s steps(2) infinite;
+}
+.card .go b {
+  color: var(--raster-green);
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 1.2vh 4vw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 2.6vh;
+  color: var(--raster-gray);
+}
+.keys b {
+  color: var(--raster-white);
+}
+.phone {
+  margin-top: 3vh;
+  max-width: 70vw;
+  font-size: 2.3vh;
+  color: var(--raster-gray);
+}
+#end dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1.5vh 4vw;
+  margin: 5vh 0 0;
+  font-size: 4.4vh;
+}
+#end dt {
+  color: var(--raster-gray);
+  text-align: right;
+}
+#end dd {
+  margin: 0;
+  text-align: left;
+}
+#room-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9vh;
+  text-align: center;
+  font-family: var(--raster-font-display);
+  font-weight: 700;
+  font-size: 5vh;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px #000;
+  animation: room-in 2.4s ease forwards;
+  pointer-events: none;
+}
+@keyframes room-in {
+  0% { opacity: 0; transform: translateY(1vh); }
+  15%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes blink {
+  50% { opacity: 0.35; }
+}

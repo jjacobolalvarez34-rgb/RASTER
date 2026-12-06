@@ -9,4 +9,13 @@ export default defineConfig({
   // /juegos/: los juegos bajados de la tienda (D-032) los sirve el servidor; mismo origen que la pantalla.
   server: { host: true, port: SCREEN_PORT, strictPort: true, proxy: { '/juegos/': `http://localhost:${SERVER_PORT}` } },
   preview: { host: true, port: SCREEN_PORT, strictPort: true },
+  // Juegos invitados que vienen con RASTER y se escriben en TypeScript (RISCO beta): una página más.
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        risco: fileURLToPath(new URL('./invitados/risco/index.html', import.meta.url)),
+      },
+    },
+  },
 });

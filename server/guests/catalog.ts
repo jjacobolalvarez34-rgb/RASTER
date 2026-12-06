@@ -54,8 +54,12 @@ export function parseGuest(id: string, raw: unknown): GuestGame | string {
   };
 }
 
-/** Lee todos los juegos invitados de la carpeta. Los que tienen errores se avisan y se saltan. */
-export function loadGuests(dir: string, warn: (msg: string) => void = console.warn): GuestGame[] {
+/**
+ * Lee todos los juegos invitados de la carpeta. Los que tienen errores se avisan y se saltan.
+ * `sourceDirs`: en desarrollo, otras carpetas donde puede estar la página del juego (los que
+ * vienen con RASTER escritos en TypeScript, como RISCO, tienen la página fuera de public/).
+ */
+export function loadGuests(dir: string, warn: (msg: string) => void = console.warn, sourceDirs: string[] = []): GuestGame[] {
   if (!existsSync(dir)) return [];
   const games: GuestGame[] = [];
   for (const id of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
@@ -70,7 +74,7 @@ export function loadGuests(dir: string, warn: (msg: string) => void = console.wa
     }
     const game = parseGuest(id, raw);
     if (typeof game === 'string') warn(`Juego invitado "${id}": ${game}`);
-    else if (!existsSync(join(dir, id, game.entry))) warn(`Juego invitado "${id}": no está ${game.entry}`);
+    else if (![dir, ...sourceDirs].some((d) => existsSync(join(d, id, game.entry)))) warn(`Juego invitado "${id}": no está ${game.entry}`);
     else games.push(game);
   }
   return games.sort((a, b) => a.name.localeCompare(b.name, 'es'));

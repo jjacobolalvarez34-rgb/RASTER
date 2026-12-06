@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RISCO (beta)</title>
+    <style>
+      html { background: #000; }
+    </style>
+  </head>
+  <body>
+    <!-- RISCO beta como juego invitado (D-016): RASTER le pasa las teclas de los celulares y el mando. -->
+    <canvas id="view"></canvas>
+    <div id="hud" hidden>
+      <span id="hud-room"></span>
+      <span id="hud-frag"><i class="ico-frag"></i><b id="hud-frag-n">0</b></span>
+      <span id="hud-deaths"></span>
+      <span id="hud-time">00:00</span>
+    </div>
+    <section id="title" class="card">
+      <h1>RISCO</h1>
+      <p class="tag">beta</p>
+      <p class="go">Aprieta <b>saltar</b> para empezar</p>
+      <ul class="keys">
+        <li><b>Flechas</b> moverse</li>
+        <li><b>Z</b> o <b>A</b> saltar (dos veces en el aire)</li>
+        <li><b>X</b> dash</li>
+        <li><b>C</b> o <b>RB</b> agarrarse</li>
+      </ul>
+      <p class="phone">Con el celular: dos toques seguidos en una flecha hacen dash; mantener contra la pared, agarrarse.</p>
+    </section>
+    <section id="end" class="card" hidden>
+      <h1>CUMBRE</h1>
+      <dl>
+        <dt>Tiempo</dt><dd id="end-time"></dd>
+        <dt>Muertes</dt><dd id="end-deaths"></dd>
+        <dt>Fragmentos</dt><dd id="end-frag"></dd>
+      </dl>
+      <p class="go">Aprieta <b>saltar</b> para jugar otra vez</p>
+    </section>
+    <div id="room-name" hidden></div>
+    <script type="module" src="./risco.ts"></script>
+  </body>
+</html>
