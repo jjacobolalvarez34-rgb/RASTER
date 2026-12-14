@@ -3251,3 +3251,4 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - jugar TRAZO con mando y con teclado y decir si apuntar se siente "raro pero bien";
   - decir si las armas ya se ven reales;
   - mirar si la explosión está bien de grande.
+  - Anotada en PENDIENTES la pregunta de la VPN: hoy el amigo ya puede ser jugador por VPN; verla en su propia pantalla necesita una "segunda pantalla" en la misma sala.
