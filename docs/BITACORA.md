@@ -3854,3 +3854,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** ninguno.
 **Pendiente del usuario:** decir "la otra cosa" que falta y si el orden del plan le sirve.
 **Qué sigue:** el plan, en orden: primero los bugs, después lo de TRAZO, el online por VPN, la personalización de ORUGA y el resto.
+
+## 2026-12-14 — Noche, paso 1: los dos bugs (versión vieja en el celular, animado publicado como imagen)
+**Etapa:** pedidos del dueño para la noche (plan en PENDIENTES)
+**Qué se hizo:**
+- **"El celular cargó una versión vieja de TRAZO":** no era un error del código.
+  - El control del celular no dibuja armas.
+  - La página se pide siempre nueva (`no-cache`) y los archivos llevan la versión en el nombre.
+  - La APK no se abre desde enlaces.
+  - La razón: el instalador de prueba 0.5.1 se compiló a las 9:12, y las armas nuevas de TRAZO entraron a las 11:59 (las balas, a las 16:39). Ese instalador traía las viejas. La 0.5.1 de las 17:44 ya trae todo.
+- **"Subí algo animado y quedó como imagen":** el dueño publicó "Ondas" y "Rayo", dos artes de muestra que son PNG con un efecto (pulso y glitch). La comunidad clasificaba por el archivo de origen.
+  - Ahora clasifica por lo que se ve en la pared: con el efecto prendido es "Animación", y solo es "Imagen" con el efecto en cero (`artMedia` en `community-panel.ts`).
+  - Se corrigieron las dos publicaciones en la nube (`update … set media = 'animacion'`, solo esas dos).
+**Qué se probó y cómo salió:**
+- Prueba nueva `apps/screen/account/community-media.test.ts`: la cuenta de la cuenta y la comunidad, 23 en verde.
+- En la nube, las dos publicaciones dicen `animacion`.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:** instalar la 0.5.1 de las 17:44 (no la de prueba) para jugar con el celular.
+**Qué sigue:** TRAZO: armas que desaparecen, contador de balas, espada y el menú de modos.

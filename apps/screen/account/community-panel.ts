@@ -44,12 +44,16 @@ const when = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-/** De qué tipo es un arte, para la etiqueta de la tarjeta. */
+/**
+ * De qué tipo es un arte, para la etiqueta de la tarjeta: por lo que se ve en la pared, no por el
+ * archivo. Una imagen quieta con su efecto prendido (pulso, glitch…) se mueve, así que es una
+ * animación; solo es "Imagen" con el efecto en cero (2026-12-14: "Ondas" y "Rayo" salían como imagen).
+ */
 export function artMedia(art: StudioArt, asset: StudioAsset | null): CommunityMedia {
   if (!asset) return 'cartel';
   if (isVideo(asset.mime)) return 'video';
   if (isLottieMime(asset.mime) || asset.mime === 'image/gif') return 'animacion';
-  return 'imagen';
+  return art.intensity > 0 ? 'animacion' : 'imagen';
 }
 
 export class CommunityPanel {
