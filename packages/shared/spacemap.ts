@@ -10,7 +10,8 @@
 // enderezar cada superficie con su homografía y el ancho y alto reales que dio el operador.
 
 import { applyHomography, homography, rectQuad, type Point, type Quad } from './geometry/homography.ts';
-import type { CalibrationLayout, CalibrationObject, NormQuad } from './protocol.ts';
+import { cutPolygon, shapePolygon } from './layers.ts';
+import type { CalibrationLayout, CalibrationObject, LayerContent, LayerShape, NormQuad } from './protocol.ts';
 
 /** Qué es un objeto real (vocabulario cerrado y pequeño, D-033). Aparte de su papel en el juego. */
 export type ObjectClass = 'cuadro' | 'repisa' | 'mesa' | 'pantalla' | 'puerta' | 'ventana' | 'globo' | 'planta' | 'mueble' | 'otro';
@@ -43,6 +44,14 @@ export interface SpaceSurface {
   nombre: string;
   orientacion: Orientation;
   esquinas: NormQuad;
+  /** Forma de la capa dentro de sus esquinas (D-053). La pared es siempre 'rect'. */
+  forma: LayerShape;
+  /** El borde real en la ventana (0–1): la forma ya deformada. Para un rectángulo, sus esquinas. */
+  borde: Point[];
+  /** Qué muestra (D-053): 'auto' es lo de siempre. */
+  contenido: LayerContent;
+  /** Si muestra un arte del Estudio, su id. */
+  arte?: string;
 }
 
 /** Dos superficies que se tocan, y el tramo donde se tocan (por ahí pasa el mundo plegado, D-038). */
@@ -69,6 +78,8 @@ export interface SpaceMap {
   superficies: SpaceSurface[];
   bordes: SpaceEdge[];
   objetos: SpaceObject[];
+  /** Zonas que no reciben luz: máscaras y recortes con forma (D-053), en la ventana (0–1). */
+  recortes: Point[][];
   origen: { metodo: 'trazado' | 'escaneo'; corregidoPorHumano: boolean };
 }
 
@@ -169,13 +180,30 @@ const WHOLE: NormQuad = [
 
 export function spaceMapFromLayout(layout: SpaceLayout): SpaceMap {
   const superficies: SpaceSurface[] = [
-    { id: 'pared', nombre: 'Pared', orientacion: 'vertical', esquinas: layout.corners ?? WHOLE },
-    ...layout.faces.map((f, i) => ({ id: `cara-${i + 1}`, nombre: f.name, orientacion: faceOrientation(f), esquinas: f.corners })),
+    {
+      id: 'pared',
+      nombre: 'Pared',
+      orientacion: 'vertical',
+      esquinas: layout.corners ?? WHOLE,
+      forma: 'rect',
+      borde: [...(layout.corners ?? WHOLE)],
+      contenido: 'auto',
+    },
+    ...layout.faces.map((f, i): SpaceSurface => ({
+      id: `cara-${i + 1}`,
+      nombre: f.name,
+      orientacion: faceOrientation(f),
+      esquinas: f.corners,
+      forma: f.forma ?? 'rect',
+      borde: shapePolygon(f.corners, f.forma, f.contorno),
+      contenido: f.contenido ?? 'auto',
+      ...(f.arte ? { arte: f.arte } : {}),
+    })),
   ];
-  // Las caras se dibujan encima de la pared: un objeto va en la última superficie que lo contiene.
+  // Las caras se dibujan encima de la pared: un objeto va en la última superficie que lo contiene (por su borde real).
   const surfaceOf = (pts: readonly Point[]) => {
     const c = centroid(pts);
-    for (let i = superficies.length - 1; i >= 0; i--) if (insidePolygon(c, superficies[i]!.esquinas)) return superficies[i]!.id;
+    for (let i = superficies.length - 1; i >= 0; i--) if (insidePolygon(c, superficies[i]!.borde)) return superficies[i]!.id;
     return null;
   };
   return {
@@ -192,6 +220,7 @@ export function spaceMapFromLayout(layout: SpaceLayout): SpaceMap {
       superficie: surfaceOf(o.points),
       poligono: o.points,
     })),
+    recortes: [...layout.masks, ...(layout.cuts ?? []).map(cutPolygon)],
     origen: { metodo: 'trazado', corregidoPorHumano: true },
   };
 }

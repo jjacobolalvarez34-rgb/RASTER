@@ -58,6 +58,7 @@ Un formato **neutro**, igual para todos los juegos, guardado con la calibración
 - `orientacion` (vertical / horizontal) es lo que permite el **mundo plegado** (`docs/juegos/MUNDO-PLEGADO.md`).
 - Las clases de objeto son un vocabulario cerrado y pequeño (cuadro, repisa, mesa, pantalla, puerta, ventana, globo, planta, mueble, otro).
 - El mapa también se puede crear **a mano** (el trazado de hoy): el escaneo solo lo llena más rápido.
+- Desde el mapping del celular (D-053), cada superficie trae además `forma` (rect, circulo, triangulo, rombo, libre), `borde` (la forma ya deformada, en la ventana 0–1) y `contenido` (auto, negro, visuales, arte, con `arte` si muestra uno del Estudio), y el mapa trae `recortes`: las zonas que no reciben luz. Un objeto cae en la superficie cuyo borde real lo contiene, no en su caja. El formato exacto está en `packages/shared/spacemap.ts`.
 
 ### 4. Generadores por juego
 Cada juego trae un generador: `generar(mapa, tema, semilla) → nivel`.

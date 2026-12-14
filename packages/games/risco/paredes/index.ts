@@ -37,9 +37,10 @@ function wall(objetos: SpaceObject[], esquinas = WHOLE): SpaceMap {
   return {
     version: 1,
     escala: { anchoCm: 300, altoCm: 170, fuente: 'medida' },
-    superficies: [{ id: 'pared', nombre: 'Pared', orientacion: 'vertical', esquinas }],
+    superficies: [{ id: 'pared', nombre: 'Pared', orientacion: 'vertical', esquinas, forma: 'rect', borde: [...esquinas], contenido: 'auto' }],
     bordes: [],
     objetos,
+    recortes: [],
     origen: { metodo: 'trazado', corregidoPorHumano: true },
   };
 }

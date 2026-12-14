@@ -99,9 +99,30 @@ describe('mapa del espacio (3d, D-033)', () => {
     expect(faceOrientation({ name: 'Frente', orientacion: 'horizontal' })).toBe('horizontal');
   });
 
+  it('cada capa lleva su forma, su borde real y lo que muestra; los recortes van aparte (D-053)', () => {
+    const map = spaceMapFromLayout({
+      ...layout,
+      faces: [
+        { name: 'Mesa', corners: TABLE },
+        { name: 'Globo', corners: rect(0.78, 0.2, 0.98, 0.4), forma: 'circulo', contenido: 'arte', arte: 'logo' },
+      ],
+      masks: [rect(0, 0, 0.05, 0.05)],
+      cuts: [{ forma: 'triangulo', corners: rect(0.2, 0.2, 0.3, 0.3) }],
+    });
+    expect(map.superficies.map((s) => [s.id, s.forma, s.contenido, s.borde.length])).toEqual([
+      ['pared', 'rect', 'auto', 4],
+      ['cara-1', 'rect', 'auto', 4],
+      ['cara-2', 'circulo', 'arte', 32],
+    ]);
+    expect(map.superficies[2]!.arte).toBe('logo');
+    expect(map.recortes.map((r) => r.length)).toEqual([4, 3]);
+    // La bomba roja (esquina de la caja del círculo, fuera del círculo) queda en la pared.
+    expect(map.objetos.find((o) => o.id === 'g1')!.superficie).toBe('pared');
+  });
+
   it('superficies que no se tocan no tienen borde', () => {
-    const a: SpaceSurface = { id: 'a', nombre: 'A', orientacion: 'vertical', esquinas: rect(0, 0, 0.3, 0.3) };
-    const b: SpaceSurface = { id: 'b', nombre: 'B', orientacion: 'vertical', esquinas: rect(0.5, 0.5, 0.8, 0.8) };
+    const a: SpaceSurface = { id: 'a', nombre: 'A', orientacion: 'vertical', esquinas: rect(0, 0, 0.3, 0.3), forma: 'rect', borde: rect(0, 0, 0.3, 0.3), contenido: 'auto' };
+    const b: SpaceSurface = { id: 'b', nombre: 'B', orientacion: 'vertical', esquinas: rect(0.5, 0.5, 0.8, 0.8), forma: 'rect', borde: rect(0.5, 0.5, 0.8, 0.8), contenido: 'auto' };
     expect(sharedEdges([a, b])).toEqual([]);
   });
 
