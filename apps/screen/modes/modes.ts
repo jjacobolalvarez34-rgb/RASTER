@@ -60,6 +60,8 @@ export interface ModesOptions {
   blocked?: () => boolean;
   /** Abre la ventana de cuenta (D-027). */
   openAccount?: () => void;
+  /** Abre la comunidad (D-063). */
+  openCommunity?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
   padHook?: (button: PadButton, pressed: boolean) => boolean;
   /** Montajes guardados del lugar (para "¿Sobre qué montaje?" al abrir un juego de volumen). */
@@ -415,6 +417,7 @@ export class Modes {
     else if (go === 'volver') this.showHomePage(0);
     else if (go === 'salir') this.quit();
     else if (go === 'cuenta') this.opts.openAccount?.();
+    else if (go === 'comunidad') this.opts.openCommunity?.();
   }
 
   private quit(): void {

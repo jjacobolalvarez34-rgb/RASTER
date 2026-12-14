@@ -2892,3 +2892,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Lo del dueño sigue igual (entrada de la 0.5.0 y de la calma). Este arreglo de la tienda no está en la 0.5.0 compilada.
+
+## 2026-12-14 — Migraciones aplicadas, comunidad y archivo .raster (D-063)
+**Etapa:** Etapa 6 (modo online) y Etapa 8 (comunidad); pedido del dueño al volver.
+**Qué se hizo:**
+- **Migraciones aplicadas** en la base real (el dueño dijo "obviamente aplica las migraciones"): `20261214_lugares.sql`, `20261214_resultados.sql` y la nueva `20261214_comunidad.sql`, por conexión directa con `SUPABASE_DB_PASSWORD` (cliente `pg` instalado aparte en `.tmp/pgtool`, no es dependencia del proyecto; nada se imprimió). Comprobado: RLS prendido en todo, sin sesión se lee vacío y no se puede escribir. La cuenta del dueño (la única) quedó en **Pro y moderador** para probar.
+- **0.5.0:** el dueño la publicó en el fork y sincronizó. Anotado en PENDIENTES (su etiqueta apunta a un commit viejo; los instaladores están bien).
+- **Archivo `.raster`** (`packages/shared/pack.ts`, `server/studio/pack.ts`): un arte del Estudio (con su imagen, video o Lottie; sin horario) o un lugar entero en un archivo. Rutas `GET /paquete/arte/<id>`, `GET /paquete/lugar`, `POST /paquete/abrir` (clave del panel o ficha de la pantalla; un lugar pide confirmar). `StudioStore.importArt`.
+- **Comunidad** (Inicio > Comunidad): Explorar con tarjetas y vista previa como muro de LED (`thumb.ts`), filtros y búsqueda; detalle con "Traer a mi RASTER"; Publicar (elegir arte, ver cómo queda, nombre, firma, descripción, licencia, "es mío"); Lo mío (estado y motivo); Por revisar (moderadores: aprobar o no, con motivo); Archivo .raster (abrir y guardar, sin internet). Acento azul de VISUAL, entrada en pasos, sin destellos; mando con foco espacial (cruz, A, B).
+- Pedidos al vuelo anotados en PENDIENTES (nueva sección): la web rota en `/jugar/` y la "calibración" de controles para jugar varios en un aparato. Regla nueva guardada: todo pedido suelto se anota en el momento y se hace en orden.
+- De paso: la versión web no compilaba por `randomBytes` (nuevo en el servidor) en su reemplazo de `node:crypto`; arreglado en `apps/screen/web/shims/misc.ts`.
+**Qué se probó y cómo salió:**
+- `pnpm test` 436 en verde (18 nuevas: formato, servidor y cliente de la comunidad). `pnpm lint` limpio. `pnpm build` pasa.
+- Recorrido completo con Playwright contra la versión compilada (puerto 3101, datos aparte en `.tmp`, Supabase simulada): publicar 4 carteles, aprobar 3, no aprobar 1 con motivo, explorar, traer (llegó al Estudio), guardar el lugar en `.raster`; sin errores en la página. Capturas revisadas y retocadas (Publicar en dos columnas, casilla de permiso, campo de motivo).
+- **No corrió** la e2e nueva de la suite ("comunidad (D-063)…"): el puerto 3001 lo tenía el RASTER 0.5.0 instalado que el dueño estaba usando, y no se cerró.
+**Problemas o cosas raras:**
+- Con RASTER instalado abierto, `pnpm dev` y las e2e no pueden arrancar (los dos usan el 3001). El primer intento de la e2e habló con el RASTER del dueño (0.5.0, sin las rutas nuevas): no le cambió nada.
+- El mando en la ventana de la comunidad no se probó con un mando real.
+**Decisiones tomadas:**
+- D-063 (comunidad y archivo .raster).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con el 3001 libre: `pnpm exec playwright test -g "comunidad \(D-063\)"`.
+- Pedidos al vuelo, en orden: la web en `/jugar/` y la calibración de controles.
+- **Pendiente del usuario:** probar la comunidad con la próxima versión (pasos en PENDIENTES).

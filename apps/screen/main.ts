@@ -22,6 +22,7 @@ import {
   type RoomMode,
   type RoomSnapshot,
   type ScreenHelloResponse,
+  type StudioState,
   type Action,
   type ServerToClientEvents,
 } from '@raster/shared';
@@ -34,6 +35,7 @@ import { CalibEditor } from './calibration/editor.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
 import { AccountPanel } from './account/panel.ts';
+import { CommunityPanel } from './account/community-panel.ts';
 import { ProjectionSim } from './sim/projection.ts';
 import { VisualLayer } from './visual/layer.ts';
 import { webcamScan } from './calibration/webcam.ts';
@@ -480,6 +482,16 @@ const account = new AccountPanel(
   },
 );
 
+// Comunidad (D-063): explorar y traer artes, publicar los propios y archivos .raster.
+let studioState: StudioState | null = null;
+let packToken: string | null = null;
+const community = new CommunityPanel(document.body, account.auth, {
+  serverBase: SERVER_URL,
+  studio: () => studioState,
+  packToken: () => packToken,
+  openAccount: () => account.open(),
+});
+
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
 const modes = new Modes({
   serverUrl: SERVER_URL,
@@ -505,11 +517,12 @@ const modes = new Modes({
   },
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => osk.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => osk.onPad(button, pressed) || community.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
-  blocked: () => !!output?.editing || account.isOpen,
+  blocked: () => !!output?.editing || account.isOpen || community.isOpen,
   openAccount: () => account.open(),
+  openCommunity: () => community.open(),
   onChange: () => {
     if (sceneReady) requestAnimationFrame(resizeField);
     queueMicrotask(syncVisual); // puede avisar mientras se crea `modes`: se mira después
@@ -519,7 +532,7 @@ const modes = new Modes({
 // Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
 const sim = new ProjectionSim({
   toast: (text) => modes.toast(text),
-  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen,
+  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen || community.isOpen,
 });
 (window as unknown as { __sim: ProjectionSim }).__sim = sim;
 
@@ -556,7 +569,10 @@ function connect(): void {
     }
   });
 
-  socket.on('studio:state', (state) => visualLayer.setStudio(state, SERVER_URL));
+  socket.on('studio:state', (state) => {
+    studioState = state;
+    visualLayer.setStudio(state, SERVER_URL);
+  });
   socket.on('visual:state', (state) => {
     visualOn = state.on;
     visualLayer.setState(state);
@@ -567,6 +583,7 @@ function connect(): void {
     const roomCode = safeGet(ROOM_KEY) ?? undefined;
     socket.emit('screen:hello', { roomCode }, (res) => {
       safeSet(ROOM_KEY, res.roomCode);
+      packToken = res.packToken ?? null;
       debug.roomCode = res.roomCode;
       debug.ready = true;
       const url = showJoinInfo(res);

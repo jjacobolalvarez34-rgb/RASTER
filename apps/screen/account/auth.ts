@@ -78,6 +78,11 @@ export class Auth {
     }
   }
 
+  /** La dirección de Supabase (sin barra al final). */
+  get baseUrl(): string {
+    return this.url;
+  }
+
   /** Si la app sabe a qué Supabase hablar. */
   get configured(): boolean {
     return !!this.url && !!this.key;
@@ -171,6 +176,33 @@ export class Auth {
     const s = await this.fresh();
     if (!s) throw new AuthError('Entra a tu cuenta primero.');
     return this.call(path, { method: 'GET', ...init, token: s.accessToken });
+  }
+
+  /** Una llamada a la base con la sesión si hay, o como visitante (lo público, como la comunidad). */
+  async api(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<unknown> {
+    const s = await this.fresh();
+    return this.call(path, { method: 'GET', ...init, token: s?.accessToken ?? this.key });
+  }
+
+  /** Archivos (subir o bajar del depósito): la respuesta tal cual; los errores, en español. */
+  async raw(path: string, init: { method?: string; body?: BodyInit; headers?: Record<string, string> } = {}): Promise<Response> {
+    const s = await this.fresh();
+    let res: Response;
+    try {
+      res = await this.http(this.url + path, {
+        method: init.method ?? 'GET',
+        headers: { apikey: this.key, Authorization: `Bearer ${s?.accessToken ?? this.key}`, ...init.headers },
+        body: init.body,
+      });
+    } catch {
+      throw new AuthError('Sin conexión a internet. RASTER funciona igual; la comunidad se usa cuando haya internet.');
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      if (res.status === 413 || /maximum allowed size|too large/i.test(String(body?.message ?? ''))) throw new AuthError('El archivo es demasiado grande para la comunidad.');
+      throw new AuthError(friendlyError(res.status, body));
+    }
+    return res;
   }
 
   /** Plan y tipo de cuenta. Si la tabla de perfiles no existe todavía, es gratis y personal. */

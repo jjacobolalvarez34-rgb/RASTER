@@ -135,6 +135,31 @@ export class StudioStore {
     return true;
   }
 
+  /**
+   * Un arte que llega en un archivo .raster (D-063): su imagen, video o animación (si trae) y el
+   * arte, con ids nuevos de este equipo. Se revisa igual que lo que sube el panel. El horario
+   * ("sale a las") no se copia: es de otro lugar. Devuelve el arte o el motivo en español.
+   */
+  importArt(raw: unknown, file: Uint8Array | null): StudioArt | string {
+    if (!raw || typeof raw !== 'object') return 'El archivo no trae un arte que sirva.';
+    if (this.arts.length >= MAX_ARTS) return `Ya hay ${MAX_ARTS} artes: borra alguno antes`;
+    let asset: StudioAsset | null = null;
+    const r = raw as Record<string, unknown>;
+    if (file) {
+      const added = this.addAsset(r.name, file);
+      if (typeof added === 'string') return added;
+      asset = added;
+    }
+    const art = cleanArt({ ...r, id: this.newId((x) => this.hasArt(x)), asset: asset?.id ?? null, desde: null, hasta: null });
+    if (!art) {
+      if (asset) this.deleteAsset(asset.id);
+      return 'El archivo no trae un arte que sirva.';
+    }
+    this.arts.push(art);
+    this.save();
+    return art;
+  }
+
   deleteArt(id: unknown): boolean {
     const n = this.arts.length;
     this.arts = this.arts.filter((a) => a.id !== id);

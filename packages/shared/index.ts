@@ -17,3 +17,4 @@ export * from './studio-render.ts';
 export * from './wall-preview.ts';
 export * from './pixelfont.ts';
 export * from './gltf.ts';
+export * from './pack.ts';

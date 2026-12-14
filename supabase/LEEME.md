@@ -6,8 +6,8 @@ La partida **no pasa por Supabase**: el celular sigue hablando con el servidor d
 
 ## Qué hay aquí
 
-- **Aplicada en la base:** `migrations/20261204_perfiles.sql` (perfiles con plan y tipo de cuenta, D-027).
-- **Por aplicar (necesita el sí del dueño), en este orden:** `migrations/20261214_lugares.sql` (lugares en la nube, D-060) y `migrations/20261214_resultados.sql` (resultados en la nube, D-061). Se pega en SQL Editor > New query y se ejecuta, o se pide que la aplique Claude.
+- **Aplicadas en la base, en este orden:** `migrations/20261204_perfiles.sql` (perfiles con plan y tipo de cuenta, D-027), `migrations/20261214_lugares.sql` (lugares en la nube, D-060), `migrations/20261214_resultados.sql` (resultados en la nube, D-061) y `migrations/20261214_comunidad.sql` (comunidad y moderadores, D-063). Las tres últimas se aplicaron el 2026-12-14 con el sí del dueño, por conexión directa a la base con `SUPABASE_DB_PASSWORD` de `.env.local` (nunca se imprime ni se sube).
+- **Moderadores de la comunidad:** `update public.profiles set moderador = true where id = '<id de la cuenta>';` en SQL Editor (la app no lo puede cambiar). La cuenta del dueño ya lo es, y está en Pro para probar.
 - `migrations/20261204000000_inicial.sql`: el diseño inicial; **no aplicar** (sus `profiles` y `venues` los reemplazan los dos archivos de arriba). Queda de referencia para resultados y suscripción.
   - `profiles`: una por cuenta. Guarda el nombre y el plan: `gratis` o `pro`.
   - `venues`: los lugares de cada cuenta (un bar, una casa, un evento), con su calibración del proyector.
@@ -38,7 +38,8 @@ La clave **service_role** (la secreta) nunca va en el repo ni en las apps. Solo 
 ## Lo que falta construir (en este orden)
 
 1. **Cuenta** en el inicio: entrar con el correo (enlace mágico), ver el plan y el nombre.
-2. **Lugares sincronizados** [construido 2026-12-14, D-060]: en Inicio > Cuenta, con Pro, "Guardar este lugar" y "Traer de la nube". Falta aplicar su migración.
-3. **Resultados en la nube** [construido 2026-12-14, D-061]: al terminar una partida, si hay sesión y plan `pro`, se anota en `match_results`; sin internet se guarda en la pantalla y se sube después. Falta aplicar su migración.
+2. **Lugares sincronizados** [construido 2026-12-14, D-060]: en Inicio > Cuenta, con Pro, "Guardar este lugar" y "Traer de la nube". Migración aplicada.
+3. **Resultados en la nube** [construido 2026-12-14, D-061]: al terminar una partida, si hay sesión y plan `pro`, se anota en `match_results`; sin internet se guarda en la pantalla y se sube después. Migración aplicada.
+3b. **Comunidad** [construida 2026-12-14, D-063]: tabla `community_items` y depósito privado `comunidad` (archivos `.raster` y vistas previas JPEG, una carpeta por cuenta). Ver lo publicado: cualquiera; publicar: Pro, siempre en revisión; sale cuando un moderador lo aprueba. Migración aplicada.
 4. **Suscripción:** elegir el proveedor de pagos (pendiente del dueño). Su aviso (webhook) escribe `subscriptions` con la clave de servicio.
 5. **Jugar desde fuera de la red local:** un servidor de RASTER publicado en la nube (no Supabase), para celulares con datos móviles.

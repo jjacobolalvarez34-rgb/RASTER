@@ -67,6 +67,8 @@ export interface ScreenHelloResponse {
   controllerPort: number;
   /** Juegos invitados disponibles (catálogo del modo consola, D-019). */
   guests: GuestGame[];
+  /** Ficha para abrir archivos .raster por HTTP desde la pantalla (D-063); cambia cada vez que arranca el servidor. */
+  packToken: string;
 }
 
 export interface JoinRequest {

@@ -2,7 +2,7 @@
 // La pantalla y los controles se conectan aquí por Socket.IO (solo websocket).
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +13,10 @@ import {
   CONTROLLER_PORT,
   ESTELA_MODES,
   MAX_VIDEO_BYTES,
+  PACK_EXT,
+  PACK_MAX_BYTES,
+  PACK_MIME,
+  packFileName,
   SERVER_PORT,
   TICK_HZ,
   type Action,
@@ -42,6 +46,7 @@ import {
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
+import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
@@ -99,6 +104,11 @@ const httpServer = createServer((req, res) => {
   // Estudio (Etapa 8, D-049): subir imágenes (solo el panel, con su clave) y servirlas.
   if (req.url?.startsWith('/estudio/')) {
     handleStudioHttp(req, res);
+    return;
+  }
+  // Archivos .raster (D-063): bajar un arte o el lugar, y abrir uno (panel con su clave o la pantalla).
+  if (req.url?.startsWith('/paquete/')) {
+    handlePackHttp(req, res);
     return;
   }
   // Convertidor de YouTube para PULSO (temporal: se quita cuando RASTER se cobre). RASTER_YOUTUBE=no lo apaga.
@@ -213,6 +223,67 @@ function sendStudio(): void {
 }
 
 const STUDIO_CORS = { 'access-control-allow-origin': '*' };
+/** Ficha de la pantalla para abrir archivos .raster (la recibe al saludar, como el resto de lo que puede hacer). */
+const packToken = randomBytes(16).toString('hex');
+
+/**
+ * GET /paquete/arte/<id> y GET /paquete/lugar: el archivo .raster para guardarlo.
+ * POST /paquete/abrir (cuerpo = el archivo; cabecera x-raster-key del panel o x-raster-pantalla;
+ * x-reemplazar: si para un lugar, que pisa la calibración).
+ */
+function handlePackHttp(req: IncomingMessage, res: ServerResponse): void {
+  const path = (req.url ?? '').split('?')[0]!;
+  const reply = (code: number, body: unknown) => {
+    res.writeHead(code, { ...STUDIO_CORS, 'content-type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
+  };
+  if (path === '/paquete/abrir' && req.method === 'OPTIONS') {
+    res.writeHead(204, { ...STUDIO_CORS, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, x-raster-key, x-raster-pantalla, x-reemplazar', 'access-control-max-age': '600' });
+    res.end();
+    return;
+  }
+  if (req.method === 'GET') {
+    const m = /^\/paquete\/arte\/([a-z0-9]{4,16})$/.exec(path);
+    const file = m ? artPack(studio, m[1]!) : path === '/paquete/lugar' ? venuePack(calibration) : null;
+    if (!file) return reply(404, { ok: false });
+    res.writeHead(200, {
+      ...STUDIO_CORS,
+      'content-type': PACK_MIME,
+      'content-length': String(file.bytes.length),
+      'content-disposition': `attachment; filename="raster${PACK_EXT}"; filename*=UTF-8''${encodeURIComponent(packFileName(file.name))}`,
+      'cache-control': 'no-store',
+    });
+    res.end(file.bytes);
+    return;
+  }
+  if (path !== '/paquete/abrir' || req.method !== 'POST') return reply(404, { ok: false });
+  const key = String(req.headers['x-raster-key'] ?? '').toUpperCase().trim();
+  if (key !== operatorKey && req.headers['x-raster-pantalla'] !== packToken) return reply(403, { ok: false, error: 'Sin permiso para abrir archivos aquí' });
+  const chunks: Buffer[] = [];
+  let size = 0;
+  let tooBig = false;
+  req.on('data', (c: Buffer) => {
+    size += c.length;
+    if (size > PACK_MAX_BYTES) {
+      tooBig = true;
+      req.destroy();
+      return;
+    }
+    chunks.push(c);
+  });
+  req.on('close', () => {
+    if (tooBig && !res.headersSent) reply(413, { ok: false, error: 'El archivo pesa más de 45 MB' });
+  });
+  req.on('end', () => {
+    if (tooBig) return;
+    const r = openPack(new Uint8Array(Buffer.concat(chunks)), { studio, calibration }, req.headers['x-reemplazar'] === 'si');
+    if (!r.ok) return reply(r.confirm ? 409 : 400, r);
+    console.log(`Archivo .raster abierto: ${r.kind} "${r.name}"`);
+    if (r.changed === 'studio') sendStudio();
+    else sendCalibration();
+    reply(200, r);
+  });
+}
 /** POST /estudio/subir (cuerpo = la imagen; cabeceras x-raster-key y x-nombre) y GET /estudio/<id>. */
 function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
   const path = (req.url ?? '').split('?')[0]!;
@@ -367,7 +438,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('visual:state', visual.view());
     socket.emit('studio:state', studio.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
-    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests });
+    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests, packToken });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
     console.log(`Pantalla conectada a la sala ${room.code}`);
   });

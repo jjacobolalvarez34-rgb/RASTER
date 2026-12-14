@@ -21,7 +21,8 @@ async function newCtx(browser: Browser, opts?: Parameters<Browser['newContext']>
 test.afterEach(async () => {
   await Promise.all(openContexts.splice(0).map((c) => c.close().catch(() => {})));
 });
-import { DOT_SPEED, type Action, type RoomSnapshot } from '@raster/shared';
+import { decodePack, DOT_SPEED, encodePack, type Action, type RoomSnapshot } from '@raster/shared';
+import { io as ioClient } from 'socket.io-client';
 
 const SCREEN = 'http://localhost:5173';
 const CONTROLLER = 'http://localhost:5174';
@@ -276,6 +277,26 @@ test('Estela: se empieza con la barra espaciadora, se juega una ronda y se vuelv
 
 
 const operatorKey = () => readFileSync('.raster/operator-key', 'utf8').trim();
+
+/** Borra del Estudio (por el panel del operador) los artes con ese nombre y sus imágenes: las pruebas no dejan restos. */
+async function removeStudioArts(name: string): Promise<void> {
+  const sock = ioClient('http://localhost:3001', { transports: ['websocket'] });
+  try {
+    await new Promise<void>((ok, fail) => {
+      const t = setTimeout(() => fail(new Error('sin respuesta del servidor')), 10_000);
+      sock.on('studio:state', (st: { arts: { id: string; name: string; asset: string | null }[] }) => {
+        clearTimeout(t);
+        for (const a of st.arts.filter((x) => x.name === name)) sock.emit('studio:delete', a.asset ? { kind: 'imagen', id: a.asset } : { kind: 'arte', id: a.id });
+        ok();
+      });
+      sock.emit('operator:hello', { key: operatorKey() }, () => undefined);
+    });
+    await new Promise((r) => setTimeout(r, 300));
+  } finally {
+    sock.close();
+  }
+}
+
 
 async function openOperator(browser: Browser, key: string): Promise<Page> {
   const ctx = await newCtx(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -1332,6 +1353,106 @@ test('modo liviano con ?liviano: sin adornos y el campo a menor resolución', as
   // El campo de los juegos se dibuja a menor resolución que el completo, para la misma pantalla.
   const res = (p: Page) => p.evaluate(() => (window as unknown as { __lite: { res(): number } }).__lite.res());
   expect(await res(page)).toBeLessThan(await res(full));
+});
+
+test('comunidad (D-063): explorar, traer, publicar, revisar y archivos .raster', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const NAME = 'Prueba e2e comunidad';
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  // Sesión abierta y una Supabase de mentira (nada sale a internet): Pro y moderador.
+  await ctx.addInitScript(() => {
+    localStorage.setItem('raster.sesion', JSON.stringify({ accessToken: 'A', refreshToken: 'R', expiresAt: 4_000_000_000, userId: 'u1', email: 'bar@prueba.co' }));
+  });
+  const pack = Buffer.from(encodePack({ kind: 'arte', name: NAME, author: 'Bar Dos', created: '2026-12-14T00:00:00Z', data: { name: NAME, texto: 'HOY 2X1', effect: 'pulso', color: 'azul', size: 55, intensity: 60, fondo: 'negro', cuenta: null }, files: [] }));
+  const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const shared = { id: 'c1', owner: 'u2', title: NAME, description: 'Para noches de promo', author: 'Bar Dos', media: 'cartel', license: 'cc-by', file_path: 'u2/c1.raster', preview_path: 'u2/c1.jpg', bytes: pack.length, status: 'publicado', review_note: '', downloads: 4, created_at: '2026-12-14T00:00:00Z' };
+  const uploads: { path: string; type: string }[] = [];
+  let inserted: Record<string, unknown> | null = null;
+  let reviewed: Record<string, unknown> | null = null;
+  await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: r.request().url().includes('moderador') ? [{ moderador: true }] : [{ plan: 'pro', account_type: 'lugar' }] }));
+  await ctx.route('**/rest/v1/rpc/comunidad_bajada', (r) => r.fulfill({ status: 204, body: '' }));
+  await ctx.route('**/rest/v1/community_items**', (r) => {
+    const req = r.request(), url = req.url();
+    if (req.method() === 'POST') {
+      inserted = req.postDataJSON();
+      return r.fulfill({ status: 201, body: '' });
+    }
+    if (req.method() === 'PATCH') {
+      reviewed = req.postDataJSON();
+      return r.fulfill({ status: 204, body: '' });
+    }
+    if (url.includes('status=eq.revision')) return r.fulfill({ json: inserted ? [{ ...inserted, id: 'c2', status: 'revision', review_note: '', downloads: 0, created_at: '2026-12-14T01:00:00Z' }] : [] });
+    if (url.includes('owner=eq.u1')) return r.fulfill({ json: inserted ? [{ ...inserted, id: 'c2', status: 'revision', review_note: '', downloads: 0, created_at: '2026-12-14T01:00:00Z' }] : [] });
+    return r.fulfill({ json: [shared] });
+  });
+  await ctx.route('**/storage/v1/object/**', (r) => {
+    const req = r.request(), url = req.url();
+    if (url.includes('?token=')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG1 });
+    if (url.includes('/object/sign/')) {
+      const paths = (req.postDataJSON() as { paths: string[] }).paths;
+      return r.fulfill({ json: paths.map((p) => ({ path: p, signedURL: `/object/sign/comunidad/${p}?token=t`, error: null })) });
+    }
+    if (url.includes('/object/authenticated/comunidad/u2/c1.raster')) return r.fulfill({ status: 200, contentType: 'application/x-raster', body: pack });
+    if (req.method() === 'POST') {
+      uploads.push({ path: url.split('/object/comunidad/')[1]!, type: req.headers()['content-type'] ?? '' });
+      return r.fulfill({ json: { Key: 'x' } });
+    }
+    return r.fulfill({ status: 404, json: {} });
+  });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(`${SCREEN}/`);
+    await expect(page.getByTestId('home')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+    await page.getByTestId('home-comunidad').click();
+    const cm = page.getByTestId('community');
+    await expect(cm).toBeVisible();
+    // Explorar: la tarjeta con su vista previa y sus datos.
+    const card = page.getByTestId('community-card');
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText(NAME);
+    await expect(card).toContainText('Cartel');
+    await expect(card).toContainText('4 bajadas');
+    await expect(card.locator('img')).toBeVisible();
+    // Traer: baja el .raster y queda en el Estudio de este equipo.
+    await card.click();
+    await expect(page.getByTestId('community-detail')).toContainText('Libre, citando al autor');
+    await page.getByRole('button', { name: 'Traer a mi RASTER' }).click();
+    await expect(page.getByTestId('community-note')).toContainText('ya está en el Estudio');
+    // Publicar: el arte traído aparece, con vista previa de muro LED, y se publica en revisión.
+    await page.getByTestId('community-tab-publicar').click();
+    const arts = page.getByTestId('community-arts');
+    await arts.getByRole('button', { name: new RegExp(NAME) }).click();
+    await expect(page.getByTestId('community-preview').locator('img')).toBeVisible({ timeout: 15_000 });
+    const form = page.getByTestId('community-form');
+    await form.getByLabel('Firma').fill('Bar Uno');
+    await form.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByTestId('community-note')).toContainText('Marca que es tuyo');
+    await form.getByText('Es mío, o tengo permiso para compartirlo').click();
+    await form.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByTestId('community-note')).toContainText('quedó en revisión', { timeout: 15_000 });
+    expect(uploads.map((u) => u.type)).toEqual(['application/x-raster', 'image/jpeg']);
+    expect(uploads.every((u) => u.path.startsWith('u1/'))).toBe(true);
+    expect(inserted).toMatchObject({ owner: 'u1', kind: 'arte', title: NAME, author: 'Bar Uno', media: 'cartel', license: 'cc-by' });
+    // Lo mío: en revisión.
+    await expect(page.getByTestId('community-mine')).toContainText('En revisión');
+    // Por revisar (es moderador): aprobar.
+    await page.getByTestId('community-tab-revisar').click();
+    await page.getByTestId('community-pending').getByRole('button', { name: 'Aprobar' }).click();
+    await expect(page.getByTestId('community-note')).toContainText('ya está en la comunidad');
+    expect(reviewed).toMatchObject({ status: 'publicado' });
+    // Archivo: el lugar se guarda como .raster de verdad.
+    await page.getByTestId('community-tab-archivo').click();
+    const href = await page.getByTestId('community-save-venue').getAttribute('href');
+    const venue = decodePack(new Uint8Array(await (await page.request.get(href!)).body()));
+    expect(venue).toMatchObject({ kind: 'lugar' });
+    // Esc cierra.
+    await page.keyboard.press('Escape');
+    await expect(cm).toBeHidden();
+  } finally {
+    await removeStudioArts(NAME);
+    await ctx.close();
+  }
 });
 
 test('lugar en la nube (D-060): con Pro se guarda el lugar y se vuelve a traer', async ({ browser }) => {

@@ -14,6 +14,11 @@ export function randomInt(a: number, b?: number): number {
   return lo + (buf[0]! % (hi - lo));
 }
 export const randomUUID = (): string => crypto.randomUUID();
+/** Lo justo para la ficha de archivos .raster del servidor (randomBytes(n).toString('hex')). */
+export function randomBytes(n: number): { toString(enc: 'hex'): string } {
+  const b = crypto.getRandomValues(new Uint8Array(n));
+  return { toString: () => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('') };
+}
 export function createHash(): never {
   throw new Error('La tienda de juegos no está en la versión web.');
 }
