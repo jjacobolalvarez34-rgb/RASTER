@@ -416,6 +416,13 @@ let flash = 0;
 let lastFlash = -Infinity;
 let deathAt = { x: 0, y: 0 };
 const ambient = new Ambient();
+// Modo liviano de RASTER: lo avisa la pantalla (`raster-lite`); suelto, se lee lo elegido en este equipo.
+try {
+  ambient.lite = localStorage.getItem('raster-liviano') === 'si';
+} catch {
+  /* sin almacenamiento */
+}
+addEventListener('raster-lite', (e) => void (ambient.lite = (e as CustomEvent<{ on: boolean }>).detail.on));
 /** Estirarse y aplastarse con peso: un resorte (0 = forma normal, + estirado, - aplastado). */
 let squash = 0;
 let squashV = 0;

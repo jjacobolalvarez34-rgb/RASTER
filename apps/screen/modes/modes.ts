@@ -50,6 +50,8 @@ export interface ModesOptions {
   calibrate?: () => void;
   /** Sonido de la pantalla (el menú de pausa lo prende y lo apaga). */
   sound?: { readonly muted: boolean; setMuted(muted: boolean): void };
+  /** Modo liviano (aparatos débiles), se cambia en la pausa. */
+  lite?: { readonly on: boolean; set(on: boolean): void };
   guestFrame: HTMLIFrameElement;
   /** QR del control (SVG) para una dirección. */
   qr: (url: string) => string;
@@ -592,6 +594,8 @@ export class Modes {
     if (guest) this.pauseGuest(true);
     const snd = this.opts.sound;
     if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
+    const lite = this.opts.lite;
+    if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
     items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
     this.pause.open(items, 0, this.controlsHelp());
   }
@@ -653,6 +657,10 @@ export class Modes {
       const snd = this.opts.sound!;
       snd.setMuted(!snd.muted);
       this.pause.setLabel('sonido', snd.muted ? 'Sonido: apagado' : 'Sonido: prendido');
+    } else if (id === 'liviano') {
+      const lite = this.opts.lite!;
+      lite.set(!lite.on);
+      this.pause.setLabel('liviano', lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado');
     } else if (id === 'proyeccion') {
       this.closePause(false); // sigue en pausa mientras se calibra
       this.opts.calibrate?.();

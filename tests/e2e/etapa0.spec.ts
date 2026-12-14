@@ -585,7 +585,7 @@ test('RISCO beta: el panel la lanza y el celular juega (saltar empieza, la flech
     const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; run: { body: { x: number } } };
     return { mode: r.mode, x: r.run.body.x };
   });
-  await pad.keyboard.press('Space');
+  await pad.keyboard.press('Space', { delay: 150 }); // un toque más largo que un cuadro de RISCO
   await expect.poll(async () => (await state()).mode).toBe('play');
   const x0 = (await state()).x;
   await pad.keyboard.down('ArrowRight');
@@ -1289,6 +1289,23 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   await expect.poll(async () => (await risco()).mode).toBe('title');
 });
 
+test('modo liviano con ?liviano: sin adornos y el campo a menor resolución', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=fiesta&liviano`);
+  await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  await expect(page.locator('body')).toHaveClass(/\blite\b/);
+  await expect(page.locator('.fx-bg')).toBeHidden();
+  const full = await ctx.newPage();
+  await full.goto(`${SCREEN}/?modo=fiesta`);
+  await expect(full.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  await expect(full.locator('body')).not.toHaveClass(/\blite\b/);
+  // El lienzo del campo: menos pixeles que el completo, para la misma pantalla.
+  // El campo de los juegos se dibuja a menor resolución que el completo, para la misma pantalla.
+  const res = (p: Page) => p.evaluate(() => (window as unknown as { __lite: { res(): number } }).__lite.res());
+  expect(await res(page)).toBeLessThan(await res(full));
+});
+
 test('lugar en la nube (D-060): con Pro se guarda el lugar y se vuelve a traer', async ({ browser }) => {
   test.setTimeout(60_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
@@ -1430,6 +1447,15 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   // Teclado: P abre la pausa; "Catálogo de juegos" con el mouse vuelve al catálogo.
   await page.keyboard.press('KeyP');
   await expect(page.getByTestId('pause')).toBeVisible();
+  // Modo liviano (equipos lentos): se prende y se apaga desde la pausa, y queda guardado en el equipo.
+  const liviano = page.getByTestId('pause-liviano');
+  await expect(liviano).toContainText('Modo liviano: apagado');
+  await liviano.click();
+  await expect(liviano).toContainText('Modo liviano: prendido');
+  await expect(page.locator('body')).toHaveClass(/\blite\b/);
+  expect(await page.evaluate(() => localStorage.getItem('raster-liviano'))).toBe('si');
+  await liviano.click();
+  await expect(page.locator('body')).not.toHaveClass(/\blite\b/);
   await page.getByTestId('pause-catalogo').click();
   await expect(page.getByTestId('console')).toBeVisible();
   await expect(page.getByTestId('pause')).toBeHidden();

@@ -40,6 +40,7 @@ Lo que todo juego de RASTER tiene está en `docs/juegos/PARIDAD.md`. Para cumpli
 
 - `raster-pause` (`detail: { paused }`): el menú de pausa de RASTER se abrió (`true`) o se cerró (`false`). El juego se detiene y suelta las teclas apretadas.
 - `raster-sound` (`detail: { muted }`): llega al cargar y cada vez que cambia. Los juegos del mismo origen también pueden leer `localStorage["raster-sonido"]` (`"no"` = apagado) y escuchar el evento `storage`.
+- `raster-lite` (`detail: { on }`): modo liviano (equipos lentos, D-062). Llega al cargar y cada vez que cambia; si está prendido, el juego debería aligerar lo que solo adorna (partículas, lluvia, luces). Opcional. Suelto, se puede leer `localStorage["raster-liviano"]` (`"si"` = prendido).
 - Pedir el menú de pausa de RASTER: `parent.postMessage({ raster: 'pausa' }, '*')`. Es lo que hace RISCO con Start o P (lee el mando con `padEvents`, así que Start le llega a él).
 - "Volver a empezar" en la pausa recarga el juego: no hace falta nada.
 

@@ -2781,3 +2781,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 7: lo que queda del modo online (pagos y servidor publicado) necesita al dueño; sigue el modo claro (al final del punto 7). Luego el punto 8: compilar 0.5.0 sin publicar.
 - **Pendiente del usuario:** aplicar las migraciones de lugares y de resultados, en ese orden (Supabase > SQL Editor), o pedírmelo; con su cuenta en Pro, jugar una partida y ver "Ver récords".
+
+## 2026-12-14 — Modo liviano para aparatos débiles
+**Etapa:** modo nocturno, punto 7 (el "modo liviano al final", pedido del dueño el 2026-12-05). **Corrección:** en las entradas de esta noche lo anoté como "modo claro"; en `docs/MODO-NOCTURNO.md` dice "modo liviano" (para equipos débiles), que es lo que se hizo.
+**Qué se hizo:**
+- `apps/screen/lite.ts`: decide y guarda el modo liviano por equipo. Se prende solo si nadie eligió y el equipo es chico (2 núcleos o 2 GB) o los primeros 8 s van a menos de 30 cuadros por segundo, con un aviso corto; a mano en la pausa ("Modo liviano: prendido/apagado") o con `?liviano`.
+- Qué quita: el fondo de muro LED (y su dibujo se detiene), el barrido CRT, las cintas y las animaciones de CSS; el campo de los juegos se dibuja a tres cuartos de resolución; las visuales a ~20 cuadros por segundo; los invitados reciben `raster-lite` y RISCO llueve menos y quita haces de luz y polillas.
+- Documentado en D-062, `docs/juegos/INVITADOS.md` y `docs/juegos/PARIDAD.md`.
+**Qué se probó y cómo salió:**
+- 5 pruebas nuevas (`lite.test.ts`): equipo chico, mediana de cuadros por segundo, se prende solo o con `?liviano`, lo elegido queda guardado, medición lenta o rápida.
+- E2E nueva "modo liviano con ?liviano" (sin fondo LED y menor resolución que una pantalla completa al lado) y la de la pausa ampliada (prender y apagar, queda guardado). E2E de RISCO beta pasa (antes falló una vez sin relación con esto: el toque de Espacio era muy corto; ahora dura 150 ms, como en la de paridad). `pnpm test` 418 en verde, `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Un `prettier --write` sin querer reformateó todo `main.ts` (el proyecto no usa prettier): se volvió a la versión del commit y se reaplicaron solo los cambios.
+**Decisiones tomadas:**
+- D-062.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 8: compilar la versión 0.5.0 (APK firmado y .exe), sin publicar.
+- **Pendiente del usuario:** en el proyector Android, ver si el modo liviano se prendió solo (sale un aviso al arrancar) y si va fluido; en la pausa se puede prender o apagar.

@@ -260,6 +260,8 @@ export class Ambient {
   gust = 0;
   /** Para pruebas y capturas: fija la lluvia (null = el ciclo normal). */
   forceRain: number | null = null;
+  /** Modo liviano de RASTER (equipos lentos): menos gotas, sin haces de luz ni polillas. */
+  lite = false;
 
   constructor() {
     for (let i = 0; i < 90; i++) this.far.push(this.newDrop(0.6, Math.random() * VH));
@@ -565,7 +567,7 @@ export class Ambient {
     // La luz respira lento y se apaga cuando llueve. Cada haz son tres bandas planas encimadas
     // (el centro más claro): relleno liso, lo más barato sin gráfica.
     const light = (0.07 + 0.025 * Math.sin(t * 0.21)) * (1 - this.rain * 0.7);
-    if (light > 0.005) {
+    if (light > 0.005 && !this.lite) {
       ctx.fillStyle = rgba(BLUE_T, +light.toFixed(3));
       const drift = Math.sin(t * 0.05) * 6;
       for (const s of a.shafts)
@@ -584,7 +586,7 @@ export class Ambient {
   }
 
   private drawRain(ctx: CanvasRenderingContext2D, drops: RainDrop[], color: string, width: number): void {
-    const n = Math.floor(drops.length * this.rain);
+    const n = Math.floor(drops.length * this.rain * (this.lite ? 0.35 : 1));
     if (!n) return;
     // Rectángulos alineados al píxel de pantalla (la vista va ×3): mucho más barato que trazar
     // líneas suavizadas, y la inclinación del viento se nota igual por el corrimiento de cada gota.
@@ -682,8 +684,8 @@ export class Ambient {
       ctx.fillStyle = rgba(BLUE_T, b.a * (1 - b.t / b.life));
       ctx.fillRect(Math.round(b.x), Math.round(b.y + dy), 1, 1);
     }
-    // Polillas: un punto claro y alas que baten.
-    for (const m of a.moths) {
+    // Polillas: un punto claro y alas que baten (no en el modo liviano).
+    for (const m of this.lite ? [] : a.moths) {
       const x = Math.round(m.x), y = Math.round(m.y + dy);
       const up = Math.sin(this.t * 38 + m.ph) > 0;
       ctx.fillStyle = rgba(BLUE_T, 0.22);

@@ -838,14 +838,18 @@ body.is-calibrating {
   display: none;
 }
 
-/* Efectos apagados desde el panel (computador lento): solo queda lo esencial. */
+/* Efectos apagados desde el panel (computador lento), o modo liviano de este equipo: solo queda lo esencial. */
 body.fx-off .fx-bg,
 body.fx-off .fx-crt,
-body.fx-off .ticker {
+body.fx-off .ticker,
+body.lite .fx-bg,
+body.lite .fx-crt,
+body.lite .ticker {
   display: none;
 }
 
-body.fx-off * {
+body.fx-off *,
+body.lite * {
   animation-play-state: paused !important;
 }
 

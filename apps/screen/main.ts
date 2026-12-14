@@ -37,6 +37,7 @@ import { AccountPanel } from './account/panel.ts';
 import { ProjectionSim } from './sim/projection.ts';
 import { VisualLayer } from './visual/layer.ts';
 import { webcamScan } from './calibration/webcam.ts';
+import { Lite } from './lite.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -48,6 +49,19 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const stage = $('stage');
 // RASTER VISUAL (Etapa 4): la pared como arte que escucha el lugar, cuando no se juega.
 const visualLayer = new VisualLayer(stage);
+// Modo liviano (aparatos débiles): se decide antes de dibujar nada. En las pruebas automáticas
+// (navigator.webdriver) no se prende solo: así dan siempre lo mismo.
+const lite = new Lite(localStorage, new URLSearchParams(location.search).has('liviano'), navigator.webdriver ? {} : (navigator as never));
+document.body.classList.toggle('lite', lite.on);
+visualLayer.setLite(lite.on);
+/** Resolución del campo de los juegos: la de la pared, o tres cuartos (y nunca más de 1) en el modo liviano. */
+const fieldRes = () => (lite.on ? Math.min(1, stageScale * window.devicePixelRatio) * 0.75 : stageScale * window.devicePixelRatio);
+(window as unknown as { __lite: { readonly on: boolean; res(): number } }).__lite = {
+  get on() {
+    return lite.on;
+  },
+  res: fieldRes,
+};
 let visualOn = false;
 const fieldHost = $('field-canvas');
 const fieldEmpty = $('field-empty');
@@ -65,6 +79,7 @@ startBackdrop($<HTMLCanvasElement>('fx-dither'), $('fx-scan'), () => {
   const layout = document.getElementById('layout');
   return (
     document.body.classList.contains('fx-off') ||
+    document.body.classList.contains('lite') ||
     !!layout?.classList.contains('is-game') ||
     visualLayer.showing ||
     !document.querySelector<HTMLIFrameElement>('#guest')?.hidden
@@ -126,7 +141,7 @@ const hint = $('hint');
 
 function resizeField(): void {
   const size = fieldSize();
-  scene.resize(size.w, size.h, stageScale * window.devicePixelRatio);
+  scene.resize(size.w, size.h, fieldRes());
   estela?.layout(size.w, size.h);
   syncObstacles();
 }
@@ -230,6 +245,22 @@ function soundToGuest(): void {
   }
 }
 guestFrame.addEventListener('load', soundToGuest);
+/** Los juegos invitados también aligeran lo suyo en el modo liviano (evento `raster-lite`). */
+function liteToGuest(): void {
+  try {
+    const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+    win?.dispatchEvent(new win.CustomEvent('raster-lite', { detail: { on: lite.on } }));
+  } catch {
+    /* otro origen */
+  }
+}
+guestFrame.addEventListener('load', liteToGuest);
+lite.onChange((on) => {
+  document.body.classList.toggle('lite', on);
+  visualLayer.setLite(on);
+  if (sceneReady) resizeField();
+  liteToGuest();
+});
 // Teclado en pantalla para escribir con el mando, aquí y en los campos de los juegos invitados.
 const osk = new ScreenKeyboard(document.body);
 (window as unknown as { __osk: ScreenKeyboard }).__osk = osk;
@@ -396,17 +427,23 @@ async function start(): Promise<void> {
   ]);
   const { w, h } = fieldSize();
   // El campo se dibuja a la resolución real de la pared, no a la del escenario.
-  await scene.init(fieldHost, w, h, stageScale * window.devicePixelRatio);
+  await scene.init(fieldHost, w, h, fieldRes());
   sceneReady = true;
   estela = new EstelaScene(scene.app);
   estela.layout(w, h);
   window.addEventListener('resize', () => {
     fitStage();
     const size = fieldSize();
-    scene.resize(size.w, size.h, stageScale * window.devicePixelRatio);
+    scene.resize(size.w, size.h, fieldRes());
     estela?.layout(size.w, size.h);
   });
   connect();
+  // Si nadie eligió y los primeros segundos van lentos, el modo liviano se prende solo (y se avisa).
+  if (lite.auto) modes.toast('Modo liviano: este equipo es chico. Se cambia en la pausa');
+  else if (!navigator.webdriver)
+    void lite.watch().then(() => {
+      if (lite.on && lite.auto) modes.toast('Modo liviano: este equipo va lento, se quitaron adornos. Se cambia en la pausa');
+    });
 }
 
 let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
@@ -451,6 +488,12 @@ const modes = new Modes({
   guestKey: sendGuestKey,
   guestPad: sendGuestPad,
   calibrate: () => socketRef?.emit('calibration:edit', true),
+  lite: {
+    get on() {
+      return lite.on;
+    },
+    set: (on: boolean) => lite.set(on),
+  },
   sound: {
     get muted() {
       return sfx.muted;

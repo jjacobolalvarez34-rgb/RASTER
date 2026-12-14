@@ -39,6 +39,8 @@ export class VisualLayer {
   private sceneNow = '';
   private raf = 0;
   private last = 0;
+  /** Cada cuánto se dibuja (ms): ~30 por segundo, ~20 en el modo liviano. */
+  private frameMs = FRAME_MS;
   private lastT = 0;
   /** Etapa 7: las caras del objeto se iluminan con una luz que gira (en vez de quedar en negro). */
   private readonly faceLights = new FaceLights();
@@ -169,6 +171,11 @@ export class VisualLayer {
   }
 
   /** Hay algo más importante en pantalla (partida, juego invitado, calibración, inicio). */
+  /** Modo liviano: menos cuadros por segundo (el movimiento sigue igual de rápido). */
+  setLite(on: boolean): void {
+    this.frameMs = on ? 50 : FRAME_MS;
+  }
+
   setBlocked(blocked: boolean): void {
     if (blocked === this.blocked) return;
     this.blocked = blocked;
@@ -216,10 +223,10 @@ export class VisualLayer {
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
-    if (now - this.last < FRAME_MS || !this.ctx || !this.img || !this.state) return;
+    if (now - this.last < this.frameMs || !this.ctx || !this.img || !this.state) return;
     this.last = now;
     const t = now / 1000;
-    const dt = this.lastT ? Math.min(0.1, t - this.lastT) : FRAME_MS / 1000;
+    const dt = this.lastT ? Math.min(0.1, t - this.lastT) : this.frameMs / 1000;
     this.lastT = t;
     const lv = this.listener.read(t);
     const art = this.art();
