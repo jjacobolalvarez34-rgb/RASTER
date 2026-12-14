@@ -573,6 +573,15 @@ io.on('connection', (socket: RasterSocket) => {
     calibration.setScan(on);
     sendCalibration();
   });
+  // Lugar en la nube (D-060): la pantalla lo sube a Supabase con la cuenta; aquí solo se entrega y se recibe.
+  socket.on('calibration:export', (ack) => {
+    if (canCalibrate() && typeof ack === 'function') ack(calibration.exportVenue());
+  });
+  socket.on('calibration:import', (data, ack) => {
+    const ok = canCalibrate() && calibration.importVenue(data);
+    if (ok) sendCalibration();
+    if (typeof ack === 'function') ack(ok);
+  });
   // Escaneo con la webcam de la pantalla: el panel lo pide, la pantalla saca la foto y la endereza.
   socket.on('scan:webcam', () => {
     if (socket.data.role !== 'operator') return;

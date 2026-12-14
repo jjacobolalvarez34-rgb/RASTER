@@ -1,7 +1,20 @@
 // Ventana "Cuenta" del inicio (D-027): entrar, crear cuenta, ver el plan y cerrar sesión.
-// Se maneja con teclado y mouse (escribir un correo con un mando no tiene sentido). Esc cierra.
+// Con Pro, además, el lugar en la nube (D-060): guardar la calibración de este equipo y traerla.
+// Se maneja con teclado y mouse, o con el mando y el teclado en pantalla. Esc cierra.
 
 import { ACCOUNT_TYPE_NAME, Auth, AuthError, isEmail, PLAN_NAME } from './auth.ts';
+import { VenueCloud } from './venues.ts';
+
+/** Cómo llega el panel al lugar de este equipo (lo guarda el servidor de RASTER). */
+export interface VenueBridge {
+  exportVenue(): Promise<{ venue: string; data: unknown } | null>;
+  importVenue(data: unknown): Promise<boolean>;
+}
+
+const when = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -9,10 +22,12 @@ export class AccountPanel {
   readonly auth = new Auth(import.meta.env.VITE_SUPABASE_URL ?? '', import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '');
   private readonly el: HTMLElement;
   private busy = false;
+  private readonly cloud = new VenueCloud(this.auth);
 
   constructor(
     host: HTMLElement,
     private readonly onStatus: (text: string) => void,
+    private readonly venue: VenueBridge | null = null,
   ) {
     this.el = document.createElement('div');
     this.el.className = 'account';
@@ -85,8 +100,19 @@ export class AccountPanel {
       <p class="account-text">${
         p.plan === 'pro'
           ? 'Tienes la versión Pro.'
-          : 'Con Gratis tienes todo RASTER en tu red, sin internet. Pro (próximamente): jugar desde cualquier red, récords y calibraciones en la nube.'
+          : 'Con Gratis tienes todo RASTER en tu red, sin internet. Con Pro guardas la calibración del lugar en la nube (y pronto: jugar desde cualquier red y récords en la nube).'
       }</p>
+      ${
+        p.plan === 'pro' && this.venue
+          ? `<section class="account-cloud" data-testid="account-cloud">
+        <h3>Lugar en la nube</h3>
+        <p class="account-text">Guarda la calibración de este equipo (todos sus montajes) y tráela en otro.</p>
+        <div class="account-actions"><button type="button" class="account-btn" data-act="cloud-save">Guardar este lugar</button><button type="button" class="account-btn" data-act="cloud-list">Traer de la nube</button></div>
+        <ul class="account-venues" data-testid="account-venues"></ul>
+        <p class="account-note" data-testid="account-cloud-note" role="status" aria-live="polite"></p>
+      </section>`
+          : ''
+      }
       ${note ? `<p class="account-note">${esc(note)}</p>` : ''}
       <div class="account-actions"><button type="button" class="account-btn" data-act="out">Cerrar sesión</button><button type="button" class="account-btn account-btn-main" data-act="close2">Listo</button></div>`);
     this.el.querySelector<HTMLElement>('[data-act="out"]')?.addEventListener('click', async () => {
@@ -96,7 +122,72 @@ export class AccountPanel {
     });
     const done = this.el.querySelector<HTMLElement>('[data-act="close2"]');
     done?.addEventListener('click', () => this.close());
+    this.wireCloud();
     done?.focus();
+  }
+
+  /** Botones del lugar en la nube (solo con Pro). */
+  private wireCloud(): void {
+    const box = this.el.querySelector<HTMLElement>('.account-cloud');
+    const venue = this.venue;
+    if (!box || !venue) return;
+    const note = box.querySelector<HTMLElement>('.account-note')!;
+    const list = box.querySelector<HTMLElement>('.account-venues')!;
+    const work = async (text: string, job: () => Promise<string>) => {
+      if (this.busy) return;
+      this.busy = true;
+      note.textContent = text;
+      try {
+        note.textContent = await job();
+      } catch (e) {
+        note.textContent = e instanceof AuthError ? e.message : 'Algo salió mal. Prueba otra vez.';
+      } finally {
+        this.busy = false;
+      }
+    };
+    box.querySelector('[data-act="cloud-save"]')?.addEventListener('click', () =>
+      void work('Guardando en la nube…', async () => {
+        const v = await venue.exportVenue();
+        if (!v) return 'No se pudo leer el lugar de este equipo: ¿está conectada la pantalla?';
+        await this.cloud.save(v.venue, v.data);
+        return `Guardado en la nube como «${v.venue}».`;
+      }),
+    );
+    box.querySelector('[data-act="cloud-list"]')?.addEventListener('click', () =>
+      void work('Buscando tus lugares…', async () => {
+        const rows = await this.cloud.list();
+        list.replaceChildren(
+          ...rows.map((r) => {
+            const li = document.createElement('li');
+            const name = document.createElement('span');
+            name.textContent = r.name;
+            const date = document.createElement('small');
+            date.textContent = when(r.updatedAt);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'account-btn';
+            btn.textContent = 'Traer';
+            btn.addEventListener('click', () => {
+              // Primero confirma: lo de este equipo se reemplaza.
+              if (btn.dataset.sure !== '1') {
+                btn.dataset.sure = '1';
+                btn.classList.add('is-sure');
+                btn.textContent = '¿Reemplazar lo de este equipo?';
+                return;
+              }
+              void work(`Trayendo «${r.name}»…`, async () => {
+                const data = await this.cloud.load(r.name);
+                if (!data) return 'Ese lugar ya no está en la nube.';
+                return (await venue.importVenue(data)) ? `Listo: «${r.name}» quedó en este equipo.` : 'Lo guardado no sirve para este RASTER: no se cambió nada.';
+              });
+            });
+            li.append(name, date, btn);
+            return li;
+          }),
+        );
+        return rows.length ? 'Elige cuál traer.' : 'Todavía no guardaste ningún lugar en la nube.';
+      }),
+    );
   }
 
   private renderForm(note: string): void {

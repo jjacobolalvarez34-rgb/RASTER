@@ -127,6 +127,12 @@ export interface ClientToServerEvents {
   'calibration:pattern': (on: boolean) => void;
   /** Escaneo (Etapa 9): la pantalla muestra las 4 marcas verdes para tomar la foto de la pared. */
   'calibration:scan': (on: boolean) => void;
+  /**
+   * Lugar en la nube (modo en línea, D-060), pantalla u operador: el lugar entero tal como se guarda
+   * (montajes y cuál está activo), para subirlo; y reemplazarlo por uno bajado.
+   */
+  'calibration:export': (ack: (res: { venue: string; data: unknown }) => void) => void;
+  'calibration:import': (data: unknown, ack: (ok: boolean) => void) => void;
   /** Escaneo con la webcam de la pantalla (solo el panel): marcas, foto y respuesta con `scan:webcam-result`. */
   'scan:webcam': () => void;
   /** La pantalla devuelve la foto de su webcam ya enderezada (o por qué no pudo). */

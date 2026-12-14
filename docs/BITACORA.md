@@ -2744,3 +2744,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 7: lo demás del plan general (modo en línea; modo claro al final). Luego el punto 8: compilar 0.5.0 sin publicar.
 - **Pendiente del usuario:** decir si quiere el escaneo inteligente (unos 70 a 80 MB extra como paquete aparte) después de probar el escaneo clásico con su pared.
+
+## 2026-12-14 — Modo online: lugar en la nube (con Pro)
+**Etapa:** modo nocturno, punto 7 (modo online, D-018; segundo paso de `supabase/LEEME.md`).
+**Qué se hizo:**
+- Servidor: `calibration:export` entrega el lugar entero (montajes y cuál está activo) y `calibration:import` lo reemplaza, validado igual que el archivo (la carga se separó en `apply`); si no trae montajes que sirvan, no toca nada.
+- Pantalla: `apps/screen/account/venues.ts` habla con Supabase por su API (sin librerías, como la cuenta): guardar (reemplaza el del mismo nombre), listar y traer. Mensajes claros si no hay sesión, si el plan no es Pro o si la tabla no existe todavía.
+- Inicio > Cuenta, solo con Pro: "Lugar en la nube" con "Guardar este lugar" y "Traer de la nube" (lista con fecha; traer pide confirmar en rojo porque reemplaza lo de este equipo). Con Gratis, el texto cuenta que esto es de Pro.
+- Migración `supabase/migrations/20261214_lugares.sql`: tabla `venues` (hasta 1 MB por lugar, único por dueño y nombre), cada quien ve y borra lo suyo, guardar y cambiar solo con Pro (`public.es_pro()`). **No se aplicó a la base real.** `supabase/LEEME.md` al día (qué está aplicado, qué falta, y que `inicial.sql` no se aplica). D-060.
+**Qué se probó y cómo salió:**
+- Pruebas nuevas: exportar e importar el lugar (2) y el cliente de la nube (3: guardar con la sesión y el reemplazo, listar y traer, avisos sin sesión, sin Pro, sin tabla y por tamaño). `pnpm test` 409 en verde, `pnpm lint` limpio.
+- E2E nueva "lugar en la nube": con una sesión y una base de mentira (nada sale a internet) guarda el lugar, lo lista, confirma y lo trae (el mismo lugar, así no cambia nada real). Pasa. Captura del panel revisada (1366 × 768).
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- D-060.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 7: siguiente del modo online, resultados en la nube (tabla de la noche y récords, con Pro). Los pagos y el servidor publicado necesitan al dueño. Modo claro al final. Luego el punto 8: compilar 0.5.0 sin publicar.
+- **Pendiente del usuario:** aplicar la migración de lugares (Supabase > SQL Editor > pegar `supabase/migrations/20261214_lugares.sql` > Run, o pedírmelo), ponerse Pro (Table Editor > profiles > plan = pro) y probar "Guardar este lugar" en un equipo y "Traer de la nube" en otro.

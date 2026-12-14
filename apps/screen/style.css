@@ -2004,6 +2004,55 @@ html.sim-far body {
 .account-plan-pro {
   color: var(--raster-green);
 }
+/* Lugar en la nube (D-060), solo con Pro. */
+.account-cloud {
+  margin: 0 0 18px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--raster-line);
+}
+.account-cloud h3 {
+  margin: 0 0 6px;
+  font: 700 13px var(--raster-font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--raster-white);
+}
+.account-cloud .account-actions {
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+.account-venues {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.account-venues li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--raster-line);
+  font: 15px var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.account-venues span {
+  flex: 1 1 8em;
+  overflow-wrap: anywhere;
+}
+.account-venues small {
+  color: var(--raster-gray);
+}
+.account-venues .account-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+}
+.account-venues .account-btn.is-sure {
+  border-color: var(--raster-red);
+  color: var(--raster-red);
+}
 
 /* ─── Menú de pausa (Start del mando o P) ─── */
 /* Por encima del juego invitado a pantalla completa (60): si no, la pausa queda tapada. */

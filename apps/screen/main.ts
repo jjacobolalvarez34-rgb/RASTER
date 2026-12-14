@@ -417,10 +417,26 @@ let sceneReady = false;
 const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
 
 // Cuenta (D-027): opcional; el estado se ve debajo de "Cuenta" en el inicio.
-const account = new AccountPanel(document.body, (text) => {
-  const small = document.querySelector<HTMLElement>('[data-go="cuenta"] small');
-  if (small) small.textContent = text;
-});
+const account = new AccountPanel(
+  document.body,
+  (text) => {
+    const small = document.querySelector<HTMLElement>('[data-go="cuenta"] small');
+    if (small) small.textContent = text;
+  },
+  // Lugar en la nube (D-060): el lugar lo guarda el servidor de RASTER.
+  {
+    exportVenue: () =>
+      new Promise((done) => {
+        if (!socketRef?.connected) return done(null);
+        socketRef.timeout(5000).emit('calibration:export', (err, res) => done(err ? null : res));
+      }),
+    importVenue: (data) =>
+      new Promise((done) => {
+        if (!socketRef?.connected) return done(false);
+        socketRef.timeout(5000).emit('calibration:import', data, (err, ok) => done(!err && ok));
+      }),
+  },
+);
 
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
 const modes = new Modes({

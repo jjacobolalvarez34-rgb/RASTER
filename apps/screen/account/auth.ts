@@ -42,6 +42,9 @@ export function friendlyError(status: number, body: Record<string, unknown> | nu
   if (code === 'validation_failed' || /invalid.*email|email.*invalid/i.test(msg)) return 'Ese correo no parece válido.';
   if (code === 'over_email_send_rate_limit' || status === 429) return 'Demasiados intentos seguidos. Espera un minuto y prueba otra vez.';
   if (code === 'signup_disabled') return 'Por ahora no se pueden crear cuentas nuevas.';
+  // Datos en la nube (lugares, D-060): las reglas de la base dicen que no, o la tabla no existe todavía.
+  if (code === '42501' || /row-level security/i.test(msg)) return 'Esto es de Pro: con tu plan no se puede guardar en la nube.';
+  if (code === 'PGRST205' || code === '42P01' || /could not find the table/i.test(msg)) return 'La nube todavía no está lista para esto (falta preparar la base de datos).';
   return msg ? `No se pudo: ${msg}` : `No se pudo (error ${status}).`;
 }
 
@@ -88,7 +91,7 @@ export class Auth {
     else this.store.removeItem(STORE_KEY);
   }
 
-  private async call(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<Record<string, unknown>> {
+  private async call(path: string, init: { method?: string; body?: unknown; token?: string; headers?: Record<string, string> } = {}): Promise<Record<string, unknown>> {
     let res: Response;
     try {
       res = await this.http(this.url + path, {
@@ -97,6 +100,7 @@ export class Auth {
           apikey: this.key,
           'Content-Type': 'application/json',
           ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+          ...init.headers,
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       });
@@ -158,6 +162,13 @@ export class Auth {
       if (e instanceof AuthError && !/Sin conexión/.test(e.message)) this.save(null);
       return this.current;
     }
+  }
+
+  /** Una llamada a la base con la sesión (para los datos en la nube). Sin sesión, avisa. */
+  async rest(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<unknown> {
+    const s = await this.fresh();
+    if (!s) throw new AuthError('Entra a tu cuenta primero.');
+    return this.call(path, { method: 'GET', ...init, token: s.accessToken });
   }
 
   /** Plan y tipo de cuenta. Si la tabla de perfiles no existe todavía, es gratis y personal. */

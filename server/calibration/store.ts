@@ -159,6 +159,13 @@ interface Montaje extends CalibrationLayout {
   name: string;
 }
 
+/** Un lugar entero como se guarda (archivo local o nube): sus montajes y cuál está activo. */
+export interface VenueData {
+  effects: boolean;
+  active: string;
+  montajes: Montaje[];
+}
+
 const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null, escala: null, solids: [], cuts: [] });
 const cleanName = (name: unknown, fallback: string) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 32) : fallback);
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
@@ -265,25 +272,47 @@ export class CalibrationStore {
     const file = this.file();
     if (!file || !existsSync(file)) return;
     try {
-      const saved = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-      if (typeof saved.effects === 'boolean') this.effects = saved.effects;
-      if (Array.isArray(saved.montajes) && saved.montajes.length) {
-        const list: Montaje[] = [];
-        for (const raw of saved.montajes.slice(0, MAX_MONTAJES) as Record<string, unknown>[]) {
-          const r = raw ?? {};
-          const id = typeof r.id === 'string' && SAFE_ID.test(r.id) && !list.some((m) => m.id === r.id) ? r.id : `m${list.length + 1}`;
-          list.push(CalibrationStore.readMontaje(r, id, cleanName(r.name, `Montaje ${list.length + 1}`)));
-        }
-        this.montajes = list;
-        this.active = list.some((m) => m.id === saved.active) ? String(saved.active) : list[0]!.id;
-      } else {
-        // Formato viejo (antes de los montajes): todo pasa al "Montaje 1".
-        this.montajes = [CalibrationStore.readMontaje(saved, 'm1', 'Montaje 1')];
-        this.active = 'm1';
-      }
+      this.apply(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>);
     } catch {
       /* archivo dañado: sin calibrar */
     }
+  }
+
+  /** Toma un lugar guardado (archivo o nube), validando cada parte como al leer el archivo. */
+  private apply(saved: Record<string, unknown>): void {
+    if (typeof saved.effects === 'boolean') this.effects = saved.effects;
+    if (Array.isArray(saved.montajes) && saved.montajes.length) {
+      const list: Montaje[] = [];
+      for (const raw of saved.montajes.slice(0, MAX_MONTAJES) as Record<string, unknown>[]) {
+        const r = raw ?? {};
+        const id = typeof r.id === 'string' && SAFE_ID.test(r.id) && !list.some((m) => m.id === r.id) ? r.id : `m${list.length + 1}`;
+        list.push(CalibrationStore.readMontaje(r, id, cleanName(r.name, `Montaje ${list.length + 1}`)));
+      }
+      this.montajes = list;
+      this.active = list.some((m) => m.id === saved.active) ? String(saved.active) : list[0]!.id;
+    } else {
+      // Formato viejo (antes de los montajes): todo pasa al "Montaje 1".
+      this.montajes = [CalibrationStore.readMontaje(saved, 'm1', 'Montaje 1')];
+      this.active = 'm1';
+    }
+  }
+
+  /** El lugar entero (lo que se guarda en el archivo), para subirlo a la nube (modo en línea). */
+  exportVenue(): { venue: string; data: VenueData } {
+    return { venue: this.venue, data: structuredClone({ effects: this.effects, active: this.active, montajes: this.montajes }) };
+  }
+
+  /**
+   * Reemplaza el lugar por uno bajado de la nube. Se valida igual que el archivo; si no trae ningún
+   * montaje que sirva, no se toca nada. Lo de antes se pisa: el panel pide confirmarlo.
+   */
+  importVenue(data: unknown): boolean {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    const d = data as Record<string, unknown>;
+    if (!Array.isArray(d.montajes) || !d.montajes.length || d.montajes.some((m) => !m || typeof m !== 'object')) return false;
+    this.apply(d);
+    this.save();
+    return true;
   }
 
   private save(): void {

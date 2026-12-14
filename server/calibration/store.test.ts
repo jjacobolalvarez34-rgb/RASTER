@@ -363,3 +363,31 @@ describe('mapping desde el celular (D-053)', () => {
     expect(s.setViewport({ w: 0, h: 768 })).toBe(false);
   });
 });
+
+describe('lugar en la nube (modo en línea): exportar e importar', () => {
+  it('lo exportado se importa igual en otro equipo, y se guarda en su archivo', () => {
+    const a = new CalibrationStore(null, 'Bar Uno');
+    a.setCorners(tilted);
+    a.montaje({ action: 'new', name: 'Tarima' });
+    a.setCorners([...tilted].reverse() as unknown as NormQuad);
+    const { venue, data } = a.exportVenue();
+    expect(venue).toBe('Bar Uno');
+    expect(data.montajes).toHaveLength(2);
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const b = new CalibrationStore(dir, 'Bar Uno');
+    expect(b.importVenue(JSON.parse(JSON.stringify(data)))).toBe(true);
+    expect(b.get().montajes).toEqual(a.get().montajes);
+    expect(b.get().corners).toEqual(a.get().corners);
+    expect(new CalibrationStore(dir, 'Bar Uno').get().montajes).toHaveLength(2);
+  });
+
+  it('lo que no sirve no toca nada; lo inválido dentro de un montaje queda vacío', () => {
+    const s = new CalibrationStore(null);
+    s.setCorners(tilted);
+    for (const bad of [null, 'hola', [], {}, { montajes: [] }, { montajes: [5] }, { montajes: 'x' }]) expect(s.importVenue(bad)).toBe(false);
+    expect(s.get().corners).toEqual(tilted);
+    expect(s.importVenue({ montajes: [{ id: 'm1', name: 'Raro', corners: 'no', faces: [{ malo: true }] }] })).toBe(true);
+    expect(s.get().corners).toBeNull();
+    expect(s.get().faces).toEqual([]);
+  });
+});

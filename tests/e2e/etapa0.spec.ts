@@ -1289,6 +1289,48 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   await expect.poll(async () => (await risco()).mode).toBe('title');
 });
 
+test('lugar en la nube (D-060): con Pro se guarda el lugar y se vuelve a traer', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  // Una sesión ya abierta y una base de mentira (nada sale a internet): Pro, y la tabla de lugares.
+  await ctx.addInitScript(() => {
+    localStorage.setItem('raster.sesion', JSON.stringify({ accessToken: 'A', refreshToken: 'R', expiresAt: 4_000_000_000, userId: 'u1', email: 'bar@prueba.co' }));
+  });
+  let saved: { owner: string; name: string; data: unknown } | null = null;
+  await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: [{ plan: 'pro', account_type: 'lugar' }] }));
+  await ctx.route('**/rest/v1/venues**', async (r) => {
+    const req = r.request();
+    if (req.method() === 'POST') {
+      saved = req.postDataJSON();
+      return r.fulfill({ status: 201, body: '' });
+    }
+    if (req.url().includes('select=name')) return r.fulfill({ json: saved ? [{ name: saved.name, updated_at: '2026-12-14T03:00:00Z' }] : [] });
+    return r.fulfill({ json: saved ? [{ data: saved.data }] : [] });
+  });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/`);
+  await expect(page.getByTestId('home')).toBeVisible();
+  await page.waitForTimeout(800); // que conecte con el servidor
+  await page.getByTestId('home-cuenta').click();
+  const cloud = page.getByTestId('account-cloud');
+  await expect(cloud).toBeVisible({ timeout: 10_000 });
+  const note = page.getByTestId('account-cloud-note');
+  // Guardar: sube el lugar entero de este equipo (con su nombre y sus montajes).
+  await cloud.getByRole('button', { name: 'Guardar este lugar' }).click();
+  await expect(note).toContainText('Guardado en la nube');
+  expect(saved).not.toBeNull();
+  expect(saved!.owner).toBe('u1');
+  expect(Array.isArray((saved!.data as { montajes?: unknown }).montajes)).toBe(true);
+  // Traer: la lista, confirmar y queda en este equipo (lo mismo que había: no cambia nada real).
+  await cloud.getByRole('button', { name: 'Traer de la nube' }).click();
+  const item = page.getByTestId('account-venues').locator('li');
+  await expect(item).toHaveCount(1);
+  await item.getByRole('button', { name: 'Traer' }).click();
+  await expect(item.getByRole('button')).toHaveText('¿Reemplazar lo de este equipo?');
+  await item.getByRole('button').click();
+  await expect(note).toContainText('quedó en este equipo');
+});
+
 test('teclado en pantalla: con el mando se escribe en la cuenta (letras, mayúscula, borrar, siguiente)', async ({ browser }) => {
   test.setTimeout(60_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
