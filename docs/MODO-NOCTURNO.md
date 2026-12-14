@@ -45,6 +45,8 @@ Una alarma solo entra cuando Claude Code está quieto. Si llega mientras se trab
 5. **Convertidor de YouTube en PULSO** (decidido por el dueño el 2026-12-13): buscar la canción y bajar el MP3 dentro de PULSO. Aparte y fácil de apagar: **se quita cuando RASTER se empiece a cobrar** y se usa un catálogo propio. PULSO vive en la rama `raster` de `feps345/ballmusic`.
 6. **Etapa 8** (lo que falta: importar modelos glTF para el mapping 3D) y **Etapa 9** (cámara USB; escaneo inteligente después de revisar licencias y peso).
 7. Lo demás del plan general (pausa y sonido de RISCO, modo online, modo liviano al final).
+8. **Al final de todo: compilar la versión 0.5.0** (pedido del dueño, 2026-12-13): el APK del celular firmado con la clave de `.env.local` (cargarla con `set -a; . ./.env.local; set +a`; nunca usar `-Pandroid.injected.*` y revisar que el manifiesto no tenga `testOnly`) y el instalador `.exe`. Es 0.5 y no 1.0 porque faltan las pruebas del dueño. **Compilar, no publicar:** la release de GitHub necesita su sí.
+- La pantalla tiene que funcionar también en resoluciones altas (2K, 4K y ultra ancha); `scripts/capturas.mjs` ya las revisa.
 
 ## Al volver el dueño
 

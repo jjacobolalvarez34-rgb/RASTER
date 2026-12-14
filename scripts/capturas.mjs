@@ -20,7 +20,7 @@ const { io } = require('socket.io-client');
 const SCREEN = 'http://localhost:5173';
 const CONTROLLER = 'http://localhost:5174';
 const SERVER = 'http://localhost:3001';
-const TODOS = ['1366x768', '1280x720', '1920x1080', '1024x768', '960x540'];
+const TODOS = ['1366x768', '1280x720', '1920x1080', '1024x768', '960x540', '2560x1440', '3840x2160', '2560x1080'];
 
 const args = process.argv.slice(2);
 const out = args.find((a) => !a.startsWith('--') && !/^\d+x\d+/.test(a)) ?? '.tmp/capturas';
