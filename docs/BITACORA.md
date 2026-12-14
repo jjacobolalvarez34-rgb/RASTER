@@ -3836,3 +3836,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** ninguno.
 **Pendiente del usuario:** ver la lista en el chat (y en PENDIENTES).
 **Qué sigue:** lo de Claude, en el orden de la lista.
+
+## 2026-12-14 — Plan para la noche con los pedidos nuevos del dueño
+**Etapa:** planeación (pedido del dueño: "con esto, ¿cómo quedaría el plan?")
+**Qué se hizo:**
+- Anotados en PENDIENTES ("Pedidos del dueño para la noche"):
+  - TRAZO: armas que desaparecen, contador de balas, espada, y el bug del celular con la versión vieja;
+  - ORUGA: personalización de tanques;
+  - online por VPN con anfitrión;
+  - perfil: amigos, juegos en común, logros y cuentas asociadas;
+  - comunidad con posts (RASTER y PULSO), y el bug del animado publicado como imagen;
+  - RISCO: modo Subida.
+- El dueño confirmó todo lo que estaba por decidir, salvo comprar el certificado.
+- El reproductor de Rubén sigue en espera: todavía no está.
+- Plan de la noche pasado al dueño en el chat.
+**Qué se probó y cómo salió:** nada de código.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:** decir "la otra cosa" que falta y si el orden del plan le sirve.
+**Qué sigue:** el plan, en orden: primero los bugs, después lo de TRAZO, el online por VPN, la personalización de ORUGA y el resto.
