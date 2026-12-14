@@ -2506,3 +2506,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna: esperando la respuesta del dueño a la propuesta.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Según lo que responda el dueño, empezar la Parte 1 en la rama `mapping-sencillo`.
+
+## 2026-12-13 — Plan del mapping sencillo y la calma visual, escrito para el dueño
+**Etapa:** 3 (calibración y mapping), retomada por el encargo `docs/PROMPT-MAPEO-Y-VISUAL.md`.
+**Qué se hizo:**
+- El dueño respondió: Parte 1 de una vez, Parte 2 con la propuesta (casi negro solo fuera de los juegos con token nuevo, muro LED más calmado, arreglo de la pantalla cortada), todo en `main`. Sobre Rubén: no conoce el código, así que no hay bloqueo estricto sobre los juegos.
+- Orden: Parte 1, Parte 2, lo que falta de la Etapa 8, lo de la Etapa 9, lo demás.
+- Antes de tocar código, el dueño pidió ver el plan: escrito en `docs/PLAN-MAPEO.md` (lo que ya existe, los 12 pasos de la Parte 1, los 11 de la Parte 2, lo que falta de las etapas 8 y 9 y lo que tendrá que probar él).
+**Qué se probó y cómo salió:**
+- Nada: no hubo cambios de código.
+**Problemas o cosas raras:**
+- En la Parte 2 se sumó "entrar sin QR" (dirección y código grandes en todas las pantallas) por ser parte de lo que se ve en pantalla; si el dueño no lo quiere ahí, va después.
+**Decisiones tomadas:**
+- Ninguna todavía: esperando el visto bueno del dueño al plan.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Con el visto bueno, Parte 1, paso 1 (la pantalla dice su tamaño).
