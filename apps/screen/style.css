@@ -3269,6 +3269,27 @@ p.ce-field {
   pointer-events: none;
 }
 
+/* Sobre el arte proyectado en el Modo Fiesta: cómo volver a la sala de espera (sale unos segundos). */
+.visual-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  z-index: 34;
+  margin: 0;
+  padding: 10px 22px;
+  transform: translateX(-50%);
+  font: 600 24px var(--raster-font-mono);
+  color: var(--raster-white);
+  background: rgb(0 0 0 / 0.78);
+  border: 2px solid var(--raster-line);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.visual-hint[hidden] {
+  display: none;
+}
+
 /* Etapa 7: luz sobre las caras del objeto (encima del negro de las caras, debajo del editor). */
 .face-lights {
   position: fixed;

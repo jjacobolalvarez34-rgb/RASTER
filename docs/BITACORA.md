@@ -3765,3 +3765,29 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Mejorar el diseño de Comunidad dentro de la app.
 - ORUGA, pasos 6 y 7.
 - TRAZO: que las armas rompan algo del entorno.
+
+## 2026-12-14 — Urgente del dueño: el QR del catálogo pedía la mesa, y Modo Fiesta abría el arte en vez de la sala
+**Etapa:** pedido urgente del dueño (probando la 0.5.1, captura del Catálogo)
+**Qué se hizo:**
+- **El QR del catálogo preguntaba "¿En qué mesa estás?"**: el celular siempre mostraba las mesas, porque no sabía si venía del catálogo (jugar en casa) o del Modo Fiesta (bar).
+  - Ahora el QR del catálogo lleva `casa=1` (`modes.ts`, `hello`) y el celular, con eso, pide solo el nombre (`apps/controller/main.ts`; el ejemplo dice "Tu nombre").
+  - El QR del Modo Fiesta sigue igual, con mesas.
+  - Quien entra escribiendo la dirección corta a mano sigue viendo las mesas, pero puede poner cualquier nombre igual.
+- **Modo Fiesta abría el arte "hola" en vez de la sala de espera:** "Proyectar" en Arte prende el arte en el servidor y queda guardado. El arte tapa la sala de espera, QR incluido (así se diseñó para el bar), y desde la pantalla no había cómo quitarlo; solo desde el panel del operador.
+  - Entrar a Modo Fiesta desde el Inicio (Local) apaga lo proyectado y muestra la sala de espera. Si la pantalla todavía no saludó al servidor, el apagado queda pendiente y se manda apenas llega el estado (la prueba lo encontró: entrando rápido, el arte seguía prendido en el servidor).
+  - Con un arte proyectado en la sala, **B en el mando o Esc** lo apagan y vuelve la sala, con un aviso "Arte apagado…". Durante 8 s, cada vez que aparece el arte, sale abajo "B o Esc: ver la sala y el QR · Select: inicio".
+  - "Proyectar" en Arte sigue llevando al arte, como antes.
+- **Pregunta del dueño:** sí estaba anotado lo del perfil. Es la Etapa 10 del ROADMAP, con `docs/PERFIL.md` y D-067, tomado de la Placa de Prodigia.
+**Qué se probó y cómo salió:**
+- E2E nueva "el QR del catálogo entra sin mesas…":
+  - el QR del catálogo lleva `casa=1`, el celular esconde las mesas y el del bar las muestra;
+  - con el arte prendido, entrar a Modo Fiesta desde el inicio muestra la sala y el servidor queda apagado.
+- E2E de Arte ampliada: aviso visible, y Esc apaga el arte y se ve el código de la sala.
+- Modos, "todo con mando" y Arte: pasan.
+- **Batería completa** (con RASTER cerrado y el 3001 libre): lint limpio, 534 de lógica en verde y 48 de 49 e2e. Falló "calibración: arrastrar una esquina" por tiempo, con el procesador al 100 %; sola pasa (39 s). No se tocó nada de calibración.
+- Versión subida a **0.5.1** (escritorio y Android, versionCode 8) para compilar.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- Con el próximo instalador, escanear el QR del catálogo: debe pedir solo el nombre.
+- Entrar a Modo Fiesta: debe salir la sala con el QR. Proyectar un arte y apretar B o Esc: vuelve la sala.
+**Qué sigue:** mejorar el diseño de Comunidad en la app, ORUGA pasos 6 y 7, y TRAZO: armas que rompen el entorno.

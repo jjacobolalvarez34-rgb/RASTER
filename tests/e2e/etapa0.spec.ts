@@ -2202,6 +2202,13 @@ test('Arte (D-065): desde el inicio de la pantalla sube una imagen, la borra, ha
     const visual = page.getByTestId('visual');
     await expect(visual).toHaveAttribute('data-art', /^[a-z0-9]{8}$/);
     await expect(visual.locator('.visual-label')).toContainText('arte-e2e-cartel');
+    // El arte tapa la sala de espera: un aviso dice cómo volver, y Esc lo apaga y se ve la sala (QR).
+    await expect(visual).toBeVisible();
+    await expect(page.getByTestId('visual-hint')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(visual).toBeHidden();
+    await expect(page.getByTestId('visual-hint')).toBeHidden();
+    await expect(page.getByTestId('room-code')).toBeVisible();
   } finally {
     await removeStudioArts('arte-e2e');
     await removeStudioArts('arte-e2e-cartel');
@@ -2655,4 +2662,51 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
     await expect(home).toBeVisible();
     await sel('home-comunidad');
   });
+});
+
+test('el QR del catálogo entra sin mesas, y Modo Fiesta desde el inicio muestra la sala aunque haya un arte prendido', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const wasOn = (JSON.parse(readFileSync('.raster/visual.json', 'utf8')) as { on: boolean }).on;
+  const sock = ioClient('http://localhost:3001', { transports: ['websocket'] });
+  await new Promise<void>((ok) => sock.emit('operator:hello', { key: operatorKey() }, () => ok()));
+  try {
+    // 1. Catálogo: el QR lleva "casa=1" y el celular pide solo el nombre (las mesas son del bar).
+    const screen = await ctx.newPage();
+    await screen.goto(`${SCREEN}/?modo=consola`);
+    await expect(screen.getByTestId('console')).toBeVisible();
+    await expect(screen.locator('#console-qr')).toHaveAttribute('data-url', /[?&]sala=[A-Z0-9]{4}&casa=1$/);
+    const code = (await screen.getByTestId('console-code').textContent())!.trim();
+    const phone = await ctx.newPage();
+    await phone.goto(`${CONTROLLER}/?sala=${code}&casa=1`);
+    await expect(phone.locator('#name')).toBeVisible();
+    await expect(phone.locator('.tables')).toBeHidden();
+    await expect(phone.locator('#name')).toHaveAttribute('placeholder', 'Tu nombre');
+    // El QR del Modo Fiesta (sin "casa") sí pregunta la mesa.
+    await phone.goto(`${CONTROLLER}/?sala=${code}`);
+    await expect(phone.locator('.tables')).toBeVisible();
+    await phone.close();
+    await screen.close();
+
+    // 2. Con un arte o visual prendido, entrar a Modo Fiesta desde el inicio muestra la sala de espera.
+    sock.emit('visual:set', { on: true });
+    await expect.poll(() => (JSON.parse(readFileSync('.raster/visual.json', 'utf8')) as { on: boolean }).on).toBe(true);
+    const page = await ctx.newPage();
+    await page.goto(SCREEN);
+    await expect(page.getByTestId('home')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('home-fiesta')).toHaveClass(/is-sel/);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('fiesta-local')).toHaveClass(/is-sel/);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('room-code')).toBeVisible();
+    await expect(page.getByTestId('visual')).toBeHidden();
+    await expect.poll(() => (JSON.parse(readFileSync('.raster/visual.json', 'utf8')) as { on: boolean }).on).toBe(false);
+  } finally {
+    sock.emit('visual:set', { on: wasOn });
+    await new Promise((r) => setTimeout(r, 300));
+    sock.close();
+    await ctx.close();
+  }
 });

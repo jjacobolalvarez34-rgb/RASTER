@@ -90,8 +90,14 @@ $('random-name').addEventListener('click', () => {
   markTable();
 });
 
-// Mesas 1 a 12: un toque y el nombre queda "Mesa N" (Etapa 2: nombres de mesa).
+// Mesas 1 a 12: un toque y el nombre queda "Mesa N" (Etapa 2: nombres de mesa). Solo en el Modo
+// Fiesta: el QR del catálogo (jugar en casa) trae "casa=1" y ahí se pide solo el nombre.
+const atHome = new URLSearchParams(location.search).has('casa');
 const tables = $('tables');
+if (atHome) {
+  tables.closest<HTMLElement>('.tables')!.hidden = true;
+  nameInput.placeholder = 'Tu nombre';
+}
 for (let n = 1; n <= 12; n++) {
   const b = document.createElement('button');
   b.type = 'button';

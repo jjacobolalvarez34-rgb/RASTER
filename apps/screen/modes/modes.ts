@@ -57,6 +57,10 @@ export interface ModesOptions {
   /** QR del control (SVG) para una dirección. */
   qr: (url: string) => string;
   onChange?: (mode: AppMode) => void;
+  /** Si en la sala del Modo Fiesta se está viendo un arte o una visual (tapa la sala de espera). */
+  visualShowing?: () => boolean;
+  /** Apaga lo que se proyecta (arte o visuales) y deja ver la sala de espera con su QR. */
+  stopVisual?: () => void;
   /** Mientras se calibra, las teclas son de la calibración. */
   blocked?: () => boolean;
   /** Abre la ventana de cuenta (D-027). */
@@ -358,7 +362,10 @@ export class Modes {
     this.roomCode = roomCode;
     this.guests = guests;
     byId('console-code').textContent = roomCode;
-    byId('console-qr').innerHTML = controllerUrl ? this.opts.qr(controllerUrl) : '';
+    // "casa=1": el celular entra como un jugador más, sin preguntar la mesa (eso es del Modo Fiesta).
+    const qr = byId('console-qr');
+    qr.innerHTML = controllerUrl ? this.opts.qr(`${controllerUrl}&casa=1`) : '';
+    qr.dataset.url = controllerUrl ? `${controllerUrl}&casa=1` : '';
     // Entrar sin QR (a veces el proyector no deja leerlo): la dirección corta, sin el código de sala.
     let short = 'conecta el computador al wifi';
     if (controllerUrl) {
@@ -495,6 +502,9 @@ export class Modes {
     else if (go === 'fiesta') this.showHomePage(1);
     else if (go === 'fiesta-local') {
       this.showHomePage(0);
+      // Desde el menú se entra a la sala de espera (QR, código, mesas), no a lo último que se
+      // proyectó: el arte se prende con "Proyectar" en Arte o desde el panel del operador.
+      this.opts.stopVisual?.();
       this.go('fiesta');
     } else if (go === 'fiesta-online') this.toast('Online: próximamente, con la versión Pro. Por ahora se juega en la red del lugar.');
     else if (go === 'volver') this.showHomePage(0);
@@ -502,6 +512,11 @@ export class Modes {
     else if (go === 'cuenta') this.opts.openAccount?.();
     else if (go === 'comunidad') this.opts.openCommunity?.();
     else if (go === 'arte') this.opts.openArt?.();
+  }
+
+  private stopVisualHere(): void {
+    this.opts.stopVisual?.();
+    this.toast('Arte apagado: sala de espera. Para volver a proyectarlo: Arte > Proyectar.');
   }
 
   private quit(): void {
@@ -1020,8 +1035,10 @@ export class Modes {
       return;
     }
     if (this.mode === 'fiesta') {
-      // En el bar los mandos solo sirven para volver al inicio (Select + Start juntos no hace falta: Select).
+      // En el bar los mandos solo sirven para volver al inicio (Select + Start juntos no hace falta: Select)
+      // y, si hay un arte proyectado, B lo apaga para ver la sala de espera.
       if (pressed && button === 'select') this.go('inicio');
+      else if (pressed && button === 'b' && this.opts.visualShowing?.()) this.stopVisualHere();
       return;
     }
     // Consola
@@ -1109,6 +1126,11 @@ export class Modes {
       return;
     }
     if (this.mode === 'fiesta') {
+      // Con un arte proyectado, Esc lo apaga y se ve la sala de espera.
+      if (pressed && e.code === 'Escape' && this.opts.visualShowing?.()) {
+        this.stopVisualHere();
+        return;
+      }
       // En el bar: Esc dos veces seguidas (con la sala en espera) vuelve al inicio.
       if (pressed && e.code === 'Escape' && this.roomMode === 'lobby') {
         const now = performance.now();

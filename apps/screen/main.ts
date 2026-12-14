@@ -409,9 +409,27 @@ function setMode(next: RoomMode): void {
   syncVisual();
 }
 
+// Aviso corto sobre el arte proyectado en la sala del Modo Fiesta: cómo volver a la sala de espera
+// (el arte tapa el QR). Sale unos segundos cada vez que el arte aparece y se va solo (D-054).
+const visualHint = document.createElement('p');
+visualHint.className = 'visual-hint';
+visualHint.dataset.testid = 'visual-hint';
+visualHint.textContent = 'B o Esc: ver la sala y el QR · Select: inicio';
+visualHint.hidden = true;
+stage.append(visualHint);
+let visualHintWas = false;
+let visualHintTimer = 0;
+
 /** Las visuales se ven en el modo fiesta, en la sala de espera, sin juego invitado ni calibración. */
 function syncVisual(): void {
   visualLayer.setBlocked(mode !== 'lobby' || !guestFrame.hidden || !!output?.editing || modes.mode !== 'fiesta');
+  const show = visualLayer.showing && modes.mode === 'fiesta';
+  if (show && !visualHintWas) {
+    visualHint.hidden = false;
+    clearTimeout(visualHintTimer);
+    visualHintTimer = window.setTimeout(() => (visualHint.hidden = true), 8000);
+  } else if (!show) visualHint.hidden = true;
+  visualHintWas = show;
 }
 
 async function start(): Promise<void> {
@@ -516,6 +534,18 @@ const art = new ArtPanel(document.body, {
   publish: (id) => community.openPublish(id),
 });
 
+/**
+ * Apaga lo que se proyecta en la sala del Modo Fiesta (arte o visuales): vuelve la sala de espera.
+ * Si la pantalla todavía no saludó al servidor (recién abierta), queda pendiente y se apaga apenas
+ * llegue el estado; si no, el arte que quedó prendido de antes taparía la sala igual.
+ */
+let stopVisualPending = false;
+function stopVisual(): void {
+  if (debug.ready && socketRef) {
+    if (visualOn) socketRef.emit('visual:set', { on: false });
+  } else stopVisualPending = true;
+}
+
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
 const modes = new Modes({
   serverUrl: SERVER_URL,
@@ -549,6 +579,8 @@ const modes = new Modes({
   openAccount: () => account.open(),
   openCommunity: () => community.open(),
   openArt: () => art.open(),
+  visualShowing: () => visualLayer.showing,
+  stopVisual,
   onChange: () => {
     if (sceneReady) requestAnimationFrame(resizeField);
     queueMicrotask(syncVisual); // puede avisar mientras se crea `modes`: se mira después
@@ -601,6 +633,13 @@ function connect(): void {
     art.setStudio(state);
   });
   socket.on('visual:state', (state) => {
+    if (stopVisualPending) {
+      stopVisualPending = false;
+      if (state.on) {
+        socket.emit('visual:set', { on: false });
+        state = { ...state, on: false }; // sin mostrarlo un instante mientras llega la respuesta
+      }
+    }
     visualOn = state.on;
     visualLayer.setState(state);
     art.setVisual(state);
