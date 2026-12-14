@@ -3,7 +3,7 @@
 ## Tarjeta corta (para la lista de productos)
 
 **RASTER**
-Paredes que se encienden. Arte animado y videojuegos proyectados para bares, eventos y la noche.
+Paredes que se encienden. Juegos para todos y arte animado proyectados en tu casa, tu cuarto o cualquier lugar: fiestas, bares y eventos.
 Etiqueta: `Próximamente`
 Botón: `Conocer RASTER`
 
@@ -30,7 +30,7 @@ La consola RASTER: conéctala a un proyector y la pared se convierte en tu escen
 Bares, discotecas, organizadores de eventos, matrimonios y marcas que quieren una experiencia que la gente grabe y comparta.
 
 ### Llamado a la acción
-**¿Tienes un bar o un evento?** Llevamos RASTER a tu pared.
+**Enciende tu pared.** Descárgalo gratis o pruébalo en el navegador. ¿Un bar, un evento o una marca? Te llevamos RASTER montado.
 Botón: `Quiero una demo`
 
 ### Firma

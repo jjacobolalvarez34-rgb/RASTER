@@ -675,6 +675,25 @@ h3 .soon {
   box-shadow: 0 6px 0 rgb(0 0 0 / 0.4);
 }
 
+.closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.closing .btn:not(.btn-red) {
+  background: transparent;
+  color: var(--raster-black);
+  border-color: var(--raster-black);
+}
+
+/* Bares y eventos: uno de los casos, no el cierre entero. */
+.closing p.closing-venue {
+  margin: 40px 0 14px;
+  font-size: 16px;
+}
+
 /* ─── Pie ─── */
 .foot {
   display: flex;

@@ -61,7 +61,7 @@ PULSO no es de Mamut Herd. Antes de usarlo en publicidad hay que pedir permiso a
 ### Página web
 
 - Landing publicada: `https://raster-8p2.pages.dev` (dirección provisional; el dominio definitivo no está decidido).
-- Allí están las secciones "Proyector, QR y a jugar", los planes (Gratis $0 y Pro "Próximamente") y el llamado "¿Tienes un bar o un evento? Llevamos RASTER a tu pared."
+- Allí están las secciones "Proyector, QR y a jugar", los planes (Gratis $0 y Pro "Próximamente") y el cierre "Enciende tu pared." (descargar gratis o probar en el navegador; bares, eventos y marcas piden una demo ahí mismo). Desde el 2026-12-14 la landing habla de RASTER en general (casa, cuarto, fiestas, bares) y suma "Tu espacio es el nivel".
 
 ## 4. Lo que NO está probado todavía (no decir que sí)
 

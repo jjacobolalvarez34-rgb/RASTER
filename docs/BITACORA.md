@@ -3015,3 +3015,29 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - PENDIENTES en orden: la landing más general, el botón de subir imágenes en Arte con arte de prueba, RISCO con más niveles, PULSO sin obstáculos al empezar…
 - **Pendiente del usuario:** poner un óvalo en el montaje, jugar TRAZO y ver que se dibuje y se pueda pisar.
+
+## 2026-12-14 — Landing: RASTER en general, no solo bares
+**Etapa:** pedido al vuelo del dueño (captura del cierre "¿Tienes un bar o un evento?": "muy de nicho, no es la generalidad de lo que somos").
+**Qué se hizo:**
+- `apps/landing/index.html` reescrita con el centro de la visión: "juegos y arte para espacios; cualquier lugar se vuelve jugable".
+- **Portada:** habla de "tu pared, tu cuarto o cualquier lugar". Los botones principales son "Descargar gratis" y "Probar en el navegador", más "Para tu bar o evento" como tercero.
+- **Sección nueva, "02 / Juegos de espacio · Tu espacio es el nivel":** objetos reales, cajas en 3D, cualquier superficie.
+- **Los pasos:** "Juegan todos" en vez de "Mesa contra mesa".
+- **Las líneas:** RASTER Visual sin "Próximamente", con la comunidad; Play nombra Estela, TRAZO, RISCO y PULSO.
+- **Los modos:** "En casa" primero, después "Fiestas, bares y eventos".
+- **Para quién:** "Cualquier lugar se vuelve jugable" (casa, cuarto, fiestas, bares, eventos, marcas).
+- **Planes:** Pro con la comunidad y los lugares en la nube.
+- **Cierre:** "Enciende tu pared." con descargar o probar. Bares, eventos y marcas quedan como una línea con su "Quiero una demo".
+- `docs/producto/textos-web.md` y `PUBLICIDAD.md` con el mismo enfoque.
+**Qué se probó y cómo salió:**
+- Compilación de la landing aparte (`.tmp/landing-check`), servida como Cloudflare. Capturas a 1366 × 768 de la portada, "Tu espacio es el nivel", las líneas y el cierre, sin errores en la página.
+- La tercera tarjeta de cada fila entra con retraso por la animación de entrada: medido, a los 2,5 s están las tres.
+**Problemas o cosas raras:**
+- "Quiero una demo" sigue diciendo "Muy pronto" porque no hay `VITE_CONTACT_URL`. Cuando el dueño tenga el WhatsApp o el correo de contacto, se pone ahí.
+**Decisiones tomadas:**
+- Ninguna nueva (sigue VISION.md).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PENDIENTES en orden: Arte (botón para subir imágenes y arte de prueba), RISCO, PULSO sin obstáculos al empezar…
+- **Pendiente del usuario:**
+  - "Sync fork" para que salga en `raster-8p2.pages.dev`.
+  - Si quiere, el enlace de contacto para "Quiero una demo".
