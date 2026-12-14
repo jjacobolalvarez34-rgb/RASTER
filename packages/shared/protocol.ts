@@ -215,6 +215,8 @@ export interface ServerToClientEvents {
   'studio:state': (state: StudioState) => void;
   /** Tabla de la noche, a las pantallas (al conectarse y cada vez que cambia). */
   'night:table': (rows: NightRow[]) => void;
+  /** A la pantalla de la sala: una partida terminó (la sube a la nube si la cuenta es Pro, D-061). */
+  'match:result': (record: MatchRecord) => void;
   /** Juego invitado: un celular apretó o soltó un botón (la pantalla lo vuelve tecla). */
   'guest:input': (msg: { slot: number; action: Action; pressed: boolean }) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
@@ -379,6 +381,14 @@ export interface OperatorState {
 }
 
 /** Una mesa en la tabla de la noche (todas las partidas desde las 6 a. m.). */
+/** Una partida terminada, para los resultados en la nube (modo online, D-061). */
+export interface MatchRecord {
+  game: GameId;
+  /** Cuándo terminó (ISO). */
+  at: string;
+  players: { name: string; points: number; roundWins: number; won: boolean }[];
+}
+
 export interface NightRow {
   name: string;
   look: Look;

@@ -2762,3 +2762,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 7: siguiente del modo online, resultados en la nube (tabla de la noche y récords, con Pro). Los pagos y el servidor publicado necesitan al dueño. Modo claro al final. Luego el punto 8: compilar 0.5.0 sin publicar.
 - **Pendiente del usuario:** aplicar la migración de lugares (Supabase > SQL Editor > pegar `supabase/migrations/20261214_lugares.sql` > Run, o pedírmelo), ponerse Pro (Table Editor > profiles > plan = pro) y probar "Guardar este lugar" en un equipo y "Traer de la nube" en otro.
+
+## 2026-12-14 — Modo online: resultados y récords en la nube (con Pro)
+**Etapa:** modo nocturno, punto 7 (modo online, D-018; tercer paso de `supabase/LEEME.md`).
+**Qué se hizo:**
+- Servidor: al terminar una partida de Estela o TRAZO manda `match:result` (juego, hora, jugadores con puntos, rondas y si ganó) solo a la pantalla de esa sala.
+- Pantalla: `apps/screen/account/results.ts`. Con Pro, cada partida va a una cola local y se sube a `match_results` en tandas; sin internet queda en la cola y se reintenta (próxima partida, cada 5 minutos, al abrir los récords). La cuenta recuerda su último plan para cuando no hay internet (solo si la base no contestó; si contestó "no hay tabla", es Gratis).
+- Cuenta > "Récords en la nube": "Ver récords" muestra los 5 mejores puntajes (uno por persona y juego) y cuántas partidas esperan internet.
+- Migración `supabase/migrations/20261214_resultados.sql` (va después de la de lugares). **No se aplicó a la base real.** D-061; ROADMAP y `supabase/LEEME.md` al día.
+**Qué se probó y cómo salió:**
+- 4 pruebas nuevas del cliente: sube con Pro y con el lugar, cola sin internet que se sube al volver, con Gratis nada, mejores puntajes. `pnpm test` 413 en verde, `pnpm lint` limpio.
+- E2E "lugar en la nube" ampliada con "Ver récords" (base de mentira, nada sale a internet). Pasa.
+- En vivo: una pantalla y dos jugadores por socket jugaron una partida de Estela entera (52 s) y la pantalla recibió `match:result` con los dos jugadores. Esa partida quedó en la tabla de la noche real y se borró después con "reiniciar la tabla" (solo tenía esa partida).
+**Problemas o cosas raras:**
+- La primera versión de "recordar el plan" rompía una prueba (sin tabla de perfiles debía ser Gratis): ahora el plan guardado solo se usa sin internet.
+**Decisiones tomadas:**
+- D-061.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 7: lo que queda del modo online (pagos y servidor publicado) necesita al dueño; sigue el modo claro (al final del punto 7). Luego el punto 8: compilar 0.5.0 sin publicar.
+- **Pendiente del usuario:** aplicar las migraciones de lugares y de resultados, en ese orden (Supabase > SQL Editor), o pedírmelo; con su cuenta en Pro, jugar una partida y ver "Ver récords".

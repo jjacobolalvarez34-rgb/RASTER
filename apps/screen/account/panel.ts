@@ -3,6 +3,7 @@
 // Se maneja con teclado y mouse, o con el mando y el teclado en pantalla. Esc cierra.
 
 import { ACCOUNT_TYPE_NAME, Auth, AuthError, isEmail, PLAN_NAME } from './auth.ts';
+import { ResultsCloud } from './results.ts';
 import { VenueCloud } from './venues.ts';
 
 /** Cómo llega el panel al lugar de este equipo (lo guarda el servidor de RASTER). */
@@ -23,6 +24,8 @@ export class AccountPanel {
   private readonly el: HTMLElement;
   private busy = false;
   private readonly cloud = new VenueCloud(this.auth);
+  /** Resultados en la nube (D-061): la pantalla le pasa cada partida que termina. */
+  readonly results = new ResultsCloud(this.auth);
 
   constructor(
     host: HTMLElement,
@@ -110,6 +113,10 @@ export class AccountPanel {
         <div class="account-actions"><button type="button" class="account-btn" data-act="cloud-save">Guardar este lugar</button><button type="button" class="account-btn" data-act="cloud-list">Traer de la nube</button></div>
         <ul class="account-venues" data-testid="account-venues"></ul>
         <p class="account-note" data-testid="account-cloud-note" role="status" aria-live="polite"></p>
+        <h3>Récords en la nube</h3>
+        <p class="account-text">Cada partida de esta pantalla se anota en tu cuenta (sin internet, se sube después).</p>
+        <div class="account-actions"><button type="button" class="account-btn" data-act="cloud-best">Ver récords</button></div>
+        <ol class="account-venues account-best" data-testid="account-best"></ol>
       </section>`
           : ''
       }
@@ -151,6 +158,28 @@ export class AccountPanel {
         if (!v) return 'No se pudo leer el lugar de este equipo: ¿está conectada la pantalla?';
         await this.cloud.save(v.venue, v.data);
         return `Guardado en la nube como «${v.venue}».`;
+      }),
+    );
+    box.querySelector('[data-act="cloud-best"]')?.addEventListener('click', () =>
+      void work('Buscando tus récords…', async () => {
+        await this.results.flush();
+        const best = await this.results.best(5);
+        const ol = box.querySelector<HTMLElement>('.account-best')!;
+        ol.replaceChildren(
+          ...best.map((b) => {
+            const li = document.createElement('li');
+            const name = document.createElement('span');
+            name.textContent = `${b.name} · ${b.game === 'trazo' ? 'TRAZO' : 'Estela'}`;
+            const pts = document.createElement('b');
+            pts.textContent = String(b.points);
+            const where = document.createElement('small');
+            where.textContent = `${b.venue} · ${when(b.at)}`;
+            li.append(name, pts, where);
+            return li;
+          }),
+        );
+        const waiting = this.results.pending;
+        return (best.length ? 'Los mejores puntajes de tus lugares.' : 'Todavía no hay partidas en la nube.') + (waiting ? ` ${waiting} por subir cuando haya internet.` : '');
       }),
     );
     box.querySelector('[data-act="cloud-list"]')?.addEventListener('click', () =>

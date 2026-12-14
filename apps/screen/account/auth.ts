@@ -30,6 +30,8 @@ export interface Profile {
 export class AuthError extends Error {}
 
 const STORE_KEY = 'raster.sesion';
+/** El último plan que dijo la base: sin internet se usa este (así las partidas se siguen anotando). */
+const PLAN_KEY = 'raster.plan';
 
 /** Mensajes de Supabase en español y en palabras de la gente. */
 export function friendlyError(status: number, body: Record<string, unknown> | null): string {
@@ -183,9 +185,13 @@ export class Auth {
       })) as unknown as { plan?: string; account_type?: string }[];
       const row = Array.isArray(rows) ? rows[0] : undefined;
       if (!row) return fallback;
-      return { plan: row.plan === 'pro' ? 'pro' : 'gratis', accountType: row.account_type ?? 'personal', fromServer: true };
-    } catch {
-      return fallback;
+      const plan: Plan = row.plan === 'pro' ? 'pro' : 'gratis';
+      this.store.setItem(PLAN_KEY, `${s.userId}:${plan}`);
+      return { plan, accountType: row.account_type ?? 'personal', fromServer: true };
+    } catch (e) {
+      // Sin internet: el último plan conocido de esta misma cuenta. Si la base contestó que no, gratis.
+      const offline = e instanceof AuthError && /Sin conexión/.test(e.message);
+      return offline && this.store.getItem(PLAN_KEY) === `${s.userId}:pro` ? { ...fallback, plan: 'pro' } : fallback;
     }
   }
 }

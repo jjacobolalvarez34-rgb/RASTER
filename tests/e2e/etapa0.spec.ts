@@ -1298,6 +1298,9 @@ test('lugar en la nube (D-060): con Pro se guarda el lugar y se vuelve a traer',
   });
   let saved: { owner: string; name: string; data: unknown } | null = null;
   await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: [{ plan: 'pro', account_type: 'lugar' }] }));
+  await ctx.route('**/rest/v1/match_results**', (r) =>
+    r.fulfill({ json: [{ venue: 'principal', game: 'estela', played_at: '2026-12-14T03:00:00Z', players: [{ name: 'Mesa 3', points: 21, roundWins: 3, won: true }, { name: 'Mesa 1', points: 8, roundWins: 0, won: false }] }] }),
+  );
   await ctx.route('**/rest/v1/venues**', async (r) => {
     const req = r.request();
     if (req.method() === 'POST') {
@@ -1329,6 +1332,12 @@ test('lugar en la nube (D-060): con Pro se guarda el lugar y se vuelve a traer',
   await expect(item.getByRole('button')).toHaveText('¿Reemplazar lo de este equipo?');
   await item.getByRole('button').click();
   await expect(note).toContainText('quedó en este equipo');
+  // Récords en la nube (D-061): los mejores puntajes, de mayor a menor.
+  await cloud.getByRole('button', { name: 'Ver récords' }).click();
+  const best = page.getByTestId('account-best').locator('li');
+  await expect(best).toHaveCount(2);
+  await expect(best.first()).toContainText('Mesa 3 · Estela');
+  await expect(best.first()).toContainText('21');
 });
 
 test('teclado en pantalla: con el mando se escribe en la cuenta (letras, mayúscula, borrar, siguiente)', async ({ browser }) => {

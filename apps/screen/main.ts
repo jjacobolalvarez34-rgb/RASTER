@@ -416,6 +416,11 @@ let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
 let sceneReady = false;
 const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
 
+/** El lugar de este equipo (para anotar los resultados en la nube). */
+let venueName = 'principal';
+// Lo que quedó sin subir por falta de internet se reintenta cada 5 minutos (si no hay nada, no hace nada).
+setInterval(() => void account.results.flush(), 5 * 60_000);
+
 // Cuenta (D-027): opcional; el estado se ve debajo de "Cuenta" en el inicio.
 const account = new AccountPanel(
   document.body,
@@ -483,6 +488,7 @@ function connect(): void {
   socket.on('guests:update', (list) => modes.setGuests(list));
 
   socket.on('calibration:state', (state) => {
+    venueName = state.venue;
     const wasEditing = !!output?.editing;
     output?.setState(state);
     editor?.setState(state);
@@ -491,6 +497,9 @@ function connect(): void {
     document.body.classList.toggle('fx-off', !state.effects);
     syncVisual();
   });
+
+  // Resultados en la nube (D-061): cada partida que termina aquí, si la cuenta es Pro.
+  socket.on('match:result', (record) => void account.results.record(record, venueName));
 
   // Escaneo con la webcam de este equipo (Etapa 9): las marcas ya están prendidas.
   let scanning = false;

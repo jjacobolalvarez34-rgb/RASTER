@@ -2045,6 +2045,18 @@ html.sim-far body {
 .account-venues small {
   color: var(--raster-gray);
 }
+.account-best b {
+  color: var(--raster-green);
+}
+.account-best small {
+  flex-basis: 100%;
+}
+.account-cloud h3 + .account-text {
+  margin-bottom: 10px;
+}
+.account-cloud h3:not(:first-child) {
+  margin-top: 18px;
+}
 .account-venues .account-btn {
   min-height: 40px;
   padding: 6px 14px;

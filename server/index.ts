@@ -17,6 +17,7 @@ import {
   TICK_HZ,
   type Action,
   type ClientToServerEvents,
+  type GameId,
   type GuestGame,
   type OperatorState,
   type ServerToClientEvents,
@@ -861,6 +862,7 @@ function sendTrazo(room: Room): void {
     });
     night.record(results);
     io.to(SCREENS).emit('night:table', night.table(5));
+    sendMatchResult(room, 'trazo', results);
     setTimeout(() => {
       if (room.trazo === session) toLobby(room);
     }, 10_000);
@@ -882,6 +884,14 @@ function recordMatch(room: Room): void {
   );
   night.record(results);
   io.to(SCREENS).emit('night:table', night.table(5));
+  sendMatchResult(room, 'estela', results);
+}
+
+/** La partida terminada, a la pantalla de la sala (una sola: así no se sube dos veces a la nube). */
+function sendMatchResult(room: Room, game: GameId, results: { name: string; points: number; roundWins: number; won: boolean }[]): void {
+  if (!results.length || !registry.hasScreen(room.code)) return;
+  const players = results.map(({ name, points, roundWins, won }) => ({ name, points, roundWins, won }));
+  io.to(screenChannel(room.code)).emit('match:result', { game, at: new Date().toISOString(), players });
 }
 
 function sendSnapshot(room: Room, now: number): void {
