@@ -2616,3 +2616,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 2: RISCO con la fluidez y los fondos al estilo de Rain World.
 - **Pendiente del usuario:** mirar en el proyector si el casi negro marca el borde de la imagen (si se nota, volver a `--raster-black` en `.fx-bg`).
+
+## 2026-12-14 — RISCO con ambiente: lluvia, cosas con peso y agua viva
+**Etapa:** modo nocturno, punto 2 (RISCO con la fluidez y los fondos de Rain World, pedido del dueño).
+**Qué se hizo:**
+- Módulo nuevo `apps/screen/invitados/risco/ambiente.ts`, conectado en `risco.ts`.
+- Lluvia en ciclo (calma, llovizna, aguacero, escampa) en dos capas. Con lluvia: piso mojado que brilla, chorros en curva desde las repisas delgadas, salpicaduras en el piso, en el agua y en la cabeza del personaje, niebla más espesa y luz más apagada.
+- Raíces y cadenas con farol con física verlet: se mecen con el viento y el personaje las aparta.
+- Superficie del agua con resortes (responde al entrar y salir, a la lluvia y a las goteras). Goteras bajo los techos. Polillas que huyen del personaje.
+- Fondo vivo: cadenas gigantes que se mecen, luces lejanas que respiran, caídas de agua lejanas, una bandada que cruza. Haces de luz, una luz suave en el personaje y viñeta.
+- El personaje se estira al saltar y se aplasta al caer (resorte), echa polvo al correr y al resbalar, y gotea al salir del agua.
+- Documentado en `docs/juegos/RISCO.md` (sección Ambiente) y en D-055.
+**Qué se probó y cómo salió:**
+- `pnpm test` 388 en verde, `pnpm lint` limpio, la e2e de RISCO pasa.
+- Rendimiento en el navegador de prueba sin gráfica: 44 cuadros por segundo sin ambiente, 42 con aguacero forzado. La primera versión bajaba a 21 (mezcla "lighter" y capas a pantalla completa); se rehízo con rectángulos lisos.
+- Estirado medido: +0,09 al saltar y -0,07 al caer de un salto normal.
+- Capturas revisadas: título, salas 1 a 4, con y sin lluvia.
+**Problemas o cosas raras:**
+- Unas matas oscuras en primer plano tapaban la fila de pinchos; se sacaron (regla: nada en primer plano tapa el piso ni los peligros).
+**Decisiones tomadas:**
+- D-055.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 3: `docs/juegos/PARIDAD.md` y arreglar lo que les falta a los juegos.
+- **Pendiente del usuario:** jugar RISCO en el proyector y decir si la lluvia y la niebla se leen bien o si hay que bajarlas.

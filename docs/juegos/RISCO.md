@@ -100,6 +100,20 @@ Reglas fijas en todos: **peligro = rojo RASTER `#FF2D55`**, **fragmento = ámbar
 
 El estilo se elige por mapa. Con fondo pintado igual se respetan las máscaras: lo tapado queda negro.
 
+## Ambiente: clima, cosas que cuelgan y agua viva (D-055, 2026-12-14)
+El dueño pidió llevar la fluidez y el detalle de los fondos al nivel de los juegos de atmósfera densa (su referencia fue Rain World). Se toma **la sensación** (mundo húmedo, cosas con peso que se mueven solas, luz que cambia lento), nunca personajes, criaturas, nombres ni niveles de otro juego. Todo vive en `apps/screen/invitados/risco/ambiente.ts`:
+- **Lluvia en ciclo** de unos 2,5 minutos: calma, llovizna, aguacero, escampa. Dos capas (lejos detrás de los bloques, cerca por delante). Con lluvia el piso brilla mojado, las repisas delgadas chorrean en curva, las gotas salpican en el piso, en el agua y en la cabeza del personaje, el aire se pone más espeso (más niebla) y los haces de luz se apagan. **Sin relámpagos** (reglas de calma).
+- **Cuerdas con física** (verlet): las raíces de los techos y hasta 3 cadenas largas con un farol de hierro por sala. Se mecen con el viento y el personaje las aparta y les pasa su impulso.
+- **Agua con resortes**: la superficie de cada estanque responde al entrar y salir, a la lluvia y a las goteras; donde sube, brilla.
+- **Goteras** bajo los techos (gota que se forma, cae y salpica), más seguidas cuando llueve.
+- **Polillas** que vuelan sin rumbo y huyen del personaje; con lluvia se refugian arriba.
+- **Fondo vivo** (detrás de la niebla): cadenas gigantes que se mecen lento, luces lejanas que respiran, caídas de agua lejanas y una bandada que cruza de vez en cuando.
+- **Haces de luz** en diagonal que respiran lento, una luz suave alrededor del personaje y viñeta en los bordes.
+- **Cuerpo con peso**: se estira al saltar y se aplasta al caer (un resorte, más fuerte cuanto más rápido cae), polvo al correr y al resbalar por la pared, y gotea un rato al salir del agua.
+- **Costo**: sin gráfica, mismo rendimiento que antes (unos 42 cuadros por segundo en la prueba sin gráfica con aguacero, contra 44 sin ambiente). Todo son rectángulos lisos; nada de mezclas "lighter" ni imágenes a pantalla completa.
+- **Regla**: nada en primer plano tapa el piso ni los peligros.
+- Pruebas y capturas: `__risco.ambient.forceRain = 1` fija la lluvia (null vuelve al ciclo); `__risco.squash` da el estirado del cuerpo.
+
 Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las chispas se confunden con los fragmentos y en Selva las esporas con el visor; bajarles el brillo.
 
 **Personaje (aprobado por el dueño el 2026-12-05):** un gato babosa, desde su boceto.

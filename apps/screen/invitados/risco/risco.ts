@@ -14,6 +14,7 @@ import { BETA_ROOMS, COLS, ROWS } from '../../../../packages/games/risco/levels.
 import { generate, type GenResult } from '../../../../packages/games/risco/generate.ts';
 import type { SpaceMap } from '@raster/shared';
 import { Pads, type PadButton } from '../../input/pads.ts';
+import { Ambient, buildAmbient, type RoomAmbient, type Who } from './ambiente.ts';
 
 const BASE = '../../risco/';
 const VW = COLS * TILE;
@@ -119,6 +120,8 @@ interface RoomArt {
   blades: Blade[];
   vines: Vine[];
   water: { x: number; y0: number; y1: number }[];
+  /** Clima y vida de la sala: cuerdas con peso, agua con resortes, goteras, polillas, luz. */
+  amb: RoomAmbient;
 }
 function prerender(data: RoomData, seed: number): RoomArt {
   const blades: Blade[] = [];
@@ -218,7 +221,7 @@ function prerender(data: RoomData, seed: number): RoomArt {
       }
     }
   }
-  return { canvas: c, blades, vines, water };
+  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines) };
 }
 let roomArt = ROOMS.map((r, i) => prerender(r, i + 1));
 
@@ -248,9 +251,9 @@ function newLevel(seed: number): void {
 }
 
 
-/** Pasto, flores y raíces que se mecen con el viento y se apartan cuando pasa el personaje. */
+/** Pasto y flores que se mecen con el viento y se apartan cuando pasa el personaje. */
 function drawLife(art: RoomArt, t: number, dy: number, who: { x: number; y: number; vx: number } | null): void {
-  const gust = Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91) * 0.3;
+  const gust = ambient.gust * (1 + ambient.rain * 0.6);
   for (const b of art.blades) {
     let lean = Math.sin(t * 1.8 + b.x * 0.19 + b.ph) * 0.45 + gust * (0.5 + 0.5 * Math.sin(b.x * 0.013 + t * 0.2));
     if (who) {
@@ -271,16 +274,7 @@ function drawLife(art: RoomArt, t: number, dy: number, who: { x: number; y: numb
       ctx.fillRect(b.x + off, b.y - b.h - 1 + dy, 1, 1);
     }
   }
-  for (const v of art.vines) {
-    let push = 0;
-    if (who && Math.abs(v.x - who.x) < 10 && who.y - BODY_H < v.y + v.len && who.y > v.y) push = Math.sign(v.x - who.x || 1) * (10 - Math.abs(v.x - who.x)) * 0.35;
-    for (let k = 0; k < v.len; k++) {
-      const u = k / v.len;
-      const off = Math.round((Math.sin(t * 1.2 + v.ph + k * 0.15) * 1.6 + gust * 1.2 + push) * u);
-      ctx.fillStyle = k % 6 === 5 ? C.edge : C.edgeDim;
-      ctx.fillRect(v.x + off, v.y + k + dy, 1, 1);
-    }
-  }
+  ambient.drawRopes(ctx, art.amb, dy);
 }
 
 /** Burbujas que suben en el agua. */
@@ -383,6 +377,14 @@ let shake = 0;
 let flash = 0;
 let lastFlash = -Infinity;
 let deathAt = { x: 0, y: 0 };
+const ambient = new Ambient();
+/** Estirarse y aplastarse con peso: un resorte (0 = forma normal, + estirado, - aplastado). */
+let squash = 0;
+let squashV = 0;
+let airVy = 0;
+let wasSwimming = false;
+let shedT = 0;
+let dustT = 0;
 let TOTAL = totalFragments(ROOMS);
 // Después de declarar todo lo que usa newLevel (si no, el arranque choca con variables sin crear).
 await loadSpace();
@@ -441,10 +443,22 @@ const fmtTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:$
 
 function onEvents(ev: RunEvent[], b: Body): void {
   for (const e of ev) {
-    if (e === 'land' || e === 'jump' || e === 'doubleJump') puff(b.x, b.y, 5);
-    else if (e === 'wallJump') puff(b.x - b.facing * 6, b.y - 6, 4);
-    else if (e === 'splash') burst(b.x, b.y - 4, 10, [C.surface, C.white], 90, 500);
-    else if (e === 'dash') shake = Math.max(shake, 0.06);
+    if (e === 'land') {
+      puff(b.x, b.y, airVy > 380 ? 7 : 5);
+      squashV -= Math.max(1.2, Math.min(4.8, airVy / 90));
+    } else if (e === 'jump' || e === 'doubleJump') {
+      puff(b.x, b.y, 5);
+      squashV += e === 'jump' ? 3.6 : 3;
+    } else if (e === 'wallJump') {
+      puff(b.x - b.facing * 6, b.y - 6, 4);
+      squashV += 2.6;
+    } else if (e === 'splash') {
+      burst(b.x, b.y - 4, 10, [C.surface, C.white], 90, 500);
+      ambient.disturb(roomArt[run.index]!.amb, b.x, b.y, 2.2);
+    } else if (e === 'dash') {
+      shake = Math.max(shake, 0.06);
+      squashV -= 2.4;
+    }
     else if (e === 'fragment') burst(b.x, b.y - 8, 14, [C.amber, C.white], 120, 0);
     else if (e === 'crystal') burst(b.x, b.y - 8, 16, [C.magenta, C.white], 150, 0);
     else if (e === 'die') {
@@ -459,6 +473,7 @@ function onEvents(ev: RunEvent[], b: Body): void {
       trail = [];
     } else if (e === 'room') {
       shift = { from: run.index - 1, t: 0 };
+      ambient.enter(roomArt[run.index]!.amb);
       parts = [];
       bubbles = [];
       trail = [];
@@ -486,6 +501,8 @@ function tick(): void {
   modeT += DT;
   const downEdge = inp.down && !prevDown;
   prevDown = inp.down;
+  const alive = mode === 'play' && !shift && run.body.dead <= 0;
+  ambient.step(roomArt[run.index]!.amb, ROOMS[run.index]!, alive ? (run.body as Who) : null);
   if (mode === 'title') {
     if (jumpEdge) start();
     else if (downEdge && level.source === 'mapa') {
@@ -507,6 +524,7 @@ function tick(): void {
   }
   const before = run.index;
   const wasDead = run.body.dead > 0;
+  if (!run.body.onGround) airVy = run.body.vy;
   prevPos = { x: run.body.x, y: run.body.y };
   const ev = tickRun(ROOMS, run, inp);
   const b = run.body;
@@ -517,11 +535,38 @@ function tick(): void {
   trail = trail.filter((p) => (p.t -= DT) > 0);
   stepParticles();
   stepBubbles(roomArt[run.index]!);
+  stepBodyLife(b);
   const next = pickAnim(b, inp);
   if (next !== anim) {
     anim = next;
     animT = 0;
   } else animT += DT;
+}
+
+/** Lo que el cuerpo deja en el mundo: polvo al correr y al resbalar, agua al salir del agua. */
+function stepBodyLife(b: Body): void {
+  squashV += (-420 * squash - 15 * squashV) * DT;
+  squash = Math.max(-0.3, Math.min(0.3, squash + squashV * DT));
+  if (b.dead > 0) return;
+  const amb = roomArt[run.index]!.amb;
+  if (wasSwimming && !b.swimming) {
+    ambient.disturb(amb, b.x, b.y, -1.6);
+    shedT = 1.4;
+  }
+  wasSwimming = b.swimming;
+  if (shedT > 0) {
+    shedT -= DT;
+    if (Math.random() < 0.25 * shedT) ambient.shed(b.x, b.y);
+  }
+  dustT -= DT;
+  if (dustT > 0) return;
+  if (b.onGround && Math.abs(b.vx) > 90) {
+    parts.push({ x: b.x - Math.sign(b.vx) * 4, y: b.y - 1, vx: -Math.sign(b.vx) * (10 + Math.random() * 20), vy: -8 - Math.random() * 14, t: 0, life: 0.3, color: C.edge, g: 40 });
+    dustT = 0.09;
+  } else if (b.wallSlide !== 0 && b.vy > 30) {
+    parts.push({ x: b.x + b.wallSlide * 6, y: b.y - 10, vx: -b.wallSlide * 12, vy: -6, t: 0, life: 0.35, color: C.edge, g: 0 });
+    dustT = 0.07;
+  }
 }
 
 function stepParticles(): void {
@@ -570,7 +615,7 @@ const snap = (v: number) => Math.round(v * scale) / scale;
 const ANCHOR_X: Record<string, number> = { pared: 24, nadar: 21 };
 const CENTERED = new Set(['nadarArriba', 'nadarDiagArriba', 'nadarDiagAbajo', 'nadarAbajo']);
 
-function drawSprite(img: CanvasImageSource, name: string, f: number, x: number, y: number, flip: boolean): void {
+function drawSprite(img: CanvasImageSource, name: string, f: number, x: number, y: number, flip: boolean, sq = 0): void {
   const a = meta.anims[name] ?? meta.anims.quieto!;
   const { w, h } = meta.frame;
   const centered = CENTERED.has(name);
@@ -579,6 +624,12 @@ function drawSprite(img: CanvasImageSource, name: string, f: number, x: number, 
   const yy = centered ? y - BODY_H / 2 : y;
   const dx = snap(flip ? x - (w - 1 - ax) : x - ax);
   ctx.save();
+  if (sq !== 0 && !centered) {
+    // Se estira y se aplasta desde los pies, conservando el volumen.
+    ctx.translate(x, y);
+    ctx.scale(1 - sq * 0.6, 1 + sq);
+    ctx.translate(-x, -y);
+  }
   ctx.translate(dx + (flip ? w : 0), snap(yy - ay));
   if (flip) ctx.scale(-1, 1);
   ctx.drawImage(img, f * w, a.row * h, w, h, 0, 0, w, h);
@@ -673,23 +724,17 @@ function drawItems(index: number, data: RoomData, now: number, dy: number): void
   }
 }
 
-function drawWater(data: RoomData, now: number, dy: number): void {
+function drawWater(data: RoomData, art: RoomArt, dy: number): void {
   const room = data.room;
+  ambient.drawPools(ctx, art.amb, dy, C.water, C.surface);
   for (let y = 0; y < ROWS; y++)
     for (let x = 0; x < COLS; x++) {
       if (cellAt(room, x, y) !== '~') continue;
+      if (cellAt(room, x, y - 1) !== '~') continue; // la superficie va con resortes (ambiente)
       ctx.fillStyle = C.water;
       ctx.fillRect(x * TILE, y * TILE + dy, TILE, TILE);
-      if (cellAt(room, x, y - 1) !== '~') {
-        for (let i = 0; i < TILE; i++) {
-          const wv = Math.round(Math.sin(now * 2.4 + (x * TILE + i) * 0.25) * 1.2);
-          ctx.fillStyle = C.surface;
-          ctx.fillRect(x * TILE + i, y * TILE + wv + dy, 1, 1);
-        }
-      } else {
-        ctx.fillStyle = C.waterDeep;
-        ctx.fillRect(x * TILE, y * TILE + dy, TILE, TILE);
-      }
+      ctx.fillStyle = C.waterDeep;
+      ctx.fillRect(x * TILE, y * TILE + dy, TILE, TILE);
     }
 }
 
@@ -720,10 +765,14 @@ function frame(now: number): void {
   const e = shift ? 1 - Math.pow(1 - shift.t, 3) : 1;
   const roomF = shift ? shift.from + e : run.index;
   drawLayers(roomF, shift ? VW / 2 : px, shift ? VH / 2 : py);
+  const amb = roomArt[run.index]!.amb;
+  const camX = shift || mode === 'title' ? 0 : px - VW / 2;
+  ambient.drawFar(ctx, amb, camX, 0);
   // Velo de niebla: empuja todo el fondo hacia atrás, para que lo que se pisa se lea primero.
-  ctx.fillStyle = 'rgba(16, 37, 89, 0.28)';
+  ctx.fillStyle = `rgba(16, 37, 89, ${ambient.veil().toFixed(3)})`;
   ctx.fillRect(0, 0, VW, VH);
   drawFog(VH * 0.35, 5, 0.5, t);
+  ambient.drawBack(ctx, amb, 0);
   // Polvo en el aire, detrás de los bloques.
   ctx.fillStyle = 'rgba(92, 139, 255, 0.35)';
   for (const m of motes) {
@@ -735,11 +784,11 @@ function frame(now: number): void {
     const dyOld = e * VH, dyNew = (e - 1) * VH;
     ctx.drawImage(roomArt[shift.from]!.canvas, 0, dyOld);
     drawLife(roomArt[shift.from]!, t, dyOld, null);
-    drawWater(ROOMS[shift.from]!, t, dyOld);
+    drawWater(ROOMS[shift.from]!, roomArt[shift.from]!, dyOld);
     ctx.drawImage(roomArt[run.index]!.canvas, 0, dyNew);
     drawLife(roomArt[run.index]!, t, dyNew, null);
     drawItems(run.index, ROOMS[run.index]!, t, dyNew);
-    drawWater(ROOMS[run.index]!, t, dyNew);
+    drawWater(ROOMS[run.index]!, roomArt[run.index]!, dyNew);
   } else {
     const data = ROOMS[run.index]!;
     ctx.drawImage(roomArt[run.index]!.canvas, 0, 0);
@@ -753,9 +802,10 @@ function frame(now: number): void {
       ctx.globalAlpha = 1;
       drawCharacter(b, px, py);
     }
-    drawWater(data, t, 0);
+    drawWater(data, roomArt[run.index]!, 0);
     ctx.fillStyle = 'rgba(242, 242, 242, 0.55)';
     for (const bb of bubbles) ctx.fillRect(Math.round(bb.x), Math.round(bb.y), 1, 1);
+    ambient.drawFront(ctx, amb, 0, mode === 'play' && b.dead <= 0 ? { x: px, y: py, vx: b.vx, vy: b.vy } : null);
   }
   for (const p of parts) {
     ctx.globalAlpha = 1 - p.t / p.life;
@@ -764,6 +814,7 @@ function frame(now: number): void {
   }
   ctx.globalAlpha = 1;
   drawFog(VH - 70, 11, 0.55, t);
+  ambient.drawMood(ctx);
   if (flash > 0) {
     // Tope de 0,08 de luz: por debajo del cambio que cuenta como destello peligroso.
     ctx.fillStyle = `rgba(242, 242, 242, ${Math.min(0.08, flash * 0.7)})`;
@@ -795,7 +846,7 @@ function drawCharacter(b: Body, px: number, py: number): void {
   const img = b.dashes > 0 ? sheet : sheetOff;
   // Cansado: parpadea para avisar que se va a soltar.
   if (b.grabbing && b.stamina < 30 && Math.floor(performance.now() / 90) % 2 === 0) return;
-  drawSprite(img, anim, frameOf(b), px, py, b.facing < 0);
+  drawSprite(img, anim, frameOf(b), px, py, b.facing < 0, Math.abs(squash) > 0.015 ? squash : 0);
 }
 
 requestAnimationFrame(frame);
@@ -807,6 +858,12 @@ requestAnimationFrame(frame);
   get run() {
     return run;
   },
+  /** Estirado del cuerpo (+ estirado, - aplastado), para las pruebas. */
+  get squash() {
+    return squash;
+  },
+  /** Clima (pruebas y capturas): `ambient.forceRain = 1` fija la lluvia. */
+  ambient,
   /** Ir directo a una sala (pruebas y capturas). */
   goto(i: number) {
     if (mode !== 'play') start();
