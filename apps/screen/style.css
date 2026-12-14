@@ -1049,9 +1049,24 @@ body.mode-consola.cursor-idle {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  /* Seis columnas: las tarjetas grandes ocupan todo el ancho; Cuenta, Comunidad y Salir van
+     en una fila de tarjetas chicas abajo (tres, o dos si no está Salir). Así cabe todo en
+     1080 de alto aunque haya seis opciones. */
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.home-menu li {
+  grid-column: 1 / -1;
+}
+
+.home-menu li.home-minor {
+  grid-column: span 2;
+}
+
+.home-menu:has(#home-exit[hidden]) li.home-minor {
+  grid-column: span 3;
 }
 
 .home-menu li {
@@ -1060,7 +1075,7 @@ body.mode-consola.cursor-idle {
   grid-template-columns: 96px 1fr;
   grid-template-rows: auto auto;
   column-gap: 24px;
-  padding: 22px 32px;
+  padding: 18px 32px;
   border: 3px solid var(--raster-line);
   background: rgb(11 11 12 / 0.82);
   color: var(--raster-gray);
@@ -1114,6 +1129,48 @@ body.mode-consola.cursor-idle {
   height: 18px;
   margin-top: -9px;
   background: var(--raster-red);
+}
+
+.home-menu li.home-minor {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 16px 22px 18px;
+}
+
+/* En la fila chica el número va arriba, chico, como una etiqueta. */
+.home-menu li.home-minor .home-num {
+  grid-row: auto;
+  align-self: start;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.home-menu li.home-minor b {
+  font-size: 32px;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-menu li.home-minor small {
+  font-size: 21px;
+  line-height: 1.3;
+  /* Dos líneas como mucho (el correo de la cuenta puede ser largo). */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* En la fila chica la tarjeta elegida sube un poco en vez de correrse a la izquierda. */
+.home-menu li.home-minor.is-sel {
+  transform: translateY(-6px);
+}
+
+.home-menu li.home-minor.is-sel::before {
+  display: none;
 }
 
 .home-menu li.is-soon b::after {

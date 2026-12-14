@@ -3690,3 +3690,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Volver a probar Comunidad** en el instalador 0.5.1 (no hace falta reinstalar: el arreglo está en la nube).
 - Probar en TRAZO que el aviso de 2 s se ve bien en el proyector.
 **Qué sigue:** el Inicio de la 0.5.1 (botones que se salen, intro sin sonido), el vínculo a Comunidad en la landing y la prueba de todo el recorrido con mando.
+
+## 2026-12-14 — Inicio que cabe en la pantalla e intro que no se queda muda (instalador 0.5.1)
+**Etapa:** pedidos al vuelo del dueño (probó el instalador de prueba 0.5.1, captura a 1366×768)
+**Qué se hizo:**
+- **Los botones del Inicio se salían del margen:** el Inicio se diseña a 1920×1080 y se escala. Con 5 o 6 tarjetas grandes sumaban unos 1290 px de alto y había unos 900.
+  - Ahora Jugar, Arte y Modo Fiesta son tarjetas grandes y Cuenta, Comunidad y Salir van en una fila de tarjetas chicas abajo (tres, o dos sin Salir). El número va arriba como etiqueta y la descripción ocupa como mucho dos líneas (el correo de la cuenta puede ser largo).
+  - Descripciones más cortas, de una línea, en las grandes.
+  - El mando y el teclado recorren igual que antes (arriba y abajo, en orden). En la fila chica la elegida sube un poco en vez de correrse.
+- **La intro no sonaba:** se midió en la app de la 0.5.1 (`dist/desktop/win-unpacked`, con depuración remota y datos en `.tmp`): el video tiene audio y arranca sin silenciar, pero tarda cerca de 1,5 s en empezar. El límite era 2 s; si se pasa, sale la animación SVG, que no tiene sonido. La primera vez después de instalar es más lenta, así que lo más probable es que se haya pasado.
+  - `VIDEO_START_MS` sube a 4 s (`packages/brand/index.ts`).
+  - En la ventana de la pantalla queda escrito `autoplayPolicy: 'no-user-gesture-required'` (ya era lo normal en Electron).
+**Qué se probó y cómo salió:**
+- Capturas del Inicio a 1366×768 (app y web) y 1920×1080: todo cabe, el último botón termina en 617 de 768.
+- E2E de modos, comunidad, teclado en pantalla y Arte: pasan (las dos que fallaron primero fallaban porque mi servidor de las capturas seguía prendido; apagado, pasan).
+- `pnpm lint`: limpio.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- Con el próximo instalador de prueba: ver que la intro suene y que el Inicio quepa en su pantalla.
+**Qué sigue:** Comunidad en la landing (un vínculo y una página con lo publicado) y la prueba de todo el recorrido con mando.

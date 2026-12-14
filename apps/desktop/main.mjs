@@ -136,7 +136,8 @@ function openWindows(splash, splashSince) {
     backgroundColor: '#000000',
     title: 'RASTER — Pantalla',
     show: false,
-    webPreferences: { backgroundThrottling: false },
+    // La intro suena sola, sin esperar un toque (es lo normal en Electron; se deja escrito).
+    webPreferences: { backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   // La pantalla se muestra cuando ya pintó (sin parpadeo blanco) y la ventana de carga se va.
   wall.once('ready-to-show', () => {

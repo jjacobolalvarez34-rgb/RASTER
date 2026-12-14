@@ -29,8 +29,12 @@ export const glitchLogoUrl = (): string => alwaysAnimated(glitchSvg);
 /** Duración de la animación de la intro (los colores llegan y se alinean). */
 export const INTRO_MS = 2600;
 
-/** Si el video no empezó en este tiempo (wifi lento), se usa la animación SVG. */
-const VIDEO_START_MS = 2000;
+/**
+ * Si el video no empezó en este tiempo (wifi lento), se usa la animación SVG, que no tiene sonido.
+ * Era 2 s, pero en la app recién instalada el video tarda en arrancar cerca de 1,5 s (medido en la
+ * 0.5.1) y más en la primera vez: se pasaba del límite y la intro salía muda (2026-12-14).
+ */
+const VIDEO_START_MS = 4000;
 
 /**
  * Intro del logo a pantalla completa, al entrar. Se reproduce siempre; tocar la salta.
