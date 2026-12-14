@@ -1707,3 +1707,81 @@ test('tienda desde el panel (D-032): lista los juegos y baja PULSO', async ({ br
   await expect(row.getByRole('button', { name: 'Quitar PULSO' })).toBeVisible();
   await op.context().close();
 });
+
+test('Mapear (D-053): 3 capas, deformar, recortar, guardar y recargar desde el celular', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { page: screen } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  // Un montaje de prueba, para no tocar el del lugar.
+  const montaje = op.getByTestId('op-calib-montaje');
+  await expect(montaje.locator('option')).not.toHaveCount(0);
+  const first = await montaje.inputValue();
+  await op.locator('#montaje-new').click();
+  await expect.poll(() => montaje.inputValue()).not.toBe(first);
+  const nuevo = await montaje.inputValue();
+
+  // Abrir Mapear: la pared muestra las guías.
+  await op.getByTestId('op-map-open').click();
+  await expect(op.getByTestId('op-map')).toBeVisible();
+  await expect(screen.getByTestId('calib-guides')).toBeVisible();
+  await expect(op.getByTestId('op-map-where')).toContainText('–');
+
+  // Tres capas con formas distintas.
+  for (const forma of ['Rectángulo', 'Círculo', 'Triángulo']) {
+    await op.getByTestId('op-map-add-layer').click();
+    await op.getByTestId('op-map-shapes').getByRole('button', { name: forma }).click();
+  }
+  const items = op.getByTestId('op-map-items').locator('button');
+  await expect(items).toHaveCount(4); // pared y 3 capas
+  await expect(op.getByTestId('op-map-shape')).toHaveValue('triangulo');
+
+  // Deformar el triángulo: la esquina 3, con el dedo.
+  const dot = op.locator('#map-svg circle.m-dot').nth(2);
+  const b = (await dot.boundingBox())!;
+  await op.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await op.mouse.down();
+  await op.mouse.move(b.x + b.width / 2 + 30, b.y + b.height / 2 + 20, { steps: 6 });
+  await op.mouse.up();
+  await expect(op.getByTestId('op-map-undo')).toBeEnabled();
+
+  // La segunda capa muestra visuales.
+  await items.nth(2).click();
+  await op.getByTestId('op-map-content').selectOption('visuales');
+
+  // Un recorte en rombo: la pared lo tapa.
+  await op.getByTestId('op-map-add-cut').click();
+  await op.getByTestId('op-map-shapes').getByRole('button', { name: 'Rombo' }).click();
+  await expect(items).toHaveCount(5);
+  await expect(screen.locator('.calib-cuts polygon')).not.toHaveCount(0);
+
+  // Lo que se ve en el celular, para comparar después de recargar.
+  const shapes = () => op.locator('#map-svg .m-layer, #map-svg .m-cut').evaluateAll((els) => els.map((e) => e.getAttribute('points')));
+  await op.getByTestId('op-map-items').locator('button').first().click(); // la pared elegida: las capas sin resaltar
+  await op.waitForTimeout(300);
+  const before = await shapes();
+  expect(before).toHaveLength(4);
+  await op.getByTestId('op-map-done').click();
+  await expect(screen.getByTestId('calib-guides')).toBeHidden();
+
+  // Recargar el celular y la pantalla: todo vuelve igual.
+  await op.reload();
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  await expect(montaje).toHaveValue(nuevo);
+  await op.getByTestId('op-map-open').click();
+  await expect(op.getByTestId('op-map-items').locator('button')).toHaveCount(5);
+  await op.waitForTimeout(300);
+  expect(await shapes()).toEqual(before);
+  await op.getByTestId('op-map-items').locator('button').nth(2).click();
+  await expect(op.getByTestId('op-map-content')).toHaveValue('visuales');
+  await expect(op.getByTestId('op-map-shape')).toHaveValue('circulo');
+  await op.getByTestId('op-map-done').click();
+  await screen.reload();
+  await expect(screen.locator('.calib-cuts polygon')).not.toHaveCount(0, { timeout: 20_000 });
+
+  // Limpieza: volver al montaje de antes y borrar el de prueba.
+  await screenEmit(screen, 'calibration:montaje', { action: 'select', id: first });
+  await expect(montaje).toHaveValue(first);
+  await screenEmit(screen, 'calibration:montaje', { action: 'delete', id: nuevo });
+  await expect(montaje.locator(`option[value="${nuevo}"]`)).toHaveCount(0);
+});
