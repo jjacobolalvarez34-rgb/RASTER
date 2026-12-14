@@ -288,7 +288,7 @@ function handlePackHttp(req: IncomingMessage, res: ServerResponse): void {
 function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
   const path = (req.url ?? '').split('?')[0]!;
   if (path === '/estudio/subir' && req.method === 'OPTIONS') {
-    res.writeHead(204, { ...STUDIO_CORS, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, x-raster-key, x-nombre', 'access-control-max-age': '600' });
+    res.writeHead(204, { ...STUDIO_CORS, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, x-raster-key, x-raster-pantalla, x-nombre', 'access-control-max-age': '600' });
     res.end();
     return;
   }
@@ -297,8 +297,9 @@ function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
     res.end(JSON.stringify(body));
   };
   if (path === '/estudio/subir' && req.method === 'POST') {
+    // El panel con su clave, o la pantalla con su ficha (Arte en la pantalla, D-065).
     const key = String(req.headers['x-raster-key'] ?? '').toUpperCase().trim();
-    if (key !== operatorKey) return reply(403, { ok: false, error: 'Clave del panel incorrecta' });
+    if (key !== operatorKey && req.headers['x-raster-pantalla'] !== packToken) return reply(403, { ok: false, error: 'Clave del panel incorrecta' });
     let name = 'Imagen';
     try {
       name = decodeURIComponent(String(req.headers['x-nombre'] ?? 'Imagen'));
@@ -629,12 +630,12 @@ io.on('connection', (socket: RasterSocket) => {
     if (typeof req?.art === 'string' && !studio.hasArt(req.art)) return;
     if (canCalibrate() && visual.set(req)) sendVisual();
   });
-  // ─── Estudio (Etapa 8): solo el panel del operador ───
+  // ─── Estudio (Etapa 8): el panel del operador y la pantalla (Arte, D-065), los mismos que calibran ───
   socket.on('studio:art', (art) => {
-    if (socket.data.role === 'operator' && studio.saveArt(art)) sendStudio();
+    if (canCalibrate() && studio.saveArt(art)) sendStudio();
   });
   socket.on('studio:delete', (req) => {
-    if (socket.data.role !== 'operator') return;
+    if (!canCalibrate()) return;
     const ok = req?.kind === 'arte' ? studio.deleteArt(req.id) : req?.kind === 'imagen' ? studio.deleteAsset(req.id) : false;
     if (ok) sendStudio();
   });

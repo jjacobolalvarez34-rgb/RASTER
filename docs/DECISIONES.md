@@ -467,3 +467,11 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Los que entran siguen adentro entre partidas hasta salir de la consola. Los juegos invitados no cambian.
 
 **Por qué:** antes cada mando conectado entraba solo, y el teclado entraba con solo moverse por el menú. Así quedaban jugadores fantasma: un mando en la mesa o "Flechas" en Estela. Y no había forma de saber qué mando era cuál. Es el "aprieta A para unirte" de las consolas: un botón más para quien juega solo, a cambio de que nunca entre nadie que no quiere.
+
+## D-065 — Arte en la pantalla: el Estudio se maneja sin celular, y trae arte de muestra
+**Fecha:** 2026-12-14
+**Decisión:** pedido del dueño ("has como arte de raster, falta ese botón, con el editor y todo, para subir imágenes"). El inicio de la pantalla tiene **Arte** (`apps/screen/studio/art-panel.ts`): subir imagen, video o animación, escribir un cartel, editar nombre, texto, efecto, color, tamaño y cuánto sigue la música con una vista previa como muro de LED, borrar (con confirmación), publicar en la comunidad y proyectar (pasa a Modo Fiesta con el arte en la pared). Se maneja con mouse, teclado o mando.
+- La pantalla ya era de confianza para calibrar (`canCalibrate`): ahora también puede editar el Estudio (`studio:art`, `studio:delete`, `visual:set`) y subir a `POST /estudio/subir` con la ficha que recibe al saludar (`x-raster-pantalla`), sin la clave del panel. Los celulares de los jugadores siguen sin poder.
+- **Arte de muestra:** seis imágenes dibujadas en código (`scripts/arte-muestra.mjs`: ondas, rayo, corazón, ecualizador, estrella, ojo) y dos carteles, en `apps/screen/public/muestras/`. Un botón las sube al Estudio; las que ya están (por nombre) no se repiten.
+- En la versión web (`/jugar/`) Arte no sale, como la comunidad.
+**Por qué:** en casa o en un bar chico no siempre está el celular del operador a mano, y el PC conectado al proyector ya tiene mouse. La pantalla es la que proyecta: no gana permisos que no tuviera ya al calibrar. El arte de muestra sirve para probar el Estudio y la comunidad sin tener que diseñar nada, y como ejemplo de lo que se puede subir.

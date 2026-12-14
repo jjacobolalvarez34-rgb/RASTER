@@ -108,6 +108,12 @@ export class CommunityPanel {
     this.show(tab);
   }
 
+  /** Abre "Publicar" con ese arte elegido (desde Arte). */
+  openPublish(artId: string): void {
+    this.pick = artId;
+    this.open('publicar');
+  }
+
   close(): void {
     this.el.hidden = true;
     this.detail = null;

@@ -2069,6 +2069,64 @@ test('Estudio (Etapa 8): sube un logo, un video y una animación desde el panel,
   await op.context().close();
 });
 
+test('Arte (D-065): desde el inicio de la pantalla sube una imagen, la borra, hace un cartel y lo proyecta sin celular', async ({ browser }) => {
+  test.setTimeout(90_000);
+  // Proyectar enciende el Visual: al final vuelve como estaba.
+  const wasOn = (JSON.parse(readFileSync('.raster/visual.json', 'utf8')) as { on: boolean }).on;
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(`${SCREEN}/`);
+    await expect(page.getByTestId('home')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+    await page.getByTestId('home-arte').click();
+    const arte = page.getByTestId('arte');
+    await expect(arte).toBeVisible();
+    const items = page.getByTestId('arte-item');
+    const before = await items.count();
+    // Una imagen hecha en el navegador; la pantalla la sube con su propio permiso (sin la clave del operador).
+    const png = await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 200;
+      c.height = 120;
+      const x = c.getContext('2d')!;
+      x.fillStyle = '#00ff85';
+      x.fillRect(20, 20, 160, 80);
+      return c.toDataURL('image/png').split(',')[1]!;
+    });
+    await page.getByTestId('arte-file').setInputFiles({ name: 'arte-e2e.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await expect(page.getByTestId('arte-editor').locator('input[name="nombre"]')).toHaveValue('arte-e2e', { timeout: 15_000 });
+    await expect(items).toHaveCount(before + 1);
+    const preview = page.getByTestId('arte-preview');
+    await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+    // Borrar pide confirmación: el primer toque solo pregunta.
+    await page.getByTestId('arte-borrar').click();
+    await expect(items).toHaveCount(before + 1);
+    await page.getByTestId('arte-borrar').click();
+    await expect(items).toHaveCount(before);
+    // Un cartel de texto, y a la pared.
+    await page.getByTestId('arte-cartel').click();
+    await page.getByTestId('arte-editor').locator('input[name="nombre"]').fill('arte-e2e-cartel');
+    await page.getByTestId('arte-texto').fill('HOLA PARED');
+    await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+    await page.getByTestId('arte-proyectar').click();
+    await expect(arte).toBeHidden();
+    await expect(page.locator('body')).toHaveClass(/mode-fiesta/);
+    const visual = page.getByTestId('visual');
+    await expect(visual).toHaveAttribute('data-art', /^[a-z0-9]{8}$/);
+    await expect(visual.locator('.visual-label')).toContainText('arte-e2e-cartel');
+  } finally {
+    await removeStudioArts('arte-e2e');
+    await removeStudioArts('arte-e2e-cartel');
+    const sock = ioClient('http://localhost:3001', { transports: ['websocket'] });
+    await new Promise<void>((ok) => sock.emit('operator:hello', { key: operatorKey() }, () => ok()));
+    sock.emit('visual:set', { on: wasOn });
+    await new Promise((r) => setTimeout(r, 300));
+    sock.close();
+    await ctx.close();
+  }
+});
+
 test('escaneo (Etapa 9): marcas, foto, lo que hay en la pared y agregarlo al montaje', async ({ browser }) => {
   test.setTimeout(150_000);
   const { page: screen } = await openScreen(browser);

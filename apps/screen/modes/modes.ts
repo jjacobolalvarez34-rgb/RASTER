@@ -63,6 +63,8 @@ export interface ModesOptions {
   openAccount?: () => void;
   /** Abre la comunidad (D-063). */
   openCommunity?: () => void;
+  /** Abre Arte, el Estudio en la pantalla (D-065). */
+  openArt?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
   padHook?: (button: PadButton, pressed: boolean) => boolean;
   /** Montajes guardados del lugar (para "¿Sobre qué montaje?" al abrir un juego de volumen). */
@@ -445,6 +447,7 @@ export class Modes {
     else if (go === 'salir') this.quit();
     else if (go === 'cuenta') this.opts.openAccount?.();
     else if (go === 'comunidad') this.opts.openCommunity?.();
+    else if (go === 'arte') this.opts.openArt?.();
   }
 
   private quit(): void {

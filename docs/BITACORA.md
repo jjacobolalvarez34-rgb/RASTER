@@ -3041,3 +3041,28 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:**
   - "Sync fork" para que salga en `raster-8p2.pages.dev`.
   - Si quiere, el enlace de contacto para "Quiero una demo".
+
+## 2026-12-14 — Arte en la pantalla: subir, editar y proyectar sin celular, con arte de muestra
+**Etapa:** pedido al vuelo del dueño ("has como arte de raster, falta ese botón, con el editor y todo, para subir imágenes… y has arte tú solito como de prueba").
+**Qué se hizo:**
+- **Inicio > 02 Arte** (`apps/screen/studio/art-panel.ts`, D-065). Tiene botones para subir una imagen, un video o una animación, para hacer un cartel de texto y para traer el arte de muestra.
+  - A un lado está la lista de artes. En el centro, la vista previa como muro de LED con un ritmo de muestra. A la derecha, los campos: nombre, texto, efecto, color, tamaño y cuánto sigue la música.
+  - Debajo de la vista previa están Borrar (pide confirmar), Publicar en la comunidad y Proyectar (pasa a Modo Fiesta con el arte en la pared).
+  - Se maneja con mouse, teclado o mando. Esc cierra.
+- **Servidor:** la pantalla sube con su ficha (`x-raster-pantalla`) y edita el Estudio igual que el panel (`canCalibrate`).
+- **Arte de muestra hecho por Claude:** `scripts/arte-muestra.mjs` dibuja en código seis imágenes de 480 × 270: Ondas, Rayo, Corazón, Ecualizador, Estrella y Ojo. Las acompañan dos carteles: "BIENVENIDOS" y "2X1 HASTA LAS 12". Todo queda en `apps/screen/public/muestras/`, y el botón no repite las que ya están.
+- En la web (`/jugar/`) Arte queda escondido, como la comunidad.
+- La comunidad cierra con Esc aunque se pierda el foco, y se puede abrir directo en Publicar con un arte.
+- Documentación: D-065 en `DECISIONES.md` y la nota en `ARQUITECTURA.md`.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio y `pnpm test` con 437 en verde.
+- e2e nueva, "Arte (D-065)": sube una imagen, ve la vista previa, la borra con confirmación, hace un cartel y lo proyecta. Pasa junto con la del Estudio del panel. Limpia lo que crea, artes y estado del Visual, y se comprobó que en `.raster` no quedan restos.
+- Con datos aparte se trajeron las 8 piezas de muestra, Ondas se vio en la vista previa y Proyectar llevó a Modo Fiesta con el Ecualizador en la pared. Se tomaron capturas a 1366 × 768.
+**Problemas o cosas raras:**
+- En 1366 × 768 la barra de botones tapaba "Tamaño" y "Cuánto sigue la música". Se arregló llevando los botones debajo de la vista previa.
+- La primera versión de la prueba dejaba el Visual prendido en `.raster/visual.json`. Ahora lo deja como estaba.
+**Decisiones tomadas:**
+- D-065.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PENDIENTES en orden: RISCO con más niveles, mecánicas y biomas (mundo 2D que pasa a 2.5D), PULSO sin obstáculos al empezar, instalador de prueba con la comunidad…
+- **Pendiente del usuario:** abrir Inicio > Arte, tocar "Arte de muestra", elegir una pieza y Proyectar. Subir una imagen propia y ver que se vea bien en la pared.

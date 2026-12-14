@@ -4090,3 +4090,177 @@ p.ce-field {
     transition: none;
   }
 }
+
+/* ─── Arte: el Estudio en la pantalla (D-065). Usa el marco de la comunidad (.cm-*). ─── */
+.ar-box {
+  grid-template-rows: auto 1fr auto;
+}
+.ar-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: 28px;
+  min-height: 0;
+  padding: 8px 32px 0;
+}
+.ar-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.ar-new {
+  display: grid;
+  gap: 8px;
+}
+.ar-upload:focus-visible {
+  outline: none;
+  border-color: var(--raster-white);
+  background: var(--raster-white);
+  color: var(--raster-black);
+}
+.ar-count {
+  margin: 10px 0 0;
+}
+.ar-list {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow: auto;
+  list-style: none;
+}
+.ar-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--raster-line);
+  background: none;
+  color: var(--raster-white);
+  font: 700 15px var(--raster-font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+.ar-item small {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--raster-gray);
+  white-space: nowrap;
+}
+.ar-item:hover,
+.ar-item:focus-visible {
+  outline: none;
+  border-color: var(--raster-gray);
+}
+.ar-item.is-sel {
+  border-color: var(--raster-blue);
+  box-shadow: inset 5px 0 0 var(--raster-blue);
+}
+.ar-editor {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 18px 28px;
+  min-height: 0;
+  overflow: auto;
+}
+/* Los campos ocupan toda su columna; las acciones van debajo de la vista previa. */
+.ar-editor .ar-fields {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding-bottom: 8px;
+}
+.ar-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  max-width: 520px;
+  font: 17px/1.6 var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.ar-stage p {
+  margin-top: 8px;
+}
+/* El muro de LED, grande y con los píxeles a la vista. */
+.ar-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 2px solid var(--raster-line);
+  image-rendering: pixelated;
+}
+.ar-fields {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.ar-fields .cm-label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.ar-fields input:not([type='range']),
+.ar-fields select {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+  color: var(--raster-white);
+  font: 15px var(--raster-font-mono);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.ar-fields input:focus-visible,
+.ar-fields select:focus-visible {
+  outline: none;
+  border-color: var(--raster-blue);
+}
+.ar-fields input[type='range'] {
+  accent-color: var(--raster-blue);
+}
+.ar-fields input[type='range']:focus-visible {
+  outline: 2px solid var(--raster-blue);
+  outline-offset: 4px;
+}
+.ar-row {
+  display: grid;
+  gap: 8px;
+}
+.ar-row .cm-label {
+  margin: 0;
+}
+.ar .cm-chip[aria-pressed='true'] {
+  color: var(--raster-white);
+  border-color: var(--raster-blue);
+  background: rgb(46 107 255 / 0.14);
+}
+.ar-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.ar-actions {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+@media (max-width: 1100px) {
+  .ar-body,
+  .ar-editor {
+    grid-template-columns: 1fr;
+  }
+  .ar-editor .ar-fields,
+  .ar-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

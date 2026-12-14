@@ -36,6 +36,7 @@ import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
 import { AccountPanel } from './account/panel.ts';
 import { CommunityPanel } from './account/community-panel.ts';
+import { ArtPanel } from './studio/art-panel.ts';
 import { ProjectionSim } from './sim/projection.ts';
 import { VisualLayer } from './visual/layer.ts';
 import { webcamScan } from './calibration/webcam.ts';
@@ -494,6 +495,23 @@ const community = new CommunityPanel(document.body, account.auth, {
   openAccount: () => account.open(),
 });
 
+// Arte (D-065): el Estudio en la pantalla misma (subir, editar, proyectar), sin el celular.
+const art = new ArtPanel(document.body, {
+  serverBase: SERVER_URL,
+  packToken: () => packToken,
+  saveArt: (a) => socketRef?.emit('studio:art', a),
+  deleteArt: (id, asset) => {
+    socketRef?.emit('studio:delete', { kind: 'arte', id });
+    if (asset) socketRef?.emit('studio:delete', { kind: 'imagen', id: asset });
+  },
+  // Las visuales se ven en la sala del Modo Fiesta: proyectar prende el arte y lleva ahí.
+  project: (id) => {
+    socketRef?.emit('visual:set', { on: true, art: id });
+    modes.go('fiesta');
+  },
+  publish: (id) => community.openPublish(id),
+});
+
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
 const modes = new Modes({
   serverUrl: SERVER_URL,
@@ -519,12 +537,13 @@ const modes = new Modes({
   },
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => osk.onPad(button, pressed) || community.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => osk.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
-  blocked: () => !!output?.editing || account.isOpen || community.isOpen,
+  blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen,
   openAccount: () => account.open(),
   openCommunity: () => community.open(),
+  openArt: () => art.open(),
   onChange: () => {
     if (sceneReady) requestAnimationFrame(resizeField);
     queueMicrotask(syncVisual); // puede avisar mientras se crea `modes`: se mira después
@@ -534,7 +553,7 @@ const modes = new Modes({
 // Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
 const sim = new ProjectionSim({
   toast: (text) => modes.toast(text),
-  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen || community.isOpen,
+  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen || community.isOpen || art.isOpen,
 });
 (window as unknown as { __sim: ProjectionSim }).__sim = sim;
 
@@ -574,10 +593,12 @@ function connect(): void {
   socket.on('studio:state', (state) => {
     studioState = state;
     visualLayer.setStudio(state, SERVER_URL);
+    art.setStudio(state);
   });
   socket.on('visual:state', (state) => {
     visualOn = state.on;
     visualLayer.setState(state);
+    art.setVisual(state);
     syncVisual();
   });
 

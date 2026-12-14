@@ -1,0 +1,62 @@
+{
+  "imagenes": [
+    {
+      "id": "ondas",
+      "name": "Ondas",
+      "effect": "pulso",
+      "color": "original",
+      "file": "ondas.png"
+    },
+    {
+      "id": "rayo",
+      "name": "Rayo",
+      "effect": "glitch",
+      "color": "original",
+      "file": "rayo.png"
+    },
+    {
+      "id": "corazon",
+      "name": "Corazón",
+      "effect": "pulso",
+      "color": "original",
+      "file": "corazon.png"
+    },
+    {
+      "id": "ecualizador",
+      "name": "Ecualizador",
+      "effect": "agudos",
+      "color": "original",
+      "file": "ecualizador.png"
+    },
+    {
+      "id": "estrella",
+      "name": "Estrella",
+      "effect": "particulas",
+      "color": "original",
+      "file": "estrella.png"
+    },
+    {
+      "id": "ojo",
+      "name": "Ojo",
+      "effect": "agudos",
+      "color": "original",
+      "file": "ojo.png"
+    }
+  ],
+  "carteles": [
+    {
+      "id": "bienvenidos",
+      "name": "Bienvenidos",
+      "texto": "BIENVENIDOS",
+      "effect": "particulas",
+      "color": "blanco"
+    },
+    {
+      "id": "promo",
+      "name": "Promo",
+      "texto": "2X1 HASTA LAS 12",
+      "effect": "pulso",
+      "color": "rojo"
+    }
+  ]
+}
