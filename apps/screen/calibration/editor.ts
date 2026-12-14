@@ -85,6 +85,15 @@ interface Ref {
   kind: Kind;
   i: number;
 }
+
+/** Una esquina de algo (para mover juntas las que comparten punto). */
+interface Corner {
+  ref: Ref;
+  idx: number;
+}
+
+/** Dos esquinas a menos de esto (px) son la misma esquina de un objeto (las caras de una caja). */
+const SAME_CORNER = 1.5;
 type Tool = 'mover' | 'objeto-rect' | 'objeto-ovalo' | 'objeto-libre' | 'tapar-rect' | 'tapar-libre';
 /** Lo que se elige en la barra: una herramienta, o una acción que abre algo (cara nueva, objeto 3D). */
 type PickId = Tool | 'pantalla' | 'objeto-3d';
@@ -119,7 +128,7 @@ export interface EditorCallbacks {
 }
 
 type Drag =
-  | { type: 'point'; ref: Ref; idx: number; dx: number; dy: number }
+  | { type: 'point'; ref: Ref; idx: number; dx: number; dy: number; links: Corner[] }
   | { type: 'move'; ref: Ref; from: Point; orig: Point[] }
   | { type: 'scale'; ref: Ref; handle: number; box: Box; orig: Point[] }
   | { type: 'rotate'; ref: Ref; center: Point; start: number; orig: Point[] }
@@ -224,7 +233,7 @@ export class CalibEditor {
       if ((e.target as HTMLElement).closest('.ce-bar, .ce-layers, .ce-radial')) return;
       e.preventDefault();
       this.overlay.setPointerCapture?.(e.pointerId);
-      this.down({ x: e.clientX, y: e.clientY }, e.detail >= 2);
+      this.down({ x: e.clientX, y: e.clientY }, e.detail >= 2, e.altKey);
     });
     this.overlay.addEventListener('pointermove', (e) => {
       if (this.drag || this.draft) this.move({ x: e.clientX, y: e.clientY });
@@ -398,6 +407,7 @@ export class CalibEditor {
     if (!this.valid(this.L)) {
       this.L = clone(this.committed); // cruzada al soltar: vuelve a como estaba
       this.output.preview(null);
+      this.flash('Así una forma quedaba cruzada: volvió a como estaba');
       this.render();
       return;
     }
@@ -560,7 +570,8 @@ export class CalibEditor {
 
   // ─── Mouse, dedo y cursor del mando ───
 
-  private down(p: Point, double = false): void {
+  /** `alone` (Alt): mover solo esta esquina, aunque otra cara comparta el punto. */
+  private down(p: Point, double = false, alone = false): void {
     if (this.draft) {
       const first = this.draft[0];
       if ((first && this.draft.length >= 3 && Math.hypot(first.x - p.x, first.y - p.y) < GRAB) || (double && this.draft.length >= 3)) return this.closeDraft();
@@ -596,7 +607,7 @@ export class CalibEditor {
       this.sel = hit.ref;
       this.selPoint = hit.idx;
       const q = this.points(hit.ref)[hit.idx]!;
-      this.drag = { type: 'point', ref: hit.ref, idx: hit.idx, dx: q.x - p.x, dy: q.y - p.y };
+      this.drag = { type: 'point', ref: hit.ref, idx: hit.idx, dx: q.x - p.x, dy: q.y - p.y, links: alone ? [] : this.linkedCorners(hit.ref, hit.idx) };
       this.render();
       return;
     }
@@ -627,8 +638,9 @@ export class CalibEditor {
     }
     if (d.type === 'point') {
       const pts = this.points(d.ref);
-      pts[d.idx] = this.snap({ x: p.x + d.dx, y: p.y + d.dy }, d.ref);
+      pts[d.idx] = this.snap({ x: p.x + d.dx, y: p.y + d.dy }, d.ref, d.links);
       this.setPoints(d.ref, pts);
+      this.moveCorners(d.links, pts[d.idx]!);
     } else if (d.type === 'move') {
       this.setPoints(
         d.ref,
@@ -688,13 +700,43 @@ export class CalibEditor {
   }
 
   /** Pega el punto al de otra superficie si está a menos de SNAP px. */
-  private snap(p: Point, self: Ref): Point {
+  /**
+   * Las esquinas de las otras caras que están en el mismo punto: en una caja del Objeto 3D cada
+   * esquina real la comparten dos o tres caras, y si se mueve una sola la caja se desarma (y su
+   * número se queda atrás). Solo entre caras: la pared y los objetos van aparte.
+   */
+  private linkedCorners(ref: Ref, idx: number): Corner[] {
+    if (ref.kind !== 'cara') return [];
+    const q = this.points(ref)[idx];
+    if (!q) return [];
+    const out: Corner[] = [];
+    this.L.faces.forEach((_, i) => {
+      if (i === ref.i) return;
+      const r: Ref = { kind: 'cara', i };
+      this.points(r).forEach((c, k) => {
+        if (Math.hypot(c.x - q.x, c.y - q.y) < SAME_CORNER) out.push({ ref: r, idx: k });
+      });
+    });
+    return out;
+  }
+
+  private moveCorners(corners: Corner[], to: Point): void {
+    for (const c of corners) {
+      const pts = this.points(c.ref);
+      pts[c.idx] = { ...to };
+      this.setPoints(c.ref, pts);
+    }
+  }
+
+  /** Imán a las esquinas cercanas (`skip`: las que se mueven junto con esta, no cuentan). */
+  private snap(p: Point, self: Ref, skip: Corner[] = []): Point {
     let best: Point | null = null;
     let bestD = SNAP;
     if (self.kind === 'malla') return p;
     for (const r of this.refs()) {
       if (sameRef(r, self) || r.kind === 'malla') continue;
-      for (const c of this.points(r)) {
+      for (const [k, c] of this.points(r).entries()) {
+        if (skip.some((s) => s.idx === k && sameRef(s.ref, r))) continue;
         const d = Math.hypot(c.x - p.x, c.y - p.y);
         if (d < bestD) {
           bestD = d;
@@ -862,8 +904,10 @@ export class CalibEditor {
     else {
       const q = pts[this.selPoint];
       if (!q) return;
+      const links = this.linkedCorners(this.sel, this.selPoint);
       pts[this.selPoint] = { x: q.x + dx, y: q.y + dy };
       this.setPoints(this.sel, pts);
+      this.moveCorners(links, pts[this.selPoint]!);
     }
     const now = performance.now();
     this.showGuide();
@@ -1260,6 +1304,7 @@ export class CalibEditor {
     this.renderRadial();
     this.renderOutline();
     this.renderHandles();
+    this.dockLayers();
     this.renderBar();
     this.renderLayers();
     this.renderHint();
@@ -1394,13 +1439,39 @@ export class CalibEditor {
       }
       h.style.transform = `translate(${p.x}px, ${p.y}px)`;
     });
+    // Una esquina compartida por varias caras: una sola manija (la de la cara elegida, si es suya).
+    // Encimadas, los números se mezclaban ("A2" + "B1" + "C3" se leía como "G3").
+    const shown: Point[] = [];
+    const order = list.map((it, k) => ({ ...it, k })).sort((a, b) => Number(sameRef(b.ref, this.sel)) - Number(sameRef(a.ref, this.sel)));
+    for (const { ref, p, k } of order) {
+      const dup = ref.kind === 'cara' && shown.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < SAME_CORNER);
+      this.handles[k]!.hidden = dup;
+      if (!dup) shown.push(p);
+    }
+  }
+
+  /**
+   * La lista de la izquierda se pasa a la derecha si tapa esquinas de lo elegido (y a la derecha
+   * tapa menos). Mientras se arrastra no se mueve.
+   */
+  private dockLayers(): void {
+    if (this.drag) return;
+    const band = this.layers.offsetWidth + 30;
+    const W = window.innerWidth;
+    let left = 0;
+    let right = 0;
+    for (const p of this.points(this.sel)) {
+      if (p.x < band) left++;
+      if (p.x > W - band) right++;
+    }
+    this.layers.classList.toggle('is-right', left > right);
   }
 
   private renderBar(): void {
     const t = this.tool;
     const tools = TOOLS.map(
       (x) =>
-        `<button type="button" data-act="tool:${x.id}" class="ce-btn${x.id === t ? ' is-on' : ''}" title="${x.title} (${x.key})" aria-pressed="${x.id === t}">${icon(x.id)}${x.label}<kbd>${x.key}</kbd></button>`,
+        `<button type="button" data-act="tool:${x.id}" class="ce-btn${x.id === t ? ' is-on' : ''}" title="${x.title} (${x.key})" aria-label="${x.label}" aria-pressed="${x.id === t}">${icon(x.id)}<span class="ce-label">${x.label}</span><kbd>${x.key}</kbd></button>`,
     ).join('');
     const canMode = !this.isQuad(this.sel);
     this.bar.innerHTML = `

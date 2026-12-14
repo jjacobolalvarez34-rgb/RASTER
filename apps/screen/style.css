@@ -2374,6 +2374,49 @@ html.sim-far body {
   font: 13px/1.4 var(--raster-font-mono);
 }
 
+/* Del lado donde tapa menos marcas (captura del dueño a 1366 × 768). */
+.o3d-panel.is-left {
+  right: auto;
+  left: 10px;
+}
+
+.o3d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Plegado (H): solo el nombre, el estado y los botones; se ve la caja entera. */
+.o3d-panel.is-folded {
+  bottom: auto;
+}
+
+.o3d-panel.is-folded > :not(.o3d-head, .o3d-status, .o3d-actions) {
+  display: none;
+}
+
+/* Con el asistente abierto, el editor de abajo no se usa: su barra, su lista y su ayuda no tapan. */
+body.o3d-on .ce-bar,
+body.o3d-on .ce-layers,
+body.o3d-on .ce-hint {
+  display: none;
+}
+
+/* La lista de superficies se pasa a la derecha si tapa esquinas de lo elegido. */
+.ce-layers.is-right {
+  left: auto;
+  right: 10px;
+}
+
+/* Pantallas chicas (1366 × 768, 1280 × 720): herramientas solo con ícono y tecla (el nombre queda
+   en el aviso del mouse), así la barra ocupa una o dos filas en vez de tres. */
+@media (max-width: 1599px) {
+  .ce-tools .ce-label {
+    display: none;
+  }
+}
+
 .o3d-panel h2 {
   margin: 0;
   font: 700 16px var(--raster-font-display);
@@ -2487,6 +2530,10 @@ html.sim-far body {
   display: grid;
   place-items: center;
   padding: 0;
+}
+
+.ce-handles .calib-handle[hidden] {
+  display: none;
 }
 
 .calib-handle.is-objeto,

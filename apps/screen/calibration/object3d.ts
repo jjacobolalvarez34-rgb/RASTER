@@ -59,6 +59,8 @@ export class Object3DTool {
   private used = [true, true, true, true, true, true, true, true];
   private sel = 0;
   private drag: { i: number; dx: number; dy: number } | null = null;
+  /** H o "Plegar": el panel queda en una tira (nombre, estado y botones) para ver las marcas. */
+  private folded = false;
   private slots = 6;
   private last: BoxSolve = { ok: false, reason: '' };
   private model: LoadedModel | null = null;
@@ -112,6 +114,8 @@ export class Object3DTool {
   open(slots: number): void {
     this.slots = slots;
     this.root.hidden = false;
+    // El editor de abajo no se usa mientras tanto: su barra y su lista no tapan la caja.
+    document.body.classList.add('o3d-on');
     this.render();
     this.panel.querySelector<HTMLInputElement>('[name="w"]')?.focus();
   }
@@ -119,6 +123,7 @@ export class Object3DTool {
   close(): void {
     if (!this.active) return;
     this.root.hidden = true;
+    document.body.classList.remove('o3d-on');
     this.drag = null;
     this.cb.onClose();
   }
@@ -137,6 +142,11 @@ export class Object3DTool {
       return true;
     }
     if (typing) return false;
+    if (e.code === 'KeyH') {
+      this.folded = !this.folded;
+      this.render();
+      return true;
+    }
     if (e.code === 'Tab') {
       e.preventDefault();
       this.sel = (this.sel + (e.shiftKey ? 7 : 1)) % 8;
@@ -237,6 +247,10 @@ export class Object3DTool {
     if (act === 'create') this.create();
     else if (act === 'cancel') this.close();
     else if (act === 'reset') this.reset();
+    else if (act === 'fold') {
+      this.folded = !this.folded;
+      this.render();
+    }
     else if (act === 'unmodel') {
       this.model = null;
       this.render();
@@ -286,6 +300,27 @@ export class Object3DTool {
     this.drawWire();
     if (full || !this.panel.childElementCount) this.drawPanel();
     else this.drawStatus();
+    this.dock();
+  }
+
+  /**
+   * El panel va del lado donde tapa menos marcas (a la derecha si empatan): así las esquinas de
+   * atrás no quedan debajo (captura del dueño a 1366 × 768: tapaba la 2, la 3, la 6 y la 7).
+   */
+  private dock(): void {
+    const W = this.vw();
+    const band = this.panel.offsetWidth + 30;
+    let right = 0;
+    let left = 0;
+    this.marks.forEach((m, i) => {
+      if (!this.used[i] && i !== this.sel) return;
+      const x = this.px(m).x;
+      if (x > W - band) right++;
+      if (x < band) left++;
+    });
+    // Mientras se arrastra no cambia de lado (saltaría bajo el dedo).
+    if (!this.drag) this.panel.classList.toggle('is-left', right > left);
+    this.panel.classList.toggle('is-folded', this.folded);
   }
 
   private drawWire(): void {
@@ -350,7 +385,7 @@ export class Object3DTool {
         <button type="button" class="o3d-corner" data-act="sel:${i}"><b>${i + 1}</b> ${label}</button></li>`,
     ).join('');
     this.panel.innerHTML = `
-      <h2>Objeto 3D</h2>
+      <div class="o3d-head"><h2>Objeto 3D</h2><button type="button" class="ce-btn" data-act="fold" aria-expanded="${!this.folded}">${this.folded ? 'Abrir' : 'Plegar'}<kbd>H</kbd></button></div>
       <p class="o3d-help">Mide la caja real y lleva cada marca a su esquina en la pared. Hacen falta ${MIN_POINTS} de 8 (van ${n}); quita la que no se vea.</p>
       <label class="ce-field">Nombre<input name="name" value="${escapeXml(this.name)}" maxlength="${BOX_NAME_MAX}" /></label>
       <div class="o3d-dims">
@@ -364,7 +399,7 @@ export class Object3DTool {
       </div>
       <ol class="o3d-corners">${corners}</ol>
       <p class="o3d-status${s.ok ? ' is-ok' : ''}" role="status">${escapeXml(s.text)}</p>
-      <p class="o3d-keys">Arrastra · Tab o 1–8 elige · flechas mueven (Mayús ×10) · X quita</p>
+      <p class="o3d-keys">Arrastra · Tab o 1–8 elige · flechas mueven (Mayús ×10) · X quita · H pliega el panel</p>
       <div class="o3d-actions">
         <button type="button" class="ce-btn" data-act="reset">Volver a ubicar</button>
         <button type="button" class="ce-btn" data-act="cancel">Cancelar<kbd>Esc</kbd></button>

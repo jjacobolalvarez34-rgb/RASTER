@@ -2974,3 +2974,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - TRAZO: dibujar la forma de los objetos del montaje. Las esferas solo llegaban como una repisa invisible en su borde de arriba.
 - Reproducir el número que se queda atrás en los vértices 3D y lo del panel del editor que estorba.
 - **Pendiente del usuario:** ver en el proyector que la caja ya no tape el menú de inicio.
+
+## 2026-12-14 — Editor de calibración: las esquinas de una caja se mueven juntas y la interfaz ya no tapa
+**Etapa:** pedidos al vuelo del dueño: "la interfaz a veces estorba" (captura a 1366 × 768 con el Objeto 3D abierto) y "el numerito dentro del círculo de cada vértice de las figuras 3D se queda atrás". El dueño va a editar figuras 3D enseguida.
+**Qué se hizo:**
+- **Causa del número que se queda atrás:** en una caja del Objeto 3D cada esquina real la comparten 2 o 3 caras (A2, B1 y C3 son el mismo punto), y cada cara tenía su propia manija. Al arrastrar una, las otras se quedaban en su lugar con su número y la caja se desarmaba. Encimadas, además, se leían mal ("A2" sobre "C3" parecía "G3").
+- Ahora las esquinas de caras que están en el mismo punto se mueven juntas, con el mouse, el dedo, el mando o las flechas. Se ve una sola manija: la de la cara elegida. Alt separa una sola si hace falta. El imán no las pega a su propia posición vieja (`apps/screen/calibration/editor.ts`).
+- Si al soltar una forma queda cruzada, el editor ya la devolvía a como estaba sin avisar (parecía que no se había movido). Ahora lo dice.
+- **Que la interfaz no estorbe:**
+  - En pantallas de menos de 1600 px, la barra de herramientas muestra solo ícono y tecla (el nombre queda en el aviso del mouse): pasa de 4 filas a 3 y es más angosta.
+  - La lista de superficies se pasa a la derecha si tapa esquinas de lo elegido.
+  - El panel del Objeto 3D va del lado donde tapa menos marcas, y H (o "Plegar") lo deja en una tira con el estado y los botones.
+  - Con el asistente abierto, la barra, la lista y la ayuda del editor de abajo se esconden (no se usan y tapaban).
+**Qué se probó y cómo salió:**
+- Capturas a 1366 × 768 (`.tmp/ed-shots/`, con datos aparte en `.tmp/ed-data`): la barra compacta, el panel 3D que se corre a la izquierda cuando la marca 2 queda a la derecha, el panel plegado, y A2 arrastrado con B1 y C3 detrás.
+- e2e "Objeto 3D (Etapa 7)" con una comprobación nueva: la esquina compartida es una sola manija y las dos caras se mueven juntas. Pasa, igual que calibración, máscaras, caras, editor de superficies y panel del operador. `pnpm test` 436 en verde y `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Un intento fallido de la e2e del Objeto 3D dejó su montaje de prueba ("Montaje 2" con 3 caras) en `.raster/lugares/principal.json` (datos de desarrollo, no los del RASTER instalado). Se borró a mano, con el Montaje 1 activo como antes.
+**Decisiones tomadas:**
+- Ninguna nueva (son ajustes del editor de D-029 y del Objeto 3D).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- TRAZO: dibujar la forma de los objetos del montaje (las esferas).
+- Después, la lista de PENDIENTES en orden: la landing, Arte, RISCO, PULSO sin obstáculos al empezar…
+- **Pendiente del usuario:** editar una caja del Objeto 3D y arrastrar una esquina compartida (se mueven juntas; Alt separa una). En 1366 × 768, ver que la barra y los paneles ya no tapen.

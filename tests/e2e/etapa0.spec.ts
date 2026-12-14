@@ -977,6 +977,22 @@ test('Objeto 3D (Etapa 7): D abre el asistente, marca las esquinas de una caja y
   const list = screen.locator('.ce-list li');
   await expect(list.filter({ hasText: 'Barra · Frente' })).toHaveCount(1);
   await expect(list.filter({ hasText: 'Barra · Arriba' })).toHaveCount(1);
+  // Una esquina que comparten dos caras es una sola manija, y al arrastrarla se mueven las dos
+  // (antes la de la otra cara se quedaba atrás con su número y la caja se desarmaba).
+  const handles = () =>
+    screen.locator('.ce-handles .calib-handle.is-cara').evaluateAll((els) => els.map((e) => ({ label: e.textContent, hidden: (e as HTMLElement).hidden, at: (e as HTMLElement).style.transform })));
+  const shared = (await handles()).find((h) => h.hidden)!;
+  expect(shared).toBeTruthy();
+  const twin = (await handles()).find((h) => !h.hidden && h.at === shared.at)!;
+  const twinBox = (await screen.locator('.ce-handles .calib-handle.is-cara', { hasText: twin.label! }).boundingBox())!;
+  await screen.mouse.move(twinBox.x + twinBox.width / 2, twinBox.y + twinBox.height / 2);
+  await screen.mouse.down();
+  // Hacia adentro de la caja (hacia afuera, la cara angosta del costado queda cruzada y se deshace).
+  await screen.mouse.move(twinBox.x + twinBox.width / 2 - 30, twinBox.y + twinBox.height / 2 - 20, { steps: 5 });
+  await screen.mouse.up();
+  await expect.poll(async () => (await handles()).find((h) => h.label === twin.label)!.at).not.toBe(shared.at);
+  const after = await handles();
+  expect(after.find((h) => h.label === shared.label)!.at).toBe(after.find((h) => h.label === twin.label)!.at);
   // Otra vez: el nombre se numera para no repetir.
   await screen.keyboard.press('KeyD');
   await o3d.getByTestId('o3d-create').click();
