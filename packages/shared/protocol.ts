@@ -181,6 +181,12 @@ export interface ClientToServerEvents {
   'player:join': (req: JoinRequest, ack: (res: JoinResponse) => void) => void;
   /** Un celular aprieta o suelta un botón. */
   'player:input': (msg: InputMessage) => void;
+  /**
+   * ORUGA: apuntar el cañón con el stick derecho o el mouse (los mandos y el teclado de la pantalla).
+   * Ángulo en la pared, en radianes: 0 a la derecha, π/2 arriba, π a la izquierda. Es una intención:
+   * el servidor decide la elevación y hacia dónde mira el tanque.
+   */
+  'player:aim': (angle: number) => void;
   /** Medición de ping: el servidor responde de inmediato. */
   ping: (ack: () => void) => void;
 }
@@ -829,7 +835,7 @@ export type OrugaPhase = 'intro' | 'play' | 'rest' | 'over';
 /** Armas de ORUGA: el cañón y las que traen las cajas. */
 export type OrugaWeapon = 'canon' | 'racimo' | 'rebote' | 'taladro' | 'mortero' | 'mina' | 'rayo';
 /** Poderes de ORUGA (B): se guarda uno a la vez. */
-export type OrugaPower = 'escudo' | 'salto' | 'reparar' | 'doble' | 'ancla';
+export type OrugaPower = 'escudo' | 'turbo' | 'reparar' | 'doble' | 'ancla';
 
 export type OrugaEventView =
   | { type: 'round'; n: number }
@@ -847,6 +853,8 @@ export type OrugaEventView =
   /** Alguien usa su poder; el escudo de alguien aguanta un golpe y se rompe. */
   | { type: 'power'; id: string; power: OrugaPower }
   | { type: 'shield'; id: string }
+  /** B sin poder: cambió entre el cañón y el arma de caja (`weapon`: la que quedó en uso). */
+  | { type: 'swap'; id: string; weapon: OrugaWeapon }
   /** Explosión: centro y radio del cráter (la tierra se resta en la pantalla con esto). */
   | { type: 'crater'; x: number; y: number; r: number }
   | { type: 'hit'; id: string; damage: number }
@@ -876,6 +884,9 @@ export interface OrugaTankView {
   perk: OrugaPower | null;
   shield: boolean;
   anchor: boolean;
+  turbo: boolean;
+  /** El arma de caja guardada (B la vuelve a sacar). */
+  stash: { weapon: OrugaWeapon; ammo: number } | null;
   double: boolean;
   wins: number;
   kills: number;

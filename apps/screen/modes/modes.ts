@@ -67,6 +67,8 @@ export interface ModesOptions {
   openArt?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
   padHook?: (button: PadButton, pressed: boolean) => boolean;
+  /** ORUGA: el ángulo desde el cañón del tanque de ese jugador hasta un punto de la pantalla (mouse). */
+  orugaAim?: (clientX: number, clientY: number, playerId: string) => number | null;
   /** Montajes guardados del lugar (para "¿Sobre qué montaje?" al abrir un juego de volumen). */
   montajes?: () => { list: { id: string; name: string }[]; current: string } | null;
 }
@@ -163,6 +165,25 @@ class LocalPlayer {
     this.sock.emit('player:input', { action, pressed });
   }
 
+  /** ORUGA: apuntar a un ángulo (stick derecho o mouse). Como mucho cada 33 ms; el último siempre llega. */
+  aim(angle: number): void {
+    if (!this.sock?.connected) return;
+    this.aimWant = angle;
+    if (this.aimTimer) return;
+    const send = () => {
+      if (this.aimWant === null) {
+        this.aimTimer = 0;
+        return;
+      }
+      this.sock?.emit('player:aim', this.aimWant);
+      this.aimWant = null;
+      this.aimTimer = window.setTimeout(send, 33);
+    };
+    send();
+  }
+  private aimWant: number | null = null;
+  private aimTimer = 0;
+
   leave(): void {
     this.sock?.disconnect();
     this.sock = null;
@@ -234,6 +255,10 @@ export class Modes {
 
     new Pads({
       onButton: (pad, button, pressed) => this.onPad(pad, button, pressed),
+      // ORUGA: el stick derecho apunta el cañón.
+      onStick: (pad, angle) => {
+        if (this.roomMode === 'oruga' && !this.pause.isOpen) this.pads.get(pad)?.aim(angle);
+      },
       onChange: (pads) => {
         this.padInfo = pads;
         this.syncPadPlayers();
@@ -256,6 +281,24 @@ export class Modes {
 
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
+
+    // ORUGA en el computador: el mouse apunta el cañón del que juega con el teclado, el clic
+    // izquierdo dispara (mantener y soltar) y el derecho es B (poder o cambiar de arma).
+    window.addEventListener('pointermove', (e) => {
+      const p = this.mousePlayer();
+      const angle = p && this.opts.orugaAim?.(e.clientX, e.clientY, p.playerId);
+      if (p && angle != null) p.aim(angle);
+    });
+    const click = (e: PointerEvent, pressed: boolean) => {
+      const p = this.mousePlayer();
+      if (!p || e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 2)) return;
+      p.input(e.button === 0 ? 'a' : 'b', pressed);
+    };
+    window.addEventListener('pointerdown', (e) => click(e, true));
+    window.addEventListener('pointerup', (e) => click(e, false));
+    window.addEventListener('contextmenu', (e) => {
+      if (this.mousePlayer()) e.preventDefault();
+    });
 
     for (const menu of this.homeMenus) {
       menu.addEventListener('pointermove', (e) => {
@@ -752,6 +795,12 @@ export class Modes {
     );
   }
 
+  /** En ORUGA, el que juega con el teclado (flechas o, si no, WASD) usa el mouse. */
+  private mousePlayer(): LocalPlayer | null {
+    if (this.roomMode !== 'oruga' || this.pause.isOpen || this.mode !== 'consola') return null;
+    return [this.keyboard[0], this.keyboard[1]].find((p) => p.joined && p.playerId) ?? null;
+  }
+
   private connectedCount(): number {
     return this.players.filter((p) => p.connected).length;
   }
@@ -811,7 +860,7 @@ export class Modes {
   /** Cómo se juega lo que está en pantalla, en una línea (va en el menú de pausa). */
   private controlsHelp(): string {
     if (this.roomMode === 'estela') return 'Celular o mando: flechas giran · A: impulso. Teclado: flechas y Enter, o WASD y Espacio.';
-    if (this.roomMode === 'oruga') return 'Mando: stick o cruz mueven y apuntan · mantén A y suelta para disparar · B salta. Celular: igual. Teclado: flechas + X o Enter dispara y Z salta, o WASD + J dispara y Espacio salta.';
+    if (this.roomMode === 'oruga') return 'Mando: stick izquierdo anda, stick derecho apunta · mantén A y suelta para disparar · B: poder o cambiar de arma. Computador: el mouse apunta, clic dispara, clic derecho es B; las flechas andan (↑↓ también apuntan), X dispara y Z es B; o WASD, J y Espacio. Celular: ← → andan, ↑ ↓ apuntan.';
     if (this.roomMode === 'trazo') return 'Mando: stick o cruz mueven y apuntan · A salta · X o B atacan. Celular: flechas, A ataca, B salta. Teclado: flechas + Z salta y X ataca, o WASD + Espacio salta y J ataca.';
     const g = this.guestNow;
     if (!g) return '';

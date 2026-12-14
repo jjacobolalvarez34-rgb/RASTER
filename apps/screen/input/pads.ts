@@ -23,6 +23,11 @@ export interface PadEvents {
   onButton(pad: number, button: PadButton, pressed: boolean): void;
   /** Se conectó o desconectó un mando. */
   onChange?(pads: PadInfo[]): void;
+  /**
+   * Stick derecho inclinado (ORUGA apunta con él): ángulo en radianes, 0 a la derecha y π/2 arriba.
+   * Solo avisa cuando está inclinado de verdad y el ángulo cambió.
+   */
+  onStick?(pad: number, angle: number): void;
 }
 
 export interface PadInfo {
@@ -52,6 +57,14 @@ export function hatDirections(v: number): Partial<Record<Action, boolean>> {
     down: step === 3 || step === 4 || step === 5,
     left: step === 5 || step === 6 || step === 7,
   };
+}
+
+/** Ángulo del stick derecho (ejes 2 y 3) si está inclinado más de la mitad; si no, null. */
+export function rightStickAngle(gp: Pick<Gamepad, 'axes'>): number | null {
+  const x = gp.axes[2] ?? 0;
+  const y = gp.axes[3] ?? 0;
+  if (Math.hypot(x, y) < DEAD) return null;
+  return Math.atan2(0 - y || 0, x); // `|| 0`: sin -0 (atan2 daría -π en vez de π)
 }
 
 /** Estado de los botones de un mando, ya traducido a intenciones de RASTER. */
@@ -133,11 +146,15 @@ export function trazoPadAction(button: PadButton): Action | null {
   return null;
 }
 
-/** ORUGA con mando: A dispara (mantener y soltar), B salta; el stick y la cruz mueven y apuntan. */
+/**
+ * ORUGA con mando (2026-12-14, pedido del dueño): el stick izquierdo y la cruz solo andan; el cañón
+ * se apunta con el stick derecho (`onStick`), así andar no mueve el cañón. A, RB o RT disparan
+ * (mantener y soltar); B, X o LB usan el poder o cambian de arma.
+ */
 export function orugaPadAction(button: PadButton): Action | null {
   if (button === 'a' || button === 'rb' || button === 'rt') return 'a';
   if (button === 'b' || button === 'x' || button === 'lb') return 'b';
-  if (button === 'left' || button === 'right' || button === 'down' || button === 'up') return button;
+  if (button === 'left' || button === 'right') return button;
   return null;
 }
 
@@ -169,6 +186,7 @@ export const TRAZO_KEYS: Record<string, [slot: 0 | 1, action: Action]> = {
 /** Lee los mandos en cada cuadro y avisa solo los cambios. */
 export class Pads {
   private last = new Map<number, Record<PadButton, boolean>>();
+  private lastStick = new Map<number, number>();
   private known = '';
   private raf = 0;
 
@@ -218,6 +236,15 @@ export class Pads {
       // Primera lectura: lo que ya está apretado cuenta (es el botón que hizo aparecer el mando).
       for (const btn of PAD_BUTTONS) {
         if (now[btn] !== (before ? before[btn] : false)) this.events.onButton(gp.index, btn, now[btn]);
+      }
+      if (this.events.onStick) {
+        const angle = rightStickAngle(gp);
+        const prev = this.lastStick.get(gp.index);
+        // Solo cambios de más de un grado (así no se manda lo mismo en cada cuadro).
+        if (angle !== null && (prev === undefined || Math.abs(Math.atan2(Math.sin(angle - prev), Math.cos(angle - prev))) > 0.017)) {
+          this.lastStick.set(gp.index, angle);
+          this.events.onStick(gp.index, angle);
+        }
       }
     }
   }

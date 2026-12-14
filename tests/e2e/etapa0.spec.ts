@@ -1930,6 +1930,15 @@ test('ORUGA con dos mitades del teclado: los tanques andan, cargan, disparan y l
   await page.keyboard.up('KeyX');
   await expect.poll(async () => (await dbg()).shots, { timeout: 3000 }).toBeGreaterThanOrEqual(1);
   await expect.poll(async () => (await dbg()).craters, { timeout: 5000 }).toBeGreaterThanOrEqual(1);
+  // El mouse apunta el cañón del que juega con el teclado: arriba a la izquierda del tanque, el tanque
+  // se da vuelta y sube el cañón (2026-12-14: apuntar aparte de andar).
+  const plane = await page.locator('.oruga canvas').boundingBox();
+  const t0 = (await dbg()).tanks[0]!;
+  const px = (x: number) => plane!.x + (x / 1477) * plane!.width;
+  const py = (y: number) => plane!.y + (y / 831) * plane!.height;
+  await page.mouse.move(px(t0.x - 200), py(t0.y - 400), { steps: 4 });
+  await expect.poll(async () => (await dbg()).tanks[0]!.face).toBe(-1);
+  await expect.poll(async () => (await dbg()).tanks[0]!.aim).toBeGreaterThan(0.9);
   await page.keyboard.press('Escape');
   await expect(page.locator('.oruga')).toBeHidden();
   await ctx.close();

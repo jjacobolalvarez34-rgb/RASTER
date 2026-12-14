@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hatDirections, padKind, readPad, TRAZO_KEYS, trazoPadAction } from './pads.ts';
+import { hatDirections, orugaPadAction, padKind, readPad, rightStickAngle, TRAZO_KEYS, trazoPadAction } from './pads.ts';
 
 const pad = (mapping: string, pressed: number[], axes: number[] = [0, 0, 0, 0]) => ({
   mapping: mapping as GamepadMappingType,
@@ -72,5 +72,24 @@ describe('mandos en TRAZO', () => {
     // Ninguna tecla de una mitad es de la otra, y arriba nunca salta.
     for (const [, action] of Object.values(TRAZO_KEYS)) expect(action).not.toBeUndefined();
     expect(Object.entries(TRAZO_KEYS).filter(([, [, a]]) => a === 'b').map(([k]) => k)).not.toContain('ArrowUp');
+  });
+});
+
+describe('ORUGA con mando', () => {
+  it('el stick derecho da el ángulo para apuntar (arriba es π/2); suelto, nada', () => {
+    expect(rightStickAngle(pad('standard', [], [0, 0, 0, 0]))).toBeNull();
+    expect(rightStickAngle(pad('standard', [], [0, 0, 0.2, -0.2]))).toBeNull();
+    expect(rightStickAngle(pad('standard', [], [0, 0, 0, -1]))).toBeCloseTo(Math.PI / 2);
+    expect(rightStickAngle(pad('standard', [], [0, 0, -1, 0]))).toBeCloseTo(Math.PI);
+    expect(rightStickAngle(pad('standard', [], [0, 0, 0.7, -0.7]))).toBeCloseTo(Math.PI / 4);
+  });
+
+  it('el stick izquierdo solo anda: arriba y abajo no mueven el cañón; A dispara y B cambia', () => {
+    expect(orugaPadAction('up')).toBeNull();
+    expect(orugaPadAction('down')).toBeNull();
+    expect(orugaPadAction('left')).toBe('left');
+    expect(orugaPadAction('a')).toBe('a');
+    expect(orugaPadAction('rt')).toBe('a');
+    expect(orugaPadAction('b')).toBe('b');
   });
 });

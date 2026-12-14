@@ -2,7 +2,7 @@
 // (index.ts manda lo que esto arma). Por ahora se juega en la pared calibrada (las caras de la caja
 // vienen en un paso siguiente).
 
-import { ARMS, CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
+import { aimAt, ARMS, CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
 import { buildPlanes, PROJ_H, PROJ_W } from '@raster/games/volumen';
 import type { Action, CalibrationState, OrugaEventView, OrugaFrame, PlayerStatus } from '@raster/shared';
 import type { Room } from './room.ts';
@@ -18,7 +18,8 @@ export interface OrugaSession {
 }
 
 export const ORUGA_BUTTONS: Action[] = ['up', 'down', 'left', 'right', 'a', 'b'];
-export const ORUGA_LABELS: Partial<Record<Action, string>> = { a: 'Disparar', b: 'Saltar' };
+// B: el poder guardado o, sin poder, cambiar entre el cañón y el arma de caja (un tanque no salta).
+export const ORUGA_LABELS: Partial<Record<Action, string>> = { a: 'Disparar', b: 'Cambiar' };
 
 /** Cada cuánto viaja la tierra aunque no cambie (por si una pantalla se conectó a mitad). */
 const GROUND_EVERY = 1;
@@ -67,6 +68,11 @@ export function orugaGameInput(session: OrugaSession, playerId: string, action: 
     session.pending.push(...session.state.events);
     session.state.events = [];
   }
+}
+
+/** Apuntar con el stick derecho o el mouse (ángulo en la pared). */
+export function orugaAim(session: OrugaSession, playerId: string, angle: number): void {
+  aimAt(session.state, playerId, angle);
 }
 
 export function stepOruga(session: OrugaSession, dt: number): void {
@@ -135,6 +141,8 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
           perk: t.power,
           shield: s.time < t.shieldUntil,
           anchor: s.time < t.anchorUntil,
+          turbo: s.time < t.turboUntil,
+          stash: t.stash,
           double: t.double,
           wins: t.wins,
           kills: t.kills,

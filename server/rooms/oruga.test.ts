@@ -21,7 +21,7 @@ function run(session: Parameters<typeof stepOruga>[0], seconds: number) {
 }
 
 describe('partida de ORUGA en una sala', () => {
-  it('empieza en la pared con los conectados y el celular muestra Disparar y Saltar', () => {
+  it('empieza en la pared con los conectados y el celular muestra Disparar y Cambiar (un tanque no salta)', () => {
     const { room, ids } = roomWith(2);
     const session = startOruga(room, 1, { corners: null })!;
     expect(room.mode).toBe('oruga');
@@ -34,7 +34,7 @@ describe('partida de ORUGA en una sala', () => {
       mode: 'oruga',
       state: 'alive',
       buttons: ['up', 'down', 'left', 'right', 'a', 'b'],
-      labels: { a: 'Disparar', b: 'Saltar' },
+      labels: { a: 'Disparar', b: 'Cambiar' },
     });
     endOruga(room);
     expect(room.mode).toBe('lobby');

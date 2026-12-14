@@ -3623,3 +3623,46 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pasar el número de WhatsApp.** Después, en Cloudflare Pages > el proyecto > Settings > Variables, poner `VITE_WHATSAPP` con el número (solo dígitos, con código de país; por ejemplo 57 y el número) y volver a publicar. O decírmelo y lo dejo en el código.
 - **"Sync fork"** para que se vea el arreglo de la portada.
 **Qué sigue:** ORUGA: apuntar aparte y sin salto (detalle en PENDIENTES).
+
+## 2026-12-14 — ORUGA: apuntar con el stick derecho o el mouse, sin resorte y sin salto (D-073)
+**Etapa:** pedidos al vuelo (el dueño probó ORUGA en la web con mando y WASD)
+**Qué se hizo:**
+- **Protocolo:**
+  - `player:aim` (un ángulo en la pared), que el servidor valida; solo cuenta en ORUGA.
+  - Evento `swap`. En la vista del tanque: `turbo` y `stash`. El poder `salto` pasa a `turbo`.
+- **Lógica:**
+  - `aimAt`: el tanque mira hacia ese lado y el cañón va a esa elevación; hacia abajo queda horizontal. Mientras apunta así, andar no lo da vuelta.
+  - **Sin resorte:** el cañón sigue la meta suave (`aimFollow`).
+  - **Sin salto:** B sin poder cambia entre el cañón y el arma de caja (`swapWeapon`, que guarda los disparos).
+  - **Turbo:** 3 s a ×2,2 y trepando el doble.
+  - **Cuestas:** hasta 1,2 se suben normal, hasta 3,2 despacio (al 35 %); más empinado, no.
+  - El celular muestra B como "Cambiar" o "Poder".
+- **Pantalla:**
+  - `rightStickAngle` y `onStick` en `input/pads.ts`. En ORUGA, arriba y abajo del mando ya no apuntan.
+  - `LocalPlayer.aim`, como mucho cada 33 ms y el último siempre llega.
+  - **Mouse:** lo usa el que juega con el teclado. Apunta con la homografía de la pared (`aimFromScreen`), con una mira chica que se apaga sola; clic izquierdo dispara y el derecho es B.
+  - **Dibujo:** rayas de turbo, "B: ARMA ×n" cuando hay una guardada y el texto al cambiar.
+  - Nuevas la ayuda de la pausa y la línea de la presentación.
+- Documentados ORUGA.md (controles y poderes) y D-073.
+- **Respondida la pregunta de la VPN**, que había quedado sin contestar. Hoy el amigo juega como control, con la IP de Tailscale, y ve la partida por Discord. Verla en su propia pantalla necesita la "segunda pantalla", que está en PENDIENTES.
+**Qué se probó y cómo salió:**
+- **Pruebas de la lógica, nuevas o cambiadas:**
+  - muro no, cuesta empinada sí y despacio;
+  - B sin poder no salta;
+  - el cañón sin pasarse;
+  - `aimAt`: lado, elevación, tope, y andar sin darse vuelta;
+  - turbo;
+  - cambiar de arma guarda los disparos.
+- **Mando:** el ángulo del stick, incluido el caso de -0 que daba -π, y que arriba y abajo no apuntan.
+- **Sala:** B dice "Cambiar".
+- **E2E de ORUGA:** ahora también mueve el mouse arriba a la izquierda del tanque, que se da vuelta y sube el cañón. Pasa.
+- `pnpm test`: 532 en verde. Lint: limpio.
+**Problemas o cosas raras:**
+- **`atan2(-0, -1)` da -π:** con el stick hacia la izquierda el ángulo salía al revés. Corregido.
+**Pendiente del usuario:**
+- **Probar ORUGA con el mando:** el stick derecho apunta, B cambia de arma o usa el poder.
+- **Probar con el mouse en el computador.**
+- Dar "Sync fork" para verlo en la web.
+**Qué sigue:**
+- **TRAZO:** balas más realistas y un aviso de 2 s antes de los obstáculos.
+- **Después:** que las armas rompan algo del entorno.

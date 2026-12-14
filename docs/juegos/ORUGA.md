@@ -27,18 +27,19 @@ Sin caja se juega igual en la pared plana, con las lomas y las plataformas del m
 
 ## Controles (celular, mando o teclado)
 
-Se reusan las 6 acciones de RASTER (D-069), así que no hace falta nada nuevo en el control.
+Cambiado el 2026-12-14 por pedido del dueño (D-073): **apuntar va aparte de andar**, el cañón no tiene resorte, y **un tanque no salta**.
 
 | Botón | Acción |
 |---|---|
-| ← → | Avanzar (sube lomas suaves; las muy empinadas no) |
-| ↑ ↓ | Subir o bajar el cañón (de 0° a 90° hacia donde mira) |
+| ← → | Avanzar. Sube las lomas suaves normal, las empinadas despacio, y un escalón alto no |
+| Apuntar | Stick derecho del mando o mouse: el cañón va a ese ángulo y el tanque mira hacia ese lado. ↑ ↓ lo suben y bajan (teclado y celular) |
 | A | **Mantener** carga la fuerza (una barra que sube y baja sola); **soltar** dispara |
-| B | Usar el poder que tenga guardado (si no tiene, B salta un poquito) |
+| B | Usar el poder guardado. Sin poder, cambia entre el cañón y el arma de caja (la otra queda guardada con sus disparos) |
 
-- **Mando:** A dispara, B o X usan el poder, el stick mueve y apunta.
-- **Teclado:** flechas + X (disparar) + Z (poder); WASD + J + Espacio. Es el mismo reparto que TRAZO (`TRAZO_KEYS`), para no aprender dos.
-- **Celular:** las flechas, A (Disparar) y B (Poder).
+- **Mando:** el stick izquierdo y la cruz solo andan; el stick derecho apunta. A, RB o RT disparan; B, X o LB son B.
+- **Computador:** el mouse apunta el cañón del que juega con el teclado (flechas o, si no, WASD); clic izquierdo dispara, clic derecho es B. Teclado: flechas + X o Enter (disparar) + Z (B); o WASD + J + Espacio, como TRAZO (`TRAZO_KEYS`).
+- **Celular:** ← → andan, ↑ ↓ apuntan (no hay otra cosa), A dispara y B dice "Cambiar" o "Poder".
+- **El cañón sigue al objetivo suave y sin pasarse:** antes tenía un resorte que se pasaba y volvía, y el dueño lo sintió aleatorio.
 
 **La barra de fuerza sube y baja sola** mientras se mantiene A, así que acertar es cuestión de soltar a tiempo. Es simple de entender en un bar y tiene su gracia ("raro de manejar", como pidió el dueño en TRAZO).
 
@@ -71,7 +72,7 @@ También caen en cajas; se guarda **uno a la vez** y se usa con B.
 | Poder | Qué hace |
 |---|---|
 | Escudo | Una burbuja que aguanta un golpe (dura 8 s) |
-| Salto | Un salto alto (para subir a una plataforma o a la caja) |
+| Turbo | 3 s más rápido (×2,2) y trepando el doble de empinado (era "Salto": un tanque no salta, D-073) |
 | Reparar | +35 de vida (sin pasar de 100) |
 | Doble | El próximo disparo sale dos veces seguidas |
 | Ancla | 6 s sin que las explosiones lo empujen |

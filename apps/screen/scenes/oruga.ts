@@ -4,7 +4,7 @@
 // Estilo: el escenario pintado de TRAZO (oscuro), la tierra como una franja oscura con el borde de
 // luz, tanques en trazo vectorial del color de cada jugador, y las explosiones de TRAZO.
 
-import { cssMatrix3d, TEAM_COLOR_VAR, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView } from '@raster/shared';
+import { applyHomography, cssMatrix3d, homography, TEAM_COLOR_VAR, type Mat3, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView } from '@raster/shared';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 
@@ -19,7 +19,7 @@ const HEIGHT = 18;
 const BARREL = 26;
 const MORTAR_AIM = (62 * Math.PI) / 180; // como en la lógica (ARMS.mortarAim)
 const BLUE = '#2E6BFF';
-const POWER_NAME: Record<OrugaPower, string> = { escudo: 'Escudo', salto: 'Salto', reparar: 'Reparar', doble: 'Doble', ancla: 'Ancla' };
+const POWER_NAME: Record<OrugaPower, string> = { escudo: 'Escudo', turbo: 'Turbo', reparar: 'Reparar', doble: 'Doble', ancla: 'Ancla' };
 const WEAPON_NAME: Record<OrugaWeapon, string> = { canon: 'Cañón', racimo: 'Racimo', rebote: 'Rebote', taladro: 'Taladro', mortero: 'Mortero', mina: 'Mina', rayo: 'Rayo' };
 
 /** Un lugar por ronda, en orden (el fondo de TRAZO). */
@@ -41,6 +41,8 @@ export class OrugaScene {
   private ctx: CanvasRenderingContext2D | null = null;
   private deco = document.createElement('canvas');
   private res = 1;
+  /** De la ventana a la pared (para apuntar con el mouse). */
+  private fromScreen: Mat3 | null = null;
   private def: TrazoPlaneView | null = null;
   private planeKey = '';
   private frame: OrugaFrame | null = null;
@@ -62,7 +64,7 @@ export class OrugaScene {
   private visible = false;
   private raf = 0;
   /** Para pruebas: lo que llegó. */
-  readonly debug = { frames: 0, phase: '', round: 0, tanks: [] as { id: string; x: number; hp: number; alive: boolean }[], craters: 0, shots: 0, groundVersion: 0 };
+  readonly debug = { frames: 0, phase: '', round: 0, tanks: [] as { id: string; x: number; y: number; hp: number; alive: boolean; face: number; aim: number }[], craters: 0, shots: 0, groundVersion: 0 };
 
   constructor() {
     this.root.className = 'oruga';
@@ -101,7 +103,7 @@ export class OrugaScene {
     this.debug.phase = frame.phase;
     this.debug.round = frame.round;
     this.debug.groundVersion = frame.groundVersion;
-    this.debug.tanks = frame.tanks.map((t) => ({ id: t.id, x: t.x, hp: t.hp, alive: t.alive }));
+    this.debug.tanks = frame.tanks.map((t) => ({ id: t.id, x: t.x, y: t.y, hp: t.hp, alive: t.alive, face: t.face, aim: t.aim }));
     for (const t of frame.tanks) this.colors.set(t.id, teamColor(t.look.color));
     if (frame.ground) {
       this.ground = frame.ground;
@@ -128,6 +130,12 @@ export class OrugaScene {
     this.canvas?.remove();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const quadPx = [0, 1, 2, 3].map((k) => ({ x: def.quad[k * 2]! * vw, y: def.quad[k * 2 + 1]! * vh })) as Quad;
+    this.fromScreen = homography(quadPx, [
+      { x: 0, y: 0 },
+      { x: def.w, y: 0 },
+      { x: def.w, y: def.h },
+      { x: 0, y: def.h },
+    ]);
     const len = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(b.x - a.x, b.y - a.y);
     const scale = Math.max(len(quadPx[0], quadPx[1]) / def.w, len(quadPx[0], quadPx[3]) / def.h);
     this.res = Math.min(scale * dpr, 4096 / Math.max(def.w, def.h));
@@ -164,6 +172,20 @@ export class OrugaScene {
       paintSlab(ctx, x1, y1, x2, y2, this.biome);
     }
   }
+
+  /** ORUGA con mouse: el ángulo desde el cañón del tanque de ese jugador hasta el puntero (0 a la derecha, π/2 arriba). */
+  aimFromScreen(clientX: number, clientY: number, playerId: string): number | null {
+    const t = this.frame?.tanks.find((k) => k.id === playerId);
+    if (!t || !t.alive || !this.fromScreen || !this.visible) return null;
+    const p = applyHomography(this.fromScreen, { x: clientX, y: clientY });
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+    this.pointer = p;
+    this.pointerAt = performance.now();
+    return Math.atan2(t.y - HEIGHT - p.y, p.x - t.x);
+  }
+  /** Dónde está el mouse en la pared (se dibuja una mira chica). */
+  private pointer: { x: number; y: number } | null = null;
+  private pointerAt = 0;
 
   // ─── Eventos ───────────────────────────────────────────────────────────────
 
@@ -202,6 +224,9 @@ export class OrugaScene {
     } else if (e.type === 'shield') {
       const t = frame.tanks.find((k) => k.id === e.id);
       if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: 'ESCUDO ROTO', color: WHITE, born: now });
+    } else if (e.type === 'swap') {
+      const t = frame.tanks.find((k) => k.id === e.id);
+      if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: WEAPON_NAME[e.weapon].toUpperCase(), color: this.colors.get(e.id) ?? WHITE, born: now });
     } else if (e.type === 'drill' || e.type === 'bounce' || e.type === 'split') {
       this.puffs.push(...muzzlePuffs(0, e.x, e.y, 0, -1, e.type !== 'split', now, this.fxRand));
     } else if (e.type === 'round') {
@@ -272,6 +297,21 @@ export class OrugaScene {
       ctx.fillText(f.text, f.x, f.y - 30 * k);
     }
     ctx.globalAlpha = 1;
+    // La mira del mouse (se apaga sola si el mouse queda quieto).
+    if (this.pointer && now - this.pointerAt < 2500) {
+      const { x, y } = this.pointer;
+      ctx.globalAlpha = 0.7 * (1 - Math.max(0, (now - this.pointerAt - 1500) / 1000));
+      ctx.strokeStyle = WHITE;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        ctx.moveTo(x + dx * 6, y + dy * 6);
+        ctx.lineTo(x + dx * 16, y + dy * 16);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     this.drawHud(ctx, def, frame, now);
   }
 
@@ -394,6 +434,22 @@ export class OrugaScene {
     ctx.stroke();
     ctx.restore();
 
+    // Turbo: rayas de velocidad detrás.
+    if (k.turbo) {
+      const back = k.vx >= 0 ? -1 : 1;
+      ctx.strokeStyle = BLUE;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const yy = y - 4 - i * 6;
+        const len = 14 + ((performance.now() / 40 + i * 7) % 12);
+        ctx.globalAlpha = 0.7 - i * 0.15;
+        ctx.beginPath();
+        ctx.moveTo(x + back * (HALF + 4), yy);
+        ctx.lineTo(x + back * (HALF + 4 + len), yy);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     // Escudo: una burbuja que respira; ancla: dos garras clavadas en la tierra.
     if (k.shield) {
       const pulse = 1 + 0.04 * Math.sin(performance.now() / 180);
@@ -494,6 +550,10 @@ export class OrugaScene {
     if (k.perk || k.double) {
       ctx.fillStyle = BLUE;
       ctx.fillText(k.perk ? `B: ${POWER_NAME[k.perk].toUpperCase()}` : 'DOBLE LISTO', lx, ly);
+    } else if (k.stash) {
+      // Sin poder, B vuelve a sacar el arma de caja guardada.
+      ctx.fillStyle = GRAY;
+      ctx.fillText(`B: ${WEAPON_NAME[k.stash.weapon].toUpperCase()} ×${k.stash.ammo}`, lx, ly);
     }
   }
 
@@ -695,7 +755,7 @@ export class OrugaScene {
     const mid = def.h * 0.36;
     if (frame.phase === 'intro') {
       title(ctx, 'ORUGA', cx, mid, 96, WHITE);
-      line(ctx, 'Flechas: mover y apuntar · Mantén A y suelta para disparar · B salta', cx, mid + 54, 22);
+      line(ctx, 'Andar: ← →  ·  Apuntar: stick derecho, mouse o ↑ ↓  ·  Disparar: mantén A y suelta  ·  B: poder o cambiar de arma', cx, mid + 54, 20);
     } else if (frame.phase === 'play' && this.banner && now - this.banner.born < 1300) {
       ctx.globalAlpha = 1 - Math.max(0, (now - this.banner.born - 800) / 500);
       title(ctx, this.banner.text, cx, mid, 72, WHITE);

@@ -23,17 +23,20 @@ export const CONFIG = {
   hillMin: 0.06,
   hillMax: 0.22,
   speed: 120,
-  /** Pendiente más empinada que sube andando (alto por ancho; más empinado, se queda: un cráter atrapa). */
+  /** Pendiente que sube andando normal (alto por ancho). Hasta `crawlSlope` la sube despacio (`crawl`); más, no. */
   maxSlope: 1.2,
+  crawlSlope: 3.2,
+  crawl: 0.35,
   /** Al bajar una loma, hasta esta altura por cuadro sigue pegado a la tierra (no "vuela"). */
   maxStep: 7,
-  hop: 380,
   hp: 100,
-  /** Cañón: de 0 (horizontal) a 85° hacia donde mira; con un resorte que llega, se pasa y vuelve. */
+  /**
+   * Cañón: de 0 (horizontal) a 85° hacia donde mira. Arriba y abajo lo mueven a `aimSpeed`; el stick
+   * derecho o el mouse dan el ángulo directo. El cañón lo sigue suave y sin pasarse (`aimFollow`).
+   */
   aimMax: (85 * Math.PI) / 180,
   aimSpeed: 1.4,
-  aimStiffness: 60,
-  aimDamping: 9,
+  aimFollow: 16,
   /** Barra de fuerza: sube y baja sola mientras se mantiene A (un ciclo completo cada `powerCycle`). */
   powerCycle: 1.6,
   shotMin: 320,
@@ -95,12 +98,14 @@ export const ARMS = {
 export const CRATE = { first: 4, every: 5, jitter: 2, max: 3, fall: 150, half: 13, powerShare: 1 / 3 };
 
 /** Poderes (B): se guarda uno a la vez; sin poder, B da un saltito. */
-export const POWERS: Power[] = ['escudo', 'salto', 'reparar', 'doble', 'ancla'];
+export const POWERS: Power[] = ['escudo', 'turbo', 'reparar', 'doble', 'ancla'];
 export const POWER = {
   /** Escudo: aguanta un golpe, durante este tiempo. */
   shield: 8,
-  /** Salto alto. */
-  jump: 820,
+  /** Turbo: este tiempo más rápido y trepando más empinado. */
+  turbo: 3,
+  turboSpeed: 2.2,
+  turboClimb: 2,
   /** Reparar: vida que suma (sin pasar del máximo). */
   repair: 35,
   /** Doble: el próximo disparo sale otra vez, este tiempo después. */
@@ -121,10 +126,11 @@ export interface Tank {
   face: 1 | -1;
   hp: number;
   alive: boolean;
-  /** Elevación del cañón (0 = horizontal hacia donde mira) y su resorte. */
+  /** Elevación del cañón (0 = horizontal hacia donde mira) y hacia dónde va. */
   aim: number;
   aimGoal: number;
-  aimVel: number;
+  /** Apunta con stick o mouse: andar ya no lo da vuelta (mira hacia donde apunta). */
+  pointed: boolean;
   held: Set<Input>;
   /** Cargando desde este momento (-1 = no carga). */
   chargeAt: number;
@@ -140,6 +146,9 @@ export interface Tank {
   power: Power | null;
   shieldUntil: number;
   anchorUntil: number;
+  turboUntil: number;
+  /** El arma de caja guardada al cambiar al cañón con B. */
+  stash: { weapon: Weapon; ammo: number } | null;
   /** Doble: el próximo disparo se repite. */
   double: boolean;
   /** El disparo repetido que falta salir. */
@@ -292,7 +301,7 @@ export function createState(plane: Plane, players: { id: string; name: string }[
       alive: true,
       aim: 0.5,
       aimGoal: 0.5,
-      aimVel: 0,
+      pointed: false,
       held: new Set(),
       chargeAt: -1,
       readyAt: 0,
@@ -305,6 +314,8 @@ export function createState(plane: Plane, players: { id: string; name: string }[
       power: null,
       shieldUntil: 0,
       anchorUntil: 0,
+      turboUntil: 0,
+      stash: null,
       double: false,
       echo: null,
     });
@@ -337,13 +348,40 @@ export function onInput(s: OrugaState, id: string, input: Input, pressed: boolea
   if (!t.alive || s.phase !== 'play') return;
   if (input === 'a' && pressed && s.time >= t.readyAt) t.chargeAt = s.time;
   if (input === 'a' && !pressed && t.chargeAt >= 0) fire(s, t);
+  // B: el poder guardado; sin poder, cambia entre el cañón y el arma de caja (un tanque no salta).
   if (input === 'b' && pressed) {
     if (t.power) usePower(s, t);
-    else if (t.ground) {
-      t.vy = -CONFIG.hop;
-      t.ground = false;
-    }
+    else swapWeapon(s, t);
   }
+}
+
+/** Cañón ↔ arma de caja: la que no se usa queda guardada con sus disparos. */
+function swapWeapon(s: OrugaState, t: Tank): void {
+  if (t.weapon !== 'canon') {
+    t.stash = { weapon: t.weapon, ammo: t.ammo };
+    t.weapon = 'canon';
+    t.ammo = 0;
+  } else if (t.stash) {
+    t.weapon = t.stash.weapon;
+    t.ammo = t.stash.ammo;
+    t.stash = null;
+  } else return;
+  t.chargeAt = -1;
+  s.events.push({ type: 'swap', id: t.id, weapon: t.weapon });
+}
+
+/**
+ * Apuntar con el stick derecho o el mouse: el ángulo en la pared (0 a la derecha, π/2 arriba, π a la
+ * izquierda). El tanque mira hacia ese lado y el cañón va a esa elevación; hacia abajo queda horizontal.
+ */
+export function aimAt(s: OrugaState, id: string, angle: number): void {
+  const t = s.tanks.get(id);
+  if (!t || !t.alive || !Number.isFinite(angle)) return;
+  const a = Math.atan2(Math.sin(angle), Math.cos(angle));
+  t.pointed = true;
+  if (Math.abs(a - Math.PI / 2) > 0.01) t.face = Math.cos(a) >= 0 ? 1 : -1;
+  const elevation = a < 0 ? 0 : t.face > 0 ? a : Math.PI - a;
+  t.aimGoal = Math.max(0, Math.min(CONFIG.aimMax, elevation));
 }
 
 /** Boca del cañón (con otro ángulo si se pide: el mortero sale empinado). */
@@ -386,10 +424,7 @@ function usePower(s: OrugaState, t: Tank): void {
   const p = t.power!;
   t.power = null;
   if (p === 'escudo') t.shieldUntil = s.time + POWER.shield;
-  else if (p === 'salto') {
-    t.vy = -POWER.jump;
-    t.ground = false;
-  } else if (p === 'reparar') t.hp = Math.min(CONFIG.hp, t.hp + POWER.repair);
+  else if (p === 'turbo') t.turboUntil = s.time + POWER.turbo; else if (p === 'reparar') t.hp = Math.min(CONFIG.hp, t.hp + POWER.repair);
   else if (p === 'doble') t.double = true;
   else if (p === 'ancla') t.anchorUntil = s.time + POWER.anchor;
   s.events.push({ type: 'power', id: t.id, power: p });
@@ -431,8 +466,8 @@ function startRound(s: OrugaState, n: number): void {
   s.groundVersion++;
   placeTanks(s);
   for (const t of s.tanks.values()) {
-    Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, aimVel: 0, weapon: 'canon', ammo: 0 });
-    Object.assign(t, { power: null, shieldUntil: 0, anchorUntil: 0, double: false, echo: null });
+    Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, weapon: 'canon', ammo: 0 });
+    Object.assign(t, { power: null, shieldUntil: 0, anchorUntil: 0, turboUntil: 0, double: false, echo: null, stash: null, aim: t.aimGoal });
   }
   s.events.push({ type: 'round', n });
 }
@@ -461,23 +496,25 @@ const clampAbs = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 function stepTank(s: OrugaState, t: Tank, dt: number): void {
   if (!t.alive) return;
   const playing = s.phase === 'play';
-  // Cañón: arriba y abajo mueven la meta; el cañón la sigue con un resorte flojo.
+  // Cañón: arriba y abajo mueven la meta; el cañón la sigue suave, sin pasarse.
   const turn = playing ? (t.held.has('up') ? 1 : 0) - (t.held.has('down') ? 1 : 0) : 0;
   t.aimGoal = Math.max(0, Math.min(CONFIG.aimMax, t.aimGoal + turn * CONFIG.aimSpeed * dt));
-  t.aimVel += ((t.aimGoal - t.aim) * CONFIG.aimStiffness - t.aimVel * CONFIG.aimDamping) * dt;
-  t.aim = Math.max(-0.1, Math.min(CONFIG.aimMax + 0.1, t.aim + t.aimVel * dt));
-  // Andar: lento; sobre la tierra sube lomas suaves y se frena ante un escalón alto.
+  t.aim += (t.aimGoal - t.aim) * Math.min(1, CONFIG.aimFollow * dt);
+  // Andar: lento; sobre la tierra sube lomas suaves, las empinadas despacio, y un muro no.
+  const turbo = s.time < t.turboUntil;
   const dir = playing ? (t.held.has('right') ? 1 : 0) - (t.held.has('left') ? 1 : 0) : 0;
-  if (dir) t.face = dir > 0 ? 1 : -1;
-  t.vx += clampAbs(dir * CONFIG.speed - t.vx, (t.ground ? 900 : 300) * dt);
+  if (dir && !t.pointed) t.face = dir > 0 ? 1 : -1;
+  t.vx += clampAbs(dir * CONFIG.speed * (turbo ? POWER.turboSpeed : 1) - t.vx, (t.ground ? 900 : 300) * dt);
   const w = s.plane.w;
   let x = Math.max(CONFIG.half, Math.min(w - CONFIG.half, t.x + t.vx * dt));
   if (t.ground && x !== t.x) {
     const rise = t.y - supportY(s, x, t.y - CONFIG.maxStep);
-    if (rise > CONFIG.maxSlope * Math.abs(x - t.x) + 0.5) {
+    const run = Math.abs(x - t.x);
+    const climb = turbo ? POWER.turboClimb : 1;
+    if (rise > CONFIG.crawlSlope * climb * run + 0.5) {
       x = t.x;
       t.vx = 0;
-    }
+    } else if (rise > CONFIG.maxSlope * climb * run + 0.5) x = t.x + (x - t.x) * CONFIG.crawl;
   }
   t.x = x;
   // Apoyado: sigue la tierra (subiendo o bajando poco). Si no, cae hasta apoyarse.
@@ -673,6 +710,7 @@ function stepCrates(s: OrugaState, dt: number): void {
       if (!t.alive || Math.abs(t.x - c.x) > CONFIG.half + CRATE.half || Math.abs(t.y - CONFIG.height / 2 - (c.y - CRATE.half)) > 34) continue;
       if (c.weapon) {
         t.weapon = c.weapon;
+        t.stash = null;
         t.ammo = WEAPON[c.weapon].ammo;
         s.events.push({ type: 'pickup', id: t.id, weapon: c.weapon });
       } else if (c.power) {

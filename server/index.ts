@@ -44,7 +44,7 @@ import {
   trazoOver,
   trazoResults,
 } from './rooms/trazo.ts';
-import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga } from './rooms/oruga.ts';
+import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaAim, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga } from './rooms/oruga.ts';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
@@ -484,6 +484,13 @@ io.on('connection', (socket: RasterSocket) => {
     ack(res);
     socket.emit('player:status', playerStatus(room, res.playerId));
     console.log(`${res.rejoined ? 'Volvió' : 'Entró'} ${res.name} a la sala ${room.code}`);
+  });
+
+  socket.on('player:aim', (angle) => {
+    const { role, roomCode, playerId } = socket.data;
+    if (role !== 'player' || !roomCode || !playerId || typeof angle !== 'number' || !Number.isFinite(angle)) return;
+    const room = registry.get(roomCode);
+    if (room?.oruga && room.players.get(playerId)?.connected) orugaAim(room.oruga, playerId, angle);
   });
 
   socket.on('player:input', (msg) => {
@@ -1016,7 +1023,7 @@ function sendOruga(room: Room): void {
     }, 10_000);
   }
   // El celular se entera si cambió algo suyo (el nombre de B cambia con el poder guardado).
-  if (frame.events.some((e) => e.type === 'destroyed' || e.type === 'round' || e.type === 'over' || e.type === 'pickup' || e.type === 'power')) sendStatusAll(room);
+  if (frame.events.some((e) => e.type === 'destroyed' || e.type === 'round' || e.type === 'over' || e.type === 'pickup' || e.type === 'power' || e.type === 'swap')) sendStatusAll(room);
 }
 
 /** Anota en la tabla de la noche el resultado de la partida que acaba de terminar. */

@@ -566,3 +566,21 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Terreno de píxeles: demasiado pesado sin tarjeta gráfica.
 - Romper los objetos del montaje.
 - Viento.
+
+## D-073 — ORUGA: apuntar aparte de andar (stick derecho o mouse), sin resorte y sin salto
+**Fecha:** 2026-12-14
+**Decisión:** después de probarlo con mando y teclado, el dueño pidió que el cañón se apunte aparte y que el tanque no salte. Queda así:
+- **Intención nueva `player:aim`:** un ángulo en la pared. La manda la pantalla, desde el stick derecho de un mando o el mouse; el servidor decide la elevación y hacia dónde mira el tanque.
+  - Es una intención como "izquierda" o "A", no una posición ni un resultado, así que se respeta "el servidor manda".
+  - El celular no la usa: apunta con ↑ ↓.
+- **Mando:** el stick izquierdo y la cruz solo andan.
+- **Teclado:** ↑ ↓ siguen apuntando, porque son teclas aparte de ← →.
+- **El cañón sigue al objetivo suave y sin pasarse:** se sacó el resorte que se pasaba y volvía (D-072).
+- **B sin poder cambia entre el cañón y el arma de caja**, y la otra queda guardada.
+- **El poder "salto" pasa a "turbo":** más rápido y trepa más empinado.
+- **Para no quedar atrapado en un cráter** sin saltar, las cuestas empinadas (hasta 3,2 de alto por 1 de ancho) se suben despacio; un escalón más alto no.
+**Por qué:** apuntar con la misma palanca con que se anda movía el cañón sin querer, y el resorte lo hacía impredecible. Además, "un tanque no salta".
+**Alternativas que se descartaron:**
+- **Teclas raras para apuntar en el teclado:** ↑ ↓ ya están separadas de ← →.
+- **B sin poder no hace nada:** un botón muerto confunde.
+- **Túneles para salir de un cráter:** más complejo que trepar despacio.

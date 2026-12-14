@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlanes } from '../volumen/geometry.ts';
-import { ARMS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
+import { aimAt, ARMS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: OrugaState, seconds: number, each?: () => void) => {
@@ -71,24 +71,42 @@ describe('ORUGA: tanques', () => {
     expect(a.y).toBeCloseTo(groundY(s, a.x), 0);
   });
 
-  it('no sube una pared empinada (un cráter lo atrapa), pero con B salta', () => {
-    const s = duel();
-    flat(s, 700);
-    const a = s.tanks.get('a')!;
-    a.x = 300;
-    a.y = 700;
-    // Un escalón de 40 a la derecha.
-    for (let i = 0; i < s.ground.length; i++) if (i * CONFIG.col > 330) s.ground[i] = 660;
-    onInput(s, 'a', 'right', true);
-    run(s, 1);
-    expect(a.x).toBeLessThan(330);
-    onInput(s, 'a', 'b', true);
-    run(s, 1);
-    expect(a.x).toBeGreaterThan(330);
-    expect(a.y).toBeCloseTo(660, 0);
+  it('un muro no lo sube, pero una cuesta empinada sí, despacio (un cráter no lo atrapa para siempre)', () => {
+    const climb = (rise: number) => {
+      const s = duel();
+      flat(s, 700);
+      const a = s.tanks.get('a')!;
+      a.x = 300;
+      a.y = 700;
+      // Una rampa a la derecha: sube `rise` por cada unidad de ancho, hasta 60 de alto.
+      for (let i = 0; i < s.ground.length; i++) {
+        const x = i * CONFIG.col;
+        if (x > 330) s.ground[i] = Math.max(640, 700 - (x - 330) * rise);
+      }
+      onInput(s, 'a', 'right', true);
+      run(s, 2);
+      return a;
+    };
+    const gentle = climb(1);
+    const steep = climb(2.5);
+    const wall = climb(100); // un escalón: de golpe 60 más alto
+    expect(gentle.y).toBeCloseTo(640, 0);
+    expect(steep.y).toBeLessThan(700 - 20);
+    expect(steep.x).toBeLessThan(gentle.x);
+    expect(wall.x).toBeLessThan(332);
+    expect(wall.y).toBeCloseTo(700, 0);
   });
 
-  it('el cañón va con un resorte: llega tarde y se pasa un poco', () => {
+  it('B sin poder no salta: un tanque no salta', () => {
+    const s = duel();
+    const a = s.tanks.get('a')!;
+    const y = a.y;
+    onInput(s, 'a', 'b', true);
+    run(s, 0.3);
+    expect(a.y).toBeCloseTo(y, 0);
+  });
+
+  it('el cañón sigue a arriba y abajo suave y sin pasarse', () => {
     const s = duel();
     const a = s.tanks.get('a')!;
     a.aim = a.aimGoal = 0.2;
@@ -96,12 +114,33 @@ describe('ORUGA: tanques', () => {
     run(s, 0.3);
     onInput(s, 'a', 'up', false);
     const goal = a.aimGoal;
-    expect(a.aim).toBeLessThan(goal);
+    expect(goal).toBeCloseTo(0.2 + CONFIG.aimSpeed * 0.3, 1);
     let peak = 0;
-    run(s, 0.6, () => (peak = Math.max(peak, a.aim)));
-    expect(peak).toBeGreaterThan(goal);
-    run(s, 1);
-    expect(a.aim).toBeCloseTo(goal, 2);
+    run(s, 1, () => (peak = Math.max(peak, a.aim)));
+    expect(peak).toBeLessThanOrEqual(goal + 1e-9);
+    expect(a.aim).toBeCloseTo(goal, 3);
+  });
+
+  it('apuntar con el stick o el mouse: mira hacia ese lado, a esa elevación, y andar no lo da vuelta', () => {
+    const s = duel();
+    const a = s.tanks.get('a')!;
+    a.face = 1;
+    aimAt(s, 'a', (3 * Math.PI) / 4); // arriba a la izquierda
+    expect(a.face).toBe(-1);
+    expect(a.aimGoal).toBeCloseTo(Math.PI / 4, 5);
+    run(s, 0.5);
+    expect(a.aim).toBeCloseTo(Math.PI / 4, 2);
+    // Hacia abajo queda horizontal; muy arriba, en el tope.
+    aimAt(s, 'a', -0.5);
+    expect(a.face).toBe(1);
+    expect(a.aimGoal).toBe(0);
+    aimAt(s, 'a', Math.PI / 2 - 0.02);
+    expect(a.aimGoal).toBeLessThanOrEqual(CONFIG.aimMax);
+    // Anda hacia la izquierda sin darse vuelta: el cañón sigue apuntando a la derecha.
+    aimAt(s, 'a', 0.3);
+    onInput(s, 'a', 'left', true);
+    run(s, 0.5);
+    expect(a.face).toBe(1);
   });
 
   it('la barra de fuerza sube y baja sola', () => {
@@ -135,7 +174,6 @@ describe('ORUGA: tanques', () => {
       flat(s, 700);
       const a = s.tanks.get('a')!;
       a.aim = a.aimGoal = 0.7;
-      a.aimVel = 0;
       onInput(s, 'a', 'a', true);
       run(s, 0.5);
       onInput(s, 'a', 'a', false);
@@ -215,7 +253,6 @@ describe('ORUGA: daño y rondas', () => {
     b.x = 700;
     a.face = 1;
     a.aim = a.aimGoal = Math.PI / 4;
-    a.aimVel = 0;
     // Buscar la fuerza que llega a b: probar cargas de distinto largo (la barra es determinista).
     let best = Infinity;
     for (let k = 0.05; k < CONFIG.powerCycle / 2; k += 0.05) {
@@ -451,17 +488,33 @@ describe('ORUGA: poderes (B)', () => {
     expect(a.hp).toBeLessThan(CONFIG.hp);
   });
 
-  it('salto: mucho más alto que el saltito de B', () => {
-    const peak = (power: 'salto' | null) => {
+  it('turbo: anda mucho más rápido un rato', () => {
+    const far = (power: 'turbo' | null) => {
       const s = power ? holding(power) : armed('canon');
       const a = s.tanks.get('a')!;
-      const y0 = a.y;
+      const x0 = a.x;
       pressB(s);
-      let top = y0;
-      run(s, 1.2, () => (top = Math.min(top, a.y)));
-      return y0 - top;
+      onInput(s, 'a', 'right', true);
+      run(s, 1);
+      return a.x - x0;
     };
-    expect(peak('salto')).toBeGreaterThan(peak(null) * 3);
+    expect(far('turbo')).toBeGreaterThan(far(null) * 1.8);
+  });
+
+  it('B sin poder cambia entre el cañón y el arma de caja, que guarda sus disparos', () => {
+    const s = armed('racimo');
+    const a = s.tanks.get('a')!;
+    a.ammo = 2;
+    pressB(s);
+    expect(a.weapon).toBe('canon');
+    expect(s.events.some((e) => e.type === 'swap' && e.weapon === 'canon')).toBe(true);
+    pressB(s);
+    expect(a.weapon).toBe('racimo');
+    expect(a.ammo).toBe(2);
+    // Con solo el cañón, B no hace nada.
+    const t = armed('canon');
+    pressB(t);
+    expect(t.tanks.get('a')!.weapon).toBe('canon');
   });
 
   it('reparar: suma 35 sin pasar de 100', () => {
