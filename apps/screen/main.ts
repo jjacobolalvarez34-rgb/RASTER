@@ -295,7 +295,9 @@ function showGuest(guest: RoomSnapshot['guest']): void {
   guestNow = guest;
   guestFrame.hidden = !guest;
   // Los bajados de la tienda (D-032) los sirve el servidor en /juegos/; los que vienen con RASTER, /invitados/.
-  if (guest) guestFrame.src = `/${guest.source === 'tienda' ? 'juegos' : 'invitados'}/${guest.id}/${guest.entry}`;
+  // Relativa a la pantalla, no a la raíz: en la versión web la pantalla vive en /jugar/ (en la raíz
+  // del sitio está la landing, y Cloudflare devolvía la landing dentro del juego).
+  if (guest) guestFrame.src = `${guest.source === 'tienda' ? 'juegos' : 'invitados'}/${guest.id}/${guest.entry}`;
   else guestFrame.removeAttribute('src');
 }
 

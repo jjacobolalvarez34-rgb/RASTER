@@ -2915,3 +2915,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Con el 3001 libre: `pnpm exec playwright test -g "comunidad \(D-063\)"`.
 - Pedidos al vuelo, en orden: la web en `/jugar/` y la calibración de controles.
 - **Pendiente del usuario:** probar la comunidad con la próxima versión (pasos en PENDIENTES).
+
+## 2026-12-14 — Web: los juegos invitados abrían la landing en vez del juego
+**Etapa:** pedido al vuelo del dueño (captura de `raster-8p2.pages.dev/jugar/` con la landing sin estilos).
+**Qué se hizo:**
+- Causa: la pantalla abría los invitados en `/invitados/<id>/…` (desde la raíz). En la versión web la pantalla vive en `/jugar/`; en la raíz no hay juegos, Cloudflare devuelve la portada y se veía la landing sin estilos dentro del juego (RISCO, PULSO y Salto). Ahora la dirección es relativa a la pantalla (`apps/screen/main.ts`); en la app instalada no cambia nada (la pantalla está en la raíz).
+- En la versión web ya no sale el recuadro de "Sala" con QR (no hay celulares y mostraba `raster-8p2.pages.dev:5174`, que no existe), ni "Comunidad" (la web no lleva cuenta) (`apps/screen/web/boot.ts`).
+- PENDIENTES: tres pedidos al vuelo más (la interfaz del editor que estorba, la mancha de los objetos 3D en el inicio, las esferas que no salen en TRAZO), anotados para hacer en orden.
+**Qué se probó y cómo salió:**
+- En la web publicada se reprodujo el error (RISCO abría la landing, con errores de tipo de archivo). Con la landing compilada servida como Cloudflare (lo que no existe devuelve la portada): RISCO, PULSO y Salto abren y se juegan, sin errores; el catálogo ya no muestra el QR. `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Sale en la web cuando se haga "Sync fork" (Cloudflare construye desde el fork).
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pedidos al vuelo en orden: calibración de controles, interfaz del editor, mancha de los objetos 3D, esferas en TRAZO.
+- Con el 3001 libre: la e2e "comunidad (D-063)".

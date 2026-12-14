@@ -15,6 +15,10 @@ window.__RASTER_WEB__ = true;
 const hide = (sel: string) => document.querySelector<HTMLElement>(sel)?.setAttribute('hidden', '');
 hide('[data-testid="home-fiesta"]');
 hide('[data-testid="home-cuenta"]');
+hide('[data-testid="home-comunidad"]');
+// Sin celulares: ni QR ni código de sala en el catálogo (salía una dirección que no existe).
+const join = document.querySelector<HTMLElement>('.console-join');
+if (join) join.style.display = 'none';
 const consolaHint = document.querySelector('[data-testid="home-consola"] small');
 if (consolaHint) consolaHint.textContent = 'Catálogo de juegos · mandos o teclado';
 const how = document.querySelector('.console-how');
