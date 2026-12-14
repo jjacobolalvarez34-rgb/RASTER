@@ -3821,3 +3821,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - ORUGA, pasos 6 (agua de muerte súbita, bots, sonidos, carteles, botón en el panel) y 7.
 - TRAZO: armas que rompen lo pintado del entorno, con D-nnn y pruebas primero.
 - Todo según `docs/PENDIENTES.md`.
+
+## 2026-12-14 — Lista completa de pendientes para el dueño, y limpieza de PENDIENTES
+**Etapa:** pedido del dueño ("revisa los pendientes, haz la lista completa de pendientes")
+**Qué se hizo:**
+- Se leyó `docs/PENDIENTES.md` entero y se le pasó al dueño la lista completa, agrupada: lo de Claude, lo que él tiene que probar o subir, y lo que tiene que decidir.
+- **Limpieza** de cosas viejas que seguían como abiertas:
+  - "Probar la comunidad" con el instalador de prueba: reemplazado por la 0.5.1.
+  - "Versión 0.1.1": vieja.
+  - "Publicar la tienda": hecho; falta solo subir PULSO 1.1.1.
+  - "Modo liviano": hecho (`lite.ts`).
+- Con avance anotado: "la pantalla no se adapta" (el Inicio y el Catálogo ya caben a 1366×768) y "entrar con código" (el Catálogo ya muestra la dirección corta).
+**Qué se probó y cómo salió:** nada de código.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:** ver la lista en el chat (y en PENDIENTES).
+**Qué sigue:** lo de Claude, en el orden de la lista.
