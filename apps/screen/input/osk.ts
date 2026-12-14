@@ -5,6 +5,7 @@
 // X espacio, Y mayúsculas, LB y RB mueven el cursor, Start acepta. Con el teclado físico no
 // aparece nunca: quien tiene teclado, escribe con él.
 
+import { movingByCross } from './pad-focus.ts';
 import type { PadButton } from './pads.ts';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -88,11 +89,15 @@ export class ScreenKeyboard {
     return !this.el.hidden;
   }
 
-  /** Vigila un documento (la pantalla o un juego invitado): al enfocar un campo con el mando a mano, se abre. */
+  /**
+   * Vigila un documento (la pantalla o un juego invitado): al enfocar un campo con el mando a mano,
+   * se abre. Si el foco llegó por pasar con la cruz, no: se abre con A (si no, no se podría pasar
+   * de largo por los campos ni salir de la ventana).
+   */
   watch(doc: Document): void {
     doc.addEventListener('focusin', (e) => {
       const t = e.target as Element;
-      if (isTextField(t) && performance.now() - this.padAt < 15000) this.open(t);
+      if (isTextField(t) && !movingByCross() && performance.now() - this.padAt < 15000) this.open(t);
     });
   }
 

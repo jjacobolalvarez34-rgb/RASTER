@@ -7,6 +7,7 @@
 // Se maneja con mouse y teclado, o con el mando (la cruz mueve, A elige, B vuelve). Esc cierra.
 
 import { decodePack, PACK_EXT, PACK_KIND_NAME, isLottieMime, isVideo, type StudioArt, type StudioAsset, type StudioState } from '@raster/shared';
+import { moveFocusIn, type PadDir } from '../input/pad-focus.ts';
 import { AuthError, type Auth } from './auth.ts';
 import {
   AUTHOR_MAX,
@@ -134,25 +135,8 @@ export class CommunityPanel {
     return true;
   }
 
-  private moveFocus(dir: 'up' | 'down' | 'left' | 'right'): void {
-    const all = [...this.el.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([type="file"]), textarea, a[href]')].filter((x) => x.offsetParent !== null);
-    const cur = document.activeElement as HTMLElement | null;
-    if (!cur || !all.includes(cur)) return void all[0]?.focus();
-    const a = cur.getBoundingClientRect();
-    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
-    let best: HTMLElement | null = null, bestScore = Infinity;
-    for (const x of all) {
-      if (x === cur) continue;
-      const b = x.getBoundingClientRect();
-      const dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
-      const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
-      const across = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
-      if (along <= 4) continue;
-      const score = along + across * 2.5;
-      if (score < bestScore) [best, bestScore] = [x, score];
-    }
-    best?.focus();
-    best?.scrollIntoView({ block: 'nearest' });
+  private moveFocus(dir: PadDir): void {
+    moveFocusIn(this.el, dir, 'button:not([disabled]), input:not([type="file"]), textarea, a[href]');
   }
 
   // ─── Marco ───

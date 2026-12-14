@@ -2,6 +2,7 @@
 // Con Pro, además, el lugar en la nube (D-060): guardar la calibración de este equipo y traerla.
 // Se maneja con teclado y mouse, o con el mando y el teclado en pantalla. Esc cierra.
 
+import { moveFocusIn } from '../input/pad-focus.ts';
 import { ACCOUNT_TYPE_NAME, Auth, AuthError, isEmail, PLAN_NAME } from './auth.ts';
 import { ResultsCloud } from './results.ts';
 import { VenueCloud } from './venues.ts';
@@ -64,6 +65,20 @@ export class AccountPanel {
   close(): void {
     this.el.hidden = true;
     void this.refreshStatus();
+  }
+
+  /**
+   * Mando (el teclado en pantalla va antes: si está abierto, B borra y Select lo cierra). La cruz
+   * mueve el foco al control más cercano, A elige (sobre un campo, abre el teclado en pantalla) y
+   * B cierra la ventana.
+   */
+  onPad(button: string, pressed: boolean): boolean {
+    if (!this.isOpen) return false;
+    if (!pressed) return true;
+    if (button === 'b') this.close();
+    else if (button === 'a') (document.activeElement as HTMLElement | null)?.click();
+    else if (button === 'up' || button === 'down' || button === 'left' || button === 'right') moveFocusIn(this.el, button, 'button:not([disabled]), input:not([type="hidden"]), select, a[href]');
+    return true;
   }
 
   /** Texto corto para el menú del inicio ("Gratis · ana@correo.com"). */

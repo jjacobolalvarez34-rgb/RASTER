@@ -542,7 +542,7 @@ const modes = new Modes({
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   orugaAim: (x, y, playerId) => oruga.aimFromScreen(x, y, playerId),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => osk.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen,

@@ -3732,3 +3732,36 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **"Sync fork"** para que la página salga en la web.
 - Aprobar algún arte en la comunidad (desde RASTER, "Por revisar") para que aparezca en la página.
 **Qué sigue:** la prueba de todo el recorrido con mando. Después, mejorar el diseño de Comunidad dentro de la app (anotado).
+
+## 2026-12-14 — Prueba de todo el recorrido solo con mando, y la Cuenta ya se maneja con mando
+**Etapa:** pedido al vuelo del dueño ("diseña una prueba para que todo el recorrido se haga con mando")
+**Qué se hizo:**
+- **Prueba e2e nueva** "todo el recorrido solo con mando" (`tests/e2e/etapa0.spec.ts`, al final). Simula un mando (reemplaza `navigator.getGamepads`) y no usa teclado ni mouse. Cada parte es un `test.step` con nombre, así que si algo falla el informe dice en qué paso:
+  1. el inicio: la cruz recorre todo en orden y da la vuelta;
+  2. Jugar: el catálogo y moverse entre juegos;
+  3. la Tienda: llegar, abrirla con A y cerrarla con B;
+  4. una partida de Estela: entrar, Start pausa, B sigue y Select vuelve;
+  5. del catálogo al inicio con B;
+  6. Arte: abrirlo, moverse adentro y cerrarlo;
+  7. Modo Fiesta: su menú, "Volver", la sala local y Select para volver;
+  8. Cuenta: el teclado en pantalla, pasar a la contraseña sin que se abra solo, A lo abre y B cierra;
+  9. Comunidad: abrirla, moverse adentro y cerrarla.
+- **Lo que la prueba encontró:** **con el mando no se podía salir de Cuenta** (solo con Esc). Además, al pasar con la cruz por un campo, el teclado en pantalla se abría solo y B borraba en vez de cerrar.
+  - `AccountPanel.onPad` (`apps/screen/account/panel.ts`): la cruz mueve el foco, A elige y B cierra. Va en el `padHook` de `main.ts`, después del teclado en pantalla.
+  - Moverse con la cruz ya no abre el teclado en pantalla. Se abre con A sobre el campo, o solo al abrir la ventana, como antes.
+  - El movimiento del foco con la cruz, que estaba copiado en Comunidad y Arte, quedó en una función común (`apps/screen/input/pad-focus.ts`).
+- Documentada en `docs/PRUEBAS.md`: cada ventana u opción nueva de la pantalla se suma a esta prueba.
+**Qué se probó y cómo salió:**
+- La prueba nueva pasa, y también las dos del teclado en pantalla (Cuenta y PULSO).
+- `pnpm lint`: limpio. `pnpm test`: 534 en verde.
+- **E2E completas: sin correr.** El dueño abrió RASTER (17:03) y ocupó el puerto 3001; Playwright reusa lo que haya en ese puerto, así que dos pruebas alcanzaron a correr contra su app (la de la tienda falló esperando el panel; "4 controles" se cortó en el primer paso). Se detuvieron enseguida. Lo cambiado en esta tarea (Cuenta, Comunidad, Arte, teclado en pantalla) se probó antes, con la prueba nueva y las del teclado en pantalla. Falta correr la batería e2e entera con RASTER cerrado.
+- Lección: antes de correr e2e, revisar que el 3001 esté libre y que RASTER.exe no esté abierto. Un registro viejo de `.tmp/e2e-full.log` confundió una lectura: mirar la hora del archivo.
+**Problemas o cosas raras:**
+- Al principio la prueba suponía que, al cerrar Arte, la selección volvía a Jugar, pero se queda en Arte (está bien así). La prueba ahora busca cada opción con la cruz en vez de contar pasos.
+**Pendiente del usuario:**
+- Probar con un mando real lo mismo que hace la prueba, en especial Cuenta (B cierra; A sobre un campo abre el teclado).
+- Avisar cuando cierre RASTER para correr la batería e2e completa (o correr `pnpm test:e2e` con RASTER cerrado).
+**Qué sigue:**
+- Mejorar el diseño de Comunidad dentro de la app.
+- ORUGA, pasos 6 y 7.
+- TRAZO: que las armas rompan algo del entorno.

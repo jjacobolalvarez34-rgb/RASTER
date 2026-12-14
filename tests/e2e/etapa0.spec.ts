@@ -2496,3 +2496,163 @@ test('RISCO mundo abierto (D-066): empieza en Tu pared, cruza a la espesura y pr
   await expect.poll(async () => (await risco()).depth).toBe(!was);
   await ctx.close();
 });
+
+test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa, Arte, Modo Fiesta, Cuenta y Comunidad', async ({ browser }) => {
+  // Pedido del dueño (2026-12-14): todo lo que hay en la pantalla se tiene que poder hacer con un
+  // mando, sin teclado ni mouse. Cada paso tiene nombre: si uno falla, el informe dice cuál.
+  test.setTimeout(180_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    const w = window as unknown as { __pad: { set(i: number, v: boolean): void } };
+    w.__pad = { set: (i, v) => void ((buttons[i]!.pressed = v), (buttons[i]!.value = v ? 1 : 0)) };
+    navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
+  });
+  const PAD = { a: 0, b: 1, select: 8, start: 9, up: 12, down: 13, left: 14, right: 15 } as const;
+  const tap = async (name: keyof typeof PAD, times = 1) => {
+    for (let k = 0; k < times; k++) {
+      for (const v of [true, false]) {
+        await page.evaluate(([i, on]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(i as number, on as boolean), [PAD[name], v]);
+        // Dos cuadros de verdad (el mando se lee una vez por cuadro) y un respiro.
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await page.waitForTimeout(60);
+      }
+    }
+  };
+  const home = page.getByTestId('home');
+  const sel = (id: string) => expect(page.getByTestId(id)).toHaveClass(/is-sel/);
+  /** Baja con la cruz hasta la opción del inicio (el orden ya se probó en el primer paso). */
+  const goTo = async (id: string) => {
+    for (let k = 0; k < 7 && !(await page.getByTestId(id).getAttribute('class'))?.includes('is-sel'); k++) await tap('down');
+    await sel(id);
+  };
+
+  await test.step('inicio: el mando se conecta y la cruz recorre todo el menú, en orden y dando la vuelta', async () => {
+    await page.goto(SCREEN);
+    await expect(home).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+    await sel('home-consola');
+    for (const id of ['home-arte', 'home-fiesta', 'home-cuenta', 'home-comunidad']) {
+      await tap('down');
+      await sel(id);
+    }
+    await tap('down'); // en el navegador no está "Salir": vuelve a Jugar
+    await sel('home-consola');
+    await tap('up');
+    await sel('home-comunidad');
+    await tap('down');
+    await sel('home-consola');
+  });
+
+  const games = page.getByTestId('console-games');
+  await test.step('Jugar: A abre el catálogo y la cruz recorre los juegos', async () => {
+    await tap('a');
+    await expect(page.getByTestId('console')).toBeVisible();
+    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    await tap('right');
+    await expect(games.locator('li.is-sel')).not.toContainText('Estela');
+    await tap('left');
+    await expect(games.locator('li.is-sel')).toContainText('Estela');
+  });
+
+  await test.step('Tienda: se llega con la cruz, A la abre y B la cierra', async () => {
+    for (let k = 0; k < 15 && !((await games.locator('li.is-sel').textContent()) ?? '').includes('Tienda'); k++) await tap('right');
+    await expect(games.locator('li.is-sel')).toContainText('Tienda');
+    await tap('a');
+    await expect(page.getByTestId('store')).toBeVisible();
+    await tap('down');
+    await tap('b');
+    await expect(page.getByTestId('store')).toBeHidden();
+    await expect(page.getByTestId('console')).toBeVisible();
+  });
+
+  await test.step('juego: A elige Estela, A entra a jugar, Start pausa, B sigue, Select vuelve al catálogo', async () => {
+    for (let k = 0; k < 15 && !((await games.locator('li.is-sel').textContent()) ?? '').includes('Estela'); k++) await tap('left');
+    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    await tap('a');
+    await expect(page.getByTestId('lineup')).toBeVisible();
+    await expect(page.getByTestId('lineup-pad-0')).toHaveClass(/is-in/);
+    await tap('a');
+    await expect(page.getByTestId('lineup')).toBeHidden();
+    await expect(page.locator('#layout')).toHaveClass(/is-game/);
+    await tap('start');
+    await expect(page.getByTestId('pause')).toBeVisible();
+    await tap('down');
+    await tap('b');
+    await expect(page.getByTestId('pause')).toBeHidden();
+    await tap('select');
+    await expect(page.getByTestId('console')).toBeVisible();
+  });
+
+  await test.step('del catálogo al inicio con B', async () => {
+    await tap('b');
+    await expect(home).toBeVisible();
+    await sel('home-consola');
+  });
+
+  await test.step('Arte: A abre el Estudio, la cruz se mueve adentro y B lo cierra', async () => {
+    await goTo('home-arte');
+    await tap('a');
+    const arte = page.getByTestId('arte');
+    await expect(arte).toBeVisible();
+    await tap('down');
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="arte"]'))).toBe(true);
+    await tap('b');
+    await expect(arte).toBeHidden();
+    await expect(home).toBeVisible();
+  });
+
+  await test.step('Modo Fiesta: A abre su menú, "Volver" regresa; "Local" abre la sala y Select vuelve al inicio', async () => {
+    await goTo('home-fiesta');
+    await tap('a');
+    await expect(page.getByTestId('fiesta-local')).toBeVisible();
+    await sel('fiesta-local');
+    await tap('down', 2);
+    await tap('a'); // Volver
+    await expect(page.getByTestId('home-consola')).toBeVisible();
+    await goTo('home-fiesta');
+    await tap('a');
+    await sel('fiesta-local');
+    await tap('a');
+    await expect(page.getByTestId('room-code')).toBeVisible();
+    await expect(home).toBeHidden();
+    await tap('select');
+    await expect(home).toBeVisible();
+  });
+
+  await test.step('Cuenta: A la abre con el teclado en pantalla, Select cierra el teclado y B cierra la cuenta', async () => {
+    await goTo('home-cuenta');
+    await tap('a');
+    const account = page.getByTestId('account');
+    await expect(account).toBeVisible();
+    await expect(page.getByTestId('osk')).toBeVisible();
+    await tap('select');
+    await expect(page.getByTestId('osk')).toBeHidden();
+    // La cruz pasa a la contraseña sin abrir el teclado (si no, no se podría salir); A lo abre.
+    await tap('down');
+    await expect(page.locator('input[name="password"]')).toBeFocused();
+    await expect(page.getByTestId('osk')).toBeHidden();
+    await tap('a');
+    await expect(page.getByTestId('osk')).toBeVisible();
+    await tap('select');
+    await expect(page.getByTestId('osk')).toBeHidden();
+    await tap('b');
+    await expect(account).toBeHidden();
+    await expect(home).toBeVisible();
+  });
+
+  await test.step('Comunidad: A la abre, la cruz se mueve adentro y B la cierra', async () => {
+    await goTo('home-comunidad');
+    await tap('a');
+    const community = page.getByTestId('community');
+    await expect(community).toBeVisible();
+    await tap('right');
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="community"]'))).toBe(true);
+    await tap('b');
+    await expect(community).toBeHidden();
+    await expect(home).toBeVisible();
+    await sel('home-comunidad');
+  });
+});
