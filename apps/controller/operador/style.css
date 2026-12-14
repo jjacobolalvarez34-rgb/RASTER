@@ -1141,3 +1141,253 @@ a.btn {
 .studio-art-name small.is-later {
   color: var(--raster-gray);
 }
+
+/* ─── Mapear (D-053): el editor de mapping a pantalla completa ───────────── */
+
+.btn-accent {
+  background: var(--raster-red);
+  border-color: var(--raster-red);
+  color: var(--raster-black);
+}
+
+.map-open {
+  margin: 4px 0 6px;
+}
+
+body.is-mapping {
+  overflow: hidden;
+}
+
+.map-view {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  background: var(--raster-black);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.map-top {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.map-top .btn {
+  min-height: 48px;
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.map-heading {
+  min-width: 0;
+}
+
+.map-title {
+  margin: 0;
+  font: 900 17px var(--raster-font-display);
+}
+
+.map-where {
+  margin: 2px 0 0;
+  color: var(--raster-gray);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.map-stage-box {
+  display: flex;
+  justify-content: center;
+}
+
+.map-stage {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--raster-surface);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.map-svg .m-screen {
+  fill: var(--raster-black);
+  stroke: var(--raster-line);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.map-svg .m-wall {
+  fill: none;
+  stroke: var(--raster-gray);
+  stroke-width: 1.5;
+}
+
+.map-svg .m-layer {
+  fill: rgb(242 242 242 / 0.06);
+  stroke: var(--raster-gray);
+  stroke-width: 1.5;
+}
+
+.map-svg .m-layer.is-visuales { fill: rgb(46 107 255 / 0.16); }
+.map-svg .m-layer.is-arte { fill: rgb(255 176 32 / 0.16); }
+.map-svg .m-layer.is-negro { fill: rgb(0 0 0 / 0.6); }
+
+.map-svg .m-cut {
+  fill: rgb(0 0 0 / 0.75);
+  stroke: var(--raster-red);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.map-svg .m-cut.is-old {
+  stroke: var(--raster-gray);
+  stroke-dasharray: 2 3;
+}
+
+.map-svg .is-sel {
+  stroke: var(--raster-green);
+  stroke-width: 2.5;
+}
+
+.map-svg .m-box {
+  fill: none;
+  stroke: var(--raster-green);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+
+.map-svg .m-mesh {
+  fill: none;
+  stroke: var(--raster-amber);
+  stroke-width: 1;
+  opacity: 0.8;
+}
+
+.map-svg .m-label {
+  fill: var(--raster-gray);
+  font: 700 13px var(--raster-font-mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.map-svg .m-label.is-sel {
+  fill: var(--raster-green);
+  stroke: none;
+}
+
+.map-svg .m-dot {
+  fill: var(--raster-black);
+  stroke: var(--raster-white);
+  stroke-width: 2;
+}
+
+.map-svg .m-dot.is-active {
+  fill: var(--raster-green);
+  stroke: var(--raster-green);
+}
+
+.map-svg .m-num {
+  fill: var(--raster-white);
+  font: 700 13px var(--raster-font-mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.map-svg .m-dot.is-active + .m-num {
+  fill: var(--raster-black);
+}
+
+.map-svg .m-draw {
+  fill: none;
+  stroke: var(--raster-green);
+  stroke-width: 2;
+}
+
+.map-svg .m-draw-dot {
+  fill: var(--raster-green);
+}
+
+.map-hint {
+  min-height: 2.6em;
+  margin: 0;
+}
+
+.map-hint.is-bad {
+  color: var(--raster-red);
+}
+
+.map-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.map-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+.map-row .btn {
+  min-height: 48px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.map-row .btn[aria-pressed='true'] {
+  border-color: var(--raster-green);
+  color: var(--raster-green);
+}
+
+.map-items button.is-cut {
+  border-style: dashed;
+}
+
+.map-props {
+  display: grid;
+  gap: 10px;
+}
+
+.map-props input,
+.map-props select {
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  color: var(--raster-white);
+  font: 600 15px var(--raster-font-mono);
+  border-radius: 0;
+}
+
+.map-props .btn {
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.map-props .btn[aria-pressed='true'] {
+  border-color: var(--raster-amber);
+  color: var(--raster-amber);
+}
+
+/* Lo elegido es verde en todo el editor (lienzo, pared y lista). */
+.map-items button[aria-pressed='true'] {
+  background: var(--raster-green);
+  border-color: var(--raster-green);
+  color: var(--raster-black);
+}

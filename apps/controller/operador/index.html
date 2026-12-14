@@ -62,6 +62,8 @@
     <section class="block calib" id="calib-block">
       <h2 class="eyebrow">Imagen en la pared <span id="calib-venue"></span></h2>
       <p class="help calib-status" id="calib-status">Sin calibrar: la imagen ocupa la pantalla tal cual.</p>
+      <button type="button" class="btn btn-accent map-open" id="map-open" data-testid="op-map-open">Mapear desde el celular</button>
+      <p class="help">Capas con forma, recortes y la pared, moviendo los puntos con el dedo. La pared cambia mientras mueves.</p>
       <div class="calib-toggles">
         <button type="button" class="btn btn-ghost" id="calib-edit" data-testid="op-calib-edit" aria-pressed="false">Calibrar</button>
         <button type="button" class="btn btn-ghost" id="calib-pattern" aria-pressed="false">Patrón de prueba</button>
@@ -228,6 +230,60 @@
 
     <p class="no-screen" id="no-screen" hidden>No hay ninguna pantalla abierta. En el computador abre <b>localhost:5173</b>.</p>
   </main>
+
+  <!-- Mapear (D-053): el editor de mapping a pantalla completa. -->
+  <div class="map-view" id="map-view" data-testid="op-map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+    <header class="map-top">
+      <div class="map-heading">
+        <h2 class="map-title" id="map-title">Mapear</h2>
+        <p class="map-where" id="map-where" data-testid="op-map-where"></p>
+      </div>
+      <button type="button" class="btn btn-ghost" id="map-undo" data-testid="op-map-undo">Deshacer</button>
+      <button type="button" class="btn btn-ghost" id="map-redo" data-testid="op-map-redo">Rehacer</button>
+      <button type="button" class="btn btn-accent" id="map-done" data-testid="op-map-done">Listo</button>
+    </header>
+    <div class="map-stage-box">
+      <div class="map-stage" id="map-stage" data-testid="op-map-stage"><svg class="map-svg" id="map-svg" aria-hidden="true"></svg></div>
+    </div>
+    <p class="help map-hint" id="map-hint" data-testid="op-map-hint" role="status" aria-live="polite"></p>
+    <div class="map-panel">
+      <div class="map-row" role="group" aria-label="Precisión">
+        <button type="button" class="btn btn-ghost" id="map-fine" data-testid="op-map-fine" aria-pressed="false">Fino</button>
+        <button type="button" class="btn btn-ghost" id="map-magnet" aria-pressed="true">Imán</button>
+        <button type="button" class="btn btn-ghost" id="map-fit">Ver todo</button>
+      </div>
+      <div class="calib-planes map-items" id="map-items" role="group" aria-label="Qué se mueve" data-testid="op-map-items"></div>
+      <div class="map-row map-row-2">
+        <button type="button" class="btn btn-ghost" id="map-add-layer" data-testid="op-map-add-layer" aria-pressed="false">Agregar capa</button>
+        <button type="button" class="btn btn-ghost" id="map-add-cut" data-testid="op-map-add-cut" aria-pressed="false">Agregar recorte</button>
+      </div>
+      <div class="calib-planes map-shapes" id="map-shapes" role="group" aria-label="Forma" data-testid="op-map-shapes" hidden></div>
+      <div class="map-row" id="map-draw" hidden>
+        <button type="button" class="btn btn-accent" id="map-draw-close" data-testid="op-map-draw-close">Cerrar forma</button>
+        <button type="button" class="btn btn-ghost" id="map-draw-back">Quitar último</button>
+        <button type="button" class="btn btn-ghost" id="map-draw-cancel">Cancelar</button>
+      </div>
+      <div class="map-props" id="map-props-wall">
+        <div class="map-row map-row-2">
+          <button type="button" class="btn btn-ghost" id="map-curve" data-testid="op-map-curve" aria-pressed="false">Curvar</button>
+          <button type="button" class="btn btn-ghost" id="map-flatten" hidden>Enderezar</button>
+        </div>
+        <p class="help">Curvar es para paredes que no son planas (una columna, una cortina). Casi nunca hace falta.</p>
+      </div>
+      <div class="map-props" id="map-props-item" hidden>
+        <label class="calib-montaje-field" id="map-name-field">Nombre<input type="text" id="map-name" data-testid="op-map-name" maxlength="24" autocomplete="off" /></label>
+        <label class="calib-montaje-field">Forma<select id="map-shape" data-testid="op-map-shape"></select></label>
+        <label class="calib-montaje-field" id="map-content-field">Muestra<select id="map-content" data-testid="op-map-content"></select></label>
+        <label class="calib-montaje-field" id="map-art-field" hidden>Arte<select id="map-art" data-testid="op-map-art"></select></label>
+        <button type="button" class="btn btn-ghost" id="map-delete" data-testid="op-map-delete">Borrar capa</button>
+      </div>
+      <div class="map-row map-row-2">
+        <button type="button" class="btn btn-ghost" id="map-export" data-testid="op-map-export">Exportar</button>
+        <label class="btn btn-ghost studio-upload">Importar<input type="file" id="map-import" data-testid="op-map-import" accept="application/json,.json" /></label>
+      </div>
+      <p class="help">Exportar baja este montaje en un archivo; Importar lo trae como montaje nuevo (sirve para otro computador o para guardar una copia).</p>
+    </div>
+  </div>
 
   <!-- 3. Confirmación (acciones peligrosas, DISENO.md) -->
   <div class="sheet-backdrop" id="sheet" hidden>

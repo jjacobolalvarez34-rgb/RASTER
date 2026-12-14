@@ -27,6 +27,7 @@ import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../../docs/marca/raster-icono-app.svg?url';
 import { setupStudio } from './studio.ts';
 import { setupScan } from './scan.ts';
+import { setupMapear } from './mapear.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const KEY_STORE = 'raster.operatorKey';
@@ -69,6 +70,8 @@ const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER, { 
 /** RASTER Estudio (Etapa 8): subir una imagen y proyectarla. */
 const studioPanel = setupStudio({ socket, server: SERVER, key: () => key });
 const scanPanel = setupScan(socket);
+/** Mapear (D-053): capas, recortes y la pared desde el celular. */
+const mapPanel = setupMapear(socket, (title, text, ok, action) => confirmSheet(title, text, ok, action));
 
 function showGate(message = ''): void {
   $('view-panel').hidden = true;
@@ -774,6 +777,7 @@ socket.on('calibration:state', (state) => {
   calib = state;
   studioPanel.setCalibration(state);
   scanPanel.setCalibration(state);
+  mapPanel.setCalibration(state);
   if (draggingCorner < 0) liveCorners = null;
   renderCalib();
 });
