@@ -1015,7 +1015,8 @@ function sendOruga(room: Room): void {
       if (room.oruga === session) toLobby(room);
     }, 10_000);
   }
-  if (frame.events.some((e) => e.type === 'destroyed' || e.type === 'round' || e.type === 'over')) sendStatusAll(room);
+  // El celular se entera si cambió algo suyo (el nombre de B cambia con el poder guardado).
+  if (frame.events.some((e) => e.type === 'destroyed' || e.type === 'round' || e.type === 'over' || e.type === 'pickup' || e.type === 'power')) sendStatusAll(room);
 }
 
 /** Anota en la tabla de la noche el resultado de la partida que acaba de terminar. */

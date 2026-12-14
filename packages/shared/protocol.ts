@@ -828,6 +828,8 @@ export type OrugaPhase = 'intro' | 'play' | 'rest' | 'over';
 
 /** Armas de ORUGA: el cañón y las que traen las cajas. */
 export type OrugaWeapon = 'canon' | 'racimo' | 'rebote' | 'taladro' | 'mortero' | 'mina' | 'rayo';
+/** Poderes de ORUGA (B): se guarda uno a la vez. */
+export type OrugaPower = 'escudo' | 'salto' | 'reparar' | 'doble' | 'ancla';
 
 export type OrugaEventView =
   | { type: 'round'; n: number }
@@ -841,7 +843,10 @@ export type OrugaEventView =
   | { type: 'beam'; x: number; y: number; x2: number; y2: number; by: string }
   /** Cae una caja; alguien la junta. */
   | { type: 'crate'; x: number }
-  | { type: 'pickup'; id: string; weapon: OrugaWeapon }
+  | { type: 'pickup'; id: string; weapon?: OrugaWeapon; power?: OrugaPower }
+  /** Alguien usa su poder; el escudo de alguien aguanta un golpe y se rompe. */
+  | { type: 'power'; id: string; power: OrugaPower }
+  | { type: 'shield'; id: string }
   /** Explosión: centro y radio del cráter (la tierra se resta en la pantalla con esto). */
   | { type: 'crater'; x: number; y: number; r: number }
   | { type: 'hit'; id: string; damage: number }
@@ -867,6 +872,11 @@ export interface OrugaTankView {
   weapon: OrugaWeapon;
   /** Disparos que le quedan del arma (0 con el cañón, que no se acaba). */
   ammo: number;
+  /** Poder guardado (B), o null; y los que están activos. */
+  perk: OrugaPower | null;
+  shield: boolean;
+  anchor: boolean;
+  double: boolean;
   wins: number;
   kills: number;
   score: number;
@@ -894,7 +904,7 @@ export interface OrugaFrame {
   tanks: OrugaTankView[];
   /** Lo que vuela. `kind`: el arma (o 'bolita', lo que suelta el racimo); `drill`: el taladro va por adentro de la tierra. */
   shells: { id: number; x: number; y: number; vx: number; vy: number; by: string; kind: OrugaWeapon | 'bolita'; drill?: boolean }[];
-  crates: { id: number; x: number; y: number; landed: boolean; weapon: OrugaWeapon }[];
+  crates: { id: number; x: number; y: number; landed: boolean; weapon?: OrugaWeapon; power?: OrugaPower }[];
   /** Minas puestas; `armed` cuando ya explotan al pasar. */
   mines: { id: number; x: number; y: number; armed: boolean; by: string }[];
   /** Rayos avisando: la línea fina y cuánto falta (0 a 1). */

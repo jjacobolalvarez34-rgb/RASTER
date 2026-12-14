@@ -132,6 +132,10 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
           power: t.chargeAt >= 0 ? r3(powerAt(t.chargeAt, s.time)) : -1,
           weapon: t.weapon,
           ammo: t.weapon === 'canon' ? 0 : t.ammo,
+          perk: t.power,
+          shield: s.time < t.shieldUntil,
+          anchor: s.time < t.anchorUntil,
+          double: t.double,
           wins: t.wins,
           kills: t.kills,
           score: t.score,
@@ -139,7 +143,7 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
       ];
     }),
     shells: s.shells.map((b) => ({ id: b.id, x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), by: b.owner, kind: b.kind, ...(b.drilled ? { drill: true } : {}) })),
-    crates: s.crates.map((c) => ({ id: c.id, x: r1(c.x), y: r1(c.y), landed: c.landed, weapon: c.weapon })),
+    crates: s.crates.map((c) => ({ id: c.id, x: r1(c.x), y: r1(c.y), landed: c.landed, ...(c.weapon ? { weapon: c.weapon } : {}), ...(c.power ? { power: c.power } : {}) })),
     mines: s.mines.map((m) => ({ id: m.id, x: r1(m.x), y: r1(m.y), armed: s.time >= m.armAt, by: m.owner })),
     beams: s.beams.map((r) => ({ id: r.id, x: r1(r.x), y: r1(r.y), dx: r3(r.dx), dy: r3(r.dy), warn: r3(Math.min(1, 1 - (r.at - s.time) / ARMS.beamWarn)), by: r.owner })),
     events: session.pending,
@@ -151,7 +155,9 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
 /** Qué muestra el celular en ORUGA: las 6 teclas con sus nombres. */
 export function orugaStatus(session: OrugaSession, room: Room, playerId: string): PlayerStatus {
   const t = session.state.tanks.get(playerId);
-  const base = { mode: 'oruga' as const, paused: room.paused, buttons: ORUGA_BUTTONS, labels: ORUGA_LABELS };
+  // B dice "Poder" si tiene uno guardado (si no, salta).
+  const labels = t?.power ? { ...ORUGA_LABELS, b: 'Poder' } : ORUGA_LABELS;
+  const base = { mode: 'oruga' as const, paused: room.paused, buttons: ORUGA_BUTTONS, labels };
   if (!t) return { ...base, state: 'waiting' };
   return { ...base, state: t.alive ? 'alive' : 'out' };
 }

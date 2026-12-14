@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlanes } from '../volumen/geometry.ts';
-import { ARMS, CONFIG, CRATE, createState, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
+import { ARMS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: OrugaState, seconds: number, each?: () => void) => {
@@ -255,7 +255,8 @@ function shoot(s: OrugaState, hold = 0.3): void {
 }
 /** Junta los eventos de los próximos segundos (los que deja el disparo, también). */
 function watch(s: OrugaState, seconds: number): OrugaEvent[] {
-  const out: OrugaEvent[] = [...s.events];
+  // Antes de cada paso se juntan los del paso anterior (el primero: los que dejó el disparo).
+  const out: OrugaEvent[] = [];
   run(s, seconds, () => out.push(...s.events));
   out.push(...s.events);
   return out;
@@ -358,17 +359,21 @@ describe('ORUGA: cajas', () => {
     expect(s.crates.length).toBeLessThanOrEqual(CRATE.max);
     const c = s.crates.find((k) => k.landed)!;
     expect(c.y).toBeCloseTo(700, 0);
+    // Una caja con arma, para ver que se la lleva.
+    c.weapon = 'mortero';
+    delete c.power;
     const b = s.tanks.get('b')!;
     b.x = c.x;
     const got = watch(s, 0.1).find((e) => e.type === 'pickup');
-    expect(got).toEqual({ type: 'pickup', id: 'b', weapon: c.weapon });
-    expect(b.weapon).toBe(c.weapon);
-    expect(b.ammo).toBe(WEAPON[c.weapon].ammo);
+    expect(got).toEqual({ type: 'pickup', id: 'b', weapon: 'mortero' });
+    expect(b.weapon).toBe('mortero');
+    expect(b.ammo).toBe(WEAPON.mortero.ammo);
   });
 
   it('una ronda nueva vuelve todos al cañón y limpia cajas y minas', () => {
     const s = armed('mina');
     s.crates.push({ id: 99, x: 500, y: 700, landed: true, weapon: 'rayo' });
+    s.tanks.get('a')!.power = 'escudo';
     s.mines.push({ id: 98, owner: 'a', x: 1000, y: 700, armAt: 0 });
     const b = s.tanks.get('b')!;
     b.hp = 1;
@@ -376,7 +381,126 @@ describe('ORUGA: cajas', () => {
     run(s, CONFIG.rest + 0.1);
     expect(s.phase).toBe('play');
     expect(s.tanks.get('a')!.weapon).toBe('canon');
+    expect(s.tanks.get('a')!.power).toBeNull();
     expect(s.crates).toHaveLength(0);
     expect(s.mines).toHaveLength(0);
+  });
+});
+
+describe('ORUGA: poderes (B)', () => {
+  /** `a` con un poder guardado. */
+  function holding(power: NonNullable<OrugaState['tanks'] extends Map<string, infer T> ? T : never>['power']): OrugaState {
+    const s = armed('canon');
+    s.tanks.get('a')!.power = power;
+    return s;
+  }
+  const pressB = (s: OrugaState) => {
+    onInput(s, 'a', 'b', true);
+    onInput(s, 'a', 'b', false);
+  };
+
+  it('una de cada tres cajas (más o menos) trae un poder en vez de un arma', () => {
+    const s = armed('canon');
+    let powers = 0;
+    let weapons = 0;
+    for (let i = 0; i < 90; i++) {
+      s.crates = [];
+      s.nextCrateAt = s.time;
+      tick(s, DT);
+      const c = s.crates[0]!;
+      if (c.power) powers++;
+      if (c.weapon) weapons++;
+      expect(!!c.power !== !!c.weapon).toBe(true);
+    }
+    expect(powers / 90).toBeGreaterThan(0.18);
+    expect(powers / 90).toBeLessThan(0.5);
+    expect(weapons).toBeGreaterThan(powers);
+  });
+
+  it('juntar una caja de poder lo guarda (uno a la vez); B lo usa y no salta', () => {
+    const s = armed('canon');
+    const a = s.tanks.get('a')!;
+    s.crates.push({ id: 90, x: a.x, y: 700, landed: true, power: 'reparar' });
+    const got = watch(s, 0.05).find((e) => e.type === 'pickup');
+    expect(got).toEqual({ type: 'pickup', id: 'a', power: 'reparar' });
+    expect(a.power).toBe('reparar');
+    a.hp = 50;
+    pressB(s);
+    expect(a.power).toBeNull();
+    expect(a.vy).toBe(0);
+    expect(s.events.some((e) => e.type === 'power' && e.power === 'reparar')).toBe(true);
+  });
+
+  it('escudo: aguanta un golpe y se rompe; el siguiente sí daña', () => {
+    const s = holding('escudo');
+    const a = s.tanks.get('a')!;
+    pressB(s);
+    explode(s, a.x, a.y, 'b');
+    expect(a.hp).toBe(CONFIG.hp);
+    expect(s.events.some((e) => e.type === 'shield' && e.id === 'a')).toBe(true);
+    explode(s, a.x, a.y, 'b');
+    expect(a.hp).toBeLessThan(CONFIG.hp);
+  });
+
+  it('escudo: se acaba solo a los 8 s', () => {
+    const s = holding('escudo');
+    const a = s.tanks.get('a')!;
+    pressB(s);
+    run(s, POWER.shield + 0.1);
+    explode(s, a.x, a.y, 'b');
+    expect(a.hp).toBeLessThan(CONFIG.hp);
+  });
+
+  it('salto: mucho más alto que el saltito de B', () => {
+    const peak = (power: 'salto' | null) => {
+      const s = power ? holding(power) : armed('canon');
+      const a = s.tanks.get('a')!;
+      const y0 = a.y;
+      pressB(s);
+      let top = y0;
+      run(s, 1.2, () => (top = Math.min(top, a.y)));
+      return y0 - top;
+    };
+    expect(peak('salto')).toBeGreaterThan(peak(null) * 3);
+  });
+
+  it('reparar: suma 35 sin pasar de 100', () => {
+    const s = holding('reparar');
+    const a = s.tanks.get('a')!;
+    a.hp = 40;
+    pressB(s);
+    expect(a.hp).toBe(40 + POWER.repair);
+    a.power = 'reparar';
+    a.hp = 90;
+    pressB(s);
+    expect(a.hp).toBe(CONFIG.hp);
+  });
+
+  it('doble: el próximo disparo sale dos veces y gasta un solo disparo del arma', () => {
+    const s = holding('doble');
+    const a = s.tanks.get('a')!;
+    Object.assign(a, { weapon: 'rebote', ammo: 3 });
+    pressB(s);
+    shoot(s);
+    const ev = watch(s, POWER.echo + 0.1);
+    expect(ev.filter((e) => e.type === 'fire')).toHaveLength(2);
+    expect(a.ammo).toBe(2);
+    // El siguiente ya es simple.
+    run(s, WEAPON.rebote.reload);
+    shoot(s);
+    expect(watch(s, POWER.echo + 0.1).filter((e) => e.type === 'fire')).toHaveLength(1);
+  });
+
+  it('ancla: las explosiones dañan pero no lo empujan, durante 6 s', () => {
+    const s = holding('ancla');
+    const a = s.tanks.get('a')!;
+    pressB(s);
+    explode(s, a.x + 30, a.y, 'b');
+    expect(a.vx).toBe(0);
+    expect(a.ground).toBe(true);
+    expect(a.hp).toBeLessThan(CONFIG.hp);
+    run(s, POWER.anchor + 0.1);
+    explode(s, a.x + 30, a.y, 'b');
+    expect(a.vx).toBeLessThan(0);
   });
 });

@@ -5,12 +5,13 @@
 // barra de fuerza, bala en arco, explosión que muerde la tierra y daña, y rondas. Las caras de la
 // caja, las armas, las cajas, los poderes y los bots vienen en los pasos siguientes.
 
-import type { OrugaEventView, OrugaPhase, OrugaWeapon } from '@raster/shared';
+import type { OrugaEventView, OrugaPhase, OrugaPower, OrugaWeapon } from '@raster/shared';
 import { ledgeY, type Plane } from '../volumen/geometry.ts';
 
 export type Input = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
 export type Phase = OrugaPhase;
 export type Weapon = OrugaWeapon;
+export type Power = OrugaPower;
 /** Lo que vuela: las armas con bala, más las bolitas del racimo. */
 export type ShellKind = Exclude<Weapon, 'rayo'> | 'bolita';
 
@@ -90,8 +91,23 @@ export const ARMS = {
   beamWidth: 16,
 };
 
-/** Cajas: caen despacio (con paracaídas) cada tanto, con un arma adentro. */
-export const CRATE = { first: 4, every: 5, jitter: 2, max: 3, fall: 150, half: 13 };
+/** Cajas: caen despacio (con paracaídas) cada tanto; dos de cada tres traen un arma y una un poder. */
+export const CRATE = { first: 4, every: 5, jitter: 2, max: 3, fall: 150, half: 13, powerShare: 1 / 3 };
+
+/** Poderes (B): se guarda uno a la vez; sin poder, B da un saltito. */
+export const POWERS: Power[] = ['escudo', 'salto', 'reparar', 'doble', 'ancla'];
+export const POWER = {
+  /** Escudo: aguanta un golpe, durante este tiempo. */
+  shield: 8,
+  /** Salto alto. */
+  jump: 820,
+  /** Reparar: vida que suma (sin pasar del máximo). */
+  repair: 35,
+  /** Doble: el próximo disparo sale otra vez, este tiempo después. */
+  echo: 0.22,
+  /** Ancla: las explosiones no lo empujan, durante este tiempo. */
+  anchor: 6,
+};
 
 export interface Tank {
   id: string;
@@ -120,6 +136,14 @@ export interface Tank {
   weapon: Weapon;
   /** Disparos que le quedan del arma (el cañón no se acaba). */
   ammo: number;
+  /** Poder guardado (B), o null. */
+  power: Power | null;
+  shieldUntil: number;
+  anchorUntil: number;
+  /** Doble: el próximo disparo se repite. */
+  double: boolean;
+  /** El disparo repetido que falta salir. */
+  echo: { at: number; weapon: Weapon; power: number } | null;
 }
 
 export interface Shell {
@@ -141,7 +165,9 @@ export interface Crate {
   x: number;
   y: number;
   landed: boolean;
-  weapon: Weapon;
+  /** Trae un arma o un poder. */
+  weapon?: Weapon;
+  power?: Power;
 }
 
 export interface Mine {
@@ -276,6 +302,11 @@ export function createState(plane: Plane, players: { id: string; name: string }[
       wins: 0,
       weapon: 'canon',
       ammo: 0,
+      power: null,
+      shieldUntil: 0,
+      anchorUntil: 0,
+      double: false,
+      echo: null,
     });
   }
   placeTanks(s);
@@ -306,9 +337,12 @@ export function onInput(s: OrugaState, id: string, input: Input, pressed: boolea
   if (!t.alive || s.phase !== 'play') return;
   if (input === 'a' && pressed && s.time >= t.readyAt) t.chargeAt = s.time;
   if (input === 'a' && !pressed && t.chargeAt >= 0) fire(s, t);
-  if (input === 'b' && pressed && t.ground) {
-    t.vy = -CONFIG.hop;
-    t.ground = false;
+  if (input === 'b' && pressed) {
+    if (t.power) usePower(s, t);
+    else if (t.ground) {
+      t.vy = -CONFIG.hop;
+      t.ground = false;
+    }
   }
 }
 
@@ -324,6 +358,19 @@ function fire(s: OrugaState, t: Tank): void {
   const w = t.weapon;
   t.chargeAt = -1;
   t.readyAt = s.time + WEAPON[w].reload;
+  launch(s, t, w, power);
+  // Doble: el mismo tiro sale otra vez enseguida (sin gastar otro disparo).
+  if (t.double) {
+    t.double = false;
+    t.echo = { at: s.time + POWER.echo, weapon: w, power };
+  }
+  if (w !== 'canon' && --t.ammo <= 0) {
+    t.weapon = 'canon';
+    t.ammo = 0;
+  }
+}
+
+function launch(s: OrugaState, t: Tank, w: Weapon, power: number): void {
   const m = muzzle(t, w === 'mortero' ? Math.max(t.aim, ARMS.mortarAim) : t.aim);
   if (w === 'rayo') {
     s.beams.push({ id: ++s.seq, owner: t.id, x: m.x, y: m.y, dx: m.dx, dy: m.dy, at: s.time + ARMS.beamWarn });
@@ -332,10 +379,20 @@ function fire(s: OrugaState, t: Tank): void {
     s.shells.push({ id: ++s.seq, owner: t.id, born: s.time, x: m.x, y: m.y, vx: m.dx * speed, vy: m.dy * speed, kind: w, bounces: 0, drilled: 0 });
   }
   s.events.push({ type: 'fire', id: t.id, x: m.x, y: m.y, power, weapon: w });
-  if (w !== 'canon' && --t.ammo <= 0) {
-    t.weapon = 'canon';
-    t.ammo = 0;
-  }
+}
+
+/** B con un poder guardado: se usa y se pierde. */
+function usePower(s: OrugaState, t: Tank): void {
+  const p = t.power!;
+  t.power = null;
+  if (p === 'escudo') t.shieldUntil = s.time + POWER.shield;
+  else if (p === 'salto') {
+    t.vy = -POWER.jump;
+    t.ground = false;
+  } else if (p === 'reparar') t.hp = Math.min(CONFIG.hp, t.hp + POWER.repair);
+  else if (p === 'doble') t.double = true;
+  else if (p === 'ancla') t.anchorUntil = s.time + POWER.anchor;
+  s.events.push({ type: 'power', id: t.id, power: p });
 }
 
 // ─── Paso del juego ─────────────────────────────────────────────────────────
@@ -345,7 +402,13 @@ export function tick(s: OrugaState, dt: number): void {
   s.time += dt;
   if (s.phase === 'intro' && s.time - s.phaseAt >= CONFIG.intro) startRound(s, 1);
   if (s.phase === 'rest' && s.time - s.phaseAt >= CONFIG.rest) startRound(s, s.round + 1);
-  for (const t of s.tanks.values()) stepTank(s, t, dt);
+  for (const t of s.tanks.values()) {
+    stepTank(s, t, dt);
+    if (t.echo && s.time >= t.echo.at) {
+      if (t.alive && s.phase === 'play') launch(s, t, t.echo.weapon, t.echo.power);
+      t.echo = null;
+    }
+  }
   stepShells(s, dt);
   stepMines(s);
   stepBeams(s);
@@ -369,6 +432,7 @@ function startRound(s: OrugaState, n: number): void {
   placeTanks(s);
   for (const t of s.tanks.values()) {
     Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, aimVel: 0, weapon: 'canon', ammo: 0 });
+    Object.assign(t, { power: null, shieldUntil: 0, anchorUntil: 0, double: false, echo: null });
   }
   s.events.push({ type: 'round', n });
 }
@@ -589,8 +653,10 @@ function stepCrates(s: OrugaState, dt: number): void {
     s.nextCrateAt = s.time + CRATE.every + random(s) * CRATE.jitter;
     if (s.crates.length < CRATE.max) {
       const x = 60 + random(s) * (s.plane.w - 120);
-      const weapon = CRATE_WEAPONS[Math.floor(random(s) * CRATE_WEAPONS.length)]!;
-      s.crates.push({ id: ++s.seq, x, y: -30, landed: false, weapon });
+      const crate: Crate = { id: ++s.seq, x, y: -30, landed: false };
+      if (random(s) < CRATE.powerShare) crate.power = POWERS[Math.floor(random(s) * POWERS.length)]!;
+      else crate.weapon = CRATE_WEAPONS[Math.floor(random(s) * CRATE_WEAPONS.length)]!;
+      s.crates.push(crate);
       s.events.push({ type: 'crate', x });
     }
   }
@@ -605,9 +671,14 @@ function stepCrates(s: OrugaState, dt: number): void {
     } else c.y = supportY(s, c.x, c.y - 2);
     for (const t of s.tanks.values()) {
       if (!t.alive || Math.abs(t.x - c.x) > CONFIG.half + CRATE.half || Math.abs(t.y - CONFIG.height / 2 - (c.y - CRATE.half)) > 34) continue;
-      t.weapon = c.weapon;
-      t.ammo = WEAPON[c.weapon].ammo;
-      s.events.push({ type: 'pickup', id: t.id, weapon: c.weapon });
+      if (c.weapon) {
+        t.weapon = c.weapon;
+        t.ammo = WEAPON[c.weapon].ammo;
+        s.events.push({ type: 'pickup', id: t.id, weapon: c.weapon });
+      } else if (c.power) {
+        t.power = c.power;
+        s.events.push({ type: 'pickup', id: t.id, power: c.power });
+      }
       return false;
     }
     return true;
@@ -636,6 +707,10 @@ export function explode(s: OrugaState, x: number, y: number, by: string | null, 
     const d = Math.hypot(t.x - x, t.y - CONFIG.height / 2 - y);
     if (d > reach) continue;
     const away = Math.sign(t.x - x) || 1;
+    if (s.time < t.anchorUntil) {
+      hurt(s, t, Math.max(1, Math.round(damage * (1 - d / reach))), by);
+      continue;
+    }
     t.vx += away * CONFIG.push * (1 - d / reach);
     t.vy = Math.min(t.vy, -CONFIG.push * 0.6 * (1 - d / reach));
     t.ground = false;
@@ -646,6 +721,12 @@ export function explode(s: OrugaState, x: number, y: number, by: string | null, 
 /** Daño a un tanque (nada en el comienzo protegido); si cae, suma al que lo destruyó. */
 function hurt(s: OrugaState, t: Tank, damage: number, by: string | null): void {
   if (s.time < t.safeUntil || !t.alive) return;
+  if (s.time < t.shieldUntil) {
+    // El escudo aguanta este golpe y se rompe.
+    t.shieldUntil = 0;
+    s.events.push({ type: 'shield', id: t.id });
+    return;
+  }
   t.hp -= damage;
   s.events.push({ type: 'hit', id: t.id, damage });
   if (t.hp > 0) return;

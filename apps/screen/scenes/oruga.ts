@@ -4,7 +4,7 @@
 // Estilo: el escenario pintado de TRAZO (oscuro), la tierra como una franja oscura con el borde de
 // luz, tanques en trazo vectorial del color de cada jugador, y las explosiones de TRAZO.
 
-import { cssMatrix3d, TEAM_COLOR_VAR, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaWeapon, type Quad, type TrazoPlaneView } from '@raster/shared';
+import { cssMatrix3d, TEAM_COLOR_VAR, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView } from '@raster/shared';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 
@@ -18,6 +18,8 @@ const HALF = 22;
 const HEIGHT = 18;
 const BARREL = 26;
 const MORTAR_AIM = (62 * Math.PI) / 180; // como en la lógica (ARMS.mortarAim)
+const BLUE = '#2E6BFF';
+const POWER_NAME: Record<OrugaPower, string> = { escudo: 'Escudo', salto: 'Salto', reparar: 'Reparar', doble: 'Doble', ancla: 'Ancla' };
 const WEAPON_NAME: Record<OrugaWeapon, string> = { canon: 'Cañón', racimo: 'Racimo', rebote: 'Rebote', taladro: 'Taladro', mortero: 'Mortero', mina: 'Mina', rayo: 'Rayo' };
 
 /** Un lugar por ronda, en orden (el fondo de TRAZO). */
@@ -192,7 +194,14 @@ export class OrugaScene {
       this.shakeAmp = Math.min(6, this.shakeAmp + 3);
     } else if (e.type === 'pickup') {
       const t = frame.tanks.find((k) => k.id === e.id);
-      if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: WEAPON_NAME[e.weapon].toUpperCase(), color: this.colors.get(e.id) ?? WHITE, born: now });
+      const text = e.weapon ? WEAPON_NAME[e.weapon] : e.power ? POWER_NAME[e.power] : '';
+      if (t && text) this.floaters.push({ x: t.x, y: t.y - 52, text: text.toUpperCase(), color: this.colors.get(e.id) ?? WHITE, born: now });
+    } else if (e.type === 'power') {
+      const t = frame.tanks.find((k) => k.id === e.id);
+      if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: `¡${POWER_NAME[e.power].toUpperCase()}!`, color: BLUE, born: now });
+    } else if (e.type === 'shield') {
+      const t = frame.tanks.find((k) => k.id === e.id);
+      if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: 'ESCUDO ROTO', color: WHITE, born: now });
     } else if (e.type === 'drill' || e.type === 'bounce' || e.type === 'split') {
       this.puffs.push(...muzzlePuffs(0, e.x, e.y, 0, -1, e.type !== 'split', now, this.fxRand));
     } else if (e.type === 'round') {
@@ -385,6 +394,31 @@ export class OrugaScene {
     ctx.stroke();
     ctx.restore();
 
+    // Escudo: una burbuja que respira; ancla: dos garras clavadas en la tierra.
+    if (k.shield) {
+      const pulse = 1 + 0.04 * Math.sin(performance.now() / 180);
+      ctx.strokeStyle = WHITE;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 14, 38 * pulse, 32 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = BLUE;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (k.anchor) {
+      ctx.strokeStyle = BLUE;
+      ctx.lineWidth = 3;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x + side * (HALF - 4), y - 2);
+        ctx.lineTo(x + side * (HALF + 2), y + 9);
+        ctx.lineTo(x + side * (HALF - 6), y + 9);
+        ctx.stroke();
+      }
+    }
     // Cañón: recto desde la torreta (la lógica no lo inclina con la loma).
     const px = x;
     const py = y - HEIGHT;
@@ -449,10 +483,17 @@ export class OrugaScene {
     const lx = Math.max(60, Math.min((this.def?.w ?? 1e4) - 60, x));
     ctx.fillText(k.name, lx, y - 58);
     // El arma de caja que tiene, con los disparos que le quedan.
+    ctx.font = '600 14px "IBM Plex Mono", monospace';
+    let ly = y + 32;
     if (k.weapon !== 'canon') {
-      ctx.font = '600 14px "IBM Plex Mono", monospace';
       ctx.fillStyle = AMBER;
-      ctx.fillText(`${WEAPON_NAME[k.weapon].toUpperCase()} ×${k.ammo}`, lx, y + 32);
+      ctx.fillText(`${WEAPON_NAME[k.weapon].toUpperCase()} ×${k.ammo}`, lx, ly);
+      ly += 17;
+    }
+    // El poder guardado (se usa con B), o el doble que está esperando el próximo disparo.
+    if (k.perk || k.double) {
+      ctx.fillStyle = BLUE;
+      ctx.fillText(k.perk ? `B: ${POWER_NAME[k.perk].toUpperCase()}` : 'DOBLE LISTO', lx, ly);
     }
   }
 
@@ -542,8 +583,10 @@ export class OrugaScene {
       ctx.fill();
       ctx.stroke();
     }
+    // Ámbar si trae un arma, azul si trae un poder.
+    const tone = c.power ? BLUE : AMBER;
     ctx.fillStyle = '#141416';
-    ctx.strokeStyle = AMBER;
+    ctx.strokeStyle = tone;
     ctx.lineWidth = 2.5;
     ctx.fillRect(-S, -S * 2, S * 2, S * 2);
     ctx.strokeRect(-S, -S * 2, S * 2, S * 2);
@@ -559,8 +602,9 @@ export class OrugaScene {
     if (c.landed) {
       ctx.font = '600 14px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = AMBER;
-      ctx.fillText(WEAPON_NAME[c.weapon].toUpperCase(), c.x, c.y - S * 2 - 8);
+      ctx.fillStyle = tone;
+      const name = c.weapon ? WEAPON_NAME[c.weapon] : c.power ? POWER_NAME[c.power] : '';
+      ctx.fillText(name.toUpperCase(), c.x, c.y - S * 2 - 8);
     }
   }
 

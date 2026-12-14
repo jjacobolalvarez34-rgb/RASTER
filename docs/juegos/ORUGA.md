@@ -151,7 +151,7 @@ Rondas, como TRAZO todos contra todos (D-071):
 4. Armas y cajas, de a una, cada una con su prueba. **Hecho 2026-12-14:** las 6 armas de caja y las cajas, cada una con su prueba.
    - Por ahora todas las cajas traen un arma; las de poder vienen con los poderes (paso 5).
    - Los números están en `WEAPON`, `ARMS` y `CRATE` de `packages/games/oruga/logic.ts`.
-5. Poderes.
+5. Poderes. **Hecho 2026-12-14:** los 5, en una de cada tres cajas. B usa el poder; sin poder, B salta. El dueño pidió sacar el salto ("un tanque no salta") y apuntar aparte: ver PENDIENTES.
 6. Muerte súbita, bots, sonidos, carteles y panel del operador.
 7. Catálogo: ORUGA como tercer juego, después de Estela y TRAZO.
 

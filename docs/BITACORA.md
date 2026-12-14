@@ -3559,3 +3559,42 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Al jugar ORUGA, juntar cajas y probar las armas. Decir cuáles se sienten bien y cuáles no; los números son un primer tanteo.
 **Qué sigue:**
 - **ORUGA, paso 5:** los 5 poderes (escudo, salto, reparar, doble, ancla), que van en una de cada tres cajas, y el botón B.
+
+## 2026-12-14 — ORUGA, paso 5: los 5 poderes (B)
+**Etapa:** pedidos al vuelo (#17, ORUGA), en modo nocturno de corrido
+**Qué se hizo:**
+- **Lógica:**
+  - una de cada tres cajas trae un poder en vez de un arma; se guarda uno a la vez y B lo usa (sin poder, B salta como antes);
+  - los números están en `POWER`.
+  - **Escudo:** aguanta un golpe, también el del rayo, y se rompe; dura 8 s.
+  - **Salto:** alto, 820.
+  - **Reparar:** +35 sin pasar de 100.
+  - **Doble:** el próximo disparo sale otra vez a los 0,22 s y gasta un solo disparo del arma. El disparo se separó en `fire` y `launch`.
+  - **Ancla:** 6 s en que las explosiones dañan pero no empujan.
+  - Las rondas nuevas limpian los poderes.
+- **Protocolo:**
+  - `OrugaPower`; `pickup` lleva el arma o el poder; eventos nuevos `power` y `shield`.
+  - En el tanque: `perk` (el poder guardado; `power` ya era la barra de carga), `shield`, `anchor` y `double`. Las cajas llevan `weapon` o `power`.
+- **Celular:** B dice "Poder" si hay uno guardado (si no, "Saltar"). El estado se manda de nuevo al juntar o usar uno.
+- **Pantalla:**
+  - las cajas de poder son azules y las de arma ámbar;
+  - burbuja del escudo, garras del ancla, "B: PODER" o "DOBLE LISTO" debajo del tanque;
+  - textos flotantes al juntar, al usar y al romperse el escudo.
+**Qué se probó y cómo salió:**
+- **8 pruebas nuevas:**
+  - una de cada tres cajas trae poder;
+  - juntar y usar sin saltar;
+  - el escudo aguanta uno y se rompe, y se acaba solo;
+  - el salto, mucho más alto que el saltito;
+  - reparar con tope;
+  - doble: 2 disparos y 1 bala gastada;
+  - ancla: daño sin empuje.
+- **La ayuda `watch` de las pruebas contaba dos veces los eventos del comienzo:** corregida; no cambió ningún resultado anterior.
+- `pnpm test`: 527 en verde. Lint: limpio. E2E de ORUGA: pasa.
+- **Captura con un ajuste temporal** (`ZZ-CAPTURA`, ya quitado): se ven la burbuja, el ancla, "RACIMO ×3" y "B: DOBLE".
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:** el dueño ya está probando ORUGA en `raster-8p2.pages.dev/jugar/`, así que el fork está sincronizado.
+**Qué sigue** (pedidos al vuelo del dueño, en este orden; detalle en PENDIENTES):
+1. **Landing:** la portada, donde los textos y los botones se montan al hacer scroll.
+2. **Landing:** el contacto de "Enciende tu pared" por WhatsApp (falta el número) y la línea dicha más general.
+3. **ORUGA:** apuntar aparte (stick derecho, mouse o teclas propias), sin el resorte, y sin salto (B: poder o cambiar de arma; "salto" pasa a "turbo").
