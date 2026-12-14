@@ -3666,3 +3666,27 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue:**
 - **TRAZO:** balas más realistas y un aviso de 2 s antes de los obstáculos.
 - **Después:** que las armas rompan algo del entorno.
+
+## 2026-12-14 — TRAZO: aviso de 2 s y balas más reales; arreglo del error de Comunidad
+**Etapa:** pedidos al vuelo del dueño
+**Qué se hizo:**
+- **TRAZO, aviso de 2 s:** el escombro, el tronco y el fuego avisan 2 s antes (antes 1 a 1,1 s; `OBSTACLE.*.warn` en `packages/games/trazo/logic.ts`).
+  - Señal nueva en `trazo-world.ts` (`drawHazard`): triángulo ámbar con "!" que late lento (sin destellos, D-054) y una barrita debajo que se vacía con lo que falta.
+  - Va donde cae el escombro, por donde entra el tronco y encima de la rejilla del fuego. Siguen la sombra, las flechas y la rejilla de antes.
+- **TRAZO, balas más reales** (`drawShot` en `trazo-fx.ts`): la bala es una vaina de latón con punta de plomo, con una trazadora fina ámbar que se apaga hacia atrás y un hilo del color de quien disparó. El perdigón es una bolita de plomo.
+  - Al pegar en un muro, el piso o alguien: 5 chispitas ámbar que rebotan hacia atrás y un poco de polvo (`bulletImpacts` en `trazo.ts`; solo dibujo, mira qué balas desaparecieron entre fotos).
+  - Las vainas que salen volando al disparar ya existían.
+- **Error de Comunidad en el instalador 0.5.1** ("infinite recursion detected in policy for relation community_items"): la regla "publicar con Pro" contaba las publicaciones en revisión consultando la misma tabla, y Postgres no deja que una regla de una tabla se consulte a sí misma.
+  - Arreglo: `supabase/migrations/20261214_comunidad_arreglo.sql`, con una función aparte `comunidad_en_revision()` (security definer, como `es_moderador`).
+  - **Aplicada en la base** por conexión directa (como las anteriores; nada se imprimió de credenciales). Las reglas de lugares y resultados no se consultan a sí mismas.
+- **Pedidos al vuelo anotados en PENDIENTES:** lo que vio el dueño en el instalador 0.5.1 (no suena la intro, los botones del Inicio se salen del margen, Comunidad también en la landing y mejor diseño en la app) y una prueba de todo el recorrido solo con mando.
+**Qué se probó y cómo salió:**
+- Prueba de la lógica del escombro ajustada al aviso nuevo (usa `OBSTACLE.escombro.warn`). `pnpm test`: 532 en verde. Tipos y lint: limpios.
+- E2E de TRAZO (3): pasan.
+- Captura de una página temporal con los tres avisos y las balas (`.tmp/ed-shots/world-fx.png`): se leen bien; las balas se engrosaron después de verlas.
+- **Comunidad:** dentro de una transacción que se deshizo, se publicó una prueba como la cuenta del dueño: entra sin el error y no quedó nada guardado.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- **Volver a probar Comunidad** en el instalador 0.5.1 (no hace falta reinstalar: el arreglo está en la nube).
+- Probar en TRAZO que el aviso de 2 s se ve bien en el proyector.
+**Qué sigue:** el Inicio de la 0.5.1 (botones que se salen, intro sin sonido), el vínculo a Comunidad en la landing y la prueba de todo el recorrido con mando.

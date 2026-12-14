@@ -214,9 +214,9 @@ export const OBSTACLE = {
   every: 5.5,
   jitter: 3,
   max: 2,
-  escombro: { warn: 1.0, r: 30 },
-  tronco: { warn: 1.0, r: 28, speed: 340 },
-  llama: { warn: 1.1, r: 26, burn: 0.9, height: 230 },
+  escombro: { warn: 2.0, r: 30 },
+  tronco: { warn: 2.0, r: 28, speed: 340 },
+  llama: { warn: 2.0, r: 26, burn: 0.9, height: 230 },
 };
 
 export interface Obstacle {

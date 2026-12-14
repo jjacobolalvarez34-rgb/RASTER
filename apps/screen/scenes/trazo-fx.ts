@@ -266,25 +266,55 @@ export function drawShot(ctx: Ctx, kind: TrazoShotKind, x: number, y: number, vx
   ctx.lineCap = 'round';
   if (kind === 'bala' || kind === 'perdigon') {
     const big = kind === 'bala';
-    // Estela del color del tirador que se desvanece hacia atrás, y la bala clara adelante.
-    const tail = big ? 64 : 26;
+    // Trazadora: una raya fina y larga que se apaga hacia atrás (aire caliente, ámbar tenue) con un
+    // hilo del color del tirador para saber de quién es.
+    const tail = big ? 90 : 34;
     const g = ctx.createLinearGradient(x - ux * tail, y - uy * tail, x, y);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, color);
+    g.addColorStop(0, 'rgba(255,176,32,0)');
+    g.addColorStop(1, 'rgba(255,176,32,0.5)');
     ctx.strokeStyle = g;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = big ? 5 : 3.5;
+    ctx.lineWidth = big ? 3.2 : 2.2;
     ctx.beginPath();
     ctx.moveTo(x - ux * tail, y - uy * tail);
+    ctx.lineTo(x - ux * 4, y - uy * 4);
+    ctx.stroke();
+    const c = ctx.createLinearGradient(x - ux * tail * 0.5, y - uy * tail * 0.5, x, y);
+    c.addColorStop(0, 'rgba(0,0,0,0)');
+    c.addColorStop(1, color);
+    ctx.strokeStyle = c;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - ux * tail * 0.5, y - uy * tail * 0.5);
     ctx.lineTo(x, y);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = WHITE;
-    ctx.lineWidth = big ? 3.5 : 3;
-    ctx.beginPath();
-    ctx.moveTo(x - ux * (big ? 16 : 5), y - uy * (big ? 16 : 5));
-    ctx.lineTo(x, y);
-    ctx.stroke();
+    // La bala: latón con la punta redonda de plomo oscuro (el perdigón es una bolita).
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.scale(1.6, 1.6);
+    if (big) {
+      ctx.fillStyle = WOOD_HI;
+      ctx.fillRect(-7, -2, 6, 4);
+      ctx.fillStyle = STEEL_HI;
+      ctx.beginPath();
+      ctx.moveTo(-1, -2);
+      ctx.quadraticCurveTo(5, -2, 5, 0);
+      ctx.quadraticCurveTo(5, 2, -1, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = DARK;
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(-7, -2, 6, 4);
+    } else {
+      ctx.fillStyle = STEEL_HI;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = DARK;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
   } else if (kind === 'cohete') {
     // Cohete de verdad: cuerpo de acero, ojiva, aletas, una banda del color del tirador y la
     // llama corta ámbar que tiembla atrás.

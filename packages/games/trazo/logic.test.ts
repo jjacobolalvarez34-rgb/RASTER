@@ -845,13 +845,13 @@ describe('TRAZO: biomas, sombras nuevas y obstáculos', () => {
     const h = s.heroes.get('h')!;
     h.x = 520; // entre repisas, a cielo abierto
     obstacle(s, 'escombro', h.x + 4);
-    run(s, 2.2);
+    run(s, OBSTACLE.escombro.warn + 1.2);
     expect(h.lives).toBe(CONFIG.lives - 1);
     const t = field(1);
     const k = t.heroes.get('h')!;
     obstacle(t, 'escombro', k.x + 120);
     const crash: TrazoEvent[] = [];
-    run(t, 2.2, () => crash.push(...t.events.filter((e) => e.type === 'crash')));
+    run(t, OBSTACLE.escombro.warn + 1.2, () => crash.push(...t.events.filter((e) => e.type === 'crash')));
     expect(k.lives).toBe(CONFIG.lives);
     expect(crash).toHaveLength(1);
     expect(t.obstacles).toHaveLength(0);
@@ -860,7 +860,7 @@ describe('TRAZO: biomas, sombras nuevas y obstáculos', () => {
     const m = u.heroes.get('h')!;
     m.x = 300;
     obstacle(u, 'escombro', m.x);
-    run(u, 2.2);
+    run(u, OBSTACLE.escombro.warn + 1.2);
     expect(m.lives).toBe(CONFIG.lives);
   });
 

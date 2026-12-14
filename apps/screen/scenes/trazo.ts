@@ -175,6 +175,8 @@ export class TrazoScene {
   private fxRand = seeded(11);
   /** Cuándo soltó humo cada cohete por última vez. */
   private rocketSmoke = new Map<number, number>();
+  /** Balas de la foto anterior: si una desaparece, pegó en algo y suelta chispas ahí. */
+  private lastBullets = new Map<number, { plane: number; x: number; y: number; vx: number; vy: number }>();
   private rings: { at: Point; color: string; born: number }[] = [];
   private banner: { text: string; sub: string; born: number } | null = null;
   private colors = new Map<string, string>();
@@ -238,6 +240,31 @@ export class TrazoScene {
     this.dying.clear();
     for (const e of frame.events) if (e.type === 'kill' || e.type === 'heroDown') this.dying.add(e.id);
     for (const e of frame.events) this.onEvent(e, frame);
+    this.bulletImpacts(frame);
+  }
+
+  /** Chispas cortas ámbar donde una bala o un perdigón dejó de existir (pegó en un muro, el piso o alguien). */
+  private bulletImpacts(frame: TrazoFrame): void {
+    const now = performance.now();
+    const seen = new Set<number>();
+    for (const a of frame.arrows) {
+      if (a.kind !== 'bala' && a.kind !== 'perdigon') continue;
+      seen.add(a.id);
+      this.lastBullets.set(a.id, { plane: a.plane, x: a.x, y: a.y, vx: a.vx, vy: a.vy });
+    }
+    for (const [id, b] of this.lastBullets) {
+      if (seen.has(id)) continue;
+      this.lastBullets.delete(id);
+      if (frame.phase === 'intro') continue;
+      // Rebota hacia atrás de por donde venía, abierto.
+      const back = Math.atan2(-b.vy, -b.vx);
+      for (let k = 0; k < 5; k++) {
+        const a = back + (Math.random() - 0.5) * 1.8;
+        const v = 180 + Math.random() * 260;
+        this.sparks.push({ plane: b.plane, x: b.x + b.vx / 120, y: b.y + b.vy / 120, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, color: '#FFB020', born: now });
+      }
+      this.puffs.push({ plane: b.plane, x: b.x + b.vx / 120, y: b.y + b.vy / 120, vx: Math.cos(back) * 30, vy: -18, r: 3, grow: 16, born: now, life: 450, alpha: 0.14, dark: true });
+    }
   }
 
   // ─── Superficies ───────────────────────────────────────────────────────────

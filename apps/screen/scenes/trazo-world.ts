@@ -15,6 +15,45 @@ export function drawObstacle(ctx: Ctx, o: TrazoObstacleView, floorY: number, t: 
   if (o.kind === 'escombro') drawDebris(ctx, o, floorY, t);
   else if (o.kind === 'tronco') drawLog(ctx, o, t);
   else drawFire(ctx, o, t);
+  if (o.warn < 1) {
+    // Señal de peligro durante todo el aviso (2 s): en el punto donde cae, por donde entra o encima
+    // de la rejilla.
+    const y = o.kind === 'escombro' ? floorY - o.r * 3.2 : o.y - 78;
+    const x = o.kind === 'tronco' ? o.x + (o.vx >= 0 ? 1 : -1) * 40 : o.x;
+    drawHazard(ctx, x, y, o.warn, t);
+  }
+}
+
+/**
+ * Triángulo ámbar con "!" que late lento (sin destellos, D-054) y una barrita debajo que se vacía:
+ * se lee de lejos qué viene y cuánto falta.
+ */
+function drawHazard(ctx: Ctx, x: number, y: number, warn: number, t: number): void {
+  const a = Math.min(1, warn * 4) * (0.7 + 0.3 * Math.sin(t * Math.PI * 2 * 1.1));
+  const s = 26;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -s);
+  ctx.lineTo(s * 1.05, s * 0.75);
+  ctx.lineTo(-s * 1.05, s * 0.75);
+  ctx.closePath();
+  ctx.fillStyle = `rgba(5,6,10,${0.75 * a})`;
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${AMBER},${a})`;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = `rgba(${AMBER},${a})`;
+  ctx.fillRect(-3, -s * 0.45, 6, s * 0.7);
+  ctx.fillRect(-3, s * 0.38, 6, 6);
+  // Lo que falta.
+  const w = s * 2;
+  ctx.fillStyle = `rgba(5,6,10,${0.6 * a})`;
+  ctx.fillRect(-w / 2, s * 0.75 + 9, w, 6);
+  ctx.fillStyle = `rgba(${AMBER},${0.85 * a})`;
+  ctx.fillRect(-w / 2, s * 0.75 + 9, w * (1 - warn), 6);
+  ctx.restore();
 }
 
 // ─── Escombro ───────────────────────────────────────────────────────────────
