@@ -41,6 +41,7 @@ import {
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
+import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -98,6 +99,8 @@ const httpServer = createServer((req, res) => {
     handleStudioHttp(req, res);
     return;
   }
+  // Convertidor de YouTube para PULSO (temporal: se quita cuando RASTER se cobre). RASTER_YOUTUBE=no lo apaga.
+  if (req.url?.startsWith('/youtube/') && handleYoutube(req, res)) return;
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
   if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;

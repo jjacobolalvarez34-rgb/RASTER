@@ -2677,3 +2677,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 5: convertidor de YouTube en PULSO (ya trae un buscador `ytQ`: revisarlo primero), y de paso lo pendiente de paridad en PULSO.
 - **Pendiente del usuario:** probar el teclado en pantalla con su mando real (cuenta y nombre de un montaje).
+
+## 2026-12-14 — Convertidor de YouTube en PULSO (temporal) y PULSO al día con la paridad
+**Etapa:** modo nocturno, punto 5 (decisión del dueño del 2026-12-13).
+**Qué se hizo:**
+- RASTER: módulo aparte `server/youtube/youtube.ts` (`/youtube/estado` y `/youtube/audio?id=`), con su prueba. Busca los formatos en un servidor público de Invidious y baja el audio de YouTube en pedazos de 1 MB (de un tirón YouTube cortaba la descarga a los 2,8 MB). Proxy `/youtube/` en Vite para desarrollo. D-056.
+- PULSO (rama `raster` de `feps345/ballmusic`, commit 6ab07dc): botón BAJAR AUDIO en "tu canción" (con porcentaje), el audio queda cargado y GUARDAR ARCHIVO lo guarda. Bloque `<youtube-descarga>` aparte con `YT_DESCARGA`. Fuera de RASTER no aparece. PULSO también escucha `raster-pause` (solo reanuda si la pausa fue de RASTER) y `raster-sound`, y trae `"controls"`.
+- Copiado a `store/juegos/pulso/` (versión 1.1.0 en `tienda.json`) y a la instalación local.
+**Qué se probó y cómo salió:**
+- En vivo: `/youtube/audio` bajó un video de prueba completo (3,4 MB, M4A). En el navegador, PULSO lo bajó, el audio se decodificó (213 s) y quedaron título y artista.
+- `pnpm test` 394 en verde (4 nuevas del convertidor: id, solo googlevideo por https, elección del formato, nombre de archivo), `pnpm lint` limpio, pruebas de PULSO 40 en verde. E2E "modos" y "pausa con Start … PULSO" pasan.
+**Problemas o cosas raras:**
+- De los 4 servidores Invidious de respaldo, hoy solo uno responde; si se caen todos, el botón avisa y se carga el audio a mano como antes.
+- Sale en M4A, no MP3: PULSO lo juega igual y así no se suma un codificador. Si el dueño quiere MP3 sí o sí, se agrega uno (lamejs, unos 150 KB).
+**Decisiones tomadas:**
+- D-056.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 6: Etapa 8 (importar modelos glTF para el mapping 3D) y Etapa 9.
+- **Pendiente del usuario:** subir el paquete nuevo de la tienda (PULSO 1.1.0) a la versión "juegos" de GitHub (`pnpm --filter ./server exec tsx store/pack.ts` y subir `dist/tienda`); es publicar, necesita su sí. Probar BAJAR AUDIO con una canción suya.

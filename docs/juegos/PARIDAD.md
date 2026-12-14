@@ -37,15 +37,15 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 | 1. Celular | ✓ | ✓ | ✓ (dos toques = dash) | ✓ | ✓ (gestos) |
 | 2. Mando | ✓ | ✓ | ✓ | ✓ (botones del celular) | ✓ (propio) |
 | 3. Teclado | ✓ (dos jugadores) | ✓ (dos jugadores) | ✓ | ✓ | ✓ |
-| 4. Pausa que detiene | ✓ | ✓ | ✓ **nuevo** | ✓ **nuevo** | ✓ la suya; ✗ no escucha `raster-pause` |
+| 4. Pausa que detiene | ✓ | ✓ | ✓ **nuevo** | ✓ **nuevo** | ✓ la suya y la de RASTER **nuevo** |
 | 5. Volver a empezar | ✓ | ✓ | ✓ **nuevo** (nivel nuevo) | ✓ **nuevo** | ✓ el suyo |
 | 6. Salir al catálogo | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 7. Sonido sí o no | ✓ | ✓ | ✓ **nuevo** (sonidos y lluvia) | — (no tiene sonidos) | ✗ no escucha `raster-sound` |
-| 8. Ayuda de controles | ✓ **nuevo** (pausa) | ✓ **nuevo** (pausa) | ✓ portada y pausa | ✓ **nuevo** (pausa) | ✓ la suya |
+| 7. Sonido sí o no | ✓ | ✓ | ✓ **nuevo** (sonidos y lluvia) | — (no tiene sonidos) | ✓ **nuevo** (escucha `raster-sound`) |
+| 8. Ayuda de controles | ✓ **nuevo** (pausa) | ✓ **nuevo** (pausa) | ✓ portada y pausa | ✓ **nuevo** (pausa) | ✓ la suya y `controls` **nuevo** |
 | 9. Resultados y otra | ✓ (podio) | ✓ | ✓ (Cumbre) | — (demo sin meta) | ✓ |
 | 10. Calma | por medir | por medir | ✓ (destello suave, uno por segundo) | ✓ | por medir |
 | 11. Resoluciones | ✓ | ✓ | ✓ (escala entera) | ✓ | ✓ |
-| 12. Sin internet | ✓ | ✓ | ✓ | ✓ | ✓ (sin el buscador de canciones) |
+| 12. Sin internet | ✓ | ✓ | ✓ | ✓ | ✓ (menos el buscador y el convertidor de YouTube, D-056) |
 | 13. Escribir con mando | — | — | — | — | ✓ **nuevo** (el teclado en pantalla entra al buscador) |
 
 ## Lo que se arregló (2026-12-14)
@@ -60,7 +60,7 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 
 ## Pendiente
 
-- **PULSO** (repositorio `feps345/ballmusic`, rama `raster`): escuchar `raster-pause` y `raster-sound`, y agregar `"controls"` a su `raster.json`. Se hace junto con el convertidor (punto 5 del modo nocturno).
+- ~~PULSO: escuchar `raster-pause` y `raster-sound`, y `"controls"`~~: hecho el 2026-12-14 (rama `raster`, commit 6ab07dc).
 - **Calma de Estela, TRAZO y PULSO**: medir con `brillo-destellos.mjs` una partida de cada uno (choques de Estela, golpes de TRAZO).
 - **Ajustar proyección** desde la pausa de un invitado: hoy solo en los juegos propios.
 - **Escribir con mando en PULSO**: probarlo con su buscador de canciones cuando se trabaje el convertidor (el teclado vigila los campos del juego, pero no se probó ahí todavía).

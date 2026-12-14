@@ -169,6 +169,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #import .yt-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;font:11px var(--mono);color:#aaa}
 #import .yt-pick[hidden]{display:none}
 #import .yt-pick a{color:#fff;word-break:break-all}
+#import .yt-pick #ytSave{font-weight:700;text-decoration:underline}
+#import .yt-pick #ytSave[hidden],#import .yt-pick #ytGet[hidden]{display:none}
 #import .yt-pick .btn{min-width:0;padding:8px 14px}
 #import .note a{color:#fff}
 #score{display:block;font:800 17px var(--sans);letter-spacing:-.02em;color:#fff;line-height:1.2;margin-top:2px}
@@ -290,7 +292,7 @@ input[type=range]{width:100%;accent-color:#fff}
     <label for="ytQ">BUSCAR EN YOUTUBE — PARA ELEGIR LA CANCIÓN</label>
     <div class="yt-row"><input type="text" id="ytQ" placeholder="Artista y canción" maxlength="80" autocomplete="off"><button class="btn" id="ytGo">BUSCAR</button></div>
     <ul id="ytList" class="yt-list" aria-label="Videos encontrados"></ul>
-    <div id="ytPick" class="yt-pick" hidden><span>ENLACE:</span><a id="ytLink" target="_blank" rel="noopener noreferrer"></a><button class="btn" id="ytOpen">ABRIR</button><button class="btn" id="ytCopy">COPIAR</button></div>
+    <div id="ytPick" class="yt-pick" hidden><span>ENLACE:</span><a id="ytLink" target="_blank" rel="noopener noreferrer"></a><button class="btn" id="ytOpen">ABRIR</button><button class="btn" id="ytCopy">COPIAR</button><button class="btn pri" id="ytGet" hidden>BAJAR AUDIO</button><a id="ytSave" hidden>GUARDAR ARCHIVO</a></div>
     <div class="note" id="ytNote">Elige el video y PULSO te da el enlace, el título, el artista y la letra. El audio lo consigues tú y lo cargas abajo: PULSO no descarga ni convierte nada.</div>
     <label>TÍTULO</label>
     <input type="text" id="iTitle" placeholder="Nombre de la canción" maxlength="40">
@@ -1759,12 +1761,36 @@ function pickYt(v,btn){ytPicked=v;for(const x of $('ytList').querySelectorAll('b
   const link=ytLink(v.id),a=$('ytLink');a.href=link;a.textContent=link;$('ytPick').hidden=false;
   const s=songFromVideo(v);$('iTitle').value=s.title.slice(0,40);$('iArtist').value=s.artist.slice(0,60);
   if(!impFile&&v.seconds)impDuration=v.seconds;lyricHits=[];$('iLyrics').value='';findLyrics(true);
-  $('ytNote').textContent='Listo: abre el enlace, consigue el audio por tu cuenta y cárgalo abajo en AUDIO. El título, el artista y la letra ya quedaron.'}
+  $('ytNote').textContent=ytCanGet?'Toca BAJAR AUDIO para jugarla. El título, el artista y la letra ya quedaron.':'Listo: abre el enlace, consigue el audio por tu cuenta y cárgalo abajo en AUDIO. El título, el artista y la letra ya quedaron.';ytShowGet()}
 function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();try{document.execCommand('copy')}finally{ta.remove()}return Promise.resolve()}
 $('ytGo').onclick=runYtSearch;
 $('ytQ').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();runYtSearch()}});
 $('ytOpen').onclick=()=>{if(ytPicked)window.open(ytLink(ytPicked.id),'_blank','noopener')};
 $('ytCopy').onclick=()=>{if(!ytPicked)return;copyText(ytLink(ytPicked.id)).then(()=>toast('ENLACE COPIADO'),()=>toast('NO SE PUDO COPIAR · SELECCIONA EL ENLACE'))};
+
+// <youtube-descarga>
+// Convertidor (decisión del dueño de RASTER, 2026-12-13): baja el audio del video elegido para
+// jugarlo. Solo existe dentro de RASTER: lo hace el servidor de RASTER (/youtube/audio), porque el
+// navegador no puede bajar de YouTube directo. TEMPORAL: se quita cuando RASTER se cobre (catálogo
+// propio). Apagarlo: YT_DESCARGA=false aquí, o RASTER_YOUTUBE=no en RASTER. Quitarlo: borrar este
+// bloque y el botón ytGet/ytSave del panel.
+const YT_DESCARGA=true;
+let ytCanGet=false;
+if(YT_DESCARGA)fetch('/youtube/estado',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ytCanGet=!!(j&&j.on);if(ytCanGet)$('ytNote').textContent='Elige el video y PULSO baja el audio, el título, el artista y la letra.'}).catch(()=>{});
+const ytShowGet=()=>{$('ytGet').hidden=!ytCanGet;$('ytGet').disabled=false;$('ytSave').hidden=true};
+async function ytGetAudio(){if(!ytPicked||!ytCanGet)return;const v=ytPicked,btn=$('ytGet'),note=$('ytNote');btn.disabled=true;note.textContent='Bajando el audio…';
+  try{const r=await fetch('/youtube/audio?id='+encodeURIComponent(v.id),{cache:'no-store'});
+    if(!r.ok){let msg='No se pudo bajar el audio.';try{msg=(await r.json()).error||msg}catch(e){}throw new Error(msg)}
+    const total=+r.headers.get('content-length')||0,type=r.headers.get('content-type')||'audio/mp4',parts=[];let got=0;const rd=r.body.getReader();
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;note.textContent='Bajando el audio… '+(total?Math.round(got/total*100)+' %':Math.round(got/1048576*10)/10+' MB')}
+    if(total&&got<total)throw new Error('La descarga se cortó. Prueba otra vez.');
+    const s=songFromVideo(v),name=((s.artist?s.artist+' - ':'')+s.title).replace(/[\\/:*?"<>|]/g,'').slice(0,80)||'cancion',ext=type.includes('webm')?'.webm':'.m4a';
+    const file=new File(parts,name+ext,{type});useAudioFile(file);
+    const a=$('ytSave');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(file);a.download=file.name;a.hidden=false;
+    note.textContent='Listo: el audio quedó cargado ('+Math.round(file.size/1048576*10)/10+' MB). Revisa la letra y toca GUARDAR Y JUGAR.'}
+  catch(e){note.textContent=(e&&e.message)||'No se pudo bajar el audio.';btn.disabled=false}}
+$('ytGet').onclick=ytGetAudio;
+// </youtube-descarga>
 
 let impFile=null;
 $('iAudioBtn').onclick=()=>$('iAudio').click();$('iLrcBtn').onclick=()=>$('iLrc').click();
@@ -1785,9 +1811,11 @@ async function findLyrics(auto){const title=$('iTitle').value.trim(),artist=$('i
 function useLyric(i){const r=lyricHits[i];if(!r)return;lyricI=i;$('iLyrics').value=r.syncedLyrics||r.plainLyrics;
   $('iLrcName').textContent=(r.syncedLyrics?'sincronizada':'sin tiempos')+' · '+r.trackName+' — '+r.artistName+(lyricHits.length>1?' · ('+(i+1)+'/'+lyricHits.length+', toca BUSCAR para otra)':'');$('iErr').textContent=''}
 $('iFind').onclick=()=>{if(lyricHits.length>1&&$('iLyrics').value===(lyricHits[lyricI].syncedLyrics||lyricHits[lyricI].plainLyrics))useLyric((lyricI+1)%lyricHits.length);else findLyrics(false)};
-$('iAudio').onchange=e=>{impFile=e.target.files[0]||null;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';impDuration=0;lyricHits=[];
+$('iAudio').onchange=e=>useAudioFile(e.target.files[0]||null);
+/** Usa un archivo de audio para "tu canción" (elegido a mano o bajado con el convertidor). */
+function useAudioFile(file){impFile=file;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';impDuration=0;lyricHits=[];
   if(impFile){const g=guessFromFile(impFile.name);if(!$('iTitle').value)$('iTitle').value=g.title.slice(0,40);if(!$('iArtist').value&&g.artist)$('iArtist').value=g.artist.slice(0,60);
-    const url=URL.createObjectURL(impFile),probe=new Audio();probe.preload='metadata';probe.onloadedmetadata=()=>{impDuration=isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.onerror=()=>{URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.src=url}};
+    const url=URL.createObjectURL(impFile),probe=new Audio();probe.preload='metadata';probe.onloadedmetadata=()=>{impDuration=isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.onerror=()=>{URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.src=url}}
 $('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;$('iLyrics').value=await f.text();const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
 $('iCancel').onclick=()=>$('import').classList.remove('on');
 $('iPlay').onclick=async()=>{
@@ -1810,6 +1838,10 @@ $('deathAgain').onclick=()=>{stopAudio();$('death').classList.remove('on');infin
 $('rNext').onclick=()=>{const i=SONGS.findIndex(d=>d.id===curSong.id);const nx=SONGS[(i+1)%SONGS.length];startGame(prepareSynth(nx))};
 $('bPause').onclick=()=>mode==='paused'?resume():pause();
 function mute(){muted=!muted;$('bMute').textContent=muted?'×':'♪';if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
+// RASTER (paridad de juegos): su menú de pausa detiene PULSO, y su sonido sí/no manda aquí también.
+let rasterPaused=false;
+addEventListener('raster-pause',e=>{const p=!!(e.detail&&e.detail.paused);if(p){if(mode==='play'){pause();rasterPaused=true}}else if(rasterPaused){rasterPaused=false;resume()}});
+addEventListener('raster-sound',e=>{const m=!!(e.detail&&e.detail.muted);if(m!==muted)mute()});
 $('bMute').onclick=mute;
 function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}}
 $('bFull').onclick=toggleFull;

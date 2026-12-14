@@ -62,6 +62,8 @@ Botones (en `raster.json` de esa rama):
 
 Mando (2026-12-04, `"padEvents": true`): PULSO usa su propia lógica de mando con los botones que le pasa RASTER.
 
+**Convertidor de YouTube (2026-12-14, D-056, temporal):** dentro de RASTER, en "tu canción", BAJAR AUDIO baja el audio del video elegido por el servidor de RASTER (`/youtube/audio`) y lo deja cargado para jugar; GUARDAR ARCHIVO lo guarda. Se apaga con `RASTER_YOUTUBE=no`. Se quita cuando RASTER se cobre. PULSO también escucha la pausa y el sonido de RASTER y trae `"controls"` (versión 1.1.0 de la tienda: hay que volver a subir el paquete de la tienda para que les llegue a los equipos instalados).
+
 | Mando | Menú | Jugando |
 |---|---|---|
 | A o RT | elegir | saltar (mantener = más alto) |
