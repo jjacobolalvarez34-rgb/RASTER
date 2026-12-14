@@ -3338,7 +3338,7 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - la ronda siguiente reinicia y cambia el lugar;
   - empate por granada, y partida ganada a las 3;
   - las armas caen del cielo.
-- `pnpm test`: en verde (ver el número en el commit). `pnpm lint`: limpio.
+- `pnpm test`: 490 en verde. `pnpm lint`: limpio.
 - **E2E:**
   - TRAZO: 3 en verde, con la nueva "todos contra todos" (dos mitades del teclado, se elige el modo, ronda 1 sin sombras);
   - "¿Quién juega?", teclado y mandos: 7 en verde.
