@@ -2488,3 +2488,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Cuando el dueño dé el visto bueno: pantallas que quepan en cualquier tamaño, entrar sin QR, y lo de RISCO (pausa, que se sienta vivo). Las dos primeras son de producto mínimo: van antes.
+
+## 2026-12-13 — Revisión del encargo "mapping sencillo + calma visual"
+**Etapa:** 9 construida (prueba de cierre pendiente del dueño); se revisa el siguiente encargo.
+**Qué se hizo:**
+- El dueño volvió tras unos días y pidió un resumen: qué falta en el plan general (pruebas de cierre de las etapas 2 a 9, RISCO R1-R7, glTF, escaneo con IA, modo online, modo liviano).
+- El dueño dejó `docs/PROMPT-MAPEO-Y-VISUAL.md` (encargo: Parte 1, editor de mapping por capas desde el celular; Parte 2, "calma visual"). Se revisó contra lo que existe, sin cambiar código:
+  - Parte 1: esquinas, caras, recortes, malla opcional, montajes, deshacer y cuadrícula ya existen, pero se trazan en la pantalla con mouse y teclas; en el celular solo se mueven las 4 esquinas de la pared y se elige el montaje. Lo nuevo es el editor completo en el celular (formas, zoom, imán, modo fino, "Curvar", JSON).
+  - Parte 2 choca con la regla "fondo negro siempre" de DISENO.md (y `--raster-black` en tokens) y con el fondo de muro LED que al dueño le encantó.
+  - El encargo dice que los juegos (Estela, etapas 0 y 1) son de Rubén: anotado en la memoria; no está claro si RISCO, TRAZO y PULSO también.
+- Se le propuso al dueño: Parte 1 en la rama `mapping-sencillo`; en la Parte 2 sumar el arreglo de la pantalla cortada; casi negro solo fuera de los juegos, con token nuevo y decisión anotada; muro LED más calmado en vez de quitarlo; no tocar juegos.
+**Qué se probó y cómo salió:**
+- Nada: no hubo cambios de código.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna: esperando la respuesta del dueño a la propuesta.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Según lo que responda el dueño, empezar la Parte 1 en la rama `mapping-sencillo`.
