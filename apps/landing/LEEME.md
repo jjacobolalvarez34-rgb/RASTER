@@ -6,7 +6,8 @@ Sitio estático: se compila y la carpeta resultante se sube tal cual a cualquier
 
 1. Copia `.env.example` como `.env` en esta carpeta y llena:
    - `VITE_SITE_URL`: la dirección del sitio cuando exista el dominio (por ejemplo `https://raster.mamutherd.com`). Se usa en los metadatos para compartir. Si queda vacía, no se inventa.
-   - `VITE_CONTACT_URL`: a dónde lleva "Quiero una demo": `mailto:correo@...`, `https://wa.me/57...` o un formulario. Si queda vacía, el botón final dice "Muy pronto".
+   - `VITE_WHATSAPP`: el número de WhatsApp con código de país, solo dígitos. El botón "Escríbenos" del final abre el chat con un mensaje ya escrito.
+   - `VITE_CONTACT_URL`: si no hay WhatsApp, a dónde lleva "Escríbenos": `mailto:correo@...` o un formulario. Sin ninguna de las dos, el botón dice "Muy pronto".
 2. Para que la página de descargas tenga los archivos, compila antes los instaladores:
    - Windows: `dist/desktop/` (ver `apps/desktop`).
    - Android: `dist/android/` (ver `apps/android/LEEME.md`).
@@ -20,7 +21,7 @@ Los instaladores pesan entre 17 y 122 MB. Si el hosting limita el tamaño, súbe
 - Framework preset: `None`.
 - Build command: `npx -y pnpm@10 install --no-frozen-lockfile && npx -y pnpm@10 --filter @raster/landing build`
 - Build output directory: `dist/landing`. Root directory: vacío (la raíz del repositorio).
-- Variables: `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1` (la instalación la hace el comando de arriba), `VITE_SITE_URL` y `VITE_CONTACT_URL` (ver arriba).
+- Variables: `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1` (la instalación la hace el comando de arriba), `VITE_SITE_URL`, `VITE_WHATSAPP` y `VITE_CONTACT_URL` (ver arriba).
 - Los instaladores no están en git y Cloudflare no acepta archivos de más de 25 MB: la página de descargas dice "Muy pronto" hasta que se suban a otro lado (por ejemplo, las versiones de GitHub).
 
 ## Ver mientras se trabaja

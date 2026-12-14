@@ -80,6 +80,8 @@ export function startMotion(): void {
     [document.querySelector('.hero-title'), 0.2, 0.0002],
     [document.querySelector('.hero-lead'), 0.3, 0],
     [document.querySelector('.hero-actions'), 0.38, 0],
+    // La nota va con los botones (mismo ritmo): si se quedara quieta, los botones se le montarían encima.
+    [document.querySelector('.hero-note'), 0.38, 0],
   ];
   const marquees = [...document.querySelectorAll<HTMLElement>('.marquee-track')].map((track, i) => {
     // Se duplica el contenido para que la cinta no tenga fin.

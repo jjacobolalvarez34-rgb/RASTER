@@ -49,8 +49,11 @@ if (!('IntersectionObserver' in window)) {
   sections.forEach((s) => io.observe(s));
 }
 
-// ─── Contacto: "Quiero una demo" lleva a VITE_CONTACT_URL; sin ella, "Muy pronto" ───
-const contact = (import.meta.env.VITE_CONTACT_URL ?? '').trim();
+// ─── Contacto: "Escríbenos" abre WhatsApp (VITE_WHATSAPP, solo el número) o lleva a VITE_CONTACT_URL; sin ninguna, "Muy pronto" ───
+const whatsapp = String(import.meta.env.VITE_WHATSAPP ?? '').replace(/\D/g, '');
+const contact = whatsapp
+  ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, quiero llevar RASTER a mi lugar.')}`
+  : String(import.meta.env.VITE_CONTACT_URL ?? '').trim();
 document.querySelectorAll<HTMLAnchorElement>('[data-contact]').forEach((a) => {
   if (contact) {
     a.href = contact;

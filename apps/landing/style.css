@@ -192,8 +192,10 @@ p {
 }
 
 /* ─── Portada ─── */
+/* overflow: lo que baja más lento al hacer scroll (motion.ts) no se sale encima de la cinta de abajo. */
 .hero {
   position: relative;
+  overflow: hidden;
   min-height: calc(100svh - 64px);
   display: flex;
   flex-direction: column;

@@ -4,7 +4,8 @@
 //
 // Configuración (en apps/landing/.env, ver .env.example):
 //   VITE_SITE_URL     dirección del sitio (metadatos y al compartir). Vacía: no se inventa.
-//   VITE_CONTACT_URL  a dónde lleva "Quiero una demo". Vacía: el botón dice "Muy pronto".
+//   VITE_WHATSAPP     número de WhatsApp con código de país (solo dígitos): "Escríbenos" abre el chat.
+//   VITE_CONTACT_URL  si no hay WhatsApp, a dónde lleva "Escríbenos". Sin ninguna: el botón dice "Muy pronto".
 //
 // Descargas: si existen los instaladores en dist/desktop y dist/android, se copian a
 // dist/landing/descargas/archivos/ y la página de descargas los lista con su tamaño.

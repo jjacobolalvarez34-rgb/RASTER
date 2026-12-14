@@ -3598,3 +3598,28 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 1. **Landing:** la portada, donde los textos y los botones se montan al hacer scroll.
 2. **Landing:** el contacto de "Enciende tu pared" por WhatsApp (falta el número) y la línea dicha más general.
 3. **ORUGA:** apuntar aparte (stick derecho, mouse o teclas propias), sin el resorte, y sin salto (B: poder o cambiar de arma; "salto" pasa a "turbo").
+
+## 2026-12-14 — Landing: la portada ya no se monta al bajar, y el contacto listo para WhatsApp
+**Etapa:** pedidos al vuelo del dueño (con capturas de `raster-8p2.pages.dev`)
+**Qué se hizo:**
+- **Portada que se montaba:** no era intencional.
+  - La profundidad al hacer scroll (`apps/landing/motion.ts`, `depth`) bajaba el título, el texto y los botones a distinto ritmo. Pero la nota "Gratis · Funciona sin internet…" y la cinta "LA PARED ES EL JUEGO" no se movían, así que se les montaban encima.
+  - Ahora la nota baja con los botones (mismo ritmo) y la portada recorta lo que se sale (`overflow: hidden` en `.hero`), así que nada pisa la cinta.
+- **"Enciende tu pared":**
+  - la línea ahora dice "¿Tienes un bar, un salón de eventos, una discoteca o una marca? Te llevamos RASTER montado.";
+  - el botón dice "Escríbenos".
+  - Variable nueva `VITE_WHATSAPP` (solo el número, con código de país): el botón abre el chat de WhatsApp con "Hola, quiero llevar RASTER a mi lugar.".
+  - Sin ella sigue valiendo `VITE_CONTACT_URL`, y sin ninguna, "Muy pronto".
+  - Actualizados `.env.example` y `LEEME.md`.
+- **Pedidos al vuelo anotados en PENDIENTES:**
+  - ORUGA: apuntar aparte (stick derecho, mouse, teclas propias), sin el resorte y sin salto;
+  - TRAZO: balas más reales y aviso de 2 s antes de los obstáculos;
+  - TRAZO: que las armas rompan algo del entorno.
+**Qué se probó y cómo salió:**
+- **Capturas a 1366×625** (una laptop con las barras del navegador), bajando a 0, 120, 300 y 480 px: ya no se monta nada y la cinta de abajo queda limpia.
+- Ninguna prueba dependía de esos textos.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- **Pasar el número de WhatsApp.** Después, en Cloudflare Pages > el proyecto > Settings > Variables, poner `VITE_WHATSAPP` con el número (solo dígitos, con código de país; por ejemplo 57 y el número) y volver a publicar. O decírmelo y lo dejo en el código.
+- **"Sync fork"** para que se vea el arreglo de la portada.
+**Qué sigue:** ORUGA: apuntar aparte y sin salto (detalle en PENDIENTES).
