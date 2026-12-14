@@ -2561,3 +2561,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - D-053: el mapping sigue el flujo de las apps de celular (capas, esquinas, recortes); la malla es opcional.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Parte 2 del plan (calma visual): primero el inventario de capturas y el arreglo de la pantalla cortada.
+
+## 2026-12-13 — Parte 2, paso 2 y 3: la pantalla cabe en cualquier tamaño y se entra sin QR
+**Etapa:** 3 (plan del mapping, Parte 2: calma visual).
+**Qué se hizo:**
+- Script nuevo `scripts/capturas.mjs`: saca Inicio, Catálogo, sala de espera, visuales, un arte del Estudio, el control y el panel en varios tamaños (1366×768, 1280×720, 1920×1080, 1024×768, 960×540 y el celular de pie y acostado) y avisa si algo se corta o hay scroll. Deja RASTER VISUAL como estaba.
+- Lo que el dueño vio cortado era el **Catálogo**: medía más de 1080 de alto aun en pantalla grande. Tarjetas más bajas (portada 150 px, descripción de 2 líneas), título más chico y la lista se corre sola hasta el juego elegido si un día hay más de dos filas.
+- **Entrar sin QR:** la sala dice "Sin QR, abre" con la dirección grande y blanca; el Catálogo ahora muestra la dirección y el código de sala junto al QR.
+- Pedidos nuevos del dueño anotados en `docs/PLAN-MAPEO.md`: paridad de juegos (documento y arreglos), teclado en pantalla para el mando, y el convertidor de YouTube en PULSO (decidido por el dueño: se hace ya y se quita cuando se cobre).
+**Qué se probó y cómo salió:**
+- Capturas: nada se corta en la pantalla en ningún tamaño (antes, el Catálogo en todos). `pnpm test` 388 en verde, `pnpm lint` limpio; e2e de modos, tienda, TRAZO y pausa en verde.
+**Problemas o cosas raras:**
+- La entrada del control con el celular acostado obliga a bajar (es un formulario); queda para el paso 10 (control más calmado).
+- Las capturas del "antes" están en `.tmp/capturas-antes/` (todavía no copiadas a `docs/diseno/antes-despues/`).
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Las instrucciones del dueño para el trabajo nocturno. Si no llegan: copiar las capturas del antes y seguir con la Parte 2 desde el paso 4 (fondo casi negro fuera de los juegos).

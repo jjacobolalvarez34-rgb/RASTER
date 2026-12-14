@@ -98,6 +98,12 @@ Cada paso es un commit.
 
 ---
 
+## Pedidos nuevos del dueño (2026-12-13)
+
+1. **Paridad de juegos.** Un documento (`docs/juegos/PARIDAD.md`) con lo que todo juego de la plataforma debe tener y, juego por juego (Estela, TRAZO, PULSO, RISCO, Salto), qué le falta: soporte de mando, botón de pausa, salir al catálogo, sonido sí o no, controles en el celular, ayuda de controles, etc. Y arreglarlo de una vez en los juegos que ya están.
+2. **Teclado en pantalla para el mando.** Con mando no se puede escribir (nombres, códigos, búsquedas). Un teclado en pantalla que se maneja con la cruz y A/B, para cualquier campo de texto de RASTER y de los juegos.
+3. **Convertidor de YouTube en PULSO.** El dueño decidió hacerlo ya: buscar la canción en YouTube y bajar el MP3 dentro de PULSO. Mientras RASTER no se cobre está bien; **cuando se empiece a cobrar, se quita** y se usa un catálogo de música propio. Por eso va aparte y fácil de apagar (una sola opción que lo quita entero). PULSO vive en la rama `raster` de `feps345/ballmusic`.
+
 ## Después: lo que falta de la Etapa 8
 
 - **Importar modelos 3D de Blender (glTF)** para el mapping 3D: subir el modelo y usarlo en lugar de la caja medida a mano. Necesita revisar peso y licencia del lector, o escribir uno propio.
