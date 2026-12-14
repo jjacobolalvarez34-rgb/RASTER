@@ -2578,3 +2578,19 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Las instrucciones del dueño para el trabajo nocturno. Si no llegan: copiar las capturas del antes y seguir con la Parte 2 desde el paso 4 (fondo casi negro fuera de los juegos).
+
+## 2026-12-13 — Modo nocturno: alarmas, salud del PC e instrucciones
+**Etapa:** 3 (Parte 2 del plan) y trabajo de noche.
+**Qué se hizo:**
+- El dueño deja a Claude trabajando de corrido toda la noche. Sus instrucciones quedaron en `docs/MODO-NOCTURNO.md` (reglas, orden del trabajo, qué hacer en cada alarma).
+- Alarmas guardadas en `.claude/scheduled_tasks.json` (sobreviven a reinicios): 1:01, 1:06 y 1:11, y lo mismo cada 5 horas (6, 11, 16, 21 y 2 del día siguiente), más un latido cada 30 minutos.
+- Script nuevo `scripts/salud-pc.mjs`: procesador, memoria, disco D y cuántos Chrome y Node hay abiertos, con ALERTA si algo está en peligro.
+- Se comprobó que un `curl` a un sitio externo ya no pide permiso (el aviso de red no está activo), así que no habrá interrupciones.
+**Qué se probó y cómo salió:**
+- `salud-pc.mjs`: la primera vez dio ALERTA (procesador 92 %, 77 Chrome abiertos, eran del dueño); él cerró Chrome y quedó en 34 % con 5,7 GB libres.
+**Problemas o cosas raras:**
+- La sesión de Claude Code se reinició en medio y el servidor de desarrollo quedó apagado; se prende cuando haga falta.
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- La lista de `docs/MODO-NOCTURNO.md`, empezando por la Parte 2 del plan (capturas del antes y fondo casi negro fuera de los juegos).
