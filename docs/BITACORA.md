@@ -2813,3 +2813,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Cuando termine el `.exe`: revisar `dist/desktop/RASTER-0.5.0-*`; después las APK con la firma de Mamut Herd (`set -a; . ./.env.local; set +a`, `gradlew assembleRelease --offline`, **nunca** `-Pandroid.injected.*`), revisar con apksigner y aapt2 (sin `testOnly`) y copiarlas a `dist/android/`. Actualizar `docs/PENDIENTES.md` con la 0.5.0. **No publicar:** la release de GitHub necesita el sí del dueño.
+
+## 2026-12-14 — Versión 0.5.0 compilada (Windows y Android), sin publicar
+**Etapa:** modo nocturno, punto 8 (pedido del dueño: compilar 0.5.0 al final; publicar necesita su sí).
+**Qué se hizo:**
+- Windows: `dist/desktop/RASTER-0.5.0-instalador.exe` (115 MB) y `RASTER-0.5.0-portable.exe` (105 MB), con `electron-builder --win --publish never` (unos 10 minutos).
+- Android: `gradlew assembleRelease --offline` con la clave de Mamut Herd cargada desde `.env.local` (sin `-Pandroid.injected.*`), unos 3 minutos. Copiadas a `dist/android/RASTER-0.5.0-celular-64bits.apk`, `-proyector-32bits.apk` y `-universal.apk`.
+- `docs/PENDIENTES.md`: la 0.5.0 reemplaza a la 0.4.0 con los pasos para publicarla y lo que trae.
+**Qué se probó y cómo salió:**
+- Las cuatro APK: firmadas por "CN=Mamut Herd, OU=RASTER", versionCode 7 / versionName 0.5.0, sin `testOnly`. Su `index.html` usa la pantalla nueva (la misma del `.exe`).
+- El `.exe` trae la pantalla nueva (con el modo liviano y RISCO al día). Lo compilado ya se había probado en el puerto 3101 (entrada anterior).
+**Problemas o cosas raras:**
+- Las APK llevan también un archivo viejo de la pantalla (`main-B-fbKLdm.js`) que la carpeta de recursos de Gradle no borra; no se usa y no molesta. Se puede limpiar borrando esa carpeta generada antes de la próxima compilación.
+- Ni el `.exe` ni las APK tienen certificado de Windows (Windows puede avisar "editor desconocido"), igual que en la 0.4.0.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- El modo nocturno terminó la lista. Al volver el dueño: decirle dónde quedó todo y qué probar (abajo) y recordarle "Sync fork".
+- **Pendiente del usuario:** instalar la 0.5.0 (celular y PC) y probarla; publicarla en GitHub solo si le parece (pasos en `docs/PENDIENTES.md`); aplicar las migraciones de la nube (lugares, después resultados); probar webcam USB, un .glb de Blender y el modo liviano en el proyector Android; decidir el escaneo con IA (unos 70 a 80 MB) después de probar el escaneo actual.
