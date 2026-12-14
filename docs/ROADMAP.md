@@ -228,6 +228,7 @@ Puede adelantarse si el negocio lo pide (por ejemplo, marcas que quieren su logo
    - [hecho 2026-12-06] Paso 3: lo encontrado se ve numerado sobre la foto y en una lista; se cambia qué es o se quita, y "Agregar al montaje" lo suma a los objetos. Lo que faltó se traza en la pantalla (Calibrar), como siempre.
    - [hecho 2026-12-06] De la foto al nivel: lo agregado desde el escaneo entra al mapa del espacio y RISCO arma su subida con eso (repisas = plataformas, cuadros = cristales); una prueba recorre la cadena entera con una foto sintética y revisa que cada sala se pueda subir. Pendiente del usuario: la prueba de cierre con una pared real, cronometrada.
 4. Escaneo inteligente (SAM 2 y Depth Anything V2 Small), como función Pro (D-037).
+   - [revisado 2026-12-14] Licencias y peso (`docs/investigacion/2026-12-14-escaneo-inteligente-licencias-y-peso.md`, D-059): Depth Anything V2 Small int8 (27 MB) + MobileSAM (31 MB) + ONNX Runtime Web, todo Apache-2.0 o MIT, unos 70 a 80 MB como paquete aparte. No se suma hasta tener las fotos de paredes reales del paso 5.
 5. Medir la detección con **20 fotos de paredes reales** etiquetadas a mano.
 
 **Prueba de cierre:** en una pared que RASTER nunca vio, de la foto a un nivel de RISCO jugable en menos de 2 minutos, con a lo sumo 30 s de corrección.

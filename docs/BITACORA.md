@@ -2729,3 +2729,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno: lo que queda del punto 6 son los temas de la comunidad (D-035) de la Etapa 8; después el punto 7 (modo en línea; modo claro al final) y el punto 8 (compilar 0.5.0 sin publicar).
 - **Pendiente del usuario:** conectar una webcam USB al PC de la pantalla, apuntarla a la pared con el proyector prendido y tocar "Usar la webcam" en el panel.
+
+## 2026-12-14 — Escaneo inteligente: revisión de licencias y peso
+**Etapa:** modo nocturno, punto 6 (Etapa 9: "escaneo inteligente después de revisar licencias y peso").
+**Qué se hizo:**
+- `docs/investigacion/2026-12-14-escaneo-inteligente-licencias-y-peso.md`: tamaños y licencias de Depth Anything V2 Small (int8 27 MB, Apache-2.0), MobileSAM (fp16 31 MB, Apache-2.0), SlimSAM (más liviano, licencia sin confirmar), SAM 2.1 tiny (el doble) y ONNX Runtime Web (MIT), con fuentes.
+- D-059: queda definido cómo sería (paquete aparte de unos 70 a 80 MB que se baja una vez, corre en la pantalla), pero **no se construye todavía**. ROADMAP, paso 4 de la Etapa 9, marcado como revisado.
+**Qué se probó y cómo salió:**
+- Solo documentos; no hay código nuevo.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- D-059.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 7: lo demás del plan general (modo en línea; modo claro al final). Luego el punto 8: compilar 0.5.0 sin publicar.
+- **Pendiente del usuario:** decir si quiere el escaneo inteligente (unos 70 a 80 MB extra como paquete aparte) después de probar el escaneo clásico con su pared.
