@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
 import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
-import { AIM, aimOf, ammoOf, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, standings, tick, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
+import { AIM, aimOf, ammoOf, biomeFor, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, standings, tick, VS, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: TrazoState, seconds: number, each?: () => void) => {
@@ -910,5 +910,128 @@ describe('TRAZO: biomas, sombras nuevas y obstáculos', () => {
     expect(h.lives).toBe(CONFIG.lives - 1);
     run(s, OBSTACLE.llama.burn + 0.5);
     expect(s.obstacles).toHaveLength(0);
+  });
+});
+
+describe('TRAZO: modo VS (todos contra todos, por rondas)', () => {
+  const duel = (seed = 3): TrazoState => {
+    const s = createState(buildPlanes(null, []), [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Beto' }], seed, 'vs');
+    run(s, CONFIG.introSeconds + 0.05);
+    return s;
+  };
+  /** Pone a b justo delante de a (a mira hacia b), sin la protección del comienzo. */
+  const faceOff = (s: TrazoState, gap = 50) => {
+    const a = s.heroes.get('a')!;
+    const b = s.heroes.get('b')!;
+    Object.assign(b, { x: a.x + gap, y: a.y, plane: 0, vx: 0, vy: 0 });
+    a.face = 1;
+    a.invulnerableUntil = 0;
+    b.invulnerableUntil = 0;
+    return { a, b };
+  };
+
+  it('con uno solo no hay VS; con dos empieza la ronda 1 sin sombras, lejos uno del otro', () => {
+    expect(createState(buildPlanes(null, []), [{ id: 'a', name: 'Ana' }], 1, 'vs').mode).toBe('coop');
+    const s = duel();
+    expect(s.mode).toBe('vs');
+    expect(s.phase).toBe('wave');
+    expect(s.wave).toBe(1);
+    const [a, b] = [...s.heroes.values()];
+    expect(Math.abs(a!.x - b!.x)).toBeGreaterThan(s.planes[0]!.w * 0.6);
+    run(s, 5);
+    expect(s.foes.size).toBe(0);
+  });
+
+  it('la espada tumba al otro jugador, suma para quien pegó y la ronda la gana el último en pie', () => {
+    const s = duel();
+    const { a, b } = faceOff(s);
+    onInput(s, 'a', 'a', true);
+    const rounds: TrazoEvent[] = [];
+    run(s, 0.3, () => rounds.push(...s.events.filter((e) => e.type === 'round')));
+    expect(b.alive).toBe(false);
+    expect(a.kills).toBe(1);
+    expect(a.score).toBe(VS.killPoints);
+    expect(s.phase).toBe('rest');
+    expect(s.wins.get('a')).toBe(1);
+    expect(rounds).toHaveLength(1);
+  });
+
+  it('al empezar la ronda nadie recibe golpes un instante', () => {
+    const s = duel();
+    const { b } = faceOff(s);
+    b.invulnerableUntil = s.time + VS.safe;
+    onInput(s, 'a', 'a', true);
+    run(s, 0.3);
+    expect(b.alive).toBe(true);
+  });
+
+  it('la bala de un jugador le pega al otro y nunca al que disparó', () => {
+    const s = duel();
+    const { a, b } = faceOff(s, 400);
+    a.weapon = 'pistola';
+    a.ammo = 14;
+    for (let i = 0; i < 6 && b.alive; i++) {
+      onInput(s, 'a', 'a', true);
+      run(s, 0.05);
+      onInput(s, 'a', 'a', false);
+      run(s, 0.4, () => {
+        if (b.alive) Object.assign(b, { x: a.x + 400, y: a.y, vx: 0 });
+      });
+    }
+    expect(b.alive).toBe(false);
+    expect(a.alive).toBe(true);
+    expect(a.kills).toBe(1);
+  });
+
+  it('la ronda siguiente: todos vuelven con una vida y la espada, y cambia el lugar', () => {
+    const s = duel();
+    const { a, b } = faceOff(s);
+    a.weapon = 'escopeta';
+    onInput(s, 'a', 'a', true);
+    run(s, 0.3);
+    onInput(s, 'a', 'a', false);
+    expect(s.phase).toBe('rest');
+    run(s, VS.rest + 0.05);
+    expect(s.phase).toBe('wave');
+    expect(s.wave).toBe(2);
+    expect(b.alive).toBe(true);
+    expect(a.weapon).toBe('espada');
+    expect(biomeFor('vs', 1)).toBe('ciudad');
+    expect(biomeFor('vs', 2)).toBe('bosque');
+    expect(biomeFor('vs', 4)).toBe('ciudad');
+  });
+
+  it('si caen los dos a la vez es empate; al llegar a 3 rondas se gana la partida', () => {
+    const s = duel();
+    const { a, b } = faceOff(s);
+    // Una granada a los pies de los dos: fuego amigo para ambos.
+    a.weapon = 'granada';
+    a.ammo = 4;
+    a.face = 1;
+    s.arrows.push({ id: 99, kind: 'granada', weapon: 'granada', plane: 0, x: a.x + 25, y: a.y - 4, vx: 0, vy: 0, foe: false, owner: 'a', born: s.time - 1.2, lastPlane: -1, lastPlaneUntil: 0 });
+    run(s, 0.1);
+    expect(a.alive || b.alive).toBe(false);
+    expect(s.roundWinner).toBe('');
+    expect(s.wins.get('a')).toBe(0);
+    // Tres rondas para Ana.
+    for (let r = 0; r < 3; r++) {
+      run(s, VS.rest + 0.05);
+      const p = faceOff(s);
+      onInput(s, 'a', 'a', true);
+      run(s, 0.3);
+      onInput(s, 'a', 'a', false);
+      expect(p.b.alive).toBe(false);
+    }
+    expect(s.phase).toBe('won');
+    expect(s.winner).toBe('a');
+  });
+
+  it('las armas caen del cielo y se pueden recoger', () => {
+    const s = duel();
+    run(s, VS.firstDrop + 0.1);
+    expect(s.drops.length).toBe(1);
+    expect(s.drops[0]!.y).toBeLessThan(100);
+    run(s, 2);
+    expect(s.drops[0]!.vy).toBe(0); // ya está en el piso o en una repisa
   });
 });

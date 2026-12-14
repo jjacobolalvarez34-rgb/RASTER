@@ -3,7 +3,6 @@
 
 import {
   aimOf,
-  biomeOf,
   buildPlanes,
   TRAZO_MAPS,
   CONFIG,
@@ -11,6 +10,8 @@ import {
   FOE_SPEC,
   meta,
   OBSTACLE,
+  stageBiome,
+  VS,
   PROJ_H,
   PROJ_W,
   onInput as trazoInput,
@@ -18,6 +19,7 @@ import {
   tick as trazoTick,
   WEAPON_SPEC,
   type Input,
+  type Mode,
   type TrazoState,
 } from '@raster/games/trazo';
 import type { Action, CalibrationState, PlayerStatus, TrazoEventView, TrazoFrame } from '@raster/shared';
@@ -37,7 +39,12 @@ export const TRAZO_LABELS: Partial<Record<Action, string>> = { a: 'Atacar', b: '
 /** Empieza TRAZO con los conectados (1 a 4) sobre las superficies calibradas. null si no hay nadie. */
 let mapTurn = 0;
 
-export function startTrazo(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners' | 'faces'> & { objects?: CalibrationState['objects'] }): TrazoSession | null {
+export function startTrazo(
+  room: Room,
+  seed: number,
+  calibration: Pick<CalibrationState, 'corners' | 'faces'> & { objects?: CalibrationState['objects'] },
+  mode: Mode = 'coop',
+): TrazoSession | null {
   const players = [...room.players.values()]
     .filter((p) => p.connected)
     .sort((a, b) => a.lookIndex - b.lookIndex)
@@ -55,6 +62,7 @@ export function startTrazo(room: Room, seed: number, calibration: Pick<Calibrati
     planes,
     players.map((p) => ({ id: p.id, name: p.name })),
     seed,
+    mode,
   );
   const session: TrazoSession = { state, ids: players.map((p) => p.id), pending: [] };
   room.mode = 'trazo';
@@ -102,8 +110,10 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
     paused: room.paused,
     wave: s.wave,
     waves: CONFIG.waves,
-    // En el respiro ya se ve el lugar de la oleada que viene.
-    biome: biomeOf(s.phase === 'rest' ? s.wave + 1 : Math.max(1, s.wave)),
+    mode: s.mode,
+    ...(s.mode === 'vs' ? { vs: { target: VS.target, roundWinner: s.roundWinner, winner: s.winner, rest: VS.rest } } : {}),
+    // En el respiro ya se ve el lugar de la oleada (o ronda) que viene.
+    biome: stageBiome(s),
     proj: { w: PROJ_W, h: PROJ_H },
     planes: s.planes.map((p) => ({
       name: p.name,
@@ -143,6 +153,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
           inv: h.alive && s.time < h.invulnerableUntil,
           aim: Math.round(aimOf(s, h) * 1000) / 1000,
           ammo: h.ammo,
+          ...(s.mode === 'vs' ? { wins: s.wins.get(id) ?? 0 } : {}),
         },
       ];
     }),
@@ -196,7 +207,8 @@ export function trazoBuzzes(events: TrazoEventView[], ids: string[]): { id: stri
     if (e.type === 'kill' && ids.includes(e.by)) out.push({ id: e.by, pattern: [30] });
     else if (e.type === 'heroDown') out.push({ id: e.id, pattern: [250] });
     else if (e.type === 'life') out.push({ id: e.id, pattern: [40, 60, 40] });
-    else if (e.type === 'won') for (const id of ids) out.push({ id, pattern: [60, 80, 60] });
+    else if (e.type === 'won') for (const id of e.winner ? [e.winner] : ids) out.push({ id, pattern: [60, 80, 60] });
+    else if (e.type === 'round' && e.winner) out.push({ id: e.winner, pattern: [40, 60, 40] });
     else if (e.type === 'pickup') out.push({ id: e.id, pattern: [20, 30, 20] });
   }
   return out;
@@ -204,6 +216,7 @@ export function trazoBuzzes(events: TrazoEventView[], ids: string[]): { id: stri
 
 /** Resultado para la tabla de la noche. */
 export function trazoResults(session: TrazoSession): { id: string; points: number; won: boolean }[] {
-  const won = session.state.phase === 'won';
-  return standings(session.state).map((r) => ({ id: r.id, points: r.score, won }));
+  const s = session.state;
+  const won = s.phase === 'won';
+  return standings(s).map((r) => ({ id: r.id, points: r.score, won: won && (s.mode === 'coop' || r.id === s.winner) }));
 }

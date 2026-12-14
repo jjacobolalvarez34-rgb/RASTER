@@ -5,7 +5,7 @@
 // pisar una cara desde la pared, pasa a la superficie que hay en ese mismo punto de la imagen del
 // proyector: el punto no salta, solo cambia la perspectiva y hacia dónde cae.
 
-import type { Point, TrazoBiome, TrazoEventView, TrazoFoeKind, TrazoObstacleKind, TrazoPhase, TrazoShotKind, TrazoWeapon } from '@raster/shared';
+import type { Point, TrazoBiome, TrazoEventView, TrazoFoeKind, TrazoMode, TrazoObstacleKind, TrazoPhase, TrazoShotKind, TrazoWeapon } from '@raster/shared';
 import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane, BODY_HALF } from './geometry.ts';
 
 export type Weapon = TrazoWeapon;
@@ -23,6 +23,7 @@ export const DROP_POOL: readonly [Weapon, number][] = [
 export type FoeKind = TrazoFoeKind;
 export type Phase = TrazoPhase;
 export type Biome = TrazoBiome;
+export type Mode = TrazoMode;
 export type ObstacleKind = TrazoObstacleKind;
 /** b salta; arriba y abajo apuntan (abajo también baja de la plataforma); a ataca o dispara. */
 export type Input = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
@@ -72,6 +73,28 @@ export const CONFIG = {
   dropChance: 0.2,
   dropLife: 15,
 };
+
+/**
+ * Modo VS (pedido del dueño: "jugadores contra jugadores"), como en Stick Fight: por rondas, una
+ * vida por ronda, gana la ronda el último en pie y la partida el primero en ganar `target` rondas.
+ * No hay sombras; las armas caen del cielo. Cada ronda pasa a otro lugar (ciudad, bosque, fundición)
+ * con lo suyo que estorba.
+ */
+export const VS = {
+  target: 3,
+  /** Respiro entre rondas (se ve quién ganó). */
+  rest: 3.5,
+  /** Un arma cae del cielo cada `dropEvery` más un azar de `dropJitter`; como mucho `maxDrops` tiradas. */
+  firstDrop: 1.5,
+  dropEvery: 4.5,
+  dropJitter: 2.5,
+  maxDrops: 3,
+  /** Puntos por tumbar a otro jugador (para la tabla de la noche). */
+  killPoints: 100,
+  /** Al empezar cada ronda, nadie pega ni recibe durante este tiempo. */
+  safe: 1,
+};
+const BIOMES: readonly Biome[] = ['ciudad', 'bosque', 'fundicion'];
 
 /** Armas que disparan: qué sale, a qué velocidad, cuántos, cuánto se abre y cuánto patea. */
 export interface GunSpec {
@@ -165,6 +188,16 @@ export const FOE_SPEC: Record<FoeKind, { hp: number; speed: number; reach: numbe
 /** Bioma de cada oleada: 1–3 ciudad, 4–6 bosque, 7–10 fundición (pedido del dueño: "cosas de biomas"). */
 export function biomeOf(wave: number): Biome {
   return wave <= 3 ? 'ciudad' : wave <= 6 ? 'bosque' : 'fundicion';
+}
+
+/** Bioma de la oleada (o ronda) n según el modo: en VS cambia en cada ronda. */
+export function biomeFor(mode: Mode, n: number): Biome {
+  return mode === 'vs' ? BIOMES[(Math.max(1, n) - 1) % BIOMES.length]! : biomeOf(n);
+}
+
+/** El lugar que se ve ahora: en el respiro, ya el de la oleada o ronda que viene. */
+export function stageBiome(s: TrazoState): Biome {
+  return biomeFor(s.mode, s.phase === 'rest' ? s.wave + 1 : Math.max(1, s.wave));
 }
 
 /** Lo que estorba en cada bioma (pedido del dueño: "cosas en el mundo que estorben y haya que esquivar"). */
@@ -314,6 +347,8 @@ export interface Drop {
 export type TrazoEvent = TrazoEventView;
 
 export interface TrazoState {
+  /** coop: todos contra las sombras; vs: todos contra todos, por rondas. */
+  mode: Mode;
   planes: Plane[];
   phase: Phase;
   /** Momento en que empezó la fase. */
@@ -329,6 +364,11 @@ export interface TrazoState {
   nextSpawnAt: number;
   obstacles: Obstacle[];
   nextObstacleAt: number;
+  /** VS: rondas ganadas por cada héroe, quién ganó la última ('' = empate) y quién la partida. */
+  wins: Map<string, number>;
+  roundWinner: string | null;
+  winner: string | null;
+  nextDropAt: number;
   seq: number;
   rng: number;
   events: TrazoEvent[];
@@ -346,18 +386,20 @@ function newBody(id: string, plane: number, x: number, y: number, scale = 1): Bo
   return { id, plane, x, y, vx: 0, vy: 0, face: 1, ground: false, ledge: -1, dropUntil: 0, lastPlane: -1, lastPlaneUntil: 0, scale, wall: 0 };
 }
 
-/** Dónde aparece (o reaparece) el héroe número i: en la pared, repartidos. */
+/** Dónde aparece (o reaparece) el héroe número i: en la pared, repartidos (en VS, lejos unos de otros). */
 function heroSpot(s: TrazoState, i: number): { x: number; y: number } {
   const wall = s.planes[0]!;
-  const x = wall.w * (0.18 + 0.16 * (i % 4));
+  const x = wall.w * (s.mode === 'vs' ? [0.12, 0.88, 0.36, 0.64][i % 4]! : 0.18 + 0.16 * (i % 4));
   // Si cae en una torre, aparece parado encima.
   const tower = wall.blocks.find((k) => x >= k.x1 - BODY_HALF && x <= k.x2 + BODY_HALF);
   return { x, y: tower ? tower.top : wall.h };
 }
 
-export function createState(planes: Plane[], heroes: { id: string; name: string }[], seed = 1): TrazoState {
+export function createState(planes: Plane[], heroes: { id: string; name: string }[], seed = 1, mode: Mode = 'coop'): TrazoState {
   if (!planes.length) throw new Error('TRAZO necesita al menos una superficie');
   const s: TrazoState = {
+    // Todos contra todos necesita al menos dos.
+    mode: mode === 'vs' && heroes.length >= 2 ? 'vs' : 'coop',
     planes,
     phase: 'intro',
     phaseAt: 0,
@@ -371,6 +413,10 @@ export function createState(planes: Plane[], heroes: { id: string; name: string 
     nextSpawnAt: 0,
     obstacles: [],
     nextObstacleAt: Infinity,
+    wins: new Map(heroes.map((h) => [h.id, 0])),
+    roundWinner: null,
+    winner: null,
+    nextDropAt: Infinity,
     seq: 0,
     rng: seed | 0,
     events: [],
@@ -640,10 +686,13 @@ export function tick(s: TrazoState, dt: number): void {
     for (const h of s.heroes.values()) if (h.alive) moveBody(s, h, dt);
     return;
   }
-  if (s.phase === 'intro' && s.time - s.phaseAt >= CONFIG.introSeconds) startWave(s, 1);
-  if (s.phase === 'rest' && s.time - s.phaseAt >= CONFIG.restSeconds) startWave(s, s.wave + 1);
+  const vs = s.mode === 'vs';
+  const begin = vs ? startRound : startWave;
+  if (s.phase === 'intro' && s.time - s.phaseAt >= CONFIG.introSeconds) begin(s, 1);
+  if (s.phase === 'rest' && s.time - s.phaseAt >= (vs ? VS.rest : CONFIG.restSeconds)) begin(s, s.wave + 1);
   if (s.phase === 'wave') {
-    spawnFoes(s);
+    if (vs) skyDrop(s);
+    else spawnFoes(s);
     spawnObstacle(s);
   }
 
@@ -653,6 +702,10 @@ export function tick(s: TrazoState, dt: number): void {
   stepDrops(s, dt);
   stepObstacles(s, dt);
 
+  if (vs) {
+    endRound(s);
+    return;
+  }
   if (s.phase === 'wave' && s.queue.length === 0 && s.foes.size === 0) {
     if (s.wave >= CONFIG.waves) {
       s.phase = 'won';
@@ -701,6 +754,62 @@ export function waveFoes(n: number): FoeKind[] {
   spread('voladora', flyers, 3);
   for (let i = 0; i < brutes; i++) out.push('bruto');
   return out;
+}
+
+/** VS: empieza la ronda n. Todos vuelven a su lugar con una vida y la espada; el lugar cambia. */
+function startRound(s: TrazoState, n: number): void {
+  s.wave = n;
+  s.phase = 'wave';
+  s.phaseAt = s.time;
+  s.roundWinner = null;
+  s.arrows = [];
+  s.drops = [];
+  s.obstacles = [];
+  s.nextObstacleAt = s.time + OBSTACLE.first;
+  s.nextDropAt = s.time + VS.firstDrop;
+  [...s.heroes.values()].forEach((h, i) => {
+    const spot = heroSpot(s, i);
+    Object.assign(h, newBody(h.id, 0, spot.x, spot.y));
+    h.face = spot.x < s.planes[0]!.w / 2 ? 1 : -1;
+    h.alive = true;
+    h.lives = 1;
+    h.weapon = 'espada';
+    h.ammo = -1;
+    h.attackAt = -Infinity;
+    h.airHits = 0;
+    h.kick = 0;
+    h.invulnerableUntil = s.time + VS.safe;
+  });
+  s.events.push({ type: 'wave', n });
+}
+
+/** VS: si queda uno (o ninguno) en pie, termina la ronda; con `target` rondas, la partida. */
+function endRound(s: TrazoState): void {
+  if (s.phase !== 'wave') return;
+  const standing = [...s.heroes.values()].filter((h) => h.alive);
+  if (standing.length > 1) return;
+  const winner = standing[0]?.id ?? '';
+  s.roundWinner = winner;
+  if (winner) s.wins.set(winner, (s.wins.get(winner) ?? 0) + 1);
+  s.events.push({ type: 'round', n: s.wave, winner: winner || null });
+  s.phaseAt = s.time;
+  if (winner && (s.wins.get(winner) ?? 0) >= VS.target) {
+    s.phase = 'won';
+    s.winner = winner;
+    s.events.push({ type: 'won', winner });
+  } else {
+    s.phase = 'rest';
+    s.obstacles = [];
+  }
+}
+
+/** VS: las armas caen del cielo en un punto al azar de la pared. */
+function skyDrop(s: TrazoState): void {
+  if (s.time < s.nextDropAt) return;
+  s.nextDropAt = s.time + VS.dropEvery + random(s) * VS.dropJitter;
+  if (s.drops.length >= VS.maxDrops) return;
+  const wall = s.planes[0]!;
+  s.drops.push({ id: ++s.seq, plane: 0, x: wall.w * (0.08 + random(s) * 0.84), y: 0, vy: 0, weapon: pickDrop(random(s)), born: s.time });
 }
 
 function startWave(s: TrazoState, n: number): void {
@@ -846,6 +955,19 @@ function heroStrikes(s: TrazoState, h: Hero): void {
     hits++;
     damageFoe(s, f, spec.damage + (h.weapon === 'espada' && h.combo === 2 ? 1 : 0), h, spec.knockback, spec.stun);
   }
+  if (s.mode !== 'vs') return;
+  // VS: el golpe también tumba a los otros jugadores que estén delante.
+  for (const o of s.heroes.values()) {
+    if (o === h || !o.alive || h.hitIds.has(o.id)) continue;
+    const c = projAt(s, o, 0.5);
+    const dx = c.x - hip.x;
+    const dy = c.y - hip.y;
+    const along = (dx * fx + dy * fy) / fl;
+    const across = Math.abs(dx * fy - dy * fx) / fl;
+    if (along < -18 || along > spec.reach + 20 || across > 60) continue;
+    h.hitIds.add(o.id);
+    hurtHero(s, o, h.x, h);
+  }
 }
 
 /** `away`: hacia dónde sale despedido en la superficie del enemigo (si no, hacia donde mira el héroe). */
@@ -896,8 +1018,13 @@ function touchesHazard(s: TrazoState, b: Body): boolean {
   return s.planes[b.plane]!.hazards.some((k) => b.x + r > k.x1 && b.x - r < k.x2 && b.y > k.top && top < k.bottom);
 }
 
-function hurtHero(s: TrazoState, h: Hero, fromX: number): void {
+/** Le quita una vida. `by`: otro jugador que lo tumbó (en VS suma para él). */
+function hurtHero(s: TrazoState, h: Hero, fromX: number, by?: Hero): void {
   if (!h.alive || s.time < h.invulnerableUntil) return;
+  if (by && by !== h) {
+    by.kills++;
+    by.score += VS.killPoints;
+  }
   h.alive = false;
   h.lives--;
   h.respawnAt = s.time + CONFIG.respawn;
@@ -1120,7 +1247,7 @@ function spawnObstacle(s: TrazoState): void {
   s.nextObstacleAt = s.time + OBSTACLE.every + random(s) * OBSTACLE.jitter;
   if (s.obstacles.length >= OBSTACLE.max) return;
   const plane = s.planes[0]!;
-  const kind = OBSTACLE_OF[biomeOf(s.wave)];
+  const kind = OBSTACLE_OF[biomeFor(s.mode, s.wave)];
   const onWall = [...s.heroes.values()].filter((h) => h.alive && h.plane === 0);
   const near = onWall.length ? onWall[Math.floor(random(s) * onWall.length)]!.x : plane.w * random(s);
   const x = Math.max(40, Math.min(plane.w - 40, near + (random(s) - 0.5) * 160));
@@ -1275,6 +1402,18 @@ function stepArrows(s: TrazoState, dt: number): void {
       }
     } else {
       const owner = s.heroes.get(a.owner);
+      if (s.mode === 'vs') {
+        // VS: lo que dispara un jugador le pega a los demás (nunca al que disparó).
+        for (const h of s.heroes.values()) {
+          if (!h.alive || h.id === a.owner) continue;
+          const c = projAt(s, h, 0.5);
+          if (Math.abs(c.x - at.x) < 22 && Math.abs(c.y - at.y) < CONFIG.bodyHeight * 0.55) {
+            if (WEAPON_SPEC[a.weapon].gun!.blast > 0) return explodeOrVanish(s, a);
+            hurtHero(s, h, a.x - a.vx, owner);
+            return false;
+          }
+        }
+      }
       for (const f of s.foes.values()) {
         if (s.time < f.readyAt) continue;
         const c = projAt(s, f, 0.5);
@@ -1303,7 +1442,7 @@ function explodeOrVanish(s: TrazoState, a: Arrow): false {
   // el cohete o la granada sean suyos.
   for (const h of s.heroes.values()) {
     if (!h.alive) continue;
-    if (dist(projAt(s, h, 0.5), center) <= gun.blast * 0.85 + 18) hurtHero(s, h, x);
+    if (dist(projAt(s, h, 0.5), center) <= gun.blast * 0.85 + 18) hurtHero(s, h, x, s.heroes.get(a.owner));
   }
   const owner = s.heroes.get(a.owner);
   if (a.foe || !owner) return false;
@@ -1342,9 +1481,9 @@ function stepDrops(s: TrazoState, dt: number): void {
   });
 }
 
-/** Tabla final: héroes por puntos. */
-export function standings(s: TrazoState): { id: string; name: string; score: number; kills: number; lives: number }[] {
+/** Tabla final: héroes por puntos (en VS, primero por rondas ganadas). */
+export function standings(s: TrazoState): { id: string; name: string; score: number; kills: number; lives: number; wins: number }[] {
   return [...s.heroes.values()]
-    .map((h) => ({ id: h.id, name: h.name, score: h.score, kills: h.kills, lives: Math.max(0, h.lives) }))
-    .sort((a, b) => b.score - a.score);
+    .map((h) => ({ id: h.id, name: h.name, score: h.score, kills: h.kills, lives: Math.max(0, h.lives), wins: s.wins.get(h.id) ?? 0 }))
+    .sort((a, b) => b.wins - a.wins || b.score - a.score);
 }

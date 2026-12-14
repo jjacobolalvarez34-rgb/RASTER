@@ -187,6 +187,8 @@ export class Modes {
   private readonly store: StoreView;
   /** TRAZO se juega sin los objetos del montaje ("Pared vacía"); "otra partida" repite lo mismo. */
   private trazoEmpty = false;
+  /** TRAZO todos contra todos (D-071); "otra partida" repite lo mismo. */
+  private trazoVs = false;
   /** La partida está en pausa porque la pausó este menú (al calibrar, vuelve el menú al terminar). */
   private pausedByMenu = false;
   /** Se entró a calibrar desde la pausa de un invitado: al terminar vuelve el menú (el juego sigue quieto). */
@@ -689,9 +691,10 @@ export class Modes {
     const info = this.opts.montajes?.();
     if (!info) {
       this.trazoEmpty = false;
-      this.opts.socket()?.emit('screen:start', 'trazo');
+      this.askTrazoMode();
       return;
     }
+    this.montajePick.setTitle('¿Sobre qué montaje?');
     const list = info.list.length ? info.list : [{ id: info.current, name: 'Montaje 1' }];
     const items: PauseItem[] = list.map((m) => ({ id: `m:${m.id}`, label: m.name, hint: m.id === info.current ? 'El de ahora' : undefined }));
     items.push({ id: 'vacia', label: 'Pared vacía', hint: 'Sin objetos: las repisas y torres del juego' });
@@ -703,6 +706,11 @@ export class Modes {
     this.montajePick.close();
     const sock = this.opts.socket();
     if (!sock) return;
+    if (id.startsWith('modo:')) {
+      this.trazoVs = id === 'modo:vs';
+      sock.emit('screen:start', 'trazo', { empty: this.trazoEmpty, vs: this.trazoVs });
+      return;
+    }
     if (id === 'nuevo') {
       sock.emit('calibration:montaje', { action: 'new' });
       this.opts.calibrate?.();
@@ -713,7 +721,24 @@ export class Modes {
       const want = id.slice(2);
       if (want !== this.opts.montajes?.()?.current) sock.emit('calibration:montaje', { action: 'select', id: want });
     }
-    sock.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
+    this.askTrazoMode();
+  }
+
+  /** Con dos o más jugadores: "¿Cómo juegan?" (juntos contra las sombras, o todos contra todos). */
+  private askTrazoMode(): void {
+    if (this.connectedCount() < 2) {
+      this.trazoVs = false;
+      this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
+      return;
+    }
+    this.montajePick.setTitle('¿Cómo juegan?');
+    this.montajePick.open(
+      [
+        { id: 'modo:coop', label: 'Juntos contra las sombras', hint: '10 oleadas, por tres lugares' },
+        { id: 'modo:vs', label: 'Todos contra todos', hint: 'Por rondas: gana el primero en ganar 3' },
+      ],
+      this.trazoVs ? 1 : 0,
+    );
   }
 
   private connectedCount(): number {
@@ -733,7 +758,7 @@ export class Modes {
 
   /** Otra partida del juego que se acaba de jugar (Estela o TRAZO). */
   private replay(): void {
-    if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
+    if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty, vs: this.trazoVs });
     else this.startEstela();
   }
 

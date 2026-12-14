@@ -100,7 +100,7 @@ export interface ClientToServerEvents {
   'screen:hello': (req: ScreenHelloRequest, ack: (res: ScreenHelloResponse) => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
   /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
-  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean }) => void;
+  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean }) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
   /** La pantalla pausa o sigue la partida (Start del mando, menú de pausa). */
@@ -374,7 +374,9 @@ export interface OperatorRoom {
     phase: TrazoPhase;
     wave: number;
     waves: number;
-    heroes: { id: string; score: number; lives: number; alive: boolean }[];
+    heroes: { id: string; name: string; score: number; lives: number; alive: boolean }[];
+    mode?: TrazoMode;
+    vs?: { target: number; winner: string | null };
   };
 }
 
@@ -684,7 +686,10 @@ export type TrazoFoeKind = 'sombra' | 'arquera' | 'bruto' | 'saltarina' | 'volad
 export type TrazoBiome = 'ciudad' | 'bosque' | 'fundicion';
 /** Cosas del mundo que estorban (una por bioma): escombro que cae, tronco que rueda, chorro de fuego. */
 export type TrazoObstacleKind = 'escombro' | 'tronco' | 'llama';
+/** En VS, 'wave' es una ronda en juego y 'rest' el respiro entre rondas. */
 export type TrazoPhase = 'intro' | 'wave' | 'rest' | 'won' | 'lost';
+/** coop: todos contra las sombras; vs: todos contra todos, por rondas (D-071). */
+export type TrazoMode = 'coop' | 'vs';
 
 /** Una superficie del juego: la pared o una cara (D-021). */
 export interface TrazoPlaneView {
@@ -734,6 +739,8 @@ export interface TrazoHeroView extends TrazoBodyView {
   aim: number;
   /** Balas que le quedan (-1 = sin límite). */
   ammo: number;
+  /** VS: rondas ganadas. */
+  wins?: number;
 }
 
 export interface TrazoFoeView extends TrazoBodyView {
@@ -782,7 +789,10 @@ export type TrazoEventView =
   | { type: 'obstacle'; kind: TrazoObstacleKind; plane: number; x: number; y: number }
   /** El escombro toca el piso o el tronco se rompe contra un muro. */
   | { type: 'crash'; kind: TrazoObstacleKind; plane: number; x: number; y: number }
-  | { type: 'won' }
+  /** VS: terminó la ronda n; `winner` null = empate (cayeron todos a la vez). */
+  | { type: 'round'; n: number; winner: string | null }
+  /** En VS, `winner` es quien ganó la partida. */
+  | { type: 'won'; winner?: string }
   | { type: 'lost' };
 
 export interface TrazoFrame {
@@ -791,8 +801,12 @@ export interface TrazoFrame {
   phaseTime: number;
   time: number;
   paused: boolean;
+  /** En VS, `wave` es la ronda. */
   wave: number;
   waves: number;
+  mode: TrazoMode;
+  /** VS: rondas para ganar la partida, quién ganó la última ('' = empate) y quién la partida. */
+  vs?: { target: number; roundWinner: string | null; winner: string | null; rest: number };
   biome: TrazoBiome;
   /** Tamaño de la imagen entera en unidades del juego (los eventos con punto "at" usan estas unidades). */
   proj: { w: number; h: number };

@@ -1,6 +1,6 @@
 # TRAZO — diseño del juego
 
-**Línea:** RASTER PLAY (primer juego de proyección sobre volumen) · **Jugadores:** 1 a 4 (cooperativo) · **Partida:** 5 a 8 minutos · **Etapa:** pedidos del dueño 2026-12-04 (punto 5), usa la Etapa 3b
+**Línea:** RASTER PLAY (primer juego de proyección sobre volumen) · **Jugadores:** 1 a 4 (cooperativo, o todos contra todos desde 2) · **Partida:** 5 a 8 minutos · **Etapa:** pedidos del dueño 2026-12-04 (punto 5), usa la Etapa 3b
 
 ## En una frase
 Un stickman con armas pelea contra oleadas de sombras y **camina por las superficies reales**: la pared, la cara de una caja, su costado; pasa de una a otra como si de verdad estuviera pintado encima.
@@ -149,6 +149,30 @@ Las lucecitas de las plataformas y las marcas de agarre de las torres toman el c
 | Fuego | Correrse | Columna de 230 de alto durante 0,9 s. Si cae sobre una torre, sale del techo de la torre |
 
 Al cambiar de lugar, lo que estorbaba en el anterior desaparece. Las manchas de tinta y las marcas quemadas también se borran: es otro lugar.
+
+## Todos contra todos (modo VS, 2026-12-14, D-071)
+
+Pedido del dueño: "Modo VS (jugadores contra jugadores)". Es el modo de la referencia, Stick Fight: rondas cortas, el último en pie gana.
+
+- **Cómo se elige:** con 2 o más jugadores, después de "¿Sobre qué montaje?" sale **"¿Cómo juegan?"**. Las opciones son **Juntos contra las sombras** (viene marcada) o **Todos contra todos**. Con uno solo se va directo al cooperativo. "Otra partida" repite el mismo modo.
+- **Rondas:**
+  - cada jugador tiene **una vida por ronda**;
+  - gana la ronda **el último en pie**; si caen todos a la vez (una explosión), es **empate** y nadie suma;
+  - la partida la gana **el primero en ganar 3 rondas**;
+  - entre rondas hay 3,5 s de respiro con "GANA ANA" (en su color) o "EMPATE".
+- **Cada ronda:**
+  - todos vuelven a su lugar, lejos unos de otros (a 0,12 y 0,88 del ancho; con 4, también a 0,36 y 0,64);
+  - todos vuelven con la espada y con 1 s en el que nadie recibe golpes;
+  - el lugar rota: ciudad, bosque, fundición, ciudad…, cada uno con lo suyo que estorba.
+- **No hay sombras.** Las armas **caen del cielo**: la primera a 1,5 s; después, una cada 4,5 a 7 s, con como mucho 3 tiradas a la vez. Salen las mismas armas que soltaban las sombras, con los mismos pesos.
+- **Daño entre jugadores:** la espada, las balas, las flechas y las explosiones tumban a los otros. Lo que uno dispara nunca le pega a él mismo, menos la explosión: la granada o el cohete propio también lo tumban.
+- **Puntos:** 100 por cada jugador tumbado. El que tumba a alguien suma aunque después caiga.
+- **En pantalla:**
+  - arriba a la izquierda, rombos de rondas ganadas (llenos) sobre las que hacen falta (vacíos);
+  - arriba a la derecha, "RONDA n";
+  - al final, "¡GANA …!" y la tabla por rondas y derribos.
+- **Panel del operador:** dice "TRAZO · todos contra todos", "Ronda n" y, al final, quién ganó.
+- **Tabla de la noche:** solo el ganador cuenta como partida ganada.
 
 ## Partida
 

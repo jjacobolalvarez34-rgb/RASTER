@@ -536,3 +536,18 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Elegir el bioma al empezar: un paso más antes de jugar, y la partida se vería igual de principio a fin.
 - Obstáculos en todas las superficies: en las caras de la caja hay poco lugar y se volverían injustos. Queda en pendiente.
 - Que también maten sombras: tienta, pero confunde quién sumó los puntos.
+
+## D-071 — TRAZO todos contra todos: rondas de una vida, el primero a 3, armas del cielo
+**Fecha:** 2026-12-14
+**Decisión:** TRAZO tiene un segundo modo, `vs`, además del cooperativo. Se elige en la pantalla en un segundo paso ("¿Cómo juegan?") cuando hay 2 o más jugadores.
+- La lógica es la misma, con el modo en el estado: `createState(..., mode)`. Con menos de 2 jugadores el modo vuelve solo a `coop`.
+- Las fases se reusan: `wave` es la ronda en juego y `rest` el respiro entre rondas.
+- Cada ronda: una vida por jugador; gana el último en pie; empate si caen todos a la vez; la partida la gana el primero en ganar 3.
+- No hay sombras: las armas caen del cielo. Los golpes, balas y explosiones de un jugador tumban a los otros. Lo que uno dispara no le pega a él, menos la explosión (fuego amigo, D-069).
+- El lugar rota en cada ronda (ciudad, bosque, fundición, D-070).
+- `screen:start` lleva `vs: true`; el panel del operador sigue empezando el cooperativo.
+**Por qué:** el dueño lo pidió, y es el corazón de la referencia (Stick Fight). Rondas cortas a "el último en pie" funcionan en un bar: cada ronda dura segundos, se entiende sin explicar y el que pierde vuelve enseguida. Reusar las fases evita otro bucle de juego y mantiene todo determinista y en el servidor (D-002).
+**Alternativas que se descartaron:**
+- Vidas compartidas o puntos por tiempo: más difícil de leer desde lejos.
+- Equipos 2 contra 2: queda para después, cuando se pruebe el VS simple con gente.
+- Un botón en el panel del operador para el VS: por ahora la elección está donde se elige el montaje, en la pantalla.

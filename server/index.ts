@@ -32,6 +32,7 @@ import { RoomRegistry } from './rooms/registry.ts';
 import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step, type Room } from './rooms/room.ts';
 import { buildFrame, buzzesFor, crewOf, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
 import { DEFAULT_CONFIG, parseObstacles, setObstacles, standings } from '@raster/games/estela';
+import { VS as TRAZO_VS } from '@raster/games/trazo';
 import {
   buildTrazoFrame,
   endTrazo,
@@ -508,7 +509,7 @@ io.on('connection', (socket: RasterSocket) => {
     const room = screenRoom(socket);
     const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
     if (room && game === 'estela') startGame(room, bots);
-    if (room && game === 'trazo') startTrazoGame(room, opts?.empty === true);
+    if (room && game === 'trazo') startTrazoGame(room, opts?.empty === true, opts?.vs === true);
   });
 
   socket.on('screen:lobby', () => {
@@ -809,7 +810,7 @@ function startGame(room: Room, bots = 0): void {
 }
 
 /** Empieza TRAZO sobre las superficies calibradas del lugar (D-021). */
-function startTrazoGame(room: Room, empty = false): void {
+function startTrazoGame(room: Room, empty = false, vs = false): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
   if (room.trazo && !trazoOver(room.trazo)) return;
   if (room.tournament) return; // el torneo es de Estela
@@ -820,9 +821,10 @@ function startTrazoGame(room: Room, empty = false): void {
   }
   // "Pared vacía": las superficies del montaje, pero sin sus objetos (repisas y torres del juego).
   const cal = calibration.get();
-  const session = startTrazo(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal);
+  const session = startTrazo(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal, vs ? 'vs' : 'coop');
   if (!session) return;
-  console.log(`Empieza TRAZO en la sala ${room.code} con ${session.ids.length} jugadores y ${session.state.planes.length} superficies`);
+  const how = session.state.mode === 'vs' ? ', todos contra todos' : '';
+  console.log(`Empieza TRAZO en la sala ${room.code} con ${session.ids.length} jugadores y ${session.state.planes.length} superficies${how}`);
   sendStatusAll(room);
 }
 
@@ -863,7 +865,9 @@ function operatorState(): OperatorState {
             phase: room.trazo.state.phase,
             wave: room.trazo.state.wave,
             waves: 10,
-            heroes: [...room.trazo.state.heroes.values()].map((h) => ({ id: h.id, score: h.score, lives: Math.max(0, h.lives), alive: h.alive })),
+            heroes: [...room.trazo.state.heroes.values()].map((h) => ({ id: h.id, name: h.name, score: h.score, lives: Math.max(0, h.lives), alive: h.alive })),
+            mode: room.trazo.state.mode,
+            ...(room.trazo.state.mode === 'vs' ? { vs: { target: TRAZO_VS.target, winner: room.trazo.state.winner } } : {}),
           }
         : null,
       players: [...room.players.values()]

@@ -1861,6 +1861,43 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await ctx.close();
 });
 
+test('TRAZO todos contra todos: con dos jugadores se elige el modo y empieza la ronda 1 sin sombras', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  type Dbg = { frames: number; heroes: { x: number }[]; foes: number; phase: string; wave: number; mode: string };
+  const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
+  // La otra mitad del teclado entra con Espacio.
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('lineup-kb-1')).toHaveClass(/is-in/);
+  await page.keyboard.press('Enter');
+  const pick = page.getByTestId('montaje-pick');
+  await expect(pick).toBeVisible();
+  await page.keyboard.press('Enter');
+  // Segundo paso: "¿Cómo juegan?" (juntos contra las sombras viene marcado).
+  await expect(pick).toContainText('¿Cómo juegan?');
+  await expect(pick.locator('li.is-sel')).toContainText('Juntos contra las sombras');
+  await page.keyboard.press('ArrowDown');
+  await expect(pick.locator('li.is-sel')).toContainText('Todos contra todos');
+  await page.keyboard.press('Enter');
+  await expect(pick).toBeHidden();
+  await expect.poll(async () => (await dbg()).mode, { timeout: 8000 }).toBe('vs');
+  expect((await dbg()).heroes).toHaveLength(2);
+  await expect.poll(async () => (await dbg()).phase, { timeout: 8000 }).toBe('wave');
+  await page.waitForTimeout(2500);
+  expect((await dbg()).foes).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.trazo')).toBeHidden();
+  await ctx.close();
+});
+
 test('TRAZO desde el panel: el celular muestra Saltar (B), Atacar (A) y las flechas, y mueve a su stickman', async ({ browser }) => {
   test.setTimeout(90_000);
   const { page: screen, code } = await openScreen(browser);

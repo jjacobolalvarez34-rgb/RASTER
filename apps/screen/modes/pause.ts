@@ -60,6 +60,12 @@ export class PauseMenu {
     return !this.el.hidden;
   }
 
+  /** Cambia el título (un mismo menú sirve para dos pasos seguidos). */
+  setTitle(title: string): void {
+    this.el.setAttribute('aria-label', title);
+    this.el.querySelector('.pause-title')!.textContent = title;
+  }
+
   /** `controls`: cómo se juega lo que hay en pantalla (se muestra bajo el menú). */
   open(items: PauseItem[], first = 0, controls?: string): void {
     this.items = items;

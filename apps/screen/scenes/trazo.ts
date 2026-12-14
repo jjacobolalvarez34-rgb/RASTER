@@ -181,7 +181,7 @@ export class TrazoScene {
   private visible = false;
   private raf = 0;
   /** Para pruebas: cuántas fotos llegaron y en qué superficie está cada héroe. */
-  readonly debug = { frames: 0, planes: 0, heroes: [] as { id: string; plane: number; x: number }[], foes: 0, phase: '', wave: 0 };
+  readonly debug = { frames: 0, planes: 0, heroes: [] as { id: string; plane: number; x: number }[], foes: 0, phase: '', wave: 0, mode: '' };
 
   constructor() {
     this.root.className = 'trazo';
@@ -225,6 +225,7 @@ export class TrazoScene {
     this.debug.foes = frame.foes.length;
     this.debug.phase = frame.phase;
     this.debug.wave = frame.wave;
+    this.debug.mode = frame.mode ?? 'coop';
     for (const h of frame.heroes) this.colors.set(h.id, teamColor(h.look.color));
     const biome = frame.biome ?? 'ciudad';
     const newBiome = biome !== this.biome;
@@ -335,6 +336,8 @@ export class TrazoScene {
     } else if (e.type === 'transfer') {
       const color = this.colors.get(e.id) ?? FOE_COLOR;
       this.rings.push({ at: e.at, color, born: now });
+    } else if (e.type === 'wave' && frame.mode === 'vs') {
+      this.banner = { text: `RONDA ${e.n}`, sub: `gana el primero en ganar ${frame.vs?.target ?? 3}`, born: now };
     } else if (e.type === 'wave') {
       this.banner = { text: `OLEADA ${e.n}`, sub: e.n === frame.waves ? 'la última' : `de ${frame.waves}`, born: now };
     } else if (e.type === 'life') {
@@ -953,7 +956,10 @@ export class TrazoScene {
       ctx.font = '700 26px "IBM Plex Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillText(hero.name.slice(0, 12), x, y);
-      for (let l = 0; l < hero.lives; l++) {
+      // Coop: vidas. VS: rondas ganadas (llenas) de las que hacen falta (vacías).
+      const vs = frame.mode === 'vs';
+      const marks = vs ? (frame.vs?.target ?? 3) : hero.lives;
+      for (let l = 0; l < marks; l++) {
         ctx.beginPath();
         const cx = x + 10 + l * 24;
         const cy = y + 26;
@@ -962,7 +968,12 @@ export class TrazoScene {
         ctx.lineTo(cx, cy + 8);
         ctx.lineTo(cx - 8, cy);
         ctx.closePath();
-        ctx.fill();
+        if (!vs || l < (hero.wins ?? 0)) ctx.fill();
+        else {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       }
       ctx.font = '500 20px "IBM Plex Mono", monospace';
       ctx.fillStyle = '#F2F2F2';
@@ -970,8 +981,20 @@ export class TrazoScene {
       ctx.fillText(`${WEAPON_NAME[hero.weapon]}${ammo} · ${hero.score}`, x, y + 68);
       ctx.globalAlpha = 1;
     });
+    const vs = frame.mode === 'vs';
+    const nameOf = (id: string | null | undefined) => frame.heroes.find((x) => x.id === id);
+    // Ronda arriba a la derecha (VS).
+    if (vs && frame.wave > 0) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#F2F2F2';
+      ctx.font = '700 26px "IBM Plex Mono", monospace';
+      ctx.fillText(`RONDA ${frame.wave}`, w - 70, 70);
+      ctx.fillStyle = '#9A9A9A';
+      ctx.font = '500 20px "IBM Plex Mono", monospace';
+      ctx.fillText(`gana el primero en ganar ${frame.vs?.target ?? 3}`, w - 70, 100);
+    }
     // Oleada arriba a la derecha.
-    if (frame.wave > 0) {
+    if (!vs && frame.wave > 0) {
       ctx.textAlign = 'right';
       ctx.fillStyle = '#F2F2F2';
       ctx.font = '700 26px "IBM Plex Mono", monospace';
@@ -984,9 +1007,28 @@ export class TrazoScene {
     ctx.textAlign = 'center';
     if (frame.phase === 'intro') {
       title(ctx, 'TRAZO', w / 2, h * 0.24, 150, '#F2F2F2');
-      line(ctx, 'Camina por las paredes. Que no te toquen las sombras.', w / 2, h * 0.24 + 80, 32);
+      line(ctx, vs ? 'Todos contra todos. El último en pie gana la ronda.' : 'Camina por las paredes. Que no te toquen las sombras.', w / 2, h * 0.24 + 80, 32);
       line(ctx, '← →  caminar    ↑ ↓  apuntar    B  saltar    A  atacar', w / 2, h * 0.24 + 140, 30, '#F2F2F2');
       line(ctx, 'Teclado: flechas + Z salta, X ataca  ·  WASD + Espacio salta, J ataca  ·  ↓ + saltar: bajar', w / 2, h * 0.24 + 186, 22);
+    } else if (frame.phase === 'rest' && vs) {
+      const left = Math.max(0, Math.ceil((frame.vs?.rest ?? 3.5) - frame.phaseTime));
+      const who = nameOf(frame.vs?.roundWinner);
+      if (who) title(ctx, `GANA ${who.name.slice(0, 12).toUpperCase()}`, w / 2, h * 0.26, 100, this.colors.get(who.id) ?? '#F2F2F2');
+      else title(ctx, 'EMPATE', w / 2, h * 0.26, 100, '#F2F2F2');
+      line(ctx, `la ronda ${frame.wave + 1} empieza en ${left}`, w / 2, h * 0.26 + 70, 34);
+      if (now - this.biomeAt < 6000) line(ctx, BIOME_TEXT[frame.biome ?? 'ciudad'], w / 2, h * 0.26 + 124, 30, '#F2F2F2');
+    } else if (frame.phase === 'won' && vs) {
+      const who = nameOf(frame.vs?.winner);
+      title(ctx, `¡GANA ${(who?.name ?? '').slice(0, 12).toUpperCase()}!`, w / 2, h * 0.2, 110, (who && this.colors.get(who.id)) ?? '#00FF85');
+      line(ctx, `Primero en ganar ${frame.vs?.target ?? 3} rondas`, w / 2, h * 0.2 + 70, 32);
+      [...frame.heroes]
+        .sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0) || b.kills - a.kills)
+        .forEach((hero, i) => {
+          ctx.fillStyle = this.colors.get(hero.id) ?? '#F2F2F2';
+          ctx.font = '700 34px "IBM Plex Mono", monospace';
+          const r = hero.wins ?? 0;
+          ctx.fillText(`${i + 1}. ${hero.name.slice(0, 14)}   ${r} ${r === 1 ? 'ronda' : 'rondas'} · ${hero.kills} ${hero.kills === 1 ? 'derribo' : 'derribos'}`, w / 2, h * 0.2 + 150 + i * 52);
+        });
     } else if (frame.phase === 'rest') {
       const left = Math.max(0, Math.ceil(4 - frame.phaseTime));
       title(ctx, `OLEADA ${frame.wave + 1}`, w / 2, h * 0.26, 110, '#F2F2F2');

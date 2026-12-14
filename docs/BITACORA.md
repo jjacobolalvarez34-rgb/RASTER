@@ -3303,3 +3303,56 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - jugar hasta la oleada 4 y la 7 y decir si los lugares nuevos gustan;
   - decir si las cosas que estorban se ven venir a tiempo (1 s de aviso) y si son demasiadas;
   - decir si la saltarina y la voladora se distinguen bien de lejos.
+
+## 2026-12-14 — TRAZO grande, parte 3: todos contra todos (modo VS, D-071)
+**Etapa:** pedidos al vuelo (#15, TRAZO grande, cierra el pedido), en modo nocturno de corrido
+**Qué se hizo:**
+- **Lógica** (`logic.ts`):
+  - modo `vs` en el estado, con `createState(..., mode)`; con menos de 2 jugadores vuelve solo a cooperativo;
+  - rondas de una vida: gana el último en pie, empate si caen todos a la vez, y la partida la gana el primero en ganar 3 (`VS.target`);
+  - en cada ronda, todos vuelven lejos unos de otros, con espada y 1 s sin recibir golpes;
+  - no hay sombras: las armas caen del cielo (`skyDrop`);
+  - la espada, las balas y las explosiones de un jugador tumban a los otros; lo propio no le pega a uno, menos la explosión;
+  - 100 puntos por jugador tumbado;
+  - el lugar rota en cada ronda (`biomeFor`, `stageBiome`);
+  - `standings` ordena primero por rondas ganadas.
+- **Protocolo:**
+  - `TrazoMode`, y el evento `round`; `won` lleva `winner`;
+  - el cuadro lleva `mode` y `vs` (rondas para ganar, ganador de la ronda y de la partida, respiro), y cada héroe sus rondas ganadas (`wins`);
+  - `screen:start` lleva `vs`, y el resumen de la sala para el panel lleva el modo y los nombres.
+- **Servidor:**
+  - empieza TRAZO en el modo pedido;
+  - vibra al ganador de cada ronda y de la partida;
+  - en la tabla de la noche, en VS solo el ganador cuenta como partida ganada.
+- **Pantalla:**
+  - **"¿Cómo juegan?"** después del montaje, si hay 2 o más jugadores; es el mismo menú con otro título (`PauseMenu.setTitle`). Otra partida repite el modo.
+  - **Carteles:** rombos de rondas ganadas, "RONDA n", "GANA ANA" o "EMPATE" con "la ronda 2 empieza en 3" y el lugar que viene, "¡GANA …!" y la tabla final. La presentación dice "Todos contra todos".
+- **Panel del operador:** "TRAZO · todos contra todos", "Ronda n" y quién ganó.
+- **Documentación:** `docs/juegos/TRAZO.md` (sección del VS), D-071 y PENDIENTES (el pedido #15 queda hecho).
+**Qué se probó y cómo salió:**
+- **Lógica de TRAZO:** 7 pruebas nuevas del VS:
+  - con uno solo no hay VS;
+  - la espada tumba y suma, y gana el último en pie;
+  - al empezar la ronda nadie recibe golpes;
+  - la bala pega al otro y no al que disparó;
+  - la ronda siguiente reinicia y cambia el lugar;
+  - empate por granada, y partida ganada a las 3;
+  - las armas caen del cielo.
+- `pnpm test`: en verde (ver el número en el commit). `pnpm lint`: limpio.
+- **E2E:**
+  - TRAZO: 3 en verde, con la nueva "todos contra todos" (dos mitades del teclado, se elige el modo, ronda 1 sin sombras);
+  - "¿Quién juega?", teclado y mandos: 7 en verde.
+- **Capturas** de una partida VS real con el teclado: presentación, ronda 1, "GANA FLECHAS" con el cambio al bosque.
+- El servidor de prueba se apagó y los datos de prueba se borraron.
+**Problemas o cosas raras:**
+- "ronda 2 en 3" se leía raro: ahora dice "la ronda 2 empieza en 3".
+**Decisiones tomadas:**
+- D-071: VS por rondas de una vida, el primero en ganar 3, armas del cielo.
+**Qué sigue:**
+- Lo que queda en PENDIENTES, en orden:
+  - quitar la demo "Salto" del catálogo (las e2e la usan);
+  - el documento del juego de tanques 2D;
+  - el reproductor de Rubén, cuando llegue el repositorio.
+- **Pendiente del usuario:**
+  - jugar TRAZO todos contra todos con 2 a 4 personas y decir si las rondas duran bien, si 3 rondas para ganar está bien y si caen suficientes armas;
+  - y lo de la parte 2: lugares, cosas que estorban y sombras nuevas.

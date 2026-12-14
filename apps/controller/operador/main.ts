@@ -191,8 +191,12 @@ function render(): void {
     eyebrow = 'TRAZO';
     const alive = tz.heroes.filter((h) => h.alive || h.lives > 0).length;
     const pts = tz.heroes.reduce((a, h) => a + h.score, 0);
-    if (room.paused) [title, sub] = ['En pausa', `Oleada ${tz.wave} de ${tz.waves}`];
+    const winner = tz.heroes.find((h) => h.id === tz.vs?.winner);
+    if (tz.mode === 'vs') eyebrow = 'TRAZO · todos contra todos';
+    if (room.paused) [title, sub] = ['En pausa', tz.mode === 'vs' ? `Ronda ${tz.wave}` : `Oleada ${tz.wave} de ${tz.waves}`];
     else if (tz.phase === 'intro') [title, sub] = ['Presentación', 'Empieza en unos segundos'];
+    else if (tz.mode === 'vs' && tz.phase === 'won') [title, sub] = [`Ganó ${winner?.name ?? ''}`, `Primero en ganar ${tz.vs?.target ?? 3} rondas`];
+    else if (tz.mode === 'vs') [title, sub] = [`Ronda ${tz.wave}`, `${alive} en pie`];
     else if (tz.phase === 'won') [title, sub] = ['¡Ganaron!', `${pts} puntos entre todos`];
     else if (tz.phase === 'lost') [title, sub] = ['Cayeron', `Llegaron a la oleada ${tz.wave}`];
     else [title, sub] = [`Oleada ${tz.wave} de ${tz.waves}`, `${alive} en pie · ${pts} puntos`];
