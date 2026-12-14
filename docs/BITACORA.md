@@ -2885,11 +2885,10 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pruebas más firmes:** el editor de superficies cuenta los montajes en relativo (un resto ya no la tumba) y RISCO beta reintenta el arranque con Espacio hasta 3 veces, como la de paridad.
 **Qué se probó y cómo salió:**
 - Las cuatro que fallaron pasan juntas (4 de 4, 1,2 min). A mano por sockets: con una pantalla que abrió PULSO y se fue, otra lo quita ("quitado") y se vuelve a bajar ("listo"); con la pantalla todavía jugando, sigue diciendo "Se está jugando: vuelve a la sala primero". `pnpm test` 418 en verde, `pnpm lint` limpio.
-- Segunda e2e completa: en curso al escribir esta entrada (el resultado va en la entrada siguiente o en el resumen al dueño).
+- Segunda e2e completa: **42 de 42 pasaron** (8,3 min). Después, `.raster` quedó limpio: solo "Montaje 1" y PULSO instalado como antes.
 **Problemas o cosas raras:**
 - Las e2e escriben en los datos reales de `.raster` del PC de desarrollo; si una se corta a mitad, deja restos. Por ahora se limpian las pruebas mismas; aislar los datos de la e2e en otra carpeta sería lo correcto más adelante.
 **Decisiones tomadas:**
 - Ninguna de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
-- Ver el resultado de la segunda e2e completa (`.tmp/e2e-completa.log`).
 - Lo del dueño sigue igual (entrada de la 0.5.0 y de la calma). Este arreglo de la tienda no está en la 0.5.0 compilada.
