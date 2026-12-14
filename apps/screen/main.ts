@@ -452,7 +452,21 @@ function connect(): void {
       const url = showJoinInfo(res);
       modes.hello(res.roomCode, res.guests ?? [], url);
       status.hidden = true;
+      sendViewport();
     });
+  });
+  // La forma de la ventana, para que el lienzo del mapping en el celular calce (D-053).
+  let viewportTimer = 0;
+  const sendViewport = () => socket.emit('calibration:viewport', { w: window.innerWidth, h: window.innerHeight });
+  window.addEventListener('resize', () => {
+    clearTimeout(viewportTimer);
+    viewportTimer = window.setTimeout(sendViewport, 300);
+  });
+  // Mapping desde el celular: lo que se arrastra se ve al instante (sin guardar; se guarda al soltar).
+  socket.on('calibration:preview', (layout) => {
+    // Si el editor de la pantalla está abierto, manda él.
+    if (output?.editing) return;
+    output?.preview(layout);
   });
 
   socket.on('disconnect', () => {

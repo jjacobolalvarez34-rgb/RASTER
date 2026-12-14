@@ -48,6 +48,8 @@ export class VisualLayer {
   /** Imágenes, GIF y videos del Estudio, por id (se bajan una vez; los videos se pausan si no se ven). */
   private readonly sources = new Map<string, StudioSource>();
   private logo: { key: string; cells: ArtCells } | null = null;
+  /** Artes que muestran las capas del mapping (D-053): cada uno en su lienzo chico. */
+  private readonly faceArts = new Map<string, { canvas: HTMLCanvasElement; img: ImageData | null; cells: { key: string; cells: ArtCells } | null; t: number }>();
   private labelKey = '';
   private facesOf: (() => { faces: readonly CalibrationFace[]; quads: readonly Quad[]; solids?: readonly CalibrationSolid[] }) | null = null;
 
@@ -126,6 +128,34 @@ export class VisualLayer {
     if (this.logo?.key === key) return this.logo.cells;
     this.logo = { key, cells: artCells(frame ?? null, text, FW, FH, art.size) };
     return this.logo.cells;
+  }
+
+  /** Un arte del Estudio dibujado para una capa (una vez por cuadro aunque lo usen varias). */
+  private faceArt(id: string, t: number, lv: ReturnType<Listener['read']>): HTMLCanvasElement | null {
+    const art = this.studio.arts.find((a) => a.id === id);
+    if (!art) return null;
+    let fa = this.faceArts.get(id);
+    if (!fa) {
+      const canvas = document.createElement('canvas');
+      canvas.width = FW;
+      canvas.height = FH;
+      fa = { canvas, img: canvas.getContext('2d')?.createImageData(FW, FH) ?? null, cells: null, t: -1 };
+      this.faceArts.set(id, fa);
+    }
+    if (fa.t === t || !fa.img) return fa.canvas;
+    fa.t = t;
+    const text = artText(art, new Date());
+    const src = art.asset ? this.source(art.asset) : null;
+    src?.setActive(true);
+    const frame = src ? src.frame(FW, FH) : null;
+    if (art.asset && !frame) return fa.canvas;
+    const key = JSON.stringify([art.asset, frame?.version, text, art.size]);
+    if (fa.cells?.key !== key) fa.cells = { key, cells: artCells(frame ?? null, text, FW, FH, art.size) };
+    const px = fa.img.data;
+    px.fill(0);
+    renderArtCells(px, FW, FH, fa.cells.cells, art, t, lv);
+    fa.canvas.getContext('2d')?.putImageData(fa.img, 0, 0);
+    return fa.canvas;
   }
 
   /** Se está viendo (el fondo de la sala se detiene mientras tanto). */
@@ -207,7 +237,7 @@ export class VisualLayer {
     }
     this.ctx.putImageData(this.img, 0, 0);
     const fq = this.facesOf?.();
-    if (fq) this.faceLights.render(fq.faces, fq.quads, t, lv, fq.solids);
+    if (fq) this.faceLights.render(fq.faces, fq.quads, t, lv, fq.solids, this.canvas, (id) => this.faceArt(id, t, lv));
     // El rótulo late con los graves (se nota de lejos que escucha).
     this.label.style.setProperty('--beat', lv.bass.toFixed(2));
   };

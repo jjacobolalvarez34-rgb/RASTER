@@ -1413,6 +1413,80 @@ body.mode-fiesta:not(.cursor-idle) .back-home {
   font-weight: 900;
 }
 
+/* Lo tapado va encima de todo lo proyectado, también de las caras iluminadas (D-053). */
+.calib-masks.calib-cuts {
+  z-index: 47;
+}
+
+/* Mapping desde el celular (D-053): bordes, puntos y nombres sobre la pared. */
+.calib-guides {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 48;
+  pointer-events: none;
+}
+
+.calib-guides .g-edge,
+.calib-guides .g-box {
+  fill: none;
+  stroke: var(--raster-white);
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.calib-guides .g-box {
+  stroke-dasharray: 6 8;
+  opacity: 0.4;
+}
+
+.calib-guides .g-recorte.g-edge {
+  stroke: var(--raster-red);
+  stroke-dasharray: 10 8;
+}
+
+.calib-guides .is-selected.g-edge,
+.calib-guides .is-selected.g-box {
+  stroke: var(--raster-green);
+  stroke-width: 4;
+  opacity: 1;
+}
+
+.calib-guides .g-dot {
+  fill: var(--raster-black);
+  stroke: var(--raster-white);
+  stroke-width: 2;
+}
+
+.calib-guides .g-dot.is-selected {
+  fill: var(--raster-green);
+  stroke: var(--raster-black);
+}
+
+.calib-guides .g-num {
+  fill: var(--raster-black);
+  font: 700 16px var(--raster-font-mono);
+  text-anchor: middle;
+}
+
+.calib-guides .g-label {
+  fill: var(--raster-white);
+  font: 700 22px var(--raster-font-mono);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--raster-black);
+  stroke-width: 5;
+}
+
+.calib-guides .g-label.is-selected {
+  fill: var(--raster-green);
+}
+
+.calib-guides .g-mesh {
+  fill: var(--raster-amber);
+}
+
 /* Las caras van en negro con el contenido normal; un juego de volumen las dibuja él mismo. */
 .calib-masks .face-fill {
   fill: #000;

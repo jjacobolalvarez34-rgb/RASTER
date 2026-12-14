@@ -18,8 +18,14 @@
 // Para practicar sin proyector (D-006): soltar una foto de una pared sobre la ventana.
 
 import {
+  allMasks,
+  applyHomography,
+  coarseFromMesh,
   cssMatrix3d,
+  faceOutline,
+  homography,
   isFlatMesh,
+  shapeClipPath,
   MESH_MAX,
   meshInverse,
   SCAN_MARKER_SIZE,
@@ -56,12 +62,17 @@ export class OutputLayer {
     faces: [],
     objects: [],
     escala: null,
+    cuts: [],
     montaje: 'm1',
     montajes: [],
   };
   /** Lo que el editor está arrastrando (antes de que el servidor lo confirme). */
   private live: CalibrationLayout | null = null;
   private maskSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  /** Lo tapado (máscaras y recortes), encima de todo lo proyectado, también de las caras iluminadas. */
+  private cutSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  /** Mapping desde el celular (D-053): bordes, puntos y nombres de cada capa sobre la pared. */
+  private guideSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private pattern: SVGSVGElement;
   /** Patrones de prueba de las caras (cada uno deformado con su homografía). */
   private facesHost = document.createElement('div');
@@ -83,6 +94,13 @@ export class OutputLayer {
     this.maskSvg.setAttribute('class', 'calib-masks');
     this.maskSvg.setAttribute('aria-hidden', 'true');
     document.body.append(this.maskSvg);
+    this.cutSvg.setAttribute('class', 'calib-masks calib-cuts');
+    this.cutSvg.setAttribute('aria-hidden', 'true');
+    document.body.append(this.cutSvg);
+    this.guideSvg.setAttribute('class', 'calib-guides');
+    this.guideSvg.dataset.testid = 'calib-guides';
+    this.guideSvg.setAttribute('aria-hidden', 'true');
+    document.body.append(this.guideSvg);
 
     this.facesHost.className = 'calib-faces';
     this.facesHost.setAttribute('aria-hidden', 'true');
@@ -135,15 +153,33 @@ export class OutputLayer {
 
   /** Lo que se ve ahora: lo que el editor está moviendo o, si no, lo guardado. */
   get layout(): CalibrationLayout {
-    return this.live ?? { corners: this.state.corners, faces: this.state.faces, masks: this.state.masks, objects: this.state.objects, mesh: this.state.mesh ?? null, solids: this.state.solids ?? [] };
+    return (
+      this.live ?? {
+        corners: this.state.corners,
+        faces: this.state.faces,
+        masks: this.state.masks,
+        objects: this.state.objects,
+        mesh: this.state.mesh ?? null,
+        solids: this.state.solids ?? [],
+        cuts: this.state.cuts ?? [],
+      }
+    );
   }
 
   setState(state: CalibrationState): void {
-    this.state = { ...state, faces: state.faces ?? [], objects: state.objects ?? [], montajes: state.montajes ?? [] };
+    this.state = { ...state, faces: state.faces ?? [], objects: state.objects ?? [], montajes: state.montajes ?? [], cuts: state.cuts ?? [] };
+    // Lo que se arrastraba desde el celular ya quedó guardado (el editor de la pantalla maneja lo suyo).
+    if (!state.editing) this.live = null;
     document.body.classList.toggle('is-calibrating', state.editing);
-    this.pattern.style.display = state.pattern ? '' : 'none';
+    document.body.classList.toggle('is-mapping', !!state.mapping);
+    this.pattern.style.display = this.showPattern ? '' : 'none';
     this.scanLayer.hidden = !state.scan;
     this.apply();
+  }
+
+  /** El patrón de prueba se ve al calibrar y al mapear desde el celular. */
+  private get showPattern(): boolean {
+    return this.state.pattern || !!this.state.mapping;
   }
 
   /** El editor muestra lo que va quedando (null = volver a lo guardado). */
@@ -189,12 +225,16 @@ export class OutputLayer {
       this.cb.onScale(scale);
     }
     this.syncFacePatterns();
-    this.facesHost.hidden = !this.state.pattern;
+    this.facesHost.hidden = !this.showPattern;
+    const faces = this.layout.faces;
     this.facePatterns.forEach((svg, i) => {
       const fm = quads[i + 1] && cssMatrix3d(W, H, quads[i + 1]!);
       if (fm) svg.style.transform = fm;
+      const f = faces[i];
+      svg.style.clipPath = f ? shapeClipPath(f.forma, f.contorno) : '';
     });
     this.renderMasks();
+    this.renderGuides();
   }
 
   /** Curva el escenario con la malla (o le quita el filtro si es plana). */
@@ -239,10 +279,72 @@ export class OutputLayer {
     this.maskSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     const pts = (poly: NormPoint[]) => poly.map((p) => `${(p.x * vw).toFixed(1)},${(p.y * vh).toFixed(1)}`).join(' ');
     const parts: string[] = [];
-    const { faces, masks } = this.layout;
-    if (!this.state.pattern) for (const f of faces) parts.push(`<polygon class="face-fill" points="${pts(f.corners)}"/>`);
-    for (const m of masks) parts.push(`<polygon class="mask${this.state.editing ? ' is-editing' : ''}" points="${pts(m)}"/>`);
+    const layout = this.layout;
+    // Cada capa tapa la pared con su forma (un círculo deja ver la pared en sus esquinas).
+    if (!this.showPattern) for (const f of layout.faces) parts.push(`<polygon class="face-fill" points="${pts(faceOutline(f))}"/>`);
     this.maskSvg.innerHTML = parts.join('');
+    this.cutSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    const marked = this.state.editing || !!this.state.mapping;
+    this.cutSvg.innerHTML = allMasks(layout)
+      .map((m) => `<polygon class="mask${marked ? ' is-editing' : ''}" points="${pts(m)}"/>`)
+      .join('');
+  }
+
+  /**
+   * Guías del mapping desde el celular (D-053): el borde y los puntos de cada cosa, con la elegida
+   * resaltada, para que el operador mire la pared y no el celular. Al salir no queda nada.
+   */
+  private renderGuides(): void {
+    const on = !!this.state.mapping && !this.state.editing;
+    this.guideSvg.style.display = on ? '' : 'none';
+    if (!on) {
+      this.guideSvg.innerHTML = '';
+      return;
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    this.guideSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    const px = (p: NormPoint) => ({ x: p.x * vw, y: p.y * vh });
+    const pts = (poly: readonly NormPoint[]) => poly.map((p) => `${(p.x * vw).toFixed(1)},${(p.y * vh).toFixed(1)}`).join(' ');
+    const sel = this.state.mapSel ?? null;
+    const layout = this.layout;
+    const parts: string[] = [];
+    const item = (kind: 'pared' | 'capa' | 'recorte', index: number, outline: readonly NormPoint[], corners: readonly NormPoint[], label: string) => {
+      const chosen = sel?.kind === kind && sel.index === index;
+      const cls = `g-${kind}${chosen ? ' is-selected' : ''}`;
+      parts.push(`<polygon class="g-edge ${cls}" points="${pts(outline)}"/>`);
+      if (outline !== corners) parts.push(`<polygon class="g-box ${cls}" points="${pts(corners)}"/>`);
+      corners.forEach((c, i) => {
+        const p = px(c);
+        parts.push(`<circle class="g-dot ${cls}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${chosen ? 14 : 9}"/>`);
+        if (chosen) parts.push(`<text class="g-num" x="${p.x.toFixed(1)}" y="${(p.y + 6).toFixed(1)}">${i + 1}</text>`);
+      });
+      const c = px({ x: corners.reduce((a, p) => a + p.x, 0) / corners.length, y: corners.reduce((a, p) => a + p.y, 0) / corners.length });
+      parts.push(`<text class="g-label ${cls}" x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}">${escapeXml(label)}</text>`);
+    };
+    const wall = this.wallPx().map((p) => ({ x: p.x / vw, y: p.y / vh }));
+    item('pared', 0, wall, wall, 'Pared');
+    // Curvar: los 16 puntos de la malla gruesa, donde caen en la pared.
+    const mesh = layout.mesh;
+    if (mesh && !isFlatMesh(mesh)) {
+      const H = homography(
+        [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 1, y: 1 },
+          { x: 0, y: 1 },
+        ],
+        this.wallPx() as Quad,
+      );
+      if (H)
+        for (const g of coarseFromMesh(mesh)) {
+          const p = applyHomography(H, g);
+          parts.push(`<circle class="g-mesh" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6"/>`);
+        }
+    }
+    layout.faces.forEach((f, i) => item('capa', i, faceOutline(f), f.corners, `${letter(i + 1)} · ${f.name}`));
+    (layout.cuts ?? []).forEach((c, i) => item('recorte', i, allMasks({ masks: [], cuts: [c] })[0]!, c.corners, `Recorte ${i + 1}`));
+    this.guideSvg.innerHTML = parts.join('');
   }
 
   /** Modo foto: soltar una imagen sobre la ventana la pone de fondo; lo proyectado se suma como luz. */

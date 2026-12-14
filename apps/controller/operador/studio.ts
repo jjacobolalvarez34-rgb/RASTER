@@ -4,6 +4,7 @@
 
 import type { Socket } from 'socket.io-client';
 import {
+  allMasks,
   ART_BACKGROUNDS,
   ART_COLOR_NAME,
   ART_COLORS,
@@ -327,7 +328,7 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     },
     setCalibration(c: CalibrationState) {
       calibCorners = c.corners;
-      calibMasks = c.masks;
+      calibMasks = allMasks(c);
     },
   };
 }

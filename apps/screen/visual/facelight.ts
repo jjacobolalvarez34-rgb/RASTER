@@ -6,7 +6,7 @@
 // Hacia dónde mira cada cara sale de su nombre (Frente, Derecha, Izquierda, Arriba, Atrás) o de
 // su orientación (vertical = de frente; horizontal = hacia arriba). La parte de cuentas es pura.
 
-import { boxShadow, boxTunnel, cssMatrix3d, solidInUse, type BoxTunnel, type CalibrationFace, type CalibrationSolid, type Quad, type Vec2 } from '@raster/shared';
+import { boxShadow, boxTunnel, cssMatrix3d, shapeClipPath, solidInUse, type BoxTunnel, type CalibrationFace, type CalibrationSolid, type Quad, type Vec2 } from '@raster/shared';
 import type { Levels } from './audio.ts';
 
 /** Tamaño del lienzo de cada cara, en celdas de LED (se agranda sin suavizar). */
@@ -243,8 +243,20 @@ export class FaceLights {
     this.host.hidden = true;
   }
 
-  /** Un cuadro: ubica cada lienzo sobre su cara y lo pinta. */
-  render(faces: readonly CalibrationFace[], quads: readonly Quad[], t: number, lv: Levels, solids: readonly CalibrationSolid[] = []): void {
+  /**
+   * Un cuadro: ubica cada lienzo sobre su cara y lo pinta según su contenido (D-053): lo de siempre
+   * (la luz que gira), negro, la escena de las visuales (`visual`) o un arte del Estudio (`artFrame`).
+   * Cada lienzo se recorta a la forma de su capa antes de deformarlo.
+   */
+  render(
+    faces: readonly CalibrationFace[],
+    quads: readonly Quad[],
+    t: number,
+    lv: Levels,
+    solids: readonly CalibrationSolid[] = [],
+    visual: CanvasImageSource | null = null,
+    artFrame: (id: string) => CanvasImageSource | null = () => null,
+  ): void {
     this.host.hidden = !faces.length;
     if (!faces.length) return;
     const l = lightDir(t);
@@ -265,7 +277,7 @@ export class FaceLights {
       this.canvases.push({ canvas, ctx });
     }
     while (this.canvases.length > faces.length) this.canvases.pop()!.canvas.remove();
-    const key = JSON.stringify(quads);
+    const key = JSON.stringify([quads, faces.map((f) => [f.forma, f.contorno])]);
     const moved = key !== this.key;
     this.key = key;
     faces.forEach((f, i) => {
@@ -273,8 +285,17 @@ export class FaceLights {
       if (moved) {
         const m = cssMatrix3d(LW * UP, LH * UP, quads[i]!);
         if (m) c.canvas.style.transform = m;
+        c.canvas.style.clipPath = shapeClipPath(f.forma, f.contorno);
       }
       if (!c.ctx || !this.sctx || !this.img) return;
+      const content = f.contenido ?? 'auto';
+      c.canvas.dataset.content = content;
+      if (content !== 'auto') {
+        c.ctx.clearRect(0, 0, LW * UP, LH * UP);
+        const src = content === 'visuales' ? visual : content === 'arte' && f.arte ? artFrame(f.arte) : null;
+        if (src) c.ctx.drawImage(src, 0, 0, LW * UP, LH * UP);
+        return;
+      }
       const shade = faceShade(faceNormal(f), l) * (hollow.has(f.name) ? 1 - r : 1);
       drawFace(this.img.data, shade, t, lv, i * 1.7);
       this.sctx.putImageData(this.img, 0, 0);

@@ -264,7 +264,7 @@ export class CalibEditor {
   setState(state: CalibrationState): void {
     const wasEditing = !this.overlay.hidden;
     if (state.editing && !wasEditing) {
-      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null), escala: clone(state.escala ?? null), solids: clone(state.solids ?? []) };
+      this.before = { corners: clone(state.corners), faces: clone(state.faces), masks: clone(state.masks), objects: clone(state.objects ?? []), mesh: clone(state.mesh ?? null), escala: clone(state.escala ?? null), solids: clone(state.solids ?? []), cuts: clone(state.cuts ?? []) };
       this.montajeAtStart = state.montaje;
       this.undoStack = [];
       this.redoStack = [];
@@ -287,7 +287,7 @@ export class CalibEditor {
     }
     this.overlay.hidden = !state.editing;
     if (!this.drag) {
-      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null, escala: state.escala ?? null, solids: state.solids ?? [] };
+      const layout: CalibrationLayout = { corners: state.corners, faces: state.faces ?? [], masks: state.masks ?? [], objects: state.objects ?? [], mesh: state.mesh ?? null, escala: state.escala ?? null, solids: state.solids ?? [], cuts: state.cuts ?? [] };
       // Otro montaje elegido mientras se calibra: lo de antes ya no aplica a este.
       if (state.editing && wasEditing && state.montaje !== this.montajeAtStart) {
         this.montajeAtStart = state.montaje;
