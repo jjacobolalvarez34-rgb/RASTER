@@ -107,6 +107,14 @@ Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `ap
 - La homografía y la matriz de proyección viven en `packages/shared/geometry/` con pruebas propias (casos conocidos, error de reproyección).
 - Una superficie puede combinar niveles (ej. pared plana + globo con malla).
 
+Mapping desde el celular (2026-12-13, D-053):
+
+- `packages/shared/layers.ts`: las cuentas, puras y con pruebas. La forma de cada capa dentro de sus 4 esquinas (`shapeOutline`, `shapePolygon`, `shapeClipPath` para recortar el lienzo de una capa antes de deformarlo), la forma libre a toques (`freeShape`), el imán (`snapPoint`, `snapTargets`), el modo fino (`fineMove`), la cuadrícula de 4×4 de Curvar (`meshFromCoarse`, `coarseFromMesh`) y exportar e importar (`exportLayout`, `importLayout`).
+- `apps/controller/operador/mapear.ts`: el editor del celular. Dibuja en un SVG y hace él mismo el toque (agarrar un punto, mover la capa entera, elegir otra, dos dedos para acercar). Guarda una copia del montaje; mientras arrastras manda `calibration:preview` una vez por cuadro y al soltar `calibration:layout` con el montaje entero. Deshacer y rehacer son copias de ese montaje.
+- `server/index.ts`: `calibration:preview` pasa por `cleanLayout` (la misma validación de lo guardado) y va solo a las pantallas, sin tocar el disco. `calibration:mapping` guarda quién mapea; si ese celular se desconecta, se apaga solo.
+- `apps/screen/calibration/output.ts`: aplica la vista previa (si no se está editando con el teclado), pinta los recortes y, mientras se mapea, las guías (`calib-guides`). La pantalla avisa su forma con `calibration:viewport`.
+- `apps/screen/visual/facelight.ts`: cada capa recorta su lienzo a su forma y dibuja su contenido (visuales, un arte del Estudio o negro).
+
 Cómo está hecha la parte 3D hasta ahora (2026-12-06, D-047):
 
 - `packages/shared/projector3d.ts`: la cuenta, pura y con pruebas. `solveProjection` (DLT normalizado de Hartley con ≥ 6 puntos que no estén en un plano), `project`, `faceVisible`, `boxModel` (caja de ancho × alto × fondo en cm) y `solveBox`, que de las medidas y las esquinas marcadas saca el proyector y las caras que se ven, ya como caras de calibración (Arriba queda horizontal). Filtra lo que el servidor rechazaría (fuera de −0,5 a 1,5, caras de canto, nombres de más de 24 letras).

@@ -2536,3 +2536,28 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Visto bueno del dueño al plan y empezar la Parte 1.
+
+## 2026-12-13 — Parte 1 del plan: mapping desde el celular, terminada
+**Etapa:** 3 (calibración y mapping), parte nueva 3e (D-053).
+**Qué se hizo:**
+- Los 12 pasos de la Parte 1 de `docs/PLAN-MAPEO.md`, en commits pequeños:
+  - La pantalla avisa su forma (`calibration:viewport`) y el lienzo del celular la copia.
+  - Vista previa en vivo sin guardar (`calibration:preview`, una por cuadro); se guarda al soltar.
+  - Capas con forma (rectángulo, círculo, triángulo, rombo, libre) y contenido (como siempre, negro, visuales, un arte del Estudio). Lo guardado de antes queda como rectángulos.
+  - Recortes con las mismas formas.
+  - El editor **Mapear desde el celular** (`apps/controller/operador/mapear.ts`): lienzo, lista de capas y recortes, agregar, nombre, forma, contenido, borrar, deshacer y rehacer, Fino, Imán, zoom con dos dedos, Curvar (4×4), Exportar e Importar.
+  - La pared muestra bordes, puntos y la capa elegida mientras se mapea.
+  - El mapa del espacio lleva forma, borde real y contenido de cada capa, y los recortes. Las paredes de prueba de RISCO se completaron con esos campos (sin cambiar nada del juego).
+- Documentos: D-053 en DECISIONES, parte 3e con la guía de la prueba de 2 minutos en ROADMAP, nota en ARQUITECTURA y en `docs/diseno/ESCANEO-Y-GENERACION.md`.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 388 en verde (13 nuevas de las capas, 5 del servidor para el mapping, 1 del mapa del espacio). `pnpm lint` limpio.
+- E2E nueva `Mapear (D-053)`: 3 capas, deformar con el dedo, contenido visuales, recorte en rombo, recargar celular y pantalla y todo vuelve igual. Pasa (26 s).
+- Pruebas a mano con Playwright (pantalla 1366×768 + celular 390×844) en montajes de prueba que se borraron al final: arrastre en vivo, forma libre a toques, deshacer y rehacer, Fino (dedo 40 px → punto 10 px), Curvar, zoom con dos dedos, Exportar e Importar (vuelve idéntico). Sin errores en ninguna de las dos páginas. Capturas en `.tmp/mapear-*.png`.
+**Problemas o cosas raras:**
+- La primera prueba a mano dejó RASTER VISUAL prendido (el pedido de restaurar llevaba un dato que el servidor rechazó); se apagó y quedó como estaba (escena marea).
+- El push al fork sigue sin permiso: hay que usar "Sync fork" en GitHub.
+- Falta lo que solo el dueño puede probar: proyector real y alguien nuevo calzando una capa en menos de 2 minutos (pasos en ROADMAP, 3e).
+**Decisiones tomadas:**
+- D-053: el mapping sigue el flujo de las apps de celular (capas, esquinas, recortes); la malla es opcional.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Parte 2 del plan (calma visual): primero el inventario de capturas y el arreglo de la pantalla cortada.

@@ -98,6 +98,31 @@ La lógica está en `packages/shared/spacemap.ts`; el montaje guarda `clase`, `o
 
 **Prueba de cierre:** trazar una pared con una repisa, un cuadro, un globo y una mesa; el mapa guardado tiene las 4 cosas con su clase, la mesa como horizontal y su borde con la pared, y las medidas en cm se parecen a las reales (±10 %).
 
+### 3e — Mapping desde el celular, como las apps de mapping (construida el 2026-12-13; falta la prueba con proyector; D-053)
+- Botón **Mapear desde el celular** en el panel del operador: el lienzo con la forma de la pantalla, la pared, las capas y los recortes.
+- Capas con forma (rectángulo, círculo, triángulo, rombo o libre a toques), cada una dentro de 4 esquinas que la deforman en perspectiva.
+- Cada capa elige qué muestra: como siempre, negro, visuales o un arte del Estudio.
+- Recortes con las mismas formas: lo que cubren queda en negro.
+- Mientras arrastras, la pared cambia en vivo sin guardar; al soltar se guarda. Deshacer y rehacer siempre a la vista.
+- Precisión: zoom con dos dedos, imán entre puntos de capas distintas, botón **Fino** (el punto va a 1/4 del dedo).
+- **Curvar** (apagado por defecto): una cuadrícula de 4×4 puntos que la pantalla convierte en su malla.
+- La pared muestra bordes, puntos y la capa elegida mientras se mapea; al salir, nada.
+- **Exportar** e **Importar** un montaje en un JSON. El mapa del espacio lleva la forma, el borde y el contenido de cada capa, y los recortes.
+- Prueba automática: `Mapear (D-053)` en `tests/e2e/etapa0.spec.ts` (3 capas, deformar, recorte, recargar y todo vuelve igual).
+
+**Prueba de cierre:** alguien que nunca lo usó calza una capa en una pared torcida en menos de 2 minutos, solo con el celular.
+
+**Cómo probarla (usuario):**
+1. Proyector apuntando en ángulo a una pared con algo encima (un cuadro, una caja, una puerta).
+2. En el computador, la pantalla a pantalla completa. En el celular, el panel del operador.
+3. Darle el celular a alguien que no lo haya usado. Tocar **Mapear desde el celular** y empezar a medir el tiempo.
+4. Elegir **Pared** y arrastrar los números 1 a 4 hasta las esquinas reales de la pared.
+5. **Agregar capa** → Rectángulo, y arrastrar sus 4 números a las esquinas del cuadro o la caja. Con **Fino** se afina; con dos dedos se acerca.
+6. En **Muestra**, elegir **Visuales** y comprobar que solo esa capa se ilumina.
+7. **Agregar recorte** → la forma que sirva, sobre algo que no debe recibir luz (una tele, una ventana).
+8. Tocar **Listo**. Parar el tiempo: menos de 2 minutos y la capa calzada, sin luz por fuera.
+9. Recargar el panel y volver a **Mapear**: todo tiene que seguir igual.
+
 ## Etapa 4 — RASTER VISUAL v0 (en construcción desde el 2026-12-05; D-042)
 **Objetivo:** que la pared se vuelva arte cuando no se juega.
 

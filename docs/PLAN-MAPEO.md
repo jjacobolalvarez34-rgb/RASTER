@@ -22,7 +22,7 @@ Escrito el 2026-12-13 a partir de `docs/PROMPT-MAPEO-Y-VISUAL.md` y de lo que el
 
 ---
 
-## Parte 1: mapping como las apps de celular
+## Parte 1: mapping como las apps de celular (hecha el 2026-12-13; falta tu prueba con proyector)
 
 Cada paso es un commit.
 
