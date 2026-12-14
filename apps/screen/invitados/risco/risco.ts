@@ -381,6 +381,7 @@ let modeT = 0;
 let shift: { from: number; t: number } | null = null;
 let shake = 0;
 let flash = 0;
+let lastFlash = -Infinity;
 let deathAt = { x: 0, y: 0 };
 let TOTAL = totalFragments(ROOMS);
 // Después de declarar todo lo que usa newLevel (si no, el arranque choca con variables sin crear).
@@ -450,7 +451,11 @@ function onEvents(ev: RunEvent[], b: Body): void {
       deathAt = { x: b.x, y: b.y - BODY_H / 2 };
       burst(deathAt.x, deathAt.y, 28, [C.white, C.white, C.blueText, C.edge], 170, 120);
       shake = 0.2;
-      flash = 0.12;
+      // Seguridad (WCAG 2.3.1): un destello suave y como mucho uno por segundo.
+      if (performance.now() - lastFlash > 1000) {
+        flash = 0.12;
+        lastFlash = performance.now();
+      }
       trail = [];
     } else if (e === 'room') {
       shift = { from: run.index - 1, t: 0 };
@@ -760,7 +765,8 @@ function frame(now: number): void {
   ctx.globalAlpha = 1;
   drawFog(VH - 70, 11, 0.55, t);
   if (flash > 0) {
-    ctx.fillStyle = `rgba(242, 242, 242, ${flash * 1.5})`;
+    // Tope de 0,08 de luz: por debajo del cambio que cuenta como destello peligroso.
+    ctx.fillStyle = `rgba(242, 242, 242, ${Math.min(0.08, flash * 0.7)})`;
     ctx.fillRect(0, 0, VW, VH);
   }
 
