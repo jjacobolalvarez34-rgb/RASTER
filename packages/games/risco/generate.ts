@@ -51,7 +51,7 @@ function rng(seed: number): () => number {
 // ---- Del mapa a las celdas ----
 
 /** Pasa puntos de la ventana (0–1) a la pared enderezada (0–1), donde se dibuja el juego. */
-function wallMapper(map: SpaceMap): (p: Point) => Point {
+export function wallMapper(map: SpaceMap): (p: Point) => Point {
   const wall = map.superficies.find((s) => s.id === 'pared');
   const m = wall ? homography(wall.esquinas as Quad, rectQuad(1, 1)) : null;
   return m ? (p) => applyHomography(m, p) : (p) => p;
@@ -101,7 +101,7 @@ function kindOf(o: SpaceObject): Kind {
   return null;
 }
 
-interface Anchors {
+export interface Anchors {
   /** Celdas fijas por la pared: '#' bloque, '^' peligro. */
   cells: Map<string, string>;
   crystals: { cx: number; cy: number }[];
@@ -110,7 +110,7 @@ interface Anchors {
 
 const inside = (cx: number, cy: number) => cx >= 1 && cx <= COLS - 2 && cy >= 1 && cy < FLOOR;
 
-function anchorsFrom(map: SpaceMap): Anchors {
+export function anchorsFrom(map: SpaceMap): Anchors {
   const toWall = wallMapper(map);
   const cells = new Map<string, string>();
   const crystals: Anchors['crystals'] = [];

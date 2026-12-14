@@ -14,13 +14,18 @@
     <div id="hud" hidden>
       <span id="hud-room"></span>
       <span id="hud-frag"><i class="ico-frag"></i><b id="hud-frag-n">0</b></span>
+      <span id="hud-seals" hidden><i class="ico-seal"></i><b id="hud-seals-n">0</b></span>
       <span id="hud-deaths"></span>
       <span id="hud-time">00:00</span>
     </div>
     <section id="title" class="card">
       <h1>RISCO</h1>
       <p class="tag">beta</p>
-      <p class="go">Aprieta <b>saltar</b> para empezar</p>
+      <div class="pick" role="group" aria-label="Juego">
+        <span id="pick-mundo" class="pick-item" aria-pressed="true"><b>Mundo abierto</b><small>Nueve escenas, cuatro biomas, tres sellos</small></span>
+        <span id="pick-subida" class="pick-item" aria-pressed="false"><b>Subida</b><small>Las salas una sobre otra, hechas con tu pared</small></span>
+      </div>
+      <p class="go">Izquierda o derecha para elegir · <b>saltar</b> para empezar</p>
       <p id="level-note" class="note"></p>
       <ul class="keys">
         <li><b>Flechas</b> moverse</li>
@@ -28,6 +33,8 @@
         <li><b>X</b> dash</li>
         <li><b>C</b> o <b>RB</b> agarrarse</li>
         <li><b>Start</b> o <b>P</b> pausa</li>
+        <li><b>Arriba</b> trepar enredaderas</li>
+        <li><b>V</b> o <b>Select</b> vista 2.5D</li>
       </ul>
       <p class="phone">Con el celular: dos toques seguidos en una flecha hacen dash; mantener contra la pared, agarrarse.</p>
     </section>
@@ -46,6 +53,8 @@
       <p class="phone">M: sonido sí o no</p>
     </section>
     <div id="room-name" hidden></div>
+    <div id="map" hidden aria-hidden="true"></div>
+    <div id="say" hidden role="status"></div>
     <script type="module" src="./risco.ts"></script>
   </body>
 </html>

@@ -3066,3 +3066,65 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - PENDIENTES en orden: RISCO con más niveles, mecánicas y biomas (mundo 2D que pasa a 2.5D), PULSO sin obstáculos al empezar, instalador de prueba con la comunidad…
 - **Pendiente del usuario:** abrir Inicio > Arte, tocar "Arte de muestra", elegir una pieza y Proyectar. Subir una imagen propia y ver que se vea bien en la pared.
+
+## 2026-12-14 — RISCO: mundo abierto de nueve escenas, mecánicas y biomas nuevos, y vista 2.5D con la perspectiva de la caja 3D
+**Etapa:** pedido al vuelo del dueño ("más niveles con más cosas, más mecánicas, más biomas… escenas o mapa de un mundo abierto 2D que pueda transmutar a 2.5D, para probar los objetos 3D").
+**Qué se hizo:**
+- **Física** (`packages/games/risco/physics.ts`), con 7 pruebas nuevas:
+  - hongo o resorte `b`;
+  - enredadera `H`: se trepa sin cansarse y no se vuelve a agarrar recién saltando;
+  - corriente `!`;
+  - lava `=`;
+  - puerta `G`;
+  - bordes abiertos (`Room.open`) para pasar a otra escena.
+- **El mundo** (`world.ts`, D-066):
+  - 3 × 3 escenas a mano, cada una con su bioma.
+  - Se pasa a la vecina con el mismo impulso.
+  - Tres sellos abren la puerta de la cumbre.
+  - Los chorros de fuego se prenden y se apagan.
+  - Se reaparece en el último piso seguro, aunque sea en otra escena.
+  - "Tu pared" lleva lo trazado y cada caja del Objeto 3D como bloque, con un fragmento encima y sin tapar el paso.
+- **Mapa del espacio** (`packages/shared/spacemap.ts`): trae `solidos`, las cajas del Objeto 3D con sus 8 esquinas proyectadas. Sirve para cualquier juego.
+- **Comprobador** (`solver.ts`): `searchPath`, una búsqueda general de un estado a una meta, con la opción de descartar caminos.
+- **Pantalla** (`apps/screen/invitados/risco/`):
+  - Portada con "Mundo abierto" o "Subida".
+  - Biomas teñidos, oscurecidos y guardados una vez.
+  - Dibujo de hongos, resortes, enredaderas, lava viva, corrientes con chevrones, chorros que avisan, sellos y la puerta con sus tres lugares.
+  - Paso de escena deslizando en las cuatro direcciones.
+  - Marcador con sellos, mapa 3 × 3 y avisos.
+  - Vista 2.5D con V o Select: tapa y costado corridos 10 px en la dirección de la caja, si hay una.
+- Sonidos: hongo, sello y puerta, con los que ya había.
+- **Documentación:** `docs/juegos/RISCO.md` (sección Mundo abierto), D-066, ROADMAP, ARQUITECTURA, PRUEBAS y PENDIENTES.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 452 en verde. `pnpm lint`: limpio.
+- `world.paredes.ts`, dentro de `pnpm test:paredes`: 24 recorridos con la física de verdad, todos encontrados (unos 32 s). Cubren:
+  - de cada entrada a cada salida;
+  - a los tres sellos;
+  - a la bandera, con la puerta abierta.
+- e2e, las 3 de RISCO pasan, incluida la nueva "RISCO mundo abierto (D-066)":
+  - empieza en Tu pared;
+  - camina a la izquierda y entra a la espesura;
+  - V prende la vista 2.5D.
+- Capturas a 1366 × 768 de la portada, de las nueve escenas y de la vista 2.5D. La caja de prueba entra por `/espacio`; la dirección de la vista sale de la caja (fromBox). No hubo errores en la página.
+**Problemas o cosas raras:**
+- **El comprobador se perdía.** Al caer por la enredadera del pozo a otra escena, la estimación de lo que faltaba daba cero, y exploraba esa escena para siempre (los primeros recorridos tardaban 10 minutos y fallaban). Se arregló descartando los caminos que salen a una escena que no es la meta.
+- **El piso del pozo estaba cortado.** Las paredes de la pileta medían 8 bloques; se bajaron a 5, que se pasan con doble salto.
+- **Primeras capturas:**
+  - la Brasa y el Neón quedaban muy claros y saturados: ahora se oscurecen al teñir;
+  - la vista 2.5D casi no se notaba: ahora tiene 10 px, tapa más clara y filo del color del bioma;
+  - la caja dejaba cuatro fragmentos: ahora deja uno.
+**Decisiones tomadas:**
+- D-066.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PENDIENTES en orden:
+  - PULSO sin obstáculos al empezar (ballmusic, rama `raster`; después PULSO 1.1.1 a `dist/tienda`);
+  - instalador de prueba con la comunidad;
+  - fase de perfil tipo Discord;
+  - estructura del multijugador en línea;
+  - TRAZO grande;
+  - quitar Salto;
+  - tanques;
+  - reproductor de Rubén (esperar el repo).
+- **Pendiente del usuario:**
+  - jugar el mundo abierto con mando (los tres sellos y la cumbre);
+  - calibrar una caja con el Objeto 3D, abrir RISCO, apretar Select y ver si la profundidad de los bloques coincide con la caja real en el proyector.

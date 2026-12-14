@@ -47,6 +47,26 @@ Valores de arranque, en píxeles de la resolución interna (480×270, ver "Estil
 
 **El nivel se genera solo (D-034, pedido del dueño 2026-12-05):** RISCO es el primer juego con generador. Lee el **mapa del espacio** (D-033: superficies, objetos con clase, escala en cm) y arma el nivel: pone inicio, cumbre, fragmentos, cristales y pinchos donde el salto real alcanza, comprueba que se puede terminar y, si no, prueba otra semilla. Botón "otro nivel". El editor sirve para retocar lo generado. Con escaneo (Etapa 9) basta una foto. Diseño completo: `docs/diseno/ESCANEO-Y-GENERACION.md`.
 
+## Mundo abierto (D-066, 2026-12-14)
+Pedido del dueño: más niveles, mecánicas y biomas, como un mapa de mundo abierto que pueda pasar a 2.5D para probar los objetos 3D. En la portada se elige **Mundo abierto** o **Subida**, con izquierda y derecha.
+
+**El mapa** (3 × 3 escenas del tamaño de la pantalla; se pasa a la vecina saliendo por su borde, con el mismo impulso):
+
+| | Columna 1 | Columna 2 | Columna 3 |
+|---|---|---|---|
+| Arriba | **La azotea** (Neón): resorte, corriente hasta el **sello** | **La avenida** (Neón): sale la corriente del pozo; alcantarilla que baja | **La cumbre** (Noche): **puerta de los sellos** y la bandera |
+| Medio | **La copa** (Selva): hongos y enredaderas hasta el **sello** | **El pozo** (Noche): pileta, corriente que sube a la avenida | **El horno** (Brasa): lava, chorro de fuego, **sello** arriba |
+| Abajo | **La espesura** (Selva): pozo de pinchos que se cruza con un hongo | **Tu pared** (inicio): una enredadera sube al pozo | **La fragua** (Brasa): pilares sobre lava, chorros de fuego, corriente de calor que sube al horno |
+
+- Las enredaderas se suben y se bajan. Las corrientes solo suben: para volver se usa otro camino (la alcantarilla de la avenida cae a la pileta del pozo).
+- **Mecánicas:** hongo o resorte (pisarlo despide unos 5 bloques y devuelve el doble salto y el dash), enredadera (arriba o agarrar para trepar; no cansa; se suelta saltando), corriente (sube sola y devuelve el dash), lava (mata) y chorros de fuego (1 s prendidos cada 2,4 s; antes de prenderse la llamita tiembla).
+- **Sellos:** uno en cada rama. Con los tres se abre la puerta de la cumbre. Se ven en el marcador, en la puerta y en el mapa chico de la esquina.
+- **Reaparecer:** en el último piso firme que se pisó (sin hongos ni peligros cerca), aunque sea en otra escena.
+- **Biomas:** Noche (el azul de siempre), Selva (verde), Brasa (fondo rojo y bloques ámbar, sin lluvia) y Neón (fondo magenta y bloques grises). Todo más oscuro que lo que se pisa.
+- **Tu pared:** lo trazado en la pared y cada caja del Objeto 3D entran como bloques, con un fragmento encima. Nunca tapan el pasillo del piso ni la enredadera.
+- **Vista 2.5D** (V o Select): los bloques ganan tapa y costado. Si hay una caja del Objeto 3D, la profundidad va hacia donde va el fondo de esa caja, así el mundo dibujado tiene su misma perspectiva.
+- Se prueba con la física de verdad que todo se recorre: de cada entrada a cada salida, a cada sello y a la bandera (`pnpm test:paredes`). Para capturas: `__risco.goto('copa')`, `__risco.toggleDepth()`, `__risco.pickGame('subida')`.
+
 **Mundo plegado (D-038):** modo de RISCO donde el personaje baja de la pared a la mesa y la vista pasa de lado a desde arriba. Ver `docs/juegos/MUNDO-PLEGADO.md`.
 
 **Comunidad (después, con cuentas y nube: D-027 y D-018):** subir un mapa, jugar los de otros, ranking de tiempo por mapa. Un mapa de otra pared no calza con la tuya, así que al jugarlo sus objetos se dibujan como bloques pixel sobre tu pared (como si estuviera vacía). Hace falta moderar lo que se sube (nombres y reportes).

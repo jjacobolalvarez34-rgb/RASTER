@@ -58,6 +58,15 @@ export const CONFIG = {
   swimJump: 230,
   /** Tiempo muerto antes de reaparecer. */
   respawn: 0.5,
+  /** Hongo o resorte: al pisarlo despide hacia arriba (unos 5 bloques) y devuelve el doble salto y el dash. */
+  spring: 540,
+  /** Enredadera: se trepa sin cansarse, más lento que correr. */
+  vineUp: 85,
+  vineDown: 140,
+  vineSide: 60,
+  /** Corriente de aire (o de calor): empuja hacia arriba hasta esta velocidad. */
+  updraft: 240,
+  updraftAccel: 2600,
 } as const;
 
 /** Lo que está apretado en este paso. */
@@ -72,13 +81,27 @@ export interface Input {
 }
 export const NO_INPUT: Input = { left: false, right: false, up: false, down: false, jump: false, dash: false, grab: false };
 
-/** Mapa: una fila por texto. `#` bloque, `~` agua, `^` pinchos, `P` aparición, `.` aire. */
+/**
+ * Mapa: una fila por texto. `#` bloque, `~` agua, `^` pinchos, `P` aparición, `.` aire.
+ * Del mundo abierto (world.ts): `=` lava (mata), `b` hongo o resorte (se pisa y despide),
+ * `H` enredadera (se trepa), `!` corriente que sube, `G` puerta de los sellos (sólida mientras está).
+ */
 export interface Room {
   w: number;
   h: number;
   cells: string[];
   spawn: { x: number; y: number };
+  /**
+   * Bordes abiertos (mundo abierto): fuera de la sala sigue lo que hay en su borde, en vez de muro a
+   * los lados y aire arriba y abajo. Con `down`, caer por abajo no mata: se pasa a la escena de abajo.
+   */
+  open?: { left?: boolean; right?: boolean; up?: boolean; down?: boolean };
 }
+
+/** Lo que se pisa y choca. */
+export const isSolid = (ch: string): boolean => ch === '#' || ch === 'b' || ch === 'G';
+/** Lo que mata al tocarlo (los chorros de fuego los decide world.ts: van y vienen). */
+export const isHazard = (ch: string): boolean => ch === '^' || ch === '=';
 
 export function parseRoom(rows: readonly string[]): Room {
   const w = Math.max(...rows.map((r) => r.length));
@@ -92,14 +115,16 @@ export function parseRoom(rows: readonly string[]): Room {
 }
 
 export function cellAt(room: Room, cx: number, cy: number): string {
-  if (cx < 0 || cx >= room.w) return '#';
-  if (cy < 0) return '.';
-  if (cy >= room.h) return '.';
+  const o = room.open;
+  if (cx < 0) return o?.left ? cellAt(room, 0, cy) : '#';
+  if (cx >= room.w) return o?.right ? cellAt(room, room.w - 1, cy) : '#';
+  if (cy < 0) return o?.up ? cellAt(room, cx, 0) : '.';
+  if (cy >= room.h) return o?.down ? cellAt(room, cx, room.h - 1) : '.';
   return room.cells[cy]?.[cx] ?? '.';
 }
 
 /** Sucesos de este paso, para sonidos, partículas y vibración. */
-export type RiscoEvent = 'jump' | 'doubleJump' | 'wallJump' | 'dash' | 'land' | 'die' | 'respawn' | 'splash' | 'tired';
+export type RiscoEvent = 'jump' | 'doubleJump' | 'wallJump' | 'dash' | 'land' | 'die' | 'respawn' | 'splash' | 'tired' | 'bounce';
 
 export interface Body {
   x: number;
@@ -128,6 +153,8 @@ export interface Body {
   /** Pegado a una pared cayendo (sin agarrarse). -1 izquierda, 1 derecha, 0 nada. */
   wallSlide: number;
   swimming: boolean;
+  /** Trepando una enredadera. */
+  climbing: boolean;
   dead: number;
   prev: Input;
   events: RiscoEvent[];
@@ -159,6 +186,7 @@ export function createBody(room: Room): Body {
     grabbing: false,
     wallSlide: 0,
     swimming: false,
+    climbing: false,
     dead: 0,
     prev: NO_INPUT,
     events: [],
@@ -171,7 +199,7 @@ export function createBody(room: Room): Body {
 export function solidAt(room: Room, x: number, y: number): boolean {
   const x0 = Math.floor((x - BODY_W / 2) / TILE), x1 = Math.floor((x + BODY_W / 2 - 1) / TILE);
   const y0 = Math.floor((y - BODY_H) / TILE), y1 = Math.floor((y - 1) / TILE);
-  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cellAt(room, cx, cy) === '#') return true;
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (isSolid(cellAt(room, cx, cy))) return true;
   return false;
 }
 
@@ -182,9 +210,18 @@ function touches(room: Room, b: Body, ch: string, shrink = 2): boolean {
   return false;
 }
 
+/** Lo que hay en el centro del cuerpo. */
+const centerCell = (room: Room, b: Body) => cellAt(room, Math.floor(b.x / TILE), Math.floor((b.y - BODY_H / 2) / TILE));
+
 /** El centro del cuerpo está en el agua. */
 function inWater(room: Room, b: Body): boolean {
-  return cellAt(room, Math.floor(b.x / TILE), Math.floor((b.y - BODY_H / 2) / TILE)) === '~';
+  return centerCell(room, b) === '~';
+}
+
+/** Parado sobre un hongo (alguno de los dos pies). */
+function onSpring(room: Room, b: Body): boolean {
+  const cy = Math.floor(b.y / TILE);
+  return cellAt(room, Math.floor((b.x - BODY_W / 2) / TILE), cy) === 'b' || cellAt(room, Math.floor((b.x + BODY_W / 2 - 1) / TILE), cy) === 'b';
 }
 
 function moveX(room: Room, b: Body, amount: number): void {
@@ -269,6 +306,21 @@ export function step(room: Room, b: Body, inp: Input, dt = DT): void {
     b.stamina = CONFIG.stamina;
     if (b.onGround && !wasGround) b.events.push('land');
   }
+  // Hongo o resorte: pisarlo despide hacia arriba (sin el salto variable) y devuelve todo.
+  if (b.onGround && b.dashTimer <= 0 && onSpring(room, b)) {
+    b.vy = -CONFIG.spring;
+    b.onGround = false;
+    b.coyote = 0;
+    b.varJump = 0;
+    b.airJump = true;
+    b.dashes = 1;
+    b.events.push('bounce');
+  }
+  // Enredadera: se agarra con arriba o con agarrar, y se suelta saltando o al salir de ella.
+  const onVine = centerCell(room, b) === 'H';
+  if (!onVine) b.climbing = false;
+  // (Subiendo rápido, recién saltado, no se vuelve a agarrar: si no, el salto se cortaría al instante.)
+  else if (!b.climbing && b.dashTimer <= 0 && b.vy >= -40 && (my < 0 || inp.grab) && !b.swimming) b.climbing = true;
   const wallL = solidAt(room, b.x - 2, b.y), wallR = solidAt(room, b.x + 2, b.y);
   b.wallSlide = 0;
 
@@ -282,6 +334,7 @@ export function step(room: Room, b: Body, inp: Input, dt = DT): void {
     b.dashBuffer = 0;
     b.varJump = 0;
     b.grabbing = false;
+    b.climbing = false;
     if (dx) b.facing = dx > 0 ? 1 : -1;
     b.events.push('dash');
   }
@@ -296,6 +349,8 @@ export function step(room: Room, b: Body, inp: Input, dt = DT): void {
     }
   } else if (b.swimming) {
     swimStep(room, b, mx, my, dt);
+  } else if (b.climbing) {
+    vineStep(room, b, mx, my);
   } else {
     // Agarre: con el botón apretado y una pared al lado, si queda energía.
     const wallDir = wallR && (b.facing > 0 || !wallL) ? 1 : wallL ? -1 : 0;
@@ -310,7 +365,7 @@ export function step(room: Room, b: Body, inp: Input, dt = DT): void {
       else { b.vy = 0; b.stamina -= CONFIG.climbStillCost * dt; }
       // Trepando hasta arriba de la pared: si ya no hay pared a la altura de la cabeza, un saltito al borde.
       const head = cellAt(room, Math.floor((b.x + wallDir * (BODY_W / 2 + 1)) / TILE), Math.floor((b.y - BODY_H + 2) / TILE));
-      if (my < 0 && head !== '#') {
+      if (my < 0 && !isSolid(head)) {
         b.grabbing = false;
         b.vy = -CONFIG.jump * 0.75;
         b.wallForce = 0.12;
@@ -373,6 +428,15 @@ export function step(room: Room, b: Body, inp: Input, dt = DT): void {
     }
   }
 
+  // Corriente de aire: empuja hacia arriba y, como el agua, devuelve el doble salto y el dash.
+  if (b.dashTimer <= 0 && !b.climbing && centerCell(room, b) === '!') {
+    b.vy = approach(b.vy, -CONFIG.updraft, CONFIG.updraftAccel * dt);
+    b.varJump = 0;
+    b.airJump = true;
+    b.dashes = Math.max(b.dashes, 1);
+    b.grabbing = false;
+  }
+
   moveX(room, b, b.vx * dt);
   moveY(room, b, b.vy * dt);
 
@@ -380,7 +444,7 @@ export function step(room: Room, b: Body, inp: Input, dt = DT): void {
   b.jumpBuffer -= dt;
   b.dashBuffer -= dt;
   b.dashCooldown -= dt;
-  if (touches(room, b, '^') || b.y - BODY_H > room.h * TILE) die(b);
+  if (touches(room, b, '^') || touches(room, b, '=') || (!room.open?.down && b.y - BODY_H > room.h * TILE)) die(b);
   b.prev = inp;
 }
 
@@ -409,6 +473,24 @@ function swimStep(room: Room, b: Body, mx: number, my: number, dt: number): void
   }
 }
 
+function vineStep(room: Room, b: Body, mx: number, my: number): void {
+  b.grabbing = false;
+  b.varJump = 0;
+  b.airJump = true;
+  b.dashes = Math.max(b.dashes, 1);
+  b.stamina = CONFIG.stamina;
+  b.vx = mx * CONFIG.vineSide;
+  b.vy = my < 0 ? -CONFIG.vineUp : my > 0 ? CONFIG.vineDown : 0;
+  if (mx) b.facing = mx > 0 ? 1 : -1;
+  // Arriba se acaba la enredadera: no se sigue subiendo (se salta desde ahí).
+  if (my < 0 && cellAt(room, Math.floor(b.x / TILE), Math.floor((b.y - BODY_H / 2 - 2) / TILE)) !== 'H') b.vy = 0;
+  if (b.jumpBuffer > 0) {
+    jump(b, -CONFIG.jump, mx);
+    b.climbing = false;
+    b.events.push('jump');
+  }
+}
+
 function die(b: Body): void {
   b.dead = CONFIG.respawn;
   b.events.push('die');
@@ -427,6 +509,7 @@ export type Anim = 'quieto' | 'estirarse' | 'correr' | 'dash' | 'salto' | 'pared
 export function animOf(b: Body, inp: Input): { anim: Anim; frame?: number } {
   if (b.dashTimer > 0) return { anim: 'dash' };
   if (b.swimming) return { anim: 'nadar' };
+  if (b.climbing) return { anim: 'pared' };
   if (b.grabbing || b.wallSlide) return { anim: 'pared' };
   if (!b.onGround) return { anim: 'salto', frame: b.vy < -60 ? 1 : b.vy < 60 ? 2 : 3 };
   if (Math.abs(b.vx) > 20) return { anim: 'correr' };

@@ -8,10 +8,28 @@
 // personaje se mueve en pasos de un píxel de pantalla, no de un píxel del juego.
 
 import './risco.css';
-import { animOf, BODY_H, cellAt, DT, NO_INPUT, TILE, type Anim, type Body, type Input } from '../../../../packages/games/risco/physics.ts';
+import { animOf, BODY_H, cellAt, DT, isSolid, NO_INPUT, TILE, type Anim, type Body, type Input } from '../../../../packages/games/risco/physics.ts';
 import { CRYSTAL_BACK, fragmentKey, newRun, tickRun, totalFragments, type RoomData, type RunEvent, type RunState } from '../../../../packages/games/risco/game.ts';
 import { BETA_ROOMS, COLS, ROWS } from '../../../../packages/games/risco/levels.ts';
 import { generate, type GenResult } from '../../../../packages/games/risco/generate.ts';
+import {
+  BIOME_NAME,
+  buildWorld,
+  FIRE_ON,
+  FIRE_PERIOD,
+  fireOn,
+  newWorldRun,
+  tickWorld,
+  worldDepth,
+  worldFragmentKey,
+  worldFragments,
+  WORLD_H,
+  WORLD_W,
+  type Biome,
+  type World,
+  type WorldEvent,
+  type WorldRun,
+} from '../../../../packages/games/risco/world.ts';
 import type { SpaceMap } from '@raster/shared';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { Ambient, buildAmbient, type RoomAmbient, type Who } from './ambiente.ts';
@@ -82,10 +100,63 @@ const [sheet, imgFar, imgMid, imgNear, imgBlocks, imgFog] = await Promise.all([
   loadImage(`${BASE}fondo/niebla.png`),
 ]);
 const LAYERS = [
-  { img: imgFar, ...fondo.layers.lejos },
-  { img: imgMid, ...fondo.layers.medio },
-  { img: imgNear, ...fondo.layers.cerca },
+  { img: imgFar as CanvasImageSource & { width: number; height: number }, ...fondo.layers.lejos },
+  { img: imgMid as CanvasImageSource & { width: number; height: number }, ...fondo.layers.medio },
+  { img: imgNear as CanvasImageSource & { width: number; height: number }, ...fondo.layers.cerca },
 ];
+
+// ---- Biomas del mundo abierto (D-066): cada uno mezcla un color de la marca con negro ----
+// Las reglas no cambian: peligro rojo, fragmento ámbar, cristal magenta, visor verde.
+interface Palette {
+  /** Tono que toman el fondo y los bloques (null = el azul de siempre). */
+  sky: string | null;
+  blocks: string | null;
+  edge: string;
+  edgeDim: string;
+  /** Velo de niebla y polvo del aire. */
+  veil: [number, number, number];
+  mote: string;
+  /** Corrientes: las rayitas que suben. */
+  draft: string;
+  /** Cuánto se oscurece el fondo teñido (el rojo y el magenta se ven más claros que el azul con la misma luz). */
+  dim: number;
+}
+const PALETTE: Record<Biome, Palette> = {
+  noche: { sky: null, blocks: null, edge: C.edge, edgeDim: C.edgeDim, veil: [16, 37, 89], mote: 'rgba(92, 139, 255, 0.35)', draft: 'rgba(242, 242, 242, 0.55)', dim: 0 },
+  selva: { sky: '#00FF85', blocks: '#00FF85', edge: '#008C49', edgeDim: '#00592F', veil: [0, 56, 29], mote: 'rgba(0, 140, 73, 0.4)', draft: 'rgba(0, 255, 133, 0.55)', dim: 0.3 },
+  brasa: { sky: '#FF2D55', blocks: '#FFB020', edge: '#8C6112', edgeDim: '#593E0B', veil: [56, 10, 19], mote: 'rgba(140, 97, 18, 0.45)', draft: 'rgba(255, 176, 32, 0.55)', dim: 0.66 },
+  neon: { sky: '#FF3DCB', blocks: '#858585', edge: '#858585', edgeDim: '#555555', veil: [56, 13, 45], mote: 'rgba(92, 139, 255, 0.4)', draft: 'rgba(92, 139, 255, 0.7)', dim: 0.62 },
+};
+
+/** Una imagen teñida con el tono del bioma (se hace una vez y se guarda). */
+function tinted(img: CanvasImageSource & { width: number; height: number }, color: string, dim: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d')!;
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'color';
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(img, 0, 0);
+  // Más oscuro: el fondo de un juego siempre es oscuro (lo que se pisa tiene que leerse primero).
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = `rgba(0, 0, 0, ${dim})`;
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+const layerCache = new Map<Biome, typeof LAYERS>();
+function layersFor(biome: Biome): typeof LAYERS {
+  const sky = PALETTE[biome].sky;
+  if (!sky) return LAYERS;
+  let l = layerCache.get(biome);
+  if (!l) {
+    l = LAYERS.map((L) => ({ ...L, img: tinted(L.img, sky, PALETTE[biome].dim) }));
+    layerCache.set(biome, l);
+  }
+  return l;
+}
 
 /** Copia de la hoja con el visor apagado (verde → gris): sin dash. */
 function visorOff(img: HTMLImageElement): HTMLCanvasElement {
@@ -123,8 +194,25 @@ interface RoomArt {
   water: { x: number; y0: number; y1: number }[];
   /** Clima y vida de la sala: cuerdas con peso, agua con resortes, goteras, polillas, luz. */
   amb: RoomAmbient;
+  biome: Biome;
+  pal: Palette;
+  /** Corrientes (columnas de celdas '!'), superficie de la lava y chorros de fuego ('f'). */
+  drafts: { x: number; y0: number; y1: number }[];
+  lava: { x: number; y: number }[];
+  jets: { cx: number; y0: number; y1: number }[];
+  /** Vista 2.5D: el costado (bloques enteros), la tapa (su borde de arriba o de abajo) y el filo de atrás. */
+  depth?: { side: HTMLCanvasElement; cap: HTMLCanvasElement; rim: HTMLCanvasElement; dirKey: string };
+  data: RoomData;
 }
-function prerender(data: RoomData, seed: number): RoomArt {
+/** Vista 2.5D: costado y tapa de los bloques (el color del bioma mezclado con negro: 22 % y 35 %). */
+const SIDE_COLORS: Record<Biome, [string, string]> = {
+  noche: ['#0A1838', '#102559'],
+  selva: ['#00381D', '#00592F'],
+  brasa: ['#382707', '#593E0B'],
+  neon: ['#1D1D1D', '#2F2F2F'],
+};
+function prerender(data: RoomData, seed: number, biome: Biome = 'noche'): RoomArt {
+  const pal = PALETTE[biome];
   const blades: Blade[] = [];
   const vines: Vine[] = [];
   const c = document.createElement('canvas');
@@ -145,6 +233,13 @@ function prerender(data: RoomData, seed: number): RoomArt {
       if (!solid(x, y)) continue;
       g.fillStyle = pattern;
       g.fillRect(x * TILE, y * TILE, TILE, TILE);
+      if (pal.blocks) {
+        // El tono del bioma, solo sobre los bloques (fuera de ellos la mezcla pintaría el aire).
+        g.globalCompositeOperation = 'color';
+        g.fillStyle = pal.blocks;
+        g.fillRect(x * TILE, y * TILE, TILE, TILE);
+        g.globalCompositeOperation = 'source-over';
+      }
       const d = depth(x, y);
       g.fillStyle = `rgba(0, 0, 0, ${[0, 0.05, 0.5, 0.78, 0.9][d]})`;
       g.fillRect(x * TILE, y * TILE, TILE, TILE);
@@ -157,29 +252,30 @@ function prerender(data: RoomData, seed: number): RoomArt {
       if (!solid(x, y)) continue;
       const X = x * TILE, Y = y * TILE;
       if (!solid(x, y - 1) && y > 0) {
-        g.fillStyle = C.edge;
+        g.fillStyle = pal.edge;
         g.fillRect(X, Y, TILE, 1);
-        g.fillStyle = C.edgeDim;
+        g.fillStyle = pal.edgeDim;
         g.fillRect(X, Y + 1, TILE, 1);
-        // Pasto (nunca bajo el agua): matas más altas en algunos tramos, flores sueltas.
+        // Pasto (solo con aire o enredadera encima): matas más altas en algunos tramos, flores sueltas.
         const tall = rnd() < 0.35;
-        if (cellAt(room, x, y - 1) !== '~')
+        const above = cellAt(room, x, y - 1);
+        if (above === '.' || above === 'H')
           for (let i = 0; i < TILE; i++) {
             if (rnd() < (tall ? 0.75 : 0.5)) blades.push({ x: X + i, y: Y, h: 1 + Math.floor(rnd() * (tall ? 6 : 3)), ph: rnd() * 6.28, flower: tall && rnd() < 0.06 });
           }
       }
       if (!solid(x - 1, y) && x > 0) {
-        g.fillStyle = C.edgeDim;
+        g.fillStyle = pal.edgeDim;
         g.fillRect(X, Y, 1, TILE);
       }
       if (!solid(x + 1, y) && x < COLS - 1) {
-        g.fillStyle = 'rgba(15, 36, 87, 0.6)';
+        g.fillStyle = 'rgba(0, 0, 0, 0.45)';
         g.fillRect(X + TILE - 1, Y, 1, TILE);
       }
       if (!solid(x, y + 1) && y < ROWS - 1) {
         g.fillStyle = 'rgba(0, 0, 0, 0.6)';
         g.fillRect(X, Y + TILE - 1, TILE, 1);
-        if (rnd() < 0.4 && cellAt(room, x, y + 1) !== '~') vines.push({ x: X + Math.floor(rnd() * TILE), y: Y + TILE, len: 4 + Math.floor(rnd() * 26), ph: rnd() * 6.28 });
+        if (rnd() < 0.4 && cellAt(room, x, y + 1) === '.') vines.push({ x: X + Math.floor(rnd() * TILE), y: Y + TILE, len: 4 + Math.floor(rnd() * 26), ph: rnd() * 6.28 });
       }
     }
   // Pinchos.
@@ -209,6 +305,85 @@ function prerender(data: RoomData, seed: number): RoomArt {
       if (!hz(-1, 0)) g.fillRect(X, Y, 1, TILE);
       if (!hz(1, 0)) g.fillRect(X + TILE - 1, Y, 1, TILE);
     }
+  // Lo del mundo abierto: hongos y resortes, enredaderas, lava, la puerta, corrientes y boquillas.
+  const drafts: RoomArt['drafts'] = [];
+  const lava: RoomArt['lava'] = [];
+  const jets: RoomArt['jets'] = [];
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) {
+      const ch = cellAt(room, x, y);
+      const X = x * TILE, Y = y * TILE;
+      if (ch === 'b') {
+        if (biome === 'neon') {
+          // Resorte: base oscura, espiral gris y tapa blanca.
+          g.fillStyle = '#262626';
+          g.fillRect(X + 1, Y + 12, 14, 4);
+          g.fillStyle = '#858585';
+          for (let k = 0; k < 3; k++) g.fillRect(X + 3 + (k % 2), Y + 5 + k * 2, 10, 1);
+          g.fillStyle = C.white;
+          g.fillRect(X + 1, Y + 2, 14, 2);
+          g.fillStyle = C.blueText;
+          g.fillRect(X + 2, Y + 1, 12, 1);
+        } else {
+          // Hongo: tallo claro y sombrero con pintas.
+          g.fillStyle = '#5A5A5A';
+          g.fillRect(X + 6, Y + 8, 4, 8);
+          g.fillStyle = pal.edge;
+          g.fillRect(X + 1, Y + 4, 14, 5);
+          g.fillRect(X + 3, Y + 2, 10, 2);
+          g.fillStyle = C.white;
+          g.fillRect(X + 4, Y + 4, 2, 1);
+          g.fillRect(X + 10, Y + 5, 2, 1);
+          g.fillRect(X + 7, Y + 3, 1, 1);
+        }
+      } else if (ch === 'H') {
+        // Enredadera: un tallo que serpentea con hojas alternadas.
+        const wob = Math.round(Math.sin((y + x * 0.7 + seed) * 1.3) * 2);
+        g.fillStyle = '#00592F';
+        g.fillRect(X + 7 + wob, Y, 2, TILE);
+        g.fillStyle = '#008C49';
+        g.fillRect(X + 4 + wob, Y + 3, 3, 2);
+        g.fillRect(X + 9 + wob, Y + 10, 3, 2);
+        if ((x + y) % 3 === 0) {
+          g.fillStyle = C.green;
+          g.fillRect(X + 10 + wob, Y + 10, 1, 1);
+        }
+      } else if (ch === '=') {
+        g.fillStyle = 'rgba(255, 45, 85, 0.55)';
+        g.fillRect(X, Y, TILE, TILE);
+        g.fillStyle = 'rgba(255, 176, 32, 0.25)';
+        for (let i = 0; i < TILE; i += 4) g.fillRect(X + i + ((y * 3) % 4), Y + 6 + ((i * 5) % 7), 2, 1);
+        if (cellAt(room, x, y - 1) !== '=') lava.push({ x: X, y: Y });
+      } else if (ch === 'G') {
+        // Puerta de los sellos: barrotes claros sobre fondo oscuro.
+        g.fillStyle = 'rgba(4, 9, 20, 0.85)';
+        g.fillRect(X, Y, TILE, TILE);
+        g.fillStyle = '#5A5A5A';
+        g.fillRect(X + 3, Y, 2, TILE);
+        g.fillRect(X + 11, Y, 2, TILE);
+        g.fillStyle = C.white;
+        g.fillRect(X + 3, Y, 1, TILE);
+        g.fillRect(X + 11, Y, 1, TILE);
+        if (y % 4 === 0) {
+          g.fillStyle = '#858585';
+          g.fillRect(X, Y + 7, TILE, 2);
+        }
+      } else if (ch === 'f' && cellAt(room, x, y + 1) !== 'f') {
+        // Boquilla del chorro (abajo de la columna): metal oscuro con filo rojo.
+        let y0 = y;
+        while (cellAt(room, x, y0 - 1) === 'f') y0--;
+        jets.push({ cx: x, y0: y0 * TILE, y1: (y + 1) * TILE });
+        g.fillStyle = '#262626';
+        g.fillRect(X + 3, Y + 11, 10, 5);
+        g.fillStyle = C.red;
+        g.fillRect(X + 3, Y + 11, 10, 1);
+      }
+      if (ch === '!' && cellAt(room, x, y - 1) !== '!') {
+        let y1 = y;
+        while (y1 + 1 < ROWS && cellAt(room, x, y1 + 1) === '!') y1++;
+        drafts.push({ x: X, y0: Y, y1: (y1 + 1) * TILE });
+      }
+    }
   // Columnas de agua, para las burbujas.
   const water: RoomArt['water'] = [];
   for (let x = 0; x < COLS; x++) {
@@ -222,8 +397,43 @@ function prerender(data: RoomData, seed: number): RoomArt {
       }
     }
   }
-  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines) };
+  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines), biome, pal, drafts, lava, jets, data };
 }
+
+/** Siluetas para la vista 2.5D. La tapa es el borde que mira hacia donde va el fondo (arriba si se ve desde abajo… al revés). */
+function depthMasks(art: RoomArt): NonNullable<RoomArt['depth']> {
+  const up = depthDir.y <= 0, right = depthDir.x >= 0;
+  const dirKey = `${up}${right}`;
+  if (art.depth?.dirKey === dirKey) return art.depth;
+  const room = art.data.room;
+  const [sideC, capC] = SIDE_COLORS[art.biome];
+  const solidAt = (x: number, y: number) => y >= 0 && y < ROWS && isSolid(cellAt(room, x, y));
+  const mk = (color: string, kind: 'side' | 'cap' | 'rim') => {
+    const c = document.createElement('canvas');
+    c.width = VW;
+    c.height = VH;
+    const g = c.getContext('2d')!;
+    g.fillStyle = color;
+    for (let y = 0; y < ROWS; y++)
+      for (let x = 0; x < COLS; x++) {
+        if (!solidAt(x, y)) continue;
+        const X = x * TILE, Y = y * TILE;
+        const capOpen = !solidAt(x, up ? y - 1 : y + 1);
+        const sideOpen = !solidAt(right ? x + 1 : x - 1, y);
+        if (kind === 'side') g.fillRect(X, Y, TILE, TILE);
+        else if (kind === 'cap') {
+          if (capOpen) g.fillRect(X, up ? Y : Y + TILE - 1, TILE, 1);
+        } else {
+          if (capOpen) g.fillRect(X, up ? Y : Y + TILE - 1, TILE, 1);
+          if (sideOpen) g.fillRect(right ? X + TILE - 1 : X, Y, 1, TILE);
+        }
+      }
+    return c;
+  };
+  art.depth = { side: mk(sideC, 'side'), cap: mk(capC, 'cap'), rim: mk(art.pal.edge, 'rim'), dirKey };
+  return art.depth;
+}
+
 let roomArt = ROOMS.map((r, i) => prerender(r, i + 1));
 
 // ---- El nivel sale de la pared: el mapa del espacio lo da el servidor de RASTER ----
@@ -245,12 +455,56 @@ function newLevel(seed: number): void {
   ROOMS = level.rooms;
   roomArt = ROOMS.map((r, i) => prerender(r, seed * 13 + i + 1));
   TOTAL = totalFragments(ROOMS);
-  $('level-note').textContent =
-    level.source === 'mapa'
-      ? `Nivel hecho con tu pared (${level.used} ${level.used === 1 ? 'objeto' : 'objetos'}) · Abajo: otro nivel`
-      : 'Nivel de respaldo · traza la pared desde el panel y la subida se arma con lo que hay';
+  if (worldArt.length) updateTitle();
 }
 
+// ---- Mundo abierto (D-066): nueve escenas; "Tu pared" lleva lo trazado en la pared real ----
+type Game = 'mundo' | 'subida';
+const GAME_KEY = 'risco-juego';
+let game: Game = 'mundo';
+try {
+  if (localStorage.getItem(GAME_KEY) === 'subida') game = 'subida';
+} catch {
+  /* sin almacenamiento */
+}
+let world: World = buildWorld(null);
+let worldRooms: RoomData[] = world.scenes.map((s) => s.data);
+let worldArt: RoomArt[] = [];
+let wrun: WorldRun = newWorldRun(world);
+/** Hacia dónde va el fondo en la vista 2.5D (de la caja del Objeto 3D si hay). */
+let depthDir = worldDepth(null);
+function newWorld(): void {
+  world = buildWorld(spaceMap);
+  worldRooms = world.scenes.map((s) => s.data);
+  worldArt = world.scenes.map((s, i) => prerender(s.data, 101 + i * 7, s.biome));
+  depthDir = worldDepth(spaceMap);
+  wrun = newWorldRun(world);
+}
+// Lo de la partida que está en juego, sea la subida o el mundo.
+const curRooms = (): readonly RoomData[] => (game === 'mundo' ? worldRooms : ROOMS);
+const curArts = (): RoomArt[] => (game === 'mundo' ? worldArt : roomArt);
+const curIndex = (): number => (game === 'mundo' ? wrun.scene : run.index);
+const curBody = (): Body => (game === 'mundo' ? wrun.body : run.body);
+const curArt = (): RoomArt => curArts()[curIndex()]!;
+
+/** Vista 2.5D: se prende y se apaga con V o Select; pasa de una a otra en 0,6 s. */
+const DEPTH_KEY = 'risco-25d';
+let depthOn = false;
+try {
+  depthOn = localStorage.getItem(DEPTH_KEY) === 'si';
+} catch {
+  /* sin almacenamiento */
+}
+let depthE = depthOn ? 1 : 0;
+function toggleDepth(): void {
+  depthOn = !depthOn;
+  try {
+    localStorage.setItem(DEPTH_KEY, depthOn ? 'si' : 'no');
+  } catch {
+    /* sin almacenamiento */
+  }
+  updateTitle();
+}
 
 /** Pasto y flores que se mecen con el viento y se apartan cuando pasa el personaje. */
 function drawLife(art: RoomArt, t: number, dy: number, who: { x: number; y: number; vx: number } | null): void {
@@ -263,12 +517,12 @@ function drawLife(art: RoomArt, t: number, dy: number, who: { x: number; y: numb
     }
     for (let k = 0; k < b.h; k++) {
       const off = Math.round(lean * ((k + 1) / b.h) * Math.min(1.6, b.h / 2.5));
-      ctx.fillStyle = k === b.h - 1 && b.h > 3 ? C.edge : C.edgeDim;
+      ctx.fillStyle = k === b.h - 1 && b.h > 3 ? art.pal.edge : art.pal.edgeDim;
       ctx.fillRect(b.x + off, b.y - 1 - k + dy, 1, 1);
     }
     if (b.flower) {
       const off = Math.round(lean * Math.min(1.6, b.h / 2.5));
-      ctx.fillStyle = C.blueText;
+      ctx.fillStyle = art.biome === 'noche' ? C.blueText : art.pal.edge;
       ctx.fillRect(b.x + off - 1, b.y - b.h - 1 + dy, 3, 1);
       ctx.fillRect(b.x + off, b.y - b.h - 2 + dy, 1, 3);
       ctx.fillStyle = C.white;
@@ -317,6 +571,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyP') return togglePause();
   if (e.code === 'KeyM') return sfx.setMuted(!sfx.muted);
+  if (e.code === 'KeyV') return toggleDepth();
   keys.add(e.code);
   const dir = PHONE[e.code];
   if (dir && dir !== 'jump') {
@@ -341,6 +596,10 @@ addEventListener('raster-pad', (e) => {
     if (pressed) togglePause();
     return;
   }
+  if (button === 'select') {
+    if (pressed) toggleDepth();
+    return;
+  }
   onPad('r', button, pressed);
 });
 if (window.parent === window)
@@ -348,6 +607,8 @@ if (window.parent === window)
     onButton: (pad: number, button: PadButton, pressed: boolean) => {
       if (button === 'start') {
         if (pressed) togglePause();
+      } else if (button === 'select') {
+        if (pressed) toggleDepth();
       } else onPad(pad, button, pressed);
     },
   });
@@ -409,8 +670,8 @@ let lastInput: Input = NO_INPUT;
 let anim: Anim | string = 'quieto';
 let animT = 0;
 let modeT = 0;
-/** Paso de una sala a la otra: de 0 a 1, con la sala anterior. */
-let shift: { from: number; t: number } | null = null;
+/** Paso de una sala a la otra: de 0 a 1, con la sala anterior y hacia dónde se fue (dx, dy). */
+let shift: { from: number; t: number; dx: number; dy: number; len: number } | null = null;
 let shake = 0;
 let flash = 0;
 let lastFlash = -Infinity;
@@ -435,6 +696,8 @@ let TOTAL = totalFragments(ROOMS);
 await loadSpace();
 newLevel(1 + Math.floor(Math.random() * 9999));
 run = newRun(ROOMS);
+newWorld();
+updateTitle();
 
 interface Particle {
   x: number;
@@ -462,32 +725,72 @@ function puff(x: number, y: number, n: number): void {
 }
 
 function start(): void {
-  run = newRun(ROOMS);
-  run.body.prev = readInput(); // el salto que empieza la partida no salta
-  prevPos = { x: run.body.x, y: run.body.y };
+  if (game === 'mundo') {
+    if (wrun.gateOpen) newWorld(); // la puerta vuelve a cerrarse
+    else wrun = newWorldRun(world);
+  } else run = newRun(ROOMS);
+  const b = curBody();
+  b.prev = readInput(); // el salto que empieza la partida no salta
+  prevPos = { x: b.x, y: b.y };
   parts = [];
   trail = [];
+  shift = null;
   mode = 'play';
   modeT = 0;
   $('title').hidden = true;
   $('end').hidden = true;
   $('hud').hidden = false;
+  $('hud-seals').hidden = game !== 'mundo';
+  $('map').hidden = game !== 'mundo';
+  enterScene();
+}
+
+/** Al entrar a una sala o escena: su clima, sin lluvia en la brasa, y su nombre. */
+function enterScene(): void {
+  const art = curArt();
+  ambient.enter(art.amb);
+  ambient.forceRain = art.biome === 'brasa' ? 0 : null;
+  parts = [];
+  bubbles = [];
+  trail = [];
   showRoomName();
+  drawMap();
 }
 
 function showRoomName(): void {
   const el = $('room-name');
   el.hidden = false;
-  el.textContent = `${run.index + 1} · ${ROOMS[run.index]!.name}`;
+  el.textContent = game === 'mundo' ? `${world.scenes[wrun.scene]!.name} · ${BIOME_NAME[world.scenes[wrun.scene]!.biome]}` : `${run.index + 1} · ${ROOMS[run.index]!.name}`;
   el.style.animation = 'none';
   void el.offsetWidth;
   el.style.animation = '';
 }
 
+/** El mapa del mundo (3 × 3): dónde se está, por dónde se pasó y qué sellos hay. */
+function drawMap(): void {
+  if (game !== 'mundo') return;
+  const el = $('map');
+  if (!el.childElementCount)
+    for (let i = 0; i < WORLD_W * WORLD_H; i++) el.appendChild(document.createElement('i'));
+  const cells = [...el.children] as HTMLElement[];
+  for (let wy = 0; wy < WORLD_H; wy++)
+    for (let wx = 0; wx < WORLD_W; wx++) {
+      const c = cells[wy * WORLD_W + wx]!;
+      const i = world.scenes.findIndex((s) => s.wx === wx && s.wy === wy);
+      const sc = world.scenes[i];
+      c.className = [
+        sc && wrun.visited.has(i) ? `is-seen is-${sc.biome}` : '',
+        i === wrun.scene ? 'is-here' : '',
+        sc?.seals.length ? (wrun.seals.has(sc.id) ? 'has-seal is-got' : 'has-seal') : '',
+        sc?.data.flag ? 'has-flag' : '',
+      ].join(' ');
+    }
+}
+
 const fmtTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-function onEvents(ev: RunEvent[], b: Body): void {
-  sfx.playAll(riscoSounds(ev));
+function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
+  sfx.playAll(riscoSounds(ev as string[]));
   for (const e of ev) {
     if (e === 'land') {
       puff(b.x, b.y, airVy > 380 ? 7 : 5);
@@ -498,16 +801,29 @@ function onEvents(ev: RunEvent[], b: Body): void {
     } else if (e === 'wallJump') {
       puff(b.x - b.facing * 6, b.y - 6, 4);
       squashV += 2.6;
+    } else if (e === 'bounce') {
+      puff(b.x, b.y, 6);
+      squashV += 4.2;
+      bounceAt = { x: Math.floor(b.x / TILE), y: Math.floor(b.y / TILE), t: 0.18 };
     } else if (e === 'splash') {
       burst(b.x, b.y - 4, 10, [C.surface, C.white], 90, 500);
-      ambient.disturb(roomArt[run.index]!.amb, b.x, b.y, 2.2);
+      ambient.disturb(curArt().amb, b.x, b.y, 2.2);
     } else if (e === 'dash') {
       shake = Math.max(shake, 0.06);
       squashV -= 2.4;
     }
     else if (e === 'fragment') burst(b.x, b.y - 8, 14, [C.amber, C.white], 120, 0);
     else if (e === 'crystal') burst(b.x, b.y - 8, 16, [C.magenta, C.white], 150, 0);
-    else if (e === 'die') {
+    else if (e === 'seal') {
+      burst(b.x, b.y - 8, 24, [C.white, C.blueText, C.white], 150, 0);
+      drawMap();
+      say(wrun.seals.size >= world.sealsNeeded ? 'Los tres sellos: la puerta de la cumbre se abrió' : `Sello ${wrun.seals.size} de ${world.sealsNeeded}`);
+    } else if (e === 'gate') {
+      // Las celdas de la puerta cambiaron: se vuelve a dibujar esa escena.
+      world.scenes.forEach((sc, i) => {
+        if (sc.id === 'cumbre') worldArt[i] = prerender(sc.data, 101 + i * 7, sc.biome);
+      });
+    } else if (e === 'die') {
       deathAt = { x: b.x, y: b.y - BODY_H / 2 };
       burst(deathAt.x, deathAt.y, 28, [C.white, C.white, C.blueText, C.edge], 170, 120);
       shake = 0.2;
@@ -517,20 +833,23 @@ function onEvents(ev: RunEvent[], b: Body): void {
         lastFlash = performance.now();
       }
       trail = [];
+    } else if (e === 'scene') {
+      // Reaparece en otra escena (su último piso seguro): corte directo, sin deslizar.
+      shift = null;
+      enterScene();
     } else if (e === 'room') {
-      shift = { from: run.index - 1, t: 0 };
-      ambient.enter(roomArt[run.index]!.amb);
-      parts = [];
-      bubbles = [];
-      trail = [];
-      showRoomName();
+      const m = game === 'mundo' ? wrun.moved : null;
+      const from = game === 'mundo' ? world.scenes.findIndex((s) => s.wx === world.scenes[wrun.scene]!.wx - m!.dx && s.wy === world.scenes[wrun.scene]!.wy - m!.dy) : run.index - 1;
+      shift = m ? { from, t: 0, dx: m.dx, dy: m.dy, len: 0.38 } : { from, t: 0, dx: 0, dy: -1, len: 0.5 };
+      enterScene();
     } else if (e === 'finish') {
       mode = 'end';
       modeT = 0;
       burst(b.x, b.y - 10, 40, [C.amber, C.white, C.green], 200, 60);
-      $('end-time').textContent = fmtTime(run.time);
-      $('end-deaths').textContent = String(run.deaths);
-      $('end-frag').textContent = `${run.got.size} de ${TOTAL}`;
+      const r = game === 'mundo' ? wrun : run;
+      $('end-time').textContent = fmtTime(r.time);
+      $('end-deaths').textContent = String(r.deaths);
+      $('end-frag').textContent = `${r.got.size} de ${game === 'mundo' ? worldFragments(world) : TOTAL}`;
       setTimeout(() => {
         $('end').hidden = false;
       }, 900);
@@ -538,9 +857,50 @@ function onEvents(ev: RunEvent[], b: Body): void {
   }
 }
 
+/** Aviso corto arriba (sellos, puerta). */
+let sayTimer = 0;
+function say(text: string): void {
+  const el = $('say');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(sayTimer);
+  sayTimer = window.setTimeout(() => (el.hidden = true), 2600);
+}
+/** El hongo o resorte que se acaba de pisar se aplasta un momento. */
+let bounceAt: { x: number; y: number; t: number } | null = null;
+
+/** Portada: el juego elegido (mundo o subida) y lo que dice abajo. */
+function updateTitle(): void {
+  $('pick-mundo').classList.toggle('is-on', game === 'mundo');
+  $('pick-subida').classList.toggle('is-on', game === 'subida');
+  $('pick-mundo').setAttribute('aria-pressed', String(game === 'mundo'));
+  $('pick-subida').setAttribute('aria-pressed', String(game === 'subida'));
+  const box = depthDir.fromBox ? ' con la perspectiva de tu caja 3D' : '';
+  $('level-note').textContent =
+    game === 'mundo'
+      ? `Nueve escenas, tres sellos y la cumbre. ${world.used ? `Tu pared trae ${world.used} ${world.used === 1 ? 'cosa' : 'cosas'} de la pared real. ` : ''}V o Select: vista 2.5D${box} (${depthOn ? 'prendida' : 'apagada'})`
+      : level.source === 'mapa'
+        ? `Nivel hecho con tu pared (${level.used} ${level.used === 1 ? 'objeto' : 'objetos'}) · Abajo: otro nivel`
+        : 'Nivel de respaldo · traza la pared desde el panel y la subida se arma con lo que hay';
+}
+function pickGame(g: Game): void {
+  if (g === game) return;
+  game = g;
+  try {
+    localStorage.setItem(GAME_KEY, g);
+  } catch {
+    /* sin almacenamiento */
+  }
+  prevPos = { x: curBody().x, y: curBody().y };
+  enterScene();
+  $('room-name').hidden = true;
+  updateTitle();
+}
+
 let ambienceT = 0;
 let prevJump = false;
 let prevDown = false;
+let prevSide = 0;
 function tick(): void {
   if (paused) return;
   const inp = readInput();
@@ -549,12 +909,19 @@ function tick(): void {
   modeT += DT;
   const downEdge = inp.down && !prevDown;
   prevDown = inp.down;
-  const alive = mode === 'play' && !shift && run.body.dead <= 0;
-  ambient.step(roomArt[run.index]!.amb, ROOMS[run.index]!, alive ? (run.body as Who) : null);
+  const side = inp.left ? -1 : inp.right ? 1 : 0;
+  const sideEdge = side !== prevSide ? side : 0;
+  prevSide = side;
+  depthE += Math.sign((depthOn ? 1 : 0) - depthE) * Math.min(Math.abs((depthOn ? 1 : 0) - depthE), DT / 0.6);
+  if (bounceAt && (bounceAt.t -= DT) <= 0) bounceAt = null;
+  const body = curBody();
+  const alive = mode === 'play' && !shift && body.dead <= 0;
+  ambient.step(curArt().amb, curRooms()[curIndex()]!, alive ? (body as Who) : null);
   if (++ambienceT % 30 === 0) sfx.setAmbience(mode === 'play' ? ambient.rain : ambient.rain * 0.5);
   if (mode === 'title') {
     if (jumpEdge) start();
-    else if (downEdge && level.source === 'mapa') {
+    else if (sideEdge) pickGame(sideEdge < 0 ? 'mundo' : 'subida');
+    else if (downEdge && game === 'subida' && level.source === 'mapa') {
       newLevel(level.seed + 1);
       run = newRun(ROOMS);
     }
@@ -566,24 +933,24 @@ function tick(): void {
     return;
   }
   if (shift) {
-    shift.t += DT / 0.5;
+    shift.t += DT / shift.len;
     if (shift.t >= 1) shift = null;
     lastInput = inp;
     return;
   }
-  const before = run.index;
-  const wasDead = run.body.dead > 0;
-  if (!run.body.onGround) airVy = run.body.vy;
-  prevPos = { x: run.body.x, y: run.body.y };
-  const ev = tickRun(ROOMS, run, inp);
-  const b = run.body;
-  if (run.index !== before || (wasDead && b.dead <= 0)) prevPos = { x: b.x, y: b.y }; // sin interpolar saltos de lugar
+  const before = curIndex();
+  const wasDead = body.dead > 0;
+  if (!body.onGround) airVy = body.vy;
+  prevPos = { x: body.x, y: body.y };
+  const ev = game === 'mundo' ? tickWorld(world, wrun, inp) : tickRun(ROOMS, run, inp);
+  const b = curBody();
+  if (curIndex() !== before || (wasDead && b.dead <= 0)) prevPos = { x: b.x, y: b.y }; // sin interpolar saltos de lugar
   onEvents(ev, b);
   lastInput = inp;
   if (b.dashTimer > 0) trail.push({ x: b.x, y: b.y, flip: b.facing < 0, t: 0.25 });
   trail = trail.filter((p) => (p.t -= DT) > 0);
   stepParticles();
-  stepBubbles(roomArt[run.index]!);
+  stepBubbles(curArt());
   stepBodyLife(b);
   const next = pickAnim(b, inp);
   if (next !== anim) {
@@ -597,7 +964,7 @@ function stepBodyLife(b: Body): void {
   squashV += (-420 * squash - 15 * squashV) * DT;
   squash = Math.max(-0.3, Math.min(0.3, squash + squashV * DT));
   if (b.dead > 0) return;
-  const amb = roomArt[run.index]!.amb;
+  const amb = curArt().amb;
   if (wasSwimming && !b.swimming) {
     ambient.disturb(amb, b.x, b.y, -1.6);
     shedT = 1.4;
@@ -698,10 +1065,11 @@ function frameOf(b: Body): number {
   return Math.floor(animT * a.fps) % a.count;
 }
 
-function drawLayers(roomF: number, px: number, py: number): void {
-  for (const L of LAYERS) {
+/** Fondo en paralaje. `roomF` es la altura (la sala, o la fila del mundo), `colF` la columna del mundo (-1 a 1). */
+function drawLayers(roomF: number, px: number, py: number, layers = LAYERS, colF = 0): void {
+  for (const L of layers) {
     const sy = L.img.height - VH - roomF * VH * L.depth + ((py - VH / 2) / VH) * L.margin * 0.5;
-    const sx = L.margin + ((px - VW / 2) / (VW / 2)) * L.margin * 0.6;
+    const sx = L.margin + ((px - VW / 2) / (VW / 2)) * L.margin * 0.55 + colF * L.margin * 0.4;
     ctx.drawImage(L.img, -snap(sx), -snap(Math.max(0, Math.min(L.img.height - VH, sy))));
   }
 }
@@ -734,9 +1102,14 @@ function diamond(x: number, y: number, r: number, fill: string, light: string): 
   }
 }
 
+/** ¿Ya tomó ese fragmento? (la subida y el mundo los cuentan distinto) */
+function gotFragment(index: number, c: { cx: number; cy: number }): boolean {
+  return game === 'mundo' ? wrun.got.has(worldFragmentKey(world.scenes[index]!, c)) : run.got.has(fragmentKey(index, c));
+}
+
 function drawItems(index: number, data: RoomData, now: number, dy: number): void {
   for (const c of data.fragments) {
-    if (run.got.has(fragmentKey(index, c))) continue;
+    if (gotFragment(index, c)) continue;
     const x = c.cx * TILE + 8, y = c.cy * TILE + 8 + Math.sin(now * 3 + c.cx) * 1.5 + dy;
     glow(x, y, 14, C.amber, 0.35);
     diamond(x, y, 4, C.amber, '#FFD27A');
@@ -745,7 +1118,7 @@ function drawItems(index: number, data: RoomData, now: number, dy: number): void
   }
   data.crystals.forEach((c, i) => {
     const x = c.cx * TILE + 8, y = c.cy * TILE + 8 + Math.sin(now * 2 + i) * 1 + dy;
-    const t = index === run.index ? (run.crystalT[i] ?? 0) : 0;
+    const t = index === curIndex() ? ((game === 'mundo' ? wrun.crystalT : run.crystalT)[i] ?? 0) : 0;
     if (t > 0) {
       // Usado: solo el contorno, que se va llenando hasta volver.
       ctx.globalAlpha = 0.35 + 0.4 * (1 - t / CRYSTAL_BACK);
@@ -773,6 +1146,116 @@ function drawItems(index: number, data: RoomData, now: number, dy: number): void
   }
 }
 
+/** Sello: un anillo blanco con centro azul que flota (no se confunde con fragmentos ni cristales). */
+function drawSeal(x: number, y: number, r: number, got: boolean): void {
+  ctx.fillStyle = got ? C.blueText : '#262626';
+  ctx.fillRect(Math.round(x) - r + 2, Math.round(y) - r + 2, (r - 2) * 2, (r - 2) * 2);
+  ctx.strokeStyle = got ? C.white : '#858585';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(Math.round(x) + 0.5, Math.round(y) + 0.5, r, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+/** Lo que se mueve del mundo abierto: corrientes, lava, chorros de fuego, sellos y la puerta. */
+function drawWorldThings(art: RoomArt, index: number, now: number): void {
+  const T = game === 'mundo' ? wrun.time : now;
+  // Corrientes: rayitas que suben (y un velo apenas visible).
+  for (const d of art.drafts) {
+    ctx.fillStyle = 'rgba(242, 242, 242, 0.05)';
+    ctx.fillRect(d.x, d.y0, TILE, d.y1 - d.y0);
+    ctx.fillStyle = art.pal.draft;
+    const h = d.y1 - d.y0;
+    const n = Math.max(3, Math.round(h / 22));
+    for (let i = 0; i < n; i++) {
+      const y = d.y1 - ((now * (150 + (i % 3) * 30) + i * 53 + d.x * 3) % h);
+      ctx.fillRect(d.x + 2 + ((i * 5 + d.x) % 12), Math.round(y), 1, 7);
+    }
+    // Chevrones que suben: se lee "empuja hacia arriba" aunque se mire de lejos.
+    for (let k = 0; k < 2; k++) {
+      const y = Math.round(d.y1 - ((now * 60 + k * h * 0.5 + d.x) % h));
+      ctx.fillRect(d.x + 5, y + 2, 2, 1);
+      ctx.fillRect(d.x + 7, y + 1, 2, 1);
+      ctx.fillRect(d.x + 9, y + 2, 2, 1);
+    }
+  }
+  // Lava: la superficie se mueve y suelta burbujas.
+  for (const l of art.lava) {
+    for (let i = 0; i < TILE; i++) {
+      const wv = Math.round(Math.sin(now * 2.2 + (l.x + i) * 0.35) * 1.2);
+      ctx.fillStyle = i % 5 === 0 ? C.amber : C.red;
+      ctx.fillRect(l.x + i, l.y + wv, 1, 2);
+    }
+    const ph = (now * 0.8 + l.x * 0.013) % 1;
+    if (ph < 0.3) {
+      ctx.fillStyle = C.amber;
+      ctx.fillRect(l.x + ((l.x * 7) % 13), l.y - Math.round(ph * 10), 1, 1);
+    }
+  }
+  // Chorros de fuego: avisan (llamita que tiembla) antes de prenderse; prendidos, columna roja con puntas ámbar.
+  for (const j of art.jets) {
+    const on = fireOn(T, j.cx);
+    const ph = (((T + (j.cx % 5) * 0.55) % FIRE_PERIOD) + FIRE_PERIOD) % FIRE_PERIOD;
+    const X = j.cx * TILE;
+    if (on) {
+      const grow = Math.min(1, ph / 0.12) * Math.min(1, (FIRE_ON - ph) / 0.1 + 0.2);
+      const top = j.y1 - (j.y1 - j.y0) * Math.min(1, grow);
+      for (let y = Math.round(top); y < j.y1 - 4; y += 2) {
+        const w = 4 + Math.round(2 * Math.sin(now * 23 + y * 0.6));
+        ctx.fillStyle = (y - top) < 10 ? C.amber : C.red;
+        ctx.fillRect(X + 8 - w, y, w * 2, 2);
+      }
+      glow(X + 8, (top + j.y1) / 2, 18, C.red, 0.25);
+    } else {
+      const warn = ph > FIRE_PERIOD - 0.45;
+      ctx.fillStyle = warn ? C.amber : 'rgba(255, 176, 32, 0.6)';
+      const h = warn ? 4 + Math.round(Math.random() * 3) : 2;
+      ctx.fillRect(X + 7, j.y1 - 5 - h, 2, h);
+    }
+  }
+  // Hongo o resorte recién pisado: se aplasta un instante.
+  if (bounceAt && index === curIndex()) {
+    ctx.fillStyle = art.pal.edge;
+    ctx.fillRect(bounceAt.x * TILE, bounceAt.y * TILE + 3, TILE, 2);
+  }
+  if (game !== 'mundo') return;
+  const sc = world.scenes[index]!;
+  // Sellos que faltan.
+  for (const c of sc.seals) {
+    if (wrun.seals.has(sc.id)) continue;
+    const x = c.cx * TILE + 8, y = c.cy * TILE + 8 + Math.sin(now * 2.4) * 1.5;
+    glow(x, y, 22, C.blueText, 0.4);
+    drawSeal(x, y, 5, true);
+  }
+  // La puerta: los tres lugares de los sellos, llenos según los que hay.
+  if (!wrun.gateOpen && sc.data.room.cells.some((r) => r.includes('G'))) {
+    let gx = 0, gy0 = 99, gy1 = 0;
+    sc.data.room.cells.forEach((r, y) => {
+      const x = r.indexOf('G');
+      if (x >= 0) {
+        gx = x;
+        gy0 = Math.min(gy0, y);
+        gy1 = Math.max(gy1, y);
+      }
+    });
+    const cx = gx * TILE + 8, cy = ((gy0 + gy1 + 1) / 2) * TILE;
+    for (let i = 0; i < world.sealsNeeded; i++) drawSeal(cx, cy + (i - 1) * 16, 5, i < wrun.seals.size);
+  }
+}
+
+/** Vista 2.5D: el fondo de los bloques, corrido hacia donde va la profundidad (la de la caja 3D si hay). */
+function drawDepth(art: RoomArt): void {
+  if (depthE <= 0.01) return;
+  const m = depthMasks(art);
+  const e = depthE * depthE * (3 - 2 * depthE);
+  const dx = depthDir.x * e, dy = depthDir.y * e;
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+  // Primero el costado (bloques enteros corridos), encima la tapa (el borde barrido) y al final el filo de atrás.
+  for (let i = n; i >= 1; i--) ctx.drawImage(m.side, Math.round((dx * i) / n), Math.round((dy * i) / n));
+  for (let i = n; i >= 1; i--) ctx.drawImage(m.cap, Math.round((dx * i) / n), Math.round((dy * i) / n));
+  ctx.drawImage(m.rim, Math.round(dx), Math.round(dy));
+}
+
 function drawWater(data: RoomData, art: RoomArt, dy: number): void {
   const room = data.room;
   ambient.drawPools(ctx, art.amb, dy, C.water, C.surface);
@@ -790,6 +1273,35 @@ function drawWater(data: RoomData, art: RoomArt, dy: number): void {
 let acc = 0;
 let last = performance.now();
 let hudKey = '';
+/** Una sala (o escena) completa en su lugar: bloques, vida, cosas, agua. Con `who`, también el personaje. */
+function drawScene(index: number, t: number, ox: number, oy: number, who: { b: Body; px: number; py: number } | null): void {
+  const art = curArts()[index]!;
+  const data = curRooms()[index]!;
+  ctx.save();
+  ctx.translate(Math.round(ox), Math.round(oy));
+  drawDepth(art);
+  ctx.drawImage(art.canvas, 0, 0);
+  drawWorldThings(art, index, t);
+  const alive = who && mode === 'play' && who.b.dead <= 0 ? { x: who.px, y: who.py, vx: who.b.vx } : null;
+  drawLife(art, t, 0, alive);
+  drawItems(index, data, t, 0);
+  if (who && mode !== 'title') {
+    for (const p of trail) {
+      ctx.globalAlpha = p.t * 2;
+      drawSprite(sheetOff, 'dash', 1, p.x, p.y, p.flip);
+    }
+    ctx.globalAlpha = 1;
+    drawCharacter(who.b, who.px, who.py);
+  }
+  drawWater(data, art, 0);
+  if (who) {
+    ctx.fillStyle = 'rgba(242, 242, 242, 0.55)';
+    for (const bb of bubbles) ctx.fillRect(Math.round(bb.x), Math.round(bb.y), 1, 1);
+    ambient.drawFront(ctx, art.amb, 0, alive ? { ...alive, vy: who.b.vy } : null);
+  }
+  ctx.restore();
+}
+
 function frame(now: number): void {
   acc = Math.min(acc + (now - last) / 1000, DT * 5);
   last = now;
@@ -799,9 +1311,11 @@ function frame(now: number): void {
   }
   const alpha = acc / DT;
   const t = now / 1000;
-  const b = run.body;
+  const b = curBody();
   const px = prevPos.x + (b.x - prevPos.x) * alpha;
   const py = prevPos.y + (b.y - prevPos.y) * alpha;
+  const index = curIndex();
+  const art = curArt();
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';
@@ -810,52 +1324,36 @@ function frame(now: number): void {
   const sk = shake > 0 ? shake * 14 : 0;
   ctx.setTransform(scale, 0, 0, scale, ox + (Math.random() - 0.5) * sk * scale, oy + (Math.random() - 0.5) * sk * scale);
 
-  // Paso de sala: la cámara sube; la sala de abajo baja y la nueva entra desde arriba.
+  // Paso de escena: la cámara se corre hacia donde se fue; la escena vieja sale y la nueva entra.
   const e = shift ? 1 - Math.pow(1 - shift.t, 3) : 1;
-  const roomF = shift ? shift.from + e : run.index;
-  drawLayers(roomF, shift ? VW / 2 : px, shift ? VH / 2 : py);
-  const amb = roomArt[run.index]!.amb;
+  let roomF: number, colF = 0;
+  if (game === 'mundo') {
+    const sc = world.scenes[index]!;
+    const from = shift ? world.scenes[shift.from] : null;
+    const row = (s: { wy: number }) => WORLD_H - 1 - s.wy;
+    roomF = from ? row(from) + (row(sc) - row(from)) * e : row(sc);
+    colF = (from ? from.wx + (sc.wx - from.wx) * e : sc.wx) - 1;
+  } else roomF = shift ? shift.from + e : index;
+  drawLayers(roomF, shift ? VW / 2 : px, shift ? VH / 2 : py, layersFor(art.biome), colF);
   const camX = shift || mode === 'title' ? 0 : px - VW / 2;
-  ambient.drawFar(ctx, amb, camX, 0);
+  ambient.drawFar(ctx, art.amb, camX, 0);
   // Velo de niebla: empuja todo el fondo hacia atrás, para que lo que se pisa se lea primero.
-  ctx.fillStyle = `rgba(16, 37, 89, ${ambient.veil().toFixed(3)})`;
+  const [vr, vg, vb] = art.pal.veil;
+  ctx.fillStyle = `rgba(${vr}, ${vg}, ${vb}, ${ambient.veil().toFixed(3)})`;
   ctx.fillRect(0, 0, VW, VH);
   drawFog(VH * 0.35, 5, 0.5, t);
-  ambient.drawBack(ctx, amb, 0);
-  // Polvo en el aire, detrás de los bloques.
-  ctx.fillStyle = 'rgba(92, 139, 255, 0.35)';
+  ambient.drawBack(ctx, art.amb, 0);
+  // Polvo (o chispas, o esporas) en el aire, detrás de los bloques.
+  ctx.fillStyle = art.pal.mote;
   for (const m of motes) {
     const x = (m.x + t * 6 * m.s) % VW, y = (m.y + t * 9 * m.s) % VH;
     ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
   }
 
   if (shift) {
-    const dyOld = e * VH, dyNew = (e - 1) * VH;
-    ctx.drawImage(roomArt[shift.from]!.canvas, 0, dyOld);
-    drawLife(roomArt[shift.from]!, t, dyOld, null);
-    drawWater(ROOMS[shift.from]!, roomArt[shift.from]!, dyOld);
-    ctx.drawImage(roomArt[run.index]!.canvas, 0, dyNew);
-    drawLife(roomArt[run.index]!, t, dyNew, null);
-    drawItems(run.index, ROOMS[run.index]!, t, dyNew);
-    drawWater(ROOMS[run.index]!, roomArt[run.index]!, dyNew);
-  } else {
-    const data = ROOMS[run.index]!;
-    ctx.drawImage(roomArt[run.index]!.canvas, 0, 0);
-    drawLife(roomArt[run.index]!, t, 0, mode === 'play' && b.dead <= 0 ? { x: px, y: py, vx: b.vx } : null);
-    drawItems(run.index, data, t, 0);
-    if (mode !== 'title') {
-      for (const p of trail) {
-        ctx.globalAlpha = p.t * 2;
-        drawSprite(sheetOff, 'dash', 1, p.x, p.y, p.flip);
-      }
-      ctx.globalAlpha = 1;
-      drawCharacter(b, px, py);
-    }
-    drawWater(data, roomArt[run.index]!, 0);
-    ctx.fillStyle = 'rgba(242, 242, 242, 0.55)';
-    for (const bb of bubbles) ctx.fillRect(Math.round(bb.x), Math.round(bb.y), 1, 1);
-    ambient.drawFront(ctx, amb, 0, mode === 'play' && b.dead <= 0 ? { x: px, y: py, vx: b.vx, vy: b.vy } : null);
-  }
+    drawScene(shift.from, t, -shift.dx * e * VW, -shift.dy * e * VH, null);
+    drawScene(index, t, shift.dx * (1 - e) * VW, shift.dy * (1 - e) * VH, null);
+  } else drawScene(index, t, 0, 0, { b, px, py });
   for (const p of parts) {
     ctx.globalAlpha = 1 - p.t / p.life;
     ctx.fillStyle = p.color;
@@ -871,13 +1369,15 @@ function frame(now: number): void {
   }
 
   if (mode !== 'title') {
-    const key = `${run.index}|${run.got.size}|${run.deaths}|${Math.floor(run.time)}`;
+    const r = game === 'mundo' ? wrun : run;
+    const key = `${game}|${index}|${r.got.size}|${r.deaths}|${Math.floor(r.time)}|${game === 'mundo' ? wrun.seals.size : 0}`;
     if (key !== hudKey) {
       hudKey = key;
-      $('hud-room').textContent = `Sala ${run.index + 1} de ${ROOMS.length}`;
-      $('hud-frag-n').textContent = `${run.got.size} / ${TOTAL}`;
-      $('hud-deaths').textContent = `Muertes ${run.deaths}`;
-      $('hud-time').textContent = fmtTime(run.time);
+      $('hud-room').textContent = game === 'mundo' ? world.scenes[index]!.name : `Sala ${index + 1} de ${ROOMS.length}`;
+      $('hud-frag-n').textContent = `${r.got.size} / ${game === 'mundo' ? worldFragments(world) : TOTAL}`;
+      $('hud-seals-n').textContent = `${game === 'mundo' ? wrun.seals.size : 0} / ${world.sealsNeeded}`;
+      $('hud-deaths').textContent = `Muertes ${r.deaths}`;
+      $('hud-time').textContent = fmtTime(r.time);
     }
   }
   requestAnimationFrame(frame);
@@ -905,8 +1405,21 @@ requestAnimationFrame(frame);
     return mode;
   },
   get run() {
-    return run;
+    return game === 'mundo' ? wrun : run;
   },
+  /** 'mundo' o 'subida'. */
+  get game() {
+    return game;
+  },
+  /** El mundo abierto (escenas, sellos) y la vista 2.5D (pruebas y capturas). */
+  get world() {
+    return world;
+  },
+  get depth() {
+    return { on: depthOn, e: depthE, dir: depthDir };
+  },
+  toggleDepth,
+  pickGame,
   get paused() {
     return paused;
   },
@@ -917,10 +1430,17 @@ requestAnimationFrame(frame);
   /** Clima (pruebas y capturas): `ambient.forceRain = 1` fija la lluvia. */
   ambient,
   /** Ir directo a una sala (pruebas y capturas). */
-  goto(i: number) {
+  goto(i: number | string) {
     if (mode !== 'play') start();
-    run = newRun(ROOMS, i);
-    prevPos = { x: run.body.x, y: run.body.y };
-    showRoomName();
+    if (game === 'mundo') {
+      const n = typeof i === 'number' ? i : world.scenes.findIndex((s) => s.id === i);
+      wrun.scene = n;
+      wrun.body = Object.assign(wrun.body, { x: world.scenes[n]!.data.room.spawn.x, y: world.scenes[n]!.data.room.spawn.y, vx: 0, vy: 0 });
+      wrun.visited.add(n);
+      wrun.crystalT = world.scenes[n]!.data.crystals.map(() => 0);
+    } else run = newRun(ROOMS, Number(i));
+    prevPos = { x: curBody().x, y: curBody().y };
+    shift = null;
+    enterScene();
   },
 };

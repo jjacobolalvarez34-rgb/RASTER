@@ -2373,3 +2373,39 @@ test('Mapear (D-053): 3 capas, deformar, recortar, guardar y recargar desde el c
   await screenEmit(screen, 'calibration:montaje', { action: 'delete', id: nuevo });
   await expect(montaje.locator(`option[value="${nuevo}"]`)).toHaveCount(0);
 });
+
+test('RISCO mundo abierto (D-066): empieza en Tu pared, cruza a la espesura y prende la vista 2.5D', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await page.getByTestId('console-games').locator('li', { hasText: 'RISCO' }).click();
+  const frame = page.frameLocator('#guest');
+  await expect(frame.getByRole('heading', { name: 'RISCO' })).toBeVisible({ timeout: 15_000 });
+  type R = { mode: string; game: string; scene: string; depth: boolean };
+  const risco = () =>
+    page.locator('#guest').evaluate((el): R => {
+      const r = (el as HTMLIFrameElement).contentWindow!.__risco as
+        | { mode: string; game: string; run: { scene?: number }; world: { scenes: { id: string }[] }; depth: { on: boolean } }
+        | undefined;
+      return { mode: r?.mode ?? '', game: r?.game ?? '', scene: r ? (r.world.scenes[r.run.scene ?? 0]?.id ?? '') : '', depth: !!r?.depth.on };
+    });
+  await expect.poll(async () => (await risco()).game).toBe('mundo');
+  await expect(frame.locator('#pick-mundo')).toHaveClass(/is-on/);
+  for (let i = 0; i < 3 && (await risco()).mode !== 'play'; i++) {
+    await frame.locator('body').press('Space', { delay: 150 });
+    await page.waitForTimeout(400);
+  }
+  await expect.poll(async () => (await risco()).mode).toBe('play');
+  expect((await risco()).scene).toBe('pared');
+  await expect(frame.locator('#map i')).toHaveCount(9);
+  // Caminar a la izquierda: sale por el borde y entra a la espesura (selva).
+  await frame.locator('body').press('ArrowLeft', { delay: 1600 });
+  await expect.poll(async () => (await risco()).scene, { timeout: 10_000 }).toBe('espesura');
+  // V: la vista 2.5D.
+  const was = (await risco()).depth;
+  await frame.locator('body').press('KeyV');
+  await expect.poll(async () => (await risco()).depth).toBe(!was);
+  await ctx.close();
+});

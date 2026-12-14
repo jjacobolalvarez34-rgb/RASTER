@@ -185,3 +185,70 @@ export function solveRoom(rooms: readonly RoomData[], index: number, opts: Solve
   }
   return { inputs: null, explored: nodes.length };
 }
+
+/**
+ * Búsqueda general (el mundo abierto): desde un estado cualquiera hasta que `done` diga que sí, con
+ * la física de verdad. Mismo método que solveRoom (A* con peso, jugadas de 6 pasos).
+ */
+export interface SearchSpec<S> {
+  start: S;
+  clone(s: S): S;
+  tick(s: S, inp: Input): void;
+  body(s: S): Body;
+  /** Lo que distingue un estado de otro además del cuerpo (escena, tiempo del fuego…). */
+  extra?(s: S): string;
+  done(s: S): boolean;
+  /** Caminos que no sirven (por ejemplo, salir a otra escena que no es la meta). */
+  prune?(s: S): boolean;
+  /** Cuánto falta (en segundos, aproximado). */
+  h(s: S): number;
+  maxNodes?: number;
+  greed?: number;
+}
+
+export function searchPath<S>(spec: SearchSpec<S>): SolveResult {
+  const { maxNodes = 120_000, greed = 0.12 } = spec;
+  const keyOf = (s: S) => {
+    const b = spec.body(s);
+    return [b.x >> 2, b.y >> 2, Math.round(b.vx / 60), Math.round(b.vy / 60), b.onGround ? 1 : 0, b.dashes, b.airJump ? 1 : 0, b.grabbing ? 1 : 0, b.swimming ? 1 : 0, b.climbing ? 1 : 0, Math.round(b.stamina / 25), b.dashTimer > 0 ? 1 : 0, b.varJump > 0 ? 1 : 0, b.prev.jump ? 1 : 0, b.prev.dash ? 1 : 0, spec.extra?.(s) ?? ''].join(',');
+  };
+  type Node = { s: S; parent: number; move: number; g: number };
+  const nodes: Node[] = [{ s: spec.start, parent: -1, move: -1, g: 0 }];
+  const open = new Heap<number>();
+  open.push(spec.h(spec.start), 0);
+  const seen = new Set([keyOf(spec.start)]);
+  while (open.size && nodes.length < maxNodes) {
+    const head = open.pop();
+    const cur = nodes[head]!;
+    for (let m = 0; m < MOVES.length; m++) {
+      const s = spec.clone(cur.s);
+      let died = false;
+      let ok = false;
+      for (let i = 0; i < MACRO; i++) {
+        spec.tick(s, MOVES[m]!);
+        if (spec.done(s)) {
+          ok = true;
+          break;
+        }
+        if (spec.body(s).dead > 0 || spec.prune?.(s)) {
+          died = true;
+          break;
+        }
+      }
+      if (died) continue;
+      if (ok) {
+        const path: number[] = [m];
+        for (let n = head; nodes[n]!.move >= 0; n = nodes[n]!.parent) path.push(nodes[n]!.move);
+        path.reverse();
+        return { inputs: path.flatMap((k) => Array.from({ length: MACRO }, () => MOVES[k]!)), explored: nodes.length };
+      }
+      const k = keyOf(s);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const g = cur.g + MACRO / 60;
+      nodes.push({ s, parent: head, move: m, g });
+      open.push(g * greed + spec.h(s), nodes.length - 1);
+    }
+  }
+  return { inputs: null, explored: nodes.length };
+}

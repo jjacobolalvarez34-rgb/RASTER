@@ -11,6 +11,7 @@
 
 import { applyHomography, homography, rectQuad, type Point, type Quad } from './geometry/homography.ts';
 import { cutPolygon, shapePolygon } from './layers.ts';
+import { boxModel, project } from './projector3d.ts';
 import type { CalibrationLayout, CalibrationObject, LayerContent, LayerShape, NormQuad } from './protocol.ts';
 
 /** Qué es un objeto real (vocabulario cerrado y pequeño, D-033). Aparte de su papel en el juego. */
@@ -72,12 +73,27 @@ export interface SpaceObject {
   poligono: Point[];
 }
 
+/**
+ * Un volumen medido con el asistente "Objeto 3D" (Etapa 7): una caja de ancho × alto × fondo cm.
+ * `esquinas` son sus 8 esquinas en la ventana (0–1), en el orden de BOX_CORNERS (las 4 del frente y
+ * después las 4 de atrás). Con ellas un juego sabe dónde está la caja y hacia dónde va su fondo.
+ */
+export interface SpaceSolid {
+  nombre: string;
+  ancho: number;
+  alto: number;
+  fondo: number;
+  esquinas: Point[];
+}
+
 export interface SpaceMap {
   version: 1;
   escala: SpaceScale | null;
   superficies: SpaceSurface[];
   bordes: SpaceEdge[];
   objetos: SpaceObject[];
+  /** Cajas del Objeto 3D (opcional: los mapas de antes no lo traen). */
+  solidos?: SpaceSolid[];
   /** Zonas que no reciben luz: máscaras y recortes con forma (D-053), en la ventana (0–1). */
   recortes: Point[][];
   origen: { metodo: 'trazado' | 'escaneo'; corregidoPorHumano: boolean };
@@ -221,6 +237,11 @@ export function spaceMapFromLayout(layout: SpaceLayout): SpaceMap {
       poligono: o.points,
     })),
     recortes: [...layout.masks, ...(layout.cuts ?? []).map(cutPolygon)],
+    solidos: (layout.solids ?? []).flatMap((s): SpaceSolid[] => {
+      const esquinas = boxModel(s.w, s.h, s.d).vertices.map((v) => project(s.P, v));
+      if (esquinas.some((p) => !p)) return [];
+      return [{ nombre: s.name, ancho: s.w, alto: s.h, fondo: s.d, esquinas: esquinas.map((p) => ({ x: p!.x, y: p!.y })) }];
+    }),
     origen: { metodo: 'trazado', corregidoPorHumano: true },
   };
 }

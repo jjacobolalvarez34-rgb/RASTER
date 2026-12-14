@@ -100,6 +100,10 @@ export function riscoSounds(events: readonly string[]): SfxName[] {
     splash: 'riscoSplash',
     room: 'riscoRoom',
     finish: 'riscoFinish',
+    // Mundo abierto (D-066): el hongo suena como un salto alto; el sello como el cristal; la puerta, como llegar.
+    bounce: 'riscoAirJump',
+    seal: 'riscoCrystal',
+    gate: 'riscoFinish',
   };
   return capped(events.flatMap((e) => (map[e] ? [map[e]] : [])));
 }

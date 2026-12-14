@@ -258,3 +258,83 @@ it('RISCO: es determinista (mismas teclas, mismo resultado)', () => {
   };
   expect(play()).toBe(play());
 });
+
+describe('RISCO: lo del mundo abierto', () => {
+  it('lava: tocarla mata, como los pinchos', () => {
+    const room = parseRoom([...air(10), '.....P..................', '.........=====..........', '#'.repeat(24)]);
+    const b = settle(room);
+    const ev = run(room, b, 60, { right: true });
+    expect(ev).toContain('die');
+  });
+
+  it('hongo: pisarlo despide más alto que un salto, y devuelve el doble salto y el dash', () => {
+    const room = parseRoom([...air(14), '..........P.............', '..........b.............', '#'.repeat(24)]);
+    const b = createBody(room);
+    b.dashes = 0;
+    b.airJump = false;
+    const y0 = b.y;
+    let top = b.y;
+    const ev = run(room, b, 30, {}, (s) => (top = Math.min(top, s.y)));
+    expect(ev).toContain('bounce');
+    expect(y0 - top).toBeGreaterThan(4 * TILE);
+    expect(b.dashes).toBe(1);
+    expect(b.airJump).toBe(true);
+  });
+
+  it('enredadera: se trepa sin cansarse, no pasa de su punta y se suelta saltando', () => {
+    const vine = '..........H.............';
+    const room = parseRoom(['#'.repeat(24), 'P' + '.'.repeat(23), ...air(3), ...Array.from({ length: 10 }, () => vine), '#'.repeat(24)]);
+    const b = createBody(room);
+    b.x = 10 * TILE + 8;
+    b.y = 15 * TILE;
+    run(room, b, 5);
+    run(room, b, 4, { up: true });
+    expect(b.climbing).toBe(true);
+    run(room, b, 240, { up: true });
+    expect(b.stamina).toBe(CONFIG.stamina);
+    // La punta está en la fila 5: el centro del cuerpo no sube más.
+    expect(b.y - BODY_H / 2).toBeGreaterThan(5 * TILE - 2);
+    expect(b.vy).toBe(0);
+    const ev = run(room, b, 2, { up: true, jump: true });
+    expect(ev).toContain('jump');
+    expect(b.climbing).toBe(false);
+    expect(b.vy).toBeLessThan(0);
+  });
+
+  it('caminar por una enredadera sin apretar arriba no la agarra', () => {
+    const room = parseRoom([...air(10), '..P.......HH............', '#'.repeat(24)]);
+    const b = settle(room);
+    run(room, b, 40, { right: true }, (s) => expect(s.climbing).toBe(false));
+  });
+
+  it('corriente: sube al personaje aunque no salte', () => {
+    const col = '..........!.............';
+    const room = parseRoom(['P.......................', ...air(4), ...Array.from({ length: 10 }, () => col), '#'.repeat(24)]);
+    const b = createBody(room);
+    b.x = 10 * TILE + 8;
+    b.y = 15 * TILE;
+    const y = b.y;
+    run(room, b, 30);
+    expect(b.y).toBeLessThan(y - 3 * TILE);
+  });
+
+  it('bordes abiertos: sale por el lado y cae por abajo sin morir', () => {
+    const rows = [...air(10), '......................P.', '#'.repeat(24)];
+    const closed = parseRoom(rows);
+    const open = { ...parseRoom(rows.map((r, i) => (i === rows.length - 1 ? '#'.repeat(20) + '....' : r))), open: { right: true, down: true } };
+    const a = settle(closed);
+    run(closed, a, 30, { right: true });
+    expect(a.x).toBeLessThan(24 * TILE);
+    const b = settle(open);
+    const ev = run(open, b, 60, { right: true });
+    expect(b.x).toBeGreaterThan(24 * TILE);
+    expect(ev).not.toContain('die');
+  });
+
+  it('la puerta de los sellos es sólida mientras está', () => {
+    const room = parseRoom([...air(10), '..P......G..............', '#'.repeat(24)]);
+    const b = settle(room);
+    run(room, b, 60, { right: true });
+    expect(b.x).toBeLessThan(9 * TILE);
+  });
+});

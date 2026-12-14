@@ -143,3 +143,100 @@ body {
 @keyframes blink {
   50% { opacity: 0.35; }
 }
+
+/* Mundo abierto (D-066): elegir juego, sellos, mapa del mundo y avisos. */
+.pick {
+  display: flex;
+  gap: 2vw;
+  margin: 5vh 0 0;
+}
+.pick-item {
+  display: grid;
+  gap: 0.8vh;
+  min-width: 26vw;
+  padding: 2vh 2vw;
+  border: 2px solid var(--raster-line);
+  color: var(--raster-gray);
+}
+.pick-item b {
+  font-family: var(--raster-font-display);
+  font-size: 3.4vh;
+  letter-spacing: 0.04em;
+}
+.pick-item small {
+  font-size: 2vh;
+}
+.pick-item.is-on {
+  border-color: var(--raster-blue);
+  color: var(--raster-white);
+  box-shadow: inset 0 0 0 1px var(--raster-blue);
+}
+.card .pick + .go {
+  margin-top: 4vh;
+}
+.ico-seal {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border: 2px solid var(--raster-white);
+  border-radius: 50%;
+  background: var(--raster-blue-text);
+}
+#map {
+  position: absolute;
+  right: 2.5vw;
+  top: 7.5vh;
+  display: grid;
+  grid-template-columns: repeat(3, 2.6vh);
+  gap: 0.5vh;
+  pointer-events: none;
+}
+#map i {
+  position: relative;
+  height: 1.7vh;
+  border: 1px solid rgb(242 242 242 / 0.12);
+}
+#map i.is-seen {
+  background: rgb(46 107 255 / 0.35);
+}
+#map i.is-seen.is-selva {
+  background: rgb(0 255 133 / 0.3);
+}
+#map i.is-seen.is-brasa {
+  background: rgb(255 45 85 / 0.3);
+}
+#map i.is-seen.is-neon {
+  background: rgb(255 61 203 / 0.3);
+}
+#map i.is-here {
+  border-color: var(--raster-white);
+}
+#map i.has-seal::after {
+  content: '';
+  position: absolute;
+  inset: 25% 35%;
+  border: 1px solid var(--raster-gray);
+  border-radius: 50%;
+}
+#map i.has-seal.is-got::after {
+  border-color: var(--raster-white);
+  background: var(--raster-blue-text);
+}
+#map i.has-flag::after {
+  content: '';
+  position: absolute;
+  inset: 20% 40% 20% 45%;
+  background: var(--raster-green);
+}
+#say {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13vh;
+  text-align: center;
+  font-size: 3.2vh;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px #000;
+  pointer-events: none;
+}
