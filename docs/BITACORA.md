@@ -3377,3 +3377,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Si alguien deja corriendo `pnpm dev` levantado a mano y corre las e2e, Playwright lo reutiliza y la prueba de invitados no encuentra la demo. Está anotado en PRUEBAS.md.
 **Qué sigue:**
 - **#17:** el documento del juego de tanques 2D sobre superficies.
+
+## 2026-12-14 — Juego de tanques 2D: documento de diseño (ORUGA, D-072)
+**Etapa:** pedidos al vuelo (#17), en modo nocturno de corrido
+**Qué se hizo:**
+- `docs/juegos/ORUGA.md` (nuevo). El dueño pidió el documento antes de programar. Cubre:
+  - la idea en el lugar (sobre el montaje, como TRAZO);
+  - los controles con las 6 acciones de siempre;
+  - 7 armas, 5 poderes, la tierra que se rompe y las rondas;
+  - la muerte súbita con agua que sube, y los bots para 1 jugador;
+  - el estilo, las reglas técnicas, cómo se prueba, el orden de trabajo y las preguntas para el dueño.
+- **Nombre provisorio:** ORUGA.
+- D-072 en DECISIONES; PENDIENTES actualizado: el documento está hecho y falta programarlo.
+**Qué se probó y cómo salió:**
+- Solo documentación; no cambia código.
+**Decisiones tomadas:**
+- D-072: tiempo real por rondas, sobre el montaje, con tierra que se rompe.
+**Qué sigue:**
+- **Programar ORUGA**, paso 1 del orden de trabajo: mover la geometría de volumen de TRAZO a un módulo compartido sin romper TRAZO.
+- **Pendiente del usuario:** leer `docs/juegos/ORUGA.md` y contestar las tres preguntas del final (nombre, tiempo real o turnos, armas y poderes).

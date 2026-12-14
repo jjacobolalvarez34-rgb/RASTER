@@ -551,3 +551,18 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Vidas compartidas o puntos por tiempo: más difícil de leer desde lejos.
 - Equipos 2 contra 2: queda para después, cuando se pruebe el VS simple con gente.
 - Un botón en el panel del operador para el VS: por ahora la elección está donde se elige el montaje, en la pantalla.
+
+## D-072 — ORUGA (tanques 2D): artillería en tiempo real sobre el montaje, con tierra que se rompe
+**Fecha:** 2026-12-14
+**Decisión:** el juego de tanques que pidió el dueño se diseña así (`docs/juegos/ORUGA.md`; el nombre es provisorio):
+- **Tiempo real, no por turnos.** Todos se mueven y disparan a la vez. Se apunta con ↑ ↓ (el cañón tiene inercia) y la fuerza es una barra que sube y baja sola mientras se mantiene A.
+- **Por rondas**, como TRAZO todos contra todos (D-071): gana el último en pie y la partida el primero en ganar 3.
+- Corre **sobre las superficies del montaje**, con la geometría de TRAZO, que se mueve a un módulo compartido antes de empezar.
+- **La tierra se rompe:** lomas por columna en el piso de la pared, más los huecos del taladro. Los objetos reales del montaje no se rompen.
+- El cráter viaja como evento, no en cada cuadro.
+**Por qué:** en un bar nadie quiere esperar su turno mirando, y una partida de 4 por turnos dura demasiado. Reusar la geometría y el lenguaje visual de TRAZO hace que el segundo juego de volumen cueste la mitad. No romper los objetos reales mantiene la proyección calzada sobre ellos.
+**Alternativas que se descartaron:**
+- Por turnos: puede volver después como modo.
+- Terreno de píxeles: demasiado pesado sin tarjeta gráfica.
+- Romper los objetos del montaje.
+- Viento.
