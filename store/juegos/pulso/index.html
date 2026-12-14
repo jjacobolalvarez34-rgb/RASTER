@@ -762,6 +762,8 @@ function hazardY(h,t){return h.sweep?h.y+Math.sin(t*h.freq+h.phase)*h.amp:h.y}
 function hazardActive(h,t){if(!h.pulse)return true;const p=h.period||1,phase=((t+h.pulsePhase)%p+p)%p;return phase<p*.48}
 function hazardClearance(b,h,hy){if(h.sweep)return Math.hypot(b.x-h.x,b.y-hy)-(R+h.h);const top=h.ceil?h.y:h.y-h.h,bottom=h.ceil?h.y+h.h:h.y,dx=Math.max(0,Math.abs(b.x-h.x)-(13+R*.6)),dy=b.y+R<top?top-(b.y+R):b.y-R>bottom?(b.y-R)-bottom:0;return Math.hypot(dx,dy)}
 let LV=null,LV_end=0;
+// Arranque limpio: la bola sale en t=-PRE y necesita unos segundos para ubicarse; ningún obstáculo antes de SAFE s de canción.
+function clearStartHazards(list,v,safe){const lim=(safe===undefined?2:safe)*v;return list.filter(h=>h.x>=lim)}
 function buildLevel(S){
   const v=Math.round(S.v*DIFF.vMul*1.2),GAP=.39*v*DIFF.gapMul,MAXGAP=.48*v*DIFF.gapMul,rnd=rng(hash(S.title)+7);
   const segs=[],words=[],lines=[],fakeWords=[],orbs=[],ringsA=[],pickups=[],slowdowns=[],routes=[],fields=[],bridgesLong=[];
@@ -875,6 +877,7 @@ function buildLevel(S){
     if(e>.18&&rnd()<(.28+e*.48)*DIFF.hzMul){const pulse=rnd()<.2;hazards.push({x:hx,y:hy,h:44+42*e,e,pulse,period:pulsePeriod,pulsePhase:rnd()*pulsePeriod,hit:0,pass:0,tA:sg.x0/v-LEAD})}
     else if(e>.25&&rnd()<.28*DIFF.hzMul)hazards.push({x:hx,y:hy-145,h:48,e,ceil:1,hit:0,pass:0,tA:sg.x0/v-LEAD})}
   hazards.sort((a,b)=>a.x-b.x);
+  const safeHazards=clearStartHazards(hazards,v);hazards.length=0;hazards.push(...safeHazards);
 
   let nextFieldT=4;for(const sg of segs){if(sg.type!=='bridge'||sg.my||sg.x1-sg.x0<.9*v)continue;const x=(sg.x0+sg.x1)*.5,t=x/v;if(t<nextFieldT||(fields.length&&rnd()>.52))continue;
     const half=Math.min(v*.24,(sg.x1-sg.x0)*.22),force=rnd()<.5?-720:900;fields.push({x0:x-half,x1:x+half,y:segY(sg,x),force,seen:false,tA:(x-half)/v-LEAD});nextFieldT=t+8.5}

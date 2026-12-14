@@ -3128,3 +3128,22 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:**
   - jugar el mundo abierto con mando (los tres sellos y la cumbre);
   - calibrar una caja con el Objeto 3D, abrir RISCO, apretar Select y ver si la profundidad de los bloques coincide con la caja real en el proyector.
+
+## 2026-12-14 — PULSO 1.1.1: sin obstáculos al empezar la partida
+**Etapa:** pedido al vuelo del dueño ("apenas aparecí tenía un obstáculo en la cara y se trabó el juego allí").
+**Qué se hizo:**
+- **Causa:** la bola sale en t = -3,2 s, sobre el primer puente. Ese puente se llenaba de trampas con la energía del primer pedazo de la canción. Si la canción arranca fuerte, había obstáculos encima de la bola desde el primer cuadro.
+- **Arreglo** (ballmusic, rama `raster`, commit b4f0e0a, ya en GitHub): `clearStartHazards` quita toda trampa antes de los 2 s de canción, es decir, unos 5 s de carrera limpia desde que aparece la bola. Aplica a las trampas de piso, techo, barrido y sobre la letra. Al reaparecer tras un choque ya había 1,25 s de invulnerabilidad, así que no cambió.
+- Prueba nueva en `scripts/game-logic.test.js`.
+- RASTER: copiado a `store/juegos/pulso/` y a la instalación local (`.raster/juegos/pulso/`). `tienda.json` en 1.1.1 y `pnpm tienda` dejó `dist/tienda/pulso-1.1.1.zip` con su `catalogo.json`. No se publicó.
+**Qué se probó y cómo salió:**
+- Pruebas de PULSO: 41 en verde.
+- `pnpm test`: 452 en verde.
+- E2E `-g PULSO`: 5 en verde.
+**Problemas o cosas raras:**
+- Ninguno.
+**Qué sigue:**
+- Lo siguiente de "Pedidos al vuelo": probar el instalador con la comunidad, sin publicar sin el sí del dueño.
+- **Pendiente del usuario:**
+  - subir `dist/tienda/pulso-1.1.1.zip` y `catalogo.json` a la versión "juegos" del fork (los pasos están en PENDIENTES);
+  - jugar PULSO con una canción que arranque fuerte y ver que los primeros segundos estén limpios.
