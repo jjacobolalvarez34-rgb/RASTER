@@ -60,25 +60,55 @@ Al cruzar se ve un **destello de trazo**: una estela corta de luz del color del 
 
 ## Controles (celular, mando o teclado)
 
+**Desde el 2026-12-14 (pedido del dueño: "los controles de saltar y disparar no están bien hechos"):** saltar tiene su propio botón (la acción `b`, D-069) y arriba y abajo apuntan.
+
 | Botón | Acción |
 |---|---|
 | ← → | Caminar (correr si se mantiene más de medio segundo) |
-| ↑ | Saltar (mantener salta más alto) |
-| ↓ | Bajar de una plataforma, o entrar a la cara que está debajo |
-| A | Atacar con el arma que lleve |
+| ↑ ↓ | Apuntar el arma de fuego hacia arriba o hacia abajo |
+| B | Saltar (mantener salta más alto) |
+| A | Atacar o disparar (el subfusil dispara mientras se mantiene) |
+| ↓ + B | Bajar de una plataforma. Con espada, ↓ sola también baja |
 
-**Con mando (2026-12-04, pedido del dueño):** como en los juegos de peleas de stickmen, el salto va en un botón y no en el stick. **A** salta (en PlayStation, la X de abajo, en el mismo lugar), **X o B** atacan (Cuadrado o Círculo), y el stick y la cruz solo mueven (← → caminar, ↓ bajar). Así no se salta sin querer al moverse en diagonal. En el celular y en el teclado sigue igual (↑ salta).
+- **Celular:** las flechas, A (Atacar) y B (Saltar), dos botones redondos.
+- **Mando:** A o LB saltan; X, B, RB o RT atacan; el stick y la cruz mueven y apuntan.
+- **Teclado** (dos jugadores):
+  - flechas + **Z** (o Shift derecho) salta y **X** (o Enter) ataca;
+  - WASD + **Espacio** salta y **J** (o F) ataca.
+
+**Apuntar es "raro de manejar", a propósito.** El dueño quería que se pueda apuntar, pero no tanto. El brazo va con un resorte flojo: llega tarde, se pasa y vuelve. Además se balancea solo, más al correr, en el aire y cuanto más lejos del frente apunta, y cada disparo lo levanta con el retroceso. La bala sale hacia donde está el brazo en ese momento, más un poco de azar, así que los disparos nunca salen todos iguales.
 
 Cambiar de arma: se recoge pasando por encima de una que esté en el piso (se cambia sola; la vieja queda tirada).
 
 ## Armas
 
-| Arma | Golpe | Alcance | Ritmo | Nota |
-|---|---|---|---|---|
-| Espada (inicial) | Corte en arco | Corto | Rápido | Combo de 3 cortes si se toca A seguido |
-| Lanza | Estocada | Largo | Medio | Atraviesa a dos enemigos |
-| Arco | Flecha | Toda la superficie | Lento | La flecha cae un poco y pasa de superficie igual que el stickman |
-| Maza | Golpe de arriba abajo | Corto | Lento | Empuja lejos y aturde |
+Desde el 2026-12-14 (pedido del dueño) quedan la espada y el arco de las de antes. Salen la lanza y la maza; la maza sigue solo en la mano del bruto. Entran las armas de fuego: tienen **balas contadas**, y al vaciarse se vuelve a la espada.
+
+| Arma | Qué hace | Balas | Nota |
+|---|---|---|---|
+| Espada (inicial) | Corte en arco, corto y rápido | sin límite | Combo de 3 cortes si se toca A seguido |
+| Arco | Flecha que cae un poco | sin límite | Pasa de superficie igual que el stickman |
+| Pistola | Bala recta y rápida | 14 | Poca apertura; patea un poco |
+| Escopeta | Abanico de 5 perdigones de corto alcance | 7 | Retroceso fuerte, empuja hacia atrás |
+| Subfusil | Ráfaga mientras se mantiene A | 36 | Se abre más que la pistola |
+| Bazuca | Cohete que sale lento y acelera; explota al tocar | 3 | Retroceso fuerte |
+| Granadas | Se lanzan en arco, rebotan y explotan a 1,15 s | 4 | Rebotan en el piso, las plataformas y las torres |
+
+- **Explosiones:** pegan a todas las sombras dentro del radio, más cerca del centro más fuerte, y las lanzan hacia afuera.
+- **Hay fuego amigo:** cualquier héroe dentro del radio pierde una vida, también el que disparó (pedido del dueño: "si exploto algo cerca mío, me muero").
+- **Lo que vuela choca:** las torres y los muros paran las balas. El cohete explota contra ellos y la granada rebota.
+- **Lo que sueltan las sombras al caer** (20 %): pistola, arco, escopeta, subfusil, granadas y, más raro, la bazuca.
+
+**Cómo se ven** (`apps/screen/scenes/trazo-fx.ts`):
+- **Las armas son de verdad, vistas de costado.** La pistola tiene corredera con estrías, miras, guardamonte y empuñadura inclinada. El subfusil, cargador curvo y culata plegable. La escopeta, culata y corredera de madera. La bazuca, tubo con campanas, mira y empuñaduras. La granada es de fragmentación, con su palanca y su anilla.
+- El metal tiene luz arriba y sombra abajo. El color del jugador va en las cachas, una franja o las bandas.
+- **Las balas** son una punta clara con una estela del color del tirador. **El cohete** es de acero, con ojiva, aletas y una llama corta ámbar. Cada disparo suelta humo en la boca del arma, y la pistola, el subfusil y la escopeta tiran la vaina.
+- **La explosión** no muestra ningún círculo de alcance:
+  - bultos de fuego que se abren hacia arriba y pasan de ámbar a rojo y a humo oscuro;
+  - un resplandor ámbar en el lugar, que no es un destello (D-054);
+  - esquirlas, brasas que flotan, y una marca quemada en el piso que queda hasta la próxima partida.
+
+**Salto:** desde el 2026-12-14 sube algo más (1020, unos 236 px; antes 950, unos 205).
 
 ## Enemigos (sombras)
 

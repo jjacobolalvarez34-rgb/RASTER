@@ -41,14 +41,29 @@ import {
   type Rig,
 } from './trazo-rig';
 import { paintFace, paintFloor, paintLight, paintSlab, paintSplat, paintStage, paintSweep, paintTower, seeded } from './trazo-look';
+import { BLAST_LIFE, blastSmoke, drawBlast, drawGun, drawPuff, drawShot, isGun, makeBlast, muzzleOffset, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 
 const BH = 96; // alto del cuerpo (como en la lógica)
 const FOE_COLOR = '#FFB020'; // --raster-amber
-const WEAPON_NAME: Record<TrazoWeapon, string> = { espada: 'Espada', lanza: 'Lanza', arco: 'Arco', maza: 'Maza' };
-const ATTACK: Record<TrazoWeapon, { hitTo: number; cooldown: number }> = {
+const WEAPON_NAME: Record<TrazoWeapon, string> = {
+  espada: 'Espada',
+  arco: 'Arco',
+  pistola: 'Pistola',
+  escopeta: 'Escopeta',
+  subfusil: 'Subfusil',
+  bazuca: 'Bazuca',
+  granada: 'Granadas',
+};
+/** Lo que se dibuja en la mano: las armas de los héroes y la maza del bruto (que no se recoge). */
+type Held = TrazoWeapon | 'maza';
+const ATTACK: Record<Held, { hitTo: number; cooldown: number }> = {
   espada: { hitTo: 0.16, cooldown: 0.3 },
-  lanza: { hitTo: 0.22, cooldown: 0.5 },
   arco: { hitTo: 0.12, cooldown: 0.65 },
+  pistola: { hitTo: 0.04, cooldown: 0.26 },
+  escopeta: { hitTo: 0.06, cooldown: 0.85 },
+  subfusil: { hitTo: 0.03, cooldown: 0.09 },
+  bazuca: { hitTo: 0.08, cooldown: 1.2 },
+  granada: { hitTo: 0.16, cooldown: 0.7 },
   maza: { hitTo: 0.32, cooldown: 0.8 },
 };
 
@@ -150,6 +165,11 @@ export class TrazoScene {
   /** Quienes mueren en la foto actual (el golpe que los mata no sacude a otro). */
   private dying = new Set<string>();
   private sparks: Spark[] = [];
+  private puffs: Puff[] = [];
+  private blasts: Blast[] = [];
+  private fxRand = seeded(11);
+  /** Cuándo soltó humo cada cohete por última vez. */
+  private rocketSmoke = new Map<number, number>();
   private rings: { at: Point; color: string; born: number }[] = [];
   private banner: { text: string; sub: string; born: number } | null = null;
   private colors = new Map<string, string>();
@@ -283,6 +303,14 @@ export class TrazoScene {
         const v = 260 + Math.random() * 380;
         this.sparks.push({ plane: e.plane, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, color, born: now });
       }
+    } else if (e.type === 'blast') {
+      const b = makeBlast(e.plane, e.x, e.y, e.r, now, this.fxRand);
+      this.blasts.push(b);
+      this.puffs.push(...blastSmoke(b, this.fxRand));
+      this.shakeAmp = Math.max(this.shakeAmp, 9);
+      this.scorch(e.plane, e.x, e.y, e.r);
+    } else if (e.type === 'swing' && isGun(e.weapon)) {
+      this.gunFx(e.id, e.weapon, frame, now);
     } else if (e.type === 'transfer') {
       const color = this.colors.get(e.id) ?? FOE_COLOR;
       this.rings.push({ at: e.at, color, born: now });
@@ -294,6 +322,61 @@ export class TrazoScene {
   }
 
   private lastFoes = new Map<string, TrazoFoeView>();
+
+  /** La explosión deja el piso quemado (como la tinta, queda hasta la próxima partida). */
+  private scorch(plane: number, x: number, y: number, r: number): void {
+    const p = this.planes[plane];
+    if (!p) return;
+    const fy = floorAt(p.def, x, y - 4);
+    if (fy - y > r * 0.6) return; // explotó en el aire: no hay piso cerca
+    const ctx = p.deco.getContext('2d')!;
+    ctx.save();
+    ctx.setTransform(p.res, 0, 0, p.res, 0, 0);
+    ctx.translate(x, fy);
+    ctx.scale(1, 0.16);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.75);
+    g.addColorStop(0, 'rgba(5,6,10,0.75)');
+    g.addColorStop(0.6, 'rgba(5,6,10,0.4)');
+    g.addColorStop(1, 'rgba(5,6,10,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** Al disparar: humo en la boca del arma y, si es pistola o subfusil, la vaina que sale volando. */
+  private gunFx(id: string, weapon: TrazoWeapon, frame: TrazoFrame, now: number): void {
+    const h = frame.heroes.find((x) => x.id === id);
+    const anim = this.anims.get(id);
+    if (!h) return;
+    const hand = anim?.rig.pts[HAND_F] ?? { x: h.x + h.face * 30, y: h.y - BH * 0.62 };
+    const a = h.aim ?? 0;
+    const dx = Math.cos(a) * h.face;
+    const dy = Math.sin(a);
+    const m = muzzleOffset(weapon);
+    // A lo largo del cañón y un poco hacia arriba (el cañón va por encima de la mano).
+    const mx = hand.x + dx * m.along + Math.sin(a) * h.face * m.up;
+    const my = hand.y + dy * m.along - Math.cos(a) * m.up;
+    if (weapon !== 'granada') this.puffs.push(...muzzlePuffs(h.plane, mx, my, dx, dy, weapon === 'escopeta' || weapon === 'bazuca', now, this.fxRand));
+    if (weapon === 'pistola' || weapon === 'subfusil' || weapon === 'escopeta') {
+      const r = this.fxRand;
+      this.pieces.push({
+        plane: h.plane,
+        x: hand.x + dx * 8,
+        y: hand.y + dy * 8 - 4,
+        vx: -h.face * (90 + r() * 120),
+        vy: -260 - r() * 160,
+        a: r() * 6,
+        va: (r() - 0.5) * 30,
+        len: weapon === 'escopeta' ? 8 : 5,
+        head: false,
+        color: weapon === 'escopeta' ? '#FF2D55' : '#FFB020',
+        hollow: false,
+        born: now,
+      });
+    }
+  }
 
   /** Color del héroe más cercano a un golpe (la tinta es de quien lo recibe). */
   private heroColorNear(e: { plane: number; x: number }, frame: TrazoFrame): string {
@@ -464,6 +547,7 @@ export class TrazoScene {
       atk: h.atk,
       combo: h.combo,
       windup: -1,
+      aim: h.aim ?? 0,
       t,
     };
   }
@@ -473,7 +557,7 @@ export class TrazoScene {
     if (anim.lastWindup > 0.6 && f.windup < 0) anim.strikeAt = t;
     anim.lastWindup = f.windup;
     const striking = anim.strikeAt >= 0 && t - anim.strikeAt < 0.25;
-    const weapon: TrazoWeapon = f.kind === 'arquera' ? 'arco' : f.kind === 'bruto' ? 'maza' : 'espada';
+    const weapon: Held = f.kind === 'arquera' ? 'arco' : f.kind === 'bruto' ? 'maza' : 'espada';
     return {
       x: anim.at.x,
       y: anim.at.y,
@@ -492,6 +576,7 @@ export class TrazoScene {
       atk: striking ? (t - anim.strikeAt) * (ATTACK[weapon].hitTo / 0.12) : -1,
       combo: 0,
       windup: f.windup,
+      aim: 0,
       t,
     };
   }
@@ -679,27 +764,21 @@ export class TrazoScene {
 
   private drawArrows(p: PlaneView, i: number, frame: TrazoFrame, ahead: number): void {
     const ctx = p.ctx;
+    const now = performance.now();
     for (const a of frame.arrows) {
       if (a.plane !== i) continue;
       const x = a.x + a.vx * ahead;
       const y = a.y + a.vy * ahead;
-      const ang = Math.atan2(a.vy, a.vx);
-      const color = a.foe ? FOE_COLOR : (this.colors.get(frame.heroes[0]?.id ?? '') ?? '#F2F2F2');
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x - Math.cos(ang) * 34, y - Math.sin(ang) * 34);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-      // Estela corta detrás de la flecha.
-      ctx.globalAlpha = 0.25;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(x - Math.cos(ang) * 70, y - Math.sin(ang) * 70);
-      ctx.lineTo(x - Math.cos(ang) * 20, y - Math.sin(ang) * 20);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      const color = a.foe ? FOE_COLOR : (this.colors.get(a.by) ?? '#F2F2F2');
+      drawShot(ctx, a.kind ?? 'flecha', x, y, a.vx, a.vy, color, now / 1000 + a.id);
+      // El cohete deja un rastro de humo.
+      if (a.kind === 'cohete' && now - (this.rocketSmoke.get(a.id) ?? 0) > 35) {
+        this.rocketSmoke.set(a.id, now);
+        const sp = Math.hypot(a.vx, a.vy) || 1;
+        this.puffs.push({ plane: i, x: x - (a.vx / sp) * 18, y: y - (a.vy / sp) * 18, vx: (Math.random() - 0.5) * 30, vy: -20, r: 5, grow: 22, born: now, life: 700, alpha: 0.09 });
+      }
     }
+    if (this.rocketSmoke.size > 40) for (const id of [...this.rocketSmoke.keys()].slice(0, 20)) this.rocketSmoke.delete(id);
   }
 
   private drawDrops(p: PlaneView, i: number, frame: TrazoFrame, t: number): void {
@@ -709,14 +788,20 @@ export class TrazoScene {
       const bob = Math.sin(t * 3 + d.id) * 4;
       ctx.save();
       ctx.translate(d.x, d.y - 26 + bob);
-      ctx.rotate(-0.6);
-      ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 4 + d.id);
+      const gun = isGun(d.weapon);
+      if (!gun) ctx.rotate(-0.6);
+      ctx.globalAlpha = (gun ? 0.12 : 0.25) + 0.1 * Math.sin(t * 4 + d.id);
       ctx.fillStyle = '#F2F2F2';
       ctx.beginPath();
       ctx.arc(0, 0, 26, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-      drawWeapon(ctx, d.weapon, 0, 0, -Math.PI / 2, 1, '#F2F2F2', false, 0);
+      if (gun) {
+        // Las armas de fuego quedan acostadas, centradas en el brillo (la bazuca, más chica).
+        const big = d.weapon === 'bazuca' || d.weapon === 'escopeta';
+        const k = big ? 0.62 : 0.9;
+        drawGun(ctx, d.weapon, -muzzleOffset(d.weapon).along * 0.4 * k, 6 * k, 0, k, '#F2F2F2', 1);
+      } else drawWeapon(ctx, d.weapon, 0, 0, -Math.PI / 2, 1, '#F2F2F2', false, 0);
       ctx.restore();
       ctx.font = '600 13px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
@@ -750,6 +835,9 @@ export class TrazoScene {
       return true;
     });
     this.rings = this.rings.filter((r) => now - r.born < 320);
+    this.puffs = this.puffs.filter((pf) => stepPuff(pf, now, dt));
+    if (this.puffs.length > 160) this.puffs.splice(0, this.puffs.length - 160);
+    this.blasts = this.blasts.filter((b) => now - b.born < BLAST_LIFE);
     this.inks = this.inks.filter((d) => {
       const plane = this.planes[d.plane];
       if (!plane || now - d.born > 2500 || d.x < -40 || d.x > plane.def.w + 40) return false;
@@ -769,6 +857,8 @@ export class TrazoScene {
 
   private drawParticles(p: PlaneView, i: number, now: number): void {
     const ctx = p.ctx;
+    for (const pf of this.puffs) if (pf.plane === i) drawPuff(ctx, pf, now);
+    for (const b of this.blasts) if (b.plane === i) drawBlast(ctx, b, now);
     for (const d of this.inks) {
       if (d.plane !== i) continue;
       ctx.globalAlpha = 0.95;
@@ -848,7 +938,8 @@ export class TrazoScene {
       }
       ctx.font = '500 20px "IBM Plex Mono", monospace';
       ctx.fillStyle = '#F2F2F2';
-      ctx.fillText(`${WEAPON_NAME[hero.weapon]} · ${hero.score}`, x, y + 68);
+      const ammo = hero.ammo > 0 ? ` (${hero.ammo})` : '';
+      ctx.fillText(`${WEAPON_NAME[hero.weapon]}${ammo} · ${hero.score}`, x, y + 68);
       ctx.globalAlpha = 1;
     });
     // Oleada arriba a la derecha.
@@ -866,7 +957,8 @@ export class TrazoScene {
     if (frame.phase === 'intro') {
       title(ctx, 'TRAZO', w / 2, h * 0.24, 150, '#F2F2F2');
       line(ctx, 'Camina por las paredes. Que no te toquen las sombras.', w / 2, h * 0.24 + 80, 32);
-      line(ctx, '← →  caminar    ↑  saltar    ↓  bajar    A  atacar', w / 2, h * 0.24 + 140, 30, '#F2F2F2');
+      line(ctx, '← →  caminar    ↑ ↓  apuntar    B  saltar    A  atacar', w / 2, h * 0.24 + 140, 30, '#F2F2F2');
+      line(ctx, 'Teclado: flechas + Z salta, X ataca  ·  WASD + Espacio salta, J ataca  ·  ↓ + saltar: bajar', w / 2, h * 0.24 + 186, 22);
     } else if (frame.phase === 'rest') {
       const left = Math.max(0, Math.ceil(4 - frame.phaseTime));
       title(ctx, `OLEADA ${frame.wave + 1}`, w / 2, h * 0.26, 110, '#F2F2F2');
@@ -1092,7 +1184,7 @@ interface StickLook {
   hollow: boolean;
   horns: boolean;
   scarf: boolean;
-  weapon: TrazoWeapon;
+  weapon: Held;
   t: number;
 }
 
@@ -1107,6 +1199,8 @@ interface StickOpts extends StickLook {
   combo: number;
   /** Preparando el golpe (0–1), o -1. */
   windup: number;
+  /** Hacia dónde apunta el arma de fuego (radianes, negativo = arriba), con su vaivén. */
+  aim: number;
 }
 
 /** Punto a `len` desde `p` en el ángulo `a` (0 = adelante, π/2 = abajo), mirando a `face`. */
@@ -1323,6 +1417,18 @@ function weaponPose(o: StickOpts): Pose {
     const up = -2.1 * k + idleUpper * (1 - k);
     return { upper: up, fore: up - 0.3, reach: 1, weaponAngle: up - 0.4, trail: null };
   }
+  // Armas de fuego: el brazo apunta donde dice el servidor (vaivén y retroceso incluidos), siempre
+  // al frente; al disparar retrocede un poco y vuelve. La granada se lanza de arriba.
+  if (o.weapon !== 'maza' && isGun(o.weapon)) {
+    if (o.weapon === 'granada' && o.atk >= 0 && o.atk < 0.35) {
+      const k = o.atk / 0.35;
+      const a = k < 0.3 ? -2.4 * ease(k / 0.3) : -2.4 + (2.4 + o.aim - 0.4) * ease((k - 0.3) / 0.7);
+      return { upper: a, fore: a - 0.2, reach: 1, weaponAngle: a, trail: null };
+    }
+    const kick = o.atk >= 0 && o.atk < 0.12 ? 1 - o.atk / 0.12 : 0;
+    const a = o.aim - kick * (o.weapon === 'bazuca' || o.weapon === 'escopeta' ? 0.25 : 0.12);
+    return { upper: a + 0.25, fore: a, reach: 1 - kick * 0.25, weaponAngle: a, trail: null };
+  }
   if (o.atk < 0 || o.atk > spec.cooldown + 0.2) return idle;
   const t = o.atk;
   if (o.weapon === 'espada' || o.weapon === 'maza') {
@@ -1343,16 +1449,16 @@ function weaponPose(o: StickOpts): Pose {
       : null;
     return { upper: a, fore: a - 0.15, reach: 1, weaponAngle: a, trail };
   }
-  if (o.weapon === 'lanza') {
-    const k = t < 0.06 ? -0.4 * ease(t / 0.06) : t < spec.hitTo ? ease((t - 0.06) / (spec.hitTo - 0.06)) : 1 - ease((t - spec.hitTo) / 0.25);
-    return { upper: 0.15, fore: 0.05, reach: 1 + 0.9 * k, weaponAngle: 0.02, trail: null };
-  }
   // Arco: brazo adelante; el de atrás tensa (no se dibuja aparte).
   return { upper: 0, fore: 0, reach: 1, weaponAngle: 0, trail: null };
 }
 
 /** Arma dibujada con trazo, desde la mano, apuntando en `a` (mismo ángulo que las extremidades). */
-function drawWeapon(ctx: CanvasRenderingContext2D, weapon: TrazoWeapon, x: number, y: number, a: number, s: number, color: string, hollow: boolean, face: number): void {
+function drawWeapon(ctx: CanvasRenderingContext2D, weapon: Held, x: number, y: number, a: number, s: number, color: string, hollow: boolean, face: number): void {
+  if (weapon !== 'maza' && isGun(weapon)) {
+    drawGun(ctx, weapon, x, y, a, s, color, face);
+    return;
+  }
   const f = face || 1;
   const dir = { x: Math.cos(a) * f, y: Math.sin(a) };
   const at = (len: number) => ({ x: x + dir.x * len * s, y: y + dir.y * len * s });
@@ -1375,23 +1481,6 @@ function drawWeapon(ctx: CanvasRenderingContext2D, weapon: TrazoWeapon, x: numbe
     ctx.strokeStyle = color;
     ctx.lineWidth = 4 * s;
     ctx.stroke();
-  } else if (weapon === 'lanza') {
-    const back = at(-30);
-    const tip = at(70);
-    ctx.beginPath();
-    ctx.moveTo(back.x, back.y);
-    ctx.lineTo(tip.x, tip.y);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3.5 * s;
-    ctx.stroke();
-    const p1 = at(58);
-    ctx.beginPath();
-    ctx.moveTo(tip.x + dir.x * 10 * s, tip.y + dir.y * 10 * s);
-    ctx.lineTo(p1.x - dir.y * 6 * s, p1.y + dir.x * 6 * s);
-    ctx.lineTo(p1.x + dir.y * 6 * s, p1.y - dir.x * 6 * s);
-    ctx.closePath();
-    ctx.fillStyle = steel;
-    ctx.fill();
   } else if (weapon === 'arco') {
     // Arco: media luna vertical abierta hacia quien lo usa, con su cuerda.
     const r = 26 * s;

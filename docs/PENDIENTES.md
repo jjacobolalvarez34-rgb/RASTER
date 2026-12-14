@@ -18,15 +18,18 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [hecho 2026-12-14: Etapa 10, `docs/PERFIL.md`, D-067; era `calibra-proyecto`] (7:10) **Fases (ROADMAP): personalización de perfil**, al estilo de Discord (avatar, marco, color, banner, insignias…). Referente: el motor de personalización de **Prodigia** (`D:\Repositorios\Prodigia`, el dueño dijo "la carpeta de cálbra proyecto"; confirmar cuál es si no se encuentra). Primero va como fase en el ROADMAP; leer ese motor antes de diseñar.
 - [hecho 2026-12-14: `docs/ONLINE.md`, `packages/shared/netplay.ts`, D-068; apagado] (7:10) **Estructura para el multijugador online**, aunque todavía no se pueda usar (dejar armadas las piezas y la decisión).
 - [Claude] (2026-12-14, 7:10) **TRAZO (los stickmen), versión grande:**
-  - Quitar todas las armas menos la **espada** y el **arco**.
-  - Sumar **pistolas** y **bazucas**, y muchas armas más, con buenas animaciones.
-  - **Diseñar bien las balas y las explosiones** ("bien bien diseñaditas", dentro de las reglas de calma D-054: nada de destellos).
-  - **Posición base mirando hacia el frente.**
-  - **Que salten un poquito más.**
-  - **Que las balas no salgan uniformes:** los brazos se mueven de forma algo aleatoria y eso cambia el disparo.
+  - [hecho 2026-12-14] Quitar todas las armas menos la **espada** y el **arco**.
+  - [hecho 2026-12-14] Sumar **pistolas** y **bazucas**, y muchas armas más (escopeta, subfusil, granadas), con buenas animaciones.
+  - [hecho 2026-12-14] **Diseñar bien las balas y las explosiones** ("bien bien diseñaditas", dentro de las reglas de calma D-054: nada de destellos).
+  - [hecho 2026-12-14] **Posición base mirando hacia el frente** (ya lo estaba: piernas en A y el arma adelante; se revisó en captura).
+  - [hecho 2026-12-14] **Que salten un poquito más.**
+  - [hecho 2026-12-14] **Que las balas no salgan uniformes:** los brazos se mueven de forma algo aleatoria y eso cambia el disparo.
   - **Cosas de biomas** y **NPC diferentes.**
   - **Modo VS** (jugadores contra jugadores).
   - **Cosas en el mundo que estorben y haya que esquivar.**
+  - [hecho 2026-12-14] (a mitad de la tarea) **Explosión sin el círculo de alcance a la vista, con mejores gráficos, y fuego amigo**: si algo explota cerca de un héroe (también el propio cohete o granada), muere.
+  - [hecho 2026-12-14] (a mitad de la tarea) **Armas "reales"**: que no se vean de palitos.
+  - [hecho 2026-12-14, D-069] (a mitad de la tarea) **Apuntar, pero "raro de manejar"**: que se pueda apuntar, aunque no con precisión. Y **arreglar saltar y disparar en el teclado y en el mando**, que "no están muy bien hechos".
   - Leer `docs/juegos/TRAZO.md` y actualizarlo.
 - [Claude] (2026-12-14, 7:10) **Quitar el demo "Salto" del catálogo** (el dueño lo ve inútil). Ojo: las e2e lo usan para probar invitados; dejarlo solo para las pruebas o cambiarlas a otro invitado.
 - [Claude] (2026-12-14, 7:10) **Juego nuevo: tanques 2D** sobre las superficies (como TRAZO, sobre el montaje): dispararse entre sí, con armas y poderes distintos. Documento nuevo en `docs/juegos/` antes de programar.

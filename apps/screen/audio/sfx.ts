@@ -5,9 +5,14 @@ import type { EstelaEventView, TrazoEventView, TrazoWeapon } from '@raster/share
 
 export type SfxName =
   | 'swordSwing'
-  | 'spearSwing'
   | 'bowShot'
-  | 'maceSwing'
+  | 'pistolShot'
+  | 'shotgunShot'
+  | 'smgShot'
+  | 'rocketShot'
+  | 'grenadeThrow'
+  | 'blast'
+  | 'empty'
   | 'hit'
   | 'kill'
   | 'bruteKill'
@@ -39,7 +44,7 @@ export type SfxName =
   | 'riscoFinish';
 
 /** Cuántas veces puede sonar lo mismo en un mismo cuadro (si caen 6 sombras juntas, no suenan 6 golpes encima). */
-const MAX_PER_FRAME: Partial<Record<SfxName, number>> = { kill: 2, hit: 2, swordSwing: 2, spearSwing: 2, maceSwing: 2, bowShot: 2, crash: 2, orb: 2 };
+const MAX_PER_FRAME: Partial<Record<SfxName, number>> = { kill: 2, hit: 2, swordSwing: 2, bowShot: 2, pistolShot: 2, smgShot: 1, blast: 2, crash: 2, orb: 2 };
 
 function capped(names: SfxName[]): SfxName[] {
   const count = new Map<SfxName, number>();
@@ -50,7 +55,15 @@ function capped(names: SfxName[]): SfxName[] {
   });
 }
 
-const SWING: Record<TrazoWeapon, SfxName> = { espada: 'swordSwing', lanza: 'spearSwing', arco: 'bowShot', maza: 'maceSwing' };
+const SWING: Record<TrazoWeapon, SfxName> = {
+  espada: 'swordSwing',
+  arco: 'bowShot',
+  pistola: 'pistolShot',
+  escopeta: 'shotgunShot',
+  subfusil: 'smgShot',
+  bazuca: 'rocketShot',
+  granada: 'grenadeThrow',
+};
 
 /** Sonidos de un cuadro de TRAZO. */
 export function trazoSounds(events: readonly TrazoEventView[]): SfxName[] {
@@ -63,6 +76,8 @@ export function trazoSounds(events: readonly TrazoEventView[]): SfxName[] {
     else if (e.type === 'heroBack') out.push('heroBack');
     else if (e.type === 'transfer') out.push('transfer');
     else if (e.type === 'pickup') out.push('pickup');
+    else if (e.type === 'blast') out.push('blast');
+    else if (e.type === 'empty') out.push('empty');
     else if (e.type === 'life') out.push('life');
     else if (e.type === 'wave') out.push('wave');
     else if (e.type === 'won') out.push('won');
@@ -191,16 +206,39 @@ export class Sfx {
       case 'swordSwing':
         this.noise(t, 0.12, 0.35, 'bandpass', 3200, 900);
         break;
-      case 'spearSwing':
-        this.noise(t, 0.16, 0.3, 'bandpass', 1800, 700);
-        this.tone(t, 520, 260, 'triangle', 0.08, 0.06);
+      // Disparos (2026-12-14): golpe seco de ruido con un tono que cae; cada arma con su cuerpo.
+      case 'pistolShot':
+        this.noise(t, 0.09, 0.42, 'bandpass', 2600, 800);
+        this.tone(t, 300, 90, 'square', 0.06, 0.14);
+        break;
+      case 'shotgunShot':
+        this.noise(t, 0.26, 0.55, 'lowpass', 2600, 260);
+        this.tone(t, 150, 45, 'sawtooth', 0.18, 0.22);
+        this.noise(t + 0.22, 0.05, 0.12, 'bandpass', 1800);
+        break;
+      case 'smgShot':
+        this.noise(t, 0.05, 0.3, 'bandpass', 3200, 1400);
+        this.tone(t, 420, 160, 'square', 0.035, 0.08);
+        break;
+      case 'rocketShot':
+        this.noise(t, 0.45, 0.35, 'bandpass', 900, 2400);
+        this.tone(t, 90, 220, 'sawtooth', 0.4, 0.12);
+        break;
+      case 'grenadeThrow':
+        this.noise(t, 0.12, 0.18, 'highpass', 2200);
+        this.tone(t + 0.04, 900, 1300, 'triangle', 0.05, 0.05);
+        break;
+      case 'blast':
+        this.noise(t, 0.7, 0.6, 'lowpass', 1600, 90);
+        this.tone(t, 70, 28, 'sine', 0.6, 0.45);
+        break;
+      case 'empty':
+        this.tone(t, 1800, 1800, 'square', 0.02, 0.06);
+        this.tone(t + 0.06, 1500, 1500, 'square', 0.02, 0.05);
         break;
       case 'bowShot':
         this.tone(t, 180, 120, 'triangle', 0.18, 0.28);
         this.noise(t + 0.02, 0.1, 0.12, 'highpass', 4000);
-        break;
-      case 'maceSwing':
-        this.noise(t, 0.22, 0.4, 'lowpass', 900, 300);
         break;
       case 'hit':
         this.tone(t, 220, 90, 'square', 0.07, 0.18);

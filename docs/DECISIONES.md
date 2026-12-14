@@ -512,3 +512,15 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Falta (necesita el sí del dueño):**
 - publicar el relé en la nube;
 - aplicar la tabla `online_rooms`.
+
+## D-069 — Un sexto botón: B (en TRAZO, saltar) para que arriba y abajo apunten
+**Fecha:** 2026-12-14
+**Decisión:** las acciones del control pasan a ser `up`, `down`, `left`, `right`, `a` y **`b`**. Cada juego dice cuáles usa (`buttons` en el estado del jugador), así que los demás juegos no cambian: el celular solo muestra B si el juego la pide.
+- En TRAZO, B salta y A ataca; ↑ y ↓ apuntan; ↓ + B baja de la plataforma.
+- **Celular:** un segundo botón redondo.
+- **Mando:** A o LB saltan; X, B, RB o RT atacan.
+- **Teclado:** TRAZO tiene su propio mapa (`TRAZO_KEYS` en `apps/screen/input/pads.ts`). Flechas + Z salta y X ataca; WASD + Espacio salta y J ataca.
+**Por qué:** el dueño pidió apuntar y dijo que saltar y disparar no estaban bien hechos en el teclado ni en el mando. Con ↑ para saltar no se podía apuntar arriba sin saltar, y en el teclado saltar y atacar caían en la misma mano. Un botón más es el cambio más chico que lo arregla. El servidor sigue recibiendo solo intenciones (D-002).
+**Alternativas que se descartaron:**
+- Apuntar con el stick derecho del mando: el celular y el teclado no lo tienen.
+- Mantener A para apuntar: se confunde con disparar.

@@ -11,10 +11,13 @@ import type { WebcamScan } from './scan.ts';
 
 // ─── Intenciones del control ────────────────────────────────────────────────
 
-/** Botones lógicos del control. En la Etapa 0 son las cuatro flechas. */
-export type Action = 'up' | 'down' | 'left' | 'right' | 'a';
+/**
+ * Botones lógicos del control. En la Etapa 0 eran las cuatro flechas; luego A y, desde 2026-12-14,
+ * B (TRAZO: saltar, así arriba y abajo quedan para apuntar). Cada juego dice cuáles usa.
+ */
+export type Action = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
 
-export const ACTIONS: readonly Action[] = ['up', 'down', 'left', 'right', 'a'];
+export const ACTIONS: readonly Action[] = ['up', 'down', 'left', 'right', 'a', 'b'];
 
 export interface InputMessage {
   action: Action;
@@ -671,7 +674,10 @@ export function keyForCode(code: string): string {
 
 // ─── TRAZO (docs/juegos/TRAZO.md) ───────────────────────────────────────────
 
-export type TrazoWeapon = 'espada' | 'lanza' | 'arco' | 'maza';
+/** Armas de los héroes (2026-12-14: sin lanza ni maza; con pistolas, escopeta, subfusil, bazuca y granadas). */
+export type TrazoWeapon = 'espada' | 'arco' | 'pistola' | 'escopeta' | 'subfusil' | 'bazuca' | 'granada';
+/** Lo que vuela: flecha, bala, perdigón, cohete (explota al tocar) y granada (rebota y explota). */
+export type TrazoShotKind = 'flecha' | 'bala' | 'perdigon' | 'cohete' | 'granada';
 export type TrazoFoeKind = 'sombra' | 'arquera' | 'bruto';
 export type TrazoPhase = 'intro' | 'wave' | 'rest' | 'won' | 'lost';
 
@@ -719,6 +725,10 @@ export interface TrazoHeroView extends TrazoBodyView {
   alive: boolean;
   /** Parpadea: recién vuelto, no le pegan. */
   inv: boolean;
+  /** Hacia dónde apunta el brazo del arma (radianes; negativo = hacia arriba), con su vaivén y el retroceso. */
+  aim: number;
+  /** Balas que le quedan (-1 = sin límite). */
+  ammo: number;
 }
 
 export interface TrazoFoeView extends TrazoBodyView {
@@ -740,6 +750,10 @@ export type TrazoEventView =
   | { type: 'heroBack'; id: string }
   | { type: 'transfer'; id: string; at: { x: number; y: number } }
   | { type: 'pickup'; id: string; weapon: TrazoWeapon }
+  /** Se le acabaron las balas: vuelve a la espada. */
+  | { type: 'empty'; id: string; weapon: TrazoWeapon }
+  /** Explosión (cohete o granada): centro en la superficie y radio. */
+  | { type: 'blast'; plane: number; x: number; y: number; r: number }
   | { type: 'life'; id: string }
   | { type: 'won' }
   | { type: 'lost' };
@@ -757,7 +771,8 @@ export interface TrazoFrame {
   planes: TrazoPlaneView[];
   heroes: TrazoHeroView[];
   foes: TrazoFoeView[];
-  arrows: { id: number; plane: number; x: number; y: number; vx: number; vy: number; foe: boolean }[];
+  /** Lo que vuela. `by`: id de quien lo disparó (para su color). */
+  arrows: { id: number; plane: number; x: number; y: number; vx: number; vy: number; foe: boolean; kind: TrazoShotKind; by: string }[];
   drops: { id: number; plane: number; x: number; y: number; weapon: TrazoWeapon }[];
   events: TrazoEventView[];
 }

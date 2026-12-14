@@ -31,8 +31,8 @@ describe('partida de TRAZO en una sala', () => {
     expect(statusFor(room, ids[0]!)).toMatchObject({
       mode: 'trazo',
       state: 'alive',
-      buttons: ['up', 'down', 'left', 'right', 'a'],
-      labels: { up: 'Saltar', down: 'Bajar', a: 'Atacar' },
+      buttons: ['up', 'down', 'left', 'right', 'a', 'b'],
+      labels: { a: 'Atacar', b: 'Saltar' },
     });
     endTrazo(room);
     expect(room.mode).toBe('lobby');

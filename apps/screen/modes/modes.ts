@@ -32,7 +32,7 @@ import type {
   StoreProgress,
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
-import { Pads, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
+import { Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
 import { StoreView } from './store.ts';
 import { Lineup, type LineupDevice } from './lineup.ts';
@@ -774,11 +774,11 @@ export class Modes {
   /** Cómo se juega lo que está en pantalla, en una línea (va en el menú de pausa). */
   private controlsHelp(): string {
     if (this.roomMode === 'estela') return 'Celular o mando: flechas giran · A: impulso. Teclado: flechas y Enter, o WASD y Espacio.';
-    if (this.roomMode === 'trazo') return 'Mando: stick o cruz mueven · A salta · X o B atacan. Celular: flechas y A. Teclado: flechas y Enter, o WASD y Espacio.';
+    if (this.roomMode === 'trazo') return 'Mando: stick o cruz mueven y apuntan · A salta · X o B atacan. Celular: flechas, A ataca, B salta. Teclado: flechas + Z salta y X ataca, o WASD + Espacio salta y J ataca.';
     const g = this.guestNow;
     if (!g) return '';
     if (g.controls) return g.controls;
-    const arrow: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→', a: 'A' };
+    const arrow: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→', a: 'A', b: 'B' };
     return `Celular y mando: ${g.buttons.map((b) => `${arrow[b.action] ?? b.action} ${b.label}`).join(' · ')}. Select: catálogo.`;
   }
 
@@ -987,7 +987,7 @@ export class Modes {
       return;
     }
     // TRAZO con mando (como en los juegos de peleas de stickmen): A salta, X o B atacan, y el stick
-    // y la cruz solo mueven (arriba no salta: así no se salta sin querer al moverse en diagonal).
+    // y la cruz mueven y apuntan (arriba no salta: así no se salta sin querer al apuntar).
     if (this.roomMode === 'trazo') {
       const action = trazoPadAction(button);
       if (action) this.pads.get(pad)?.input(action, pressed);
@@ -1083,13 +1083,15 @@ export class Modes {
         this.backToCatalog();
         return;
       }
-      if (!action) return;
+      // TRAZO tiene su propio teclado: saltar y atacar en teclas aparte, las flechas apuntan.
+      const [kslot, kaction] = this.roomMode === 'trazo' ? (TRAZO_KEYS[e.code] ?? [0, undefined]) : [slot, action];
+      if (!kaction) return;
       e.preventDefault();
-      if (pressed && action === 'a' && this.estelaOver) {
+      if (pressed && kaction === 'a' && this.estelaOver) {
         this.replay();
         return;
       }
-      this.keyboard[slot].input(action, pressed); // solo si entró en "¿Quién juega?"
+      this.keyboard[kslot].input(kaction, pressed); // solo si entró en "¿Quién juega?"
       return;
     }
     // Juego invitado con el foco en la pantalla (no en el juego): pasarle el foco al juego.

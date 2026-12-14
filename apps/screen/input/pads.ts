@@ -122,13 +122,41 @@ export function readPad(gp: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): Reco
   return state;
 }
 
-/** TRAZO con mando: A salta, X, B, RB o RT atacan, el stick y la cruz solo mueven (abajo baja de la plataforma). */
+/**
+ * TRAZO con mando (2026-12-14): A o LB saltan; X, B, RB o RT atacan y disparan; el stick y la cruz
+ * mueven a los lados y apuntan arriba y abajo. Abajo + A baja de la plataforma.
+ */
 export function trazoPadAction(button: PadButton): Action | null {
-  if (button === 'a') return 'up';
+  if (button === 'a' || button === 'lb') return 'b';
   if (button === 'x' || button === 'b' || button === 'rb' || button === 'rt') return 'a';
-  if (button === 'left' || button === 'right' || button === 'down') return button;
+  if (button === 'left' || button === 'right' || button === 'down' || button === 'up') return button;
   return null;
 }
+
+/**
+ * TRAZO con teclado (2026-12-14). Las flechas y WASD mueven y apuntan; saltar y atacar van en
+ * teclas aparte para no saltar al apuntar:
+ *  - flechas: Z, Shift derecho o Ctrl derecho saltan; X o Enter atacan;
+ *  - WASD: Espacio salta; J o F atacan.
+ */
+export const TRAZO_KEYS: Record<string, [slot: 0 | 1, action: Action]> = {
+  ArrowUp: [0, 'up'],
+  ArrowDown: [0, 'down'],
+  ArrowLeft: [0, 'left'],
+  ArrowRight: [0, 'right'],
+  KeyZ: [0, 'b'],
+  ShiftRight: [0, 'b'],
+  ControlRight: [0, 'b'],
+  KeyX: [0, 'a'],
+  Enter: [0, 'a'],
+  KeyW: [1, 'up'],
+  KeyS: [1, 'down'],
+  KeyA: [1, 'left'],
+  KeyD: [1, 'right'],
+  Space: [1, 'b'],
+  KeyJ: [1, 'a'],
+  KeyF: [1, 'a'],
+};
 
 /** Lee los mandos en cada cuadro y avisa solo los cambios. */
 export class Pads {

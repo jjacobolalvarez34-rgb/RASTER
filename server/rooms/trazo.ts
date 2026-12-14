@@ -2,6 +2,7 @@
 // Las superficies salen de la calibración del lugar al empezar (D-021).
 
 import {
+  aimOf,
   buildPlanes,
   TRAZO_MAPS,
   CONFIG,
@@ -27,8 +28,9 @@ export interface TrazoSession {
   pending: TrazoEventView[];
 }
 
-export const TRAZO_BUTTONS: Action[] = ['up', 'down', 'left', 'right', 'a'];
-export const TRAZO_LABELS: Partial<Record<Action, string>> = { up: 'Saltar', down: 'Bajar', a: 'Atacar' };
+// 2026-12-14: saltar va en su propio botón (B); arriba y abajo apuntan (pedido del dueño).
+export const TRAZO_BUTTONS: Action[] = ['up', 'down', 'left', 'right', 'a', 'b'];
+export const TRAZO_LABELS: Partial<Record<Action, string>> = { a: 'Atacar', b: 'Saltar' };
 
 /** Empieza TRAZO con los conectados (1 a 4) sobre las superficies calibradas. null si no hay nadie. */
 let mapTurn = 0;
@@ -135,6 +137,8 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
           kills: h.kills,
           alive: h.alive,
           inv: h.alive && s.time < h.invulnerableUntil,
+          aim: Math.round(aimOf(s, h) * 1000) / 1000,
+          ammo: h.ammo,
         },
       ];
     }),
@@ -153,7 +157,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
       spawn: Math.max(0, Math.min(1, 1 - (f.readyAt - s.time) / 0.5)),
       scale: f.scale,
     })),
-    arrows: s.arrows.map((a) => ({ id: a.id, plane: a.plane, x: r1(a.x), y: r1(a.y), vx: r1(a.vx), vy: r1(a.vy), foe: a.foe })),
+    arrows: s.arrows.map((a) => ({ id: a.id, plane: a.plane, x: r1(a.x), y: r1(a.y), vx: r1(a.vx), vy: r1(a.vy), foe: a.foe, kind: a.kind, by: a.owner })),
     drops: s.drops.map((d) => ({ id: d.id, plane: d.plane, x: r1(d.x), y: r1(d.y), weapon: d.weapon })),
     events: session.pending,
   };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
 import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
-import { CONFIG, createState, onInput, standings, tick, waveFoes, type Foe, type TrazoState } from './logic.ts';
+import { AIM, aimOf, ammoOf, CONFIG, createState, DROP_POOL, onInput, pickDrop, standings, tick, waveFoes, WEAPONS, type Foe, type TrazoEvent, type TrazoState } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: TrazoState, seconds: number, each?: () => void) => {
@@ -141,7 +141,7 @@ describe('TRAZO: caminar por las superficies', () => {
     run(s, 1);
     expect(h.x).toBeGreaterThan(x0 + 250);
     expect(h.ground).toBe(true);
-    onInput(s, 'h', 'up', true);
+    onInput(s, 'h', 'b', true);
     run(s, 0.2);
     expect(h.y).toBeLessThan(s.planes[0]!.h - 100);
     run(s, 1.5);
@@ -206,7 +206,7 @@ describe('TRAZO: caminar por las superficies', () => {
     const h = s.heroes.get('h')!;
     Object.assign(h, { plane: 1, x: s.planes[1]!.w / 2, y: s.planes[1]!.h });
     run(s, 0.1);
-    onInput(s, 'h', 'up', true);
+    onInput(s, 'h', 'b', true);
     run(s, 1.5);
     expect(h.plane).toBe(0);
     expect(h.ground).toBe(true);
@@ -296,10 +296,198 @@ describe('TRAZO: combate y oleadas', () => {
   it('recoge el arma del piso y deja la suya', () => {
     const s = quiet(buildPlanes(null, []));
     const h = s.heroes.get('h')!;
-    s.drops.push({ id: 99, plane: 0, x: h.x + 10, y: h.y, vy: 0, weapon: 'maza', born: -1 });
+    s.drops.push({ id: 99, plane: 0, x: h.x + 10, y: h.y, vy: 0, weapon: 'pistola', born: -1 });
     run(s, 0.1);
-    expect(h.weapon).toBe('maza');
+    expect(h.weapon).toBe('pistola');
+    expect(h.ammo).toBe(ammoOf('pistola'));
     expect(s.drops[0]!.weapon).toBe('espada');
+  });
+
+  // ─── Armas de fuego (2026-12-14) ───
+  const armed = (weapon: (typeof WEAPONS)[number]) => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    h.weapon = weapon;
+    h.ammo = ammoOf(weapon);
+    return { s, h };
+  };
+  const still = (f: Foe) => Object.assign(f, { restUntil: 1e9, stunUntil: 1e9, readyAt: 0 });
+  const collect = (s: TrazoState, seconds: number, each?: () => void) => {
+    const out: TrazoEvent[] = [];
+    run(s, seconds, () => {
+      each?.();
+      out.push(...s.events);
+    });
+    out.push(...s.events);
+    return out;
+  };
+
+  it('solo quedan la espada y el arco de las de antes, y cada arma de fuego trae balas', () => {
+    expect(WEAPONS).toEqual(['espada', 'arco', 'pistola', 'escopeta', 'subfusil', 'bazuca', 'granada']);
+    expect(ammoOf('espada')).toBe(-1);
+    expect(ammoOf('arco')).toBe(-1);
+    for (const w of ['pistola', 'escopeta', 'subfusil', 'bazuca', 'granada'] as const) expect(ammoOf(w)).toBeGreaterThan(0);
+    // Lo que sueltan las sombras sale de la lista con sus pesos.
+    const seen = new Set<string>();
+    for (let i = 0; i < 100; i++) seen.add(pickDrop(i / 100));
+    expect([...seen].sort()).toEqual(DROP_POOL.map(([w]) => w).sort());
+  });
+
+  it('la pistola tumba a una sombra lejana y gasta una bala', () => {
+    const { s, h } = armed('pistola');
+    const f = still(foeNextTo(s, 'sombra', 600));
+    onInput(s, 'h', 'a', true);
+    run(s, 0.6);
+    expect(s.foes.has(f.id)).toBe(false);
+    expect(h.ammo).toBe(ammoOf('pistola') - 1);
+  });
+
+  it('la escopeta suelta un abanico de perdigones y patea hacia atrás', () => {
+    const { s, h } = armed('escopeta');
+    h.face = 1;
+    onInput(s, 'h', 'a', true);
+    expect(s.arrows).toHaveLength(5);
+    const angles = s.arrows.map((a) => Math.atan2(a.vy, a.vx));
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(0.2);
+    expect(h.vx).toBeLessThan(0);
+  });
+
+  it('al vaciarse vuelve a la espada', () => {
+    const { s, h } = armed('bazuca');
+    const events: TrazoEvent[] = [];
+    for (let i = 0; i < ammoOf('bazuca'); i++) {
+      onInput(s, 'h', 'a', true);
+      events.push(...s.events);
+      onInput(s, 'h', 'a', false);
+      run(s, 1.3);
+    }
+    expect(h.weapon).toBe('espada');
+    expect(h.ammo).toBe(-1);
+    expect(events.some((e) => e.type === 'empty' && e.weapon === 'bazuca')).toBe(true);
+  });
+
+  it('el cohete de la bazuca explota y tumba a dos sombras juntas', () => {
+    const { s } = armed('bazuca');
+    const a = still(foeNextTo(s, 'sombra', 420));
+    const b = still(foeNextTo(s, 'sombra', 470));
+    onInput(s, 'h', 'a', true);
+    const events = collect(s, 1.5);
+    expect(events.some((e) => e.type === 'blast')).toBe(true);
+    expect(s.foes.has(a.id)).toBe(false);
+    expect(s.foes.has(b.id)).toBe(false);
+  });
+
+  it('fuego amigo: la granada que explota a los pies mata al que la tiró, y lejos no', () => {
+    const { s, h } = armed('granada');
+    s.arrows.push({ id: 500, kind: 'granada', weapon: 'granada', plane: 0, x: h.x + 10, y: h.y - 5, vx: 0, vy: 0, foe: false, owner: 'h', born: s.time, lastPlane: -1, lastPlaneUntil: 0 });
+    const events = collect(s, 1.4);
+    expect(events.some((e) => e.type === 'blast')).toBe(true);
+    expect(events.some((e) => e.type === 'heroDown' && e.id === 'h')).toBe(true);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+    // Una explosión lejos no le hace nada.
+    const far = armed('granada');
+    far.s.arrows.push({ id: 501, kind: 'granada', weapon: 'granada', plane: 0, x: far.h.x + 400, y: far.h.y - 5, vx: 0, vy: 0, foe: false, owner: 'h', born: far.s.time, lastPlane: -1, lastPlaneUntil: 0 });
+    collect(far.s, 1.4);
+    expect(far.h.alive).toBe(true);
+  });
+
+  it('la granada rebota en el piso y explota sola al cumplir su tiempo', () => {
+    const { s } = armed('granada');
+    onInput(s, 'h', 'a', true);
+    expect(s.arrows[0]!.kind).toBe('granada');
+    expect(s.arrows[0]!.vy).toBeLessThan(0);
+    let bounced = false;
+    const events = collect(s, 1.4, () => {
+      const g = s.arrows[0];
+      if (g && g.vy < 0 && g.y >= s.planes[0]!.h - 1) bounced = true;
+    });
+    expect(bounced).toBe(true);
+    expect(events.filter((e) => e.type === 'blast')).toHaveLength(1);
+    expect(s.arrows).toHaveLength(0);
+  });
+
+  it('el subfusil dispara mientras se mantiene A y las balas no salen todas iguales', () => {
+    const { s, h } = armed('subfusil');
+    onInput(s, 'h', 'a', true);
+    const angles: number[] = [];
+    const known = new Set<number>();
+    run(s, 0.8, () => {
+      for (const a of s.arrows) {
+        if (known.has(a.id)) continue;
+        known.add(a.id);
+        angles.push(Math.atan2(a.vy, Math.abs(a.vx)));
+      }
+    });
+    expect(angles.length).toBeGreaterThan(6);
+    expect(new Set(angles.map((x) => x.toFixed(3))).size).toBeGreaterThan(5);
+    expect(h.ammo).toBeLessThan(ammoOf('subfusil') - 6);
+  });
+
+  it('arriba apunta, pero el brazo llega tarde y se pasa (raro de manejar a propósito)', () => {
+    const { s, h } = armed('pistola');
+    h.aimPhase = 0;
+    onInput(s, 'h', 'up', true);
+    run(s, 0.05);
+    // Recién apretado todavía no llegó.
+    expect(h.aimBase).toBeGreaterThan(AIM.up * 0.5);
+    let peak = 0;
+    run(s, 0.6, () => {
+      peak = Math.min(peak, h.aimBase);
+    });
+    // Se pasa de largo y vuelve.
+    expect(peak).toBeLessThan(AIM.up - 0.05);
+    run(s, 1.5);
+    expect(h.aimBase).toBeCloseTo(AIM.up, 1);
+    // Arriba ya no salta.
+    expect(h.ground).toBe(true);
+    // Soltando vuelve al frente.
+    onInput(s, 'h', 'up', false);
+    run(s, 2);
+    expect(Math.abs(h.aimBase)).toBeLessThan(0.05);
+  });
+
+  it('con arma de fuego, abajo apunta y abajo + saltar baja de la plataforma', () => {
+    const { s, h } = armed('pistola');
+    const plane = s.planes[0]!;
+    const li = plane.ledges.findIndex((l) => !l.solid);
+    const l = plane.ledges[li]!;
+    Object.assign(h, { x: (l.x1 + l.x2) / 2, y: l.y1, ground: true, ledge: li, vy: 0 });
+    onInput(s, 'h', 'down', true);
+    run(s, 0.3);
+    expect(h.ledge).toBe(li);
+    onInput(s, 'h', 'b', true);
+    run(s, 0.4);
+    expect(h.y).toBeGreaterThan(l.y1 + 20);
+  });
+
+  it('las torres paran las balas y el cohete explota contra ellas', () => {
+    const planes = buildPlanes(null, [], 'torres');
+    const wall = planes[0]!;
+    const tower = wall.blocks[0]!;
+    for (const weapon of ['pistola', 'bazuca'] as const) {
+      const s = quiet(planes);
+      const h = s.heroes.get('h')!;
+      h.weapon = weapon;
+      h.ammo = ammoOf(weapon);
+      Object.assign(h, { x: tower.x1 - 120, y: wall.h, face: 1, aimPhase: 0 });
+      onInput(s, 'h', 'a', true);
+      const events = collect(s, 0.5);
+      expect(s.arrows.filter((a) => a.x > tower.x2)).toHaveLength(0);
+      if (weapon === 'bazuca') expect(events.some((e) => e.type === 'blast')).toBe(true);
+    }
+  });
+
+  it('el brazo se balancea solo y el retroceso lo levanta', () => {
+    const { s, h } = armed('pistola');
+    const a0 = aimOf(s, h);
+    run(s, 0.4);
+    expect(aimOf(s, h)).not.toBeCloseTo(a0, 3);
+    const before = aimOf(s, h);
+    onInput(s, 'h', 'a', true);
+    expect(aimOf(s, h)).toBeLessThan(before - 0.08);
+    // Con la espada no se apunta.
+    h.weapon = 'espada';
+    expect(aimOf(s, h)).toBe(0);
   });
 
   it('presentación → oleada 1; al acabar con todos, respiro y oleada 2', () => {
@@ -328,8 +516,8 @@ describe('TRAZO: combate y oleadas', () => {
         if (t % 50 === 0) onInput(s, 'h', 'a', true);
         if (t % 50 === 5) onInput(s, 'h', 'a', false);
         if (t === 10) onInput(s, 'k', 'right', true);
-        if (t % 90 === 0) onInput(s, 'k', 'up', true);
-        if (t % 90 === 20) onInput(s, 'k', 'up', false);
+        if (t % 90 === 0) onInput(s, 'k', 'b', true);
+        if (t % 90 === 20) onInput(s, 'k', 'b', false);
       });
       return JSON.stringify({
         heroes: [...s.heroes.values()].map((h) => [h.plane, h.x.toFixed(3), h.y.toFixed(3), h.lives, h.score]),
@@ -386,7 +574,7 @@ describe('TRAZO: movilidad como Stick Fight', () => {
     // En el aire: suelta y casi no frena.
     onInput(s, 'h', 'right', true);
     run(s, 0.5);
-    onInput(s, 'h', 'up', true);
+    onInput(s, 'h', 'b', true);
     run(s, 1 / 60);
     onInput(s, 'h', 'right', false);
     run(s, 0.3);
@@ -398,14 +586,14 @@ describe('TRAZO: movilidad como Stick Fight', () => {
     const { s, h } = alone();
     h.x = 40;
     onInput(s, 'h', 'left', true);
-    onInput(s, 'h', 'up', true);
+    onInput(s, 'h', 'b', true);
     run(s, 0.5);
     expect(h.x).toBe(0);
     expect(h.wall).toBe(-1);
     expect(h.vy).toBeLessThanOrEqual(CONFIG.wallSlide);
     const y0 = h.y;
-    onInput(s, 'h', 'up', false);
-    onInput(s, 'h', 'up', true);
+    onInput(s, 'h', 'b', false);
+    onInput(s, 'h', 'b', true);
     expect(h.vy).toBe(-CONFIG.wallJump);
     expect(h.vx).toBeGreaterThan(0);
     expect(h.face).toBe(1);
@@ -419,7 +607,7 @@ describe('TRAZO: movilidad como Stick Fight', () => {
     expect(h.vx).toBe(CONFIG.lunge);
     onInput(s, 'h', 'a', false);
     h.x = s.planes[0]!.w * 0.5; // sin repisas al alcance encima
-    onInput(s, 'h', 'up', true);
+    onInput(s, 'h', 'b', true);
     run(s, 0.4);
     const hops: number[] = [];
     for (let i = 0; i < 3; i++) {
@@ -442,7 +630,7 @@ describe('TRAZO: mapa "Torres" (muros para trepar)', () => {
     return { s, h: s.heroes.get('h')!, wall: s.planes[0]! };
   };
   /** Mantiene apretada una tecla un instante (soltar y apretar). */
-  const tap = (s: TrazoState, input: 'up' | 'a') => {
+  const tap = (s: TrazoState, input: 'b' | 'a') => {
     onInput(s, 'h', input, false);
     onInput(s, 'h', input, true);
   };
@@ -473,7 +661,7 @@ describe('TRAZO: mapa "Torres" (muros para trepar)', () => {
     const t = wall.blocks[0]!;
     h.x = t.x1 - 60;
     onInput(s, 'h', 'right', true);
-    tap(s, 'up');
+    tap(s, 'b');
     let wallJumps = 0;
     run(s, 6, () => {
       if (h.ground && h.y <= t.top + 0.5) return;
@@ -484,7 +672,7 @@ describe('TRAZO: mapa "Torres" (muros para trepar)', () => {
       }
       if (h.held.has('left') && h.vx <= 0) onInput(s, 'h', 'left', false);
       if (h.wall === 1 && h.vy > -100) {
-        tap(s, 'up');
+        tap(s, 'b');
         wallJumps++;
       }
     });

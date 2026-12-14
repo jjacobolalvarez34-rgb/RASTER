@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hatDirections, padKind, readPad, trazoPadAction } from './pads.ts';
+import { hatDirections, padKind, readPad, TRAZO_KEYS, trazoPadAction } from './pads.ts';
 
 const pad = (mapping: string, pressed: number[], axes: number[] = [0, 0, 0, 0]) => ({
   mapping: mapping as GamepadMappingType,
@@ -50,14 +50,27 @@ describe('mandos en TRAZO', () => {
     expect(readPad(pad('', [2]))).toMatchObject({ x: false, a: true }); // genéricos: sigue siendo A
   });
 
-  it('A salta, X o B atacan, y el stick o la cruz solo mueven', () => {
-    expect(trazoPadAction('a')).toBe('up');
+  it('A o LB saltan, X o B atacan, y el stick o la cruz mueven y apuntan', () => {
+    expect(trazoPadAction('a')).toBe('b');
+    expect(trazoPadAction('lb')).toBe('b');
     expect(trazoPadAction('x')).toBe('a');
     expect(trazoPadAction('b')).toBe('a');
     expect(trazoPadAction('left')).toBe('left');
     expect(trazoPadAction('right')).toBe('right');
     expect(trazoPadAction('down')).toBe('down');
-    expect(trazoPadAction('up')).toBeNull();
+    expect(trazoPadAction('up')).toBe('up');
     expect(trazoPadAction('start')).toBeNull();
+  });
+
+  it('teclado: saltar y atacar en teclas aparte de las flechas, para cada mitad', () => {
+    expect(TRAZO_KEYS.ArrowUp).toEqual([0, 'up']);
+    expect(TRAZO_KEYS.KeyZ).toEqual([0, 'b']);
+    expect(TRAZO_KEYS.KeyX).toEqual([0, 'a']);
+    expect(TRAZO_KEYS.KeyW).toEqual([1, 'up']);
+    expect(TRAZO_KEYS.Space).toEqual([1, 'b']);
+    expect(TRAZO_KEYS.KeyJ).toEqual([1, 'a']);
+    // Ninguna tecla de una mitad es de la otra, y arriba nunca salta.
+    for (const [, action] of Object.values(TRAZO_KEYS)) expect(action).not.toBeUndefined();
+    expect(Object.entries(TRAZO_KEYS).filter(([, [, a]]) => a === 'b').map(([k]) => k)).not.toContain('ArrowUp');
   });
 });

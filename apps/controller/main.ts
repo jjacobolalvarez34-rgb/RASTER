@@ -251,7 +251,7 @@ socket.on('player:status', (status) => {
       }
       span.textContent = label;
       b.setAttribute('aria-label', label);
-    } else if (span && action !== 'a') {
+    } else if (span && action !== 'a' && action !== 'b') {
       span.remove();
     }
   }

@@ -582,6 +582,24 @@ body.grid-bg {
 
 .cluster-a {
   display: grid;
+  gap: 10px;
+}
+
+/* Con B (TRAZO): los dos botones redondos, uno encima del otro (de lado, uno al lado del otro). */
+.cluster-a:has(.dir-b:not([hidden])) {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.cluster-a:has(.dir-b:not([hidden])) .dir-a {
+  width: min(100%, 36vh);
+}
+
+@media (orientation: portrait) {
+  .cluster-a:has(.dir-b:not([hidden])) {
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+  }
 }
 
 .dir-a {

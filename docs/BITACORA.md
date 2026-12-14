@@ -3200,3 +3200,54 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:**
   - leer `docs/ONLINE.md`;
   - cuando quiera encenderlo, dar el sí para publicar el relé en la nube y para la tabla `online_rooms`.
+
+## 2026-12-14 — TRAZO grande, parte 1: armas de fuego reales, explosiones, apuntar a propósito impreciso y controles nuevos (D-069)
+**Etapa:** pedidos al vuelo del dueño (TRAZO versión grande). A mitad de la tarea pidió además: armas "reales", explosión sin el círculo, fuego amigo y arreglar saltar y disparar en teclado y mando.
+**Qué se hizo:**
+- **Armas** (`packages/games/trazo/logic.ts`):
+  - Salen la lanza y la maza; la maza queda solo para el bruto.
+  - Entran pistola, escopeta (abanico de 5), subfusil (se mantiene A), bazuca (cohete que acelera y explota) y granadas (rebotan y explotan).
+  - Las armas de fuego tienen balas contadas y al vaciarse se vuelve a la espada. Lo que sueltan las sombras se elige por pesos.
+- **Disparos:**
+  - Las balas no salen iguales: el brazo se balancea solo (`aimOf`) y el retroceso lo levanta.
+  - Las torres paran lo que vuela.
+  - Las explosiones pegan a las sombras dentro del radio y tienen **fuego amigo**: el héroe que está cerca, aunque sea el que disparó, pierde una vida.
+- **Salto:** 1020, unos 236 px (antes 950).
+- **Controles (D-069):**
+  - Acción nueva `b` = saltar; ↑ y ↓ apuntan, con un resorte flojo que llega tarde y se pasa ("raro de manejar", como pidió el dueño); ↓ + B baja de la plataforma.
+  - **Celular:** botón B redondo.
+  - **Mando:** A o LB saltan, X, B, RB o RT atacan, el stick apunta.
+  - **Teclado:** flechas + Z/X, WASD + Espacio/J (`TRAZO_KEYS`).
+- **Dibujo** (`apps/screen/scenes/trazo-fx.ts`, nuevo):
+  - **Armas de costado con sus piezas:** corredera, miras, cargador, culata y corredera de madera, la bazuca con su mira, y la granada de fragmentación. El metal tiene luz y sombra, y el color del jugador va en los detalles.
+  - **Lo que vuela:** balas con estela, perdigones, cohete de acero con llama corta, y granada.
+  - **Humo en la boca del arma** y vainas que salen volando.
+  - **Explosión** sin círculo: bultos de fuego de ámbar a rojo a humo oscuro, resplandor suave, esquirlas, brasas y marca quemada en el piso.
+- **Pantalla:**
+  - el marcador muestra las balas;
+  - la presentación y la ayuda muestran los controles nuevos;
+  - las armas tiradas en el piso quedan acostadas.
+- **Sonidos:** uno por arma, la explosión y el arma vacía.
+- **Documentación:** `docs/juegos/TRAZO.md` (controles y armas), D-069, PENDIENTES.
+- **Arreglo aparte:** la e2e del teclado en pantalla bajaba dos veces para llegar a "Cuenta". Desde que está Arte (D-065) hay que bajar tres.
+**Qué se probó y cómo salió:**
+- **Pruebas de lógica de TRAZO:** 42, 12 de ellas nuevas. Cubren las armas, la munición, el abanico, el cohete contra dos sombras, la granada que rebota, el subfusil no uniforme, el resorte de apuntar, ↓ + B, que las torres paran las balas y el fuego amigo.
+- `pnpm test`: 472 en verde. `pnpm lint`: limpio.
+- **E2E:**
+  - TRAZO: 2 en verde.
+  - Estela, invitados, modos y mandos: 10 en verde, con la del teclado en pantalla ya arreglada.
+- **Capturas:**
+  - hoja de armas, disparos y explosión cuadro a cuadro;
+  - partida real con bazuca: apuntar arriba, cohete que explota contra la torre, postura de frente.
+  - Para la partida se le dio la bazuca al héroe solo durante la captura y se revirtió.
+**Problemas o cosas raras:**
+- Las e2e de este equipo muestran "[WebServer] ELIFECYCLE exit code 1" al cerrar. Es el cierre del servidor de pruebas, no una falla.
+**Decisiones tomadas:**
+- D-069: sexto botón `b`.
+**Qué sigue:**
+- **TRAZO grande, parte 2:** cosas de biomas, NPC distintos, cosas del mundo que estorben y haya que esquivar.
+- **Parte 3:** modo VS.
+- **Pendiente del usuario:**
+  - jugar TRAZO con mando y con teclado y decir si apuntar se siente "raro pero bien";
+  - decir si las armas ya se ven reales;
+  - mirar si la explosión está bien de grande.

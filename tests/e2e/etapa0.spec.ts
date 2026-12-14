@@ -1568,7 +1568,9 @@ test('teclado en pantalla: con el mando se escribe en la cuenta (letras, mayúsc
   await page.goto(`${SCREEN}/`);
   await expect(page.getByTestId('home')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
-  // Abajo, abajo, A: "Cuenta". El correo recibe el foco y, como se viene usando el mando, sale el teclado.
+  // Abajo tres veces (Jugar, Arte, Fiesta, Cuenta), A: "Cuenta". El correo recibe el foco y, como se
+  // viene usando el mando, sale el teclado.
+  await tap(13);
   await tap(13);
   await tap(13);
   await expect(page.getByTestId('home-cuenta')).toHaveClass(/is-sel/);
@@ -1859,7 +1861,7 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await ctx.close();
 });
 
-test('TRAZO desde el panel: el celular muestra Saltar, Bajar y Atacar y mueve a su stickman', async ({ browser }) => {
+test('TRAZO desde el panel: el celular muestra Saltar (B), Atacar (A) y las flechas, y mueve a su stickman', async ({ browser }) => {
   test.setTimeout(90_000);
   const { page: screen, code } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
@@ -1871,7 +1873,9 @@ test('TRAZO desde el panel: el celular muestra Saltar, Bajar y Atacar y mueve a 
   await expect(op.getByTestId('op-title')).toHaveText(/Presentación|Oleada/);
   await expect(pad.getByRole('button', { name: 'Atacar' })).toBeVisible();
   await expect(pad.getByRole('button', { name: 'Saltar' })).toBeVisible();
-  await expect(pad.getByRole('button', { name: 'Bajar' })).toBeVisible();
+  // Arriba y abajo quedan para apuntar (2026-12-14): sin nombre, como flechas.
+  await expect(pad.getByRole('button', { name: 'Arriba' })).toBeVisible();
+  await expect(pad.getByRole('button', { name: 'Abajo' })).toBeVisible();
 
   type Dbg = { frames: number; heroes: { x: number }[] };
   const hx = () => screen.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo.heroes[0]?.x ?? -1);

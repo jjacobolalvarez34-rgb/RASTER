@@ -5,20 +5,32 @@
 // pisar una cara desde la pared, pasa a la superficie que hay en ese mismo punto de la imagen del
 // proyector: el punto no salta, solo cambia la perspectiva y hacia dónde cae.
 
-import type { Point, TrazoEventView, TrazoFoeKind, TrazoPhase, TrazoWeapon } from '@raster/shared';
+import type { Point, TrazoEventView, TrazoFoeKind, TrazoPhase, TrazoShotKind, TrazoWeapon } from '@raster/shared';
 import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane, BODY_HALF } from './geometry.ts';
 
 export type Weapon = TrazoWeapon;
-export const WEAPONS: readonly Weapon[] = ['espada', 'lanza', 'arco', 'maza'];
+export const WEAPONS: readonly Weapon[] = ['espada', 'arco', 'pistola', 'escopeta', 'subfusil', 'bazuca', 'granada'];
+export type ShotKind = TrazoShotKind;
+/** Lo que puede soltar una sombra al caer, con su peso (más pistolas que bazucas). */
+export const DROP_POOL: readonly [Weapon, number][] = [
+  ['pistola', 5],
+  ['arco', 3],
+  ['escopeta', 3],
+  ['subfusil', 3],
+  ['granada', 2],
+  ['bazuca', 1],
+];
 export type FoeKind = TrazoFoeKind;
 export type Phase = TrazoPhase;
-export type Input = 'up' | 'down' | 'left' | 'right' | 'a';
+/** b salta; arriba y abajo apuntan (abajo también baja de la plataforma); a ataca o dispara. */
+export type Input = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
 
 export const CONFIG = {
   // Salto algo largo y flotante, como en Stick Fight: The Game (la referencia del dueño): unos 205 px de
   // alto y 0,86 s en el aire (antes 2400/900: 169 px y 0,75 s).
   gravity: 2200,
-  jump: 950,
+  // 2026-12-14 (pedido del dueño: "que salten un poquito más"): 1020, unos 236 px de alto (antes 950, 205).
+  jump: 1020,
   /** Resorte (objeto "rebote"): lanza a esta velocidad hacia arriba (unos 410 de alto, el doble del salto). */
   bounce: 1350,
   /** Al soltar el salto antes de tiempo, la subida se corta a esta velocidad. */
@@ -59,6 +71,36 @@ export const CONFIG = {
   dropLife: 15,
 };
 
+/** Armas que disparan: qué sale, a qué velocidad, cuántos, cuánto se abre y cuánto patea. */
+export interface GunSpec {
+  shot: ShotKind;
+  speed: number;
+  /** Proyectiles por disparo (la escopeta suelta un abanico). */
+  pellets: number;
+  /** Apertura al azar de cada proyectil (radianes, a cada lado). */
+  spread: number;
+  /** Cuánto se balancea el brazo al apuntar (radianes). */
+  sway: number;
+  /** Cuánto sube el brazo con cada disparo (radianes); baja solo. */
+  kick: number;
+  /** Retroceso: empuja al tirador hacia atrás. */
+  recoil: number;
+  /** Ángulo de salida respecto de la horizontal (negativo = hacia arriba; la granada se lanza en arco). */
+  lift: number;
+  /** Cuánta gravedad sienten (1 = la de los cuerpos). */
+  gravity: number;
+  /** Segundos de vida (la granada explota al cumplirlos). */
+  life: number;
+  /** Se dispara manteniendo A. */
+  auto: boolean;
+  /** Balas al recogerla (-1 = sin límite). */
+  ammo: number;
+  /** Radio de la explosión (0 = no explota). */
+  blast: number;
+  /** El cohete acelera hasta esta velocidad. */
+  maxSpeed?: number;
+}
+
 interface WeaponSpec {
   cooldown: number;
   /** Ventana del golpe (desde que se aprieta A). */
@@ -69,14 +111,44 @@ interface WeaponSpec {
   knockback: number;
   pierce: number;
   stun: number;
+  gun?: GunSpec;
 }
 
 export const WEAPON_SPEC: Record<Weapon, WeaponSpec> = {
   espada: { cooldown: 0.3, hitFrom: 0.06, hitTo: 0.16, reach: 80, damage: 1, knockback: 420, pierce: 3, stun: 0.3 },
-  lanza: { cooldown: 0.5, hitFrom: 0.1, hitTo: 0.22, reach: 125, damage: 1, knockback: 360, pierce: 2, stun: 0.3 },
-  arco: { cooldown: 0.65, hitFrom: 0.12, hitTo: 0.12, reach: 0, damage: 1, knockback: 260, pierce: 1, stun: 0.15 },
-  maza: { cooldown: 0.8, hitFrom: 0.22, hitTo: 0.32, reach: 85, damage: 2, knockback: 760, pierce: 3, stun: 0.8 },
+  arco: {
+    cooldown: 0.65, hitFrom: 0.12, hitTo: 0.12, reach: 0, damage: 1, knockback: 260, pierce: 1, stun: 0.15,
+    gun: { shot: 'flecha', speed: 950, pellets: 1, spread: 0.02, sway: 0.05, kick: 0.04, recoil: 0, lift: -0.063, gravity: 0.25, life: 3, auto: false, ammo: -1, blast: 0 },
+  },
+  pistola: {
+    cooldown: 0.26, hitFrom: 0, hitTo: 0, reach: 0, damage: 1, knockback: 300, pierce: 1, stun: 0.2,
+    gun: { shot: 'bala', speed: 1500, pellets: 1, spread: 0.035, sway: 0.06, kick: 0.12, recoil: 60, lift: 0, gravity: 0, life: 0.9, auto: false, ammo: 14, blast: 0 },
+  },
+  escopeta: {
+    cooldown: 0.85, hitFrom: 0, hitTo: 0, reach: 0, damage: 1, knockback: 460, pierce: 1, stun: 0.35,
+    gun: { shot: 'perdigon', speed: 1300, pellets: 5, spread: 0.2, sway: 0.05, kick: 0.22, recoil: 380, lift: 0, gravity: 0.1, life: 0.3, auto: false, ammo: 7, blast: 0 },
+  },
+  subfusil: {
+    cooldown: 0.09, hitFrom: 0, hitTo: 0, reach: 0, damage: 1, knockback: 180, pierce: 1, stun: 0.1,
+    gun: { shot: 'bala', speed: 1450, pellets: 1, spread: 0.08, sway: 0.1, kick: 0.05, recoil: 22, lift: 0, gravity: 0, life: 0.7, auto: true, ammo: 36, blast: 0 },
+  },
+  bazuca: {
+    cooldown: 1.2, hitFrom: 0, hitTo: 0, reach: 0, damage: 3, knockback: 820, pierce: 1, stun: 0.7,
+    gun: { shot: 'cohete', speed: 520, pellets: 1, spread: 0.025, sway: 0.04, kick: 0.3, recoil: 320, lift: 0, gravity: 0, life: 2.5, auto: false, ammo: 3, blast: 140, maxSpeed: 1150 },
+  },
+  granada: {
+    cooldown: 0.7, hitFrom: 0, hitTo: 0, reach: 0, damage: 3, knockback: 700, pierce: 1, stun: 0.6,
+    gun: { shot: 'granada', speed: 760, pellets: 1, spread: 0.06, sway: 0.05, kick: 0.1, recoil: 0, lift: -0.55, gravity: 1, life: 1.15, auto: false, ammo: 4, blast: 120 },
+  },
 };
+
+/** Puntería con arriba y abajo: hasta dónde llega y el resorte (flojo a propósito: "raro de manejar"). */
+export const AIM = { up: -0.7, down: 0.5, stiffness: 38, damping: 4.2 };
+
+/** Balas que trae un arma al recogerla (-1 = sin límite). */
+export function ammoOf(w: Weapon): number {
+  return WEAPON_SPEC[w].gun?.ammo ?? -1;
+}
 
 export const FOE_SPEC: Record<FoeKind, { hp: number; speed: number; reach: number; windup: number; rest: number; scale: number; points: number }> = {
   sombra: { hp: 1, speed: 170, reach: 62, windup: 0.4, rest: 0.9, scale: 1, points: 100 },
@@ -130,6 +202,18 @@ export interface Hero extends Body {
   jumpHeld: boolean;
   /** Golpes dados en el aire desde el último salto (los primeros sostienen). */
   airHits: number;
+  /** Balas que le quedan (-1 = sin límite). */
+  ammo: number;
+  /** Vaivén propio del brazo al apuntar (cada héroe distinto). */
+  aimPhase: number;
+  /** Cuánto subió el brazo por el retroceso (baja solo). */
+  kick: number;
+  /**
+   * Puntería que eligió con arriba y abajo (radianes, negativo = arriba). Va con un resorte flojo:
+   * llega tarde, se pasa y tiembla, así se puede apuntar pero no con precisión (pedido del dueño).
+   */
+  aimBase: number;
+  aimVel: number;
 }
 
 export interface Foe extends Body {
@@ -151,6 +235,9 @@ export interface Foe extends Body {
 
 export interface Arrow {
   id: number;
+  kind: ShotKind;
+  /** Arma que lo disparó (daño, empuje y explosión salen de ahí). */
+  weapon: Weapon;
   plane: number;
   x: number;
   y: number;
@@ -254,6 +341,11 @@ export function createState(planes: Plane[], heroes: { id: string; name: string 
       pickupLockUntil: 0,
       jumpHeld: false,
       airHits: 0,
+      ammo: -1,
+      aimPhase: i * 2.17 + 0.6,
+      kick: 0,
+      aimBase: 0,
+      aimVel: 0,
     });
   });
   return s;
@@ -266,12 +358,18 @@ export function onInput(s: TrazoState, id: string, input: Input, pressed: boolea
   else h.held.delete(input);
   if (!pressed || !h.alive || s.phase === 'won' || s.phase === 'lost') return;
   if (input === 'a') attack(s, h);
-  if (input === 'up' && h.ground) {
+  const onThinLedge = h.ground && h.ledge >= 0 && !s.planes[h.plane]!.ledges[h.ledge]!.solid;
+  // Abajo + saltar baja de la plataforma (con arma de fuego, abajo solo no: está apuntando).
+  if (input === 'b' && h.held.has('down') && onThinLedge) {
+    h.dropUntil = s.time + 0.25;
+    return;
+  }
+  if (input === 'b' && h.ground) {
     h.vy = -CONFIG.jump;
     h.ground = false;
     h.ledge = -1;
     h.jumpHeld = true;
-  } else if (input === 'up' && h.wall) {
+  } else if (input === 'b' && h.wall) {
     // Salto de pared: sale despedido hacia el otro lado; saltando de nuevo se trepa.
     h.vy = -CONFIG.wallJump;
     h.vx = -h.wall * CONFIG.wallPush;
@@ -280,7 +378,7 @@ export function onInput(s: TrazoState, id: string, input: Input, pressed: boolea
     h.airHits = 0;
     h.wall = 0;
   }
-  if (input === 'down' && h.ground && h.ledge >= 0 && !s.planes[h.plane]!.ledges[h.ledge]!.solid) h.dropUntil = s.time + 0.25;
+  if (input === 'down' && onThinLedge && !WEAPON_SPEC[h.weapon].gun) h.dropUntil = s.time + 0.25;
 }
 
 function attack(s: TrazoState, h: Hero): void {
@@ -289,29 +387,55 @@ function attack(s: TrazoState, h: Hero): void {
   h.combo = h.weapon === 'espada' && s.time - h.attackAt < spec.cooldown + 0.3 ? (h.combo + 1) % 3 : 0;
   h.attackAt = s.time;
   h.hitIds.clear();
-  if (h.weapon !== 'arco') {
+  const gun = spec.gun;
+  if (!gun) {
     h.vx = clampAbs(h.vx + h.face * CONFIG.lunge, CONFIG.run * 1.35);
     if (!h.ground && h.airHits < CONFIG.airHits) {
       h.airHits++;
       h.vy = Math.min(h.vy, -CONFIG.airHop);
     }
+    s.events.push({ type: 'swing', id: h.id, weapon: h.weapon });
+    return;
   }
   s.events.push({ type: 'swing', id: h.id, weapon: h.weapon });
-  if (h.weapon === 'arco') {
-    s.arrows.push({
-      id: ++s.seq,
-      plane: h.plane,
-      x: h.x + h.face * 24,
-      y: h.y - CONFIG.bodyHeight * 0.62,
-      vx: h.face * 950,
-      vy: -60,
-      foe: false,
-      owner: h.id,
-      born: s.time,
-      lastPlane: -1,
-      lastPlaneUntil: 0,
-    });
+  // El disparo sale hacia donde apunta el brazo en ese momento (vaivén + retroceso), más un poco de azar.
+  const aim = aimOf(s, h);
+  for (let i = 0; i < gun.pellets; i++) {
+    const fan = gun.pellets > 1 ? (i / (gun.pellets - 1) - 0.5) * 2 * gun.spread : 0;
+    const angle = gun.lift + aim + fan + (random(s) - 0.5) * 2 * gun.spread * (gun.pellets > 1 ? 0.35 : 1);
+    const speed = gun.speed * (gun.pellets > 1 ? 0.9 + random(s) * 0.2 : 1);
+    s.arrows.push(makeShot(s, gun.shot, h.weapon, h.plane, h.x + h.face * 26, h.y - CONFIG.bodyHeight * 0.62, h.face * speed * Math.cos(angle), speed * Math.sin(angle), false, h.id));
   }
+  h.kick = Math.min(0.5, h.kick + gun.kick);
+  if (gun.recoil) h.vx = clampAbs(h.vx - h.face * gun.recoil, CONFIG.run * 1.6);
+  if (h.ammo > 0) {
+    h.ammo--;
+    if (h.ammo === 0) {
+      s.events.push({ type: 'empty', id: h.id, weapon: h.weapon });
+      h.weapon = 'espada';
+      h.ammo = -1;
+    }
+  }
+}
+
+/**
+ * Hacia dónde apunta el brazo del arma (radianes, negativo = arriba): un vaivén propio de cada
+ * héroe (más al correr y en el aire) y el retroceso de los últimos disparos. Así las balas no
+ * salen todas iguales. Determinista: depende solo del tiempo de la partida.
+ */
+export function aimOf(s: TrazoState, h: Hero): number {
+  const gun = WEAPON_SPEC[h.weapon].gun;
+  if (!gun) return 0;
+  const moving = Math.min(1, Math.abs(h.vx) / CONFIG.run) * 0.6 + (h.ground ? 0 : 0.5);
+  const t = s.time;
+  const p = h.aimPhase;
+  const wave = Math.sin(t * 2.3 + p) * 0.6 + Math.sin(t * 3.9 + p * 1.7) * 0.4;
+  // Cuanto más lejos del frente apunta, más le tiembla el brazo.
+  return h.aimBase + gun.sway * wave * (1 + moving + Math.abs(h.aimBase) * 1.5) - h.kick;
+}
+
+function makeShot(s: TrazoState, kind: ShotKind, weapon: Weapon, plane: number, x: number, y: number, vx: number, vy: number, foe: boolean, owner: string): Arrow {
+  return { id: ++s.seq, kind, weapon, plane, x, y, vx, vy, foe, owner, born: s.time, lastPlane: -1, lastPlaneUntil: 0 };
 }
 
 // ─── Física y paso entre superficies ────────────────────────────────────────
@@ -586,8 +710,15 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
   if (hugging && h.vy > CONFIG.wallSlide) h.vy = CONFIG.wallSlide;
   if (!hugging && dir !== h.wall) h.wall = 0;
   if (dir) h.face = dir > 0 ? 1 : -1;
+  // El brazo vuelve solo después del retroceso; las armas automáticas disparan mientras se mantiene A.
+  h.kick *= Math.exp(-7 * dt);
+  // Apuntar: arriba sube el brazo y abajo lo baja, con un resorte flojo que llega tarde y se pasa.
+  const aimWant = (h.held.has('up') ? AIM.up : 0) + (h.held.has('down') ? AIM.down : 0);
+  h.aimVel += ((aimWant - h.aimBase) * AIM.stiffness - h.aimVel * AIM.damping) * dt;
+  h.aimBase += h.aimVel * dt;
+  if (h.held.has('a') && WEAPON_SPEC[h.weapon].gun?.auto) attack(s, h);
   // Salto variable: soltar antes corta la subida.
-  if (!h.held.has('up') && h.vy < -CONFIG.jumpCut && !(h.bounceUntil && s.time < h.bounceUntil)) h.vy = -CONFIG.jumpCut;
+  if (!h.held.has('b') && h.vy < -CONFIG.jumpCut && !(h.bounceUntil && s.time < h.bounceUntil)) h.vy = -CONFIG.jumpCut;
   moveBody(s, h, dt);
   if (touchesHazard(s, h)) {
     hurtHero(s, h, h.x - h.face * 10);
@@ -601,6 +732,7 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
     if (drop) {
       const old = h.weapon;
       h.weapon = drop.weapon;
+      h.ammo = ammoOf(h.weapon);
       drop.weapon = old;
       drop.born = s.time;
       h.pickupLockUntil = s.time + 0.8;
@@ -615,7 +747,7 @@ const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 function heroStrikes(s: TrazoState, h: Hero): void {
   const spec = WEAPON_SPEC[h.weapon];
   const t = s.time - h.attackAt;
-  if (h.weapon === 'arco' || t < spec.hitFrom || t > spec.hitTo) return;
+  if (spec.gun || t < spec.hitFrom || t > spec.hitTo) return;
   const plane = s.planes[h.plane]!;
   const hip = toProj(plane, h.x, h.y - CONFIG.bodyHeight * 0.55);
   // Hacia dónde es "adelante" en la imagen (la cara puede estar girada).
@@ -640,7 +772,8 @@ function heroStrikes(s: TrazoState, h: Hero): void {
   }
 }
 
-function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: number, stun: number): void {
+/** `away`: hacia dónde sale despedido en la superficie del enemigo (si no, hacia donde mira el héroe). */
+function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: number, stun: number, away?: number): void {
   f.hp -= damage;
   s.events.push({ type: 'hit', plane: f.plane, x: f.x, y: f.y - CONFIG.bodyHeight * f.scale * 0.55, foe: true });
   // Empuje en la dirección en que mira el héroe, llevado a la superficie del enemigo.
@@ -650,7 +783,7 @@ function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: n
   const b = toProj(hp, by.x + by.face * 10, by.y);
   const pa = fromProj(fp, a);
   const pb = fromProj(fp, b);
-  const kx = Math.sign(pb.x - pa.x) || by.face;
+  const kx = away ?? (Math.sign(pb.x - pa.x) || by.face);
   f.vx = (kx * knockback) / f.scale;
   f.vy = -knockback * 0.5;
   f.ground = false;
@@ -662,9 +795,20 @@ function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: n
   by.score += FOE_SPEC[f.kind].points;
   s.events.push({ type: 'kill', id: f.id, kind: f.kind, plane: f.plane, x: f.x, y: f.y, vx: f.vx, face: f.face, by: by.id });
   if (random(s) < CONFIG.dropChance) {
-    const weapon = WEAPONS[1 + Math.floor(random(s) * 3)]!;
+    const weapon = pickDrop(random(s));
     s.drops.push({ id: ++s.seq, plane: f.plane, x: f.x, y: f.y - 20, vy: -200, weapon, born: s.time });
   }
+}
+
+/** Arma que suelta una sombra, según los pesos de DROP_POOL (r en [0, 1)). */
+export function pickDrop(r: number): Weapon {
+  const total = DROP_POOL.reduce((n, [, w]) => n + w, 0);
+  let x = r * total;
+  for (const [weapon, w] of DROP_POOL) {
+    if (x < w) return weapon;
+    x -= w;
+  }
+  return DROP_POOL[0]![0];
 }
 
 /** ¿El cuerpo toca un peligro de su superficie? */
@@ -726,19 +870,7 @@ function stepFoe(s: TrazoState, f: Foe, dt: number): void {
         f.windupAt = -1;
         f.restUntil = s.time + spec.rest;
         const speed = 620;
-        s.arrows.push({
-          id: ++s.seq,
-          plane: f.plane,
-          x: f.x + f.face * 20,
-          y: f.y - CONFIG.bodyHeight * 0.62 * f.scale,
-          vx: f.face * speed,
-          vy: -Math.min(420, gap * 0.35),
-          foe: true,
-          owner: f.id,
-          born: s.time,
-          lastPlane: -1,
-          lastPlaneUntil: 0,
-        });
+        s.arrows.push(makeShot(s, 'flecha', 'arco', f.plane, f.x + f.face * 20, f.y - CONFIG.bodyHeight * 0.62 * f.scale, f.face * speed, -Math.min(420, gap * 0.35), true, f.id));
       }
     } else if (f.windupAt >= 0) {
       // Golpe preparado: se suelta pase lo que pase (se ve venir).
@@ -789,16 +921,24 @@ function stepFoe(s: TrazoState, f: Foe, dt: number): void {
 
 function stepArrows(s: TrazoState, dt: number): void {
   s.arrows = s.arrows.filter((a) => {
-    a.vy += CONFIG.gravity * 0.25 * dt;
+    const gun = WEAPON_SPEC[a.weapon].gun!;
+    a.vy += CONFIG.gravity * gun.gravity * dt;
+    if (a.kind === 'cohete' && gun.maxSpeed) {
+      // El cohete sale lento y acelera en línea recta.
+      const v = Math.hypot(a.vx, a.vy) || 1;
+      const nv = Math.min(gun.maxSpeed, v + 1500 * dt);
+      a.vx *= nv / v;
+      a.vy *= nv / v;
+    }
     a.x += a.vx * dt;
     a.y += a.vy * dt;
     const plane = s.planes[a.plane]!;
     const tip = toProj(plane, a.x, a.y);
-    // Las flechas pasan de superficie igual que los cuerpos.
+    // Lo que vuela pasa de superficie igual que los cuerpos.
     if (a.x < 0 || a.x > plane.w || a.y < 0 || (a.plane === 0 && planeAt(s.planes, tip, 0) > 0)) {
       const target = a.plane === 0 ? planeAt(s.planes, tip, 0) : planeAt(s.planes, tip, a.plane, 1);
       if (target < 0 || (target === a.lastPlane && s.time < a.lastPlaneUntil)) {
-        if (a.plane !== 0 || a.x < 0 || a.x > plane.w || a.y < -plane.h) return false;
+        if (a.plane !== 0 || a.x < 0 || a.x > plane.w || a.y < -plane.h) return explodeOrVanish(s, a);
       } else {
         const ahead = toProj(plane, a.x + a.vx / 120, a.y + a.vy / 120);
         const to = s.planes[target]!;
@@ -813,8 +953,42 @@ function stepArrows(s: TrazoState, dt: number): void {
         a.vy = (q.y - p.y) * 120;
       }
     }
-    if (a.y >= s.planes[a.plane]!.h || s.time - a.born > 3) return false;
-    const at = toProj(s.planes[a.plane]!, a.x, a.y);
+    const here = s.planes[a.plane]!;
+    if (a.kind === 'granada') {
+      // La granada rebota en el piso y en las plataformas, y explota al cumplir su tiempo.
+      if (a.y >= here.h) {
+        a.y = here.h;
+        a.vy = -Math.abs(a.vy) * 0.42;
+        a.vx *= 0.7;
+      } else if (a.vy > 0) {
+        for (const l of here.ledges) {
+          const ly = ledgeY(l, a.x);
+          if (ly !== null && a.y >= ly && a.y - a.vy * dt <= ly + 2) {
+            a.y = ly;
+            a.vy = -Math.abs(a.vy) * 0.42;
+            a.vx *= 0.7;
+          }
+        }
+      }
+    } else if (a.y >= here.h) {
+      return explodeOrVanish(s, a);
+    }
+    // Las torres y los muros paran lo que vuela (el cohete explota contra ellos; la granada rebota).
+    const block = here.blocks.find((k) => a.x > k.x1 && a.x < k.x2 && a.y > k.top && a.y < k.bottom);
+    if (block) {
+      if (a.kind !== 'granada') return explodeOrVanish(s, a);
+      const prevX = a.x - a.vx * dt;
+      if (prevX <= block.x1 || prevX >= block.x2) {
+        a.x = prevX;
+        a.vx = -a.vx * 0.5;
+      } else {
+        a.y = block.top;
+        a.vy = -Math.abs(a.vy) * 0.42;
+        a.vx *= 0.7;
+      }
+    }
+    if (s.time - a.born > gun.life) return explodeOrVanish(s, a);
+    const at = toProj(here, a.x, a.y);
     if (a.foe) {
       for (const h of s.heroes.values()) {
         if (!h.alive) continue;
@@ -830,13 +1004,46 @@ function stepArrows(s: TrazoState, dt: number): void {
         if (s.time < f.readyAt) continue;
         const c = projAt(s, f, 0.5);
         if (Math.abs(c.x - at.x) < 24 * f.scale && Math.abs(c.y - at.y) < CONFIG.bodyHeight * 0.55 * f.scale) {
-          if (owner) damageFoe(s, f, WEAPON_SPEC.arco.damage, owner, WEAPON_SPEC.arco.knockback, WEAPON_SPEC.arco.stun);
+          if (gun.blast > 0) return explodeOrVanish(s, a);
+          const spec = WEAPON_SPEC[a.weapon];
+          if (owner) damageFoe(s, f, spec.damage, owner, spec.knockback, spec.stun, Math.sign(a.vx) || 1);
           return false;
         }
       }
     }
     return true;
   });
+}
+
+/** Al terminar su vuelo: el cohete y la granada explotan; lo demás desaparece. Siempre devuelve false. */
+function explodeOrVanish(s: TrazoState, a: Arrow): false {
+  const gun = WEAPON_SPEC[a.weapon].gun!;
+  if (gun.blast <= 0) return false;
+  const plane = s.planes[a.plane]!;
+  const x = Math.max(0, Math.min(plane.w, a.x));
+  const y = Math.max(0, Math.min(plane.h, a.y));
+  s.events.push({ type: 'blast', plane: a.plane, x, y, r: gun.blast });
+  const center = toProj(plane, x, y);
+  // Fuego amigo (pedido del dueño): la explosión no distingue. Un héroe dentro del radio cae, aunque
+  // el cohete o la granada sean suyos.
+  for (const h of s.heroes.values()) {
+    if (!h.alive) continue;
+    if (dist(projAt(s, h, 0.5), center) <= gun.blast * 0.85 + 18) hurtHero(s, h, x);
+  }
+  const owner = s.heroes.get(a.owner);
+  if (a.foe || !owner) return false;
+  const spec = WEAPON_SPEC[a.weapon];
+  for (const f of [...s.foes.values()]) {
+    if (s.time < f.readyAt) continue;
+    const c = projAt(s, f, 0.5);
+    const d = dist(c, center);
+    if (d > gun.blast + 20 * f.scale) continue;
+    // Cerca del centro pega todo; en el borde, un poco menos (nunca menos de 1).
+    const damage = Math.max(1, Math.round(spec.damage * (1 - (d / gun.blast) * 0.5)));
+    const away = fromProj(s.planes[f.plane]!, center);
+    damageFoe(s, f, damage, owner, spec.knockback * (1 - Math.min(1, d / gun.blast) * 0.5), spec.stun, Math.sign(f.x - away.x) || 1);
+  }
+  return false;
 }
 
 function stepDrops(s: TrazoState, dt: number): void {
