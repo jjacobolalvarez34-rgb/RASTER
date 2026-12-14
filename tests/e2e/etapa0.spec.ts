@@ -1237,6 +1237,55 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   await expect.poll(async () => (await risco()).mode).toBe('title');
 });
 
+test('teclado en pantalla: con el mando se escribe en la cuenta (letras, mayúscula, borrar, siguiente)', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'Controller (XBOX 360 For Windows)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    const w = window as unknown as { __pad: { set(i: number, v: boolean): void } };
+    w.__pad = { set: (i, v) => void ((buttons[i]!.pressed = v), (buttons[i]!.value = v ? 1 : 0)) };
+    navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
+  });
+  const tap = async (button: number) => {
+    for (const v of [true, false]) {
+      await page.evaluate(([i, on]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(i as number, on as boolean), [button, v]);
+      await page.waitForTimeout(120);
+    }
+  };
+  await page.goto(`${SCREEN}/`);
+  await expect(page.getByTestId('home')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+  // Abajo, abajo, A: "Cuenta". El correo recibe el foco y, como se viene usando el mando, sale el teclado.
+  await tap(13);
+  await tap(13);
+  await expect(page.getByTestId('home-cuenta')).toHaveClass(/is-sel/);
+  await tap(0);
+  const osk = page.getByTestId('osk');
+  await expect(osk).toBeVisible();
+  const preview = page.getByTestId('osk-preview');
+  await tap(0); // A: "q" (arranca en la fila de las letras)
+  await tap(3); // Y: mayúscula para una letra
+  await tap(15); // derecha: "w"
+  await tap(0); // A: "W"
+  await expect(preview).toHaveText('qW');
+  await tap(1); // B: borra
+  await tap(14); // izquierda: vuelve a la "q"
+  await tap(0);
+  await expect(preview).toHaveText('qq');
+  const email = page.locator('input[name="email"]');
+  await expect(email).toHaveValue('qq');
+  // Start: "Siguiente" pasa a la contraseña, que se ve con puntos.
+  await tap(9);
+  await expect(page.locator('input[name="password"]')).toBeFocused();
+  await tap(0);
+  await expect(preview).toHaveText('•');
+  // Select cierra el teclado.
+  await tap(8);
+  await expect(osk).toBeHidden();
+});
+
 test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pad)', async ({ browser }) => {
   test.setTimeout(90_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });

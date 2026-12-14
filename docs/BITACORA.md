@@ -2660,3 +2660,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 4: teclado en pantalla para escribir con el mando.
 - Pendiente de paridad: PULSO escucha `raster-pause` y `raster-sound` (en su repositorio, junto con el punto 5); medir la calma de Estela, TRAZO y PULSO.
+
+## 2026-12-14 — Teclado en pantalla para escribir con el mando
+**Etapa:** modo nocturno, punto 4 (pedido del dueño: "con control no puedo escribir").
+**Qué se hizo:**
+- `apps/screen/input/osk.ts`: teclado en pantalla para cualquier campo de texto de la pantalla y de los juegos invitados (vigila también su documento). Se abre solo al enfocar un campo si se viene usando el mando (15 s), o con A sobre un campo enfocado. Con teclado físico no aparece.
+- Controles: cruz o stick mueven (mantener repite), A escribe, B borra, X espacio, Y mayúscula (una letra, como en el celular), LB/RB mueven el cursor, Start "Listo" (pasa al campo siguiente del formulario, o envía con Enter), Select cierra. Teclado de números para las medidas; `.com` y `gmail` en los correos. Muestra lo escrito (la contraseña con puntos) y el nombre del campo.
+- Va primero en la cadena del mando (antes del editor de superficies y los menús); explicado en `docs/ARQUITECTURA.md`. PARIDAD actualizada.
+**Qué se probó y cómo salió:**
+- E2E nueva "teclado en pantalla…": con un mando simulado se entra a Cuenta, se escribe, mayúscula, borrar, mover, "Siguiente" a la contraseña (con puntos) y Select cierra. Pasa.
+- `pnpm test` 390 en verde, `pnpm lint` limpio. Captura revisada en 1080p.
+**Problemas o cosas raras:**
+- Los campos de correo del navegador borran los espacios: la prueba no usa espacios ahí.
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 5: convertidor de YouTube en PULSO (ya trae un buscador `ytQ`: revisarlo primero), y de paso lo pendiente de paridad en PULSO.
+- **Pendiente del usuario:** probar el teclado en pantalla con su mando real (cuenta y nombre de un montaje).

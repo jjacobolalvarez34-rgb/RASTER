@@ -29,6 +29,7 @@ import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
 import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
+import { ScreenKeyboard } from './input/osk.ts';
 import { CalibEditor } from './calibration/editor.ts';
 import { OutputLayer } from './calibration/output.ts';
 import { Modes } from './modes/modes.ts';
@@ -228,6 +229,17 @@ function soundToGuest(): void {
   }
 }
 guestFrame.addEventListener('load', soundToGuest);
+// Teclado en pantalla para escribir con el mando, aquí y en los campos de los juegos invitados.
+const osk = new ScreenKeyboard(document.body);
+(window as unknown as { __osk: ScreenKeyboard }).__osk = osk;
+guestFrame.addEventListener('load', () => {
+  osk.close();
+  try {
+    if (guestFrame.contentDocument) osk.watch(guestFrame.contentDocument);
+  } catch {
+    /* otro origen */
+  }
+});
 // Un juego invitado pide el menú de pausa de RASTER (lo usan los que leen el mando por su cuenta).
 window.addEventListener('message', (e) => {
   if (e.source !== guestFrame.contentWindow || (e.data as { raster?: unknown } | null)?.raster !== 'pausa') return;
@@ -427,7 +439,8 @@ const modes = new Modes({
     },
   },
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
-  padHook: (button, pressed) => !!output?.editing && !!editor?.onPad(button, pressed),
+  // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
+  padHook: (button, pressed) => osk.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen,

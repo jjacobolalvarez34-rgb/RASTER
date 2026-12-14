@@ -92,6 +92,10 @@ Cada juego en `packages/games/<nombre>/` exporta:
 
 La lógica (`createState`, `onInput`, `tick`) no toca el DOM ni la red, para poder probarla sola.
 
+Lo que todo juego tiene que cumplir (pausa, sonido, ayuda de controles, salir…) está en `docs/juegos/PARIDAD.md`; el aviso a los juegos invitados (`raster-pause`, `raster-sound`, pedir la pausa) en `docs/juegos/INVITADOS.md`.
+
+**Mando, en orden de prioridad** (`apps/screen/main.ts`, gancho `padHook` de `modes.ts`): 1) el teclado en pantalla (`apps/screen/input/osk.ts`) si está abierto o si se aprieta A sobre un campo de texto; 2) el editor de superficies si se está calibrando; 3) los menús (inicio, catálogo, pausa); 4) el juego. El teclado en pantalla vigila también el documento del juego invitado (mismo origen), así que sirve para escribir en los campos de los juegos.
+
 ## Calibración y mapping (Etapas 3 y 7)
 
 Todo lo que se dibuja (juegos y visuales) pasa por una capa de **salida** en `apps/screen/calibration/`, que decide cómo se deforma la imagen para calzar en la superficie real. El contenido nunca sabe cómo está puesto el proyector.

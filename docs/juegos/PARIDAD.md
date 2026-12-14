@@ -46,7 +46,7 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 | 10. Calma | por medir | por medir | ✓ (destello suave, uno por segundo) | ✓ | por medir |
 | 11. Resoluciones | ✓ | ✓ | ✓ (escala entera) | ✓ | ✓ |
 | 12. Sin internet | ✓ | ✓ | ✓ | ✓ | ✓ (sin el buscador de canciones) |
-| 13. Escribir con mando | — | — | — | — | ✗ (búsqueda de canciones) |
+| 13. Escribir con mando | — | — | — | — | ✓ **nuevo** (el teclado en pantalla entra al buscador) |
 
 ## Lo que se arregló (2026-12-14)
 
@@ -56,11 +56,12 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 - **Los invitados seguían corriendo debajo de la pausa de RASTER**: ahora RASTER avisa con `raster-pause` (RISCO y Salto lo escuchan).
 - **La pausa no decía cómo se juega**: ahora muestra los controles del juego en pantalla.
 - **Sonido desde la pausa** en todos los juegos, y "Volver a empezar" también en los invitados.
+- **Teclado en pantalla** (`apps/screen/input/osk.ts`): con el mando se escribe en cualquier campo de la pantalla (cuenta, nombres del mapping, medidas) y de los juegos invitados. Se abre solo al enfocar un campo si se viene usando el mando, o con A sobre un campo. Cruz o stick mueven (mantener repite), A escribe, B borra, X espacio, Y mayúscula, LB/RB cursor, Start "Listo" (pasa al campo siguiente o envía), Select cierra. Las medidas abren un teclado numérico.
 
 ## Pendiente
 
 - **PULSO** (repositorio `feps345/ballmusic`, rama `raster`): escuchar `raster-pause` y `raster-sound`, y agregar `"controls"` a su `raster.json`. Se hace junto con el convertidor (punto 5 del modo nocturno).
 - **Calma de Estela, TRAZO y PULSO**: medir con `brillo-destellos.mjs` una partida de cada uno (choques de Estela, golpes de TRAZO).
 - **Ajustar proyección** desde la pausa de un invitado: hoy solo en los juegos propios.
-- **Escribir con mando**: el teclado en pantalla (punto 4 del modo nocturno).
+- **Escribir con mando en PULSO**: probarlo con su buscador de canciones cuando se trabaje el convertidor (el teclado vigila los campos del juego, pero no se probó ahí todavía).
 - En el modo bar (Fiesta) la pausa la maneja el panel del operador; no cambia.
