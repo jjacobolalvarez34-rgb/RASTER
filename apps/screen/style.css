@@ -2113,6 +2113,14 @@ html.sim-far body {
   stroke-width: 2;
 }
 
+/* La forma del modelo glTF cargado (Etapa 8), debajo del alambre de la caja. */
+.o3d-model {
+  fill: none;
+  stroke: var(--raster-magenta);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
 .o3d-edge.is-draft {
   stroke: var(--raster-gray);
   stroke-dasharray: 6 5;
@@ -2195,6 +2203,24 @@ html.sim-far body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+}
+
+.o3d-modelrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.o3d-load {
+  cursor: pointer;
+}
+
+.o3d-modelname {
+  flex: 1 1 10em;
+  color: var(--raster-gray);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .o3d-corners {

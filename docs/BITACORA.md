@@ -2695,3 +2695,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 6: Etapa 8 (importar modelos glTF para el mapping 3D) y Etapa 9.
 - **Pendiente del usuario:** subir el paquete nuevo de la tienda (PULSO 1.1.0) a la versión "juegos" de GitHub (`pnpm --filter ./server exec tsx store/pack.ts` y subir `dist/tienda`); es publicar, necesita su sí. Probar BAJAR AUDIO con una canción suya.
+
+## 2026-12-14 — Etapa 8: modelos de Blender (glTF) en el Objeto 3D
+**Etapa:** modo nocturno, punto 6 (Etapa 8, lo que faltaba de "importar desde las herramientas de los diseñadores").
+**Qué se hizo:**
+- `packages/shared/gltf.ts`: lector propio de glTF 2.0 (`.glb`, o `.gltf` con los datos dentro), sin librerías ni dependencias del navegador (base64 y UTF-8 a mano). Saca posiciones y triángulos con las transformaciones de los nodos; `modelToBox` lo lleva a la caja del Objeto 3D (cm, frente en z = 0, piso en y = 0); `featureEdges` deja solo bordes y quiebres (un cubo da sus 12 aristas, no las diagonales); `projectEdges` lo dibuja con la matriz del proyector.
+- Objeto 3D (tecla D): botón "Cargar modelo (.glb)". Pone las medidas y el nombre, vuelve a ubicar las marcas y dibuja la forma real en magenta (un solo trazo SVG, hasta 3000 aristas) encima del alambre de la caja; se estira si se cambian las medidas. "Quitar" lo saca. Avisos claros: archivo que no es modelo, `.bin` aparte, más de 30 MB o 200 mil triángulos, escala rara (más de 20 m). D-057.
+**Qué se probó y cómo salió:**
+- 7 pruebas nuevas (`gltf.test.ts`): .glb, .gltf con data URI, escala y giro del nodo, caja en cm, alambre de 12 aristas, proyección y lo que queda detrás, rechazos. `pnpm test` 401 en verde, `pnpm lint` limpio.
+- E2E "Objeto 3D" ampliada: carga un .glb armado en la prueba (80 × 50 × 40 cm, "Mesa"), ve la forma dibujada, un archivo malo avisa, "Quitar" la saca; el resto de la prueba sigue igual. Pasa.
+- Captura en 1080p con un modelo en L (mesa con un mueble encima): la forma cae dentro de la caja y se lee.
+**Problemas o cosas raras:**
+- El paquete compartido no tiene tipos de navegador ni de Node (`TextDecoder`, `atob`, `Buffer` no compilan): se decodifica a mano.
+**Decisiones tomadas:**
+- D-057.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 6: Etapa 9, webcam USB (paso 1 del escaneo, hoy solo con el celular). Después, temas de la comunidad (D-035) si da el tiempo; luego el punto 7 (modo en línea; modo claro al final) y el punto 8 (compilar 0.5.0 sin publicar).
+- **Pendiente del usuario:** exportar un objeto real del bar desde Blender como .glb (Archivo → Exportar → glTF 2.0, "glTF binario") y alinearlo con el proyector en el Objeto 3D.

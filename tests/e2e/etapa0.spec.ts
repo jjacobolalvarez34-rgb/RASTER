@@ -844,6 +844,44 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await expect(overlay).toBeHidden();
 });
 
+/** Un .glb de prueba: un cubo de 1 m con escala (como lo exportaría Blender), para el Objeto 3D. */
+function cubeGlb(scale: [number, number, number]): Buffer {
+  const faces = [
+    [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+    [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
+    [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+    [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+    [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+    [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+  ];
+  const bin = Buffer.alloc(24 * 12 + 36 * 2);
+  faces.flat().forEach((v, i) => v.forEach((c, k) => bin.writeFloatLE(c, i * 12 + k * 4)));
+  faces.forEach((_, f) => [0, 1, 2, 0, 2, 3].forEach((c, k) => bin.writeUInt16LE(f * 4 + c, 288 + (f * 6 + k) * 2)));
+  let json = JSON.stringify({
+    asset: { version: '2.0' },
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0, scale }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: [{ buffer: 0, byteLength: 288 }, { buffer: 0, byteOffset: 288, byteLength: 72 }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 24, type: 'VEC3' },
+      { bufferView: 1, componentType: 5123, count: 36, type: 'SCALAR' },
+    ],
+  });
+  while (json.length % 4) json += ' ';
+  const head = Buffer.alloc(20);
+  head.writeUInt32LE(0x46546c67, 0);
+  head.writeUInt32LE(2, 4);
+  head.writeUInt32LE(20 + json.length + 8 + bin.length, 8);
+  head.writeUInt32LE(json.length, 12);
+  head.writeUInt32LE(0x4e4f534a, 16);
+  const binHead = Buffer.alloc(8);
+  binHead.writeUInt32LE(bin.length, 0);
+  binHead.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([head, Buffer.from(json), binHead, bin]);
+}
+
 test('Objeto 3D (Etapa 7): D abre el asistente, marca las esquinas de una caja y crea sus caras', async ({ browser }) => {
   test.setTimeout(120_000);
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
@@ -871,6 +909,20 @@ test('Objeto 3D (Etapa 7): D abre el asistente, marca las esquinas de una caja y
   const status = o3d.locator('.o3d-status');
   await expect(status).toContainText('3 caras');
   await expect(o3d.locator('.o3d-edge')).toHaveCount(12);
+
+  // Etapa 8: cargar el modelo de Blender (.glb) toma sus medidas y su nombre y dibuja su forma encima.
+  await o3d.getByTestId('o3d-model').setInputFiles({ name: 'Mesa.glb', mimeType: 'model/gltf-binary', buffer: cubeGlb([0.8, 0.5, 0.4]) });
+  await expect(o3d.locator('input[name="w"]')).toHaveValue('80');
+  await expect(o3d.locator('input[name="h"]')).toHaveValue('50');
+  await expect(o3d.locator('input[name="d"]')).toHaveValue('40');
+  await expect(o3d.locator('input[name="name"]')).toHaveValue('Mesa');
+  await expect(status).toContainText('Modelo cargado');
+  await expect(o3d.locator('path.o3d-model')).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
+  // Un archivo que no es un modelo: aviso, y el modelo de antes sigue.
+  await o3d.getByTestId('o3d-model').setInputFiles({ name: 'nota.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('hola') });
+  await expect(status).toContainText('No se pudo leer');
+  await o3d.locator('[data-act="unmodel"]').click();
+  await expect(o3d.locator('path.o3d-model')).toHaveCount(0);
 
   // Medidas y nombre.
   await o3d.locator('input[name="name"]').fill('Barra');

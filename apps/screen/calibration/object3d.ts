@@ -3,13 +3,44 @@
 // en la pared. Con eso RASTER calcula dónde está el proyector (projector3d.ts) y crea solas
 // las caras que se ven, como caras de calibración normales (el mismo sistema de la Etapa 3).
 // La cuenta está en @raster/shared (solveBox); aquí solo la pantalla.
+// Etapa 8: si el objeto está hecho en Blender (u otro programa 3D), se carga su modelo glTF: toma
+// las medidas de su caja y dibuja la forma real encima de la pared para alinear las marcas a ojo.
 
-import { BOX_CORNERS, BOX_EDGES, BOX_NAME_MAX, defaultBoxMarks, MIN_POINTS, solveBox, type BoxFace, type BoxSolve, type CalibrationSolid, type Vec2 } from '@raster/shared';
+import {
+  BOX_CORNERS,
+  BOX_EDGES,
+  BOX_NAME_MAX,
+  defaultBoxMarks,
+  featureEdges,
+  MIN_POINTS,
+  modelToBox,
+  parseGltf,
+  projectEdges,
+  solveBox,
+  type BoxFace,
+  type BoxSolve,
+  type CalibrationSolid,
+  type Vec2,
+  type Vec3,
+} from '@raster/shared';
 import { escapeXml } from './output.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Radio (px) para agarrar una marca. */
 const GRAB = 26;
+/** Archivos de modelo más grandes no hacen falta para alinear (y en un PC sin gráfica pesan). */
+const MODEL_MAX_BYTES = 30 * 1024 * 1024;
+/** Aristas del modelo que se dibujan como mucho. */
+const MODEL_MAX_EDGES = 3000;
+const clampDim = (v: number) => Math.min(2000, Math.max(1, Math.round(v)));
+
+/** Un modelo cargado: su forma en 0–1 de su caja, así se estira con las medidas que se escriban. */
+interface LoadedModel {
+  file: string;
+  /** Solo los vértices de las aristas que se dibujan. */
+  unit: Vec3[];
+  edges: [number, number][];
+}
 
 export interface Object3DCallbacks {
   /** Caras listas para sumar al montaje, y el objeto medido (para sombras y relieve). */
@@ -30,6 +61,7 @@ export class Object3DTool {
   private drag: { i: number; dx: number; dy: number } | null = null;
   private slots = 6;
   private last: BoxSolve = { ok: false, reason: '' };
+  private model: LoadedModel | null = null;
 
   constructor(private readonly cb: Object3DCallbacks) {
     this.root.className = 'o3d';
@@ -158,8 +190,42 @@ export class Object3DTool {
     this.render();
   }
 
+  /** Carga un modelo glTF (.glb, o .gltf con todo dentro): medidas, nombre y forma. */
+  async loadModel(file: File): Promise<void> {
+    if (file.size > MODEL_MAX_BYTES) return this.say('El modelo pesa más de 30 MB: simplifícalo o expórtalo sin texturas');
+    const r = parseGltf(await file.arrayBuffer());
+    if (!r.ok) return this.say(r.reason);
+    const box = modelToBox(r.mesh);
+    const all = featureEdges(box.vertices, r.mesh.indices, 35, MODEL_MAX_EDGES);
+    // Quedarse solo con los vértices que usan las aristas, en 0–1 de la caja.
+    const remap = new Map<number, number>();
+    const unit: Vec3[] = [];
+    const at = (i: number) => {
+      let j = remap.get(i);
+      if (j === undefined) {
+        const v = box.vertices[i]!;
+        j = unit.push({ x: box.w ? v.x / box.w : 0, y: box.h ? v.y / box.h : 0, z: box.d ? v.z / box.d : 0 }) - 1;
+        remap.set(i, j);
+      }
+      return j;
+    };
+    const edges = all.map(([a, b]) => [at(a), at(b)] as [number, number]);
+    this.model = { file: file.name, unit, edges };
+    this.dims = { w: clampDim(box.w), h: clampDim(box.h), d: clampDim(box.d) };
+    this.name = file.name.replace(/\.(glb|gltf)$/i, '').slice(0, BOX_NAME_MAX).trim() || 'Modelo';
+    this.reset();
+    const big = Math.max(box.w, box.h, box.d) > 2000;
+    this.say(big ? 'El modelo mide más de 20 m: revisa la escala al exportar (glTF va en metros)' : `Modelo cargado: ${this.dims.w} × ${this.dims.h} × ${this.dims.d} cm. Revisa que sean las medidas reales`);
+  }
+
   private onInput(e: Event): void {
     const t = e.target as HTMLInputElement;
+    if (t.name === 'model') {
+      const f = t.files?.[0];
+      t.value = '';
+      if (f) void this.loadModel(f);
+      return;
+    }
     if (t.name === 'name') this.name = t.value.trim() || 'Caja';
     else if (t.name === 'w' || t.name === 'h' || t.name === 'd') this.dims[t.name] = Number(t.value);
     else if (t.name === 'use') return this.toggle(Number(t.value));
@@ -171,6 +237,10 @@ export class Object3DTool {
     if (act === 'create') this.create();
     else if (act === 'cancel') this.close();
     else if (act === 'reset') this.reset();
+    else if (act === 'unmodel') {
+      this.model = null;
+      this.render();
+    }
     else if (act?.startsWith('sel:')) {
       this.sel = Number(act.slice(4));
       this.render();
@@ -227,6 +297,14 @@ export class Object3DTool {
     if (r.ok) {
       // Caras que se van a crear, rellenas; el alambre entero, encima.
       for (const f of r.faces) out += `<polygon class="o3d-face${f.orientacion === 'horizontal' ? ' is-top' : ''}" points="${f.corners.map(P).join(' ')}"/>`;
+      // La forma del modelo cargado, en un solo trazo (miles de líneas sueltas pesan).
+      if (this.model) {
+        const { w, h, d } = this.dims;
+        const verts = this.model.unit.map((v) => ({ x: v.x * w, y: v.y * h, z: v.z * d }));
+        let path = '';
+        for (const [a, b] of projectEdges(r.P, verts, this.model.edges)) path += `M${(a.x * W).toFixed(1)} ${(a.y * H).toFixed(1)}L${(b.x * W).toFixed(1)} ${(b.y * H).toFixed(1)}`;
+        if (path) out += `<path class="o3d-model" d="${path}"/>`;
+      }
       for (const [a, b] of r.edges) out += `<line class="o3d-edge" x1="${(a.x * W).toFixed(1)}" y1="${(a.y * H).toFixed(1)}" x2="${(b.x * W).toFixed(1)}" y2="${(b.y * H).toFixed(1)}"/>`;
     } else {
       // Sin cuenta todavía: las marcas unidas como caja, en punteado.
@@ -279,6 +357,10 @@ export class Object3DTool {
         <label class="ce-field">Ancho cm<input name="w" type="number" min="1" max="2000" value="${w}" /></label>
         <label class="ce-field">Alto cm<input name="h" type="number" min="1" max="2000" value="${h}" /></label>
         <label class="ce-field">Fondo cm<input name="d" type="number" min="1" max="2000" value="${d}" /></label>
+      </div>
+      <div class="o3d-modelrow">
+        <label class="ce-btn o3d-load">Cargar modelo (.glb)<input type="file" name="model" accept=".glb,.gltf" data-testid="o3d-model" hidden /></label>
+        ${this.model ? `<span class="o3d-modelname">${escapeXml(this.model.file)}</span><button type="button" class="ce-btn" data-act="unmodel">Quitar</button>` : '<span class="o3d-modelname">Si el objeto está en Blender, carga su glTF: toma las medidas y dibuja su forma</span>'}
       </div>
       <ol class="o3d-corners">${corners}</ol>
       <p class="o3d-status${s.ok ? ' is-ok' : ''}" role="status">${escapeXml(s.text)}</p>
