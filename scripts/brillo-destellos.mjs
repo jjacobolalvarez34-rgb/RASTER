@@ -1,6 +1,10 @@
 // Presupuesto de brillo y revisión de destellos (Parte 2 del plan, calma visual; WCAG 2.3.1).
 //
-//   node scripts/brillo-destellos.mjs [--segundos 6] [--autoprueba]
+//   node scripts/brillo-destellos.mjs [--segundos 6] [--autoprueba] [--juegos]
+//
+// Con --juegos mide además una partida de Estela (solo bots) y una de TRAZO (sin jugadores), los
+// momentos con choques y golpes, y la portada de PULSO si está bajado. Los bots no son jugadores:
+// no se anota nada en la tabla de la noche.
 //
 // Necesita `pnpm dev` corriendo. Graba unos segundos de cada escena (sala de espera, Catálogo y
 // cada escena de RASTER VISUAL) con la grabación de pantalla del navegador, en tamaño chico para no
@@ -29,6 +33,8 @@ const BUDGET = {
   sala: { mean: 0.12, peak: 1 },
   catalogo: { mean: 0.15, peak: 1 },
   visual: { mean: 0.1, peak: 0.85 },
+  // Los juegos pueden ser más vivos que el fondo, pero sin destellos.
+  juego: { mean: 0.15, peak: 1 },
 };
 const MAX_FLASHES_PER_SECOND = 3;
 
@@ -187,6 +193,39 @@ try {
   await page2.waitForTimeout(5000);
   await measure('catálogo', 'catalogo', page2);
   await ctx2.close();
+  if (args.includes('--juegos')) {
+    const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const g = await ctx3.newPage();
+    await g.goto(`${SCREEN}/?modo=fiesta&silencio`);
+    await g.waitForFunction(() => window.__raster?.ready, null, { timeout: 30000 });
+    const start = (game, opts) => g.evaluate(([game, opts]) => window.__rasterSocket()?.emit('screen:start', game, opts), [game, opts]);
+    const lobby = () => g.evaluate(() => window.__rasterSocket()?.emit('screen:lobby'));
+    // Estela con 4 bots: la cuenta, la carrera y los choques.
+    await start('estela', { bots: 4 });
+    await g.waitForTimeout(3000);
+    await measure('juego: Estela (bots)', 'juego', g);
+    await lobby();
+    await g.waitForTimeout(1500);
+    // TRAZO sin jugadores: las sombras y los golpes.
+    await start('trazo', { empty: true });
+    await g.waitForTimeout(3000);
+    await measure('juego: TRAZO', 'juego', g);
+    await lobby();
+    await g.waitForTimeout(1500);
+    await ctx3.close();
+    // PULSO (si está bajado): su portada, en el catálogo.
+    const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const c = await ctx4.newPage();
+    await c.goto(`${SCREEN}/?modo=consola&silencio`);
+    await c.waitForTimeout(4000);
+    const pulso = c.locator('[data-testid="console-games"] li', { hasText: 'PULSO' });
+    if (await pulso.count()) {
+      await pulso.first().click();
+      await c.waitForTimeout(4000);
+      await measure('juego: PULSO (portada)', 'juego', c);
+    } else console.log('PULSO no está bajado: no se mide.');
+    await ctx4.close();
+  }
 } finally {
   if (before) await setVisual(before.art ? { on: before.on, art: before.art, rotate: before.rotate } : { on: before.on, scene: before.scene, rotate: before.rotate });
   await browser.close();

@@ -62,7 +62,7 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 ## Pendiente
 
 - ~~PULSO: escuchar `raster-pause` y `raster-sound`, y `"controls"`~~: hecho el 2026-12-14 (rama `raster`, commit 6ab07dc).
-- **Calma de Estela, TRAZO y PULSO**: medir con `brillo-destellos.mjs` una partida de cada uno (choques de Estela, golpes de TRAZO).
+- ~~**Calma de Estela, TRAZO y PULSO**~~: medido el 2026-12-14 con `node scripts/brillo-destellos.mjs --juegos`. Estela (bots) brillo 0,009, pico 0,55, 0,5 destellos por segundo; TRAZO brillo 0,070, pico 0,98, 0; PULSO (portada) brillo 0,021, pico 0,90, 0. Todo dentro del presupuesto. **Ojo:** Estela se grabó a solo 4 cuadros por segundo (Pixi sin tarjeta de video), así que no se pueden descartar destellos rápidos: mirarlo en el proyector. PULSO solo se midió en su portada, no jugando.
 - ~~**Ajustar proyección** desde la pausa de un invitado~~: hecho el 2026-12-14. El juego queda quieto y escondido mientras se calibra; al salir vuelve el menú de pausa.
 - **Escribir con mando en PULSO**: probarlo con su buscador de canciones cuando se trabaje el convertidor (el teclado vigila los campos del juego, pero no se probó ahí todavía).
 - En el modo bar (Fiesta) la pausa la maneja el panel del operador; no cambia.

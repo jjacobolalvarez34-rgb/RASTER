@@ -2846,3 +2846,17 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendientes de paridad que puede hacer Claude: medir la calma de Estela, TRAZO y PULSO con `brillo-destellos.mjs`; probar el teclado en pantalla en el buscador de PULSO.
 - Lo del dueño sigue igual que en la entrada de la 0.5.0 (este cambio no está en la 0.5.0 compilada; entra en la siguiente).
+
+## 2026-12-14 — Calma de los juegos medida (Estela, TRAZO, PULSO)
+**Etapa:** modo nocturno, terminada la lista; pendiente de `docs/juegos/PARIDAD.md`.
+**Qué se hizo:**
+- `scripts/brillo-destellos.mjs --juegos`: además de las escenas de siempre mide una partida de Estela con 4 bots, una de TRAZO sin jugadores y la portada de PULSO (si está bajado). Los bots no son jugadores: no se anota nada en la tabla de la noche.
+**Qué se probó y cómo salió:**
+- Todo dentro del presupuesto. Estela: brillo 0,009, pico 0,55, 0,5 destellos por segundo. TRAZO: 0,070, pico 0,98, 0. PULSO (portada): 0,021, pico 0,90, 0. Sala, visuales y catálogo siguen bien. La tabla de la noche quedó vacía. `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Estela se grabó a solo 4 cuadros por segundo (el navegador de pruebas dibuja Pixi muy lento sin gráfica): no alcanza para descartar destellos rápidos. PULSO solo se midió en su portada, no jugando (necesita una canción).
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendiente de paridad que puede hacer Claude: probar el teclado en pantalla en el buscador de PULSO.
+- **Pendiente del usuario:** mirar una partida de Estela en el proyector y avisar si algún choque se siente como destello.
