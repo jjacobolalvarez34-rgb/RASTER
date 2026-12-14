@@ -1571,6 +1571,13 @@ body.is-volume .calib-masks .face-fill {
   display: none;
 }
 
+/* En los menús (inicio, catálogo de la consola y sus ventanas) las caras no tapan: el menú se
+   tiene que leer entero aunque una caja quede encima (era "la mancha" negra sobre "Jugar"). */
+body.mode-inicio .calib-masks .face-fill,
+body.mode-consola:not(.console-playing) .calib-masks .face-fill {
+  display: none;
+}
+
 .calib-outline {
   position: absolute;
   inset: 0;

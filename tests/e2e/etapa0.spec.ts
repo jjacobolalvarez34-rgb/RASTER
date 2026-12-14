@@ -1168,7 +1168,7 @@ test('tienda (D-032): bajar PULSO, jugarlo desde los datos de RASTER y quitarlo'
   await expect(store).toBeHidden();
   const guest = page.locator('#guest');
   await expect(guest).toBeVisible();
-  await expect(guest).toHaveAttribute('src', /\/juegos\/pulso\/index\.html/);
+  await expect(guest).toHaveAttribute('src', /(^|\/)juegos\/pulso\/index\.html/);
   await expect.poll(() => guest.evaluate((el) => !!(el as HTMLIFrameElement).contentDocument?.getElementById('scene')), { timeout: 30_000 }).toBe(true);
 
   // Mientras se juega no se puede quitar.
@@ -1464,7 +1464,7 @@ test('comunidad (D-063): explorar, traer, publicar, revisar y archivos .raster',
     await expect(page.getByTestId('community-mine')).toContainText('En revisión');
     // Por revisar (es moderador): aprobar.
     await page.getByTestId('community-tab-revisar').click();
-    await page.getByTestId('community-pending').getByRole('button', { name: 'Aprobar' }).click();
+    await page.getByTestId('community-pending').getByRole('button', { name: 'Aprobar', exact: true }).click();
     await expect(page.getByTestId('community-note')).toContainText('ya está en la comunidad');
     expect(reviewed).toMatchObject({ status: 'publicado' });
     // Archivo: el lugar se guarda como .raster de verdad.

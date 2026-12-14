@@ -2931,3 +2931,46 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pedidos al vuelo en orden: calibración de controles, interfaz del editor, mancha de los objetos 3D, esferas en TRAZO.
 - Con el 3001 libre: la e2e "comunidad (D-063)".
+
+## 2026-12-14 — "¿Quién juega?" en la consola (calibración de mandos) y la e2e de la comunidad
+**Etapa:** pedidos al vuelo del dueño (calibración de controles, convertidor de PULSO, commits nuevos de PULSO).
+**Qué se hizo:**
+- **"¿Quién juega?" (D-064)** antes de Estela y TRAZO: cada mando y cada mitad del teclado entra con su A y sale con su B (Retroceso o Q en el teclado). La tarjeta del aparato se marca mientras se aprieta algo en él, y los celulares se listan solos. Ya no hay jugadores fantasma: los mandos no entran al conectarse y el teclado no entra al moverse por el menú (`apps/screen/modes/lineup.ts`, `modes.ts`, estilos `.lineup-*`).
+- De paso:
+  - La lista "Jugadores" de la consola no decía "Nadie todavía" al entrar (se saltaba el primer dibujo).
+  - En la comunidad, Esc no cerraba la ventana si el foco se había perdido al cambiar de pestaña.
+- **PULSO:** el convertidor está hecho (D-056), pero la tienda del fork sigue con PULSO 1.0.0. Se anotó en PENDIENTES cómo subir la 1.1.0.
+- **ballmusic:** su `main` no tiene commits nuevos (solo el original del 2026-12-03, que ya está en `raster`). La rama `raster` está igual en el PC y en GitHub.
+- PENDIENTES: dos tandas de pedidos al vuelo (landing, Arte, RISCO, vértices 3D, PULSO sin obstáculos al empezar, perfil estilo Discord, multijugador online, TRAZO grande, sin "Salto", tanques 2D, el reproductor de Rubén). MODO-NOCTURNO: las alarmas ahora siguen esa lista.
+**Qué se probó y cómo salió:**
+- `pnpm test` 436 en verde y `pnpm lint` limpio.
+- e2e de consola y mandos en verde: modos (D-019), pausa con Start, modo solitario, Estela con objetos y TRAZO con teclado. La de modos prueba entrar, salir y empezar con el mando y con el teclado.
+- e2e "comunidad (D-063)" en verde: por fin con el 3001 libre. La prueba tenía un "Aprobar" ambiguo, porque también encontraba "No aprobar".
+**Problemas o cosas raras:**
+- Ninguno nuevo.
+**Decisiones tomadas:**
+- D-064.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pedidos al vuelo en orden (PENDIENTES): la interfaz del editor que estorba, la mancha de los objetos 3D, las esferas en TRAZO, la landing, etc.
+- **Pendiente del usuario:**
+  - Probar "¿Quién juega?" con dos mandos reales, o un mando y el teclado.
+  - Subir PULSO 1.1.0 a la tienda.
+  - "Sync fork".
+
+## 2026-12-14 — La "mancha" de los objetos 3D en los menús, y la e2e completa en verde (43 de 43)
+**Etapa:** pedido al vuelo del dueño (captura del inicio proyectado con una caja negra encima de "Jugar").
+**Qué se hizo:**
+- **Causa de la mancha:** por D-021, las caras de los objetos 3D se pintan de negro con el contenido normal, para que el arte de la pared no caiga encima de la caja real. En el inicio y en los menús eso tapaba el menú. Ahora las caras no se pintan en el inicio ni en el catálogo de la consola, con sus ventanas (`apps/screen/style.css`). En la sala del bar, con arte y en los juegos sigue igual. Ajuste anotado en D-021.
+- e2e de la tienda: esperaba la dirección del juego con `/` al principio. Desde el arreglo de la web (`e44cb8e`) la dirección es relativa: se aceptan las dos.
+**Qué se probó y cómo salió:**
+- `pnpm lint` limpio.
+- e2e completa: 42 de 43 a la primera. La de la tienda falló por la dirección, se ajustó y pasa sola, así que quedan 43 de 43.
+- La mancha no se probó con un proyector: es CSS sobre las clases del modo (`mode-inicio`, `mode-consola` sin `console-playing`).
+**Problemas o cosas raras:**
+- Durante la e2e el procesador estuvo al 100 % (aviso de `salud-pc`). Es lo esperado; no se abrió nada más.
+**Decisiones tomadas:**
+- Ajuste a D-021: en los menús las caras no van en negro.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- TRAZO: dibujar la forma de los objetos del montaje. Las esferas solo llegaban como una repisa invisible en su borde de arriba.
+- Reproducir el número que se queda atrás en los vértices 3D y lo del panel del editor que estorba.
+- **Pendiente del usuario:** ver en el proyector que la caja ya no tape el menú de inicio.

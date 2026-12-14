@@ -80,8 +80,10 @@ export class CommunityPanel {
     this.el.setAttribute('aria-label', 'Comunidad');
     this.el.dataset.testid = 'community';
     host.append(this.el);
-    this.el.addEventListener('keydown', (e) => {
-      if (e.code !== 'Escape') return;
+    // En toda la página (no solo dentro del panel): al cambiar de pestaña el botón con el foco se
+    // redibuja, el foco vuelve al cuerpo de la página y Esc no llegaba.
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Escape' || !this.isOpen || e.defaultPrevented) return;
       e.preventDefault();
       if (this.detail) this.back();
       else this.close();
