@@ -7,6 +7,7 @@ import type { Look } from './looks.ts';
 import type { ObjectClass, Orientation, SpaceScale } from './spacemap.ts';
 import type { StudioArt, StudioState } from './studio.ts';
 import type { VisualRequest, VisualState } from './visual.ts';
+import type { WebcamScan } from './scan.ts';
 
 // ─── Intenciones del control ────────────────────────────────────────────────
 
@@ -126,6 +127,10 @@ export interface ClientToServerEvents {
   'calibration:pattern': (on: boolean) => void;
   /** Escaneo (Etapa 9): la pantalla muestra las 4 marcas verdes para tomar la foto de la pared. */
   'calibration:scan': (on: boolean) => void;
+  /** Escaneo con la webcam de la pantalla (solo el panel): marcas, foto y respuesta con `scan:webcam-result`. */
+  'scan:webcam': () => void;
+  /** La pantalla devuelve la foto de su webcam ya enderezada (o por qué no pudo). */
+  'scan:webcam-result': (res: WebcamScan) => void;
   'calibration:edit': (on: boolean) => void;
   'calibration:reset': () => void;
   'calibration:effects': (on: boolean) => void;
@@ -192,6 +197,10 @@ export interface ServerToClientEvents {
   'player:kicked': () => void;
   /** Calibración del lugar, a las pantallas y al panel (al conectarse y cada vez que cambia). */
   'calibration:state': (state: CalibrationState) => void;
+  /** A las pantallas: tomar la foto de la pared con su webcam (las marcas ya están prendidas). */
+  'scan:capture': () => void;
+  /** Al panel que lo pidió: la foto de la webcam ya enderezada, o por qué no se pudo. */
+  'scan:webcam-result': (res: WebcamScan) => void;
   /** Mapping desde el celular: lo que se está arrastrando (sin guardar), a las pantallas. */
   'calibration:preview': (layout: CalibrationLayout | null) => void;
   /** RASTER VISUAL, a las pantallas y al panel (al conectarse y cada vez que cambia). */

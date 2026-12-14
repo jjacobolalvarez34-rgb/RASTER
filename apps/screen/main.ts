@@ -36,6 +36,7 @@ import { Modes } from './modes/modes.ts';
 import { AccountPanel } from './account/panel.ts';
 import { ProjectionSim } from './sim/projection.ts';
 import { VisualLayer } from './visual/layer.ts';
+import { webcamScan } from './calibration/webcam.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -473,6 +474,18 @@ function connect(): void {
     if (wasEditing && !state.editing) modes.calibrationDone();
     document.body.classList.toggle('fx-off', !state.effects);
     syncVisual();
+  });
+
+  // Escaneo con la webcam de este equipo (Etapa 9): las marcas ya están prendidas.
+  let scanning = false;
+  socket.on('scan:capture', async () => {
+    if (scanning) return;
+    scanning = true;
+    try {
+      socket.emit('scan:webcam-result', await webcamScan());
+    } finally {
+      scanning = false;
+    }
   });
 
   socket.on('studio:state', (state) => visualLayer.setStudio(state, SERVER_URL));

@@ -3,6 +3,8 @@
 // viaja a ningún lado): se encuentran las marcas, se endereza (la pared como la ve el proyector) y
 // se buscan las cosas de la pared (repisas, cuadros, globos). El operador corrige qué es cada una
 // o la quita, y "Agregar al montaje" las suma a los objetos trazados.
+// "Usar la webcam": la foto la saca la webcam del equipo de la pantalla (apps/screen/calibration/
+// webcam.ts) y llega ya enderezada; desde ahí es igual que con la foto del celular.
 
 import type { Socket } from 'socket.io-client';
 import {
@@ -11,6 +13,8 @@ import {
   OBJECT_CLASS_NAME,
   OBJECT_CLASSES,
   rectify,
+  SCAN_OUT_H,
+  SCAN_OUT_W,
   type CalibrationObject,
   type CalibrationState,
   type ClientToServerEvents,
@@ -22,7 +26,7 @@ import {
 /** La foto se achica a esto antes de buscar (sobra para marcas del 9 % del alto). */
 const MAX_SIDE = 960;
 /** La foto enderezada (ventana del proyector, 16:9). */
-const RW = 320, RH = 180;
+const RW = SCAN_OUT_W, RH = SCAN_OUT_H;
 /** Los mismos que acepta el servidor por montaje. */
 const MAX_OBJECTS = 24;
 /** Color de cada clase al dibujarla sobre la foto (docs/marca/tokens.css). */
@@ -48,6 +52,7 @@ export function setupScan(socket: Socket<ServerToClientEvents, ClientToServerEve
   const foundBlock = $('scan-found-block');
   const foundList = $('scan-found');
   const addBtn = $<HTMLButtonElement>('scan-add');
+  const webcamBtn = $<HTMLButtonElement>('scan-webcam');
 
   /** La foto enderezada con lo encontrado encima (numerado). */
   function drawResult(): void {
@@ -151,6 +156,29 @@ export function setupScan(socket: Socket<ServerToClientEvents, ClientToServerEve
 
   markersBtn.addEventListener('click', () => socket.emit('calibration:scan', !showing));
 
+  /** La foto ya enderezada (del celular o de la webcam): buscar lo que hay y mostrarlo. */
+  function useResult(px: Uint8ClampedArray, from: string): void {
+    result = px;
+    findings = findWallObjects(result, RW, RH);
+    drawResult();
+    renderFound();
+    canvas.hidden = false;
+    canvas.dataset.found = '4';
+    say(`Listo${from}: así ve tu pared el proyector (las marcas ya se apagaron). Encontré ${findings.length === 1 ? '1 cosa' : `${findings.length} cosas`}.`);
+  }
+
+  webcamBtn.addEventListener('click', () => {
+    webcamBtn.disabled = true;
+    say('Mostrando las marcas y mirando con la webcam de la pantalla…');
+    socket.emit('scan:webcam');
+  });
+  socket.on('scan:webcam-result', (res) => {
+    webcamBtn.disabled = false;
+    if (!res.ok) return say(res.reason, true);
+    if (res.pixels.byteLength !== RW * RH * 4) return say('La webcam mandó una foto rara: prueba de nuevo', true);
+    useResult(new Uint8ClampedArray(res.pixels), ' con la webcam');
+  });
+
   file.addEventListener('change', async () => {
     const f = file.files?.[0];
     file.value = '';
@@ -174,13 +202,7 @@ export function setupScan(socket: Socket<ServerToClientEvents, ClientToServerEve
         canvas.dataset.found = '0';
         return say(found, true);
       }
-      result = rectify(px, w, h, found.toPhoto, RW, RH);
-      findings = findWallObjects(result, RW, RH);
-      drawResult();
-      renderFound();
-      canvas.hidden = false;
-      canvas.dataset.found = '4';
-      say(`Listo: así ve tu pared el proyector (las marcas ya se apagaron). Encontré ${findings.length === 1 ? '1 cosa' : `${findings.length} cosas`}.`);
+      useResult(rectify(px, w, h, found.toPhoto, RW, RH), '');
       // La pared queda como estaba (las marcas tapan todo).
       if (showing) socket.emit('calibration:scan', false);
     } catch {

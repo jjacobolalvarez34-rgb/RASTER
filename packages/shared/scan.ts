@@ -18,6 +18,15 @@ export const SCAN_MARKERS: Quad = [
 ];
 /** Lado de cada marca, en fracción del alto de la ventana. */
 export const SCAN_MARKER_SIZE = 0.09;
+/** La foto enderezada (ventana del proyector, 16:9), en pixeles. */
+export const SCAN_OUT_W = 320;
+export const SCAN_OUT_H = 180;
+
+/**
+ * Lo que devuelve el escaneo con la webcam de la pantalla (Etapa 9): la foto ya enderezada (RGBA,
+ * SCAN_OUT_W × SCAN_OUT_H), o qué salió mal, en español.
+ */
+export type WebcamScan = { ok: true; pixels: ArrayBuffer } | { ok: false; reason: string };
 
 export interface ScanFound {
   /** Centro de cada marca en la foto (pixeles), en el orden de SCAN_MARKERS. */

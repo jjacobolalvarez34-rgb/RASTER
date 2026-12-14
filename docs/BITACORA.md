@@ -2712,3 +2712,20 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 6: Etapa 9, webcam USB (paso 1 del escaneo, hoy solo con el celular). Después, temas de la comunidad (D-035) si da el tiempo; luego el punto 7 (modo en línea; modo claro al final) y el punto 8 (compilar 0.5.0 sin publicar).
 - **Pendiente del usuario:** exportar un objeto real del bar desde Blender como .glb (Archivo → Exportar → glTF 2.0, "glTF binario") y alinearlo con el proyector en el Objeto 3D.
+
+## 2026-12-14 — Etapa 9: escanear la pared con la webcam de la pantalla
+**Etapa:** modo nocturno, punto 6 (Etapa 9, paso 1: faltaba la webcam USB).
+**Qué se hizo:**
+- Panel del operador, "Escanear la pared": botón "Usar la webcam". El servidor prende las marcas y le pide la foto a la pantalla (`scan:webcam` → `scan:capture` → `scan:webcam-result`); la pantalla abre su webcam, espera que ajuste la luz, busca las marcas y endereza ahí mismo (`apps/screen/calibration/webcam.ts`), y el panel recibe la foto lista y busca repisas, cuadros y globos como con la foto del celular. Las marcas se apagan solas. Prueba hasta 4 cámaras si hay varias. D-058.
+- Servidor: un escaneo a la vez, 30 s de espera como mucho, y solo deja pasar una foto de 320 × 180 exactos o un motivo corto (`server/calibration/webcam.ts`, con pruebas).
+- `SCAN_OUT_W/H` y el tipo `WebcamScan` pasan a `@raster/shared`; el panel reúne en `useResult` lo común a la foto y la webcam.
+**Qué se probó y cómo salió:**
+- E2E nueva "escaneo con webcam": con una webcam de mentira en la pantalla (una pared con cuadro, repisa y las 4 marcas, girada), primero sin cámara avisa "No hay ninguna webcam" y apaga las marcas; con cámara la foto llega enderezada, encuentra las 4 marcas y lo de la pared. Pasa. La e2e del escaneo con foto sigue pasando.
+- `pnpm test` 404 en verde (3 nuevas del servidor), `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- En el APK de Android el WebView solo concede el micrófono: ahí el botón dice que no hay permiso. Anotado en D-058.
+**Decisiones tomadas:**
+- D-058.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno: lo que queda del punto 6 son los temas de la comunidad (D-035) de la Etapa 8; después el punto 7 (modo en línea; modo claro al final) y el punto 8 (compilar 0.5.0 sin publicar).
+- **Pendiente del usuario:** conectar una webcam USB al PC de la pantalla, apuntarla a la pared con el proyector prendido y tocar "Usar la webcam" en el panel.

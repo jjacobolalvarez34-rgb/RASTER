@@ -44,6 +44,7 @@ import { byteRange, StudioStore } from './studio/studio.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
+import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { loadGuests } from './guests/catalog.ts';
 import { GameStore } from './store/store.ts';
@@ -284,6 +285,17 @@ const calibration = new CalibrationStore(
 );
 /** El panel que está mapeando desde el celular (D-053), para apagar las guías si se desconecta. */
 let mappingBy: string | null = null;
+/** El escaneo con la webcam de la pantalla en curso (Etapa 9): quién lo pidió y hasta cuándo se espera. */
+let webcamScan: { by: string; timer: ReturnType<typeof setTimeout> } | null = null;
+/** Termina el escaneo con webcam: la respuesta al panel que lo pidió y las marcas apagadas. */
+function finishWebcamScan(res: Parameters<ServerToClientEvents['scan:webcam-result']>[0]): void {
+  if (!webcamScan) return;
+  clearTimeout(webcamScan.timer);
+  io.to(webcamScan.by).emit('scan:webcam-result', res);
+  webcamScan = null;
+  calibration.setScan(false);
+  sendCalibration();
+}
 function sendCalibration(): void {
   const state = calibration.get();
   io.to(SCREENS).emit('calibration:state', state);
@@ -560,6 +572,24 @@ io.on('connection', (socket: RasterSocket) => {
     if (!canCalibrate() || typeof on !== 'boolean') return;
     calibration.setScan(on);
     sendCalibration();
+  });
+  // Escaneo con la webcam de la pantalla: el panel lo pide, la pantalla saca la foto y la endereza.
+  socket.on('scan:webcam', () => {
+    if (socket.data.role !== 'operator') return;
+    if (webcamScan) return void socket.emit('scan:webcam-result', { ok: false, reason: 'Ya se está escaneando: espera unos segundos' });
+    if (!io.sockets.adapter.rooms.get(SCREENS)?.size) return void socket.emit('scan:webcam-result', { ok: false, reason: 'No hay ninguna pantalla conectada' });
+    webcamScan = {
+      by: socket.id,
+      timer: setTimeout(() => finishWebcamScan({ ok: false, reason: 'La pantalla no respondió a tiempo: ¿tiene una webcam conectada?' }), WEBCAM_TIMEOUT_MS),
+    };
+    calibration.setScan(true);
+    sendCalibration();
+    io.to(SCREENS).emit('scan:capture');
+  });
+  socket.on('scan:webcam-result', (res) => {
+    if (socket.data.role !== 'screen' || !webcamScan) return;
+    const clean = cleanWebcamScan(res);
+    if (clean) finishWebcamScan(clean);
   });
   socket.on('calibration:edit', (on) => {
     if (!canCalibrate() || typeof on !== 'boolean') return;

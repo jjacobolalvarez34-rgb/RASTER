@@ -1834,6 +1834,65 @@ test('escaneo (Etapa 9): marcas, foto, lo que hay en la pared y agregarlo al mon
   await op.context().close();
 });
 
+test('escaneo con webcam (Etapa 9): la pantalla saca la foto con su webcam y el panel la recibe enderezada', async ({ browser }) => {
+  test.setTimeout(120_000);
+  // Una webcam de mentira en la pantalla: mira una pared gris con un cuadro, una repisa y las 4
+  // marcas verdes (donde las pone el proyector), un poco girada. Sin webcam hasta que se diga.
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  await ctx.addInitScript(() => {
+    const w = window as unknown as { __fakeCam: boolean };
+    w.__fakeCam = false;
+    const md = navigator.mediaDevices;
+    md.getUserMedia = async () => {
+      if (!w.__fakeCam) throw new DOMException('sin cámara', 'NotFoundError');
+      const c = document.createElement('canvas');
+      c.width = 1280;
+      c.height = 720;
+      const x = c.getContext('2d')!;
+      const draw = () => {
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.fillStyle = '#5a5248';
+        x.fillRect(0, 0, 1280, 720);
+        x.setTransform(0.8, 0.05, -0.03, 0.82, 150, 70);
+        x.fillStyle = '#1e1a2a';
+        x.fillRect(420, 220, 240, 170);
+        x.fillStyle = '#8a5a30';
+        x.fillRect(260, 520, 520, 22);
+        x.fillStyle = '#00FF85';
+        const s = 0.09 * 720;
+        for (const [mx, my] of [[0.08, 0.1], [0.92, 0.1], [0.92, 0.9], [0.08, 0.9]]) x.fillRect(mx! * 1280 - s / 2, my! * 720 - s / 2, s, s);
+      };
+      draw();
+      setInterval(draw, 100);
+      return c.captureStream(10);
+    };
+    md.enumerateDevices = async () => (w.__fakeCam ? [{ kind: 'videoinput', deviceId: 'cam1', groupId: '', label: 'USB', toJSON: () => ({}) } as MediaDeviceInfo] : []);
+  });
+  const screen = await ctx.newPage();
+  await screen.goto(`${SCREEN}/?modo=fiesta`);
+  await expect(screen.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  const op = await openOperator(browser, operatorKey());
+  const btn = op.getByTestId('op-scan-webcam');
+  await expect(btn).toBeVisible({ timeout: 15_000 });
+  const msg = op.locator('#scan-msg');
+  // Sin webcam: lo dice, y las marcas se apagan.
+  await btn.click();
+  await expect(msg).toContainText('No hay ninguna webcam', { timeout: 15_000 });
+  await expect(screen.getByTestId('scan-markers')).toBeHidden();
+  await expect(btn).toBeEnabled();
+  // Con webcam: las marcas salen, la pantalla saca la foto y el panel la muestra enderezada.
+  await screen.evaluate(() => ((window as unknown as { __fakeCam: boolean }).__fakeCam = true));
+  await btn.click();
+  await expect(screen.getByTestId('scan-markers')).toBeVisible();
+  const result = op.getByTestId('op-scan-result');
+  await expect(result).toBeVisible({ timeout: 20_000 });
+  await expect(result).toHaveAttribute('data-found', '4');
+  await expect(msg).toContainText('con la webcam');
+  await expect(screen.getByTestId('scan-markers')).toBeHidden();
+  // Lo de la pared se encuentra igual que con la foto del celular.
+  await expect(op.getByTestId('op-scan-found').locator('li.calib-object')).not.toHaveCount(0);
+});
+
 test('para imprimir (Etapa 5): tarjetas con QR al control sin código de sala y guía del personal', async ({ browser }) => {
   const op = await openOperator(browser, operatorKey());
   const [print] = await Promise.all([op.context().waitForEvent('page'), op.getByTestId('op-print').click()]);
