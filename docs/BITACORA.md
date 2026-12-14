@@ -2594,3 +2594,25 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna de arquitectura.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - La lista de `docs/MODO-NOCTURNO.md`, empezando por la Parte 2 del plan (capturas del antes y fondo casi negro fuera de los juegos).
+
+## 2026-12-13 — Parte 2 del plan: calma visual, terminada
+**Etapa:** 3 (plan del mapping, Parte 2). Modo nocturno.
+**Qué se hizo:**
+- Inventario: capturas del antes y del después en `docs/diseno/antes-despues/` (sala, Inicio, Catálogo, visuales, control de pie y acostado, panel).
+- D-054: token nuevo `--raster-ink` (casi negro con azul) fuera de los juegos; muro LED tenue y lento (media luz, ondas a la mitad, barrido cada 16 s, 20 cuadros por segundo en vez de 30); cinta de abajo sin franja roja y a la mitad de velocidad; el código de sala se sacude cada 14 s.
+- Script `scripts/brillo-destellos.mjs`: brillo promedio y pico de cada escena y destellos (WCAG 2.3.1) con `--autoprueba` del detector. Todas las escenas pasan.
+- RISCO: el destello de muerte queda suave (bajo el umbral de destello peligroso) y como mucho uno por segundo; el juego no cambia.
+- Control: la entrada con el celular acostado va en dos columnas (sin scroll); rayas de televisor a la mitad.
+- "Reglas de calma" en `docs/DISENO.md` (11 reglas para todo lo que venga).
+- La pantalla también se revisa en 2K, 4K y ultra ancha (el dueño lo pidió): el texto sale nítido y en ultra ancha va centrada con bandas.
+- Anotado en el modo nocturno: al final, compilar la 0.5.0 (APK firmada y .exe) sin publicarla.
+**Qué se probó y cómo salió:**
+- `pnpm test` 388 en verde, `pnpm lint` limpio. `capturas.mjs`: nada se corta en ningún tamaño. `brillo-destellos.mjs`: todo dentro del presupuesto; la autoprueba detecta un parpadeo de 5 por segundo y deja pasar una página quieta.
+- E2E completa: 31 de 36 en la corrida entera (11 minutos); las 5 que fallaron (objeto 3D, RISCO desde el panel, modos, montajes del panel, tienda) pasan todas al correrlas solas. Es la carga del PC sin tarjeta de video con la suite completa, no los cambios.
+**Problemas o cosas raras:**
+- La suite completa se vuelve inestable en este PC; para revisar, mejor por partes.
+**Decisiones tomadas:**
+- D-054 (calma visual).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 2: RISCO con la fluidez y los fondos al estilo de Rain World.
+- **Pendiente del usuario:** mirar en el proyector si el casi negro marca el borde de la imagen (si se nota, volver a `--raster-black` en `.fx-bg`).

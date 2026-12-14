@@ -61,3 +61,28 @@ Se usa con una mano, de noche, con trago en la otra y mirando la pared, no el ce
 
 - Español, corto, tono de juego: "¡Ganó la mesa 4!", "Escanea y juega", "Última ronda".
 - Nada de jerga técnica en la pantalla ni en el control.
+
+## Reglas de calma (D-054)
+
+RASTER se proyecta horas en un bar. Estas reglas valen para todas las pantallas, escenas y juegos, también los que se hagan después. Salen del inventario del 2026-12-13 (capturas del antes en `docs/diseno/antes-despues/antes/`) y de lo que ya aprendieron los otros productos de Mamut (Tino, Portal, Prodigia web, Antesala y Cuadre).
+
+**Lo que cansaba (inventario):**
+- El muro LED de la sala, saturado en casi toda la pared y con un haz que barría cada 6 s: el fondo competía con el QR.
+- La cinta de abajo, una franja roja entera que corría sin parar.
+- Textos con efecto RGB y un código de sala que se sacudía cada 5 s.
+- El Catálogo cortado en cualquier tamaño (medía más que la pantalla).
+
+**Reglas:**
+1. **Un protagonista por pantalla.** En la sala es la forma de entrar (QR, dirección y código); en el Catálogo, el juego elegido; en un juego, el juego. Lo demás es fondo.
+2. **70/20/10.** 70 % fondo oscuro (`--raster-ink` fuera de los juegos, `--raster-black` dentro), 20 % un tono suave, 10 % un acento fuerte. El color de marca ocupa poco espacio y nunca va en fondos grandes.
+3. **Un acento a la vez.** El acento (rojo en la sala, verde para "lo elegido" en el mapping) se usa para una sola cosa por pantalla.
+4. **El fondo no se mueve detrás de lo que se lee.** El muro LED va tenue (celdas a media luz) y lento (ondas a la mitad de velocidad, un barrido cada 16 s). Nunca más de dos sistemas de partículas a la vez, y nunca encima de texto.
+5. **Respirar.** Movimiento lento y suave por defecto; los picos llegan con la música, no todo el tiempo. Nada de parpadeo constante: un glitch, como mucho cada 10 s o más.
+6. **Presupuesto de brillo.** Sala: brillo promedio 0,12 como mucho; Catálogo: 0,15; visuales: 0,10 y pico 0,85. Se mide con `node scripts/brillo-destellos.mjs`.
+7. **Seguridad (WCAG 2.3.1).** Nunca más de 3 destellos por segundo. Un destello de pantalla entera queda por debajo de 0,1 de cambio de luz y como mucho uno por segundo (ejemplo: la muerte en RISCO). El mismo script lo revisa (`--autoprueba` comprueba que el detector funciona).
+8. **El color nunca es la única señal.** Lo elegido también cambia de forma o lleva palabra (botón presionado, borde, número).
+9. **Cabe en cualquier tamaño.** Nada se corta ni hay scroll de lado en 1366×768, 1280×720, 1920×1080, 4:3, 960×540 (proyector Android), 2K, 4K y ultra ancha; el control, de pie y acostado. Se revisa con `node scripts/capturas.mjs`.
+10. **Se puede entrar sin QR.** La dirección corta y el código de sala, grandes, en la sala y en el Catálogo.
+11. **`prefers-reduced-motion`** apaga los efectos de fondo (salvo en la pantalla del bar, que lo fuerza con `motion-always`, y ahí manda esta lista).
+
+**Ojo en el proyector:** el casi negro emite un poco de luz; si en la pared se ve el borde de la imagen como un rectángulo tenue, se vuelve a `--raster-black` en `.fx-bg`.

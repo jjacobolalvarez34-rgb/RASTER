@@ -604,3 +604,61 @@ body.grid-bg {
   letter-spacing: 0.02em;
   pointer-events: none;
 }
+
+/* Celular acostado (D-054): la entrada en dos columnas, sin tener que bajar. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .join {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'logo logo'
+      'code tables'
+      'name tables'
+      'random play'
+      'msg msg';
+    align-content: center;
+    gap: 10px 20px;
+    max-width: 820px;
+    min-height: 100dvh;
+    padding: 10px 20px;
+    box-sizing: border-box;
+  }
+
+  .join-logo {
+    grid-area: logo;
+    height: 34px;
+    width: auto;
+    margin: 0;
+  }
+
+  #code-field { grid-area: code; }
+  .join > .tables { grid-area: tables; align-self: center; }
+  .join > label.field:not(#code-field) { grid-area: name; }
+  #random-name { grid-area: random; min-height: 56px; font-size: 18px; }
+  #play { grid-area: play; min-height: 56px; font-size: 26px; }
+  #join-message { grid-area: msg; }
+
+  .field input {
+    min-height: 50px;
+    padding: 8px 14px;
+    font-size: 22px;
+  }
+
+  .tables-grid .table {
+    min-height: 48px;
+  }
+
+  /* Sin el código de sala (se entró por el QR), el nombre sube. */
+  .join:has(#code-field[hidden]) {
+    grid-template-areas:
+      'logo logo'
+      'name tables'
+      'random tables'
+      'msg play';
+  }
+}
+
+/* Calma (D-054): las rayas de televisor, a la mitad. */
+.phone-crt {
+  opacity: 0.5;
+}

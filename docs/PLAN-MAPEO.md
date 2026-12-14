@@ -60,7 +60,7 @@ Cada paso es un commit.
 
 ---
 
-## Parte 2: calma visual (con tu propuesta aceptada)
+## Parte 2: calma visual (con tu propuesta aceptada) (hecha el 2026-12-13; falta mirarla en el proyector)
 
 1. **Inventario.**
    - Capturas de todo: sala de espera, Inicio, Catálogo, visuales, Estudio, el control y el panel del celular.
