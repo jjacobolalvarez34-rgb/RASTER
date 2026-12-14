@@ -3396,3 +3396,15 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue:**
 - **Programar ORUGA**, paso 1 del orden de trabajo: mover la geometría de volumen de TRAZO a un módulo compartido sin romper TRAZO.
 - **Pendiente del usuario:** leer `docs/juegos/ORUGA.md` y contestar las tres preguntas del final (nombre, tiempo real o turnos, armas y poderes).
+
+## 2026-12-14 — ORUGA, paso 1: la geometría de volumen pasa a un módulo compartido
+**Etapa:** pedidos al vuelo (#17, ORUGA), en modo nocturno de corrido
+**Qué se hizo:**
+- `packages/games/trazo/geometry.ts` se movió con `git mv` a `packages/games/volumen/geometry.ts`. Ahí están las superficies desde la calibración, los bordes compartidos, los pasos entre superficies y los objetos reales.
+- En `trazo/geometry.ts` queda una línea que lo reexporta, así TRAZO no cambia.
+- Nueva entrada `@raster/games/volumen` en `packages/games/package.json`.
+**Qué se probó y cómo salió:**
+- Tipos en verde.
+- Lógica de juegos y salas: 175 en verde. `pnpm test` completo: 491 en verde.
+**Qué sigue:**
+- **ORUGA, paso 2:** lógica mínima (tanques que andan, cañón con barra de fuerza, explosión con cráter y daño, rondas), con pruebas.
