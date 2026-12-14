@@ -1253,11 +1253,16 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   const frame = page.frameLocator('#guest');
   await expect(frame.getByRole('heading', { name: 'RISCO' })).toBeVisible({ timeout: 15_000 });
   const risco = () => page.locator('#guest').evaluate((el) => {
-    const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; paused: boolean };
-    return { mode: r.mode, paused: r.paused };
+    // Recién cargado, el juego puede no haber publicado su estado todavía.
+    const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; paused: boolean } | undefined;
+    return { mode: r?.mode ?? '', paused: r?.paused ?? false };
   });
-  // El juego lee el teclado en cada paso: la tecla tiene que quedar apretada al menos un paso.
-  await frame.locator('body').press('Space', { delay: 150 });
+  // El juego lee el teclado en cada paso: la tecla tiene que quedar apretada al menos un paso. En un
+  // PC lento (sin tarjeta de video) un toque puede perderse mientras carga: se reintenta.
+  for (let i = 0; i < 3 && (await risco()).mode !== 'play'; i++) {
+    await frame.locator('body').press('Space', { delay: 150 });
+    await page.waitForTimeout(400);
+  }
   await expect.poll(async () => (await risco()).mode).toBe('play');
 
   // P dentro del juego: RISCO le pide el menú a RASTER, que lo detiene y muestra cómo se juega.
@@ -1278,6 +1283,23 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   // Seguir: el juego sigue.
   await page.getByTestId('pause-seguir').click();
   await expect(page.getByTestId('pause')).toBeHidden();
+  await expect.poll(async () => (await risco()).paused).toBe(false);
+
+  // Ajustar proyección: el juego queda quieto y escondido mientras se calibra; al salir vuelve el menú.
+  await frame.locator('body').press('KeyP');
+  await expect(page.getByTestId('pause')).toBeVisible();
+  await page.getByTestId('pause-proyeccion').click();
+  const overlay = page.locator('.calib-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(page.locator('#guest')).toHaveCSS('visibility', 'hidden');
+  expect((await risco()).paused).toBe(true);
+  // Un solo Escape (salir sin guardar): el cierre pasa por el servidor; uno más cerraría el menú que vuelve.
+  await page.keyboard.press('Escape');
+  await expect(overlay).toBeHidden();
+  await expect(page.getByTestId('pause')).toBeVisible();
+  await expect(page.locator('#guest')).toHaveCSS('visibility', 'visible');
+  expect((await risco()).paused).toBe(true);
+  await page.getByTestId('pause-seguir').click();
   await expect.poll(async () => (await risco()).paused).toBe(false);
 
   // Volver a empezar: cualquier invitado se carga de nuevo (RISCO vuelve a su portada).

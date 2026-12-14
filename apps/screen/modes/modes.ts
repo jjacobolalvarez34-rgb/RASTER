@@ -173,6 +173,8 @@ export class Modes {
   private trazoEmpty = false;
   /** La partida está en pausa porque la pausó este menú (al calibrar, vuelve el menú al terminar). */
   private pausedByMenu = false;
+  /** Se entró a calibrar desde la pausa de un invitado: al terminar vuelve el menú (el juego sigue quieto). */
+  private calibratingGuest = false;
   private readonly isApp: boolean;
   /** La partida de Estela terminó (A o Espacio: otra). */
   estelaOver = false;
@@ -591,7 +593,10 @@ export class Modes {
       this.opts.socket()?.emit('screen:pause', true);
       this.pausedByMenu = true;
     }
-    if (guest) this.pauseGuest(true);
+    if (guest) {
+      if (this.opts.calibrate) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
+      this.pauseGuest(true);
+    }
     const snd = this.opts.sound;
     if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
     const lite = this.opts.lite;
@@ -662,7 +667,12 @@ export class Modes {
       lite.set(!lite.on);
       this.pause.setLabel('liviano', lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado');
     } else if (id === 'proyeccion') {
+      const guest = this.roomMode === 'invitado';
       this.closePause(false); // sigue en pausa mientras se calibra
+      if (guest) {
+        this.guestPaused = true; // el invitado no recibió "seguir": sigue quieto
+        this.calibratingGuest = true;
+      }
       this.opts.calibrate?.();
     } else if (id === 'catalogo') {
       this.closePause(false);
@@ -675,6 +685,11 @@ export class Modes {
 
   /** Terminó la calibración: si se entró desde la pausa, vuelve el menú (la partida sigue en pausa). */
   calibrationDone(): void {
+    if (this.calibratingGuest) {
+      this.calibratingGuest = false;
+      if (this.mode === 'consola' && this.roomMode === 'invitado') this.openPause();
+      return;
+    }
     if (this.pausedByMenu && this.mode === 'consola' && this.roomMode !== 'lobby') {
       this.pausedByMenu = false; // openPause lo vuelve a marcar
       this.openPause();

@@ -1401,7 +1401,12 @@ body.mode-consola.cursor-idle {
 }
 
 /* Con el juego encima, el escenario no se ve (y no se dibuja de más detrás). */
-body:has(.guest.is-full:not([hidden])) #stage {
+body:has(.guest.is-full:not([hidden])):not(:has(.calib-overlay:not([hidden]))) #stage {
+  visibility: hidden;
+}
+
+/* Calibrando desde la pausa de un invitado: el juego (quieto) no tapa el editor ni el escenario. */
+body:has(.calib-overlay:not([hidden])) .guest.is-full {
   visibility: hidden;
 }
 

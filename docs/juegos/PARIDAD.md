@@ -63,6 +63,6 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 
 - ~~PULSO: escuchar `raster-pause` y `raster-sound`, y `"controls"`~~: hecho el 2026-12-14 (rama `raster`, commit 6ab07dc).
 - **Calma de Estela, TRAZO y PULSO**: medir con `brillo-destellos.mjs` una partida de cada uno (choques de Estela, golpes de TRAZO).
-- **Ajustar proyección** desde la pausa de un invitado: hoy solo en los juegos propios.
+- ~~**Ajustar proyección** desde la pausa de un invitado~~: hecho el 2026-12-14. El juego queda quieto y escondido mientras se calibra; al salir vuelve el menú de pausa.
 - **Escribir con mando en PULSO**: probarlo con su buscador de canciones cuando se trabaje el convertidor (el teclado vigila los campos del juego, pero no se probó ahí todavía).
 - En el modo bar (Fiesta) la pausa la maneja el panel del operador; no cambia.

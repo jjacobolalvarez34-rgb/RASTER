@@ -2831,3 +2831,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - El modo nocturno terminó la lista. Al volver el dueño: decirle dónde quedó todo y qué probar (abajo) y recordarle "Sync fork".
 - **Pendiente del usuario:** instalar la 0.5.0 (celular y PC) y probarla; publicarla en GitHub solo si le parece (pasos en `docs/PENDIENTES.md`); aplicar las migraciones de la nube (lugares, después resultados); probar webcam USB, un .glb de Blender y el modo liviano en el proyector Android; decidir el escaneo con IA (unos 70 a 80 MB) después de probar el escaneo actual.
+
+## 2026-12-14 — Paridad: "Ajustar proyección" también en la pausa de los juegos invitados
+**Etapa:** modo nocturno, terminada la lista; pendiente de `docs/juegos/PARIDAD.md`.
+**Qué se hizo:**
+- La pausa de un invitado (RISCO, PULSO, Salto) trae "Ajustar proyección", como los juegos propios. El juego queda quieto mientras se calibra (no recibe "seguir"), se esconde para no tapar el editor (antes, a pantalla completa, quedaba encima) y al salir vuelve el menú de pausa.
+- E2E "paridad: RISCO…" ampliada con ese recorrido. De paso se arreglaron tres carreras de la prueba que la hacían fallar a veces en este PC: el arranque con Espacio se reintenta, el estado de RISCO puede no estar publicado recién cargado, y un segundo Escape cerraba el menú que volvía.
+**Qué se probó y cómo salió:**
+- La e2e pasó 6 de 6 seguidas después de los arreglos (antes fallaba 1 de cada 3 o 4, siempre al arrancar). E2E de la pausa de Estela y PULSO pasa. `pnpm test` 418 en verde, `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Pendientes de paridad que puede hacer Claude: medir la calma de Estela, TRAZO y PULSO con `brillo-destellos.mjs`; probar el teclado en pantalla en el buscador de PULSO.
+- Lo del dueño sigue igual que en la entrada de la 0.5.0 (este cambio no está en la 0.5.0 compilada; entra en la siguiente).
