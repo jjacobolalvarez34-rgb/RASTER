@@ -3709,3 +3709,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Pendiente del usuario:**
 - Con el próximo instalador de prueba: ver que la intro suene y que el Inicio quepa en su pantalla.
 **Qué sigue:** Comunidad en la landing (un vínculo y una página con lo publicado) y la prueba de todo el recorrido con mando.
+
+## 2026-12-14 — Comunidad en la página web
+**Etapa:** pedido al vuelo del dueño ("lo de comunidad lo pensaba más para la página principal, que hubiera un vínculo que lleve allí")
+**Qué se hizo:**
+- **Página nueva `/comunidad/` en la landing** (`apps/landing/comunidad/index.html` y `comunidad.ts`): muestra lo publicado en la comunidad (D-063), leído de Supabase como visitante con la clave pública.
+  - Tarjetas con la vista previa (firmada por una hora, porque el depósito es privado), el tipo (imagen, video, animación, cartel), el título, el autor, la descripción, la licencia y cuántas veces se trajo. Un cartel sin vista previa muestra su título grande.
+  - Lo que escribe la gente entra siempre como texto, nunca como HTML.
+  - Explica cómo traer un arte (en RASTER: Inicio > Comunidad) y cómo compartir el propio (Estudio, publicar con Pro, se revisa), con el botón de descargar.
+  - Sin las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, dice que la comunidad se ve dentro de RASTER. Si no hay nada publicado, invita a publicar.
+- **Vínculos:** "Comunidad" en el menú de arriba de la portada y de Descargas, en el pie, y "la comunidad" en el texto de RASTER Visual.
+- `.env.example`, `LEEME.md` y `vite.config.ts` de la landing documentan las dos variables. La clave no se sube a git.
+**Qué se probó y cómo salió:**
+- Pruebas nuevas (`apps/landing/comunidad.test.ts`): filas raras o sin forma, y que pide solo lo publicado y firma las vistas previas.
+- **Contra la nube real** (servidor local con las variables): la lectura como visitante responde 200 y, como todavía no hay nada aprobado, sale "Todavía no hay artes publicados".
+- **Con datos de ejemplo** (captura a 1366 de ancho): cuatro tarjetas bien puestas, y un título con `<b>` sale como texto.
+- Compilada la landing: la página entra en `dist/landing/comunidad/`, el ícono se incrusta bien (en desarrollo se ve roto, igual que en Descargas) y sin las variables no queda ninguna clave en lo compilado.
+- Lint y tipos de la landing: limpios.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- **En Cloudflare Pages** > el proyecto > Settings > Variables: agregar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` con los mismos valores del `.env.local` de RASTER, y volver a publicar. Sin eso, la página dice "Muy pronto también aquí".
+- **"Sync fork"** para que la página salga en la web.
+- Aprobar algún arte en la comunidad (desde RASTER, "Por revisar") para que aparezca en la página.
+**Qué sigue:** la prueba de todo el recorrido con mando. Después, mejorar el diseño de Comunidad dentro de la app (anotado).

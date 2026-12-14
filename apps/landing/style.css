@@ -797,3 +797,104 @@ h3 .soon {
   color: var(--raster-white);
 }
 
+
+/* ─── Comunidad (/comunidad/) ─── */
+.community-band {
+  margin-top: clamp(28px, 5vw, 64px);
+}
+
+.community-state {
+  margin: 0 0 32px;
+  padding: 18px 22px;
+  border: 2px dashed var(--raster-line);
+  color: #c9c9c9;
+}
+
+.community-state[hidden] {
+  display: none;
+}
+
+.community {
+  list-style: none;
+  margin: 0 0 48px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+}
+
+.art {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 16px;
+  border: 2px solid var(--raster-line);
+  background: rgb(0 0 0 / 0.6);
+}
+
+.art > :not(.art-preview) {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+.art-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--raster-black);
+  border-bottom: 2px solid var(--raster-line);
+}
+
+.art-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.art-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  font: 900 clamp(18px, 2.4vw, 28px) / 1.1 var(--raster-font-display);
+  color: var(--raster-white);
+  text-shadow: -2px 0 var(--raster-red), 2px 0 var(--raster-blue);
+  overflow-wrap: anywhere;
+}
+
+.art-tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 2px 8px;
+  font: 700 12px var(--raster-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--raster-black);
+  background: var(--raster-amber);
+}
+
+.art h3 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.art-by,
+.art-meta {
+  font-size: 14px;
+  color: var(--raster-gray);
+}
+
+.art-desc {
+  font-size: 15px;
+  color: #c9c9c9;
+  overflow-wrap: anywhere;
+}
+
+.community-cta {
+  margin-top: 24px;
+}

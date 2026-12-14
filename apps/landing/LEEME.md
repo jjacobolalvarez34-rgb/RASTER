@@ -8,6 +8,7 @@ Sitio estático: se compila y la carpeta resultante se sube tal cual a cualquier
    - `VITE_SITE_URL`: la dirección del sitio cuando exista el dominio (por ejemplo `https://raster.mamutherd.com`). Se usa en los metadatos para compartir. Si queda vacía, no se inventa.
    - `VITE_WHATSAPP`: el número de WhatsApp con código de país, solo dígitos. El botón "Escríbenos" del final abre el chat con un mensaje ya escrito.
    - `VITE_CONTACT_URL`: si no hay WhatsApp, a dónde lleva "Escríbenos": `mailto:correo@...` o un formulario. Sin ninguna de las dos, el botón dice "Muy pronto".
+   - `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`: los mismos valores de la app (en el `.env.local` de la raíz). Con ellas, la página `/comunidad/` muestra lo publicado en la comunidad; sin ellas dice que la comunidad se ve dentro de RASTER. La clave es la pública (las reglas de la base solo dejan ver lo aprobado), pero no se sube a git.
 2. Para que la página de descargas tenga los archivos, compila antes los instaladores:
    - Windows: `dist/desktop/` (ver `apps/desktop`).
    - Android: `dist/android/` (ver `apps/android/LEEME.md`).
@@ -21,7 +22,7 @@ Los instaladores pesan entre 17 y 122 MB. Si el hosting limita el tamaño, súbe
 - Framework preset: `None`.
 - Build command: `npx -y pnpm@10 install --no-frozen-lockfile && npx -y pnpm@10 --filter @raster/landing build`
 - Build output directory: `dist/landing`. Root directory: vacío (la raíz del repositorio).
-- Variables: `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1` (la instalación la hace el comando de arriba), `VITE_SITE_URL`, `VITE_WHATSAPP` y `VITE_CONTACT_URL` (ver arriba).
+- Variables: `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1` (la instalación la hace el comando de arriba), `VITE_SITE_URL`, `VITE_WHATSAPP`, `VITE_CONTACT_URL`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (ver arriba).
 - Los instaladores no están en git y Cloudflare no acepta archivos de más de 25 MB: la página de descargas dice "Muy pronto" hasta que se suban a otro lado (por ejemplo, las versiones de GitHub).
 
 ## Ver mientras se trabaja
