@@ -3791,3 +3791,33 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Con el próximo instalador, escanear el QR del catálogo: debe pedir solo el nombre.
 - Entrar a Modo Fiesta: debe salir la sala con el QR. Proyectar un arte y apretar B o Esc: vuelve la sala.
 **Qué sigue:** mejorar el diseño de Comunidad en la app, ORUGA pasos 6 y 7, y TRAZO: armas que rompen el entorno.
+
+## 2026-12-14 — RASTER 0.5.1 compilado (sin publicar)
+**Etapa:** pedido del dueño ("termina por ahora y compila las versiones")
+**Qué se hizo:**
+- Versión **0.5.1** (`apps/desktop/package.json`; Android versionCode 8). Trae todo lo de hoy: Inicio que cabe, intro que no sale muda, Comunidad arreglada, Cuenta con mando, QR del catálogo sin mesas, Modo Fiesta con la sala y B o Esc para apagar el arte, TRAZO con aviso de 2 s y balas nuevas, ORUGA con armas, poderes y apuntar aparte.
+- Compilado con `.tmp/build-0.5.1.sh`: `pnpm build`, `electron-builder --win --publish never` (cachés en `D:/.cache`, temporales en `.tmp`) y `gradlew assembleRelease --offline` con la llave de Mamut Herd cargada de `.env.local`, sin `-Pandroid.injected.*`.
+- Archivos:
+  - `dist/desktop/RASTER-0.5.1-instalador.exe` (115 MB) y `RASTER-0.5.1-portable.exe` (105 MB);
+  - `dist/android/RASTER-0.5.1-celular-64bits.apk`, `-proyector-32bits.apk` y `-universal.apk`.
+**Qué se probó y cómo salió:**
+- APK: las tres firmadas por `CN=Mamut Herd`, sin `testOnly`, versionName 0.5.1.
+- **Prueba de humo del servidor empaquetado** (`win-unpacked`, puerto 3101, datos aparte en `.tmp`, borrados al final):
+  - código de sala y ninguna falla en la página;
+  - el Inicio a 1366×768 termina en 617 de 768;
+  - el QR del catálogo trae `casa=1` y el celular no muestra mesas.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- Instalar `RASTER-0.5.1-instalador.exe` encima (no borra lugares ni juegos) y probar:
+  - la intro con sonido;
+  - el Inicio y los QR;
+  - Modo Fiesta;
+  - Comunidad (publicar y aprobar);
+  - Cuenta con el mando.
+- Publicar la 0.5.1 en GitHub solo si le parece: en el fork, release `0.5.1` sobre el último commit de `main`, con los 2 .exe y las 3 APK.
+- "Sync fork" para la landing (Comunidad) y poner `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Cloudflare.
+**Qué sigue (para la noche):**
+- Mejorar el diseño de Comunidad en la app.
+- ORUGA, pasos 6 (agua de muerte súbita, bots, sonidos, carteles, botón en el panel) y 7.
+- TRAZO: armas que rompen lo pintado del entorno, con D-nnn y pruebas primero.
+- Todo según `docs/PENDIENTES.md`.
