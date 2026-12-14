@@ -48,6 +48,8 @@ export interface ModesOptions {
   guestPad?: (button: GuestPadButton, pressed: boolean) => boolean;
   /** Abre el ajuste de la proyección (calibración). */
   calibrate?: () => void;
+  /** Sonido de la pantalla (el menú de pausa lo prende y lo apaga). */
+  sound?: { readonly muted: boolean; setMuted(muted: boolean): void };
   guestFrame: HTMLIFrameElement;
   /** QR del control (SVG) para una dirección. */
   qr: (url: string) => string;
@@ -146,6 +148,10 @@ export class Modes {
   mode: AppMode = 'inicio';
   private roomCode = '';
   private roomMode: RoomMode = 'lobby';
+  /** El juego invitado en pantalla (para la ayuda de controles de la pausa). */
+  private guestNow: RoomSnapshot['guest'] = null;
+  /** El menú de pausa está detenido un juego invitado (se le avisa con `raster-pause`). */
+  private guestPaused = false;
   private players: PlayerView[] = [];
   private guests: GuestGame[] = [];
   private homeSel = 0;
@@ -288,6 +294,7 @@ export class Modes {
   update(snap: RoomSnapshot): void {
     const was = this.roomMode;
     this.roomMode = snap.mode;
+    this.guestNow = snap.mode === 'invitado' ? snap.guest : null;
     this.players = snap.players;
     this.renderPlayers();
     // Alguien estaba entrando (teclado o mando) cuando se pidió jugar: ahora sí.
@@ -566,24 +573,66 @@ export class Modes {
     return this.pause.isOpen;
   }
 
+  /** Un juego invitado pide el menú de pausa de RASTER (`parent.postMessage({ raster: 'pausa' })`). */
+  requestPause(): void {
+    if (this.roomMode === 'invitado') this.openPause();
+  }
+
   private openPause(): void {
     if (this.mode !== 'consola' || this.roomMode === 'lobby' || this.pause.isOpen) return;
     const own = this.roomMode === 'estela' || this.roomMode === 'trazo';
+    const guest = this.roomMode === 'invitado';
     const items: PauseItem[] = [{ id: 'seguir', label: 'Seguir' }];
+    if (own || guest) items.push({ id: 'otra', label: 'Volver a empezar' });
     if (own) {
-      items.push({ id: 'otra', label: 'Volver a empezar' });
       if (this.opts.calibrate) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
       this.opts.socket()?.emit('screen:pause', true);
       this.pausedByMenu = true;
     }
+    if (guest) this.pauseGuest(true);
+    const snd = this.opts.sound;
+    if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
     items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
-    this.pause.open(items);
+    this.pause.open(items, 0, this.controlsHelp());
+  }
+
+  /** Cómo se juega lo que está en pantalla, en una línea (va en el menú de pausa). */
+  private controlsHelp(): string {
+    if (this.roomMode === 'estela') return 'Celular o mando: flechas giran · A: impulso. Teclado: flechas y Enter, o WASD y Espacio.';
+    if (this.roomMode === 'trazo') return 'Mando: stick o cruz mueven · A salta · X o B atacan. Celular: flechas y A. Teclado: flechas y Enter, o WASD y Espacio.';
+    const g = this.guestNow;
+    if (!g) return '';
+    if (g.controls) return g.controls;
+    const arrow: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→', a: 'A' };
+    return `Celular y mando: ${g.buttons.map((b) => `${arrow[b.action] ?? b.action} ${b.label}`).join(' · ')}. Select: catálogo.`;
+  }
+
+  /** Avisa al juego invitado que el menú lo detiene o lo suelta, y pasa el teclado a quien corresponde. */
+  private pauseGuest(paused: boolean): void {
+    if (this.guestPaused === paused) return;
+    this.guestPaused = paused;
+    const frame = this.opts.guestFrame;
+    try {
+      const win = frame.contentWindow as (Window & typeof globalThis) | null;
+      win?.dispatchEvent(new win.CustomEvent('raster-pause', { detail: { paused } }));
+      if (paused) {
+        frame.blur();
+        window.focus();
+      } else if (!frame.hidden) {
+        frame.focus();
+        win?.focus();
+      }
+    } catch {
+      /* otro origen: no pasa con los invitados de RASTER */
+    }
   }
 
   /** Cierra el menú; `resume` sigue la partida si la pausó el menú. */
   private closePause(resume = true): void {
     if (!this.pause.isOpen) return;
     this.pause.close();
+    if (resume) this.pauseGuest(false);
+    else this.guestPaused = false;
     if (resume && this.pausedByMenu) {
       this.pausedByMenu = false;
       this.opts.socket()?.emit('screen:pause', false);
@@ -595,7 +644,15 @@ export class Modes {
     else if (id === 'otra') {
       this.closePause(false);
       this.pausedByMenu = false;
-      this.replay();
+      if (this.roomMode === 'invitado') {
+        // Cualquier juego invitado vuelve a empezar igual: se carga de nuevo.
+        const frame = this.opts.guestFrame;
+        frame.src = frame.getAttribute('src') ?? '';
+      } else this.replay();
+    } else if (id === 'sonido') {
+      const snd = this.opts.sound!;
+      snd.setMuted(!snd.muted);
+      this.pause.setLabel('sonido', snd.muted ? 'Sonido: apagado' : 'Sonido: prendido');
     } else if (id === 'proyeccion') {
       this.closePause(false); // sigue en pausa mientras se calibra
       this.opts.calibrate?.();

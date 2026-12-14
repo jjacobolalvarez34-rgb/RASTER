@@ -13,6 +13,9 @@ export class PauseMenu {
   private readonly list = document.createElement('ul');
   private items: PauseItem[] = [];
   private sel = 0;
+  private readonly helpEl = document.createElement('p');
+  private readonly controlsEl = document.createElement('p');
+  private readonly defaultHelp: string;
 
   constructor(
     host: HTMLElement,
@@ -32,10 +35,15 @@ export class PauseMenu {
     box.querySelector('.pause-title')!.textContent = title;
     this.list.className = 'pause-list';
     this.list.setAttribute('role', 'menu');
-    const help = document.createElement('p');
+    const help = this.helpEl;
     help.className = 'pause-help';
-    help.textContent = look.help ?? 'Cruz o flechas: elegir · A o Enter: aceptar · Start, B o Esc: seguir';
-    box.append(this.list, help);
+    this.defaultHelp = look.help ?? 'Cruz o flechas: elegir · A o Enter: aceptar · Start, B o Esc: seguir';
+    help.textContent = this.defaultHelp;
+    // Cómo se juega lo que está en pantalla (cada juego da el suyo al abrir la pausa).
+    this.controlsEl.className = 'pause-controls';
+    this.controlsEl.dataset.testid = `${look.testid ?? 'pause'}-controls`;
+    this.controlsEl.hidden = true;
+    box.append(this.list, this.controlsEl, help);
     this.el.append(box);
     host.append(this.el);
     this.list.addEventListener('click', (e) => {
@@ -52,8 +60,11 @@ export class PauseMenu {
     return !this.el.hidden;
   }
 
-  open(items: PauseItem[], first = 0): void {
+  /** `controls`: cómo se juega lo que hay en pantalla (se muestra bajo el menú). */
+  open(items: PauseItem[], first = 0, controls?: string): void {
     this.items = items;
+    this.controlsEl.textContent = controls ?? '';
+    this.controlsEl.hidden = !controls;
     this.list.innerHTML = items
       .map(
         (it, i) =>
@@ -62,6 +73,15 @@ export class PauseMenu {
       .join('');
     this.el.hidden = false;
     this.select(Math.min(Math.max(first, 0), items.length - 1));
+  }
+
+  /** Cambia el texto de una opción sin cerrar el menú (ej. "Sonido: prendido" → "apagado"). */
+  setLabel(id: string, label: string): void {
+    const it = this.items.find((x) => x.id === id);
+    if (!it) return;
+    it.label = label;
+    const b = this.list.querySelector<HTMLElement>(`[data-id="${esc(id)}"] b`);
+    if (b) b.textContent = label;
   }
 
   close(): void {

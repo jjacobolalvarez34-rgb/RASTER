@@ -15,6 +15,7 @@ import { generate, type GenResult } from '../../../../packages/games/risco/gener
 import type { SpaceMap } from '@raster/shared';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { Ambient, buildAmbient, type RoomAmbient, type Who } from './ambiente.ts';
+import { riscoSounds, Sfx } from '../../audio/sfx.ts';
 
 const BASE = '../../risco/';
 const VW = COLS * TILE;
@@ -314,6 +315,8 @@ let phoneDash = 0;
 addEventListener('keydown', (e) => {
   if (KEYMAP[e.code] || PHONE[e.code]) e.preventDefault();
   if (e.repeat) return;
+  if (e.code === 'KeyP') return togglePause();
+  if (e.code === 'KeyM') return sfx.setMuted(!sfx.muted);
   keys.add(e.code);
   const dir = PHONE[e.code];
   if (dir && dir !== 'jump') {
@@ -334,9 +337,44 @@ const onPad = (pad: number | string, button: string, pressed: boolean) => {
 };
 addEventListener('raster-pad', (e) => {
   const { button, pressed } = (e as CustomEvent<{ button: string; pressed: boolean }>).detail;
+  if (button === 'start') {
+    if (pressed) togglePause();
+    return;
+  }
   onPad('r', button, pressed);
 });
-if (window.parent === window) new Pads({ onButton: (pad: number, button: PadButton, pressed: boolean) => onPad(pad, button, pressed) });
+if (window.parent === window)
+  new Pads({
+    onButton: (pad: number, button: PadButton, pressed: boolean) => {
+      if (button === 'start') {
+        if (pressed) togglePause();
+      } else onPad(pad, button, pressed);
+    },
+  });
+
+// ---- Pausa y sonido ----
+// Dentro de RASTER, la pausa es el menú de RASTER (seguir, volver a empezar, sonido, catálogo):
+// se lo pide con un mensaje y RASTER avisa con `raster-pause`. Abierto solo, tiene la suya.
+const inRaster = window.parent !== window;
+let paused = false;
+const sfx = new Sfx();
+function setPaused(p: boolean): void {
+  paused = p;
+  keys.clear();
+  padHeld.clear();
+  $('paused').hidden = !p || inRaster;
+  if (p) sfx.setAmbience(0);
+}
+function togglePause(): void {
+  if (mode !== 'play') return;
+  if (inRaster) window.parent.postMessage({ raster: 'pausa' }, '*');
+  else setPaused(!paused);
+}
+addEventListener('raster-pause', (e) => setPaused((e as CustomEvent<{ paused: boolean }>).detail.paused));
+addEventListener('raster-sound', (e) => {
+  const muted = (e as CustomEvent<{ muted: boolean }>).detail.muted;
+  if (muted !== sfx.muted) sfx.setMuted(muted);
+});
 
 function readInput(): Input {
   const inp: Input = { ...NO_INPUT };
@@ -442,6 +480,7 @@ function showRoomName(): void {
 const fmtTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function onEvents(ev: RunEvent[], b: Body): void {
+  sfx.playAll(riscoSounds(ev));
   for (const e of ev) {
     if (e === 'land') {
       puff(b.x, b.y, airVy > 380 ? 7 : 5);
@@ -492,9 +531,11 @@ function onEvents(ev: RunEvent[], b: Body): void {
   }
 }
 
+let ambienceT = 0;
 let prevJump = false;
 let prevDown = false;
 function tick(): void {
+  if (paused) return;
   const inp = readInput();
   const jumpEdge = inp.jump && !prevJump;
   prevJump = inp.jump;
@@ -503,6 +544,7 @@ function tick(): void {
   prevDown = inp.down;
   const alive = mode === 'play' && !shift && run.body.dead <= 0;
   ambient.step(roomArt[run.index]!.amb, ROOMS[run.index]!, alive ? (run.body as Who) : null);
+  if (++ambienceT % 30 === 0) sfx.setAmbience(mode === 'play' ? ambient.rain : ambient.rain * 0.5);
   if (mode === 'title') {
     if (jumpEdge) start();
     else if (downEdge && level.source === 'mapa') {
@@ -857,6 +899,9 @@ requestAnimationFrame(frame);
   },
   get run() {
     return run;
+  },
+  get paused() {
+    return paused;
   },
   /** Estirado del cuerpo (+ estirado, - aplastado), para las pruebas. */
   get squash() {

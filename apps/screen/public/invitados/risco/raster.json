@@ -10,5 +10,6 @@
     { "action": "down", "code": "Numpad2", "key": "2", "label": "Abajo" },
     { "action": "a", "code": "Numpad0", "key": "0", "label": "Saltar" }
   ],
-  "padEvents": true
+  "padEvents": true,
+  "controls": "Mando: cruz mueve · A salta (dos en el aire) · X dash · RB agarrarse. Celular: dos toques en una flecha = dash. Teclado: flechas, Z, X, C."
 }

@@ -24,7 +24,19 @@ export type SfxName =
   | 'crash'
   | 'orb'
   | 'roundWin'
-  | 'matchWin';
+  | 'matchWin'
+  // RISCO
+  | 'riscoJump'
+  | 'riscoAirJump'
+  | 'riscoWallJump'
+  | 'riscoLand'
+  | 'riscoDash'
+  | 'riscoFragment'
+  | 'riscoCrystal'
+  | 'riscoDie'
+  | 'riscoSplash'
+  | 'riscoRoom'
+  | 'riscoFinish';
 
 /** Cuántas veces puede sonar lo mismo en un mismo cuadro (si caen 6 sombras juntas, no suenan 6 golpes encima). */
 const MAX_PER_FRAME: Partial<Record<SfxName, number>> = { kill: 2, hit: 2, swordSwing: 2, spearSwing: 2, maceSwing: 2, bowShot: 2, crash: 2, orb: 2 };
@@ -74,7 +86,27 @@ export function estelaSounds(events: readonly EstelaEventView[]): SfxName[] {
   return capped(out);
 }
 
-const STORE_KEY = 'raster-sonido';
+/** Sonidos de un paso de RISCO (eventos de packages/games/risco: salto, dash, fragmento…). */
+export function riscoSounds(events: readonly string[]): SfxName[] {
+  const map: Record<string, SfxName> = {
+    jump: 'riscoJump',
+    doubleJump: 'riscoAirJump',
+    wallJump: 'riscoWallJump',
+    land: 'riscoLand',
+    dash: 'riscoDash',
+    fragment: 'riscoFragment',
+    crystal: 'riscoCrystal',
+    die: 'riscoDie',
+    splash: 'riscoSplash',
+    room: 'riscoRoom',
+    finish: 'riscoFinish',
+  };
+  return capped(events.flatMap((e) => (map[e] ? [map[e]] : [])));
+}
+
+/** Dónde se guarda "sonido sí o no". Es la misma clave para la pantalla y para los juegos
+ *  invitados (mismo origen): si cambia en uno, los demás se enteran por el evento `storage`. */
+export const STORE_KEY = 'raster-sonido';
 
 /** Altavoz de la pantalla. Se crea al primer sonido; si el navegador lo deja en pausa, despierta con la primera tecla o toque. */
 export class Sfx {
@@ -96,7 +128,39 @@ export class Sfx {
     const wake = () => void this.ctx?.resume().catch(() => {});
     window.addEventListener('keydown', wake);
     window.addEventListener('pointerdown', wake);
+    // Otro documento (la pantalla o un juego invitado) cambió el sonido: seguirlo sin volver a guardar.
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORE_KEY) this.apply(e.newValue === 'no');
+    });
   }
+
+  private apply(muted: boolean): void {
+    this.muted = muted;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.5, this.ctx.currentTime, 0.02);
+  }
+
+  /** Lluvia de fondo (ruido suave filtrado) de 0 a 1; sin sonido o en 0, nada. */
+  setAmbience(level: number): void {
+    const v = Math.max(0, Math.min(1, level));
+    if (!this.ambience) {
+      if (v < 0.02 || this.muted) return;
+      const ctx = this.ensure();
+      if (!ctx || ctx.state !== 'running' || !this.noiseBuf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 1400;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(f).connect(g).connect(this.master!);
+      src.start();
+      this.ambience = g;
+    }
+    if (this.ctx) this.ambience.gain.setTargetAtTime(v * 0.05, this.ctx.currentTime, 0.5);
+  }
+  private ambience: GainNode | null = null;
 
   setMuted(muted: boolean): void {
     this.muted = muted;
@@ -192,6 +256,45 @@ export class Sfx {
         break;
       case 'matchWin':
         [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(t + i * 0.11, f, f, 'square', i === 4 ? 0.6 : 0.12, 0.12));
+        break;
+      // RISCO: suaves y cortos (se oyen cientos de veces por partida).
+      case 'riscoJump':
+        this.tone(t, 300, 520, 'triangle', 0.09, 0.07);
+        break;
+      case 'riscoAirJump':
+        this.tone(t, 420, 760, 'triangle', 0.1, 0.07);
+        this.noise(t, 0.08, 0.04, 'highpass', 3000);
+        break;
+      case 'riscoWallJump':
+        this.noise(t, 0.05, 0.08, 'bandpass', 1400);
+        this.tone(t, 340, 560, 'triangle', 0.08, 0.06);
+        break;
+      case 'riscoLand':
+        this.noise(t, 0.06, 0.07, 'lowpass', 700, 200);
+        break;
+      case 'riscoDash':
+        this.noise(t, 0.16, 0.12, 'bandpass', 900, 2600);
+        break;
+      case 'riscoFragment':
+        this.tone(t, 988, 988, 'sine', 0.08, 0.08);
+        this.tone(t + 0.06, 1319, 1319, 'sine', 0.14, 0.08);
+        break;
+      case 'riscoCrystal':
+        this.tone(t, 660, 1320, 'sine', 0.18, 0.09);
+        this.tone(t + 0.04, 990, 1980, 'sine', 0.16, 0.05);
+        break;
+      case 'riscoDie':
+        this.noise(t, 0.3, 0.16, 'lowpass', 1600, 200);
+        this.tone(t, 330, 90, 'triangle', 0.3, 0.1);
+        break;
+      case 'riscoSplash':
+        this.noise(t, 0.25, 0.12, 'bandpass', 1800, 500);
+        break;
+      case 'riscoRoom':
+        [392, 523, 659].forEach((f, i) => this.tone(t + i * 0.08, f, f, 'sine', 0.18, 0.07));
+        break;
+      case 'riscoFinish':
+        [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(t + i * 0.12, f, f, 'triangle', i === 4 ? 0.7 : 0.14, 0.1));
         break;
     }
   }

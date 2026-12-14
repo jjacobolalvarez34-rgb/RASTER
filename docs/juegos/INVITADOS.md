@@ -31,7 +31,19 @@ Juegos web hechos por otras personas que RASTER muestra en la pared y controla c
 - `gestures` (opcional, `true`): el celular muestra una **zona táctil** en vez de botones: tocar o mantener = `a`; deslizar → / ← = `right` / `left` (un toque); deslizar ↓ = `down` mientras el dedo siga. Dos flechas chicas a un lado mueven los menús del juego (`up` / `down`). La persona puede volver a los botones ("Usar botones"), y queda guardado en ese celular.
 - `pad` (opcional): **mando completo** sin tocar el juego. Qué tecla (`KeyboardEvent.code`) aprieta cada botón del mando: `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `lt`, `rt`, `start`. Ej.: `"pad": { "a": "Space", "rt": "Space", "b": "KeyX", "start": "KeyP" }`. Sin `pad`, el mando usa los botones del celular.
 - `padEvents` (opcional, `true`): el juego lee el mando por su cuenta. RASTER le manda cada botón con el evento `raster-pad` en su ventana (`detail: { button, pressed }`, mismos nombres que `pad`). Sirve cuando un botón hace cosas distintas según la pantalla (B = volver en un menú, impulso al jugar).
+- `controls` (opcional): cómo se juega, en una línea (máx. 200 letras). La muestra el menú de pausa de RASTER. Sin esto, RASTER la arma con los botones.
 - **Select** del mando siempre es de RASTER: vuelve al catálogo. **Start** es la pausa del juego si la define (`pad.start` o `padEvents`); si no, abre el menú de pausa de RASTER.
+
+## Pausa, sonido y volver a empezar (paridad, 2026-12-14)
+
+Lo que todo juego de RASTER tiene está en `docs/juegos/PARIDAD.md`. Para cumplirlo, un invitado puede escuchar en su ventana:
+
+- `raster-pause` (`detail: { paused }`): el menú de pausa de RASTER se abrió (`true`) o se cerró (`false`). El juego se detiene y suelta las teclas apretadas.
+- `raster-sound` (`detail: { muted }`): llega al cargar y cada vez que cambia. Los juegos del mismo origen también pueden leer `localStorage["raster-sonido"]` (`"no"` = apagado) y escuchar el evento `storage`.
+- Pedir el menú de pausa de RASTER: `parent.postMessage({ raster: 'pausa' }, '*')`. Es lo que hace RISCO con Start o P (lee el mando con `padEvents`, así que Start le llega a él).
+- "Volver a empezar" en la pausa recarga el juego: no hace falta nada.
+
+Ejemplos: `apps/screen/public/invitados/demo-salto/index.html` (escucha la pausa) y `apps/screen/invitados/risco/risco.ts` (pide la pausa, escucha pausa y sonido).
 - El juego se ve a pantalla completa y se deforma con la calibración, como todo lo proyectado.
 
 ## PULSO (juego musical de un amigo)

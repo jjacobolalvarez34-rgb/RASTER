@@ -2006,10 +2006,11 @@ html.sim-far body {
 }
 
 /* ─── Menú de pausa (Start del mando o P) ─── */
+/* Por encima del juego invitado a pantalla completa (60): si no, la pausa queda tapada. */
 .pause {
   position: fixed;
   inset: 0;
-  z-index: 55;
+  z-index: 70;
   display: grid;
   place-items: center;
   background: rgb(0 0 0 / 0.78);
@@ -2069,6 +2070,13 @@ html.sim-far body {
   margin: 18px 0 0;
   font: 14px var(--raster-font-mono);
   color: var(--raster-gray);
+}
+.pause-controls {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--raster-green);
+  font: 16px/1.5 var(--raster-font-mono);
+  color: var(--raster-white);
 }
 
 /* ─── Asistente Objeto 3D (Etapa 7): alambre de la caja y panel a la derecha ─── */

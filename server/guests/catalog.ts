@@ -51,6 +51,7 @@ export function parseGuest(id: string, raw: unknown): GuestGame | string {
     ...(r.gestures === true ? { gestures: true } : {}),
     ...(pad ? { pad } : {}),
     ...(r.padEvents === true ? { padEvents: true } : {}),
+    ...(typeof r.controls === 'string' && r.controls.trim() ? { controls: r.controls.trim().slice(0, 200) } : {}),
   };
 }
 

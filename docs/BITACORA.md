@@ -2639,3 +2639,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 3: `docs/juegos/PARIDAD.md` y arreglar lo que les falta a los juegos.
 - **Pendiente del usuario:** jugar RISCO en el proyector y decir si la lluvia y la niebla se leen bien o si hay que bajarlas.
+
+## 2026-12-14 — Paridad de juegos: pausa, sonido y controles en todos
+**Etapa:** modo nocturno, punto 3 (pedido del dueño: un documento de lo que todo juego debe tener, y arreglarlo).
+**Qué se hizo:**
+- `docs/juegos/PARIDAD.md`: 13 requisitos (celular, mando, teclado, pausa que detiene, volver a empezar, salir, sonido, ayuda de controles, resultados, calma, resoluciones, sin internet, escribir con mando) y una tabla con Estela, TRAZO, RISCO, Salto y PULSO.
+- Arreglado: el menú de pausa quedaba **debajo** del juego invitado a pantalla completa (no se veía); ahora va encima.
+- RISCO con mando no tenía pausa (Start se le pasaba y lo ignoraba): ahora Start o P piden la pausa de RASTER y el juego se detiene; abierto solo tiene la suya. RISCO no tenía sonido: 11 sonidos cortos sintetizados y lluvia de fondo que sigue al clima; M lo apaga.
+- Protocolo nuevo para invitados (en `docs/juegos/INVITADOS.md`): `raster-pause`, `raster-sound`, `postMessage({ raster: 'pausa' })` y `"controls"` en `raster.json`. Salto (demo) se detiene con la pausa.
+- La pausa ahora muestra cómo se juega lo que hay en pantalla, tiene "Sonido: prendido/apagado" (cambia sin cerrar el menú) y "Volver a empezar" también en los invitados (recarga el juego).
+- El sonido es uno solo para la pantalla y los invitados del mismo origen (se sincroniza por `localStorage`).
+**Qué se probó y cómo salió:**
+- `pnpm test` 390 en verde (2 nuevas: sonidos de RISCO y el campo `controls`), `pnpm lint` limpio.
+- E2E nueva "paridad: RISCO pide la pausa de RASTER…" pasa (pausa, controles, sonido, seguir, volver a empezar). Pasan también "RISCO beta" y "pausa con Start (Estela) y mando completo en PULSO".
+**Problemas o cosas raras:**
+- La e2e de pausa con PULSO a veces perdía el primer botón del mando con el PC cargado: se le dio un respiro de 0,4 s antes de apretar.
+- PULSO ya trae un buscador de YouTube (`ytQ` en su página): revisarlo antes de hacer el convertidor.
+**Decisiones tomadas:**
+- Ninguna de arquitectura (el protocolo de invitados se amplía sin romper nada).
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Modo nocturno, punto 4: teclado en pantalla para escribir con el mando.
+- Pendiente de paridad: PULSO escucha `raster-pause` y `raster-sound` (en su repositorio, junto con el punto 5); medir la calma de Estela, TRAZO y PULSO.

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { estelaSounds, trazoSounds } from './sfx.ts';
+import { estelaSounds, riscoSounds, trazoSounds } from './sfx.ts';
 
 describe('sonidos de la pantalla', () => {
+  it('RISCO: cada evento con su sonido, los desconocidos callan y no se apilan', () => {
+    expect(riscoSounds(['jump', 'respawn', 'fragment', 'land', 'land'])).toEqual(['riscoJump', 'riscoFragment', 'riscoLand']);
+  });
+
   it('TRAZO: cada arma suena distinto y un bruto que cae suena más grande', () => {
     expect(
       trazoSounds([

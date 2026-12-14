@@ -217,6 +217,23 @@ function sendGuestPad(button: GuestPadButton, pressed: boolean): boolean {
   return true;
 }
 
+/** Avisa al juego invitado si hay sonido (`raster-sound`, detail: { muted }). Los del mismo origen
+ *  además lo leen de localStorage ("raster-sonido"). */
+function soundToGuest(): void {
+  try {
+    const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+    win?.dispatchEvent(new win.CustomEvent('raster-sound', { detail: { muted: sfx.muted } }));
+  } catch {
+    /* otro origen */
+  }
+}
+guestFrame.addEventListener('load', soundToGuest);
+// Un juego invitado pide el menú de pausa de RASTER (lo usan los que leen el mando por su cuenta).
+window.addEventListener('message', (e) => {
+  if (e.source !== guestFrame.contentWindow || (e.data as { raster?: unknown } | null)?.raster !== 'pausa') return;
+  modes.requestPause();
+});
+
 /** Pasa el foco al juego invitado: así el teclado y el mouse le llegan directo. */
 function focusGuest(): void {
   guestFrame.focus();
@@ -400,6 +417,15 @@ const modes = new Modes({
   guestKey: sendGuestKey,
   guestPad: sendGuestPad,
   calibrate: () => socketRef?.emit('calibration:edit', true),
+  sound: {
+    get muted() {
+      return sfx.muted;
+    },
+    setMuted: (m: boolean) => {
+      sfx.setMuted(m);
+      soundToGuest();
+    },
+  },
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   padHook: (button, pressed) => !!output?.editing && !!editor?.onPad(button, pressed),
   guestFrame,

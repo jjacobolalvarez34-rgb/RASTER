@@ -1190,6 +1190,53 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await expect(page.getByTestId('home')).toBeHidden();
 });
 
+test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles y el sonido se cambia', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await page.getByTestId('console-games').locator('li', { hasText: 'RISCO' }).click();
+  await expect(page.locator('#guest')).toBeVisible();
+  const frame = page.frameLocator('#guest');
+  await expect(frame.getByRole('heading', { name: 'RISCO' })).toBeVisible({ timeout: 15_000 });
+  const risco = () => page.locator('#guest').evaluate((el) => {
+    const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; paused: boolean };
+    return { mode: r.mode, paused: r.paused };
+  });
+  // El juego lee el teclado en cada paso: la tecla tiene que quedar apretada al menos un paso.
+  await frame.locator('body').press('Space', { delay: 150 });
+  await expect.poll(async () => (await risco()).mode).toBe('play');
+
+  // P dentro del juego: RISCO le pide el menú a RASTER, que lo detiene y muestra cómo se juega.
+  await frame.locator('body').press('KeyP');
+  await expect(page.getByTestId('pause')).toBeVisible();
+  await expect.poll(async () => (await risco()).paused).toBe(true);
+  await expect(page.getByTestId('pause-controls')).toContainText('dash');
+  await expect(page.getByTestId('pause-otra')).toBeVisible();
+
+  // Sonido: la opción cambia en el sitio, sin cerrar el menú.
+  const label = page.getByTestId('pause-sonido').locator('b');
+  const before = await label.innerText();
+  await label.click();
+  await expect(label).not.toHaveText(before);
+  await label.click();
+  await expect(label).toHaveText(before);
+
+  // Seguir: el juego sigue.
+  await page.getByTestId('pause-seguir').click();
+  await expect(page.getByTestId('pause')).toBeHidden();
+  await expect.poll(async () => (await risco()).paused).toBe(false);
+
+  // Volver a empezar: cualquier invitado se carga de nuevo (RISCO vuelve a su portada).
+  await frame.locator('body').press('KeyP');
+  await expect(page.getByTestId('pause')).toBeVisible();
+  await page.getByTestId('pause-otra').click();
+  await expect(page.getByTestId('pause')).toBeHidden();
+  await expect(frame.getByRole('heading', { name: 'RISCO' })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await risco()).mode).toBe('title');
+});
+
 test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pad)', async ({ browser }) => {
   test.setTimeout(90_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
@@ -1246,6 +1293,8 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
     w.__got = [];
     addEventListener('raster-pad', (e) => w.__got.push(`${(e as CustomEvent).detail.button}:${(e as CustomEvent).detail.pressed}`));
   });
+  // Un respiro para que el juego termine de arrancar: el primer botón a veces se perdía con el PC cargado.
+  await page.waitForTimeout(400);
   await tap(7); // RT
   await tap(4); // LB
   await tap(9); // Start: la pausa de PULSO, no la de RASTER

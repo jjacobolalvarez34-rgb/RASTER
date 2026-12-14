@@ -20,6 +20,10 @@
   window.__keys = [];
   addEventListener('keydown', (e) => { keys.add(e.code); window.__keys.push('down:' + e.code); if (e.code === 'Space') jump(); });
   addEventListener('keyup', (e) => { keys.delete(e.code); window.__keys.push('up:' + e.code); });
+  // Pausa de RASTER: cuando abre su menú, avisa con "raster-pause" y el juego se detiene.
+  let paused = false;
+  addEventListener('raster-pause', (e) => { paused = e.detail.paused; keys.clear(); last = performance.now(); });
+  window.__paused = () => paused;
   const p = { x: 300, y: 0, vy: 0 };
   function jump() { if (p.y >= ground() - 1) p.vy = -1400; }
   const ground = () => c.height - 160;
@@ -27,7 +31,7 @@
   addEventListener('resize', fit); fit();
   let last = performance.now();
   (function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = paused ? 0 : Math.min(0.05, (now - last) / 1000); last = now;
     if (keys.has('ArrowLeft')) p.x -= 600 * dt;
     if (keys.has('ArrowRight')) p.x += 600 * dt;
     p.vy += 3600 * dt; p.y = Math.min(ground(), p.y + p.vy * dt);

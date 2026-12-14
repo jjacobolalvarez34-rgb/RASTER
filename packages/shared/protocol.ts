@@ -47,7 +47,7 @@ export interface RoomSnapshot {
   /** Torneo en curso en la sala (null si no hay). */
   tournament: TournamentView | null;
   /** Juego invitado en pantalla (solo en modo 'invitado'). */
-  guest: { id: string; entry: string; name: string; source?: GuestGame['source']; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean } | null;
+  guest: { id: string; entry: string; name: string; source?: GuestGame['source']; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean; controls?: string } | null;
 }
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────
@@ -623,6 +623,8 @@ export interface GuestGame {
    * Así el juego usa su propia distribución (B = volver en los menús, impulso al jugar…).
    */
   padEvents?: boolean;
+  /** Cómo se juega, en una línea (la muestra el menú de pausa de RASTER). Máx. 200 letras. */
+  controls?: string;
 }
 
 /** Botones del mando que un juego invitado puede usar (Select es de RASTER: vuelve al catálogo). */

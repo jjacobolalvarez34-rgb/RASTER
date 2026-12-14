@@ -7,5 +7,6 @@
     { "action": "left", "code": "ArrowLeft", "key": "ArrowLeft", "label": "Izquierda" },
     { "action": "right", "code": "ArrowRight", "key": "ArrowRight", "label": "Derecha" },
     { "action": "a", "code": "Space", "key": " ", "label": "Saltar" }
-  ]
+  ],
+  "controls": "Celular y mando: flechas para moverse, A para saltar. Teclado: flechas y Espacio."
 }

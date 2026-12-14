@@ -211,6 +211,7 @@ export function snapshot(room: Room, now: number): RoomSnapshot {
           buttons: room.guest.game.buttons,
           ...(room.guest.game.pad ? { pad: room.guest.game.pad } : {}),
           ...(room.guest.game.padEvents ? { padEvents: true } : {}),
+          ...(room.guest.game.controls ? { controls: room.guest.game.controls } : {}),
         }
       : null,
     tick: room.tick,

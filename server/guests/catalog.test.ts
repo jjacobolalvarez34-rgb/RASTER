@@ -27,6 +27,12 @@ describe('juegos invitados', () => {
     expect(parseGuest('pulso', { ...ok, buttons: [ok.buttons[0], ok.buttons[0]] })).toMatch(/repetida/);
   });
 
+  it('controles: una línea para el menú de pausa, recortada y opcional', () => {
+    expect(parseGuest('pulso', { ...ok, controls: '  Mando: A salta  ' })).toMatchObject({ controls: 'Mando: A salta' });
+    expect(parseGuest('pulso', { ...ok, controls: 'x'.repeat(300) })).toMatchObject({ controls: 'x'.repeat(200) });
+    expect(parseGuest('pulso', { ...ok, controls: 7 })).not.toHaveProperty('controls');
+  });
+
   it('mando completo: mapa de teclas por botón o eventos de mando', () => {
     expect(parseGuest('pulso', { ...ok, pad: { a: 'Space', rt: 'Space', lb: 'KeyR', start: 'KeyP' } })).toMatchObject({ pad: { a: 'Space', rt: 'Space', lb: 'KeyR', start: 'KeyP' } });
     expect(parseGuest('pulso', { ...ok, padEvents: true })).toMatchObject({ padEvents: true });
