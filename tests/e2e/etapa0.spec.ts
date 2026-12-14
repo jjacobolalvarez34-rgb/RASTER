@@ -1838,6 +1838,18 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await expect(pick).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(pick).toBeHidden();
+  // "¿Cómo juegan?" sale siempre; con uno solo, "Todos contra todos" queda apagado y no se puede.
+  const modes = page.getByTestId('mode-cards');
+  await expect(modes).toBeVisible();
+  await expect(modes.getByTestId('mode-modo:vs')).toHaveClass(/is-locked/);
+  await expect(modes.getByTestId('mode-modo:vs')).toContainText('Hace falta otro jugador');
+  await expect(modes.locator('.mode-card.is-sel')).toContainText('Juntos contra las sombras');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter'); // apagado: no pasa nada
+  await expect(modes).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(modes).toBeHidden();
   await expect.poll(async () => (await dbg()).frames, { timeout: 8000 }).toBeGreaterThan(0);
   // El escenario normal se esconde; se ve un lienzo por superficie.
   await expect(page.locator('.trazo-plane').first()).toBeVisible();
@@ -1881,13 +1893,15 @@ test('TRAZO todos contra todos: con dos jugadores se elige el modo y empieza la 
   const pick = page.getByTestId('montaje-pick');
   await expect(pick).toBeVisible();
   await page.keyboard.press('Enter');
-  // Segundo paso: "¿Cómo juegan?" (juntos contra las sombras viene marcado).
-  await expect(pick).toContainText('¿Cómo juegan?');
-  await expect(pick.locator('li.is-sel')).toContainText('Juntos contra las sombras');
-  await page.keyboard.press('ArrowDown');
-  await expect(pick.locator('li.is-sel')).toContainText('Todos contra todos');
-  await page.keyboard.press('Enter');
   await expect(pick).toBeHidden();
+  // Segundo paso: "¿Cómo juegan?" en tarjetas grandes (juntos contra las sombras viene marcado).
+  const modes = page.getByTestId('mode-cards');
+  await expect(modes).toContainText('¿Cómo juegan?');
+  await expect(modes.locator('.mode-card.is-sel')).toContainText('Juntos contra las sombras');
+  await page.keyboard.press('ArrowRight');
+  await expect(modes.locator('.mode-card.is-sel')).toContainText('Todos contra todos');
+  await page.keyboard.press('Enter');
+  await expect(modes).toBeHidden();
   await expect.poll(async () => (await dbg()).mode, { timeout: 8000 }).toBe('vs');
   expect((await dbg()).heroes).toHaveLength(2);
   await expect.poll(async () => (await dbg()).phase, { timeout: 8000 }).toBe('wave');
@@ -1952,6 +1966,12 @@ test('TRAZO desde el panel: el celular muestra Saltar (B), Atacar (A) y las flec
   if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
   const pad = await openController(browser, code, 'Mesa 1');
 
+  // El panel elige el modo de TRAZO y tiene ORUGA. Con un solo celular, "todos contra todos" avisa
+  // que falta otro y la partida es contra las sombras.
+  await expect(op.getByTestId('op-oruga')).toBeVisible();
+  await op.getByTestId('op-trazo-vs').click();
+  await expect(op.getByTestId('op-trazo-vs')).toHaveAttribute('aria-pressed', 'true');
+  await expect(op.locator('#trazo-help')).toContainText('al menos 2');
   await op.getByTestId('op-trazo').click();
   await expect(op.getByTestId('op-title')).toHaveText(/Presentación|Oleada/);
   await expect(pad.getByRole('button', { name: 'Atacar' })).toBeVisible();

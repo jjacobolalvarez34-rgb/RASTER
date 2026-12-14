@@ -126,6 +126,8 @@ export interface ClientToServerEvents {
   'operator:lobby': (req: { room: string }) => void;
   /** Modo de Estela para las próximas partidas de esa sala. */
   'operator:estelaMode': (req: { room: string; mode: EstelaMode }) => void;
+  /** Modo de TRAZO para la próxima partida que empiece el panel (juntos o todos contra todos). */
+  'operator:trazoMode': (req: { room: string; mode: TrazoMode }) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;
@@ -367,6 +369,8 @@ export interface OperatorRoom {
   guest: string | null;
   /** Modo de Estela elegido para la sala. */
   estelaMode: EstelaMode;
+  /** Modo de TRAZO elegido para la sala (el panel; la pantalla elige el suyo al empezar). */
+  trazoMode: TrazoMode;
   /** Solo si hay partida. */
   game: null | {
     phase: EstelaPhase;

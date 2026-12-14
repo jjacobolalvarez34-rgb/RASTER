@@ -2217,6 +2217,129 @@ html.sim-far body {
   color: var(--raster-white);
 }
 
+/* ─── ¿Cómo juegan? (modo del juego en tarjetas grandes, mode-cards.ts) ─── */
+.mode-cards {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 4vw;
+  background: rgb(0 0 0 / 0.92);
+  animation: account-in 200ms steps(5) both;
+}
+.mode-cards[hidden] {
+  display: none;
+}
+.mode-cards-kicker {
+  margin: 0;
+  font: 700 clamp(14px, 1.4vw, 22px) var(--raster-font-mono);
+  letter-spacing: 0.24em;
+  color: var(--raster-red);
+}
+.mode-cards-title {
+  margin: 6px 0 clamp(16px, 3vh, 36px);
+  font: 900 clamp(40px, 5vw, 84px)/1 var(--raster-font-display);
+  color: var(--raster-white);
+}
+.mode-cards-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 40px);
+  width: min(1400px, 92vw);
+}
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(14px, 2vw, 28px);
+  border: 2px solid var(--raster-line);
+  background: var(--raster-black);
+  cursor: pointer;
+  transition:
+    transform 160ms ease-out,
+    border-color 160ms ease-out;
+}
+.mode-card.is-sel {
+  border-color: var(--raster-red);
+  transform: translateY(-8px);
+  box-shadow:
+    -5px 0 0 var(--raster-red),
+    5px 0 0 var(--raster-blue);
+}
+.mode-card.is-locked {
+  opacity: 0.45;
+}
+.mode-card.is-locked.is-sel {
+  border-color: var(--raster-gray);
+  box-shadow: none;
+}
+.mode-card.is-nope {
+  animation: mode-nope 280ms ease-out;
+}
+@keyframes mode-nope {
+  25% {
+    translate: -8px 0;
+  }
+  50% {
+    translate: 8px 0;
+  }
+  75% {
+    translate: -4px 0;
+  }
+}
+.mode-card-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 22vh;
+}
+.mode-card h3 {
+  margin: clamp(8px, 1.6vh, 18px) 0 clamp(6px, 1.2vh, 14px);
+  font: 900 clamp(24px, 2.6vw, 44px)/1.05 var(--raster-font-display);
+  color: var(--raster-white);
+}
+.mode-card-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font: clamp(15px, 1.35vw, 24px)/1.35 var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.mode-card-rules li::before {
+  content: '> ';
+  color: var(--raster-red);
+}
+.mode-card-foot {
+  margin: auto 0 0;
+  padding-top: clamp(10px, 2vh, 22px);
+  font: 700 clamp(14px, 1.2vw, 20px) var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.mode-card.is-locked .mode-card-foot {
+  color: var(--raster-red);
+}
+.mode-cards-help {
+  margin: clamp(16px, 3vh, 36px) 0 0;
+  font: clamp(13px, 1.1vw, 18px) var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-card,
+  .mode-card.is-nope {
+    transition: none;
+    animation: none;
+  }
+}
+
 /* ─── ¿Quién juega? (calibración de mandos antes de Estela o TRAZO) ─── */
 .lineup {
   position: fixed;

@@ -258,6 +258,20 @@ function render(): void {
   const trazoBtn = $<HTMLButtonElement>('act-trazo');
   trazoBtn.hidden = inMatch || !!t;
   trazoBtn.disabled = connected < 1 || !room.hasScreen;
+  // Modo de TRAZO: todos contra todos necesita al menos dos (con uno, juega juntos contra las sombras).
+  const trazoMode = room.trazoMode ?? 'coop';
+  $('trazo-modes').hidden = inMatch || !!t;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#trazo-modes [data-trazo]')) b.setAttribute('aria-pressed', String(b.dataset.trazo === trazoMode));
+  $('trazo-help').hidden = inMatch || !!t;
+  $('trazo-help').textContent =
+    trazoMode === 'vs'
+      ? connected < 2
+        ? 'Todos contra todos necesita al menos 2: con uno, juega contra las sombras.'
+        : 'Por rondas: gana el primero en ganar 3. Las armas caen del cielo.'
+      : '10 oleadas de sombras, juntos, por tres lugares.';
+  const orugaBtn = $<HTMLButtonElement>('act-oruga');
+  orugaBtn.hidden = inMatch || !!t;
+  orugaBtn.disabled = connected < 1 || !room.hasScreen;
   renderGuests(room);
 
   // Marcador
@@ -356,6 +370,16 @@ $('act-play').addEventListener('click', () => {
 
 $('act-trazo').addEventListener('click', () => {
   if (selected) socket.emit('operator:start', { room: selected, game: 'trazo' });
+});
+
+for (const b of document.querySelectorAll<HTMLButtonElement>('#trazo-modes [data-trazo]')) {
+  b.addEventListener('click', () => {
+    if (selected) socket.emit('operator:trazoMode', { room: selected, mode: b.dataset.trazo === 'vs' ? 'vs' : 'coop' });
+  });
+}
+
+$('act-oruga').addEventListener('click', () => {
+  if (selected) socket.emit('operator:start', { room: selected, game: 'oruga' });
 });
 
 $('tour-create').addEventListener('click', () => {

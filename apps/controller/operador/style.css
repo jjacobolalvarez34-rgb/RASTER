@@ -837,6 +837,10 @@ body.grid-bg {
   background: color-mix(in srgb, var(--raster-red) 22%, transparent);
 }
 
+.trazo-modes {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 /* Montajes, objetos y zonas tapadas (D-029). */
 .calib-montaje {
   display: grid;

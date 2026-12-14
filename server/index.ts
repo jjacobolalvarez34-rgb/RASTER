@@ -621,7 +621,8 @@ io.on('connection', (socket: RasterSocket) => {
     // Con una sola persona en la sala, el panel la pone a jugar contra dos bots.
     const people = room ? [...room.players.values()].filter((p) => p.connected).length : 0;
     if (room && req.game === 'estela') startGame(room, people === 1 ? 2 : 0);
-    if (room && req.game === 'trazo') startTrazoGame(room);
+    // TRAZO con el modo del panel; todos contra todos necesita al menos dos.
+    if (room && req.game === 'trazo') startTrazoGame(room, false, room.trazoMode === 'vs' && people >= 2);
     if (room && req.game === 'oruga') startOrugaGame(room);
   });
   socket.on('operator:pause', (req) => {
@@ -637,6 +638,12 @@ io.on('connection', (socket: RasterSocket) => {
     const room = operatorRoom(req?.room);
     if (!room || !ESTELA_MODES.includes(req.mode)) return;
     room.estelaMode = req.mode;
+    io.to(OPERATORS).emit('operator:state', operatorState());
+  });
+  socket.on('operator:trazoMode', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room || (req.mode !== 'coop' && req.mode !== 'vs')) return;
+    room.trazoMode = req.mode;
     io.to(OPERATORS).emit('operator:state', operatorState());
   });
   socket.on('operator:lobby', (req) => {
@@ -912,6 +919,7 @@ function operatorState(): OperatorState {
       tournament: room.tournament ? tournamentView(room.tournament) : null,
       guest: room.guest?.game.name ?? null,
       estelaMode: room.estelaMode,
+      trazoMode: room.trazoMode,
       trazo: room.trazo
         ? {
             phase: room.trazo.state.phase,

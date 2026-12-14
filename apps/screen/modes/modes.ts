@@ -34,6 +34,7 @@ import type {
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
+import { ModeCards } from './mode-cards.ts';
 import { StoreView } from './store.ts';
 import { Lineup, type LineupDevice } from './lineup.ts';
 
@@ -217,6 +218,8 @@ export class Modes {
   private readonly pause: PauseMenu;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
   private readonly montajePick: PauseMenu;
+  /** "¿Cómo juegan?": el modo del juego en tarjetas grandes (TRAZO: juntos o todos contra todos). */
+  private readonly modePick: ModeCards;
   /** Tienda de juegos (D-032). */
   private readonly store: StoreView;
   /** TRAZO se juega sin los objetos del montaje ("Pared vacía"); "otra partida" repite lo mismo. */
@@ -351,6 +354,12 @@ export class Modes {
       help: 'Cruz o flechas: elegir · A o Enter: jugar · B o Esc: volver',
       testid: 'montaje-pick',
     });
+
+    this.modePick = new ModeCards(
+      document.body,
+      (id) => this.pickMontaje(id),
+      () => undefined,
+    );
 
     const wanted = new URLSearchParams(location.search).get('modo');
     this.go(wanted === 'fiesta' || wanted === 'bar' ? 'fiesta' : wanted === 'consola' ? 'consola' : 'inicio');
@@ -776,6 +785,7 @@ export class Modes {
     const sock = this.opts.socket();
     if (!sock) return;
     if (id.startsWith('modo:')) {
+      this.modePick.close();
       this.trazoVs = id === 'modo:vs';
       sock.emit('screen:start', 'trazo', { empty: this.trazoEmpty, vs: this.trazoVs });
       return;
@@ -793,20 +803,32 @@ export class Modes {
     this.askTrazoMode();
   }
 
-  /** Con dos o más jugadores: "¿Cómo juegan?" (juntos contra las sombras, o todos contra todos). */
+  /**
+   * "¿Cómo juegan?" en tarjetas grandes: juntos contra las sombras, o todos contra todos. Sale
+   * siempre, para que se vea que hay dos modos; con un solo jugador, el segundo queda apagado.
+   */
   private askTrazoMode(): void {
-    if (this.connectedCount() < 2) {
-      this.trazoVs = false;
-      this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
-      return;
-    }
-    this.montajePick.setTitle('¿Cómo juegan?');
-    this.montajePick.open(
+    const solo = this.connectedCount() < 2;
+    this.modePick.open(
+      'TRAZO',
       [
-        { id: 'modo:coop', label: 'Juntos contra las sombras', hint: '10 oleadas, por tres lugares' },
-        { id: 'modo:vs', label: 'Todos contra todos', hint: 'Por rondas: gana el primero en ganar 3' },
+        {
+          id: 'modo:coop',
+          title: 'Juntos contra las sombras',
+          rules: ['10 oleadas de sombras, cada vez más', 'Se pierde si caen todos', 'Pasan por ciudad, bosque y fundición'],
+          players: '1 a 4 jugadores',
+          art: 'coop',
+        },
+        {
+          id: 'modo:vs',
+          title: 'Todos contra todos',
+          rules: ['Rondas: queda uno en pie', 'Gana el primero en ganar 3', 'Las armas caen del cielo'],
+          players: '2 a 4 jugadores',
+          art: 'vs',
+          locked: solo ? 'Hace falta otro jugador' : undefined,
+        },
       ],
-      this.trazoVs ? 1 : 0,
+      this.trazoVs && !solo ? 1 : 0,
     );
   }
 
@@ -1055,6 +1077,14 @@ export class Modes {
       else if (button === 'b' || button === 'select') this.store.close();
       return;
     }
+    if (this.modePick.isOpen) {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.modePick.move(-1);
+      else if (button === 'down' || button === 'right') this.modePick.move(1);
+      else if (button === 'a' || button === 'start') this.modePick.accept();
+      else if (button === 'b' || button === 'select') this.modePick.back();
+      return;
+    }
     if (this.montajePick.isOpen) {
       if (!pressed) return;
       if (button === 'up' || button === 'left') this.montajePick.move(-1);
@@ -1153,6 +1183,15 @@ export class Modes {
       else if (action === 'a') this.store.accept();
       else if (e.code === 'Delete' || e.code === 'KeyY') this.store.removeSelected();
       else if (e.code === 'Escape' || e.code === 'Backspace') this.store.close();
+      return;
+    }
+    if (this.modePick.isOpen) {
+      if (!pressed) return;
+      e.preventDefault();
+      if (action === 'up' || action === 'left') this.modePick.move(-1);
+      else if (action === 'down' || action === 'right') this.modePick.move(1);
+      else if (action === 'a') this.modePick.accept();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.modePick.back();
       return;
     }
     if (this.montajePick.isOpen) {

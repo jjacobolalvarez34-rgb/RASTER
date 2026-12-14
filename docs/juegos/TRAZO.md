@@ -154,7 +154,12 @@ Al cambiar de lugar, lo que estorbaba en el anterior desaparece. Las manchas de 
 
 Pedido del dueño: "Modo VS (jugadores contra jugadores)". Es el modo de la referencia, Stick Fight: rondas cortas, el último en pie gana.
 
-- **Cómo se elige:** con 2 o más jugadores, después de "¿Sobre qué montaje?" sale **"¿Cómo juegan?"**. Las opciones son **Juntos contra las sombras** (viene marcada) o **Todos contra todos**. Con uno solo se va directo al cooperativo. "Otra partida" repite el mismo modo.
+- **Cómo se elige** (2026-12-14, pedido del dueño: "poder elegir bien el modo"):
+  - En la pantalla, después de "¿Sobre qué montaje?" sale siempre **"¿Cómo juegan?"** con dos tarjetas grandes: **Juntos contra las sombras** (viene marcada) y **Todos contra todos**. Cada una lleva su dibujo, sus reglas en tres líneas y cuántos hacen falta (`apps/screen/modes/mode-cards.ts`).
+  - Con uno solo, "Todos contra todos" se ve apagada y dice "Hace falta otro jugador". Elegirla no hace nada: la tarjeta tiembla.
+  - Se maneja con la cruz y A (B vuelve), con flechas y Enter (Esc vuelve) o con el mouse.
+  - **En el panel del operador:** dos botones bajo "Jugar TRAZO" (Juntos contra las sombras, Todos contra todos). El servidor guarda el modo por sala (`operator:trazoMode`). Con un solo celular, el panel avisa que hace falta otro y la partida es contra las sombras.
+  - "Otra partida" repite el mismo modo.
 - **Rondas:**
   - cada jugador tiene **una vida por ronda**;
   - gana la ronda **el último en pie**; si caen todos a la vez (una explosión), es **empate** y nadie suma;

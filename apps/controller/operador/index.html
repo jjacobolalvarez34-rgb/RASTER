@@ -55,6 +55,12 @@
       </div>
       <p class="help" id="mode-help"></p>
       <button type="button" class="btn btn-ghost" id="act-trazo" data-testid="op-trazo">Jugar TRAZO (stickman, pared y caja)</button>
+      <div class="estela-modes trazo-modes" id="trazo-modes" role="group" aria-label="Modo de TRAZO">
+        <button type="button" class="btn btn-ghost" data-trazo="coop" aria-pressed="true">Juntos contra las sombras</button>
+        <button type="button" class="btn btn-ghost" data-trazo="vs" aria-pressed="false" data-testid="op-trazo-vs">Todos contra todos</button>
+      </div>
+      <p class="help" id="trazo-help"></p>
+      <button type="button" class="btn btn-ghost" id="act-oruga" data-testid="op-oruga">Jugar ORUGA (tanques en la pared)</button>
       <button type="button" class="btn btn-pause" id="act-pause" hidden>Pausar</button>
       <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>
     </section>

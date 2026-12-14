@@ -3942,3 +3942,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** `PUBLICIDAD.md` (del 5 de diciembre) quedó viejo en lo de "qué existe". `RASTER-HOY.md` lo dice y manda sobre eso.
 **Pendiente del usuario:** leer `docs/producto/RASTER-HOY.md` y decir si le falta algo para grabar.
 **Qué sigue:** el plan de la noche: menú de modos de TRAZO, online por VPN, ORUGA (personalización), identidad e intro de los juegos, y el resto.
+
+## 2026-12-14 — Noche, paso 2b: TRAZO, elegir bien el modo (pantalla y panel)
+**Etapa:** pedidos del dueño para la noche (plan en PENDIENTES)
+**Qué se hizo:**
+- **"¿Cómo juegan?" en tarjetas grandes** (`apps/screen/modes/mode-cards.ts`, estilos en `style.css`):
+  - dos tarjetas, Juntos contra las sombras y Todos contra todos, cada una con un dibujo de monitos de trazo, tres reglas y cuántos hacen falta;
+  - sale siempre, aunque juegue uno solo. Así se ve que hay dos modos: con uno solo, Todos contra todos queda apagada, dice "Hace falta otro jugador" y tiembla si se elige;
+  - se maneja con la cruz y A, con las flechas y Enter, o con el mouse. B o Esc vuelve.
+- **Panel del operador:**
+  - botones del modo de TRAZO bajo "Jugar TRAZO", con la ayuda de cada modo;
+  - el botón **"Jugar ORUGA"**, que no estaba en el panel.
+  - El servidor guarda el modo por sala (`operator:trazoMode`, `room.trazoMode`). Todos contra todos necesita 2 o más; con uno, la partida es contra las sombras.
+- Documentado en `docs/juegos/TRAZO.md` y en "Lo nuevo" de `docs/producto/RASTER-HOY.md`.
+**Qué se probó y cómo salió:**
+- `pnpm lint` en verde.
+- e2e de TRAZO, 3 de 3, actualizadas:
+  - solo: la tarjeta apagada no deja elegir;
+  - con dos: se elige Todos contra todos con las flechas;
+  - panel: el botón de VS queda marcado y avisa que falta otro.
+- Capturas a 1366×768 y 1920×1080: se lee bien y cabe.
+**Problemas o cosas raras:** en el modo consola, el celular no maneja los menús de la pantalla. Anotado en PENDIENTES.
+**Pendiente del usuario:** elegir el modo con el mando en el proyector y decir si se entiende de lejos.
+**Qué sigue:** el online por VPN (la "misión").
