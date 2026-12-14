@@ -16,7 +16,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [hecho 2026-12-14] (7:00) **Objetos 3D: el numerito dentro del círculo de cada vértice tiene que moverse con su vértice** (hoy se queda atrás al arrastrar). Y revisar que editar las figuras 3D sea fácil: **el dueño lo va a usar "ahorita"**.
 - [hecho 2026-12-14] (7:00) **PULSO: al empezar la partida no puede haber obstáculos** cerca: al dueño le apareció uno en la cara apenas empezó y el juego se trabó ahí. Va en la rama `raster` de ballmusic; después, PULSO 1.1.1 en `dist/tienda/` (subirlo es del dueño).
 - [hecho 2026-12-14: Etapa 10, `docs/PERFIL.md`, D-067; era `calibra-proyecto`] (7:10) **Fases (ROADMAP): personalización de perfil**, al estilo de Discord (avatar, marco, color, banner, insignias…). Referente: el motor de personalización de **Prodigia** (`D:\Repositorios\Prodigia`, el dueño dijo "la carpeta de cálbra proyecto"; confirmar cuál es si no se encuentra). Primero va como fase en el ROADMAP; leer ese motor antes de diseñar.
-- [Claude] (2026-12-14, 7:10) **Estructura para el multijugador online**, aunque todavía no se pueda usar (dejar armadas las piezas y la decisión).
+- [hecho 2026-12-14: `docs/ONLINE.md`, `packages/shared/netplay.ts`, D-068; apagado] (7:10) **Estructura para el multijugador online**, aunque todavía no se pueda usar (dejar armadas las piezas y la decisión).
 - [Claude] (2026-12-14, 7:10) **TRAZO (los stickmen), versión grande:**
   - Quitar todas las armas menos la **espada** y el **arco**.
   - Sumar **pistolas** y **bazucas**, y muchas armas más, con buenas animaciones.

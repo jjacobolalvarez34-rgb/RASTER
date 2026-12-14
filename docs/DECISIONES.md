@@ -495,3 +495,20 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Sin cuenta, la tarjeta se guarda en el celular. Con cuenta, en `profiles`. Las insignias solo las da el servidor.
 - Por ahora no hay monedas, rarezas con precio ni tienda de cosméticos.
 **Por qué:** la pared es de todos. Si cada quien pudiera poner colores o imágenes libres, se rompería la marca y la regla de calma (D-054). Con piezas hechas por RASTER se puede personalizar sin ese riesgo. Validar en el servidor sigue "el servidor manda". La tarjeta viaja una sola vez, al unirse, y pesa unos 100 bytes, así que no toca la latencia. La economía de Prodigia necesita un producto con mucha gente jugando todos los días, y eso no es RASTER hoy.
+
+## D-068 — Multijugador en línea: anfitrión que manda, relé que solo pasa mensajes, piezas apagadas
+**Fecha:** 2026-12-14
+**Decisión:** pedido del dueño: "la estructura para el multijugador online, aunque todavía no se pueda usar". Se diseña en `docs/ONLINE.md` y se dejan apagadas las piezas que no dependen de la red, en `packages/shared/netplay.ts`, con pruebas:
+- **Topología:** el servidor de RASTER de un lugar es el **anfitrión** y corre la partida (D-002). El otro lugar, o un celular con datos móviles, se conecta a través de un **relé**: el mismo servidor de RASTER publicado en la nube con `RASTER_ROLE=relay`. El relé solo pasa mensajes.
+- **Qué viaja:** hacia el anfitrión, solo intenciones; de vuelta, fotos de la partida. Todo mensaje pasa por `readEnvelope` antes de usarse.
+- **Supabase** solo guarda la sala publicada (D-018).
+- **Para unirse:** un código de 6 letras que se leen de lejos.
+- **Encendido:** solo con `RASTER_NETPLAY=1`, un relé y el plan Pro.
+**Por qué:** un anfitrión que manda mantiene la regla de siempre y deja la red local intacta. El relé evita pelear con el NAT de cada lugar, que es lo que más falla con WebRTC entre bares. Además es el mismo programa, así que no suma ninguna dependencia.
+**Alternativas que se descartaron:**
+- WebRTC directo entre lugares: necesita servidores STUN/TURN y falla detrás de routers de bar.
+- Supabase Realtime para la partida: suma saltos y ya se descartó en D-018.
+- Lockstep, donde los dos simulan: cualquier diferencia de cálculo separa las partidas, y obliga a esperar al más lento.
+**Falta (necesita el sí del dueño):**
+- publicar el relé en la nube;
+- aplicar la tabla `online_rooms`.

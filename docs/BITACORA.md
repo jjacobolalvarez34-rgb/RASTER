@@ -3167,3 +3167,36 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:**
   - instalar `dist/desktop/RASTER-0.5.1-prueba-instalador.exe` y probar la comunidad: publicar un arte, aprobarlo en "Por revisar" y traerlo desde Explorar (pasos en PENDIENTES);
   - leer `docs/PERFIL.md` y decir si la tarjeta es lo que imaginaba.
+
+## 2026-12-14 — Estructura del multijugador en línea (apagada)
+**Etapa:** pedido al vuelo del dueño: "la estructura para el multijugador online, aunque todavía no se pueda usar".
+**Qué se hizo:**
+- **Diseño** en `docs/ONLINE.md` y D-068:
+  - un anfitrión que corre la partida;
+  - un relé en la nube, que es el mismo servidor de RASTER y solo pasa mensajes;
+  - un código de enlace de 6 letras;
+  - solo intenciones hacia el anfitrión y fotos de vuelta;
+  - Supabase solo para la sala publicada;
+  - predicción en el lugar invitado;
+  - la lista de lo que falta para encenderlo.
+- **Código apagado** en `packages/shared/netplay.ts`:
+  - sobre numerado (`NetEnvelope`, `NetSender`);
+  - `readEnvelope`, que descarta lo que no cuadra;
+  - código del enlace (`makeLinkCode`, `readLinkCode`) e ids de jugadores remotos;
+  - `estimateClock`, con la muestra de menor ida y vuelta;
+  - `JitterBuffer`, que no se traba si se pierde un mensaje;
+  - el interruptor `netplayEnabled`, que pide `RASTER_NETPLAY=1`, un relé y el plan Pro.
+- Nota en ARQUITECTURA. Pedido marcado en PENDIENTES.
+**Qué se probó y cómo salió:**
+- `netplay.test.ts`: 7 pruebas en verde.
+- `pnpm test`: 459 en verde.
+- `pnpm lint`: limpio.
+**Problemas o cosas raras:**
+- En el latido de las 11:16, `salud-pc` dio ALERTA de procesador al 100 %. Ni Chrome ni Node estaban corriendo: la carga era de Windows (Explorer, el Administrador de tareas y el servicio de Xbox), así que seguramente el dueño estaba usando el PC. Solo se hizo trabajo liviano. En la siguiente lectura el procesador estaba en 23 %.
+**Decisiones tomadas:**
+- D-068.
+**Qué sigue:**
+- El siguiente pedido es la versión grande de TRAZO: armas, balas y explosiones, pose de frente, salto, NPC, modo VS y obstáculos. Antes de programar, leer y actualizar `docs/juegos/TRAZO.md`.
+- **Pendiente del usuario:**
+  - leer `docs/ONLINE.md`;
+  - cuando quiera encenderlo, dar el sí para publicar el relé en la nube y para la tabla `online_rooms`.

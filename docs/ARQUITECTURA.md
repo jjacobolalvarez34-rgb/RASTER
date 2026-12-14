@@ -55,6 +55,8 @@ Monorepo con **pnpm workspaces**. TypeScript estricto en todo.
 
 Todos los mensajes están tipados en `packages/shared/protocol.ts`. Si se agrega un mensaje, se agrega ahí primero.
 
+El enlace entre dos lugares (multijugador en línea, D-068, apagado) tiene sus propios mensajes en `packages/shared/netplay.ts`: sobre numerado, revisión de lo que llega, código del enlace, relojes y búfer de llegada. El diseño completo está en `docs/ONLINE.md`.
+
 ### Puertos y direcciones (`packages/shared/config.ts`)
 
 | Qué | Puerto | Notas |
