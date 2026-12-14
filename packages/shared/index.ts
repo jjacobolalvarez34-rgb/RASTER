@@ -5,6 +5,7 @@ export * from './protocol.ts';
 export * from './geometry/homography.ts';
 export * from './online.ts';
 export * from './geometry/mesh.ts';
+export * from './layers.ts';
 export * from './spacemap.ts';
 export * from './visual.ts';
 export * from './projector3d.ts';

@@ -13,16 +13,24 @@ import { join } from 'node:path';
 import {
   isValidMesh,
   isValidQuad,
+  LAYER_CONTENTS,
+  LAYER_SHAPES,
+  MAX_CUTS,
+  MAX_OUTLINE_POINTS,
   isValidScale,
   MAX_SOLIDS,
   OBJECT_CLASSES,
   OBJECT_ROLES,
   spaceMapFromLayout,
+  type CalibrationCut,
   type CalibrationFace,
   type CalibrationLayout,
   type CalibrationObject,
   type CalibrationSolid,
   type CalibrationState,
+  type LayerContent,
+  type LayerSel,
+  type LayerShape,
   type MontajeAction,
   type NormPoint,
   type NormQuad,
@@ -76,13 +84,38 @@ export function isValidMasks(value: unknown): value is NormPoint[][] {
 
 export const MAX_FACES = 6;
 
-/** ¿Son caras válidas? Hasta 6, cada una con nombre corto y 4 esquinas válidas. */
+/** Contorno de una forma libre: de 3 a 32 puntos dentro de su caja (con un margen). */
+function isValidOutline(value: unknown): value is NormPoint[] {
+  return Array.isArray(value) && value.length >= 3 && value.length <= MAX_OUTLINE_POINTS && value.every(okPoint);
+}
+
+/** Forma (y contorno, si es libre) de una capa o un recorte (D-053). */
+function isValidShape(forma: unknown, contorno: unknown, optional: boolean): boolean {
+  if (forma === undefined) return optional && contorno === undefined;
+  if (!LAYER_SHAPES.includes(forma as LayerShape)) return false;
+  if (forma === 'libre') return isValidOutline(contorno);
+  return contorno === undefined;
+}
+
+/** ¿Son caras válidas? Hasta 6, cada una con nombre corto y 4 esquinas válidas (y forma y contenido, D-053). */
 export function isValidFaces(value: unknown): value is CalibrationFace[] {
   if (!Array.isArray(value) || value.length > MAX_FACES) return false;
   return value.every((f) => {
-    const { name, corners, orientacion } = (f ?? {}) as { name: unknown; corners: unknown; orientacion?: unknown };
+    const { name, corners, orientacion, forma, contorno, contenido, arte } = (f ?? {}) as Record<string, unknown>;
     if (orientacion !== undefined && orientacion !== 'vertical' && orientacion !== 'horizontal') return false;
+    if (!isValidShape(forma, contorno, true)) return false;
+    if (contenido !== undefined && !LAYER_CONTENTS.includes(contenido as LayerContent)) return false;
+    if (arte !== undefined && (contenido !== 'arte' || typeof arte !== 'string' || !SAFE_ID.test(arte))) return false;
     return typeof name === 'string' && name.trim().length > 0 && name.length <= 24 && isValidCorners(corners);
+  });
+}
+
+/** ¿Son recortes válidos? Hasta 16, con forma de la biblioteca y 4 esquinas válidas. */
+export function isValidCuts(value: unknown): value is CalibrationCut[] {
+  if (!Array.isArray(value) || value.length > MAX_CUTS) return false;
+  return value.every((c) => {
+    const { forma, corners, contorno } = (c ?? {}) as Record<string, unknown>;
+    return isValidShape(forma, contorno, false) && isValidCorners(corners);
   });
 }
 
@@ -126,7 +159,7 @@ interface Montaje extends CalibrationLayout {
   name: string;
 }
 
-const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null, escala: null, solids: [] });
+const emptyMontaje = (id: string, name: string): Montaje => ({ id, name, corners: null, faces: [], masks: [], objects: [], mesh: null, escala: null, solids: [], cuts: [] });
 const cleanName = (name: unknown, fallback: string) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 32) : fallback);
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 const roundPts = <T extends NormPoint[]>(pts: T): T => pts.map(({ x, y }) => ({ x: round(x), y: round(y) })) as T;
@@ -141,7 +174,47 @@ const copyObject = (o: CalibrationObject): CalibrationObject => ({
 });
 const copySolid = (o: CalibrationSolid): CalibrationSolid => ({ name: o.name.trim(), w: o.w, h: o.h, d: o.d, P: [...o.P] });
 const copyScale = (e: SpaceScale): SpaceScale => ({ anchoCm: e.anchoCm, altoCm: e.altoCm, fuente: e.fuente });
-const copyFace = (f: CalibrationFace): CalibrationFace => ({ name: f.name.trim(), corners: roundPts(f.corners), ...(f.orientacion ? { orientacion: f.orientacion } : {}) });
+const copyFace = (f: CalibrationFace): CalibrationFace => ({
+  name: f.name.trim(),
+  corners: roundPts(f.corners),
+  ...(f.orientacion ? { orientacion: f.orientacion } : {}),
+  ...(f.forma && f.forma !== 'rect' ? { forma: f.forma } : {}),
+  ...(f.forma === 'libre' && f.contorno ? { contorno: roundPts(f.contorno) } : {}),
+  ...(f.contenido && f.contenido !== 'auto' ? { contenido: f.contenido } : {}),
+  ...(f.contenido === 'arte' && f.arte ? { arte: f.arte } : {}),
+});
+const copyCut = (c: CalibrationCut): CalibrationCut => ({
+  forma: c.forma,
+  corners: roundPts(c.corners),
+  ...(c.forma === 'libre' && c.contorno ? { contorno: roundPts(c.contorno) } : {}),
+});
+
+/**
+ * Lee un montaje entero (lo que manda el editor o el celular) y lo deja limpio, o null si algo no
+ * es válido. Lo que no viene (malla, medidas, objetos 3D, recortes) queda `undefined`: "como estaba".
+ */
+export function cleanLayout(layout: unknown): CalibrationLayout | null {
+  const l = (layout ?? {}) as Record<string, unknown>;
+  const cornersOk = l.corners === null || isValidCorners(l.corners);
+  // La malla es opcional: si no viene, queda como estaba (clientes viejos no la mandan).
+  const meshOk = l.mesh === undefined || l.mesh === null || isValidMesh(l.mesh);
+  // Las medidas también son opcionales (clientes viejos no las mandan).
+  const scaleOk = l.escala === undefined || l.escala === null || isValidScale(l.escala);
+  // Los objetos 3D también (Etapa 7), y los recortes con forma (D-053).
+  const solidsOk = l.solids === undefined || isValidSolids(l.solids);
+  const cutsOk = l.cuts === undefined || isValidCuts(l.cuts);
+  if (!cornersOk || !meshOk || !scaleOk || !solidsOk || !cutsOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return null;
+  return {
+    corners: l.corners ? roundPts(l.corners as NormQuad) : null,
+    faces: l.faces.map(copyFace),
+    masks: l.masks.map((p) => roundPts(p)),
+    objects: l.objects.map(copyObject),
+    mesh: l.mesh === undefined ? undefined : l.mesh ? roundPts(l.mesh as NormPoint[]) : null,
+    escala: l.escala === undefined ? undefined : l.escala ? copyScale(l.escala as SpaceScale) : null,
+    solids: l.solids === undefined ? undefined : (l.solids as CalibrationSolid[]).map(copySolid),
+    cuts: l.cuts === undefined ? undefined : (l.cuts as CalibrationCut[]).map(copyCut),
+  };
+}
 
 export class CalibrationStore {
   private montajes: Montaje[] = [emptyMontaje('m1', 'Montaje 1')];
@@ -151,6 +224,11 @@ export class CalibrationStore {
   private pattern = false;
   private scan = false;
   private editing = false;
+  /** Mapping desde el celular (D-053): guías en la pared y la capa elegida. No se guardan. */
+  private mapping = false;
+  private mapSel: LayerSel | null = null;
+  /** Forma de la ventana de la pantalla (ancho / alto). */
+  private aspecto = 16 / 9;
 
   /** `dir`: carpeta de lugares (null = solo en memoria, para pruebas). */
   constructor(
@@ -179,6 +257,7 @@ export class CalibrationStore {
     if (isValidMesh(raw.mesh)) m.mesh = raw.mesh;
     if (isValidScale(raw.escala)) m.escala = raw.escala;
     if (isValidSolids(raw.solids)) m.solids = raw.solids;
+    if (isValidCuts(raw.cuts)) m.cuts = raw.cuts;
     return m;
   }
 
@@ -230,6 +309,10 @@ export class CalibrationStore {
       mesh: m.mesh ?? null,
       escala: m.escala ?? null,
       solids: m.solids ?? [],
+      cuts: m.cuts ?? [],
+      aspecto: this.aspecto,
+      mapping: this.mapping,
+      mapSel: this.mapSel,
       montaje: m.id,
       montajes: this.montajes.map(({ id, name }) => ({ id, name })),
     });
@@ -278,24 +361,39 @@ export class CalibrationStore {
 
   /** Reemplaza todo el montaje activo de una vez. Si algo no es válido, no cambia nada. */
   setLayout(layout: unknown): boolean {
-    const l = (layout ?? {}) as Record<string, unknown>;
-    const cornersOk = l.corners === null || isValidCorners(l.corners);
-    // La malla es opcional: si no viene, queda como estaba (clientes viejos no la mandan).
-    const meshOk = l.mesh === undefined || l.mesh === null || isValidMesh(l.mesh);
-    // Las medidas también son opcionales (clientes viejos no las mandan).
-    const scaleOk = l.escala === undefined || l.escala === null || isValidScale(l.escala);
-    // Los objetos 3D también (Etapa 7).
-    const solidsOk = l.solids === undefined || isValidSolids(l.solids);
-    if (!cornersOk || !meshOk || !scaleOk || !solidsOk || !isValidFaces(l.faces) || !isValidMasks(l.masks) || !isValidObjects(l.objects)) return false;
+    const l = cleanLayout(layout);
+    if (!l) return false;
     const m = this.cur;
-    m.corners = l.corners ? roundPts(l.corners as NormQuad) : null;
-    m.faces = l.faces.map(copyFace);
-    m.masks = l.masks.map((p) => roundPts(p));
-    m.objects = l.objects.map(copyObject);
-    if (l.mesh !== undefined) m.mesh = l.mesh ? roundPts(l.mesh as NormPoint[]) : null;
-    if (l.escala !== undefined) m.escala = l.escala ? copyScale(l.escala as SpaceScale) : null;
-    if (l.solids !== undefined) m.solids = (l.solids as CalibrationSolid[]).map(copySolid);
+    m.corners = l.corners;
+    m.faces = l.faces;
+    m.masks = l.masks;
+    m.objects = l.objects;
+    if (l.mesh !== undefined) m.mesh = l.mesh;
+    if (l.escala !== undefined) m.escala = l.escala;
+    if (l.solids !== undefined) m.solids = l.solids;
+    if (l.cuts !== undefined) m.cuts = l.cuts;
     this.save();
+    return true;
+  }
+
+  /** Mapping desde el celular: prender las guías (y cuál capa está elegida). */
+  setMapping(on: boolean, sel: unknown): boolean {
+    if (typeof on !== 'boolean') return false;
+    const s = (sel ?? null) as LayerSel | null;
+    const okSel = s === null || ((s.kind === 'pared' || s.kind === 'capa' || s.kind === 'recorte') && Number.isInteger(s.index) && s.index >= 0 && s.index < 64);
+    if (!okSel) return false;
+    this.mapping = on;
+    this.mapSel = on && s ? { kind: s.kind, index: s.index } : null;
+    return true;
+  }
+
+  /** La pantalla avisó la forma de su ventana. Devuelve true si cambió. */
+  setViewport(size: unknown): boolean {
+    const { w, h } = (size ?? {}) as { w: unknown; h: unknown };
+    if (typeof w !== 'number' || typeof h !== 'number' || !(w > 0) || !(h > 0)) return false;
+    const a = Math.min(4, Math.max(0.25, w / h));
+    if (Math.abs(a - this.aspecto) < 0.005) return false;
+    this.aspecto = Math.round(a * 1000) / 1000;
     return true;
   }
 

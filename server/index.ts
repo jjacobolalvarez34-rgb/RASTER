@@ -42,7 +42,7 @@ import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
 import { NightBoard } from './night/night.ts';
-import { CalibrationStore } from './calibration/store.ts';
+import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { loadGuests } from './guests/catalog.ts';
 import { GameStore } from './store/store.ts';
@@ -279,6 +279,8 @@ const calibration = new CalibrationStore(
   join(DATA_DIR, 'lugares'),
   process.env.RASTER_VENUE ?? 'principal',
 );
+/** El panel que está mapeando desde el celular (D-053), para apagar las guías si se desconecta. */
+let mappingBy: string | null = null;
 function sendCalibration(): void {
   const state = calibration.get();
   io.to(SCREENS).emit('calibration:state', state);
@@ -573,6 +575,24 @@ io.on('connection', (socket: RasterSocket) => {
   socket.on('calibration:layout', (layout) => {
     if (canCalibrate() && calibration.setLayout(layout)) sendCalibration();
   });
+  // Mapping desde el celular (D-053): lo que se arrastra va a las pantallas sin guardarse.
+  socket.on('calibration:preview', (layout) => {
+    if (!canCalibrate()) return;
+    if (layout === null) {
+      io.to(SCREENS).emit('calibration:preview', null);
+      return;
+    }
+    const clean = cleanLayout(layout);
+    if (clean) io.to(SCREENS).emit('calibration:preview', clean);
+  });
+  socket.on('calibration:mapping', (req) => {
+    if (!canCalibrate() || !calibration.setMapping(req?.on, req?.sel)) return;
+    mappingBy = req.on ? socket.id : null;
+    sendCalibration();
+  });
+  socket.on('calibration:viewport', (size) => {
+    if (socket.data.role === 'screen' && calibration.setViewport(size)) sendCalibration();
+  });
   socket.on('calibration:montaje', (req) => {
     if (canCalibrate() && calibration.montaje(req)) sendCalibration();
   });
@@ -637,7 +657,16 @@ io.on('connection', (socket: RasterSocket) => {
     if (typeof ack === 'function') ack();
   });
 
-  socket.on('disconnect', () => leaveCurrentRole(socket));
+  socket.on('disconnect', () => {
+    // Si se va el celular que estaba mapeando, la pared deja de mostrar las guías.
+    if (mappingBy === socket.id) {
+      mappingBy = null;
+      calibration.setMapping(false, null);
+      io.to(SCREENS).emit('calibration:preview', null);
+      sendCalibration();
+    }
+    leaveCurrentRole(socket);
+  });
 });
 
 function startGame(room: Room, bots = 0): void {

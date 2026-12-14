@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { flatMesh, isFlatMesh, type CalibrationObject, type NormQuad } from '@raster/shared';
-import { CalibrationStore, isValidCorners, isValidFaces, isValidMasks, isValidObjects, isValidSolids, venueSlug } from './store.ts';
+import { CalibrationStore, cleanLayout, isValidCorners, isValidCuts, isValidFaces, isValidMasks, isValidObjects, isValidSolids, venueSlug } from './store.ts';
 
 const tilted: NormQuad = [
   { x: 0.08, y: 0.05 },
@@ -42,6 +42,10 @@ describe('calibración del lugar', () => {
       mesh: null,
       escala: null,
       solids: [],
+      cuts: [],
+      aspecto: 16 / 9,
+      mapping: false,
+      mapSel: null,
       montaje: 'm1',
       montajes: [{ id: 'm1', name: 'Montaje 1' }],
     });
@@ -290,5 +294,72 @@ describe('objetos 3D en el montaje (Etapa 7, D-048)', () => {
     expect(s.setLayout({ ...base, solids: [{ ...caja, d: -1 }] })).toBe(false);
     s.reset();
     expect(s.get().solids).toEqual([]);
+  });
+});
+
+describe('mapping desde el celular (D-053)', () => {
+  const base = { corners: tilted, faces: [], masks: [], objects: [] };
+  const q: NormQuad = [
+    { x: 0.3, y: 0.3 },
+    { x: 0.5, y: 0.3 },
+    { x: 0.5, y: 0.6 },
+    { x: 0.3, y: 0.6 },
+  ];
+
+  it('las capas guardan su forma y su contenido; lo de siempre no se escribe', () => {
+    const s = new CalibrationStore(null);
+    const faces = [
+      { name: 'Globo', corners: q, forma: 'circulo', contenido: 'visuales' },
+      { name: 'Logo', corners: q, forma: 'libre', contorno: [{ x: 0, y: 0 }, { x: 1, y: 0.2 }, { x: 0.5, y: 1 }], contenido: 'arte', arte: 'a1' },
+      { name: 'Caja', corners: q, forma: 'rect', contenido: 'auto' },
+    ];
+    expect(s.setLayout({ ...base, faces })).toBe(true);
+    const got = s.get().faces;
+    expect(got[0]).toEqual({ name: 'Globo', corners: q, forma: 'circulo', contenido: 'visuales' });
+    expect(got[1]!.contorno!.length).toBe(3);
+    expect(got[1]!.arte).toBe('a1');
+    expect(got[2]).toEqual({ name: 'Caja', corners: q });
+  });
+
+  it('rechaza formas raras, libre sin contorno o un arte sin contenido de arte', () => {
+    const s = new CalibrationStore(null);
+    expect(s.setLayout({ ...base, faces: [{ name: 'X', corners: q, forma: 'estrella' }] })).toBe(false);
+    expect(s.setLayout({ ...base, faces: [{ name: 'X', corners: q, forma: 'libre' }] })).toBe(false);
+    expect(s.setLayout({ ...base, faces: [{ name: 'X', corners: q, arte: 'a1' }] })).toBe(false);
+    expect(s.setLayout({ ...base, faces: [{ name: 'X', corners: q, contenido: 'fuego' }] })).toBe(false);
+    expect(s.get().corners).toBeNull();
+  });
+
+  it('los recortes con forma se guardan con el montaje y sobreviven a reinicios', () => {
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const s = new CalibrationStore(dir);
+    const cuts = [{ forma: 'rombo', corners: q }];
+    expect(isValidCuts(cuts)).toBe(true);
+    expect(isValidCuts([{ forma: 'rombo', corners: q.slice(0, 3) }])).toBe(false);
+    expect(s.setLayout({ ...base, cuts })).toBe(true);
+    expect(new CalibrationStore(dir).get().cuts).toEqual(cuts);
+    // Sin `cuts` (cliente viejo): quedan como estaban.
+    expect(s.setLayout(base)).toBe(true);
+    expect(s.get().cuts).toEqual(cuts);
+  });
+
+  it('la vista previa se limpia igual que lo que se guarda, sin guardar nada', () => {
+    const s = new CalibrationStore(null);
+    expect(cleanLayout({ ...base, faces: [{ name: 'X', corners: q, forma: 'triangulo' }] })?.faces[0]?.forma).toBe('triangulo');
+    expect(cleanLayout({ ...base, corners: [tilted[0], tilted[2], tilted[1], tilted[3]] })).toBeNull();
+    expect(s.get().corners).toBeNull();
+  });
+
+  it('guías y capa elegida; la forma de la ventana de la pantalla', () => {
+    const s = new CalibrationStore(null);
+    expect(s.setMapping(true, { kind: 'capa', index: 1 })).toBe(true);
+    expect(s.get()).toMatchObject({ mapping: true, mapSel: { kind: 'capa', index: 1 } });
+    expect(s.setMapping(true, { kind: 'otra', index: 0 })).toBe(false);
+    s.setMapping(false, { kind: 'capa', index: 1 });
+    expect(s.get()).toMatchObject({ mapping: false, mapSel: null });
+    expect(s.setViewport({ w: 1024, h: 768 })).toBe(true);
+    expect(s.get().aspecto).toBeCloseTo(4 / 3, 3);
+    expect(s.setViewport({ w: 1024, h: 768 })).toBe(false);
+    expect(s.setViewport({ w: 0, h: 768 })).toBe(false);
   });
 });

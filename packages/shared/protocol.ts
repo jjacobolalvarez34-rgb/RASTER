@@ -142,6 +142,15 @@ export interface ClientToServerEvents {
   'calibration:objects': (objects: CalibrationObject[]) => void;
   /** Reemplaza todo el montaje de una vez (deshacer, rehacer, salir sin guardar). */
   'calibration:layout': (layout: CalibrationLayout) => void;
+  /**
+   * Mapping desde el celular (D-053): lo que va quedando mientras se arrastra. El servidor lo pasa
+   * a las pantallas sin guardarlo (se guarda al soltar, con calibration:layout). null = volver a lo guardado.
+   */
+  'calibration:preview': (layout: CalibrationLayout | null) => void;
+  /** Mapping desde el celular: prender o apagar las guías en la pared y cuál capa está elegida. */
+  'calibration:mapping': (req: { on: boolean; sel?: LayerSel | null }) => void;
+  /** La pantalla avisa la forma de su ventana (para que el lienzo del celular calce). */
+  'calibration:viewport': (size: { w: number; h: number }) => void;
   /** Elegir, crear, renombrar o borrar un montaje. */
   'calibration:montaje': (req: MontajeAction) => void;
   /** Borra la tabla de la noche. */
@@ -183,6 +192,8 @@ export interface ServerToClientEvents {
   'player:kicked': () => void;
   /** Calibración del lugar, a las pantallas y al panel (al conectarse y cada vez que cambia). */
   'calibration:state': (state: CalibrationState) => void;
+  /** Mapping desde el celular: lo que se está arrastrando (sin guardar), a las pantallas. */
+  'calibration:preview': (layout: CalibrationLayout | null) => void;
   /** RASTER VISUAL, a las pantallas y al panel (al conectarse y cada vez que cambia). */
   'visual:state': (state: VisualState) => void;
   /** Imágenes y artes del Estudio (a la pantalla y al panel). */
@@ -418,6 +429,14 @@ export interface CalibrationState {
   escala: SpaceScale | null;
   /** Objetos 3D medidos (Etapa 7, D-048): caja en cm y matriz del proyector, para sombras y relieve. */
   solids?: CalibrationSolid[];
+  /** Recortes con forma (D-053): tapan luz como las máscaras, pero se mueven por sus 4 esquinas. */
+  cuts?: CalibrationCut[];
+  /** Forma de la ventana de la pantalla (ancho / alto), para que el lienzo del celular calce. Pasajero. */
+  aspecto?: number;
+  /** Se está mapeando desde el celular: la pared muestra bordes, puntos y cuadrícula. Pasajero. */
+  mapping?: boolean;
+  /** La capa elegida en el celular (se resalta en la pared). Pasajero. */
+  mapSel?: LayerSel | null;
   /** Montaje activo (D-029): cada lugar puede guardar varios (pared del fondo, tarima del viernes…). */
   montaje: string;
   /** Todos los montajes del lugar, en orden. */
@@ -464,6 +483,8 @@ export interface CalibrationLayout {
   escala?: SpaceScale | null;
   /** Objetos 3D medidos (Etapa 7). Ausente = quedan como estaban. */
   solids?: CalibrationSolid[];
+  /** Recortes con forma (D-053). Ausente = quedan como estaban. */
+  cuts?: CalibrationCut[];
 }
 
 /**
@@ -486,12 +507,42 @@ export type MontajeAction =
   | { action: 'rename'; id: string; name: string }
   | { action: 'delete'; id: string };
 
-/** Una cara de un volumen (frente o costado de una caja, una barra…). */
+/** Formas de la biblioteca del mapping (D-053). */
+export type LayerShape = 'rect' | 'circulo' | 'triangulo' | 'rombo' | 'libre';
+/**
+ * Qué muestra una capa (D-053). 'auto' es lo de siempre: negro, la luz que gira con RASTER VISUAL
+ * prendido y el dibujo de los juegos de volumen (TRAZO).
+ */
+export type LayerContent = 'auto' | 'negro' | 'visuales' | 'arte';
+
+/** Una cara de un volumen (frente o costado de una caja, una barra…): una capa del mapping. */
 export interface CalibrationFace {
   name: string;
   corners: NormQuad;
   /** Pared o mesa (mapa del espacio, D-033). Sin esto se adivina por el nombre. */
   orientacion?: Orientation;
+  /** Forma dentro de sus 4 esquinas (D-053). Sin esto, rectángulo. */
+  forma?: LayerShape;
+  /** Solo forma 'libre': el contorno dentro de la cara (0–1, antes de deformar), de 3 a 32 puntos. */
+  contorno?: NormPoint[];
+  /** Qué muestra (D-053). Sin esto, 'auto'. */
+  contenido?: LayerContent;
+  /** Si muestra un arte: el id del arte del Estudio. */
+  arte?: string;
+}
+
+/** Qué está elegido en el editor del celular: la pared, una capa (cara) o un recorte. */
+export interface LayerSel {
+  kind: 'pared' | 'capa' | 'recorte';
+  index: number;
+}
+
+/** Un recorte con forma (D-053): deja en negro lo que cubre. */
+export interface CalibrationCut {
+  forma: LayerShape;
+  corners: NormQuad;
+  /** Solo forma 'libre': el contorno dentro de sus esquinas (0–1), de 3 a 32 puntos. */
+  contorno?: NormPoint[];
 }
 
 // ─── Tienda de juegos (D-032) ───────────────────────────────────────────────
