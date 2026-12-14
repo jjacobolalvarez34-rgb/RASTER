@@ -2,15 +2,24 @@
 //
 // Un campo de 160×90 celdas (cada una de 12 px en el escenario de 1920×1080) con un
 // patrón de ondas lentas, tramado ordenado (Bayer 4×4) en los colores de la marca, y un
-// haz que barre de arriba abajo dejando estela de fósforo. Se dibuja a 30 cuadros por
+// haz que barre de arriba abajo dejando estela de fósforo. Se dibuja a 20 cuadros por
 // segundo en un lienzo diminuto que el navegador agranda sin suavizar: cuesta ~1 ms.
 // En partida o con los efectos apagados no se dibuja nada.
+//
+// Calma (D-054): el muro es fondo, no protagonista. Va tenue (celdas a media luz), lento
+// (ondas a la mitad de velocidad, un barrido cada 16 s) y sin picos de brillo, para que un
+// bar lo tenga prendido horas sin cansar la vista.
 
 const W = 160;
 const H = 90;
 const CELL = 12;
-const SCAN_MS = 6500;
-const FRAME_MS = 33;
+const SCAN_MS = 16000;
+const FRAME_MS = 50;
+/** Velocidad de las ondas (1 = la de antes de D-054). */
+const SPEED = 0.5;
+/** Luz de las celdas prendidas y a media luz (0–255). */
+const ALPHA_ON = 140;
+const ALPHA_DIM = 46;
 
 // Umbrales de tramado Bayer 4×4 (0..1).
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
@@ -48,7 +57,7 @@ export function startBackdrop(
     raf = requestAnimationFrame(frame);
     if (now - last < FRAME_MS || paused()) return;
     last = now;
-    const t = now / 1000;
+    const t = (now / 1000) * SPEED;
 
     // El haz: fila actual (con margen arriba y abajo para que entre y salga de cuadro).
     const scanRow = ((now % SCAN_MS) / SCAN_MS) * (H + 24) - 12;
@@ -57,7 +66,7 @@ export function startBackdrop(
     for (let y = 0; y < H; y++) {
       // Estela de fósforo: las filas que el haz acaba de pasar brillan y se apagan.
       const dy = scanRow - y;
-      const trail = dy >= 0 && dy < 26 ? (1 - dy / 26) ** 2 * 0.7 : 0;
+      const trail = dy >= 0 && dy < 26 ? (1 - dy / 26) ** 2 * 0.3 : 0;
       const ny = y / H;
       for (let x = 0; x < W; x++) {
         // Ondas lentas que se cruzan + una que sale del centro.
@@ -73,18 +82,18 @@ export function startBackdrop(
         const level = v * (0.58 + 0.34 * ny) + trail;
         const th = BAYER[((y & 3) << 2) | (x & 3)] ?? 0.5;
         const i = (y * W + x) * 4;
-        if (level > th + 0.42) {
+        if (level > th + 0.5) {
           const c = pick(x, y, t);
           px[i] = c[0];
           px[i + 1] = c[1];
           px[i + 2] = c[2];
-          px[i + 3] = 235;
+          px[i + 3] = ALPHA_ON;
         } else if (level > th) {
           const c = pick(x, y, t);
           px[i] = c[0];
           px[i + 1] = c[1];
           px[i + 2] = c[2];
-          px[i + 3] = 95;
+          px[i + 3] = ALPHA_DIM;
         } else {
           px[i + 3] = 0;
         }

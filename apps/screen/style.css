@@ -611,8 +611,20 @@ body.is-calibrating {
   padding: 10px 0;
   font: 700 28px var(--raster-font-mono);
   letter-spacing: 0.18em;
-  color: var(--raster-black);
-  background: var(--raster-red);
+  /* Calma (D-054): el rojo queda en una línea, no en una franja entera. */
+  color: var(--raster-gray);
+  background: rgb(5 6 10 / 0.88);
+  border-top: 3px solid var(--raster-red);
+}
+
+/* Más lenta: se lee sin perseguirla. */
+.ticker .ticker-track {
+  animation-duration: 90s;
+}
+
+/* El código de sala se sacude menos seguido. */
+.join-code-value.rgb-glitch {
+  animation-duration: 14s;
 }
 
 #stage:has(.lobby.is-game) .ticker,
@@ -873,7 +885,8 @@ body.fx-off * {
 
 /* Muro de LED: el lienzo de 160×90 se agranda sin suavizar (cada celda, 12 px). */
 .fx-bg {
-  background: var(--raster-black);
+  /* Fuera de los juegos, casi negro (D-054); en partida .fx-bg no se muestra. */
+  background: var(--raster-ink);
 }
 
 .fx-dither {
@@ -904,7 +917,7 @@ body.fx-off * {
   box-shadow:
     0 0 18px 3px rgb(92 139 255 / 0.55),
     0 -3px 0 0 rgb(255 45 85 / 0.5);
-  opacity: 0.6;
+  opacity: 0.28;
   mix-blend-mode: screen;
   will-change: transform;
 }

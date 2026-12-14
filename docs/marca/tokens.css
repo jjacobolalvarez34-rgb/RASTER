@@ -6,6 +6,9 @@
   --raster-white: #F2F2F2;
   --raster-gray: #9A9A9A;
   --raster-surface: #0B0B0C;
+  /* Casi negro con un poco de azul (D-054): el fondo fuera de los juegos. Cansa menos que el
+     negro puro al lado del muro LED. En los juegos se sigue usando --raster-black. */
+  --raster-ink: #05060A;
   --raster-line: #1F1F22;
 
   --raster-red: #FF2D55;    /* RASTER PLAY */
