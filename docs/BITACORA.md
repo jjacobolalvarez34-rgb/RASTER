@@ -2860,3 +2860,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Pendiente de paridad que puede hacer Claude: probar el teclado en pantalla en el buscador de PULSO.
 - **Pendiente del usuario:** mirar una partida de Estela en el proyector y avisar si algún choque se siente como destello.
+
+## 2026-12-14 — Paridad: teclado en pantalla probado en el buscador de PULSO
+**Etapa:** modo nocturno, terminada la lista; último pendiente de `docs/juegos/PARIDAD.md` que podía hacer Claude.
+**Qué se hizo:**
+- E2E nueva "teclado en pantalla en PULSO": consola con un mando simulado, se abre PULSO, "Tu canción" abre su panel, al enfocar el buscador sale el teclado de RASTER, A escribe, B borra una letra y el panel de PULSO sigue abierto, Select cierra el teclado.
+- No hizo falta tocar código: el choque que se temía (PULSO cierra su panel con B) no pasa dentro de RASTER, porque ahí PULSO lee el mando por `raster-pad` y el teclado se queda con los botones antes.
+- PARIDAD: el punto quedó tachado como hecho.
+**Qué se probó y cómo salió:**
+- La prueba pasó 3 de 3 seguidas. `pnpm lint` limpio.
+**Problemas o cosas raras:**
+- Al principio pasaba 1 de 3: el mando se sondea en cada cuadro y con PULSO cargado en este PC sin gráfica un cuadro dura más que los 120 ms del toque simulado, así que el toque se perdía. La prueba ahora espera dos cuadros reales en cada cambio de botón. En un PC normal no pasa (un toque humano dura más de 2 cuadros).
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- La lista de paridad que puede hacer Claude está completa. Lo que queda es del dueño (ver la entrada de la 0.5.0 y la de la calma): probar la 0.5.0, decidir si se publica, aplicar las migraciones de la nube, webcam USB, .glb de Blender, modo liviano en el proyector, mirar Estela en el proyector, "Sync fork" en GitHub.

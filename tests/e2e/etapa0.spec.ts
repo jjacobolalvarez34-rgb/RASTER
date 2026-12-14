@@ -1428,6 +1428,50 @@ test('teclado en pantalla: con el mando se escribe en la cuenta (letras, mayúsc
   await expect(osk).toBeHidden();
 });
 
+test('teclado en pantalla en PULSO: se escribe en su buscador y B borra sin cerrarle el panel', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'Controller (XBOX 360 For Windows)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    const w = window as unknown as { __pad: { set(i: number, v: boolean): void } };
+    w.__pad = { set: (i, v) => void ((buttons[i]!.pressed = v), (buttons[i]!.value = v ? 1 : 0)) };
+    navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
+  });
+  const tap = async (button: number) => {
+    for (const v of [true, false]) {
+      await page.evaluate(([i, on]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(i as number, on as boolean), [button, v]);
+      // Dos cuadros de verdad: con PULSO cargado y sin gráfica, un cuadro puede pasar de 120 ms.
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    }
+  };
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await ensurePulso(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+  await page.getByTestId('console-games').locator('li', { hasText: 'PULSO' }).click();
+  await expect(page.locator('#guest')).toBeVisible();
+  const frame = page.frameLocator('#guest');
+  // "Tu canción" (lo último de la lista) abre el panel con el buscador.
+  await frame.locator('#list li').last().click();
+  await expect(frame.locator('#import')).toHaveClass(/\bon\b/);
+  // Se viene usando el mando: al enfocar el buscador sale el teclado de RASTER.
+  await tap(15);
+  await frame.locator('#ytQ').click();
+  const osk = page.getByTestId('osk');
+  await expect(osk).toBeVisible();
+  await tap(0); // A: una letra
+  await tap(0);
+  await expect.poll(() => frame.locator('#ytQ').inputValue()).toHaveLength(2);
+  await tap(1); // B: borra una, y PULSO no se entera (su panel sigue abierto)
+  await expect.poll(() => frame.locator('#ytQ').inputValue()).toHaveLength(1);
+  await expect(frame.locator('#import')).toHaveClass(/\bon\b/);
+  await tap(8); // Select: cierra el teclado
+  await expect(osk).toBeHidden();
+  await expect(frame.locator('#import')).toHaveClass(/\bon\b/);
+});
+
 test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pad)', async ({ browser }) => {
   test.setTimeout(90_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
