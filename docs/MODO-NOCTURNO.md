@@ -29,6 +29,8 @@ Una alarma solo entra cuando Claude Code está quieto. Si llega mientras se trab
 
 ## Lista de trabajo (en este orden)
 
+**Desde el 2026-12-14, 7:00 (el dueño salió y pidió alarmas):** la lista que manda es la sección **"Pedidos al vuelo" de `docs/PENDIENTES.md`**, de arriba abajo, saltando los `[hecho]`. Lo de abajo ya está hecho casi todo y queda como referencia.
+
 1. **Parte 2 del plan (calma visual)**, en `docs/PLAN-MAPEO.md`, desde el paso 4:
    - capturas del "antes" a `docs/diseno/antes-despues/` (pocas, en JPG; `node scripts/capturas.mjs <carpeta> --tamaños 1366x768 --jpg`);
    - fondo casi negro fuera de los juegos (token nuevo + decisión);

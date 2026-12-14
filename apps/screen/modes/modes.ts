@@ -35,6 +35,7 @@ import { TEAM_COLOR_VAR } from '@raster/shared';
 import { Pads, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
 import { StoreView } from './store.ts';
+import { Lineup, type LineupDevice } from './lineup.ts';
 
 export type AppMode = 'inicio' | 'consola' | 'fiesta';
 type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -121,6 +122,8 @@ const KEY_ACTIONS: Record<string, [slot: 0 | 1, action: Action]> = {
 class LocalPlayer {
   private sock: Sock | null = null;
   private held = new Set<Action>();
+  /** El id que le dio el servidor (para mostrar su color en "¿Quién juega?"). */
+  playerId = '';
 
   constructor(
     readonly label: string,
@@ -130,7 +133,15 @@ class LocalPlayer {
   join(roomCode: string): void {
     if (this.sock) return;
     const sock: Sock = (this.sock = io(this.url, { transports: ['websocket'], forceNew: true }));
-    sock.on('connect', () => sock.emit('player:join', { roomCode, name: this.label }, () => undefined));
+    sock.on('connect', () =>
+      sock.emit('player:join', { roomCode, name: this.label }, (res) => {
+        if (res.ok) this.playerId = res.playerId;
+      }),
+    );
+  }
+
+  get joined(): boolean {
+    return !!this.sock;
   }
 
   input(action: Action, pressed: boolean): void {
@@ -144,6 +155,7 @@ class LocalPlayer {
   leave(): void {
     this.sock?.disconnect();
     this.sock = null;
+    this.playerId = '';
     this.held.clear();
   }
 }
@@ -178,6 +190,14 @@ export class Modes {
   /** Se entró a calibrar desde la pausa de un invitado: al terminar vuelve el menú (el juego sigue quieto). */
   private calibratingGuest = false;
   private readonly isApp: boolean;
+  /** "¿Quién juega?" antes de Estela o TRAZO: qué mandos y qué mitad del teclado juegan. */
+  private readonly lineup: Lineup;
+  /** El juego que espera en "¿Quién juega?". */
+  private lineupGame: CatalogItem | null = null;
+  /** Se pidió empezar y alguien recién entró: se espera a que el servidor lo tenga (máx. 3 s). */
+  private startPending: { at: number; want: number } | null = null;
+  /** Se usó el teclado en esta pantalla (si no, sus tarjetas no se muestran: proyector Android). */
+  private keyboardSeen = matchMedia('(pointer: fine)').matches;
   /** La partida de Estela terminó (A o Espacio: otra). */
   estelaOver = false;
 
@@ -205,6 +225,7 @@ export class Modes {
         this.padInfo = pads;
         this.syncPadPlayers();
         this.renderPlayers();
+        this.renderLineup();
       },
     });
 
@@ -264,6 +285,7 @@ export class Modes {
         this.launch(i);
       },
     });
+    this.lineup = new Lineup(document.body, { start: () => this.lineupStart(), back: () => this.closeLineup() });
     this.montajePick = new PauseMenu(document.body, (id) => this.pickMontaje(id), {
       title: '¿Sobre qué montaje?',
       help: 'Cruz o flechas: elegir · A o Enter: jugar · B o Esc: volver',
@@ -303,11 +325,12 @@ export class Modes {
     this.guestNow = snap.mode === 'invitado' ? snap.guest : null;
     this.players = snap.players;
     this.renderPlayers();
-    // Alguien estaba entrando (teclado o mando) cuando se pidió jugar: ahora sí.
-    const pending = this.launchPending;
-    if (pending && this.connectedCount() >= (this.catalog()[pending.i]?.min ?? 0)) {
-      this.launchPending = null;
-      this.launch(pending.i);
+    this.renderLineup();
+    // Alguien recién entraba cuando se pidió empezar: ahora que el servidor lo tiene, sí.
+    const pending = this.startPending;
+    if (pending && (this.connectedCount() >= pending.want || performance.now() - pending.at > 3000)) {
+      this.startPending = null;
+      this.startLineupGame();
     }
     if (was !== snap.mode) {
       this.closePause(false);
@@ -330,7 +353,8 @@ export class Modes {
       return true;
     }
     if (this.mode === 'inicio') return false;
-    if (this.mode === 'consola' && this.roomMode !== 'lobby') this.backToCatalog();
+    if (this.lineup.isOpen) this.closeLineup();
+    else if (this.mode === 'consola' && this.roomMode !== 'lobby') this.backToCatalog();
     else this.go('inicio');
     return true;
   }
@@ -366,10 +390,13 @@ export class Modes {
     this.placeGuest();
     if (mode === 'consola') {
       this.joinLocals();
-      this.playersKey = '';
+      this.playersKey = '-'; // fuerza el primer dibujo (con nadie, la clave es '' y no se dibujaba)
       this.renderPlayers();
     }
-    else this.leaveLocals();
+    else {
+      this.leaveLocals();
+      this.closeLineup();
+    }
     this.applyVisibility();
     this.opts.onChange?.(mode);
   }
@@ -491,7 +518,8 @@ export class Modes {
     }
   }
 
-  private launch(i = this.gameSel): void {
+  /** `by`: el aparato que eligió el juego (`pad:0`, `kb:0`…): ese ya entra a jugar. */
+  private launch(i = this.gameSel, by?: string): void {
     const item = this.catalog()[i];
     const sock = this.opts.socket();
     if (!item) return;
@@ -503,20 +531,154 @@ export class Modes {
       void this.store.open();
       return;
     }
-    if (this.connectedCount() < item.min) {
-      // Puede que alguien esté entrando justo ahora (el teclado entra al tocarlo): esperar un momento.
-      const pending = { i };
-      this.launchPending = pending;
-      setTimeout(() => {
-        if (this.launchPending !== pending) return;
-        this.launchPending = null;
-        this.toast(`Para jugar ${item.name}: conecta un mando, usa el teclado o escanea el QR con un celular`);
-      }, 1500);
+    if (item.id === 'estela' || item.id === 'trazo') {
+      this.openLineup(item, by);
       return;
     }
-    if (item.id === 'estela') this.startEstela();
-    else if (item.id === 'trazo') this.askMontaje();
-    else sock.emit('screen:guest', item.id);
+    sock.emit('screen:guest', item.id);
+  }
+
+  // ─── ¿Quién juega? (calibración de mandos) ───
+
+  private openLineup(item: CatalogItem, by?: string): void {
+    this.lineupGame = item;
+    this.startPending = null;
+    if (by) this.joinInput(by);
+    this.lineup.open(item.name);
+    this.renderLineup();
+  }
+
+  private closeLineup(): void {
+    this.lineup.close();
+    this.lineupGame = null;
+    this.startPending = null;
+  }
+
+  private localFor(id: string): LocalPlayer | undefined {
+    if (id === 'kb:0' || id === 'kb:1') return this.keyboard[id === 'kb:0' ? 0 : 1];
+    return this.pads.get(Number(id.slice(4)));
+  }
+
+  /** Un mando o una mitad del teclado entra a jugar. */
+  private joinInput(id: string): void {
+    if (!this.roomCode) return;
+    if (id.startsWith('pad:')) {
+      const index = Number(id.slice(4));
+      const info = this.padInfo.find((p) => p.index === index);
+      if (!info) return;
+      if (!this.pads.has(index)) this.pads.set(index, new LocalPlayer(`${info.kind} ${index + 1}`, this.opts.serverUrl));
+    }
+    this.localFor(id)?.join(this.roomCode);
+    this.renderLineup();
+  }
+
+  private leaveInput(id: string): void {
+    const p = this.localFor(id);
+    if (!p?.joined) return;
+    p.leave();
+    if (id.startsWith('pad:')) this.pads.delete(Number(id.slice(4)));
+    this.renderLineup();
+  }
+
+  private isIn(id: string): boolean {
+    return !!this.localFor(id)?.joined;
+  }
+
+  /** Lo que se ve en "¿Quién juega?": los mandos conectados, el teclado y los celulares. */
+  private lineupDevices(): LineupDevice[] {
+    const colorOf = (playerId: string) => {
+      const p = this.players.find((x) => x.id === playerId && x.connected);
+      return p ? TEAM_COLOR_VAR[p.look.color] : undefined;
+    };
+    const out: LineupDevice[] = [];
+    for (const info of this.padInfo) {
+      const id = `pad:${info.index}`;
+      const local = this.pads.get(info.index);
+      const inGame = !!local?.joined;
+      out.push({ id, kind: 'pad', name: `${info.kind} ${info.index + 1}`, in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: inGame ? 'B: salir' : 'A: entrar' });
+    }
+    const keys = [
+      { name: 'Flechas', join: 'Enter: entrar', leave: 'Retroceso: salir' },
+      { name: 'WASD', join: 'Espacio: entrar', leave: 'Q: salir' },
+    ];
+    keys.forEach((k, slot) => {
+      const local = this.keyboard[slot]!;
+      if (!this.keyboardSeen && !local.joined) return;
+      out.push({ id: `kb:${slot}`, kind: 'kb', name: k.name, in: local.joined, color: local.joined ? colorOf(local.playerId) : undefined, hint: local.joined ? k.leave : k.join });
+    });
+    const localIds = new Set([...this.keyboard, ...this.pads.values()].map((p) => p.playerId).filter(Boolean));
+    for (const p of this.players) {
+      if (!p.connected || localIds.has(p.id)) continue;
+      out.push({ id: `phone:${p.id}`, kind: 'phone', name: p.name, in: true, color: TEAM_COLOR_VAR[p.look.color], hint: 'Entró con el QR' });
+    }
+    return out;
+  }
+
+  /** Cuántos juegan: los aparatos de aquí que entraron (aunque el servidor aún no los tenga) y los celulares. */
+  private lineupCount(): number {
+    return this.lineupDevices().filter((d) => d.in).length;
+  }
+
+  private renderLineup(): void {
+    if (!this.lineup.isOpen) return;
+    this.lineup.render(this.lineupDevices(), this.lineupCount());
+  }
+
+  private lineupStart(): void {
+    const want = this.lineupCount();
+    if (!want) {
+      this.lineup.say('Falta alguien: A en un mando, Enter o Espacio en el teclado, o el QR con un celular');
+      return;
+    }
+    if (this.connectedCount() >= want) this.startLineupGame();
+    else this.startPending = { at: performance.now(), want };
+  }
+
+  private startLineupGame(): void {
+    const item = this.lineupGame;
+    this.closeLineup();
+    if (item?.id === 'estela') this.startEstela();
+    else if (item?.id === 'trazo') this.askMontaje();
+  }
+
+  /** Mando en "¿Quién juega?": A entra (o empieza, si ya entró), B sale (o vuelve). */
+  private lineupPad(pad: number, button: PadButton): void {
+    const id = `pad:${pad}`;
+    this.lineup.press(id);
+    const inGame = this.isIn(id);
+    if (button === 'a' || button === 'start') {
+      if (inGame) this.lineupStart();
+      else this.joinInput(id);
+    } else if (button === 'b') {
+      if (inGame) this.leaveInput(id);
+      else this.closeLineup();
+    } else if (button === 'select') this.closeLineup();
+  }
+
+  /** Teclado en "¿Quién juega?": Enter / Espacio entran (o empiezan), Retroceso / Q salen, Esc vuelve. */
+  private lineupKey(e: KeyboardEvent): void {
+    e.preventDefault();
+    if (e.code === 'Escape') {
+      this.closeLineup();
+      return;
+    }
+    const leave = e.code === 'Backspace' ? 'kb:0' : e.code === 'KeyQ' ? 'kb:1' : '';
+    if (leave) {
+      this.lineup.press(leave);
+      this.leaveInput(leave);
+      return;
+    }
+    const hit = KEY_ACTIONS[e.code];
+    if (!hit) return;
+    const id = `kb:${hit[0]}`;
+    if (!this.keyboardSeen) {
+      this.keyboardSeen = true;
+      this.renderLineup();
+    }
+    this.lineup.press(id);
+    if (hit[1] !== 'a') return;
+    if (this.isIn(id)) this.lineupStart();
+    else this.joinInput(id);
   }
 
   /** Antes de TRAZO: sobre qué montaje se juega (el de ahora viene marcado: A y listo). */
@@ -550,8 +712,6 @@ export class Modes {
     }
     sock.emit('screen:start', 'trazo', { empty: this.trazoEmpty });
   }
-
-  private launchPending: { i: number } | null = null;
 
   private connectedCount(): number {
     return this.players.filter((p) => p.connected).length;
@@ -733,10 +893,12 @@ export class Modes {
 
   // ─── Jugadores locales (teclado y mandos) ───
 
-  /** Los mandos entran al conectarse; el teclado, al usarlo (si no, sería un jugador fantasma). */
+  /** Los mandos y el teclado entran en "¿Quién juega?" (no al conectarse ni al tocarlos: si no,
+   *  un mando en la mesa o quien solo movió el menú sería un jugador fantasma). Al volver a la
+   *  sala, los que ya estaban adentro siguen. */
   private joinLocals(): void {
     if (!this.roomCode) return;
-    this.syncPadPlayers();
+    for (const p of [...this.keyboard, ...this.pads.values()]) if (p.joined) p.join(this.roomCode);
   }
 
   private leaveLocals(): void {
@@ -752,13 +914,6 @@ export class Modes {
         p.leave();
         this.pads.delete(i);
       }
-    }
-    if (this.mode !== 'consola' || !this.roomCode) return;
-    for (const info of this.padInfo) {
-      if (this.pads.has(info.index)) continue;
-      const player = new LocalPlayer(`${info.kind} ${info.index + 1}`, this.opts.serverUrl);
-      player.join(this.roomCode);
-      this.pads.set(info.index, player);
     }
   }
 
@@ -780,6 +935,10 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.lineup.isOpen) {
+      if (pressed) this.lineupPad(pad, button);
+      return;
+    }
     if (this.store.isOpen) {
       if (!pressed) return;
       if (button === 'up' || button === 'left') this.store.move(-1);
@@ -809,7 +968,7 @@ export class Modes {
       if (!pressed) return;
       if (button === 'left' || button === 'up') this.selectGame(this.gameSel - 1);
       else if (button === 'right' || button === 'down') this.selectGame(this.gameSel + 1);
-      else if (button === 'a' || button === 'start') this.launch();
+      else if (button === 'a' || button === 'start') this.launch(this.gameSel, `pad:${pad}`);
       else if (button === 'b' || button === 'select') this.go('inicio');
       return;
     }
@@ -865,6 +1024,10 @@ export class Modes {
       return;
     }
     // Consola
+    if (this.lineup.isOpen) {
+      if (pressed && !e.repeat) this.lineupKey(e);
+      return;
+    }
     if (this.store.isOpen) {
       if (!pressed) return;
       e.preventDefault();
@@ -892,10 +1055,10 @@ export class Modes {
         return;
       }
       if (!action) return;
-      if (this.roomCode) this.keyboard[slot].join(this.roomCode); // quien toca el teclado, juega
+      this.keyboardSeen = true;
       if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
       else if (action === 'right' || action === 'down') this.selectGame(this.gameSel + 1);
-      else if (action === 'a') this.launch();
+      else if (action === 'a') this.launch(this.gameSel, `kb:${slot}`);
       e.preventDefault();
       return;
     }
@@ -923,8 +1086,7 @@ export class Modes {
         this.replay();
         return;
       }
-      if (this.roomCode) this.keyboard[slot].join(this.roomCode);
-      this.keyboard[slot].input(action, pressed);
+      this.keyboard[slot].input(action, pressed); // solo si entró en "¿Quién juega?"
       return;
     }
     // Juego invitado con el foco en la pantalla (no en el juego): pasarle el foco al juego.

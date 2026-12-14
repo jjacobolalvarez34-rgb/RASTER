@@ -2149,6 +2149,129 @@ html.sim-far body {
   color: var(--raster-white);
 }
 
+/* ─── ¿Quién juega? (calibración de mandos antes de Estela o TRAZO) ─── */
+.lineup {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.82);
+  animation: account-in 200ms steps(5) both;
+}
+.lineup[hidden] {
+  display: none;
+}
+.lineup-box {
+  width: min(1120px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 32px 36px 28px;
+  background: var(--raster-black);
+  border: 2px solid var(--raster-line);
+  box-shadow:
+    -4px 0 0 var(--raster-red),
+    4px 0 0 var(--raster-blue);
+}
+.lineup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.lineup-card {
+  --c: var(--raster-gray);
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-height: 150px;
+  padding: 16px 18px 14px 24px;
+  border: 2px dashed var(--raster-line);
+  color: var(--raster-gray);
+  transition:
+    border-color 120ms,
+    background-color 120ms,
+    transform 120ms;
+}
+.lineup-card.is-in {
+  border-style: solid;
+  border-color: var(--c);
+  color: var(--raster-white);
+  box-shadow: inset 6px 0 0 var(--c);
+}
+.lineup-card.is-press {
+  border-color: var(--raster-white);
+  background: rgb(255 255 255 / 0.06);
+  transform: translateY(-3px);
+}
+.lineup-card.is-empty {
+  grid-column: 1 / -1;
+  min-height: 0;
+  font: 18px/1.5 var(--raster-font-mono);
+}
+.lineup-kind {
+  font: 700 13px var(--raster-font-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.lineup-name {
+  font: 900 32px/1.1 var(--raster-font-display);
+  overflow-wrap: anywhere;
+}
+.lineup-state {
+  align-self: end;
+  font: 700 18px var(--raster-font-display);
+  color: var(--c);
+}
+.lineup-card:not(.is-in) .lineup-state {
+  color: var(--raster-gray);
+}
+.lineup-hint {
+  font: 15px var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.lineup-note {
+  min-height: 1.5em;
+  margin: 14px 0 0;
+  font: 16px var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.lineup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+}
+.lineup-btn {
+  padding: 12px 22px;
+  border: 2px solid var(--raster-line);
+  background: none;
+  color: var(--raster-gray);
+  font: 700 20px var(--raster-font-display);
+  cursor: pointer;
+}
+.lineup-btn.is-main:not(:disabled) {
+  border-color: var(--raster-green);
+  color: var(--raster-white);
+  box-shadow: inset 6px 0 0 var(--raster-green);
+}
+.lineup-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lineup,
+  .lineup-card {
+    animation: none;
+    transition: none;
+  }
+  .lineup-card.is-press {
+    transform: none;
+  }
+}
+
 /* ─── Asistente Objeto 3D (Etapa 7): alambre de la caja y panel a la derecha ─── */
 .o3d {
   position: fixed;

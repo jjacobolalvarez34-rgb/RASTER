@@ -1215,20 +1215,46 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await expect(games.locator('li').first()).toContainText('Estela');
   await expect(games).toContainText('PULSO');
 
-  // Quien toca el teclado entra como jugador.
+  // Moverse por el menú con el teclado no vuelve a nadie jugador (antes quedaba un "Flechas" fantasma).
   const players = page.getByTestId('console-players');
   await page.keyboard.press('ArrowRight');
-  await expect(players).toContainText('Flechas');
+  await expect(games.locator('li.is-sel')).not.toContainText('Estela');
+  await expect(players).toContainText('Nadie todavía');
 
-  // Se conecta un mando: entra como otro jugador y navega el catálogo.
+  // Se conecta un mando: navega el catálogo, pero tampoco entra solo.
   await page.evaluate(() => {
     (window as unknown as { __pad: { on: boolean } }).__pad.on = true;
     window.dispatchEvent(new Event('gamepadconnected')); // lo que hace el navegador al apretar un botón
   });
-  await expect(players).toContainText('Xbox 1');
   await tap(14); // cruz izquierda: de vuelta a Estela
   await expect(games.locator('li.is-sel')).toContainText('Estela');
-  await tap(0); // A: jugar
+  await expect(players).not.toContainText('Xbox');
+
+  // A: "¿Quién juega?". El mando que eligió ya entró; el teclado entra con Enter y sale con Retroceso.
+  await tap(0);
+  const lineup = page.getByTestId('lineup');
+  await expect(lineup).toBeVisible();
+  await expect(page.getByTestId('lineup-pad-0')).toHaveClass(/is-in/);
+  await expect(page.getByTestId('lineup-kb-0')).not.toHaveClass(/is-in/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
+  await expect(players).toContainText('Flechas');
+  await page.keyboard.press('Backspace');
+  await expect(page.getByTestId('lineup-kb-0')).not.toHaveClass(/is-in/);
+  await expect(players).not.toContainText('Flechas');
+  // B saca al mando; otra vez B (ya afuera) vuelve al catálogo.
+  await tap(1);
+  await expect(page.getByTestId('lineup-pad-0')).not.toHaveClass(/is-in/);
+  await expect(page.getByTestId('lineup-start')).toBeDisabled();
+  await tap(1);
+  await expect(lineup).toBeHidden();
+  await expect(page.getByTestId('console')).toBeVisible();
+  // A, y A otra vez (ya adentro): a jugar.
+  await tap(0);
+  await expect(page.getByTestId('lineup-pad-0')).toHaveClass(/is-in/);
+  await expect(players).toContainText('Xbox 1');
+  await tap(0);
+  await expect(lineup).toBeHidden();
   await expect(page.locator('#layout')).toHaveClass(/is-game/);
   await expect(page.getByTestId('console')).toBeHidden();
   await tap(8); // Select: volver al catálogo
@@ -1620,10 +1646,11 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   await expect(page.getByTestId('console')).toBeVisible();
   await ensurePulso(page);
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
-  await expect(page.getByTestId('console-players')).toContainText('Xbox');
   const paused = () => page.evaluate(() => (window as unknown as { __raster: { estela: { paused: boolean } | null } }).__raster.estela?.paused ?? null);
 
-  // A: Estela. Start: menú de pausa y la partida se detiene.
+  // A: Estela ("¿Quién juega?" con el mando adentro; A otra vez empieza). Start: pausa y se detiene.
+  await tap(0);
+  await expect(page.getByTestId('lineup-pad-0')).toHaveClass(/is-in/);
   await tap(0);
   await expect(page.locator('#layout')).toHaveClass(/is-game/);
   await expect.poll(paused, { timeout: 10_000 }).toBe(false);
@@ -1682,7 +1709,10 @@ test('modo solitario: una persona con el teclado juega Estela contra dos bots', 
   await page.goto(`${SCREEN}/?modo=consola`);
   await expect(page.getByTestId('console')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
-  // Enter sin haber tocado nada: el teclado entra y la partida espera a que llegue.
+  // Enter sin haber tocado nada: las flechas entran en "¿Quién juega?", y Enter otra vez empieza
+  // (la partida espera a que el servidor tenga al jugador recién entrado).
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
   await page.keyboard.press('Enter');
   const lines = () => page.evaluate(() => (window as unknown as { __raster: { estela: { scores: { id: string }[] } | null } }).__raster.estela?.scores.map((s) => s.id) ?? []);
   await expect.poll(lines, { timeout: 8000 }).toHaveLength(3);
@@ -1712,7 +1742,8 @@ test('Estela con objetos reales (D-023): un muro trazado en la pared es obstácu
   const deco = { id: 'o3', name: 'Planta', role: 'decorativo', shape: 'rect', points: [{ x: 0.8, y: 0.2 }, { x: 0.9, y: 0.2 }, { x: 0.9, y: 0.3 }, { x: 0.8, y: 0.3 }] };
   await layout([muro, rebote, deco]);
   try {
-    await page.keyboard.press('Enter'); // Estela contra bots
+    await page.keyboard.press('Enter'); // Estela: las flechas entran
+    await page.keyboard.press('Enter'); // y empieza, contra bots
     type Obs = { role: string; points: { x: number; y: number }[] }[];
     const obstacles = () => page.evaluate(() => (window as unknown as { __raster: { obstacles: Obs } }).__raster.obstacles);
     await expect.poll(async () => (await obstacles()).length, { timeout: 15_000 }).toBe(2);
@@ -1769,9 +1800,11 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
   type Dbg = { frames: number; planes: number; heroes: { plane: number; x: number }[]; foes: number; phase: string };
   const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
-  // Flecha derecha: el teclado entra y pasa a TRAZO (segundo del catálogo).
+  // Flecha derecha: pasa a TRAZO (segundo del catálogo). Enter: las flechas entran; Enter: empezar.
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
   await page.keyboard.press('Enter');
   // Juego de volumen: primero "¿Sobre qué montaje?" (el de ahora marcado, pared vacía o uno nuevo).
   const pick = page.getByTestId('montaje-pick');
@@ -1781,6 +1814,8 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await expect(pick.locator('li.is-sel')).toContainText('El de ahora');
   await page.keyboard.press('Escape');
   await expect(pick).toBeHidden();
+  await page.keyboard.press('Enter'); // otra vez: las flechas siguen adentro
+  await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
   await page.keyboard.press('Enter');
   await expect(pick).toBeVisible();
   await page.keyboard.press('Enter');
