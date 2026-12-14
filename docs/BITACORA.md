@@ -2798,3 +2798,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Modo nocturno, punto 8: compilar la versión 0.5.0 (APK firmado y .exe), sin publicar.
 - **Pendiente del usuario:** en el proyector Android, ver si el modo liviano se prendió solo (sale un aviso al arrancar) y si va fluido; en la pausa se puede prender o apagar.
+
+## 2026-12-14 — Versión 0.5.0: compilando (en curso)
+**Etapa:** modo nocturno, punto 8 (compilar 0.5.0, sin publicar).
+**Qué se hizo:**
+- Versión subida a **0.5.0**: `apps/desktop/package.json` y Android (versionCode 7, versionName 0.5.0). Las 0.4.0 pasaron a `dist/desktop/viejas/` y `dist/android/viejas/`.
+- `pnpm build` listo (`dist/raster/`). Empaquetado de Windows corriendo en segundo plano (`electron-builder --win --publish never`, cachés en `D:/.cache`, temporales en `.tmp`; registro en `.tmp/build-exe.log`).
+**Qué se probó y cómo salió:**
+- Lo compilado, en el puerto 3101 con datos aparte (`.tmp/smoke-data`, borrado después): sale el código de sala, `?liviano` prende el modo liviano, RISCO carga, sin errores en la página.
+- Lo compilado no trae la contraseña de la base ni la de la clave de Android (buscadas sin mostrarlas).
+**Problemas o cosas raras:**
+- Ninguno todavía.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Cuando termine el `.exe`: revisar `dist/desktop/RASTER-0.5.0-*`; después las APK con la firma de Mamut Herd (`set -a; . ./.env.local; set +a`, `gradlew assembleRelease --offline`, **nunca** `-Pandroid.injected.*`), revisar con apksigner y aapt2 (sin `testOnly`) y copiarlas a `dist/android/`. Actualizar `docs/PENDIENTES.md` con la 0.5.0. **No publicar:** la release de GitHub necesita el sí del dueño.
