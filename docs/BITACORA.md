@@ -3147,3 +3147,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:**
   - subir `dist/tienda/pulso-1.1.1.zip` y `catalogo.json` a la versión "juegos" del fork (los pasos están en PENDIENTES);
   - jugar PULSO con una canción que arranque fuerte y ver que los primeros segundos estén limpios.
+
+## 2026-12-14 — Instalador de prueba con la comunidad, y diseño del perfil del jugador (Etapa 10)
+**Etapa:** pedidos al vuelo del dueño: el instalador de prueba con la comunidad y la fase de personalización de perfil.
+**Qué se hizo:**
+- **Instalador de prueba:** `pnpm build`, y después `electron-builder --win nsis --publish never -c.extraMetadata.version=0.5.1-prueba` con las cachés en D. El resultado es `dist/desktop/RASTER-0.5.1-prueba-instalador.exe` (115 MB). Trae la comunidad, Arte, el mundo abierto de RISCO y todo lo de hoy. `apps/desktop/package.json` sigue en 0.5.0 y no se publicó nada.
+- **Perfil del jugador:**
+  - Se leyó el motor de Prodigia. Está en `D:\Repositorios\Prodigia\calibra-proyecto` (la "carpeta de cálbra proyecto"), y su personalización se llama la Placa: `src/lib/placa/editorPlaca.ts` y `src/lib/recompensas/catalogo.ts`.
+  - Con eso se diseñó la tarjeta de RASTER en `docs/PERFIL.md`: avatar de píxeles, marco, color, letra, banner, insignias y entrada. El perfil guarda slugs, hay un catálogo único y el servidor valida.
+  - Queda como **Etapa 10** del ROADMAP, con D-067. Va después del producto mínimo.
+**Qué se probó y cómo salió:**
+- Se levantó el servidor del instalador (`win-unpacked`) en el puerto 3101, con datos aparte. Inicio > Comunidad abrió sin errores y se conectó a la nube: "Todavía no hay nada publicado". Después se apagó y se borraron los datos de prueba.
+**Problemas o cosas raras:**
+- El instalador no tiene certificado, igual que la 0.5.0, así que Windows puede avisar "editor desconocido".
+**Decisiones tomadas:**
+- D-067: la tarjeta del jugador se arma con piezas de RASTER y no lleva economía por ahora.
+**Qué sigue:**
+- Lo siguiente de "Pedidos al vuelo" es la estructura del multijugador online.
+- **Pendiente del usuario:**
+  - instalar `dist/desktop/RASTER-0.5.1-prueba-instalador.exe` y probar la comunidad: publicar un arte, aprobarlo en "Por revisar" y traerlo desde Explorar (pasos en PENDIENTES);
+  - leer `docs/PERFIL.md` y decir si la tarjeta es lo que imaginaba.

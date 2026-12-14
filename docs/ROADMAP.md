@@ -240,5 +240,22 @@ Va después de RISCO R3. Es lo que justificaría la caja RASTER ONE (D-039).
 
 ---
 
+## Etapa 10 — Perfil del jugador: la tarjeta (diseñada el 2026-12-14; D-067)
+**Objetivo:** que cada jugador se reconozca en la pared con su tarjeta (avatar de píxeles, marco, color, letra, banner, insignias y entrada), al estilo de Discord, sin romper la marca ni la regla de calma.
+
+Diseño completo en `docs/PERFIL.md`, tomado de la Placa de Prodigia: slugs en el perfil, un catálogo en código, el editor como lógica pura con "cómo se consigue" y la misma tarjeta en varios tamaños. Sin monedas ni tienda de cosméticos por ahora.
+
+1. Catálogo, tipos y `validateCard()` en `packages/shared/profile.ts`, con pruebas.
+2. "Mi tarjeta" en el celular, guardada en el celular (funciona sin cuenta y sin internet).
+3. La tarjeta en la sala de espera, en "¿Quién juega?" y en resultados.
+4. Insignias de los juegos, que da el servidor.
+5. Guardarla en la cuenta (migración con el sí del dueño).
+
+**Prueba de cierre:** cuatro personas arman su tarjeta en menos de un minuto cada una, se unen y se reconocen en la pared de lejos, sin destellos y sin subir la latencia.
+
+Va después del producto mínimo (que todo funcione bien con celulares reales).
+
+---
+
 ## Orden y ritmo
 Una etapa a la vez. No empezar la siguiente sin cerrar la anterior. Las etapas 0 y 1 son las que importan para tener la demo. La 7 es para cuando RASTER ya esté vendiendo.
