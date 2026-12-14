@@ -172,11 +172,14 @@ function loadOperatorKey(): string {
 const operatorKey = loadOperatorKey();
 const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
-/** Juegos invitados (D-016), leídos al arrancar desde la carpeta pública de la pantalla. */
-/** Juegos que vienen con RASTER (D-016). */
+/**
+ * Juegos que vienen con RASTER (D-016), leídos al arrancar desde la carpeta pública de la pantalla.
+ * La demo "Salto" es solo para las pruebas: sale únicamente con RASTER_DEMOS=1 (lo pone scripts/dev-e2e.mjs).
+ */
+const withDemos = { tests: process.env.RASTER_DEMOS === '1' };
 const builtinGuests = PROD
-  ? loadGuests(join(PUBLIC_DIR, 'screen', 'invitados'))
-  : loadGuests(join(HERE, '..', 'apps', 'screen', 'public', 'invitados'), console.warn, [join(HERE, '..', 'apps', 'screen', 'invitados')]);
+  ? loadGuests(join(PUBLIC_DIR, 'screen', 'invitados'), console.warn, [], withDemos)
+  : loadGuests(join(HERE, '..', 'apps', 'screen', 'public', 'invitados'), console.warn, [join(HERE, '..', 'apps', 'screen', 'invitados')], withDemos);
 
 /**
  * Tienda de juegos (D-032): los juegos bajados quedan en los datos de RASTER (juegos/<id>/).

@@ -3356,3 +3356,24 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **Pendiente del usuario:**
   - jugar TRAZO todos contra todos con 2 a 4 personas y decir si las rondas duran bien, si 3 rondas para ganar está bien y si caen suficientes armas;
   - y lo de la parte 2: lugares, cosas que estorban y sombras nuevas.
+
+## 2026-12-14 — La demo "Salto" sale del catálogo (queda solo para las pruebas)
+**Etapa:** pedidos al vuelo (#16), en modo nocturno de corrido
+**Qué se hizo:**
+- **Pedido del dueño:** quitar "Salto" del catálogo, porque no sirve.
+  - Las e2e la usan para probar los juegos invitados, así que no se borra: queda escondida.
+- **Nuevo campo en `raster.json`:** `"soloPruebas": true`. Un invitado con ese campo no se carga en el catálogo (`loadGuests(..., { tests })` en `server/guests/catalog.ts`), salvo que el servidor arranque con `RASTER_DEMOS=1`.
+  - La demo Salto lo lleva.
+  - Solo el lanzador de las e2e (`scripts/dev-e2e.mjs`) pone esa variable.
+  - El instalador y la versión web no la muestran.
+- **Documentación:** `docs/juegos/INVITADOS.md`, `docs/PRUEBAS.md` (qué pasa si se reutiliza un `pnpm dev` levantado a mano), `docs/juegos/PARIDAD.md` y PENDIENTES.
+**Qué se probó y cómo salió:**
+- Prueba nueva en `server/guests/catalog.test.ts`: sin la variable, la demo no sale; con ella, sí.
+- Lectura de la carpeta real:
+  - en uso normal solo sale `risco`;
+  - en modo pruebas salen `risco` y `demo-salto`.
+- E2E "juego invitado" y "modos": 3 en verde.
+**Problemas o cosas raras:**
+- Si alguien deja corriendo `pnpm dev` levantado a mano y corre las e2e, Playwright lo reutiliza y la prueba de invitados no encuentra la demo. Está anotado en PRUEBAS.md.
+**Qué sigue:**
+- **#17:** el documento del juego de tanques 2D sobre superficies.

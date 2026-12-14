@@ -1,6 +1,7 @@
 {
   "name": "Salto (demo)",
   "author": "RASTER",
+  "soloPruebas": true,
   "entry": "index.html",
   "players": 2,
   "buttons": [

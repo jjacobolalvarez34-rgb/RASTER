@@ -3,7 +3,8 @@
 // pasando por este proceso intermedio (entrada cerrada, salida por tubería) arranca siempre (2026-12-04).
 import { spawn } from 'node:child_process';
 
-const env = { ...process.env, NODE_OPTIONS: '', NODE_PATH: '' };
+// RASTER_DEMOS=1: la demo "Salto" (solo para pruebas) aparece en el catálogo.
+const env = { ...process.env, NODE_OPTIONS: '', NODE_PATH: '', RASTER_DEMOS: '1' };
 const child = spawn('pnpm dev', { shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
 child.stdout.on('data', (d) => process.stdout.write(d));
 child.stderr.on('data', (d) => process.stderr.write(d));

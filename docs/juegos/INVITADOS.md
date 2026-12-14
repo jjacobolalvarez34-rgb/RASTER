@@ -87,4 +87,4 @@ Notas:
 - Es de una persona: en un bar sirve como "reto" por turnos.
 - La onda (C) y el golpe (Z) no tienen botón: RASTER da cinco por celular. Si hacen falta, sumar un botón B al control.
 - Audio: en las apps de RASTER (computador y Android) suena solo; en un navegador común, Chrome puede pedir un toque o tecla en la pantalla antes.
-- Hay un juego de prueba en `apps/screen/public/invitados/demo-salto/` para ver cómo funciona todo sin PULSO.
+- Hay un juego de prueba en `apps/screen/public/invitados/demo-salto/` para ver cómo funciona todo sin PULSO. Desde el 2026-12-14 lleva `"soloPruebas": true` en su `raster.json`: no sale en el catálogo salvo con `RASTER_DEMOS=1`, que solo pone el lanzador de las e2e (`scripts/dev-e2e.mjs`). Cualquier invitado con `soloPruebas` queda igual de escondido.

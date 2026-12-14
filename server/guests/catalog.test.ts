@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadGuests, parseGuest } from './catalog.ts';
@@ -54,5 +54,17 @@ describe('juegos invitados', () => {
     const games = loadGuests(dir, (m) => warnings.push(m));
     expect(games.map((g) => g.id)).toEqual(['pulso']);
     expect(warnings).toHaveLength(2);
+  });
+
+  it('un juego "soloPruebas" (la demo Salto) no sale en el catálogo, salvo en las pruebas', () => {
+    const dir = mkdtempSync(join('.tmp', 'invitados-'));
+    for (const [id, extra] of [['pulso', {}], ['demo-salto', { soloPruebas: true }]] as const) {
+      mkdirSync(join(dir, id));
+      writeFileSync(join(dir, id, 'raster.json'), JSON.stringify({ ...ok, ...extra }));
+      writeFileSync(join(dir, id, 'index.html'), '<!doctype html>');
+    }
+    expect(loadGuests(dir, () => {}).map((g) => g.id)).toEqual(['pulso']);
+    expect(loadGuests(dir, () => {}, [], { tests: true }).map((g) => g.id).sort()).toEqual(['demo-salto', 'pulso']);
+    rmSync(dir, { recursive: true, force: true });
   });
 });

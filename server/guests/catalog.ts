@@ -60,7 +60,7 @@ export function parseGuest(id: string, raw: unknown): GuestGame | string {
  * `sourceDirs`: en desarrollo, otras carpetas donde puede estar la página del juego (los que
  * vienen con RASTER escritos en TypeScript, como RISCO, tienen la página fuera de public/).
  */
-export function loadGuests(dir: string, warn: (msg: string) => void = console.warn, sourceDirs: string[] = []): GuestGame[] {
+export function loadGuests(dir: string, warn: (msg: string) => void = console.warn, sourceDirs: string[] = [], opts: { tests?: boolean } = {}): GuestGame[] {
   if (!existsSync(dir)) return [];
   const games: GuestGame[] = [];
   for (const id of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
@@ -73,6 +73,8 @@ export function loadGuests(dir: string, warn: (msg: string) => void = console.wa
       warn(`Juego invitado "${id}": raster.json no es JSON válido`);
       continue;
     }
+    // "soloPruebas": juegos que existen para las pruebas (la demo Salto); no salen en el catálogo.
+    if ((raw as { soloPruebas?: unknown })?.soloPruebas === true && !opts.tests) continue;
     const game = parseGuest(id, raw);
     if (typeof game === 'string') warn(`Juego invitado "${id}": ${game}`);
     else if (![dir, ...sourceDirs].some((d) => existsSync(join(d, id, game.entry)))) warn(`Juego invitado "${id}": no está ${game.entry}`);
