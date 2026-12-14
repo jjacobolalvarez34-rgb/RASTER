@@ -2875,3 +2875,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - La lista de paridad que puede hacer Claude está completa. Lo que queda es del dueño (ver la entrada de la 0.5.0 y la de la calma): probar la 0.5.0, decidir si se publica, aplicar las migraciones de la nube, webcam USB, .glb de Blender, modo liviano en el proyector, mirar Estela en el proyector, "Sync fork" en GitHub.
+
+## 2026-12-14 — E2E completa: cuatro fallas por restos de pruebas y un arreglo en la tienda
+**Etapa:** modo nocturno, terminada la lista; verificación completa después de los cambios de la noche.
+**Qué se hizo:**
+- `pnpm test` (418 en verde) y la e2e completa: 38 pasaron y 4 fallaron (RISCO beta, editor de superficies, Objeto 3D, tienda).
+- **Servidor, tienda:** no dejaba quitar un juego si alguna sala lo tenía abierto, aunque esa sala ya no tuviera pantalla (se recargó o se cerró sin volver a la sala; la sala vive 10 minutos más). Ahora solo cuenta como "se está jugando" si la sala tiene pantalla; las salas sin pantalla que lo tenían abierto vuelven a su sala de espera. En un bar pasaba igual al recargar la pantalla.
+- **Datos locales:** en `.raster/lugares/principal.json` habían quedado dos montajes de pruebas que fallaron a la mitad ("Montaje 2" con las cajas "Barra" del Objeto 3D y un "Montaje 3" vacío). Se borraron por el servidor (no a mano en el archivo); queda solo "Montaje 1", que era el único original.
+- **Pruebas más firmes:** el editor de superficies cuenta los montajes en relativo (un resto ya no la tumba) y RISCO beta reintenta el arranque con Espacio hasta 3 veces, como la de paridad.
+**Qué se probó y cómo salió:**
+- Las cuatro que fallaron pasan juntas (4 de 4, 1,2 min). A mano por sockets: con una pantalla que abrió PULSO y se fue, otra lo quita ("quitado") y se vuelve a bajar ("listo"); con la pantalla todavía jugando, sigue diciendo "Se está jugando: vuelve a la sala primero". `pnpm test` 418 en verde, `pnpm lint` limpio.
+- Segunda e2e completa: en curso al escribir esta entrada (el resultado va en la entrada siguiente o en el resumen al dueño).
+**Problemas o cosas raras:**
+- Las e2e escriben en los datos reales de `.raster` del PC de desarrollo; si una se corta a mitad, deja restos. Por ahora se limpian las pruebas mismas; aislar los datos de la e2e en otra carpeta sería lo correcto más adelante.
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Ver el resultado de la segunda e2e completa (`.tmp/e2e-completa.log`).
+- Lo del dueño sigue igual (entrada de la 0.5.0 y de la calma). Este arreglo de la tienda no está en la 0.5.0 compilada.

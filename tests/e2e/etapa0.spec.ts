@@ -582,10 +582,14 @@ test('RISCO beta: el panel la lanza y el celular juega (saltar empieza, la flech
   await expect(pad.getByRole('button', { name: 'Saltar' })).toBeVisible();
 
   const state = () => screen.locator('#guest').evaluate((el) => {
-    const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; run: { body: { x: number } } };
-    return { mode: r.mode, x: r.run.body.x };
+    const r = (el as HTMLIFrameElement).contentWindow!.__risco as { mode: string; run: { body: { x: number } } } | undefined;
+    return { mode: r?.mode ?? '', x: r?.run.body.x ?? 0 };
   });
-  await pad.keyboard.press('Space', { delay: 150 }); // un toque más largo que un cuadro de RISCO
+  // Un toque más largo que un cuadro de RISCO; con el PC cargado (sin gráfica) se puede perder: hasta 3 intentos.
+  for (let i = 0; i < 3 && (await state()).mode !== 'play'; i++) {
+    await pad.keyboard.press('Space', { delay: 150 });
+    await expect.poll(async () => (await state()).mode, { timeout: 4000 }).toBe('play').catch(() => {});
+  }
   await expect.poll(async () => (await state()).mode).toBe('play');
   const x0 = (await state()).x;
   await pad.keyboard.down('ArrowRight');
@@ -784,8 +788,10 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   // Montajes: uno nuevo empieza vacío; al volver al primero está el objeto.
   const montaje = screen.getByTestId('calib-montaje');
   const first = await montaje.inputValue();
+  // En relativo: si una corrida anterior dejó un montaje de prueba, esta no se cae por eso.
+  const had = await montaje.locator('option').count();
   await screen.getByRole('button', { name: 'Nuevo', exact: true }).click();
-  await expect(montaje.locator('option')).toHaveCount(2);
+  await expect(montaje.locator('option')).toHaveCount(had + 1);
   await expect(objs).toHaveCount(0);
   const second = await montaje.inputValue();
   expect(second).not.toBe(first);
@@ -796,7 +802,7 @@ test('editor de superficies (D-029): objetos, papel, deshacer, transformar, mont
   await expect(objs).toHaveCount(0);
   await screen.locator('.ce-layers [data-act="m-del"]').click();
   await screen.getByRole('button', { name: '¿Seguro?' }).click();
-  await expect(montaje.locator('option')).toHaveCount(1);
+  await expect(montaje.locator('option')).toHaveCount(had);
   await expect(objs).toHaveCount(start + 1);
 
   // Elegir en la lista hace parpadear la superficie en la pared.

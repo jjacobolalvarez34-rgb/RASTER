@@ -482,11 +482,14 @@ io.on('connection', (socket: RasterSocket) => {
   });
   socket.on('store:remove', (id) => {
     if (!canShop() || typeof id !== 'string') return;
-    // No se quita un juego que se está jugando.
-    if (registry.rooms().some((r) => r.guest?.game.id === id)) {
+    // No se quita un juego que se está jugando. Una sala sin pantalla (se recargó o se cerró)
+    // no lo está jugando: vuelve a su sala de espera y no estorba.
+    const playing = registry.rooms().filter((r) => r.guest?.game.id === id);
+    if (playing.some((r) => registry.hasScreen(r.code))) {
       socket.emit('store:progress', { id, state: 'error', pct: 0, error: 'Se está jugando: vuelve a la sala primero' });
       return;
     }
+    for (const r of playing) toLobby(r);
     void store.remove(id).then((ok) => {
       if (!ok) return;
       console.log(`Tienda: quitado ${id}`);
