@@ -300,7 +300,22 @@ describe('TRAZO: combate y oleadas', () => {
     run(s, 0.1);
     expect(h.weapon).toBe('pistola');
     expect(h.ammo).toBe(ammoOf('pistola'));
-    expect(s.drops[0]!.weapon).toBe('espada');
+    // La espada de base no queda tirada: desaparece.
+    expect(s.drops.length).toBe(0);
+  });
+
+  it('cambia un arma por otra: la vieja queda tirada y al rato desaparece', () => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    h.weapon = 'escopeta';
+    h.ammo = 3;
+    s.drops.push({ id: 99, plane: 0, x: h.x + 10, y: h.y, vy: 0, weapon: 'pistola', born: -1 });
+    run(s, 0.1);
+    expect(h.weapon).toBe('pistola');
+    expect(s.drops[0]!.weapon).toBe('escopeta');
+    s.drops[0]!.x += 400; // lejos, para que no la vuelva a recoger
+    run(s, CONFIG.dropLife + 0.5);
+    expect(s.drops.length).toBe(0);
   });
 
   // ─── Armas de fuego (2026-12-14) ───

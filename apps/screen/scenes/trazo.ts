@@ -170,6 +170,10 @@ export class TrazoScene {
   /** Quienes mueren en la foto actual (el golpe que los mata no sacude a otro). */
   private dying = new Set<string>();
   private sparks: Spark[] = [];
+  /** Armas sin balas que el héroe tira: giran, caen y se apagan. */
+  private tossed: { plane: number; x: number; y: number; vx: number; vy: number; a: number; va: number; weapon: TrazoWeapon; face: 1 | -1; born: number }[] = [];
+  /** Textos cortos que suben sobre un héroe ("SIN BALAS", "+ ESCOPETA"). */
+  private pops: { plane: number; x: number; y: number; text: string; color: string; born: number }[] = [];
   private puffs: Puff[] = [];
   private blasts: Blast[] = [];
   private fxRand = seeded(11);
@@ -369,6 +373,17 @@ export class TrazoScene {
       this.banner = { text: `OLEADA ${e.n}`, sub: e.n === frame.waves ? 'la última' : `de ${frame.waves}`, born: now };
     } else if (e.type === 'life') {
       this.banner = { text: '+1 VIDA', sub: 'por aguantar 3 oleadas', born: now };
+    } else if (e.type === 'empty') {
+      // Se le acabaron las balas: tira el arma (gira y se cae) y avisa encima de la cabeza.
+      const h = frame.heroes.find((x) => x.id === e.id);
+      if (h) {
+        const hand = this.anims.get(h.id)?.rig.pts[HAND_F] ?? { x: h.x + h.face * 30, y: h.y - BH * 0.62 };
+        this.tossed.push({ plane: h.plane, x: hand.x, y: hand.y, vx: -h.face * 140, vy: -420, a: h.aim ?? 0, va: -h.face * 9, weapon: e.weapon, face: h.face, born: now });
+        this.pops.push({ plane: h.plane, x: h.x, y: h.y - BH - 40, text: 'SIN BALAS', color: '#FF2D55', born: now });
+      }
+    } else if (e.type === 'pickup') {
+      const h = frame.heroes.find((x) => x.id === e.id);
+      if (h) this.pops.push({ plane: h.plane, x: h.x, y: h.y - BH - 40, text: `+ ${WEAPON_NAME[e.weapon].toUpperCase()}`, color: this.colors.get(h.id) ?? '#F2F2F2', born: now });
     }
   }
 
@@ -795,6 +810,7 @@ export class TrazoScene {
     ctx.globalAlpha = 0.85;
     ctx.fillText(h.name.slice(0, 12), pt.x, pt.y - BH - 22);
     ctx.globalAlpha = 1;
+    if (h.ammo > 0) drawAmmo(ctx, pt.x, pt.y - BH - 44, h.ammo, h.ammoMax ?? h.ammo, t, false);
   }
 
   private drawFoe(ctx: CanvasRenderingContext2D, f: TrazoFoeView, pt: Point, anim: BodyAnim): void {
@@ -848,12 +864,22 @@ export class TrazoScene {
       ctx.translate(d.x, d.y - 26 + bob);
       const gun = isGun(d.weapon);
       if (!gun) ctx.rotate(-0.6);
-      ctx.globalAlpha = (gun ? 0.12 : 0.25) + 0.1 * Math.sin(t * 4 + d.id);
+      // Los últimos segundos parpadea (suave) antes de desaparecer; el anillo dice cuánto le queda.
+      const left = d.left ?? 10;
+      const fading = left < 3;
+      const blink = fading ? 0.45 + 0.55 * (0.5 + 0.5 * Math.cos(t * (5 + (3 - left) * 2))) : 1;
+      ctx.globalAlpha = ((gun ? 0.12 : 0.25) + 0.1 * Math.sin(t * 4 + d.id)) * blink;
       ctx.fillStyle = '#F2F2F2';
       ctx.beginPath();
       ctx.arc(0, 0, 26, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.6 * blink;
+      ctx.strokeStyle = fading ? '#FF2D55' : '#F2F2F2';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left / 10));
+      ctx.stroke();
+      ctx.globalAlpha = blink;
       if (gun) {
         // Las armas de fuego quedan acostadas, centradas en el brillo (la bazuca, más chica).
         const big = d.weapon === 'bazuca' || d.weapon === 'escopeta';
@@ -861,10 +887,12 @@ export class TrazoScene {
         drawGun(ctx, d.weapon, -muzzleOffset(d.weapon).along * 0.4 * k, 6 * k, 0, k, '#F2F2F2', 1);
       } else drawWeapon(ctx, d.weapon, 0, 0, -Math.PI / 2, 1, '#F2F2F2', false, 0);
       ctx.restore();
+      ctx.globalAlpha = blink;
       ctx.font = '600 13px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#F2F2F2';
       ctx.fillText(WEAPON_NAME[d.weapon], d.x, d.y + 2 + 14);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -885,6 +913,23 @@ export class TrazoScene {
       }
       return true;
     });
+    this.tossed = this.tossed.filter((g) => {
+      const plane = this.planes[g.plane];
+      if (!plane || now - g.born > 1400) return false;
+      g.vy += 1800 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      g.a += g.va * dt;
+      const floor = floorAt(plane.def, g.x, g.y - 6);
+      if (g.y > floor - 4) {
+        g.y = floor - 4;
+        g.vy *= -0.3;
+        g.vx *= 0.6;
+        g.va *= 0.5;
+      }
+      return true;
+    });
+    this.pops = this.pops.filter((pp) => now - pp.born < 1400);
     this.sparks = this.sparks.filter((s) => {
       if (now - s.born > 320) return false;
       s.vy += 900 * dt;
@@ -915,6 +960,25 @@ export class TrazoScene {
 
   private drawParticles(p: PlaneView, i: number, now: number): void {
     const ctx = p.ctx;
+    for (const g of this.tossed) {
+      if (g.plane !== i) continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1400 - (now - g.born)) / 500));
+      drawGun(ctx, g.weapon, g.x, g.y, g.a, 1, '#9A9A9A', g.face);
+    }
+    ctx.globalAlpha = 1;
+    for (const pp of this.pops) {
+      if (pp.plane !== i) continue;
+      const k = (now - pp.born) / 1400;
+      ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+      ctx.font = '700 24px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(5,6,10,0.85)';
+      ctx.strokeText(pp.text, pp.x, pp.y - 46 * Math.min(1, k * 2));
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, pp.x, pp.y - 46 * Math.min(1, k * 2));
+    }
+    ctx.globalAlpha = 1;
     for (const pf of this.puffs) if (pf.plane === i) drawPuff(ctx, pf, now);
     for (const b of this.blasts) if (b.plane === i) drawBlast(ctx, b, now);
     for (const d of this.inks) {
@@ -1004,8 +1068,9 @@ export class TrazoScene {
       }
       ctx.font = '500 20px "IBM Plex Mono", monospace';
       ctx.fillStyle = '#F2F2F2';
-      const ammo = hero.ammo > 0 ? ` (${hero.ammo})` : '';
-      ctx.fillText(`${WEAPON_NAME[hero.weapon]}${ammo} · ${hero.score}`, x, y + 68);
+      ctx.fillText(`${WEAPON_NAME[hero.weapon]} · ${hero.score}`, x, y + 68);
+      // Balas grandes, bien a la vista: número y barra (en rojo cuando quedan pocas).
+      if (hero.ammo > 0) drawAmmo(ctx, x, y + 104, hero.ammo, hero.ammoMax ?? hero.ammo, now / 1000, true);
       ctx.globalAlpha = 1;
     });
     const vs = frame.mode === 'vs';
@@ -1615,21 +1680,7 @@ function drawWeapon(ctx: CanvasRenderingContext2D, weapon: Held, x: number, y: n
   ctx.lineCap = 'round';
   const steel = hollow ? color : '#F2F2F2';
   if (weapon === 'espada') {
-    const tip = at(46);
-    const guardA = { x: x - dir.y * 8 * s, y: y + dir.x * 8 * s };
-    const guardB = { x: x + dir.y * 8 * s, y: y - dir.x * 8 * s };
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(tip.x, tip.y);
-    ctx.strokeStyle = steel;
-    ctx.lineWidth = 4 * s;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(guardA.x, guardA.y);
-    ctx.lineTo(guardB.x, guardB.y);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4 * s;
-    ctx.stroke();
+    drawSword(ctx, x, y, dir, s, color, hollow);
   } else if (weapon === 'arco') {
     // Arco: media luna vertical abierta hacia quien lo usa, con su cuerda.
     const r = 26 * s;
@@ -1697,4 +1748,121 @@ function line(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.textAlign = 'center';
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
+}
+
+/**
+ * Espada: pomo y empuñadura detrás de la mano, guarda curva del color de quien la lleva y una hoja
+ * ancha que se afina hasta la punta, con su canal al medio y el filo con un brillo.
+ */
+function drawSword(ctx: CanvasRenderingContext2D, x: number, y: number, dir: { x: number; y: number }, s: number, color: string, hollow: boolean): void {
+  const n = { x: -dir.y, y: dir.x };
+  const at = (along: number, side = 0) => ({ x: x + (dir.x * along + n.x * side) * s, y: y + (dir.y * along + n.y * side) * s });
+  // Empuñadura y pomo.
+  const pommel = at(-11);
+  ctx.beginPath();
+  ctx.moveTo(pommel.x, pommel.y);
+  ctx.lineTo(at(2).x, at(2).y);
+  ctx.strokeStyle = hollow ? color : '#3A2A1A';
+  ctx.lineWidth = 5 * s;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(pommel.x, pommel.y, 3.6 * s, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  // Hoja: de 8 de ancho junto a la guarda a la punta.
+  const blade = [at(5, -4), at(40, -3.2), at(54, 0), at(40, 3.2), at(5, 4)];
+  ctx.beginPath();
+  ctx.moveTo(blade[0]!.x, blade[0]!.y);
+  for (const q of blade.slice(1)) ctx.lineTo(q.x, q.y);
+  ctx.closePath();
+  if (hollow) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5 * s;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#D9DDE6';
+    ctx.fill();
+    ctx.strokeStyle = '#F2F2F2';
+    ctx.lineWidth = 1.2 * s;
+    ctx.stroke();
+    // Canal al medio y un filo más claro.
+    ctx.beginPath();
+    ctx.moveTo(at(8).x, at(8).y);
+    ctx.lineTo(at(38).x, at(38).y);
+    ctx.strokeStyle = 'rgba(90,96,110,0.8)';
+    ctx.lineWidth = 1.6 * s;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(at(10, -3.4).x, at(10, -3.4).y);
+    ctx.lineTo(at(40, -2.6).x, at(40, -2.6).y);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1 * s;
+    ctx.stroke();
+  }
+  // Guarda: una barra curva con las puntas hacia la hoja, del color del jugador.
+  const gA = at(6, -11);
+  const gB = at(6, 11);
+  const gC = at(1, 0);
+  ctx.beginPath();
+  ctx.moveTo(gA.x, gA.y);
+  ctx.quadraticCurveTo(gC.x, gC.y, gB.x, gB.y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4.2 * s;
+  ctx.stroke();
+}
+
+/**
+ * Contador de balas: hasta 14 se ven como balas sueltas (llenas las que quedan); más, como barra con
+ * el número. Con pocas (una cuarta parte o 2) se pone rojo y late despacio. `big`: el del marcador.
+ */
+function drawAmmo(ctx: CanvasRenderingContext2D, x: number, y: number, ammo: number, max: number, t: number, big: boolean): void {
+  const total = Math.max(ammo, max);
+  const low = ammo <= Math.max(2, Math.ceil(total / 4));
+  const color = low ? '#FF2D55' : '#FFB020';
+  const k = big ? 1.5 : 1;
+  ctx.save();
+  if (low) ctx.globalAlpha *= 0.7 + 0.3 * (0.5 + 0.5 * Math.cos(t * 5));
+  ctx.textAlign = big ? 'left' : 'center';
+  if (total <= 14) {
+    const w = 5 * k;
+    const gap = 3 * k;
+    const h = 12 * k;
+    const width = total * w + (total - 1) * gap;
+    const x0 = big ? x : x - width / 2;
+    for (let i = 0; i < total; i++) {
+      const bx = x0 + i * (w + gap);
+      ctx.beginPath();
+      // Bala: cuerpo con la punta redondeada.
+      ctx.moveTo(bx, y);
+      ctx.lineTo(bx, y - h + w / 2);
+      ctx.arc(bx + w / 2, y - h + w / 2, w / 2, Math.PI, 0);
+      ctx.lineTo(bx + w, y);
+      ctx.closePath();
+      if (i < ammo) {
+        ctx.fillStyle = color;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(242,242,242,0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    if (big) {
+      ctx.font = '700 30px "IBM Plex Mono", monospace';
+      ctx.fillStyle = color;
+      ctx.fillText(String(ammo), x0 + width + 12, y + 2);
+    }
+  } else {
+    const width = big ? 150 : 64;
+    const h = big ? 12 : 7;
+    const x0 = big ? x : x - width / 2 - 14;
+    ctx.fillStyle = 'rgba(242,242,242,0.18)';
+    ctx.fillRect(x0, y - h, width, h);
+    ctx.fillStyle = color;
+    ctx.fillRect(x0, y - h, width * Math.min(1, ammo / total), h);
+    ctx.font = big ? '700 30px "IBM Plex Mono", monospace' : '700 16px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(String(ammo), x0 + width + (big ? 12 : 6), y + (big ? 2 : 0));
+  }
+  ctx.restore();
 }

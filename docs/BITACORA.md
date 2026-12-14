@@ -3892,3 +3892,30 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** TRAZO quedó a medias en el árbol: armas que desaparecen, contador de balas y espada nueva. Compila y sus pruebas de lógica están en verde. Va en su propio commit.
 **Pendiente del usuario:** "Sync fork" para que Cloudflare publique el arreglo.
 **Qué sigue:** terminar TRAZO (revisar en pantalla y hacer el commit).
+
+## 2026-12-14 — Noche, paso 2a: TRAZO, armas que desaparecen, contador de balas y espada nueva
+**Etapa:** pedidos del dueño para la noche (plan en PENDIENTES)
+**Qué se hizo:**
+- **Las armas desaparecen:**
+  - Un arma tirada dura 10 s (antes 15). Los últimos 3 s parpadea suave y en rojo, y un anillo alrededor muestra cuánto le queda (`left` en la foto del servidor).
+  - La espada de base ya no queda tirada al recoger otra arma: desaparece (antes el piso se llenaba de espadas).
+  - Al acabarse las balas, el héroe tira el arma, que sale girando, rebota y se apaga, y sobre su cabeza sale "SIN BALAS".
+  - Al recoger un arma sale "+ ESCOPETA" (o la que sea).
+- **Contador de balas más evidente:**
+  - Encima de cada héroe con arma de fuego hay una fila de balas (hasta 14), o una barra con el número (el subfusil, 36).
+  - En el marcador, lo mismo en grande con el número a 30 px.
+  - Con pocas balas (una cuarta parte, o 2) se pone rojo y late despacio.
+  - El servidor manda `ammoMax`.
+- **Espada nueva** (`drawSword` en `trazo.ts`):
+  - pomo y empuñadura detrás de la mano;
+  - guarda curva del color del jugador;
+  - hoja ancha que se afina hasta la punta, con canal y filo con brillo;
+  - las sombras la ven hueca.
+**Qué se probó y cómo salió:**
+- Lógica de TRAZO: 60 pruebas, una nueva (cambiar un arma por otra: la vieja queda y desaparece).
+- Pantalla, servidor y TRAZO: 286 en verde.
+- `pnpm lint` en verde.
+- Falta mirarlo jugando en la pantalla (captura): queda para la noche.
+**Problemas o cosas raras:** parado sobre un arma tirada, el héroe la cambia por la suya cada 0,8 s (ya pasaba antes). Anotar si molesta.
+**Pendiente del usuario:** probar TRAZO con el celular y decir si el contador se lee desde lejos.
+**Qué sigue:** el menú para elegir el modo de TRAZO (coop, VS), y después el resto del plan.

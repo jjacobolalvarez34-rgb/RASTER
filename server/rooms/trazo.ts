@@ -153,6 +153,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
           inv: h.alive && s.time < h.invulnerableUntil,
           aim: Math.round(aimOf(s, h) * 1000) / 1000,
           ammo: h.ammo,
+          ammoMax: WEAPON_SPEC[h.weapon].gun?.ammo ?? -1,
           ...(s.mode === 'vs' ? { wins: s.wins.get(id) ?? 0 } : {}),
         },
       ];
@@ -173,7 +174,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
       scale: f.scale,
     })),
     arrows: s.arrows.map((a) => ({ id: a.id, plane: a.plane, x: r1(a.x), y: r1(a.y), vx: r1(a.vx), vy: r1(a.vy), foe: a.foe, kind: a.kind, by: a.owner })),
-    drops: s.drops.map((d) => ({ id: d.id, plane: d.plane, x: r1(d.x), y: r1(d.y), weapon: d.weapon })),
+    drops: s.drops.map((d) => ({ id: d.id, plane: d.plane, x: r1(d.x), y: r1(d.y), weapon: d.weapon, left: r1(Math.max(0, CONFIG.dropLife - (s.time - d.born))) })),
     obstacles: s.obstacles.map((o) => ({
       id: o.id,
       kind: o.kind,

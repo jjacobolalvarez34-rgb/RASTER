@@ -71,7 +71,9 @@ export const CONFIG = {
   /** Tras pasar de superficie, no se puede volver a la de antes durante este tiempo (evita rebotes). */
   transferCooldown: 0.15,
   dropChance: 0.2,
-  dropLife: 15,
+  /** Un arma tirada dura esto y se va (parpadea los últimos `dropBlink` segundos en la pantalla). */
+  dropLife: 10,
+  dropBlink: 3,
 };
 
 /**
@@ -918,8 +920,12 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
       const old = h.weapon;
       h.weapon = drop.weapon;
       h.ammo = ammoOf(h.weapon);
-      drop.weapon = old;
-      drop.born = s.time;
+      // La espada de base no queda tirada (si no, el piso se llena de espadas): desaparece.
+      if (old === 'espada') s.drops = s.drops.filter((d) => d !== drop);
+      else {
+        drop.weapon = old;
+        drop.born = s.time;
+      }
       h.pickupLockUntil = s.time + 0.8;
       s.events.push({ type: 'pickup', id: h.id, weapon: h.weapon });
     }

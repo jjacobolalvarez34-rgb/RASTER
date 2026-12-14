@@ -747,6 +747,8 @@ export interface TrazoHeroView extends TrazoBodyView {
   aim: number;
   /** Balas que le quedan (-1 = sin límite). */
   ammo: number;
+  /** Balas con las que viene el arma que tiene en la mano (-1 = sin límite). */
+  ammoMax?: number;
   /** VS: rondas ganadas. */
   wins?: number;
 }
@@ -823,7 +825,8 @@ export interface TrazoFrame {
   foes: TrazoFoeView[];
   /** Lo que vuela. `by`: id de quien lo disparó (para su color). */
   arrows: { id: number; plane: number; x: number; y: number; vx: number; vy: number; foe: boolean; kind: TrazoShotKind; by: string }[];
-  drops: { id: number; plane: number; x: number; y: number; weapon: TrazoWeapon }[];
+  /** Armas tiradas; `left`: segundos que le quedan antes de desaparecer. */
+  drops: { id: number; plane: number; x: number; y: number; weapon: TrazoWeapon; left?: number }[];
   obstacles: TrazoObstacleView[];
   events: TrazoEventView[];
 }

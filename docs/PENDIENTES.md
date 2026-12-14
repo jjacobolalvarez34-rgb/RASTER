@@ -5,6 +5,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- (18:40) **Landing: una sección de la comunidad en la página principal** (no solo el enlace a `/comunidad/`): mostrar algunos artes publicados y llevar a la página completa.
+- (18:40, "la otra cosa" que faltaba) **Documento de marketing y redes: "RASTER hoy"** (`docs/producto/RASTER-HOY.md`). No es un plan de contenido: es dejar claro qué hace RASTER hoy, cada cosa del proyecto, para que el dueño grabe contenido que haga quedarse a la gente. Se va alimentando en cada sesión con lo nuevo, hasta que esté decente para empezar a vender.
 - [hecho 2026-12-14] (18:30, "urgente") **Landing: "Descargar" llevaba a la publicación "juegos" de GitHub**, no a los instaladores. Ahora baja el archivo directo (`apps/landing/releases.ts`).
 - (18:35) **Landing con internet lento**: probarla con la red lenta (Chrome, limitación "3G lenta"). Al dueño le salió primero el contenido de "Descargar gratis" sin estilo ni animación y después la animación de "encendido": el texto no debe asomarse antes de la entrada. Revisar el orden de carga (CSS, fuentes, `motion.ts`), que la entrada no espere a cosas pesadas y que todo se vea bien mientras carga.
 - (18:35) **Landing en el celular (vertical): falta una navegación clara** para ir a Comunidad, Descargas y las otras secciones, "como un dashboard para guiarse". Diseñar el menú móvil (por ejemplo, un botón de menú fijo o una barra abajo con las secciones).
