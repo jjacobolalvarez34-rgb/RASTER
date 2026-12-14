@@ -2521,3 +2521,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Ninguna todavía: esperando el visto bueno del dueño al plan.
 **Qué sigue (lo primero que hay que hacer en la próxima sesión):**
 - Con el visto bueno, Parte 1, paso 1 (la pantalla dice su tamaño).
+
+## 2026-12-13 — Skills y reglas de diseño de los otros productos de Mamut
+**Etapa:** 3 (plan del mapping, esperando el visto bueno del dueño).
+**Qué se hizo:**
+- El dueño pidió la lista de skills y reglas de diseño de sus otros proyectos (Nef, Antesala, Prodigia/Calibra, Tino y los demás) para copiarlas, y que RASTER tomara lo que sirva.
+- Hallazgo: las skills son globales (`C:\Users\Admin\.claude\skills` y plugins), así que RASTER ya las tiene. Lo propio de cada proyecto son agentes (Antesala `productor`, Calibra `agente-publicidad`), atajos (Cuadre, Portal) y documentos de diseño (Antesala, Tino, Cuadre, Portal, Prodigia web). Nef solo tiene un README.
+- Para RASTER: atajo nuevo `/revisar-seguridad` (adaptado del de Cuadre: sockets, papel de quien manda, archivos subidos, llaves, red local, nombres sin escapar), anotado en CLAUDE.md. Las lecciones de diseño de Tino, Portal, Prodigia web, Antesala y Cuadre se sumaron a la Parte 2 de `docs/PLAN-MAPEO.md` para las "Reglas de calma".
+**Qué se probó y cómo salió:**
+- Nada de código.
+**Problemas o cosas raras:**
+- Ninguno.
+**Decisiones tomadas:**
+- Ninguna de arquitectura.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- Visto bueno del dueño al plan y empezar la Parte 1.

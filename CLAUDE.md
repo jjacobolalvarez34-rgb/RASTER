@@ -49,6 +49,7 @@ Al terminar **cada** tarea o sesión, aunque sea pequeña, aunque no haya funcio
 - `/bitacora` — escribe la entrada de la sesión.
 - `/cerrar-etapa` — revisa si la etapa actual cumple su prueba de cierre.
 - `/verificar` — corre todas las comprobaciones (lint, pruebas, e2e, prueba larga corta, capturas) y reporta con evidencia.
+- `/revisar-seguridad` — revisa los cambios (o lo que se le diga) buscando huecos de seguridad y entrega una lista priorizada, sin corregir.
 
 ## Trabajo de corrido
 
