@@ -19,9 +19,10 @@ Instrucciones del dueño para trabajar de corrido mientras él no está (2026-12
 
 ## Alarmas
 
-Los tokens se renuevan a la 1:00 y cada sesión dura unas 5 horas. Las alarmas están guardadas en `.claude/scheduled_tasks.json` (sobreviven a reinicios):
+Desde el 2026-12-14 los tokens se renuevan a las 21:10 (y después cada 5 horas). Las alarmas están guardadas en `.claude/scheduled_tasks.json` (sobreviven a reinicios):
 
-- Cadena de renovación: 1:01, 1:06, 1:11 → 6:01, 6:06, 6:11 → 11:01, 11:06, 11:11 → 16:01, 16:06, 16:11 → 21:01, 21:06, 21:11 → 2:01, 2:06, 2:11 del día siguiente.
+- Noche del 14 al 15 de diciembre: 21:11, 21:16, 21:21 → 2:11, 2:16, 2:21 → 7:11, 7:16, 7:21.
+- **9:13: revisión final** antes de que llegue el dueño (hacia las 10:00 o 10:30): batería completa, documentos al día, commit y push, y el resumen para él en la bitácora.
 - Latido entre sesiones: cada 30 minutos (a las :17 y :47), por si acaso.
 
 Una alarma solo entra cuando Claude Code está quieto. Si llega mientras se trabaja, espera; si no hay tokens, la siguiente lo vuelve a intentar.

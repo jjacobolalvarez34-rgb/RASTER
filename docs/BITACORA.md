@@ -3919,3 +3919,26 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** parado sobre un arma tirada, el héroe la cambia por la suya cada 0,8 s (ya pasaba antes). Anotar si molesta.
 **Pendiente del usuario:** probar TRAZO con el celular y decir si el contador se lee desde lejos.
 **Qué sigue:** el menú para elegir el modo de TRAZO (coop, VS), y después el resto del plan.
+
+## 2026-12-14 — "RASTER hoy" (documento para contenido y redes), alarmas de la noche y pedidos anotados
+**Etapa:** pedidos del dueño (la "otra cosa" que faltaba)
+**Qué se hizo:**
+- **`docs/producto/RASTER-HOY.md`**, primera versión. Es la lista de lo que RASTER hace hoy (0.5.1), para grabar contenido sin inventar. Tiene:
+  - "Lo nuevo", para contar primero;
+  - una ficha por juego (qué es, lo que engancha, qué grabar, estado);
+  - los modos, la calibración, el arte, la comunidad, la cuenta y dónde corre;
+  - la marca en pantalla, "No decir todavía" y "Viene pronto".
+  - Se enlaza desde `docs/producto/README.md`. Se actualiza en cada sesión que cambie algo visible.
+- **Alarmas de la noche** (los tokens se renuevan a las 21:10):
+  - 21:11, 21:16 y 21:21; 2:11, 2:16 y 2:21; 7:11, 7:16 y 7:21;
+  - a las 9:13, la revisión final antes de que llegue el dueño (batería completa, documentos al día y resumen);
+  - el latido de cada 30 min sigue.
+  - Anotado en `docs/MODO-NOCTURNO.md`.
+- Anotados en PENDIENTES:
+  - una sección de comunidad en la portada de la web;
+  - la intro de cada juego propio (va con su identidad);
+  - el tráiler de RASTER a buenos cuadros por segundo y la mejor calidad que dé el PC, al final, cuando estén las identidades.
+**Qué se probó y cómo salió:** solo documentos. Las afirmaciones del documento se revisaron contra la bitácora, `git log`, los documentos de los juegos y el Inicio de la pantalla.
+**Problemas o cosas raras:** `PUBLICIDAD.md` (del 5 de diciembre) quedó viejo en lo de "qué existe". `RASTER-HOY.md` lo dice y manda sobre eso.
+**Pendiente del usuario:** leer `docs/producto/RASTER-HOY.md` y decir si le falta algo para grabar.
+**Qué sigue:** el plan de la noche: menú de modos de TRAZO, online por VPN, ORUGA (personalización), identidad e intro de los juegos, y el resto.

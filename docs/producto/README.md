@@ -9,6 +9,7 @@ Material para presentar RASTER (por ejemplo, en la página de Mamut Herd). No es
 
 | Archivo | Contenido |
 |---|---|
+| `RASTER-HOY.md` | **Qué hace RASTER hoy**, cosa por cosa, para grabar contenido y redes: lo nuevo, lo que engancha de cada cosa, cómo dejarla lista para la cámara y qué no decir todavía. Se actualiza en cada sesión. |
 | `RASTER.md` | Ficha completa del producto: qué es, líneas, modelo de negocio, mercado, estado y próximos pasos. |
 | `textos-web.md` | Textos listos para pegar en la web de Mamut: tarjeta corta, sección completa y llamado a la acción. |
 | `raster-seccion.html` | La sección de RASTER ya maquetada en HTML/CSS, lista para adaptar a la web de Mamut. Usa `../marca/tokens.css`. |

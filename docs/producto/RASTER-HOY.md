@@ -1,0 +1,176 @@
+# RASTER hoy
+
+Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él sin inventar. No es un plan de contenido: es la lista de lo que existe, lo que engancha de cada cosa y cómo dejarla lista para la cámara.
+
+- **Se alimenta en cada sesión.** Lo nuevo entra en "Lo nuevo" (arriba) y en su ficha. Lo que deja de ser cierto se borra.
+- **Al día:** 14 de diciembre de 2026, versión **0.5.1** (compilada; la publica el dueño).
+- La guía larga de publicidad (público, voz, marca, qué no decir) está en `PUBLICIDAD.md`. Es del 5 de diciembre: lo de "qué existe" está viejo, y lo que vale es este documento.
+
+---
+
+## Lo nuevo (para contar primero)
+
+Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
+
+1. **TRAZO: las armas se acaban y se tiran.** Contador de balas encima de cada jugador; al quedar sin balas, el monito tira el arma, que sale girando, y dice "SIN BALAS". Espada nueva, con guarda del color del jugador.
+2. **TRAZO con armas de fuego reales:** pistola, escopeta, subfusil, bazuca y granadas, con balas trazadoras, vainas que saltan, humo y explosiones que queman el piso.
+3. **TRAZO todos contra todos por rondas:** gana el primero en ganar 3 rondas, y las armas caen del cielo.
+4. **ORUGA, el juego de tanques:** tanquecitos en la pared que se disparan en arco, y cada explosión muerde la tierra. 6 armas de caja y 5 poderes.
+5. **RISCO, mundo abierto:** nueve escenas con biomas (Noche, Selva, Brasa, Neón), hongos que despiden, enredaderas, corrientes, lava y chorros de fuego. Con la tecla V el mundo gana profundidad (2.5D).
+6. **Arte en la pared sin el celular:** subir una imagen, ajustarla y proyectarla desde la misma pantalla. Trae arte de muestra.
+7. **Comunidad:** se publican artes, otros las traen a su RASTER con un botón, y la web muestra lo publicado.
+8. **Todo con mando:** del inicio al juego, la cuenta y la comunidad, sin tocar el mouse. Con teclado en pantalla para escribir.
+9. **El QR de la casa entra directo:** en el modo consola, escanear y jugar, sin elegir mesa.
+
+---
+
+## RASTER en una frase
+
+**Cualquier pared se vuelve un videojuego para grupos: se proyecta, cada uno escanea un QR y su celular es el control. Sin instalar nada en el celular y sin internet.**
+
+- Lema: **Todo es pantalla.**
+- Lo que más engancha en video: **lo real es el nivel.** La repisa de verdad es una plataforma, la caja de adelante es parte del mapa.
+- Gratis. Corre en Windows y en Android (proyectores con Android, TV box o un celular conectado al televisor).
+
+## Cómo se ve en 15 segundos (el plano base de casi todo)
+
+1. Pared oscura. Se prende el proyector: la intro de RASTER (logo con sonido).
+2. Aparece el QR grande en la pared.
+3. Alguien lo escanea, escribe su nombre y en 10 segundos su celular es un control.
+4. En la pared aparece su muñeco, de su color. Juegan.
+
+**Para grabarlo:** cuarto oscuro, el proyector a 2 o 3 metros, y la cámara detrás de los jugadores para que se vean el celular en la mano y la pared al fondo.
+
+---
+
+## Los juegos
+
+### Estela (de RASTER)
+- **Qué es:** cada jugador es una línea de luz que avanza sola y deja rastro. Solo gira a izquierda o derecha. El último que no choca gana.
+- **Lo que engancha:** se entiende sin explicar nada, y los choques de último segundo.
+- **Para la cámara:** 4 jugadores, plano general de la pared con los cuatro colores, y la cara de quien gana.
+- **Tiene:** poderes (turbo, fantasma, borrón), modos Pareja y Fantasmas, y bots para jugar solo. De 2 a 6 jugadores.
+- **Estado:** probado con celulares reales.
+
+### TRAZO (de RASTER)
+- **Qué es:** monitos de trazo de luz que pelean contra oleadas de sombras, o entre ellos, y **caminan por las cosas de verdad**: la pared, la cara de una caja, su costado y las repisas.
+- **Lo que engancha:**
+  - el monito que salta de la pared a la caja real;
+  - las armas: espada, arco, pistola, escopeta, subfusil, bazuca y granadas, con balas trazadoras, vainas que saltan y explosiones que dejan el piso quemado;
+  - las cosas que caen: escombros, troncos y fuego, con 2 segundos de aviso.
+- **Modos:** cooperativo por oleadas (con biomas que cambian por tramos), y todos contra todos por rondas (gana el que llega a 3, las armas caen del cielo).
+- **Para la cámara:** una caja de cartón frente a la pared, calibrada. El monito sube a la caja y dispara desde arriba. Un plano cerrado de una explosión con la tinta salpicando.
+- **Estado:** jugable con celular, mando y teclado. Falta grabarlo sobre una caja real con proyector.
+
+### ORUGA (de RASTER, nuevo)
+- **Qué es:** tanquecitos que ruedan por la pared y la caja y se disparan en arco, todos a la vez, no por turnos. Cada explosión abre un cráter en la tierra.
+- **Lo que engancha:** la tierra que se rompe, y las armas raras de las cajas: racimo, rebote, taladro, mortero, mina y rayo. Los poderes: escudo, turbo, reparar, doble y ancla.
+- **Para la cámara:** un timelapse de la pared llena de cráteres al final de una ronda.
+- **Estado:** jugable, primera versión. Falta la personalización de los tanques y el pulido (agua que sube en la muerte súbita, bots, sonidos).
+
+### RISCO (de RASTER)
+- **Qué es:** plataformas de precisión en pixel art: doble salto, dash y agarrarse a la pared.
+- **Dos modos:**
+  - **Mundo abierto:** nueve escenas conectadas con biomas y mecánicas (hongos, enredaderas, corrientes, lava, fuego) y tres sellos para abrir la cumbre;
+  - **Subida:** el nivel sale de tu pared, y lo trazado en la pared y las cajas se vuelven bloques.
+- **Lo que engancha:** la lluvia, las cuerdas y el agua con física. Con la tecla V el mundo plano gana profundidad, con la misma perspectiva de la caja real.
+- **Para la cámara:** apretar V en la mitad de una escena (de 2D a 2.5D), y un plano del personaje trepando una enredadera bajo la lluvia.
+- **Estado:** jugable. Faltan sonidos y que "se sienta vivo" (en el plan).
+
+### PULSO (juego invitado, de feps345)
+- **Qué es:** plataformas musicales donde la letra de la canción es el mapa.
+- **Ojo:** no es de Mamut Herd. Para usarlo en un video hay que pedir permiso a su autor y darle crédito.
+- **Estado:** se baja gratis desde la Tienda de RASTER.
+
+---
+
+## Cómo se juega en casa y en un bar
+
+### Modo Consola (casa)
+- Inicio con tres tarjetas grandes (Jugar, Arte y Modo Fiesta) y abajo Cuenta, Comunidad y Salir.
+- Se maneja **entero con mando** (Xbox o genérico) o teclado. Hay teclado en pantalla para escribir con el mando.
+- "¿Quién juega?": cada uno aprieta A en su mando o una tecla y queda con su color. Sin jugadores fantasma.
+- El QR del catálogo lleva directo a jugar, sin elegir mesa.
+- **Para la cámara:** dos personas con mando en el sofá y la pared como pantalla gigante.
+
+### Modo Fiesta (bares y eventos)
+- QR en la pared, nombres de mesa, tabla de la noche y torneo por llaves.
+- **Panel del operador** en el celular del encargado: empezar, pausar, cambiar de juego y sacar a alguien.
+- **Para la cámara:** la tabla de la noche al cierre, con la mesa ganadora.
+
+### Tienda
+- Juegos que se bajan una vez con internet y después se juegan sin internet. Hoy: PULSO.
+
+---
+
+## La pared calza con el lugar (calibración y mapping)
+
+- **Esquinas:** si el proyector está torcido, se arrastran las 4 esquinas y la imagen queda derecha.
+- **Caras y cajas (Objeto 3D):** se marca una caja y cada cara se vuelve una superficie. Los juegos la usan como parte del mapa.
+- **Objetos reales:** una repisa o un cuadro se trazan y se dice qué son: plataforma, muro, peligro o rebote. Así, **lo real es el nivel**.
+- **Capas y recortes (mapping):** cada capa con su forma y su contenido, zonas en negro para tapar un televisor o una ventana, y forma libre y curvas para columnas y cosas redondas.
+- **Desde el celular:** se mapea con el dedo, viendo el resultado en la pared mientras se ajusta.
+- **Montajes con nombre** ("Pared del fondo"): se calibra una vez y todos los juegos lo usan.
+- **Para la cámara (de lo que más gusta):** el antes y después. La imagen torcida, se arrastran las esquinas, y queda derecha sobre la caja. En timelapse.
+- **Construido, mostrar con cuidado:** escanear la pared con la webcam (D-058) y modelos de Blender para medir (D-057).
+
+## Arte en la pared (RASTER VISUAL)
+
+- Subir una imagen, ajustarla (tamaño, posición, efecto de pulso o glitch) y proyectarla, desde la misma pantalla y sin el celular.
+- Trae artes de muestra.
+- En Modo Fiesta, el arte queda de fondo y con B o Esc vuelve la sala con el QR.
+- **Para la cámara:** una pared de bar o de cuarto con un arte que late suave, y la gente pasando adelante.
+
+## Comunidad
+
+- Con la cuenta Pro, se publica un arte (con firma y licencia). Otros lo ven y lo traen a su RASTER con un botón.
+- Se revisa antes de salir (hay moderación).
+- La página web tiene su sección Comunidad con lo publicado.
+- **Viene:** publicaciones de texto (posts) y la comunidad de PULSO.
+
+## Cuenta
+
+- Opcional. Plan Gratis (todo lo de jugar) y Pro, que hoy sirve para publicar en la comunidad y guardar el lugar y los récords en la nube.
+- **No hay precios todavía:** no decir cuánto cuesta Pro.
+
+## Dónde corre y cómo se baja
+
+- **Windows:** instalador y portable (sin instalar, sirve desde una USB). Abre con la intro con sonido.
+- **Android:** tres versiones: celular, proyector o TV box (32 bits) y universal.
+- **En el navegador:** una demo en la web (`/jugar/`), para un solo aparato con teclado o mando.
+- **Descargar:** en la web, botón Descargar. Desde el 14 de diciembre baja el archivo directo.
+- **Sin internet:** todo corre en la red del lugar. Del toque en el celular a la pared, menos de 100 ms.
+- **Modo liviano:** para aparatos débiles, se prende solo o desde la pausa.
+
+## La marca en pantalla (para que el video se vea "RASTER")
+
+- Fondo casi negro, el **muro de LED** (puntos de luz en trama, barrido suave) y el logo con rojo y azul separados.
+- Colores: rojo `#FF2D55`, verde `#00FF85`, azul `#2E6BFF`, sobre negro. Fuentes: Unbounded (títulos) e IBM Plex Mono (textos).
+- **Intros listas en video**, con sonido: `docs/marca/intro/` (horizontal, vertical para reels y cuadrada).
+- Sin emojis, sin estética synthwave.
+- **Calma:** nada de destellos fuertes (regla D-054). Si en un video algo parpadea mucho, es un error: avisar.
+
+---
+
+## No decir todavía (no es cierto hoy)
+
+- Que ya hubo un piloto en un bar, que hay clientes o cifras de uso.
+- Precios del plan Pro o de eventos.
+- Que el instalador de Windows está verificado: no está firmado, y Windows muestra "editor desconocido".
+- Que se juega en línea con amigos de otra casa: está en camino (por VPN primero).
+- Que existe el reproductor de música, los amigos, los logros o las cuentas de Discord o Steam: están en el plan.
+- Que RASTER es marca registrada: no usar ® ni ™.
+- PULSO sin el permiso y el crédito de su autor.
+
+## Viene pronto (se puede decir "próximamente", sin fecha)
+
+- Cada juego propio con su identidad: nombre, pantalla de inicio e intro.
+- Personalización de tanques en ORUGA, y elegir el modo en TRAZO y ORUGA.
+- Jugar en línea con alguien de otra casa (primero por VPN).
+- RISCO más vivo: sonidos y un modo donde la cámara sube sola.
+- Perfil del jugador con amigos y logros.
+- Tráiler oficial.
+
+---
+
+*Cómo se mantiene: al terminar una sesión que cambie algo que se ve, se actualiza "Lo nuevo" y la ficha que toque. Fuentes: `docs/BITACORA.md`, `docs/juegos/`, `docs/DECISIONES.md` y `git log`.*
