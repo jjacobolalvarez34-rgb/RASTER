@@ -27,6 +27,9 @@ describe('partida de ORUGA en una sala', () => {
     expect(room.mode).toBe('oruga');
     expect(session.ids).toEqual(ids);
     expect(session.state.plane.name).toBe('Pared');
+    // Sin repisas metidas en la franja de las lomas.
+    const p = session.state.plane;
+    expect(p.ledges.every((l) => Math.max(l.y1, l.y2) < p.h * (1 - CONFIG.hillMax) - 60)).toBe(true);
     expect(statusFor(room, ids[0]!)).toMatchObject({
       mode: 'oruga',
       state: 'alive',

@@ -32,6 +32,9 @@ export function startOruga(room: Room, seed: number, calibration: Pick<Calibrati
   if (players.length < meta.minPlayers) return null;
   const wall = buildPlanes(calibration.corners, [], 'repisas', calibration.objects ?? [])[0];
   if (!wall) return null;
+  // Las repisas bajas del mapa quedan metidas en las lomas y tapan a los tanques: fuera.
+  const clear = wall.h * (1 - CONFIG.hillMax) - 60;
+  wall.ledges = wall.ledges.filter((l) => Math.max(l.y1, l.y2) < clear);
   for (const p of room.players.values()) {
     p.held.clear();
     p.vx = 0;

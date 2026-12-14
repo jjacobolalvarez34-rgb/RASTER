@@ -3507,4 +3507,7 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - Decir si la barra de fuerza se entiende.
 **Qué sigue:**
 - **ORUGA, paso 4:** armas y cajas, de a una, cada una con su prueba.
+- **Captura revisada** (`.tmp/oruga-shot.mjs`):
+  - Se ven las lomas, los tanques, la guía de tiro y el cráter.
+  - Las repisas bajas del mapa quedaban metidas en las lomas y tapaban a los tanques. En ORUGA se quitan las que caen en la franja de la tierra (hay prueba).
 - **Revisar la e2e "4 controles entran…":** correrla sola con el PC recién prendido. Si sigue fallando, mirar el freno de los puntos en la sala.
