@@ -3408,3 +3408,48 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - Lógica de juegos y salas: 175 en verde. `pnpm test` completo: 491 en verde.
 **Qué sigue:**
 - **ORUGA, paso 2:** lógica mínima (tanques que andan, cañón con barra de fuerza, explosión con cráter y daño, rondas), con pruebas.
+
+## 2026-12-14 — ORUGA, paso 2: lógica mínima (tanques, cañón, cráteres, rondas)
+**Etapa:** pedidos al vuelo (#17, ORUGA), en modo nocturno de corrido
+**Qué se hizo:**
+- `packages/games/oruga/` (nuevo): `logic.ts`, `index.ts` (ficha) y `logic.test.ts`. La entrada `@raster/games/oruga` va en `package.json`.
+- **Tierra:**
+  - lomas por columna, cada 4 unidades: tres ondas con fase al azar, entre el 6 y el 22 % del alto;
+  - cada ronda tiene lomas nuevas.
+- **Tanques:**
+  - andan lento por las lomas; una pendiente más empinada que 1,2 los frena, así que un cráter atrapa;
+  - B da un saltito con algo de control en el aire;
+  - se apoyan en la tierra o en las plataformas.
+- **Cañón:** de 0 a 85°, con un resorte que llega tarde y se pasa un poco.
+- **Disparo:**
+  - la barra de fuerza sube y baja sola mientras se mantiene A, y al soltar se dispara;
+  - la recarga es de 1,2 s, y la bala recién salida no choca con su propio tanque;
+  - el alcance máximo es de unas 1400 unidades, casi todo el ancho.
+- **Explosión:**
+  - resta un círculo de tierra, y si explota bajo la superficie lo de arriba se cae;
+  - el daño baja hacia el borde (45 en el centro) y empuja;
+  - también daña al que disparó;
+  - suma 100 por tanque destruido.
+- **Rondas:**
+  - presentación, juego y respiro;
+  - 1,5 s sin daño al empezar cada ronda;
+  - gana el último en pie, y la partida el primero en ganar 3.
+- **Por ahora solo en la pared:** el paso a las caras de la caja, las armas, las cajas, los poderes, los bots y la muerte súbita vienen en los pasos siguientes.
+**Qué se probó y cómo salió:**
+- **13 pruebas de ORUGA:**
+  - lomas en rango y deterministas;
+  - el cráter en círculo y la tierra colgando que cae;
+  - andar por las lomas, quedar atrapado ante un escalón y salir con B;
+  - el resorte del cañón y la barra de fuerza;
+  - disparo y recarga;
+  - el mismo tiro cae en el mismo lugar;
+  - daño mayor en el centro y daño propio;
+  - el comienzo protegido;
+  - rondas hasta 3;
+  - un tiro de verdad que llega al otro tanque.
+- `pnpm test`: 504 en verde. `pnpm lint`: limpio.
+**Problemas o cosas raras:**
+- **La bala explotaba contra su propio tanque al salir:** ahora la bala ignora al que disparó durante sus primeros 0,25 s.
+- **El tiro máximo no llegaba de un tanque al otro** (unas 995 de alcance contra 1130 de distancia): se subió a 1400.
+**Qué sigue:**
+- **ORUGA, paso 3:** sala en el servidor (como `server/rooms/trazo.ts`), protocolo del cuadro y la escena en la pantalla con el dibujo base, más una e2e.

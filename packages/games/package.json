@@ -7,6 +7,7 @@
     "./estela": "./estela/index.ts",
     "./trazo": "./trazo/index.ts",
     "./volumen": "./volumen/geometry.ts",
+    "./oruga": "./oruga/index.ts",
     "./risco": "./risco/physics.ts"
   },
   "scripts": {
