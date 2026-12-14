@@ -23,7 +23,7 @@ Los instaladores pesan entre 17 y 122 MB. Si el hosting limita el tamaño, súbe
 - Build command: `npx -y pnpm@10 install --no-frozen-lockfile && npx -y pnpm@10 --filter @raster/landing build`
 - Build output directory: `dist/landing`. Root directory: vacío (la raíz del repositorio).
 - Variables: `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1` (la instalación la hace el comando de arriba), `VITE_SITE_URL`, `VITE_WHATSAPP`, `VITE_CONTACT_URL`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (ver arriba).
-- Los instaladores no están en git y Cloudflare no acepta archivos de más de 25 MB: la página de descargas dice "Muy pronto" hasta que se suban a otro lado (por ejemplo, las versiones de GitHub).
+- Los instaladores no están en git y Cloudflare no acepta archivos de más de 25 MB: la página de descargas los baja directo de las versiones publicadas en GitHub (`releases.ts`). Busca la versión más nueva que trae instaladores de RASTER (se salta la publicación "juegos" del catálogo) y cada botón baja su archivo sin abrir GitHub. `VITE_RELEASE_REPO` ("cuenta/nombre") cambia el repositorio; por defecto `rastermamut-del/RASTER`.
 
 ## Ver mientras se trabaja
 

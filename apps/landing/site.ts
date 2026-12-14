@@ -4,6 +4,7 @@
 import './style.css';
 import { glitchLogoUrl, startBackdrop } from '@raster/brand';
 import { startMotion } from './motion.ts';
+import { directUrl, pickFiles, type GithubRelease } from './releases.ts';
 
 declare const __DOWNLOADS__: {
   id: string;
@@ -69,9 +70,10 @@ document.querySelectorAll<HTMLAnchorElement>('[data-contact]').forEach((a) => {
 });
 
 // ─── Descargas (solo en /descargas/) ───
-// Si el sitio se compiló sin los instaladores (por ejemplo en Cloudflare), se descargan de la
-// versión publicada en GitHub. VITE_RELEASE_URL la cambia.
-const RELEASE_URL = (import.meta.env.VITE_RELEASE_URL ?? '').trim() || 'https://github.com/rastermamut-del/RASTER/releases/latest';
+// Si el sitio se compiló sin los instaladores (por ejemplo en Cloudflare), "Descargar" baja el
+// archivo directo de la versión publicada en GitHub (releases.ts). VITE_RELEASE_REPO cambia el
+// repositorio ("cuenta/nombre").
+const RELEASE_REPO = (import.meta.env.VITE_RELEASE_REPO ?? '').trim() || 'rastermamut-del/RASTER';
 const list = document.getElementById('downloads');
 if (list) {
   const icon = (p: 'windows' | 'android') =>
@@ -93,10 +95,35 @@ if (list) {
           <p>${d.detail}</p>
           <p class="dl-file">${d.file}${ready ? ` · ${d.mb.toLocaleString('es')} MB` : ''}</p>
         </div>
-        ${ready ? `<a class="btn btn-red" href="./archivos/${d.file}" download>Descargar</a>` : `<a class="btn btn-red" href="${RELEASE_URL}" target="_blank" rel="noopener">Descargar</a>`}`;
+        <a class="btn btn-red" href="${ready ? `./archivos/${d.file}` : directUrl(RELEASE_REPO, __VERSION__, d.file)}" download data-file="${d.file}">Descargar</a>`;
       return li;
     }),
   );
   const v = document.getElementById('version');
   if (v) v.textContent = __VERSION__;
+  // Sin instaladores en el sitio: se busca la versión publicada más nueva con instaladores de RASTER
+  // y cada botón apunta a su archivo (con su tamaño). Si GitHub no responde, queda el enlace directo
+  // a la versión con la que se compiló el sitio.
+  if (!items.some((d) => d.mb > 0)) {
+    fetch(`https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=20`, { headers: { Accept: 'application/vnd.github+json' } })
+      .then((r) => (r.ok ? (r.json() as Promise<GithubRelease[]>) : null))
+      .then((releases) => {
+        const got = releases && pickFiles(releases, items.map((d) => d.file), __VERSION__);
+        if (!got) return;
+        if (v) v.textContent = got.version;
+        for (const a of list.querySelectorAll<HTMLAnchorElement>('a[data-file]')) {
+          const f = got.files.get(a.dataset.file ?? '');
+          const li = a.closest('li');
+          if (!f) {
+            // Esa versión no trae este archivo: se quita en vez de dejar un botón que falla.
+            li?.remove();
+            continue;
+          }
+          a.href = f.url;
+          const label = li?.querySelector('.dl-file');
+          if (label) label.textContent = `${f.name} · ${f.mb.toLocaleString('es')} MB`;
+        }
+      })
+      .catch(() => undefined);
+  }
 }

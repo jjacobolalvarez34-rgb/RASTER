@@ -3872,3 +3872,23 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** ninguno.
 **Pendiente del usuario:** instalar la 0.5.1 de las 17:44 (no la de prueba) para jugar con el celular.
 **Qué sigue:** TRAZO: armas que desaparecen, contador de balas, espada y el menú de modos.
+
+## 2026-12-14 — Urgente: "Descargar" en la web llevaba a la publicación "juegos"
+**Etapa:** pedido al vuelo del dueño (urgente)
+**Qué se hizo:**
+- **La causa:** el botón iba a `releases/latest` de GitHub. En el mismo repositorio está la publicación "juegos" (el catálogo de PULSO), y GitHub la tomaba como "la última".
+- **El arreglo:** el botón ya no abre GitHub, baja el archivo directo.
+  - `apps/landing/releases.ts` busca la versión publicada más nueva que trae instaladores de RASTER (salta "juegos", los borradores y las versiones de prueba).
+  - Cada botón apunta a su archivo, con su tamaño real.
+  - Si GitHub no responde, queda el enlace directo `releases/download/<versión>/<archivo>` de la versión con la que se compiló el sitio.
+  - `VITE_RELEASE_REPO` cambia el repositorio. Está documentado en `apps/landing/LEEME.md`.
+- Anotados en PENDIENTES dos pedidos al vuelo de la web:
+  - con internet lento, el texto se ve antes de la animación de entrada;
+  - en el celular falta un menú para ir a Comunidad, Descargas y las demás secciones.
+**Qué se probó y cómo salió:**
+- `apps/landing/releases.test.ts`: 4 pruebas nuevas, en verde.
+- Con los datos reales de GitHub: elige la 0.5.1 y saca los 5 archivos con sus tamaños.
+- El enlace responde 302 a la descarga con `attachment`, o sea que baja directo.
+**Problemas o cosas raras:** TRAZO quedó a medias en el árbol: armas que desaparecen, contador de balas y espada nueva. Compila y sus pruebas de lógica están en verde. Va en su propio commit.
+**Pendiente del usuario:** "Sync fork" para que Cloudflare publique el arreglo.
+**Qué sigue:** terminar TRAZO (revisar en pantalla y hacer el commit).
