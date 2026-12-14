@@ -4,7 +4,7 @@
 // Estilo: el escenario pintado de TRAZO (oscuro), la tierra como una franja oscura con el borde de
 // luz, tanques en trazo vectorial del color de cada jugador, y las explosiones de TRAZO.
 
-import { cssMatrix3d, TEAM_COLOR_VAR, type OrugaEventView, type OrugaFrame, type OrugaTankView, type Quad, type TrazoPlaneView } from '@raster/shared';
+import { cssMatrix3d, TEAM_COLOR_VAR, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaWeapon, type Quad, type TrazoPlaneView } from '@raster/shared';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 
@@ -17,6 +17,8 @@ const SHOT_MAX = 1400;
 const HALF = 22;
 const HEIGHT = 18;
 const BARREL = 26;
+const MORTAR_AIM = (62 * Math.PI) / 180; // como en la lógica (ARMS.mortarAim)
+const WEAPON_NAME: Record<OrugaWeapon, string> = { canon: 'Cañón', racimo: 'Racimo', rebote: 'Rebote', taladro: 'Taladro', mortero: 'Mortero', mina: 'Mina', rayo: 'Rayo' };
 
 /** Un lugar por ronda, en orden (el fondo de TRAZO). */
 const BIOMES: StageBiome[] = ['ciudad', 'bosque', 'fundicion'];
@@ -50,6 +52,7 @@ export class OrugaScene {
   private blasts: Blast[] = [];
   private puffs: Puff[] = [];
   private floaters: Floater[] = [];
+  private beamFx: { x: number; y: number; x2: number; y2: number; color: string; born: number }[] = [];
   private fxRand = seeded(23);
   private shakeAmp = 0;
   private banner: { text: string; born: number } | null = null;
@@ -184,11 +187,20 @@ export class OrugaScene {
       this.blasts.push(b);
       this.puffs.push(...blastSmoke(b, this.fxRand));
       this.shakeAmp = Math.min(10, this.shakeAmp + 6);
+    } else if (e.type === 'beam') {
+      this.beamFx.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, color: this.colors.get(e.by) ?? WHITE, born: now });
+      this.shakeAmp = Math.min(6, this.shakeAmp + 3);
+    } else if (e.type === 'pickup') {
+      const t = frame.tanks.find((k) => k.id === e.id);
+      if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: WEAPON_NAME[e.weapon].toUpperCase(), color: this.colors.get(e.id) ?? WHITE, born: now });
+    } else if (e.type === 'drill' || e.type === 'bounce' || e.type === 'split') {
+      this.puffs.push(...muzzlePuffs(0, e.x, e.y, 0, -1, e.type !== 'split', now, this.fxRand));
     } else if (e.type === 'round') {
       this.banner = { text: `RONDA ${e.n}`, born: now };
       this.blasts = [];
       this.puffs = [];
       this.floaters = [];
+      this.beamFx = [];
     }
   }
 
@@ -218,6 +230,7 @@ export class OrugaScene {
     this.puffs = this.puffs.filter((p) => stepPuff(p, now, dt));
     this.blasts = this.blasts.filter((b) => now - b.born < BLAST_LIFE);
     this.floaters = this.floaters.filter((f) => now - f.born < 900);
+    this.beamFx = this.beamFx.filter((b) => now - b.born < 350);
 
     const ox = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
     const oy = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
@@ -235,7 +248,10 @@ export class OrugaScene {
     for (const k of frame.tanks) if (k.alive) paintLight(ctx, k.x, k.y - 20, this.colors.get(k.id) ?? WHITE, 160);
     this.drawGround(ctx, def);
     for (const k of frame.tanks) this.drawTank(ctx, k, ahead, dt, frame);
-    for (const s of frame.shells) this.drawShell(ctx, s.x + s.vx * ahead, s.y + s.vy * ahead + 0.5 * GRAVITY * ahead * ahead, s.vx, s.vy + GRAVITY * ahead, this.colors.get(s.by) ?? WHITE);
+    for (const m of frame.mines) this.drawMine(ctx, m, t);
+    for (const c of frame.crates) this.drawCrate(ctx, c, t);
+    for (const s of frame.shells) this.drawShell(ctx, s, ahead, t);
+    this.drawBeams(ctx, frame, now);
     for (const b of this.blasts) drawBlast(ctx, b, now);
     for (const p of this.puffs) drawPuff(ctx, p, now);
     for (const f of this.floaters) {
@@ -393,15 +409,21 @@ export class OrugaScene {
 
     // Guía de tiro mientras carga: los primeros puntos del arco con la fuerza de ahora.
     if (k.power >= 0 && frame.phase === 'play') {
-      const v = SHOT_MIN + (SHOT_MAX - SHOT_MIN) * k.power;
-      const mx = px + dx * BARREL;
-      const my = py + dy * BARREL;
+      // El mortero sale empinado; el rayo va derecho y a toda velocidad (sin arco).
+      const ray = k.weapon === 'rayo';
+      const a = k.weapon === 'mortero' ? Math.max(k.aim, MORTAR_AIM) : k.aim;
+      const gx = Math.cos(a) * k.face;
+      const gy = -Math.sin(a);
+      const v = ray ? 1600 : SHOT_MIN + (SHOT_MAX - SHOT_MIN) * k.power;
+      const g = ray ? 0 : GRAVITY;
+      const mx = px + gx * BARREL;
+      const my = py + gy * BARREL;
       ctx.fillStyle = color;
       for (let i = 1; i <= 7; i++) {
         const s = i * 0.045;
         ctx.globalAlpha = 1 - i / 9;
         ctx.beginPath();
-        ctx.arc(mx + dx * v * s, my + dy * v * s + 0.5 * GRAVITY * s * s, 3, 0, Math.PI * 2);
+        ctx.arc(mx + gx * v * s, my + gy * v * s + 0.5 * g * s * s, 3, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -423,23 +445,173 @@ export class OrugaScene {
     ctx.font = '500 15px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = color;
-    ctx.fillText(k.name, x, y - 58);
+    // Los textos no se salen de la pared aunque el tanque esté en el borde.
+    const lx = Math.max(60, Math.min((this.def?.w ?? 1e4) - 60, x));
+    ctx.fillText(k.name, lx, y - 58);
+    // El arma de caja que tiene, con los disparos que le quedan.
+    if (k.weapon !== 'canon') {
+      ctx.font = '600 14px "IBM Plex Mono", monospace';
+      ctx.fillStyle = AMBER;
+      ctx.fillText(`${WEAPON_NAME[k.weapon].toUpperCase()} ×${k.ammo}`, lx, y + 32);
+    }
   }
 
-  private drawShell(ctx: CanvasRenderingContext2D, x: number, y: number, vx: number, vy: number, color: string): void {
+  /** Cada bala con su forma: la estela del color de quien disparó y el cuerpo claro. */
+  private drawShell(ctx: CanvasRenderingContext2D, s: OrugaFrame['shells'][number], ahead: number, t: number): void {
+    const color = this.colors.get(s.by) ?? WHITE;
+    const fall = s.drill ? 0 : GRAVITY;
+    const x = s.x + s.vx * ahead;
+    const y = s.y + s.vy * ahead + 0.5 * fall * ahead * ahead;
+    const vx = s.vx;
+    const vy = s.vy + fall * ahead;
     const sp = Math.hypot(vx, vy) || 1;
+    const ux = vx / sp;
+    const uy = vy / sp;
+    if (!s.drill) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = s.kind === 'bolita' ? 3 : 5;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x - ux * (s.kind === 'bolita' ? 14 : 26), y - uy * (s.kind === 'bolita' ? 14 : 26));
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = WHITE;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 5;
-    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(x - (vx / sp) * 26, y - (vy / sp) * 26);
-    ctx.lineTo(x, y);
+    if (s.kind === 'bolita') ctx.arc(x, y, 3, 0, Math.PI * 2);
+    else if (s.kind === 'racimo') {
+      // Una bola con cuatro bolitas pegadas que giran.
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = t * 6 + (k * Math.PI) / 2;
+        ctx.moveTo(x + Math.cos(a) * 8 + 2.5, y + Math.sin(a) * 8);
+        ctx.arc(x + Math.cos(a) * 8, y + Math.sin(a) * 8, 2.5, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = color;
+    } else if (s.kind === 'rebote') {
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      return;
+    } else if (s.kind === 'taladro') {
+      // Punta hacia donde va (bajo tierra se ve apagada).
+      ctx.globalAlpha = s.drill ? 0.55 : 1;
+      ctx.moveTo(x + ux * 9, y + uy * 9);
+      ctx.lineTo(x - ux * 7 - uy * 5, y - uy * 7 + ux * 5);
+      ctx.lineTo(x - ux * 7 + uy * 5, y - uy * 7 - ux * 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    } else if (s.kind === 'mortero') ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+    else if (s.kind === 'mina') ctx.rect(x - 5, y - 4, 10, 8);
+    else ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /** Caja con paracaídas mientras cae; en el suelo, el nombre del arma arriba. */
+  private drawCrate(ctx: CanvasRenderingContext2D, c: OrugaFrame['crates'][number], t: number): void {
+    const S = 13;
+    const sway = c.landed ? 0 : Math.sin(t * 2 + c.id) * 0.12;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(sway);
+    if (!c.landed) {
+      ctx.strokeStyle = 'rgba(242,242,242,0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-S, -S * 2);
+      ctx.lineTo(-24, -62);
+      ctx.moveTo(S, -S * 2);
+      ctx.lineTo(24, -62);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(242,242,242,0.12)';
+      ctx.strokeStyle = WHITE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -58, 30, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#141416';
+    ctx.strokeStyle = AMBER;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-S, -S * 2, S * 2, S * 2);
+    ctx.strokeRect(-S, -S * 2, S * 2, S * 2);
+    ctx.beginPath();
+    ctx.moveTo(-S, -S * 2);
+    ctx.lineTo(S, 0);
+    ctx.moveTo(S, -S * 2);
+    ctx.lineTo(-S, 0);
+    ctx.globalAlpha = 0.5;
     ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = WHITE;
+    ctx.restore();
+    if (c.landed) {
+      ctx.font = '600 14px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = AMBER;
+      ctx.fillText(WEAPON_NAME[c.weapon].toUpperCase(), c.x, c.y - S * 2 - 8);
+    }
+  }
+
+  /** Mina: una cúpula baja; armada, titila lento en ámbar. */
+  private drawMine(ctx: CanvasRenderingContext2D, m: OrugaFrame['mines'][number], t: number): void {
+    const color = this.colors.get(m.by) ?? WHITE;
+    ctx.fillStyle = '#141416';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.arc(m.x, m.y, 8, Math.PI, 0);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+    const on = m.armed ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 4 + m.id)) : 0.25;
+    ctx.globalAlpha = on;
+    ctx.fillStyle = m.armed ? AMBER : GRAY;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y - 4, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Rayo avisando (línea fina que se afirma) y rayos que acaban de pegar (se apagan solos). */
+  private drawBeams(ctx: CanvasRenderingContext2D, frame: OrugaFrame, now: number): void {
+    const far = 3000;
+    ctx.setLineDash([10, 10]);
+    for (const r of frame.beams) {
+      ctx.strokeStyle = this.colors.get(r.by) ?? WHITE;
+      ctx.globalAlpha = 0.25 + 0.5 * r.warn;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x + r.dx * far, r.y + r.dy * far);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for (const b of this.beamFx) {
+      const k = (now - b.born) / 350;
+      ctx.globalAlpha = 1 - k;
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 14 * (1 - k * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.strokeStyle = WHITE;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Marcador arriba (rondas ganadas de cada uno) y los carteles de la ronda. */

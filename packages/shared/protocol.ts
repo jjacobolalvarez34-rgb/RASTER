@@ -826,9 +826,22 @@ export interface TrazoFrame {
 
 export type OrugaPhase = 'intro' | 'play' | 'rest' | 'over';
 
+/** Armas de ORUGA: el cañón y las que traen las cajas. */
+export type OrugaWeapon = 'canon' | 'racimo' | 'rebote' | 'taladro' | 'mortero' | 'mina' | 'rayo';
+
 export type OrugaEventView =
   | { type: 'round'; n: number }
-  | { type: 'fire'; id: string; x: number; y: number; power: number }
+  | { type: 'fire'; id: string; x: number; y: number; power: number; weapon: OrugaWeapon }
+  /** El racimo se abre; el rebote pega y vuelve; el taladro entra en la tierra; una mina queda puesta. */
+  | { type: 'split'; x: number; y: number }
+  | { type: 'bounce'; x: number; y: number }
+  | { type: 'drill'; x: number; y: number }
+  | { type: 'mine'; x: number; y: number }
+  /** El rayo pega: la línea entera, de la boca del cañón al borde. */
+  | { type: 'beam'; x: number; y: number; x2: number; y2: number; by: string }
+  /** Cae una caja; alguien la junta. */
+  | { type: 'crate'; x: number }
+  | { type: 'pickup'; id: string; weapon: OrugaWeapon }
   /** Explosión: centro y radio del cráter (la tierra se resta en la pantalla con esto). */
   | { type: 'crater'; x: number; y: number; r: number }
   | { type: 'hit'; id: string; damage: number }
@@ -851,6 +864,9 @@ export interface OrugaTankView {
   aim: number;
   /** Barra de fuerza mientras carga (0 a 1), o -1. */
   power: number;
+  weapon: OrugaWeapon;
+  /** Disparos que le quedan del arma (0 con el cañón, que no se acaba). */
+  ammo: number;
   wins: number;
   kills: number;
   score: number;
@@ -876,6 +892,12 @@ export interface OrugaFrame {
   ground?: number[];
   col: number;
   tanks: OrugaTankView[];
-  shells: { id: number; x: number; y: number; vx: number; vy: number; by: string }[];
+  /** Lo que vuela. `kind`: el arma (o 'bolita', lo que suelta el racimo); `drill`: el taladro va por adentro de la tierra. */
+  shells: { id: number; x: number; y: number; vx: number; vy: number; by: string; kind: OrugaWeapon | 'bolita'; drill?: boolean }[];
+  crates: { id: number; x: number; y: number; landed: boolean; weapon: OrugaWeapon }[];
+  /** Minas puestas; `armed` cuando ya explotan al pasar. */
+  mines: { id: number; x: number; y: number; armed: boolean; by: string }[];
+  /** Rayos avisando: la línea fina y cuánto falta (0 a 1). */
+  beams: { id: number; x: number; y: number; dx: number; dy: number; warn: number; by: string }[];
   events: OrugaEventView[];
 }

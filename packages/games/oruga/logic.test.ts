@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlanes } from '../volumen/geometry.ts';
-import { CONFIG, createState, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, type OrugaEvent, type OrugaState } from './logic.ts';
+import { ARMS, CONFIG, CRATE, createState, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: OrugaState, seconds: number, each?: () => void) => {
@@ -234,5 +234,149 @@ describe('ORUGA: daño y rondas', () => {
     }
     expect(best).toBeLessThan(CONFIG.blast);
     expect(muzzle(a).x).toBeGreaterThan(a.x);
+  });
+});
+
+// ─── Armas y cajas (paso 4) ────────────────────────────────────────────────
+
+/** Duelo en tierra plana, sin cajas, con `a` en 300 mirando a `b` en 700 y el arma dada. */
+function armed(weapon: Weapon, aim = Math.PI / 4): OrugaState {
+  const s = duel(3);
+  flat(s, 700);
+  s.nextCrateAt = Infinity;
+  Object.assign(s.tanks.get('a')!, { x: 300, face: 1, aim, aimGoal: aim, aimVel: 0, weapon, ammo: WEAPON[weapon].ammo });
+  Object.assign(s.tanks.get('b')!, { x: 700, face: -1 });
+  return s;
+}
+function shoot(s: OrugaState, hold = 0.3): void {
+  onInput(s, 'a', 'a', true);
+  run(s, hold);
+  onInput(s, 'a', 'a', false);
+}
+/** Junta los eventos de los próximos segundos (los que deja el disparo, también). */
+function watch(s: OrugaState, seconds: number): OrugaEvent[] {
+  const out: OrugaEvent[] = [...s.events];
+  run(s, seconds, () => out.push(...s.events));
+  out.push(...s.events);
+  return out;
+}
+function shell(s: OrugaState, kind: Shell['kind'], x: number, y: number, vx: number, vy: number): Shell {
+  const b: Shell = { id: ++s.seq, owner: 'a', born: -1, x, y, vx, vy, kind, bounces: 0, drilled: 0 };
+  s.shells.push(b);
+  return b;
+}
+
+describe('ORUGA: armas', () => {
+  it('las armas de caja tienen disparos contados; al acabarse se vuelve al cañón', () => {
+    const s = armed('rebote');
+    const a = s.tanks.get('a')!;
+    expect(a.ammo).toBe(3);
+    for (let i = 0; i < 3; i++) {
+      shoot(s);
+      run(s, WEAPON.rebote.reload + 0.05);
+    }
+    expect(a.weapon).toBe('canon');
+    expect(a.ammo).toBe(0);
+  });
+
+  it('racimo: en lo alto del arco se abre en 4 bolitas que hacen 4 cráteres chicos', () => {
+    const s = armed('racimo', Math.PI / 3);
+    shoot(s);
+    const ev = watch(s, 4);
+    expect(ev.filter((e) => e.type === 'split')).toHaveLength(1);
+    const craters = ev.filter((e) => e.type === 'crater');
+    expect(craters).toHaveLength(ARMS.cluster.length);
+    expect(craters.every((e) => e.type === 'crater' && e.r === WEAPON.racimo.blast)).toBe(true);
+  });
+
+  it('rebote: rebota 2 veces en la tierra y después explota', () => {
+    const s = armed('canon');
+    shell(s, 'rebote', 400, 600, 200, 300);
+    const ev = watch(s, 5);
+    expect(ev.filter((e) => e.type === 'bounce')).toHaveLength(ARMS.bounces);
+    expect(ev.filter((e) => e.type === 'crater')).toHaveLength(1);
+  });
+
+  it('taladro: atraviesa la tierra y explota adentro (la tierra de arriba se cae)', () => {
+    const s = armed('canon');
+    shell(s, 'taladro', 500, 650, 0, 600);
+    const ev = watch(s, 2);
+    expect(ev.some((e) => e.type === 'drill')).toBe(true);
+    const c = ev.find((e) => e.type === 'crater');
+    expect(c && c.type === 'crater' && c.y).toBeGreaterThan(700 + 40);
+    expect(groundY(s, 500)).toBeGreaterThan(700 + 40);
+  });
+
+  it('mortero: sale empinado aunque el cañón apunte bajo, y explota grande', () => {
+    const s = armed('mortero', 0.1);
+    shoot(s);
+    const b = s.shells[0]!;
+    expect(Math.atan2(-b.vy, b.vx)).toBeGreaterThanOrEqual(ARMS.mortarAim - 0.05);
+    const c = watch(s, 4).find((e) => e.type === 'crater');
+    expect(c && c.type === 'crater' && c.r).toBe(WEAPON.mortero.blast);
+  });
+
+  it('mina: queda en el piso; recién armada explota cuando un tanque pasa por encima', () => {
+    const s = armed('canon');
+    const b = s.tanks.get('b')!;
+    shell(s, 'mina', 900, 650, 0, 200);
+    let ev = watch(s, 0.4);
+    expect(ev.some((e) => e.type === 'mine')).toBe(true);
+    expect(ev.some((e) => e.type === 'crater')).toBe(false);
+    expect(s.mines).toHaveLength(1);
+    // Antes de armarse no explota.
+    b.x = 900;
+    ev = watch(s, 0.1);
+    expect(ev.some((e) => e.type === 'crater')).toBe(false);
+    ev = watch(s, ARMS.mineArm);
+    expect(ev.some((e) => e.type === 'crater')).toBe(true);
+    expect(b.hp).toBeLessThan(CONFIG.hp - 30);
+    expect(s.mines).toHaveLength(0);
+  });
+
+  it('rayo: avisa medio segundo y pega en línea recta un daño fijo, sin cráter', () => {
+    const s = armed('rayo', 0);
+    const b = s.tanks.get('b')!;
+    shoot(s);
+    expect(s.beams).toHaveLength(1);
+    expect(watch(s, ARMS.beamWarn - 0.1).some((e) => e.type === 'beam')).toBe(false);
+    expect(b.hp).toBe(CONFIG.hp);
+    const ev = watch(s, 0.2);
+    expect(ev.some((e) => e.type === 'beam')).toBe(true);
+    expect(ev.some((e) => e.type === 'crater')).toBe(false);
+    expect(b.hp).toBe(CONFIG.hp - WEAPON.rayo.damage);
+    expect(s.tanks.get('a')!.weapon).toBe('canon');
+  });
+});
+
+describe('ORUGA: cajas', () => {
+  it('caen cada tanto (como mucho 3), se apoyan en el suelo y el que pasa se lleva el arma', () => {
+    const s = armed('canon');
+    s.nextCrateAt = s.time;
+    const ev = watch(s, 30);
+    expect(ev.filter((e) => e.type === 'crate').length).toBeGreaterThanOrEqual(CRATE.max);
+    expect(s.crates.length).toBeLessThanOrEqual(CRATE.max);
+    const c = s.crates.find((k) => k.landed)!;
+    expect(c.y).toBeCloseTo(700, 0);
+    const b = s.tanks.get('b')!;
+    b.x = c.x;
+    const got = watch(s, 0.1).find((e) => e.type === 'pickup');
+    expect(got).toEqual({ type: 'pickup', id: 'b', weapon: c.weapon });
+    expect(b.weapon).toBe(c.weapon);
+    expect(b.ammo).toBe(WEAPON[c.weapon].ammo);
+  });
+
+  it('una ronda nueva vuelve todos al cañón y limpia cajas y minas', () => {
+    const s = armed('mina');
+    s.crates.push({ id: 99, x: 500, y: 700, landed: true, weapon: 'rayo' });
+    s.mines.push({ id: 98, owner: 'a', x: 1000, y: 700, armAt: 0 });
+    const b = s.tanks.get('b')!;
+    b.hp = 1;
+    explode(s, b.x, b.y, 'a');
+    run(s, CONFIG.rest + 0.1);
+    expect(s.phase).toBe('play');
+    expect(s.tanks.get('a')!.weapon).toBe('canon');
+    expect(s.crates).toHaveLength(0);
+    expect(s.mines).toHaveLength(0);
   });
 });

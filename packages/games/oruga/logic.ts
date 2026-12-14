@@ -5,11 +5,14 @@
 // barra de fuerza, bala en arco, explosión que muerde la tierra y daña, y rondas. Las caras de la
 // caja, las armas, las cajas, los poderes y los bots vienen en los pasos siguientes.
 
-import type { OrugaEventView, OrugaPhase } from '@raster/shared';
+import type { OrugaEventView, OrugaPhase, OrugaWeapon } from '@raster/shared';
 import { ledgeY, type Plane } from '../volumen/geometry.ts';
 
 export type Input = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
 export type Phase = OrugaPhase;
+export type Weapon = OrugaWeapon;
+/** Lo que vuela: las armas con bala, más las bolitas del racimo. */
+export type ShellKind = Exclude<Weapon, 'rayo'> | 'bolita';
 
 export const CONFIG = {
   gravity: 1400,
@@ -51,6 +54,45 @@ export const CONFIG = {
   safe: 1.5,
 };
 
+/**
+ * Armas (docs/juegos/ORUGA.md): explosión (radio del cráter), daño en el centro, recarga y disparos
+ * que trae la caja. El cañón no se acaba.
+ */
+export const WEAPON: Record<Weapon, { blast: number; damage: number; reload: number; ammo: number }> = {
+  canon: { blast: 48, damage: 45, reload: 1.2, ammo: Infinity },
+  racimo: { blast: 26, damage: 22, reload: 1.4, ammo: 3 },
+  rebote: { blast: 42, damage: 42, reload: 1.3, ammo: 3 },
+  taladro: { blast: 44, damage: 50, reload: 1.5, ammo: 2 },
+  mortero: { blast: 74, damage: 60, reload: 1.8, ammo: 2 },
+  mina: { blast: 44, damage: 55, reload: 1.0, ammo: 3 },
+  rayo: { blast: 0, damage: 50, reload: 2.0, ammo: 1 },
+};
+/** Las que traen las cajas. */
+export const CRATE_WEAPONS: Weapon[] = ['racimo', 'rebote', 'taladro', 'mortero', 'mina', 'rayo'];
+
+/** Detalles de cada arma. */
+export const ARMS = {
+  /** Racimo: se abre en lo alto del arco en estas bolitas (velocidad de lado de cada una). */
+  cluster: [-165, -55, 55, 165],
+  /** Rebote: rebota estas veces (perdiendo velocidad) antes de explotar. */
+  bounces: 2,
+  bounceKeep: 0.62,
+  /** Taladro: atraviesa esta tierra (frenado) y explota adentro. */
+  drillDepth: 95,
+  drillSlow: 0.45,
+  /** Mortero: sale como mínimo con este ángulo. */
+  mortarAim: (62 * Math.PI) / 180,
+  /** Mina: se arma a los 0,8 s; explota si un tanque pasa por encima (también su dueño). */
+  mineArm: 0.8,
+  mineReach: 10,
+  /** Rayo: avisa con una línea fina y después pega en línea recta (atraviesa la tierra). */
+  beamWarn: 0.5,
+  beamWidth: 16,
+};
+
+/** Cajas: caen despacio (con paracaídas) cada tanto, con un arma adentro. */
+export const CRATE = { first: 4, every: 5, jitter: 2, max: 3, fall: 150, half: 13 };
+
 export interface Tank {
   id: string;
   name: string;
@@ -75,6 +117,9 @@ export interface Tank {
   kills: number;
   score: number;
   wins: number;
+  weapon: Weapon;
+  /** Disparos que le quedan del arma (el cañón no se acaba). */
+  ammo: number;
 }
 
 export interface Shell {
@@ -85,6 +130,37 @@ export interface Shell {
   y: number;
   vx: number;
   vy: number;
+  kind: ShellKind;
+  bounces: number;
+  /** Taladro: cuánto lleva cavado (0 = todavía en el aire). */
+  drilled: number;
+}
+
+export interface Crate {
+  id: number;
+  x: number;
+  y: number;
+  landed: boolean;
+  weapon: Weapon;
+}
+
+export interface Mine {
+  id: number;
+  owner: string;
+  x: number;
+  y: number;
+  armAt: number;
+}
+
+export interface Beam {
+  id: number;
+  owner: string;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  /** Cuándo pega (antes, solo se ve la línea de aviso). */
+  at: number;
 }
 
 export type OrugaEvent = OrugaEventView;
@@ -101,6 +177,10 @@ export interface OrugaState {
   groundVersion: number;
   tanks: Map<string, Tank>;
   shells: Shell[];
+  crates: Crate[];
+  mines: Mine[];
+  beams: Beam[];
+  nextCrateAt: number;
   seq: number;
   seed: number;
   rng: number;
@@ -161,6 +241,10 @@ export function createState(plane: Plane, players: { id: string; name: string }[
     groundVersion: 1,
     tanks: new Map(),
     shells: [],
+    crates: [],
+    mines: [],
+    beams: [],
+    nextCrateAt: Infinity,
     seq: 0,
     seed,
     rng: seed | 0,
@@ -190,6 +274,8 @@ export function createState(plane: Plane, players: { id: string; name: string }[
       kills: 0,
       score: 0,
       wins: 0,
+      weapon: 'canon',
+      ammo: 0,
     });
   }
   placeTanks(s);
@@ -226,21 +312,30 @@ export function onInput(s: OrugaState, id: string, input: Input, pressed: boolea
   }
 }
 
-/** Boca del cañón. */
-export function muzzle(t: Tank): { x: number; y: number; dx: number; dy: number } {
-  const dx = Math.cos(t.aim) * t.face;
-  const dy = -Math.sin(t.aim);
+/** Boca del cañón (con otro ángulo si se pide: el mortero sale empinado). */
+export function muzzle(t: Tank, aim = t.aim): { x: number; y: number; dx: number; dy: number } {
+  const dx = Math.cos(aim) * t.face;
+  const dy = -Math.sin(aim);
   return { x: t.x + dx * 26, y: t.y - CONFIG.height + dy * 26, dx, dy };
 }
 
 function fire(s: OrugaState, t: Tank): void {
   const power = powerAt(t.chargeAt, s.time);
+  const w = t.weapon;
   t.chargeAt = -1;
-  t.readyAt = s.time + CONFIG.reload;
-  const m = muzzle(t);
-  const speed = CONFIG.shotMin + (CONFIG.shotMax - CONFIG.shotMin) * power;
-  s.shells.push({ id: ++s.seq, owner: t.id, born: s.time, x: m.x, y: m.y, vx: m.dx * speed, vy: m.dy * speed });
-  s.events.push({ type: 'fire', id: t.id, x: m.x, y: m.y, power });
+  t.readyAt = s.time + WEAPON[w].reload;
+  const m = muzzle(t, w === 'mortero' ? Math.max(t.aim, ARMS.mortarAim) : t.aim);
+  if (w === 'rayo') {
+    s.beams.push({ id: ++s.seq, owner: t.id, x: m.x, y: m.y, dx: m.dx, dy: m.dy, at: s.time + ARMS.beamWarn });
+  } else {
+    const speed = CONFIG.shotMin + (CONFIG.shotMax - CONFIG.shotMin) * power;
+    s.shells.push({ id: ++s.seq, owner: t.id, born: s.time, x: m.x, y: m.y, vx: m.dx * speed, vy: m.dy * speed, kind: w, bounces: 0, drilled: 0 });
+  }
+  s.events.push({ type: 'fire', id: t.id, x: m.x, y: m.y, power, weapon: w });
+  if (w !== 'canon' && --t.ammo <= 0) {
+    t.weapon = 'canon';
+    t.ammo = 0;
+  }
 }
 
 // ─── Paso del juego ─────────────────────────────────────────────────────────
@@ -252,6 +347,9 @@ export function tick(s: OrugaState, dt: number): void {
   if (s.phase === 'rest' && s.time - s.phaseAt >= CONFIG.rest) startRound(s, s.round + 1);
   for (const t of s.tanks.values()) stepTank(s, t, dt);
   stepShells(s, dt);
+  stepMines(s);
+  stepBeams(s);
+  stepCrates(s, dt);
   if (s.phase === 'play') endRound(s);
 }
 
@@ -261,12 +359,16 @@ function startRound(s: OrugaState, n: number): void {
   s.phaseAt = s.time;
   s.roundWinner = null;
   s.shells = [];
+  s.crates = [];
+  s.mines = [];
+  s.beams = [];
+  s.nextCrateAt = s.time + CRATE.first;
   // Lomas nuevas en cada ronda (con la semilla de la ronda).
   s.ground = makeHills(s.plane.w, s.plane.h, s.seed + n * 7919);
   s.groundVersion++;
   placeTanks(s);
   for (const t of s.tanks.values()) {
-    Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, aimVel: 0 });
+    Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, aimVel: 0, weapon: 'canon', ammo: 0 });
   }
   s.events.push({ type: 'round', n });
 }
@@ -286,6 +388,7 @@ function endRound(s: OrugaState): void {
   } else {
     s.phase = 'rest';
     s.shells = [];
+    s.beams = [];
   }
 }
 
@@ -336,38 +439,175 @@ function stepTank(s: OrugaState, t: Tank, dt: number): void {
 
 function stepShells(s: OrugaState, dt: number): void {
   const w = s.plane.w;
+  const h = s.plane.h;
+  const born: Shell[] = [];
   s.shells = s.shells.filter((b) => {
     const prevY = b.y;
-    b.vy += CONFIG.gravity * dt;
+    const prevVy = b.vy;
+    if (!b.drilled) b.vy += CONFIG.gravity * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (b.x < -20 || b.x > w + 20) return false;
+    if (b.x < -20 || b.x > w + 20 || b.y > h + 40) return false;
+    // Racimo: en lo alto del arco se abre en bolitas.
+    if (b.kind === 'racimo' && prevVy < 0 && b.vy >= 0) {
+      for (const vx of ARMS.cluster) born.push({ ...b, id: ++s.seq, kind: 'bolita', vx: b.vx * 0.6 + vx, vy: -40 });
+      s.events.push({ type: 'split', x: b.x, y: b.y });
+      return false;
+    }
     // Toca un tanque (que no sea el que disparó recién salido del cañón).
     for (const t of s.tanks.values()) {
       if (!t.alive) continue;
       if (Math.abs(b.x - t.x) < CONFIG.half + 3 && b.y > t.y - CONFIG.height - 6 && b.y < t.y + 2) {
-        // Recién salida del cañón no choca con su propio tanque.
         if (t.id === b.owner && s.time - b.born < 0.25) continue;
-        explode(s, b.x, b.y, b.owner);
+        burst(s, b, b.x, b.y);
         return false;
       }
     }
-    // La tierra, una plataforma o un muro.
-    if (b.y >= groundY(s, b.x)) {
-      explode(s, b.x, groundY(s, b.x), b.owner);
+    // Un muro: explota (el rebote vuelve).
+    if (s.plane.blocks.some((k) => b.x > k.x1 && b.x < k.x2 && b.y > k.top && b.y < k.bottom)) {
+      if (b.kind === 'rebote' && b.bounces < ARMS.bounces) {
+        b.x -= b.vx * dt;
+        b.vx = -b.vx * ARMS.bounceKeep;
+        b.bounces++;
+        s.events.push({ type: 'bounce', x: b.x, y: b.y });
+        return true;
+      }
+      burst(s, b, b.x, b.y);
       return false;
     }
+    // La tierra.
+    const gy = groundY(s, b.x);
+    if (b.kind === 'taladro' && (b.drilled || b.y >= gy)) {
+      // Entra frenado y sigue derecho por adentro hasta cavar lo suyo (o tocar el fondo).
+      if (!b.drilled) {
+        b.vx *= ARMS.drillSlow;
+        b.vy *= ARMS.drillSlow;
+        s.events.push({ type: 'drill', x: b.x, y: gy });
+      }
+      b.drilled += Math.hypot(b.vx, b.vy) * dt;
+      if (b.drilled >= ARMS.drillDepth || b.y >= h - 6) {
+        burst(s, b, b.x, Math.min(b.y, h - 6));
+        return false;
+      }
+      return true;
+    }
+    if (b.y >= gy) {
+      if (b.kind === 'rebote' && b.bounces < ARMS.bounces) {
+        // Rebota según la pendiente de la loma.
+        const slope = (groundY(s, b.x + 4) - groundY(s, b.x - 4)) / 8;
+        const n = Math.hypot(slope, 1);
+        const nx = slope / n;
+        const ny = -1 / n;
+        const dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+          b.vx = (b.vx - 2 * dot * nx) * ARMS.bounceKeep;
+          b.vy = (b.vy - 2 * dot * ny) * ARMS.bounceKeep;
+        }
+        b.y = gy - 1;
+        b.bounces++;
+        s.events.push({ type: 'bounce', x: b.x, y: gy });
+        return true;
+      }
+      if (b.kind === 'mina') {
+        layMine(s, b, gy);
+        return false;
+      }
+      burst(s, b, b.x, gy);
+      return false;
+    }
+    // Una plataforma (desde arriba).
     if (b.vy > 0) {
       for (const l of s.plane.ledges) {
         const ly = ledgeY(l, b.x);
-        if (ly !== null && prevY <= ly && b.y >= ly) {
-          explode(s, b.x, ly, b.owner);
-          return false;
+        if (ly === null || prevY > ly || b.y < ly) continue;
+        if (b.kind === 'rebote' && b.bounces < ARMS.bounces) {
+          b.y = ly - 1;
+          b.vy = -b.vy * ARMS.bounceKeep;
+          b.vx *= ARMS.bounceKeep;
+          b.bounces++;
+          s.events.push({ type: 'bounce', x: b.x, y: ly });
+          return true;
         }
+        if (b.kind === 'mina') layMine(s, b, ly);
+        else burst(s, b, b.x, ly);
+        return false;
       }
     }
-    if (s.plane.blocks.some((k) => b.x > k.x1 && b.x < k.x2 && b.y > k.top && b.y < k.bottom)) {
-      explode(s, b.x, b.y, b.owner);
+    return true;
+  });
+  s.shells.push(...born);
+}
+
+/** Lo que pasa cuando una bala explota: el cráter y el daño de su arma. */
+function burst(s: OrugaState, b: Shell, x: number, y: number): void {
+  const spec = b.kind === 'bolita' ? WEAPON.racimo : WEAPON[b.kind];
+  explode(s, x, y, b.owner, spec.blast, spec.damage);
+}
+
+function layMine(s: OrugaState, b: Shell, y: number): void {
+  s.mines.push({ id: b.id, owner: b.owner, x: b.x, y, armAt: s.time + ARMS.mineArm });
+  s.events.push({ type: 'mine', x: b.x, y });
+}
+
+/** Minas: siguen el suelo (si se lo rompen, caen) y explotan cuando un tanque pasa por encima. */
+function stepMines(s: OrugaState): void {
+  s.mines = s.mines.filter((m) => {
+    m.y = supportY(s, m.x, m.y - 2);
+    if (s.time < m.armAt || s.phase !== 'play') return true;
+    for (const t of s.tanks.values()) {
+      if (!t.alive || Math.abs(t.x - m.x) > CONFIG.half + ARMS.mineReach || Math.abs(t.y - m.y) > 24) continue;
+      explode(s, m.x, m.y, m.owner, WEAPON.mina.blast, WEAPON.mina.damage);
+      return false;
+    }
+    return true;
+  });
+}
+
+/** Rayo: al cumplirse el aviso, pega en línea recta a todos los que estén en la línea (menos al dueño). */
+function stepBeams(s: OrugaState): void {
+  s.beams = s.beams.filter((r) => {
+    if (s.time < r.at) return true;
+    const len = Math.hypot(s.plane.w, s.plane.h);
+    s.events.push({ type: 'beam', x: r.x, y: r.y, x2: r.x + r.dx * len, y2: r.y + r.dy * len, by: r.owner });
+    for (const t of s.tanks.values()) {
+      if (!t.alive || t.id === r.owner) continue;
+      const cx = t.x - r.x;
+      const cy = t.y - CONFIG.height / 2 - r.y;
+      const along = cx * r.dx + cy * r.dy;
+      if (along < 0) continue;
+      if (Math.abs(cx * r.dy - cy * r.dx) > ARMS.beamWidth + CONFIG.half / 2) continue;
+      hurt(s, t, WEAPON.rayo.damage, r.owner);
+    }
+    return false;
+  });
+}
+
+/** Cajas: caen con paracaídas, se apoyan en el suelo (y lo siguen si se rompe); pasar por encima la junta. */
+function stepCrates(s: OrugaState, dt: number): void {
+  if (s.phase !== 'play') return;
+  if (s.time >= s.nextCrateAt) {
+    s.nextCrateAt = s.time + CRATE.every + random(s) * CRATE.jitter;
+    if (s.crates.length < CRATE.max) {
+      const x = 60 + random(s) * (s.plane.w - 120);
+      const weapon = CRATE_WEAPONS[Math.floor(random(s) * CRATE_WEAPONS.length)]!;
+      s.crates.push({ id: ++s.seq, x, y: -30, landed: false, weapon });
+      s.events.push({ type: 'crate', x });
+    }
+  }
+  s.crates = s.crates.filter((c) => {
+    if (!c.landed) {
+      const floor = supportY(s, c.x, c.y);
+      c.y += CRATE.fall * dt;
+      if (c.y >= floor) {
+        c.y = floor;
+        c.landed = true;
+      }
+    } else c.y = supportY(s, c.x, c.y - 2);
+    for (const t of s.tanks.values()) {
+      if (!t.alive || Math.abs(t.x - c.x) > CONFIG.half + CRATE.half || Math.abs(t.y - CONFIG.height / 2 - (c.y - CRATE.half)) > 34) continue;
+      t.weapon = c.weapon;
+      t.ammo = WEAPON[c.weapon].ammo;
+      s.events.push({ type: 'pickup', id: t.id, weapon: c.weapon });
       return false;
     }
     return true;
@@ -378,7 +618,7 @@ function stepShells(s: OrugaState, dt: number): void {
  * Explosión: resta un círculo de tierra (lo que queda colgando cae, así que en cada columna la
  * tierra baja lo que el círculo le quitó) y daña a los tanques cerca, más en el centro.
  */
-export function explode(s: OrugaState, x: number, y: number, by: string | null, r = CONFIG.blast): void {
+export function explode(s: OrugaState, x: number, y: number, by: string | null, r = CONFIG.blast, damage = CONFIG.damage): void {
   s.events.push({ type: 'crater', x, y, r });
   s.groundVersion++;
   const g = s.ground;
@@ -399,18 +639,22 @@ export function explode(s: OrugaState, x: number, y: number, by: string | null, 
     t.vx += away * CONFIG.push * (1 - d / reach);
     t.vy = Math.min(t.vy, -CONFIG.push * 0.6 * (1 - d / reach));
     t.ground = false;
-    if (s.time < t.safeUntil) continue;
-    const damage = Math.max(1, Math.round(CONFIG.damage * (1 - d / reach)));
-    t.hp -= damage;
-    s.events.push({ type: 'hit', id: t.id, damage });
-    if (t.hp > 0) continue;
-    t.alive = false;
-    t.chargeAt = -1;
-    const killer = by && by !== t.id ? s.tanks.get(by) : undefined;
-    if (killer) {
-      killer.kills++;
-      killer.score += 100;
-    }
-    s.events.push({ type: 'destroyed', id: t.id, by: killer?.id ?? null, x: t.x, y: t.y });
+    hurt(s, t, Math.max(1, Math.round(damage * (1 - d / reach))), by);
   }
+}
+
+/** Daño a un tanque (nada en el comienzo protegido); si cae, suma al que lo destruyó. */
+function hurt(s: OrugaState, t: Tank, damage: number, by: string | null): void {
+  if (s.time < t.safeUntil || !t.alive) return;
+  t.hp -= damage;
+  s.events.push({ type: 'hit', id: t.id, damage });
+  if (t.hp > 0) return;
+  t.alive = false;
+  t.chargeAt = -1;
+  const killer = by && by !== t.id ? s.tanks.get(by) : undefined;
+  if (killer) {
+    killer.kills++;
+    killer.score += 100;
+  }
+  s.events.push({ type: 'destroyed', id: t.id, by: killer?.id ?? null, x: t.x, y: t.y });
 }

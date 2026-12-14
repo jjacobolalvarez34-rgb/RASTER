@@ -2,7 +2,7 @@
 // (index.ts manda lo que esto arma). Por ahora se juega en la pared calibrada (las caras de la caja
 // vienen en un paso siguiente).
 
-import { CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
+import { ARMS, CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
 import { buildPlanes, PROJ_H, PROJ_W } from '@raster/games/volumen';
 import type { Action, CalibrationState, OrugaEventView, OrugaFrame, PlayerStatus } from '@raster/shared';
 import type { Room } from './room.ts';
@@ -130,13 +130,18 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
           alive: t.alive,
           aim: r3(t.aim),
           power: t.chargeAt >= 0 ? r3(powerAt(t.chargeAt, s.time)) : -1,
+          weapon: t.weapon,
+          ammo: t.weapon === 'canon' ? 0 : t.ammo,
           wins: t.wins,
           kills: t.kills,
           score: t.score,
         },
       ];
     }),
-    shells: s.shells.map((b) => ({ id: b.id, x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), by: b.owner })),
+    shells: s.shells.map((b) => ({ id: b.id, x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), by: b.owner, kind: b.kind, ...(b.drilled ? { drill: true } : {}) })),
+    crates: s.crates.map((c) => ({ id: c.id, x: r1(c.x), y: r1(c.y), landed: c.landed, weapon: c.weapon })),
+    mines: s.mines.map((m) => ({ id: m.id, x: r1(m.x), y: r1(m.y), armed: s.time >= m.armAt, by: m.owner })),
+    beams: s.beams.map((r) => ({ id: r.id, x: r1(r.x), y: r1(r.y), dx: r3(r.dx), dy: r3(r.dy), warn: r3(Math.min(1, 1 - (r.at - s.time) / ARMS.beamWarn)), by: r.owner })),
     events: session.pending,
   };
   session.pending = [];
@@ -161,6 +166,7 @@ export function orugaBuzzes(events: OrugaEventView[], ids: string[]): { id: stri
       if (e.by) out.push({ id: e.by, pattern: [30, 40, 30] });
     } else if (e.type === 'roundOver' && e.winner) out.push({ id: e.winner, pattern: [40, 60, 40] });
     else if (e.type === 'over') out.push({ id: e.winner, pattern: [60, 80, 60, 80, 60] });
+    else if (e.type === 'pickup') out.push({ id: e.id, pattern: [20, 30, 20] });
   }
   return out;
 }

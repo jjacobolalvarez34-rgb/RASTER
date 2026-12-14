@@ -8,6 +8,10 @@ Instrucciones del dueño para trabajar de corrido mientras él no está (2026-12
 - **Adelantar lo más que se pueda.** Commits pequeños en español, `git push origin main` después de cada uno, entrada en `docs/BITACORA.md` por cada tarea.
 - **Cuidar el PC.** No tiene tarjeta de video: todo se dibuja con el procesador.
   - En cada alarma, correr `node scripts/salud-pc.mjs`. Si dice ALERTA, primero bajar la carga: cerrar navegadores de pruebas colgados, no abrir más de un Playwright a la vez, apagar `pnpm dev` si no se está usando.
+  - Para apagar un servidor de prueba (`scripts/dev-e2e.mjs`), matar su árbol no alcanza: el `pnpm -r --parallel ... run dev` de adentro queda vivo, con los puertos 3001, 5173 y 5174.
+    - Buscarlo con `Get-CimInstance Win32_Process` (línea de comando `*--parallel*run dev*`).
+    - Confirmar por la hora de creación que es el de uno, no un `pnpm dev` del dueño.
+    - Matarlo con `taskkill /T /F`.
   - Un solo navegador de pruebas a la vez. Las pruebas largas (e2e completas, prueba larga) de a una.
   - Nada en el disco C: temporales en `.tmp/` del repo.
 - **Red:** se comprobó el 2026-12-13 que un `curl` a un sitio externo no pide permiso (el aviso de red ya no está activo). Igual, nada de credenciales en comandos ni en commits.

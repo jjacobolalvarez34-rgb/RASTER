@@ -78,7 +78,7 @@ También caen en cajas; se guarda **uno a la vez** y se usa con B.
 
 ## Terreno que se rompe
 
-- **La tierra:** una franja de lomas en el piso de la pared, hasta un cuarto del alto. Por dentro es un mapa de alturas por columna, más simple que un mapa de píxeles y suficiente para la mayoría de los cráteres. Los túneles del taladro se guardan aparte, como huecos.
+- **La tierra:** una franja de lomas en el piso de la pared, hasta un cuarto del alto. Por dentro es un mapa de alturas por columna, más simple que un mapa de píxeles y suficiente para la mayoría de los cráteres. Los túneles del taladro se guardan aparte, como huecos. *(Así quedó en la primera versión, 2026-12-14: no hay túneles. El taladro explota adentro de la tierra, y la tierra de arriba se cae en el cráter.)*
 - **Cada explosión resta un círculo:** la tierra que queda colgando cae sola, de a poco.
 - **Para dibujar:** el servidor manda la tierra entera al empezar. Después, solo los cráteres como eventos (centro y radio), y la pantalla los resta en su propia copia. Así la red no se carga.
 - **Los objetos del montaje no se rompen nunca:** son cosas de verdad.
@@ -148,7 +148,9 @@ Rondas, como TRAZO todos contra todos (D-071):
    - las rondas.
    Con pruebas.
 3. Servidor (sala nueva como `server/rooms/trazo.ts`) y pantalla con el dibujo base. E2E. **Hecho 2026-12-14:** sala `server/rooms/oruga.ts`, escena `apps/screen/scenes/oruga.ts`. ORUGA ya está en el catálogo, adelantado del paso 7, para poder probarlo. Por ahora se juega solo en la pared, y jugar solo es práctica de tiro: los bots vienen en el paso 6.
-4. Armas y cajas, de a una, cada una con su prueba.
+4. Armas y cajas, de a una, cada una con su prueba. **Hecho 2026-12-14:** las 6 armas de caja y las cajas, cada una con su prueba.
+   - Por ahora todas las cajas traen un arma; las de poder vienen con los poderes (paso 5).
+   - Los números están en `WEAPON`, `ARMS` y `CRATE` de `packages/games/oruga/logic.ts`.
 5. Poderes.
 6. Muerte súbita, bots, sonidos, carteles y panel del operador.
 7. Catálogo: ORUGA como tercer juego, después de Estela y TRAZO.

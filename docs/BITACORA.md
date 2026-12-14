@@ -3511,3 +3511,51 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - Se ven las lomas, los tanques, la guía de tiro y el cráter.
   - Las repisas bajas del mapa quedaban metidas en las lomas y tapaban a los tanques. En ORUGA se quitan las que caen en la franja de la tierra (hay prueba).
 - **Revisar la e2e "4 controles entran…":** correrla sola con el PC recién prendido. Si sigue fallando, mirar el freno de los puntos en la sala.
+
+## 2026-12-14 — ORUGA, paso 4: las 6 armas de caja y las cajas
+**Etapa:** pedidos al vuelo (#17, ORUGA), en modo nocturno de corrido
+**Qué se hizo:**
+- **Lógica** (`packages/games/oruga/logic.ts`): `WEAPON` (explosión, daño, recarga y disparos de cada arma), `ARMS` (los detalles) y `CRATE`.
+  - **Racimo:** en lo alto del arco se abre en 4 bolitas que hacen cráteres chicos.
+  - **Rebote:** rebota 2 veces según la pendiente de la loma (también en plataformas y muros) y después explota.
+  - **Taladro:** entra frenado en la tierra, cava 95 y explota adentro; la tierra de arriba se cae. Túneles de verdad no hay, ver ORUGA.md.
+  - **Mortero:** sale con 62° como mínimo y hace una explosión grande.
+  - **Mina:** queda en el suelo y lo sigue si se rompe; se arma a los 0,8 s y explota si pasa un tanque, también su dueño.
+  - **Rayo:** avisa 0,5 s con una línea y pega en línea recta un daño fijo de 50, sin cráter; atraviesa la tierra y no daña al que dispara.
+  - **Disparos contados:** al acabarse se vuelve al cañón.
+  - **Cajas:** la primera a los 4 s de la ronda, después una cada 5 a 7 s y como mucho 3 a la vez; caen con paracaídas y se apoyan en el suelo.
+    - El que pasa por encima se lleva el arma, y el celular vibra.
+  - **Ronda nueva:** todos vuelven al cañón y se limpian las cajas, las minas y los rayos.
+  - El daño pasó a una sola función (`hurt`).
+- **Protocolo y sala:**
+  - `OrugaWeapon` y eventos nuevos: split, bounce, drill, mine, beam, crate y pickup.
+  - El cuadro lleva el arma y los disparos de cada tanque, la forma de cada bala, las cajas, las minas y los rayos avisando.
+- **Pantalla:**
+  - Cada bala con su forma: racimo con bolitas que giran, rebote en anillo, taladro en punta (apagado bajo tierra), mortero grande y mina cuadrada.
+  - Cajas ámbar con paracaídas; en el suelo muestran el nombre del arma. Minas en cúpula que titilan en ámbar cuando están armadas.
+  - Rayo: la línea de aviso punteada y, al pegar, un trazo grueso del color del jugador que se apaga en 0,35 s.
+  - Debajo del tanque, "ARMA ×n"; al juntar una caja, el nombre del arma flota sobre el tanque.
+  - La guía de tiro sigue al arma: empinada con el mortero, recta con el rayo.
+  - Los textos no se salen de la pared con el tanque en el borde.
+- **MODO-NOCTURNO.md:** cómo apagar bien el servidor de prueba (ver abajo).
+**Qué se probó y cómo salió:**
+- **9 pruebas nuevas de la lógica**, una por cosa:
+  - disparos contados y vuelta al cañón;
+  - las 4 bolitas del racimo;
+  - los 2 rebotes;
+  - el taladro explota adentro;
+  - el mortero empinado y grande;
+  - la mina: no explota antes de armarse y sí cuando pasa un tanque;
+  - el rayo: aviso, daño fijo y sin cráter;
+  - las cajas: caen, se apoyan, como mucho 3, y se juntan con su arma;
+  - la ronda nueva lo limpia todo.
+- `pnpm test`: 519 en verde. `pnpm lint`: limpio. E2E de ORUGA: pasa.
+- **Capturas** con un ajuste temporal que daba armas a los tanques (`ZZ-CAPTURA`, ya quitado):
+  - se ven el aviso del rayo, el racimo abriéndose y las cajas con paracaídas;
+  - una caja en el suelo con "MORTERO".
+**Problemas o cosas raras:**
+- **El servidor de prueba no se apagaba entero:** el `pnpm -r --parallel ... run dev` de adentro quedaba vivo con los puertos ocupados. Se apagó buscándolo por la hora de creación, y quedó anotado en MODO-NOCTURNO.md.
+**Pendiente del usuario:**
+- Al jugar ORUGA, juntar cajas y probar las armas. Decir cuáles se sienten bien y cuáles no; los números son un primer tanteo.
+**Qué sigue:**
+- **ORUGA, paso 5:** los 5 poderes (escudo, salto, reparar, doble, ancla), que van en una de cada tres cajas, y el botón B.
