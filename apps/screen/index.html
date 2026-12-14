@@ -43,7 +43,7 @@
           <div class="join-qr-frame hud">
           <div class="join-qr" id="qr" data-testid="qr" aria-label="Código QR para entrar"></div>
           </div>
-          <p class="join-url">o abre <span id="controller-url" data-testid="controller-url">…</span></p>
+          <p class="join-url">Sin QR, abre <span id="controller-url" data-testid="controller-url">…</span></p>
           <div class="join-code">
             <span class="join-code-label">Sala</span>
             <span class="join-code-value rgb-glitch" id="room-code" data-testid="room-code">····</span>
@@ -113,7 +113,11 @@
         <p class="console-how">Conecta un mando y aprieta cualquier botón, usa el teclado (flechas o WASD) o escanea con el celular.</p>
         <div class="console-join">
           <div class="console-qr" id="console-qr"></div>
-          <span class="console-code" id="console-code">····</span>
+          <div class="console-room">
+            <span class="console-code-label">Sala</span>
+            <span class="console-code" id="console-code" data-testid="console-code">····</span>
+          </div>
+          <p class="console-url">Sin QR, abre <b id="console-url" data-testid="console-url">…</b></p>
         </div>
       </aside>
       <p class="console-hint">A o Enter: jugar · B o Esc: volver · En un juego: Select o mantener Esc para salir</p>

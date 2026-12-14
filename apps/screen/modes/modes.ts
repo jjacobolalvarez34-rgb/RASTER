@@ -269,6 +269,13 @@ export class Modes {
     this.guests = guests;
     byId('console-code').textContent = roomCode;
     byId('console-qr').innerHTML = controllerUrl ? this.opts.qr(controllerUrl) : '';
+    // Entrar sin QR (a veces el proyector no deja leerlo): la dirección corta, sin el código de sala.
+    let short = 'conecta el computador al wifi';
+    if (controllerUrl) {
+      const u = new URL(controllerUrl);
+      short = `${u.host}${u.pathname.replace(/\/$/, '')}`;
+    }
+    byId('console-url').textContent = short;
     this.renderGames();
     if (this.mode === 'consola') this.joinLocals();
     if (this.pendingLobby) {
@@ -460,6 +467,14 @@ export class Modes {
     if (!n || i < 0) return;
     this.gameSel = (i + n) % n;
     [...this.games.children].forEach((li, k) => li.classList.toggle('is-sel', k === this.gameSel));
+    // Con más de dos filas, la lista se corre hasta el elegido (sin mover la página).
+    const li = this.games.children[this.gameSel] as HTMLElement | undefined;
+    if (li) {
+      const top = li.offsetTop - this.games.offsetTop;
+      const g = this.games;
+      if (top - 12 < g.scrollTop) g.scrollTop = Math.max(0, top - 12);
+      else if (top + li.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = top + li.offsetHeight - g.clientHeight;
+    }
   }
 
   private launch(i = this.gameSel): void {
