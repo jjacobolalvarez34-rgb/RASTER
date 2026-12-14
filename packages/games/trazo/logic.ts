@@ -5,7 +5,7 @@
 // pisar una cara desde la pared, pasa a la superficie que hay en ese mismo punto de la imagen del
 // proyector: el punto no salta, solo cambia la perspectiva y hacia dónde cae.
 
-import type { Point, TrazoEventView, TrazoFoeKind, TrazoPhase, TrazoShotKind, TrazoWeapon } from '@raster/shared';
+import type { Point, TrazoBiome, TrazoEventView, TrazoFoeKind, TrazoObstacleKind, TrazoPhase, TrazoShotKind, TrazoWeapon } from '@raster/shared';
 import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane, BODY_HALF } from './geometry.ts';
 
 export type Weapon = TrazoWeapon;
@@ -22,6 +22,8 @@ export const DROP_POOL: readonly [Weapon, number][] = [
 ];
 export type FoeKind = TrazoFoeKind;
 export type Phase = TrazoPhase;
+export type Biome = TrazoBiome;
+export type ObstacleKind = TrazoObstacleKind;
 /** b salta; arriba y abajo apuntan (abajo también baja de la plataforma); a ataca o dispara. */
 export type Input = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
 
@@ -154,7 +156,51 @@ export const FOE_SPEC: Record<FoeKind, { hp: number; speed: number; reach: numbe
   sombra: { hp: 1, speed: 170, reach: 62, windup: 0.4, rest: 0.9, scale: 1, points: 100 },
   arquera: { hp: 1, speed: 150, reach: 0, windup: 0.6, rest: 2.2, scale: 0.95, points: 150 },
   bruto: { hp: 4, speed: 115, reach: 92, windup: 0.6, rest: 1.3, scale: 1.6, points: 500 },
+  // 2026-12-14 (pedido del dueño: "NPC diferentes"): la saltarina se agacha y salta encima del héroe
+  // (pega al tocarlo en el aire); la voladora flota arriba y a un costado y se lanza en picada.
+  saltarina: { hp: 1, speed: 230, reach: 0, windup: 0.32, rest: 1.0, scale: 0.8, points: 150 },
+  voladora: { hp: 1, speed: 260, reach: 0, windup: 0.5, rest: 1.8, scale: 0.85, points: 200 },
 };
+
+/** Bioma de cada oleada: 1–3 ciudad, 4–6 bosque, 7–10 fundición (pedido del dueño: "cosas de biomas"). */
+export function biomeOf(wave: number): Biome {
+  return wave <= 3 ? 'ciudad' : wave <= 6 ? 'bosque' : 'fundicion';
+}
+
+/** Lo que estorba en cada bioma (pedido del dueño: "cosas en el mundo que estorben y haya que esquivar"). */
+export const OBSTACLE_OF: Record<Biome, ObstacleKind> = { ciudad: 'escombro', bosque: 'tronco', fundicion: 'llama' };
+
+/**
+ * Obstáculos: salen en la pared durante las oleadas, cerca de algún héroe, y siempre avisan antes
+ * (sombra en el piso, flecha en el borde, rejilla que se calienta). Quitan una vida a los héroes; a
+ * las sombras no les hacen nada, como los peligros del montaje.
+ */
+export const OBSTACLE = {
+  /** El primero sale a estos segundos de empezar la oleada; después, cada `every` más un azar de `jitter`. */
+  first: 4,
+  every: 5.5,
+  jitter: 3,
+  max: 2,
+  escombro: { warn: 1.0, r: 30 },
+  tronco: { warn: 1.0, r: 28, speed: 340 },
+  llama: { warn: 1.1, r: 26, burn: 0.9, height: 230 },
+};
+
+export interface Obstacle {
+  id: number;
+  kind: ObstacleKind;
+  plane: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  born: number;
+  /** Desde cuándo cae, rueda o quema (antes solo avisa). */
+  activeAt: number;
+  /** Cuándo se apaga el fuego (los demás terminan al chocar o salir). */
+  endAt: number;
+}
 
 export interface Body {
   id: string;
@@ -231,6 +277,10 @@ export interface Foe extends Body {
   nextJumpAt: number;
   /** No vuelve a saltar de una pared hasta este momento. */
   wallJumpAt: number;
+  /** Saltarina en pleno salto de ataque: pega si toca a un héroe. */
+  leaping: boolean;
+  /** Voladora en picada hasta este momento. */
+  diveUntil: number;
 }
 
 export interface Arrow {
@@ -277,6 +327,8 @@ export interface TrazoState {
   /** Enemigos de la oleada que aún no salen. */
   queue: FoeKind[];
   nextSpawnAt: number;
+  obstacles: Obstacle[];
+  nextObstacleAt: number;
   seq: number;
   rng: number;
   events: TrazoEvent[];
@@ -317,6 +369,8 @@ export function createState(planes: Plane[], heroes: { id: string; name: string 
     drops: [],
     queue: [],
     nextSpawnAt: 0,
+    obstacles: [],
+    nextObstacleAt: Infinity,
     seq: 0,
     rng: seed | 0,
     events: [],
@@ -582,17 +636,22 @@ export function tick(s: TrazoState, dt: number): void {
   s.events = [];
   s.time += dt;
   if (s.phase === 'won' || s.phase === 'lost') {
+    s.obstacles = [];
     for (const h of s.heroes.values()) if (h.alive) moveBody(s, h, dt);
     return;
   }
   if (s.phase === 'intro' && s.time - s.phaseAt >= CONFIG.introSeconds) startWave(s, 1);
   if (s.phase === 'rest' && s.time - s.phaseAt >= CONFIG.restSeconds) startWave(s, s.wave + 1);
-  if (s.phase === 'wave') spawnFoes(s);
+  if (s.phase === 'wave') {
+    spawnFoes(s);
+    spawnObstacle(s);
+  }
 
   for (const h of s.heroes.values()) stepHero(s, h, dt);
   for (const f of s.foes.values()) stepFoe(s, f, dt);
   stepArrows(s, dt);
   stepDrops(s, dt);
+  stepObstacles(s, dt);
 
   if (s.phase === 'wave' && s.queue.length === 0 && s.foes.size === 0) {
     if (s.wave >= CONFIG.waves) {
@@ -602,6 +661,8 @@ export function tick(s: TrazoState, dt: number): void {
     } else {
       s.phase = 'rest';
       s.phaseAt = s.time;
+      // Cambia el bioma: lo que estorbaba en el anterior no pasa al siguiente.
+      if (biomeOf(s.wave + 1) !== biomeOf(s.wave)) s.obstacles = [];
       // Vida extra cada 3 oleadas superadas.
       if (s.wave % 3 === 0) {
         for (const h of s.heroes.values()) {
@@ -620,14 +681,24 @@ export function tick(s: TrazoState, dt: number): void {
   }
 }
 
-/** Qué trae la oleada n: sombras, arqueras desde la 3 y un bruto cada 3 oleadas. */
+/**
+ * Qué trae la oleada n: sombras, arqueras desde la 3, saltarinas desde la 4 (el bosque), voladoras
+ * desde la 7 (la fundición) y un bruto cada 3 oleadas, al final.
+ */
 export function waveFoes(n: number): FoeKind[] {
   const total = 3 + 2 * (n - 1);
   const brutes = n % 3 === 0 ? (n >= 9 ? 2 : 1) : 0;
   const archers = n >= 3 ? Math.floor(total / 4) : 0;
+  const jumpers = n >= 4 ? Math.floor(total / 5) : 0;
+  const flyers = n >= 7 ? Math.floor(total / 6) : 0;
   const out: FoeKind[] = [];
-  for (let i = 0; i < total - brutes - archers; i++) out.push('sombra');
-  for (let i = 0; i < archers; i++) out.splice(1 + i * 3, 0, 'arquera');
+  for (let i = 0; i < total - brutes - archers - jumpers - flyers; i++) out.push('sombra');
+  const spread = (kind: FoeKind, count: number, from: number) => {
+    for (let i = 0; i < count; i++) out.splice(Math.min(out.length, from + i * 3), 0, kind);
+  };
+  spread('arquera', archers, 1);
+  spread('saltarina', jumpers, 2);
+  spread('voladora', flyers, 3);
   for (let i = 0; i < brutes; i++) out.push('bruto');
   return out;
 }
@@ -638,6 +709,7 @@ function startWave(s: TrazoState, n: number): void {
   s.phaseAt = s.time;
   s.queue = waveFoes(n);
   s.nextSpawnAt = s.time + 0.5;
+  s.nextObstacleAt = s.time + OBSTACLE.first;
   s.events.push({ type: 'wave', n });
 }
 
@@ -653,6 +725,8 @@ function spawnFoes(s: TrazoState): void {
     r -= weights[plane]!;
     if (r <= 0) break;
   }
+  // La voladora no pasa de superficie: siempre en la pared, entrando alto por un costado.
+  if (kind === 'voladora') plane = 0;
   const p = s.planes[plane]!;
   const heroesHere = [...s.heroes.values()].filter((h) => h.alive && h.plane === plane);
   const leftFar = heroesHere.every((h) => h.x > p.w * 0.35);
@@ -663,7 +737,7 @@ function spawnFoes(s: TrazoState): void {
   const spec = FOE_SPEC[kind];
   const id = `foe-${++s.seq}`;
   const foe: Foe = {
-    ...newBody(id, plane, side === 0 ? 20 : p.w - 20, p.h, spec.scale),
+    ...newBody(id, plane, side === 0 ? 20 : p.w - 20, kind === 'voladora' ? p.h * 0.4 : p.h, spec.scale),
     kind,
     hp: spec.hp,
     readyAt: s.time + 0.5,
@@ -674,6 +748,8 @@ function spawnFoes(s: TrazoState): void {
     lastX: 0,
     nextJumpAt: s.time + 1 + random(s),
     wallJumpAt: 0,
+    leaping: false,
+    diveUntil: 0,
   };
   foe.face = side === 0 ? 1 : -1;
   s.foes.set(id, foe);
@@ -788,6 +864,8 @@ function damageFoe(s: TrazoState, f: Foe, damage: number, by: Hero, knockback: n
   f.vy = -knockback * 0.5;
   f.ground = false;
   f.windupAt = -1;
+  f.leaping = false;
+  f.diveUntil = 0;
   f.stunUntil = s.time + stun;
   if (f.hp > 0) return;
   s.foes.delete(f.id);
@@ -847,6 +925,7 @@ function stepFoe(s: TrazoState, f: Foe, dt: number): void {
   const spec = FOE_SPEC[f.kind];
   const plane = s.planes[f.plane]!;
   if (s.time < f.readyAt) return;
+  if (f.kind === 'voladora') return stepFlyer(s, f, dt);
   const me = projAt(s, f, 0.5);
   const target = nearestHero(s, me);
   let dir = 0;
@@ -871,6 +950,29 @@ function stepFoe(s: TrazoState, f: Foe, dt: number): void {
         f.restUntil = s.time + spec.rest;
         const speed = 620;
         s.arrows.push(makeShot(s, 'flecha', 'arco', f.plane, f.x + f.face * 20, f.y - CONFIG.bodyHeight * 0.62 * f.scale, f.face * speed, -Math.min(420, gap * 0.35), true, f.id));
+      }
+    } else if (f.kind === 'saltarina') {
+      // Se acerca caminando; cerca, se agacha un instante (se ve venir) y salta encima del héroe.
+      if (f.windupAt >= 0) {
+        if (s.time - f.windupAt >= spec.windup) {
+          f.windupAt = -1;
+          f.restUntil = s.time + spec.rest;
+          // Tiro parabólico que cae justo donde está el héroe (en su superficie, si es la misma).
+          const T = Math.max(0.35, Math.min(0.6, gap / 560));
+          const rise = sameish ? f.y - target.y : me.y - them.y;
+          f.vx = towards * Math.min(700, gap / T);
+          f.vy = Math.max(-1150, (-rise - (CONFIG.gravity * T * T) / 2) / T);
+          f.ground = false;
+          f.leaping = true;
+        }
+      } else if (!f.leaping) {
+        f.face = towards > 0 ? 1 : -1;
+        if (f.ground && s.time >= f.restUntil && (gap < 430 || f.stuckFor > 0.5)) {
+          f.windupAt = s.time;
+          f.stuckFor = 0;
+        } else {
+          dir = towards;
+        }
       }
     } else if (f.windupAt >= 0) {
       // Golpe preparado: se suelta pase lo que pase (se ve venir).
@@ -912,11 +1014,184 @@ function stepFoe(s: TrazoState, f: Foe, dt: number): void {
     }
   }
   const accel = f.ground ? CONFIG.accel * 0.7 : CONFIG.airAccel * 0.6;
-  if (s.time >= f.stunUntil) f.vx += clampAbs(dir * spec.speed - f.vx, accel * dt);
+  // En pleno salto la saltarina no frena: el salto es el golpe.
+  if (s.time >= f.stunUntil && !f.leaping) f.vx += clampAbs(dir * spec.speed - f.vx, accel * dt);
   if (dir) f.face = dir > 0 ? 1 : -1;
   f.stuckFor = dir && Math.abs(f.x - f.lastX) < spec.speed * dt * 0.2 ? f.stuckFor + dt : 0;
   f.lastX = f.x;
   moveBody(s, f, dt);
+  if (f.leaping) {
+    if (touchHero(s, f, 46)) f.leaping = false;
+    else if (f.ground) f.leaping = false;
+  }
+}
+
+/** Le pega al primer héroe vivo que toca (centro contra centro, en la imagen). */
+function touchHero(s: TrazoState, f: Foe, reach: number): boolean {
+  const c = projAt(s, f, 0.5);
+  for (const h of s.heroes.values()) {
+    if (!h.alive || s.time < h.invulnerableUntil) continue;
+    if (dist(projAt(s, h, 0.5), c) < reach * f.scale + 14) {
+      hurtHero(s, h, f.x);
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * La voladora: no tiene gravedad ni pasa de superficie. Flota arriba y a un costado del héroe con
+ * un vaivén, se queda quieta temblando un instante (se ve venir) y se lanza en picada recta hacia él.
+ * Al tocar el piso o a alguien, la picada termina y vuelve a subir.
+ */
+function stepFlyer(s: TrazoState, f: Foe, dt: number): void {
+  const spec = FOE_SPEC.voladora;
+  const plane = s.planes[f.plane]!;
+  const half = CONFIG.bodyHeight * f.scale * 0.5;
+  const target = nearestHero(s, projAt(s, f, 0.5));
+  const diving = s.time < f.diveUntil;
+  if (diving) {
+    // Sigue recta.
+  } else if (s.time < f.stunUntil || !target || target.plane !== f.plane) {
+    // Golpeada (o sin nadie a quien ir): planea frenando.
+    const k = Math.exp(-2.5 * dt);
+    f.vx *= k;
+    f.vy *= k;
+    f.windupAt = -1;
+  } else {
+    const towards = Math.sign(target.x - f.x) || 1;
+    f.face = towards > 0 ? 1 : -1;
+    const hx = target.x;
+    const hy = target.y - CONFIG.bodyHeight * 0.5;
+    if (f.windupAt >= 0) {
+      const k = Math.exp(-8 * dt);
+      f.vx *= k;
+      f.vy *= k;
+      if (s.time - f.windupAt >= spec.windup) {
+        f.windupAt = -1;
+        f.restUntil = s.time + spec.rest;
+        const dx = hx - f.x;
+        const dy = hy - (f.y - half);
+        const d = Math.hypot(dx, dy) || 1;
+        f.vx = (dx / d) * 760;
+        f.vy = (dy / d) * 760;
+        f.diveUntil = s.time + 0.8;
+      }
+    } else {
+      // Arriba y a un costado del héroe, con un vaivén lento.
+      const gx = hx - towards * 170;
+      const gy = target.y - 230 + Math.sin(s.time * 2.6 + f.nextJumpAt * 3) * 14;
+      const want = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+      f.vx += clampAbs(want((gx - f.x) * 2.4, spec.speed) - f.vx, 1100 * dt);
+      f.vy += clampAbs(want((gy - f.y) * 2.4, spec.speed * 0.8) - f.vy, 1100 * dt);
+      if (s.time >= f.restUntil && Math.abs(hx - f.x) < 420 && Math.abs(f.y - gy) < 90) f.windupAt = s.time;
+    }
+  }
+  f.x += f.vx * dt;
+  f.y += f.vy * dt;
+  const top = CONFIG.bodyHeight * f.scale + 10;
+  if (f.x < 20 || f.x > plane.w - 20) {
+    f.x = Math.max(20, Math.min(plane.w - 20, f.x));
+    f.vx = 0;
+  }
+  if (f.y < top) {
+    f.y = top;
+    f.vy = Math.max(0, f.vy);
+  }
+  if (f.y > plane.h - 4) {
+    f.y = plane.h - 4;
+    f.vy = -200;
+    f.diveUntil = 0;
+  }
+  f.ground = false;
+  f.lastX = f.x;
+  if (s.time < f.diveUntil && touchHero(s, f, 44)) {
+    f.diveUntil = 0;
+    f.vy = -300;
+    f.vx *= -0.3;
+  }
+}
+
+// ─── Obstáculos ─────────────────────────────────────────────────────────────
+
+/** Saca un obstáculo del bioma cuando toca, cerca de un héroe de la pared (para que importe). */
+function spawnObstacle(s: TrazoState): void {
+  if (s.time < s.nextObstacleAt) return;
+  s.nextObstacleAt = s.time + OBSTACLE.every + random(s) * OBSTACLE.jitter;
+  if (s.obstacles.length >= OBSTACLE.max) return;
+  const plane = s.planes[0]!;
+  const kind = OBSTACLE_OF[biomeOf(s.wave)];
+  const onWall = [...s.heroes.values()].filter((h) => h.alive && h.plane === 0);
+  const near = onWall.length ? onWall[Math.floor(random(s) * onWall.length)]!.x : plane.w * random(s);
+  const x = Math.max(40, Math.min(plane.w - 40, near + (random(s) - 0.5) * 160));
+  const spec = OBSTACLE[kind];
+  const o: Obstacle = { id: ++s.seq, kind, plane: 0, x, y: 0, vx: 0, vy: 0, r: spec.r, born: s.time, activeAt: s.time + spec.warn, endAt: Infinity };
+  if (kind === 'escombro') {
+    o.y = -spec.r;
+  } else if (kind === 'tronco') {
+    // Rueda por el piso hacia el héroe elegido. Sale del borde de la pared o, si hay un muro en
+    // medio (las torres), pegado al muro del lado del héroe; del lado que le deje más camino.
+    const standing = plane.blocks.filter((k) => k.bottom > plane.h - spec.r * 2);
+    const left = Math.max(spec.r, ...standing.filter((k) => k.x2 <= near).map((k) => k.x2 + spec.r));
+    const right = Math.min(plane.w - spec.r, ...standing.filter((k) => k.x1 >= near).map((k) => k.x1 - spec.r));
+    const fromLeft = near - left >= right - near;
+    o.x = fromLeft ? left : right;
+    o.vx = fromLeft ? OBSTACLE.tronco.speed : -OBSTACLE.tronco.speed;
+    o.y = plane.h - spec.r;
+  } else {
+    // El fuego sale del piso, o del techo de la torre si cae encima de una.
+    const tower = plane.blocks.find((k) => x > k.x1 && x < k.x2);
+    o.y = tower ? tower.top : plane.h;
+    o.endAt = o.activeAt + OBSTACLE.llama.burn;
+  }
+  s.obstacles.push(o);
+}
+
+function stepObstacles(s: TrazoState, dt: number): void {
+  s.obstacles = s.obstacles.filter((o) => {
+    const plane = s.planes[o.plane]!;
+    if (s.time < o.activeAt) return true;
+    if (s.time - dt < o.activeAt) s.events.push({ type: 'obstacle', kind: o.kind, plane: o.plane, x: o.x, y: o.kind === 'escombro' ? 0 : o.y });
+    const heroes = [...s.heroes.values()].filter((h) => h.alive && h.plane === o.plane);
+    if (o.kind === 'escombro') {
+      const prev = o.y;
+      o.vy = Math.min(o.vy + CONFIG.gravity * 0.8 * dt, 1600);
+      o.y += o.vy * dt;
+      for (const h of heroes) {
+        if (Math.abs(h.x - o.x) < o.r + BODY_HALF && o.y + o.r > h.y - CONFIG.bodyHeight && o.y - o.r < h.y) hurtHero(s, h, o.x);
+      }
+      // Choca con el piso, una plataforma o el techo de una torre.
+      let land = plane.h;
+      for (const l of plane.ledges) {
+        const ly = ledgeY(l, o.x);
+        if (ly !== null && prev + o.r <= ly + 2 && ly < land) land = ly;
+      }
+      if (o.y + o.r >= land) {
+        s.events.push({ type: 'crash', kind: o.kind, plane: o.plane, x: o.x, y: land });
+        return false;
+      }
+      return true;
+    }
+    if (o.kind === 'tronco') {
+      o.x += o.vx * dt;
+      for (const h of heroes) {
+        if (Math.abs(h.x - o.x) < o.r + BODY_HALF * 0.7 && h.y > plane.h - o.r * 2 + 4) hurtHero(s, h, o.x - o.vx);
+      }
+      const wall = plane.blocks.find((k) => o.x + o.r > k.x1 && o.x - o.r < k.x2 && k.bottom > plane.h - o.r * 2);
+      if (wall) {
+        s.events.push({ type: 'crash', kind: o.kind, plane: o.plane, x: o.vx > 0 ? wall.x1 : wall.x2, y: o.y });
+        return false;
+      }
+      return o.x > -o.r && o.x < plane.w + o.r;
+    }
+    // Fuego: quema mientras dura; después queda un instante apagándose.
+    if (s.time < o.endAt) {
+      for (const h of heroes) {
+        if (Math.abs(h.x - o.x) < o.r + BODY_HALF * 0.6 && h.y > o.y - OBSTACLE.llama.height && h.y - CONFIG.bodyHeight < o.y) hurtHero(s, h, o.x);
+      }
+    }
+    return s.time < o.endAt + 0.4;
+  });
 }
 
 function stepArrows(s: TrazoState, dt: number): void {

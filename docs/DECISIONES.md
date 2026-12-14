@@ -524,3 +524,15 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Alternativas que se descartaron:**
 - Apuntar con el stick derecho del mando: el celular y el teclado no lo tienen.
 - Mantener A para apuntar: se confunde con disparar.
+
+## D-070 — TRAZO: un lugar por tramo de oleadas, cada uno con lo suyo que estorba
+**Fecha:** 2026-12-14
+**Decisión:** la partida de TRAZO pasa por tres lugares (biomas): ciudad (oleadas 1–3), bosque (4–6) y fundición (7–10). Cada lugar cambia el fondo pintado y trae una cosa que estorba: escombros que caen, troncos que ruedan y chorros de fuego. El bosque suma la saltarina y la fundición la voladora.
+- El bioma sale de la oleada (`biomeOf` en la lógica). No es una elección del operador ni depende del montaje.
+- Lo que estorba es lógica del servidor, determinista como el resto (D-002). La pantalla solo lo dibuja (`apps/screen/scenes/trazo-world.ts`).
+- Sale solo en la pared y cerca de algún héroe. Siempre avisa antes, sin destellos (D-054). Quita vidas a los héroes y no a las sombras, como los peligros del montaje.
+**Por qué:** el dueño pidió biomas, NPC diferentes y cosas que estorben. Atarlos a los tramos de oleadas hace que la partida avance de lugar sin menús nuevos: cada 3 oleadas cambia algo que se nota en la pared del bar. El aviso antes de cada golpe mantiene la regla de que todo lo que pega se ve venir.
+**Alternativas que se descartaron:**
+- Elegir el bioma al empezar: un paso más antes de jugar, y la partida se vería igual de principio a fin.
+- Obstáculos en todas las superficies: en las caras de la caja hay poco lugar y se volverían injustos. Queda en pendiente.
+- Que también maten sombras: tienta, pero confunde quién sumó los puntos.

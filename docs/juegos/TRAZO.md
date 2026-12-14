@@ -116,7 +116,39 @@ Desde el 2026-12-14 (pedido del dueño) quedan la espada y el arco de las de ant
 - **Arquera:** se queda lejos y dispara (desde la oleada 3).
 - **Bruto:** el doble de grande, con maza, 4 golpes para caer (cada 3 oleadas, como jefe).
 - Aparecen por los bordes de las superficies con una línea que se dibuja sola (se "trazan" en 0,5 s) para que se vean venir.
+- **Saltarina** (desde la oleada 4, 2026-12-14): chica y rápida, con garras y sin arma. Se acerca caminando; cerca, se agacha un instante (se ve venir) y salta en arco **justo a donde está el héroe**. Si lo toca en el aire, le quita una vida. 150 puntos.
+- **Voladora** (desde la oleada 7, 2026-12-14): con alas de murciélago y sin arma; no tiene gravedad ni pasa de superficie (siempre en la pared). Flota arriba y a un costado del héroe con un vaivén, se queda quieta temblando medio segundo y se lanza **en picada recta** hacia él. Se la baja con un golpe cuando baja o **apuntando arriba** con un arma de fuego. 200 puntos.
+- Cuántas trae cada oleada: la cuenta total no cambió (3, 5, 7… 21). De la 4 en adelante, una de cada 5 es saltarina; de la 7 en adelante, una de cada 6 es voladora. La primera de cada oleada es siempre una sombra común.
 - Al caer quedan **como muñecos de trapo**: se les apagan los músculos, salen despedidos hacia donde los empujó el golpe (girando), caen sobre el piso o la plataforma de abajo y se apagan titilando en 1,7 s. 20 % deja caer un arma. (Antes se desarmaban en líneas sueltas; eso queda solo si un cuerpo muere sin haberse dibujado nunca.)
+
+## Biomas y cosas que estorban (2026-12-14, D-070)
+
+Pedido del dueño: "cosas de biomas", "NPC diferentes" y "cosas en el mundo que estorben y haya que esquivar". La partida pasa por **tres lugares**, uno por tramo de oleadas. En el respiro antes del cambio, el cartel dice adónde se va y qué hay que esquivar.
+
+| Oleadas | Lugar | Cómo se ve | Qué estorba | Sombra nueva |
+|---|---|---|---|---|
+| 1–3 | **Ciudad** | El escenario de siempre: tarde magenta, edificios con ventanas | **Escombros** que caen de arriba | — |
+| 4–6 | **Bosque** | Noche verde, luna baja, pinos y árboles redondos, luciérnagas; las torres son columnas de piedra con musgo | **Troncos** que ruedan por el piso | Saltarina |
+| 7–10 | **Fundición** | Cielo de óxido, la boca de un horno en el horizonte, chimeneas con humo, tanques y naves; las torres son de acero con refuerzos en cruz | **Chorros de fuego** que salen del piso | Voladora |
+
+Las lucecitas de las plataformas y las marcas de agarre de las torres toman el color del lugar: magenta, verde y ámbar.
+
+**Las cosas que estorban:**
+- Salen **solo en la pared** y **solo durante las oleadas**. La primera a los 4 s de empezar la oleada; después, una cada 5,5 a 8,5 s, como mucho 2 a la vez.
+- Salen **cerca de algún héroe** (si no, no importan).
+- **Siempre avisan antes**, sin destellos (D-054):
+  - el escombro: polvo que cae y una sombra con una marca clara en el piso donde va a caer (1 s);
+  - el tronco: tres flechas ámbar en el borde por donde va a entrar (1 s);
+  - el fuego: una rejilla en el piso que se calienta y suelta chispas (1,1 s).
+- Les **quitan una vida a los héroes**. A las sombras no les hacen nada, igual que los peligros del montaje.
+
+| Qué | Cómo se esquiva | Detalle |
+|---|---|---|
+| Escombro | Correrse de la sombra, o ponerse debajo de una repisa (lo para) | Cae con gravedad; se parte contra el piso, una repisa o el techo de una torre con polvo y pedazos |
+| Tronco | Saltarlo | Rueda a 340 por el piso hacia el héroe. Si hay una torre en medio, sale pegado a la torre del lado del héroe. Se rompe contra un muro |
+| Fuego | Correrse | Columna de 230 de alto durante 0,9 s. Si cae sobre una torre, sale del techo de la torre |
+
+Al cambiar de lugar, lo que estorbaba en el anterior desaparece. Las manchas de tinta y las marcas quemadas también se borran: es otro lugar.
 
 ## Partida
 
@@ -156,7 +188,8 @@ Desde el 2026-12-14 (pedido del dueño) quedan la espada y el arco de las de ant
 ## Pendiente para después
 
 - Música.
-- Más armas (hacha, bumerán) y enemigos (voladores que cruzan entre superficies por el aire).
+- Más armas (hacha, bumerán). ~~Enemigos voladores~~: está la voladora (2026-12-14), pero todavía no cruza entre superficies por el aire.
+- Que las cosas que estorban también salgan en las caras de la caja.
 - ~~Plataformas propias por lugar (dibujarlas en la calibración).~~ Hecho con los objetos reales (D-029).
 - Papeles peligro (quita vida) y rebote (impulsa hacia arriba).
 

@@ -3,12 +3,14 @@
 
 import {
   aimOf,
+  biomeOf,
   buildPlanes,
   TRAZO_MAPS,
   CONFIG,
   createState,
   FOE_SPEC,
   meta,
+  OBSTACLE,
   PROJ_H,
   PROJ_W,
   onInput as trazoInput,
@@ -100,6 +102,8 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
     paused: room.paused,
     wave: s.wave,
     waves: CONFIG.waves,
+    // En el respiro ya se ve el lugar de la oleada que viene.
+    biome: biomeOf(s.phase === 'rest' ? s.wave + 1 : Math.max(1, s.wave)),
     proj: { w: PROJ_W, h: PROJ_H },
     planes: s.planes.map((p) => ({
       name: p.name,
@@ -159,6 +163,18 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
     })),
     arrows: s.arrows.map((a) => ({ id: a.id, plane: a.plane, x: r1(a.x), y: r1(a.y), vx: r1(a.vx), vy: r1(a.vy), foe: a.foe, kind: a.kind, by: a.owner })),
     drops: s.drops.map((d) => ({ id: d.id, plane: d.plane, x: r1(d.x), y: r1(d.y), weapon: d.weapon })),
+    obstacles: s.obstacles.map((o) => ({
+      id: o.id,
+      kind: o.kind,
+      plane: o.plane,
+      x: r1(o.x),
+      y: r1(o.y),
+      vx: r1(o.vx),
+      r: o.r,
+      warn: s.time >= o.activeAt ? 1 : Math.round((1 - (o.activeAt - s.time) / OBSTACLE[o.kind].warn) * 100) / 100,
+      age: Math.max(0, Math.round((s.time - o.activeAt) * 100) / 100),
+      ...(o.kind === 'llama' ? { burn: OBSTACLE.llama.burn } : {}),
+    })),
     events: session.pending,
   };
   session.pending = [];

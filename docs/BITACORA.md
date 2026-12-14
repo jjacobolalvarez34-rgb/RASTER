@@ -3252,3 +3252,54 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
   - decir si las armas ya se ven reales;
   - mirar si la explosión está bien de grande.
   - Anotada en PENDIENTES la pregunta de la VPN: hoy el amigo ya puede ser jugador por VPN; verla en su propia pantalla necesita una "segunda pantalla" en la misma sala.
+
+## 2026-12-14 — TRAZO grande, parte 2: tres lugares, cosas que estorban y dos sombras nuevas (D-070)
+**Etapa:** pedidos al vuelo (#15, TRAZO grande), en modo nocturno de corrido
+**Qué se hizo:**
+- **Biomas por tramo de oleadas** (`biomeOf`):
+  - ciudad en las oleadas 1–3, bosque en las 4–6 y fundición en las 7–10;
+  - el cuadro lleva `biome`, y en el respiro ya muestra el lugar que viene;
+  - al cambiar, la pantalla repinta la pared y el cartel del respiro dice qué hay que esquivar.
+- **Fondos nuevos** (`trazo-look.ts`), con la misma receta que la ciudad:
+  - **bosque:** noche verde, luna, pinos y árboles redondos en dos capas, luciérnagas;
+  - **fundición:** cielo de óxido, la boca de un horno, chimeneas con humo, tanques y naves de techo en serrucho;
+  - las torres cambian con el lugar (piedra con musgo, o acero con refuerzos en cruz);
+  - las lucecitas de plataformas y torres toman el color del lugar.
+- **Cosas que estorban** (lógica en `logic.ts`, dibujo en el archivo nuevo `apps/screen/scenes/trazo-world.ts`):
+  - escombro que cae, tronco que rueda y chorro de fuego;
+  - salen en la pared, durante las oleadas y cerca de un héroe, y siempre avisan antes;
+  - le quitan una vida al héroe y a las sombras no les hacen nada;
+  - el escombro se para en las repisas, y el tronco sale pegado a la torre del lado del héroe para no estrellarse antes de llegar.
+- **Sombras nuevas:**
+  - **saltarina:** con garras; se agacha y salta en un arco calculado para caer encima del héroe;
+  - **voladora:** con alas de murciélago y sin gravedad; flota arriba del héroe y se lanza en picada. Se la baja apuntando arriba.
+  - `waveFoes` las mete desde las oleadas 4 y 7, sin cambiar el total de sombras por oleada.
+- **Sonidos:** silbido del escombro, rumor del tronco, soplido del fuego y el choque.
+- **Protocolo:** `TrazoBiome`, `TrazoObstacleView`, eventos `obstacle` y `crash`, y los dos tipos de sombra nuevos.
+- **Arreglo de paso:** `controllerLayout` de TRAZO ya incluye `b`.
+- **Documentación:** `docs/juegos/TRAZO.md` (biomas, cosas que estorban, sombras nuevas), D-070 y PENDIENTES.
+**Qué se probó y cómo salió:**
+- **Lógica de TRAZO:** 52 pruebas (10 nuevas):
+  - biomas, oleadas, saltarina, voladora (no cae, se lanza, se la baja apuntando arriba);
+  - obstáculos: salen cerca y avisan; el escombro pega encima y no al lado ni bajo una repisa; el tronco pega al que está parado y no al que salta; con torres el tronco llega; el fuego no pega mientras avisa.
+- `pnpm test`: 483 en verde. `pnpm lint`: limpio.
+- **E2E TRAZO:** 2 en verde.
+- **Capturas** de partidas reales en el bosque y en la fundición, y una hoja de obstáculos en todos sus estados:
+  - las partidas se arrancaron en la oleada 4 y en la 7 con un cambio temporal, y el primer obstáculo salía al segundo;
+  - después se revirtió y quedan 0 restos;
+  - la página de vista previa se borró.
+**Problemas o cosas raras:**
+- **La saltarina saltaba por encima del héroe sin tocarlo.** Ahora usa un tiro parabólico calculado para caer donde está el héroe.
+- **Con el mapa Torres, el tronco se estrellaba contra la torre antes de llegar.** Ahora sale del borde libre de muros del lado del héroe.
+- **Retoques después de mirar las capturas:**
+  - el aviso del escombro no se veía sobre el piso oscuro: se sumó una marca clara;
+  - el fuego era una espiga flaca: ahora tiene lenguas a los lados y un resplandor;
+  - las alas parecían una bandera: ahora están abiertas a los dos lados y son más grandes.
+**Decisiones tomadas:**
+- D-070: un lugar por tramo de oleadas, cada uno con lo suyo que estorba.
+**Qué sigue:**
+- **TRAZO grande, parte 3:** modo VS (jugadores contra jugadores).
+- **Pendiente del usuario:**
+  - jugar hasta la oleada 4 y la 7 y decir si los lugares nuevos gustan;
+  - decir si las cosas que estorban se ven venir a tiempo (1 s de aviso) y si son demasiadas;
+  - decir si la saltarina y la voladora se distinguen bien de lejos.

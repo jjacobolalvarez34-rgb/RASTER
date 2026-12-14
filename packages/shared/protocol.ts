@@ -678,7 +678,12 @@ export function keyForCode(code: string): string {
 export type TrazoWeapon = 'espada' | 'arco' | 'pistola' | 'escopeta' | 'subfusil' | 'bazuca' | 'granada';
 /** Lo que vuela: flecha, bala, perdigón, cohete (explota al tocar) y granada (rebota y explota). */
 export type TrazoShotKind = 'flecha' | 'bala' | 'perdigon' | 'cohete' | 'granada';
-export type TrazoFoeKind = 'sombra' | 'arquera' | 'bruto';
+/** Sombras: desde el 2026-12-14 también la saltarina (salta encima) y la voladora (flota y se lanza en picada). */
+export type TrazoFoeKind = 'sombra' | 'arquera' | 'bruto' | 'saltarina' | 'voladora';
+/** Bioma: cambia por tramo de oleadas (1–3 ciudad, 4–6 bosque, 7–10 fundición). */
+export type TrazoBiome = 'ciudad' | 'bosque' | 'fundicion';
+/** Cosas del mundo que estorban (una por bioma): escombro que cae, tronco que rueda, chorro de fuego. */
+export type TrazoObstacleKind = 'escombro' | 'tronco' | 'llama';
 export type TrazoPhase = 'intro' | 'wave' | 'rest' | 'won' | 'lost';
 
 /** Una superficie del juego: la pared o una cara (D-021). */
@@ -741,6 +746,24 @@ export interface TrazoFoeView extends TrazoBodyView {
   scale: number;
 }
 
+/** Un obstáculo en la pared: primero avisa (warn de 0 a 1), después cae, rueda o quema. */
+export interface TrazoObstacleView {
+  id: number;
+  kind: TrazoObstacleKind;
+  plane: number;
+  /** Centro del escombro o del tronco; base del fuego. */
+  x: number;
+  y: number;
+  vx: number;
+  r: number;
+  /** Aviso: 0 a 1 (1 = ya está activo). */
+  warn: number;
+  /** Segundos activo (0 mientras avisa). */
+  age: number;
+  /** Fuego: cuántos segundos quema. */
+  burn?: number;
+}
+
 export type TrazoEventView =
   | { type: 'wave'; n: number }
   | { type: 'swing'; id: string; weapon: TrazoWeapon }
@@ -755,6 +778,10 @@ export type TrazoEventView =
   /** Explosión (cohete o granada): centro en la superficie y radio. */
   | { type: 'blast'; plane: number; x: number; y: number; r: number }
   | { type: 'life'; id: string }
+  /** Un obstáculo empieza: el escombro se suelta, el tronco rueda, el fuego sale. */
+  | { type: 'obstacle'; kind: TrazoObstacleKind; plane: number; x: number; y: number }
+  /** El escombro toca el piso o el tronco se rompe contra un muro. */
+  | { type: 'crash'; kind: TrazoObstacleKind; plane: number; x: number; y: number }
   | { type: 'won' }
   | { type: 'lost' };
 
@@ -766,6 +793,7 @@ export interface TrazoFrame {
   paused: boolean;
   wave: number;
   waves: number;
+  biome: TrazoBiome;
   /** Tamaño de la imagen entera en unidades del juego (los eventos con punto "at" usan estas unidades). */
   proj: { w: number; h: number };
   planes: TrazoPlaneView[];
@@ -774,5 +802,6 @@ export interface TrazoFrame {
   /** Lo que vuela. `by`: id de quien lo disparó (para su color). */
   arrows: { id: number; plane: number; x: number; y: number; vx: number; vy: number; foe: boolean; kind: TrazoShotKind; by: string }[];
   drops: { id: number; plane: number; x: number; y: number; weapon: TrazoWeapon }[];
+  obstacles: TrazoObstacleView[];
   events: TrazoEventView[];
 }

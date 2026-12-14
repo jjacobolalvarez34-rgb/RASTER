@@ -11,6 +11,8 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 // Colores de docs/marca/tokens.css.
 const MAGENTA = '255,61,203';
 const AMBER = '255,176,32';
+const GREEN = '0,255,133';
+const RED = '255,45,85';
 const WHITE = '242,242,242';
 const SURFACE = '#0B0B0C';
 
@@ -85,10 +87,21 @@ function paintCity(ctx: CanvasRenderingContext2D, blocks: Block[], h: number, fi
   }
 }
 
+/** Biomas de TRAZO (cambian por tramo de oleadas): ciudad, bosque y fundición. */
+export type StageBiome = 'ciudad' | 'bosque' | 'fundicion';
+
 /**
- * Escenario de la pared. `ctx` ya está en unidades del juego.
+ * Escenario de la pared según el bioma. `ctx` ya está en unidades del juego. Los tres comparten la
+ * receta (cielo oscuro, una luz grande, textura de LED tramada, dos capas de siluetas con neblina
+ * entre ellas y viñeta); cambian los colores y las siluetas.
  */
-export function paintStage(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+export function paintStage(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number, biome: StageBiome = 'ciudad'): void {
+  if (biome === 'bosque') paintForest(ctx, w, h, seed);
+  else if (biome === 'fundicion') paintFoundry(ctx, w, h, seed);
+  else paintCityStage(ctx, w, h, seed);
+}
+
+function paintCityStage(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const rand = seeded(seed);
   const horizon = h * 0.66;
   // Cielo de tarde: índigo arriba, ciruela en el horizonte.
@@ -132,12 +145,222 @@ export function paintStage(ctx: CanvasRenderingContext2D, w: number, h: number, 
   ctx.fillStyle = fog;
   ctx.fillRect(0, h * 0.55, w, h * 0.45);
   paintCity(ctx, skyline(w, h * 0.07, h * 0.22, 110, 260, rand), h, '#110C1C', 0.05, rand);
-  // Viñeta: los bordes más oscuros (los proyectores recortan y deforman las orillas).
+  vignette(ctx, w, h);
+}
+
+/** Viñeta: los bordes más oscuros (los proyectores recortan y deforman las orillas). */
+function vignette(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const vig = ctx.createRadialGradient(w / 2, h * 0.55, h * 0.35, w / 2, h * 0.55, w * 0.75);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
+}
+
+function skyGradient(ctx: CanvasRenderingContext2D, w: number, h: number, stops: [number, string][]): void {
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  for (const [k, c] of stops) sky.addColorStop(k, c);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+}
+
+/** Luz grande (luna, horno) con su halo. */
+function orbLight(ctx: CanvasRenderingContext2D, w: number, h: number, orb: { x: number; y: number; r: number }, halo: string, core: string): void {
+  const g = ctx.createRadialGradient(orb.x, orb.y, orb.r * 0.6, orb.x, orb.y, orb.r * 3.2);
+  g.addColorStop(0, `rgba(${halo},0.24)`);
+  g.addColorStop(1, `rgba(${halo},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Textura de LED tramada: más puntos donde hay luz (la neblina del horizonte y la luz grande). */
+function ledDots(ctx: CanvasRenderingContext2D, w: number, h: number, horizon: number, orb: { x: number; y: number; r: number }, near: string, far: string): void {
+  const cell = 12;
+  for (let j = 0; j * cell < h; j++) {
+    for (let i = 0; i * cell < w; i++) {
+      const cx = i * cell + cell / 2;
+      const cy = j * cell + cell / 2;
+      const haze = Math.exp(-(((cy - horizon) / (h * 0.3)) ** 2)) * 0.55;
+      const d = Math.hypot(cx - orb.x, cy - orb.y) / orb.r;
+      const glow = d < 1 ? 0.9 : 0.6 * Math.exp(-(d - 1) * 1.6);
+      const level = haze + glow + 0.05 * Math.sin(cx * 0.011 + cy * 0.007);
+      const th = BAYER[((j & 3) << 2) | (i & 3)]!;
+      if (level > th) dot(ctx, cx, cy, d < 1.6 ? near : far, level > th + 0.45 ? 0.22 : 0.1, cell);
+    }
+  }
+}
+
+function fogBand(ctx: CanvasRenderingContext2D, w: number, h: number, rgb: string, a: number): void {
+  const fog = ctx.createLinearGradient(0, h * 0.55, 0, h);
+  fog.addColorStop(0, `rgba(${rgb},0)`);
+  fog.addColorStop(1, `rgba(${rgb},${a})`);
+  ctx.fillStyle = fog;
+  ctx.fillRect(0, h * 0.55, w, h * 0.45);
+}
+
+/**
+ * Bosque (oleadas 4–6): noche verde oscura, luna baja, pinos y árboles redondos en dos capas,
+ * neblina verde y luciérnagas quietas (puntos verdes con halo).
+ */
+function paintForest(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const rand = seeded(seed + 101);
+  const horizon = h * 0.66;
+  skyGradient(ctx, w, h, [
+    [0, '#050B0B'],
+    [0.5, '#0A1A17'],
+    [0.72, '#11302A'],
+    [1, '#08110F'],
+  ]);
+  const orb = { x: w * (0.2 + rand() * 0.2), y: h * (0.2 + rand() * 0.08), r: h * 0.1 };
+  orbLight(ctx, w, h, orb, GREEN, 'rgba(242,242,242,0.32)');
+  ledDots(ctx, w, h, horizon, orb, WHITE, GREEN);
+  paintTrees(ctx, w, h, h * 0.2, h * 0.44, 70, '#0F2A24', rand);
+  fogBand(ctx, w, h, GREEN, 0.08);
+  paintTrees(ctx, w, h, h * 0.1, h * 0.26, 120, '#06100E', rand);
+  // Luciérnagas.
+  for (let i = 0; i < 26; i++) {
+    const x = rand() * w;
+    const y = h * (0.35 + rand() * 0.55);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 14);
+    g.addColorStop(0, `rgba(${GREEN},0.35)`);
+    g.addColorStop(1, `rgba(${GREEN},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 14, y - 14, 28, 28);
+    ctx.fillStyle = `rgba(${GREEN},0.8)`;
+    ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  }
+  vignette(ctx, w, h);
+}
+
+/** Una fila de árboles de borde a borde: pinos (triángulos apilados) y copas redondas. */
+function paintTrees(ctx: CanvasRenderingContext2D, w: number, h: number, minH: number, maxH: number, step: number, fill: string, rand: () => number): void {
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, h - minH * 0.35, w, minH * 0.35);
+  let x = -rand() * step;
+  while (x < w + step) {
+    const th = minH + rand() * (maxH - minH);
+    const base = h - minH * 0.3;
+    if (rand() < 0.65) {
+      // Pino: tres pisos de ramas.
+      const half = th * (0.2 + rand() * 0.08);
+      ctx.fillRect(x - 4, base - th * 0.2, 8, th * 0.2);
+      for (let k = 0; k < 3; k++) {
+        const top = base - th + k * th * 0.22;
+        const bottom = base - th * 0.15 - (2 - k) * th * 0.18;
+        const wk = half * (0.55 + k * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x + wk, bottom);
+        ctx.lineTo(x - wk, bottom);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      // Árbol de copa redonda: tronco y tres bultos.
+      const r = th * 0.24;
+      ctx.fillRect(x - 5, base - th * 0.5, 10, th * 0.5);
+      for (const [dx, dy, k] of [
+        [0, -th + r, 1],
+        [-r * 0.7, -th + r * 1.6, 0.8],
+        [r * 0.7, -th + r * 1.5, 0.85],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(x + dx, base + dy, r * k, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    x += step * (0.55 + rand() * 0.7);
+  }
+}
+
+/**
+ * Fundición (oleadas 7–10): cielo de óxido, la boca de un horno encendida en el horizonte,
+ * chimeneas con humo, tanques y naves de techo en serrucho, ventanas ámbar.
+ */
+function paintFoundry(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const rand = seeded(seed + 202);
+  const horizon = h * 0.64;
+  skyGradient(ctx, w, h, [
+    [0, '#0C0706'],
+    [0.5, '#1C0E0A'],
+    [0.72, '#38190D'],
+    [1, '#130907'],
+  ]);
+  const orb = { x: w * (0.55 + rand() * 0.2), y: h * 0.6, r: h * 0.14 };
+  orbLight(ctx, w, h, orb, AMBER, 'rgba(255,176,32,0.3)');
+  ledDots(ctx, w, h, horizon, orb, AMBER, RED);
+  paintFactory(ctx, w, h, h * 0.2, h * 0.42, '#2A140C', 0.06, rand);
+  fogBand(ctx, w, h, AMBER, 0.08);
+  paintFactory(ctx, w, h, h * 0.08, h * 0.22, '#100806', 0.04, rand);
+  vignette(ctx, w, h);
+}
+
+/** Siluetas de fábrica: chimeneas con humo, tanques redondos y naves con techo en serrucho. */
+function paintFactory(ctx: CanvasRenderingContext2D, w: number, h: number, minH: number, maxH: number, fill: string, windows: number, rand: () => number): void {
+  let x = -rand() * 120;
+  const lit: [number, number, number][] = [];
+  while (x < w + 60) {
+    const kind = rand();
+    const bh = minH + rand() * (maxH - minH);
+    ctx.fillStyle = fill;
+    if (kind < 0.3) {
+      // Chimenea alta y fina con borde arriba, y humo oscuro que sube torcido.
+      const cw = 22 + rand() * 18;
+      const top = h - bh * 1.5;
+      ctx.fillRect(x, top, cw, h - top);
+      ctx.fillRect(x - 4, top, cw + 8, 8);
+      for (let k = 0; k < 5; k++) {
+        const r = 18 + k * 12;
+        const g = ctx.createRadialGradient(x + cw / 2 + k * 16, top - 20 - k * 30, 0, x + cw / 2 + k * 16, top - 20 - k * 30, r);
+        g.addColorStop(0, `rgba(20,12,10,${0.45 - k * 0.07})`);
+        g.addColorStop(1, 'rgba(20,12,10,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x + cw / 2 + k * 16 - r, top - 20 - k * 30 - r, r * 2, r * 2);
+      }
+      x += cw + 20 + rand() * 30;
+    } else if (kind < 0.5) {
+      // Tanque: cilindro con cúpula.
+      const tw = 70 + rand() * 50;
+      const th = bh * 0.7;
+      ctx.fillRect(x, h - th, tw, th);
+      ctx.beginPath();
+      ctx.ellipse(x + tw / 2, h - th, tw / 2, tw * 0.22, 0, Math.PI, 0);
+      ctx.fill();
+      x += tw + 10 + rand() * 20;
+    } else {
+      // Nave con techo en serrucho.
+      const nw = 140 + rand() * 120;
+      const teeth = Math.max(2, Math.round(nw / 50));
+      const top = h - bh;
+      ctx.beginPath();
+      ctx.moveTo(x, h);
+      ctx.lineTo(x, top);
+      for (let k = 0; k < teeth; k++) {
+        const x0 = x + (nw / teeth) * k;
+        ctx.lineTo(x0 + nw / teeth, top - 24);
+        ctx.lineTo(x0 + nw / teeth, top);
+      }
+      ctx.lineTo(x + nw, h);
+      ctx.closePath();
+      ctx.fill();
+      lit.push([x, top, nw]);
+      x += nw + rand() * 20;
+    }
+  }
+  // Ventanas largas ámbar en las naves.
+  for (const [nx, top, nw] of lit) {
+    for (let y = top + 16; y < h - 24; y += 26) {
+      for (let wx = nx + 12; wx < nx + nw - 30; wx += 34) {
+        if (rand() > windows * 5) continue;
+        ctx.fillStyle = `rgba(${AMBER},${0.22 + rand() * 0.3})`;
+        ctx.fillRect(wx, y, 20, 8);
+      }
+    }
+  }
 }
 
 function dot(ctx: CanvasRenderingContext2D, x: number, y: number, rgb: string, a: number, cell: number): void {
@@ -156,7 +379,12 @@ export function paintFace(ctx: CanvasRenderingContext2D, w: number, h: number): 
 }
 
 /** Plataforma sólida: losa oscura con borde de luz arriba y luces chicas abajo. */
-export function paintSlab(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number): void {
+/** Color de las lucecitas de cada bioma (magenta en la ciudad, verde en el bosque, ámbar en la fundición). */
+function accentOf(biome: StageBiome): string {
+  return biome === 'bosque' ? GREEN : biome === 'fundicion' ? AMBER : MAGENTA;
+}
+
+export function paintSlab(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, biome: StageBiome = 'ciudad'): void {
   const t = 16;
   ctx.save();
   ctx.lineCap = 'round';
@@ -182,7 +410,7 @@ export function paintSlab(ctx: CanvasRenderingContext2D, x1: number, y1: number,
   const len = Math.hypot(x2 - x1, y2 - y1);
   for (let s = 24; s < len - 16; s += 36) {
     const k = s / len;
-    ctx.fillStyle = `rgba(${MAGENTA},0.5)`;
+    ctx.fillStyle = `rgba(${accentOf(biome)},0.5)`;
     ctx.fillRect(x1 + (x2 - x1) * k - 2, y1 + (y2 - y1) * k + t / 2 - 2, 4, 4);
   }
   // Borde de arriba: donde se pisa, con brillo.
@@ -279,21 +507,73 @@ export function paintSweep(ctx: CanvasRenderingContext2D, w: number, h: number, 
  * Torre (muro sólido que se trepa): bloque oscuro con ventanas de LED, cantos de luz a los lados
  * con marcas de agarre (se ve que ahí uno se pega) y techo brillante donde se pisa.
  */
-export function paintTower(ctx: CanvasRenderingContext2D, x1: number, top: number, x2: number, bottom: number): void {
+export function paintTower(ctx: CanvasRenderingContext2D, x1: number, top: number, x2: number, bottom: number, biome: StageBiome = 'ciudad'): void {
   ctx.save();
+  const accent = accentOf(biome);
+  const [edge, mid] = biome === 'bosque' ? ['#1B2C26', '#0F1C18'] : biome === 'fundicion' ? ['#2B2220', '#191312'] : ['#1C1430', '#140E22'];
   const g = ctx.createLinearGradient(x1, 0, x2, 0);
-  g.addColorStop(0, '#1C1430');
-  g.addColorStop(0.5, '#140E22');
-  g.addColorStop(1, '#1C1430');
+  g.addColorStop(0, edge);
+  g.addColorStop(0.5, mid);
+  g.addColorStop(1, edge);
   ctx.fillStyle = g;
   ctx.fillRect(x1, top, x2 - x1, bottom - top);
-  // Ventanas de LED.
-  for (let y = top + 22; y < bottom - 24; y += 26) {
-    for (let x = x1 + 16; x < x2 - 18; x += 22) {
-      const on = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      const lit = on - Math.floor(on);
-      ctx.fillStyle = lit > 0.72 ? `rgba(${AMBER},0.5)` : `rgba(${MAGENTA},0.12)`;
-      ctx.fillRect(x, y, 8, 11);
+  const hash = (x: number, y: number) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  if (biome === 'bosque') {
+    // Columna de piedra: bloques trabados y musgo.
+    ctx.strokeStyle = 'rgba(5,6,10,0.55)';
+    ctx.lineWidth = 2;
+    let row = 0;
+    for (let y = top + 34; y < bottom; y += 34, row++) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      for (let x = x1 + (row % 2 ? 26 : 52); x < x2 - 6; x += 52) {
+        ctx.moveTo(x, y - 34);
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (let y = top + 10; y < bottom - 10; y += 22) {
+      for (let x = x1 + 8; x < x2 - 8; x += 18) {
+        const m = hash(x, y);
+        if (m < 0.78 - Math.max(0, 1 - (y - top) / 120) * 0.5) continue;
+        ctx.fillStyle = `rgba(${GREEN},${0.08 + (m - 0.78) * 0.6})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 6 + m * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (biome === 'fundicion') {
+    // Columna de acero: cruces de refuerzo y remaches.
+    ctx.strokeStyle = 'rgba(80,66,60,0.7)';
+    ctx.lineWidth = 4;
+    const step = x2 - x1;
+    for (let y = top; y < bottom; y += step) {
+      const yb = Math.min(bottom, y + step);
+      ctx.beginPath();
+      ctx.moveTo(x1 + 6, y);
+      ctx.lineTo(x2 - 6, yb);
+      ctx.moveTo(x2 - 6, y);
+      ctx.lineTo(x1 + 6, yb);
+      ctx.moveTo(x1, yb);
+      ctx.lineTo(x2, yb);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(154,154,154,0.45)';
+    for (let y = top + 12; y < bottom - 6; y += 24) {
+      ctx.fillRect(x1 + 6, y, 4, 4);
+      ctx.fillRect(x2 - 10, y, 4, 4);
+    }
+  } else {
+    // Ventanas de LED.
+    for (let y = top + 22; y < bottom - 24; y += 26) {
+      for (let x = x1 + 16; x < x2 - 18; x += 22) {
+        ctx.fillStyle = hash(x, y) > 0.72 ? `rgba(${AMBER},0.5)` : `rgba(${MAGENTA},0.12)`;
+        ctx.fillRect(x, y, 8, 11);
+      }
     }
   }
   // Cantos que se trepan: línea de luz y marcas de agarre.
@@ -307,7 +587,7 @@ export function paintTower(ctx: CanvasRenderingContext2D, x1: number, top: numbe
     ctx.strokeStyle = `rgba(${WHITE},0.6)`;
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = `rgba(${MAGENTA},0.75)`;
+    ctx.fillStyle = `rgba(${accent},0.75)`;
     for (let y = top + 30; y < bottom - 10; y += 34) ctx.fillRect(x - 6, y, 12, 3);
   }
   ctx.restore();

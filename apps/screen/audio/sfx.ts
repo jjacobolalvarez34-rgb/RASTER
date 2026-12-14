@@ -13,6 +13,10 @@ export type SfxName =
   | 'grenadeThrow'
   | 'blast'
   | 'empty'
+  // Obstáculos de TRAZO (2026-12-14)
+  | 'debrisFall'
+  | 'logRoll'
+  | 'fireJet'
   | 'hit'
   | 'kill'
   | 'bruteKill'
@@ -78,6 +82,8 @@ export function trazoSounds(events: readonly TrazoEventView[]): SfxName[] {
     else if (e.type === 'pickup') out.push('pickup');
     else if (e.type === 'blast') out.push('blast');
     else if (e.type === 'empty') out.push('empty');
+    else if (e.type === 'obstacle') out.push(e.kind === 'escombro' ? 'debrisFall' : e.kind === 'tronco' ? 'logRoll' : 'fireJet');
+    else if (e.type === 'crash') out.push('crash');
     else if (e.type === 'life') out.push('life');
     else if (e.type === 'wave') out.push('wave');
     else if (e.type === 'won') out.push('won');
@@ -231,6 +237,18 @@ export class Sfx {
       case 'blast':
         this.noise(t, 0.7, 0.6, 'lowpass', 1600, 90);
         this.tone(t, 70, 28, 'sine', 0.6, 0.45);
+        break;
+      case 'debrisFall':
+        // Silbido que baja: algo viene cayendo.
+        this.tone(t, 1400, 500, 'sine', 0.5, 0.06);
+        break;
+      case 'logRoll':
+        this.noise(t, 1.2, 0.22, 'lowpass', 260, 180);
+        this.tone(t, 60, 55, 'triangle', 1.1, 0.14);
+        break;
+      case 'fireJet':
+        this.noise(t, 0.9, 0.38, 'bandpass', 700, 1600);
+        this.tone(t, 110, 80, 'sawtooth', 0.5, 0.06);
         break;
       case 'empty':
         this.tone(t, 1800, 1800, 'square', 0.02, 0.06);

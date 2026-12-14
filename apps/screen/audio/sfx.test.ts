@@ -17,6 +17,17 @@ describe('sonidos de la pantalla', () => {
     ).toEqual(['swordSwing', 'bowShot', 'bruteKill', 'wave']);
   });
 
+  it('TRAZO: cada obstáculo avisa con su sonido al empezar, y el choque suena', () => {
+    expect(
+      trazoSounds([
+        { type: 'obstacle', kind: 'escombro', plane: 0, x: 0, y: 0 },
+        { type: 'obstacle', kind: 'tronco', plane: 0, x: 0, y: 0 },
+        { type: 'obstacle', kind: 'llama', plane: 0, x: 0, y: 0 },
+        { type: 'crash', kind: 'escombro', plane: 0, x: 0, y: 0 },
+      ]),
+    ).toEqual(['debrisFall', 'logRoll', 'fireJet', 'crash']);
+  });
+
   it('TRAZO: muchas sombras que caen juntas no suenan todas encima', () => {
     const kills = Array.from({ length: 6 }, (_, i) => ({ type: 'kill' as const, id: `f${i}`, kind: 'sombra' as const, plane: 0, x: 0, y: 0, vx: 0, face: 1 as const, by: 'a' }));
     expect(trazoSounds([...kills, { type: 'won' }])).toEqual(['kill', 'kill', 'won']);

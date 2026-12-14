@@ -13,5 +13,5 @@ export const meta = {
   color: 'red' as const,
 };
 
-/** Botones que muestra el celular: flechas (caminar, saltar, bajar) y A (atacar). */
-export const controllerLayout = ['up', 'down', 'left', 'right', 'a'] as const;
+/** Botones que muestra el celular: flechas (caminar, apuntar, bajar), A (atacar) y B (saltar). */
+export const controllerLayout = ['up', 'down', 'left', 'right', 'a', 'b'] as const;

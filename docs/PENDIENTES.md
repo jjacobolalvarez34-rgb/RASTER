@@ -25,9 +25,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [hecho 2026-12-14] **Posición base mirando hacia el frente** (ya lo estaba: piernas en A y el arma adelante; se revisó en captura).
   - [hecho 2026-12-14] **Que salten un poquito más.**
   - [hecho 2026-12-14] **Que las balas no salgan uniformes:** los brazos se mueven de forma algo aleatoria y eso cambia el disparo.
-  - **Cosas de biomas** y **NPC diferentes.**
+  - [hecho 2026-12-14, D-070] **Cosas de biomas** y **NPC diferentes.**
   - **Modo VS** (jugadores contra jugadores).
-  - **Cosas en el mundo que estorben y haya que esquivar.**
+  - [hecho 2026-12-14, D-070] **Cosas en el mundo que estorben y haya que esquivar.**
   - [hecho 2026-12-14] (a mitad de la tarea) **Explosión sin el círculo de alcance a la vista, con mejores gráficos, y fuego amigo**: si algo explota cerca de un héroe (también el propio cohete o granada), muere.
   - [hecho 2026-12-14] (a mitad de la tarea) **Armas "reales"**: que no se vean de palitos.
   - [hecho 2026-12-14, D-069] (a mitad de la tarea) **Apuntar, pero "raro de manejar"**: que se pueda apuntar, aunque no con precisión. Y **arreglar saltar y disparar en el teclado y en el mando**, que "no están muy bien hechos".

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
 import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
-import { AIM, aimOf, ammoOf, CONFIG, createState, DROP_POOL, onInput, pickDrop, standings, tick, waveFoes, WEAPONS, type Foe, type TrazoEvent, type TrazoState } from './logic.ts';
+import { AIM, aimOf, ammoOf, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, standings, tick, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: TrazoState, seconds: number, each?: () => void) => {
@@ -716,5 +716,199 @@ describe('TRAZO: aparecer en el mapa "Torres"', () => {
       expect(inside).toBe(false);
     }
     expect([...s.heroes.values()].filter((h) => wall.blocks.some((k) => Math.abs(h.y - k.top) < 0.5))).toHaveLength(2);
+  });
+});
+
+describe('TRAZO: biomas, sombras nuevas y obstáculos', () => {
+  /** Héroe solo en la pared vacía, en plena oleada pero sin enemigos en camino. */
+  const field = (wave: number): TrazoState => {
+    const s = createState(buildPlanes(null, []), [{ id: 'h', name: 'Ana' }], 5);
+    s.phase = 'wave';
+    s.wave = wave;
+    s.queue = [];
+    s.nextSpawnAt = Infinity;
+    // Un enemigo lejos para que la oleada no termine.
+    s.queue = ['sombra'];
+    return s;
+  };
+  const spawn = (s: TrazoState, kind: Foe['kind']): Foe => {
+    s.queue = [kind];
+    s.nextSpawnAt = 0;
+    tick(s, DT);
+    s.nextSpawnAt = Infinity;
+    const f = [...s.foes.values()].at(-1)!;
+    f.readyAt = 0;
+    return f;
+  };
+  const obstacle = (s: TrazoState, kind: Obstacle['kind'], x: number): Obstacle => {
+    const plane = s.planes[0]!;
+    const spec = OBSTACLE[kind];
+    const o: Obstacle = { id: 999, kind, plane: 0, x, y: 0, vx: 0, vy: 0, r: spec.r, born: s.time, activeAt: s.time + spec.warn, endAt: Infinity };
+    if (kind === 'escombro') o.y = -spec.r;
+    if (kind === 'tronco') {
+      o.y = plane.h - spec.r;
+      o.vx = OBSTACLE.tronco.speed;
+    }
+    if (kind === 'llama') {
+      o.y = plane.h;
+      o.endAt = o.activeAt + OBSTACLE.llama.burn;
+    }
+    s.obstacles.push(o);
+    return o;
+  };
+
+  it('el bioma cambia por tramo de oleadas y cada uno trae su obstáculo', () => {
+    expect([1, 3, 4, 6, 7, 10].map(biomeOf)).toEqual(['ciudad', 'ciudad', 'bosque', 'bosque', 'fundicion', 'fundicion']);
+    expect(OBSTACLE_OF).toEqual({ ciudad: 'escombro', bosque: 'tronco', fundicion: 'llama' });
+  });
+
+  it('saltarinas desde la oleada 4 y voladoras desde la 7, sin cambiar cuántas sombras trae cada oleada', () => {
+    const count = (n: number, k: Foe['kind']) => waveFoes(n).filter((x) => x === k).length;
+    expect(count(3, 'saltarina')).toBe(0);
+    expect(count(4, 'saltarina')).toBeGreaterThan(0);
+    expect(count(6, 'voladora')).toBe(0);
+    expect(count(7, 'voladora')).toBeGreaterThan(0);
+    for (let n = 1; n <= 10; n++) expect(waveFoes(n)).toHaveLength(3 + 2 * (n - 1));
+    // La primera de cada oleada es siempre una sombra común.
+    for (let n = 1; n <= 10; n++) expect(waveFoes(n)[0]).toBe('sombra');
+  });
+
+  it('la saltarina se agacha, salta encima del héroe y le quita una vida', () => {
+    const s = field(4);
+    const h = s.heroes.get('h')!;
+    const f = spawn(s, 'saltarina');
+    Object.assign(f, { plane: 0, x: h.x + 260, y: h.y, ground: true });
+    let leapt = false;
+    run(s, 2, () => {
+      if (f.leaping) leapt = true;
+    });
+    expect(leapt).toBe(true);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+  });
+
+  it('la voladora no cae: flota arriba del héroe y después se lanza en picada', () => {
+    const s = field(7);
+    const h = s.heroes.get('h')!;
+    const f = spawn(s, 'voladora');
+    expect(f.plane).toBe(0);
+    expect(f.y).toBeLessThan(s.planes[0]!.h * 0.5);
+    h.invulnerableUntil = 1.2; // que no le pegue enseguida
+    run(s, 1);
+    // Sigue en el aire, por encima del héroe.
+    expect(f.y).toBeLessThan(h.y - 120);
+    let dove = false;
+    run(s, 4, () => {
+      if (s.time < f.diveUntil) dove = true;
+    });
+    expect(dove).toBe(true);
+    expect(h.lives).toBeLessThan(CONFIG.lives);
+  });
+
+  it('a la voladora se la baja con un disparo hacia arriba', () => {
+    const s = field(7);
+    const h = s.heroes.get('h')!;
+    h.weapon = 'pistola';
+    h.ammo = 14;
+    const f = spawn(s, 'voladora');
+    f.restUntil = 1e9; // que no baje
+    Object.assign(f, { x: h.x + 300, y: h.y - 240 });
+    h.face = 1;
+    onInput(s, 'h', 'up', true);
+    run(s, 0.6, () => Object.assign(f, { x: h.x + 300, y: h.y - 240, vx: 0, vy: 0 }));
+    for (let i = 0; i < 8 && s.foes.has(f.id); i++) {
+      onInput(s, 'h', 'a', true);
+      run(s, 0.05, () => Object.assign(f, { x: h.x + 300, y: h.y - 240, vx: 0, vy: 0 }));
+      onInput(s, 'h', 'a', false);
+      run(s, 0.35, () => s.foes.has(f.id) && Object.assign(f, { x: h.x + 300, y: h.y - 240, vx: 0, vy: 0 }));
+    }
+    expect(s.foes.has(f.id)).toBe(false);
+  });
+
+  it('los obstáculos salen durante la oleada, cerca de un héroe, y avisan antes', () => {
+    const s = createState(buildPlanes(null, []), [{ id: 'h', name: 'Ana' }], 9);
+    run(s, CONFIG.introSeconds + 0.1);
+    expect(s.obstacles).toHaveLength(0);
+    const h = s.heroes.get('h')!;
+    run(s, OBSTACLE.first, () => {
+      h.invulnerableUntil = Infinity;
+      for (const f of s.foes.values()) f.restUntil = Infinity;
+    });
+    expect(s.obstacles).toHaveLength(1);
+    const o = s.obstacles[0]!;
+    expect(o.kind).toBe('escombro');
+    expect(Math.abs(o.x - h.x)).toBeLessThan(120);
+    expect(o.activeAt - s.time).toBeGreaterThan(0.5);
+  });
+
+  it('el escombro que cae encima quita una vida; al lado no, y debajo de una repisa tampoco', () => {
+    const s = field(1);
+    const h = s.heroes.get('h')!;
+    h.x = 520; // entre repisas, a cielo abierto
+    obstacle(s, 'escombro', h.x + 4);
+    run(s, 2.2);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+    const t = field(1);
+    const k = t.heroes.get('h')!;
+    obstacle(t, 'escombro', k.x + 120);
+    const crash: TrazoEvent[] = [];
+    run(t, 2.2, () => crash.push(...t.events.filter((e) => e.type === 'crash')));
+    expect(k.lives).toBe(CONFIG.lives);
+    expect(crash).toHaveLength(1);
+    expect(t.obstacles).toHaveLength(0);
+    // La repisa de la izquierda (147–443, a 660) lo tapa.
+    const u = field(1);
+    const m = u.heroes.get('h')!;
+    m.x = 300;
+    obstacle(u, 'escombro', m.x);
+    run(u, 2.2);
+    expect(m.lives).toBe(CONFIG.lives);
+  });
+
+  it('el tronco rueda por el piso: atropella al que está parado y no al que lo salta', () => {
+    const s = field(4);
+    const h = s.heroes.get('h')!;
+    obstacle(s, 'tronco', 30);
+    run(s, OBSTACLE.tronco.warn + (h.x - 30) / OBSTACLE.tronco.speed + 0.3);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+    // Saltando justo antes de que llegue, pasa por debajo.
+    const t = field(4);
+    const k = t.heroes.get('h')!;
+    const o = obstacle(t, 'tronco', 30);
+    let jumped = false;
+    run(t, OBSTACLE.tronco.warn + (k.x - 30) / OBSTACLE.tronco.speed + 0.6, () => {
+      if (!jumped && t.time > o.activeAt && k.x - o.x < 150) {
+        onInput(t, 'h', 'b', true);
+        jumped = true;
+      }
+    });
+    expect(k.lives).toBe(CONFIG.lives);
+  });
+
+  it('con torres, el tronco sale pegado a la torre del lado del héroe (no se estrella antes de llegar)', () => {
+    const s = createState(buildPlanes(null, [], 'torres'), [{ id: 'h', name: 'Ana' }], 4);
+    Object.assign(s, { phase: 'wave', wave: 5, queue: ['sombra'], nextSpawnAt: Infinity, nextObstacleAt: 0 });
+    const wall = s.planes[0]!;
+    const h = s.heroes.get('h')!;
+    h.x = wall.w / 2;
+    tick(s, DT);
+    const o = s.obstacles[0]!;
+    expect(o.kind).toBe('tronco');
+    const [a, b] = [...wall.blocks].sort((p, q) => p.x1 - q.x1);
+    expect(o.x).toBeGreaterThan(a!.x2);
+    expect(o.x).toBeLessThan(b!.x1);
+    run(s, 3);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+  });
+
+  it('el fuego quema solo cuando sale, no mientras avisa', () => {
+    const s = field(7);
+    const h = s.heroes.get('h')!;
+    obstacle(s, 'llama', h.x);
+    run(s, OBSTACLE.llama.warn - 0.15);
+    expect(h.lives).toBe(CONFIG.lives);
+    run(s, 0.4);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+    run(s, OBSTACLE.llama.burn + 0.5);
+    expect(s.obstacles).toHaveLength(0);
   });
 });

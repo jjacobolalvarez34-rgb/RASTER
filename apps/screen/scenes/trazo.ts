@@ -12,6 +12,7 @@ import {
   type Mat3,
   type Point,
   type Quad,
+  type TrazoBiome,
   type TrazoEventView,
   type TrazoFrame,
   type TrazoHeroView,
@@ -41,6 +42,7 @@ import {
   type Rig,
 } from './trazo-rig';
 import { paintFace, paintFloor, paintLight, paintSlab, paintSplat, paintStage, paintSweep, paintTower, seeded } from './trazo-look';
+import { drawObstacle } from './trazo-world';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawGun, drawPuff, drawShot, isGun, makeBlast, muzzleOffset, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 
 const BH = 96; // alto del cuerpo (como en la lógica)
@@ -161,6 +163,9 @@ export class TrazoScene {
   /** Temblor de cámara (unidades del juego), se apaga solo. */
   private shakeAmp = 0;
   private lastPhase = '';
+  /** Bioma que está pintado en la pared, y cuándo cambió (para anunciarlo en el respiro). */
+  private biome: TrazoBiome = 'ciudad';
+  private biomeAt = -Infinity;
   private lastDraw = 0;
   /** Quienes mueren en la foto actual (el golpe que los mata no sacude a otro). */
   private dying = new Set<string>();
@@ -221,8 +226,13 @@ export class TrazoScene {
     this.debug.phase = frame.phase;
     this.debug.wave = frame.wave;
     for (const h of frame.heroes) this.colors.set(h.id, teamColor(h.look.color));
+    const biome = frame.biome ?? 'ciudad';
+    const newBiome = biome !== this.biome;
+    if (newBiome && this.lastPhase !== '' && frame.phase === 'rest') this.biomeAt = performance.now();
+    this.biome = biome;
     this.syncPlanes(frame);
-    if (frame.phase === 'intro' && this.lastPhase !== 'intro' && this.lastPhase !== '') this.planes.forEach((p, i) => drawDeco(p, i === 0));
+    if (frame.phase === 'intro' && this.lastPhase !== 'intro' && this.lastPhase !== '') this.planes.forEach((p, i) => drawDeco(p, i === 0, biome));
+    else if (newBiome && this.planes[0]) drawDeco(this.planes[0], true, biome);
     this.lastPhase = frame.phase;
     this.dying.clear();
     for (const e of frame.events) if (e.type === 'kill' || e.type === 'heroDown') this.dying.add(e.id);
@@ -272,7 +282,7 @@ export class TrazoScene {
         quad: quadProj,
         res,
       };
-      drawDeco(view, i === 0);
+      drawDeco(view, i === 0, this.biome);
       return view;
     });
     this.overlay.width = Math.round(vw * dpr);
@@ -309,6 +319,17 @@ export class TrazoScene {
       this.puffs.push(...blastSmoke(b, this.fxRand));
       this.shakeAmp = Math.max(this.shakeAmp, 9);
       this.scorch(e.plane, e.x, e.y, e.r);
+    } else if (e.type === 'crash') {
+      // El escombro se parte contra el piso, o el tronco contra un muro: polvo y pedazos.
+      const r = this.fxRand;
+      const color = e.kind === 'tronco' ? '#7A4A1A' : '#6B6E75';
+      for (let k = 0; k < 7; k++) {
+        this.puffs.push({ plane: e.plane, x: e.x + (r() - 0.5) * 50, y: e.y - 8, vx: (r() - 0.5) * 160, vy: -40 - r() * 70, r: 12 + r() * 10, grow: 30, born: now, life: 700 + r() * 400, alpha: 0.35, dark: true });
+      }
+      for (let k = 0; k < 6; k++) {
+        this.pieces.push({ plane: e.plane, x: e.x, y: e.y - 10, vx: (r() - 0.5) * 520, vy: -260 - r() * 360, a: r() * 6, va: (r() - 0.5) * 20, len: 6 + r() * 8, head: false, color, hollow: false, born: now });
+      }
+      this.shakeAmp = Math.max(this.shakeAmp, 4);
     } else if (e.type === 'swing' && isGun(e.weapon)) {
       this.gunFx(e.id, e.weapon, frame, now);
     } else if (e.type === 'transfer') {
@@ -477,6 +498,11 @@ export class TrazoScene {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       this.drawDrops(p, i, frame, t);
+      for (const o of frame.obstacles ?? []) {
+        if (o.plane !== i) continue;
+        const x = o.x + o.vx * (o.warn >= 1 ? ahead : 0);
+        drawObstacle(ctx, { ...o, x }, floorAt(p.def, o.x, o.warn < 1 ? 0 : o.y + o.r), t);
+      }
       this.drawArrows(p, i, frame, ahead);
       this.drawFallen(ctx, i);
       for (const f of frame.foes) this.drawBodyOn(p, i, f, (pt, at) => this.drawFoe(ctx, f, pt, at));
@@ -558,7 +584,9 @@ export class TrazoScene {
     anim.lastWindup = f.windup;
     const striking = anim.strikeAt >= 0 && t - anim.strikeAt < 0.25;
     const weapon: Held = f.kind === 'arquera' ? 'arco' : f.kind === 'bruto' ? 'maza' : 'espada';
+    const extra = f.kind === 'saltarina' ? 'claws' : f.kind === 'voladora' ? 'wings' : null;
     return {
+      ...(extra ? { extra } : {}),
       x: anim.at.x,
       y: anim.at.y,
       s: f.scale,
@@ -648,7 +676,7 @@ export class TrazoScene {
     const { look } = anim;
     this.fallen.push({
       c,
-      look: { s: look.s, face: look.face, phase: 0, speed: 0, color: look.color, hollow: look.hollow, horns: look.horns, scarf: look.scarf, weapon: look.weapon, t: look.t },
+      look: { s: look.s, face: look.face, phase: 0, speed: 0, color: look.color, hollow: look.hollow, horns: look.horns, scarf: look.scarf, weapon: look.weapon, t: look.t, ...(look.extra ? { extra: look.extra } : {}) },
     });
     if (this.fallen.length > 24) this.fallen.shift();
     this.anims.delete(e.id);
@@ -963,6 +991,8 @@ export class TrazoScene {
       const left = Math.max(0, Math.ceil(4 - frame.phaseTime));
       title(ctx, `OLEADA ${frame.wave + 1}`, w / 2, h * 0.26, 110, '#F2F2F2');
       line(ctx, `en ${left}`, w / 2, h * 0.26 + 70, 34);
+      // Lugar nuevo: se anuncia con lo que hay que esquivar.
+      if (now - this.biomeAt < 6000) line(ctx, BIOME_TEXT[frame.biome ?? 'ciudad'], w / 2, h * 0.26 + 124, 30, '#F2F2F2');
     } else if (frame.phase === 'won' || frame.phase === 'lost') {
       title(ctx, frame.phase === 'won' ? '¡GANARON!' : 'CAYERON', w / 2, h * 0.2, 120, frame.phase === 'won' ? '#00FF85' : '#FF2D55');
       line(ctx, frame.phase === 'won' ? `Aguantaron las ${frame.waves} oleadas` : `Llegaron a la oleada ${frame.wave}`, w / 2, h * 0.2 + 70, 32);
@@ -1016,6 +1046,13 @@ function teamColor(color: keyof typeof TEAM_COLOR_VAR): string {
   return v || '#F2F2F2';
 }
 
+/** Cartel del respiro cuando cambia el lugar (docs/juegos/TRAZO.md, biomas). */
+const BIOME_TEXT: Record<TrazoBiome, string> = {
+  ciudad: 'La ciudad · cuidado con lo que cae',
+  bosque: 'El bosque · salten los troncos',
+  fundicion: 'La fundición · ojo con el fuego del piso',
+};
+
 /** Suelo bajo un punto de la superficie: el piso o la plataforma más alta que tenga debajo. */
 function floorAt(def: TrazoPlaneView, x: number, y: number): number {
   let floor = def.h - 3;
@@ -1043,14 +1080,14 @@ function nearQuad(q: Quad, p: Point, margin: number): boolean {
  * Fondo fijo de una superficie: en la pared el escenario pintado, en las cajas una cara lisa;
  * contorno, piso y plataformas sólidas. Las manchas de tinta se pintan después encima de esto.
  */
-function drawDeco(p: PlaneView, wall: boolean): void {
+function drawDeco(p: PlaneView, wall: boolean, biome: TrazoBiome): void {
   const { def, res } = p;
   const c = p.deco;
   c.width = p.canvas.width;
   c.height = p.canvas.height;
   const ctx = c.getContext('2d')!;
   ctx.setTransform(res, 0, 0, res, 0, 0);
-  if (wall) paintStage(ctx, def.w, def.h, 11);
+  if (wall) paintStage(ctx, def.w, def.h, 11, biome);
   else paintFace(ctx, def.w, def.h);
   ctx.lineCap = 'round';
   ctx.strokeStyle = wall ? 'rgba(242,242,242,0.18)' : 'rgba(242,242,242,0.45)';
@@ -1061,7 +1098,7 @@ function drawDeco(p: PlaneView, wall: boolean): void {
   const towers: [number, number, number, number][] = [];
   const blocks = def.blocks ?? [];
   for (let i = 0; i + 3 < blocks.length; i += 4) towers.push(blocks.slice(i, i + 4) as [number, number, number, number]);
-  for (const [x1, top, x2, bottom] of towers) paintTower(ctx, x1, top, x2, bottom);
+  for (const [x1, top, x2, bottom] of towers) paintTower(ctx, x1, top, x2, bottom, biome);
   const springs = def.springs ?? [];
   const isSpring = (x1: number, y1: number) => {
     for (let i = 0; i + 3 < springs.length; i += 4) if (Math.abs(springs[i]! - x1) < 0.5 && Math.abs(springs[i + 1]! - y1) < 0.5) return true;
@@ -1072,7 +1109,7 @@ function drawDeco(p: PlaneView, wall: boolean): void {
     // El techo de una torre ya está dibujado con ella.
     if (towers.some(([tx1, top, tx2]) => Math.abs(top - y1) < 1 && x1 < tx2 && x2 > tx1)) continue;
     if (isSpring(x1, y1)) paintSpring(ctx, x1, y1, x2);
-    else paintSlab(ctx, x1, y1, x2, y2);
+    else paintSlab(ctx, x1, y1, x2, y2, biome);
   }
   const hazards = def.hazards ?? [];
   for (let i = 0; i + 3 < hazards.length; i += 4) paintHazard(ctx, hazards[i]!, hazards[i + 1]!, hazards[i + 2]!, hazards[i + 3]!);
@@ -1186,6 +1223,8 @@ interface StickLook {
   scarf: boolean;
   weapon: Held;
   t: number;
+  /** Sombras nuevas (2026-12-14): la saltarina tiene garras y la voladora alas; ninguna lleva arma. */
+  extra?: 'claws' | 'wings';
 }
 
 interface StickOpts extends StickLook {
@@ -1290,9 +1329,10 @@ function renderStick(ctx: CanvasRenderingContext2D, P: readonly Pt[], o: StickLo
   const hip = P[HIP]!;
   const sp = o.speed;
 
+  const a0 = ctx.globalAlpha;
+  if (o.extra === 'wings') drawWings(ctx, neck, face, s, o.color, o.t, a0);
   ctx.beginPath();
   // Atrás primero: pierna y brazo de atrás algo más tenues.
-  const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * 0.8;
   ctx.moveTo(hip.x, hip.y);
   ctx.lineTo(P[KNEE_B]!.x, P[KNEE_B]!.y);
@@ -1353,7 +1393,21 @@ function renderStick(ctx: CanvasRenderingContext2D, P: readonly Pt[], o: StickLo
     ctx.stroke();
   }
 
-  if (!weapon) return;
+  if (o.extra === 'claws') {
+    // Garras: tres rayas cortas abiertas en cada mano.
+    ctx.beginPath();
+    for (const hd of [P[HAND_F]!, P[HAND_B]!]) {
+      for (const a of [-0.55, 0, 0.55]) {
+        const tip = limb(hd, a, 9, face);
+        ctx.moveTo(hd.x, hd.y);
+        ctx.lineTo(hd.x + (tip.x - hd.x) * s, hd.y + (tip.y - hd.y) * s);
+      }
+    }
+    ctx.strokeStyle = o.color;
+    ctx.lineWidth = 3 * s;
+    ctx.stroke();
+  }
+  if (!weapon || o.extra) return;
   const hand = P[HAND_F]!;
   drawWeapon(ctx, o.weapon, hand.x, hand.y, weapon.angle, s, o.color, o.hollow, face);
   // Corte de luz que deja el golpe.
@@ -1378,6 +1432,32 @@ function renderStick(ctx: CanvasRenderingContext2D, P: readonly Pt[], o: StickLo
     ctx.stroke();
     ctx.globalAlpha = a0;
   }
+}
+
+/** Alas de la voladora: dos alas de murciélago que salen de los hombros y aletean despacio. */
+function drawWings(ctx: CanvasRenderingContext2D, neck: Point, face: number, s: number, color: string, t: number, a0: number): void {
+  const flap = Math.sin(t * 7);
+  // Abiertas a los dos lados (como un murciélago de frente); la de atrás algo más tenue.
+  for (const [side, alpha] of [
+    [-face, 0.6],
+    [face, 1],
+  ] as const) {
+    const at = (bx: number, uy: number) => ({ x: neck.x + bx * side * s, y: neck.y + 6 * s + uy * s });
+    // Hombro, codo del ala, punta, y el borde de abajo festoneado de vuelta al cuerpo.
+    const pts = [at(0, 0), at(30, -30 + flap * 16), at(66, -22 + flap * 30), at(54, -4 + flap * 18), at(42, 0 + flap * 10), at(28, 4 + flap * 5), at(14, 10)];
+    ctx.beginPath();
+    ctx.moveTo(pts[0]!.x, pts[0]!.y);
+    for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y);
+    ctx.closePath();
+    ctx.globalAlpha = a0 * alpha * 0.22;
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = a0 * alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3 * s;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = a0;
 }
 
 /**
