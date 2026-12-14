@@ -32,7 +32,7 @@ import type {
   StoreProgress,
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
-import { Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
+import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
 import { StoreView } from './store.ts';
 import { Lineup, type LineupDevice } from './lineup.ts';
@@ -102,6 +102,15 @@ const TRAZO: CatalogItem = {
   name: 'TRAZO',
   players: '1 a 4 jugadores',
   blurb: 'Un stickman con armas contra sombras. Camina por la pared y por las caras de una caja.',
+  min: 1,
+};
+
+/** ORUGA (D-072): primera versión, un cañón; las armas, los poderes y los bots vienen después. */
+const ORUGA: CatalogItem = {
+  id: 'oruga',
+  name: 'ORUGA',
+  players: '1 a 4 jugadores',
+  blurb: 'Tanques que se disparan en arco y rompen la tierra. Gana el primero en ganar 3 rondas.',
   min: 1,
 };
 
@@ -464,6 +473,7 @@ export class Modes {
     return [
       ESTELA,
       TRAZO,
+      ORUGA,
       ...this.guests.map((g) => ({
         id: g.id,
         name: g.name,
@@ -536,7 +546,7 @@ export class Modes {
       void this.store.open();
       return;
     }
-    if (item.id === 'estela' || item.id === 'trazo') {
+    if (item.id === 'estela' || item.id === 'trazo' || item.id === 'oruga') {
       this.openLineup(item, by);
       return;
     }
@@ -644,6 +654,7 @@ export class Modes {
     this.closeLineup();
     if (item?.id === 'estela') this.startEstela();
     else if (item?.id === 'trazo') this.askMontaje();
+    else if (item?.id === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga');
   }
 
   /** Mando en "¿Quién juega?": A entra (o empieza, si ya entró), B sale (o vuelve). */
@@ -759,6 +770,7 @@ export class Modes {
   /** Otra partida del juego que se acaba de jugar (Estela o TRAZO). */
   private replay(): void {
     if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty, vs: this.trazoVs });
+    else if (this.roomMode === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga');
     else this.startEstela();
   }
 
@@ -775,7 +787,7 @@ export class Modes {
 
   private openPause(): void {
     if (this.mode !== 'consola' || this.roomMode === 'lobby' || this.pause.isOpen) return;
-    const own = this.roomMode === 'estela' || this.roomMode === 'trazo';
+    const own = this.roomMode === 'estela' || this.roomMode === 'trazo' || this.roomMode === 'oruga';
     const guest = this.roomMode === 'invitado';
     const items: PauseItem[] = [{ id: 'seguir', label: 'Seguir' }];
     if (own || guest) items.push({ id: 'otra', label: 'Volver a empezar' });
@@ -799,6 +811,7 @@ export class Modes {
   /** Cómo se juega lo que está en pantalla, en una línea (va en el menú de pausa). */
   private controlsHelp(): string {
     if (this.roomMode === 'estela') return 'Celular o mando: flechas giran · A: impulso. Teclado: flechas y Enter, o WASD y Espacio.';
+    if (this.roomMode === 'oruga') return 'Mando: stick o cruz mueven y apuntan · mantén A y suelta para disparar · B salta. Celular: igual. Teclado: flechas + X o Enter dispara y Z salta, o WASD + J dispara y Espacio salta.';
     if (this.roomMode === 'trazo') return 'Mando: stick o cruz mueven y apuntan · A salta · X o B atacan. Celular: flechas, A ataca, B salta. Teclado: flechas + Z salta y X ataca, o WASD + Espacio salta y J ataca.';
     const g = this.guestNow;
     if (!g) return '';
@@ -1013,6 +1026,11 @@ export class Modes {
     }
     // TRAZO con mando (como en los juegos de peleas de stickmen): A salta, X o B atacan, y el stick
     // y la cruz mueven y apuntan (arriba no salta: así no se salta sin querer al apuntar).
+    if (this.roomMode === 'oruga') {
+      const action = orugaPadAction(button);
+      if (action) this.pads.get(pad)?.input(action, pressed);
+      return;
+    }
     if (this.roomMode === 'trazo') {
       const action = trazoPadAction(button);
       if (action) this.pads.get(pad)?.input(action, pressed);
@@ -1099,7 +1117,7 @@ export class Modes {
       else if (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Backspace') this.closePause();
       return;
     }
-    if (this.roomMode === 'estela' || this.roomMode === 'trazo') {
+    if (this.roomMode === 'estela' || this.roomMode === 'trazo' || this.roomMode === 'oruga') {
       if (pressed && e.code === 'KeyP' && !this.estelaOver) {
         this.openPause();
         return;
@@ -1109,7 +1127,7 @@ export class Modes {
         return;
       }
       // TRAZO tiene su propio teclado: saltar y atacar en teclas aparte, las flechas apuntan.
-      const [kslot, kaction] = this.roomMode === 'trazo' ? (TRAZO_KEYS[e.code] ?? [0, undefined]) : [slot, action];
+      const [kslot, kaction] = this.roomMode === 'trazo' || this.roomMode === 'oruga' ? (TRAZO_KEYS[e.code] ?? [0, undefined]) : [slot, action];
       if (!kaction) return;
       e.preventDefault();
       if (pressed && kaction === 'a' && this.estelaOver) {

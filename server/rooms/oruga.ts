@@ -1,0 +1,172 @@
+// Puente entre una sala y una partida de ORUGA (docs/juegos/ORUGA.md, D-072). Puro: sin red
+// (index.ts manda lo que esto arma). Por ahora se juega en la pared calibrada (las caras de la caja
+// vienen en un paso siguiente).
+
+import { CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
+import { buildPlanes, PROJ_H, PROJ_W } from '@raster/games/volumen';
+import type { Action, CalibrationState, OrugaEventView, OrugaFrame, PlayerStatus } from '@raster/shared';
+import type { Room } from './room.ts';
+
+export interface OrugaSession {
+  state: OrugaState;
+  /** Jugadores (tanques), en orden. */
+  ids: string[];
+  pending: OrugaEventView[];
+  /** Última versión de la tierra que se mandó a la pantalla, y cuándo. */
+  sentGround: number;
+  sentGroundAt: number;
+}
+
+export const ORUGA_BUTTONS: Action[] = ['up', 'down', 'left', 'right', 'a', 'b'];
+export const ORUGA_LABELS: Partial<Record<Action, string>> = { a: 'Disparar', b: 'Saltar' };
+
+/** Cada cuánto viaja la tierra aunque no cambie (por si una pantalla se conectó a mitad). */
+const GROUND_EVERY = 1;
+
+/** Empieza ORUGA con los conectados (1 a 4) en la pared calibrada. null si no hay nadie. */
+export function startOruga(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners'> & { objects?: CalibrationState['objects'] }): OrugaSession | null {
+  const players = [...room.players.values()]
+    .filter((p) => p.connected)
+    .sort((a, b) => a.lookIndex - b.lookIndex)
+    .slice(0, meta.maxPlayers);
+  if (players.length < meta.minPlayers) return null;
+  const wall = buildPlanes(calibration.corners, [], 'repisas', calibration.objects ?? [])[0];
+  if (!wall) return null;
+  for (const p of room.players.values()) {
+    p.held.clear();
+    p.vx = 0;
+    p.vy = 0;
+  }
+  const state = createState(
+    wall,
+    players.map((p) => ({ id: p.id, name: p.name })),
+    seed,
+  );
+  const session: OrugaSession = { state, ids: players.map((p) => p.id), pending: [], sentGround: 0, sentGroundAt: -Infinity };
+  room.mode = 'oruga';
+  room.oruga = session;
+  room.paused = false;
+  room.dirty = true;
+  return session;
+}
+
+export function endOruga(room: Room): void {
+  room.mode = 'lobby';
+  room.oruga = null;
+  room.paused = false;
+  room.dirty = true;
+}
+
+export function orugaGameInput(session: OrugaSession, playerId: string, action: Action, pressed: boolean): void {
+  orugaInput(session.state, playerId, action as Input, pressed);
+  // El disparo pasa al soltar A: se guarda ya, porque el próximo paso de la lógica vacía la lista.
+  if (session.state.events.length) {
+    session.pending.push(...session.state.events);
+    session.state.events = [];
+  }
+}
+
+export function stepOruga(session: OrugaSession, dt: number): void {
+  orugaTick(session.state, dt);
+  session.pending.push(...session.state.events);
+}
+
+export function orugaOver(session: OrugaSession): boolean {
+  return session.state.phase === 'over';
+}
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/** Foto para la pantalla. La tierra viaja solo si cambió (o cada tanto). */
+export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
+  const s = session.state;
+  const p = s.plane;
+  const sendGround = session.sentGround !== s.groundVersion || s.time - session.sentGroundAt >= GROUND_EVERY;
+  if (sendGround) {
+    session.sentGround = s.groundVersion;
+    session.sentGroundAt = s.time;
+  }
+  const frame: OrugaFrame = {
+    phase: s.phase,
+    phaseTime: r3(s.time - s.phaseAt),
+    paused: room.paused,
+    round: s.round,
+    target: CONFIG.target,
+    roundWinner: s.roundWinner,
+    winner: s.winner,
+    plane: {
+      name: p.name,
+      quad: p.quad.flatMap((q) => [r4(q.x / PROJ_W), r4(q.y / PROJ_H)]),
+      w: r1(p.w),
+      h: r1(p.h),
+      ledges: p.ledges.flatMap((l) => [r1(l.x1), r1(l.y1), r1(l.x2), r1(l.y2)]),
+      blocks: p.blocks.flatMap((k) => [r1(k.x1), r1(k.top), r1(k.x2), r1(k.bottom)]),
+      ...(p.shapes?.length ? { shapes: p.shapes.map((sh) => ({ role: sh.role, pts: sh.pts.flatMap((q) => [q.x, q.y]) })) } : {}),
+    },
+    hp: CONFIG.hp,
+    groundVersion: s.groundVersion,
+    ...(sendGround ? { ground: s.ground.map(r1) } : {}),
+    col: CONFIG.col,
+    tanks: session.ids.flatMap((id) => {
+      const t = s.tanks.get(id);
+      if (!t) return [];
+      const player = room.players.get(id);
+      return [
+        {
+          id,
+          name: player?.name ?? t.name,
+          look: player?.look ?? { color: 'white', shape: 'circle' },
+          x: r1(t.x),
+          y: r1(t.y),
+          vx: r1(t.vx),
+          face: t.face,
+          ground: t.ground,
+          hp: Math.max(0, t.hp),
+          alive: t.alive,
+          aim: r3(t.aim),
+          power: t.chargeAt >= 0 ? r3(powerAt(t.chargeAt, s.time)) : -1,
+          wins: t.wins,
+          kills: t.kills,
+          score: t.score,
+        },
+      ];
+    }),
+    shells: s.shells.map((b) => ({ id: b.id, x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), by: b.owner })),
+    events: session.pending,
+  };
+  session.pending = [];
+  return frame;
+}
+
+/** Qué muestra el celular en ORUGA: las 6 teclas con sus nombres. */
+export function orugaStatus(session: OrugaSession, room: Room, playerId: string): PlayerStatus {
+  const t = session.state.tanks.get(playerId);
+  const base = { mode: 'oruga' as const, paused: room.paused, buttons: ORUGA_BUTTONS, labels: ORUGA_LABELS };
+  if (!t) return { ...base, state: 'waiting' };
+  return { ...base, state: t.alive ? 'alive' : 'out' };
+}
+
+/** Vibraciones: corta al recibir un golpe, larga al ser destruido, doble al ganar. */
+export function orugaBuzzes(events: OrugaEventView[], ids: string[]): { id: string; pattern: number[] }[] {
+  const out: { id: string; pattern: number[] }[] = [];
+  for (const e of events) {
+    if (e.type === 'hit' && ids.includes(e.id)) out.push({ id: e.id, pattern: [40] });
+    else if (e.type === 'destroyed') {
+      out.push({ id: e.id, pattern: [250] });
+      if (e.by) out.push({ id: e.by, pattern: [30, 40, 30] });
+    } else if (e.type === 'roundOver' && e.winner) out.push({ id: e.winner, pattern: [40, 60, 40] });
+    else if (e.type === 'over') out.push({ id: e.winner, pattern: [60, 80, 60, 80, 60] });
+  }
+  return out;
+}
+
+/** Resultado para la tabla de la noche: rondas ganadas y tanques destruidos. */
+export function orugaResults(session: OrugaSession): { id: string; points: number; roundWins: number; won: boolean }[] {
+  const s = session.state;
+  return session.ids.flatMap((id) => {
+    const t = s.tanks.get(id);
+    return t ? [{ id, points: t.score, roundWins: t.wins, won: s.winner === id }] : [];
+  });
+}

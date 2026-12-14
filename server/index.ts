@@ -44,6 +44,7 @@ import {
   trazoOver,
   trazoResults,
 } from './rooms/trazo.ts';
+import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga } from './rooms/oruga.ts';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
@@ -403,6 +404,7 @@ function leaveCurrentRole(socket: RasterSocket): void {
         // En partida, su línea sigue derecho (nadie queda girando solo).
         if (room.game) for (const a of ['left', 'right'] as const) gameInput(room.game, playerId, a, false);
         if (room.trazo) for (const a of TRAZO_BUTTONS) trazoGameInput(room.trazo, playerId, a, false);
+        if (room.oruga) for (const a of ORUGA_BUTTONS) orugaGameInput(room.oruga, playerId, a, false);
       }
     }
   }
@@ -413,8 +415,10 @@ function leaveCurrentRole(socket: RasterSocket): void {
 function launchGuest(room: Room, game: GuestGame): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
   if (room.trazo && !trazoOver(room.trazo)) return;
+  if (room.oruga && !orugaOver(room.oruga)) return;
   if (room.game) endGame(room);
   if (room.trazo) endTrazo(room);
+  if (room.oruga) endOruga(room);
 
     const players = [...room.players.values()]
       .filter((p) => p.connected)
@@ -498,6 +502,10 @@ io.on('connection', (socket: RasterSocket) => {
       if (room.players.get(playerId)?.connected) trazoGameInput(room.trazo, playerId, msg.action, msg.pressed);
       return;
     }
+    if (room.oruga) {
+      if (room.players.get(playerId)?.connected) orugaGameInput(room.oruga, playerId, msg.action, msg.pressed);
+      return;
+    }
     if (room.game) {
       // En partida las intenciones van al juego (Estela: mantener izquierda/derecha).
       if (room.players.get(playerId)?.connected) gameInput(room.game, playerId, msg.action, msg.pressed);
@@ -513,6 +521,7 @@ io.on('connection', (socket: RasterSocket) => {
     const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
     if (room && game === 'estela') startGame(room, bots);
     if (room && game === 'trazo') startTrazoGame(room, opts?.empty === true, opts?.vs === true);
+    if (room && game === 'oruga') startOrugaGame(room, opts?.empty === true);
   });
 
   socket.on('screen:lobby', () => {
@@ -529,11 +538,12 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('screen:pause', (paused) => {
     const room = screenRoom(socket);
-    if ((!room?.game && !room?.trazo) || typeof paused !== 'boolean') return;
+    if ((!room?.game && !room?.trazo && !room?.oruga) || typeof paused !== 'boolean') return;
     room.paused = paused;
     sendStatusAll(room);
     sendGame(room);
     sendTrazo(room);
+    sendOruga(room);
   });
 
   // ─── Tienda de juegos (D-032): la pantalla o el panel del operador ───
@@ -605,14 +615,16 @@ io.on('connection', (socket: RasterSocket) => {
     const people = room ? [...room.players.values()].filter((p) => p.connected).length : 0;
     if (room && req.game === 'estela') startGame(room, people === 1 ? 2 : 0);
     if (room && req.game === 'trazo') startTrazoGame(room);
+    if (room && req.game === 'oruga') startOrugaGame(room);
   });
   socket.on('operator:pause', (req) => {
     const room = operatorRoom(req?.room);
-    if ((!room?.game && !room?.trazo) || typeof req.paused !== 'boolean') return;
+    if ((!room?.game && !room?.trazo && !room?.oruga) || typeof req.paused !== 'boolean') return;
     room.paused = req.paused;
     sendStatusAll(room);
     sendGame(room);
     sendTrazo(room);
+    sendOruga(room);
   });
   socket.on('operator:estelaMode', (req) => {
     const room = operatorRoom(req?.room);
@@ -805,6 +817,10 @@ function startGame(room: Room, bots = 0): void {
     if (!trazoOver(room.trazo)) return;
     endTrazo(room);
   }
+  if (room.oruga) {
+    if (!orugaOver(room.oruga)) return;
+    endOruga(room);
+  }
   const session = startEstela(room, Date.now() & 0x7fffffff, { bots, mode: room.estelaMode });
   if (!session) return;
   const withBots = session.bots.size ? ` (${session.bots.size} bots)` : '';
@@ -816,8 +832,10 @@ function startGame(room: Room, bots = 0): void {
 function startTrazoGame(room: Room, empty = false, vs = false): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
   if (room.trazo && !trazoOver(room.trazo)) return;
+  if (room.oruga && !orugaOver(room.oruga)) return;
   if (room.tournament) return; // el torneo es de Estela
   if (room.game) endGame(room);
+  if (room.oruga) endOruga(room);
   if (room.guest) {
     room.guest = null;
     room.mode = 'lobby';
@@ -831,9 +849,33 @@ function startTrazoGame(room: Room, empty = false, vs = false): void {
   sendStatusAll(room);
 }
 
+/** Empieza ORUGA en la pared calibrada (D-072). */
+function startOrugaGame(room: Room, empty = false): void {
+  if (room.game && room.game.state.phase !== 'matchOver') return;
+  if (room.trazo && !trazoOver(room.trazo)) return;
+  if (room.oruga && !orugaOver(room.oruga)) return;
+  if (room.tournament) return; // el torneo es de Estela
+  if (room.game) endGame(room);
+  if (room.trazo) endTrazo(room);
+  if (room.guest) {
+    room.guest = null;
+    room.mode = 'lobby';
+  }
+  const cal = calibration.get();
+  const session = startOruga(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal);
+  if (!session) return;
+  console.log(`Empieza ORUGA en la sala ${room.code} con ${session.ids.length} tanques`);
+  sendStatusAll(room);
+}
+
 function toLobby(room: Room): void {
   if (room.trazo) {
     endTrazo(room);
+    sendStatusAll(room);
+    return;
+  }
+  if (room.oruga) {
+    endOruga(room);
     sendStatusAll(room);
     return;
   }
@@ -952,6 +994,30 @@ function sendTrazo(room: Room): void {
   if (frame.events.some((e) => e.type === 'heroDown' || e.type === 'heroBack' || e.type === 'won' || e.type === 'lost')) sendStatusAll(room);
 }
 
+/** Foto de ORUGA a la pantalla + vibraciones; al terminar, anota en la tabla y vuelve a la sala. */
+function sendOruga(room: Room): void {
+  const session = room.oruga;
+  if (!session) return;
+  const frame = buildOrugaFrame(session, room);
+  if (registry.hasScreen(room.code)) io.to(screenChannel(room.code)).emit('oruga:frame', frame);
+  if (!frame.events.length) return;
+  for (const { id, pattern } of orugaBuzzes(frame.events, session.ids)) toPlayer(id)?.emit('player:buzz', pattern);
+  if (frame.events.some((e) => e.type === 'over')) {
+    // Tabla de la noche: un tanque destruido = 1 punto; ganar la partida = partida ganada.
+    const results = orugaResults(session).flatMap((r) => {
+      const player = room.players.get(r.id);
+      return player ? [{ name: player.name, look: player.look, roundWins: r.roundWins, points: Math.round(r.points / 100), won: r.won }] : [];
+    });
+    night.record(results);
+    io.to(SCREENS).emit('night:table', night.table(5));
+    sendMatchResult(room, 'oruga', results);
+    setTimeout(() => {
+      if (room.oruga === session) toLobby(room);
+    }, 10_000);
+  }
+  if (frame.events.some((e) => e.type === 'destroyed' || e.type === 'round' || e.type === 'over')) sendStatusAll(room);
+}
+
 /** Anota en la tabla de la noche el resultado de la partida que acaba de terminar. */
 function recordMatch(room: Room): void {
   const session = room.game;
@@ -989,6 +1055,7 @@ const loop = startLoop(
       step(room, dt, now);
       if (room.game && !room.paused) stepGame(room.game, dt);
       if (room.trazo && !room.paused) stepTrazo(room.trazo, dt);
+      if (room.oruga && !room.paused) stepOruga(room.oruga, dt);
     }
   },
   (now) => {
@@ -996,6 +1063,7 @@ const loop = startLoop(
       if (room.dirty) sendSnapshot(room, now);
       sendGame(room);
       sendTrazo(room);
+      sendOruga(room);
     }
   },
 );

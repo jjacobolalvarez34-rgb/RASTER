@@ -28,6 +28,7 @@ import {
   type PlayerStatus,
 } from '@raster/shared';
 import type { Room } from './room.ts';
+import { orugaStatus } from './oruga.ts';
 import { trazoStatus } from './trazo.ts';
 
 export interface GameSession {
@@ -260,6 +261,7 @@ export function statusFor(room: Room, playerId: string): PlayerStatus {
     };
   }
   if (room.mode === 'trazo' && room.trazo) return trazoStatus(room.trazo, room, playerId);
+  if (room.mode === 'oruga' && room.oruga) return orugaStatus(room.oruga, room, playerId);
   const session = room.game;
   if (room.mode === 'lobby' || !session) return { mode: 'lobby', state: 'lobby', paused: false, buttons: LOBBY_BUTTONS };
   const line = session.state.lines.get(lineOf(session, playerId));

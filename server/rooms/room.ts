@@ -19,6 +19,7 @@ import {
   type RoomSnapshot,
 } from '@raster/shared';
 import type { GameSession } from './game.ts';
+import type { OrugaSession } from './oruga.ts';
 import type { TrazoSession } from './trazo.ts';
 import { tournamentView, type Tournament } from '../tournament/tournament.ts';
 
@@ -46,6 +47,7 @@ export interface Room {
   game: GameSession | null;
   /** Partida de TRAZO en curso (null si no). */
   trazo: TrazoSession | null;
+  oruga: OrugaSession | null;
   /** Modo de Estela para las próximas partidas (lo elige el operador). */
   estelaMode: EstelaMode;
   /** El operador pausó la partida (el bucle no avanza el juego). */
@@ -61,7 +63,7 @@ export interface Room {
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, estelaMode: 'normal', paused: false, tournament: null, guest: null, obstacles: [] };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, oruga: null, estelaMode: 'normal', paused: false, tournament: null, guest: null, obstacles: [] };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */

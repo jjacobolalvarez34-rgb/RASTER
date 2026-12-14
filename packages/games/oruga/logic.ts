@@ -5,10 +5,11 @@
 // barra de fuerza, bala en arco, explosión que muerde la tierra y daña, y rondas. Las caras de la
 // caja, las armas, las cajas, los poderes y los bots vienen en los pasos siguientes.
 
+import type { OrugaEventView, OrugaPhase } from '@raster/shared';
 import { ledgeY, type Plane } from '../volumen/geometry.ts';
 
 export type Input = 'up' | 'down' | 'left' | 'right' | 'a' | 'b';
-export type Phase = 'intro' | 'play' | 'rest' | 'over';
+export type Phase = OrugaPhase;
 
 export const CONFIG = {
   gravity: 1400,
@@ -86,14 +87,7 @@ export interface Shell {
   vy: number;
 }
 
-export type OrugaEvent =
-  | { type: 'round'; n: number }
-  | { type: 'fire'; id: string; x: number; y: number; power: number }
-  | { type: 'crater'; x: number; y: number; r: number }
-  | { type: 'hit'; id: string; damage: number }
-  | { type: 'destroyed'; id: string; by: string | null; x: number; y: number }
-  | { type: 'roundOver'; n: number; winner: string | null }
-  | { type: 'over'; winner: string };
+export type OrugaEvent = OrugaEventView;
 
 export interface OrugaState {
   plane: Plane;
@@ -103,6 +97,8 @@ export interface OrugaState {
   round: number;
   /** Alto de arriba de la tierra en cada columna (y; el piso es plane.h). */
   ground: number[];
+  /** Sube cada vez que la tierra cambia (para mandarla a la pantalla solo entonces). */
+  groundVersion: number;
   tanks: Map<string, Tank>;
   shells: Shell[];
   seq: number;
@@ -162,6 +158,7 @@ export function createState(plane: Plane, players: { id: string; name: string }[
     time: 0,
     round: 0,
     ground: makeHills(plane.w, plane.h, seed),
+    groundVersion: 1,
     tanks: new Map(),
     shells: [],
     seq: 0,
@@ -266,6 +263,7 @@ function startRound(s: OrugaState, n: number): void {
   s.shells = [];
   // Lomas nuevas en cada ronda (con la semilla de la ronda).
   s.ground = makeHills(s.plane.w, s.plane.h, s.seed + n * 7919);
+  s.groundVersion++;
   placeTanks(s);
   for (const t of s.tanks.values()) {
     Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, aimVel: 0 });
@@ -382,6 +380,7 @@ function stepShells(s: OrugaState, dt: number): void {
  */
 export function explode(s: OrugaState, x: number, y: number, by: string | null, r = CONFIG.blast): void {
   s.events.push({ type: 'crater', x, y, r });
+  s.groundVersion++;
   const g = s.ground;
   const h = s.plane.h;
   for (let i = Math.max(0, Math.floor((x - r) / CONFIG.col)); i <= Math.min(g.length - 1, Math.ceil((x + r) / CONFIG.col)); i++) {

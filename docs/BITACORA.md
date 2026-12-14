@@ -3453,3 +3453,58 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - **El tiro máximo no llegaba de un tanque al otro** (unas 995 de alcance contra 1130 de distancia): se subió a 1400.
 **Qué sigue:**
 - **ORUGA, paso 3:** sala en el servidor (como `server/rooms/trazo.ts`), protocolo del cuadro y la escena en la pantalla con el dibujo base, más una e2e.
+
+## 2026-12-14 — ORUGA, paso 3: sala en el servidor, escena en la pantalla y catálogo
+**Etapa:** pedidos al vuelo (#17, ORUGA), en modo nocturno de corrido
+**Qué se hizo:**
+- **Protocolo:**
+  - `GameId` y `RoomMode` suman `'oruga'`, y hay un evento nuevo `oruga:frame`;
+  - tipos nuevos: `OrugaFrame`, `OrugaTankView` y `OrugaEventView`.
+  - La tierra viaja solo cuando cambia (con `groundVersion`) o una vez por segundo, por si una pantalla llegó tarde.
+- **Servidor:**
+  - `server/rooms/oruga.ts` (nuevo): empezar, terminar, entradas, paso, cuadro, estado del celular (A Disparar, B Saltar), vibraciones y resultados.
+  - En `server/index.ts`: `screen:start` y `operator:start` con `'oruga'`, pausa, bucle, envío y vuelta a la sala. Al terminar, el resultado va a la tabla de la noche.
+  - Los otros juegos no empiezan con una partida de ORUGA en curso.
+- **Pantalla:** `apps/screen/scenes/oruga.ts` (nuevo).
+  - Un lienzo para la pared, con su homografía.
+  - Escenario pintado de TRAZO: un lugar por ronda (ciudad, bosque, fundición).
+  - Tierra oscura con vetas y el borde de luz del color del lugar.
+  - Tanques en trazo vectorial del color de cada jugador: orugas con ruedas que giran y casco que se inclina con la loma.
+  - Mientras se carga, una guía de tiro con los primeros puntos del arco y la barra de fuerza.
+  - Vida, nombre y daño flotante sobre cada tanque. Las explosiones y el humo son los de TRAZO.
+  - Marcador con rombos por ronda ganada, y carteles de presentación, ronda, ganador y pausa.
+- **Catálogo y controles:**
+  - ORUGA aparece como tercer juego, con "¿Quién juega?".
+  - Mando: A dispara (`orugaPadAction`). Teclado: el mismo reparto que TRAZO. Pausa, "otra partida" y ayuda de controles.
+  - Panel del operador: muestra "ORUGA · Jugando" y deja volver a la sala. El botón para lanzarlo va en el paso 6.
+**Qué se probó y cómo salió:**
+- **Revisión de tipos:** sin errores en todo el repositorio. `pnpm lint`: limpio.
+- **6 pruebas nuevas de la sala:**
+  - empieza en la pared y el celular muestra Disparar y Saltar;
+  - sin nadie conectado, no empieza;
+  - la tierra viaja solo cuando cambia y cada segundo;
+  - el disparo al soltar A llega en el cuadro;
+  - vibraciones;
+  - resultados.
+  - Con las de la lógica, 19 en verde.
+- **`pnpm test`:** 508 de 510. Las 2 que fallaron (bots de Estela y generador de RISCO) corrieron al mismo tiempo que la e2e y fallaron por carga. Solas pasan las 18 de esos archivos.
+- **E2E nueva** "ORUGA con dos mitades del teclado": andar, cargar, disparar y cráter. Pasó.
+- **Suite e2e completa:** 43 en verde y 4 fallas.
+  - Las 3 de TRAZO fallaron por un error mío (ver abajo), ya corregido.
+  - La de 4 controles falló por carga: corrió junto con `pnpm test`.
+- **Tras corregir:** las 3 de TRAZO y la de ORUGA pasan (`pnpm exec playwright test -g "ORUGA|TRAZO"`).
+- **"4 controles entran…" sigue fallando**, sola y también sin los cambios de hoy (probado con `git stash`).
+  - Primero, un punto "se pasó" (485 contra 416); después, tiempo agotado al entrar un control.
+  - No es de ORUGA: el PC lleva 54 h encendido y el procesador estaba al 66 %.
+  - Queda para revisar con el PC descansado.
+**Problemas o cosas raras:**
+- **Las 3 e2e de TRAZO fallaron por un error mío:** la escena de ORUGA también tenía la clase `.trazo`, así que `locator('.trazo')` encontraba dos elementos.
+  - Ahora ORUGA tiene su clase `.oruga`, y el CSS se comparte (`.trazo, .oruga`).
+- **`pnpm test:e2e -- -g ...` corre toda la suite:** el filtro no llega a Playwright. Para filtrar, usar `pnpm exec playwright test -g ...`.
+**Pendiente del usuario:**
+- **Jugar ORUGA en la pared** con 2 celulares o el teclado: Catálogo > ORUGA, mantener A y soltar.
+  - Decir si los tanques se ven bien de tamaño a distancia (hoy miden unos 57 px de ancho en 1920).
+  - Decir si la barra de fuerza se entiende.
+**Qué sigue:**
+- **ORUGA, paso 4:** armas y cajas, de a una, cada una con su prueba.
+- **Revisar la e2e "4 controles entran…":** correrla sola con el PC recién prendido. Si sigue fallando, mirar el freno de los puntos en la sala.

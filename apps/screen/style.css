@@ -1626,7 +1626,9 @@ body.mode-consola:not(.console-playing) .calib-masks .face-fill {
 }
 
 /* ─── TRAZO (D-021): un lienzo por superficie, encima del escenario (que se esconde) ─── */
-.trazo {
+/* ORUGA (D-072) usa lo mismo: un lienzo deformado encima del escenario. */
+.trazo,
+.oruga {
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -1635,7 +1637,8 @@ body.mode-consola:not(.console-playing) .calib-masks .face-fill {
   pointer-events: none;
 }
 
-.trazo[hidden] {
+.trazo[hidden],
+.oruga[hidden] {
   display: none;
 }
 
@@ -1659,7 +1662,8 @@ body.is-volume #stage {
 }
 
 /* Con foto de fondo (práctica sin proyector), lo proyectado se suma como luz. */
-body.has-photo .trazo {
+body.has-photo .trazo,
+body.has-photo .oruga {
   background: transparent;
   mix-blend-mode: screen;
 }

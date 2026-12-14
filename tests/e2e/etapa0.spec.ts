@@ -1898,6 +1898,43 @@ test('TRAZO todos contra todos: con dos jugadores se elige el modo y empieza la 
   await ctx.close();
 });
 
+test('ORUGA con dos mitades del teclado: los tanques andan, cargan, disparan y la bala hace un cráter', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  type Dbg = { frames: number; phase: string; round: number; tanks: { id: string; x: number; hp: number }[]; craters: number; shots: number };
+  const dbg = () => page.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'oruga');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('lineup-kb-1')).toHaveClass(/is-in/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.oruga')).toBeVisible();
+  await expect.poll(async () => (await dbg()).tanks.length, { timeout: 8000 }).toBe(2);
+  await expect.poll(async () => (await dbg()).phase, { timeout: 8000 }).toBe('play');
+  // Flechas: el primer tanque anda a la derecha.
+  const x0 = (await dbg()).tanks[0]!.x;
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('ArrowRight');
+  await expect.poll(async () => (await dbg()).tanks[0]!.x).toBeGreaterThan(x0 + 30);
+  // X: mantener carga la fuerza, soltar dispara; la bala cae y muerde la tierra.
+  await page.keyboard.down('KeyX');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('KeyX');
+  await expect.poll(async () => (await dbg()).shots, { timeout: 3000 }).toBeGreaterThanOrEqual(1);
+  await expect.poll(async () => (await dbg()).craters, { timeout: 5000 }).toBeGreaterThanOrEqual(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.oruga')).toBeHidden();
+  await ctx.close();
+});
+
 test('TRAZO desde el panel: el celular muestra Saltar (B), Atacar (A) y las flechas, y mueve a su stickman', async ({ browser }) => {
   test.setTimeout(90_000);
   const { page: screen, code } = await openScreen(browser);

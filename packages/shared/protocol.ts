@@ -200,6 +200,8 @@ export interface ServerToClientEvents {
   'estela:frame': (frame: EstelaFrame) => void;
   /** Foto de TRAZO (60 por segundo mientras se juega). */
   'trazo:frame': (frame: TrazoFrame) => void;
+  /** ORUGA (D-072): foto de la partida de tanques. */
+  'oruga:frame': (frame: OrugaFrame) => void;
   /** Qué tiene que mostrar este celular: botones y si está vivo, fuera o esperando. */
   'player:status': (status: PlayerStatus) => void;
   /** Vibrar con este patrón (ms), ej. [40] al arrancar, [300] al chocar. */
@@ -230,7 +232,7 @@ export interface ServerToClientEvents {
 
 // ─── Partidas (Etapa 1: Estela) ─────────────────────────────────────────────
 
-export type GameId = 'estela' | 'trazo';
+export type GameId = 'estela' | 'trazo' | 'oruga';
 /** 'invitado': un juego web de otra persona, mostrado en la pantalla (D-016). */
 export type RoomMode = 'lobby' | GameId | 'invitado';
 
@@ -818,4 +820,62 @@ export interface TrazoFrame {
   drops: { id: number; plane: number; x: number; y: number; weapon: TrazoWeapon }[];
   obstacles: TrazoObstacleView[];
   events: TrazoEventView[];
+}
+
+// ─── ORUGA (D-072): tanques 2D sobre el montaje ─────────────────────────────
+
+export type OrugaPhase = 'intro' | 'play' | 'rest' | 'over';
+
+export type OrugaEventView =
+  | { type: 'round'; n: number }
+  | { type: 'fire'; id: string; x: number; y: number; power: number }
+  /** Explosión: centro y radio del cráter (la tierra se resta en la pantalla con esto). */
+  | { type: 'crater'; x: number; y: number; r: number }
+  | { type: 'hit'; id: string; damage: number }
+  | { type: 'destroyed'; id: string; by: string | null; x: number; y: number }
+  | { type: 'roundOver'; n: number; winner: string | null }
+  | { type: 'over'; winner: string };
+
+export interface OrugaTankView {
+  id: string;
+  name: string;
+  look: Look;
+  x: number;
+  y: number;
+  vx: number;
+  face: 1 | -1;
+  ground: boolean;
+  hp: number;
+  alive: boolean;
+  /** Elevación del cañón (radianes, 0 = horizontal hacia donde mira). */
+  aim: number;
+  /** Barra de fuerza mientras carga (0 a 1), o -1. */
+  power: number;
+  wins: number;
+  kills: number;
+  score: number;
+}
+
+export interface OrugaFrame {
+  phase: OrugaPhase;
+  phaseTime: number;
+  paused: boolean;
+  round: number;
+  /** Rondas para ganar la partida. */
+  target: number;
+  roundWinner: string | null;
+  winner: string | null;
+  /** Por ahora se juega en la pared (las caras de la caja vienen después). */
+  plane: TrazoPlaneView;
+  hp: number;
+  /**
+   * Tierra: el alto de arriba en cada columna (cada `col` unidades). Viaja solo cuando cambia
+   * (versión nueva) y cada tanto por si una pantalla llegó tarde; si no viene, sigue la última.
+   */
+  groundVersion: number;
+  ground?: number[];
+  col: number;
+  tanks: OrugaTankView[];
+  shells: { id: number; x: number; y: number; vx: number; vy: number; by: string }[];
+  events: OrugaEventView[];
 }

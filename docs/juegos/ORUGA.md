@@ -147,7 +147,7 @@ Rondas, como TRAZO todos contra todos (D-071):
    - la explosión con cráter y daño;
    - las rondas.
    Con pruebas.
-3. Servidor (sala nueva como `server/rooms/trazo.ts`) y pantalla con el dibujo base. E2E.
+3. Servidor (sala nueva como `server/rooms/trazo.ts`) y pantalla con el dibujo base. E2E. **Hecho 2026-12-14:** sala `server/rooms/oruga.ts`, escena `apps/screen/scenes/oruga.ts`. ORUGA ya está en el catálogo, adelantado del paso 7, para poder probarlo. Por ahora se juega solo en la pared, y jugar solo es práctica de tiro: los bots vienen en el paso 6.
 4. Armas y cajas, de a una, cada una con su prueba.
 5. Poderes.
 6. Muerte súbita, bots, sonidos, carteles y panel del operador.

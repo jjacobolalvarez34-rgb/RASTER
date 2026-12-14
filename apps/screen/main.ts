@@ -29,6 +29,7 @@ import {
 import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
+import { OrugaScene } from './scenes/oruga.ts';
 import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
 import { ScreenKeyboard } from './input/osk.ts';
 import { CalibEditor } from './calibration/editor.ts';
@@ -133,6 +134,8 @@ let estela: EstelaScene | null = null;
 /** TRAZO dibuja fuera del escenario: un lienzo por superficie (D-021). */
 const trazo = new TrazoScene();
 (window as unknown as { __trazo: TrazoScene['debug'] }).__trazo = trazo.debug;
+const oruga = new OrugaScene();
+(window as unknown as { __oruga: OrugaScene['debug'] }).__oruga = oruga.debug;
 /** Sonidos de los juegos (sintetizados). La M los apaga y prende; ?silencio arranca callado. */
 const sfx = new Sfx();
 (window as unknown as { __sfx: Sfx }).__sfx = sfx;
@@ -394,8 +397,9 @@ function setMode(next: RoomMode): void {
   scoreboard.hidden = !game;
   message.hidden = !game;
   scene.setVisible(!game);
-  estela?.setVisible(game && mode !== 'trazo');
+  estela?.setVisible(game && mode !== 'trazo' && mode !== 'oruga');
   trazo.setVisible(mode === 'trazo');
+  oruga.setVisible(mode === 'oruga');
   if (game) {
     setWaiting(false);
     fieldEmpty.hidden = true;
@@ -663,6 +667,12 @@ function connect(): void {
     modes.estelaOver = frame.phase === 'won' || frame.phase === 'lost';
     trazo.update(frame);
     if (!frame.paused) sfx.playAll(trazoSounds(frame.events));
+  });
+
+  socket.on('oruga:frame', (frame) => {
+    setMode('oruga');
+    modes.estelaOver = frame.phase === 'over';
+    oruga.update(frame);
   });
 
   socket.on('estela:frame', (frame) => {

@@ -133,6 +133,14 @@ export function trazoPadAction(button: PadButton): Action | null {
   return null;
 }
 
+/** ORUGA con mando: A dispara (mantener y soltar), B salta; el stick y la cruz mueven y apuntan. */
+export function orugaPadAction(button: PadButton): Action | null {
+  if (button === 'a' || button === 'rb' || button === 'rt') return 'a';
+  if (button === 'b' || button === 'x' || button === 'lb') return 'b';
+  if (button === 'left' || button === 'right' || button === 'down' || button === 'up') return button;
+  return null;
+}
+
 /**
  * TRAZO con teclado (2026-12-14). Las flechas y WASD mueven y apuntan; saltar y atacar van en
  * teclas aparte para no saltar al apuntar:

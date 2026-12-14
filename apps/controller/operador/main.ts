@@ -174,7 +174,8 @@ function render(): void {
   const name = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? '—';
   const game = room.game;
   const tz = room.trazo ?? null;
-  const inMatch = (!!game && game.phase !== 'matchOver') || (!!tz && tz.phase !== 'won' && tz.phase !== 'lost');
+  const oruga = room.mode === 'oruga';
+  const inMatch = (!!game && game.phase !== 'matchOver') || (!!tz && tz.phase !== 'won' && tz.phase !== 'lost') || oruga;
 
   // Ahora
   const now = $('now');
@@ -187,6 +188,10 @@ function render(): void {
     eyebrow = 'Juego invitado';
     title = room.guest;
     sub = 'Los celulares controlan el juego en la pared';
+  } else if (oruga) {
+    // ORUGA (D-072): por ahora solo el estado; el marcador del panel viene en un paso siguiente.
+    eyebrow = 'ORUGA';
+    [title, sub] = room.paused ? ['En pausa', 'La pantalla muestra "Pausa"'] : ['Jugando', 'Tanques: gana el primero en ganar 3 rondas'];
   } else if (tz) {
     eyebrow = 'TRAZO';
     const alive = tz.heroes.filter((h) => h.alive || h.lives > 0).length;
@@ -244,7 +249,7 @@ function render(): void {
   pause.hidden = !inMatch;
   pause.textContent = room.paused ? 'Seguir' : 'Pausar';
   pause.classList.toggle('is-resume', room.paused);
-  $('act-lobby').hidden = !game && !tz && room.mode !== 'invitado';
+  $('act-lobby').hidden = !game && !tz && !oruga && room.mode !== 'invitado';
   // Modo de Estela (lo guarda el servidor por sala).
   $('estela-modes').hidden = inMatch || !!t;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#estela-modes [data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === room.estelaMode));
