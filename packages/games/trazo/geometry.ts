@@ -55,7 +55,12 @@ export interface Plane {
   blocks: Block[];
   /** Peligros (objetos "peligro"): tocarlos quita una vida. Cajas x1, x2, arriba, abajo. */
   hazards: Block[];
+  /** Contorno de los objetos reales que se usan (solo para dibujarlos: la física va en lo de arriba). */
+  shapes?: { role: ObjectRole; pts: Point[] }[];
 }
+
+/** Puntos de contorno que viajan por objeto (las fotos de TRAZO van en cada cuadro). */
+const SHAPE_MAX_POINTS = 16;
 
 export interface PlaneInput {
   name: string;
@@ -125,6 +130,10 @@ function addRealObjects(planes: Plane[], objects: RealObject[]): number {
     const top = Math.max(0, Math.min(...pts.map((p) => p.y)));
     const bottom = Math.min(wall.h, Math.max(...pts.map((p) => p.y)));
     if (x2 - x1 < 20 || top >= wall.h - 4) continue; // muy chico o fuera de la pared
+    // El contorno, para que se vea (un globo o un cuadro se dibuja con su forma; antes solo se
+    // veía la repisa de arriba y parecía que el objeto no estaba).
+    const step = Math.max(1, Math.ceil(pts.length / SHAPE_MAX_POINTS));
+    (wall.shapes ??= []).push({ role: o.role, pts: pts.filter((_, k) => k % step === 0).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })) });
     if (o.role === 'plataforma') {
       wall.ledges.push({ x1, y1: top, x2, y2: top, face: -1 });
     } else if (o.role === 'rebote') {

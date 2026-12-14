@@ -691,6 +691,8 @@ export interface TrazoPlaneView {
   hazards?: number[];
   /** Resortes (lanzan hacia arriba; también están en `ledges`): x1, y1, x2, y2 de cada uno. */
   springs?: number[];
+  /** Objetos reales del montaje que se usan, para dibujarlos: papel y contorno (x, y seguidos). */
+  shapes?: { role: string; pts: number[] }[];
 }
 
 export interface TrazoBodyView {

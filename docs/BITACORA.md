@@ -2997,3 +2997,21 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 - TRAZO: dibujar la forma de los objetos del montaje (las esferas).
 - Después, la lista de PENDIENTES en orden: la landing, Arte, RISCO, PULSO sin obstáculos al empezar…
 - **Pendiente del usuario:** editar una caja del Objeto 3D y arrastrar una esquina compartida (se mueven juntas; Alt separa una). En 1366 × 768, ver que la barra y los paneles ya no tapen.
+
+## 2026-12-14 — TRAZO: los objetos del montaje se ven (las esferas)
+**Etapa:** pedido al vuelo del dueño ("coloqué esferas en el mapa para jugar TRAZO y no se pusieron").
+**Qué se hizo:**
+- **Causa:** el óvalo sí llegaba al juego, pero solo como una repisa en su borde de arriba (es "plataforma"). Sin el objeto real delante, en la pared no se veía nada.
+- Ahora cada objeto que cuenta viaja con su contorno, de hasta 16 puntos y en números enteros, porque las superficies van en cada foto (`packages/games/trazo/geometry.ts`, `server/rooms/trazo.ts`, `TrazoPlaneView.shapes`).
+- La pantalla lo dibuja en el fondo fijo, sin costo por cuadro (`paintObject` en `apps/screen/scenes/trazo.ts`): silueta oscura, luz suave arriba y borde claro (ámbar si es rebote, rojo si es peligro). Los decorativos siguen sin contar.
+- `docs/juegos/TRAZO.md` al día, también con "¿Quién juega?".
+**Qué se probó y cómo salió:**
+- Prueba nueva: un globo de 24 puntos llega con 8 a 16 puntos enteros y el decorativo no llega. `logic.test.ts` 30 en verde.
+- Captura a 1366 × 768 con un globo y un cuadro en el montaje (datos aparte): el globo se ve como silueta con su repisa arriba, y el cuadro como torre.
+**Problemas o cosas raras:**
+- Las superficies de TRAZO viajan completas en cada foto, y la pantalla las compara con `JSON.stringify` en cada cuadro. Ya pasaba antes; si molesta en equipos lentos, se pueden mandar una sola vez por partida.
+**Decisiones tomadas:**
+- Ninguna.
+**Qué sigue (lo primero que hay que hacer en la próxima sesión):**
+- PENDIENTES en orden: la landing más general, el botón de subir imágenes en Arte con arte de prueba, RISCO con más niveles, PULSO sin obstáculos al empezar…
+- **Pendiente del usuario:** poner un óvalo en el montaje, jugar TRAZO y ver que se dibuje y se pueda pisar.

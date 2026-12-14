@@ -31,6 +31,10 @@ Referencia de juego (la que eligió el dueño): *Stick Fight: The Game*: peleas 
 - un **rebote** es un resorte ámbar: al caer encima lanza unos 410 hacia arriba (el doble del salto), y soltar el botón no corta esa subida;
 - **decorativo** no cuenta.
 
+**Los objetos se ven (2026-12-14):** cada objeto que cuenta se dibuja con su forma: una silueta oscura con el borde claro (ámbar si es rebote, rojo si es peligro). Sobre el objeto real lo recorta como un mapping, y probando sin objetos se ve dónde está. Antes solo se veía la repisa de arriba, y un globo (óvalo) parecía no estar. El contorno viaja con hasta 16 puntos (las superficies van en cada foto).
+
+**"¿Quién juega?" (D-064):** antes de empezar, cada mando y cada mitad del teclado entra con su A. Los demás no juegan aunque estén conectados.
+
 **Elige el montaje (2026-12-04):** al abrir TRAZO desde el catálogo sale "¿Sobre qué montaje?": los montajes guardados (el de ahora viene marcado: A y listo), **Pared vacía** (las superficies del montaje sin sus objetos: repisas y torres del juego) y **Armar uno nuevo** (abre el editor). "Otra partida" repite lo mismo.
 
 Si el montaje tiene al menos una plataforma o un muro, el nivel es eso: no se ponen las repisas ni las torres inventadas. El piso sigue siendo el borde de abajo de la pared.

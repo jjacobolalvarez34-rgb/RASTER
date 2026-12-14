@@ -965,6 +965,7 @@ function drawDeco(p: PlaneView, wall: boolean): void {
   ctx.lineWidth = wall ? 2 : 3;
   ctx.strokeRect(1.5, 1.5, def.w - 3, def.h - 3);
   paintFloor(ctx, def.w, def.h);
+  for (const s of def.shapes ?? []) paintObject(ctx, s.role, s.pts);
   const towers: [number, number, number, number][] = [];
   const blocks = def.blocks ?? [];
   for (let i = 0; i + 3 < blocks.length; i += 4) towers.push(blocks.slice(i, i + 4) as [number, number, number, number]);
@@ -983,6 +984,36 @@ function drawDeco(p: PlaneView, wall: boolean): void {
   }
   const hazards = def.hazards ?? [];
   for (let i = 0; i + 3 < hazards.length; i += 4) paintHazard(ctx, hazards[i]!, hazards[i + 1]!, hazards[i + 2]!, hazards[i + 3]!);
+}
+
+/**
+ * Un objeto real del montaje (globo, cuadro, repisa trazada): su silueta, oscura y con el borde
+ * claro, para que se vea en la pared (y sobre el objeto real, lo recorta como un mapping). La
+ * repisa de arriba, la torre o el peligro se dibujan encima con lo suyo.
+ */
+function paintObject(ctx: CanvasRenderingContext2D, role: string, pts: number[]): void {
+  if (pts.length < 6) return;
+  const edge = role === 'peligro' ? 'rgba(255,45,85,0.7)' : role === 'rebote' ? 'rgba(255,176,32,0.7)' : 'rgba(242,242,242,0.55)';
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0]!, pts[1]!);
+  for (let i = 2; i + 1 < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(8,8,10,0.82)';
+  ctx.fill();
+  // Un brillo suave arriba, como luz que cae de frente.
+  const top = Math.min(...pts.filter((_, k) => k % 2 === 1));
+  const bottom = Math.max(...pts.filter((_, k) => k % 2 === 1));
+  const g = ctx.createLinearGradient(0, top, 0, bottom);
+  g.addColorStop(0, 'rgba(242,242,242,0.10)');
+  g.addColorStop(1, 'rgba(242,242,242,0)');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = edge;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Resorte (objeto "rebote"): una barra ámbar con zigzag debajo. */

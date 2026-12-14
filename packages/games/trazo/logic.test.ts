@@ -64,6 +64,20 @@ describe('TRAZO: superficies', () => {
     expect(wall!.blocks[0]!.top).toBeCloseTo(0.4 * PROJ_H);
   });
 
+  it('un globo (óvalo de 24 puntos) llega con su contorno para dibujarlo, liviano', () => {
+    const oval = Array.from({ length: 24 }, (_, k) => ({ x: 0.5 + 0.08 * Math.cos((k / 24) * Math.PI * 2), y: 0.5 + 0.1 * Math.sin((k / 24) * Math.PI * 2) }));
+    const [wall] = buildPlanes(null, [], 'torres', [
+      { role: 'plataforma', points: oval },
+      { role: 'decorativo', points: rect(0.8, 0.1, 0.9, 0.2) },
+    ]);
+    expect(wall!.shapes).toHaveLength(1); // el decorativo no
+    const pts = wall!.shapes![0]!.pts;
+    expect(pts.length).toBeLessThanOrEqual(16);
+    expect(pts.length).toBeGreaterThanOrEqual(8);
+    expect(Math.min(...pts.map((p) => p.y))).toBeCloseTo(0.4 * PROJ_H, -1);
+    expect(pts.every((p) => Number.isInteger(p.x) && Number.isInteger(p.y))).toBe(true);
+  });
+
   it('peligro y rebote: el resorte lanza más alto que el salto y el peligro quita una vida', () => {
     const planes = buildPlanes(null, [], 'torres', [
       { role: 'rebote', points: rect(0.1, 0.85, 0.3, 0.9) },

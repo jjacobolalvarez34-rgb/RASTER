@@ -108,6 +108,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
       blocks: p.blocks.flatMap((k) => [r1(k.x1), r1(k.top), r1(k.x2), r1(k.bottom)]),
       hazards: p.hazards.flatMap((k) => [r1(k.x1), r1(k.top), r1(k.x2), r1(k.bottom)]),
       springs: p.ledges.filter((l) => l.bounce).flatMap((l) => [r1(l.x1), r1(l.y1), r1(l.x2), r1(l.y2)]),
+      ...(p.shapes?.length ? { shapes: p.shapes.map((s) => ({ role: s.role, pts: s.pts.flatMap((q) => [q.x, q.y]) })) } : {}),
     })),
     heroes: session.ids.flatMap((id) => {
       const h = s.heroes.get(id);
