@@ -881,7 +881,9 @@ export type OrugaEventView =
   | { type: 'hit'; id: string; damage: number }
   | { type: 'destroyed'; id: string; by: string | null; x: number; y: number }
   | { type: 'roundOver'; n: number; winner: string | null }
-  | { type: 'over'; winner: string };
+  | { type: 'over'; winner: string }
+  /** Muerte súbita: el agua empieza a subir. */
+  | { type: 'sudden' };
 
 export interface OrugaTankView {
   id: string;
@@ -928,6 +930,8 @@ export interface OrugaFrame {
   /** Por ahora se juega en la pared (las caras de la caja vienen después). */
   plane: TrazoPlaneView;
   hp: number;
+  /** Muerte súbita: alto del agua en la pared (falta = sin agua). */
+  water?: number;
   /**
    * Tierra: el alto de arriba en cada columna (cada `col` unidades). Viaja solo cuando cambia
    * (versión nueva) y cada tanto por si una pantalla llegó tarde; si no viene, sigue la última.

@@ -4,7 +4,7 @@
 
 import { aimAt, ARMS, CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
 import { buildPlanes, PROJ_H, PROJ_W } from '@raster/games/volumen';
-import type { Action, CalibrationState, OrugaEventView, OrugaFrame, PlayerStatus } from '@raster/shared';
+import { lookAt, TEAM_COLOR_NAME, type Action, type CalibrationState, type Look, type OrugaEventView, type OrugaFrame, type PlayerStatus } from '@raster/shared';
 import type { Room } from './room.ts';
 
 export interface OrugaSession {
@@ -15,7 +15,12 @@ export interface OrugaSession {
   /** Última versión de la tierra que se mandó a la pantalla, y cuándo. */
   sentGround: number;
   sentGroundAt: number;
+  /** Bots (jugar solo): nombre y color de cada uno. */
+  bots: Map<string, { name: string; look: Look }>;
 }
+
+/** Con una sola persona, ORUGA trae estos bots (docs/juegos/ORUGA.md: "1 contra 1 o 2 bots"). */
+export const SOLO_BOTS = 2;
 
 export const ORUGA_BUTTONS: Action[] = ['up', 'down', 'left', 'right', 'a', 'b'];
 // B: el poder guardado o, sin poder, cambiar entre el cañón y el arma de caja (un tanque no salta).
@@ -41,12 +46,23 @@ export function startOruga(room: Room, seed: number, calibration: Pick<Calibrati
     p.vx = 0;
     p.vy = 0;
   }
+  // Solo: bots con los colores que no usa nadie.
+  const bots: OrugaSession['bots'] = new Map();
+  if (players.length === 1) {
+    const used = new Set(players.map((p) => p.look.color));
+    for (let i = 0; bots.size < SOLO_BOTS && i < 12; i++) {
+      const look = lookAt(i);
+      if (used.has(look.color)) continue;
+      used.add(look.color);
+      bots.set(`bot-${bots.size + 1}`, { name: `Bot ${TEAM_COLOR_NAME[look.color]}`, look });
+    }
+  }
   const state = createState(
     wall,
-    players.map((p) => ({ id: p.id, name: p.name })),
+    [...players.map((p) => ({ id: p.id, name: p.name })), ...[...bots].map(([id, b]) => ({ id, name: b.name, bot: true }))],
     seed,
   );
-  const session: OrugaSession = { state, ids: players.map((p) => p.id), pending: [], sentGround: 0, sentGroundAt: -Infinity };
+  const session: OrugaSession = { state, ids: [...players.map((p) => p.id), ...bots.keys()], pending: [], sentGround: 0, sentGroundAt: -Infinity, bots };
   room.mode = 'oruga';
   room.oruga = session;
   room.paused = false;
@@ -115,19 +131,21 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
       ...(p.shapes?.length ? { shapes: p.shapes.map((sh) => ({ role: sh.role, pts: sh.pts.flatMap((q) => [q.x, q.y]) })) } : {}),
     },
     hp: CONFIG.hp,
+    ...(s.water < p.h ? { water: r1(s.water) } : {}),
     groundVersion: s.groundVersion,
     ...(sendGround ? { ground: s.ground.map(r1) } : {}),
     col: CONFIG.col,
     tanks: session.ids.flatMap((id) => {
       const t = s.tanks.get(id);
       if (!t) return [];
-      const player = room.players.get(id);
+      const person = room.players.get(id);
+      const player = person ?? session.bots.get(id);
       return [
         {
           id,
           name: player?.name ?? t.name,
           look: player?.look ?? { color: 'white', shape: 'circle' },
-          ...(player?.tank ? { style: player.tank } : {}),
+          ...(person?.tank ? { style: person.tank } : {}),
           x: r1(t.x),
           y: r1(t.y),
           vx: r1(t.vx),
@@ -191,6 +209,7 @@ export function orugaResults(session: OrugaSession): { id: string; points: numbe
   const s = session.state;
   return session.ids.flatMap((id) => {
     const t = s.tanks.get(id);
-    return t ? [{ id, points: t.score, roundWins: t.wins, won: s.winner === id }] : [];
+    // Los bots no van a la tabla de la noche.
+    return t && !session.bots.has(id) ? [{ id, points: t.score, roundWins: t.wins, won: s.winner === id }] : [];
   });
 }

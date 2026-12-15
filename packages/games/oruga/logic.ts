@@ -56,7 +56,21 @@ export const CONFIG = {
   intro: 2.5,
   rest: 3,
   safe: 1.5,
+  /**
+   * Muerte súbita: si la ronda pasa de `sudden` segundos, el agua sube desde el piso (`waterSpeed`
+   * por segundo) y cada `waterEvery` le quita `waterDamage` al tanque que toca. La ronda termina sí o sí.
+   */
+  sudden: 90,
+  waterSpeed: 14,
+  waterEvery: 0.5,
+  waterDamage: 8,
 };
+
+/**
+ * Bots (jugar solo contra la máquina): apuntan con la cuenta del tiro parabólico y le erran a
+ * propósito un poco (`error`, fracción de la fuerza). Piensan un rato antes de cada tiro.
+ */
+export const BOT = { error: 0.09, think: [0.9, 1.8] as [number, number], moveChance: 0.35, move: 0.7 };
 
 /**
  * Armas (docs/juegos/ORUGA.md): explosión (radio del cráter), daño en el centro, recarga y disparos
@@ -153,6 +167,17 @@ export interface Tank {
   double: boolean;
   /** El disparo repetido que falta salir. */
   echo: { at: number; weapon: Weapon; power: number } | null;
+  /** Si lo maneja la máquina: lo que está pensando. */
+  bot: BotBrain | null;
+}
+
+export interface BotBrain {
+  /** Cuándo vuelve a pensar un tiro, y la fuerza a la que suelta A (-1 = sin tiro en curso). */
+  nextAt: number;
+  release: number;
+  /** Anda hacia `moveDir` hasta `moveUntil`. */
+  moveDir: -1 | 0 | 1;
+  moveUntil: number;
 }
 
 export interface Shell {
@@ -222,6 +247,9 @@ export interface OrugaState {
   roundWinner: string | null;
   winner: string | null;
   events: OrugaEvent[];
+  /** Muerte súbita: alto del agua (plane.h = sin agua) y el próximo golpe del agua. */
+  water: number;
+  waterHitAt: number;
 }
 
 // ─── Azar determinista (mulberry32) ─────────────────────────────────────────
@@ -265,7 +293,7 @@ function supportY(s: OrugaState, x: number, fromY: number): number {
   return y;
 }
 
-export function createState(plane: Plane, players: { id: string; name: string }[], seed = 1): OrugaState {
+export function createState(plane: Plane, players: { id: string; name: string; bot?: boolean }[], seed = 1): OrugaState {
   const s: OrugaState = {
     plane,
     phase: 'intro',
@@ -286,6 +314,8 @@ export function createState(plane: Plane, players: { id: string; name: string }[
     roundWinner: null,
     winner: null,
     events: [],
+    water: plane.h,
+    waterHitAt: 0,
   };
   for (const p of players) {
     s.tanks.set(p.id, {
@@ -318,6 +348,7 @@ export function createState(plane: Plane, players: { id: string; name: string }[
       stash: null,
       double: false,
       echo: null,
+      bot: p.bot ? { nextAt: 0, release: -1, moveDir: 0, moveUntil: 0 } : null,
     });
   }
   placeTanks(s);
@@ -437,7 +468,9 @@ export function tick(s: OrugaState, dt: number): void {
   s.time += dt;
   if (s.phase === 'intro' && s.time - s.phaseAt >= CONFIG.intro) startRound(s, 1);
   if (s.phase === 'rest' && s.time - s.phaseAt >= CONFIG.rest) startRound(s, s.round + 1);
+  if (s.phase === 'play') stepWater(s, dt);
   for (const t of s.tanks.values()) {
+    if (t.bot && s.phase === 'play') thinkBot(s, t);
     stepTank(s, t, dt);
     if (t.echo && s.time >= t.echo.at) {
       if (t.alive && s.phase === 'play') launch(s, t, t.echo.weapon, t.echo.power);
@@ -461,11 +494,14 @@ function startRound(s: OrugaState, n: number): void {
   s.mines = [];
   s.beams = [];
   s.nextCrateAt = s.time + CRATE.first;
+  s.water = s.plane.h;
   // Lomas nuevas en cada ronda (con la semilla de la ronda).
   s.ground = makeHills(s.plane.w, s.plane.h, s.seed + n * 7919);
   s.groundVersion++;
   placeTanks(s);
   for (const t of s.tanks.values()) {
+    if (t.bot) Object.assign(t.bot, { nextAt: s.time + CONFIG.safe + random(s), release: -1, moveDir: 0, moveUntil: 0 });
+    t.held.clear();
     Object.assign(t, { vx: 0, vy: 0, hp: CONFIG.hp, alive: true, chargeAt: -1, readyAt: s.time + 0.3, safeUntil: s.time + CONFIG.safe, weapon: 'canon', ammo: 0 });
     Object.assign(t, { power: null, shieldUntil: 0, anchorUntil: 0, turboUntil: 0, double: false, echo: null, stash: null, aim: t.aimGoal });
   }
@@ -776,4 +812,114 @@ function hurt(s: OrugaState, t: Tank, damage: number, by: string | null): void {
     killer.score += 100;
   }
   s.events.push({ type: 'destroyed', id: t.id, by: killer?.id ?? null, x: t.x, y: t.y });
+}
+
+// ─── Muerte súbita ──────────────────────────────────────────────────────────
+
+/** Pasados `sudden` segundos, el agua sube y lastima al que toca (base de las orugas bajo el agua). */
+function stepWater(s: OrugaState, dt: number): void {
+  if (s.time - s.phaseAt < CONFIG.sudden) return;
+  if (s.water >= s.plane.h) {
+    s.waterHitAt = s.time + CONFIG.waterEvery;
+    s.events.push({ type: 'sudden' });
+  }
+  s.water = Math.max(0, s.water - CONFIG.waterSpeed * dt);
+  if (s.time < s.waterHitAt) return;
+  s.waterHitAt = s.time + CONFIG.waterEvery;
+  for (const t of s.tanks.values()) {
+    if (t.alive && t.y > s.water) hurtByWater(s, t);
+  }
+}
+
+/** El agua no respeta el comienzo protegido ni el escudo: la ronda tiene que terminar. */
+function hurtByWater(s: OrugaState, t: Tank): void {
+  t.safeUntil = 0;
+  t.shieldUntil = 0;
+  hurt(s, t, CONFIG.waterDamage, null);
+}
+
+// ─── Bots ───────────────────────────────────────────────────────────────────
+
+/**
+ * Fuerza (0 a 1) para pegarle a (tx, ty) saliendo de (x, y) con elevación `aim` hacia ese lado, o
+ * null si con ese ángulo no llega. Tiro parabólico sin rozamiento, como las balas del juego.
+ */
+export function powerFor(x: number, y: number, tx: number, ty: number, aim: number): number | null {
+  const d = Math.abs(tx - x);
+  const rise = y - ty; // cuánto más arriba está el blanco
+  const c = Math.cos(aim);
+  const den = 2 * c * c * (d * Math.tan(aim) - rise);
+  if (den <= 0 || d < 1) return null;
+  const v = Math.sqrt((CONFIG.gravity * d * d) / den);
+  const p = (v - CONFIG.shotMin) / (CONFIG.shotMax - CONFIG.shotMin);
+  return p >= 0 && p <= 1 ? p : null;
+}
+
+/** Lo que hace un bot en este paso: elegir blanco, apuntar, cargar y soltar A, a veces moverse. */
+function thinkBot(s: OrugaState, t: Tank): void {
+  const b = t.bot!;
+  if (!t.alive) return;
+  // Andar: un ratito después de tirar (o para salir del agua, hacia el lado más alto).
+  const wet = s.water < s.plane.h && t.y > s.water - 30;
+  if (wet && b.moveUntil <= s.time) {
+    const left = groundY(s, Math.max(0, t.x - 120));
+    const right = groundY(s, Math.min(s.plane.w - 1, t.x + 120));
+    b.moveDir = left < right ? -1 : 1;
+    b.moveUntil = s.time + 1;
+  }
+  const moving = s.time < b.moveUntil && b.moveDir !== 0;
+  setHeld(t, 'left', moving && b.moveDir < 0);
+  setHeld(t, 'right', moving && b.moveDir > 0);
+  // Cargando: suelta A cuando la barra llega a la fuerza elegida (sube durante medio ciclo).
+  if (t.chargeAt >= 0) {
+    if (s.time - t.chargeAt >= b.release * (CONFIG.powerCycle / 2)) {
+      onInput(s, t.id, 'a', false);
+      b.release = -1;
+      b.nextAt = s.time + WEAPON[t.weapon].reload + BOT.think[0] + random(s) * (BOT.think[1] - BOT.think[0]);
+      if (random(s) < BOT.moveChance) {
+        b.moveDir = random(s) < 0.5 ? -1 : 1;
+        b.moveUntil = s.time + BOT.move;
+      }
+      if (t.power) {
+        onInput(s, t.id, 'b', true);
+        onInput(s, t.id, 'b', false);
+      }
+    }
+    return;
+  }
+  if (s.time < b.nextAt || s.time < t.readyAt || moving) return;
+  // Blanco: el enemigo vivo más cercano.
+  let target: Tank | null = null;
+  for (const o of s.tanks.values()) {
+    if (o === t || !o.alive) continue;
+    if (!target || Math.abs(o.x - t.x) < Math.abs(target.x - t.x)) target = o;
+  }
+  if (!target) return;
+  const face: 1 | -1 = target.x >= t.x ? 1 : -1;
+  // Primero mirar y subir el cañón a un ángulo que llegue; cuando está, cargar.
+  if (b.release < 0) {
+    t.face = face;
+    t.pointed = true;
+    const tries = [0.75, 0.6, 0.9, 1.05, 0.45, 1.2];
+    for (const aim of tries.map((a) => Math.min(CONFIG.aimMax, a + (random(s) - 0.5) * 0.1))) {
+      const m = muzzle(t, aim);
+      const p = powerFor(m.x, m.y, target.x, target.y - CONFIG.height / 2, aim);
+      if (p === null) continue;
+      t.aimGoal = aim;
+      b.release = Math.max(0, Math.min(1, p * (1 + (random(s) * 2 - 1) * BOT.error)));
+      break;
+    }
+    if (b.release < 0) {
+      b.nextAt = s.time + 0.5; // no llega con ningún ángulo: se acerca
+      b.moveDir = face;
+      b.moveUntil = s.time + 0.8;
+    }
+    return;
+  }
+  if (Math.abs(t.aim - t.aimGoal) < 0.02) onInput(s, t.id, 'a', true);
+}
+
+function setHeld(t: Tank, input: Input, on: boolean): void {
+  if (on) t.held.add(input);
+  else t.held.delete(input);
 }

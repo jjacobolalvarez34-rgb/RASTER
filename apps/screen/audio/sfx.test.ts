@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estelaSounds, riscoSounds, trazoSounds } from './sfx.ts';
+import { estelaSounds, orugaSounds, riscoSounds, trazoSounds } from './sfx.ts';
 
 describe('sonidos de la pantalla', () => {
   it('RISCO: cada evento con su sonido, los desconocidos callan y no se apilan', () => {
@@ -43,5 +43,17 @@ describe('sonidos de la pantalla', () => {
         { type: 'matchWin', id: 'b' },
       ]),
     ).toEqual(['count', 'go', 'crash', 'roundWin', 'matchWin']);
+  });
+
+  it('ORUGA: el cañón suena grave, el rayo distinto, y el agua avisa al subir', () => {
+    expect(
+      orugaSounds([
+        { type: 'fire', id: 'a', x: 0, y: 0, power: 0.5, weapon: 'canon' },
+        { type: 'fire', id: 'b', x: 0, y: 0, power: 0.5, weapon: 'rayo' },
+        { type: 'crater', x: 0, y: 0, r: 40 },
+        { type: 'destroyed', id: 'b', by: 'a', x: 0, y: 0 },
+        { type: 'sudden' },
+      ]),
+    ).toEqual(['cannonShot', 'beamZap', 'blast', 'tankDown', 'waterRise']);
   });
 });

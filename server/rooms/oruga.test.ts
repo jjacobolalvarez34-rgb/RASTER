@@ -111,4 +111,25 @@ describe('partida de ORUGA en una sala', () => {
       { id: ids[1], points: 300, roundWins: CONFIG.target, won: true },
     ]);
   });
+
+  it('solo: entran 2 bots con colores libres, se ven en la foto y no van a la tabla de la noche', () => {
+    const { room, ids } = roomWith(1);
+    const session = startOruga(room, 4, { corners: null })!;
+    expect(session.ids).toHaveLength(3);
+    const frame = buildOrugaFrame(session, room);
+    const bots = frame.tanks.filter((t) => t.id.startsWith('bot-'));
+    expect(bots).toHaveLength(2);
+    expect(bots.every((b) => b.name.startsWith('Bot '))).toBe(true);
+    const me = frame.tanks.find((t) => t.id === ids[0])!;
+    expect(bots.map((b) => b.look.color)).not.toContain(me.look.color);
+    run(session, 30);
+    expect(orugaResults(session).map((r) => r.id)).toEqual(ids);
+  });
+
+  it('con dos personas no hay bots', () => {
+    const { room } = roomWith(2);
+    const session = startOruga(room, 4, { corners: null })!;
+    expect(session.bots.size).toBe(0);
+  });
 });
+

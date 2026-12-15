@@ -30,7 +30,7 @@ import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
 import { OrugaScene } from './scenes/oruga.ts';
-import { estelaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
+import { estelaSounds, orugaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
 import { ScreenKeyboard } from './input/osk.ts';
 import { CalibEditor } from './calibration/editor.ts';
 import { OutputLayer } from './calibration/output.ts';
@@ -735,6 +735,7 @@ function connect(): void {
     setMode('oruga');
     modes.estelaOver = frame.phase === 'over';
     oruga.update(frame);
+    if (!frame.paused) sfx.playAll(orugaSounds(frame.events));
   });
 
   socket.on('estela:frame', (frame) => {

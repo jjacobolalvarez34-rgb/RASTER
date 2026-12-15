@@ -2925,3 +2925,24 @@ test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vu
   await expect(page.getByTestId('touch-turn')).toBeHidden();
   await ctx.close();
 });
+
+test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  type Dbg = { phase: string; tanks: { id: string }[]; shots: number };
+  const dbg = () => page.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lineup-hero')).toContainText('ORUGA');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.oruga')).toBeVisible();
+  await expect.poll(async () => (await dbg()).tanks.length, { timeout: 8000 }).toBe(3);
+  expect((await dbg()).tanks.filter((t) => t.id.startsWith('bot-'))).toHaveLength(2);
+  // Nadie toca nada: igual hay disparos (los de los bots).
+  await expect.poll(async () => (await dbg()).shots, { timeout: 15_000 }).toBeGreaterThan(0);
+  await ctx.close();
+});

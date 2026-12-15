@@ -1,7 +1,7 @@
 // Sonidos de la pantalla, sintetizados con Web Audio: sin archivos (no pesa y funciona sin internet).
 // Qué suena con cada evento del juego se decide en funciones puras (trazoSounds, estelaSounds) que se prueban aparte.
 
-import type { EstelaEventView, TrazoEventView, TrazoWeapon } from '@raster/shared';
+import type { EstelaEventView, OrugaEventView, TrazoEventView, TrazoWeapon } from '@raster/shared';
 
 export type SfxName =
   | 'swordSwing'
@@ -34,6 +34,11 @@ export type SfxName =
   | 'orb'
   | 'roundWin'
   | 'matchWin'
+  // ORUGA (2026-12-14)
+  | 'cannonShot'
+  | 'tankDown'
+  | 'beamZap'
+  | 'waterRise'
   // RISCO
   | 'riscoJump'
   | 'riscoAirJump'
@@ -88,6 +93,27 @@ export function trazoSounds(events: readonly TrazoEventView[]): SfxName[] {
     else if (e.type === 'wave') out.push('wave');
     else if (e.type === 'won') out.push('won');
     else if (e.type === 'lost') out.push('lost');
+  }
+  return capped(out);
+}
+
+/** Sonidos de un cuadro de ORUGA. */
+export function orugaSounds(events: readonly OrugaEventView[]): SfxName[] {
+  const out: SfxName[] = [];
+  for (const e of events) {
+    if (e.type === 'fire') out.push(e.weapon === 'rayo' ? 'beamZap' : 'cannonShot');
+    else if (e.type === 'crater') out.push('blast');
+    else if (e.type === 'hit') out.push('hit');
+    else if (e.type === 'destroyed') out.push('tankDown');
+    else if (e.type === 'beam') out.push('beamZap');
+    else if (e.type === 'crate') out.push('debrisFall');
+    else if (e.type === 'pickup') out.push('pickup');
+    else if (e.type === 'power' || e.type === 'swap') out.push('transfer');
+    else if (e.type === 'shield') out.push('orb');
+    else if (e.type === 'round') out.push('go');
+    else if (e.type === 'roundOver') out.push('roundWin');
+    else if (e.type === 'over') out.push('matchWin');
+    else if (e.type === 'sudden') out.push('waterRise');
   }
   return capped(out);
 }
@@ -313,6 +339,23 @@ export class Sfx {
         break;
       case 'roundWin':
         [659, 784, 988].forEach((f, i) => this.tone(t + i * 0.09, f, f, 'triangle', 0.16, 0.16));
+        break;
+      case 'cannonShot':
+        // Golpe grave y seco: un cañón, no una pistola.
+        this.tone(t, 120, 45, 'sine', 0.3, 0.4);
+        this.noise(t, 0.18, 0.28, 'lowpass', 1200, 200);
+        break;
+      case 'tankDown':
+        this.noise(t, 1, 0.55, 'lowpass', 1400, 60);
+        this.tone(t, 90, 24, 'sawtooth', 0.8, 0.25);
+        break;
+      case 'beamZap':
+        this.tone(t, 1800, 300, 'sawtooth', 0.25, 0.1);
+        break;
+      case 'waterRise':
+        // Aviso que sube lento: viene el agua.
+        this.tone(t, 180, 360, 'triangle', 1.2, 0.14);
+        this.noise(t, 1.4, 0.12, 'lowpass', 500, 900);
         break;
       case 'matchWin':
         [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(t + i * 0.11, f, f, 'square', i === 4 ? 0.6 : 0.12, 0.12));

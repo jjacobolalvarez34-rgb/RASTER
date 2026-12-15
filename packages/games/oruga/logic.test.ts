@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlanes } from '../volumen/geometry.ts';
-import { aimAt, ARMS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
+import { aimAt, ARMS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, powerFor, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: OrugaState, seconds: number, each?: () => void) => {
@@ -555,5 +555,81 @@ describe('ORUGA: poderes (B)', () => {
     run(s, POWER.anchor + 0.1);
     explode(s, a.x + 30, a.y, 'b');
     expect(a.vx).toBeLessThan(0);
+  });
+});
+
+describe('ORUGA: muerte súbita y bots', () => {
+  it('antes de los 90 s no hay agua; después sube, avisa y lastima al que toca, aunque tenga escudo', () => {
+    const s = duel();
+    flat(s, s.plane.h - 20);
+    run(s, CONFIG.sudden - 1);
+    expect(s.water).toBe(s.plane.h);
+    const events: OrugaEvent[] = [];
+    const a = s.tanks.get('a')!;
+    a.shieldUntil = s.time + 60;
+    run(s, 4, () => events.push(...s.events));
+    events.push(...s.events);
+    expect(events.some((e) => e.type === 'sudden')).toBe(true);
+    expect(s.water).toBeLessThan(s.plane.h - 20);
+    expect(a.hp).toBeLessThan(CONFIG.hp);
+  });
+
+  it('el agua termina la ronda sí o sí (nadie se esconde para siempre)', () => {
+    const s = duel();
+    run(s, CONFIG.sudden + 90);
+    expect(s.round > 1 || s.phase !== 'play').toBe(true);
+  });
+
+  it('la cuenta del tiro: con la fuerza que da powerFor, la bala cae en el blanco', () => {
+    const s = duel();
+    flat(s, s.plane.h - 60);
+    const a = s.tanks.get('a')!;
+    const b = s.tanks.get('b')!;
+    a.face = b.x > a.x ? 1 : -1;
+    a.aim = a.aimGoal = 0.75;
+    const m = muzzle(a);
+    const p = powerFor(m.x, m.y, b.x, b.y, 0.75)!;
+    expect(p).toBeGreaterThan(0);
+    expect(p).toBeLessThanOrEqual(1);
+    // Con esa fuerza, la explosión queda cerca del otro tanque.
+    s.tanks.delete('b');
+    const speed = CONFIG.shotMin + (CONFIG.shotMax - CONFIG.shotMin) * p;
+    s.shells.push({ id: 99, owner: 'a', born: s.time, x: m.x, y: m.y, vx: m.dx * speed, vy: m.dy * speed, kind: 'canon', bounces: 0, drilled: 0 });
+    let crater: { x: number } | undefined;
+    run(s, 4, () => {
+      const c = s.events.find((e) => e.type === 'crater') as { x: number } | undefined;
+      if (c && !crater) crater = c;
+    });
+    expect(crater).toBeDefined();
+    expect(Math.abs(crater!.x - b.x)).toBeLessThan(40);
+  });
+
+  it('un bot apunta, carga, dispara solo y acaba ganándole a un tanque quieto', () => {
+    const [wall] = buildPlanes(null, [], 'repisas');
+    const plane = { ...wall!, ledges: [], blocks: [] };
+    const s = createState(plane, [
+      { id: 'yo', name: 'Yo' },
+      { id: 'bot-1', name: 'Bot Verde', bot: true },
+    ], 3);
+    const fired: string[] = [];
+    run(s, 60, () => {
+      for (const e of s.events) if (e.type === 'fire') fired.push(e.id);
+    });
+    expect(fired.filter((id) => id === 'bot-1').length).toBeGreaterThan(3);
+    expect(fired).not.toContain('yo');
+    expect(s.tanks.get('bot-1')!.wins).toBeGreaterThan(0);
+  });
+
+  it('el mismo bot con la misma semilla hace lo mismo (determinista)', () => {
+    const play = () => {
+      const [wall] = buildPlanes(null, [], 'repisas');
+      const s = createState({ ...wall!, ledges: [], blocks: [] }, [
+        { id: 'yo', name: 'Yo' },
+        { id: 'bot-1', name: 'Bot', bot: true },
+      ], 11);
+      run(s, 20);
+      return [...s.tanks.values()].map((t) => [Math.round(t.x), t.hp, t.wins]);
+    };
+    expect(play()).toEqual(play());
   });
 });

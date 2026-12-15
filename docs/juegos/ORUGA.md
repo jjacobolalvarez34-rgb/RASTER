@@ -166,7 +166,10 @@ Rondas, como TRAZO todos contra todos (D-071):
    - Por ahora todas las cajas traen un arma; las de poder vienen con los poderes (paso 5).
    - Los números están en `WEAPON`, `ARMS` y `CRATE` de `packages/games/oruga/logic.ts`.
 5. Poderes. **Hecho 2026-12-14:** los 5, en una de cada tres cajas. B usa el poder; sin poder, B salta. El dueño pidió sacar el salto ("un tanque no salta") y apuntar aparte: ver PENDIENTES.
-6. Muerte súbita, bots, sonidos, carteles y panel del operador.
+6. Muerte súbita, bots, sonidos, carteles y panel del operador. **Hecho 2026-12-14 (menos el panel, que ya tenía el botón de ORUGA):**
+   - pasados 90 s de ronda, el agua sube desde el piso (14 por segundo) y cada medio segundo le quita 8 al que toca, aunque tenga escudo; sale el cartel "¡SUBE EL AGUA!" con su sonido;
+   - con una sola persona entran 2 bots (`BOT` y `thinkBot` en `logic.ts`): eligen al más cercano, calculan la fuerza con el tiro parabólico (`powerFor`) y le erran un 9 % a propósito; a veces se mueven después de tirar, salen del agua hacia lo alto y usan su poder. No van a la tabla de la noche;
+   - sonidos propios (`orugaSounds`): cañón grave, rayo, explosión, tanque destruido, caja que cae, agua que sube, ronda y partida.
 7. Catálogo: ORUGA como tercer juego, después de Estela y TRAZO.
 
 ## Alternativas que se descartaron

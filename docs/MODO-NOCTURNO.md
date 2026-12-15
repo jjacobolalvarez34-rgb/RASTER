@@ -25,6 +25,7 @@ Desde el 2026-12-14 los tokens se renuevan a las 21:10 (y después cada 5 horas)
 - Respaldo (pedido del dueño, 21:17): 22:41, 0:11, 3:41, 5:11 y 8:41.
 - **9:13: revisión final** antes de que llegue el dueño (hacia las 10:00 o 10:30): batería completa, documentos al día, commit y push, y el resumen para él en la bitácora.
 - Latido entre sesiones: cada 30 minutos (a las :17 y :47), por si acaso.
+- Latido de 10 minutos (a las :03, :13, :23...), pedido del dueño el 2026-12-14 a las 22:35 antes de dormir: si hay algo en curso se sigue con eso; si no, lo siguiente de PENDIENTES, sin pausar entre tareas.
 
 Una alarma solo entra cuando Claude Code está quieto. Si llega mientras se trabaja, espera; si no hay tokens, la siguiente lo vuelve a intentar.
 

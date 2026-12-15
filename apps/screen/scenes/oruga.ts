@@ -231,6 +231,8 @@ export class OrugaScene {
       if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: WEAPON_NAME[e.weapon].toUpperCase(), color: this.colors.get(e.id) ?? WHITE, born: now });
     } else if (e.type === 'drill' || e.type === 'bounce' || e.type === 'split') {
       this.puffs.push(...muzzlePuffs(0, e.x, e.y, 0, -1, e.type !== 'split', now, this.fxRand));
+    } else if (e.type === 'sudden') {
+      this.banner = { text: '¡SUBE EL AGUA!', born: now };
     } else if (e.type === 'round') {
       this.banner = { text: `RONDA ${e.n}`, born: now };
       this.blasts = [];
@@ -287,6 +289,7 @@ export class OrugaScene {
     for (const m of frame.mines) this.drawMine(ctx, m, t);
     for (const c of frame.crates) this.drawCrate(ctx, c, t);
     for (const s of frame.shells) this.drawShell(ctx, s, ahead, t);
+    if (frame.water !== undefined) drawWater(ctx, def.w, def.h, frame.water, t);
     this.drawBeams(ctx, frame, now);
     for (const b of this.blasts) drawBlast(ctx, b, now);
     for (const p of this.puffs) drawPuff(ctx, p, now);
@@ -730,6 +733,23 @@ export class OrugaScene {
 }
 
 // ─── Ayudas de dibujo ────────────────────────────────────────────────────────
+
+/** Muerte súbita: agua azul que sube desde el piso, con una ola suave arriba (sin destellos, D-054). */
+function drawWater(ctx: CanvasRenderingContext2D, w: number, h: number, top: number, t: number): void {
+  if (top >= h) return;
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let x = 0; x <= w; x += 16) ctx.lineTo(x, top + Math.sin(x * 0.02 + t * 2.2) * 4);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(46,107,255,0.38)';
+  ctx.fill();
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += 16) ctx[x ? 'lineTo' : 'moveTo'](x, top + Math.sin(x * 0.02 + t * 2.2) * 4);
+  ctx.strokeStyle = 'rgba(92,139,255,0.9)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
 
 function teamColor(color: keyof typeof TEAM_COLOR_VAR): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(TEAM_COLOR_VAR[color]).trim();

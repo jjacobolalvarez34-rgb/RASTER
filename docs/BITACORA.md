@@ -4134,3 +4134,29 @@ Después, el plan de la noche: identidad e intro de los juegos.
 **Qué se probó y cómo salió:** 8 e2e de Estela, TRAZO y ORUGA en verde; `pnpm lint` en verde; capturas de las presentaciones de TRAZO y ORUGA.
 **Pendiente del usuario:** elegir los nombres (`docs/juegos/IDENTIDAD.md`).
 **Qué sigue:** ORUGA pasos 6 y 7: agua que sube, bots y sonidos.
+
+## 2026-12-14 — Noche, paso 8: ORUGA paso 6 (agua que sube, bots y sonidos)
+
+**Etapa:** pedidos del dueño para la noche (ORUGA, `docs/juegos/ORUGA.md` paso 6)
+**Qué se hizo:**
+- **Muerte súbita:** pasados 90 s de ronda, el agua sube desde el piso y lastima al que toca, aunque tenga escudo. Así la ronda termina sí o sí. La pantalla dibuja el agua azul con una ola suave y muestra el cartel "¡SUBE EL AGUA!".
+- **Bots:** con una sola persona entran 2 bots con colores libres ("Bot Verde", "Bot Azul"...):
+  - apuntan con la cuenta del tiro parabólico (`powerFor`) y le erran un 9 % a propósito;
+  - piensan entre 0,9 y 1,8 s antes de cada tiro;
+  - a veces se mueven, salen del agua hacia lo alto y usan su poder;
+  - son deterministas con la semilla y no van a la tabla de la noche.
+- **Sonidos de ORUGA**, que no tenía: cañón grave, rayo, explosión, tanque destruido, caja que cae, agua, ronda y partida.
+- El dueño se fue a dormir (22:35) y pidió un latido cada 10 minutos. Quedó guardado, y anotado en MODO-NOCTURNO.
+**Qué se probó y cómo salió:**
+- Unitarias nuevas:
+  - el agua sube y lastima;
+  - la ronda termina sí o sí;
+  - `powerFor` acierta;
+  - un bot dispara y gana;
+  - los bots son deterministas;
+  - en la sala, solo trae 2 bots y dos personas ninguno;
+  - los sonidos.
+- `pnpm test` 557 en verde y `pnpm lint` en verde.
+- e2e nueva "ORUGA solo": 3 tanques y disparos sin tocar nada. En verde, junto con las otras 3 de ORUGA y la del mando táctil.
+**Pendiente del usuario:** jugar ORUGA solo contra los bots y decir si son muy fáciles o muy difíciles (`BOT.error` en `packages/games/oruga/logic.ts`).
+**Qué sigue:** ORUGA paso 7 y los modos; después, TRAZO con salientes que se rompen.
