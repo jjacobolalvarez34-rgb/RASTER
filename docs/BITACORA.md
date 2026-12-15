@@ -4562,3 +4562,22 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada. La e2e corre en desarrollo, donde no se usa el 80. Lo del puerto corto se probó a mano con el servidor compilado.
 **Pendiente del usuario:** con el instalador 0.5.2 de prueba, escribir en el celular solo la IP que muestra la sala. La primera vez Windows puede preguntar por el firewall: permitir en redes privadas.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 33: revisión de seguridad de lo de esta noche (D-079 a D-082)
+
+**Etapa:** técnicos (revisión pedida con `/revisar-seguridad`, sin corregir)
+**Qué se hizo:** revisión de los commits `9cceed1` a `43c15f9`. Hallazgos, con su arreglo propuesto, en PENDIENTES (Producto mínimo):
+- **Alto:** la clave del panel (D-080) solo se protege con "viene del mismo equipo". Un juego de la tienda (iframe sin `sandbox`, mismo origen) o una página web abierta en ese computador la pueden pedir. Antes de esta noche, ninguna pantalla podía obtener la clave.
+- **Alto, previo:** cualquiera en el wifi puede hacerse "pantalla" (`screen:hello`) y calibrar, cambiar visuales, subir al Estudio y abrir paquetes sin la clave.
+- **Medio:** la clave en la pared puede salir en una foto y no cambia; el puerto 80 escucha en todas las redes.
+- Sin hallazgos:
+  - D-081: papel `operator`, solo booleanos, solo en la app de computador;
+  - keep-awake: no manda nada al servidor;
+  - "Trazar objeto": el servidor valida id, nombre, papel y de 3 a 32 puntos en rango;
+  - nombres: todo lo nuevo usa `textContent`;
+  - la redirección del 80: siempre a `/c/` del mismo equipo, y Node rechaza saltos de línea en la URL.
+- Secretos: no se subió ninguna clave. Las claves que salen en `.tmp/` (registros y una captura) son de carpetas de prueba, y `.tmp` no se sube. `.env.local` se cargó sin mostrarse.
+**Qué se probó y cómo salió:** lectura del diff, de los permisos de cada evento nuevo y de cómo se carga el iframe de los juegos invitados.
+**Problemas o cosas raras:** el hallazgo alto nuevo es de esta misma noche (D-080). Hay que arreglarlo antes de publicar la 0.5.2. El instalador de prueba lo trae.
+**Pendiente del usuario:** decidir si se arregla ya (propuesta: mover la tarjeta a la app de computador) antes de que pruebes el instalador de prueba 0.5.2.
+**Qué sigue:** el arreglo del hallazgo alto, si el dueño está de acuerdo, o la revisión final (9:13).
