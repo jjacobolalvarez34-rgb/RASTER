@@ -4690,3 +4690,16 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** nada nuevo.
 **Qué sigue:** leer el resultado de la batería, arreglar lo que falle y la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 39: batería e2e completa, 59 de 60; "4 controles" falla por el equipo
+
+**Etapa:** técnicos (modo nocturno, adelanto de la revisión final)
+**Qué se hizo:** batería e2e completa con los arreglos de seguridad de la noche (D-080 a D-085), y luego "4 controles" sola, varias veces.
+**Qué se probó y cómo salió:**
+- Batería completa: **59 de 60 en verde** en 13 minutos. Pasaron el operador, Mapear, la tienda, el Estudio, la webcam, la VPN, el recorrido solo con mando, la tecla O, la de seguridad y todos los juegos.
+- La única que falla es "4 controles", siempre en el p95 de latencia: 152, 148 y 148 ms contra un límite de 100. La mediana es de 3 a 9 ms.
+- Con el código de antes de los arreglos (`068df92`, puesto un momento y restaurado) también falla, con 169 ms. No es por los cambios de esta noche.
+- Son unos pocos picos de 150 a 290 ms entre 25 muestras. El equipo lleva 69 horas prendido y dibuja 5 navegadores sin tarjeta de video. A las 4:10 la misma prueba había pasado, con 85 ms.
+**Problemas o cosas raras:** al restaurar el código quedó agregado un archivo que ya no existe (`operator-card.ts`); se quitó. El árbol quedó igual al último commit y lint en verde.
+**Pendiente del usuario:** si "4 controles" sigue fallando, reiniciar el computador (lleva casi 3 días prendido) y volver a correrla. La medida que vale es con celulares reales en la red del bar (meta menor a 100 ms).
+**Qué sigue:** la revisión final (9:13): batería otra vez, recompilar el instalador de prueba 0.5.2 con D-085 y el resumen para el dueño.
