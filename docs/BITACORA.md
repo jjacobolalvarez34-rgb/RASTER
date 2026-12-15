@@ -4764,3 +4764,16 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 2. En el celular, abrir la app de RASTER > Unirme.
 3. Elegir la sala: entra el control sin escanear nada.
 **Qué sigue:** compilar la APK de prueba si da el tiempo, y la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 44: APK de prueba 0.5.2 con Unirme
+
+**Etapa:** producto mínimo (para que el dueño pruebe D-086 en su celular)
+**Qué se hizo:** `pnpm build` y `gradlew assembleRelease --offline`, con la llave de Mamut Herd cargada de `.env.local` (sin mostrarla) y sin `-Pandroid.injected.*`. Las APK quedaron en `dist/android/RASTER-0.5.2-prueba-{celular-64bits,proyector-32bits,universal}.apk`. Sin publicar.
+**Qué se probó y cómo salió:**
+- `apksigner` dice `CN=Mamut Herd`.
+- `aapt2` no muestra `testOnly`; `versionName` es 0.5.1 y `versionCode` 8, así que se instalan encima de la 0.5.1.
+- Los archivos de adentro traen `/buscar` en el servidor y la tarjeta Unirme en la pantalla.
+- En un aparato no se probó: no hay Android a mano.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** instalar la APK de celular y probar Unirme (pasos en PENDIENTES, "APK de prueba 0.5.2").
+**Qué sigue:** la revisión final (9:13).
