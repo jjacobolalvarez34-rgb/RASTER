@@ -5222,3 +5222,46 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Abrir el panel del operador después de una noche de juego y decir si esos números le sirven a un dueño de bar, o qué más quisiera ver (por ejemplo, exportar a una hoja de cálculo).
 **Qué sigue:**
 - Compilar todo (instalador, portable, Linux y APK), sin publicar.
+
+
+## 2026-12-15 — Mañana, paso 61: compilado 0.5.2 de prueba, tráiler con música y por qué se veía trabado
+
+**Etapa:** pedidos del dueño (compilar todo; tráiler con la canción que eligió).
+**Qué se hizo:**
+- **Compilado, sin publicar** (`.tmp/build-0.5.2-prueba.sh`, de 10:47 a 11:09). Lleva todo lo de hoy (D-091 a D-094); los de la madrugada pasaron a `viejas/` como `0.5.2-prueba-madrugada-*`.
+  - Windows: `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` y `-portable.exe`.
+  - Linux: `RASTER-0.5.2-prueba-linux-x64.tar.gz`.
+  - Android: `dist/android/RASTER-0.5.2-prueba-{celular-64bits,proyector-32bits,universal}.apk`, firmadas con la llave de Mamut Herd cargada de `.env.local`, sin `-Pandroid.injected.*`.
+  - Se cerró el proceso de Java que quedó abierto.
+- **Por qué el tráiler no se reproducía:** salía en H.264 4:4:4 (High 4:4:4, `yuv444p`), porque el fundido de ffmpeg cambió el formato. Ahora sale en High 4:2:0 con audio AAC.
+- **Música:** "NoCopyright Epic Teaser Trailer" de Soundridemusic, bajada con el convertidor de PULSO (`/youtube/audio` del servidor compilado). El MP3 está en `dist/trailer/`. Conviene dar crédito al autor.
+- **`scripts/trailer/ritmo.py`:** mide tempo, energía, golpes y cambios de sección sin librerías de audio (numpy).
+  - 150 golpes por minuto, compás de 1,6 s desde 0,39 s;
+  - intro hasta 8,4; respiro en 18; clímax de 35,6 a 48,4; golpe final en 50; silencio desde 55,5.
+- **`cut.py`:** cortes secos en cuadros exactos, cada uno en un compás.
+  - cartelas al arrancar cada compás, la de TANKS TANKS en el respiro;
+  - medio compás por toma en el clímax;
+  - "RASTER" en el golpe final;
+  - 57 s en total.
+  - Medido con `scdet`: los cortes caen a menos de un cuadro del compás.
+- **Por qué se veía trabado:** el navegador oculto de Playwright dibuja sin la gráfica (SwiftShader).
+  - Mediciones a 1080p:
+    - navegador oculto: 16 cuadros por segundo;
+    - oculto con la gráfica (Intel HD 4600, `--use-angle=d3d11`): 42;
+    - ventana visible: 60.
+  - El video de Playwright, además, sale a 1280×720 y con poca calidad.
+- **Formas de grabar que se probaron:**
+  - La captura de Chrome (`Page.startScreencast`, agregada a `rec.mjs`) da solo de 3 a 13 cuadros por segundo: cuesta mucho convertir cada cuadro de 1080p. No sirve en este PC.
+  - Lo que sí anda: ventana visible capturada con `ddagrab` y codificada con Quick Sync (`h264_qsv`). La página sigue a 60 y se capturan unos 47 cuadros por segundo, casi sin gastar procesador. Sale a la resolución del monitor (1366×768) y después se escala a 1080p.
+**Qué se probó y cómo salió:**
+- El tráiler nuevo abre: H.264 High, `yuv420p`, AAC, 57 s.
+- Las mediciones de cuadros por segundo de arriba.
+**Problemas o cosas raras:**
+- La primera prueba con ventana visible no quedó en pantalla completa (Playwright ignora `--kiosk`) y capturó parte de VS Code. Ese archivo se borró.
+- El dueño cerró el Chrome de la segunda prueba mientras usaba el PC. Se paró todo, a pedido suyo.
+**Pendiente del usuario:**
+- Decir cuándo puede dejar el PC libre unos 5 minutos, sin tocarlo, para grabar las tomas con ventana visible. Se abre un Chrome en pantalla completa que no hay que cerrar.
+- Mientras tanto, `dist/trailer/RASTER-trailer.mp4` ya tiene la canción y los cortes al ritmo, pero con las tomas trabadas de antes.
+**Qué sigue:**
+- Grabar con ventana visible: poner la ventana en pantalla completa con `Browser.setWindowBounds` y pasar la grabación de `rec.mjs` a `ddagrab` + `h264_qsv`.
+- Rearmar con `cut.py` a 60 cuadros por segundo.
