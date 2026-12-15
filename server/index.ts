@@ -670,6 +670,11 @@ io.on('connection', (socket: RasterSocket) => {
     room.orugaMode = req.mode;
     io.to(OPERATORS).emit('operator:state', operatorState());
   });
+  socket.on('operator:lagTest', (req) => {
+    const room = operatorRoom(req?.room);
+    if (!room || typeof req.on !== 'boolean') return;
+    io.to(screenChannel(room.code)).emit('lag:test', req.on);
+  });
   socket.on('operator:trazoMode', (req) => {
     const room = operatorRoom(req?.room);
     if (!room || (req.mode !== 'coop' && req.mode !== 'vs')) return;

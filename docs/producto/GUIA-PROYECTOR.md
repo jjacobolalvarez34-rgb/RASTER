@@ -43,7 +43,7 @@ Busca en el menú del proyector (los nombres cambian según la marca):
 
 ## Medir el retraso (la prueba de retraso de RASTER)
 
-En la pantalla de RASTER, en la pausa de cualquier juego (modo consola), está **Prueba de retraso**. También se abre agregando `?retraso` a la dirección de la pantalla (sirve en el Modo Fiesta). Se sale con Esc, B o Select.
+En la pantalla de RASTER, en la pausa de cualquier juego (modo consola), está **Prueba de retraso**. En el Modo Fiesta se abre y se cierra desde el panel del operador: **Imagen en la pared > Prueba de retraso**. También se abre agregando `?retraso` a la dirección de la pantalla. Se sale con Esc, B o Select.
 
 1. Abre la prueba. En la pared sale un reloj en milisegundos y un cuadro que salta de lado cada vez que se aprieta un botón (del celular, el mando o el teclado).
 2. Filma con otra cámara, en cámara lenta si se puede (240 cuadros por segundo es ideal), **el celular y la pared en la misma toma**.

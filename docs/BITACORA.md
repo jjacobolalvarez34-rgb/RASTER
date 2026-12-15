@@ -4414,3 +4414,12 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** Estela sigue chocando rápido (el teclado no esquiva solo). Hace falta grabarla con alguien jugando o con más bots.
 **Pendiente del usuario:** ver el borrador.
 **Qué sigue:** la revisión final de la mañana (9:13).
+
+## 2026-12-15 — Noche, paso 23: prueba de retraso desde el panel del operador
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** el Modo Fiesta no tiene menú de pausa, así que la prueba de retraso solo se abría con `?retraso` en la dirección. Ahora el panel del operador tiene un botón **Prueba de retraso** en "Imagen en la pared". El botón la abre y la cierra en la pantalla de la sala elegida. Para eso, el protocolo suma `operator:lagTest` (panel a servidor) y `lag:test` (servidor a pantalla). La guía del proyector lo explica.
+**Qué se probó y cómo salió:** una e2e nueva ("prueba de retraso desde el panel del operador"): el panel la abre, el celular hace saltar el cuadro y el panel la cierra. Pasó en verde. `pnpm test` y `pnpm lint` también en verde.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** medir el retraso del proyector con este botón (pasos en `docs/producto/GUIA-PROYECTOR.md`).
+**Qué sigue:** la revisión final de la mañana (9:13).

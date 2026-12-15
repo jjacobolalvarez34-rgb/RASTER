@@ -2776,6 +2776,25 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
   }
 });
 
+test('prueba de retraso desde el panel del operador (Modo Fiesta)', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  else await expect(op.getByTestId('op-room')).toHaveText(code);
+  const a = await openController(browser, code, 'Mesa Uno');
+  await op.getByTestId('op-lag-test').click();
+  await expect(op.getByTestId('op-lag-test')).toHaveAttribute('aria-pressed', 'true');
+  const lag = screen.getByTestId('lagtest');
+  await expect(lag).toBeVisible();
+  await a.keyboard.press('ArrowRight');
+  await expect(screen.getByTestId('lagtest-count')).toHaveText('1');
+  await expect(lag).toContainText('Mesa Uno');
+  await op.getByTestId('op-lag-test').click();
+  await expect(lag).toBeHidden();
+});
+
 test('prueba de retraso: el cuadro salta con el celular y con el teclado, y mide lo de RASTER', async ({ browser }) => {
   test.setTimeout(90_000);
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });

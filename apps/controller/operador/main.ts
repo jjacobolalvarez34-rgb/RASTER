@@ -853,6 +853,13 @@ $('face-remove').addEventListener('click', () => {
 });
 $('calib-edit').addEventListener('click', () => socket.emit('calibration:edit', !calib?.editing));
 $('calib-pattern').addEventListener('click', () => socket.emit('calibration:pattern', !calib?.pattern));
+$('lag-test').addEventListener('click', () => {
+  if (!selected) return;
+  const btn = $<HTMLButtonElement>('lag-test');
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  socket.emit('operator:lagTest', { room: selected, on });
+});
 $('fx-toggle').addEventListener('click', () => socket.emit('calibration:effects', !calib?.effects));
 $('mask-clear').addEventListener('click', () =>
   confirmSheet('¿Borrar las máscaras?', 'Vuelve a verse toda la imagen, también donde no hay superficie.', 'Borrar', () =>

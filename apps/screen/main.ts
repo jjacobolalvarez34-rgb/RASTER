@@ -725,6 +725,8 @@ function connect(): void {
   socket.on('guest:input', ({ action, pressed }) => sendGuestKey(action, pressed));
   // Modo consola: el celular también mueve los menús de la pantalla.
   socket.on('player:nav', ({ player, action, pressed }) => modes.phoneNav(player, action, pressed));
+  // El operador abre o cierra la prueba de retraso (Modo Fiesta: no hay pausa desde donde abrirla).
+  socket.on('lag:test', (on) => modes.setLagTest(on));
 
   socket.on('trazo:frame', (frame) => {
     setMode('trazo');

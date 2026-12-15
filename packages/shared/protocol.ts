@@ -142,6 +142,8 @@ export interface ClientToServerEvents {
   'operator:trazoMode': (req: { room: string; mode: TrazoMode }) => void;
   /** ORUGA: todos contra todos o juntos contra la máquina (bots). */
   'operator:orugaMode': (req: { room: string; mode: 'vs' | 'equipos' }) => void;
+  /** Prueba de retraso en la pared de esa sala (abrir o cerrar), para medir el proyector. */
+  'operator:lagTest': (req: { room: string; on: boolean }) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;
@@ -255,6 +257,8 @@ export interface ServerToClientEvents {
    * el modo consola y con un menú abierto (catálogo, "¿Quién juega?", pausa…); en partida lo ignora.
    */
   'player:nav': (msg: { player: string; action: Action; pressed: boolean }) => void;
+  /** El operador abre o cierra la prueba de retraso en la pared. */
+  'lag:test': (on: boolean) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
   'operator:state': (state: OperatorState) => void;
 }

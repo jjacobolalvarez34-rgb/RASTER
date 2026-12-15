@@ -1222,6 +1222,12 @@ export class Modes {
 
   // ─── Entradas ───
 
+  /** Abre o cierra la prueba de retraso (lo pide el panel del operador). */
+  setLagTest(on: boolean): void {
+    if (on) this.lagTest.open();
+    else this.lagTest.close();
+  }
+
   /**
    * Un celular en el modo consola: mueve el menú que esté abierto (catálogo, "¿Quién juega?", tienda,
    * "¿Cómo juegan?", montaje, pausa) con la cruz, A y B. En partida sus botones ya van al juego por el
