@@ -4423,3 +4423,15 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** medir el retraso del proyector con este botón (pasos en `docs/producto/GUIA-PROYECTOR.md`).
 **Qué sigue:** la revisión final de la mañana (9:13).
+
+## 2026-12-15 — Noche, paso 24: pantallas en todos los tamaños, juegos y panel del operador
+
+**Etapa:** producto mínimo (la pantalla se adapta a cualquier tamaño)
+**Qué se hizo:**
+- Capturas de Estela, TRAZO y ORUGA en 1024×768 (4:3) y en 1366×768. Todo cabe: marcador, oleadas, nombres y piso.
+- Panel del operador en celulares de 320 y 360 de ancho. En 320 la página se salía 62 px por el costado. La causa era la fila "Normal · Fantasmas · Pareja": las columnas `1fr` no bajan del ancho de "Fantasmas". Ahora usan `minmax(0, 1fr)`, con menos relleno y una letra que se achica en pantallas angostas. Los modos de TRAZO y ORUGA usan lo mismo.
+- En PENDIENTES quedaron marcados como hechos dos puntos que lo estaban desde antes: lo de TRAZO (armas, balas, espada) y el título dentro del juego.
+**Qué se probó y cómo salió:** el script `.tmp/sizes-games.mjs` mide si algo se sale del ancho: no se sale nada en 320 ni en 360, ni en la sala de espera ni en partida. Las 4 e2e del operador y `pnpm lint` están en verde.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** ver el panel en su celular, sobre todo si es angosto.
+**Qué sigue:** lo que falta de tamaños es el proyector Android, que solo se prueba con el aparato. Después, la revisión final de la mañana (9:13).

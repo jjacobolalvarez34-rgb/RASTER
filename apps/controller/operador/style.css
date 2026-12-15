@@ -827,8 +827,15 @@ body.grid-bg {
 /* Modo de Estela: tres botones en fila; el elegido, encendido. */
 .estela-modes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* En celulares de 320 px, "Fantasmas" no cabe con la letra y el relleno de siempre. */
+.estela-modes .btn {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: clamp(13px, 4vw, 17px);
 }
 
 .estela-modes .btn[aria-pressed='true'] {
@@ -838,7 +845,7 @@ body.grid-bg {
 }
 
 .trazo-modes {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* Montajes, objetos y zonas tapadas (D-029). */
