@@ -75,3 +75,8 @@ export function getLanAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> 
   const list = found.sort((a, b) => b.s - a.s).map((f) => f.address);
   return forced ? [forced, ...list.filter((a) => a !== forced)] : list;
 }
+
+/** ¿La conexión viene de este mismo equipo? (socket.io da "::1", "127.0.0.1" o "::ffff:127.0.0.1") */
+export function isLoopback(address: string | undefined): boolean {
+  return /^(127\.\d+\.\d+\.\d+|::1|::ffff:127\.\d+\.\d+\.\d+)$/.test(address ?? '');
+}

@@ -4491,3 +4491,20 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** con el proyector, trazar una repisa real desde el celular y jugar TRAZO encima.
 **Qué sigue:** la revisión final (9:13).
+
+
+## 2026-12-15 — Noche, paso 29: el panel del operador con un solo monitor (tecla O, D-080)
+
+**Etapa:** producto mínimo y Etapa 6 (mini PC en modo kiosco)
+**Qué se hizo:**
+- Con un solo monitor no había forma de abrir el panel del operador en RASTER instalado: la clave solo salía en la consola. Ahora la tecla **O**, en el Inicio o en el Modo Fiesta, muestra en la pared el QR del panel, la dirección y la clave durante 20 s, con un aviso de que se ve en la pared. Se cierra con Esc u O, y al cerrarse la clave se borra de la página.
+- El servidor solo entrega la clave a la pantalla del mismo equipo (`screen:operatorInfo` e `isLoopback`). Una pantalla remota, un celular o cualquiera de la red recibe `null`.
+- La línea de ayuda del Inicio dice "O: panel del operador". La guía del proyector lo explica.
+**Qué se probó y cómo salió:**
+- `isLoopback`, con 2 pruebas (13 direcciones).
+- Una e2e nueva, "tecla O (D-080)": la clave correcta, el QR, la dirección, el cierre con Esc, la clave borrada y que la O no haga nada en la consola.
+- Una captura revisada: se lee a distancia.
+- `pnpm test` (578) y `pnpm lint`, en verde.
+**Problemas o cosas raras:** la primera vez la e2e apretó O antes de que la pantalla se conectara. Ahora espera a `__raster.ready`, como los demás.
+**Pendiente del usuario:** en RASTER instalado, con el proyector como única pantalla, apretar O y abrir el panel con el celular.
+**Qué sigue:** la revisión final (9:13).

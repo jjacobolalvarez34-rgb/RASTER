@@ -110,6 +110,8 @@ export interface ClientToServerEvents {
   'screen:hello': (req: ScreenHelloRequest, ack: (res: ScreenHelloResponse) => void) => void;
   /** Medir la ida y vuelta (pantalla remota por VPN, D-074): el servidor contesta de una. */
   'net:ping': (ack: () => void) => void;
+  /** Dirección y clave del panel del operador: solo para la pantalla del mismo equipo (D-080). */
+  'screen:operatorInfo': (ack: (info: { url: string; key: string } | null) => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
   /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
   'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean; teams?: boolean }) => void;

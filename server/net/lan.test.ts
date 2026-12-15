@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { NetworkInterfaceInfo } from 'node:os';
-import { getLanAddresses, getVpnAddresses } from './lan.ts';
+import { getLanAddresses, getVpnAddresses, isLoopback } from './lan.ts';
 
 const v4 = (address: string, internal = false) =>
   ({ address, family: 'IPv4', internal, netmask: '255.255.255.0', mac: '', cidr: null }) as NetworkInterfaceInfo;
@@ -44,5 +44,15 @@ describe('dirección en la red local', () => {
   it('se puede forzar con RASTER_HOST', () => {
     process.env.RASTER_HOST = '192.168.0.10';
     expect(getLanAddresses({ 'Wi-Fi': [v4('192.168.1.34')] })).toEqual(['192.168.0.10', '192.168.1.34']);
+  });
+});
+
+describe('isLoopback (la clave del panel solo para la pantalla del mismo equipo, D-080)', () => {
+  it('acepta las formas en que socket.io da el mismo equipo', () => {
+    for (const a of ['127.0.0.1', '::1', '::ffff:127.0.0.1', '127.0.1.1']) expect(isLoopback(a), a).toBe(true);
+  });
+  it('rechaza la red local, la VPN y lo raro', () => {
+    for (const a of ['192.168.1.34', '::ffff:192.168.1.34', '10.0.0.5', '100.64.0.2', 'fe80::1', '', undefined, '127.0.0.1.evil', '::12'])
+      expect(isLoopback(a), String(a)).toBe(false);
   });
 });

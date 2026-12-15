@@ -2816,6 +2816,32 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
   }
 });
 
+test('tecla O (D-080): la pantalla del mismo equipo muestra el QR y la clave del panel por un rato', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const screen = await ctx.newPage();
+  await screen.goto(`${SCREEN}/`);
+  await expect(screen.getByTestId('home')).toBeVisible();
+  await screen.waitForFunction(() => (window as unknown as { __raster?: { ready?: boolean } }).__raster?.ready === true);
+  const card = screen.getByTestId('operator-card');
+  await screen.keyboard.press('KeyO');
+  await expect(card).toBeVisible();
+  await expect(screen.getByTestId('operator-card-key')).toHaveText(operatorKey());
+  await expect(screen.getByTestId('operator-card-qr').locator('svg')).toBeVisible();
+  await expect(screen.getByTestId('operator-card-url')).toHaveText(/:5174\/operador$/);
+  await expect(card).toContainText('Se cierra solo en');
+  await screen.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  // Cerrada, la clave no queda escondida en la página.
+  await expect(screen.getByTestId('operator-card-key')).toHaveText('');
+  // En el catálogo de consola la O no hace nada (es de los juegos).
+  await screen.goto(`${SCREEN}/?modo=consola`);
+  await expect(screen.getByTestId('console')).toBeVisible();
+  await screen.keyboard.press('KeyO');
+  await screen.waitForTimeout(500);
+  await expect(card).toBeHidden();
+  await ctx.close();
+});
+
 test('prueba de retraso desde el panel del operador (Modo Fiesta)', async ({ browser }) => {
   test.setTimeout(90_000);
   const { page: screen, code } = await openScreen(browser);

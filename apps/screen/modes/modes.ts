@@ -33,6 +33,7 @@ import type {
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { LagTest } from './lag-test.ts';
+import { OperatorCard } from './operator-card.ts';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { TOUCH_PAD, TouchPad, wantsTouchPad } from '../input/touch-pad.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
@@ -251,6 +252,7 @@ export class Modes {
   private readonly pause: PauseMenu;
   /** Prueba de retraso (pausa o `?retraso`). */
   private readonly lagTest: LagTest;
+  private readonly operatorCard: OperatorCard;
   private lagFromPause = false;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
   private readonly montajePick: PauseMenu;
@@ -396,6 +398,16 @@ export class Modes {
       },
     });
     if (new URLSearchParams(location.search).has('retraso')) this.lagTest.open();
+    this.operatorCard = new OperatorCard(document.body, {
+      info: () =>
+        new Promise((resolve) => {
+          const sock = this.opts.socket();
+          if (!sock) return resolve(null);
+          sock.timeout(4000).emit('screen:operatorInfo', (err, info) => resolve(err ? null : info));
+        }),
+      qr: (url) => this.opts.qr(url),
+      toast: (text) => this.toast(text),
+    });
     this.store = new StoreView(document.body, {
       list: (refresh) =>
         new Promise((resolve) => {
@@ -1370,7 +1382,16 @@ export class Modes {
       else this.lagTest.hit('Teclado');
       return;
     }
+    if (this.operatorCard.isOpen) {
+      if (pressed && (e.code === 'Escape' || e.code === 'KeyO' || e.code === 'Backspace')) this.operatorCard.close();
+      return;
+    }
     if (e.target instanceof HTMLInputElement || this.opts.blocked?.()) return;
+    // O: el panel del operador (con un solo monitor no hay otro lugar donde ver la clave, D-080).
+    if (pressed && !e.repeat && e.code === 'KeyO' && (this.mode === 'inicio' || this.mode === 'fiesta')) {
+      void this.operatorCard.toggle();
+      return;
+    }
     const [slot, action] = KEY_ACTIONS[e.code] ?? [0, undefined];
     if (this.mode === 'inicio') {
       if (!pressed) return;

@@ -66,7 +66,7 @@ import {
   tournamentView,
   walkover,
 } from './tournament/tournament.ts';
-import { getLanAddresses, getVpnAddresses } from './net/lan.ts';
+import { getLanAddresses, getVpnAddresses, isLoopback } from './net/lan.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
@@ -175,6 +175,8 @@ function loadOperatorKey(): string {
   return key;
 }
 const operatorKey = loadOperatorKey();
+const operatorUrl = (): string =>
+  `http://${getLanAddresses()[0] ?? 'localhost'}:${controllerPort}${controllerPath}operador/?key=${operatorKey}`;
 const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
 /**
@@ -465,6 +467,14 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('net:ping', (ack) => {
     if (typeof ack === 'function') ack();
+  });
+
+  // Con un solo monitor la clave del panel no se ve en ningún lado (salía en la consola). La pantalla
+  // del mismo equipo la muestra 20 s con la tecla O; a nadie más se le da (D-080).
+  socket.on('screen:operatorInfo', (ack) => {
+    if (typeof ack !== 'function') return;
+    if (!isLoopback(socket.handshake.address)) return ack(null);
+    ack({ url: operatorUrl(), key: operatorKey });
   });
 
   socket.on('player:join', (req, ack) => {
@@ -1148,9 +1158,8 @@ httpServer.listen(port, '0.0.0.0', () => {
     ? `Controles: http://${lan[0]}:${controllerPort}${controllerPath}  (red local)`
     : 'No se encontró una red local: conecta el computador al wifi o al hotspot.');
   if (PROD) console.log(`Pantalla: http://localhost:${port}/  (ábrela a pantalla completa en el aparato conectado al proyector)`);
-  const operatorUrl = `http://${lan[0] ?? 'localhost'}:${controllerPort}${controllerPath}operador/?key=${operatorKey}`;
-  console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl}\nClave: ${operatorKey}\n`);
-  console.log(renderUnicodeCompact(operatorUrl, { border: 1 }));
+  console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl()}\nClave: ${operatorKey}\n`);
+  console.log(renderUnicodeCompact(operatorUrl(), { border: 1 }));
 });
 
 function shutdown(): void {

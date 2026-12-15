@@ -677,3 +677,18 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - HTTPS en la red local: hace falta un certificado que el celular acepte sin avisos, y hoy no lo hay;
 - la dependencia NoSleep.js: son 30 líneas y dos videos chicos.
 **Riesgo:** algunos celulares podrían no respetar el video mudo. Se confirma con celulares reales (pendiente del dueño).
+
+
+## D-080 — La clave del panel en la pared con la tecla O, solo para la pantalla del mismo equipo
+
+**Fecha:** 2026-12-15
+**Contexto:** con un solo monitor (un mini PC o la laptop conectada al proyector en "duplicar"), la dirección y la clave del panel del operador solo salían en la consola, y RASTER instalado no la muestra. Sin el panel, el Modo Fiesta no se maneja. Android ya lo resolvía con el botón de menú del control remoto (20 s en la pantalla).
+**Decisión:**
+- La tecla **O**, en el Inicio o en el Modo Fiesta, muestra en la pared una tarjeta con el QR del panel, la dirección corta y la clave durante 20 s. Se cierra con Esc, O o Retroceso, y al cerrarse la clave se borra de la página. En el catálogo de consola la O no hace nada, porque es de los juegos.
+- La pantalla la pide con `screen:operatorInfo`. El servidor solo responde si la conexión viene del mismo equipo (`isLoopback` en `server/net/lan.ts`). A una pantalla remota (VPN), a un celular o a cualquiera de la red le contesta `null`.
+- La tarjeta avisa que se ve en la pared, igual que el diálogo de Android.
+**Alternativas descartadas:**
+- mandar la clave a toda pantalla al conectarse: cualquiera en la red que abriera la pantalla la tendría;
+- mostrarla siempre en la sala de espera: la vería todo el bar;
+- una clave fija impresa: no se puede cambiar si se filtra.
+**Riesgo:** quien tenga el teclado del equipo puede ver la clave. Es el mismo acceso físico que ya da la consola o el control remoto en Android.

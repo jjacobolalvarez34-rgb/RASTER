@@ -30,6 +30,7 @@ Así no hay cable ni transmisión: el proyector dibuja directo.
 
 - Usa **cable** (USB-C a HDMI, o HDMI del computador). No compartas la pantalla por wifi.
 - En el celular, la app de RASTER saca la pared por el cable y deja el panel del operador en el celular.
+- En el computador, si el proyector es la única pantalla (un mini PC o la laptop en modo "duplicar"), el panel del operador sale con la tecla **O** en el Inicio o en el Modo Fiesta. Muestra el QR y la clave durante 20 segundos para abrirlo con tu celular, y se cierra con Esc o con O. Con dos pantallas ("extender"), el panel se abre solo en la laptop.
 
 ## Ajustes del proyector que bajan el retraso
 
