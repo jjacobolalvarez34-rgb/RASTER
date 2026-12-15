@@ -1244,6 +1244,18 @@ body.mode-consola.cursor-idle {
   min-height: 0;
   overflow: hidden;
 }
+.console-games.has-more-down {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+}
+.console-games.has-more-up {
+  -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to top, #000 calc(100% - 24px), transparent);
+}
+.console-games.has-more-up.has-more-down {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 56px), transparent);
+}
 
 .game-card {
   display: flex;

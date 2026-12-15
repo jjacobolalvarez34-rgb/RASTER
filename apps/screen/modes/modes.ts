@@ -668,6 +668,10 @@ export class Modes {
       if (top - 12 < g.scrollTop) g.scrollTop = Math.max(0, top - 12);
       else if (top + li.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = top + li.offsetHeight - g.clientHeight;
     }
+    // Si hay más tarjetas arriba o abajo, el borde se desvanece: se entiende que la lista sigue.
+    const g = this.games;
+    g.classList.toggle('has-more-up', g.scrollTop > 4);
+    g.classList.toggle('has-more-down', g.scrollTop + g.clientHeight < g.scrollHeight - 4);
   }
 
   /** `by`: el aparato que eligió el juego (`pad:0`, `kb:0`…): ese ya entra a jugar. */

@@ -4319,3 +4319,19 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** abrir Comunidad y decir si ahora se entiende. Los posts (`docs/diseno/COMUNIDAD-POSTS.md`) se suman cuando apruebe el diseño.
 **Qué sigue:** pantallas en todos los tamaños y entrar sin QR.
+
+
+## 2026-12-14 — Noche, paso 17: pantallas en varios tamaños
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- Capturas de Inicio, Catálogo y sala de espera (Modo Fiesta) en 1366×768, 1280×720, 1024×768 y 1920×1080. Todo cabe. En 4:3 la pared queda en 16:9 con franjas negras, como estaba pensado.
+- Lo único raro: en el Catálogo se asomaba una tira de la tercera fila (la Tienda). Ahora, si hay más tarjetas arriba o abajo, ese borde de la lista se desvanece. Así se entiende que la lista sigue y se corre sola al elegir.
+- Entrar sin QR: la dirección y el código ya se ven grandes en la sala de espera y en el Catálogo. Lo que falta, la APK que encuentra sola el RASTER de la red, queda para después.
+**Qué se probó y cómo salió:**
+- 7 e2e de catálogo y recorrido en verde.
+- `pnpm lint` en verde.
+- Capturas antes y después.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** ver el Catálogo en el proyector.
+**Qué sigue:** Sonora con mando, la licencia de SAM 3 y la versión para Linux.
