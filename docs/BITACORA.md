@@ -5111,3 +5111,31 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Qué sigue:**
 - Tráiler o video promocional, ideas para bares y RASTER-HOY.
 - Después, compilar todo.
+
+
+## 2026-12-15 — Mañana, paso 58: tráiler v2
+
+**Etapa:** pedidos del dueño (tráiler y video promocional).
+**Qué se hizo:**
+- Se recompiló (`pnpm build`) y se regrabaron todas las escenas con los nombres nuevos (SLATER.IO, STICKBRAWL, TANKS TANKS).
+- **Escenas nuevas en `scripts/trailer/scenes.mjs`:**
+  - `mundo`: RISCO en La fragua y La avenida, con sus fichas;
+  - `estudio`: la plantilla Karaoke a la pared;
+  - `tarjeta`: tres celulares arman su tarjeta y la pared los anuncia.
+- **`scripts/trailer/cards.mjs`:** cartelas de 1920×1080 en la letra de la marca (fuentes embebidas, sin red):
+  - una por juego;
+  - "Entra con tu cara" y "Tu arte en la pared";
+  - el cierre con Mamut Herd.
+- **`cut.py`** arma todo: `dist/trailer/RASTER-trailer.mp4`, 78 s, 1080p, 30 fps, sin música. No va a git.
+- **Arreglo de privacidad:** la grabación en video ahora también reemplaza la IP de la casa por una genérica (192.168.0.20), igual que las fotos. El borrador anterior podía mostrarla en la sala.
+**Qué se probó y cómo salió:**
+- Hoja de cuadros del video armado: landing, catálogo con los nombres nuevos, "¿Quién juega?", TANKS TANKS, RISCO neón, la sala con tres tarjetas, karaoke en la pared y cierre. Todo se ve bien, sin la IP real.
+**Problemas o cosas raras:**
+- En la primera toma de La fragua el personaje moría 5 veces. Ahora se queda quieto y da un salto, así se luce el escenario.
+**Pendiente del usuario:**
+- Ver `dist/trailer/RASTER-trailer.mp4` y decir qué cambiar.
+- Música: hace falta una pista con licencia (o una propia).
+- Tomas de la pared real con proyector, cuando se pueda.
+**Qué sigue:**
+- Ideas para bares y RASTER-HOY.
+- Compilar todo, sin publicar.

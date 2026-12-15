@@ -12,6 +12,7 @@ export async function rec(browser, name, fn) {
   mkdirSync(dir, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir, size: { width: W, height: H } } });
   const page = await ctx.newPage();
+  hideHost(page);
   const t0 = Date.now();
   const marks = [];
   const mark = (label) => marks.push([label, (Date.now() - t0) / 1000]);
@@ -26,13 +27,7 @@ async function shots(browser, name, fn) {
   mkdirSync(SHOTS, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
-  // Las fotos van a la web: la dirección que se ve es una genérica, no la IP de la casa.
-  const goto = page.goto.bind(page);
-  page.goto = (url, opts) => {
-    const u = new URL(url);
-    if (u.port === '3001') u.searchParams.set('host', process.env.SHOT_HOST ?? '192.168.0.20');
-    return goto(u.toString(), opts);
-  };
+  hideHost(page);
   const pending = [];
   // Un poco después de la marca, para no agarrar una transición a medias.
   const later = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -42,5 +37,14 @@ async function shots(browser, name, fn) {
   await Promise.all(pending);
   await ctx.close();
   console.log(name, pending.length, 'fotos');
+}
+/** Fotos y video se publican: la dirección que se ve en la sala es una genérica, no la IP de la casa. */
+function hideHost(page) {
+  const goto = page.goto.bind(page);
+  page.goto = (url, opts) => {
+    const u = new URL(url);
+    if (u.port === '3001' && !u.pathname.startsWith('/c/')) u.searchParams.set('host', process.env.SHOT_HOST ?? '192.168.0.20');
+    return goto(u.toString(), opts);
+  };
 }
 export const launch = () => chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
