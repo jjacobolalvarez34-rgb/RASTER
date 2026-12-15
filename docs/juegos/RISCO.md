@@ -67,6 +67,15 @@ Pedido del dueño: más niveles, mecánicas y biomas, como un mapa de mundo abie
 - **Vista 2.5D** (V o Select): los bloques ganan tapa y costado. Si hay una caja del Objeto 3D, la profundidad va hacia donde va el fondo de esa caja, así el mundo dibujado tiene su misma perspectiva.
 - Se prueba con la física de verdad que todo se recorre: de cada entrada a cada salida, a cada sello y a la bandera (`pnpm test:paredes`). Para capturas: `__risco.goto('copa')`, `__risco.toggleDepth()`, `__risco.pickGame('subida')`.
 
+## Subida con marea (2026-12-14)
+Pedido del dueño: "la cámara sube sola y hay que ir subiendo sin caerse, con vidas". RISCO va por salas de una pantalla, así que lo que sube no es la cámara: es **la marea**.
+- Al entrar a una sala, la marea espera 3 s bajo el piso y después sube hasta el techo en 26 s. Se ve como agua azul con la superficie ondulando, y arriba dice "Sube la marea".
+- Si la marea pasa la mitad del cuerpo, se muere. Toda muerte (marea, pinchos o caída) cuesta **una vida**.
+- Se empieza con **3 vidas**. Cada 3 salas se gana una, hasta 5. El marcador dice "Vidas N · Muertes N".
+- Al reaparecer, o al pasar a otra sala, la marea vuelve a empezar bajo el piso.
+- Sin vidas se acaba la subida: la tarjeta final dice **SIN VIDAS** con el tiempo, las muertes y los fragmentos. Saltar vuelve a empezar.
+- Los números están en `TIDE` (`packages/games/risco/game.ts`). Pruebas en `tide.test.ts`. El Mundo abierto no tiene marea.
+
 **Mundo plegado (D-038):** modo de RISCO donde el personaje baja de la pared a la mesa y la vista pasa de lado a desde arriba. Ver `docs/juegos/MUNDO-PLEGADO.md`.
 
 **Comunidad (después, con cuentas y nube: D-027 y D-018):** subir un mapa, jugar los de otros, ranking de tiempo por mapa. Un mapa de otra pared no calza con la tuya, así que al jugarlo sus objetos se dibujan como bloques pixel sobre tu pared (como si estuviera vacía). Hace falta moderar lo que se sube (nombres y reportes).

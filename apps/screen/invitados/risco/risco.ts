@@ -728,7 +728,7 @@ function start(): void {
   if (game === 'mundo') {
     if (wrun.gateOpen) newWorld(); // la puerta vuelve a cerrarse
     else wrun = newWorldRun(world);
-  } else run = newRun(ROOMS);
+  } else run = newRun(ROOMS, 0, { tide: true }); // Subida: la marea sube y hay vidas
   const b = curBody();
   b.prev = readInput(); // el salto que empieza la partida no salta
   prevPos = { x: b.x, y: b.y };
@@ -842,10 +842,13 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
       const from = game === 'mundo' ? world.scenes.findIndex((s) => s.wx === world.scenes[wrun.scene]!.wx - m!.dx && s.wy === world.scenes[wrun.scene]!.wy - m!.dy) : run.index - 1;
       shift = m ? { from, t: 0, dx: m.dx, dy: m.dy, len: 0.38 } : { from, t: 0, dx: 0, dy: -1, len: 0.5 };
       enterScene();
-    } else if (e === 'finish') {
+    } else if (e === 'tide') {
+      say('Sube la marea');
+    } else if (e === 'finish' || e === 'gameOver') {
       mode = 'end';
       modeT = 0;
-      burst(b.x, b.y - 10, 40, [C.amber, C.white, C.green], 200, 60);
+      if (e === 'finish') burst(b.x, b.y - 10, 40, [C.amber, C.white, C.green], 200, 60);
+      $('end-title').textContent = e === 'finish' ? 'CUMBRE' : 'SIN VIDAS';
       const r = game === 'mundo' ? wrun : run;
       $('end-time').textContent = fmtTime(r.time);
       $('end-deaths').textContent = String(r.deaths);
@@ -1270,6 +1273,15 @@ function drawWater(data: RoomData, art: RoomArt, dy: number): void {
     }
 }
 
+/** La marea de la Subida: agua que sube desde abajo, con la superficie ondulando suave. */
+function drawTide(top: number, t: number): void {
+  if (top >= VH) return;
+  ctx.fillStyle = 'rgba(46, 107, 255, 0.42)'; // el azul de RASTER (C.water), más denso: se lee en el proyector
+  ctx.fillRect(0, Math.round(top), VW, VH - Math.round(top));
+  ctx.fillStyle = C.surface;
+  for (let x = 0; x < VW; x += 4) ctx.fillRect(x, Math.round(top + Math.sin(x * 0.06 + t * 2.4) * 1.5), 4, 1);
+}
+
 let acc = 0;
 let last = performance.now();
 let hudKey = '';
@@ -1294,6 +1306,7 @@ function drawScene(index: number, t: number, ox: number, oy: number, who: { b: B
     drawCharacter(who.b, who.px, who.py);
   }
   drawWater(data, art, 0);
+  if (game === 'subida' && index === run.index && run.tide !== undefined) drawTide(run.tide, t);
   if (who) {
     ctx.fillStyle = 'rgba(242, 242, 242, 0.55)';
     for (const bb of bubbles) ctx.fillRect(Math.round(bb.x), Math.round(bb.y), 1, 1);
@@ -1370,13 +1383,14 @@ function frame(now: number): void {
 
   if (mode !== 'title') {
     const r = game === 'mundo' ? wrun : run;
-    const key = `${game}|${index}|${r.got.size}|${r.deaths}|${Math.floor(r.time)}|${game === 'mundo' ? wrun.seals.size : 0}`;
+    const lives = game === 'subida' ? run.lives : undefined;
+    const key = `${game}|${index}|${r.got.size}|${r.deaths}|${Math.floor(r.time)}|${game === 'mundo' ? wrun.seals.size : 0}|${lives}`;
     if (key !== hudKey) {
       hudKey = key;
       $('hud-room').textContent = game === 'mundo' ? world.scenes[index]!.name : `Sala ${index + 1} de ${ROOMS.length}`;
       $('hud-frag-n').textContent = `${r.got.size} / ${game === 'mundo' ? worldFragments(world) : TOTAL}`;
       $('hud-seals-n').textContent = `${game === 'mundo' ? wrun.seals.size : 0} / ${world.sealsNeeded}`;
-      $('hud-deaths').textContent = `Muertes ${r.deaths}`;
+      $('hud-deaths').textContent = lives !== undefined ? `Vidas ${lives} · Muertes ${r.deaths}` : `Muertes ${r.deaths}`;
       $('hud-time').textContent = fmtTime(r.time);
     }
   }
@@ -1438,7 +1452,7 @@ requestAnimationFrame(frame);
       wrun.body = Object.assign(wrun.body, { x: world.scenes[n]!.data.room.spawn.x, y: world.scenes[n]!.data.room.spawn.y, vx: 0, vy: 0 });
       wrun.visited.add(n);
       wrun.crystalT = world.scenes[n]!.data.crystals.map(() => 0);
-    } else run = newRun(ROOMS, Number(i));
+    } else run = newRun(ROOMS, Number(i), { tide: true });
     prevPos = { x: curBody().x, y: curBody().y };
     shift = null;
     enterScene();

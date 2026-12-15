@@ -4216,3 +4216,24 @@ Después, el plan de la noche: identidad e intro de los juegos.
 **Problemas o cosas raras:** al redibujar la superficie se borran las quemaduras de explosiones anteriores, pero no la de la explosión que rompió la repisa.
 **Pendiente del usuario:** jugar TRAZO con bazuca o granada y ver si el hueco se entiende desde lejos.
 **Qué sigue:** RISCO, el modo "Subida", la pausa y que se sienta vivo.
+
+
+## 2026-12-14 — Noche, paso 12: RISCO, la Subida con marea y vidas
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **Lógica** (`packages/games/risco/game.ts`, `TIDE`):
+  - en la Subida, la marea espera 3 s bajo el piso de cada sala y sube hasta el techo en 26 s;
+  - si pasa la mitad del cuerpo, se muere;
+  - toda muerte cuesta una vida: se empieza con 3, se gana una cada 3 salas (hasta 5);
+  - sin vidas se acaba (`out`, evento `gameOver`).
+- **Pantalla:** agua azul con la superficie ondulando, el aviso "Sube la marea", el marcador "Vidas N · Muertes N" y la tarjeta final SIN VIDAS.
+- RISCO.md (sección "Subida con marea") y PENDIENTES.
+**Qué se probó y cómo salió:**
+- 4 unitarias nuevas (`tide.test.ts`): sin la opción no hay marea; espera y sube; alcanza y cuesta una vida; sin vidas se termina.
+- `pnpm test` 569 en verde y `pnpm lint` en verde.
+- Las 3 e2e de RISCO en verde.
+- Captura de la sala 2 con la marea subiendo: se lee bien.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** jugar la Subida y decir si 26 s por sala es justo, o si hay que darle más o menos tiempo.
+**Qué sigue:** el celular moviéndose por los menús de la pantalla en modo consola.
