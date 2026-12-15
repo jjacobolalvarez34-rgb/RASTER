@@ -4821,3 +4821,22 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** VS Code ocupa mucho procesador con todo lo demás quieto (lleva 71 horas prendido el equipo).
 **Pendiente del usuario:** reiniciar el computador cuando pueda. La latencia que vale es la de celulares reales en la red del bar.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Mañana, paso 48: portable y Linux 0.5.2 de prueba; el teclado en ORUGA
+
+**Etapa:** técnicos (revisión final con el dueño presente)
+**Qué se hizo:**
+- El dueño vio que en `dist/desktop` faltaban el portable y el de Linux de la 0.5.2 (la 0.5.1 los tenía). Se armaron:
+  - `RASTER-0.5.2-prueba-portable.exe` (7:09, 105 MB);
+  - `RASTER-0.5.2-prueba-linux-x64.tar.gz`. El primer intento se cortó a medias y se borró; se volvió a armar.
+- Sin publicar.
+- El dueño abrió la 0.5.2, entró a ORUGA y el teclado no respondía. Se investigó:
+  - las 3 pruebas e2e de ORUGA con teclado pasan con el código actual;
+  - en la app empaquetada (`win-unpacked`), ORUGA recibió el teclado de verdad: los tanques anduvieron y dispararon;
+  - el manejo de teclas de la app de escritorio solo toma O, Esc, Backspace (con la tarjeta abierta), F11 y Ctrl+Q; no toca flechas ni letras de juego.
+- Poco después el dueño avisó que ya funcionaba.
+- **Causa más probable:** abrió `dist/desktop/win-unpacked` entre las 7:03 y las 7:09, cuando esa carpeta se estaba rearmando para el portable, y la app arrancó a medias. La otra opción es que otra ventana tuviera el foco del teclado. No se cambió código.
+**Qué se probó y cómo salió:** e2e de ORUGA 3 de 3 en verde. Prueba en la app empaquetada con teclas reales del sistema: ORUGA en juego, tanques moviéndose y disparando.
+**Problemas o cosas raras:** mientras el dueño usa el equipo, las teclas que manda la prueba no llegan (otra ventana al frente). Por eso esa prueba no se repite con el dueño presente.
+**Pendiente del usuario:** si vuelve a pasar, anotar qué RASTER abrió (instalado, portable o `win-unpacked`) y si la ventana de RASTER tenía el foco (un clic en ella antes de jugar).
+**Qué sigue:** la batería e2e completa (con RASTER cerrado y el puerto 3001 libre) y el resumen para el dueño.
