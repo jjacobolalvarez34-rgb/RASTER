@@ -4361,3 +4361,22 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 - decidir si se sube el commit de Sonora a su GitHub;
 - probar el `.tar.gz` en Linux o en el Steam Deck.
 **Qué sigue:** RASTER-HOY al día y revisar lo que falta antes de la revisión final.
+
+
+## 2026-12-15 — Noche, paso 19: primer borrador del tráiler
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- Escenas reales grabadas con Playwright sobre la versión compilada (`node dist/raster/server.mjs`, datos aparte en `.tmp/trailer-data`): la landing, Inicio y Catálogo, ORUGA (presentación y partida contra bots), TRAZO (presentación y oleada), Estela (presentación y ronda con bots), RISCO (portada y Subida con la marea) y la sala de espera con el QR.
+- El montaje con ffmpeg (tramos recortados, fundidos de 0,4 s, escalado a 1080p, H.264): `dist/trailer/RASTER-trailer-borrador.mp4`, 56 s, 23 MB, sin sonido.
+- Los guiones quedan en `scripts/trailer/` (`scenes.mjs`, `rec.mjs` y `cut.py`) para rehacerlo.
+**Qué se probó y cómo salió:**
+- Medido: a 1080p el navegador da unos 12 cuadros por segundo distintos y a 720p unos 22. Por eso se graba a 720p y se escala.
+- Hoja de cuadros del resultado revisada: se ve cada juego con su presentación.
+**Problemas o cosas raras:**
+- En RISCO el personaje casi no camina (las teclas no llegan bien al juego invitado).
+- En Estela, "Flechas" choca rápido.
+- La sala de espera muestra la IP local: antes de publicar, taparla o usar otra red.
+- Sin música ni sonido.
+**Pendiente del usuario:** ver el borrador y decir qué escenas van, qué música y si se graba con un mejor equipo o con la pared de verdad (lo mejor para vender es la proyección real filmada).
+**Qué sigue:** la revisión final de la mañana.
