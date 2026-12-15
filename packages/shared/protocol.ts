@@ -140,6 +140,8 @@ export interface ClientToServerEvents {
   'operator:estelaMode': (req: { room: string; mode: EstelaMode }) => void;
   /** Modo de TRAZO para la próxima partida que empiece el panel (juntos o todos contra todos). */
   'operator:trazoMode': (req: { room: string; mode: TrazoMode }) => void;
+  /** ORUGA: todos contra todos o juntos contra la máquina (bots). */
+  'operator:orugaMode': (req: { room: string; mode: 'vs' | 'equipos' }) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;
@@ -385,6 +387,7 @@ export interface OperatorRoom {
   estelaMode: EstelaMode;
   /** Modo de TRAZO elegido para la sala (el panel; la pantalla elige el suyo al empezar). */
   trazoMode: TrazoMode;
+  orugaMode?: 'vs' | 'equipos';
   /** Solo si hay partida. */
   game: null | {
     phase: EstelaPhase;

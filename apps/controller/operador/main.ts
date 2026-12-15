@@ -272,6 +272,16 @@ function render(): void {
   const orugaBtn = $<HTMLButtonElement>('act-oruga');
   orugaBtn.hidden = inMatch || !!t;
   orugaBtn.disabled = connected < 1 || !room.hasScreen;
+  const orugaMode = room.orugaMode ?? 'vs';
+  $('oruga-modes').hidden = inMatch || !!t;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#oruga-modes [data-oruga]')) b.setAttribute('aria-pressed', String(b.dataset.oruga === orugaMode));
+  $('oruga-help').hidden = inMatch || !!t;
+  $('oruga-help').textContent =
+    orugaMode === 'equipos'
+      ? 'Ustedes contra bots que completan los 4 tanques. Entre compañeros no se dañan.'
+      : connected < 2
+        ? 'Con una persona, juega contra dos bots. Gana el primero en ganar 3 rondas.'
+        : 'Cada tanque por su cuenta. Gana el primero en ganar 3 rondas.';
   renderGuests(room);
 
   // Marcador
@@ -375,6 +385,12 @@ $('act-trazo').addEventListener('click', () => {
 for (const b of document.querySelectorAll<HTMLButtonElement>('#trazo-modes [data-trazo]')) {
   b.addEventListener('click', () => {
     if (selected) socket.emit('operator:trazoMode', { room: selected, mode: b.dataset.trazo === 'vs' ? 'vs' : 'coop' });
+  });
+}
+
+for (const b of document.querySelectorAll<HTMLButtonElement>('#oruga-modes [data-oruga]')) {
+  b.addEventListener('click', () => {
+    if (selected) socket.emit('operator:orugaMode', { room: selected, mode: b.dataset.oruga === 'equipos' ? 'equipos' : 'vs' });
   });
 }
 

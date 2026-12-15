@@ -1978,6 +1978,10 @@ test('TRAZO desde el panel: el celular muestra Saltar (B), Atacar (A) y las flec
   await op.getByTestId('op-trazo-vs').click();
   await expect(op.getByTestId('op-trazo-vs')).toHaveAttribute('aria-pressed', 'true');
   await expect(op.locator('#trazo-help')).toContainText('al menos 2');
+  // ORUGA también elige su modo en el panel.
+  await op.getByTestId('op-oruga-equipos').click();
+  await expect(op.getByTestId('op-oruga-equipos')).toHaveAttribute('aria-pressed', 'true');
+  await expect(op.locator('#oruga-help')).toContainText('bots');
   await op.getByTestId('op-trazo').click();
   await expect(op.getByTestId('op-title')).toHaveText(/Presentación|Oleada/);
   await expect(pad.getByRole('button', { name: 'Atacar' })).toBeVisible();

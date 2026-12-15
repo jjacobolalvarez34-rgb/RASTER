@@ -61,6 +61,11 @@
       </div>
       <p class="help" id="trazo-help"></p>
       <button type="button" class="btn btn-ghost" id="act-oruga" data-testid="op-oruga">Jugar ORUGA (tanques en la pared)</button>
+      <div class="estela-modes trazo-modes" id="oruga-modes" role="group" aria-label="Modo de ORUGA">
+        <button type="button" class="btn btn-ghost" data-oruga="vs" aria-pressed="true">Todos contra todos</button>
+        <button type="button" class="btn btn-ghost" data-oruga="equipos" aria-pressed="false" data-testid="op-oruga-equipos">Juntos contra la máquina</button>
+      </div>
+      <p class="help" id="oruga-help"></p>
       <button type="button" class="btn btn-pause" id="act-pause" hidden>Pausar</button>
       <button type="button" class="btn btn-ghost" id="act-lobby" hidden>Volver a la sala</button>
     </section>

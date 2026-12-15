@@ -159,7 +159,7 @@ Después de "¿Quién juega?", la pantalla pregunta cómo juegan, con tarjetas g
 - **Todos contra todos** (con una sola persona se llama "Contra dos bots"): cada tanque por su cuenta. Gana el primero que gana 3 rondas.
 - **Juntos contra la máquina:** las personas son un equipo y los bots otro. Los bots completan los 4 tanques, y siempre hay al menos uno. Entre compañeros no se dañan, aunque cada uno sí se daña a sí mismo, y las rondas las gana el equipo entero. Van de 1 a 3 personas.
 
-"Otra partida" repite el mismo modo. El panel del operador todavía empieza siempre en todos contra todos.
+"Otra partida" repite el mismo modo. El panel del operador elige el modo con dos botones, debajo de "Jugar ORUGA".
 
 ## Orden de trabajo
 

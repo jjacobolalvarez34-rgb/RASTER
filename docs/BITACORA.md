@@ -4183,3 +4183,10 @@ Después, el plan de la noche: identidad e intro de los juegos.
 - Las 3 e2e de ORUGA, que ahora pasan por "¿Cómo juegan?", en verde.
 **Pendiente del usuario:** probar "Juntos contra la máquina" con dos personas.
 **Qué sigue:** el modo de ORUGA en el panel del operador (pequeño); después, TRAZO con salientes pintados que se rompen.
+
+## 2026-12-14 — Noche, paso 10: el modo de ORUGA en el panel del operador
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** debajo de "Jugar ORUGA", el panel tiene dos botones, "Todos contra todos" y "Juntos contra la máquina", con una línea de ayuda. Queda guardado en la sala (`operator:orugaMode`, `room.orugaMode`), y "Jugar ORUGA" desde el panel usa ese modo.
+**Qué se probó y cómo salió:** la e2e "TRAZO desde el panel" ahora también elige "Juntos contra la máquina" en ORUGA, y está en verde. `pnpm lint` en verde.
+**Qué sigue:** TRAZO con salientes pintados que se rompen.

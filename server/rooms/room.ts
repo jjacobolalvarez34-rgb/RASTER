@@ -56,6 +56,8 @@ export interface Room {
   estelaMode: EstelaMode;
   /** Modo de TRAZO que eligió el panel del operador. */
   trazoMode: TrazoMode;
+  /** ORUGA desde el panel: todos contra todos o juntos contra la máquina. */
+  orugaMode: 'vs' | 'equipos';
   /** El operador pausó la partida (el bucle no avanza el juego). */
   paused: boolean;
   /** Torneo por llaves en curso (null si no hay). */
@@ -69,7 +71,7 @@ export interface Room {
 }
 
 export function createRoom(code: string): Room {
-  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, oruga: null, estelaMode: 'normal', trazoMode: 'coop', paused: false, tournament: null, guest: null, obstacles: [] };
+  return { code, tick: 0, players: new Map(), dirty: true, mode: 'lobby', game: null, trazo: null, oruga: null, estelaMode: 'normal', trazoMode: 'coop', orugaMode: 'vs', paused: false, tournament: null, guest: null, obstacles: [] };
 }
 
 /** Puntos de salida repartidos por el mundo, uno por look. */
