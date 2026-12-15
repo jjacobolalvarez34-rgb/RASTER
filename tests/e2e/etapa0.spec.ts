@@ -2864,3 +2864,54 @@ test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién j
   await ctx.close();
   void screen;
 });
+
+test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vuelve al catálogo', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola&tactil=1`);
+  await expect(page.getByTestId('console')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  const pad = page.getByTestId('touch-pad');
+  await expect(pad).toBeVisible();
+  // Un dedo: apretar (y soltar) en un punto de la cruz o en un botón.
+  const dpad = page.getByTestId('touch-dpad');
+  type Target = ReturnType<typeof page.locator>;
+  // Se suelta en el mismo punto aunque el botón ya se haya escondido (Salir vuelve al catálogo).
+  const finger = async (target: Target, dx: number, dy: number, down: boolean) => {
+    const box = (await target.boundingBox())!;
+    const at = { clientX: box.x + box.width / 2 + dx * box.width, clientY: box.y + box.height / 2 + dy * box.height };
+    await target.dispatchEvent(down ? 'pointerdown' : 'pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, ...at });
+  };
+  const tap = (target: Target) =>
+    target.evaluate((el) => {
+      const init = { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true };
+      el.dispatchEvent(new PointerEvent('pointerdown', init));
+      el.dispatchEvent(new PointerEvent('pointerup', init));
+    });
+  await finger(dpad, 0.4, 0, true); // derecha: TRAZO
+  await finger(dpad, 0.4, 0, false);
+  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+  await tap(page.getByTestId('touch-a'));
+  await expect(page.getByTestId('lineup-pad-8')).toHaveClass(/is-in/);
+  await expect(page.getByTestId('lineup-pad-8')).toContainText('En pantalla');
+  await tap(page.getByTestId('touch-a')); // empezar
+  const pick = page.getByTestId('montaje-pick');
+  await expect(pick).toBeVisible();
+  await tap(page.getByTestId('touch-a'));
+  await expect(page.getByTestId('mode-cards')).toBeVisible();
+  await tap(page.getByTestId('touch-a')); // juntos contra las sombras
+  await expect(page.getByTestId('mode-cards')).toBeHidden();
+  type Dbg = { frames: number; heroes: { x: number }[] };
+  const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
+  await expect.poll(async () => (await dbg()).frames, { timeout: 8000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId('touch-a')).toContainText('saltar');
+  const x0 = (await dbg()).heroes[0]!.x;
+  await finger(dpad, 0.4, 0, true); // mantener la derecha
+  await expect.poll(async () => (await dbg()).heroes[0]!.x !== x0).toBe(true);
+  await finger(dpad, 0.4, 0, false);
+  await tap(page.locator('.touch-small[data-btn="select"]'));
+  await expect(page.locator('.trazo')).toBeHidden();
+  await expect(page.locator('.game-card.is-sel')).toBeVisible();
+  await ctx.close();
+});

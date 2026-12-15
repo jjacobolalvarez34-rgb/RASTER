@@ -1,0 +1,177 @@
+// Mando en la pantalla táctil (pedido del dueño, 2026-12-14): en "Jugar" de la web, en el celular,
+// no había cómo jugar sin teclado ni mando. Esto dibuja una cruz y los botones A y B (más Pausa y
+// Salir) encima de la pantalla y los entrega como un mando más: el resto de RASTER no nota la
+// diferencia (entra en "¿Quién juega?", juega Estela, TRAZO, ORUGA y los invitados).
+//
+// La cruz es una sola zona: el dedo se puede arrastrar de una dirección a otra sin levantarlo, y
+// en diagonal aprieta dos. Varios dedos a la vez (cruz y A, por ejemplo) funcionan.
+
+import type { PadButton } from './pads.ts';
+
+/** Índice del mando táctil (los mandos de verdad son 0..3). */
+export const TOUCH_PAD = 8;
+
+type Dir = 'up' | 'down' | 'left' | 'right';
+
+/** Qué direcciones aprieta un dedo en la cruz. `dx`, `dy` desde el centro, `r` el radio de la cruz. */
+export function dpadDirections(dx: number, dy: number, r: number): Set<Dir> {
+  const out = new Set<Dir>();
+  const len = Math.hypot(dx, dy);
+  if (len < r * 0.22) return out; // el centro no aprieta nada
+  const a = Math.atan2(-dy, dx); // 0 derecha, π/2 arriba
+  const deg = ((a * 180) / Math.PI + 360) % 360;
+  // Ocho sectores de 45°: los de las diagonales aprietan dos direcciones.
+  if (deg < 67.5 || deg >= 292.5) out.add('right');
+  if (deg >= 22.5 && deg < 157.5) out.add('up');
+  if (deg >= 112.5 && deg < 247.5) out.add('left');
+  if (deg >= 202.5 && deg < 337.5) out.add('down');
+  return out;
+}
+
+/** Lo que dicen A y B en cada juego (los mismos que en el mando). */
+const HINTS: Record<string, [a: string, b: string]> = {
+  trazo: ['saltar', 'atacar'],
+  oruga: ['disparar', 'poder'],
+};
+
+/** ¿Se muestra el mando táctil? En la web, en un aparato táctil (o con ?tactil=1 para probar). */
+export function wantsTouchPad(): boolean {
+  if (new URLSearchParams(location.search).has('tactil')) return true;
+  const web = !!(window as unknown as { __RASTER_WEB__?: boolean }).__RASTER_WEB__;
+  return web && matchMedia('(pointer: coarse)').matches;
+}
+
+/** El dedo sigue siendo de este botón aunque se salga (si el sistema lo deja). */
+function capture(el: HTMLElement, pointerId: number): void {
+  try {
+    el.setPointerCapture(pointerId);
+  } catch {
+    /* toque sintético o ya soltado: sin captura, igual funciona */
+  }
+}
+
+export class TouchPad {
+  readonly el: HTMLElement;
+  private readonly dpad: HTMLElement;
+  private readonly held = new Set<PadButton>();
+  /** Qué dedo está en la cruz (uno solo a la vez). */
+  private dpadPointer: number | null = null;
+  private readonly hintA: HTMLElement;
+  private readonly hintB: HTMLElement;
+
+  constructor(private readonly onButton: (button: PadButton, pressed: boolean) => void) {
+    const el = (this.el = document.createElement('div'));
+    el.className = 'touch-pad';
+    el.dataset.testid = 'touch-pad';
+    el.hidden = true;
+    el.innerHTML = `
+      <p class="touch-rotate" data-testid="touch-rotate">Gira el celular: el juego se ve completo en horizontal</p>
+      <div class="touch-top">
+        <button type="button" class="touch-small" data-btn="select" aria-label="Salir al catálogo">Salir</button>
+        <button type="button" class="touch-small" data-btn="start" aria-label="Pausa">Pausa</button>
+      </div>
+      <div class="touch-dpad" data-testid="touch-dpad" aria-label="Cruz">
+        <span class="touch-arm arm-up" data-dir="up"></span>
+        <span class="touch-arm arm-down" data-dir="down"></span>
+        <span class="touch-arm arm-left" data-dir="left"></span>
+        <span class="touch-arm arm-right" data-dir="right"></span>
+      </div>
+      <div class="touch-face">
+        <button type="button" class="touch-btn is-b" data-btn="b" data-testid="touch-b" aria-label="Botón B">B<small></small></button>
+        <button type="button" class="touch-btn is-a" data-btn="a" data-testid="touch-a" aria-label="Botón A">A<small></small></button>
+      </div>`;
+    this.dpad = el.querySelector('.touch-dpad')!;
+    this.hintA = el.querySelector('.is-a small')!;
+    this.hintB = el.querySelector('.is-b small')!;
+
+    // Botones: apretar y soltar (también si el dedo se sale o el sistema cancela el toque).
+    for (const btn of el.querySelectorAll<HTMLElement>('[data-btn]')) {
+      const name = btn.dataset.btn as PadButton;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        capture(btn, e.pointerId);
+        btn.classList.add('is-down');
+        this.set(name, true);
+      });
+      const up = () => {
+        btn.classList.remove('is-down');
+        this.set(name, false);
+      };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+    }
+
+    // Cruz.
+    this.dpad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (this.dpadPointer !== null) return;
+      this.dpadPointer = e.pointerId;
+      capture(this.dpad, e.pointerId);
+      this.aimDpad(e);
+    });
+    this.dpad.addEventListener('pointermove', (e) => {
+      if (e.pointerId === this.dpadPointer) this.aimDpad(e);
+    });
+    const release = (e: PointerEvent) => {
+      if (e.pointerId !== this.dpadPointer) return;
+      this.dpadPointer = null;
+      this.applyDirs(new Set());
+    };
+    this.dpad.addEventListener('pointerup', release);
+    this.dpad.addEventListener('pointercancel', release);
+    this.dpad.addEventListener('lostpointercapture', release);
+
+    // Sin menú de "mantener apretado" ni selección de texto encima de los botones.
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.body.append(el);
+  }
+
+  /** Mostrar u ocultar; al ocultar se suelta todo (si no, un dedo quedaría "apretado"). */
+  show(on: boolean): void {
+    if (this.el.hidden === !on) return;
+    this.el.hidden = !on;
+    if (!on) this.releaseAll();
+  }
+
+  /** El juego en pantalla, para los textos de A y B. */
+  setGame(game: string): void {
+    const [a, b] = HINTS[game] ?? ['', ''];
+    this.hintA.textContent = a;
+    this.hintB.textContent = b;
+    this.el.dataset.game = game;
+  }
+
+  /** ¿El toque fue sobre el mando? (ORUGA apunta con los toques que caen fuera.) */
+  contains(target: EventTarget | null): boolean {
+    return target instanceof Node && this.el.contains(target);
+  }
+
+  private aimDpad(e: PointerEvent): void {
+    const r = this.dpad.getBoundingClientRect();
+    const dirs = dpadDirections(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2), r.width / 2);
+    this.applyDirs(dirs);
+  }
+
+  private applyDirs(dirs: Set<Dir>): void {
+    for (const d of ['up', 'down', 'left', 'right'] as const) {
+      this.set(d, dirs.has(d));
+      this.dpad.querySelector(`[data-dir="${d}"]`)?.classList.toggle('is-down', dirs.has(d));
+    }
+  }
+
+  private set(button: PadButton, pressed: boolean): void {
+    if (pressed === this.held.has(button)) return;
+    if (pressed) {
+      this.held.add(button);
+      navigator.vibrate?.(8); // un toque corto, como un botón de verdad (donde se pueda)
+    } else this.held.delete(button);
+    this.onButton(button, pressed);
+  }
+
+  private releaseAll(): void {
+    for (const b of [...this.held]) this.set(b, false);
+    this.dpadPointer = null;
+    for (const n of this.el.querySelectorAll('.is-down')) n.classList.remove('is-down');
+  }
+}

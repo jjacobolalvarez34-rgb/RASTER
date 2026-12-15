@@ -33,6 +33,7 @@ import type {
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
+import { TOUCH_PAD, TouchPad, wantsTouchPad } from '../input/touch-pad.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
 import { ModeCards } from './mode-cards.ts';
 import { StoreView } from './store.ts';
@@ -147,6 +148,11 @@ const KEY_ACTIONS: Record<string, [slot: 0 | 1, action: Action]> = {
   Space: [1, 'a'],
 };
 
+/** Cómo se llama un mando en "¿Quién juega?" ("Xbox 1", o "En pantalla" el táctil). */
+function padName(info: PadInfo): string {
+  return info.index === TOUCH_PAD ? 'En pantalla' : `${info.kind} ${info.index + 1}`;
+}
+
 /** Un jugador local (teclado o mando) conectado al servidor como si fuera un celular. */
 class LocalPlayer {
   private sock: Sock | null = null;
@@ -231,6 +237,9 @@ export class Modes {
   private keyboard: [LocalPlayer, LocalPlayer];
   private pads = new Map<number, LocalPlayer>();
   private padInfo: PadInfo[] = [];
+  private realPads: PadInfo[] = [];
+  /** El mando dibujado en la pantalla táctil (la web en el celular). */
+  private readonly touch: TouchPad | null = wantsTouchPad() ? new TouchPad((b, p) => this.onPad(TOUCH_PAD, b, p)) : null;
   private escTimer = 0;
   private barEscAt = 0;
   private toastTimer = 0;
@@ -286,7 +295,8 @@ export class Modes {
         if (this.roomMode === 'oruga' && !this.pause.isOpen) this.pads.get(pad)?.aim(angle);
       },
       onChange: (pads) => {
-        this.padInfo = pads;
+        this.realPads = pads;
+        this.padInfo = this.withTouch(pads);
         this.syncPadPlayers();
         this.renderPlayers();
         this.renderLineup();
@@ -307,6 +317,19 @@ export class Modes {
 
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
+    if (this.touch) {
+      this.padInfo = this.withTouch(this.realPads);
+      // ORUGA en el celular: el dedo apunta el cañón tocando o arrastrando sobre el campo.
+      const aim = (e: PointerEvent) => {
+        if (e.pointerType === 'mouse' || this.touch!.contains(e.target)) return;
+        if (this.roomMode !== 'oruga' || this.pause.isOpen || this.mode !== 'consola') return;
+        const p = this.pads.get(TOUCH_PAD);
+        const angle = p?.playerId ? this.opts.orugaAim?.(e.clientX, e.clientY, p.playerId) : null;
+        if (p && angle != null) p.aim(angle);
+      };
+      window.addEventListener('pointerdown', aim);
+      window.addEventListener('pointermove', aim);
+    }
 
     // ORUGA en el computador: el mouse apunta el cañón del que juega con el teclado, el clic
     // izquierdo dispara (mantener y soltar) y el derecho es B (poder o cambiar de arma).
@@ -501,6 +524,8 @@ export class Modes {
     body.classList.toggle('mode-fiesta', this.mode === 'fiesta');
     body.classList.toggle('console-playing', this.mode === 'consola' && this.roomMode !== 'lobby');
     this.home.hidden = this.mode !== 'inicio';
+    this.touch?.setGame(this.roomMode);
+    this.touch?.show(this.mode === 'consola');
     this.consoleEl.hidden = !(this.mode === 'consola' && this.roomMode === 'lobby');
   }
 
@@ -673,7 +698,7 @@ export class Modes {
       const index = Number(id.slice(4));
       const info = this.padInfo.find((p) => p.index === index);
       if (!info) return;
-      if (!this.pads.has(index)) this.pads.set(index, new LocalPlayer(`${info.kind} ${index + 1}`, this.opts.serverUrl));
+      if (!this.pads.has(index)) this.pads.set(index, new LocalPlayer(padName(info), this.opts.serverUrl));
     }
     this.localFor(id)?.join(this.roomCode);
     this.renderLineup();
@@ -702,7 +727,7 @@ export class Modes {
       const id = `pad:${info.index}`;
       const local = this.pads.get(info.index);
       const inGame = !!local?.joined;
-      out.push({ id, kind: 'pad', name: `${info.kind} ${info.index + 1}`, in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: inGame ? 'B: salir' : 'A: entrar', ...this.tankFor(id, inGame) });
+      out.push({ id, kind: 'pad', name: padName(info), in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: inGame ? 'B: salir' : 'A: entrar', ...this.tankFor(id, inGame) });
     }
     const keys = [
       { name: 'Flechas', join: 'Enter: entrar', leave: 'Retroceso: salir' },
@@ -1100,6 +1125,11 @@ export class Modes {
     for (const k of this.keyboard) k.leave();
     for (const p of this.pads.values()) p.leave();
     this.pads.clear();
+  }
+
+  /** Los mandos de verdad más el táctil (si esta pantalla lo usa). */
+  private withTouch(pads: PadInfo[]): PadInfo[] {
+    return this.touch ? [...pads, { index: TOUCH_PAD, kind: 'Táctil' }] : pads;
   }
 
   private syncPadPlayers(): void {
