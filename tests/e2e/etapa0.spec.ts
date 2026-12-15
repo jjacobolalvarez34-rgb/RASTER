@@ -1462,7 +1462,7 @@ test('comunidad (D-063): explorar, traer, publicar, revisar y archivos .raster',
     await page.getByRole('button', { name: 'Traer a mi RASTER' }).click();
     await expect(page.getByTestId('community-note')).toContainText('ya está en el Estudio');
     // Publicar: el arte traído aparece, con vista previa de muro LED, y se publica en revisión.
-    await page.getByTestId('community-tab-publicar').click();
+    await page.getByTestId('community-publish').click();
     const arts = page.getByTestId('community-arts');
     await arts.getByRole('button', { name: new RegExp(NAME) }).click();
     await expect(page.getByTestId('community-preview').locator('img')).toBeVisible({ timeout: 15_000 });

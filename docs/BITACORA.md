@@ -4302,3 +4302,20 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 - "Sync fork";
 - abrir la web con el celular en datos y ver que no se asome nada sin estilo.
 **Qué sigue:** reordenar la Comunidad de la app (pedido de las 23:40).
+
+
+## 2026-12-14 — Noche, paso 16: Comunidad de la app más clara
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** pedido de las 23:40 ("está desorganizado, no se entiende"). Lo que confundía: "Publicar" era una pestaña al lado de "Archivo .raster", que también tenía botones de "Elegir archivo" y "Guardar", y parecía que subía a la comunidad sin hacerlo. Ahora:
+- un solo botón **+ Publicar** arriba, al lado de Esc (lo único que sube algo a la comunidad);
+- pestañas Explorar, **Lo que publiqué** y **Sin internet**;
+- cada pantalla empieza con una línea que dice para qué es: "Publicar en la comunidad…", y en Sin internet "Pasar a otro RASTER por archivo… Nada de esto se publica";
+- si no publicaste nada, "Lo que publiqué" trae el botón para publicar.
+**Qué se probó y cómo salió:**
+- las e2e "comunidad (D-063)" y "todo el recorrido solo con mando" en verde;
+- `pnpm lint` en verde;
+- capturas de Explorar y Sin internet.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** abrir Comunidad y decir si ahora se entiende. Los posts (`docs/diseno/COMUNIDAD-POSTS.md`) se suman cuando apruebe el diseño.
+**Qué sigue:** pantallas en todos los tamaños y entrar sin QR.

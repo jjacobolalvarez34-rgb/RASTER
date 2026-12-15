@@ -3718,6 +3718,25 @@ p.ce-field {
   font: 15px/1.5 var(--raster-font-mono);
   color: var(--raster-gray);
 }
+.cm-head-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+.cm-publish-btn.is-on {
+  outline: 2px solid var(--raster-white);
+  outline-offset: 2px;
+}
+.cm-section-lead {
+  max-width: 70ch;
+  margin: 0 0 18px;
+  font: 15px/1.5 var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.cm-section-lead b {
+  color: var(--raster-white);
+}
 .cm-x {
   flex: none;
   border: 1px solid var(--raster-line);

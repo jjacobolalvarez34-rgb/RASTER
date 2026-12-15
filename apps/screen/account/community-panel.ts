@@ -153,7 +153,10 @@ export class CommunityPanel {
           <h2>Hecho por la gente que proyecta</h2>
           <p class="cm-lead">Logos, carteles y animaciones de bares, artistas y VJs. Tráelos a tu pared o comparte los tuyos.</p>
         </div>
-        <button type="button" class="cm-x" data-act="close" aria-label="Cerrar">Esc</button>
+        <div class="cm-head-acts">
+          <button type="button" class="cm-btn cm-btn-main cm-publish-btn" data-act="publish" data-testid="community-publish">+ Publicar</button>
+          <button type="button" class="cm-x" data-act="close" aria-label="Cerrar">Esc</button>
+        </div>
       </header>
       <nav class="cm-tabs" role="tablist" aria-label="Partes de la comunidad"></nav>
       <div class="cm-body" data-testid="community-body"></div>
@@ -167,6 +170,7 @@ export class CommunityPanel {
     if (!this.el.querySelector('.cm-box')) {
       this.el.innerHTML = this.frameHtml();
       this.el.querySelector<HTMLElement>('[data-act="close"]')!.addEventListener('click', () => this.close());
+      this.el.querySelector<HTMLElement>('[data-act="publish"]')!.addEventListener('click', () => this.show('publicar'));
     }
     this.note('');
     this.renderTabs();
@@ -176,13 +180,15 @@ export class CommunityPanel {
   private renderTabs(): void {
     const nav = this.el.querySelector<HTMLElement>('.cm-tabs');
     if (!nav) return;
+    // Publicar no es una pestaña: es el botón de arriba (lo único que sube algo a la comunidad).
+    // "Sin internet" es aparte: pasar por archivo a otro RASTER, sin publicar nada.
     const tabs: [Tab, string][] = [
       ['explorar', 'Explorar'],
-      ['publicar', 'Publicar'],
-      ['mio', 'Lo mío'],
+      ['mio', 'Lo que publiqué'],
       ...(this.moderator ? ([['revisar', 'Por revisar']] as [Tab, string][]) : []),
-      ['archivo', `Archivo ${PACK_EXT}`],
+      ['archivo', 'Sin internet'],
     ];
+    this.el.querySelector('.cm-publish-btn')?.classList.toggle('is-on', this.tab === 'publicar');
     nav.innerHTML = tabs
       .map(([id, name]) => `<button type="button" role="tab" class="cm-tab${id === this.tab ? ' is-on' : ''}" aria-selected="${id === this.tab}" data-tab="${id}" data-testid="community-tab-${id}">${name}</button>`)
       .join('');
@@ -379,7 +385,8 @@ export class CommunityPanel {
     const asset = art.asset ? (st.assets.find((x) => x.id === art.asset) ?? null) : null;
     const author = localStorage.getItem(AUTHOR_KEY) ?? '';
     const licenses = Object.entries(LICENSE_NAME) as [CommunityLicense, string][];
-    this.body().innerHTML = `<div class="cm-publish">
+    this.body().innerHTML = `<p class="cm-section-lead"><b>Publicar en la comunidad.</b> Elige un arte de tu Estudio, ponle nombre y envíalo. Un moderador lo revisa antes de que salga.</p>
+      <div class="cm-publish">
       <div class="cm-pick">
         <p class="cm-label">1 · Elige un arte de tu Estudio</p>
         <ul class="cm-picklist" data-testid="community-arts">${st.arts
@@ -465,7 +472,8 @@ export class CommunityPanel {
     }
     if (this.tab !== 'mio') return;
     if (!mine.length) {
-      this.body().innerHTML = `<div class="cm-empty"><b>Todavía no publicaste nada.</b><p>En Publicar eliges un arte de tu Estudio y lo compartes.</p></div>`;
+      this.body().innerHTML = `<div class="cm-empty"><b>Todavía no publicaste nada.</b><p>Elige un arte de tu Estudio y compártelo con la comunidad.</p><div class="cm-actions"><button type="button" class="cm-btn cm-btn-main" data-act="publish-now">+ Publicar</button></div></div>`;
+      this.body().querySelector<HTMLElement>('[data-act="publish-now"]')!.addEventListener('click', () => this.show('publicar'));
       return;
     }
     this.body().innerHTML = `<ul class="cm-rows" data-testid="community-mine">${mine
@@ -553,7 +561,8 @@ export class CommunityPanel {
   private renderFile(): void {
     const st = this.bridge.studio();
     const base = this.bridge.serverBase;
-    this.body().innerHTML = `<div class="cm-file">
+    this.body().innerHTML = `<p class="cm-section-lead"><b>Pasar a otro RASTER por archivo.</b> Por USB o por mensaje, sin internet. Nada de esto se publica en la comunidad.</p>
+      <div class="cm-file">
       <section class="cm-panel">
         <h3>Abrir un archivo ${PACK_EXT}</h3>
         <p>Un arte llega al Estudio de este equipo; un lugar reemplaza su calibración (se pide confirmar).</p>
