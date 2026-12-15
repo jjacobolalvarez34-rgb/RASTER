@@ -858,3 +858,19 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - Dentro de la app (Inicio > Comunidad) todavía no se ven los posts.
 - No hay panel de moderación: se aprueba cambiando `status` en el editor de tablas de Supabase.
 - Las fotos de una pared rechazada quedan en el depósito hasta que alguien las borre.
+
+## D-091 — La tarjeta del jugador viaja aparte de la foto de la sala
+**Fecha:** 2026-12-15
+**Decisión:** primera parte del Perfil (Etapa 10, D-067):
+- **Catálogo:** `packages/shared/profile.ts`, con `validateCard()`, `cardOptions()` y `choosePiece()`. El avatar es de 12×12 con 5 tintas: vacío, el color de la mesa, blanco, gris y sombra. Así siempre dice de quién es y no trae colores fuera de la marca. Hay 6 avatares de muestra, 5 marcos, 3 letras, 3 fondos, 3 entradas y 7 insignias, cada una con "cómo se consigue".
+- **Viaje:** el celular manda `player:card` al entrar y al cambiar. El servidor la valida (`setPlayerCard`): ignora envíos a menos de 250 ms y no avisa si no cambió. Le manda a la pantalla `room:cards` con todas las tarjetas. **No va en `RoomSnapshot`**: la foto sale en cada tick y la tarjeta pesa unos 200 bytes por jugador.
+- **En la pared:**
+  - avatar con marco al lado de cada punto de la sala; el punto sigue con su forma, por los daltónicos;
+  - avatar en "¿Quién juega?";
+  - anuncio grande abajo a la izquierda al entrar, 3,6 s, con su entrada. Va una vez por jugador y en cola. No sale en partida, ni para quienes ya estaban al abrir la pantalla.
+- **Dibujo:** `packages/brand/card.ts`, en canvas 2D y compartido por el celular y la pared. El anuncio se redibuja a 10 por segundo después de la entrada.
+**Por qué:** es lo más visible del Perfil y funciona sin cuenta ni internet. Pasar todo por el catálogo y el servidor cumple "el servidor manda" y la regla de calma.
+**Límites:**
+- Las insignias todavía no se ganan: se ven apagadas con "cómo se consigue".
+- No está en la pantalla de resultados.
+- No se guarda en la cuenta.

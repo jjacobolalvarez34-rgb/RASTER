@@ -85,7 +85,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - PULSO ya está en la tienda (lo hizo el dueño).
   - [hecho 2026-12-15: la de RASTER (D-088) y la de PULSO tipo osu! (D-089): `/pulso/`, `/pulso/nivel/`, `/pulso/publicar/`; PULSO exporta e importa `.pulso`] **Comunidad en la web:** el apartado principal de la comunidad va en la web (la landing): ahí se ve, se busca y se descarga todo. En la app sigue como está. Aclaración del dueño (8:50): la de RASTER es **más sencilla** (ver, buscar y bajar); la que es como osu! es la **comunidad de PULSO** (niveles: canción, artista, dificultad, descargas, página de cada nivel).
   - **Comunidad: publicaciones** (diseño `docs/diseno/COMUNIDAD-POSTS.md`): construirlo.
-  - **Perfil** (diseño en `docs/PERFIL.md`): construirlo.
+  - [avance 2026-12-15, D-091: pasos 1 y 2 hechos y el 3 casi (falta en resultados); faltan insignias (4) y guardarla en la cuenta (5)] **Perfil** (diseño en `docs/PERFIL.md`): construirlo.
   - PULSO multijugador: después.
   - Lo que Claude puede hacer solo: mapping 3D (forma real del modelo, D-087), Estudio, decorados de RISCO (D-041), tráiler y video promocional, ideas para bares (video para redes, liga, panel de datos) y "RASTER hoy". Al final, compilar.
 

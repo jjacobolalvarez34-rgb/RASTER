@@ -27,6 +27,7 @@
       <input id="name" name="name" maxlength="14" spellcheck="false" enterkeyhint="go" placeholder="Mesa 4">
     </label>
     <button type="button" class="btn-secondary" id="random-name">Nombre al azar</button>
+    <button type="button" class="btn-secondary" id="card-open-join" data-testid="card-open-join">Mi tarjeta</button>
     <button type="submit" class="btn-primary arcade" id="play">Jugar</button>
     <p class="message" id="join-message" role="alert"></p>
   </form>
@@ -40,6 +41,7 @@
         <span class="pad-look" id="pad-look"></span>
       </span>
       <span class="pad-state" id="pad-state" data-testid="pad-state" role="status"></span>
+      <button type="button" class="tank-open" id="card-open" data-testid="card-open" hidden>Mi tarjeta</button>
       <button type="button" class="tank-open" id="tank-open" data-testid="tank-open" hidden>Tu tanque</button>
       <span class="pad-ping" id="pad-ping" aria-label="Ping">… ms</span>
     </header>

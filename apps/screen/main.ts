@@ -20,6 +20,7 @@ import {
   type NightRow,
   type TournamentView,
   type RoomMode,
+  type PlayerCard,
   type RoomSnapshot,
   type ScreenHelloResponse,
   type StudioState,
@@ -28,7 +29,8 @@ import {
   controllerBase,
   controllerTyped,
 } from '@raster/shared';
-import { LobbyScene } from './scenes/lobby.ts';
+import { cssColor, LobbyScene } from './scenes/lobby.ts';
+import { CardAnnouncer, setCards } from './card/cards.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
 import { OrugaScene } from './scenes/oruga.ts';
@@ -112,6 +114,8 @@ const debug = {
   estelaEvents: [] as string[],
   /** Objetos reales que la pantalla mandó como obstáculos de Estela (en unidades del campo). */
   obstacles: [] as EstelaObstacle[],
+  /** Tarjetas de los jugadores que llegaron del servidor (D-067). */
+  cards: {} as Record<string, PlayerCard>,
 };
 (window as unknown as { __raster: typeof debug }).__raster = debug;
 
@@ -134,6 +138,16 @@ function fieldSize(): { w: number; h: number } {
 
 // ─── Arranque ───────────────────────────────────────────────────────────────
 const scene = new LobbyScene();
+// Al entrar a la sala, cada jugador se anuncia con su tarjeta grande (D-067).
+const announcer = new CardAnnouncer(document.body);
+let lastSnap: RoomSnapshot | null = null;
+let cardsPrimed = false;
+function announceCards(snap: RoomSnapshot): void {
+  announcer.setEnabled(snap.mode === 'lobby');
+  announcer.forget(new Set(snap.players.map((p) => p.id)));
+  if (snap.mode !== 'lobby') return;
+  for (const p of snap.players) if (p.connected) announcer.announce(p.id, p.name, cssColor(p.look.color));
+}
 let estela: EstelaScene | null = null;
 /** TRAZO dibuja fuera del escenario: un lienzo por superficie (D-021). */
 const trazo = new TrazoScene();
@@ -741,6 +755,8 @@ function connect(): void {
   });
 
   socket.on('room:snapshot', (snap) => {
+    lastSnap = snap;
+    announceCards(snap);
     trackVelocity(snap);
     debug.snapshot = snap;
     scene.update(snap);
@@ -756,6 +772,18 @@ function connect(): void {
       hint.hidden = connected < 2;
       setWaiting(connected === 0);
     }
+  });
+
+  // Tarjetas de los jugadores (D-067): llegan validadas y solo cuando cambian.
+  socket.on('room:cards', (cards) => {
+    if (!cardsPrimed) {
+      cardsPrimed = true;
+      announcer.prime(Object.keys(cards));
+    }
+    debug.cards = cards;
+    setCards(cards);
+    scene.setCards(cards);
+    if (lastSnap) announceCards(lastSnap);
   });
 
   socket.on('night:table', (rows) => renderNight(rows));

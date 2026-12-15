@@ -4,6 +4,7 @@
 // Regla D-002: los celulares solo mandan intenciones; el servidor decide.
 
 import type { Look } from './looks.ts';
+import type { PlayerCard } from './profile.ts';
 import type { ObjectClass, Orientation, SpaceScale } from './spacemap.ts';
 import type { StudioArt, StudioState } from './studio.ts';
 import type { VisualRequest, VisualState } from './visual.ts';
@@ -225,6 +226,8 @@ export interface ClientToServerEvents {
   'player:aim': (angle: number) => void;
   /** ORUGA: cómo se ve su tanque (solo se ve, no cambia el juego). Se puede mandar en la sala o jugando. */
   'player:tank': (style: TankStyle) => void;
+  /** Su tarjeta (D-067): avatar, marco, letra, fondo, entrada. El servidor la valida contra el catálogo. */
+  'player:card': (card: PlayerCard) => void;
   /** Medición de ping: el servidor responde de inmediato. */
   ping: (ack: () => void) => void;
 }
@@ -236,6 +239,8 @@ export interface ServerToClientEvents {
   'guests:update': (guests: GuestGame[]) => void;
   /** Estado de la sala, a la pantalla. */
   'room:snapshot': (snapshot: RoomSnapshot) => void;
+  /** Las tarjetas de los jugadores de la sala, ya validadas. Solo cuando cambia una (nunca en cada tick). */
+  'room:cards': (cards: Record<string, PlayerCard>) => void;
   /** Otra pestaña tomó este jugador; este control debe dejar de mandar. */
   'player:replaced': () => void;
   /** La sala ya no existe (el control debe volver a la entrada). */

@@ -20,6 +20,7 @@ import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 import { moveTrack, startTrack, swipeMin, type Track } from './gestures.ts';
 import { savedTank, TankPanel } from './tank-panel.ts';
+import { CardPanel, savedCard } from './card-panel.ts';
 import { armOnFirstTouch, browserAwakeEnv, KeepAwake } from './keep-awake.ts';
 import awakeMp4 from './assets/awake.mp4';
 import awakeWebm from './assets/awake.webm';
@@ -191,15 +192,26 @@ function onJoin(res: JoinResponse): void {
   showPad(res.name, res.look);
   // ORUGA: cómo se ve su tanque (lo que eligió la última vez en este celular).
   socket.emit('player:tank', savedTank());
+  // Su tarjeta (D-067): la pared la muestra al entrar.
+  socket.emit('player:card', savedCard());
 }
 
 // "Tu tanque" (ORUGA): se abre desde arriba del control mientras espera en la sala.
 const tankPanel = new TankPanel(document.body, (style) => socket.emit('player:tank', style));
-$('tank-open').addEventListener('click', () => {
+/** El color de su mesa, ya resuelto (antes de entrar, blanco). */
+function teamColor(): string {
   const team = getComputedStyle(document.documentElement).getPropertyValue('--team').trim();
   const resolved = team.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(team.slice(4, -1)).trim() : team;
-  tankPanel.open(resolved || '#F2F2F2');
+  return resolved || '#F2F2F2';
+}
+$('tank-open').addEventListener('click', () => tankPanel.open(teamColor()));
+
+// "Mi tarjeta" (D-067): se arma antes de entrar o en la sala. Fuera de una sala solo se guarda.
+const cardPanel = new CardPanel(document.body, (card) => {
+  if (joined) socket.emit('player:card', card);
 });
+$('card-open').addEventListener('click', () => cardPanel.open(teamColor(), $('pad-name').textContent ?? ''));
+$('card-open-join').addEventListener('click', () => cardPanel.open('#F2F2F2', ($('name') as HTMLInputElement).value.trim()));
 
 /**
  * Control horizontal (DISENO.md): pantalla completa + giro a horizontal.
@@ -301,7 +313,11 @@ socket.on('player:status', (raw) => {
     ? menu ? 'En pausa: elige con las flechas y A' : 'En pausa'
     : (status.note ?? (menu ? 'Elige en la pantalla con las flechas y A' : STATE_TEXT[status.state]));
   $('tank-open').hidden = status.state !== 'lobby';
-  if (status.state !== 'lobby') tankPanel.close();
+  $('card-open').hidden = status.state !== 'lobby';
+  if (status.state !== 'lobby') {
+    tankPanel.close();
+    cardPanel.close();
+  }
   if (status.state !== 'alive' && status.state !== 'lobby' && !ghost) releaseAll();
 });
 

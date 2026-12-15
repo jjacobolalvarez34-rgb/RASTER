@@ -1,11 +1,13 @@
 // Escena de la Etapa 0: el campo con un punto por jugador.
 // La pantalla solo dibuja (D-002): todo lo que sabe viene en RoomSnapshot.
 
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { drawCardBadge } from '@raster/brand';
 import {
   DOT_RADIUS,
   TEAM_COLOR_VAR,
   WORLD,
+  type PlayerCard,
   type PlayerView,
   type RoomSnapshot,
   type Shape,
@@ -43,7 +45,13 @@ interface DotSprite {
   shape: Graphics;
   label: Text;
   key: string;
+  /** Su avatar con marco (D-067), al lado del punto. */
+  avatar: Sprite | null;
+  avatarKey: string;
 }
+
+/** Lado del avatar en unidades del mundo. */
+const AVATAR_W = DOT_RADIUS * 2.6;
 
 export class LobbyScene {
   readonly app = new Application();
@@ -54,6 +62,7 @@ export class LobbyScene {
     this.world.visible = visible;
   }
   private dots = new Map<string, DotSprite>();
+  private cards: Record<string, PlayerCard> = {};
   private last: RoomSnapshot | null = null;
   private receivedAt = 0;
 
@@ -80,6 +89,12 @@ export class LobbyScene {
     for (const dot of this.dots.values()) dot.label.scale.set(1 / s);
   }
 
+  /** Las tarjetas validadas de la sala (llegan aparte de la foto, solo al cambiar). */
+  setCards(cards: Record<string, PlayerCard>): void {
+    this.cards = cards;
+    if (this.last) for (const p of this.last.players) this.upsert(p);
+  }
+
   update(snapshot: RoomSnapshot): void {
     this.last = snapshot;
     this.receivedAt = performance.now();
@@ -90,6 +105,7 @@ export class LobbyScene {
     }
     for (const [id, dot] of this.dots) {
       if (!seen.has(id)) {
+        dot.avatar?.texture.destroy(true);
         dot.root.destroy({ children: true });
         this.dots.delete(id);
       }
@@ -110,7 +126,7 @@ export class LobbyScene {
       label.scale.set(1 / this.world.scale.x);
       root.addChild(shape, label);
       this.world.addChild(root);
-      dot = { root, shape, label, key: '' };
+      dot = { root, shape, label, key: '', avatar: null, avatarKey: '' };
       this.dots.set(p.id, dot);
     }
     if (dot.key !== key) {
@@ -119,6 +135,25 @@ export class LobbyScene {
       dot.label.text = p.name;
       dot.label.style.fill = color;
       dot.key = key;
+    }
+    const card = this.cards[p.id];
+    const avatarKey = card ? `${p.look.color}|${card.avatar}|${card.frame}` : '';
+    if (dot.avatarKey !== avatarKey) {
+      dot.avatar?.texture.destroy(true);
+      dot.avatar?.destroy();
+      dot.avatar = null;
+      if (card) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 96;
+        drawCardBadge(c, card, cssColor(p.look.color));
+        const tex = Texture.from(c);
+        tex.source.scaleMode = 'nearest';
+        dot.avatar = new Sprite(tex);
+        dot.avatar.anchor.set(0.5);
+        dot.avatar.width = dot.avatar.height = AVATAR_W;
+        dot.root.addChild(dot.avatar);
+      }
+      dot.avatarKey = avatarKey;
     }
     dot.root.alpha = p.connected ? 1 : 0.3;
   }
@@ -134,6 +169,8 @@ export class LobbyScene {
       const y = clamp(p.y + p.vy * dt, DOT_RADIUS, WORLD.height - DOT_RADIUS);
       dot.root.position.set(x, y);
       placeLabel(dot.label, x, y);
+      // El avatar a la izquierda del punto; pegado al borde izquierdo, a la derecha.
+      if (dot.avatar) dot.avatar.x = x - DOT_RADIUS * 1.4 - AVATAR_W / 2 < 0 ? DOT_RADIUS * 1.4 + AVATAR_W / 2 : -(DOT_RADIUS * 1.4 + AVATAR_W / 2);
     }
   }
 }

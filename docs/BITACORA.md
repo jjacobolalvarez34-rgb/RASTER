@@ -5012,3 +5012,41 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Probar en la página publicada: preguntar, comentar y reaccionar con su cuenta. Mostrar una pared (Pro) y aprobarla en Supabase (`community_posts.status` = `publicado`).
 - Si quiere, llenar `community_blocked_words`.
 **Qué sigue:** Perfil (13), decoraciones de RISCO, Estudio, video, ideas para bares, RASTER-HOY y compilar todo. Más adelante: posts dentro de la app y un panel para moderar.
+
+
+## 2026-12-15 — Mañana, paso 55: Perfil, la tarjeta del jugador (Etapa 10, D-091)
+
+**Etapa:** pedidos del dueño (punto 13: el Perfil). Etapa 10, pasos 1 a 3.
+**Qué se hizo:**
+- **Catálogo** `packages/shared/profile.ts` (avatar de 12×12 con 5 tintas, 6 avatares de muestra, marcos, letras, fondos, entradas e insignias con "cómo se consigue"), con 5 pruebas.
+- **Servidor:** `player:card` → `setPlayerCard` (valida, limita a una cada 250 ms y avisa solo si cambió) → `room:cards` a la pantalla. Una prueba en `room.test.ts`.
+- **Celular:** "Mi tarjeta" (`apps/controller/card-panel.ts`):
+  - antes de entrar y en la sala;
+  - vista previa en vivo;
+  - pestañas Avatar (muestras, grilla para pintar con el dedo, 4 tintas, borrar), Estilo e Insignias;
+  - se guarda en el celular y se manda al entrar.
+- **Pared:**
+  - avatar con marco junto a cada punto en la sala (Pixi);
+  - avatar en "¿Quién juega?";
+  - anuncio grande al entrar (`apps/screen/card/cards.ts`).
+- **Dibujo compartido:** `packages/brand/card.ts`.
+- D-091, ROADMAP (Etapa 10: 1 y 2 hechos, 3 casi), PERFIL.md y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 644 en verde. Lint limpio.
+- E2E nueva "Mi tarjeta": arma la tarjeta antes de entrar, la pared la anuncia y la tiene validada; en la sala cambia la letra y pinta una celda, y la pared se entera. Pasa. Las e2e cercanas (operador, Estela, ORUGA, Quién juega, Unirme, VPN): 14 en verde.
+- Capturas con el entorno aislado:
+  - editor acostado y vertical;
+  - anuncio de Ana (gato rojo, marco de escalera);
+  - sala con tres avatares junto a sus puntos.
+**Problemas o cosas raras:**
+- **"4 controles entran…" falló una vez dentro del grupo; sola pasa siempre.** La latencia varía mucho en este PC: p95 entre 32 y 121 ms.
+  - Para saber si era el anuncio, se apagó y se midió igual: p95 de 91 y 32 ms.
+  - Conclusión: es ruido del equipo (72 h prendido), no la tarjeta. La mediana es la misma con y sin anuncio: 4 a 10 ms.
+  - Igual se aligeró el anuncio: fondo de LED como patrón y 10 cuadros por segundo después de la entrada.
+- El editor dejaba ver el formulario de atrás: ahora es negro sólido.
+**Pendiente del usuario:**
+- Probar con 4 celulares reales que cada uno arme su tarjeta en menos de un minuto y se reconozcan en la pared de lejos (prueba de cierre de la Etapa 10).
+- Reiniciar el PC: lleva días prendido y la latencia de las pruebas está ruidosa.
+**Qué sigue:**
+- Perfil: la tarjeta en resultados, insignias que da el servidor (4) y guardarla en la cuenta (5).
+- Después, decoraciones de RISCO, Estudio, video, ideas para bares, RASTER-HOY y compilar todo.

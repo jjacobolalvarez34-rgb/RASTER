@@ -19,6 +19,7 @@
 //     (raster.json "pad"), Start es la pausa del juego.
 
 import { io, type Socket } from 'socket.io-client';
+import { cardOf } from '../card/cards.ts';
 import { ACTIONS, controllerTyped, cycleTank, DEFAULT_TANK, sanitizeTank, TANK_PARTS, type TankStyle } from '@raster/shared';
 import type {
   Action,
@@ -818,7 +819,8 @@ export class Modes {
     const localIds = new Set([...this.keyboard, ...this.pads.values()].map((p) => p.playerId).filter(Boolean));
     for (const p of this.players) {
       if (!p.connected || localIds.has(p.id)) continue;
-      out.push({ id: `phone:${p.id}`, kind: 'phone', name: p.name, in: true, color: TEAM_COLOR_VAR[p.look.color], hint: 'Entró con el QR' });
+      const card = cardOf(p.id);
+      out.push({ id: `phone:${p.id}`, kind: 'phone', name: p.name, in: true, color: TEAM_COLOR_VAR[p.look.color], hint: 'Entró con el QR', ...(card ? { card } : {}) });
     }
     return out;
   }

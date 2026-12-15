@@ -5080,3 +5080,46 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
 .knock-btn.is-yes {
   border-color: var(--raster-blue);
 }
+
+/* ─── Tarjetas de los jugadores (D-067) ─── */
+/* El avatar en "¿Quién juega?", arriba a la derecha de la tarjeta del celular. */
+.lineup-avatar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+/* Al entrar a la sala: la tarjeta grande abajo a la izquierda, unos segundos. */
+.card-announce {
+  position: fixed;
+  left: clamp(16px, 3vw, 48px);
+  bottom: clamp(16px, 4vh, 56px);
+  z-index: 30;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.card-announce[hidden] {
+  display: none;
+}
+
+.card-announce.is-out {
+  opacity: 0;
+}
+
+.card-announce-canvas {
+  display: block;
+  width: min(42vw, 760px);
+  aspect-ratio: 3.2;
+  image-rendering: pixelated;
+  border: 1px solid var(--raster-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-announce {
+    transition: none;
+  }
+}

@@ -246,9 +246,9 @@ Va después de RISCO R3. Es lo que justificaría la caja RASTER ONE (D-039).
 
 Diseño completo en `docs/PERFIL.md`, tomado de la Placa de Prodigia: slugs en el perfil, un catálogo en código, el editor como lógica pura con "cómo se consigue" y la misma tarjeta en varios tamaños. Sin monedas ni tienda de cosméticos por ahora.
 
-1. Catálogo, tipos y `validateCard()` en `packages/shared/profile.ts`, con pruebas.
-2. "Mi tarjeta" en el celular, guardada en el celular (funciona sin cuenta y sin internet).
-3. La tarjeta en la sala de espera, en "¿Quién juega?" y en resultados.
+1. [x] Catálogo, tipos y `validateCard()` en `packages/shared/profile.ts`, con pruebas (2026-12-15, D-091).
+2. [x] "Mi tarjeta" en el celular, guardada en el celular (funciona sin cuenta y sin internet) (2026-12-15).
+3. [~] La tarjeta en la sala de espera (avatar junto al punto y anuncio grande al entrar) y en "¿Quién juega?" (2026-12-15); falta en resultados.
 4. Insignias de los juegos, que da el servidor.
 5. Guardarla en la cuenta (migración con el sí del dueño).
 

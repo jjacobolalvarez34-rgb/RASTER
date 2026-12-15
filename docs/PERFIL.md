@@ -1,6 +1,6 @@
 # Perfil del jugador: la tarjeta de RASTER
 
-Diseño de la Etapa 10 (D-067). Pedido del dueño (2026-12-14): personalizar el perfil "al estilo de Discord", tomando como referencia el motor de personalización de Prodigia.
+Diseño de la Etapa 10 (D-067). **Estado (2026-12-15, D-091):** construidos los pasos 1 y 2 y casi todo el 3 (ver "Orden"). Pedido del dueño (2026-12-14): personalizar el perfil "al estilo de Discord", tomando como referencia el motor de personalización de Prodigia.
 
 ## De dónde sale: la Placa de Prodigia
 

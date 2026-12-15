@@ -21,3 +21,4 @@ export * from './model3d.ts';
 export * from './pack.ts';
 export * from './netplay.ts';
 export * from './tank.ts';
+export * from './profile.ts';

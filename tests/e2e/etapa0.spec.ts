@@ -3249,6 +3249,46 @@ test('con un amigo por VPN: la tarjeta del catálogo muestra cómo entrar y el f
   await ctx.close();
 });
 
+test('Mi tarjeta (D-067): se arma en el celular antes de entrar, la pared la anuncia y la sala la usa', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const ctx = await newCtx(browser, PHONE);
+  const pad = await ctx.newPage();
+  await pad.goto(`${CONTROLLER}/?sala=${code}`);
+  // Antes de entrar: avatar de muestra y marco.
+  await pad.getByTestId('card-open-join').click();
+  const panel = pad.getByTestId('card-panel');
+  await expect(panel).toBeVisible();
+  await panel.getByTestId('card-sample-robot').click();
+  await panel.getByTestId('card-tab-estilo').click();
+  await panel.getByTestId('card-frame-escalera').click();
+  await expect(panel.getByTestId('card-frame-escalera')).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByTestId('card-done').click();
+  await expect(panel).toBeHidden();
+  await joinAs(pad, 'Ana');
+  // La pared la anuncia al entrar y la tiene validada.
+  await expect(screen.getByTestId('card-announce')).toBeVisible({ timeout: 10_000 });
+  type Cards = Record<string, { avatar: string; frame: string; font: string }>;
+  const cards = () => screen.evaluate(() => (window as unknown as { __raster: { cards: Cards } }).__raster.cards);
+  await expect.poll(async () => Object.values(await cards()).map((c) => c.frame), { timeout: 10_000 }).toEqual(['escalera']);
+  const robot = Object.values(await cards())[0]!.avatar;
+  expect(robot).toMatch(/^[0-4]{144}$/);
+  // En la sala: cambiar la letra y pintar una celda. La pared se entera.
+  await pad.getByTestId('card-open').click();
+  await panel.getByTestId('card-tab-estilo').click();
+  await panel.getByTestId('card-font-pixel').click();
+  await panel.getByTestId('card-tab-avatar').click();
+  const grid = panel.getByTestId('card-grid');
+  const box = (await grid.boundingBox())!;
+  await pad.mouse.click(box.x + 3, box.y + 3); // celda (0, 0), vacía en el robot: se pinta
+  await panel.getByTestId('card-done').click();
+  await expect.poll(async () => Object.values(await cards())[0]!.font, { timeout: 10_000 }).toBe('pixel');
+  await expect.poll(async () => Object.values(await cards())[0]!.avatar[0], { timeout: 10_000 }).toBe('1');
+  // El anuncio se va solo y no vuelve por cambiar la tarjeta.
+  await expect(screen.getByTestId('card-announce')).toBeHidden({ timeout: 10_000 });
+  await ctx.close();
+});
+
 test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién juega?") y la pantalla lo dibuja así', async ({ browser }) => {
   test.setTimeout(120_000);
   const { page: screen, code } = await openScreen(browser);

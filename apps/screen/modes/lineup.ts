@@ -1,5 +1,5 @@
-import { TANK_PARTS, type TankStyle } from '@raster/shared';
-import { drawTankPreview } from '@raster/brand';
+import { TANK_PARTS, type PlayerCard, type TankStyle } from '@raster/shared';
+import { drawCardBadge, drawTankPreview } from '@raster/brand';
 import { GAME_LOOKS, letters } from './game-art.ts';
 
 // "¿Quién juega?" (calibración de mandos): antes de Estela o TRAZO, cada mando y cada mitad del
@@ -20,6 +20,8 @@ export interface LineupDevice {
   hint: string;
   /** ORUGA: el tanque que está armando (y la parte que tiene elegida con la cruz). */
   tank?: { style: TankStyle; part: number };
+  /** Celulares: su tarjeta (D-067), para mostrar su avatar. */
+  card?: PlayerCard;
 }
 
 const KIND_NAME: Record<LineupDevice['kind'], string> = { pad: 'Mando', kb: 'Teclado', phone: 'Celular' };
@@ -119,6 +121,15 @@ export class Lineup {
         li.querySelector('.lineup-name')!.textContent = d.name;
         li.querySelector('.lineup-state')!.textContent = d.in ? 'Juega' : 'Afuera';
         li.querySelector('.lineup-hint')!.textContent = d.hint;
+        if (d.card) {
+          const c = document.createElement('canvas');
+          c.className = 'lineup-avatar';
+          c.width = c.height = 96;
+          c.setAttribute('aria-hidden', 'true');
+          li.prepend(c);
+          // El color sale del estilo de la tarjeta, que existe recién al estar en la página.
+          requestAnimationFrame(() => drawCardBadge(c, d.card!, getComputedStyle(li).getPropertyValue('--c').trim() || '#F2F2F2'));
+        }
         if (d.tank) li.append(tankPicker(d.tank, li));
         return li;
       }),

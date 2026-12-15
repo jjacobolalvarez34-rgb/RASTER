@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DOT_RADIUS, DOT_SPEED, MAX_PLAYERS, PLAYER_GRACE_MS, WORLD } from '@raster/shared';
-import { applyInput, connectedCount, createRoom, disconnectPlayer, joinPlayer, snapshot, step } from './room.ts';
+import { DEFAULT_CARD, DOT_RADIUS, DOT_SPEED, MAX_PLAYERS, PLAYER_GRACE_MS, SAMPLE_AVATARS, WORLD } from '@raster/shared';
+import { applyInput, CARD_MIN_MS, connectedCount, createRoom, disconnectPlayer, joinPlayer, roomCards, setPlayerCard, snapshot, step } from './room.ts';
 
 let n = 0;
 const newId = () => `p${++n}`;
@@ -183,5 +183,23 @@ describe('foto para la pantalla', () => {
     expect(s.time).toBe(NOW);
     expect(s.players.map((p) => p.name)).toEqual(['A', 'B']);
     expect(s.players[0]).toMatchObject({ vx: 0, vy: -DOT_SPEED, connected: true });
+  });
+});
+
+describe('tarjeta del jugador (D-067)', () => {
+  it('se valida, se guarda y solo avisa si cambió', () => {
+    const room = createRoom('ABCD');
+    const { playerId } = join(room);
+    expect(roomCards(room)).toEqual({});
+    expect(setPlayerCard(room, playerId, { avatar: SAMPLE_AVATARS[1]!.avatar, frame: 'doble', badges: ['cumbre'] }, NOW)).toBe(true);
+    // Las insignias que no tiene no pasan; lo raro vuelve al valor de base.
+    expect(roomCards(room)[playerId]).toEqual({ ...DEFAULT_CARD, avatar: SAMPLE_AVATARS[1]!.avatar, frame: 'doble', badges: [] });
+    // Lo mismo otra vez: no avisa.
+    expect(setPlayerCard(room, playerId, { avatar: SAMPLE_AVATARS[1]!.avatar, frame: 'doble' }, NOW + CARD_MIN_MS)).toBe(false);
+    // Muy seguido: se ignora.
+    expect(setPlayerCard(room, playerId, { frame: 'escalera' }, NOW + CARD_MIN_MS + 10)).toBe(false);
+    expect(roomCards(room)[playerId]!.frame).toBe('doble');
+    expect(setPlayerCard(room, playerId, { frame: 'escalera' }, NOW + 3 * CARD_MIN_MS)).toBe(true);
+    expect(setPlayerCard(room, 'nadie', {}, NOW)).toBe(false);
   });
 });

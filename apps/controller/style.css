@@ -789,3 +789,209 @@ body.grid-bg {
     grid-column: 1 / -1;
   }
 }
+
+/* ─── Mi tarjeta (D-067): avatar de píxeles, estilo e insignias ─── */
+.card-box {
+  width: min(620px, 100%);
+}
+
+.card-preview {
+  width: 100%;
+  aspect-ratio: 3.2;
+  border: 2px solid var(--raster-line);
+  image-rendering: pixelated;
+}
+
+.card-side {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.card-tab {
+  min-height: 44px;
+  border: 2px solid var(--raster-line);
+  background: var(--raster-black);
+  color: var(--raster-gray);
+  font: 700 15px var(--raster-font-mono);
+}
+
+.card-tab[aria-selected='true'] {
+  border-color: var(--team);
+  color: var(--raster-white);
+}
+
+.card-body {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.card-samples {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+.card-sample {
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 2px solid var(--raster-line);
+  background: var(--raster-black);
+}
+
+.card-sample canvas {
+  display: block;
+  width: 52px;
+  height: 52px;
+  image-rendering: pixelated;
+}
+
+.card-grid {
+  width: min(288px, 70vw, 52vh);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--raster-line);
+  touch-action: none;
+  image-rendering: pixelated;
+}
+
+.card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.card-inks {
+  display: flex;
+  gap: 8px;
+}
+
+.card-ink {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--raster-line);
+  background: var(--ink);
+}
+
+.card-ink[aria-checked='true'] {
+  outline: 3px solid var(--raster-white);
+  outline-offset: 2px;
+}
+
+.card-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid var(--raster-line);
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font: 700 14px var(--raster-font-mono);
+}
+
+.card-chip[aria-pressed='true'] {
+  border-color: var(--team);
+  background: var(--team);
+  color: var(--raster-black);
+}
+
+.card-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.card-section legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font: 13px var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+
+.card-badges {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--raster-font-mono);
+}
+
+.card-badges li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 2px solid var(--raster-line);
+}
+
+.card-badges li.is-owned {
+  border-color: var(--team);
+}
+
+.card-badges li.is-locked b {
+  color: var(--raster-gray);
+}
+
+.card-badges span {
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+.card-badges .card-badges-note {
+  border: 0;
+  padding: 4px 0 0;
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+/* Acostado: título, tarjeta y Listo a la izquierda; las pestañas y opciones a la derecha. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .card-box {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto auto 1fr;
+    width: min(900px, 100%);
+    align-items: start;
+  }
+  .card-box h2,
+  .card-box .tank-note {
+    grid-column: 1;
+  }
+  .card-box .card-preview {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .card-box > .btn-primary {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .card-box .card-side {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+  .card-grid {
+    width: min(220px, 46vh);
+  }
+}
+
+/* Mi tarjeta tapa del todo lo de atrás (el formulario se transparentaba). */
+.card-panel {
+  background: var(--raster-black);
+}
+
+.card-box > .btn-primary {
+  align-self: start;
+}

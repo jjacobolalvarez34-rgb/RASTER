@@ -32,7 +32,7 @@ import {
 } from '@raster/shared';
 import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
-import { applyInput, disconnectPlayer, joinPlayer, removePlayer, snapshot, step, type Room } from './rooms/room.ts';
+import { applyInput, disconnectPlayer, joinPlayer, removePlayer, roomCards, setPlayerCard, snapshot, step, type Room } from './rooms/room.ts';
 import { buildFrame, buzzesFor, crewOf, endGame, gameInput, startEstela, statusFor, stepGame } from './rooms/game.ts';
 import { DEFAULT_CONFIG, parseObstacles, setObstacles, standings } from '@raster/games/estela';
 import { VS as TRAZO_VS } from '@raster/games/trazo';
@@ -536,6 +536,7 @@ io.on('connection', (socket: RasterSocket) => {
       vpnAddresses: getVpnAddresses(),
     });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
+    socket.emit('room:cards', roomCards(room));
     console.log(`Pantalla ${remote ? 'remota (VPN) ' : local ? '' : 'de la red '}conectada a la sala ${room.code}`);
   });
 
@@ -602,6 +603,14 @@ io.on('connection', (socket: RasterSocket) => {
     if (role !== 'player' || !roomCode || !playerId) return;
     const player = registry.get(roomCode)?.players.get(playerId);
     if (player) player.tank = sanitizeTank(style);
+  });
+
+  // La tarjeta del jugador (D-067): se valida contra el catálogo y la pantalla la recibe solo si cambió.
+  socket.on('player:card', (raw) => {
+    const { role, roomCode, playerId } = socket.data;
+    if (role !== 'player' || !roomCode || !playerId) return;
+    const room = registry.get(roomCode);
+    if (room && setPlayerCard(room, playerId, raw, Date.now())) io.to(screenChannel(room.code)).emit('room:cards', roomCards(room));
   });
 
   socket.on('player:input', (msg) => {

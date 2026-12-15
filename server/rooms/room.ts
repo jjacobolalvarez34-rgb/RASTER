@@ -14,6 +14,9 @@ import {
   type EstelaMode,
   type TrazoMode,
   type TankStyle,
+  type PlayerCard,
+  sameCard,
+  validateCard,
   type GuestGame,
   type JoinResponse,
   type Look,
@@ -40,6 +43,10 @@ export interface Player {
   disconnectedAt: number | null;
   /** ORUGA: cómo se ve su tanque (lo elige el jugador; solo se ve). */
   tank?: TankStyle;
+  /** Su tarjeta (D-067), ya validada. */
+  card?: PlayerCard;
+  /** Cuándo mandó la última (para no dejar que un celular inunde la pantalla). */
+  cardAt?: number;
 }
 
 export interface Room {
@@ -247,4 +254,30 @@ function clamp(v: number, min: number, max: number): number {
 
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+/** Cada cuánto puede mandar su tarjeta un celular (más seguido se ignora). */
+export const CARD_MIN_MS = 250;
+
+/**
+ * Guarda la tarjeta de un jugador, validada contra el catálogo (D-067). Devuelve true si cambió algo
+ * (y entonces hay que avisar a la pantalla). Las insignias que el jugador tiene, por ahora ninguna:
+ * las dará el servidor al terminar partidas (paso 4 de docs/PERFIL.md).
+ */
+export function setPlayerCard(room: Room, playerId: string, raw: unknown, now: number, owned: readonly string[] = []): boolean {
+  const player = room.players.get(playerId);
+  if (!player) return false;
+  if (player.cardAt !== undefined && now - player.cardAt < CARD_MIN_MS) return false;
+  player.cardAt = now;
+  const card = validateCard(raw, owned);
+  if (player.card && sameCard(player.card, card)) return false;
+  player.card = card;
+  return true;
+}
+
+/** Las tarjetas de la sala, para la pantalla. */
+export function roomCards(room: Room): Record<string, PlayerCard> {
+  const out: Record<string, PlayerCard> = {};
+  for (const [id, p] of room.players) if (p.card) out[id] = p.card;
+  return out;
 }
