@@ -2,6 +2,11 @@
    Colores y fuentes salen solo de la marca (docs/marca/tokens.css), con las fuentes locales. */
 @import '../../docs/marca/tokens.css';
 
+/* Llegó la hoja de estilos: se devuelve lo que index.html escondía mientras cargaba. */
+html.js-motion body > *:not(.wall) {
+  opacity: 1;
+}
+
 :root {
   color-scheme: dark;
   --pad: max(5vw, 18px);
@@ -897,6 +902,17 @@ h3 .soon {
 
 .community-cta {
   margin-top: 24px;
+}
+
+/* La comunidad en la portada: lo último, en una fila que no compite con el resto. */
+.community-lead {
+  max-width: 60ch;
+  margin: 0 0 24px;
+  color: #c9c9c9;
+}
+
+.community-home {
+  margin-bottom: 0;
 }
 
 /* ─── Celular (pedido del dueño, 2026-12-14): menú en tablero y páginas de adentro más anchas ─── */

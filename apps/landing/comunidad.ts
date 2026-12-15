@@ -27,6 +27,8 @@ export const LICENSE_LABEL: Record<PublicItem['license'], string> = { 'cc-by': '
 
 const COLUMNS = 'id,title,author,description,media,license,preview_path,downloads';
 const LIMIT = 48;
+/** En la portada, solo lo último. */
+export const HOME_LIMIT = 6;
 
 /** Filas de la base a lo que se muestra; descarta lo que no tenga forma. */
 export function parseItems(v: unknown): PublicItem[] {
@@ -52,9 +54,9 @@ export function parseItems(v: unknown): PublicItem[] {
 }
 
 /** Lee lo publicado y firma sus vistas previas (el depósito es privado: firmas de una hora). */
-export async function loadCommunity(url: string, key: string, http: typeof fetch = fetch): Promise<{ items: PublicItem[]; previews: Map<string, string> }> {
+export async function loadCommunity(url: string, key: string, http: typeof fetch = fetch, limit = LIMIT): Promise<{ items: PublicItem[]; previews: Map<string, string> }> {
   const base = url.replace(/\/+$/, '');
-  const res = await http(`${base}/rest/v1/community_items?select=${COLUMNS}&status=eq.publicado&order=published_at.desc&limit=${LIMIT}`, {
+  const res = await http(`${base}/rest/v1/community_items?select=${COLUMNS}&status=eq.publicado&order=published_at.desc&limit=${Math.max(1, Math.min(LIMIT, Math.floor(limit)))}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   });
   if (!res.ok) throw new Error(`comunidad ${res.status}`);
@@ -119,16 +121,14 @@ function card(item: PublicItem, preview: string | undefined): HTMLLIElement {
   return li;
 }
 
-// Solo en el navegador (las pruebas importan las funciones de arriba sin página).
-const list = typeof document === 'undefined' ? null : document.getElementById('community');
-const state = typeof document === 'undefined' ? null : document.getElementById('community-state');
-if (list && state) {
+/** Llena una lista de la comunidad (la página entera o la portada). */
+export function mountCommunity(list: HTMLElement, state: HTMLElement, limit = LIMIT): void {
   const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
   const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
   if (!url || !key) {
     state.textContent = 'La comunidad se ve dentro de RASTER: Inicio > Comunidad. Muy pronto también aquí.';
   } else {
-    loadCommunity(url, key)
+    loadCommunity(url, key, fetch, limit)
       .then(({ items, previews }) => {
         if (!items.length) {
           state.textContent = 'Todavía no hay artes publicados. Sé el primero: publica el tuyo desde RASTER.';
@@ -141,4 +141,14 @@ if (list && state) {
         state.textContent = 'No se pudo cargar la comunidad ahora. Prueba otra vez en un rato.';
       });
   }
+}
+
+// Solo en el navegador (las pruebas importan las funciones de arriba sin página).
+if (typeof document !== 'undefined') {
+  const list = document.getElementById('community');
+  const state = document.getElementById('community-state');
+  if (list && state) mountCommunity(list, state);
+  const home = document.getElementById('community-home');
+  const homeState = document.getElementById('community-home-state');
+  if (home && homeState) mountCommunity(home, homeState, HOME_LIMIT);
 }

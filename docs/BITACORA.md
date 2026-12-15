@@ -4281,3 +4281,24 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** con el proyector, abrir la prueba y filmar el celular y la pared juntos; probar con y sin el Modo Juego del proyector, y con la APK instalada en el proyector.
 **Qué sigue:** la landing con internet lento y la Comunidad en la portada; después, reordenar la Comunidad de la app.
+
+
+## 2026-12-14 — Noche, paso 15: landing con internet lento y la Comunidad en la portada
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **Internet lento.** La causa más probable: las letras usan `font-display: swap`, así que con red lenta el texto salía primero con otra letra.
+  - Las dos letras de la portada se precargan (`<link rel="preload">`, también en Descargas y Comunidad).
+  - La entrada espera a que lleguen, con un tope de 2,5 s.
+  - Un estilo dentro del HTML deja todo en negro hasta que llega la hoja de estilos. Si no llega en 8 s, se muestra igual.
+- **Comunidad en la portada:** sección "04 / Comunidad" con los 6 artes más nuevos (`mountCommunity` en `comunidad.ts`, compartido con la página entera) y el botón "Ver toda la comunidad". Las secciones de abajo se renumeraron.
+**Qué se probó y cómo salió:**
+- Red simulada de 400 ms y 50 KB/s, con capturas cada 0,7 s: negro, la entrada y el contenido con su letra. Nada sin estilo.
+- Captura a 412×915 de la Comunidad en la portada con los artes de la nube (Rayo, Ondas).
+- `pnpm lint` en verde y las pruebas de la landing en verde.
+**Problemas o cosas raras:** sin las variables `VITE_SUPABASE_*` en Cloudflare, la sección dice que la comunidad se ve dentro de RASTER.
+**Pendiente del usuario:**
+- poner `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Cloudflare Pages;
+- "Sync fork";
+- abrir la web con el celular en datos y ver que no se asome nada sin estilo.
+**Qué sigue:** reordenar la Comunidad de la app (pedido de las 23:40).

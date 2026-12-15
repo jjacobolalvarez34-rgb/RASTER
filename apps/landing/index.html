@@ -13,8 +13,14 @@
     <meta property="og:description" content="Juegos y arte proyectados en la pared. El celular es el control. Sin internet, sin descargar nada.">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+    <!-- Las dos letras de la portada llegan primero (con red lenta, la entrada las espera: motion.ts). -->
+    <link rel="preload" href="../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Con red lenta, nada se asoma sin estilo: todo queda en negro hasta que llega la hoja de estilos
+         (style.css lo devuelve). Si no llega en 8 s, se muestra igual. -->
+    <style>html{background:#000}html.js-motion body>*:not(.wall){opacity:0}html.css-late body>*{opacity:1!important}</style>
     <!-- Esconde la portada desde el primer cuadro para que la entrada no parpadee (motion.ts). -->
-    <script>document.documentElement.classList.add('js-motion')</script>
+    <script>document.documentElement.classList.add('js-motion');setTimeout(function(){document.documentElement.classList.add('css-late')},8000)</script>
   </head>
   <body>
     <!-- Fondo: el mismo muro de LED de la pantalla de RASTER (packages/brand/backdrop.ts). -->
@@ -133,9 +139,19 @@
         </div>
       </section>
 
+      <!-- Comunidad: lo último publicado (comunidad.ts) -->
+      <section class="band proj" id="comunidad" aria-labelledby="comunidad-title">
+        <p class="kicker">04 / Comunidad</p>
+        <h2 id="comunidad-title">Lo que la gente proyecta.</h2>
+        <p class="community-lead">Artes hechos con RASTER y compartidos por sus creadores. Tráelos a tu pared desde la app, o publica el tuyo.</p>
+        <p class="community-state" id="community-home-state" role="status">Cargando…</p>
+        <ul class="community community-home" id="community-home" aria-label="Lo último de la comunidad"></ul>
+        <p class="community-cta"><a class="btn btn-red" href="./comunidad/">Ver toda la comunidad</a></p>
+      </section>
+
       <!-- Dos modos -->
       <section class="band proj" aria-labelledby="modos-title">
-        <p class="kicker">04 / Dos modos</p>
+        <p class="kicker">05 / Dos modos</p>
         <h2 id="modos-title">De la sala de la casa a la noche entera.</h2>
         <div class="modes">
           <article class="mode">
@@ -161,7 +177,7 @@
 
       <!-- Para quién -->
       <section class="band proj" aria-labelledby="quien-title">
-        <p class="kicker">05 / Para quién</p>
+        <p class="kicker">06 / Para quién</p>
         <h2 id="quien-title">Cualquier lugar se vuelve jugable.</h2>
         <ul class="who">
           <li>Tu casa</li>
@@ -185,7 +201,7 @@
 
       <!-- Planes (D-018) -->
       <section class="band proj" id="planes" aria-labelledby="planes-title">
-        <p class="kicker">06 / Planes</p>
+        <p class="kicker">07 / Planes</p>
         <h2 id="planes-title">El núcleo es gratis. Sin internet.</h2>
         <div class="plans">
           <article class="plan">
@@ -232,5 +248,6 @@
     </footer>
 
     <script type="module" src="./site.ts"></script>
+    <script type="module" src="./comunidad.ts"></script>
   </body>
 </html>

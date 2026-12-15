@@ -44,16 +44,24 @@ function el(cls: string, parent: HTMLElement = document.body): HTMLDivElement {
 export function startMotion(): void {
   document.documentElement.classList.add('js-motion');
 
+  // Con red lenta, la entrada espera las letras de la marca (hasta 2,5 s): así el título nunca sale
+  // primero con otra letra y después cambia.
+  const fonts = document.fonts
+    ? Promise.all([document.fonts.load('900 1em Unbounded'), document.fonts.load('400 1em "IBM Plex Mono"')]).catch(() => undefined)
+    : Promise.resolve();
   // ─── Entrada ───
-  const intro = el('intro');
-  el('intro-line', intro);
-  const flash = el('slam-flash');
-  setTimeout(() => {
-    intro.remove();
-    flash.remove();
-  }, 2200);
+  const startIntro = () => {
+    const intro = el('intro');
+    el('intro-line', intro);
+    const flash = el('slam-flash');
+    setTimeout(() => {
+      intro.remove();
+      flash.remove();
+    }, 2200);
+    requestAnimationFrame(() => document.body.classList.add('is-ready'));
+  };
+  void Promise.race([fonts, new Promise((ok) => setTimeout(ok, 2500))]).then(startIntro);
   el('scanlines');
-  requestAnimationFrame(() => document.body.classList.add('is-ready'));
 
   // ─── Títulos, cascadas y kickers ───
   for (const group of document.querySelectorAll<HTMLElement>('.steps, .lines, .modes, .who, .plans')) {
