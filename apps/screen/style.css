@@ -4971,3 +4971,60 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   font: 700 clamp(16px, 1.6vw, 28px) var(--raster-font-mono);
 }
 
+
+/* Otra pantalla pide entrar a la sala (D-085): encima de todo, sin destellos. */
+.knock {
+  position: fixed;
+  inset: 0;
+  z-index: 97;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.8);
+  color: var(--raster-white);
+  font-family: var(--raster-font-mono);
+}
+.knock[hidden] {
+  display: none;
+}
+.knock-box {
+  display: grid;
+  justify-items: center;
+  gap: 2vh;
+  max-width: min(80vw, 1100px);
+  padding: 4vh 4vw;
+  border: 2px solid var(--raster-blue);
+  background: var(--raster-black);
+  text-align: center;
+}
+.knock-kicker {
+  margin: 0;
+  font-size: clamp(12px, 1vw, 16px);
+  letter-spacing: 0.2em;
+  color: var(--raster-gray);
+}
+.knock-title {
+  margin: 0;
+  font-family: var(--raster-font-display);
+  font-size: clamp(22px, 3vw, 52px);
+}
+.knock-line {
+  margin: 0;
+  font-size: clamp(14px, 1.5vw, 26px);
+}
+.knock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2vw;
+}
+.knock-btn {
+  padding: 1.4vh 2vw;
+  border: 2px solid var(--raster-line);
+  background: none;
+  color: var(--raster-white);
+  font: 700 clamp(14px, 1.4vw, 24px) var(--raster-font-mono);
+  cursor: pointer;
+}
+.knock-btn.is-yes {
+  border-color: var(--raster-blue);
+}

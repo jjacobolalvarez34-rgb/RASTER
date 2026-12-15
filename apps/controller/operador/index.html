@@ -38,6 +38,13 @@
       <span class="conn" id="conn" role="status"><i></i><span>Conectando</span></span>
     </header>
 
+    <!-- Pantallas de otra red que piden entrar (D-085): arriba de todo, porque esperan. -->
+    <section class="block" id="knocks" data-testid="op-knocks" aria-live="polite" hidden>
+      <h2 class="eyebrow">Otra pantalla pide entrar</h2>
+      <ul class="knock-list" id="knock-list"></ul>
+      <p class="help">Si es la de un amigo (por VPN), déjala entrar: verá la sala y podrá jugar. Si no sabes de quién es, no.</p>
+    </section>
+
     <section class="now hud" id="now" aria-live="polite">
       <p class="eyebrow" id="now-eyebrow">Ahora</p>
       <h1 class="now-title" id="now-title" data-testid="op-title">Sala de espera</h1>

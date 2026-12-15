@@ -130,9 +130,31 @@ socket.on('operator:state', (state: OperatorState) => {
   nightRows = state.night;
   guestsAvailable = state.guests;
   renderStartup(state.startup);
+  renderKnocks(state.knocks ?? []);
   renderNight();
   render();
 });
+
+// ─── Pantallas de otra red que piden entrar (D-085) ─────────────────────────
+function renderKnocks(list: OperatorState['knocks']): void {
+  $('knocks').hidden = list.length === 0;
+  const ul = $('knock-list');
+  ul.replaceChildren(
+    ...list.map((k) => {
+      const li = document.createElement('li');
+      li.className = 'knock-row';
+      const who = document.createElement('span');
+      who.textContent = `${k.from || 'otra red'} → sala ${k.room}`;
+      const yes = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-ghost', textContent: 'Dejarla' });
+      yes.dataset.testid = 'op-knock-yes';
+      const no = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-ghost', textContent: 'No' });
+      yes.addEventListener('click', () => socket.emit('screen:knockAnswer', { id: k.id, ok: true }));
+      no.addEventListener('click', () => socket.emit('screen:knockAnswer', { id: k.id, ok: false }));
+      li.append(who, yes, no);
+      return li;
+    }),
+  );
+}
 
 // ─── Arranque del computador (D-081) ────────────────────────────────────────
 let startupNow: OperatorState['startup'] = null;

@@ -759,3 +759,19 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Alternativas descartadas:**
 - un código de un solo uso en la pared, que el panel cambia por la clave: es más seguro, pero suma un paso cada vez que alguien abre el panel. Queda para cuando haya varios operadores;
 - abrir el 80 solo mientras haya una sala abierta: casi siempre hay una, así que no agrega nada.
+
+
+## D-085 — Una pantalla de otra red entra a la sala del anfitrión solo si él la acepta
+
+**Fecha:** 2026-12-15
+**Contexto:** después de D-083, una pantalla de la red ya no ajustaba la pared, pero todavía podía entrar a la sala del bar (el código está en la pared) y empezar, pausar o volver a la sala de espera. La pantalla remota por VPN (D-074) necesita justamente eso, así que no se podía quitar sin más.
+**Decisión:**
+- Las salas abiertas por la pantalla de este equipo son "del anfitrión". Una pantalla que no es la de este equipo (otra IP, otra página o una remota declarada) y quiere entrar a una de esas salas, queda **esperando**: no recibe nada de la sala y no puede mandar nada (`pending` en `screen:hello`).
+- La pantalla del anfitrión muestra **"Otra pantalla pide entrar"** con la IP, encima de todo: A o Enter la deja entrar, B o Esc no. El panel del operador muestra lo mismo arriba de todo, con "Dejarla" y "No" (en el bar no suele haber teclado en el equipo).
+- Aceptada, recibe una ficha (`pairToken`, en el `sessionStorage` de su página) para volver a entrar sola si se corta o se recarga, mientras el servidor siga prendido. Rechazada, ve "El anfitrión no dejó entrar esta pantalla".
+- Una remota declarada (`remote: true`) nunca cuenta como local, aunque llegue por un túnel desde el mismo equipo.
+- Una pantalla de la red que abre su propia sala no pide permiso: es suya y no sale en ninguna pared.
+- A lo sumo 8 pedidos esperando y 8 fichas por sala (`server/net/pairs.ts`).
+**Alternativas descartadas:**
+- pedir la clave del panel en la pantalla remota: el amigo no la tiene y no debería tenerla;
+- dejar a la remota solo mirando: el amigo no podría elegir juego desde su casa, que es lo que D-074 prometió.

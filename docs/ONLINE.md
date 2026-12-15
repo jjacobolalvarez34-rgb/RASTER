@@ -12,6 +12,7 @@ Antes del relé, se juega en línea si los dos computadores están en la misma V
 3. **El amigo** abre su RASTER > Jugar > **Con un amigo**, escribe esa dirección y la sala, y toca **Entrar**.
    - Sin RASTER, sirve un navegador: `http://100.101.5.9:3001/?sala=ABCD&remota=1`.
    - Arriba a la derecha, el amigo ve "Conectado a 100.101.5.9 · 42 ms".
+   - La primera vez, en la pantalla del anfitrión sale **"Otra pantalla pide entrar"** con la dirección del amigo: A o Enter la deja entrar, B o Esc no. También se acepta desde el panel del operador. Si después se corta la VPN o el amigo recarga, vuelve a entrar sola mientras el RASTER del anfitrión siga abierto (D-085).
 4. Juegan. Lo de la pantalla del amigo y lo de su teclado o mandos va y viene por la VPN.
 
 **Para que funcione:**

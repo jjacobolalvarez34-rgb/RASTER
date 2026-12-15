@@ -65,6 +65,8 @@ export interface ScreenHelloRequest {
    * si no está. No mueve la calibración del anfitrión.
    */
   remote?: boolean;
+  /** Ficha que dio el anfitrión al aceptar esta pantalla remota (D-085): vuelve a entrar sola. */
+  pairToken?: string;
 }
 
 export interface ScreenHelloResponse {
@@ -82,6 +84,16 @@ export interface ScreenHelloResponse {
   vpnAddresses?: { address: string; kind: string }[];
   /** Pantalla remota: la sala pedida no existe (el código está mal o el anfitrión la cerró). */
   missing?: boolean;
+  /** Pantalla de otra red: espera a que el anfitrión la acepte (D-085). */
+  pending?: boolean;
+}
+
+/** Una pantalla de otra red que pide entrar a una sala (D-085). */
+export interface ScreenKnock {
+  id: string;
+  room: string;
+  /** IP desde donde llama. */
+  from: string;
 }
 
 export interface JoinRequest {
@@ -146,6 +158,8 @@ export interface ClientToServerEvents {
   'operator:lagTest': (req: { room: string; on: boolean }) => void;
   /** Arranque del computador (D-081): solo en la app de computador. */
   'operator:startup': (req: Partial<StartupSettings>) => void;
+  /** Aceptar o no una pantalla de otra red (D-085): la pantalla del anfitrión o el panel. */
+  'screen:knockAnswer': (req: { id: string; ok: boolean }) => void;
   /** Cambiar la clave del panel (por si salió en una foto). Los demás paneles abiertos se cierran. */
   'operator:newKey': (ack: (res: { ok: true; key: string } | { ok: false }) => void) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
@@ -265,6 +279,13 @@ export interface ServerToClientEvents {
   'lag:test': (on: boolean) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
   'operator:state': (state: OperatorState) => void;
+  /** A la pantalla del anfitrión: otra pantalla pide entrar a su sala (D-085). */
+  'screen:knock': (knock: ScreenKnock) => void;
+  /** El pedido ya no está (lo respondieron en otro lado o se fue). */
+  'screen:knockGone': (id: string) => void;
+  /** A la pantalla que esperaba: la aceptaron (con su ficha para volver) o no. */
+  'screen:approved': (res: { pairToken: string }) => void;
+  'screen:denied': () => void;
 }
 
 // ─── Partidas (Etapa 1: Estela) ─────────────────────────────────────────────
@@ -429,6 +450,8 @@ export interface OperatorState {
   guests: GuestGame[];
   /** Arranque del computador (D-081); null si RASTER no corre como app de computador. */
   startup: StartupSettings | null;
+  /** Pantallas de otra red esperando que las acepten (D-085). */
+  knocks: ScreenKnock[];
 }
 
 /** Cómo arranca RASTER en el computador (modo kiosco, D-081). */

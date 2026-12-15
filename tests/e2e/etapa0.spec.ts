@@ -2878,6 +2878,27 @@ test('seguridad: una pantalla que no es la de este equipo no ajusta nada ni reci
   expect(web.room).toMatch(/^[A-Z0-9]{4}$/);
   expect(web.token).toBe('');
   expect(web.shop).toBe('sin respuesta');
+  // Y no se mete en la sala de este equipo sin que la acepten (D-085): queda esperando.
+  const owner = ioClient('http://localhost:3001', { transports: ['websocket'] });
+  const intruder = ioClient('http://localhost:3001', { transports: ['websocket'], extraHeaders: { origin: 'https://ejemplo.com' } });
+  try {
+    const mine = await new Promise<Hello>((ok) => owner.emit('screen:hello', {}, (res: Hello) => ok(res)));
+    const knocked = new Promise<{ from: string }>((ok) => owner.once('screen:knock', ok));
+    const res = await new Promise<Hello & { pending?: boolean }>((ok) => intruder.emit('screen:hello', { roomCode: mine.roomCode }, ok));
+    expect(res.pending).toBe(true);
+    expect((await knocked).from).toBe('127.0.0.1');
+    // Mientras espera, empezar un juego en esa sala no hace nada.
+    intruder.emit('screen:start', 'estela', { bots: 2 });
+    await new Promise((r) => setTimeout(r, 600));
+    const snap = await new Promise<{ mode: string }>((ok) => {
+      owner.once('room:snapshot', ok);
+      owner.emit('screen:hello', { roomCode: mine.roomCode }, () => undefined);
+    });
+    expect(snap.mode).toBe('lobby');
+  } finally {
+    owner.close();
+    intruder.close();
+  }
   // Desde la red (la IP del wifi): igual, puede ver la sala pero no ajusta nada.
   if (lan) {
     const net = await probe(`http://${lan}:3001`);
@@ -2975,9 +2996,21 @@ test('con un amigo por VPN: su pantalla entra a la sala con 60 ms de atraso, mid
     // Una sala que no existe: avisa y no crea otra.
     await guest.goto(`${SCREEN}/?modo=consola&servidor=127.0.0.1:${proxy.port}&sala=ZZZZ`);
     await expect(guest.locator('#status')).toContainText('No está la sala ZZZZ', { timeout: 25_000 });
-    // La sala del anfitrión: entra, y el letrero dice a quién y cuánto tarda (ida y vuelta, unos 120 ms).
+    // La sala del anfitrión: espera a que el anfitrión la deje entrar (D-085).
     await guest.goto(`${SCREEN}/?modo=consola&servidor=127.0.0.1:${proxy.port}&sala=${code}`);
-    await expect.poll(() => guest.evaluate(() => (window as unknown as { __raster: { ready: boolean; roomCode: string } }).__raster.roomCode), { timeout: 25_000 }).toBe(code);
+    await expect(guest.locator('#status')).toContainText('Esperando que el anfitrión', { timeout: 25_000 });
+    const knock = host.getByTestId('knock');
+    await expect(knock).toBeVisible();
+    await expect(host.getByTestId('knock-from')).toHaveText('127.0.0.1');
+    await host.keyboard.press('Enter');
+    await expect(knock).toBeHidden();
+    // Entra, y el letrero dice a quién y cuánto tarda (ida y vuelta, unos 120 ms).
+    const roomOf = (p: Page) => p.evaluate(() => (window as unknown as { __raster: { ready: boolean; roomCode: string } }).__raster.roomCode);
+    await expect.poll(() => roomOf(guest), { timeout: 25_000 }).toBe(code);
+    // Si se recarga (o se corta la VPN), vuelve a entrar sola: el anfitrión no tiene que aceptarla otra vez.
+    await guest.reload();
+    await expect.poll(() => roomOf(guest), { timeout: 25_000 }).toBe(code);
+    await expect(knock).toBeHidden();
     const badge = guest.getByTestId('net-badge');
     await expect(badge).toContainText('Conectado a 127.0.0.1');
     await expect.poll(async () => Number((await badge.textContent())?.match(/(\d+) ms/)?.[1] ?? 0), { timeout: 10_000 }).toBeGreaterThanOrEqual(100);

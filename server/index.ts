@@ -71,6 +71,7 @@ import {
   walkover,
 } from './tournament/tournament.ts';
 import { getLanAddresses, getVpnAddresses, isLocalScreen, isPrivateAddress } from './net/lan.ts';
+import { ScreenPairs } from './net/pairs.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
@@ -182,6 +183,7 @@ const operatorUrl = (): string =>
   reply({ url: operatorUrl(), key: opKey.value, svg: renderSVG(operatorUrl(), { border: 2, ecc: 'M' }) });
 });
 const night = new NightBoard(DATA_DIR);
+const pairs = new ScreenPairs();
 const SCREENS = 'screens';
 /**
  * Juegos que vienen con RASTER (D-016), leídos al arrancar desde la carpeta pública de la pantalla.
@@ -456,11 +458,31 @@ io.on('connection', (socket: RasterSocket) => {
       ack({ roomCode: wanted ?? '', lanAddresses: [], controllerPort, controllerPath, guests: [], packToken: '', missing: true });
       return;
     }
-    const room = (wanted && registry.get(wanted)) || registry.create(wanted);
-    // Cualquiera en el wifi puede abrir la pantalla y ver la sala (una pantalla remota por VPN
-    // también, D-074). Ajustar la pared, la tienda, el Estudio y abrir paquetes es solo de la
-    // pantalla de este equipo; desde la red, eso va por el panel del operador, con su clave.
-    const local = isLocalScreen(socket.handshake.address, socket.handshake.headers.origin);
+    // Ajustar la pared, la tienda, el Estudio y abrir paquetes es solo de la pantalla de este
+    // equipo (D-083); desde la red, eso va por el panel del operador, con su clave. Una remota
+    // declarada (D-074) nunca cuenta como local, aunque venga por un túnel desde este equipo.
+    const local = !remote && isLocalScreen(socket.handshake.address, socket.handshake.headers.origin);
+    const existing = wanted ? registry.get(wanted) : undefined;
+    // Una pantalla de otra red que quiere entrar a la sala de este equipo espera a que el
+    // anfitrión la acepte (D-085): sin eso, cualquiera en el wifi del bar empezaba o pausaba juegos.
+    if (existing && pairs.needsApproval(existing.code, local, req?.pairToken)) {
+      const knock = { id: socket.id, room: existing.code, from: (socket.handshake.address ?? '').replace(/^::ffff:/, '') };
+      const asked = pairs.ask(knock);
+      socket.data = {};
+      ack({ roomCode: existing.code, lanAddresses: [], controllerPort, controllerPath, guests: [], packToken: '', pending: true });
+      if (asked) {
+        for (const s of localScreens(existing.code)) s.emit('screen:knock', knock);
+        io.to(OPERATORS).emit('operator:state', operatorState());
+        console.log(`Pantalla de ${knock.from} pide entrar a la sala ${existing.code}`);
+      }
+      return;
+    }
+    const room = existing || registry.create(wanted);
+    if (local) {
+      pairs.host(room.code);
+      // Los pedidos que llegaron mientras no estaba.
+      for (const k of pairs.list(room.code)) socket.emit('screen:knock', k);
+    }
     socket.data = { role: 'screen', roomCode: room.code, local };
     socket.join(screenChannel(room.code));
     socket.join(SCREENS);
@@ -482,6 +504,19 @@ io.on('connection', (socket: RasterSocket) => {
     });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
     console.log(`Pantalla ${remote ? 'remota (VPN) ' : local ? '' : 'de la red '}conectada a la sala ${room.code}`);
+  });
+
+  socket.on('screen:knockAnswer', (req) => {
+    const knock = pairs.get(req?.id);
+    if (!knock || typeof req.ok !== 'boolean') return;
+    const host = socket.data.role === 'screen' && socket.data.local === true && socket.data.roomCode === knock.room;
+    if (!host && socket.data.role !== 'operator') return;
+    const token = pairs.answer(knock.id, req.ok);
+    const asker = io.sockets.sockets.get(knock.id);
+    if (token) asker?.emit('screen:approved', { pairToken: token });
+    else asker?.emit('screen:denied');
+    knockGone(knock.room, knock.id);
+    console.log(`Pantalla de ${knock.from} ${token ? 'aceptada' : 'rechazada'} en la sala ${knock.room}`);
   });
 
   socket.on('net:ping', (ack) => {
@@ -893,8 +928,23 @@ io.on('connection', (socket: RasterSocket) => {
       sendCalibration();
     }
     leaveCurrentRole(socket);
+    const knock = pairs.drop(socket.id);
+    if (knock) knockGone(knock.room, knock.id);
   });
 });
+
+/** Pantallas de este equipo conectadas a una sala. */
+function localScreens(code: string): RasterSocket[] {
+  const ids = io.sockets.adapter.rooms.get(screenChannel(code)) ?? new Set<string>();
+  return [...ids]
+    .map((id) => io.sockets.sockets.get(id) as RasterSocket | undefined)
+    .filter((s): s is RasterSocket => s?.data.local === true);
+}
+
+function knockGone(room: string, id: string): void {
+  for (const s of localScreens(room)) s.emit('screen:knockGone', id);
+  io.to(OPERATORS).emit('operator:state', operatorState());
+}
 
 function startGame(room: Room, bots = 0): void {
   if (room.tournament) {
@@ -991,6 +1041,7 @@ function operatorState(): OperatorState {
     night: night.table(10),
     guests,
     startup: DESKTOP ? startup.view() : null,
+    knocks: pairs.list(),
     rooms: registry.rooms().map((room) => ({
       code: room.code,
       hasScreen: registry.hasScreen(room.code),

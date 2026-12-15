@@ -1410,3 +1410,22 @@ body.is-mapping {
   border-color: var(--raster-green);
   color: var(--raster-black);
 }
+
+/* Pantallas de otra red que piden entrar (D-085). */
+.knock-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.knock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#knocks {
+  border-color: var(--raster-blue);
+}

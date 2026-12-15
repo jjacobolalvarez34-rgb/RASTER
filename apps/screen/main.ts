@@ -660,11 +660,28 @@ function connect(): void {
     syncVisual();
   });
 
-  socket.on('connect', () => {
+  // Ficha de una pantalla remota aceptada por el anfitrión (D-085): si se corta, vuelve a entrar sola.
+  const pairKey = (room: string) => `raster.pair.${room}`;
+  const pairMem = new Map<string, string>();
+  const pairGet = (room: string | undefined) => {
+    if (!room) return undefined;
+    try {
+      return sessionStorage.getItem(pairKey(room)) ?? pairMem.get(room);
+    } catch {
+      return pairMem.get(room);
+    }
+  };
+  const sayHello = () => {
     const roomCode = REMOTE.room ?? safeGet(ROOM_KEY) ?? undefined;
-    socket.emit('screen:hello', { roomCode, ...(REMOTE.remote ? { remote: true } : {}) }, (res) => {
+    const pairToken = pairGet(roomCode);
+    socket.emit('screen:hello', { roomCode, ...(REMOTE.remote ? { remote: true } : {}), ...(pairToken ? { pairToken } : {}) }, (res) => {
       if (res.missing) {
         status.textContent = `No está la sala ${res.roomCode || '(sin código)'} en ${REMOTE.host ?? 'el anfitrión'}. Revisa el código en su pantalla.`;
+        status.hidden = false;
+        return;
+      }
+      if (res.pending) {
+        status.textContent = `Esperando que el anfitrión deje entrar esta pantalla a la sala ${res.roomCode}: en su pantalla, A o Enter.`;
         status.hidden = false;
         return;
       }
@@ -679,7 +696,27 @@ function connect(): void {
       status.hidden = true;
       sendViewport();
     });
+  };
+  socket.on('connect', sayHello);
+  socket.on('screen:approved', ({ pairToken }) => {
+    const room = REMOTE.room ?? safeGet(ROOM_KEY);
+    if (room) {
+      pairMem.set(room, pairToken);
+      try {
+        sessionStorage.setItem(pairKey(room), pairToken);
+      } catch {
+        /* sin almacenamiento: queda en memoria */
+      }
+    }
+    sayHello();
   });
+  socket.on('screen:denied', () => {
+    status.textContent = 'El anfitrión no dejó entrar esta pantalla.';
+    status.hidden = false;
+  });
+  // Pantalla del anfitrión: otra pantalla pide entrar (D-085).
+  socket.on('screen:knock', (knock) => modes.knock.add(knock));
+  socket.on('screen:knockGone', (id) => modes.knock.remove(id));
   // La forma de la ventana, para que el lienzo del mapping en el celular calce (D-053).
   let viewportTimer = 0;
   // La remota no: su ventana no es la de la pared que se mapea.

@@ -33,6 +33,7 @@ import type {
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { LagTest } from './lag-test.ts';
+import { KnockPrompt } from './knock.ts';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { TOUCH_PAD, TouchPad, wantsTouchPad } from '../input/touch-pad.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
@@ -251,6 +252,8 @@ export class Modes {
   private readonly pause: PauseMenu;
   /** Prueba de retraso (pausa o `?retraso`). */
   private readonly lagTest: LagTest;
+  /** Otra pantalla pide entrar a la sala (D-085). */
+  readonly knock: KnockPrompt;
   private lagFromPause = false;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
   private readonly montajePick: PauseMenu;
@@ -383,6 +386,9 @@ export class Modes {
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
 
     this.pause = new PauseMenu(document.body, (id) => this.pickPause(id));
+    this.knock = new KnockPrompt(document.body, {
+      answer: (id, ok) => this.opts.socket()?.emit('screen:knockAnswer', { id, ok }),
+    });
     this.lagTest = new LagTest(document.body, {
       ping: (done) => {
         const sock = this.opts.socket();
@@ -1263,6 +1269,12 @@ export class Modes {
   }
 
   private onPad(pad: number, button: PadButton, pressed: boolean): void {
+    if (this.knock.isOpen) {
+      if (!pressed) return;
+      if (button === 'a' || button === 'start') this.knock.reply(true);
+      else if (button === 'b' || button === 'select') this.knock.reply(false);
+      return;
+    }
     if (this.lagTest.isOpen) {
       if (!pressed) return;
       if (button === 'b' || button === 'select' || button === 'start') this.lagTest.close();
@@ -1365,6 +1377,12 @@ export class Modes {
     // Esc mientras algo carga (un juego invitado) es "detener" para el navegador, y eso corta
     // la conexión de la pantalla con el servidor. Esc es de RASTER, no del navegador.
     if (e.code === 'Escape') e.preventDefault();
+    if (this.knock.isOpen) {
+      if (!pressed || e.repeat) return;
+      if (e.code === 'Enter' || e.code === 'Space') this.knock.reply(true);
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.knock.reply(false);
+      return;
+    }
     if (this.lagTest.isOpen) {
       if (!pressed || e.repeat) return;
       if (e.code === 'Escape' || e.code === 'Backspace') this.lagTest.close();
