@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Paredes · Comunidad de RASTER</title>
+    <link rel="preload" href="../../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <meta name="description" content="Fotos de cómo quedó RASTER en bares, casas y eventos.">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="Paredes · Comunidad de RASTER">
+    <meta property="og:description" content="Artes para proyectar, compartidos por la gente de RASTER.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body class="page-community">
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="../../" aria-label="RASTER, inicio">
+        <img src="../../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="../">Comunidad</a>
+        <a href="../../pulso/">PULSO</a>
+        <a class="top-cta" href="../../descargas/">Descargar</a>
+      </nav>
+    </header>
+
+    <main class="band community-band" data-forum="pared">
+      <nav class="tabs" aria-label="Partes de la comunidad">
+        <a href="../../comunidad/">Creaciones</a>
+        <a href="../../comunidad/paredes/" aria-current="page">Paredes</a>
+        <a href="../../comunidad/preguntas/">Preguntas</a>
+        <a href="../../pulso/">Niveles de PULSO</a>
+      </nav>
+      <p class="kicker">Comunidad</p>
+      <h1 class="downloads-title">Paredes</h1>
+      <p class="downloads-lead">Así se ve RASTER en bares, casas y eventos. Fotos de la gente, revisadas antes de salir.</p>
+      <div class="posts posts-pinned" id="forum-avisos" data-post="../post/" hidden></div>
+      <div class="forum-compose" id="forum-compose"></div>
+      <p class="community-state" id="forum-state" role="status">Cargando…</p>
+      <ul class="posts posts-walls" id="forum-list" aria-label="Paredes"></ul>
+      <p class="community-more-row"><button type="button" class="btn" id="forum-more" hidden>Ver más</button></p>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="../../">Inicio</a></p>
+    </footer>
+
+    <script type="module" src="../../site.ts"></script>
+    <script type="module" src="../../foro.ts"></script>
+  </body>
+</html>

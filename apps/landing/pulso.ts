@@ -5,6 +5,9 @@
 //
 // Lo que escribe la gente entra como texto, nunca como HTML.
 
+import { activeSession, el, env, headers, loadSession, saveSession, signIn } from './nube.ts';
+import { mountComments } from './foro.ts';
+
 export type Difficulty = 'facil' | 'normal' | 'dificil' | 'extremo';
 export const DIFF_LABEL: Record<Difficulty, string> = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil', extremo: 'Extremo' };
 
@@ -184,8 +187,6 @@ export function listQuery(f: Filters, limit: number, offset = 0): string {
   return `/rest/v1/pulso_levels?${parts.join('&')}`;
 }
 
-const headers = (key: string, token = key) => ({ apikey: key, Authorization: `Bearer ${token}` });
-
 export async function loadLevels(url: string, key: string, f: Filters, offset = 0, http: typeof fetch = fetch, limit = PAGE): Promise<Level[]> {
   const res = await http(url.replace(/\/+$/, '') + listQuery(f, limit, offset), { headers: headers(key) });
   if (!res.ok) throw new Error(`pulso ${res.status}`);
@@ -206,19 +207,6 @@ export function countDownload(url: string, key: string, id: string, http: typeof
     headers: { ...headers(key), 'Content-Type': 'application/json' },
     body: JSON.stringify({ nivel: id }),
   }).catch(() => null);
-}
-
-/** Entrar con la cuenta de RASTER (correo y contraseña). */
-export async function signIn(url: string, key: string, email: string, password: string, http: typeof fetch = fetch): Promise<{ token: string } | { error: string }> {
-  const res = await http(`${url.replace(/\/+$/, '')}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  }).catch(() => null);
-  if (!res) return { error: 'No hay conexión. Prueba otra vez.' };
-  const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok || typeof j.access_token !== 'string') return { error: res.status === 400 ? 'Correo o contraseña incorrectos (o falta confirmar el correo).' : 'No se pudo entrar ahora.' };
-  return { token: j.access_token };
 }
 
 /** Manda un nivel a revisión. */
@@ -250,14 +238,7 @@ export async function publishLevel(url: string, key: string, token: string, l: L
 
 // ─── Página ───
 
-const env = () => ({ url: String(import.meta.env.VITE_SUPABASE_URL ?? '').trim(), key: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim() });
 const NO_CLOUD = 'La comunidad de PULSO todavía no está conectada en esta página. Muy pronto.';
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-};
 
 /** Portada hecha del título: un ecualizador con alturas que salen de las letras (sin imágenes). */
 export function coverBars(title: string, n = 24): number[] {
@@ -413,12 +394,12 @@ function mountLevel(host: HTMLElement): void {
       for (const s of ['En PULSO (en RASTER o en su página): + Tu canción.', 'Cargar .LRC / .TXT / .PULSO y elige el archivo que bajaste: se llenan el título y la letra.', 'Si tienes el audio de la canción, cárgalo; si no, juega con la base que arma PULSO.', 'Guardar y jugar.'])
         steps.append(el('li', '', s));
       how.append(steps);
-      host.replaceChildren(head, lyr, how);
+      const talk = el('section', 'comments');
+      host.replaceChildren(head, lyr, how, talk);
+      mountComments(talk, 'nivel', l.id);
     })
     .catch(() => say('No se pudo cargar ahora. Prueba otra vez en un rato.'));
 }
-
-const TOKEN_KEY = 'pulso-sesion';
 
 function mountPublish(host: HTMLElement): void {
   const { url, key } = env();
@@ -430,11 +411,11 @@ function mountPublish(host: HTMLElement): void {
   const form = host.querySelector<HTMLFormElement>('#pub-form')!;
   const msg = host.querySelector<HTMLElement>('#pub-msg')!;
   const preview = host.querySelector<HTMLElement>('#pub-preview')!;
-  let token = sessionStorage.getItem(TOKEN_KEY) ?? '';
   let level: LevelFile | null = null;
   const show = () => {
-    login.hidden = !!token;
-    form.hidden = !token;
+    const s = loadSession();
+    login.hidden = !!s;
+    form.hidden = !s;
   };
   login.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -446,8 +427,7 @@ function mountPublish(host: HTMLElement): void {
         msg.textContent = r.error;
         return;
       }
-      token = r.token;
-      sessionStorage.setItem(TOKEN_KEY, token);
+      saveSession(r.session);
       msg.textContent = '';
       show();
     });
@@ -498,10 +478,16 @@ function mountPublish(host: HTMLElement): void {
     }
     refresh();
     msg.textContent = 'Mandando…';
-    void publishLevel(url, key, token, level).then((r) => {
+    const lv = level;
+    void activeSession(url, key).then(async (s) => {
+      if (!s) {
+        msg.textContent = 'La sesión se cerró: entra otra vez.';
+        show();
+        return;
+      }
+      const r = await publishLevel(url, key, s.token, lv);
       if ('error' in r) {
         msg.textContent = r.error;
-        if (/conexión/.test(r.error)) return;
         return;
       }
       msg.textContent = '¡Listo! Tu nivel quedó en revisión. Cuando lo aprueben, sale en la lista.';
@@ -511,8 +497,7 @@ function mountPublish(host: HTMLElement): void {
     });
   });
   form.querySelector('[data-act="logout"]')?.addEventListener('click', () => {
-    token = '';
-    sessionStorage.removeItem(TOKEN_KEY);
+    saveSession(null);
     show();
   });
   show();

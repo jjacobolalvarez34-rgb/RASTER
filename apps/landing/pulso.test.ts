@@ -14,7 +14,6 @@ import {
   parseLrc,
   publishLevel,
   readFilters,
-  signIn,
   writeFilters,
 } from './pulso.ts';
 
@@ -136,17 +135,6 @@ describe('niveles de PULSO: nube', () => {
     expect(await loadLevel('https://x.supabase.co', 'k', '11111111-2222-3333-4444-555555555555', http)).not.toBeNull();
     expect(await loadLevel('https://x.supabase.co', 'k', 'x;drop', http)).toBeNull();
     expect(urls).toHaveLength(2);
-  });
-
-  it('entrar: token si sale bien, mensaje claro si no', async () => {
-    const ok = (async () => new Response(JSON.stringify({ access_token: 'tok' }))) as unknown as typeof fetch;
-    expect(await signIn('https://x', 'k', 'a@b.co', 'p', ok)).toEqual({ token: 'tok' });
-    const bad = (async () => new Response('{}', { status: 400 })) as unknown as typeof fetch;
-    expect(await signIn('https://x', 'k', 'a@b.co', 'p', bad)).toMatchObject({ error: expect.stringMatching(/incorrectos/) });
-    const off = (async () => {
-      throw new Error('red');
-    }) as unknown as typeof fetch;
-    expect(await signIn('https://x', 'k', 'a@b.co', 'p', off)).toMatchObject({ error: expect.stringMatching(/conexión/) });
   });
 
   it('publicar manda las cuentas del nivel con el token de la persona', async () => {

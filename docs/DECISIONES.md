@@ -839,3 +839,22 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - La dificultad es una estimación: no mira la velocidad real de la canción.
 - No hay puntajes en línea ni comentarios todavía (van con los posts, `docs/diseno/COMUNIDAD-POSTS.md`).
 - Dentro de RASTER el botón de exportar baja el archivo como lo deje el navegador de la app.
+
+## D-090 — Posts de la comunidad en la web: preguntas, paredes, avisos, comentarios, reacciones y reportes
+**Fecha:** 2026-12-15
+**Decisión:** se construye `docs/diseno/COMUNIDAD-POSTS.md` en la web (punto 11 del dueño), con estos ajustes:
+- **No se envolvieron las creaciones en posts.** `community_items` (D-063) y `pulso_levels` (D-089) siguen igual. Los comentarios y las reacciones apuntan a un post, una creación o un nivel (`target_kind` + `target_id`).
+- **Tipos de post** (`community_posts`):
+  - pregunta: cualquier cuenta, sale al instante, hasta 5 por hora; quien pregunta marca "la que sirvió" con `comunidad_respuesta`;
+  - pared: de 1 a 4 fotos, con Pro, siempre en revisión, hasta 5 en revisión. Las fotos se pasan a JPEG de hasta 1600 px en el navegador (pesan menos y pierden los datos de ubicación) y van a `<cuenta>/paredes/` en el depósito `comunidad`;
+  - aviso: solo moderadores; sale fijo arriba en Creaciones, Paredes y Preguntas.
+- **Comentarios:** cualquier cuenta, hasta 280 caracteres, sin vínculos, hasta 20 por hora.
+- **Reacciones:** un pixel rojo, verde o azul, uno por cuenta. Los conteos salen de `comunidad_reacciones`; nadie ve de quién es cada reacción.
+- **Reportes:** uno por cuenta. Con 3, el post o comentario se oculta solo (los avisos no).
+- **Palabras prohibidas:** tabla `community_blocked_words`, vacía; la llenan los moderadores desde Supabase.
+- **Web:** pestañas Creaciones · Paredes · Preguntas · Niveles de PULSO; `/comunidad/preguntas/`, `/comunidad/paredes/` y `/comunidad/post/?id=`; comentarios en `/comunidad/ver/` y `/pulso/nivel/`. La sesión de la web (`apps/landing/nube.ts`) se renueva sola y se cierra con la pestaña.
+**Por qué:** el dueño quiere la comunidad en la web, y Preguntas y Paredes son lo que la hace comunidad y no solo una tienda. Lo que se proyecta en lugares públicos (fotos) se revisa antes; lo que es charla sale al instante y se controla con reportes.
+**Límites:**
+- Dentro de la app (Inicio > Comunidad) todavía no se ven los posts.
+- No hay panel de moderación: se aprueba cambiando `status` en el editor de tablas de Supabase.
+- Las fotos de una pared rechazada quedan en el depósito hasta que alguien las borre.

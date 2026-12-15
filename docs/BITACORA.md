@@ -4970,3 +4970,45 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Subir `dist/tienda/pulso-1.2.0.zip` y `catalogo.json` a la versión "juegos".
 - Probar: en PULSO guardar una canción, exportarla con ↓, publicarla en `/pulso/publicar/`, aprobarla y bajarla desde `/pulso/`.
 **Qué sigue:** Comunidad: posts (11), Perfil (13), decoraciones de RISCO, Estudio, video, ideas para bares, RASTER-HOY y compilar todo.
+
+
+## 2026-12-15 — Mañana, paso 54: posts de la comunidad en la web (D-090)
+
+**Etapa:** pedidos del dueño (punto 11: Comunidad, posts)
+**Qué se hizo:**
+- **Nube:** migración `20261215_comunidad_posts.sql`, **aplicada**:
+  - tablas de posts (pregunta, pared, aviso), comentarios, reacciones, reportes y palabras prohibidas, todas con RLS;
+  - funciones para "la que sirvió", conteos de reacciones, ocultar con 3 reportes y contar comentarios;
+  - el depósito deja leer las fotos de las paredes publicadas.
+- **Web:**
+  - `nube.ts`: sesión compartida, que se renueva sola. PULSO/publicar ya la usa;
+  - `foro.ts` y tres páginas: `/comunidad/preguntas/`, `/comunidad/paredes/` y `/comunidad/post/`;
+  - pestañas Creaciones · Paredes · Preguntas · Niveles de PULSO;
+  - avisos fijos arriba;
+  - comentarios también en cada creación y en cada nivel de PULSO;
+  - reacciones de tres pixeles de la marca, y "Reportar".
+- D-090. Diseño, LEEME y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- **Reglas en la base real**, como personas con sesión y dentro de una transacción que se deshizo (no quedó nada): 17 de 17 bien. Entre ellas:
+  - pregunta al instante;
+  - dos vínculos, no;
+  - aviso sin ser moderador, no;
+  - pared con foto de otra carpeta, no; de la propia, sí;
+  - comentario con vínculo o en algo que no existe, no;
+  - contador de comentarios;
+  - solo quien pregunta marca la respuesta;
+  - una reacción por cuenta, y nadie ve las ajenas;
+  - 3 reportes ocultan;
+  - palabra prohibida, no.
+- **Como visitante:** lee vacío, no escribe, y los conteos responden.
+- 13 pruebas nuevas en `foro.test.ts` (posts, comentarios, reacciones, fotos, sesión y renovación). `pnpm test`: 638 en verde. Lint limpio. La landing compila.
+- **Con la nube simulada en Playwright:** preguntas, paredes con fotos, post con "la que sirvió" arriba, reaccionar sin sesión (avisa), entrar, comentar, reaccionar, preguntar (lleva a su página) y mostrar una pared (las fotos salen en JPEG a `<cuenta>/paredes/`). Capturas en 1366 y 390.
+**Problemas o cosas raras:**
+- El aviso de "entra para reaccionar" no se borraba después de reaccionar: arreglado.
+- "Comentarios" quedaba pegado en el celular: arreglado.
+- En la consola de la landing sale "Transition was aborted": viene de las transiciones de página de antes, no de esto.
+**Pendiente del usuario:**
+- Cloudflare: variables de Supabase y "Sync fork".
+- Probar en la página publicada: preguntar, comentar y reaccionar con su cuenta. Mostrar una pared (Pro) y aprobarla en Supabase (`community_posts.status` = `publicado`).
+- Si quiere, llenar `community_blocked_words`.
+**Qué sigue:** Perfil (13), decoraciones de RISCO, Estudio, video, ideas para bares, RASTER-HOY y compilar todo. Más adelante: posts dentro de la app y un panel para moderar.

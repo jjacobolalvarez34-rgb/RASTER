@@ -10,6 +10,9 @@
 //
 // Todo lo que escribe la gente (título, autor, descripción) entra como texto, nunca como HTML.
 
+import { mountComments } from './foro.ts';
+import { env, headers, signPaths } from './nube.ts';
+
 export type Media = 'imagen' | 'video' | 'animacion' | 'cartel';
 
 export interface PublicItem {
@@ -109,25 +112,8 @@ export function listQuery(f: Filters, limit: number, offset = 0): string {
   return `/rest/v1/community_items?${parts.join('&')}`;
 }
 
-const headers = (key: string) => ({ apikey: key, Authorization: `Bearer ${key}` });
 
-/** Firma rutas del depósito (es privado: firmas de una hora). */
-async function sign(base: string, key: string, paths: string[], http: typeof fetch): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!paths.length) return out;
-  const s = await http(`${base}/storage/v1/object/sign/comunidad`, {
-    method: 'POST',
-    headers: { ...headers(key), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expiresIn: 3600, paths }),
-  }).catch(() => null);
-  const signed: unknown = s?.ok ? await s.json().catch(() => null) : null;
-  if (Array.isArray(signed)) {
-    for (const x of signed as { path?: string; signedURL?: string; error?: string | null }[]) {
-      if (x.path && x.signedURL && !x.error) out.set(x.path, `${base}/storage/v1${x.signedURL}`);
-    }
-  }
-  return out;
-}
+const sign = signPaths;
 
 /** Lee una página de lo publicado y firma sus vistas previas. */
 export async function loadCommunity(
@@ -199,7 +185,6 @@ export function downloadsLabel(n: number): string {
 
 // ─── Página ───
 
-const env = () => ({ url: String(import.meta.env.VITE_SUPABASE_URL ?? '').trim(), key: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim() });
 const NO_CLOUD = 'La comunidad se ve dentro de RASTER: Inicio > Comunidad. Muy pronto también aquí.';
 
 function preview(item: PublicItem, src: string | undefined, big = false): HTMLDivElement {
@@ -400,7 +385,10 @@ function mountDetail(host: HTMLElement): void {
       const wrap = document.createElement('article');
       wrap.className = 'piece';
       wrap.append(preview(item, src, true), info);
-      host.replaceChildren(wrap, how);
+      const talk = document.createElement('section');
+      talk.className = 'comments';
+      host.replaceChildren(wrap, how, talk);
+      mountComments(talk, 'item', item.id);
     })
     .catch(() => say('No se pudo cargar ahora. Prueba otra vez en un rato.'));
 }

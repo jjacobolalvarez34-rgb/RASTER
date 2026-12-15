@@ -37,9 +37,16 @@
     </header>
 
     <main class="band community-band">
+      <nav class="tabs" aria-label="Partes de la comunidad">
+        <a href="./" aria-current="page">Creaciones</a>
+        <a href="./paredes/">Paredes</a>
+        <a href="./preguntas/">Preguntas</a>
+        <a href="../pulso/">Niveles de PULSO</a>
+      </nav>
       <p class="kicker">Comunidad</p>
       <h1 class="downloads-title">Artes para tu pared</h1>
       <p class="downloads-lead">Lo que la gente de RASTER comparte: imágenes, videos, animaciones y carteles para proyectar. Elige uno, bájalo y ábrelo en RASTER.</p>
+      <div class="posts posts-pinned" id="forum-avisos" data-post="post/" hidden></div>
       <form class="finder" id="community-search" role="search" aria-label="Buscar en la comunidad">
         <label class="finder-q"><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Buscar por nombre o autor" maxlength="60" autocomplete="off" data-testid="community-q"></label>
         <div class="finder-types" role="group" aria-label="Tipo">

@@ -1,6 +1,6 @@
 # Comunidad: posts (entradas), no solo archivos
 
-Pedido del dueño (2026-12-14): que en la Comunidad "se puedan publicar entradas, no solo archivos", en la de RASTER y en la de PULSO (niveles). Es diseño; se construye cuando el dueño lo apruebe. Parte de D-063 (Comunidad y archivo `.raster`).
+Pedido del dueño (2026-12-14): que en la Comunidad "se puedan publicar entradas, no solo archivos", en la de RASTER y en la de PULSO (niveles). Parte de D-063 (Comunidad y archivo `.raster`). **Construido en la web el 2026-12-15 (D-090)**, con dos cambios: las creaciones siguen siendo `community_items` (no se envolvieron en posts) y los niveles de PULSO son `pulso_levels` (D-089); los comentarios y reacciones apuntan a cualquiera de los tres. Dentro de la app todavía no se ven.
 
 ## Qué es un post
 
