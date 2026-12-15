@@ -1268,6 +1268,14 @@ body.is-mapping {
   stroke-dasharray: 2 3;
 }
 
+/* Objetos del montaje: el color de su papel (plataforma verde, peligro rojo...). */
+.map-svg .m-obj {
+  fill: color-mix(in srgb, var(--c) 25%, transparent);
+  stroke: var(--c);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
 .map-svg .is-sel {
   stroke: var(--raster-green);
   stroke-width: 2.5;

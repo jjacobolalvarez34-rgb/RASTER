@@ -4479,3 +4479,15 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** la latencia p95 de esta prueba anda entre 23 y 140 ms según cuánto esté ocupado el equipo. Con el equipo de un bar (la pantalla en un aparato y los celulares aparte) no pasa.
 **Pendiente del usuario:** si VS Code pregunta por la configuración nueva del proyecto, aceptarla.
 **Qué sigue:** la revisión final (9:13), con la e2e completa.
+
+## 2026-12-15 — Noche, paso 28: trazar objetos con el dedo desde el celular
+
+**Etapa:** Etapa 3 (calibración), un pendiente de Claude
+**Qué se hizo:**
+- En Mapear (el editor de mapping del celular) hay un botón nuevo, **"Trazar objeto (repisa, caja, mesa)"**. Se toca la pared punto por punto siguiendo el borde del objeto real (de 3 a 32 puntos) y se cierra la forma. Queda como "Objeto N", de plataforma, igual que cuando se traza en la pantalla. El papel (plataforma, muro, peligro, rebote, decorativo) se cambia en la lista "Objetos" del panel.
+- El lienzo de Mapear ahora muestra los objetos del montaje con el color de su papel. Antes no se veían.
+- Se guarda con el resto del montaje (deshacer y rehacer incluidos), y el servidor lo valida igual que siempre.
+**Qué se probó y cómo salió:** la e2e "Mapear (D-053)" suma el paso: trazar 4 puntos, cerrar, ver el objeto en el lienzo y "Objeto 1" en la lista del panel. Pasó en verde. `pnpm lint` también.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** con el proyector, trazar una repisa real desde el celular y jugar TRAZO encima.
+**Qué sigue:** la revisión final (9:13).

@@ -133,7 +133,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] Probar con proyector: un objeto de peligro y uno de rebote en TRAZO; un cuadro como muro en Estela.
 - ~~[Claude] Montajes y objetos en el panel del operador.~~ Hecho (2026-12-04): elegir y crear montaje, papel de cada objeto, quitar objetos y zonas tapadas.
 - [Claude] Editor con dos pantallas (laptop + proyector): barra y lista solo en la laptop; en la pared, solo líneas y esquinas.
-- [Claude] Trazar objetos con el dedo desde el panel del operador (hoy se trazan en la pantalla).
+- [hecho 2026-12-15: Mapear > "Trazar objeto", punto por punto siguiendo el borde; queda de plataforma y el papel se cambia en la lista del panel; falta probarlo con proyector] Trazar objetos con el dedo desde el panel del operador (hoy se trazan en la pantalla).
 - ~~[Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.~~ Hecho (2026-12-04, D-031: filtro SVG de desplazamiento). TRAZO no usa la malla (sus superficies son planas).
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.
 

@@ -2495,6 +2495,17 @@ test('Mapear (D-053): 3 capas, deformar, recortar, guardar y recargar desde el c
   await expect(items).toHaveCount(5);
   await expect(screen.locator('.calib-cuts polygon')).not.toHaveCount(0);
 
+  // Trazar un objeto real (una repisa) con el dedo: queda en la lista del panel, de plataforma.
+  await op.getByTestId('op-map-add-object').click();
+  await expect(op.getByTestId('op-map-hint')).toContainText('borde del objeto');
+  const st = (await op.getByTestId('op-map-stage').boundingBox())!;
+  for (const [fx, fy] of [[0.12, 0.78], [0.32, 0.78], [0.32, 0.86], [0.12, 0.86]] as const) {
+    await op.mouse.click(st.x + st.width * fx, st.y + st.height * fy);
+  }
+  await op.getByTestId('op-map-draw-close').click();
+  await expect(op.getByTestId('op-map-obj')).toHaveCount(1);
+  await expect(items).toHaveCount(5); // un objeto no es capa: la lista de capas no cambia
+
   // Lo que se ve en el celular, para comparar después de recargar.
   const shapes = () => op.locator('#map-svg .m-layer, #map-svg .m-cut').evaluateAll((els) => els.map((e) => e.getAttribute('points')));
   await op.getByTestId('op-map-items').locator('button').first().click(); // la pared elegida: las capas sin resaltar
@@ -2502,6 +2513,7 @@ test('Mapear (D-053): 3 capas, deformar, recortar, guardar y recargar desde el c
   const before = await shapes();
   expect(before).toHaveLength(4);
   await op.getByTestId('op-map-done').click();
+  await expect(op.getByTestId('op-calib-objects')).toContainText('Objeto 1');
   await expect(screen.getByTestId('calib-guides')).toBeHidden();
 
   // Recargar el celular y la pantalla: todo vuelve igual.

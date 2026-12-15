@@ -91,7 +91,10 @@ type Drag =
   | { kind: 'body'; start: NormQuad; finger0: NormPoint }
   | { kind: 'mesh'; index: number; start: NormPoint; finger0: NormPoint };
 
-type DrawTarget = { kind: 'nueva-capa' } | { kind: 'nuevo-recorte' } | { kind: 'existente'; sel: LayerSel };
+type DrawTarget = { kind: 'nueva-capa' } | { kind: 'nuevo-recorte' } | { kind: 'nuevo-objeto' } | { kind: 'existente'; sel: LayerSel };
+
+/** Lo mismo que acepta el servidor (`server/calibration/store.ts`). */
+const MAX_OBJECTS = 24;
 
 export interface MapearPanel {
   setCalibration(state: CalibrationState): void;
@@ -312,6 +315,8 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
     });
     // Máscaras viejas: se ven, pero se cambian en la pantalla.
     for (const m of work.masks) out.push(`<polygon class="m-cut is-old" points="${pts(m)}"/>`);
+    // Los objetos del montaje (repisas, cajas): se trazan aquí y su papel se elige en la lista del panel.
+    for (const o of work.objects) out.push(`<polygon class="m-obj is-${o.role}" data-testid="op-map-obj" points="${pts(o.points)}"/>`);
     // Puntos de lo elegido.
     handles().forEach((h, k) => {
       const p = toPx(h.p);
@@ -336,6 +341,8 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
     hintEl.classList.toggle('is-bad', bad);
   }
   function defaultHint(): void {
+    if (drawing?.target.kind === 'nuevo-objeto')
+      return hint(`Toca la pared siguiendo el borde del objeto real (${drawing.points.length} de ${MAX_OUTLINE_POINTS}). Con 3 o más, Cerrar forma. Los juegos lo usan: TRAZO camina encima, Estela choca.`);
     if (drawing) return hint(`Toca la pared para poner los puntos de la forma (${drawing.points.length} de ${MAX_OUTLINE_POINTS}). Con 3 o más, Cerrar forma.`);
     if (adding) return hint(adding === 'capa' ? 'Elige la forma de la capa nueva.' : 'Elige la forma del recorte. Lo que cubra queda en negro.');
     if (sel.kind === 'pared' && curve) return hint('Arrastra los puntos de la cuadrícula hasta que las líneas sigan la pared.');
@@ -384,6 +391,8 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
     $<HTMLButtonElement>('map-add-cut').disabled = (work.cuts?.length ?? 0) >= MAX_CUTS || !!drawing;
     $('map-add-layer').setAttribute('aria-pressed', String(adding === 'capa'));
     $('map-add-cut').setAttribute('aria-pressed', String(adding === 'recorte'));
+    $<HTMLButtonElement>('map-add-object').disabled = work.objects.length >= MAX_OBJECTS || !!drawing;
+    $('map-add-object').setAttribute('aria-pressed', String(drawing?.target.kind === 'nuevo-objeto'));
     const shapes = $('map-shapes');
     shapes.hidden = !adding;
     if (adding) {
@@ -487,6 +496,7 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
     const fs = freeShape(drawing.points);
     if (!fs) return hint('La forma quedó muy chica o plana. Pon los puntos más separados.', true);
     const target = drawing.target;
+    const points = drawing.points;
     drawing = null;
     change((l) => {
       if (target.kind === 'nueva-capa') {
@@ -495,6 +505,12 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
       } else if (target.kind === 'nuevo-recorte') {
         l.cuts = [...(l.cuts ?? []), { forma: 'libre', corners: fs.corners, contorno: fs.contorno }];
         sel = { kind: 'recorte', index: l.cuts.length - 1 };
+      } else if (target.kind === 'nuevo-objeto') {
+        // Como en la pantalla: "Objeto N", de plataforma; el papel se cambia en la lista del panel.
+        const ids = new Set(l.objects.map((o) => o.id));
+        let k = l.objects.length + 1;
+        while (ids.has(`o${k}`)) k++;
+        l.objects.push({ id: `o${k}`, name: `Objeto ${k}`, role: 'plataforma', shape: 'libre', points: points.map((p) => ({ ...p })) });
       } else {
         const it = target.sel.kind === 'capa' ? l.faces[target.sel.index] : l.cuts?.[target.sel.index];
         if (it) {
@@ -738,6 +754,11 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
   };
   $('map-add-layer').addEventListener('click', () => toggleAdd('capa'));
   $('map-add-cut').addEventListener('click', () => toggleAdd('recorte'));
+  $('map-add-object').addEventListener('click', () => {
+    adding = null;
+    drawing = { target: { kind: 'nuevo-objeto' }, forma: 'libre', points: [] };
+    renderAll();
+  });
   $('map-draw-close').addEventListener('click', finishDrawing);
   $('map-draw-back').addEventListener('click', () => {
     drawing?.points.pop();
