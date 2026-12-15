@@ -83,7 +83,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [hecho 2026-12-15] **WhatsApp del contacto de la landing:** 3204871882 (Colombia, +57). Todavía no hay dominio ni certificado.
   - [hecho 8:16] **Sonora:** subir el commit del mando (`9836f1d`) a su GitHub para que el dueño lo vea; si no le gusta, se devuelve.
   - PULSO ya está en la tienda (lo hizo el dueño).
-  - **Comunidad en la web:** el apartado principal de la comunidad va en la web (la landing): ahí se ve, se busca y se descarga todo, como la comunidad de osu! (lista de mapas con portada, autor, descargas, filtros y página de cada cosa). En la app sigue como está.
+  - [hecho 2026-12-15 la de RASTER (D-088): buscar, filtrar, ordenar, página de cada creación y descarga; falta la de PULSO, tipo osu!] **Comunidad en la web:** el apartado principal de la comunidad va en la web (la landing): ahí se ve, se busca y se descarga todo. En la app sigue como está. Aclaración del dueño (8:50): la de RASTER es **más sencilla** (ver, buscar y bajar); la que es como osu! es la **comunidad de PULSO** (niveles: canción, artista, dificultad, descargas, página de cada nivel).
   - **Comunidad: publicaciones** (diseño `docs/diseno/COMUNIDAD-POSTS.md`): construirlo.
   - **Perfil** (diseño en `docs/PERFIL.md`): construirlo.
   - PULSO multijugador: después.

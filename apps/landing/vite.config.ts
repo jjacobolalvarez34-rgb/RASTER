@@ -95,6 +95,7 @@ export default defineConfig(({ mode }) => {
           index: join(here, 'index.html'),
           descargas: join(here, 'descargas', 'index.html'),
           comunidad: join(here, 'comunidad', 'index.html'),
+          'comunidad-ver': join(here, 'comunidad', 'ver', 'index.html'),
         },
       },
     },

@@ -39,9 +39,27 @@
     <main class="band community-band">
       <p class="kicker">Comunidad</p>
       <h1 class="downloads-title">Artes para tu pared</h1>
-      <p class="downloads-lead">Lo que la gente de RASTER comparte: imágenes, videos, animaciones y carteles para proyectar. Para traer uno a tu pared, ábrelo en RASTER: Inicio &gt; Comunidad.</p>
+      <p class="downloads-lead">Lo que la gente de RASTER comparte: imágenes, videos, animaciones y carteles para proyectar. Elige uno, bájalo y ábrelo en RASTER.</p>
+      <form class="finder" id="community-search" role="search" aria-label="Buscar en la comunidad">
+        <label class="finder-q"><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Buscar por nombre o autor" maxlength="60" autocomplete="off" data-testid="community-q"></label>
+        <div class="finder-types" role="group" aria-label="Tipo">
+          <button type="button" data-tipo="" aria-pressed="true">Todo</button>
+          <button type="button" data-tipo="imagen" aria-pressed="false">Imágenes</button>
+          <button type="button" data-tipo="video" aria-pressed="false">Videos</button>
+          <button type="button" data-tipo="animacion" aria-pressed="false">Animaciones</button>
+          <button type="button" data-tipo="cartel" aria-pressed="false">Carteles</button>
+        </div>
+        <label class="finder-order">Ordenar
+          <select name="orden">
+            <option value="recientes">Lo más nuevo</option>
+            <option value="bajados">Lo más bajado</option>
+            <option value="titulo">Por nombre</option>
+          </select>
+        </label>
+      </form>
       <p class="community-state" id="community-state" role="status">Cargando…</p>
       <ul class="community" id="community" aria-label="Artes publicados"></ul>
+      <p class="community-more-row"><button type="button" class="btn" id="community-more" hidden>Ver más</button></p>
 
       <section class="howto" aria-labelledby="share-title">
         <h2 id="share-title">Comparte el tuyo</h2>

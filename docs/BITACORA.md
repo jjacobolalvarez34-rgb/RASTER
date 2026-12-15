@@ -4910,3 +4910,34 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** SLATER.IO se parece a slither.io (aviso dado al dueño).
 **Pendiente del usuario:** ver los nombres en la app; poner las variables de Supabase en Cloudflare para la página de comunidad (sigue pendiente de antes).
 **Qué sigue:** Comunidad en la web (como osu!), publicaciones y Perfil.
+
+## 2026-12-15 — Mañana, paso 52: la comunidad de RASTER en la web (D-088)
+
+**Etapa:** pedidos del dueño (comunidad en la web)
+**Qué se hizo:**
+- El dueño aclaró que la comunidad de RASTER es la sencilla y que la "tipo osu!" es la de PULSO.
+- **`/comunidad/`:**
+  - buscador por nombre o autor;
+  - botones de tipo (imágenes, videos, animaciones, carteles);
+  - orden (lo más nuevo, lo más bajado, por nombre) y "Ver más";
+  - los filtros quedan en la dirección;
+  - toda la tarjeta lleva a su página.
+- **`/comunidad/ver/?id=…`:**
+  - vista previa grande, licencia explicada en palabras, descargas, tamaño y fecha;
+  - "Descargar para RASTER": baja el `.raster` y cuenta la descarga;
+  - los pasos para abrirlo en RASTER.
+- La portada lleva a la página de cada creación.
+- Sin migración: la base ya dejaba leerlo.
+**Qué se probó y cómo salió:**
+- 11 pruebas de la página: filtros, consulta, búsqueda sin caracteres que rompan la consulta, id raro, descarga y nombre del archivo.
+- Con la nube real (Rayo y Ondas):
+  - buscar "ray" deja solo Rayo;
+  - "Videos" dice que no hay nada;
+  - la página de Rayo se ve bien;
+  - la descarga baja `Rayo.raster`, que empieza con la firma `RASTERPK`.
+- Capturas en 1366 y en celular (390).
+**Problemas o cosas raras:**
+- La prueba de descarga fue real: Rayo quedó con 1 descarga en la nube.
+- En `pnpm dev` de la landing, el logo de arriba no carga, porque la ruta sale de la carpeta. Es de antes y en el sitio compilado sí carga.
+**Pendiente del usuario:** poner en Cloudflare las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (las mismas de `.env.local`) para que la página publicada muestre la comunidad; después, "Sync fork".
+**Qué sigue:** diseño y construcción de la comunidad de PULSO (tipo osu!), publicaciones y Perfil.

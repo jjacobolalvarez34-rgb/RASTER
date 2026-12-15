@@ -813,3 +813,13 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Un objeto con menos de 6 puntas distintas (una pirámide de base cuadrada tiene 5) no alcanza para calcular el proyector; se usa su caja.
 - Las superficies curvas salen como muchas caras chicas, y solo se crean las 6 que más se ven.
 - El servidor valida la envolvente (hasta 64 puntos de 3 números) y las normales (hasta 6, entre −1 y 1).
+
+## D-088 — La comunidad de RASTER se ve y se baja desde la web; la de PULSO será la "tipo osu!"
+**Fecha:** 2026-12-15
+**Decisión:** el apartado principal de la comunidad está en la web (pedido del dueño). La comunidad de RASTER es la sencilla:
+- `/comunidad/`: buscador (nombre o autor), tipo (imagen, video, animación, cartel), orden (lo más nuevo, lo más bajado, por nombre) y "Ver más". Los filtros quedan en la dirección (`?q=&tipo=&orden=`), así una búsqueda se puede compartir.
+- `/comunidad/ver/?id=…`: una página por creación, con vista previa grande, licencia explicada, descargas, tamaño, fecha y "Descargar para RASTER". El botón baja el `.raster` firmado del depósito y suma la descarga con `comunidad_bajada`. Abajo, cómo abrirlo en RASTER (Comunidad > Sin internet > Elegir archivo).
+- No hizo falta migración: la base ya dejaba leer lo publicado y sus archivos como visitante.
+- Publicar sigue siendo desde la app, con cuenta Pro y revisión (D-063).
+La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y descargas, y la página de cada nivel) es la de **PULSO**; se diseña y se construye aparte.
+**Por qué:** en la web se descubre y se comparte con un vínculo; la app solo tiene que abrir el archivo. Sin internet sigue funcionando todo: el archivo se pasa como sea.
