@@ -4392,3 +4392,15 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** decir si RISCO ya se siente vivo.
 **Qué sigue:** la revisión final de la mañana (9:13).
+
+
+## 2026-12-15 — Noche, paso 21: e2e completa con el equipo libre
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** con el equipo libre (sin servidores ni grabaciones), la e2e completa, para dejar el estado final comprobado.
+**Qué se probó y cómo salió:**
+- **56 de 56 en verde** en 9,9 min.
+- Latencia toque→pantalla: mediana 3 ms, p95 45 ms, máximo 81 ms. La falla del paso 13 era la carga del equipo, como se pensaba.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** lo anotado en cada paso de la noche (resumen en la revisión final).
+**Qué sigue:** la revisión final de la mañana (9:13).
