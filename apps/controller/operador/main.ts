@@ -85,7 +85,7 @@ function login(): void {
   socket.emit('operator:hello', { key }, (res) => {
     if (!res.ok) {
       storeKey(null);
-      showGate('Esa clave no es. Revisa la consola del computador.');
+      showGate('Esa clave no es, o la cambiaron. En el computador de RASTER: tecla O.');
       return;
     }
     storeKey(key);
@@ -108,9 +108,11 @@ socket.on('connect', () => {
   conn.lastElementChild!.textContent = 'En línea';
   login();
 });
-socket.on('disconnect', () => {
+socket.on('disconnect', (reason) => {
   conn.classList.remove('is-on');
   conn.lastElementChild!.textContent = 'Sin conexión';
+  // El servidor lo cerró (cambiaron la clave en otro panel): volver a entrar, que pide la nueva.
+  if (reason === 'io server disconnect') socket.connect();
 });
 if (!key) showGate();
 
@@ -147,6 +149,25 @@ $('startup-login').addEventListener('click', () => {
 $('startup-fiesta').addEventListener('click', () => {
   if (startupNow) socket.emit('operator:startup', { fiesta: !startupNow.fiesta });
 });
+
+$('new-key').addEventListener('click', () =>
+  confirmSheet(
+    '¿Cambiar la clave del panel?',
+    'La clave de ahora deja de servir y los demás paneles abiertos se cierran. Este celular queda con la nueva.',
+    'Cambiar',
+    () =>
+      socket.emit('operator:newKey', (res) => {
+        if (!res.ok) {
+          $('key-help').textContent = 'No se pudo cambiar: esta clave está fija en el computador (RASTER_OPERATOR_KEY).';
+          return;
+        }
+        key = res.key;
+        storeKey(key);
+        $('key-help').innerHTML = '';
+        $('key-help').append('Clave nueva: ', Object.assign(document.createElement('b'), { textContent: key }), '. Este celular ya la tiene guardada; anótala para otro celular.');
+      }),
+  ),
+);
 
 const roomSelect = $<HTMLSelectElement>('room-select');
 roomSelect.addEventListener('change', () => {

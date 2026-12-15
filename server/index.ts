@@ -2,8 +2,8 @@
 // La pantalla y los controles se conectan aquí por Socket.IO (solo websocket).
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { renderSVG, renderUnicodeCompact } from 'uqr';
@@ -51,6 +51,7 @@ import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaAim, orugaBuzzes, orugaG
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { STARTUP_EVENT, StartupStore } from './startup/startup.ts';
+import { OperatorKey } from './operator/key.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
 import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
@@ -69,7 +70,7 @@ import {
   tournamentView,
   walkover,
 } from './tournament/tournament.ts';
-import { getLanAddresses, getVpnAddresses, isLocalScreen } from './net/lan.ts';
+import { getLanAddresses, getVpnAddresses, isLocalScreen, isPrivateAddress } from './net/lan.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
@@ -170,25 +171,15 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
  * Clave del panel del operador. Se guarda en .raster/ (ignorado por git) para que no
  * cambie cada vez que el servidor se reinicia. Se puede fijar con RASTER_OPERATOR_KEY.
  */
-function loadOperatorKey(): string {
-  if (process.env.RASTER_OPERATOR_KEY) return process.env.RASTER_OPERATOR_KEY.toUpperCase();
-  const file = join(DATA_DIR, 'operator-key');
-  if (existsSync(file)) return readFileSync(file, 'utf8').trim();
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const key = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, key);
-  return key;
-}
-const operatorKey = loadOperatorKey();
+const opKey = new OperatorKey(DATA_DIR, process.env.RASTER_OPERATOR_KEY);
 const operatorUrl = (): string =>
-  `${controllerBase(getLanAddresses()[0] ?? 'localhost', controllerPort, controllerPath)}operador/?key=${operatorKey}`;
+  `${controllerBase(getLanAddresses()[0] ?? 'localhost', controllerPort, controllerPath)}operador/?key=${opKey.value}`;
 // Tarjeta del panel con un solo monitor (D-080): la pide la app de computador, que corre este
 // servidor en su mismo proceso. Nunca pasa por la red ni por la página de la pantalla (donde
 // corren los juegos invitados, que son código de otros).
 (process as NodeJS.EventEmitter).on('raster:operatorCard', (reply: unknown) => {
   if (typeof reply !== 'function') return;
-  reply({ url: operatorUrl(), key: operatorKey, svg: renderSVG(operatorUrl(), { border: 2, ecc: 'M' }) });
+  reply({ url: operatorUrl(), key: opKey.value, svg: renderSVG(operatorUrl(), { border: 2, ecc: 'M' }) });
 });
 const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
@@ -285,7 +276,7 @@ function handlePackHttp(req: IncomingMessage, res: ServerResponse): void {
   }
   if (path !== '/paquete/abrir' || req.method !== 'POST') return reply(404, { ok: false });
   const key = String(req.headers['x-raster-key'] ?? '').toUpperCase().trim();
-  if (key !== operatorKey && req.headers['x-raster-pantalla'] !== packToken) return reply(403, { ok: false, error: 'Sin permiso para abrir archivos aquí' });
+  if (key !== opKey.value && req.headers['x-raster-pantalla'] !== packToken) return reply(403, { ok: false, error: 'Sin permiso para abrir archivos aquí' });
   const chunks: Buffer[] = [];
   let size = 0;
   let tooBig = false;
@@ -326,7 +317,7 @@ function handleStudioHttp(req: IncomingMessage, res: ServerResponse): void {
   if (path === '/estudio/subir' && req.method === 'POST') {
     // El panel con su clave, o la pantalla con su ficha (Arte en la pantalla, D-065).
     const key = String(req.headers['x-raster-key'] ?? '').toUpperCase().trim();
-    if (key !== operatorKey && req.headers['x-raster-pantalla'] !== packToken) return reply(403, { ok: false, error: 'Clave del panel incorrecta' });
+    if (key !== opKey.value && req.headers['x-raster-pantalla'] !== packToken) return reply(403, { ok: false, error: 'Clave del panel incorrecta' });
     let name = 'Imagen';
     try {
       name = decodeURIComponent(String(req.headers['x-nombre'] ?? 'Imagen'));
@@ -656,7 +647,7 @@ io.on('connection', (socket: RasterSocket) => {
   // ─── Panel del operador ───
   socket.on('operator:hello', (req, ack) => {
     if (typeof ack !== 'function') return;
-    if (typeof req?.key !== 'string' || req.key.toUpperCase().trim() !== operatorKey) return ack({ ok: false });
+    if (!opKey.matches(req?.key)) return ack({ ok: false });
     leaveCurrentRole(socket);
     socket.data = { role: 'operator' };
     socket.join(OPERATORS);
@@ -713,6 +704,20 @@ io.on('connection', (socket: RasterSocket) => {
     // La app de computador corre este servidor en su mismo proceso: lo aplica ella.
     (process as NodeJS.EventEmitter).emit(STARTUP_EVENT, next);
     io.to(OPERATORS).emit('operator:state', operatorState());
+  });
+  socket.on('operator:newKey', (ack) => {
+    if (typeof ack !== 'function') return;
+    if (socket.data.role !== 'operator') return ack({ ok: false });
+    const key = opKey.rotate();
+    if (!key) return ack({ ok: false });
+    ack({ ok: true, key });
+    // Los demás paneles abiertos tenían la clave vieja: se van y al reconectar la piden de nuevo.
+    for (const s of io.sockets.sockets.values()) {
+      if (s.id !== socket.id && (s as RasterSocket).data.role === 'operator') s.disconnect(true);
+    }
+    // La app de computador recarga su ventana del panel con la clave nueva.
+    (process as NodeJS.EventEmitter).emit('raster:operatorKey');
+    console.log('Clave del panel cambiada desde el panel.');
   });
   socket.on('operator:trazoMode', (req) => {
     const room = operatorRoom(req?.room);
@@ -1199,6 +1204,10 @@ function listenShort(done: () => void): void {
     }
     httpServer.emit('request', req, res);
   });
+  // Solo la red de la casa o del bar: si el equipo queda con una IP pública, el 80 no atiende a internet.
+  short.on('connection', (s) => {
+    if (!isPrivateAddress(s.remoteAddress)) s.destroy();
+  });
   short.once('error', (err: NodeJS.ErrnoException) => {
     console.log(`Puerto corto ${SHORT_PORT} no disponible (${err.code ?? err.message}): los celulares usan el ${port}.`);
     done();
@@ -1217,7 +1226,7 @@ httpServer.listen(port, '0.0.0.0', () => listenShort(() => {
     ? `Controles: ${controllerBase(lan[0]!, controllerPort, controllerPath)}  (red local)`
     : 'No se encontró una red local: conecta el computador al wifi o al hotspot.');
   if (PROD) console.log(`Pantalla: http://localhost:${port}/  (ábrela a pantalla completa en el aparato conectado al proyector)`);
-  console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl()}\nClave: ${operatorKey}\n`);
+  console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl()}\nClave: ${opKey.value}\n`);
   console.log(renderUnicodeCompact(operatorUrl(), { border: 1 }));
 }));
 

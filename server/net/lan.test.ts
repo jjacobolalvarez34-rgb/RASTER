@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { NetworkInterfaceInfo } from 'node:os';
-import { getLanAddresses, getVpnAddresses, isLocalScreen, isLoopback } from './lan.ts';
+import { getLanAddresses, getVpnAddresses, isLocalScreen, isLoopback, isPrivateAddress } from './lan.ts';
 
 const v4 = (address: string, internal = false) =>
   ({ address, family: 'IPv4', internal, netmask: '255.255.255.0', mac: '', cidr: null }) as NetworkInterfaceInfo;
@@ -68,5 +68,16 @@ describe('isLocalScreen (permisos de la pantalla: solo la del mismo equipo con p
       expect(isLocalScreen('127.0.0.1', o), o).toBe(false);
     expect(isLocalScreen('192.168.1.40', 'http://localhost:3001')).toBe(false);
     expect(isLocalScreen('192.168.1.40', undefined)).toBe(false);
+  });
+});
+
+describe('isPrivateAddress (el puerto corto 80 solo para la red de la casa o del bar, D-082)', () => {
+  it('acepta el mismo equipo, las redes privadas y Tailscale', () => {
+    for (const a of ['127.0.0.1', '::1', '10.0.0.5', '172.16.0.1', '172.31.255.1', '192.168.1.40', '::ffff:192.168.1.40', '100.64.0.2', '100.127.1.1', 'fe80::1', 'fd12:3456::1'])
+      expect(isPrivateAddress(a), a).toBe(true);
+  });
+  it('rechaza internet y lo raro', () => {
+    for (const a of ['8.8.8.8', '::ffff:8.8.8.8', '172.32.0.1', '192.169.0.1', '100.128.0.1', '26.1.2.3', '2001:4860::8888', '', undefined, '192.168.1.40.evil'])
+      expect(isPrivateAddress(a), String(a)).toBe(false);
   });
 });

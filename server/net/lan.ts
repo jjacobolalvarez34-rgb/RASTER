@@ -82,6 +82,22 @@ export function isLoopback(address: string | undefined): boolean {
 }
 
 /**
+ * ¿La conexión viene de una red privada? Mismo equipo, redes de casa o de bar (10/8, 172.16/12,
+ * 192.168/16), el rango de Tailscale y de los operadores (100.64/10) e IPv6 local (fe80::/10,
+ * fc00::/7). El puerto corto 80 (D-082) solo atiende a estas: si el equipo queda con una IP
+ * pública, nadie de internet entra por ahí.
+ */
+export function isPrivateAddress(address: string | undefined): boolean {
+  const a = (address ?? '').toLowerCase().replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, '');
+  const v4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(a);
+  if (v4) {
+    const [x, y] = [Number(v4[1]), Number(v4[2])];
+    return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127);
+  }
+  return a === '::1' || /^fe[89ab][0-9a-f]:/.test(a) || /^f[cd][0-9a-f]{2}:/.test(a);
+}
+
+/**
  * ¿Es la pantalla de este equipo? La conexión viene del mismo equipo y la página también es local
  * (`localhost`, `127.x`, `[::1]`, cualquier puerto). Una página web cualquiera abierta en un
  * navegador de este computador conecta desde 127.0.0.1, pero el navegador manda su propio

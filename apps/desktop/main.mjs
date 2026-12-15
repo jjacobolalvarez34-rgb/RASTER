@@ -96,6 +96,8 @@ function applyStartup(s) {
 }
 // El servidor corre en este mismo proceso y avisa cuando el operador lo cambia.
 process.on('raster:startup', applyStartup);
+// Clave nueva: la tarjeta abierta tenía la vieja.
+process.on('raster:operatorKey', () => closeCard());
 
 function operatorUrl() {
   try {
@@ -280,6 +282,10 @@ function openWindows(splash, splashSince) {
       title: 'RASTER — Panel del operador',
     });
     panel.loadURL(operatorUrl());
+    // Si cambian la clave desde el panel (por una foto de la pared), esta ventana entra con la nueva.
+    const reload = () => !panel.isDestroyed() && panel.loadURL(operatorUrl());
+    process.on('raster:operatorKey', reload);
+    panel.on('closed', () => process.off('raster:operatorKey', reload));
   }
 
   // Los enlaces externos (si alguno) se abren en el navegador, no en RASTER.

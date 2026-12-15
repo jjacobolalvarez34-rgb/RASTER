@@ -743,3 +743,19 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Pendiente:**
 - una pantalla de la red (o una remota) todavía puede empezar, pausar o volver a la sala de espera en la sala que conoce, porque la remota por VPN lo usa. El arreglo es emparejar la remota desde el panel.
 - Los juegos invitados corren dentro de la pantalla local (iframe del mismo origen, sin `sandbox`), así que tienen sus permisos. El arreglo es darles su propio origen o `sandbox`.
+
+
+## D-084 — La clave del panel se puede cambiar, y el puerto 80 solo atiende a la red privada
+
+**Fecha:** 2026-12-15
+**Contexto:** revisión de seguridad de la noche (hallazgos medios). Con la tecla O (D-080) la clave sale en la pared y puede quedar en una foto, pero no se podía cambiar sin borrar el archivo a mano. El puerto corto 80 (D-082) escuchaba en todas las redes. Si el equipo queda con una IP pública (un módem en modo puente, un hotspot raro), quedaba abierto a internet.
+**Decisión:**
+- El panel tiene el bloque **Clave del panel > Cambiar la clave**, con confirmación (`operator:newKey`, solo papel `operator`).
+- El servidor crea una clave nueva (`server/operator/key.ts`, 6 caracteres sin O/0/I/1/L) y la guarda en `<datos>/operator-key`.
+- El celular que la cambió la guarda y la muestra una vez. Los demás paneles abiertos se desconectan y, al reconectarse, piden la clave.
+- La app de computador recarga su ventana del panel con la nueva y cierra la tarjeta de la tecla O si estaba abierta. Android lee el archivo cada vez, así que ya muestra la nueva.
+- Con `RASTER_OPERATOR_KEY` la clave es fija y no se cambia: el panel lo avisa.
+- El puerto 80 corta en el acto toda conexión que no venga de la red privada (`isPrivateAddress` en `server/net/lan.ts`). La red privada es: mismo equipo, `10/8`, `172.16/12`, `192.168/16`, `100.64/10` e IPv6 local. El 3001 no cambia: la remota por VPN (D-074) puede venir de rangos públicos como los de Radmin o Hamachi.
+**Alternativas descartadas:**
+- un código de un solo uso en la pared, que el panel cambia por la clave: es más seguro, pero suma un paso cada vez que alguien abre el panel. Queda para cuando haya varios operadores;
+- abrir el 80 solo mientras haya una sala abierta: casi siempre hay una, así que no agrega nada.

@@ -146,6 +146,8 @@ export interface ClientToServerEvents {
   'operator:lagTest': (req: { room: string; on: boolean }) => void;
   /** Arranque del computador (D-081): solo en la app de computador. */
   'operator:startup': (req: Partial<StartupSettings>) => void;
+  /** Cambiar la clave del panel (por si salió en una foto). Los demás paneles abiertos se cierran. */
+  'operator:newKey': (ack: (res: { ok: true; key: string } | { ok: false }) => void) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;

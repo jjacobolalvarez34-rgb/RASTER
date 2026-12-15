@@ -4625,3 +4625,31 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** nada nuevo. Si alguna vez abres la pantalla desde otro computador de la red (no la remota por VPN), esa no calibra ni toca el Estudio: eso se hace desde el panel del operador.
 **Qué sigue:** el hallazgo medio (la clave en fotos, el puerto 80 en todas las redes), luego recompilar el instalador de prueba 0.5.2 y la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 36: cambiar la clave del panel y el puerto 80 solo para la red privada (D-084)
+
+**Etapa:** técnicos (hallazgos medios de la revisión de seguridad, paso 33)
+**Qué se hizo:**
+- El panel tiene un bloque nuevo, **Clave del panel > Cambiar la clave**, con confirmación.
+- Al cambiarla:
+  - el servidor crea una clave nueva y la guarda (`server/operator/key.ts`);
+  - el celular que la cambió la guarda y la muestra una vez;
+  - los demás paneles se desconectan y piden la clave;
+  - la app de computador recarga su ventana del panel y cierra la tarjeta de la tecla O.
+- Con `RASTER_OPERATOR_KEY` la clave es fija y no se cambia: el panel lo avisa.
+- El panel ahora se reconecta solo cuando el servidor lo corta. Antes quedaba "Sin conexión" para siempre.
+- El mensaje de clave equivocada dice "Esa clave no es, o la cambiaron. En el computador de RASTER: tecla O." Antes mandaba a la consola.
+- El puerto 80 corta las conexiones que no vengan de la red privada (`isPrivateAddress`).
+- D-084 en DECISIONES. La guía del proyector menciona el botón.
+**Qué se probó y cómo salió:**
+- `pnpm test` (591: 4 nuevas de la clave y 2 de red privada) y `pnpm lint` en verde.
+- 18 e2e del panel en verde, incluidas la clave equivocada, la tecla O y la de seguridad.
+- El cambio de clave se probó de punta a punta con un servidor aislado (datos en `.tmp`, para no cambiar la clave de desarrollo):
+  - sin clave, `operator:newKey` dice que no;
+  - con el botón, el archivo cambia, el panel muestra la nueva y la guarda;
+  - el otro panel abierto pide la clave;
+  - al recargar, este celular entra solo;
+  - la clave vieja ya no sirve y la nueva sí.
+**Problemas o cosas raras:** la prueba encontró que un panel cortado por el servidor no se reconectaba (socket.io no lo hace solo en ese caso). Arreglado.
+**Pendiente del usuario:** con el instalador 0.5.2 de prueba, en el panel, "Cambiar la clave", y ver que la ventana del panel en la laptop (con dos pantallas) entra con la nueva.
+**Qué sigue:** recompilar el instalador de prueba 0.5.2 con los arreglos de seguridad, luego la revisión final (9:13).
