@@ -4777,3 +4777,19 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** instalar la APK de celular y probar Unirme (pasos en PENDIENTES, "APK de prueba 0.5.2").
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 45: los menús caben en el celular acostado; APK de prueba recompiladas
+
+**Etapa:** producto mínimo (Unirme en el celular, D-086)
+**Qué se hizo:**
+- Se revisó el Inicio en un celular acostado (844×390), que es como lo muestra la app de Android sin cable (`sensorLandscape`). Todo cabe, también la tarjeta Unirme.
+- La lista "¿A qué sala entras?" no cabía: "Volver" quedaba cortado y no se veía la ayuda. Le pasaba a todos los menús de ese tipo (pausa, montaje), y es de antes.
+- Arreglo: en pantallas de menos de 560 px de alto el menú es más compacto, y si aun así no cabe, se desplaza en vez de cortarse.
+- APK de prueba 0.5.2 recompiladas (5:29) con el arreglo, firmadas por Mamut Herd.
+**Qué se probó y cómo salió:**
+- Captura a 844×390: la lista entera a la vista, con la ayuda.
+- e2e del editor de superficies, montajes desde el panel, escaneo, recorrido solo con mando y Unirme en verde.
+- El CSS nuevo está dentro de la APK.
+**Problemas o cosas raras:** la carpeta que Gradle arma con lo compilado (`apps/android/app/build/generated/raster-assets`) junta archivos viejos de compilaciones anteriores. No rompe nada, pero engorda la APK. Queda anotado para limpiarla antes de la próxima versión.
+**Pendiente del usuario:** el mismo de antes: probar Unirme con la APK de celular.
+**Qué sigue:** la revisión final (9:13).

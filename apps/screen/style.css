@@ -2233,6 +2233,39 @@ html.sim-far body {
   font: 16px/1.5 var(--raster-font-mono);
   color: var(--raster-white);
 }
+/* Pantallas bajas (el celular acostado en la app de Android, D-086): el menú entero a la vista,
+   más compacto; si aun así no cabe, se desplaza en vez de cortarse. */
+.pause-box {
+  max-height: 96vh;
+  overflow-y: auto;
+}
+@media (max-height: 560px) {
+  .pause-box {
+    padding: 14px 22px 12px;
+  }
+  .pause-kicker {
+    font-size: 11px;
+  }
+  .pause-title {
+    margin: 2px 0 10px;
+    font-size: 28px;
+  }
+  .pause-list {
+    gap: 6px;
+  }
+  .pause-list li {
+    padding: 7px 14px;
+    font-size: 18px;
+  }
+  .pause-list li small {
+    font-size: 12px;
+  }
+  .pause-help,
+  .pause-controls {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+}
 
 /* ─── Con un amigo por VPN (D-074) ─── */
 .vpn-host {
