@@ -117,6 +117,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #list li.add .t{font-weight:300}
 #list li .song-remove{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border:1px solid #444;border-radius:50%;font:18px var(--mono);color:#aaa;opacity:.35;transition:.2s}
 #list li.sel .song-remove{opacity:.8}
+#list li .song-export{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border:1px solid #444;border-radius:50%;font:16px var(--mono);color:#aaa;opacity:.35;transition:.2s}
+#list li .song-export+.song-remove{margin-left:6px}
+#list li.sel .song-export{opacity:.8}
+#list li .song-export:hover{color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
 #list li .song-remove:hover{color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
 #gstats{margin-top:8px;color:#8d8d8d}
 #menu footer{font:10px var(--mono);letter-spacing:.22em;color:#666;line-height:1.9}
@@ -303,8 +307,8 @@ input[type=range]{width:100%;accent-color:#fff}
     <input type="text" id="iArtist" placeholder="Quién la canta" maxlength="60">
     <label>LETRA — SE BUSCA SOLA, O PEGA TEXTO / UN .LRC</label>
     <textarea id="iLyrics" spellcheck="false" placeholder="[00:12.50] Primera línea de la canción&#10;[00:16.20] Segunda línea&#10;&#10;…o simplemente la letra, una línea por verso."></textarea>
-    <div class="file" style="margin-top:8px"><button class="btn" id="iFind">BUSCAR LETRA</button><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT</button><span id="iLrcName"></span></div>
-    <input type="file" id="iLrc" accept=".lrc,.txt,text/plain" hidden>
+    <div class="file" style="margin-top:8px"><button class="btn" id="iFind">BUSCAR LETRA</button><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT / .PULSO</button><span id="iLrcName"></span></div>
+    <input type="file" id="iLrc" accept=".lrc,.txt,.pulso,text/plain,application/json" hidden>
     <div class="note">La sincronía se calcula automáticamente con las marcas del archivo <b>.LRC</b> (incluido <b>[offset:...]</b>); el karaoke sigue ese reloj de audio. Sin marcas, estimamos versos por palabras, sílabas, pausas y picos de energía del audio. Es aproximado (no separa voces); para máxima precisión, usa un .LRC.</div>
     <div class="err" id="iErr"></div>
     <div class="btns"><button class="btn pri" id="iPlay">GUARDAR Y JUGAR</button><button class="btn" id="iCancel">VOLVER</button></div>
@@ -1708,13 +1712,21 @@ async function playLibrarySong(song){
 
 let sel=0,menuTitle='';
 function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+// Niveles para compartir (comunidad de PULSO en la web de RASTER, D-089): un nivel es el título,
+// el artista y la letra con tiempos, sin el audio. Formato .pulso: JSON { formato:'pulso-nivel' }.
+function pulsoLevelFile(song){return JSON.stringify({formato:'pulso-nivel',version:1,titulo:String(song.title||'').slice(0,60),artista:String(song.artist||'').slice(0,60),autor:'',letra:String(song.lyrics||'').slice(0,20000),duracion:0})}
+function readPulsoLevel(text){const t=String(text||'').replace(/^\uFEFF/,'').trim();if(t[0]!=='{')return null;
+  try{const j=JSON.parse(t);if(j&&j.formato==='pulso-nivel'&&typeof j.letra==='string')return{title:String(j.titulo||'').trim().slice(0,40),artist:String(j.artista||'').trim().slice(0,60),lyrics:j.letra.slice(0,20000)}}catch(e){}return null}
+function pulsoFileName(title){const c=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40);return(c||'nivel')+'.pulso'}
+function exportLibrarySong(song){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pulsoLevelFile(song)],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast('NIVEL EXPORTADO · PUBLÍCALO EN LA WEB DE RASTER')}
 function renderList(){
   const ul=$('list');ul.innerHTML='';
   SONGS.forEach((d,i)=>{const dur=d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,b=best[d.id],li=document.createElement('li');
     li.innerHTML=`<span class="n">${String(i+1).padStart(2,'0')}</span><span class="t"></span><span class="m">${d.artist}<br>${d.bpm} BPM · ${fmt(dur)} · ${d.level}${d.an?' · INTENSIDAD '+Math.round(d.an.G*100)+'%':''}${b?' · RÉCORD '+b.rank+' '+b.p+'% · '+(b.s||0).toLocaleString('es')+' PTS':''}</span>`;
     li.querySelector('.t').textContent=d.title;ul.appendChild(li)});
-  customSongs.forEach((song,i)=>{const li=document.createElement('li');li.className='user-song';li.innerHTML='<span class="n">♫</span><span class="t"></span><span class="m"></span><button class="song-remove" type="button" title="Eliminar canción guardada" aria-label="Eliminar canción guardada">×</button>';
+  customSongs.forEach((song,i)=>{const li=document.createElement('li');li.className='user-song';li.innerHTML='<span class="n">♫</span><span class="t"></span><span class="m"></span><button class="song-export" type="button" title="Exportar nivel (.pulso) para compartir" aria-label="Exportar nivel para compartir">↓</button><button class="song-remove" type="button" title="Eliminar canción guardada" aria-label="Eliminar canción guardada">×</button>';
     li.querySelector('.t').textContent=song.title;li.querySelector('.m').textContent=(song.audio?'AUDIO':'BASE GENERADA')+' · GUARDADA EN ESTE NAVEGADOR';
+    li.querySelector('.song-export').onclick=e=>{e.stopPropagation();exportLibrarySong(song)};
     li.querySelector('.song-remove').onclick=e=>{e.stopPropagation();deleteLibrarySong(song.id)};ul.appendChild(li)});
   const inf=document.createElement('li');inf.innerHTML='<span class="n">∞</span><span class="t">Infinito</span><span class="m">3 VIDAS · SIN FINAL<br>USA LA CANCIÓN SELECCIONADA · RÉCORD '+infBest.dist+' M</span>';ul.appendChild(inf);
   const add=document.createElement('li');add.className='add';add.innerHTML='<span class="n">+</span><span class="t">Tu canción</span><span class="m">IMPORTA AUDIO + LETRA<br>MP3 Y ARCHIVO .LRC</span>';ul.appendChild(add);
@@ -1819,7 +1831,9 @@ $('iAudio').onchange=e=>useAudioFile(e.target.files[0]||null);
 function useAudioFile(file){impFile=file;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';impDuration=0;lyricHits=[];
   if(impFile){const g=guessFromFile(impFile.name);if(!$('iTitle').value)$('iTitle').value=g.title.slice(0,40);if(!$('iArtist').value&&g.artist)$('iArtist').value=g.artist.slice(0,60);
     const url=URL.createObjectURL(impFile),probe=new Audio();probe.preload='metadata';probe.onloadedmetadata=()=>{impDuration=isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.onerror=()=>{URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.src=url}}
-$('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;$('iLyrics').value=await f.text();const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
+$('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;const txt=await f.text(),lv=readPulsoLevel(txt);
+  if(lv){$('iLyrics').value=lv.lyrics;if(lv.title)$('iTitle').value=lv.title;if(lv.artist)$('iArtist').value=lv.artist;$('iLrcName').textContent='nivel · '+f.name;return}
+  $('iLyrics').value=txt;const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
 $('iCancel').onclick=()=>$('import').classList.remove('on');
 $('iPlay').onclick=async()=>{
   const btn=$('iPlay'),err=$('iErr');err.textContent='';btn.disabled=true;
@@ -1827,7 +1841,7 @@ $('iPlay').onclick=async()=>{
     if(impFile){err.textContent='Leyendo audio…';const ab=await impFile.arrayBuffer();
       buf=await new Promise((ok,ko)=>{const p=AC.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko)}).catch(()=>{throw new Error('No se pudo leer ese audio. Prueba con MP3, OGG o WAV.')})}
     const title=$('iTitle').value.trim()||'Tu canción',lyrics=$('iLyrics').value,S=prepareCustom(title,lyrics,buf);let saved=true;
-    const record={id:'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),title,lyrics,audio:impFile?impFile.slice(0,impFile.size,impFile.type):null,createdAt:Date.now()};
+    const record={id:'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),title,artist:$('iArtist').value.trim().slice(0,60),lyrics,audio:impFile?impFile.slice(0,impFile.size,impFile.type):null,createdAt:Date.now()};
     try{await writeLibrary(record);customSongs.unshift(record);renderList()}catch(saveErr){saved=false;console.warn('No se pudo guardar en la biblioteca local',saveErr)}
     err.textContent='';await startGame(S);toast(saved?'CANCIÓN GUARDADA EN ESTE NAVEGADOR':'NO SE PUDO GUARDAR · REVISA EL ESPACIO DEL NAVEGADOR');
   }catch(ex){err.textContent=ex.message||String(ex)}

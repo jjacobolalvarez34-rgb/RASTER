@@ -7,7 +7,8 @@
 //   VITE_WHATSAPP     número de WhatsApp con código de país (solo dígitos): "Escríbenos" abre el chat.
 //   VITE_CONTACT_URL  si no hay WhatsApp, a dónde lleva "Escríbenos". Sin ninguna: el botón dice "Muy pronto".
 //   VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY  la página /comunidad/ muestra lo publicado.
-//                     Sin ellas dice que la comunidad se ve dentro de RASTER.
+//                     Sin ellas dice que la comunidad se ve dentro de RASTER. También /pulso/
+//                     (niveles de PULSO, D-089).
 //
 // Descargas: si existen los instaladores en dist/desktop y dist/android, se copian a
 // dist/landing/descargas/archivos/ y la página de descargas los lista con su tamaño.
@@ -96,6 +97,9 @@ export default defineConfig(({ mode }) => {
           descargas: join(here, 'descargas', 'index.html'),
           comunidad: join(here, 'comunidad', 'index.html'),
           'comunidad-ver': join(here, 'comunidad', 'ver', 'index.html'),
+          pulso: join(here, 'pulso', 'index.html'),
+          'pulso-nivel': join(here, 'pulso', 'nivel', 'index.html'),
+          'pulso-publicar': join(here, 'pulso', 'publicar', 'index.html'),
         },
       },
     },

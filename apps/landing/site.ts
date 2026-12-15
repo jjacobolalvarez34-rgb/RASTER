@@ -40,6 +40,7 @@ if (top) {
     [`${base}jugar/`, 'Jugar aquí', 'En el navegador, con el dedo o un mando', 'red'],
     [`${base}descargas/`, 'Descargar', 'Windows y Android, gratis', 'green'],
     [`${base}comunidad/`, 'Comunidad', 'Artes para proyectar en tu pared', 'blue'],
+    [`${base}pulso/`, 'Niveles de PULSO', 'Canciones para cantar, hechas por la gente', 'red'],
     [at('#como'), 'Cómo funciona', 'Proyector, celulares y listo'],
     [at('#lineas'), 'Qué trae', 'Juegos, arte y tu propio contenido'],
     [at('#planes'), 'Planes', 'Gratis y Pro'],

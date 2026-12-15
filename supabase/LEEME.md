@@ -31,7 +31,7 @@ La partida **no pasa por Supabase**: el celular sigue hablando con el servidor d
    VITE_SUPABASE_ANON_KEY=la-clave-publica
    ```
 
-6. En **Authentication > Providers** deja activo el correo (con enlace mágico, sin contraseña). Más adelante se puede sumar Google.
+6. En **Authentication > Providers** deja activo el correo con contraseña (así entran la app y la web). Más adelante se puede sumar Google.
 
 La clave **service_role** (la secreta) nunca va en el repo ni en las apps. Solo la usa el servidor que recibe los avisos del proveedor de pagos.
 
@@ -40,6 +40,7 @@ La clave **service_role** (la secreta) nunca va en el repo ni en las apps. Solo 
 1. **Cuenta** en el inicio: entrar con el correo (enlace mágico), ver el plan y el nombre.
 2. **Lugares sincronizados** [construido 2026-12-14, D-060]: en Inicio > Cuenta, con Pro, "Guardar este lugar" y "Traer de la nube". Migración aplicada.
 3. **Resultados en la nube** [construido 2026-12-14, D-061]: al terminar una partida, si hay sesión y plan `pro`, se anota en `match_results`; sin internet se guarda en la pantalla y se sube después. Migración aplicada.
+3c. **Niveles de PULSO** [construida 2026-12-15, D-089]: tabla `pulso_levels` (solo texto: título, artista, letra LRC; nunca el audio). Ver lo publicado: cualquiera; publicar: cualquier cuenta, siempre en revisión, hasta 10 en revisión. `pulso_bajada` suma descargas. Migración aplicada.
 3b. **Comunidad** [construida 2026-12-14, D-063]: tabla `community_items` y depósito privado `comunidad` (archivos `.raster` y vistas previas JPEG, una carpeta por cuenta). Ver lo publicado: cualquiera; publicar: Pro, siempre en revisión; sale cuando un moderador lo aprueba. Migración aplicada.
 4. **Suscripción:** elegir el proveedor de pagos (pendiente del dueño). Su aviso (webhook) escribe `subscriptions` con la clave de servicio.
 5. **Jugar desde fuera de la red local:** un servidor de RASTER publicado en la nube (no Supabase), para celulares con datos móviles.

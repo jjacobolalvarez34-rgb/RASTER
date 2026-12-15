@@ -823,3 +823,19 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Publicar sigue siendo desde la app, con cuenta Pro y revisión (D-063).
 La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y descargas, y la página de cada nivel) es la de **PULSO**; se diseña y se construye aparte.
 **Por qué:** en la web se descubre y se comparte con un vínculo; la app solo tiene que abrir el archivo. Sin internet sigue funcionando todo: el archivo se pasa como sea.
+
+## D-089 — Comunidad de PULSO en la web, tipo osu!: niveles sin audio
+**Fecha:** 2026-12-15
+**Decisión:** la comunidad "tipo osu!" es la de PULSO (aclaración del dueño). Un **nivel** es el título, el artista y la letra con sus tiempos (LRC). **Nunca el audio:** cada quien pone su copia de la canción, o juega con la base que arma PULSO. Así se evitan los derechos de autor de la música.
+- **Archivo `.pulso`:** JSON `{ formato: 'pulso-nivel', version: 1, titulo, artista, autor, letra, duracion }`, hasta 40 KB. PULSO lo exporta desde la biblioteca (botón ↓ junto a cada canción guardada) y lo abre con "Cargar .LRC / .TXT / .PULSO".
+- **Dificultad:** se calcula sola, por palabras por segundo entre la primera y la última línea: menos de 1,2 fácil; hasta 1,8 normal; hasta 2,5 difícil; desde ahí extremo. Cada una con un color de la marca (verde, azul, ámbar, rojo).
+- **Web:**
+  - `/pulso/`: lista en filas anchas, con portada hecha del título (un ecualizador de LED, sin imágenes), dificultad, duración, líneas y descargas. Busca por canción, artista o autor, filtra por dificultad y ordena (nuevo, bajado, canción, duración). Los filtros quedan en la dirección.
+  - `/pulso/nivel/?id=…`: las primeras 10 líneas de la letra, los datos y "Descargar nivel". El archivo se arma en el navegador con la fila y la descarga se suma con `pulso_bajada`.
+  - `/pulso/publicar/`: se entra con la cuenta de RASTER (correo y contraseña, como en la app), se sube el `.pulso` o un `.lrc`, se ve cómo va a quedar y se manda a revisión. No pide Pro.
+- **Nube:** tabla `pulso_levels` (`supabase/migrations/20261215_pulso_niveles.sql`, aplicada). Lo publicado lo ve cualquiera; publicar pide sesión y entra siempre en revisión, hasta 10 en revisión por cuenta; aprueba un moderador.
+**Por qué:** osu! funciona porque los mapas son livianos, se descubren fácil y cada uno tiene su página. Los niveles de PULSO ya eran solo texto (la letra es el mapa), así que caben en una fila de la base, sin depósito de archivos.
+**Límites:**
+- La dificultad es una estimación: no mira la velocidad real de la canción.
+- No hay puntajes en línea ni comentarios todavía (van con los posts, `docs/diseno/COMUNIDAD-POSTS.md`).
+- Dentro de RASTER el botón de exportar baja el archivo como lo deje el navegador de la app.

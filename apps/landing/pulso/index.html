@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Niveles de PULSO · RASTER</title>
+    <link rel="preload" href="../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <meta name="description" content="Niveles de PULSO hechos por la gente: canciones con la letra sincronizada para cantar y jugar. Búscalos, bájalos y ábrelos en PULSO.">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="Niveles de PULSO">
+    <meta property="og:description" content="Canciones para cantar y jugar, hechas por la gente.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body class="page-community page-pulso">
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="../" aria-label="RASTER, inicio">
+        <img src="../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="../comunidad/">Comunidad</a>
+        <a href="./publicar/">Publicar un nivel</a>
+        <a class="top-cta" href="../descargas/">Descargar</a>
+      </nav>
+    </header>
+
+    <main class="band community-band">
+      <p class="kicker">Comunidad de PULSO</p>
+      <h1 class="downloads-title">Niveles para cantar</h1>
+      <p class="downloads-lead">Canciones con la letra al tiempo, hechas por la gente. Busca la tuya, bájala y ábrela en PULSO: con el audio de la canción o con la base que arma el juego.</p>
+      <form class="finder" id="pulso-search" role="search" aria-label="Buscar niveles">
+        <label class="finder-q"><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Canción, artista o quien lo hizo" maxlength="60" autocomplete="off" data-testid="pulso-q"></label>
+        <div class="finder-types" role="group" aria-label="Dificultad">
+          <button type="button" data-diff="" aria-pressed="true">Todas</button>
+          <button type="button" class="diff-facil" data-diff="facil" aria-pressed="false">Fácil</button>
+          <button type="button" class="diff-normal" data-diff="normal" aria-pressed="false">Normal</button>
+          <button type="button" class="diff-dificil" data-diff="dificil" aria-pressed="false">Difícil</button>
+          <button type="button" class="diff-extremo" data-diff="extremo" aria-pressed="false">Extremo</button>
+        </div>
+        <label class="finder-order">Ordenar
+          <select name="orden">
+            <option value="recientes">Lo más nuevo</option>
+            <option value="bajados">Lo más bajado</option>
+            <option value="titulo">Por canción</option>
+            <option value="duracion">Más cortos primero</option>
+          </select>
+        </label>
+      </form>
+      <p class="community-state" id="pulso-state" role="status">Cargando…</p>
+      <ul class="lvls" id="pulso-list" aria-label="Niveles publicados"></ul>
+      <p class="community-more-row"><button type="button" class="btn" id="pulso-more" hidden>Ver más</button></p>
+
+      <section class="howto" aria-labelledby="pulso-share">
+        <h2 id="pulso-share">Haz tu nivel</h2>
+        <ol>
+          <li><b>Hazlo en PULSO.</b> + Tu canción: pega la letra con sus tiempos (LRC) y juégala hasta que quede bien.</li>
+          <li><b>Expórtalo.</b> En tu biblioteca, junto a la canción, toca Exportar: se baja un archivo .pulso.</li>
+          <li><b>Publícalo.</b> En <a href="./publicar/">Publicar un nivel</a>, con tu cuenta de RASTER. Antes de salir aquí alguien del equipo lo revisa.</li>
+        </ol>
+        <p class="community-cta"><a class="btn btn-red" href="./publicar/">Publicar un nivel</a></p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="../">Inicio</a> · <a href="../comunidad/">Comunidad de RASTER</a></p>
+    </footer>
+
+    <script type="module" src="../site.ts"></script>
+    <script type="module" src="../pulso.ts"></script>
+  </body>
+</html>

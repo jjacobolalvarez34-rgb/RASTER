@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Publicar un nivel de PULSO</title>
+    <link rel="preload" href="../../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <meta name="description" content="Publica tu nivel de PULSO para que otros lo canten.">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="Publicar un nivel de PULSO">
+    <meta property="og:description" content="Canciones para cantar y jugar, hechas por la gente.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body class="page-community page-pulso">
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="../../" aria-label="RASTER, inicio">
+        <img src="../../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="../">Niveles de PULSO</a>
+        <a href="../../comunidad/">Comunidad</a>
+        <a class="top-cta" href="../../descargas/">Descargar</a>
+      </nav>
+    </header>
+
+    <main class="band community-band">
+      <p class="piece-back"><a href="../">&larr; Todos los niveles</a></p>
+      <p class="kicker">Comunidad de PULSO</p>
+      <h1 class="downloads-title">Publicar un nivel</h1>
+      <p class="downloads-lead">Sube el archivo .pulso que exportaste desde PULSO (o la letra en .lrc con sus tiempos). Solo se publica la letra: nunca el audio de la canción.</p>
+      <div id="pulso-publish" class="pub">
+        <form id="pub-login" class="pub-form" data-testid="pub-login">
+          <p class="pub-label">Entra con tu cuenta de RASTER (la misma de la app).</p>
+          <label>Correo<input type="email" name="email" autocomplete="email" required maxlength="120"></label>
+          <label>Contraseña<input type="password" name="pass" autocomplete="current-password" required maxlength="120"></label>
+          <button class="btn btn-red" type="submit">Entrar</button>
+          <p class="pub-hint">¿No tienes cuenta? Créala gratis en RASTER: Inicio &gt; Cuenta.</p>
+        </form>
+        <form id="pub-form" class="pub-form" hidden data-testid="pub-form">
+          <label>Archivo del nivel<input type="file" name="file" accept=".pulso,.lrc,.txt,application/json,text/plain" data-testid="pub-file"></label>
+          <label>Canción<input type="text" name="title" maxlength="60" required></label>
+          <label>Artista<input type="text" name="artist" maxlength="60"></label>
+          <label>Tu firma<input type="text" name="author" maxlength="40" required placeholder="Cómo te llamas en la comunidad"></label>
+          <div id="pub-preview" class="pub-preview"></div>
+          <p class="pub-hint">Publica solo letras que tengas derecho a compartir. Antes de salir, alguien del equipo lo revisa.</p>
+          <div class="pub-actions">
+            <button class="btn btn-red" type="submit" data-testid="pub-send">Mandar a revisión</button>
+            <button class="btn" type="button" data-act="logout">Salir</button>
+          </div>
+        </form>
+        <p id="pub-msg" class="piece-note" role="status"></p>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="../../">Inicio</a> · <a href="../">Niveles de PULSO</a></p>
+    </footer>
+
+    <script type="module" src="../../site.ts"></script>
+    <script type="module" src="../../pulso.ts"></script>
+  </body>
+</html>

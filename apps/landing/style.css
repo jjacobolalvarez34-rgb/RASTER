@@ -926,6 +926,7 @@ h3 .soon {
   margin: 0 0 28px;
 }
 
+.btn[hidden],
 .finder[hidden] {
   display: none;
 }
@@ -1107,8 +1108,8 @@ h3 .soon {
   gap: 10px;
 }
 
-/* Las tres primeras (jugar, descargar, comunidad) van a lo ancho: son a lo que se viene. */
-.site-menu li:nth-child(-n + 3),
+/* Las cuatro primeras (jugar, descargar, comunidad, PULSO) van a lo ancho: son a lo que se viene. */
+.site-menu li:nth-child(-n + 4),
 .site-menu li:last-child {
   grid-column: 1 / -1;
 }
@@ -1250,4 +1251,265 @@ body.menu-open {
 
 .community:empty {
   display: none;
+}
+
+/* ─── Comunidad de PULSO (D-089): niveles en filas anchas, como los mapas de osu! ───
+   Cada dificultad tiene su color de marca: verde, azul, ámbar, rojo. */
+.diff-facil {
+  --d: var(--raster-green);
+}
+
+.diff-normal {
+  --d: var(--raster-blue-text);
+}
+
+.diff-dificil {
+  --d: var(--raster-amber);
+}
+
+.diff-extremo {
+  --d: var(--raster-red);
+}
+
+.finder-types button[class^='diff-'][aria-pressed='true'] {
+  color: var(--raster-black);
+  background: var(--d);
+  border-color: var(--d);
+}
+
+.lvls {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.lvl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-right: 14px;
+  background: var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  border-left: 5px solid var(--d);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.lvl:hover,
+.lvl:focus-within {
+  border-color: var(--d);
+  transform: translateX(4px);
+}
+
+.lvl-link {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 96px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lvl-cover {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 12px 10px 0;
+  background:
+    linear-gradient(180deg, transparent 60%, rgb(0 0 0 / 0.6)),
+    var(--raster-black);
+  border-right: 1px solid var(--raster-line);
+}
+
+.lvl-cover i {
+  flex: 1;
+  min-height: 4px;
+  background: var(--d);
+  opacity: 0.85;
+  /* Tramado de LED: la barra se ve hecha de puntos, como el muro. */
+  mask: linear-gradient(var(--raster-black) 0 60%, transparent 60%) 0 0 / 100% 5px;
+}
+
+.lvl-cover.is-big {
+  align-self: start;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 24px 18px 0;
+  gap: 4px;
+  border: 2px solid var(--raster-line);
+}
+
+.lvl-cover.is-big i {
+  mask-size: 100% 8px;
+}
+
+.lvl-text {
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.lvl-title {
+  margin: 0;
+  font: 900 clamp(17px, 1.8vw, 22px) / 1.15 var(--raster-font-display);
+  overflow-wrap: anywhere;
+}
+
+.lvl-artist {
+  margin: 2px 0 0;
+  color: var(--raster-white);
+  overflow-wrap: anywhere;
+}
+
+.lvl-by {
+  margin: 0;
+  font-size: 14px;
+  color: var(--raster-gray);
+  overflow-wrap: anywhere;
+}
+
+.lvl-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+.lvl-diff {
+  padding: 0 8px;
+  font-weight: 700;
+  color: var(--raster-black);
+  background: var(--d);
+}
+
+.lvl-get {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 8px 14px;
+}
+
+.lvl-head {
+  display: grid;
+  grid-template-columns: minmax(140px, 260px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 40px);
+  align-items: start;
+  margin-bottom: 36px;
+}
+
+.lvl-head .lvl-stats {
+  margin: 14px 0 22px;
+  font-size: 15px;
+}
+
+.lvl-lyrics,
+.pub-preview {
+  margin-bottom: 36px;
+}
+
+.lvl-lyrics ol {
+  list-style: none;
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+}
+
+.lvl-lyrics li {
+  display: grid;
+  grid-template-columns: 4.5ch 1fr;
+  gap: 14px;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.lvl-lyrics time {
+  color: var(--raster-gray);
+}
+
+.pub-form {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+}
+
+.pub-form[hidden] {
+  display: none;
+}
+
+.pub-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--raster-gray);
+}
+
+.pub-form input {
+  padding: 12px 14px;
+  font: 400 17px var(--raster-font-mono);
+  color: var(--raster-white);
+  background: var(--raster-black);
+  border: 2px solid var(--raster-line);
+  border-radius: 0;
+}
+
+.pub-form input:focus {
+  border-color: var(--raster-white);
+  outline: none;
+}
+
+.pub-label {
+  margin: 0;
+}
+
+.pub-hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--raster-gray);
+}
+
+.pub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .lvl {
+    grid-template-columns: 1fr;
+    padding: 0 0 12px;
+  }
+
+  .lvl-link {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .lvl-get {
+    margin-left: 96px;
+    justify-self: start;
+  }
+
+  .lvl-head {
+    grid-template-columns: 1fr;
+  }
+
+  .lvl-head .lvl-cover {
+    max-width: 200px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lvl {
+    transition: none;
+  }
+
+  .lvl:hover,
+  .lvl:focus-within {
+    transform: none;
+  }
 }

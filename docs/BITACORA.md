@@ -4941,3 +4941,32 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - En `pnpm dev` de la landing, el logo de arriba no carga, porque la ruta sale de la carpeta. Es de antes y en el sitio compilado sí carga.
 **Pendiente del usuario:** poner en Cloudflare las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (las mismas de `.env.local`) para que la página publicada muestre la comunidad; después, "Sync fork".
 **Qué sigue:** diseño y construcción de la comunidad de PULSO (tipo osu!), publicaciones y Perfil.
+
+
+## 2026-12-15 — Mañana, paso 53: la comunidad de PULSO, tipo osu! (D-089)
+
+**Etapa:** pedidos del dueño (comunidad en la web; la de PULSO es la "tipo osu!")
+**Qué se hizo:**
+- **Diseño:** `docs/juegos/PULSO-COMUNIDAD.md`. Un nivel es título, artista y letra con tiempos (LRC), nunca el audio. Archivo `.pulso` (JSON, hasta 40 KB). La dificultad sale sola de las palabras por segundo.
+- **Nube:** migración `20261215_pulso_niveles.sql`, **aplicada**. Tabla `pulso_levels` con RLS: lo publicado lo ve cualquiera; publicar pide sesión, entra en revisión y deja hasta 10 en revisión por cuenta. `pulso_bajada` suma descargas.
+- **Web** (`apps/landing/pulso.ts` y tres páginas):
+  - `/pulso/`: filas anchas como los mapas de osu!, con portada de ecualizador de LED hecha del título, color por dificultad, duración, líneas y descargas; buscador (canción, artista o autor), dificultad, orden y "Ver más";
+  - `/pulso/nivel/?id=…`: las primeras 10 líneas, datos, "Descargar nivel" y cómo jugarlo;
+  - `/pulso/publicar/`: entrar con la cuenta de RASTER, subir `.pulso` o `.lrc`, ver cómo queda y mandar a revisión.
+  - PULSO en la barra de la portada y en el menú del celular.
+- **Arreglo de paso:** "Ver más" no se escondía (el estilo `.btn` le ganaba a `hidden`), también en `/comunidad/`.
+- **PULSO** (ballmusic, rama `raster`, commit `6f8094d`, subido): botón ↓ junto a cada canción guardada para exportar el `.pulso`; "Cargar .LRC / .TXT / .PULSO" abre niveles; la biblioteca guarda también el artista. Copiado a `store/juegos/pulso/` y a `.raster/juegos/pulso/`; `tienda.json` en 1.2.0 y `pnpm tienda` dejó `dist/tienda/pulso-1.2.0.zip`. No se publicó.
+- D-089 en DECISIONES; `supabase/LEEME.md` al día (también decía "enlace mágico", pero la app y la web entran con contraseña).
+**Qué se probó y cómo salió:**
+- 15 pruebas nuevas de la web (letra, dificultad, archivos, filtros, consulta sin operadores colados, entrar, publicar). Pruebas de PULSO: 42 en verde. `pnpm test`: 625 en verde. Lint limpio.
+- Base real: anónimo lee `[]` y no puede insertar (RLS).
+- Con la nube simulada en Playwright (para no meter niveles falsos en la base real): lista, filtros, página del nivel, descarga (`Luces-de-la-ciudad.pulso`) y publicar completo (entra, sube un `.lrc`, vista previa, manda con el token de la persona). Capturas en 1366 y 390.
+- E2E `-g PULSO`: 5 en verde. Landing compilada con las tres páginas.
+**Problemas o cosas raras:**
+- En la página del nivel la portada se estiraba sobre el texto: arreglado.
+- La lista de PULSO en la web está vacía hasta que alguien publique y un moderador apruebe.
+**Pendiente del usuario:**
+- Cloudflare: `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, y "Sync fork".
+- Subir `dist/tienda/pulso-1.2.0.zip` y `catalogo.json` a la versión "juegos".
+- Probar: en PULSO guardar una canción, exportarla con ↓, publicarla en `/pulso/publicar/`, aprobarla y bajarla desde `/pulso/`.
+**Qué sigue:** Comunidad: posts (11), Perfil (13), decoraciones de RISCO, Estudio, video, ideas para bares, RASTER-HOY y compilar todo.
