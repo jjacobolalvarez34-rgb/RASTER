@@ -159,6 +159,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - Fondo casi negro, el **muro de LED** (puntos de luz en trama, barrido suave) y el logo con rojo y azul separados.
 - Colores: rojo `#FF2D55`, verde `#00FF85`, azul `#2E6BFF`, sobre negro. Fuentes: Unbounded (títulos) e IBM Plex Mono (textos).
 - **Intros listas en video**, con sonido: `docs/marca/intro/` (horizontal, vertical para reels y cuadrada).
+- **Fotos de RASTER funcionando** (2026-12-15), sin la IP de la casa: `dist/capturas/` en PNG 1920×1080 y `dist/capturas/web/` en JPG livianos. Son Inicio, Catálogo, sala de espera (vacía y con un jugador), el control en el celular, Estela, "¿Quién juega?", TRAZO, ORUGA y RISCO (título y Subida). Son capturas de la pantalla, no fotos de una pared: faltan las de un proyector real. Se rehacen con `SHOTS=dist/capturas node scripts/trailer/scenes.mjs` y `node scripts/trailer/control-shot.mjs`, con `dist/raster/server.mjs` en el 3001.
 - Sin emojis, sin estética synthwave.
 - **Calma:** nada de destellos fuertes (regla D-054). Si en un video algo parpadea mucho, es un error: avisar.
 

@@ -4450,3 +4450,17 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** la e2e "4 controles entran… y la latencia es baja" falla corriéndola sola, **también sin este cambio** (se probó con `git stash`: 3 de 3). Sostener la tecla tarda de 636 a 1036 ms cuando la prueba pide 400, y la latencia p95 da 142 ms. El equipo estaba quieto (procesador 2-4 %). A las 0:45 pasó en la corrida completa. Se vuelve a correr en la revisión de las 9:13.
 **Pendiente del usuario:** con un celular real, entrar a una sala, dejarlo quieto 2 o 3 minutos y ver que la pantalla no se apague (en Android y, si hay, en iPhone).
 **Qué sigue:** la revisión final (9:13), con la e2e completa.
+
+## 2026-12-15 — Noche, paso 26: fotos de RASTER para la web
+
+**Etapa:** producto y marca
+**Qué se hizo:**
+- `scripts/trailer/rec.mjs` tiene un modo de fotos: con `SHOTS=<carpeta>`, las escenas del tráiler sacan una captura a 1920×1080 en cada marca, 1,2 s después para no agarrar transiciones. La dirección que se ve es una genérica (`?host=192.168.0.20`), no la IP de la casa.
+- `scripts/trailer/control-shot.mjs`: el control en un celular (2532×1170) y la sala con ese jugador adentro.
+- Quedaron 13 fotos elegidas en `dist/capturas/`, más JPG livianos en `dist/capturas/web/`. Hay 7,9 MB en total y no se suben al repositorio. RASTER-HOY dice cuáles son y cómo rehacerlas.
+**Qué se probó y cómo salió:** las 13 se revisaron en una hoja. Ninguna está a medias y ninguna muestra la IP real.
+**Problemas o cosas raras:**
+- En la primera pasada salieron transiciones a medias y la IP de la casa; arreglado con la espera y el `host`.
+- Sobre la e2e "4 controles… latencia" del paso 25: mientras corre, un proceso de VS Code (el de extensiones) ocupa un núcleo entero vigilando los archivos que escribe la prueba. Quieto no gasta. Por eso la prueba queda justa en este equipo; no es un problema del código.
+**Pendiente del usuario:** elegir cuáles van a la web, y sacar fotos de la pared con el proyector, que son las que más venden.
+**Qué sigue:** la revisión final (9:13).

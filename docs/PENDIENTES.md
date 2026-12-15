@@ -194,7 +194,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [x] Proyecto de Supabase creado por el dueño; tabla de perfiles aplicada (D-027).
 - [Dueño] Elegir el proveedor de pagos (cuando toque el modo online).
 - [Claude] Video promocional con las intros y capturas reales (hay skills de video instaladas).
-- [Claude] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.
+- [avance 2026-12-15: 13 capturas en `dist/capturas/` (y JPG en `web/`), ver RASTER-HOY; faltan fotos de la pared con un proyector real, pendiente del dueño] Fotos/capturas de RASTER funcionando para la web de Mamut Herd.
 
 ## Técnicos
 - [hecho: `apps/screen/lite.ts`, se prende solo o en la pausa] [Para el final, pedido del dueño 2026-12-05] **Modo liviano** para aparatos débiles (proyectores Android baratos): intro más simple (sin video), fondo quieto, menos efectos; que se active solo si el aparato va lento o a mano. Contexto: en un proyector chino sin modelo la APK llegó a la pantalla del QR y "no avanzó" (puede que solo esperara jugadores: falta probar escaneando con un celular).
