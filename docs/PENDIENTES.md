@@ -185,7 +185,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 
 ## Etapa 7 — Mapping 3D (empezada 2026-12-05)
 - [x] La cuenta del proyector como cámara (DLT con ≥ 6 puntos, caja medida, caras visibles): `packages/shared/projector3d.ts`.
-- [Claude] En el editor de calibración: elegir "objeto 3D" (caja de ancho × alto × fondo), marcar sus esquinas en la pared y que cada cara visible quede como una cara de la Etapa 3b.
+- [hecho, revisado 2026-12-15: en la pantalla, la tecla D abre el asistente "Objeto 3D", se marcan las esquinas de la caja y crea sus caras; e2e "Objeto 3D (Etapa 7)"] En el editor de calibración: elegir "objeto 3D" (caja de ancho × alto × fondo), marcar sus esquinas en la pared y que cada cara visible quede como una cara de la Etapa 3b.
 - [Claude] Cargar el modelo 3D del objeto (glTF), cámara virtual del proyector, calibración con ≥ 6 puntos (DLT/PnP), render con Three.js.
 - [Claude] Efectos 3D: relieve falso, sombras, ilusiones.
 - [Equipo] [Dueño] Prueba: maqueta de 5 caras con error de borde < 1 cm.
@@ -208,6 +208,6 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [hecho: `apps/screen/lite.ts`, se prende solo o en la pausa] [Para el final, pedido del dueño 2026-12-05] **Modo liviano** para aparatos débiles (proyectores Android baratos): intro más simple (sin video), fondo quieto, menos efectos; que se active solo si el aparato va lento o a mano. Contexto: en un proyector chino sin modelo la APK llegó a la pantalla del QR y "no avanzó" (puede que solo esperara jugadores: falta probar escaneando con un celular).
 - [Dueño] En el proyector Android: escanear el QR con un celular y ver si el punto aparece (para saber si estaba trabado o esperando).
 - [x] Que Playwright levante `pnpm dev` solo (2026-12-04, con `scripts/dev-e2e.mjs`). Si ya está levantado, lo reutiliza.
-- [Claude] Cambiar el cargador de configuración de Vite antes de Vite 9 (hoy `--configLoader runner`).
+- [Claude; revisado 2026-12-15: todavía no se puede, el modo `native` necesita Node 22.18 o más y este equipo tiene la 22.14 (D-007); se cambia al subir Node] Cambiar el cargador de configuración de Vite antes de Vite 9 (hoy `--configLoader runner`).
 - [hecho 2026-12-15, D-079: wakeLock con HTTPS y video mudo en bucle sin HTTPS; falta probarlo con celulares reales] Que el celular no se apague mientras se juega.
 - ~~[Claude] Empaquetar para producción~~ Hecho: `pnpm build` y `pnpm start` (ROADMAP, Etapa 6).

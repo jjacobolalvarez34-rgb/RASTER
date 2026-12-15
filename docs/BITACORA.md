@@ -4716,3 +4716,18 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** probar el instalador (pasos en PENDIENTES, Producto mínimo).
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 41: repaso de lo que queda a nombre de Claude en PENDIENTES
+
+**Etapa:** técnicos (modo nocturno)
+**Qué se hizo:**
+- "Objeto 3D (caja)" de la Etapa 7 marcado como hecho: la tecla D abre el asistente, se marcan las esquinas de la caja y crea sus caras, con e2e.
+- El cargador de configuración de Vite no se puede cambiar todavía: `native` necesita Node 22.18 o más, y aquí hay 22.14 (D-007). Quedó anotado.
+- Lo demás a nombre de Claude es grande y nuevo, o espera al dueño, así que no se empezó de noche:
+  - grande y nuevo: segundo y tercer juego, app nativa Android, modelos glTF con Three.js, modo online;
+  - espera al dueño: actualizaciones solas (necesitan una versión publicada) y el reproductor de Rubén (falta el repositorio).
+  - La prioridad del dueño es el producto mínimo con celulares reales.
+**Qué se probó y cómo salió:** solo documentos; nada de código.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** nada nuevo.
+**Qué sigue:** la revisión final (9:13).
