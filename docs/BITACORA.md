@@ -4703,3 +4703,16 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** al restaurar el código quedó agregado un archivo que ya no existe (`operator-card.ts`); se quitó. El árbol quedó igual al último commit y lint en verde.
 **Pendiente del usuario:** si "4 controles" sigue fallando, reiniciar el computador (lleva casi 3 días prendido) y volver a correrla. La medida que vale es con celulares reales en la red del bar (meta menor a 100 ms).
 **Qué sigue:** la revisión final (9:13): batería otra vez, recompilar el instalador de prueba 0.5.2 con D-085 y el resumen para el dueño.
+
+## 2026-12-15 — Noche, paso 40: instalador de prueba 0.5.2 recompilado con D-085
+
+**Etapa:** técnicos (adelanto de la revisión final)
+**Qué se hizo:** `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` recompilado a las 4:37 con todo lo de la noche (D-079 a D-085). Sin publicar. La línea del instalador en PENDIENTES suma "Con un amigo".
+**Qué se probó y cómo salió:** pasada por la app empaquetada (`win-unpacked`) con una pantalla remota simulada:
+- pide entrar y queda esperando;
+- la pared muestra "Otra pantalla pide entrar" con la IP;
+- al tocar "dejarla", la remota recibe su ficha y el aviso se cierra;
+- la consola del servidor lo anota.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** probar el instalador (pasos en PENDIENTES, Producto mínimo).
+**Qué sigue:** la revisión final (9:13).
