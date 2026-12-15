@@ -650,3 +650,16 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - El control que entró con el QR de casa (`casa=1`) muestra, fuera de partida o en pausa, la cruz completa, A ("Elegir") y B ("Volver").
 - Dentro de "¿Quién juega?" el celular ya está adentro: A empieza y B vuelve al catálogo.
 **Alternativas descartadas:** que solo el jugador 1 maneje el menú (con varios celulares, cualquiera puede querer elegir, como con los mandos); que el servidor decida si la pantalla está en un menú (no lo sabe: los menús son de la pantalla).
+
+
+## D-078 — Versión para Linux: tar.gz desde Windows, AppImage desde Linux
+
+**Fecha:** 2026-12-15
+**Contexto:** el dueño confirmó preparar la versión para Linux (Steam Deck como caja de RASTER y, más adelante, Steam).
+**Decisión:**
+- La misma app de Electron (`apps/desktop`) con objetivo `linux`: `RASTER-<versión>-linux-x64.tar.gz` (se arma desde Windows con `pnpm --filter ./apps/desktop run pack:linux`, después de `pnpm build`) y AppImage (solo desde Linux: `electron-builder --linux AppImage`; en Windows falta `mksquashfs`).
+- El servidor es JavaScript puro, sin módulos nativos, así que corre igual en Linux.
+- No se publica todavía: se prueba primero en un Linux o en el Steam Deck (pendiente del dueño). La landing no muestra la descarga hasta que exista en una versión publicada.
+**Alternativas descartadas:**
+- solo el `.exe` con Proton en el Steam Deck (sirve para probar, pero agrega una capa más y no da una versión para mini PC con Linux);
+- apagar el sandbox de Chromium para que arranque en cualquier Linux: baja la seguridad, y los juegos invitados son código web de otros.

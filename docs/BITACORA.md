@@ -4335,3 +4335,29 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** ver el Catálogo en el proyector.
 **Qué sigue:** Sonora con mando, la licencia de SAM 3 y la versión para Linux.
+
+
+## 2026-12-15 — Noche, paso 18: SAM 3, Sonora con mando y versión para Linux
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **SAM 3, licencia revisada.** Es la "SAM License" de Meta: sin regalías y con uso comercial. Exige entregar copia del acuerdo e indemnizar a Meta, y Meta puede cambiar las condiciones. Prohíbe usos militares, nucleares y de espionaje.
+  - Recomendación: no usarlo por ahora. Pesa demasiado para un PC sin gráfica y más riesgo que Apache-2.0; MobileSAM alcanza.
+  - Detalle en `docs/investigacion/2026-12-14-escaneo-inteligente-licencias-y-peso.md`.
+- **Sonora con mando** (repo `D:\Repositorios\sonora`, commit local `9836f1d`, sin push):
+  - `src/lib/gamepad.ts`: la cruz y el stick mandan flechas al foco (las listas ya las entienden) o mueven el foco al vecino;
+  - A elige y B vuelve; X y Start reproducen o pausan; Y busca; LB y RB cambian de canción; LT y RT el volumen; View abre la cola;
+  - solo corre con un mando conectado y la ventana enfocada.
+- **Linux (D-078):**
+  - objetivo `linux` en `apps/desktop`;
+  - `RASTER-0.5.1-linux-x64.tar.gz` (122 MB) armado desde Windows, en `dist/desktop`;
+  - el AppImage solo se puede armar desde Linux.
+**Qué se probó y cómo salió:**
+- Sonora: 4 pruebas nuevas, sus 142 pruebas en verde y `tsc` limpio. Biome ya tenía errores antes del cambio (`base.css` y `default.json`); los archivos nuevos quedaron limpios.
+- Linux: el paquete trae el servidor y no hay módulos nativos. No se pudo abrir: no hay Linux en este equipo.
+**Problemas o cosas raras:** el AppImage falla en Windows (`mksquashfs`).
+**Pendiente del usuario:**
+- probar Sonora con un mando;
+- decidir si se sube el commit de Sonora a su GitHub;
+- probar el `.tar.gz` en Linux o en el Steam Deck.
+**Qué sigue:** RASTER-HOY al día y revisar lo que falta antes de la revisión final.

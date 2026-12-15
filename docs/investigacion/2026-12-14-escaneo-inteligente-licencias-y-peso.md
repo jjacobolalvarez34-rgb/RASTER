@@ -17,7 +17,7 @@ El escaneo ya funciona sin modelos: marcas verdes, foto (celular o webcam), ende
 | MobileSAM | Separar objetos (con un punto o un recuadro) | Apache-2.0 (export ONNX de Acly: MIT) | fp16: 14 MB codificador + 16,5 MB decodificador | Codificador Tiny-ViT de 5 M de parámetros. Ya hay demos que corren en el navegador. |
 | SlimSAM-77 | Igual que MobileSAM | Derivado de SAM (Apache-2.0); **licencia propia sin confirmar** | int8: 8,9 MB + 4,9 MB | El más liviano, pero no entra hasta confirmar la licencia del repositorio. |
 | SAM 2.1 tiny | Igual, más preciso | Apache-2.0 | int8: 52,6 MB + 8,7 MB | Pesa el doble que MobileSAM para una pared quieta: no hace falta. |
-| SAM 3 | Segmenta por texto ("repisa") | Licencia propia de Meta | — | Fuera hasta revisar sus condiciones (D-036). |
+| SAM 3 | Segmenta por texto ("repisa") | Licencia propia de Meta ("SAM License"), revisada abajo | — | Permite uso comercial, pero pesa demasiado para un PC sin tarjeta de video. Ver "SAM 3: la licencia". |
 
 Para correrlos sin Python hace falta **ONNX Runtime Web** (MIT), unos 10 a 20 MB de WebAssembly. Sin tarjeta de video corre en el procesador (WASM): la profundidad de una foto tarda del orden de segundos, lo que alcanza porque el escaneo se hace una vez, no en cada cuadro.
 
@@ -35,3 +35,29 @@ Para correrlos sin Python hace falta **ONNX Runtime Web** (MIT), unos 10 a 20 MB
 - MobileSAM en ONNX (tamaños y licencia): https://huggingface.co/t9749/mobilesam-onnx y https://huggingface.co/moonbox-dev/MobileSAM-ONNX
 - Comparación de tamaños SlimSAM y SAM 2.1 tiny en el navegador: https://github.com/mliang1604/open-rt-studio/issues/121
 - SAM en el navegador con Transformers.js: https://huggingface.co/posts/Xenova/240458016943176
+
+
+## SAM 3: la licencia (revisada 2026-12-14, noche)
+
+El dueño confirmó revisarla (PENDIENTES). Texto oficial: `github.com/facebookresearch/sam3/blob/main/LICENSE` ("SAM License", Meta, noviembre de 2025). También cubre SAM 3.1 y SAM 3D.
+
+**Qué permite:** licencia "no exclusiva, mundial, intransferible y sin regalías" para usar, copiar, distribuir, modificar y hacer obras derivadas. No tiene cláusula de "no comercial", no cobra y no limita usuarios. Lo derivado (por ejemplo, una versión en ONNX) es nuestro, pero sigue bajo el mismo acuerdo.
+
+**Qué exige o prohíbe:**
+- Al distribuir los pesos o algo derivado hay que **entregar una copia del acuerdo** con ellos.
+- No usarlo para fines militares, nucleares, de espionaje ni de armas. No puede usarlo nadie sancionado por controles de comercio.
+- No hacer ingeniería inversa de sus componentes.
+- Si se demanda a Meta diciendo que SAM viola una patente o derecho propio, la licencia se acaba.
+- Hay que **indemnizar a Meta** si un tercero reclama por cómo lo usamos.
+- **Meta puede cambiar el acuerdo** y seguir usándolo cuenta como aceptarlo (dice que los cambios serán "similares en espíritu").
+- Ley de California y tribunales de California.
+- Los pesos se bajan con registro en Hugging Face (nombre, fecha de nacimiento, país).
+
+**Para RASTER:** la licencia no lo impide. RASTER proyecta juegos y arte, lejos de los usos prohibidos. Los problemas son otros:
+1. **Peso:** SAM 3 es un modelo grande (del orden de 850 millones de parámetros, varios GB). En el PC sin tarjeta de video y en un proyector Android no corre en un tiempo razonable. MobileSAM (14 + 16,5 MB) ya separa objetos con un punto o un recuadro.
+2. **Condiciones que pueden cambiar** y la indemnización: más riesgo que Apache-2.0, que es lo que usan SAM 1, SAM 2 y MobileSAM.
+3. Lo que SAM 3 suma (buscar por texto, "repisa") se puede lograr con la visión clásica que ya clasifica repisas, cuadros y globos, más MobileSAM para afinar el borde.
+
+**Recomendación:** no usar SAM 3 por ahora. Si algún día hace falta buscar por texto, la opción sería un paquete aparte, solo para equipos con tarjeta de video, que se baja aparte con su copia del acuerdo y una nota en DECISIONES. Lo decide el dueño.
+
+Fuentes: el texto oficial de la licencia en GitHub; los resúmenes de Roboflow (`roboflow.com/model-licenses/segment-anything-3`) y de `sam3ai.com/license/` sirvieron para cruzar datos.

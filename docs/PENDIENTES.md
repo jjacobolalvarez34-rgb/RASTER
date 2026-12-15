@@ -105,7 +105,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Dueño] Personaje en un lienzo de 32×32 (cuerpo de unos 14-16 × 22-24 px).
 - [Claude] Fichas anotadas para después (D-041): bordes de bloques como ficha (fuego, futurista, hielo, musgo, metal), letreros de neón, cables con chispas. Va con RISCO R2.
 - [Equipo] [Dueño] Juntar **20 fotos de paredes reales** (casa, amigos, bares) para el simulador de paredes y para medir el escaneo.
-- [Decidir] SAM 3: revisar su licencia antes de usarlo (D-036).
+- [Decidir; licencia revisada 2026-12-14: permite uso comercial, pero pesa demasiado y Meta puede cambiar las condiciones; recomendación: no usarlo por ahora; ver `docs/investigacion/2026-12-14-escaneo-inteligente-licencias-y-peso.md`] SAM 3: revisar su licencia antes de usarlo (D-036).
 - [Claude] Ideas de Valo Motion para lugares: **video automático para redes** al final de cada partida, **liga entre bares** (con el modo online), **panel de datos para el dueño del bar** (partidas, horas pico). Van con la Etapa 5 y el modo online.
 
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
@@ -162,6 +162,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Equipo] [Dueño] Probar el APK en un aparato Android (proyector, TV box o celular con televisor).
 - [x] Versión web para jugar sin instalar nada (opción A, D-044). La B (con celulares, servidor en la nube) va con el modo online.
 - [Dueño] Ver la demo publicada: tras "Sync fork", Cloudflare la compila sola; abrir la landing y "Probar en el navegador".
+- [avance 2026-12-15, D-078: `RASTER-0.5.1-linux-x64.tar.gz` armado desde Windows; sin probar] **Versión para Linux** (Steam Deck y mini PC). Pendiente del dueño: probarla en un Linux o en el Steam Deck (descomprimir y abrir `raster`; si se queja de `chrome-sandbox`, ver D-078). Falta el AppImage (se arma desde Linux).
 - [Claude] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).
 - [Claude] Opción B — app nativa Android (sin Capacitor): proyecto, pantalla, servidor o conexión, QR, calibración.
 - [Equipo] [Dueño] Probarlo en el equipo real.

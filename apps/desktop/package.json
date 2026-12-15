@@ -8,7 +8,8 @@
   "scripts": {
     "app": "electron .",
     "pack:dir": "electron-builder --dir",
-    "pack": "electron-builder"
+    "pack": "electron-builder",
+    "pack:linux": "electron-builder --linux tar.gz"
   },
   "devDependencies": {
     "electron": "^45.6.0",
@@ -60,6 +61,17 @@
     },
     "portable": {
       "artifactName": "RASTER-${version}-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "icon": "build/icon.png",
+      "category": "Game",
+      "artifactName": "RASTER-${version}-linux-${arch}.${ext}",
+      "synopsis": "Juegos y arte proyectados en la pared; el celular es el control.",
+      "executableName": "raster"
     }
   }
 }
