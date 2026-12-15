@@ -396,12 +396,14 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Fecha:** 2026-12-06
 **Decisión:** la búsqueda de cosas en la foto enderezada (`packages/shared/wall-vision.ts`) es propia y corre en el celular del operador: el color de la pared es la mediana; lo que se aparta (sobre todo en color, la mitad en brillo, para que las sombras suaves no cuenten) se limpia, se junta en manchas y cada mancha se mide en su propia inclinación (momentos de segundo orden) y se clasifica por forma: repisa (larga, delgada, casi acostada), globo (redondo), cuadro (rectángulo lleno) u otro. Nada entra al montaje sin que el operador lo vea: la lista permite cambiar qué es o quitarlo, y "Agregar al montaje" lo suma a los objetos trazados (papel "plataforma", como el trazado a mano). La pantalla de marcas no lleva texto (saldría en la foto).
 **Por qué:** OpenCV en el celular son varios MB para algo que, con la foto ya enderezada y la pared como fondo, se resuelve con cuentas simples y probadas. La detección se mide y mejora con fotos reales (paso 5 del ROADMAP); si ahí no alcanza, se reconsidera OpenCV o el escaneo inteligente (D-037).
-
+
+
 ## D-053 — El mapping sigue el flujo de las apps de celular: capas, esquinas, recortes; la malla es opcional
 **Fecha:** 2026-12-13
 **Decisión:** el mapping se hace desde el celular del operador (botón **Mapear desde el celular**), como en Lazy Lighting, Visomapper o HappyMapper. Cada cara pasa a ser una **capa** con una forma de la biblioteca (rectángulo, círculo, triángulo, rombo o libre a toques) metida en 4 esquinas que la deforman con la misma homografía de la pared; las caras ya guardadas quedan como rectángulos. Cada capa elige su **contenido**: como siempre (`auto`: negro, la luz de RASTER VISUAL y el dibujo de TRAZO), negro, visuales o un arte del Estudio. Los **recortes** son las mismas formas en modo tapar luz; las máscaras viejas siguen funcionando. La pantalla avisa su forma (`calibration:viewport`) y el lienzo del celular la copia, para que el dedo caiga en el mismo lugar de la pared. Mientras se arrastra, el celular manda una **vista previa** (`calibration:preview`, una por cuadro) que el servidor valida y reenvía a las pantallas sin guardar; al soltar se guarda el montaje entero (`calibration:layout`), y eso mismo da deshacer y rehacer en el celular. Mientras se mapea (`calibration:mapping`), la pared muestra bordes, puntos y la capa elegida, y al salir (o si el celular se desconecta) todo eso desaparece. **Curvar** está apagado por defecto: el celular mueve una cuadrícula de 4×4 y la pantalla la pasa a su malla de 8×8. El mapa del espacio lleva la forma, el borde real y el contenido de cada capa, y los recortes. Las cuentas están en `packages/shared/layers.ts`; el editor, en `apps/controller/operador/mapear.ts`. Sin dependencias nuevas.
 **Por qué:** el editor de teclado en la pantalla obliga a estar en el computador y no se parece a nada que el operador conozca; las apps de mapping del celular ya enseñaron el flujo (capas, esquinas, recortes). Guardar en cada movimiento escribía el disco decenas de veces por segundo; la vista previa deja la pared en vivo (meta < 100 ms) y guarda una sola vez. La malla queda opcional porque casi ninguna pared la necesita y confunde a quien empieza. El servidor sigue mandando: el celular solo propone el dibujo, y todo pasa por la misma validación que lo guardado.
-
+
+
 ## D-054 — Calma visual: casi negro fuera de los juegos y un muro LED de fondo, no de protagonista
 **Fecha:** 2026-12-13
 **Decisión:** fuera de los juegos (sala de espera, Inicio, Catálogo) el fondo es un casi negro con un poco de azul, token nuevo `--raster-ink: #05060A` en `docs/marca/tokens.css`; dentro de los juegos se sigue usando `--raster-black`. El muro LED se queda (le gusta al dueño), pero tenue y lento: celdas a 140 y 46 de 255 de luz (antes 235 y 95), ondas a la mitad de velocidad, un barrido cada 16 s (antes 6,5 s), estela y haz más suaves y 20 cuadros por segundo (antes 30, que además alivia el procesador). La cinta de abajo deja de ser una franja roja entera: fondo casi negro, texto gris, una línea roja arriba y la mitad de velocidad. El código de sala se sacude cada 14 s (antes 5,5 s).
@@ -584,3 +586,33 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - **Teclas raras para apuntar en el teclado:** ↑ ↓ ya están separadas de ← →.
 - **B sin poder no hace nada:** un botón muerto confunde.
 - **Túneles para salir de un cráter:** más complejo que trepar despacio.
+
+## D-074 — Jugar con un amigo por VPN: la pantalla del otro entra a la sala del anfitrión
+**Fecha:** 2026-12-14
+**Decisión:** antes del relé en la nube (D-068), el online va **por una VPN** que ya tengan los dos: Tailscale, ZeroTier, Radmin, Hamachi o WireGuard.
+- **Cómo funciona:**
+  - Uno es el anfitrión y su servidor corre la partida, como siempre.
+  - La pantalla del amigo se conecta a ese servidor por la dirección de la VPN y entra a la sala que ya existe, con su código.
+  - Los mandos y el teclado del amigo juegan como jugadores más: solo mandan intenciones (D-002).
+  - Los celulares de la casa del amigo entran si también tienen la VPN; si no, juegan con mando.
+- **Cómo se abre:**
+  - desde su RASTER: Catálogo > **Con un amigo** > dirección y sala (queda `?servidor=IP:puerto&sala=ABCD`). La página sale de su equipo y solo la conexión va al anfitrión;
+  - desde un navegador, sin instalar nada: `http://IP:puerto/?sala=ABCD&remota=1`.
+- **La pantalla remota:**
+  - no toma las esquinas, recortes ni máscaras de la pared del anfitrión (son de allá). Sí toma las caras y los objetos, que son el mapa del juego;
+  - no manda el tamaño de su ventana ni guarda la sala;
+  - muestra arriba "Conectado a IP · 42 ms", con borde verde hasta 80 ms, ámbar hasta 150 y rojo más.
+  - Si la sala no existe, avisa y no crea otra.
+- **El servidor:**
+  - detecta la dirección de la VPN (por el nombre del adaptador o por su rango: 100.64/10 de Tailscale, 26/8 de Radmin, 25/8 de Hamachi) y la da en el saludo;
+  - contesta `net:ping`;
+  - al llegar una pantalla, vuelve a mandar todo (la estela, la tierra de ORUGA).
+- **Red medida** (`scripts/medir-red.mjs`, 4 jugadores):
+  - una pantalla recibe unos 50 mensajes por segundo y 0,65 a 0,9 Mbit/s;
+  - con compresión de los mensajes de más de 1 kB (`perMessageDeflate`, encendida en el servidor) baja a 0,25 a 0,3 Mbit/s;
+  - los mensajes al celular son chicos y no se comprimen.
+**Por qué:** el dueño quiere "dejar el online por VPN funcionando" antes de comprar un servidor. Con una VPN, los dos equipos se ven directo: no hace falta relé ni nube, y no cambia nada de la red local.
+**Alternativas que se descartaron:**
+- **Esperar el relé de D-068:** necesita un servidor pagado.
+- **Que la pantalla del amigo corra su propia partida y se sincronice:** dos servidores que mandan rompen D-002.
+- **Comprimir todo:** lo chico no gana y suma trabajo.

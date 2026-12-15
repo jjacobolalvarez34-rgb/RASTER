@@ -2730,3 +2730,96 @@ test('el QR del catálogo entra sin mesas, y Modo Fiesta desde el inicio muestra
     await ctx.close();
   }
 });
+
+// ─── Con un amigo por VPN (D-074): una segunda pantalla entra a la sala por otra red ───
+
+/** Proxy TCP que atrasa cada sentido `ms` (simula la VPN entre dos casas). Devuelve su puerto. */
+async function laggyProxy(ms: number): Promise<{ port: number; close: () => void }> {
+  const net = await import('node:net');
+  const sockets = new Set<import('node:net').Socket>();
+  const server = net.createServer((client) => {
+    const up = net.connect(3001, '127.0.0.1');
+    sockets.add(client).add(up);
+    const pipe = (from: import('node:net').Socket, to: import('node:net').Socket) => {
+      from.on('data', (chunk) => setTimeout(() => to.writable && to.write(chunk), ms));
+      from.on('close', () => setTimeout(() => to.destroy(), ms));
+      from.on('error', () => to.destroy());
+    };
+    pipe(client, up);
+    pipe(up, client);
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const port = (server.address() as import('node:net').AddressInfo).port;
+  return {
+    port,
+    close: () => {
+      for (const s of sockets) s.destroy();
+      server.close();
+    },
+  };
+}
+
+test('con un amigo por VPN: su pantalla entra a la sala con 60 ms de atraso, mide la red y su teclado juega TRAZO', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page: host, code } = await openScreen(browser);
+  const proxy = await laggyProxy(60);
+  try {
+    const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+    const guest = await ctx.newPage();
+    // Una sala que no existe: avisa y no crea otra.
+    await guest.goto(`${SCREEN}/?modo=consola&servidor=127.0.0.1:${proxy.port}&sala=ZZZZ`);
+    await expect(guest.locator('#status')).toContainText('No está la sala ZZZZ', { timeout: 25_000 });
+    // La sala del anfitrión: entra, y el letrero dice a quién y cuánto tarda (ida y vuelta, unos 120 ms).
+    await guest.goto(`${SCREEN}/?modo=consola&servidor=127.0.0.1:${proxy.port}&sala=${code}`);
+    await expect.poll(() => guest.evaluate(() => (window as unknown as { __raster: { ready: boolean; roomCode: string } }).__raster.roomCode), { timeout: 25_000 }).toBe(code);
+    const badge = guest.getByTestId('net-badge');
+    await expect(badge).toContainText('Conectado a 127.0.0.1');
+    await expect.poll(async () => Number((await badge.textContent())?.match(/(\d+) ms/)?.[1] ?? 0), { timeout: 10_000 }).toBeGreaterThanOrEqual(100);
+    // La remota no ofrece "Con un amigo" (ya es la de un amigo).
+    await expect(guest.locator('.game-card[data-id="amigo"]')).toHaveCount(0);
+
+    // Su teclado entra y empieza TRAZO en la sala del anfitrión.
+    await guest.keyboard.press('ArrowRight');
+    await expect(guest.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+    await guest.keyboard.press('Enter');
+    await expect(guest.getByTestId('lineup-kb-0')).toHaveClass(/is-in/, { timeout: 10_000 });
+    await guest.keyboard.press('Enter');
+    await expect(guest.getByTestId('montaje-pick')).toBeVisible();
+    await guest.keyboard.press('Enter');
+    await expect(guest.getByTestId('mode-cards')).toBeVisible();
+    await guest.keyboard.press('Enter');
+    type Dbg = { frames: number; heroes: { x: number }[] };
+    const dbg = (p: Page) => p.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
+    await expect.poll(async () => (await dbg(guest)).frames, { timeout: 15_000 }).toBeGreaterThan(0);
+    // La misma partida en las dos pantallas: el anfitrión también la dibuja.
+    await expect.poll(async () => (await dbg(host)).frames, { timeout: 15_000 }).toBeGreaterThan(0);
+    const x0 = (await dbg(host)).heroes[0]!.x;
+    await guest.keyboard.down('ArrowRight');
+    await guest.waitForTimeout(900);
+    await guest.keyboard.up('ArrowRight');
+    // El monito del amigo camina en la pared del anfitrión.
+    await expect.poll(async () => (await dbg(host)).heroes[0]!.x > x0 + 40, { timeout: 8000 }).toBe(true);
+    await ctx.close();
+  } finally {
+    proxy.close();
+  }
+});
+
+test('con un amigo por VPN: la tarjeta del catálogo muestra cómo entrar y el formulario arma la dirección', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola`);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 25_000 }).toBe(true);
+  await page.locator('.game-card[data-id="amigo"]').click();
+  const panel = page.getByTestId('vpn-panel');
+  await expect(panel).toBeVisible();
+  // Este equipo no tiene VPN en las pruebas: explica qué instalar. (Si la tiene, sale la dirección.)
+  await expect(panel.getByTestId('vpn-host')).toContainText(/Tailscale|sala/);
+  await panel.getByTestId('vpn-server').fill('100.101.5.9');
+  await panel.getByTestId('vpn-room').fill('ab');
+  await panel.getByRole('button', { name: 'Entrar' }).click();
+  await expect(panel.getByTestId('vpn-error')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await ctx.close();
+});

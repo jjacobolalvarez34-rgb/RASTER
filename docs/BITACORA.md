@@ -3965,3 +3965,59 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 **Problemas o cosas raras:** en el modo consola, el celular no maneja los menús de la pantalla. Anotado en PENDIENTES.
 **Pendiente del usuario:** elegir el modo con el mando en el proyector y decir si se entiende de lejos.
 **Qué sigue:** el online por VPN (la "misión").
+
+## 2026-12-14 — Noche, paso 3: online por VPN (la "misión"), D-074
+**Etapa:** pedidos del dueño para la noche (plan en PENDIENTES)
+**Qué se hizo:**
+- **Con un amigo por VPN** (D-074, pasos en `docs/ONLINE.md`): la pantalla de otra casa entra a la sala del anfitrión por la dirección de la VPN, sin relé ni nube.
+  - **Servidor:**
+    - `getVpnAddresses()` en `server/net/lan.ts` encuentra Tailscale, ZeroTier, Radmin, Hamachi y WireGuard, por el nombre del adaptador o por el rango;
+    - el saludo de la pantalla trae `vpnAddresses`;
+    - `remote: true` solo entra a una sala que existe (si no, `missing`);
+    - `net:ping` para medir;
+    - al llegar una pantalla, ORUGA vuelve a mandar la tierra.
+  - **Pantalla remota** (`apps/screen/net/remote.ts`), con `?servidor=IP:puerto&sala=ABCD` (desde su RASTER) o `?sala=ABCD&remota=1` (desde un navegador):
+    - no toma esquinas, recortes ni máscaras del anfitrión;
+    - no manda su ventana ni guarda la sala;
+    - el QR lleva a la VPN del anfitrión;
+    - el letrero "Conectado a IP · 42 ms" tiene borde verde, ámbar o rojo.
+  - **Catálogo > Con un amigo** (`apps/screen/modes/vpn-panel.ts`):
+    - la dirección de este equipo y la sala, para que el amigo entre, o cómo instalar Tailscale si no hay VPN;
+    - el formulario para entrar a la sala de otro, que se maneja con mando (teclado en pantalla con A), teclado o mouse.
+  - **Red medida** (`scripts/medir-red.mjs`, nuevo): una pantalla recibe unos 50 mensajes por segundo y 0,65 a 0,9 Mbit/s. Con `perMessageDeflate` (solo mensajes de más de 1 kB), encendido en el servidor, baja a 0,25 a 0,3 Mbit/s.
+- Documentado en DECISIONES (D-074), ONLINE, RASTER-HOY y PENDIENTES.
+**Qué se probó y cómo salió:**
+- Pruebas nuevas:
+  - `server/net/lan.test.ts`: encuentra la VPN;
+  - `apps/screen/net/remote.test.ts`: dirección, calibración, latencia y formulario, 5 pruebas.
+- `pnpm lint` en verde y `pnpm test` 547 en verde.
+- e2e nuevas, 2 de 2:
+  - **con un proxy que atrasa 60 ms cada sentido:** la pantalla remota avisa si la sala no existe; con la sala buena mide unos 120 ms; su teclado empieza TRAZO y el monito camina en la pared del anfitrión;
+  - la tarjeta "Con un amigo" y el formulario que rechaza lo incompleto.
+- La batería e2e completa corre en segundo plano, por la compresión. El resultado va en la próxima entrada.
+**Problemas o cosas raras:**
+- Los celulares de la casa del amigo solo entran si también tienen la VPN.
+- La alerta de salud del PC por 45 Chrome era el Chrome del dueño, no navegadores de pruebas: no se tocó.
+**Pendiente del usuario:** probarlo con alguien de otra casa.
+1. Instalar Tailscale en los dos computadores.
+2. El anfitrión: Jugar > Con un amigo, y le pasa la dirección y la sala.
+3. El amigo: Jugar > Con un amigo > Entrar.
+4. Decir cuántos ms marca el letrero y si se siente bien.
+**Qué sigue:** ORUGA: el menú para personalizar cada tanque.
+
+## 2026-12-14 — Corte a pedido del dueño (cuidar los tokens): ORUGA personalización a medias
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** se empezó la personalización de tanques de ORUGA. Solo la base, que compila y no cambia nada visible:
+- `packages/shared/tank.ts`: `TankStyle` (casco, cañón, orugas, calcomanía), `TANK_PARTS`, `sanitizeTank` y `cycleTank`;
+- en el servidor, el evento `player:tank`, que guarda el estilo revisado en el jugador;
+- la foto de ORUGA manda `style` por tanque.
+**Qué se probó y cómo salió:**
+- `tsc` del servidor y de shared en verde.
+- La batería e2e completa (lanzada a las 19:08 por la compresión de D-074) seguía corriendo al cortar. El resultado se revisa en la próxima sesión: mirar `.tmp/e2e-full.log`, que termina con "FIN" y la hora.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:** nada nuevo.
+**Qué sigue:**
+1. ORUGA: dibujar el tanque según su estilo. Una función compartida en `packages/brand`, para que la pantalla y el celular dibujen igual.
+2. En el celular, "Tu tanque" en la sala, que guarda lo elegido.
+3. En la consola, "Arma tu tanque" después de "¿Quién juega?": cada uno con su mando, la cruz elige la parte y la opción, y A es listo.
+4. Después, el resto del plan en PENDIENTES.

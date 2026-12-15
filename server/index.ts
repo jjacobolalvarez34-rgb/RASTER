@@ -12,6 +12,7 @@ import {
   ACTIONS,
   CONTROLLER_PORT,
   ESTELA_MODES,
+  sanitizeTank,
   MAX_VIDEO_BYTES,
   PACK_EXT,
   PACK_MAX_BYTES,
@@ -65,7 +66,7 @@ import {
   tournamentView,
   walkover,
 } from './tournament/tournament.ts';
-import { getLanAddresses } from './net/lan.ts';
+import { getLanAddresses, getVpnAddresses } from './net/lan.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
@@ -154,6 +155,9 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
   cors: { origin: true },
   pingInterval: 5000,
   pingTimeout: 5000,
+  // Comprimir solo lo grande (las fotos de la partida a la pantalla): una pantalla remota por VPN
+  // pasa de ~0,9 a ~0,3 Mbit/s (D-074, scripts/medir-red.mjs). Lo del celular es chico y va igual.
+  perMessageDeflate: { threshold: 1024 },
 });
 
 /**
@@ -437,6 +441,12 @@ io.on('connection', (socket: RasterSocket) => {
     if (typeof ack !== 'function') return;
     leaveCurrentRole(socket);
     const wanted = normalizeRoomCode(req?.roomCode);
+    const remote = req?.remote === true;
+    // Una pantalla remota (un amigo por VPN) solo entra a una sala que ya existe: no la inventa.
+    if (remote && (!wanted || !registry.get(wanted))) {
+      ack({ roomCode: wanted ?? '', lanAddresses: [], controllerPort, controllerPath, guests: [], packToken: '', missing: true });
+      return;
+    }
     const room = (wanted && registry.get(wanted)) || registry.create(wanted);
     socket.data = { role: 'screen', roomCode: room.code };
     socket.join(screenChannel(room.code));
@@ -447,9 +457,14 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('visual:state', visual.view());
     socket.emit('studio:state', studio.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
-    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests, packToken });
+    if (room.oruga) room.oruga.sentGround = -1; // y la tierra entera de ORUGA
+    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests, packToken, vpnAddresses: getVpnAddresses() });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
-    console.log(`Pantalla conectada a la sala ${room.code}`);
+    console.log(`Pantalla ${remote ? 'remota (VPN) ' : ''}conectada a la sala ${room.code}`);
+  });
+
+  socket.on('net:ping', (ack) => {
+    if (typeof ack === 'function') ack();
   });
 
   socket.on('player:join', (req, ack) => {
@@ -491,6 +506,13 @@ io.on('connection', (socket: RasterSocket) => {
     if (role !== 'player' || !roomCode || !playerId || typeof angle !== 'number' || !Number.isFinite(angle)) return;
     const room = registry.get(roomCode);
     if (room?.oruga && room.players.get(playerId)?.connected) orugaAim(room.oruga, playerId, angle);
+  });
+
+  socket.on('player:tank', (style) => {
+    const { role, roomCode, playerId } = socket.data;
+    if (role !== 'player' || !roomCode || !playerId) return;
+    const player = registry.get(roomCode)?.players.get(playerId);
+    if (player) player.tank = sanitizeTank(style);
   });
 
   socket.on('player:input', (msg) => {

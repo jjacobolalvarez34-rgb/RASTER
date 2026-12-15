@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { NetworkInterfaceInfo } from 'node:os';
-import { getLanAddresses } from './lan.ts';
+import { getLanAddresses, getVpnAddresses } from './lan.ts';
 
 const v4 = (address: string, internal = false) =>
   ({ address, family: 'IPv4', internal, netmask: '255.255.255.0', mac: '', cidr: null }) as NetworkInterfaceInfo;
@@ -18,6 +18,23 @@ describe('dirección en la red local', () => {
       'Wi-Fi': [v4('192.168.1.34')],
     });
     expect(list).toEqual(['192.168.1.34', '10.0.0.5']);
+  });
+
+  it('encuentra la dirección de la VPN (por el nombre del adaptador o por el rango)', () => {
+    const list = getVpnAddresses({
+      'Wi-Fi': [v4('192.168.1.34')],
+      Tailscale: [v4('100.101.5.9')],
+      'ZeroTier One [8056c2e21c000001]': [v4('10.147.20.4')],
+      'Ethernet 3': [v4('26.12.40.7')],
+      Loopback: [v4('127.0.0.1', true)],
+    });
+    expect(list).toEqual([
+      { address: '100.101.5.9', kind: 'Tailscale' },
+      { address: '10.147.20.4', kind: 'ZeroTier' },
+      { address: '26.12.40.7', kind: 'Radmin VPN' },
+    ]);
+    // El wifi de la casa no es VPN.
+    expect(getVpnAddresses({ 'Wi-Fi': [v4('192.168.1.34')] })).toEqual([]);
   });
 
   it('ignora direcciones públicas', () => {

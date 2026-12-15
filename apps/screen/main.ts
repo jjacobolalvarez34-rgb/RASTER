@@ -42,6 +42,8 @@ import { ProjectionSim } from './sim/projection.ts';
 import { VisualLayer } from './visual/layer.ts';
 import { webcamScan } from './calibration/webcam.ts';
 import { Lite } from './lite.ts';
+import { parseRemote, remoteCalibration, startPing } from './net/remote.ts';
+import { VpnPanel, type VpnInfo } from './modes/vpn-panel.ts';
 import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -478,7 +480,9 @@ let socketRef: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
 (window as unknown as { __rasterSocket: () => typeof socketRef }).__rasterSocket = () => socketRef;
 /** La escena del campo ya existe (antes no se puede cambiar su tamaño). */
 let sceneReady = false;
-const SERVER_URL = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
+/** Pantalla remota (un amigo por VPN, D-074): `?servidor=IP:puerto&sala=ABCD`, o `?sala=ABCD&remota=1`. */
+const REMOTE = parseRemote(location.search, SERVER_PORT);
+const SERVER_URL = REMOTE.serverUrl ?? (import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin);
 
 /** El lugar de este equipo (para anotar los resultados en la nube). */
 let venueName = 'principal';
@@ -534,6 +538,10 @@ const art = new ArtPanel(document.body, {
   publish: (id) => community.openPublish(id),
 });
 
+// Con un amigo por VPN (D-074): la dirección de este equipo y el formulario para entrar a otra sala.
+let vpnInfo: VpnInfo | null = null;
+const vpn = new VpnPanel(document.body, () => vpnInfo);
+
 /**
  * Apaga lo que se proyecta en la sala del Modo Fiesta (arte o visuales): vuelve la sala de espera.
  * Si la pantalla todavía no saludó al servidor (recién abierta), queda pendiente y se apaga apenas
@@ -572,13 +580,15 @@ const modes = new Modes({
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   orugaAim: (x, y, playerId) => oruga.aimFromScreen(x, y, playerId),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
-  blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen,
+  blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,
   openAccount: () => account.open(),
   openCommunity: () => community.open(),
   openArt: () => art.open(),
+  // La pantalla remota ya es "la de un amigo": no ofrece la tarjeta (y en la web no hay VPN que valga).
+  openVpn: REMOTE.remote || window.__RASTER_WEB__ ? undefined : () => vpn.open(),
   visualShowing: () => visualLayer.showing,
   stopVisual,
   onChange: () => {
@@ -590,7 +600,7 @@ const modes = new Modes({
 // Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
 const sim = new ProjectionSim({
   toast: (text) => modes.toast(text),
-  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen || community.isOpen || art.isOpen,
+  blocked: () => !!output?.editing || !guestFrame.hidden || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,
 });
 (window as unknown as { __sim: ProjectionSim }).__sim = sim;
 
@@ -601,7 +611,9 @@ function connect(): void {
   socket.on('store:progress', (p) => modes.storeProgress(p));
   socket.on('guests:update', (list) => modes.setGuests(list));
 
-  socket.on('calibration:state', (state) => {
+  socket.on('calibration:state', (incoming) => {
+    // La pantalla remota no toma las esquinas ni los recortes de la pared del anfitrión.
+    const state = REMOTE.remote ? remoteCalibration(incoming) : incoming;
     venueName = state.venue;
     const wasEditing = !!output?.editing;
     output?.setState(state);
@@ -647,9 +659,16 @@ function connect(): void {
   });
 
   socket.on('connect', () => {
-    const roomCode = safeGet(ROOM_KEY) ?? undefined;
-    socket.emit('screen:hello', { roomCode }, (res) => {
-      safeSet(ROOM_KEY, res.roomCode);
+    const roomCode = REMOTE.room ?? safeGet(ROOM_KEY) ?? undefined;
+    socket.emit('screen:hello', { roomCode, ...(REMOTE.remote ? { remote: true } : {}) }, (res) => {
+      if (res.missing) {
+        status.textContent = `No está la sala ${res.roomCode || '(sin código)'} en ${REMOTE.host ?? 'el anfitrión'}. Revisa el código en su pantalla.`;
+        status.hidden = false;
+        return;
+      }
+      if (!REMOTE.remote) safeSet(ROOM_KEY, res.roomCode);
+      else remoteBadge(socket);
+      vpnInfo = { roomCode: res.roomCode, vpn: res.vpnAddresses ?? [], serverPort: res.controllerPort, pagePort: location.port };
       packToken = res.packToken ?? null;
       debug.roomCode = res.roomCode;
       debug.ready = true;
@@ -661,7 +680,10 @@ function connect(): void {
   });
   // La forma de la ventana, para que el lienzo del mapping en el celular calce (D-053).
   let viewportTimer = 0;
-  const sendViewport = () => socket.emit('calibration:viewport', { w: window.innerWidth, h: window.innerHeight });
+  // La remota no: su ventana no es la de la pared que se mapea.
+  const sendViewport = () => {
+    if (!REMOTE.remote) socket.emit('calibration:viewport', { w: window.innerWidth, h: window.innerHeight });
+  };
   window.addEventListener('resize', () => {
     clearTimeout(viewportTimer);
     viewportTimer = window.setTimeout(sendViewport, 300);
@@ -861,11 +883,24 @@ function renderNight(rows: NightRow[]): void {
   );
 }
 
+/** Pantalla remota: un letrero arriba con a quién está conectada y cuánto tarda la red (una sola vez). */
+let stopPing: (() => void) | null = null;
+function remoteBadge(socket: Socket<ServerToClientEvents, ClientToServerEvents>): void {
+  if (stopPing) return;
+  const el = document.createElement('p');
+  el.className = 'net-badge';
+  el.dataset.testid = 'net-badge';
+  el.setAttribute('role', 'status');
+  document.body.append(el);
+  stopPing = startPing((done) => socket.emit('net:ping', done), el, REMOTE.host);
+}
+
 /** Muestra el QR y la dirección del control; devuelve la dirección (o null sin red). */
 function showJoinInfo(res: ScreenHelloResponse): string | null {
   const params = new URLSearchParams(location.search);
   const isLocal = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
-  const host = params.get('host') ?? res.lanAddresses[0] ?? (isLocal ? null : location.hostname);
+  // La remota: el QR lleva a la VPN del anfitrión (los celulares de allá necesitan la VPN también).
+  const host = params.get('host') ?? (REMOTE.remote ? REMOTE.host : null) ?? res.lanAddresses[0] ?? (isLocal ? null : location.hostname);
   $('room-code').textContent = res.roomCode;
 
   if (!host) {

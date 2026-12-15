@@ -13,6 +13,7 @@ import {
   type Action,
   type EstelaMode,
   type TrazoMode,
+  type TankStyle,
   type GuestGame,
   type JoinResponse,
   type Look,
@@ -37,6 +38,8 @@ export interface Player {
   connected: boolean;
   /** Momento en que se desconectó (para borrarlo tras PLAYER_GRACE_MS). */
   disconnectedAt: number | null;
+  /** ORUGA: cómo se ve su tanque (lo elige el jugador; solo se ve). */
+  tank?: TankStyle;
 }
 
 export interface Room {

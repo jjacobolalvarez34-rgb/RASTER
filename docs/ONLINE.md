@@ -2,6 +2,25 @@
 
 Diseño de D-068. Pedido del dueño (2026-12-14): "la estructura para el multijugador online, aunque todavía no se pueda usar". Lo que hay en el código está **apagado**. Lo que falta para encenderlo está al final.
 
+## Ya funciona: con un amigo por VPN (D-074, 2026-12-14)
+
+Antes del relé, se juega en línea si los dos computadores están en la misma VPN.
+
+**Pasos (la primera vez):**
+1. Los dos instalan **Tailscale** (gratis, tailscale.com) y entran con la misma cuenta, o uno invita al otro. Sirven también ZeroTier, Radmin VPN o Hamachi.
+2. **El anfitrión** abre RASTER > Jugar > tarjeta **Con un amigo**. Ahí sale su dirección de la VPN (por ejemplo `100.101.5.9:3001`) y el código de la sala.
+3. **El amigo** abre su RASTER > Jugar > **Con un amigo**, escribe esa dirección y la sala, y toca **Entrar**.
+   - Sin RASTER, sirve un navegador: `http://100.101.5.9:3001/?sala=ABCD&remota=1`.
+   - Arriba a la derecha, el amigo ve "Conectado a 100.101.5.9 · 42 ms".
+4. Juegan. Lo de la pantalla del amigo y lo de su teclado o mandos va y viene por la VPN.
+
+**Para que funcione:**
+- El amigo ve la partida entera en su pared, pero sin la calibración del anfitrión.
+- Sus celulares entran solo si también tienen la VPN instalada. Si no, juega con mando o teclado.
+- Windows tiene que dejar pasar a RASTER en el firewall. La VPN cuenta como red privada en Tailscale.
+- **Red:** una pantalla remota usa unos 0,3 Mbit/s con la compresión (medido con `node scripts/medir-red.mjs`). La latencia se ve en el letrero: hasta 80 ms se juega bien; TRAZO y Estela aguantan hasta unos 150.
+- **Probado** con una prueba automática con 60 ms de atraso en cada sentido. Falta probarlo con dos casas de verdad (pendiente del dueño).
+
 ## Qué cuenta como "en línea"
 
 1. **Dos lugares juntos.** Dos paredes, cada una con su RASTER (por ejemplo, un bar en Medellín y uno en Bogotá, o dos casas), juegan la misma partida. Cada pared muestra la partida entera, y cada lugar juega con sus celulares y mandos.

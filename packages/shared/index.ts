@@ -19,3 +19,4 @@ export * from './pixelfont.ts';
 export * from './gltf.ts';
 export * from './pack.ts';
 export * from './netplay.ts';
+export * from './tank.ts';

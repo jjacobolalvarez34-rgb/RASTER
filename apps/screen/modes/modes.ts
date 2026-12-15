@@ -70,6 +70,8 @@ export interface ModesOptions {
   openCommunity?: () => void;
   /** Abre Arte, el Estudio en la pantalla (D-065). */
   openArt?: () => void;
+  /** Abre "Con un amigo" (VPN, D-074). Sin esto, la tarjeta no sale. */
+  openVpn?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
   padHook?: (button: PadButton, pressed: boolean) => boolean;
   /** ORUGA: el ángulo desde el cañón del tanque de ese jugador hasta un punto de la pantalla (mouse). */
@@ -93,6 +95,15 @@ const ESTELA: CatalogItem = {
   players: '1 a 6 jugadores',
   blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera. Solo: contra bots.',
   min: 1,
+};
+
+/** Tarjeta "Con un amigo" (D-074): jugar con alguien de otra casa por una VPN. */
+const AMIGO: CatalogItem = {
+  id: 'amigo',
+  name: 'Con un amigo',
+  players: 'Por VPN',
+  blurb: 'Alguien de otra casa entra a esta partida desde su pared, o tú a la suya.',
+  min: 0,
 };
 
 /** Tarjeta de la tienda (D-032): al final del catálogo. */
@@ -551,6 +562,7 @@ export class Modes {
       })),
       // La tienda necesita el programa instalado (guarda los juegos en el computador).
       ...(window.__RASTER_WEB__ ? [] : [TIENDA]),
+      ...(this.opts.openVpn ? [AMIGO] : []),
     ];
   }
 
@@ -611,6 +623,10 @@ export class Modes {
     }
     if (item.id === 'tienda') {
       void this.store.open();
+      return;
+    }
+    if (item.id === 'amigo') {
+      this.opts.openVpn?.();
       return;
     }
     if (item.id === 'estela' || item.id === 'trazo' || item.id === 'oruga') {

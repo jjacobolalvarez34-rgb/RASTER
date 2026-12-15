@@ -2217,6 +2217,44 @@ html.sim-far body {
   color: var(--raster-white);
 }
 
+/* ─── Con un amigo por VPN (D-074) ─── */
+.vpn-host {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--raster-green);
+}
+.vpn-address {
+  margin: 6px 0;
+  font: 700 clamp(22px, 2.2vw, 34px) var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.vpn-address small {
+  font: 500 clamp(14px, 1.1vw, 18px) var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.net-badge {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 60;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--raster-line);
+  background: rgb(0 0 0 / 0.75);
+  font: 600 15px var(--raster-font-mono);
+  color: var(--raster-white);
+  pointer-events: none;
+}
+.net-badge[data-quality='buena'] {
+  border-color: var(--raster-green);
+}
+.net-badge[data-quality='regular'] {
+  border-color: var(--raster-amber);
+}
+.net-badge[data-quality='mala'] {
+  border-color: var(--raster-red);
+}
+
 /* ─── ¿Cómo juegan? (modo del juego en tarjetas grandes, mode-cards.ts) ─── */
 .mode-cards {
   position: fixed;

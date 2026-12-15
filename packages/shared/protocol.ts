@@ -8,6 +8,7 @@ import type { ObjectClass, Orientation, SpaceScale } from './spacemap.ts';
 import type { StudioArt, StudioState } from './studio.ts';
 import type { VisualRequest, VisualState } from './visual.ts';
 import type { WebcamScan } from './scan.ts';
+import type { TankStyle } from './tank.ts';
 
 // ─── Intenciones del control ────────────────────────────────────────────────
 
@@ -59,6 +60,11 @@ export interface RoomSnapshot {
 export interface ScreenHelloRequest {
   /** Código de una sala anterior, para retomarla si la pantalla se recarga. */
   roomCode?: string;
+  /**
+   * Pantalla de otra casa (un amigo por VPN, D-074): entra a la sala que ya existe y no la crea
+   * si no está. No mueve la calibración del anfitrión.
+   */
+  remote?: boolean;
 }
 
 export interface ScreenHelloResponse {
@@ -72,6 +78,10 @@ export interface ScreenHelloResponse {
   guests: GuestGame[];
   /** Ficha para abrir archivos .raster por HTTP desde la pantalla (D-063); cambia cada vez que arranca el servidor. */
   packToken: string;
+  /** Direcciones de este computador en una VPN (Tailscale, ZeroTier, Radmin…), para jugar con un amigo (D-074). */
+  vpnAddresses?: { address: string; kind: string }[];
+  /** Pantalla remota: la sala pedida no existe (el código está mal o el anfitrión la cerró). */
+  missing?: boolean;
 }
 
 export interface JoinRequest {
@@ -98,6 +108,8 @@ export type JoinResponse =
 export interface ClientToServerEvents {
   /** La pantalla pide (o retoma) una sala. */
   'screen:hello': (req: ScreenHelloRequest, ack: (res: ScreenHelloResponse) => void) => void;
+  /** Medir la ida y vuelta (pantalla remota por VPN, D-074): el servidor contesta de una. */
+  'net:ping': (ack: () => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
   /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
   'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean }) => void;
@@ -189,6 +201,8 @@ export interface ClientToServerEvents {
    * el servidor decide la elevación y hacia dónde mira el tanque.
    */
   'player:aim': (angle: number) => void;
+  /** ORUGA: cómo se ve su tanque (solo se ve, no cambia el juego). Se puede mandar en la sala o jugando. */
+  'player:tank': (style: TankStyle) => void;
   /** Medición de ping: el servidor responde de inmediato. */
   ping: (ack: () => void) => void;
 }
@@ -882,6 +896,8 @@ export interface OrugaTankView {
   alive: boolean;
   /** Elevación del cañón (radianes, 0 = horizontal hacia donde mira). */
   aim: number;
+  /** Cómo se ve (casco, cañón, orugas, calcomanía): lo eligió el jugador. */
+  style?: TankStyle;
   /** Barra de fuerza mientras carga (0 a 1), o -1. */
   power: number;
   weapon: OrugaWeapon;

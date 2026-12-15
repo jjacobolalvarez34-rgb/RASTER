@@ -12,6 +12,7 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
 
+1. **Jugar con un amigo de otra casa (por VPN).** Con Tailscale en los dos computadores, la pantalla del amigo entra a tu partida desde su pared y juega con sus mandos. Arriba se ve cuánto tarda la red. Falta probarlo entre dos casas de verdad.
 1. **TRAZO: "¿Cómo juegan?" con tarjetas grandes.** Antes de jugar se elige el modo con un dibujo y tres reglas por modo: juntos contra las sombras, o todos contra todos. El panel del operador también lo elige, y ahí está el botón de ORUGA.
 1. **TRAZO: las armas se acaban y se tiran.** Contador de balas encima de cada jugador; al quedar sin balas, el monito tira el arma, que sale girando, y dice "SIN BALAS". Espada nueva, con guarda del color del jugador.
 2. **TRAZO con armas de fuego reales:** pistola, escopeta, subfusil, bazuca y granadas, con balas trazadoras, vainas que saltan, humo y explosiones que queman el piso.
@@ -158,7 +159,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - Que ya hubo un piloto en un bar, que hay clientes o cifras de uso.
 - Precios del plan Pro o de eventos.
 - Que el instalador de Windows está verificado: no está firmado, y Windows muestra "editor desconocido".
-- Que se juega en línea con amigos de otra casa: está en camino (por VPN primero).
+- Que se juega en línea con cualquiera, sin configurar nada: hoy hace falta una VPN (Tailscale) en los dos computadores, y no se ha probado entre dos casas de verdad.
 - Que existe el reproductor de música, los amigos, los logros o las cuentas de Discord o Steam: están en el plan.
 - Que RASTER es marca registrada: no usar ® ni ™.
 - PULSO sin el permiso y el crédito de su autor.
@@ -167,7 +168,6 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 
 - Cada juego propio con su identidad: nombre, pantalla de inicio e intro.
 - Personalización de tanques en ORUGA, y elegir el modo en TRAZO y ORUGA.
-- Jugar en línea con alguien de otra casa (primero por VPN).
 - RISCO más vivo: sonidos y un modo donde la cámara sube sola.
 - Perfil del jugador con amigos y logros.
 - Tráiler oficial.

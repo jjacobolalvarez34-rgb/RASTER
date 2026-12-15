@@ -127,6 +127,7 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
           id,
           name: player?.name ?? t.name,
           look: player?.look ?? { color: 'white', shape: 'circle' },
+          ...(player?.tank ? { style: player.tank } : {}),
           x: r1(t.x),
           y: r1(t.y),
           vx: r1(t.vx),

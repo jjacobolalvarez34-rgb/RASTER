@@ -26,6 +26,38 @@ function safeInterfaces(): NodeJS.Dict<NetworkInterfaceInfo[]> {
   }
 }
 
+/** Qué VPN es, por el nombre del adaptador o por su rango de direcciones. */
+function vpnKind(name: string, address: string): string | null {
+  if (/tailscale/i.test(name)) return 'Tailscale';
+  if (/zerotier/i.test(name)) return 'ZeroTier';
+  if (/radmin/i.test(name)) return 'Radmin VPN';
+  if (/hamachi/i.test(name)) return 'Hamachi';
+  if (/wireguard|wg\d/i.test(name)) return 'WireGuard';
+  // Por el rango, aunque el adaptador tenga otro nombre.
+  const [a, b] = address.split('.').map(Number) as [number, number];
+  if (a === 100 && b >= 64 && b <= 127) return 'Tailscale'; // 100.64.0.0/10
+  if (a === 26) return 'Radmin VPN';
+  if (a === 25) return 'Hamachi';
+  if (/vpn/i.test(name)) return 'VPN';
+  return null;
+}
+
+/**
+ * Direcciones de este computador en una VPN (Tailscale, ZeroTier, Radmin, Hamachi, WireGuard), para
+ * jugar con un amigo de otra casa: su pantalla entra a la misma sala por esa dirección (D-074).
+ */
+export function getVpnAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = safeInterfaces()): { address: string; kind: string }[] {
+  const found: { address: string; kind: string }[] = [];
+  for (const [name, infos] of Object.entries(interfaces)) {
+    for (const info of infos ?? []) {
+      if (info.family !== 'IPv4' || info.internal) continue;
+      const kind = vpnKind(name, info.address);
+      if (kind) found.push({ address: info.address, kind });
+    }
+  }
+  return found;
+}
+
 /**
  * Direcciones IPv4 de este computador en la red local, la más probable primero.
  * La pantalla usa la primera para armar el QR. Se puede forzar con RASTER_HOST.
