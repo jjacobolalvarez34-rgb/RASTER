@@ -152,6 +152,9 @@ export function riscoSounds(events: readonly string[]): SfxName[] {
     bounce: 'riscoAirJump',
     seal: 'riscoCrystal',
     gate: 'riscoFinish',
+    // Subida con marea: la marea que empieza a subir suena como el agua de ORUGA; sin vidas, como morir.
+    tide: 'waterRise',
+    gameOver: 'riscoDie',
   };
   return capped(events.flatMap((e) => (map[e] ? [map[e]] : [])));
 }

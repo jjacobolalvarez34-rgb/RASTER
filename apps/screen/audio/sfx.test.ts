@@ -4,6 +4,8 @@ import { estelaSounds, orugaSounds, riscoSounds, trazoSounds } from './sfx.ts';
 describe('sonidos de la pantalla', () => {
   it('RISCO: cada evento con su sonido, los desconocidos callan y no se apilan', () => {
     expect(riscoSounds(['jump', 'respawn', 'fragment', 'land', 'land'])).toEqual(['riscoJump', 'riscoFragment', 'riscoLand']);
+    // Subida con marea: la marea suena al empezar a subir; 'lifeLost' no suma otro sonido al de morir.
+    expect(riscoSounds(['tide', 'lifeLost'])).toEqual(['waterRise']);
   });
 
   it('TRAZO: cada arma suena distinto y un bruto que cae suena más grande', () => {

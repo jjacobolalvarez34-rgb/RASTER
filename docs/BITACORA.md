@@ -4380,3 +4380,15 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 - Sin música ni sonido.
 **Pendiente del usuario:** ver el borrador y decir qué escenas van, qué música y si se graba con un mejor equipo o con la pared de verdad (lo mejor para vender es la proyección real filmada).
 **Qué sigue:** la revisión final de la mañana.
+
+
+## 2026-12-15 — Noche, paso 20: la marea de RISCO suena, y PENDIENTES al día
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- En RISCO, la marea que empieza a subir suena con el sonido de agua de ORUGA, y quedarse sin vidas suena como morir (`riscoSounds`).
+- En PENDIENTES, "RISCO no tiene pausa" y "RISCO se siente muerto" quedan como hechos: ya tenía pausa, sonidos, estirado y ambiente; faltaba marcarlos.
+**Qué se probó y cómo salió:** una prueba de sonido nueva, `pnpm test` y `pnpm lint` en verde.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** decir si RISCO ya se siente vivo.
+**Qué sigue:** la revisión final de la mañana (9:13).
