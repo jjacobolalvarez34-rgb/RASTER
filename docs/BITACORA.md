@@ -4525,3 +4525,20 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** la parte de Electron (`setLoginItemSettings` y abrir en `?modo=fiesta`) no se probó con la app instalada: hace falta compilar un instalador nuevo.
 **Pendiente del usuario:** con el próximo instalador, prender las dos opciones en el panel, reiniciar el computador y ver que RASTER abre solo en la sala de espera. Para quitarlo, apagarlas en el panel.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 31: instalador de prueba 0.5.2 (sin publicar)
+
+**Etapa:** Etapa 6 (para que el dueño pruebe en la mañana lo que necesita RASTER instalado)
+**Qué se hizo:** `pnpm build` (con las variables de `.env.local`, sin mostrarlas) y `electron-builder --win nsis --publish never -c.extraMetadata.version=0.5.2-prueba`, con las cachés en D. Queda `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` (115 MB). `apps/desktop/package.json` sigue en 0.5.1 y no se publicó nada.
+**Qué se probó y cómo salió:** la app empaquetada (`win-unpacked`), con una carpeta de datos aparte en `.tmp` (no la del dueño):
+- arranca, con el servidor listo en 1 s y la pantalla conectada a su sala;
+- sin `arranque.json` abre en el Inicio;
+- con `{"fiesta": true}` abre en `http://localhost:3001/?modo=fiesta` (visto con la depuración remota de Chromium).
+Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la copia de prueba en el inicio de Windows de este equipo.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** instalar `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` encima de la 0.5.1 y probar:
+1. Con el proyector como única pantalla, la tecla O en el Inicio: QR y clave del panel, y abrir el panel con el celular.
+2. En el panel, en "Este computador", prender "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta". Reiniciar el equipo: RASTER debe abrir solo en la sala de espera. Si no se quiere así, apagarlas.
+3. Entrar con el celular y dejarlo quieto 2 o 3 minutos: la pantalla no debe apagarse.
+4. En el panel, "Prueba de retraso" (Imagen en la pared), y en Mapear "Trazar objeto".
+**Qué sigue:** la revisión final (9:13).
