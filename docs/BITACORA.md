@@ -4793,3 +4793,12 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** la carpeta que Gradle arma con lo compilado (`apps/android/app/build/generated/raster-assets`) juntaba archivos viejos de compilaciones anteriores: 186 donde van 29. La tarea `copyRaster` pasó de `Copy` a `Sync`, que borra lo que ya no está. La APK de celular bajó de 24,6 a 20,8 MB. En el celular no afecta nada: la app borra y vuelve a copiar el programa en cada actualización, y los datos van en otra carpeta. APK recompiladas a las 5:31, firmadas por Mamut Herd y sin `testOnly`.
 **Pendiente del usuario:** el mismo de antes: probar Unirme con la APK de celular.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 46: instalador de Windows de prueba 0.5.2 recompilado con todo
+
+**Etapa:** técnicos (adelanto de la revisión final)
+**Qué se hizo:** `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` recompilado a las 5:37 con todo lo de la noche: D-079 a D-086 y los menús en pantallas bajas. Sin publicar. Antes se cerró el proceso de Gradle que quedó abierto después de compilar las APK; ocupaba 2,3 GB de memoria.
+**Qué se probó y cómo salió:** la app empaquetada arranca, abre la pantalla y `/red` dice `raster: true` con su sala. `/buscar` desde el mismo equipo contesta 200.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** probar el instalador y las APK de prueba (PENDIENTES, Producto mínimo).
+**Qué sigue:** la revisión final (9:13): batería e2e y el resumen para el dueño.
