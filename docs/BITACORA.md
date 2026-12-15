@@ -4542,3 +4542,23 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 3. Entrar con el celular y dejarlo quieto 2 o 3 minutos: la pantalla no debe apagarse.
 4. En el panel, "Prueba de retraso" (Imagen en la pared), y en Mapear "Trazar objeto".
 **Qué sigue:** la revisión final (9:13).
+
+
+## 2026-12-15 — Noche, paso 32: dirección corta, basta escribir la IP (D-082)
+
+**Etapa:** producto mínimo ("Entrar con código, no solo con QR")
+**Qué se hizo:**
+- RASTER instalado también atiende en el puerto 80 si está libre. En el celular basta escribir la IP que muestra la sala (por ejemplo `192.168.1.34`), sin `:3001/c`: la raíz lleva al control. El QR queda `http://IP/c/?sala=…`.
+- Es un segundo servidor con socket.io, no un reenvío, para que la clave del panel (D-080) siga solo para la pantalla local.
+- Si el 80 está ocupado, Android o Linux sin permisos, todo sigue como antes en el 3001.
+- `/salud` cuenta las conexiones de los dos puertos.
+- El instalador de prueba 0.5.2 se recompiló con esto (3:09).
+**Qué se probó y cómo salió:**
+- 2 pruebas de lógica de las direcciones.
+- Con el servidor compilado: escucha en el 80 y en el 3001, sin permisos de administrador. `/?sala=ABCD` redirige a `/c/?sala=ABCD`. La pantalla en el 3001 muestra solo la IP. Un "celular" entró escribiendo `http://IP/?sala=…` y apareció en la pantalla.
+- Seguridad: pidiendo la clave del panel desde la red (puerto 80 y 3001) responde `null`; solo el mismo equipo la recibe.
+- Con el 80 ocupado por otro programa: avisa `EADDRINUSE`, sigue en el 3001 y el otro programa conserva su puerto.
+- `pnpm test` (583), `pnpm lint` y 3 e2e (tecla O, QR del catálogo, el celular en el catálogo) en verde.
+**Problemas o cosas raras:** nada. La e2e corre en desarrollo, donde no se usa el 80. Lo del puerto corto se probó a mano con el servidor compilado.
+**Pendiente del usuario:** con el instalador 0.5.2 de prueba, escribir en el celular solo la IP que muestra la sala. La primera vez Windows puede preguntar por el firewall: permitir en redes privadas.
+**Qué sigue:** la revisión final (9:13).

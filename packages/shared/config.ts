@@ -6,6 +6,22 @@ export const SERVER_PORT = 3001;
 export const SCREEN_PORT = 5173;
 /** Control en el celular (Vite). Es la dirección que va en el QR. */
 export const CONTROLLER_PORT = 5174;
+/**
+ * Puerto corto (D-082): RASTER instalado también atiende en el 80 si está libre, y ahí "/" lleva
+ * al control. Así basta escribir la IP en el celular.
+ */
+export const SHORT_PORT = 80;
+
+/** Dirección del control (para el QR), sin ":80" cuando va por el puerto corto. */
+export function controllerBase(host: string, port: number, path: string): string {
+  return `http://${host}${port === SHORT_PORT ? '' : `:${port}`}${path}`;
+}
+
+/** Lo que se escribe a mano en el celular: solo la IP con el puerto corto; si no, IP:puerto/c. */
+export function controllerTyped(host: string, port: number, path: string): string {
+  if (port === SHORT_PORT) return host;
+  return `${host}:${port}${path === '/' ? '' : path.replace(/\/$/, '')}`;
+}
 
 /** Ritmo del bucle del servidor. */
 export const TICK_HZ = 60;

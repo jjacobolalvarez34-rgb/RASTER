@@ -11,6 +11,8 @@ import { Server, type Socket } from 'socket.io';
 import {
   ACTIONS,
   CONTROLLER_PORT,
+  controllerBase,
+  SHORT_PORT,
   ESTELA_MODES,
   sanitizeTank,
   MAX_VIDEO_BYTES,
@@ -99,7 +101,8 @@ const mounts: StaticMount[] = [
   { prefix: '/', dir: join(PUBLIC_DIR, 'screen') },
   { prefix: '/c/', dir: join(PUBLIC_DIR, 'c') },
 ];
-const controllerPort = PROD ? port : CONTROLLER_PORT;
+// Puede pasar a SHORT_PORT (80) si RASTER instalado logra escuchar también ahí (D-082).
+let controllerPort = PROD ? port : CONTROLLER_PORT;
 const controllerPath = PROD ? '/c/' : '/';
 const debug = process.env.RASTER_DEBUG === '1';
 
@@ -142,7 +145,7 @@ const httpServer = createServer((req, res) => {
         rssMB: +(mem.rss / 1048576).toFixed(1),
         heapUsedMB: +(mem.heapUsed / 1048576).toFixed(1),
         rooms: registry.rooms().length,
-        sockets: io.engine.clientsCount,
+        sockets: io.of('/').sockets.size, // de los dos puertos (D-082)
       }),
     );
     return;
@@ -177,7 +180,7 @@ function loadOperatorKey(): string {
 }
 const operatorKey = loadOperatorKey();
 const operatorUrl = (): string =>
-  `http://${getLanAddresses()[0] ?? 'localhost'}:${controllerPort}${controllerPath}operador/?key=${operatorKey}`;
+  `${controllerBase(getLanAddresses()[0] ?? 'localhost', controllerPort, controllerPath)}operador/?key=${operatorKey}`;
 const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
 /**
@@ -1164,16 +1167,45 @@ setInterval(() => {
   }
 }, 10_000);
 
-httpServer.listen(port, '0.0.0.0', () => {
+/**
+ * Puerto corto (D-082): RASTER instalado también atiende en el 80 si está libre, para que en el
+ * celular baste escribir la IP. Es un segundo servidor HTTP con su propio socket.io enganchado al
+ * mismo `io` (no un reenvío: así cada celular llega con su propia dirección, no como este equipo,
+ * y la clave del panel sigue solo para la pantalla local, D-080). Si el 80 está ocupado o no se
+ * puede (Android, Linux sin permisos), queda todo como siempre.
+ */
+function listenShort(done: () => void): void {
+  if (!PROD || port === SHORT_PORT || process.env.RASTER_SHORT_PORT === '0') return done();
+  const short = createServer((req, res) => {
+    // Aquí la raíz es el control (la pantalla va por localhost:<puerto>).
+    if (req.url === '/' || req.url?.startsWith('/?')) {
+      res.writeHead(302, { location: `${controllerPath}${req.url.slice(1)}` });
+      res.end();
+      return;
+    }
+    httpServer.emit('request', req, res);
+  });
+  short.once('error', (err: NodeJS.ErrnoException) => {
+    console.log(`Puerto corto ${SHORT_PORT} no disponible (${err.code ?? err.message}): los celulares usan el ${port}.`);
+    done();
+  });
+  short.listen(SHORT_PORT, '0.0.0.0', () => {
+    io.attach(short);
+    controllerPort = SHORT_PORT;
+    done();
+  });
+}
+
+httpServer.listen(port, '0.0.0.0', () => listenShort(() => {
   const lan = getLanAddresses();
   console.log(`RASTER servidor en el puerto ${port}`);
   console.log(lan.length
-    ? `Controles: http://${lan[0]}:${controllerPort}${controllerPath}  (red local)`
+    ? `Controles: ${controllerBase(lan[0]!, controllerPort, controllerPath)}  (red local)`
     : 'No se encontró una red local: conecta el computador al wifi o al hotspot.');
   if (PROD) console.log(`Pantalla: http://localhost:${port}/  (ábrela a pantalla completa en el aparato conectado al proyector)`);
   console.log(`\nPanel del operador (escanéalo con TU celular, no lo compartas):\n${operatorUrl()}\nClave: ${operatorKey}\n`);
   console.log(renderUnicodeCompact(operatorUrl(), { border: 1 }));
-});
+}));
 
 function shutdown(): void {
   loop.stop();

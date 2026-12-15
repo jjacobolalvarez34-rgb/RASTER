@@ -19,7 +19,7 @@
 //     (raster.json "pad"), Start es la pausa del juego.
 
 import { io, type Socket } from 'socket.io-client';
-import { ACTIONS, cycleTank, DEFAULT_TANK, sanitizeTank, TANK_PARTS, type TankStyle } from '@raster/shared';
+import { ACTIONS, controllerTyped, cycleTank, DEFAULT_TANK, sanitizeTank, TANK_PARTS, type TankStyle } from '@raster/shared';
 import type {
   Action,
   ClientToServerEvents,
@@ -456,7 +456,8 @@ export class Modes {
     let short = 'conecta el computador al wifi';
     if (controllerUrl) {
       const u = new URL(controllerUrl);
-      short = `${u.host}${u.pathname.replace(/\/$/, '')}`;
+      // Con el puerto corto (D-082) basta la IP: ahí "/" lleva al control.
+      short = controllerTyped(u.hostname, Number(u.port || 80), u.pathname);
     }
     byId('console-url').textContent = short;
     this.renderGames();

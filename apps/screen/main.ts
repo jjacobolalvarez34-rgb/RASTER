@@ -25,6 +25,8 @@ import {
   type StudioState,
   type Action,
   type ServerToClientEvents,
+  controllerBase,
+  controllerTyped,
 } from '@raster/shared';
 import { LobbyScene } from './scenes/lobby.ts';
 import { EstelaScene } from './scenes/estela.ts';
@@ -916,8 +918,8 @@ function showJoinInfo(res: ScreenHelloResponse): string | null {
     return null;
   }
   const path = res.controllerPath ?? '/';
-  const url = `http://${host}:${res.controllerPort}${path}?sala=${res.roomCode}`;
-  $('controller-url').textContent = `${host}:${res.controllerPort}${path === '/' ? '' : path.replace(/\/$/, '')}`;
+  const url = `${controllerBase(host, res.controllerPort, path)}?sala=${res.roomCode}`;
+  $('controller-url').textContent = controllerTyped(host, res.controllerPort, path);
   $('qr').innerHTML = renderSVG(url, { border: 2, ecc: 'M' });
   $('qr').dataset.url = url;
   return url;

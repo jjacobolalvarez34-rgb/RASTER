@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_NAME_LENGTH, MAX_PLAYERS } from './config.ts';
+import { controllerBase, controllerTyped, MAX_NAME_LENGTH, MAX_PLAYERS } from './config.ts';
 import { lookAt } from './looks.ts';
 import { randomName, sanitizeName } from './names.ts';
 import { keyForCode } from './protocol.ts';
@@ -28,5 +28,17 @@ describe('teclas de los juegos invitados', () => {
     expect(keyForCode('Digit3')).toBe('3');
     expect(keyForCode('ShiftLeft')).toBe('Shift');
     expect(keyForCode('ArrowDown')).toBe('ArrowDown');
+  });
+});
+
+describe('dirección del control (D-082)', () => {
+  it('con el puerto corto (80) basta la IP', () => {
+    expect(controllerBase('192.168.0.20', 80, '/c/')).toBe('http://192.168.0.20/c/');
+    expect(controllerTyped('192.168.0.20', 80, '/c/')).toBe('192.168.0.20');
+  });
+  it('con el puerto de siempre, IP:puerto/c', () => {
+    expect(controllerBase('192.168.0.20', 3001, '/c/')).toBe('http://192.168.0.20:3001/c/');
+    expect(controllerTyped('192.168.0.20', 3001, '/c/')).toBe('192.168.0.20:3001/c');
+    expect(controllerTyped('192.168.0.20', 5174, '/')).toBe('192.168.0.20:5174');
   });
 });

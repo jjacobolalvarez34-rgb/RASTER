@@ -707,3 +707,18 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - un acceso directo en la carpeta de inicio de Windows hecho a mano: es lo mismo que hace `setLoginItemSettings`, pero frágil;
 - el modo kiosco del sistema (Windows "acceso asignado"): bloquea todo el equipo y es para otra etapa.
 **Pendiente:** en Linux, abrir al prender lo hace el sistema (autostart). Las actualizaciones solas, para después.
+
+
+## D-082 — Dirección corta: RASTER instalado también atiende en el puerto 80
+
+**Fecha:** 2026-12-15
+**Contexto:** en el proyector los celulares casi no leen el QR, y escribir `192.168.1.34:3001/c` en un celular es largo y fácil de equivocar ("Entrar con código, no solo con QR", producto mínimo).
+**Decisión:**
+- Con RASTER instalado (`PROD`), el servidor también intenta escuchar en el puerto 80. En Windows no hace falta ser administrador. Si lo logra, los celulares usan ese puerto, y ahí `/` redirige a `/c/` (con su `?sala=`). En la sala se lee solo la IP y el QR queda `http://IP/c/?sala=…`.
+- Es un segundo servidor HTTP con socket.io enganchado al mismo `io` (`io.attach`), **no un reenvío**. Con un reenvío todos los celulares llegarían como `127.0.0.1`, y la clave del panel (D-080) quedaría expuesta. Se comprobó: por la red, en el 80 o en el 3001, `screen:operatorInfo` da `null`.
+- Si el 80 está ocupado o no se puede (Android, Linux sin permisos), avisa en la consola y todo queda como antes, en el puerto 3001. La pantalla sigue en `localhost:3001`. En desarrollo no cambia nada. `RASTER_SHORT_PORT=0` lo apaga.
+- `controllerBase` y `controllerTyped` (`packages/shared/config.ts`) arman la dirección del QR y la que se escribe a mano.
+**Alternativas descartadas:**
+- un reenvío TCP del 80 al 3001: rompe D-080, como se explicó arriba;
+- mover todo RASTER al 80: si está ocupado no arrancaría, y la pantalla y la tienda dependen del 3001;
+- un nombre local (`raster.local`, mDNS): Android no siempre lo resuelve, y suma una dependencia.
