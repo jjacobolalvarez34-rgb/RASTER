@@ -106,7 +106,19 @@ En vez de dibujar cada cosa fija, el mundo se arma con **fichas**: piezas que se
 - **Ya en la maqueta (segunda versión):** lava, ácido, **cuadros de agua para nadar o de lava que quema**, **portales**, ventanas, cadenas, raíces, estalactitas, hongos que brillan, cristales de roca, faroles, cascada y niebla baja. Todas cambiables desde la maqueta.
 - **Anotadas para después** (pedido del dueño, para no quedarse solo en el arte):
   - **bordes de los bloques como ficha:** borde de fuego, borde futurista (líneas de luz), borde de hielo, de musgo, de metal oxidado...;
-  - letreros de neón y cables con chispas.
+  - letreros de neón y cables con chispas (hechos el 2026-12-15, en Neón).
+- **En el juego (2026-12-15, D-092):** cada bioma es un tema con su juego de fichas. Dónde va cada una lo decide `packages/games/risco/decor.ts` (con pruebas); el dibujo está en `apps/screen/invitados/risco/fichas.ts`.
+
+  | Bioma | Bordes | Encima | Colgando | Luces |
+  |---|---|---|---|---|
+  | Noche | lisos | cristales de roca | estalactitas | faroles |
+  | Selva | musgo | hongos que brillan | más raíces | ninguna |
+  | Brasa | brasas que respiran, casi sin pasto | cristales ámbar | estalactitas | fogatas |
+  | Neón | líneas de luz con un brillo que corre | nada | cables con chispa | letreros |
+
+  - **Reglas:** lo de encima necesita aire arriba y lo que cuelga, aire debajo (nada bajo el agua ni dentro de un bloque). Ninguna ficha tapa fragmentos, cristales, la bandera ni los sellos. Las luces van separadas por 8 celdas y lejos de pinchos, lava y chorros.
+  - **Topes por sala:** 10 de encima, 10 colgando y 2 cables.
+  - **Hielo y metal:** sus bordes ya existen para los temas que vengan.
 - **Fichas que se juegan** (no solo decoran): el agua frena, la lava mata, la enredadera se puede trepar, la flor que rebota. Esas reglas las pone el juego, no la ficha.
 - **Cómo se une con lo procedural:** el generador primero decide la forma del nivel (por dónde se pasa, D-034) y después **viste** el mapa con fichas según sus reglas y el estilo. Un **tema** (D-035) es una paleta más su juego de fichas. Las fichas de la comunidad son datos (hojas de sprites y parámetros), nunca código; el fuego y el agua son motores de RASTER que se ajustan con parámetros.
 

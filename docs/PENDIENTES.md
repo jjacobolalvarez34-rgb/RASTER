@@ -127,7 +127,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Dueño] Boceto del personaje de RISCO (y, si quiere, de un bloque, una repisa y un pincho): foto en `.tmp/shots/`.
 - ~~[Dueño] Decidir la resolución de RISCO.~~ 640×360, ampliable (D-040). Le gustaron los 4 estilos.
 - [Dueño] Personaje en un lienzo de 32×32 (cuerpo de unos 14-16 × 22-24 px).
-- [Claude] Fichas anotadas para después (D-041): bordes de bloques como ficha (fuego, futurista, hielo, musgo, metal), letreros de neón, cables con chispas. Va con RISCO R2.
+- [hecho 2026-12-15, D-092: cada bioma con su juego de fichas] [Claude] Fichas anotadas para después (D-041): bordes de bloques como ficha (fuego, futurista, hielo, musgo, metal), letreros de neón, cables con chispas. Va con RISCO R2.
 - [Equipo] [Dueño] Juntar **20 fotos de paredes reales** (casa, amigos, bares) para el simulador de paredes y para medir el escaneo.
 - [Decidir; licencia revisada 2026-12-14: permite uso comercial, pero pesa demasiado y Meta puede cambiar las condiciones; recomendación: no usarlo por ahora; ver `docs/investigacion/2026-12-14-escaneo-inteligente-licencias-y-peso.md`] SAM 3: revisar su licencia antes de usarlo (D-036).
 - [Claude] Ideas de Valo Motion para lugares: **video automático para redes** al final de cada partida, **liga entre bares** (con el modo online), **panel de datos para el dueño del bar** (partidas, horas pico). Van con la Etapa 5 y el modo online.

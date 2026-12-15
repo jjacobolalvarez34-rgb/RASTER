@@ -5050,3 +5050,35 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Qué sigue:**
 - Perfil: la tarjeta en resultados, insignias que da el servidor (4) y guardarla en la cuenta (5).
 - Después, decoraciones de RISCO, Estudio, video, ideas para bares, RASTER-HOY y compilar todo.
+
+
+## 2026-12-15 — Mañana, paso 56: RISCO, cada bioma con sus fichas (D-092)
+
+**Etapa:** pedidos del dueño ("lo que Claude puede hacer solo": decorados de RISCO, D-041).
+**Qué se hizo:**
+- `packages/games/risco/decor.ts`: los temas de cada bioma y `placeDecor()`, que decide dónde va cada ficha con sus reglas y la semilla. Tiene 7 pruebas.
+- `apps/screen/invitados/risco/fichas.ts`, el dibujo:
+  - bordes: musgo, brasas, luz, hielo y metal;
+  - cristales de roca, hongos que brillan, estalactitas, faroles, fogatas, letreros de neón y cables con chispa.
+- `risco.ts` arma las fichas al preparar cada sala, sin tapar los sellos, y las dibuja vivas en cada cuadro.
+  - El pasto y las raíces dependen del tema: menos en Brasa y nada en Neón.
+  - Noche queda igual que antes, más sus fichas.
+- RISCO.md (tabla de fichas por bioma), D-092 y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 651 en verde. `pnpm lint` limpio.
+- E2E `-g RISCO`: 3 de 3 en verde.
+- Capturas de un escenario por bioma en `.tmp/shots/fichas-*.png`:
+  - Tu pared: faroles;
+  - La espesura: musgo;
+  - La fragua: fogatas y brasas;
+  - La avenida: letreros y bordes de luz.
+**Problemas o cosas raras:**
+- La primera corrida de las e2e falló: había un servidor viejo de mi entorno aislado en el puerto 3001.
+  - Apagar el entorno no mataba el proceso hijo de tsx.
+  - Se apagó por puerto y pasaron las 3.
+  - Lección: al apagar el entorno aislado, revisar también los puertos 3001, 5173 y 5174.
+**Pendiente del usuario:**
+- Mirar RISCO en el proyector y decir si las fichas se ven bien de lejos o si alguna distrae.
+**Qué sigue:**
+- Plantillas del Estudio, tráiler, ideas para bares y RASTER-HOY.
+- Después, compilar todo.

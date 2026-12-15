@@ -34,6 +34,9 @@ import type { SpaceMap } from '@raster/shared';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { Ambient, buildAmbient, type RoomAmbient, type Who } from './ambiente.ts';
 import { riscoSounds, Sfx } from '../../audio/sfx.ts';
+import { DECOR_THEMES, placeDecor, type DecorTheme, type Piece } from '../../../../packages/games/risco/decor.ts';
+import type { Cell } from '../../../../packages/games/risco/game.ts';
+import { drawDecor, paintDecor } from './fichas.ts';
 
 const BASE = '../../risco/';
 const VW = COLS * TILE;
@@ -203,6 +206,9 @@ interface RoomArt {
   /** Vista 2.5D: el costado (bloques enteros), la tapa (su borde de arriba o de abajo) y el filo de atrás. */
   depth?: { side: HTMLCanvasElement; cap: HTMLCanvasElement; rim: HTMLCanvasElement; dirKey: string };
   data: RoomData;
+  /** Fichas del bioma (D-041): estilo de los bordes y piezas que decoran. */
+  theme: DecorTheme;
+  decor: Piece[];
 }
 /** Vista 2.5D: costado y tapa de los bloques (el color del bioma mezclado con negro: 22 % y 35 %). */
 const SIDE_COLORS: Record<Biome, [string, string]> = {
@@ -211,8 +217,9 @@ const SIDE_COLORS: Record<Biome, [string, string]> = {
   brasa: ['#382707', '#593E0B'],
   neon: ['#1D1D1D', '#2F2F2F'],
 };
-function prerender(data: RoomData, seed: number, biome: Biome = 'noche'): RoomArt {
+function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: readonly Cell[] = []): RoomArt {
   const pal = PALETTE[biome];
+  const theme = DECOR_THEMES[biome];
   const blades: Blade[] = [];
   const vines: Vine[] = [];
   const c = document.createElement('canvas');
@@ -261,7 +268,7 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche'): RoomAr
         const above = cellAt(room, x, y - 1);
         if (above === '.' || above === 'H')
           for (let i = 0; i < TILE; i++) {
-            if (rnd() < (tall ? 0.75 : 0.5)) blades.push({ x: X + i, y: Y, h: 1 + Math.floor(rnd() * (tall ? 6 : 3)), ph: rnd() * 6.28, flower: tall && rnd() < 0.06 });
+            if (rnd() < (tall ? 0.75 : 0.5) * Math.min(1, theme.grass) || (theme.grass > 1 && rnd() < theme.grass - 1)) blades.push({ x: X + i, y: Y, h: 1 + Math.floor(rnd() * (tall ? 6 : 3)), ph: rnd() * 6.28, flower: tall && rnd() < 0.06 });
           }
       }
       if (!solid(x - 1, y) && x > 0) {
@@ -275,9 +282,12 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche'): RoomAr
       if (!solid(x, y + 1) && y < ROWS - 1) {
         g.fillStyle = 'rgba(0, 0, 0, 0.6)';
         g.fillRect(X, Y + TILE - 1, TILE, 1);
-        if (rnd() < 0.4 && cellAt(room, x, y + 1) === '.') vines.push({ x: X + Math.floor(rnd() * TILE), y: Y + TILE, len: 4 + Math.floor(rnd() * 26), ph: rnd() * 6.28 });
+        if (rnd() < 0.4 * theme.roots && cellAt(room, x, y + 1) === '.') vines.push({ x: X + Math.floor(rnd() * TILE), y: Y + TILE, len: 4 + Math.floor(rnd() * 26), ph: rnd() * 6.28 });
       }
     }
+  // Fichas del bioma: el estilo de los bordes y lo quieto de cada pieza.
+  const decor = placeDecor(data, biome, seed, avoid);
+  paintDecor(g, data, decor, theme.edge, pal);
   // Pinchos.
   for (let y = 0; y < ROWS; y++)
     for (let x = 0; x < COLS; x++) {
@@ -397,7 +407,7 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche'): RoomAr
       }
     }
   }
-  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines), biome, pal, drafts, lava, jets, data };
+  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines), biome, pal, drafts, lava, jets, data, theme, decor };
 }
 
 /** Siluetas para la vista 2.5D. La tapa es el borde que mira hacia donde va el fondo (arriba si se ve desde abajo… al revés). */
@@ -476,7 +486,7 @@ let depthDir = worldDepth(null);
 function newWorld(): void {
   world = buildWorld(spaceMap);
   worldRooms = world.scenes.map((s) => s.data);
-  worldArt = world.scenes.map((s, i) => prerender(s.data, 101 + i * 7, s.biome));
+  worldArt = world.scenes.map((s, i) => prerender(s.data, 101 + i * 7, s.biome, s.seals));
   depthDir = worldDepth(spaceMap);
   wrun = newWorldRun(world);
 }
@@ -821,7 +831,7 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
     } else if (e === 'gate') {
       // Las celdas de la puerta cambiaron: se vuelve a dibujar esa escena.
       world.scenes.forEach((sc, i) => {
-        if (sc.id === 'cumbre') worldArt[i] = prerender(sc.data, 101 + i * 7, sc.biome);
+        if (sc.id === 'cumbre') worldArt[i] = prerender(sc.data, 101 + i * 7, sc.biome, sc.seals);
       });
     } else if (e === 'die') {
       deathAt = { x: b.x, y: b.y - BODY_H / 2 };
@@ -1294,6 +1304,7 @@ function drawScene(index: number, t: number, ox: number, oy: number, who: { b: B
   drawDepth(art);
   ctx.drawImage(art.canvas, 0, 0);
   drawWorldThings(art, index, t);
+  drawDecor(ctx, art.decor, art.theme.edge, art.amb.wet, t);
   const alive = who && mode === 'play' && who.b.dead <= 0 ? { x: who.px, y: who.py, vx: who.b.vx } : null;
   drawLife(art, t, 0, alive);
   drawItems(index, data, t, 0);

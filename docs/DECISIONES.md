@@ -874,3 +874,15 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - Las insignias todavía no se ganan: se ven apagadas con "cómo se consigue".
 - No está en la pantalla de resultados.
 - No se guarda en la cuenta.
+
+## D-092 — Cada bioma de RISCO viste sus salas con su juego de fichas
+**Fecha:** 2026-12-15
+**Decisión:** las fichas de D-041 pasan de la maqueta al juego: un **tema** es una paleta más su juego de fichas (D-035), y los cuatro biomas son los primeros temas.
+- **Dónde va cada ficha:** lo decide `placeDecor()` en `packages/games/risco/decor.ts`, una función pura, con la semilla y con las reglas de dónde sí y dónde no. Está probada.
+- **Dibujo:** `apps/screen/invitados/risco/fichas.ts`. Lo quieto se pinta una vez con la sala; lo vivo (llamas, luces que respiran, chispa, luz que corre) se dibuja en cada cuadro.
+- **Ninguna ficha cambia el juego.**
+- **Colores:**
+  - rojo, solo para el peligro;
+  - magenta, solo para el cristal que se usa;
+  - las luces respiran lento, sin destellos (D-054).
+**Por qué:** los biomas se veían iguales salvo por el color. Ahora cada uno tiene su carácter sin tocar las reglas. La colocación es pura, así sirve igual para las salas que nacen del lugar y para los temas de la comunidad (datos, nunca código).
