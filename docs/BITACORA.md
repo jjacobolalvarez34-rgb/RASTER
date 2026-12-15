@@ -4731,3 +4731,12 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** nada nuevo.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 42: "RASTER hoy" al día con lo de la noche
+
+**Etapa:** producto (documento de marketing que se alimenta cada sesión)
+**Qué se hizo:** `docs/producto/RASTER-HOY.md` suma, en "Lo nuevo" y en Modo Fiesta, lo que trae el instalador de prueba 0.5.2: entrar escribiendo la IP, celular que no se apaga, mini PC que arranca en Modo Fiesta, tecla O y "Cambiar la clave", el amigo que entra solo si lo aceptan, prueba de retraso desde el panel y trazar objetos. Todo va marcado "(0.5.2)", con la regla de no decirlo como disponible hasta que se publique.
+**Qué se probó y cómo salió:** solo documento.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** nada nuevo.
+**Qué sigue:** la revisión final (9:13).

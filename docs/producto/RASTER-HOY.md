@@ -3,7 +3,7 @@
 Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él sin inventar. No es un plan de contenido: es la lista de lo que existe, lo que engancha de cada cosa y cómo dejarla lista para la cámara.
 
 - **Se alimenta en cada sesión.** Lo nuevo entra en "Lo nuevo" (arriba) y en su ficha. Lo que deja de ser cierto se borra.
-- **Al día:** 14 de diciembre de 2026, versión **0.5.1** (compilada; la publica el dueño).
+- **Al día:** 15 de diciembre de 2026. Publicable: versión **0.5.1** (compilada; la publica el dueño). Lo marcado "0.5.2" está en el instalador de prueba: no decirlo como disponible hasta que salga.
 - La guía larga de publicidad (público, voz, marca, qué no decir) está en `PUBLICIDAD.md`. Es del 5 de diciembre: lo de "qué existe" está viejo, y lo que vale es este documento.
 
 ---
@@ -12,6 +12,12 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
 
+1. **(0.5.2) Entrar escribiendo solo la IP.** Si el celular no lee el QR, basta escribir los números que muestra la sala (por ejemplo `192.168.1.34`), sin `:3001` ni nada más. Bueno para un video: "¿no lee el QR? escribe esto".
+1. **(0.5.2) El celular no se apaga mientras se juega**, aunque nadie lo toque un rato.
+1. **(0.5.2) Un mini PC fijo en el bar:** desde el panel, "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta". Se prende el equipo y la pared queda lista, sin teclado.
+1. **(0.5.2) El panel del operador con un solo monitor:** la tecla O muestra el QR y la clave del panel 20 segundos, en una ventanita encima de la pared. Si la clave sale en una foto, se cambia desde el panel con un botón.
+1. **(0.5.2) El amigo entra solo si lo dejas.** Con "Con un amigo", cuando su pantalla pide entrar, la tuya pregunta "Otra pantalla pide entrar" y se acepta con A. Nadie del wifi del bar se mete a la partida.
+1. **(0.5.2) Prueba de retraso desde el panel** del operador, en pleno Modo Fiesta, y **trazar objetos con el dedo** (Mapear > Trazar objeto) siguiendo el borde de una repisa o un cuadro.
 1. **RISCO: la marea sube.** En la Subida el agua sube desde abajo en cada sala y hay que trepar rápido, con 3 vidas. Muy bueno para un video corto: la marea pisándole los talones al personaje.
 1. **ORUGA contra la máquina.** Solo, contra dos bots que apuntan con cuenta y erran un poco; o todos juntos contra los bots, sin fuego amigo. A los 90 segundos sube el agua.
 1. **TRAZO: las explosiones rompen lo pintado.** La bazuca y la granada abren huecos en las repisas dibujadas (nunca en lo real) y todo se arma de nuevo en la siguiente oleada.
@@ -108,6 +114,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 ### Modo Fiesta (bares y eventos)
 - QR en la pared, nombres de mesa, tabla de la noche y torneo por llaves.
 - **Panel del operador** en el celular del encargado: empezar, pausar, cambiar de juego y sacar a alguien.
+- **(0.5.2)** Con un solo monitor, la tecla O muestra cómo abrir el panel. La clave del panel se cambia con un botón. Ajustar la pared, la tienda y el Estudio solo se puede desde el equipo de RASTER o con la clave del panel: los del wifi del bar solo juegan.
 - **Para la cámara:** la tabla de la noche al cierre, con la mesa ganadora.
 
 ### Tienda
