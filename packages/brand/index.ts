@@ -218,3 +218,4 @@ function powerOnBeam(overlay: HTMLElement, then: () => void): void {
 export { startBackdrop, type Backdrop } from './backdrop.ts';
 
 export { StudioSource, type SourceFrame } from './studio-source.ts';
+export { drawTankBody, drawTankCannon, drawTankPreview, drawTankWreck, TANK_BARREL, TANK_HALF, TANK_HEIGHT } from './tank.ts';

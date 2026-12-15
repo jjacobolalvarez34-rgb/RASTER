@@ -2378,6 +2378,28 @@ html.sim-far body {
   }
 }
 
+/* ─── ¿Quién juega? de ORUGA: cada uno arma su tanque con la cruz ─── */
+.lineup-tank {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  text-align: center;
+}
+.lineup-tank-art {
+  width: 100%;
+  height: 74px;
+}
+.lineup-tank-part {
+  margin: 0;
+  font: 700 17px var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.lineup-tank small {
+  font: 13px var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+
 /* ─── ¿Quién juega? (calibración de mandos antes de Estela o TRAZO) ─── */
 .lineup {
   position: fixed;

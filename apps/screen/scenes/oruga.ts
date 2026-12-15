@@ -4,7 +4,8 @@
 // Estilo: el escenario pintado de TRAZO (oscuro), la tierra como una franja oscura con el borde de
 // luz, tanques en trazo vectorial del color de cada jugador, y las explosiones de TRAZO.
 
-import { applyHomography, cssMatrix3d, homography, TEAM_COLOR_VAR, type Mat3, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView } from '@raster/shared';
+import { applyHomography, cssMatrix3d, homography, TEAM_COLOR_VAR, type Mat3, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView, DEFAULT_TANK } from '@raster/shared';
+import { drawTankBody, drawTankCannon, drawTankWreck } from '@raster/brand';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 
@@ -64,7 +65,7 @@ export class OrugaScene {
   private visible = false;
   private raf = 0;
   /** Para pruebas: lo que llegó. */
-  readonly debug = { frames: 0, phase: '', round: 0, tanks: [] as { id: string; x: number; y: number; hp: number; alive: boolean; face: number; aim: number }[], craters: 0, shots: 0, groundVersion: 0 };
+  readonly debug = { frames: 0, phase: '', round: 0, tanks: [] as { id: string; x: number; y: number; hp: number; alive: boolean; face: number; aim: number; hull: number }[], craters: 0, shots: 0, groundVersion: 0 };
 
   constructor() {
     this.root.className = 'oruga';
@@ -103,7 +104,7 @@ export class OrugaScene {
     this.debug.phase = frame.phase;
     this.debug.round = frame.round;
     this.debug.groundVersion = frame.groundVersion;
-    this.debug.tanks = frame.tanks.map((t) => ({ id: t.id, x: t.x, y: t.y, hp: t.hp, alive: t.alive, face: t.face, aim: t.aim }));
+    this.debug.tanks = frame.tanks.map((t) => ({ id: t.id, x: t.x, y: t.y, hp: t.hp, alive: t.alive, face: t.face, aim: t.aim, hull: t.style?.hull ?? 0 }));
     for (const t of frame.tanks) this.colors.set(t.id, teamColor(t.look.color));
     if (frame.ground) {
       this.ground = frame.ground;
@@ -391,47 +392,16 @@ export class OrugaScene {
 
     ctx.save();
     ctx.translate(x, y);
+    // Cómo se ve: lo que eligió el jugador (casco, cañón, orugas, calcomanía).
+    const style = k.style ?? DEFAULT_TANK;
+    ctx.rotate(tilt);
     if (!k.alive) {
       // Restos: el casco gris, apagado, sin cañón.
-      ctx.rotate(tilt);
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = GRAY;
-      ctx.fillStyle = '#141416';
-      ctx.lineWidth = 2.5;
-      hull(ctx);
-      ctx.fill();
-      ctx.stroke();
+      drawTankWreck(ctx, style, k.face);
       ctx.restore();
       return;
     }
-    ctx.rotate(tilt);
-    // Orugas.
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = color;
-    ctx.fillStyle = '#0B0B0C';
-    roundRect(ctx, -HALF, -9, HALF * 2, 9, 4.5);
-    ctx.fill();
-    ctx.stroke();
-    const spin = x / 5;
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 4; i++) {
-      const wx = -HALF + 6 + i * ((HALF * 2 - 12) / 3);
-      ctx.beginPath();
-      ctx.arc(wx, -4.5, 3, 0, Math.PI * 2);
-      ctx.moveTo(wx, -4.5);
-      ctx.lineTo(wx + Math.cos(spin) * 3, -4.5 + Math.sin(spin) * 3);
-      ctx.stroke();
-    }
-    // Casco y torreta.
-    ctx.lineWidth = 2.5;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.85;
-    hull(ctx);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = WHITE;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    drawTankBody(ctx, style, color, k.face, x);
     ctx.restore();
 
     // Turbo: rayas de velocidad detrás.
@@ -480,22 +450,7 @@ export class OrugaScene {
     const py = y - HEIGHT;
     const dx = Math.cos(k.aim) * k.face;
     const dy = -Math.sin(k.aim);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(px + dx * BARREL, py + dy * BARREL);
-    ctx.stroke();
-    ctx.strokeStyle = WHITE;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(px + dx * 8, py + dy * 8);
-    ctx.lineTo(px + dx * BARREL, py + dy * BARREL);
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(px, py + 1, 9, Math.PI, 0);
-    ctx.fill();
+    drawTankCannon(ctx, style, color, px, py, dx, dy);
 
     // Guía de tiro mientras carga: los primeros puntos del arco con la fuerza de ahora.
     if (k.power >= 0 && frame.phase === 'play') {
@@ -778,26 +733,6 @@ export class OrugaScene {
 function teamColor(color: keyof typeof TEAM_COLOR_VAR): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(TEAM_COLOR_VAR[color]).trim();
   return v || WHITE;
-}
-
-/** Casco con la torreta: un trapecio bajo y la cúpula encima (la base en y = -8). */
-function hull(ctx: CanvasRenderingContext2D): void {
-  ctx.beginPath();
-  ctx.moveTo(-HALF + 2, -8);
-  ctx.lineTo(-HALF + 6, -15);
-  ctx.lineTo(HALF - 6, -15);
-  ctx.lineTo(HALF - 2, -8);
-  ctx.closePath();
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 function title(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string): void {

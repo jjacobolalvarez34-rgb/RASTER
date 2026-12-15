@@ -680,3 +680,112 @@ body.grid-bg {
 .phone-crt {
   opacity: 0.5;
 }
+
+/* ─── Tu tanque (ORUGA): se arma en la sala, antes de jugar ─── */
+.tank-open {
+  padding: 6px 12px;
+  border: 2px solid var(--team);
+  background: transparent;
+  color: var(--raster-white);
+  font: 700 15px var(--raster-font-mono);
+}
+
+.tank-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(0 0 0 / 0.92);
+  overflow-y: auto;
+}
+
+.tank-panel[hidden] {
+  display: none;
+}
+
+.tank-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: min(560px, 100%);
+}
+
+.tank-box h2 {
+  margin: 0;
+  font: 900 28px var(--raster-font-display);
+  color: var(--raster-white);
+}
+
+.tank-note {
+  margin: 0;
+  font: 14px/1.4 var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+
+.tank-preview {
+  width: 100%;
+  height: 120px;
+  border: 2px solid var(--raster-line);
+}
+
+.tank-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.tank-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 8px;
+}
+
+.tank-arrow {
+  height: 48px;
+  border: 2px solid var(--team);
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font: 900 22px var(--raster-font-display);
+}
+
+.tank-arrow:active {
+  background: var(--team);
+  color: var(--raster-black);
+}
+
+.tank-label {
+  display: grid;
+  text-align: center;
+  font-family: var(--raster-font-mono);
+}
+
+.tank-label small {
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+.tank-label b {
+  font-size: 19px;
+  color: var(--raster-white);
+}
+
+/* Acostado: la vista previa a la izquierda y las partes a la derecha. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tank-box {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    width: min(860px, 100%);
+  }
+  .tank-box h2,
+  .tank-note {
+    grid-column: 1 / -1;
+  }
+  .tank-preview {
+    height: 100%;
+    min-height: 120px;
+  }
+  .tank-box .btn-primary {
+    grid-column: 1 / -1;
+  }
+}

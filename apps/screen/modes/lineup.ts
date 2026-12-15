@@ -1,3 +1,6 @@
+import { TANK_PARTS, type TankStyle } from '@raster/shared';
+import { drawTankPreview } from '@raster/brand';
+
 // "¿Quién juega?" (calibración de mandos): antes de Estela o TRAZO, cada mando y cada mitad del
 // teclado entra con su botón A (Enter las flechas, Espacio WASD) y sale con el suyo. Así un mando
 // tirado en la mesa o alguien que solo movió el menú no se vuelve un jugador fantasma, y con dos
@@ -14,6 +17,8 @@ export interface LineupDevice {
   color?: string;
   /** Cómo sale (o cómo entra, si no está). */
   hint: string;
+  /** ORUGA: el tanque que está armando (y la parte que tiene elegida con la cruz). */
+  tank?: { style: TankStyle; part: number };
 }
 
 const KIND_NAME: Record<LineupDevice['kind'], string> = { pad: 'Mando', kb: 'Teclado', phone: 'Celular' };
@@ -96,6 +101,7 @@ export class Lineup {
         li.querySelector('.lineup-name')!.textContent = d.name;
         li.querySelector('.lineup-state')!.textContent = d.in ? 'Juega' : 'Afuera';
         li.querySelector('.lineup-hint')!.textContent = d.hint;
+        if (d.tank) li.append(tankPicker(d.tank, li));
         return li;
       }),
     );
@@ -131,4 +137,26 @@ export class Lineup {
   private card(id: string): HTMLElement | null {
     return this.list.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
   }
+}
+
+/** El tanque que arma un jugador en "¿Quién juega?" de ORUGA: vista previa y la parte elegida. */
+function tankPicker(t: { style: TankStyle; part: number }, li: HTMLElement): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'lineup-tank';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'lineup-tank-art';
+  const part = TANK_PARTS[t.part]!;
+  const label = document.createElement('p');
+  label.className = 'lineup-tank-part';
+  label.dataset.testid = 'lineup-tank-part';
+  label.textContent = `< ${part.label}: ${part.options[t.style[part.key]]} >`;
+  const help = document.createElement('small');
+  help.textContent = 'Cruz: arma tu tanque';
+  box.append(canvas, label, help);
+  // Se dibuja cuando la tarjeta ya está en la página (antes no tiene tamaño), con el color del jugador.
+  requestAnimationFrame(() => {
+    const color = getComputedStyle(li).getPropertyValue('--c').trim();
+    drawTankPreview(canvas, t.style, color.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(color.slice(4, -1)).trim() : color || '#F2F2F2');
+  });
+  return box;
 }

@@ -2823,3 +2823,44 @@ test('con un amigo por VPN: la tarjeta del catálogo muestra cómo entrar y el f
   await expect(panel).toBeHidden();
   await ctx.close();
 });
+
+test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién juega?") y la pantalla lo dibuja así', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page: screen, code } = await openScreen(browser);
+  const pad = await openController(browser, code, 'Mesa 1');
+  // En la sala, el celular tiene "Tu tanque": casco siguiente (Cuña).
+  await pad.getByTestId('tank-open').click();
+  await expect(pad.getByTestId('tank-panel')).toBeVisible();
+  await expect(pad.getByTestId('tank-value-hull')).toHaveText('Clásico');
+  await pad.getByTestId('tank-next-hull').click();
+  await expect(pad.getByTestId('tank-value-hull')).toHaveText('Cuña');
+  await pad.getByRole('button', { name: 'Listo' }).click();
+  await expect(pad.getByTestId('tank-panel')).toBeHidden();
+
+  // Un jugador con el teclado en la consola: en "¿Quién juega?" de ORUGA la cruz arma su tanque.
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  const local = await ctx.newPage();
+  await local.goto(`${SCREEN}/?modo=consola`);
+  await expect.poll(() => local.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 25_000 }).toBe(true);
+  await local.keyboard.press('ArrowRight');
+  await local.keyboard.press('ArrowRight');
+  await expect(local.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'oruga');
+  await local.keyboard.press('Enter');
+  const card = local.getByTestId('lineup-kb-0');
+  await expect(card).toHaveClass(/is-in/);
+  await expect(card.getByTestId('lineup-tank-part')).toContainText('Casco: Clásico');
+  await local.keyboard.press('ArrowRight');
+  await local.keyboard.press('ArrowRight');
+  await expect(card.getByTestId('lineup-tank-part')).toContainText('Casco: Cúpula');
+  await local.keyboard.press('ArrowDown');
+  await expect(card.getByTestId('lineup-tank-part')).toContainText('Cañón: Recto');
+  await local.keyboard.press('Enter');
+
+  type Dbg = { frames: number; tanks: { id: string; hull: number }[] };
+  const dbg = () => local.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
+  await expect.poll(async () => (await dbg()).tanks.length, { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+  // El del teclado sale con cúpula (2).
+  await expect.poll(async () => (await dbg()).tanks.map((t) => t.hull).sort(), { timeout: 10_000 }).toContain(2);
+  await ctx.close();
+  void screen;
+});

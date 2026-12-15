@@ -12,6 +12,7 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
 
+1. **ORUGA: cada uno arma su tanque.** Casco, cañón, orugas y calcomanía, desde el celular o con el mando antes de jugar.
 1. **Jugar con un amigo de otra casa (por VPN).** Con Tailscale en los dos computadores, la pantalla del amigo entra a tu partida desde su pared y juega con sus mandos. Arriba se ve cuánto tarda la red. Falta probarlo entre dos casas de verdad.
 1. **TRAZO: "¿Cómo juegan?" con tarjetas grandes.** Antes de jugar se elige el modo con un dibujo y tres reglas por modo: juntos contra las sombras, o todos contra todos. El panel del operador también lo elige, y ahí está el botón de ORUGA.
 1. **TRAZO: las armas se acaban y se tiran.** Contador de balas encima de cada jugador; al quedar sin balas, el monito tira el arma, que sale girando, y dice "SIN BALAS". Espada nueva, con guarda del color del jugador.

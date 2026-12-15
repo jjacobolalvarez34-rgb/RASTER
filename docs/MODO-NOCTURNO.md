@@ -22,6 +22,7 @@ Instrucciones del dueño para trabajar de corrido mientras él no está (2026-12
 Desde el 2026-12-14 los tokens se renuevan a las 21:10 (y después cada 5 horas). Las alarmas están guardadas en `.claude/scheduled_tasks.json` (sobreviven a reinicios):
 
 - Noche del 14 al 15 de diciembre: 21:11, 21:16, 21:21 → 2:11, 2:16, 2:21 → 7:11, 7:16, 7:21.
+- Respaldo (pedido del dueño, 21:17): 22:41, 0:11, 3:41, 5:11 y 8:41.
 - **9:13: revisión final** antes de que llegue el dueño (hacia las 10:00 o 10:30): batería completa, documentos al día, commit y push, y el resumen para él en la bitácora.
 - Latido entre sesiones: cada 30 minutos (a las :17 y :47), por si acaso.
 

@@ -19,6 +19,7 @@ import {
 import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 import { moveTrack, startTrack, swipeMin, type Track } from './gestures.ts';
+import { savedTank, TankPanel } from './tank-panel.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const viewJoin = $<HTMLFormElement>('view-join');
@@ -177,7 +178,17 @@ function onJoin(res: JoinResponse): void {
   store.set('local', playerKey(roomCode), res.playerId);
   store.set('local', 'raster.name', res.name);
   showPad(res.name, res.look);
+  // ORUGA: cómo se ve su tanque (lo que eligió la última vez en este celular).
+  socket.emit('player:tank', savedTank());
 }
+
+// "Tu tanque" (ORUGA): se abre desde arriba del control mientras espera en la sala.
+const tankPanel = new TankPanel(document.body, (style) => socket.emit('player:tank', style));
+$('tank-open').addEventListener('click', () => {
+  const team = getComputedStyle(document.documentElement).getPropertyValue('--team').trim();
+  const resolved = team.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(team.slice(4, -1)).trim() : team;
+  tankPanel.open(resolved || '#F2F2F2');
+});
 
 /**
  * Control horizontal (DISENO.md): pantalla completa + giro a horizontal.
@@ -270,6 +281,8 @@ socket.on('player:status', (status) => {
   viewPad.classList.toggle('has-note', !!status.note);
   // Prioridad: pausa > nota del torneo > estado.
   $('pad-state').textContent = status.paused ? 'En pausa' : (status.note ?? STATE_TEXT[status.state]);
+  $('tank-open').hidden = status.state !== 'lobby';
+  if (status.state !== 'lobby') tankPanel.close();
   if (status.state !== 'alive' && status.state !== 'lobby' && !ghost) releaseAll();
 });
 

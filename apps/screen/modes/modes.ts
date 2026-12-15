@@ -19,7 +19,7 @@
 //     (raster.json "pad"), Start es la pausa del juego.
 
 import { io, type Socket } from 'socket.io-client';
-import { ACTIONS } from '@raster/shared';
+import { ACTIONS, cycleTank, DEFAULT_TANK, sanitizeTank, TANK_PARTS, type TankStyle } from '@raster/shared';
 import type {
   Action,
   ClientToServerEvents,
@@ -165,12 +165,20 @@ class LocalPlayer {
     sock.on('connect', () =>
       sock.emit('player:join', { roomCode, name: this.label }, (res) => {
         if (res.ok) this.playerId = res.playerId;
+        if (res.ok && this.tankStyle) sock.emit('player:tank', this.tankStyle);
       }),
     );
   }
 
   get joined(): boolean {
     return !!this.sock;
+  }
+
+  /** ORUGA: cómo se ve su tanque (se manda ya, y otra vez si se reconecta). */
+  private tankStyle: TankStyle | null = null;
+  tank(style: TankStyle): void {
+    this.tankStyle = style;
+    if (this.sock?.connected) this.sock.emit('player:tank', style);
   }
 
   input(action: Action, pressed: boolean): void {
@@ -561,8 +569,9 @@ export class Modes {
         min: 0, // en consola se juega con el teclado, el mouse o un mando, directo en el juego
       })),
       // La tienda necesita el programa instalado (guarda los juegos en el computador).
-      ...(window.__RASTER_WEB__ ? [] : [TIENDA]),
+      // "Con un amigo" antes de la tienda: la tienda va siempre al final.
       ...(this.opts.openVpn ? [AMIGO] : []),
+      ...(window.__RASTER_WEB__ ? [] : [TIENDA]),
     ];
   }
 
@@ -693,7 +702,7 @@ export class Modes {
       const id = `pad:${info.index}`;
       const local = this.pads.get(info.index);
       const inGame = !!local?.joined;
-      out.push({ id, kind: 'pad', name: `${info.kind} ${info.index + 1}`, in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: inGame ? 'B: salir' : 'A: entrar' });
+      out.push({ id, kind: 'pad', name: `${info.kind} ${info.index + 1}`, in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: inGame ? 'B: salir' : 'A: entrar', ...this.tankFor(id, inGame) });
     }
     const keys = [
       { name: 'Flechas', join: 'Enter: entrar', leave: 'Retroceso: salir' },
@@ -702,7 +711,7 @@ export class Modes {
     keys.forEach((k, slot) => {
       const local = this.keyboard[slot]!;
       if (!this.keyboardSeen && !local.joined) return;
-      out.push({ id: `kb:${slot}`, kind: 'kb', name: k.name, in: local.joined, color: local.joined ? colorOf(local.playerId) : undefined, hint: local.joined ? k.leave : k.join });
+      out.push({ id: `kb:${slot}`, kind: 'kb', name: k.name, in: local.joined, color: local.joined ? colorOf(local.playerId) : undefined, hint: local.joined ? k.leave : k.join, ...this.tankFor(`kb:${slot}`, local.joined) });
     });
     const localIds = new Set([...this.keyboard, ...this.pads.values()].map((p) => p.playerId).filter(Boolean));
     for (const p of this.players) {
@@ -710,6 +719,44 @@ export class Modes {
       out.push({ id: `phone:${p.id}`, kind: 'phone', name: p.name, in: true, color: TEAM_COLOR_VAR[p.look.color], hint: 'Entró con el QR' });
     }
     return out;
+  }
+
+  /** ORUGA: el tanque que arma cada aparato de aquí en "¿Quién juega?" (la cruz elige parte y opción). */
+  private tanks = new Map<string, { style: TankStyle; part: number }>();
+  private tankFor(id: string, joined: boolean): { tank?: { style: TankStyle; part: number } } {
+    if (this.lineupGame?.id !== 'oruga' || !joined) return {};
+    let t = this.tanks.get(id);
+    if (!t) {
+      let style = DEFAULT_TANK;
+      try {
+        style = sanitizeTank(JSON.parse(localStorage.getItem(`raster.tank.${id}`) ?? 'null'));
+      } catch {
+        /* sin almacenamiento */
+      }
+      t = { style, part: 0 };
+      this.tanks.set(id, t);
+      this.localFor(id)?.tank(style);
+    }
+    return { tank: t };
+  }
+
+  /** La cruz en "¿Quién juega?" de ORUGA: arriba y abajo eligen la parte; izquierda y derecha, la opción. */
+  private tankInput(id: string, dir: 'up' | 'down' | 'left' | 'right'): boolean {
+    if (this.lineupGame?.id !== 'oruga' || !this.isIn(id)) return false;
+    const t = this.tankFor(id, true).tank;
+    if (!t) return false;
+    if (dir === 'up' || dir === 'down') t.part = (t.part + (dir === 'down' ? 1 : -1) + TANK_PARTS.length) % TANK_PARTS.length;
+    else {
+      t.style = cycleTank(t.style, TANK_PARTS[t.part]!.key, dir === 'right' ? 1 : -1);
+      try {
+        localStorage.setItem(`raster.tank.${id}`, JSON.stringify(t.style));
+      } catch {
+        /* sin almacenamiento */
+      }
+      this.localFor(id)?.tank(t.style);
+    }
+    this.renderLineup();
+    return true;
   }
 
   /** Cuántos juegan: los aparatos de aquí que entraron (aunque el servidor aún no los tenga) y los celulares. */
@@ -745,6 +792,7 @@ export class Modes {
     const id = `pad:${pad}`;
     this.lineup.press(id);
     const inGame = this.isIn(id);
+    if ((button === 'up' || button === 'down' || button === 'left' || button === 'right') && this.tankInput(id, button)) return;
     if (button === 'a' || button === 'start') {
       if (inGame) this.lineupStart();
       else this.joinInput(id);
@@ -775,6 +823,10 @@ export class Modes {
       this.renderLineup();
     }
     this.lineup.press(id);
+    if (hit[1] === 'up' || hit[1] === 'down' || hit[1] === 'left' || hit[1] === 'right') {
+      this.tankInput(id, hit[1]);
+      return;
+    }
     if (hit[1] !== 'a') return;
     if (this.isIn(id)) this.lineupStart();
     else this.joinInput(id);

@@ -4036,3 +4036,35 @@ El PC estaba cargado: Chrome del dueño con 45 procesos y una revisión de tipos
 **Qué sigue (primero en la próxima sesión):**
 1. Correr esas 4 solas: `pnpm exec playwright test -g "4 controles|arrastrar una esquina|RISCO beta|tienda"` (antes, revisar que el puerto 3001 esté libre y RASTER.exe cerrado).
 2. Si la de latencia sigue fallando, probarla con `perMessageDeflate` apagado en `server/index.ts`. Si con eso pasa, dejar la compresión solo para las pantallas remotas.
+
+## 2026-12-14 — Noche, paso 4: ORUGA, cada uno arma su tanque; las 4 pruebas que fallaban
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **Tu tanque** (`docs/juegos/ORUGA.md`):
+  - el dibujo con sus variantes, compartido por la pantalla y el celular (`packages/brand/tank.ts`): 4 cascos, 4 cañones, 3 orugas y 6 calcomanías;
+  - la escena de ORUGA dibuja cada tanque con su estilo;
+  - en el celular, "Tu tanque" en la sala (`apps/controller/tank-panel.ts`), que se guarda y se manda al entrar;
+  - en la consola, en "¿Quién juega?" de ORUGA, la cruz arma el tanque de cada aparato, con vista previa en su tarjeta.
+- **Las 4 pruebas que fallaron en la batería completa:**
+  - la de latencia fallaba también sin compresión (416 contra un límite de 416): era el procesador al 100 %, con el Chrome del dueño abierto. Con el PC libre pasa, y la compresión queda;
+  - calibración y RISCO pasan con el PC libre;
+  - la tienda era un error real: "Con un amigo" quedó después de "Tienda", y la tienda va al final. Arreglado.
+- Anotados en PENDIENTES tres pedidos del dueño:
+  - las páginas de la web se ven mal en el celular;
+  - "Jugar" en la web no se puede jugar en el celular, porque no tiene controles táctiles;
+  - en Android sale el ícono de "video cargando" al empezar.
+- También se anotó el retraso del proyector del dueño con el celular por cable.
+- Alarmas de respaldo: 22:41, 0:11, 3:41, 5:11 y 8:41.
+**Qué se probó y cómo salió:**
+- e2e:
+  - de ORUGA, 2 de 2, una nueva: el celular cambia el casco, y en "¿Quién juega?" el teclado arma una cúpula, que la pantalla dibuja;
+  - las 4 que fallaban, en verde;
+  - tienda y "Con un amigo", 2 de 2.
+- `pnpm lint` en verde y `pnpm test` 547 en verde.
+**Problemas o cosas raras:** con el procesador al 100 %, la prueba de latencia falla por tiempos. Las baterías largas, con el PC libre.
+**Pendiente del usuario:** en el celular, tocar "Tu tanque" en la sala, armar uno y jugar ORUGA para verlo en la pared.
+**Qué sigue:** los pedidos urgentes del dueño sobre el celular, porque bloquean probar con el celular:
+1. el ícono de video en Android;
+2. los controles táctiles en "Jugar" de la web;
+3. las páginas de la web en el celular.
+Después, el plan de la noche: identidad e intro de los juegos.

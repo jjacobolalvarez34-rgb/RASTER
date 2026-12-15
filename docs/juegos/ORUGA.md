@@ -51,6 +51,19 @@ Cambiado el 2026-12-14 por pedido del dueño (D-073): **apuntar va aparte de and
 - **Se ve:** cuerpo bajo con orugas y cañón, con trazo de luz del color de su jugador, como los stickmen de TRAZO. La barra de vida va encima, del mismo color, y se apaga al bajar.
 - **Mirar:** el tanque mira hacia donde avanzó por última vez. ↑ ↓ mueven el cañón con un poco de inercia (llega, se pasa apenas y vuelve), para que no sea exacto.
 
+## Tu tanque (personalización, 2026-12-14)
+
+Pedido del dueño: "un menú para que cada uno personalice lo suyo".
+- **Las partes:**
+  - casco: Clásico, Cuña, Cúpula o Caja;
+  - cañón: Recto, Largo, Doble o Mortero;
+  - orugas: Ruedas, Dientes o Lisas;
+  - calcomanía: Nada, Estrella, Rayo, Ojo, Franjas o Diana.
+- **Solo se ve:** todos miden y disparan igual. El color sigue siendo el de su mesa, para saber quién es quién.
+- **En el celular:** el botón "Tu tanque", arriba del control, mientras espera en la sala. Tiene vista previa y flechas por parte. Se guarda en el celular y se manda al entrar.
+- **En la consola:** en "¿Quién juega?" de ORUGA, cada uno arma el suyo con su mando o su mitad del teclado. Arriba y abajo eligen la parte; izquierda y derecha, la opción. Se guarda por aparato.
+- **El servidor** recibe `player:tank`, lo revisa (`sanitizeTank`) y lo manda en la foto (`style`). El dibujo es uno solo para la pantalla y el celular (`packages/brand/tank.ts`).
+
 ## Armas
 
 Todos empiezan con el **cañón**. Las demás armas caen del cielo en **cajas** y se recogen pasando por encima. Tienen **disparos contados**; al acabarse se vuelve al cañón. El HUD muestra cuántos quedan.
