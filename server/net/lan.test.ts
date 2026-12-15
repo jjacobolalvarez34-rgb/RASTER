@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { NetworkInterfaceInfo } from 'node:os';
-import { getLanAddresses, getVpnAddresses, isLoopback } from './lan.ts';
+import { getLanAddresses, getVpnAddresses, isLocalScreen, isLoopback } from './lan.ts';
 
 const v4 = (address: string, internal = false) =>
   ({ address, family: 'IPv4', internal, netmask: '255.255.255.0', mac: '', cidr: null }) as NetworkInterfaceInfo;
@@ -54,5 +54,19 @@ describe('isLoopback (la clave del panel solo para la pantalla del mismo equipo,
   it('rechaza la red local, la VPN y lo raro', () => {
     for (const a of ['192.168.1.34', '::ffff:192.168.1.34', '10.0.0.5', '100.64.0.2', 'fe80::1', '', undefined, '127.0.0.1.evil', '::12'])
       expect(isLoopback(a), String(a)).toBe(false);
+  });
+});
+
+describe('isLocalScreen (permisos de la pantalla: solo la del mismo equipo con página local)', () => {
+  it('acepta la pantalla local: app de computador, Android, desarrollo y programas sin Origin', () => {
+    for (const o of ['http://localhost:3001', 'http://localhost:5173', 'http://127.0.0.1:3001', 'http://[::1]:3001', 'http://localhost', undefined])
+      expect(isLocalScreen('127.0.0.1', o), String(o)).toBe(true);
+    expect(isLocalScreen('::ffff:127.0.0.1', 'http://localhost:3001')).toBe(true);
+  });
+  it('rechaza una página web del mismo equipo, una pantalla de la red y orígenes raros', () => {
+    for (const o of ['https://ejemplo.com', 'http://192.168.1.34:3001', 'null', 'file://', 'http://localhost.evil.com', 'http://127.0.0.1.evil.com', ''])
+      expect(isLocalScreen('127.0.0.1', o), o).toBe(false);
+    expect(isLocalScreen('192.168.1.40', 'http://localhost:3001')).toBe(false);
+    expect(isLocalScreen('192.168.1.40', undefined)).toBe(false);
   });
 });

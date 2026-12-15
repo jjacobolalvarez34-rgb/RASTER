@@ -4604,3 +4604,24 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** las teclas enviadas por DevTools (Playwright conectado a la app) no pasan por `before-input-event`, así que esa parte no la puede probar la e2e. Se probó con teclas del sistema y queda como prueba manual.
 **Pendiente del usuario:** con el instalador 0.5.2 de prueba, en el Inicio apretar O. La tarjeta sale encima de la pared y se cierra con Esc.
 **Qué sigue:** los dos hallazgos que quedan, en PENDIENTES (pantalla sin clave, alto previo; la clave en fotos y el puerto 80 en todas las redes, medio), o la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 35: solo la pantalla de este equipo ajusta la pared (D-083)
+
+**Etapa:** técnicos (segundo hallazgo alto de la revisión de seguridad, paso 33)
+**Qué se hizo:**
+- `screen:hello` sigue abierto a todos: cualquiera puede ver la sala, y la pantalla remota por VPN sigue funcionando.
+- Pero ajustar la pared queda solo para la **pantalla local**: misma máquina y página de `localhost` (`isLocalScreen` en `server/net/lan.ts`). Eso incluye calibración, máscaras, caras, objetos, montajes, visuales, Estudio, tienda, webcam y tamaño de ventana.
+- Las demás pantallas reciben `packToken` vacío, así que no abren paquetes ni suben archivos.
+- Una página web abierta en un navegador del mismo computador tampoco pasa: el navegador manda su propio `Origin`.
+- El servidor anota en la consola "Pantalla de la red" cuando conecta una que no es local.
+- D-083 en DECISIONES. En PENDIENTES quedan dos cosas: emparejar la pantalla remota (hoy cualquier pantalla puede empezar o pausar la sala que conoce) y aislar los juegos invitados.
+**Qué se probó y cómo salió:**
+- `pnpm test` (585, con 2 nuevas de `isLocalScreen`) y `pnpm lint` en verde.
+- 11 e2e en verde: calibración (pantalla y panel), máscaras, Objeto 3D, tienda (pantalla y panel), Estudio, webcam, Mapear, el recorrido solo con mando, y una nueva de seguridad.
+- La nueva conecta como pantalla de tres formas:
+  - como programa local: recibe la ficha y la tienda le contesta;
+  - con `Origin` de otro sitio: sin ficha y sin tienda;
+  - por la IP del wifi: sin ficha y sin tienda.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** nada nuevo. Si alguna vez abres la pantalla desde otro computador de la red (no la remota por VPN), esa no calibra ni toca el Estudio: eso se hace desde el panel del operador.
+**Qué sigue:** el hallazgo medio (la clave en fotos, el puerto 80 en todas las redes), luego recompilar el instalador de prueba 0.5.2 y la revisión final (9:13).

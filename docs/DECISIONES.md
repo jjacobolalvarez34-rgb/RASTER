@@ -725,3 +725,21 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - un reenvío TCP del 80 al 3001: rompe D-080, como se explicó arriba;
 - mover todo RASTER al 80: si está ocupado no arrancaría, y la pantalla y la tienda dependen del 3001;
 - un nombre local (`raster.local`, mDNS): Android no siempre lo resuelve, y suma una dependencia.
+
+
+## D-083 — Solo la pantalla de este equipo ajusta la pared; las demás pantallas solo ven
+
+**Fecha:** 2026-12-15
+**Contexto:** revisión de seguridad de la noche (hallazgo alto, previo). `screen:hello` no pedía nada. Cualquiera en el wifi del bar que abriera `http://IP:3001/` quedaba como "pantalla". Así podía mover las esquinas, las máscaras y los montajes, cambiar los visuales, guardar artes en el Estudio, instalar o quitar juegos de la tienda y recibir la ficha `packToken`, que abre paquetes y sube archivos. Todo eso sin la clave del panel.
+**Decisión:**
+- Cualquiera puede seguir abriendo la pantalla y entrar a una sala. La pantalla remota por VPN (D-074) lo necesita.
+- Ajustar es solo de la **pantalla local**: la conexión viene del mismo equipo (`127.0.0.1`) y la página también es local (`Origin` `localhost`, `127.x` o `[::1]`, cualquier puerto). Ajustar abarca calibración, máscaras, caras, objetos, montajes, visuales, Estudio, tienda, webcam y tamaño de la ventana. Lo revisa `isLocalScreen` en `server/net/lan.ts` y queda en `socket.data.local` al saludar.
+- Una página web cualquiera abierta en un navegador de ese computador conecta desde `127.0.0.1`, pero el navegador manda su propio `Origin`, así que no pasa. Sin `Origin` (un programa, no un navegador) basta el mismo equipo: quien corre programas ahí ya puede leer la carpeta de datos.
+- La app de computador, Android (WebView en `localhost`) y el desarrollo (`localhost:5173`) son pantallas locales y no cambian.
+- A las demás pantallas `screen:hello` les da `packToken` vacío. Desde la red, todo eso se hace desde el panel del operador, con su clave.
+**Alternativas descartadas:**
+- pedir la clave del panel para abrir la pantalla: la pantalla de la pared no tiene teclado a mano y la remota por VPN dejaría de ser simple;
+- solo mirar la dirección (`127.0.0.1`): las páginas web del mismo computador pasarían, como pasó con D-080.
+**Pendiente:**
+- una pantalla de la red (o una remota) todavía puede empezar, pausar o volver a la sala de espera en la sala que conoce, porque la remota por VPN lo usa. El arreglo es emparejar la remota desde el panel.
+- Los juegos invitados corren dentro de la pantalla local (iframe del mismo origen, sin `sandbox`), así que tienen sus permisos. El arreglo es darles su propio origen o `sandbox`.

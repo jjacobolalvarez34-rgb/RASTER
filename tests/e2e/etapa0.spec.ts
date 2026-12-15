@@ -2,6 +2,7 @@
 // reconectar, y mide la latencia del toque a la pantalla.
 
 import { readFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 
 declare global {
   interface Window {
@@ -2843,6 +2844,45 @@ test('tecla O (D-080): la clave del panel nunca llega a la página de la pantall
   } finally {
     sock.close();
     await ctx.close();
+  }
+});
+
+test('seguridad: una pantalla que no es la de este equipo no ajusta nada ni recibe la ficha de paquetes', async () => {
+  type Hello = { roomCode: string; packToken: string };
+  const lan = Object.values(networkInterfaces())
+    .flat()
+    .find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
+  const probe = async (url: string, origin?: string) => {
+    const sock = ioClient(url, { transports: ['websocket'], ...(origin ? { extraHeaders: { origin } } : {}) });
+    try {
+      const hello = await new Promise<Hello>((ok) => sock.emit('screen:hello', {}, (res: Hello) => ok(res)));
+      // La tienda contesta solo a la pantalla local o al panel: a las demás, nada.
+      const shop = await new Promise<string>((ok) => {
+        const t = setTimeout(() => ok('sin respuesta'), 1500);
+        sock.emit('store:list', {}, () => {
+          clearTimeout(t);
+          ok('contestó');
+        });
+      });
+      return { room: hello.roomCode, token: hello.packToken, shop };
+    } finally {
+      sock.close();
+    }
+  };
+  // Un programa en este equipo (sin Origin) es la pantalla local: recibe todo.
+  const local = await probe('http://localhost:3001');
+  expect(local.token).toMatch(/^[0-9a-f]{32}$/);
+  expect(local.shop).toBe('contestó');
+  // Una página web cualquiera abierta en este computador: sin ficha y sin tienda, aunque venga de 127.0.0.1.
+  const web = await probe('http://localhost:3001', 'https://ejemplo.com');
+  expect(web.room).toMatch(/^[A-Z0-9]{4}$/);
+  expect(web.token).toBe('');
+  expect(web.shop).toBe('sin respuesta');
+  // Desde la red (la IP del wifi): igual, puede ver la sala pero no ajusta nada.
+  if (lan) {
+    const net = await probe(`http://${lan}:3001`);
+    expect(net.token).toBe('');
+    expect(net.shop).toBe('sin respuesta');
   }
 });
 

@@ -80,3 +80,22 @@ export function getLanAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> 
 export function isLoopback(address: string | undefined): boolean {
   return /^(127\.\d+\.\d+\.\d+|::1|::ffff:127\.\d+\.\d+\.\d+)$/.test(address ?? '');
 }
+
+/**
+ * ¿Es la pantalla de este equipo? La conexión viene del mismo equipo y la página también es local
+ * (`localhost`, `127.x`, `[::1]`, cualquier puerto). Una página web cualquiera abierta en un
+ * navegador de este computador conecta desde 127.0.0.1, pero el navegador manda su propio
+ * `Origin`, así que no pasa. Sin `Origin` (un programa, no un navegador) basta el mismo equipo:
+ * quien corre programas aquí ya puede leer la carpeta de datos.
+ */
+export function isLocalScreen(address: string | undefined, origin: string | undefined): boolean {
+  if (!isLoopback(address)) return false;
+  if (origin === undefined) return true;
+  try {
+    const u = new URL(origin);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    return u.hostname === 'localhost' || u.hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(u.hostname);
+  } catch {
+    return false;
+  }
+}

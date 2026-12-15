@@ -69,10 +69,12 @@ import {
   tournamentView,
   walkover,
 } from './tournament/tournament.ts';
-import { getLanAddresses, getVpnAddresses } from './net/lan.ts';
+import { getLanAddresses, getVpnAddresses, isLocalScreen } from './net/lan.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
+  /** Pantalla de este mismo equipo, con página local: la única que ajusta la pared, la tienda y el Estudio. */
+  local?: boolean;
   roomCode?: string;
   playerId?: string;
 }
@@ -464,7 +466,11 @@ io.on('connection', (socket: RasterSocket) => {
       return;
     }
     const room = (wanted && registry.get(wanted)) || registry.create(wanted);
-    socket.data = { role: 'screen', roomCode: room.code };
+    // Cualquiera en el wifi puede abrir la pantalla y ver la sala (una pantalla remota por VPN
+    // también, D-074). Ajustar la pared, la tienda, el Estudio y abrir paquetes es solo de la
+    // pantalla de este equipo; desde la red, eso va por el panel del operador, con su clave.
+    const local = isLocalScreen(socket.handshake.address, socket.handshake.headers.origin);
+    socket.data = { role: 'screen', roomCode: room.code, local };
     socket.join(screenChannel(room.code));
     socket.join(SCREENS);
     registry.screenAttached(room.code);
@@ -474,9 +480,17 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('studio:state', studio.get());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     if (room.oruga) room.oruga.sentGround = -1; // y la tierra entera de ORUGA
-    ack({ roomCode: room.code, lanAddresses: getLanAddresses(), controllerPort, controllerPath, guests, packToken, vpnAddresses: getVpnAddresses() });
+    ack({
+      roomCode: room.code,
+      lanAddresses: getLanAddresses(),
+      controllerPort,
+      controllerPath,
+      guests,
+      packToken: local ? packToken : '',
+      vpnAddresses: getVpnAddresses(),
+    });
     socket.emit('room:snapshot', snapshot(room, Date.now()));
-    console.log(`Pantalla ${remote ? 'remota (VPN) ' : ''}conectada a la sala ${room.code}`);
+    console.log(`Pantalla ${remote ? 'remota (VPN) ' : local ? '' : 'de la red '}conectada a la sala ${room.code}`);
   });
 
   socket.on('net:ping', (ack) => {
@@ -594,7 +608,8 @@ io.on('connection', (socket: RasterSocket) => {
   });
 
   // ─── Tienda de juegos (D-032): la pantalla o el panel del operador ───
-  const canShop = () => socket.data.role === 'screen' || socket.data.role === 'operator';
+  const localScreen = () => socket.data.role === 'screen' && socket.data.local === true;
+  const canShop = () => localScreen() || socket.data.role === 'operator';
   socket.on('store:list', (opts, ack) => {
     if (typeof ack !== 'function' || !canShop()) return;
     void store.list(opts?.refresh === true).then(ack);
@@ -710,7 +725,7 @@ io.on('connection', (socket: RasterSocket) => {
     if (room) toLobby(room);
   });
   // ─── Calibración: la pueden mover la pantalla (con el mouse) o el operador ───
-  const canCalibrate = () => socket.data.role === 'screen' || socket.data.role === 'operator';
+  const canCalibrate = () => localScreen() || socket.data.role === 'operator';
   socket.on('calibration:set', (corners) => {
     if (canCalibrate() && calibration.setCorners(corners)) sendCalibration();
   });
@@ -761,7 +776,7 @@ io.on('connection', (socket: RasterSocket) => {
     io.to(SCREENS).emit('scan:capture');
   });
   socket.on('scan:webcam-result', (res) => {
-    if (socket.data.role !== 'screen' || !webcamScan) return;
+    if (!localScreen() || !webcamScan) return;
     const clean = cleanWebcamScan(res);
     if (clean) finishWebcamScan(clean);
   });
@@ -798,7 +813,7 @@ io.on('connection', (socket: RasterSocket) => {
     sendCalibration();
   });
   socket.on('calibration:viewport', (size) => {
-    if (socket.data.role === 'screen' && calibration.setViewport(size)) sendCalibration();
+    if (localScreen() && calibration.setViewport(size)) sendCalibration();
   });
   socket.on('calibration:montaje', (req) => {
     if (canCalibrate() && calibration.montaje(req)) sendCalibration();
