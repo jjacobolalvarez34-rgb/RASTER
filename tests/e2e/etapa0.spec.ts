@@ -155,10 +155,19 @@ test('4 controles entran, se mueven a la vez, se reconectan y la latencia es baj
     pads[3]!.mouse.up(),
   ]);
   await expect.poll(async () => (await players(screen)).every((p) => p.vx === 0)).toBe(true);
+  // Cuánto estuvo apretado de verdad: lo que el control mandó, no lo que se le pidió a Playwright
+  // (con 5 navegadores en un PC sin tarjeta de video, Playwright suelta la tecla tarde).
+  const held = new Map<string, number>();
+  for (const [i, pad] of pads.entries()) {
+    const sent = (await controllerDebug(pad)).inputs.filter((x) => x.action === 'right');
+    const down = sent.findLast((x) => x.pressed)!, up = sent.findLast((x) => !x.pressed)!;
+    held.set(`Mesa ${i + 1}`, (up.at - down.at) / 1000);
+  }
   for (const p of await players(screen)) {
     const moved = p.x - before.get(p.name)!;
     expect(moved, `${p.name} se movió`).toBeGreaterThan(DOT_SPEED * 0.25);
-    expect(moved, `${p.name} no se pasó`).toBeLessThan(DOT_SPEED * 0.8);
+    // Se detiene al soltar: a lo sumo lo apretado más 150 ms de viaje.
+    expect(moved, `${p.name} no se pasó (apretado ${held.get(p.name)} s)`).toBeLessThan(DOT_SPEED * (held.get(p.name)! + 0.15));
   }
 
   // ─── Latencia: del toque (control) a la foto recibida en la pantalla ───

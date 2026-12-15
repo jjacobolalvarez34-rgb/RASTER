@@ -145,13 +145,13 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [x] Botones en el panel del operador: prender o apagar, escena, rotar, horario.
 - [x] Permiso de micrófono en Android (RECORD_AUDIO y `onPermissionRequest`); Electron lo da solo.
 - [x] e2e "RASTER VISUAL (Etapa 4)".
-- [Claude] Mirar las escenas en el navegador y afinarlas; e2e completa con el computador libre.
+- [revisadas 2026-12-15 con el ritmo de muestra: latido, ecualizador y marea se ven bien, nada se corta; afinarlas falta con música real, pendiente del dueño] Mirar las escenas en el navegador y afinarlas; e2e completa con el computador libre.
 - [Equipo] [Dueño] Probar el micrófono en el aparato real (computador y Android).
 - [Dueño] Prueba de cierre: poner música y que se note el ritmo en la pared sin tocar nada.
 
 ## Etapa 5 — Piloto en un bar
 - [Dueño] [Equipo] Conseguir el bar, montar, una noche real.
-- [x] Lista de montaje imprimible, QR para las mesas, guía rápida para el personal del bar (2026-12-05: panel del operador, "Para imprimir"). Falta correr su e2e con el computador libre.
+- [x] Lista de montaje imprimible, QR para las mesas, guía rápida para el personal del bar (2026-12-05: panel del operador, "Para imprimir"). Su e2e pasó con el computador libre (2026-12-15).
 - [Dueño] Imprimir una hoja y probar: escanear una tarjeta con un celular, escribir el código de la pared y entrar.
 - [Dueño] Grabar video para el portafolio y anotar qué falló.
 

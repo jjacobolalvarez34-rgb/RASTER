@@ -4464,3 +4464,18 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 - Sobre la e2e "4 controles… latencia" del paso 25: mientras corre, un proceso de VS Code (el de extensiones) ocupa un núcleo entero vigilando los archivos que escribe la prueba. Quieto no gasta. Por eso la prueba queda justa en este equipo; no es un problema del código.
 **Pendiente del usuario:** elegir cuáles van a la web, y sacar fotos de la pared con el proyector, que son las que más venden.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 27: e2e de latencia estable, "Para imprimir" y escenas de VISUAL
+
+**Etapa:** técnicos y pendientes de la Etapa 4 y la 5
+**Qué se hizo:**
+- **E2E "4 controles… latencia".** Fallaba corriéndola sola, también sin los cambios de esta noche. Había dos causas:
+  - La prueba suponía que Playwright suelta la tecla a los 400 ms. Con 5 navegadores en este PC, la suelta entre los 600 y los 1000 ms. Ahora el límite "no se pasó" se mide contra lo que el control mandó de verdad (`__raster.inputs`): lo que estuvo apretado más 150 ms. Sigue atrapando un punto que no se detiene al soltar. El límite de latencia (p95 < 100 ms) no se tocó.
+  - VS Code vigilaba los miles de archivos que escriben las pruebas y ocupaba un núcleo entero. `.vscode/settings.json` nuevo excluye `.tmp`, `dist`, `.raster`, `build` y `node_modules`. Con eso, el proceso bajó de 5 s a 0,8 s de procesador cada 5 s.
+- **"Para imprimir" (Etapa 5):** su e2e pasó con el equipo libre.
+- **Escenas de RASTER VISUAL (Etapa 4):** revisadas con el ritmo de muestra, 4 cuadros de cada una. Latido, ecualizador y marea se ven bien y nada se corta. El barrido de marea es a propósito. Afinarlas falta con música real.
+- **Tráiler, Estela:** que el jugador del teclado durara más pedía un piloto automático en el servidor (código del producto solo para el tráiler). Se dejó como está: los bots ya dejan estelas largas.
+**Qué se probó y cómo salió:** la e2e de latencia, 2 de 2 en verde (mediana 3 y 6 ms, p95 23 y 90 ms). `pnpm lint` en verde.
+**Problemas o cosas raras:** la latencia p95 de esta prueba anda entre 23 y 140 ms según cuánto esté ocupado el equipo. Con el equipo de un bar (la pantalla en un aparato y los celulares aparte) no pasa.
+**Pendiente del usuario:** si VS Code pregunta por la configuración nueva del proyecto, aceptarla.
+**Qué sigue:** la revisión final (9:13), con la e2e completa.

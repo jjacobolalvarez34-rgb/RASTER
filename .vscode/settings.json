@@ -1,0 +1,17 @@
+{
+  // Las pruebas, las compilaciones y los datos de RASTER escriben miles de archivos.
+  // Si VS Code los vigila, ocupa un núcleo entero y las e2e de latencia se vuelven lentas.
+  "files.watcherExclude": {
+    "**/.tmp/**": true,
+    "**/dist/**": true,
+    "**/.raster/**": true,
+    "**/build/**": true,
+    "**/.gradle/**": true,
+    "**/node_modules/**": true
+  },
+  "search.exclude": {
+    "**/.tmp": true,
+    "**/dist": true,
+    "**/.raster": true
+  }
+}
