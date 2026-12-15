@@ -12,6 +12,11 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
 
+1. **RISCO: la marea sube.** En la Subida el agua sube desde abajo en cada sala y hay que trepar rápido, con 3 vidas. Muy bueno para un video corto: la marea pisándole los talones al personaje.
+1. **ORUGA contra la máquina.** Solo, contra dos bots que apuntan con cuenta y erran un poco; o todos juntos contra los bots, sin fuego amigo. A los 90 segundos sube el agua.
+1. **TRAZO: las explosiones rompen lo pintado.** La bazuca y la granada abren huecos en las repisas dibujadas (nunca en lo real) y todo se arma de nuevo en la siguiente oleada.
+1. **El celular también maneja los menús** en el modo consola: elegir juego y empezar sin tocar el mando.
+1. **Prueba de retraso:** una pantalla para medir cuánto tarda del toque a la pared, con la guía para bajar el retraso del proyector.
 1. **Cada juego con su cara.** Estela, TRAZO, ORUGA y RISCO tienen su dibujo en el catálogo, y al elegirlos aparece su pantalla con el nombre escrito a su manera y una frase. Sirve para un video: recorrer el catálogo con el mando.
 1. **Jugar en el navegador desde el celular.** En la web, "Jugar" trae un mando en la pantalla (cruz, A y B). En Android, un botón gira el celular y pone pantalla completa. Se puede probar RASTER sin instalar nada.
 1. **La web en el celular.** Un botón "Menú" abre todo el sitio en tarjetas grandes (Jugar, Descargar, Comunidad...), y desde un Android la descarga para ese celular sale primero.
