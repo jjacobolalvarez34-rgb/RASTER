@@ -112,7 +112,7 @@ export interface ClientToServerEvents {
   'net:ping': (ack: () => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
   /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
-  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean }) => void;
+  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean; teams?: boolean }) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
   /** La pantalla pausa o sigue la partida (Start del mando, menú de pausa). */
@@ -889,6 +889,8 @@ export interface OrugaTankView {
   id: string;
   name: string;
   look: Look;
+  /** Lo maneja la máquina. */
+  bot?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -932,6 +934,8 @@ export interface OrugaFrame {
   hp: number;
   /** Muerte súbita: alto del agua en la pared (falta = sin agua). */
   water?: number;
+  /** "Juntos contra la máquina": las personas contra los bots. */
+  teams?: boolean;
   /**
    * Tierra: el alto de arriba en cada columna (cada `col` unidades). Viaja solo cuando cambia
    * (versión nueva) y cada tanto por si una pantalla llegó tarde; si no viene, sigue la última.

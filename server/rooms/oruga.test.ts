@@ -131,5 +131,18 @@ describe('partida de ORUGA en una sala', () => {
     const session = startOruga(room, 4, { corners: null })!;
     expect(session.bots.size).toBe(0);
   });
+
+  it('juntos contra la máquina: los bots completan los 4 tanques (al menos uno) y la foto lo dice', () => {
+    const { room } = roomWith(2);
+    const session = startOruga(room, 4, { corners: null }, 'equipos')!;
+    expect(session.bots.size).toBe(2);
+    const frame = buildOrugaFrame(session, room);
+    expect(frame.teams).toBe(true);
+    expect(frame.tanks.filter((t) => t.bot)).toHaveLength(2);
+    const four = roomWith(4);
+    const s4 = startOruga(four.room, 4, { corners: null }, 'equipos')!;
+    expect(s4.ids).toHaveLength(4);
+    expect(s4.bots.size).toBe(1);
+  });
 });
 

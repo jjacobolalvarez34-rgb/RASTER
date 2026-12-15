@@ -30,11 +30,17 @@ export const ORUGA_LABELS: Partial<Record<Action, string>> = { a: 'Disparar', b:
 const GROUND_EVERY = 1;
 
 /** Empieza ORUGA con los conectados (1 a 4) en la pared calibrada. null si no hay nadie. */
-export function startOruga(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners'> & { objects?: CalibrationState['objects'] }): OrugaSession | null {
+export type OrugaMode = 'vs' | 'equipos';
+
+/**
+ * Empieza ORUGA. `vs`: todos contra todos (solo, contra 2 bots). `equipos`: las personas juntas contra
+ * bots que completan los 4 tanques (al menos uno).
+ */
+export function startOruga(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners'> & { objects?: CalibrationState['objects'] }, mode: OrugaMode = 'vs'): OrugaSession | null {
   const players = [...room.players.values()]
     .filter((p) => p.connected)
     .sort((a, b) => a.lookIndex - b.lookIndex)
-    .slice(0, meta.maxPlayers);
+    .slice(0, mode === 'equipos' ? meta.maxPlayers - 1 : meta.maxPlayers);
   if (players.length < meta.minPlayers) return null;
   const wall = buildPlanes(calibration.corners, [], 'repisas', calibration.objects ?? [])[0];
   if (!wall) return null;
@@ -48,9 +54,10 @@ export function startOruga(room: Room, seed: number, calibration: Pick<Calibrati
   }
   // Solo: bots con los colores que no usa nadie.
   const bots: OrugaSession['bots'] = new Map();
-  if (players.length === 1) {
+  const wanted = mode === 'equipos' ? Math.max(1, meta.maxPlayers - players.length) : players.length === 1 ? SOLO_BOTS : 0;
+  if (wanted > 0) {
     const used = new Set(players.map((p) => p.look.color));
-    for (let i = 0; bots.size < SOLO_BOTS && i < 12; i++) {
+    for (let i = 0; bots.size < wanted && i < 12; i++) {
       const look = lookAt(i);
       if (used.has(look.color)) continue;
       used.add(look.color);
@@ -61,6 +68,7 @@ export function startOruga(room: Room, seed: number, calibration: Pick<Calibrati
     wall,
     [...players.map((p) => ({ id: p.id, name: p.name })), ...[...bots].map(([id, b]) => ({ id, name: b.name, bot: true }))],
     seed,
+    mode === 'equipos',
   );
   const session: OrugaSession = { state, ids: [...players.map((p) => p.id), ...bots.keys()], pending: [], sentGround: 0, sentGroundAt: -Infinity, bots };
   room.mode = 'oruga';
@@ -131,6 +139,7 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
       ...(p.shapes?.length ? { shapes: p.shapes.map((sh) => ({ role: sh.role, pts: sh.pts.flatMap((q) => [q.x, q.y]) })) } : {}),
     },
     hp: CONFIG.hp,
+    ...(s.teams ? { teams: true } : {}),
     ...(s.water < p.h ? { water: r1(s.water) } : {}),
     groundVersion: s.groundVersion,
     ...(sendGround ? { ground: s.ground.map(r1) } : {}),
@@ -146,6 +155,7 @@ export function buildOrugaFrame(session: OrugaSession, room: Room): OrugaFrame {
           name: player?.name ?? t.name,
           look: player?.look ?? { color: 'white', shape: 'circle' },
           ...(person?.tank ? { style: person.tank } : {}),
+          ...(t.bot ? { bot: true } : {}),
           x: r1(t.x),
           y: r1(t.y),
           vx: r1(t.vx),

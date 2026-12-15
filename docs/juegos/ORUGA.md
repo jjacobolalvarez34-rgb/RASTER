@@ -152,6 +152,15 @@ Rondas, como TRAZO todos contra todos (D-071):
 - **E2E:** empezar ORUGA con dos mitades del teclado, mover, cargar y disparar, ver un cráter en la pantalla.
 - **Con proyector (pendiente del usuario):** sobre una caja real, que se lea de lejos quién es quién y dónde va a caer el tiro.
 
+## Modos ("¿Cómo juegan?")
+
+Después de "¿Quién juega?", la pantalla pregunta cómo juegan, con tarjetas grandes (como TRAZO):
+
+- **Todos contra todos** (con una sola persona se llama "Contra dos bots"): cada tanque por su cuenta. Gana el primero que gana 3 rondas.
+- **Juntos contra la máquina:** las personas son un equipo y los bots otro. Los bots completan los 4 tanques, y siempre hay al menos uno. Entre compañeros no se dañan, aunque cada uno sí se daña a sí mismo, y las rondas las gana el equipo entero. Van de 1 a 3 personas.
+
+"Otra partida" repite el mismo modo. El panel del operador todavía empieza siempre en todos contra todos.
+
 ## Orden de trabajo
 
 1. Mover la geometría de volumen de TRAZO a un módulo compartido, con las pruebas de TRAZO en verde sin cambiar nada más.

@@ -250,6 +250,8 @@ export interface OrugaState {
   /** Muerte súbita: alto del agua (plane.h = sin agua) y el próximo golpe del agua. */
   water: number;
   waterHitAt: number;
+  /** "Juntos contra la máquina": las personas son un equipo y los bots otro (no se dañan entre compañeros). */
+  teams: boolean;
 }
 
 // ─── Azar determinista (mulberry32) ─────────────────────────────────────────
@@ -293,7 +295,7 @@ function supportY(s: OrugaState, x: number, fromY: number): number {
   return y;
 }
 
-export function createState(plane: Plane, players: { id: string; name: string; bot?: boolean }[], seed = 1): OrugaState {
+export function createState(plane: Plane, players: { id: string; name: string; bot?: boolean }[], seed = 1, teams = false): OrugaState {
   const s: OrugaState = {
     plane,
     phase: 'intro',
@@ -316,6 +318,7 @@ export function createState(plane: Plane, players: { id: string; name: string; b
     events: [],
     water: plane.h,
     waterHitAt: 0,
+    teams,
   };
   for (const p of players) {
     s.tanks.set(p.id, {
@@ -510,10 +513,24 @@ function startRound(s: OrugaState, n: number): void {
 
 function endRound(s: OrugaState): void {
   const standing = [...s.tanks.values()].filter((t) => t.alive);
+  if (s.teams) {
+    // Por equipos: termina cuando queda un solo equipo (o ninguno). Ganan todos los del equipo.
+    const sides = new Set(standing.map((t) => !!t.bot));
+    if (sides.size > 1) return;
+    const side = standing[0] ? !!standing[0].bot : null;
+    const mates = side === null ? [] : [...s.tanks.values()].filter((t) => !!t.bot === side);
+    for (const t of mates) t.wins++;
+    finishRound(s, standing[0] ?? null);
+    return;
+  }
   if (s.tanks.size < 2 ? standing.length > 0 : standing.length > 1) return;
   const winner = standing[0] ?? null;
-  s.roundWinner = winner?.id ?? null;
   if (winner) winner.wins++;
+  finishRound(s, winner);
+}
+
+function finishRound(s: OrugaState, winner: Tank | null): void {
+  s.roundWinner = winner?.id ?? null;
   s.events.push({ type: 'roundOver', n: s.round, winner: s.roundWinner });
   s.phaseAt = s.time;
   if (winner && winner.wins >= CONFIG.target) {
@@ -795,6 +812,9 @@ export function explode(s: OrugaState, x: number, y: number, by: string | null, 
 /** Daño a un tanque (nada en el comienzo protegido); si cae, suma al que lo destruyó. */
 function hurt(s: OrugaState, t: Tank, damage: number, by: string | null): void {
   if (s.time < t.safeUntil || !t.alive) return;
+  // Por equipos, los compañeros no se dañan (el que se pega a sí mismo, sí).
+  const from = by ? s.tanks.get(by) : undefined;
+  if (s.teams && from && from !== t && !!from.bot === !!t.bot) return;
   if (s.time < t.shieldUntil) {
     // El escudo aguanta este golpe y se rompe.
     t.shieldUntil = 0;
@@ -891,7 +911,7 @@ function thinkBot(s: OrugaState, t: Tank): void {
   // Blanco: el enemigo vivo más cercano.
   let target: Tank | null = null;
   for (const o of s.tanks.values()) {
-    if (o === t || !o.alive) continue;
+    if (o === t || !o.alive || (s.teams && !!o.bot === !!t.bot)) continue;
     if (!target || Math.abs(o.x - t.x) < Math.abs(target.x - t.x)) target = o;
   }
   if (!target) return;

@@ -45,7 +45,7 @@ import {
   trazoOver,
   trazoResults,
 } from './rooms/trazo.ts';
-import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaAim, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga } from './rooms/oruga.ts';
+import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaAim, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga, type OrugaMode } from './rooms/oruga.ts';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
@@ -550,7 +550,7 @@ io.on('connection', (socket: RasterSocket) => {
     const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
     if (room && game === 'estela') startGame(room, bots);
     if (room && game === 'trazo') startTrazoGame(room, opts?.empty === true, opts?.vs === true);
-    if (room && game === 'oruga') startOrugaGame(room, opts?.empty === true);
+    if (room && game === 'oruga') startOrugaGame(room, opts?.empty === true, opts?.teams === true ? 'equipos' : 'vs');
   });
 
   socket.on('screen:lobby', () => {
@@ -886,7 +886,7 @@ function startTrazoGame(room: Room, empty = false, vs = false): void {
 }
 
 /** Empieza ORUGA en la pared calibrada (D-072). */
-function startOrugaGame(room: Room, empty = false): void {
+function startOrugaGame(room: Room, empty = false, mode: OrugaMode = 'vs'): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
   if (room.trazo && !trazoOver(room.trazo)) return;
   if (room.oruga && !orugaOver(room.oruga)) return;
@@ -898,9 +898,9 @@ function startOrugaGame(room: Room, empty = false): void {
     room.mode = 'lobby';
   }
   const cal = calibration.get();
-  const session = startOruga(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal);
+  const session = startOruga(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal, mode);
   if (!session) return;
-  console.log(`Empieza ORUGA en la sala ${room.code} con ${session.ids.length} tanques`);
+  console.log(`Empieza ORUGA en la sala ${room.code} con ${session.ids.length} tanques${mode === 'equipos' ? ', juntos contra la máquina' : ''}`);
   sendStatusAll(room);
 }
 

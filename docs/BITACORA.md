@@ -4160,3 +4160,26 @@ Después, el plan de la noche: identidad e intro de los juegos.
 - e2e nueva "ORUGA solo": 3 tanques y disparos sin tocar nada. En verde, junto con las otras 3 de ORUGA y la del mando táctil.
 **Pendiente del usuario:** jugar ORUGA solo contra los bots y decir si son muy fáciles o muy difíciles (`BOT.error` en `packages/games/oruga/logic.ts`).
 **Qué sigue:** ORUGA paso 7 y los modos; después, TRAZO con salientes que se rompen.
+
+## 2026-12-14 — Noche, paso 9: ORUGA con modos ("¿Cómo juegan?")
+
+**Etapa:** pedidos del dueño para la noche (elegir bien el modo en TRAZO y ORUGA)
+**Qué se hizo:**
+- ORUGA pregunta "¿Cómo juegan?" con tarjetas grandes:
+  - **Todos contra todos**: con una sola persona se llama "Contra dos bots";
+  - **Juntos contra la máquina**: las personas contra bots que completan los 4 tanques, siempre al menos uno.
+- Por equipos:
+  - entre compañeros no se dañan (cada uno sí se daña a sí mismo);
+  - los bots no se apuntan entre ellos;
+  - la ronda termina cuando queda un solo equipo y la ganan todos sus tanques;
+  - la pantalla dice "GANAN USTEDES" o "GANAN LOS BOTS".
+- "Otra partida" repite el modo. Documentado en ORUGA.md, sección "Modos".
+**Qué se probó y cómo salió:**
+- Unitarias nuevas:
+  - por equipos no hay fuego amigo y gana el equipo entero;
+  - en la sala, con 2 personas entran 2 bots y con 4 personas juegan 3 más 1 bot.
+  - 48 en verde entre la lógica y la sala.
+- `pnpm lint` en verde.
+- Las 3 e2e de ORUGA, que ahora pasan por "¿Cómo juegan?", en verde.
+**Pendiente del usuario:** probar "Juntos contra la máquina" con dos personas.
+**Qué sigue:** el modo de ORUGA en el panel del operador (pequeño); después, TRAZO con salientes pintados que se rompen.

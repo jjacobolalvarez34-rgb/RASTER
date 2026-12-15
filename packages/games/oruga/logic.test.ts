@@ -632,4 +632,28 @@ describe('ORUGA: muerte súbita y bots', () => {
     };
     expect(play()).toEqual(play());
   });
+
+  it('por equipos: entre compañeros no se dañan, los bots no se apuntan entre ellos y gana el equipo', () => {
+    const [wall] = buildPlanes(null, [], 'repisas');
+    const s = createState({ ...wall!, ledges: [], blocks: [] }, [
+      { id: 'yo', name: 'Yo' },
+      { id: 'vos', name: 'Vos' },
+      { id: 'bot-1', name: 'Bot', bot: true },
+    ], 5, true);
+    run(s, CONFIG.intro + CONFIG.safe + 0.1);
+    const yo = s.tanks.get('yo')!;
+    const vos = s.tanks.get('vos')!;
+    const bot = s.tanks.get('bot-1')!;
+    explode(s, vos.x, vos.y, 'yo');
+    expect(vos.hp).toBe(CONFIG.hp);
+    explode(s, bot.x, bot.y, 'yo');
+    expect(bot.hp).toBeLessThan(CONFIG.hp);
+    // El bot cae: ganan los dos del equipo, aunque uno solo lo haya derribado.
+    bot.hp = 1;
+    explode(s, bot.x, bot.y, 'yo');
+    tick(s, DT);
+    expect(yo.wins).toBe(1);
+    expect(vos.wins).toBe(1);
+    expect(s.phase).toBe('rest');
+  });
 });

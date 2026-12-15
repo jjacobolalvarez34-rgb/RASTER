@@ -710,7 +710,9 @@ export class OrugaScene {
       }
     });
     ctx.globalAlpha = 1;
-    const name = (id: string | null) => frame.tanks.find((k) => k.id === id)?.name ?? '';
+    // Por equipos se nombra al equipo, no al tanque: "USTEDES" o "LOS BOTS".
+    const team = (id: string | null) => (frame.tanks.find((k) => k.id === id)?.bot ? 'LOS BOTS' : 'USTEDES');
+    const name = (id: string | null) => (frame.teams ? team(id) : (frame.tanks.find((k) => k.id === id)?.name ?? ''));
     const mid = def.h * 0.36;
     if (frame.phase === 'intro') {
       gameTitle(ctx, 'oruga', 'ORUGA', cx, mid, 96);
@@ -720,11 +722,11 @@ export class OrugaScene {
       title(ctx, this.banner.text, cx, mid, 72, WHITE);
       ctx.globalAlpha = 1;
     } else if (frame.phase === 'rest') {
-      title(ctx, frame.roundWinner ? `GANA ${name(frame.roundWinner)}` : 'EMPATE', cx, mid, 64, frame.roundWinner ? (this.colors.get(frame.roundWinner) ?? WHITE) : WHITE);
+      title(ctx, frame.roundWinner ? `${frame.teams ? 'GANAN' : 'GANA'} ${name(frame.roundWinner)}` : 'EMPATE', cx, mid, 64, frame.roundWinner ? (this.colors.get(frame.roundWinner) ?? WHITE) : WHITE);
       const left = Math.max(0, Math.ceil(3 - frame.phaseTime));
       line(ctx, `la ronda ${frame.round + 1} empieza en ${left}`, cx, mid + 48, 22);
     } else if (frame.phase === 'over' && frame.winner) {
-      title(ctx, `¡GANA ${name(frame.winner)}!`, cx, mid, 80, this.colors.get(frame.winner) ?? WHITE);
+      title(ctx, `¡${frame.teams ? 'GANAN' : 'GANA'} ${name(frame.winner)}!`, cx, mid, 80, this.colors.get(frame.winner) ?? WHITE);
       const rows = [...frame.tanks].sort((a, b) => b.wins - a.wins || b.kills - a.kills);
       rows.forEach((k, i) => line(ctx, `${k.name}  ·  ${k.wins} rondas  ·  ${k.kills} tanques`, cx, mid + 56 + i * 30, 20, this.colors.get(k.id) ?? GRAY));
     }

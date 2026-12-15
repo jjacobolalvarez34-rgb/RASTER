@@ -1932,6 +1932,9 @@ test('ORUGA con dos mitades del teclado: los tanques andan, cargan, disparan y l
   await page.keyboard.press('Space');
   await expect(page.getByTestId('lineup-kb-1')).toHaveClass(/is-in/);
   await page.keyboard.press('Enter');
+  // "¿Cómo juegan?": todos contra todos o juntos contra la máquina; el primero.
+  await expect(page.getByTestId('mode-cards')).toContainText('Juntos contra la máquina');
+  await page.keyboard.press('Enter');
   await expect(page.locator('.oruga')).toBeVisible();
   await expect.poll(async () => (await dbg()).tanks.length, { timeout: 8000 }).toBe(2);
   await expect.poll(async () => (await dbg()).phase, { timeout: 8000 }).toBe('play');
@@ -2858,6 +2861,8 @@ test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién j
   await local.keyboard.press('ArrowDown');
   await expect(card.getByTestId('lineup-tank-part')).toContainText('Cañón: Recto');
   await local.keyboard.press('Enter');
+  await expect(local.getByTestId('mode-cards')).toBeVisible();
+  await local.keyboard.press('Enter'); // "¿Cómo juegan?": el primero
 
   type Dbg = { frames: number; tanks: { id: string; hull: number }[] };
   const dbg = () => local.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
@@ -2939,6 +2944,8 @@ test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lineup-hero')).toContainText('ORUGA');
   await page.keyboard.press('Enter');
+  await expect(page.getByTestId('mode-cards')).toContainText('Contra dos bots');
+  await page.keyboard.press('Enter'); // "¿Cómo juegan?": contra dos bots
   await expect(page.locator('.oruga')).toBeVisible();
   await expect.poll(async () => (await dbg()).tanks.length, { timeout: 8000 }).toBe(3);
   expect((await dbg()).tanks.filter((t) => t.id.startsWith('bot-'))).toHaveLength(2);

@@ -816,8 +816,37 @@ export class Modes {
     this.closeLineup();
     if (item?.id === 'estela') this.startEstela();
     else if (item?.id === 'trazo') this.askMontaje();
-    else if (item?.id === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga');
+    else if (item?.id === 'oruga') this.askOrugaMode();
   }
+
+  /** "¿Cómo juegan?" de ORUGA: todos contra todos, o juntos contra la máquina (bots). */
+  private askOrugaMode(): void {
+    const solo = this.connectedCount() < 2;
+    this.modePick.open(
+      'ORUGA',
+      [
+        {
+          id: 'oruga:vs',
+          title: solo ? 'Contra dos bots' : 'Todos contra todos',
+          rules: solo
+            ? ['Tú contra dos tanques de la máquina', 'Gana el primero en ganar 3 rondas', 'A los 90 s sube el agua']
+            : ['Cada tanque por su cuenta', 'Gana el primero en ganar 3 rondas', 'A los 90 s sube el agua'],
+          players: solo ? '1 jugador' : '2 a 4 jugadores',
+          art: 'vs',
+        },
+        {
+          id: 'oruga:equipos',
+          title: 'Juntos contra la máquina',
+          rules: ['Ustedes en un equipo, los bots en otro', 'Entre compañeros no se dañan', 'Ganan las rondas como equipo'],
+          players: '1 a 3 jugadores',
+          art: 'coop',
+        },
+      ],
+      this.orugaTeams ? 1 : 0,
+    );
+  }
+  /** ORUGA por equipos contra los bots; "otra partida" repite lo mismo. */
+  private orugaTeams = false;
 
   /** Mando en "¿Quién juega?": A entra (o empieza, si ya entró), B sale (o vuelve). */
   private lineupPad(pad: number, button: PadButton): void {
@@ -884,6 +913,12 @@ export class Modes {
     this.montajePick.close();
     const sock = this.opts.socket();
     if (!sock) return;
+    if (id.startsWith('oruga:')) {
+      this.modePick.close();
+      this.orugaTeams = id === 'oruga:equipos';
+      sock.emit('screen:start', 'oruga', { teams: this.orugaTeams });
+      return;
+    }
     if (id.startsWith('modo:')) {
       this.modePick.close();
       this.trazoVs = id === 'modo:vs';
@@ -956,7 +991,7 @@ export class Modes {
   /** Otra partida del juego que se acaba de jugar (Estela o TRAZO). */
   private replay(): void {
     if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty, vs: this.trazoVs });
-    else if (this.roomMode === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga');
+    else if (this.roomMode === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga', { teams: this.orugaTeams });
     else this.startEstela();
   }
 
