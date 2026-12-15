@@ -886,3 +886,16 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
   - magenta, solo para el cristal que se usa;
   - las luces respiran lento, sin destellos (D-054).
 **Por qué:** los biomas se veían iguales salvo por el color. Ahora cada uno tiene su carácter sin tocar las reglas. La colocación es pura, así sirve igual para las salas que nacen del lugar y para los temas de la comunidad (datos, nunca código).
+
+## D-093 — Plantillas del Estudio para bares y dos efectos nuevos
+**Fecha:** 2026-12-15
+**Decisión:**
+- **Plantillas.** El Estudio suma 8 plantillas listas (`ART_TEMPLATES` en `packages/shared/studio.ts`): bienvenida, hora feliz (con cuenta regresiva), promo, cumpleaños, cuenta regresiva, karaoke, última ronda y wifi.
+  - Una plantilla es un arte ya armado (texto, efecto, color, tamaño, fondo y cuenta) que se ajusta después. Son datos, como cualquier arte, y pasan por `cleanArt` sin cambios.
+  - En la pantalla, la ventana Arte tiene "Plantillas": tarjetas con un cuadro del muro de LED, que se maneja con mouse, teclado o mando.
+  - En el panel del operador, un selector "Empezar con una plantilla".
+- **Efectos nuevos:**
+  - **Barrido raster:** una franja blanca baja por el logo y deja una estela que se apaga de a poco. Es la estética aprobada del muro de LED, sin saltos de brillo, ni siquiera al volver arriba (D-054, con prueba).
+  - **Ola:** los renglones se corren de lado siguiendo una onda que crece con el bajo.
+**Por qué:** "RASTER Estudio" era para que un bar sin diseñador ponga algo en la pared en un minuto, y empezar de una hoja en blanco era el paso más difícil. Las plantillas cubren lo que un bar anuncia cada semana.
+**Límite:** un arte con barrido u ola no lo abre una versión anterior de RASTER (su `cleanArt` no conoce esos efectos). En la comunidad conviene que todos actualicen.

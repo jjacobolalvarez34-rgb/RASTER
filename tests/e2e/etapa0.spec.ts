@@ -2307,6 +2307,14 @@ test('Estudio (Etapa 8): sube un logo, un video y una animación desde el panel,
   await editor.locator('#studio-delete').click();
   await expect(arts.locator('li')).toHaveCount(0);
   await expect(visual).not.toHaveAttribute('data-art', /./);
+  // Una plantilla: la hora feliz trae su texto y su cuenta regresiva, lista para ajustar.
+  await op.getByTestId('op-studio-template').selectOption('hora-feliz');
+  await expect(op.getByTestId('op-studio-text')).toHaveValue('HORA FELIZ EN');
+  await expect(op.locator('#studio-cuenta')).toHaveValue('18:00');
+  await expect(arts.locator('li')).toHaveCount(1);
+  await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+  await editor.locator('#studio-delete').click();
+  await expect(arts.locator('li')).toHaveCount(0);
   // Un video corto (tests/e2e/fixtures/loop.webm: un círculo y un cuadrado que se mueven). En la pared se ve cuadro a cuadro.
   await input.setInputFiles('tests/e2e/fixtures/loop.webm');
   await expect(op.locator('#studio-name')).toHaveValue('loop');
@@ -2373,6 +2381,18 @@ test('Arte (D-065): desde el inicio de la pantalla sube una imagen, la borra, ha
     await expect(items).toHaveCount(before + 1);
     await page.getByTestId('arte-borrar').click();
     await expect(items).toHaveCount(before);
+    // Plantillas: cada una con su vista previa; una arma el arte con su texto, efecto y color.
+    await page.getByTestId('arte-plantillas').click();
+    await expect(page.getByTestId('arte-plantilla')).toHaveCount(8);
+    await page.getByTestId('arte-plantilla').filter({ hasText: 'Cumpleaños' }).click();
+    await expect(page.getByTestId('arte-texto')).toHaveValue('FELIZ CUMPLE');
+    await expect(page.getByTestId('arte-editor').locator('[data-act="effect:particulas"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('arte-editor').locator('input[name="nombre"]').fill('arte-e2e-plantilla');
+    await expect(items).toHaveCount(before + 1);
+    await expect.poll(async () => Number(await preview.getAttribute('data-cells')), { timeout: 10_000 }).toBeGreaterThan(100);
+    await page.getByTestId('arte-borrar').click();
+    await page.getByTestId('arte-borrar').click();
+    await expect(items).toHaveCount(before);
     // Un cartel de texto, y a la pared.
     await page.getByTestId('arte-cartel').click();
     await page.getByTestId('arte-editor').locator('input[name="nombre"]').fill('arte-e2e-cartel');
@@ -2394,6 +2414,7 @@ test('Arte (D-065): desde el inicio de la pantalla sube una imagen, la borra, ha
   } finally {
     await removeStudioArts('arte-e2e');
     await removeStudioArts('arte-e2e-cartel');
+    await removeStudioArts('arte-e2e-plantilla');
     const sock = ioClient('http://localhost:3001', { transports: ['websocket'] });
     await new Promise<void>((ok) => sock.emit('operator:hello', { key: operatorKey() }, () => ok()));
     sock.emit('visual:set', { on: wasOn });

@@ -4525,6 +4525,55 @@ p.ce-field {
 .ar-stage p {
   margin-top: 8px;
 }
+/* Plantillas del Estudio: tarjetas con un cuadro del muro de LED. */
+.ar-tpl-head,
+.ar-templates {
+  grid-column: 1 / -1;
+}
+.ar-tpl-head p {
+  margin: 0;
+}
+.ar-tpl-head h3 {
+  margin: 0 0 4px;
+  font: 700 18px var(--raster-font-display);
+}
+.ar-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+}
+.ar-tpl {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--raster-line);
+  background: none;
+  color: var(--raster-white);
+  text-align: left;
+  cursor: pointer;
+}
+.ar-tpl canvas {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  image-rendering: pixelated;
+}
+.ar-tpl b {
+  font: 700 15px var(--raster-font-mono);
+}
+.ar-tpl small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--raster-gray);
+}
+.ar-tpl:hover,
+.ar-tpl:focus-visible {
+  outline: none;
+  border-color: var(--raster-white);
+}
 /* El muro de LED, grande y con los píxeles a la vista. */
 .ar-preview {
   display: block;

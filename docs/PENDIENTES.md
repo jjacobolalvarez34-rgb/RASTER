@@ -87,7 +87,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - **Comunidad: publicaciones** (diseño `docs/diseno/COMUNIDAD-POSTS.md`): construirlo.
   - [avance 2026-12-15, D-091: pasos 1 y 2 hechos y el 3 casi (falta en resultados); faltan insignias (4) y guardarla en la cuenta (5)] **Perfil** (diseño en `docs/PERFIL.md`): construirlo.
   - PULSO multijugador: después.
-  - Lo que Claude puede hacer solo: mapping 3D (forma real del modelo, D-087), Estudio, decorados de RISCO (D-041), tráiler y video promocional, ideas para bares (video para redes, liga, panel de datos) y "RASTER hoy". Al final, compilar.
+  - [avance 2026-12-15: decorados de RISCO (D-092) y plantillas del Estudio (D-093) hechos] Lo que Claude puede hacer solo: mapping 3D (forma real del modelo, D-087), Estudio, decorados de RISCO (D-041), tráiler y video promocional, ideas para bares (video para redes, liga, panel de datos) y "RASTER hoy". Al final, compilar.
 
 ## Producto mínimo (prioridad del dueño, 2026-12-04)
 - [hecho 2026-12-15: la tarjeta la abre la app de computador en una ventana propia y `screen:operatorInfo` se quitó (D-080)] [Claude, seguridad 2026-12-15, alto] **La clave del panel le llega a cualquier código que corra en el mismo equipo** (D-080): `screen:operatorInfo` solo mira que la conexión venga de `127.0.0.1`. Un juego de la tienda (iframe sin `sandbox`, mismo origen que la pantalla) o una página web abierta en un navegador de ese computador la pueden pedir. Arreglo propuesto: que la tarjeta la muestre la app de computador (tecla O en `before-input-event` de `main.mjs`, leyendo el archivo de la clave) y quitar `screen:operatorInfo`. Mientras tanto, exigir `Origin` de la pantalla local y negarla si hay un juego invitado abierto.

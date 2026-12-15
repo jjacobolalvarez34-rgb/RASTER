@@ -42,7 +42,7 @@ describe('Estudio: la imagen hecha celdas', () => {
 
 describe('Estudio: efectos', () => {
   const logo = logoCells(square(80, 80, 'nada'), 80, 80, 40, 40);
-  const draw = (effect: 'pulso' | 'agudos' | 'glitch' | 'particulas', lv = quiet, color: 'original' | 'azul' = 'original', t = 1.3) => {
+  const draw = (effect: 'pulso' | 'agudos' | 'glitch' | 'particulas' | 'barrido' | 'ola', lv = quiet, color: 'original' | 'azul' = 'original', t = 1.3) => {
     const px = new Uint8ClampedArray(W * H * 4);
     const n = renderArt(px, W, H, logo, { effect, color, intensity: 100 }, t, lv);
     return { px, n };
@@ -90,6 +90,44 @@ describe('Estudio: efectos', () => {
       return far;
     };
     expect(spread(draw('particulas', beat).px)).toBeGreaterThan(spread(draw('particulas', quiet).px) + 50);
+  });
+
+  /** Brillo medio de cada renglón del logo (0 si el renglón está apagado). */
+  const rows = (px: Uint8ClampedArray) =>
+    Array.from({ length: H }, (_, y) => {
+      let s = 0, n = 0;
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (!px[i + 3]) continue;
+        s += px[i]! + px[i + 1]! + px[i + 2]!;
+        n++;
+      }
+      return n ? s / n : 0;
+    });
+
+  it('barrido raster: una franja blanca baja por el logo y el logo entero sigue prendido', () => {
+    const a = draw('barrido', quiet, 'azul', 1), b = draw('barrido', quiet, 'azul', 1.6);
+    expect(a.n).toBe(draw('pulso', quiet, 'azul').n);
+    const white = (px: Uint8ClampedArray) => rows(px).findIndex((_v, y) => [...Array(W).keys()].some((x) => px[(y * W + x) * 4 + 1]! > 200));
+    expect(white(a.px)).toBeGreaterThanOrEqual(0);
+    expect(white(b.px)).toBeGreaterThan(white(a.px));
+  });
+
+  it('barrido raster: sin saltos de brillo de un cuadro a otro (ni al volver arriba)', () => {
+    let prev = rows(draw('barrido', quiet, 'azul', 0).px);
+    for (let t = 1 / 30; t < 4; t += 1 / 30) {
+      const cur = rows(draw('barrido', quiet, 'azul', t).px);
+      // Fuera de la franja blanca, ningún renglón cambia más de un 15 % entre dos cuadros.
+      for (let y = 0; y < H; y++) if (prev[y]! && cur[y]! && prev[y]! < 600 && cur[y]! < 600) expect(Math.abs(cur[y]! - prev[y]!) / prev[y]!).toBeLessThan(0.15);
+      prev = cur;
+    }
+  });
+
+  it('ola: los renglones se corren de lado, más con el bajo', () => {
+    const edge = (px: Uint8ClampedArray) => rows(px).map((_v, y) => [...Array(W).keys()].find((x) => px[(y * W + x) * 4 + 3]) ?? -1).filter((x) => x >= 0);
+    const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+    expect(spread(edge(draw('ola', quiet).px))).toBeGreaterThan(0);
+    expect(spread(edge(draw('ola', beat).px))).toBeGreaterThan(spread(edge(draw('ola', quiet).px)));
   });
 });
 

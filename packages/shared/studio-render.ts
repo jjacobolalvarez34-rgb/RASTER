@@ -147,7 +147,7 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
     return lit;
   }
 
-  // Pulso: el logo crece con el bajo. Glitch y pulso comparten el dibujo celda por celda.
+  // Pulso: el logo crece con el bajo. Glitch, pulso, barrido y ola comparten el dibujo celda por celda.
   const s = art.effect === 'pulso' ? 1 + k * (0.1 * lv.bass + 0.06 * hit) : 1;
   const bw = logo.w * s, bh = logo.h * s;
   const x0 = (W - bw) / 2, y0 = (H - bh) / 2;
@@ -157,6 +157,10 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
   const glitchAmt = art.effect === 'glitch' ? k * (0.06 + 0.5 * hit) : 0;
   const split = art.effect === 'glitch' ? Math.round(k * (1 + 1.5 * hit)) : 0;
   const frame = Math.floor(t * 9);
+  // Barrido raster: una franja clara baja por el logo y deja una estela que se apaga de a poco, como
+  // una pantalla que se redibuja. La estela se mide en vueltas, así al volver arriba no hay salto.
+  const sweepP = bh * 1.25;
+  const sweep = y0 - bh * 0.1 + ((t * 0.32) % 1) * sweepP;
   const sample = (fx: number, fy: number) => {
     const sx = Math.floor((fx - x0) / s), sy = Math.floor((fy - y0) / s);
     if (sx < 0 || sy < 0 || sx >= logo.w || sy >= logo.h) return -1;
@@ -164,12 +168,20 @@ export function renderArt(px: Uint8ClampedArray, W: number, H: number, logo: Log
   };
   for (let y = Math.max(0, Math.floor(y0)); y < Math.min(H, Math.ceil(y0 + bh)); y++) {
     const band = Math.floor(y / 3);
-    const shift = glitchAmt && hash(band * 13 + frame) < glitchAmt ? Math.round((hash(band + frame * 7) - 0.5) * 12 * k) : 0;
+    let shift = glitchAmt && hash(band * 13 + frame) < glitchAmt ? Math.round((hash(band + frame * 7) - 0.5) * 12 * k) : 0;
+    // Ola: cada renglón se corre de lado siguiendo una onda que se hace más alta con el bajo.
+    if (art.effect === 'ola') shift = Math.round(Math.sin((y - y0) * 0.22 - t * 3) * k * (1.5 + 3 * lv.bass + 2 * hit));
+    let rowGain = gain, rowColor: Rgb | null = null;
+    if (art.effect === 'barrido') {
+      const behind = (((sweep - y) % sweepP) + sweepP) % sweepP;
+      if (behind < 2) rowColor = TINT.blanco;
+      rowGain = Math.min(1, 0.6 + (0.3 + 0.1 * hit) * Math.exp(-behind / (bh * 0.2)) + 0.1 * (1 - k));
+    }
     for (let x = Math.max(0, Math.floor(x0) - split - 12); x < Math.min(W, Math.ceil(x0 + bw) + split + 12); x++) {
       const th = BAYER[((y & 3) << 2) | (x & 3)]!;
       const o = sample(x - shift, y);
       if (o >= 0 && logo.mask[o]! > th) {
-        put(x, y, cellColor(o), gain);
+        put(x, y, rowColor ?? cellColor(o), rowGain);
         continue;
       }
       if (!split) continue;

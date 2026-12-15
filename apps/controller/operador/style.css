@@ -1079,7 +1079,8 @@ a.btn {
 
 .studio-editor input[type='text'],
 .studio-editor input[type='time'],
-.studio-editor select {
+.studio-editor select,
+.studio-template select {
   width: 100%;
   min-height: 44px;
   padding: 0 10px;
@@ -1147,6 +1148,15 @@ a.btn {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
+}
+
+/* La plantilla ocupa el renglón entero, debajo de los dos botones. */
+.studio-template {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  font: 600 12px var(--raster-font-mono);
+  color: var(--raster-gray);
 }
 
 .studio-art-name small.is-later {

@@ -5082,3 +5082,32 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Qué sigue:**
 - Plantillas del Estudio, tráiler, ideas para bares y RASTER-HOY.
 - Después, compilar todo.
+
+
+## 2026-12-15 — Mañana, paso 57: plantillas del Estudio y dos efectos nuevos (D-093)
+
+**Etapa:** pedidos del dueño (punto 2: el Estudio). Etapa 8, "más plantillas".
+**Qué se hizo:**
+- `packages/shared/studio.ts`:
+  - 8 plantillas para bares (`ART_TEMPLATES`) y `artFromTemplate()`;
+  - efectos nuevos `barrido` (Barrido raster) y `ola` (Ola).
+- `studio-render.ts` dibuja los dos efectos nuevos. El barrido mide su estela en vueltas, así al volver arriba no hay salto de brillo.
+- **Ventana Arte de la pantalla:** botón "Plantillas" con tarjetas, cada una con un cuadro del muro de LED dibujado en calma. Elegir una arma el arte y deja el texto seleccionado para cambiarlo.
+- **Panel del operador:** selector "Empezar con una plantilla".
+- ROADMAP (Etapa 8), D-093 y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 655 en verde. Las pruebas nuevas cubren:
+  - barrido: la franja baja y no hay saltos de más del 15 % de un cuadro a otro en 4 s;
+  - ola: más corrimiento con el bajo;
+  - plantillas: `cleanArt` las acepta tal cual, con o sin imagen.
+- `pnpm lint` limpio.
+- E2E del Estudio en el operador (con la plantilla Hora feliz), de la ventana Arte (con la plantilla Cumpleaños) y del recorrido solo con mando: 3 de 3 en verde.
+- Capturas en 1366×768: `.tmp/shots/estudio-plantillas.png` y `estudio-plantilla-wifi.png`.
+**Problemas o cosas raras:**
+- La primera grilla quedó apretada en la segunda columna del editor: ahora ocupa todo el ancho.
+- La vista previa de Cumpleaños salía desarmada (se dibujaba en pleno golpe): ahora se dibuja en calma.
+**Pendiente del usuario:**
+- Probar dos o tres plantillas en el proyector y decir si falta alguna que su bar use (por ejemplo partido de fútbol o menú del día).
+**Qué sigue:**
+- Tráiler o video promocional, ideas para bares y RASTER-HOY.
+- Después, compilar todo.

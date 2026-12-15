@@ -6,13 +6,15 @@
 import { isLottie } from './lottie.ts';
 import { crossed, parseHHMM, VISUAL_SCENES, type VisualScene } from './visual.ts';
 
-export type ArtEffect = 'pulso' | 'agudos' | 'glitch' | 'particulas';
-export const ART_EFFECTS: readonly ArtEffect[] = ['pulso', 'agudos', 'glitch', 'particulas'];
+export type ArtEffect = 'pulso' | 'agudos' | 'glitch' | 'particulas' | 'barrido' | 'ola';
+export const ART_EFFECTS: readonly ArtEffect[] = ['pulso', 'agudos', 'glitch', 'particulas', 'barrido', 'ola'];
 export const ART_EFFECT_NAME: Record<ArtEffect, string> = {
   pulso: 'Pulso con el bajo',
   agudos: 'Color con los agudos',
   glitch: 'Glitch',
   particulas: 'Partículas',
+  barrido: 'Barrido raster',
+  ola: 'Ola',
 };
 
 /** 'original' respeta los colores de la imagen; los demás la pintan con un color de la marca. */
@@ -116,6 +118,33 @@ export function cleanStudioName(v: unknown, fallback: string): string {
 /** Arte nuevo con valores que se ven bien de entrada. */
 export function newArt(id: string, asset: string | null, name = 'Mi arte', texto = ''): StudioArt {
   return { id, name, asset, texto, effect: 'pulso', color: 'original', size: 55, intensity: 60, fondo: 'negro', desde: null, hasta: null, cuenta: null };
+}
+
+/**
+ * Plantillas listas para un bar: un toque y queda un arte armado que solo hay que ajustar (el texto,
+ * la hora). Son datos como cualquier arte; la imagen se le puede poner después.
+ */
+export interface ArtTemplate {
+  id: string;
+  name: string;
+  /** Para qué sirve y qué conviene cambiar. */
+  how: string;
+  art: Pick<StudioArt, 'texto' | 'effect' | 'color' | 'size' | 'intensity' | 'fondo' | 'cuenta'>;
+}
+export const ART_TEMPLATES: readonly ArtTemplate[] = [
+  { id: 'bienvenida', name: 'Bienvenida', how: 'Para recibir a la gente. Cambia el texto por el nombre del lugar.', art: { texto: 'BIENVENIDOS', effect: 'barrido', color: 'blanco', size: 55, intensity: 50, fondo: 'negro', cuenta: null } },
+  { id: 'hora-feliz', name: 'Hora feliz', how: 'Cuenta hasta que empieza. Pon la hora en "Cuenta regresiva".', art: { texto: 'HORA FELIZ EN', effect: 'agudos', color: 'magenta', size: 60, intensity: 60, fondo: 'latido', cuenta: '18:00' } },
+  { id: 'promo', name: 'Promo', how: 'Una oferta corta. Si el texto es largo, corre.', art: { texto: '2X1 HASTA LAS 12', effect: 'glitch', color: 'rojo', size: 60, intensity: 55, fondo: 'negro', cuenta: null } },
+  { id: 'cumple', name: 'Cumpleaños', how: 'Escribe el nombre después de FELIZ CUMPLE.', art: { texto: 'FELIZ CUMPLE', effect: 'particulas', color: 'verde', size: 60, intensity: 70, fondo: 'ecualizador', cuenta: null } },
+  { id: 'cuenta', name: 'Cuenta regresiva', how: 'Para año nuevo o el inicio de un show. Pon la hora.', art: { texto: 'FALTAN', effect: 'pulso', color: 'blanco', size: 70, intensity: 60, fondo: 'marea', cuenta: '00:00' } },
+  { id: 'karaoke', name: 'Karaoke', how: 'Anuncia la noche de karaoke o la banda.', art: { texto: 'KARAOKE ESTA NOCHE', effect: 'ola', color: 'azul', size: 60, intensity: 60, fondo: 'negro', cuenta: null } },
+  { id: 'ultima', name: 'Última ronda', how: 'Para avisar que se cierra la barra.', art: { texto: 'ÚLTIMA RONDA', effect: 'pulso', color: 'rojo', size: 65, intensity: 50, fondo: 'negro', cuenta: null } },
+  { id: 'wifi', name: 'Wifi', how: 'Cambia el nombre de la red y la clave.', art: { texto: 'WIFI: MI RED  CLAVE: 1234', effect: 'barrido', color: 'blanco', size: 45, intensity: 30, fondo: 'negro', cuenta: null } },
+];
+
+/** Un arte nuevo armado con una plantilla (con la imagen que se quiera, o solo texto). */
+export function artFromTemplate(id: string, tpl: ArtTemplate, asset: string | null = null): StudioArt {
+  return { ...newArt(id, asset, tpl.name), ...tpl.art };
 }
 
 /** Texto limpio para el cartel: una línea, sin caracteres de control, hasta 48 letras. */

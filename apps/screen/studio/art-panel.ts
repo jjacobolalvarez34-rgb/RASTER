@@ -11,8 +11,10 @@ import {
   ART_COLORS,
   ART_EFFECT_NAME,
   ART_EFFECTS,
+  ART_TEMPLATES,
   ART_TEXT_MAX,
   artCells,
+  artFromTemplate,
   artText,
   isLottieMime,
   isVideo,
@@ -66,6 +68,8 @@ export class ArtPanel {
   private saveTimer = 0;
   private noteTimer = 0;
   private sureDelete = false;
+  /** Mostrando las plantillas en lugar del editor. */
+  private picking = false;
   private readonly sources = new Map<string, StudioSource>();
   private cells: { key: string; cells: ArtCells } | null = null;
   private raf = 0;
@@ -95,6 +99,7 @@ export class ArtPanel {
         <aside class="ar-side">
           <div class="ar-new">
             <label class="cm-btn cm-btn-main ar-upload" tabindex="0" role="button">Subir imagen o video<input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,application/json,.json" hidden data-testid="arte-file" /></label>
+            <button type="button" class="cm-btn" data-act="plantillas" data-testid="arte-plantillas">Plantillas</button>
             <button type="button" class="cm-btn" data-act="cartel" data-testid="arte-cartel">Cartel de texto</button>
             <button type="button" class="cm-btn" data-act="muestras" data-testid="arte-muestras">Arte de muestra</button>
           </div>
@@ -201,11 +206,25 @@ export class ArtPanel {
       this.say('Escribe tu texto y aprieta Proyectar.');
       this.el.querySelector<HTMLInputElement>('[name="texto"]')?.select();
     } else if (act === 'muestras') void this.samples();
+    else if (act === 'plantillas') {
+      this.flush();
+      this.picking = true;
+      this.editing = null;
+      this.render();
+      this.el.querySelector<HTMLElement>('[data-act^="tpl:"]')?.focus();
+    } else if (act.startsWith('tpl:')) {
+      const tpl = ART_TEMPLATES.find((x) => x.id === act.slice(4));
+      if (!tpl) return;
+      this.create(artFromTemplate(randomId(), tpl));
+      this.say(`${tpl.how} Después aprieta Proyectar.`);
+      this.el.querySelector<HTMLInputElement>('[name="texto"]')?.select();
+    }
     else if (act.startsWith('edit:')) {
       this.flush();
       const a = this.studio.arts.find((x) => x.id === act.slice(5));
       this.editing = a ? structuredClone(a) : null;
       this.sureDelete = false;
+      this.picking = false;
       this.render();
     } else if (act.startsWith('effect:') && this.editing) this.change({ effect: act.slice(7) as StudioArt['effect'] }, true);
     else if (act.startsWith('color:') && this.editing) this.change({ color: act.slice(6) as StudioArt['color'] }, true);
@@ -278,6 +297,7 @@ export class ArtPanel {
     this.flush();
     this.editing = art;
     this.sureDelete = false;
+    this.picking = false;
     this.bridge.saveArt(art);
     this.render();
   }
@@ -359,6 +379,10 @@ export class ArtPanel {
       .join('');
     const ed = this.el.querySelector<HTMLElement>('.ar-editor')!;
     const e = this.editing;
+    if (this.picking && !e) {
+      this.renderTemplates(ed);
+      return;
+    }
     if (!e) {
       ed.innerHTML = `<div class="ar-empty"><p>Elige un arte de la lista, sube uno nuevo o trae el <b>arte de muestra</b> para probar.</p><p class="cm-fine">Imágenes PNG, JPG, GIF o WebP (hasta 3 MB), videos MP4 o WebM (hasta 40 MB) o animaciones Lottie.</p></div>`;
       cancelAnimationFrame(this.raf);
@@ -420,6 +444,28 @@ export class ArtPanel {
     del.classList.toggle('is-sure', this.sureDelete);
     ed.querySelector<HTMLElement>('[data-act="project"]')!.textContent = onWall ? 'En la pared · ver' : 'Proyectar';
     if (!this.raf) this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** Las plantillas, cada una con su vista previa quieta (un cuadro del muro de LED). */
+  private renderTemplates(ed: HTMLElement): void {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (ed.querySelector('.ar-templates')) return;
+    ed.innerHTML = `<div class="ar-tpl-head"><h3>Plantillas</h3><p class="cm-fine">Elige una y cambia el texto o la hora. Después le puedes poner tu logo subiendo una imagen.</p></div>
+      <div class="ar-templates">${ART_TEMPLATES.map(
+        (t) => `<button type="button" class="ar-tpl" data-act="tpl:${esc(t.id)}" data-testid="arte-plantilla"><canvas width="${PW}" height="${PH}" aria-hidden="true"></canvas><b>${esc(t.name)}</b><small>${esc(t.how)}</small></button>`,
+      ).join('')}</div>`;
+    const now = new Date();
+    ed.querySelectorAll<HTMLCanvasElement>('.ar-tpl canvas').forEach((c, i) => {
+      const tpl = ART_TEMPLATES[i]!;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      const img = ctx.createImageData(PW, PH);
+      const cells = artCells(null, artText(tpl.art, now), PW, PH, tpl.art.size);
+      // En calma: así se lee el texto (en pleno golpe las partículas están desarmadas).
+      renderArtCells(img.data, PW, PH, cells, tpl.art, 1.2, { bass: 0.15, treble: 0.3, beatAge: 2 });
+      ctx.putImageData(img, 0, 0);
+    });
   }
 
   /** La imagen o el video (se baja la primera vez); solo corre el que se está editando. */

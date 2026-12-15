@@ -10,6 +10,8 @@ import {
   ART_COLORS,
   ART_EFFECT_NAME,
   ART_EFFECTS,
+  ART_TEMPLATES,
+  artFromTemplate,
   artCells,
   artText,
   newArt,
@@ -126,6 +128,24 @@ export function setupStudio({ socket, server, key }: StudioPanelOptions): { setV
     editing = art;
     socket.emit('studio:art', art);
     say('Escribe tu texto y aprieta Proyectar.');
+    renderEditor();
+    textIn.focus();
+    textIn.select();
+  });
+  // Plantillas listas (bienvenida, hora feliz, cumpleaños…): un arte armado que solo hay que ajustar.
+  const tplIn = $<HTMLSelectElement>('studio-template');
+  tplIn.replaceChildren(
+    Object.assign(el('option', 'Elegir…'), { value: '' }),
+    ...ART_TEMPLATES.map((t) => Object.assign(el('option', t.name), { value: t.id })),
+  );
+  tplIn.addEventListener('change', () => {
+    const tpl = ART_TEMPLATES.find((t) => t.id === tplIn.value);
+    tplIn.value = '';
+    if (!tpl) return;
+    const art = artFromTemplate(randomId(), tpl);
+    editing = art;
+    socket.emit('studio:art', art);
+    say(`${tpl.how} Después aprieta Proyectar.`);
     renderEditor();
     textIn.focus();
     textIn.select();

@@ -202,3 +202,19 @@ describe('Estudio: cuenta regresiva', () => {
     expect(cleanArt({ ...newArt('cuenta2', null, 'Nada') })).toBeNull();
   });
 });
+
+describe('Estudio: plantillas', () => {
+  it('cada plantilla arma un arte que el servidor acepta tal cual, con texto que cabe', async () => {
+    const { ART_TEMPLATES, artFromTemplate, ART_TEXT_MAX } = await import('@raster/shared');
+    expect(ART_TEMPLATES.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(ART_TEMPLATES.map((t) => t.id)).size).toBe(ART_TEMPLATES.length);
+    ART_TEMPLATES.forEach((tpl, i) => {
+      const art = artFromTemplate(`plant${i}a`, tpl);
+      expect([...tpl.art.texto].length).toBeLessThanOrEqual(ART_TEXT_MAX);
+      expect(cleanArt(art)).toEqual(art);
+      expect(art.name).toBe(tpl.name);
+      // Con imagen también sirve.
+      expect(cleanArt(artFromTemplate(`plant${i}b`, tpl, 'logo01'))?.asset).toBe('logo01');
+    });
+  });
+});
