@@ -4021,3 +4021,18 @@ La última entrada es la más importante: es lo primero que se lee al empezar.
 2. En el celular, "Tu tanque" en la sala, que guarda lo elegido.
 3. En la consola, "Arma tu tanque" después de "¿Quién juega?": cada uno con su mando, la cruz elige la parte y la opción, y A es listo.
 4. Después, el resto del plan en PENDIENTES.
+
+## 2026-12-14 — Resultado de la batería e2e completa (después de D-074)
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** se leyó `.tmp/e2e-full.log`, que terminó a las 19:31.
+**Qué se probó y cómo salió:** 47 pasaron y 4 fallaron:
+- "4 controles entran… la latencia es baja" (línea 106);
+- "calibración: arrastrar una esquina" (472, ya fallaba antes por procesador);
+- "RISCO beta: el panel la lanza" (592);
+- "tienda (D-032): bajar PULSO" (1142).
+El PC estaba cargado: Chrome del dueño con 45 procesos y una revisión de tipos corriendo al mismo tiempo.
+**Problemas o cosas raras:** no se sabe todavía si alguna falla viene de la compresión (`perMessageDeflate`, D-074) o solo del procesador.
+**Pendiente del usuario:** nada.
+**Qué sigue (primero en la próxima sesión):**
+1. Correr esas 4 solas: `pnpm exec playwright test -g "4 controles|arrastrar una esquina|RISCO beta|tienda"` (antes, revisar que el puerto 3001 esté libre y RASTER.exe cerrado).
+2. Si la de latencia sigue fallando, probarla con `perMessageDeflate` apagado en `server/index.ts`. Si con eso pasa, dejar la compresión solo para las pantallas remotas.
