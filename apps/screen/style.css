@@ -4848,3 +4848,14 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   from { opacity: 0; translate: 0 30px; }
   to { opacity: 1; translate: 0 0; }
 }
+/* Estela: su nombre en la cuenta de la primera ronda, con la letra de su pantalla principal. */
+.estela-name {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  font: 900 72px/1 var(--raster-font-display);
+  letter-spacing: 0.06em;
+  color: var(--raster-white);
+  text-shadow: 0 0 22px rgb(0 255 133 / 0.45);
+  border-bottom: 6px solid var(--raster-green);
+}

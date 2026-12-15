@@ -4120,3 +4120,17 @@ Después, el plan de la noche: identidad e intro de los juegos.
 - Capturas del catálogo y de las tres pantallas principales a 1600×900.
 **Pendiente del usuario:** elegir los nombres en `docs/juegos/IDENTIDAD.md` (o dejar los de hoy). Ver en la pared cómo se leen los dibujos de lejos.
 **Qué sigue:** el título dentro del juego con la misma identidad; después, ORUGA pasos 6 y 7 (agua que sube, bots, sonidos).
+
+## 2026-12-14 — Noche, paso 7: el nombre de cada juego dentro del juego, con su identidad
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- `apps/screen/scenes/game-title.ts`: el nombre de cada juego dibujado con su letra, igual que en su pantalla principal (D-075):
+  - en TRAZO, tiza blanca torcida con sombra verde;
+  - en ORUGA, chapa ámbar espaciada con las letras a distinta altura.
+  - Se usa en la presentación de cada partida.
+- Estela: en la cuenta de la primera ronda sale "Estela" con su luz verde subrayada.
+- La pregunta del dueño sobre "Salto (demo)": no volvió. Sale solo con el lanzador de pruebas (`RASTER_DEMOS=1`), y las capturas se tomaron con ese lanzador. El instalador y la web no la muestran.
+**Qué se probó y cómo salió:** 8 e2e de Estela, TRAZO y ORUGA en verde; `pnpm lint` en verde; capturas de las presentaciones de TRAZO y ORUGA.
+**Pendiente del usuario:** elegir los nombres (`docs/juegos/IDENTIDAD.md`).
+**Qué sigue:** ORUGA pasos 6 y 7: agua que sube, bots y sonidos.

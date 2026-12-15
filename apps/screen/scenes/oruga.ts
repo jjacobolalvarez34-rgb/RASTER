@@ -8,6 +8,7 @@ import { applyHomography, cssMatrix3d, homography, TEAM_COLOR_VAR, type Mat3, ty
 import { drawTankBody, drawTankCannon, drawTankWreck } from '@raster/brand';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
+import { gameTitle } from './game-title';
 
 const WHITE = '#F2F2F2';
 const GRAY = '#9A9A9A';
@@ -709,7 +710,7 @@ export class OrugaScene {
     const name = (id: string | null) => frame.tanks.find((k) => k.id === id)?.name ?? '';
     const mid = def.h * 0.36;
     if (frame.phase === 'intro') {
-      title(ctx, 'ORUGA', cx, mid, 96, WHITE);
+      gameTitle(ctx, 'oruga', 'ORUGA', cx, mid, 96);
       line(ctx, 'Andar: ← →  ·  Apuntar: stick derecho, mouse o ↑ ↓  ·  Disparar: mantén A y suelta  ·  B: poder o cambiar de arma', cx, mid + 54, 20);
     } else if (frame.phase === 'play' && this.banner && now - this.banner.born < 1300) {
       ctx.globalAlpha = 1 - Math.max(0, (now - this.banner.born - 800) / 500);
