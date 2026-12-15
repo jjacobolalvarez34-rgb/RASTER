@@ -82,6 +82,7 @@ export class StudioSource {
     v.loop = true;
     v.playsInline = true;
     v.preload = 'auto';
+    v.controls = false;
     v.src = this.url;
     v.onerror = () => (this.failed = true);
     this.video = v;

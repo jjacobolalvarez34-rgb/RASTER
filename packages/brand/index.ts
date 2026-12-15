@@ -88,7 +88,12 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
     video.src = innerHeight > innerWidth * 1.1 ? introVideoVertical : introVideo;
     video.preload = 'auto';
     video.playsInline = true;
-    Object.assign(video.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'none' } satisfies Partial<CSSStyleDeclaration>);
+    video.controls = false;
+    video.disablePictureInPicture = true;
+    // Android dibuja un círculo con un "play" mientras el video no arranca (pedido del dueño,
+    // 2026-12-14): póster vacío y el video invisible hasta que de verdad empieza a sonar.
+    video.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    Object.assign(video.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'none', opacity: '0', background: '#000' } satisfies Partial<CSSStyleDeclaration>);
     const hint = document.createElement('p');
     hint.textContent = 'Toca para el sonido';
     Object.assign(hint.style, {
@@ -126,7 +131,14 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
       img.remove();
       video.style.display = 'block';
       const late = setTimeout(showSvg, VIDEO_START_MS);
-      video.addEventListener('playing', () => clearTimeout(late), { once: true });
+      video.addEventListener(
+        'playing',
+        () => {
+          clearTimeout(late);
+          video.style.opacity = '1';
+        },
+        { once: true },
+      );
       video.addEventListener('ended', finish, { once: true });
       video.addEventListener('error', showSvg, { once: true });
       video.muted = false;
