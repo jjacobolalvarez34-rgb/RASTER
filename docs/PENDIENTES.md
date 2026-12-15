@@ -140,7 +140,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - ~~[Claude] "Elige el montaje" al abrir un juego de volumen.~~ Hecho (2026-12-04) en el catálogo (TRAZO). Desde el panel del operador se elige el montaje en Calibrar.
 - [Equipo] [Dueño] Probar con proyector: un objeto de peligro y uno de rebote en TRAZO; un cuadro como muro en Estela.
 - ~~[Claude] Montajes y objetos en el panel del operador.~~ Hecho (2026-12-04): elegir y crear montaje, papel de cada objeto, quitar objetos y zonas tapadas.
-- [Claude] Editor con dos pantallas (laptop + proyector): barra y lista solo en la laptop; en la pared, solo líneas y esquinas.
+- [hecho, revisado 2026-12-15: con dos pantallas la app abre el panel en la laptop y Mapear (D-053) deja en la pared solo las guías, borde y puntos (`output.ts`, mapping sin editor); la barra y la lista quedan en la laptop] Editor con dos pantallas (laptop + proyector): barra y lista solo en la laptop; en la pared, solo líneas y esquinas.
 - [hecho 2026-12-15: Mapear > "Trazar objeto", punto por punto siguiendo el borde; queda de plataforma y el papel se cambia en la lista del panel; falta probarlo con proyector] Trazar objetos con el dedo desde el panel del operador (hoy se trazan en la pantalla).
 - ~~[Claude] 3c: malla curva (8×8 puntos movibles) para globos, carpas y columnas, con interpolación suave.~~ Hecho (2026-12-04, D-031: filtro SVG de desplazamiento). TRAZO no usa la malla (sus superficies son planas).
 - [Equipo] [Dueño] 3c: prueba sobre un objeto curvo.
@@ -171,7 +171,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [x] Versión web para jugar sin instalar nada (opción A, D-044). La B (con celulares, servidor en la nube) va con el modo online.
 - [Dueño] Ver la demo publicada: tras "Sync fork", Cloudflare la compila sola; abrir la landing y "Probar en el navegador".
 - [avance 2026-12-15, D-078: `RASTER-0.5.1-linux-x64.tar.gz` armado desde Windows; sin probar] **Versión para Linux** (Steam Deck y mini PC). Pendiente del dueño: probarla en un Linux o en el Steam Deck (descomprimir y abrir `raster`; si se queja de `chrome-sandbox`, ver D-078). Falta el AppImage (se arma desde Linux).
-- [Claude; avance 2026-12-15: la clave del operador ya no depende de la consola (tecla O, D-080); el panel ofrece "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta" (D-081); faltan las actualizaciones solas y probarlo en el instalador] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).
+- [Claude; avance 2026-12-15: la clave del operador ya no depende de la consola (tecla O, D-080); el panel ofrece "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta" (D-081); faltan las actualizaciones solas (necesitan una versión publicada para probarse: bajar el instalador de la release del fork, revisar que venga de ahí y correrlo en silencio; va con el sí del dueño a publicar) y probarlo en el instalador] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).
 - [Claude] Opción B — app nativa Android (sin Capacitor): proyecto, pantalla, servidor o conexión, QR, calibración.
 - [Equipo] [Dueño] Probarlo en el equipo real.
 - [Claude] Segundo y tercer juego (ideas: carrera de relevos, trivia rápida, "pinta la pared" por equipos).

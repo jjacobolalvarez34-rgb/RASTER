@@ -4678,3 +4678,15 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - El commit del código (`aaa6f22`) salió sin esta entrada por un error al editar PENDIENTES; va en el commit siguiente.
 **Pendiente del usuario:** cuando prueben "Con un amigo", el anfitrión acepta la pantalla del amigo con A o Enter, o desde el panel.
 **Qué sigue:** la revisión final (9:13). Antes, si da el tiempo, lo siguiente de PENDIENTES.
+
+## 2026-12-15 — Noche, paso 38: revisión de lo que queda en PENDIENTES y batería e2e completa adelantada
+
+**Etapa:** técnicos (modo nocturno)
+**Qué se hizo:**
+- "Editor con dos pantallas" marcado como hecho: con dos pantallas la app abre el panel en la laptop, y Mapear (D-053) deja en la pared solo las guías; la barra y la lista quedan en la laptop.
+- "Actualizaciones solas" (Opción A, mini PC fijo): no se hizo. Para probarlas hace falta una versión publicada, y publicar lo decide el dueño. En PENDIENTES quedó cómo se haría: bajar el instalador de la versión publicada en el fork, comprobar que viene de ahí y correrlo en silencio.
+- Se lanzó la batería e2e completa (60 pruebas) para ver temprano si los arreglos de seguridad de la noche rompieron algo.
+**Qué se probó y cómo salió:** la batería está en curso; el resultado va en la próxima entrada.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** nada nuevo.
+**Qué sigue:** leer el resultado de la batería, arreglar lo que falle y la revisión final (9:13).
