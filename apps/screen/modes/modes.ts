@@ -32,6 +32,7 @@ import type {
   StoreProgress,
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
+import { LagTest } from './lag-test.ts';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { TOUCH_PAD, TouchPad, wantsTouchPad } from '../input/touch-pad.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
@@ -248,6 +249,9 @@ export class Modes {
   private barEscAt = 0;
   private toastTimer = 0;
   private readonly pause: PauseMenu;
+  /** Prueba de retraso (pausa o `?retraso`). */
+  private readonly lagTest: LagTest;
+  private lagFromPause = false;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
   private readonly montajePick: PauseMenu;
   /** "¿Cómo juegan?": el modo del juego en tarjetas grandes (TRAZO: juntos o todos contra todos). */
@@ -379,6 +383,19 @@ export class Modes {
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
 
     this.pause = new PauseMenu(document.body, (id) => this.pickPause(id));
+    this.lagTest = new LagTest(document.body, {
+      ping: (done) => {
+        const sock = this.opts.socket();
+        if (sock) sock.emit('net:ping', done);
+      },
+      onClose: () => {
+        // Si se abrió desde la pausa, vuelve la pausa (la partida sigue detenida).
+        if (!this.lagFromPause) return;
+        this.lagFromPause = false;
+        this.openPause();
+      },
+    });
+    if (new URLSearchParams(location.search).has('retraso')) this.lagTest.open();
     this.store = new StoreView(document.body, {
       list: (refresh) =>
         new Promise((resolve) => {
@@ -1025,6 +1042,7 @@ export class Modes {
     if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
     const lite = this.opts.lite;
     if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
+    items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' });
     items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
     this.pause.open(items, 0, this.controlsHelp());
   }
@@ -1099,6 +1117,12 @@ export class Modes {
         this.calibratingGuest = true;
       }
       this.opts.calibrate?.();
+    } else if (id === 'retraso') {
+      const guest = this.roomMode === 'invitado';
+      this.closePause(false); // la partida sigue en pausa mientras se mide
+      if (guest) this.guestPaused = true;
+      this.lagFromPause = true;
+      this.lagTest.open();
     } else if (id === 'catalogo') {
       this.closePause(false);
       this.backToCatalog();
@@ -1200,6 +1224,11 @@ export class Modes {
    * servidor, así que aquí no hacen nada (salvo A para jugar otra vez al terminar Estela).
    */
   phoneNav(player: string, action: Action, pressed: boolean): void {
+    if (this.lagTest.isOpen) {
+      // En la prueba de retraso cuenta cualquier celular, también en el Modo Fiesta.
+      if (pressed) this.lagTest.hit(`Celular de ${this.players.find((p) => p.id === player)?.name ?? 'alguien'}`);
+      return;
+    }
     if (!pressed || this.mode !== 'consola' || this.opts.blocked?.()) return;
     if (this.lineup.isOpen) {
       // El celular ya está adentro (entró con el QR): A empieza, B vuelve al catálogo.
@@ -1223,6 +1252,12 @@ export class Modes {
   }
 
   private onPad(pad: number, button: PadButton, pressed: boolean): void {
+    if (this.lagTest.isOpen) {
+      if (!pressed) return;
+      if (button === 'b' || button === 'select' || button === 'start') this.lagTest.close();
+      else this.lagTest.hit('Mando');
+      return;
+    }
     if (this.opts.padHook?.(button, pressed)) return;
     if (this.mode === 'inicio') {
       if (!pressed || this.opts.blocked?.()) return;
@@ -1319,6 +1354,12 @@ export class Modes {
     // Esc mientras algo carga (un juego invitado) es "detener" para el navegador, y eso corta
     // la conexión de la pantalla con el servidor. Esc es de RASTER, no del navegador.
     if (e.code === 'Escape') e.preventDefault();
+    if (this.lagTest.isOpen) {
+      if (!pressed || e.repeat) return;
+      if (e.code === 'Escape' || e.code === 'Backspace') this.lagTest.close();
+      else this.lagTest.hit('Teclado');
+      return;
+    }
     if (e.target instanceof HTMLInputElement || this.opts.blocked?.()) return;
     const [slot, action] = KEY_ACTIONS[e.code] ?? [0, undefined];
     if (this.mode === 'inicio') {

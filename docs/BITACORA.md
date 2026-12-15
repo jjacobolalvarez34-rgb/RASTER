@@ -4263,3 +4263,21 @@ Después, el plan de la noche: identidad e intro de los juegos.
 - en el modo consola, entrar con el QR y elegir un juego solo con el celular;
 - leer los tres diseños y decir si van.
 **Qué sigue:** la prueba de retraso en pantalla (la parte que falta de la guía del proyector).
+
+
+## 2026-12-14 — Noche, paso 14: Prueba de retraso en la pantalla
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** "Prueba de retraso" (`apps/screen/modes/lag-test.ts`), en la pausa y con `?retraso`:
+- un reloj en milisegundos y un cuadro azul que salta de lado con cada botón del celular, el mando o el teclado (se mueve, no destella);
+- dice de dónde vino el último toque;
+- muestra lo que RASTER mide por su lado: cuadros por segundo, el promedio y el peor cuadro, y la ida y vuelta con el servidor;
+- se sale con Esc, B o Select. Si se abrió desde la pausa, vuelve a la pausa.
+La guía del proyector explica cómo filmar y contar los cuadros.
+**Qué se probó y cómo salió:**
+- 2 unitarias nuevas y la e2e "prueba de retraso" en verde: celular, teclado, medidas y salir.
+- `pnpm lint` en verde.
+- Captura a 1366×768: se lee bien.
+**Problemas o cosas raras:** nada.
+**Pendiente del usuario:** con el proyector, abrir la prueba y filmar el celular y la pared juntos; probar con y sin el Modo Juego del proyector, y con la APK instalada en el proyector.
+**Qué sigue:** la landing con internet lento y la Comunidad en la portada; después, reordenar la Comunidad de la app.

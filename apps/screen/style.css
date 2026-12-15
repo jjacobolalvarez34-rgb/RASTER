@@ -4859,3 +4859,83 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   text-shadow: 0 0 22px rgb(0 255 133 / 0.45);
   border-bottom: 6px solid var(--raster-green);
 }
+
+/* Prueba de retraso (lag-test.ts): un reloj y un cuadro que salta de lado. Sin destellos (D-054). */
+.lagtest {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 2vh;
+  padding: 4vh 5vw;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font-family: var(--raster-font-mono);
+}
+.lagtest[hidden] {
+  display: none;
+}
+.lagtest-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lagtest-kicker {
+  margin: 0;
+  font: 700 clamp(14px, 1.4vw, 22px) var(--raster-font-mono);
+  letter-spacing: 0.2em;
+  color: var(--raster-red);
+}
+.lagtest-x {
+  font: 700 clamp(14px, 1.2vw, 20px) var(--raster-font-mono);
+  color: var(--raster-white);
+  background: none;
+  border: 2px solid var(--raster-line);
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.lagtest-help {
+  margin: 0;
+  max-width: 70ch;
+  font-size: clamp(14px, 1.3vw, 22px);
+  line-height: 1.5;
+  color: var(--raster-gray);
+}
+.lagtest-stage {
+  position: relative;
+  border: 2px solid var(--raster-line);
+}
+.lagtest-box {
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  left: 6%;
+  width: 36%;
+  background: var(--raster-blue);
+}
+.lagtest-box.is-right {
+  left: 58%;
+}
+.lagtest-clock {
+  margin: 0;
+  text-align: center;
+  font: 700 clamp(48px, 9vw, 160px) / 1 var(--raster-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+.lagtest-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2vw;
+  margin: 0;
+}
+.lagtest-stats dt {
+  font-size: clamp(12px, 1vw, 16px);
+  color: var(--raster-gray);
+  letter-spacing: 0.1em;
+}
+.lagtest-stats dd {
+  margin: 4px 0 0;
+  font: 700 clamp(16px, 1.6vw, 28px) var(--raster-font-mono);
+}

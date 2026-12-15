@@ -2776,6 +2776,38 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
   }
 });
 
+test('prueba de retraso: el cuadro salta con el celular y con el teclado, y mide lo de RASTER', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  try {
+    const screen = await ctx.newPage();
+    await screen.goto(`${SCREEN}/?modo=consola&retraso`);
+    const lag = screen.getByTestId('lagtest');
+    await expect(lag).toBeVisible();
+    await expect(screen.locator('#console-qr')).toHaveAttribute('data-url', /[?&]sala=[A-Z0-9]{4}&casa=1$/);
+    const code = (await screen.getByTestId('console-code').textContent())!.trim();
+    const phone = await (await newCtx(browser, PHONE)).newPage();
+    await phone.goto(`${CONTROLLER}/?sala=${code}&casa=1`);
+    await joinAs(phone, 'Cel');
+    const box = screen.getByTestId('lagtest-box');
+    await phone.keyboard.press('ArrowRight');
+    await expect(screen.getByTestId('lagtest-count')).toHaveText('1');
+    await expect(box).toHaveClass(/is-right/);
+    await expect(lag).toContainText('Celular de Cel');
+    await screen.keyboard.press('KeyZ');
+    await expect(screen.getByTestId('lagtest-count')).toHaveText('2');
+    await expect(box).not.toHaveClass(/is-right/);
+    // Lo que mide RASTER por su lado: cuadros por segundo y la ida y vuelta con el servidor.
+    await expect(lag).toContainText('cuadros/s');
+    await expect(lag).toContainText(/\d+ ms/);
+    await screen.keyboard.press('Escape');
+    await expect(lag).toBeHidden();
+    await expect(screen.getByTestId('console')).toBeVisible();
+  } finally {
+    await ctx.close();
+  }
+});
+
 // ─── Con un amigo por VPN (D-074): una segunda pantalla entra a la sala por otra red ───
 
 /** Proxy TCP que atrasa cada sentido `ms` (simula la VPN entre dos casas). Devuelve su puerto. */
