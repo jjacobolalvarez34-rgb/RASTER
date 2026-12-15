@@ -4652,4 +4652,9 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
   - la clave vieja ya no sirve y la nueva sí.
 **Problemas o cosas raras:** la prueba encontró que un panel cortado por el servidor no se reconectaba (socket.io no lo hace solo en ese caso). Arreglado.
 **Pendiente del usuario:** con el instalador 0.5.2 de prueba, en el panel, "Cambiar la clave", y ver que la ventana del panel en la laptop (con dos pantallas) entra con la nueva.
-**Qué sigue:** recompilar el instalador de prueba 0.5.2 con los arreglos de seguridad, luego la revisión final (9:13).
+**Instalador:** el de prueba 0.5.2 se recompiló a las 3:54 con los tres arreglos (D-080, D-083 y D-084). Pasada por la app empaquetada:
+- la pared entra como pantalla local;
+- la O abre la tarjeta y Esc la cierra;
+- el 80 redirige desde la IP del wifi y rechaza la IP de Radmin (`26.x`, rango público);
+- el 3001 sigue atendiendo a la VPN.
+**Qué sigue:** la revisión final (9:13).
