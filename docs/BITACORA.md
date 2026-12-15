@@ -4840,3 +4840,28 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** mientras el dueño usa el equipo, las teclas que manda la prueba no llegan (otra ventana al frente). Por eso esa prueba no se repite con el dueño presente.
 **Pendiente del usuario:** si vuelve a pasar, anotar qué RASTER abrió (instalado, portable o `win-unpacked`) y si la ventana de RASTER tenía el foco (un clic en ella antes de jugar).
 **Qué sigue:** la batería e2e completa (con RASTER cerrado y el puerto 3001 libre) y el resumen para el dueño.
+
+## 2026-12-15 — Mañana, paso 49: revisión final de la noche
+
+**Etapa:** técnicos (cierre de la noche con el dueño presente)
+**Qué se hizo:** la revisión final que pidió el dueño al llegar.
+**Qué se probó y cómo salió:**
+- `pnpm lint`: sin errores.
+- `pnpm test`: 597 de 597.
+- `pnpm test:e2e`: 62 de 62 en 16,7 min, con RASTER cerrado y el puerto 3001 libre.
+  - "latencia de RASTER": mediana 3 ms, p95 6 ms.
+  - "4 controles": mediana 4 ms, p95 34 ms.
+- Archivos de prueba 0.5.2 en `dist` (sin publicar):
+  - instalador de Windows (5:37);
+  - portable de Windows (7:09);
+  - Linux tar.gz (7:33);
+  - APK de celular y de TV (5:31).
+**Problemas o cosas raras:**
+- Durante la batería, el control de salud dio alerta: procesador al 100 % y poca memoria libre, por los navegadores de las pruebas. Se pasó sola al terminar.
+- El equipo lleva 72 horas prendido.
+**Pendiente del usuario:**
+- "Sync fork" en GitHub para la landing.
+- Probar el instalador, el portable y las APK de prueba (pasos en PENDIENTES, Producto mínimo), sobre todo Unirme entre dos RASTER y el aviso "Otra pantalla pide entrar".
+- Decidir si se aíslan los juegos invitados (PENDIENTES).
+- Reiniciar el computador.
+**Qué sigue:** lo que el dueño decida de PENDIENTES. El trabajo de la noche quedó cerrado.
