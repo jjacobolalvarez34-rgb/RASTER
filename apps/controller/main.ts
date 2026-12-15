@@ -20,6 +20,9 @@ import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 import { moveTrack, startTrack, swipeMin, type Track } from './gestures.ts';
 import { savedTank, TankPanel } from './tank-panel.ts';
+import { armOnFirstTouch, browserAwakeEnv, KeepAwake } from './keep-awake.ts';
+import awakeMp4 from './assets/awake.mp4';
+import awakeWebm from './assets/awake.webm';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const viewJoin = $<HTMLFormElement>('view-join');
@@ -39,12 +42,20 @@ void playIntro(); // al entrar, siempre (D-013)
 document.documentElement.classList.remove('booting'); // el intro ya tapa la página
 $<HTMLLinkElement>('favicon').href = iconUrl;
 
+// Que la pantalla no se apague mientras se juega: empieza con el primer toque.
+const awake = new KeepAwake(browserAwakeEnv({ mp4: awakeMp4, webm: awakeWebm }));
+armOnFirstTouch(awake);
+
 // ─── Ganchos para pruebas y medición de latencia (tests/e2e) ────────────────
 const debug = {
   playerId: '',
   pingMs: null as number | null,
   /** Cada intención enviada, con Date.now() justo antes de mandarla. */
   inputs: [] as { action: Action; pressed: boolean; at: number }[],
+  /** Cómo se mantiene prendida la pantalla: 'off', 'lock' o 'video'. */
+  get awake() {
+    return awake.how;
+  },
 };
 (window as unknown as { __raster: typeof debug }).__raster = debug;
 

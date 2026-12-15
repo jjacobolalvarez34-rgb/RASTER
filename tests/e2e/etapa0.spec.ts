@@ -38,6 +38,7 @@ interface ControllerDebug {
   playerId: string;
   pingMs: number | null;
   inputs: { action: Action; pressed: boolean; at: number }[];
+  awake: 'off' | 'lock' | 'video';
 }
 
 async function openScreen(browser: Browser): Promise<{ page: Page; code: string }> {
@@ -102,6 +103,24 @@ const controllerDebug = (page: Page) =>
 async function players(screen: Page) {
   return (await screenDebug(screen)).snapshot?.players ?? [];
 }
+
+test('el celular no se apaga: sin wakeLock (red local por HTTP) reproduce el video mudo en bucle', async ({ browser }) => {
+  const { code } = await openScreen(browser);
+  const ctx = await newCtx(browser, PHONE);
+  // En la red local no hay HTTPS, así que el navegador no ofrece wakeLock.
+  await ctx.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'wakeLock', { get: () => undefined, configurable: true });
+  });
+  const pad = await ctx.newPage();
+  await pad.goto(`${CONTROLLER}/?sala=${code}`);
+  expect(await controllerDebug(pad)).toMatchObject({ awake: 'off' });
+  await joinAs(pad, 'Despierto');
+  await expect.poll(async () => (await controllerDebug(pad)).awake).toBe('video');
+  const video = pad.getByTestId('keep-awake');
+  await expect(video).toHaveJSProperty('paused', false);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+  await expect(pad.getByRole('group', { name: 'Flechas' })).toBeVisible();
+});
 
 test('4 controles entran, se mueven a la vez, se reconectan y la latencia es baja', async ({ browser }) => {
   const { page: screen, code } = await openScreen(browser);

@@ -179,7 +179,7 @@ Después de "¿Quién juega?", la pantalla pregunta cómo juegan, con tarjetas g
    - pasados 90 s de ronda, el agua sube desde el piso (14 por segundo) y cada medio segundo le quita 8 al que toca, aunque tenga escudo; sale el cartel "¡SUBE EL AGUA!" con su sonido;
    - con una sola persona entran 2 bots (`BOT` y `thinkBot` en `logic.ts`): eligen al más cercano, calculan la fuerza con el tiro parabólico (`powerFor`) y le erran un 9 % a propósito; a veces se mueven después de tirar, salen del agua hacia lo alto y usan su poder. No van a la tabla de la noche;
    - sonidos propios (`orugaSounds`): cañón grave, rayo, explosión, tanque destruido, caja que cae, agua que sube, ronda y partida.
-7. Catálogo: ORUGA como tercer juego, después de Estela y TRAZO.
+7. Catálogo: ORUGA como tercer juego, después de Estela y TRAZO. **Hecho 2026-12-14** (entró antes, con el paso 3).
 
 ## Alternativas que se descartaron
 

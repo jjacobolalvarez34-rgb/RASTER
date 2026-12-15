@@ -4435,3 +4435,18 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** ver el panel en su celular, sobre todo si es angosto.
 **Qué sigue:** lo que falta de tamaños es el proyector Android, que solo se prueba con el aparato. Después, la revisión final de la mañana (9:13).
+
+
+## 2026-12-15 — Noche, paso 25: el celular no se apaga mientras se juega (D-079)
+
+**Etapa:** producto mínimo (que funcione bien con celulares reales)
+**Qué se hizo:**
+- El control del celular mantiene la pantalla prendida. Con HTTPS usa `wakeLock`; en la red local, que va por HTTP, reproduce en bucle un video negro de 16×16, mudo e invisible. Empieza con el primer toque y se vuelve a pedir al volver a la pestaña. Archivos: `apps/controller/keep-awake.ts` y `apps/controller/assets/awake.*`.
+- PENDIENTES y `ORUGA.md`: el paso 7 de ORUGA (catálogo) ya estaba hecho, y Comunidad en la app quedó como avance.
+**Qué se probó y cómo salió:**
+- 5 pruebas de lógica: bloqueo, caída al video, reintento si el video no arranca y vuelta a la pestaña.
+- Una e2e nueva, "el celular no se apaga": sin wakeLock, después de tocar Jugar el video se reproduce y avanza. Pasó en verde.
+- `pnpm test` (576) y `pnpm lint`, en verde.
+**Problemas o cosas raras:** la e2e "4 controles entran… y la latencia es baja" falla corriéndola sola, **también sin este cambio** (se probó con `git stash`: 3 de 3). Sostener la tecla tarda de 636 a 1036 ms cuando la prueba pide 400, y la latencia p95 da 142 ms. El equipo estaba quieto (procesador 2-4 %). A las 0:45 pasó en la corrida completa. Se vuelve a correr en la revisión de las 9:13.
+**Pendiente del usuario:** con un celular real, entrar a una sala, dejarlo quieto 2 o 3 minutos y ver que la pantalla no se apague (en Android y, si hay, en iPhone).
+**Qué sigue:** la revisión final (9:13), con la e2e completa.

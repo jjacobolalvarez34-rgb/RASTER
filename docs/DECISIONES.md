@@ -663,3 +663,17 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Alternativas descartadas:**
 - solo el `.exe` con Proton en el Steam Deck (sirve para probar, pero agrega una capa más y no da una versión para mini PC con Linux);
 - apagar el sandbox de Chromium para que arranque en cualquier Linux: baja la seguridad, y los juegos invitados son código web de otros.
+
+
+## D-079 — Que el celular no se apague: wakeLock con HTTPS, video mudo sin HTTPS
+
+**Fecha:** 2026-12-15
+**Contexto:** mientras se juega, la pantalla del celular se apaga sola (a los 30 s o al minuto, según el celular) porque nadie toca el vidrio durante un rato: esperando en la sala, mirando la pared. El bloqueo de pantalla del navegador (`navigator.wakeLock`) solo existe en páginas seguras (HTTPS), y en la red local RASTER va por HTTP.
+**Decisión:**
+- `apps/controller/keep-awake.ts`: si hay `wakeLock`, se usa ese. Si no hay o el navegador lo niega, se reproduce en bucle un video negro de 16×16, mudo, de 2 s (`apps/controller/assets/awake.webm` y `.mp4`, menos de 2 KB y dentro del código). Mientras un video se reproduce, el navegador no apaga la pantalla. Es la técnica de NoSleep.js, sin la dependencia.
+- El video es mudo para no quitarle el audio a la música del celular. Está en la página, con 1 px y casi transparente, porque uno escondido no cuenta.
+- Empieza con el primer toque (los navegadores solo dejan reproducir dentro de uno) y se vuelve a pedir al volver a la pestaña.
+**Alternativas descartadas:**
+- HTTPS en la red local: hace falta un certificado que el celular acepte sin avisos, y hoy no lo hay;
+- la dependencia NoSleep.js: son 30 líneas y dos videos chicos.
+**Riesgo:** algunos celulares podrían no respetar el video mudo. Se confirma con celulares reales (pendiente del dueño).
