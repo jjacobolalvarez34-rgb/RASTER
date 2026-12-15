@@ -4658,3 +4658,23 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - el 80 redirige desde la IP del wifi y rechaza la IP de Radmin (`26.x`, rango público);
 - el 3001 sigue atendiendo a la VPN.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 37: la pantalla de otra red entra a la sala solo si el anfitrión la acepta (D-085)
+
+**Etapa:** técnicos (lo que quedó del hallazgo alto previo, paso 33)
+**Qué se hizo:**
+- Una pantalla que no es la de este equipo y pide entrar a una sala abierta por la pantalla local queda esperando. No recibe nada de la sala y lo que manda (empezar, pausar) no hace nada.
+- La pantalla del anfitrión muestra "Otra pantalla pide entrar" con la IP: A o Enter la deja entrar, B o Esc no (`apps/screen/modes/knock.ts`). El panel del operador lo muestra arriba de todo, con "Dejarla" y "No".
+- Aceptada, la remota recibe una ficha y vuelve a entrar sola si se corta o se recarga. Rechazada, ve un aviso.
+- Una remota declarada nunca cuenta como local (D-083), aunque llegue por un túnel desde el mismo equipo.
+- Lógica en `server/net/pairs.ts`, con pruebas.
+- D-085 en DECISIONES; `docs/ONLINE.md` explica el paso nuevo al amigo.
+- Aislar los juegos invitados quedó como **decisión del dueño** en PENDIENTES. Lleva un cambio de origen, y PULSO perdería lo guardado en el navegador de ese equipo (canciones, niveles) si no se migra.
+**Qué se probó y cómo salió:**
+- `pnpm test` (594, 3 nuevas) y `pnpm lint` en verde.
+- e2e en verde: la seguridad ampliada (pedido pendiente, aviso al dueño de la sala y un "empezar" de la intrusa que no hace nada), la tecla O y las dos de "Con un amigo por VPN". En la de VPN el anfitrión ahora acepta con Enter, y al recargar la remota entra sola.
+**Problemas o cosas raras:**
+- "4 controles" falló tres veces seguidas por tiempos: 6 px de más y luego un p95 de latencia de 114 y 130 ms contra un límite de 100. También falló sin los cambios de esta tarea (con `git stash`), así que es el equipo. La cuarta vez pasó con los cambios (p95 de 85 ms).
+- El commit del código (`aaa6f22`) salió sin esta entrada por un error al editar PENDIENTES; va en el commit siguiente.
+**Pendiente del usuario:** cuando prueben "Con un amigo", el anfitrión acepta la pantalla del amigo con A o Enter, o desde el panel.
+**Qué sigue:** la revisión final (9:13). Antes, si da el tiempo, lo siguiente de PENDIENTES.
