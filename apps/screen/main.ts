@@ -723,6 +723,8 @@ function connect(): void {
 
   // Juego invitado: cada botón del celular se vuelve la tecla que el juego espera.
   socket.on('guest:input', ({ action, pressed }) => sendGuestKey(action, pressed));
+  // Modo consola: el celular también mueve los menús de la pantalla.
+  socket.on('player:nav', ({ player, action, pressed }) => modes.phoneNav(player, action, pressed));
 
   socket.on('trazo:frame', (frame) => {
     setMode('trazo');

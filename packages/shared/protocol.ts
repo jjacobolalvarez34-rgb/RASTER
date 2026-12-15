@@ -250,6 +250,11 @@ export interface ServerToClientEvents {
   'match:result': (record: MatchRecord) => void;
   /** Juego invitado: un celular apretó o soltó un botón (la pantalla lo vuelve tecla). */
   'guest:input': (msg: { slot: number; action: Action; pressed: boolean }) => void;
+  /**
+   * Un celular apretó o soltó un botón (fuera de los juegos invitados). La pantalla lo usa solo en
+   * el modo consola y con un menú abierto (catálogo, "¿Quién juega?", pausa…); en partida lo ignora.
+   */
+  'player:nav': (msg: { player: string; action: Action; pressed: boolean }) => void;
   /** Estado de todas las salas, al panel del operador (unas 4 veces por segundo). */
   'operator:state': (state: OperatorState) => void;
 }

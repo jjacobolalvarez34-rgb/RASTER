@@ -78,7 +78,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - **Qué es:** plataformas de precisión en pixel art: doble salto, dash y agarrarse a la pared.
 - **Dos modos:**
   - **Mundo abierto:** nueve escenas conectadas con biomas y mecánicas (hongos, enredaderas, corrientes, lava, fuego) y tres sellos para abrir la cumbre;
-  - **Subida:** el nivel sale de tu pared, y lo trazado en la pared y las cajas se vuelven bloques.
+  - **Subida:** el nivel sale de tu pared, y lo trazado en la pared y las cajas se vuelven bloques. La marea sube en cada sala: hay que trepar rápido, con 3 vidas.
 - **Lo que engancha:** la lluvia, las cuerdas y el agua con física. Con la tecla V el mundo plano gana profundidad, con la misma perspectiva de la caja real.
 - **Para la cámara:** apretar V en la mitad de una escena (de 2D a 2.5D), y un plano del personaje trepando una enredadera bajo la lluvia.
 - **Estado:** jugable. Faltan sonidos y que "se sienta vivo" (en el plan).
@@ -97,6 +97,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - Se maneja **entero con mando** (Xbox o genérico) o teclado. Hay teclado en pantalla para escribir con el mando.
 - "¿Quién juega?": cada uno aprieta A en su mando o una tecla y queda con su color. Sin jugadores fantasma.
 - El QR del catálogo lleva directo a jugar, sin elegir mesa.
+- **El celular también maneja los menús:** con la cruz y A se elige el juego y se empieza, sin tocar el mando.
 - **Para la cámara:** dos personas con mando en el sofá y la pared como pantalla gigante.
 
 ### Modo Fiesta (bares y eventos)
@@ -172,7 +173,6 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 
 - Cada juego propio con su identidad: nombre, pantalla de inicio e intro.
 - Personalización de tanques en ORUGA, y elegir el modo en TRAZO y ORUGA.
-- RISCO más vivo: sonidos y un modo donde la cámara sube sola.
 - Perfil del jugador con amigos y logros.
 - Tráiler oficial.
 

@@ -4237,3 +4237,29 @@ Después, el plan de la noche: identidad e intro de los juegos.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** jugar la Subida y decir si 26 s por sala es justo, o si hay que darle más o menos tiempo.
 **Qué sigue:** el celular moviéndose por los menús de la pantalla en modo consola.
+
+
+## 2026-12-14 — Noche, paso 13: el celular mueve los menús en el modo consola (D-077), y diseños
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **Celular en los menús (D-077):**
+  - el servidor le reenvía a la pantalla cada botón de un celular (`player:nav`);
+  - la pantalla lo usa solo en el modo consola y con un menú abierto: catálogo, "¿Quién juega?" (A empieza, B vuelve), "¿Cómo juegan?", montaje, tienda y pausa;
+  - el control que entró con el QR de casa muestra, fuera de partida o en pausa, la cruz completa, A "Elegir" y B "Volver".
+- **Documentos:**
+  - `docs/producto/GUIA-PROYECTOR.md`: de dónde viene el retraso, instalar la APK en el proyector, ajustes del proyector y cómo medir;
+  - diseño de PULSO multijugador (`docs/juegos/PULSO-MULTIJUGADOR.md`: Carriles, Duelo de trampas, Relevo y Dúo);
+  - posts de Comunidad (`docs/diseno/COMUNIDAD-POSTS.md`);
+  - amigos, logros y cuentas asociadas en `docs/PERFIL.md`;
+  - RASTER-HOY.
+- Pedido nuevo anotado en PENDIENTES: la Comunidad está desorganizada (botones para subir).
+**Qué se probó y cómo salió:**
+- e2e nueva "modo consola: el celular mueve el catálogo…" en verde.
+- `pnpm test` 569 en verde y `pnpm lint` en verde.
+- e2e completa: 54 de 55. Falla "4 controles…" por latencia: p95 131 ms con mediana 4 ms. Repetida: 96 ms. Sin el reenvío nuevo: 130 ms. O sea, es la carga del equipo, no este cambio.
+**Problemas o cosas raras:** la latencia p95 de la e2e volvió a subir (antes 4 ms). Hay que mirarla con el equipo descansado.
+**Pendiente del usuario:**
+- en el modo consola, entrar con el QR y elegir un juego solo con el celular;
+- leer los tres diseños y decir si van.
+**Qué sigue:** la prueba de retraso en pantalla (la parte que falta de la guía del proyector).

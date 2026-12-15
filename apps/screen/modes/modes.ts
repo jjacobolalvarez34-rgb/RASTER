@@ -1194,6 +1194,34 @@ export class Modes {
 
   // ─── Entradas ───
 
+  /**
+   * Un celular en el modo consola: mueve el menú que esté abierto (catálogo, "¿Quién juega?", tienda,
+   * "¿Cómo juegan?", montaje, pausa) con la cruz, A y B. En partida sus botones ya van al juego por el
+   * servidor, así que aquí no hacen nada (salvo A para jugar otra vez al terminar Estela).
+   */
+  phoneNav(player: string, action: Action, pressed: boolean): void {
+    if (!pressed || this.mode !== 'consola' || this.opts.blocked?.()) return;
+    if (this.lineup.isOpen) {
+      // El celular ya está adentro (entró con el QR): A empieza, B vuelve al catálogo.
+      this.lineup.press(`phone:${player}`);
+      if (action === 'a') this.lineupStart();
+      else if (action === 'b') this.closeLineup();
+      return;
+    }
+    if (this.store.isOpen || this.modePick.isOpen || this.montajePick.isOpen || this.pause.isOpen) {
+      this.onPad(-1, action, true);
+      return;
+    }
+    if (this.roomMode === 'lobby') {
+      if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
+      else if (action === 'right' || action === 'down') this.selectGame(this.gameSel + 1);
+      else if (action === 'a') this.launch(this.gameSel);
+      else if (action === 'b') this.go('inicio');
+      return;
+    }
+    if (action === 'a' && this.estelaOver && this.roomMode !== 'invitado') this.replay();
+  }
+
   private onPad(pad: number, button: PadButton, pressed: boolean): void {
     if (this.opts.padHook?.(button, pressed)) return;
     if (this.mode === 'inicio') {

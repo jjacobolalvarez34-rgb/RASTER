@@ -521,6 +521,8 @@ io.on('connection', (socket: RasterSocket) => {
     if (!msg || !ACTIONS.includes(msg.action as Action) || typeof msg.pressed !== 'boolean') return;
     const room = registry.get(roomCode);
     if (!room) return;
+    // Los menús de la pantalla en el modo consola también se mueven con el celular (la pantalla decide si aplica).
+    if (room.players.get(playerId)?.connected) io.to(screenChannel(room.code)).emit('player:nav', { player: playerId, action: msg.action as Action, pressed: msg.pressed });
     if (room.mode === 'invitado' && room.guest) {
       // Juego invitado: la pantalla convierte el botón en una tecla dentro del juego.
       const slot = room.guest.players.indexOf(playerId);

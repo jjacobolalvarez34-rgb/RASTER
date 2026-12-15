@@ -2741,6 +2741,41 @@ test('el QR del catálogo entra sin mesas, y Modo Fiesta desde el inicio muestra
   }
 });
 
+test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empieza la partida', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  try {
+    const screen = await ctx.newPage();
+    await screen.goto(`${SCREEN}/?modo=consola`);
+    await expect(screen.getByTestId('console')).toBeVisible();
+    await expect(screen.locator('#console-qr')).toHaveAttribute('data-url', /[?&]sala=[A-Z0-9]{4}&casa=1$/);
+    const code = (await screen.getByTestId('console-code').textContent())!.trim();
+    const games = screen.getByTestId('console-games');
+    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    const phone = await (await newCtx(browser, PHONE)).newPage();
+    await phone.goto(`${CONTROLLER}/?sala=${code}&casa=1`);
+    await joinAs(phone, 'Cel');
+    // En casa el control trae A ("Elegir") para los menús de la pantalla.
+    await expect(phone.getByRole('button', { name: 'Elegir' })).toBeVisible();
+    // Derecha en el celular mueve la selección; izquierda la devuelve a Estela.
+    await phone.keyboard.press('ArrowRight');
+    await expect(games.locator('li.is-sel')).not.toContainText('Estela');
+    await phone.keyboard.press('ArrowLeft');
+    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    // A: "¿Quién juega?" con el celular adentro; A otra vez: a jugar.
+    await phone.keyboard.press('Space');
+    const lineup = screen.getByTestId('lineup');
+    await expect(lineup).toBeVisible();
+    await expect(lineup).toContainText('Cel');
+    await phone.keyboard.press('Space');
+    await expect(lineup).toBeHidden();
+    await expect(screen.locator('#layout')).toHaveClass(/is-game/);
+    await phone.context().close();
+  } finally {
+    await ctx.close();
+  }
+});
+
 // ─── Con un amigo por VPN (D-074): una segunda pantalla entra a la sala por otra red ───
 
 /** Proxy TCP que atrasa cada sentido `ms` (simula la VPN entre dos casas). Devuelve su puerto. */

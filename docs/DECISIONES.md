@@ -638,3 +638,15 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - Todo vuelve a armarse en cada oleada o ronda, para que el nivel no quede sin repisas.
 - La lógica vive en el servidor (`breakLedges` y `rebuildLedges`). La pantalla solo redibuja la superficie que cambió.
 **Alternativas descartadas:** romper también las torres (cambia mucho el nivel y es más difícil de leer de lejos; queda para después); destrucción permanente (se quedaría sin dónde pararse).
+
+
+## D-077 — Modo consola: el celular también mueve los menús de la pantalla
+
+**Fecha:** 2026-12-14
+**Contexto:** en el modo consola, los menús de la pantalla ("¿Quién juega?", "¿Cómo juegan?", montaje, tienda, pausa y el catálogo) solo se movían con mando, teclado o mouse. Quien juega con el celular dependía de otro aparato para elegir.
+**Decisión:**
+- El servidor le reenvía a la pantalla cada botón de un celular conectado (`player:nav`), además de llevarlo al juego como siempre. La pantalla lo usa **solo en el modo consola y con un menú abierto**. En partida lo ignora, y en el Modo Fiesta también (ahí manda el panel del operador).
+- Cualquier celular de la sala puede mover el menú, igual que cualquier mando.
+- El control que entró con el QR de casa (`casa=1`) muestra, fuera de partida o en pausa, la cruz completa, A ("Elegir") y B ("Volver").
+- Dentro de "¿Quién juega?" el celular ya está adentro: A empieza y B vuelve al catálogo.
+**Alternativas descartadas:** que solo el jugador 1 maneje el menú (con varios celulares, cualquiera puede querer elegir, como con los mandos); que el servidor decida si la pantalla está en un menú (no lo sabe: los menús son de la pantalla).

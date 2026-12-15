@@ -252,7 +252,13 @@ const STATE_TEXT: Record<PlayerStatus['state'], string> = {
   out: 'Fuera — espera la próxima ronda',
 };
 
-socket.on('player:status', (status) => {
+socket.on('player:status', (raw) => {
+  // En casa (modo consola), fuera de partida o en pausa, el celular también mueve los menús de la
+  // pantalla: cruz completa, A para elegir y B para volver.
+  const menu = atHome && (raw.state === 'lobby' || raw.paused);
+  const status: PlayerStatus = menu
+    ? { ...raw, buttons: [...new Set<Action>([...raw.buttons, 'up', 'down', 'left', 'right', 'a', 'b'])], labels: { ...raw.labels, a: 'Elegir', b: 'Volver' } }
+    : raw;
   buttons = status.buttons;
   // Solo los botones que pide el juego, con su nombre si lo trae (juegos invitados).
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
@@ -280,7 +286,9 @@ socket.on('player:status', (status) => {
   viewPad.classList.toggle('is-idle', (status.state === 'waiting' || status.state === 'out') && !ghost);
   viewPad.classList.toggle('has-note', !!status.note);
   // Prioridad: pausa > nota del torneo > estado.
-  $('pad-state').textContent = status.paused ? 'En pausa' : (status.note ?? STATE_TEXT[status.state]);
+  $('pad-state').textContent = status.paused
+    ? menu ? 'En pausa: elige con las flechas y A' : 'En pausa'
+    : (status.note ?? (menu ? 'Elige en la pantalla con las flechas y A' : STATE_TEXT[status.state]));
   $('tank-open').hidden = status.state !== 'lobby';
   if (status.state !== 'lobby') tankPanel.close();
   if (status.state !== 'alive' && status.state !== 'lobby' && !ghost) releaseAll();

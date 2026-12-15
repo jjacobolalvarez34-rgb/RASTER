@@ -57,3 +57,36 @@ La pared **siempre** respeta la marca (D-054 y `docs/marca/tokens.css`): un acen
 5. Guardarla en la cuenta (necesita migración y el sí del dueño para aplicarla).
 
 **Prueba de cierre:** cuatro personas arman su tarjeta en el celular en menos de un minuto cada una, se unen y se reconocen en la pared de lejos. Ninguna tarjeta rompe la regla de calma ni sube la latencia.
+
+
+## Amigos, juegos en común, logros y cuentas asociadas (pedido del dueño, 2026-12-14)
+
+Todo esto necesita cuenta (D-027): sin cuenta, la tarjeta sigue en el celular y nada más. Se arma después de los pasos 1 a 5 de arriba.
+
+### Amigos
+- **Cómo se agregan:** en la pared, después de una partida, cada tarjeta de resultados tiene "Agregar" en el celular de los otros jugadores (quien jugó contigo en la misma sala). También se puede buscar por **código de amigo** (6 letras, como `K7Q2MX`) desde "Mi tarjeta". No hay búsqueda por nombre: así nadie encuentra a un desconocido.
+- **Pedido y aceptación:** el otro ve "Ana quiere ser tu amiga" en su celular o en Inicio > Cuenta, y acepta o no. Bloquear quita la amistad y los pedidos.
+- **Qué ve un amigo:** tu tarjeta, tus logros, tus juegos en común y si estás jugando ahora (solo "En RASTER", sin el lugar ni la sala).
+- **Base:** tabla `friendships` (`a`, `b`, `status`: pedido, amigos o bloqueado; `a < b` para que no haya pares repetidos). RLS: cada quien ve solo las filas donde aparece. Hasta 200 amigos.
+
+### Juegos en común
+- Cada partida terminada ya se guarda para las cuentas Pro (`match:result`, D-061). Se suma una lista por jugador de **qué juegos jugó y cuántas veces** (`profile_games`: cuenta, juego, partidas, victorias, última vez), que escribe una función de la base al guardar la partida.
+- En la tarjeta de un amigo: "Jugaron juntos 12 partidas de TRAZO" (si fue en la misma sala) y "Los dos juegan RISCO".
+
+### Logros
+- Son las **insignias** de la tarjeta (arriba): se ganan jugando y los da el servidor al terminar la partida, nunca el celular.
+- Primera lista (pocos y claros, uno o dos por juego): Estela, "Último en pie" (ganar una ronda con 4 o más); TRAZO, "Oleada 10" (cooperativo); ORUGA, "Juntos contra la máquina" (ganar en equipo); RISCO, "Cumbre" (terminar la Subida) y "Sin mojarse" (una sala sin perder vida); PULSO, "Partida limpia"; RASTER, "Pionero" (cuenta creada antes de la versión 1.0).
+- Tabla `profile_badges` (ya está en el plan de arriba) con la fecha. En la tarjeta se muestran hasta 3; en el perfil, todos, y los que faltan aparecen apagados con "Cómo se consigue".
+
+### Cuentas asociadas
+- **Discord, Steam, Instagram, YouTube, TikTok, Twitch.** Se muestran como íconos en la tarjeta grande y en el perfil, con vínculo.
+- **Primera versión, sin conexión real:** el jugador escribe su usuario y se muestra tal cual, marcado como "sin verificar". No hace falta que RASTER hable con esos servicios (regla: todo funciona sin internet; esto solo se ve con cuenta).
+- **Después, verificadas:** Discord y Twitch con OAuth por Supabase (los dos están entre sus proveedores); Steam con OpenID. Verificada, sale con una marca. Instagram y TikTok quedan sin verificar (sus API no lo permiten fácil).
+- **Privacidad:** cada cuenta asociada tiene "Mostrar a: todos, amigos o nadie". La pared nunca muestra usuarios de otras redes en un bar: solo en la tarjeta del celular y en el perfil web.
+- Base: columnas `links jsonb` en `profiles` (servicio, usuario, verificada, a quién se muestra), validadas con una función (servicios de la lista, usuarios de hasta 40 caracteres sin espacios).
+
+### Orden
+1. Logros e insignias (lo más visible en la pared).
+2. Juegos en común (sale solo de las partidas guardadas).
+3. Amigos con código y pedido.
+4. Cuentas asociadas sin verificar, y después verificadas.
