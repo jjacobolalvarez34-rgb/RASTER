@@ -1057,6 +1057,123 @@ test('Objeto 3D (Etapa 7): D abre el asistente, marca las esquinas de una caja y
   await expect(overlay).toBeHidden();
 });
 
+/** Un .glb de prueba con la malla que se dé (en metros), sin escala. */
+function meshGlb(vertices: [number, number, number][], indices: number[]): Buffer {
+  const vb = vertices.length * 12;
+  const bin = Buffer.alloc(vb + indices.length * 2 + ((indices.length * 2) % 4));
+  vertices.forEach((v, i) => v.forEach((c, k) => bin.writeFloatLE(c, i * 12 + k * 4)));
+  indices.forEach((c, k) => bin.writeUInt16LE(c, vb + k * 2));
+  let json = JSON.stringify({
+    asset: { version: '2.0' },
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: [{ buffer: 0, byteLength: vb }, { buffer: 0, byteOffset: vb, byteLength: indices.length * 2 }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: vertices.length, type: 'VEC3' },
+      { bufferView: 1, componentType: 5123, count: indices.length, type: 'SCALAR' },
+    ],
+  });
+  while (json.length % 4) json += ' ';
+  const head = Buffer.alloc(20);
+  head.writeUInt32LE(0x46546c67, 0);
+  head.writeUInt32LE(2, 4);
+  head.writeUInt32LE(20 + json.length + 8 + bin.length, 8);
+  head.writeUInt32LE(json.length, 12);
+  head.writeUInt32LE(0x4e4f534a, 16);
+  const binHead = Buffer.alloc(8);
+  binHead.writeUInt32LE(bin.length, 0);
+  binHead.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([head, Buffer.from(json), binHead, bin]);
+}
+
+/** Una casita de 1 m de ancho, paredes de 0,6 m, techo a dos aguas hasta 1 m y 0,4 m de fondo. */
+function houseGlb(): Buffer {
+  const vertices: [number, number, number][] = [];
+  const indices: number[] = [];
+  const poly = (pts: [number, number, number][]) => {
+    const base = vertices.length;
+    vertices.push(...pts);
+    for (let i = 1; i + 1 < pts.length; i++) indices.push(base, base + i, base + i + 1);
+  };
+  const D = -0.4;
+  poly([[0, 0, 0], [1, 0, 0], [1, 0.6, 0], [0.5, 1, 0], [0, 0.6, 0]]);
+  poly([[0, 0, D], [0, 0.6, D], [0.5, 1, D], [1, 0.6, D], [1, 0, D]]);
+  poly([[1, 0, 0], [1, 0, D], [1, 0.6, D], [1, 0.6, 0]]);
+  poly([[0, 0, D], [0, 0, 0], [0, 0.6, 0], [0, 0.6, D]]);
+  poly([[1, 0.6, 0], [1, 0.6, D], [0.5, 1, D], [0.5, 1, 0]]);
+  poly([[0, 0.6, D], [0, 0.6, 0], [0.5, 1, 0], [0.5, 1, D]]);
+  poly([[0, 0, D], [1, 0, D], [1, 0, 0], [0, 0, 0]]);
+  return meshGlb(vertices, indices);
+}
+
+test('Objeto 3D con forma propia (D-087): una casita de Blender se mapea con sus caras reales', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
+  const screen = await ctx.newPage();
+  await screen.goto(`${SCREEN}/?modo=fiesta`);
+  await expect(screen.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
+  const overlay = screen.locator('.calib-overlay');
+  await screen.waitForTimeout(500);
+  if (await overlay.isVisible()) await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  const montaje = screen.getByTestId('calib-montaje');
+  const first = await montaje.inputValue();
+  await screen.getByRole('button', { name: 'Nuevo', exact: true }).click();
+  await expect.poll(() => montaje.inputValue()).not.toBe(first);
+
+  await screen.keyboard.press('KeyD');
+  const o3d = screen.getByTestId('o3d');
+  await expect(o3d).toBeVisible();
+  await o3d.getByTestId('o3d-model').setInputFiles({ name: 'Casita.glb', mimeType: 'model/gltf-binary', buffer: houseGlb() });
+  const status = o3d.locator('.o3d-status');
+  await expect(status).toContainText('con su forma');
+  await expect(o3d.locator('input[name="h"]')).toHaveValue('100');
+  // Las marcas van a las puntas de la casita (los aleros, no el aire de su caja) y ya calzan.
+  await expect(o3d.locator('.o3d-mark')).toHaveCount(8);
+  await expect(o3d.getByTestId('o3d-boxmode')).toHaveText('Usar su caja');
+  await expect(status).toContainText('Cara 1', { timeout: 6000 });
+  await expect(o3d.locator('.o3d-help')).toContainText('Forma real');
+  // Con su caja vuelve lo de siempre (Frente, Derecha, Arriba), y se puede volver a la forma.
+  await o3d.getByTestId('o3d-boxmode').click();
+  await expect(status).toContainText('Frente');
+  await o3d.getByTestId('o3d-boxmode').click();
+  await expect(status).toContainText('Cara 1');
+  const faces = Number((await status.textContent())!.match(/(\d) caras?/)![1]);
+  expect(faces).toBeGreaterThanOrEqual(3);
+
+  await o3d.getByTestId('o3d-create').click();
+  await expect(o3d).toBeHidden();
+  const list = screen.locator('.ce-list li');
+  await expect(list.filter({ hasText: 'Casita · Cara 1' })).toHaveCount(1);
+  await expect(list.filter({ hasText: 'Casita · Cara' })).toHaveCount(faces);
+
+  // Guardar y prender las visuales: el frente de la casita se recorta con su forma (pentágono) y la
+  // sombra en la pared sale de su envolvente.
+  await screen.keyboard.press('Enter');
+  await expect(overlay).toBeHidden();
+  await screen.keyboard.press('KeyI');
+  await expect(screen.getByTestId('visual')).toBeVisible();
+  await expect.poll(() => screen.locator('canvas.face-light').evaluateAll((els) => els.filter((e) => /polygon\(/.test((e as HTMLElement).style.clipPath)).length)).toBeGreaterThanOrEqual(1);
+  const shadow = screen.getByTestId('face-shadow');
+  await expect.poll(async () => Number(await shadow.getAttribute('data-cells')), { timeout: 15_000 }).toBeGreaterThan(20);
+  await screen.keyboard.press('KeyI');
+  await expect(screen.getByTestId('visual')).toBeHidden();
+
+  // Dejar todo como estaba.
+  await screen.keyboard.press('KeyC');
+  await expect(overlay).toBeVisible();
+  await screen.locator('.ce-layers [data-act="m-del"]').click();
+  await screen.getByRole('button', { name: '¿Seguro?' }).click();
+  await expect.poll(() => montaje.inputValue()).toBe(first);
+  await screen.keyboard.press('Escape');
+  await screen.keyboard.press('Escape');
+  await expect(overlay).toBeHidden();
+});
+
 test('malla curva (Etapa 3c): K la crea, arrastrar un punto curva todo, se guarda y se quita', async ({ browser }) => {
   test.setTimeout(120_000);
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });

@@ -4865,3 +4865,29 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Decidir si se aíslan los juegos invitados (PENDIENTES).
 - Reiniciar el computador.
 **Qué sigue:** lo que el dueño decida de PENDIENTES. El trabajo de la noche quedó cerrado.
+
+## 2026-12-15 — Mañana, paso 50: el Objeto 3D con la forma real del modelo (D-087)
+
+**Etapa:** 7, mapping 3D
+**Qué se hizo:**
+- El dueño pidió hacer todo lo que Claude puede hacer solo. Se anotaron sus pedidos en PENDIENTES:
+  - nombres nuevos: TRAZO pasa a STICKBRAWL, Estela a SLATER.IO, ORUGA a TANKS TANKS;
+  - el WhatsApp del contacto;
+  - Comunidad en la web, como osu!;
+  - publicaciones y Perfil.
+- Sonora: el commit del mando (`9836f1d`) se subió a su GitHub, como pidió el dueño.
+- Mapping 3D: antes el modelo .glb solo servía para medir y alinear; ahora, si no es una caja, se usa su forma (D-087):
+  - las marcas van a las puntas reales del modelo (en una casita, los aleros y la base);
+  - se crean sus caras planas con su contorno, hasta 6, primero las que más se ven;
+  - el objeto guarda su envolvente (la sombra sale con su forma) y hacia dónde mira cada cara (la luz que gira).
+  - "Usar su caja" vuelve a lo de antes.
+- Código nuevo: `packages/shared/model3d.ts`.
+- El servidor valida la envolvente y las normales.
+**Qué se probó y cómo salió:**
+- 7 pruebas nuevas de la cuenta, con una casita de techo a dos aguas: 7 caras encontradas, proyector recuperado con menos de 0,5 cm de error, el frente como pentágono y la sombra más chica que la de su caja.
+- Validación en el servidor y normales de la luz.
+- e2e nueva "Objeto 3D con forma propia": carga un .glb de casita, crea sus caras, el frente se recorta con su forma y sale la sombra. Pasa, y también la e2e de antes del Objeto 3D.
+- Lint en verde.
+**Problemas o cosas raras:** en la primera prueba se esperaban 4 caras y salieron 3: desde la derecha, el lado izquierdo del techo queda de espaldas. Estaba bien la cuenta; se corrigió la prueba.
+**Pendiente del usuario:** la prueba de cierre de la Etapa 7: una maqueta de 5 caras o más con su .glb (Blender: Archivo > Exportar > glTF 2.0, "glTF binario"), el proyector y el asistente (tecla D en Calibrar).
+**Qué sigue:** nombres nuevos, WhatsApp, Comunidad en la web, publicaciones, Perfil, decorados de RISCO, tráiler, ideas para bares, "RASTER hoy" y compilar.

@@ -18,6 +18,7 @@ import {
   MAX_CUTS,
   MAX_OUTLINE_POINTS,
   isValidScale,
+  MAX_HULL_POINTS,
   MAX_SOLIDS,
   OBJECT_CLASSES,
   OBJECT_ROLES,
@@ -129,6 +130,12 @@ export function isValidSolids(value: unknown): value is CalibrationSolid[] {
     names.add(name);
     const cm = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 2000;
     if (!cm(w) || !cm(h) || !cm(d)) return false;
+    // Forma propia (D-087): envolvente de hasta 64 puntos dentro de la caja, y hasta 6 normales.
+    const { hull, normales } = o as Record<string, unknown>;
+    const nums = (v: unknown, max: number, lo: number, hi: number) =>
+      Array.isArray(v) && v.length >= 3 && v.length <= max && v.length % 3 === 0 && v.every((k) => typeof k === 'number' && Number.isFinite(k) && k >= lo && k <= hi);
+    if (hull !== undefined && !nums(hull, 3 * MAX_HULL_POINTS, -2001, 2001)) return false;
+    if (normales !== undefined && !nums(normales, 18, -1.001, 1.001)) return false;
     return Array.isArray(P) && P.length === 12 && P.every((k) => typeof k === 'number' && Number.isFinite(k)) && P.some((k) => k !== 0);
   });
 }
@@ -179,7 +186,15 @@ const copyObject = (o: CalibrationObject): CalibrationObject => ({
   points: roundPts(o.points),
   ...(o.clase ? { clase: o.clase } : {}),
 });
-const copySolid = (o: CalibrationSolid): CalibrationSolid => ({ name: o.name.trim(), w: o.w, h: o.h, d: o.d, P: [...o.P] });
+const copySolid = (o: CalibrationSolid): CalibrationSolid => ({
+  name: o.name.trim(),
+  w: o.w,
+  h: o.h,
+  d: o.d,
+  P: [...o.P],
+  ...(o.hull ? { hull: o.hull.map((k) => Math.round(k * 10) / 10) } : {}),
+  ...(o.normales ? { normales: o.normales.map((k) => Math.round(k * 1000) / 1000) } : {}),
+});
 const copyScale = (e: SpaceScale): SpaceScale => ({ anchoCm: e.anchoCm, altoCm: e.altoCm, fuente: e.fuente });
 const copyFace = (f: CalibrationFace): CalibrationFace => ({
   name: f.name.trim(),

@@ -5,21 +5,33 @@
 // La cuenta está en @raster/shared (solveBox); aquí solo la pantalla.
 // Etapa 8: si el objeto está hecho en Blender (u otro programa 3D), se carga su modelo glTF: toma
 // las medidas de su caja y dibuja la forma real encima de la pared para alinear las marcas a ojo.
+// D-087: si el modelo no es una caja (una casita, un mueble en L), las marcas van a sus puntas reales
+// y se crean sus caras planas con su contorno; el objeto guarda su envolvente (sombra) y hacia dónde
+// mira cada cara (luz). Con "Usar su caja" se vuelve a lo de antes.
 
 import {
   BOX_CORNERS,
   BOX_EDGES,
   BOX_NAME_MAX,
+  coplanar,
   defaultBoxMarks,
+  defaultView,
   featureEdges,
+  hullPoints,
+  isBoxLike,
   MIN_POINTS,
+  modelLandmarks,
   modelToBox,
   parseGltf,
+  planarFacets,
+  project,
   projectEdges,
+  scaleUnit,
   solveBox,
+  solveModel,
   type BoxFace,
-  type BoxSolve,
   type CalibrationSolid,
+  type Projection,
   type Vec2,
   type Vec3,
 } from '@raster/shared';
@@ -40,11 +52,21 @@ interface LoadedModel {
   /** Solo los vértices de las aristas que se dibujan. */
   unit: Vec3[];
   edges: [number, number][];
+  /** Forma propia (D-087), todo en 0–1 de la caja: las puntas, las caras planas y la envolvente. */
+  landmarks: (Vec3 | null)[];
+  facets: Vec3[][];
+  hull: Vec3[];
+  /** No es una caja y tiene puntas suficientes: se puede usar su forma. */
+  shaped: boolean;
 }
+
+/** Una cara que se va a crear (de la caja o del modelo). */
+export type O3DFace = BoxFace & { contorno?: Vec2[]; outline?: Vec2[]; normal?: Vec3 };
+type O3DSolve = { ok: true; name: string; P: Projection; error: number; faces: O3DFace[]; edges: [Vec2, Vec2][] } | { ok: false; reason: string };
 
 export interface Object3DCallbacks {
   /** Caras listas para sumar al montaje, y el objeto medido (para sombras y relieve). */
-  onCreate(faces: BoxFace[], solid: CalibrationSolid): void;
+  onCreate(faces: O3DFace[], solid: CalibrationSolid): void;
   onClose(): void;
 }
 
@@ -62,8 +84,17 @@ export class Object3DTool {
   /** H o "Plegar": el panel queda en una tira (nombre, estado y botones) para ver las marcas. */
   private folded = false;
   private slots = 6;
-  private last: BoxSolve = { ok: false, reason: '' };
+  private last: O3DSolve = { ok: false, reason: '' };
   private model: LoadedModel | null = null;
+  /** Con un modelo de forma propia, usar igual su caja. */
+  private useBox = false;
+
+  /** ¿Se trabaja con la forma del modelo (sus puntas y sus caras) en vez de su caja? */
+  private get shapeMode(): boolean {
+    return !!this.model?.shaped && !this.useBox;
+  }
+
+  private scaled = (p: Vec3) => scaleUnit(p, this.dims.w, this.dims.h, this.dims.d);
 
   constructor(private readonly cb: Object3DCallbacks) {
     this.root.className = 'o3d';
@@ -183,20 +214,41 @@ export class Object3DTool {
   private create(): void {
     const r = this.last;
     if (!r.ok) return this.say(r.reason);
+    if (!r.faces.length) return this.say('No se ve ninguna cara: revisa las marcas');
     if (r.faces.length > this.slots) return this.say(this.slots ? `Solo caben ${this.slots} caras más: borra alguna antes` : 'Ya hay 6 caras: borra alguna antes');
-    this.cb.onCreate(r.faces, { name: r.name, ...this.dims, P: r.P });
+    const solid: CalibrationSolid = { name: r.name, ...this.dims, P: r.P };
+    if (this.shapeMode && this.model) {
+      solid.hull = this.model.hull.flatMap((p) => {
+        const v = this.scaled(p);
+        return [v.x, v.y, v.z].map((k) => Math.round(k * 10) / 10);
+      });
+      solid.normales = r.faces.flatMap((f) => (f.normal ? [f.normal.x, f.normal.y, f.normal.z] : [0, 0, 1]).map((k) => Math.round(k * 1000) / 1000));
+    }
+    this.cb.onCreate(r.faces, solid);
     this.close();
   }
 
   private toggle(i: number): void {
+    if (this.shapeMode && !this.model?.landmarks[i]) return this.say('Esa punta no existe en este modelo: usa las otras');
     this.used[i] = !this.used[i];
     this.render();
   }
 
   /** Vuelve a poner las marcas de partida con las medidas actuales. */
   private reset(): void {
-    this.marks = defaultBoxMarks(this.dims.w, this.dims.h, this.dims.d, innerWidth / innerHeight);
+    const { w, h, d } = this.dims;
+    const aspect = innerWidth / innerHeight;
+    this.marks = defaultBoxMarks(w, h, d, aspect);
     this.used = this.used.map(() => true);
+    if (this.shapeMode && this.model) {
+      // Las marcas, en las puntas del modelo visto desde el proyector de partida.
+      const P = defaultView(w, h, d, aspect);
+      this.model.landmarks.forEach((l, i) => {
+        const p = l && project(P, this.scaled(l));
+        if (p) this.marks[i] = { x: Math.round(p.x * 1e5) / 1e5, y: Math.round(p.y * 1e5) / 1e5 };
+        this.used[i] = !!p;
+      });
+    }
     this.render();
   }
 
@@ -220,12 +272,28 @@ export class Object3DTool {
       return j;
     };
     const edges = all.map(([a, b]) => [at(a), at(b)] as [number, number]);
-    this.model = { file: file.name, unit, edges };
+    // La forma propia (D-087): puntas, caras planas y envolvente, en 0–1 de la caja.
+    const toUnit = (v: Vec3): Vec3 => ({ x: box.w ? v.x / box.w : 0, y: box.h ? v.y / box.h : 0, z: box.d ? v.z / box.d : 0 });
+    const lm = modelLandmarks(box.vertices, box.w, box.h, box.d);
+    const real = lm.filter((l): l is Vec3 => !!l);
+    const facets = planarFacets(box.vertices, r.mesh.indices);
+    const shaped = !isBoxLike(lm, box.w, box.h, box.d) && real.length >= MIN_POINTS && !coplanar(real) && facets.length > 0;
+    this.model = {
+      file: file.name,
+      unit,
+      edges,
+      landmarks: lm.map((l) => l && toUnit(l)),
+      facets: facets.map((f) => f.loop.map(toUnit)),
+      hull: hullPoints(box.vertices).map(toUnit),
+      shaped,
+    };
+    this.useBox = false;
     this.dims = { w: clampDim(box.w), h: clampDim(box.h), d: clampDim(box.d) };
     this.name = file.name.replace(/\.(glb|gltf)$/i, '').slice(0, BOX_NAME_MAX).trim() || 'Modelo';
     this.reset();
     const big = Math.max(box.w, box.h, box.d) > 2000;
-    this.say(big ? 'El modelo mide más de 20 m: revisa la escala al exportar (glTF va en metros)' : `Modelo cargado: ${this.dims.w} × ${this.dims.h} × ${this.dims.d} cm. Revisa que sean las medidas reales`);
+    const loaded = `Modelo cargado: ${this.dims.w} × ${this.dims.h} × ${this.dims.d} cm${shaped ? ', con su forma (marcas en sus puntas)' : ''}. Revisa que sean las medidas reales`;
+    this.say(big ? 'El modelo mide más de 20 m: revisa la escala al exportar (glTF va en metros)' : loaded);
   }
 
   private onInput(e: Event): void {
@@ -252,8 +320,15 @@ export class Object3DTool {
       this.render();
     }
     else if (act === 'unmodel') {
+      const shaped = this.shapeMode;
       this.model = null;
-      this.render();
+      this.useBox = false;
+      if (shaped) this.reset();
+      else this.render();
+    }
+    else if (act === 'boxmode') {
+      this.useBox = !this.useBox;
+      this.reset();
     }
     else if (act?.startsWith('sel:')) {
       this.sel = Number(act.slice(4));
@@ -296,7 +371,11 @@ export class Object3DTool {
   /** `full`: rehacer también el panel (no mientras se escribe ni se arrastra, para no perder el foco). */
   private render(full = true): void {
     const { w, h, d } = this.dims;
-    this.last = solveBox(this.name, w, h, d, this.marks.map((m, i) => (this.used[i] ? m : null)));
+    const marks = this.marks.map((m, i) => (this.used[i] ? m : null));
+    if (this.shapeMode && this.model) {
+      const s = solveModel(this.name, this.model.landmarks.map((l) => l && this.scaled(l)), this.model.facets.map((f) => f.map(this.scaled)), marks);
+      this.last = s.ok ? { ...s, edges: [] } : s;
+    } else this.last = solveBox(this.name, w, h, d, marks);
     this.drawWire();
     if (full || !this.panel.childElementCount) this.drawPanel();
     else this.drawStatus();
@@ -331,7 +410,7 @@ export class Object3DTool {
     let out = '';
     if (r.ok) {
       // Caras que se van a crear, rellenas; el alambre entero, encima.
-      for (const f of r.faces) out += `<polygon class="o3d-face${f.orientacion === 'horizontal' ? ' is-top' : ''}" points="${f.corners.map(P).join(' ')}"/>`;
+      for (const f of r.faces) out += `<polygon class="o3d-face${f.orientacion === 'horizontal' ? ' is-top' : ''}" points="${(f.outline ?? f.corners).map(P).join(' ')}"/>`;
       // La forma del modelo cargado, en un solo trazo (miles de líneas sueltas pesan).
       if (this.model) {
         const { w, h, d } = this.dims;
@@ -344,11 +423,13 @@ export class Object3DTool {
     } else {
       // Sin cuenta todavía: las marcas unidas como caja, en punteado.
       for (const [a, b] of BOX_EDGES) {
+        if (this.shapeMode && (!this.model?.landmarks[a] || !this.model.landmarks[b])) continue;
         const p = this.px(this.marks[a]!), q = this.px(this.marks[b]!);
         out += `<line class="o3d-edge is-draft" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`;
       }
     }
     this.marks.forEach((m, i) => {
+      if (this.shapeMode && !this.model?.landmarks[i]) return; // esa punta no existe en el modelo
       const p = this.px(m);
       const cls = ['o3d-mark', i < 4 ? 'is-front' : 'is-back', this.used[i] ? '' : 'is-off', i === this.sel ? 'is-sel' : ''].filter(Boolean).join(' ');
       out += `<g class="${cls}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><circle r="13"/><text dy="5">${i + 1}</text></g>`;
@@ -379,14 +460,21 @@ export class Object3DTool {
     const { w, h, d } = this.dims;
     const s = this.status();
     const n = this.used.filter(Boolean).length;
-    const corners = BOX_CORNERS.map(
-      (label, i) => `<li class="${i === this.sel ? 'is-sel' : ''}">
-        <input type="checkbox" name="use" value="${i}" ${this.used[i] ? 'checked' : ''} aria-label="Usar esquina ${i + 1}" />
-        <button type="button" class="o3d-corner" data-act="sel:${i}"><b>${i + 1}</b> ${label}</button></li>`,
-    ).join('');
+    const shape = this.shapeMode;
+    const corners = BOX_CORNERS.map((label, i) => {
+      const none = shape && !this.model?.landmarks[i];
+      const text = none ? 'No existe en el modelo' : shape ? `Punta cerca de: ${label.toLowerCase()}` : label;
+      return `<li class="${i === this.sel ? 'is-sel' : ''}${none ? ' is-none' : ''}">
+        <input type="checkbox" name="use" value="${i}" ${this.used[i] ? 'checked' : ''} ${none ? 'disabled' : ''} aria-label="Usar ${shape ? 'punta' : 'esquina'} ${i + 1}" />
+        <button type="button" class="o3d-corner" data-act="sel:${i}"><b>${i + 1}</b> ${label === text ? label : escapeXml(text)}</button></li>`;
+    }).join('');
+    const help = shape
+      ? `Forma real del modelo: lleva cada marca a esa punta del objeto en la pared (el dibujo magenta muestra la forma). Hacen falta ${MIN_POINTS} (van ${n}).`
+      : `Mide la caja real y lleva cada marca a su esquina en la pared. Hacen falta ${MIN_POINTS} de 8 (van ${n}); quita la que no se vea.`;
+    const boxBtn = this.model?.shaped ? `<button type="button" class="ce-btn" data-act="boxmode" data-testid="o3d-boxmode">${this.useBox ? 'Usar su forma' : 'Usar su caja'}</button>` : '';
     this.panel.innerHTML = `
       <div class="o3d-head"><h2>Objeto 3D</h2><button type="button" class="ce-btn" data-act="fold" aria-expanded="${!this.folded}">${this.folded ? 'Abrir' : 'Plegar'}<kbd>H</kbd></button></div>
-      <p class="o3d-help">Mide la caja real y lleva cada marca a su esquina en la pared. Hacen falta ${MIN_POINTS} de 8 (van ${n}); quita la que no se vea.</p>
+      <p class="o3d-help">${help}</p>
       <label class="ce-field">Nombre<input name="name" value="${escapeXml(this.name)}" maxlength="${BOX_NAME_MAX}" /></label>
       <div class="o3d-dims">
         <label class="ce-field">Ancho cm<input name="w" type="number" min="1" max="2000" value="${w}" /></label>
@@ -395,7 +483,7 @@ export class Object3DTool {
       </div>
       <div class="o3d-modelrow">
         <label class="ce-btn o3d-load">Cargar modelo (.glb)<input type="file" name="model" accept=".glb,.gltf" data-testid="o3d-model" hidden /></label>
-        ${this.model ? `<span class="o3d-modelname">${escapeXml(this.model.file)}</span><button type="button" class="ce-btn" data-act="unmodel">Quitar</button>` : '<span class="o3d-modelname">Si el objeto está en Blender, carga su glTF: toma las medidas y dibuja su forma</span>'}
+        ${this.model ? `<span class="o3d-modelname">${escapeXml(this.model.file)}</span>${boxBtn}<button type="button" class="ce-btn" data-act="unmodel">Quitar</button>` : '<span class="o3d-modelname">Si el objeto está en Blender, carga su glTF: toma las medidas y dibuja su forma</span>'}
       </div>
       <ol class="o3d-corners">${corners}</ol>
       <p class="o3d-status${s.ok ? ' is-ok' : ''}" role="status">${escapeXml(s.text)}</p>

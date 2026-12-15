@@ -78,6 +78,17 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [Dueño: falta el número; la línea y el botón ya están hechos] (2026-12-14, 14:26) **Landing: contacto en "Enciende tu pared"** (captura del dueño): el botón "Muy pronto" debe llevar al contacto, y la línea "¿Un bar, un evento o una marca?" debe decirse más general (bares, salones de eventos, fiestas, marcas). El botón usa `VITE_CONTACT_URL` (`apps/landing/site.ts`); el dueño eligió **WhatsApp** (2026-12-14); falta el número, con código de país. Se hace junto con el arreglo de la portada.
 - [hecho 2026-12-14] (2026-12-14, 14:25) **Landing: textos y botones de la portada se montan** (con dos capturas del dueño en `raster-8p2.pages.dev`). No es intencional. Al cargar, "Gratis · Funciona sin internet…" queda encima de los botones; al bajar, el texto se cruza con la nota y los botones quedan sobre la cinta "LA PARED ES EL JUEGO". Causa: la profundidad al hacer scroll (`apps/landing/motion.ts`, `depth`) baja el título, el texto y los botones a distinto ritmo, pero la nota de abajo y la cinta no se mueven, así que se les montan encima. Arreglo: recortar la portada (`overflow: hidden`), sumar la nota a `depth` con el ritmo más alto y revisar con una pantalla baja (1366×768 con barras). Va después del paso 5 de ORUGA; después, "Sync fork".
 
+- [Claude] (2026-12-15, 8:15, el dueño: "todo lo que puedes hacer tú, se supone que ya debiste hacerlo"; hacer todo y después compilar):
+  - **Nombres:** TRAZO pasa a **STICKBRAWL**, Estela a **SLATER.IO** y ORUGA a **TANKS TANKS**; RISCO queda igual. Aviso dado: SLATER.IO se parece a slither.io (juego que existe).
+  - **WhatsApp del contacto de la landing:** 3204871882 (Colombia, +57). Todavía no hay dominio ni certificado.
+  - [hecho 8:16] **Sonora:** subir el commit del mando (`9836f1d`) a su GitHub para que el dueño lo vea; si no le gusta, se devuelve.
+  - PULSO ya está en la tienda (lo hizo el dueño).
+  - **Comunidad en la web:** el apartado principal de la comunidad va en la web (la landing): ahí se ve, se busca y se descarga todo, como la comunidad de osu! (lista de mapas con portada, autor, descargas, filtros y página de cada cosa). En la app sigue como está.
+  - **Comunidad: publicaciones** (diseño `docs/diseno/COMUNIDAD-POSTS.md`): construirlo.
+  - **Perfil** (diseño en `docs/PERFIL.md`): construirlo.
+  - PULSO multijugador: después.
+  - Lo que Claude puede hacer solo: mapping 3D (forma real del modelo, D-087), Estudio, decorados de RISCO (D-041), tráiler y video promocional, ideas para bares (video para redes, liga, panel de datos) y "RASTER hoy". Al final, compilar.
+
 ## Producto mínimo (prioridad del dueño, 2026-12-04)
 - [hecho 2026-12-15: la tarjeta la abre la app de computador en una ventana propia y `screen:operatorInfo` se quitó (D-080)] [Claude, seguridad 2026-12-15, alto] **La clave del panel le llega a cualquier código que corra en el mismo equipo** (D-080): `screen:operatorInfo` solo mira que la conexión venga de `127.0.0.1`. Un juego de la tienda (iframe sin `sandbox`, mismo origen que la pantalla) o una página web abierta en un navegador de ese computador la pueden pedir. Arreglo propuesto: que la tarjeta la muestre la app de computador (tecla O en `before-input-event` de `main.mjs`, leyendo el archivo de la clave) y quitar `screen:operatorInfo`. Mientras tanto, exigir `Origin` de la pantalla local y negarla si hay un juego invitado abierto.
 - [hecho 2026-12-15 (D-083 y D-085): ajustar la pared, tienda, Estudio y `packToken` quedan solo para la pantalla local, y una pantalla de otra red entra a la sala del anfitrión solo si él la acepta; falta aislar los juegos invitados, ver el punto siguiente] [Claude, seguridad 2026-12-15, alto, previo] **Cualquiera en el wifi puede hacerse "pantalla"**: `screen:hello` no pide nada y da el papel `screen` (calibrar, visuales, montajes) y la ficha `packToken` (subir al Estudio, abrir paquetes) sin la clave del panel. Arreglo propuesto: los permisos de pantalla solo para la pantalla local (loopback y `Origin`) o una remota emparejada (D-074), y las de la red, de solo lectura.
@@ -191,8 +202,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 ## Etapa 7 — Mapping 3D (empezada 2026-12-05)
 - [x] La cuenta del proyector como cámara (DLT con ≥ 6 puntos, caja medida, caras visibles): `packages/shared/projector3d.ts`.
 - [hecho, revisado 2026-12-15: en la pantalla, la tecla D abre el asistente "Objeto 3D", se marcan las esquinas de la caja y crea sus caras; e2e "Objeto 3D (Etapa 7)"] En el editor de calibración: elegir "objeto 3D" (caja de ancho × alto × fondo), marcar sus esquinas en la pared y que cada cara visible quede como una cara de la Etapa 3b.
-- [Claude] Cargar el modelo 3D del objeto (glTF), cámara virtual del proyector, calibración con ≥ 6 puntos (DLT/PnP), render con Three.js.
-- [Claude] Efectos 3D: relieve falso, sombras, ilusiones.
+- [hecho 2026-12-15, D-057 y D-087: el modelo .glb se carga, sus puntas se marcan y sus caras reales se crean con su contorno; sin Three.js] Cargar el modelo 3D del objeto (glTF), cámara virtual del proyector, calibración con ≥ 6 puntos (DLT/PnP), render.
+- [hecho 2026-12-06 y 2026-12-15: luz que gira, sombra en la pared (con la forma del modelo desde D-087) y túnel en el frente de las cajas] Efectos 3D: relieve falso, sombras, ilusiones.
 - [Equipo] [Dueño] Prueba: maqueta de 5 caras con error de borde < 1 cm.
 
 ## Etapa 8 — RASTER Estudio (no empezada)

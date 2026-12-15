@@ -605,6 +605,13 @@ export interface CalibrationSolid {
   h: number;
   d: number;
   P: number[];
+  /**
+   * Solo si el objeto vino de un modelo con forma propia (D-087): su envolvente (x, y, z en cm,
+   * seguidos; hasta 64 puntos) para que la sombra tenga su forma, y hacia dónde mira cada una de
+   * sus caras (`${name} · Cara k` usa los 3 números desde 3·(k−1)). Sin esto, es una caja.
+   */
+  hull?: number[];
+  normales?: number[];
 }
 
 /** Acciones sobre los montajes del lugar. */

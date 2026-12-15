@@ -236,11 +236,16 @@ export const BOX_EDGES: [number, number][] = [
 
 /** Dónde poner las 8 marcas al abrir el asistente: la caja vista de frente, un poco desde arriba y la derecha. */
 export function defaultBoxMarks(w: number, h: number, d: number, aspect = 16 / 9): Vec2[] {
+  const P = defaultView(w, h, d, aspect);
+  return boxModel(w, h, d).vertices.map((v) => project(P, v)!);
+}
+
+/** El proyector de partida del asistente: mira la caja de frente, un poco desde arriba y la derecha. */
+export function defaultView(w: number, h: number, d: number, aspect = 16 / 9): Projection {
   const size = Math.max(w, h, d, 1);
   const target = { x: w / 2, y: h / 2, z: -d / 2 };
   const eye = { x: target.x + size * 1.6, y: target.y + size * 1.7, z: target.z + size * 4.6 };
-  const P = cameraAt(eye, target, 1.4, aspect);
-  return boxModel(w, h, d).vertices.map((v) => project(P, v)!);
+  return cameraAt(eye, target, 1.4, aspect);
 }
 
 export interface BoxFace {
@@ -356,10 +361,13 @@ function clipAboveFloor(poly: Vec2[]): Vec2[] {
  * polígono en la imagen (0–1) o null si la luz viene de atrás o de canto (no hay sombra en la pared).
  * No baja del apoyo de la caja (y = 0): debajo suele estar la mesa o la repisa.
  */
-export function boxShadow(solid: { w: number; h: number; d: number; P: Projection }, l: Vec3, minZ = 0.12): Vec2[] | null {
+export function boxShadow(solid: { w: number; h: number; d: number; P: Projection; hull?: readonly number[] }, l: Vec3, minZ = 0.12): Vec2[] | null {
   if (!(l.z > minZ)) return null;
   const { w, h, d, P } = solid;
-  const onWall = boxModel(w, h, d).vertices.map((v) => {
+  // Con forma propia (D-087), la sombra es la de su envolvente; si no, la de la caja.
+  const verts: Vec3[] = [];
+  if (solid.hull) for (let i = 0; i + 2 < solid.hull.length; i += 3) verts.push({ x: solid.hull[i]!, y: solid.hull[i + 1]!, z: solid.hull[i + 2]! });
+  const onWall = (verts.length >= 3 ? verts : boxModel(w, h, d).vertices).map((v) => {
     const t = (v.z + d) / l.z;
     return { x: v.x - l.x * t, y: v.y - l.y * t };
   });

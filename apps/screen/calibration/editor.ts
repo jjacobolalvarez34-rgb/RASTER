@@ -498,14 +498,21 @@ export class CalibEditor {
   }
 
   /** Las caras que armó el asistente Objeto 3D. Si el nombre ya está, se numera ("Caja 2 · Frente"). */
-  private addBoxFaces(faces: { name: string; corners: NormQuad; orientacion: Orientation }[], solid: CalibrationSolid): void {
+  private addBoxFaces(faces: { name: string; corners: NormQuad; orientacion: Orientation; contorno?: { x: number; y: number }[] }[], solid: CalibrationSolid): void {
     if (!faces.length) return;
     const names = new Set(this.L.faces.map((f) => f.name));
     const base = faces[0]!.name.split(' · ')[0]!;
     let prefix = base;
     for (let k = 2; faces.some((f) => names.has(f.name.replace(base, prefix))); k++) prefix = `${base} ${k}`;
     const first = this.L.faces.length;
-    for (const f of faces.slice(0, MAX_FACES - first)) this.L.faces.push({ name: f.name.replace(base, prefix), corners: clone(f.corners), orientacion: f.orientacion });
+    for (const f of faces.slice(0, MAX_FACES - first))
+      this.L.faces.push({
+        name: f.name.replace(base, prefix),
+        corners: clone(f.corners),
+        orientacion: f.orientacion,
+        // Caras de un modelo con forma propia (D-087): su contorno dentro de las esquinas.
+        ...(f.contorno ? { forma: 'libre' as const, contorno: clone(f.contorno) } : {}),
+      });
     // El objeto medido se guarda también (sombras en la pared); si ya hay 3, sale el más viejo.
     this.L.solids = [...(this.L.solids ?? []).filter((s) => s.name !== prefix), { ...clone(solid), name: prefix }].slice(-MAX_SOLIDS);
     this.sel = { kind: 'cara', i: first };

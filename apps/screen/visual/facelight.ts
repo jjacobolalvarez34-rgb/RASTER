@@ -35,6 +35,19 @@ export function faceNormal(f: Pick<CalibrationFace, 'name' | 'orientacion'>): Ve
   return { x: 0, y: 0, z: 1 };
 }
 
+/**
+ * Hacia dónde mira una cara de un objeto con forma propia (D-087): `${objeto} · Cara k` la toma de
+ * las normales guardadas del objeto. null si la cara no es de uno de esos.
+ */
+export function solidFaceNormal(f: Pick<CalibrationFace, 'name'>, solids: readonly CalibrationSolid[]): Vec3 | null {
+  const m = /^(.*) · Cara (\d)$/.exec(f.name);
+  if (!m) return null;
+  const s = solids.find((o) => o.name === m[1] && o.normales);
+  const k = (Number(m[2]) - 1) * 3;
+  if (!s?.normales || k < 0 || k + 2 >= s.normales.length) return null;
+  return { x: s.normales[k]!, y: s.normales[k + 1]!, z: s.normales[k + 2]! };
+}
+
 /** La luz da vueltas alrededor del objeto (una cada `period` s), un poco desde arriba. */
 export function lightDir(t: number, period = 9): Vec3 {
   const a = (t / period) * Math.PI * 2;
@@ -296,7 +309,7 @@ export class FaceLights {
         if (src) c.ctx.drawImage(src, 0, 0, LW * UP, LH * UP);
         return;
       }
-      const shade = faceShade(faceNormal(f), l) * (hollow.has(f.name) ? 1 - r : 1);
+      const shade = faceShade(solidFaceNormal(f, live) ?? faceNormal(f), l) * (hollow.has(f.name) ? 1 - r : 1);
       drawFace(this.img.data, shade, t, lv, i * 1.7);
       this.sctx.putImageData(this.img, 0, 0);
       c.ctx.clearRect(0, 0, LW * UP, LH * UP);
@@ -334,6 +347,8 @@ export class FaceLights {
     let n = 0;
     if (r > 0)
       for (const s of solids) {
+        // El túnel se abre en el frente de una caja; los de forma propia no tienen ese frente.
+        if (s.hull) continue;
         const tun = boxTunnel(s, t);
         if (tun) n += drawTunnel(this.rimg.data, w, h, tun, r);
       }

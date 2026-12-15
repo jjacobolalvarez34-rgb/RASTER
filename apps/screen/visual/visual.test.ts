@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Agc, bandEnergy, BeatDetector, demoLevels, spectrumEdges, SPECTRUM_BANDS, type Levels } from './audio.ts';
-import { drawFace, drawShadows, drawTunnel, faceNormal, faceShade, LH, lightDir, LW, reliefStrength, shadowStrength } from './facelight.ts';
+import { drawFace, drawShadows, drawTunnel, faceNormal, solidFaceNormal, faceShade, LH, lightDir, LW, reliefStrength, shadowStrength } from './facelight.ts';
 import { FH, FW, litCells, newSceneState, SCENES } from './scenes.ts';
 
 describe('RASTER VISUAL: escuchar', () => {
@@ -96,6 +96,11 @@ describe('RASTER VISUAL: escenas', () => {
 describe('Etapa 7: luz que gira sobre las caras del objeto', () => {
   it('hacia dónde mira cada cara sale del nombre, con o sin acentos, o de la orientación', () => {
     expect(faceNormal({ name: 'Caja · Derecha' })).toEqual({ x: 1, y: 0, z: 0 });
+    // Caras de un objeto con forma propia (D-087): la normal guardada en el objeto.
+    const casita = { name: 'Casita', w: 1, h: 1, d: 1, P: [], normales: [0, 0, 1, 0.6, 0.8, 0] };
+    expect(solidFaceNormal({ name: 'Casita · Cara 2' }, [casita])).toEqual({ x: 0.6, y: 0.8, z: 0 });
+    expect(solidFaceNormal({ name: 'Casita · Cara 3' }, [casita])).toBeNull();
+    expect(solidFaceNormal({ name: 'Caja · Frente' }, [casita])).toBeNull();
     expect(faceNormal({ name: 'Caja · Izquierda' })).toEqual({ x: -1, y: 0, z: 0 });
     expect(faceNormal({ name: 'Caja · Atrás' })).toEqual({ x: 0, y: 0, z: -1 });
     expect(faceNormal({ name: 'Caja · Arriba' })).toEqual({ x: 0, y: 1, z: 0 });

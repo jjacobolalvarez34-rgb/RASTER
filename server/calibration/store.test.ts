@@ -283,6 +283,20 @@ describe('objetos 3D en el montaje (Etapa 7, D-048)', () => {
     expect(isValidSolids([1, 2, 3, 4].map((k) => ({ ...caja, name: `Caja ${k}` })))).toBe(false); // más de 3
   });
 
+  it('forma propia (D-087): envolvente de hasta 64 puntos y hasta 6 normales, y se guardan', () => {
+    const casita = { ...caja, hull: [0, 0, 0, 60, 0, 0, 30, 40, -30], normales: [0, 0, 1, 0.6, 0.8, 0] };
+    expect(isValidSolids([casita])).toBe(true);
+    expect(isValidSolids([{ ...casita, hull: [0, 0] }])).toBe(false); // no son puntos de 3
+    expect(isValidSolids([{ ...casita, hull: new Array(65 * 3).fill(1) }])).toBe(false); // más de 64
+    expect(isValidSolids([{ ...casita, hull: [0, 0, 'x'] }])).toBe(false);
+    expect(isValidSolids([{ ...casita, normales: [0, 0, 2] }])).toBe(false);
+    expect(isValidSolids([{ ...casita, normales: new Array(21).fill(0) }])).toBe(false); // más de 6 caras
+    const dir = mkdtempSync(join('.tmp', 'lugares-'));
+    const s = new CalibrationStore(dir, 'bar');
+    expect(s.setLayout({ corners: null, faces: [], masks: [], objects: [], solids: [casita] })).toBe(true);
+    expect(new CalibrationStore(dir, 'bar').get().solids).toEqual([casita]);
+  });
+
   it('se guardan con el montaje, sobreviven a reinicios y se borran al reiniciar la pared', () => {
     const dir = mkdtempSync(join('.tmp', 'lugares-'));
     const s = new CalibrationStore(dir, 'bar');

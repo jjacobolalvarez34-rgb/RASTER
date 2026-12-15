@@ -795,3 +795,21 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - mDNS o `raster.local`: Android no siempre lo resuelve y suma una dependencia;
 - difusión UDP: necesita código nativo en los dos lados y permisos de red múltiple;
 - buscar desde la página del control en el navegador: una página web no sabe en qué red está, ni puede preguntar a otras direcciones sin CORS.
+
+## D-087 — El Objeto 3D usa la forma real del modelo, no solo su caja
+**Fecha:** 2026-12-15
+**Decisión:** si el modelo glTF cargado en el Objeto 3D no es una caja (una casita con techo, un mueble en L), el asistente trabaja con su forma (`packages/shared/model3d.ts`):
+- **Puntas para marcar:** por cada esquina de su caja envolvente, el vértice del modelo más cercano. En una casita son los aleros y las esquinas de la base. Si dos esquinas dan el mismo vértice, esa marca no existe. Hacen falta 6 que no estén en un plano.
+- **Caras:** se juntan los triángulos vecinos que miran hacia el mismo lado (menos de 10°) y están en el mismo plano. De cada cara sale su contorno.
+- **Caras que se crean:** las que miran al proyector (su centro sale de la matriz P), hasta 6, primero las que más se ven. Se llaman `Objeto · Cara 1`, `Cara 2`...
+  - Cada una es una cara de calibración normal: las 4 esquinas del rectángulo que la envuelve en su plano, más su contorno como forma libre (D-053), hasta 32 puntos.
+  - "Arriba" del rectángulo va hacia arriba del mundo; en las caras acostadas, hacia el fondo, como "Arriba" en la caja.
+  - Si la cara llena su rectángulo, va sin contorno.
+- **Lo que guarda el objeto:** su envolvente (hasta 64 puntos, `hull`), para que la sombra en la pared tenga su forma, y hacia dónde mira cada cara (`normales`), para la luz que gira.
+- **Lo que no tiene:** el túnel del relieve, que se abre en el frente de una caja, no se usa en estos objetos.
+- **Si el modelo es una caja,** todo sigue como antes (Frente, Derecha, Arriba). Un botón "Usar su caja" vuelve a lo de antes con cualquier modelo.
+**Por qué:** la prueba de cierre de la Etapa 7 pide mapear un objeto de al menos 5 caras con su modelo 3D, y una caja vista desde un proyector muestra 3. Sigue sin Three.js (D-048, D-057): todo se dibuja con las caras de la Etapa 3 deformadas, que ya andan en un PC sin gráfica.
+**Límites:**
+- Un objeto con menos de 6 puntas distintas (una pirámide de base cuadrada tiene 5) no alcanza para calcular el proyector; se usa su caja.
+- Las superficies curvas salen como muchas caras chicas, y solo se crean las 6 que más se ven.
+- El servidor valida la envolvente (hasta 64 puntos de 3 números) y las normales (hasta 6, entre −1 y 1).
