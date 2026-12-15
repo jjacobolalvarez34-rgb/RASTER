@@ -1000,7 +1000,7 @@ function startGame(room: Room, bots = 0): void {
   const session = startEstela(room, Date.now() & 0x7fffffff, { bots, mode: room.estelaMode });
   if (!session) return;
   const withBots = session.bots.size ? ` (${session.bots.size} bots)` : '';
-  console.log(`Empieza Estela en la sala ${room.code} con ${session.ids.length} mesas${withBots}`);
+  console.log(`Empieza SLATER.IO en la sala ${room.code} con ${session.ids.length} mesas${withBots}`);
   sendStatusAll(room);
 }
 
@@ -1021,7 +1021,7 @@ function startTrazoGame(room: Room, empty = false, vs = false): void {
   const session = startTrazo(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal, vs ? 'vs' : 'coop');
   if (!session) return;
   const how = session.state.mode === 'vs' ? ', todos contra todos' : '';
-  console.log(`Empieza TRAZO en la sala ${room.code} con ${session.ids.length} jugadores y ${session.state.planes.length} superficies${how}`);
+  console.log(`Empieza STICKBRAWL en la sala ${room.code} con ${session.ids.length} jugadores y ${session.state.planes.length} superficies${how}`);
   sendStatusAll(room);
 }
 
@@ -1040,7 +1040,7 @@ function startOrugaGame(room: Room, empty = false, mode: OrugaMode = 'vs'): void
   const cal = calibration.get();
   const session = startOruga(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal, mode);
   if (!session) return;
-  console.log(`Empieza ORUGA en la sala ${room.code} con ${session.ids.length} tanques${mode === 'equipos' ? ', juntos contra la máquina' : ''}`);
+  console.log(`Empieza TANKS TANKS en la sala ${room.code} con ${session.ids.length} tanques${mode === 'equipos' ? ', juntos contra la máquina' : ''}`);
   sendStatusAll(room);
 }
 

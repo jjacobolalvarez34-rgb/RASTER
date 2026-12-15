@@ -1,4 +1,6 @@
-# Estela — diseño del juego
+# Estela (en pantalla: SLATER.IO) — diseño del juego
+
+El nombre que ve la gente lo eligió el dueño el 2026-12-15. En el código, los archivos y los documentos el juego sigue llamándose como antes (los identificadores no cambian, así no se pierden récords ni ajustes guardados).
 
 **Línea:** RASTER PLAY · **Jugadores:** 2 a 6 mesas (o 1 persona contra bots) · **Partida:** 3 a 5 minutos · **Etapa:** 1
 

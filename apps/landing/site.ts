@@ -103,7 +103,9 @@ if (!('IntersectionObserver' in window)) {
 }
 
 // ─── Contacto: "Escríbenos" abre WhatsApp (VITE_WHATSAPP, solo el número) o lleva a VITE_CONTACT_URL; sin ninguna, "Muy pronto" ───
-const whatsapp = String(import.meta.env.VITE_WHATSAPP ?? '').replace(/\D/g, '');
+// El número de Mamut Herd (el dueño lo dio para la web, 2026-12-15); VITE_WHATSAPP lo cambia sin tocar el código.
+const WHATSAPP_MAMUT = '573204871882';
+const whatsapp = String(import.meta.env.VITE_WHATSAPP || WHATSAPP_MAMUT).replace(/\D/g, '');
 const contact = whatsapp
   ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, quiero llevar RASTER a mi lugar.')}`
   : String(import.meta.env.VITE_CONTACT_URL ?? '').trim();

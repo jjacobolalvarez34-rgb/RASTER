@@ -1,4 +1,6 @@
-# TRAZO — diseño del juego
+# TRAZO (en pantalla: STICKBRAWL) — diseño del juego
+
+El nombre que ve la gente lo eligió el dueño el 2026-12-15. En el código, los archivos y los documentos el juego sigue llamándose como antes (los identificadores no cambian, así no se pierden récords ni ajustes guardados).
 
 **Línea:** RASTER PLAY (primer juego de proyección sobre volumen) · **Jugadores:** 1 a 4 (cooperativo, o todos contra todos desde 2) · **Partida:** 5 a 8 minutos · **Etapa:** pedidos del dueño 2026-12-04 (punto 5), usa la Etapa 3b
 

@@ -89,7 +89,7 @@ export class Lineup {
     this.titleEl.hidden = !!look;
     if (look) {
       this.hero.dataset.game = id;
-      this.hero.innerHTML = `${look.art}<div class="lineup-hero-text"><h1 class="lineup-game" aria-label="${game.replace(/"/g, '')}">${letters(game)}</h1><p class="lineup-tagline"></p></div>`;
+      this.hero.innerHTML = `${look.art}<div class="lineup-hero-text"><h1 class="lineup-game${game.length > 8 ? ' is-long' : ''}" aria-label="${game.replace(/"/g, '')}">${letters(game)}</h1><p class="lineup-tagline"></p></div>`;
       this.hero.querySelector('.lineup-tagline')!.textContent = look.tagline;
       // La intro corta: se arma cada vez que se abre (la clase se quita y se vuelve a poner).
       this.hero.classList.remove('is-intro');

@@ -250,14 +250,14 @@ function render(): void {
     sub = 'Los celulares controlan el juego en la pared';
   } else if (oruga) {
     // ORUGA (D-072): por ahora solo el estado; el marcador del panel viene en un paso siguiente.
-    eyebrow = 'ORUGA';
+    eyebrow = 'TANKS TANKS';
     [title, sub] = room.paused ? ['En pausa', 'La pantalla muestra "Pausa"'] : ['Jugando', 'Tanques: gana el primero en ganar 3 rondas'];
   } else if (tz) {
-    eyebrow = 'TRAZO';
+    eyebrow = 'STICKBRAWL';
     const alive = tz.heroes.filter((h) => h.alive || h.lives > 0).length;
     const pts = tz.heroes.reduce((a, h) => a + h.score, 0);
     const winner = tz.heroes.find((h) => h.id === tz.vs?.winner);
-    if (tz.mode === 'vs') eyebrow = 'TRAZO · todos contra todos';
+    if (tz.mode === 'vs') eyebrow = 'STICKBRAWL · todos contra todos';
     if (room.paused) [title, sub] = ['En pausa', tz.mode === 'vs' ? `Ronda ${tz.wave}` : `Oleada ${tz.wave} de ${tz.waves}`];
     else if (tz.phase === 'intro') [title, sub] = ['Presentación', 'Empieza en unos segundos'];
     else if (tz.mode === 'vs' && tz.phase === 'won') [title, sub] = [`Ganó ${winner?.name ?? ''}`, `Primero en ganar ${tz.vs?.target ?? 3} rondas`];
@@ -266,7 +266,7 @@ function render(): void {
     else if (tz.phase === 'lost') [title, sub] = ['Cayeron', `Llegaron a la oleada ${tz.wave}`];
     else [title, sub] = [`Oleada ${tz.wave} de ${tz.waves}`, `${alive} en pie · ${pts} puntos`];
   } else if (game) {
-    eyebrow = 'Estela';
+    eyebrow = 'SLATER.IO';
     const round = `Ronda ${game.round} de ${game.rounds}`;
     if (room.paused) [title, sub] = ['En pausa', `${round} · la pantalla muestra "Pausa"`];
     else if (game.phase === 'countdown') [title, sub] = ['Cuenta regresiva', round];
@@ -298,7 +298,7 @@ function render(): void {
   play.hidden = inMatch || (!!t && !nextM);
   play.textContent = t && nextM
     ? `Jugar llave: ${tName(nextM.a)} vs ${tName(nextM.b)}`
-    : game?.phase === 'matchOver' ? 'Jugar otra vez' : 'Jugar Estela';
+    : game?.phase === 'matchOver' ? 'Jugar otra vez' : 'Jugar SLATER.IO';
   play.disabled = t ? missing.length > 0 || !room.hasScreen : connected < 2 || !room.hasScreen;
   $('play-help').hidden = play.hidden || !play.disabled || (!!t && missing.length > 0);
   $('play-help').textContent = !room.hasScreen

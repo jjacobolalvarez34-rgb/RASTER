@@ -4891,3 +4891,22 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** en la primera prueba se esperaban 4 caras y salieron 3: desde la derecha, el lado izquierdo del techo queda de espaldas. Estaba bien la cuenta; se corrigió la prueba.
 **Pendiente del usuario:** la prueba de cierre de la Etapa 7: una maqueta de 5 caras o más con su .glb (Blender: Archivo > Exportar > glTF 2.0, "glTF binario"), el proyector y el asistente (tecla D en Calibrar).
 **Qué sigue:** nombres nuevos, WhatsApp, Comunidad en la web, publicaciones, Perfil, decorados de RISCO, tráiler, ideas para bares, "RASTER hoy" y compilar.
+
+## 2026-12-15 — Mañana, paso 51: nombres nuevos de los juegos y WhatsApp en la landing
+
+**Etapa:** pedidos del dueño
+**Qué se hizo:**
+- **Nombres que eligió el dueño**, en todo lo que ve la gente: Estela pasa a SLATER.IO, TRAZO a STICKBRAWL y ORUGA a TANKS TANKS.
+  - Dónde: catálogo, "¿Quién juega?", presentación de la partida, panel del operador, control del celular, Cuenta, registros del servidor y landing.
+  - RISCO queda igual.
+  - Los identificadores internos no cambian, así no se pierden récords ni ajustes.
+- **Nombres largos:** antes se cortaban ("STICKBRA..."). Ahora llevan una letra más chica en el catálogo y en "¿Quién juega?". Las presentaciones dibujadas achican la letra hasta que el nombre cabe en el 90 % del ancho.
+- **Landing:** "Escríbenos" abre el WhatsApp de Mamut Herd (573204871882) con un mensaje ya escrito. `VITE_WHATSAPP` lo cambia sin tocar el código.
+- Documentos: `docs/juegos/IDENTIDAD.md` y el título de cada documento de juego.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 605 de 605.
+- e2e de los tres juegos, del catálogo, del recorrido con mando y del celular: 17 de 18. "pausa con Start" falló una vez y pasó sola al repetirla; no tiene que ver con los nombres.
+- Capturas en 1366×768 y 1920×1080 del catálogo y de "¿Quién juega?" de cada juego: todo cabe. TANKS TANKS ya no pisa el tanque del dibujo.
+**Problemas o cosas raras:** SLATER.IO se parece a slither.io (aviso dado al dueño).
+**Pendiente del usuario:** ver los nombres en la app; poner las variables de Supabase en Cloudflare para la página de comunidad (sigue pendiente de antes).
+**Qué sigue:** Comunidad en la web (como osu!), publicaciones y Perfil.

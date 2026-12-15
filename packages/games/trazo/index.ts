@@ -4,7 +4,7 @@ export * from './logic.ts';
 /** Ficha del juego (ARQUITECTURA.md: interfaz de un juego). */
 export const meta = {
   id: 'trazo',
-  name: 'TRAZO',
+  name: 'STICKBRAWL',
   minPlayers: 1,
   maxPlayers: 4,
   /** Minutos aproximados de una partida. */

@@ -95,7 +95,7 @@ interface CatalogItem {
 
 const ESTELA: CatalogItem = {
   id: 'estela',
-  name: 'Estela',
+  name: 'SLATER.IO',
   players: '1 a 6 jugadores',
   blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera. Solo: contra bots.',
   min: 1,
@@ -121,7 +121,7 @@ const TIENDA: CatalogItem = {
 
 const TRAZO: CatalogItem = {
   id: 'trazo',
-  name: 'TRAZO',
+  name: 'STICKBRAWL',
   players: '1 a 4 jugadores',
   blurb: 'Un stickman con armas contra sombras. Camina por la pared y por las caras de una caja.',
   min: 1,
@@ -130,7 +130,7 @@ const TRAZO: CatalogItem = {
 /** ORUGA (D-072): primera versión, un cañón; las armas, los poderes y los bots vienen después. */
 const ORUGA: CatalogItem = {
   id: 'oruga',
-  name: 'ORUGA',
+  name: 'TANKS TANKS',
   players: '1 a 4 jugadores',
   blurb: 'Tanques que se disparan en arco y rompen la tierra. Gana el primero en ganar 3 rondas.',
   min: 1,
@@ -695,7 +695,7 @@ export class Modes {
         li.style.setProperty('--seed', String(i));
         const look = GAME_LOOKS[item.id];
         li.innerHTML = `<div class="game-cover${look ? ' has-art' : ''}" aria-hidden="true">${look ? look.art : `<span>${esc(item.name.slice(0, 1))}</span>`}</div>
-          <b class="game-name">${esc(item.name)}</b>
+          <b class="game-name${item.name.length > 12 ? ' is-longer' : item.name.length > 9 ? ' is-long' : ''}">${esc(item.name)}</b>
           <span class="game-players">${esc(item.players)}</span>
           <small class="game-blurb">${esc(item.blurb)}</small>`;
         return li;
@@ -893,7 +893,7 @@ export class Modes {
   private askOrugaMode(): void {
     const solo = this.connectedCount() < 2;
     this.modePick.open(
-      'ORUGA',
+      'TANKS TANKS',
       [
         {
           id: 'oruga:vs',
@@ -1015,7 +1015,7 @@ export class Modes {
   private askTrazoMode(): void {
     const solo = this.connectedCount() < 2;
     this.modePick.open(
-      'TRAZO',
+      'STICKBRAWL',
       [
         {
           id: 'modo:coop',

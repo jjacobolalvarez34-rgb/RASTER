@@ -897,7 +897,7 @@ function renderMessage(frame: EstelaFrame): void {
     key = `c${frame.round}-${n}`;
     parts = [el('div', String(n), 'count'), el('p', roundText, 'sub')];
     // Primera ronda: el nombre con su identidad (D-075), como en su pantalla principal.
-    if (frame.round === 1) parts.unshift(el('p', 'Estela', 'estela-name'));
+    if (frame.round === 1) parts.unshift(el('p', 'SLATER.IO', 'estela-name'));
   } else if (frame.phase === 'roundOver') {
     key = `r${frame.round}`;
     parts = frame.roundWinner

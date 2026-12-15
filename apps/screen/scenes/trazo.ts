@@ -1116,7 +1116,7 @@ export class TrazoScene {
     // Carteles grandes.
     ctx.textAlign = 'center';
     if (frame.phase === 'intro') {
-      gameTitle(ctx, 'trazo', 'TRAZO', w / 2, h * 0.24, 150);
+      gameTitle(ctx, 'trazo', 'STICKBRAWL', w / 2, h * 0.24, 150);
       line(ctx, vs ? 'Todos contra todos. El último en pie gana la ronda.' : 'Camina por las paredes. Que no te toquen las sombras.', w / 2, h * 0.24 + 80, 32);
       line(ctx, '← →  caminar    ↑ ↓  apuntar    B  saltar    A  atacar', w / 2, h * 0.24 + 140, 30, '#F2F2F2');
       line(ctx, 'Teclado: flechas + Z salta, X ataca  ·  WASD + Espacio salta, J ataca  ·  ↓ + saltar: bajar', w / 2, h * 0.24 + 186, 22);

@@ -22,7 +22,20 @@ El código está en `apps/screen/modes/game-art.ts` (dibujos y frases) y en `app
 
 RISCO, por ahora, solo tiene su dibujo en el catálogo: entra como juego invitado y no pasa por "¿Quién juega?".
 
-## Nombres: propuestas para que el dueño elija
+## Nombres elegidos por el dueño (2026-12-15)
+
+| En el código | En pantalla |
+|---|---|
+| Estela | **SLATER.IO** |
+| TRAZO | **STICKBRAWL** |
+| ORUGA | **TANKS TANKS** |
+| RISCO | RISCO (se queda) |
+
+Se cambiaron los textos que ve la gente: el catálogo, "¿Quién juega?", la presentación de cada partida, el panel del operador, el control, la Cuenta y la landing. Los identificadores internos (`estela`, `trazo`, `oruga`) siguen igual. Los nombres largos usan una letra más chica en el catálogo y en "¿Quién juega?" para no cortarse.
+
+Aviso dado al dueño: SLATER.IO se parece mucho a slither.io, un juego que existe. Ninguno de los tres nombres se revisó en registros de marca.
+
+## Nombres: propuestas de antes (2026-12-14)
 
 Cambiar un nombre es una decisión del dueño, así que el código sigue con los de hoy. Cada nombre está en un solo lugar del catálogo (`apps/screen/modes/modes.ts`), y cambiarlo es una línea.
 

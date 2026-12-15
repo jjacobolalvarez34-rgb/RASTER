@@ -73,7 +73,7 @@ export class TankPanel {
     h.textContent = 'Tu tanque';
     const note = document.createElement('p');
     note.className = 'tank-note';
-    note.textContent = 'Para ORUGA. Solo cambia cómo se ve; el color es el de tu mesa.';
+    note.textContent = 'Para TANKS TANKS. Solo cambia cómo se ve; el color es el de tu mesa.';
     this.canvas.className = 'tank-preview';
     const rows = document.createElement('div');
     rows.className = 'tank-rows';

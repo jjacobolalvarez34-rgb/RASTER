@@ -1313,6 +1313,13 @@ body.mode-consola.cursor-idle {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Nombres largos (STICKBRAWL, TANKS TANKS, "Con un amigo"): letra más chica en vez de cortarlos. */
+.game-name.is-long {
+  font-size: 32px;
+}
+.game-name.is-longer {
+  font-size: 27px;
+}
 
 .game-players {
   font-size: 28px;
@@ -4834,12 +4841,16 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
 }
 .lineup-game {
   margin: 0;
-  font: 900 84px/1 var(--raster-font-display);
+  /* Los nombres largos (TANKS TANKS, STICKBRAWL) no se salen en pantallas chicas. */
+  font: 900 clamp(40px, 5vw, 84px)/1 var(--raster-font-display);
   color: var(--raster-white);
   white-space: nowrap;
 }
 .lineup-game span {
   display: inline-block;
+}
+.lineup-game.is-long {
+  font-size: clamp(34px, 3.9vw, 66px);
 }
 .lineup-tagline {
   margin: 10px 0 0;
@@ -4864,6 +4875,9 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
 .lineup-hero[data-game='oruga'] .lineup-game {
   color: var(--raster-amber);
   letter-spacing: 0.14em;
+}
+.lineup-hero[data-game='oruga'] .lineup-game.is-long {
+  letter-spacing: 0.06em;
 }
 .lineup-hero[data-game='oruga'] .lineup-game span:nth-child(odd) {
   transform: translateY(4px);

@@ -1380,13 +1380,13 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await page.keyboard.press('Enter');
   const games = page.getByTestId('console-games');
   await expect(page.getByTestId('console')).toBeVisible();
-  await expect(games.locator('li').first()).toContainText('Estela');
+  await expect(games.locator('li').first()).toContainText('SLATER.IO');
   await expect(games).toContainText('PULSO');
 
   // Moverse por el menú con el teclado no vuelve a nadie jugador (antes quedaba un "Flechas" fantasma).
   const players = page.getByTestId('console-players');
   await page.keyboard.press('ArrowRight');
-  await expect(games.locator('li.is-sel')).not.toContainText('Estela');
+  await expect(games.locator('li.is-sel')).not.toContainText('SLATER.IO');
   await expect(players).toContainText('Nadie todavía');
 
   // Se conecta un mando: navega el catálogo, pero tampoco entra solo.
@@ -1395,7 +1395,7 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
     window.dispatchEvent(new Event('gamepadconnected')); // lo que hace el navegador al apretar un botón
   });
   await tap(14); // cruz izquierda: de vuelta a Estela
-  await expect(games.locator('li.is-sel')).toContainText('Estela');
+  await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
   await expect(players).not.toContainText('Xbox');
 
   // A: "¿Quién juega?". El mando que eligió ya entró; el teclado entra con Enter y sale con Retroceso.
@@ -1696,7 +1696,7 @@ test('lugar en la nube (D-060): con Pro se guarda el lugar y se vuelve a traer',
   await cloud.getByRole('button', { name: 'Ver récords' }).click();
   const best = page.getByTestId('account-best').locator('li');
   await expect(best).toHaveCount(2);
-  await expect(best.first()).toContainText('Mesa 3 · Estela');
+  await expect(best.first()).toContainText('Mesa 3 · SLATER.IO');
   await expect(best.first()).toContainText('21');
 });
 
@@ -2751,11 +2751,11 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
   await test.step('Jugar: A abre el catálogo y la cruz recorre los juegos', async () => {
     await tap('a');
     await expect(page.getByTestId('console')).toBeVisible();
-    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
     await tap('right');
-    await expect(games.locator('li.is-sel')).not.toContainText('Estela');
+    await expect(games.locator('li.is-sel')).not.toContainText('SLATER.IO');
     await tap('left');
-    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
   });
 
   await test.step('Tienda: se llega con la cruz, A la abre y B la cierra', async () => {
@@ -2770,8 +2770,8 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
   });
 
   await test.step('juego: A elige Estela, A entra a jugar, Start pausa, B sigue, Select vuelve al catálogo', async () => {
-    for (let k = 0; k < 15 && !((await games.locator('li.is-sel').textContent()) ?? '').includes('Estela'); k++) await tap('left');
-    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    for (let k = 0; k < 15 && !((await games.locator('li.is-sel').textContent()) ?? '').includes('SLATER.IO'); k++) await tap('left');
+    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
     await tap('a');
     await expect(page.getByTestId('lineup')).toBeVisible();
     await expect(page.getByTestId('lineup-pad-0')).toHaveClass(/is-in/);
@@ -2915,7 +2915,7 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
     await expect(screen.locator('#console-qr')).toHaveAttribute('data-url', /[?&]sala=[A-Z0-9]{4}&casa=1$/);
     const code = (await screen.getByTestId('console-code').textContent())!.trim();
     const games = screen.getByTestId('console-games');
-    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
     const phone = await (await newCtx(browser, PHONE)).newPage();
     await phone.goto(`${CONTROLLER}/?sala=${code}&casa=1`);
     await joinAs(phone, 'Cel');
@@ -2923,9 +2923,9 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
     await expect(phone.getByRole('button', { name: 'Elegir' })).toBeVisible();
     // Derecha en el celular mueve la selección; izquierda la devuelve a Estela.
     await phone.keyboard.press('ArrowRight');
-    await expect(games.locator('li.is-sel')).not.toContainText('Estela');
+    await expect(games.locator('li.is-sel')).not.toContainText('SLATER.IO');
     await phone.keyboard.press('ArrowLeft');
-    await expect(games.locator('li.is-sel')).toContainText('Estela');
+    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
     // A: "¿Quién juega?" con el celular adentro; A otra vez: a jugar.
     await phone.keyboard.press('Space');
     const lineup = screen.getByTestId('lineup');
@@ -3361,7 +3361,7 @@ test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('lineup-hero')).toContainText('ORUGA');
+  await expect(page.getByTestId('lineup-hero')).toContainText('TANKS TANKS');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('mode-cards')).toContainText('Contra dos bots');
   await page.keyboard.press('Enter'); // "¿Cómo juegan?": contra dos bots

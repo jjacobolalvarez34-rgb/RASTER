@@ -1,4 +1,6 @@
-# ORUGA — diseño del juego (tanques 2D sobre el montaje)
+# ORUGA (en pantalla: TANKS TANKS) — diseño del juego
+
+El nombre que ve la gente lo eligió el dueño el 2026-12-15. En el código, los archivos y los documentos el juego sigue llamándose como antes (los identificadores no cambian, así no se pierden récords ni ajustes guardados). (tanques 2D sobre el montaje)
 
 **Línea:** RASTER PLAY (segundo juego de proyección sobre volumen, después de TRAZO) · **Jugadores:** 2 a 4 (todos contra todos); 1 contra bots para practicar · **Partida:** 4 a 6 minutos · **Estado:** diseño, sin código (pedido del dueño 2026-12-14, #17 de PENDIENTES)
 

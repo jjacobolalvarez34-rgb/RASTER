@@ -342,7 +342,7 @@ export function setupMapear(socket: Sock, confirmSheet: Confirm): MapearPanel {
   }
   function defaultHint(): void {
     if (drawing?.target.kind === 'nuevo-objeto')
-      return hint(`Toca la pared siguiendo el borde del objeto real (${drawing.points.length} de ${MAX_OUTLINE_POINTS}). Con 3 o más, Cerrar forma. Los juegos lo usan: TRAZO camina encima, Estela choca.`);
+      return hint(`Toca la pared siguiendo el borde del objeto real (${drawing.points.length} de ${MAX_OUTLINE_POINTS}). Con 3 o más, Cerrar forma. Los juegos lo usan: STICKBRAWL camina encima, Estela choca.`);
     if (drawing) return hint(`Toca la pared para poner los puntos de la forma (${drawing.points.length} de ${MAX_OUTLINE_POINTS}). Con 3 o más, Cerrar forma.`);
     if (adding) return hint(adding === 'capa' ? 'Elige la forma de la capa nueva.' : 'Elige la forma del recorte. Lo que cubra queda en negro.');
     if (sel.kind === 'pared' && curve) return hint('Arrastra los puntos de la cuadrícula hasta que las líneas sigan la pared.');

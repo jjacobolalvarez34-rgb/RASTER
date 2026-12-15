@@ -184,7 +184,7 @@ export class AccountPanel {
           ...best.map((b) => {
             const li = document.createElement('li');
             const name = document.createElement('span');
-            name.textContent = `${b.name} · ${b.game === 'trazo' ? 'TRAZO' : 'Estela'}`;
+            name.textContent = `${b.name} · ${b.game === 'trazo' ? 'STICKBRAWL' : 'SLATER.IO'}`;
             const pts = document.createElement('b');
             pts.textContent = String(b.points);
             const where = document.createElement('small');

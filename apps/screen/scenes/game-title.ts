@@ -9,6 +9,14 @@ const AMBER = '#FFB020';
 export function gameTitle(ctx: CanvasRenderingContext2D, game: string, text: string, x: number, y: number, size: number): void {
   ctx.save();
   ctx.font = `900 ${size}px "Unbounded", sans-serif`;
+  // Nombres largos (STICKBRAWL, TANKS TANKS): la letra se achica hasta caber en el 90 % del ancho.
+  const scale = ctx.getTransform().a || 1;
+  const room = (ctx.canvas.width / scale) * 0.9;
+  const wide = ctx.measureText(text).width * (game === 'oruga' ? 1.18 : 1.06);
+  if (wide > room) {
+    size = Math.floor((size * room) / wide);
+    ctx.font = `900 ${size}px "Unbounded", sans-serif`;
+  }
   ctx.textAlign = 'center';
   if (game === 'trazo') {
     // Tiza: blanca, un poco torcida, con la sombra verde del corte.

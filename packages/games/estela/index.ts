@@ -5,7 +5,7 @@ export * from './obstacles.ts';
 /** Ficha del juego (ARQUITECTURA.md: interfaz de un juego). */
 export const meta = {
   id: 'estela',
-  name: 'Estela',
+  name: 'SLATER.IO',
   minPlayers: 2,
   maxPlayers: 6,
   /** Minutos aproximados de una partida. */

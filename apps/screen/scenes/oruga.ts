@@ -715,7 +715,7 @@ export class OrugaScene {
     const name = (id: string | null) => (frame.teams ? team(id) : (frame.tanks.find((k) => k.id === id)?.name ?? ''));
     const mid = def.h * 0.36;
     if (frame.phase === 'intro') {
-      gameTitle(ctx, 'oruga', 'ORUGA', cx, mid, 96);
+      gameTitle(ctx, 'oruga', 'TANKS TANKS', cx, mid, 96);
       line(ctx, 'Andar: ← →  ·  Apuntar: stick derecho, mouse o ↑ ↓  ·  Disparar: mantén A y suelta  ·  B: poder o cambiar de arma', cx, mid + 54, 20);
     } else if (frame.phase === 'play' && this.banner && now - this.banner.born < 1300) {
       ctx.globalAlpha = 1 - Math.max(0, (now - this.banner.born - 800) / 500);
