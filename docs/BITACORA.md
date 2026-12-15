@@ -4802,3 +4802,22 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** probar el instalador y las APK de prueba (PENDIENTES, Producto mínimo).
 **Qué sigue:** la revisión final (9:13): batería e2e y el resumen para el dueño.
+
+## 2026-12-15 — Noche, paso 47: de dónde salen los picos de latencia de "4 controles"; prueba nueva "latencia de RASTER"
+
+**Etapa:** técnicos (la meta de menos de 100 ms es regla del proyecto)
+**Qué se hizo:**
+- Se buscó de dónde salían los picos de "4 controles": mediana de 3 a 9 ms, pero p95 de 114 a 179 ms en varias corridas de la noche.
+  - **No es el video que mantiene despierto el celular (D-079):** con el video quitado de los 4 controles, los picos siguieron (p95 de 179 y 147 ms).
+  - **No es RASTER:** una sonda con una pantalla de verdad y un jugador por socket, sin otros navegadores, dio mediana de 7 ms y p95 de 12 ms. El servidor solo, p95 de 19 ms.
+  - **Es la carga del equipo de pruebas:** 5 navegadores dibujando con el procesador, sin tarjeta de video, y VS Code tomando entre 70 y 80 % del procesador con todo lo demás quieto.
+- Prueba nueva **"latencia de RASTER"**: una pantalla y un jugador por socket. Exige p95 menor a 100 ms y es la que vigila la meta.
+- "4 controles" sigue midiendo con los 4 controles en navegadores. Ahora exige mediana menor a 50 ms y p95 menor a 300 ms: vigila que nada empeore de verdad sin fallar por la carga.
+- `docs/PRUEBAS.md` explica las dos.
+**Qué se probó y cómo salió:**
+- Las dos juntas: "4 controles" con p95 de 23 ms, "latencia de RASTER" con p95 de 14 ms. Las dos en verde.
+- En una corrida anterior "latencia de RASTER" dio p95 de 186 ms, en un momento de mucha carga del equipo. Sola dio 53 ms. Puede volver a fallar si el computador está muy cargado; en ese caso se repite.
+- Lint en verde.
+**Problemas o cosas raras:** VS Code ocupa mucho procesador con todo lo demás quieto (lleva 71 horas prendido el equipo).
+**Pendiente del usuario:** reiniciar el computador cuando pueda. La latencia que vale es la de celulares reales en la red del bar.
+**Qué sigue:** la revisión final (9:13).
