@@ -384,7 +384,9 @@
 }
 
 /* ─── Títulos de sección: se dibujan por franjas y los colores se juntan ─── */
-.js-motion .band h2 {
+/* Solo las secciones que se proyectan (las de la portada): en Descargas y Comunidad no hay
+   haz que las prenda, y el título quedaba invisible para siempre. */
+.js-motion .band.proj h2 {
   opacity: 0;
 }
 

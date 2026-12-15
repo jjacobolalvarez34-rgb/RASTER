@@ -4068,3 +4068,31 @@ El PC estaba cargado: Chrome del dueño con 45 procesos y una revisión de tipos
 2. los controles táctiles en "Jugar" de la web;
 3. las páginas de la web en el celular.
 Después, el plan de la noche: identidad e intro de los juegos.
+
+## 2026-12-14 — Noche, paso 5: los tres arreglos urgentes del celular
+
+**Etapa:** pedidos del dueño para la noche (urgentes: "está grave")
+**Qué se hizo:**
+- **El ícono de "play" en Android al empezar** (`packages/brand/index.ts`, `studio-source.ts`): el video de la intro queda invisible hasta que de verdad arranca, sin controles, sin la opción de video flotante y con un póster vacío. Android dibujaba su círculo de "video cargando" mientras el video no empezaba.
+- **"Jugar" en la web, en el celular** (`apps/screen/input/touch-pad.ts`):
+  - un mando dibujado en la pantalla: cruz (se arrastra el dedo, en diagonal aprieta dos), A y B con lo que hacen en cada juego, Pausa y Salir;
+  - entra como un mando más ("En pantalla" en "¿Quién juega?"), así que sirve en Estela, TRAZO, ORUGA y los invitados sin tocar los juegos;
+  - en ORUGA, el dedo sobre el campo apunta el cañón;
+  - en el catálogo no aparece: se toca la tarjeta del juego, y el mando sale en "¿Quién juega?";
+  - en vertical, un aviso "Gira el celular" con "Girar y pantalla completa" (en Android gira solo) y "Seguir así";
+  - solo en la versión web en un aparato táctil, o con `?tactil=1` para probar.
+- **Las páginas de la web en el celular** (`apps/landing`):
+  - botón "Menú" en la barra de arriba que abre un tablero con Jugar aquí, Descargar, Comunidad, Cómo funciona, Qué trae, Planes, Para tu bar e Inicio;
+  - Descargas y Comunidad con menos marco y más ancho para leer; las tarjetas de descarga con el ícono chico;
+  - error real: los títulos de sección de Descargas y Comunidad ("Antes de la primera noche", "Comparte el tuyo") nunca se veían, porque esperaban una animación que solo existe en la portada. Por eso se veían huecos;
+  - desde un Android, "Android · celular" va primero, con la marca "Para este celular".
+**Qué se probó y cómo salió:**
+- e2e nueva: "celular en Jugar": se toca TRAZO, A entra, A empieza, montaje, modo, camina con la cruz, Salir vuelve al catálogo y en vertical pide girar. Pasa, y siguen en verde "modos (D-019)", "todo el recorrido solo con mando" y "TRAZO con el teclado".
+- Unitarias de la cruz (direcciones y diagonales). `pnpm lint` en verde y `pnpm test` 551 en verde.
+- Capturas a 390×844 y 915×412 de Descargas, Comunidad, el menú y la versión web compilada.
+**Problemas o cosas raras:** en el modo de desarrollo de la landing el logo de la barra sale roto (la ruta sale de la carpeta del proyecto); compilado sale bien.
+**Pendiente del usuario:**
+- en el celular, abrir la web publicada (después de "Sync fork"): tocar "Menú", entrar a Descargas y a Comunidad;
+- en "Jugar", tocar "Girar y pantalla completa", tocar TRAZO o ORUGA, apretar A y jugar con la cruz;
+- en la APK de Android, ver que al empezar ya no sale el círculo con el triángulo.
+**Qué sigue:** el plan de la noche: la identidad y la intro de los juegos propios.

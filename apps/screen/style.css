@@ -4644,26 +4644,82 @@ p.ce-field {
 body.mode-consola:not(.console-playing) .touch-top {
   display: none;
 }
-/* En vertical el juego se estira para llenar la pantalla: se avisa que se vea en horizontal. */
-.touch-rotate {
+/* En el catálogo se toca la tarjeta directo: el mando aparece al elegir (¿Quién juega?) y en el juego. */
+body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   display: none;
-  position: absolute;
-  left: 50%;
-  top: 72px;
-  transform: translateX(-50%);
-  width: min(86vw, 340px);
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid rgba(242, 242, 242, 0.24);
-  border-radius: 8px;
-  background: rgba(5, 6, 10, 0.78);
+}
+/* En vertical RASTER es una tira chica (16:9, como la pared): se pide girar el celular. */
+.touch-turn {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.94);
   color: var(--raster-white);
-  font-size: 13px;
-  line-height: 1.4;
+  font-family: var(--raster-font-mono);
   text-align: center;
 }
 @media (orientation: portrait) {
-  body.console-playing .touch-rotate {
-    display: block;
+  body:not(.turn-skipped) .touch-turn {
+    display: grid;
   }
+}
+.touch-turn-box {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 320px;
+}
+.touch-turn h2 {
+  margin: 0;
+  font: 900 28px / 1.1 var(--raster-font-display);
+}
+.touch-turn p {
+  margin: 0;
+  color: var(--raster-gray);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.touch-turn-phone {
+  width: 56px;
+  height: 92px;
+  border: 3px solid var(--raster-white);
+  border-radius: 10px;
+  position: relative;
+  animation: touch-turn 2.4s ease-in-out infinite;
+}
+.touch-turn-phone i {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 14px;
+  height: 3px;
+  margin-left: -7px;
+  background: var(--raster-white);
+}
+@keyframes touch-turn {
+  0%, 30% { transform: rotate(0); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch-turn-phone { animation: none; transform: rotate(-90deg); }
+}
+.touch-turn-go,
+.touch-turn-skip {
+  min-height: 48px;
+  width: 100%;
+  font: 700 15px var(--raster-font-mono);
+  cursor: pointer;
+}
+.touch-turn-go {
+  border: 0;
+  background: var(--raster-red);
+  color: var(--raster-black);
+}
+.touch-turn-skip {
+  border: 1px solid var(--raster-line);
+  background: transparent;
+  color: var(--raster-white);
 }

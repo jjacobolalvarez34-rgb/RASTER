@@ -65,7 +65,6 @@ export class TouchPad {
     el.dataset.testid = 'touch-pad';
     el.hidden = true;
     el.innerHTML = `
-      <p class="touch-rotate" data-testid="touch-rotate">Gira el celular: el juego se ve completo en horizontal</p>
       <div class="touch-top">
         <button type="button" class="touch-small" data-btn="select" aria-label="Salir al catálogo">Salir</button>
         <button type="button" class="touch-small" data-btn="start" aria-label="Pausa">Pausa</button>
@@ -124,7 +123,37 @@ export class TouchPad {
 
     // Sin menú de "mantener apretado" ni selección de texto encima de los botones.
     el.addEventListener('contextmenu', (e) => e.preventDefault());
-    document.body.append(el);
+    document.body.append(el, this.turnCard());
+  }
+
+  /**
+   * En vertical, RASTER se ve como una tira chica (está hecho para la pared, 16:9). Se pide girar el
+   * celular; en Android el botón pone pantalla completa y gira solo. "Seguir así" lo deja ir.
+   */
+  private turnCard(): HTMLElement {
+    const card = document.createElement('div');
+    card.className = 'touch-turn';
+    card.dataset.testid = 'touch-turn';
+    card.innerHTML = `
+      <div class="touch-turn-box">
+        <div class="touch-turn-phone" aria-hidden="true"><i></i></div>
+        <h2>Gira el celular</h2>
+        <p>RASTER se juega en horizontal, como en la pared.</p>
+        <button type="button" class="touch-turn-go" data-testid="touch-turn-go">Girar y pantalla completa</button>
+        <button type="button" class="touch-turn-skip" data-testid="touch-turn-skip">Seguir así</button>
+      </div>`;
+    const done = () => document.body.classList.add('turn-skipped');
+    card.querySelector('.touch-turn-skip')!.addEventListener('click', done);
+    card.querySelector('.touch-turn-go')!.addEventListener('click', async () => {
+      try {
+        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+      } catch {
+        /* iPhone y algunos navegadores no dejan girar solos: queda el aviso para girarlo a mano */
+        return;
+      }
+    });
+    return card;
   }
 
   /** Mostrar u ocultar; al ocultar se suelta todo (si no, un dedo quedaría "apretado"). */

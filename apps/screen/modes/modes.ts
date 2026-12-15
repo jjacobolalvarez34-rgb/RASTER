@@ -239,7 +239,10 @@ export class Modes {
   private padInfo: PadInfo[] = [];
   private realPads: PadInfo[] = [];
   /** El mando dibujado en la pantalla táctil (la web en el celular). */
-  private readonly touch: TouchPad | null = wantsTouchPad() ? new TouchPad((b, p) => this.onPad(TOUCH_PAD, b, p)) : null;
+  private readonly touch: TouchPad | null = wantsTouchPad() ? new TouchPad((b, p) => {
+        this.onPad(TOUCH_PAD, b, p);
+        this.syncTouch();
+      }) : null;
   private escTimer = 0;
   private barEscAt = 0;
   private toastTimer = 0;
@@ -329,6 +332,8 @@ export class Modes {
       };
       window.addEventListener('pointerdown', aim);
       window.addEventListener('pointermove', aim);
+      // Tocar una tarjeta del catálogo abre "¿Quién juega?": ahí aparece el mando.
+      window.addEventListener('click', () => setTimeout(() => this.syncTouch(), 0));
     }
 
     // ORUGA en el computador: el mouse apunta el cañón del que juega con el teclado, el clic
@@ -525,7 +530,7 @@ export class Modes {
     body.classList.toggle('console-playing', this.mode === 'consola' && this.roomMode !== 'lobby');
     this.home.hidden = this.mode !== 'inicio';
     this.touch?.setGame(this.roomMode);
-    this.touch?.show(this.mode === 'consola');
+    this.syncTouch();
     this.consoleEl.hidden = !(this.mode === 'consola' && this.roomMode === 'lobby');
   }
 
@@ -1125,6 +1130,14 @@ export class Modes {
     for (const k of this.keyboard) k.leave();
     for (const p of this.pads.values()) p.leave();
     this.pads.clear();
+  }
+
+  /** El mando táctil: en la consola; en el catálogo solo con un menú abierto (si no, se toca la tarjeta). */
+  private syncTouch(): void {
+    if (!this.touch) return;
+    this.touch.show(this.mode === 'consola');
+    if (!this.lineup) return; // todavía armándose (el constructor llama antes de crear los menús)
+    this.touch.el.classList.toggle('is-menu', this.lineup.isOpen || this.modePick.isOpen || this.montajePick.isOpen || this.store.isOpen);
   }
 
   /** Los mandos de verdad más el táctil (si esta pantalla lo usa). */

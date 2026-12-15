@@ -898,3 +898,177 @@ h3 .soon {
 .community-cta {
   margin-top: 24px;
 }
+
+/* ─── Celular (pedido del dueño, 2026-12-14): menú en tablero y páginas de adentro más anchas ─── */
+.top-menu {
+  display: none;
+}
+
+.site-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  overflow-y: auto;
+  padding: calc(74px + env(safe-area-inset-top)) var(--pad) calc(24px + env(safe-area-inset-bottom));
+  background: rgb(0 0 0 / 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.site-menu[hidden] {
+  display: none;
+}
+
+.site-menu ul {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Las tres primeras (jugar, descargar, comunidad) van a lo ancho: son a lo que se viene. */
+.site-menu li:nth-child(-n + 3),
+.site-menu li:last-child {
+  grid-column: 1 / -1;
+}
+
+.site-menu a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 14px 16px;
+  border: 1px solid var(--raster-line);
+  border-left: 4px solid var(--raster-gray);
+  background: var(--raster-surface);
+  text-decoration: none;
+}
+
+.site-menu a[data-tone='red'] {
+  border-left-color: var(--raster-red);
+}
+
+.site-menu a[data-tone='green'] {
+  border-left-color: var(--raster-green);
+}
+
+.site-menu a[data-tone='blue'] {
+  border-left-color: var(--raster-blue);
+}
+
+.site-menu b {
+  font: 900 18px / 1.1 var(--raster-font-display);
+  color: var(--raster-white);
+}
+
+.site-menu span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--raster-gray);
+}
+
+body.menu-open {
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .top {
+    gap: 10px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: 12px;
+  }
+
+  .top-nav {
+    margin-left: auto;
+  }
+
+  .top-nav .top-cta {
+    padding: 8px 12px;
+  }
+
+  .top-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--raster-line);
+    background: transparent;
+    color: var(--raster-white);
+    font: 700 14px var(--raster-font-mono);
+    cursor: pointer;
+  }
+
+  .top-menu-bars {
+    display: grid;
+    gap: 3px;
+  }
+
+  .top-menu-bars i {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background: currentColor;
+  }
+
+  /* Las páginas de adentro: menos marco alrededor, más ancho para leer. */
+  .downloads-band,
+  .community-band {
+    margin-inline: 10px;
+    padding: 26px 16px 30px;
+  }
+
+  .dl {
+    grid-template-columns: 30px 1fr;
+    align-items: start;
+    gap: 12px 12px;
+    padding: 16px 14px;
+  }
+
+  .dl-icon svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .dl h3 {
+    font-size: 18px;
+  }
+
+  .dl p {
+    font-size: 14px;
+  }
+
+  .dl .btn {
+    width: 100%;
+  }
+
+  .howto ol {
+    padding-left: 20px;
+  }
+
+  .community-state {
+    padding: 14px 16px;
+  }
+}
+
+/* Este celular es Android: su descarga va primero y marcada. */
+.dl.is-yours {
+  border-color: var(--raster-green);
+}
+
+.dl-yours {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  font: 700 12px var(--raster-font-mono);
+  letter-spacing: 0.06em;
+  color: var(--raster-black);
+  background: var(--raster-green);
+}
+
+.community:empty {
+  display: none;
+}

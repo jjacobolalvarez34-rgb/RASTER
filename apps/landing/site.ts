@@ -27,6 +27,58 @@ if (canvas && beam) {
   startBackdrop(canvas, beam, () => hidden, () => window.innerHeight / 90);
 }
 
+// ─── Menú del celular (pedido del dueño, 2026-12-14) ───
+// En vertical la barra de arriba solo cabe "Descargar": este botón abre un tablero con todo el
+// sitio en tarjetas grandes (jugar, descargar, comunidad, cómo funciona...), para guiarse.
+const top = document.querySelector<HTMLElement>('.top');
+if (top) {
+  // Las páginas de adentro (descargas/, comunidad/) enlazan con "../"; la portada, con "./".
+  const base = top.querySelector('.top-brand')?.getAttribute('href') ?? './';
+  const home = document.body.classList.contains('page-home') || !!document.getElementById('hero-title');
+  const at = (hash: string) => (home ? hash : `${base}${hash}`);
+  const tiles: [href: string, title: string, line: string, tone?: string][] = [
+    [`${base}jugar/`, 'Jugar aquí', 'En el navegador, con el dedo o un mando', 'red'],
+    [`${base}descargas/`, 'Descargar', 'Windows y Android, gratis', 'green'],
+    [`${base}comunidad/`, 'Comunidad', 'Artes para proyectar en tu pared', 'blue'],
+    [at('#como'), 'Cómo funciona', 'Proyector, celulares y listo'],
+    [at('#lineas'), 'Qué trae', 'Juegos, arte y tu propio contenido'],
+    [at('#planes'), 'Planes', 'Gratis y Pro'],
+    [at('#demo'), 'Para tu bar o evento', 'Escríbenos'],
+    [base, 'Inicio', 'La portada de RASTER'],
+  ];
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'top-menu';
+  btn.dataset.testid = 'landing-menu';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'site-menu');
+  btn.innerHTML = '<span class="top-menu-bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menú</span>';
+  const sheet = document.createElement('nav');
+  sheet.id = 'site-menu';
+  sheet.className = 'site-menu';
+  sheet.dataset.testid = 'landing-menu-sheet';
+  sheet.setAttribute('aria-label', 'Todo el sitio');
+  sheet.hidden = true;
+  sheet.innerHTML = `<ul>${tiles
+    .map(([href, title, line, tone]) => `<li><a href="${href}"${tone ? ` data-tone="${tone}"` : ''}><b>${title}</b><span>${line}</span></a></li>`)
+    .join('')}</ul>`;
+  const setOpen = (open: boolean) => {
+    sheet.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.querySelector('span:last-child')!.textContent = open ? 'Cerrar' : 'Menú';
+    document.body.classList.toggle('menu-open', open);
+  };
+  btn.addEventListener('click', () => setOpen(!!sheet.hidden));
+  sheet.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !sheet.hidden) setOpen(false);
+  });
+  top.append(btn);
+  top.after(sheet);
+}
+
 // ─── Logo animado ───
 const logo = document.getElementById('hero-logo') as HTMLImageElement | null;
 if (logo) logo.src = glitchLogoUrl();
@@ -86,7 +138,7 @@ if (list) {
   list.replaceChildren(
     ...items.map((d) => {
       const li = document.createElement('li');
-      li.className = `dl dl-${d.platform}`;
+      li.className = `dl dl-${d.platform} dl-${d.id}`;
       const ready = d.mb > 0;
       li.innerHTML = `
         <div class="dl-icon">${icon(d.platform)}</div>
@@ -99,6 +151,15 @@ if (list) {
       return li;
     }),
   );
+  // Desde un celular Android: su archivo primero, marcado (los demás siguen abajo).
+  if (/Android/i.test(navigator.userAgent) && !/Android.*(TV|AFT)/i.test(navigator.userAgent)) {
+    const mine = list.querySelector<HTMLElement>('.dl-android-celular') ?? null;
+    if (mine) {
+      mine.classList.add('is-yours');
+      mine.querySelector('.dl-text')?.insertAdjacentHTML('afterbegin', '<span class="dl-yours">Para este celular</span>');
+      list.prepend(mine);
+    }
+  }
   const v = document.getElementById('version');
   if (v) v.textContent = __VERSION__;
   // Sin instaladores en el sitio: se busca la versión publicada más nueva con instaladores de RASTER

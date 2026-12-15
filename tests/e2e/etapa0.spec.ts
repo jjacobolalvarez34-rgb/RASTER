@@ -2872,8 +2872,9 @@ test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vu
   await page.goto(`${SCREEN}/?modo=consola&tactil=1`);
   await expect(page.getByTestId('console')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  // En el catálogo se toca la tarjeta (el mando no tapa nada); aparece en "¿Quién juega?".
   const pad = page.getByTestId('touch-pad');
-  await expect(pad).toBeVisible();
+  await expect(pad).toBeHidden();
   // Un dedo: apretar (y soltar) en un punto de la cruz o en un botón.
   const dpad = page.getByTestId('touch-dpad');
   type Target = ReturnType<typeof page.locator>;
@@ -2889,10 +2890,10 @@ test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vu
       el.dispatchEvent(new PointerEvent('pointerdown', init));
       el.dispatchEvent(new PointerEvent('pointerup', init));
     });
-  await finger(dpad, 0.4, 0, true); // derecha: TRAZO
-  await finger(dpad, 0.4, 0, false);
-  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
-  await tap(page.getByTestId('touch-a'));
+  await page.locator('.game-card[data-id="trazo"]').tap();
+  await expect(pad).toBeVisible();
+  await expect(page.getByTestId('lineup-pad-8')).not.toHaveClass(/is-in/);
+  await tap(page.getByTestId('touch-a')); // A: entra
   await expect(page.getByTestId('lineup-pad-8')).toHaveClass(/is-in/);
   await expect(page.getByTestId('lineup-pad-8')).toContainText('En pantalla');
   await tap(page.getByTestId('touch-a')); // empezar
@@ -2913,5 +2914,11 @@ test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vu
   await tap(page.locator('.touch-small[data-btn="select"]'));
   await expect(page.locator('.trazo')).toBeHidden();
   await expect(page.locator('.game-card.is-sel')).toBeVisible();
+  await expect(pad).toBeHidden();
+  // En vertical pide girar el celular; "Seguir así" lo deja.
+  await page.setViewportSize({ width: 412, height: 915 });
+  await expect(page.getByTestId('touch-turn')).toBeVisible();
+  await page.getByTestId('touch-turn-skip').tap();
+  await expect(page.getByTestId('touch-turn')).toBeHidden();
   await ctx.close();
 });
