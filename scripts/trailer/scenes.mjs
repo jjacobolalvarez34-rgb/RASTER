@@ -77,9 +77,21 @@ const scenes = {
     await p.locator('#guest').evaluate((el) => el.contentWindow.__risco.pickGame('subida'));
     await wait(p, 1200);
     await p.locator('#guest').evaluate((el) => el.contentWindow.__risco.goto(1));
+    // El juego invitado lee el teclado en su propia ventana: hay que darle el foco.
+    await p.locator('#guest').evaluate((el) => el.contentWindow.focus());
+    await p.locator('#guest').focus();
     mark('juego');
-    await wait(p, 5500);
-    for (let i = 0; i < 6; i++) { await p.keyboard.down('ArrowRight'); await p.keyboard.press('Space'); await wait(p, 500); await p.keyboard.up('ArrowRight'); await wait(p, 300); }
+    await wait(p, 3500);
+    for (let i = 0; i < 8; i++) {
+      const dir = i % 4 === 3 ? 'ArrowLeft' : 'ArrowRight';
+      await p.keyboard.down(dir);
+      await p.keyboard.down('KeyZ'); await wait(p, 260); await p.keyboard.up('KeyZ');
+      await wait(p, 200);
+      await p.keyboard.down('KeyZ'); await wait(p, 200); await p.keyboard.up('KeyZ');
+      if (i % 2) { await p.keyboard.down('ArrowUp'); await p.keyboard.press('KeyX'); await p.keyboard.up('ArrowUp'); }
+      await wait(p, 300);
+      await p.keyboard.up(dir);
+    }
     mark('fin');
   },
   fiesta: async (p, mark) => {

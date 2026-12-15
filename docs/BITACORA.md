@@ -4404,3 +4404,13 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** lo anotado en cada paso de la noche (resumen en la revisión final).
 **Qué sigue:** la revisión final de la mañana (9:13).
+
+
+## 2026-12-15 — Noche, paso 22: tráiler, RISCO se mueve
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:** en el borrador del tráiler, el personaje de RISCO no caminaba porque las teclas iban a la pantalla y no al juego invitado. Ahora la escena le da el foco al juego antes de jugar. Además, recorre la sala saltando dos veces y con dash hacia arriba mientras sube la marea. El borrador se rearmó: `dist/trailer/RASTER-trailer-borrador.mp4`, 57 s.
+**Qué se probó y cómo salió:** hoja de cuadros de la escena nueva: camina, salta y hace dash; se ve "Sube la marea" y el agua subiendo.
+**Problemas o cosas raras:** Estela sigue chocando rápido (el teclado no esquiva solo). Hace falta grabarla con alguien jugando o con más bots.
+**Pendiente del usuario:** ver el borrador.
+**Qué sigue:** la revisión final de la mañana (9:13).

@@ -2,7 +2,7 @@
 import subprocess
 R='.tmp/trailer/raw/'
 segs=[('landing',0.4,6.0),('home',0.8,5.8),('oruga',2.7,2.8),('oruga',9.0,9.0),('trazo',2.1,2.6),('trazo',10.5,8.0),
-      ('estela',1.7,2.4),('estela',5.0,7.0),('risco',3.9,2.6),('risco',9.0,8.0),('fiesta',2.0,6.0)]
+      ('estela',1.7,2.4),('estela',5.0,7.0),('risco',3.9,2.6),('risco',9.5,9.0),('fiesta',2.0,6.0)]
 X=0.4
 args=['ffmpeg','-v','error','-y']
 for n,s,d in segs: args+=['-ss',str(s),'-t',str(d),'-i',R+n+'.webm']
