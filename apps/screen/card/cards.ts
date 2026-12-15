@@ -2,7 +2,7 @@
 // validadas (`room:cards`), solo cuando cambian. Al entrar a la sala, cada jugador se anuncia con su
 // tarjeta grande abajo a la izquierda, unos segundos, con la entrada que eligió (sin destellos).
 
-import type { PlayerCard } from '@raster/shared';
+import { DEFAULT_CARD, sameCard, type PlayerCard } from '@raster/shared';
 import { drawPlayerCard } from '@raster/brand';
 
 let cards: Record<string, PlayerCard> = {};
@@ -62,7 +62,9 @@ export class CardAnnouncer {
 
   /** Anuncia a un jugador una sola vez por sesión de la pantalla (si tiene tarjeta). */
   announce(id: string, name: string, color: string): void {
-    if (!this.enabled || this.done.has(id) || !cardOf(id)) return;
+    const card = cardOf(id);
+    // Solo quien armó su tarjeta: con la de fábrica no hay nada que mostrar (y en un bar lleno sería una fila sin fin).
+    if (!this.enabled || this.done.has(id) || !card || sameCard(card, DEFAULT_CARD)) return;
     this.done.add(id);
     this.queue.push({ id, name, color });
     if (!this.current) this.next();

@@ -10,7 +10,18 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 ## Lo nuevo (para contar primero)
 
-Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
+Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto. Lo marcado **(próxima)** está en el código del 15 de diciembre y sale en la versión que siga a la 0.5.2: no decirlo como disponible hasta entonces.
+
+1. **(próxima) Tráiler de 78 s** en `dist/trailer/RASTER-trailer.mp4` (1080p, sin música todavía). Tiene una cartela por juego, el mundo de RISCO, las tarjetas y el Estudio. En la sala sale una IP genérica.
+1. **(próxima) Mi tarjeta.** Desde el celular, antes de entrar, cada uno arma su tarjeta: avatar pixel (de muestra o pintado con el dedo), marco, letra, fondo y entrada. Al entrar, la pared lo anuncia en grande y su avatar queda junto a su punto en la sala y en "¿Quién juega?". Muy bueno para un video: "entra con tu cara".
+1. **(próxima) Plantillas del Estudio para bares:** bienvenida, hora feliz con cuenta regresiva, promo, cumpleaños, cuenta regresiva, karaoke, última ronda y wifi. Un toque y se cambia el texto. Hay dos efectos nuevos: Barrido raster y Ola.
+1. **(próxima) RISCO con decorados por bioma:** faroles en Noche, musgo y hongos que brillan en Selva, fogatas y brasas en Brasa, letreros de neón, cables con chispa y bordes de luz en Neón.
+1. **Comunidad en la web** (ya publicada en la web, no depende de la versión):
+   - la de RASTER, para buscar, filtrar y bajar artes;
+   - la de PULSO, al estilo osu!, con niveles, dificultad, descargas y publicar;
+   - preguntas, paredes con fotos, comentarios y reacciones.
+   La de PULSO necesita la versión 1.2.0 de PULSO (exporta `.pulso`).
+1. **Nombres nuevos de los juegos:** Estela pasa a **SLATER.IO**, TRAZO a **STICKBRAWL** y ORUGA a **TANKS TANKS**; RISCO queda igual.
 
 1. **(0.5.2) Entrar escribiendo solo la IP.** Si el celular no lee el QR, basta escribir los números que muestra la sala (por ejemplo `192.168.1.34`), sin `:3001` ni nada más. Bueno para un video: "¿no lee el QR? escribe esto".
 1. **(0.5.2) El celular no se apaga mientras se juega**, aunque nadie lo toque un rato.
@@ -62,14 +73,14 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 
 ## Los juegos
 
-### Estela (de RASTER)
+### SLATER.IO (de RASTER, antes Estela)
 - **Qué es:** cada jugador es una línea de luz que avanza sola y deja rastro. Solo gira a izquierda o derecha. El último que no choca gana.
 - **Lo que engancha:** se entiende sin explicar nada, y los choques de último segundo.
 - **Para la cámara:** 4 jugadores, plano general de la pared con los cuatro colores, y la cara de quien gana.
 - **Tiene:** poderes (turbo, fantasma, borrón), modos Pareja y Fantasmas, y bots para jugar solo. De 2 a 6 jugadores.
 - **Estado:** probado con celulares reales.
 
-### TRAZO (de RASTER)
+### STICKBRAWL (de RASTER, antes TRAZO)
 - **Qué es:** monitos de trazo de luz que pelean contra oleadas de sombras, o entre ellos, y **caminan por las cosas de verdad**: la pared, la cara de una caja, su costado y las repisas.
 - **Lo que engancha:**
   - el monito que salta de la pared a la caja real;
@@ -79,7 +90,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - **Para la cámara:** una caja de cartón frente a la pared, calibrada. El monito sube a la caja y dispara desde arriba. Un plano cerrado de una explosión con la tinta salpicando.
 - **Estado:** jugable con celular, mando y teclado. Falta grabarlo sobre una caja real con proyector.
 
-### ORUGA (de RASTER, nuevo)
+### TANKS TANKS (de RASTER, antes ORUGA)
 - **Qué es:** tanquecitos que ruedan por la pared y la caja y se disparan en arco, todos a la vez, no por turnos. Cada explosión abre un cráter en la tierra.
 - **Lo que engancha:** la tierra que se rompe, y las armas raras de las cajas: racimo, rebote, taladro, mortero, mina y rayo. Los poderes: escudo, turbo, reparar, doble y ancla.
 - **Para la cámara:** un timelapse de la pared llena de cráteres al final de una ronda.
@@ -90,7 +101,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - **Dos modos:**
   - **Mundo abierto:** nueve escenas conectadas con biomas y mecánicas (hongos, enredaderas, corrientes, lava, fuego) y tres sellos para abrir la cumbre;
   - **Subida:** el nivel sale de tu pared, y lo trazado en la pared y las cajas se vuelven bloques. La marea sube en cada sala: hay que trepar rápido, con 3 vidas.
-- **Lo que engancha:** la lluvia, las cuerdas y el agua con física. Con la tecla V el mundo plano gana profundidad, con la misma perspectiva de la caja real.
+- **Lo que engancha:** la lluvia, las cuerdas y el agua con física, y que cada bioma tiene su decorado (faroles, musgo, fogatas, letreros de neón). Con la tecla V el mundo plano gana profundidad, con la misma perspectiva de la caja real.
 - **Para la cámara:** apretar V en la mitad de una escena (de 2D a 2.5D), y un plano del personaje trepando una enredadera bajo la lluvia.
 - **Estado:** jugable. Faltan sonidos y que "se sienta vivo" (en el plan).
 
@@ -136,7 +147,8 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 ## Arte en la pared (RASTER VISUAL)
 
 - Subir una imagen, ajustarla (tamaño, posición, efecto de pulso o glitch) y proyectarla, desde la misma pantalla y sin el celular.
-- Trae artes de muestra.
+- Trae artes de muestra y (próxima) 8 plantillas para bares con el texto listo para cambiar.
+- Efectos: pulso con el bajo, color con los agudos, glitch, partículas y (próxima) barrido raster y ola.
 - En Modo Fiesta, el arte queda de fondo y con B o Esc vuelve la sala con el QR.
 - **Para la cámara:** una pared de bar o de cuarto con un arte que late suave, y la gente pasando adelante.
 
@@ -145,7 +157,8 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - Con la cuenta Pro, se publica un arte (con firma y licencia). Otros lo ven y lo traen a su RASTER con un botón.
 - Se revisa antes de salir (hay moderación).
 - La página web tiene su sección Comunidad con lo publicado.
-- **Viene:** publicaciones de texto (posts) y la comunidad de PULSO.
+- En la web: la comunidad de PULSO (niveles al estilo osu!), preguntas, paredes con fotos, comentarios, reacciones y reportes. Las paredes con foto pasan por revisión.
+- **Viene:** publicar desde la app y un panel de moderación.
 
 ## Cuenta
 
@@ -184,10 +197,9 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 
 ## Viene pronto (se puede decir "próximamente", sin fecha)
 
-- Cada juego propio con su identidad: nombre, pantalla de inicio e intro.
-- Personalización de tanques en ORUGA, y elegir el modo en TRAZO y ORUGA.
-- Perfil del jugador con amigos y logros.
-- Tráiler oficial.
+- Insignias que se ganan jugando y guardar la tarjeta en la cuenta.
+- Amigos y logros.
+- Tráiler oficial con música.
 
 ---
 

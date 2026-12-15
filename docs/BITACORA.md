@@ -5139,3 +5139,61 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Qué sigue:**
 - Ideas para bares y RASTER-HOY.
 - Compilar todo, sin publicar.
+
+
+## 2026-12-15 — 10:30, paso 59: revisión final y resumen para el dueño
+
+**Etapa:** revisión final de la noche y la mañana (batería completa como en /verificar).
+**Qué se hizo:**
+- **El anuncio de la tarjeta sale solo si el jugador armó la suya.** Con la de fábrica la pared no anuncia nada (`apps/screen/card/cards.ts`). En un bar lleno, anunciar a todos era una fila sin fin, y además cargaba la pared mientras se jugaba. El avatar en la sala sigue saliendo para todos.
+- RASTER-HOY al día:
+  - nombres nuevos de los juegos;
+  - Mi tarjeta, plantillas, decorados de RISCO, comunidad en la web y tráiler, marcados "(próxima)" lo que aún no está en una versión publicada.
+- PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `node scripts/salud-pc.mjs`: sin alertas (procesador 15 %, 4,9 GB libres, 75 h prendido).
+- `pnpm lint` limpio. `pnpm test`: 655 en verde.
+- `pnpm test:e2e`: 63 de 64.
+  - Falló "4 controles entran…": la tecla soltada no frenaba al jugador a tiempo, con la pared anunciando 4 tarjetas en fila mientras se medía.
+  - Con el arreglo, esa prueba más "Mi tarjeta" y "¿Quién juega?" pasan 4 de 4, con latencia mediana de 8 ms y p95 de 51 ms.
+- Puerto 3001 libre y RASTER.exe cerrado antes de las e2e.
+
+### Resumen para el dueño
+
+**Qué se hizo y se subió esta mañana** (todo en `main`, con pruebas en verde):
+1. **Comunidad en la web:** la de RASTER (sencilla: buscar, filtrar y bajar) y la de PULSO al estilo osu! (`/pulso/`: niveles, dificultad, descargas, publicar con revisión). PULSO 1.2.0 exporta e importa `.pulso`. Además hay preguntas, paredes con fotos (con revisión), comentarios, reacciones y reportes (D-088 a D-090). Las migraciones ya están aplicadas en Supabase.
+2. **Mi tarjeta** (D-091): cada uno arma en el celular su avatar pixel, marco, letra, fondo y entrada. La pared lo anuncia al entrar y su avatar va junto a su punto en la sala y en "¿Quién juega?".
+3. **RISCO con decorados por bioma** (D-092): faroles, musgo, hongos que brillan, fogatas, brasas, letreros de neón y cables con chispa.
+4. **Estudio:** 8 plantillas para bares y dos efectos nuevos, Barrido raster y Ola (D-093).
+5. **Tráiler v2:** `dist/trailer/RASTER-trailer.mp4`, 78 s, sin música, con los nombres nuevos, cartelas y sin la IP de la casa. El borrador viejo puede mostrar la IP: no publicarlo.
+6. Nombres nuevos (SLATER.IO, STICKBRAWL, TANKS TANKS), WhatsApp en la landing y Sonora subido.
+
+**Qué tiene que probar él, paso a paso:**
+1. **Sync fork:** en GitHub, abrir el fork `rastermamut-del/RASTER` y apretar "Sync fork" > "Update branch". Así Cloudflare publica la landing con la comunidad nueva.
+2. **Variables de Cloudflare:** en el proyecto de Pages, Settings > Variables, poner `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (los valores están en `.env.local`). Después, volver a desplegar.
+3. **PULSO 1.2.0:** subir `dist/tienda/pulso-1.2.0.zip` y `catalogo.json` a la versión "juegos" de GitHub.
+4. **Comunidad con una cuenta real:**
+   - en la web, entrar con tu cuenta;
+   - hacer una pregunta y comentarla;
+   - subir una pared con foto;
+   - aprobarla en Supabase (tabla `community_posts`, poner `status` en `publicado`).
+5. **Mi tarjeta con celulares reales:**
+   - abrir RASTER en Modo Fiesta;
+   - en cada celular, antes de "Jugar", tocar "Mi tarjeta", elegir un avatar de muestra, ir a Estilo, elegir un marco y apretar "Listo";
+   - entrar: la pared anuncia a cada uno abajo a la izquierda;
+   - ver si se reconocen de lejos.
+6. **Plantillas:**
+   - en Inicio > Arte > Plantillas, elegir "Hora feliz";
+   - cambiar la hora de la cuenta regresiva y apretar Proyectar;
+   - probar dos o tres más en el proyector.
+7. **RISCO:**
+   - abrirlo y elegir Mundo abierto;
+   - pasar por La fragua y La avenida;
+   - decir si los decorados se ven bien de lejos o distraen.
+8. **Tráiler:** ver `dist/trailer/RASTER-trailer.mp4` y decir qué cambiar. Falta música con licencia.
+9. **Reiniciar el PC:** lleva 75 h prendido y la latencia de las pruebas sale ruidosa.
+
+**Lo que sigue:**
+- Ideas para bares (video para redes, liga, panel de datos).
+- Compilar todo (instalador, portable, Linux y APK), sin publicar.
+- Después: insignias y guardar la tarjeta en la cuenta, PULSO multijugador, y publicar desde la app con un panel de moderación.
