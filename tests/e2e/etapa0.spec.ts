@@ -1821,8 +1821,11 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   // Flecha derecha: pasa a TRAZO (segundo del catálogo). Enter: las flechas entran; Enter: empezar.
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+  // Identidad (D-075): el dibujo en la tarjeta y arriba de "¿Quién juega?", con su frase.
+  await expect(page.locator('.game-card[data-id="trazo"] .game-art')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
+  await expect(page.getByTestId('lineup-hero')).toContainText('Tiza contra sombras');
   await page.keyboard.press('Enter');
   // Juego de volumen: primero "¿Sobre qué montaje?" (el de ahora marcado, pared vacía o uno nuevo).
   const pick = page.getByTestId('montaje-pick');

@@ -35,6 +35,7 @@ import { TEAM_COLOR_VAR } from '@raster/shared';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
 import { TOUCH_PAD, TouchPad, wantsTouchPad } from '../input/touch-pad.ts';
 import { PauseMenu, type PauseItem } from './pause.ts';
+import { GAME_LOOKS } from './game-art.ts';
 import { ModeCards } from './mode-cards.ts';
 import { StoreView } from './store.ts';
 import { Lineup, type LineupDevice } from './lineup.ts';
@@ -626,7 +627,8 @@ export class Modes {
         li.className = 'game-card';
         li.dataset.id = item.id;
         li.style.setProperty('--seed', String(i));
-        li.innerHTML = `<div class="game-cover" aria-hidden="true"><span>${esc(item.name.slice(0, 1))}</span></div>
+        const look = GAME_LOOKS[item.id];
+        li.innerHTML = `<div class="game-cover${look ? ' has-art' : ''}" aria-hidden="true">${look ? look.art : `<span>${esc(item.name.slice(0, 1))}</span>`}</div>
           <b class="game-name">${esc(item.name)}</b>
           <span class="game-players">${esc(item.players)}</span>
           <small class="game-blurb">${esc(item.blurb)}</small>`;
@@ -681,7 +683,7 @@ export class Modes {
     this.lineupGame = item;
     this.startPending = null;
     if (by) this.joinInput(by);
-    this.lineup.open(item.name);
+    this.lineup.open(item.name, item.id);
     this.renderLineup();
   }
 

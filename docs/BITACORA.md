@@ -4096,3 +4096,27 @@ Después, el plan de la noche: identidad e intro de los juegos.
 - en "Jugar", tocar "Girar y pantalla completa", tocar TRAZO o ORUGA, apretar A y jugar con la cruz;
 - en la APK de Android, ver que al empezar ya no sale el círculo con el triángulo.
 **Qué sigue:** el plan de la noche: la identidad y la intro de los juegos propios.
+
+## 2026-12-14 — Noche, paso 6: identidad de los juegos propios (D-075)
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **Un dibujo propio para cada juego** (`apps/screen/modes/game-art.ts`, en SVG): Estela, TRAZO, ORUGA y RISCO lo tienen en el catálogo, en lugar de la letra grande. Los invitados de otros siguen con la letra.
+  - Estela: tres estelas en ángulo recto sobre una rejilla;
+  - TRAZO: el stickman de tiza con la espada, una caja y dos sombras de ojos rojos;
+  - ORUGA: dos tanques en lomas y el arco punteado de la bala;
+  - RISCO: un acantilado en escalones con alguien trepando y la bandera verde arriba.
+- **"¿Quién juega?" es la pantalla principal de cada juego:**
+  - arriba, el dibujo a lo ancho;
+  - el nombre escrito a la manera del juego: estela de luz, tiza torcida, chapa ámbar, letras en escalón;
+  - una frase que dice de qué se trata.
+- **Intro corta** al abrir esa pantalla: el dibujo entra por franjas y las letras llegan una por una, cada juego a su manera. Dura menos de un segundo y no tiene destellos.
+- **Nombres:** las propuestas están en `docs/juegos/IDENTIDAD.md`, con una recomendación: RASTRO para Estela, y dejar ORUGA y RISCO. El código sigue con los de hoy porque el nombre lo decide el dueño.
+- **Error del paso 5 arreglado:** "¿Quién juega?" tapaba el mando táctil, porque estaba más arriba en capas. En un celular de verdad el dedo no habría llegado a la A; la prueba no lo vio porque manda los toques directo al botón. Ahora el mando va encima.
+- D-075 en DECISIONES. RASTER-HOY tiene tres novedades nuevas.
+**Qué se probó y cómo salió:**
+- 15 e2e de juegos en verde: TRAZO, ORUGA, Estela, mando táctil, modos, recorrido con mando y solitario. La de TRAZO ahora revisa el dibujo y la frase.
+- `pnpm lint` en verde y `pnpm test` 551 en verde.
+- Capturas del catálogo y de las tres pantallas principales a 1600×900.
+**Pendiente del usuario:** elegir los nombres en `docs/juegos/IDENTIDAD.md` (o dejar los de hoy). Ver en la pared cómo se leen los dibujos de lejos.
+**Qué sigue:** el título dentro del juego con la misma identidad; después, ORUGA pasos 6 y 7 (agua que sube, bots, sonidos).

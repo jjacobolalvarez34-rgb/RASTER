@@ -1,5 +1,6 @@
 import { TANK_PARTS, type TankStyle } from '@raster/shared';
 import { drawTankPreview } from '@raster/brand';
+import { GAME_LOOKS, letters } from './game-art.ts';
 
 // "¿Quién juega?" (calibración de mandos): antes de Estela o TRAZO, cada mando y cada mitad del
 // teclado entra con su botón A (Enter las flechas, Espacio WASD) y sale con el suyo. Así un mando
@@ -26,6 +27,8 @@ const KIND_NAME: Record<LineupDevice['kind'], string> = { pad: 'Mando', kb: 'Tec
 export class Lineup {
   private readonly el = document.createElement('div');
   private readonly titleEl = document.createElement('p');
+  /** Arriba: el dibujo, el nombre y la frase del juego (su pantalla principal, D-075). */
+  private readonly hero = document.createElement('div');
   private readonly list = document.createElement('ul');
   private readonly note = document.createElement('p');
   private readonly startBtn = document.createElement('button');
@@ -67,7 +70,10 @@ export class Lineup {
     this.startBtn.dataset.testid = 'lineup-start';
     this.startBtn.addEventListener('click', () => handlers.start());
     actions.append(back, this.startBtn);
-    box.append(this.titleEl, h, this.list, this.note, actions, help);
+    this.hero.className = 'lineup-hero';
+    this.hero.dataset.testid = 'lineup-hero';
+    this.hero.hidden = true;
+    box.append(this.hero, this.titleEl, h, this.list, this.note, actions, help);
     this.el.append(box);
     host.append(this.el);
   }
@@ -76,8 +82,20 @@ export class Lineup {
     return !this.el.hidden;
   }
 
-  open(game: string): void {
+  open(game: string, id = ''): void {
     this.titleEl.textContent = `RASTER · ${game}`;
+    const look = GAME_LOOKS[id];
+    this.hero.hidden = !look;
+    this.titleEl.hidden = !!look;
+    if (look) {
+      this.hero.dataset.game = id;
+      this.hero.innerHTML = `${look.art}<div class="lineup-hero-text"><h1 class="lineup-game" aria-label="${game.replace(/"/g, '')}">${letters(game)}</h1><p class="lineup-tagline"></p></div>`;
+      this.hero.querySelector('.lineup-tagline')!.textContent = look.tagline;
+      // La intro corta: se arma cada vez que se abre (la clase se quita y se vuelve a poner).
+      this.hero.classList.remove('is-intro');
+      void this.hero.offsetWidth;
+      this.hero.classList.add('is-intro');
+    }
     this.note.textContent = '';
     this.el.hidden = false;
   }

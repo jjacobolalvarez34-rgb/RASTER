@@ -616,3 +616,14 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - **Esperar el relé de D-068:** necesita un servidor pagado.
 - **Que la pantalla del amigo corra su propia partida y se sincronice:** dos servidores que mandan rompen D-002.
 - **Comprimir todo:** lo chico no gana y suma trabajo.
+
+## D-075 — Identidad de los juegos propios: dibujo SVG, "¿Quién juega?" como pantalla principal y nombres a elección del dueño
+
+**Fecha:** 2026-12-14
+**Contexto:** el dueño dijo que Estela, TRAZO, ORUGA y RISCO "se ven genéricos": en el catálogo solo tenían una letra grande sobre un degradado, y al elegirlos se pasaba directo a "¿Quién juega?".
+**Decisión:**
+- Cada juego propio tiene un dibujo en SVG dentro del código (`apps/screen/modes/game-art.ts`). Es liviano, se ve nítido en cualquier pared, no hay archivos que cargar y no se usa ninguna dependencia.
+- "¿Quién juega?" funciona como la pantalla principal del juego: dibujo, nombre con la letra propia del juego y una frase.
+- La intro es corta y en CSS (menos de un segundo, sin destellos, D-054). Sale al abrir esa pantalla y no dentro del juego, para no tapar la cuenta ni "RONDA 1", que manda el servidor.
+- Los nombres nuevos quedan propuestos en `docs/juegos/IDENTIDAD.md`. Cambiar un nombre es una decisión de marca del dueño.
+**Alternativas descartadas:** imágenes PNG o video por juego (pesan y se ven borrosos en paredes grandes); una intro de varios segundos al empezar la partida (choca con las fases del servidor y demora a quien ya quiere jugar).

@@ -12,6 +12,9 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto.
 
+1. **Cada juego con su cara.** Estela, TRAZO, ORUGA y RISCO tienen su dibujo en el catálogo, y al elegirlos aparece su pantalla con el nombre escrito a su manera y una frase. Sirve para un video: recorrer el catálogo con el mando.
+1. **Jugar en el navegador desde el celular.** En la web, "Jugar" trae un mando en la pantalla (cruz, A y B). En Android, un botón gira el celular y pone pantalla completa. Se puede probar RASTER sin instalar nada.
+1. **La web en el celular.** Un botón "Menú" abre todo el sitio en tarjetas grandes (Jugar, Descargar, Comunidad...), y desde un Android la descarga para ese celular sale primero.
 1. **ORUGA: cada uno arma su tanque.** Casco, cañón, orugas y calcomanía, desde el celular o con el mando antes de jugar.
 1. **Jugar con un amigo de otra casa (por VPN).** Con Tailscale en los dos computadores, la pantalla del amigo entra a tu partida desde su pared y juega con sus mandos. Arriba se ve cuánto tarda la red. Falta probarlo entre dos casas de verdad.
 1. **TRAZO: "¿Cómo juegan?" con tarjetas grandes.** Antes de jugar se elige el modo con un dibujo y tres reglas por modo: juntos contra las sombras, o todos contra todos. El panel del operador también lo elige, y ahí está el botón de ORUGA.
