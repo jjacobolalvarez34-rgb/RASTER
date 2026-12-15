@@ -4790,6 +4790,6 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Captura a 844×390: la lista entera a la vista, con la ayuda.
 - e2e del editor de superficies, montajes desde el panel, escaneo, recorrido solo con mando y Unirme en verde.
 - El CSS nuevo está dentro de la APK.
-**Problemas o cosas raras:** la carpeta que Gradle arma con lo compilado (`apps/android/app/build/generated/raster-assets`) junta archivos viejos de compilaciones anteriores. No rompe nada, pero engorda la APK. Queda anotado para limpiarla antes de la próxima versión.
+**Problemas o cosas raras:** la carpeta que Gradle arma con lo compilado (`apps/android/app/build/generated/raster-assets`) juntaba archivos viejos de compilaciones anteriores: 186 donde van 29. La tarea `copyRaster` pasó de `Copy` a `Sync`, que borra lo que ya no está. La APK de celular bajó de 24,6 a 20,8 MB. En el celular no afecta nada: la app borra y vuelve a copiar el programa en cada actualización, y los datos van en otra carpeta. APK recompiladas a las 5:31, firmadas por Mamut Herd y sin `testOnly`.
 **Pendiente del usuario:** el mismo de antes: probar Unirme con la APK de celular.
 **Qué sigue:** la revisión final (9:13).

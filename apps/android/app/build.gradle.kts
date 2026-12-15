@@ -102,8 +102,9 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-// Copia lo compilado de RASTER (servidor + pantalla + control) a los assets de la app.
-val copyRaster by tasks.registering(Copy::class) {
+// Copia lo compilado de RASTER (servidor + pantalla + control) a los assets de la app. Sync y no
+// Copy: borra lo de compilaciones anteriores (con Copy se juntaban archivos viejos en la APK).
+val copyRaster by tasks.registering(Sync::class) {
     doFirst {
         check(rasterDist.resolve("server.mjs").exists()) { "Falta dist/raster: corre 'pnpm build' en la raíz primero." }
     }
