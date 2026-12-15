@@ -48,6 +48,7 @@ import {
 import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaAim, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga, type OrugaMode } from './rooms/oruga.ts';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
+import { STARTUP_EVENT, StartupStore } from './startup/startup.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
 import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
@@ -217,6 +218,9 @@ function refreshGuests(): void {
 }
 /** Calibración del lugar (Etapa 3a). RASTER_VENUE elige el lugar; cada uno guarda la suya. */
 const visual = new VisualControl(DATA_DIR);
+// Arranque del computador (D-081): solo cuando este servidor corre dentro de la app de computador.
+const DESKTOP = process.env.RASTER_DESKTOP === '1';
+const startup = new StartupStore(DATA_DIR);
 function sendVisual(): void {
   const state = visual.view();
   io.to(SCREENS).emit('visual:state', state);
@@ -685,6 +689,14 @@ io.on('connection', (socket: RasterSocket) => {
     if (!room || typeof req.on !== 'boolean') return;
     io.to(screenChannel(room.code)).emit('lag:test', req.on);
   });
+  socket.on('operator:startup', (req) => {
+    if (socket.data.role !== 'operator' || !DESKTOP) return;
+    const next = startup.set(req);
+    if (!next) return;
+    // La app de computador corre este servidor en su mismo proceso: lo aplica ella.
+    (process as NodeJS.EventEmitter).emit(STARTUP_EVENT, next);
+    io.to(OPERATORS).emit('operator:state', operatorState());
+  });
   socket.on('operator:trazoMode', (req) => {
     const room = operatorRoom(req?.room);
     if (!room || (req.mode !== 'coop' && req.mode !== 'vs')) return;
@@ -956,6 +968,7 @@ function operatorState(): OperatorState {
   return {
     night: night.table(10),
     guests,
+    startup: DESKTOP ? startup.view() : null,
     rooms: registry.rooms().map((room) => ({
       code: room.code,
       hasScreen: registry.hasScreen(room.code),

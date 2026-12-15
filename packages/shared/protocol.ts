@@ -146,6 +146,8 @@ export interface ClientToServerEvents {
   'operator:orugaMode': (req: { room: string; mode: 'vs' | 'equipos' }) => void;
   /** Prueba de retraso en la pared de esa sala (abrir o cerrar), para medir el proyector. */
   'operator:lagTest': (req: { room: string; on: boolean }) => void;
+  /** Arranque del computador (D-081): solo en la app de computador. */
+  'operator:startup': (req: Partial<StartupSettings>) => void;
   'operator:kick': (req: { room: string; playerId: string }) => void;
   /** Calibración: mover las esquinas, patrón de prueba, modo calibrar, volver a cero (pantalla u operador). */
   'calibration:set': (corners: NormQuad) => void;
@@ -425,6 +427,16 @@ export interface OperatorState {
   night: NightRow[];
   /** Juegos invitados instalados. */
   guests: GuestGame[];
+  /** Arranque del computador (D-081); null si RASTER no corre como app de computador. */
+  startup: StartupSettings | null;
+}
+
+/** Cómo arranca RASTER en el computador (modo kiosco, D-081). */
+export interface StartupSettings {
+  /** Abrir RASTER solo al prender el computador. */
+  atLogin: boolean;
+  /** Entrar directo al Modo Fiesta (sin pasar por el Inicio). */
+  fiesta: boolean;
 }
 
 /** Una mesa en la tabla de la noche (todas las partidas desde las 6 a. m.). */

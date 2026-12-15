@@ -692,3 +692,18 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - mostrarla siempre en la sala de espera: la vería todo el bar;
 - una clave fija impresa: no se puede cambiar si se filtra.
 **Riesgo:** quien tenga el teclado del equipo puede ver la clave. Es el mismo acceso físico que ya da la consola o el control remoto en Android.
+
+
+## D-081 — Arranque del computador desde el panel: abrir al prender y entrar a Modo Fiesta
+
+**Fecha:** 2026-12-15
+**Contexto:** Opción A de la Etapa 6, un mini PC fijo en el bar que arranca directo en RASTER, sin teclado. Hoy RASTER abre en el Inicio y solo si alguien lo abre.
+**Decisión:**
+- El panel del operador tiene un bloque **Este computador** con dos opciones: "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta". Solo aparece cuando el servidor corre dentro de la app de computador (`RASTER_DESKTOP=1`, lo pone `apps/desktop/main.mjs`). En Android, en la web o en desarrollo no se muestra.
+- El servidor lo guarda en `<datos>/arranque.json` (`server/startup/startup.ts`, que solo acepta los dos booleanos). Como la app de computador corre el servidor en su mismo proceso, se lo avisa con el evento `raster:startup` del proceso. No hace falta otro canal.
+- La app de computador lo aplica: `app.setLoginItemSettings({ openAtLogin })` en Windows y macOS, solo instalada (en desarrollo no registra el Electron del repositorio). Al abrir, carga la pantalla con `?modo=fiesta` si está prendido.
+**Alternativas descartadas:**
+- una opción del instalador: no se puede cambiar después sin reinstalar;
+- un acceso directo en la carpeta de inicio de Windows hecho a mano: es lo mismo que hace `setLoginItemSettings`, pero frágil;
+- el modo kiosco del sistema (Windows "acceso asignado"): bloquea todo el equipo y es para otra etapa.
+**Pendiente:** en Linux, abrir al prender lo hace el sistema (autostart). Las actualizaciones solas, para después.

@@ -127,8 +127,25 @@ socket.on('operator:state', (state: OperatorState) => {
   if (!current()) selected = rooms[0]?.code ?? '';
   nightRows = state.night;
   guestsAvailable = state.guests;
+  renderStartup(state.startup);
   renderNight();
   render();
+});
+
+// ─── Arranque del computador (D-081) ────────────────────────────────────────
+let startupNow: OperatorState['startup'] = null;
+function renderStartup(s: OperatorState['startup']): void {
+  startupNow = s;
+  $('startup-block').hidden = !s;
+  if (!s) return;
+  $('startup-login').setAttribute('aria-pressed', String(s.atLogin));
+  $('startup-fiesta').setAttribute('aria-pressed', String(s.fiesta));
+}
+$('startup-login').addEventListener('click', () => {
+  if (startupNow) socket.emit('operator:startup', { atLogin: !startupNow.atLogin });
+});
+$('startup-fiesta').addEventListener('click', () => {
+  if (startupNow) socket.emit('operator:startup', { fiesta: !startupNow.fiesta });
 });
 
 const roomSelect = $<HTMLSelectElement>('room-select');

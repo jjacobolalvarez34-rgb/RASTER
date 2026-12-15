@@ -4508,3 +4508,20 @@ La guía del proyector explica cómo filmar y contar los cuadros.
 **Problemas o cosas raras:** la primera vez la e2e apretó O antes de que la pantalla se conectara. Ahora espera a `__raster.ready`, como los demás.
 **Pendiente del usuario:** en RASTER instalado, con el proyector como única pantalla, apretar O y abrir el panel con el celular.
 **Qué sigue:** la revisión final (9:13).
+
+
+## 2026-12-15 — Noche, paso 30: arranque del computador desde el panel (modo kiosco, D-081)
+
+**Etapa:** Etapa 6, Opción A (mini PC en modo kiosco)
+**Qué se hizo:**
+- En el panel del operador hay un bloque nuevo, **Este computador**, que solo sale con RASTER instalado en un computador. Tiene dos opciones: "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta".
+- El servidor lo guarda en `arranque.json` (`server/startup/startup.ts`) y avisa a la app de computador, que corre en el mismo proceso. La app se registra (o se quita) del inicio de Windows y, si está prendido, abre la pantalla directo en el Modo Fiesta.
+- La guía del proyector lo explica, y la decisión quedó como D-081.
+**Qué se probó y cómo salió:**
+- 3 pruebas de lógica: valores de fábrica, solo booleanos, guardar y leer, archivo dañado.
+- Con un servidor de prueba como app de computador: el bloque aparece, los dos botones guardan `{"atLogin":true,"fiesta":true}`, el ajuste sigue después de recargar y se apaga bien. Captura revisada.
+- La e2e del operador comprueba que fuera de la app de computador el bloque no sale. Pasó en verde.
+- `pnpm test` (581) y `pnpm lint`, en verde.
+**Problemas o cosas raras:** la parte de Electron (`setLoginItemSettings` y abrir en `?modo=fiesta`) no se probó con la app instalada: hace falta compilar un instalador nuevo.
+**Pendiente del usuario:** con el próximo instalador, prender las dos opciones en el panel, reiniciar el computador y ver que RASTER abre solo en la sala de espera. Para quitarlo, apagarlas en el panel.
+**Qué sigue:** la revisión final (9:13).

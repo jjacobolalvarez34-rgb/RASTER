@@ -242,6 +242,16 @@
       <button type="button" class="btn btn-ghost night-reset" id="night-reset" hidden>Reiniciar tabla</button>
     </section>
 
+    <!-- Arranque del computador (modo kiosco, D-081): solo con RASTER instalado en un computador. -->
+    <section class="block" id="startup-block" data-testid="op-startup" hidden>
+      <h2 class="eyebrow">Este computador</h2>
+      <div class="estela-modes trazo-modes">
+        <button type="button" class="btn btn-ghost" id="startup-login" data-testid="op-startup-login" aria-pressed="false">Abrir RASTER al prender</button>
+        <button type="button" class="btn btn-ghost" id="startup-fiesta" data-testid="op-startup-fiesta" aria-pressed="false">Entrar directo a Modo Fiesta</button>
+      </div>
+      <p class="help">Para un mini PC fijo en el bar: se prende el equipo y RASTER queda en la sala de espera, sin teclado. Guarda en tu celular la dirección de este panel; con un solo monitor también la muestra la tecla O.</p>
+    </section>
+
     <p class="no-screen" id="no-screen" hidden>No hay ninguna pantalla abierta. En el computador abre <b>localhost:5173</b>.</p>
   </main>
 

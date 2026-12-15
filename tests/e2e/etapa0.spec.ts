@@ -345,6 +345,8 @@ test('operador: juega, pausa, saca a alguien y vuelve a la sala', async ({ brows
   const { page: screen, code } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   await expect(op.getByTestId('op-title')).toHaveText('Sala de espera');
+  // El arranque del computador (D-081) solo se ofrece dentro de la app de computador.
+  await expect(op.getByTestId('op-startup')).toBeHidden();
   // Si hay varias salas (pantallas de otras pruebas), se elige en el selector.
   if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
   else await expect(op.getByTestId('op-room')).toHaveText(code);

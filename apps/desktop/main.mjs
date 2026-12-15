@@ -63,6 +63,7 @@ async function startServer() {
   process.env.RASTER_PROD = '1';
   process.env.RASTER_PUBLIC_DIR = join(rasterDir, 'public');
   process.env.RASTER_DATA_DIR = dataDir;
+  process.env.RASTER_DESKTOP = '1'; // el panel muestra el arranque del computador (D-081)
   await import(pathToFileURL(join(rasterDir, 'server.mjs')).href);
   // Esperar a que responda.
   for (let i = 0; i < 50; i++) {
@@ -76,6 +77,25 @@ async function startServer() {
   }
   throw new Error(`El servidor de RASTER no respondió en el puerto ${PORT}.`);
 }
+
+// Arranque del computador (modo kiosco, D-081): lo elige el operador y lo guarda el servidor.
+function readStartup() {
+  try {
+    const s = JSON.parse(readFileSync(join(dataDir, 'arranque.json'), 'utf8'));
+    return { atLogin: s.atLogin === true, fiesta: s.fiesta === true };
+  } catch {
+    return { atLogin: false, fiesta: false };
+  }
+}
+
+/** Abrir solo al prender el computador (Windows y macOS; en Linux lo hace el sistema). */
+function applyStartup(s) {
+  if (!app.isPackaged || process.platform === 'linux') return; // en desarrollo no se registra el Electron del repo
+  app.setLoginItemSettings({ openAtLogin: s.atLogin });
+  trace(`arranque: al prender ${s.atLogin ? 'sí' : 'no'}, Modo Fiesta ${s.fiesta ? 'sí' : 'no'}`);
+}
+// El servidor corre en este mismo proceso y avisa cuando el operador lo cambia.
+process.on('raster:startup', applyStartup);
 
 function operatorUrl() {
   try {
@@ -151,7 +171,7 @@ function openWindows(splash, splashSince) {
   });
   wall.webContents.once('dom-ready', () => trace('pantalla: dom listo'));
   wall.webContents.once('did-finish-load', () => trace('pantalla: carga completa'));
-  wall.loadURL(`${BASE}/`);
+  wall.loadURL(readStartup().fiesta ? `${BASE}/?modo=fiesta` : `${BASE}/`);
   // F11: entrar/salir de pantalla completa. Ctrl+Q: salir.
   wall.webContents.on('before-input-event', (_e, input) => {
     if (input.type !== 'keyDown') return;
@@ -192,6 +212,7 @@ app.whenReady().then(async () => {
   try {
     await startServer();
     trace('servidor listo');
+    applyStartup(readStartup());
     openWindows(splash, splashSince);
   } catch (err) {
     if (!splash.isDestroyed()) splash.close();

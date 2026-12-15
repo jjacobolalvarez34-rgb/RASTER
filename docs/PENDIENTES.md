@@ -163,7 +163,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [x] Versión web para jugar sin instalar nada (opción A, D-044). La B (con celulares, servidor en la nube) va con el modo online.
 - [Dueño] Ver la demo publicada: tras "Sync fork", Cloudflare la compila sola; abrir la landing y "Probar en el navegador".
 - [avance 2026-12-15, D-078: `RASTER-0.5.1-linux-x64.tar.gz` armado desde Windows; sin probar] **Versión para Linux** (Steam Deck y mini PC). Pendiente del dueño: probarla en un Linux o en el Steam Deck (descomprimir y abrir `raster`; si se queja de `chrome-sandbox`, ver D-078). Falta el AppImage (se arma desde Linux).
-- [Claude; avance 2026-12-15, D-080: la clave del operador ya no depende de la consola (tecla O en la pantalla); faltan el arranque directo y las actualizaciones] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).
+- [Claude; avance 2026-12-15: la clave del operador ya no depende de la consola (tecla O, D-080); el panel ofrece "Abrir RASTER al prender" y "Entrar directo a Modo Fiesta" (D-081); faltan las actualizaciones solas y probarlo en el instalador] Opción A — mini PC en modo kiosco: arranca directo en RASTER, sin teclado ni pantalla de Windows/Linux; actualizaciones; la clave del operador sin consola (hoy sale en la consola).
 - [Claude] Opción B — app nativa Android (sin Capacitor): proyecto, pantalla, servidor o conexión, QR, calibración.
 - [Equipo] [Dueño] Probarlo en el equipo real.
 - [Claude] Segundo y tercer juego (ideas: carrera de relevos, trivia rápida, "pinta la pared" por equipos).
