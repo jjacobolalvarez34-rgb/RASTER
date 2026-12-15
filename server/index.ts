@@ -72,6 +72,7 @@ import {
 } from './tournament/tournament.ts';
 import { getLanAddresses, getVpnAddresses, isLocalScreen, isPrivateAddress } from './net/lan.ts';
 import { ScreenPairs } from './net/pairs.ts';
+import { scanRasters, type FoundRaster } from './net/scan.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
@@ -126,7 +127,7 @@ const httpServer = createServer((req, res) => {
   if (req.url?.startsWith('/youtube/') && handleYoutube(req, res)) return;
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
-  if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;
+  if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/buscar' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;
   // /espacio: el mapa del espacio (D-033) del lugar, para los juegos que arman su nivel con la pared (RISCO, D-034).
   if (req.url === '/espacio') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
@@ -136,7 +137,25 @@ const httpServer = createServer((req, res) => {
   // /red: dirección del control en la red local, para las tarjetas de las mesas (operador/imprimir.html).
   if (req.url === '/red') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ lanAddresses: getLanAddresses(), controllerPort, controllerPath }));
+    // `raster` y `rooms`: para que otro RASTER de la red lo encuentre y su celular entre sin QR (D-086).
+    const rooms = registry.rooms().filter((r) => registry.hasScreen(r.code)).map((r) => r.code);
+    res.end(JSON.stringify({ raster: true, lanAddresses: getLanAddresses(), controllerPort, controllerPath, rooms }));
+    return;
+  }
+  // /buscar: otros RASTER en la red de este equipo (D-086). Solo para la pantalla de este mismo
+  // equipo (la app de Android lo usa para que el celular entre a otro RASTER sin el QR).
+  if (req.url === '/buscar') {
+    const origin = req.headers.origin;
+    if (!isLocalScreen(req.socket.remoteAddress, origin)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    const headers = { 'content-type': 'application/json; charset=utf-8', ...(origin ? { 'access-control-allow-origin': origin } : {}) };
+    void searchRasters().then((found) => {
+      res.writeHead(200, headers);
+      res.end(JSON.stringify(found));
+    });
     return;
   }
   // /salud: memoria y conexiones, para la prueba larga (pnpm test:soak) y para revisar en un bar.
@@ -184,6 +203,20 @@ const operatorUrl = (): string =>
 });
 const night = new NightBoard(DATA_DIR);
 const pairs = new ScreenPairs();
+// Una búsqueda a la vez, y la última sirve unos segundos (D-086).
+let searching: Promise<FoundRaster[]> | null = null;
+let lastSearch = { at: 0, found: [] as FoundRaster[] };
+function searchRasters(): Promise<FoundRaster[]> {
+  if (Date.now() - lastSearch.at < 5000) return Promise.resolve(lastSearch.found);
+  searching ??= scanRasters(getLanAddresses())
+    .catch(() => [])
+    .then((found) => {
+      lastSearch = { at: Date.now(), found };
+      searching = null;
+      return found;
+    });
+  return searching;
+}
 const SCREENS = 'screens';
 /**
  * Juegos que vienen con RASTER (D-016), leídos al arrancar desde la carpeta pública de la pantalla.

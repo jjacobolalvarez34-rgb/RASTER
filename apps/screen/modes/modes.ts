@@ -254,6 +254,9 @@ export class Modes {
   private readonly lagTest: LagTest;
   /** Otra pantalla pide entrar a la sala (D-085). */
   readonly knock: KnockPrompt;
+  /** Unirme a otro RASTER del wifi (D-086). */
+  private readonly joinPick: PauseMenu;
+  private joinFound: { room: string; url: string; host: string }[] = [];
   private lagFromPause = false;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
   private readonly montajePick: PauseMenu;
@@ -298,6 +301,9 @@ export class Modes {
     const w = window as unknown as { RasterApp?: { quit?: () => void } };
     this.isApp = !!w.RasterApp?.quit || /Electron/i.test(navigator.userAgent);
     byId('home-exit').hidden = !this.isApp;
+    // Unirme a otro RASTER (D-086): en la app de Android, donde el celular es la pantalla y el
+    // control a la vez. `?unirse` lo muestra en cualquier lado (pruebas).
+    byId('home-join').hidden = !((/Android/i.test(navigator.userAgent) && !!w.RasterApp) || new URLSearchParams(location.search).has('unirse'));
 
     new Pads({
       onButton: (pad, button, pressed) => this.onPad(pad, button, pressed),
@@ -420,6 +426,11 @@ export class Modes {
       },
     });
     this.lineup = new Lineup(document.body, { start: () => this.lineupStart(), back: () => this.closeLineup() });
+    this.joinPick = new PauseMenu(document.body, (id) => this.pickJoin(id), {
+      title: 'Unirme a otro RASTER',
+      help: 'Cruz o flechas: elegir · A o Enter: entrar · B o Esc: volver',
+      testid: 'join-pick',
+    });
     this.montajePick = new PauseMenu(document.body, (id) => this.pickMontaje(id), {
       title: '¿Sobre qué montaje?',
       help: 'Cruz o flechas: elegir · A o Enter: jugar · B o Esc: volver',
@@ -595,6 +606,37 @@ export class Modes {
     else if (go === 'cuenta') this.opts.openAccount?.();
     else if (go === 'comunidad') this.opts.openCommunity?.();
     else if (go === 'arte') this.opts.openArt?.();
+    else if (go === 'unirse') void this.searchJoin();
+  }
+
+  /** Busca otros RASTER en el wifi y muestra sus salas para entrar como jugador (D-086). */
+  private async searchJoin(): Promise<void> {
+    this.joinFound = [];
+    this.joinPick.setTitle('Buscando RASTER en este wifi…');
+    this.joinPick.open([{ id: 'volver', label: 'Volver', hint: 'Tarda unos segundos' }]);
+    let found: { host: string; joins: { room: string; url: string }[] }[] = [];
+    try {
+      const res = await fetch(`${this.opts.serverUrl}/buscar`, { signal: AbortSignal.timeout(20_000) });
+      if (res.ok) found = await res.json();
+    } catch {
+      /* sin respuesta: lista vacía */
+    }
+    if (!this.joinPick.isOpen) return;
+    this.joinFound = found.flatMap((f) => f.joins.map((j) => ({ ...j, host: f.host })));
+    this.joinPick.setTitle(this.joinFound.length ? '¿A qué sala entras?' : 'No encontré otro RASTER en este wifi');
+    this.joinPick.open([
+      ...this.joinFound.map((j, i) => ({ id: `sala-${i}`, label: `Sala ${j.room}`, hint: j.host })),
+      { id: 'otra-vez', label: 'Buscar otra vez', hint: this.joinFound.length ? '' : 'El otro RASTER tiene que estar abierto y en el mismo wifi' },
+      { id: 'volver', label: 'Volver' },
+    ]);
+  }
+
+  private pickJoin(id: string): void {
+    if (id === 'otra-vez') return void this.searchJoin();
+    const hit = /^sala-(\d+)$/.exec(id);
+    const join = hit ? this.joinFound[Number(hit[1])] : undefined;
+    this.joinPick.close();
+    if (join) location.href = join.url;
   }
 
   private stopVisualHere(): void {
@@ -1282,6 +1324,14 @@ export class Modes {
       return;
     }
     if (this.opts.padHook?.(button, pressed)) return;
+    if (this.joinPick.isOpen) {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.joinPick.move(-1);
+      else if (button === 'down' || button === 'right') this.joinPick.move(1);
+      else if (button === 'a' || button === 'start') this.joinPick.accept();
+      else if (button === 'b' || button === 'select') this.joinPick.close();
+      return;
+    }
     if (this.mode === 'inicio') {
       if (!pressed || this.opts.blocked?.()) return;
       if (button === 'up' || button === 'left') this.selectHome(this.homeSel - 1);
@@ -1399,6 +1449,16 @@ export class Modes {
       return;
     }
     const [slot, action] = KEY_ACTIONS[e.code] ?? [0, undefined];
+    if (this.joinPick.isOpen) {
+      if (!pressed) return;
+      if (action === 'up' || action === 'left') this.joinPick.move(-1);
+      else if (action === 'down' || action === 'right') this.joinPick.move(1);
+      else if (action === 'a') this.joinPick.accept();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.joinPick.close();
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (this.mode === 'inicio') {
       if (!pressed) return;
       if (action === 'up' || action === 'left') this.selectHome(this.homeSel - 1);

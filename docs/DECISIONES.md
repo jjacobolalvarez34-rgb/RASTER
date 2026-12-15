@@ -775,3 +775,23 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Alternativas descartadas:**
 - pedir la clave del panel en la pantalla remota: el amigo no la tiene y no debería tenerla;
 - dejar a la remota solo mirando: el amigo no podría elegir juego desde su casa, que es lo que D-074 prometió.
+
+
+## D-086 — Unirme: la app de Android busca otro RASTER del wifi y entra sin QR
+
+**Fecha:** 2026-12-15
+**Contexto:** el celular del dueño nunca pudo leer el QR del proyector (PENDIENTES, "Entrar con código"). Escribir la IP ya es corto (D-082), pero igual hay que leerla en la pared y escribirla. La APK de celular arranca su propio RASTER, así que sabe en qué red está.
+**Decisión:**
+- `/red` ahora dice `raster: true` y las salas con pantalla abierta.
+- `/buscar` (solo para la pantalla de este equipo, D-083) pregunta `/red` en el puerto 3001 a todo el resto de la red /24 de casa o de bar donde está el equipo (`server/net/scan.ts`).
+  - Hace 64 preguntas a la vez, con 0,9 s de espera cada una; tarda unos 4 s.
+  - Solo busca en redes 10/8, 172.16/12 y 192.168/16, a lo sumo dos.
+  - Una búsqueda a la vez; el resultado sirve 5 s.
+  - Descarta a un RASTER que dice tener una dirección propia: el router de la casa del dueño refleja a este mismo equipo en otra IP.
+- En el Inicio de la app de Android hay una tarjeta chica **Unirme**. Muestra "¿A qué sala entras?" con cada sala encontrada y su IP, más "Buscar otra vez" y "Volver"; se elige con el dedo, el mando o el teclado.
+- Al elegir, el WebView abre el control de ese RASTER con `?sala=`, como si se hubiera escaneado el QR.
+- Fuera de Android la tarjeta no sale (con `?unirse` sí, para las pruebas).
+**Alternativas descartadas:**
+- mDNS o `raster.local`: Android no siempre lo resuelve y suma una dependencia;
+- difusión UDP: necesita código nativo en los dos lados y permisos de red múltiple;
+- buscar desde la página del control en el navegador: una página web no sabe en qué red está, ni puede preguntar a otras direcciones sin CORS.

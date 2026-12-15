@@ -4740,3 +4740,27 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** nada nuevo.
 **Qué sigue:** la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 43: Unirme, la app de Android encuentra otro RASTER del wifi y entra sin QR (D-086)
+
+**Etapa:** producto mínimo ("Entrar con código, no solo con QR": lo que faltaba)
+**Qué se hizo:**
+- `/red` suma `raster: true` y las salas abiertas.
+- `/buscar` recorre la red /24 de casa o de bar en unos 4 s (`server/net/scan.ts`). Solo atiende a la pantalla de este equipo.
+- En el Inicio de la app de Android hay una tarjeta chica **Unirme**: lista las salas encontradas y, al elegir una, abre su control con `?sala=`.
+- La fila chica del Inicio pasa a 12 columnas, así caben 2, 3 o 4 tarjetas (Cuenta, Comunidad, Unirme, Salir).
+- D-086 en DECISIONES; en PENDIENTES, el pedido de entrar sin QR queda con lo que falta.
+**Qué se probó y cómo salió:**
+- `pnpm test` (597; 3 nuevas del buscador) y `pnpm lint` en verde.
+- e2e nueva "Unirme (D-086)":
+  - `/buscar` le dice que no a una página ajena (403);
+  - la tarjeta cabe en 1366×768;
+  - con un RASTER simulado en la lista, Enter abre el control de su sala y el jugador entra.
+- e2e "todo el recorrido solo con mando" y "celular en Jugar" en verde: el Inicio con la fila nueva sigue andando.
+- En la red de verdad, `/buscar` tardó 4 s. Primero encontró a "192.168.1.40", que era este mismo equipo reflejado por el router; ahora se descarta y la lista queda vacía, como corresponde.
+**Problemas o cosas raras:** lo del router que refleja al propio equipo en otra IP; resuelto como se dijo arriba.
+**Pendiente del usuario:** cuando se compile la APK con esto (ver PENDIENTES):
+1. RASTER abierto en el computador, con la sala en la pared.
+2. En el celular, abrir la app de RASTER > Unirme.
+3. Elegir la sala: entra el control sin escanear nada.
+**Qué sigue:** compilar la APK de prueba si da el tiempo, y la revisión final (9:13).

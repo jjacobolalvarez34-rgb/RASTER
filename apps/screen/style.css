@@ -1053,7 +1053,7 @@ body.mode-consola.cursor-idle {
      en una fila de tarjetas chicas abajo (tres, o dos si no está Salir). Así cabe todo en
      1080 de alto aunque haya seis opciones. */
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -1062,10 +1062,15 @@ body.mode-consola.cursor-idle {
 }
 
 .home-menu li.home-minor {
-  grid-column: span 2;
+  grid-column: span 4;
 }
 
-.home-menu:has(#home-exit[hidden]) li.home-minor {
+/* Fila chica: Cuenta y Comunidad siempre; Unirme (Android) y Salir (apps) a veces. */
+.home-menu:has(#home-exit[hidden]):has(#home-join[hidden]) li.home-minor {
+  grid-column: span 6;
+}
+
+.home-menu:has(#home-exit:not([hidden])):has(#home-join:not([hidden])) li.home-minor {
   grid-column: span 3;
 }
 

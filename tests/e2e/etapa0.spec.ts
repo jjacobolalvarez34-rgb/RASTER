@@ -2907,6 +2907,36 @@ test('seguridad: una pantalla que no es la de este equipo no ajusta nada ni reci
   }
 });
 
+test('Unirme (D-086): el celular busca otro RASTER del wifi y entra a su sala sin QR', async ({ browser }) => {
+  const { code } = await openScreen(browser);
+  // /buscar solo contesta a la pantalla de este equipo; una página ajena no lo puede usar.
+  const ajena = await fetch('http://localhost:3001/buscar', { headers: { origin: 'https://ejemplo.com' } });
+  expect(ajena.status).toBe(403);
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const phone = await ctx.newPage();
+  // En esta red no hay otro RASTER: se simula uno que tiene abierta la sala de la otra pantalla.
+  await phone.route('**/buscar', (r) =>
+    r.fulfill({ json: [{ host: '192.168.1.99', rooms: [code], joins: [{ room: code, url: `${CONTROLLER}/?sala=${code}` }] }] }),
+  );
+  await phone.goto(`${SCREEN}/?unirse`);
+  await expect(phone.getByTestId('home')).toBeVisible();
+  // La fila chica del Inicio sigue cabiendo con Unirme.
+  const join = phone.getByTestId('home-join');
+  await expect(join).toBeVisible();
+  const box = (await join.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(1366);
+  expect(box.y + box.height).toBeLessThanOrEqual(768);
+  await join.click();
+  const pick = phone.getByTestId('join-pick');
+  await expect(pick).toContainText('¿A qué sala entras?');
+  await expect(pick).toContainText(`Sala ${code}`);
+  await expect(pick).toContainText('192.168.1.99');
+  await phone.keyboard.press('Enter');
+  await expect(phone).toHaveURL(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(phone, 'Sin QR');
+  await ctx.close();
+});
+
 test('prueba de retraso desde el panel del operador (Modo Fiesta)', async ({ browser }) => {
   test.setTimeout(90_000);
   const { page: screen, code } = await openScreen(browser);
