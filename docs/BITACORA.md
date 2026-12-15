@@ -4581,3 +4581,26 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Problemas o cosas raras:** el hallazgo alto nuevo es de esta misma noche (D-080). Hay que arreglarlo antes de publicar la 0.5.2. El instalador de prueba lo trae.
 **Pendiente del usuario:** decidir si se arregla ya (propuesta: mover la tarjeta a la app de computador) antes de que pruebes el instalador de prueba 0.5.2.
 **Qué sigue:** el arreglo del hallazgo alto, si el dueño está de acuerdo, o la revisión final (9:13).
+
+## 2026-12-15 — Noche, paso 34: arreglo del hallazgo alto, la tarjeta del panel pasa a la app de computador (D-080)
+
+**Etapa:** técnicos (arreglo del paso 33)
+**Qué se hizo:**
+- La tecla O ya no la atiende la página de la pantalla. La atrapa la app de computador antes que la página (`before-input-event` en `apps/desktop/main.mjs`). Llega del teclado de verdad y una página no la puede fingir.
+- La app le pide la dirección, la clave y el QR al servidor dentro del mismo proceso (evento `raster:operatorCard`), sin red. Los muestra en una ventana propia sin foco, encima de la pared: `apps/desktop/card/index.html`, con las fuentes de la marca copiadas al lado.
+- Se cierra con Esc, O o Retroceso, o sola a los 20 s. Solo abre en el Inicio y en el Modo Fiesta, como antes.
+- Se quitaron `screen:operatorInfo` del servidor y del protocolo, la tarjeta de la página (`operator-card.ts`) y su CSS. Así ni un juego de la tienda ni una página web abierta en ese computador pueden pedir la clave.
+- Fuera de la app (pantalla en un navegador), la O solo avisa que la clave está en la consola del servidor.
+- D-080 se reescribió con el cambio y la alternativa descartada; la guía del proyector también se actualizó.
+- El instalador de prueba 0.5.2 se recompiló con esto (3:24).
+**Qué se probó y cómo salió:**
+- `pnpm test` (583) y `pnpm lint` en verde.
+- 5 e2e en verde: la de la tecla O reescrita (la clave no aparece en la página y el servidor ya no contesta `screen:operatorInfo`), la prueba de retraso y las 3 del operador.
+- App empaquetada (`win-unpacked`), con teclas reales del sistema enviadas a la ventana de la pared:
+  - O en el Inicio abre la tarjeta, una ventana aparte; la página de la pared no tiene la clave;
+  - Esc la cierra, y O otra vez también;
+  - en el catálogo de juegos la O no abre nada.
+- La tarjeta se ve bien: título en Unbounded, QR, `IP/c/operador` (dirección corta del puerto 80) y la clave en rojo.
+**Problemas o cosas raras:** las teclas enviadas por DevTools (Playwright conectado a la app) no pasan por `before-input-event`, así que esa parte no la puede probar la e2e. Se probó con teclas del sistema y queda como prueba manual.
+**Pendiente del usuario:** con el instalador 0.5.2 de prueba, en el Inicio apretar O. La tarjeta sale encima de la pared y se cierra con Esc.
+**Qué sigue:** los dos hallazgos que quedan, en PENDIENTES (pantalla sin clave, alto previo; la clave en fotos y el puerto 80 en todas las redes, medio), o la revisión final (9:13).

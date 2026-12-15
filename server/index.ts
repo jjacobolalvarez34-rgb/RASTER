@@ -6,7 +6,7 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { renderUnicodeCompact } from 'uqr';
+import { renderSVG, renderUnicodeCompact } from 'uqr';
 import { Server, type Socket } from 'socket.io';
 import {
   ACTIONS,
@@ -69,7 +69,7 @@ import {
   tournamentView,
   walkover,
 } from './tournament/tournament.ts';
-import { getLanAddresses, getVpnAddresses, isLoopback } from './net/lan.ts';
+import { getLanAddresses, getVpnAddresses } from './net/lan.ts';
 
 interface SocketData {
   role?: 'screen' | 'player' | 'operator';
@@ -181,6 +181,13 @@ function loadOperatorKey(): string {
 const operatorKey = loadOperatorKey();
 const operatorUrl = (): string =>
   `${controllerBase(getLanAddresses()[0] ?? 'localhost', controllerPort, controllerPath)}operador/?key=${operatorKey}`;
+// Tarjeta del panel con un solo monitor (D-080): la pide la app de computador, que corre este
+// servidor en su mismo proceso. Nunca pasa por la red ni por la página de la pantalla (donde
+// corren los juegos invitados, que son código de otros).
+(process as NodeJS.EventEmitter).on('raster:operatorCard', (reply: unknown) => {
+  if (typeof reply !== 'function') return;
+  reply({ url: operatorUrl(), key: operatorKey, svg: renderSVG(operatorUrl(), { border: 2, ecc: 'M' }) });
+});
 const night = new NightBoard(DATA_DIR);
 const SCREENS = 'screens';
 /**
@@ -474,14 +481,6 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('net:ping', (ack) => {
     if (typeof ack === 'function') ack();
-  });
-
-  // Con un solo monitor la clave del panel no se ve en ningún lado (salía en la consola). La pantalla
-  // del mismo equipo la muestra 20 s con la tecla O; a nadie más se le da (D-080).
-  socket.on('screen:operatorInfo', (ack) => {
-    if (typeof ack !== 'function') return;
-    if (!isLoopback(socket.handshake.address)) return ack(null);
-    ack({ url: operatorUrl(), key: operatorKey });
   });
 
   socket.on('player:join', (req, ack) => {

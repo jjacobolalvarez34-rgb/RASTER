@@ -141,6 +141,78 @@ function openSplash() {
   return splash;
 }
 
+// Tarjeta del panel del operador (tecla O, D-080). Con un solo monitor no hay otro lugar donde ver
+// la clave. Es una ventana aparte encima de la pared: la página de la pantalla (y los juegos
+// invitados que corren dentro) nunca reciben la clave. El servidor la entrega dentro de este mismo
+// proceso, sin red.
+const CARD_SECONDS = 20;
+const CARD_MODES =
+  "document.body.classList.contains('mode-inicio') || document.body.classList.contains('mode-fiesta')";
+let card = null;
+let cardBusy = false;
+
+function closeCard() {
+  if (card && !card.isDestroyed()) card.close();
+  card = null;
+}
+
+function operatorCardInfo() {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), 2000);
+    process.emit('raster:operatorCard', (info) => {
+      clearTimeout(t);
+      resolve(info);
+    });
+  });
+}
+
+async function openCard(wall) {
+  if (card || cardBusy) return;
+  cardBusy = true;
+  try {
+    const info = await operatorCardInfo();
+    if (!info || wall.isDestroyed()) return;
+    const b = wall.getBounds();
+    const height = Math.round(Math.min(b.height * 0.86, 900));
+    const width = Math.round(Math.min(b.width * 0.8, height * 1.1));
+    const w = new BrowserWindow({
+      parent: wall,
+      x: Math.round(b.x + (b.width - width) / 2),
+      y: Math.round(b.y + (b.height - height) / 2),
+      width,
+      height,
+      frame: false,
+      resizable: false,
+      movable: false,
+      // Sin foco: el teclado sigue en la pared y Esc u O la cierran desde allá.
+      focusable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      backgroundColor: '#000000',
+      title: 'RASTER — Panel del operador',
+      show: false,
+      webPreferences: { sandbox: true, contextIsolation: true },
+    });
+    card = w;
+    w.setAlwaysOnTop(true, 'screen-saver');
+    const timer = setTimeout(() => w === card && closeCard(), CARD_SECONDS * 1000);
+    w.on('closed', () => {
+      clearTimeout(timer);
+      if (card === w) card = null;
+    });
+    await w.loadFile(join(import.meta.dirname, 'card', 'index.html'));
+    if (w.isDestroyed()) return;
+    await w.webContents.executeJavaScript(`fill(${JSON.stringify(info)}, ${CARD_SECONDS})`);
+    if (!w.isDestroyed()) w.showInactive();
+    trace('tarjeta del panel visible');
+  } catch (err) {
+    trace(`tarjeta del panel: ${err?.message ?? err}`);
+    closeCard();
+  } finally {
+    cardBusy = false;
+  }
+}
+
 const SPLASH_MIN_MS = 1200; // que el logo alcance a verse aunque todo cargue muy rápido
 
 function openWindows(splash, splashSince) {
@@ -172,9 +244,24 @@ function openWindows(splash, splashSince) {
   wall.webContents.once('dom-ready', () => trace('pantalla: dom listo'));
   wall.webContents.once('did-finish-load', () => trace('pantalla: carga completa'));
   wall.loadURL(readStartup().fiesta ? `${BASE}/?modo=fiesta` : `${BASE}/`);
-  // F11: entrar/salir de pantalla completa. Ctrl+Q: salir.
-  wall.webContents.on('before-input-event', (_e, input) => {
+  // F11: entrar/salir de pantalla completa. Ctrl+Q: salir. O: tarjeta del panel del operador.
+  wall.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
+    const plain = !input.control && !input.alt && !input.meta;
+    const key = input.key.toLowerCase();
+    if (card && plain && (key === 'escape' || key === 'o' || key === 'backspace')) {
+      e.preventDefault();
+      closeCard();
+      return;
+    }
+    // Solo en el Inicio y en el Modo Fiesta: en los juegos la O es de los juegos. La página no
+    // puede fingir esta tecla: llega del teclado de verdad, antes que a la página.
+    if (plain && key === 'o' && !input.isAutoRepeat) {
+      wall.webContents
+        .executeJavaScript(CARD_MODES)
+        .then((ok) => ok && openCard(wall))
+        .catch(() => undefined);
+    }
     if (input.key === 'F11') wall.setFullScreen(!wall.isFullScreen());
     if (input.control && input.key.toLowerCase() === 'q') app.quit();
   });

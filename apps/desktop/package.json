@@ -27,7 +27,8 @@
     "files": [
       "main.mjs",
       "package.json",
-      "splash/**"
+      "splash/**",
+      "card/**"
     ],
     "extraResources": [
       {

@@ -2818,30 +2818,32 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
   }
 });
 
-test('tecla O (D-080): la pantalla del mismo equipo muestra el QR y la clave del panel por un rato', async ({ browser }) => {
+test('tecla O (D-080): la clave del panel nunca llega a la página de la pantalla', async ({ browser }) => {
   const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
   const screen = await ctx.newPage();
   await screen.goto(`${SCREEN}/`);
   await expect(screen.getByTestId('home')).toBeVisible();
   await screen.waitForFunction(() => (window as unknown as { __raster?: { ready?: boolean } }).__raster?.ready === true);
-  const card = screen.getByTestId('operator-card');
+  // Fuera de la app de computador la O solo avisa dónde está la clave; la tarjeta la abre la app.
   await screen.keyboard.press('KeyO');
-  await expect(card).toBeVisible();
-  await expect(screen.getByTestId('operator-card-key')).toHaveText(operatorKey());
-  await expect(screen.getByTestId('operator-card-qr').locator('svg')).toBeVisible();
-  await expect(screen.getByTestId('operator-card-url')).toHaveText(/:5174\/operador$/);
-  await expect(card).toContainText('Se cierra solo en');
-  await screen.keyboard.press('Escape');
-  await expect(card).toBeHidden();
-  // Cerrada, la clave no queda escondida en la página.
-  await expect(screen.getByTestId('operator-card-key')).toHaveText('');
-  // En el catálogo de consola la O no hace nada (es de los juegos).
-  await screen.goto(`${SCREEN}/?modo=consola`);
-  await expect(screen.getByTestId('console')).toBeVisible();
-  await screen.keyboard.press('KeyO');
-  await screen.waitForTimeout(500);
-  await expect(card).toBeHidden();
-  await ctx.close();
+  await expect(screen.locator('#console-toast')).toContainText('Clave del panel');
+  const html = await screen.content();
+  expect(html).not.toContain(operatorKey());
+  // El servidor ya no tiene un evento que entregue la clave a una pantalla (un juego invitado podía pedirla).
+  const sock = ioClient('http://localhost:3001', { transports: ['websocket'] });
+  try {
+    const answer = await new Promise<unknown>((ok) => {
+      const t = setTimeout(() => ok('sin respuesta'), 1500);
+      sock.emit('screen:operatorInfo' as never, (info: unknown) => {
+        clearTimeout(t);
+        ok(info);
+      });
+    });
+    expect(answer).toBe('sin respuesta');
+  } finally {
+    sock.close();
+    await ctx.close();
+  }
 });
 
 test('prueba de retraso desde el panel del operador (Modo Fiesta)', async ({ browser }) => {

@@ -679,18 +679,21 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Riesgo:** algunos celulares podrían no respetar el video mudo. Se confirma con celulares reales (pendiente del dueño).
 
 
-## D-080 — La clave del panel en la pared con la tecla O, solo para la pantalla del mismo equipo
+## D-080 — La clave del panel en la pared con la tecla O, en una ventana de la app de computador
 
 **Fecha:** 2026-12-15
 **Contexto:** con un solo monitor (un mini PC o la laptop conectada al proyector en "duplicar"), la dirección y la clave del panel del operador solo salían en la consola, y RASTER instalado no la muestra. Sin el panel, el Modo Fiesta no se maneja. Android ya lo resolvía con el botón de menú del control remoto (20 s en la pantalla).
 **Decisión:**
-- La tecla **O**, en el Inicio o en el Modo Fiesta, muestra en la pared una tarjeta con el QR del panel, la dirección corta y la clave durante 20 s. Se cierra con Esc, O o Retroceso, y al cerrarse la clave se borra de la página. En el catálogo de consola la O no hace nada, porque es de los juegos.
-- La pantalla la pide con `screen:operatorInfo`. El servidor solo responde si la conexión viene del mismo equipo (`isLoopback` en `server/net/lan.ts`). A una pantalla remota (VPN), a un celular o a cualquiera de la red le contesta `null`.
+- La tecla **O**, en el Inicio o en el Modo Fiesta, muestra en la pared una tarjeta con el QR del panel, la dirección corta y la clave durante 20 s. Se cierra con Esc, O o Retroceso. En el catálogo de consola la O no hace nada, porque es de los juegos.
+- **La tarjeta no es parte de la página de la pantalla** (cambio del mismo día, tras la revisión de seguridad). La primera versión la pedía con `screen:operatorInfo` y el servidor solo contestaba a conexiones de `127.0.0.1`. Eso no bastaba: un juego de la tienda corre dentro de la pantalla, con el mismo origen, y una página web abierta en un navegador de ese computador también conecta desde `127.0.0.1`. Los dos podían pedir la clave.
+- Ahora la tecla la atrapa la app de computador (`before-input-event` en `apps/desktop/main.mjs`), que llega del teclado de verdad y una página no puede fingir. La app le pide los datos al servidor por el evento interno del proceso `raster:operatorCard` (corren en el mismo proceso, sin red) y los muestra en una ventana propia (`apps/desktop/card/index.html`), sin foco y encima de la pared. La página de la pantalla nunca recibe la clave. `screen:operatorInfo` ya no existe.
+- Fuera de la app (pantalla abierta en un navegador, desarrollo) la O solo avisa dónde está la clave: en la consola del servidor.
 - La tarjeta avisa que se ve en la pared, igual que el diálogo de Android.
 **Alternativas descartadas:**
 - mandar la clave a toda pantalla al conectarse: cualquiera en la red que abriera la pantalla la tendría;
 - mostrarla siempre en la sala de espera: la vería todo el bar;
-- una clave fija impresa: no se puede cambiar si se filtra.
+- una clave fija impresa: no se puede cambiar si se filtra;
+- pedirla por socket desde la página solo a `127.0.0.1` (la primera versión): los juegos invitados y cualquier página del mismo equipo la alcanzaban.
 **Riesgo:** quien tenga el teclado del equipo puede ver la clave. Es el mismo acceso físico que ya da la consola o el control remoto en Android.
 
 
@@ -715,7 +718,7 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 **Contexto:** en el proyector los celulares casi no leen el QR, y escribir `192.168.1.34:3001/c` en un celular es largo y fácil de equivocar ("Entrar con código, no solo con QR", producto mínimo).
 **Decisión:**
 - Con RASTER instalado (`PROD`), el servidor también intenta escuchar en el puerto 80. En Windows no hace falta ser administrador. Si lo logra, los celulares usan ese puerto, y ahí `/` redirige a `/c/` (con su `?sala=`). En la sala se lee solo la IP y el QR queda `http://IP/c/?sala=…`.
-- Es un segundo servidor HTTP con socket.io enganchado al mismo `io` (`io.attach`), **no un reenvío**. Con un reenvío todos los celulares llegarían como `127.0.0.1`, y la clave del panel (D-080) quedaría expuesta. Se comprobó: por la red, en el 80 o en el 3001, `screen:operatorInfo` da `null`.
+- Es un segundo servidor HTTP con socket.io enganchado al mismo `io` (`io.attach`), **no un reenvío**. Con un reenvío todos los celulares llegarían como `127.0.0.1`, y la clave del panel (D-080) quedaría expuesta. Se comprobó: por la red, en el 80 o en el 3001, `screen:operatorInfo` daba `null` (después ese evento se quitó del todo, ver D-080).
 - Si el 80 está ocupado o no se puede (Android, Linux sin permisos), avisa en la consola y todo queda como antes, en el puerto 3001. La pantalla sigue en `localhost:3001`. En desarrollo no cambia nada. `RASTER_SHORT_PORT=0` lo apaga.
 - `controllerBase` y `controllerTyped` (`packages/shared/config.ts`) arman la dirección del QR y la que se escribe a mano.
 **Alternativas descartadas:**

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; script-src 'unsafe-inline'"
+    />
+    <title>RASTER — Panel del operador</title>
+    <!-- Tarjeta del panel del operador (tecla O, D-080). Es una ventana de la app de computador,
+         aparte de la pantalla: los juegos invitados que corren en la pantalla no pueden leerla.
+         La app la llena por dentro (sin red) y la cierra a los 20 s. Colores de docs/marca/tokens.css. -->
+    <style>
+      @font-face {
+        font-family: 'Unbounded';
+        font-weight: 700;
+        src: url('./unbounded-latin-700-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        font-weight: 400;
+        src: url('./ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        font-weight: 700;
+        src: url('./ibm-plex-mono-latin-700-normal.woff2') format('woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000000;
+        color: #f2f2f2;
+        overflow: hidden;
+        user-select: none;
+        cursor: default;
+        font-family: 'IBM Plex Mono', monospace;
+      }
+      body {
+        box-sizing: border-box;
+        border: 2px solid #ff2d55;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        display: grid;
+        justify-items: center;
+        gap: 2.2vh;
+        padding: 3vh 4vw;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-family: 'Unbounded', sans-serif;
+        font-weight: 700;
+        font-size: 5.4vh;
+      }
+      .qr {
+        width: 34vh;
+        padding: 1.4vh;
+        background: #f2f2f2;
+      }
+      .qr svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      p {
+        margin: 0;
+        font-size: 2.6vh;
+      }
+      .url {
+        font-size: 3.4vh;
+        font-weight: 700;
+      }
+      .key {
+        font-family: 'Unbounded', sans-serif;
+        font-size: 5vh;
+        letter-spacing: 0.12em;
+        color: #ff2d55;
+      }
+      .warn {
+        max-width: 46ch;
+        font-size: 2vh;
+        color: #9a9a9a;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Panel del operador</h1>
+      <div class="qr" id="qr"></div>
+      <p>Escanéalo con <b>tu</b> celular, en la misma red wifi, o abre</p>
+      <p class="url" id="url"></p>
+      <p>Clave <b class="key" id="key"></b></p>
+      <p class="warn">Se ve en la pared: ciérralo apenas lo abras. Se cierra solo en <span id="left">20</span> s · Esc u O: cerrar</p>
+    </main>
+    <script>
+      // La app llama fill() con la dirección, la clave y el QR que le dio el servidor (mismo proceso).
+      window.fill = (info, seconds) => {
+        document.getElementById('qr').innerHTML = info.svg;
+        const u = new URL(info.url);
+        document.getElementById('url').textContent = u.host + u.pathname.replace(/\/$/, '');
+        document.getElementById('key').textContent = info.key;
+        let left = seconds;
+        const tick = () => (document.getElementById('left').textContent = String(left));
+        tick();
+        setInterval(() => {
+          left = Math.max(0, left - 1);
+          tick();
+        }, 1000);
+      };
+    </script>
+  </body>
+</html>
