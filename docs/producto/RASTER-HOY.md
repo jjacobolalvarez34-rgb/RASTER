@@ -12,6 +12,7 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto. Lo marcado **(próxima)** está en el código del 15 de diciembre y sale en la versión que siga a la 0.5.2: no decirlo como disponible hasta entonces.
 
+1. **(próxima) Tu lugar en números:** en el panel del operador, el dueño del bar ve, de las últimas 7 o 30 noches, cuántas partidas hubo, cuánta gente vino, cuántos volvieron, la hora pico y qué juego se juega más. Todo queda en el computador del bar y no guarda nombres. Para vender: "¿a qué hora se llena tu bar?".
 1. **(próxima) Tráiler de 78 s** en `dist/trailer/RASTER-trailer.mp4` (1080p, sin música todavía). Tiene una cartela por juego, el mundo de RISCO, las tarjetas y el Estudio. En la sala sale una IP genérica.
 1. **(próxima) Mi tarjeta.** Desde el celular, antes de entrar, cada uno arma su tarjeta: avatar pixel (de muestra o pintado con el dedo), marco, letra, fondo y entrada. Al entrar, la pared lo anuncia en grande y su avatar queda junto a su punto en la sala y en "¿Quién juega?". Muy bueno para un video: "entra con tu cara".
 1. **(próxima) Plantillas del Estudio para bares:** bienvenida, hora feliz con cuenta regresiva, promo, cumpleaños, cuenta regresiva, karaoke, última ronda y wifi. Un toque y se cambia el texto. Hay dos efectos nuevos: Barrido raster y Ola.

@@ -5197,3 +5197,28 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Ideas para bares (video para redes, liga, panel de datos).
 - Compilar todo (instalador, portable, Linux y APK), sin publicar.
 - Después: insignias y guardar la tarjeta en la cuenta, PULSO multijugador, y publicar desde la app con un panel de moderación.
+
+
+## 2026-12-15 — Mañana, paso 60: "Tu lugar en números" (D-094) e ideas para bares
+
+**Etapa:** pedidos del dueño (ideas para bares: video para redes, liga, panel de datos).
+**Qué se hizo:**
+- **`server/stats/stats.ts`:** cuenta, por noche, las partidas por juego y por hora y los celulares distintos (solo una huella). Tiene 5 pruebas.
+- **Servidor:** cuenta al entrar un celular, al terminar una partida y al abrirse un juego invitado. El evento `operator:stats` es solo para el operador.
+- **Panel del operador:** sección "Tu lugar en números" (`apps/controller/operador/venue.ts`), con:
+  - partidas, personas, cuántas volvieron (con %) y hora pico;
+  - barras por juego, por hora (la pico en rojo) y noche por noche;
+  - Actualizar y "Borrar los datos" (pide confirmación).
+- **`docs/diseno/BARES.md`:** las tres ideas.
+  - el video para redes: repetición desde el estado del juego y WebCodecs, sin grabar la pantalla todo el tiempo;
+  - la liga entre bares: SLATER.IO con arena fija, con los resultados en la nube.
+- D-094, RASTER-HOY y PENDIENTES al día.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 660 en verde. `pnpm lint` limpio.
+- E2E nueva "Tu lugar en números": un celular entra, el panel suma una persona, responde con 30 noches y el archivo no guarda el nombre. Pasa, junto con la del Estudio.
+- Captura con 8 noches simuladas en el entorno aislado: `.tmp/shots/lugar-numeros.png`. Se corrigió que las barras no arrancaban alineadas y que "13 personas" quedaba cortado.
+**Problemas o cosas raras:** ninguno.
+**Pendiente del usuario:**
+- Abrir el panel del operador después de una noche de juego y decir si esos números le sirven a un dueño de bar, o qué más quisiera ver (por ejemplo, exportar a una hoja de cálculo).
+**Qué sigue:**
+- Compilar todo (instalador, portable, Linux y APK), sin publicar.

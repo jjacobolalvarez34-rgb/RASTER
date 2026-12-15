@@ -208,6 +208,8 @@ export interface ClientToServerEvents {
   'calibration:montaje': (req: MontajeAction) => void;
   /** Borra la tabla de la noche. */
   'operator:resetNight': () => void;
+  /** Datos del lugar de las últimas `days` noches (7 o 30). Con `clear`, los borra primero. */
+  'operator:stats': (req: { days: number; clear?: boolean }, ack: (s: VenueSummary | null) => void) => void;
   /** Lanza un juego invitado en la sala. */
   'operator:guest': (req: { room: string; id: string }) => void;
   /** Torneo: armarlo con las mesas conectadas, jugar la próxima llave o cancelarlo. */
@@ -474,6 +476,20 @@ export interface MatchRecord {
   /** Cuándo terminó (ISO). */
   at: string;
   players: { name: string; points: number; roundWins: number; won: boolean }[];
+}
+
+/** Datos del lugar para el dueño (panel del operador): las últimas noches, sin nombres. */
+export interface VenueSummary {
+  /** De la más vieja a la más nueva (solo noches con algo). */
+  nights: { night: string; matches: number; players: number }[];
+  matches: number;
+  players: number;
+  /** Celulares que ya habían venido otra noche. */
+  returning: number;
+  byGame: { game: string; matches: number }[];
+  /** Partidas por hora del reloj (0–23), sumadas en el período. */
+  hours: number[];
+  peakHour: number | null;
 }
 
 export interface NightRow {

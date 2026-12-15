@@ -1439,3 +1439,97 @@ body.is-mapping {
 #knocks {
   border-color: var(--raster-blue);
 }
+
+/* ─── Tu lugar en números ─────────────────────────────────────────────── */
+
+.venue-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.venue-totals div {
+  padding: 10px 12px;
+  border: 1px solid var(--raster-line);
+}
+.venue-totals dt {
+  font: 600 11px var(--raster-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}
+.venue-totals dd {
+  margin: 4px 0 0;
+  font: 700 22px var(--raster-font-display);
+  color: var(--raster-white);
+}
+.venue-h {
+  margin: 18px 0 8px;
+  font: 600 12px var(--raster-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--raster-gray);
+}
+.venue-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.venue-list li {
+  display: grid;
+  grid-template-columns: minmax(84px, 9em) minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 10px;
+  font: 600 13px var(--raster-font-mono);
+}
+.venue-list.is-nights li {
+  grid-template-columns: minmax(72px, 8em) minmax(0, 1fr) 17ch;
+}
+.venue-block .help {
+  margin-top: 16px;
+}
+.venue-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.venue-bar {
+  height: 10px;
+  background: linear-gradient(90deg, var(--raster-blue) var(--w), var(--raster-line) var(--w));
+}
+.venue-num {
+  color: var(--raster-gray);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.venue-hours {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 96px;
+}
+.venue-hour {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  min-width: 0;
+}
+.venue-hour span {
+  align-self: end;
+  height: var(--h);
+  min-height: 2px;
+  background: var(--raster-blue);
+}
+.venue-hour.is-peak span {
+  background: var(--raster-red);
+}
+.venue-hour small {
+  margin-top: 4px;
+  text-align: center;
+  font: 400 10px var(--raster-font-mono);
+  color: var(--raster-gray);
+}

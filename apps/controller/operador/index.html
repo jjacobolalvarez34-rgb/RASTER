@@ -250,6 +250,30 @@
       <button type="button" class="btn btn-ghost night-reset" id="night-reset" hidden>Reiniciar tabla</button>
     </section>
 
+    <!-- Datos del lugar para el dueño: partidas, gente, quién vuelve y horas pico, sin nombres. -->
+    <section class="block venue-block" id="venue-block" data-testid="op-venue" hidden>
+      <h2 class="eyebrow">Tu lugar en números</h2>
+      <div class="estela-modes venue-range" id="venue-range">
+        <button type="button" class="btn btn-ghost" data-days="7" aria-pressed="true" data-testid="op-venue-7">7 noches</button>
+        <button type="button" class="btn btn-ghost" data-days="30" aria-pressed="false" data-testid="op-venue-30">30 noches</button>
+      </div>
+      <p class="empty" id="venue-empty">Todavía no hay partidas en estas noches.</p>
+      <div id="venue-data" hidden>
+        <dl class="venue-totals" id="venue-totals" data-testid="op-venue-totals"></dl>
+        <h3 class="venue-h">Por juego</h3>
+        <ul class="venue-list" id="venue-games" data-testid="op-venue-games"></ul>
+        <h3 class="venue-h">Por hora</h3>
+        <div class="venue-hours" id="venue-hours"></div>
+        <h3 class="venue-h">Noche por noche</h3>
+        <ul class="venue-list is-nights" id="venue-nights"></ul>
+      </div>
+      <p class="help">Se cuenta en este computador y no sale de aquí. No guarda nombres: de cada celular queda solo una huella, para saber si volvió otra noche.</p>
+      <div class="estela-modes">
+        <button type="button" class="btn btn-ghost" id="venue-refresh" data-testid="op-venue-refresh">Actualizar</button>
+        <button type="button" class="btn btn-ghost" id="venue-clear">Borrar los datos</button>
+      </div>
+    </section>
+
     <!-- Arranque del computador (modo kiosco, D-081): solo con RASTER instalado en un computador. -->
     <section class="block" id="startup-block" data-testid="op-startup" hidden>
       <h2 class="eyebrow">Este computador</h2>

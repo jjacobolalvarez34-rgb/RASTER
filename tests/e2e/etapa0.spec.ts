@@ -3433,3 +3433,30 @@ test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque
   await expect.poll(async () => (await dbg()).shots, { timeout: 15_000 }).toBeGreaterThan(0);
   await ctx.close();
 });
+
+test('Tu lugar en números: el panel cuenta los celulares que entran, sin nombres', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  const venue = op.getByTestId('op-venue');
+  await expect(venue).toBeVisible({ timeout: 15_000 });
+  const people = async () => {
+    await op.getByTestId('op-venue-refresh').click();
+    const txt = (await op.getByTestId('op-venue-totals').textContent().catch(() => '')) ?? '';
+    return Number(/Personas(\d+)/.exec(txt)?.[1] ?? 0);
+  };
+  const before = await people();
+  const ctx = await newCtx(browser, PHONE);
+  const pad = await ctx.newPage();
+  await pad.goto(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(pad, 'Numeros');
+  await expect.poll(people, { timeout: 10_000 }).toBe(before + 1);
+  // 30 noches también responde, y el archivo no guarda el nombre.
+  await op.getByTestId('op-venue-30').click();
+  await expect(op.getByTestId('op-venue-30')).toHaveAttribute('aria-pressed', 'true');
+  await expect(op.getByTestId('op-venue-totals')).toContainText('Personas');
+  expect(readFileSync('.raster/estadisticas.json', 'utf8')).not.toContain('Numeros');
+  await ctx.close();
+  await op.context().close();
+  await screen.context().close();
+});

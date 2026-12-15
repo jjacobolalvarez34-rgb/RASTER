@@ -899,3 +899,17 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
   - **Ola:** los renglones se corren de lado siguiendo una onda que crece con el bajo.
 **Por qué:** "RASTER Estudio" era para que un bar sin diseñador ponga algo en la pared en un minuto, y empezar de una hoja en blanco era el paso más difícil. Las plantillas cubren lo que un bar anuncia cada semana.
 **Límite:** un arte con barrido u ola no lo abre una versión anterior de RASTER (su `cleanArt` no conoce esos efectos). En la comunidad conviene que todos actualicen.
+
+## D-094 — "Tu lugar en números": datos del bar, locales y sin nombres
+**Fecha:** 2026-12-15
+**Decisión:** la primera de las ideas para bares (`docs/diseno/BARES.md`) es un panel de datos para el dueño.
+- **Qué cuenta:** el servidor lleva, por noche (cambia a las 6 a. m.):
+  - las partidas por juego: al terminar en los juegos propios y al abrirse en los invitados;
+  - las partidas por hora;
+  - una huella de cada celular que entra: los 12 primeros caracteres del SHA-256 de su id con una sal fija.
+- **Dónde:** `server/stats/stats.ts`. Se guarda en `estadisticas.json` en la carpeta de datos, unas 90 noches.
+- **En el panel del operador:** "Tu lugar en números" muestra, de 7 o 30 noches, partidas, personas, cuántas volvieron, hora pico, barras por juego, por hora y por noche. El evento `operator:stats` es solo para el operador; con `clear` borra todo.
+**Por qué:**
+- Contesta lo que un dueño de bar se pregunta (cuándo se llena, qué gusta, si vuelve la gente) sin internet ni cuentas.
+- La huella en vez del nombre o el id: alcanza para contar personas y visitas que vuelven y no identifica a nadie. La sal evita cruzarla con el id que guarda el celular.
+**Fuera por ahora:** el video para redes y la liga entre bares quedan diseñados en `docs/diseno/BARES.md`. El video necesita medir el costo en un PC sin tarjeta de video; la liga necesita el modo online y bares que la quieran.

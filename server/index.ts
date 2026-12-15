@@ -56,6 +56,7 @@ import { byteRange, StudioStore } from './studio/studio.ts';
 import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
+import { VenueStats } from './stats/stats.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -202,6 +203,8 @@ const operatorUrl = (): string =>
   reply({ url: operatorUrl(), key: opKey.value, svg: renderSVG(operatorUrl(), { border: 2, ecc: 'M' }) });
 });
 const night = new NightBoard(DATA_DIR);
+/** Datos del lugar para el dueño (partidas, horas, gente que vuelve). Locales, sin nombres. */
+const venue = new VenueStats(DATA_DIR);
 const pairs = new ScreenPairs();
 // Una búsqueda a la vez, y la última sirve unos segundos (D-086).
 let searching: Promise<FoundRaster[]> | null = null;
@@ -476,6 +479,7 @@ function launchGuest(room: Room, game: GuestGame): void {
     room.mode = 'invitado';
     room.guest = { game, players };
     room.dirty = true;
+    venue.match(game.id);
     sendStatusAll(room);
   console.log(`Juego invitado "${game.name}" en la sala ${room.code}`);
 }
@@ -586,6 +590,7 @@ io.on('connection', (socket: RasterSocket) => {
     playerSockets.set(res.playerId, socket.id);
     socket.data = { role: 'player', roomCode: room.code, playerId: res.playerId };
     socket.join(playersChannel(room.code));
+    venue.join(res.playerId);
     ack(res);
     socket.emit('player:status', playerStatus(room, res.playerId));
     console.log(`${res.rejoined ? 'Volvió' : 'Entró'} ${res.name} a la sala ${room.code}`);
@@ -918,6 +923,16 @@ io.on('connection', (socket: RasterSocket) => {
     if (room && game) launchGuest(room, game);
   });
 
+  socket.on('operator:stats', (req, ack) => {
+    if (typeof ack !== 'function') return;
+    if (socket.data.role !== 'operator') return ack(null);
+    const days = req?.days === 30 ? 30 : 7;
+    if (req?.clear === true) {
+      venue.clear();
+      console.log('El operador borró los datos del lugar');
+    }
+    ack(venue.summary(days));
+  });
   socket.on('operator:resetNight', () => {
     if (socket.data.role !== 'operator') return;
     night.reset();
@@ -1227,6 +1242,7 @@ function recordMatch(room: Room): void {
 
 /** La partida terminada, a la pantalla de la sala (una sola: así no se sube dos veces a la nube). */
 function sendMatchResult(room: Room, game: GameId, results: { name: string; points: number; roundWins: number; won: boolean }[]): void {
+  if (results.length) venue.match(game);
   if (!results.length || !registry.hasScreen(room.code)) return;
   const players = results.map(({ name, points, roundWins, won }) => ({ name, points, roundWins, won }));
   io.to(screenChannel(room.code)).emit('match:result', { game, at: new Date().toISOString(), players });

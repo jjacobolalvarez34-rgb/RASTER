@@ -87,7 +87,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - **Comunidad: publicaciones** (diseño `docs/diseno/COMUNIDAD-POSTS.md`): construirlo.
   - [avance 2026-12-15, D-091: pasos 1 y 2 hechos y el 3 casi (falta en resultados); faltan insignias (4) y guardarla en la cuenta (5)] **Perfil** (diseño en `docs/PERFIL.md`): construirlo.
   - PULSO multijugador: después.
-  - [avance 2026-12-15: decorados de RISCO (D-092), plantillas del Estudio (D-093), tráiler v2 y RASTER-HOY al día; faltan ideas para bares y compilar] Lo que Claude puede hacer solo: mapping 3D (forma real del modelo, D-087), Estudio, decorados de RISCO (D-041), tráiler y video promocional, ideas para bares (video para redes, liga, panel de datos) y "RASTER hoy". Al final, compilar.
+  - [avance 2026-12-15: decorados de RISCO (D-092), plantillas del Estudio (D-093), tráiler v2, RASTER-HOY al día y "Tu lugar en números" (D-094); falta compilar] Lo que Claude puede hacer solo: mapping 3D (forma real del modelo, D-087), Estudio, decorados de RISCO (D-041), tráiler y video promocional, ideas para bares (video para redes, liga, panel de datos) y "RASTER hoy". Al final, compilar.
 
 ## Producto mínimo (prioridad del dueño, 2026-12-04)
 - [hecho 2026-12-15: la tarjeta la abre la app de computador en una ventana propia y `screen:operatorInfo` se quitó (D-080)] [Claude, seguridad 2026-12-15, alto] **La clave del panel le llega a cualquier código que corra en el mismo equipo** (D-080): `screen:operatorInfo` solo mira que la conexión venga de `127.0.0.1`. Un juego de la tienda (iframe sin `sandbox`, mismo origen que la pantalla) o una página web abierta en un navegador de ese computador la pueden pedir. Arreglo propuesto: que la tarjeta la muestre la app de computador (tecla O en `before-input-event` de `main.mjs`, leyendo el archivo de la clave) y quitar `screen:operatorInfo`. Mientras tanto, exigir `Origin` de la pantalla local y negarla si hay un juego invitado abierto.
@@ -130,7 +130,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [hecho 2026-12-15, D-092: cada bioma con su juego de fichas] [Claude] Fichas anotadas para después (D-041): bordes de bloques como ficha (fuego, futurista, hielo, musgo, metal), letreros de neón, cables con chispas. Va con RISCO R2.
 - [Equipo] [Dueño] Juntar **20 fotos de paredes reales** (casa, amigos, bares) para el simulador de paredes y para medir el escaneo.
 - [Decidir; licencia revisada 2026-12-14: permite uso comercial, pero pesa demasiado y Meta puede cambiar las condiciones; recomendación: no usarlo por ahora; ver `docs/investigacion/2026-12-14-escaneo-inteligente-licencias-y-peso.md`] SAM 3: revisar su licencia antes de usarlo (D-036).
-- [Claude] Ideas de Valo Motion para lugares: **video automático para redes** al final de cada partida, **liga entre bares** (con el modo online), **panel de datos para el dueño del bar** (partidas, horas pico). Van con la Etapa 5 y el modo online.
+- [avance 2026-12-15, D-094: el panel de datos está hecho ("Tu lugar en números"); video para redes y liga, diseñados en `docs/diseno/BARES.md`] [Claude] Ideas de Valo Motion para lugares: **video automático para redes** al final de cada partida, **liga entre bares** (con el modo online), **panel de datos para el dueño del bar** (partidas, horas pico). Van con la Etapa 5 y el modo online.
 
 ## Etapa 1 — Estela (cerrada por decisión, con pendientes)
 - ~~[Claude] Poderes (orbes): turbo, fantasma, borrón.~~ Hecho (2026-12-04).
