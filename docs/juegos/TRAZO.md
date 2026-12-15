@@ -179,6 +179,16 @@ Pedido del dueño: "Modo VS (jugadores contra jugadores)". Es el modo de la refe
 - **Panel del operador:** dice "TRAZO · todos contra todos", "Ronda n" y, al final, quién ganó.
 - **Tabla de la noche:** solo el ganador cuenta como partida ganada.
 
+## Lo pintado se rompe (2026-12-14, D-076)
+
+El dueño pidió que las armas deformen el entorno, "no todo, algo lógico".
+
+- **Qué se rompe:** solo lo que pinta el juego, es decir, las repisas inventadas de la pared y las de las caras de la caja (`painted` en `Ledge`). Lo real del montaje nunca se rompe, porque son cosas de verdad, igual que en ORUGA.
+- **Cómo se rompe:** la explosión de la bazuca o de la granada abre en la repisa un hueco del ancho de la explosión. Si un pedazo queda de menos de 40 (`BREAK.minPiece`), se cae entero. Caen pedazos blancos y suena el silbido de algo que cae.
+- **El que está encima** cae por el hueco.
+- **Vuelve a armarse** al empezar la oleada o la ronda siguiente.
+- **Todavía no:** las torres no se rompen y las balas no dejan marcas en los muros. Al rehacer la superficie se borran las quemaduras de las explosiones anteriores.
+
 ## Partida
 
 - Oleadas: la 1 trae 3 sombras; cada oleada trae 2 más (con tope de 10 a la vez en pared y caja). Entre oleadas, 4 s de respiro con el número de la siguiente.

@@ -815,6 +815,8 @@ export type TrazoEventView =
   | { type: 'empty'; id: string; weapon: TrazoWeapon }
   /** Explosión (cohete o granada): centro en la superficie y radio. */
   | { type: 'blast'; plane: number; x: number; y: number; r: number }
+  /** Un pedazo de repisa pintada se rompe y cae (D-076). */
+  | { type: 'break'; plane: number; x1: number; x2: number; y: number }
   | { type: 'life'; id: string }
   /** Un obstáculo empieza: el escombro se suelta, el tronco rueda, el fuego sale. */
   | { type: 'obstacle'; kind: TrazoObstacleKind; plane: number; x: number; y: number }

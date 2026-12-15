@@ -4190,3 +4190,29 @@ Después, el plan de la noche: identidad e intro de los juegos.
 **Qué se hizo:** debajo de "Jugar ORUGA", el panel tiene dos botones, "Todos contra todos" y "Juntos contra la máquina", con una línea de ayuda. Queda guardado en la sala (`operator:orugaMode`, `room.orugaMode`), y "Jugar ORUGA" desde el panel usa ese modo.
 **Qué se probó y cómo salió:** la e2e "TRAZO desde el panel" ahora también elige "Juntos contra la máquina" en ORUGA, y está en verde. `pnpm lint` en verde.
 **Qué sigue:** TRAZO con salientes pintados que se rompen.
+
+## 2026-12-14 — Noche, paso 11: TRAZO, lo pintado se rompe (D-076)
+
+**Etapa:** pedidos del dueño para la noche
+**Qué se hizo:**
+- **Lógica:**
+  - las repisas que inventa el juego quedan marcadas como pintadas;
+  - la explosión de la bazuca o la granada les abre un hueco, y el pedazo corto se cae (`breakLedges`);
+  - el que está encima cae;
+  - todo vuelve a armarse al empezar la oleada o ronda siguiente (`rebuildLedges`);
+  - lo real del montaje no se rompe.
+- **Pantalla:**
+  - caen pedazos blancos y suena el silbido de algo que cae;
+  - se redibuja solo la superficie que cambió, sin rearmar los lienzos.
+- D-076, `TRAZO.md` (sección "Lo pintado se rompe") y PENDIENTES.
+**Qué se probó y cómo salió:**
+- 4 unitarias nuevas:
+  - el hueco en la repisa;
+  - el pedazo corto que se cae;
+  - lo real que no se rompe;
+  - el que cae por el hueco, y que todo se vuelve a armar.
+- `pnpm test` 565 en verde y `pnpm lint` en verde.
+- Las 5 e2e de TRAZO en verde.
+**Problemas o cosas raras:** al redibujar la superficie se borran las quemaduras de explosiones anteriores, pero no la de la explosión que rompió la repisa.
+**Pendiente del usuario:** jugar TRAZO con bazuca o granada y ver si el hueco se entiende desde lejos.
+**Qué sigue:** RISCO, el modo "Subida", la pausa y que se sienta vivo.

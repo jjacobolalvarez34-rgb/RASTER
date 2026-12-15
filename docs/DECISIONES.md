@@ -627,3 +627,14 @@ Cada ficha sabe dónde puede ir **y dónde no** (por ejemplo, nada de pasto bajo
 - La intro es corta y en CSS (menos de un segundo, sin destellos, D-054). Sale al abrir esa pantalla y no dentro del juego, para no tapar la cuenta ni "RONDA 1", que manda el servidor.
 - Los nombres nuevos quedan propuestos en `docs/juegos/IDENTIDAD.md`. Cambiar un nombre es una decisión de marca del dueño.
 **Alternativas descartadas:** imágenes PNG o video por juego (pesan y se ven borrosos en paredes grandes); una intro de varios segundos al empezar la partida (choca con las fases del servidor y demora a quien ya quiere jugar).
+
+## D-076 — TRAZO: las explosiones rompen solo lo pintado
+
+**Fecha:** 2026-12-14
+**Contexto:** el dueño pidió que las armas de TRAZO deformen el entorno, "no todo, algo lógico".
+**Decisión:**
+- Las explosiones abren huecos en las repisas que pinta el juego (marca `painted`), y los pedazos cortos se caen.
+- Lo real del montaje nunca se rompe: es un objeto de verdad, y si se "rompiera" en la imagen la proyección dejaría de calzar con el objeto.
+- Todo vuelve a armarse en cada oleada o ronda, para que el nivel no quede sin repisas.
+- La lógica vive en el servidor (`breakLedges` y `rebuildLedges`). La pantalla solo redibuja la superficie que cambió.
+**Alternativas descartadas:** romper también las torres (cambia mucho el nivel y es más difícil de leer de lejos; queda para después); destrucción permanente (se quedaría sin dónde pararse).

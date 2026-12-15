@@ -277,8 +277,18 @@ export class TrazoScene {
   private syncPlanes(frame: TrazoFrame): void {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const key = JSON.stringify([frame.planes, vw, vh]);
-    if (key === this.planesKey) return;
+    // Si solo cambiaron las repisas (una explosión rompió una pintada), se redibuja esa superficie
+    // y nada más: rearmar los lienzos es caro y la pared parpadearía.
+    const key = JSON.stringify([frame.planes.map((p) => ({ ...p, ledges: null })), vw, vh]);
+    if (key === this.planesKey && this.planes.length === frame.planes.length) {
+      frame.planes.forEach((def, i) => {
+        const view = this.planes[i]!;
+        if (view.def.ledges.length === def.ledges.length && view.def.ledges.every((v, k) => v === def.ledges[k])) return;
+        view.def = def;
+        drawDeco(view, i === 0, this.biome);
+      });
+      return;
+    }
     this.planesKey = key;
     for (const p of this.planes) p.canvas.remove();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -352,6 +362,13 @@ export class TrazoScene {
       this.puffs.push(...blastSmoke(b, this.fxRand));
       this.shakeAmp = Math.max(this.shakeAmp, 9);
       this.scorch(e.plane, e.x, e.y, e.r);
+    } else if (e.type === 'break') {
+      // Un pedazo de repisa pintada se rompe: pedazos que caen (D-076).
+      const n = Math.max(4, Math.min(14, Math.round((e.x2 - e.x1) / 8)));
+      for (let i = 0; i < n; i++) {
+        const x = e.x1 + ((i + Math.random()) / n) * (e.x2 - e.x1);
+        this.sparks.push({ plane: e.plane, x, y: e.y, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 140, color: '#F2F2F2', born: now });
+      }
     } else if (e.type === 'crash') {
       // El escombro se parte contra el piso, o el tronco contra un muro: polvo y pedazos.
       const r = this.fxRand;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
 import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
-import { AIM, aimOf, ammoOf, biomeFor, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, standings, tick, VS, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
+import { AIM, aimOf, ammoOf, BREAK, breakLedges, biomeFor, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, rebuildLedges, standings, tick, VS, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: TrazoState, seconds: number, each?: () => void) => {
@@ -1048,5 +1048,63 @@ describe('TRAZO: modo VS (todos contra todos, por rondas)', () => {
     expect(s.drops[0]!.y).toBeLessThan(100);
     run(s, 2);
     expect(s.drops[0]!.vy).toBe(0); // ya está en el piso o en una repisa
+  });
+});
+
+describe('TRAZO: lo pintado se rompe (D-076)', () => {
+  const wallOnly = () => buildPlanes(null, [], 'repisas');
+
+  it('una explosión abre un hueco en la repisa pintada y avisa los pedazos', () => {
+    const s = quiet(wallOnly());
+    const wall = s.planes[0]!;
+    const l = wall.ledges.find((k) => k.painted)!;
+    const mid = (l.x1 + l.x2) / 2;
+    const before = wall.ledges.length;
+    s.events = [];
+    breakLedges(s, 0, mid, l.y1, 30);
+    expect(wall.ledges.length).toBe(before + 1);
+    const pieces = wall.ledges.filter((k) => k.y1 === l.y1 && k.painted);
+    expect(pieces.some((k) => k.x2 <= mid - 30 + 0.01)).toBe(true);
+    expect(pieces.some((k) => k.x1 >= mid + 30 - 0.01)).toBe(true);
+    expect(s.events.some((e) => e.type === 'break')).toBe(true);
+  });
+
+  it('si queda un pedazo muy corto, se cae entero; lejos de la explosión no pasa nada', () => {
+    const s = quiet(wallOnly());
+    const wall = s.planes[0]!;
+    const l = wall.ledges.find((k) => k.painted)!;
+    const before = wall.ledges.length;
+    breakLedges(s, 0, l.x1 + 10, l.y1, (l.x2 - l.x1) / 2 + 20 - BREAK.minPiece / 2);
+    breakLedges(s, 0, l.x1, l.y1 - 500, 30);
+    expect(wall.ledges.length).toBeLessThanOrEqual(before);
+    expect(wall.ledges.every((k) => k.x2 - k.x1 >= BREAK.minPiece || !k.painted)).toBe(true);
+  });
+
+  it('lo real del montaje no se rompe', () => {
+    const planes = buildPlanes(null, [], 'repisas', [{ role: 'plataforma', points: rect(0.3, 0.5, 0.6, 0.53) }]);
+    const s = quiet(planes);
+    const real = s.planes[0]!.ledges.find((k) => !k.painted && !k.solid)!;
+    const copy = { ...real };
+    breakLedges(s, 0, (real.x1 + real.x2) / 2, real.y1, 60);
+    expect(s.planes[0]!.ledges).toContainEqual(copy);
+  });
+
+  it('el que está parado encima cae por el hueco, y la oleada siguiente arma todo de nuevo', () => {
+    const s = quiet(wallOnly());
+    const wall = s.planes[0]!;
+    const l = wall.ledges.find((k) => k.painted)!;
+    const h = s.heroes.get('h')!;
+    h.plane = 0;
+    h.x = (l.x1 + l.x2) / 2;
+    h.y = l.y1 - 1;
+    h.vy = 0;
+    run(s, 0.3);
+    expect(h.y).toBeCloseTo(l.y1, 0);
+    const before = wall.ledges.length;
+    breakLedges(s, 0, h.x, l.y1, 40);
+    run(s, 0.5);
+    expect(h.y).toBeGreaterThan(l.y1 + 50);
+    rebuildLedges(s);
+    expect(s.planes[0]!.ledges.length).toBe(before);
   });
 });

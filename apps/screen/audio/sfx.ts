@@ -87,6 +87,7 @@ export function trazoSounds(events: readonly TrazoEventView[]): SfxName[] {
     else if (e.type === 'pickup') out.push('pickup');
     else if (e.type === 'blast') out.push('blast');
     else if (e.type === 'empty') out.push('empty');
+    else if (e.type === 'break') out.push('debrisFall');
     else if (e.type === 'obstacle') out.push(e.kind === 'escombro' ? 'debrisFall' : e.kind === 'tronco' ? 'logRoll' : 'fireJet');
     else if (e.type === 'crash') out.push('crash');
     else if (e.type === 'life') out.push('life');

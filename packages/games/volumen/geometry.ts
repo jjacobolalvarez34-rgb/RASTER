@@ -26,6 +26,8 @@ export interface Ledge {
   solid?: boolean;
   /** Resorte (objeto "rebote"): al caer encima lanza hacia arriba. */
   bounce?: boolean;
+  /** Repisa pintada por el juego (no un objeto real): las explosiones de TRAZO la pueden romper. */
+  painted?: boolean;
 }
 
 /**
@@ -219,7 +221,7 @@ function addLedges(planes: Plane[], map: TrazoMap, real = 0): void {
   // Con objetos reales trazados, el nivel es lo real: no se inventan repisas ni torres.
   if (real > 0) free.length = 0;
   for (const [x1, x2, u] of free) {
-    const ledge = { x1: wall.w * x1, y1: up(u), x2: wall.w * x2, y2: up(u), face: -1 };
+    const ledge = { x1: wall.w * x1, y1: up(u), x2: wall.w * x2, y2: up(u), face: -1, painted: true };
     if (!covered(ledge.x1, ledge.x2, ledge.y1)) wall.ledges.push(ledge);
   }
   // Torres para trepar (mapa "Torres"): del piso hasta 400 sobre él; el techo se pisa.
@@ -237,7 +239,7 @@ function addLedges(planes: Plane[], map: TrazoMap, real = 0): void {
   }
   for (const face of planes.slice(1)) {
     if (face.h < 330 || face.w < 220) continue;
-    face.ledges.push({ x1: face.w * 0.25, y1: face.h * 0.5, x2: face.w * 0.75, y2: face.h * 0.5, face: -1 });
+    face.ledges.push({ x1: face.w * 0.25, y1: face.h * 0.5, x2: face.w * 0.75, y2: face.h * 0.5, face: -1, painted: true });
   }
 }
 

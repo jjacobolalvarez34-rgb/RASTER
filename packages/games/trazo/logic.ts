@@ -6,7 +6,7 @@
 // proyector: el punto no salta, solo cambia la perspectiva y hacia dónde cae.
 
 import type { Point, TrazoBiome, TrazoEventView, TrazoFoeKind, TrazoMode, TrazoObstacleKind, TrazoPhase, TrazoShotKind, TrazoWeapon } from '@raster/shared';
-import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Plane, BODY_HALF } from './geometry.ts';
+import { fromProj, insideQuad, ledgeY, planeAt, toProj, type Ledge, type Plane, BODY_HALF } from './geometry.ts';
 
 export type Weapon = TrazoWeapon;
 export const WEAPONS: readonly Weapon[] = ['espada', 'arco', 'pistola', 'escopeta', 'subfusil', 'bazuca', 'granada'];
@@ -352,6 +352,8 @@ export interface TrazoState {
   /** coop: todos contra las sombras; vs: todos contra todos, por rondas. */
   mode: Mode;
   planes: Plane[];
+  /** Las repisas como empezaron (las pintadas rotas vuelven a armarse en el respiro). */
+  ledgesBase: Ledge[][];
   phase: Phase;
   /** Momento en que empezó la fase. */
   phaseAt: number;
@@ -403,6 +405,7 @@ export function createState(planes: Plane[], heroes: { id: string; name: string 
     // Todos contra todos necesita al menos dos.
     mode: mode === 'vs' && heroes.length >= 2 ? 'vs' : 'coop',
     planes,
+    ledgesBase: planes.map((p) => p.ledges.map((l) => ({ ...l }))),
     phase: 'intro',
     phaseAt: 0,
     time: 0,
@@ -760,6 +763,7 @@ export function waveFoes(n: number): FoeKind[] {
 
 /** VS: empieza la ronda n. Todos vuelven a su lugar con una vida y la espada; el lugar cambia. */
 function startRound(s: TrazoState, n: number): void {
+  rebuildLedges(s);
   s.wave = n;
   s.phase = 'wave';
   s.phaseAt = s.time;
@@ -815,6 +819,7 @@ function skyDrop(s: TrazoState): void {
 }
 
 function startWave(s: TrazoState, n: number): void {
+  rebuildLedges(s);
   s.wave = n;
   s.phase = 'wave';
   s.phaseAt = s.time;
@@ -1443,6 +1448,7 @@ function explodeOrVanish(s: TrazoState, a: Arrow): false {
   const x = Math.max(0, Math.min(plane.w, a.x));
   const y = Math.max(0, Math.min(plane.h, a.y));
   s.events.push({ type: 'blast', plane: a.plane, x, y, r: gun.blast });
+  breakLedges(s, a.plane, x, y, gun.blast);
   const center = toProj(plane, x, y);
   // Fuego amigo (pedido del dueño): la explosión no distingue. Un héroe dentro del radio cae, aunque
   // el cohete o la granada sean suyos.
@@ -1492,4 +1498,54 @@ export function standings(s: TrazoState): { id: string; name: string; score: num
   return [...s.heroes.values()]
     .map((h) => ({ id: h.id, name: h.name, score: h.score, kills: h.kills, lives: Math.max(0, h.lives), wins: s.wins.get(h.id) ?? 0 }))
     .sort((a, b) => b.wins - a.wins || b.score - a.score);
+}
+
+// ─── Entorno que se rompe (pedido del dueño, D-076) ─────────────────────────
+
+/** Una repisa pintada más corta que esto, después de una explosión, se cae entera. */
+export const BREAK = { minPiece: 40 };
+
+/**
+ * Una explosión arranca un pedazo de las repisas pintadas que alcanza: deja un hueco del ancho de
+ * la explosión, y el pedazo que queda muy corto se cae. Lo real del montaje nunca se rompe (son
+ * cosas de verdad). Todo vuelve a armarse al empezar la oleada o ronda siguiente.
+ */
+export function breakLedges(s: TrazoState, planeIndex: number, x: number, y: number, r: number): void {
+  const plane = s.planes[planeIndex];
+  if (!plane || r <= 0) return;
+  let changed = false;
+  const out: Ledge[] = [];
+  for (const l of plane.ledges) {
+    const ly = (l.y1 + l.y2) / 2;
+    const a = Math.min(l.x1, l.x2);
+    const b = Math.max(l.x1, l.x2);
+    if (!l.painted || Math.abs(ly - y) > r || x + r < a || x - r > b) {
+      out.push(l);
+      continue;
+    }
+    changed = true;
+    const pieces: [number, number][] = [
+      [a, Math.min(b, x - r)],
+      [Math.max(a, x + r), b],
+    ];
+    for (const [p1, p2] of pieces) {
+      if (p2 - p1 >= BREAK.minPiece) out.push({ ...l, x1: p1, x2: p2, y1: ly, y2: ly });
+      else if (p2 > p1) s.events.push({ type: 'break', plane: planeIndex, x1: p1, x2: p2, y: ly });
+    }
+    s.events.push({ type: 'break', plane: planeIndex, x1: Math.max(a, x - r), x2: Math.min(b, x + r), y: ly });
+  }
+  if (!changed) return;
+  plane.ledges = out;
+  // Los índices de repisa cambiaron: cada cuerpo de esta superficie la vuelve a buscar al moverse.
+  for (const body of [...s.heroes.values(), ...s.foes.values()]) if (body.plane === planeIndex) body.ledge = -1;
+}
+
+/** Las repisas vuelven a como empezaron (al empezar cada oleada o ronda). */
+export function rebuildLedges(s: TrazoState): void {
+  s.planes.forEach((p, i) => {
+    const base = s.ledgesBase[i];
+    if (base && p.ledges.length !== base.length) p.ledges = base.map((l) => ({ ...l }));
+    else if (base && p.ledges.some((l, k) => l.x1 !== base[k]!.x1 || l.x2 !== base[k]!.x2)) p.ledges = base.map((l) => ({ ...l }));
+  });
+  for (const body of [...s.heroes.values(), ...s.foes.values()]) body.ledge = -1;
 }
