@@ -4798,7 +4798,7 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 
 **Etapa:** técnicos (adelanto de la revisión final)
 **Qué se hizo:** `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` recompilado a las 5:37 con todo lo de la noche: D-079 a D-086 y los menús en pantallas bajas. Sin publicar. Antes se cerró el proceso de Gradle que quedó abierto después de compilar las APK; ocupaba 2,3 GB de memoria.
-**Qué se probó y cómo salió:** la app empaquetada arranca, abre la pantalla y `/red` dice `raster: true` con su sala. `/buscar` desde el mismo equipo contesta 200.
+**Qué se probó y cómo salió:** la app empaquetada arranca, abre la pantalla y `/red` dice `raster: true` y el puerto corto 80. La lista de salas salió vacía porque la pared todavía no había saludado al servidor cuando se preguntó, a los 12 s. `/buscar` desde el mismo equipo contesta 200.
 **Problemas o cosas raras:** nada.
 **Pendiente del usuario:** probar el instalador y las APK de prueba (PENDIENTES, Producto mínimo).
 **Qué sigue:** la revisión final (9:13): batería e2e y el resumen para el dueño.
