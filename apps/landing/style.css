@@ -829,6 +829,8 @@ h3 .soon {
 }
 
 .art {
+  display: flex;
+  flex-direction: column;
   border: 2px solid var(--raster-line);
   background: rgb(0 0 0 / 0.6);
   transition: border-color 0.15s;
@@ -844,7 +846,7 @@ h3 .soon {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  height: 100%;
+  flex: 1;
   padding: 0 0 16px;
   color: inherit;
   text-decoration: none;
@@ -1515,6 +1517,88 @@ body.menu-open {
 }
 
 /* ─── Posts de la comunidad (D-090): pestañas, preguntas, paredes, comentarios y reacciones ─── */
+/* Comunidad (2026-12-15, igual que en la app): título con "+ Publicar" a la derecha, pestañas
+   y una línea que dice para qué es cada una. */
+.cm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 20px;
+}
+
+.cm-head .downloads-title {
+  margin-bottom: 0;
+}
+
+.cm-publish {
+  position: relative;
+}
+
+.cm-publish > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.cm-publish > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cm-publish ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: min(340px, 86vw);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--raster-black);
+  border: 1px solid var(--raster-line);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+}
+
+/* En el celular el botón queda a la izquierda: el menú abre hacia la derecha. */
+@media (max-width: 640px) {
+  .cm-publish ul {
+    left: 0;
+    right: auto;
+  }
+}
+
+.cm-publish a {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  min-height: 44px;
+  color: var(--raster-white);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+
+.cm-publish a:hover,
+.cm-publish a:focus-visible {
+  background: rgb(242 242 242 / 0.06);
+  border-left-color: var(--raster-red);
+}
+
+.cm-publish a span {
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+.tab-line {
+  max-width: 70ch;
+  margin: -12px 0 28px;
+  color: #c9c9c9;
+}
+
+.art-get {
+  margin: 0 14px 14px;
+  min-height: 44px;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;

@@ -37,15 +37,28 @@
     </header>
 
     <main class="band community-band">
+      <div class="cm-head">
+        <div>
+          <p class="kicker">Comunidad</p>
+          <h1 class="downloads-title">Comunidad</h1>
+        </div>
+        <details class="cm-publish" data-testid="cm-publish">
+          <summary class="btn btn-red">+ Publicar</summary>
+          <ul>
+            <li><a href="./#comparte"><b>Un arte</b><span>Se publica desde RASTER: Inicio &gt; Comunidad &gt; + Publicar.</span></a></li>
+            <li><a href="./paredes/#forum-compose"><b>Una foto de tu pared</b><span>Muestra cómo se ve RASTER en tu lugar.</span></a></li>
+            <li><a href="./preguntas/#forum-compose"><b>Una pregunta</b><span>Te contesta la gente que ya lo hizo.</span></a></li>
+            <li><a href="../pulso/publicar/"><b>Un nivel de PULSO</b><span>Tu canción con sus notas, para que otros la jueguen.</span></a></li>
+          </ul>
+        </details>
+      </div>
       <nav class="tabs" aria-label="Partes de la comunidad">
-        <a href="./" aria-current="page">Creaciones</a>
+        <a href="./" aria-current="page">Explorar</a>
         <a href="./paredes/">Paredes</a>
         <a href="./preguntas/">Preguntas</a>
         <a href="../pulso/">Niveles de PULSO</a>
       </nav>
-      <p class="kicker">Comunidad</p>
-      <h1 class="downloads-title">Artes para tu pared</h1>
-      <p class="downloads-lead">Lo que la gente de RASTER comparte: imágenes, videos, animaciones y carteles para proyectar. Elige uno, bájalo y ábrelo en RASTER.</p>
+      <p class="tab-line">Artes para proyectar que comparte la gente: búscalos, bájalos con un clic y ábrelos en RASTER.</p>
       <div class="posts posts-pinned" id="forum-avisos" data-post="post/" hidden></div>
       <form class="finder" id="community-search" role="search" aria-label="Buscar en la comunidad">
         <label class="finder-q"><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Buscar por nombre o autor" maxlength="60" autocomplete="off" data-testid="community-q"></label>
@@ -68,7 +81,7 @@
       <ul class="community" id="community" aria-label="Artes publicados"></ul>
       <p class="community-more-row"><button type="button" class="btn" id="community-more" hidden>Ver más</button></p>
 
-      <section class="howto" aria-labelledby="share-title">
+      <section class="howto" id="comparte" aria-labelledby="share-title">
         <h2 id="share-title">Comparte el tuyo</h2>
         <ol>
           <li><b>Hazlo en RASTER.</b> En Arte (el Estudio) sube imágenes y videos o haz un cartel.</li>

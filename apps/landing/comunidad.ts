@@ -227,7 +227,37 @@ function card(item: PublicItem, src: string | undefined, detail: string): HTMLLI
   meta.textContent = `${LICENSE_LABEL[item.license]} · ${downloadsLabel(item.downloads)}`;
   a.append(preview(item, src), h, by, meta);
   li.append(a);
+  // Bajar de un clic, sin entrar a la ficha (desde un PC es a lo que se viene).
+  const get = Object.assign(document.createElement('button'), { type: 'button', className: 'btn art-get', textContent: 'Bajar' });
+  get.dataset.testid = 'art-download';
+  get.setAttribute('aria-label', `Bajar ${item.title}`);
+  get.addEventListener('click', () => {
+    get.disabled = true;
+    get.textContent = 'Bajando…';
+    void downloadPiece(item).then((name) => {
+      get.disabled = false;
+      get.textContent = name ? 'Listo' : 'No se pudo';
+      setTimeout(() => (get.textContent = 'Bajar'), 3000);
+    });
+  });
+  li.append(get);
   return li;
+}
+
+/** Baja el archivo .raster de un arte. Devuelve el nombre del archivo, o null si no se pudo. */
+export async function downloadPiece(item: PublicItem): Promise<string | null> {
+  const { url, key } = env();
+  if (!url || !key) return null;
+  const blob = await fetchRaster(url, key, item).catch(() => null);
+  if (!blob) return null;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName(item.title);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+  return a.download;
 }
 
 /** Llena una lista de la comunidad (la portada: solo lo último, sin filtros). */
@@ -356,20 +386,9 @@ function mountDetail(host: HTMLElement): void {
       btn.addEventListener('click', () => {
         btn.disabled = true;
         note.textContent = 'Bajando…';
-        fetchRaster(url, key, item)
-          .then((blob) => {
-            if (!blob) {
-              note.textContent = 'No se pudo bajar ahora. Prueba otra vez en un rato.';
-              return;
-            }
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = fileName(item.title);
-            document.body.append(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
-            note.textContent = `Listo: ${fileName(item.title)}. Ábrelo en RASTER (pasos abajo).`;
+        downloadPiece(item)
+          .then((name) => {
+            note.textContent = name ? `Listo: ${name}. Ábrelo en RASTER (pasos abajo).` : 'No se pudo bajar ahora. Prueba otra vez en un rato.';
           })
           .finally(() => {
             btn.disabled = false;

@@ -5317,3 +5317,23 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Pruebas de la web (39) y lint, en verde.
 **Pendiente del usuario:** "Sync fork" en GitHub, para que se publique la web.
 **Qué sigue:** reorganizar la Comunidad de la web igual que la de la app.
+
+## 2026-12-15 — Tarde, paso 65: la Comunidad de la web, ordenada como la de la app
+
+**Etapa:** pedido del dueño ("reorganizar la comunidad como en RASTER, porque la gente entra ahí a descargar si está en PC"). Él eligió cambiar la web, siguiendo a la app.
+**Qué se hizo** (en Explorar, Paredes y Preguntas):
+- Arriba va "Comunidad" con un botón **"+ Publicar"**, como en la app. Abre un menú con lo que se puede publicar, cada cosa con una línea que la explica:
+  - un arte, que se publica desde RASTER;
+  - una foto de tu pared;
+  - una pregunta;
+  - un nivel de PULSO.
+  El menú es un `<details>`, así que anda sin JavaScript. En el celular abre hacia la derecha.
+- **Pestañas:** Explorar (antes "Creaciones"), Paredes, Preguntas y Niveles de PULSO. Debajo, una línea que dice para qué es la pestaña elegida.
+- **Botón "Bajar" en cada tarjeta de arte:** baja el `.raster` de un clic, sin entrar a la ficha. Aparece también en "Lo último" de la portada. La descarga quedó en una sola función, `downloadPiece`, que comparten la tarjeta y la ficha.
+**Qué se probó y cómo salió:**
+- Web compilada y abierta con Playwright, con la nube simulada (no salió nada a internet):
+  - "Bajar" descargó `Neon-de-prueba.raster`;
+  - las capturas de PC y celular, con el menú abierto, están en `.tmp/cortina/`.
+- Tipos, lint y las 39 pruebas de la web, en verde.
+**Falta:** "Lo que publiqué" en la web. Necesita leer lo de la cuenta en la nube; se puede sumar después.
+**Pendiente del usuario:** "Sync fork" en GitHub, para que salga en la web.

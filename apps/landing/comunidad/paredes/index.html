@@ -37,15 +37,28 @@
     </header>
 
     <main class="band community-band" data-forum="pared">
+      <div class="cm-head">
+        <div>
+          <p class="kicker">Comunidad</p>
+          <h1 class="downloads-title">Comunidad</h1>
+        </div>
+        <details class="cm-publish" data-testid="cm-publish">
+          <summary class="btn btn-red">+ Publicar</summary>
+          <ul>
+            <li><a href="../../comunidad/#comparte"><b>Un arte</b><span>Se publica desde RASTER: Inicio &gt; Comunidad &gt; + Publicar.</span></a></li>
+            <li><a href="../../comunidad/paredes/#forum-compose"><b>Una foto de tu pared</b><span>Muestra cómo se ve RASTER en tu lugar.</span></a></li>
+            <li><a href="../../comunidad/preguntas/#forum-compose"><b>Una pregunta</b><span>Te contesta la gente que ya lo hizo.</span></a></li>
+            <li><a href="../../pulso/publicar/"><b>Un nivel de PULSO</b><span>Tu canción con sus notas, para que otros la jueguen.</span></a></li>
+          </ul>
+        </details>
+      </div>
       <nav class="tabs" aria-label="Partes de la comunidad">
-        <a href="../../comunidad/">Creaciones</a>
+        <a href="../../comunidad/">Explorar</a>
         <a href="../../comunidad/paredes/" aria-current="page">Paredes</a>
         <a href="../../comunidad/preguntas/">Preguntas</a>
         <a href="../../pulso/">Niveles de PULSO</a>
       </nav>
-      <p class="kicker">Comunidad</p>
-      <h1 class="downloads-title">Paredes</h1>
-      <p class="downloads-lead">Así se ve RASTER en bares, casas y eventos. Fotos de la gente, revisadas antes de salir.</p>
+      <p class="tab-line">Así se ve RASTER en bares, casas y eventos. Fotos de la gente, revisadas antes de salir.</p>
       <div class="posts posts-pinned" id="forum-avisos" data-post="../post/" hidden></div>
       <div class="forum-compose" id="forum-compose"></div>
       <p class="community-state" id="forum-state" role="status">Cargando…</p>
