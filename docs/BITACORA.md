@@ -5265,3 +5265,14 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Qué sigue:**
 - Grabar con ventana visible: poner la ventana en pantalla completa con `Browser.setWindowBounds` y pasar la grabación de `rec.mjs` a `ddagrab` + `h264_qsv`.
 - Rearmar con `cut.py` a 60 cuadros por segundo.
+
+## 2026-12-15 — Tarde, paso 62: el tráiler queda en pausa
+
+**Etapa:** pedidos del dueño.
+**Qué se hizo:**
+- El dueño volvió y dijo que no recuerda haber pedido un tráiler. Lo que pidió el 14 a las 18:40 fue un documento para pasárselo a otro Claude y hacer publicidad y videos. Ese documento es `docs/producto/RASTER-HOY.md`, apoyado en `PUBLICIDAD.md` para la voz y la marca.
+- En las conversaciones guardadas no aparece que él dijera "tráiler". El pedido del tráiler se anotó en PENDIENTES a las 18:45, en la misma tanda, y fue una mala lectura de Claude.
+- En PENDIENTES, el tráiler queda **en pausa**: no se sigue salvo que él lo pida.
+- En RASTER-HOY, la línea del tráiler ahora dice lo que es de verdad: 57 s, con música, con tomas trabadas, solo como referencia.
+**Pendiente del usuario:** pasarle `docs/producto/RASTER-HOY.md` (y si hace falta `PUBLICIDAD.md`) al otro Claude.
+**Qué sigue:** Perfil, paso 3: la tarjeta en la pantalla de resultados.
