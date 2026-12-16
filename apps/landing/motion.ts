@@ -8,6 +8,9 @@
 //  - Tarjetas que se inclinan hacia el mouse, botones con imán, haz que sigue al mouse.
 //  - Barra de avance arriba y líneas de barrido de pantalla.
 //  - Saltos del menú con barrido: una cortina baja, salta a la sección y la descubre (2026-12-05).
+//  - Entre páginas (portada, comunidad, descargas) la misma cortina: baja antes de irse y se
+//    levanta en la página nueva, que espera tapada (2026-12-15: antes se veía la página y
+//    después el efecto).
 
 import './motion.css';
 
@@ -50,7 +53,23 @@ export function startMotion(): void {
     ? Promise.all([document.fonts.load('900 1em Unbounded'), document.fonts.load('400 1em "IBM Plex Mono"')]).catch(() => undefined)
     : Promise.resolve();
   // ─── Entrada ───
+  // La página está tapada desde el CSS (`body::before`) hasta que arranca la entrada.
+  const uncover = () => document.documentElement.classList.add('is-uncovered');
+  const fromPage = takePageWipe();
   const startIntro = () => {
+    if (fromPage !== null) {
+      // Viene de otra página del sitio: la cortina ya está abajo; se levanta y descubre esta.
+      const wipe = el('jump-wipe is-on');
+      el('jump-label', wipe).textContent = fromPage;
+      wipe.style.clipPath = 'inset(0 0 0 0)';
+      uncover();
+      requestAnimationFrame(() => document.body.classList.add('is-ready'));
+      wipe
+        .animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(100% 0 0 0)' }], { duration: 420, delay: 80, easing: 'cubic-bezier(0.1, 0.6, 0.3, 1)', fill: 'forwards' })
+        .finished.finally(() => wipe.remove());
+      return;
+    }
+    uncover();
     const intro = el('intro');
     el('intro-line', intro);
     const flash = el('slam-flash');
@@ -219,8 +238,41 @@ function jumpWipe(): void {
   const sweep = (duration: number, easing: string) =>
     edge.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${innerHeight}px)` }], { duration, easing, fill: 'forwards' });
 
+  // Volver con "atrás": el navegador puede traer la página tal como quedó (con la cortina abajo).
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    wipe.getAnimations().forEach((a) => a.cancel());
+    edge.getAnimations().forEach((a) => a.cancel());
+    wipe.classList.remove('is-on');
+    edge.classList.remove('is-on');
+    jumping = false;
+  });
+
   document.addEventListener('click', (e) => {
     if (jumping || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // A otra página del sitio: baja la cortina, se va, y la página nueva la levanta.
+    const page = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
+    if (page && isSitePage(page)) {
+      e.preventDefault();
+      jumping = true;
+      const text = page.textContent?.trim() ?? '';
+      label.textContent = text;
+      wipe.classList.add('is-on');
+      edge.classList.add('is-on');
+      sweep(260, 'cubic-bezier(0.7, 0, 0.9, 0.4)');
+      const go = () => {
+        try {
+          sessionStorage.setItem(PAGE_WIPE, text.slice(0, 40));
+        } catch {
+          /* sin almacenamiento: la página nueva entra con su entrada de siempre */
+        }
+        location.href = page.href;
+      };
+      wipe
+        .animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 260, easing: 'cubic-bezier(0.7, 0, 0.9, 0.4)', fill: 'forwards' })
+        .finished.then(go, go);
+      return;
+    }
     const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
     const id = a?.getAttribute('href')?.slice(1);
     const target = id ? document.getElementById(id) : null;
@@ -255,4 +307,33 @@ function jumpWipe(): void {
         jumping = false;
       });
   });
+}
+
+/** Marca que deja una página al irse con la cortina (el texto del enlace), para la siguiente. */
+const PAGE_WIPE = 'raster-cortina';
+
+/** ¿Llegamos desde otra página del sitio con la cortina abajo? Devuelve el texto y la borra. */
+function takePageWipe(): string | null {
+  try {
+    const v = sessionStorage.getItem(PAGE_WIPE);
+    sessionStorage.removeItem(PAGE_WIPE);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+/** Un enlace a otra página de este sitio (no a una sección de la misma, ni a un archivo, ni afuera). */
+export function isSitePage(a: HTMLAnchorElement): boolean {
+  if (a.target && a.target !== '_self') return false;
+  if (a.hasAttribute('download')) return false;
+  let url: URL;
+  try {
+    url = new URL(a.href, location.href);
+  } catch {
+    return false;
+  }
+  if (url.origin !== location.origin) return false;
+  if (url.pathname === location.pathname) return false; // misma página (con o sin #)
+  return url.pathname.endsWith('/') || url.pathname.endsWith('.html');
 }

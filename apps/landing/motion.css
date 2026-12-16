@@ -5,6 +5,28 @@
    Solo se anima transform, translate, scale, opacity, filter y clip-path (baratos).
    Lo que necesita JavaScript está en motion.ts. */
 
+/* ─── Tapa hasta que arranca la entrada (2026-12-15) ───
+   Sin esto se veía la página y después el efecto. Si el JavaScript no corre, se destapa sola. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  background: var(--raster-black);
+  animation: cover-fallback 1ms linear 3s forwards;
+}
+
+.is-uncovered body::before {
+  display: none;
+}
+
+@keyframes cover-fallback {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* ─── Entrada: la línea del proyector se abre ─── */
 .intro {
   position: fixed;

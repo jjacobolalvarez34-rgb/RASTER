@@ -5300,3 +5300,20 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Qué sigue:**
 - Bug de Comunidad: el efecto de cambio de sección corre después de que la sección ya se ve.
 - Reorganizar Comunidad igual que la de la app.
+
+## 2026-12-15 — Tarde, paso 64: la web ya no muestra la página antes del efecto
+
+**Etapa:** pedido del dueño ("cuando le doy a Comunidad, primero sale la comunidad y después el efecto del cambio entre secciones").
+**Qué se hizo:**
+- **Causa:** Comunidad y Descargas son páginas aparte. La entrada (la línea del proyector) esperaba a que cargaran las letras, hasta 2,5 s, y mientras tanto la página ya se veía.
+- **Arreglo,** en `apps/landing/motion.ts` y `motion.css`:
+  - Cada página empieza tapada en negro (`body::before`) hasta que arranca la entrada. Si el JavaScript no corre, se destapa sola a los 3 s.
+  - Entre páginas del sitio se usa la misma cortina del menú: baja con el nombre del enlace, cambia de página, y la página nueva llega tapada y la levanta.
+  - Al volver con "atrás", la cortina no queda pegada.
+**Qué se probó y cómo salió:**
+- Web compilada y abierta con Playwright, con capturas en `.tmp/cortina/`:
+  - a los 150 ms la página está 100 % tapada y después se descubre;
+  - de Comunidad a Descargas la cortina baja, la página nueva llega tapada y se descubre.
+- Pruebas de la web (39) y lint, en verde.
+**Pendiente del usuario:** "Sync fork" en GitHub, para que se publique la web.
+**Qué sigue:** reorganizar la Comunidad de la web igual que la de la app.
