@@ -5276,3 +5276,27 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - En RASTER-HOY, la línea del tráiler ahora dice lo que es de verdad: 57 s, con música, con tomas trabadas, solo como referencia.
 **Pendiente del usuario:** pasarle `docs/producto/RASTER-HOY.md` (y si hace falta `PUBLICIDAD.md`) al otro Claude.
 **Qué sigue:** Perfil, paso 3: la tarjeta en la pantalla de resultados.
+
+## 2026-12-15 — Tarde, paso 63: sacudida de cámara, 2 golpes en STICKBRAWL y avatar en resultados
+
+**Etapa:** Etapa 10 (Perfil, paso 3) y pedidos del dueño.
+**Qué se hizo:**
+- **Perfil, paso 3 terminado:** quien armó su tarjeta aparece con su avatar en los resultados.
+  - SLATER.IO: el avatar queda parado encima de su escalón del podio.
+  - TANKS TANKS: el avatar de quien ganó va al lado de su nombre (no en el modo por equipos).
+  - STICKBRAWL no lleva avatar: es cooperativo y el final es del equipo.
+- **Sacudida de cámara (D-095),** pedida por el dueño: "cuando alguien muere o se golpea, que tiemble; les falta movimiento de cámara".
+  - Es una herramienta común, `packages/brand/shake.ts`, que funciona por trauma (se explica en D-095).
+  - La usan STICKBRAWL, TANKS TANKS, SLATER.IO y RISCO, y reemplaza los temblores chicos que tenía cada uno.
+  - Respeta la regla de calma: no cambia el brillo, y con "reducir movimiento" baja a un tercio.
+- **STICKBRAWL: cada vida aguanta 2 golpes,** pedido del dueño.
+  - El primer golpe empuja al stickman y lo hace parpadear 0,8 s sin que le peguen; el segundo lo tumba.
+  - Vale también en VS. Está anotado en `docs/juegos/TRAZO.md`.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 671 en verde, con 8 pruebas nuevas de la sacudida y 3 de los 2 golpes. Las pruebas viejas de TRAZO siguen midiendo un golpe por vida, con `CONFIG.heroHits = 1`.
+- `pnpm lint` en verde.
+- e2e: el podio con avatar, STICKBRAWL, TANKS TANKS (3) y RISCO (3), todas en verde.
+**Pendiente del usuario:** jugar un rato y decir si la sacudida es demasiado o poca. Se ajusta con `maxPx` y los valores de `SHAKE`.
+**Qué sigue:**
+- Bug de Comunidad: el efecto de cambio de sección corre después de que la sección ya se ve.
+- Reorganizar Comunidad igual que la de la app.

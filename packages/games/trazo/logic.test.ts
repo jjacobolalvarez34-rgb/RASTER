@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
 import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
 import { AIM, aimOf, ammoOf, BREAK, breakLedges, biomeFor, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, rebuildLedges, standings, tick, VS, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
@@ -17,6 +17,15 @@ const rect = (x1: number, y1: number, x2: number, y2: number): NormQuad => [
   { x: x2, y: y2 },
   { x: x1, y: y2 },
 ];
+// Casi todas las pruebas miden "un golpe = una vida". Los 2 golpes del stickman se prueban aparte, al final.
+const HERO_HITS = CONFIG.heroHits;
+beforeEach(() => {
+  CONFIG.heroHits = 1;
+});
+afterEach(() => {
+  CONFIG.heroHits = HERO_HITS;
+});
+
 // Una caja frente a la pared: frente (A) y costado en perspectiva (B), con la arista compartida.
 const FRONT = rect(0.42, 0.6, 0.57, 1.02);
 const SIDE: NormQuad = [FRONT[1], { x: 0.64, y: 0.55 }, { x: 0.64, y: 0.95 }, FRONT[2]];
@@ -1106,5 +1115,62 @@ describe('TRAZO: lo pintado se rompe (D-076)', () => {
     expect(h.y).toBeGreaterThan(l.y1 + 50);
     rebuildLedges(s);
     expect(s.planes[0]!.ledges.length).toBe(before);
+  });
+});
+
+describe('TRAZO: el stickman aguanta 2 golpes (pedido del dueño, 2026-12-15)', () => {
+  beforeEach(() => {
+    CONFIG.heroHits = HERO_HITS;
+  });
+  const foeNextTo = (s: TrazoState, gap: number): Foe => {
+    const h = s.heroes.get('h')!;
+    s.queue = ['sombra'];
+    s.phase = 'wave';
+    s.nextSpawnAt = 0;
+    tick(s, DT);
+    const f = [...s.foes.values()].at(-1)!;
+    Object.assign(f, { plane: h.plane, x: h.x + gap, y: h.y, readyAt: 0, face: -1 });
+    return f;
+  };
+
+  it('son 2 golpes', () => {
+    expect(HERO_HITS).toBe(2);
+  });
+
+  it('el primer golpe lo deja herido y empujado; el segundo le quita una vida', () => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    expect(h.hp).toBe(2);
+    const f = foeNextTo(s, 40);
+    let hurtAt = -1;
+    for (let i = 0; i < 120 && hurtAt < 0; i++) {
+      tick(s, DT);
+      if (h.hp === 1) hurtAt = s.time;
+    }
+    expect(hurtAt).toBeGreaterThan(0);
+    expect(h.alive).toBe(true);
+    expect(h.lives).toBe(CONFIG.lives);
+    expect(h.invulnerableUntil).toBeGreaterThan(s.time);
+    // Sigue la sombra encima: al pasar el respiro, el segundo golpe lo tumba.
+    f.x = h.x + 40;
+    for (let i = 0; i < 360 && h.alive; i++) {
+      if (s.foes.has(f.id)) f.x = h.x + 40 * Math.sign(f.x - h.x || 1);
+      tick(s, DT);
+    }
+    expect(h.alive).toBe(false);
+    expect(h.lives).toBe(CONFIG.lives - 1);
+  });
+
+  it('al volver trae los 2 golpes otra vez', () => {
+    const s = quiet(buildPlanes(null, []));
+    const h = s.heroes.get('h')!;
+    h.hp = 1;
+    foeNextTo(s, 40);
+    run(s, 1);
+    expect(h.alive).toBe(false);
+    s.foes.clear();
+    run(s, CONFIG.respawn + 0.1);
+    expect(h.alive).toBe(true);
+    expect(h.hp).toBe(2);
   });
 });

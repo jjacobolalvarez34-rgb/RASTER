@@ -9,6 +9,7 @@
 import { Application, Container, Graphics, RenderTexture, Sprite, Text } from 'pixi.js';
 import type { EstelaFrame, EstelaLineView, EstelaObstacle, OrbKind, OrbView } from '@raster/shared';
 import { cssColor } from './lobby.ts';
+import { Shake, SHAKE } from '@raster/brand';
 
 const W = 1600;
 const H = 900;
@@ -18,7 +19,6 @@ const BURST_S = 0.45;
 const SPARK_S = 0.7;
 const PICKUP_S = 0.9;
 const WIPE_S = 0.45;
-const SHAKE_S = 0.25;
 const ORB_R = 18;
 
 const css = (name: string, fallback: string) =>
@@ -113,7 +113,9 @@ export class EstelaScene {
   private effects: Fx[] = [];
   private last: EstelaFrame | null = null;
   private receivedAt = 0;
-  private shakeAt = -1;
+  /** Sacudida de cámara (D-095): cada choque mueve la pared. */
+  private cam = new Shake({ maxPx: 26 });
+  private camAt = 0;
   private gray = '#9A9A9A';
   private palette: Record<OrbKind, string>;
   private rgb: string[];
@@ -346,7 +348,7 @@ export class EstelaScene {
       }
       sparks.stroke({ width: 3, color, alpha: 1 - t, cap: 'round' });
     });
-    this.shakeAt = performance.now();
+    this.cam.add(SHAKE.big);
   }
 
   /** Orbe tomado: onda del color del orbe y su nombre flotando. El Borrón barre la pared. */
@@ -445,14 +447,11 @@ export class EstelaScene {
       return true;
     });
 
-    // Temblor corto de la pared al chocar.
-    const shake = this.shakeAt < 0 ? 1 : (now - this.shakeAt) / 1000 / SHAKE_S;
-    if (shake < 1) {
-      const k = 6 * (1 - shake) * this.world.scale.x;
-      this.world.position.set(this.base.x + Math.sin(now * 0.09) * k, this.base.y + Math.cos(now * 0.113) * k);
-    } else if (this.shakeAt >= 0) {
-      this.shakeAt = -1;
-      this.world.position.set(this.base.x, this.base.y);
-    }
+    // Sacudida de la pared al chocar (D-095): suave, se calma sola en menos de un segundo.
+    this.cam.step(this.camAt ? Math.min((now - this.camAt) / 1000, 0.05) : 0);
+    this.camAt = now;
+    const off = this.cam.offset(now / 1000);
+    const k = this.world.scale.x;
+    this.world.position.set(this.base.x + off.x * k, this.base.y + off.y * k);
   }
 }

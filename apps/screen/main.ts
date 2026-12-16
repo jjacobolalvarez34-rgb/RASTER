@@ -30,7 +30,7 @@ import {
   controllerTyped,
 } from '@raster/shared';
 import { cssColor, LobbyScene } from './scenes/lobby.ts';
-import { CardAnnouncer, setCards } from './card/cards.ts';
+import { CardAnnouncer, cardOf, setCards } from './card/cards.ts';
 import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
 import { OrugaScene } from './scenes/oruga.ts';
@@ -48,7 +48,7 @@ import { webcamScan } from './calibration/webcam.ts';
 import { Lite } from './lite.ts';
 import { parseRemote, remoteCalibration, startPing } from './net/remote.ts';
 import { VpnPanel, type VpnInfo } from './modes/vpn-panel.ts';
-import { glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
+import { drawCardBadge, glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
 const STAGE_W = 1920;
@@ -877,6 +877,17 @@ function winnerScreen(frame: EstelaFrame): HTMLElement[] {
     const color = colorOf(frame, s.id);
     const step = el('li', '', `podium-step place-${place}`);
     step.style.setProperty('--c', color);
+    // Perfil (paso 3): quien armó su tarjeta queda parado encima de su escalón.
+    const card = cardOf(s.id);
+    if (card) {
+      const avatar = document.createElement('canvas');
+      avatar.className = 'podium-avatar';
+      avatar.width = avatar.height = 112;
+      avatar.dataset.testid = 'podium-avatar';
+      const look = frame.lines.find((l) => l.id === s.id)?.look.color;
+      drawCardBadge(avatar, card, look ? cssColor(look) : '#F2F2F2');
+      step.append(avatar);
+    }
     step.append(
       el('span', nameOf(frame, s.id), 'podium-name', color),
       el('span', `${s.wins} ${s.wins === 1 ? 'ronda' : 'rondas'} · ${s.score} pts`, 'podium-score'),

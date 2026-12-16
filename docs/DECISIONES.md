@@ -913,3 +913,17 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - Contesta lo que un dueño de bar se pregunta (cuándo se llena, qué gusta, si vuelve la gente) sin internet ni cuentas.
 - La huella en vez del nombre o el id: alcanza para contar personas y visitas que vuelven y no identifica a nadie. La sal evita cruzarla con el id que guarda el celular.
 **Fuera por ahora:** el video para redes y la liga entre bares quedan diseñados en `docs/diseno/BARES.md`. El video necesita medir el costo en un PC sin tarjeta de video; la liga necesita el modo online y bares que la quieran.
+
+## D-095 — Sacudida de cámara común para los juegos
+
+**Fecha:** 2026-12-15
+**Qué:** los juegos se sacuden con una sola herramienta, `packages/brand/shake.ts` (clase `Shake`).
+- **Cómo funciona:** cada golpe suma "trauma", de 0 a 1, que baja solo en menos de un segundo. La cámara se corre (y en STICKBRAWL y TANKS TANKS también gira y se acerca un poco) según el cuadrado del trauma. El movimiento sale de ondas suaves, no de un número al azar en cada cuadro, y el golpe empuja hacia el lado de donde vino.
+- **Cuánto suma cada cosa:** `SHAKE.tap` (un toque), `hit` (un golpe que duele), `big` (alguien cae, una explosión) y `huge` (el bruto cae, un tanque revienta).
+- **Dónde:**
+  - STICKBRAWL: golpes, muertes, explosiones y escombros.
+  - TANKS TANKS: cráteres, impactos, tanques que revientan y rayos.
+  - SLATER.IO: cada choque.
+  - RISCO: dash y morir, sin giro, para no romper el píxel.
+**Por qué:** el dueño sintió que a los juegos les faltaba movimiento de cámara. Cada juego tenía su propio temblor, chico y corto, hecho con un número al azar en cada cuadro: se veía como un salto de imagen y no como una cámara.
+**Calma (D-054):** la sacudida solo mueve la imagen, nunca cambia el brillo. Con "reducir movimiento" del sistema baja a un tercio. Cuesta una transformación por cuadro: no afecta el rendimiento ni la latencia.

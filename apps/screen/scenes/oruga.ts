@@ -5,7 +5,8 @@
 // luz, tanques en trazo vectorial del color de cada jugador, y las explosiones de TRAZO.
 
 import { applyHomography, cssMatrix3d, homography, TEAM_COLOR_VAR, type Mat3, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView, DEFAULT_TANK } from '@raster/shared';
-import { drawTankBody, drawTankCannon, drawTankWreck } from '@raster/brand';
+import { drawCardBadge, drawTankBody, drawTankCannon, drawTankWreck, Shake, SHAKE, shakeTransform } from '@raster/brand';
+import { cardOf } from '../card/cards.ts';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 import { gameTitle } from './game-title';
@@ -60,8 +61,16 @@ export class OrugaScene {
   private floaters: Floater[] = [];
   private beamFx: { x: number; y: number; x2: number; y2: number; color: string; born: number }[] = [];
   private fxRand = seeded(23);
-  private shakeAmp = 0;
+  /** Sacudida de cámara (D-095): explosiones, tanques que revientan y rayos. */
+  private cam = new Shake();
   private banner: { text: string; born: number } | null = null;
+  private winAvatar: { id: string; canvas: HTMLCanvasElement | null } | null = null;
+
+  /** El avatar de un tanque (se arma una vez por ganador; los bots y quien no armó tarjeta no tienen). */
+  private avatarOf(id: string): HTMLCanvasElement | null {
+    if (this.winAvatar?.id !== id) this.winAvatar = { id, canvas: avatarCanvas(id, this.colors.get(id) ?? WHITE) };
+    return this.winAvatar.canvas;
+  }
   private lastDraw = 0;
   private visible = false;
   private raf = 0;
@@ -91,7 +100,7 @@ export class OrugaScene {
       this.puffs = [];
       this.floaters = [];
       this.tilt.clear();
-      this.shakeAmp = 0;
+      this.cam.reset();
       this.lastDraw = 0;
       this.banner = null;
     }
@@ -204,18 +213,19 @@ export class OrugaScene {
       const b = makeBlast(0, e.x, e.y, e.r, now, this.fxRand);
       this.blasts.push(b);
       this.puffs.push(...blastSmoke(b, this.fxRand));
-      this.shakeAmp = Math.min(7, this.shakeAmp + e.r / 10);
+      this.cam.add(Math.min(SHAKE.big, SHAKE.tap + e.r / 300), 0, 0.5);
     } else if (e.type === 'hit') {
       const t = frame.tanks.find((k) => k.id === e.id);
       if (t) this.floaters.push({ x: t.x, y: t.y - 52, text: `-${e.damage}`, color: AMBER, born: now });
+      this.cam.add(SHAKE.tap);
     } else if (e.type === 'destroyed') {
       const b = makeBlast(0, e.x, e.y - HEIGHT / 2, 70, now, this.fxRand);
       this.blasts.push(b);
       this.puffs.push(...blastSmoke(b, this.fxRand));
-      this.shakeAmp = Math.min(10, this.shakeAmp + 6);
+      this.cam.add(SHAKE.huge, 0, 0.6);
     } else if (e.type === 'beam') {
       this.beamFx.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, color: this.colors.get(e.by) ?? WHITE, born: now });
-      this.shakeAmp = Math.min(6, this.shakeAmp + 3);
+      this.cam.add(SHAKE.hit);
     } else if (e.type === 'pickup') {
       const t = frame.tanks.find((k) => k.id === e.id);
       const text = e.weapon ? WEAPON_NAME[e.weapon] : e.power ? POWER_NAME[e.power] : '';
@@ -263,22 +273,23 @@ export class OrugaScene {
     const dt = this.lastDraw ? Math.min((now - this.lastDraw) / 1000, 1 / 20) : 0;
     this.lastDraw = now;
     const t = now / 1000;
-    this.shakeAmp *= Math.exp(-6 * dt);
-    if (this.shakeAmp < 0.2) this.shakeAmp = 0;
+    this.cam.step(frame.paused ? 0 : dt);
     this.puffs = this.puffs.filter((p) => stepPuff(p, now, dt));
     this.blasts = this.blasts.filter((b) => now - b.born < BLAST_LIFE);
     this.floaters = this.floaters.filter((f) => now - f.born < 900);
     this.beamFx = this.beamFx.filter((b) => now - b.born < 350);
 
-    const ox = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
-    const oy = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
+    const off = this.cam.offset(t);
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (ox || oy) {
+    if (off.zoom !== 1 || off.x !== 0 || off.y !== 0) {
       ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.fillRect(0, 0, cw, ch);
     }
-    ctx.drawImage(this.deco, ox * this.res, oy * this.res);
-    ctx.setTransform(this.res, 0, 0, this.res, ox * this.res, oy * this.res);
+    ctx.setTransform(...shakeTransform(off, cw, ch, 1, this.res));
+    ctx.drawImage(this.deco, 0, 0);
+    ctx.setTransform(...shakeTransform(off, cw, ch, this.res, this.res));
     paintSweep(ctx, def.w, def.h, t);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -726,7 +737,11 @@ export class OrugaScene {
       const left = Math.max(0, Math.ceil(3 - frame.phaseTime));
       line(ctx, `la ronda ${frame.round + 1} empieza en ${left}`, cx, mid + 48, 22);
     } else if (frame.phase === 'over' && frame.winner) {
-      title(ctx, `¡${frame.teams ? 'GANAN' : 'GANA'} ${name(frame.winner)}!`, cx, mid, 80, this.colors.get(frame.winner) ?? WHITE);
+      const winText = `¡${frame.teams ? 'GANAN' : 'GANA'} ${name(frame.winner)}!`;
+      title(ctx, winText, cx, mid, 80, this.colors.get(frame.winner) ?? WHITE);
+      // Perfil (paso 3): el avatar de quien ganó, al lado de su nombre (si armó su tarjeta).
+      const avatar = frame.teams ? null : this.avatarOf(frame.winner);
+      if (avatar) ctx.drawImage(avatar, cx - ctx.measureText(winText).width / 2 - 120, mid - 88, 104, 104);
       const rows = [...frame.tanks].sort((a, b) => b.wins - a.wins || b.kills - a.kills);
       rows.forEach((k, i) => line(ctx, `${k.name}  ·  ${k.wins} rondas  ·  ${k.kills} tanques`, cx, mid + 56 + i * 30, 20, this.colors.get(k.id) ?? GRAY));
     }
@@ -756,6 +771,16 @@ function drawWater(ctx: CanvasRenderingContext2D, w: number, h: number, top: num
 function teamColor(color: keyof typeof TEAM_COLOR_VAR): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(TEAM_COLOR_VAR[color]).trim();
   return v || WHITE;
+}
+
+/** El avatar con su marco en un canvas chico, para el cartel de fin de partida. */
+function avatarCanvas(id: string, color: string): HTMLCanvasElement | null {
+  const card = cardOf(id);
+  if (!card) return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 104;
+  drawCardBadge(c, card, color);
+  return c;
 }
 
 function title(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string): void {

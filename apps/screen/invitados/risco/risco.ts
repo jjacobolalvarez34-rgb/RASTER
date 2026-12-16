@@ -37,6 +37,7 @@ import { riscoSounds, Sfx } from '../../audio/sfx.ts';
 import { DECOR_THEMES, placeDecor, type DecorTheme, type Piece } from '../../../../packages/games/risco/decor.ts';
 import type { Cell } from '../../../../packages/games/risco/game.ts';
 import { drawDecor, paintDecor } from './fichas.ts';
+import { Shake, SHAKE } from '../../../../packages/brand/shake.ts';
 
 const BASE = '../../risco/';
 const VW = COLS * TILE;
@@ -682,7 +683,8 @@ let animT = 0;
 let modeT = 0;
 /** Paso de una sala a la otra: de 0 a 1, con la sala anterior y hacia dónde se fue (dx, dy). */
 let shift: { from: number; t: number; dx: number; dy: number; len: number } | null = null;
-let shake = 0;
+/** Sacudida de cámara (D-095), en píxeles del juego; sin giro para no romper el píxel. */
+const cam = new Shake({ maxPx: 6, maxRot: 0, maxZoom: 0 });
 let flash = 0;
 let lastFlash = -Infinity;
 let deathAt = { x: 0, y: 0 };
@@ -819,7 +821,7 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
       burst(b.x, b.y - 4, 10, [C.surface, C.white], 90, 500);
       ambient.disturb(curArt().amb, b.x, b.y, 2.2);
     } else if (e === 'dash') {
-      shake = Math.max(shake, 0.06);
+      cam.add(SHAKE.tap * 0.6, b.vx > 0 ? -0.4 : 0.4, 0);
       squashV -= 2.4;
     }
     else if (e === 'fragment') burst(b.x, b.y - 8, 14, [C.amber, C.white], 120, 0);
@@ -836,7 +838,7 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
     } else if (e === 'die') {
       deathAt = { x: b.x, y: b.y - BODY_H / 2 };
       burst(deathAt.x, deathAt.y, 28, [C.white, C.white, C.blueText, C.edge], 170, 120);
-      shake = 0.2;
+      cam.add(SHAKE.big);
       // Seguridad (WCAG 2.3.1): un destello suave y como mucho uno por segundo.
       if (performance.now() - lastFlash > 1000) {
         flash = 0.12;
@@ -1005,7 +1007,7 @@ function stepParticles(): void {
     p.y += p.vy * DT;
     return (p.t += DT) < p.life;
   });
-  shake = Math.max(0, shake - DT);
+  cam.step(DT);
   flash = Math.max(0, flash - DT);
 }
 
@@ -1345,8 +1347,8 @@ function frame(now: number): void {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
-  const sk = shake > 0 ? shake * 14 : 0;
-  ctx.setTransform(scale, 0, 0, scale, ox + (Math.random() - 0.5) * sk * scale, oy + (Math.random() - 0.5) * sk * scale);
+  const off = cam.offset(now / 1000);
+  ctx.setTransform(scale, 0, 0, scale, ox + Math.round(off.x * scale), oy + Math.round(off.y * scale));
 
   // Paso de escena: la cámara se corre hacia donde se fue; la escena vieja sale y la nueva entra.
   const e = shift ? 1 - Math.pow(1 - shift.t, 3) : 1;

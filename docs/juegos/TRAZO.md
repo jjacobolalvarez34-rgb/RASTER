@@ -194,7 +194,7 @@ El dueño pidió que las armas deformen el entorno, "no todo, algo lógico".
 ## Partida
 
 - Oleadas: la 1 trae 3 sombras; cada oleada trae 2 más (con tope de 10 a la vez en pared y caja). Entre oleadas, 4 s de respiro con el número de la siguiente.
-- Cada héroe tiene **3 vidas**. Un golpe quita una; tras caer, vuelve a los 3 s en la pared con 1,5 s de invulnerabilidad (parpadea).
+- Cada héroe tiene **3 vidas** y cada vida aguanta **2 golpes** (pedido del dueño, 2026-12-15). El primero lo deja herido: sale empujado y parpadea 0,8 s sin que le peguen. El segundo le quita la vida; tras caer, vuelve a los 3 s en la pared con 1,5 s de invulnerabilidad (parpadea) y otra vez con 2 golpes. Vale igual en VS: hay que pegarle 2 veces al otro, y el punto es para quien lo tumba.
 - **Gana el equipo** si sobrevive la oleada 10. **Pierde** si caen todos los héroes sin vidas.
 - Puntos por héroe: 100 por sombra, 150 por arquera, 500 por bruto. Al final se muestra la tabla (y en Modo Fiesta suma a la tabla de la noche).
 

@@ -61,6 +61,11 @@ export const CONFIG = {
   bodyHeight: 96,
   lives: 3,
   maxLives: 5,
+  /** Golpes que aguanta un stickman antes de caer (pedido del dueño, 2026-12-15: "que mueran de 2 golpes"). */
+  heroHits: 2,
+  /** Tras un golpe que no lo tumba: no le pegan por este rato (parpadea) y sale empujado. */
+  hurtGrace: 0.8,
+  hurtKnock: 420,
   respawn: 3,
   invulnerable: 1.5,
   waves: 10,
@@ -272,6 +277,8 @@ export interface Hero extends Body {
   hitIds: Set<string>;
   walkFor: number;
   lives: number;
+  /** Golpes que le quedan en esta vida (empieza en `CONFIG.heroHits`). */
+  hp: number;
   score: number;
   kills: number;
   alive: boolean;
@@ -438,6 +445,7 @@ export function createState(planes: Plane[], heroes: { id: string; name: string 
       hitIds: new Set(),
       walkFor: 0,
       lives: CONFIG.lives,
+      hp: CONFIG.heroHits,
       score: 0,
       kills: 0,
       alive: true,
@@ -779,6 +787,7 @@ function startRound(s: TrazoState, n: number): void {
     h.face = spot.x < s.planes[0]!.w / 2 ? 1 : -1;
     h.alive = true;
     h.lives = 1;
+    h.hp = CONFIG.heroHits;
     h.weapon = 'espada';
     h.ammo = -1;
     h.attackAt = -Infinity;
@@ -878,6 +887,7 @@ function stepHero(s: TrazoState, h: Hero, dt: number): void {
       const spot = heroSpot(s, i);
       Object.assign(h, newBody(h.id, 0, spot.x, spot.y));
       h.airHits = 0;
+      h.hp = CONFIG.heroHits;
       h.alive = true;
       h.invulnerableUntil = s.time + CONFIG.invulnerable;
       s.events.push({ type: 'heroBack', id: h.id });
@@ -1029,9 +1039,22 @@ function touchesHazard(s: TrazoState, b: Body): boolean {
   return s.planes[b.plane]!.hazards.some((k) => b.x + r > k.x1 && b.x - r < k.x2 && b.y > k.top && top < k.bottom);
 }
 
-/** Le quita una vida. `by`: otro jugador que lo tumbó (en VS suma para él). */
+/**
+ * Un golpe al héroe. Los primeros lo dejan herido (sale empujado y parpadea un rato); el último
+ * (`CONFIG.heroHits`) le quita una vida. `by`: otro jugador que le pegó (en VS suma si lo tumba).
+ */
 function hurtHero(s: TrazoState, h: Hero, fromX: number, by?: Hero): void {
   if (!h.alive || s.time < h.invulnerableUntil) return;
+  if (h.hp > 1) {
+    h.hp--;
+    h.invulnerableUntil = s.time + CONFIG.hurtGrace;
+    h.vx = (h.x >= fromX ? 1 : -1) * CONFIG.hurtKnock;
+    h.vy = Math.min(h.vy, -CONFIG.hurtKnock * 0.5);
+    h.ground = false;
+    s.events.push({ type: 'hit', plane: h.plane, x: h.x, y: h.y - CONFIG.bodyHeight * 0.55, foe: false });
+    return;
+  }
+  h.hp = 0;
   if (by && by !== h) {
     by.kills++;
     by.score += VS.killPoints;

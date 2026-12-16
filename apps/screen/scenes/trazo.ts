@@ -21,6 +21,7 @@ import {
   type TrazoWeapon,
 } from '@raster/shared';
 import { gameTitle } from './game-title';
+import { Shake, SHAKE, shakeTransform } from '@raster/brand';
 import {
   createRig,
   ELBOW_B,
@@ -162,7 +163,8 @@ export class TrazoScene {
   private inks: Ink[] = [];
   private inkRand = seeded(7);
   /** Temblor de cámara (unidades del juego), se apaga solo. */
-  private shakeAmp = 0;
+  /** Sacudida de cámara (D-095): golpes, muertes y explosiones. */
+  private cam = new Shake();
   private lastPhase = '';
   /** Bioma que está pintado en la pared, y cuándo cambió (para anunciarlo en el respiro). */
   private biome: TrazoBiome = 'ciudad';
@@ -214,7 +216,7 @@ export class TrazoScene {
       this.pieces = [];
       this.fallen = [];
       this.inks = [];
-      this.shakeAmp = 0;
+      this.cam.reset();
       this.lastPhase = '';
       this.lastDraw = 0;
       this.sparks = [];
@@ -341,15 +343,15 @@ export class TrazoScene {
       this.fall(e, () => this.burst(e.plane, e.x, e.y, e.vx, e.face, FOE_COLOR, true, foe?.scale ?? (e.kind === 'bruto' ? 1.6 : 1)));
       const big = e.kind === 'bruto';
       this.splash(e.plane, e.x, e.y - BH * 0.5, FOE_COLOR, big ? 22 : 12, big ? 1.6 : 1.1);
-      this.shakeAmp = Math.max(this.shakeAmp, big ? 14 : 5);
+      this.cam.add(big ? SHAKE.huge : SHAKE.tap, Math.sign(e.vx) * 0.5, 0);
     } else if (e.type === 'heroDown') {
       this.fall(e, () => this.burst(e.plane, e.x, e.y, e.vx, e.face, this.colors.get(e.id) ?? '#F2F2F2', false, 1));
       this.splash(e.plane, e.x, e.y - BH * 0.5, this.colors.get(e.id) ?? '#F2F2F2', 16, 1.3);
-      this.shakeAmp = Math.max(this.shakeAmp, 10);
+      this.cam.add(SHAKE.big, Math.sign(e.vx) * 0.6, 0.3);
     } else if (e.type === 'hit') {
       this.shake(e, frame);
       this.splash(e.plane, e.x, e.y, e.foe ? FOE_COLOR : this.heroColorNear(e, frame), 9, 1);
-      this.shakeAmp = Math.max(this.shakeAmp, e.foe ? 3 : 8);
+      this.cam.add(e.foe ? SHAKE.tap * 0.7 : SHAKE.hit);
       const color = e.foe ? '#F2F2F2' : '#FF2D55';
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
@@ -360,7 +362,7 @@ export class TrazoScene {
       const b = makeBlast(e.plane, e.x, e.y, e.r, now, this.fxRand);
       this.blasts.push(b);
       this.puffs.push(...blastSmoke(b, this.fxRand));
-      this.shakeAmp = Math.max(this.shakeAmp, 9);
+      this.cam.add(SHAKE.big, 0, 0.6);
       this.scorch(e.plane, e.x, e.y, e.r);
     } else if (e.type === 'break') {
       // Un pedazo de repisa pintada se rompe: pedazos que caen (D-076).
@@ -379,7 +381,7 @@ export class TrazoScene {
       for (let k = 0; k < 6; k++) {
         this.pieces.push({ plane: e.plane, x: e.x, y: e.y - 10, vx: (r() - 0.5) * 520, vy: -260 - r() * 360, a: r() * 6, va: (r() - 0.5) * 20, len: 6 + r() * 8, head: false, color, hollow: false, born: now });
       }
-      this.shakeAmp = Math.max(this.shakeAmp, 4);
+      this.cam.add(SHAKE.tap, 0, 0.5);
     } else if (e.type === 'swing' && isGun(e.weapon)) {
       this.gunFx(e.id, e.weapon, frame, now);
     } else if (e.type === 'transfer') {
@@ -541,17 +543,20 @@ export class TrazoScene {
     this.stepParticles(now);
     this.stepBodies(frame, ahead, t, frame.paused ? 0 : dt);
 
+    const off = this.cam.offset(t);
+    const moving = off.zoom !== 1 || off.x !== 0 || off.y !== 0;
     this.planes.forEach((p, i) => {
       const ctx = p.ctx;
-      const ox = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
-      const oy = this.shakeAmp ? (Math.random() - 0.5) * 2 * this.shakeAmp : 0;
+      const cw = p.canvas.width;
+      const ch = p.canvas.height;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (ox || oy) {
+      if (moving) {
         ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, p.canvas.width, p.canvas.height);
+        ctx.fillRect(0, 0, cw, ch);
       }
-      ctx.drawImage(p.deco, ox * p.res, oy * p.res);
-      ctx.setTransform(p.res, 0, 0, p.res, ox * p.res, oy * p.res);
+      ctx.setTransform(...shakeTransform(off, cw, ch, 1, p.res));
+      ctx.drawImage(p.deco, 0, 0);
+      ctx.setTransform(...shakeTransform(off, cw, ch, p.res, p.res));
       if (i === 0) paintSweep(ctx, p.def.w, p.def.h, t);
       for (const h of frame.heroes) {
         const a = this.anims.get(h.id);
@@ -972,8 +977,7 @@ export class TrazoScene {
       paintSplat(ctx, d.x, floor, d.color, d.size, this.inkRand, floor < plane.def.h - 10);
       return false;
     });
-    this.shakeAmp *= Math.exp(-dt * 11);
-    if (this.shakeAmp < 0.3) this.shakeAmp = 0;
+    this.cam.step(dt);
   }
 
   private drawParticles(p: PlaneView, i: number, now: number): void {

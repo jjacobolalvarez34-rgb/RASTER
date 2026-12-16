@@ -1950,10 +1950,15 @@ test('Estela: la pantalla de ganador muestra el logo, el ganador en grande y el 
       scores: [{ id: 'a', score: 412, wins: 3 }, { id: 'b', score: 380, wins: 1 }, { id: 'c', score: 250, wins: 1 }, { id: 'd', score: 90, wins: 0 }],
       roundWinner: 'a', matchWinner: 'a', events: [],
     };
+    // Perfil (paso 3): "Mesa del fondo" armó su tarjeta; los demás no.
+    const avatar = '0'.repeat(60) + '1'.repeat(24) + '0'.repeat(60);
+    for (const h of sock.listeners('room:cards')) h({ a: { avatar, frame: 'doble', font: 'plex', banner: 'liso', entrance: 'barrido', badges: [] } });
     for (const h of sock.listeners('estela:frame')) h(frame);
   });
   const message = page.getByTestId('message');
   await expect(message.locator('.winner-logo')).toBeVisible();
+  await expect(message.locator('.podium-step.place-1 .podium-avatar')).toBeVisible();
+  await expect(message.locator('.podium-avatar')).toHaveCount(1);
   await expect(message.locator('.winner-name')).toHaveText('Mesa del fondo');
   await expect(message.locator('.podium-step')).toHaveCount(3);
   await expect(message.locator('.podium-step.place-1 .podium-name')).toHaveText('Mesa del fondo');
