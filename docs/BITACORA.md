@@ -5368,7 +5368,7 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - `pnpm test`: 680 en verde, con 7 pruebas nuevas del puente (un Sonora falso) y 2 del panel. Lint en verde.
 - e2e nueva "Música (D-096)": F2 abre y cierra el panel; sin Sonora lo dice; sale el aviso de canción nueva. En verde.
 - Captura del panel con datos de prueba en `.tmp/cortina/musica-panel.png`.
-- Pruebas de Rust del puente en Sonora: compilando, en segundo plano.
+- En Sonora: las 5 pruebas de Rust del puente, en verde. Clippy sin avisos y rustfmt aplicado. Commit `7eb74fe` en el repo de Sonora, solo local: no se subió a GitHub.
 **Pendiente del usuario:**
 - Compilar Sonora en release (`pnpm tauri build` en el repo de Sonora, tarda) para que `pnpm build` lo meta en el instalador. Hoy el `sonora.exe` de `target/release` es el viejo, sin el puente.
 - Probar en su PC: F2 o LB + RB, poner algo con "Abrir Sonora para buscar", cerrar la ventana de Sonora y ver que la música sigue, y cerrar RASTER y ver que Sonora se cierra.
