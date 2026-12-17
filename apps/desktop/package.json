@@ -37,6 +37,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "../../dist/sonora",
+        "to": "sonora",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,

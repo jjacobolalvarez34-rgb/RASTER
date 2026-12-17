@@ -57,6 +57,7 @@ import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { VenueStats } from './stats/stats.ts';
+import { MUSIC_ORDERS, NO_MUSIC, Sonora } from './music/sonora.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -205,6 +206,35 @@ const operatorUrl = (): string =>
 const night = new NightBoard(DATA_DIR);
 /** Datos del lugar para el dueño (partidas, horas, gente que vuelve). Locales, sin nombres. */
 const venue = new VenueStats(DATA_DIR);
+
+/**
+ * Música con Sonora (D-096). Solo en la app de computador, que trae sonora.exe (RASTER_SONORA).
+ * Se pregunta qué suena cada segundo mientras alguien tiene el panel abierto, y cada 5 s si no,
+ * para avisar cuando cambia la canción. Si nadie lo abrió nunca, Sonora ni arranca.
+ */
+const sonoraExe = process.env.RASTER_SONORA;
+const music = new Sonora({ exe: sonoraExe && existsSync(sonoraExe) ? sonoraExe : null, dataDir: DATA_DIR });
+const musicWatchers = new Set<string>();
+let musicLast = '';
+let musicTimer: ReturnType<typeof setTimeout> | null = null;
+let musicStarted = false;
+async function pollMusic(): Promise<void> {
+  musicTimer = null;
+  const s = await music.state();
+  // La posición avanza sola: el panel la anima; solo se avisa cuando cambia otra cosa.
+  const key = JSON.stringify({ ...s, positionMs: 0 });
+  if (key !== musicLast || musicWatchers.size) {
+    musicLast = key;
+    io.to(SCREENS).emit('music:state', s);
+    io.to(OPERATORS).emit('music:state', s);
+  }
+  if (s.available || musicWatchers.size) musicTimer = setTimeout(() => void pollMusic(), musicWatchers.size ? 1000 : 5000);
+}
+function watchMusic(): void {
+  if (!musicTimer) musicTimer = setTimeout(() => void pollMusic(), 300);
+}
+// La app de computador avisa antes de cerrarse: si RASTER abrió Sonora, se cierra con él.
+(globalThis as { __rasterBeforeQuit?: () => Promise<void> }).__rasterBeforeQuit = () => (musicStarted ? music.close() : Promise.resolve());
 const pairs = new ScreenPairs();
 // Una búsqueda a la vez, y la última sirve unos segundos (D-086).
 let searching: Promise<FoundRaster[]> | null = null;
@@ -933,6 +963,31 @@ io.on('connection', (socket: RasterSocket) => {
     }
     ack(venue.summary(days));
   });
+  const canMusic = () => localScreen() || socket.data.role === 'operator';
+  socket.on('music:open', (ack) => {
+    if (typeof ack !== 'function') return;
+    if (!canMusic() || !music.installed) return ack({ ...NO_MUSIC, missing: !music.installed });
+    musicWatchers.add(socket.id);
+    musicStarted = true;
+    void music.ensure().then(async () => {
+      ack(await music.state());
+      watchMusic();
+    });
+  });
+  socket.on('music:close', () => {
+    musicWatchers.delete(socket.id);
+  });
+  socket.on('music:order', (req, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => undefined;
+    if (!canMusic() || !music.installed) return reply({ ...NO_MUSIC, missing: !music.installed });
+    const order = req?.order;
+    if (!MUSIC_ORDERS.includes(order)) return reply(NO_MUSIC);
+    musicStarted = true;
+    void music.order(order, req?.value).then(async () => {
+      reply(await music.state());
+      watchMusic();
+    });
+  });
   socket.on('operator:resetNight', () => {
     if (socket.data.role !== 'operator') return;
     night.reset();
@@ -977,6 +1032,7 @@ io.on('connection', (socket: RasterSocket) => {
   });
 
   socket.on('disconnect', () => {
+    musicWatchers.delete(socket.id);
     // Si se va el celular que estaba mapeando, la pared deja de mostrar las guías.
     if (mappingBy === socket.id) {
       mappingBy = null;

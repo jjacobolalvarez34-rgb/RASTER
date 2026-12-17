@@ -48,6 +48,7 @@ import { webcamScan } from './calibration/webcam.ts';
 import { Lite } from './lite.ts';
 import { parseRemote, remoteCalibration, startPing } from './net/remote.ts';
 import { VpnPanel, type VpnInfo } from './modes/vpn-panel.ts';
+import { MusicPanel } from './music/panel.ts';
 import { drawCardBadge, glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 
@@ -558,6 +559,18 @@ const art = new ArtPanel(document.body, {
 let vpnInfo: VpnInfo | null = null;
 const vpn = new VpnPanel(document.body, () => vpnInfo);
 
+// Música (D-096): Sonora encima de todo, con F2 o LB + RB. Solo la pantalla de este equipo.
+const NO_MUSIC_SCREEN = { available: false, title: null, artists: null, cover: null, playing: false, positionMs: 0, durationMs: 0, volume: 1, muted: false, hasNext: false, hasPrevious: false };
+const music = new MusicPanel(document.body, () => {
+  const sock = socketRef;
+  if (!sock?.connected || REMOTE.remote || window.__RASTER_WEB__) return null;
+  return {
+    open: (ack) => sock.timeout(30_000).emit('music:open', (err, s) => ack(err ? { ...NO_MUSIC_SCREEN } : s)),
+    close: () => sock.emit('music:close'),
+    order: (order, value, ack) => sock.emit('music:order', { order, ...(value === undefined ? {} : { value }) }, ack),
+  };
+});
+
 /**
  * Apaga lo que se proyecta en la sala del Modo Fiesta (arte o visuales): vuelve la sala de espera.
  * Si la pantalla todavía no saludó al servidor (recién abierta), queda pendiente y se apaga apenas
@@ -596,7 +609,7 @@ const modes = new Modes({
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   orugaAim: (x, y, playerId) => oruga.aimFromScreen(x, y, playerId),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => music.onPad(button, pressed) || osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,
@@ -775,6 +788,7 @@ function connect(): void {
   });
 
   // Tarjetas de los jugadores (D-067): llegan validadas y solo cuando cambian.
+  socket.on('music:state', (s) => music.update(s));
   socket.on('room:cards', (cards) => {
     if (!cardsPrimed) {
       cardsPrimed = true;

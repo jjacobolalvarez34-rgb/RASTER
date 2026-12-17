@@ -927,3 +927,30 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
   - RISCO: dash y morir, sin giro, para no romper el píxel.
 **Por qué:** el dueño sintió que a los juegos les faltaba movimiento de cámara. Cada juego tenía su propio temblor, chico y corto, hecho con un número al azar en cada cuadro: se veía como un salto de imagen y no como una cámara.
 **Calma (D-054):** la sacudida solo mueve la imagen, nunca cambia el brillo. Con "reducir movimiento" del sistema baja a un tercio. Cuesta una transformación por cuadro: no afecta el rendimiento ni la latencia.
+
+## D-096 — Música con Sonora, encima de todo
+
+**Fecha:** 2026-12-17
+**Qué:** el reproductor de música de RASTER es **Sonora**, la app de escritorio del dueño (Tauri, en `D:\Repositorios\sonora`). "Onda", el de Rubén, todavía no está.
+- **Viene preinstalado:** `scripts/build.mjs` copia `sonora.exe` a `dist/sonora/`, y el instalador de Windows lo lleva en sus recursos. Si no está, el instalador sale igual, sin música.
+- **Arranca solo cuando hace falta:** la primera vez que alguien abre el panel, el servidor abre Sonora con `--raster=<archivo>`.
+  - Sonora queda en la bandeja, sin ventana, y abre un puente HTTP solo en 127.0.0.1, con una clave que cambia en cada arranque (`src-tauri/src/raster.rs` en Sonora).
+  - Escribe el puerto y la clave en el archivo. RASTER le pregunta qué suena y le manda órdenes: pausa, siguiente, anterior, volumen, mostrar y esconder.
+  - Si Sonora ya estaba abierto, su instancia única recibe el archivo y no se cruza la ventana.
+  - Al cerrar RASTER, el Sonora que abrió RASTER se cierra con él.
+- **El panel:** encima de todo, a la derecha, como el de Steam (`apps/screen/music/panel.ts`). Se abre con **F2** o **LB + RB juntos** en el mando, también en medio de un juego.
+  - Muestra la portada, el título, el artista, la barra de avance, anterior, pausa y siguiente, el volumen (con LB y RB) y "Abrir Sonora para buscar", que muestra la ventana completa (Sonora ya se maneja con mando).
+  - Cuando cambia la canción, sale un aviso chico abajo.
+- **Quién puede:** solo la pantalla de este equipo y el panel del operador (`music:open`, `music:order`). Los celulares de los jugadores, no.
+**Por qué:**
+- Lo pidió el dueño: un reproductor que venga con RASTER, suene en segundo plano y se maneje con un panel encima de todo.
+- Abrir Sonora solo al usarlo cuida el PC sin tarjeta de video: si nadie pone música, no gasta nada.
+- El puente es `std::net` y un HTTP mínimo, sin dependencias nuevas en ninguno de los dos repos.
+**Peso:** unos 27 MB más en el instalador de Windows (`sonora.exe`).
+**Riesgo legal:** Sonora saca la música de YouTube sin anuncios. En casa no es problema; en un bar que paga por RASTER puede serlo (derechos de reproducción pública y términos de YouTube).
+- Se apaga con `RASTER_MUSICA=0`.
+- Igual que el convertidor de PULSO, **se revisa antes de empezar a cobrar**.
+**Fuera por ahora:**
+- En Android no hay Sonora.
+- Con un juego invitado (PULSO, RISCO) en primer plano, F2 lo recibe el juego; el mando (LB + RB) sí abre el panel.
+

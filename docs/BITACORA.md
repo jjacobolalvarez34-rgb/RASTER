@@ -5348,3 +5348,28 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Pendiente del usuario:**
 - Pasar el repositorio del reproductor de Rubén, o decir si se avanza con Sonora mientras tanto.
 - Ver los diseños que esperan su sí: `docs/juegos/PULSO-MULTIJUGADOR.md`, la parte de amigos y logros en `docs/PERFIL.md` y `docs/diseno/COMUNIDAD-POSTS.md`.
+
+## 2026-12-17 — Paso 67: música con Sonora dentro de RASTER (D-096)
+
+**Etapa:** pedido del dueño: el reproductor que venga con RASTER, suene en segundo plano y se maneje con un panel encima de todo. El dueño aclaró que Sonora es suyo y que "Onda" es el de Rubén, así que se usa Sonora.
+**Qué se hizo:**
+- **En Sonora** (`D:\Repositorios\sonora`), un puente para RASTER en `src-tauri/src/raster.rs`:
+  - con `--raster=<archivo>` arranca sin ventana y queda en la bandeja;
+  - abre un HTTP mínimo solo en 127.0.0.1, con una clave nueva en cada arranque;
+  - contesta qué suena (`GET /estado`) y recibe órdenes (`POST /orden/...`);
+  - si ya estaba abierto, su instancia única recibe el archivo sin mostrar la ventana;
+  - cerrar la ventana solo la esconde.
+- **En RASTER:**
+  - `server/music/sonora.ts` abre Sonora la primera vez que se usa, lee el puente, limpia lo que llega y pasa las órdenes. Lo cierra al salir, si lo abrió RASTER.
+  - Eventos `music:open`, `music:order`, `music:close` y `music:state`, solo para la pantalla local y el operador.
+  - `apps/screen/music/panel.ts`: panel a la derecha, encima de todo (F2 o LB + RB), y un aviso de canción nueva.
+  - `scripts/build.mjs` copia `sonora.exe` a `dist/sonora/`. `apps/desktop` lo lleva en el instalador, le pasa la ruta al servidor (`RASTER_SONORA`) y espera hasta 2 s al salir para cerrarlo.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 680 en verde, con 7 pruebas nuevas del puente (un Sonora falso) y 2 del panel. Lint en verde.
+- e2e nueva "Música (D-096)": F2 abre y cierra el panel; sin Sonora lo dice; sale el aviso de canción nueva. En verde.
+- Captura del panel con datos de prueba en `.tmp/cortina/musica-panel.png`.
+- Pruebas de Rust del puente en Sonora: compilando, en segundo plano.
+**Pendiente del usuario:**
+- Compilar Sonora en release (`pnpm tauri build` en el repo de Sonora, tarda) para que `pnpm build` lo meta en el instalador. Hoy el `sonora.exe` de `target/release` es el viejo, sin el puente.
+- Probar en su PC: F2 o LB + RB, poner algo con "Abrir Sonora para buscar", cerrar la ventana de Sonora y ver que la música sigue, y cerrar RASTER y ver que Sonora se cierra.
+- Decidir antes de cobrar el tema legal de la música de YouTube en bares.

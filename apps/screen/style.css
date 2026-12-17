@@ -5184,3 +5184,213 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
     transition: none;
   }
 }
+
+/* ─── Música (D-096): el panel de Sonora encima de todo, a la derecha, como el de Steam ─── */
+.music {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  padding: 0 3vw;
+  background: linear-gradient(to left, rgb(0 0 0 / 0.9) 0 60%, rgb(0 0 0 / 0));
+  width: min(640px, 70vw);
+  justify-content: flex-end;
+  animation: music-in 240ms steps(6) both;
+}
+.music[hidden] {
+  display: none;
+}
+@keyframes music-in {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.music-box {
+  width: min(460px, 60vw);
+  padding: 24px 28px 26px;
+  background: var(--raster-black);
+  border: 2px solid var(--raster-line);
+  border-left: 4px solid var(--raster-blue);
+  font-family: var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.music-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.music-kicker {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--raster-blue-text);
+}
+.music-x {
+  font: 600 14px var(--raster-font-mono);
+  color: var(--raster-gray);
+  background: none;
+  border: 1px solid var(--raster-line);
+  padding: 4px 10px;
+}
+.music-now {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.music-cover {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgb(242 242 242 / 0.05) 3px 4px),
+    var(--raster-surface);
+  border: 1px solid var(--raster-line);
+  overflow: hidden;
+}
+.music-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.music-text {
+  min-width: 0;
+}
+.music-title {
+  margin: 0 0 6px;
+  font: 800 26px / 1.15 var(--raster-font-display);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.music-artist {
+  margin: 0;
+  font-size: 18px;
+  color: var(--raster-gray);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-bar,
+.music-vol-bar {
+  display: block;
+  height: 4px;
+  background: var(--raster-line);
+  overflow: hidden;
+}
+.music-bar {
+  margin-top: 20px;
+}
+.music-bar i,
+.music-vol-bar i {
+  display: block;
+  height: 100%;
+  background: var(--raster-blue);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.music-time {
+  margin: 8px 0 0;
+  min-height: 1.3em;
+  font-size: 15px;
+  color: var(--raster-gray);
+  text-align: right;
+}
+.music-ctrl,
+.music-vol {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+.music-ctrl button,
+.music-vol button,
+.music-open {
+  font: 600 17px var(--raster-font-mono);
+  color: var(--raster-white);
+  background: var(--raster-surface);
+  border: 2px solid var(--raster-line);
+  padding: 10px 14px;
+  min-height: 48px;
+}
+.music-ctrl button {
+  flex: 1;
+}
+.music-ctrl .music-play {
+  border-color: var(--raster-blue);
+}
+.music-vol .music-vol-bar {
+  flex: 1;
+  height: 6px;
+}
+.music-vol button {
+  width: 52px;
+}
+.music-open {
+  width: 100%;
+  margin-top: 16px;
+}
+.music button:disabled {
+  opacity: 0.35;
+}
+.music button:focus-visible,
+.music button:focus {
+  outline: none;
+  border-color: var(--raster-white);
+  background: rgb(46 107 255 / 0.18);
+}
+.music-note {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--raster-gray);
+}
+.music-hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+/* Aviso de canción nueva: abajo a la izquierda, chico, se va solo. */
+.music-toast {
+  position: fixed;
+  left: 28px;
+  bottom: 28px;
+  z-index: 940;
+  display: grid;
+  gap: 2px;
+  max-width: min(520px, 60vw);
+  padding: 12px 18px 14px;
+  background: rgb(0 0 0 / 0.86);
+  border-left: 4px solid var(--raster-blue);
+  font-family: var(--raster-font-mono);
+  color: var(--raster-white);
+  pointer-events: none;
+  animation: music-in 240ms steps(6) both;
+}
+.music-toast[hidden] {
+  display: none;
+}
+.music-toast b {
+  font: 800 20px / 1.2 var(--raster-font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-toast span {
+  font-size: 15px;
+  color: var(--raster-gray);
+}
+.music-toast .music-toast-k {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--raster-blue-text);
+}

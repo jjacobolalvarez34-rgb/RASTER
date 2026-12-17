@@ -3465,3 +3465,26 @@ test('Tu lugar en números: el panel cuenta los celulares que entran, sin nombre
   await op.context().close();
   await screen.context().close();
 });
+
+test('Música (D-096): F2 abre el panel encima de todo; sin Sonora lo dice y F2 lo cierra', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola&silencio`);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  const panel = page.getByTestId('music-panel');
+  await expect(panel).toBeHidden();
+  await page.keyboard.press('F2');
+  await expect(panel).toBeVisible();
+  // El servidor de pruebas no trae sonora.exe: el panel lo dice en vez de quedarse cargando.
+  await expect(page.getByTestId('music-none')).toBeVisible();
+  await page.keyboard.press('F2');
+  await expect(panel).toBeHidden();
+  // Y una pantalla con la música ya sonando muestra el aviso de la canción nueva.
+  await page.evaluate(() => {
+    type Handler = (s: unknown) => void;
+    const sock = (window as unknown as { __rasterSocket: () => { listeners: (e: string) => Handler[] } }).__rasterSocket();
+    for (const h of sock.listeners('music:state')) h({ available: true, title: 'Canción de prueba', artists: 'Ana', cover: null, playing: true, positionMs: 0, durationMs: 1000, volume: 1, muted: false, hasNext: true, hasPrevious: false });
+  });
+  await expect(page.getByTestId('music-toast')).toContainText('Canción de prueba');
+  await ctx.close();
+});

@@ -71,4 +71,18 @@ writeFileSync(
 if (!existsSync(join(out, 'public', 'screen', 'index.html')) || !existsSync(join(out, 'public', 'c', 'operador', 'index.html'))) {
   throw new Error('Falta algún archivo compilado');
 }
+// Música (D-096): sonora.exe para el instalador de Windows. Se busca en SONORA_EXE o en el repo
+// de Sonora al lado de este; si no está, el instalador sale sin música (la carpeta queda vacía).
+step('Sonora (música)');
+const sonoraOut = join(root, 'dist', 'sonora');
+rmSync(sonoraOut, { recursive: true, force: true });
+mkdirSync(sonoraOut, { recursive: true });
+const sonoraExe = process.env.SONORA_EXE ?? join(root, '..', 'sonora', 'target', 'release', 'sonora.exe');
+if (existsSync(sonoraExe)) {
+  cpSync(sonoraExe, join(sonoraOut, 'sonora.exe'));
+  console.log(`Sonora: ${sonoraExe}`);
+} else {
+  writeFileSync(join(sonoraOut, 'LEEME.txt'), 'Sin Sonora: compílalo en el repo de Sonora o indica SONORA_EXE.\n');
+  console.log('Sonora no está: el instalador sale sin música.');
+}
 console.log(`\nListo: ${out}`);

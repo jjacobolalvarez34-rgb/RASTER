@@ -210,6 +210,13 @@ export interface ClientToServerEvents {
   'operator:resetNight': () => void;
   /** Datos del lugar de las últimas `days` noches (7 o 30). Con `clear`, los borra primero. */
   'operator:stats': (req: { days: number; clear?: boolean }, ack: (s: VenueSummary | null) => void) => void;
+  /**
+   * Música (D-096): la pantalla de este equipo o el operador abren el panel (arranca Sonora si
+   * hace falta) y mandan órdenes. `ack` devuelve lo que suena después de la orden.
+   */
+  'music:open': (ack: (s: MusicState) => void) => void;
+  'music:close': () => void;
+  'music:order': (req: { order: MusicOrder; value?: number }, ack?: (s: MusicState) => void) => void;
   /** Lanza un juego invitado en la sala. */
   'operator:guest': (req: { room: string; id: string }) => void;
   /** Torneo: armarlo con las mesas conectadas, jugar la próxima llave o cancelarlo. */
@@ -243,6 +250,8 @@ export interface ServerToClientEvents {
   'room:snapshot': (snapshot: RoomSnapshot) => void;
   /** Las tarjetas de los jugadores de la sala, ya validadas. Solo cuando cambia una (nunca en cada tick). */
   'room:cards': (cards: Record<string, PlayerCard>) => void;
+  /** Música (D-096): lo que suena, mientras alguien tiene el panel abierto o cambia la canción. */
+  'music:state': (s: MusicState) => void;
   /** Otra pestaña tomó este jugador; este control debe dejar de mandar. */
   'player:replaced': () => void;
   /** La sala ya no existe (el control debe volver a la entrada). */
@@ -479,6 +488,28 @@ export interface MatchRecord {
 }
 
 /** Datos del lugar para el dueño (panel del operador): las últimas noches, sin nombres. */
+/** Órdenes para Sonora (D-096). */
+export type MusicOrder = 'pausa' | 'siguiente' | 'anterior' | 'volumen' | 'mostrar' | 'esconder';
+
+/** Lo que suena en Sonora (D-096). `available: false`: no hay Sonora o no arrancó. */
+export interface MusicState {
+  available: boolean;
+  /** No hay Sonora en este equipo (Android, navegador, o RASTER_MUSICA=0). */
+  missing?: boolean;
+  title: string | null;
+  artists: string | null;
+  /** Portada (https), o null. */
+  cover: string | null;
+  playing: boolean;
+  positionMs: number;
+  durationMs: number;
+  /** 0 a 1. */
+  volume: number;
+  muted: boolean;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
 export interface VenueSummary {
   /** De la más vieja a la más nueva (solo noches con algo). */
   nights: { night: string; matches: number; players: number }[];

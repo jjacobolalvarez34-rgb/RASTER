@@ -64,6 +64,11 @@ async function startServer() {
   process.env.RASTER_PUBLIC_DIR = join(rasterDir, 'public');
   process.env.RASTER_DATA_DIR = dataDir;
   process.env.RASTER_DESKTOP = '1'; // el panel muestra el arranque del computador (D-081)
+  // Música (D-096): Sonora viene en los recursos del instalador (Windows). Desde el repo, se puede
+  // probar con RASTER_SONORA apuntando a un sonora.exe compilado.
+  const sonora = app.isPackaged ? join(process.resourcesPath, 'sonora', 'sonora.exe') : process.env.RASTER_SONORA;
+  if (sonora && existsSync(sonora)) process.env.RASTER_SONORA = sonora;
+  else delete process.env.RASTER_SONORA;
   await import(pathToFileURL(join(rasterDir, 'server.mjs')).href);
   // Esperar a que responda.
   for (let i = 0; i < 50; i++) {
@@ -315,3 +320,12 @@ app.whenReady().then(async () => {
 });
 // Cerrar la ventana de carga mientras arranca también cierra RASTER.
 app.on('window-all-closed', () => app.quit());
+// Antes de salir, el servidor cierra lo que abrió (Sonora, D-096). Como mucho 2 s.
+let quitting = false;
+app.on('before-quit', (e) => {
+  const beforeQuit = globalThis.__rasterBeforeQuit;
+  if (quitting || typeof beforeQuit !== 'function') return;
+  quitting = true;
+  e.preventDefault();
+  void Promise.race([beforeQuit().catch(() => undefined), new Promise((ok) => setTimeout(ok, 2000))]).finally(() => app.quit());
+});
