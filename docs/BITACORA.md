@@ -5337,3 +5337,14 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Tipos, lint y las 39 pruebas de la web, en verde.
 **Falta:** "Lo que publiqué" en la web. Necesita leer lo de la cuenta en la nube; se puede sumar después.
 **Pendiente del usuario:** "Sync fork" en GitHub, para que salga en la web.
+
+## 2026-12-17 — Paso 66: mensaje de contexto para otro Claude y pendientes al día
+
+**Qué se hizo:**
+- Se le dio al dueño un mensaje para pegar en otro Claude, con el contexto de qué es RASTER. Sale de `docs/producto/RASTER-HOY.md`.
+- RASTER-HOY tiene en "Lo nuevo" la sacudida, los 2 golpes, el avatar en resultados y la Comunidad de la web.
+- En PENDIENTES, los nombres de los juegos quedan como elegidos. El dueño ya los había dicho el 15: SLATER.IO, STICKBRAWL, TANKS TANKS y RISCO. La línea vieja decía que faltaba elegirlos.
+- El dueño preguntó por el reproductor de música. Sigue en espera del repositorio de Rubén, que el dueño iba a pasar. Para probar mientras tanto se puede usar Sonora (`D:\Repositorios\sonora`), con soporte de mando; eso no se ha hecho.
+**Pendiente del usuario:**
+- Pasar el repositorio del reproductor de Rubén, o decir si se avanza con Sonora mientras tanto.
+- Ver los diseños que esperan su sí: `docs/juegos/PULSO-MULTIJUGADOR.md`, la parte de amigos y logros en `docs/PERFIL.md` y `docs/diseno/COMUNIDAD-POSTS.md`.

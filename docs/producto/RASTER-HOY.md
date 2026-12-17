@@ -12,6 +12,10 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto. Lo marcado **(próxima)** está en el código del 15 de diciembre y sale en la versión que siga a la 0.5.2: no decirlo como disponible hasta entonces.
 
+1. **(próxima) Los juegos se sacuden:** cuando alguien muere, recibe un golpe o algo explota, la cámara tiembla, más o menos fuerte según lo que pasó. Va en STICKBRAWL, TANKS TANKS, SLATER.IO y RISCO. Muy bueno en cámara lenta.
+1. **(próxima) STICKBRAWL: cada vida aguanta 2 golpes.** El primero te empuja y te deja parpadeando; el segundo te tumba.
+1. **(próxima) Tu avatar en los resultados:** en el podio de SLATER.IO cada uno queda parado encima de su escalón, y en TANKS TANKS el avatar de quien ganó va junto a su nombre.
+1. **Comunidad de la web más clara** (ya en la web, no depende de la versión): "+ Publicar" arriba, pestañas Explorar, Paredes, Preguntas y Niveles de PULSO, y un botón "Bajar" en cada arte para descargarlo desde el PC de un clic.
 1. **(próxima) Tu lugar en números:** en el panel del operador, el dueño del bar ve, de las últimas 7 o 30 noches, cuántas partidas hubo, cuánta gente vino, cuántos volvieron, la hora pico y qué juego se juega más. Todo queda en el computador del bar y no guarda nombres. Para vender: "¿a qué hora se llena tu bar?".
 1. **Tráiler de prueba de 57 s** en `dist/trailer/RASTER-trailer.mp4`: tiene la canción "NoCopyright Epic Teaser Trailer" de Soundridemusic (hay que darle crédito) y los cortes van con el ritmo, pero las tomas se ven trabadas porque este PC no tiene tarjeta de video. Sirve de referencia de qué mostrar y en qué orden, no para publicar.
 1. **(próxima) Mi tarjeta.** Desde el celular, antes de entrar, cada uno arma su tarjeta: avatar pixel (de muestra o pintado con el dedo), marco, letra, fondo y entrada. Al entrar, la pared lo anuncia en grande y su avatar queda junto a su punto en la sala y en "¿Quién juega?". Muy bueno para un video: "entra con tu cara".
