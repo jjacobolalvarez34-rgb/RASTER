@@ -5515,3 +5515,13 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 
 **Qué se hizo:** en `docs/producto/RASTER-HOY.md`, "Lo nuevo" suma lo de esta noche: la música con Sonora (panel F2, Tienda y panel del operador), las insignias, los enemigos de 2 golpes desde la oleada 7 y "Lo que publiqué" en la web. Se agregó Sonora en la ficha de la Tienda. Fecha al 20 de diciembre.
 **Qué se probó:** es solo un documento; no aplica.
+
+## 2026-12-20 — Paso 76: batería e2e completa después de los cambios de la noche
+
+**Qué se hizo:** `npx playwright test` completo (69 pruebas, 20,9 min), después de D-097 a D-101.
+**Qué se probó y cómo salió:**
+- **68 en verde.** Falló "4 controles entran… y la latencia es baja": se pasó de 60 s esperando el movimiento.
+- El procesador estaba al 100 % por procesos de otras sesiones de Claude (pruebas de `onda-music` y un servidor de "Nef"), que no se tocaron.
+- Repetida sola, con el procesador al 28 %: **en verde**. Mediana de 4 ms toque→pantalla, p95 de 62 ms y máximo de 102 ms en 25 muestras.
+- Puertos 3001, 5173 y 5174 libres al terminar.
+**Nota:** la prueba de latencia mide tiempos y falla si el PC está ahogado. Correrla sola cuando haya otras sesiones trabajando.
