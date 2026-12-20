@@ -5510,3 +5510,8 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
   - la pestaña en Explorar.
 - Las capturas están en `.tmp/mio/`. La revisión era de una sola vez y se borró.
 **Pendiente del usuario:** "Sync fork" en GitHub para que salga en la web. Después, entrar a la web con su cuenta, abrir Comunidad > "Lo que publiqué" y ver que salga lo suyo.
+
+## 2026-12-20 — Paso 75: RASTER-HOY al día
+
+**Qué se hizo:** en `docs/producto/RASTER-HOY.md`, "Lo nuevo" suma lo de esta noche: la música con Sonora (panel F2, Tienda y panel del operador), las insignias, los enemigos de 2 golpes desde la oleada 7 y "Lo que publiqué" en la web. Se agregó Sonora en la ficha de la Tienda. Fecha al 20 de diciembre.
+**Qué se probó:** es solo un documento; no aplica.

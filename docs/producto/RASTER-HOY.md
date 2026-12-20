@@ -3,7 +3,7 @@
 Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él sin inventar. No es un plan de contenido: es la lista de lo que existe, lo que engancha de cada cosa y cómo dejarla lista para la cámara.
 
 - **Se alimenta en cada sesión.** Lo nuevo entra en "Lo nuevo" (arriba) y en su ficha. Lo que deja de ser cierto se borra.
-- **Al día:** 15 de diciembre de 2026. Publicable: versión **0.5.1** (compilada; la publica el dueño). Lo marcado "0.5.2" está en el instalador de prueba: no decirlo como disponible hasta que salga.
+- **Al día:** 20 de diciembre de 2026. Publicable: versión **0.5.1** (compilada; la publica el dueño). Lo marcado "0.5.2" está en el instalador de prueba: no decirlo como disponible hasta que salga.
 - La guía larga de publicidad (público, voz, marca, qué no decir) está en `PUBLICIDAD.md`. Es del 5 de diciembre: lo de "qué existe" está viejo, y lo que vale es este documento.
 
 ---
@@ -12,6 +12,10 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto. Lo marcado **(próxima)** está en el código del 15 de diciembre y sale en la versión que siga a la 0.5.2: no decirlo como disponible hasta entonces.
 
+1. **(próxima) Música para el lugar, con Sonora:** RASTER trae su reproductor. Con F2 o con LB + RB en el mando sale un panel encima de todo, como el de Steam: qué suena, pausa, siguiente y volumen, sin salir del juego. Quien atiende el bar lo maneja desde su celular, en el panel del operador. La música sigue sonando aunque se cierre la ventana. Para un video: "la música del bar, en la misma pared".
+1. **(próxima) Insignias:** se ganan jugando y se lucen en la tarjeta. "Último en pie" (ganar una ronda de SLATER.IO con 4 o más), "Oleada 10" (terminar STICKBRAWL en cooperativo) y "Juntos contra la máquina" (ganarle a la máquina en TANKS TANKS). El celular avisa cuando cae una. Las da RASTER, no se pueden inventar.
+1. **(próxima) STICKBRAWL más difícil arriba:** desde la oleada 7, la fundición, los enemigos aguantan 2 golpes y llevan su vida sobre la cabeza.
+1. **Lo que publiqué, en la web** (ya en la web cuando el dueño sincronice el fork): con la cuenta, cada uno ve lo que subió (artes, paredes, preguntas, niveles de PULSO) y si está en revisión, publicado o no aprobado.
 1. **(próxima) Los juegos se sacuden:** cuando alguien muere, recibe un golpe o algo explota, la cámara tiembla, más o menos fuerte según lo que pasó. Va en STICKBRAWL, TANKS TANKS, SLATER.IO y RISCO. Muy bueno en cámara lenta.
 1. **(próxima) STICKBRAWL: cada vida aguanta 2 golpes.** El primero te empuja y te deja parpadeando; el segundo te tumba.
 1. **(próxima) Tu avatar en los resultados:** en el podio de SLATER.IO cada uno queda parado encima de su escalón, y en TANKS TANKS el avatar de quien ganó va junto a su nombre.
@@ -135,6 +139,7 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 
 ### Tienda
 - Juegos que se bajan una vez con internet y después se juegan sin internet. Hoy: PULSO.
+- (próxima) También muestra **Sonora**, la música, como app que viene con RASTER: "Abrir" lleva directo al panel de música.
 
 ---
 
