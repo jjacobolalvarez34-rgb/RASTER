@@ -5561,3 +5561,25 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - e2e "comunidad (D-102, D-103)", ahora con moderador: la pared por revisar se ve con su foto, Aprobar manda `status: publicado` al id correcto y queda "Nada por revisar". **En verde.**
 - e2e "comunidad (D-063)" **en verde** con el cambio.
 **Pendiente del usuario:** con su cuenta de moderador, publicar una pared de prueba desde la web y aprobarla en la app (Comunidad > Por revisar). Después, verla en Paredes.
+
+## 2026-12-20 — Paso 79: revisión de seguridad de lo de esta noche (D-097 a D-103)
+
+**Qué se pidió y por qué tocaba:** modo nocturno. Lo que queda en PENDIENTES espera al dueño, y el PC estaba al 98 % por procesos de otras sesiones (pruebas de onda-music y el servidor de Nef, que no se tocaron). Por eso se hizo una revisión de solo lectura, sin pruebas pesadas.
+**Qué se revisó y qué salió:**
+- **Insignias (D-099):**
+  - la llave del celular se valida (`isBadgeKey`) y solo se guarda su huella SHA-256;
+  - el archivo tiene tope (`MAX_KEYS`) y se escribe de una vez;
+  - las insignias las decide el servidor con lo que vio en la partida;
+  - `player:card` solo deja mostrar las insignias que el servidor anotó.
+- **Música (D-097 y D-100):**
+  - `music:open` y `music:order` solo los aceptan la pantalla local y el operador;
+  - la orden se busca en una lista cerrada y el volumen se limita de 0 a 1;
+  - títulos y artistas (vienen de las etiquetas de los archivos y pueden traer cualquier texto) se ponen con `textContent` en el panel F2 y en el del operador;
+  - en la Tienda, el nombre y la descripción de Sonora se escapan.
+- **Comunidad (D-101 a D-103):**
+  - todo texto que viene de la base se escapa, o se pone con `textContent` en la web;
+  - los enlaces de "Lo que publiqué" solo llevan ids que pasan la revisión de forma de UUID;
+  - solo se firman fotos con forma `<uuid>/paredes/<archivo>`;
+  - la moderación depende de las políticas de la base, no de la app.
+**Resultado:** nada crítico, alto ni medio. Un punto **bajo**: SLATER.IO da "Último en pie" con 4 personas, pero alguien con 4 pestañas del control en el mismo celular cuenta como 4. Solo afecta una insignia de adorno en ese computador; no se arregló. Si algún día las insignias van a la cuenta (paso 5 del Perfil), contar llaves distintas en vez de jugadores.
+**Pendiente del usuario:** nada nuevo.
