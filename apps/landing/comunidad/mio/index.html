@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Lo que publiqué · Comunidad de RASTER</title>
+    <link rel="preload" href="../../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <meta name="description" content="Lo que publicaste en la comunidad de RASTER y en qué estado está.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="Lo que publiqué · Comunidad de RASTER">
+    <meta property="og:description" content="Artes para proyectar, compartidos por la gente de RASTER.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body class="page-community">
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="../../" aria-label="RASTER, inicio">
+        <img src="../../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="../">Comunidad</a>
+        <a href="../../pulso/">PULSO</a>
+        <a class="top-cta" href="../../descargas/">Descargar</a>
+      </nav>
+    </header>
+
+    <main class="band community-band">
+      <div class="cm-head">
+        <div>
+          <p class="kicker">Comunidad</p>
+          <h1 class="downloads-title">Comunidad</h1>
+        </div>
+        <details class="cm-publish" data-testid="cm-publish">
+          <summary class="btn btn-red">+ Publicar</summary>
+          <ul>
+            <li><a href="../../comunidad/#comparte"><b>Un arte</b><span>Se publica desde RASTER: Inicio &gt; Comunidad &gt; + Publicar.</span></a></li>
+            <li><a href="../../comunidad/paredes/#forum-compose"><b>Una foto de tu pared</b><span>Muestra cómo se ve RASTER en tu lugar.</span></a></li>
+            <li><a href="../../comunidad/preguntas/#forum-compose"><b>Una pregunta</b><span>Te contesta la gente que ya lo hizo.</span></a></li>
+            <li><a href="../../pulso/publicar/"><b>Un nivel de PULSO</b><span>Tu canción con sus notas, para que otros la jueguen.</span></a></li>
+          </ul>
+        </details>
+      </div>
+      <nav class="tabs" aria-label="Partes de la comunidad">
+        <a href="../../comunidad/">Explorar</a>
+        <a href="../../comunidad/paredes/">Paredes</a>
+        <a href="../../comunidad/preguntas/">Preguntas</a>
+        <a href="../../pulso/">Niveles de PULSO</a>
+        <a href="../../comunidad/mio/" aria-current="page">Lo que publiqué</a>
+      </nav>
+      <p class="tab-line">Lo que subiste a la comunidad y en qué va: en revisión, publicado o no aprobado. Solo lo ves tú.</p>
+      <div class="mine" id="mine" data-testid="mine"></div>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="../../">Inicio</a></p>
+    </footer>
+
+    <script type="module" src="../../site.ts"></script>
+    <script type="module" src="../../mio.ts"></script>
+  </body>
+</html>

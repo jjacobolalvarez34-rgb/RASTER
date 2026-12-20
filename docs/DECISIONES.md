@@ -1008,3 +1008,18 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - Sin Sonora en el computador, lo dice y no muestra botones.
 **Por qué:** en un bar, quien maneja la música es quien atiende, desde su celular, sin ir al computador ni tapar la pared con el panel de F2.
 
+## D-101 — "Lo que publiqué" en la web
+
+**Fecha:** 2026-12-20
+**Qué:** página `comunidad/mio/` y pestaña "Lo que publiqué" en Explorar, Paredes y Preguntas.
+- Se entra con la cuenta de RASTER, con el mismo formulario de comentar y publicar en la web.
+- Lista en una sola columna, lo más nuevo primero:
+  - artes (`community_items`);
+  - paredes y preguntas (`community_posts`);
+  - niveles de PULSO (`pulso_levels`).
+- Cada fila dice su estado (En revisión, Publicado, No aprobado u Oculto por reportes) y la nota de moderación. Solo lo publicado lleva enlace.
+- "Salir de la cuenta" borra la sesión de la pestaña.
+**Seguridad:** la consulta filtra por la cuenta y la base igual solo deja ver lo propio (RLS "ver lo propio" en las tres tablas). La página lleva `noindex`. No se agregó ninguna migración.
+**Por qué:** quien publica desde la web (paredes, preguntas, niveles) no tenía cómo saber si lo suyo seguía en revisión o por qué no salió. En la app ya existía.
+**Fuera por ahora:** quitar desde la web. Hoy se quita desde la app.
+

@@ -100,6 +100,7 @@ export default defineConfig(({ mode }) => {
           'comunidad-preguntas': join(here, 'comunidad', 'preguntas', 'index.html'),
           'comunidad-paredes': join(here, 'comunidad', 'paredes', 'index.html'),
           'comunidad-post': join(here, 'comunidad', 'post', 'index.html'),
+          'comunidad-mio': join(here, 'comunidad', 'mio', 'index.html'),
           pulso: join(here, 'pulso', 'index.html'),
           'pulso-nivel': join(here, 'pulso', 'nivel', 'index.html'),
           'pulso-publicar': join(here, 'pulso', 'publicar', 'index.html'),

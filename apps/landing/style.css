@@ -1980,3 +1980,59 @@ button.rx[aria-pressed='true'] {
     transition: none;
   }
 }
+
+/* "Lo que publiqué" (D-101): lo propio, con su estado. */
+.mine-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.mine-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-black);
+}
+
+.mine-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mine-title {
+  font-weight: 700;
+  color: var(--raster-white);
+  overflow-wrap: anywhere;
+}
+
+.mine-meta,
+.mine-note {
+  font-family: var(--raster-font-mono);
+  font-size: 13px;
+  color: var(--raster-gray);
+}
+
+.mine-status {
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  font-family: var(--raster-font-mono);
+  font-size: 13px;
+  color: var(--raster-amber);
+}
+
+.mine-status-publicado {
+  color: var(--raster-green);
+}
+
+.mine-status-rechazado,
+.mine-status-oculto {
+  color: var(--raster-gray);
+}

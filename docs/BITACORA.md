@@ -5488,3 +5488,25 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - `pnpm lint` en verde.
 - e2e nueva "Música en el panel del operador (D-100)": sin Sonora lo dice. Con el estado fingido salen el título, "Pausa", "Abrir Sonora" y el volumen en 60. También pasan la del panel F2, la de la Tienda y "operador: juega, pausa…". Puertos libres al terminar.
 **Pendiente del usuario:** con el instalador de prueba, abrir el panel del operador en el celular (la clave sale con la tecla O en la pantalla), tocar "Conectar con Sonora" y manejar la música desde ahí.
+
+## 2026-12-20 — Paso 74: "Lo que publiqué" en la web (D-101)
+
+**Etapa:** modo nocturno. Era lo que faltaba de la Comunidad de la web (PENDIENTES, 2026-12-15).
+**Qué se hizo:**
+- Página `apps/landing/comunidad/mio/` y `apps/landing/mio.ts`:
+  - se entra con la cuenta;
+  - lista artes, paredes, preguntas y niveles de PULSO, cada uno con su estado y la nota de moderación;
+  - solo lo publicado lleva enlace;
+  - "Salir de la cuenta".
+- Pestaña "Lo que publiqué" en Explorar, Paredes y Preguntas. Página nueva en `vite.config.ts`. Estilos `.mine-*`.
+- D-101. No hizo falta migración: la base ya dejaba ver lo propio.
+**Qué se probó y cómo salió:**
+- 4 pruebas nuevas en `apps/landing/mio.test.ts`: consultas con la cuenta, limpieza de lo que llega, orden y enlaces, y token y error. `pnpm lint` en verde.
+- Revisión en navegador con la web en modo desarrollo y una base fingida (sin claves reales), en PC (1366×768) y celular (390×844):
+  - entrar;
+  - ver las 4 filas con su estado y la nota "No aprobado";
+  - el enlace del arte publicado;
+  - salir;
+  - la pestaña en Explorar.
+- Las capturas están en `.tmp/mio/`. La revisión era de una sola vez y se borró.
+**Pendiente del usuario:** "Sync fork" en GitHub para que salga en la web. Después, entrar a la web con su cuenta, abrir Comunidad > "Lo que publiqué" y ver que salga lo suyo.
