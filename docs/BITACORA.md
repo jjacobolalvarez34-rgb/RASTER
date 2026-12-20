@@ -5525,3 +5525,25 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Repetida sola, con el procesador al 28 %: **en verde**. Mediana de 4 ms toque→pantalla, p95 de 62 ms y máximo de 102 ms en 25 muestras.
 - Puertos 3001, 5173 y 5174 libres al terminar.
 **Nota:** la prueba de latencia mide tiempos y falla si el PC está ahogado. Correrla sola cuando haya otras sesiones trabajando.
+
+## 2026-12-20 — Paso 77: Paredes y Preguntas en la Comunidad de la app (D-102)
+
+**Qué se pidió y por qué tocaba:** modo nocturno. En PENDIENTES (Comunidad: posts) faltaba "verlos dentro de la app".
+**Qué se hizo:**
+- `apps/screen/account/community.ts`:
+  - `parsePosts` limpia lo que llega (id, tipo, rutas de foto válidas, textos cortados);
+  - `posts(kind)` consulta los publicados;
+  - `photos(paths)` firma las fotos.
+- `apps/screen/account/community-panel.ts`:
+  - pestañas Paredes y Preguntas, con lista y detalle;
+  - "Volver", B y Esc vuelven con el foco en la misma entrada;
+  - QR para publicar desde el celular si hay dominio (`VITE_SITE_URL`); si no, una línea de texto.
+- `apps/screen/main.ts` pasa el dominio y el generador de QR. Estilos `.cm-post*`.
+- D-102.
+**Qué se probó y cómo salió:**
+- Prueba nueva `apps/screen/account/community-posts.test.ts`; las 24 de `apps/screen/account` en verde. `pnpm lint` en verde.
+- e2e nueva "comunidad (D-102)" con una Supabase fingida: lista, miniatura, comentarios, aviso sin dominio, detalle con foto, Esc con el foco de vuelta, pestaña Preguntas. **En verde** (58 s).
+- Capturas revisadas en `.tmp/d102/` (lista y detalle).
+**Pendiente del usuario:**
+- Cuando haya dominio, ponerlo en `VITE_SITE_URL` para que salga el QR.
+- Con la app instalada y la sesión abierta: Comunidad > Paredes, y ver que salgan las paredes publicadas en la web.

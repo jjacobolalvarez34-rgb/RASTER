@@ -1549,6 +1549,58 @@ test('modo liviano con ?liviano: sin adornos y el campo a menor resolución', as
   expect(await res(page)).toBeLessThan(await res(full));
 });
 
+test('comunidad (D-102): Paredes y Preguntas se leen en la pared, con mando, y se publica desde la web', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('raster.sesion', JSON.stringify({ accessToken: 'A', refreshToken: 'R', expiresAt: 4_000_000_000, userId: 'u1', email: 'bar@prueba.co' }));
+  });
+  const UID = '11111111-2222-4333-8444-555555555555';
+  const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const wall = { id: '0f0e0d0c-0b0a-4908-8706-050403020100', kind: 'pared', author: 'Bar La Esquina', title: 'Así quedó STICKBRAWL en la barra', body: 'Proyector de 3000 lúmenes sobre ladrillo.', photos: [`${UID}/paredes/a.jpg`], game: 'STICKBRAWL', comments: 2, published_at: '2026-12-18T22:00:00Z' };
+  const question = { id: '0f0e0d0c-0b0a-4908-8706-050403020101', kind: 'pregunta', author: 'Juli', title: '¿Cómo calzo el proyector con una columna?', body: 'Tengo una columna en medio.', photos: [], game: '', comments: 0, published_at: '2026-12-19T10:00:00Z' };
+  await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: [] }));
+  await ctx.route('**/rest/v1/community_items**', (r) => r.fulfill({ json: [] }));
+  await ctx.route('**/rest/v1/community_posts**', (r) => r.fulfill({ json: r.request().url().includes('kind=eq.pared') ? [wall] : [question] }));
+  await ctx.route('**/storage/v1/object/**', (r) => {
+    const req = r.request(), url = req.url();
+    if (url.includes('?token=')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG1 });
+    if (url.includes('/object/sign/')) {
+      const paths = (req.postDataJSON() as { paths: string[] }).paths;
+      return r.fulfill({ json: paths.map((p) => ({ path: p, signedURL: `/object/sign/comunidad/${p}?token=t`, error: null })) });
+    }
+    return r.fulfill({ status: 404, json: {} });
+  });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(`${SCREEN}/`);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+    await page.getByTestId('home-comunidad').click();
+    await page.getByTestId('community-tab-paredes').click();
+    const post = page.getByTestId('community-post');
+    await expect(post).toHaveCount(1);
+    await expect(post).toContainText('Así quedó STICKBRAWL en la barra');
+    await expect(post).toContainText('2 comentarios');
+    await expect(post.locator('img')).toBeVisible();
+    // Sin dominio configurado no hay QR: lo dice en texto.
+    await expect(page.getByTestId('community-post-hint')).toContainText('foto de tu pared');
+    // Se abre, se lee y Esc vuelve a la lista con el foco en la misma entrada.
+    await post.click();
+    const detail = page.getByTestId('community-post-detail');
+    await expect(detail).toContainText('3000 lúmenes');
+    await expect(detail.locator('img')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(detail).toBeHidden();
+    await expect(post).toBeFocused();
+    // Preguntas.
+    await page.getByTestId('community-tab-preguntas').click();
+    await expect(page.getByTestId('community-post')).toContainText('columna');
+    await expect(page.getByTestId('community-post-hint')).toContainText('una pregunta');
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('comunidad (D-063): explorar, traer, publicar, revisar y archivos .raster', async ({ browser }) => {
   test.setTimeout(90_000);
   const NAME = 'Prueba e2e comunidad';

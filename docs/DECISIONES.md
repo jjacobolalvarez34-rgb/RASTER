@@ -1023,3 +1023,15 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 **Por qué:** quien publica desde la web (paredes, preguntas, niveles) no tenía cómo saber si lo suyo seguía en revisión o por qué no salió. En la app ya existía.
 **Fuera por ahora:** quitar desde la web. Hoy se quita desde la app.
 
+
+## D-102 — Paredes y Preguntas dentro de la Comunidad de la app
+
+**Fecha:** 2026-12-20
+**Qué:** dos pestañas nuevas en la Comunidad de la pantalla (F de "Comunidad" en el inicio): **Paredes** y **Preguntas**, entre Explorar y Lo que publiqué.
+- Leen `community_posts` publicados del tipo, lo más nuevo primero, hasta 30.
+- Cada entrada muestra título, autor, juego, fecha y cuántos comentarios tiene. Las paredes llevan su primera foto como miniatura.
+- Al abrir una entrada se ven todas las fotos y el texto completo. "Volver", B o Esc regresan a la lista con el foco en la misma entrada.
+- Las fotos salen del bucket privado `comunidad` con URL firmadas, igual que las vistas previas de Explorar. Solo se firman rutas con forma `<uuid>/paredes/<archivo>`.
+**Publicar y comentar siguen en la web.** Arriba de la lista sale un QR a `<sitio>/comunidad/{paredes|preguntas}/#forum-compose` cuando `VITE_SITE_URL` está puesto. Sin dominio, sale una línea que dice dónde se publica.
+**Por qué:** en el bar la gente mira la pared, no el celular. Ver qué hicieron otros bares y qué se pregunta da ideas y anima a publicar. Escribir con el mando en la pared sería lento e incómodo; para eso está el celular.
+**Seguridad:** solo lectura, con la sesión que ya existía. La base solo entrega lo publicado (RLS). Los textos se escapan antes de pintarse. No hay migración.

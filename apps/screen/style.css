@@ -5401,3 +5401,78 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   text-transform: uppercase;
   color: var(--raster-blue-text);
 }
+
+/* Comunidad: Paredes y Preguntas (D-102), para leer en la pared. */
+.cm-posts-wrap {
+  display: grid;
+  gap: 16px;
+}
+.cm-posts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-post {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cm-post.has-photo {
+  grid-template-columns: 176px minmax(0, 1fr);
+}
+.cm-post:hover,
+.cm-post:focus-visible {
+  outline: none;
+  border-color: var(--raster-blue);
+}
+.cm-post:focus-visible {
+  box-shadow: 0 0 0 2px var(--raster-blue);
+}
+.cm-post-snippet {
+  font: 15px/1.45 var(--raster-font-mono);
+  color: var(--raster-white);
+  overflow-wrap: anywhere;
+}
+.cm-post-qr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1px dashed var(--raster-line);
+}
+.cm-post-qr svg {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  background: var(--raster-white);
+}
+.cm-post-qr p {
+  margin: 0;
+  font: 15px/1.45 var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.cm-post-qr b {
+  color: var(--raster-white);
+}
+.cm-post-detail {
+  display: grid;
+  gap: 20px;
+}
+.cm-post-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.cm-post-body {
+  white-space: pre-wrap;
+}

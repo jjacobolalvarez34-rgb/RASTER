@@ -536,6 +536,9 @@ const community = new CommunityPanel(document.body, account.auth, {
   studio: () => studioState,
   packToken: () => packToken,
   openAccount: () => account.open(),
+  // Paredes y Preguntas (D-102): QR a la web para publicar desde el celular, si hay dominio.
+  siteUrl: String(import.meta.env.VITE_SITE_URL ?? ''),
+  qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
 });
 
 // Arte (D-065): el Estudio en la pantalla misma (subir, editar, proyectar), sin el celular.

@@ -1,5 +1,7 @@
-// Ventana "Comunidad" del inicio (D-063). Cinco partes:
+// Ventana "Comunidad" del inicio (D-063). Siete partes:
 //   Explorar     lo publicado, con vista previa como muro de LED; "Traer a mi RASTER" lo suma al Estudio.
+//   Paredes y Preguntas (D-102)  las entradas de la web, para leerlas en la pared; se publica desde
+//                el celular con el QR (o en la web).
 //   Publicar     elegir un arte del Estudio, ponerle nombre, firma y licencia; queda en revisión.
 //   Lo mío       lo publicado por esta cuenta y en qué estado está.
 //   Por revisar  solo para moderadores: aprobar o rechazar.
@@ -20,6 +22,8 @@ import {
   type CommunityItem,
   type CommunityLicense,
   type CommunityMedia,
+  type CommunityPost,
+  type PostKind,
 } from './community.ts';
 import { artThumb } from './thumb.ts';
 
@@ -30,9 +34,13 @@ export interface CommunityBridge {
   /** Ficha para abrir archivos en el servidor (llega al conectarse). */
   packToken(): string | null;
   openAccount(): void;
+  /** Dirección de la web de RASTER (VITE_SITE_URL); sin ella, Paredes y Preguntas no muestran QR. */
+  siteUrl?: string;
+  /** Dibuja un QR (SVG) para una dirección. */
+  qr?: (url: string) => string;
 }
 
-type Tab = 'explorar' | 'publicar' | 'mio' | 'revisar' | 'archivo';
+type Tab = 'explorar' | 'paredes' | 'preguntas' | 'publicar' | 'mio' | 'revisar' | 'archivo';
 type PadButton = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | string;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -65,6 +73,10 @@ export class CommunityPanel {
   private items: CommunityItem[] = [];
   private previews = new Map<string, string>();
   private detail: CommunityItem | null = null;
+  /** Paredes y Preguntas (D-102): la lista que se ve y la entrada abierta. */
+  private posts: CommunityPost[] = [];
+  private postDetail: CommunityPost | null = null;
+  private photoUrls = new Map<string, string>();
   private moderator = false;
   private busy = false;
   private pick: string | null = null;
@@ -90,7 +102,7 @@ export class CommunityPanel {
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape' || !this.isOpen || e.defaultPrevented) return;
       e.preventDefault();
-      if (this.detail) this.back();
+      if (this.detail || this.postDetail) this.back();
       else this.close();
     });
     this.el.addEventListener('click', (e) => {
@@ -132,7 +144,7 @@ export class CommunityPanel {
     if (!this.isOpen) return false;
     if (!pressed) return true;
     if (button === 'b') {
-      if (this.detail) this.back();
+      if (this.detail || this.postDetail) this.back();
       else this.close();
     } else if (button === 'a') (document.activeElement as HTMLElement | null)?.click();
     else if (button === 'up' || button === 'down' || button === 'left' || button === 'right') this.moveFocus(button);
@@ -167,6 +179,7 @@ export class CommunityPanel {
   private show(tab: Tab): void {
     this.tab = tab;
     this.detail = null;
+    this.postDetail = null;
     if (!this.el.querySelector('.cm-box')) {
       this.el.innerHTML = this.frameHtml();
       this.el.querySelector<HTMLElement>('[data-act="close"]')!.addEventListener('click', () => this.close());
@@ -184,6 +197,8 @@ export class CommunityPanel {
     // "Sin internet" es aparte: pasar por archivo a otro RASTER, sin publicar nada.
     const tabs: [Tab, string][] = [
       ['explorar', 'Explorar'],
+      ['paredes', 'Paredes'],
+      ['preguntas', 'Preguntas'],
       ['mio', 'Lo que publiqué'],
       ...(this.moderator ? ([['revisar', 'Por revisar']] as [Tab, string][]) : []),
       ['archivo', 'Sin internet'],
@@ -230,6 +245,7 @@ export class CommunityPanel {
       return;
     }
     if (tab === 'explorar') return this.renderExplore();
+    if (tab === 'paredes' || tab === 'preguntas') return this.renderPosts(tab === 'paredes' ? 'pared' : 'pregunta');
     if (tab === 'publicar') return this.renderPublish();
     if (tab === 'mio') return this.renderMine();
     if (tab === 'revisar') return this.renderReview();
@@ -340,8 +356,77 @@ export class CommunityPanel {
   }
 
   private back(): void {
+    const post = this.postDetail;
     this.detail = null;
+    this.postDetail = null;
+    // Volver de una entrada deja la lista como estaba, con el foco en la misma.
+    if (post) return this.renderPostList(post.kind, post.id);
     void this.renderBody();
+  }
+
+  // ─── Paredes y Preguntas (D-102): para leer en la pared; se publica desde el celular ───
+
+  private publishHint(kind: PostKind): string {
+    const site = (this.bridge.siteUrl ?? '').trim().replace(/\/+$/, '');
+    const what = kind === 'pared' ? 'una foto de tu pared' : 'una pregunta';
+    if (site && this.bridge.qr) {
+      const url = `${site}/comunidad/${kind === 'pared' ? 'paredes' : 'preguntas'}/#forum-compose`;
+      return `<aside class="cm-post-qr" data-testid="community-post-qr">${this.bridge.qr(url)}<p><b>Publica ${what} desde el celular.</b> Escanea y entra con tu cuenta.</p></aside>`;
+    }
+    return `<p class="cm-fine" data-testid="community-post-hint">Para publicar ${what}: en la web de RASTER, Comunidad &gt; + Publicar, con tu cuenta.</p>`;
+  }
+
+  private async renderPosts(kind: PostKind): Promise<void> {
+    const tab = this.tab;
+    this.body().innerHTML = `<div class="cm-posts-wrap">${this.publishHint(kind)}<p class="cm-loading">Cargando…</p></div>`;
+    try {
+      this.posts = await this.cloud.posts(kind);
+      this.photoUrls = await this.cloud.photos(this.posts.flatMap((p) => p.photos)).catch(() => new Map());
+    } catch (e) {
+      if (this.tab !== tab) return;
+      this.body().innerHTML = `<div class="cm-empty"><b>No se pudo cargar.</b><p>${esc(e instanceof AuthError ? e.message : 'Prueba otra vez en un rato.')}</p></div>`;
+      return;
+    }
+    if (this.tab !== tab || this.postDetail) return;
+    this.renderPostList(kind);
+  }
+
+  private renderPostList(kind: PostKind, focusId?: string): void {
+    const empty = kind === 'pared' ? 'Todavía no hay paredes.' : 'Todavía no hay preguntas.';
+    const list = this.posts.length
+      ? `<ul class="cm-posts" data-testid="community-posts">${this.posts
+          .map((p) => {
+            const photo = p.photos[0] ? this.photoUrls.get(p.photos[0]) : undefined;
+            const meta = [p.author, p.game, when(p.publishedAt), `${p.comments} ${p.comments === 1 ? 'comentario' : 'comentarios'}`].filter(Boolean).join(' · ');
+            return `<li><button type="button" class="cm-post${photo ? ' has-photo' : ''}" data-post="${esc(p.id)}" data-testid="community-post">
+              ${photo ? `<span class="cm-row-thumb"><img src="${esc(photo)}" alt="" loading="lazy" decoding="async"></span>` : ''}
+              <span class="cm-row-info"><b>${esc(p.title)}</b><small>${esc(meta)}</small>${p.body ? `<span class="cm-post-snippet">${esc(p.body.slice(0, 160))}${p.body.length > 160 ? '…' : ''}</span>` : ''}</span>
+            </button></li>`;
+          })
+          .join('')}</ul>`
+      : `<div class="cm-empty" data-testid="community-empty"><b>${empty}</b><p>Sé el primero.</p></div>`;
+    this.body().innerHTML = `<div class="cm-posts-wrap">${this.publishHint(kind)}${list}</div>`;
+    for (const b of this.body().querySelectorAll<HTMLElement>('[data-post]')) b.addEventListener('click', () => this.openPost(this.posts.find((p) => p.id === b.dataset.post)!));
+    if (focusId) this.body().querySelector<HTMLElement>(`[data-post="${CSS.escape(focusId)}"]`)?.focus();
+  }
+
+  private openPost(p: CommunityPost): void {
+    this.postDetail = p;
+    const photos = p.photos.map((path) => this.photoUrls.get(path)).filter((u): u is string => !!u);
+    this.body().innerHTML = `<article class="cm-post-detail" data-testid="community-post-detail">
+      ${photos.length ? `<div class="cm-post-photos">${photos.map((u) => `<span class="cm-detail-media"><img src="${esc(u)}" alt="" decoding="async"></span>`).join('')}</div>` : ''}
+      <div class="cm-detail-info">
+        <span class="cm-badge">${p.kind === 'pared' ? 'Pared' : 'Pregunta'}</span>
+        <h3>${esc(p.title)}</h3>
+        <p class="cm-by">por ${esc(p.author)}${p.game ? ` · ${esc(p.game)}` : ''}${p.publishedAt ? ` · ${when(p.publishedAt)}` : ''}</p>
+        ${p.body ? `<p class="cm-desc cm-post-body">${esc(p.body)}</p>` : ''}
+        <p class="cm-fine">${p.comments} ${p.comments === 1 ? 'comentario' : 'comentarios'}. Se leen y se escriben en la web de RASTER, con tu cuenta.</p>
+        <div class="cm-actions"><button type="button" class="cm-btn" data-act="back">Volver</button></div>
+      </div>
+    </article>`;
+    const back = this.body().querySelector<HTMLElement>('[data-act="back"]')!;
+    back.addEventListener('click', () => this.back());
+    back.focus();
   }
 
   // ─── Publicar ───

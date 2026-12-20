@@ -74,6 +74,46 @@ function toItem(r: Record<string, unknown>): CommunityItem | null {
   };
 }
 
+/** Una entrada de Paredes o Preguntas (D-090), para leerla en la pared (D-102). */
+export type PostKind = 'pared' | 'pregunta';
+export interface CommunityPost {
+  id: string;
+  kind: PostKind;
+  title: string;
+  author: string;
+  body: string;
+  /** Rutas de las fotos en el depósito (solo Paredes, hasta 4). */
+  photos: string[];
+  game: string;
+  comments: number;
+  publishedAt: string;
+}
+
+const POST_COLUMNS = 'id,kind,author,title,body,photos,game,comments,published_at';
+const POST_ID = /^[0-9a-f-]{36}$/i;
+const PHOTO_PATH = /^[0-9a-f-]{36}\/paredes\/[\w.-]{1,80}\.jpg$/i;
+
+/** Limpia las entradas que llegan de la base: lo raro se salta y los textos se cortan. */
+export function parsePosts(v: unknown): CommunityPost[] {
+  if (!Array.isArray(v)) return [];
+  const out: CommunityPost[] = [];
+  for (const r of v as Record<string, unknown>[]) {
+    if (!r || typeof r.id !== 'string' || !POST_ID.test(r.id) || (r.kind !== 'pared' && r.kind !== 'pregunta') || typeof r.title !== 'string') continue;
+    out.push({
+      id: r.id,
+      kind: r.kind,
+      title: one(r.title, 80),
+      author: one(String(r.author ?? ''), AUTHOR_MAX),
+      body: String(r.body ?? '').slice(0, 1000),
+      photos: Array.isArray(r.photos) ? r.photos.filter((p): p is string => typeof p === 'string' && PHOTO_PATH.test(p)).slice(0, 4) : [],
+      game: one(String(r.game ?? ''), 40),
+      comments: Math.max(0, Number(r.comments) || 0),
+      publishedAt: String(r.published_at ?? ''),
+    });
+  }
+  return out;
+}
+
 const rows = (v: unknown): CommunityItem[] => (Array.isArray(v) ? v.map((r) => toItem(r as Record<string, unknown>)).filter((x): x is CommunityItem => !!x) : []);
 
 const uuid = (): string =>
@@ -91,6 +131,16 @@ export class CommunityCloud {
     const q = (opts.q ?? '').replace(/[%*,()."'\\]/g, ' ').trim().slice(0, 40);
     if (q) path += `&or=(title.ilike.*${encodeURIComponent(q)}*,author.ilike.*${encodeURIComponent(q)}*)`;
     return rows(await this.auth.api(path));
+  }
+
+  /** Paredes o Preguntas publicadas, lo más nuevo primero (también sin cuenta). */
+  async posts(kind: PostKind): Promise<CommunityPost[]> {
+    return parsePosts(await this.auth.api(`/rest/v1/community_posts?select=${POST_COLUMNS}&status=eq.publicado&kind=eq.${kind}&order=published_at.desc&limit=30`));
+  }
+
+  /** Firma las fotos de las paredes (el depósito es privado: una hora). */
+  async photos(paths: string[]): Promise<Map<string, string>> {
+    return this.sign(paths);
   }
 
   /** Lo que publicó esta cuenta (en revisión, publicado o no aprobado). */
@@ -165,7 +215,10 @@ export class CommunityCloud {
 
   /** Direcciones de las vistas previas (firmadas por una hora: el depósito es privado). */
   async previews(items: CommunityItem[]): Promise<Map<string, string>> {
-    const paths = items.map((i) => i.previewPath).filter((p): p is string => !!p);
+    return this.sign(items.map((i) => i.previewPath).filter((p): p is string => !!p));
+  }
+
+  private async sign(paths: string[]): Promise<Map<string, string>> {
     const out = new Map<string, string>();
     if (!paths.length) return out;
     const signed = await this.auth.api(`/storage/v1/object/sign/${BUCKET}`, { method: 'POST', body: { expiresIn: 3600, paths } });
