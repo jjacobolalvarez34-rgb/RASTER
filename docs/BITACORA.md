@@ -5616,3 +5616,18 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - `cargo test -p sonora --lib mirror`: 3 en verde.
 - La compilación de prueba quedó aparte, en `D:/.cache/sonora-clippy-1100` (se puede borrar).
 **Pendiente:** ver en GitHub que el CI de Sonora quede en verde. Si falla en `cargo test --workspace` en Linux, es otra parte y se revisa aparte.
+
+## 2026-12-20 — Paso 83: CI de Sonora, las compilaciones que nunca habían corrido
+
+**Qué pasó:** con el arreglo de clippy (paso 82), "Lint y tests" de Sonora quedó **en verde** en GitHub. Por primera vez corrieron los trabajos que dependen de ese, y fallaron:
+- **Build (Windows y Ubuntu):** falla `pnpm tauri build` (salida 1). `tauri.conf.json` tiene `createUpdaterArtifacts` con clave pública, pero `ci.yml` no tiene la clave privada (`TAURI_SIGNING_PRIVATE_KEY`), que solo está en `release.yml`. Tauri no compila así.
+- **Build (macOS):** falla `cargo test --workspace`. El mismo comando pasa en Linux y en Windows. No se pudo ver qué prueba falla: el registro de GitHub pide permisos de administrador del repositorio.
+- **Presupuestos de rendimiento (Linux):** falla `pnpm perf`. Mide tiempos en la máquina de GitHub; es aparte.
+**Qué se hizo:** `ci.yml` compila con `--config src-tauri/tauri.ci.conf.json`, que apaga solo en el CI los archivos firmados del actualizador. `release.yml` no cambia y sigue firmando. Commit `56fc5ce` en Sonora, subido.
+**Qué se probó:**
+- Se intentó reproducir la falta de clave aquí, pero la compilación release (con LTO) pasó de los 50 min del límite y se cortó antes de llegar a la firma. Se dejó que el CI lo compruebe: si la causa fuera otra, queda en rojo como estaba.
+- Sí se comprobó que el CLI de Tauri lee la ruta de `--config` desde la carpeta donde se corre (la raíz, como en el CI).
+**Pendiente del usuario (o del agente de Sonora):**
+- En GitHub > Sonora > Actions > la última ejecución > "Build (macos-latest)" > "Run cargo test --workspace": ver qué prueba falla en macOS.
+- En "Presupuestos de rendimiento (Linux)" > "pnpm perf": ver qué presupuesto se pasa.
+- Ojo, aparte: la caché de compilación release de Sonora en este PC apunta al manifiesto de `D:\Repositorios\sonora-release-031`. Si esa carpeta se borra, hacer `cargo clean -p sonora --release` antes de compilar.
