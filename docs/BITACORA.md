@@ -5601,3 +5601,18 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - "Lo nuevo" suma Paredes y Preguntas en la pared, con su QR y la moderación (D-102 y D-103), marcado "(próxima)";
 - en la ficha de Comunidad, "Viene" ahora dice solo lo que falta.
 **Qué se probó:** es solo un documento; no aplica.
+
+## 2026-12-20 — Paso 82: el CI de Sonora en rojo era por clippy de Rust 1.100
+
+**Qué se pidió y por qué tocaba:** el dueño avisó que el CI de Sonora falló con el commit del puente. El arreglo de formato (`138c64b`) pasó `pnpm lint`, pero el CI siguió en rojo en `cargo clippy -- -D warnings`.
+**Qué se encontró:**
+- Antes, el CI se cortaba en `pnpm lint` y nunca llegaba a clippy.
+- El CI usa el Rust estable de hoy, 1.100.1; este PC tiene 1.98.1, y aquí clippy salía limpio.
+- Con 1.100.1, instalada aparte en la carpeta de herramientas del D sin cambiar la que usa Sonora por defecto, salió un solo error: `AtomicUsize::fetch_update` está obsoleto (ahora se llama `try_update`). Lo usa `src-tauri/src/mirror.rs`, código de Sonora que no es del puente.
+**Qué se hizo:** `spend()` se escribió con `compare_exchange_weak`, que hace lo mismo y existe en todas las versiones. No se usó `try_update` porque no está claro que exista en Rust 1.95, la versión más vieja que Sonora dice soportar. Commit `3a4930f` en Sonora, subido.
+**Qué se probó y cómo salió:**
+- `cargo +1.100.1 clippy --workspace --all-targets -- -D warnings`: limpio. La primera pasada, desde cero, tardó unos 40 min; la segunda, 5 min.
+- `cargo fmt` sin cambios aparte de esa función.
+- `cargo test -p sonora --lib mirror`: 3 en verde.
+- La compilación de prueba quedó aparte, en `D:/.cache/sonora-clippy-1100` (se puede borrar).
+**Pendiente:** ver en GitHub que el CI de Sonora quede en verde. Si falla en `cargo test --workspace` en Linux, es otra parte y se revisa aparte.
