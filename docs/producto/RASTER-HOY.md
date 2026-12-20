@@ -12,6 +12,7 @@ Qué hace RASTER **hoy**, cosa por cosa, para grabar contenido y hablar de él s
 
 Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser un video corto. Lo marcado **(próxima)** está en el código del 15 de diciembre y sale en la versión que siga a la 0.5.2: no decirlo como disponible hasta entonces.
 
+1. **(próxima) Paredes y Preguntas en la pared:** la Comunidad de la app muestra las paredes que otros bares publicaron (con sus fotos) y las preguntas de la gente, para leer con el mando en la pared. Para publicar, un QR lleva al celular. Quien modera aprueba paredes y preguntas desde la misma pantalla. Para un video: "mira cómo lo montaron en otro bar".
 1. **(próxima) Música para el lugar, con Sonora:** RASTER trae su reproductor. Con F2 o con LB + RB en el mando sale un panel encima de todo, como el de Steam: qué suena, pausa, siguiente y volumen, sin salir del juego. Quien atiende el bar lo maneja desde su celular, en el panel del operador. La música sigue sonando aunque se cierre la ventana. Para un video: "la música del bar, en la misma pared".
 1. **(próxima) Insignias:** se ganan jugando y se lucen en la tarjeta. "Último en pie" (ganar una ronda de SLATER.IO con 4 o más), "Oleada 10" (terminar STICKBRAWL en cooperativo) y "Juntos contra la máquina" (ganarle a la máquina en TANKS TANKS). El celular avisa cuando cae una. Las da RASTER, no se pueden inventar.
 1. **(próxima) STICKBRAWL más difícil arriba:** desde la oleada 7, la fundición, los enemigos aguantan 2 golpes y llevan su vida sobre la cabeza.
@@ -168,7 +169,8 @@ Lo último que entró, de lo más nuevo a lo más viejo. Cada línea puede ser u
 - Se revisa antes de salir (hay moderación).
 - La página web tiene su sección Comunidad con lo publicado.
 - En la web: la comunidad de PULSO (niveles al estilo osu!), preguntas, paredes con fotos, comentarios, reacciones y reportes. Las paredes con foto pasan por revisión.
-- **Viene:** publicar desde la app y un panel de moderación.
+- **(próxima)** En la app: pestañas Paredes y Preguntas para leer en la pared, con un QR para publicar desde el celular, y moderación de paredes y preguntas en "Por revisar".
+- **Viene:** publicar paredes y preguntas desde la app misma (hoy se publican en la web).
 
 ## Cuenta
 

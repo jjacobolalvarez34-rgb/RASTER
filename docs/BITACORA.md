@@ -5594,3 +5594,10 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - 2 casos nuevos en `server/profile/badges.test.ts`: 4 pestañas con la misma llave no la ganan; 4 llaves distintas sí. Las 8 pruebas en verde. `pnpm lint` en verde.
 - La e2e de insignias no pasa por SLATER.IO; no hacía falta repetirla.
 **Pendiente del usuario:** nada nuevo.
+
+## 2026-12-20 — Paso 81: RASTER-HOY con Paredes y Preguntas en la app
+
+**Qué se hizo:** en `docs/producto/RASTER-HOY.md`:
+- "Lo nuevo" suma Paredes y Preguntas en la pared, con su QR y la moderación (D-102 y D-103), marcado "(próxima)";
+- en la ficha de Comunidad, "Viene" ahora dice solo lo que falta.
+**Qué se probó:** es solo un documento; no aplica.
