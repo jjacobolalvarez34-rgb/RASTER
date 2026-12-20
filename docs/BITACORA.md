@@ -5373,3 +5373,18 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Compilar Sonora en release (`pnpm tauri build` en el repo de Sonora, tarda) para que `pnpm build` lo meta en el instalador. Hoy el `sonora.exe` de `target/release` es el viejo, sin el puente.
 - Probar en su PC: F2 o LB + RB, poner algo con "Abrir Sonora para buscar", cerrar la ventana de Sonora y ver que la música sigue, y cerrar RASTER y ver que Sonora se cierra.
 - Decidir antes de cobrar el tema legal de la música de YouTube en bares.
+
+## 2026-12-19 — Paso 68: copia del reproductor de Rubén (Onda)
+
+**Etapa:** pedido del dueño. Rubén le dio permiso de modificar su reproductor, y el dueño pidió una copia.
+**Qué se hizo:**
+- Se clonó `https://github.com/Rubsix/onda-music` en `D:\Repositorios\onda-music` (813 archivos, último commit `4caa8de`). No se tocó nada ni se subió nada a GitHub.
+- Se miró qué es:
+  - una web en Next.js y una app Android con Capacitor (Media3, descargas, ecualizador, Jam);
+  - toma la biblioteca de Spotify y el audio de YouTube o Piped;
+  - el APK usa por defecto un servidor suyo en Vercel (`spotv3.vercel.app`).
+  - No tiene versión de escritorio para Windows.
+- PENDIENTES: la línea del reproductor de Rubén queda "en curso".
+**Pendiente del usuario:**
+- Decir qué se hace con Onda. Opciones: que sea la música del control o del Android de RASTER; que vaya a la Tienda como APK; o dejar Sonora en Windows y Onda en el celular.
+- Si quiere una copia en su GitHub (fork), hacerlo desde la página de Rubén con el botón "Fork", o pedírmelo.
