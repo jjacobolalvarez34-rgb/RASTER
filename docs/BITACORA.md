@@ -5636,3 +5636,12 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - "Lint y tests": en verde.
 - "Build (ubuntu-24.04)" y "Build (windows-latest)": **en verde**. Se confirmó que fallaban por la clave del actualizador.
 - Siguen en rojo, y se ven solo con permisos de administrador del repositorio: "Build (macos-latest)" en `cargo test --workspace` y "Presupuestos de rendimiento (Linux)" en `pnpm perf`.
+
+## 2026-12-20 — Paso 84: versión 0.5.2 de verdad, sin "de prueba"
+
+**Qué pidió el dueño:** no más compilaciones "de prueba": las cosas deben funcionar y se compilan con su versión real. Va a instalar el `RASTER-0.5.2-prueba-instalador.exe` de las 00:33 y pidió no compilar nada más ahora.
+**Qué se hizo:**
+- `apps/desktop/package.json` pasa a `0.5.2`, para que la próxima compilación salga `RASTER-0.5.2-instalador.exe` sin cambiarle el número a mano.
+- Se empezó a compilar y se detuvo a pedido del dueño, todavía en `pnpm build`, antes de armar el instalador. Los instaladores de las 00:33 quedaron donde estaban, en `dist/desktop/`.
+**Ojo:** ese instalador no trae lo que entró después de las 00:33: Paredes y Preguntas en la app (D-102), la moderación (D-103) y el arreglo de "Último en pie". Entra en la próxima compilación.
+**Pendiente del usuario:** instalar `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` y probar la música (F2 o LB+RB, y "Conectar con Sonora" en el panel del operador), las insignias y los enemigos de la oleada 7.
