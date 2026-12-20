@@ -5581,5 +5581,16 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
   - los enlaces de "Lo que publiqué" solo llevan ids que pasan la revisión de forma de UUID;
   - solo se firman fotos con forma `<uuid>/paredes/<archivo>`;
   - la moderación depende de las políticas de la base, no de la app.
-**Resultado:** nada crítico, alto ni medio. Un punto **bajo**: SLATER.IO da "Último en pie" con 4 personas, pero alguien con 4 pestañas del control en el mismo celular cuenta como 4. Solo afecta una insignia de adorno en ese computador; no se arregló. Si algún día las insignias van a la cuenta (paso 5 del Perfil), contar llaves distintas en vez de jugadores.
+**Resultado:** nada crítico, alto ni medio. Un punto **bajo**: SLATER.IO da "Último en pie" con 4 personas, pero alguien con 4 pestañas del control en el mismo celular cuenta como 4. Solo afecta una insignia de adorno en ese computador; arreglado en el paso 80.
+**Pendiente del usuario:** nada nuevo.
+
+## 2026-12-20 — Paso 80: "Último en pie" cuenta personas por llave
+
+**Qué se pidió y por qué tocaba:** el punto bajo del paso 79. Se arregló porque eran pocas líneas.
+**Qué se hizo:**
+- `estelaAwards` recibe quién es cada jugador (la huella de su llave). Las pestañas del mismo celular comparten llave y cuentan como una sola persona; un jugador sin llave cuenta como él mismo.
+- `server/index.ts` le pasa `badgeHash` de cada jugador.
+**Qué se probó y cómo salió:**
+- 2 casos nuevos en `server/profile/badges.test.ts`: 4 pestañas con la misma llave no la ganan; 4 llaves distintas sí. Las 8 pruebas en verde. `pnpm lint` en verde.
+- La e2e de insignias no pasa por SLATER.IO; no hacía falta repetirla.
 **Pendiente del usuario:** nada nuevo.

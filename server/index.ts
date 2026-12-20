@@ -1320,7 +1320,7 @@ function recordMatch(room: Room): void {
   io.to(SCREENS).emit('night:table', night.table(5));
   sendMatchResult(room, 'estela', results);
   const lines = standings(session.state).map((s) => ({ humans: crewOf(session, s.id).filter((id) => room.players.has(id)), wins: s.wins }));
-  giveBadges(room, estelaAwards(lines));
+  giveBadges(room, estelaAwards(lines, (id) => room.players.get(id)?.badgeHash));
 }
 
 /** La partida terminada, a la pantalla de la sala (una sola: así no se sube dos veces a la nube). */

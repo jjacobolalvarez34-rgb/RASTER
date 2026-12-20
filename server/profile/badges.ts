@@ -89,10 +89,19 @@ export interface Award {
 /**
  * SLATER.IO: "Último en pie" a quien ganó al menos una ronda en una partida de 4 jugadores o más.
  * `lines`: cada estela con las personas que la manejan (en pareja, dos; los bots, ninguna).
+ * `who`: quién es cada jugador (la huella de su llave). Varias pestañas del mismo celular comparten
+ * llave y cuentan como una sola persona; sin llave, cuenta el jugador.
  */
-export function estelaAwards(lines: { humans: string[]; wins: number }[]): Award[] {
+export function estelaAwards(lines: { humans: string[]; wins: number }[], who: (playerId: string) => string | null | undefined = () => null): Award[] {
   const people = lines.filter((l) => l.humans.length > 0);
-  if (people.length < 4) return [];
+  const seen = new Set<string>();
+  let distinct = 0;
+  for (const l of people) {
+    const ids = l.humans.map((id) => who(id) ?? `jugador:${id}`);
+    if (ids.some((x) => !seen.has(x))) distinct++;
+    for (const x of ids) seen.add(x);
+  }
+  if (distinct < 4) return [];
   return people.filter((l) => l.wins > 0).flatMap((l) => l.humans.map((playerId) => ({ playerId, badge: 'ultimo-en-pie' })));
 }
 

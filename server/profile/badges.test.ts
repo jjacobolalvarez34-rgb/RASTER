@@ -78,6 +78,10 @@ describe('Insignias (D-099): cuándo se ganan', () => {
     const four = [...three, { humans: ['d', 'e'], wins: 1 }];
     expect(estelaAwards(four).map((x) => x.playerId)).toEqual(['a', 'b', 'd', 'e']);
     expect(estelaAwards(four).every((x) => x.badge === 'ultimo-en-pie')).toBe(true);
+    // Cuatro pestañas del mismo celular (misma llave) son una sola persona: no alcanza.
+    expect(estelaAwards(four, () => 'misma-llave')).toEqual([]);
+    // Cuatro llaves distintas sí.
+    expect(estelaAwards(four, (id) => `llave-${id}`)).toHaveLength(4);
   });
 
   it('STICKBRAWL: "Oleada 10" solo en cooperativo y ganando', () => {
