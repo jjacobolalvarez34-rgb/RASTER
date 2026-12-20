@@ -1549,7 +1549,7 @@ test('modo liviano con ?liviano: sin adornos y el campo a menor resolución', as
   expect(await res(page)).toBeLessThan(await res(full));
 });
 
-test('comunidad (D-102): Paredes y Preguntas se leen en la pared, con mando, y se publica desde la web', async ({ browser }) => {
+test('comunidad (D-102, D-103): Paredes y Preguntas se leen en la pared y el moderador las aprueba ahí', async ({ browser }) => {
   test.setTimeout(90_000);
   const ctx = await newCtx(browser, { viewport: { width: 1600, height: 900 } });
   await ctx.addInitScript(() => {
@@ -1559,9 +1559,19 @@ test('comunidad (D-102): Paredes y Preguntas se leen en la pared, con mando, y s
   const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const wall = { id: '0f0e0d0c-0b0a-4908-8706-050403020100', kind: 'pared', author: 'Bar La Esquina', title: 'Así quedó STICKBRAWL en la barra', body: 'Proyector de 3000 lúmenes sobre ladrillo.', photos: [`${UID}/paredes/a.jpg`], game: 'STICKBRAWL', comments: 2, published_at: '2026-12-18T22:00:00Z' };
   const question = { id: '0f0e0d0c-0b0a-4908-8706-050403020101', kind: 'pregunta', author: 'Juli', title: '¿Cómo calzo el proyector con una columna?', body: 'Tengo una columna en medio.', photos: [], game: '', comments: 0, published_at: '2026-12-19T10:00:00Z' };
-  await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: [] }));
+  const pending = { ...wall, id: '0f0e0d0c-0b0a-4908-8706-050403020102', title: 'Mi barra con TANKS TANKS', comments: 0, published_at: null };
+  let reviewed: { url: string; body: Record<string, unknown> } | null = null;
+  await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: r.request().url().includes('moderador') ? [{ moderador: true }] : [] }));
   await ctx.route('**/rest/v1/community_items**', (r) => r.fulfill({ json: [] }));
-  await ctx.route('**/rest/v1/community_posts**', (r) => r.fulfill({ json: r.request().url().includes('kind=eq.pared') ? [wall] : [question] }));
+  await ctx.route('**/rest/v1/community_posts**', (r) => {
+    const req = r.request(), url = req.url();
+    if (req.method() === 'PATCH') {
+      reviewed = { url, body: req.postDataJSON() };
+      return r.fulfill({ status: 204, body: '' });
+    }
+    if (url.includes('status=eq.revision')) return r.fulfill({ json: reviewed ? [] : [pending] });
+    return r.fulfill({ json: url.includes('kind=eq.pared') ? [wall] : [question] });
+  });
   await ctx.route('**/storage/v1/object/**', (r) => {
     const req = r.request(), url = req.url();
     if (url.includes('?token=')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG1 });
@@ -1596,6 +1606,16 @@ test('comunidad (D-102): Paredes y Preguntas se leen en la pared, con mando, y s
     await page.getByTestId('community-tab-preguntas').click();
     await expect(page.getByTestId('community-post')).toContainText('columna');
     await expect(page.getByTestId('community-post-hint')).toContainText('una pregunta');
+    // Moderación (D-103): la pared por revisar se lee entera y se aprueba desde la pared.
+    await page.getByTestId('community-tab-revisar').click();
+    const row = page.getByTestId('community-pending-post');
+    await expect(row).toContainText('Mi barra con TANKS TANKS');
+    await expect(row).toContainText('Pared, 1 foto');
+    await expect(row.locator('img')).toBeVisible();
+    await row.getByRole('button', { name: 'Aprobar', exact: true }).click();
+    await expect.poll(() => reviewed?.body.status).toBe('publicado');
+    expect(reviewed!.url).toContain(`id=eq.${pending.id}`);
+    await expect(page.getByText('Nada por revisar.')).toBeVisible();
   } finally {
     await ctx.close();
   }
@@ -1617,6 +1637,7 @@ test('comunidad (D-063): explorar, traer, publicar, revisar y archivos .raster',
   let reviewed: Record<string, unknown> | null = null;
   await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: r.request().url().includes('moderador') ? [{ moderador: true }] : [{ plan: 'pro', account_type: 'lugar' }] }));
   await ctx.route('**/rest/v1/rpc/comunidad_bajada', (r) => r.fulfill({ status: 204, body: '' }));
+  await ctx.route('**/rest/v1/community_posts**', (r) => r.fulfill({ json: [] }));
   await ctx.route('**/rest/v1/community_items**', (r) => {
     const req = r.request(), url = req.url();
     if (req.method() === 'POST') {

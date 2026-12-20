@@ -5547,3 +5547,17 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Pendiente del usuario:**
 - Cuando haya dominio, ponerlo en `VITE_SITE_URL` para que salga el QR.
 - Con la app instalada y la sesión abierta: Comunidad > Paredes, y ver que salgan las paredes publicadas en la web.
+
+## 2026-12-20 — Paso 78: moderar paredes y preguntas desde la app (D-103)
+
+**Qué se pidió y por qué tocaba:** modo nocturno. PENDIENTES (Comunidad: posts): "falta un panel para moderar", porque hoy se aprueba en el editor de tablas de Supabase.
+**Qué se hizo:**
+- `community.ts`: `pendingPosts()` y `reviewPost()`.
+- "Por revisar" muestra Artes y, aparte, Paredes y preguntas, con texto completo, primera foto, Aprobar, No aprobar y motivo. Estilos `.cm-review*`.
+- La e2e de D-063 ahora finge también `community_posts`, para que la consulta nueva no salga a internet.
+- D-103. Sin migración: la base ya lo permitía para moderadores.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 697 en verde. `pnpm lint` en verde.
+- e2e "comunidad (D-102, D-103)", ahora con moderador: la pared por revisar se ve con su foto, Aprobar manda `status: publicado` al id correcto y queda "Nada por revisar". **En verde.**
+- e2e "comunidad (D-063)" **en verde** con el cambio.
+**Pendiente del usuario:** con su cuenta de moderador, publicar una pared de prueba desde la web y aprobarla en la app (Comunidad > Por revisar). Después, verla en Paredes.

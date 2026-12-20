@@ -138,6 +138,20 @@ export class CommunityCloud {
     return parsePosts(await this.auth.api(`/rest/v1/community_posts?select=${POST_COLUMNS}&status=eq.publicado&kind=eq.${kind}&order=published_at.desc&limit=30`));
   }
 
+  /** Paredes y preguntas que esperan revisión (solo las ven los moderadores, D-103). */
+  async pendingPosts(): Promise<CommunityPost[]> {
+    return parsePosts(await this.auth.rest(`/rest/v1/community_posts?select=${POST_COLUMNS}&status=eq.revision&kind=in.(pared,pregunta)&order=created_at.asc&limit=50`));
+  }
+
+  /** Moderación de una pared o pregunta: aprobar o no (con un motivo corto que ve quien la subió). */
+  async reviewPost(post: CommunityPost, status: 'publicado' | 'rechazado', note = ''): Promise<void> {
+    await this.auth.rest(`/rest/v1/community_posts?id=eq.${encodeURIComponent(post.id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: { status, review_note: one(note, 200) },
+    });
+  }
+
   /** Firma las fotos de las paredes (el depósito es privado: una hora). */
   async photos(paths: string[]): Promise<Map<string, string>> {
     return this.sign(paths);

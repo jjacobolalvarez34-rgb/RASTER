@@ -5476,3 +5476,16 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
 .cm-post-body {
   white-space: pre-wrap;
 }
+
+/* Por revisar: artes y, aparte, paredes y preguntas (D-103). */
+.cm-review {
+  display: grid;
+  gap: 12px;
+}
+.cm-review-head {
+  margin: 8px 0 0;
+  font: 700 13px/1.2 var(--raster-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--raster-blue);
+}

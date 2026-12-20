@@ -4,7 +4,7 @@
 //                el celular con el QR (o en la web).
 //   Publicar     elegir un arte del Estudio, ponerle nombre, firma y licencia; queda en revisión.
 //   Lo mío       lo publicado por esta cuenta y en qué estado está.
-//   Por revisar  solo para moderadores: aprobar o rechazar.
+//   Por revisar  solo para moderadores: aprobar o rechazar artes, paredes y preguntas (D-103).
 //   Archivo      abrir un .raster o guardar un arte o el lugar en un .raster (sin internet).
 // Se maneja con mouse y teclado, o con el mando (la cruz mueve, A elige, B vuelve). Esc cierra.
 
@@ -596,33 +596,60 @@ export class CommunityPanel {
   private async renderReview(): Promise<void> {
     this.body().innerHTML = '<p class="cm-loading">Cargando…</p>';
     let list: CommunityItem[];
+    let posts: CommunityPost[];
+    let photos = new Map<string, string>();
     try {
-      list = await this.cloud.pending();
+      [list, posts] = await Promise.all([this.cloud.pending(), this.cloud.pendingPosts()]);
       this.previews = await this.cloud.previews(list).catch(() => new Map());
+      photos = await this.cloud.photos(posts.flatMap((p) => p.photos.slice(0, 1))).catch(() => new Map());
     } catch (e) {
       this.body().innerHTML = `<div class="cm-empty"><b>No se pudo cargar.</b><p>${esc(e instanceof AuthError ? e.message : 'Prueba otra vez.')}</p></div>`;
       return;
     }
     if (this.tab !== 'revisar') return;
-    if (!list.length) {
+    if (!list.length && !posts.length) {
       this.body().innerHTML = `<div class="cm-empty"><b>Nada por revisar.</b><p>Cuando alguien publique, aparece aquí.</p></div>`;
       return;
     }
-    this.body().innerHTML = `<ul class="cm-rows" data-testid="community-pending">${list
-      .map(
-        (it) => `<li class="cm-row cm-row-review" data-id="${esc(it.id)}">
+    const reason = '<input class="cm-reason" maxlength="200" placeholder="Motivo si no se aprueba (lo ve quien lo subió)" aria-label="Motivo">';
+    const acts = '<div class="cm-row-acts"><button type="button" class="cm-btn cm-btn-main" data-ok>Aprobar</button><button type="button" class="cm-btn" data-no>No aprobar</button></div>';
+    const items = list.length
+      ? `<h3 class="cm-review-head">Artes</h3><ul class="cm-rows" data-testid="community-pending">${list
+          .map(
+            (it) => `<li class="cm-row cm-row-review" data-id="${esc(it.id)}">
         ${this.thumbHtml(it, 'cm-row-thumb')}
         <div class="cm-row-info">
           <b>${esc(it.title)}</b>
           <small>${esc(it.author)} · ${esc(MEDIA_NAME[it.media])} · ${size(it.bytes)} · ${esc(LICENSE_NAME[it.license])}</small>
           ${it.description ? `<small>${esc(it.description)}</small>` : ''}
-          <input class="cm-reason" maxlength="200" placeholder="Motivo si no se aprueba (lo ve quien lo subió)" aria-label="Motivo">
+          ${reason}
         </div>
-        <div class="cm-row-acts"><button type="button" class="cm-btn cm-btn-main" data-ok>Aprobar</button><button type="button" class="cm-btn" data-no>No aprobar</button></div>
+        ${acts}
       </li>`,
-      )
-      .join('')}</ul>`;
-    for (const li of this.body().querySelectorAll<HTMLElement>('.cm-row-review')) {
+          )
+          .join('')}</ul>`
+      : '';
+    // Paredes y preguntas (D-103): se lee todo el texto antes de aprobar; la foto, en miniatura.
+    const postRows = posts.length
+      ? `<h3 class="cm-review-head">Paredes y preguntas</h3><ul class="cm-rows" data-testid="community-pending-posts">${posts
+          .map((p) => {
+            const photo = p.photos[0] ? photos.get(p.photos[0]) : undefined;
+            const meta = [p.kind === 'pared' ? `Pared, ${p.photos.length} ${p.photos.length === 1 ? 'foto' : 'fotos'}` : 'Pregunta', p.author, p.game].filter(Boolean).join(' · ');
+            return `<li class="cm-row cm-row-review" data-post="${esc(p.id)}" data-testid="community-pending-post">
+        ${photo ? `<span class="cm-row-thumb"><img src="${esc(photo)}" alt="" decoding="async"></span>` : `<span class="cm-row-thumb"><span class="cm-thumb-none">${p.kind === 'pared' ? 'Sin foto' : '?'}</span></span>`}
+        <div class="cm-row-info">
+          <b>${esc(p.title)}</b>
+          <small>${esc(meta)}</small>
+          ${p.body ? `<span class="cm-post-snippet cm-post-body">${esc(p.body)}</span>` : ''}
+          ${reason}
+        </div>
+        ${acts}
+      </li>`;
+          })
+          .join('')}</ul>`
+      : '';
+    this.body().innerHTML = `<div class="cm-review">${items}${postRows}</div>`;
+    for (const li of this.body().querySelectorAll<HTMLElement>('.cm-row-review[data-id]')) {
       const it = list.find((x) => x.id === li.dataset.id)!;
       li.querySelector<HTMLElement>('[data-ok]')!.addEventListener('click', () =>
         this.work('Aprobando…', async () => {
@@ -636,6 +663,23 @@ export class CommunityPanel {
           await this.cloud.review(it, 'rechazado', li.querySelector<HTMLInputElement>('.cm-reason')!.value);
           void this.renderReview();
           return `"${it.title}" no se aprobó.`;
+        }),
+      );
+    }
+    for (const li of this.body().querySelectorAll<HTMLElement>('.cm-row-review[data-post]')) {
+      const p = posts.find((x) => x.id === li.dataset.post)!;
+      li.querySelector<HTMLElement>('[data-ok]')!.addEventListener('click', () =>
+        this.work('Aprobando…', async () => {
+          await this.cloud.reviewPost(p, 'publicado');
+          void this.renderReview();
+          return `"${p.title}" ya está en ${p.kind === 'pared' ? 'Paredes' : 'Preguntas'}.`;
+        }),
+      );
+      li.querySelector<HTMLElement>('[data-no]')!.addEventListener('click', () =>
+        this.work('Guardando…', async () => {
+          await this.cloud.reviewPost(p, 'rechazado', li.querySelector<HTMLInputElement>('.cm-reason')!.value);
+          void this.renderReview();
+          return `"${p.title}" no se aprobó.`;
         }),
       );
     }

@@ -1035,3 +1035,13 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 **Publicar y comentar siguen en la web.** Arriba de la lista sale un QR a `<sitio>/comunidad/{paredes|preguntas}/#forum-compose` cuando `VITE_SITE_URL` está puesto. Sin dominio, sale una línea que dice dónde se publica.
 **Por qué:** en el bar la gente mira la pared, no el celular. Ver qué hicieron otros bares y qué se pregunta da ideas y anima a publicar. Escribir con el mando en la pared sería lento e incómodo; para eso está el celular.
 **Seguridad:** solo lectura, con la sesión que ya existía. La base solo entrega lo publicado (RLS). Los textos se escapan antes de pintarse. No hay migración.
+
+## D-103 — Moderar paredes y preguntas desde la app
+
+**Fecha:** 2026-12-20
+**Qué:** "Por revisar" (solo moderadores) suma una sección **Paredes y preguntas** debajo de Artes.
+- Cada entrada muestra el texto completo, el autor, el juego, cuántas fotos trae y la primera foto en miniatura.
+- Aprobar la publica (la base pone la fecha). "No aprobar" la deja como `rechazado` con el motivo, que quien la subió ve en "Lo que publiqué".
+**Sin migración:** la base ya dejaba a los moderadores leer lo que está en revisión ("Posts: ver lo propio"), cambiarlo ("Posts: revisar") y ver sus fotos ("Comunidad: leer archivos").
+**Por qué:** hasta ahora las paredes y preguntas se aprobaban a mano en el editor de tablas de Supabase. Lo pedía PENDIENTES (Comunidad: posts).
+**Fuera por ahora:** ver todas las fotos de una pared antes de aprobarla (solo la primera) y moderar comentarios, que se publican solos y se ocultan con reportes.
