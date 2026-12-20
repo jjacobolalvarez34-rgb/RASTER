@@ -3523,6 +3523,30 @@ test('Música (D-096): F2 abre el panel encima de todo; sin Sonora lo dice y F2 
   await ctx.close();
 });
 
+test('Música en el panel del operador (D-100): sin Sonora en el computador lo dice; con Sonora, maneja lo que suena', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const op = await openOperator(browser, operatorKey());
+  const block = op.getByTestId('op-music');
+  await expect(block).toBeVisible({ timeout: 15_000 });
+  await expect(op.getByTestId('op-music-status')).toContainText('viene con RASTER');
+  await op.getByTestId('op-music-open').click();
+  // El servidor de pruebas no trae sonora.exe.
+  await expect(op.getByTestId('op-music-status')).toContainText('no tiene Sonora', { timeout: 15_000 });
+  await expect(op.getByTestId('op-music-open')).toBeHidden();
+  // Cuando el servidor cuenta que suena algo (se finge la llegada), salen el título y los botones.
+  await op.evaluate(() => {
+    type Handler = (s: unknown) => void;
+    const sock = (window as unknown as { __rasterSocket?: () => { listeners: (e: string) => Handler[] } }).__rasterSocket;
+    if (!sock) throw new Error('sin socket');
+    for (const h of sock().listeners('music:state')) h({ available: true, title: 'Canción de prueba', artists: 'Ana', cover: null, playing: true, positionMs: 0, durationMs: 1000, volume: 0.6, muted: false, hasNext: true, hasPrevious: false });
+  });
+  await expect(op.getByTestId('op-music-now')).toHaveText('Canción de prueba · Ana');
+  await expect(op.getByTestId('op-music-play')).toHaveText('Pausa');
+  await expect(op.getByTestId('op-music-show')).toBeVisible();
+  await expect(op.locator('#music-volume')).toHaveValue('60');
+  await op.context().close();
+});
+
 test('Tienda (D-097): Sonora sale como app que viene con RASTER y "Abrir" lleva a la música', async ({ browser }) => {
   const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
   const page = await ctx.newPage();

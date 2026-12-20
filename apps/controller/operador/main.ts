@@ -29,6 +29,7 @@ import { setupStudio } from './studio.ts';
 import { setupScan } from './scan.ts';
 import { setupVenue } from './venue.ts';
 import { setupMapear } from './mapear.ts';
+import { setupMusic } from './music.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const KEY_STORE = 'raster.operatorKey';
@@ -68,10 +69,13 @@ if (params.has('key')) {
 
 const SERVER = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin;
 const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER, { transports: ['websocket'] });
+// Para las pruebas: el socket, como en la pantalla y el control.
+(window as unknown as { __rasterSocket: () => typeof socket }).__rasterSocket = () => socket;
 /** RASTER Estudio (Etapa 8): subir una imagen y proyectarla. */
 const studioPanel = setupStudio({ socket, server: SERVER, key: () => key });
 const scanPanel = setupScan(socket);
 const venuePanel = setupVenue(socket, (t, x, ok, a) => confirmSheet(t, x, ok, a));
+setupMusic(socket, $);
 /** Mapear (D-053): capas, recortes y la pared desde el celular. */
 const mapPanel = setupMapear(socket, (title, text, ok, action) => confirmSheet(title, text, ok, action));
 

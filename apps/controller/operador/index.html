@@ -156,6 +156,20 @@
       <p class="help">Horario de la noche: a esa hora se prenden o apagan solas. Vacío = a mano.</p>
     </section>
 
+    <section class="block music-block" id="music-block" data-testid="op-music">
+      <h2 class="eyebrow">Música</h2>
+      <p class="help" id="music-status" data-testid="op-music-status" role="status"></p>
+      <p class="music-now" id="music-now" data-testid="op-music-now"></p>
+      <div class="music-row" id="music-controls" role="group" aria-label="Reproducción" hidden>
+        <button type="button" class="btn btn-ghost" id="music-prev">Anterior</button>
+        <button type="button" class="btn" id="music-play" data-testid="op-music-play">Pausa</button>
+        <button type="button" class="btn btn-ghost" id="music-next">Siguiente</button>
+        <label class="visual-row music-volume">Volumen <input type="range" id="music-volume" min="0" max="100" step="5" /></label>
+      </div>
+      <button type="button" class="btn btn-ghost" id="music-open" data-testid="op-music-open">Conectar con Sonora</button>
+      <button type="button" class="btn btn-ghost" id="music-show" data-testid="op-music-show" hidden>Abrir Sonora en el computador</button>
+    </section>
+
     <section class="block studio-block" id="studio-block" data-testid="op-studio">
       <h2 class="eyebrow">Estudio</h2>
       <p class="help">Tu logo o tu arte en la pared, sin programar: sube una imagen (PNG, JPG, GIF o WebP), un video corto (MP4 o WebM, sin sonido) o una animación Lottie (el JSON que exporta After Effects), elige cómo se mueve con la música y proyéctala.</p>

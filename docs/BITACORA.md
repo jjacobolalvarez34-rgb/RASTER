@@ -5469,3 +5469,22 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Pendiente del usuario:**
 - Jugar una partida de TANKS TANKS "Juntos contra la máquina" con el celular, ganarla y ver el aviso y la insignia en "Mi tarjeta". Ponerla a la vista y verla en la pared.
 - Paso 5 (guardar la tarjeta y las insignias en la cuenta): necesita su sí para la migración de Supabase.
+
+## 2026-12-20 — Paso 73: música en el panel del operador (D-100)
+
+**Etapa:** modo nocturno. D-097 decía que el panel del operador no tenía la música, y el servidor ya le daba permiso.
+**Qué se hizo:**
+- Sección **Música** en el panel del operador (`apps/controller/operador/music.ts`, `index.html` y `style.css`):
+  - "Conectar con Sonora";
+  - qué suena;
+  - Anterior, Pausa o Seguir y Siguiente;
+  - volumen;
+  - "Abrir Sonora en el computador".
+  - Si no hay Sonora, lo dice.
+- El panel del operador expone `__rasterSocket` para las pruebas, como la pantalla y el control.
+- D-100, y D-097 corregida (la música del operador va en su propia sección).
+**Qué se probó y cómo salió:**
+- Prueba de `musicLine()`.
+- `pnpm lint` en verde.
+- e2e nueva "Música en el panel del operador (D-100)": sin Sonora lo dice. Con el estado fingido salen el título, "Pausa", "Abrir Sonora" y el volumen en 60. También pasan la del panel F2, la de la Tienda y "operador: juega, pausa…". Puertos libres al terminar.
+**Pendiente del usuario:** con el instalador de prueba, abrir el panel del operador en el celular (la clave sale con la tecla O en la pantalla), tocar "Conectar con Sonora" y manejar la música desde ahí.

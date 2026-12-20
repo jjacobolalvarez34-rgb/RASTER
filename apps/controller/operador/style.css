@@ -1533,3 +1533,36 @@ body.is-mapping {
   font: 400 10px var(--raster-font-mono);
   color: var(--raster-gray);
 }
+
+/* Música (D-100): Sonora desde el panel. */
+.music-now {
+  margin: 0 0 10px;
+  font-family: var(--raster-font-display);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.music-now:empty {
+  display: none;
+}
+
+.music-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.music-row[hidden] {
+  display: none;
+}
+
+.music-volume {
+  grid-column: 1 / -1;
+}
+
+.music-volume input {
+  flex: 1;
+  width: auto;
+}
+

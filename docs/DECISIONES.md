@@ -961,7 +961,7 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 **Qué:** la Tienda muestra, después de los juegos, una fila **Sonora** marcada "App · viene con RASTER".
 - No se baja ni se quita: viene con el instalador de Windows (D-096). Su botón es **Abrir**, que cierra la tienda y abre el panel de música.
 - Si este equipo no tiene `sonora.exe` (la web, Android o un instalador sin Sonora), el botón dice "No está en este equipo" y queda apagado.
-- El servidor la suma a la respuesta de `store:list` (`apps`, con `sonoraApp()` de `server/music/sonora.ts`). El panel del operador todavía no la muestra.
+- El servidor la suma a la respuesta de `store:list` (`apps`, con `sonoraApp()` de `server/music/sonora.ts`). El panel del operador no la muestra en su Tienda: tiene su propia sección Música (D-100).
 **Por qué:** el dueño pidió tener Sonora en la Tienda. Bajarla desde la tienda significaría bajar y ejecutar un `.exe`, que es otro riesgo (firma, antivirus) y no hace falta mientras venga en el instalador.
 **Después:** si Sonora se quita del instalador para que pese menos, la misma fila puede pasar a "Descargar" con huella SHA-256, como los juegos.
 **Onda (el de Rubén):** el dueño eligió dejar Sonora en el PC y Onda para el celular o Android. Copia en `D:\Repositorios\onda-music`, sin cambios todavía.
@@ -992,3 +992,19 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - Sin cuenta, una insignia vale en el RASTER donde se ganó. El celular las recuerda todas, pero otro RASTER solo muestra las suyas. Con cuenta (paso 5) viajarán en la nube.
 - RISCO y PULSO no dan insignias todavía: son juegos invitados y el servidor no ve cómo terminan.
 - Borrar los datos del navegador del celular hace perder la llave y, con ella, las insignias de ese celular.
+
+## D-100 — Música en el panel del operador
+
+**Fecha:** 2026-12-20
+**Qué:** el panel del operador (celular de quien atiende) tiene una sección **Música**, entre Visuales y Estudio (`apps/controller/operador/music.ts`). Muestra:
+- qué suena (título y artista);
+- Anterior, Pausa o Seguir, Siguiente;
+- el volumen, con una barra;
+- "Abrir Sonora en el computador", que muestra la ventana de Sonora allá para buscar canciones.
+**Cómo funciona:**
+- "Conectar con Sonora" usa `music:open`, el mismo del panel F2: abre Sonora si no estaba.
+- Después el estado llega solo por `music:state`.
+- El servidor ya permitía al operador (`canMusic`); los jugadores siguen sin poder.
+- Sin Sonora en el computador, lo dice y no muestra botones.
+**Por qué:** en un bar, quien maneja la música es quien atiende, desde su celular, sin ir al computador ni tapar la pared con el panel de F2.
+
