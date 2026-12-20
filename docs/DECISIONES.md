@@ -954,3 +954,23 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - En Android no hay Sonora.
 - Con un juego invitado (PULSO, RISCO) en primer plano, F2 lo recibe el juego; el mando (LB + RB) sí abre el panel.
 
+
+## D-097 — Sonora en la Tienda, como app que viene con RASTER
+
+**Fecha:** 2026-12-19
+**Qué:** la Tienda muestra, después de los juegos, una fila **Sonora** marcada "App · viene con RASTER".
+- No se baja ni se quita: viene con el instalador de Windows (D-096). Su botón es **Abrir**, que cierra la tienda y abre el panel de música.
+- Si este equipo no tiene `sonora.exe` (la web, Android o un instalador sin Sonora), el botón dice "No está en este equipo" y queda apagado.
+- El servidor la suma a la respuesta de `store:list` (`apps`, con `sonoraApp()` de `server/music/sonora.ts`). El panel del operador todavía no la muestra.
+**Por qué:** el dueño pidió tener Sonora en la Tienda. Bajarla desde la tienda significaría bajar y ejecutar un `.exe`, que es otro riesgo (firma, antivirus) y no hace falta mientras venga en el instalador.
+**Después:** si Sonora se quita del instalador para que pese menos, la misma fila puede pasar a "Descargar" con huella SHA-256, como los juegos.
+**Onda (el de Rubén):** el dueño eligió dejar Sonora en el PC y Onda para el celular o Android. Copia en `D:\Repositorios\onda-music`, sin cambios todavía.
+
+## D-098 — En TRAZO, los enemigos comunes aguantan 2 golpes desde la oleada 7
+
+**Fecha:** 2026-12-19
+**Qué:**
+- Desde la oleada 7 (la fundición), sombras, arqueras, saltarinas y voladoras aguantan 2 golpes. El bruto sigue con 4.
+- Cada enemigo con más de un golpe lleva rayitas de vida sobre la cabeza. La vista manda `maxHp`.
+- Se ajusta con `CONFIG.toughFrom` (7) y `CONFIG.toughHits` (2).
+**Por qué:** el dueño pidió que aguanten dos golpes, "pero ya en niveles superiores". Las primeras oleadas siguen fáciles, para quien recién aprende.

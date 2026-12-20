@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanState, readBridge, Sonora } from './sonora.ts';
+import { cleanState, readBridge, Sonora, sonoraApp } from './sonora.ts';
 
 const KEY = 'a'.repeat(32);
 
@@ -105,5 +105,14 @@ describe('Música: abrir Sonora y hablarle', () => {
     await m.close();
     expect(f.calls.at(-1)!.url).toContain('/orden/salir');
     expect(existsSync(join(dir, 'sonora-puente.json'))).toBe(false);
+  });
+});
+
+describe('Sonora en la tienda (D-097)', () => {
+  it('sale como app que viene con RASTER: se abre si está, y si no lo dice', () => {
+    expect(sonoraApp(true)).toMatchObject({ id: 'sonora', name: 'Sonora', ready: true });
+    const missing = sonoraApp(false);
+    expect(missing.ready).toBe(false);
+    expect(missing.description).toMatch(/no está/);
   });
 });

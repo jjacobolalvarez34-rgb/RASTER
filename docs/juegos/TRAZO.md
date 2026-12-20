@@ -117,6 +117,7 @@ Desde el 2026-12-14 (pedido del dueño) quedan la espada y el arco de las de ant
 - **Sombra:** stickman rojo con espada; camina hacia el héroe más cercano en su misma superficie (o hacia un borde que lleve a él).
 - **Arquera:** se queda lejos y dispara (desde la oleada 3).
 - **Bruto:** el doble de grande, con maza, 4 golpes para caer (cada 3 oleadas, como jefe).
+- **Más duros arriba** (D-098, pedido del dueño, 2026-12-19): desde la oleada 7 (la fundición), sombras, arqueras, saltarinas y voladoras aguantan **2 golpes**. Sobre la cabeza llevan dos rayitas de vida, como las cuatro del bruto. El bruto sigue con 4. Se cambia en `CONFIG.toughFrom` y `CONFIG.toughHits`.
 - Aparecen por los bordes de las superficies con una línea que se dibuja sola (se "trazan" en 0,5 s) para que se vean venir.
 - **Saltarina** (desde la oleada 4, 2026-12-14): chica y rápida, con garras y sin arma. Se acerca caminando; cerca, se agacha un instante (se ve venir) y salta en arco **justo a donde está el héroe**. Si lo toca en el aire, le quita una vida. 150 puntos.
 - **Voladora** (desde la oleada 7, 2026-12-14): con alas de murciélago y sin arma; no tiene gravedad ni pasa de superficie (siempre en la pared). Flota arriba y a un costado del héroe con un vaivén, se queda quieta temblando medio segundo y se lanza **en picada recta** hacia él. Se la baja con un golpe cuando baja o **apuntando arriba** con un arma de fuego. 200 puntos.

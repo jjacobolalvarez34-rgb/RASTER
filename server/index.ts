@@ -57,7 +57,7 @@ import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { VenueStats } from './stats/stats.ts';
-import { MUSIC_ORDERS, NO_MUSIC, Sonora } from './music/sonora.ts';
+import { MUSIC_ORDERS, NO_MUSIC, Sonora, sonoraApp } from './music/sonora.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -214,6 +214,7 @@ const venue = new VenueStats(DATA_DIR);
  */
 const sonoraExe = process.env.RASTER_SONORA;
 const music = new Sonora({ exe: sonoraExe && existsSync(sonoraExe) ? sonoraExe : null, dataDir: DATA_DIR });
+const musicApp = () => sonoraApp(music.installed);
 const musicWatchers = new Set<string>();
 let musicLast = '';
 let musicTimer: ReturnType<typeof setTimeout> | null = null;
@@ -715,7 +716,8 @@ io.on('connection', (socket: RasterSocket) => {
   const canShop = () => localScreen() || socket.data.role === 'operator';
   socket.on('store:list', (opts, ack) => {
     if (typeof ack !== 'function' || !canShop()) return;
-    void store.list(opts?.refresh === true).then(ack);
+    // D-097: Sonora sale en la tienda como app que viene con RASTER (se abre, no se baja).
+    void store.list(opts?.refresh === true).then((res) => ack({ ...res, apps: [musicApp()] }));
   });
   socket.on('store:install', (id) => {
     if (!canShop() || typeof id !== 'string') return;

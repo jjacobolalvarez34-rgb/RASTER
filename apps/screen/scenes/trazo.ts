@@ -850,11 +850,13 @@ export class TrazoScene {
       ctx.lineTo(pt.x + 30 * f.scale, yy);
       ctx.stroke();
     }
-    // Vida del bruto.
-    if (f.kind === 'bruto' && f.spawn >= 1) {
-      for (let i = 0; i < 4; i++) {
+    // Vida de los que aguantan más de un golpe: el bruto y, desde la fundición, todos (D-098).
+    const max = f.maxHp ?? (f.kind === 'bruto' ? 4 : 1);
+    if (max > 1 && f.spawn >= 1) {
+      const left = pt.x - (max * 14 - 4) / 2;
+      for (let i = 0; i < max; i++) {
         ctx.fillStyle = i < f.hp ? FOE_COLOR : 'rgba(255,176,32,0.2)';
-        ctx.fillRect(pt.x - 26 + i * 14, pt.y - BH * f.scale - 26, 10, 5);
+        ctx.fillRect(left + i * 14, pt.y - BH * f.scale - 26, 10, 5);
       }
     }
   }

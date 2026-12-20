@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { NormQuad } from '@raster/shared';
 import { BODY_HALF, buildPlanes, insideQuad, planeAt, PROJ_H, PROJ_W, toProj } from './geometry.ts';
-import { AIM, aimOf, ammoOf, BREAK, breakLedges, biomeFor, biomeOf, CONFIG, createState, DROP_POOL, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, rebuildLedges, standings, tick, VS, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
+import { AIM, aimOf, ammoOf, BREAK, breakLedges, biomeFor, biomeOf, CONFIG, createState, DROP_POOL, foeHp, OBSTACLE, OBSTACLE_OF, onInput, pickDrop, rebuildLedges, standings, tick, VS, waveFoes, WEAPONS, type Foe, type Obstacle, type TrazoEvent, type TrazoState } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: TrazoState, seconds: number, each?: () => void) => {
@@ -264,6 +264,29 @@ describe('TRAZO: combate y oleadas', () => {
     }
     expect(s.foes.has(f.id)).toBe(true);
     Object.assign(f, { x: s.heroes.get('h')!.x + 60, vx: 0 });
+    onInput(s, 'h', 'a', true);
+    run(s, 0.4);
+    expect(s.foes.has(f.id)).toBe(false);
+  });
+
+  it('desde la oleada 7 los comunes aguantan 2 golpes; el bruto sigue con 4 (D-098)', () => {
+    expect(['sombra', 'arquera', 'saltarina', 'voladora'].map((k) => foeHp(k as Foe['kind'], 6))).toEqual([1, 1, 1, 1]);
+    expect(['sombra', 'arquera', 'saltarina', 'voladora'].map((k) => foeHp(k as Foe['kind'], 7))).toEqual([2, 2, 2, 2]);
+    expect(foeHp('bruto', 9)).toBe(4);
+  });
+
+  it('en la oleada 7 una sombra necesita 2 espadazos', () => {
+    const s = quiet(buildPlanes(null, []));
+    s.wave = 7;
+    const f = foeNextTo(s);
+    expect(f).toMatchObject({ hp: 2, maxHp: 2 });
+    f.restUntil = 1e9;
+    onInput(s, 'h', 'a', true);
+    run(s, 0.75);
+    onInput(s, 'h', 'a', false);
+    expect(s.foes.has(f.id)).toBe(true);
+    expect(f.hp).toBe(1);
+    Object.assign(f, { x: s.heroes.get('h')!.x + 50, vx: 0, windupAt: -1 });
     onInput(s, 'h', 'a', true);
     run(s, 0.4);
     expect(s.foes.has(f.id)).toBe(false);

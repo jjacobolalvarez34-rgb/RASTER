@@ -735,8 +735,22 @@ export interface StoreItem extends StoreGame {
   installed: string | null;
 }
 
+/**
+ * Una app de la tienda que viene con RASTER (no se baja): hoy Sonora, la música (D-096, D-097).
+ * `ready`: está en este equipo y se puede abrir.
+ */
+export interface StoreApp {
+  id: string;
+  name: string;
+  author?: string;
+  description: string;
+  ready: boolean;
+}
+
 export interface StoreList {
   games: StoreItem[];
+  /** Apps que vienen con RASTER (D-097). */
+  apps?: StoreApp[];
   /** Lo que ya está bajado (también sin internet). */
   installed: { id: string; name: string; version: string }[];
   /** Sin internet o el catálogo no se pudo leer: los juegos bajados funcionan igual. */
@@ -882,6 +896,8 @@ export interface TrazoHeroView extends TrazoBodyView {
 export interface TrazoFoeView extends TrazoBodyView {
   kind: TrazoFoeKind;
   hp: number;
+  /** Vida con la que llegó: si es más de 1, la pantalla pinta sus rayitas de vida (D-098). */
+  maxHp: number;
   /** Preparando el golpe: 0 a 1 (-1 = no). */
   windup: number;
   /** Trazándose al aparecer: 0 a 1 (1 = listo). */

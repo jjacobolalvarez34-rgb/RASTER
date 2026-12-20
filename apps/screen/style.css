@@ -3490,6 +3490,13 @@ p.ce-field {
   color: var(--raster-amber);
 }
 
+/* D-097: apps que vienen con RASTER (Sonora). Si no está en este equipo, el botón queda apagado. */
+.store-item.is-missing .store-main {
+  border-color: var(--raster-gray);
+  color: var(--raster-gray);
+  cursor: default;
+}
+
 .store-remove {
   color: var(--raster-gray);
 }

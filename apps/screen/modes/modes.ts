@@ -75,6 +75,8 @@ export interface ModesOptions {
   openCommunity?: () => void;
   /** Abre Arte, el Estudio en la pantalla (D-065). */
   openArt?: () => void;
+  /** Abre la música, Sonora (D-096), desde la tienda (D-097). */
+  openMusic?: () => void;
   /** Abre "Con un amigo" (VPN, D-074). Sin esto, la tarjeta no sale. */
   openVpn?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
@@ -424,6 +426,11 @@ export class Modes {
         if (i < 0) return;
         this.selectGame(i);
         this.launch(i);
+      },
+      openApp: (id) => {
+        if (id !== 'sonora') return;
+        this.store.close();
+        this.opts.openMusic?.();
       },
     });
     this.lineup = new Lineup(document.body, { start: () => this.lineupStart(), back: () => this.closeLineup() });

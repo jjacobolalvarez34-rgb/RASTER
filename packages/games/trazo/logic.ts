@@ -69,6 +69,12 @@ export const CONFIG = {
   respawn: 3,
   invulnerable: 1.5,
   waves: 10,
+  /**
+   * Desde esta oleada (la fundición) los enemigos comunes aguantan `toughHits` golpes (pedido del
+   * dueño, 2026-12-19: "pueden aguantar dos golpes, pero ya en niveles superiores", D-098). El bruto no cambia.
+   */
+  toughFrom: 7,
+  toughHits: 2,
   introSeconds: 3,
   restSeconds: 4,
   maxFoes: 10,
@@ -192,6 +198,12 @@ export const FOE_SPEC: Record<FoeKind, { hp: number; speed: number; reach: numbe
   voladora: { hp: 1, speed: 260, reach: 0, windup: 0.5, rest: 1.8, scale: 0.85, points: 200 },
 };
 
+/** Vida de un enemigo en la oleada n: los comunes aguantan más desde `CONFIG.toughFrom` (D-098). */
+export function foeHp(kind: FoeKind, wave: number): number {
+  const base = FOE_SPEC[kind].hp;
+  return kind !== 'bruto' && wave >= CONFIG.toughFrom ? Math.max(base, CONFIG.toughHits) : base;
+}
+
 /** Bioma de cada oleada: 1–3 ciudad, 4–6 bosque, 7–10 fundición (pedido del dueño: "cosas de biomas"). */
 export function biomeOf(wave: number): Biome {
   return wave <= 3 ? 'ciudad' : wave <= 6 ? 'bosque' : 'fundicion';
@@ -307,6 +319,8 @@ export interface Hero extends Body {
 export interface Foe extends Body {
   kind: FoeKind;
   hp: number;
+  /** Vida con la que llegó (para las rayitas de vida en la pantalla). */
+  maxHp: number;
   /** Aparece "trazándose": hasta este momento no se mueve ni pega. */
   readyAt: number;
   /** Preparando el golpe desde este momento (-1 = no). */
@@ -860,11 +874,13 @@ function spawnFoes(s: TrazoState): void {
   if (side === 0 && !leftFar && rightFar) side = 1;
   if (side === 1 && !rightFar && leftFar) side = 0;
   const spec = FOE_SPEC[kind];
+  const hp = foeHp(kind, s.wave);
   const id = `foe-${++s.seq}`;
   const foe: Foe = {
     ...newBody(id, plane, side === 0 ? 20 : p.w - 20, kind === 'voladora' ? p.h * 0.4 : p.h, spec.scale),
     kind,
-    hp: spec.hp,
+    hp,
+    maxHp: hp,
     readyAt: s.time + 0.5,
     windupAt: -1,
     restUntil: 0,

@@ -3488,3 +3488,43 @@ test('Música (D-096): F2 abre el panel encima de todo; sin Sonora lo dice y F2 
   await expect(page.getByTestId('music-toast')).toContainText('Canción de prueba');
   await ctx.close();
 });
+
+test('Tienda (D-097): Sonora sale como app que viene con RASTER y "Abrir" lleva a la música', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola&silencio`);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  const games = page.getByTestId('console-games');
+  await games.locator('li', { hasText: 'Tienda' }).click();
+  const store = page.getByTestId('store');
+  await expect(store).toBeVisible();
+  // El servidor de pruebas no trae sonora.exe: la fila lo dice y el botón queda apagado.
+  const row = page.getByTestId('store-item-sonora');
+  await expect(row).toContainText('Sonora');
+  await expect(row).toContainText('viene con RASTER');
+  await expect(page.getByTestId('store-main-sonora')).toHaveText('No está en este equipo');
+  await expect(page.getByTestId('store-main-sonora')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(store).toBeHidden();
+  // Con Sonora en el equipo (se finge la respuesta), "Abrir" cierra la tienda y abre el panel.
+  await page.evaluate(() => {
+    type Sock = { emit: (...a: unknown[]) => unknown };
+    const sock = (window as unknown as { __rasterSocket: () => Sock }).__rasterSocket();
+    const emit = sock.emit.bind(sock);
+    sock.emit = (ev: unknown, ...rest: unknown[]) => {
+      if (ev === 'store:list' && typeof rest[1] === 'function') {
+        const cb = rest[1] as (err: unknown, res?: { apps?: unknown[] }) => void;
+        return emit(ev, rest[0], (err: unknown, res?: { apps?: { id: string }[] }) =>
+          cb(err, res && { ...res, apps: (res.apps ?? []).map((a) => ({ ...a, ready: true })) }),
+        );
+      }
+      return emit(ev, ...rest);
+    };
+  });
+  await games.locator('li', { hasText: 'Tienda' }).click();
+  await expect(page.getByTestId('store-main-sonora')).toHaveText('Abrir');
+  await page.getByTestId('store-main-sonora').click();
+  await expect(store).toBeHidden();
+  await expect(page.getByTestId('music-panel')).toBeVisible();
+  await ctx.close();
+});

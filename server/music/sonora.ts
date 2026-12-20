@@ -12,7 +12,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { MusicOrder, MusicState } from '@raster/shared';
+import type { MusicOrder, MusicState, StoreApp } from '@raster/shared';
 
 export const MUSIC_ORDERS: readonly MusicOrder[] = ['pausa', 'siguiente', 'anterior', 'volumen', 'mostrar', 'esconder'];
 
@@ -64,6 +64,18 @@ export function cleanState(raw: unknown): MusicState | null {
     muted: r.muted === true,
     hasNext: r.hasNext === true,
     hasPrevious: r.hasPrevious === true,
+  };
+}
+
+/** Cómo sale Sonora en la tienda (D-097): viene con RASTER, así que se abre, no se baja. */
+export function sonoraApp(installed: boolean): StoreApp {
+  return {
+    id: 'sonora',
+    name: 'Sonora',
+    description: installed
+      ? 'Música de fondo para el lugar. Suena detrás de los juegos y se maneja encima de todo con F2 o LB + RB.'
+      : 'Música de fondo para el lugar. Viene con la app de RASTER para Windows: aquí no está.',
+    ready: installed,
   };
 }
 

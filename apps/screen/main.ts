@@ -618,6 +618,7 @@ const modes = new Modes({
   openArt: () => art.open(),
   // La pantalla remota ya es "la de un amigo": no ofrece la tarjeta (y en la web no hay VPN que valga).
   openVpn: REMOTE.remote || window.__RASTER_WEB__ ? undefined : () => vpn.open(),
+  openMusic: () => music.open(),
   visualShowing: () => visualLayer.showing,
   stopVisual,
   onChange: () => {

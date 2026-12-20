@@ -169,6 +169,7 @@ export function buildTrazoFrame(session: TrazoSession, room: Room): TrazoFrame {
       face: f.face,
       ground: f.ground,
       hp: f.hp,
+      maxHp: f.maxHp,
       windup: f.windupAt >= 0 ? Math.min(1, (s.time - f.windupAt) / FOE_SPEC[f.kind].windup) : -1,
       spawn: Math.max(0, Math.min(1, 1 - (f.readyAt - s.time) / 0.5)),
       scale: f.scale,

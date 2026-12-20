@@ -5388,3 +5388,28 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Pendiente del usuario:**
 - Decir qué se hace con Onda. Opciones: que sea la música del control o del Android de RASTER; que vaya a la Tienda como APK; o dejar Sonora en Windows y Onda en el celular.
 - Si quiere una copia en su GitHub (fork), hacerlo desde la página de Rubén con el botón "Fork", o pedírmelo.
+
+## 2026-12-19 — Paso 69: Sonora en la Tienda (D-097) y enemigos más duros arriba (D-098)
+
+**Etapa:** pedidos del dueño:
+- Sonora en la Tienda.
+- Enemigos de 2 golpes "ya en niveles superiores".
+- Onda: el dueño eligió la opción 1, Sonora en el PC y Onda en el celular.
+- No compilar todavía, porque tiene una idea para esta noche.
+**Qué se hizo:**
+- **Tienda:** al final sale **Sonora**, como "App · viene con RASTER". El botón "Abrir" cierra la tienda y abre el panel de música. Si el equipo no la tiene, dice "No está en este equipo" y queda apagado. Archivos:
+  - `StoreApp` en el protocolo;
+  - `sonoraApp()` en `server/music/sonora.ts`;
+  - la fila nueva en `apps/screen/modes/store.ts`;
+  - `openMusic` en `modes.ts` y `main.ts`.
+- **TRAZO:** desde la oleada 7, sombras, arqueras, saltarinas y voladoras aguantan 2 golpes, con dos rayitas de vida. El bruto sigue con 4. Va con `foeHp()`, `CONFIG.toughFrom` y `toughHits`, y la vista manda `maxHp`. Actualizado `docs/juegos/TRAZO.md`.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 683 en verde, con 3 pruebas nuevas:
+  - qué vida tiene cada enemigo por oleada;
+  - una sombra de la oleada 7 cae con 2 espadazos;
+  - cómo sale Sonora en la tienda.
+- `pnpm lint` en verde.
+- e2e: 8 en verde. Son la nueva "Tienda (D-097)" (sin Sonora, botón apagado; con Sonora fingida, "Abrir" lleva al panel), la tienda de PULSO, la música y las de TRAZO. Los puertos quedaron libres.
+**Pendiente del usuario:**
+- Contar la idea de esta noche. Sonora no se compila hasta entonces.
+- Probar en la fundición (oleada 7 en adelante) si 2 golpes se siente bien o es mucho.

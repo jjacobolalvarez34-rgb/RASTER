@@ -2,7 +2,7 @@
 // Se maneja con mando (cruz + A; Y quita; B vuelve), teclado (flechas + Enter; Supr quita; Esc
 // vuelve) o mouse. Bajar necesita internet; jugar lo bajado, no.
 
-import type { StoreItem, StoreList, StoreProgress } from '@raster/shared';
+import type { StoreApp, StoreItem, StoreList, StoreProgress } from '@raster/shared';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const mb = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
@@ -14,12 +14,18 @@ export interface StoreViewOptions {
   remove: (id: string) => void;
   /** Jugar un juego ya bajado (cierra la tienda). */
   play: (id: string) => void;
+  /** Abrir una app que viene con RASTER, como Sonora (D-097). */
+  openApp?: (id: string) => void;
 }
 
 type Row =
   | { kind: 'game'; item: StoreItem }
   /** Bajado pero ya no está en el catálogo (o sin internet). */
-  | { kind: 'local'; id: string; name: string; version: string };
+  | { kind: 'local'; id: string; name: string; version: string }
+  /** App que viene con RASTER (D-097): se abre, no se baja ni se quita. */
+  | { kind: 'app'; app: StoreApp };
+
+const rowId = (r: Row) => (r.kind === 'game' ? r.item.id : r.kind === 'app' ? r.app.id : r.id);
 
 export class StoreView {
   private readonly el = document.createElement('section');
@@ -113,7 +119,11 @@ export class StoreView {
   accept(): void {
     const row = this.rows[this.sel];
     if (!row) return;
-    const id = row.kind === 'game' ? row.item.id : row.id;
+    if (row.kind === 'app') {
+      if (row.app.ready) this.opts.openApp?.(row.app.id);
+      return;
+    }
+    const id = rowId(row);
     const busy = this.progress.get(id);
     if (busy && (busy.state === 'bajando' || busy.state === 'instalando')) return;
     if (row.kind === 'local' || (row.item.installed && row.item.installed === row.item.version)) {
@@ -128,8 +138,8 @@ export class StoreView {
   /** Y o Supr: quitar (pregunta una vez). */
   removeSelected(): void {
     const row = this.rows[this.sel];
-    if (!row) return;
-    const id = row.kind === 'game' ? row.item.id : row.id;
+    if (!row || row.kind === 'app') return;
+    const id = rowId(row);
     const installed = row.kind === 'local' || !!row.item.installed;
     if (!installed) return;
     if (this.confirmRemove !== id) {
@@ -156,11 +166,13 @@ export class StoreView {
     const data = this.data;
     const rows: Row[] = (data?.games ?? []).map((item) => ({ kind: 'game' as const, item }));
     for (const g of data?.installed ?? []) if (!rows.some((r) => r.kind === 'game' && r.item.id === g.id)) rows.push({ kind: 'local', ...g });
+    for (const app of data?.apps ?? []) rows.push({ kind: 'app', app });
     this.rows = rows;
     this.sel = Math.min(this.sel, Math.max(0, rows.length - 1));
     this.listEl.innerHTML = rows
       .map((r, i) => {
-        const id = r.kind === 'game' ? r.item.id : r.id;
+        if (r.kind === 'app') return this.appRow(r.app, i);
+        const id = rowId(r);
         const name = r.kind === 'game' ? r.item.name : r.name;
         const p = this.progress.get(id);
         const installed = r.kind === 'local' ? r.version : r.item.installed;
@@ -195,5 +207,14 @@ export class StoreView {
         </li>`;
       })
       .join('');
+  }
+
+  private appRow(app: StoreApp, i: number): string {
+    const meta = ['App', app.author ? `de ${app.author}` : '', 'viene con RASTER'].filter(Boolean).join(' · ');
+    const main = app.ready ? 'Abrir' : 'No está en este equipo';
+    return `<li role="option" class="store-item is-app ${app.ready ? 'is-installed' : 'is-missing'}${i === this.sel ? ' is-sel' : ''}" data-i="${i}" data-id="${esc(app.id)}" data-testid="store-item-${esc(app.id)}">
+          <div class="store-info"><b class="store-name">${esc(app.name)}</b><small class="store-meta">${esc(meta)}</small><span class="store-desc">${esc(app.description)}</span></div>
+          <div class="store-actions"><button type="button" class="store-btn store-main" data-act="main" data-testid="store-main-${esc(app.id)}"${app.ready ? '' : ' disabled'}>${esc(main)}</button></div>
+        </li>`;
   }
 }
