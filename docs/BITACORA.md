@@ -5631,3 +5631,8 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - En GitHub > Sonora > Actions > la última ejecución > "Build (macos-latest)" > "Run cargo test --workspace": ver qué prueba falla en macOS.
 - En "Presupuestos de rendimiento (Linux)" > "pnpm perf": ver qué presupuesto se pasa.
 - Ojo, aparte: la caché de compilación release de Sonora en este PC apunta al manifiesto de `D:\Repositorios\sonora-release-031`. Si esa carpeta se borra, hacer `cargo clean -p sonora --release` antes de compilar.
+
+**Resultado en GitHub (ejecución de `56fc5ce`, agregado después):**
+- "Lint y tests": en verde.
+- "Build (ubuntu-24.04)" y "Build (windows-latest)": **en verde**. Se confirmó que fallaban por la clave del actualizador.
+- Siguen en rojo, y se ven solo con permisos de administrador del repositorio: "Build (macos-latest)" en `cargo test --workspace` y "Presupuestos de rendimiento (Linux)" en `pnpm perf`.
