@@ -5413,3 +5413,8 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 **Pendiente del usuario:**
 - Contar la idea de esta noche. Sonora no se compila hasta entonces.
 - Probar en la fundición (oleada 7 en adelante) si 2 golpes se siente bien o es mucho.
+
+## 2026-12-19 — Paso 70: el puente de Sonora, subido a su GitHub
+
+**Qué se hizo:** con el sí del dueño, se subió a GitHub (`Neutronwar34-bot/Sonora`, rama `main`) el commit `7eb74fe` de Sonora, el puente con RASTER (D-096).
+**Pendiente del usuario:** para probar la música dentro de RASTER hay que compilar Sonora. El `sonora.exe` que hay es del 23 de octubre y no trae el puente. Se compila cuando el dueño cuente su idea de esta noche.
