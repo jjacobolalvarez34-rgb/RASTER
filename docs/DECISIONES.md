@@ -974,3 +974,21 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - Cada enemigo con más de un golpe lleva rayitas de vida sobre la cabeza. La vista manda `maxHp`.
 - Se ajusta con `CONFIG.toughFrom` (7) y `CONFIG.toughHits` (2).
 **Por qué:** el dueño pidió que aguanten dos golpes, "pero ya en niveles superiores". Las primeras oleadas siguen fáciles, para quien recién aprende.
+
+## D-099 — Insignias: las da el servidor y se anotan con una llave del celular
+
+**Fecha:** 2026-12-20
+**Qué:** paso 4 de `docs/PERFIL.md`.
+- **Llave:** cada celular crea una llave al azar de 32 hexadecimales (`raster.badgeKey`) y la manda al unirse (`JoinRequest.badgeKey`).
+- **Registro:** el servidor guarda en `<datos>/insignias.json` la huella SHA-256 de la llave, nunca la llave, con las insignias ganadas en ese RASTER. Son como mucho 5000 celulares; sale el más viejo. El archivo se escribe aparte y se cambia de una vez, y se guarda también al cerrar.
+- **Quién da:** las da el servidor con lo que vio en la partida (`server/profile/badges.ts`):
+  - SLATER.IO, "Último en pie": ganar una ronda en una partida de 4 personas o más; los bots no cuentan;
+  - STICKBRAWL, "Oleada 10": terminar el cooperativo;
+  - TANKS TANKS, "Juntos contra la máquina": ganar por equipos contra los bots.
+- **Al celular:** le llega `player:badges` al entrar y cada vez que gana una. Sale un aviso y en "Mi tarjeta" se tocan para ponerlas a la vista (hasta 3).
+- **En la pared:** la tarjeta se valida con la lista de ese RASTER. Si un celular dice tener una que ese RASTER no le dio, no sale.
+**Por qué:** el diseño dice "las da el servidor, nunca el celular". El id del jugador cambia en cada sala, así que hacía falta algo fijo del celular. La huella evita que quien lea el archivo pueda hacerse pasar por ese celular.
+**Límites:**
+- Sin cuenta, una insignia vale en el RASTER donde se ganó. El celular las recuerda todas, pero otro RASTER solo muestra las suyas. Con cuenta (paso 5) viajarán en la nube.
+- RISCO y PULSO no dan insignias todavía: son juegos invitados y el servidor no ve cómo terminan.
+- Borrar los datos del navegador del celular hace perder la llave y, con ella, las insignias de ese celular.

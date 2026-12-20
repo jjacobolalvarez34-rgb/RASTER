@@ -108,6 +108,14 @@ export interface JoinRequest {
    * recupera si ese jugador está desconectado.
    */
   sameTab?: boolean;
+  /** Llave de insignias de este celular (D-099): 32 hexadecimales. */
+  badgeKey?: string;
+}
+
+/** Las insignias que este celular tiene en este RASTER (D-099). `earned`: la que acaba de ganar. */
+export interface PlayerBadges {
+  owned: string[];
+  earned?: string;
 }
 
 export type JoinError = 'room-not-found' | 'room-full' | 'bad-request';
@@ -266,6 +274,8 @@ export interface ServerToClientEvents {
   'player:status': (status: PlayerStatus) => void;
   /** Vibrar con este patrón (ms), ej. [40] al arrancar, [300] al chocar. */
   'player:buzz': (pattern: number[]) => void;
+  /** Insignias de este celular (D-099): al entrar y cada vez que gana una. */
+  'player:badges': (badges: PlayerBadges) => void;
   /** El operador sacó a este jugador de la sala. */
   'player:kicked': () => void;
   /** Calibración del lugar, a las pantallas y al panel (al conectarse y cada vez que cambia). */

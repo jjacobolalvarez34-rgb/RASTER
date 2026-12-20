@@ -3315,6 +3315,40 @@ test('Mi tarjeta (D-067): se arma en el celular antes de entrar, la pared la anu
   await ctx.close();
 });
 
+test('Insignias (D-099): el celular guarda su llave, recibe la insignia nueva, la pone a la vista y la pared solo muestra lo que dio el servidor', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { page: screen, code } = await openScreen(browser);
+  const ctx = await newCtx(browser, PHONE);
+  const pad = await ctx.newPage();
+  await pad.goto(`${CONTROLLER}/?sala=${code}`);
+  await joinAs(pad, 'Ana');
+  // Al entrar ya tiene su llave de 32 hexadecimales.
+  await expect.poll(() => pad.evaluate(() => localStorage.getItem('raster.badgeKey'))).toMatch(/^[a-f0-9]{32}$/);
+  // El servidor le avisa que ganó "Juntos contra la máquina" (se finge la llegada del aviso).
+  await pad.evaluate(() => {
+    type Handler = (b: unknown) => void;
+    const sock = (window as unknown as { __rasterSocket: () => { listeners: (e: string) => Handler[] } }).__rasterSocket();
+    for (const h of sock.listeners('player:badges')) h({ owned: ['juntos'], earned: 'juntos' });
+  });
+  await expect(pad.getByTestId('badge-toast')).toContainText('Juntos contra la máquina');
+  // En "Mi tarjeta" la tiene y la pone a la vista.
+  await pad.getByTestId('card-open').click();
+  const panel = pad.getByTestId('card-panel');
+  await panel.getByTestId('card-tab-insignias').click();
+  const badge = panel.getByTestId('card-badge-juntos');
+  await expect(badge).toContainText('La tienes');
+  await expect(panel.getByTestId('card-badge-cumbre')).not.toHaveAttribute('role', 'button');
+  await badge.click();
+  await expect(badge).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByTestId('card-done').click();
+  // La pared no la muestra: este RASTER no se la dio de verdad (el servidor manda).
+  type Cards = Record<string, { badges: string[] }>;
+  const cards = () => screen.evaluate(() => (window as unknown as { __raster: { cards: Cards } }).__raster.cards);
+  await expect.poll(async () => Object.values(await cards()).length, { timeout: 10_000 }).toBe(1);
+  expect(Object.values(await cards())[0]!.badges).toEqual([]);
+  await ctx.close();
+});
+
 test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién juega?") y la pantalla lo dibuja así', async ({ browser }) => {
   test.setTimeout(120_000);
   const { page: screen, code } = await openScreen(browser);

@@ -47,6 +47,8 @@ export interface Player {
   card?: PlayerCard;
   /** Cuándo mandó la última (para no dejar que un celular inunde la pantalla). */
   cardAt?: number;
+  /** Huella de la llave de insignias de su celular (D-099); sin llave, no gana insignias. */
+  badgeHash?: string;
 }
 
 export interface Room {

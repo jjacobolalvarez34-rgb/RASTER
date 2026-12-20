@@ -86,6 +86,19 @@ export const BADGES: Badge[] = [
 ];
 export const MAX_BADGES_SHOWN = 3;
 
+/**
+ * Llave de insignias (D-099): 32 letras hexadecimales al azar que guarda cada celular. El servidor
+ * anota las insignias que da con la huella de esta llave, nunca con la llave misma.
+ */
+export function isBadgeKey(v: unknown): v is string {
+  return typeof v === 'string' && /^[a-f0-9]{32}$/.test(v);
+}
+
+/** Solo ids de insignias que existen, sin repetir. */
+export function cleanBadges(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((b): b is string => typeof b === 'string' && BADGES.some((x) => x.id === b)))] : [];
+}
+
 // Avatares de muestra (leyenda: . vacío, P tu color, W blanco, G gris, S sombra).
 const art = (rows: string[]) =>
   rows

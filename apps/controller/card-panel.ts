@@ -12,16 +12,57 @@ import {
   isAvatar,
   SAMPLE_AVATARS,
   validateCard,
+  cleanBadges,
+  isBadgeKey,
   type CardSection,
   type PlayerCard,
 } from '@raster/shared';
 import { drawCardBadge, drawPlayerCard } from '@raster/brand';
 
 const KEY = 'raster.card';
+const OWNED_KEY = 'raster.badges';
+const BADGE_KEY = 'raster.badgeKey';
+
+/**
+ * Insignias que este celular ganó (D-099), juntando las de cada RASTER donde jugó. Cada RASTER
+ * igual revisa con su propia lista antes de mostrarlas en la pared.
+ */
+export function savedOwned(): string[] {
+  try {
+    return cleanBadges(JSON.parse(localStorage.getItem(OWNED_KEY) ?? '[]'));
+  } catch {
+    return [];
+  }
+}
+
+/** Suma las que manda el servidor; devuelve la lista completa. */
+export function addOwned(list: readonly string[]): string[] {
+  const all = cleanBadges([...savedOwned(), ...list]);
+  try {
+    localStorage.setItem(OWNED_KEY, JSON.stringify(all));
+  } catch {
+    /* sin almacenamiento: vale para esta vez */
+  }
+  return all;
+}
+
+/** La llave de insignias de este celular (se crea la primera vez y no sale de aquí salvo al unirse). */
+export function badgeKey(): string | undefined {
+  try {
+    const old = localStorage.getItem(BADGE_KEY);
+    if (isBadgeKey(old)) return old;
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const key = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(BADGE_KEY, key);
+    return key;
+  } catch {
+    return undefined;
+  }
+}
 
 export function savedCard(): PlayerCard {
   try {
-    return validateCard(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+    return validateCard(JSON.parse(localStorage.getItem(KEY) ?? 'null'), savedOwned());
   } catch {
     return { ...DEFAULT_CARD };
   }
@@ -84,6 +125,11 @@ export class CardPanel {
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
+  }
+
+  /** Si está abierto, se vuelve a dibujar (llegaron insignias nuevas). */
+  refresh(): void {
+    if (!this.el.hidden) this.render();
   }
 
   close(): void {
@@ -209,7 +255,7 @@ export class CardPanel {
     const body = document.createElement('div');
     body.className = 'card-body';
     if (this.tab === 'avatar') body.append(...this.avatarTab());
-    else if (this.tab === 'estilo') body.append(...cardOptions(this.card).filter((s) => s.key !== 'badges').map((s) => this.section(s)));
+    else if (this.tab === 'estilo') body.append(...cardOptions(this.card, savedOwned()).filter((s) => s.key !== 'badges').map((s) => this.section(s)));
     else body.append(this.badgesTab());
     const done = this.button('Listo', () => this.close(), 'btn-primary');
     done.dataset.testid = 'card-done';
@@ -275,7 +321,7 @@ export class CardPanel {
     wrap.append(legend);
     for (const o of s.options) {
       const b = this.button(o.label, () => {
-        this.save(choosePiece(this.card, s.key, o.id), true);
+        this.save(choosePiece(this.card, s.key, o.id, savedOwned()), true);
         if (s.key === 'entrance') this.enterAt = performance.now();
         this.render();
       });
@@ -289,20 +335,32 @@ export class CardPanel {
   private badgesTab(): HTMLElement {
     const list = document.createElement('ul');
     list.className = 'card-badges';
-    const sec = cardOptions(this.card).find((s) => s.key === 'badges')!;
+    const owned = savedOwned();
+    const sec = cardOptions(this.card, owned).find((s) => s.key === 'badges')!;
     for (const o of sec.options) {
       const li = document.createElement('li');
       li.className = o.owned ? 'is-owned' : 'is-locked';
+      li.dataset.testid = `card-badge-${o.id}`;
       const b = document.createElement('b');
       b.textContent = o.label;
       const p = document.createElement('span');
-      p.textContent = o.owned ? (o.selected ? 'A la vista' : 'La tienes') : o.how ?? '';
+      p.textContent = o.owned ? (o.selected ? 'A la vista' : 'La tienes: toca para mostrarla') : o.how ?? '';
       li.append(b, p);
+      if (o.owned) {
+        // D-099: las ganadas se prenden y apagan (hasta 3 a la vista).
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-pressed', String(o.selected));
+        li.tabIndex = 0;
+        li.addEventListener('click', () => {
+          this.save(choosePiece(this.card, 'badges', o.id, owned), true);
+          this.render();
+        });
+      }
       list.append(li);
     }
     const note = document.createElement('li');
     note.className = 'card-badges-note';
-    note.textContent = 'Las insignias se ganan jugando (pronto). Se muestran hasta 3 en la tarjeta.';
+    note.textContent = 'Se ganan jugando SLATER.IO, STICKBRAWL y TANKS TANKS. Se muestran hasta 3 en la tarjeta.';
     list.append(note);
     return list;
   }

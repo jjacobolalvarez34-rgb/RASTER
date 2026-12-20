@@ -951,6 +951,30 @@ body.grid-bg {
   color: var(--raster-gray);
 }
 
+.card-badges li[role='button'] {
+  cursor: pointer;
+}
+
+.card-badges li[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--team) 18%, transparent);
+}
+
+/* D-099: aviso de insignia nueva, arriba y sin tapar los botones del juego. */
+.badge-toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  z-index: 60;
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--team);
+  background: var(--raster-black);
+  color: var(--raster-white);
+  font-family: var(--raster-font-mono);
+  font-size: 14px;
+}
+
 .card-badges .card-badges-note {
   border: 0;
   padding: 4px 0 0;

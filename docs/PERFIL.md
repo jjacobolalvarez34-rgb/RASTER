@@ -53,7 +53,11 @@ La pared **siempre** respeta la marca (D-054 y `docs/marca/tokens.css`): un acen
 1. Catálogo, validación y tipos, con pruebas.
 2. "Mi tarjeta" en el celular, guardada en el celular.
 3. La tarjeta en la sala de espera, en "¿Quién juega?" y en resultados. **Hecho (2026-12-15):** en el podio de SLATER.IO cada uno queda parado encima de su escalón con su avatar, y en TANKS TANKS el avatar de quien ganó va al lado de su nombre. STICKBRAWL es cooperativo y su final es del equipo, así que no lleva avatar.
-4. Insignias de los juegos (las da el servidor al terminar la partida).
+4. Insignias de los juegos (las da el servidor al terminar la partida). **Hecho (2026-12-20, D-099):**
+   - Cada celular guarda una llave al azar. El servidor anota en `insignias.json` lo que da, con la huella de esa llave.
+   - Se ganan "Último en pie" (SLATER.IO), "Oleada 10" (STICKBRAWL) y "Juntos contra la máquina" (TANKS TANKS).
+   - El celular avisa al ganar una, y en "Mi tarjeta" se tocan para ponerlas a la vista.
+   - Las de RISCO y PULSO esperan, porque son juegos invitados y el servidor no ve cómo terminan. "Pionero" espera la cuenta (paso 5).
 5. Guardarla en la cuenta (necesita migración y el sí del dueño para aplicarla).
 
 **Prueba de cierre:** cuatro personas arman su tarjeta en el celular en menos de un minuto cada una, se unen y se reconocen en la pared de lejos. Ninguna tarjeta rompe la regla de calma ni sube la latencia.

@@ -8,6 +8,7 @@ import {
   TEAM_COLOR_NAME,
   TEAM_COLOR_VAR,
   randomName,
+  BADGES,
   type Action,
   type ClientToServerEvents,
   type JoinResponse,
@@ -20,7 +21,7 @@ import { glitchLogoUrl, playIntro } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
 import { moveTrack, startTrack, swipeMin, type Track } from './gestures.ts';
 import { savedTank, TankPanel } from './tank-panel.ts';
-import { CardPanel, savedCard } from './card-panel.ts';
+import { addOwned, badgeKey, CardPanel, savedCard } from './card-panel.ts';
 import { armOnFirstTouch, browserAwakeEnv, KeepAwake } from './keep-awake.ts';
 import awakeMp4 from './assets/awake.mp4';
 import awakeWebm from './assets/awake.webm';
@@ -92,6 +93,8 @@ const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
   import.meta.env.DEV ? `${location.protocol}//${location.hostname}:${SERVER_PORT}` : location.origin,
   { transports: ['websocket'] },
 );
+// Para las pruebas: el socket, como en la pantalla.
+(window as unknown as { __rasterSocket: () => typeof socket }).__rasterSocket = () => socket;
 
 // ─── Entrar ─────────────────────────────────────────────────────────────────
 codeField.hidden = roomCode.length > 0;
@@ -152,7 +155,7 @@ function join(name: string): void {
 
   socket.timeout(8000).emit(
     'player:join',
-    { roomCode, name, playerId: sessionId ?? localId ?? undefined, sameTab: sessionId !== null },
+    { roomCode, name, playerId: sessionId ?? localId ?? undefined, sameTab: sessionId !== null, badgeKey: badgeKey() },
     (err, res) => {
       playButton.disabled = false;
       if (err) {
@@ -323,6 +326,26 @@ socket.on('player:status', (raw) => {
 
 socket.on('player:buzz', (pattern) => {
   navigator.vibrate?.(pattern);
+});
+
+// Insignias (D-099): el servidor dice cuáles tiene este celular y avisa cuando gana una.
+const badgeToast = document.createElement('p');
+badgeToast.className = 'badge-toast';
+badgeToast.hidden = true;
+badgeToast.setAttribute('role', 'status');
+badgeToast.dataset.testid = 'badge-toast';
+document.body.append(badgeToast);
+let badgeToastTimer = 0;
+socket.on('player:badges', (b) => {
+  addOwned(Array.isArray(b?.owned) ? b.owned : []);
+  cardPanel.refresh();
+  const won = BADGES.find((x) => x.id === b?.earned);
+  if (!won) return;
+  badgeToast.textContent = `Insignia nueva: ${won.label}. Ponla a la vista en "Mi tarjeta".`;
+  badgeToast.hidden = false;
+  navigator.vibrate?.([40, 60, 40]);
+  clearTimeout(badgeToastTimer);
+  badgeToastTimer = window.setTimeout(() => (badgeToast.hidden = true), 6000);
 });
 
 function send(action: Action, pressed: boolean): void {

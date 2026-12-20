@@ -5441,3 +5441,31 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
   3. Cerrar la ventana de Sonora y ver que la música sigue y que el panel muestra la canción.
   4. Cerrar RASTER y ver que Sonora se cierra.
 - Mirar si el GitHub de Sonora queda en verde. Si clippy o `cargo test` fallan en partes que no son el puente, que lo revise el agente de Sonora.
+
+## 2026-12-20 — Paso 72: Perfil, paso 4: insignias (D-099)
+
+**Etapa:** modo nocturno, lo siguiente de PENDIENTES: Perfil (Etapa 10), paso 4.
+**Qué se hizo:**
+- `server/profile/badges.ts`:
+  - `BadgeLedger` guarda en `insignias.json` la huella de la llave de cada celular, con sus insignias;
+  - `badgeHash()`;
+  - las reglas `estelaAwards`, `trazoAwards` y `orugaAwards`.
+- `server/index.ts`: al unirse se anota la huella y se mandan las que tiene. Al terminar SLATER.IO, STICKBRAWL o TANKS TANKS se dan las que tocan (`giveBadges`) y se avisa al celular. `player:card` valida con esa lista. Al cerrar se guarda.
+- Celular (`card-panel.ts` y `main.ts`):
+  - crea su llave y junta las insignias de cada RASTER;
+  - muestra el aviso "Insignia nueva";
+  - en "Mi tarjeta" > Insignias, las ganadas se tocan para ponerlas a la vista.
+  - Cada vez que se valida la tarjeta en el celular se pasa la lista de ganadas. Si no, cambiar el marco o la letra borraría las insignias elegidas.
+- El control expone `__rasterSocket` para las pruebas, como la pantalla.
+- Documentos: `docs/PERFIL.md` (paso 4 hecho), D-099 y PENDIENTES.
+**Qué se probó y cómo salió:**
+- `pnpm test`: 691 en verde, con 8 pruebas nuevas:
+  - la llave y su huella, sin repetir, el archivo y el límite;
+  - que la pared solo muestre lo dado;
+  - la regla de cada juego.
+- `pnpm lint` en verde.
+- e2e: "Mi tarjeta" y la nueva "Insignias (D-099)": el celular guarda la llave, recibe el aviso, la pone a la vista, y la pared no la muestra porque ese RASTER no la dio. En verde.
+- No hay e2e que gane una insignia jugando de verdad: haría falta una partida entera de 4 personas o 10 oleadas. Las reglas se prueban por separado.
+**Pendiente del usuario:**
+- Jugar una partida de TANKS TANKS "Juntos contra la máquina" con el celular, ganarla y ver el aviso y la insignia en "Mi tarjeta". Ponerla a la vista y verla en la pared.
+- Paso 5 (guardar la tarjeta y las insignias en la cuenta): necesita su sí para la migración de Supabase.

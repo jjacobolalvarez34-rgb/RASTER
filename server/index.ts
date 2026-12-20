@@ -57,6 +57,7 @@ import { artPack, openPack, venuePack } from './studio/pack.ts';
 import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { VenueStats } from './stats/stats.ts';
+import { BadgeLedger, badgeHash, estelaAwards, orugaAwards, trazoAwards, type Award } from './profile/badges.ts';
 import { MUSIC_ORDERS, NO_MUSIC, Sonora, sonoraApp } from './music/sonora.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
@@ -206,6 +207,8 @@ const operatorUrl = (): string =>
 const night = new NightBoard(DATA_DIR);
 /** Datos del lugar para el dueño (partidas, horas, gente que vuelve). Locales, sin nombres. */
 const venue = new VenueStats(DATA_DIR);
+/** Insignias ganadas en este RASTER (D-099), por huella de la llave de cada celular. */
+const badges = new BadgeLedger(join(DATA_DIR, 'insignias.json'));
 
 /**
  * Música con Sonora (D-096). Solo en la app de computador, que trae sonora.exe (RASTER_SONORA).
@@ -235,7 +238,9 @@ function watchMusic(): void {
   if (!musicTimer) musicTimer = setTimeout(() => void pollMusic(), 300);
 }
 // La app de computador avisa antes de cerrarse: si RASTER abrió Sonora, se cierra con él.
-(globalThis as { __rasterBeforeQuit?: () => Promise<void> }).__rasterBeforeQuit = () => (musicStarted ? music.close() : Promise.resolve());
+// También se guardan las insignias que esperaban su segundo de gracia (D-099).
+(globalThis as { __rasterBeforeQuit?: () => Promise<void> }).__rasterBeforeQuit = () =>
+  Promise.all([musicStarted ? music.close() : Promise.resolve(), badges.save().catch(() => undefined)]).then(() => undefined);
 const pairs = new ScreenPairs();
 // Una búsqueda a la vez, y la última sirve unos segundos (D-086).
 let searching: Promise<FoundRaster[]> | null = null;
@@ -622,8 +627,13 @@ io.on('connection', (socket: RasterSocket) => {
     socket.data = { role: 'player', roomCode: room.code, playerId: res.playerId };
     socket.join(playersChannel(room.code));
     venue.join(res.playerId);
+    // Insignias (D-099): se anotan con la huella de la llave del celular; sin llave, no hay.
+    const joined = room.players.get(res.playerId);
+    const hash = badgeHash(req.badgeKey);
+    if (joined && hash) joined.badgeHash = hash;
     ack(res);
     socket.emit('player:status', playerStatus(room, res.playerId));
+    socket.emit('player:badges', { owned: badges.owned(joined?.badgeHash) });
     console.log(`${res.rejoined ? 'Volvió' : 'Entró'} ${res.name} a la sala ${room.code}`);
   });
 
@@ -646,7 +656,8 @@ io.on('connection', (socket: RasterSocket) => {
     const { role, roomCode, playerId } = socket.data;
     if (role !== 'player' || !roomCode || !playerId) return;
     const room = registry.get(roomCode);
-    if (room && setPlayerCard(room, playerId, raw, Date.now())) io.to(screenChannel(room.code)).emit('room:cards', roomCards(room));
+    const owned = badges.owned(room?.players.get(playerId)?.badgeHash);
+    if (room && setPlayerCard(room, playerId, raw, Date.now(), owned)) io.to(screenChannel(room.code)).emit('room:cards', roomCards(room));
   });
 
   socket.on('player:input', (msg) => {
@@ -1199,6 +1210,14 @@ function screenRoom(socket: RasterSocket): Room | undefined {
   return role === 'screen' && roomCode ? registry.get(roomCode) : undefined;
 }
 
+/** Da las insignias que tocan (D-099) y le avisa al celular de cada una nueva. */
+function giveBadges(room: Room, awards: Award[]): void {
+  for (const { playerId, badge } of awards) {
+    const hash = room.players.get(playerId)?.badgeHash;
+    if (badges.award(hash, badge)) toPlayer(playerId)?.emit('player:badges', { owned: badges.owned(hash), earned: badge });
+  }
+}
+
 function toPlayer(playerId: string): RasterSocket | undefined {
   const id = playerSockets.get(playerId);
   return id ? (io.sockets.sockets.get(id) as RasterSocket | undefined) : undefined;
@@ -1249,6 +1268,7 @@ function sendTrazo(room: Room): void {
     night.record(results);
     io.to(SCREENS).emit('night:table', night.table(5));
     sendMatchResult(room, 'trazo', results);
+    giveBadges(room, trazoAwards(session.state.mode, session.state.phase === 'won', session.ids.filter((id) => room.players.has(id))));
     setTimeout(() => {
       if (room.trazo === session) toLobby(room);
     }, 10_000);
@@ -1273,6 +1293,9 @@ function sendOruga(room: Room): void {
     night.record(results);
     io.to(SCREENS).emit('night:table', night.table(5));
     sendMatchResult(room, 'oruga', results);
+    const champ = session.state.winner ? session.state.tanks.get(session.state.winner) : undefined;
+    const humans = session.ids.filter((id) => !session.bots.has(id) && room.players.has(id));
+    giveBadges(room, orugaAwards(session.state.teams, !!champ && !champ.bot, humans));
     setTimeout(() => {
       if (room.oruga === session) toLobby(room);
     }, 10_000);
@@ -1296,6 +1319,8 @@ function recordMatch(room: Room): void {
   night.record(results);
   io.to(SCREENS).emit('night:table', night.table(5));
   sendMatchResult(room, 'estela', results);
+  const lines = standings(session.state).map((s) => ({ humans: crewOf(session, s.id).filter((id) => room.players.has(id)), wins: s.wins }));
+  giveBadges(room, estelaAwards(lines));
 }
 
 /** La partida terminada, a la pantalla de la sala (una sola: así no se sube dos veces a la nube). */
