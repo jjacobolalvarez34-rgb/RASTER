@@ -5418,3 +5418,26 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 
 **Qué se hizo:** con el sí del dueño, se subió a GitHub (`Neutronwar34-bot/Sonora`, rama `main`) el commit `7eb74fe` de Sonora, el puente con RASTER (D-096).
 **Pendiente del usuario:** para probar la música dentro de RASTER hay que compilar Sonora. El `sonora.exe` que hay es del 23 de octubre y no trae el puente. Se compila cuando el dueño cuente su idea de esta noche.
+
+## 2026-12-20 — Paso 71: Sonora compilada, dentro del instalador y probada de punta a punta
+
+**Etapa:** pedido del dueño: "dale compila". Después pidió modo nocturno desde las 0:45, con alarmas.
+**Qué se hizo:**
+- **Sonora en versión final:** `pnpm tauri build --no-bundle`, 79 minutos. Queda `target/release/sonora.exe` del 20 de diciembre, con el puente.
+- **Prueba del puente con el exe real:** `/estado` contesta, la clave falsa da 403, cambiar el volumen y `salir` funcionan, y Sonora se cierra solo. Los datos de la prueba van en `.tmp/sonora-prueba/`, no en C.
+- **Instalador de prueba de Windows**, con `.tmp/build-0.5.2-musica.sh` (variables de `.env.local` cargadas sin mostrarlas):
+  - `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` (125 MB) y `-portable.exe` (113 MB), con `resources/sonora/sonora.exe` adentro;
+  - los del 15 de diciembre pasaron a `dist/desktop/viejas/` como `0.5.2-prueba-15dic-*`;
+  - sin publicar.
+- **Prueba de punta a punta**, con una e2e de una sola vez que después se borró: servidor de pruebas con `RASTER_SONORA` apuntando al exe real. F2 abre el panel conectado a Sonora ("Nada sonando", con los botones). En la Tienda, la fila de Sonora dice "Abrir" y lleva al panel. Al apagar el servidor, Sonora no quedó abierto. Captura en `.tmp/sonora-prueba/panel-real.png`.
+- **El GitHub de Sonora fallaba en `pnpm lint`** desde antes de nuestros commits: ya fallaba en `6ff649c`. Eran dos archivos sin formato de biome: `scripts/release-github.mjs` y `src-tauri/capabilities/default.json`. Se formatearon y se subieron (`138c64b`).
+  - En el PC pasan `tsc`, biome sin errores, `cargo fmt --check` y las 142 pruebas de la interfaz.
+  - Las 4 de `routes.test.tsx` se pasan de 5 s solo cuando el PC está ocupado. Solas pasan.
+- Se pidió `pnpm --filter ./apps/desktop pack` y pnpm usó su propio `pack`: armó un `.tgz` de npm, que se borró. Para el instalador va `pnpm exec electron-builder` dentro de `apps/desktop`, como en el guion.
+**Pendiente del usuario:**
+- Instalar `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` y probar:
+  1. Apretar F2 o LB + RB.
+  2. Apretar "Abrir Sonora para buscar" y poner una canción.
+  3. Cerrar la ventana de Sonora y ver que la música sigue y que el panel muestra la canción.
+  4. Cerrar RASTER y ver que Sonora se cierra.
+- Mirar si el GitHub de Sonora queda en verde. Si clippy o `cargo test` fallan en partes que no son el puente, que lo revise el agente de Sonora.
