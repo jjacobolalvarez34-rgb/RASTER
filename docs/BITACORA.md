@@ -5726,3 +5726,5 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 3. Ver el juego y el zorro nuevos: `regalo-ascii/entrega/paseo-de-noche.html` y `zorro-dormido.mp4`.
 
 **Sigue:** el reproductor de Sonora en RASTER. La sesión de Sonora avisó que su versión web está lista (commits `076237b` y `5635d5e`, guía en `sonora/web/README.md`). Se incrusta con iframe y se maneja por postMessage. Todavía no está publicada.
+
+**Nota al cerrar el paso 87:** siguen sin commit, a propósito, los cambios del botón Tienda del paso 85: `apps/screen/index.html`, `apps/screen/modes/modes.ts`, `apps/screen/style.css`, `apps/screen/web/boot.ts` y `tests/e2e/etapa0.spec.ts`. El commit de ORUGA (`8f1570f`) se armó solo con las partes de ORUGA de `modes.ts`. Los demás cambios esperan que el dueño diga si se quedan o se borran.
