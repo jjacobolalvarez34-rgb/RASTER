@@ -5769,3 +5769,15 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Tipos de la pantalla y de la landing limpios, eslint limpio.
 - La e2e de la Comunidad (D-063) en verde.
 **Pendiente del usuario:** "Sync fork" en GitHub para que Cloudflare publique la web. Después abrir "ramo-de-flores" en la web, en el programa y en el celular, y ver que se mueve y se ve nítido.
+
+## 2026-12-21 — Paso 90: arreglo urgente, la versión web se quedaba en "Conectando con el servidor"
+
+**Qué reportó el dueño:** en `raster-8p2.pages.dev/jugar/` el Catálogo salía vacío y abajo decía "Conectando con el servidor…" sin parar.
+**Causa:** en la versión web el servidor corre dentro de la página y habla con la pantalla por un socket simulado (`apps/screen/web/bus.ts`). Los commits de seguridad D-083 y D-085 (2026-12-15) empezaron a leer `socket.handshake.address` al saludar la pantalla (`screen:hello`). El socket simulado no tenía `handshake`, así que el servidor fallaba al saludar y la pantalla nunca se conectaba. La versión web estaba rota desde el 15 de diciembre.
+**Qué se hizo:** el socket simulado ahora trae `handshake` con la dirección del mismo equipo (127.0.0.1). En la web la pantalla y el servidor son la misma página, así que cuenta como la pantalla de este equipo. Prueba nueva en `apps/screen/web/bus.test.ts`.
+**Qué se probó:**
+- Se compiló la versión web en `.tmp/web-jugar` y se abrió en un navegador sin ventana. Antes salía el error `Cannot read properties of undefined (reading 'address')` y se quedaba en "Conectando". Ahora conecta y el Catálogo muestra SLATER.IO, STICKBRAWL, TANKS TANKS, etc.
+- Las pruebas de `apps/screen/web` dan 5 de 5. Tipos y eslint limpios.
+**Lección:** ninguna prueba abre la versión web compilada. Hace falta una e2e corta de `/jugar/` que entre al Catálogo.
+**Pendiente del usuario:** "Sync fork" para que Cloudflare publique el arreglo. Después recargar `/jugar/`.
+**Sigue:** el rediseño de la comunidad de PULSO (identidad propia, orden de osu!), a medio hacer y sin commit: `apps/landing/pulso.css`, `pulso-site.ts`, `pulso.ts`, `pulso/*.html` y `public/pulso-icono.svg`.

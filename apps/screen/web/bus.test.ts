@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isLocalScreen } from '../../../server/net/lan.ts';
 import { ClientSocket, memServer, type ServerSocket } from './bus.ts';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -14,6 +15,13 @@ describe('versión web: Socket.IO dentro de la página', () => {
       (ack as (r: unknown) => void)({ eco: msg, id: sock.id });
     });
     sock.on('callado', () => undefined); // nunca responde
+  });
+
+  it('trae handshake como socket.io y cuenta como la pantalla de este equipo (si no, se quedaba "Conectando")', async () => {
+    new ClientSocket();
+    await tick();
+    const s = seen.at(-1)!;
+    expect(isLocalScreen(s.handshake.address, s.handshake.headers.origin)).toBe(true);
   });
 
   it('conecta, responde con ack y entrega copias (nadie comparte objetos)', async () => {

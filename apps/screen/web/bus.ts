@@ -60,6 +60,9 @@ let nextId = 1;
 export class ServerSocket extends Emitter {
   readonly id = `web-${nextId++}`;
   data: Record<string, unknown> = {};
+  /** Como el de socket.io. En la web la pantalla y el servidor son la misma página: es la de este
+   * equipo (D-083). Sin esto el servidor fallaba al saludar y la pantalla quedaba "Conectando". */
+  readonly handshake = { address: '127.0.0.1', headers: {} as Record<string, string | undefined> };
   readonly rooms = new Set<string>([this.id]);
   connected = true;
   client!: ClientSocket;
