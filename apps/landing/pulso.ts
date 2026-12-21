@@ -250,16 +250,59 @@ export function coverBars(title: string, n = 24): number[] {
   });
 }
 
-function cover(l: Level, big = false): HTMLDivElement {
-  const c = el('div', `lvl-cover diff-${l.difficulty}${big ? ' is-big' : ''}`);
-  c.setAttribute('aria-hidden', 'true');
-  for (const v of coverBars(l.title)) {
+/**
+ * Portada con el ritmo de verdad del nivel: cuántas palabras se cantan en cada tramo de la canción
+ * (de la primera a la última línea). "La letra es el mapa": se ve si es tranquila o apretada.
+ * Si la letra no alcanza, sale la de `coverBars`.
+ */
+export function levelBars(lyrics: string, title: string, n = 24): number[] {
+  const lines = parseLrc(lyrics);
+  if (lines.length < 4) return coverBars(title, n);
+  const first = lines[0]!.t;
+  const span = Math.max(1, lines.at(-1)!.t - first);
+  const bins = new Array<number>(n).fill(0);
+  for (const ln of lines) bins[Math.min(n - 1, Math.floor(((ln.t - first) / span) * n))]! += ln.text.split(' ').filter(Boolean).length;
+  // Suavizar un poco: una línea larga reparte su peso con las vecinas, como se oye.
+  const soft = bins.map((v, i) => v * 0.6 + ((bins[i - 1] ?? v) + (bins[i + 1] ?? v)) * 0.2);
+  const max = Math.max(...soft, 1);
+  return soft.map((v) => 14 + (v / max) * 86);
+}
+
+const BAR_DELAYS = coverBars('pulso', 48).map((v) => -(v / 100) * 0.5);
+
+function bars(host: HTMLElement, l: Pick<Level, 'lyrics' | 'title'>, n: number): void {
+  levelBars(l.lyrics, l.title, n).forEach((v, i) => {
     const b = el('i');
-    b.style.height = `${v.toFixed(0)}%`;
-    c.append(b);
-  }
+    b.style.setProperty('--h', `${v.toFixed(0)}%`);
+    b.style.setProperty('--dl', `${BAR_DELAYS[i % BAR_DELAYS.length]!.toFixed(2)}s`);
+    host.append(b);
+  });
+}
+
+function cover(l: Level, big = false): HTMLSpanElement {
+  const c = el('span', `cover diff-${l.difficulty}${big ? ' is-big' : ''}`);
+  c.setAttribute('aria-hidden', 'true');
+  bars(c, l, big ? 32 : 16);
+  c.append(el('b'));
   return c;
 }
+
+/** El fondo borroso de la tarjeta (en osu! es la imagen del mapa estirada). */
+function blurBg(l: Level): HTMLSpanElement {
+  const g = el('span', 'pc-bg');
+  g.setAttribute('aria-hidden', 'true');
+  bars(g, l, 12);
+  return g;
+}
+
+function meter(): HTMLSpanElement {
+  const m = el('span', 'meter');
+  m.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 4; i++) m.append(el('i'));
+  return m;
+}
+
+const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-6-6 6 6 6-6M5 20h14"/></svg>';
 
 function download(url: string, key: string, l: Level, note?: HTMLElement): void {
   const a = document.createElement('a');
@@ -273,19 +316,28 @@ function download(url: string, key: string, l: Level, note?: HTMLElement): void 
   if (note) note.textContent = `Listo: ${levelFileName(l.title)}. Ábrelo en PULSO (pasos abajo).`;
 }
 
-function row(l: Level, url: string, key: string, detail: string): HTMLLIElement {
-  const li = el('li', `lvl diff-${l.difficulty}`);
-  const a = el('a', 'lvl-link');
+/** Una tarjeta como las de la lista de mapas de osu!: portada, fondo borroso, datos y descargar al pasar. */
+function row(l: Level, url: string, key: string, detail: string, i = 0): HTMLLIElement {
+  const li = el('li', `pc diff-${l.difficulty}`);
+  li.style.setProperty('--i', String(Math.min(i, 19)));
+  const a = el('a', 'pc-link');
   a.href = `${detail}?id=${encodeURIComponent(l.id)}`;
-  const text = el('div', 'lvl-text');
-  text.append(el('h3', 'lvl-title', l.title), el('p', 'lvl-artist', l.artist || 'Artista sin nombre'), el('p', 'lvl-by', `nivel de ${l.author}`));
-  const stats = el('div', 'lvl-stats');
-  stats.append(el('span', `lvl-diff diff-${l.difficulty}`, DIFF_LABEL[l.difficulty]), el('span', '', clock(l.duration)), el('span', '', `${l.lines} líneas`), el('span', '', `${l.downloads.toLocaleString('es')} ${l.downloads === 1 ? 'descarga' : 'descargas'}`));
-  text.append(stats);
-  a.append(cover(l), text);
-  const btn = el('button', 'btn lvl-get', 'Descargar');
+  const body = el('span', 'pc-body');
+  const by = el('span', 'pc-by', 'nivel de ');
+  by.append(el('b', '', l.author));
+  const foot = el('span', 'pc-foot');
+  foot.append(el('span', 'chip', DIFF_LABEL[l.difficulty]), meter());
+  body.append(el('span', 'pc-title', l.title), el('span', 'pc-artist', `de ${l.artist || 'artista sin nombre'}`), by, foot);
+  const side = el('span', 'pc-side');
+  const dl = el('span');
+  dl.append(el('b', '', l.downloads.toLocaleString('es')), document.createTextNode(l.downloads === 1 ? ' bajada' : ' bajadas'));
+  side.append(dl, el('span', '', clock(l.duration)));
+  a.append(blurBg(l), cover(l), body, side);
+  const btn = el('button', 'pc-get');
   btn.type = 'button';
+  btn.innerHTML = DOWN_ICON;
   btn.setAttribute('aria-label', `Descargar el nivel ${l.title}`);
+  btn.title = 'Descargar';
   btn.addEventListener('click', () => download(url, key, l));
   li.append(a, btn);
   return li;
@@ -302,24 +354,25 @@ function mountList(form: HTMLFormElement, list: HTMLElement, state: HTMLElement,
   let offset = 0;
   let ticket = 0;
   const q = form.elements.namedItem('q') as HTMLInputElement;
-  const order = form.elements.namedItem('orden') as HTMLSelectElement;
   const sync = () => {
     q.value = filters.q;
-    order.value = filters.order;
     form.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.diff === filters.diff)));
+    form.querySelectorAll<HTMLButtonElement>('[data-order]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.order === filters.order)));
   };
   const load = (append: boolean) => {
     const mine = ++ticket;
     if (!append) {
       offset = 0;
       state.hidden = false;
-      state.textContent = 'Cargando…';
+      state.classList.add('is-loading');
+      state.textContent = 'Cargando';
     }
     more.disabled = true;
     loadLevels(url, key, filters, offset)
       .then((levels) => {
         if (mine !== ticket) return;
-        const rows = levels.map((l) => row(l, url, key, 'nivel/'));
+        state.classList.remove('is-loading');
+        const rows = levels.map((l, i) => row(l, url, key, 'nivel/', i));
         if (append) list.append(...rows);
         else list.replaceChildren(...rows);
         offset += levels.length;
@@ -332,6 +385,7 @@ function mountList(form: HTMLFormElement, list: HTMLElement, state: HTMLElement,
       .catch(() => {
         if (mine !== ticket) return;
         state.hidden = false;
+        state.classList.remove('is-loading');
         state.textContent = 'No se pudo cargar ahora. Prueba otra vez en un rato.';
         more.disabled = false;
       });
@@ -351,11 +405,35 @@ function mountList(form: HTMLFormElement, list: HTMLElement, state: HTMLElement,
     e.preventDefault();
     apply({ q: q.value.trim().slice(0, 60) });
   });
-  order.addEventListener('change', () => apply({ order: order.value as Order }));
+  form.querySelectorAll<HTMLButtonElement>('[data-order]').forEach((b) => b.addEventListener('click', () => apply({ order: (b.dataset.order ?? 'recientes') as Order })));
   form.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => b.addEventListener('click', () => apply({ diff: (b.dataset.diff ?? '') as Filters['diff'] })));
   more.addEventListener('click', () => load(true));
+  // Como en osu!: al llegar al final se cargan más solos (el botón queda por si acaso).
+  if ('IntersectionObserver' in window)
+    new IntersectionObserver((seen) => {
+      if (seen.some((e) => e.isIntersecting) && !more.hidden && !more.disabled) load(true);
+    }, { rootMargin: '400px' }).observe(more);
   sync();
   load(false);
+}
+
+/** La letra se enciende línea por línea a su tiempo (de verdad), como el menú de PULSO. Vuelve a empezar. */
+function karaoke(ol: HTMLOListElement, times: number[]): void {
+  const items = [...ol.children] as HTMLElement[];
+  if (!items.length) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    ol.classList.add('is-still');
+    return;
+  }
+  let at = 0;
+  const step = () => {
+    if (!ol.isConnected) return;
+    items.forEach((li, i) => li.classList.toggle('on', i === at));
+    const gap = at + 1 < times.length ? times[at + 1]! - times[at]! : 2.4;
+    at = (at + 1) % items.length;
+    setTimeout(step, Math.min(4200, Math.max(900, gap * 1000)));
+  };
+  setTimeout(step, 600);
 }
 
 function mountLevel(host: HTMLElement): void {
@@ -366,27 +444,44 @@ function mountLevel(host: HTMLElement): void {
     .then((l) => {
       if (!l) return say('Este nivel no existe o ya no está publicado.');
       document.title = `${l.title} · Niveles de PULSO`;
-      const head = el('header', `lvl-head diff-${l.difficulty}`);
-      const info = el('div', 'lvl-head-info');
-      info.append(el('p', 'kicker', `Nivel de PULSO · ${DIFF_LABEL[l.difficulty]}`), el('h1', 'piece-title', l.title), el('p', 'lvl-artist', l.artist || 'Artista sin nombre'), el('p', 'lvl-by', `nivel de ${l.author}`));
-      const stats = el('div', 'lvl-stats');
-      stats.append(el('span', `lvl-diff diff-${l.difficulty}`, DIFF_LABEL[l.difficulty]), el('span', '', clock(l.duration)), el('span', '', `${l.lines} líneas`), el('span', '', `${l.words} palabras`), el('span', '', `${l.downloads.toLocaleString('es')} ${l.downloads === 1 ? 'descarga' : 'descargas'}`));
+      const head = el('header', `lv-head diff-${l.difficulty}`);
+      const info = el('div', 'lv-info');
+      const kick = el('p', 'lv-kicker');
+      kick.append(el('span', 'chip', DIFF_LABEL[l.difficulty]), meter());
+      const by = el('p', 'lv-by', 'nivel de ');
+      by.append(el('b', '', l.author));
+      if (l.publishedAt) by.append(document.createTextNode(` · ${new Date(l.publishedAt).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}`));
       const btn = el('button', 'btn btn-red btn-big', 'Descargar nivel');
       btn.type = 'button';
       btn.dataset.testid = 'level-download';
-      const note = el('p', 'piece-note');
+      const note = el('p', 'note');
       note.setAttribute('role', 'status');
       btn.addEventListener('click', () => download(url, key, l, note));
-      info.append(stats, btn, note);
-      head.append(cover(l, true), info);
-      const lyr = el('section', 'lvl-lyrics');
+      info.append(kick, el('h1', 'lv-title', l.title), el('p', 'lv-artist', l.artist || 'Artista sin nombre'), by, btn, note);
+      const stats = el('dl', 'lv-stats');
+      const span = parseLrc(l.lyrics);
+      const wps = span.length > 1 ? l.words / Math.max(1, span.at(-1)!.t - span[0]!.t) : 0;
+      for (const [k, v] of [
+        ['Duración', clock(l.duration)],
+        ['Líneas', String(l.lines)],
+        ['Palabras/s', wps.toLocaleString('es', { maximumFractionDigits: 1 })],
+        ['Bajadas', l.downloads.toLocaleString('es')],
+      ]) {
+        const d = el('div');
+        d.append(el('dt', '', k!), el('dd', '', v!));
+        stats.append(d);
+      }
+      head.append(blurBg(l), cover(l, true), info, stats);
+      const lyr = el('section', 'lv-sec');
       lyr.append(el('h2', '', 'Así empieza'));
-      const ol = el('ol');
-      for (const ln of parseLrc(l.lyrics).slice(0, 10)) {
+      const ol = el('ol', 'karaoke');
+      const first = span.slice(0, 10);
+      for (const ln of first) {
         const li = el('li');
         li.append(el('time', '', clock(ln.t)), el('span', '', ln.text));
         ol.append(li);
       }
+      ol.classList.add(`diff-${l.difficulty}`);
       lyr.append(ol);
       const how = el('section', 'howto');
       how.append(el('h2', '', 'Cómo jugarlo'));
@@ -396,6 +491,7 @@ function mountLevel(host: HTMLElement): void {
       how.append(steps);
       const talk = el('section', 'comments');
       host.replaceChildren(head, lyr, how, talk);
+      karaoke(ol, first.map((x) => x.t));
       mountComments(talk, 'nivel', l.id);
     })
     .catch(() => say('No se pudo cargar ahora. Prueba otra vez en un rato.'));
@@ -442,7 +538,7 @@ function mountPublish(host: HTMLElement): void {
     const l: Level = { ...level, ...st, id: '', downloads: 0, publishedAt: null };
     const ul = el('ul', 'lvls');
     const li = row(l, url, key, '#');
-    li.querySelector('button')?.remove();
+    li.querySelector('.pc-get')?.remove();
     ul.append(li);
     preview.append(el('p', 'pub-label', 'Así se va a ver:'), ul);
   };

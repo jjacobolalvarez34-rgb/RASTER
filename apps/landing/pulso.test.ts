@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clock,
   coverBars,
+  levelBars,
   difficultyOf,
   levelFile,
   levelFileName,
@@ -152,5 +153,14 @@ describe('niveles de PULSO: nube', () => {
     expect(await publishLevel('https://x', 'k', 'tok', { ...level, author: ' ' }, http)).toMatchObject({ error: expect.stringMatching(/firma/) });
     const full = (async () => new Response(JSON.stringify({ message: 'new row violates row-level security policy' }), { status: 403 })) as unknown as typeof fetch;
     expect(await publishLevel('https://x', 'k', 'tok', level, full)).toMatchObject({ error: expect.stringMatching(/10 niveles/) });
+  });
+
+  it('la portada sale del ritmo de la letra: más palabras, barra más alta', () => {
+    const lrc = ['[00:00.00] uno', '[00:10.00] dos', '[00:20.00] tres cuatro cinco seis siete ocho nueve diez', '[00:30.00] fin'].join('\n');
+    const b = levelBars(lrc, 'X', 4);
+    expect(b).toHaveLength(4);
+    expect(Math.max(...b)).toBe(b[2]);
+    expect(b.every((v) => v >= 14 && v <= 100)).toBe(true);
+    expect(levelBars('sin tiempos', 'Neón', 8)).toEqual(coverBars('Neón', 8));
   });
 });

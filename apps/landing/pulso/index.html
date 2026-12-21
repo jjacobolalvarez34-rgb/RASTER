@@ -3,82 +3,81 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Niveles de PULSO · RASTER</title>
-    <link rel="preload" href="../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <title>Niveles de PULSO</title>
     <meta name="description" content="Niveles de PULSO hechos por la gente: canciones con la letra sincronizada para cantar y jugar. Búscalos, bájalos y ábrelos en PULSO.">
     <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="es_CO">
-    <meta property="og:site_name" content="RASTER">
+    <meta property="og:site_name" content="PULSO">
     <meta property="og:title" content="Niveles de PULSO">
-    <meta property="og:description" content="Canciones para cantar y jugar, hechas por la gente.">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+    <meta property="og:description" content="Niveles de PULSO hechos por la gente: canciones con la letra sincronizada para cantar y jugar. Búscalos, bájalos y ábrelos en PULSO.">
+    <link rel="icon" href="../pulso-icono.svg" type="image/svg+xml">
   </head>
-  <body class="page-community page-pulso">
-    <div class="wall" aria-hidden="true">
-      <canvas class="wall-dither" id="wall-dither"></canvas>
-      <div class="wall-leds"></div>
-      <div class="wall-scan" id="wall-scan"></div>
-      <div class="wall-vignette"></div>
-    </div>
-
-    <header class="top">
-      <a class="top-brand" href="../" aria-label="RASTER, inicio">
-        <img src="../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
-        <span>RASTER</span>
-      </a>
-      <nav class="top-nav" aria-label="Secciones">
-        <a href="../comunidad/">Comunidad</a>
-        <a href="./publicar/">Publicar un nivel</a>
-        <a class="top-cta" href="../descargas/">Descargar</a>
+  <body class="page-pulso">
+    <header class="pn" id="pn">
+      <a class="pn-logo" href="../pulso/" aria-label="PULSO, niveles"><span class="pn-ball" aria-hidden="true"></span>PULSO</a>
+      <nav class="pn-nav" aria-label="Secciones">
+        <a href="../pulso/" aria-current="page">niveles</a>
+        <a href="../pulso/publicar/">publicar</a>
+        <a href="../pulso/#como">cómo jugar</a>
       </nav>
+      <a class="pn-raster" href="../">PULSO corre en RASTER</a>
     </header>
+    <div class="pn-hero" aria-hidden="true"><div class="pn-eq" id="pn-eq"></div></div>
 
-    <main class="band community-band">
-      <p class="kicker">Comunidad de PULSO</p>
-      <h1 class="downloads-title">Niveles para cantar</h1>
-      <p class="downloads-lead">Canciones con la letra al tiempo, hechas por la gente. Busca la tuya, bájala y ábrela en PULSO: con el audio de la canción o con la base que arma el juego.</p>
-      <form class="finder" id="pulso-search" role="search" aria-label="Buscar niveles">
-        <label class="finder-q"><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Canción, artista o quien lo hizo" maxlength="60" autocomplete="off" data-testid="pulso-q"></label>
-        <div class="finder-types" role="group" aria-label="Dificultad">
-          <button type="button" data-diff="" aria-pressed="true">Todas</button>
-          <button type="button" class="diff-facil" data-diff="facil" aria-pressed="false">Fácil</button>
-          <button type="button" class="diff-normal" data-diff="normal" aria-pressed="false">Normal</button>
-          <button type="button" class="diff-dificil" data-diff="dificil" aria-pressed="false">Difícil</button>
-          <button type="button" class="diff-extremo" data-diff="extremo" aria-pressed="false">Extremo</button>
+    <main class="pn-main">
+      <section class="pn-strip">
+        <span class="pn-strip-icon" aria-hidden="true"></span>
+        <div>
+          <h1>Niveles</h1>
+          <p>Canciones con la letra al tiempo, hechas por la gente</p>
         </div>
-        <label class="finder-order">Ordenar
-          <select name="orden">
-            <option value="recientes">Lo más nuevo</option>
-            <option value="bajados">Lo más bajado</option>
-            <option value="titulo">Por canción</option>
-            <option value="duracion">Más cortos primero</option>
-          </select>
-        </label>
+        <a class="pbtn" href="./publicar/">Publicar un nivel</a>
+      </section>
+      <form class="finder" id="pulso-search" role="search" aria-label="Buscar niveles">
+        <label class="finder-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Busca una canción, un artista o quien hizo el nivel" maxlength="60" autocomplete="off" data-testid="pulso-q"></label>
+        <div class="frow" role="group" aria-label="Dificultad">
+          <span class="frow-label">Dificultad</span>
+          <div class="frow-opts">
+            <button type="button" data-diff="" aria-pressed="true">Todas</button>
+            <button type="button" class="diff-facil" data-diff="facil" aria-pressed="false">Fácil</button>
+            <button type="button" class="diff-normal" data-diff="normal" aria-pressed="false">Normal</button>
+            <button type="button" class="diff-dificil" data-diff="dificil" aria-pressed="false">Difícil</button>
+            <button type="button" class="diff-extremo" data-diff="extremo" aria-pressed="false">Extremo</button>
+          </div>
+        </div>
+        <div class="frow" role="group" aria-label="Ordenar">
+          <span class="frow-label">Ordenar</span>
+          <div class="frow-opts">
+            <button type="button" data-order="recientes" aria-pressed="true">Lo más nuevo</button>
+            <button type="button" data-order="bajados" aria-pressed="false">Lo más bajado</button>
+            <button type="button" data-order="titulo" aria-pressed="false">Por canción</button>
+            <button type="button" data-order="duracion" aria-pressed="false">Más cortos</button>
+          </div>
+        </div>
       </form>
-      <p class="community-state" id="pulso-state" role="status">Cargando…</p>
+      <p class="community-state is-loading" id="pulso-state" role="status">Cargando</p>
       <ul class="lvls" id="pulso-list" aria-label="Niveles publicados"></ul>
-      <p class="community-more-row"><button type="button" class="btn" id="pulso-more" hidden>Ver más</button></p>
+      <p class="more-row"><button type="button" class="pbtn" id="pulso-more" hidden>Ver más</button></p>
 
-      <section class="howto" aria-labelledby="pulso-share">
+      <section class="howto" id="como" aria-labelledby="pulso-share">
         <h2 id="pulso-share">Haz tu nivel</h2>
         <ol>
-          <li><b>Hazlo en PULSO.</b> + Tu canción: pega la letra con sus tiempos (LRC) y juégala hasta que quede bien.</li>
-          <li><b>Expórtalo.</b> En tu biblioteca, junto a la canción, toca Exportar: se baja un archivo .pulso.</li>
-          <li><b>Publícalo.</b> En <a href="./publicar/">Publicar un nivel</a>, con tu cuenta de RASTER. Antes de salir aquí alguien del equipo lo revisa.</li>
+          <li><span><b>Hazlo en PULSO.</b> + Tu canción: pega la letra con sus tiempos (LRC) y juégala hasta que quede bien.</span></li>
+          <li><span><b>Expórtalo.</b> En tu biblioteca, junto a la canción, toca Exportar: se baja un archivo .pulso.</span></li>
+          <li><span><b>Publícalo.</b> En <a href="./publicar/">Publicar un nivel</a>, con tu cuenta de RASTER. Antes de salir aquí alguien del equipo lo revisa.</span></li>
         </ol>
-        <p class="community-cta"><a class="btn btn-red" href="./publicar/">Publicar un nivel</a></p>
+        <p class="cta"><a class="pbtn pri" href="./publicar/">Publicar un nivel</a></p>
       </section>
     </main>
 
-    <footer class="foot">
-      <p>RASTER · Un producto de Mamut Herd</p>
-      <p><a href="../">Inicio</a> · <a href="../comunidad/">Comunidad de RASTER</a></p>
+    <footer class="pn-foot">
+      <p>PULSO · la letra es el mapa</p>
+      <p><a href="../pulso/">Niveles</a> · <a href="../pulso/publicar/">Publicar</a> · <a href="../">RASTER</a></p>
     </footer>
+    <button type="button" class="to-top" id="to-top" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 
-    <script type="module" src="../site.ts"></script>
-    <script type="module" src="../pulso.ts"></script>
+    <script type="module" src="../pulso-site.ts"></script>
   </body>
 </html>

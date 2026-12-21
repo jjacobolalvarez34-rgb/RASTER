@@ -1056,3 +1056,17 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 - **Cráteres:** el hoyo en la tierra se separa de la explosión: `WEAPON[arma].crater`. El cañón muerde 16 en vez de 48; las armas de caja, de 13 a 48.
 **Por qué:** el dueño: con bots, "los 3 tanques van en contra mía… no aguanto nada, y tienen rebuena puntería"; y "una bala abre un hueco gigante en el piso y no puedo moverme".
 **Protocolo:** `screen:start` suma `level` (opcional; si no viene, Normal). El panel del operador sigue arrancando en Normal.
+
+## D-105 — La comunidad de PULSO tiene la identidad de PULSO, no la de RASTER
+**Fecha:** 2026-12-21
+**Decisión:** las páginas `/pulso/`, `/pulso/nivel/` y `/pulso/publicar/` dejan la marca de RASTER (muro de LED, Unbounded, IBM Plex Mono, rojo, verde y azul) y usan la del juego:
+- negro y blanco que brilla, Helvetica 800 y mono del sistema;
+- píldoras, la bola y ecualizadores;
+- acentos cian, violeta, ámbar y rosado para las dificultades.
+
+El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostró como referencia. Hoja propia `apps/landing/pulso.css` y arranque propio `pulso-site.ts`. Ya no cargan `site.ts` ni `style.css`.
+**Por qué:** el dueño lo pidió así: "la comunidad de pulso es ajena a la de raster", con su propia estética, y le gusta la de osu!. Es una excepción explícita a la regla de "la marca sale de `docs/marca/tokens.css`": esa regla sigue para todo lo que es de RASTER.
+**Límites:**
+- Se entra con la cuenta de RASTER y los comentarios son los mismos (D-090).
+- En la barra queda un vínculo chico, "PULSO corre en RASTER".
+- La pestaña "Niveles de PULSO" de la comunidad de RASTER sigue llevando aquí.

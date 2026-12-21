@@ -3,50 +3,40 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Niveles de PULSO</title>
-    <link rel="preload" href="../../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="../../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <meta name="description" content="Un nivel de PULSO hecho por la gente: la letra sincronizada para cantar y jugar.">
+    <title>Nivel de PULSO</title>
+    <meta name="description" content="Un nivel de PULSO hecho por la gente: la letra al tiempo, lista para jugar.">
     <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="es_CO">
-    <meta property="og:site_name" content="RASTER">
-    <meta property="og:title" content="Niveles de PULSO">
-    <meta property="og:description" content="Canciones para cantar y jugar, hechas por la gente.">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="../../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+    <meta property="og:site_name" content="PULSO">
+    <meta property="og:title" content="Nivel de PULSO">
+    <meta property="og:description" content="Un nivel de PULSO hecho por la gente: la letra al tiempo, lista para jugar.">
+    <link rel="icon" href="../../pulso-icono.svg" type="image/svg+xml">
   </head>
-  <body class="page-community page-pulso">
-    <div class="wall" aria-hidden="true">
-      <canvas class="wall-dither" id="wall-dither"></canvas>
-      <div class="wall-leds"></div>
-      <div class="wall-scan" id="wall-scan"></div>
-      <div class="wall-vignette"></div>
-    </div>
-
-    <header class="top">
-      <a class="top-brand" href="../../" aria-label="RASTER, inicio">
-        <img src="../../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
-        <span>RASTER</span>
-      </a>
-      <nav class="top-nav" aria-label="Secciones">
-        <a href="../">Niveles de PULSO</a>
-        <a href="../../comunidad/">Comunidad</a>
-        <a class="top-cta" href="../../descargas/">Descargar</a>
+  <body class="page-pulso">
+    <header class="pn" id="pn">
+      <a class="pn-logo" href="../../pulso/" aria-label="PULSO, niveles"><span class="pn-ball" aria-hidden="true"></span>PULSO</a>
+      <nav class="pn-nav" aria-label="Secciones">
+        <a href="../../pulso/">niveles</a>
+        <a href="../../pulso/publicar/">publicar</a>
+        <a href="../../pulso/#como">cómo jugar</a>
       </nav>
+      <a class="pn-raster" href="../../">PULSO corre en RASTER</a>
     </header>
+    <div class="pn-hero" aria-hidden="true"><div class="pn-eq" id="pn-eq"></div></div>
 
-    <main class="band community-band">
-      <p class="piece-back"><a href="../">&larr; Todos los niveles</a></p>
-      <div id="pulso-level" aria-live="polite"><p class="community-state" role="status">Cargando…</p></div>
+    <main class="pn-main">
+      <a class="back" href="../">&larr; Todos los niveles</a>
+      <div id="pulso-level" aria-live="polite"><p class="community-state is-loading" role="status">Cargando</p></div>
     </main>
 
-    <footer class="foot">
-      <p>RASTER · Un producto de Mamut Herd</p>
-      <p><a href="../../">Inicio</a> · <a href="../">Niveles de PULSO</a></p>
+    <footer class="pn-foot">
+      <p>PULSO · la letra es el mapa</p>
+      <p><a href="../../pulso/">Niveles</a> · <a href="../../pulso/publicar/">Publicar</a> · <a href="../../">RASTER</a></p>
     </footer>
+    <button type="button" class="to-top" id="to-top" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 
-    <script type="module" src="../../site.ts"></script>
-    <script type="module" src="../../pulso.ts"></script>
+    <script type="module" src="../../pulso-site.ts"></script>
   </body>
 </html>

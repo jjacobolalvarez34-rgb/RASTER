@@ -5781,3 +5781,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Lección:** ninguna prueba abre la versión web compilada. Hace falta una e2e corta de `/jugar/` que entre al Catálogo.
 **Pendiente del usuario:** "Sync fork" para que Cloudflare publique el arreglo. Después recargar `/jugar/`.
 **Sigue:** el rediseño de la comunidad de PULSO (identidad propia, orden de osu!), a medio hacer y sin commit: `apps/landing/pulso.css`, `pulso-site.ts`, `pulso.ts`, `pulso/*.html` y `public/pulso-icono.svg`.
+
+## 2026-12-21 — Paso 91: la comunidad de PULSO con su propia estética, en el orden de osu!
+
+**Qué pidió el dueño:** la comunidad de PULSO es ajena a la de RASTER y debe tener su propia estética. Que se base en la lista de mapas de osu! (mandó una captura): su orden y sus animaciones, pero con la estética de PULSO.
+**Qué se hizo (D-105):**
+- **Separación de RASTER:** `apps/landing/pulso.css` (hoja nueva, sin nada de RASTER) y `apps/landing/pulso-site.ts` (barra que se encoge, círculo para subir, ecualizador de la banda). Las tres páginas de `apps/landing/pulso/` se rehicieron sin el muro de LED. Ícono de PULSO en `public/pulso-icono.svg`, copiado del juego.
+- **`pulso.ts`:**
+  - tarjetas tipo osu! con fondo borroso, botón de descargar que asoma al pasar y entrada escalonada;
+  - portada con el ritmo real de la letra (`levelBars`);
+  - orden en botones en vez de lista desplegable;
+  - carga sola al llegar al final;
+  - página del nivel con cabecera grande, estadísticas y la letra encendiéndose a su tiempo.
+- Documentado en `docs/juegos/PULSO-COMUNIDAD.md`.
+**Qué se probó:**
+- `levelBars` tiene prueba nueva. Las pruebas de la landing van 45 de 45.
+- Tipos y eslint limpios. La landing compila.
+- Capturas con niveles de ejemplo, con la nube simulada (sin tocar Supabase): lista a 1366×768, al pasar el mouse, página del nivel y celular a 390 px. Se corrigió que las bajadas se montaran sobre títulos largos y sobre los puntos en el celular.
+**Pendiente del usuario:** "Sync fork" y mirar `/pulso/` en el PC y en el celular. Decir si la pestaña "Niveles de PULSO" de la comunidad de RASTER se queda o se quita.

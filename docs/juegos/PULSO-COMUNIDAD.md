@@ -49,7 +49,36 @@ Reglas:
 
 ## En la web (`/pulso/`)
 
-Como la lista de mapas de osu!:
+**Identidad propia (D-105, 2026-12-21):** la comunidad de PULSO es ajena a la de RASTER y se ve como el juego, no como RASTER:
+- negro y blanco que brilla, títulos enormes en Helvetica 800 en mayúsculas, textos chicos en mono muy espaciados;
+- botones en píldora que se invierten al pasar;
+- la bola y los ecualizadores;
+- dificultades con los acentos del juego: Fácil cian, Normal violeta, Difícil ámbar y Extremo rosado.
+
+No usa el muro de LED ni las fuentes ni los colores de RASTER. Estilos en `apps/landing/pulso.css` y arranque en `apps/landing/pulso-site.ts`.
+
+El orden sigue la lista de mapas de osu!:
+- barra fija arriba que se encoge al bajar;
+- banda con un ecualizador que respira;
+- franja de título "NIVELES";
+- buscador con filtros en filas (Dificultad y Ordenar);
+- tarjetas en dos columnas que entran una tras otra;
+- al llegar al final cargan más solas;
+- círculo para volver arriba.
+
+En cada tarjeta:
+- **Portada:** el ritmo real de la letra, es decir, cuántas palabras se cantan en cada tramo de la canción, con la bola encima.
+- **Fondo:** la misma portada, estirada y borrosa.
+- **Datos:** etiqueta de dificultad y de 1 a 4 puntos; bajadas y duración abajo a la derecha.
+- **Al pasar el mouse:** sube, brilla, las barras bailan, la bola rueda y asoma por la derecha el botón de descargar. En el celular ese botón siempre se ve.
+
+En la página del nivel:
+- **Cabecera grande:** portada animada, título enorme, artista y estadísticas (duración, líneas, palabras por segundo y bajadas).
+- **"Así empieza":** las primeras líneas se encienden una por una a su tiempo real, como el menú de PULSO.
+
+Con "menos movimiento" activado, todo queda quieto.
+
+Lo que tenía hasta el 2026-12-15:
 
 - **Lista:**
   - buscador (canción, artista o autor del nivel);
