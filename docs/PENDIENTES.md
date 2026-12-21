@@ -235,3 +235,16 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - ~~[Claude] Empaquetar para producción~~ Hecho: `pnpm build` y `pnpm start` (ROADMAP, Etapa 6).
 - [Claude] (2026-12-19, noche) **No compilar Sonora todavía:** el dueño tiene "una idea increíble esta noche" y pidió esperar. Preguntarle la idea antes de `pnpm tauri build`.
 - [Claude] (2026-12-21, pedido del dueño; va después del regalo ASCII) **Arreglar el reproductor de Sonora dentro de RASTER.** No funcionaba y no cargaba bien. Debe dejar iniciar sesión en Sonora, o por lo menos buscar música. El banner está muy sencillo y a veces se traba: aunque la falla venga de Sonora, en RASTER tiene que funcionar. Y que se pueda usar en la versión web. El agente de Sonora está haciendo la versión web de Sonora y va a avisar cuando acabe: esperar ese aviso para conectar la web.
+- [Claude] (2026-12-21, pedido del dueño, en este orden) **1) Regalo ASCII, segunda vuelta.**
+  - **Juego de la gatita:**
+    - gatita con más detalle y fondo más rico;
+    - un pueblo con casas y con límites;
+    - animaciones de caminar, correr, sentarse y dormir;
+    - algo para jugar y varios dibujos más ("hartos assets, bien bonitos").
+  - **Zorro:** rehacerlo con otra geometría; la de ahora no le gusta.
+
+  **2) ORUGA (tanques).**
+  - Con bots, los 3 tanques van contra el jugador y apuntan demasiado bien: no aguanta nada. Poner niveles de dificultad.
+  - Que la bala normal dañe poquito el piso y la especial un poco más; hoy una sola bala abre un hueco gigante y no deja moverse.
+
+  **3) Después, el reproductor de Sonora** (el pedido de arriba).
