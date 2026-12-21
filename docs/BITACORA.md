@@ -5732,3 +5732,10 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Paso 87, después:** a pedido del dueño, los tres videos del regalo se copiaron a su carpeta Descargas (`D:\Admin\Downloads`): `ramo-de-flores.mp4`, `gatitos-y-la-luna.mp4` y `zorro-dormido.mp4`. Los va a publicar él en la Comunidad. El dueño aclaró que la versión web de Sonora no está publicada en Vercel ni en Cloudflare. El reproductor de RASTER va a tomar su dirección de una variable.
 
 **Paso 87, la página de la Comunidad:** el dueño vio "La comunidad todavía no está conectada" en `raster-8p2.pages.dev/comunidad/paredes/`. La causa es la de siempre: en Cloudflare Pages faltan `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, que se leen al compilar. Se le explicó cómo ponerlas (Settings > Variables and Secrets, tipo Text, en Production) y cómo volver a desplegar. No se cambió código.
+
+**Paso 87, arreglo:** la compilación de Cloudflare falló en `modes/modes.ts:938`. Al dejar fuera del commit `8f1570f` los cambios de la Tienda, el pedazo de ORUGA se aplicó con `git apply --unidiff-zero` (sin contexto) y cayó en medio de `lineupPad`. `pnpm lint` no lo vio porque revisó la copia de trabajo, que estaba bien.
+- Se rearmó el archivo guardado: la copia de trabajo, menos las líneas de la Tienda.
+- Se comprobó solo, sin la Tienda: build de la landing en verde, tipos de la pantalla en verde y 87 pruebas de la pantalla en verde.
+- Después se restauraron los cambios de la Tienda en la copia de trabajo, desde `.tmp/respaldo-tienda/`.
+
+**Lección:** cuando un commit lleva solo una parte de un archivo, hay que compilar lo guardado y no la copia de trabajo: respaldar, dejar solo lo del commit, compilar y probar, guardar, y restaurar.

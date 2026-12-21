@@ -926,14 +926,6 @@ export class Modes {
   }
   /** ORUGA por equipos contra los bots; "otra partida" repite lo mismo. */
   private orugaTeams = false;
-
-  /** Mando en "¿Quién juega?": A entra (o empieza, si ya entró), B sale (o vuelve). */
-  private lineupPad(pad: number, button: PadButton): void {
-    const id = `pad:${pad}`;
-    this.lineup.press(id);
-    const inGame = this.isIn(id);
-    if ((button === 'up' || button === 'down' || button === 'left' || button === 'right') && this.tankInput(id, button)) return;
-    if (button === 'a' || button === 'start') {
   /** Dificultad de los bots de ORUGA; "otra partida" repite la misma. */
   private orugaLevel: 'facil' | 'normal' | 'dificil' = 'normal';
 
@@ -947,6 +939,14 @@ export class Modes {
     this.montajePick.setTitle('¿Qué tan difíciles los bots?');
     this.montajePick.open(items, ['facil', 'normal', 'dificil'].indexOf(this.orugaLevel));
   }
+
+  /** Mando en "¿Quién juega?": A entra (o empieza, si ya entró), B sale (o vuelve). */
+  private lineupPad(pad: number, button: PadButton): void {
+    const id = `pad:${pad}`;
+    this.lineup.press(id);
+    const inGame = this.isIn(id);
+    if ((button === 'up' || button === 'down' || button === 'left' || button === 'right') && this.tankInput(id, button)) return;
+    if (button === 'a' || button === 'start') {
       if (inGame) this.lineupStart();
       else this.joinInput(id);
     } else if (button === 'b') {
