@@ -73,17 +73,35 @@ export const CONFIG = {
 export const BOT = { error: 0.09, think: [0.9, 1.8] as [number, number], moveChance: 0.35, move: 0.7 };
 
 /**
- * Armas (docs/juegos/ORUGA.md): explosión (radio del cráter), daño en el centro, recarga y disparos
- * que trae la caja. El cañón no se acaba.
+ * Dificultad de los bots (pedido del dueño, 2026-12-21: "no aguanto nada, tienen rebuena puntería").
+ * - error: cuánto le yerran a la fuerza (fracción); aimError: cuánto le yerran al ángulo (radianes).
+ * - think: segundos que piensan entre tiro y tiro.
+ * - spread: en todos contra todos, probabilidad de que un bot le apunte a otro bot en vez de a una
+ *   persona (así no van los tres contra la misma).
+ * "dificil" es como eran antes.
  */
-export const WEAPON: Record<Weapon, { blast: number; damage: number; reload: number; ammo: number }> = {
-  canon: { blast: 48, damage: 45, reload: 1.2, ammo: Infinity },
-  racimo: { blast: 26, damage: 22, reload: 1.4, ammo: 3 },
-  rebote: { blast: 42, damage: 42, reload: 1.3, ammo: 3 },
-  taladro: { blast: 44, damage: 50, reload: 1.5, ammo: 2 },
-  mortero: { blast: 74, damage: 60, reload: 1.8, ammo: 2 },
-  mina: { blast: 44, damage: 55, reload: 1.0, ammo: 3 },
-  rayo: { blast: 0, damage: 50, reload: 2.0, ammo: 1 },
+export type BotLevel = 'facil' | 'normal' | 'dificil';
+export const BOT_LEVELS: Record<BotLevel, { error: number; aimError: number; think: [number, number]; moveChance: number; spread: number }> = {
+  facil: { error: 0.22, aimError: 0.12, think: [2.4, 3.8], moveChance: 0.5, spread: 0.6 },
+  normal: { error: 0.14, aimError: 0.06, think: [1.5, 2.7], moveChance: 0.4, spread: 0.4 },
+  dificil: { error: BOT.error, aimError: 0, think: BOT.think, moveChance: BOT.moveChance, spread: 0 },
+};
+export const BOT_LEVEL_LIST: BotLevel[] = ['facil', 'normal', 'dificil'];
+
+/**
+ * Armas (docs/juegos/ORUGA.md): explosión (radio del daño y del fogonazo), cráter (radio del hoyo en
+ * la tierra), daño en el centro, recarga y disparos que trae la caja. El cañón no se acaba.
+ * El cañón muerde poquito la tierra; las especiales, más (pedido del dueño, 2026-12-21: una bala
+ * normal abría un hueco gigante y ya no se podía andar).
+ */
+export const WEAPON: Record<Weapon, { blast: number; crater: number; damage: number; reload: number; ammo: number }> = {
+  canon: { blast: 48, crater: 16, damage: 45, reload: 1.2, ammo: Infinity },
+  racimo: { blast: 26, crater: 13, damage: 22, reload: 1.4, ammo: 3 },
+  rebote: { blast: 42, crater: 26, damage: 42, reload: 1.3, ammo: 3 },
+  taladro: { blast: 44, crater: 32, damage: 50, reload: 1.5, ammo: 2 },
+  mortero: { blast: 74, crater: 48, damage: 60, reload: 1.8, ammo: 2 },
+  mina: { blast: 44, crater: 28, damage: 55, reload: 1.0, ammo: 3 },
+  rayo: { blast: 0, crater: 0, damage: 50, reload: 2.0, ammo: 1 },
 };
 /** Las que traen las cajas. */
 export const CRATE_WEAPONS: Weapon[] = ['racimo', 'rebote', 'taladro', 'mortero', 'mina', 'rayo'];
@@ -252,6 +270,8 @@ export interface OrugaState {
   waterHitAt: number;
   /** "Juntos contra la máquina": las personas son un equipo y los bots otro (no se dañan entre compañeros). */
   teams: boolean;
+  /** Dificultad de los bots. */
+  botLevel: BotLevel;
 }
 
 // ─── Azar determinista (mulberry32) ─────────────────────────────────────────
@@ -295,7 +315,7 @@ function supportY(s: OrugaState, x: number, fromY: number): number {
   return y;
 }
 
-export function createState(plane: Plane, players: { id: string; name: string; bot?: boolean }[], seed = 1, teams = false): OrugaState {
+export function createState(plane: Plane, players: { id: string; name: string; bot?: boolean }[], seed = 1, teams = false, botLevel: BotLevel = 'normal'): OrugaState {
   const s: OrugaState = {
     plane,
     phase: 'intro',
@@ -319,6 +339,7 @@ export function createState(plane: Plane, players: { id: string; name: string; b
     water: plane.h,
     waterHitAt: 0,
     teams,
+    botLevel,
   };
   for (const p of players) {
     s.tanks.set(p.id, {
@@ -695,7 +716,7 @@ function stepShells(s: OrugaState, dt: number): void {
 /** Lo que pasa cuando una bala explota: el cráter y el daño de su arma. */
 function burst(s: OrugaState, b: Shell, x: number, y: number): void {
   const spec = b.kind === 'bolita' ? WEAPON.racimo : WEAPON[b.kind];
-  explode(s, x, y, b.owner, spec.blast, spec.damage);
+  explode(s, x, y, b.owner, spec.blast, spec.damage, spec.crater);
 }
 
 function layMine(s: OrugaState, b: Shell, y: number): void {
@@ -710,7 +731,7 @@ function stepMines(s: OrugaState): void {
     if (s.time < m.armAt || s.phase !== 'play') return true;
     for (const t of s.tanks.values()) {
       if (!t.alive || Math.abs(t.x - m.x) > CONFIG.half + ARMS.mineReach || Math.abs(t.y - m.y) > 24) continue;
-      explode(s, m.x, m.y, m.owner, WEAPON.mina.blast, WEAPON.mina.damage);
+      explode(s, m.x, m.y, m.owner, WEAPON.mina.blast, WEAPON.mina.damage, WEAPON.mina.crater);
       return false;
     }
     return true;
@@ -777,18 +798,20 @@ function stepCrates(s: OrugaState, dt: number): void {
 }
 
 /**
- * Explosión: resta un círculo de tierra (lo que queda colgando cae, así que en cada columna la
- * tierra baja lo que el círculo le quitó) y daña a los tanques cerca, más en el centro.
+ * Explosión: resta un círculo de tierra de radio `crater` (lo que queda colgando cae, así que en
+ * cada columna la tierra baja lo que el círculo le quitó) y daña a los tanques a `r` de distancia,
+ * más en el centro. Sin `crater`, el hoyo mide lo mismo que la explosión.
  */
-export function explode(s: OrugaState, x: number, y: number, by: string | null, r = CONFIG.blast, damage = CONFIG.damage): void {
+export function explode(s: OrugaState, x: number, y: number, by: string | null, r = CONFIG.blast, damage = CONFIG.damage, crater = r): void {
   s.events.push({ type: 'crater', x, y, r });
   s.groundVersion++;
   const g = s.ground;
   const h = s.plane.h;
-  for (let i = Math.max(0, Math.floor((x - r) / CONFIG.col)); i <= Math.min(g.length - 1, Math.ceil((x + r) / CONFIG.col)); i++) {
+  const cr = crater;
+  for (let i = Math.max(0, Math.floor((x - cr) / CONFIG.col)); i <= Math.min(g.length - 1, Math.ceil((x + cr) / CONFIG.col)); i++) {
     const dx = i * CONFIG.col - x;
-    if (Math.abs(dx) >= r) continue;
-    const d = Math.sqrt(r * r - dx * dx);
+    if (Math.abs(dx) >= cr) continue;
+    const d = Math.sqrt(cr * cr - dx * dx);
     const cut = Math.min(h, y + d) - Math.max(g[i]!, y - d);
     if (cut > 0) g[i] = Math.min(h, g[i]! + cut);
   }
@@ -895,8 +918,9 @@ function thinkBot(s: OrugaState, t: Tank): void {
     if (s.time - t.chargeAt >= b.release * (CONFIG.powerCycle / 2)) {
       onInput(s, t.id, 'a', false);
       b.release = -1;
-      b.nextAt = s.time + WEAPON[t.weapon].reload + BOT.think[0] + random(s) * (BOT.think[1] - BOT.think[0]);
-      if (random(s) < BOT.moveChance) {
+      const lv = BOT_LEVELS[s.botLevel];
+      b.nextAt = s.time + WEAPON[t.weapon].reload + lv.think[0] + random(s) * (lv.think[1] - lv.think[0]);
+      if (random(s) < lv.moveChance) {
         b.moveDir = random(s) < 0.5 ? -1 : 1;
         b.moveUntil = s.time + BOT.move;
       }
@@ -908,13 +932,20 @@ function thinkBot(s: OrugaState, t: Tank): void {
     return;
   }
   if (s.time < b.nextAt || s.time < t.readyAt || moving) return;
-  // Blanco: el enemigo vivo más cercano.
-  let target: Tank | null = null;
-  for (const o of s.tanks.values()) {
-    if (o === t || !o.alive || (s.teams && !!o.bot === !!t.bot)) continue;
-    if (!target || Math.abs(o.x - t.x) < Math.abs(target.x - t.x)) target = o;
-  }
+  // Blanco: el enemigo vivo más cercano. En todos contra todos, según la dificultad, a veces el bot
+  // más cercano en vez de una persona (así no van todos contra la misma).
+  const lv = BOT_LEVELS[s.botLevel];
+  const nearest = (ok: (o: Tank) => boolean): Tank | null => {
+    let best: Tank | null = null;
+    for (const o of s.tanks.values()) {
+      if (o === t || !o.alive || (s.teams && !!o.bot === !!t.bot) || !ok(o)) continue;
+      if (!best || Math.abs(o.x - t.x) < Math.abs(best.x - t.x)) best = o;
+    }
+    return best;
+  };
+  let target = nearest(() => true);
   if (!target) return;
+  if (b.release < 0 && !s.teams && !target.bot && random(s) < lv.spread) target = nearest((o) => !!o.bot) ?? target;
   const face: 1 | -1 = target.x >= t.x ? 1 : -1;
   // Primero mirar y subir el cañón a un ángulo que llegue; cuando está, cargar.
   if (b.release < 0) {
@@ -925,8 +956,8 @@ function thinkBot(s: OrugaState, t: Tank): void {
       const m = muzzle(t, aim);
       const p = powerFor(m.x, m.y, target.x, target.y - CONFIG.height / 2, aim);
       if (p === null) continue;
-      t.aimGoal = aim;
-      b.release = Math.max(0, Math.min(1, p * (1 + (random(s) * 2 - 1) * BOT.error)));
+      t.aimGoal = Math.max(0, Math.min(CONFIG.aimMax, aim + (random(s) * 2 - 1) * lv.aimError));
+      b.release = Math.max(0, Math.min(1, p * (1 + (random(s) * 2 - 1) * lv.error)));
       break;
     }
     if (b.release < 0) {

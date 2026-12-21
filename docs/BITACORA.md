@@ -5690,3 +5690,39 @@ El juego no entra en la Comunidad, porque es una página y no un arte. Se le pue
 - que funcione en la versión web.
 
 Hay que esperar el aviso del agente de Sonora, que está haciendo la versión web de Sonora.
+
+## 2026-12-21 — Paso 87: regalo, segunda vuelta, y dificultad de ORUGA
+
+**Qué pidió el dueño (en este orden):**
+1. El juego de la gatita con más detalle y un pueblo con casas y límites. Las animaciones de caminar, correr, sentarse y dormir. Varios dibujos más.
+2. Rehacer el zorro.
+3. En ORUGA, niveles de dificultad para los bots, y que la bala normal casi no rompa el piso.
+4. Después, el reproductor de Sonora.
+
+**Regalo (en `D:\Repositorios\regalo-ascii`, commits `e179946`, `d23271e` y `99468b7`):**
+- El dueño rechazó la gata pintada ("se ve muy IA") y eligió **ASCII a mano**: dibujos letra por letra con colores planos.
+- **Juego.** Se rehízo entero:
+  - pueblo de 230 x 118 celdas con muro, tres calles con bordillo, plaza con fuente y letrero "VILLA MIAU";
+  - casas de a dos con cerca y callejones, faroles con luz, estanque con la luna, árboles, pinos, arbustos, barriles, piedras, macetas, buzones y un ovillo;
+  - 12 peces repartidos, y el gato gris de la plaza: si la gatita le maúlla, se despierta con corazones.
+  - Las letras se escriben directo en los píxeles; tarda unos 12 ms por cuadro.
+  - Después el dueño dijo que la gata se veía "gigante": se achicó a media casa.
+- **Zorro.** Rehecho a mano con letras:
+  - un zorro enroscado, con la cabeza sobre la cola y la punta de la cola blanca;
+  - aurora en cintas, luna menguante, montañas nevadas, pinos con nieve, nieve que cae y huellitas.
+  - Video nuevo `entrega/zorro-dormido.mp4`.
+- **Publicar en la Comunidad: sigue pendiente del dueño.** No hay llave de servicio, y Claude no escribe la contraseña real de la cuenta aunque el dueño la dé. Chrome no tenía la extensión conectada. Los pasos están en el paso 86.
+
+**ORUGA (D-104):** bots en Fácil, Normal y Difícil, con menos bots en equipos, y cráter por arma (el cañón muerde 16 en vez de 48). Hay pruebas nuevas.
+- Medido en 60 s contra un tanque quieto:
+  - Fácil: unos 11 tiros, con cerca del 20 % de aciertos;
+  - Normal: unos 13, con cerca del 35 %;
+  - Difícil: 16 tiros.
+- `pnpm test` en verde: 700 pruebas. `pnpm lint` en verde.
+
+**Pendiente del usuario:**
+1. Jugar TANKS TANKS solo, en Fácil y en Normal, y decir si así se aguanta.
+2. Probar que con el cañón ya se puede andar.
+3. Ver el juego y el zorro nuevos: `regalo-ascii/entrega/paseo-de-noche.html` y `zorro-dormido.mp4`.
+
+**Sigue:** el reproductor de Sonora en RASTER. La sesión de Sonora avisó que su versión web está lista (commits `076237b` y `5635d5e`, guía en `sonora/web/README.md`). Se incrusta con iframe y se maneja por postMessage. Todavía no está publicada.

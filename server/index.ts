@@ -48,6 +48,7 @@ import {
   trazoResults,
 } from './rooms/trazo.ts';
 import { buildOrugaFrame, endOruga, ORUGA_BUTTONS, orugaAim, orugaBuzzes, orugaGameInput, orugaOver, orugaResults, startOruga, stepOruga, type OrugaMode } from './rooms/oruga.ts';
+import type { BotLevel } from '@raster/games/oruga';
 import { startLoop } from './loop/loop.ts';
 import { VisualControl } from './visual/visual.ts';
 import { STARTUP_EVENT, StartupStore } from './startup/startup.ts';
@@ -697,7 +698,10 @@ io.on('connection', (socket: RasterSocket) => {
     const bots = typeof opts?.bots === 'number' && Number.isFinite(opts.bots) ? opts.bots : 0;
     if (room && game === 'estela') startGame(room, bots);
     if (room && game === 'trazo') startTrazoGame(room, opts?.empty === true, opts?.vs === true);
-    if (room && game === 'oruga') startOrugaGame(room, opts?.empty === true, opts?.teams === true ? 'equipos' : 'vs');
+    if (room && game === 'oruga') {
+      const level = opts?.level === 'facil' || opts?.level === 'dificil' ? opts.level : 'normal';
+      startOrugaGame(room, opts?.empty === true, opts?.teams === true ? 'equipos' : 'vs', level);
+    }
   });
 
   socket.on('screen:lobby', () => {
@@ -1119,7 +1123,7 @@ function startTrazoGame(room: Room, empty = false, vs = false): void {
 }
 
 /** Empieza ORUGA en la pared calibrada (D-072). */
-function startOrugaGame(room: Room, empty = false, mode: OrugaMode = 'vs'): void {
+function startOrugaGame(room: Room, empty = false, mode: OrugaMode = 'vs', level: BotLevel = 'normal'): void {
   if (room.game && room.game.state.phase !== 'matchOver') return;
   if (room.trazo && !trazoOver(room.trazo)) return;
   if (room.oruga && !orugaOver(room.oruga)) return;
@@ -1131,9 +1135,9 @@ function startOrugaGame(room: Room, empty = false, mode: OrugaMode = 'vs'): void
     room.mode = 'lobby';
   }
   const cal = calibration.get();
-  const session = startOruga(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal, mode);
+  const session = startOruga(room, Date.now() & 0x7fffffff, empty ? { ...cal, objects: [] } : cal, mode, level);
   if (!session) return;
-  console.log(`Empieza TANKS TANKS en la sala ${room.code} con ${session.ids.length} tanques${mode === 'equipos' ? ', juntos contra la máquina' : ''}`);
+  console.log(`Empieza TANKS TANKS en la sala ${room.code} con ${session.ids.length} tanques${mode === 'equipos' ? ', juntos contra la máquina' : ''}${session.bots.size ? ` (bots: ${level})` : ''}`);
   sendStatusAll(room);
 }
 

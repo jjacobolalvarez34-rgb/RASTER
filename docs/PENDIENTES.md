@@ -242,8 +242,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     - animaciones de caminar, correr, sentarse y dormir;
     - algo para jugar y varios dibujos más ("hartos assets, bien bonitos").
   - **Zorro:** rehacerlo con otra geometría; la de ahora no le gusta.
+  - [hecho 2026-12-21, paso 87: pueblo ASCII a mano, gatita más chica, zorro rehecho a mano; falta que el dueño lo vea]
 
-  **2) ORUGA (tanques).**
+  **2) ORUGA (tanques).** [hecho 2026-12-21, paso 87 y D-104]
   - Con bots, los 3 tanques van contra el jugador y apuntan demasiado bien: no aguanta nada. Poner niveles de dificultad.
   - Que la bala normal dañe poquito el piso y la especial un poco más; hoy una sola bala abre un hueco gigante y no deja moverse.
 

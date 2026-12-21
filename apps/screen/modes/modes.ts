@@ -934,6 +934,19 @@ export class Modes {
     const inGame = this.isIn(id);
     if ((button === 'up' || button === 'down' || button === 'left' || button === 'right') && this.tankInput(id, button)) return;
     if (button === 'a' || button === 'start') {
+  /** Dificultad de los bots de ORUGA; "otra partida" repite la misma. */
+  private orugaLevel: 'facil' | 'normal' | 'dificil' = 'normal';
+
+  /** "¿Qué tan difíciles?" de los bots de ORUGA. */
+  private askOrugaLevel(): void {
+    const items: PauseItem[] = [
+      { id: 'nivel:facil', label: 'Fácil', hint: 'Fallan seguido y también se pelean entre ellos' },
+      { id: 'nivel:normal', label: 'Normal', hint: 'Apuntan bien, pero no siempre' },
+      { id: 'nivel:dificil', label: 'Difícil', hint: 'Casi no fallan' },
+    ];
+    this.montajePick.setTitle('¿Qué tan difíciles los bots?');
+    this.montajePick.open(items, ['facil', 'normal', 'dificil'].indexOf(this.orugaLevel));
+  }
       if (inGame) this.lineupStart();
       else this.joinInput(id);
     } else if (button === 'b') {
@@ -995,7 +1008,15 @@ export class Modes {
     if (id.startsWith('oruga:')) {
       this.modePick.close();
       this.orugaTeams = id === 'oruga:equipos';
-      sock.emit('screen:start', 'oruga', { teams: this.orugaTeams });
+      // Si va a haber bots, primero se elige qué tan difíciles son.
+      if (this.orugaTeams || this.connectedCount() < 2) this.askOrugaLevel();
+      else sock.emit('screen:start', 'oruga', { teams: false });
+      return;
+    }
+    if (id.startsWith('nivel:')) {
+      const level = id.slice('nivel:'.length);
+      this.orugaLevel = level === 'facil' || level === 'dificil' ? level : 'normal';
+      sock.emit('screen:start', 'oruga', { teams: this.orugaTeams, level: this.orugaLevel });
       return;
     }
     if (id.startsWith('modo:')) {
@@ -1070,7 +1091,7 @@ export class Modes {
   /** Otra partida del juego que se acaba de jugar (Estela o TRAZO). */
   private replay(): void {
     if (this.roomMode === 'trazo') this.opts.socket()?.emit('screen:start', 'trazo', { empty: this.trazoEmpty, vs: this.trazoVs });
-    else if (this.roomMode === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga', { teams: this.orugaTeams });
+    else if (this.roomMode === 'oruga') this.opts.socket()?.emit('screen:start', 'oruga', { teams: this.orugaTeams, level: this.orugaLevel });
     else this.startEstela();
   }
 

@@ -1045,3 +1045,14 @@ La comunidad "tipo osu!" (lista de niveles con canción, artista, dificultad y d
 **Sin migración:** la base ya dejaba a los moderadores leer lo que está en revisión ("Posts: ver lo propio"), cambiarlo ("Posts: revisar") y ver sus fotos ("Comunidad: leer archivos").
 **Por qué:** hasta ahora las paredes y preguntas se aprobaban a mano en el editor de tablas de Supabase. Lo pedía PENDIENTES (Comunidad: posts).
 **Fuera por ahora:** ver todas las fotos de una pared antes de aprobarla (solo la primera) y moderar comentarios, que se publican solos y se ocultan con reportes.
+
+## D-104 — ORUGA: dificultad de los bots y cráteres por arma
+
+**Fecha:** 2026-12-21
+**Qué:**
+- **Dificultad de los bots:** Fácil, Normal y Difícil, en `BOT_LEVELS` de `packages/games/oruga/logic.ts`. La pantalla la pregunta después del modo, solo si va a haber bots. Normal es lo que viene marcado; Difícil es como eran los bots hasta hoy.
+- En Fácil y Normal los bots también yerran el ángulo, piensan más entre tiro y tiro y, en todos contra todos, a veces le apuntan a otro bot en vez de a una persona.
+- **Juntos contra la máquina:** la cantidad de bots depende de la dificultad (tantos como personas, uno más, o completar 4).
+- **Cráteres:** el hoyo en la tierra se separa de la explosión: `WEAPON[arma].crater`. El cañón muerde 16 en vez de 48; las armas de caja, de 13 a 48.
+**Por qué:** el dueño: con bots, "los 3 tanques van en contra mía… no aguanto nada, y tienen rebuena puntería"; y "una bala abre un hueco gigante en el piso y no puedo moverme".
+**Protocolo:** `screen:start` suma `level` (opcional; si no viene, Normal). El panel del operador sigue arrancando en Normal.

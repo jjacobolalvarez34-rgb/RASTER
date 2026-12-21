@@ -144,5 +144,12 @@ describe('partida de ORUGA en una sala', () => {
     expect(s4.ids).toHaveLength(4);
     expect(s4.bots.size).toBe(1);
   });
+
+  it('juntos contra la máquina con una persona: en fácil un bot, en normal dos, en difícil tres', () => {
+    const count = (level: 'facil' | 'normal' | 'dificil') => startOruga(roomWith(1).room, 4, { corners: null }, 'equipos', level)!.bots.size;
+    expect(count('facil')).toBe(1);
+    expect(count('normal')).toBe(2);
+    expect(count('dificil')).toBe(3);
+  });
 });
 

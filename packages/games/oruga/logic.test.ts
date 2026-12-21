@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlanes } from '../volumen/geometry.ts';
-import { aimAt, ARMS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, powerFor, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
+import { aimAt, ARMS, BOT_LEVELS, CONFIG, CRATE, createState, POWER, explode, groundY, makeHills, muzzle, onInput, powerAt, powerFor, tick, WEAPON, type OrugaEvent, type OrugaState, type Shell, type Weapon } from './logic.ts';
 
 const DT = 1 / 60;
 const run = (s: OrugaState, seconds: number, each?: () => void) => {
@@ -52,11 +52,36 @@ describe('ORUGA: tierra', () => {
     expect(groundY(s, 400 + CONFIG.blast * 1.2)).toBe(700);
   });
 
+  it('el cañón muerde poquito la tierra; las armas especiales, más', () => {
+    const s = duel();
+    flat(s, 700);
+    const c = WEAPON.canon;
+    explode(s, 400, 700, null, c.blast, c.damage, c.crater);
+    expect(groundY(s, 400)).toBeCloseTo(700 + c.crater, 0);
+    expect(groundY(s, 400 + c.crater + 4)).toBe(700);
+    expect(c.crater).toBeLessThan(c.blast / 2);
+    for (const w of ['rebote', 'taladro', 'mortero', 'mina'] as const) expect(WEAPON[w].crater).toBeGreaterThan(c.crater);
+    expect(Math.max(...Object.values(WEAPON).map((w) => w.crater))).toBe(WEAPON.mortero.crater);
+  });
+
   it('si explota bajo la superficie, lo de arriba se cae: la columna baja lo que se le quitó', () => {
     const s = duel();
     flat(s, 600);
     explode(s, 300, 700, null);
     expect(groundY(s, 300)).toBeCloseTo(600 + 2 * CONFIG.blast, 0);
+  });
+});
+
+describe('ORUGA: dificultad de los bots', () => {
+  it('mientras más fácil, más fallan, más piensan y más se pelean entre ellos', () => {
+    const { facil, normal, dificil } = BOT_LEVELS;
+    expect(facil.error).toBeGreaterThan(normal.error);
+    expect(normal.error).toBeGreaterThan(dificil.error);
+    expect(facil.aimError).toBeGreaterThan(normal.aimError);
+    expect(facil.think[0]).toBeGreaterThan(normal.think[0]);
+    expect(normal.think[0]).toBeGreaterThan(dificil.think[0]);
+    expect(facil.spread).toBeGreaterThan(dificil.spread);
+    expect(duel().botLevel).toBe('normal');
   });
 });
 
@@ -610,7 +635,7 @@ describe('ORUGA: muerte súbita y bots', () => {
     const s = createState(plane, [
       { id: 'yo', name: 'Yo' },
       { id: 'bot-1', name: 'Bot Verde', bot: true },
-    ], 3);
+    ], 3, false, 'dificil');
     const fired: string[] = [];
     run(s, 60, () => {
       for (const e of s.events) if (e.type === 'fire') fired.push(e.id);

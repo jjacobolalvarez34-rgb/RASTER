@@ -133,7 +133,7 @@ export interface ClientToServerEvents {
   'net:ping': (ack: () => void) => void;
   /** La pantalla empieza una partida (por ahora con la barra espaciadora; Etapa 2: panel del operador). */
   /** Empezar un juego; `bots` rellena con bots (modo solitario o para probar). */
-  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean; teams?: boolean }) => void;
+  'screen:start': (game: GameId, opts?: { bots?: number; empty?: boolean; vs?: boolean; teams?: boolean; level?: 'facil' | 'normal' | 'dificil' }) => void;
   /** La pantalla vuelve a la sala de espera. */
   'screen:lobby': () => void;
   /** La pantalla pausa o sigue la partida (Start del mando, menú de pausa). */

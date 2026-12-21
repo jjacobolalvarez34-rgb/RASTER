@@ -2,7 +2,7 @@
 // (index.ts manda lo que esto arma). Por ahora se juega en la pared calibrada (las caras de la caja
 // vienen en un paso siguiente).
 
-import { aimAt, ARMS, CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
+import { aimAt, ARMS, type BotLevel, CONFIG, createState, meta, onInput as orugaInput, powerAt, tick as orugaTick, type Input, type OrugaState } from '@raster/games/oruga';
 import { buildPlanes, PROJ_H, PROJ_W } from '@raster/games/volumen';
 import { lookAt, TEAM_COLOR_NAME, type Action, type CalibrationState, type Look, type OrugaEventView, type OrugaFrame, type PlayerStatus } from '@raster/shared';
 import type { Room } from './room.ts';
@@ -36,7 +36,13 @@ export type OrugaMode = 'vs' | 'equipos';
  * Empieza ORUGA. `vs`: todos contra todos (solo, contra 2 bots). `equipos`: las personas juntas contra
  * bots que completan los 4 tanques (al menos uno).
  */
-export function startOruga(room: Room, seed: number, calibration: Pick<CalibrationState, 'corners'> & { objects?: CalibrationState['objects'] }, mode: OrugaMode = 'vs'): OrugaSession | null {
+export function startOruga(
+  room: Room,
+  seed: number,
+  calibration: Pick<CalibrationState, 'corners'> & { objects?: CalibrationState['objects'] },
+  mode: OrugaMode = 'vs',
+  level: BotLevel = 'normal',
+): OrugaSession | null {
   const players = [...room.players.values()]
     .filter((p) => p.connected)
     .sort((a, b) => a.lookIndex - b.lookIndex)
@@ -54,7 +60,10 @@ export function startOruga(room: Room, seed: number, calibration: Pick<Calibrati
   }
   // Solo: bots con los colores que no usa nadie.
   const bots: OrugaSession['bots'] = new Map();
-  const wanted = mode === 'equipos' ? Math.max(1, meta.maxPlayers - players.length) : players.length === 1 ? SOLO_BOTS : 0;
+  // Juntos contra la máquina: en fácil, tantos bots como personas; en normal, uno más; en difícil, los que completan 4.
+  const fill = meta.maxPlayers - players.length;
+  const teamBots = level === 'facil' ? players.length : level === 'normal' ? players.length + 1 : fill;
+  const wanted = mode === 'equipos' ? Math.max(1, Math.min(fill, teamBots)) : players.length === 1 ? SOLO_BOTS : 0;
   if (wanted > 0) {
     const used = new Set(players.map((p) => p.look.color));
     for (let i = 0; bots.size < wanted && i < 12; i++) {
@@ -69,6 +78,7 @@ export function startOruga(room: Room, seed: number, calibration: Pick<Calibrati
     [...players.map((p) => ({ id: p.id, name: p.name })), ...[...bots].map(([id, b]) => ({ id, name: b.name, bot: true }))],
     seed,
     mode === 'equipos',
+    level,
   );
   const session: OrugaSession = { state, ids: [...players.map((p) => p.id), ...bots.keys()], pending: [], sentGround: 0, sentGroundAt: -Infinity, bots };
   room.mode = 'oruga';

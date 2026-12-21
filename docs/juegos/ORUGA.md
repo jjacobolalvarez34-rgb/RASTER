@@ -181,6 +181,13 @@ Después de "¿Quién juega?", la pantalla pregunta cómo juegan, con tarjetas g
    - pasados 90 s de ronda, el agua sube desde el piso (14 por segundo) y cada medio segundo le quita 8 al que toca, aunque tenga escudo; sale el cartel "¡SUBE EL AGUA!" con su sonido;
    - con una sola persona entran 2 bots (`BOT` y `thinkBot` en `logic.ts`): eligen al más cercano, calculan la fuerza con el tiro parabólico (`powerFor`) y le erran un 9 % a propósito; a veces se mueven después de tirar, salen del agua hacia lo alto y usan su poder. No van a la tabla de la noche;
    - sonidos propios (`orugaSounds`): cañón grave, rayo, explosión, tanque destruido, caja que cae, agua que sube, ronda y partida.
+8. Dificultad de los bots y cráteres por arma (pedido del dueño, 2026-12-21, D-104). **Hecho 2026-12-21:**
+   - **Dificultad:** al elegir un modo con bots, la pantalla pregunta "¿Qué tan difíciles los bots?" con tres opciones: Fácil, Normal (la que viene marcada) y Difícil. "Otra partida" repite la misma. Los números están en `BOT_LEVELS`:
+     - Fácil: 22 % de error en la fuerza, unos 7° de error en el ángulo, 2,4 a 3,8 s pensando, y 60 % de las veces le apunta a otro bot en vez de a una persona.
+     - Normal: 14 %, unos 3°, 1,5 a 2,7 s y 40 %.
+     - Difícil: como eran antes (9 %, sin error de ángulo, 0,9 a 1,8 s, siempre al más cercano).
+   - **Juntos contra la máquina:** en Fácil salen tantos bots como personas, en Normal uno más y en Difícil los que completan 4. Antes, una persona sola quedaba contra 3 bots.
+   - **Cráteres:** cada arma tiene su cráter aparte de su explosión (`WEAPON[arma].crater`). La explosión (daño y fogonazo) quedó igual. El cañón muerde 16 (antes 48), el racimo 13 por bolita, el rebote 26, la mina 28, el taladro 32 y el mortero 48.
 7. Catálogo: ORUGA como tercer juego, después de Estela y TRAZO. **Hecho 2026-12-14** (entró antes, con el paso 3).
 
 ## Alternativas que se descartaron
