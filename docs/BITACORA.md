@@ -5645,3 +5645,48 @@ Se cerró solo esa copia. "Abrir al prender" no se probó, para no registrar la 
 - Se empezó a compilar y se detuvo a pedido del dueño, todavía en `pnpm build`, antes de armar el instalador. Los instaladores de las 00:33 quedaron donde estaban, en `dist/desktop/`.
 **Ojo:** ese instalador no trae lo que entró después de las 00:33: Paredes y Preguntas en la app (D-102), la moderación (D-103) y el arreglo de "Último en pie". Entra en la próxima compilación.
 **Pendiente del usuario:** instalar `dist/desktop/RASTER-0.5.2-prueba-instalador.exe` y probar la música (F2 o LB+RB, y "Conectar con Sonora" en el panel del operador), las insignias y los enemigos de la oleada 7.
+
+## 2026-12-20 — Paso 85: botón Tienda en el Catálogo (detenido por el dueño, sin commit)
+
+**Qué pasó:** el dueño preguntó dónde estaba la Tienda (es la última tarjeta y a 1366×768 queda abajo, hay que bajar con la flecha). Se anotó en PENDIENTES y, con el latido del modo nocturno, se empezó a hacer sin que él lo pidiera. El dueño lo paró: no quiere que se hagan cosas que nadie pidió.
+**Dónde quedó:** cambios **sin commit** y sin probar:
+- `apps/screen/index.html`: botón "Tienda" arriba del Catálogo y la ayuda "Y o T: Tienda";
+- `apps/screen/modes/modes.ts`: Y en el mando y T en el teclado abren la Tienda;
+- `apps/screen/web/boot.ts`: el botón no sale en la versión web;
+- `apps/screen/style.css`: estilos del botón.
+
+Quizá también quedó a medias una e2e en `tests/e2e/etapa0.spec.ts`. Lint en verde antes de la e2e. Espera a que el dueño diga si se dejan o se borran.
+**Lección:** con el dueño presente, una pregunta suya se contesta; no se convierte en tarea. Lo que no pidió no se hace aunque el latido diga "lo siguiente".
+
+## 2026-12-21 — Paso 86: regalo del dueño en ASCII (fuera de RASTER, en `D:\Repositorios\regalo-ascii`)
+
+**Qué pidió el dueño:** tres artes animados en estética ASCII y un juego sencillo en la misma estética, para su novia. Las tres piezas: un ramo de flores con color y profundidad, dos gatitos mirando la luna tipo wallpaper, y un zorro rojo durmiendo. El juego: un personaje que se mueve en un plano 2D. Pidió revisar cada pieza una y otra vez hasta que se viera de calidad. Lo quiere publicado y público en la Comunidad de RASTER.
+**Qué se hizo:**
+- Motor propio en `regalo-ascii/comun/ascii.js`. Cada escena se ilustra en un lienzo chico con Canvas 2D y se convierte a letras:
+  - la densidad de la letra sigue el valor;
+  - los bordes usan `- / | \`;
+  - el color sale de lo pintado;
+  - estrellas, nieve, luciérnagas y Zzz van como letras sueltas.
+- **Ramo de flores** (bucle de 12 s): pasó por unas diez versiones. Primero rosas que eran manchas rojas; al final, pétalos en capas con sombra entre ellos, margaritas, tulipanes, papel y moño.
+- **Gatitos** (16 s): luna, lago con reflejo, estrella fugaz y un corazón. A pedido del dueño, se rehízo la forma con proporciones de gato real: ancas, cuello, mejillas, orejas de base ancha y cola que se afina.
+- **Zorro** (12 s): con la foto de referencia que mandó el dueño, el cuerpo es una bola y la cola abraza por delante con la punta blanca bajo el hocico. La cabeza quedó como estaba, porque le gustó. Hay aurora, pinos y nieve.
+- **Juego "Paseo de noche":** una gatita naranja camina por un prado ASCII. Se juega con flechas o WASD, y en el celular tocando y arrastrando.
+- **Entrega en `regalo-ascii/entrega/`:**
+  - cada pieza es un solo HTML que abre con doble clic, sin internet (se probó abriéndolos desde el disco);
+  - los tres videos son MP4 1080p en bucle.
+- Commit `0799fc8` en el repo local `regalo-ascii` (no tiene remoto).
+**Qué se probó:**
+- Cada versión se revisó con capturas.
+- Juego: 61 cuadros por segundo en tamaño celular y 38 en pantalla ancha, en este PC sin tarjeta gráfica.
+**Publicar en la Comunidad (pendiente del dueño, necesita su cuenta Pro):**
+1. En la app: Estudio > Arte > "Subir imagen o video", con cada MP4 de `regalo-ascii/entrega/`.
+2. Comunidad > Publicar > elegir el arte > Publicar.
+3. Como moderador: "Por revisar" > aprobar. Desde ahí sale pública en la web.
+
+El juego no entra en la Comunidad, porque es una página y no un arte. Se le puede mandar el archivo `paseo-de-noche.html` directamente.
+**Pedido nuevo anotado en PENDIENTES (va después):** arreglar el reproductor de Sonora dentro de RASTER:
+- iniciar sesión, o por lo menos buscar música;
+- un banner más completo que no se trabe;
+- que funcione en la versión web.
+
+Hay que esperar el aviso del agente de Sonora, que está haciendo la versión web de Sonora.
