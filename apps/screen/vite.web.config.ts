@@ -43,6 +43,8 @@ export default defineConfig({
       writeBundle() {
         const pulso = here('../../store/juegos/pulso');
         if (existsSync(pulso)) cpSync(pulso, join(outDir, 'invitados', 'pulso'), { recursive: true });
+        // Los invitados que van solo en la web (web/invitados/, ej. Paseo de noche).
+        cpSync(here('./web/invitados'), join(outDir, 'invitados'), { recursive: true });
       },
     },
   ],

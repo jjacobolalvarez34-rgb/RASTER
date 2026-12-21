@@ -5844,3 +5844,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - E2e nueva: una imagen publicada se ve de verdad en el detalle; "Ver en grande" tapa los 1366×768; Esc la cierra y deja el detalle; y mirarla no cuenta como bajada. Las 4 e2e de la Comunidad en verde.
 - Pruebas de la landing 45 de 45, la landing compila, tipos y eslint limpios.
 **Pendiente del usuario:** "Sync fork" y probarlo en la web. En la app, cuando se compile la versión nueva.
+
+## 2026-12-21 — Paso 95: el paseo de la gatita en el Catálogo, solo en la web
+
+**Qué pidió el dueño:** agregar al Catálogo el juego de la gatita del regalo ("Paseo de noche"), por ahora solo en la web: la persona del regalo no va a instalar el programa.
+**Qué se hizo:**
+- **Juego invitado solo web:** `apps/screen/web/invitados/paseo-de-noche/`. `index.html` es la entrega de un solo archivo de `regalo-ascii/entrega/paseo-de-noche.html`; el manifiesto es `raster.json`.
+- **Controles:** cruz o flechas caminan, B corre (Shift), A maúlla (Espacio). En el mando además X la sienta (C), Y la duerme (Z) y RB corre.
+- **Por qué no sale en el programa ni en Android:** esos servidores leen `apps/screen/public/invitados/`, y el juego no está ahí. La web lo suma en `web/boot.ts` (un glob más) y la compilación web lo copia a `invitados/` (`vite.web.config.ts`).
+**Qué se probó:**
+- Web compilada en `.tmp/web-jugar` y abierta en un navegador sin ventana: Catálogo, "Paseo de noche", entrar y empezar. El juego cargó en su marco, y con la flecha a la derecha la gatita caminó (x de 130 a 148).
+- Tipos y eslint limpios.
+**Ojo:**
+- Si se cambia el juego en `regalo-ascii`, hay que volver a copiar la entrega a esta carpeta.
+- En el celular, el juego trae su propio joystick y RASTER pone el suyo encima. Hay que mirar si se estorban.
+**Pendiente del usuario:** "Sync fork" y probarlo en `/jugar/`, en PC y en celular.

@@ -38,6 +38,8 @@ const GUESTS = '/raster/apps/screen/public/invitados';
 const manifests = {
   ...import.meta.glob<string>('../public/invitados/*/raster.json', { query: '?raw', import: 'default', eager: true }),
   ...import.meta.glob<string>('../../../store/juegos/*/raster.json', { query: '?raw', import: 'default', eager: true }),
+  // Solo en la web (no en el programa ni en Android): el paseo de la gatita, del regalo de diciembre.
+  ...import.meta.glob<string>('./invitados/*/raster.json', { query: '?raw', import: 'default', eager: true }),
 };
 for (const [file, raw] of Object.entries(manifests)) {
   const id = file.split('/').slice(-2, -1)[0]!;

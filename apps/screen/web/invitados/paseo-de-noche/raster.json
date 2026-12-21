@@ -1,0 +1,16 @@
+{
+  "name": "Paseo de noche",
+  "author": "Mamut Herd",
+  "entry": "index.html",
+  "players": 1,
+  "buttons": [
+    { "action": "left", "code": "ArrowLeft", "key": "ArrowLeft", "label": "Izquierda" },
+    { "action": "right", "code": "ArrowRight", "key": "ArrowRight", "label": "Derecha" },
+    { "action": "up", "code": "ArrowUp", "key": "ArrowUp", "label": "Arriba" },
+    { "action": "down", "code": "ArrowDown", "key": "ArrowDown", "label": "Abajo" },
+    { "action": "a", "code": "Space", "key": " ", "label": "Maullar" },
+    { "action": "b", "code": "ShiftLeft", "key": "Shift", "label": "Correr" }
+  ],
+  "pad": { "x": "KeyC", "y": "KeyZ", "rb": "ShiftLeft" },
+  "controls": "Pasea a la gatita por el pueblo y junta los peces. Cruz o flechas: caminar · B: correr · A: maullar · X: sentarse · Y: dormir."
+}
