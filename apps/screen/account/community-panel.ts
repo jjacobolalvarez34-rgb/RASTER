@@ -103,7 +103,8 @@ export class CommunityPanel {
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape' || !this.isOpen || e.defaultPrevented) return;
       e.preventDefault();
-      if (this.detail || this.postDetail) this.back();
+      if (this.viewer) this.closeViewer();
+      else if (this.detail || this.postDetail) this.back();
       else this.close();
     });
     this.el.addEventListener('click', (e) => {
@@ -133,6 +134,7 @@ export class CommunityPanel {
   }
 
   close(): void {
+    this.closeViewer();
     this.el.hidden = true;
     this.detail = null;
     for (const url of this.thumbs.values()) URL.revokeObjectURL(url);
@@ -145,7 +147,8 @@ export class CommunityPanel {
     if (!this.isOpen) return false;
     if (!pressed) return true;
     if (button === 'b') {
-      if (this.detail || this.postDetail) this.back();
+      if (this.viewer) this.closeViewer();
+      else if (this.detail || this.postDetail) this.back();
       else this.close();
     } else if (button === 'a') (document.activeElement as HTMLElement | null)?.click();
     else if (button === 'up' || button === 'down' || button === 'left' || button === 'right') this.moveFocus(button);
@@ -385,8 +388,18 @@ export class CommunityPanel {
     }
     el.className = 'cm-full';
     el.dataset.testid = 'community-detail-full';
+    el.addEventListener('click', () => this.openViewer(src, m.mime));
     box.replaceChildren(el);
     box.classList.add('is-full');
+    // Verlo en grande, solo, a toda la pantalla (en el PC y en el celular).
+    const big = document.createElement('button');
+    big.type = 'button';
+    big.className = 'cm-btn';
+    big.dataset.act = 'full';
+    big.dataset.testid = 'community-view-full';
+    big.textContent = 'Ver en grande';
+    big.addEventListener('click', () => this.openViewer(src, m.mime));
+    this.body().querySelector('.cm-detail .cm-actions [data-act="back"]')?.before(big);
     // Soltar el archivo cuando se deje el detalle.
     const drop = new MutationObserver(() => {
       if (!el.isConnected) {
@@ -395,6 +408,55 @@ export class CommunityPanel {
       }
     });
     drop.observe(this.body(), { childList: true, subtree: true });
+  }
+
+  /** La creación sola, a toda la pantalla, sobre todo lo demás. B, Esc o tocar: cerrar. */
+  private viewer: HTMLElement | null = null;
+  private openViewer(src: string, mime: string): void {
+    this.closeViewer();
+    const back = document.activeElement as HTMLElement | null;
+    const v = document.createElement('div');
+    v.className = 'cm-viewer';
+    v.dataset.testid = 'community-viewer';
+    v.setAttribute('role', 'dialog');
+    v.setAttribute('aria-label', 'Vista en grande');
+    let media: HTMLVideoElement | HTMLImageElement;
+    if (mime.startsWith('video/')) {
+      media = document.createElement('video');
+      Object.assign(media, { src, autoplay: true, loop: true, muted: true, playsInline: true });
+      media.setAttribute('playsinline', '');
+    } else {
+      media = new Image();
+      media.src = src;
+      media.alt = '';
+    }
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'cm-btn cm-viewer-close';
+    close.textContent = 'Cerrar · B o Esc';
+    close.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.closeViewer();
+    });
+    v.addEventListener('click', () => this.closeViewer());
+    v.append(media, close);
+    this.el.append(v);
+    this.viewer = v;
+    this.viewerBack = back;
+    if (media instanceof HTMLVideoElement) void media.play().catch(() => undefined);
+    close.focus();
+  }
+  private viewerBack: HTMLElement | null = null;
+
+  private closeViewer(): void {
+    if (!this.viewer) return;
+    const v = this.viewer.querySelector('video');
+    v?.pause();
+    v?.removeAttribute('src');
+    this.viewer.remove();
+    this.viewer = null;
+    if (this.viewerBack?.isConnected) this.viewerBack.focus();
+    this.viewerBack = null;
   }
 
   private back(): void {

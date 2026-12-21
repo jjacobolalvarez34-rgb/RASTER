@@ -5827,3 +5827,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Pruebas de `apps/screen/web` dan 6 de 6. Tipos y eslint limpios.
 **Lección (otra vez):** hace falta una e2e de `/jugar/` compilado que entre un jugador y empiece una partida. Dos fallas seguidas de la web pasaron sin que nada avisara.
 **Pendiente del usuario:** "Sync fork" y probar TANKS TANKS y STICKBRAWL en la web.
+
+## 2026-12-21 — Paso 94: ver una creación de la Comunidad sola, en grande
+
+**Qué pidió el dueño:** en la página de una creación de la web, poder abrirla en una pantalla aparte; en la app, verla en pantalla completa.
+**Qué se hizo:**
+- **Web** (`apps/landing/comunidad.ts`): debajo del video, o de la imagen, salen dos botones:
+  - "Pantalla completa": pone la figura en pantalla completa. En iPhone pone solo el video, porque Safari no deja otra cosa.
+  - "Abrir aparte": una pestaña con solo el video o la imagen.
+  La figura quedó en su propia columna (`.art-col`) para que los botones no desarmen la página.
+- **App de PC y celular** (`apps/screen/account/community-panel.ts`):
+  - En el detalle, "Ver en grande" (o tocar el video) abre una capa que tapa toda la pantalla con la creación sola.
+  - Se cierra con B, con Esc, con "Cerrar" o tocando. Al cerrar, el foco vuelve a donde estaba.
+  - Se usa una capa y no la pantalla completa nativa porque en Android la nativa no funciona dentro del WebView, y la app ya ocupa toda la pantalla.
+**Qué se probó:**
+- E2e nueva: una imagen publicada se ve de verdad en el detalle; "Ver en grande" tapa los 1366×768; Esc la cierra y deja el detalle; y mirarla no cuenta como bajada. Las 4 e2e de la Comunidad en verde.
+- Pruebas de la landing 45 de 45, la landing compila, tipos y eslint limpios.
+**Pendiente del usuario:** "Sync fork" y probarlo en la web. En la app, cuando se compile la versión nueva.

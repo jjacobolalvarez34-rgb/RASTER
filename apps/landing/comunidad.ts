@@ -243,9 +243,28 @@ function playMedia(fig: HTMLElement, item: PublicItem, url: string, key: string)
       el.classList.add('art-full');
       fig.querySelector('img, .art-poster')?.replaceWith(el);
       if (el instanceof HTMLVideoElement) void el.play().catch(() => undefined);
+      fig.after(mediaTools(fig, el, src, item.title));
     })
     .catch(() => undefined)
     .finally(() => fig.classList.remove('is-loading'));
+}
+
+/** Ver la creación sola: en pantalla completa o en una pestaña aparte (solo el video o la imagen). */
+function mediaTools(fig: HTMLElement, media: HTMLElement, src: string, title: string): HTMLDivElement {
+  const bar = document.createElement('div');
+  bar.className = 'art-tools';
+  const full = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Pantalla completa' });
+  full.dataset.testid = 'art-fullscreen';
+  full.addEventListener('click', () => {
+    const v = media as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+    if (fig.requestFullscreen) void fig.requestFullscreen().catch(() => v.webkitEnterFullscreen?.());
+    else v.webkitEnterFullscreen?.(); // iPhone: solo el video entra en pantalla completa
+  });
+  const alone = Object.assign(document.createElement('a'), { className: 'btn', textContent: 'Abrir aparte', href: src, target: '_blank', rel: 'noopener' });
+  alone.dataset.testid = 'art-alone';
+  alone.title = `Abrir "${title}" solo, en otra pestaña`;
+  bar.append(full, alone);
+  return bar;
 }
 
 export function sizeLabel(bytes: number): string {
@@ -478,7 +497,11 @@ function mountDetail(host: HTMLElement): void {
       const wrap = document.createElement('article');
       wrap.className = 'piece';
       const fig = preview(item, src, true);
-      wrap.append(fig, info);
+      // La figura va en su columna: debajo salen "Pantalla completa" y "Abrir aparte".
+      const col = document.createElement('div');
+      col.className = 'art-col';
+      col.append(fig);
+      wrap.append(col, info);
       playMedia(fig, item, url, key);
       const talk = document.createElement('section');
       talk.className = 'comments';

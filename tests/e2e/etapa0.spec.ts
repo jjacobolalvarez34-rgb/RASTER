@@ -1621,6 +1621,54 @@ test('comunidad (D-102, D-103): Paredes y Preguntas se leen en la pared y el mod
   }
 });
 
+test('comunidad: el detalle muestra la creación de verdad y se ve en grande (sin contar bajada)', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('raster.sesion', JSON.stringify({ accessToken: 'A', refreshToken: 'R', expiresAt: 4_000_000_000, userId: 'u1', email: 'bar@prueba.co' }));
+  });
+  const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const pack = Buffer.from(encodePack({ kind: 'arte', name: 'Ramo', author: 'Ana', created: '2026-12-21T00:00:00Z', data: {}, files: [PNG1] }));
+  const item = { id: 'c9', owner: 'u2', title: 'Ramo', description: '', author: 'Ana', media: 'imagen', license: 'cc-by', file_path: 'u2/c9.raster', preview_path: 'u2/c9.jpg', bytes: pack.length, status: 'publicado', review_note: '', downloads: 1, created_at: '2026-12-21T00:00:00Z' };
+  let counted = 0;
+  await ctx.route('**/rest/v1/profiles**', (r) => r.fulfill({ json: r.request().url().includes('moderador') ? [{ moderador: false }] : [{ plan: 'pro', account_type: 'lugar' }] }));
+  await ctx.route('**/rest/v1/rpc/comunidad_bajada', (r) => {
+    counted++;
+    return r.fulfill({ status: 204, body: '' });
+  });
+  await ctx.route('**/rest/v1/community_posts**', (r) => r.fulfill({ json: [] }));
+  await ctx.route('**/rest/v1/community_items**', (r) => r.fulfill({ json: [item] }));
+  await ctx.route('**/storage/v1/object/**', (r) => {
+    const req = r.request(), url = req.url();
+    if (url.includes('?token=')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG1 });
+    if (url.includes('/object/sign/')) {
+      const paths = (req.postDataJSON() as { paths: string[] }).paths;
+      return r.fulfill({ json: paths.map((p) => ({ path: p, signedURL: `/object/sign/comunidad/${p}?token=t`, error: null })) });
+    }
+    if (url.includes('/object/authenticated/comunidad/u2/c9.raster')) return r.fulfill({ status: 200, contentType: 'application/x-raster', body: pack });
+    return r.fulfill({ status: 404, json: {} });
+  });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(`${SCREEN}/`);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+    await page.getByTestId('home-comunidad').click();
+    await page.getByTestId('community-card').click();
+    await expect(page.getByTestId('community-detail-full')).toBeVisible();
+    await page.getByTestId('community-view-full').click();
+    const viewer = page.getByTestId('community-viewer');
+    await expect(viewer).toBeVisible();
+    const box = await viewer.boundingBox();
+    expect(box?.width).toBe(1366);
+    expect(box?.height).toBe(768);
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(page.getByTestId('community-detail')).toBeVisible();
+    expect(counted).toBe(0);
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('comunidad (D-063): explorar, traer, publicar, revisar y archivos .raster', async ({ browser }) => {
   test.setTimeout(90_000);
   const NAME = 'Prueba e2e comunidad';

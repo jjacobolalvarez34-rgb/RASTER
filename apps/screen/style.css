@@ -5527,3 +5527,40 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   color: var(--raster-white);
   opacity: 0.8;
 }
+
+/* La creación en grande: tapa toda la pantalla (sirve igual en el PC y en Android, sin pantalla completa nativa). */
+.cm-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--raster-black);
+  cursor: zoom-out;
+  animation: cm-viewer-in 0.2s ease-out;
+}
+.cm-viewer video,
+.cm-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cm-viewer-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  opacity: 0.85;
+}
+.cm-detail-media.is-full .cm-full {
+  cursor: zoom-in;
+}
+@keyframes cm-viewer-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-viewer {
+    animation: none;
+  }
+}
