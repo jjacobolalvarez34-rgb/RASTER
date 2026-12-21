@@ -3,6 +3,7 @@
 // y el depósito privado "comunidad". Las reglas de la base deciden quién ve y quién publica
 // (supabase/migrations/20261214_comunidad.sql); aquí solo se arma y se muestra.
 
+import { decodePack, sniffImage } from '@raster/shared';
 import { AuthError, type Auth } from './auth.ts';
 
 export type CommunityMedia = 'imagen' | 'video' | 'animacion' | 'cartel';
@@ -221,10 +222,15 @@ export class CommunityCloud {
 
   /** Baja el archivo .raster de una publicación y cuenta la descarga. */
   async download(item: CommunityItem): Promise<Uint8Array> {
-    const res = await this.auth.raw(`/storage/v1/object/authenticated/${BUCKET}/${item.filePath}`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const bytes = await this.fetchFile(item);
     if (item.status === 'publicado') void this.auth.api('/rest/v1/rpc/comunidad_bajada', { method: 'POST', body: { item: item.id } }).catch(() => undefined);
     return bytes;
+  }
+
+  /** Baja el archivo .raster sin contar la descarga (para verlo en movimiento en el detalle). */
+  async fetchFile(item: CommunityItem): Promise<Uint8Array> {
+    const res = await this.auth.raw(`/storage/v1/object/authenticated/${BUCKET}/${item.filePath}`);
+    return new Uint8Array(await res.arrayBuffer());
   }
 
   /** Direcciones de las vistas previas (firmadas por una hora: el depósito es privado). */
@@ -262,4 +268,16 @@ export class CommunityCloud {
   private async removeFiles(paths: string[]): Promise<void> {
     await this.auth.raw(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: JSON.stringify({ prefixes: paths }), headers: { 'Content-Type': 'application/json' } });
   }
+}
+
+/** El video o la imagen de verdad que trae un .raster, para mostrarlo en movimiento y nítido
+ * en el detalle (la vista previa es un muro de LED quieto de 160 × 90). Null si no trae ninguno. */
+export function packMedia(b: Uint8Array): { mime: string; bytes: Uint8Array } | null {
+  const p = decodePack(b);
+  if (typeof p === 'string') return null;
+  for (const f of p.files) {
+    const mime = sniffImage(f);
+    if (mime) return { mime, bytes: f };
+  }
+  return null;
 }

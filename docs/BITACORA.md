@@ -5754,3 +5754,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - `pnpm lint` en verde.
 - Las 5 pruebas e2e con "Tienda" en verde, incluida la nueva (botón, T y Esc) y el recorrido entero solo con mando.
 **Pendiente del usuario:** verlo en el Catálogo del programa y probar Y en el mando.
+
+## 2026-12-21 — Paso 89: en la Comunidad los videos se ven de verdad, en movimiento y nítidos
+
+**Qué pidió el dueño:** en el detalle de una creación de la Comunidad ("ramo-de-flores") decía "Video" pero se veía quieto y en baja calidad. Pasaba en la web, en el programa de PC y en el celular.
+**Por qué pasaba:** el detalle mostraba solo la vista previa, que a propósito es una foto quieta del muro de LED a 160 × 90 (`apps/screen/account/thumb.ts`). El video de verdad está dentro del .raster y nunca se mostraba.
+**Qué se hizo:**
+- Al abrir el detalle, se baja el .raster sin contar la bajada y se saca el primer video o imagen que traiga (se reconoce por sus bytes, no por el nombre). La vista previa se cambia por un `<video>` en bucle, mudo y sin pantalla completa en iPhone. Tocarlo lo pausa o lo sigue.
+- Mientras baja dice "cargando". Si no trae archivo (un cartel de texto), queda la vista previa como antes.
+- Web: `apps/landing/comunidad.ts` (`packMedia`, `fetchMedia`, `playMedia`) y `apps/landing/style.css`.
+- Programa y celular: `apps/screen/account/community.ts` (`fetchFile`, que baja sin contar, y `packMedia` con `decodePack` y `sniffImage`) y `community-panel.ts` (`playDetail`). La dirección temporal del video se suelta al salir del detalle. Estilos en `apps/screen/style.css`.
+**Qué se probó:**
+- Pruebas nuevas en `apps/landing/comunidad.test.ts` y `apps/screen/account/community.test.ts`. Las de cuenta y landing van 69 de 69.
+- Tipos de la pantalla y de la landing limpios, eslint limpio.
+- La e2e de la Comunidad (D-063) en verde.
+**Pendiente del usuario:** "Sync fork" en GitHub para que Cloudflare publique la web. Después abrir "ramo-de-flores" en la web, en el programa y en el celular, y ver que se mueve y se ve nítido.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Auth, AuthError } from './auth.ts';
-import { CommunityCloud } from './community.ts';
+import { encodePack } from '@raster/shared';
+import { CommunityCloud, packMedia } from './community.ts';
 
 class Mem {
   data = new Map<string, string>();
@@ -102,5 +103,13 @@ describe('comunidad (D-063)', () => {
     expect(calls[1]).toMatchObject({ method: 'POST', path: '/rest/v1/rpc/comunidad_bajada', body: { item: 'i1' } });
     await cloud.review(item, 'rechazado', ' No es tuyo ');
     expect(calls.at(-1)).toMatchObject({ method: 'PATCH', path: '/rest/v1/community_items?id=eq.i1', body: { status: 'rechazado', review_note: 'No es tuyo' } });
+  });
+
+  it('saca el video de verdad de un .raster para verlo en movimiento en el detalle', () => {
+    const mp4 = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 1, 2, 3]);
+    const pack = encodePack({ kind: 'arte', name: 'Ramo', author: 'Ana', created: '2026-12-21T00:00:00Z', data: {}, files: [mp4] });
+    expect(packMedia(pack)).toEqual({ mime: 'video/mp4', bytes: mp4 });
+    expect(packMedia(encodePack({ kind: 'arte', name: 'Vacío', author: '', created: '', data: {}, files: [] }))).toBeNull();
+    expect(packMedia(Uint8Array.from([1, 2, 3]))).toBeNull();
   });
 });

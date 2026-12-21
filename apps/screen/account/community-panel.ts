@@ -17,6 +17,7 @@ import {
   DESCRIPTION_MAX,
   LICENSE_NAME,
   MEDIA_NAME,
+  packMedia,
   STATUS_NAME,
   TITLE_MAX,
   type CommunityItem,
@@ -353,6 +354,47 @@ export class CommunityPanel {
       }),
     );
     bring.focus();
+    void this.playDetail(it);
+  }
+
+  /** Cambia la vista previa quieta del detalle por el video o la imagen de verdad del .raster. */
+  private async playDetail(it: CommunityItem): Promise<void> {
+    const box = this.body().querySelector<HTMLElement>('.cm-detail .cm-detail-media');
+    if (!box) return;
+    box.classList.add('is-loading');
+    const m = await this.cloud
+      .fetchFile(it)
+      .then(packMedia)
+      .catch(() => null);
+    box.classList.remove('is-loading');
+    // Si mientras bajaba se cerró o se abrió otra creación, no tocar nada.
+    if (!m || this.detail !== it || !box.isConnected) return;
+    const src = URL.createObjectURL(new Blob([m.bytes as Uint8Array<ArrayBuffer>], { type: m.mime }));
+    let el: HTMLVideoElement | HTMLImageElement;
+    if (m.mime.startsWith('video/')) {
+      const v = document.createElement('video');
+      Object.assign(v, { src, autoplay: true, loop: true, muted: true, playsInline: true });
+      v.setAttribute('playsinline', '');
+      v.addEventListener('click', () => (v.paused ? void v.play().catch(() => undefined) : v.pause()));
+      void v.play().catch(() => undefined);
+      el = v;
+    } else {
+      el = new Image();
+      el.src = src;
+      el.alt = it.title;
+    }
+    el.className = 'cm-full';
+    el.dataset.testid = 'community-detail-full';
+    box.replaceChildren(el);
+    box.classList.add('is-full');
+    // Soltar el archivo cuando se deje el detalle.
+    const drop = new MutationObserver(() => {
+      if (!el.isConnected) {
+        URL.revokeObjectURL(src);
+        drop.disconnect();
+      }
+    });
+    drop.observe(this.body(), { childList: true, subtree: true });
   }
 
   private back(): void {

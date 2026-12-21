@@ -174,6 +174,80 @@ export async function fetchRaster(url: string, key: string, item: PublicItem, ht
   return blob;
 }
 
+/**
+ * Lo que se ve de un archivo .raster (formato en packages/shared/pack.ts): el primer archivo que
+ * sea video, GIF o imagen, con su tipo real leído de los primeros bytes. null si no hay nada que mostrar.
+ */
+export function packMedia(b: Uint8Array): { mime: string; bytes: Uint8Array } | null {
+  const magic = [0x52, 0x41, 0x53, 0x54, 0x45, 0x52, 0x50, 0x4b]; // RASTERPK
+  if (b.length < 13 || !magic.every((x, i) => b[i] === x)) return null;
+  const n = b[9]! | (b[10]! << 8) | (b[11]! << 16) | (b[12]! * 0x1000000);
+  if (n <= 0 || 13 + n > b.length) return null;
+  let sizes: unknown;
+  try {
+    sizes = (JSON.parse(new TextDecoder().decode(b.subarray(13, 13 + n))) as { archivos?: unknown }).archivos;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(sizes)) return null;
+  let at = 13 + n;
+  for (const size of sizes) {
+    if (!Number.isInteger(size) || size < 0 || at + size > b.length) return null;
+    const f = b.subarray(at, at + size);
+    at += size;
+    const mime = mediaMime(f);
+    if (mime) return { mime, bytes: f };
+  }
+  return null;
+}
+
+function mediaMime(f: Uint8Array): string | null {
+  const at = (o: number, bytes: number[]) => bytes.every((x, i) => f[o + i] === x);
+  if (f.length >= 12 && at(4, [0x66, 0x74, 0x79, 0x70])) return 'video/mp4'; // ....ftyp
+  if (at(0, [0x1a, 0x45, 0xdf, 0xa3])) return 'video/webm';
+  if (at(0, [0x47, 0x49, 0x46, 0x38])) return 'image/gif';
+  if (at(0, [0x89, 0x50, 0x4e, 0x47])) return 'image/png';
+  if (at(0, [0xff, 0xd8, 0xff])) return 'image/jpeg';
+  if (at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50])) return 'image/webp';
+  return null;
+}
+
+/** Baja el archivo de una creación solo para verla en la página (no cuenta como descarga). */
+export async function fetchMedia(url: string, key: string, item: PublicItem, http: typeof fetch = fetch): Promise<{ mime: string; bytes: Uint8Array } | null> {
+  if (!item.filePath) return null;
+  const link = (await sign(url.replace(/\/+$/, ''), key, [item.filePath], http)).get(item.filePath);
+  if (!link) return null;
+  const res = await http(link).catch(() => null);
+  if (!res?.ok) return null;
+  return packMedia(new Uint8Array(await res.arrayBuffer()));
+}
+
+/** En la página de una creación: el video o la animación de verdad, en movimiento, en vez de la vista previa quieta. */
+function playMedia(fig: HTMLElement, item: PublicItem, url: string, key: string): void {
+  if (item.media !== 'video' && item.media !== 'animacion' && item.media !== 'imagen') return;
+  fig.classList.add('is-loading');
+  fetchMedia(url, key, item)
+    .then((m) => {
+      if (!m) return;
+      const src = URL.createObjectURL(new Blob([m.bytes as Uint8Array<ArrayBuffer>], { type: m.mime }));
+      let el: HTMLElement;
+      if (m.mime.startsWith('video/')) {
+        const v = document.createElement('video');
+        Object.assign(v, { src, autoplay: true, loop: true, muted: true, playsInline: true });
+        v.setAttribute('playsinline', '');
+        v.addEventListener('click', () => (v.paused ? v.play() : v.pause()));
+        el = v;
+      } else {
+        el = Object.assign(document.createElement('img'), { src, alt: '' });
+      }
+      el.classList.add('art-full');
+      fig.querySelector('img, .art-poster')?.replaceWith(el);
+      if (el instanceof HTMLVideoElement) void el.play().catch(() => undefined);
+    })
+    .catch(() => undefined)
+    .finally(() => fig.classList.remove('is-loading'));
+}
+
 export function sizeLabel(bytes: number): string {
   if (bytes >= 1e6) return `${(bytes / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`;
   return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
@@ -403,7 +477,9 @@ function mountDetail(host: HTMLElement): void {
       how.append(Object.assign(document.createElement('h2'), { textContent: 'Cómo ponerlo en tu pared' }), steps);
       const wrap = document.createElement('article');
       wrap.className = 'piece';
-      wrap.append(preview(item, src, true), info);
+      const fig = preview(item, src, true);
+      wrap.append(fig, info);
+      playMedia(fig, item, url, key);
       const talk = document.createElement('section');
       talk.className = 'comments';
       host.replaceChildren(wrap, how, talk);

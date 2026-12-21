@@ -5502,3 +5502,28 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   color: var(--raster-gray);
   border: 2px solid var(--raster-line);
 }
+
+/* Detalle de la comunidad: el video o la imagen de verdad, nítido y en movimiento. */
+.cm-detail-media.is-full {
+  background: var(--raster-black);
+}
+.cm-detail-media .cm-full {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
+.cm-detail-media.is-full::after {
+  display: none;
+}
+.cm-detail-media.is-loading::before {
+  content: 'Cargando…';
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 1;
+  font: 600 12px / 1 var(--raster-font-mono);
+  color: var(--raster-white);
+  opacity: 0.8;
+}

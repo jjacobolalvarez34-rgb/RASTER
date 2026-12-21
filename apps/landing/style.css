@@ -2036,3 +2036,15 @@ button.rx[aria-pressed='true'] {
 .mine-status-oculto {
   color: var(--raster-gray);
 }
+
+/* La creación en movimiento (video o animación de verdad, en vez de la vista previa quieta). */
+.art-preview .art-full {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--raster-black);
+}
+.art-preview.is-loading .art-tag::after {
+  content: ' · cargando';
+}
