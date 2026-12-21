@@ -3620,6 +3620,31 @@ test('Música en el panel del operador (D-100): sin Sonora en el computador lo d
   await op.context().close();
 });
 
+test('Tienda a la vista: botón arriba del Catálogo, Y en el mando y T en el teclado', async ({ browser }) => {
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(`${SCREEN}/?modo=consola&silencio`);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+    const store = page.getByTestId('store');
+    // El botón se ve sin bajar, aunque la tarjeta de la Tienda quede abajo.
+    const btn = page.getByTestId('console-store');
+    await expect(btn).toBeInViewport();
+    await btn.click();
+    await expect(store).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(store).toBeHidden();
+    // T en el teclado.
+    await page.keyboard.press('KeyT');
+    await expect(store).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(store).toBeHidden();
+    await expect(page.getByTestId('console')).toContainText('Y o T: Tienda');
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('Tienda (D-097): Sonora sale como app que viene con RASTER y "Abrir" lleva a la música', async ({ browser }) => {
   const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
   const page = await ctx.newPage();

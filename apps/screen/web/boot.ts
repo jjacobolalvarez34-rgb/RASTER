@@ -16,6 +16,7 @@ const hide = (sel: string) => document.querySelector<HTMLElement>(sel)?.setAttri
 hide('[data-testid="home-fiesta"]');
 hide('[data-testid="home-cuenta"]');
 hide('[data-testid="home-comunidad"]');
+hide('[data-testid="console-store"]'); // la Tienda guarda juegos en el computador: solo en el programa
 hide('[data-testid="home-arte"]'); // sube archivos al servidor del programa instalado
 // Sin celulares: ni QR ni código de sala en el catálogo (salía una dirección que no existe).
 const join = document.querySelector<HTMLElement>('.console-join');

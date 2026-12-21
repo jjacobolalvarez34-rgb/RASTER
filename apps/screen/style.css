@@ -5489,3 +5489,16 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   text-transform: uppercase;
   color: var(--raster-blue);
 }
+
+/* Botón Tienda en el encabezado del Catálogo: a la derecha, siempre a la vista. */
+.console-store {
+  margin-left: auto;
+  color: var(--raster-white);
+}
+.console-store small {
+  margin-left: 12px;
+  padding: 0 8px;
+  font-size: 0.7em;
+  color: var(--raster-gray);
+  border: 2px solid var(--raster-line);
+}

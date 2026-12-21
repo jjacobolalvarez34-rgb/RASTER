@@ -5741,3 +5741,16 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Lección:** cuando un commit lleva solo una parte de un archivo, hay que compilar lo guardado y no la copia de trabajo: respaldar, dejar solo lo del commit, compilar y probar, guardar, y restaurar.
 
 **Paso 87, Cloudflare:** el dueño puso `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Cloudflare Pages (Production, tipo Text). Este commit sirve para volver a desplegar la página con esas variables, después de "Sync fork". Los cambios del botón Tienda (paso 85) siguen sin commit: el dueño todavía no dijo si se quedan o se borran.
+
+## 2026-12-21 — Paso 88: botón Tienda arriba del Catálogo (lo del paso 85, guardado)
+
+**Qué pidió el dueño:** guardar los cambios del botón Tienda que estaban sin commit desde el paso 85 ("guárdalo").
+**Qué se hizo:**
+- Botón "Tienda" en el encabezado del Catálogo, a la derecha. Se ve sin bajar, aunque la tarjeta de la Tienda quede abajo a 1366×768.
+- Y en el mando y T en el teclado abren la Tienda, y la ayuda de abajo lo dice ("Y o T: Tienda").
+- En la versión web el botón no sale, porque la Tienda guarda juegos en el computador.
+- Archivos: `apps/screen/index.html`, `apps/screen/modes/modes.ts` (`openStore`), `apps/screen/style.css`, `apps/screen/web/boot.ts`, `tests/e2e/etapa0.spec.ts`.
+**Qué se probó:**
+- `pnpm lint` en verde.
+- Las 5 pruebas e2e con "Tienda" en verde, incluida la nueva (botón, T y Esc) y el recorrido entero solo con mando.
+**Pendiente del usuario:** verlo en el Catálogo del programa y probar Y en el mando.

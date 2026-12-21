@@ -390,6 +390,7 @@ export class Modes {
       if (li) this.launch([...this.games.children].indexOf(li));
     });
     byId('console-back').addEventListener('click', () => this.go('inicio'));
+    byId('console-store').addEventListener('click', () => this.openStore());
 
     // Juego invitado: el teclado le llega directo; mantener Esc (0,7 s) vuelve al catálogo.
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
@@ -753,6 +754,13 @@ export class Modes {
       return;
     }
     sock.emit('screen:guest', item.id);
+  }
+
+  /** La Tienda desde el botón de arriba, Y en el mando o T en el teclado: la misma tarjeta del final. */
+  private openStore(): void {
+    if (this.mode !== 'consola' || this.roomMode !== 'lobby' || this.store.isOpen) return;
+    const i = this.catalog().findIndex((c) => c.id === 'tienda');
+    if (i >= 0) this.launch(i);
   }
 
   // ─── ¿Quién juega? (calibración de mandos) ───
@@ -1420,6 +1428,7 @@ export class Modes {
       if (button === 'left' || button === 'up') this.selectGame(this.gameSel - 1);
       else if (button === 'right' || button === 'down') this.selectGame(this.gameSel + 1);
       else if (button === 'a' || button === 'start') this.launch(this.gameSel, `pad:${pad}`);
+      else if (button === 'y') this.openStore();
       else if (button === 'b' || button === 'select') this.go('inicio');
       return;
     }
@@ -1551,6 +1560,11 @@ export class Modes {
       if (!pressed) return;
       if (e.code === 'Escape' || e.code === 'Backspace') {
         this.go('inicio');
+        e.preventDefault();
+        return;
+      }
+      if (e.code === 'KeyT') {
+        this.openStore();
         e.preventDefault();
         return;
       }

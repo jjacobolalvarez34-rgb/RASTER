@@ -120,6 +120,8 @@
       <header class="console-head">
         <button class="console-back" id="console-back" type="button">&larr; Inicio</button>
         <h1 class="console-title">Catálogo</h1>
+        <!-- La Tienda a la vista (antes solo era la última tarjeta y quedaba escondida abajo). -->
+        <button class="console-back console-store" id="console-store" type="button" data-testid="console-store">Tienda <small>Y</small></button>
       </header>
       <ul class="console-games" id="console-games" data-testid="console-games"></ul>
       <aside class="console-side">
@@ -135,7 +137,7 @@
           <p class="console-url">Sin QR, abre <b id="console-url" data-testid="console-url">…</b></p>
         </div>
       </aside>
-      <p class="console-hint">A o Enter: jugar · B o Esc: volver · En un juego: Select o mantener Esc para salir</p>
+      <p class="console-hint">A o Enter: jugar · B o Esc: volver · Y o T: Tienda · En un juego: Select o mantener Esc para salir</p>
     </section>
     <p class="console-toast" id="console-toast" role="status" hidden></p>
 
