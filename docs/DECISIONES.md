@@ -1069,4 +1069,4 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Límites:**
 - Se entra con la cuenta de RASTER y los comentarios son los mismos (D-090).
 - En la barra queda un vínculo chico, "PULSO corre en RASTER".
-- La pestaña "Niveles de PULSO" de la comunidad de RASTER sigue llevando aquí.
+- La pestaña "Niveles de PULSO" de la comunidad de RASTER se quitó el mismo día, a pedido del dueño. Queda un acceso directo, "PULSO", con la estética del juego: al final de las pestañas, en la barra de arriba y en el menú del celular.

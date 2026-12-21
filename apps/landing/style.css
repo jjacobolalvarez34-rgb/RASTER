@@ -2048,3 +2048,91 @@ button.rx[aria-pressed='true'] {
 .art-preview.is-loading .art-tag::after {
   content: ' · cargando';
 }
+
+/* Acceso directo a PULSO (D-105): PULSO es ajeno a RASTER y se anuncia con su propia letra.
+   Negro, la bola blanca que late y "PULSO" en Helvetica 800 espaciada; no usa la marca de RASTER. */
+.pulso-link,
+.tabs a.pulso-link,
+.top-nav a.pulso-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 8px 16px;
+  margin: 0 0 6px auto;
+  font: 800 12px / 1 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.4em;
+  color: #fff;
+  text-decoration: none;
+  background: #000;
+  border: 1px solid #fff;
+  border-radius: 40px;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.top-nav a.pulso-link {
+  margin: 0;
+  min-height: 0;
+  padding: 7px 14px;
+  font-size: 11px;
+}
+.pulso-link i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px #fff, 0 0 18px rgba(255, 255, 255, 0.6);
+  animation: pulso-beat 1.2s ease-in-out infinite;
+}
+.pulso-link:hover,
+.tabs a.pulso-link:hover,
+.top-nav a.pulso-link:hover {
+  color: #000;
+  background: #fff;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.7);
+}
+.pulso-link:hover i {
+  background: #000;
+  box-shadow: none;
+}
+@media (max-width: 640px) {
+  /* En el celular la barra solo lleva "Descargar"; PULSO queda en el menú. */
+  .top-nav a.pulso-link {
+    display: none;
+  }
+}
+@keyframes pulso-beat {
+  0%,
+  100% {
+    transform: scale(0.8);
+  }
+  12% {
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-link i {
+    animation: none;
+  }
+}
+.site-menu a[data-tone='pulso'] {
+  border: 1px solid #fff;
+  border-radius: 14px;
+  background: #000;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.18);
+}
+.site-menu a[data-tone='pulso'] b {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.4em;
+}
+.site-menu a[data-tone='pulso'] b::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px #fff;
+  vertical-align: 1px;
+}

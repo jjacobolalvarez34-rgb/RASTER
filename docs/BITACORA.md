@@ -5799,3 +5799,17 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Tipos y eslint limpios. La landing compila.
 - Capturas con niveles de ejemplo, con la nube simulada (sin tocar Supabase): lista a 1366×768, al pasar el mouse, página del nivel y celular a 390 px. Se corrigió que las bajadas se montaran sobre títulos largos y sobre los puntos en el celular.
 **Pendiente del usuario:** "Sync fork" y mirar `/pulso/` en el PC y en el celular. Decir si la pestaña "Niveles de PULSO" de la comunidad de RASTER se queda o se quita.
+
+## 2026-12-21 — Paso 92: fuera "Niveles de PULSO" de la comunidad de RASTER, queda un acceso directo con la estética de PULSO
+
+**Qué pidió el dueño:** quitar lo de niveles de PULSO de la comunidad de RASTER y dejar solo un acceso directo a PULSO, con la estética de PULSO.
+**Qué se hizo:**
+- **Se quitó:**
+  - la pestaña "Niveles de PULSO" de Comunidad, Paredes, Preguntas y Lo que publiqué;
+  - "Un nivel de PULSO" del menú "+ Publicar".
+- **Acceso directo:** al final de las pestañas, y en la barra de arriba donde decía "PULSO", queda un acceso directo (`.pulso-link` en `apps/landing/style.css`). Es una píldora negra con borde blanco, la bola que late y "PULSO" en Helvetica 800 espaciada. Al pasar el mouse se invierte con brillo. En el celular no va en la barra, sino en el menú, como tarjeta negra con la bola ("PULSO · El juego musical y sus niveles").
+- **Lo que no se tocó:** "Lo que publiqué" sigue mostrando los niveles que publicó la cuenta, porque es su lista personal.
+**Qué se probó:**
+- Pruebas de la landing 45 de 45, tipos limpios y la landing compila.
+- Capturas de la portada, de la comunidad a 1366 px y del menú en el celular a 390 px.
+**Pendiente del usuario:** "Sync fork" y mirarlo publicado.
