@@ -5739,3 +5739,5 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Después se restauraron los cambios de la Tienda en la copia de trabajo, desde `.tmp/respaldo-tienda/`.
 
 **Lección:** cuando un commit lleva solo una parte de un archivo, hay que compilar lo guardado y no la copia de trabajo: respaldar, dejar solo lo del commit, compilar y probar, guardar, y restaurar.
+
+**Paso 87, Cloudflare:** el dueño puso `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Cloudflare Pages (Production, tipo Text). Este commit sirve para volver a desplegar la página con esas variables, después de "Sync fork". Los cambios del botón Tienda (paso 85) siguen sin commit: el dueño todavía no dijo si se quedan o se borran.
