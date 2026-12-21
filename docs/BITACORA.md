@@ -5813,3 +5813,17 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Pruebas de la landing 45 de 45, tipos limpios y la landing compila.
 - Capturas de la portada, de la comunidad a 1366 px y del menú en el celular a 390 px.
 **Pendiente del usuario:** "Sync fork" y mirarlo publicado.
+
+## 2026-12-21 — Paso 93: arreglo, en la web nadie podía entrar a jugar (salía un "celular" fantasma y Empezar no arrancaba)
+
+**Qué reportó el dueño:** en `/jugar/`, en TANKS TANKS y en STICKBRAWL, al apretar Espacio salía además una tarjeta "Celular · WASD" ("2 jugadores" con uno solo) y "Empezar" no hacía nada.
+**Causa:** al entrar un jugador, el servidor saca una huella SHA-256: las estadísticas del lugar (`phoneMark` en `server/stats/stats.ts`) y las insignias. En la web, `createHash` era un reemplazo que siempre lanzaba "La tienda de juegos no está en la versión web" (`apps/screen/web/shims/misc.ts`). Por eso pasaba esto:
+- `player:join` fallaba a medias: el jugador quedaba en la sala, pero la pantalla nunca recibía su número;
+- la pantalla no lo reconocía como su teclado y lo mostraba aparte, como un celular;
+- el juego no arrancaba.
+**Qué se hizo:** `createHash('sha256')` de verdad en la web, en JavaScript y síncrono (`update` y `digest('hex')`). Prueba nueva en `apps/screen/web/shims/misc.test.ts`: da lo mismo que el de Node, con textos de varios largos y acentos.
+**Qué se probó:**
+- Versión web compilada en `.tmp/web-jugar` y abierta en un navegador sin ventana. Al entrar con Espacio ya no sale el celular fantasma. Con "A otra vez" empieza SLATER.IO ("Ronda 1 de 5") sin errores.
+- Pruebas de `apps/screen/web` dan 6 de 6. Tipos y eslint limpios.
+**Lección (otra vez):** hace falta una e2e de `/jugar/` compilado que entre un jugador y empiece una partida. Dos fallas seguidas de la web pasaron sin que nada avisara.
+**Pendiente del usuario:** "Sync fork" y probar TANKS TANKS y STICKBRAWL en la web.
