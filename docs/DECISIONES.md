@@ -1080,3 +1080,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - **Las canciones con derechos no se incluyen.** Find Your Flame trae solo el mapa: el audio lo pone quien juega y la letra se busca al importarla.
 - **Migración `20261222_pulso_mapas.sql`** (aplicada): columnas `map`, `base` y `pieces` en `pulso_levels`; con mapa, la letra es opcional.
 **Por qué:** el dueño pidió sistematizar PULSO con el orden de Geometry Dash. Se toma el orden y la idea de los disparadores, no su aspecto, nombres, íconos ni niveles.
+
+## D-107 — En PULSO la letra es el nivel; Geometry Dash solo es referencia del editor
+**Fecha:** 2026-12-22
+**Decisión:**
+- **El generador vuelve a la idea original:** cada palabra es piso y se salta entre palabras. Los obstáculos son pocos.
+- **Las canciones no traen vuelos, bloques, trampolines, láseres ni fichas.** Quedan en la paleta del editor, para quien quiera ponerlas. Una prueba lo vigila.
+- **La dificultad sale de la letra:** cortes, inclinación, palabras que se rompen o son falsas, y velocidad.
+- **Find Your Flame** conserva a mano solo las luces, la cámara y las secciones.
+**Por qué:** el dueño aclaró que pidió basarse en Geometry Dash para el editor, no para el juego. La 2.0 se había alejado de lo que hace único a PULSO.
+**Reemplaza:** de D-106, el mapa de obstáculos de Find Your Flame. Lo demás de D-106 sigue.

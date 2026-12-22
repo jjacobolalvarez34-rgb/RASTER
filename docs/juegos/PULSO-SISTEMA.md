@@ -2,7 +2,9 @@
 
 Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disparador bien definido), poder hacer niveles personalizados, y que el juego se sienta más frenético. Referencia de orden: Geometry Dash.
 
-**Estado:** hecho y subido el 2026-12-22 (PULSO 2.0.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
+**Corrección del dueño (2026-12-22, D-107): la letra es el nivel.** Geometry Dash era referencia solo para el editor, no para el juego. La 2.0 llenó las canciones de vuelos, bloques, trampolines y láseres; la 2.1 volvió al motor de la letra. Esas piezas quedan solo en la paleta del editor. Donde el plan de abajo diga otra cosa sobre cómo se juega (sección 5, puntos 3 y 4), manda esto.
+
+**Estado:** hecho el 2026-12-22 (PULSO 2.1.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
 
 **Lo que respondió el dueño al plan:** "mundo" era una muletilla, son niveles; el editor va solo en PC; para publicar hay que pasar el propio nivel; no hace falta avisarle a Rubén; PULSO es de código abierto y no se cobra; se conserva la identidad visual.
 
@@ -105,9 +107,9 @@ Dentro de PULSO, en PC con mouse y teclado.
 
 El dueño: "las dificultades igual, redefínelas mejor. Hoy no hay niveles, todos tienen la misma música".
 
-- **Dificultades:** cada una tiene su propia lista de piezas, cantidad, velocidad y descansos.
+- **Dificultades:** salen de la letra. Cambian la velocidad, cuántas veces se parte cada frase, cuánto se inclina y cuántas palabras se rompen o son falsas.
 - **Canciones:** siete, con tempo y sonido distintos, y el tutorial.
-- **Find Your Flame:** primer nivel hecho a mano (814 piezas, 11 secciones, 3 fichas secretas). PULSO no trae la canción: pide el archivo de quien juega.
+- **Find Your Flame:** el piso es la letra, como en todas. A mano van solo 166 disparadores de luz, cámara, velocidad y secciones, en los golpes de la canción. PULSO no trae la canción ni la letra.
 
 ## 8. Archivo y comunidad
 

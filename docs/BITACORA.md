@@ -5914,3 +5914,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Qué se hizo:** Find Your Flame sale también dentro de RASTER. Al elegirlo, la búsqueda ya está hecha: se elige el video, BAJAR AUDIO y GUARDAR Y JUGAR. Avisa que conviene la versión de 4:09, porque el nivel está hecho para esa. Sin convertidor (la web, o `RASTER_YOUTUBE=no`), pide el archivo como antes.
 **Qué se probó:** pruebas de PULSO en verde y el recorrido en un marco, con YouTube simulado y el MP3 del dueño. **Sin probar:** una bajada real de YouTube.
 **Pendiente del usuario:** probarlo en RASTER, y subir `dist/tienda/pulso-2.0.1.zip` con `catalogo.json` (en lugar de la 2.0.0).
+
+## 2026-12-22 — Paso 100: la letra vuelve a ser el nivel (PULSO 2.1.0)
+
+**Qué dijo el dueño:** que PULSO quedó convertido en otro Geometry Dash. Lo había pedido como base del editor, no del juego: la idea del motor es que la letra sea el nivel.
+**Qué se hizo** (D-107):
+- El generador volvió al motor original y escribe el documento que abre el editor. En las canciones ya no salen vuelos, bloques, trampolines, láseres ni fichas.
+- Las cuatro dificultades salen de la letra: cortes, inclinación, palabras que se rompen o son falsas, y velocidad.
+- Find Your Flame perdió su mapa de obstáculos. Quedan 166 disparadores de luz, cámara y secciones sobre el piso de letra. Una copia guardada con el mapa viejo también pasa al nuevo.
+- El cambio de velocidad ya no se dibuja como una puerta durante la partida.
+- Se conservan el editor, las siete canciones y la comunidad.
+**Arreglo de paso:** en frases muy inclinadas, la palabra después de un corte podía quedar más arriba de lo que sube un salto (178 px). Ahora sube como mucho 105.
+**Qué se probó:** pruebas de PULSO en verde. Un bot termina las canciones en las cuatro dificultades y Find Your Flame con cinco letras inventadas. En el navegador, capturas de tres canciones (Find Your Flame con el MP3 del dueño, en silencio) y el editor. En RASTER: 710 pruebas de lógica, estilo y tipos limpios, y las 5 e2e que usan PULSO.
+**Sin probar:** nadie lo ha jugado de verdad, y Find Your Flame no se ha probado con su letra real.
+**Pendiente del usuario:**
+1. Jugarlo y decir si ya se siente como PULSO, y qué dificultad falla.
+2. "Sync fork" en GitHub para que salga en la web.
+3. Subir `dist/tienda/pulso-2.1.0.zip` y `catalogo.json` a la versión "juegos" (en lugar de la 2.0.1).
+4. Decidir si las piezas extra (vuelos, bloques, láseres) se quedan en el editor o se quitan.
