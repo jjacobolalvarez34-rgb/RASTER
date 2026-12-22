@@ -5,6 +5,16 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- [Claude] (2026-12-22, mañana; va **después** de la tarea en curso, la mejora general de RASTER: prueba de la web compilada, lógica, rendimiento y gráfica) **Sistematizar PULSO para niveles y mundos personalizados.**
+  - **Qué quiere el dueño:**
+    - Definir bien cada función, cada objeto y cada trigger del juego, para que sea más fácil de editar.
+    - Poder hacer mundos personalizados y poner mundos en general. "Básicamente eso: niveles personalizados."
+    - Que el juego se sienta más frenético: "hoy está chévere, pero no tan chévere como creo que podría ser".
+  - **Antes de tocarlo:**
+    - PULSO vive en `D:\Repositorios\ballmusic`, rama `raster`, y es de Rubén: cuidado con su código.
+    - Leer `docs/juegos/PULSO-COMUNIDAD.md` y el formato de nivel que ya usa la comunidad (`apps/landing/pulso.ts`).
+    - Un catálogo nuevo de objetos y triggers no debe romper los niveles que ya existen.
+
 - [Claude] (2026-12-20, mañana) **El dueño no encontró la Tienda en el Catálogo.** Es la última tarjeta, después de "Con un amigo", y a 1366×768 queda en una tercera fila escondida abajo (hay que bajar con la flecha). Hacer que se descubra sin buscarla: un aviso de que hay más abajo, o la Tienda como botón fijo arriba junto a "Inicio".
 - [hecho 2026-12-14: menú en tablero en todas las páginas, Descargas y Comunidad más anchas, títulos que no salían, Android primero si se entra desde un Android; falta probar en el celular de verdad] (21:30, el dueño: "está grave") **La web en el celular**: solo la portada está bien; las demás páginas (Descargas, Comunidad, Jugar) se ven "gravísimas" en el celular. Revisar cada una en 360×800 y 412×915 (capturas), arreglar el diseño vertical y sumar la navegación móvil (ya anotada arriba).
 - [hecho 2026-12-14: mando táctil (cruz, A, B, Pausa, Salir) que entra como un mando más; ORUGA apunta con el dedo; en vertical pide girar y en Android gira solo con pantalla completa] (21:30) **"Jugar" en la web no se puede jugar en el celular**: la versión web pide teclado o mando y no tiene controles táctiles. Hace falta un control en pantalla (cruz y botones A/B encima del juego, como el control del QR) cuando el aparato es táctil, para Estela, TRAZO, ORUGA y RISCO, y para los invitados que lo acepten.

@@ -5859,3 +5859,13 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Si se cambia el juego en `regalo-ascii`, hay que volver a copiar la entrega a esta carpeta.
 - En el celular, el juego trae su propio joystick y RASTER pone el suyo encima. Hay que mirar si se estorban.
 **Pendiente del usuario:** "Sync fork" y probarlo en `/jugar/`, en PC y en celular.
+
+## 2026-12-22 — Paso 96: pedido anotado, PULSO sistematizado y con mundos personalizados
+
+**Qué pidió el dueño:** anotar para después de la tarea en curso: sistematizar PULSO, con cada función, objeto y trigger bien definidos, para hacer niveles y mundos personalizados. Y que el juego se sienta más frenético.
+**Qué se hizo:**
+- Quedó en `docs/PENDIENTES.md`, primero en "Pedidos al vuelo", con dónde vive el código y qué leer antes.
+- No se tocó código.
+**Dónde quedó la tarea en curso:** la mejora general de RASTER apenas empezaba: se había leído la configuración de Playwright para la prueba de la web compilada (`/jugar/`). Se sigue ahí cuando el dueño cambie de modelo.
+**Ojo:** el dueño va a actualizar la extensión de Claude Code (tiene la 2.1.353; Opus 5.6 pide la 2.1.354 o más). Al recargar VS Code se corta la sesión.
+**Pendiente del usuario:** actualizar la extensión y recargar VS Code.
