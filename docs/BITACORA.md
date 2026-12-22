@@ -5869,3 +5869,13 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Dónde quedó la tarea en curso:** la mejora general de RASTER apenas empezaba: se había leído la configuración de Playwright para la prueba de la web compilada (`/jugar/`). Se sigue ahí cuando el dueño cambie de modelo.
 **Ojo:** el dueño va a actualizar la extensión de Claude Code (tiene la 2.1.353; Opus 5.6 pide la 2.1.354 o más). Al recargar VS Code se corta la sesión.
 **Pendiente del usuario:** actualizar la extensión y recargar VS Code.
+
+## 2026-12-22 — Paso 97: plan para sistematizar PULSO
+
+**Qué pidió el dueño:** antes de seguir, el plan de PULSO: cómo se va a sistematizar, agregar y organizar todo, con Geometry Dash como referencia de orden y de disparadores.
+**Qué se hizo:**
+- Se leyó el código de PULSO (`ballmusic`, rama `raster`): generador, física, disparadores, rebobinado y archivo `.pulso`.
+- Se escribió `docs/juegos/PULSO-SISTEMA.md`: cómo está hoy, modelo (mundo, nivel, objeto, grupo), catálogo, disparadores, qué lo hace frenético, editor, mundos, archivo versión 2 y 7 etapas con prueba de cierre.
+- No se tocó código.
+**Hallazgo:** los obstáculos del generador no caen al compás, se ponen por distancia y azar. Es lo primero que se arregla después de ordenar el código.
+**Pendiente del usuario:** aprobar el plan o corregirlo, sobre todo qué entiende por "mundo", y avisarle a Rubén antes de la etapa 1.

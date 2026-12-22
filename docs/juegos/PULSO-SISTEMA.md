@@ -1,0 +1,138 @@
+# PULSO: sistema de objetos, disparadores, editor y mundos
+
+Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disparador bien definido), poder hacer niveles y mundos personalizados, y que el juego se sienta más frenético. Referencia de orden: Geometry Dash.
+
+**Estado:** plan. No se ha tocado código. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`, y es de Rubén.
+
+**Qué se toma de Geometry Dash y qué no.** Se toma el orden: categorías de objetos, grupos, disparadores que actúan sobre grupos, puertas que cambian el movimiento, práctica y verificación. No se toman su aspecto, sus nombres, sus íconos ni sus niveles. PULSO sigue siendo la letra de la canción hecha piso, en blanco y negro que brilla.
+
+## 1. Cómo está hoy
+
+Leído en `index.html` (1944 líneas, todo el juego en un archivo):
+
+| Qué pasa | Por qué importa |
+|---|---|
+| `buildLevel` arma el nivel al azar con el título como semilla. Lo único que pone el autor es la letra. | Nadie puede colocar ni mover una pieza. |
+| Hay unas 13 listas sueltas (`segs`, `hazards`, `orbs`, `ringsA`, `pickups`, `slowdowns`, `routes`, `fields`…), cada una con su propio choque, dibujo y rebobinado. | Agregar un objeto obliga a tocar 5 o 6 lugares. |
+| Ya hay 9 disparadores (color, alfa, rotar, cámara, mover, pulso, temblor, letra y área), pero actúan sobre el mundo entero y solo son visuales. | No se puede mover una plataforma, apagar un peligro ni cambiar el juego. |
+| Tomas de cámara (`shots`), giros del mapa (`turns`) y letreros de sección (`sects`) son disparadores hechos aparte. | Son sistemas paralelos para lo mismo. |
+| La velocidad es una sola por nivel (`x = t·v`, en unos 80 lugares). | No puede acelerar en el coro. |
+| Los peligros se ponen por distancia y azar, no por compás. Los intermitentes además arrancan en una fase al azar. | Los obstáculos no caen con la música. Es la causa principal de que se sienta menos frenético. |
+
+**Lo bueno que se conserva:** los disparadores no guardan estado (el valor sale solo del tiempo), así que rebobinar no los desordena.
+
+## 2. El modelo
+
+```
+Mundo    → aspecto + lista de niveles en orden
+Nivel    → canción (tempo y letra) + objetos + disparadores
+Objeto   → tipo + tiempo en la canción + altura + propiedades + grupos
+Grupo    → un número que junta objetos para que un disparador los controle
+```
+
+**La posición se guarda en tiempos de la canción (beats), no en píxeles.** Así, cambiar la velocidad no desincroniza el nivel: cada pieza sigue cayendo en su golpe. La posición en pantalla sale de una sola función, `X(t)`, que suma los tramos de velocidad.
+
+**Cada tipo se define una sola vez, en un catálogo:** nombre, categoría, propiedades (con mínimo, máximo y valor inicial), caja de choque, qué hace al tocarlo y cómo se dibuja. De esa ficha salen solos la paleta del editor, el panel de propiedades, la validación del archivo, el choque, el dibujo y el rebobinado.
+
+**Propiedades comunes a todos:** tiempo, altura, escala, giro, color, capa y hasta 10 grupos.
+
+## 3. Catálogo de objetos
+
+| Categoría | Ya existen | Nuevos |
+|---|---|---|
+| **Piso** | palabra, plataforma, rampa, frágil, falsa, ruta alta | bloque sólido |
+| **Peligros** | columna de ruido, techo, barrido, intermitente | láser con aviso de un compás |
+| **Impulsos** | anillo (devuelve el eco) | trampolín (salta solo al pisarlo), nota de salto (se toca en el aire), nota de dash |
+| **Puertas** | corriente de aire | velocidad, movimiento, gravedad, tamaño |
+| **Recogibles** | nota, nota de ruta, escudo, imán, sobrecarga, rebobinado, tiempo lento | ficha secreta (3 por nivel) |
+| **Adorno** | palabras y símbolos de fondo | formas, líneas, ecualizador, texto libre (sin choque) |
+
+**Puerta de movimiento:** cambia cómo sube y baja la bola. El avance sigue amarrado a la canción y todo se juega con el mismo botón, así que sirve con el celular de RASTER.
+
+- **Rodar:** el de hoy.
+- **Planear:** mantener sube, soltar baja.
+- **Zigzag:** mantener sube en diagonal, soltar baja en diagonal.
+- **Voltear:** cada toque invierte la gravedad.
+
+## 4. Disparadores
+
+Todos tienen: tiempo, duración, curva, **grupo objetivo** y **cómo se activan** (al llegar su tiempo, al tocarlos la bola o porque otro disparador los llama).
+
+| Familia | Disparadores | Estado |
+|---|---|---|
+| **Aspecto** | color, alfa, pulso, letra, área | existen; pasan a funcionar por grupo |
+| **Transformar** | mover, rotar, escalar, seguir a la bola | mover y rotar existen para el mundo entero |
+| **Cámara** | zoom, desplazar, girar, temblor, toma, giro del mapa | existen repartidos en tres sistemas; quedan en uno |
+| **Juego** | prender o apagar grupo, velocidad | nuevos |
+| **Lógica** | llamar a otro, repetir cada N tiempos, detener, contar, al azar | nuevos |
+| **Sonido** | filtro, golpe | nuevos |
+
+**Reglas de orden:**
+1. Se ejecutan por tiempo; si empatan, por capa y luego por orden en la lista.
+2. Uno nuevo sobre el mismo canal y grupo corta al anterior y arranca desde lo que se veía.
+3. Los que se activan por toque o por llamada quedan en una lista de activaciones con su tiempo. Rebobinar borra las posteriores; no hay otro estado que restaurar.
+4. "Al azar" usa una semilla del nivel, así que un rebobinado da el mismo resultado.
+5. "Llamar" y "repetir" tienen un tope por compás, para que un nivel ajeno no cuelgue el juego.
+
+## 5. Que se sienta frenético
+
+1. **Obstáculos al compás:** el generador pone peligros y huecos en los golpes y medios golpes, y los intermitentes laten con el bombo.
+2. **Velocidad por sección:** el coro acelera y el puente frena, con un golpe de cámara en el cambio.
+3. **Más acciones por compás según la energía:** cadenas de trampolín, nota de salto y dash en los momentos fuertes, con descansos entre ellas.
+4. **Cambios de movimiento** en los picos de la canción.
+5. **Volver más rápido al morir:** hoy el choque, el rebobinado y la cuenta suman de 1,3 a 2,2 s. La meta es menos de 1 s.
+6. **Menos avisos de texto durante la partida:** los mensajes comunes pasan a luz y sonido.
+
+Tope de seguridad: dos peligros nunca quedan tan cerca que no haya salto posible. Lo revisa una prueba automática.
+
+## 6. El editor
+
+Dentro de PULSO, en PC con mouse y teclado.
+
+- **Tres modos:** construir, editar y borrar.
+- **Abajo:** paleta por categorías. **A la derecha:** propiedades de lo seleccionado. **Arriba:** onda de la canción con la cuadrícula de tiempos.
+- **Imán a la cuadrícula:** 1, 1/2, 1/4 y 1/8 de tiempo.
+- **Selección múltiple, copiar y pegar, deshacer y rehacer, grupos y capas.**
+- **"Generar base":** el generador de hoy llena el nivel y desde ahí se edita. Nadie empieza de cero.
+- **"Probar desde aquí"** y **modo práctica** con puntos de control.
+- **Verificar:** para publicar hay que pasar el propio nivel completo una vez.
+- **Tempo:** se detecta solo y se corrige marcando el ritmo con una tecla.
+
+## 7. Mundos
+
+Un mundo tiene dos partes:
+
+- **Aspecto:** fondo, colores por sección, forma de las piezas, partículas y adornos. Un nivel puede usar el aspecto de cualquier mundo.
+- **Recorrido:** una lista de niveles en orden, con portada, que se abren al pasar el anterior o al juntar fichas secretas.
+
+PULSO traería 3 mundos de fábrica para mostrar el sistema, y cualquiera puede crear el suyo.
+
+## 8. Archivo y comunidad
+
+`.pulso` versión 2: lo de hoy (título, artista, autor, letra, duración) más tempo, objetos, disparadores y aspecto. Sigue **sin audio**.
+
+- Los niveles de la versión 1 se siguen abriendo: el generador les arma los objetos. Con el generador al compás, sus obstáculos quedan en otros lugares.
+- El tope sube de 40 KB a unos 200 KB. Hace falta una migración en Supabase (columna nueva para el mapa) y adaptar `apps/landing/pulso.ts`.
+- Todo archivo ajeno se valida contra el catálogo: tipos desconocidos fuera, números dentro de su rango y tope de objetos.
+- La dificultad de un nivel hecho a mano sale de sus acciones por segundo, no solo de las palabras.
+
+## 9. Etapas
+
+Cada una se puede jugar al terminar.
+
+| Etapa | Qué se hace | Prueba de cierre |
+|---|---|---|
+| **1. Ordenar** | Separar `index.html` en módulos (`npm run build` los vuelve a juntar en un solo archivo) y pasar todo a catálogo. El juego no cambia. | Los niveles de fábrica salen idénticos antes y después, en las 4 dificultades. Las pruebas de hoy siguen en verde. |
+| **2. Al compás** | Obstáculos en el ritmo, velocidad por sección, muerte más corta y menos avisos. | El dueño lo juega y siente la diferencia. |
+| **3. Disparadores** | Grupos, activación por toque y por llamada, familias de juego y lógica; cámara unificada. | Un nivel de muestra usa todos. Rebobinar en cualquier punto deja lo mismo. |
+| **4. Piezas nuevas** | Trampolín, notas de salto y dash, láser, puertas y los 3 movimientos nuevos. | Cada pieza tiene su prueba y sale en el tutorial. |
+| **5. Editor** | Todo el punto 6 y el archivo versión 2. | El dueño arma un nivel, lo guarda, lo cierra, lo vuelve a abrir y lo juega. |
+| **6. Mundos** | Aspecto, recorrido y 3 mundos de fábrica. | Se crea un mundo con 3 niveles y se juega en orden. |
+| **7. Comunidad** | Subir y bajar niveles versión 2 y mundos en `/pulso/`. | Un nivel hecho en un PC se baja y se juega en otro. |
+
+## 10. Riesgos
+
+- **Rubén:** la etapa 1 cambia de lugar casi todo el archivo. Si él edita `index.html` al mismo tiempo, juntar los cambios será difícil. Hay que avisarle antes.
+- **Rendimiento:** más piezas y disparadores en equipos sin tarjeta gráfica y en proyectores Android. Solo se calcula lo que está cerca de la pantalla y se mide en cada etapa.
+- **Tempo mal detectado:** en canciones propias, un tempo errado pondría todo a destiempo. Si la detección no es confiable, el generador se guía por la letra, como hoy.
+- **Multijugador** (`PULSO-MULTIJUGADOR.md`): los disparadores por toque son de cada bola; los de tiempo, de todos. Se deja previsto, no se construye aquí.
