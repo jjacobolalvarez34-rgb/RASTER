@@ -5879,3 +5879,30 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - No se tocó código.
 **Hallazgo:** los obstáculos del generador no caen al compás, se ponen por distancia y azar. Es lo primero que se arregla después de ordenar el código.
 **Pendiente del usuario:** aprobar el plan o corregirlo, sobre todo qué entiende por "mundo", y avisarle a Rubén antes de la etapa 1.
+
+## 2026-12-22 — Paso 98: PULSO 2.0.0 (objetos, dificultades, canciones, editor, Find Your Flame y comunidad con mapas)
+
+**Qué pidió el dueño:** aprobó el plan del Paso 97 con cambios (niveles, no mundos; editor solo en PC; pasar el propio nivel para publicarlo), pidió redefinir las dificultades, música distinta por nivel y, si se podía, hacer Find Your Flame con la canción de sus descargas.
+**Qué se hizo:**
+- **PULSO** (`ballmusic`, rama `raster`, subido):
+  - código en módulos y catálogo de piezas y disparadores con grupos;
+  - obstáculos al compás, cuatro dificultades de verdad y siete canciones distintas;
+  - editor de niveles, archivo `.pulso` versión 2 y Find Your Flame hecho a mano.
+- **Comunidad de PULSO** (D-106): publicar, ver y bajar niveles con mapa. Migración aplicada en la base real, después de ensayarla en una transacción que se deshizo.
+- **RASTER:** PULSO 2.0.0 en `store/juegos/pulso/` y empacado en `dist/tienda/`.
+**Arreglos de paso:**
+- El menú de PULSO no bajaba hasta la canción elegida con el teclado o el mando; las de abajo no se veían.
+- La letra convertida en piso ponía un escalón debajo de los láseres y no dejaba saltar.
+**Qué se probó:**
+- **PULSO:** todas las pruebas en verde. Un bot termina las canciones en las cuatro dificultades, y Find Your Flame sin letra y con cinco letras inventadas.
+- **RASTER:** 710 pruebas de lógica, tipos y eslint limpios, y las 5 e2e que usan PULSO.
+- **Navegador:** alta de Find Your Flame con el MP3 del dueño (en silencio), capturas de sus secciones, menú con teclado, y la comunidad con una nube simulada (lista, nivel, publicar y bajar).
+- **Web compilada:** el editor aparece al abrir PULSO aparte y no aparece dentro del marco.
+**Sin probar:** nadie lo ha jugado de verdad. Un bot demuestra que se puede terminar, no que se sienta bien ni que suene bien. Tampoco se ha probado publicar con una cuenta real.
+**Pendiente del usuario:**
+1. "Sync fork" en GitHub para que salga en la web.
+2. Jugar las canciones en las cuatro dificultades y decir cuál se siente fácil, injusta o aburrida.
+3. En el PC, en `/pulso/`, tocar "abre PULSO aquí" y elegir Find Your Flame con su MP3.
+4. Editar una canción, pasarla, exportarla y publicarla.
+5. Subir `dist/tienda/pulso-2.0.0.zip` y `catalogo.json` a la versión "juegos" de GitHub.
+**Qué sigue:** la mejora general de RASTER, que estaba en espera (prueba de la web compilada, lógica, rendimiento y gráfica).

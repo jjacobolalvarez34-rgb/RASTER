@@ -552,6 +552,14 @@ textarea {
   background: var(--d);
   box-shadow: 0 0 12px color-mix(in srgb, var(--d) 45%, transparent);
 }
+.made {
+  font: 700 10px var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 10px rgb(255 255 255 / 0.55);
+}
 .meter {
   display: inline-flex;
   gap: 4px;

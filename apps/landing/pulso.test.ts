@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { cleanMap, mapBars, mapDuration, mapPace } from './pulso-mapa.ts';
 import {
+  NOT_PASSED,
   clock,
   coverBars,
   levelBars,
   difficultyOf,
+  fileStats,
   levelFile,
   levelFileName,
   levelStats,
@@ -69,7 +72,7 @@ describe('niveles de PULSO: archivos', () => {
     expect(no('{"formato":"otro"}')).toMatch(/no es un nivel/);
     expect(no('{"formato":"pulso-nivel"}')).toMatch(/no trae la letra/);
     expect(no('solo texto sin tiempos')).toMatch(/necesita tiempos/);
-    expect(no('x'.repeat(40_001))).toMatch(/muy grande/);
+    expect(no('x'.repeat(420_001))).toMatch(/muy grande/);
   });
 
   it('limpia los textos del archivo y la duración', () => {
@@ -162,5 +165,80 @@ describe('niveles de PULSO: nube', () => {
     expect(Math.max(...b)).toBe(b[2]);
     expect(b.every((v) => v >= 14 && v <= 100)).toBe(true);
     expect(levelBars('sin tiempos', 'Neón', 8)).toEqual(coverBars('Neón', 8));
+  });
+});
+
+describe('niveles de PULSO hechos con el editor (D-106)', () => {
+  // Un nivel pequeño: piso corrido con un ruido cada dos golpes, a 120 BPM (una acción por segundo).
+  const objs = [{ k: 'platform', t: 0, y: 0, len: 64 }, ...Array.from({ length: 20 }, (_, i) => ({ k: 'noise', t: 4 + i * 2, y: 0 }))];
+  const nivel = { v: 2, titulo: 'Neón', artista: '', autor: 'Rayo', bpm: 120, inicio: 0.5, vel: 1, fin: 60, pasado: 1, objs };
+  const file = (extra: object = {}) => JSON.stringify({ formato: 'pulso-nivel', version: 2, titulo: 'Neón', artista: '', autor: 'Rayo', letra: '', duracion: 0, base: 'neon', nivel, ...extra });
+  const read = (txt: string) => {
+    const r = parseLevelFile(txt);
+    if (!r.ok) throw new Error(r.reason);
+    return r.level;
+  };
+  const sending = () => {
+    const out: { body?: Record<string, unknown> } = {};
+    const http = (async (_: string, init?: RequestInit) => {
+      out.body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(null, { status: 201 });
+    }) as typeof fetch;
+    return { out, http };
+  };
+
+  it('lee el mapa sin letra y vuelve a salir igual en el archivo', () => {
+    const l = read(file());
+    expect(l.base).toBe('neon');
+    expect(l.map!.objs).toHaveLength(21);
+    expect(JSON.parse(levelFile(l))).toMatchObject({ version: 2, base: 'neon', nivel });
+    expect(read(levelFile(l))).toEqual(l);
+  });
+
+  it('la dificultad y la duración salen de lo que pide el mapa', () => {
+    const l = read(file());
+    expect(mapPace(l.map!).pace).toBeCloseTo(20 / 19);
+    expect(mapDuration(l.map!)).toBe(31);
+    expect(fileStats(l)).toMatchObject({ lines: 0, words: 0, duration: 31, difficulty: 'dificil' });
+    expect(fileStats(read(file({ letra: LRC })))).toMatchObject({ lines: 4, difficulty: 'dificil' });
+    const b = mapBars(l.map!, 12);
+    expect(b).toHaveLength(12);
+    expect(Math.max(...b)).toBe(100);
+  });
+
+  it('quita lo que no tiene forma de pieza y rechaza mapas dañados o vacíos', () => {
+    const m = cleanMap({ ...nivel, objs: [...objs, null, 5, { k: 'noise', t: 'x' }, { k: '<b>', t: 1 }, { k: 'word', t: 2, y: 9e9, txt: 'x'.repeat(99), mal: { a: 1 }, g: [1, 'a', 2.5, 4000] }] })!;
+    expect(m.objs).toHaveLength(22);
+    expect(m.objs.at(-1)).toEqual({ k: 'word', t: 2, y: 20_000, txt: 'x'.repeat(60), g: [1] });
+    expect(cleanMap({ ...nivel, bpm: 9000 })).toBeNull();
+    expect(parseLevelFile(file({ nivel: { objs: 'no' } }))).toMatchObject({ ok: false, reason: expect.stringMatching(/dañado/) as string });
+    expect(parseLevelFile(file({ nivel: { ...nivel, objs: objs.slice(0, 3) } }))).toMatchObject({ ok: false, reason: expect.stringMatching(/pocas piezas/) as string });
+    expect(read(file({ base: '../x' })).base).toBeUndefined();
+  });
+
+  it('publicar exige haberlo pasado y manda el mapa con su número de piezas', async () => {
+    const { out, http } = sending();
+    expect(await publishLevel('https://x', 'k', 't', read(file({ nivel: { ...nivel, pasado: 0 } })), http)).toEqual({ error: NOT_PASSED });
+    expect(out.body).toBeUndefined();
+    expect(await publishLevel('https://x', 'k', 't', read(file()), http)).toEqual({ ok: true });
+    expect(out.body).toMatchObject({ pieces: 21, base: 'neon', lines: 0, difficulty: 'dificil', map: { pasado: 1 } });
+    await publishLevel('https://x', 'k', 't', { title: 'T', artist: '', author: 'A', lyrics: LRC, duration: 0 }, http);
+    expect(out.body).not.toHaveProperty('map');
+    expect(out.body).not.toHaveProperty('pieces');
+  });
+
+  it('la lista no trae los mapas; la página del nivel sí', async () => {
+    const urls: string[] = [];
+    const id = '11111111-2222-3333-4444-555555555555';
+    const http = (async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify([{ id, title: 'T', lyrics: '', pieces: 21, map: nivel, base: 'neon' }]));
+    }) as typeof fetch;
+    await loadLevels('https://x', 'k', { q: '', diff: '', order: 'recientes' }, 0, http);
+    const l = await loadLevel('https://x', 'k', id, http);
+    expect(urls[0]).not.toMatch(/,map/);
+    expect(urls[1]).toMatch(/,map,base/);
+    expect(l).toMatchObject({ pieces: 21, base: 'neon' });
+    expect(l!.map!.objs).toHaveLength(21);
   });
 });

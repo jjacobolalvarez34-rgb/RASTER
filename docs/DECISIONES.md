@@ -1070,3 +1070,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Se entra con la cuenta de RASTER y los comentarios son los mismos (D-090).
 - En la barra queda un vínculo chico, "PULSO corre en RASTER".
 - La pestaña "Niveles de PULSO" de la comunidad de RASTER se quitó el mismo día, a pedido del dueño. Queda un acceso directo, "PULSO", con la estética del juego: al final de las pestañas, en la barra de arriba y en el menú del celular.
+
+## D-106 — PULSO por objetos, con editor, y niveles con mapa en la comunidad
+**Fecha:** 2026-12-22
+**Decisión:**
+- **Un nivel es un documento** de piezas y disparadores colocados en golpes de la canción. El generador también produce ese documento, así que todo nivel se puede editar.
+- **El editor va dentro de PULSO y solo en PC.** Dentro de RASTER el juego corre en un marco y el editor no aparece; en la web se abre PULSO solo, desde `/pulso/`.
+- **Para publicar un nivel con mapa hay que haberlo pasado completo.** La marca la pone el juego al terminarlo y viaja en el archivo. Alguien que edite el archivo a mano puede falsearla: es una ayuda para quien revisa, no una garantía.
+- **Las canciones con derechos no se incluyen.** Find Your Flame trae solo el mapa: el audio lo pone quien juega y la letra se busca al importarla.
+- **Migración `20261222_pulso_mapas.sql`** (aplicada): columnas `map`, `base` y `pieces` en `pulso_levels`; con mapa, la letra es opcional.
+**Por qué:** el dueño pidió sistematizar PULSO con el orden de Geometry Dash. Se toma el orden y la idea de los disparadores, no su aspecto, nombres, íconos ni niveles.

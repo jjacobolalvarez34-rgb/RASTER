@@ -1,8 +1,12 @@
-# PULSO: sistema de objetos, disparadores, editor y mundos
+# PULSO: sistema de objetos, disparadores y editor de niveles
 
-Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disparador bien definido), poder hacer niveles y mundos personalizados, y que el juego se sienta más frenético. Referencia de orden: Geometry Dash.
+Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disparador bien definido), poder hacer niveles personalizados, y que el juego se sienta más frenético. Referencia de orden: Geometry Dash.
 
-**Estado:** plan. No se ha tocado código. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`, y es de Rubén.
+**Estado:** hecho y subido el 2026-12-22 (PULSO 2.0.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
+
+**Lo que respondió el dueño al plan:** "mundo" era una muletilla, son niveles; el editor va solo en PC; para publicar hay que pasar el propio nivel; no hace falta avisarle a Rubén; PULSO es de código abierto y no se cobra; se conserva la identidad visual.
+
+**Las secciones 1 a 5 son el plan original.** La lista exacta de piezas y campos es el catálogo del código: `src/js/08b-objetos.js`. El uso diario está en `RASTER.md` de ballmusic.
 
 **Qué se toma de Geometry Dash y qué no.** Se toma el orden: categorías de objetos, grupos, disparadores que actúan sobre grupos, puertas que cambian el movimiento, práctica y verificación. No se toman su aspecto, sus nombres, sus íconos ni sus niveles. PULSO sigue siendo la letra de la canción hecha piso, en blanco y negro que brilla.
 
@@ -24,7 +28,6 @@ Leído en `index.html` (1944 líneas, todo el juego en un archivo):
 ## 2. El modelo
 
 ```
-Mundo    → aspecto + lista de niveles en orden
 Nivel    → canción (tempo y letra) + objetos + disparadores
 Objeto   → tipo + tiempo en la canción + altura + propiedades + grupos
 Grupo    → un número que junta objetos para que un disparador los controle
@@ -98,21 +101,21 @@ Dentro de PULSO, en PC con mouse y teclado.
 - **Verificar:** para publicar hay que pasar el propio nivel completo una vez.
 - **Tempo:** se detecta solo y se corrige marcando el ritmo con una tecla.
 
-## 7. Mundos
+## 7. Dificultades y canciones
 
-Un mundo tiene dos partes:
+El dueño: "las dificultades igual, redefínelas mejor. Hoy no hay niveles, todos tienen la misma música".
 
-- **Aspecto:** fondo, colores por sección, forma de las piezas, partículas y adornos. Un nivel puede usar el aspecto de cualquier mundo.
-- **Recorrido:** una lista de niveles en orden, con portada, que se abren al pasar el anterior o al juntar fichas secretas.
-
-PULSO traería 3 mundos de fábrica para mostrar el sistema, y cualquiera puede crear el suyo.
+- **Dificultades:** cada una tiene su propia lista de piezas, cantidad, velocidad y descansos.
+- **Canciones:** siete, con tempo y sonido distintos, y el tutorial.
+- **Find Your Flame:** primer nivel hecho a mano (814 piezas, 11 secciones, 3 fichas secretas). PULSO no trae la canción: pide el archivo de quien juega.
 
 ## 8. Archivo y comunidad
 
 `.pulso` versión 2: lo de hoy (título, artista, autor, letra, duración) más tempo, objetos, disparadores y aspecto. Sigue **sin audio**.
 
 - Los niveles de la versión 1 se siguen abriendo: el generador les arma los objetos. Con el generador al compás, sus obstáculos quedan en otros lugares.
-- El tope sube de 40 KB a unos 200 KB. Hace falta una migración en Supabase (columna nueva para el mapa) y adaptar `apps/landing/pulso.ts`.
+- **En la web (D-106):** la tabla `pulso_levels` guarda el mapa en `map` (migración `20261222_pulso_mapas.sql`, aplicada). `apps/landing/pulso-mapa.ts` revisa su forma. El archivo puede pesar hasta 400 KB; Find Your Flame pesa 43.
+- Con mapa, la letra es opcional. La lista no trae los mapas: se piden al abrir o bajar un nivel.
 - Todo archivo ajeno se valida contra el catálogo: tipos desconocidos fuera, números dentro de su rango y tope de objetos.
 - La dificultad de un nivel hecho a mano sale de sus acciones por segundo, no solo de las palabras.
 
@@ -127,12 +130,10 @@ Cada una se puede jugar al terminar.
 | **3. Disparadores** | Grupos, activación por toque y por llamada, familias de juego y lógica; cámara unificada. | Un nivel de muestra usa todos. Rebobinar en cualquier punto deja lo mismo. |
 | **4. Piezas nuevas** | Trampolín, notas de salto y dash, láser, puertas y los 3 movimientos nuevos. | Cada pieza tiene su prueba y sale en el tutorial. |
 | **5. Editor** | Todo el punto 6 y el archivo versión 2. | El dueño arma un nivel, lo guarda, lo cierra, lo vuelve a abrir y lo juega. |
-| **6. Mundos** | Aspecto, recorrido y 3 mundos de fábrica. | Se crea un mundo con 3 niveles y se juega en orden. |
-| **7. Comunidad** | Subir y bajar niveles versión 2 y mundos en `/pulso/`. | Un nivel hecho en un PC se baja y se juega en otro. |
+| **6. Comunidad** | Subir y bajar niveles versión 2 en `/pulso/`. | Un nivel hecho en un PC se baja y se juega en otro. |
 
 ## 10. Riesgos
 
-- **Rubén:** la etapa 1 cambia de lugar casi todo el archivo. Si él edita `index.html` al mismo tiempo, juntar los cambios será difícil. Hay que avisarle antes.
 - **Rendimiento:** más piezas y disparadores en equipos sin tarjeta gráfica y en proyectores Android. Solo se calcula lo que está cerca de la pantalla y se mide en cada etapa.
 - **Tempo mal detectado:** en canciones propias, un tempo errado pondría todo a destiempo. Si la detección no es confiable, el generador se guía por la letra, como hoy.
 - **Multijugador** (`PULSO-MULTIJUGADOR.md`): los disparadores por toque son de cada bola; los de tiempo, de todos. Se deja previsto, no se construye aquí.
