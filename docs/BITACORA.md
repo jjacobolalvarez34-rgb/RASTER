@@ -5906,3 +5906,11 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 4. Editar una canción, pasarla, exportarla y publicarla.
 5. Subir `dist/tienda/pulso-2.0.0.zip` y `catalogo.json` a la versión "juegos" de GitHub.
 **Qué sigue:** la mejora general de RASTER, que estaba en espera (prueba de la web compilada, lógica, rendimiento y gráfica).
+
+## 2026-12-22 — Paso 99: Find Your Flame con el buscador de YouTube (PULSO 2.0.1)
+
+**Qué dijo el dueño:** que el buscador de YouTube ya resuelve lo del archivo de la canción.
+**Qué pasaba:** el convertidor solo existe dentro de RASTER (D-056), y el Paso 98 había escondido el nivel justo ahí.
+**Qué se hizo:** Find Your Flame sale también dentro de RASTER. Al elegirlo, la búsqueda ya está hecha: se elige el video, BAJAR AUDIO y GUARDAR Y JUGAR. Avisa que conviene la versión de 4:09, porque el nivel está hecho para esa. Sin convertidor (la web, o `RASTER_YOUTUBE=no`), pide el archivo como antes.
+**Qué se probó:** pruebas de PULSO en verde y el recorrido en un marco, con YouTube simulado y el MP3 del dueño. **Sin probar:** una bajada real de YouTube.
+**Pendiente del usuario:** probarlo en RASTER, y subir `dist/tienda/pulso-2.0.1.zip` con `catalogo.json` (en lugar de la 2.0.0).
