@@ -32,7 +32,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
 @media(prefers-reduced-motion:reduce){.layer,.toast,#sect,#orient,#hint,#card{transition:none!important}.reel,#tape,#busy.on,#resumeCount b.beat{animation:none!important}}
-@media(prefers-contrast:more){#hud .tl,#hud .tr,#menu footer{flex:none;padding-top:14px;color:#ccc}#list li{opacity:.5}#list li.sel{opacity:1}}
+@media(prefers-contrast:more){#hud .tl,#hud .tr,#menu footer{flex:none;padding-top:14px;color:#ccc}#list .row .m,#list .grp,#dex button{color:#ccc}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .glow{text-shadow:0 0 6px #fff,0 0 22px rgba(255,255,255,.55)}
 .layer{position:fixed;inset:0;z-index:5;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
@@ -102,29 +102,46 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .iconbtns button:hover{background:#fff;color:#000;box-shadow:0 0 16px #fff}
 
 
-#menu{display:flex;flex-direction:column;padding:clamp(22px,5vh,54px) clamp(22px,6vw,90px);background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.25))}
+#menu{display:flex;flex-direction:column;padding:clamp(12px,3.4vh,40px) clamp(14px,3vw,56px);background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.25))}
 #menu header{display:flex;justify-content:space-between;align-items:flex-start;font:10px var(--mono);letter-spacing:.3em;color:#888}
 #menu header b{font:800 14px var(--sans);letter-spacing:.4em;color:#fff;display:block;margin-bottom:6px}
-#list{list-style:none;margin:auto 0;padding:0;max-height:76vh;overflow:auto;scrollbar-width:none}
-#list::-webkit-scrollbar{display:none}
-#list li{display:flex;align-items:baseline;gap:22px;padding:clamp(7px,1.5vh,15px) clamp(10px,2.4vw,36px) clamp(7px,1.5vh,15px) 0;cursor:pointer;opacity:.28;transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1);transform-origin:left center}
-#list li .n{font:10px var(--mono);letter-spacing:.2em;width:26px;color:#aaa}
-#list li .t{font-weight:800;font-size:clamp(26px,5.2vw,68px);letter-spacing:-.055em;line-height:.95;text-transform:uppercase}
-#list li .m{font:10px var(--mono);letter-spacing:.18em;color:#aaa;line-height:1.8;opacity:0;transition:opacity .4s;white-space:nowrap}
-#list li.sel{opacity:1;transform:translateX(clamp(8px,2vw,30px))}
-#list li.sel .t{text-shadow:0 0 8px #fff,0 0 34px rgba(255,255,255,.6)}
-#list li.sel .m{opacity:1}#list li .m i{font-style:normal;color:#333}
-#list li.add .t{font-weight:300}
-#list li .song-remove{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border:1px solid #444;border-radius:50%;font:18px var(--mono);color:#aaa;opacity:.35;transition:.2s}
-#list li.sel .song-remove{opacity:.8}
-#list li .song-export{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border:1px solid #444;border-radius:50%;font:16px var(--mono);color:#aaa;opacity:.35;transition:.2s}
-#list li .song-export+.song-remove{margin-left:6px}
-#list li.sel .song-export{opacity:.8}
-#list li .song-export:hover{color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
-#list li .song-remove:hover{color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
+.mn{flex:1;min-height:0;display:grid;grid-template-columns:clamp(150px,15vw,250px) minmax(0,1fr) clamp(230px,25vw,420px);gap:clamp(14px,2.2vw,44px);margin:clamp(8px,2vh,22px) 0}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+#q{width:100%;background:rgba(0,0,0,.6);border:1px solid #444;border-radius:30px;padding:9px 14px;font:12px var(--mono);color:#fff;user-select:text;-webkit-user-select:text}
+#q::placeholder{color:#8a8a8a}
+#bySeg{gap:4px}#bySeg button{padding:6px 9px;font-size:9px;letter-spacing:.08em}
+#dex{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#444 transparent;display:flex;flex-direction:column;gap:2px}
+#dex button{flex:none;display:flex;justify-content:space-between;gap:10px;text-align:left;padding:9px 10px;border-left:2px solid #333;font:700 10px var(--mono);letter-spacing:.1em;line-height:1.3;color:#aaa;overflow-wrap:anywhere;transition:.2s}
+#dex button i{font-style:normal;color:#777}#dex button:hover{color:#fff;border-color:#888}
+#dex button.on{color:#fff;border-color:#fff;background:linear-gradient(90deg,rgba(255,255,255,.14),transparent);text-shadow:0 0 10px rgba(255,255,255,.6)}
+#dex.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));align-content:start}
+#dex.letters button{border:1px solid #333;border-radius:6px;padding:8px 4px;justify-content:center;font-size:13px;letter-spacing:0}#dex.letters button i{display:none}#dex.letters button.on{background:#fff;color:#000;text-shadow:none}
+.dex-fix{display:flex;flex-wrap:wrap;gap:6px}.dex-fix button{flex:1;border:1px solid #444;border-radius:20px;padding:8px 10px;font:700 9px var(--mono);letter-spacing:.08em;color:#ccc;white-space:nowrap}.dex-fix button:hover{background:#fff;color:#000}
+#dexN{width:100%;font:9px var(--mono);letter-spacing:.18em;color:#777}
+#list{list-style:none;margin:0;padding:0 clamp(10px,1.6vw,30px) 0 0;min-height:0;overflow:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#444 transparent;position:relative}
+#list .grp{position:sticky;top:0;z-index:2;display:flex;gap:10px;padding:10px 4px 8px;font:700 10px var(--mono);letter-spacing:.24em;color:#999;background:linear-gradient(#000 78%,transparent)}
+#list .grp i{font-style:normal;color:#666}
+#list .none{padding:30px 4px;font:11px var(--mono);letter-spacing:.16em;color:#999}
+#list .row{--k:calc(var(--d,6)*clamp(2px,.45vw,8px));display:flex;align-items:center;gap:14px;margin:0 0 6px var(--k);padding:clamp(7px,1.25vh,14px) 16px;cursor:pointer;border-left:3px solid hsl(var(--h),60%,42%);background:linear-gradient(90deg,hsla(var(--h),70%,42%,.2),rgba(20,20,20,.55) 60%);transition:margin .25s cubic-bezier(.2,.7,.2,1),background .2s}
+#list .row:hover{background:linear-gradient(90deg,hsla(var(--h),75%,48%,.36),rgba(40,40,40,.6) 70%)}
+#list .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#list .t{font-weight:800;font-size:clamp(16px,1.75vw,30px);letter-spacing:-.035em;line-height:1.05;text-transform:uppercase;color:#d5d5d5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0}
+#list .m{font:9px var(--mono);letter-spacing:.12em;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .side{display:flex;align-items:center;gap:12px;flex:none}
+.pips{display:flex;gap:2px}.pips i{width:3px;height:12px;background:#383838}.pips i.on{background:hsl(var(--h),85%,68%)}
+.rank{font:800 18px var(--sans);min-width:20px;text-align:right;text-shadow:0 0 12px rgba(255,255,255,.5)}
+#list .row.sel{padding-top:clamp(11px,2vh,22px);padding-bottom:clamp(11px,2vh,22px);border-color:#fff;background:linear-gradient(90deg,hsla(var(--h),85%,48%,.55),hsla(var(--h),70%,22%,.45));box-shadow:0 0 26px hsla(var(--h),90%,55%,.28)}
+#list .sel .t{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.8),0 0 26px rgba(255,255,255,.45);white-space:normal}#list .sel .m{color:#eee}
+#pick{min-height:0;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;justify-content:safe center;border-left:1px solid #2a2a2a;padding:6px 16px 16px clamp(14px,1.8vw,34px)}
+#pick h2{margin:0;font-weight:800;font-size:clamp(24px,3.3vw,58px);letter-spacing:-.05em;line-height:.95;text-transform:uppercase;overflow-wrap:break-word;text-shadow:0 0 8px #fff,0 0 34px hsla(var(--h),90%,70%,.8)}
+#pick p{margin:12px 0 0;font:10px var(--mono);letter-spacing:.14em;line-height:1.7;color:#aaa}
+#pkD{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:clamp(12px,2.6vh,26px) 0}
+#pkD span{display:block;font:9px var(--mono);letter-spacing:.18em;color:#8a8a8a;margin-bottom:4px}#pkD b{font:700 13px var(--mono);letter-spacing:.02em}
+#pick .diffs{margin:0;gap:5px}#pick #pkDiff{margin:8px 0 0;font-size:9px}
+#menu.nodiff .diffs,#menu.nodiff #pkDiff{visibility:hidden}
+.pk-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:clamp(12px,2.6vh,26px)}.pk-btns .btn{padding:11px 16px}.pk-btns #pkGo{flex:1 0 100%;padding:14px 18px;font-size:12px}
 #gstats{margin-top:8px;color:#8d8d8d}
 #menu footer{font:10px var(--mono);letter-spacing:.22em;color:#666;line-height:1.9}
-@media(max-width:640px){#list li{flex-wrap:wrap;gap:4px 12px}#list li .m{width:100%;padding-left:38px;display:none}#list li.sel .m{display:block}}
 
 
 .panel{display:grid;place-items:center;background:rgba(0,0,0,.78);z-index:8;padding:20px}
@@ -233,6 +250,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .diffs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font:10px var(--mono);letter-spacing:.2em;color:#888}
 .diffs button{border:1px solid #444;border-radius:20px;padding:6px 12px;font:700 10px var(--mono);letter-spacing:.15em;color:#aaa}
 .diffs button.on{background:#fff;color:#000;box-shadow:0 0 14px rgba(255,255,255,.6)}
+#fps{position:fixed;z-index:8;left:22px;top:calc(6px + env(safe-area-inset-top));font:10px var(--mono);letter-spacing:.12em;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none}
+body.editing #fps{display:none}
+#settings.panel{background:rgba(0,0,0,.96)}
 .setlab{display:block;font:10px var(--mono);letter-spacing:.22em;color:#999;margin:18px 0 8px;text-align:left}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid #444;border-radius:20px;padding:8px 14px;font:700 10px var(--mono);letter-spacing:.12em;color:#aaa}
@@ -244,10 +264,6 @@ input[type=range]{width:100%;accent-color:#fff}
 .helpgrid span{font:11px var(--mono);color:#999;line-height:1.5}
 .box .note{font:11px var(--mono);color:#999;line-height:1.7;text-align:left}
 /* Editor de niveles (solo PC). El mapa se dibuja en el lienzo; esto son los paneles de alrededor. */
-#list li .song-edit{margin-left:auto;flex:none;height:30px;padding:0 14px;border:1px solid #444;border-radius:30px;font:700 10px var(--mono);letter-spacing:.18em;color:#aaa;opacity:.35;transition:.2s}
-#list li .song-edit+.song-export{margin-left:6px}
-#list li.sel .song-edit{opacity:.9}
-#list li .song-edit:hover,#list li .song-edit:focus-visible{color:#000;background:#fff;border-color:#fff;opacity:1;box-shadow:0 0 16px rgba(255,255,255,.5)}
 body.editing .iconbtns,body.editing #touch{display:none!important}
 body.editing #toasts{top:150px}
 #editor{pointer-events:none;font:11px var(--mono);color:#ddd;transition:opacity .15s,visibility .15s}
@@ -304,6 +320,10 @@ body.editing #toasts{top:150px}
 .ed-foot{position:absolute;left:0;right:0;bottom:0;height:20px;padding:0 12px;line-height:20px;font:10px/20px var(--mono);color:#8d8d8d;background:#000;overflow:hidden;white-space:nowrap}
 #editor .ed-foot{pointer-events:none}
 @media(max-width:1240px){#editor .ed-l{font-size:0}.ed-top{gap:5px;padding:0 8px}.ed-b{padding:0 9px;letter-spacing:.04em}.ed-name{max-width:130px}}
+/* Menú en un celular acostado: las tres columnas, más apretadas. */
+@media(max-height:520px){#menu header b{display:none}.mn{grid-template-columns:140px minmax(0,1fr) 220px;gap:12px;margin:4px 0}#side{gap:6px}#q{padding:6px 12px}#menu footer .mhelp,#menu footer br,#keyHints,#dexN{display:none}#bySeg button{padding:4px 7px;font-size:8px}#dex button{padding:6px 8px}#pick{justify-content:flex-start}#pick h2{font-size:22px}#pick p{margin-top:6px}#pkD{margin:8px 0;gap:6px 10px}#pkDiff{display:none}#pick .diffs button{padding:5px 8px;font-size:9px;letter-spacing:.04em}.pk-btns{margin-top:8px;gap:6px}.pk-btns .btn{padding:8px 12px}.pk-btns #pkGo{padding:10px}}
+/* Y parado: el índice arriba en una fila, la lista y la ficha abajo. */
+@media(max-width:760px) and (orientation:portrait){.mn{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:10px}#dex,#dex.letters{flex:none;flex-direction:row;display:flex;overflow:auto;scrollbar-width:none}#dex button,#dex.letters button{border:1px solid #333;border-radius:20px;padding:8px 13px;white-space:nowrap}.dex-fix{display:none}#list{padding-right:8px}#list .t{font-size:18px}#pick{border-left:0;border-top:1px solid #2a2a2a;padding:12px 8px 14px;justify-content:flex-start;max-height:44vh}#pick h2{font-size:24px}#pick p{margin-top:6px}#pkD{margin:10px 0}#menu.nodiff .diffs,#menu.nodiff #pkDiff{display:none}.pk-btns{margin-top:10px}#menu footer .mhelp,#menu footer br,#keyHints{display:none}#menu footer{padding-right:130px;min-height:34px}}
 </style>
 </head>
 <body>
@@ -327,6 +347,7 @@ body.editing #toasts{top:150px}
 <div id="touch"><button id="tDash">DASH</button><button id="tFall">CAÍDA</button><button id="tWave">ONDA</button><button id="tSlam">GOLPE</button><button id="tRewind" disabled>REV 3s</button></div>
 <div class="iconbtns"><button id="bPause" title="Pausa (Esc)" aria-label="Pausa" style="display:none">II</button><button id="bFull" title="Pantalla completa (F)" aria-label="Pantalla completa">⛶</button><button id="bMute" title="Sonido (M)" aria-label="Silencio">♪</button></div>
 
+<div id="fps" aria-hidden="true"></div>
 <div id="toasts"></div>
 <div id="rewindFX" aria-hidden="true"><span>⟲ REBOBINANDO · 3 s</span><i></i></div>
 <div id="resumeCount" aria-hidden="true"><small>SIGUES EN</small><b></b></div>
@@ -346,8 +367,21 @@ body.editing #toasts{top:150px}
 
 <div id="menu" class="layer on">
   <header><div><b>PULSO</b>LA LETRA ES EL MAPA</div><div><button class="hbtn" id="bHelp" title="Cómo jugar" aria-label="Cómo jugar">?</button><button class="hbtn" id="bSet" title="Ajustes" aria-label="Ajustes">⚙</button> ELIGE UNA CANCIÓN</div></header>
-  <ul id="list"></ul>
-  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA<br><span id="keyHints"></span><div id="gstats"></div></footer>
+  <div class="mn">
+    <nav id="side" aria-label="Índice de canciones">
+      <input type="search" id="q" placeholder="Buscar" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Buscar por título, artista o letra">
+      <div class="seg" id="bySeg" role="group" aria-label="Agrupar por"><button data-by="coleccion">COLECCIÓN</button><button data-by="titulo">A–Z</button><button data-by="artista">ARTISTA</button><button data-by="intensidad">INTENSIDAD</button></div>
+      <div id="dex"></div>
+      <div class="dex-fix"><button id="dexAdd">+ TU CANCIÓN</button><button id="dexInf">∞ INFINITO</button><span id="dexN"></span></div>
+    </nav>
+    <ul id="list" role="listbox" aria-label="Canciones"></ul>
+    <aside id="pick" aria-label="Canción elegida">
+      <h2 id="pkT"></h2><p id="pkA"></p><div id="pkD"></div>
+      <div class="diffs" role="group" aria-label="Dificultad"><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div><p id="pkDiff"></p>
+      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso) para compartir">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
+    </aside>
+  </div>
+  <footer><span class="mhelp">↑ ↓ CANCIÓN &nbsp;·&nbsp; ← → DIFICULTAD &nbsp;·&nbsp; RE PÁG / AV PÁG GRUPO &nbsp;·&nbsp; / BUSCAR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA</span><br><span id="keyHints"></span><div id="gstats"></div></footer>
 </div>
 
 <div id="import" class="layer panel">
@@ -416,9 +450,17 @@ body.editing #toasts{top:150px}
 </div>
 
 <div id="settings" class="layer panel">
-  <div class="box"><h2 class="glow">ajustes</h2><div class="sub">SONIDO · CALIDAD · BOLA</div>
+  <div class="box"><h2 class="glow">ajustes</h2><div class="sub">SONIDO · GRÁFICOS · CONTROLES · BOLA</div>
   <label class="setlab">VOLUMEN <span id="vVal">90</span></label><input type="range" id="vVol" min="0" max="100" value="90">
-  <label class="setlab">CALIDAD DE EFECTOS</label><div class="seg" id="qSeg"><button data-q="auto" class="on">AUTO</button><button data-q="alta">ALTA</button><button data-q="baja">BAJA</button></div>
+  <label class="setlab">CALIDAD DE LOS GRÁFICOS</label><div class="seg" id="qSeg"><button data-q="auto" class="on">AUTO</button><button data-q="alta">ALTA</button><button data-q="media">MEDIA</button><button data-q="baja">BAJA</button><button data-q="minima">MÍNIMA</button></div>
+  <p class="keynote" id="gfxNow"></p>
+  <p class="keynote" id="gfxGpu" hidden>Tu navegador está dibujando sin la tarjeta gráfica, y por eso puede ir lento. En los ajustes del navegador, busca «aceleración» y activa la aceleración por hardware o de gráficos. Después reinícialo.</p>
+  <label class="setlab">RESOLUCIÓN (LO QUE MÁS AYUDA)</label><div class="seg" id="gfx-px"><button data-v="0">COMPLETA</button><button data-v="2.1">1080</button><button data-v="0.92">720</button><button data-v="0.41">480</button></div>
+  <label class="setlab">FONDO</label><div class="seg" id="gfx-bg"><button data-v="2">COMPLETO</button><button data-v="1">SIMPLE</button><button data-v="0">APAGADO</button></div>
+  <label class="setlab">LUZ DE LAS LETRAS</label><div class="seg" id="gfx-glow"><button data-v="1">SÍ</button><button data-v="0">NO</button></div>
+  <label class="setlab">PARTÍCULAS Y VELOCIDAD</label><div class="seg" id="gfx-parts"><button data-v="1">SÍ</button><button data-v="0">POCAS</button></div>
+  <label class="setlab">GRANO DE PELÍCULA</label><div class="seg" id="gfx-grain"><button data-v="1">SÍ</button><button data-v="0">NO</button></div>
+  <label class="setlab">MOSTRAR CUADROS POR SEGUNDO</label><div class="seg" id="fSeg"><button data-f="1">SÍ</button><button data-f="0" class="on">NO</button></div>
   <label class="setlab">CONTROLES</label><div class="keylist" id="keyList"></div>
   <p class="keynote" id="keyNote"></p>
   <label class="setlab">EN EL CELULAR</label><div class="seg" id="mSeg"><button data-m="gestos" class="on">GESTOS</button><button data-m="botones">BOTONES</button></div>
@@ -595,14 +637,11 @@ const DIFFS={
  extremo:{label:'EXTREMO',about:'PALABRA POR PALABRA · 1 VIDA',vMul:1.22,gapMul:.9,cuts:4,hole:1.1,small:.4,tilt:1.15,step:1.2,frag:.2,fake:8,hzMul:1.9,storm:.42,stormGap:.88,spd:.16,scoreMul:3,lives:1}};
 let diffKey=store.get('pulso-diff')||'normal';if(!DIFFS[diffKey])diffKey='normal';
 let DIFF=DIFFS[diffKey];
-const SET=Object.assign({vol:90,quality:'auto',touch:'gestos'},store.get('pulso-set')||{});
+const SET=Object.assign({vol:90,quality:'auto',touch:'gestos',fps:0,gfx:null},store.get('pulso-set')||{});
 // Dentro de RASTER (en un marco) la pared es pública: controles fijos (RASTER manda las teclas) y sin mando directo.
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 /** El editor de niveles es para PC: mouse, teclado y una ventana ancha. No sale dentro de RASTER. */
 const canEdit=()=>!EMBEDDED&&innerWidth>=1024&&innerHeight>=560&&!(matchMedia&&matchMedia('(pointer:coarse)').matches);
-// Calidad automática: si el equipo no da 45 cuadros por segundo, se apagan los efectos caros y baja la resolución.
-let autoLow=false,slowFrames=0;
-const LOWFX=()=>SET.quality==='baja'||(SET.quality==='auto'&&autoLow);
 // <controles-puros>
 const ACTIONS=[
  {id:'jump',label:'Saltar',hint:'Mantén para llegar más alto; suelta pronto para un salto corto. En el aire, otra vez: eco.'},
@@ -633,14 +672,70 @@ const BALLSET=Object.assign({size:15,glow:1,trail:26},store.get('pulso-ball')||{
 const infBest=store.get('pulso-inf')||{dist:0,score:0};
 
 
+// Gráficos: cuánto se dibuja y a qué resolución. Los textos del menú y del marcador no son del lienzo: siempre salen nítidos.
+// <graficos-puros>
+const GFX_ORDER=['alta','media','baja','minima'];
+//   px tope de megapíxeles del lienzo (0 = sin tope) · bg fondo: 2 completo, 1 simple, 0 apagado · glow luz de las letras ·
+//   parts partículas y líneas de velocidad · grain grano de película.
+const GFX_LEVELS={alta:{px:0,bg:2,glow:1,parts:1,grain:1},media:{px:2.1,bg:2,glow:1,parts:1,grain:0},baja:{px:.92,bg:1,glow:1,parts:0,grain:0},minima:{px:.41,bg:0,glow:0,parts:0,grain:0}};
+const GFX_NAME={alta:'ALTA',media:'MEDIA',baja:'BAJA',minima:'MÍNIMA',propia:'A TU GUSTO'};
+/** Píxeles del lienzo por píxel de la página: el tope vale en cualquier monitor, también en los que no son retina. */
+function canvasScale(w,h,dpr,px){return Math.max(.3,Math.min(2,dpr||1,px?Math.sqrt(px*1e6/Math.max(1,w*h)):Infinity))}
+/** Calidad automática. Recibe los cuadros por segundo de cada segundo jugado y baja de a un nivel (de a dos si va muy lento).
+    Si ni en el último mejora, la causa no son los efectos (navegador limitado, equipo ocupado): vuelve a ALTA y lo dice.
+    El corte es 47 para no confundir una pantalla de 50 Hz con un equipo lento. */
+function autoDecide(st,fps){
+  if(st.done||fps>=47)return st.bad?{...st,bad:0}:st;
+  if(!st.bad)return{...st,bad:1};
+  const ref=st.ref||fps,last=GFX_ORDER.length-1;
+  if(st.lvl<last)return{...st,lvl:Math.min(last,st.lvl+(fps<25?2:1)),bad:0,ref};
+  return fps<ref*1.15?{...st,lvl:0,bad:0,done:true,capped:Math.round(fps)}:{...st,bad:0,done:true}}
+// </graficos-puros>
+const GFX={};
+/** Lo que decidió la calidad automática se recuerda un día: así no empieza lento cada vez. */
+let AUTO=(()=>{const a=store.get('pulso-auto'),lvl=a&&Date.now()-a.d<864e5&&GFX_ORDER[a.lvl]?a.lvl:0;return{lvl,ref:lvl?a.ref||0:0,bad:0,done:false}})();
+const gfxLevel=()=>SET.quality==='auto'?GFX_ORDER[AUTO.lvl]:SET.quality;
+function gfxRead(){Object.assign(GFX,GFX_LEVELS[gfxLevel()]||{...GFX_LEVELS.media,...SET.gfx})}
+gfxRead();
+/** Aplica un cambio de gráficos en el momento, también en pausa. Las letras ya dibujadas se rehacen con la luz y el tamaño nuevos. */
+function gfxApply(){gfxRead();resize();fpsN=fpsT=0;fpsSkip=.5;if(LV)for(const w of [...LV.words,...LV.fakeWords])w.sprite=null;gfxNote()}
+let fpsN=0,fpsT=0,fpsSkip=1,fpsNow=0;
+/** Cuenta los cuadros de cada segundo. La calidad automática solo mira mientras se juega. */
+function watchSpeed(dt){
+  if(dt>.4){fpsN=fpsT=0;fpsSkip=.5;return}
+  if(fpsSkip>0){fpsSkip-=dt;return}
+  fpsN++;fpsT+=dt;if(fpsT<1)return;fpsNow=fpsN/fpsT;fpsN=fpsT=0;gfxNote();
+  if(SET.quality!=='auto'||mode!=='play')return;
+  const was=AUTO;AUTO=autoDecide(AUTO,fpsNow);if(AUTO.lvl===was.lvl&&!AUTO.capped)return;if(was.done)return;
+  store.set('pulso-auto',AUTO.lvl?{lvl:AUTO.lvl,ref:AUTO.ref,d:Date.now()}:null);gfxApply();applySet();
+  toast(AUTO.capped?'EL EQUIPO O EL NAVEGADOR NO PASA DE '+AUTO.capped+' CUADROS · NO SON LOS EFECTOS':'CALIDAD AUTOMÁTICA · '+GFX_NAME[gfxLevel()]+' PARA IR FLUIDO')}
+/** Navegador sin aceleración por hardware: todo lo dibuja el procesador, y es la causa más común de que vaya lento. */
+let noGpu=null;
+function checkGpu(){if(noGpu!==null)return;noGpu=false;try{const c=document.createElement('canvas').getContext('webgl');if(!c){noGpu=true;return}
+  const i=c.getExtension('WEBGL_debug_renderer_info');noGpu=/swiftshader|llvmpipe|software|basic render/i.test(String(c.getParameter(i?i.UNMASKED_RENDERER_WEBGL:c.RENDERER)));const x=c.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}
+/** El contador de cuadros y la línea de «ahora» de los ajustes. */
+function gfxNote(){const txt=(fpsNow?Math.round(fpsNow)+' CUADROS POR SEGUNDO · ':'')+GFX_NAME[gfxLevel()]+' · '+cv.width+'×'+cv.height;
+  $('fps').textContent=SET.fps?txt:'';if($('settings').classList.contains('on'))$('gfxNow').textContent='AHORA: '+txt}
 const cv=$('scene'),g=cv.getContext('2d');
-let W=1,H=1,DPR=1,base=1,portrait=false,vig=null;
+let W=1,H=1,DPR=1,base=1,portrait=false;
+// Capas de pantalla completa ya listas al tamaño del lienzo: copiarlas cuesta diez veces menos que pintarlas en cada cuadro.
+let vig=null,haloC=null,haloI=0,grainC=null;
 function resize(){
-  DPR=Math.min(LOWFX()?1.25:2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  W=innerWidth;H=innerHeight;
+  // El editor escribe en el lienzo: ahí va siempre a resolución completa.
+  DPR=canvasScale(W,H,window.devicePixelRatio,document.body.classList.contains('editing')?0:GFX.px);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   portrait=W<H;base=portrait?W/760:Math.min(W/1280,H/720);
-  vig=document.createElement('canvas');vig.width=256;vig.height=256;const c=vig.getContext('2d');
-  const gr=c.createRadialGradient(128,128,60,128,128,182);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.85)');c.fillStyle=gr;c.fillRect(0,0,256,256);
+  vig=haloC=grainC=null;
 }
+function layer(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;if(paint)paint(c.getContext('2d'));return c}
+/** Copia una capa a tamaño real, sin escalar. */
+function putLayer(c,x,y){g.setTransform(1,0,0,1,0,0);g.drawImage(c,x,y);g.setTransform(DPR,0,0,DPR,0,0)}
+function drawVignette(){if(!vig)vig=layer(cv.width,cv.height,c=>{c.scale(cv.width/256,cv.height/256);const gr=c.createRadialGradient(128,128,60,128,128,182);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.85)');c.fillStyle=gr;c.fillRect(0,0,256,256)});putLayer(vig,0,0)}
+function drawGrain(){const s=128*DPR;if(!grainC)grainC=layer(Math.ceil(cv.width+s),Math.ceil(cv.height+s),c=>{c.scale(DPR,DPR);for(let x=0;x<W+128;x+=128)for(let y=0;y<H+128;y+=128)c.drawImage(grain,x,y)});putLayer(grainC,-(Math.random()*s|0),-(Math.random()*s|0))}
+/** El halo se mueve despacio: en cada cuadro se repinta una de ocho franjas, y el golpe del ritmo va en la opacidad. */
+function paintHalo(x,y,radius,hue){const all=!haloC;if(all)haloC=layer(cv.width,cv.height);const c=haloC.getContext('2d'),h=Math.ceil(cv.height/8),gr=c.createRadialGradient(x*DPR,y*DPR,0,x*DPR,y*DPR,radius*DPR);
+  gr.addColorStop(0,`hsla(${hue},100%,55%,1)`);gr.addColorStop(.48,`hsla(${(hue+92)%360},100%,48%,.32)`);gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;
+  haloI=(haloI+1)%8;const y0=all?0:haloI*h,hh=all?cv.height:h;c.clearRect(0,y0,cv.width,hh);c.fillRect(0,y0,cv.width,hh)}
 addEventListener('resize',resize);resize();
 const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),d=x.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c})();
 const glowSprite=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.18,'rgba(255,255,255,.35)');gr.addColorStop(.5,'rgba(255,255,255,.08)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return c})();
@@ -1757,7 +1852,7 @@ function landingSurface(surfaces,x,feet,nextFeet,grounded,stick,G=1){let surface
   for(const s of surfaces){const y=G*(segY(s,x)+(G<0?(s.th||0):0)),groundedContact=grounded&&Math.abs(G*feet-y)<=(s.solid?14:stick),crossed=G*feet<=y+18&&G*nextFeet>=y;
     if((groundedContact||crossed)&&y<floorY){surface=s;floorY=y}}
   return surface?{surface,floorY:G*floorY}:null}
-function burst(x,y,n,sp,up){for(let i=0;i<n&&parts.length<400;i++){const a=Math.random()*6.283,s=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*s+LV.v*.25,vy:Math.sin(a)*s-(up||0),life:0,max:.4+Math.random()*.6,s:1.5+Math.random()*2})}}
+function burst(x,y,n,sp,up){if(!GFX.parts)n=Math.ceil(n*.4);for(let i=0;i<n&&parts.length<400;i++){const a=Math.random()*6.283,s=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*s+LV.v*.25,vy:Math.sin(a)*s-(up||0),life:0,max:.4+Math.random()*.6,s:1.5+Math.random()*2})}}
 
 function audioClockNow(){if(!AC)return 0;const latency=Number(AC.outputLatency||AC.baseLatency||0);return AC.currentTime-clamp(isFinite(latency)?latency:0,0,.15)}
 // songStartAt: si la canción quedó programada para empezar más adelante (la cuenta tras rebobinar), el tiempo
@@ -1880,10 +1975,10 @@ function showResults(){
   if(infinite){const isRec=score>infBest.score||dist>infBest.dist;
     $('rRec').innerHTML=isRec?'<b>NUEVO RÉCORD INFINITO</b>':'RÉCORD INFINITO: '+infBest.dist+' M · '+infBest.score.toLocaleString('es')+' PTS';
     if(isRec){infBest.dist=Math.max(dist,infBest.dist);infBest.score=Math.max(score,infBest.score);store.set('pulso-inf',infBest)}}
-  else{const bb=best[curSong.id]||null,isRec=curSong.id!=='custom'&&(!bb||score>(bb.s||0));
-  $('rRec').innerHTML=curSong.id==='custom'?'':isRec?'<b>NUEVO RÉCORD</b>':'RÉCORD: '+bb.rank+' · '+(bb.s||0).toLocaleString('es')+' PUNTOS';
+  else{const rk=curSong.id==='custom'?curSong.userKey:curSong.id,bb=best[rk]||null,isRec=!!rk&&(!bb||score>(bb.s||0));
+  $('rRec').innerHTML=!rk?'':isRec?'<b>NUEVO RÉCORD</b>':'RÉCORD: '+bb.rank+' · '+(bb.s||0).toLocaleString('es')+' PUNTOS';
   if(isRec)
-    {best[curSong.id]={p:Math.max(p,bb?bb.p:0),rank:(bb&&bb.p>p)?bb.rank:rank,s:score};store.set('pulso-best',best)}}
+    {best[rk]={p:Math.max(p,bb?bb.p:0),rank:(bb&&bb.p>p)?bb.rank:rank,s:score};store.set('pulso-best',best)}}
   stats.games++;stats.score+=score;stats.lit+=lit;store.set('pulso-stats',stats);
   $('hud').classList.remove('on');$('bPause').style.display='none';$('results').classList.add('on');
   if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}
@@ -1930,7 +2025,7 @@ function thingsStep(b,t){const TH=LV.things,dxM=LV.maxDx||0;
     else if(q.k==='touch'){if(dx*dx+dy*dy>46*46)continue;q.got=t;fireTrigger(q.trig,t);sfx('orb')}}
   return false}
 /** El golpe de un meteorito al caer: polvo, onda y temblor, más fuerte si cae cerca. */
-function meteorLand(h,b){const near=clamp(1-Math.abs(h.x-b.x)/900,0,1);if(near<=0)return;burst(h.x,h.y,LOWFX()?6:14,220,60);rings.push({x:h.x,y:h.y,life:0});cam.shake=Math.max(cam.shake,.12+.22*near);sfx('meteor')}
+function meteorLand(h,b){const near=clamp(1-Math.abs(h.x-b.x)/900,0,1);if(near<=0)return;burst(h.x,h.y,14,220,60);rings.push({x:h.x,y:h.y,life:0});cam.shake=Math.max(cam.shake,.12+.22*near);sfx('meteor')}
 /** Choque contra algo que hace daño. Devuelve true si la partida saltó (rebobinado o fin). */
 function crash(x,y){hits++;combo=0;rhythmStreak=0;resonance=Math.max(0,resonance-18);updateResonance();setMult();$('combo').textContent='';flash=Math.max(flash,.42);cam.shake=1;sfx('miss');burst(x,y,16,200,40);
   if(loseLife('obstaculo')||mode!=='play')return true;
@@ -2159,21 +2254,23 @@ const stars=Array.from({length:150},()=>{const f=Math.random();return{x:Math.ran
 const ambienceDust=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*2.2,speed:5+Math.random()*18,phase:Math.random()*6.28,depth:.4+Math.random()*.6}));
 const skyline=Array.from({length:34},(_,i)=>({x:i/34,w:.012+Math.random()*.022,h:.035+Math.random()*.12,seed:Math.random(),tower:Math.random()>.72}));
 function drawAmbient(t,hue){
-  g.save();g.setTransform(DPR,0,0,DPR,0,0);const low=LOWFX(),sec=LV&&LV.lines[curLine]?LV.lines[curLine].section:'',chorus=/CORO/i.test(sec),en=LV?energyAt(LV.S.an,t):.35,power=.55+en*.9+(chorus?.3:0);
-  const horizon=H*.82,glow=g.createLinearGradient(0,H*.56,0,H);glow.addColorStop(0,'rgba(0,0,0,0)');glow.addColorStop(.62,`hsla(${hue},95%,45%,${.025*power})`);glow.addColorStop(1,`hsla(${(hue+42)%360},100%,28%,${.12*power})`);g.fillStyle=glow;g.fillRect(0,H*.56,W,H*.44);
+  g.save();g.setTransform(DPR,0,0,DPR,0,0);const low=GFX.bg<2,sec=LV&&LV.lines[curLine]?LV.lines[curLine].section:'',chorus=/CORO/i.test(sec),en=LV?energyAt(LV.S.an,t):.35,power=.55+en*.9+(chorus?.3:0);
+  const horizon=H*.82;
+  // La luz del horizonte va en franjas lisas: cada una cambia menos de lo que se alcanza a ver, y cuesta mucho menos que un degradado.
+  const y0=H*.56*DPR,bandN=40,bandH=(cv.height-y0)/bandN;g.setTransform(1,0,0,1,0,0);for(let i=0;i<bandN;i++){const p=(i+.5)/bandN,k=clamp((p-.62)/.38,0,1);g.fillStyle=`hsla(${(hue+42*k)%360},${95+5*k}%,${45-17*k}%,${(p<.62?.025*p/.62:lerp(.025,.12,k))*power})`;const a=Math.round(y0+i*bandH),b=Math.round(y0+(i+1)*bandH);g.fillRect(0,a,cv.width,b-a)}g.setTransform(DPR,0,0,DPR,0,0);
 
   g.beginPath();g.moveTo(0,H);for(let i=0;i<skyline.length;i++){const b=skyline[i],x=b.x*W,w=b.w*W,h=b.h*H*power*(.78+.22*Math.sin(t*.7+b.seed*9));g.lineTo(x,horizon);g.lineTo(x,horizon-h);if(b.tower){g.lineTo(x+w*.45,horizon-h-9-beat*9);g.lineTo(x+w*.55,horizon-h-9-beat*9)}g.lineTo(x+w,horizon-h*.72);g.lineTo(x+w,horizon)}g.lineTo(W,H);g.closePath();g.fillStyle=`hsla(${(hue+24)%360},78%,20%,${chorus?.58:.42})`;g.fill();
   g.globalCompositeOperation='lighter';g.lineWidth=1;for(let i=0;i<skyline.length;i++){const b=skyline[i],x=b.x*W,w=b.w*W,h=b.h*H*power*(.78+.22*Math.sin(t*.7+b.seed*9));g.globalAlpha=(.08+beat*.12)*(chorus?1.5:1);g.strokeStyle=`hsla(${(hue+i*7)%360},100%,72%,1)`;g.beginPath();g.moveTo(x,horizon-h);g.lineTo(x+w*.45,horizon-h-9-beat*9);g.lineTo(x+w,horizon-h*.72);g.stroke();if(!low){const rows=Math.min(5,Math.floor(h/17));for(let r=0;r<rows;r++){g.globalAlpha=(.04+beat*.07)*(chorus?1.4:1);g.fillStyle=`hsla(${(hue+i*13+r*9)%360},100%,75%,1)`;g.fillRect(x+w*.3,horizon-h*.72+r*11,2,3)}}}
 
   const bars=low?24:56,barW=W/bars;for(let i=0;i<bars;i++){const bi=1+Math.floor(Math.pow(i/(bars-1),2)*(fData?fData.length-2:1)),amp=fData?fData[bi]/255:0.035+.025*Math.sin(t*2+i);const bh=(4+amp*H*.11+beat*H*.025)*power,x=i*barW;g.globalAlpha=.12+amp*.28+beat*.08;g.fillStyle=`hsla(${(hue+i*3.2)%360},100%,68%,1)`;g.fillRect(x,H-bh,Math.max(1,barW*.46),bh);g.fillRect(W-x-barW*.46, H-bh*.72,Math.max(1,barW*.46),bh*.72)}
-  for(let i=0;i<ambienceDust.length;i++){const p=ambienceDust[i],x=((p.x*W-t*p.speed*p.depth)%W+W)%W,y=(p.y*H+Math.sin(t*.55+p.phase)*14+H)%H,alpha=(.12+.2*(.5+.5*Math.sin(t*1.6+p.phase)))*power;g.globalAlpha=alpha;g.fillStyle=`hsla(${(hue+i*11)%360},100%,82%,1)`;g.beginPath();g.arc(x,y,p.r*(1+beat*.45),0,6.283);g.fill()}
+  for(let i=0;i<ambienceDust.length;i+=low?3:1){const p=ambienceDust[i],x=((p.x*W-t*p.speed*p.depth)%W+W)%W,y=(p.y*H+Math.sin(t*.55+p.phase)*14+H)%H,alpha=(.12+.2*(.5+.5*Math.sin(t*1.6+p.phase)))*power;g.globalAlpha=alpha;g.fillStyle=`hsla(${(hue+i*11)%360},100%,82%,1)`;g.beginPath();g.arc(x,y,p.r*(1+beat*.45),0,6.283);g.fill()}
   g.globalCompositeOperation='source-over';g.restore();
 }
 function sprite(w){
   if(w.sprite)return w.sprite;
-  const res=Math.min(3,DPR*base*1.5+.2),pad=Math.ceil(w.F*.5),ascent=w.ascent||w.F*CAPR,descent=w.descent||0,glyphH=ascent+descent,cw=Math.ceil((w.w+pad*2)*res),chh=Math.ceil((glyphH+pad*2)*res);
+  const res=Math.min(3,DPR*base*1.5+.2),pad=Math.ceil(w.F*(GFX.glow?.5:.12)),ascent=w.ascent||w.F*CAPR,descent=w.descent||0,glyphH=ascent+descent,cw=Math.ceil((w.w+pad*2)*res),chh=Math.ceil((glyphH+pad*2)*res);
   const c=document.createElement('canvas');c.width=cw;c.height=chh;const x=c.getContext('2d');x.scale(res,res);x.font=fontAt(w.F);x.textBaseline='alphabetic';x.fillStyle='#fff';
-  x.shadowColor='#fff';x.shadowBlur=w.F*.3*res;x.fillText(w.text,pad,pad+ascent);x.shadowBlur=w.F*.09*res;x.fillText(w.text,pad,pad+ascent);
+  if(GFX.glow){x.shadowColor='#fff';x.shadowBlur=w.F*.3*res;x.fillText(w.text,pad,pad+ascent);x.shadowBlur=w.F*.09*res}x.fillText(w.text,pad,pad+ascent);
   return w.sprite={c,pad,lw:w.w+pad*2,lh:glyphH+pad*2};
 }
 /** Corrientes de aire. */
@@ -2229,14 +2326,14 @@ function render(t){
 
   const hue=(((LV?LV.hue:188)+trS.hue*.35+Math.min(24,combo*.8)+Math.sin(t*.11)*20+Math.sin(t*.027)*10)%360+360)%360,energy=.055+beat*.13+(mode==='menu'?.025:0);
   const bgx=W*(.5+Math.sin(t*.19)*.28),bgy=H*(.48+Math.cos(t*.16)*.22),radius=Math.max(W,H)*.78;
-  let halo=g.createRadialGradient(bgx,bgy,0,bgx,bgy,radius);halo.addColorStop(0,`hsla(${hue},100%,55%,${energy})`);halo.addColorStop(.48,`hsla(${(hue+92)%360},100%,48%,${energy*.32})`);halo.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=halo;g.fillRect(0,0,W,H);
+  if(GFX.bg||trS.bg>1.001)paintHalo(bgx,bgy,radius,hue);if(GFX.bg){g.globalAlpha=energy;putLayer(haloC,0,0);g.globalAlpha=1}
 
-  if((mode==='play'||mode==='rewind')&&!LOWFX()){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+  if((mode==='play'||mode==='rewind')&&GFX.bg>1){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
 
   const D=Math.hypot(W,H)*1.25;g.translate(W/2,H/2);g.rotate(rot);g.fillStyle='#fff';
-  for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(LOWFX()&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
+  for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(GFX.bg<2&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
     g.globalAlpha=s.a*(.55+.45*Math.sin(t*s.tw+s.p));g.fillRect(px,py,sz+s.f*v*.035*(.3+1.6*cam.dyn),sz)}
-  drawAmbient(t,hue);
+  if(GFX.bg)drawAmbient(t,hue);
 
   g.setTransform(DPR,0,0,DPR,0,0);g.translate(ax,ay);g.rotate(rot);g.textBaseline='middle';g.textAlign='left';
   const gf=.3,gs=(portrait?170:300)*base;g.font=fontAt(gs);
@@ -2245,7 +2342,7 @@ function render(t){
   else if(menuTitle){g.globalAlpha=.07;g.textAlign='center';g.font=fontAt(Math.min(gs,W*1.5/Math.max(6,menuTitle.length)));g.fillText(menuTitle,W*.12+Math.sin(t*.2)*40,0)}
   // Disparador de alfa del fondo: menos de 1 lo apaga; más de 1 lo enciende con el color de la sección.
   if(trS.bg<.999){g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=Math.min(1,1-trS.bg);g.fillStyle='#000';g.fillRect(0,0,W,H)}
-  else if(trS.bg>1.001){g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,(trS.bg-1)*1.6);g.fillStyle=halo;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
+  else if(trS.bg>1.001){g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,(trS.bg-1)*1.6)*energy;putLayer(haloC,0,0);g.globalCompositeOperation='source-over'}
   g.globalAlpha=1;
   g.setTransform(DPR,0,0,DPR,0,0);g.translate(ax,ay);g.rotate(rot);g.scale(Z,Z);g.translate(-cam.x,-cam.y);
   const vr=Math.hypot(W,H)/Z,xmin=cam.x-vr,xmax=cam.x+vr;g.fillStyle='#fff';g.strokeStyle='#fff';
@@ -2253,7 +2350,7 @@ function render(t){
   if(tData){const wy=cam.y*.55+330;g.globalAlpha=.2+beat*.2;g.lineWidth=1.5/Z;g.beginPath();for(let i=0;i<=64;i++){const x=xmin+(xmax-xmin)*i/64,yy=wy+(tData[i*2]-128)/128*90;i?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
   if(LV){
 
-    if(!LOWFX()&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+    if(GFX.parts&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
     if(dashT>0){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let k=0;k<7;k++){const fade=(1-k/8)*(dashT/.5),yy=ball.y+(k-3)*11/Z,x=ball.x-(22+k*11)/Z;g.globalAlpha=fade*.3;g.strokeStyle=k%2?'#8ffaff':'#ffffff';g.lineWidth=(3-k*.25)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-48/Z,yy+(k%2?1:-1)*3/Z);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
 
     drawDecor(t,hue,Z,xmin,xmax);drawCorridors(t,hue,Z,xmin,xmax);
@@ -2325,8 +2422,8 @@ function render(t){
   // Disparadores de alfa del mundo (apagón) y de pulso (golpe de color sobre todo).
   g.setTransform(DPR,0,0,DPR,0,0);if(trS.world<.999){g.globalAlpha=Math.min(1,1-trS.world);g.fillStyle='#000';g.fillRect(0,0,W,H)}
   if(trS.pulse>0){g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.32,trS.pulse*.5);g.fillStyle=`hsla(${((hue+trS.pulseHue-trS.hue)%360+360)%360},100%,55%,1)`;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
-  g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.drawImage(vig,0,0,W,H);
-  if(!LOWFX()){g.globalAlpha=.022;g.globalCompositeOperation='lighter';const ox=Math.random()*128|0,oy=Math.random()*128|0;for(let x=-ox;x<W;x+=128)for(let y=-oy;y<H;y+=128)g.drawImage(grain,x,y)}
+  g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;if(GFX.bg)drawVignette();
+  if(GFX.grain){g.globalAlpha=.022;g.globalCompositeOperation='lighter';drawGrain()}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
   const bh=H*bars*(portrait?.6:1);g.fillStyle='#000';g.fillRect(0,0,W,bh);g.fillRect(0,H-bh,W,bh);g.fillStyle='#fff';g.globalAlpha=.14;g.fillRect(0,bh,W,1);g.fillRect(0,H-bh-1,W,1);
   if(flash>0){g.globalAlpha=Math.min(.6,flash);g.fillRect(0,0,W,H)}
@@ -2386,14 +2483,11 @@ function pollPad(){let raw;
   else if(mode==='results'){if(hit('nup')||hit('nleft'))navMove('results',-1);else if(hit('ndown')||hit('nright'))navMove('results',1);else if(hit('a')&&navPanel==='results')navPress('results');else if(hit('a')||hit('start')){navReset();infinite?startInfinite():startGame(curSong)}else if(hit('b')){navReset();endGame()}}
   else if($('death').classList.contains('on')){if(hit('a')||hit('start'))deathSkipOrRetry();else if(hit('b')&&$('deathActions').style.display!=='none')$('deathMenu').click()}
   else if($('import').classList.contains('on')){if(hit('b'))$('import').classList.remove('on')}
-  else if(mode==='menu'){if(hit('down'))selectMove(1);else if(hit('up'))selectMove(-1);else if(hit('a')||hit('start'))choose()}}
+  else if(mode==='menu'){if(hit('nleft'))diffMove(-1);else if(hit('nright'))diffMove(1);else if(hit('lb'))groupMove(-1);else if(hit('rb'))groupMove(1);else if(hit('down'))selectMove(1);else if(hit('up'))selectMove(-1);else if(hit('a')||hit('start'))choose()}}
 addEventListener('gamepadconnected',()=>{if(EMBEDDED)return;inputKind='pad';renderBindings();toast('MANDO CONECTADO · A/RT SALTA · B/RB DASH · LT CAE · X ONDA · Y GOLPE · LB REBOBINA')});
-/** Calidad automática: muchos cuadros lentos seguidos → efectos suaves y menos resolución. */
-function watchSpeed(dtR){if(SET.quality!=='auto'||autoLow||mode!=='play')return;slowFrames=dtR>1/45?slowFrames+1:Math.max(0,slowFrames-.5);
-  if(slowFrames>90){autoLow=true;resize();toast('CALIDAD AUTOMÁTICA · EFECTOS SUAVES PARA IR FLUIDO')}}
 function frame(now){
   requestAnimationFrame(frame);try{pollPad()}catch(e){}
-  const rawDt=Math.max(0,(now-lastNow)/1000),dtR=Math.min(.05,rawDt);lastNow=now;let t=0;if(mode==='editor'){try{editorFrame(dtR)}catch(e){showErr('editor',e)}return}watchSpeed(dtR);
+  const rawDt=Math.max(0,(now-lastNow)/1000),dtR=Math.min(.05,rawDt);lastNow=now;let t=0;if(mode==='editor'){try{editorFrame(dtR)}catch(e){showErr('editor',e)}return}watchSpeed(rawDt);
   try{
     if(mode==='rewind')deathRewindStep(dtR);
     if(mode==='play'){
@@ -2445,45 +2539,91 @@ async function playLibrarySong(song){
   catch(e){$('loading').classList.remove('on');console.warn('No se pudo abrir la canción',e);toast('NO SE PUDO ABRIR · '+(e.message||'ARCHIVO DE AUDIO'))}}
 
 
-let sel=0,menuTitle='';
 function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function pulsoFileName(title){const c=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40);return(c||'nivel')+'.pulso'}
 function exportLibrarySong(song,note){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pulsoLevelText(song.base&&!SONGS.some(d=>d.id===song.base)?{...song,base:null}:song)],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast(note||'NIVEL EXPORTADO · PUBLÍCALO EN LA WEB DE RASTER')}
 const paceCache={};
 /** Qué tan movida es una canción de fábrica en la dificultad elegida, de 1 a 10: acciones por segundo y velocidad. */
 function songIntensity(d){const k=d.id+diffKey;if(!paceCache[k]){const S=prepareSynth(d);S.an=synthEnergy(S);const doc=d.nivel||generateLevel(S);paceCache[k]=clamp(Math.round(levelPace(doc)*(doc.vel||1)*5.6),1,10)}return paceCache[k]}
-/** El botón de editar de cada canción (solo en PC). */
-function editButton(song){const b=document.createElement('button');b.type='button';b.className='song-edit';b.textContent='EDITAR';b.title='Abrir en el editor de niveles (E)';b.setAttribute('aria-label','Editar el nivel de '+song.title);b.onclick=e=>{e.stopPropagation();openEditor(song)};return b}
-function renderList(){
-  const ul=$('list'),edit=canEdit();ul.innerHTML='';
-  SONGS.forEach((d,i)=>{const dur=d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,b=best[d.id],li=document.createElement('li');
-    li.innerHTML=`<span class="n">${String(i+1).padStart(2,'0')}</span><span class="t"></span><span class="m">${d.artist}<br>${d.bpm} BPM · ${fmt(dur)} · ${d.level}<br>INTENSIDAD ${'▮'.repeat(songIntensity(d))}<i>${'▮'.repeat(10-songIntensity(d))}</i>${b?' · RÉCORD '+b.rank+' '+b.p+'% · '+(b.s||0).toLocaleString('es')+' PTS':''}</span>`;
-    li.querySelector('.t').textContent=d.title;if(edit)li.appendChild(editButton(d));ul.appendChild(li)});
-  pendingMade().forEach(h=>{const li=document.createElement('li');li.innerHTML='<span class="n">◇</span><span class="t"></span><span class="m">LA LETRA ES EL NIVEL · '+h.bpm+' BPM · '+fmt(h.dur)+'<br>'+(ytCanGet?'BUSCA LA CANCIÓN Y BÁJALA AQUÍ MISMO':'PON TU ARCHIVO DE LA CANCIÓN: PULSO NO LA TRAE')+'</span>';li.querySelector('.t').textContent=h.title;ul.appendChild(li)});
-  customSongs.forEach((song,i)=>{const li=document.createElement('li');li.className='user-song';li.innerHTML='<span class="n">♫</span><span class="t"></span><span class="m"></span><button class="song-export" type="button" title="Exportar nivel (.pulso) para compartir" aria-label="Exportar nivel para compartir">↓</button><button class="song-remove" type="button" title="Eliminar canción guardada" aria-label="Eliminar canción guardada">×</button>';
-    li.querySelector('.t').textContent=song.title;li.querySelector('.m').textContent=(song.level?'NIVEL HECHO A MANO · ':'')+(song.audio?'AUDIO':song.base&&SONGS.some(d=>d.id===song.base)?'SUENA CON '+SONGS.find(d=>d.id===song.base).title.toUpperCase():'BASE GENERADA')+' · GUARDADA EN ESTE NAVEGADOR';if(edit)li.insertBefore(editButton(song),li.querySelector('.song-export'));
-    li.querySelector('.song-export').onclick=e=>{e.stopPropagation();exportLibrarySong(song)};
-    li.querySelector('.song-remove').onclick=e=>{e.stopPropagation();deleteLibrarySong(song.id)};ul.appendChild(li)});
-  const inf=document.createElement('li');inf.innerHTML='<span class="n">∞</span><span class="t">Infinito</span><span class="m">3 VIDAS · SIN FINAL<br>USA LA CANCIÓN SELECCIONADA · RÉCORD '+infBest.dist+' M</span>';ul.appendChild(inf);
-  const add=document.createElement('li');add.className='add';add.innerHTML='<span class="n">+</span><span class="t">Tu canción</span><span class="m">IMPORTA AUDIO + LETRA<br>MP3 Y ARCHIVO .LRC</span>';ul.appendChild(add);
-  [...ul.children].forEach((li,i)=>{li.onmousemove=e=>{if(sel!==i&&(e.movementX||e.movementY))select(i)};li.onclick=()=>{select(i);choose()}});select(Math.min(sel,ul.children.length-1));
-  $('gstats').textContent=stats.games?stats.games+' PARTIDAS · '+stats.score.toLocaleString('es')+' PUNTOS · '+stats.lit.toLocaleString('es')+' PALABRAS ENCENDIDAS':'';
-}
-/** Canciones con luces hechas a mano que esperan el audio de quien juega. Al ponerlo pasan a sus canciones guardadas. */
-const pendingMade=()=>HECHOS.filter(h=>!customSongs.some(s=>s.base===h.id));
-/** Lo que hay en la lista, en el mismo orden en que se ve. */
-function menuItems(){return[...SONGS.map(d=>['song',d]),...pendingMade().map(h=>['made',h]),...customSongs.map(s=>['own',s]),['inf',{title:'Infinito'}],['add',{title:'Tu canción'}]]}
-function select(i){const items=menuItems(),n=items.length;sel=(i+n)%n;[...$('list').children].forEach((li,k)=>li.classList.toggle('sel',k===sel));if(items[sel][0]==='song')lastSongSel=sel;menuTitle=items[sel][1].title.toUpperCase()}
-/** Con teclado o mando, la lista baja hasta lo elegido (con el ratón no: se movería debajo del cursor). */
-function selectMove(d){select(sel+d);const ul=$('list'),li=ul.children[sel];if(li)ul.scrollTo({top:li.offsetTop-ul.offsetTop-(ul.clientHeight-li.offsetHeight)/2,behavior:'smooth'})}
-function choose(){const [kind,it]=menuItems()[sel];
-  if(kind==='song'){lastSongSel=sel;showLoading(it.title,it.artist,LOADING_MIN).then(()=>startGame(prepareSynth(it)))}
-  else if(kind==='own')playLibrarySong(it);else if(kind==='inf')startInfinite();else openImport(kind==='made'?it:null)}
 /** "Tu canción", vacía o para una canción que ya trae sus luces y solo espera el audio. */
 function openImport(made){impFile=null;impLevel=made?{base:made.id,made:1}:null;$('iAudioTag').textContent=made?'NECESARIO':'OPCIONAL';for(const id of['iAudio','iLrc','iTitle','iArtist','iLyrics'])$(id).value='';$('iAudioName').textContent=made?(ytCanGet?'bájalo arriba o elige tu archivo':'elige tu archivo de la canción'):'sin audio: se genera una base instrumental';$('iLrcName').textContent='';if(made)$('iTitle').value=made.title;
   $('iErr').textContent=made?'La letra se busca sola y se vuelve el nivel. Las luces ya vienen hechas para «'+made.title+'».':'';lyricHits=[];impDuration=0;
   ytPicked=null;$('ytPick').hidden=true;$('ytList').textContent='';$('ytQ').value=made?made.busca:'';$('import').classList.add('on');
   if(made&&ytCanGet)runYtSearch(fmt(made.dur))}
+
+
+// El menú de canciones, ordenado como el de osu!: a la izquierda el índice (buscar, agrupar y saltar a un grupo), al
+// centro las canciones en tarjetas y a la derecha la ficha de la elegida, con su dificultad y sus botones.
+// <menu-puro>
+const plainText=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+/** El grupo de una canción según cómo se agrupa: [orden, nombre]. */
+function menuGroup(r,by){
+  if(by==='titulo'){const c=plainText(r.title).replace(/^[^\p{L}\p{N}]+/u,'')[0]||'';return/[a-z]/.test(c)?[c.charCodeAt(0),c.toUpperCase()]:/\d/.test(c)?[1,'0–9']:[999,'OTRAS']}
+  if(by==='artista')return r.artist?[1,r.artist.toUpperCase()]:[2,'SIN ARTISTA'];
+  if(by==='intensidad')return!r.int?[4,'SIN MEDIR']:r.int<4?[1,'TRANQUILAS']:r.int<7?[2,'MOVIDAS']:[3,'INTENSAS'];
+  return r.kind==='song'?[0,'DE PULSO']:r.kind==='made'?[1,'FALTA TU AUDIO']:r.made?[2,'NIVELES A MANO']:[3,'MIS CANCIONES']}
+/** Filtra por lo escrito (título, artista o letra, sin importar tildes) y reparte en grupos. En «colección» respeta el orden de siempre. */
+function arrangeMenu(rows,by,query){
+  const words=plainText(query).split(/\s+/).filter(Boolean),groups=new Map(),hits=rows.filter(r=>words.every(w=>r.find.includes(w)));
+  if(by==='intensidad')hits.sort((a,b)=>(a.int||99)-(b.int||99)||a.title.localeCompare(b.title,'es'));else if(by!=='coleccion')hits.sort((a,b)=>a.title.localeCompare(b.title,'es',{sensitivity:'base'}));
+  for(const r of hits){const [o,name]=menuGroup(r,by);if(!groups.has(name))groups.set(name,{o,name,rows:[]});groups.get(name).rows.push(r)}
+  return[...groups.values()].sort((a,b)=>a.o-b.o||a.name.localeCompare(b.name,'es'))}
+// </menu-puro>
+let sel=0,menuTitle='',selKey='',menuRows=[],menuGroups=[],menuQuery='',menuBy=store.get('pulso-orden')||'coleccion';
+/** Canciones con luces hechas a mano que esperan el audio de quien juega. Al ponerlo pasan a sus canciones guardadas. */
+const pendingMade=()=>HECHOS.filter(h=>!customSongs.some(s=>s.base===h.id));
+const levelCache=new WeakMap();
+function levelIntensity(doc){if(!doc)return 0;if(!levelCache.has(doc)){let v=0;try{v=clamp(Math.round(levelPace(doc)*(doc.vel||1)*5.6),1,10)||0}catch(e){}levelCache.set(doc,v)}return levelCache.get(doc)}
+function allRows(){
+  const row=(kind,it,key,o)=>({kind,it,key,title:it.title,artist:'',tag:'',hue:hash(it.title)%360,int:0,...o});
+  const list=[...SONGS.map(d=>row('song',d,d.id,{artist:'Pulso',tag:d.tutorial?d.artist:d.artist.replace('ORIGINAL · ','')+' · '+d.level,hue:d.hue,int:songIntensity(d),bpm:d.bpm,dur:d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,rec:best[d.id],text:JSON.stringify(d.sections.map(s=>(s.lines||[]).map(l=>l[1])))})),
+    ...pendingMade().map(h=>row('made',h,h.id,{tag:ytCanGet?'BUSCA LA CANCIÓN Y BÁJALA AQUÍ MISMO':'PON TU ARCHIVO DE LA CANCIÓN',bpm:h.bpm,dur:h.dur})),
+    ...customSongs.map(s=>{const def=!s.audio&&s.base&&SONGS.find(d=>d.id===s.base);return row('own',s,s.id,{artist:s.artist||'',made:!!s.level,tag:(s.level?'NIVEL HECHO A MANO · ':'')+(s.audio?'CON TU AUDIO':def?'SUENA CON '+def.title.toUpperCase():'BASE GENERADA'),int:levelIntensity(s.level),bpm:s.level&&Math.round(s.level.bpm),rec:best[s.id],text:s.lyrics})})];
+  for(const r of list)r.find=plainText(r.title+' '+r.artist+' '+(r.kind==='song'?r.tag:'')+' '+(r.text||''));return list}
+/** Lo que hay en la lista, en el mismo orden en que se ve. */
+const menuItems=()=>menuRows.map(r=>[r.kind,r.it]);
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+const rowLis=()=>[...$('list').querySelectorAll('li.row')];
+function renderList(){
+  const ul=$('list'),dex=$('dex'),all=allRows();menuGroups=arrangeMenu(all,menuBy,menuQuery);menuRows=[];ul.textContent='';dex.textContent='';dex.classList.toggle('letters',menuBy==='titulo');
+  const add=r=>{const i=menuRows.push(r)-1,li=el('li','row '+r.kind);li.style.setProperty('--h',r.hue);li.setAttribute('role','option');
+    const side=el('span','side');if(r.int){const b=el('span','pips');b.title='Intensidad '+r.int+' de 10';for(let k=0;k<10;k++)b.append(el('i',k<r.int?'on':''));side.append(b)}if(r.rec)side.append(el('b','rank',r.rec.rank));
+    const main=el('span','main');main.append(el('span','t',r.title),el('span','m',[r.artist&&r.kind==='own'?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ')));li.append(main,side);
+    // Un toque la elige y otro la abre. «Tu canción» se abre de una vez.
+    li.onclick=()=>{const again=sel===i;select(i);if(again||r.kind==='add')choose()};ul.append(li)};
+  for(const gr of menuGroups){gr.at=menuRows.length;const h=el('li','grp',gr.name);h.setAttribute('role','presentation');h.append(el('i','',String(gr.rows.length)));ul.append(h);gr.head=h;gr.rows.forEach(add);
+    const b=el('button','',gr.name);b.type='button';b.append(el('i','',String(gr.rows.length)));b.onclick=()=>jumpGroup(gr);dex.append(b);gr.btn=b}
+  if(!menuRows.length)ul.append(el('li','none','NADA CON «'+menuQuery.toUpperCase()+'»'));
+  const extra=(kind,title,tag,hue)=>add({kind,it:{title},key:kind,title,artist:'',tag,hue,int:0});
+  if(menuRows.length&&!menuQuery)ul.append(el('li','grp','Y ADEMÁS'));if(!menuQuery)extra('inf','Infinito','3 VIDAS · SIN FINAL · RÉCORD '+infBest.dist+' M',188);extra('add','Tu canción','AUDIO + LETRA = NIVEL',0);
+  $('dexN').textContent=all.length+' CANCIONES';segOn('bySeg','by',menuBy);
+  const k=menuRows.findIndex(r=>r.key===selKey);select(k<0?Math.min(sel,menuRows.length-1):k);showRow('auto');
+  $('gstats').textContent=stats.games?stats.games+' PARTIDAS · '+stats.score.toLocaleString('es')+' PUNTOS · '+stats.lit.toLocaleString('es')+' PALABRAS ENCENDIDAS':''}
+function select(i){const n=menuRows.length;sel=(i+n)%n;const r=menuRows[sel];selKey=r.key;
+  rowLis().forEach((li,k)=>{const d=Math.min(6,Math.abs(k-sel));li.classList.toggle('sel',!d);li.setAttribute('aria-selected',String(!d));li.style.setProperty('--d',d)});
+  for(const gr of menuGroups)gr.btn.classList.toggle('on',sel>=gr.at&&sel<gr.at+gr.rows.length);
+  if(r.kind==='song')lastSongSel=SONGS.indexOf(r.it);menuTitle=r.title.toUpperCase();renderPick(r)}
+/** Deja la elegida a la vista: en el centro con teclado o mando, y sin moverla si ya se ve cuando se usa el ratón. */
+function showRow(how){const ul=$('list'),li=rowLis()[sel];if(li)ul.scrollTo({top:li.offsetTop-ul.offsetTop-(ul.clientHeight-li.offsetHeight)/2,behavior:how||'smooth'})}
+function selectMove(d){select(sel+d);showRow()}
+function jumpGroup(gr){select(gr.at);$('list').scrollTo({top:gr.head.nextSibling.offsetTop-$('list').offsetTop-gr.head.offsetHeight-4,behavior:'smooth'})}
+/** Salta al grupo de al lado (AvPág / RePág, LB / RB). */
+function groupMove(d){if(!menuGroups.length)return;let k=menuGroups.findIndex(gr=>sel>=gr.at&&sel<gr.at+gr.rows.length);if(k<0)k=d>0?-1:menuGroups.length;jumpGroup(menuGroups[(k+d+menuGroups.length)%menuGroups.length])}
+/** La ficha de la elegida. */
+function renderPick(r){const own=r.kind==='own',song=r.kind==='song';$('pick').style.setProperty('--h',r.hue);$('pkT').textContent=r.title;$('pkA').textContent=[own?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ');
+  const data=[['DURACIÓN',r.dur&&fmt(r.dur)],['TEMPO',r.bpm&&r.bpm+' BPM'],['INTENSIDAD',r.int&&r.int+' DE 10'],['RÉCORD',r.rec?r.rec.rank+' · '+r.rec.p+'% · '+(r.rec.s||0).toLocaleString('es'):(song||own)&&'SIN JUGAR'],['SUENA CON',r.kind==='inf'&&(SONGS[lastSongSel]||SONGS[0]).title.toUpperCase()]].filter(x=>x[1]);
+  $('pkD').textContent='';for(const [k,v] of data){const d=el('div');d.append(el('span','',k),el('b','',v));$('pkD').append(d)}
+  $('menu').classList.toggle('nodiff',r.kind==='add'||r.kind==='made');$('pkDiff').textContent=DIFF.about;
+  $('pkGo').textContent=r.kind==='add'?'AGREGAR':r.kind==='made'?(ytCanGet?'BUSCARLA':'PONER EL AUDIO'):'JUGAR';$('pkEdit').hidden=!((song||own)&&canEdit());$('pkOut').hidden=$('pkDel').hidden=!own}
+$('pkGo').onclick=()=>choose();$('pkEdit').onclick=()=>openEditor(menuRows[sel].it);$('pkOut').onclick=()=>exportLibrarySong(menuRows[sel].it);$('pkDel').onclick=()=>deleteLibrarySong(menuRows[sel].it.id);
+addEventListener('resize',()=>{if(mode==='menu'&&menuRows.length){renderPick(menuRows[sel]);showRow('auto')}});
+$('bySeg').onclick=e=>{const by=e.target.dataset.by;if(by){menuBy=by;store.set('pulso-orden',by);renderList()}};
+$('dexAdd').onclick=()=>openImport(null);$('dexInf').onclick=()=>startInfinite();
+$('q').oninput=e=>{menuQuery=e.target.value;renderList();if(menuQuery){select(0);showRow('auto')}};
+$('q').onkeydown=e=>{const k=e.key;if(k==='ArrowDown'||k==='ArrowUp')selectMove(k==='ArrowDown'?1:-1);else if(k==='Enter'){e.target.blur();choose()}else if(k==='Escape'){if(e.target.value){e.target.value=menuQuery='';renderList()}else e.target.blur()}else{e.stopPropagation();return}e.preventDefault();e.stopPropagation()};
+function choose(){const r=menuRows[sel],it=r.it;
+  if(r.kind==='song')showLoading(it.title,it.artist,LOADING_MIN).then(()=>startGame(prepareSynth(it)));
+  else if(r.kind==='own')playLibrarySong(it);else if(r.kind==='inf')startInfinite();else openImport(r.kind==='made'?it:null)}
 // <youtube-puros>
 /** Resultados de Invidious → lista corta y limpia (solo videos con id válido). */
 function ytResults(json){return(Array.isArray(json)?json:[]).filter(v=>v&&(v.type==='video'||!v.type)&&/^[\w-]{11}$/.test(v.videoId||'')).slice(0,8).map(v=>({id:v.videoId,title:String(v.title||''),author:String(v.author||'').replace(/\s*-\s*Topic$/i,''),seconds:Math.max(0,+v.lengthSeconds||0)}))}
@@ -2635,9 +2775,9 @@ async function openEditor(song,ready){
     S.title=rec.title;await hideLoading();
   }catch(e){$('loading').classList.remove('on');console.warn('editor',e);toast('NO SE PUDO ABRIR EL EDITOR · '+(e.message||e));return}
   for(const k of['menu','import','results','death','pause'])$(k).classList.remove('on');
-  mode='editor';$('toasts').innerHTML='';document.body.classList.add('editing');$('editor').classList.add('on');edCompile();edGoTo(0);edRenderAll()}
+  mode='editor';$('toasts').innerHTML='';document.body.classList.add('editing');resize();$('editor').classList.add('on');edCompile();edGoTo(0);edRenderAll()}
 /** Guarda, cierra y vuelve a las canciones. */
-async function editorExit(){editorStop();await edSaveNow();document.body.classList.remove('editing');$('editor').classList.remove('on');R=BALLSET.size;GS={};endGame()}
+async function editorExit(){editorStop();await edSaveNow();document.body.classList.remove('editing');resize();$('editor').classList.remove('on');R=BALLSET.size;GS={};endGame()}
 
 // --- Cambios ---
 /** Un cambio: guarda la foto anterior (salvo que siga el mismo gesto o campo, "key"), arma de nuevo y programa el guardado. */
@@ -2872,7 +3012,7 @@ $('editor').addEventListener('click',e=>{const b=e.target.closest&&e.target.clos
 // listo para publicar). Al volver se ve por dónde pasó la bola y dónde chocó.
 async function editorTest(from){
   editorStop();edSaveNow();const S=ED.S;S.level=ED.doc;S.id='custom';testing={from,trace:[],deaths:[]};
-  document.body.classList.remove('editing');$('editor').classList.remove('on');cv.style.cursor='';
+  document.body.classList.remove('editing');resize();$('editor').classList.remove('on');cv.style.cursor='';
   await startGame(S);if(mode!=='play'||!testing)return;
   lives=maxLives=from===null?3:1;lastLives=-1;updateLives();if(from!==null)seekRun(from)}
 /** Pone la partida recién empezada en el segundo t: puertas, tomas, filtro y piso como si hubiera llegado jugando. */
@@ -2893,7 +3033,7 @@ function editorTrace(){const l=testing.trace,p=l[l.length-1];if(p&&ball.x<p[0]-4
 function editorBack(passed){const run=testing;testing=null;stopAudio();mode='editor';deathRw=null;rewindAnim=null;infinite=false;slowReal=slowDebt=0;
   for(const k of['resumeCount','tip','rewindFX','hud','pause','results','death','card','hint','sect','orient'])$(k).classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';$('toasts').innerHTML='';
   if(AC&&AC.state==='suspended')AC.resume();grav=1;moveMode='roll';ballScale=1;R=BALLSET.size;xBoost=0;flash=0;beat=0;GS={};GS_t=NaN;trS=sampleTriggers(null,0,trS);trail.length=parts.length=rings.length=0;
-  ED.trace=run.trace;ED.deaths=run.deaths;ED.play=false;ED.stale=ED.dirty=true;document.body.classList.add('editing');$('editor').classList.add('on');$('edPlay').textContent='OÍR';$('edPlay').classList.remove('on');
+  ED.trace=run.trace;ED.deaths=run.deaths;ED.play=false;ED.stale=ED.dirty=true;document.body.classList.add('editing');resize();$('editor').classList.add('on');$('edPlay').textContent='OÍR';$('edPlay').classList.remove('on');
   if(passed){ED.doc={...ED.doc,pasado:1};ED.changed=true;edSaveNow();toast('NIVEL PASADO · YA LO PUEDES EXPORTAR Y PUBLICAR')}
   edRenderAll()}
 $('pResume').onclick=resume;$('pRestart').onclick=()=>{$('pause').classList.remove('on');soon(AC.resume(),800).then(replaySong)};$('pMenu').onclick=()=>endGame();
@@ -2946,22 +3086,34 @@ addEventListener('keydown',e=>{
   else if(mode==='rewind'){e.preventDefault()}
   else if(mode==='replay'){e.preventDefault();if(e.repeat)return;if(act==='jump'||k==='Enter'||k===' ')deathSkipOrRetry();else if(k==='Escape'&&$('deathActions').style.display!=='none')$('deathMenu').click()}
   else if($('import').classList.contains('on')){if(k==='Escape')$('import').classList.remove('on')}
+  else if(k==='ArrowLeft'||k==='ArrowRight'||kind==='raster'&&(act==='rewind'||act==='dash')){e.preventDefault();diffMove(k==='ArrowRight'||act==='dash'?1:-1)}
+  else if(k==='PageDown'||k==='PageUp'){e.preventDefault();groupMove(k==='PageDown'?1:-1)}
+  else if(k==='/'){e.preventDefault();$('q').focus()}
   else{if(k==='ArrowDown'||k==='s'){e.preventDefault();selectMove(1)}else if(k==='ArrowUp'||k==='w'){e.preventDefault();selectMove(-1)}else if(k==='Enter'||k===' '){e.preventDefault();choose()}}
 });
 addEventListener('keyup',e=>{const act=actionFor(KEYS,keyCodeOf(e));if(act==='jump')releaseJump();if(act==='fall')fastFall=false});
 document.addEventListener('visibilitychange',()=>{if(mode==='rewind'){try{document.hidden?AC.suspend():AC.resume()}catch(e){}}else if(document.hidden){pause();if(mode==='editor')editorStop()}});
 
 function segOn(id,attr,val){[...$(id).children].forEach(b=>b.classList.toggle('on',String(b.dataset[attr])===String(val)))}
-function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);segOn('mSeg','m',SET.touch);renderKeyEditor();renderBindings();segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);
+const GFX_KEYS=['px','bg','glow','parts','grain'];
+function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);for(const k of GFX_KEYS)segOn('gfx-'+k,'v',GFX[k]);segOn('fSeg','f',SET.fps);segOn('mSeg','m',SET.touch);renderKeyEditor();renderBindings();segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);
   [...document.querySelectorAll('.diffs button')].forEach(b=>b.classList.toggle('on',b.dataset.d===diffKey));
   if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 $('vVol').oninput=e=>{SET.vol=+e.target.value;$('vVal').textContent=SET.vol;store.set('pulso-set',SET);if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)};
-$('qSeg').onclick=e=>{if(e.target.dataset.q){SET.quality=e.target.dataset.q;autoLow=false;slowFrames=0;store.set('pulso-set',SET);applySet();resize()}};
+// Un nivel pone todo junto; tocar una opción suelta deja la calidad «a tu gusto». AUTO vuelve a medir desde el principio.
+const setGfx=()=>{store.set('pulso-set',SET);gfxApply();applySet()};
+$('qSeg').onclick=e=>{if(e.target.dataset.q){SET.quality=e.target.dataset.q;AUTO={lvl:0,ref:0,bad:0,done:false};store.set('pulso-auto',null);setGfx()}};
+for(const k of GFX_KEYS)$('gfx-'+k).onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;SET.gfx={...GFX,[k]:+v};SET.quality='propia';setGfx()};
+$('fSeg').onclick=e=>{if(e.target.dataset.f){SET.fps=+e.target.dataset.f;store.set('pulso-set',SET);applySet();gfxNote()}};
+function openSettings(){checkGpu();$('gfxGpu').hidden=!noGpu;$('settings').classList.add('on');gfxNote()}
 $('sSeg').onclick=e=>{if(e.target.dataset.s){BALLSET.size=+e.target.dataset.s;R=BALLSET.size;store.set('pulso-ball',BALLSET);applySet()}};
 $('gSeg').onclick=e=>{if(e.target.dataset.g){BALLSET.glow=+e.target.dataset.g;store.set('pulso-ball',BALLSET);applySet()}};
 $('tSeg').onclick=e=>{if(e.target.dataset.t){BALLSET.trail=+e.target.dataset.t;store.set('pulso-ball',BALLSET);applySet()}};
-document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;diffKey=d;DIFF=DIFFS[d];store.set('pulso-diff',d);applySet();renderList();$('toasts').innerHTML='';toast(DIFF.label+' · '+DIFF.about)};
-$('bSet').onclick=()=>$('settings').classList.add('on');$('pSet').onclick=()=>$('settings').classList.add('on');
+function setDiff(d){diffKey=d;DIFF=DIFFS[d];store.set('pulso-diff',d);applySet();renderList()}
+/** La dificultad de al lado, sin dar la vuelta (flechas o cruz, izquierda y derecha). */
+function diffMove(d){const k=Object.keys(DIFFS),i=clamp(k.indexOf(diffKey)+d,0,k.length-1);if(k[i]!==diffKey)setDiff(k[i])}
+document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d)setDiff(d)};
+$('bSet').onclick=openSettings;$('pSet').onclick=openSettings;
 $('setClose').onclick=()=>{capturing=null;$('settings').classList.remove('on')};
 $('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set('pulso-best',best);infBest.dist=0;infBest.score=0;store.set('pulso-inf',infBest);stats.games=0;stats.score=0;stats.lit=0;store.set('pulso-stats',stats);renderList();toast('RÉCORDS BORRADOS',true)};
 let capturing=null;

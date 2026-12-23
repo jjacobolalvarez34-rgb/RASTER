@@ -6008,3 +6008,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - `tests/e2e/etapa0.spec.ts`: las dos pruebas de TANKS TANKS eligen la dificultad. La de Arte tiene 180 s en vez de 90, porque con el PC cargado se le acababa el tiempo a mitad de camino.
 **Qué se probó:** las tres pasan. También las 90 pruebas de lógica de Arte y TANKS TANKS, los tipos de la pantalla y el estilo de lo que cambió. La partida simulada completa no se repitió entera: se suman las 58 de anoche, las 11 repetidas y estas 3.
 **Además:** el dueño pidió anotar un convertidor de imagen a ASCII con editor, para la Comunidad. Está en PENDIENTES, sin empezar.
+
+## 2026-12-23 — Paso 106: PULSO 2.3.0 en la web (gráficos y selector)
+
+**Qué se hizo**
+- PULSO 2.3.0 en `store/juegos/pulso/` (D-110): cuatro niveles de gráficos con opciones sueltas, resolución que sí baja, contador de cuadros y aviso si el navegador va sin tarjeta gráfica. El menú quedó en tres columnas, como el de osu!.
+- La 0.6.0 se volvió a compilar con el arreglo del editor de Arte. No está publicada y **no** trae PULSO 2.3.0: el dueño pidió primero la web y después las apps.
+
+**Cómo se probó**
+- PULSO: 85 pruebas en verde con los gráficos nuevos. Después del selector se repitieron 78, también en verde; las `pasable-*` no se repitieron porque el salto y los niveles no cambiaron.
+- Tiempo por cuadro a 1920×1080, sin tarjeta gráfica y con el PC ocupado: ALTA de 378 a 178 ms; BAJA de 324 a 78 ms; MÍNIMA (nueva) 22 ms. Falta probarlo en el PC del amigo.
+- Dentro de RASTER: las 5 pruebas e2e de PULSO en verde.
+- Web compilada: 7 de 8. Falla a ratos la de TRAZO (1 de 4 al repetirla): dos capturas seguidas salen iguales. Falta saber si es el juego o la prueba.
+
+**Pendiente**
+- Revisar la prueba de TRAZO y confirmar que la 0.6.0 compilada muestra su menú.
+- Del usuario: "Sync fork" en `rastermamut-del/RASTER` para que la web se actualice.

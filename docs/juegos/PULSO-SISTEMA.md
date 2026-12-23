@@ -6,7 +6,9 @@ Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disp
 
 **Meteoritos y robots (2.2.0):** idea del dueño. En los tramos más fuertes caen columnas de ruido desde arriba, con marca de dónde caen, o vienen robots de frente con un letrero ("SALTA" o "NO SALTES"). Van sobre la letra, en todas las canciones menos el tutorial, y también están en la paleta del editor.
 
-**Estado:** hecho el 2026-12-22 (PULSO 2.2.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
+**Gráficos y selector (2.3.0, D-110):** cuatro niveles de gráficos con opciones sueltas y contador de cuadros (`02b-graficos.js`), y el menú ordenado como el de osu! (`16b-menu.js`): índice a la izquierda, tarjetas y ficha. El detalle está en `RASTER.md` del repo de PULSO.
+
+**Estado:** hecho el 2026-12-22 (2.2.0) y el 2026-12-23 (2.3.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
 
 **Lo que respondió el dueño al plan:** "mundo" era una muletilla, son niveles; el editor va solo en PC; para publicar hay que pasar el propio nivel; no hace falta avisarle a Rubén; PULSO es de código abierto y no se cobra; se conserva la identidad visual.
 

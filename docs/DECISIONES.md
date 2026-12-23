@@ -1115,3 +1115,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió subir la calidad gráfica de RISCO con las habilidades instaladas. Se usó `codixel` (rampas que cambian de tono, bandas planas con tramado, materiales con relieve).
 **Se mantiene:** el personaje, los colores de peligro, fragmento y cristal, las reglas de calma y la física.
 **Reemplaza:** los fondos únicos de la beta y `bloques.png`.
+
+## D-110 — PULSO: gráficos por niveles y selector de canciones como el de osu!
+**Fecha:** 2026-12-23
+**Decisión:**
+- Cuatro niveles de gráficos (alta, media, baja, mínima) con tope de resolución, más opciones sueltas. La calidad automática baja por pasos y avisa si la causa no son los efectos.
+- El menú pasa a tres columnas: índice con buscador a la izquierda, tarjetas al centro y ficha a la derecha. Un toque elige y otro abre.
+**Por qué:** a un amigo del dueño le iba lento, y la calidad BAJA no bajaba la resolución en monitores normales. Y con muchos niveles costaba encontrar uno; el dueño pidió un índice a la izquierda, como osu!.
+**Se mantiene:** cómo se ve en ALTA, los controles y las reglas del juego.
