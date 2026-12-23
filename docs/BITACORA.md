@@ -6007,3 +6007,4 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - `apps/screen/studio/art-panel.ts`: un arte recién creado no se da por borrado hasta que el servidor lo haya devuelto una vez.
 - `tests/e2e/etapa0.spec.ts`: las dos pruebas de TANKS TANKS eligen la dificultad. La de Arte tiene 180 s en vez de 90, porque con el PC cargado se le acababa el tiempo a mitad de camino.
 **Qué se probó:** las tres pasan. También las 90 pruebas de lógica de Arte y TANKS TANKS, los tipos de la pantalla y el estilo de lo que cambió. La partida simulada completa no se repitió entera: se suman las 58 de anoche, las 11 repetidas y estas 3.
+**Además:** el dueño pidió anotar un convertidor de imagen a ASCII con editor, para la Comunidad. Está en PENDIENTES, sin empezar.

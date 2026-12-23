@@ -262,3 +262,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   **3) Después, el reproductor de Sonora** (el pedido de arriba).
 
 - [propuesto 2026-12-22, espera el sí del dueño] **Convertidor de YouTube de PULSO más firme.** El dueño preguntó si no funciona. Probado: baja bien, pero la búsqueda y la bajada dependen de un solo servidor público (`yt.chocolatemoo53.com`); los demás rechazan. Arreglo: si ese falla, buscar y bajar con Sonora, que ya viene dentro de RASTER. En la web no hay bajada, porque la hace el programa.
+- (2026-12-23, solo anotado; empieza cuando el dueño lo diga) **ASCII en la Comunidad, con su editor.** El dueño quiere convertir imágenes a ASCII, tener un editor para eso y que las creaciones vayan a la Comunidad ("meterle a la comunidad").
+  - **Lo pedido:** convertidor de imagen a ASCII, editor y publicar en la Comunidad de RASTER.
+  - **Idea de Claude, sin aprobar:** hacerlo como un estilo más de Arte. Arte ya convierte la imagen en cuadrícula, ya tiene editor y ya publica en la Comunidad.
+  - **Ideas de Claude para el editor, sin aprobar:** ancho en columnas, juego de caracteres, contraste, bordes, color o un solo tono, y retocar letra por letra.
+  - **Por decidir con el dueño:** si va dentro de Arte o como sección aparte, y si además se puede copiar como texto.
+  - **Cuidar:** letras grandes para que se lean de lejos en la pared, y colores de la marca.
