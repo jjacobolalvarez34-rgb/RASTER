@@ -1,6 +1,6 @@
-// Música en el panel del operador (D-100): Sonora (D-096) manejada desde el celular de quien atiende.
+// Música en el panel del operador (D-100, D-108): Sonora manejada desde el celular de quien atiende.
 // Lo mismo que el panel de la pantalla (F2), sin tapar la pared: qué suena, anterior, pausa,
-// siguiente, volumen y "Abrir Sonora en el computador" para buscar canciones allá.
+// siguiente, volumen y "Poner" (busca y toca lo primero que encuentra).
 // El servidor manda: el celular solo pide órdenes; lo que suena lo dice Sonora.
 
 import type { ClientToServerEvents, MusicOrder, MusicState, ServerToClientEvents } from '@raster/shared';
@@ -10,10 +10,10 @@ type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 /** Qué dice la línea de estado según lo que contestó Sonora. */
 export function musicLine(s: MusicState | null, asked: boolean): string {
-  if (!s) return asked ? 'Abriendo Sonora en el computador…' : 'Sonora, el reproductor que viene con RASTER. Suena en el computador que proyecta.';
-  if (s.missing) return 'Este computador no tiene Sonora: viene con la app de RASTER para Windows.';
-  if (!s.available) return 'No se pudo abrir Sonora en el computador. Prueba otra vez en un rato.';
-  if (!s.title) return 'Nada sonando. Abre Sonora en el computador y elige algo.';
+  if (!s) return asked ? 'Abriendo la música en la pantalla…' : 'Sonora, el reproductor que viene con RASTER. Suena en el equipo que proyecta.';
+  if (s.missing) return 'Este equipo no tiene Sonora: viene con la app de RASTER.';
+  if (!s.available) return 'No se pudo abrir la música. Revisa que el equipo tenga internet y prueba otra vez.';
+  if (!s.title) return 'Nada sonando. Escribe una canción o un artista y toca Poner.';
   return s.playing ? 'Sonando' : 'En pausa';
 }
 
@@ -29,6 +29,8 @@ export function setupMusic(socket: Sock, $: <T extends HTMLElement>(id: string) 
   const volume = $<HTMLInputElement>('music-volume');
   const connect = $<HTMLButtonElement>('music-open');
   const show = $<HTMLButtonElement>('music-show');
+  const put = $<HTMLFormElement>('music-put');
+  const q = $<HTMLInputElement>('music-q');
   let state: MusicState | null = null;
   let asked = false;
 
@@ -37,6 +39,7 @@ export function setupMusic(socket: Sock, $: <T extends HTMLElement>(id: string) 
     const ready = !!state?.available;
     controls.hidden = !ready;
     show.hidden = !ready;
+    put.hidden = !ready;
     connect.hidden = ready || !!state?.missing;
     connect.disabled = asked && !state;
     now.textContent = ready && state?.title ? [state.title, state.artists].filter(Boolean).join(' · ') : '';
@@ -67,6 +70,15 @@ export function setupMusic(socket: Sock, $: <T extends HTMLElement>(id: string) 
   next.addEventListener('click', () => order('siguiente'));
   volume.addEventListener('change', () => order('volumen', Number(volume.value) / 100));
   show.addEventListener('click', () => order('mostrar'));
+  put.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = q.value.trim();
+    if (!text) return;
+    socket.emit('music:order', { order: 'poner', q: text }, update);
+    status.textContent = `Buscando ${text}…`;
+    q.value = '';
+    q.blur();
+  });
   socket.on('music:state', (s) => update(s));
   render();
 }

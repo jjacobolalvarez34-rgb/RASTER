@@ -5949,3 +5949,16 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 1. Jugar Find Your Flame y otra canción en Normal y Extremo: decir si los avisos alcanzan y si son muchos o pocos.
 2. "Sync fork" en GitHub.
 3. Subir `dist/tienda/pulso-2.2.0.zip` y `catalogo.json` a la versión "juegos" (en lugar de la 2.1.0).
+
+## 2026-12-22 — Paso 102: música dentro de RASTER, prueba de la web compilada y TANKS TANKS más fluido
+
+**Qué se hizo:**
+- **Música (D-108):** el panel nuevo busca y toca canciones sin salir del juego, con portada, avance, volumen y seis géneros para no escribir. Sirve en Windows y Android. "Música" sale en el Catálogo y en la pausa, y F2 funciona también dentro de los juegos invitados. El operador pone canciones desde su celular.
+- **Prueba de la web compilada:** `pnpm test:web` compila la landing y recorre los seis juegos de `/jugar/` tal como quedan publicados: arrancan, se mueven y dejan volver.
+- **TANKS TANKS:** la tierra se dibuja una vez y se guarda; antes se rehacía en cada cuadro. En este PC sin tarjeta de video pasó de 42 a 56 cuadros por segundo.
+- **Menos tirones:** el sonido se prepara con el primer toque, en el menú, y no con el primer disparo.
+- **Catálogo:** PULSO, Paseo de noche, "Con un amigo" y la Tienda tienen su propio dibujo. En la web ya no se anuncian la Tienda ni el panel del operador.
+**Tienda en el Catálogo:** el botón de arriba ya existía (Y o T) y tiene su prueba; se cierra ese pendiente.
+**Qué se probó:** con el programa compilado y la Sonora real, en silencio: abre en 5 s, encuentra 20 canciones en 2 s, suena y pasa a la siguiente. Pruebas e2e de música y de la Tienda con una Sonora de mentira (sin internet).
+**Sin probar:** en Android de verdad y con un mando real. El sonido, con los oídos de alguien.
+**Pendiente del usuario:** abrir la música con F2, buscar algo y decir si suena bien. Para que haya música en la web, publicar Sonora web (pasos en `web/README.md` de Sonora) y poner su dirección en `VITE_SONORA_URL` en Cloudflare.

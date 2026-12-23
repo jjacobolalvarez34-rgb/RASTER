@@ -224,7 +224,11 @@ export interface ClientToServerEvents {
    */
   'music:open': (ack: (s: MusicState) => void) => void;
   'music:close': () => void;
-  'music:order': (req: { order: MusicOrder; value?: number }, ack?: (s: MusicState) => void) => void;
+  'music:order': (req: { order: MusicOrder; value?: number; q?: string }, ack?: (s: MusicState) => void) => void;
+  /** Sonora web dentro de RASTER (D-108), solo la pantalla de este equipo: su dirección, y si además está la app. */
+  'music:web': (ack: (r: { url: string | null; app: boolean }) => void) => void;
+  /** Lo que suena en el marco de la pantalla (D-108); null: ya no hay. */
+  'music:here': (s: MusicState | null) => void;
   /** Lanza un juego invitado en la sala. */
   'operator:guest': (req: { room: string; id: string }) => void;
   /** Torneo: armarlo con las mesas conectadas, jugar la próxima llave o cancelarlo. */
@@ -260,6 +264,8 @@ export interface ServerToClientEvents {
   'room:cards': (cards: Record<string, PlayerCard>) => void;
   /** Música (D-096): lo que suena, mientras alguien tiene el panel abierto o cambia la canción. */
   'music:state': (s: MusicState) => void;
+  /** Una orden del operador para la música que suena en la pantalla (D-108). */
+  'music:do': (req: { order: MusicOrder; value?: number; q?: string }) => void;
   /** Otra pestaña tomó este jugador; este control debe dejar de mandar. */
   'player:replaced': () => void;
   /** La sala ya no existe (el control debe volver a la entrada). */
@@ -498,8 +504,8 @@ export interface MatchRecord {
 }
 
 /** Datos del lugar para el dueño (panel del operador): las últimas noches, sin nombres. */
-/** Órdenes para Sonora (D-096). */
-export type MusicOrder = 'pausa' | 'siguiente' | 'anterior' | 'volumen' | 'mostrar' | 'esconder';
+/** Órdenes para Sonora (D-096). `poner` busca `q` y toca lo primero (solo Sonora web, D-108). */
+export type MusicOrder = 'pausa' | 'siguiente' | 'anterior' | 'volumen' | 'mostrar' | 'esconder' | 'poner';
 
 /** Lo que suena en Sonora (D-096). `available: false`: no hay Sonora o no arrancó. */
 export interface MusicState {

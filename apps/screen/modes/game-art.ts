@@ -76,12 +76,58 @@ const RISCO = svg(`
   <path d="M240 30V12L254 17L240 22" fill="${GREEN}" stroke="${GREEN}" stroke-width="2" stroke-linejoin="round"/>
   <g fill="none" stroke="${RED}" stroke-width="2.5" stroke-linecap="round"><circle cx="184" cy="78" r="3.5" fill="${RED}"/><path d="M184 82V88M184 88L180 92M184 88L188 92M184 83L190 76M184 84L179 88"/></g>`);
 
+/** PULSO lleva su propia identidad (D-105): negro, blanco con luz, y la letra es el nivel. */
+const PULSO = svg(`
+  <defs><radialGradient id="art-pulso-luz"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="art-pulso-fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#0a2530"/></linearGradient></defs>
+  <rect width="320" height="150" fill="url(#art-pulso-fondo)"/>
+  <path d="M0 150V126H14V112H30V130H52V104H64V122H92V116H108V134H140V120H156V128H188V108H202V124H236V114H252V130H284V118H300V126H320V150Z" fill="#8ffaff" opacity="0.1"/>
+  <g fill="#fff"><circle cx="24" cy="22" r="1"/><circle cx="96" cy="14" r="1"/><circle cx="208" cy="20" r="1"/><circle cx="296" cy="34" r="1"/><circle cx="270" cy="12" r="1"/></g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="800" font-size="40" fill="#fff">
+    <text x="14" y="112" transform="rotate(-4 14 112)">LA LETRA</text><text x="218" y="84" fill-opacity="0.45" transform="rotate(5 218 84)">SALTA</text>
+  </g>
+  <path d="M88 58Q126 34 160 62" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>
+  <circle cx="160" cy="60" r="34" fill="url(#art-pulso-luz)"/><circle cx="160" cy="60" r="8" fill="#fff"/>`);
+
+/** Paseo de noche (solo en la web): la gatita en el tejado, con la luna. */
+const PASEO = svg(`
+  <defs><linearGradient id="art-paseo-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${INK}"/><stop offset="1" stop-color="#1b1440"/></linearGradient></defs>
+  <rect width="320" height="150" fill="url(#art-paseo-cielo)"/>
+  <circle cx="226" cy="52" r="30" fill="${WHITE}" opacity="0.92"/><circle cx="216" cy="46" r="5" fill="#000" opacity="0.08"/><circle cx="234" cy="60" r="7" fill="#000" opacity="0.08"/>
+  <g fill="${WHITE}" opacity="0.6"><circle cx="30" cy="26" r="1"/><circle cx="84" cy="16" r="1"/><circle cx="140" cy="36" r="1"/><circle cx="290" cy="22" r="1"/><circle cx="176" cy="14" r="1"/></g>
+  <path d="M0 150V104L46 78L92 104V118H128V96L190 96V112H320V150Z" fill="#0B0B12"/>
+  <path d="M0 104L46 78L92 104V118H128V96H190V112H320" fill="none" stroke="${WHITE}" stroke-opacity="0.35" stroke-width="2"/>
+  <g fill="${AMBER}"><rect x="30" y="112" width="12" height="14"/><rect x="50" y="112" width="12" height="14" opacity="0.5"/><rect x="146" y="110" width="10" height="12" opacity="0.8"/><rect x="240" y="124" width="10" height="12" opacity="0.6"/></g>
+  <g fill="#000"><path d="M212 112Q208 84 224 78L222 64L230 70H238L246 64L244 80Q256 92 252 112Z"/><path d="M252 110Q276 110 270 90" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></g>
+  <g fill="${GREEN}"><circle cx="229" cy="76" r="1.8"/><circle cx="239" cy="76" r="1.8"/></g>`);
+
+/** Con un amigo: dos pantallas unidas por una línea de luz. */
+const AMIGO = svg(`
+  <rect width="320" height="150" fill="${INK}"/>
+  <path d="M112 74Q160 30 208 74" fill="none" stroke="${WHITE}" stroke-opacity="0.18" stroke-width="10"/><path d="M112 74Q160 30 208 74" fill="none" stroke="${WHITE}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <g fill="#0B0B0C" stroke-width="3"><rect x="34" y="50" width="78" height="52" stroke="${RED}"/><rect x="208" y="50" width="78" height="52" stroke="${BLUE}"/></g>
+  <path d="M58 116H88M73 102V116" stroke="${RED}" stroke-width="3"/><path d="M232 116H262M247 102V116" stroke="${BLUE}" stroke-width="3"/>
+  <g fill="none" stroke-width="4" stroke-linecap="square"><path d="M46 88H66V66H86" stroke="${RED}"/><path d="M272 64H252V84H232" stroke="${BLUE}"/></g>`);
+
+/** La Tienda: una caja que se abre y suelta luz. */
+const TIENDA = svg(`
+  <defs><linearGradient id="art-tienda-luz" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${GREEN}" stop-opacity="0.5"/><stop offset="1" stop-color="${GREEN}" stop-opacity="0"/></linearGradient></defs>
+  <rect width="320" height="150" fill="${INK}"/>
+  <path d="M120 84L92 0H228L200 84Z" fill="url(#art-tienda-luz)"/>
+  <path d="M112 84H208V130H112Z" fill="#0B0B0C" stroke="${WHITE}" stroke-width="3"/><path d="M112 84L92 70M208 84L228 70" stroke="${WHITE}" stroke-width="3" stroke-linecap="square"/>
+  <path d="M160 74V34M144 58L160 74L176 58" fill="none" stroke="${WHITE}" stroke-width="5" stroke-linecap="square"/>
+  <g><rect x="104" y="34" width="10" height="10" fill="${RED}"/><rect x="204" y="22" width="10" height="10" fill="${BLUE}"/><rect x="190" y="52" width="6" height="6" fill="${GREEN}"/><rect x="126" y="14" width="6" height="6" fill="${AMBER}"/></g>`);
+
 /** La identidad de cada juego propio (por el id del catálogo). Los invitados de otros no tienen. */
 export const GAME_LOOKS: Record<string, GameLook> = {
   estela: { art: ESTELA, tagline: 'Deja tu luz. No choques con la de nadie.' },
   trazo: { art: TRAZO, tagline: 'Tiza contra sombras, en la pared y en la caja.' },
   oruga: { art: ORUGA, tagline: 'Apunta, calcula el arco y rompe la tierra.' },
   risco: { art: RISCO, tagline: 'Sube la pared de saliente en saliente.' },
+  pulso: { art: PULSO, tagline: 'La letra de la canción es el nivel.' },
+  'paseo-de-noche': { art: PASEO, tagline: 'Pasea a la gatita por el pueblo.' },
+  amigo: { art: AMIGO, tagline: 'Juega con alguien que está en otra casa.' },
+  tienda: { art: TIENDA, tagline: 'Baja más juegos.' },
 };
 
 /** El nombre con una letra por `<span>` (cada juego las anima a su manera al abrir). */

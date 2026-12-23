@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Sonora de mentira</title>
+<h1>Sonora de mentira</h1>
+<script>
+  // Habla como Sonora web (web/README.md de Sonora), sin internet ni sonido: para las pruebas.
+  let s = { title: null, artists: null, cover: null, playing: false, positionMs: 0, durationMs: 0, volume: 0.8, muted: false, hasNext: false, hasPrevious: false };
+  let found = [];
+  const say = (m) => parent.postMessage(m, '*');
+  const tell = () => say({ sonora: 'estado', estado: s });
+  const songs = (q) => [1, 2, 3].map((n) => ({ title: `${q} ${n}`, artists: `Artista ${n}`, cover: null, durationMs: 180000 + n * 1000 }));
+  const put = (i) => {
+    const c = found[i];
+    s = { ...s, title: c.title, artists: c.artists, durationMs: c.durationMs, positionMs: 0, playing: true, hasNext: i + 1 < found.length, hasPrevious: i > 0, i };
+    tell();
+  };
+  addEventListener('message', async (e) => {
+    const m = e.data;
+    if (m?.sonora === 'estado?') return tell();
+    if (m?.sonora !== 'orden') return;
+    if (m.orden === 'pausa') s = { ...s, playing: !s.playing };
+    else if (m.orden === 'volumen') s = { ...s, volume: m.v };
+    else if (m.orden === 'siguiente') return put(s.i + 1);
+    else if (m.orden === 'anterior') return put(s.i - 1);
+    else if (m.orden === 'lista') {
+      const r = await fetch(`/api/yt/search?q=${encodeURIComponent(m.q)}`);
+      if (!r.ok) return say({ sonora: 'error', orden: 'lista', error: 'red' });
+      found = songs(m.q);
+      return say({ sonora: 'resultados', q: m.q, canciones: found });
+    } else if (m.orden === 'reproducir') {
+      found = songs(m.q);
+      return put(0);
+    } else if (m.orden === 'tocar') return put(m.i);
+    tell();
+  });
+  say({ sonora: 'listo' });
+</script>

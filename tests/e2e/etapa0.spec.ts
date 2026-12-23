@@ -3621,51 +3621,74 @@ test('Tu lugar en números: el panel cuenta los celulares que entran, sin nombre
   await screen.context().close();
 });
 
-test('Música (D-096): F2 abre el panel encima de todo; sin Sonora lo dice y F2 lo cierra', async ({ browser }) => {
+test('Música (D-108): F2 abre el panel, se busca, suena, y el operador la maneja desde su celular', async ({ browser }) => {
+  test.setTimeout(90_000);
   const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
   const page = await ctx.newPage();
   await page.goto(`${SCREEN}/?modo=consola&silencio`);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
+  // Sin abrir la música, Sonora ni arranca.
+  await expect(page.getByTestId('music-frame')).toHaveCount(0);
+  await page.keyboard.press('F2');
   const panel = page.getByTestId('music-panel');
-  await expect(panel).toBeHidden();
-  await page.keyboard.press('F2');
   await expect(panel).toBeVisible();
-  // El servidor de pruebas no trae sonora.exe: el panel lo dice en vez de quedarse cargando.
-  await expect(page.getByTestId('music-none')).toBeVisible();
-  await page.keyboard.press('F2');
+  await expect(page.getByTestId('music-title')).toHaveText('Nada sonando', { timeout: 15_000 });
+  // Lo que se escribe no le llega al catálogo (la T abría la Tienda).
+  await page.getByTestId('music-q').click();
+  await page.keyboard.type('tonta');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('store')).toBeHidden();
+  const songs = page.getByTestId('music-songs').locator('button');
+  await expect(songs).toHaveCount(3);
+  await expect(songs.first()).toBeFocused();
+  await page.screenshot({ path: '.tmp/musica-lista.png' });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('music-title')).toHaveText('tonta 2');
+  await expect(page.getByTestId('music-play')).toHaveAttribute('aria-label', 'Pausa');
+  // Sin internet lo dice, y lo que suena sigue.
+  await page.getByTestId('music-q').fill('falla');
+  await page.getByTestId('music-go').click();
+  await expect(panel).toContainText('Revisa que haya internet');
+  await expect(page.getByTestId('music-title')).toHaveText('tonta 2');
+  // Sonora entera, y de vuelta.
+  await page.getByTestId('music-show').click();
+  await expect(page.frameLocator('[data-testid="music-frame"]').getByRole('heading')).toBeVisible();
   await expect(panel).toBeHidden();
-  // Y una pantalla con la música ya sonando muestra el aviso de la canción nueva.
-  await page.evaluate(() => {
-    type Handler = (s: unknown) => void;
-    const sock = (window as unknown as { __rasterSocket: () => { listeners: (e: string) => Handler[] } }).__rasterSocket();
-    for (const h of sock.listeners('music:state')) h({ available: true, title: 'Canción de prueba', artists: 'Ana', cover: null, playing: true, positionMs: 0, durationMs: 1000, volume: 1, muted: false, hasNext: true, hasPrevious: false });
-  });
-  await expect(page.getByTestId('music-toast')).toContainText('Canción de prueba');
+  await page.getByTestId('music-back').click();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId('console')).toBeVisible(); // Esc cerró la música, no el catálogo
+
+  const op = await openOperator(browser, operatorKey());
+  await expect(op.getByTestId('op-music')).toBeVisible({ timeout: 15_000 });
+  if (await op.getByTestId('op-music-open').isVisible()) await op.getByTestId('op-music-open').click();
+  await expect(op.getByTestId('op-music-now')).toHaveText('tonta 2 · Artista 2', { timeout: 15_000 });
+  await op.getByTestId('op-music-play').click();
+  await expect(op.getByTestId('op-music-play')).toHaveText('Seguir');
+  await op.getByTestId('op-music-q').fill('salsa');
+  await op.getByTestId('op-music-put').click();
+  await expect(op.getByTestId('op-music-now')).toHaveText('salsa 1 · Artista 1');
+  // Con el panel cerrado, en la pared sale el aviso de la canción nueva.
+  await expect(page.getByTestId('music-toast')).toContainText('salsa 1');
+  await op.context().close();
   await ctx.close();
 });
 
-test('Música en el panel del operador (D-100): sin Sonora en el computador lo dice; con Sonora, maneja lo que suena', async ({ browser }) => {
+test('Música desde el operador sin haberla abierto en la pantalla: la enciende él', async ({ browser }) => {
   test.setTimeout(60_000);
+  const ctx = await newCtx(browser, { viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  await page.goto(`${SCREEN}/?modo=consola&silencio`);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 20_000 }).toBe(true);
   const op = await openOperator(browser, operatorKey());
-  const block = op.getByTestId('op-music');
-  await expect(block).toBeVisible({ timeout: 15_000 });
-  await expect(op.getByTestId('op-music-status')).toContainText('viene con RASTER');
+  await expect(op.getByTestId('op-music-status')).toContainText('viene con RASTER', { timeout: 15_000 });
   await op.getByTestId('op-music-open').click();
-  // El servidor de pruebas no trae sonora.exe.
-  await expect(op.getByTestId('op-music-status')).toContainText('no tiene Sonora', { timeout: 15_000 });
-  await expect(op.getByTestId('op-music-open')).toBeHidden();
-  // Cuando el servidor cuenta que suena algo (se finge la llegada), salen el título y los botones.
-  await op.evaluate(() => {
-    type Handler = (s: unknown) => void;
-    const sock = (window as unknown as { __rasterSocket?: () => { listeners: (e: string) => Handler[] } }).__rasterSocket;
-    if (!sock) throw new Error('sin socket');
-    for (const h of sock().listeners('music:state')) h({ available: true, title: 'Canción de prueba', artists: 'Ana', cover: null, playing: true, positionMs: 0, durationMs: 1000, volume: 0.6, muted: false, hasNext: true, hasPrevious: false });
-  });
-  await expect(op.getByTestId('op-music-now')).toHaveText('Canción de prueba · Ana');
-  await expect(op.getByTestId('op-music-play')).toHaveText('Pausa');
-  await expect(op.getByTestId('op-music-show')).toBeVisible();
-  await expect(op.locator('#music-volume')).toHaveValue('60');
+  await expect(op.getByTestId('op-music-status')).toContainText('Nada sonando', { timeout: 20_000 });
+  await expect(page.getByTestId('music-panel')).toBeHidden(); // la pared sigue limpia
   await op.context().close();
+  await ctx.close();
 });
 
 test('Tienda a la vista: botón arriba del Catálogo, Y en el mando y T en el teclado', async ({ browser }) => {
@@ -3702,30 +3725,10 @@ test('Tienda (D-097): Sonora sale como app que viene con RASTER y "Abrir" lleva 
   await games.locator('li', { hasText: 'Tienda' }).click();
   const store = page.getByTestId('store');
   await expect(store).toBeVisible();
-  // El servidor de pruebas no trae sonora.exe: la fila lo dice y el botón queda apagado.
+  // Sonora web viene dentro de RASTER (D-108): "Abrir" cierra la tienda y abre el panel.
   const row = page.getByTestId('store-item-sonora');
   await expect(row).toContainText('Sonora');
   await expect(row).toContainText('viene con RASTER');
-  await expect(page.getByTestId('store-main-sonora')).toHaveText('No está en este equipo');
-  await expect(page.getByTestId('store-main-sonora')).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await expect(store).toBeHidden();
-  // Con Sonora en el equipo (se finge la respuesta), "Abrir" cierra la tienda y abre el panel.
-  await page.evaluate(() => {
-    type Sock = { emit: (...a: unknown[]) => unknown };
-    const sock = (window as unknown as { __rasterSocket: () => Sock }).__rasterSocket();
-    const emit = sock.emit.bind(sock);
-    sock.emit = (ev: unknown, ...rest: unknown[]) => {
-      if (ev === 'store:list' && typeof rest[1] === 'function') {
-        const cb = rest[1] as (err: unknown, res?: { apps?: unknown[] }) => void;
-        return emit(ev, rest[0], (err: unknown, res?: { apps?: { id: string }[] }) =>
-          cb(err, res && { ...res, apps: (res.apps ?? []).map((a) => ({ ...a, ready: true })) }),
-        );
-      }
-      return emit(ev, ...rest);
-    };
-  });
-  await games.locator('li', { hasText: 'Tienda' }).click();
   await expect(page.getByTestId('store-main-sonora')).toHaveText('Abrir');
   await page.getByTestId('store-main-sonora').click();
   await expect(store).toBeHidden();

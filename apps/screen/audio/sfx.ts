@@ -180,7 +180,8 @@ export class Sfx {
       /* sin almacenamiento: con sonido */
     }
     this.muted = saved === 'no' || new URLSearchParams(location.search).has('silencio');
-    const wake = () => void this.ctx?.resume().catch(() => {});
+    // El primer toque es en el menú: el audio se arma ahí, y no con el primer disparo (era un tirón de ~140 ms en plena partida).
+    const wake = () => void (this.muted ? this.ctx : this.ensure())?.resume().catch(() => {});
     window.addEventListener('keydown', wake);
     window.addEventListener('pointerdown', wake);
     // Otro documento (la pantalla o un juego invitado) cambió el sonido: seguirlo sin volver a guardar.

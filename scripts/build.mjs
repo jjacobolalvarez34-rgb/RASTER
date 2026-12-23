@@ -85,4 +85,15 @@ if (existsSync(sonoraExe)) {
   writeFileSync(join(sonoraOut, 'LEEME.txt'), 'Sin Sonora: compílalo en el repo de Sonora o indica SONORA_EXE.\n');
   console.log('Sonora no está: el instalador sale sin música.');
 }
+// Sonora web (D-108): la que usa RASTER por dentro, en Windows y en Android. Se compila en su repo
+// (`pnpm build:web`). El servidor va como .mjs: el Node 18 de Android no adivina los módulos.
+step('Sonora web (música dentro de RASTER)');
+const sonoraWeb = process.env.SONORA_WEB ?? join(root, '..', 'sonora', 'dist-web');
+if (existsSync(join(sonoraWeb, 'index.html')) && existsSync(join(sonoraWeb, '_worker.js'))) {
+  const to = join(out, 'sonora');
+  cpSync(sonoraWeb, to, { recursive: true, filter: (f) => !/[\\/](_worker\.js|_routes\.json|\.vite)$/.test(f) });
+  cpSync(join(sonoraWeb, '_worker.js'), join(to, '_worker.mjs'));
+  if (/\\[pP]\{/.test(readFileSync(join(to, '_worker.mjs'), 'utf8'))) throw new Error('Sonora web usa \\p{...}: no arranca en Android');
+  console.log(`Sonora web: ${sonoraWeb}`);
+} else console.log('Sonora web no está: RASTER sale sin música por dentro.');
 console.log(`\nListo: ${out}`);

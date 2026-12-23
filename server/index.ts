@@ -29,6 +29,7 @@ import {
   type OperatorState,
   type ServerToClientEvents,
   type StoreProgress,
+  type MusicState,
 } from '@raster/shared';
 import { normalizeRoomCode } from './rooms/codes.ts';
 import { RoomRegistry } from './rooms/registry.ts';
@@ -59,7 +60,8 @@ import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, t
 import { NightBoard } from './night/night.ts';
 import { VenueStats } from './stats/stats.ts';
 import { BadgeLedger, badgeHash, estelaAwards, orugaAwards, trazoAwards, type Award } from './profile/badges.ts';
-import { MUSIC_ORDERS, NO_MUSIC, Sonora, sonoraApp } from './music/sonora.ts';
+import { cleanState, MUSIC_ORDERS, NO_MUSIC, Sonora, sonoraApp, WEB_ORDERS } from './music/sonora.ts';
+import { findSonoraWeb, SonoraWeb } from './music/web.ts';
 import { CalibrationStore, cleanLayout } from './calibration/store.ts';
 import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -218,7 +220,15 @@ const badges = new BadgeLedger(join(DATA_DIR, 'insignias.json'));
  */
 const sonoraExe = process.env.RASTER_SONORA;
 const music = new Sonora({ exe: sonoraExe && existsSync(sonoraExe) ? sonoraExe : null, dataDir: DATA_DIR });
-const musicApp = () => sonoraApp(music.installed);
+/**
+ * Sonora web (D-108): la música de siempre en RASTER, sin la app. Suena en un marco de la pantalla de
+ * este equipo; la pantalla cuenta qué suena (`music:here`) y el operador le manda órdenes por aquí.
+ */
+const musicWeb = new SonoraWeb(findSonoraWeb([process.env.RASTER_SONORA_WEB, join(HERE, 'sonora'), join(HERE, '..', '..', 'sonora', 'dist-web')]));
+let musicHere: { id: string; state: MusicState } | null = null;
+/** Operadores que esperan a que la pantalla encienda la música. */
+let musicWaiting: ((s: MusicState) => void)[] = [];
+const musicApp = () => sonoraApp(music.installed || musicWeb.installed);
 const musicWatchers = new Set<string>();
 let musicLast = '';
 let musicTimer: ReturnType<typeof setTimeout> | null = null;
@@ -241,7 +251,7 @@ function watchMusic(): void {
 // La app de computador avisa antes de cerrarse: si RASTER abrió Sonora, se cierra con él.
 // También se guardan las insignias que esperaban su segundo de gracia (D-099).
 (globalThis as { __rasterBeforeQuit?: () => Promise<void> }).__rasterBeforeQuit = () =>
-  Promise.all([musicStarted ? music.close() : Promise.resolve(), badges.save().catch(() => undefined)]).then(() => undefined);
+  Promise.all([musicStarted ? music.close() : Promise.resolve(), musicWeb.close(), badges.save().catch(() => undefined)]).then(() => undefined);
 const pairs = new ScreenPairs();
 // Una búsqueda a la vez, y la última sirve unos segundos (D-086).
 let searching: Promise<FoundRaster[]> | null = null;
@@ -983,6 +993,24 @@ io.on('connection', (socket: RasterSocket) => {
   const canMusic = () => localScreen() || socket.data.role === 'operator';
   socket.on('music:open', (ack) => {
     if (typeof ack !== 'function') return;
+    // El operador maneja lo que suena en la pantalla; si todavía no hay nada, la pantalla la enciende.
+    if (socket.data.role === 'operator' && musicWeb.installed) {
+      if (musicHere) return ack(musicHere.state);
+      const screen = [...io.sockets.sockets.values()].find((s) => s.data.role === 'screen' && s.data.local === true);
+      if (screen) {
+        const wait = (s: MusicState) => {
+          clearTimeout(late);
+          ack(s);
+        };
+        const late = setTimeout(() => {
+          musicWaiting = musicWaiting.filter((w) => w !== wait);
+          ack(NO_MUSIC);
+        }, 25_000);
+        musicWaiting.push(wait);
+        screen.emit('music:do', { order: 'esconder' });
+        return;
+      }
+    }
     if (!canMusic() || !music.installed) return ack({ ...NO_MUSIC, missing: !music.installed });
     musicWatchers.add(socket.id);
     musicStarted = true;
@@ -994,8 +1022,33 @@ io.on('connection', (socket: RasterSocket) => {
   socket.on('music:close', () => {
     musicWatchers.delete(socket.id);
   });
+  socket.on('music:web', (ack) => {
+    if (typeof ack !== 'function') return;
+    if (!localScreen()) return ack({ url: null, app: false });
+    void musicWeb.start().then((url) => ack({ url, app: music.installed }));
+  });
+  socket.on('music:here', (raw) => {
+    if (!localScreen()) return;
+    const state = raw === null ? null : cleanState(raw);
+    if (!state) {
+      if (musicHere?.id !== socket.id) return;
+      musicHere = null;
+      io.to(OPERATORS).emit('music:state', NO_MUSIC);
+      return;
+    }
+    musicHere = { id: socket.id, state };
+    for (const w of musicWaiting.splice(0)) w(state);
+    io.to(OPERATORS).emit('music:state', state);
+  });
   socket.on('music:order', (req, ack) => {
     const reply = typeof ack === 'function' ? ack : () => undefined;
+    if (socket.data.role === 'operator' && musicHere) {
+      if (!WEB_ORDERS.includes(req?.order)) return reply(musicHere.state);
+      const value = typeof req.value === 'number' && Number.isFinite(req.value) ? Math.min(1, Math.max(0, req.value)) : undefined;
+      const q = typeof req.q === 'string' ? req.q.trim().slice(0, 100) : '';
+      if (req.order !== 'poner' || q) io.to(musicHere.id).emit('music:do', { order: req.order, ...(value === undefined ? {} : { value }), ...(q ? { q } : {}) });
+      return; // la respuesta llega con `music:state`, cuando la pantalla lo haga
+    }
     if (!canMusic() || !music.installed) return reply({ ...NO_MUSIC, missing: !music.installed });
     const order = req?.order;
     if (!MUSIC_ORDERS.includes(order)) return reply(NO_MUSIC);
@@ -1050,6 +1103,10 @@ io.on('connection', (socket: RasterSocket) => {
 
   socket.on('disconnect', () => {
     musicWatchers.delete(socket.id);
+    if (musicHere?.id === socket.id) {
+      musicHere = null;
+      io.to(OPERATORS).emit('music:state', NO_MUSIC);
+    }
     // Si se va el celular que estaba mapeando, la pared deja de mostrar las guías.
     if (mappingBy === socket.id) {
       mappingBy = null;

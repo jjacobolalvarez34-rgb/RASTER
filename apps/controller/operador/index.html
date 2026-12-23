@@ -166,8 +166,12 @@
         <button type="button" class="btn btn-ghost" id="music-next">Siguiente</button>
         <label class="visual-row music-volume">Volumen <input type="range" id="music-volume" min="0" max="100" step="5" /></label>
       </div>
-      <button type="button" class="btn btn-ghost" id="music-open" data-testid="op-music-open">Conectar con Sonora</button>
-      <button type="button" class="btn btn-ghost" id="music-show" data-testid="op-music-show" hidden>Abrir Sonora en el computador</button>
+      <form class="music-row music-put" id="music-put" hidden>
+        <input type="search" id="music-q" maxlength="100" autocomplete="off" placeholder="Canción o artista" aria-label="Poner canción o artista" data-testid="op-music-q" />
+        <button type="submit" class="btn" data-testid="op-music-put">Poner</button>
+      </form>
+      <button type="button" class="btn btn-ghost" id="music-open" data-testid="op-music-open">Encender la música</button>
+      <button type="button" class="btn btn-ghost" id="music-show" data-testid="op-music-show" hidden>Abrir la música en la pantalla</button>
     </section>
 
     <section class="block studio-block" id="studio-block" data-testid="op-studio">

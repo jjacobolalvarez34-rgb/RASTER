@@ -391,6 +391,7 @@ export class Modes {
     });
     byId('console-back').addEventListener('click', () => this.go('inicio'));
     byId('console-store').addEventListener('click', () => this.openStore());
+    byId('console-music').addEventListener('click', () => this.opts.openMusic?.());
 
     // Juego invitado: el teclado le llega directo; mantener Esc (0,7 s) vuelve al catálogo.
     opts.guestFrame.addEventListener('load', () => this.watchGuestKeys());
@@ -1133,6 +1134,7 @@ export class Modes {
     if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
     const lite = this.opts.lite;
     if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
+    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: 'F2, o LB y RB juntos' });
     items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' });
     items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
     this.pause.open(items, 0, this.controlsHelp());
@@ -1200,6 +1202,8 @@ export class Modes {
       const lite = this.opts.lite!;
       lite.set(!lite.on);
       this.pause.setLabel('liviano', lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado');
+    } else if (id === 'musica') {
+      this.opts.openMusic?.(); // encima de la pausa: al cerrarla, se sigue aquí
     } else if (id === 'proyeccion') {
       const guest = this.roomMode === 'invitado';
       this.closePause(false); // sigue en pausa mientras se calibra
@@ -1632,6 +1636,12 @@ export class Modes {
     win.addEventListener(
       'keydown',
       (e) => {
+        // La música (D-096) también se abre en medio de un juego invitado, que tiene su propio teclado.
+        if (e.code === 'F2') {
+          e.preventDefault();
+          this.opts.openMusic?.();
+          return;
+        }
         if (e.code !== 'Escape') return;
         e.preventDefault(); // que el navegador no "detenga la carga" (corta la conexión)
         if (e.repeat || this.mode !== 'consola') return;

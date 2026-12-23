@@ -1090,3 +1090,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - **Find Your Flame** conserva a mano solo las luces, la cámara y las secciones.
 **Por qué:** el dueño aclaró que pidió basarse en Geometry Dash para el editor, no para el juego. La 2.0 se había alejado de lo que hace único a PULSO.
 **Reemplaza:** de D-106, el mapa de obstáculos de Find Your Flame. Lo demás de D-106 sigue.
+
+## D-108 — La música suena dentro de RASTER con Sonora web; la app de Sonora queda como opción
+**Fecha:** 2026-12-22
+**Decisión:**
+- RASTER trae la versión de navegador de Sonora (`dist/raster/sonora/`, 2 MB) y la sirve en este mismo equipo, en un puerto aparte (3087) y solo para él (`server/music/web.ts`). La pantalla la abre en un marco escondido y le habla con mensajes (`apps/screen/music/embed.ts`).
+- El panel (F2, LB + RB, "Música" en el Catálogo y en la pausa) busca y toca canciones ahí mismo. "Ver Sonora completa" la muestra entera, con su biblioteca.
+- El operador la enciende, la maneja y pone canciones desde su celular. La pantalla le cuenta al servidor qué suena (`music:here`) y el servidor le pasa las órdenes (`music:do`).
+- La app `sonora.exe` (D-096) sigue: si está, el panel ofrece "Usar la app Sonora", para quien la tiene con su cuenta. Nunca suenan las dos.
+- En la versión web de RASTER no hay servidor. Se usa la dirección que se ponga al publicar en `VITE_SONORA_URL`; sin ella, el panel dice que ahí no hay música.
+- `RASTER_MUSICA=0` apaga las dos.
+**Por qué:** el dueño dijo que el reproductor no cargaba, que se trababa y que por lo menos dejara buscar. Dependía de abrir otro programa, y el panel se rehacía entero cada segundo. Así sirve también en Android.
+**Seguridad:** otro puerto es otro origen: la página de Sonora no ve nada de RASTER. El servidor de música solo escucha en 127.0.0.1, revisa el nombre pedido y no contesta a otras páginas abiertas en el navegador. Los mensajes se revisan antes de usarse, y solo valen los del marco.
+**Límite:** necesita internet, y usa YouTube por fuera de sus condiciones (igual que D-056): cuando RASTER se cobre, se apaga.
+**Reemplaza:** de D-096 y D-097, que la música dependa de la app y solo exista en Windows.

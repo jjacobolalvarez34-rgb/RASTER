@@ -28,6 +28,7 @@ import {
   type ServerToClientEvents,
   controllerBase,
   controllerTyped,
+  type MusicOrder,
 } from '@raster/shared';
 import { cssColor, LobbyScene } from './scenes/lobby.ts';
 import { CardAnnouncer, cardOf, setCards } from './card/cards.ts';
@@ -48,6 +49,7 @@ import { webcamScan } from './calibration/webcam.ts';
 import { Lite } from './lite.ts';
 import { parseRemote, remoteCalibration, startPing } from './net/remote.ts';
 import { VpnPanel, type VpnInfo } from './modes/vpn-panel.ts';
+import { SonoraEmbed } from './music/embed.ts';
 import { MusicPanel } from './music/panel.ts';
 import { drawCardBadge, glitchLogoUrl, playIntro, startBackdrop } from '@raster/brand';
 import iconUrl from '../../docs/marca/raster-icono-app.svg?url';
@@ -564,15 +566,84 @@ const vpn = new VpnPanel(document.body, () => vpnInfo);
 
 // Música (D-096): Sonora encima de todo, con F2 o LB + RB. Solo la pantalla de este equipo.
 const NO_MUSIC_SCREEN = { available: false, title: null, artists: null, cover: null, playing: false, positionMs: 0, durationMs: 0, volume: 1, muted: false, hasNext: false, hasPrevious: false };
+// Dos formas (D-108): Sonora web en un marco de esta pantalla (la de siempre: busca aquí mismo), o la
+// app de Sonora del computador (D-096), para quien la tiene con su cuenta. Se cambia en el panel.
+const MUSIC_KEY = 'raster.musica';
+let musicApp = false; // ¿hay app en este equipo?
+let musicFrom: 'aqui' | 'app' = readMusicFrom();
+function readMusicFrom(): 'aqui' | 'app' {
+  try {
+    return localStorage.getItem(MUSIC_KEY) === 'app' ? 'app' : 'aqui';
+  } catch {
+    return 'aqui';
+  }
+}
+function setMusicFrom(from: 'aqui' | 'app'): void {
+  // La que se deja, en silencio: nunca suenan las dos.
+  if (musicFrom === 'aqui' && sonora.state?.playing) sonora.order('pausa');
+  else if (musicFrom === 'app') socketRef?.emit('music:close');
+  musicFrom = from;
+  try {
+    localStorage.setItem(MUSIC_KEY, from);
+  } catch {
+    /* sin almacenamiento: vale para esta vez */
+  }
+}
+const sonora = new SonoraEmbed(document.body, async () => {
+  // En la versión web no hay servidor: la dirección se pone al publicar (VITE_SONORA_URL).
+  if (window.__RASTER_WEB__) return (import.meta.env.VITE_SONORA_URL as string | undefined) || null;
+  const sock = socketRef;
+  if (!sock?.connected) return null;
+  return new Promise((ok) =>
+    sock.timeout(8000).emit('music:web', (err, r) => {
+      musicApp = !err && r.app;
+      ok(err ? null : r.url);
+    }),
+  );
+});
 const music = new MusicPanel(document.body, () => {
   const sock = socketRef;
-  if (!sock?.connected || REMOTE.remote || window.__RASTER_WEB__) return null;
+  if (REMOTE.remote || (!window.__RASTER_WEB__ && !sock?.connected)) return null;
+  if (musicFrom === 'app' && sock) {
+    return {
+      open: (ack) => sock.timeout(30_000).emit('music:open', (err, s) => ack(err ? { ...NO_MUSIC_SCREEN } : s)),
+      close: () => sock.emit('music:close'),
+      order: (order, value, ack) => sock.emit('music:order', { order, ...(value === undefined ? {} : { value }) }, ack),
+      swap: { label: 'Buscar aquí mismo', go: () => setMusicFrom('aqui') },
+    };
+  }
   return {
-    open: (ack) => sock.timeout(30_000).emit('music:open', (err, s) => ack(err ? { ...NO_MUSIC_SCREEN } : s)),
-    close: () => sock.emit('music:close'),
-    order: (order, value, ack) => sock.emit('music:order', { order, ...(value === undefined ? {} : { value }) }, ack),
+    open: (ack) => void sonora.start().then((ok) => ack(ok ? (sonora.state ?? { ...NO_MUSIC_SCREEN, available: true }) : { ...NO_MUSIC_SCREEN, missing: !!window.__RASTER_WEB__ })),
+    close: () => undefined,
+    order: (order, value) => sonora.order(order, value),
+    find: (q) => sonora.find(q),
+    play: (i) => sonora.play(i),
+    full: (on) => sonora.setFull(on),
+    ...(musicApp ? { swap: { label: 'Usar la app Sonora', go: () => setMusicFrom('app') } } : {}),
   };
 });
+let musicTold = '';
+sonora.onState = (s) => {
+  if (musicFrom === 'aqui') music.update(s);
+  // El operador ve lo que suena: se le cuenta cuando cambia algo (la posición, cada 5 s).
+  const key = JSON.stringify([s.title, s.artists, s.playing, s.volume, s.muted, s.hasNext, s.hasPrevious, Math.floor(s.positionMs / 5000)]);
+  if (key === musicTold) return;
+  musicTold = key;
+  socketRef?.emit('music:here', s);
+};
+sonora.onSongs = (songs) => music.found(songs);
+sonora.onError = () => music.failed();
+/** Una orden del operador desde su celular (D-108). */
+function musicDo(req: { order: MusicOrder; value?: number; q?: string }): void {
+  void sonora.start().then((ok) => {
+    if (!ok) return;
+    if (musicFrom !== 'aqui') setMusicFrom('aqui');
+    if (sonora.state) socketRef?.emit('music:here', sonora.state);
+    if (req.order === 'poner' && req.q) sonora.playFirst(req.q);
+    else if (req.order === 'mostrar') music.open();
+    else sonora.order(req.order, req.value);
+  });
+}
 
 /**
  * Apaga lo que se proyecta en la sala del Modo Fiesta (arte o visuales): vuelve la sala de espera.
@@ -612,7 +683,7 @@ const modes = new Modes({
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   orugaAim: (x, y, playerId) => oruga.aimFromScreen(x, y, playerId),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => music.onPad(button, pressed) || osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => ((osk.isOpen || music.isOpen) && osk.onPad(button, pressed)) || music.onPad(button, pressed) || osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,
@@ -792,7 +863,11 @@ function connect(): void {
   });
 
   // Tarjetas de los jugadores (D-067): llegan validadas y solo cuando cambian.
-  socket.on('music:state', (s) => music.update(s));
+  // De la app de Sonora (D-096); lo de Sonora web llega por su marco.
+  socket.on('music:state', (s) => {
+    if (musicFrom === 'app') music.update(s);
+  });
+  socket.on('music:do', musicDo);
   socket.on('room:cards', (cards) => {
     if (!cardsPrimed) {
       cardsPrimed = true;

@@ -43,6 +43,9 @@ export class OrugaScene {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private deco = document.createElement('canvas');
+  /** La tierra ya pintada: solo se rehace cuando un cráter la cambia (pintarla en cada cuadro bajaba a 40 fps sin tarjeta de video). */
+  private land = document.createElement('canvas');
+  private landOf: { ground: number[] | null; biome: StageBiome | null } = { ground: null, biome: null };
   private res = 1;
   /** De la ventana a la pared (para apuntar con el mouse). */
   private fromScreen: Mat3 | null = null;
@@ -162,6 +165,7 @@ export class OrugaScene {
     this.root.append(canvas);
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
+    this.landOf.ground = null; // otro tamaño: la tierra se pinta de nuevo
     this.paintDeco();
   }
 
@@ -331,10 +335,29 @@ export class OrugaScene {
     this.drawHud(ctx, def, frame, now);
   }
 
-  /** La tierra: una masa oscura con vetas y el borde de luz del color del lugar. */
+  /** La tierra, desde su lienzo guardado (solo la franja donde hay tierra). */
   private drawGround(ctx: CanvasRenderingContext2D, def: TrazoPlaneView): void {
     const g = this.ground;
     if (g.length < 2) return;
+    const c = this.land;
+    if (this.landOf.ground !== g || this.landOf.biome !== this.biome) {
+      this.landOf = { ground: g, biome: this.biome };
+      c.width = this.canvas!.width; // también lo borra
+      c.height = this.canvas!.height;
+      const land = c.getContext('2d')!;
+      land.setTransform(this.res, 0, 0, this.res, 0, 0);
+      land.lineCap = 'round';
+      land.lineJoin = 'round';
+      this.paintGround(land, def);
+    }
+    const top = Math.max(0, Math.floor((Math.min(...g) - 8) * this.res));
+    const high = c.height - top;
+    if (high > 0) ctx.drawImage(c, 0, top, c.width, high, 0, top / this.res, c.width / this.res, high / this.res);
+  }
+
+  /** Una masa oscura con vetas y el borde de luz del color del lugar. */
+  private paintGround(ctx: CanvasRenderingContext2D, def: TrazoPlaneView): void {
+    const g = this.ground;
     const col = this.col;
     const top = Math.min(...g);
     const path = new Path2D();

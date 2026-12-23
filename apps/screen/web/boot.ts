@@ -27,6 +27,11 @@ const consolaHint = document.querySelector('[data-testid="home-consola"] small')
 if (consolaHint) consolaHint.textContent = touch ? 'Catálogo de juegos · toca uno para jugar' : 'Catálogo de juegos · mandos o teclado';
 const how = document.querySelector('.console-how');
 if (how) how.textContent = touch ? 'Toca un juego y aprieta A en el mando de la pantalla para entrar.' : 'Conecta un mando y aprieta cualquier botón, o usa el teclado (flechas o WASD).';
+// Los avisos de abajo, sin la Tienda ni el panel del operador, que aquí no existen.
+const homeHint = document.querySelector('.home-hint');
+if (homeHint) homeHint.textContent = touch ? 'Toca para elegir' : 'Mando: cruz y A · Teclado: flechas y Enter · o haz clic';
+const consoleHint = document.querySelector('.console-hint');
+if (consoleHint) consoleHint.textContent = touch ? 'Toca un juego para jugar' : 'A o Enter: jugar · B o Esc: volver · En un juego: Select o mantener Esc para salir';
 const note = document.createElement('p');
 note.className = 'web-note';
 note.dataset.testid = 'web-note';

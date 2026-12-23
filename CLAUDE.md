@@ -41,6 +41,7 @@ Al terminar **cada** tarea o sesión, aunque sea pequeña, aunque no haya funcio
 - `pnpm dev` — levanta servidor, pantalla y control a la vez.
 - `pnpm test` — pruebas de lógica.
 - `pnpm test:e2e` — partida completa simulada con Playwright (pantalla + 4 controles).
+- `pnpm test:web` — compila la landing y recorre los juegos de `/jugar/` como quedan publicados.
 - `pnpm lint` — revisión de estilo y tipos.
 
 ## Atajos de Claude Code

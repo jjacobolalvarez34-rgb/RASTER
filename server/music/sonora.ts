@@ -15,6 +15,8 @@ import { join } from 'node:path';
 import type { MusicOrder, MusicState, StoreApp } from '@raster/shared';
 
 export const MUSIC_ORDERS: readonly MusicOrder[] = ['pausa', 'siguiente', 'anterior', 'volumen', 'mostrar', 'esconder'];
+/** Las que además entiende Sonora web, en la pantalla (D-108). */
+export const WEB_ORDERS: readonly MusicOrder[] = [...MUSIC_ORDERS, 'poner'];
 
 interface Bridge {
   port: number;
@@ -74,7 +76,7 @@ export function sonoraApp(installed: boolean): StoreApp {
     name: 'Sonora',
     description: installed
       ? 'Música de fondo para el lugar. Suena detrás de los juegos y se maneja encima de todo con F2 o LB + RB.'
-      : 'Música de fondo para el lugar. Viene con la app de RASTER para Windows: aquí no está.',
+      : 'Música de fondo para el lugar. Viene con la app de RASTER: en esta copia no está.',
     ready: installed,
   };
 }

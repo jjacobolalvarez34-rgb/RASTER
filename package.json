@@ -8,6 +8,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:web": "pnpm --filter ./apps/landing build && playwright test --config playwright.web.config.ts",
     "lint": "pnpm -r run typecheck && eslint .",
     "test:soak": "node tests/soak/soak.mjs",
     "test:paredes": "vitest run --config vitest.paredes.config.ts",
