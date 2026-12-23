@@ -92,6 +92,13 @@ export interface RoomAmbient {
   moths: Polilla[];
   /** Haces de luz en diagonal desde arriba. */
   shafts: { x: number; w: number; slant: number; reach: number }[];
+  /** Los haces ya dibujados (tramados, con los bordes suaves): se hacen una vez por sala. */
+  rays: { img: HTMLCanvasElement; x: number }[];
+  /** Luz del aire del bioma y colores de lo que cuelga (claro y oscuro). */
+  light: readonly [number, number, number];
+  hang: readonly [string, string];
+  /** Sala de fuego: las goteras son gotas tibias, no agua. */
+  warm: boolean;
   /** Cadenas grandes del fondo (lejos, se mecen lentas) y luces lejanas que respiran. */
   bgChains: { x: number; len: number; amp: number; w: number; ph: number }[];
   bgLights: { x: number; y: number; ph: number; p: number }[];
@@ -104,7 +111,7 @@ export interface RoomAmbient {
 }
 
 /** Arma el ambiente de una sala. `vines` son las raíces que ya eligió el dibujo de la sala. */
-export function buildAmbient(data: RoomData, seed: number, vines: { x: number; y: number; len: number }[]): RoomAmbient {
+export function buildAmbient(data: RoomData, seed: number, vines: { x: number; y: number; len: number }[], light: readonly [number, number, number] = BLUE_T, hang: readonly [string, string] = ['#193B8C', '#0F2457']): RoomAmbient {
   const rnd = rng(seed * 7 + 3);
   const room = data.room;
   const ropes = vines.map((v) => makeRope(v.x + 0.5, v.y, v.len, 'raiz'));
@@ -197,7 +204,31 @@ export function buildAmbient(data: RoomData, seed: number, vines: { x: number; y
     }
   }
   const falls = Array.from({ length: Math.floor(rnd() * 3) }, () => ({ x: rnd() * VW, y: rnd() * VH * 0.3, len: 80 + rnd() * 160, w: 2 + Math.floor(rnd() * 4) }));
-  return { ropes, pools, drips, moths, shafts, bgChains, bgLights, wet, spouts: spouts.slice(0, 5), falls };
+  return { ropes, pools, drips, moths, shafts, rays: shafts.map((s) => ({ img: makeRay(s, light), x: Math.floor(s.x - s.w / 2) })), light, hang, warm: light[0] > light[2] * 3, bgChains, bgLights, wet, spouts: spouts.slice(0, 5), falls };
+}
+
+/** Un haz de luz: más claro en el centro, se apaga hacia los lados y hacia abajo, tramado. */
+function makeRay(s: { w: number; slant: number; reach: number }, light: readonly [number, number, number]): HTMLCanvasElement {
+  const len = Math.round(VH * s.reach), c = document.createElement('canvas');
+  c.width = Math.ceil(s.w + len * s.slant);
+  c.height = len;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(c.width, len);
+  const W = Math.ceil(s.w), across = Float32Array.from({ length: W + 2 }, (_, i) => Math.sin(Math.PI * Math.min(1, i / s.w)) ** 1.2 * (0.75 + 0.25 * Math.sin((i / s.w) * 17 + s.w))); // con hilos dentro
+  for (let y = 0; y < len; y++) {
+    const x0 = y * s.slant, fade = (1 - y / len) ** 1.3;
+    for (let x = Math.floor(x0); x < x0 + s.w; x++) {
+      const lv = Math.floor(Math.max(0, across[Math.max(0, Math.round(x - x0))] ?? 0) * fade * 6 + bayer(x, y)) / 6;
+      if (lv <= 0) continue;
+      const i = (y * c.width + x) * 4;
+      img.data[i] = light[0];
+      img.data[i + 1] = light[1];
+      img.data[i + 2] = light[2];
+      img.data[i + 3] = Math.round(lv * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
 }
 
 /** Ancho de la viñeta en los bordes de la vista. */
@@ -512,24 +543,24 @@ export class Ambient {
     const t = this.t;
     for (const L of a.bgLights) {
       const k = 0.5 + 0.5 * Math.sin((t / L.p) * Math.PI * 2 + L.ph);
-      ctx.fillStyle = rgba(BLUE_T, 0.12 + 0.3 * k);
+      ctx.fillStyle = rgba(a.light, 0.12 + 0.3 * k);
       const x = Math.round(L.x - camX * 0.05), y = Math.round(L.y + dy * 0.2);
       ctx.fillRect(x, y, 2, 1);
-      ctx.fillStyle = rgba(BLUE_T, 0.05 + 0.08 * k);
+      ctx.fillStyle = rgba(a.light, 0.05 + 0.08 * k);
       ctx.fillRect(x - 1, y - 1, 4, 3);
     }
     // Caídas de agua lejanas: rayas que bajan, más llenas con lluvia.
     for (const f of a.falls) {
       const x = Math.round(f.x - camX * 0.08);
-      ctx.fillStyle = rgba(BLUE_T, 0.06 + 0.06 * this.rain);
+      ctx.fillStyle = rgba(a.light, 0.06 + 0.06 * this.rain);
       ctx.fillRect(x, f.y + dy * 0.2, f.w, f.len);
-      ctx.fillStyle = rgba(BLUE_T, 0.1 + 0.1 * this.rain);
+      ctx.fillStyle = rgba(a.light, 0.1 + 0.1 * this.rain);
       for (let k = 0; k < f.w; k++) {
         const off = (t * (40 + k * 7) + k * 13) % 12;
         for (let y = off; y < f.len; y += 12) ctx.fillRect(x + k, Math.round(f.y + y + dy * 0.2), 1, 4);
       }
       // Niebla al pie.
-      ctx.fillStyle = rgba(BLUE_T, 0.05);
+      ctx.fillStyle = rgba(a.light, 0.05);
       ctx.fillRect(x - 4, Math.round(f.y + f.len - 3 + dy * 0.2), f.w + 8, 4);
     }
     // Bandada lejana: uves chicas que baten.
@@ -564,23 +595,13 @@ export class Ambient {
   /** Entre el fondo y los bloques: haces de luz y la lluvia lejana. */
   drawBack(ctx: CanvasRenderingContext2D, a: RoomAmbient, dy: number): void {
     const t = this.t;
-    // La luz respira lento y se apaga cuando llueve. Cada haz son tres bandas planas encimadas
-    // (el centro más claro): relleno liso, lo más barato sin gráfica.
-    const light = (0.07 + 0.025 * Math.sin(t * 0.21)) * (1 - this.rain * 0.7);
-    if (light > 0.005 && !this.lite) {
-      ctx.fillStyle = rgba(BLUE_T, +light.toFixed(3));
-      const drift = Math.sin(t * 0.05) * 6;
-      for (const s of a.shafts)
-        for (let k = 0; k < 3; k++) {
-          const w = s.w * (1 - k * 0.3), len = VH * s.reach * (1 - k * 0.25);
-          const x0 = s.x + drift - w / 2;
-          ctx.beginPath();
-          ctx.moveTo(x0, dy);
-          ctx.lineTo(x0 + w, dy);
-          ctx.lineTo(x0 + w + len * s.slant, dy + len);
-          ctx.lineTo(x0 + len * s.slant, dy + len);
-          ctx.fill();
-        }
+    // La luz respira lento y se apaga cuando llueve. El haz ya está dibujado: solo se pone.
+    const light = (0.3 + 0.09 * Math.sin(t * 0.21)) * (1 - this.rain * 0.7);
+    if (light > 0.02 && !this.lite) {
+      ctx.globalAlpha = +light.toFixed(3);
+      const drift = Math.round(Math.sin(t * 0.05) * 6);
+      for (const r of a.rays) ctx.drawImage(r.img, r.x + drift, dy);
+      ctx.globalAlpha = 1;
     }
     this.drawRain(ctx, this.far, rgba(BLUE_T, 0.16), 2 / 3);
   }
@@ -624,28 +645,28 @@ export class Ambient {
       const n = r.x.length;
       if (r.kind === 'raiz') {
         for (let i = 0; i < n; i++) {
-          ctx.fillStyle = i % 3 === 2 ? '#193B8C' : '#0F2457';
+          ctx.fillStyle = i % 3 === 2 ? a.hang[0] : a.hang[1];
           ctx.fillRect(Math.round(r.x[i]! - 0.5), Math.round(r.y[i]! + dy), 1, 1);
           if (i < n - 1) ctx.fillRect(Math.round((r.x[i]! + r.x[i + 1]!) / 2 - 0.5), Math.round((r.y[i]! + r.y[i + 1]!) / 2 + dy), 1, 1);
         }
         // Una hojita en la punta.
-        ctx.fillStyle = '#193B8C';
+        ctx.fillStyle = a.hang[0];
         ctx.fillRect(Math.round(r.x[n - 1]! - 1), Math.round(r.y[n - 1]! + dy), 2, 1);
       } else {
         for (let i = 0; i < n - 1; i++) {
           const x = (r.x[i]! + r.x[i + 1]!) / 2, y = (r.y[i]! + r.y[i + 1]!) / 2 + dy;
-          ctx.fillStyle = i % 2 ? '#0F2457' : '#193B8C';
+          ctx.fillStyle = i % 2 ? a.hang[1] : a.hang[0];
           if (i % 2) ctx.fillRect(Math.round(x - 0.5), Math.round(y - 1), 1, 3);
           else ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2);
         }
         // Peso al final: un farol apagado, de hierro.
         const x = Math.round(r.x[n - 1]!), y = Math.round(r.y[n - 1]! + dy);
-        ctx.fillStyle = '#0F2457';
+        ctx.fillStyle = a.hang[1];
         ctx.fillRect(x - 2, y, 5, 6);
-        ctx.fillStyle = '#193B8C';
+        ctx.fillStyle = a.hang[0];
         ctx.fillRect(x - 2, y, 5, 1);
         ctx.fillRect(x - 1, y + 6, 3, 1);
-        ctx.fillStyle = rgba(BLUE_T, 0.35);
+        ctx.fillStyle = rgba(a.light, 0.5);
         ctx.fillRect(x - 1, y + 2, 3, 2);
       }
     }
@@ -674,7 +695,7 @@ export class Ambient {
   drawFront(ctx: CanvasRenderingContext2D, a: RoomAmbient, dy: number, who: Who | null): void {
     // Goteras.
     for (const d of a.drips) {
-      ctx.fillStyle = rgba(BLUE_T, 0.8);
+      ctx.fillStyle = rgba(a.warm ? a.light : BLUE_T, 0.8);
       if (!d.falling) {
         const k = d.t / d.grow;
         if (k > 0.3) ctx.fillRect(Math.round(d.x), d.y0 + dy, 1, k > 0.75 ? 2 : 1);

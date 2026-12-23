@@ -1104,3 +1104,14 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Seguridad:** otro puerto es otro origen: la página de Sonora no ve nada de RASTER. El servidor de música solo escucha en 127.0.0.1, revisa el nombre pedido y no contesta a otras páginas abiertas en el navegador. Los mensajes se revisan antes de usarse, y solo valen los del marco.
 **Límite:** necesita internet, y usa YouTube por fuera de sus condiciones (igual que D-056): cuando RASTER se cobre, se apaga.
 **Reemplaza:** de D-096 y D-097, que la música dependa de la app y solo exista en Windows.
+
+## D-109 — En RISCO cada bioma tiene su propio fondo y su propio terreno
+**Fecha:** 2026-12-22
+**Decisión:**
+- Los cuatro biomas dejan de ser el mismo dibujo repintado: cada uno tiene tres capas propias y su material.
+- El terreno se pinta por código, punto por punto, con la luz de la sala ya incluida. Al jugar es una sola imagen.
+- El fondo de Brasa pasa de rojo a naranja quemado (mezcla de rojo, ámbar y negro), porque el rojo es del peligro.
+- Las salas se dibujan cuando hacen falta, no todas al abrir.
+**Por qué:** el dueño pidió subir la calidad gráfica de RISCO con las habilidades instaladas. Se usó `codixel` (rampas que cambian de tono, bandas planas con tramado, materiales con relieve).
+**Se mantiene:** el personaje, los colores de peligro, fragmento y cristal, las reglas de calma y la física.
+**Reemplaza:** los fondos únicos de la beta y `bloques.png`.

@@ -244,7 +244,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [hecho 2026-12-15, D-079: wakeLock con HTTPS y video mudo en bucle sin HTTPS; falta probarlo con celulares reales] Que el celular no se apague mientras se juega.
 - ~~[Claude] Empaquetar para producción~~ Hecho: `pnpm build` y `pnpm start` (ROADMAP, Etapa 6).
 - [Claude] (2026-12-19, noche) **No compilar Sonora todavía:** el dueño tiene "una idea increíble esta noche" y pidió esperar. Preguntarle la idea antes de `pnpm tauri build`.
-- [Claude] (2026-12-22, pedido del dueño) **Mejorar el apartado gráfico de RISCO** con las skills instaladas: la calidad de lo que se ve (bloques, fondos, luz, personaje y objetos). Va después de Sonora y antes de compilar. Medir: hoy va a ~51 cuadros por segundo en este equipo sin tarjeta de video; no puede bajar.
+- [Claude] (2026-12-22, pedido del dueño) **Mejorar el apartado gráfico de RISCO** con las skills instaladas: la calidad de lo que se ve (bloques, fondos, luz, personaje y objetos). Va después de Sonora y antes de compilar. Medir: hoy va a ~51 cuadros por segundo en este equipo sin tarjeta de video; no puede bajar. [hecho 2026-12-22, paso 103 y D-109]
 - [hecho 2026-12-22, D-108: busca y suena dentro de RASTER; en la web falta que el dueño publique Sonora web y ponga `VITE_SONORA_URL`] (2026-12-21, pedido del dueño; va después del regalo ASCII) **Arreglar el reproductor de Sonora dentro de RASTER.** No funcionaba y no cargaba bien. Debe dejar iniciar sesión en Sonora, o por lo menos buscar música. El banner está muy sencillo y a veces se traba: aunque la falla venga de Sonora, en RASTER tiene que funcionar. Y que se pueda usar en la versión web. El agente de Sonora está haciendo la versión web de Sonora y va a avisar cuando acabe: esperar ese aviso para conectar la web.
 - [Claude] (2026-12-21, pedido del dueño, en este orden) **1) Regalo ASCII, segunda vuelta.**
   - **Juego de la gatita:**
@@ -260,3 +260,5 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - Que la bala normal dañe poquito el piso y la especial un poco más; hoy una sola bala abre un hueco gigante y no deja moverse.
 
   **3) Después, el reproductor de Sonora** (el pedido de arriba).
+
+- [propuesto 2026-12-22, espera el sí del dueño] **Convertidor de YouTube de PULSO más firme.** El dueño preguntó si no funciona. Probado: baja bien, pero la búsqueda y la bajada dependen de un solo servidor público (`yt.chocolatemoo53.com`); los demás rechazan. Arreglo: si ese falla, buscar y bajar con Sonora, que ya viene dentro de RASTER. En la web no hay bajada, porque la hace el programa.

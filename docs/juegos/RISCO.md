@@ -62,7 +62,7 @@ Pedido del dueño: más niveles, mecánicas y biomas, como un mapa de mundo abie
 - **Mecánicas:** hongo o resorte (pisarlo despide unos 5 bloques y devuelve el doble salto y el dash), enredadera (arriba o agarrar para trepar; no cansa; se suelta saltando), corriente (sube sola y devuelve el dash), lava (mata) y chorros de fuego (1 s prendidos cada 2,4 s; antes de prenderse la llamita tiembla).
 - **Sellos:** uno en cada rama. Con los tres se abre la puerta de la cumbre. Se ven en el marcador, en la puerta y en el mapa chico de la esquina.
 - **Reaparecer:** en el último piso firme que se pisó (sin hongos ni peligros cerca), aunque sea en otra escena.
-- **Biomas:** Noche (el azul de siempre), Selva (verde), Brasa (fondo rojo y bloques ámbar, sin lluvia) y Neón (fondo magenta y bloques grises). Todo más oscuro que lo que se pisa.
+- **Biomas:** Noche (azul), Selva (verde), Brasa (naranja quemado y roca ámbar, sin lluvia) y Neón (violeta y metal azulado). Todo más oscuro que lo que se pisa. Cada uno tiene su lugar propio (D-109, abajo).
 - **Tu pared:** lo trazado en la pared y cada caja del Objeto 3D entran como bloques, con un fragmento encima. Nunca tapan el pasillo del piso ni la enredadera.
 - **Vista 2.5D** (V o Select): los bloques ganan tapa y costado. Si hay una caja del Objeto 3D, la profundidad va hacia donde va el fondo de esa caja, así el mundo dibujado tiene su misma perspectiva.
 - Se prueba con la física de verdad que todo se recorre: de cada entrada a cada salida, a cada sello y a la bandera (`pnpm test:paredes`). Para capturas: `__risco.goto('copa')`, `__risco.toggleDepth()`, `__risco.pickGame('subida')`.
@@ -141,6 +141,21 @@ Reglas fijas en todos: **peligro = rojo RASTER `#FF2D55`**, **fragmento = ámbar
 
 El estilo se elige por mapa. Con fondo pintado igual se respetan las máscaras: lo tapado queda negro.
 
+## El dibujo de cada bioma (D-109, 2026-12-22)
+- **Fondos:** cada bioma tiene sus tres capas (`fondo/<bioma>-lejos|medio|cerca.png`). Las genera `node scripts/risco-fondos.mjs` (con el nombre de un bioma hace solo ese; `--preview` deja la lámina en `.tmp/risco/fondos.png`).
+  | Bioma | Lejos | Medio |
+  |---|---|---|
+  | Noche | ciudad en ruinas bajo la luna, acueducto | pilares de ladrillo, arcos y árboles coral |
+  | Selva | troncos gigantes en la niebla | troncos con corteza, ramas, lianas, hongos repisa |
+  | Brasa | volcanes, hornos con chimeneas | tanques, tuberías, engranajes, pasarelas, cucharones |
+  | Neón | torres con ventanas y vías elevadas | fachadas, escaleras de incendio, letreros |
+  - En Noche y Selva la luz viene de arriba; en Brasa y Neón, del piso.
+  - Los letreros son barras que parecen letras: no dicen nada ni imitan una marca.
+- **Terreno** (`piedra.ts`): se pinta punto por punto una vez por sala. Noche es ladrillo con losa; Selva, tierra con piedras y raíces; Brasa, roca quebrada con vetas tibias; Neón, paneles de metal. El filo de arriba es siempre lo más claro: es lo que se pisa.
+- **Luz en la roca:** faroles, braseros, letreros, hongos, lava y chorros tiñen los bloques que tienen cerca. Va horneada en el dibujo.
+- **Peligros:** pinchos con cara de luz y de sombra, lava con costra y chorros en tres capas. El rojo RASTER sigue siendo lo que más se ve; el fondo de Brasa ya no es rojo para no competir con él.
+- **Carga:** cada sala se dibuja la primera vez que se necesita, y en la portada se adelantan de a una.
+
 ## Ambiente: clima, cosas que cuelgan y agua viva (D-055, 2026-12-14)
 El dueño pidió llevar la fluidez y el detalle de los fondos al nivel de los juegos de atmósfera densa (su referencia fue Rain World). Se toma **la sensación** (mundo húmedo, cosas con peso que se mueven solas, luz que cambia lento), nunca personajes, criaturas, nombres ni niveles de otro juego. Todo vive en `apps/screen/invitados/risco/ambiente.ts`:
 - **Lluvia en ciclo** de unos 2,5 minutos: calma, llovizna, aguacero, escampa. Dos capas (lejos detrás de los bloques, cerca por delante). Con lluvia el piso brilla mojado, las repisas delgadas chorrean en curva, las gotas salpican en el piso, en el agua y en la cabeza del personaje, el aire se pone más espeso (más niebla) y los haces de luz se apagan. **Sin relámpagos** (reglas de calma).
@@ -149,9 +164,9 @@ El dueño pidió llevar la fluidez y el detalle de los fondos al nivel de los ju
 - **Goteras** bajo los techos (gota que se forma, cae y salpica), más seguidas cuando llueve.
 - **Polillas** que vuelan sin rumbo y huyen del personaje; con lluvia se refugian arriba.
 - **Fondo vivo** (detrás de la niebla): cadenas gigantes que se mecen lento, luces lejanas que respiran, caídas de agua lejanas y una bandada que cruza de vez en cuando.
-- **Haces de luz** en diagonal que respiran lento, una luz suave alrededor del personaje y viñeta en los bordes.
+- **Haces de luz** en diagonal, del color del bioma, que respiran lento, una luz suave alrededor del personaje y viñeta en los bordes.
 - **Cuerpo con peso**: se estira al saltar y se aplasta al caer (un resorte, más fuerte cuanto más rápido cae), polvo al correr y al resbalar por la pared, y gotea un rato al salir del agua.
-- **Costo**: sin gráfica, mismo rendimiento que antes (unos 42 cuadros por segundo en la prueba sin gráfica con aguacero, contra 44 sin ambiente). Todo son rectángulos lisos; nada de mezclas "lighter" ni imágenes a pantalla completa.
+- **Costo**: sin gráfica, mismo rendimiento que antes (unos 42 cuadros por segundo en la prueba sin gráfica con aguacero, contra 44 sin ambiente). Todo son rectángulos lisos e imágenes ya hechas; nada de mezclas "lighter" a pantalla completa.
 - **Regla**: nada en primer plano tapa el piso ni los peligros.
 - Pruebas y capturas: `__risco.ambient.forceRain = 1` fija la lluvia (null vuelve al ciclo); `__risco.squash` da el estirado del cuerpo.
 
@@ -191,7 +206,7 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
      - Cinco salas que se suben una tras otra (`packages/games/risco/levels.ts`): La entrada (saltar), El muro (doble salto y paredes), Los cristales (dash), La cisterna (bucear) y La cumbre. Son los **niveles de respaldo** de D-034: cuando haya generador, se usan si la pared está vacía.
      - Fragmentos (12), cristales que devuelven el dash y la fuerza (vuelven a los 2,5 s), pinchos, cumbre con bandera, pantalla de título y pantalla final con tiempo, muertes y fragmentos.
      - Reglas en `packages/games/risco/game.ts` (puras). Comprobador `solver.ts`: con la física de verdad busca cómo pasar cada sala; la prueba falla si una sala queda imposible. Encontró un atajo en La cisterna (se podía pasar por encima del agua) y se tapó.
-     - Fondo con profundidad (técnica tipo Rain World, colores propios): capas lejana, media y cercana con niebla, árboles coral en magenta apagado, ruinas con textura, cables, haces de luz; velo de niebla y niebla baja que se mueven; polvo en el aire. Se generan con `node scripts/risco-fondos.mjs` (`--preview` deja una vista en `.tmp/risco/fondos.png`).
+     - Fondo con profundidad (técnica tipo Rain World, colores propios): capas lejana, media y cercana con niebla, árboles coral en magenta apagado, ruinas con textura, cables, haces de luz; velo de niebla y niebla baja que se mueven; polvo en el aire. Desde D-109 cada bioma tiene las suyas.
      - Todo vivo: el pasto, las flores y las raíces se mecen con el viento y se apartan cuando pasa el personaje; burbujas en el agua.
      - Fluidez: la física a 60 pasos fijos, el dibujo interpola y se pinta en la pantalla grande con escala entera (×3 en 1080p), así el personaje avanza de a un píxel de pantalla.
      - Controles: teclado (flechas, Z, X, C), mando (A saltar, X o B dash, RB o RT agarrar) y celular: cruz y Saltar; **dos toques seguidos en una flecha = dash** y **mantener hacia la pared = agarrarse** (el celular no tiene esos botones).

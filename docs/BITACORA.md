@@ -5962,3 +5962,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Qué se probó:** con el programa compilado y la Sonora real, en silencio: abre en 5 s, encuentra 20 canciones en 2 s, suena y pasa a la siguiente. Pruebas e2e de música y de la Tienda con una Sonora de mentira (sin internet).
 **Sin probar:** en Android de verdad y con un mando real. El sonido, con los oídos de alguien.
 **Pendiente del usuario:** abrir la música con F2, buscar algo y decir si suena bien. Para que haya música en la web, publicar Sonora web (pasos en `web/README.md` de Sonora) y poner su dirección en `VITE_SONORA_URL` en Cloudflare.
+
+## 2026-12-22 — Paso 103: RISCO con mejor dibujo (D-109)
+
+**Qué pidió el dueño:** usar las habilidades instaladas para subir la calidad gráfica de RISCO.
+**Qué se hizo:**
+- Cada bioma tiene fondo propio en tres capas (`scripts/risco-fondos.mjs` reescrito): ciudad con luna, bosque de troncos gigantes, fundición y calle de neón. Antes era el mismo dibujo teñido.
+- Terreno nuevo (`apps/screen/invitados/risco/piedra.ts`): ladrillo, tierra con piedras, roca quebrada y metal, con volumen, filo claro y la luz de faroles, fuego y lava.
+- Mejor dibujo de pinchos, lava, chorros, enredaderas, hongos, faroles, braseros y agua. Haces, niebla, cadenas y raíces toman el color del bioma.
+- El fondo de Brasa deja de ser rojo, para que el rojo sea solo del peligro.
+- Cada sala se dibuja cuando hace falta; en la portada se adelantan de a una.
+**Qué se probó:**
+- Los nueve escenarios, mirados en captura.
+- Fluidez contra la versión anterior, con aguacero y a 1366×768: 58 a 60 cuadros por segundo las dos, con 36 a 42 % del procesador ocupado (antes, 31 a 40 %). Carga: 1,3 a 1,5 s (antes, 0,9 a 2,5 s). El PC estaba cargado por otras sesiones, así que son aproximadas.
+- `pnpm test`: 717. Dos pasaron del tope de 5 s con el PC al 100 %; repetidas con 30 s, pasan. Tipos y estilo limpios.
+**Sin probar:** en el proyector, y con la vista 2.5D (V) solo se ajustaron los colores.
+**Además:** el dueño preguntó por el convertidor de YouTube de PULSO. Baja bien, pero depende de un solo servidor público. Quedó en PENDIENTES con una propuesta.
+**Qué sigue:** revisión final y compilar la 0.6.0.

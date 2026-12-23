@@ -37,6 +37,7 @@ import { riscoSounds, Sfx } from '../../audio/sfx.ts';
 import { DECOR_THEMES, placeDecor, type DecorTheme, type Piece } from '../../../../packages/games/risco/decor.ts';
 import type { Cell } from '../../../../packages/games/risco/game.ts';
 import { drawDecor, paintDecor } from './fichas.ts';
+import { LIGHT_COLOR, paintRock, type RockLight } from './piedra.ts';
 import { Shake, SHAKE } from '../../../../packages/brand/shake.ts';
 
 const BASE = '../../risco/';
@@ -95,26 +96,30 @@ const [meta, fondo] = await Promise.all([
   fetch(`${BASE}personaje.json`).then((r) => r.json() as Promise<SheetMeta>),
   fetch(`${BASE}fondo/fondo.json`).then((r) => r.json() as Promise<FondoMeta>),
 ]);
-const [sheet, imgFar, imgMid, imgNear, imgBlocks, imgFog] = await Promise.all([
-  loadImage(`${BASE}personaje-blanco.png`),
-  loadImage(`${BASE}fondo/lejos.png`),
-  loadImage(`${BASE}fondo/medio.png`),
-  loadImage(`${BASE}fondo/cerca.png`),
-  loadImage(`${BASE}fondo/bloques.png`),
-  loadImage(`${BASE}fondo/niebla.png`),
-]);
-const LAYERS = [
-  { img: imgFar as CanvasImageSource & { width: number; height: number }, ...fondo.layers.lejos },
-  { img: imgMid as CanvasImageSource & { width: number; height: number }, ...fondo.layers.medio },
-  { img: imgNear as CanvasImageSource & { width: number; height: number }, ...fondo.layers.cerca },
-];
+type LayerImg = CanvasImageSource & { width: number; height: number };
+type Layer = LayerMeta & { img: LayerImg };
+const LAYER_NAMES = ['lejos', 'medio', 'cerca'] as const;
+/** Los fondos de un bioma: se piden al entrar por primera vez (el de Noche, al abrir). */
+const layerCache = new Map<Biome, Layer[]>();
+const layerWait = new Map<Biome, Promise<void>>();
+function loadLayers(biome: Biome): Promise<void> {
+  let w = layerWait.get(biome);
+  if (!w) {
+    w = Promise.all(LAYER_NAMES.map((n) => loadImage(`${BASE}fondo/${biome}-${n}.png`))).then((imgs) => {
+      layerCache.set(biome, imgs.map((img, i) => ({ img, ...fondo.layers[LAYER_NAMES[i]!] })));
+    });
+    layerWait.set(biome, w);
+  }
+  return w;
+}
+const [sheet, imgFog] = await Promise.all([loadImage(`${BASE}personaje-blanco.png`), loadImage(`${BASE}fondo/niebla.png`), loadLayers('noche')]);
+// Los otros tres llegan después, sin demorar la portada; si uno falla, ese bioma usa el de Noche.
+for (const b of ['selva', 'brasa', 'neon'] as const) loadLayers(b).catch(() => undefined);
+const layersFor = (biome: Biome): readonly Layer[] => layerCache.get(biome) ?? layerCache.get('noche')!;
 
 // ---- Biomas del mundo abierto (D-066): cada uno mezcla un color de la marca con negro ----
 // Las reglas no cambian: peligro rojo, fragmento ámbar, cristal magenta, visor verde.
 interface Palette {
-  /** Tono que toman el fondo y los bloques (null = el azul de siempre). */
-  sky: string | null;
-  blocks: string | null;
   edge: string;
   edgeDim: string;
   /** Velo de niebla y polvo del aire. */
@@ -122,45 +127,16 @@ interface Palette {
   mote: string;
   /** Corrientes: las rayitas que suben. */
   draft: string;
-  /** Cuánto se oscurece el fondo teñido (el rojo y el magenta se ven más claros que el azul con la misma luz). */
-  dim: number;
+  /** Luz del aire (haces, faroles lejanos) y hierro o raíz de lo que cuelga: claro y oscuro. */
+  light: [number, number, number];
+  hang: [string, string];
 }
 const PALETTE: Record<Biome, Palette> = {
-  noche: { sky: null, blocks: null, edge: C.edge, edgeDim: C.edgeDim, veil: [16, 37, 89], mote: 'rgba(92, 139, 255, 0.35)', draft: 'rgba(242, 242, 242, 0.55)', dim: 0 },
-  selva: { sky: '#00FF85', blocks: '#00FF85', edge: '#008C49', edgeDim: '#00592F', veil: [0, 56, 29], mote: 'rgba(0, 140, 73, 0.4)', draft: 'rgba(0, 255, 133, 0.55)', dim: 0.3 },
-  brasa: { sky: '#FF2D55', blocks: '#FFB020', edge: '#8C6112', edgeDim: '#593E0B', veil: [56, 10, 19], mote: 'rgba(140, 97, 18, 0.45)', draft: 'rgba(255, 176, 32, 0.55)', dim: 0.66 },
-  neon: { sky: '#FF3DCB', blocks: '#858585', edge: '#858585', edgeDim: '#555555', veil: [56, 13, 45], mote: 'rgba(92, 139, 255, 0.4)', draft: 'rgba(92, 139, 255, 0.7)', dim: 0.62 },
+  noche: { edge: C.edge, edgeDim: C.edgeDim, veil: [16, 37, 89], mote: 'rgba(92, 139, 255, 0.35)', draft: 'rgba(242, 242, 242, 0.55)', light: [92, 139, 255], hang: ['#193B8C', '#0F2457'] },
+  selva: { edge: '#00B35D', edgeDim: '#00733C', veil: [0, 44, 26], mote: 'rgba(0, 191, 100, 0.4)', draft: 'rgba(0, 255, 133, 0.55)', light: [89, 217, 102], hang: ['#00733C', '#00401F'] },
+  brasa: { edge: '#BF8418', edgeDim: '#73500E', veil: [56, 20, 12], mote: 'rgba(255, 132, 45, 0.5)', draft: 'rgba(255, 176, 32, 0.55)', light: [255, 124, 53], hang: ['#59380F', '#33200A'] },
+  neon: { edge: '#858585', edgeDim: '#555555', veil: [36, 14, 48], mote: 'rgba(92, 139, 255, 0.4)', draft: 'rgba(92, 139, 255, 0.7)', light: [174, 100, 229], hang: ['#4A4F66', '#262833'] },
 };
-
-/** Una imagen teñida con el tono del bioma (se hace una vez y se guarda). */
-function tinted(img: CanvasImageSource & { width: number; height: number }, color: string, dim: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = img.width;
-  c.height = img.height;
-  const g = c.getContext('2d')!;
-  g.drawImage(img, 0, 0);
-  g.globalCompositeOperation = 'color';
-  g.fillStyle = color;
-  g.fillRect(0, 0, c.width, c.height);
-  g.globalCompositeOperation = 'destination-in';
-  g.drawImage(img, 0, 0);
-  // Más oscuro: el fondo de un juego siempre es oscuro (lo que se pisa tiene que leerse primero).
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = `rgba(0, 0, 0, ${dim})`;
-  g.fillRect(0, 0, c.width, c.height);
-  return c;
-}
-const layerCache = new Map<Biome, typeof LAYERS>();
-function layersFor(biome: Biome): typeof LAYERS {
-  const sky = PALETTE[biome].sky;
-  if (!sky) return LAYERS;
-  let l = layerCache.get(biome);
-  if (!l) {
-    l = LAYERS.map((L) => ({ ...L, img: tinted(L.img, sky, PALETTE[biome].dim) }));
-    layerCache.set(biome, l);
-  }
-  return l;
-}
 
 /** Copia de la hoja con el visor apagado (verde → gris): sin dash. */
 function visorOff(img: HTMLImageElement): HTMLCanvasElement {
@@ -213,11 +189,29 @@ interface RoomArt {
 }
 /** Vista 2.5D: costado y tapa de los bloques (el color del bioma mezclado con negro: 22 % y 35 %). */
 const SIDE_COLORS: Record<Biome, [string, string]> = {
-  noche: ['#0A1838', '#102559'],
+  noche: ['#0A1838', '#163173'],
   selva: ['#00381D', '#00592F'],
   brasa: ['#382707', '#593E0B'],
-  neon: ['#1D1D1D', '#2F2F2F'],
+  neon: ['#1B1F2B', '#2F3548'],
 };
+/** Lo que alumbra la roca de la sala: faroles, braseros, letreros, hongos, lava y chorros de fuego. */
+function rockLights(room: RoomData['room'], decor: readonly Piece[]): RockLight[] {
+  const out: RockLight[] = [];
+  for (const p of decor) {
+    const x = p.cx * TILE + 8, y = p.cy * TILE;
+    if (p.kind === 'farol') out.push({ x, y: y - 22, r: 92, color: LIGHT_COLOR.blanco, k: 0.75 });
+    else if (p.kind === 'fogata') out.push({ x, y: y - 10, r: 96, color: LIGHT_COLOR.ambar, k: 0.5 });
+    else if (p.kind === 'letrero') out.push({ x: x + 8, y: y + TILE + 12, r: 80, color: LIGHT_COLOR.azul, k: 0.7 });
+    else if (p.kind === 'hongoLuz') out.push({ x, y: y - 4, r: 34, color: LIGHT_COLOR.verde, k: 0.5 });
+  }
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) {
+      const ch = cellAt(room, x, y);
+      if (ch === '=' && cellAt(room, x, y - 1) !== '=' && x % 2 === 0) out.push({ x: x * TILE + 8, y: y * TILE, r: 60, color: LIGHT_COLOR.rojo, k: 0.42 });
+      else if (ch === 'f' && cellAt(room, x, y + 1) !== 'f') out.push({ x: x * TILE + 8, y: y * TILE + 6, r: 54, color: LIGHT_COLOR.rojo, k: 0.5 });
+    }
+  return out;
+}
 function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: readonly Cell[] = []): RoomArt {
   const pal = PALETTE[biome];
   const theme = DECOR_THEMES[biome];
@@ -229,30 +223,10 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
   const g = c.getContext('2d')!;
   const room = data.room;
   const solid = (x: number, y: number) => cellAt(room, x, y) === '#' && y < ROWS;
-  const pattern = g.createPattern(imgBlocks, 'repeat')!;
-  pattern.setTransform(new DOMMatrix().translate((seed * 37) % 128, (seed * 53) % 128));
-  // Profundidad: qué tan lejos del aire está cada bloque (los de adentro casi negros).
-  const depth = (x: number, y: number) => {
-    for (let d = 1; d <= 3; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (!solid(x + i, y + j) && cellAt(room, x + i, y + j) !== '#') return d;
-    return 4;
-  };
-  for (let y = 0; y < ROWS; y++)
-    for (let x = 0; x < COLS; x++) {
-      if (!solid(x, y)) continue;
-      g.fillStyle = pattern;
-      g.fillRect(x * TILE, y * TILE, TILE, TILE);
-      if (pal.blocks) {
-        // El tono del bioma, solo sobre los bloques (fuera de ellos la mezcla pintaría el aire).
-        g.globalCompositeOperation = 'color';
-        g.fillStyle = pal.blocks;
-        g.fillRect(x * TILE, y * TILE, TILE, TILE);
-        g.globalCompositeOperation = 'source-over';
-      }
-      const d = depth(x, y);
-      g.fillStyle = `rgba(0, 0, 0, ${[0, 0.05, 0.5, 0.78, 0.9][d]})`;
-      g.fillRect(x * TILE, y * TILE, TILE, TILE);
-    }
-  // Bordes: arriba con luz (y pasto), a los lados un filo, abajo raíces que cuelgan.
+  // Fichas del bioma: dónde van se decide antes, porque las luces tiñen la roca.
+  const decor = placeDecor(data, biome, seed, avoid);
+  paintRock(g, COLS, ROWS, TILE, solid, biome, seed, rockLights(room, decor));
+  // Lo que nace en los bordes: pasto arriba y raíces abajo.
   let r = seed * 9973;
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
   for (let y = 0; y < ROWS; y++)
@@ -260,10 +234,6 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
       if (!solid(x, y)) continue;
       const X = x * TILE, Y = y * TILE;
       if (!solid(x, y - 1) && y > 0) {
-        g.fillStyle = pal.edge;
-        g.fillRect(X, Y, TILE, 1);
-        g.fillStyle = pal.edgeDim;
-        g.fillRect(X, Y + 1, TILE, 1);
         // Pasto (solo con aire o enredadera encima): matas más altas en algunos tramos, flores sueltas.
         const tall = rnd() < 0.35;
         const above = cellAt(room, x, y - 1);
@@ -272,22 +242,11 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
             if (rnd() < (tall ? 0.75 : 0.5) * Math.min(1, theme.grass) || (theme.grass > 1 && rnd() < theme.grass - 1)) blades.push({ x: X + i, y: Y, h: 1 + Math.floor(rnd() * (tall ? 6 : 3)), ph: rnd() * 6.28, flower: tall && rnd() < 0.06 });
           }
       }
-      if (!solid(x - 1, y) && x > 0) {
-        g.fillStyle = pal.edgeDim;
-        g.fillRect(X, Y, 1, TILE);
-      }
-      if (!solid(x + 1, y) && x < COLS - 1) {
-        g.fillStyle = 'rgba(0, 0, 0, 0.45)';
-        g.fillRect(X + TILE - 1, Y, 1, TILE);
-      }
       if (!solid(x, y + 1) && y < ROWS - 1) {
-        g.fillStyle = 'rgba(0, 0, 0, 0.6)';
-        g.fillRect(X, Y + TILE - 1, TILE, 1);
         if (rnd() < 0.4 * theme.roots && cellAt(room, x, y + 1) === '.') vines.push({ x: X + Math.floor(rnd() * TILE), y: Y + TILE, len: 4 + Math.floor(rnd() * 26), ph: rnd() * 6.28 });
       }
     }
-  // Fichas del bioma: el estilo de los bordes y lo quieto de cada pieza.
-  const decor = placeDecor(data, biome, seed, avoid);
+  // El estilo de los bordes y lo quieto de cada ficha.
   paintDecor(g, data, decor, theme.edge, pal);
   // Pinchos.
   for (let y = 0; y < ROWS; y++)
@@ -299,9 +258,23 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
         // Fila de pinchos (en el piso o en una repisa).
         g.fillStyle = 'rgba(255, 45, 85, 0.12)';
         g.fillRect(X, Y + 4, TILE, 12);
-        g.fillStyle = C.red;
-        for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) g.fillRect(X + i * 4 + (k >> 1), Y + 15 - k, Math.max(1, 4 - k), 1);
-        g.fillRect(X, Y + 14, TILE, 2);
+        for (let i = 0; i < 4; i++) {
+          const h = 7 + ((x * 5 + i * 3) % 4);
+          for (let k = 0; k < h; k++) {
+            const w = Math.max(1, Math.round(4 * (1 - k / h))), px = X + i * 4 + ((4 - w) >> 1);
+            g.fillStyle = k < 2 ? '#80162B' : C.red;
+            g.fillRect(px, Y + 15 - k, w, 1);
+            if (k >= 2 && w > 1) {
+              // La cara que mira a la luz, más clara; la otra, en sombra.
+              g.fillStyle = '#FF8096';
+              g.fillRect(px, Y + 15 - k, 1, 1);
+              g.fillStyle = '#B31F3B';
+              g.fillRect(px + w - 1, Y + 15 - k, 1, 1);
+            }
+          }
+          g.fillStyle = '#F9BDC6';
+          g.fillRect(X + i * 4 + 1, Y + 16 - h, 1, 1);
+        }
         continue;
       }
       // Zona de peligro (una pantalla, algo marcado como peligro): campo rojo con rayas y borde de
@@ -336,34 +309,69 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
           g.fillStyle = C.blueText;
           g.fillRect(X + 2, Y + 1, 12, 1);
         } else {
-          // Hongo: tallo claro y sombrero con pintas.
-          g.fillStyle = '#5A5A5A';
+          // Hongo: tallo con sombra, sombrero en cúpula con pintas y láminas debajo.
+          g.fillStyle = '#858585';
           g.fillRect(X + 6, Y + 8, 4, 8);
-          g.fillStyle = pal.edge;
-          g.fillRect(X + 1, Y + 4, 14, 5);
-          g.fillRect(X + 3, Y + 2, 10, 2);
+          g.fillStyle = '#5A5A5A';
+          g.fillRect(X + 8, Y + 8, 2, 8);
+          g.fillRect(X + 5, Y + 15, 6, 1);
+          const rows = [6, 10, 12, 14, 16, 16];
+          rows.forEach((w, k) => {
+            g.fillStyle = k < 2 ? C.white : k < 5 ? pal.edge : pal.edgeDim;
+            g.globalAlpha = k < 2 ? 0.8 : 1;
+            g.fillRect(X + 8 - w / 2, Y + 2 + k, w, 1);
+            g.globalAlpha = 1;
+            if (k < 1) return;
+            g.fillStyle = pal.edge;
+            g.fillRect(X + 9, Y + 2 + k, w / 2 - 1, 1);
+            g.fillStyle = pal.edgeDim;
+            g.fillRect(X + 8 + w / 2 - 2, Y + 2 + k, 2, 1);
+          });
+          g.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          for (let i = 2; i < 14; i += 2) g.fillRect(X + i, Y + 8, 1, 1);
           g.fillStyle = C.white;
-          g.fillRect(X + 4, Y + 4, 2, 1);
-          g.fillRect(X + 10, Y + 5, 2, 1);
-          g.fillRect(X + 7, Y + 3, 1, 1);
+          g.fillRect(X + 3, Y + 5, 2, 1);
+          g.fillRect(X + 9, Y + 4, 2, 1);
+          g.fillRect(X + 7, Y + 6, 1, 1);
         }
       } else if (ch === 'H') {
-        // Enredadera: un tallo que serpentea con hojas alternadas.
-        const wob = Math.round(Math.sin((y + x * 0.7 + seed) * 1.3) * 2);
-        g.fillStyle = '#00592F';
-        g.fillRect(X + 7 + wob, Y, 2, TILE);
-        g.fillStyle = '#008C49';
-        g.fillRect(X + 4 + wob, Y + 3, 3, 2);
-        g.fillRect(X + 9 + wob, Y + 10, 3, 2);
-        if ((x + y) % 3 === 0) {
-          g.fillStyle = C.green;
-          g.fillRect(X + 10 + wob, Y + 10, 1, 1);
+        // Enredadera: dos tallos trenzados y hojas de distinto tamaño a los dos lados.
+        const wave = (yy: number, k: number) => Math.round(Math.sin((yy * 0.09 + x * 0.7 + seed) * 1.3 + k) * 2.2);
+        for (let j = 0; j < TILE; j++) {
+          const yy = Y + j;
+          g.fillStyle = '#00401F';
+          g.fillRect(X + 7 + wave(yy, 2.4), yy, 2, 1);
+          g.fillStyle = '#00733C';
+          g.fillRect(X + 7 + wave(yy, 0), yy, 2, 1);
+          g.fillStyle = '#00A656';
+          g.fillRect(X + 7 + wave(yy, 0), yy, 1, 1);
+        }
+        for (let k = 0; k < 4; k++) {
+          const s = k % 2 ? 1 : -1, yy = Y + 1 + k * 4, big = (x * 7 + y * 5 + k * 3) % 4;
+          const ax = X + 8 + wave(yy, 0) + s * 2, len = 2 + (big > 1 ? 2 : big);
+          for (let i = 0; i < len; i++) {
+            const tall = i === 0 || i === len - 1 ? 1 : 2;
+            g.fillStyle = i < len / 2 ? '#00733C' : '#00B35D';
+            g.fillRect(s > 0 ? ax + i : ax - 1 - i, yy + (i >> 1), 1, tall);
+          }
+          if (big === 3) {
+            g.fillStyle = C.green;
+            g.fillRect(s > 0 ? ax + len - 2 : ax - len + 1, yy + ((len - 2) >> 1), 1, 1);
+          }
         }
       } else if (ch === '=') {
-        g.fillStyle = 'rgba(255, 45, 85, 0.55)';
-        g.fillRect(X, Y, TILE, TILE);
-        g.fillStyle = 'rgba(255, 176, 32, 0.25)';
-        for (let i = 0; i < TILE; i += 4) g.fillRect(X + i + ((y * 3) % 4), Y + 6 + ((i * 5) % 7), 2, 1);
+        // Lava: roja y viva arriba, más oscura y con costra hacia el fondo.
+        let deep = 0;
+        while (cellAt(room, x, y - deep - 1) === '=') deep++;
+        const steps = ['#FF2D55', '#D92648', '#B31F3B', '#80162B', '#591020'];
+        for (let j = 0; j < TILE; j++)
+          for (let i = 0; i < TILE; i++) {
+            const px = X + i, py = Y + j, down = deep * TILE + j;
+            const swirl = Math.sin(px * 0.13 + Math.sin(py * 0.31 + px * 0.05) * 1.8) + Math.sin(py * 0.42 - px * 0.07);
+            const lv = down / 9 + swirl * 0.45 + ((px + py) % 2) * 0.35;
+            g.fillStyle = swirl > 1.45 && down > 3 ? '#330911' : steps[Math.max(0, Math.min(4, Math.floor(lv)))]!;
+            g.fillRect(px, py, 1, 1);
+          }
         if (cellAt(room, x, y - 1) !== '=') lava.push({ x: X, y: Y });
       } else if (ch === 'G') {
         // Puerta de los sellos: barrotes claros sobre fondo oscuro.
@@ -408,7 +416,7 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
       }
     }
   }
-  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines), biome, pal, drafts, lava, jets, data, theme, decor };
+  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines, pal.light, pal.hang), biome, pal, drafts, lava, jets, data, theme, decor };
 }
 
 /** Siluetas para la vista 2.5D. La tapa es el borde que mira hacia donde va el fondo (arriba si se ve desde abajo… al revés). */
@@ -445,7 +453,29 @@ function depthMasks(art: RoomArt): NonNullable<RoomArt['depth']> {
   return art.depth;
 }
 
-let roomArt = ROOMS.map((r, i) => prerender(r, i + 1));
+/** Los dibujos de las salas: cada uno se hace la primera vez que se pide, no todos al abrir. */
+class Arts {
+  private made: (RoomArt | undefined)[];
+  constructor(readonly length: number, private make: (i: number) => RoomArt) {
+    this.made = new Array<RoomArt | undefined>(length);
+  }
+  get(i: number): RoomArt {
+    return (this.made[i] ??= this.make(i));
+  }
+  /** Se vuelve a dibujar la próxima vez que se pida. */
+  forget(i: number): void {
+    this.made[i] = undefined;
+  }
+  /** Adelanta una sala que falte; false si ya están todas. */
+  warm(): boolean {
+    const i = this.made.findIndex((a) => !a);
+    if (i < 0 || i >= this.length) return false;
+    this.get(i);
+    return true;
+  }
+}
+const artsOf = (rooms: readonly RoomData[], seed: (i: number) => number) => new Arts(rooms.length, (i) => prerender(rooms[i]!, seed(i)));
+let roomArt = artsOf(ROOMS, (i) => i + 1);
 
 // ---- El nivel sale de la pared: el mapa del espacio lo da el servidor de RASTER ----
 let spaceMap: SpaceMap | null = null;
@@ -464,7 +494,7 @@ async function loadSpace(): Promise<void> {
 function newLevel(seed: number): void {
   level = generate(spaceMap, seed);
   ROOMS = level.rooms;
-  roomArt = ROOMS.map((r, i) => prerender(r, seed * 13 + i + 1));
+  roomArt = artsOf(ROOMS, (i) => seed * 13 + i + 1);
   TOTAL = totalFragments(ROOMS);
   if (worldArt.length) updateTitle();
 }
@@ -480,23 +510,24 @@ try {
 }
 let world: World = buildWorld(null);
 let worldRooms: RoomData[] = world.scenes.map((s) => s.data);
-let worldArt: RoomArt[] = [];
+let worldArt = new Arts(0, () => prerender(BETA_ROOMS[0]!, 1));
 let wrun: WorldRun = newWorldRun(world);
 /** Hacia dónde va el fondo en la vista 2.5D (de la caja del Objeto 3D si hay). */
 let depthDir = worldDepth(null);
 function newWorld(): void {
   world = buildWorld(spaceMap);
   worldRooms = world.scenes.map((s) => s.data);
-  worldArt = world.scenes.map((s, i) => prerender(s.data, 101 + i * 7, s.biome, s.seals));
+  const scenes = world.scenes;
+  worldArt = new Arts(scenes.length, (i) => prerender(scenes[i]!.data, 101 + i * 7, scenes[i]!.biome, scenes[i]!.seals));
   depthDir = worldDepth(spaceMap);
   wrun = newWorldRun(world);
 }
 // Lo de la partida que está en juego, sea la subida o el mundo.
 const curRooms = (): readonly RoomData[] => (game === 'mundo' ? worldRooms : ROOMS);
-const curArts = (): RoomArt[] => (game === 'mundo' ? worldArt : roomArt);
+const curArts = (): Arts => (game === 'mundo' ? worldArt : roomArt);
 const curIndex = (): number => (game === 'mundo' ? wrun.scene : run.index);
 const curBody = (): Body => (game === 'mundo' ? wrun.body : run.body);
-const curArt = (): RoomArt => curArts()[curIndex()]!;
+const curArt = (): RoomArt => curArts().get(curIndex());
 
 /** Vista 2.5D: se prende y se apaga con V o Select; pasa de una a otra en 0,6 s. */
 const DEPTH_KEY = 'risco-25d';
@@ -833,7 +864,7 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
     } else if (e === 'gate') {
       // Las celdas de la puerta cambiaron: se vuelve a dibujar esa escena.
       world.scenes.forEach((sc, i) => {
-        if (sc.id === 'cumbre') worldArt[i] = prerender(sc.data, 101 + i * 7, sc.biome, sc.seals);
+        if (sc.id === 'cumbre') worldArt.forget(i);
       });
     } else if (e === 'die') {
       deathAt = { x: b.x, y: b.y - BODY_H / 2 };
@@ -1081,7 +1112,7 @@ function frameOf(b: Body): number {
 }
 
 /** Fondo en paralaje. `roomF` es la altura (la sala, o la fila del mundo), `colF` la columna del mundo (-1 a 1). */
-function drawLayers(roomF: number, px: number, py: number, layers = LAYERS, colF = 0): void {
+function drawLayers(roomF: number, px: number, py: number, layers: readonly Layer[] = layersFor('noche'), colF = 0): void {
   for (const L of layers) {
     const sy = L.img.height - VH - roomF * VH * L.depth + ((py - VH / 2) / VH) * L.margin * 0.5;
     const sx = L.margin + ((px - VW / 2) / (VW / 2)) * L.margin * 0.55 + colF * L.margin * 0.4;
@@ -1089,11 +1120,29 @@ function drawLayers(roomF: number, px: number, py: number, layers = LAYERS, colF
   }
 }
 
-function drawFog(y: number, speed: number, alpha: number, now: number): void {
-  const w = imgFog.width;
+/** La niebla de cada bioma: el mismo dibujo con el color de su aire. */
+const fogCache = new Map<Biome, HTMLCanvasElement>();
+function fogFor(biome: Biome): HTMLCanvasElement {
+  let c = fogCache.get(biome);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = imgFog.width;
+    c.height = imgFog.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(imgFog, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    const [r, gr, b] = PALETTE[biome].light;
+    g.fillStyle = biome === 'noche' ? C.edge : `rgb(${r * 0.42}, ${gr * 0.42}, ${b * 0.42})`;
+    g.fillRect(0, 0, c.width, c.height);
+    fogCache.set(biome, c);
+  }
+  return c;
+}
+function drawFog(biome: Biome, y: number, speed: number, alpha: number, now: number): void {
+  const w = imgFog.width, img = fogFor(biome);
   const off = -((now * speed) % w);
   ctx.globalAlpha = alpha;
-  for (let x = off - w; x < VW; x += w) ctx.drawImage(imgFog, x, y);
+  for (let x = off - w; x < VW; x += w) if (x + w > 0) ctx.drawImage(img, x, y);
   ctx.globalAlpha = 1;
 }
 
@@ -1198,14 +1247,18 @@ function drawWorldThings(art: RoomArt, index: number, now: number): void {
   for (const l of art.lava) {
     for (let i = 0; i < TILE; i++) {
       const wv = Math.round(Math.sin(now * 2.2 + (l.x + i) * 0.35) * 1.2);
-      ctx.fillStyle = i % 5 === 0 ? C.amber : C.red;
-      ctx.fillRect(l.x + i, l.y + wv, 1, 2);
+      ctx.fillStyle = Math.sin((l.x + i) * 0.21 - now * 1.1) > 0.1 ? C.amber : '#FF6F42';
+      ctx.fillRect(l.x + i, l.y + wv, 1, 1);
+      ctx.fillStyle = C.red;
+      ctx.fillRect(l.x + i, l.y + wv + 1, 1, 2);
     }
-    const ph = (now * 0.8 + l.x * 0.013) % 1;
-    if (ph < 0.3) {
-      ctx.fillStyle = C.amber;
-      ctx.fillRect(l.x + ((l.x * 7) % 13), l.y - Math.round(ph * 10), 1, 1);
-    }
+    // Una burbuja que se infla y revienta, y una chispa que sube.
+    const ph = (now * 0.5 + l.x * 0.013) % 1, bx = l.x + ((l.x * 7) % 11) + 1;
+    ctx.fillStyle = C.amber;
+    if (ph < 0.35) {
+      const r = ph < 0.2 ? 1 : 2;
+      ctx.fillRect(bx, l.y - r, r + 1, r);
+    } else if (ph < 0.75) ctx.fillRect(bx + Math.round(Math.sin(ph * 14) * 2), l.y - Math.round((ph - 0.35) * 70), 1, 1);
   }
   // Chorros de fuego: avisan (llamita que tiembla) antes de prenderse; prendidos, columna roja con puntas ámbar.
   for (const j of art.jets) {
@@ -1215,10 +1268,27 @@ function drawWorldThings(art: RoomArt, index: number, now: number): void {
     if (on) {
       const grow = Math.min(1, ph / 0.12) * Math.min(1, (FIRE_ON - ph) / 0.1 + 0.2);
       const top = j.y1 - (j.y1 - j.y0) * Math.min(1, grow);
-      for (let y = Math.round(top); y < j.y1 - 4; y += 2) {
-        const w = 4 + Math.round(2 * Math.sin(now * 23 + y * 0.6));
-        ctx.fillStyle = (y - top) < 10 ? C.amber : C.red;
-        ctx.fillRect(X + 8 - w, y, w * 2, 2);
+      // Llama en tres capas (roja, naranja, ámbar) que se afina hacia la punta y se mece al subir.
+      const y1 = j.y1 - 4, len = y1 - top;
+      for (let y = Math.round(top); y < y1; y += 2) {
+        const v = (y1 - y) / Math.max(1, len); // 0 en la boquilla, 1 en la punta
+        const body = Math.min(1, 0.55 + v * 3) * (1 - v ** 5);
+        const w = body * (6 + Math.sin(now * 21 + y * 0.32) * 1.1 + Math.sin(now * 13 + y * 0.13) * 0.9);
+        const c = X + 8 + Math.sin(now * 9 + y * 0.09) * (0.4 + v * 1.4);
+        ctx.fillStyle = C.red;
+        ctx.fillRect(Math.round(c - w), y, Math.max(1, Math.round(w * 2)), 2);
+        if (w > 2) {
+          ctx.fillStyle = '#FF6F42';
+          ctx.fillRect(Math.round(c - w * 0.6), y, Math.round(w * 1.2), 2);
+          ctx.fillStyle = C.amber;
+          ctx.fillRect(Math.round(c - w * 0.28), y, Math.max(1, Math.round(w * 0.56)), 2);
+        }
+      }
+      // Chispas que se sueltan de la punta.
+      ctx.fillStyle = C.amber;
+      for (let k = 0; k < 4; k++) {
+        const u = (now * 1.6 + k * 0.27) % 1;
+        ctx.fillRect(Math.round(X + 8 + Math.sin(k * 2.4 + now * 5) * (3 + u * 4)), Math.round(top + 6 - u * 22), 1, 1);
       }
       glow(X + 8, (top + j.y1) / 2, 18, C.red, 0.25);
     } else {
@@ -1280,8 +1350,15 @@ function drawWater(data: RoomData, art: RoomArt, dy: number): void {
       if (cellAt(room, x, y - 1) !== '~') continue; // la superficie va con resortes (ambiente)
       ctx.fillStyle = C.water;
       ctx.fillRect(x * TILE, y * TILE + dy, TILE, TILE);
+      // Se oscurece hacia el fondo en escalones de medio bloque.
+      let down = 1;
+      while (down < 6 && cellAt(room, x, y - down) === '~') down++;
       ctx.fillStyle = C.waterDeep;
-      ctx.fillRect(x * TILE, y * TILE + dy, TILE, TILE);
+      for (let h = 0; h < 2; h++) {
+        ctx.globalAlpha = Math.min(1, (down * 2 - 2 + h) * 0.14);
+        ctx.fillRect(x * TILE, y * TILE + dy + h * 8, TILE, 8);
+      }
+      ctx.globalAlpha = 1;
     }
 }
 
@@ -1299,7 +1376,7 @@ let last = performance.now();
 let hudKey = '';
 /** Una sala (o escena) completa en su lugar: bloques, vida, cosas, agua. Con `who`, también el personaje. */
 function drawScene(index: number, t: number, ox: number, oy: number, who: { b: Body; px: number; py: number } | null): void {
-  const art = curArts()[index]!;
+  const art = curArts().get(index);
   const data = curRooms()[index]!;
   ctx.save();
   ctx.translate(Math.round(ox), Math.round(oy));
@@ -1367,7 +1444,7 @@ function frame(now: number): void {
   const [vr, vg, vb] = art.pal.veil;
   ctx.fillStyle = `rgba(${vr}, ${vg}, ${vb}, ${ambient.veil().toFixed(3)})`;
   ctx.fillRect(0, 0, VW, VH);
-  drawFog(VH * 0.35, 5, 0.5, t);
+  drawFog(art.biome, VH * 0.35, 5, 0.5, t);
   ambient.drawBack(ctx, art.amb, 0);
   // Polvo (o chispas, o esporas) en el aire, detrás de los bloques.
   ctx.fillStyle = art.pal.mote;
@@ -1386,7 +1463,7 @@ function frame(now: number): void {
     ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
   }
   ctx.globalAlpha = 1;
-  drawFog(VH - 70, 11, 0.55, t);
+  drawFog(art.biome, VH - 70, 11, 0.55, t);
   ambient.drawMood(ctx);
   if (flash > 0) {
     // Tope de 0,08 de luz: por debajo del cambio que cuenta como destello peligroso.
@@ -1426,6 +1503,10 @@ function drawCharacter(b: Body, px: number, py: number): void {
 }
 
 requestAnimationFrame(frame);
+// En la portada se van adelantando las salas, de a una: al jugar ya están hechas y no hay tirón.
+setInterval(() => {
+  if (mode === 'title') curArts().warm();
+}, 160);
 // Para las pruebas de punta a punta.
 (window as unknown as { __risco: unknown }).__risco = {
   get mode() {

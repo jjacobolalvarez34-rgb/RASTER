@@ -156,13 +156,22 @@ export function paintDecor(g: CanvasRenderingContext2D, data: RoomData, pieces: 
       case 'farol': {
         // Poste y caja del farol (el vidrio se prende en el dibujo vivo).
         g.fillStyle = K.dark;
-        g.fillRect(X + 5, Y - 1, 6, 1);
+        g.fillRect(X + 4, Y - 2, 8, 2);
+        g.fillRect(X + 6, Y - 4, 4, 2);
         g.fillStyle = K.grayDim;
-        g.fillRect(X + 7, Y - 14, 2, 13);
+        g.fillRect(X + 7, Y - 17, 2, 13);
+        g.fillStyle = K.gray;
+        g.fillRect(X + 7, Y - 17, 1, 13);
+        g.fillRect(X + 5, Y - 11, 6, 1);
         g.fillStyle = K.dark;
-        g.fillRect(X + 4, Y - 22, 8, 8);
+        g.fillRect(X + 2, Y - 28, 12, 11);
         g.fillStyle = K.grayDim;
-        g.fillRect(X + 5, Y - 23, 6, 1);
+        g.fillRect(X + 1, Y - 29, 14, 2);
+        g.fillRect(X + 4, Y - 31, 8, 2);
+        g.fillRect(X + 7, Y - 33, 2, 2);
+        g.fillRect(X + 2, Y - 18, 12, 1);
+        g.fillStyle = K.gray;
+        g.fillRect(X + 1, Y - 29, 14, 1);
         break;
       }
       case 'fogata': {
@@ -273,23 +282,29 @@ export function drawDecor(ctx: CanvasRenderingContext2D, pieces: readonly Piece[
       case 'farol': {
         ctx.fillStyle = K.white;
         ctx.globalAlpha = 0.75 + breathe * 0.25;
-        ctx.fillRect(X + 5, Y - 21, 6, 6);
+        ctx.fillRect(X + 4, Y - 26, 8, 7);
         ctx.globalAlpha = 1;
         ctx.fillStyle = K.dark;
-        ctx.fillRect(X + 7, Y - 21, 2, 6);
-        glow(ctx, X + 8, Y - 18, 26, K.white, 0.1 + breathe * 0.05);
+        ctx.fillRect(X + 7, Y - 26, 1, 7);
+        glow(ctx, X + 8, Y - 22, 38, K.blue, 0.22 + breathe * 0.07);
         break;
       }
       case 'fogata': {
-        // Llama de píxeles que se mece (seno, no azar: nada de destellos).
-        for (let i = 0; i < 4; i++) {
-          const h = 3 + Math.round(2.5 + 2.5 * Math.sin(t * 7 + i * 1.7 + p.shape * 9));
+        // Llama de píxeles que se mece (seno, no azar: nada de destellos): naranja, ámbar y un centro claro.
+        for (let i = 0; i < 10; i++) {
+          const mid = 1 - Math.abs(i - 4.5) / 5.5;
+          const h = Math.round(mid * (11 + 2.5 * Math.sin(t * 6 + i * 0.9 + p.shape * 9) + 1.5 * Math.sin(t * 9.5 + i * 1.7)));
+          if (h <= 0) continue;
+          ctx.fillStyle = '#FF7A3A';
+          ctx.fillRect(X + 3 + i, Y - 7 - h, 1, h);
           ctx.fillStyle = K.amber;
-          ctx.fillRect(X + 4 + i * 2, Y - 7 - h, 2, h);
-          ctx.fillStyle = K.white;
-          ctx.fillRect(X + 4 + i * 2, Y - 8, 2, 1);
+          ctx.fillRect(X + 3 + i, Y - 7 - Math.round(h * 0.7), 1, Math.round(h * 0.7));
+          if (mid > 0.55) {
+            ctx.fillStyle = K.white;
+            ctx.fillRect(X + 3 + i, Y - 7 - Math.round(h * 0.3), 1, Math.round(h * 0.3));
+          }
         }
-        glow(ctx, X + 8, Y - 12, 30, K.amber, 0.12 + breathe * 0.06);
+        glow(ctx, X + 8, Y - 12, 38, K.amber, 0.12 + breathe * 0.06);
         break;
       }
       case 'letrero': {
