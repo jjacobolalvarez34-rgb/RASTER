@@ -2473,7 +2473,7 @@ test('Estudio (Etapa 8): sube un logo, un video y una animación desde el panel,
 });
 
 test('Arte (D-065): desde el inicio de la pantalla sube una imagen, la borra, hace un cartel y lo proyecta sin celular', async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   // Proyectar enciende el Visual: al final vuelve como estaba.
   const wasOn = (JSON.parse(readFileSync('.raster/visual.json', 'utf8')) as { on: boolean }).on;
   const ctx = await newCtx(browser, { viewport: { width: 1920, height: 1080 } });
@@ -3503,6 +3503,8 @@ test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién j
   await local.keyboard.press('Enter');
   await expect(local.getByTestId('mode-cards')).toBeVisible();
   await local.keyboard.press('Enter'); // "¿Cómo juegan?": el primero
+  await expect(local.getByRole('dialog', { name: '¿Qué tan difíciles los bots?' })).toBeVisible();
+  await local.keyboard.press('Enter'); // Normal, que viene elegido
 
   type Dbg = { frames: number; tanks: { id: string; hull: number }[] };
   const dbg = () => local.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
@@ -3586,6 +3588,8 @@ test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('mode-cards')).toContainText('Contra dos bots');
   await page.keyboard.press('Enter'); // "¿Cómo juegan?": contra dos bots
+  await expect(page.getByRole('dialog', { name: '¿Qué tan difíciles los bots?' })).toBeVisible();
+  await page.keyboard.press('Enter'); // Normal, que viene elegido
   await expect(page.locator('.oruga')).toBeVisible();
   await expect.poll(async () => (await dbg()).tanks.length, { timeout: 8000 }).toBe(3);
   expect((await dbg()).tanks.filter((t) => t.id.startsWith('bot-'))).toHaveLength(2);

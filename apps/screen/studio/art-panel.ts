@@ -65,6 +65,8 @@ export class ArtPanel {
   private studio: StudioState = { assets: [], arts: [] };
   private visual: VisualState | null = null;
   private editing: StudioArt | null = null;
+  /** Arte recién creado que el servidor todavía no ha devuelto: que falte en la lista no significa que lo borraron. */
+  private fresh = '';
   private saveTimer = 0;
   private noteTimer = 0;
   private sureDelete = false;
@@ -155,7 +157,8 @@ export class ArtPanel {
         src.dispose();
         this.sources.delete(id);
       }
-    if (this.editing && !s.arts.some((a) => a.id === this.editing!.id) && !this.saveTimer) this.editing = null;
+    if (s.arts.some((a) => a.id === this.fresh)) this.fresh = '';
+    if (this.editing && this.editing.id !== this.fresh && !s.arts.some((a) => a.id === this.editing!.id) && !this.saveTimer) this.editing = null;
     if (this.isOpen) this.render(false);
   }
 
@@ -296,6 +299,7 @@ export class ArtPanel {
   private create(art: StudioArt): void {
     this.flush();
     this.editing = art;
+    this.fresh = art.id;
     this.sureDelete = false;
     this.picking = false;
     this.bridge.saveArt(art);

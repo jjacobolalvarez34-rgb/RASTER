@@ -5979,3 +5979,31 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin probar:** en el proyector, y con la vista 2.5D (V) solo se ajustaron los colores.
 **Además:** el dueño preguntó por el convertidor de YouTube de PULSO. Baja bien, pero depende de un solo servidor público. Quedó en PENDIENTES con una propuesta.
 **Qué sigue:** revisión final y compilar la 0.6.0.
+
+## 2026-12-22 — Paso 104: compilación de RASTER 0.6.0
+
+**Qué pidió el dueño:** compilar todo.
+**Qué se hizo (sin publicar nada):**
+- Windows: `dist/desktop/RASTER-0.6.0-instalador.exe` (126 MB) y `RASTER-0.6.0-portable.exe` (114 MB).
+- Android: `dist/android/RASTER-0.6.0-celular-64bits.apk`, `-proyector-32bits.apk` y `-universal.apk`. Versión interna 10, firmados por Mamut Herd.
+- Linux: `dist/desktop/RASTER-0.6.0-linux-x64.tar.gz`.
+- Web: `dist/landing/`. Tienda: `dist/tienda/` con PULSO 2.2.0.
+- Las 0.5.2-prueba quedaron en las carpetas `viejas`.
+**Qué trae la 0.6.0:** RISCO con mejor dibujo, música con Sonora adentro (F2), PULSO 2.2.0 en la tienda, TANKS TANKS más fluido y con bots por nivel.
+**Qué se probó:**
+- `RASTER.exe` compilado abre, sirve la pantalla y el control, y muestra el menú.
+- Los APK: firma, versión y contenido. No se abrieron en un celular.
+- La web compilada (`pnpm test:web`): 8 de 8. TRAZO falló una vez con el PC lleno; repetida, pasa.
+- La partida simulada completa (`pnpm test:e2e`), con otra sesión cargando el PC: 58 pasan y 14 fallan. Repetidas al otro día, 11 de las 14 pasan: era lentitud. Las otras tres se siguen en el Paso 105.
+**Qué sigue:** Paso 105.
+
+## 2026-12-23 — Paso 105: las tres pruebas que fallaban, y un error real en Arte
+
+**Qué pidió el dueño:** seguir.
+**Qué se encontró:**
+- **Arte (error real):** al subir una imagen, el archivo quedaba guardado, pero a veces el editor se cerraba solo. El servidor avisa de la imagen antes de recibir el arte, y la pantalla creía que lo habían borrado. Le puede pasar a cualquiera, más en un equipo lento.
+- **TANKS TANKS (dos pruebas viejas):** el juego está bien. Las pruebas no elegían nada en "¿Qué tan difíciles los bots?", que se agregó en el Paso 87.
+**Qué se hizo:**
+- `apps/screen/studio/art-panel.ts`: un arte recién creado no se da por borrado hasta que el servidor lo haya devuelto una vez.
+- `tests/e2e/etapa0.spec.ts`: las dos pruebas de TANKS TANKS eligen la dificultad. La de Arte tiene 180 s en vez de 90, porque con el PC cargado se le acababa el tiempo a mitad de camino.
+**Qué se probó:** las tres pasan. También las 90 pruebas de lógica de Arte y TANKS TANKS, los tipos de la pantalla y el estilo de lo que cambió. La partida simulada completa no se repitió entera: se suman las 58 de anoche, las 11 repetidas y estas 3.
