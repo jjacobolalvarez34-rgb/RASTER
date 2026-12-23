@@ -5932,3 +5932,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 2. "Sync fork" en GitHub para que salga en la web.
 3. Subir `dist/tienda/pulso-2.1.0.zip` y `catalogo.json` a la versión "juegos" (en lugar de la 2.0.1).
 4. Decidir si las piezas extra (vuelos, bloques, láseres) se quedan en el editor o se quitan.
+
+## 2026-12-22 — Paso 101: meteoritos y robots en PULSO (2.2.0)
+
+**Qué dijo el dueño:** que así está bien y le gustó Find Your Flame. Pidió hacerlo más difícil: que las columnas de ruido caigan como meteoritos y haya que esquivarlas, y que vengan robots de frente con un letrero que avise. También adaptarlo a todo. Preguntó si el editor ya está hecho: sí.
+**Qué se hizo:**
+- **Meteorito:** marca dónde va a caer, baja en diagonal y queda clavado en la letra. Algunos pasan por encima: ahí no hay que saltar.
+- **Robot:** viene de frente, con el letrero "¡ROBOT! SALTA" o "¡ROBOT! NO SALTES". El letrero siempre queda derecho y dentro de la pantalla, aunque el mapa gire.
+- Salen en los tramos más fuertes de las siete canciones y de las propias, y más seguidos en cada dificultad. En Find Your Flame van en tramos escogidos a mano. El tutorial no los trae.
+- Durante la lluvia la frase va entera, para tener dónde esquivar.
+- Los dos están en la paleta del editor. Las piezas anteriores (vuelos, bloques, láseres) se quedan ahí, como dijo el dueño.
+**Arreglos de paso:** las palabras ya no se inclinan más de 66 grados (una casi vertical hacía de pared), y en frases muy empinadas no salen obstáculos que haya que saltar.
+**Qué se probó:** pruebas de PULSO en verde. El bot termina todas las canciones en las cuatro dificultades y Find Your Flame con letras inventadas. Capturas en PC y en celular vertical. En RASTER: 710 pruebas de lógica, estilo y tipos limpios, y las 5 e2e que usan PULSO.
+**Sin probar:** nadie lo ha jugado de verdad.
+**Pendiente del usuario:**
+1. Jugar Find Your Flame y otra canción en Normal y Extremo: decir si los avisos alcanzan y si son muchos o pocos.
+2. "Sync fork" en GitHub.
+3. Subir `dist/tienda/pulso-2.2.0.zip` y `catalogo.json` a la versión "juegos" (en lugar de la 2.1.0).

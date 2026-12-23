@@ -69,7 +69,7 @@ export function cleanMap(raw: unknown): LevelMap | null {
 }
 
 const FLOOR = new Set(['platform', 'word', 'verse']);
-const ACTION = new Set(['noise', 'blink', 'sweep', 'pad', 'hop', 'zip']);
+const ACTION = new Set(['noise', 'blink', 'sweep', 'meteor', 'robot', 'pad', 'hop', 'zip']);
 /** Largo de fábrica de cada piso y alto del bloque: el archivo no escribe lo que está en su valor de fábrica. */
 const DEFAULT_LEN: Record<string, number> = { platform: 4, word: 2, verse: 16 };
 const DEFAULT_BLOCK_H = 60;

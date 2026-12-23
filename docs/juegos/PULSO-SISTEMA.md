@@ -4,7 +4,9 @@ Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disp
 
 **Corrección del dueño (2026-12-22, D-107): la letra es el nivel.** Geometry Dash era referencia solo para el editor, no para el juego. La 2.0 llenó las canciones de vuelos, bloques, trampolines y láseres; la 2.1 volvió al motor de la letra. Esas piezas quedan solo en la paleta del editor. Donde el plan de abajo diga otra cosa sobre cómo se juega (sección 5, puntos 3 y 4), manda esto.
 
-**Estado:** hecho el 2026-12-22 (PULSO 2.1.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
+**Meteoritos y robots (2.2.0):** idea del dueño. En los tramos más fuertes caen columnas de ruido desde arriba, con marca de dónde caen, o vienen robots de frente con un letrero ("SALTA" o "NO SALTES"). Van sobre la letra, en todas las canciones menos el tutorial, y también están en la paleta del editor.
+
+**Estado:** hecho el 2026-12-22 (PULSO 2.2.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
 
 **Lo que respondió el dueño al plan:** "mundo" era una muletilla, son niveles; el editor va solo en PC; para publicar hay que pasar el propio nivel; no hace falta avisarle a Rubén; PULSO es de código abierto y no se cobra; se conserva la identidad visual.
 
