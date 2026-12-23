@@ -6019,8 +6019,9 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - PULSO: 85 pruebas en verde con los gráficos nuevos. Después del selector se repitieron 78, también en verde; las `pasable-*` no se repitieron porque el salto y los niveles no cambiaron.
 - Tiempo por cuadro a 1920×1080, sin tarjeta gráfica y con el PC ocupado: ALTA de 378 a 178 ms; BAJA de 324 a 78 ms; MÍNIMA (nueva) 22 ms. Falta probarlo en el PC del amigo.
 - Dentro de RASTER: las 5 pruebas e2e de PULSO en verde.
-- Web compilada: 7 de 8. Falla a ratos la de TRAZO (1 de 4 al repetirla): dos capturas seguidas salen iguales. Falta saber si es el juego o la prueba.
+- Web compilada: 7 de 8 a la primera. La de TRAZO (STICKBRAWL) fallaba a ratos, pero el juego está bien: su cartel de título dura 3 s quieto y la prueba miraba demasiado pronto. Ahora espera hasta 6 s a ver movimiento (`tests/web/jugar.spec.ts`), y pasó 4 de 4. Las otras siete no se repitieron con ese cambio.
+- La 0.6.0 compilada para Windows abre y muestra su menú a los 13,5 s. No se probó el APK en un celular ni la versión de Linux.
 
 **Pendiente**
-- Revisar la prueba de TRAZO y confirmar que la 0.6.0 compilada muestra su menú.
+- Llevar PULSO 2.3.0 a las apps cuando el dueño lo diga.
 - Del usuario: "Sync fork" en `rastermamut-del/RASTER` para que la web se actualice.

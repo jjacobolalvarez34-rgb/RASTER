@@ -72,8 +72,8 @@ for (const id of GAMES) {
     }
     await page.waitForTimeout(1500);
     const first = await shot(page);
-    await page.waitForTimeout(700);
-    expect(await shot(page)).not.toBe(first);
+    // Con margen: el cartel del título (3 s en STICKBRAWL) puede quedarse quieto.
+    await expect.poll(async () => (await shot(page)) !== first, { message: 'la pantalla no se mueve', timeout: 6_000, intervals: [700] }).toBe(true);
 
     await page.keyboard.down('Escape');
     await page.waitForTimeout(1200);
