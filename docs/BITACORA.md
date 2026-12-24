@@ -6125,3 +6125,22 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: escuchar A (con música) y B (solo efectos) y escoger.
 - Si queda: poner logo, ícono e intro dentro del juego y en la comunidad `/pulso/`, y sacar otra versión.
+
+## 2026-12-23 — Paso 112: portada, carga y perfil de PULSO; el perfil es el de RASTER
+
+**Qué pidió el dueño:** un tráiler; una pantalla de carga; una portada como la de osu!, porque el menú estaba "muy directo"; perfil, conectado al de RASTER; y arreglar el botón "Catálogo", que tapaba las pestañas. Rubén aprobó la intro con música.
+
+**Qué se hizo**
+- **PULSO 2.7.0:** abre con la intro y queda la portada: el logo grande con barras y bola al ritmo de la música, y las opciones al tocarlo. También música en el menú, pantalla de carga con el logo, perfil con nivel y récords, y el ícono nuevo.
+- **Perfil (D-113):** RASTER manda la tarjeta del jugador a los juegos invitados (`raster-profile`). PULSO muestra su nombre, dibujo y color, y guarda los récords de cada quien aparte.
+- **Botón "Catálogo":** pestaña angosta en el borde izquierdo, que se abre al pasar por encima.
+- Las ideas de Spotify, canciones sin letra, lore y editor quedaron en `docs/PENDIENTES.md`.
+
+**Cómo se probó**
+- PULSO: sus 12 archivos de pruebas en verde, con 6 pruebas nuevas de la portada y la tarjeta.
+- RASTER: `pnpm lint` y `pnpm test` (717) en verde. En el navegador, las 9 pruebas que tocan PULSO y la tienda, incluida una con un celular simulado que ve su nombre en PULSO. No se corrió el e2e completo ni `pnpm test:web`.
+- Recorrido en 1600 × 900, 390 × 844 y 844 × 390, sin errores.
+
+**Pendiente**
+- Del usuario: subir `pulso-2.7.0.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork".
+- De Claude: el tráiler, y el logo en la comunidad `/pulso/`.

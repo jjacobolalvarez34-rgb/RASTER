@@ -1142,3 +1142,14 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Las siete canciones originales siguen en el código como música (`BASES`): suenan en el infinito y en los niveles sin audio propio. No se borran ni cambian de `id`, porque un nivel publicado puede usarlas.
 **Por qué:** el dueño lo pidió. La primera tanda de logos usaba los colores de las escenas y la descartó: "la estética de PULSO es antes de todos los efectos que agregó Rubén, con ese gris con negro".
 **Completa a:** D-105.
+
+## D-113 — PULSO: portada, y el perfil de RASTER llega a los juegos invitados
+**Fecha:** 2026-12-23
+**Decisión:**
+- PULSO abre con una portada: el logo grande se mueve con la música, y al tocarlo salen las opciones (jugar, infinito, tu canción, cómo se juega, ajustes). La lista de canciones queda detrás.
+- RASTER manda a los juegos invitados un evento nuevo, `raster-profile`, con el nombre, el dibujo y el color de la tarjeta de quien juega. Es de quien entró primero con tarjeta, mientras siga conectado.
+- En PULSO, ese perfil reemplaza al local, y los récords se guardan aparte para cada nombre. Sin celular conectado se usa el perfil guardado en el equipo.
+- El botón para volver al catálogo es una pestaña angosta en el borde izquierdo, a media altura.
+**Por qué:** al dueño el menú le parecía "muy directo" y pidió algo como la portada de osu!, con perfil, y que ese perfil fuera el de RASTER. El botón "Catálogo" tapaba las pestañas de los juegos.
+**Límite conocido:** los récords se separan por nombre; dos personas con el mismo nombre comparten récords en ese equipo.
+**Se mantiene:** el servidor sigue validando la tarjeta (D-067), y PULSO la revisa otra vez antes de mostrarla.

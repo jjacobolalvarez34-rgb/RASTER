@@ -1445,6 +1445,21 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await games.locator('li', { hasText: 'PULSO' }).click();
   await expect(page.locator('#guest')).toBeVisible();
   await expect(page.locator('#guest')).toHaveClass(/is-full/); // pantalla completa real, fuera del escenario
+  // "Catálogo" es una pestaña angosta en el borde, a media altura: no tapa el menú del juego.
+  const pulso = page.frameLocator('#guest');
+  await expect(pulso.locator('#portada')).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1000); // el juego ya escucha
+  await page.keyboard.press('Enter'); // salta la intro
+  await page.keyboard.press('Enter');
+  await expect(pulso.locator('#portada')).toHaveAttribute('data-st', /o|abierta/, { timeout: 15_000 });
+  await page.mouse.move(700, 300);
+  await page.mouse.move(720, 320);
+  await expect(page.locator('#guest-back')).toBeVisible();
+  const tab = (await page.locator('#guest-back').boundingBox())!;
+  expect(tab.width).toBeLessThan(48);
+  const profile = (await pulso.locator('#profile').boundingBox())!;
+  expect(profile.y + profile.height).toBeLessThan(tab.y);
+  await page.screenshot({ path: '.tmp/pulso-en-raster.png' });
   expect(await back()).toBe(true);
   await expect(page.getByTestId('console')).toBeVisible();
   expect(await back()).toBe(true);
@@ -1898,6 +1913,14 @@ test('teclado en pantalla en PULSO: se escribe en su buscador y B borra sin cerr
   await expect(page.locator('#guest')).toBeVisible();
   const frame = page.frameLocator('#guest');
   // "Tu canción" (lo último de la lista) abre el panel con el buscador.
+  // Antes está la portada (D-113): la primera tecla corta la espera o la intro y deja el logo; la otra abre las opciones.
+  await page.waitForTimeout(400);
+  await frame.locator('body').press('Enter');
+  await expect(async () => {
+    if (!(await frame.locator('[data-go=play]').isVisible())) await frame.locator('body').press('Enter');
+    await expect(frame.locator('[data-go=play]')).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  await frame.locator('[data-go=play]').click();
   await frame.locator('#list li').last().click();
   await expect(frame.locator('#import')).toHaveClass(/\bon\b/);
   // Se viene usando el mando: al enfocar el buscador sale el teclado de RASTER.
@@ -2297,6 +2320,9 @@ test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es
   const guest = screen.locator('#guest');
   await expect(guest).toBeVisible();
   await expect.poll(() => guest.evaluate((el) => !!(el as HTMLIFrameElement).contentDocument?.getElementById('scene'))).toBe(true);
+  // El perfil de PULSO es la tarjeta de RASTER de quien trae el celular (D-113).
+  const inside = screen.frameLocator('#guest');
+  await expect(inside.locator('#pfN')).toHaveText('Mesa 1', { timeout: 20_000 });
   await guest.evaluate((el) => {
     const w = (el as HTMLIFrameElement).contentWindow! as Window & { __k: string[] };
     w.__k = [];
@@ -2320,6 +2346,7 @@ test('gestos: con PULSO el celular es una zona táctil (tocar salta, deslizar es
   await pad.mouse.up();
   await expect.poll(keys, { timeout: 20_000 }).toEqual(expect.arrayContaining(['down:KeyX', 'up:KeyX']));
 
+  await screen.screenshot({ path: '.tmp/pulso-perfil-raster.png' });
   // Se puede volver a los botones (y queda guardado).
   await pad.getByRole('button', { name: 'Usar botones' }).click();
   await expect(pad.getByRole('button', { name: 'Impulso' })).toBeVisible();

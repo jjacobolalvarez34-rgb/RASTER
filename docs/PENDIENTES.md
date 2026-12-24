@@ -5,7 +5,20 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
-- [en curso; espera el visto bueno de la intro] (2026-12-23) **Identidad visual de PULSO:** documento, logo e intro hechos (`ballmusic/marca/`, Paso 110). Falta ponerlos en el juego y en `/pulso/`.
+- [intro aprobada por Rubén, con música; en el juego desde PULSO 2.7.0; falta `/pulso/`] (2026-12-23) **Identidad visual de PULSO:** documento, logo e intro hechos (`ballmusic/marca/`, Paso 110). Falta ponerlos en el juego y en `/pulso/`.
+- (2026-12-23) **Pedidos de PULSO, en este orden:**
+  1. [hecho, D-113, PULSO 2.7.0; falta que el dueño lo vea] **Portada, pantalla de carga y perfil.** "Siento que el menú está muy directo": una portada como la de osu!, con el logo grande que se mueve con la música.
+  2. [hecho, D-113] **El perfil de PULSO conectado al de RASTER.** Con el celular conectado, PULSO muestra el nombre, el dibujo y el color de la tarjeta, y guarda los récords de cada quien aparte.
+  3. [hecho] **El botón "Catálogo" tapaba las pestañas.** Ahora es una pestaña angosta en el borde izquierdo que se abre al pasar por encima.
+  4. **Tráiler o propaganda de PULSO**, con el juego de verdad y solo música propia.
+- (2026-12-23, ideas del dueño; anotadas, sin empezar) **Lluvia de ideas de PULSO:**
+  - **Modo infinito con la música que está sonando** (conectar Spotify o YouTube y que genere el nivel).
+    - Spotify no sirve: sus reglas para programadores prohíben hacer juegos y sincronizar su música con imágenes, y el análisis de canciones está cerrado para aplicaciones nuevas desde el 2024-11-27.
+    - YouTube tampoco: su reproductor no entrega el sonido.
+    - Camino posible, sin probar: que el programa del computador escuche lo que suena en el equipo, saque el ritmo en vivo y arme el nivel. Sirve con cualquier aplicación y no pide cuentas.
+  - **Canciones sin letra.** "¿Qué sentido tendría PULSO ahí?" En PULSO la letra es el nivel (D-107). Propuesta de Claude, por decidir: buscar primero la letra por el título y, si no hay, un modo aparte donde el piso lo arma el ritmo.
+  - **Mejorar el diseño y crearle un lore.** El dueño lo está pensando. Higgsfield es opcional, solo para ilustraciones o video.
+  - **El editor, de noche.** Falta confirmar cuál: el de niveles de PULSO o el de ASCII para la Comunidad (abajo, en Técnicos).
 
 - [hecho 2026-12-22, Pasos 98 a 101, D-106 y D-107: PULSO 2.2.0; falta que el dueño lo juegue] (2026-12-22, mañana; va **después** de la tarea en curso, la mejora general de RASTER: prueba de la web compilada, lógica, rendimiento y gráfica) **Sistematizar PULSO para niveles y mundos personalizados.** [plan listo 2026-12-22: `docs/juegos/PULSO-SISTEMA.md`; espera el visto bueno del dueño]
   - **Qué quiere el dueño:**

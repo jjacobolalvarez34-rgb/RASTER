@@ -57,6 +57,7 @@ La pared **siempre** respeta la marca (D-054 y `docs/marca/tokens.css`): un acen
    - Cada celular guarda una llave al azar. El servidor anota en `insignias.json` lo que da, con la huella de esa llave.
    - Se ganan "Último en pie" (SLATER.IO), "Oleada 10" (STICKBRAWL) y "Juntos contra la máquina" (TANKS TANKS).
    - El celular avisa al ganar una, y en "Mi tarjeta" se tocan para ponerlas a la vista.
+   - El nombre, el dibujo y el color de la tarjeta sí llegan a los juegos invitados (evento `raster-profile`, D-113). PULSO los usa.
    - Las de RISCO y PULSO esperan, porque son juegos invitados y el servidor no ve cómo terminan. "Pionero" espera la cuenta (paso 5).
 5. Guardarla en la cuenta (necesita migración y el sí del dueño para aplicarla).
 

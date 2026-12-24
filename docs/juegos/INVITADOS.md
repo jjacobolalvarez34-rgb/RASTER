@@ -41,6 +41,7 @@ Lo que todo juego de RASTER tiene está en `docs/juegos/PARIDAD.md`. Para cumpli
 - `raster-pause` (`detail: { paused }`): el menú de pausa de RASTER se abrió (`true`) o se cerró (`false`). El juego se detiene y suelta las teclas apretadas.
 - `raster-sound` (`detail: { muted }`): llega al cargar y cada vez que cambia. Los juegos del mismo origen también pueden leer `localStorage["raster-sonido"]` (`"no"` = apagado) y escuchar el evento `storage`.
 - `raster-lite` (`detail: { on }`): modo liviano (equipos lentos, D-062). Llega al cargar y cada vez que cambia; si está prendido, el juego debería aligerar lo que solo adorna (partículas, lluvia, luces). Opcional. Suelto, se puede leer `localStorage["raster-liviano"]` (`"si"` = prendido).
+- `raster-profile` (`detail: { name, avatar, color }` o `null`, D-113): el perfil de RASTER de quien juega, sacado de su tarjeta (`docs/PERFIL.md`). `avatar` son 144 dígitos de `0` a `4` (12×12: `0` vacío, `1` el color del jugador, `2` blanco, `3` gris, `4` gris oscuro) y `color` es el suyo (`#rrggbb`). Llega al cargar y cuando cambia; `null` si nadie con tarjeta está conectado. Es de quien entró primero, mientras siga conectado. El juego debe revisarlo antes de mostrarlo y poner el nombre como texto, nunca como HTML. Opcional; PULSO lo usa.
 - Pedir el menú de pausa de RASTER: `parent.postMessage({ raster: 'pausa' }, '*')`. Es lo que hace RISCO con Start o P (lee el mando con `padEvents`, así que Start le llega a él).
 - "Volver a empezar" en la pausa recarga el juego: no hace falta nada.
 

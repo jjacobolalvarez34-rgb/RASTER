@@ -282,6 +282,27 @@ function liteToGuest(): void {
   }
 }
 guestFrame.addEventListener('load', liteToGuest);
+/** De quién es el perfil que ve el juego invitado: el primero que entró con tarjeta. Sigue siendo suyo mientras esté conectado. */
+let guestOwner = '';
+let guestProfileSent = '';
+/** El perfil de RASTER llega a los juegos invitados (evento `raster-profile`, D-113). Solo cuando cambia, o al cargar. */
+function profileToGuest(force = false): void {
+  if (!guestNow) return;
+  const withCard = (lastSnap?.players ?? []).filter((p) => p.connected && cardOf(p.id));
+  const who = withCard.find((p) => p.id === guestOwner) ?? withCard[0];
+  guestOwner = who?.id ?? '';
+  const detail = who ? { name: who.name, avatar: cardOf(who.id)!.avatar, color: cssColor(who.look.color) } : null;
+  const key = JSON.stringify(detail);
+  if (!force && key === guestProfileSent) return;
+  guestProfileSent = key;
+  try {
+    const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+    win?.dispatchEvent(new win.CustomEvent('raster-profile', { detail }));
+  } catch {
+    /* otro origen */
+  }
+}
+guestFrame.addEventListener('load', () => profileToGuest(true));
 lite.onChange((on) => {
   document.body.classList.toggle('lite', on);
   visualLayer.setLite(on);
@@ -849,6 +870,7 @@ function connect(): void {
     debug.snapshot = snap;
     scene.update(snap);
     showGuest(snap.mode === 'invitado' ? snap.guest : null);
+    profileToGuest();
     modes.update(snap);
     setMode(snap.mode === 'invitado' ? 'lobby' : snap.mode);
     syncVisual();
@@ -877,6 +899,7 @@ function connect(): void {
     setCards(cards);
     scene.setCards(cards);
     if (lastSnap) announceCards(lastSnap);
+    profileToGuest();
   });
 
   socket.on('night:table', (rows) => renderNight(rows));

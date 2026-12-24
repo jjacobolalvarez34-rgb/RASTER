@@ -24,6 +24,7 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 
 - `raster-pause` (`detail: { paused }`): el menú de pausa de RASTER se abrió o se cerró. El juego se detiene.
 - `raster-sound` (`detail: { muted }`): sonido sí o no. Los del mismo origen además pueden leer `localStorage["raster-sonido"]` (`"no"` = apagado) y el evento `storage`.
+- `raster-profile` (`detail: { name, avatar, color }` o `null`): el perfil de RASTER de quien juega (D-113), opcional. PULSO lo muestra y guarda sus récords por jugador.
 - `raster-lite` (`detail: { on }`): modo liviano (D-062), opcional. RISCO lo usa (menos lluvia, sin haces de luz ni polillas).
 - `parent.postMessage({ raster: 'pausa' }, '*')`: el juego pide el menú de pausa de RASTER (para los que leen el mando por su cuenta y reciben Start).
 - `"controls"` en `raster.json`: la línea de ayuda que muestra la pausa. Sin ella, RASTER la arma con los botones.

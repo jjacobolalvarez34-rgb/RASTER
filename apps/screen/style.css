@@ -1524,13 +1524,39 @@ body.mode-fiesta:not(.cursor-idle) .back-home {
   display: none;
 }
 
+/* Una pestaña angosta en el borde, a media altura: las esquinas y el borde de arriba son de los juegos
+   (sus menús, puntos y botones). Al acercarse muestra la palabra. */
 .guest-back {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  top: 50%;
+  left: 0;
   z-index: 61;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 0 8px;
   font-size: 16px;
-  padding: 8px 16px;
+  border-left: 0;
+  opacity: 0.8;
+  transform: translateY(-50%);
+}
+
+.guest-back-text {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.18s ease-out;
+}
+
+.guest-back:hover,
+.guest-back:focus-visible {
+  opacity: 1;
+}
+
+.guest-back:hover .guest-back-text,
+.guest-back:focus-visible .guest-back-text {
+  max-width: 120px;
+  padding-left: 10px;
 }
 
 .guest-back[hidden] {
