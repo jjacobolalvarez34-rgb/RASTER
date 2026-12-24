@@ -30,6 +30,8 @@ await build({
   format: 'esm',
   // Node 18: es lo que corre dentro de la app de Android (nodejs-mobile).
   target: 'node18',
+  // La versión que corre, para saber si hay una más nueva (D-119).
+  define: { 'process.env.RASTER_BUILD_VERSION': JSON.stringify(JSON.parse(readFileSync(join(root, 'apps', 'desktop', 'package.json'), 'utf8')).version) },
   // Socket.IO tiene dependencias opcionales nativas que no hacen falta.
   external: ['bufferutil', 'utf-8-validate'],
   // Algunas dependencias usan require(): en un módulo ESM hay que crearlo.

@@ -6322,3 +6322,66 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: "Sync fork" para que salga publicado.
 - Del usuario: decidir si su copia de PULSO en la tienda (2.9.0 con su canción) pasa a la 2.10.0. Hasta entonces el editor de la portada no sale en la web ni en RASTER.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 122: aviso de versión nueva, Buscar letra, la intro y "Ahora suena"
+
+**Qué pidió el dueño:** que a todos les llegue la notificación de actualización; un botón para buscar la letra al subir una canción; que el video no se quede trabado ni empiece por el final; y que "Ahora suena" use las canciones de los niveles bajados.
+
+**Qué se hizo**
+- **Aviso de versión nueva** (D-119; `server/update/`): en el Inicio y en el panel del operador, para Windows, Linux y Android.
+- **Buscar letra** (D-120; `apps/landing/pulso-letra.ts`).
+- **Intro del logo** (`packages/brand`): el video se baja completo antes de empezar y espera a que la página esté a la vista. Con internet muy lento sale la animación liviana.
+- **PULSO 2.11.0** (rama `raster` de ballmusic, subido): "Ahora suena" toca las canciones guardadas y se salta las dañadas.
+
+**Cómo se probó**
+- El aviso, con el servidor compilado y un GitHub de mentira: avisa, baja con avance, comprueba el archivo y le pide a la app que lo instale, desde el Inicio y desde el panel.
+- La parte de Android compila. 751 pruebas de lógica en verde.
+- La intro, con internet normal, lento y muy lento, y con la pestaña oculta. Buscar letra, con respuestas simuladas.
+- **No se probó:** instalar de verdad en Windows, Linux o Android, ni LRCLIB real.
+- Web publicada (`test:web`): 8 de 8. Partida simulada (`test:e2e`): 70 de 72; fallaron tienda (D-032) y modos (D-019), sin revisar todavía. Nada de esto está subido.
+
+**Pendiente**
+- Compilar la 0.6.2: la 0.6.1 ya publicada no trae el aviso, así que esa actualización se instala a mano una última vez.
+- Del usuario: "Sync fork" para que salga lo de la web.
+- Del usuario: probar el aviso de verdad cuando haya una versión posterior a la 0.6.2.
+- Del usuario: decidir si su copia de PULSO en la tienda pasa a la 2.11.0 conservando su canción.
+- Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 123: revisar y unir los jefes de Rubén (PULSO 2.19.0)
+
+**Qué pidió el dueño:** revisar lo que subió Rubén y unirlo a lo nuestro para probarlo en el navegador. Lo demás espera a que avise.
+
+**Qué se hizo**
+- La rama `jefes` quedó unida a `raster` en este PC (ballmusic), sin subir. No había choques: ya traía la 2.11.0.
+- Copia de prueba en `.tmp/prueba-pulso/index.html`: la 2.19.0 con la canción que puso el dueño. La tienda no se tocó.
+
+**Cómo se probó**
+- Los 17 archivos de prueba de PULSO en verde. En el navegador abre sin errores; Find Your Flame carga con su audio y trae jefe en difícil (Corazón de cristal, 2:39) y en extremo (Dos Caras, 2:46).
+
+**Pendiente**
+- Del usuario: jugarlo y decir si se sigue.
+- Jefes con el celular de RASTER: al deslizar, el toque llega primero como "arriba" (Gato negro), y Cupido, Proyector y Spam piden movimiento libre. Visto en el código, sin probar en celular.
+- Peso sin tarjeta gráfica: Luna roja, Gato negro y Corazón de cristal tardan de 2 a 3 veces más por cuadro que la escena normal más pesada que se midió.
+- `Find-Your-Flame (1).pulso` es un nivel fijo del editor (814 piezas): con él no salen escenas ni jefes.
+- Subir `raster`, pasar la 2.19.0 a la tienda conservando la canción, revisar las dos pruebas que fallan y compilar la 0.6.2.
+
+## 2026-12-24 — Paso 124: una sola versión de PULSO (2.19.1) y la pausa arreglada
+
+**Qué pidió el dueño:** arreglar dos errores que encontró jugando (la pausa, y música que se queda sonando) y dejar una sola versión: la suya, con la música, más lo que agregó Rubén.
+
+**Qué se hizo**
+- **PULSO 2.19.1** (rama `raster` de ballmusic, ya con la rama `jefes` unida). La pausa no se deshace sola al dejar Esc apretada, sirve también mientras la bola se devuelve tras morir, y al seguir espera a que el audio suene. Ya no quedan dos canciones sonando a la vez. El detalle está en `docs/HISTORIA.md` de ballmusic.
+- **Tienda:** `store/juegos/pulso` pasó de la 2.9.0 a la 2.19.1. El audio y la letra de Find Your Flame son los que puso el dueño en sus commits, sin cambios.
+- **Mantener Esc vuelve al catálogo también mientras el juego invitado carga.** Con varios MB, antes había que esperar a que terminara de cargar.
+- La prueba de la tienda acepta tamaños en MB.
+
+**Cómo se probó**
+- PULSO: los 19 archivos de prueba en verde (uno nuevo, de la pausa). En el navegador, los errores se reprodujeron en la 2.19.0 y ya no salen en la 2.19.1. Pausar y seguir en un jefe de verdad (Dos Caras, en Find Your Flame) funciona con la música.
+- RASTER: 751 pruebas de lógica en verde y `lint` limpio. Las dos pruebas de partida que fallaban en el Paso 122 (tienda y modos) ya pasan.
+- Al subir, la partida simulada completa y `test:web` seguían corriendo.
+
+**Pendiente**
+- Del usuario: jugar la 2.19.1 y decir si la pausa y la música quedaron bien. "Sync fork" para que salga en la web.
+- Compilar la 0.6.2 cuando el dueño lo diga. Con ella va el paquete de la tienda para subir (`dist/para-subir/juegos`), que sigue en la 2.9.0.
+- Jefes con el celular de RASTER y su peso sin tarjeta gráfica: siguen como en el Paso 123.
+- Antes de hacer público PULSO: quitar Find Your Flame.

@@ -19,6 +19,7 @@ import {
   type Shape,
   type StoreList,
   type StoreProgress,
+  type UpdateState,
   type VisualState,
   VISUAL_SCENE_NAME,
   VISUAL_SCENES,
@@ -177,6 +178,29 @@ $('startup-login').addEventListener('click', () => {
 });
 $('startup-fiesta').addEventListener('click', () => {
   if (startupNow) socket.emit('operator:startup', { fiesta: !startupNow.fiesta });
+});
+
+// ─── Versión nueva (D-119) ──────────────────────────────────────────────────
+let updateNow: UpdateState | null = null;
+socket.on('update:state', (s) => {
+  updateNow = s;
+  $('update-block').hidden = s.phase === 'nada';
+  const go = $('update-go') as HTMLButtonElement;
+  go.disabled = s.phase === 'bajando';
+  go.textContent = s.phase === 'bajando' ? `Bajando: ${s.pct} %` : s.phase === 'lista' ? (s.how === 'guarda' ? 'Guardar en Descargas' : 'Instalar ahora') : `Bajar RASTER ${s.version}`;
+  $('update-help').textContent =
+    s.phase === 'error'
+      ? (s.error ?? 'No se pudo bajar.')
+      : s.phase === 'lista'
+        ? s.how === 'guarda'
+          ? 'Queda en la carpeta Descargas del computador de la pared: cierra RASTER, descomprímela y ábrela.'
+          : 'RASTER se cierra y se abre el instalador en el aparato de la pared. Hazlo cuando nadie esté jugando.'
+        : `Tienes la ${s.current}. Pesa ${s.mb} MB y se baja sin interrumpir el juego.`;
+});
+$('update-go').addEventListener('click', () => {
+  if (updateNow?.phase !== 'lista') return void socket.emit('update:download');
+  if (updateNow.how === 'guarda') return void socket.emit('update:install');
+  confirmSheet('¿Instalar la versión nueva?', 'RASTER se cierra en la pared. Si hay una partida, se corta.', 'Instalar', () => socket.emit('update:install'));
 });
 
 $('new-key').addEventListener('click', () =>

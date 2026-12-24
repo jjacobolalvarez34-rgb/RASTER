@@ -734,6 +734,8 @@ function connect(): void {
 
   // Tienda de juegos (D-032).
   socket.on('store:progress', (p) => modes.storeProgress(p));
+  socket.on('update:state', (s) => modes.updateState(s));
+  socket.on('update:open', () => (window as unknown as { RasterApp?: { update?: () => void } }).RasterApp?.update?.());
   socket.on('guests:update', (list) => modes.setGuests(list));
 
   socket.on('calibration:state', (incoming) => {

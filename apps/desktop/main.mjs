@@ -8,9 +8,11 @@
 // (con el encendido del proyector y la intro del logo) y se cierra la ventana de carga.
 
 import { app, BrowserWindow, Menu, dialog, screen, shell } from 'electron';
-import { existsSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { constants, existsSync, readFileSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // RASTER_TRACE=1: imprime cuánto tarda cada paso del arranque (para medir que abra rápido).
@@ -64,6 +66,11 @@ async function startServer() {
   process.env.RASTER_PUBLIC_DIR = join(rasterDir, 'public');
   process.env.RASTER_DATA_DIR = dataDir;
   process.env.RASTER_DESKTOP = '1'; // el panel muestra el arranque del computador (D-081)
+  // Qué archivo le toca a este RASTER cuando sale una versión nueva (D-119).
+  if (app.isPackaged) {
+    process.env.RASTER_UPDATE_KIND =
+      process.platform === 'linux' ? 'linux' : process.env.PORTABLE_EXECUTABLE_FILE ? 'portable' : process.platform === 'win32' ? 'instalador' : '';
+  }
   // Música (D-096): Sonora viene en los recursos del instalador (Windows). Desde el repo, se puede
   // probar con RASTER_SONORA apuntando a un sonora.exe compilado.
   const sonora = app.isPackaged ? join(process.resourcesPath, 'sonora', 'sonora.exe') : process.env.RASTER_SONORA;
@@ -101,6 +108,43 @@ function applyStartup(s) {
 }
 // El servidor corre en este mismo proceso y avisa cuando el operador lo cambia.
 process.on('raster:startup', applyStartup);
+/**
+ * Instalar la versión nueva (D-119). El servidor ya la bajó y comprobó su huella.
+ * Instalador: se abre en modo actualizar (sin preguntas, conserva los datos) y RASTER se cierra.
+ * Portable: la nueva queda junto a la vieja y se abre. Linux: queda en Descargas.
+ */
+async function installUpdate({ file, kind }) {
+  try {
+    if (kind === 'instalador') {
+      const p = spawn(file, ['--updated'], { detached: true, stdio: 'ignore' });
+      p.once('spawn', () => {
+        p.unref();
+        app.quit();
+      });
+      // Si Windows pide permiso de administrador, se abre como con doble clic.
+      p.once('error', () => void openAndQuit(file));
+      return;
+    }
+    const near = kind === 'portable' ? process.env.PORTABLE_EXECUTABLE_DIR : null;
+    const copy = async (dir) => {
+      const to = join(dir, basename(file));
+      await copyFile(file, to, constants.COPYFILE_FICLONE);
+      return to;
+    };
+    const downloads = app.getPath('downloads');
+    const saved = near ? await copy(near).catch(() => copy(downloads)) : await copy(downloads);
+    if (kind === 'portable') await openAndQuit(saved);
+    else shell.showItemInFolder(saved);
+  } catch (err) {
+    dialog.showErrorBox('RASTER', `No se pudo instalar la versión nueva: ${err?.message ?? err}\n\nEl archivo está en:\n${file}`);
+  }
+}
+async function openAndQuit(file) {
+  const problem = await shell.openPath(file);
+  if (problem) dialog.showErrorBox('RASTER', `No se pudo abrir la versión nueva: ${problem}\n\nEl archivo está en:\n${file}`);
+  else app.quit();
+}
+process.on('raster:update', (ready) => void installUpdate(ready));
 // Clave nueva: la tarjeta abierta tenía la vieja.
 process.on('raster:operatorKey', () => closeCard());
 

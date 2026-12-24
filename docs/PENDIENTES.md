@@ -297,4 +297,4 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - Al quitarlo: `HECHOS` en `01b-niveles.js` de ballmusic, su texto en el menú y sus pruebas. Hay que poner otro nivel de entrada (por ejemplo, uno de la banda).
   - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.
 
-- (2026-12-24, pedido del dueño, en curso) **Aviso de actualización en todas las versiones** (Windows, Linux, celular y proyector): que a quien ya tiene RASTER le llegue la notificación cuando salga una versión nueva.
+- (2026-12-24, pedido del dueño, hecho en D-119; falta probarlo instalando de verdad, desde la 0.6.2) **Aviso de actualización en todas las versiones** (Windows, Linux, celular y proyector): que a quien ya tiene RASTER le llegue la notificación cuando salga una versión nueva.

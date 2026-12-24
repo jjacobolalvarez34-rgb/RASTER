@@ -167,6 +167,9 @@ export interface ClientToServerEvents {
   'operator:lagTest': (req: { room: string; on: boolean }) => void;
   /** Arranque del computador (D-081): solo en la app de computador. */
   'operator:startup': (req: Partial<StartupSettings>) => void;
+  /** Versión nueva de RASTER (D-119), pantalla de este equipo u operador: bajarla, y después instalarla (cierra RASTER). */
+  'update:download': () => void;
+  'update:install': () => void;
   /** Aceptar o no una pantalla de otra red (D-085): la pantalla del anfitrión o el panel. */
   'screen:knockAnswer': (req: { id: string; ok: boolean }) => void;
   /** Cambiar la clave del panel (por si salió en una foto). Los demás paneles abiertos se cierran. */
@@ -254,6 +257,10 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+  /** Versión nueva de RASTER (D-119), a la pantalla de este equipo y al panel. */
+  'update:state': (s: UpdateState) => void;
+  /** Android: la app de este equipo abre el instalador del sistema con lo que ya se bajó. */
+  'update:open': () => void;
   /** Tienda (D-032): cómo va una descarga. */
   'store:progress': (p: StoreProgress) => void;
   /** Cambió la lista de juegos (se bajó o se quitó uno). */
@@ -484,6 +491,18 @@ export interface OperatorState {
   startup: StartupSettings | null;
   /** Pantallas de otra red esperando que las acepten (D-085). */
   knocks: ScreenKnock[];
+}
+
+/** Versión nueva de RASTER (D-119): qué hay y cómo va. `nada`: no hay, o no se sabe. */
+export interface UpdateState {
+  current: string;
+  version: string | null;
+  phase: 'nada' | 'hay' | 'bajando' | 'lista' | 'error';
+  pct: number;
+  mb: number;
+  error?: string;
+  /** `abre`: la app abre el instalador. `guarda`: queda en Descargas para ponerla a mano (Linux). */
+  how: 'abre' | 'guarda';
 }
 
 /** Cómo arranca RASTER en el computador (modo kiosco, D-081). */

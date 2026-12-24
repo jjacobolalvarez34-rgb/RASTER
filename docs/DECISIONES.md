@@ -1194,3 +1194,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - El movimiento sale del juego: la bolita salta sobre el ecualizador y los títulos se encienden palabra por palabra. Sin librerías, y quieto si el sistema pide reducir movimiento.
 **Por qué:** el dueño no entendía por qué se revisaba en RASTER, veía todo corrido a la izquierda y esperaba un editor en PULSO.
 **Cambia a:** D-106 en lo de "dentro de RASTER el editor no aparece".
+
+## D-119 — RASTER avisa cuando sale una versión nueva y la instala si se lo piden
+**Fecha:** 2026-12-24
+**Decisión:** en Windows, Linux, celular y proyector, el servidor de RASTER mira las versiones publicadas en GitHub al abrir y cada 6 horas. Si hay una más nueva sale "Actualizar" en el Inicio y "Versión nueva" en el panel del operador. Se baja sin interrumpir el juego.
+- Nunca se instala solo: siempre lo pide alguien, desde el aparato de la pared o con la clave del operador. No sale encima de una partida ni del Modo Fiesta.
+- Lo bajado se compara con el tamaño y la huella (sha256) que publica GitHub. Si no coinciden, se borra.
+- Windows con instalador: abre el instalador sin preguntar "instalar en limpio". Portátil: baja el nuevo al lado y lo abre. Linux: lo deja en Descargas. Android: abre el permiso del sistema para instalar.
+**Por qué:** lo pidió el dueño. No se usó la librería de actualización de Electron: no sirve para Android ni para el portátil, y así es una sola pieza para todos.
+**Sin internet:** no pasa nada, RASTER sigue igual y no muestra error.
+**Límite conocido:** solo avisa a quien ya tenga una versión con este aviso (de la 0.6.2 en adelante). Los archivos deben subirse con su nombre exacto en una versión normal, no preliminar.
+
+## D-120 — Buscar la letra desde la página, solo si se pide
+**Fecha:** 2026-12-24
+**Decisión:** el paso 2 de `/pulso/publicar/` tiene un botón "Buscar letra". Manda el título y el artista a LRCLIB, solo al tocarlo. Si la letra trae tiempos, los pone; si ya había algo escrito, pregunta antes de cambiarlo. Se puede ver otra versión.
+**Por qué:** lo pidió el dueño; escribir y sincronizar a mano es lo más largo de subir una canción.
+**Cambia a:** D-117 en lo de "la página no busca letras por su cuenta". Que la letra aparezca ahí no da permiso para publicarla: sigue pasando por la casilla del permiso y por revisión.

@@ -1178,6 +1178,38 @@ body.mode-consola.cursor-idle {
   display: none;
 }
 
+/* Versión nueva (D-119): una franja de lado a lado bajo la fila chica. */
+.home-menu li.is-new {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: center;
+  padding: 14px 22px;
+  color: var(--raster-white);
+}
+
+.home-menu li.is-new:not(.is-sel) {
+  border-color: var(--raster-white);
+}
+
+.home-menu li.is-new .home-num {
+  grid-row: auto;
+  font-size: 28px;
+  color: inherit;
+}
+
+.home-menu li.is-new b {
+  font-size: 32px;
+}
+
+.home-menu li.is-new small {
+  margin-top: 0;
+  font-size: 24px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .home-menu li.is-soon b::after {
   content: 'pronto';
   margin-left: 20px;

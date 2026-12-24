@@ -42,7 +42,7 @@ JSON. Sin contar la música, hasta 700 KB; con ella, hasta 15 MB de audio:
 En `/pulso/publicar/`, sin abrir el juego (`apps/landing/pulso-subir.ts` y `pulso-tiempos.ts`):
 
 1. **La canción:** MP3, M4A, OGG o WEBM, hasta 15 MB. O un nivel ya hecho (`.pulso`) o una letra con tiempos (`.lrc`).
-2. **La letra y sus tiempos:** un verso por renglón. La canción suena y se toca el botón, o la barra espaciadora, cuando empieza cada verso. Se puede deshacer, ir más despacio y correr un verso 0,1 s. Corregir una palabra no borra los tiempos; agregar o quitar versos, sí.
+2. **La letra y sus tiempos:** un verso por renglón. La canción suena y se toca el botón, o la barra espaciadora, cuando empieza cada verso. Se puede deshacer, ir más despacio y correr un verso 0,1 s. Corregir una palabra no borra los tiempos; agregar o quitar versos, sí. "Buscar letra" la trae de LRCLIB con el título y el artista (D-120).
 3. **Los datos:** nombre, quién la canta y quién hizo el nivel, con la vista previa.
 4. **Mandar:** aquí se pide la cuenta. La página dice qué falta y en qué paso.
 

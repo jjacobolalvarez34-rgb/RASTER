@@ -31,6 +31,7 @@ import type {
   RoomSnapshot,
   ServerToClientEvents,
   StoreProgress,
+  UpdateState,
 } from '@raster/shared';
 import { TEAM_COLOR_VAR } from '@raster/shared';
 import { LagTest } from './lag-test.ts';
@@ -613,6 +614,7 @@ export class Modes {
     } else if (go === 'fiesta-online') this.toast('Online: próximamente, con la versión Pro. Por ahora se juega en la red del lugar.');
     else if (go === 'volver') this.showHomePage(0);
     else if (go === 'salir') this.quit();
+    else if (go === 'actualizar') this.startUpdate();
     else if (go === 'cuenta') this.opts.openAccount?.();
     else if (go === 'comunidad') this.opts.openCommunity?.();
     else if (go === 'arte') this.opts.openArt?.();
@@ -652,6 +654,33 @@ export class Modes {
   private stopVisualHere(): void {
     this.opts.stopVisual?.();
     this.toast('Arte apagado: sala de espera. Para volver a proyectarlo: Arte > Proyectar.');
+  }
+
+  // ─── Versión nueva (D-119) ───
+
+  private updateNow: UpdateState | null = null;
+
+  /** Sale en el Inicio, nunca encima de una partida ni de la sala del Modo Fiesta. */
+  updateState(s: UpdateState): void {
+    const was = this.updateNow;
+    this.updateNow = s;
+    const li = byId('home-update');
+    const sel = this.homeItems()[this.homeSel];
+    li.hidden = s.phase === 'nada';
+    // El menú cambió de largo: el elegido sigue siendo el mismo.
+    if (this.homePage === 0 && sel) this.selectHome(Math.max(0, this.homeItems().indexOf(sel)));
+    byId('home-update-text').textContent = updateText(s);
+    if (this.mode !== 'inicio' || s.phase === was?.phase) return;
+    if (s.phase === 'error' && s.error) this.toast(s.error);
+  }
+
+  private startUpdate(): void {
+    const s = this.updateNow;
+    if (s?.phase === 'hay' || s?.phase === 'error') this.opts.socket()?.emit('update:download');
+    else if (s?.phase === 'lista') {
+      if (s.how === 'guarda') this.toast('Quedó en Descargas: cierra RASTER, descomprímela y ábrela.');
+      this.opts.socket()?.emit('update:install');
+    }
   }
 
   private quit(): void {
@@ -1609,13 +1638,25 @@ export class Modes {
       this.keyboard[kslot].input(kaction, pressed); // solo si entró en "¿Quién juega?"
       return;
     }
-    // Juego invitado con el foco en la pantalla (no en el juego): pasarle el foco al juego.
+    // Juego invitado con el foco en la pantalla (no en el juego). Mientras todavía carga (PULSO con su música
+    // pesa varios MB), mantener Esc también vuelve al catálogo.
+    if (e.code === 'Escape') {
+      if (e.repeat || this.mode !== 'consola') return;
+      clearTimeout(this.escTimer);
+      if (pressed) this.escTimer = window.setTimeout(() => this.backToCatalog(), 700);
+      return;
+    }
+    // Las demás teclas: pasarle el foco al juego.
     if (pressed) this.focusGuest();
   }
 
   private focusGuest(): void {
     const frame = this.opts.guestFrame;
     if (frame.hidden) return;
+    // Mientras carga, el teclado se queda en la pantalla (si no, nadie oye el Esc que devuelve al catálogo).
+    // Al terminar de cargar, watchGuestKeys le pasa el foco.
+    const doc = frame.contentDocument;
+    if (doc && (doc.URL === 'about:blank' || doc.readyState !== 'complete')) return;
     frame.focus();
     try {
       frame.contentWindow?.focus();
@@ -1675,6 +1716,13 @@ export class Modes {
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => (this.toastEl.hidden = true), 2600);
   }
+}
+
+function updateText(s: UpdateState): string {
+  if (s.phase === 'bajando') return `Bajando la ${s.version}: ${s.pct} %`;
+  if (s.phase === 'lista') return s.how === 'guarda' ? `La ${s.version} está lista: guardar en Descargas` : `La ${s.version} está lista: instalar`;
+  if (s.phase === 'error') return `${s.error ?? 'No se pudo bajar'}`;
+  return `Salió la ${s.version} (${s.mb} MB)`;
 }
 
 function isAction(b: PadButton): b is Action {

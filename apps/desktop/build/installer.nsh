@@ -28,6 +28,10 @@
 !macroend
 
 !macro customInstall
+  ; Actualización desde RASTER (D-119): los datos se conservan sin preguntar.
+  ${if} ${isUpdated}
+    Goto raster_keep
+  ${endIf}
   IfSilent raster_keep
   IfFileExists "${RASTER_DATA}\*.*" 0 raster_keep
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "¿Instalar en limpio?$\r$\n$\r$\nEste computador ya tiene datos de RASTER: la calibración de la pared, los montajes, las zonas tapadas y la sesión de la cuenta.$\r$\n$\r$\nSí: se borran y RASTER arranca como nuevo.$\r$\nNo: se conservan (lo normal al actualizar)." IDNO raster_keep

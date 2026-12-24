@@ -67,6 +67,7 @@ import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { loadGuests } from './guests/catalog.ts';
 import { GameStore } from './store/store.ts';
+import { isUpdateKind, UPDATE_EVENT, Updater } from './update/update.ts';
 import {
   cancelTournament,
   createTournament,
@@ -310,6 +311,27 @@ const visual = new VisualControl(DATA_DIR);
 // Arranque del computador (D-081): solo cuando este servidor corre dentro de la app de computador.
 const DESKTOP = process.env.RASTER_DESKTOP === '1';
 const startup = new StartupStore(DATA_DIR);
+/**
+ * Aviso de versión nueva (D-119). La app dice qué archivo le toca (RASTER_UPDATE_KIND); sin eso
+ * (desarrollo, `pnpm start`) no se pregunta nada. RASTER_UPDATE_URL es para las pruebas.
+ */
+const updateKind = process.env.RASTER_UPDATE_KIND;
+const updateUrl = process.env.RASTER_UPDATE_URL;
+const updater = new Updater({
+  current: process.env.RASTER_BUILD_VERSION ?? '',
+  kind: isUpdateKind(updateKind) ? updateKind : null,
+  dir: join(DATA_DIR, 'actualizaciones'),
+  onChange: (s) => {
+    toLocalScreens((sock) => sock.emit('update:state', s));
+    io.to(OPERATORS).emit('update:state', s);
+  },
+  ...(updateUrl ? { releasesUrl: updateUrl, downloads: new URL('/', updateUrl).href } : {}),
+});
+updater.start(updateUrl ? 500 : undefined);
+/** Solo las pantallas de este equipo: la de un amigo por VPN no actualiza este RASTER. */
+function toLocalScreens(send: (s: RasterSocket) => void): void {
+  for (const s of io.sockets.sockets.values()) if (s.data.role === 'screen' && s.data.local === true) send(s as RasterSocket);
+}
 function sendVisual(): void {
   const state = visual.view();
   io.to(SCREENS).emit('visual:state', state);
@@ -576,6 +598,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('calibration:state', calibration.get());
     socket.emit('visual:state', visual.view());
     socket.emit('studio:state', studio.get());
+    if (local) socket.emit('update:state', updater.view());
     if (room.game) room.game.sentSegments = 0; // pantalla nueva o recargada: mandarle toda la estela
     if (room.oruga) room.oruga.sentGround = -1; // y la tierra entera de ORUGA
     ack({
@@ -778,6 +801,19 @@ io.on('connection', (socket: RasterSocket) => {
     });
   });
 
+  // ─── Versión nueva (D-119): la pantalla de este equipo o el panel del operador ───
+  socket.on('update:download', () => {
+    if (canShop()) void updater.download();
+  });
+  socket.on('update:install', () => {
+    const ready = canShop() ? updater.ready() : null;
+    if (!ready) return;
+    console.log(`Actualizar: RASTER ${ready.version}`);
+    // En el computador la instala la app (mismo proceso). En Android la pantalla se lo pide a la app.
+    if (DESKTOP) (process as NodeJS.EventEmitter).emit(UPDATE_EVENT, ready);
+    else toLocalScreens((s) => s.emit('update:open'));
+  });
+
   socket.on('screen:guest', (id) => {
     const room = screenRoom(socket);
     const game = guests.find((g) => g.id === id);
@@ -796,6 +832,7 @@ io.on('connection', (socket: RasterSocket) => {
     socket.emit('calibration:state', calibration.get());
     socket.emit('visual:state', visual.view());
     socket.emit('studio:state', studio.get());
+    socket.emit('update:state', updater.view());
     console.log('Panel del operador conectado');
   });
 

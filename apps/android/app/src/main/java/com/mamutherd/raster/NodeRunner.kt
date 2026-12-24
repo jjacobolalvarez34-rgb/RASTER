@@ -55,6 +55,16 @@ object NodeRunner {
         setEnv("RASTER_NODE_ERR", NodeLog.errors(app).absolutePath)
         host?.let { setEnv("RASTER_HOST", it) }
 
+        // Qué APK le toca a este aparato cuando sale una versión nueva (D-119).
+        setEnv(
+            "RASTER_UPDATE_KIND",
+            when (Build.SUPPORTED_ABIS.firstOrNull()) {
+                "arm64-v8a" -> "android-64"
+                "armeabi-v7a" -> "android-32"
+                else -> "android-otro"
+            },
+        )
+
         // boot.cjs anota los errores y no deja que Node cierre la app; él carga server.mjs.
         val script = File(rasterDir, "boot.cjs").absolutePath
         // Pila grande: V8 la necesita para el hilo principal de Node.

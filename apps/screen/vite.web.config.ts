@@ -17,6 +17,7 @@ export default defineConfig({
     alias: [
       { find: /^socket\.io-client$/, replacement: shim('socket-io-client.ts') },
       { find: /^socket\.io$/, replacement: shim('socket-io-server.ts') },
+      { find: /^.*\/update\/update\.ts$/, replacement: shim('update.ts') },
       { find: /^node:fs\/promises$/, replacement: shim('fs-promises.ts') },
       { find: /^node:fs$/, replacement: shim('fs.ts') },
       { find: /^node:path$/, replacement: shim('path.ts') },

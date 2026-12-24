@@ -63,7 +63,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        web = makeWebView(this, { quitApp() })
+        web = makeWebView(this, { quitApp() }, { UpdateInstaller.start(this) })
         status = TextView(this).apply {
             text = "RASTER\n\nArrancando…"
             setTextColor(Color.rgb(242, 242, 242))
@@ -199,7 +199,7 @@ class MainActivity : Activity() {
         if (external != null) {
             if (wall?.display?.displayId != external.displayId) {
                 wall?.dismiss()
-                wall = WallPresentation(this, external, "$url/") { quitApp() }.also { it.show() }
+                wall = WallPresentation(this, external, "$url/", { quitApp() }, { UpdateInstaller.start(this) }).also { it.show() }
             }
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             val key = NodeRunner.operatorKey()
@@ -294,24 +294,33 @@ class MainActivity : Activity() {
         display: Display,
         private val url: String,
         private val onQuit: () -> Unit,
+        private val onUpdate: () -> Unit,
     ) :
         Presentation(context, display) {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val web = makeWebView(context, onQuit, ownerActivity) // la pared pide el micrófono a través de la actividad
+            val web = makeWebView(context, onQuit, onUpdate, ownerActivity) // la pared pide el micrófono a través de la actividad
             setContentView(web)
             web.loadUrl(url)
         }
     }
 
-    /** Puente para que la página cierre la app. */
-    private class QuitBridge(private val onQuit: () -> Unit) {
+    /**
+     * Puente para que la página cierre la app o instale la versión nueva (D-119). `update` no recibe
+     * nada: solo instala lo que bajó y comprobó el servidor, y Android siempre pregunta.
+     */
+    private class QuitBridge(private val onQuit: () -> Unit, private val onUpdate: () -> Unit) {
         private val main = Handler(Looper.getMainLooper())
 
         @JavascriptInterface
         fun quit() {
             main.post(onQuit)
+        }
+
+        @JavascriptInterface
+        fun update() {
+            main.post(onUpdate)
         }
     }
 
@@ -344,9 +353,9 @@ class MainActivity : Activity() {
         }
 
         @SuppressLint("SetJavaScriptEnabled")
-        fun makeWebView(context: Context, onQuit: () -> Unit, host: Activity? = context as? Activity): WebView = WebView(context).apply {
+        fun makeWebView(context: Context, onQuit: () -> Unit, onUpdate: () -> Unit, host: Activity? = context as? Activity): WebView = WebView(context).apply {
             // Botón Salir del inicio de RASTER (D-019): la página llama RasterApp.quit().
-            addJavascriptInterface(QuitBridge(onQuit), "RasterApp")
+            addJavascriptInterface(QuitBridge(onQuit, onUpdate), "RasterApp")
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
