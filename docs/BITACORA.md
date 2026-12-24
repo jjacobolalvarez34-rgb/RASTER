@@ -6259,9 +6259,8 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - La nube real contesta bien la consulta de la lista, pero hoy no hay niveles publicados: no se ha probado bajar uno de verdad.
 
 **Cosas raras**
-- `store/juegos/pulso/index.html` tenía un cambio local que no es de esta sesión (24/12, 11:16): Find Your Flame con su audio y su letra dentro del juego (8,6 MB). **No se subió ni se borró**, porque no hay permiso para repartir esa canción. En git quedó la 2.9.0 limpia, y el zip se armó desde `.tmp/tienda-src/`. Mientras ese archivo siga así, `pnpm tienda` a secas empacaría la canción.
+- **Commits hechos por el dueño, no por Claude:** `c83cd38` ("PULSO: audio integrado en el nivel de fábrica") y `2d51567` ("PULSO: audio y letra en el nivel de fábrica"), del 24/12. En ellos el dueño puso el audio y la letra de Find Your Flame dentro de `store/juegos/pulso/index.html`, para probar.
 
 **Pendiente**
 - Del usuario: "Sync fork" (sin eso, la Comunidad de PULSO no abre), subir `pulso-2.9.0.zip` con `catalogo.json`, y publicar y aprobar el nivel piloto para ver la lista con algo.
-- Del usuario: decir si la copia con el audio adentro se queda para probar.
 - Antes de hacer público PULSO: quitar Find Your Flame.
