@@ -67,9 +67,9 @@ export async function deleteSong(url: string, key: string, token: string, path: 
   await http(`${at(url)}/storage/v1/object/${BUCKET}/${path}`, { method: 'DELETE', headers: headers(key, token) }).catch(() => null);
 }
 
-/** Baja la música de un nivel publicado, lista para meterla en su `.pulso`. */
-export async function fetchSong(url: string, key: string, path: string, name: string, http: typeof fetch = fetch): Promise<Song | null> {
-  const signed = (await signPaths(at(url), key, [path], http, BUCKET)).get(path);
+/** Baja la música de un nivel (publicado, o en revisión con el token de un moderador), lista para meterla en su `.pulso`. */
+export async function fetchSong(url: string, key: string, path: string, name: string, http: typeof fetch = fetch, token = key): Promise<Song | null> {
+  const signed = (await signPaths(at(url), key, [path], http, BUCKET, token)).get(path);
   const res = signed ? await http(signed).catch(() => null) : null;
   if (!res?.ok) return null;
   const type = Object.keys(EXT).find((k) => path.endsWith(`.${EXT[k]}`))!;

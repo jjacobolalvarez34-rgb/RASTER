@@ -2037,6 +2037,120 @@ button.rx[aria-pressed='true'] {
   color: var(--raster-gray);
 }
 
+/* "Por revisar" (D-115): una tarjeta por cosa pendiente, con lo justo para decidir. */
+.rv-list {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.rv-card {
+  display: grid;
+  gap: 8px;
+  max-width: 860px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--raster-line);
+  background: var(--raster-black);
+}
+.rv-card.is-done {
+  gap: 4px;
+  padding-block: 12px;
+}
+.rv-card p,
+.rv-card h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rv-kind,
+.rv-by,
+.rv-fact,
+.rv-msg {
+  font: 14px / 1.5 var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+.rv-kind {
+  color: var(--raster-amber);
+}
+.is-done .rv-kind {
+  color: var(--raster-green);
+}
+.rv-title {
+  font: 700 22px / 1.25 var(--raster-font-mono);
+  color: var(--raster-white);
+}
+.is-done .rv-title {
+  font-size: 16px;
+}
+.rv-text {
+  white-space: pre-line;
+}
+.rv-pics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rv-pics img {
+  max-width: min(100%, 380px);
+  max-height: 260px;
+  border: 1px solid var(--raster-line);
+}
+.rv-audio {
+  width: 100%;
+  max-width: 480px;
+  color-scheme: dark;
+}
+.rv-lyrics summary {
+  padding: 10px 0;
+  font: 700 14px var(--raster-font-mono);
+  cursor: pointer;
+}
+.rv-lyrics pre {
+  max-height: 260px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  font: 13px / 1.6 var(--raster-font-mono);
+  white-space: pre-wrap;
+  border: 1px solid var(--raster-line);
+}
+.rv-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 6px;
+}
+.rv-why {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.rv-why[hidden] {
+  display: none;
+}
+.rv-why label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font: 14px var(--raster-font-mono);
+}
+.rv-why input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  font: 16px var(--raster-font-mono);
+  color: var(--raster-white);
+  background: var(--raster-black);
+  border: 2px solid var(--raster-gray);
+}
+.rv-msg:empty {
+  display: none;
+}
+.rv-go {
+  margin-bottom: 20px;
+}
+
 /* La creación en movimiento (video o animación de verdad, en vez de la vista previa quieta). */
 .art-preview .art-full {
   display: block;

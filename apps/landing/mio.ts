@@ -3,6 +3,7 @@
 // de RASTER (correo y contraseña). La base solo deja ver lo propio (RLS "ver lo propio").
 
 import { activeSession, el, env, headers, loginForm, saveSession, type Session } from './nube.ts';
+import { isModerator } from './revisar.ts';
 
 export type Status = 'revision' | 'publicado' | 'rechazado' | 'oculto';
 export type Kind = 'arte' | 'pared' | 'pregunta' | 'aviso' | 'nivel';
@@ -127,6 +128,15 @@ export function mountMine(host: HTMLElement, root = '../../'): void {
       void show();
     });
     host.replaceChildren(state);
+    // A los moderadores se les abre también lo que espera aprobación.
+    void isModerator(url, key, s)
+      .then((yes) => {
+        if (!yes || !state.isConnected) return;
+        const go = el('a', 'btn btn-red rv-go', 'Por revisar');
+        go.href = `${root}comunidad/revisar/`;
+        host.prepend(go);
+      })
+      .catch(() => undefined);
     try {
       const list = await loadMine(url, key, s);
       if (!list.length) {

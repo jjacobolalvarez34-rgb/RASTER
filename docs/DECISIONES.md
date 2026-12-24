@@ -1164,3 +1164,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño quiere que sea como osu!: se baja el nivel y se juega con la música incluida. Tiene permiso de una banda colombiana, a cambio de publicidad mutua, y quiere que haya cuentas autorizadas.
 **Límite conocido:** la página no puede comprobar un permiso; solo lo pide y lo muestra. Los permisos por escrito los guarda el dueño.
 **Cambia a:** D-089 (niveles sin audio), solo para las cuentas autorizadas.
+
+## D-115 — Un solo panel para aprobar todo, en la web
+**Fecha:** 2026-12-24
+**Decisión:** `/comunidad/revisar/` junta lo que espera aprobación: niveles de PULSO, paredes y artes, más los posts ocultos por reportes. Solo lo abre una cuenta moderadora. La base es la que decide; la página comprueba que el cambio quedó hecho. En "Lo que publiqué" sale el botón "Por revisar" si la cuenta es moderadora.
+**Por qué:** el dueño lo pidió. La app solo revisa artes, y los niveles y las paredes se aprobaban a mano en Supabase.
+**Límite conocido:** quitar algo ya publicado todavía se hace en Supabase, y los artes se ven con su vista previa quieta (en movimiento, en la app).

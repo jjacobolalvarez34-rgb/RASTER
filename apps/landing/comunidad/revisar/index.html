@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Por revisar · Comunidad de RASTER</title>
+    <link rel="preload" href="../../../../docs/marca/fuentes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../../../docs/marca/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <meta name="description" content="Lo que espera aprobación en la comunidad de RASTER.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="RASTER">
+    <meta property="og:title" content="Por revisar · Comunidad de RASTER">
+    <meta property="og:description" content="Artes para proyectar, compartidos por la gente de RASTER.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../../../../docs/marca/raster-icono-app.svg" type="image/svg+xml">
+  </head>
+  <body class="page-community">
+    <div class="wall" aria-hidden="true">
+      <canvas class="wall-dither" id="wall-dither"></canvas>
+      <div class="wall-leds"></div>
+      <div class="wall-scan" id="wall-scan"></div>
+      <div class="wall-vignette"></div>
+    </div>
+
+    <header class="top">
+      <a class="top-brand" href="../../" aria-label="RASTER, inicio">
+        <img src="../../../../docs/marca/raster-simbolo-rgb.svg" alt="" width="28" height="28">
+        <span>RASTER</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="../">Comunidad</a>
+        <a class="pulso-link" href="../../pulso/" aria-label="PULSO: el juego y sus niveles"><i aria-hidden="true"></i>PULSO</a>
+        <a class="top-cta" href="../../descargas/">Descargar</a>
+      </nav>
+    </header>
+
+    <main class="band community-band">
+      <div class="cm-head">
+        <div>
+          <p class="kicker">Comunidad</p>
+          <h1 class="downloads-title">Comunidad</h1>
+        </div>
+        <details class="cm-publish" data-testid="cm-publish">
+          <summary class="btn btn-red">+ Publicar</summary>
+          <ul>
+            <li><a href="../../comunidad/#comparte"><b>Un arte</b><span>Se publica desde RASTER: Inicio &gt; Comunidad &gt; + Publicar.</span></a></li>
+            <li><a href="../../comunidad/paredes/#forum-compose"><b>Una foto de tu pared</b><span>Muestra cómo se ve RASTER en tu lugar.</span></a></li>
+            <li><a href="../../comunidad/preguntas/#forum-compose"><b>Una pregunta</b><span>Te contesta la gente que ya lo hizo.</span></a></li>
+          </ul>
+        </details>
+      </div>
+      <nav class="tabs" aria-label="Partes de la comunidad">
+        <a href="../../comunidad/">Explorar</a>
+        <a href="../../comunidad/paredes/">Paredes</a>
+        <a href="../../comunidad/preguntas/">Preguntas</a>
+        <a href="../../comunidad/mio/">Lo que publiqué</a>
+        <a href="../../comunidad/revisar/" aria-current="page">Por revisar</a>
+        <a class="pulso-link" href="../../pulso/" aria-label="PULSO: el juego y sus niveles"><i aria-hidden="true"></i>PULSO</a>
+      </nav>
+      <p class="tab-line">Niveles de PULSO, paredes y artes que esperan aprobación. Solo para moderadores.</p>
+      <div class="mine" id="review" data-testid="review"></div>
+    </main>
+
+    <footer class="foot">
+      <p>RASTER · Un producto de Mamut Herd</p>
+      <p><a href="../../">Inicio</a></p>
+    </footer>
+
+    <script type="module" src="../../site.ts"></script>
+    <script type="module" src="../../revisar.ts"></script>
+  </body>
+</html>

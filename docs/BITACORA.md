@@ -6207,3 +6207,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar "It's Been So Long" con su letra real y decir si le gusta.
 - Del usuario: guardar el permiso de la banda por escrito y publicar la primera canción.
 - Por contestar: si se compila ya la próxima versión de RASTER (el convertidor arreglado va en el servidor).
+
+## 2026-12-24 — Paso 116: panel para aprobar en la web
+
+**Qué pidió el dueño:** tener su cuenta como administrador para ver el panel de lo que debe aprobar.
+
+**Qué se hizo**
+- **Su cuenta ya era moderadora** (es la única cuenta que hay en la base). No se cambió nada ahí.
+- **Panel nuevo** en `/comunidad/revisar/` (D-115, `apps/landing/revisar.ts`): niveles de PULSO, paredes y artes en una sola lista. En los niveles se oye la música, se lee la letra y se baja el archivo para probarlo. "No aprobar" manda el motivo a quien lo subió.
+- Botón "Por revisar" en "Lo que publiqué", solo para moderadores.
+
+**Cómo se probó**
+- En el navegador con una nube simulada, en computador y celular: oír, bajar, aprobar y no aprobar. Una cuenta común no ve nada.
+- Con las reglas de la base real, en una transacción que se deshizo: el moderador aprueba y una cuenta común no cambia nada.
+- 4 pruebas nuevas; las 59 de la landing en verde, más estilo y tipos de la landing. `pnpm test:web`, en verde.
+- No se probó entrando con la cuenta real: eso lo hace el dueño.
+
+**Pendiente**
+- Del usuario: "Sync fork" para que salga la página, entrar a `/comunidad/revisar/` y confirmar que abre. Hoy dirá que no hay nada por revisar.

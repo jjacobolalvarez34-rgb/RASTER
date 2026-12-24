@@ -288,5 +288,5 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 
 - [hecho 2026-12-24, D-114] (2026-12-24, pedido del dueño) **El `.pulso` con la música y la letra adentro, y cuentas autorizadas para subir música a la comunidad.**
 - [Dueño] (2026-12-24) **Banda colombiana:** guardar el permiso por escrito (qué canciones, que se descargan dentro del nivel, y que cubre la grabación y la letra) antes de publicar la primera.
-- [Decidir] (2026-12-24, idea de Claude, sin aprobar) **Aprobar niveles desde la web** con la cuenta de moderador. Hoy se hace en Supabase.
+- [hecho 2026-12-24, D-115] (2026-12-24, pedido del dueño) **Panel para aprobar en la web** con la cuenta de moderador: `/comunidad/revisar/`.
 - [Decidir] (2026-12-24, idea de Claude, sin aprobar) **Enlace a la banda en la página del nivel**, para la publicidad del trato. Hoy sale el nombre.

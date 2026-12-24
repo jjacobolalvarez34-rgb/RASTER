@@ -34,6 +34,7 @@ JSON. Sin contar la música, hasta 700 KB; con ella, hasta 15 MB de audio:
 - **En la página del nivel:** etiqueta "Con música" y "Música compartida con permiso de …".
 - **El permiso debería decir:** qué canciones, que se descargan dentro del nivel, y que cubre la grabación y la letra.
 - **Dónde queda:** depósito privado `pulso-musica`, hasta 15 MB por canción (MP3, M4A, OGG o WEBM). Solo se puede bajar si el nivel está publicado. Un audio publicado no se puede cambiar ni borrar sin quitar antes el nivel.
+- **Revisar:** en `/comunidad/revisar/` (D-115), con cuenta de moderador. Se oye la música, se baja el nivel para probarlo, y se aprueba o no con un motivo.
 - **Para quitar una canción:** borrar el nivel en `pulso_levels` y después su archivo en el depósito.
 
 ## Dificultad
