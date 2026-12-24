@@ -1024,6 +1024,12 @@ textarea {
   letter-spacing: 0.04em;
   color: #777;
 }
+#pub-file-note:empty {
+  display: none;
+}
+#pub-file-note.is-bad {
+  color: #fff;
+}
 .pub-form .pub-check {
   grid-template-columns: 18px 1fr;
   align-items: start;

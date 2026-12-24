@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanMap, mapBars, mapDuration, mapPace } from './pulso-mapa.ts';
 import {
   NOT_PASSED,
+  NO_LYRICS,
   NO_PERMISSION,
   clock,
   coverBars,
@@ -274,6 +275,10 @@ describe('niveles de PULSO con la música adentro (D-114)', () => {
     expect(l.look).toEqual(luces);
     expect(JSON.parse(levelFile(l))).toEqual(JSON.parse(file()));
     expect(Buffer.from(toBase64(toBytes(datos))).toString()).toBe(datos);
+  });
+
+  it('un nivel con música pero sin letra dice qué hacer', () => {
+    expect(parseLevelFile(file({ letra: '' }))).toEqual({ ok: false, reason: NO_LYRICS });
   });
 
   it('rechaza lo que no es música o pesa demasiado', () => {

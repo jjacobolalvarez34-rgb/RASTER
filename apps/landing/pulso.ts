@@ -108,6 +108,9 @@ const BASE_ID = /^[a-z0-9-]{1,24}$/;
 // eslint-disable-next-line no-control-regex -- quitar caracteres de control es justo lo que se busca
 const clean = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
+/** Pasa con los niveles que se guardaron sin letra: PULSO la busca al cargarlos, y al exportar ya sale adentro. */
+export const NO_LYRICS = 'Este archivo no trae la letra. Cárgalo en PULSO (+ Tu canción), espera a que la encuentre, guárdalo y toca Exportar: ese archivo nuevo sí la trae.';
+const NO_FILE = 'Elige primero el archivo del nivel (.pulso o .lrc).';
 const TOO_BIG = `El archivo es muy grande: la música puede pesar hasta ${songSize(MAX_SONG)}. En MP3 pesa mucho menos que en WAV.`;
 
 /**
@@ -146,6 +149,7 @@ export function parseLevelFile(text: string, fileName = ''): { ok: true; level: 
     const tag = (k: string) => clean((new RegExp(`\\[${k}\\s*:([^\\]]*)\\]`, 'i').exec(trimmed) ?? [])[1], 60);
     level = { title: tag('ti') || clean(fileName.replace(/\.[^.]+$/, ''), 60), artist: tag('ar'), author: tag('by'), lyrics: trimmed.slice(0, MAX_LYRICS), duration: 0 };
   }
+  if (!fileStats(level) && !level.lyrics.trim()) return { ok: false, reason: NO_LYRICS };
   if (!fileStats(level)) return { ok: false, reason: 'La letra necesita tiempos (formato LRC, por ejemplo "[00:12.50] una línea"), al menos 4 líneas.' };
   return { ok: true, level };
 }
@@ -634,7 +638,17 @@ function mountPublish(host: HTMLElement): void {
   const preview = host.querySelector<HTMLElement>('#pub-preview')!;
   const music = host.querySelector<HTMLElement>('#pub-music')!;
   const musicNote = host.querySelector<HTMLElement>('#pub-music-note')!;
+  const fileNote = host.querySelector<HTMLElement>('#pub-file-note')!;
   let level: LevelFile | null = null;
+  /** Por qué no hay nivel para mandar: se dice junto al archivo y otra vez al intentar mandarlo. */
+  let why = NO_FILE;
+  const reject = (reason: string) => {
+    level = null;
+    why = fileNote.textContent = reason;
+    fileNote.classList.add('is-bad');
+    preview.replaceChildren();
+    showMusic();
+  };
   /** Si esta cuenta puede subir música; null mientras no se sabe. */
   let allowed: boolean | null = null;
   const showMusic = () => {
@@ -694,34 +708,33 @@ function mountPublish(host: HTMLElement): void {
   };
   fields('file').addEventListener('change', () => {
     const f = fields('file').files?.[0];
-    if (!f) return;
-    if (f.size > MAX_WITH_SONG) {
-      msg.textContent = TOO_BIG;
-      return;
-    }
+    msg.textContent = '';
+    // Abrir la ventana y cancelar deja la casilla vacía.
+    if (!f) return reject(NO_FILE);
+    if (f.size > MAX_WITH_SONG) return reject(TOO_BIG);
+    fileNote.textContent = 'Leyendo el archivo…';
     void f.text().then((txt) => {
       const r = parseLevelFile(txt, f.name);
       if (!r.ok) {
-        level = null;
-        msg.textContent = r.reason;
-        preview.replaceChildren();
-        showMusic();
+        reject(r.reason);
         return;
       }
       level = r.level;
+      fileNote.classList.remove('is-bad');
+      fileNote.textContent = `Archivo leído: ${f.name}`;
       fields('title').value = level.title;
       fields('artist').value = level.artist;
       if (level.author) fields('author').value = level.author;
       msg.textContent = level.map && !level.map.pasado ? NOT_PASSED : '';
       showMusic();
       refresh();
-    });
+    }).catch(() => reject('No se pudo leer el archivo. Elígelo otra vez.'));
   });
   for (const n of ['title', 'artist', 'author']) fields(n).addEventListener('input', refresh);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!level) {
-      msg.textContent = 'Elige primero el archivo del nivel (.pulso o .lrc).';
+      msg.textContent = why;
       return;
     }
     if (level.song && allowed === null) {
@@ -747,6 +760,8 @@ function mountPublish(host: HTMLElement): void {
       msg.textContent = '¡Listo! Tu nivel quedó en revisión. Cuando lo aprueben, sale en la lista.';
       form.reset();
       level = null;
+      why = NO_FILE;
+      fileNote.textContent = '';
       preview.replaceChildren();
       showMusic();
     }).finally(() => (send.disabled = false));

@@ -40,6 +40,7 @@
         </form>
         <form id="pub-form" class="pub-form" hidden data-testid="pub-form">
           <label>Archivo del nivel<input type="file" name="file" accept=".pulso,.lrc,.txt,application/json,text/plain" data-testid="pub-file"></label>
+          <p id="pub-file-note" class="pub-hint" role="status"></p>
           <label>Canción<input type="text" name="title" maxlength="60" required></label>
           <label>Artista<input type="text" name="artist" maxlength="60"></label>
           <label>Tu firma<input type="text" name="author" maxlength="40" required placeholder="Cómo te llamas en la comunidad"></label>
