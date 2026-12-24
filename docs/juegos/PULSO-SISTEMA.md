@@ -8,7 +8,9 @@ Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disp
 
 **Gráficos y selector (2.3.0, D-110):** cuatro niveles de gráficos con opciones sueltas y contador de cuadros (`02b-graficos.js`), y el menú ordenado como el de osu! (`16b-menu.js`): índice a la izquierda, tarjetas y ficha. El detalle está en `RASTER.md` del repo de PULSO.
 
-**Estado:** hecho el 2026-12-22 (2.2.0) y el 2026-12-23 (2.3.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
+**Escenas (2.4.0, de Rubén):** tramos que se juegan con otra regla: caída, camino, órbita, cortes, cine, destello, pista, reloj y espejo (`07c-escenas.js`, `13d-escenas.js`). La letra sigue siendo lo que se juega. También cámara cinética (`07b`/`13c-cinetica.js`), cierre nuevo (`13e-cierre.js`) y dificultades más rápidas.
+
+**Estado:** hecho el 2026-12-22 (2.2.0) y el 2026-12-23 (2.3.0 y 2.4.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
 
 **Lo que respondió el dueño al plan:** "mundo" era una muletilla, son niveles; el editor va solo en PC; para publicar hay que pasar el propio nivel; no hace falta avisarle a Rubén; PULSO es de código abierto y no se cobra; se conserva la identidad visual.
 

@@ -6025,3 +6025,17 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Llevar PULSO 2.3.0 a las apps cuando el dueño lo diga.
 - Del usuario: "Sync fork" en `rastermamut-del/RASTER` para que la web se actualice.
+
+## 2026-12-23 — Paso 107: el PULSO de Rubén (2.4.0) en la tienda
+
+**Qué pidió el dueño:** revisar el commit de Rubén, que no salió en Cloudflare, y sacar otro zip de PULSO.
+**Por qué no hubo deploy:** el commit (`9c05471`) está en el repo de PULSO, rama `raster`. Cloudflare solo compila el fork de RASTER, que lleva una copia de PULSO.
+**Qué trae:** nueve escenas con su propia regla y transiciones, cámara y letra que se mueven con la canción (se suaviza en Ajustes), cierre nuevo, dificultades más rápidas y con más cortes, y el arreglo de Find Your Flame, que se quedaba en negro.
+**Qué se hizo:** copia en `store/juegos/pulso/` como 2.4.0 y `dist/tienda/pulso-2.4.0.zip` con su `catalogo.json`. El código de Rubén quedó tal cual.
+**Cómo se probó**
+- Las 96 pruebas de PULSO en verde, con las que terminan cada nivel en las cuatro dificultades. Las 5 e2e de PULSO dentro de RASTER, también.
+- Un bot jugó 67 s de "Neón a las tres" en el navegador, sin caídas ni errores. Se miraron capturas de cinco de las nueve escenas (camino, órbita, cortes, cine y destello) y del cierre.
+- Tiempo por cuadro a 1920×1080 sin tarjeta gráfica, contra la 2.3.0, en los tramos normales: ALTA de unos 40 a 44-67 ms, BAJA de 10-14 a 15-28 ms, MÍNIMA hasta 5 ms. En la entrada a una escena ALTA llegó a 170 ms.
+- No se probó con celulares reales ni se repitió la web compilada.
+**Ojo:** en Windows, si git deja `index.html` de PULSO con saltos CRLF, las pruebas fallan al cargar; se arregla con `node scripts/armar.js`.
+**Pendiente del usuario:** subir el zip y el catálogo a la versión "juegos". Si quiere este PULSO en la web, "Sync fork".
