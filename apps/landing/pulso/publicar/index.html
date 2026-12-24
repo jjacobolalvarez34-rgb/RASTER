@@ -42,6 +42,10 @@
           <section class="pub-form pub-step" id="step-2">
             <h2>Pon la letra y márcale el tiempo</h2>
             <label>Letra, un verso por renglón<textarea name="lyrics" rows="8" maxlength="20000" spellcheck="false" placeholder="Primer verso&#10;Segundo verso&#10;Tercer verso" data-testid="pub-lyrics"></textarea></label>
+            <div class="find-lyrics">
+              <button type="button" class="btn" id="find-lyrics" data-testid="find-lyrics">Buscar letra</button>
+              <p id="find-note" class="pub-hint" role="status">La busca en internet con el nombre de la canción.</p>
+            </div>
             <p id="pub-lyrics-note" class="pub-hint" role="status"></p>
             <div id="tap" class="tap" hidden data-testid="tap">
               <p class="pub-hint">La canción suena y tú tocas el botón (o la barra espaciadora) justo cuando empieza cada verso. Eso le dice al juego dónde va cada uno.</p>

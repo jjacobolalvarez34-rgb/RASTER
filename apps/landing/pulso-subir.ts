@@ -5,6 +5,7 @@
 import { activeSession, el, env, loadSession, saveSession, signIn } from './nube.ts';
 import { NOT_PASSED, clock, fileStats, parseLevelFile, parseLrc, publishLevel, row, type Level, type LevelFile } from './pulso.ts';
 import { MAX_SONG, canShareMusic, cleanSong, songSize, toBase64, toBytes, type Song } from './pulso-musica.ts';
+import { searchLyrics, type FoundLyrics } from './pulso-letra.ts';
 import { MAX_LINES, audioType, guessSong, markAt, plainLines, toLrc } from './pulso-tiempos.ts';
 
 const NO_CLOUD = 'La comunidad de PULSO todavía no está conectada en esta página. Muy pronto.';
@@ -300,6 +301,67 @@ function mount(host: HTMLElement): void {
     showTap();
     refresh();
   });
+
+  // Buscar letra (D-120): se toca otra vez para ver la siguiente versión. Lo escrito a mano no se pisa sin avisar.
+  const findBtn = $<HTMLButtonElement>('find-lyrics');
+  const findNote = $('find-note');
+  let hits: FoundLyrics[] = [];
+  let hit = 0;
+  let asked = '';
+  let sure = false;
+  const findLabel = () => {
+    sure = false;
+    const mine = hits.length > 1 && words.value === hits[hit]?.text;
+    findBtn.textContent = mine ? 'Ver otra versión' : 'Buscar letra';
+  };
+  const useHit = (i: number) => {
+    hit = i;
+    const h = hits[i]!;
+    // Otra letra con los mismos versos no puede quedarse con los tiempos de la anterior.
+    lines = [];
+    words.value = h.text;
+    readLyrics();
+    showTap();
+    refresh();
+    findLabel();
+    const which = hits.length > 1 ? ` (${i + 1} de ${hits.length})` : '';
+    note(findNote, `${h.title}${h.artist ? `, de ${h.artist}` : ''}${which}. ${h.timed ? 'Ya trae los tiempos.' : 'Viene sin tiempos: márcalos abajo.'} Revisa que sea la tuya.`);
+  };
+  findBtn.addEventListener('click', () => {
+    const title = field('title').value.trim();
+    const artist = field('artist').value.trim();
+    if (!title) {
+      note(findNote, 'Escribe primero el nombre de la canción, en el paso 3.', true);
+      field('title').focus();
+      return;
+    }
+    const same = asked === `${title}|${artist}`;
+    const mine = !!hits.length && words.value === hits[hit]?.text;
+    if (same && mine && hits.length > 1) return useHit((hit + 1) % hits.length);
+    if (words.value.trim() && !mine && !sure) {
+      sure = true;
+      findBtn.textContent = 'Sí, cambiarla';
+      return note(findNote, 'Ya hay una letra puesta. Si buscas, se cambia por la que aparezca.', true);
+    }
+    findBtn.disabled = true;
+    note(findNote, 'Buscando la letra…');
+    void searchLyrics(title, artist, Number.isFinite(audio.duration) ? audio.duration : 0)
+      .then((found) => {
+        if (!found.length) {
+          findLabel();
+          return note(findNote, 'No la encontré. Revisa el nombre y el artista en el paso 3, o pégala a mano.', true);
+        }
+        hits = found;
+        asked = `${title}|${artist}`;
+        useHit(0);
+      })
+      .catch(() => {
+        findLabel();
+        note(findNote, 'No se pudo buscar. Revisa tu internet y prueba otra vez, o pégala a mano.', true);
+      })
+      .finally(() => (findBtn.disabled = false));
+  });
+  words.addEventListener('input', findLabel);
 
   // ── Paso 3: los datos ──
   for (const n of ['title', 'artist', 'author', 'permission', 'owned']) field(n).addEventListener('input', refresh);

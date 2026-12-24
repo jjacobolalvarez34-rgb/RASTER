@@ -30,11 +30,27 @@ export const glitchLogoUrl = (): string => alwaysAnimated(glitchSvg);
 export const INTRO_MS = 2600;
 
 /**
- * Si el video no empezó en este tiempo (wifi lento), se usa la animación SVG, que no tiene sonido.
+ * Si el video no bajó entero y empezó en este tiempo (wifi lento), se usa la animación SVG, que no
+ * tiene sonido. Antes arrancaba a medio bajar y se quedaba trabado hasta 3 s (medido el 2026-12-24).
  * Era 2 s, pero en la app recién instalada el video tarda en arrancar cerca de 1,5 s (medido en la
  * 0.5.1) y más en la primera vez: se pasaba del límite y la intro salía muda (2026-12-14).
  */
 const VIDEO_START_MS = 4000;
+/** Si el video se queda quieto este rato, la intro termina en vez de dejar la pantalla trabada. */
+const VIDEO_STUCK_MS = 2500;
+
+/** Espera a que la página se vea: en una pestaña de atrás la intro corría sola y al llegar iba por el final. */
+const whenVisible = (): Promise<void> =>
+  document.hidden
+    ? new Promise((ok) => {
+        const look = () => {
+          if (document.hidden) return;
+          document.removeEventListener('visibilitychange', look);
+          ok();
+        };
+        document.addEventListener('visibilitychange', look);
+      })
+    : Promise.resolve();
 
 /**
  * Intro del logo a pantalla completa, al entrar. Se reproduce siempre; tocar la salta.
@@ -69,6 +85,8 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
     overlay.append(img);
 
     let finished = false;
+    let svgMode = false;
+    let watch = 0;
     const finish = () => {
       if (finished) return;
       finished = true;
@@ -85,7 +103,20 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
 
     // ─── Video con sonido ───
     const video = document.createElement('video');
-    video.src = innerHeight > innerWidth * 1.1 ? introVideoVertical : introVideo;
+    // Se baja entero antes de empezar: así no se queda esperando datos a la mitad.
+    const abort = new AbortController();
+    let videoUrl = '';
+    const loaded = fetch(innerHeight > innerWidth * 1.1 ? introVideoVertical : introVideo, { signal: abort.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`video ${res.status}`);
+        return res.blob();
+      })
+      .then((blob) => {
+        if (finished || svgMode) return;
+        videoUrl = URL.createObjectURL(blob);
+        video.src = videoUrl;
+      });
+    loaded.catch(() => undefined); // se mira en showVideo
     video.preload = 'auto';
     video.playsInline = true;
     video.controls = false;
@@ -109,8 +140,11 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
       display: 'none',
     } satisfies Partial<CSSStyleDeclaration>);
     overlay.append(video, hint);
-    let svgMode = false;
     const stopVideo = () => {
+      clearInterval(watch);
+      abort.abort();
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      videoUrl = '';
       video.pause();
       video.removeAttribute('src');
       video.load();
@@ -135,24 +169,36 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
         'playing',
         () => {
           clearTimeout(late);
+          // Si el aviso llegó tarde (página ocupada), se devuelve: la intro se ve desde el principio.
+          if (video.currentTime > 0.3) video.currentTime = 0;
           video.style.opacity = '1';
+          let at = -1;
+          let since = performance.now();
+          watch = window.setInterval(() => {
+            if (video.currentTime !== at || document.hidden) {
+              at = video.currentTime;
+              since = performance.now();
+            } else if (performance.now() - since > VIDEO_STUCK_MS) finish();
+          }, 250);
         },
         { once: true },
       );
       video.addEventListener('ended', finish, { once: true });
       video.addEventListener('error', showSvg, { once: true });
-      video.muted = false;
-      video
-        .play()
-        .catch(() => {
-          // El navegador no deja sonar sin un toque: mudo, con aviso.
+      loaded
+        .then(() => {
           if (finished || svgMode) return;
-          video.muted = true;
-          hint.style.display = 'block';
-          return video.play();
+          setTimeout(finish, 9000); // nunca se queda pegada
+          video.muted = false;
+          return video.play().catch(() => {
+            // El navegador no deja sonar sin un toque: mudo, con aviso.
+            if (finished || svgMode) return;
+            video.muted = true;
+            hint.style.display = 'block';
+            return video.play();
+          });
         })
         .catch(showSvg);
-      setTimeout(finish, 9000); // nunca se queda pegada
     };
 
     overlay.addEventListener('click', () => {
@@ -166,8 +212,11 @@ export function playIntro({ holdMs = 700, powerOn = false }: { holdMs?: number; 
     img.addEventListener('load', () => setTimeout(finish, INTRO_MS + holdMs), { once: true });
     img.addEventListener('error', finish, { once: true });
     document.body.append(overlay);
-    if (powerOn) powerOnBeam(overlay, showVideo);
-    else showVideo();
+    void whenVisible().then(() => {
+      if (finished) return;
+      if (powerOn) powerOnBeam(overlay, showVideo);
+      else showVideo();
+    });
   });
 }
 

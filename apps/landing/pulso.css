@@ -1081,6 +1081,18 @@ textarea {
   padding: 0;
   accent-color: #fff;
 }
+/* Buscar letra (D-120) */
+.find-lyrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.find-lyrics .pub-hint {
+  flex: 1 1 220px;
+  margin: 0;
+}
 /* Subir una canción, por pasos (D-117) */
 .pub-steps {
   display: grid;
