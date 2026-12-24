@@ -6399,3 +6399,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: aprobar el orden y contestar las tres preguntas del plan (vidas en los modos, música del tráiler, segunda canción para el video).
 - La web no se sincroniza todavía: el dueño pidió esperar.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 126: PULSO 2.20.0 en la tienda; empieza el plan grande
+
+**Qué pidió el dueño:** empezar con todo el plan. Aparte: que la bola del logo rebote en la opción que uno toca y lo lleve a la pantalla siguiente, y barras de desplazamiento con diseño propio.
+
+**Decidido por el dueño**
+- No se toca todavía que fallar palabras quite vida, ni el apartado de poderes: se definen hablando.
+- La dificultad se sube con lo que aparece en cada modo (círculos con pinchos, saltos más seguidos), no con las vidas.
+- La canción del tráiler se hace en ElevenLabs. Los videos los publica él en Instagram.
+
+**Qué se hizo**
+- PULSO 2.20.0: "Modo creativo" siempre visible en la portada, el editor abre en ventanas desde 800 × 480, la bola rebota en lo que se elige y se abre como la O, y barras de desplazamiento propias.
+- Unión en tres partes con la versión de la tienda. La canción que puso el dueño quedó idéntica (comparada por huella).
+- Letra y pedido para ElevenLabs en `marca/trailer/CANCION.md` de ballmusic.
+
+**Pruebas:** seis archivos de prueba de PULSO en verde; `test:web` 8/8.
+
+**Sigue:** Enhanced LRC y arrastrar archivos, modo práctica, pausa, ajustes, dificultad de los modos, reparto por secciones y transiciones.

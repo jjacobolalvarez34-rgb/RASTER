@@ -114,7 +114,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #q{width:100%;background:rgba(0,0,0,.6);border:1px solid #444;border-radius:30px;padding:9px 14px;font:12px var(--mono);color:#fff;user-select:text;-webkit-user-select:text}
 #q::placeholder{color:#8a8a8a}
 #bySeg{gap:4px}#bySeg button{padding:6px 9px;font-size:9px;letter-spacing:.08em}
-#dex{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#444 transparent;display:flex;flex-direction:column;gap:2px}
+#dex{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px}
 #dex button{flex:none;display:flex;justify-content:space-between;gap:10px;text-align:left;padding:9px 10px;border-left:2px solid #333;font:700 10px var(--mono);letter-spacing:.1em;line-height:1.3;color:#aaa;overflow-wrap:anywhere;transition:.2s}
 #dex button i{font-style:normal;color:#777}#dex button:hover{color:#fff;border-color:#888}
 #dex button.on{color:#fff;border-color:#fff;background:linear-gradient(90deg,rgba(255,255,255,.14),transparent);text-shadow:0 0 10px rgba(255,255,255,.6)}
@@ -123,7 +123,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .dex-fix{display:flex;flex-wrap:wrap;gap:6px}.dex-fix button{flex:1;border:1px solid #444;border-radius:20px;padding:8px 10px;font:700 9px var(--mono);letter-spacing:.08em;color:#ccc;white-space:nowrap}.dex-fix button:hover{background:#fff;color:#000}
 #dexCom{flex-basis:100%;border-color:#fff;color:#fff}#menu.make #dexAdd,#menu.make #dexInf,#import.make #iPlay{display:none}#import.make #iEdit{background:#fff;color:#000}#menu.com #bySeg,#menu.com #dexAdd,#menu.com #dexInf{display:none}#menu.com #dex{visibility:hidden}#menu.web #pkD{grid-template-columns:1fr}#pkD b{overflow-wrap:anywhere}
 #dexN{width:100%;font:9px var(--mono);letter-spacing:.18em;color:#777}
-#list{list-style:none;margin:0;padding:0 clamp(10px,1.6vw,30px) 0 0;min-height:0;overflow:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#444 transparent;position:relative}
+#list{list-style:none;margin:0;padding:0 clamp(10px,1.6vw,30px) 0 0;min-height:0;overflow:auto;overflow-x:hidden;position:relative}
 #list .grp{position:sticky;top:0;z-index:2;display:flex;gap:10px;padding:10px 4px 8px;font:700 10px var(--mono);letter-spacing:.24em;color:#999;background:linear-gradient(#000 78%,transparent)}
 #list .grp i{font-style:normal;color:#666}
 #list .none{padding:30px 4px;font:11px var(--mono);letter-spacing:.16em;color:#999}
@@ -150,7 +150,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 
 
 .panel{display:grid;place-items:center;background:rgba(0,0,0,.78);z-index:8;padding:20px}
-.box{width:min(520px,100%);max-height:100%;overflow:auto;text-align:center}
+.box{width:min(520px,100%);max-height:100%;overflow:auto;text-align:center;scrollbar-gutter:stable both-edges}
+/* La barra de desplazamiento: una pastilla fina, sin flechas ni riel. Firefox no deja tanto: ahí va delgada. */
+::-webkit-scrollbar{width:8px;height:8px;background:transparent}::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none;width:0;height:0}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#4a4a4a;border:2px solid transparent;background-clip:padding-box;border-radius:8px}::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background:#fff;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#4a4a4a transparent}}
 .helph{font:700 10px var(--mono);letter-spacing:.3em;color:#888;margin:18px 0 8px}
 .keylist{display:grid;gap:6px;margin:6px 0 4px;text-align:left}
 .krow{display:flex;align-items:center;justify-content:space-between;gap:10px;font:10px var(--mono);letter-spacing:.14em;color:#ccc}
@@ -294,7 +298,7 @@ body.editing #toasts{top:150px}
 .ed-l{font:10px var(--mono);letter-spacing:.12em;color:#999}
 #editor select,#editor input[type=text],#editor input[type=number],#editor textarea{background:#000;color:#fff;border:1px solid #444;border-radius:4px;padding:6px 7px;font:12px var(--mono);min-width:0;color-scheme:dark}
 #editor select:focus,#editor input:focus,#editor textarea:focus{outline:0;border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.3)}
-.ed-side{position:absolute;top:52px;bottom:92px;background:rgba(0,0,0,.94);overflow:auto;scrollbar-width:thin;scrollbar-color:#444 #000}
+.ed-side{position:absolute;top:52px;bottom:92px;background:rgba(0,0,0,.94);overflow:auto;}
 .ed-left{left:0;width:208px;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;overflow:hidden}
 .ed-right{right:0;width:264px;border-left:1px solid #2a2a2a;padding:14px}
 .ed-cats{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #2a2a2a;flex:none}
@@ -303,7 +307,7 @@ body.editing #toasts{top:150px}
 #editor input[type=color]{height:28px;padding:2px;background:#000;border:1px solid #444;border-radius:4px;cursor:pointer}
 .ed-right p.ed-bad{color:#ffb3c4;margin:4px 0}
 .ed-cats button:hover{color:#fff}.ed-cats button.on{color:#fff;border-color:#fff;text-shadow:0 0 10px #fff}
-.ed-pal{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;overflow:auto;align-content:start;scrollbar-width:thin;scrollbar-color:#444 #000}
+.ed-pal{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;overflow:auto;align-content:start;}
 .ed-pal button{display:grid;place-items:center;gap:3px;height:64px;padding:6px 3px;border:1px solid #2c2c2c;border-radius:6px;font:10px/1.2 var(--mono);color:#aaa;text-align:center;overflow-wrap:anywhere}
 .ed-pal svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ed-pal button:hover{color:#fff;border-color:#888}
@@ -333,6 +337,7 @@ body.editing #toasts{top:150px}
 .ed-foot span{float:right}
 .ed-foot{position:absolute;left:0;right:0;bottom:0;height:20px;padding:0 12px;line-height:20px;font:10px/20px var(--mono);color:#8d8d8d;background:#000;overflow:hidden;white-space:nowrap}
 #editor .ed-foot{pointer-events:none}
+@media(max-width:1180px){.ed-top{height:88px;flex-wrap:wrap;align-content:center;row-gap:6px!important}.ed-top .ed-gap{flex:0 0 100%;height:0}.ed-side{top:88px}.ed-left{width:176px}.ed-right{width:224px;padding:12px}.ed-row{grid-template-columns:1fr 92px}.ed-pal button{height:58px}.ed-menu{top:86px}}
 @media(max-width:1240px){#editor .ed-l{font-size:0}.ed-top{gap:5px;padding:0 8px}.ed-b{padding:0 9px;letter-spacing:.04em}.ed-name{max-width:130px}}
 /* Menú en un celular acostado: las tres columnas, más apretadas. */
 @media(max-height:520px){#mLogo svg{height:16px}.mn{grid-template-columns:140px minmax(0,1fr) 220px;gap:12px;margin:4px 0}#side{gap:6px}#q{padding:6px 12px}#menu footer .mhelp,#menu footer br,#keyHints,#dexN{display:none}#bySeg button{padding:4px 7px;font-size:8px}#dex button{padding:6px 8px}#pick{justify-content:flex-start}#pick h2{font-size:22px}#pick p{margin-top:6px}#pkD{margin:8px 0;gap:6px 10px}#pkDiff{display:none}#pick .diffs button{padding:5px 8px;font-size:9px;letter-spacing:.04em}.pk-btns{margin-top:8px;gap:6px}.pk-btns .btn{padding:8px 12px}.pk-btns #pkGo{padding:10px}}
@@ -366,6 +371,7 @@ body.editing #toasts{top:150px}
 #cvList span{display:block;font-size:clamp(9px,1.25vh,11px);letter-spacing:.2em;color:#8d8d8d;margin-top:clamp(3px,.6vh,7px)}
 #cvList .on{transform:translateX(10px)}#cvList .on b{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.75),0 0 30px rgba(255,255,255,.4)}#cvList .on span{color:#ddd}
 #cvBall{position:absolute;left:8px;top:0;width:clamp(16px,2.7vh,26px);aspect-ratio:1;margin-top:calc(clamp(16px,2.7vh,26px)/-2);border-radius:50%;background:#fff;box-shadow:0 0 14px #fff,0 0 34px rgba(255,255,255,.5)}
+#portada.va[data-st=abierta] #cvList,#portada.va[data-st=abierta] .cv-ui{opacity:0;visibility:hidden;transition:opacity .16s,visibility .16s;transition-delay:0s!important}
 body.portada #bPause{display:none!important}
 @media(max-height:520px){.av{width:42px}#nowp div{margin-top:0}#nowp small,.pf-tx small,#cvFoot{display:none}#cvList{top:55%;gap:1px}#cvList b{font-size:23px}#cvList span{font-size:8px;margin-top:1px}#cvList button{padding:3px 14px 3px 0}}
 @media(max-width:760px) and (orientation:portrait){#cvList{left:50%;top:auto;bottom:12%;transform:translate(-50%,30px);gap:.6vh}#portada[data-st=abierta] #cvList{transform:translate(-50%,0)}#cvList b{font-size:clamp(21px,6.4vw,38px)}#cvList button{padding-block:2px}#cvList span{margin-top:2px}#nowp div button{width:40px;height:40px}.pf-tx{min-width:0}.av{width:46px}#profile{padding-right:6px;gap:10px}.pf-tx i,#cvFoot,#nowp small{display:none}#nowp{top:auto;right:auto;left:16px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:left;transform:translateY(20px)}#nowp div{justify-content:flex-start;margin:0 0 0 -10px}.cv-start{bottom:24%}#menu header>div:last-child{font-size:0;white-space:nowrap}}
@@ -424,10 +430,10 @@ body.portada #bPause{display:none!important}
     <div><button id="npPrev" aria-label="Canción anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9 12z"/></svg></button><button id="npPlay" aria-label="Callar la música"><svg viewBox="0 0 24 24"><path class="pa" d="M6 5h4v14H6zM14 5h4v14h-4z"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button><button id="npNext" aria-label="Canción siguiente"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5l10 7-10 7z"/></svg></button></div></div>
   <nav id="cvList" aria-label="Menú principal"><i id="cvBall" aria-hidden="true"></i>
     <button data-go="play"><b>JUGAR</b><span>ELIGE UNA CANCIÓN</span></button>
+    <button data-go="edit" id="goEdit"><b>MODO CREATIVO</b><span>EDITOR DE NIVELES · ARMA EL TUYO</span></button>
     <button data-go="com"><b>COMUNIDAD</b><span>LOS 100 NIVELES MÁS DESCARGADOS</span></button>
-    <button data-go="edit" id="goEdit"><b>EDITOR DE NIVELES</b><span>CREA EL TUYO Y PUBLÍCALO</span></button>
     <button data-go="inf"><b>INFINITO</b><span>SIN FINAL · 3 VIDAS</span></button>
-    <button data-go="add"><b>TU CANCIÓN</b><span>AUDIO + LETRA = NIVEL</span></button>
+    <button data-go="add" id="goAdd"><b>TU CANCIÓN</b><span>AUDIO + LETRA = NIVEL</span></button>
     <button data-go="how"><b>CÓMO SE JUEGA</b><span>LA LETRA TE ENSEÑA</span></button>
     <button data-go="set"><b>AJUSTES</b><span>SONIDO · GRÁFICOS · CONTROLES</span></button>
   </nav>
@@ -727,8 +733,9 @@ let DIFF=DIFFS[diffKey];
 const SET=Object.assign({vol:90,quality:'auto',touch:'gestos',fps:0,gfx:null,kin:matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'golpe'},store.get('pulso-set')||{});
 // Dentro de RASTER (en un marco) la pared es pública: controles fijos (RASTER manda las teclas) y sin mando directo.
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
-/** El editor de niveles es para PC: mouse, teclado y una ventana ancha. No sale dentro de RASTER. */
-const canEdit=()=>innerWidth>=1024&&innerHeight>=560&&!(matchMedia&&matchMedia('(pointer:coarse)').matches);
+/** El editor de niveles es para PC: mouse, teclado y algo de espacio. La opción sale siempre; si no cabe, noEdit dice por qué. */
+const EDIT_W=800,EDIT_H=480,canEdit=()=>innerWidth>=EDIT_W&&innerHeight>=EDIT_H&&!(matchMedia&&matchMedia('(pointer:coarse)').matches);
+const noEdit=()=>matchMedia&&matchMedia('(pointer:coarse)').matches?'EL MODO CREATIVO ES PARA COMPUTADOR: NECESITA MOUSE Y TECLADO':'LA VENTANA ES MUY PEQUEÑA PARA EL EDITOR · AGRÁNDALA, O BAJA EL ZOOM CON CTRL Y MENOS';
 // <controles-puros>
 const ACTIONS=[
  {id:'jump',label:'Saltar',hint:'Mantén para llegar más alto; suelta pronto para un salto corto. En el aire, otra vez: eco.'},
@@ -4805,7 +4812,7 @@ const menuItems=()=>menuRows.map(r=>[r.kind,r.it]);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const rowLis=()=>[...$('list').querySelectorAll('li.row')];
 function renderList(){
-  const ul=$('list'),dex=$('dex'),all=COM.on?comRows():MAKE.on?makeRows():allRows();menuGroups=arrangeMenu(all,COM.on?'coleccion':menuBy,menuQuery);$('menu').classList.toggle('com',COM.on);$('menu').classList.toggle('make',MAKE.on);$('mSay').textContent=MAKE.on?'EDITOR DE NIVELES':COM.on?'COMUNIDAD':'ELIGE UNA CANCIÓN';$('dexCom').textContent=COM.on||MAKE.on?'← MIS CANCIONES':'COMUNIDAD';menuRows=[];ul.textContent='';dex.textContent='';dex.classList.toggle('letters',!COM.on&&menuBy==='titulo');
+  const ul=$('list'),dex=$('dex'),all=COM.on?comRows():MAKE.on?makeRows():allRows();menuGroups=arrangeMenu(all,COM.on?'coleccion':menuBy,menuQuery);$('menu').classList.toggle('com',COM.on);$('menu').classList.toggle('make',MAKE.on);$('mSay').textContent=MAKE.on?'MODO CREATIVO':COM.on?'COMUNIDAD':'ELIGE UNA CANCIÓN';$('dexCom').textContent=COM.on||MAKE.on?'← MIS CANCIONES':'COMUNIDAD';menuRows=[];ul.textContent='';dex.textContent='';dex.classList.toggle('letters',!COM.on&&menuBy==='titulo');
   const add=r=>{const i=menuRows.push(r)-1,li=el('li','row '+r.kind);li.style.setProperty('--h',r.hue);li.setAttribute('role','option');
     const side=el('span','side');if(r.int){const b=el('span','pips');b.title='Intensidad '+r.int+' de 10';for(let k=0;k<10;k++)b.append(el('i',k<r.int?'on':''));side.append(b)}if(r.rec)side.append(el('b','rank',r.rec.rank));
     const main=el('span','main');main.append(el('span','t',r.title),el('span','m',[r.artist&&(r.kind==='own'||r.kind==='com')?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ')));li.append(main,side);
@@ -4892,14 +4899,16 @@ async function comPlay(c){const have=comOwned(c);if(have)return playLibrarySong(
   catch(e){$('loading').classList.remove('on');console.warn('comunidad',e);toast(/^[A-ZÁÉÍÓÚÑ ]+$/.test(e.message)?e.message:'NO SE PUDO BAJAR · REVISA EL INTERNET')}
   finally{COM.busy=false}}
 $('dexCom').onclick=()=>comShow(!COM.on&&!MAKE.on);
-// "Editor de niveles", desde la portada: la misma lista del menú, para empezar uno nuevo o seguir con uno que ya está.
-// El editor es 18c. Solo sale en un computador: en el celular no cabe.
+// "Modo creativo", desde la portada: la misma lista del menú, para empezar un nivel nuevo o seguir con uno que ya está.
+// El editor es 18c. La opción se ve siempre; donde no cabe (el celular, una ventana chica) se dice por qué al tocarla.
 const MAKE={on:false};
 const makeRows=()=>allRows().filter(r=>r.kind==='own'||r.kind==='song');
 /** Pasa la lista del menú a "elige qué editar", o la devuelve a jugar. */
 function makeShow(on){COM.on=false;MAKE.on=on;menuQuery=$('q').value='';sel=0;selKey='';renderList();showRow('auto')}
-/** La opción de la portada aparece y desaparece con el tamaño de la ventana. */
-function makeFit(){$('goEdit').hidden=!canEdit()}
+/** Entra al modo creativo, o explica por qué no se puede. */
+function makeOpen(){if(!canEdit()){toast(noEdit());return}coverLeave(true);makeShow(true)}
+/** «Tu canción» está dentro del modo creativo y en la lista: en la portada solo sale donde no hay editor. */
+function makeFit(){$('goAdd').hidden=canEdit()}
 /** Baja el archivo del nivel y abre la página donde se sube. Antes hay que haberlo pasado: así se sabe que se puede terminar. */
 async function edPublish(){if(!ED.doc.pasado){toast('PRIMERO TERMÍNALO UNA VEZ CON «JUGAR ENTERO»');return}
   await edExport();toast('SE BAJÓ TU NIVEL · ELIGE ESE ARCHIVO EN LA PÁGINA');window.open(COMUNIDAD+'/pulso/publicar/','_blank','noopener')}
@@ -5041,15 +5050,18 @@ const edLane=k=>Math.max(0,ED_LANES.findIndex(l=>l.includes(k)));
 // mismas funciones de dibujo del juego: lo que se ve es lo que se juega.
 const ED={song:null,S:null,doc:null,sel:new Set(),hist:newHistory(),clip:[],kind:'platform',tpl:'vacio',cat:'piso',tool:'sel',step:.5,last:{},cx:0,cy:0,z:.6,t:0,play:false,click:false,
   view:{grupos:true,adorno:true,trigs:true},boxes:new Map(),chips:[],stale:true,dirty:true,over:null,drag:null,hover:null,mouse:null,trace:[],deaths:[],saveTimer:0,co:null,hits:null,from:null,changed:false,saveError:'',pace:'normal'};
-const ED_LEFT=208,ED_RIGHT=264,ED_TOP=52,ED_NUM=30,ED_LANE=17,ED_RULER=ED_NUM+ED_LANE*ED_LANES.length+4,ED_MINI=72,ED_FOOT=20;
+let ED_LEFT=208,ED_RIGHT=264,ED_TOP=52;const ED_NUM=30,ED_LANE=17,ED_RULER=ED_NUM+ED_LANE*ED_LANES.length+4,ED_MINI=72,ED_FOOT=20;
 const edView=()=>({x:ED_LEFT,y:ED_TOP+ED_RULER,w:Math.max(100,W-ED_LEFT-ED_RIGHT),h:Math.max(80,H-ED_TOP-ED_RULER-ED_MINI-ED_FOOT)});
+/** En una ventana angosta la barra de arriba va en dos filas y los paneles se achican (lo mismo dice estilos.css). */
+function edFit(){const c=innerWidth<=1180;ED_LEFT=c?176:208;ED_RIGHT=c?224:264;ED_TOP=c?88:52;ED.dirty=true}
+addEventListener('resize',edFit);
 const edX=t=>LV.path.xAt(t),edBeatAt=x=>beatOf(LV.grid,LV.path.tAt(x));
 const edSX=X=>{const v=edView();return v.x+v.w/2+(X-ED.cx)*ED.z},edSY=Y=>{const v=edView();return v.y+v.h/2+(Y-ED.cy)*ED.z};
 const edLX=x=>{const v=edView();return ED.cx+(x-v.x-v.w/2)/ED.z},edLY=y=>{const v=edView();return ED.cy+(y-v.y-v.h/2)/ED.z};
 
 /** Abre una canción en el editor: de fábrica (se guarda una copia al primer cambio) o de las propias. */
 async function openEditor(song,ready){
-  if(!canEdit()){toast('EL EDITOR ES PARA PC · AGRANDA LA VENTANA');return}
+  if(!canEdit()){toast(noEdit());return}
   try{await showLoading(song.title,'EDITOR DE NIVELES',300);initAudio();try{await soon(AC.resume(),800)}catch(e){}stopAudio();
     const factory=SONGS.includes(song),rec=factory?{id:'',title:song.title.slice(0,30)+' · MI NIVEL',artist:song.artist,lyrics:'',audio:null,base:song.id,createdAt:0}:song;
     const S=ready||(factory&&song.nivel?Object.assign(prepareSynth(song),{level:cleanLevel(song.nivel),id:'custom'}):await songFromRecord(rec));
@@ -5060,7 +5072,7 @@ async function openEditor(song,ready){
     S.title=rec.title;await hideLoading();
   }catch(e){$('loading').classList.remove('on');console.warn('editor',e);toast('NO SE PUDO ABRIR EL EDITOR · '+(e.message||e));return}
   for(const k of['menu','import','results','death','pause'])$(k).classList.remove('on');
-  mode='editor';$('toasts').innerHTML='';document.body.classList.add('editing');resize();$('editor').classList.add('on');edCompile();edGoTo(0);edRenderAll()}
+  mode='editor';$('toasts').innerHTML='';document.body.classList.add('editing');resize();edFit();$('editor').classList.add('on');edCompile();edGoTo(0);edRenderAll()}
 /** Guarda, cierra y vuelve a las canciones. */
 async function editorExit(){editorStop();await edSaveNow();document.body.classList.remove('editing');resize();$('editor').classList.remove('on');R=BALLSET.size;GS={};endGame()}
 
@@ -5670,16 +5682,16 @@ function openProfile(){const L=playerLevel(stats.score),s=recordSummary(Object.v
   $('perfil').classList.add('on')}
 $('ppName').oninput=e=>{PF.n=e.target.value.trim().slice(0,16);store.set('pulso-perfil',PF);renderProfile()};
 $('ppName').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();e.target.blur();$('perfil').classList.remove('on')}};
-$('profile').onclick=e=>{e.stopPropagation();openProfile()};$('ppClose').onclick=()=>$('perfil').classList.remove('on');
+$('profile').onclick=e=>{e.stopPropagation();coverFly($('pfAv'),openProfile,true)};$('ppClose').onclick=()=>$('perfil').classList.remove('on');
 // La portada. Primero la intro; después la O del logo, enorme, que late con la música: adentro la bola salta letra por
 // letra, un golpe en cada una. Al tocarla se corre y salen las opciones. De ahí se pasa a la lista de canciones.
 //   st: espera (falta un toque para poder sonar) · intro · o (cerrada) · abierta · fuera (la lista de canciones)
 const COVER={st:'espera',m:0,open:0,sel:0,mx:0,my:0,rot:0,bars:new Float32Array(240),step:-1,t:0},INTRO_RUN={on:false,t0:0,from:0,src:null,ac:false,buf:null};
 function coverOn(){return COVER.st!=='fuera'}
 const TAU=Math.PI*2;
-const COVER_GO={play:()=>{COM.on=MAKE.on=false;coverLeave()},edit:()=>{coverLeave(true);makeShow(true)},com:()=>{coverLeave(true);comShow(true)},inf:()=>startInfinite(),add:()=>{COM.on=MAKE.on=false;coverLeave(true);openImport(null)},how:()=>showLoading(MENU_SONGS[0].title,MENU_SONGS[0].artist,LOADING_MIN).then(()=>startGame(prepareSynth(MENU_SONGS[0]))),set:()=>openSettings()};
+const COVER_GO={play:()=>{COM.on=MAKE.on=false;coverLeave()},edit:()=>makeOpen(),com:()=>{coverLeave(true);comShow(true)},inf:()=>startInfinite(),add:()=>{COM.on=MAKE.on=false;coverLeave(true);openImport(null)},how:()=>showLoading(MENU_SONGS[0].title,MENU_SONGS[0].artist,LOADING_MIN).then(()=>startGame(prepareSynth(MENU_SONGS[0]))),set:()=>openSettings()};
 const coverItems=()=>[...$('cvList').querySelectorAll('button')].filter(b=>!b.hidden);
-function coverState(st){makeFit();COVER.st=st;const p=$('portada');p.dataset.st=st;p.classList.toggle('on',st!=='fuera');$('menu').classList.toggle('on',st==='fuera');document.body.classList.toggle('portada',st!=='fuera');coverItems().forEach(b=>b.tabIndex=st==='abierta'?0:-1)}
+function coverState(st){makeFit();if(COVER.fly)coverFlyEnd();COVER.st=st;const p=$('portada');p.dataset.st=st;p.classList.toggle('on',st!=='fuera');$('menu').classList.toggle('on',st==='fuera');document.body.classList.toggle('portada',st!=='fuera');coverItems().forEach(b=>b.tabIndex=st==='abierta'?0:-1)}
 // ── La intro ──
 /** Prepara el sonido y la echa a andar. La primera vez va completa; después, solo desde el último salto. Sin permiso de sonido va callada. */
 async function introPlay(){if(INTRO_RUN.on||COVER.st!=='espera')return;INTRO_RUN.on=true;const from=store.get('pulso-intro')?2.8:.29;
@@ -5693,10 +5705,28 @@ function introEnd(){if(COVER.st!=='intro')return;INTRO_RUN.on=false;store.set('p
 // ── Moverse ──
 function coverShow(){coverState('abierta');COVER.m=1;coverSelect(0,true);tuneTone();renderProfile()}
 function coverLeave(noHelp){coverState('fuera');tuneTone();renderList();if(!noHelp&&!store.get('pulso-seen')&&!EMBEDDED)$('help').classList.add('on')}
-function coverPress(){if(COVER.st==='espera')introPlay();else if(COVER.st==='intro')introEnd();else if(COVER.st==='o'){coverState('abierta');coverSelect(0,true);if(bus)sfx('ring');if(!tuneAlive())tuneGo(TUNE.pos)}else coverGo(COVER.sel)}
-function coverBack(){if(COVER.st==='abierta')coverState('o');else if(COVER.st==='intro')introEnd()}
-function coverMove(d){if(COVER.st!=='abierta'){coverPress();return}const n=coverItems().length;coverSelect((COVER.sel+d+n)%n)}
+function coverPress(){if(COVER.st==='espera')introPlay();else if(COVER.st==='intro')introEnd();else if(COVER.st==='o'){coverState('abierta');coverSelect(0,true);if(bus)sfx('ring');if(!tuneAlive())tuneGo(TUNE.pos)}else coverTap(COVER.sel)}
+function coverBack(){if(COVER.fly)return;if(COVER.st==='abierta')coverState('o');else if(COVER.st==='intro')introEnd()}
+function coverMove(d){if(COVER.fly)return;if(COVER.st!=='abierta'){coverPress();return}const n=coverItems().length;coverSelect((COVER.sel+d+n)%n)}
 function coverGo(i){const b=coverItems()[i];if(b)COVER_GO[b.dataset.go]()}
+/** Elegir: la bola salta del logo a la palabra y rebota ahí. Si la opción abre otra pantalla, al rebotar se vuelve la O y
+ *  crece hasta tapar todo (queda detrás la nueva); si solo abre un panel, vuelve al logo. */
+function coverTap(i){const b=coverItems()[i];if(!b)return;const go=b.dataset.go;coverFly(b.firstElementChild,()=>COVER_GO[go](),go==='set'||go==='edit'&&!canEdit())}
+const FLY_IN=.3,FLY_BACK=.36,FLY_OPEN=.34;
+function coverFly(el,go,stay){const C=COVER;if(C.fly)return;if(C.st!=='abierta'||C.m<1||!C.br||matchMedia('(prefers-reduced-motion:reduce)').matches){go();return}
+  const r=el.getBoundingClientRect();C.fly={el,go,stay,t:0,hit:false,x0:C.bx,y0:C.by,x:r.left+Math.min(r.width*.5,W*.2),y:r.top+r.height*.13-C.br};$('cvBall').style.opacity=0;if(bus)sfx('jump')}
+/** Un cuadro del vuelo. Se dibuja de último, encima del logo. */
+function coverFlyStep(dt){const C=COVER,f=C.fly;if(!f)return;f.t+=Math.min(dt,.05);const r=C.br,ball=(x,y,s,sq)=>{if(GFX.glow){g.globalCompositeOperation='lighter';g.globalAlpha=.8;g.drawImage(glowSprite,x-r*2.6*s,y-r*2.6*s,r*5.2*s,r*5.2*s);g.globalCompositeOperation='source-over'}g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.ellipse(x,y+r*sq*.5,r*s*(1+sq*.5),r*s*(1-sq*.5),0,0,TAU);g.fill()};
+  const arc=(a,b,h,u)=>[lerp(a[0],b[0],u),lerp(a[1],b[1],u)-4*h*u*(1-u)],up=Math.max(70,H*.16),A=[f.x0,f.y0],B=[f.x,f.y];
+  if(f.t<FLY_IN){const u=f.t/FLY_IN;for(let n=5;n>0;n--){const q=arc(A,B,up,Math.max(0,u-n*.05));g.globalAlpha=.3*(1-n/6);g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1],r*(1-n*.1),0,TAU);g.fill()}const q=arc(A,B,up,u);ball(q[0],q[1],1,0);return}
+  const t=f.t-FLY_IN;if(!f.hit){f.hit=true;if(bus)sfx('ring');if(f.el.animate)f.el.animate([{transform:'none'},{transform:'translateY(9px) scale(1.05,.8)',offset:.22},{transform:'translateY(-5px) scale(.98,1.06)',offset:.55},{transform:'none'}],{duration:340,easing:'ease-out'});if(!f.stay)$('portada').classList.add('va')}
+  const sq=.7*Math.exp(-14*t),k=clamp(t/.3,0,1);g.globalAlpha=.7*(1-k);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.ellipse(f.x,f.y+r,r*(1+7*ease(k)),r*(.3+1.4*ease(k)),0,0,TAU);g.stroke();
+  if(f.stay){if(!f.done&&t>.1){f.done=true;f.go()}const u=clamp(t/FLY_BACK,0,1),q=arc(B,[C.bx,C.by],up,u);ball(q[0],q[1],1,sq);if(u>=1)coverFlyEnd();return}
+  // La bola se abre como la O de PULSO y se come la pantalla.
+  const u=clamp((t-.05)/FLY_OPEN,0,1),y=f.y-H*.05*Math.sin(Math.min(1,u*2)*Math.PI/2),far=Math.hypot(Math.max(f.x,W-f.x),Math.max(y,H-y))*1.12,R=r+(far-r)*u*u*u;
+  if(!u){ball(f.x,y,1,sq);return}g.globalAlpha=1;g.fillStyle='#000';g.beginPath();g.arc(f.x,y,R,0,TAU);g.fill();g.strokeStyle='#fff';g.lineWidth=Math.max(r*.7,R*.07)*(1-u*.35);g.beginPath();g.arc(f.x,y,Math.max(1,R-g.lineWidth/2),0,TAU);g.stroke();
+  if(u>=1){const go=f.go;coverFlyEnd();go()}}
+function coverFlyEnd(){COVER.fly=null;$('cvBall').style.opacity='';$('portada').classList.remove('va')}
 /** La bola brinca a la opción elegida: las palabras del menú también son plataformas. */
 function coverSelect(i,now){const bs=coverItems(),b=bs[i],ball=$('cvBall'),was=COVER.sel;COVER.sel=i;bs.forEach((x,k)=>x.classList.toggle('on',k===i));if(!b)return;
   const y=b.offsetTop+b.firstElementChild.offsetHeight/2+b.firstElementChild.offsetTop,y0=ball.dataset.y===undefined?y:+ball.dataset.y;ball.dataset.y=y;ball.style.transform='translate(0,'+y+'px)';
@@ -5708,8 +5738,8 @@ function coverKey(e){const k=e.key,act=actionFor(KEYS,keyCodeOf(e)),raster=EMBED
   else if(k==='ArrowDown'||k==='ArrowRight'||k==='s'||k==='d'){e.preventDefault();coverMove(1)}
   else if(k==='ArrowUp'||k==='ArrowLeft'||k==='w'||k==='a'){e.preventDefault();coverMove(-1)}
   else if(COVER.st!=='abierta'&&!e.repeat)coverPress()}
-[...$('cvList').querySelectorAll('button')].forEach(b=>{const at=()=>coverItems().indexOf(b);b.onclick=e=>{e.stopPropagation();const i=at();coverSelect(i,true);coverGo(i)};b.onpointerenter=e=>{const i=at();if(e.pointerType==='mouse'&&COVER.st==='abierta'&&COVER.sel!==i)coverSelect(i)};b.onfocus=()=>{const i=at();if(COVER.sel!==i)coverSelect(i)}});
-$('portada').onclick=e=>{if(COVER.st!=='abierta')coverPress();else{const c=coverGeo();if(Math.hypot(e.clientX-c.x,e.clientY-c.y)<c.r)coverGo(0)}};
+[...$('cvList').querySelectorAll('button')].forEach(b=>{const at=()=>coverItems().indexOf(b);b.onclick=e=>{e.stopPropagation();const i=at();coverSelect(i,true);coverTap(i)};b.onpointerenter=e=>{const i=at();if(e.pointerType==='mouse'&&!COVER.fly&&COVER.st==='abierta'&&COVER.sel!==i)coverSelect(i)};b.onfocus=()=>{const i=at();if(COVER.sel!==i)coverSelect(i)}});
+$('portada').onclick=e=>{if(COVER.st!=='abierta')coverPress();else{const c=coverGeo();if(Math.hypot(e.clientX-c.x,e.clientY-c.y)<c.r){coverSelect(0,true);coverTap(0)}}};
 $('portada').onpointermove=e=>{if(e.pointerType!=='mouse')return;COVER.mx=e.clientX/W-.5;COVER.my=e.clientY/H-.5;const c=coverGeo();$('portada').classList.toggle('mano',COVER.st!=='espera'&&Math.hypot(e.clientX-c.x,e.clientY-c.y)<c.r)};
 $('nowp').onclick=e=>e.stopPropagation();$('mHome').onclick=()=>coverShow();
 addEventListener('resize',()=>{makeFit();if(COVER.st==='abierta')coverSelect(Math.min(COVER.sel,coverItems().length-1),true)});
@@ -5757,10 +5787,10 @@ function coverFrame(dt){const C=COVER;
   g.globalAlpha=1;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(G.cx,G.cy,45+(at===4?5*kick*m:0),0,TAU);g.stroke();g.globalAlpha=.4;g.lineWidth=1.6;g.beginPath();g.arc(G.cx,G.cy,57+(at===4?12*kick*m:0),0,TAU);g.stroke();
   // La bola: cada golpe de la música es un salto a la letra que sigue. En la O descansa y vuelve a empezar.
   const pos=q=>{const st=Math.floor(q),f=q-st,i=((st%5)+5)%5,P=INTRO.PISO,y0=i===4?G.cy:-17,y1=i===3?G.cy:-17,h=i===4?70:i===3?62:44;return[lerp(P[i],P[(i+1)%5],f),lerp(y0,y1,f)-4*h*f*(1-f)]};
-  if(m===1){for(let n=6;n>0;n--){const q=pos(bt-n*.055);g.globalAlpha=.3*(1-n/7);g.beginPath();g.arc(q[0],q[1],17*(1-n*.1),0,TAU);g.fillStyle='#fff';g.fill()}}
-  const q=m===1?pos(bt):[G.cx,G.cy];g.globalAlpha=1;if(GFX.glow){g.globalCompositeOperation='lighter';g.globalAlpha=.8;g.drawImage(glowSprite,q[0]-44,q[1]-44,88,88);g.globalCompositeOperation='source-over';g.globalAlpha=1}
-  const ap=kick*m;g.fillStyle='#fff';g.beginPath();g.ellipse(q[0],q[1]+4*ap,17*(1+.2*ap),17*(1-.2*ap),0,0,TAU);g.fill();g.restore();
-  if(GFX.grain)try{g.globalAlpha=.035;drawGrain()}catch(e){}g.globalAlpha=1}
+  if(m===1&&!C.fly){for(let n=6;n>0;n--){const q=pos(bt-n*.055);g.globalAlpha=.3*(1-n/7);g.beginPath();g.arc(q[0],q[1],17*(1-n*.1),0,TAU);g.fillStyle='#fff';g.fill()}}
+  const q=m===1?pos(bt):[G.cx,G.cy];C.bx=ox+q[0]*K;C.by=oy+q[1]*K;C.br=17*K;g.globalAlpha=1;if(GFX.glow&&!C.fly){g.globalCompositeOperation='lighter';g.globalAlpha=.8;g.drawImage(glowSprite,q[0]-44,q[1]-44,88,88);g.globalCompositeOperation='source-over';g.globalAlpha=1}
+  const ap=kick*m;if(!C.fly){g.fillStyle='#fff';g.beginPath();g.ellipse(q[0],q[1]+4*ap,17*(1+.2*ap),17*(1-.2*ap),0,0,TAU);g.fill()}g.restore();
+  if(GFX.grain)try{g.globalAlpha=.035;drawGrain()}catch(e){}g.globalAlpha=1;coverFlyStep(dt);g.globalAlpha=1}
 // Lo último: poner los ajustes, llenar el menú y arrancar. La ayuda se abre la primera vez que se entra a la lista.
 applySet();$('mLogo').innerHTML=logoSVG();
 renderList();renderProfile();tuneShow();coverState('espera');loadLibrary();lastNow=performance.now();requestAnimationFrame(frame);
