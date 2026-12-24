@@ -6177,7 +6177,7 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Cómo se probó**
 - PULSO: sus 13 archivos de pruebas en verde. La prueba nueva falla con el dibujo de antes y pasa con el de ahora.
 - Convertidor, con canciones de verdad: 12 de 12 descargas completas, 6 de ellas con los servidores públicos bloqueados. Entre 2 y 6,5 s cada una.
-- RASTER: `pnpm lint` y `pnpm test` (723) en verde. De las 10 pruebas de navegador que tocan PULSO y la tienda, 9 en verde; la de "modos (D-019)" pasó 2 de 6 veces, y las fallas salieron en puntos distintos (una al abrir la página), con el procesador al 93 % por otros programas. Repetirla con el PC libre. No se corrió el e2e completo ni `pnpm test:web`.
+- RASTER: `pnpm lint` y `pnpm test` (723) en verde. De las 10 pruebas de navegador que tocan PULSO y la tienda, 9 en verde; la de "modos (D-019)" falla a ratos, en puntos distintos. Alternando el código de antes y el nuevo, los dos pasaron 2 de 3 y se trabaron en la tercera, con el procesador entre 41 y 94 % por otros programas: no es de este cambio. Repetirla con el PC libre. No se corrió el e2e completo ni `pnpm test:web`.
 
 **Pendiente**
 - Del usuario: subir `pulso-2.7.3.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork". El arreglo del convertidor va en el servidor: a los equipos instalados les llega con la próxima versión de RASTER.
