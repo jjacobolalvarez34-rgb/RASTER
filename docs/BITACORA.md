@@ -6105,3 +6105,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: ver la intro con sonido y decir si queda.
 - Si queda: poner logo, ícono e intro dentro del juego y en la comunidad `/pulso/`, y sacar otra versión.
+
+## 2026-12-23 — Paso 111: sonido nuevo de la intro de PULSO
+
+**Qué pidió el dueño:** le gustó el sonido inicial (el silbido de la caída), pero no la melodía: "suena muy IA", "metele mas".
+
+**Qué se hizo** (repo de PULSO, `marca/intro/`)
+- Se quitó la melodía. El silbido quedó más fuerte y ahora sigue la altura de la bola en todos los saltos.
+- Cada letra corta a otra música: P, ritmo de disco gastado; U, bajo profundo; L, orquesta de cine y disco que raspa; S, guitarra sucia y batería. El disco se frena cuando se cierra lo negro.
+- En la O, un golpe grave y un latido de dos tiempos. El latido también se ve: el logo y la bola se encienden dos veces.
+- Los tres videos se volvieron a grabar. El sonido sale de `sonido.py`, que quedó guardado con la intro.
+- Hay una versión B, solo con efectos y sin música, en `.tmp/logo/intro-B-solo-efectos.mp4`, para comparar.
+
+**Cómo se probó**
+- Volumen medido por tramos: las cuatro letras quedan parejas. Sin cortes bruscos al final. Los videos duran 6 s, a 60 cuadros y con audio.
+- Hoja de cuadros del latido: el último cuadro sigue siendo el logo exacto.
+- Claude no puede oír: el gusto lo decide el dueño.
+
+**Pendiente**
+- Del usuario: escuchar A (con música) y B (solo efectos) y escoger.
+- Si queda: poner logo, ícono e intro dentro del juego y en la comunidad `/pulso/`, y sacar otra versión.
