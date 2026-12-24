@@ -68,6 +68,26 @@ export function cleanMap(raw: unknown): LevelMap | null {
   };
 }
 
+/** Luces y escenas hechas a mano para una canción cuyo piso es la letra (formato versión 3, D-114). */
+export interface LevelLook {
+  bpm: number;
+  lluvias: [number, number, string][];
+  objs: Piece[];
+}
+const LOOK_MAX = 2000;
+
+export function cleanLook(raw: unknown): LevelLook | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.objs) || typeof r.bpm !== 'number' || !(r.bpm >= 40 && r.bpm <= 300)) return null;
+  const objs = r.objs.slice(0, LOOK_MAX).map(piece).filter((o): o is Piece => !!o);
+  const lluvias = (Array.isArray(r.lluvias) ? r.lluvias : [])
+    .slice(0, 60)
+    .filter((w): w is [number, number, string] => Array.isArray(w) && typeof w[0] === 'number' && typeof w[1] === 'number' && w[1] > w[0] && ['meteor', 'robot', 'mix'].includes(w[2] as string))
+    .map((w): [number, number, string] => [w[0], w[1], w[2]]);
+  return objs.length ? { bpm: r.bpm, lluvias, objs } : null;
+}
+
 const FLOOR = new Set(['platform', 'word', 'verse']);
 const ACTION = new Set(['noise', 'blink', 'sweep', 'meteor', 'robot', 'pad', 'hop', 'zip']);
 /** Largo de fábrica de cada piso y alto del bloque: el archivo no escribe lo que está en su valor de fábrica. */

@@ -444,7 +444,7 @@ body.portada #bPause{display:none!important}
     <aside id="pick" aria-label="Canción elegida">
       <h2 id="pkT"></h2><p id="pkA"></p><div id="pkD"></div>
       <div class="diffs" role="group" aria-label="Dificultad"><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div><p id="pkDiff"></p>
-      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso) para compartir">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
+      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso), con su letra y su música">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
     </aside>
   </div>
   <footer><span class="mhelp">↑ ↓ CANCIÓN &nbsp;·&nbsp; ← → DIFICULTAD &nbsp;·&nbsp; RE PÁG / AV PÁG GRUPO &nbsp;·&nbsp; / BUSCAR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA</span><br><span id="keyHints"></span><div id="gstats"></div></footer>
@@ -488,7 +488,7 @@ body.portada #bPause{display:none!important}
     <button class="ed-b" id="edPlay" title="Oír la canción desde el cabezal (Espacio)">OÍR</button>
     <button class="ed-b" id="edTest" title="Jugar desde el cabezal (Enter)">PROBAR AQUÍ</button>
     <button class="ed-b pri" id="edFull" title="Jugar todo el nivel; si lo terminas queda listo para publicar (Mayús+Enter)">JUGAR ENTERO</button>
-    <button class="ed-b" id="edExport" title="Bajar el nivel (.pulso) para compartirlo">EXPORTAR</button>
+    <button class="ed-b" id="edExport" title="Bajar el nivel (.pulso), con su letra y su música">EXPORTAR</button>
   </header>
   <div class="ed-menu" id="edGenMenu" hidden></div>
   <aside class="ed-side ed-left"><div class="ed-cats" id="edCats" role="tablist"></div><div class="ed-pal" id="edPal"></div></aside>
@@ -1383,16 +1383,16 @@ function escTrans(s,t){const n=t-s.t0,side=s.n%2?1:-1;if(n<TR_IN)return{k:s.look
 function escAt(L,t){const l=L&&L.escs;if(!l)return null;for(const s of l){if(t<s.t0)return null;if(t<s.t1)return s}return null}
 // </escenas-puro>
 /** Pone las escenas en un nivel ya armado y quita de ese tramo lo que no se va a ver (S.whole: el editor lo muestra todo). */
-function escPrepare(L,S){L.escs=[];L.extra=[];const P=L.path,v=L.v,own=S.level?L.doc.objs.filter(o=>o.k==='scene'):null;if(own?!own.length:!L.words.length)return;
+function escPrepare(L,S){L.escs=[];L.extra=[];const P=L.path,v=L.v,byHand=!!S.level||!!S.look&&L.doc.objs.some(o=>o.k==='scene'),own=byHand?L.doc.objs.filter(o=>o.k==='scene'):null;if(own?!own.length:!L.words.length)return;
   const main=L.segs.filter(s=>s.type!=='fake'&&s.type!=='branch').sort((a,b)=>a.x0-b.x0);
   const ground=t=>{const x=P.xAt(t),c=L.corrs.find(q=>x>=q.x0&&x<q.x1);if(c)return c.y;let i=main.findIndex(s=>s.x0<=x-R&&s.x1>=x+8);if(i<0||main[i].g||main[i].amp||main[i].fragile)return null;let e=main[i].x1;for(let j=i+1;j<main.length&&main[j].x0<=e+8;j++){if(main[j].fragile&&main[j].x0<x+.6*v)return null;e=Math.max(e,main[j].x1)}
     return e-x>=.62*v?segY(main[i],x):null};
   const beats=(a,b)=>{const o=[];for(let q=Math.ceil(beatOf(L.grid,a));timeOf(L.grid,q)<b;q++)o.push(timeOf(L.grid,q));return o},ends=L.words.map(w=>P.tAt(w.x+w.w));
-  const plan=own?escFromPieces(own.map(o=>({o,t0:timeOf(L.grid,o.t),t1:timeOf(L.grid,o.t+o.len)})),L.words,ends,ground,L.endT):escPlan(L.lines,L.words,ends,ground,ESC_DIFF[diffKey]?diffKey:'normal',rng(hash(S.title)+11),L.endT);
+  const plan=own?escFromPieces(own.map(o=>({o:S.level?o:{...o,dif:ESC_DIFF[diffKey]?diffKey:'normal'},t0:timeOf(L.grid,o.t),t1:timeOf(L.grid,o.t+o.len)})),L.words,ends,ground,L.endT):escPlan(L.lines,L.words,ends,ground,ESC_DIFF[diffKey]?diffKey:'normal',rng(hash(S.title)+11),L.endT);
   let near=0;for(const q of plan){if(!q.ws.length){q.ws=escOwnWords(q,S.title,beats);L.extra.push(...q.ws)}
     // Sin piso donde caer se pone uno, a la altura del último que hubo.
     if(q.y===undefined){const x=P.xAt((plan.find(n=>n.final&&n.t1>=q.t1)||q).t1);for(const s of main)if(s.x0<=x)near=segY(s,Math.min(x,s.x1));q.y=near;if(q.final){L.segs.push({x0:x-40,x1:x+.9*v,y:near,y0:near,y1:near,type:'bridge',lit:0,tA:q.t1-LEAD});L.segs.sort((a,b)=>a.x0-b.x0)}}}
-  if(own&&!L.doc.kin)markKeys(plan.flatMap(q=>q.ws).filter(w=>!w.extra));
+  if(S.level&&!L.doc.kin)markKeys(plan.flatMap(q=>q.ws).filter(w=>!w.extra));
   L.escs=plan.map(q=>escBuild(q,beats));L.escs.forEach((s,i)=>{s.prev=s.first?null:L.escs[i-1];s.next=s.final?null:L.escs[i+1]});if(S.whole)return;
   for(const s of L.escs){const a=P.xAt(s.t0)-20,b=P.xAt(s.t1),out=x=>x<a||x>b;for(const k of ['orbs','ringsA','pickups','slowdowns','things','fakeWords'])L[k]=L[k].filter(o=>out(o.x));L.hazards=L.hazards.filter(h=>h.x<a||h.x>b+.75*v)}
   L.secrets=L.things.filter(q=>q.k==='secret').length}
@@ -1889,15 +1889,28 @@ function alignLevel(doc,grid){if(!grid||!grid.trusted)return doc;const ratio=gri
 /** Líneas con tiempo a texto LRC. */
 function linesToLRC(lines){return lines.filter(l=>l.text&&l.text.trim()).map(l=>{const c=Math.max(0,Math.round(l.t*100)),m=Math.floor(c/6000);return '['+String(m).padStart(2,'0')+':'+String(Math.floor(c%6000/100)).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')+']'+l.text.trim()}).join('\n')}
 /** Un nivel del generador con sus escenas como piezas, para abrirlo en el editor: se edita lo mismo que se juega. */
-function withScenes(doc,S){const L=compileLevel(doc,{...S,level:null});return cleanLevel({...doc,kin:L.moves?1:0,objs:[...doc.objs,...escPieces(L)]})}
-// Niveles para compartir (comunidad de PULSO en la web de RASTER): JSON {formato:'pulso-nivel'}, nunca con el audio.
+function withScenes(doc,S){const L=compileLevel(doc,{...S,level:null});return cleanLevel({...doc,kin:L.moves?1:0,objs:[...doc.objs.filter(o=>o.k!=='scene'),...escPieces(L)]})}
+// Niveles para compartir (comunidad de PULSO en la web de RASTER): JSON {formato:'pulso-nivel'}.
 //   versión 1: título, artista y letra con tiempos (el mapa lo hace el generador de quien lo juega).
 //   versión 2: además el nivel hecho a mano. `base` dice con qué canción de fábrica suena, si suena con una.
-function pulsoLevelText(song){const cut=(v,n)=>String(v||'').slice(0,n),head={formato:'pulso-nivel',version:song.level?2:1,titulo:cut(song.title,60),artista:cut(song.artist,60),autor:cut(song.level&&song.level.autor,40),letra:cut(song.lyrics,20000),duracion:Math.round(song.duration||0)};
-  if(!song.level)return JSON.stringify(head);if(song.base)head.base=song.base;return JSON.stringify({...head,nivel:packLevel(song.level)})}
+//   versión 3: además puede llevar la música (`audio`: {tipo, nombre, datos en base64}) y las luces hechas a mano para
+//   una canción cuyo piso es la letra (`luces`: {bpm, lluvias, objs}). Una versión anterior abre lo demás y no las ve.
+// La comunidad solo publica la música de las cuentas autorizadas; a las demás les quita `audio` al subir.
+const PULSO_AUDIO=/^audio\/(mpeg|mp4|ogg|webm|wav|flac)$/,PULSO_AUDIO_MAX=30*1048576;
+/** Luces y escenas hechas a mano, revisadas: solo disparadores, velocidad y escenas; nada que se pise. */
+function cleanLook(j){if(!j||typeof j!=='object'||!(j.bpm>=40&&j.bpm<=300)||!Array.isArray(j.objs))return null;
+  const objs=cleanLevel({bpm:j.bpm,objs:j.objs.slice(0,2000)}).objs.filter(o=>o.k==='speed'||o.k==='scene'||OBJ[o.k].cat==='disparador');
+  const storms=(Array.isArray(j.lluvias)?j.lluvias:[]).slice(0,60).filter(w=>Array.isArray(w)&&isFinite(w[0])&&w[1]>w[0]&&['meteor','robot','mix'].includes(w[2])).map(w=>[+w[0],+w[1],w[2]]);
+  return objs.length?{bpm:+j.bpm,storms,objs}:null}
+/** La música de un nivel: tipo conocido, base64 de verdad y tamaño razonable. */
+function cleanLevelAudio(a){if(!a||typeof a!=='object'||!PULSO_AUDIO.test(a.tipo)||typeof a.datos!=='string'||a.datos.length<64||a.datos.length>PULSO_AUDIO_MAX*1.34||!/^[A-Za-z0-9+/]+={0,2}$/.test(a.datos))return null;
+  return{tipo:a.tipo,nombre:String(a.nombre||'cancion').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').slice(0,90)||'cancion',datos:a.datos}}
+function pulsoLevelText(song,audio){const cut=(v,n)=>String(v||'').slice(0,n),head={formato:'pulso-nivel',version:audio||song.look?3:song.level?2:1,titulo:cut(song.title,60),artista:cut(song.artist,60),autor:cut(song.level&&song.level.autor||song.autor,40),letra:cut(song.lyrics,20000),duracion:Math.round(song.duration||0)};
+  if(song.look)head.luces={bpm:song.look.bpm,lluvias:song.look.storms,objs:packLevel({bpm:song.look.bpm,objs:song.look.objs}).objs};
+  if(song.level){if(song.base)head.base=song.base;head.nivel=packLevel(song.level)}if(audio)head.audio=audio;return JSON.stringify(head)}
 function readPulsoLevel(text){const t=String(text||'').replace(/^\uFEFF/,'').trim();if(t[0]!=='{')return null;
   try{const j=JSON.parse(t);if(!j||j.formato!=='pulso-nivel')return null;const level=j.version>=2?cleanLevel(j.nivel):null;if(typeof j.letra!=='string'&&!level)return null;
-    const out={title:String(j.titulo||'').trim().slice(0,40),artist:String(j.artista||'').trim().slice(0,60),lyrics:String(j.letra||'').slice(0,20000)};if(level){out.level=level;if(typeof j.base==='string'&&/^[\w-]{1,24}$/.test(j.base))out.base=j.base}return out}catch(e){}return null}
+    const out={title:String(j.titulo||'').trim().slice(0,40),artist:String(j.artista||'').trim().slice(0,60),lyrics:String(j.letra||'').slice(0,20000)},look=cleanLook(j.luces),audio=cleanLevelAudio(j.audio);if(j.autor)out.autor=String(j.autor).trim().slice(0,40);if(look)out.look=look;if(audio)out.audio=audio;if(level){out.level=level;if(typeof j.base==='string'&&/^[\w-]{1,24}$/.test(j.base))out.base=j.base}return out}catch(e){}return null}
 // </editar-puro>
 // testing: se está probando un nivel desde el editor ({from: segundo o null si es entero}).
 let testing=null;
@@ -3312,7 +3325,7 @@ async function songFromRecord(song){let buffer=null;
   const def=!song.audio&&song.base&&SONGS.find(d=>d.id===song.base);let S;
   if(def){const own=song.lyrics?parseLRC(song.lyrics):null;S=prepareSynth({...def,tutorial:0,tips:null},own?markSections(own):undefined);S.title=song.title;S.artist=song.artist||def.artist;S.id='custom'}
   else S=prepareCustom(song.title,song.lyrics||'',buffer,!!song.level&&!HECHOS.some(h=>h.id===song.base)||song.bare);
-  S.isUserSong=true;S.userKey=song.id;const made=HECHOS.find(h=>h.id===song.base);if(made){S.look=made.look;S.storms=made.storms;S.lookBpm=made.bpm}
+  S.isUserSong=true;S.userKey=song.id;const made=HECHOS.find(h=>h.id===song.base);const look=song.look||made&&{objs:made.look,storms:made.storms,bpm:made.bpm};if(look){S.look=look.objs;S.storms=look.storms;S.lookBpm=look.bpm}
   // Las primeras copias de Find Your Flame traían un mapa de 814 obstáculos: se ignora, la letra es el nivel.
   if(song.level&&!(made&&song.level.objs&&song.level.objs.length===814))S.level=cleanLevel(song.level);return S}
 async function playLibrarySong(song){
@@ -3322,7 +3335,15 @@ async function playLibrarySong(song){
 
 function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function pulsoFileName(title){const c=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40);return(c||'nivel')+'.pulso'}
-function exportLibrarySong(song,note){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pulsoLevelText(song.base&&!SONGS.some(d=>d.id===song.base)?{...song,base:null}:song)],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast(note||'NIVEL EXPORTADO · PUBLÍCALO EN LA WEB DE RASTER')}
+/** La música de un archivo de audio, lista para ir dentro del nivel. null si no se puede (tipo raro o muy pesada). */
+async function packAudio(blob,name){if(!blob||blob.size>PULSO_AUDIO_MAX)return null;const kind={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',webm:'audio/webm',wav:'audio/wav',flac:'audio/flac'},ext=(/\.(\w+)$/.exec(name||'')||[])[1];
+  const tipo=String(blob.type||kind[(ext||'').toLowerCase()]||'audio/mpeg').split(';')[0].replace('audio/mp3','audio/mpeg').replace(/audio\/(x-)?(wave?|m4a|flac)$/,(q,x,k)=>'audio/'+(k==='m4a'?'mp4':k==='flac'?'flac':'wav'));
+  const url=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(blob)});return cleanLevelAudio({tipo,nombre:name,datos:url.slice(url.indexOf(',')+1)})}
+/** Y al revés: el archivo de audio que venía dentro de un nivel. */
+function unpackAudio(a){const s=atob(a.datos),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new File([b],a.nombre,{type:a.tipo})}
+/** Baja el nivel como .pulso, con la letra y con la música si la canción es un audio propio. */
+async function exportLibrarySong(song,note){let audio=null;if(song.audio){toast('EMPACANDO EL NIVEL CON SU MÚSICA…');try{audio=await packAudio(song.audio,[song.artist,song.title].filter(Boolean).join(' - '))}catch(e){}if(!audio)note='NIVEL EXPORTADO SIN LA MÚSICA · EL AUDIO PESA DEMASIADO'}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pulsoLevelText(song.base&&!SONGS.some(d=>d.id===song.base)?{...song,base:null}:song,audio)],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast(note||'NIVEL EXPORTADO · PUBLÍCALO EN LA WEB DE RASTER')}
 const paceCache={};
 /** Qué tan movida es una canción de fábrica en la dificultad elegida, de 1 a 10: acciones por segundo y velocidad. */
 function songIntensity(d){const k=d.id+diffKey;if(!paceCache[k]){const S=prepareSynth(d);S.an=synthEnergy(S);const doc=d.nivel||generateLevel(S);paceCache[k]=clamp(Math.round(levelPace(doc)*(doc.vel||1)*5.6),1,10)}return paceCache[k]}
@@ -3495,8 +3516,10 @@ $('iAudio').onchange=e=>useAudioFile(e.target.files[0]||null);
 function useAudioFile(file){impFile=file;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';impDuration=0;lyricHits=[];
   if(impFile){const g=guessFromFile(impFile.name);if(!$('iTitle').value)$('iTitle').value=g.title.slice(0,40);if(!$('iArtist').value&&g.artist)$('iArtist').value=g.artist.slice(0,60);
     const url=URL.createObjectURL(impFile),probe=new Audio();probe.preload='metadata';probe.onloadedmetadata=()=>{impDuration=isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.onerror=()=>{URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.src=url}}
-$('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;const txt=await f.text(),lv=readPulsoLevel(txt);
-  impLevel=lv&&lv.level?lv:null;if(lv){$('iLyrics').value=lv.lyrics;if(lv.title)$('iTitle').value=lv.title;if(lv.artist)$('iArtist').value=lv.artist;$('iLrcName').textContent=(lv.level?'nivel hecho a mano · '+lv.level.objs.length+' objetos · ':'nivel · ')+f.name;if(lv.level&&!impFile&&!(lv.base&&SONGS.some(d=>d.id===lv.base)))$('iErr').textContent='Este nivel se hizo con un audio: elige el tuyo arriba para que suene la canción.';return}
+$('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>PULSO_AUDIO_MAX*1.4){$('iErr').textContent='Ese archivo es demasiado grande para ser un nivel.';return}$('iLrcName').textContent=f.name;const txt=await f.text(),lv=readPulsoLevel(txt);
+  impLevel=lv&&(lv.level||lv.look)?lv:null;if(lv){$('iLyrics').value=lv.lyrics;if(lv.title)$('iTitle').value=lv.title;if(lv.artist)$('iArtist').value=lv.artist;$('iErr').textContent='';
+    // Con la música adentro no falta nada; si no trae la letra, se busca sola.
+    if(lv.audio)useAudioFile(unpackAudio(lv.audio));else if(!lv.lyrics&&lv.title&&!lv.level)findLyrics(true);$('iLrcName').textContent=(lv.level?'nivel hecho a mano · '+lv.level.objs.length+' objetos · ':lv.look?'luces y escenas hechas a mano · ':'nivel · ')+(lv.audio?'con su música · ':'')+f.name;if((lv.level||lv.look)&&!impFile&&!(lv.base&&SONGS.some(d=>d.id===lv.base)))$('iErr').textContent='Este nivel se hizo con un audio: elige el tuyo arriba para que suene la canción.';return}
   $('iLyrics').value=txt;const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
 $('iCancel').onclick=()=>$('import').classList.remove('on');
 async function saveImport(edit){
@@ -3504,7 +3527,7 @@ async function saveImport(edit){
   try{if(impLevel&&impLevel.made&&!impFile)throw new Error(ytCanGet?'Falta el audio: elige un video arriba y toca BAJAR AUDIO.':'Falta el audio: toca ELEGIR ARCHIVO y busca tu copia de la canción.');initAudio();const title=$('iTitle').value.trim()||'Tu canción',lyrics=$('iLyrics').value;let saved=true;
     if(impFile)err.textContent='Leyendo audio…';
     const record={id:'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),title,artist:$('iArtist').value.trim().slice(0,60),lyrics,audio:impFile?impFile.slice(0,impFile.size,impFile.type):null,createdAt:Date.now()};
-    if(impLevel){if(impLevel.level)record.level=impLevel.level;if(impLevel.base&&(impLevel.made||!impFile&&SONGS.some(d=>d.id===impLevel.base)))record.base=impLevel.base}else if(edit&&!lyrics.trim())record.bare=1;
+    if(impLevel){if(impLevel.level)record.level=impLevel.level;if(impLevel.look)record.look=impLevel.look;if(impLevel.autor)record.autor=impLevel.autor;if(impLevel.base&&(impLevel.made||!impFile&&SONGS.some(d=>d.id===impLevel.base)))record.base=impLevel.base}else if(edit&&!lyrics.trim())record.bare=1;
     const S=await songFromRecord(record).catch(e=>{throw impFile&&!/letra/.test(e.message||'')?new Error('No se pudo leer ese audio. Prueba con MP3, OGG o WAV.'):e});
     // Un nivel ajeno con otro archivo de la misma canción: se mide el compás y se cuadra el primer golpe.
     if(record.level&&S.kind==='audio'){err.textContent='Cuadrando el nivel con tu audio…';await nextPaint();S.an=analyze(S.buffer);S.level=record.level=alignLevel(record.level,S.an.grid)}

@@ -6,14 +6,16 @@ Pedido del dueño (2026-12-15): la comunidad de RASTER es la sencilla; la que es
 
 En PULSO, un nivel propio sale de tres cosas: el **título**, la **letra con sus tiempos** (formato LRC: `[00:12.50] una línea`) y el **audio**. El juego arma las plataformas, las trampas y los poderes solo, a partir de eso. Lo que da trabajo, y lo que hace bueno un nivel, es la letra bien sincronizada: es el "mapa".
 
-Lo que se comparte es el mapa, **sin el audio** (por derechos de autor):
+**Con música (D-114, 2026-12-24):** un nivel puede llevar la música adentro. Quien lo baja lo abre y juega, sin buscar nada. Solo la suben las cuentas autorizadas y con permiso de quien tiene los derechos; ver "Música con permiso".
+
+En las demás cuentas se comparte el mapa, **sin el audio** (por derechos de autor):
 
 - Quien lo baja puede jugarlo al instante con la **base generada** que PULSO ya hace cuando no hay audio.
 - O puede cargar el audio de la canción (el suyo, o el que baje con el convertidor) y juega con la canción de verdad, con la misma sincronía.
 
 ## Archivo `.pulso`
 
-JSON, hasta 40 KB:
+JSON. Sin contar la música, hasta 700 KB; con ella, hasta 15 MB de audio:
 
 ```json
 { "formato": "pulso-nivel", "version": 1, "titulo": "…", "artista": "…", "autor": "…", "letra": "[00:12.50] …", "duracion": 214 }
@@ -21,6 +23,18 @@ JSON, hasta 40 KB:
 
 - `letra`: LRC, hasta 20 000 caracteres y 400 líneas con tiempo. Sin tiempos no se publica (sería la letra sola, no un mapa).
 - `duracion`: segundos, opcional (si se conoce el audio).
+- `nivel` y `base` (versión 2): el mapa hecho con el editor y la canción de fábrica con la que suena.
+- `audio` (versión 3): `{ "tipo": "audio/mpeg", "nombre": "…", "datos": "<base64>" }`. PULSO lo pone siempre al exportar una canción con audio propio.
+- `luces` (versión 3): `{ "bpm": 96, "lluvias": […], "objs": […] }`. Color, cámara, velocidad y escenas hechas a mano para una canción cuyo piso es la letra.
+
+## Música con permiso
+
+- **Quién:** moderadores y cuentas con `profiles.musica = true`. Se autoriza desde la base (en `supabase/LEEME.md`), nunca desde la web.
+- **Al publicar:** el formulario pide "Con permiso de" y confirmar que el permiso está por escrito. Sin eso no se manda. En una cuenta sin autorizar, el nivel se publica sin la música y la página lo dice.
+- **En la página del nivel:** etiqueta "Con música" y "Música compartida con permiso de …".
+- **El permiso debería decir:** qué canciones, que se descargan dentro del nivel, y que cubre la grabación y la letra.
+- **Dónde queda:** depósito privado `pulso-musica`, hasta 15 MB por canción (MP3, M4A, OGG o WEBM). Solo se puede bajar si el nivel está publicado. Un audio publicado no se puede cambiar ni borrar sin quitar antes el nivel.
+- **Para quitar una canción:** borrar el nivel en `pulso_levels` y después su archivo en el depósito.
 
 ## Dificultad
 
@@ -97,7 +111,7 @@ Lo que tenía hasta el 2026-12-15:
 ## En PULSO
 
 - **Exportar nivel:** cada canción guardada tiene un botón que baja su `.pulso`.
-- **Importar nivel:** en "Tu canción", "Cargar .LRC / .TXT / .PULSO" acepta el archivo: llena título y letra. El audio, si se quiere, se carga aparte.
+- **Importar nivel:** en "Tu canción", "Cargar .LRC / .TXT / .PULSO" acepta el archivo: llena título y letra. Si el archivo trae la música, también la carga; si no, el audio se pone aparte.
 
 ## Después
 

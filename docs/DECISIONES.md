@@ -1153,3 +1153,14 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** al dueño el menú le parecía "muy directo" y pidió algo como la portada de osu!, con perfil, y que ese perfil fuera el de RASTER. El botón "Catálogo" tapaba las pestañas de los juegos.
 **Límite conocido:** los récords se separan por nombre; dos personas con el mismo nombre comparten récords en ese equipo.
 **Se mantiene:** el servidor sigue validando la tarjeta (D-067), y PULSO la revisa otra vez antes de mostrarla.
+
+## D-114 — PULSO: el nivel lleva la música adentro, y en la comunidad solo la suben cuentas autorizadas
+**Fecha:** 2026-12-24
+**Decisión:**
+- El `.pulso` lleva la letra, la música y el nivel (versión 3 del formato). Vale para cualquier canción, no solo para las de la comunidad.
+- En la comunidad, la música solo la suben los moderadores y las cuentas que el dueño autorice (`profiles.musica`). El nivel dice quién dio el permiso. Las demás cuentas publican igual que antes, sin audio.
+- La base es la que decide, no la página: sin autorización rechaza el archivo y el nivel. Un audio ya publicado no se puede cambiar.
+- Todo sigue pasando por revisión.
+**Por qué:** el dueño quiere que sea como osu!: se baja el nivel y se juega con la música incluida. Tiene permiso de una banda colombiana, a cambio de publicidad mutua, y quiere que haya cuentas autorizadas.
+**Límite conocido:** la página no puede comprobar un permiso; solo lo pide y lo muestra. Los permisos por escrito los guarda el dueño.
+**Cambia a:** D-089 (niveles sin audio), solo para las cuentas autorizadas.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanMap, mapBars, mapDuration, mapPace } from './pulso-mapa.ts';
 import {
   NOT_PASSED,
+  NO_PERMISSION,
   clock,
   coverBars,
   levelBars,
@@ -20,6 +21,7 @@ import {
   readFilters,
   writeFilters,
 } from './pulso.ts';
+import { MAX_SONG, cleanSong, fetchSong, songPath, toBase64, toBytes } from './pulso-musica.ts';
 
 const LRC = ['[ti:Canción de prueba]', '[ar:Los Prueba]', '[00:10.00] una dos tres', '[00:12.50] cuatro cinco', '[00:15.00] seis siete ocho', '[00:18.00] nueve diez'].join('\n');
 
@@ -72,7 +74,7 @@ describe('niveles de PULSO: archivos', () => {
     expect(no('{"formato":"otro"}')).toMatch(/no es un nivel/);
     expect(no('{"formato":"pulso-nivel"}')).toMatch(/no trae la letra/);
     expect(no('solo texto sin tiempos')).toMatch(/necesita tiempos/);
-    expect(no('x'.repeat(420_001))).toMatch(/muy grande/);
+    expect(no('x'.repeat(720_001))).toMatch(/muy grande/);
   });
 
   it('limpia los textos del archivo y la duración', () => {
@@ -240,5 +242,83 @@ describe('niveles de PULSO hechos con el editor (D-106)', () => {
     expect(urls[1]).toMatch(/,map,base/);
     expect(l).toMatchObject({ pieces: 21, base: 'neon' });
     expect(l!.map!.objs).toHaveLength(21);
+  });
+});
+
+describe('niveles de PULSO con la música adentro (D-114)', () => {
+  const datos = Buffer.from('ID3 música de prueba '.repeat(20)).toString('base64');
+  const luces = { bpm: 96, lluvias: [[8, 20, 'robot']], objs: [{ k: 'color', t: 4, y: 0, hue: 30 }] };
+  const file = (extra: object = {}) =>
+    JSON.stringify({ formato: 'pulso-nivel', version: 3, titulo: 'Mía', artista: 'Banda', autor: 'Yo', letra: LRC, duracion: 90, luces, audio: { tipo: 'audio/mpeg', nombre: 'Banda - Mía.mp3', datos }, ...extra });
+  const read = (txt: string) => {
+    const r = parseLevelFile(txt);
+    if (!r.ok) throw new Error(r.reason);
+    return r.level;
+  };
+  const uid = '11111111-2222-4333-8444-555555555555';
+  /** Una nube de mentira que anota lo que le piden. */
+  const cloud = (level = 201, upload = 200) => {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    const http = (async (url: string, init?: RequestInit) => {
+      calls.push({ method: init?.method ?? 'GET', url, body: init?.body });
+      if (url.includes('/storage/')) return new Response(upload === 200 ? '{}' : JSON.stringify({ message: 'new row violates row-level security policy' }), { status: upload });
+      return level === 201 ? new Response(null, { status: 201 }) : new Response('{}', { status: level });
+    }) as typeof fetch;
+    return { calls, http };
+  };
+
+  it('lee la letra, la música y las luces, y vuelve a salir igual', () => {
+    const l = read(file());
+    expect(l.song).toMatchObject({ type: 'audio/mpeg', name: 'Banda - Mía.mp3', data: datos });
+    expect(l.lyrics).toBe(LRC);
+    expect(l.look).toEqual(luces);
+    expect(JSON.parse(levelFile(l))).toEqual(JSON.parse(file()));
+    expect(Buffer.from(toBase64(toBytes(datos))).toString()).toBe(datos);
+  });
+
+  it('rechaza lo que no es música o pesa demasiado', () => {
+    const no = (audio: unknown) => parseLevelFile(file({ audio }));
+    for (const audio of [5, { tipo: 'text/html', datos }, { tipo: 'audio/mpeg', datos: '<script>'.repeat(20) }, { tipo: 'audio/wav', datos }]) expect(no(audio)).toMatchObject({ ok: false, reason: expect.stringMatching(/música/) as string });
+    expect(cleanSong({ tipo: 'audio/mpeg', nombre: 'x', datos: 'A'.repeat(Math.ceil((MAX_SONG * 4) / 3) + 8) })).toBeNull();
+    expect(songPath('../../otro.mp3')).toBeNull();
+    expect(songPath(`${uid}/${uid}.mp3`)).toBe(`${uid}/${uid}.mp3`);
+  });
+
+  it('sin autorización se publica sin música; con ella, primero sube el audio y anota el permiso', async () => {
+    const plain = cloud();
+    expect(await publishLevel('https://x', 'k', 't', read(file()), plain.http)).toEqual({ ok: true });
+    expect(plain.calls).toHaveLength(1);
+    expect(JSON.parse(String(plain.calls[0]!.body))).not.toHaveProperty('audio_path');
+    const ok = cloud();
+    expect(await publishLevel('https://x', 'k', 't', read(file()), ok.http, { uid, permission: ' ' })).toEqual({ error: NO_PERMISSION });
+    expect(ok.calls).toHaveLength(0);
+    expect(await publishLevel('https://x', 'k', 't', read(file()), ok.http, { uid, permission: 'La Banda' })).toEqual({ ok: true });
+    expect(ok.calls.map((c) => c.method)).toEqual(['POST', 'POST']);
+    expect(ok.calls[0]!.url).toMatch(new RegExp(`/storage/v1/object/pulso-musica/${uid}/[0-9a-f-]{36}\\.mp3$`));
+    expect(Buffer.from(await (ok.calls[0]!.body as Blob).arrayBuffer()).toString('base64')).toBe(datos);
+    const sent = JSON.parse(String(ok.calls[1]!.body)) as Record<string, unknown>;
+    expect(sent.permission).toBe('La Banda');
+    expect(ok.calls[0]!.url.endsWith(String(sent.audio_path))).toBe(true);
+    expect(JSON.stringify(sent)).not.toContain(datos);
+  });
+
+  it('si el nivel no queda, la música subida se borra; si la música no sube, no hay nivel', async () => {
+    const bad = cloud(400);
+    expect(await publishLevel('https://x', 'k', 't', read(file()), bad.http, { uid, permission: 'La Banda' })).toHaveProperty('error');
+    expect(bad.calls.map((c) => c.method)).toEqual(['POST', 'POST', 'DELETE']);
+    expect(bad.calls[2]!.url).toBe(bad.calls[0]!.url);
+    const denied = cloud(201, 403);
+    expect(await publishLevel('https://x', 'k', 't', read(file()), denied.http, { uid, permission: 'La Banda' })).toMatchObject({ error: expect.stringMatching(/no está autorizada/) as string });
+    expect(denied.calls).toHaveLength(1);
+  });
+
+  it('al bajar, la música firmada vuelve a quedar dentro del nivel', async () => {
+    const path = `${uid}/${uid}.mp3`;
+    const http = (async (url: string) => (url.includes('/sign/') ? new Response(JSON.stringify([{ path, signedURL: '/object/x?token=1', error: null }])) : new Response(Buffer.from(datos, 'base64')))) as typeof fetch;
+    expect(await fetchSong('https://x', 'k', path, 'Banda - Mía', http)).toMatchObject({ type: 'audio/mpeg', data: datos });
+    expect(await fetchSong('https://x', 'k', path, 'x', (async () => new Response('', { status: 400 })) as unknown as typeof fetch)).toBeNull();
+    const [l] = parseLevels([{ id: uid, title: 'Mía', lyrics: LRC, audio_path: path, permission: 'La Banda', look: luces }]);
+    expect(l).toMatchObject({ audioPath: path, permission: 'La Banda', look: luces });
+    expect(parseLevels([{ id: uid, title: 'Mía', lyrics: LRC, audio_path: 'https://malo/x.mp3' }])[0]).not.toHaveProperty('audioPath');
   });
 });

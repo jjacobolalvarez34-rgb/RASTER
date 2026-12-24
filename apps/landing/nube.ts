@@ -5,11 +5,11 @@
 export const env = () => ({ url: String(import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''), key: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim() });
 export const headers = (key: string, token = key) => ({ apikey: key, Authorization: `Bearer ${token}` });
 
-/** Firma rutas del depósito "comunidad" (es privado: firmas de una hora). */
-export async function signPaths(base: string, key: string, paths: string[], http: typeof fetch = fetch): Promise<Map<string, string>> {
+/** Firma rutas de un depósito privado (por omisión, "comunidad"): firmas de una hora. */
+export async function signPaths(base: string, key: string, paths: string[], http: typeof fetch = fetch, bucket = 'comunidad'): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (!paths.length) return out;
-  const s = await http(`${base}/storage/v1/object/sign/comunidad`, {
+  const s = await http(`${base}/storage/v1/object/sign/${bucket}`, {
     method: 'POST',
     headers: { ...headers(key), 'Content-Type': 'application/json' },
     body: JSON.stringify({ expiresIn: 3600, paths }),

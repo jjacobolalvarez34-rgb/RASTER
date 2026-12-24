@@ -4,14 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Publicar un nivel de PULSO</title>
-    <meta name="description" content="Sube tu nivel de PULSO: la letra con sus tiempos, sin audio.">
+    <meta name="description" content="Sube tu nivel de PULSO: la letra con sus tiempos, tu mapa y, con permiso, la música.">
     <meta name="theme-color" content="#000000">
     <meta name="color-scheme" content="dark">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="es_CO">
     <meta property="og:site_name" content="PULSO">
     <meta property="og:title" content="Publicar un nivel de PULSO">
-    <meta property="og:description" content="Sube tu nivel de PULSO: la letra con sus tiempos, sin audio.">
+    <meta property="og:description" content="Sube tu nivel de PULSO: la letra con sus tiempos, tu mapa y, con permiso, la música.">
     <link rel="icon" href="../../pulso-icono.svg" type="image/svg+xml">
   </head>
   <body class="page-pulso">
@@ -29,7 +29,7 @@
     <main class="pn-main">
       <a class="back" href="../">&larr; Todos los niveles</a>
       <h1 class="big-title">Publicar un nivel</h1>
-      <p class="lead">Sube el archivo .pulso que exportaste desde PULSO (o la letra en .lrc con sus tiempos). Si lo hiciste con el editor, primero tienes que haberlo pasado completo. Nunca se publica el audio de la canción.</p>
+      <p class="lead">Sube el archivo .pulso que exportaste desde PULSO (o la letra en .lrc con sus tiempos). Si lo hiciste con el editor, primero tienes que haberlo pasado completo. La música va adentro solo en las cuentas autorizadas y con permiso de quien la hizo; en las demás, el nivel se publica sin ella.</p>
       <div id="pulso-publish" class="pub">
         <form id="pub-login" class="pub-form" data-testid="pub-login">
           <p class="pub-label">Entra con tu cuenta de RASTER (la misma de la app)</p>
@@ -43,8 +43,13 @@
           <label>Canción<input type="text" name="title" maxlength="60" required></label>
           <label>Artista<input type="text" name="artist" maxlength="60"></label>
           <label>Tu firma<input type="text" name="author" maxlength="40" required placeholder="Cómo te llamas en la comunidad"></label>
+          <p id="pub-music-note" class="pub-hint" role="status" hidden></p>
+          <div id="pub-music" class="pub-music" hidden data-testid="pub-music">
+            <label>Con permiso de<input type="text" name="permission" maxlength="120" placeholder="La banda o quien tenga los derechos"></label>
+            <label class="pub-check"><input type="checkbox" name="owned"><span>Tengo el permiso por escrito para compartir la grabación y la letra, y para que se descarguen dentro del nivel.</span></label>
+          </div>
           <div id="pub-preview" class="pub-preview"></div>
-          <p class="pub-hint">Publica solo letras que tengas derecho a compartir. Antes de salir, alguien del equipo lo revisa.</p>
+          <p class="pub-hint">Publica solo letras y música que tengas derecho a compartir. Antes de salir, alguien del equipo lo revisa.</p>
           <div class="pub-actions">
             <button class="btn btn-red" type="submit" data-testid="pub-send">Mandar a revisión</button>
             <button class="btn" type="button" data-act="logout">Salir</button>

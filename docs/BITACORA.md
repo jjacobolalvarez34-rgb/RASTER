@@ -6184,3 +6184,26 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: publicar Sonora web en Cloudflare para conectarla a RASTER en la web (pasos en su `web/README.md`).
 - Del usuario: crear la segunda cuenta de RASTER, para los niveles que haga Claude, y pasar los mp3. A la comunidad sube el nivel, nunca el audio; como el nivel lleva la letra, solo canciones propias o de licencia libre.
 - En pausa por el dueño: el ASCII para la Comunidad.
+
+## 2026-12-24 — Paso 115: el .pulso lleva la música, comunidad con cuentas autorizadas y nivel de prueba
+
+**Qué pidió el dueño:** que el `.pulso` lleve siempre la música y la letra; activar ya la música en la comunidad, porque tiene permiso de una banda; que haya cuentas autorizadas; y armar, sin subirlo, el nivel de "It's Been So Long".
+
+**Qué se hizo**
+- **PULSO 2.8.0:** EXPORTAR empaca la letra, la música y el nivel; al cargar el archivo se llena todo solo. También viajan las luces y escenas hechas a mano para una canción (`docs/HISTORIA.md` de ballmusic).
+- **Base de datos:** `20261224_pulso_musica.sql` aplicada en la base real. Depósito privado `pulso-musica` y permiso `profiles.musica`.
+- **Página `/pulso/`:** publicar con música si la cuenta puede, con "Con permiso de" obligatorio; etiqueta "Con música" y el permiso en la página del nivel; la descarga trae la música adentro (`apps/landing/pulso-musica.ts`).
+- **"It's Been So Long":** luces, cámara, lluvias y cuatro escenas según las partes medidas de la canción (96 BPM). Quedó solo en este PC, en `D:\Admin\Downloads\Its-Been-So-Long.pulso`. No está en el repo, en el menú ni en la comunidad. No trae la letra: PULSO la busca al abrirlo. El programa que lo arma está en `.tmp/nivel/arma.cjs`.
+- **Rubén:** revisado; su último commit es `9c05471`, del 2026-12-23 a las 19:16, y ya estaba incluido.
+
+**Cómo se probó**
+- PULSO: 123 pruebas en verde. El nivel, con el audio real y una letra inventada: el piloto lo termina en las cuatro dificultades, y al exportarlo sale con la música idéntica y la letra.
+- Reglas de la base, en una transacción que se deshizo: una cuenta común publica sin música pero no con ella, no puede autorizarse sola, y la música no se ve hasta que el nivel se publica.
+- Página, en el navegador con una nube simulada: publicar y bajar con y sin autorización, en computador y celular. Contra la nube real solo se comprobó, sin cuenta, que lee las columnas nuevas y que no deja subir. No se ha publicado ningún nivel con música de verdad: hace falta la sesión del dueño.
+- RASTER: `pnpm lint`, `pnpm test` (728), `pnpm test:web` (8) y las 5 pruebas de navegador que nombran a PULSO, en verde. No se corrió el e2e completo.
+
+**Pendiente**
+- Del usuario: subir `pulso-2.8.0.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork" para que salga la página nueva.
+- Del usuario: jugar "It's Been So Long" con su letra real y decir si le gusta.
+- Del usuario: guardar el permiso de la banda por escrito y publicar la primera canción.
+- Por contestar: si se compila ya la próxima versión de RASTER (el convertidor arreglado va en el servidor).

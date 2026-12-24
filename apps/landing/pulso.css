@@ -1024,6 +1024,23 @@ textarea {
   letter-spacing: 0.04em;
   color: #777;
 }
+.pub-form .pub-check {
+  grid-template-columns: 18px 1fr;
+  align-items: start;
+  gap: 12px;
+  font: 12px / 1.6 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #bbb;
+  cursor: pointer;
+}
+.pub-form .pub-check input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: #fff;
+}
 .pub-preview {
   margin-top: 18px;
 }
