@@ -109,6 +109,7 @@ export default defineConfig(({ mode }) => {
           pulso: join(here, 'pulso', 'index.html'),
           'pulso-nivel': join(here, 'pulso', 'nivel', 'index.html'),
           'pulso-publicar': join(here, 'pulso', 'publicar', 'index.html'),
+          'pulso-revisar': join(here, 'pulso', 'revisar', 'index.html'),
         },
       },
     },

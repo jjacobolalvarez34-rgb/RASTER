@@ -296,3 +296,5 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - Hoy el juego trae solo sus luces y su nombre; el audio no está ni en el juego, ni en la tienda, ni en la web. El archivo con audio, `D:\Admin\Downloads\Find-Your-Flame.pulso`, es solo para probar: no se sube.
   - Al quitarlo: `HECHOS` en `01b-niveles.js` de ballmusic, su texto en el menú y sus pruebas. Hay que poner otro nivel de entrada (por ejemplo, uno de la banda).
   - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.
+
+- (2026-12-24, pedido del dueño, en curso) **Aviso de actualización en todas las versiones** (Windows, Linux, celular y proyector): que a quien ya tiene RASTER le llegue la notificación cuando salga una versión nueva.

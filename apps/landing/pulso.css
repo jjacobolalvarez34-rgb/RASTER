@@ -16,6 +16,7 @@
   --dim: #5a5a5a;
   --glow: 0 0 8px #fff, 0 0 30px rgba(255, 255, 255, 0.55);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --band: 88px; /* lo que se ve del ecualizador entre la barra y el contenido */
   --cyan: #72efff;
   --violet: #c58aff;
   --amber: #ffd36e;
@@ -171,7 +172,7 @@ textarea {
 /* ─── Banda de arriba: un ecualizador que respira detrás (el banner de osu!) ─── */
 .pn-hero {
   position: relative;
-  height: 200px;
+  height: calc(64px + var(--band) + 60px);
   margin-top: -64px;
   overflow: hidden;
   background:
@@ -186,22 +187,34 @@ textarea {
 }
 .pn-eq {
   position: absolute;
-  inset: auto 0 0;
-  height: 120px;
+  z-index: 1;
+  inset: auto 0 60px;
+  height: calc(var(--band) - 24px);
   display: flex;
   align-items: flex-end;
   gap: 4px;
   padding: 0 6px;
-  opacity: 0.5;
 }
 .pn-eq i {
   flex: 1;
   height: var(--h, 50%);
   border-radius: 3px 3px 0 0;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.55));
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.3));
   transform-origin: bottom;
   animation: eq 1.6s ease-in-out infinite alternate;
   animation-delay: var(--dl, 0s);
+}
+/* La bolita del juego, saltando de barra en barra (pulso-anim.ts). */
+.pn-ball {
+  position: absolute;
+  left: -6px;
+  top: -12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--glow);
+  transform: translate(-20px, 0);
 }
 
 /* ─── Contenido ─── */
@@ -209,7 +222,7 @@ textarea {
   position: relative;
   z-index: 1;
   width: min(1160px, 100% - 32px);
-  margin: -112px auto 0;
+  margin: -60px auto 0;
 }
 .pn-strip {
   display: flex;
@@ -945,8 +958,35 @@ textarea {
 }
 
 /* ─── Publicar ─── */
+/* En un computador se usa todo el ancho: a la izquierda la canción y la letra; a la derecha los datos y mandar. */
 .pub {
-  max-width: 640px;
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 980px) {
+  .pub {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+  #pulso-level {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 32px;
+    align-items: start;
+  }
+  #pulso-level > .lv-head,
+  #pulso-level > .comments,
+  #pulso-level > .howto:only-of-type,
+  #pulso-level > .community-state {
+    grid-column: 1 / -1;
+  }
+  #pulso-level > .lv-sec[hidden] + .howto {
+    grid-column: 1 / -1;
+  }
+  #pulso-level > .howto {
+    margin-top: 40px;
+  }
 }
 .pub-form {
   display: grid;
@@ -1045,7 +1085,6 @@ textarea {
 .pub-steps {
   display: grid;
   gap: 16px;
-  margin-bottom: 16px;
 }
 .pub-step {
   scroll-margin-top: 90px;
@@ -1268,9 +1307,9 @@ textarea {
   margin-top: 18px;
 }
 .lead {
-  max-width: 62ch;
+  max-width: 112ch;
   margin: 0 0 26px;
-  font: 12px / 1.8 var(--mono);
+  font: 13px / 1.8 var(--mono);
   letter-spacing: 0.04em;
   color: #aaa;
 }
@@ -1281,10 +1320,117 @@ textarea {
   text-transform: uppercase;
 }
 
+.lead a {
+  color: #fff;
+}
+
+/* ─── Por revisar ─── */
+.rv .community-state {
+  align-items: flex-start;
+  margin: 0 0 18px;
+  text-align: left;
+}
+.rv .login-box {
+  max-width: 520px;
+  margin-inline: auto;
+}
+.rv-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 20px;
+  align-items: start;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.rv-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(20px, 2.6vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.rv-card.is-done {
+  opacity: 0.65;
+}
+.rv-card p,
+.rv-card h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rv-kind,
+.rv-by,
+.rv-fact,
+.rv-msg {
+  font: 13px / 1.6 var(--mono);
+  color: #a5a5a5;
+}
+.rv-msg {
+  color: #fff;
+}
+.rv-msg:empty,
+.rv-why[hidden] {
+  display: none;
+}
+.rv-title {
+  font: 800 clamp(24px, 3vw, 34px) / 1 var(--sans);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.rv-audio {
+  width: 100%;
+  margin-top: 8px;
+  color-scheme: dark;
+}
+.rv-lyrics summary {
+  padding: 12px 0;
+  font: 700 12px var(--mono);
+  cursor: pointer;
+}
+.rv-lyrics pre {
+  max-height: 260px;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  font: 13px / 1.7 var(--mono);
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.rv-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.rv-why {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.rv-why label {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font: 12px var(--mono);
+  color: #ccc;
+}
+.rv-why input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  font: 14px var(--mono);
+  color: #fff;
+  background: #000;
+  border: 1px solid #444;
+  border-radius: 6px;
+}
+
 /* ─── Comentarios ─── */
 .comments {
   margin: 48px 0 0;
-  max-width: 820px;
 }
 .cmt-list {
   list-style: none;
@@ -1434,15 +1580,109 @@ textarea {
   }
 }
 
+@keyframes sing {
+  from {
+    color: #4a4a4a;
+    text-shadow: none;
+  }
+  45% {
+    color: #fff;
+    text-shadow: var(--glow);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.14, 1.5);
+  }
+}
+
+/* Los títulos se cantan: cada palabra se enciende y se queda blanca. */
+.sing {
+  animation: sing 0.9s var(--ease) both;
+  animation-delay: calc(0.15s + var(--w, 0) * 0.24s);
+}
+/* El botón principal late al pasar por encima. */
+.pbtn.pri,
+.btn-red {
+  position: relative;
+}
+.pbtn.pri:hover::after,
+.btn-red:hover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #fff;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: ring 0.96s ease-out infinite;
+}
+.btn:active,
+.pbtn:active,
+.btn-red:active,
+.pbtn.pri:active,
+.tap-go:active {
+  transform: scale(0.96);
+}
+/* Pasos, revisión y comentarios entran uno detrás de otro. */
+.pub-step,
+.rv-card,
+.cmt-list > li {
+  animation: pcIn 0.55s var(--ease) backwards;
+}
+#step-2,
+.rv-card:nth-child(2) {
+  animation-delay: 80ms;
+}
+#step-3,
+.rv-card:nth-child(3) {
+  animation-delay: 160ms;
+}
+#step-4,
+.rv-card:nth-child(n + 4) {
+  animation-delay: 240ms;
+}
+#pulso-publish .is-done h2::before,
+.frow button[class*='diff-'][aria-pressed='true']::before {
+  animation: pop 0.4s var(--ease);
+}
+/* Lo de más abajo aparece al llegar. Sin soporte del navegador, simplemente está ahí. */
+@supports (animation-timeline: view()) {
+  .howto h2,
+  .howto li {
+    animation: pcIn linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+}
+/* De una página a otra, un fundido corto con la barra quieta. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .pn {
+    view-transition-name: barra;
+  }
+}
+
 @media (max-width: 760px) {
   .pn-raster {
     display: none;
   }
-  .pn-hero {
-    height: 150px;
-  }
-  .pn-main {
-    margin-top: -80px;
+  :root {
+    --band: 56px;
   }
   .frow-label {
     width: 100%;

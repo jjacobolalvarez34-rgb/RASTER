@@ -1184,3 +1184,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** `/pulso/publicar/` pasa de pedir un archivo `.pulso` a cuatro pasos en la misma página: elegir el MP3, pegar la letra y marcarle los tiempos tocando un botón mientras suena, revisar los datos y mandar. La cuenta se pide solo al final. El `.pulso` y el `.lrc` siguen sirviendo, y si vienen sin letra o sin tiempos se completan ahí.
 **Por qué:** el dueño dijo que no se entendía cómo subir una canción. Quien llegaba con un MP3 no tenía por dónde entrar.
 **Lo que no cambia:** la música sale solo desde cuentas autorizadas y con permiso (D-114), y todo pasa por revisión. La página no busca letras por su cuenta: las pone quien sube.
+
+## D-118 — La comunidad de PULSO se revisa en PULSO, y se ve pensada para PC
+**Fecha:** 2026-12-24
+**Decisión:**
+- Los niveles se aprueban en `/pulso/revisar/`, con la identidad de PULSO. "Por revisar" sale en el menú de quien puede aprobar. `/comunidad/revisar/` sigue juntando todo.
+- En pantallas anchas, subir, revisar y la página del nivel usan dos columnas.
+- "Editor de niveles" está en la portada de PULSO (2.10.0), también dentro de RASTER si hay mouse. Desde el editor se pasa a publicar.
+- El movimiento sale del juego: la bolita salta sobre el ecualizador y los títulos se encienden palabra por palabra. Sin librerías, y quieto si el sistema pide reducir movimiento.
+**Por qué:** el dueño no entendía por qué se revisaba en RASTER, veía todo corrido a la izquierda y esperaba un editor en PULSO.
+**Cambia a:** D-106 en lo de "dentro de RASTER el editor no aparece".

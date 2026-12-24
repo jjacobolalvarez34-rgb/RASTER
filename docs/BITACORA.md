@@ -6280,7 +6280,9 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Antes de compilar: estilo y tipos en verde, 733 pruebas de lógica en verde. El PULSO del dueño abre y se juega con su canción, en el navegador.
 - La partida simulada completa (`pnpm test:e2e`) no se corrió.
 
-**Estado:** compilando desde las 12:01. Falta que termine y revisar lo compilado.
+**Resultado:** terminó a las 12:27 y las tres plataformas quedaron compiladas. La de Windows abre y sirve la pantalla y el control. Los APK están firmados por Mamut Herd, con versión interna 11, pero no se abrieron en un celular. La de Linux no se ejecutó. De la web, 6 de 8 pruebas pasaron; TRAZO y ORUGA fallaron con el PC ocupado y pasaron al repetirlas.
+
+**Para subir:** `dist/para-subir/0.6.1` (seis archivos) y `dist/para-subir/juegos` (PULSO 2.9.0 sin la canción, con su `catalogo.json`).
 
 **Pendiente**
 - Del usuario: decidir qué publicar. La versión "juegos" de GitHub y la página web son públicas, y el PULSO completo lleva una canción sin permiso para repartirla.
@@ -6301,3 +6303,22 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: "Sync fork" para que salga la página, y subir una canción de prueba. Ojo: la web también lleva su PULSO con Find Your Flame adentro.
+
+## 2026-12-24 — Paso 121: la comunidad de PULSO se revisa en PULSO, usa todo el ancho y se mueve
+
+**Qué pidió el dueño:** no tener que revisar en RASTER, un diseño pensado para PC (todo se veía corrido a la izquierda), un "Editor de niveles" en PULSO y un poco de animación en la comunidad.
+
+**Qué se hizo** (D-118; `apps/landing/pulso-anim.ts`, `pulso.css`, `pulso/revisar/`)
+- **Por revisar en PULSO:** `/pulso/revisar/`, solo con niveles. Sale en el menú al entrar con cuenta moderadora, y siempre en el pie como "Moderadores".
+- **Ancho de PC:** dos columnas al subir, al revisar y en la página del nivel.
+- **Animación:** la bolita salta sobre el ecualizador de arriba, los títulos se encienden palabra por palabra, las tarjetas y los pasos entran uno tras otro, y hay un fundido entre páginas.
+- **PULSO 2.10.0** (rama `raster` de ballmusic, ya subido): "Editor de niveles" en la portada y botón Publicar en el editor.
+
+**Cómo se probó**
+- 68 pruebas de la landing (2 nuevas), tipos y estilo en verde. En el navegador con una nube simulada, en 1440 y 390 px: sin errores, nada se sale a lo ancho, aprobar funciona. La bolita se detiene si no se ve, y con "reducir movimiento" no aparece.
+- No se probó con la cuenta real ni en un celular de verdad.
+
+**Pendiente**
+- Del usuario: "Sync fork" para que salga publicado.
+- Del usuario: decidir si su copia de PULSO en la tienda (2.9.0 con su canción) pasa a la 2.10.0. Hasta entonces el editor de la portada no sale en la web ni en RASTER.
+- Antes de hacer público PULSO: quitar Find Your Flame.

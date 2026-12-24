@@ -8,6 +8,7 @@
 
 import { el, env, headers } from './nube.ts';
 import { mountComments } from './foro.ts';
+import { sing } from './pulso-anim.ts';
 import { MIN_PIECES, cleanLook, cleanMap, mapBars, mapDuration, mapPace, type LevelLook, type LevelMap } from './pulso-mapa.ts';
 import { MAX_SONG, cleanSong, deleteSong, fetchSong, songPath, songSize, uploadSong, type Song } from './pulso-musica.ts';
 
@@ -574,7 +575,9 @@ function mountLevel(host: HTMLElement): void {
       const note = el('p', 'note');
       note.setAttribute('role', 'status');
       btn.addEventListener('click', () => void download(url, key, l, note, true).catch(() => (note.textContent = 'No se pudo bajar. Prueba otra vez.')));
-      info.append(kick, el('h1', 'lv-title', l.title), el('p', 'lv-artist', l.artist || 'Artista sin nombre'), by);
+      const title = el('h1', 'lv-title', l.title);
+      sing(title);
+      info.append(kick, title, el('p', 'lv-artist', l.artist || 'Artista sin nombre'), by);
       if (l.audioPath && l.permission) info.append(el('p', 'lv-by lv-permit', `Música compartida con permiso de ${l.permission}`));
       info.append(btn, note);
       const stats = el('dl', 'lv-stats');

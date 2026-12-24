@@ -68,9 +68,9 @@ export async function isModerator(url: string, key: string, s: Session, http: ty
 }
 
 /** Todo lo pendiente, lo más viejo primero (lleva más tiempo esperando). */
-export async function loadPending(url: string, key: string, s: Session, http: typeof fetch = fetch): Promise<Pending[]> {
+export async function loadPending(url: string, key: string, s: Session, http: typeof fetch = fetch, tables = Object.keys(QUERIES) as Table[]): Promise<Pending[]> {
   const lists = await Promise.all(
-    (Object.keys(QUERIES) as Table[]).map(async (t) => {
+    tables.map(async (t) => {
       const res = await http(`${url}/rest/v1/${t}?${QUERIES[t]}&order=created_at.asc&limit=50`, { headers: headers(key, s.token) });
       if (!res.ok) throw new Error(`${t} ${res.status}`);
       return parsePending(await res.json(), t);
@@ -207,6 +207,8 @@ export function mountReview(host: HTMLElement): void {
     host.replaceChildren(el('p', 'community-state', 'La comunidad todavía no está conectada en esta página.'));
     return;
   }
+  // En la página de PULSO (/pulso/revisar/) salen solo los niveles.
+  const only = (Object.keys(QUERIES) as Table[]).filter((t) => !host.dataset.only || t === host.dataset.only);
   const session = () => activeSession(url, key);
   const show = async () => {
     const s = await session();
@@ -228,7 +230,7 @@ export function mountReview(host: HTMLElement): void {
         host.append(out);
         return;
       }
-      const list = await loadPending(url, key, s);
+      const list = await loadPending(url, key, s, fetch, only);
       let left = list.length;
       const count = () => (state.textContent = left ? `${left} por revisar. Lo que lleva más tiempo esperando va primero.` : 'No hay nada por revisar.');
       count();

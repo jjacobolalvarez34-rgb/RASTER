@@ -29,7 +29,7 @@
     <main class="pn-main">
       <a class="back" href="../">&larr; Todos los niveles</a>
       <h1 class="big-title">Sube tu canción</h1>
-      <p class="lead">Necesitas la canción en MP3 y su letra. Aquí mismo la conviertes en un nivel: no hace falta abrir el juego.</p>
+      <p class="lead">Necesitas la canción en MP3 y su letra. Aquí mismo la conviertes en un nivel, sin abrir el juego. ¿Prefieres poner tú cada pieza? <a href="../../jugar/invitados/pulso/?editor">Abre el editor de niveles</a> en un computador.</p>
       <div id="pulso-publish" class="pub">
         <form id="pub-form" class="pub-steps" novalidate data-testid="pub-form">
           <section class="pub-form pub-step" id="step-1">
@@ -55,15 +55,16 @@
               <ol id="tap-list" class="tap-list" aria-label="Versos con su tiempo"></ol>
             </div>
           </section>
+        </form>
 
+        <div class="pub-steps">
           <section class="pub-form pub-step" id="step-3">
             <h2>Revisa los datos</h2>
-            <label>Nombre de la canción<input type="text" name="title" maxlength="60"></label>
-            <label>Quién la canta<input type="text" name="artist" maxlength="60"></label>
-            <label>Tu nombre<input type="text" name="author" maxlength="40" placeholder="Así sales como autor del nivel"></label>
+            <label>Nombre de la canción<input type="text" name="title" form="pub-form" maxlength="60"></label>
+            <label>Quién la canta<input type="text" name="artist" form="pub-form" maxlength="60"></label>
+            <label>Tu nombre<input type="text" name="author" form="pub-form" maxlength="40" placeholder="Así sales como autor del nivel"></label>
             <div id="pub-preview" class="pub-preview"></div>
           </section>
-        </form>
 
         <section class="pub-form pub-step" id="step-4">
           <h2>Mándala</h2>
@@ -89,6 +90,7 @@
           </div>
           <p id="pub-msg" class="pub-msg" role="status"></p>
         </section>
+        </div>
       </div>
     </main>
 
