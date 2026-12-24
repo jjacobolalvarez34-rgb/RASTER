@@ -6417,3 +6417,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pruebas:** seis archivos de prueba de PULSO en verde; `test:web` 8/8.
 
 **Sigue:** Enhanced LRC y arrastrar archivos, modo práctica, pausa, ajustes, dificultad de los modos, reparto por secciones y transiciones.
+
+## 2026-12-24 — Paso 127: PULSO 2.21.0 en la tienda, con modo práctica
+
+**Qué pidió el dueño:** modo práctica con puntos de control, otra pausa, ajustes ordenados, aceptar Enhanced LRC y poder arrastrar los archivos.
+
+**Qué se hizo**
+- PULSO 2.21.0: PRACTICAR junto a JUGAR, en la pausa y al perder. La canción se parte en puntos y chocar devuelve al último, sin gastar vidas ni contar para el récord.
+- Pausa nueva, con la línea de la canción y dónde se ha chocado. Ajustes en pestañas.
+- La letra puede traer el segundo de cada palabra, y el audio, la letra y el `.pulso` se arrastran al juego.
+- La comunidad de PULSO en la web lee igual esas letras: antes repetía la línea por cada marca.
+- Unión en tres partes con la versión de la tienda. La canción que puso el dueño quedó idéntica (comparada por huella).
+
+**Pruebas:** los 21 archivos de prueba de PULSO en verde; landing 72 de 72 (una nueva); `lint` limpio; `test:web` 8 de 8.
+
+**Pendiente**
+- Del usuario: probar el modo práctica y la pausa. "Sync fork" para que salga en la web.
+- Sigue: onda y golpe nuevos (hechos, sin subir), dificultad de los modos, reparto por secciones y transiciones que se traban.
+- Antes de hacer público PULSO: quitar Find Your Flame.

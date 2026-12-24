@@ -64,14 +64,16 @@ const MAX_FILE = 720_000;
 const MAX_WITH_SONG = MAX_FILE + Math.ceil(MAX_SONG * 1.34);
 const MAX_LYRICS = 20_000;
 
-/** Las líneas con tiempo de una letra LRC (como las lee PULSO: también [offset:…] y varias marcas por línea). */
+/** Las líneas con tiempo de una letra LRC (como las lee PULSO: también [offset:…] y varias marcas al comienzo de la
+ *  línea). Las marcas de adentro, con < > o [ ], son el tiempo de cada palabra: no repiten la línea. */
 export function parseLrc(txt: string): { t: number; text: string }[] {
   const out: { t: number; text: string }[] = [];
   const offset = (Number((/\[offset\s*:\s*([+-]?\d+)\]/i.exec(txt) ?? [])[1]) || 0) / 1000;
   for (const raw of txt.replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    const tags = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)];
+    const lead = (/^\s*(?:\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]\s*)+/.exec(raw) ?? [''])[0];
+    const tags = [...lead.matchAll(/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)];
     if (!tags.length) continue;
-    const text = raw.replace(/\[[^\]]*\]/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const text = raw.replace(/^\s*(?:\[[^\]]*\]\s*)+(?:v\d+|[FMD]):\s*/i, '').replace(/\[[^\]]*\]/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
     if (!text) continue;
     for (const m of tags) out.push({ t: Math.max(0, Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(`0.${m[3]}`) : 0) + offset), text });
   }

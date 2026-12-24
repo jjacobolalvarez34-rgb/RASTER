@@ -182,6 +182,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #import input[type=text]:focus,#import textarea:focus{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.35)}
 #import textarea{height:130px;resize:vertical;line-height:1.5}
 #import .file{display:flex;align-items:center;gap:12px;font:11px var(--mono);color:#aaa}
+.file.aqui{outline:2px dashed #fff;outline-offset:6px;border-radius:12px;box-shadow:0 0 26px rgba(255,255,255,.3)}
+#suelta{position:fixed;inset:14px;z-index:30;display:grid;place-content:center;gap:10px;text-align:center;pointer-events:none;border:2px dashed #fff;border-radius:22px;background:rgba(0,0,0,.86);box-shadow:inset 0 0 60px rgba(255,255,255,.14);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+#suelta.on{opacity:1;visibility:visible}#suelta b{font:800 clamp(26px,5vw,64px)/1 var(--sans);letter-spacing:-.04em;text-shadow:0 0 24px rgba(255,255,255,.6)}#suelta span{font:11px var(--mono);letter-spacing:.2em;color:#aaa}
+#suelta.bajo{background:none;border-color:transparent;box-shadow:none}#suelta.bajo>*{display:none}
 #import .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #import .note{font:10px var(--mono);color:#777;line-height:1.7;margin-top:8px;letter-spacing:.04em}
 #import .err{color:#fff;font:11px var(--mono);margin-top:12px;min-height:1.2em}
@@ -268,7 +272,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .diffs button.on{background:#fff;color:#000;box-shadow:0 0 14px rgba(255,255,255,.6)}
 #fps{position:fixed;z-index:8;left:22px;top:calc(6px + env(safe-area-inset-top));font:10px var(--mono);letter-spacing:.12em;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none}
 body.editing #fps{display:none}
-#settings.panel{background:rgba(0,0,0,.96)}
+#settings.panel{background:#000}
 .setlab{display:block;font:10px var(--mono);letter-spacing:.22em;color:#999;margin:18px 0 8px;text-align:left}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid #444;border-radius:20px;padding:8px 14px;font:700 10px var(--mono);letter-spacing:.12em;color:#aaa}
@@ -384,6 +388,52 @@ body.portada #bPause{display:none!important}
 #ppD{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}#ppD span{display:block;font:9px/1.4 var(--mono);letter-spacing:.12em;color:#8d8d8d;margin-bottom:4px}#ppD b{font:800 18px var(--sans);letter-spacing:-.02em}
 #ppR{display:flex;justify-content:space-between;margin:22px 0;padding:14px 4px;border:solid #2c2c2c;border-width:1px 0}#ppR div{text-align:center}#ppR b{display:block;font:800 26px/1 var(--sans);text-shadow:0 0 12px rgba(255,255,255,.6)}#ppR .no b{color:#444;text-shadow:none}#ppR span{font:10px var(--mono);color:#8d8d8d}
 @media(max-width:520px){#ppD{grid-template-columns:1fr 1fr}}
+/* ── Pausa ── */
+#pause.panel{display:block;padding:0;background:linear-gradient(90deg,rgba(0,0,0,.94) 40%,rgba(0,0,0,.8))}
+.pz{width:min(1240px,100%);height:100%;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 clamp(24px,5vw,90px);align-content:center;padding:clamp(18px,4vh,46px) clamp(20px,6vw,104px);overflow:auto}
+.pz-l{min-width:0}.pz-r{min-width:0;align-self:center}
+#pzWhat{display:block;font:700 10px var(--mono);letter-spacing:.3em;color:#9a9a9a}
+#pzT{margin:clamp(6px,1.2vh,12px) 0 0;font-weight:800;font-size:clamp(20px,2.5vw,38px);letter-spacing:-.04em;line-height:1;text-transform:uppercase;overflow-wrap:anywhere}
+#pzA{margin:6px 0 0;font:10px var(--mono);letter-spacing:.2em;color:#8d8d8d;text-transform:uppercase}
+#pzList{position:relative;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:clamp(1px,.7vh,9px);margin-top:clamp(12px,3.4vh,38px);padding-left:38px}
+#pzList button{text-align:left;padding:clamp(3px,.65vh,7px) 14px clamp(3px,.65vh,7px) 0;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+#pzList button>b{display:block;font:800 clamp(20px,4.7vh,44px)/1 var(--sans);letter-spacing:-.045em;color:#77777b;white-space:nowrap;transition:color .15s,text-shadow .2s}
+#pzList button>span{display:flex;align-items:center;gap:8px;font:clamp(9px,1.25vh,11px) var(--mono);letter-spacing:.16em;color:#8d8d8d;margin-top:clamp(3px,.6vh,6px)}#pzList em{font-style:normal}#pzList span i{font-style:normal;border:1px solid #555;border-radius:20px;padding:1px 9px}#pzList span i:hover{background:#fff;color:#000}
+#pzList .focus{transform:translateX(8px)}#pzList .focus>b{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.7),0 0 26px rgba(255,255,255,.35)}#pzList .focus>span{color:#ddd}
+#pzBall{position:absolute;left:6px;top:0;width:clamp(13px,2.2vh,21px);aspect-ratio:1;margin-top:calc(clamp(13px,2.2vh,21px)/-2);border-radius:50%;background:#fff;box-shadow:0 0 12px #fff,0 0 28px rgba(255,255,255,.45)}
+.pz-at{display:flex;align-items:baseline;justify-content:space-between;gap:14px}.pz-at b{font-weight:800;font-size:clamp(20px,2.6vw,38px);letter-spacing:-.04em;line-height:1}.pz-at span{font:11px var(--mono);letter-spacing:.12em;color:#aaa;white-space:nowrap}
+#pzTl{position:relative;margin-top:clamp(16px,3.4vh,34px);padding-top:16px}
+.tl-bar{position:relative;height:4px;background:#333}.tl-fill{position:absolute;inset:0 auto 0 0;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7)}
+.tl-m{position:absolute;top:-3px;width:1px;height:10px;background:#888}.tl-x{position:absolute;top:0;width:2px;height:11px;margin-left:-1px;background:#fff;transform:rotate(24deg);opacity:.75}
+.tl-p{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px;border:2px solid #000;border-radius:50%;background:#aaa;transition:transform .15s}.tl-p.menor{width:9px;height:9px;margin:-4.5px;background:#777}.tl-p.mia{border-radius:2px;transform:rotate(45deg);background:#fff}.tl-p.jefe{outline:1px solid #fff;outline-offset:2px}
+.tl-p:hover,.tl-p.on{background:#fff;box-shadow:0 0 14px #fff;transform:scale(1.5)}.tl-p.mia:hover,.tl-p.mia.on{transform:rotate(45deg) scale(1.5)}
+.tl-n{position:relative;height:22px;font:9px var(--mono);letter-spacing:.1em;color:#7d7d7d}.tl-n span{position:absolute;top:10px;white-space:nowrap}.tl-n .on{color:#fff}
+#pzX{display:block;min-height:12px;margin-top:4px;font:9px var(--mono);letter-spacing:.14em;color:#7d7d7d}
+#pzD{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.7vh,18px) 20px;margin-top:clamp(12px,3vh,32px)}#pzD span{display:block;font:9px var(--mono);letter-spacing:.16em;color:#8d8d8d;margin-bottom:4px}#pzD b{font:800 clamp(16px,2.7vh,24px) var(--sans);letter-spacing:-.02em}
+.pz .pad-hint{grid-column:1/-1;margin-top:clamp(12px,3vh,34px);opacity:.6}
+@media(max-width:760px) and (orientation:portrait){.pz{grid-template-columns:1fr;gap:26px 0;align-content:safe center}.pz-r{order:2}.pz .pad-hint{display:none}#pzList button>b{font-size:clamp(24px,7.4vw,34px)}}
+@media(max-height:430px){.pz{padding-block:10px;gap:0 24px}#pzList button>span{display:none}#pzList button>b{font-size:21px}#pzList{margin-top:8px}.pz .pad-hint,#pzA{display:none}}
+/* ── Ajustes ── */
+#settings .box{width:min(720px,100%);height:min(620px,100%);display:flex;flex-direction:column;overflow:hidden;text-align:left}
+#settings h2{font-size:clamp(28px,5vh,46px);margin:0 0 clamp(8px,2vh,18px)}
+#setTabs{display:flex;gap:clamp(12px,2.6vw,28px);flex:none;border-bottom:1px solid #333;overflow-x:auto;scrollbar-width:none}#setTabs::-webkit-scrollbar{display:none}
+#setTabs button{flex:none;padding:10px 0 11px;margin-bottom:-1px;border-bottom:2px solid transparent;font:700 11px var(--mono);letter-spacing:.14em;color:#8d8d8d}#setTabs button:hover{color:#fff}#setTabs .on{color:#fff;border-color:#fff;text-shadow:0 0 12px rgba(255,255,255,.6)}
+.st-body{flex:1;min-height:0;overflow:auto;padding:6px 10px 10px 0;scrollbar-gutter:stable}
+.st-row{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:8px 20px;align-items:center;padding:clamp(9px,1.7vh,15px) 0;border-bottom:1px solid #1c1c1c}.st-row:last-child{border:0}.st-row .setlab{margin:0;line-height:1.5}.setlab b{color:#fff;margin-left:6px}
+#settings .btns{flex:none;padding-top:14px;justify-content:flex-start}#settings .btns .btn{box-shadow:none}#settings .keynote{margin:2px 0 8px}
+#ballView{position:relative;height:92px;margin:10px 0 2px;background:#0b0b0b;overflow:hidden}#ballView b,#ballView i{position:absolute;top:50%}
+#ballView b{left:62%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2);border-radius:50%;background:#fff;box-shadow:0 0 calc(12px*var(--g)) #fff,0 0 calc(34px*var(--g)) rgba(255,255,255,.6)}
+#ballView i{right:38%;width:var(--t);height:calc(var(--s)*.7);transform:translateY(-50%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55));border-radius:0 40px 40px 0}
+@media(max-width:560px){.st-row{grid-template-columns:1fr}}
+/* ── Práctica ── */
+#pracbar{position:absolute;left:0;right:0;top:calc(20px + env(safe-area-inset-top));display:none;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;padding:0 clamp(150px,22vw,300px);font:700 9px var(--mono);letter-spacing:.12em}
+body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
+#pracbar button{pointer-events:auto;border:1px solid #4a4a4a;border-radius:20px;padding:6px 11px;background:rgba(0,0,0,.62);font:inherit;letter-spacing:.1em;color:#c9c9c9}#pracbar button:hover{background:#fff;color:#000}
+#pracbar b{padding:0 6px;color:#fff;font-weight:700;text-shadow:0 0 8px #000,0 0 8px #000}#pracbar kbd{font:inherit;color:#fff;border-bottom:1px solid #888;margin:0 6px 0 0}#pracbar #prNext kbd{margin:0 0 0 6px}#pracbar button:hover kbd{color:#000}
+#barMarks .pt{top:-6px;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:#777;opacity:1}#barMarks .pt.ya{background:#ddd}#barMarks .pt.va{background:#fff;box-shadow:0 0 10px #fff;transform:scale(1.5)}#barMarks .pt.mia{border-radius:1px;transform:rotate(45deg)}#barMarks .pt.mia.va{transform:rotate(45deg) scale(1.5)}#barMarks .pt.jefe{outline:1px solid #fff;outline-offset:1px}
+@media(pointer:coarse){#pracbar kbd{display:none}#pracbar button{padding:10px 14px}}
+@media(max-width:760px){#pracbar{top:calc(86px + env(safe-area-inset-top));padding:0 10px}}
+@media(max-width:760px){body.practica #toasts{top:calc(160px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -401,6 +451,7 @@ body.portada #bPause{display:none!important}
   <div id="abil"></div>
   <div id="resonance" role="progressbar" aria-label="Resonancia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span>RESONANCIA</span><i><b></b></i><em>0</em></div>
   <div id="lives"></div>
+  <div id="pracbar"><button id="prPrev" title="Punto anterior (Q)"><kbd>Q</kbd>‹ ATRÁS</button><b id="prNow"></b><button id="prNext" title="Punto siguiente (E)">SIGUE ›<kbd>E</kbd></button><button id="prPut" title="Poner un punto aquí (V)"><kbd>V</kbd>PONER PUNTO</button><button id="prCut" title="Quitar tu punto más cercano (B)" hidden><kbd>B</kbd>QUITAR</button></div>
   <div id="karaoke"><span id="kLine"></span><span id="kNext"></span></div>
   <div id="barWrap"><div id="barMarks"></div><div id="bar"></div></div>
 </div>
@@ -453,7 +504,7 @@ body.portada #bPause{display:none!important}
     <aside id="pick" aria-label="Canción elegida">
       <h2 id="pkT"></h2><p id="pkA"></p><div id="pkD"></div>
       <div class="diffs" role="group" aria-label="Dificultad"><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div><p id="pkDiff"></p>
-      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso), con su letra y su música">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
+      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkPrac" title="Por puntos y sin perder vidas (Shift + Enter)">PRACTICAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso), con su letra y su música">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
     </aside>
   </div>
   <footer><span class="mhelp">↑ ↓ CANCIÓN &nbsp;·&nbsp; ← → DIFICULTAD &nbsp;·&nbsp; RE PÁG / AV PÁG GRUPO &nbsp;·&nbsp; / BUSCAR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA</span><br><span id="keyHints"></span><div id="gstats"></div></footer>
@@ -471,19 +522,21 @@ body.portada #bPause{display:none!important}
     <label>TÍTULO</label>
     <input type="text" id="iTitle" placeholder="Nombre de la canción" maxlength="40">
     <label>AUDIO (MP3 · OGG · WAV · M4A) — <span id="iAudioTag">OPCIONAL</span></label>
-    <div class="file"><button class="btn" id="iAudioBtn">ELEGIR ARCHIVO</button><span id="iAudioName">sin audio: se genera una base instrumental</span></div>
+    <div class="file" data-suelta="audio"><button class="btn" id="iAudioBtn">ELEGIR ARCHIVO</button><span id="iAudioName">sin audio: se genera una base instrumental</span></div>
     <input type="file" id="iAudio" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden>
     <label>ARTISTA — OPCIONAL (AYUDA A ENCONTRAR LA LETRA)</label>
     <input type="text" id="iArtist" placeholder="Quién la canta" maxlength="60">
     <label>LETRA — SE BUSCA SOLA, O PEGA TEXTO / UN .LRC</label>
     <textarea id="iLyrics" spellcheck="false" placeholder="[00:12.50] Primera línea de la canción&#10;[00:16.20] Segunda línea&#10;&#10;…o simplemente la letra, una línea por verso."></textarea>
-    <div class="file" style="margin-top:8px"><button class="btn" id="iFind">BUSCAR LETRA</button><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT / .PULSO</button><span id="iLrcName"></span></div>
-    <input type="file" id="iLrc" accept=".lrc,.txt,.pulso,text/plain,application/json" hidden>
-    <div class="note">La sincronía se calcula automáticamente con las marcas del archivo <b>.LRC</b> (incluido <b>[offset:...]</b>); el karaoke sigue ese reloj de audio. Sin marcas, estimamos versos por palabras, sílabas, pausas y picos de energía del audio. Es aproximado (no separa voces); para máxima precisión, usa un .LRC.</div>
+    <div class="file" data-suelta="letra" style="margin-top:8px"><button class="btn" id="iFind">BUSCAR LETRA</button><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT / .PULSO</button><span id="iLrcName"></span></div>
+    <input type="file" id="iLrc" accept=".lrc,.elrc,.txt,.pulso,text/plain,application/json" hidden>
+    <div class="note">La sincronía se calcula automáticamente con las marcas del archivo <b>.LRC</b> (incluido <b>[offset:...]</b>); el karaoke sigue ese reloj de audio. Sin marcas, estimamos versos por palabras, sílabas, pausas y picos de energía del audio. Es aproximado (no separa voces); para máxima precisión, usa un .LRC. Si es un <b>Enhanced LRC</b> (con el segundo de cada palabra), cada palabra cae justo cuando se canta.<br>También puedes <b>arrastrar aquí</b> la canción, la letra o un nivel .pulso.</div>
     <div class="err" id="iErr"></div>
     <div class="btns"><button class="btn pri" id="iPlay">GUARDAR Y JUGAR</button><button class="btn" id="iEdit">GUARDAR Y EDITAR</button><button class="btn" id="iCancel">VOLVER</button></div>
   </div>
 </div>
+
+<div id="suelta" aria-hidden="true"><b></b><span></span></div>
 
 <div id="editor" class="layer" aria-label="Editor de niveles">
   <header class="ed-top">
@@ -507,14 +560,24 @@ body.portada #bPause{display:none!important}
 </div>
 
 <div id="pause" class="layer panel">
-  <div class="box"><h2 class="glow">pausa</h2><div class="sub">LA CANCIÓN TE ESPERA</div>
-  <div class="btns"><button class="btn pri" id="pResume">CONTINUAR</button><button class="btn" id="pRestart">REINICIAR</button><button class="btn" id="pMenu">CANCIONES</button><button class="btn" id="pSet">AJUSTES</button><button class="btn" id="pHelp">AYUDA</button></div><div class="pad-hint" id="pHint"></div></div>
+  <div class="pz"><div class="pz-l"><small id="pzWhat"></small><h2 id="pzT"></h2><p id="pzA"></p>
+    <nav class="btns" id="pzList" aria-label="Pausa"><i id="pzBall" aria-hidden="true"></i>
+      <button id="pResume"><b>CONTINUAR</b></button>
+      <button id="pPoint" style="display:none"><b></b><span><i data-d="-1">‹</i><em id="pPointN"></em><i data-d="1">›</i></span></button>
+      <button id="pPrac"><b>PRACTICAR</b><span>DESDE AQUÍ · SIN VIDAS Y CON PUNTOS</span></button>
+      <button id="pReal" style="display:none"><b>JUGAR DE VERDAD</b><span>DESDE EL COMIENZO · CON VIDAS</span></button>
+      <button id="pRestart"><b>REINICIAR</b></button>
+      <button id="pSet"><b>AJUSTES</b></button>
+      <button id="pHelp"><b>CÓMO SE JUEGA</b></button>
+      <button id="pMenu"><b>SALIR</b></button></nav></div>
+  <aside class="pz-r"><div class="pz-at"><b id="pzAt"></b><span id="pzTime"></span></div><div id="pzTl"></div><small id="pzX"></small><div id="pzD"></div></aside>
+  <div class="pad-hint" id="pHint"></div></div>
 </div>
 
 <div id="death" class="layer panel">
   <div class="box"><div id="cassette"><i class="reel l"></i><i class="reel r"></i><i id="tape"></i></div>
   <h2 id="deathTitle" class="glow">CASSETTE DAÑADO</h2><div class="sub" id="deathSub">REBOBINANDO TU PARTIDA · NO APAGUES EL PULSO</div>
-  <div class="btns" id="deathActions" style="display:none"><button class="btn pri" id="deathAgain">¿VOLVERLO A INTENTAR?</button><button class="btn" id="deathMenu">CANCIONES</button></div></div>
+  <div class="btns" id="deathActions" style="display:none"><button class="btn pri" id="deathAgain">¿VOLVERLO A INTENTAR?</button><button class="btn" id="deathPrac">PRACTICAR ESTA PARTE</button><button class="btn" id="deathMenu">CANCIONES</button></div></div>
 </div>
 
 <div id="results" class="layer panel">
@@ -526,25 +589,38 @@ body.portada #bPause{display:none!important}
 </div>
 
 <div id="settings" class="layer panel">
-  <div class="box"><h2 class="glow">ajustes</h2><div class="sub">SONIDO · GRÁFICOS · CONTROLES · BOLA</div>
-  <label class="setlab">VOLUMEN <span id="vVal">90</span></label><input type="range" id="vVol" min="0" max="100" value="90">
-  <label class="setlab">CALIDAD DE LOS GRÁFICOS</label><div class="seg" id="qSeg"><button data-q="auto" class="on">AUTO</button><button data-q="alta">ALTA</button><button data-q="media">MEDIA</button><button data-q="baja">BAJA</button><button data-q="minima">MÍNIMA</button></div>
-  <p class="keynote" id="gfxNow"></p>
-  <p class="keynote" id="gfxGpu" hidden>Tu navegador está dibujando sin la tarjeta gráfica, y por eso puede ir lento. En los ajustes del navegador, busca «aceleración» y activa la aceleración por hardware o de gráficos. Después reinícialo.</p>
-  <label class="setlab">RESOLUCIÓN (LO QUE MÁS AYUDA)</label><div class="seg" id="gfx-px"><button data-v="0">COMPLETA</button><button data-v="2.1">1080</button><button data-v="0.92">720</button><button data-v="0.41">480</button></div>
-  <label class="setlab">FONDO</label><div class="seg" id="gfx-bg"><button data-v="2">COMPLETO</button><button data-v="1">SIMPLE</button><button data-v="0">APAGADO</button></div>
-  <label class="setlab">LUZ DE LAS LETRAS</label><div class="seg" id="gfx-glow"><button data-v="1">SÍ</button><button data-v="0">NO</button></div>
-  <label class="setlab">PARTÍCULAS Y VELOCIDAD</label><div class="seg" id="gfx-parts"><button data-v="1">SÍ</button><button data-v="0">POCAS</button></div>
-  <label class="setlab">GRANO DE PELÍCULA</label><div class="seg" id="gfx-grain"><button data-v="1">SÍ</button><button data-v="0">NO</button></div>
-  <label class="setlab">MOSTRAR CUADROS POR SEGUNDO</label><div class="seg" id="fSeg"><button data-f="1">SÍ</button><button data-f="0" class="on">NO</button></div>
-  <label class="setlab">CONTROLES</label><div class="keylist" id="keyList"></div>
-  <p class="keynote" id="keyNote"></p>
-  <label class="setlab">EN EL CELULAR</label><div class="seg" id="mSeg"><button data-m="gestos" class="on">GESTOS</button><button data-m="botones">BOTONES</button></div>
-  <label class="setlab">TAMAÑO DE LA BOLA</label><div class="seg" id="sSeg"><button data-s="12">PEQUEÑA</button><button data-s="15" class="on">MEDIA</button><button data-s="19">GRANDE</button></div>
-  <label class="setlab">MOVIMIENTO DE LA LETRA</label><div class="seg" id="kSeg"><button data-k="golpe" class="on">A GOLPES</button><button data-k="suave">SUAVE</button></div>
-  <label class="setlab">BRILLO DE LA BOLA</label><div class="seg" id="gSeg"><button data-g="0.7">SUAVE</button><button data-g="1" class="on">NORMAL</button><button data-g="1.5">FUERTE</button></div>
-  <label class="setlab">ESTELA</label><div class="seg" id="tSeg"><button data-t="14">CORTA</button><button data-t="26" class="on">MEDIA</button><button data-t="40">LARGA</button></div>
-  <div class="btns" style="margin-top:22px"><button class="btn pri" id="setClose">LISTO</button><button class="btn" id="keyReset">CONTROLES DE FÁBRICA</button><button class="btn" id="setReset">BORRAR RÉCORDS</button></div></div>
+  <div class="box"><h2>ajustes</h2>
+  <div id="setTabs" role="tablist"><button data-tab="juego" class="on" role="tab">SONIDO Y JUEGO</button><button data-tab="graf" role="tab">GRÁFICOS</button><button data-tab="ctrl" role="tab">CONTROLES</button><button data-tab="bola" role="tab">BOLA</button></div>
+  <div class="st-body">
+  <section data-pane="juego">
+    <div class="st-row"><span class="setlab">VOLUMEN <b id="vVal">90</b></span><input type="range" id="vVol" min="0" max="100" value="90" aria-label="Volumen"></div>
+    <div class="st-row"><span class="setlab">MOVIMIENTO DE LA LETRA</span><div class="seg" id="kSeg"><button data-k="golpe" class="on">A GOLPES</button><button data-k="suave">SUAVE</button></div></div>
+    <div class="st-row"><span class="setlab">CUADROS POR SEGUNDO A LA VISTA</span><div class="seg" id="fSeg"><button data-f="1">SÍ</button><button data-f="0" class="on">NO</button></div></div>
+    <div class="st-row"><span class="setlab">TUS RÉCORDS</span><div class="seg"><button id="setReset">BORRAR RÉCORDS</button></div></div>
+  </section>
+  <section data-pane="graf" hidden>
+    <div class="st-row"><span class="setlab">CALIDAD</span><div class="seg" id="qSeg"><button data-q="auto" class="on">AUTO</button><button data-q="alta">ALTA</button><button data-q="media">MEDIA</button><button data-q="baja">BAJA</button><button data-q="minima">MÍNIMA</button></div></div>
+    <p class="keynote" id="gfxNow"></p>
+    <p class="keynote" id="gfxGpu" hidden>Tu navegador está dibujando sin la tarjeta gráfica, y por eso puede ir lento. En los ajustes del navegador, busca «aceleración» y activa la aceleración por hardware o de gráficos. Después reinícialo.</p>
+    <div class="st-row"><span class="setlab">RESOLUCIÓN · LO QUE MÁS AYUDA</span><div class="seg" id="gfx-px"><button data-v="0">COMPLETA</button><button data-v="2.1">1080</button><button data-v="0.92">720</button><button data-v="0.41">480</button></div></div>
+    <div class="st-row"><span class="setlab">FONDO</span><div class="seg" id="gfx-bg"><button data-v="2">COMPLETO</button><button data-v="1">SIMPLE</button><button data-v="0">APAGADO</button></div></div>
+    <div class="st-row"><span class="setlab">LUZ DE LAS LETRAS</span><div class="seg" id="gfx-glow"><button data-v="1">SÍ</button><button data-v="0">NO</button></div></div>
+    <div class="st-row"><span class="setlab">PARTÍCULAS Y VELOCIDAD</span><div class="seg" id="gfx-parts"><button data-v="1">SÍ</button><button data-v="0">POCAS</button></div></div>
+    <div class="st-row"><span class="setlab">GRANO DE PELÍCULA</span><div class="seg" id="gfx-grain"><button data-v="1">SÍ</button><button data-v="0">NO</button></div></div>
+  </section>
+  <section data-pane="ctrl" hidden>
+    <div class="keylist" id="keyList"></div><p class="keynote" id="keyNote"></p>
+    <div class="st-row"><span class="setlab">EN EL CELULAR</span><div class="seg" id="mSeg"><button data-m="gestos" class="on">GESTOS</button><button data-m="botones">BOTONES</button></div></div>
+    <div class="st-row"><span class="setlab">TODAS LAS TECLAS</span><div class="seg"><button id="keyReset">VOLVER A LAS DE FÁBRICA</button></div></div>
+  </section>
+  <section data-pane="bola" hidden>
+    <div id="ballView" aria-hidden="true"><i></i><b></b></div>
+    <div class="st-row"><span class="setlab">TAMAÑO</span><div class="seg" id="sSeg"><button data-s="12">PEQUEÑA</button><button data-s="15" class="on">MEDIA</button><button data-s="19">GRANDE</button></div></div>
+    <div class="st-row"><span class="setlab">BRILLO</span><div class="seg" id="gSeg"><button data-g="0.7">SUAVE</button><button data-g="1" class="on">NORMAL</button><button data-g="1.5">FUERTE</button></div></div>
+    <div class="st-row"><span class="setlab">ESTELA</span><div class="seg" id="tSeg"><button data-t="14">CORTA</button><button data-t="26" class="on">MEDIA</button><button data-t="40">LARGA</button></div></div>
+  </section>
+  </div>
+  <div class="btns"><button class="btn pri" id="setClose">LISTO</button></div></div>
 </div>
 <div id="perfil" class="layer panel">
   <div class="box"><h2 class="glow">tu perfil</h2><div class="sub">SE GUARDA EN ESTE EQUIPO</div>
@@ -952,14 +1028,26 @@ function prepareSynth(def,fixedLines){
   return{def,title:def.title,artist:def.artist,id:def.id,kind:'synth',style:STYLES[def.style]||STYLES.synthwave,barDur,stepDur:barDur/16,barMap,
     lines:fixedLines||lines,duration:bar*barDur,v:Math.round(def.bpm/60*222)};
 }
+/** Enhanced LRC: el segundo de cada palabra, «[00:12.00]<00:12.00>Una <00:12.40>pala<00:12.60>bra» (también con [ ] en vez de < >).
+ *  Devuelve {lead: marcas de la línea, text, ws: un segundo por palabra} o null si la línea no trae tiempos por dentro. */
+function lrcWords(raw,at){const T='(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?',m=new RegExp('^\\s*((?:\\['+T+'\\]\\s*)+)').exec(raw);if(!m)return null;
+  const body=raw.slice(m[0].length).replace(/^\s*(?:v\d+|[FMD]):\s*/i,''),mark=new RegExp('[<\\[]'+T+'[>\\]]','g'),marks=[...body.matchAll(mark)];if(!marks.length)return null;
+  const lead=[...m[1].matchAll(new RegExp('\\['+T+'\\]','g'))],words=[];let from=0,t=at(lead[0]),open=false;
+  const put=s=>{let first=true;for(const p of s.replace(/\[[^\]]*\]|<[^>]*>/g,'').split(/(\s+)/)){if(!p)continue;if(/^\s/.test(p)){open=false;continue}if(open)words[words.length-1].s+=p;else words.push({s:p,t:first?t:null});first=false;open=true}};
+  for(const q of marks){put(body.slice(from,q.index));t=at(q);from=q.index+q[0].length}put(body.slice(from));if(!words.length)return null;
+  // Las que no traen marca propia se reparten hasta la siguiente que sí; ninguna va antes que la anterior.
+  const known=words.filter(w=>w.t!==null);let last=0;for(const w of words)if(w.t!==null)last=w.t=Math.max(last,w.t);
+  for(let i=0;i<words.length;i++)if(words[i].t===null){let j=i;while(j<words.length&&words[j].t===null)j++;const a=words[i-1].t,b=j<words.length?words[j].t:a+.32*(j-i+1);for(let k=i;k<j;k++)words[k].t=a+(b-a)*(k-i+1)/(j-i+1)}
+  return{lead,text:words.map(w=>w.s).join(' '),ws:known.length>1&&words[words.length-1].t>words[0].t?words.map(w=>w.t):null}}
 function parseLRC(txt){
   const out=[],offsetMs=Number((txt.match(/\[offset\s*:\s*([+-]?\d+)\]/i)||[])[1])||0,offset=offsetMs/1000;
   for(const raw of txt.replace(/^\uFEFF/,'').split(/\r?\n/)){
     const tags=[...raw.matchAll(/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)];if(!tags.length)continue;
-    const text=raw.replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();if(!text)continue;
-    for(const m of tags){const frac=m[3]?Number('0.'+m[3]):0,t=Math.max(0,+m[1]*60 + +m[2] + frac + offset);out.push({t,text})}
+    const at=m=>Math.max(0,+m[1]*60 + +m[2] + (m[3]?Number('0.'+m[3]):0) + offset),own=lrcWords(raw,at),lead=own?own.lead:tags;
+    const text=own?own.text:raw.replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();if(!text)continue;
+    for(const m of lead){const t=at(m);out.push(own&&own.ws?{t,text,ws:own.ws.map(w=>w+t-at(lead[0]))}:{t,text})}
   }
-  out.sort((a,b)=>a.t-b.t);const clean=[];for(const line of out){const prev=clean[clean.length-1];if(prev&&Math.abs(prev.t-line.t)<.005){if(prev.text!==line.text)prev.text+=' '+line.text;continue}clean.push(line)}
+  out.sort((a,b)=>a.t-b.t);const clean=[];for(const line of out){const prev=clean[clean.length-1];if(prev&&Math.abs(prev.t-line.t)<.005){if(prev.text!==line.text){prev.text+=' '+line.text;if(prev.ws&&line.ws)prev.ws=prev.ws.concat(line.ws).sort((a,b)=>a-b);else delete prev.ws}continue}clean.push(line)}
   return clean.length?clean:null;
 }
 function estimateLineTimes(plain,duration,audioBuffer=null){
@@ -1838,17 +1926,23 @@ function refreshTriggers(L){
 function turnLabel(a){const n=((a%360)+360)%360;return n===0?'HORIZONTAL →':n===270?'VERTICAL ↑':n===90?'VERTICAL ↓':n===180?'HORIZONTAL ←':n>180?'SUBIDA ↗':'BAJADA ↘'}
 /** Reparte las palabras de una línea en el tiempo, según su largo (para el karaoke si no hay palabras en el nivel). */
 function spreadWords(text,t0,t1){const w=text.split(/\s+/).filter(Boolean),tot=w.reduce((a,s)=>a+s.length+1.5,0)||1;let acc=0;return w.map(s=>{const t=t0+(t1-t0)*acc/tot,len=(s.length+1.5)/tot*(t1-t0);acc+=s.length+1.5;return{text:s,t,len}})}
+/** Las palabras de una línea que trae su propio segundo para cada una (Enhanced LRC), dentro de t0 a t1. */
+function timedWords(text,ws,t0,t1){const w=text.split(/\s+/).filter(Boolean),n=w.length,ts=[];w.forEach((s,k)=>ts.push(clamp(Math.max(k?ts[k-1]+.05:t0,ws[k]),t0,Math.max(t0,t1-.05*(n-k)))));return w.map((s,k)=>({text:s,t:ts[k],len:(k<n-1?ts[k+1]:t1)-ts[k]}))}
+/** Los tiempos por palabra de una línea, si calzan con su texto. */
+const lineTimes=l=>l.ws&&l.ws.length===l.text.trim().split(/\s+/).length?l.ws:null;
 /** Velocidad base (px por segundo) de una canción: más rápida con el tempo, nunca lenta. */
 function baseSpeed(bpm){return 300+2.2*Math.min(180,Math.max(70,bpm))}
 function compileLevel(doc,S){
   const G=gridOf(S),beat=G.beat,v=Math.round(baseSpeed(G.bpm)*(doc.vel||1)),objs=doc.objs.slice().sort((a,b)=>a.t-b.t),T=q=>timeOf(G,q);
   const P=speedPath(v,objs.filter(o=>o.k==='speed').map(o=>({t:T(o.t),k:o.mul}))),X=q=>P.xAt(T(q));
   const segs=[],wordsL=[],fakeWords=[],orbs=[],ringsA=[],pickups=[],slowdowns=[],routes=[],fields=[],hazards=[],gates=[],things=[],decor=[],trigs=[];
-  const raw=S.lines.filter(l=>l.text&&l.text.trim()).slice().sort((a,b)=>a.t-b.t),lines=raw.map((l,i)=>({t:Math.max(.2,l.t),text:l.text.trim().toUpperCase(),section:l.section||'',kind:sectionKind(l.section),key:backdropKey(l.text.trim().toUpperCase()),idx:i,e:energyAt(S.an,l.t+.6)}));
+  const raw=S.lines.filter(l=>l.text&&l.text.trim()).slice().sort((a,b)=>a.t-b.t),lines=raw.map((l,i)=>({t:Math.max(.2,l.t),text:l.text.trim().toUpperCase(),ws:lineTimes(l),section:l.section||'',kind:sectionKind(l.section),key:backdropKey(l.text.trim().toUpperCase()),idx:i,e:energyAt(S.an,l.t+.6)}));
   lines.forEach(l=>{l.x0=P.xAt(l.t);l.y=l.y1=0;l.a=0});
   const lead=x=>P.tAt(x)-LEAD,G_=o=>o.g?{g:o.g}:null;
   const putWord=(o,txt,x0,x1,y0,dy,line,frag,join,ref)=>{
-    const m=textMetrics(txt,F0),dx=Math.max(4,x1-x0),run=Math.hypot(dx,dy),sc=run/m.width,F=F0*sc,a=Math.atan2(dy,dx),t=P.tAt(x0+dx*.35),e=energyAt(S.an,t),prev=wordsL[wordsL.length-1];
+    const m=textMetrics(txt,F0),dx=Math.max(4,x1-x0),run=Math.hypot(dx,dy),sc=run/m.width,F=F0*sc,a=Math.atan2(dy,dx),prev=wordsL[wordsL.length-1],own=lines[line]&&lines[line].ws,ord=prev&&prev.line===line?prev.ord+1:0;let t=P.tAt(x0+dx*.35);
+    // Con tiempos por palabra, la hora de la palabra es la que se canta y no la que sale del dibujo.
+    if(own&&Math.abs(own[ord]-P.tAt(x0))<.4&&(!prev||own[ord]>=prev.t))t=own[ord];const e=energyAt(S.an,t);
     const w={text:txt,x:x0,w:run,y:y0,F,ascent:m.ascent*sc,descent:m.descent*sc,glyphH:(m.ascent+m.descent)*sc,line,t,lit:0,miss:false,sprite:null,kin:e<.33?0:e<.55?line%2:e<.78?1+line%2:2+line%4,e,ord:prev&&prev.line===line?prev.ord+1:0,seed:rng(hash(txt+'|'+Math.round(t*100)))(),a,fragile:!!frag,ref,tA:t-LEAD,dur:.32,floor0:y0,floor1:y0+dy,floorX1:x0+dx,...G_(o)};
     if(join&&prev&&prev.floorX1<x0-1)segs.push({x0:prev.floorX1,x1:x0,y:y0,y0:prev.floor1,y1:y0,type:'text',lit:0,tA:t-LEAD,...G_(o)});
     const p={x0,x1:x0+dx,y:y0,y0,y1:y0+dy,type:'text',lit:0,tA:t-LEAD,ref:ref,wd:w,...G_(o)};if(frag){p.fragile=1;w.platform=p}segs.push(p);wordsL.push(w);return w};
@@ -1865,8 +1959,8 @@ function compileLevel(doc,S){
       // Piso continuo: entre línea y línea hay plataforma, sin huecos. Así el tramo se pasa con cualquier letra.
       // Las líneas alternan un escalón, menos bajo un láser o un techo: ahí el escalón se comería el salto.
       if(i0>=0)for(let i=i0;i<lines.length&&lines[i].t<t1-.5;i++){const ln=lines[i],a=Math.max(cur,ln.t),nx=Math.min(t1,i+1<lines.length?lines[i+1].t:t1);if(nx-a<.35)continue;
-        const low=objs.some(q=>(q.k==='laser'||q.k==='ceil')&&T(q.t-.5)<nx&&T(q.t+(q.len||0)+.5)>a),y=o.y+(alt%2&&!low?-24:0),nat=textMetrics(ln.text,F0).width/P.vAt(a),b=Math.min(nx-.06,a+Math.min(nat*1.35,(nx-a)*.94));if(a>cur+.03)floor(P.xAt(cur),P.xAt(a),o.y,{ref:o,...gg});
-        const list=spreadWords(ln.text,a,b);list.forEach((w,k)=>{const xa=P.xAt(w.t),xb=k<list.length-1?P.xAt(w.t+w.len*.86):P.xAt(b);putWord(o,w.text,xa,xb,y,0,i,0,k>0,o)});cur=b;alt++}
+        const low=objs.some(q=>(q.k==='laser'||q.k==='ceil')&&T(q.t-.5)<nx&&T(q.t+(q.len||0)+.5)>a),y=o.y+(alt%2&&!low?-24:0),nat=textMetrics(ln.text,F0).width/P.vAt(a),b=Math.min(nx-.06,Math.max(a+Math.min(nat*1.35,(nx-a)*.94),ln.ws?ln.ws[ln.ws.length-1]+.3:0));if(a>cur+.03)floor(P.xAt(cur),P.xAt(a),o.y,{ref:o,...gg});
+        const list=ln.ws?timedWords(ln.text,ln.ws,a,b):spreadWords(ln.text,a,b);list.forEach((w,k)=>{const xa=P.xAt(w.t),xb=k<list.length-1?P.xAt(w.t+w.len*.86):P.xAt(b);putWord(o,w.text,xa,xb,y,0,i,0,k>0,o)});cur=b;alt++}
       if(t1>cur+.03)floor(P.xAt(cur),P.xAt(t1),o.y,{ref:o,...gg})}
     else if(o.k==='block'){segs.push({x0,x1,y:o.y,y0:o.y,y1:o.y,type:'bridge',lit:0,tA,th:o.h,solid:1,ref:o,...gg});things.push({k:'block',x:x0,x1,y:o.y,h:o.h,tA,ref:o,...gg})}
     else if(o.k==='fake'){const m=textMetrics(o.txt,F0),w=x1-x0,sc=w/m.width,word={text:o.txt.toUpperCase(),x:x0,w,y:o.y,F:F0*sc,ascent:m.ascent*sc,descent:m.descent*sc,glyphH:(m.ascent+m.descent)*sc,t:T(o.t),line:-1,lit:0,miss:false,sprite:null,kin:0,e:.25,ord:0,seed:.4,a:0,fragile:true,tA,dur:.35,...gg};
@@ -1898,7 +1992,7 @@ function compileLevel(doc,S){
   for(const w of wordsL){const ln=lines[w.line];if(ln&&!ln.has){ln.has=1;ln.x0=w.x;ln.y=w.y}}
   // Karaoke: las palabras de la letra con su segundo. Si están en el nivel, el de la pieza; si no, repartidas.
   const kwords=[];lines.forEach((ln,i)=>{ln.wordStart=kwords.length;const own=wordsL.filter(w=>w.line===i),n=ln.text.split(/\s+/).filter(Boolean).length;
-    if(own.length===n)for(const w of own)kwords.push({text:w.text,t:w.t});else{const nx=i+1<lines.length?lines[i+1].t:ln.t+4;for(const w of spreadWords(ln.text,ln.t,Math.min(nx-.1,ln.t+Math.max(1,ln.text.length*.09))))kwords.push(w)}ln.wordEnd=kwords.length});
+    if(ln.ws)ln.text.split(/\s+/).forEach((s,k)=>kwords.push({text:s,t:Math.max(ln.t,ln.ws[k])}));else if(own.length===n)for(const w of own)kwords.push({text:w.text,t:w.t});else{const nx=i+1<lines.length?lines[i+1].t:ln.t+4;for(const w of spreadWords(ln.text,ln.t,Math.min(nx-.1,ln.t+Math.max(1,ln.text.length*.09))))kwords.push(w)}ln.wordEnd=kwords.length});
   // La meta: el final escrito en el nivel o un compás después del último objeto; sin pasarse de la canción.
   const lastT=Math.max(T(endQ)+.7,2),endT=doc.fin?T(doc.fin):Math.max(lastT,Math.min(S.duration||lastT,lastT+4*beat)),lastSeg=segs.reduce((a,s)=>s.type!=='fake'&&s.type!=='branch'&&(!a||s.x1>a.x1)?s:a,null);
   if(lastSeg)floor(lastSeg.x1,Math.max(lastSeg.x1,P.xAt(endT))+9000,segY(lastSeg,lastSeg.x1));
@@ -1960,7 +2054,7 @@ function generateLevel(S){
     let a=x0;for(let i=0;i<n;i++){const piece=Math.max(20,(x1-a-left)/(n-i));let e=i===n-1?x1:onBeat(a+piece,piece*.35);ce=E(a/v);if(i>0)y=stepY(y);
       const sway=!single&&piece>.85*v&&rnd()<.45;plat(a,e,y,sway?{amp:Math.round(26+rnd()*38),per:rnd()<.5?4:8}:null);if(i<n-1){a=e+gaps[i];left-=gaps[i]}}
     return y};
-  const L=S.lines.filter(l=>l.text&&l.text.trim()).sort((a,b)=>a.t-b.t).map(l=>({t:Math.max(.2,l.t),text:l.text.trim().toUpperCase(),section:l.section||''})),END=S.duration*v;
+  const L=S.lines.filter(l=>l.text&&l.text.trim()).sort((a,b)=>a.t-b.t).map(l=>({t:Math.max(.2,l.t),text:l.text.trim().toUpperCase(),ws:lineTimes(l),section:l.section||''})),END=S.duration*v;
   if(L.length){const startEnd=Math.min(1.25,Math.max(.35,L[0].t*.35))*v;plat(-PRE*v-1500,startEnd,0);y=bridge(startEnd+GAP*1.15,L[0].t*v-GAP,0,false)}else bridge(-PRE*v-1500,END,0,true);
   for(let i=0;i<L.length;i++){
     const ln=L[i],x0=ln.t*v;ce=E(ln.t+.6);const toks=ln.text.split(/\s+/).filter(Boolean),n=toks.length,kind=sectionKind(ln.section);
@@ -1980,18 +2074,25 @@ function generateLevel(S){
     while(cuts>need&&fit()<D.small)cuts--;cuts=Math.max(cuts,need);while(cuts&&fit()<CUT_SMALL)cuts--;
     let scale=fit(),nowTight=false;if(scale<.22){scale=Math.max(.22,(avail-6)/hx);cuts=0;nowTight=true}else if(scale>1)scale=clamp(scale,1,big);
     // Los cortes que no encuentran sitio no dejan un hueco vacío: su espacio vuelve a la letra.
-    const holes=new Set();for(;;){let x=x0;const at=[];for(let k=0;k<n-1;k++){x+=ww[k]*scale*ca;at.push({k,x,d:beatDistance(G,x/v-.06),rest:breathes(toks[k])});x+=sp*scale*ca}
+    // Con tiempos por palabra (Enhanced LRC) cada una empieza justo cuando se canta: el ancho sale de lo que dura.
+    const WT=ln.ws&&n>1?[x0]:null;if(WT){for(let k=1;k<n;k++)WT.push(Math.max(WT[k-1]+24,Math.min(ln.ws[k]*v,next-GAP-24*(n-k))));WT.push(Math.max(WT[n-1]+24,next-GAP))}
+    const holes=new Set();if(WT){const at=[];for(let k=0;k<n-1;k++){const e=WT[k+1]-GAP*1.12;if(e-WT[k]>=.16*v)at.push({k,x:e,d:beatDistance(G,e/v-.06),rest:breathes(toks[k])})}for(const c of cutVerse(at,x0,WT[n],cuts,.3*v,sep,.3*v))holes.add(c.k)}
+    else for(;;){let x=x0;const at=[];for(let k=0;k<n-1;k++){x+=ww[k]*scale*ca;at.push({k,x,d:beatDistance(G,x/v-.06),rest:breathes(toks[k])});x+=sp*scale*ca}
       const got=cutVerse(at,x0,x+ww[n-1]*scale*ca,cuts,storm_?sep:.3*v,sep,storm_?sep:sep*.6);if(got.length<cuts&&scale<1){cuts=got.length;scale=Math.min(1,fit());continue}for(const c of got)holes.add(c.k);break}
     if(!tight)y=stepY(y);
     let y0=y;const F=F0*scale,stairDir=rnd()<.5?-1:1,unit=clamp(F*.32,14,24)*(kind==='puente'?1.6:1)*D.step;let x=x0,yy=y0,lift=0,fresh=true;
     // Se rompen solo palabras cortas y nunca dos seguidas: siempre se alcanza a saltar a la siguiente.
-    for(let k=0;k<n;k++){const w=ww[k]*scale;lift=stairDir*(n<4?k%2:Math.min(3,Math.floor(k/2)))*unit;
+    for(let k=0;k<n;k++){let w=ww[k]*scale,rest=0;if(WT){x=WT[k];yy=y0+(x-x0)*ta;const room=Math.max(24,WT[k+1]-x-(k===n-1?0:holes.has(k)?GAP*1.12:Math.min(.12*(WT[k+1]-x),sp*scale))),own=Math.min(room,ww[k]*big*ca);w=own/ca;rest=k<n-1?room-own:0}
+      lift=stairDir*(n<4?k%2:Math.min(3,Math.floor(k/2)))*unit;
       // Tras un corte la palabra no queda más arriba de lo que sube un salto normal.
       if(fresh&&k){const up=floors[floors.length-1].y1-(yy+lift)-CUT_UP;if(up>0){y0+=up;yy+=up}}
       const f0=Math.round(yy+lift),dy=Math.round(w*ca*ta),frag=ce>.3&&rnd()<D.frag*1.6&&!storm_&&w*ca<.5*v&&!(floors.length&&floors[floors.length-1].frag);
       if(k===Math.floor(n/2)&&i%3===1)add('slow',x+w*ca*.5,f0-R-108);
       add('word',x,f0,{txt:toks[k],len:Math.max(.1,r3(len(w*ca))),dy,frag:frag?1:0,join:fresh?0:1,l:i});floors.push({x0:x,x1:x+w*ca,y0:f0,y1:f0+dy,type:'text',join:!fresh,frag});fresh=false;
-      x+=w*ca;yy=y0+(x-x0)*ta;if(holes.has(k)){x+=GAP*1.12;yy=y0+(x-x0)*ta;fresh=true}else if(k<n-1){x+=sp*scale*ca;yy=y0+(x-x0)*ta}}
+      x+=w*ca;yy=y0+(x-x0)*ta;
+      // La palabra que se sostiene mucho no se estira sin fin: después sigue piso liso hasta el salto.
+      if(WT&&holes.has(k)&&rest>8){const h=f0+dy;plat(x,x+rest,h);y0+=h-(yy+lift);x+=rest;yy=y0+(x-x0)*ta}
+      if(holes.has(k)){x+=GAP*1.12;yy=y0+(x-x0)*ta;fresh=true}else if(k<n-1){x+=sp*scale*ca;yy=y0+(x-x0)*ta}}
     tight=nowTight;y=Math.round(yy+lift);const left=next-x;
     if(left>MAXGAP*1.001){if(left>=2*GAP+.45*v)y=bridge(x+GAP,next-GAP,stepY(y));else{const stone=Math.max(.15*v,left-2*GAP),g2=(left-stone)/2;y=bridge(x+g2,x+g2+stone,stepY(y),true)}}
   }
@@ -2133,7 +2234,8 @@ const gridOfLevel=doc=>({bpm:doc.bpm,beat:60/doc.bpm,offset:doc.inicio,trusted:t
 function alignLevel(doc,grid){if(!grid||!grid.trusted)return doc;const ratio=grid.bpm/doc.bpm;if(![.5,1,2].some(k=>Math.abs(ratio/k-1)<.004))return doc;
   const p=Math.min(grid.beat,60/doc.bpm);let d=(grid.offset-doc.inicio)%p;if(d>p/2)d-=p;if(d<-p/2)d+=p;let inicio=doc.inicio+d;if(inicio<0)inicio+=60/doc.bpm;return{...doc,inicio:r3(inicio)}}
 /** Líneas con tiempo a texto LRC. */
-function linesToLRC(lines){return lines.filter(l=>l.text&&l.text.trim()).map(l=>{const c=Math.max(0,Math.round(l.t*100)),m=Math.floor(c/6000);return '['+String(m).padStart(2,'0')+':'+String(Math.floor(c%6000/100)).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')+']'+l.text.trim()}).join('\n')}
+function linesToLRC(lines){const at=t=>{const c=Math.max(0,Math.round(t*100)),p=n=>String(n).padStart(2,'0');return p(Math.floor(c/6000))+':'+p(Math.floor(c%6000/100))+'.'+p(c%100)};
+  return lines.filter(l=>l.text&&l.text.trim()).map(l=>{const w=l.text.trim().split(/\s+/);return'['+at(l.t)+']'+(l.ws&&l.ws.length===w.length?w.map((s,i)=>'<'+at(l.ws[i])+'>'+s).join(' '):l.text.trim())}).join('\n')}
 /** Un nivel del generador con sus escenas como piezas, para abrirlo en el editor: se edita lo mismo que se juega. */
 function withScenes(doc,S){const L=compileLevel(doc,{...S,level:null});return cleanLevel({...doc,kin:L.moves?1:0,objs:[...doc.objs.filter(o=>o.k!=='scene'),...escPieces(L)]})}
 // Niveles para compartir (comunidad de PULSO en la web de RASTER): JSON {formato:'pulso-nivel'}.
@@ -2159,7 +2261,7 @@ function readPulsoLevel(text){const t=String(text||'').replace(/^\uFEFF/,'').tri
     const out={title:String(j.titulo||'').trim().slice(0,40),artist:String(j.artista||'').trim().slice(0,60),lyrics:String(j.letra||'').slice(0,20000)},look=cleanLook(j.luces),audio=cleanLevelAudio(j.audio);if(j.autor)out.autor=String(j.autor).trim().slice(0,40);if(look)out.look=look;if(audio)out.audio=audio;if(level){out.level=level;if(typeof j.base==='string'&&/^[\w-]{1,24}$/.test(j.base))out.base=j.base}return out}catch(e){}return null}
 // </editar-puro>
 // testing: se está probando un nivel desde el editor ({from: segundo o null si es entero}).
-let testing=null;
+let testing=null,runFails=[];
 let mode='menu',gt=0,T0=0,lastNow=0,idleT=0,flash=0,beat=0,bassAvg=0,bars=.05;
 let enBucket=-1,starting=false,errShown=0;
 let slowReal=0,slowDebt=0,lastAudioCtx=-1,rewindOsc=null,respawnCam=0;
@@ -2243,7 +2345,7 @@ function slam(){if(mode!=='play'||moveMode!=='roll'||grav<0||ball.grounded||ball
 function updateAbil(){const eco=ball.eco?'×':'✓',imp=dashCd>0?'…':'✓',wave=pulseCd>0?pulseCd.toFixed(0)+'s':'✓',hit=slamCd>0?'…':'✓',tempo=slowReal>0?Math.ceil(slowReal)+'s':'—';
   const h='ECO '+eco+' · DASH '+imp+' · ONDA '+wave+' · GOLPE '+hit+' · 0.90× '+tempo+(shield?' · ESC':'')+(magnetT>0?' · IMÁN '+Math.ceil(magnetT)+'s':'')+(rewindCharges?' · REV '+rewindCharges:'');
   if(h!==lastAbil){lastAbil=h;$('abil').innerHTML=h}if($('tRewind'))$('tRewind').disabled=rewindCharges<1}
-function updateLives(){$('lives').style.display='block';
+function updateLives(){$('lives').style.display='block';if(practice){if(lastLives!==-2){lastLives=-2;$('lives').textContent='PRÁCTICA'}return}
   if(lives!==lastLives){lastLives=lives;$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,maxLives-lives))}}
 function escapeHTML(text){return String(text).replace(/[&<>]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':'&gt;')}
 let tipLine=-1;
@@ -2268,7 +2370,7 @@ function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
     vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets},
     words:packFields(allWords(),['lit','miss','pop','rem']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),things:packFields(LV.things,['got']),acts:LV.acts.length,routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
-  while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
+  while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift();if(practice)pracPass(rewindHistory[rewindHistory.length-1])}
 function activateRewind(){
   if(mode!=='play')return;if(rewindCharges<1){toast('NO HAY CARGAS DE REBOBINADO');return}
   const target=gt-3;let snap=null;for(const s of rewindHistory)if(s.t<=target)snap=s;
@@ -2335,7 +2437,7 @@ function beginDeathRewind(){
   deathRw={phase:'hold',elapsed:0,dur:deathRewindDuration(deathT-snap.t),deathT,snap,frames,undo,period,unit:deathCountUnit(period),keep:{lives,hits,maxCombo},startAt:0,shown:0};
   mode='rewind';jumpBuf=0;jumpHeld=false;fastFall=false;
   tapeStop(.45);bus=newBus();return true}
-function deathRewindStep(dt){const d=deathRw;if(!d)return;
+function deathRewindStep(dt){const d=deathRw;if(!d)return;if(d.phase==='prac'){d.elapsed+=dt;if(d.elapsed>=PRAC_HOLD)pracGo(practice.i,'');return}
   if(d.phase==='hold'){d.elapsed+=dt;if(d.elapsed>=DEATH_HOLD){d.phase='rewind';d.elapsed=0;showRewindOverlay('⟲ REBOBINANDO');try{playRewindFx(d.dur)}catch(e){}trail.length=0}return}
   if(d.phase==='rewind'){d.elapsed+=dt;const p=Math.min(1,d.elapsed/d.dur),prev=gt;gt=lerp(d.deathT,d.snap.t,rewindEase(p));
     const f=sampleRewindFrames(d.frames,gt);ball.x=f.x;ball.y=f.y;ball.spin+=(gt-prev)*LV.v/R;updateGroups(gt);cam.x=f.cx;cam.y=f.cy;cam.zoom=f.zoom;cam.rot=f.rot;cam.flow=f.flow;cam.ax=f.ax;cam.ay=f.ay;
@@ -2371,7 +2473,7 @@ function showDeathRetry(){
   $('deathActions').style.display='flex';
 }
 async function beginDeathReplay(){
-  if(mode==='replay')return;
+  if(mode==='replay')return;runEndT=gt;$('deathPrac').style.display=canPractice()?'':'none';
   mode='replay';replayElapsed=0;replayStarted=performance.now();replayDuration=clamp(Math.max(0,gt+PRE)*.12,1.2,1.8);
   if(!replayFrames.length)replayFrames.push({t:Math.max(0,gt),x:ball.x,y:ball.y,rot:cam.rot,flow:cam.flow,zoom:cam.zoom,ax:cam.ax,ay:cam.ay,line:curLine,wi});
   if(replayFrames.length&&replayFrames[replayFrames.length-1].t<gt-.015)replayFrames.push({t:gt,x:ball.x,y:ball.y,rot:cam.rot,flow:cam.flow,zoom:cam.zoom,ax:cam.ax,ay:cam.ay,line:curLine,wi});
@@ -2397,7 +2499,7 @@ function replayStep(dt){
     for(let j=0;j<LV.slowdowns.length;j++){const stamp=replaySlowTimes[j]||0;LV.slowdowns[j].got=stamp&&stamp<=gt?stamp:0}}
   if(replayElapsed>=replayDuration){replayElapsed=replayDuration;showDeathRetry()}
 }
-function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return false;slamPending=false;slamT=0;if(!testing||testing.from===null)lives--;updateLives();combo=0;rhythmStreak=0;setMult();$('combo').textContent='';
+function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return false;runFails.push(gt);if(practice)return pracDie(why);slamPending=false;slamT=0;if(!testing||testing.from===null)lives--;updateLives();combo=0;rhythmStreak=0;setMult();$('combo').textContent='';
   flash=Math.max(flash,.5);cam.shake=1;invulnT=1.25;if(testing)testing.deaths.push([ball.x,ball.y]);
   // Quedan vidas: el juego se devuelve a un punto seguro y la música vuelve a sonar desde ahí (beginDeathRewind).
   if(lives>0&&beginDeathRewind()){sfx('life');toast((why==='obstaculo'?'CHOQUE':'CAÍDA')+(testing&&testing.from!==null?'':' · QUEDAN '+lives));return true}
@@ -2415,6 +2517,73 @@ function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return false
     ball.x=rx;ball.y=segY(tgt,rx)-R;ball.vy=0;ball.state='run';ball.grounded=true;ball.groundY=segY(tgt,rx);ball.air=0;ball.jumped=true;ball.eco=false;respawnCam=.48;
     rewindHistory=[];lastRewindSnap=-Infinity;karaokeLine=karaokeWi=-1;updateKaraoke(targetT);$('bar').style.width=infinite?((targetT%30)/30*100)+'%':clamp(targetT/LV.endT,0,1)*100+'%';return true}
   return true}
+// Modo práctica: la canción entera partida en puntos. Chocar no quita vidas: devuelve al último punto. Con las teclas
+// se va al punto anterior o al siguiente y se ponen puntos propios. No cuenta para el récord ni para el perfil.
+// <practica-pura>
+/** Lo más largo que puede haber entre dos puntos, y lo más cerca que se dejan. En segundos. */
+const PRAC_MAX=11,PRAC_MIN=3.2,PRAC_BOSS=1.4;
+/** Los puntos de un nivel: el comienzo, cada parte de la canción, un poco antes de cada jefe y los que hagan falta para
+ *  que ningún tramo quede largo. Cada uno: {t, name, boss, tries}. */
+function pracPoints(sects,bosses,endT,pre){
+  const named=[{t:-pre,name:'INICIO'},...bosses.map(b=>({t:b.t-PRAC_BOSS,name:b.name,boss:true})),...sects.filter(s=>s.t>1).map(s=>({t:s.t,name:s.name}))].filter(p=>p.t<endT-1.5);
+  const keep=[];for(const p of named)if(!keep.some(q=>Math.abs(q.t-p.t)<PRAC_MIN))keep.push(p);
+  keep.sort((a,b)=>a.t-b.t);const out=[];
+  keep.forEach((p,i)=>{out.push(p);const end=i+1<keep.length?keep[i+1].t:endT,from=Math.max(0,p.t),n=Math.ceil((end-from)/PRAC_MAX-.12);for(let k=1;k<n;k++)out.push({t:from+(end-from)*k/n,name:p.name,extra:true})});
+  return out.map(p=>({boss:false,extra:false,mine:false,tries:0,snap:null,...p}))}
+/** El punto en el que se está en el segundo t. */
+const pracAt=(points,t)=>{let i=0;while(i+1<points.length&&points[i+1].t<=t+1e-6)i++;return i};
+// </practica-pura>
+let practice=null,runStart=null;
+const PRAC_HOLD=.34;
+/** ¿Se puede practicar esta partida? El infinito, el tutorial y las pruebas del editor no llevan puntos. */
+const canPractice=()=>!!LV&&!infinite&&!testing&&!!runStart&&!(curSong.def&&curSong.def.tutorial);
+/** Vuelve práctica la partida de ahora, sin volver a cargar nada. */
+function pracBegin(){
+  const L=LV,bosses=(L.escs||[]).filter(s=>s.first&&s.d.boss).map(s=>({t:s.t0,name:'JEFE · '+String(s.d.vname||s.d.name).toUpperCase()}));
+  practice={points:pracPoints(L.sects,bosses,L.endT,PRE),i:0,deaths:0};document.body.classList.add('practica');lastLives=-1;updateLives();pracHud()}
+function pracEnd(){practice=null;document.body.classList.remove('practica')}
+const pracName=p=>(p.mine?'TU PUNTO':p.name)+(p.t>0?' · '+fmt(p.t):'');
+/** Entra a practicar en el segundo t: desde la pausa o al perder. */
+function pracFrom(t){if(!canPractice())return;pracBegin();for(const k of['death','results'])$(k).classList.remove('on');$('hud').classList.add('on');$('bPause').style.display='';
+  const snap=[...rewindHistory].reverse().find(s=>s.t<=t&&isSafeRewindSnap(s)),p=practice.points;
+  if(snap&&snap.t>2){const q={t:snap.t,name:'',boss:false,extra:false,mine:true,tries:0,snap};const i=pracAt(p,snap.t);p.splice(i+1,0,q);practice.i=i+1}else practice.i=pracAt(p,Math.max(0,t));
+  pracGo(practice.i,'PRÁCTICA')}
+/** Va al punto i. Si ya se pasó por ahí vuelve exactamente a como iba; si no, el juego llega solo hasta ese segundo. */
+function pracGo(i,say){const p=practice;if(!p||!LV||!AC||starting)return;i=clamp(i,0,p.points.length-1);const q=p.points[i];p.i=i;
+  deathRw=null;rewindAnim=null;resuming=0;navReset();for(const k of['pause','resumeCount','rewindFX'])$(k).classList.remove('on');if(AC.state==='suspended')AC.resume();
+  restoreRewindSnapshot(q.snap||runStart);gt=(q.snap||runStart).t;GS_t=NaN;updateGroups(gt);mode='play';
+  if(q.snap||i===0){songFrom(curSong,gt,i?.45:.1);const f=LV.filters[filterI-1];if(f&&f.cut)bus.filt.frequency.value=f.cut}
+  else{seekRun(q.t);if(gt<=-PRE+.05)songFrom(curSong,gt,.1)}
+  const s=escAt(LV,gt);if(s&&s.d.boss)bossWarm(s);
+  Object.assign(ball,{jumped:false});jumpBuf=0;jumpHeld=false;jumpHoldT=0;fastFall=false;slamPending=false;combo=0;rhythmStreak=0;setMult();invulnT=Math.max(invulnT,.5);clockFresh=true;
+  rewindHistory=[];lastRewindSnap=-Infinity;trail.length=parts.length=rings.length=0;flash=.12;cam.shake=0;replayFrames.length=0;lastReplaySample=-Infinity;lastNow=performance.now();$('toasts').innerHTML='';for(const k of['card','hint'])$(k).classList.remove('on');
+  refreshHudAfterRewind();pracHud();sfx('ring');if(say!=='')toast((say?say+' · ':'')+pracName(q))}
+/** Un punto para atrás o para adelante. Atrás vuelve primero al punto en que se va, y si apenas empezó, al de antes. */
+function pracStep(d){const p=practice;if(!p||mode!=='play'&&mode!=='rewind')return;const here=p.points[p.i];pracGo(d<0&&gt-Math.max(here.t,here.snap?here.snap.t:here.t)>1.6?p.i:p.i+d)}
+/** Pone un punto propio donde va la bola (o en el último piso firme que pisó). */
+function pracPut(){const p=practice;if(!p||mode!=='play')return;let snap=null;for(let i=rewindHistory.length-1;i>=0&&!snap;i--)if(isSafeRewindSnap(rewindHistory[i]))snap=rewindHistory[i];
+  if(!snap)return toast('AQUÍ NO HAY PISO FIRME · PRUEBA UN POCO MÁS ADELANTE');
+  const i=pracAt(p.points,snap.t),near=p.points[i];if(near.mine&&snap.t-near.t<.6){near.snap=snap;near.t=snap.t}else p.points.splice(i+1,0,{t:snap.t,name:'',boss:false,extra:false,mine:true,tries:0,snap});
+  p.i=pracAt(p.points,snap.t);sfx('orb');toast('PUNTO PUESTO · '+fmt(snap.t));pracHud()}
+/** Quita el punto propio más cercano hacia atrás. */
+function pracCut(){const p=practice;if(!p||mode!=='play')return;let i=pracAt(p.points,gt);while(i>=0&&!p.points[i].mine)i--;if(i<0)return toast('NO HAY PUNTOS TUYOS AQUÍ ATRÁS');p.points.splice(i,1);p.i=pracAt(p.points,gt);sfx('land');toast('PUNTO QUITADO');pracHud()}
+/** Con cada foto de la partida: si se pasó por un punto y hay piso firme, queda guardado cómo se iba. */
+function pracPass(snap){const p=practice;if(!p)return;const i=pracAt(p.points,snap.t);if(i===p.i&&(p.points[i].snap||i===0)||i<p.i||!isSafeRewindSnap(snap))return;const q=p.points[i],moved=i!==p.i;
+  q.snap=snap;p.i=i;if(moved){pracHud();cue('PUNTO · '+pracName(q))}}
+/** Chocar en la práctica: un instante para ver con qué, y de vuelta al punto. */
+function pracDie(why){const p=practice,q=p.points[p.i];p.deaths++;q.tries++;sfx('life');trail.length=0;deathRw={phase:'prac',elapsed:0,shown:0,why};mode='rewind';jumpBuf=0;jumpHeld=false;fastFall=false;tapeStop(.3);bus=newBus();showRewindOverlay('⟲ '+pracName(q));return true}
+/** Lo que se ve de la práctica mientras se juega: el punto en que se va y las marcas de abajo. */
+function pracHud(){const p=practice;if(!p)return;const q=p.points[p.i];$('prNow').textContent=(p.i+1)+' / '+p.points.length+' · '+pracName(q)+(q.tries?' · '+q.tries+(q.tries===1?' CHOQUE':' CHOQUES'):'');
+  $('barMarks').innerHTML=p.points.map((o,i)=>'<span class="mark pt'+(i<p.i?' ya':i===p.i?' va':'')+(o.mine?' mia':'')+(o.boss?' jefe':'')+'" style="left:'+clamp(o.t/LV.endT,0,1)*100+'%"></span>').join('');$('prCut').hidden=!p.points.some(o=>o.mine)}
+/** Al terminar la canción practicando: cuántos choques y en qué parte fueron más. */
+function pracResults(){const p=practice,by=new Map();for(const q of p.points)if(q.tries){const n=pracName(q);by.set(n,(by.get(n)||0)+q.tries)}const top=[...by].sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('rSong').textContent=curSong.title.toUpperCase()+' · PRÁCTICA';$('rank').textContent=p.deaths;$('rRec').innerHTML='<b>'+(p.deaths===1?'CHOQUE':'CHOQUES')+' EN TODA LA PRÁCTICA</b>';
+  $('rMiss').textContent=p.deaths?'DONDE MÁS: '+top.map(([n,c])=>n+' ('+c+')').join('  /  '):'NI UN CHOQUE · YA LA TIENES, JUÉGALA DE VERDAD'}
+/** Las teclas de la práctica. Devuelve true si la tecla era de aquí. */
+function pracKey(k){if(!practice)return false;k=k.toLowerCase();if(k==='q')pracStep(-1);else if(k==='e')pracStep(1);else if(k==='v')pracPut();else if(k==='b')pracCut();else return false;return true}
+for(const [id,go] of[['prPrev',()=>pracStep(-1)],['prNext',()=>pracStep(1)],['prPut',pracPut],['prCut',pracCut]])$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();go()});
+$('deathPrac').onclick=()=>pracFrom(Math.max(0,runEndT-2.5));
+let runEndT=0;
 function setMult(){const m=Math.min(5,1+Math.floor(combo/8));if(m!==mult){mult=m;$('mult').textContent='×'+m;$('mult').classList.toggle('hi',m>=3)}
   const ov=combo>=32;if(ov!==!!over){over=ov?1:0;$('hud').classList.toggle('over',ov);if(ov){toast('SOBRECARGA · PUNTOS ×2');flash=Math.max(flash,.3);sfx('orb')}}}
 /** Aviso de lo que pasa a cada rato: solo se escribe en el tutorial. En una partida normal lo dicen la luz y el sonido. */
@@ -2481,12 +2650,12 @@ function resetRun(S){
 }
 /** ¿Hay un nivel cargando? Mientras tanto no se elige otro, no se pausa y no arranca la música del menú. */
 const loadingOn=()=>starting||$('loading').classList.contains('on');
-async function startGame(S,inf){
-  if(starting)return;starting=true;try{await runGame(S,inf)}finally{starting=false}
+async function startGame(S,inf,prac){
+  if(starting)return;starting=true;try{await runGame(S,inf,prac)}finally{starting=false}
   // Lo que pidió pausa mientras cargaba (el menú de RASTER o esconder la pestaña) se cumple ahora.
   if(mode==='play'&&(rasterHeld||document.hidden)&&pause())rasterPaused=rasterHeld}
-async function runGame(S,inf){
-  infinite=!!inf;slowReal=0;slowDebt=0;rewindOsc=null;respawnCam=0;deathRw=null;songStartAt=0;clockFresh=true;$('resumeCount').classList.remove('on');
+async function runGame(S,inf,prac){
+  pracEnd();runStart=null;runFails=[];  infinite=!!inf;slowReal=0;slowDebt=0;rewindOsc=null;respawnCam=0;deathRw=null;songStartAt=0;clockFresh=true;$('resumeCount').classList.remove('on');
   const wait=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(undefined),ms))]);
   initAudio();stopAudio();resuming=0;try{await wait(AC.resume(),1500)}catch(e){}
   await showLoading(S.title,S.artist);
@@ -2509,7 +2678,7 @@ async function runGame(S,inf){
   updateLives();updateAbil();
   $('hud').classList.add('on');$('bPause').style.display='';
   setTimeout(()=>{$('card').classList.add('on');$('hint').classList.add('on')},60);
-  mode='play';
+  mode='play';if(!inf){recordRewindSnapshot(gt);runStart=rewindHistory[0]}if(prac&&canPractice())pracBegin();
 }
 function buildInfinite(baseDef){
   const rnd=rng(hash('inf'+baseDef.id)+99);
@@ -2545,10 +2714,10 @@ function playStep(S,i,at){
   if(ly.includes('r')&&bm.last)snare(at,.25+s/16*.75,kit[1]);
 }
 /** Otra vez lo mismo: la canción, el infinito o la prueba del editor. */
-function replaySong(){return testing?editorTest(testing.from):infinite?startInfinite():startGame(curSong)}
+function replaySong(){return testing?editorTest(testing.from):infinite?startInfinite():startGame(curSong,false,!!practice)}
 function endGame(toMenu){
   if(testing)return editorBack(false);
-  stopAudio();mode='menu';resuming=0;LV=null;deathRw=null;$('resumeCount').classList.remove('on');$('tip').classList.remove('on');infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
+  stopAudio();mode='menu';resuming=0;LV=null;pracEnd();deathRw=null;$('resumeCount').classList.remove('on');$('tip').classList.remove('on');infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
   for(const k of['pause','results','import','death'])$(k).classList.remove('on');
   if(AC&&AC.state==='suspended')AC.resume();
   trS=sampleTriggers(null,0,trS);cam.flowGoal=0;cam.flow=0;cam.dyn=.4;setShot('menu',true);flash=0;cam.x=0;cam.y=0;$('orient').classList.remove('on');renderList();$('menu').classList.add('on');tuneGo();
@@ -2561,7 +2730,7 @@ function pause(){
   if(starting||mode!=='play'&&!(mode==='rewind'&&deathRw)&&!(mode==='paused'&&resuming))return false;
   if(testing&&!document.hidden){editorBack(false);return false}
   if(mode!=='paused')pausedFrom=mode;resuming=0;mode='paused';AC.suspend();
-  $('resumeCount').classList.remove('on');if(deathRw)deathRw.shown=0;$('pause').classList.add('on');navReset();navMove('pause',0);$('pHint').textContent=inputKind==='pad'?'CRUZ ELIGE · A ACEPTA · B O START SIGUE':'FLECHAS ELIGEN · ENTER ACEPTA · ESC SIGUE';return true}
+  $('resumeCount').classList.remove('on');if(deathRw)deathRw.shown=0;$('pause').classList.add('on');pauseShow();navReset();navMove('pause',0);$('pHint').textContent=inputKind==='pad'?'CRUZ ELIGE · A ACEPTA · B O START SIGUE':'FLECHAS ELIGEN · ENTER ACEPTA · ESC SIGUE';return true}
 const soon=(pr,ms)=>Promise.race([pr.catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
 const togglePause=()=>mode==='paused'&&!resuming?resume():pause();
 function resume(){if(mode!=='paused'||resuming||starting)return;navReset();$('pause').classList.remove('on');const turn=resuming=++pauseTurn;
@@ -2578,20 +2747,51 @@ function showResults(){
   const rank=infinite?(score>=20000?'S':score>=12000?'A':score>=6000?'B':score>=3000?'C':'D'):(pct>=.97&&hits===0?'S':pct>=.88?'A':pct>=.72?'B':pct>=.5?'C':'D');
   $('rSong').textContent=curSong.title.toUpperCase();$('rank').textContent=rank;$('rScore').textContent=score.toLocaleString('es');
   $('rLight').textContent=infinite?dist+' M':p+'%';$('rNotes').textContent=notes+'/'+LV.orbs.length;$('rCombo').textContent=maxCombo;$('rNoise').textContent=nz?dodges+'/'+nz:'—';
-  $('rNext').style.display=(curSong.id==='inf'||curSong.id==='custom'||MENU_SONGS.length<2)?'none':'';
+  $('rNext').textContent=practice?'JUGAR DE VERDAD':'SIGUIENTE';$('rNext').style.display=practice?'':(curSong.id==='inf'||curSong.id==='custom'||MENU_SONGS.length<2)?'none':'';
   const bonus=[];if(clean)bonus.push('SIN GOLPES +1.500');if(full)bonus.push('TODAS LAS NOTAS +1.000');if(pct>=.99)bonus.push('LETRA COMPLETA +3.000');if(nearMisses)bonus.push(nearMisses+(nearMisses===1?' CASI-CHOQUE':' CASI-CHOQUES')+' · RESONANCIA');
   $('rMiss').textContent=bonus.length?bonus.join(' · '):(hits?hits+(hits===1?' choque':' choques')+' contra el ruido':'');
   if(infinite){const isRec=score>infBest.score||dist>infBest.dist;
     $('rRec').innerHTML=isRec?'<b>NUEVO RÉCORD INFINITO</b>':'RÉCORD INFINITO: '+infBest.dist+' M · '+infBest.score.toLocaleString('es')+' PTS';
     if(isRec){infBest.dist=Math.max(dist,infBest.dist);infBest.score=Math.max(score,infBest.score);store.set(owned('pulso-inf'),infBest)}}
+  else if(practice)pracResults();
   else{const rk=curSong.id==='custom'?curSong.userKey:curSong.id,bb=best[rk]||null,isRec=!!rk&&(!bb||score>(bb.s||0));
   $('rRec').innerHTML=!rk?'':isRec?'<b>NUEVO RÉCORD</b>':'RÉCORD: '+bb.rank+' · '+(bb.s||0).toLocaleString('es')+' PUNTOS';
   if(isRec)
     {best[rk]={p:Math.max(p,bb?bb.p:0),rank:(bb&&bb.p>p)?bb.rank:rank,s:score};store.set(owned('pulso-best'),best)}}
-  stats.games++;stats.score+=score;stats.lit+=lit;store.set(owned('pulso-stats'),stats);
+  if(!practice){stats.games++;stats.score+=score;stats.lit+=lit;store.set(owned('pulso-stats'),stats)}
   $('hud').classList.remove('on');$('bPause').style.display='none';$('results').classList.add('on');if(!infinite)finCount();
   if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}
 }
+// La pantalla de pausa: a la izquierda las opciones, como en la portada (la bola brinca a la elegida); a la derecha por
+// dónde va la canción, dónde se ha chocado y cómo va la partida.
+let pzSel=0;
+const pct=t=>clamp(t/LV.endT,0,1)*100;
+/** La parte de la canción que suena en el segundo t. */
+function sectionAt(t){let n='';for(const s of LV.sects)if(s.t<=t+.05)n=s.name;return n||(t<0||!LV.sects.length?'INICIO':'INTRO')}
+function pauseShow(){if(!LV||!curSong)return;const p=practice,e=escAt(LV,gt),boss=e&&e.d.boss,show=(id,on)=>{$(id).style.display=on?'':'none'};
+  $('pzWhat').textContent=p?'PRÁCTICA · '+DIFF.label:infinite?'PAUSA · INFINITO':'PAUSA · '+DIFF.label;$('pzT').textContent=curSong.title;$('pzA').textContent=curSong.artist||'';
+  show('pPrac',!p&&canPractice());show('pPoint',!!p);show('pReal',!!p);
+  $('pzTl').style.display=infinite?'none':'';$('pzAt').textContent=infinite?Math.round(ball.x/100)+' M':boss?'JEFE · '+String(e.d.vname||e.d.name).toUpperCase():sectionAt(gt);$('pzTime').textContent=infinite?'':fmt(Math.max(0,gt))+' DE '+fmt(LV.endT);
+  const data=[[infinite?'DISTANCIA':'LETRA ENCENDIDA',lightText()],['CHOQUES',runFails.length],['RACHA MÁS LARGA',maxCombo],['NOTAS',infinite?notes:notes+' DE '+LV.orbs.length],...(p?[['PUNTOS TUYOS',p.points.filter(q=>q.mine).length]]:[['PUNTOS',score.toLocaleString('es')],['VIDAS',Math.max(0,lives)+' DE '+maxLives]])];
+  $('pzD').textContent='';for(const [k,v] of data){const d=el('div');d.append(el('span','',k),el('b','',String(v)));$('pzD').append(d)}
+  if(p)pzSel=p.i;if(!infinite)pauseLine();pausePoint()}
+/** La línea de la canción: las partes, por dónde va, los choques encima y, practicando, los puntos para ir a cualquiera. */
+function pauseLine(){const p=practice,box=$('pzTl');box.textContent='';const bar=el('div','tl-bar'),fill=el('i','tl-fill');fill.style.width=pct(gt)+'%';bar.append(fill);
+  for(const t of runFails){const x=el('i','tl-x');x.style.left=pct(t)+'%';box.append(x)}
+  if(p)p.points.forEach((q,i)=>{const b=el('button','tl-p'+(q.mine?' mia':'')+(q.boss?' jefe':'')+(q.extra?' menor':'')+(i===pzSel?' on':''));b.style.left=pct(q.t)+'%';b.title=pracName(q)+(q.tries?' · '+q.tries+' choques':'');b.onclick=()=>pracGo(i,'');bar.append(b)});
+  else for(const s of LV.sects){const m=el('i','tl-m');m.style.left=pct(s.t)+'%';bar.append(m)}
+  const names=el('div','tl-n');let last=-99;for(const s of LV.sects){const x=pct(s.t);if(x-last<17||x>93)continue;last=x;const n=el('span',s.name===sectionAt(gt)?'on':'',s.name);n.style.left=x+'%';names.append(n)}
+  box.append(bar,names);$('pzX').textContent=runFails.length?'LAS MARCAS DE ARRIBA SON TUS CHOQUES':''}
+function pausePoint(){const p=practice;if(!p)return;const q=p.points[pzSel];$('pPoint').firstElementChild.textContent='PUNTO '+(pzSel+1)+' DE '+p.points.length;$('pPointN').textContent=pracName(q)+(q.tries?' · '+q.tries+(q.tries===1?' CHOQUE':' CHOQUES'):'');
+  [...$('pzTl').querySelectorAll('.tl-p')].forEach((b,i)=>b.classList.toggle('on',i===pzSel))}
+/** Practicando, izquierda y derecha eligen el punto. Devuelve true si lo usó. */
+function pausePick(d){const p=practice;if(!p)return false;pzSel=clamp(pzSel+d,0,p.points.length-1);pausePoint();const i=navButtons('pause').indexOf($('pPoint'));navPanel='pause';navSel=i;navMove('pause',0);if(navSel!==i){navSel=i;navMove('pause',0)}return true}
+/** La bola brinca a la opción b. */
+function pauseBall(b){const o=$('pzBall');if(!b||!o||!b.firstElementChild)return;const y=b.offsetTop+b.firstElementChild.offsetTop+b.firstElementChild.offsetHeight/2,y0=o.dataset.y===undefined?y:+o.dataset.y;o.dataset.y=y;o.style.transform='translate(0,'+y+'px)';
+  if(y!==y0&&o.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)o.animate([{transform:`translate(0,${y0}px)`},{transform:`translate(-18px,${(y0+y)/2-10}px)`,easing:'ease-in'},{transform:`translate(0,${y}px) scale(1.25,.75)`,offset:.85},{transform:`translate(0,${y}px)`}],{duration:200,easing:'ease-out'})}
+$('pzList').addEventListener('pointermove',e=>{const b=e.target.closest('button'),i=b?navButtons('pause').indexOf(b):-1;if(i<0||navPanel==='pause'&&navSel===i)return;navPanel='pause';navSel=i;navMove('pause',0)});
+$('pPrac').onclick=()=>pracFrom(gt);$('pReal').onclick=()=>{if(loadingOn())return;$('pause').classList.remove('on');stopAudio();startGame(curSong)};
+$('pPoint').onclick=e=>{const d=e.target.dataset&&+e.target.dataset.d;if(d)pausePick(d);else pracGo(pzSel,'')};
 function jumpGravityScale(held,remaining,vy){return held&&remaining>0&&vy<0?.4:1}
 function jumpReleaseVelocity(vy,remaining,jumpSpeed){return remaining>0&&vy<0?Math.max(vy,-jumpSpeed*.55):vy}
 function jump(){if(mode==='play'){jumpHeld=true;jumpBuf=.13}}
@@ -4674,9 +4874,9 @@ const RPAD={};let rpadOn=false;
 let navSel=0,navPanel=null;
 function navButtons(id){return [...$(id).querySelectorAll('.btns button')].filter(b=>b.offsetParent!==null&&!b.disabled)}
 function navMove(id,d){const bs=navButtons(id);if(!bs.length)return;if(navPanel!==id){navPanel=id;navSel=0}else navSel=(navSel+d+bs.length)%bs.length;
-  bs.forEach((b,i)=>b.classList.toggle('focus',i===navSel));$(id).querySelectorAll('.btns').forEach(x=>x.classList.add('nav'))}
+  bs.forEach((b,i)=>b.classList.toggle('focus',i===navSel));if(id==='pause')pauseBall(bs[navSel]);$(id).querySelectorAll('.btns').forEach(x=>x.classList.add('nav'))}
 function navPress(id){const bs=navButtons(id);const b=navPanel===id?bs[navSel]:bs[0];navReset();if(b)b.click()}
-function navReset(){navPanel=null;document.querySelectorAll('.btn.focus').forEach(b=>b.classList.remove('focus'));document.querySelectorAll('.btns.nav').forEach(x=>x.classList.remove('nav'))}
+function navReset(){navPanel=null;document.querySelectorAll('.btns .focus').forEach(b=>b.classList.remove('focus'));document.querySelectorAll('.btns.nav').forEach(x=>x.classList.remove('nav'))}
 addEventListener('raster-pad',e=>{const d=e.detail||{};if(typeof d.button!=='string')return;RPAD[d.button]=!!d.pressed;if(!rpadOn){rpadOn=true}if(d.pressed&&inputKind!=='pad'){inputKind='pad';renderBindings()}});
 /** Distribución: A o RT salta (mantener = más alto), B o RB impulso, X onda, Y golpe, LT o abajo cae, LB rebobina, Start pausa. */
 function pollPad(){let raw;
@@ -4688,14 +4888,14 @@ function pollPad(){let raw;
   const was=padPrev;padPrev=now;const hit=k=>now[k]&&!was[k],off=k=>!now[k]&&was[k];
   if(Object.keys(now).some(k=>hit(k))&&inputKind!=='pad'){inputKind='pad';renderBindings()}
   const overlay=['help','settings','perfil'].find(id=>$(id).classList.contains('on'));
-  if(overlay){if(hit('a')||hit('b')||hit('start')){$(overlay).classList.remove('on');if(overlay==='help')store.set('pulso-seen',1)}return}
+  if(overlay){if(overlay==='settings'&&(hit('nleft')||hit('nright')))setTab(hit('nright')?1:-1);else if(hit('a')||hit('b')||hit('start')){$(overlay).classList.remove('on');if(overlay==='help')store.set('pulso-seen',1)}return}
   if(loadingOn())return;
   if(mode==='rewind'&&hit('start'))pause();
   else if(mode==='play'){const usa=['nleft','nright','nup','ndown'].map((k,d)=>off(k)?escControl(d,0):hit(k)&&escControl(d,1));if(hit('a')||hit('up')&&!usa[2])jump();if((off('a')&&!now.up)||(off('up')&&!now.a))releaseJump();
     if(hit('down')&&!usa[3])fastFall=true;if(off('down'))fastFall=false;
-    if(hit('b')||hit('rb'))dash();if(hit('x'))pulseWave();if(hit('y'))slam();if(hit('lb'))activateRewind();if(hit('start'))pause()}
-  else if(mode==='paused'){if(hit('nup')||hit('nleft'))navMove('pause',-1);else if(hit('ndown')||hit('nright'))navMove('pause',1);else if(hit('a'))navPress('pause');else if(hit('start')||hit('b'))togglePause()}
-  else if(mode==='results'){if(hit('nup')||hit('nleft'))navMove('results',-1);else if(hit('ndown')||hit('nright'))navMove('results',1);else if(hit('a')&&navPanel==='results')navPress('results');else if(hit('a')||hit('start')){navReset();infinite?startInfinite():startGame(curSong)}else if(hit('b')){navReset();endGame()}}
+    if(hit('b')||hit('rb'))dash();if(hit('x'))pulseWave();if(hit('y'))slam();if(hit('lb'))practice?pracStep(-1):activateRewind();if(hit('start'))pause()}
+  else if(mode==='paused'){if(hit('nup')||hit('nleft')&&!pausePick(-1))navMove('pause',-1);else if(hit('ndown')||hit('nright')&&!pausePick(1))navMove('pause',1);else if(hit('a'))navPress('pause');else if(hit('start')||hit('b'))togglePause()}
+  else if(mode==='results'){if(hit('nup')||hit('nleft'))navMove('results',-1);else if(hit('ndown')||hit('nright'))navMove('results',1);else if(hit('a')&&navPanel==='results')navPress('results');else if(hit('a')||hit('start')){navReset();replaySong()}else if(hit('b')){navReset();endGame()}}
   else if($('death').classList.contains('on')){if(hit('a')||hit('start'))deathSkipOrRetry();else if(hit('b')&&$('deathActions').style.display!=='none')$('deathMenu').click()}
   else if($('import').classList.contains('on')){if(hit('b'))$('import').classList.remove('on')}
   else if(coverOn()){if(hit('up')||hit('nleft'))coverMove(-1);else if(hit('ndown')||hit('nright'))coverMove(1);else if(hit('a')||hit('start'))coverPress();else if(hit('b'))coverBack()}
@@ -4750,8 +4950,8 @@ async function songFromRecord(song){let buffer=null;
   S.isUserSong=true;S.userKey=song.id;const made=HECHOS.find(h=>h.id===song.base);const look=song.look||made&&{objs:made.look,storms:made.storms,bpm:made.bpm};if(look){S.look=look.objs;S.storms=look.storms;S.lookBpm=look.bpm}
   // Las primeras copias de Find Your Flame traían un mapa de 814 obstáculos: se ignora, la letra es el nivel.
   if(song.level&&!(made&&song.level.objs&&song.level.objs.length===814))S.level=cleanLevel(song.level);return S}
-async function playLibrarySong(song){
-  try{await showLoading(song.title,'TU CANCIÓN',LOADING_MIN);await startGame(await songFromRecord(song))}
+async function playLibrarySong(song,prac){
+  try{await showLoading(song.title,'TU CANCIÓN',LOADING_MIN);await startGame(await songFromRecord(song),false,prac)}
   catch(e){$('loading').classList.remove('on');console.warn('No se pudo abrir la canción',e);toast('NO SE PUDO ABRIR · '+(e.message||'ARCHIVO DE AUDIO'))}}
 
 
@@ -4842,8 +5042,8 @@ function renderPick(r){const own=r.kind==='own',song=r.kind==='song',com=r.kind=
   const data=[['DURACIÓN',r.dur&&fmt(r.dur)],['TEMPO',r.bpm&&r.bpm+' BPM'],['INTENSIDAD',r.int&&r.int+' DE 10'],['RÉCORD',r.rec?r.rec.rank+' · '+r.rec.p+'% · '+(r.rec.s||0).toLocaleString('es'):(song||own)&&'SIN JUGAR'],['SUENA CON',r.kind==='inf'&&'UNA BASE DISTINTA CADA VEZ'],...(com?[['DIFICULTAD',com.diff],['NIVEL DE',com.author],['HECHO',com.made&&'A MANO'],['MÚSICA',com.audio?'INCLUIDA':'LA PONE PULSO'],['CON PERMISO DE',com.audio&&com.permit]]:[]),['CÓMO',web&&'DESCARGA EL .PULSO EN LA PÁGINA Y CÁRGALO EN + TU CANCIÓN'],['CÓMO',r.kind==='new'&&'PONES EL AUDIO Y LA LETRA. EL JUEGO ARMA UNA BASE Y TÚ LE CAMBIAS LO QUE QUIERAS'],['AL FINAL',r.kind==='new'&&'LO JUEGAS ENTERO Y TOCAS PUBLICAR'],['DIRECCIÓN',web&&COMUNIDAD.replace('https://','')+'/pulso']].filter(x=>x[1]);
   $('pkD').textContent='';for(const [k,v] of data){const d=el('div');d.append(el('span','',k),el('b','',v));$('pkD').append(d)}
   $('menu').classList.toggle('web',web||r.kind==='new');$('menu').classList.toggle('nodiff',r.kind==='add'||r.kind==='made'||web||MAKE.on);$('pkDiff').textContent=DIFF.about;
-  $('pkGo').textContent=r.kind==='new'?'CREAR NIVEL':MAKE.on?'ABRIR EN EL EDITOR':com?(comOwned(com)?'JUGAR':'BAJAR Y JUGAR'):web?'ABRIR LA PÁGINA':r.kind==='add'?'AGREGAR':r.kind==='made'?(ytCanGet?'BUSCARLA':'PONER EL AUDIO'):'JUGAR';$('pkEdit').hidden=MAKE.on||!((song||own)&&canEdit());$('pkOut').hidden=$('pkDel').hidden=!own}
-$('pkGo').onclick=()=>choose();$('pkEdit').onclick=()=>openEditor(menuRows[sel].it);$('pkOut').onclick=()=>exportLibrarySong(menuRows[sel].it);$('pkDel').onclick=()=>deleteLibrarySong(menuRows[sel].it.id);
+  $('pkGo').textContent=r.kind==='new'?'CREAR NIVEL':MAKE.on?'ABRIR EN EL EDITOR':com?(comOwned(com)?'JUGAR':'BAJAR Y JUGAR'):web?'ABRIR LA PÁGINA':r.kind==='add'?'AGREGAR':r.kind==='made'?(ytCanGet?'BUSCARLA':'PONER EL AUDIO'):'JUGAR';$('pkEdit').hidden=MAKE.on||!((song||own)&&canEdit());$('pkPrac').hidden=MAKE.on||!(song&&!r.it.tutorial||own||com&&comOwned(com));$('pkOut').hidden=$('pkDel').hidden=!own}
+$('pkGo').onclick=()=>choose();$('pkPrac').onclick=()=>choose(true);$('pkEdit').onclick=()=>openEditor(menuRows[sel].it);$('pkOut').onclick=()=>exportLibrarySong(menuRows[sel].it);$('pkDel').onclick=()=>deleteLibrarySong(menuRows[sel].it.id);
 addEventListener('resize',()=>{if(mode==='menu'&&menuRows.length){renderPick(menuRows[sel]);showRow('auto')}});
 $('bySeg').onclick=e=>{const by=e.target.dataset.by;if(by){menuBy=by;store.set('pulso-orden',by);renderList()}};
 $('dexAdd').onclick=()=>openImport(null);$('dexInf').onclick=()=>startInfinite();
@@ -4851,10 +5051,11 @@ $('q').oninput=e=>{menuQuery=e.target.value;renderList();if(menuQuery){select(0)
 $('q').onkeydown=e=>{const k=e.key;if(k==='ArrowDown'||k==='ArrowUp')selectMove(k==='ArrowDown'?1:-1);else if(k==='Enter'){e.target.blur();choose()}else if(k==='Escape'){if(e.target.value){e.target.value=menuQuery='';renderList()}else e.target.blur()}else{e.stopPropagation();return}e.preventDefault();e.stopPropagation()};
 /** Volver: de la comunidad a mis canciones, y de ahí a la portada. */
 function menuBack(){if(COM.on)comShow(false);else coverShow()}
-function choose(){if(loadingOn())return;const r=menuRows[sel],it=r.it;
+/** Abre la elegida. Con prac, en modo práctica. */
+function choose(prac){if(loadingOn())return;const r=menuRows[sel],it=r.it;
   if(MAKE.on){if(r.kind==='new')openImport(null);else openEditor(it);return}
-  if(r.kind==='song')showLoading(it.title,it.artist,LOADING_MIN).then(()=>startGame(prepareSynth(it)));
-  else if(r.kind==='own')playLibrarySong(it);else if(r.kind==='com')comPlay(it);else if(r.kind==='web')comWeb();else if(r.kind==='inf')startInfinite();else openImport(r.kind==='made'?it:null)}
+  if(r.kind==='song')showLoading(it.title,it.artist,LOADING_MIN).then(()=>startGame(prepareSynth(it),false,prac));
+  else if(r.kind==='own')playLibrarySong(it,prac);else if(r.kind==='com')comPlay(it,prac);else if(r.kind==='web')comWeb();else if(r.kind==='inf')startInfinite();else openImport(r.kind==='made'?it:null)}
 // La comunidad dentro del juego: los 100 niveles más descargados, en la misma lista del menú. Al elegir uno se baja con su
 // letra y su música, queda en las canciones guardadas y se juega. Para buscar cualquier otro se abre la página web.
 // Dónde está la nube lo dice la propia página (pulso/nube.json): aquí solo va la dirección de la comunidad.
@@ -4886,7 +5087,7 @@ function comRows(){return COM.list.map(c=>({kind:'com',it:c,key:c.id,title:c.tit
 const comNote=()=>COM.st==='cargando'?'BUSCANDO LOS NIVELES MÁS DESCARGADOS…':COM.st==='error'?'NO SE PUDO ABRIR LA COMUNIDAD · REVISA EL INTERNET Y TOCA AQUÍ':COM.st==='lista'&&!COM.list.length?'TODAVÍA NO HAY NIVELES PUBLICADOS':'';
 function comWeb(){window.open(COMUNIDAD+'/pulso/','_blank','noopener')}
 /** Baja un nivel (una sola vez), lo guarda con las canciones y lo juega. */
-async function comPlay(c){const have=comOwned(c);if(have)return playLibrarySong(have);if(COM.busy)return;COM.busy=true;
+async function comPlay(c,prac){const have=comOwned(c);if(have)return playLibrarySong(have,prac);if(COM.busy)return;COM.busy=true;
   try{await showLoading(c.title,c.artist,LOADING_MIN);await loadingStep('BAJANDO EL NIVEL…');
     const row=(await(await comAsk('/rest/v1/pulso_levels?select=title,artist,author,lyrics,map,base,look,audio_path&status=eq.publicado&id=eq.'+c.id)).json())[0],lv=comLevel(row);if(!lv)throw new Error('ESE NIVEL YA NO ESTÁ');
     const path=COM_AUDIO.test(row.audio_path||'')?row.audio_path:'';let audio=null;
@@ -5003,11 +5204,14 @@ $('iAudio').onchange=e=>useAudioFile(e.target.files[0]||null);
 function useAudioFile(file){impFile=file;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';impDuration=0;lyricHits=[];
   if(impFile){const g=guessFromFile(impFile.name);if(!$('iTitle').value)$('iTitle').value=g.title.slice(0,40);if(!$('iArtist').value&&g.artist)$('iArtist').value=g.artist.slice(0,60);
     const url=URL.createObjectURL(impFile),probe=new Audio();probe.preload='metadata';probe.onloadedmetadata=()=>{impDuration=isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.onerror=()=>{URL.revokeObjectURL(url);if(!$('iLyrics').value.trim())findLyrics(true)};probe.src=url}}
-$('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>PULSO_AUDIO_MAX*1.4){$('iErr').textContent='Ese archivo es demasiado grande para ser un nivel.';return}$('iLrcName').textContent=f.name;const txt=await f.text(),lv=readPulsoLevel(txt);
+$('iLrc').onchange=e=>useLyricFile(e.target.files[0]);
+/** Usa un archivo de letra (.lrc, .txt) o un nivel (.pulso) para "tu canción". */
+async function useLyricFile(f){if(!f)return;if(f.size>PULSO_AUDIO_MAX*1.4){$('iErr').textContent='Ese archivo es demasiado grande para ser un nivel.';return}$('iLrcName').textContent=f.name;const txt=await f.text(),lv=readPulsoLevel(txt);
   impLevel=lv&&(lv.level||lv.look)?lv:null;if(lv){$('iLyrics').value=lv.lyrics;if(lv.title)$('iTitle').value=lv.title;if(lv.artist)$('iArtist').value=lv.artist;$('iErr').textContent='';
     // Con la música adentro no falta nada; si no trae la letra, se busca sola.
     if(lv.audio)useAudioFile(unpackAudio(lv.audio));else if(!lv.lyrics&&lv.title&&!lv.level)findLyrics(true);$('iLrcName').textContent=(lv.level?'nivel hecho a mano · '+lv.level.objs.length+' objetos · ':lv.look?'luces y escenas hechas a mano · ':'nivel · ')+(lv.audio?'con su música · ':'')+f.name;if((lv.level||lv.look)&&!impFile&&!(lv.base&&SONGS.some(d=>d.id===lv.base)))$('iErr').textContent='Este nivel se hizo con un audio: elige el tuyo arriba para que suene la canción.';return}
-  $('iLyrics').value=txt;const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
+  $('iLyrics').value=txt;const l=parseLRC(txt),tag=k=>((new RegExp('\\['+k+':([^\\]]+)\\]','i').exec(txt)||[])[1]||'').trim();$('iLrcName').textContent=(l&&l.some(q=>q.ws)?'con el tiempo de cada palabra · ':l?'sincronizada · ':'sin tiempos · ')+f.name;$('iErr').textContent='';
+  if(tag('ti')&&!$('iTitle').value)$('iTitle').value=tag('ti').slice(0,40);if(tag('ar')&&!$('iArtist').value)$('iArtist').value=tag('ar').slice(0,60)}
 $('iCancel').onclick=()=>$('import').classList.remove('on');
 async function saveImport(edit){
   const err=$('iErr'),btns=[$('iPlay'),$('iEdit')];err.textContent='';btns.forEach(b=>b.disabled=true);
@@ -5025,6 +5229,31 @@ async function saveImport(edit){
 $('iPlay').onclick=()=>saveImport(false);$('iEdit').onclick=()=>saveImport(true);
 
 
+// Arrastrar archivos a la ventana: cada uno cae donde va, sin importar dónde se suelte.
+//   canción (mp3, ogg, wav…) → el audio de "tu canción" · .lrc y .txt → la letra · .pulso → el nivel entero
+// En la portada y en la lista abre "tu canción" con el archivo puesto. En el editor, la letra reemplaza a la del nivel.
+// <arrastrar-puro>
+/** Qué es un archivo, por su nombre y su tipo: 'audio', 'letra' o ''. */
+function dropKind(name,type){if(/^audio\//.test(type||'')||/\.(mp3|ogg|oga|wav|m4a|flac|aac|opus)$/i.test(name||''))return'audio';return/\.(lrc|elrc|txt|pulso|json)$/i.test(name||'')?'letra':''}
+// </arrastrar-puro>
+const dropReady=()=>!EMBEDDED&&!loadingOn()&&(mode==='menu'||mode==='editor'),hasFiles=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+let dropDepth=0;
+/** Enciende el sitio donde va lo que se trae. Antes de soltar, el navegador solo deja ver el tipo. */
+function dropShow(e){const kinds=[...(e.dataTransfer.items||[])].filter(i=>i.kind==='file').map(i=>/^audio\//.test(i.type)?'audio':'letra'),open=$('import').classList.contains('on'),box=$('suelta');
+  box.classList.add('on');box.classList.toggle('bajo',open);box.querySelector('b').textContent='SUÉLTALO AQUÍ';box.querySelector('span').textContent=mode==='editor'?'LA LETRA (.LRC) ENTRA A ESTE NIVEL':'CANCIÓN · LETRA .LRC · NIVEL .PULSO';
+  document.querySelectorAll('[data-suelta]').forEach(el=>el.classList.toggle('aqui',open&&kinds.includes(el.dataset.suelta)))}
+function dropHide(){dropDepth=0;$('suelta').classList.remove('on');document.querySelectorAll('[data-suelta]').forEach(el=>el.classList.remove('aqui'))}
+async function dropFiles(list){const files=[...list].map(f=>({f,k:dropKind(f.name,f.type)})),audio=files.find(q=>q.k==='audio'),letra=files.find(q=>q.k==='letra');
+  if(!audio&&!letra){toast('ESE ARCHIVO NO SIRVE AQUÍ · USA UNA CANCIÓN, UN .LRC O UN .PULSO');return}
+  if(mode==='editor'){if(!letra||/\.(pulso|json)$/i.test(letra.f.name)){toast('EN EL EDITOR SE SUELTA LA LETRA (.LRC) · PARA OTRA CANCIÓN O NIVEL, SAL PRIMERO');return}if(letra.f.size>2e5){toast('ESE ARCHIVO ES DEMASIADO GRANDE PARA SER UNA LETRA');return}edSetLyrics(await letra.f.text());return}
+  if(!$('import').classList.contains('on')){if(coverOn()){MAKE.on=COM.on=false;coverLeave(true)}openImport(null)}
+  // Primero la letra o el nivel: así, al entrar el audio, ya no se busca otra.
+  if(letra)await useLyricFile(letra.f);if(audio)useAudioFile(audio.f)}
+addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dropDepth++;if(dropReady())dropShow(e)});
+addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect=dropReady()?'copy':'none'});
+addEventListener('dragleave',e=>{if(!hasFiles(e))return;if(--dropDepth<=0)dropHide()});
+// Aunque no se pueda usar, soltar un archivo nunca saca del juego.
+addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();const files=[...e.dataTransfer.files];dropHide();if(dropReady())dropFiles(files)});
 // Íconos del editor: un trazo por pieza en un cuadro de 24. Los usan la paleta (SVG) y la franja de
 // disparadores del mapa (Path2D), así que una pieza se reconoce igual en los dos lados.
 const ED_ICON={
@@ -5374,7 +5603,7 @@ function editorBack(passed){const run=testing;testing=null;stopAudio();mode='edi
 $('pResume').onclick=resume;$('pRestart').onclick=()=>{if(loadingOn())return;$('pause').classList.remove('on');stopAudio();replaySong()};$('pMenu').onclick=()=>endGame();
 $('rAgain').onclick=()=>replaySong();$('rMenu').onclick=()=>endGame();
 $('deathAgain').onclick=()=>{stopAudio();$('death').classList.remove('on');replaySong()};$('deathMenu').onclick=()=>{stopAudio();endGame()};
-$('rNext').onclick=()=>{const i=MENU_SONGS.findIndex(d=>d.id===curSong.id);const nx=MENU_SONGS[(i+1)%MENU_SONGS.length];startGame(prepareSynth(nx))};
+$('rNext').onclick=()=>{if(practice)return startGame(curSong);const i=MENU_SONGS.findIndex(d=>d.id===curSong.id);const nx=MENU_SONGS[(i+1)%MENU_SONGS.length];startGame(prepareSynth(nx))};
 $('bPause').onclick=()=>togglePause();
 function mute(){muted=!muted;$('bMute').textContent=muted?'×':'♪';if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 // RASTER (paridad de juegos): su menú de pausa detiene PULSO, y su sonido sí/no manda aquí también.
@@ -5404,7 +5633,7 @@ addEventListener('keydown',e=>{
   if(capturing){e.preventDefault();e.stopPropagation();const code=keyCodeOf(e);if(code==='Escape'&&capturing!=='pause'){capturing=null;renderKeyEditor();return}
     KEYS=bindKey(KEYS,capturing,code);capturing=null;store.set('pulso-keys',KEYS);renderKeyEditor();renderBindings();return}
   // Ayuda y ajustes se cierran con teclado (en RASTER no hay mouse: los botones llegan como teclas).
-  if(!/INPUT|TEXTAREA/.test(e.target.tagName)){const ov=['help','settings','perfil'].find(id=>$(id).classList.contains('on'));if(ov&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();$(ov).classList.remove('on');if(ov==='help')store.set('pulso-seen',1);return}}
+  if(!/INPUT|TEXTAREA/.test(e.target.tagName)){const ov=['help','settings','perfil'].find(id=>$(id).classList.contains('on'));if(ov==='settings'&&/^Arrow(Left|Right)$/.test(e.key)&&!capturing){e.preventDefault();setTab(e.key==='ArrowRight'?1:-1);return}if(ov&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();$(ov).classList.remove('on');if(ov==='help')store.set('pulso-seen',1);return}}
   if(/INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='Escape')$('import').classList.remove('on');return}
   if(loadingOn()){if(!e.ctrlKey&&!e.altKey&&!/^F\d/.test(e.key))e.preventDefault();return}
   const k=e.key,act=actionFor(KEYS,keyCodeOf(e)),kind=EMBEDDED&&!e.isTrusted?'raster':'keys';if(!e.repeat&&inputKind!==kind){inputKind=kind;renderBindings()}
@@ -5413,6 +5642,7 @@ addEventListener('keydown',e=>{
   if(coverOn()&&!$('import').classList.contains('on')){coverKey(e);return}
   if((k==='e'||k==='E')&&mode==='menu'&&!e.repeat&&canEdit()&&!$('import').classList.contains('on')){const [kind,song]=menuItems()[sel];if(kind==='song'||kind==='own'){openEditor(song);return}}
   if((k==='t'||k==='T')&&!act&&!e.repeat){showTrig=!showTrig;toast(showTrig?'DISPARADORES VISIBLES · T PARA OCULTAR':'DISPARADORES OCULTOS')}
+  if((mode==='play'||mode==='rewind')&&practice&&!act&&!e.repeat&&!e.ctrlKey&&pracKey(k)){e.preventDefault();return}
   if(mode==='play'){
     const dir=escKeyDir(k,act,kind);if(dir>=0&&escControl(dir,1,e.repeat)){e.preventDefault();return}
     const lado=k==='ArrowLeft'||k==='a'?0:k==='ArrowRight'||k==='d'?1:-1;if(lado>=0&&!act&&escSide(lado)){e.preventDefault();return}
@@ -5423,8 +5653,8 @@ addEventListener('keydown',e=>{
     else if(act==='slam'){e.preventDefault();if(!e.repeat)slam()}
     else if(act==='rewind'){e.preventDefault();if(!e.repeat)activateRewind()}
     else if(act==='pause'&&!e.repeat)pause()}
-  else if(mode==='paused'){if(k==='ArrowUp'||k==='ArrowLeft'){e.preventDefault();navMove('pause',-1)}else if(k==='ArrowDown'||k==='ArrowRight'){e.preventDefault();navMove('pause',1)}else if(k==='Enter'){e.preventDefault();navPress('pause')}else if(act==='pause'&&!e.repeat)togglePause()}
-  else if(mode==='results'){if(k==='Enter'||k===' ')infinite?startInfinite():startGame(curSong);else if(k==='Escape')endGame()}
+  else if(mode==='paused'){if(k==='ArrowUp'||k==='ArrowLeft'&&!pausePick(-1)){e.preventDefault();navMove('pause',-1)}else if(k==='ArrowDown'||k==='ArrowRight'&&!pausePick(1)){e.preventDefault();navMove('pause',1)}else if(k==='Enter'){e.preventDefault();navPress('pause')}else if(act==='pause'&&!e.repeat)togglePause()}
+  else if(mode==='results'){if(k==='Enter'||k===' ')replaySong();else if(k==='Escape')endGame()}
   else if(mode==='rewind'){e.preventDefault();if(act==='pause'&&!e.repeat)pause()}
   else if(mode==='replay'){e.preventDefault();if(e.repeat)return;if(act==='jump'||k==='Enter'||k===' ')deathSkipOrRetry();else if(k==='Escape'&&$('deathActions').style.display!=='none')$('deathMenu').click()}
   else if($('import').classList.contains('on')){if(k==='Escape')$('import').classList.remove('on')}
@@ -5432,7 +5662,7 @@ addEventListener('keydown',e=>{
   else if(k==='PageDown'||k==='PageUp'){e.preventDefault();groupMove(k==='PageDown'?1:-1)}
   else if(k==='/'){e.preventDefault();$('q').focus()}
   else if(k==='Escape'){if(!e.repeat)menuBack()}
-  else{if(k==='ArrowDown'||k==='s'){e.preventDefault();selectMove(1)}else if(k==='ArrowUp'||k==='w'){e.preventDefault();selectMove(-1)}else if(k==='Enter'||k===' '){e.preventDefault();choose()}}
+  else{if(k==='ArrowDown'||k==='s'){e.preventDefault();selectMove(1)}else if(k==='ArrowUp'||k==='w'){e.preventDefault();selectMove(-1)}else if(k==='Enter'||k===' '){e.preventDefault();choose(e.shiftKey&&!$('pkPrac').hidden)}}
 });
 addEventListener('keyup',e=>{const dir=escKeyDir(e.key,actionFor(KEYS,keyCodeOf(e)),EMBEDDED&&!e.isTrusted?'raster':'keys');if(dir>=0)escControl(dir,0)});
 addEventListener('keyup',e=>{const act=actionFor(KEYS,keyCodeOf(e));if(act==='jump')releaseJump();if(act==='fall')fastFall=false});
@@ -5440,7 +5670,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if
 
 function segOn(id,attr,val){[...$(id).children].forEach(b=>b.classList.toggle('on',String(b.dataset[attr])===String(val)))}
 const GFX_KEYS=['px','bg','glow','parts','grain'];
-function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);for(const k of GFX_KEYS)segOn('gfx-'+k,'v',GFX[k]);segOn('fSeg','f',SET.fps);segOn('mSeg','m',SET.touch);renderKeyEditor();renderBindings();segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);segOn('kSeg','k',SET.kin);
+function applySet(){$('vVol').value=SET.vol;$('vVal').textContent=SET.vol;segOn('qSeg','q',SET.quality);for(const k of GFX_KEYS)segOn('gfx-'+k,'v',GFX[k]);segOn('fSeg','f',SET.fps);segOn('mSeg','m',SET.touch);renderKeyEditor();renderBindings();segOn('sSeg','s',BALLSET.size);segOn('gSeg','g',BALLSET.glow);segOn('tSeg','t',BALLSET.trail);segOn('kSeg','k',SET.kin);$('ballView').style.cssText='--s:'+BALLSET.size*2+'px;--g:'+BALLSET.glow+';--t:'+BALLSET.trail*7+'px';
   [...document.querySelectorAll('.diffs button')].forEach(b=>b.classList.toggle('on',b.dataset.d===diffKey));
   if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 $('vVol').oninput=e=>{SET.vol=+e.target.value;$('vVal').textContent=SET.vol;store.set('pulso-set',SET);if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)};
@@ -5449,6 +5679,9 @@ const setGfx=()=>{store.set('pulso-set',SET);gfxApply();applySet()};
 $('qSeg').onclick=e=>{if(e.target.dataset.q){SET.quality=e.target.dataset.q;AUTO={lvl:0,ref:0,bad:0,done:false};store.set('pulso-auto',null);setGfx()}};
 for(const k of GFX_KEYS)$('gfx-'+k).onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;SET.gfx={...GFX,[k]:+v};SET.quality='propia';setGfx()};
 $('fSeg').onclick=e=>{if(e.target.dataset.f){SET.fps=+e.target.dataset.f;store.set('pulso-set',SET);applySet();gfxNote()}};
+/** Las pestañas de ajustes: d pasa a la de al lado; un nombre va directo. */
+function setTab(d){const bs=[...$('setTabs').querySelectorAll('button')];if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('on'));i=typeof d==='string'?bs.findIndex(b=>b.dataset.tab===d):(i+d+bs.length)%bs.length;bs.forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',String(k===i))});for(const s of document.querySelectorAll('#settings [data-pane]'))s.hidden=s.dataset.pane!==bs[i].dataset.tab;$('settings').querySelector('.st-body').scrollTop=0}
+$('setTabs').onclick=e=>{if(e.target.dataset.tab)setTab(e.target.dataset.tab)};
 function openSettings(){checkGpu();$('gfxGpu').hidden=!noGpu;$('settings').classList.add('on');gfxNote()}
 $('sSeg').onclick=e=>{if(e.target.dataset.s){BALLSET.size=+e.target.dataset.s;R=BALLSET.size;store.set('pulso-ball',BALLSET);applySet()}};
 $('gSeg').onclick=e=>{if(e.target.dataset.g){BALLSET.glow=+e.target.dataset.g;store.set('pulso-ball',BALLSET);applySet()}};

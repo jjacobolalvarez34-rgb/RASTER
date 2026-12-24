@@ -5,7 +5,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
-- (2026-12-24) **PULSO, al importar:** que acepte Enhanced LRC (tiempos por palabra) y que se puedan arrastrar los archivos a su sitio.
+- [hecho 2026-12-24, PULSO 2.21.0] **PULSO, al importar:** que acepte Enhanced LRC (tiempos por palabra) y que se puedan arrastrar los archivos a su sitio.
 - [en curso] (2026-12-24) **Plan grande de PULSO:** todo está en `docs/PLAN.md` de ballmusic, en cinco bloques: que se sienta bien, editor, cuenta y comunidad, videos y tráiler, e historia. Al terminar todo, entregar en el resumen final la explicación ordenada de los poderes y las mecánicas.
 - (2026-12-24) **RISCO:** archivo para que el dueño escriba la historia, y cinemáticas de imágenes como las de Rain World. Va en el bloque 5 de ese plan.
 - [intro aprobada por Rubén, con música; en el juego desde PULSO 2.7.0 y en la página `/pulso/`] (2026-12-23) **Identidad visual de PULSO:** documento, logo e intro hechos (`ballmusic/marca/`, Paso 110). Falta ponerlos en el juego y en `/pulso/`.

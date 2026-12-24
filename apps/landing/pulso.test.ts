@@ -34,6 +34,14 @@ describe('niveles de PULSO: letra y dificultad', () => {
     expect(lines[2]!.t).toBeCloseTo(6);
   });
 
+  it('las marcas de cada palabra no repiten la línea (Enhanced LRC)', () => {
+    const lines = parseLrc('[00:10.00]<00:10.00>uno <00:10.40>dos\n[00:12.00]v1: tres [00:12.50]cuatro');
+    expect(lines).toEqual([
+      { t: 10, text: 'uno dos' },
+      { t: 12, text: 'tres cuatro' },
+    ]);
+  });
+
   it('pone la dificultad por palabras por segundo', () => {
     expect(difficultyOf(10, 10)).toBe('facil');
     expect(difficultyOf(15, 10)).toBe('normal');
