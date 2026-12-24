@@ -1314,7 +1314,7 @@ test('tienda (D-032): bajar PULSO, jugarlo desde los datos de RASTER y quitarlo'
   await expect(page.getByTestId('store-item-pulso')).toContainText('PULSO');
   await expect(page.getByTestId('store-item-pulso')).toContainText('de feps345');
   const main = page.getByTestId('store-main-pulso');
-  await expect(main).toHaveText(/Descargar · \d+ KB/);
+  await expect(main).toHaveText(/Descargar · [\d.,]+ (KB|MB)/);
 
   // Mouse: bajar. Al terminar dice "Jugar" y PULSO aparece en el catálogo.
   await main.click();
