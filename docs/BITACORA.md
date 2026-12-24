@@ -6385,3 +6385,17 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Compilar la 0.6.2 cuando el dueño lo diga. Con ella va el paquete de la tienda para subir (`dist/para-subir/juegos`), que sigue en la 2.9.0.
 - Jefes con el celular de RASTER y su peso sin tarjeta gráfica: siguen como en el Paso 123.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 125: plan grande de PULSO (solo anotado)
+
+**Qué pidió el dueño:** revisar si Rubén subió algo; ordenar jefes, modos y poderes; editor a la mano; modo práctica; pausa y ajustes; dificultad y reparto automático; transiciones que se traban; cuenta y comunidad; videos y un tráiler con más emoción; historia de PULSO y RISCO. Pidió anotarlo y no empezar nada todavía.
+
+**Qué se hizo**
+- Rubén no ha subido nada nuevo después de la rama `jefes`, que ya está unida.
+- `docs/PLAN.md` en ballmusic: lo que se encontró en el código, el orden propuesto, la idea del tráiler y la propuesta para los poderes.
+- No se cambió código.
+
+**Pendiente**
+- Del usuario: aprobar el orden y contestar las tres preguntas del plan (vidas en los modos, música del tráiler, segunda canción para el video).
+- La web no se sincroniza todavía: el dueño pidió esperar.
+- Antes de hacer público PULSO: quitar Find Your Flame.
