@@ -37,6 +37,12 @@ JSON. Sin contar la música, hasta 700 KB; con ella, hasta 15 MB de audio:
 - **Revisar:** en `/comunidad/revisar/` (D-115), con cuenta de moderador. Se oye la música, se baja el nivel para probarlo, y se aprueba o no con un motivo.
 - **Para quitar una canción:** borrar el nivel en `pulso_levels` y después su archivo en el depósito.
 
+## Dentro del juego (D-116, PULSO 2.9.0)
+
+- "Comunidad", en la portada y en el menú: los 100 niveles más descargados. Al elegir uno se baja con su música, queda en "Mis canciones", suma la descarga y se juega.
+- Para cualquier otro: "Buscar en la comunidad" abre `/pulso/`; se descarga el `.pulso` y se carga en "+ Tu canción".
+- El juego lee dónde está la nube de `/pulso/nube.json`, que se crea al compilar la web (`apps/landing/vite.config.ts`).
+
 ## Dificultad
 
 Sale de la letra, no la elige el autor: palabras por segundo entre la primera y la última línea.

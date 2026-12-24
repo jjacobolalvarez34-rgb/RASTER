@@ -13,7 +13,7 @@
 // Descargas: si existen los instaladores en dist/desktop y dist/android, se copian a
 // dist/landing/descargas/archivos/ y la página de descargas los lista con su tamaño.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -68,6 +68,10 @@ function site(env: Record<string, string>): Plugin {
       return html.replace('</head>', `    ${tags}\n  </head>`);
     },
     closeBundle() {
+      // PULSO lista la comunidad dentro del juego (D-116). Lee de aquí dónde está la nube: la misma dirección y la misma
+      // clave pública que ya van en las páginas. Así no quedan escritas en el juego ni en su repo.
+      const cloud = { url: (env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''), key: (env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim() };
+      if (cloud.url && cloud.key && !cloud.key.startsWith('sb_secret_')) writeFileSync(join(outDir, 'pulso', 'nube.json'), JSON.stringify(cloud));
       const dest = join(outDir, 'descargas', 'archivos');
       mkdirSync(dest, { recursive: true });
       for (const item of ITEMS) {

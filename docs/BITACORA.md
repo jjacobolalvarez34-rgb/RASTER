@@ -6243,3 +6243,25 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: "Sync fork" y subir `pulso-2.8.1.zip` con `catalogo.json`. Probar la subida con el piloto.
+
+## 2026-12-24 — Paso 118: la comunidad dentro de PULSO (2.9.0)
+
+**Qué pidió el dueño:** entrar a la comunidad desde PULSO, con los 100 niveles más descargados. Para buscar cualquier otro, se entra a la página, se descarga y se pone. También preguntó dónde está el panel para aprobar: `/comunidad/revisar/`.
+
+**Qué se hizo**
+- **PULSO 2.9.0** (rama `raster` de ballmusic): opción "Comunidad" en la portada y en el menú. Al elegir un nivel se baja con su música, queda guardado y se juega. El último renglón abre la página para buscar otros.
+- **Web:** al compilar se crea `pulso/nube.json`, de donde el juego lee dónde está la nube (D-116).
+- **Tienda:** `dist/tienda/pulso-2.9.0.zip` y `catalogo.json`.
+
+**Cómo se probó**
+- En el navegador con una nube simulada, en computador y en celular vertical y horizontal: sin internet, reintentar, lista de 100, buscar, bajar con música, jugar, reabrir el juego y abrir la página.
+- Las pruebas de PULSO en verde, con 4 nuevas. Después de los últimos retoques visuales solo se repitieron las de portada, comunidad y armado. Tipos y estilo de la web, en verde.
+- La nube real contesta bien la consulta de la lista, pero hoy no hay niveles publicados: no se ha probado bajar uno de verdad.
+
+**Cosas raras**
+- `store/juegos/pulso/index.html` tenía un cambio local que no es de esta sesión (24/12, 11:16): Find Your Flame con su audio y su letra dentro del juego (8,6 MB). **No se subió ni se borró**, porque no hay permiso para repartir esa canción. En git quedó la 2.9.0 limpia, y el zip se armó desde `.tmp/tienda-src/`. Mientras ese archivo siga así, `pnpm tienda` a secas empacaría la canción.
+
+**Pendiente**
+- Del usuario: "Sync fork" (sin eso, la Comunidad de PULSO no abre), subir `pulso-2.9.0.zip` con `catalogo.json`, y publicar y aprobar el nivel piloto para ver la lista con algo.
+- Del usuario: decir si la copia con el audio adentro se queda para probar.
+- Antes de hacer público PULSO: quitar Find Your Flame.

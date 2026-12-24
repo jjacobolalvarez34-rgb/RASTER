@@ -1170,3 +1170,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** `/comunidad/revisar/` junta lo que espera aprobación: niveles de PULSO, paredes y artes, más los posts ocultos por reportes. Solo lo abre una cuenta moderadora. La base es la que decide; la página comprueba que el cambio quedó hecho. En "Lo que publiqué" sale el botón "Por revisar" si la cuenta es moderadora.
 **Por qué:** el dueño lo pidió. La app solo revisa artes, y los niveles y las paredes se aprobaban a mano en Supabase.
 **Límite conocido:** quitar algo ya publicado todavía se hace en Supabase, y los artes se ven con su vista previa quieta (en movimiento, en la app).
+
+## D-116 — La comunidad de PULSO, dentro del juego
+**Fecha:** 2026-12-24
+**Decisión:** PULSO muestra los 100 niveles más descargados y los baja ahí mismo, con su música. Para buscar cualquier otro se entra a la página, se descarga el `.pulso` y se carga en el juego.
+- El juego no lleva escrita la dirección de la nube ni su clave pública: las lee de `pulso/nube.json`, que se crea al compilar la web. Nunca se escribe ahí una clave secreta.
+- El juego entra como visitante: solo ve lo publicado y no puede cambiar nada, aparte de sumar la descarga.
+**Por qué:** lo pidió el dueño. El repo de PULSO es de Rubén y no debe llevar datos de la nube de RASTER.
+**Límite conocido:** la lista necesita internet. Jugar lo ya bajado, no.

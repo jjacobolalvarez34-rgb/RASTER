@@ -7,6 +7,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 - [intro aprobada por Rubén, con música; en el juego desde PULSO 2.7.0 y en la página `/pulso/`] (2026-12-23) **Identidad visual de PULSO:** documento, logo e intro hechos (`ballmusic/marca/`, Paso 110). Falta ponerlos en el juego y en `/pulso/`.
 - [espera al dueño] (2026-12-24) **Niveles de PULSO hechos por Claude para la comunidad.** El dueño crea una segunda cuenta de RASTER, deja la sesión abierta en Chrome y pasa los mp3. Claude hace los niveles y los sube uno a uno con su visto bueno. Solo canciones propias o de licencia libre: el nivel publica la letra.
+- [hecho 2026-12-24, PULSO 2.9.0, D-116; falta "Sync fork", subir el zip y probarlo con un nivel publicado] (2026-12-24) **La comunidad dentro de PULSO:** los 100 niveles más descargados; los demás se buscan en la página.
 - (2026-12-23) **Pedidos de PULSO, en este orden:**
   1. [hecho, D-113, PULSO 2.7.0; falta que el dueño lo vea] **Portada, pantalla de carga y perfil.** "Siento que el menú está muy directo": una portada como la de osu!, con el logo grande que se mueve con la música.
   2. [hecho, D-113] **El perfil de PULSO conectado al de RASTER.** Con el celular conectado, PULSO muestra el nombre, el dibujo y el color de la tarjeta, y guarda los récords de cada quien aparte.
