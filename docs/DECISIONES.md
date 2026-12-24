@@ -1133,3 +1133,12 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - La dificultad de una escena puesta a mano va en la pieza, no en el menú: el nivel es igual para todos.
 **Por qué:** el dueño pidió que se pudieran editar y que quedara la regla, porque Rubén sigue agregando modos.
 **Se mantiene:** la letra es el nivel (D-107), y cómo se ven los modos de Rubén en automático.
+
+## D-112 — PULSO: la marca es negro, blanco que brilla y gris; de fábrica trae dos niveles
+**Fecha:** 2026-12-23
+**Decisión:**
+- La identidad de PULSO queda escrita en su repo, `marca/IDENTIDAD.md`. Sale del PULSO de antes de las escenas: negro, lo encendido en blanco y lo que falta en gris. Los colores de las escenas son momentos del juego, no la marca. Los de dificultad solo sirven para decir la dificultad.
+- El menú trae de fábrica solo el tutorial y Find Your Flame. Los demás niveles los pone la gente en la comunidad.
+- Las siete canciones originales siguen en el código como música (`BASES`): suenan en el infinito y en los niveles sin audio propio. No se borran ni cambian de `id`, porque un nivel publicado puede usarlas.
+**Por qué:** el dueño lo pidió. La primera tanda de logos usaba los colores de las escenas y la descartó: "la estética de PULSO es antes de todos los efectos que agregó Rubén, con ese gris con negro".
+**Completa a:** D-105.

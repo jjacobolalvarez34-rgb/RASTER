@@ -116,7 +116,7 @@ Dentro de PULSO, en PC con mouse y teclado.
 El dueño: "las dificultades igual, redefínelas mejor. Hoy no hay niveles, todos tienen la misma música".
 
 - **Dificultades:** salen de la letra. Cambian la velocidad, cuántas veces se parte cada frase, cuánto se inclina y cuántas palabras se rompen o son falsas.
-- **Canciones:** siete, con tempo y sonido distintos, y el tutorial.
+- **Canciones:** desde la 2.6.0, de fábrica solo salen el tutorial y Find Your Flame; los niveles los pone la gente en la comunidad. Las siete originales siguen en el código como música (`BASES`) para el infinito y para los niveles sin audio propio.
 - **Find Your Flame:** el piso es la letra, como en todas. A mano van solo 166 disparadores de luz, cámara, velocidad y secciones, en los golpes de la canción. PULSO no trae la canción ni la letra.
 
 ## 8. Archivo y comunidad

@@ -5,6 +5,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- [en curso; espera que el dueño escoja logo] (2026-12-23) **Identidad visual de PULSO:** documento y seis opciones hechos (`ballmusic/marca/`, Paso 109). Falta el logo final, ponerlo en el juego y la intro animada.
+
 - [hecho 2026-12-22, Pasos 98 a 101, D-106 y D-107: PULSO 2.2.0; falta que el dueño lo juegue] (2026-12-22, mañana; va **después** de la tarea en curso, la mejora general de RASTER: prueba de la web compilada, lógica, rendimiento y gráfica) **Sistematizar PULSO para niveles y mundos personalizados.** [plan listo 2026-12-22: `docs/juegos/PULSO-SISTEMA.md`; espera el visto bueno del dueño]
   - **Qué quiere el dueño:**
     - Definir bien cada función, cada objeto y cada trigger del juego, para que sea más fácil de editar.

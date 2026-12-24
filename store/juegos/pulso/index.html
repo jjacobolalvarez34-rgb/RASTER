@@ -499,7 +499,9 @@ body.editing #toasts{top:150px}
 <script>
 'use strict';
 
-// Canciones de fábrica. Todas son originales y se sintetizan aquí mismo (no hay archivos de audio).
+// Canciones de fábrica. En el menú solo sale el tutorial (MENU_SONGS): los niveles los pone la gente, en la comunidad.
+// Las demás quedan como música (BASES): suenan en el modo infinito y en los niveles guardados o publicados sin audio propio.
+// Todas son originales y se sintetizan aquí mismo (no hay archivos de audio).
 //   style el sonido · hue el color del nivel ·
 //   scale la escala de la melodía (capa 'm') · layers: k bombo, s caja, h platillo, b bajo, p acordes, a arpegio,
 //   m melodía, r redoble al final. Las secciones sin letra son los solos.
@@ -606,6 +608,10 @@ const SONGS=[
  {name:'FINAL',bars:4,layers:'pa',prog:['A#maj7','Dm7'],lines:[[0,'fin del recorrido']]}
 ]}
 ];
+
+const MENU_SONGS=SONGS.filter(d=>d.tutorial),BASES=SONGS.filter(d=>!d.tutorial);
+/** El género de una base: 'ORIGINAL · CUMBIA' → 'CUMBIA'. */
+const baseStyle=d=>d.artist.replace('ORIGINAL · ','');
 
 // Estilos: el patrón de cada instrumento en 16 pasos (o en varios compases que se turnan) y con qué suena.
 //   kit [bombo, caja, platillo] · bassI, arpI, leadI el instrumento · lead la melodía en grados de la escala.
@@ -1834,7 +1840,7 @@ let enBucket=-1,starting=false,errShown=0;
 let slowReal=0,slowDebt=0,lastAudioCtx=-1,rewindOsc=null,respawnCam=0;
 let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,jumpHeld=false,jumpHoldT=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
 let score=0,mult=1,dodges=0,hits=0,ecos=0,over=0,overTime=0,shownToast={},lastPulseToast=-99;
-let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,phaseDashT=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,dashAge=-1,dashFrom=0,dashPeak=170,dashRet=1.4,lastSongSel=0,lastKaraoke='',lastAbil='',lastLives=-1;
+let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,phaseDashT=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,dashAge=-1,dashFrom=0,dashPeak=170,dashRet=1.4,lastKaraoke='',lastAbil='',lastLives=-1;
 let karaokeLine=-1,karaokeWi=-1;
 // Lo que cambian las puertas y las piezas nuevas. Todo entra en la foto del rebobinado.
 let gateI=0,filterI=0,grav=1,moveMode='roll',corrY=0,corrH=380,ballScale=1,secrets=0;
@@ -2190,9 +2196,11 @@ function buildInfinite(baseDef){
   for(let b=0;b<bars;b++)barMap.push({sec:{layers:layers[b%layers.length]},chord:prog[b%prog.length],last:false});
   const en=new Float32Array(Math.ceil(duration/.25)+1);let e=.4;
   for(let k=0;k<en.length;k++){e=clamp(e+(rnd()-.5)*.12,.12,.92);en[k]=e}
-  return{def:baseDef,title:baseDef.title+' · INFINITO',artist:'MODO INFINITO · '+DIFF.label,id:'inf',kind:'synth',style:base.style,barDur,stepDur:base.stepDur,barMap,lines,duration,an:{en,step:.25,G:.6,rate:2,bpm:baseDef.bpm}};
+  return{def:baseDef,title:'Infinito',artist:baseStyle(baseDef)+' · '+DIFF.label,id:'inf',kind:'synth',style:base.style,barDur,stepDur:base.stepDur,barMap,lines,duration,an:{en,step:.25,G:.6,rate:2,bpm:baseDef.bpm}};
 }
-async function startInfinite(){const base=SONGS[lastSongSel]||SONGS[0];await showLoading('INFINITO',base.title,LOADING_MIN);await startGame(buildInfinite(base),true)}
+let infAt=Math.floor(Math.random()*BASES.length);
+/** Cada partida infinita suena con la base que sigue. */
+async function startInfinite(){const base=BASES[infAt++%BASES.length];await showLoading('INFINITO',baseStyle(base),LOADING_MIN);await startGame(buildInfinite(base),true)}
 const SCALES={maj:[0,2,4,7,9],min:[0,3,5,7,10]};
 /** Nota de la melodía: grado (0-9, a, b) en la escala de cinco notas de la canción. Con cinco notas nunca choca con el acorde. */
 function scaleNote(scale,deg){const m=/^([A-G])([#b]?)(m?)/.exec(scale||'Am'),sc=SCALES[m[3]?'min':'maj'];let r=60+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);if(r>67)r-=12;return r+sc[deg%5]+12*Math.floor(deg/5)}
@@ -2230,7 +2238,7 @@ function showResults(){
   const rank=infinite?(score>=20000?'S':score>=12000?'A':score>=6000?'B':score>=3000?'C':'D'):(pct>=.97&&hits===0?'S':pct>=.88?'A':pct>=.72?'B':pct>=.5?'C':'D');
   $('rSong').textContent=curSong.title.toUpperCase();$('rank').textContent=rank;$('rScore').textContent=score.toLocaleString('es');
   $('rLight').textContent=infinite?dist+' M':p+'%';$('rNotes').textContent=notes+'/'+LV.orbs.length;$('rCombo').textContent=maxCombo;$('rNoise').textContent=nz?dodges+'/'+nz:'—';
-  $('rNext').style.display=(curSong.id==='inf'||curSong.id==='custom'||SONGS.length<2)?'none':'';
+  $('rNext').style.display=(curSong.id==='inf'||curSong.id==='custom'||MENU_SONGS.length<2)?'none':'';
   const bonus=[];if(clean)bonus.push('SIN GOLPES +1.500');if(full)bonus.push('TODAS LAS NOTAS +1.000');if(pct>=.99)bonus.push('LETRA COMPLETA +3.000');if(nearMisses)bonus.push(nearMisses+(nearMisses===1?' CASI-CHOQUE':' CASI-CHOQUES')+' · RESONANCIA');
   $('rMiss').textContent=bonus.length?bonus.join(' · '):(hits?hits+(hits===1?' choque':' choques')+' contra el ruido':'');
   if(infinite){const isRec=score>infBest.score||dist>infBest.dist;
@@ -3282,9 +3290,9 @@ const levelCache=new WeakMap();
 function levelIntensity(doc){if(!doc)return 0;if(!levelCache.has(doc)){let v=0;try{v=clamp(Math.round(levelPace(doc)*(doc.vel||1)*5.6),1,10)||0}catch(e){}levelCache.set(doc,v)}return levelCache.get(doc)}
 function allRows(){
   const row=(kind,it,key,o)=>({kind,it,key,title:it.title,artist:'',tag:'',hue:hash(it.title)%360,int:0,...o});
-  const list=[...SONGS.map(d=>row('song',d,d.id,{artist:'Pulso',tag:d.tutorial?d.artist:d.artist.replace('ORIGINAL · ','')+' · '+d.level,hue:d.hue,int:songIntensity(d),bpm:d.bpm,dur:d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,rec:best[d.id],text:JSON.stringify(d.sections.map(s=>(s.lines||[]).map(l=>l[1])))})),
+  const list=[...MENU_SONGS.map(d=>row('song',d,d.id,{artist:'Pulso',tag:d.tutorial?d.artist:baseStyle(d)+' · '+d.level,hue:d.hue,int:songIntensity(d),bpm:d.bpm,dur:d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,rec:best[d.id],text:JSON.stringify(d.sections.map(s=>(s.lines||[]).map(l=>l[1])))})),
     ...pendingMade().map(h=>row('made',h,h.id,{tag:ytCanGet?'BUSCA LA CANCIÓN Y BÁJALA AQUÍ MISMO':'PON TU ARCHIVO DE LA CANCIÓN',bpm:h.bpm,dur:h.dur})),
-    ...customSongs.map(s=>{const def=!s.audio&&s.base&&SONGS.find(d=>d.id===s.base);return row('own',s,s.id,{artist:s.artist||'',made:!!s.level,tag:(s.level?'NIVEL HECHO A MANO · ':'')+(s.audio?'CON TU AUDIO':def?'SUENA CON '+def.title.toUpperCase():'BASE GENERADA'),int:levelIntensity(s.level),bpm:s.level&&Math.round(s.level.bpm),rec:best[s.id],text:s.lyrics})})];
+    ...customSongs.map(s=>{const def=!s.audio&&s.base&&SONGS.find(d=>d.id===s.base);return row('own',s,s.id,{artist:s.artist||'',made:!!s.level,tag:(s.level?'NIVEL HECHO A MANO · ':'')+(s.audio?'CON TU AUDIO':def?'BASE DE '+baseStyle(def):'BASE GENERADA'),int:levelIntensity(s.level),bpm:s.level&&Math.round(s.level.bpm),rec:best[s.id],text:s.lyrics})})];
   for(const r of list)r.find=plainText(r.title+' '+r.artist+' '+(r.kind==='song'?r.tag:'')+' '+(r.text||''));return list}
 /** Lo que hay en la lista, en el mismo orden en que se ve. */
 const menuItems=()=>menuRows.map(r=>[r.kind,r.it]);
@@ -3302,13 +3310,13 @@ function renderList(){
   if(!menuRows.length)ul.append(el('li','none','NADA CON «'+menuQuery.toUpperCase()+'»'));
   const extra=(kind,title,tag,hue)=>add({kind,it:{title},key:kind,title,artist:'',tag,hue,int:0});
   if(menuRows.length&&!menuQuery)ul.append(el('li','grp','Y ADEMÁS'));if(!menuQuery)extra('inf','Infinito','3 VIDAS · SIN FINAL · RÉCORD '+infBest.dist+' M',188);extra('add','Tu canción','AUDIO + LETRA = NIVEL',0);
-  $('dexN').textContent=all.length+' CANCIONES';segOn('bySeg','by',menuBy);
+  $('dexN').textContent=all.length+(all.length===1?' CANCIÓN':' CANCIONES');segOn('bySeg','by',menuBy);
   const k=menuRows.findIndex(r=>r.key===selKey);select(k<0?Math.min(sel,menuRows.length-1):k);showRow('auto');
   $('gstats').textContent=stats.games?stats.games+' PARTIDAS · '+stats.score.toLocaleString('es')+' PUNTOS · '+stats.lit.toLocaleString('es')+' PALABRAS ENCENDIDAS':''}
 function select(i){const n=menuRows.length;sel=(i+n)%n;const r=menuRows[sel];selKey=r.key;
   rowLis().forEach((li,k)=>{const d=Math.min(6,Math.abs(k-sel));li.classList.toggle('sel',!d);li.setAttribute('aria-selected',String(!d));li.style.setProperty('--d',d)});
   for(const gr of menuGroups)gr.btn.classList.toggle('on',sel>=gr.at&&sel<gr.at+gr.rows.length);
-  if(r.kind==='song')lastSongSel=SONGS.indexOf(r.it);menuTitle=r.title.toUpperCase();renderPick(r)}
+  menuTitle=r.title.toUpperCase();renderPick(r)}
 /** Deja la elegida a la vista: en el centro con teclado o mando, y sin moverla si ya se ve cuando se usa el ratón. */
 function showRow(how){const ul=$('list'),li=rowLis()[sel];if(li)ul.scrollTo({top:li.offsetTop-ul.offsetTop-(ul.clientHeight-li.offsetHeight)/2,behavior:how||'smooth'})}
 function selectMove(d){select(sel+d);showRow()}
@@ -3317,7 +3325,7 @@ function jumpGroup(gr){select(gr.at);$('list').scrollTo({top:gr.head.nextSibling
 function groupMove(d){if(!menuGroups.length)return;let k=menuGroups.findIndex(gr=>sel>=gr.at&&sel<gr.at+gr.rows.length);if(k<0)k=d>0?-1:menuGroups.length;jumpGroup(menuGroups[(k+d+menuGroups.length)%menuGroups.length])}
 /** La ficha de la elegida. */
 function renderPick(r){const own=r.kind==='own',song=r.kind==='song';$('pick').style.setProperty('--h',r.hue);$('pkT').textContent=r.title;$('pkA').textContent=[own?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ');
-  const data=[['DURACIÓN',r.dur&&fmt(r.dur)],['TEMPO',r.bpm&&r.bpm+' BPM'],['INTENSIDAD',r.int&&r.int+' DE 10'],['RÉCORD',r.rec?r.rec.rank+' · '+r.rec.p+'% · '+(r.rec.s||0).toLocaleString('es'):(song||own)&&'SIN JUGAR'],['SUENA CON',r.kind==='inf'&&(SONGS[lastSongSel]||SONGS[0]).title.toUpperCase()]].filter(x=>x[1]);
+  const data=[['DURACIÓN',r.dur&&fmt(r.dur)],['TEMPO',r.bpm&&r.bpm+' BPM'],['INTENSIDAD',r.int&&r.int+' DE 10'],['RÉCORD',r.rec?r.rec.rank+' · '+r.rec.p+'% · '+(r.rec.s||0).toLocaleString('es'):(song||own)&&'SIN JUGAR'],['SUENA CON',r.kind==='inf'&&'UNA BASE DISTINTA CADA VEZ']].filter(x=>x[1]);
   $('pkD').textContent='';for(const [k,v] of data){const d=el('div');d.append(el('span','',k),el('b','',v));$('pkD').append(d)}
   $('menu').classList.toggle('nodiff',r.kind==='add'||r.kind==='made');$('pkDiff').textContent=DIFF.about;
   $('pkGo').textContent=r.kind==='add'?'AGREGAR':r.kind==='made'?(ytCanGet?'BUSCARLA':'PONER EL AUDIO'):'JUGAR';$('pkEdit').hidden=!((song||own)&&canEdit());$('pkOut').hidden=$('pkDel').hidden=!own}
@@ -3784,7 +3792,7 @@ function editorBack(passed){const run=testing;testing=null;stopAudio();mode='edi
 $('pResume').onclick=resume;$('pRestart').onclick=()=>{$('pause').classList.remove('on');soon(AC.resume(),800).then(replaySong)};$('pMenu').onclick=()=>endGame();
 $('rAgain').onclick=()=>replaySong();$('rMenu').onclick=()=>endGame();
 $('deathAgain').onclick=()=>{stopAudio();$('death').classList.remove('on');replaySong()};$('deathMenu').onclick=()=>{stopAudio();endGame()};
-$('rNext').onclick=()=>{const i=SONGS.findIndex(d=>d.id===curSong.id);const nx=SONGS[(i+1)%SONGS.length];startGame(prepareSynth(nx))};
+$('rNext').onclick=()=>{const i=MENU_SONGS.findIndex(d=>d.id===curSong.id);const nx=MENU_SONGS[(i+1)%MENU_SONGS.length];startGame(prepareSynth(nx))};
 $('bPause').onclick=()=>mode==='paused'?resume():pause();
 function mute(){muted=!muted;$('bMute').textContent=muted?'×':'♪';if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 // RASTER (paridad de juegos): su menú de pausa detiene PULSO, y su sonido sí/no manda aquí también.
@@ -3875,7 +3883,7 @@ function renderKeyEditor(){const list=$('keyList');if(!list)return;
 $('keyList').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b||EMBEDDED)return;capturing=capturing===b.dataset.act?null:b.dataset.act;renderKeyEditor()};
 $('keyReset').onclick=()=>{KEYS={};for(const a in DEFAULT_KEYS)KEYS[a]=DEFAULT_KEYS[a].slice();store.set('pulso-keys',KEYS);capturing=null;renderKeyEditor();renderBindings();toast('CONTROLES DE FÁBRICA',true)};
 $('mSeg').onclick=e=>{if(e.target.dataset.m){SET.touch=e.target.dataset.m;store.set('pulso-set',SET);applySet()}};
-$('helpTut').onclick=()=>{$('help').classList.remove('on');store.set('pulso-seen',1);lastSongSel=0;startGame(prepareSynth(SONGS[0]))};
+$('helpTut').onclick=()=>{$('help').classList.remove('on');store.set('pulso-seen',1);startGame(prepareSynth(MENU_SONGS[0]))};
 $('bHelp').onclick=()=>$('help').classList.add('on');$('pHelp').onclick=()=>$('help').classList.add('on');
 $('helpClose').onclick=()=>{$('help').classList.remove('on');store.set('pulso-seen',1)};
 $('tDash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});

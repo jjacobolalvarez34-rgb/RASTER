@@ -6065,3 +6065,25 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Ojo:** los niveles automáticos cambiaron de forma, así que los récords viejos se hicieron en un recorrido distinto. Un PULSO anterior a la 2.5.0 abre un nivel con escenas, pero las ignora.
 
 **Pendiente del usuario:** subir `pulso-2.5.0.zip` y `catalogo.json` a la versión "juegos". "Sync fork" si lo quiere en la web. Avisar a Rubén que traiga los cambios (`git pull`) antes de seguir.
+
+## 2026-12-23 — Paso 109: identidad visual de PULSO y menú con dos niveles (2.6.0)
+
+**Qué pidió el dueño:** sistematizar la identidad de PULSO con unas seis opciones de logo, colores y estética en un `.md` para hacer las redes con otro Claude, y la intro animada **después** de escoger logo. En el camino pidió quitar los niveles de fábrica y dejar solo Find Your Flame y "Cómo se juega".
+
+**El menú (2.6.0, D-112)**
+- Quedan el tutorial, Find Your Flame, Infinito y Tu canción.
+- Las siete canciones originales siguen como música: suenan en el infinito, una distinta cada vez, y en los niveles sin audio propio.
+- "MAPA", "Kilómetro cero" y "Banda ficticia", que salen en una captura vieja (`.tmp/pulso/m-1920.png`), eran datos de prueba: nunca estuvieron en el juego.
+
+**La identidad** (repo de PULSO, carpeta `marca/`)
+- `IDENTIDAD.md`, `tokens.css`, lámina de colores, capturas y seis logos en SVG, cada uno con ícono y versión de una tinta.
+- La primera tanda, geométrica y con amarillo, no le gustó. La segunda sale del PULSO de antes de las escenas: negro, blanco que brilla y gris.
+
+**Cómo se probó**
+- PULSO: 109 pruebas en verde, con una nueva que revisa el menú y las bases. En el navegador: menú, infinito y tutorial sin errores.
+- Las 5 e2e de PULSO dentro de RASTER, con la 2.6.0.
+- No se probó con celulares reales ni la web compilada.
+
+**Pendiente**
+- Del usuario: escoger el logo. Después van las versiones finales, ponerlo en el juego y la intro animada.
+- Del usuario: subir `pulso-2.6.0.zip` y `catalogo.json` a la versión "juegos" (reemplaza al 2.5.0) y "Sync fork" si lo quiere en la web.
