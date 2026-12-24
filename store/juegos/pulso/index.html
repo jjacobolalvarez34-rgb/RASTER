@@ -637,13 +637,13 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const best=store.get('pulso-best')||{};
 // Dificultades: la misma canción con la letra más rota, no más objetos encima.
 //   vMul velocidad · gapMul largo de los huecos · cuts cortes por línea y hole qué tan seguido · small hasta dónde se
-//   achica la letra para que quepan los cortes · tilt inclinación · step escalones · frag palabras que se rompen ·
+//   achica la letra para que quepan los cortes · run segundos de letra seguida como mucho · tilt inclinación · step escalones · frag palabras que se rompen ·
 //   fake palabras falsas · hzMul obstáculos · spd cuánto acelera el coro.
 const DIFFS={
- facil:{label:'FÁCIL',about:'LA LETRA CASI SIEMPRE SEGUIDA · 5 VIDAS',vMul:.9,gapMul:.76,cuts:1,hole:.3,small:.9,tilt:.6,step:.7,frag:0,fake:0,hzMul:.4,storm:.2,stormGap:2.6,spd:0,scoreMul:1,lives:5},
- normal:{label:'NORMAL',about:'LA FRASE SE PARTE EN DOS O TRES · ALGUNA PALABRA MIENTE',vMul:1.08,gapMul:.95,cuts:2,hole:.72,small:.62,tilt:1,step:1,frag:.05,fake:3,hzMul:1.35,storm:.4,stormGap:1.7,spd:.17,scoreMul:1.5,lives:3},
- dificil:{label:'DIFÍCIL',about:'HASTA CUATRO CORTES POR FRASE · PALABRAS QUE SE ROMPEN',vMul:1.22,gapMul:.86,cuts:5,cutGap:.3,hole:1.3,small:.38,tilt:1.08,step:1.1,frag:.12,fake:5,hzMul:1.7,storm:.45,stormGap:1.4,spd:.21,scoreMul:2.2,lives:3},
- extremo:{label:'EXTREMO',about:'PALABRA POR PALABRA · 1 VIDA',vMul:1.38,gapMul:.72,cuts:7,cutGap:.24,hole:1.6,small:.24,tilt:1.15,step:1.2,frag:.2,fake:8,hzMul:1.9,storm:.42,stormGap:.88,spd:.24,scoreMul:3,lives:1}};
+ facil:{label:'FÁCIL',about:'LA LETRA CASI SIEMPRE SEGUIDA · 5 VIDAS',vMul:.9,gapMul:.76,cuts:1,run:2.6,hole:.3,small:.9,tilt:.6,step:.7,frag:0,fake:0,hzMul:.4,storm:.2,stormGap:2.6,spd:0,scoreMul:1,lives:5},
+ normal:{label:'NORMAL',about:'LA FRASE SE PARTE EN DOS O TRES · ALGUNA PALABRA MIENTE',vMul:1.08,gapMul:.95,cuts:2,run:1.7,hole:.72,small:.62,tilt:1,step:1,frag:.05,fake:3,hzMul:1.35,storm:.4,stormGap:1.7,spd:.17,scoreMul:1.5,lives:3},
+ dificil:{label:'DIFÍCIL',about:'HASTA CUATRO CORTES POR FRASE · PALABRAS QUE SE ROMPEN',vMul:1.22,gapMul:.86,cuts:5,run:1.2,cutGap:.3,hole:1.3,small:.38,tilt:1.08,step:1.1,frag:.12,fake:5,hzMul:1.7,storm:.45,stormGap:1.4,spd:.21,scoreMul:2.2,lives:3},
+ extremo:{label:'EXTREMO',about:'PALABRA POR PALABRA · 1 VIDA',vMul:1.38,gapMul:.72,cuts:7,run:.85,cutGap:.24,hole:1.6,small:.24,tilt:1.15,step:1.2,frag:.2,fake:8,hzMul:1.9,storm:.42,stormGap:.88,spd:.24,scoreMul:3,lives:1}};
 let diffKey=store.get('pulso-diff')||'normal';if(!DIFFS[diffKey])diffKey='normal';
 let DIFF=DIFFS[diffKey];
 const SET=Object.assign({vol:90,quality:'auto',touch:'gestos',fps:0,gfx:null,kin:matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'golpe'},store.get('pulso-set')||{});
@@ -1522,10 +1522,22 @@ function synthEnergy(S){
 const CUT_UP=105;
 /** Si el piso sube más que esto en 0,4 s, el salto casi no se despega de él: ahí no va nada que haya que saltar. */
 const STEEP=70;
+/** Lo más chica que queda la letra para que quepa un salto que el verso necesita. */
+const CUT_SMALL=.34;
+/** Una palabra que termina en coma, punto o parecido: ahí respira quien canta, y ahí va el salto. */
+const breathes=s=>/[,;:.!?…)]["'”’]*$|[-–—]$/.test(s);
+/** Dónde se parte un verso. joins: uniones entre palabras {k,x,d,rest} (d: qué tan lejos del golpe). Primero donde se
+ *  respira y después por la mitad del tramo más largo, para que nunca quede un pedazo eterno de letra seguida. */
+function cutVerse(joins,x0,x1,cuts,first,sep,last=sep*.6){const out=[],ok=c=>c.x-x0>first&&x1-c.x>last&&!out.some(h=>Math.abs(h.x-c.x)<sep);
+  for(const c of joins.filter(c=>c.rest).sort((a,b)=>a.d-b.d)){if(out.length>=cuts)return out;if(ok(c))out.push(c)}
+  while(out.length<cuts){const edge=[x0,...out.map(c=>c.x),x1].sort((a,b)=>a-b);let best=null,score=-1e9;
+    for(const c of joins){if(!ok(c))continue;let i=1;while(edge[i]<c.x)i++;const a=edge[i-1],b=edge[i],q=(b-a)*(1-Math.abs((c.x-a)/(b-a)-.5)*1.2-c.d*.35);if(q>score){score=q;best=c}}
+    if(!best)break;out.push(best)}
+  return out}
 function generateLevel(S){
   const G=gridOf(S),D=DIFF,beat=G.beat,v=baseSpeed(G.bpm)*D.vMul,rnd=rng(hash(S.title)+7),E=t=>energyAt(S.an,t),objs=[],floors=[],GAP=.39*v*D.gapMul,MAXGAP=.48*v*D.gapMul;
   const len=dx=>dx/v/beat,add=(k,x,y,extra)=>{const o=newObject(k,beatOf(G,x/v),y,extra);objs.push(o);return o};
-  // Durante una lluvia la frase va entera: el reto son los meteoritos y los robots, y hace falta piso para esquivarlos.
+  // Durante una lluvia los tramos son más largos: hace falta piso para esquivar los meteoritos y los robots.
   const storms=S.def&&S.def.tutorial?[]:stormWindows(S,G,D,E),inStorm=t=>storms.some(w=>beatOf(G,t)>=w.t0-1&&beatOf(G,t)<w.t1);
   let ce=.5,y=0,tight=false;
   const stepY=y=>{let d=[-60,-35,0,35,60,85][Math.floor(rnd()*6)]*lerp(.35,1.3,ce)*D.step;const lim=110+130*ce;if(y+d>lim||y+d<-lim)d=-d;return Math.round(y+d)};
@@ -1552,19 +1564,21 @@ function generateLevel(S){
     ang=clamp(ang,-1.15,1.15);
     const ca=Math.cos(ang),sa=Math.sin(ang),ta=Math.tan(ang),hx=nat*Math.abs(ca)+glyphH*Math.abs(sa),next=i<L.length-1?Math.max(L[i+1].t*v,x0+40):Math.max(END,x0+hx+GAP),avail=next-x0;
     // La dificultad parte la frase: cuántos cortes entre palabras hay que saltar.
-    const whole=inStorm(ln.t+.3);let cuts=0;for(let k=0;k<Math.min(D.cuts,n-1);k++)if(!whole&&rnd()<D.hole+.33*ce-(k?.15:0))cuts++;
-    const fit=()=>(avail-GAP-cuts*GAP*1.12)/hx;while(cuts&&fit()<D.small)cuts--;
-    let scale=fit(),nowTight=false;if(scale<1){if(scale<.5){scale=Math.max(.22,(avail-6)/hx);cuts=0;nowTight=true}}else scale=clamp(scale,1,(1.2+rnd()*.35+ce*.35+(kind==='coro'?.25:0))*Math.max(1,D.vMul));
-    // Cada corte va en la unión de palabras que cae más cerca de un golpe.
-    const holes=new Set();{let x=x0;const at=[];for(let k=0;k<n-1;k++){x+=ww[k]*scale*ca;at.push({k,x,d:beatDistance(G,x/v-.06)});x+=sp*scale*ca}
-      at.sort((a,b)=>a.d-b.d);for(const c of at){if(holes.size>=cuts)break;if(c.x-x0>.3*v&&![...holes].some(h=>Math.abs(at.find(q=>q.k===h).x-c.x)<(D.cutGap||.42)*v))holes.add(c.k)}}
+    const storm_=inStorm(ln.t+.3),run=D.run*(storm_?1.5:1)*v,sep=(storm_?.82:D.cutGap||.42)*v;let cuts=0;for(let k=0;k<Math.min(D.cuts,n-1);k++)if(!storm_&&rnd()<D.hole+.33*ce-(k?.15:0))cuts++;
+    // Los que el verso necesita: uno por pausa de la letra, y los que hagan falta para no pasar del tramo más largo.
+    const big=(1.2+rnd()*.35+ce*.35+(kind==='coro'?.25:0))*Math.max(1,D.vMul),fit=()=>(avail-GAP-cuts*GAP*1.12)/hx,wide=Math.min(avail-GAP,hx*big),need=Math.min(n-1,Math.max(Math.ceil(wide/run)-1,Math.min(D.cuts,toks.slice(0,-1).filter(breathes).length)));
+    while(cuts>need&&fit()<D.small)cuts--;cuts=Math.max(cuts,need);while(cuts&&fit()<CUT_SMALL)cuts--;
+    let scale=fit(),nowTight=false;if(scale<.22){scale=Math.max(.22,(avail-6)/hx);cuts=0;nowTight=true}else if(scale>1)scale=clamp(scale,1,big);
+    // Los cortes que no encuentran sitio no dejan un hueco vacío: su espacio vuelve a la letra.
+    const holes=new Set();for(;;){let x=x0;const at=[];for(let k=0;k<n-1;k++){x+=ww[k]*scale*ca;at.push({k,x,d:beatDistance(G,x/v-.06),rest:breathes(toks[k])});x+=sp*scale*ca}
+      const got=cutVerse(at,x0,x+ww[n-1]*scale*ca,cuts,storm_?sep:.3*v,sep,storm_?sep:sep*.6);if(got.length<cuts&&scale<1){cuts=got.length;scale=Math.min(1,fit());continue}for(const c of got)holes.add(c.k);break}
     if(!tight)y=stepY(y);
     let y0=y;const F=F0*scale,stairDir=rnd()<.5?-1:1,unit=clamp(F*.32,14,24)*(kind==='puente'?1.6:1)*D.step;let x=x0,yy=y0,lift=0,fresh=true;
     // Se rompen solo palabras cortas y nunca dos seguidas: siempre se alcanza a saltar a la siguiente.
     for(let k=0;k<n;k++){const w=ww[k]*scale;lift=stairDir*(n<4?k%2:Math.min(3,Math.floor(k/2)))*unit;
       // Tras un corte la palabra no queda más arriba de lo que sube un salto normal.
       if(fresh&&k){const up=floors[floors.length-1].y1-(yy+lift)-CUT_UP;if(up>0){y0+=up;yy+=up}}
-      const f0=Math.round(yy+lift),dy=Math.round(w*ca*ta),frag=ce>.3&&rnd()<D.frag*1.6&&!whole&&w*ca<.5*v&&!(floors.length&&floors[floors.length-1].frag);
+      const f0=Math.round(yy+lift),dy=Math.round(w*ca*ta),frag=ce>.3&&rnd()<D.frag*1.6&&!storm_&&w*ca<.5*v&&!(floors.length&&floors[floors.length-1].frag);
       if(k===Math.floor(n/2)&&i%3===1)add('slow',x+w*ca*.5,f0-R-108);
       add('word',x,f0,{txt:toks[k],len:Math.max(.1,r3(len(w*ca))),dy,frag:frag?1:0,join:fresh?0:1,l:i});floors.push({x0:x,x1:x+w*ca,y0:f0,y1:f0+dy,type:'text',join:!fresh,frag});fresh=false;
       x+=w*ca;yy=y0+(x-x0)*ta;if(holes.has(k)){x+=GAP*1.12;yy=y0+(x-x0)*ta;fresh=true}else if(k<n-1){x+=sp*scale*ca;yy=y0+(x-x0)*ta}}
