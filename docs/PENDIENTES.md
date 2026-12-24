@@ -290,3 +290,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Dueño] (2026-12-24) **Banda colombiana:** guardar el permiso por escrito (qué canciones, que se descargan dentro del nivel, y que cubre la grabación y la letra) antes de publicar la primera.
 - [hecho 2026-12-24, D-115] (2026-12-24, pedido del dueño) **Panel para aprobar en la web** con la cuenta de moderador: `/comunidad/revisar/`.
 - [Decidir] (2026-12-24, idea de Claude, sin aprobar) **Enlace a la banda en la página del nivel**, para la publicidad del trato. Hoy sale el nombre.
+
+- [Dueño y Claude] (2026-12-24, pedido del dueño: "una alarma siempre") **QUITAR FIND YOUR FLAME antes de que PULSO sea público.** Se queda mientras se prueba.
+  - Hoy el juego trae solo sus luces y su nombre; el audio no está ni en el juego, ni en la tienda, ni en la web. El archivo con audio, `D:\Admin\Downloads\Find-Your-Flame.pulso`, es solo para probar: no se sube.
+  - Al quitarlo: `HECHOS` en `01b-niveles.js` de ballmusic, su texto en el menú y sus pruebas. Hay que poner otro nivel de entrada (por ejemplo, uno de la banda).
+  - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.

@@ -3342,7 +3342,10 @@ async function packAudio(blob,name){if(!blob||blob.size>PULSO_AUDIO_MAX)return n
 /** Y al revés: el archivo de audio que venía dentro de un nivel. */
 function unpackAudio(a){const s=atob(a.datos),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new File([b],a.nombre,{type:a.tipo})}
 /** Baja el nivel como .pulso, con la letra y con la música si la canción es un audio propio. */
-async function exportLibrarySong(song,note){let audio=null;if(song.audio){toast('EMPACANDO EL NIVEL CON SU MÚSICA…');try{audio=await packAudio(song.audio,[song.artist,song.title].filter(Boolean).join(' - '))}catch(e){}if(!audio)note='NIVEL EXPORTADO SIN LA MÚSICA · EL AUDIO PESA DEMASIADO'}
+async function exportLibrarySong(song,note){let audio=null;
+  // Una canción con luces de fábrica (Find Your Flame) se las lleva en el archivo: así suenan juntas en cualquier parte.
+  const made=!song.level&&!song.look&&HECHOS.find(h=>h.id===song.base);if(made)song={...song,look:{bpm:made.bpm,storms:made.storms,objs:made.look}};
+  if(song.audio){toast('EMPACANDO EL NIVEL CON SU MÚSICA…');try{audio=await packAudio(song.audio,[song.artist,song.title].filter(Boolean).join(' - '))}catch(e){}if(!audio)note='NIVEL EXPORTADO SIN LA MÚSICA · EL AUDIO PESA DEMASIADO'}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pulsoLevelText(song.base&&!SONGS.some(d=>d.id===song.base)?{...song,base:null}:song,audio)],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast(note||'NIVEL EXPORTADO · PUBLÍCALO EN LA WEB DE RASTER')}
 const paceCache={};
 /** Qué tan movida es una canción de fábrica en la dificultad elegida, de 1 a 10: acciones por segundo y velocidad. */

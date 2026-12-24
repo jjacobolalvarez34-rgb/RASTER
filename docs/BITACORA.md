@@ -6225,3 +6225,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: "Sync fork" para que salga la página, entrar a `/comunidad/revisar/` y confirmar que abre. Hoy dirá que no hay nada por revisar.
+
+## 2026-12-24 — Paso 117: arreglo al publicar, nivel piloto y Find Your Flame con audio para probar
+
+**Qué pidió el dueño:** la página de publicar no le leía "It's Been So Long"; ponerle el audio a Find Your Flame para darlo a probar; y un aviso fijo de quitar ese nivel antes de que el juego sea público.
+
+**Qué se hizo**
+- **Página de publicar:** el archivo venía sin letra y la página lo rechazaba, pero el motivo se borraba al tocar "Mandar" y solo quedaba "Elige primero el archivo". Ahora el motivo sale junto al archivo, se repite al mandar y dice cómo conseguir la letra.
+- **Nivel piloto** con música y letra propias (las del tráiler), para probar la subida: `D:\Admin\Downloads\Piloto-PULSO.pulso`.
+- **Find Your Flame con audio:** `D:\Admin\Downloads\Find-Your-Flame.pulso`, con el mp3 del dueño y las luces. El audio no se metió en el juego, en la tienda ni en la web, porque no hay permiso para repartirlo.
+- **PULSO 2.8.1:** al exportar Find Your Flame, el archivo lleva sus luces.
+- **Aviso fijo** de quitar Find Your Flame antes de hacer público PULSO: sale al correr `pnpm tienda`, y está en PENDIENTES.
+
+**Cómo se probó**
+- Los dos archivos se cargaron en PULSO en el navegador, con su música y el compás bien medido (128 y 150 BPM). Find Your Flame, con una letra inventada.
+- Página: con el archivo sin letra y con el piloto, en el navegador con una nube simulada. Pruebas de la publicación (26) y de PULSO en verde, menos las de pasar niveles, que no se repitieron.
+
+**Pendiente**
+- Del usuario: "Sync fork" y subir `pulso-2.8.1.zip` con `catalogo.json`. Probar la subida con el piloto.

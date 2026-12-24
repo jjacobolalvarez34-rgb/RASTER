@@ -57,3 +57,8 @@ for (const id of readdirSync(SRC).sort()) {
 }
 writeFileSync(join(OUT, 'catalogo.json'), JSON.stringify({ version: 1, generated: new Date().toISOString(), games }, null, 2));
 console.log(`Listo: ${games.length} juego(s) en ${OUT}. Súbelo a la versión "juegos" de GitHub.`);
+// Pedido del dueño (2026-12-24): que se avise siempre, hasta que se quite. Mientras se prueba, el nivel se queda.
+const pulso = join(SRC, 'pulso', 'index.html');
+if (existsSync(pulso) && readFileSync(pulso, 'utf8').includes('"title":"Find Your Flame"')) {
+  console.warn('RECORDATORIO: antes de hacer público PULSO hay que quitar Find Your Flame. La canción no es nuestra y no hay permiso.');
+}
