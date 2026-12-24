@@ -6087,3 +6087,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: escoger el logo. Después van las versiones finales, ponerlo en el juego y la intro animada.
 - Del usuario: subir `pulso-2.6.0.zip` y `catalogo.json` a la versión "juegos" (reemplaza al 2.5.0) y "Sync fork" si lo quiere en la web.
+
+## 2026-12-23 — Paso 110: logo e intro animada de PULSO
+
+**Qué pidió el dueño:** escogió la opción 3 (Aro) "pero que sea la pelotica cayendo en la O". La intro: la bola cae desde arriba, salta letra por letra, en cada una el logo cambia a una estética de las que agregó Rubén, cae en su puesto y ahí termina.
+
+**Qué se hizo** (repo de PULSO, `marca/`)
+- **Logo:** letra gruesa, la O son dos aros finos y la bola llega desde arriba con su rastro. Versiones con luz, blanca y negra; corta, símbolo e ícono; PNG para redes y foto de perfil.
+- **Intro de 6 s:** negro; P, papel que se rasga; U, planeta; L, cine; S, recortes sobre rosa; en la O todo se cierra hasta ser el aro y se enciende el logo. El último cuadro es el logo exacto.
+- Sale de una página (`intro/pulso-intro.html`) que calcula cada cuadro por tiempo. De ahí salen los videos horizontal, vertical y cuadrado, a 60 cuadros. El sonido es sintetizado, propio.
+- `IDENTIDAD.md` quedó con el logo definitivo y cómo usar la intro. Las otras opciones se borraron; están en el historial de git.
+
+**Cómo se probó**
+- Hojas de cuadros de los tres formatos y revisión automática de que no asomen bordes negros. La página, en el navegador, sin errores.
+- El sonido se revisó por números (volumen y duración): nadie lo ha oído todavía.
+
+**Pendiente**
+- Del usuario: ver la intro con sonido y decir si queda.
+- Si queda: poner logo, ícono e intro dentro del juego y en la comunidad `/pulso/`, y sacar otra versión.
