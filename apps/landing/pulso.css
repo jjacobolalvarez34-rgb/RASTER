@@ -109,20 +109,16 @@ textarea {
 .pn-logo {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  text-decoration: none;
-  font: 800 15px var(--sans);
-  letter-spacing: 0.42em;
+  flex: none;
+  transition: filter 0.25s var(--ease);
 }
-.pn-logo:hover .pn-ball {
-  animation: hop 0.55s var(--ease);
+.pn-logo img {
+  display: block;
+  height: 38px;
+  width: auto;
 }
-.pn-ball {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 10px #fff, 0 0 24px rgba(255, 255, 255, 0.6);
+.pn-logo:hover {
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.7));
 }
 .pn-nav {
   display: flex;
@@ -1183,11 +1179,6 @@ textarea {
     transform: scale(1.15);
   }
 }
-@keyframes hop {
-  40% {
-    transform: translateY(-9px);
-  }
-}
 @keyframes roll {
   0% {
     transform: translate(0, 0);
@@ -1245,9 +1236,8 @@ textarea {
     gap: 14px;
     padding: 0 14px;
   }
-  .pn-logo {
-    gap: 9px;
-    letter-spacing: 0.24em;
+  .pn-logo img {
+    height: 30px;
   }
   .pn-nav a {
     letter-spacing: 0.14em;

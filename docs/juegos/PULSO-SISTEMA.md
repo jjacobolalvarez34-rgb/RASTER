@@ -12,7 +12,7 @@ Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disp
 
 **Saltos y escenas editables (2.5.0, D-111):** siempre hay salto entre versos, y dentro del verso se corta donde se respira. Las escenas son piezas del editor y salen del catálogo `ESC`. La guía, con la regla para agregar nuevas, es `ESCENAS.md` del repo de PULSO.
 
-**Portada y perfil (2.7.0, D-113):** el juego abre con la intro y una portada con el logo, que se mueve con la música (`20-intro.js` a `24-encendido.js`). También hay pantalla de carga con el logo y perfil, que dentro de RASTER es la tarjeta del jugador.
+**Portada y perfil (2.7.1, D-113):** el juego abre con la intro y una portada con el logo, que se mueve con la música (`20-intro.js` a `24-encendido.js`). También hay pantalla de carga con el logo y perfil, que dentro de RASTER es la tarjeta del jugador.
 
 **Estado:** hecho el 2026-12-22 (2.2.0) y el 2026-12-23 (2.3.0 a 2.7.0). Falta que el dueño lo juegue. El juego vive en `D:\Repositorios\ballmusic`, rama `raster`. El dueño confirmó que esa rama es suya; no pasa a `main` por respeto a Rubén.
 

@@ -2675,9 +2675,9 @@ function escExit(t){const s=LV.escs.find(q=>q.t0===ball.esc);ball.esc=0;if(!s||t
   const q=LV.gates.filter(o=>o.k==='mode'&&o.x<=ball.x).pop();if(q&&q.o.m!=='roll'){moveMode=q.o.m;corrY=q.y;corrH=q.o.h;ball.y=corrY;ball.grounded=false;ball.jumped=true}cam.y=ball.y;trail.length=0;invulnT=Math.max(invulnT,.35);cam.shake=Math.max(cam.shake,.3);kinPunch(.14,.05);burst(ball.x,s.y,18,220,60);rings.push({x:ball.x,y:s.y,life:0});sfx('land')}
 /** El aviso antes de salir del mundo: medio segundo de aire que sube mientras la cámara se acerca. */
 const ESC_PRE=.55;let escNext=0;
-function escAhead(t,dt){if(!LV.escs||!LV.escs.length)return;let n=null;for(const s of LV.escs)if(s.first&&s.t0>t){n=s;break}escNext=n?clamp(1-(n.t0-t)/ESC_PRE,0,1):0;if(n&&n.t0-t<=ESC_PRE&&n.t0-t+dt>ESC_PRE&&bus)try{noise(AC.currentTime,ESC_PRE+.1,.05,'bandpass',1400,bus.dry,.5)}catch(e){}}
+function escAhead(t,dt){if(!LV.escs||!LV.escs.length)return;let n=null;for(const s of LV.escs)if(s.first&&s.t0>t){n=s;break}escNext=n?clamp(1-(n.t0-t)/ESC_PRE,0,1):0;if(n&&n.t0-t<=ESC_PRE&&n.t0-t+dt>ESC_PRE&&bus)try{noise(AC.currentTime,ESC_PRE+.1,.05,'bandpass',1400,bus,.5)}catch(e){}}
 /** Al cruzar, la canción se oye un instante como debajo del agua y se vuelve a abrir. */
-function escBoom(s){escNext=0;if(!bus)return;try{const q=bus.filt.frequency,n=AC.currentTime;q.cancelScheduledValues(n);q.setValueAtTime(clamp(q.value,60,20000),n);q.exponentialRampToValueAtTime(700,n+.16);q.exponentialRampToValueAtTime(20000,n+TR_IN);tone('sine',62,n,.5,.22,.005,bus.dry,0,.2)}catch(e){}}
+function escBoom(s){escNext=0;if(!bus)return;try{const q=bus.filt.frequency,n=AC.currentTime;q.cancelScheduledValues(n);q.setValueAtTime(clamp(q.value,60,20000),n);q.exponentialRampToValueAtTime(700,n+.16);q.exponentialRampToValueAtTime(20000,n+TR_IN);tone('sine',62,n,.5,.22,.005,bus,0,.2)}catch(e){}}
 
 /** Los tipos de letra (ESC_LETRAS). Los dibujos piden el 0, el 1 o el 2 por turnos; si la escena trae uno escogido, manda ese. */
 let escOneFont=-1;const escF=f=>escOneFont<0?f:escOneFont,ESC_FONT=ESC_LETRAS.map(l=>l[2]),escFont=f=>ESC_FONT[escF(f)];
@@ -2966,8 +2966,8 @@ function finNow(){if(!LV||infinite||testing||ball.state!=='asc'||!isFinite(LV.en
 const finTime=t=>mode==='results'?gt+idleT-finIdle:t;
 /** La canción se hunde mientras las palabras giran y se abre de golpe en el estallido. */
 function finSound(c){if(!bus)return;try{const at=q=>Math.max(AC.currentTime,scheduleSongAt(q)),n=at(c.t0),b=at(c.tB),q=bus.filt.frequency;q.cancelScheduledValues(n);q.setValueAtTime(clamp(q.value,60,20000),n);q.exponentialRampToValueAtTime(620,n+.5);q.setValueAtTime(620,b-.04);q.exponentialRampToValueAtTime(20000,b+.12);
-  tone('sine',46,n,b-n+.1,.12,(b-n)*.9,bus.dry,0,.2);tone('sine',55,b,.9,.3,.005,bus.dry,0,.3);noise(b,.7,.12,'lowpass',2600,bus,.5);
-  const m=LV.S.barMap,ch=m&&m.length&&LV.S.kind==='synth'?m[m.length-1].chord:null;if(ch)pad(b,ch,c.tE-c.tB,1700);for(let i=0;i<=c.n;i++){const a=at(c.tC+i*c.step);if(ch)tone('triangle',mtof(ch[i%3]+12+12*Math.floor(i/3)),a,.4,.07,.005,bus.dry,0,.5);else noise(a,.06,.03,'highpass',5000,bus,.3)}
+  tone('sine',46,n,b-n+.1,.12,(b-n)*.9,bus,0,.2);tone('sine',55,b,.9,.3,.005,bus,0,.3);noise(b,.7,.12,'lowpass',2600,bus,.5);
+  const m=LV.S.barMap,ch=m&&m.length&&LV.S.kind==='synth'?m[m.length-1].chord:null;if(ch)pad(b,ch,c.tE-c.tB,1700);for(let i=0;i<=c.n;i++){const a=at(c.tC+i*c.step);if(ch)tone('triangle',mtof(ch[i%3]+12+12*Math.floor(i/3)),a,.4,.07,.005,bus,0,.5);else noise(a,.06,.03,'highpass',5000,bus,.3)}
   noise(at(c.tS),.9,.07,'bandpass',1500,bus,.7)}catch(e){}}
 /** Tocar cuando ya se vio el estallido, o después de un segundo, lleva a los resultados. */
 function finSkip(t){const c=LV&&LV.cierre;if(c&&jumpBuf>0&&t>c.t0+1&&t<resultsAt){jumpBuf=0;resultsAt=c.t1=t}}

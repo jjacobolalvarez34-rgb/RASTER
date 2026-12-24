@@ -5,12 +5,13 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
-- [intro aprobada por Rubén, con música; en el juego desde PULSO 2.7.0; falta `/pulso/`] (2026-12-23) **Identidad visual de PULSO:** documento, logo e intro hechos (`ballmusic/marca/`, Paso 110). Falta ponerlos en el juego y en `/pulso/`.
+- [intro aprobada por Rubén, con música; en el juego desde PULSO 2.7.0 y en la página `/pulso/`] (2026-12-23) **Identidad visual de PULSO:** documento, logo e intro hechos (`ballmusic/marca/`, Paso 110). Falta ponerlos en el juego y en `/pulso/`.
 - (2026-12-23) **Pedidos de PULSO, en este orden:**
   1. [hecho, D-113, PULSO 2.7.0; falta que el dueño lo vea] **Portada, pantalla de carga y perfil.** "Siento que el menú está muy directo": una portada como la de osu!, con el logo grande que se mueve con la música.
   2. [hecho, D-113] **El perfil de PULSO conectado al de RASTER.** Con el celular conectado, PULSO muestra el nombre, el dibujo y el color de la tarjeta, y guarda los récords de cada quien aparte.
   3. [hecho] **El botón "Catálogo" tapaba las pestañas.** Ahora es una pestaña angosta en el borde izquierdo que se abre al pasar por encima.
-  4. **Tráiler o propaganda de PULSO**, con el juego de verdad y solo música propia.
+  4. [hecho, `ballmusic/marca/trailer/`; falta que el dueño lo vea y lo oiga] **Tráiler o propaganda de PULSO**, con el juego de verdad y solo música propia.
+- [Claude] (2026-12-23, visto al grabar el tráiler) **PULSO en celular vertical:** en las escenas Órbita y Destello la bola queda en el borde o fuera de la pantalla. Son de Rubén: avisarle o arreglarlo con el visto bueno del dueño.
 - (2026-12-23, ideas del dueño; anotadas, sin empezar) **Lluvia de ideas de PULSO:**
   - **Modo infinito con la música que está sonando** (conectar Spotify o YouTube y que genere el nivel).
     - Spotify no sirve: sus reglas para programadores prohíben hacer juegos y sincronizar su música con imágenes, y el análisis de canciones está cerrado para aplicaciones nuevas desde el 2024-11-27.

@@ -6144,3 +6144,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: subir `pulso-2.7.0.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork".
 - De Claude: el tráiler, y el logo en la comunidad `/pulso/`.
+
+## 2026-12-23 — Paso 113: tráiler de PULSO, logo en la comunidad y sonidos que no sonaban
+
+**Qué se hizo**
+- **Tráiler de 41 s**, horizontal y vertical (`ballmusic/marca/trailer/`). Es el juego de verdad: un nivel con letra propia que cuenta qué es PULSO, jugado por el piloto sin perder vidas, y el logo al final. La música y los sonidos los hace el juego, así que se puede publicar. Se cambia la letra en `nivel.js` y se vuelve a grabar con `graba.cjs`.
+- **PULSO 2.7.1:** al medir el sonido del tráiler apareció que el cierre de cada canción y el golpe al entrar a una escena estaban mudos siempre, por un error tapado. Ya suenan, y una prueba lo vigila.
+- **Página `/pulso/`:** logo e ícono nuevos en las tres páginas.
+
+**Cómo se probó**
+- PULSO: sus 12 archivos de pruebas en verde. RASTER: 9 pruebas de navegador de PULSO y la tienda, y `pnpm test:web` (8), en verde. No se corrió el e2e completo.
+- Tráiler: hojas de cuadros de los dos formatos y sonido medido (−14,4 LUFS, sin silencios salvo el logo final). Claude no puede oír: el gusto lo decide el dueño.
+
+**Pendiente**
+- Del usuario: ver el tráiler con sonido. Subir `pulso-2.7.1.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork".
+- En vertical, la bola se sale de la pantalla en las escenas Órbita y Destello (en `docs/PENDIENTES.md`).
