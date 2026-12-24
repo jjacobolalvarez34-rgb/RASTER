@@ -6378,7 +6378,7 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Cómo se probó**
 - PULSO: los 19 archivos de prueba en verde (uno nuevo, de la pausa). En el navegador, los errores se reprodujeron en la 2.19.0 y ya no salen en la 2.19.1. Pausar y seguir en un jefe de verdad (Dos Caras, en Find Your Flame) funciona con la música.
 - RASTER: 751 pruebas de lógica en verde y `lint` limpio. Las dos pruebas de partida que fallaban en el Paso 122 (tienda y modos) ya pasan.
-- Al subir, la partida simulada completa y `test:web` seguían corriendo.
+- Partida simulada completa: 72 de 72. Web publicada (`test:web`): 8 de 8.
 
 **Pendiente**
 - Del usuario: jugar la 2.19.1 y decir si la pausa y la música quedaron bien. "Sync fork" para que salga en la web.
