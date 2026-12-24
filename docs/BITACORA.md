@@ -6264,3 +6264,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: "Sync fork" (sin eso, la Comunidad de PULSO no abre), subir `pulso-2.9.0.zip` con `catalogo.json`, y publicar y aprobar el nivel piloto para ver la lista con algo.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 119: compilación de RASTER 0.6.1
+
+**Qué pidió el dueño:** compilar, con todo adentro.
+
+**Qué se hizo (sin publicar nada)**
+- Versión 0.6.1 en Windows, Linux y Android (versión interna 11), más la web. Guion: `.tmp/build-0.6.1.sh`; el avance queda en `.tmp/build-0.6.1.estado`.
+- **Tienda:** `dist/tienda/` con PULSO 2.9.0 tal como lo dejó el dueño: con la Comunidad y con el audio y la letra de Find Your Flame (5,8 MB). En `dist/tienda-limpia/` quedó el mismo PULSO sin la canción.
+- Las 0.6.0 pasaron a las carpetas `viejas`.
+
+**Qué trae frente a la 0.6.0:** el convertidor de YouTube con respaldo en Sonora, el perfil de RASTER dentro de los juegos, el botón de volver al Catálogo como pestaña y el arreglo del editor de Arte.
+
+**Cómo se probó**
+- Antes de compilar: estilo y tipos en verde, 733 pruebas de lógica en verde. El PULSO del dueño abre y se juega con su canción, en el navegador.
+- La partida simulada completa (`pnpm test:e2e`) no se corrió.
+
+**Estado:** compilando desde las 12:01. Falta que termine y revisar lo compilado.
+
+**Pendiente**
+- Del usuario: decidir qué publicar. La versión "juegos" de GitHub y la página web son públicas, y el PULSO completo lleva una canción sin permiso para repartirla.
