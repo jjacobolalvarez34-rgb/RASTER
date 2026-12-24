@@ -19,7 +19,7 @@
       <a class="pn-logo" href="../../pulso/" aria-label="PULSO, niveles"><img src="../../pulso-logo.svg" alt=""></a>
       <nav class="pn-nav" aria-label="Secciones">
         <a href="../../pulso/">niveles</a>
-        <a href="../../pulso/publicar/" aria-current="page">publicar</a>
+        <a href="../../pulso/publicar/" aria-current="page">subir canción</a>
         <a href="../../pulso/#como">cómo jugar</a>
       </nav>
       <a class="pn-raster" href="../../">PULSO corre en RASTER</a>
@@ -28,41 +28,73 @@
 
     <main class="pn-main">
       <a class="back" href="../">&larr; Todos los niveles</a>
-      <h1 class="big-title">Publicar un nivel</h1>
-      <p class="lead">Sube el archivo .pulso que exportaste desde PULSO (o la letra en .lrc con sus tiempos). Si lo hiciste con el editor, primero tienes que haberlo pasado completo. La música va adentro solo en las cuentas autorizadas y con permiso de quien la hizo; en las demás, el nivel se publica sin ella.</p>
+      <h1 class="big-title">Sube tu canción</h1>
+      <p class="lead">Necesitas la canción en MP3 y su letra. Aquí mismo la conviertes en un nivel: no hace falta abrir el juego.</p>
       <div id="pulso-publish" class="pub">
-        <form id="pub-login" class="pub-form" data-testid="pub-login">
-          <p class="pub-label">Entra con tu cuenta de RASTER (la misma de la app)</p>
-          <label>Correo<input type="email" name="email" autocomplete="email" required maxlength="120"></label>
-          <label>Contraseña<input type="password" name="pass" autocomplete="current-password" required maxlength="120"></label>
-          <button class="btn btn-red" type="submit">Entrar</button>
-          <p class="pub-hint">¿No tienes cuenta? Créala gratis en RASTER: Inicio &gt; Cuenta.</p>
+        <form id="pub-form" class="pub-steps" novalidate data-testid="pub-form">
+          <section class="pub-form pub-step" id="step-1">
+            <h2>Elige la canción</h2>
+            <label id="pub-drop" class="pub-drop"><span>Toca para elegir el archivo, o arrástralo aquí</span><input type="file" name="file" accept=".mp3,.m4a,.ogg,.webm,.pulso,.lrc,.txt,audio/*" data-testid="pub-file"></label>
+            <p id="pub-file-note" class="pub-hint" role="status"></p>
+            <p class="pub-hint">¿Ya hiciste el nivel en PULSO? Elige el archivo .pulso que exportaste y se llena todo solo.</p>
+          </section>
+
+          <section class="pub-form pub-step" id="step-2">
+            <h2>Pon la letra y márcale el tiempo</h2>
+            <label>Letra, un verso por renglón<textarea name="lyrics" rows="8" maxlength="20000" spellcheck="false" placeholder="Primer verso&#10;Segundo verso&#10;Tercer verso" data-testid="pub-lyrics"></textarea></label>
+            <p id="pub-lyrics-note" class="pub-hint" role="status"></p>
+            <div id="tap" class="tap" hidden data-testid="tap">
+              <p class="pub-hint">La canción suena y tú tocas el botón (o la barra espaciadora) justo cuando empieza cada verso. Eso le dice al juego dónde va cada uno.</p>
+              <audio id="tap-audio" controls preload="metadata"></audio>
+              <div class="tap-now"><small id="tap-say"></small><b id="tap-now"></b></div>
+              <button type="button" class="btn btn-red tap-go" id="tap-go" data-testid="tap-go">Empezar a marcar</button>
+              <div class="tap-tools">
+                <button type="button" class="link-btn" id="tap-undo">Deshacer el último</button>
+                <label class="pub-check"><input type="checkbox" id="tap-slow"><span>Más despacio</span></label>
+              </div>
+              <ol id="tap-list" class="tap-list" aria-label="Versos con su tiempo"></ol>
+            </div>
+          </section>
+
+          <section class="pub-form pub-step" id="step-3">
+            <h2>Revisa los datos</h2>
+            <label>Nombre de la canción<input type="text" name="title" maxlength="60"></label>
+            <label>Quién la canta<input type="text" name="artist" maxlength="60"></label>
+            <label>Tu nombre<input type="text" name="author" maxlength="40" placeholder="Así sales como autor del nivel"></label>
+            <div id="pub-preview" class="pub-preview"></div>
+          </section>
         </form>
-        <form id="pub-form" class="pub-form" hidden data-testid="pub-form">
-          <label>Archivo del nivel<input type="file" name="file" accept=".pulso,.lrc,.txt,application/json,text/plain" data-testid="pub-file"></label>
-          <p id="pub-file-note" class="pub-hint" role="status"></p>
-          <label>Canción<input type="text" name="title" maxlength="60" required></label>
-          <label>Artista<input type="text" name="artist" maxlength="60"></label>
-          <label>Tu firma<input type="text" name="author" maxlength="40" required placeholder="Cómo te llamas en la comunidad"></label>
-          <p id="pub-music-note" class="pub-hint" role="status" hidden></p>
-          <div id="pub-music" class="pub-music" hidden data-testid="pub-music">
-            <label>Con permiso de<input type="text" name="permission" maxlength="120" placeholder="La banda o quien tenga los derechos"></label>
-            <label class="pub-check"><input type="checkbox" name="owned"><span>Tengo el permiso por escrito para compartir la grabación y la letra, y para que se descarguen dentro del nivel.</span></label>
+
+        <section class="pub-form pub-step" id="step-4">
+          <h2>Mándala</h2>
+          <form id="pub-login" class="pub-login" data-testid="pub-login">
+            <p class="pub-hint">Entra con tu cuenta de RASTER, la misma de la app. Lo que ya hiciste arriba no se borra.</p>
+            <label>Correo<input type="email" name="email" autocomplete="email" required maxlength="120"></label>
+            <label>Contraseña<input type="password" name="pass" autocomplete="current-password" required maxlength="120"></label>
+            <button class="btn btn-red" type="submit">Entrar</button>
+            <p class="pub-hint">¿No tienes cuenta? Créala gratis en RASTER: Inicio &gt; Cuenta.</p>
+          </form>
+          <div id="pub-ready" hidden>
+            <p id="pub-music-note" class="pub-hint" role="status" hidden></p>
+            <div id="pub-music" class="pub-music" hidden data-testid="pub-music">
+              <label>¿Quién dio el permiso?<input type="text" name="permission" form="pub-form" maxlength="120" placeholder="La banda o quien tenga los derechos"></label>
+              <label class="pub-check"><input type="checkbox" name="owned" form="pub-form"><span>Tengo el permiso por escrito para compartir la grabación y la letra, y para que se descarguen dentro del nivel.</span></label>
+            </div>
+            <p class="pub-hint">Sube solo letras y música que tengas derecho a compartir. Alguien del equipo la revisa antes de que salga.</p>
+            <p id="pub-need" class="pub-need" role="status"></p>
+            <div class="pub-actions">
+              <button class="btn btn-red" type="submit" id="pub-go" form="pub-form" data-testid="pub-send">Mandar a revisión</button>
+              <button class="btn" type="button" id="pub-out">Salir de la cuenta</button>
+            </div>
           </div>
-          <div id="pub-preview" class="pub-preview"></div>
-          <p class="pub-hint">Publica solo letras y música que tengas derecho a compartir. Antes de salir, alguien del equipo lo revisa.</p>
-          <div class="pub-actions">
-            <button class="btn btn-red" type="submit" data-testid="pub-send">Mandar a revisión</button>
-            <button class="btn" type="button" data-act="logout">Salir</button>
-          </div>
-        </form>
-        <p id="pub-msg" class="note" role="status"></p>
+          <p id="pub-msg" class="pub-msg" role="status"></p>
+        </section>
       </div>
     </main>
 
     <footer class="pn-foot">
       <p>PULSO · la letra es el mapa</p>
-      <p><a href="../../pulso/">Niveles</a> · <a href="../../pulso/publicar/">Publicar</a> · <a href="../../">RASTER</a></p>
+      <p><a href="../../pulso/">Niveles</a> · <a href="../../pulso/publicar/">Subir canción</a> · <a href="../../">RASTER</a></p>
     </footer>
     <button type="button" class="to-top" id="to-top" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 

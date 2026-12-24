@@ -19,7 +19,7 @@
       <a class="pn-logo" href="../pulso/" aria-label="PULSO, niveles"><img src="../pulso-logo.svg" alt=""></a>
       <nav class="pn-nav" aria-label="Secciones">
         <a href="../pulso/" aria-current="page">niveles</a>
-        <a href="../pulso/publicar/">publicar</a>
+        <a href="../pulso/publicar/">subir canción</a>
         <a href="../pulso/#como">cómo jugar</a>
       </nav>
       <a class="pn-raster" href="../">PULSO corre en RASTER</a>
@@ -33,7 +33,7 @@
           <h1>Niveles</h1>
           <p>Niveles y canciones con la letra al tiempo, hechos por la gente</p>
         </div>
-        <a class="pbtn" href="./publicar/">Publicar un nivel</a>
+        <a class="pbtn pri" href="./publicar/">Subir una canción</a>
       </section>
       <form class="finder" id="pulso-search" role="search" aria-label="Buscar niveles">
         <label class="finder-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="sr-only">Buscar</span><input type="search" name="q" placeholder="Busca una canción, un artista o quien hizo el nivel" maxlength="60" autocomplete="off" data-testid="pulso-q"></label>
@@ -61,20 +61,31 @@
       <ul class="lvls" id="pulso-list" aria-label="Niveles publicados"></ul>
       <p class="more-row"><button type="button" class="pbtn" id="pulso-more" hidden>Ver más</button></p>
 
-      <section class="howto" id="como" aria-labelledby="pulso-share">
-        <h2 id="pulso-share">Haz tu nivel</h2>
-        <ol>
-          <li><span><b>Hazlo en PULSO.</b> En un computador, <a href="../jugar/invitados/pulso/" data-testid="open-pulso">abre PULSO aquí</a>, elige una canción o carga la tuya y toca Editar: pones las piezas y los disparadores sobre el compás. También vale solo la letra con sus tiempos (LRC).</span></li>
-          <li><span><b>Pásalo y expórtalo.</b> Pruébalo desde el principio hasta terminarlo y toca Exportar: se baja un archivo .pulso.</span></li>
-          <li><span><b>Publícalo.</b> En <a href="./publicar/">Publicar un nivel</a>, con tu cuenta de RASTER. Antes de salir aquí alguien del equipo lo revisa.</span></li>
-        </ol>
-        <p class="cta"><a class="pbtn pri" href="./publicar/">Publicar un nivel</a></p>
+      <section class="howto howto-two" id="como" aria-label="Cómo funciona">
+        <div>
+          <h2>Para jugar un nivel</h2>
+          <ol>
+            <li><span><b>Abre PULSO</b> en RASTER o <a href="../jugar/invitados/pulso/" data-testid="open-pulso">aquí mismo</a> y entra a "Comunidad": están los 100 más bajados, listos para jugar.</span></li>
+            <li><span><b>¿Buscas otro?</b> Encuéntralo en esta página y toca Bajar.</span></li>
+            <li><span><b>Ponlo en el juego:</b> "+ Tu canción", "Cargar" y elige el archivo que bajaste.</span></li>
+          </ol>
+        </div>
+        <div>
+          <h2>Para subir tu canción</h2>
+          <ol>
+            <li><span><b>Elige el MP3</b> y pega la letra.</span></li>
+            <li><span><b>Marca los tiempos:</b> la canción suena y tocas un botón cuando empieza cada verso.</span></li>
+            <li><span><b>Mándala</b> con tu cuenta de RASTER. La revisamos y sale en esta lista.</span></li>
+          </ol>
+          <p class="cta"><a class="pbtn pri" href="./publicar/">Subir una canción</a></p>
+          <p class="howto-more">¿Quieres poner tú cada pieza? En PULSO, en un computador, toca Editar en una canción, pásala completa y toca Exportar. Ese archivo se sube por la misma página.</p>
+        </div>
       </section>
     </main>
 
     <footer class="pn-foot">
       <p>PULSO · la letra es el mapa</p>
-      <p><a href="../pulso/">Niveles</a> · <a href="../pulso/publicar/">Publicar</a> · <a href="../">RASTER</a></p>
+      <p><a href="../pulso/">Niveles</a> · <a href="../pulso/publicar/">Subir canción</a> · <a href="../">RASTER</a></p>
     </footer>
     <button type="button" class="to-top" id="to-top" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 

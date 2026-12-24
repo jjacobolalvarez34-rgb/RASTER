@@ -37,6 +37,15 @@ JSON. Sin contar la música, hasta 700 KB; con ella, hasta 15 MB de audio:
 - **Revisar:** en `/comunidad/revisar/` (D-115), con cuenta de moderador. Se oye la música, se baja el nivel para probarlo, y se aprueba o no con un motivo.
 - **Para quitar una canción:** borrar el nivel en `pulso_levels` y después su archivo en el depósito.
 
+## Subir una canción (D-117)
+
+En `/pulso/publicar/`, sin abrir el juego (`apps/landing/pulso-subir.ts` y `pulso-tiempos.ts`):
+
+1. **La canción:** MP3, M4A, OGG o WEBM, hasta 15 MB. O un nivel ya hecho (`.pulso`) o una letra con tiempos (`.lrc`).
+2. **La letra y sus tiempos:** un verso por renglón. La canción suena y se toca el botón, o la barra espaciadora, cuando empieza cada verso. Se puede deshacer, ir más despacio y correr un verso 0,1 s. Corregir una palabra no borra los tiempos; agregar o quitar versos, sí.
+3. **Los datos:** nombre, quién la canta y quién hizo el nivel, con la vista previa.
+4. **Mandar:** aquí se pide la cuenta. La página dice qué falta y en qué paso.
+
 ## Dentro del juego (D-116, PULSO 2.9.0)
 
 - "Comunidad", en la portada y en el menú: los 100 niveles más descargados. Al elegir uno se baja con su música, queda en "Mis canciones", suma la descarga y se juega.

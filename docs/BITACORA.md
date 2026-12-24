@@ -6284,3 +6284,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: decidir qué publicar. La versión "juegos" de GitHub y la página web son públicas, y el PULSO completo lleva una canción sin permiso para repartirla.
+
+## 2026-12-24 — Paso 120: subir una canción a la comunidad de PULSO, por pasos
+
+**Qué pidió el dueño:** arreglar la comunidad, porque no se entendía cómo subir una canción.
+
+**Qué se hizo** (D-117; `apps/landing/pulso-subir.ts`, `pulso-tiempos.ts`)
+- `/pulso/publicar/` pedía un archivo `.pulso` que había que sacar del juego. Ahora son cuatro pasos ahí mismo: elegir el MP3, pegar la letra y marcarle los tiempos con un botón mientras suena, revisar los datos y mandar.
+- La cuenta se pide al final, y la página dice siempre qué falta y en qué paso.
+- El `.pulso` sigue sirviendo. Si viene sin letra (como `Its-Been-So-Long.pulso`), ya no lo rechaza: la letra se pone ahí.
+- En la lista de niveles: botón "Subir una canción" y dos explicaciones cortas, "Para jugar un nivel" y "Para subir tu canción".
+
+**Cómo se probó**
+- En el navegador con una nube simulada, en computador y celular, el recorrido completo: con cuenta autorizada (sube el audio) y sin autorizar (sale sin audio). Sin permiso o sin la casilla no manda nada. También los dos `.pulso` de Descargas.
+- 6 pruebas nuevas; las de la landing, tipos y estilo en verde. No se probó con la cuenta real ni en un celular de verdad.
+
+**Pendiente**
+- Del usuario: "Sync fork" para que salga la página, y subir una canción de prueba. Ojo: la web también lleva su PULSO con Find Your Flame adentro.

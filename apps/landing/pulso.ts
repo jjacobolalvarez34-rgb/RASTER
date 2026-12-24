@@ -6,10 +6,10 @@
 //
 // Lo que escribe la gente entra como texto, nunca como HTML.
 
-import { activeSession, el, env, headers, loadSession, saveSession, signIn } from './nube.ts';
+import { el, env, headers } from './nube.ts';
 import { mountComments } from './foro.ts';
 import { MIN_PIECES, cleanLook, cleanMap, mapBars, mapDuration, mapPace, type LevelLook, type LevelMap } from './pulso-mapa.ts';
-import { MAX_SONG, canShareMusic, cleanSong, deleteSong, fetchSong, songPath, songSize, uploadSong, type Song } from './pulso-musica.ts';
+import { MAX_SONG, cleanSong, deleteSong, fetchSong, songPath, songSize, uploadSong, type Song } from './pulso-musica.ts';
 
 export type Difficulty = 'facil' | 'normal' | 'dificil' | 'extremo';
 export const DIFF_LABEL: Record<Difficulty, string> = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil', extremo: 'Extremo' };
@@ -110,14 +110,14 @@ const clean = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u00
 
 /** Pasa con los niveles que se guardaron sin letra: PULSO la busca al cargarlos, y al exportar ya sale adentro. */
 export const NO_LYRICS = 'Este archivo no trae la letra. Cárgalo en PULSO (+ Tu canción), espera a que la encuentre, guárdalo y toca Exportar: ese archivo nuevo sí la trae.';
-const NO_FILE = 'Elige primero el archivo del nivel (.pulso o .lrc).';
 const TOO_BIG = `El archivo es muy grande: la música puede pesar hasta ${songSize(MAX_SONG)}. En MP3 pesa mucho menos que en WAV.`;
 
 /**
  * Lee un archivo de nivel: el `.pulso` que exporta PULSO, o un `.lrc` (el título sale del nombre del
  * archivo o de [ti:], el artista de [ar:]). Devuelve el nivel o el motivo por el que no sirve.
+ * Con `draft`, la letra puede faltar o venir sin tiempos: se completan en "Subir una canción".
  */
-export function parseLevelFile(text: string, fileName = ''): { ok: true; level: LevelFile } | { ok: false; reason: string } {
+export function parseLevelFile(text: string, fileName = '', draft = false): { ok: true; level: LevelFile } | { ok: false; reason: string } {
   if (text.length > MAX_WITH_SONG) return { ok: false, reason: TOO_BIG };
   let level: LevelFile;
   const trimmed = text.replace(/^\uFEFF/, '').trim();
@@ -136,7 +136,7 @@ export function parseLevelFile(text: string, fileName = ''): { ok: true; level: 
     const map = j.nivel === undefined ? null : cleanMap(j.nivel);
     if (j.nivel !== undefined && !map) return { ok: false, reason: 'El mapa del nivel está dañado: expórtalo otra vez desde PULSO.' };
     if (map && map.objs.length < MIN_PIECES) return { ok: false, reason: `El nivel tiene muy pocas piezas (mínimo ${MIN_PIECES}).` };
-    if (typeof j.letra !== 'string' && !map) return { ok: false, reason: 'El nivel no trae la letra.' };
+    if (typeof j.letra !== 'string' && !map && !draft) return { ok: false, reason: 'El nivel no trae la letra.' };
     level = { title: clean(j.titulo, 60), artist: clean(j.artista, 60), author: clean(j.autor, 40), lyrics: String(j.letra ?? '').slice(0, MAX_LYRICS), duration: Math.max(0, Math.min(900, Number(j.duracion) || 0)) };
     if (map) {
       level.map = map;
@@ -149,6 +149,7 @@ export function parseLevelFile(text: string, fileName = ''): { ok: true; level: 
     const tag = (k: string) => clean((new RegExp(`\\[${k}\\s*:([^\\]]*)\\]`, 'i').exec(trimmed) ?? [])[1], 60);
     level = { title: tag('ti') || clean(fileName.replace(/\.[^.]+$/, ''), 60), artist: tag('ar'), author: tag('by'), lyrics: trimmed.slice(0, MAX_LYRICS), duration: 0 };
   }
+  if (draft) return { ok: true, level };
   if (!fileStats(level) && !level.lyrics.trim()) return { ok: false, reason: NO_LYRICS };
   if (!fileStats(level)) return { ok: false, reason: 'La letra necesita tiempos (formato LRC, por ejemplo "[00:12.50] una línea"), al menos 4 líneas.' };
   return { ok: true, level };
@@ -423,7 +424,7 @@ async function download(url: string, key: string, l: Level, note?: HTMLElement, 
 }
 
 /** Una tarjeta como las de la lista de mapas de osu!: portada, fondo borroso, datos y descargar al pasar. */
-function row(l: Level, url: string, key: string, detail: string, i = 0): HTMLLIElement {
+export function row(l: Level, url: string, key: string, detail: string, i = 0): HTMLLIElement {
   const li = el('li', `pc diff-${l.difficulty}`);
   li.style.setProperty('--i', String(Math.min(i, 19)));
   const a = el('a', 'pc-link');
@@ -626,153 +627,6 @@ function mountLevel(host: HTMLElement): void {
     .catch(() => say('No se pudo cargar ahora. Prueba otra vez en un rato.'));
 }
 
-function mountPublish(host: HTMLElement): void {
-  const { url, key } = env();
-  if (!url || !key) {
-    host.replaceChildren(el('p', 'community-state', NO_CLOUD));
-    return;
-  }
-  const login = host.querySelector<HTMLFormElement>('#pub-login')!;
-  const form = host.querySelector<HTMLFormElement>('#pub-form')!;
-  const msg = host.querySelector<HTMLElement>('#pub-msg')!;
-  const preview = host.querySelector<HTMLElement>('#pub-preview')!;
-  const music = host.querySelector<HTMLElement>('#pub-music')!;
-  const musicNote = host.querySelector<HTMLElement>('#pub-music-note')!;
-  const fileNote = host.querySelector<HTMLElement>('#pub-file-note')!;
-  let level: LevelFile | null = null;
-  /** Por qué no hay nivel para mandar: se dice junto al archivo y otra vez al intentar mandarlo. */
-  let why = NO_FILE;
-  const reject = (reason: string) => {
-    level = null;
-    why = fileNote.textContent = reason;
-    fileNote.classList.add('is-bad');
-    preview.replaceChildren();
-    showMusic();
-  };
-  /** Si esta cuenta puede subir música; null mientras no se sabe. */
-  let allowed: boolean | null = null;
-  const showMusic = () => {
-    const song = level?.song;
-    music.hidden = !song || allowed !== true;
-    fields('permission').required = fields('owned').required = !music.hidden;
-    musicNote.hidden = !song;
-    if (!song) return;
-    musicNote.textContent =
-      allowed === null
-        ? 'Revisando si tu cuenta puede subir música…'
-        : allowed
-          ? `El nivel se publica con su música (${songSize(song.bytes)}).`
-          : 'Tu cuenta no está autorizada para subir música: el nivel se publica sin ella. Quien lo baje carga su propio audio.';
-  };
-  const show = () => {
-    const s = loadSession();
-    login.hidden = !!s;
-    form.hidden = !s;
-    allowed = null;
-    if (s)
-      void activeSession(url, key)
-        .then((a) => (a ? canShareMusic(url, key, a.token) : false))
-        .then((ok) => {
-          allowed = ok;
-          showMusic();
-        });
-  };
-  login.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const email = (login.elements.namedItem('email') as HTMLInputElement).value.trim();
-    const pass = (login.elements.namedItem('pass') as HTMLInputElement).value;
-    msg.textContent = 'Entrando…';
-    void signIn(url, key, email, pass).then((r) => {
-      if ('error' in r) {
-        msg.textContent = r.error;
-        return;
-      }
-      saveSession(r.session);
-      msg.textContent = '';
-      show();
-    });
-  });
-  const fields = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-  const refresh = () => {
-    preview.replaceChildren();
-    if (!level) return;
-    level = { ...level, title: fields('title').value.trim().slice(0, 60), artist: fields('artist').value.trim().slice(0, 60), author: fields('author').value.trim().slice(0, 40) };
-    const st = fileStats(level);
-    if (!st) return;
-    const l: Level = { ...level, ...st, id: '', downloads: 0, publishedAt: null, pieces: level.map?.objs.length ?? 0, ...(level.song && allowed ? { audioPath: 'nuevo' } : {}) };
-    const ul = el('ul', 'lvls');
-    const li = row(l, url, key, '#');
-    li.querySelector('.pc-get')?.remove();
-    ul.append(li);
-    preview.append(el('p', 'pub-label', 'Así se va a ver:'), ul);
-  };
-  fields('file').addEventListener('change', () => {
-    const f = fields('file').files?.[0];
-    msg.textContent = '';
-    // Abrir la ventana y cancelar deja la casilla vacía.
-    if (!f) return reject(NO_FILE);
-    if (f.size > MAX_WITH_SONG) return reject(TOO_BIG);
-    fileNote.textContent = 'Leyendo el archivo…';
-    void f.text().then((txt) => {
-      const r = parseLevelFile(txt, f.name);
-      if (!r.ok) {
-        reject(r.reason);
-        return;
-      }
-      level = r.level;
-      fileNote.classList.remove('is-bad');
-      fileNote.textContent = `Archivo leído: ${f.name}`;
-      fields('title').value = level.title;
-      fields('artist').value = level.artist;
-      if (level.author) fields('author').value = level.author;
-      msg.textContent = level.map && !level.map.pasado ? NOT_PASSED : '';
-      showMusic();
-      refresh();
-    }).catch(() => reject('No se pudo leer el archivo. Elígelo otra vez.'));
-  });
-  for (const n of ['title', 'artist', 'author']) fields(n).addEventListener('input', refresh);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!level) {
-      msg.textContent = why;
-      return;
-    }
-    if (level.song && allowed === null) {
-      msg.textContent = 'Espera un momento: se está revisando si tu cuenta puede subir música.';
-      return;
-    }
-    refresh();
-    const lv = level;
-    const send = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
-    msg.textContent = lv.song && allowed ? 'Subiendo el nivel con su música…' : 'Mandando…';
-    send.disabled = true;
-    void activeSession(url, key).then(async (s) => {
-      if (!s) {
-        msg.textContent = 'La sesión se cerró: entra otra vez.';
-        show();
-        return;
-      }
-      const r = await publishLevel(url, key, s.token, lv, fetch, allowed ? { uid: s.uid, permission: fields('permission').value } : null);
-      if ('error' in r) {
-        msg.textContent = r.error;
-        return;
-      }
-      msg.textContent = '¡Listo! Tu nivel quedó en revisión. Cuando lo aprueben, sale en la lista.';
-      form.reset();
-      level = null;
-      why = NO_FILE;
-      fileNote.textContent = '';
-      preview.replaceChildren();
-      showMusic();
-    }).finally(() => (send.disabled = false));
-  });
-  form.querySelector('[data-act="logout"]')?.addEventListener('click', () => {
-    saveSession(null);
-    show();
-  });
-  show();
-}
-
 if (typeof document !== 'undefined') {
   const form = document.getElementById('pulso-search') as HTMLFormElement | null;
   const list = document.getElementById('pulso-list');
@@ -781,6 +635,4 @@ if (typeof document !== 'undefined') {
   if (form && list && state && more) mountList(form, list, state, more);
   const lvl = document.getElementById('pulso-level');
   if (lvl) mountLevel(lvl);
-  const pub = document.getElementById('pulso-publish');
-  if (pub) mountPublish(pub);
 }

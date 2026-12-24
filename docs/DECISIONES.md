@@ -1178,3 +1178,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - El juego entra como visitante: solo ve lo publicado y no puede cambiar nada, aparte de sumar la descarga.
 **Por qué:** lo pidió el dueño. El repo de PULSO es de Rubén y no debe llevar datos de la nube de RASTER.
 **Límite conocido:** la lista necesita internet. Jugar lo ya bajado, no.
+
+## D-117 — Subir una canción sin pasar por el juego
+**Fecha:** 2026-12-24
+**Decisión:** `/pulso/publicar/` pasa de pedir un archivo `.pulso` a cuatro pasos en la misma página: elegir el MP3, pegar la letra y marcarle los tiempos tocando un botón mientras suena, revisar los datos y mandar. La cuenta se pide solo al final. El `.pulso` y el `.lrc` siguen sirviendo, y si vienen sin letra o sin tiempos se completan ahí.
+**Por qué:** el dueño dijo que no se entendía cómo subir una canción. Quien llegaba con un MP3 no tenía por dónde entrar.
+**Lo que no cambia:** la música sale solo desde cuentas autorizadas y con permiso (D-114), y todo pasa por revisión. La página no busca letras por su cuenta: las pone quien sube.

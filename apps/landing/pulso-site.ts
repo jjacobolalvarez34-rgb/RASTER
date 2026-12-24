@@ -4,6 +4,7 @@
 
 import './pulso.css';
 import './pulso.ts';
+import './pulso-subir.ts';
 
 const bar = document.getElementById('pn');
 const up = document.getElementById('to-top');

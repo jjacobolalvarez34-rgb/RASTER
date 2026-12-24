@@ -1024,12 +1024,6 @@ textarea {
   letter-spacing: 0.04em;
   color: #777;
 }
-#pub-file-note:empty {
-  display: none;
-}
-#pub-file-note.is-bad {
-  color: #fff;
-}
 .pub-form .pub-check {
   grid-template-columns: 18px 1fr;
   align-items: start;
@@ -1046,6 +1040,219 @@ textarea {
   margin: 1px 0 0;
   padding: 0;
   accent-color: #fff;
+}
+/* Subir una canción, por pasos (D-117) */
+.pub-steps {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.pub-step {
+  scroll-margin-top: 90px;
+}
+.pub-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 6px;
+  font: 800 clamp(19px, 3vw, 26px) / 1.05 var(--sans);
+  letter-spacing: -0.03em;
+}
+.pub-step h2::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  font: 700 13px var(--mono);
+  letter-spacing: 0;
+}
+#step-1 h2::before {
+  content: '1';
+}
+#step-2 h2::before {
+  content: '2';
+}
+#step-3 h2::before {
+  content: '3';
+}
+#step-4 h2::before {
+  content: '4';
+}
+#pulso-publish .is-done h2::before {
+  content: '\2713';
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
+}
+.pub-step .pub-hint {
+  font-size: 12px;
+  color: #a5a5a5;
+}
+.pub-step .pub-hint.is-bad,
+.pub-need {
+  color: #fff;
+}
+.pub-step .pub-hint:empty,
+.pub-msg:empty {
+  display: none;
+}
+.pub-form label.pub-drop {
+  padding: 20px;
+  border: 1px dashed #666;
+  border-radius: 12px;
+  font: 13px / 1.5 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #ddd;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.pub-drop:hover,
+.pub-drop.is-over {
+  border-color: #fff;
+  background: var(--panel-2);
+}
+.pub-login {
+  display: grid;
+  gap: 4px;
+}
+.pub-login .btn {
+  justify-self: start;
+  margin-top: 18px;
+}
+.pub-need,
+.pub-msg {
+  margin: 16px 0 0;
+  font: 700 13px / 1.6 var(--mono);
+}
+.tap {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+.tap audio {
+  width: 100%;
+  color-scheme: dark;
+}
+.tap-now small {
+  display: block;
+  font: 12px var(--mono);
+  color: #a5a5a5;
+}
+.tap-now b {
+  display: block;
+  margin-top: 6px;
+  font: 800 clamp(20px, 4.6vw, 34px) / 1.05 var(--sans);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  text-shadow: var(--glow);
+}
+.tap-now b:empty,
+.tap-now small:empty {
+  display: none;
+}
+.tap-go {
+  min-height: 60px;
+  font-size: 13px;
+  touch-action: manipulation;
+  user-select: none;
+}
+.tap-go.is-live {
+  min-height: 110px;
+  font-size: 20px;
+}
+.tap-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 18px;
+}
+.tap-tools .link-btn {
+  min-height: 44px;
+}
+.tap-tools .link-btn[disabled] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.pub-form .tap-tools .pub-check {
+  margin: 0;
+  align-items: center;
+}
+.tap-list {
+  position: relative;
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: #444 transparent;
+}
+.tap-list li {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  color: #bbb;
+}
+.tap-list li.is-off {
+  color: #777;
+}
+.tap-list li.on {
+  color: #fff;
+  background: var(--panel-2);
+  box-shadow: inset 3px 0 #fff;
+}
+.tap-list button {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.tap-line {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px;
+  text-align: left;
+  font: 14px / 1.35 var(--sans);
+}
+.tap-line time {
+  flex: none;
+  width: 40px;
+  font: 12px var(--mono);
+}
+.tap-line span {
+  overflow-wrap: anywhere;
+}
+.tap-line[disabled] {
+  cursor: default;
+}
+.tap-nudge {
+  flex: none;
+  width: 44px;
+  font: 700 16px var(--mono);
+}
+.tap-nudge:hover {
+  color: #fff;
+}
+.howto-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 36px clamp(28px, 5vw, 64px);
+}
+.howto .howto-more {
+  margin: 20px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--mute);
 }
 .pub-preview {
   margin-top: 18px;
