@@ -6159,3 +6159,28 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: ver el tráiler con sonido. Subir `pulso-2.7.1.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork".
 - En vertical, la bola se sale de la pantalla en las escenas Órbita y Destello (en `docs/PENDIENTES.md`).
+
+## 2026-12-24 — Paso 114: PULSO en vertical, convertidor con respaldo y PULSO ordenado para Rubén
+
+**Qué pidió el dueño:** arreglar PULSO en celular vertical y el convertidor de YouTube; dejar el ASCII para después; y ordenar los cambios de PULSO en documentos, con un comando, porque Rubén empieza a trabajar ahí.
+
+**Qué se hizo**
+- **PULSO 2.7.2:** en Órbita, Destello y Camino la bola ya no se sale en vertical. Los tamaños salían del alto; ahora, del lado que mande (`13d-escenas.js`). Prueba nueva: `escenas-vertical.test.js`.
+- **Documentos de PULSO** (repo ballmusic): `CLAUDE.md`, `docs/ESTADO.md`, `MAPA.md`, `HISTORIA.md`, `RASTER.md` y `ESCENAS.md`, y los comandos `/pulso` y `/cerrar`. El `RASTER.md` de la raíz se repartió entre `docs/HISTORIA.md` y `docs/RASTER.md`.
+- **Convertidor:** si los servidores públicos no contestan en 5 s o YouTube rechaza su enlace, el audio sale por Sonora web, que ya viene con RASTER (`server/youtube/youtube.ts`, `SonoraWeb.ask`). La búsqueda tiene el mismo respaldo (`/youtube/buscar`, PULSO 2.7.3).
+- **Sonora:** subido el cambio que deja pedir la lista de canciones y tocar una.
+
+**Qué se encontró**
+- El servidor público que contestaba da un enlace que YouTube rechaza (403). El convertidor estaba fallando por eso.
+- Pedida a pedazos por Sonora, YouTube a veces entrega solo el primer megabyte. Pedida entera, como al reproducir, llegó 16 de 16 veces. No se hizo nada para esquivar los controles de YouTube: si un día la rechaza, PULSO avisa.
+
+**Cómo se probó**
+- PULSO: sus 13 archivos de pruebas en verde. La prueba nueva falla con el dibujo de antes y pasa con el de ahora.
+- Convertidor, con canciones de verdad: 12 de 12 descargas completas, 6 de ellas con los servidores públicos bloqueados. Entre 2 y 6,5 s cada una.
+- RASTER: `pnpm lint` y `pnpm test` (723) en verde. De las 10 pruebas de navegador que tocan PULSO y la tienda, 9 en verde; la de "modos (D-019)" pasó 2 de 6 veces, y las fallas salieron en puntos distintos (una al abrir la página), con el procesador al 93 % por otros programas. Repetirla con el PC libre. No se corrió el e2e completo ni `pnpm test:web`.
+
+**Pendiente**
+- Del usuario: subir `pulso-2.7.3.zip` y `catalogo.json` (en `dist/tienda/`) a la versión "juegos", y "Sync fork". El arreglo del convertidor va en el servidor: a los equipos instalados les llega con la próxima versión de RASTER.
+- Del usuario: publicar Sonora web en Cloudflare para conectarla a RASTER en la web (pasos en su `web/README.md`).
+- Del usuario: crear la segunda cuenta de RASTER, para los niveles que haga Claude, y pasar los mp3. A la comunidad sube el nivel, nunca el audio; como el nivel lleva la letra, solo canciones propias o de licencia libre.
+- En pausa por el dueño: el ASCII para la Comunidad.

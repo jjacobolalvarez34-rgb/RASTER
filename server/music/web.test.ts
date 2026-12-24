@@ -32,6 +32,14 @@ describe('Sonora web dentro de RASTER (D-108)', () => {
     expect(findSonoraWeb([join(dir, 'nada')])).toBeNull();
   });
 
+  it('contesta desde el servidor sin abrir puerto, y apagada no contesta', async () => {
+    const web = new SonoraWeb(dir, 0);
+    const r = await web.ask('/api/stream/x', { headers: { range: 'bytes=0-9' } });
+    expect(await r!.text()).toContain('/api/stream/x GET');
+    expect(r!.headers.get('x-range')).toBe('bytes=0-9');
+    expect(await new SonoraWeb(null).ask('/api/stream/x')).toBeNull();
+  });
+
   it('sirve la página, sus rutas y la API; y a nadie más', async () => {
     const web = new SonoraWeb(dir, 0);
     const url = (await web.start())!;

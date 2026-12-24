@@ -50,7 +50,7 @@ Ejemplos: `apps/screen/public/invitados/demo-salto/index.html` (escucha la pausa
 
 ## PULSO (juego musical de un amigo)
 
-PULSO es un juego musical de plataformas de una persona: la letra de la canción es el mapa. Repositorio privado `feps345/ballmusic` (el dueño es colaborador). La rama **`raster`** lo prepara para RASTER sin cambiar cómo se juega en su página: trae su `raster.json`, cierra ayuda y ajustes con teclado, Espacio vuelve a jugar en resultados y la ayuda no se abre sola dentro de un marco. Detalle en su `RASTER.md`.
+PULSO es un juego musical de plataformas de una persona: la letra de la canción es el mapa. Repositorio privado `feps345/ballmusic` (el dueño es colaborador). La rama **`raster`** lo prepara para RASTER sin cambiar cómo se juega en su página: trae su `raster.json`, cierra ayuda y ajustes con teclado, Espacio vuelve a jugar en resultados y la ayuda no se abre sola dentro de un marco. Detalle en su `docs/RASTER.md`; cómo va el juego, en `docs/ESTADO.md`.
 
 Botones (en `raster.json` de esa rama):
 
@@ -65,6 +65,8 @@ Botones (en `raster.json` de esa rama):
 Mando (2026-12-04, `"padEvents": true`): PULSO usa su propia lógica de mando con los botones que le pasa RASTER.
 
 **Convertidor de YouTube (2026-12-14, D-056, temporal):** dentro de RASTER, en "tu canción", BAJAR AUDIO baja el audio del video elegido por el servidor de RASTER (`/youtube/audio`) y lo deja cargado para jugar; GUARDAR ARCHIVO lo guarda. Se apaga con `RASTER_YOUTUBE=no`. Se quita cuando RASTER se cobre. PULSO también escucha la pausa y el sonido de RASTER y trae `"controls"` (versión 1.1.0 de la tienda: hay que volver a subir el paquete de la tienda para que les llegue a los equipos instalados).
+
+**Respaldo (2026-12-24):** si los servidores públicos no contestan en 5 s, o YouTube rechaza su enlace, el audio y la búsqueda (`/youtube/buscar`) salen por Sonora web, que viene con RASTER. Con `RASTER_MUSICA=0` no hay respaldo.
 
 | Mando | Menú | Jugando |
 |---|---|---|

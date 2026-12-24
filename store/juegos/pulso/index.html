@@ -1265,7 +1265,7 @@ function kinMerge(L){const own=L.handStunts;if(!L.moves){if(!L.trigs.some(o=>o.k
 // traer dos escenas encadenadas. Entre plano y plano siempre hay una transición, y la bola la cruza sin desaparecer.
 // Todo sale del tiempo de la canción: rebobinar no lo desordena.
 //
-// CÓMO SE AGREGA ALGO (guía completa en ESCENAS.md). Lo que se anota aquí aparece solo en el reparto automático, en
+// CÓMO SE AGREGA ALGO (guía completa en docs/ESCENAS.md). Lo que se anota aquí aparece solo en el reparto automático, en
 // la paleta y las propiedades del editor, en los niveles .pulso y en las pruebas:
 //   una escena      una ficha en ESC  + su dibujo en ESC_DRAW (13d-escenas.js)
 //   una transición  un nombre en ESC_TRANS + su rama en escCompose (13d-escenas.js)
@@ -2794,19 +2794,19 @@ function drawEspejo(s,t,p,c){const bx=W*.3,V=Math.min(W*.5,H*1.05),h=H*.13,row=l
 /** Segundos libres alrededor de una palabra en su carril, para que no se encime con la vecina. */
 function escRoom(s,m){if(m.room)return m.room;let r=2;for(const q of s.marks)if(q!==m&&!q.bad&&q.lane===m.lane)r=Math.min(r,Math.abs(q.t-m.t));return m.room=Math.max(.2,r)}
 /** Una luna con cráteres; la letra gira a su alrededor y tú corres por fuera o por dentro. */
-function drawOrbita(s,t,p,c){const cx=W/2,cy=H*.535,R0=H*.355,off=H*.072,A0=-2.15,om=1.3,rad=l=>R0+(l?-1:1)*off,pulse=1+beat*.03;
-  g.strokeStyle=p.ink;g.lineWidth=2;for(let i=0;i<3;i++){g.globalAlpha=.16;g.beginPath();g.arc(cx,cy,R0+off*2+H*(.1+.13*i)+((t*.05)%.13)*H,0,6.284);g.stroke()}
-  g.globalAlpha=.55;g.setLineDash([H*.012,H*.022]);g.lineDashOffset=t*H*.09;g.beginPath();g.arc(cx,cy,R0,0,6.284);g.stroke();g.setLineDash([]);g.globalAlpha=1;
-  g.save();g.translate(cx,cy);g.scale(pulse,pulse);const r=H*.205;g.fillStyle=p.soft;g.beginPath();g.arc(0,0,r,0,6.284);g.fill();g.save();g.clip();g.rotate(t*.16);g.fillStyle='rgba(0,0,0,.16)';for(let i=0;i<9;i++){const a=seed(i,21)*6.284,q=r*Math.sqrt(seed(i,22))*.9;g.beginPath();g.arc(Math.cos(a)*q,Math.sin(a)*q,r*(.06+.13*seed(i,23)),0,6.284);g.fill()}g.restore();
+function drawOrbita(s,t,p,c){const cx=W/2,cy=H*.535,U=Math.min(H,W*1.15),R0=U*.355,off=U*.072,A0=-2.15,om=1.3,rad=l=>R0+(l?-1:1)*off,pulse=1+beat*.03;
+  g.strokeStyle=p.ink;g.lineWidth=2;for(let i=0;i<3;i++){g.globalAlpha=.16;g.beginPath();g.arc(cx,cy,R0+off*2+U*(.1+.13*i)+((t*.05)%.13)*U,0,6.284);g.stroke()}
+  g.globalAlpha=.55;g.setLineDash([U*.012,U*.022]);g.lineDashOffset=t*U*.09;g.beginPath();g.arc(cx,cy,R0,0,6.284);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+  g.save();g.translate(cx,cy);g.scale(pulse,pulse);const r=U*.205;g.fillStyle=p.soft;g.beginPath();g.arc(0,0,r,0,6.284);g.fill();g.save();g.clip();g.rotate(t*.16);g.fillStyle='rgba(0,0,0,.16)';for(let i=0;i<9;i++){const a=seed(i,21)*6.284,q=r*Math.sqrt(seed(i,22))*.9;g.beginPath();g.arc(Math.cos(a)*q,Math.sin(a)*q,r*(.06+.13*seed(i,23)),0,6.284);g.fill()}g.restore();
   g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.arc(0,0,r,-.9,2.25);g.arc(-r*.28,-r*.28,r*.98,1.95,-.55,true);g.fill();g.restore();
   let now=null,old=null;for(const m of s.marks)if(!m.bad&&m.t<=t){old=now;now=m}
-  if(old&&t-now.t<.25)escWord(old,2,cx,cy,H*.35,H*.12,p.ink,{out:(t-now.t)*1.8});if(now)escWord(now,2,cx,cy,H*.35,H*.12,now.ws[0].lit?p.key:p.ink,{d:t-now.t+.05,hit:escLit(now,t)});
+  if(old&&t-now.t<.25)escWord(old,2,cx,cy,U*.35,U*.12,p.ink,{out:(t-now.t)*1.8});if(now)escWord(now,2,cx,cy,U*.35,U*.12,now.ws[0].lit?p.key:p.ink,{d:t-now.t+.05,hit:escLit(now,t)});
   for(const m of s.marks){const a=A0+(m.t-t)*om,far=clamp((A0+5.1-a)/.7,0,1);if(far<=0||a<A0-1)continue;const ra=rad(m.lane);
-    if(m.bad){const fade=clamp((a-A0+.7)*3,0,1);g.globalAlpha=fade;escBad(cx+Math.cos(a)*ra,cy+Math.sin(a)*ra,H*.042*inOut(far),t,p.claro);g.globalAlpha=1;continue}
+    if(m.bad){const fade=clamp((a-A0+.7)*3,0,1);g.globalAlpha=fade;escBad(cx+Math.cos(a)*ra,cy+Math.sin(a)*ra,U*.042*inOut(far),t,p.claro);g.globalAlpha=1;continue}
     // Cada letra va parada sobre la curva; al recogerla sale despedida.
-    const C=escChars(m,0),lit=escLit(m,t),h=H*(m.key?.085:.066),z=Math.min(h/72,ra*Math.min(.82,escRoom(s,m)*om*.9)/C.w),q=lit===undefined?0:clamp(lit/.5,0,1);g.font=escFont(0);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=lit!==undefined||m.key?p.key:p.ink;
-    C.l.forEach((l,i)=>{const an=a+(l.x-C.w*.5)*z/ra,rr=ra+q*q*H*.3*(m.lane?-.5:1),pop=kinSnap(clamp(far*1.6-i*.05,0,1));g.save();g.translate(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr);g.rotate(an+Math.PI/2+q*(i%2?1.4:-1.4));g.scale(z*pop*(1+q*.4),z*pop*(1+q*.4));g.globalAlpha=(1-q)*(m.ws[0].miss?escFade(m,t):1)*far*clamp((a-A0+1)*2,0,1);g.fillText(l.ch,0,36);g.restore()})}
-  const ra=lerp(rad(0),rad(1),escPos(t));escBall(cx+Math.cos(A0)*ra,cy+Math.sin(A0)*ra,H*.028,p)}
+    const C=escChars(m,0),lit=escLit(m,t),h=U*(m.key?.085:.066),z=Math.min(h/72,ra*Math.min(.82,escRoom(s,m)*om*.9)/C.w),q=lit===undefined?0:clamp(lit/.5,0,1);g.font=escFont(0);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=lit!==undefined||m.key?p.key:p.ink;
+    C.l.forEach((l,i)=>{const an=a+(l.x-C.w*.5)*z/ra,rr=ra+q*q*U*.3*(m.lane?-.5:1),pop=kinSnap(clamp(far*1.6-i*.05,0,1));g.save();g.translate(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr);g.rotate(an+Math.PI/2+q*(i%2?1.4:-1.4));g.scale(z*pop*(1+q*.4),z*pop*(1+q*.4));g.globalAlpha=(1-q)*(m.ws[0].miss?escFade(m,t):1)*far*clamp((a-A0+1)*2,0,1);g.fillText(l.ch,0,36);g.restore()})}
+  const ra=lerp(rad(0),rad(1),escPos(t));escBall(cx+Math.cos(A0)*ra,cy+Math.sin(A0)*ra,U*.028,p)}
 /** Cortes: el color nuevo nace donde cae la bola y crece hasta llenar, y la palabra se escribe mientras la otra se aleja. */
 function drawCortes(s,t,p0,c){let i=-1;while(i+1<s.marks.length&&s.marks[i+1].t<=t)i++;const m=s.marks[i],nx=s.marks[i+1],prev=s.marks[i-1],cx=W/2,cy=H*.41,fy=H*.88,n=s.look.comp<0?(i+s.n*3)%10:s.look.comp,P=q=>escPal(s,q),p=P(i+1),old=P(i);
   if(m){const d=t-m.t,grow=ease(clamp(d/.42,0,1)),v=n%5;
@@ -2835,26 +2835,26 @@ function escAim(m,t,x,y,p){if(!m||m.free)return;const e=clamp((m.t-t)/.6,0,1);if
 /** Camino: las palabras están escritas en una hoja enorme y la cámara sigue a la bola que rebota de una a otra. */
 function escRoad(s){if(s.road)return s.road;const o=[];let x=0,y=0;s.marks.forEach((m,i)=>{const f=i%3,h=m.key?.26:Array.from(m.text).length<4?.13:.18,C=escChars(m,f),z=Math.min(h/72,1.05/C.w),w=C.w*z,hh=72*z,prev=o[i-1];if(prev){const k=i%5;if(k===1||k===2){x=prev.x+prev.w/2+w/2+.14;y=prev.y+(k===1?.05:-.08)}else if(k===3){x=prev.x+.16;y=prev.y+prev.h/2+hh/2+.3}else if(k===4){x=prev.x-prev.w*.2-.1;y=prev.y+prev.h/2+hh/2+.28}else{x=prev.x+prev.w/2+w/2+.02;y=prev.y+.3}}
   o.push({x,y,w,h:hh,f,r:(seed(i,s.t0)-.5)*.2})});return s.road=o}
-function drawCamino(s,t,p,c){const L=escRoad(s),M=s.marks;let i=-1;while(i+1<M.length&&M[i+1].t<=t)i++;const U=H,a=L[Math.max(0,i)],b=L[Math.min(M.length-1,i+1)],ta=i<0?s.t0:M[i].t,tb=i+1<M.length?M[i+1].t:s.t1,u=clamp((t-ta)/(tb-ta),0,1),e=inOut(u*1.12),top=q=>({x:q.x,y:q.y-q.h*.5-.045}),A=i<0?{x:b.x-.7,y:b.y-.5}:top(a),B=i+1<M.length?top(b):{x:a.x+.9,y:a.y-.4};
+function drawCamino(s,t,p,c){const L=escRoad(s),M=s.marks;let i=-1;while(i+1<M.length&&M[i+1].t<=t)i++;const U=Math.min(H,W*.9),a=L[Math.max(0,i)],b=L[Math.min(M.length-1,i+1)],ta=i<0?s.t0:M[i].t,tb=i+1<M.length?M[i+1].t:s.t1,u=clamp((t-ta)/(tb-ta),0,1),e=inOut(u*1.12),top=q=>({x:q.x,y:q.y-q.h*.5-.045}),A=i<0?{x:b.x-.7,y:b.y-.5}:top(a),B=i+1<M.length?top(b):{x:a.x+.9,y:a.y-.4};
   const jump=Math.min(.34,.1+(tb-ta)*.3),px=lerp(A.x,B.x,u),py=lerp(A.y,B.y,u)-4*u*(1-u)*jump,mx=lerp(i<0?B.x-.3:a.x,b.x,e),my=lerp(i<0?B.y:a.y,b.y,e),far=Math.hypot(b.x-a.x,b.y-a.y),z=1.12-.2*Math.sin(Math.PI*u)*Math.min(1,far)-(b.w>.9?.12:0)*e,rot=-lerp(i<0?0:a.r,b.r,e)*.8*escSoft();
   g.save();g.translate(W*.5,H*.54);g.rotate(rot);g.scale(z*U,z*U);s.cx=lerp(mx,px,.35);s.cy=lerp(my,py,.18);g.translate(-s.cx,-s.cy);
   // El hilo que une las palabras se va dibujando con la bola.
   g.strokeStyle=p.key;g.lineCap='round';g.lineWidth=.007;g.globalAlpha=.55;g.beginPath();for(let k=Math.max(0,i-3);k<=i+1&&k<L.length;k++){if(!k)continue;const q=L[k-1],w=L[k],v=k<=i?1:e,x1=q.x+q.w*.3,y1=q.y+q.h*.75,x2=w.x-w.w*.3,y2=w.y+w.h*.75;g.moveTo(x1,y1);for(let n=1;n<=14;n++){const o=n/14*v;g.lineTo(lerp(x1,x2,o),lerp(y1,y2,o)+Math.sin(o*Math.PI)*.1+Math.sin(o*12+k)*.012)}}g.stroke();g.globalAlpha=1;
   for(let k=Math.max(0,i-6);k<Math.min(M.length,i+3);k++){const m=M[k],q=L[k],d=t-m.t+.62,lit=escLit(m,t);if(d<=0)continue;const hit=lit===undefined?0:Math.exp(-7*lit)*Math.sin(lit*22)*.025;g.save();g.translate(q.x,q.y+hit);g.rotate(q.r);g.globalAlpha=m.ws[0].miss?escFade(m,t):1;g.scale(1/600,1/600);escWord(m,q.f,0,0,q.w*600*1.02,q.h*600*1.02,lit!==undefined?p.key:p.ink,{d,melt:escMelt(m,t),line:lit===undefined&&m.t<t&&!m.ws[0].miss,hit:lit,shade:p.claro?'rgba(0,0,0,.16)':'rgba(0,0,0,.4)'});g.restore()}
   if(i+1<M.length&&!M[i+1].free){const n=clamp((tb-t)/.6,0,1);if(n<1){g.strokeStyle=p.key;g.lineWidth=.007;g.globalAlpha=1-n;g.beginPath();g.arc(B.x,B.y,.05+.15*n,0,6.284);g.stroke();g.globalAlpha=1}}
-  const sq=Math.exp(-14*(t-ta))*.3;escBall(px,py,H*.03,p,1+sq,1-sq);g.restore()}
+  const sq=Math.exp(-14*(t-ta))*.3;escBall(px,py,U*.03,p,1+sq,1-sq);g.restore()}
 /** Destello: negro y letra que brilla. La frase espera en contorno, se llena al pasar y las vocales se estiran en estrellas. */
 function escRibbon(s){if(s.rib)return s.rib;const M=s.marks,o=[];let X=0;M.forEach((m,i)=>{const h=m.key?.165:.13,z=h/72,C=escChars(m,0),dt=(M[i+1]?M[i+1].t:s.t1)-m.t,L=Math.max(C.w*z+.12,dt*1.22),n=clamp(Math.floor((L-C.w*z-.12)/(104*z)+.1),0,3),c=[];let x=X;for(const q of n?stretchWord(m.text,0,n,m.text.length<4||m.text.includes(" ")):C.l){if(q.ch!==' ')c.push({ch:q.ch,star:q.star,x:x+q.w*z/2});x+=q.w*z}o.push({X,L,z,c,end:x,inv:(m.key||i%3===2)&&!(o[i-1]&&o[i-1].inv)});X+=L});return s.rib=o}
-function drawDestello(s,t,p,c){const L=escRibbon(s),M=s.marks,U=H;let i=-1;while(i+1<M.length&&M[i+1].t<=t)i++;const ta=i<0?s.t0:M[i].t,tb=i+1<M.length?M[i+1].t:s.t1,u=clamp((t-ta)/(tb-ta),0,1),xa=i<0?-.8:L[i].X,xb=i+1<M.length?L[i+1].X:L[i].X+L[i].L,x=lerp(xa,xb,u),V=(xb-xa)/(tb-ta),wy=q=>Math.sin(q*2.6-t*1.5)*.034*escSoft();
+function drawDestello(s,t,p,c){const L=escRibbon(s),M=s.marks,U=Math.min(H,W*1.05);let i=-1;while(i+1<M.length&&M[i+1].t<=t)i++;const ta=i<0?s.t0:M[i].t,tb=i+1<M.length?M[i+1].t:s.t1,u=clamp((t-ta)/(tb-ta),0,1),xa=i<0?-.8:L[i].X,xb=i+1<M.length?L[i+1].X:L[i].X+L[i].L,x=lerp(xa,xb,u),V=(xb-xa)/(tb-ta),wy=q=>Math.sin(q*2.6-t*1.5)*.034*escSoft();
   const cx=x+.36,sx=q=>W/2+(q-cx)*U,sy=q=>H*.52+wy(q)*U,m=M[i],d=t-ta,inv=m&&m.ws[0].lit&&L[i].inv;let ink=p.ink,claro=0;
-  if(inv){const op=ease(clamp(d/.14,0,1)),cl=1-inOut((t-tb+.2)/.2),hh=H*(.12+.2*Math.exp(-6*d))*op*Math.max(.004,cl),y=X=>sy(cx+(X-W/2)/U),full=d>.32;glowOn(p.ink,H*.04);wavyBand(y,hh,full?p.ink:'#777',t);glowOff();if(!full){g.save();g.beginPath();g.rect(-W*.1,H*.52-hh,W*1.2,hh*2);g.clip();g.fillStyle=p.ink;starPath(sx(x),sy(x),Math.hypot(W,H)*1.6*ease(clamp(d/.34,0,1)),d*2);g.fill();g.restore()}if(cl>.5){ink=p.bg;claro=1}}
+  if(inv){const op=ease(clamp(d/.14,0,1)),cl=1-inOut((t-tb+.2)/.2),hh=U*(.12+.2*Math.exp(-6*d))*op*Math.max(.004,cl),y=X=>sy(cx+(X-W/2)/U),full=d>.32;glowOn(p.ink,U*.04);wavyBand(y,hh,full?p.ink:'#777',t);glowOff();if(!full){g.save();g.beginPath();g.rect(-W*.1,H*.52-hh,W*1.2,hh*2);g.clip();g.fillStyle=p.ink;starPath(sx(x),sy(x),Math.hypot(W,H)*1.6*ease(clamp(d/.34,0,1)),d*2);g.fill();g.restore()}if(cl>.5){ink=p.bg;claro=1}}
   g.textAlign='center';g.textBaseline='alphabetic';g.font=escFont(0);
   for(let k=Math.max(0,i-3);k<Math.min(M.length,i+4);k++){const q=L[k],w=M[k],al=escFade(w,t);if(sx(q.X)>W*1.1||sx(q.end)<-W*.1)continue;q.c.forEach((o,j)=>{const X=sx(o.x);if(X<-60||X>W+60)return;const past=x-o.x,on=k<i||k===i&&past>=0,e=on?past/Math.max(.2,V):0,lit=w.ws[0].lit;
       g.save();g.translate(X,sy(o.x));g.rotate(Math.cos(o.x*2.6-t*1.5)*.08*escSoft());const zz=q.z*U*(on?1+.42*Math.exp(-9*e):1)*(k===i&&lit?1+.1*Math.exp(-8*d):1);g.scale(zz,zz);g.globalAlpha=on?al:(claro?.85:.6)*clamp((W*1.05-X)/(W*.2),0,1);
-      const col=on&&lit&&e<.13?p.key:on&&!lit?(claro?'#888':'#77777f'):ink;if(on){if(lit&&!claro)glowOn(col,H*.022);g.fillStyle=col;if(o.star){starPath(0,0,30,Math.sin(t*3+j)*.25);g.fill()}else g.fillText(o.ch,0,36)}
+      const col=on&&lit&&e<.13?p.key:on&&!lit?(claro?'#888':'#77777f'):ink;if(on){if(lit&&!claro)glowOn(col,U*.022);g.fillStyle=col;if(o.star){starPath(0,0,30,Math.sin(t*3+j)*.25);g.fill()}else g.fillText(o.ch,0,36)}
       else if(o.star){g.fillStyle=ink;starPath(0,0,9);g.fill()}else if(o.ch!=='-'){g.strokeStyle=ink;g.lineWidth=claro?3.4:2.6;g.strokeText(o.ch,0,36)}glowOff();g.restore()})}
   g.globalAlpha=1;const nx=M[i+1],hop=nx?Math.sin(Math.PI*clamp((t-tb+.34)/.34,0,1))*.09:0,bh=(m&&m.key?.1:.078)+.055,bp=claro?{...p,claro:1,ink:p.bg}:p;if(nx)escAim(nx,t,sx(L[i+1].X),sy(L[i+1].X)-bh*U,bp);
-  const sq=Math.exp(-14*d)*.3;escBall(sx(x),sy(x)-(bh+hop)*U,H*.03,bp,1+sq,1-sq)}
+  const sq=Math.exp(-14*d)*.3;escBall(sx(x),sy(x)-(bh+hop)*U,U*.03,bp,1+sq,1-sq)}
 /** Cine: un proyector lanza la letra dentro de su haz de luz; tú vas de pie en la luz, arriba o abajo. */
 function drawCine(s,t,p,c){const lx=W*.19,ly=H*.5,bx=W*.66,K=1.3,sc=z=>1/(1+Math.max(-.62,z)*K),X=k=>lx+(bx-lx)*k,Y=(l,k)=>ly+(l?-1:1)*H*.205*k,on=inOut((t-s.t0-.45)/.5),fl=.93+.07*Math.sin(t*47)*Math.sin(t*31);
   // Luna de fondo, como en el video.
@@ -3425,7 +3425,9 @@ async function ytFetchJson(url,ms){const ctl=new AbortController(),tm=setTimeout
 async function ytInstanceList(){if(ytBases)return ytBases;let found=[];
   try{const list=await ytFetchJson('https://api.invidious.io/instances.json?sort_by=health',5000);found=(list||[]).map(x=>x&&x[1]).filter(x=>x&&x.api&&x.cors&&x.type==='https'&&x.uri).map(x=>x.uri.replace(/\/$/,''))}catch(e){}
   ytBases=[...new Set([ytSaved(),...found,...YT_INSTANCES].filter(Boolean))];return ytBases}
-async function ytSearch(q){for(const base of await ytInstanceList()){try{const r=ytResults(await ytFetchJson(base+'/api/v1/search?'+new URLSearchParams({q,type:'video'}),7000));if(r.length){ytSaved(base);return r}}catch(e){}}return null}
+// Dentro de RASTER, si el primero no contesta se le pide al servidor de RASTER (/youtube/buscar) antes de seguir con los demás.
+async function ytSearch(q){let raster=ytCanGet;for(const base of await ytInstanceList()){try{const r=ytResults(await ytFetchJson(base+'/api/v1/search?'+new URLSearchParams({q,type:'video'}),raster?4000:7000));if(r.length){ytSaved(base);return r}}catch(e){}
+    if(raster){raster=false;try{const r=ytResults(await ytFetchJson('/youtube/buscar?'+new URLSearchParams({q}),13000));if(r.length)return r}catch(e){}}}return null}
 async function runYtSearch(dur){const q=$('ytQ').value.trim(),list=$('ytList'),note=$('ytNote');if(!q){$('ytQ').focus();return}
   list.textContent='';$('ytPick').hidden=true;ytPicked=null;$('ytGo').disabled=true;note.textContent='Buscando en YouTube…';
   const found=await ytSearch(q);$('ytGo').disabled=false;

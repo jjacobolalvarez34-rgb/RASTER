@@ -56,7 +56,7 @@ import { STARTUP_EVENT, StartupStore } from './startup/startup.ts';
 import { OperatorKey } from './operator/key.ts';
 import { byteRange, StudioStore } from './studio/studio.ts';
 import { artPack, openPack, venuePack } from './studio/pack.ts';
-import { handleYoutube } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
+import { handleYoutube, setYoutubeBackup } from './youtube/youtube.ts'; // convertidor de PULSO, temporal (ver el archivo)
 import { NightBoard } from './night/night.ts';
 import { VenueStats } from './stats/stats.ts';
 import { BadgeLedger, badgeHash, estelaAwards, orugaAwards, trazoAwards, type Award } from './profile/badges.ts';
@@ -228,6 +228,7 @@ const musicWeb = new SonoraWeb(findSonoraWeb([process.env.RASTER_SONORA_WEB, joi
 let musicHere: { id: string; state: MusicState } | null = null;
 /** Operadores que esperan a que la pantalla encienda la música. */
 let musicWaiting: ((s: MusicState) => void)[] = [];
+if (musicWeb.installed) setYoutubeBackup((path, init) => musicWeb.ask(path, init)); // el convertidor de PULSO, si los servidores públicos fallan
 const musicApp = () => sonoraApp(music.installed || musicWeb.installed);
 const musicWatchers = new Set<string>();
 let musicLast = '';

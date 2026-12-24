@@ -54,6 +54,7 @@ export class SonoraWeb {
   private server: Server | null = null;
   private starting: Promise<string | null> | null = null;
   private url: string | null = null;
+  private worker: Promise<Worker | null> | null = null;
 
   constructor(
     private readonly dir: string | null,
@@ -72,15 +73,27 @@ export class SonoraWeb {
     return this.starting;
   }
 
+  private load(): Promise<Worker | null> {
+    this.worker ??= import(/* @vite-ignore */ pathToFileURL(workerFile(this.dir!)!).href)
+      .then((m) => (m as { default: Worker }).default)
+      .catch((err: unknown) => {
+        console.error('Música: no se pudo cargar Sonora web:', err);
+        this.worker = null;
+        return null;
+      });
+    return this.worker;
+  }
+
+  /** Le pregunta algo a la API de Sonora desde el servidor, sin abrir puerto (respaldo del convertidor de PULSO). */
+  async ask(path: string, init?: RequestInit): Promise<Response | null> {
+    const worker = this.installed ? await this.load() : null;
+    return worker ? worker.fetch(new Request(`http://localhost${path}`, init), {}) : null;
+  }
+
   private async launch(): Promise<string | null> {
     const dir = this.dir!;
-    let worker: Worker;
-    try {
-      worker = ((await import(/* @vite-ignore */ pathToFileURL(workerFile(dir)!).href)) as { default: Worker }).default;
-    } catch (err) {
-      console.error('Música: no se pudo cargar Sonora web:', err);
-      return null;
-    }
+    const worker = await this.load();
+    if (!worker) return null;
     for (let i = 0; i < TRIES; i++) {
       const port = this.firstPort ? this.firstPort + i : 0;
       const server = createServer((req, res) => void this.answer(dir, worker, req, res));

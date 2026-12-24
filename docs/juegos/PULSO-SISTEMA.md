@@ -6,11 +6,11 @@ Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disp
 
 **Meteoritos y robots (2.2.0):** idea del dueño. En los tramos más fuertes caen columnas de ruido desde arriba, con marca de dónde caen, o vienen robots de frente con un letrero ("SALTA" o "NO SALTES"). Van sobre la letra, en todas las canciones menos el tutorial, y también están en la paleta del editor.
 
-**Gráficos y selector (2.3.0, D-110):** cuatro niveles de gráficos con opciones sueltas y contador de cuadros (`02b-graficos.js`), y el menú ordenado como el de osu! (`16b-menu.js`): índice a la izquierda, tarjetas y ficha. El detalle está en `RASTER.md` del repo de PULSO.
+**Gráficos y selector (2.3.0, D-110):** cuatro niveles de gráficos con opciones sueltas y contador de cuadros (`02b-graficos.js`), y el menú ordenado como el de osu! (`16b-menu.js`): índice a la izquierda, tarjetas y ficha. El detalle está en `docs/HISTORIA.md` del repo de PULSO.
 
 **Escenas (2.4.0, de Rubén):** tramos que se juegan con otra regla: caída, camino, órbita, cortes, cine, destello, pista, reloj y espejo (`07c-escenas.js`, `13d-escenas.js`). La letra sigue siendo lo que se juega. También cámara cinética (`07b`/`13c-cinetica.js`), cierre nuevo (`13e-cierre.js`) y dificultades más rápidas.
 
-**Saltos y escenas editables (2.5.0, D-111):** siempre hay salto entre versos, y dentro del verso se corta donde se respira. Las escenas son piezas del editor y salen del catálogo `ESC`. La guía, con la regla para agregar nuevas, es `ESCENAS.md` del repo de PULSO.
+**Saltos y escenas editables (2.5.0, D-111):** siempre hay salto entre versos, y dentro del verso se corta donde se respira. Las escenas son piezas del editor y salen del catálogo `ESC`. La guía, con la regla para agregar nuevas, es `docs/ESCENAS.md` del repo de PULSO.
 
 **Portada y perfil (2.7.1, D-113):** el juego abre con la intro y una portada con el logo, que se mueve con la música (`20-intro.js` a `24-encendido.js`). También hay pantalla de carga con el logo y perfil, que dentro de RASTER es la tarjeta del jugador.
 
@@ -18,7 +18,7 @@ Pedido del dueño (2026-12-22): sistematizar PULSO (cada función, objeto y disp
 
 **Lo que respondió el dueño al plan:** "mundo" era una muletilla, son niveles; el editor va solo en PC; para publicar hay que pasar el propio nivel; no hace falta avisarle a Rubén; PULSO es de código abierto y no se cobra; se conserva la identidad visual.
 
-**Las secciones 1 a 5 son el plan original.** La lista exacta de piezas y campos es el catálogo del código: `src/js/08b-objetos.js`. El uso diario está en `RASTER.md` de ballmusic.
+**Las secciones 1 a 5 son el plan original.** La lista exacta de piezas y campos es el catálogo del código: `src/js/08b-objetos.js`. El uso diario está en `docs/` de ballmusic.
 
 **Qué se toma de Geometry Dash y qué no.** Se toma el orden: categorías de objetos, grupos, disparadores que actúan sobre grupos, puertas que cambian el movimiento, práctica y verificación. No se toman su aspecto, sus nombres, sus íconos ni sus niveles. PULSO sigue siendo la letra de la canción hecha piso, en blanco y negro que brilla.
 
