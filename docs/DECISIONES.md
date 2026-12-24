@@ -1123,3 +1123,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - El menú pasa a tres columnas: índice con buscador a la izquierda, tarjetas al centro y ficha a la derecha. Un toque elige y otro abre.
 **Por qué:** a un amigo del dueño le iba lento, y la calidad BAJA no bajaba la resolución en monitores normales. Y con muchos niveles costaba encontrar uno; el dueño pidió un índice a la izquierda, como osu!.
 **Se mantiene:** cómo se ve en ALTA, los controles y las reglas del juego.
+
+## D-111 — PULSO: las escenas salen de un catálogo y se editan
+**Fecha:** 2026-12-23
+**Decisión:**
+- Todo lo de las escenas (fichas, transiciones, paletas, fondos, garabatos, letras, chispas y composiciones) se anota en un solo lugar, `07c-escenas.js`. El editor, el reparto automático y las pruebas leen de ahí.
+- La escena es una pieza más del nivel. Las automáticas y las puestas a mano se arman con la misma función.
+- No se editan la forma del peligro ni el tiempo mínimo para cambiar de carril.
+- La dificultad de una escena puesta a mano va en la pieza, no en el menú: el nivel es igual para todos.
+**Por qué:** el dueño pidió que se pudieran editar y que quedara la regla, porque Rubén sigue agregando modos.
+**Se mantiene:** la letra es el nivel (D-107), y cómo se ven los modos de Rubén en automático.

@@ -295,7 +295,9 @@ body.editing #toasts{top:150px}
 .ed-right{right:0;width:264px;border-left:1px solid #2a2a2a;padding:14px}
 .ed-cats{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #2a2a2a;flex:none}
 .ed-cats button{padding:8px 4px;font:700 10px var(--mono);letter-spacing:.08em;color:#8d8d8d;border-bottom:2px solid transparent}
-.ed-cats button:last-child{grid-column:1/-1}
+.ed-pal h4{grid-column:1/-1;margin:8px 0 0;font:700 10px var(--mono);letter-spacing:.12em;color:#8d8d8d}
+#editor input[type=color]{height:28px;padding:2px;background:#000;border:1px solid #444;border-radius:4px;cursor:pointer}
+.ed-right p.ed-bad{color:#ffb3c4;margin:4px 0}
 .ed-cats button:hover{color:#fff}.ed-cats button.on{color:#fff;border-color:#fff;text-shadow:0 0 10px #fff}
 .ed-pal{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;overflow:auto;align-content:start;scrollbar-width:thin;scrollbar-color:#444 #000}
 .ed-pal button{display:grid;place-items:center;gap:3px;height:64px;padding:6px 3px;border:1px solid #2c2c2c;border-radius:6px;font:10px/1.2 var(--mono);color:#aaa;text-align:center;overflow-wrap:anywhere}
@@ -1174,48 +1176,109 @@ function kinStunts(scenes,lines,busy,beat,snap){const marks=scenes.map(s=>({t:s.
     if(at===null)continue;const ch=Array.from(s.word).find(c=>DIVE.test(c))||'O';out.push({t:at,dur,len,k:spin?'spin':'dive',side,ch:ch.toUpperCase()});last=at;side=-side}
   return out}
 // </cinetica-pura>
-/** Prepara la letra de un nivel armado solo. Los niveles hechos a mano y el tutorial conservan sus efectos tal cual. */
-function kinPrepare(L,S){L.scenes=[];L.escs=[];if(S.level||S.def&&S.def.tutorial)return L;markKeys(L.words);escPrepare(L,S);
+/** Prepara la letra y las escenas. Un nivel hecho a mano solo trae la cámara y los colores automáticos si lo pide (kin);
+ *  sus escenas y piruetas son las piezas que tenga puestas. El tutorial no lleva nada de esto. */
+function kinPrepare(L,S){L.scenes=[];L.escs=[];L.extra=[];L.autoStunts=[];const kin=S.level?L.doc.kin:!(S.def&&S.def.tutorial);if(!kin&&!S.level)return L;
+  if(kin)markKeys(L.words);escPrepare(L,S);if(!kin){kinMerge(L);return L}
   for(const w of L.words)w.hitT=kinHit(w.t,t=>beatOf(L.grid,t),b=>timeOf(L.grid,b));
   const snap=t=>timeOf(L.grid,Math.round(beatOf(L.grid,t)));L.scenes=kinScenes(L.lines,L.hue,snap);L.moves=kinMoves(L.words,L.lines);
   const busy=L.hazards.map(h=>L.path.tAt(h.x)),main=L.segs.filter(s=>s.type!=='fake'&&s.type!=='branch').sort((a,b)=>a.x0-b.x0);let end=main.length?main[0].x1:0;
   for(const s of main){if(s.x0-end>8)busy.push(L.path.tAt(end),L.path.tAt(s.x0));end=Math.max(end,s.x1)}
   for(const w of L.words)if(w.fragile)busy.push(w.t);
-  L.stunts=kinStunts(L.scenes,L.lines,busy,L.grid.beat,t=>timeOf(L.grid,Math.round(beatOf(L.grid,t)*2)/2)).filter(s=>!L.escs.some(e=>s.t+s.dur>e.t0-.1&&s.t<e.t1+.5));L.busy=busy;return L}
+  L.autoStunts=kinStunts(L.scenes,L.lines,busy,L.grid.beat,t=>timeOf(L.grid,Math.round(beatOf(L.grid,t)*2)/2)).filter(s=>!L.escs.some(e=>s.t+s.dur>e.t0-.1&&s.t<e.t1+.5));L.busy=busy;kinMerge(L);return L}
+/** Piruetas del nivel: las automáticas y las puestas a mano, que mandan sobre las que tengan al lado. */
+function kinMerge(L){const own=L.handStunts;if(!L.moves){if(!L.trigs.some(o=>o.k==='stunt'))return;L.moves=[]}L.stunts=L.autoStunts.filter(s=>!own.some(h=>Math.abs(h.t-s.t)<1)).concat(own)}
 // Escenas: tramos de la canción que se juegan con otra regla, como los planos de un edit. Mientras dura una, el mundo
 // de siempre no se pisa; al terminar, la bola cae otra vez sobre la letra. Cada tramo cubre frases enteras y puede
 // traer dos escenas encadenadas. Entre plano y plano siempre hay una transición, y la bola la cruza sin desaparecer.
-//   vacio   caes y la letra sube a tu alrededor      · piso    la letra es una pista en perspectiva
-//   espejo  dos hileras curvas, por arriba o colgado · orbita  das vueltas a una luna, por fuera o por dentro
-//   cine    un proyector lanza la letra hacia ti   · destello  la palabra se estira en estrellas
-//   reloj   la aguja recorre las palabras puestas como horas
-//   cortes  una palabra gigante por golpe            · camino  la bola del karaoke rebota de palabra en palabra
-// En vacio, piso, espejo, orbita y cine hay dos carriles y saltar cambia de carril; en las otras se toca a tiempo.
 // Todo sale del tiempo de la canción: rebobinar no lo desordena.
+//
+// CÓMO SE AGREGA ALGO (guía completa en ESCENAS.md). Lo que se anota aquí aparece solo en el reparto automático, en
+// la paleta y las propiedades del editor, en los niveles .pulso y en las pruebas:
+//   una escena      una ficha en ESC  + su dibujo en ESC_DRAW (13d-escenas.js)
+//   una transición  un nombre en ESC_TRANS + su rama en escCompose (13d-escenas.js)
+//   colores         una línea en ESC_PALS
+//   fondo, garabato, letra, chispa o composición   una línea en su lista + su dibujo
 // <escenas-puro>
-const ESC_ORDER=['vacio','camino','orbita','cortes','cine','destello','piso','reloj','espejo'];
-const ESC_RULE={vacio:['CAÍDA LIBRE','SALTA PARA CAMBIAR DE LADO'],piso:['PISTA','SALTA PARA CAMBIAR DE CARRIL'],espejo:['ESPEJO','SALTA PARA IR ARRIBA O ABAJO'],orbita:['ÓRBITA','SALTA PARA ENTRAR O SALIR'],cortes:['CORTES','TOCA AL CAER EN CADA PALABRA'],cine:['CINE','SALTA PARA IR ARRIBA O ABAJO'],destello:['DESTELLO','TOCA AL LLEGAR A CADA PALABRA'],reloj:['RELOJ','TOCA CUANDO LA AGUJA LLEGUE A LA PALABRA'],camino:['CAMINO','TOCA AL CAER EN CADA PALABRA']};
-/** Con qué transición se entra a cada escena. Para volver al mundo se turnan. */
-const ESC_IN={vacio:'sube',camino:'papel',orbita:'hueco',cortes:'marco',piso:'tinta',espejo:'lado',cine:'bandas',destello:'estrella',reloj:'aguja'},ESC_OUT=['hueco','tinta','papel','marco','estrella','bandas','aguja'];
+/** Ficha de cada escena.
+ *  play: 'carril' (dos carriles, saltar cambia) o 'toque' (se toca al llegar la palabra) · gap: segundos que separan un
+ *  golpe del siguiente (en las de toque, .32 o más) · into: transición de entrada · pal: paleta propia; sin ella se
+ *  turnan · cycle: cambia de color con cada palabra · plain: sin dibujo de fondo · doodles: cuántos garabatos ·
+ *  flechas: 0 si izquierda y derecha no eligen carril · auto: 0 para que solo salga desde el editor. */
+const ESC={
+  vacio:{name:'Caída',say:'CAÍDA LIBRE',rule:'SALTA PARA CAMBIAR DE LADO',play:'carril',gap:.24,into:'sube',doodles:9,icon:'M7 2v8M17 2v6M12 8v12M8 16l4 4 4-4'},
+  camino:{name:'Camino',say:'CAMINO',rule:'TOCA AL CAER EN CADA PALABRA',play:'toque',gap:.32,into:'papel',doodles:9,icon:'M2 20h6M10 15h5M17 9h5M4 17c2-9 6-9 8-4M12 12c2-9 6-9 8-5'},
+  orbita:{name:'Órbita',say:'ÓRBITA',rule:'SALTA PARA ENTRAR O SALIR',play:'carril',gap:.24,into:'hueco',doodles:9,icon:'M12 9a3 3 0 1 0 .01 0M12 3a9 9 0 1 0 .01 0M20 5a1 1 0 1 0 .01 0'},
+  cortes:{name:'Cortes',say:'CORTES',rule:'TOCA AL CAER EN CADA PALABRA',play:'toque',gap:.42,into:'marco',doodles:5,cycle:1,icon:'M3 5h18v14H3zM8 16l4-8 4 8M9.500 13h5'},
+  cine:{name:'Cine',say:'CINE',rule:'SALTA PARA IR ARRIBA O ABAJO',play:'carril',gap:.24,into:'bandas',doodles:9,pal:'cine',plain:1,flechas:0,icon:'M3 9h8v7H3zM5 4a2 2 0 1 0 .01 0M10 4a2 2 0 1 0 .01 0M11 11l10-6v15l-10-6'},
+  destello:{name:'Destello',say:'DESTELLO',rule:'TOCA AL LLEGAR A CADA PALABRA',play:'toque',gap:.42,into:'estrella',doodles:0,pal:'destello',plain:1,icon:'M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10z'},
+  piso:{name:'Pista',say:'PISTA',rule:'SALTA PARA CAMBIAR DE CARRIL',play:'carril',gap:.24,into:'tinta',doodles:9,icon:'M9 5 3 21M15 5l6 16M12 5v3M12 11v3M12 17v4'},
+  reloj:{name:'Reloj',say:'RELOJ',rule:'TOCA CUANDO LA AGUJA LLEGUE A LA PALABRA',play:'toque',gap:.42,into:'aguja',doodles:9,icon:'M12 5a8 8 0 1 0 .01 0M12 8v5l4 2M4 5l3-3M20 5l-3-3'},
+  espejo:{name:'Espejo',say:'ESPEJO',rule:'SALTA PARA IR ARRIBA O ABAJO',play:'carril',gap:.24,into:'lado',doodles:9,flechas:0,icon:'M2 12h20M5 8l4-5 4 5M5 16l4 5 4-5'},
+};
+const ESC_ORDER=Object.keys(ESC).filter(k=>ESC[k].auto!==0);
+/** Transiciones. sale: también se usa para volver al mundo, por turnos (en el editor se puede escoger cualquiera). */
+const ESC_TRANS={sube:{name:'Barrido hacia arriba'},lado:{name:'Barrido de lado'},hueco:{name:'Atravesar la O',sale:1},tinta:{name:'Mancha de tinta',sale:1},papel:{name:'Papel rasgado',sale:1},marco:{name:'Cuadro colgado',sale:1},estrella:{name:'Estrella',sale:1},bandas:{name:'Franjas',sale:1},aguja:{name:'Aguja',sale:1}};
+const ESC_OUT=Object.keys(ESC_TRANS).filter(k=>ESC_TRANS[k].sale);
+/** Colores planos: fondo, tinta, palabra fuerte y tono suave. claro: el fondo es claro y el marcador se invierte.
+ *  turno: entra en la rotación automática. */
+const ESC_PALS={
+  noche:{name:'Noche',bg:'#0c0b10',ink:'#fff4e6',key:'#ffd23f',soft:'#7a6fa0',turno:1},rosa:{name:'Rosa',bg:'#f79ab4',ink:'#17090e',key:'#ffffff',soft:'#d9708e',claro:1,turno:1},vino:{name:'Vino',bg:'#6e0d1c',ink:'#fff1dc',key:'#ffb02e',soft:'#a83246',turno:1},
+  papel:{name:'Papel',bg:'#ead9c5',ink:'#4d5b2d',key:'#b3202a',soft:'#c9b396',claro:1,turno:1},azul:{name:'Azul',bg:'#13204d',ink:'#e8f1ff',key:'#5ef0ff',soft:'#3b4c8c',turno:1},lila:{name:'Lila',bg:'#b9a7e6',ink:'#26124c',key:'#ffffff',soft:'#9481c9',claro:1,turno:1},
+  durazno:{name:'Durazno',bg:'#f5a37c',ink:'#3b1205',key:'#fff27a',soft:'#d67f55',claro:1,turno:1},
+  cine:{name:'Cine',bg:'#12647f',ink:'#f4fcff',key:'#ffe27a',soft:'#a9dde6'},destello:{name:'Destello',bg:'#030304',ink:'#ffffff',key:'#ff2a45',soft:'#4a4a55'}};
+/** Las formas que se pueden escoger. El orden importa: el dibujo usa el puesto en la lista, así que lo nuevo va al final. */
+const ESC_FONDOS=[['nada','Liso'],['rayas','Rayas'],['hoja','Hoja cuadriculada'],['puntos','Puntos'],['rayos','Rayos']],ESC_FONDO_TURNO=['rayas','hoja','nada','puntos','rayos'];
+const ESC_GARABATOS=[['espiral','Espirales'],['onda','Ondas'],['estrella','Estrellas'],['aro','Aros'],['corazon','Corazones'],['rayo','Rayos']];
+const ESC_LETRAS=[['gruesa','Gruesa','800 100px "Helvetica Neue",Helvetica,Arial,sans-serif'],['alta','Alta','400 100px Impact,"Arial Narrow",sans-serif'],['cursiva','Cursiva','italic 700 100px Georgia,"Times New Roman",serif']];
+const ESC_CHISPAS=[['punto','Puntos'],['cuadro','Cuadros'],['estrella','Estrellas']];
+const ESC_COMPS=[['sola','Palabra sola'],['figura','Figura que cambia'],['capas','Capas inclinadas'],['cuadro','Cuadro y notas'],['franja','Franja'],['tunel','Túnel de marcos'],['ojo','Ojo'],['corazon','Corazón y recortes'],['dos','Con la anterior'],['cinta','Cinta']];
 const TR_IN=.95,TR_OUT=.85;
 /** sw: segundos mínimos entre dos cambios de carril obligados · bad: qué tan seguido hay peligro en el otro carril. */
-const ESC_DIFF={facil:{sw:.62,bad:.2},normal:{sw:.5,bad:.45},dificil:{sw:.42,bad:.65},extremo:{sw:.34,bad:.85}};
+const ESC_DIFF={paseo:{sw:.62,bad:0},facil:{sw:.62,bad:.2},normal:{sw:.5,bad:.45},dificil:{sw:.42,bad:.65},extremo:{sw:.34,bad:.85}};
 const ESC_MIN=6.5,ESC_MAX=17,ESC_HALF=5.4,ESC_REST=5.5,TAP_WIN=.17;
-const escTap=k=>k==='cortes'||k==='camino'||k==='destello'||k==='reloj';
+/** En el editor: lo más corta que puede ser una escena y el hueco que ya no alcanza para aterrizar (se encadenan). */
+const ESC_SHORT=2.4,ESC_JOIN=1.2;
+const escTap=k=>ESC[k].play==='toque';
+
+// ── Colores ──
+const escRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+/** Contraste entre dos colores, de 1 a 21. */
+function escContrast(a,b){const l=c=>{const [r,q,z]=escRGB(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*q+.0722*z},x=l(a),y=l(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+const escClaro=c=>{const [r,q,z]=escRGB(c);return r*.3+q*.59+z*.11>140};
+const escTone=(bg,ink,key,soft)=>({bg,ink,key,soft,...(escClaro(bg)?{claro:1}:{})});
+/** Los cuatro colores de una pieza con paleta propia. */
+const escOwnPal=o=>escTone(o.c1,o.c2,o.c3,o.c4);
+/** La misma paleta con los papeles cambiados, para las escenas que cambian de color con cada palabra. */
+function escTurns(p){const best=(bg,...l)=>l.sort((a,b)=>escContrast(b,bg)-escContrast(a,bg))[0],ink=best(p.key,p.bg,p.ink);
+  return[p,escTone(p.ink,p.bg,escContrast(p.key,p.ink)>=2?p.key:p.bg,p.soft),escTone(p.key,ink,ink,p.soft)]}
+/** Lo que no se lee de una paleta, o '' si está bien. */
+function escUnreadable(p){return escContrast(p.ink,p.bg)<3?'LA LETRA NO SE LEE SOBRE EL FONDO':escContrast(p.key,p.bg)<1.6?'LA PALABRA FUERTE NO SE VE SOBRE EL FONDO':''}
+/** Cómo se ve una escena: lo que dice la pieza y, donde dice «auto», lo que le toca por su variante. */
+function escLook(o){const d=ESC[o.modo],n=o.var,own=v=>v&&v!=='auto',at=l=>l[n%l.length],turno=Object.values(ESC_PALS).filter(p=>p.turno),i=(n*2)%turno.length;
+  const p=o.pal==='propia'?escOwnPal(o):own(o.pal)?ESC_PALS[o.pal]:d.pal?ESC_PALS[d.pal]:null;
+  return{ent:own(o.ent)?o.ent:d.into,sal:own(o.sal)?o.sal:at(ESC_OUT),pals:p?(d.cycle?escTurns(p):[p]):d.cycle?[...turno.slice(i),...turno.slice(0,i)]:[turno[i]],
+    fondo:own(o.fondo)?o.fondo:d.plain?'nada':at(ESC_FONDO_TURNO),garab:o.garab,letra:own(o.letra)?ESC_LETRAS.findIndex(l=>l[0]===o.letra):-1,chispa:o.chispa,comp:own(o.comp)?ESC_COMPS.findIndex(c=>c[0]===o.comp):-1}}
+
+// ── Golpes ──
 /** Palabras que caen casi juntas van en un solo golpe. Las de una transición son libres: se encienden solas. */
 function escGroups(ws,min,a,b){const out=[];for(const w of ws){const g=out[out.length-1],free=w.t<a||w.t>b;if(g&&w.t-g.t<min&&!!g.free===free){g.ws.push(w);g.text+=' '+w.text;g.key=g.key||!!w.key}else{const q={t:w.t,ws:[w],text:w.text,key:!!w.key};if(free)q.free=1;out.push(q)}}return out}
 /** Los golpes de una escena de carriles: palabras para recoger y peligros. Siempre hay un camino con tiempo de sobra. */
 function escLanes(groups,a,b,beats,D,rnd){const out=[];let cur=rnd()<.5?0:1,last=a-1;
-  const fill=(p,q)=>{for(const x of beats){if(x<Math.max(a+.2,p+D.sw+.08)||x>Math.min(b-.1,q-D.sw-.08)||x-last<D.sw+.08)continue;if(rnd()<.35+D.bad*.6){out.push({t:x,lane:cur,bad:1});cur=1-cur;last=x}}};
+  const fill=(p,q)=>{if(D.bad)for(const x of beats){if(x<Math.max(a+.2,p+D.sw+.08)||x>Math.min(b-.1,q-D.sw-.08)||x-last<D.sw+.08)continue;if(rnd()<.35+D.bad*.6){out.push({t:x,lane:cur,bad:1});cur=1-cur;last=x}}};
   let prev=a;for(const g of groups){if(g.free){out.push({...g,lane:cur});continue}
     fill(prev,g.t);if(g.t-last>=D.sw&&g.t>a+.25&&rnd()<.64)cur=1-cur;
     out.push({...g,lane:cur});last=g.t;if(g.t>a+.2&&rnd()<D.bad)out.push({t:g.t,lane:1-cur,bad:1});prev=g.t}
   fill(prev,b);let q=cur;for(const m of out)if(m.free&&m.t>b)m.lane=q;return out.sort((x,y)=>x.t-y.t)}
-/** Reparte las escenas: ground(t) dice a qué altura hay piso firme para volver, o null. */
-function escPlan(lines,words,ends,ground,beats,D,rnd,end){const out=[],by=lines.map(()=>[]);words.forEach((w,i)=>{if(by[w.line])by[w.line].push(i)});
+/** Arma una escena {o: pieza, t0, t1, y, ws, first, final}. La automática y la del editor pasan por aquí: dan lo mismo. */
+function escBuild(q,beats){const {o,t0,t1,ws,final}=q,d=ESC[o.modo],a=t0+TR_IN,b=final?t1-TR_OUT:t1+9,groups=escGroups(ws,d.gap,a,b);
+  return{k:o.modo,o,n:o.var,look:escLook(o),t0,t1,y:q.y,first:q.first,final,text:ws.map(w=>w.text).join(' '),marks:d.play==='toque'?groups:escLanes(groups,a,Math.min(b,t1),beats(t0,t1),ESC_DIFF[o.dif],rng(o.var*7919+13))}}
+
+// ── Dónde van ──
+/** Reparto automático: ground(t) dice a qué altura hay piso firme para volver, o null. */
+function escPlan(lines,words,ends,ground,dif,rnd,end){const out=[],by=lines.map(()=>[]);words.forEach((w,i)=>{if(by[w.line])by[w.line].push(i)});
   let from=7,n=Math.floor(rnd()*ESC_ORDER.length),trip=0;
-  const shot=(t0,t1,y,ws,first,final)=>{const k=ESC_ORDER[n++%ESC_ORDER.length],a=t0+TR_IN,b=final?t1-TR_OUT:t1+9,groups=escGroups(ws,k==='cortes'||k==='destello'||k==='reloj'?.42:k==='camino'?.32:.24,a,b);
-    out.push({k,t0,t1,y,marks:escTap(k)?groups:escLanes(groups,a,Math.min(b,t1),beats(t0,t1),D,rnd),text:ws.map(w=>w.text).join(' '),pal:out.length,trip,first,final})};
+  const shot=(t0,t1,y,ws,first,final)=>out.push({t0,t1,y,ws,first,final,o:newObject('scene',0,0,{modo:ESC_ORDER[n++%ESC_ORDER.length],dif,sal:ESC_OUT[trip%ESC_OUT.length],var:(out.length+70*Math.floor(rnd()*14))%1000})});
   for(let i=0;i<lines.length;i++){const a=by[i];if(!a.length)continue;const w0=words[a[0]];if(w0.t<from)continue;
     const before=a[0]?ends[a[0]-1]:0,t0=Math.max(before+.04,w0.t-.9);if(w0.t-t0<.25)continue;
     let made=null;const want=trip%2?ESC_HALF*2+1:ESC_MIN;
@@ -1229,20 +1292,38 @@ function escPlan(lines,words,ends,ground,beats,D,rnd,end){const out=[],by=lines.
     if(cut){shot(made.t0,cut.t,made.y,made.ws.slice(0,cut.q),1,0);shot(cut.t,made.t1,made.y,made.ws.slice(cut.q),0,1)}else shot(made.t0,made.t1,made.y,made.ws,1,1);
     from=made.t1+ESC_REST;i=made.line}
   return out}
+/** Escenas puestas a mano: de las piezas {o, t0, t1} al mismo formato de escPlan. Las que se tocan se encadenan; al
+ *  final de cada tramo se busca piso firme hasta segundo y medio después y, si no hay, queda sin «y» para ponerle uno. */
+function escFromPieces(list,words,ends,ground,end){let l=list.map(q=>({...q,t0:Math.max(.3,q.t0),t1:Math.min(end-.6,q.t1)})).sort((a,b)=>a.t0-b.t0);
+  l.forEach((q,i)=>{const n=l[i+1];if(n&&n.t0-q.t1<ESC_JOIN)q.t1=n.t0});l=l.filter(q=>q.t1-q.t0>=ESC_SHORT);
+  l.forEach((q,i)=>{const p=l[i-1],n=l[i+1];q.first=p&&p.t1===q.t0?0:1;q.final=n&&n.t0===q.t1?0:1});
+  let y;for(let i=l.length;i--;){const q=l[i],n=l[i+1];if(q.final){y=undefined;for(let t=q.t1;t<Math.min(end-.5,q.t1+1.5,n?n.t0-.4:1e9);t+=.05){const h=ground(t);if(h!==null){y=h;q.t1=t;break}}}q.y=y}
+  for(const q of l)q.ws=words.filter((w,i)=>w.t>=q.t0&&w.t<q.t1&&(!q.final||ends[i]<=q.t1+.02));return l}
+/** Una escena donde nadie canta: las palabras escritas en la pieza (o el título), una cada medio segundo largo, a tiempo. */
+function escOwnWords(q,title,beats){const l=(o=>o.length?o:['PULSO'])((q.o.txt||title||'').toUpperCase().split(/\s+/).filter(Boolean)),out=[];let last=-9;
+  for(const t of beats(q.t0+.3,q.t1-.3))if(t-last>=.55){out.push({text:l[out.length%l.length],t,lit:0,miss:false,line:-1,extra:1});last=t}return out}
+/** Las escenas de un nivel armado, como piezas para el editor. */
+const escPieces=L=>L.escs.map(s=>({...s.o,t:beatOf(L.grid,s.t0),y:0,len:(s.t1-s.t0)/L.grid.beat}));
+
 /** Qué transición toca ahora: {k, p de 0 a 1, de, a, world}. de y a son escenas, o null si es el mundo. */
-function escTrans(s,t){const n=t-s.t0;if(n<TR_IN)return{k:ESC_IN[s.k],p:Math.max(0,n/TR_IN),de:s.prev||null,a:s,world:!s.prev,side:s.pal%2?1:-1};
-  if(s.final&&s.t1-t<TR_OUT)return{k:ESC_OUT[s.trip%ESC_OUT.length],p:clamp(1-(s.t1-t)/TR_OUT,0,1),de:s,a:null,world:true,side:s.pal%2?1:-1};return null}
+function escTrans(s,t){const n=t-s.t0,side=s.n%2?1:-1;if(n<TR_IN)return{k:s.look.ent,p:Math.max(0,n/TR_IN),de:s.prev||null,a:s,world:!s.prev,side};
+  if(s.final&&s.t1-t<TR_OUT)return{k:s.look.sal,p:clamp(1-(s.t1-t)/TR_OUT,0,1),de:s,a:null,world:true,side};return null}
 function escAt(L,t){const l=L&&L.escs;if(!l)return null;for(const s of l){if(t<s.t0)return null;if(t<s.t1)return s}return null}
 // </escenas-puro>
-/** Pone las escenas en un nivel ya armado y quita de ese tramo lo que no se va a ver. */
-function escPrepare(L,S){L.escs=[];if(!L.words.length)return;const P=L.path,D=ESC_DIFF[diffKey]||ESC_DIFF.normal,v=L.v;
-  const main=L.segs.filter(s=>s.type!=='fake'&&s.type!=='branch').sort((a,b)=>a.x0-b.x0),hz=L.hazards.map(h=>P.tAt(h.x));
-  const ground=t=>{const x=P.xAt(t);let i=main.findIndex(s=>s.x0<=x-R&&s.x1>=x+8);if(i<0||main[i].g||main[i].amp||main[i].fragile)return null;let e=main[i].x1;for(let j=i+1;j<main.length&&main[j].x0<=e+8;j++){if(main[j].fragile&&main[j].x0<x+.6*v)return null;e=Math.max(e,main[j].x1)}
+/** Pone las escenas en un nivel ya armado y quita de ese tramo lo que no se va a ver (S.whole: el editor lo muestra todo). */
+function escPrepare(L,S){L.escs=[];L.extra=[];const P=L.path,v=L.v,own=S.level?L.doc.objs.filter(o=>o.k==='scene'):null;if(own?!own.length:!L.words.length)return;
+  const main=L.segs.filter(s=>s.type!=='fake'&&s.type!=='branch').sort((a,b)=>a.x0-b.x0);
+  const ground=t=>{const x=P.xAt(t),c=L.corrs.find(q=>x>=q.x0&&x<q.x1);if(c)return c.y;let i=main.findIndex(s=>s.x0<=x-R&&s.x1>=x+8);if(i<0||main[i].g||main[i].amp||main[i].fragile)return null;let e=main[i].x1;for(let j=i+1;j<main.length&&main[j].x0<=e+8;j++){if(main[j].fragile&&main[j].x0<x+.6*v)return null;e=Math.max(e,main[j].x1)}
     return e-x>=.62*v?segY(main[i],x):null};
-  const beats=(a,b)=>{const o=[];for(let q=Math.ceil(beatOf(L.grid,a));timeOf(L.grid,q)<b;q++)o.push(timeOf(L.grid,q));return o};
-  L.escs=escPlan(L.lines,L.words,L.words.map(w=>P.tAt(w.x+w.w)),ground,beats,D,rng(hash(S.title)+11),L.endT);
-  L.escs.forEach((s,i)=>{s.prev=s.first?null:L.escs[i-1];s.next=s.final?null:L.escs[i+1]});
-  for(const s of L.escs){const a=P.xAt(s.t0)-20,b=P.xAt(s.t1),out=x=>x<a||x>b;for(const k of ['orbs','ringsA','pickups','slowdowns','things','fakeWords'])L[k]=L[k].filter(o=>out(o.x));L.hazards=L.hazards.filter(h=>h.x<a||h.x>b+.75*v)}}
+  const beats=(a,b)=>{const o=[];for(let q=Math.ceil(beatOf(L.grid,a));timeOf(L.grid,q)<b;q++)o.push(timeOf(L.grid,q));return o},ends=L.words.map(w=>P.tAt(w.x+w.w));
+  const plan=own?escFromPieces(own.map(o=>({o,t0:timeOf(L.grid,o.t),t1:timeOf(L.grid,o.t+o.len)})),L.words,ends,ground,L.endT):escPlan(L.lines,L.words,ends,ground,ESC_DIFF[diffKey]?diffKey:'normal',rng(hash(S.title)+11),L.endT);
+  let near=0;for(const q of plan){if(!q.ws.length){q.ws=escOwnWords(q,S.title,beats);L.extra.push(...q.ws)}
+    // Sin piso donde caer se pone uno, a la altura del último que hubo.
+    if(q.y===undefined){const x=P.xAt((plan.find(n=>n.final&&n.t1>=q.t1)||q).t1);for(const s of main)if(s.x0<=x)near=segY(s,Math.min(x,s.x1));q.y=near;if(q.final){L.segs.push({x0:x-40,x1:x+.9*v,y:near,y0:near,y1:near,type:'bridge',lit:0,tA:q.t1-LEAD});L.segs.sort((a,b)=>a.x0-b.x0)}}}
+  if(own&&!L.doc.kin)markKeys(plan.flatMap(q=>q.ws).filter(w=>!w.extra));
+  L.escs=plan.map(q=>escBuild(q,beats));L.escs.forEach((s,i)=>{s.prev=s.first?null:L.escs[i-1];s.next=s.final?null:L.escs[i+1]});if(S.whole)return;
+  for(const s of L.escs){const a=P.xAt(s.t0)-20,b=P.xAt(s.t1),out=x=>x<a||x>b;for(const k of ['orbs','ringsA','pickups','slowdowns','things','fakeWords'])L[k]=L[k].filter(o=>out(o.x));L.hazards=L.hazards.filter(h=>h.x<a||h.x>b+.75*v)}
+  L.secrets=L.things.filter(q=>q.k==='secret').length}
 const LEAD=3.4;
 let R=BALLSET.size,GRAV=2500,JUMP=720,PRE=3.2;
 // Cuánto tiempo cuenta "mantener" el salto (con la gravedad al 40 %). Toque: ~31 px; mantenido: ~178 px y
@@ -1274,14 +1355,16 @@ const isOff=o=>!!o.g&&(!gOf(o).on);
 // Un nivel es un documento: {v, titulo, artista, autor, bpm, inicio, vel, objs:[...]}. Cada objeto es
 // {k: tipo, t: tiempo EN GOLPES de la canción, y: altura en píxeles (hacia abajo crece), ...campos, g:[grupos]}.
 // La posición va en golpes y no en píxeles: si el coro acelera, todo sigue cayendo en su golpe.
-const CATS=[['piso','PISO'],['peligro','PELIGROS'],['impulso','IMPULSOS'],['puerta','PUERTAS'],['premio','PREMIOS'],['adorno','ADORNO'],['disparador','DISPARADORES']];
+const CATS=[['piso','PISO'],['peligro','PELIGROS'],['impulso','IMPULSOS'],['puerta','PUERTAS'],['premio','PREMIOS'],['adorno','ADORNO'],['escena','ESCENAS'],['disparador','DISPARADORES']];
 const num=(name,def,min,max,step)=>({type:'num',name,def,min,max,step:step||1});
 const pick=(name,def,options)=>({type:'pick',name,def,options});
 const flag=name=>({type:'flag',name,def:0});
+const color=(name,def)=>({type:'color',name,def});
 const words=(name,def,max)=>({type:'text',name,def,max:max||40});
 const EASES=[['inOut','Suave'],['linear','Pareja'],['in','Arranca lento'],['out','Frena al final'],['back','Rebote corto'],['elastic','Elástica'],['bounce','Rebota']];
 const F_LEN=(def,max)=>num('Largo (golpes)',def,.1,max||64,.25),F_DUR=(def)=>num('Duración (golpes)',def,0,64,.25),F_EASE=pick('Curva','inOut',EASES),F_GROUP=num('Grupo objetivo',1,1,999),F_WHEN=pick('Se activa','time',[['time','Al llegar'],['touch','Al tocarlo'],['call','Si lo llaman']]),F_ID=num('Número propio',0,0,999);
 const MODES=[['roll','Rodar'],['glide','Planear'],['zigzag','Zigzag'],['flip','Voltear']];
+const ESC_AUTO=['auto','Automático'],ESC_ORDER_ALL=Object.keys(ESC),ESC_TRANS_LIST=Object.keys(ESC_TRANS).map(k=>[k,ESC_TRANS[k].name]);
 const OBJ={
   // --- Piso ---
   platform:{cat:'piso',name:'Plataforma',f:{len:F_LEN(4),dy:num('Sube o baja',0,-600,600,10),amp:num('Vaivén (alto)',0,0,160,5),per:num('Vaivén (golpes)',4,1,16,1),frag:flag('Se rompe')}},
@@ -1321,6 +1404,12 @@ const OBJ={
   text:{cat:'adorno',name:'Texto',f:{txt:words('Texto','PULSO',60),s:num('Tamaño',60,10,400,5),op:num('Opacidad',.4,.05,1,.05),dy:num('Giro (grados)',0,-180,180,5),hue:num('Tono (0 = blanco)',0,0,360,5)}},
   shape:{cat:'adorno',name:'Forma',f:{form:pick('Forma','ring',[['ring','Círculo'],['square','Cuadro'],['tri','Triángulo'],['bar','Barra'],['cross','Cruz'],['dots','Puntos']]),s:num('Tamaño',60,6,600,5),op:num('Opacidad',.4,.05,1,.05),spin:num('Gira (vueltas/golpe)',0,-2,2,.05),beat:flag('Late'),fill:flag('Rellena'),hue:num('Tono (0 = blanco)',0,0,360,5)}},
   eq:{cat:'adorno',name:'Ecualizador',f:{len:F_LEN(4,32),h:num('Alto',120,20,500,10),op:num('Opacidad',.35,.05,1,.05),hue:num('Tono (0 = blanco)',0,0,360,5)}},
+  // --- Escenas: un tramo que se juega con otra regla. Las fichas y las listas están en 07c-escenas.js ---
+  scene:{cat:'escena',name:'Escena',f:{modo:pick('Escena','vacio',ESC_ORDER_ALL.map(k=>[k,ESC[k].name])),len:F_LEN(16,96),dif:pick('Dificultad','normal',[['paseo','Sin peligros'],['facil','Fácil'],['normal','Normal'],['dificil','Difícil'],['extremo','Extremo']]),
+    ent:pick('Entra con','auto',[ESC_AUTO,...ESC_TRANS_LIST]),sal:pick('Sale con','auto',[ESC_AUTO,...ESC_TRANS_LIST]),pal:pick('Colores','auto',[ESC_AUTO,...Object.keys(ESC_PALS).map(k=>[k,ESC_PALS[k].name]),['propia','Propios']]),
+    c1:color('Fondo','#0c0b10'),c2:color('Letra','#fff4e6'),c3:color('Palabra fuerte','#ffd23f'),c4:color('Tono suave','#7a6fa0'),
+    fondo:pick('Dibujo de fondo','auto',[ESC_AUTO,...ESC_FONDOS]),garab:pick('Garabatos','auto',[['auto','Variados'],['nada','Ninguno'],...ESC_GARABATOS]),letra:pick('Tipo de letra','auto',[['auto','Se turnan'],...ESC_LETRAS.map(l=>[l[0],l[1]])]),chispa:pick('Chispas al acertar','auto',[['auto','Variadas'],['nada','Ninguna'],...ESC_CHISPAS]),comp:pick('Composición','auto',[['auto','Se turnan'],...ESC_COMPS]),
+    txt:words('Palabras, si nadie canta','',160),var:num('Variante',0,0,999,1)}},
   // --- Disparadores ---
   color:{cat:'disparador',name:'Color',f:{hue:num('Tono',150,-360,360,5),dur:F_DUR(1),ease:F_EASE}},
   alpha:{cat:'disparador',name:'Alfa',f:{group:pick('Qué',"bg",[['bg','Fondo'],['world','Todo'],['g','Un grupo']]),grp:F_GROUP,to:num('Opacidad',0,0,1.6,.05),dur:F_DUR(1),ease:F_EASE}},
@@ -1333,6 +1422,7 @@ const OBJ={
   shake:{cat:'disparador',name:'Temblor',f:{strength:num('Fuerza',.4,.05,1,.05),dur:F_DUR(1)}},
   turn:{cat:'disparador',name:'Girar el mapa',f:{a:num('Grados',-90,-180,180,5)}},
   shot:{cat:'disparador',name:'Toma',f:{n:pick('Toma','wide',[['follow','Normal'],['close','Cerca'],['wide','Lejos'],['lead','Adelante'],['low','Baja'],['tiltL','Inclinada izq.'],['tiltR','Inclinada der.'],['drift','Deriva']])}},
+  stunt:{cat:'disparador',name:'Pirueta',f:{how:pick('Pirueta','dive',[['dive','Atravesar una letra'],['spin','Vuelta completa']]),txt:words('Letra','O',1),side:pick('Hacia','1',[['1','La derecha'],['-1','La izquierda']]),dur:num('Duración (golpes)',1.5,.5,8,.25)}},
   lyric:{cat:'disparador',name:'Estilo de letra',f:{style:pick('Estilo','big',[['normal','Normal'],['big','Grande'],['wave','Ola'],['glitch','Glitch'],['type','Máquina']])}},
   area:{cat:'disparador',name:'Entrada de letra',f:{kind:pick('Entrada','rise',[['none','Ninguna'],['rise','Sube'],['drop','Cae'],['spin','Gira'],['scale','Crece'],['fade','Aparece']]),amount:num('Fuerza',1,.1,2,.1)}},
   sect:{cat:'disparador',name:'Letrero',f:{txt:words('Texto','CORO',24)}},
@@ -1355,6 +1445,7 @@ function cleanObject(o){
     if(s.type==='num'){const n=+v;out[f]=v===undefined||!isFinite(n)?s.def:r3(Math.min(s.max,Math.max(s.min,n)))}
     else if(s.type==='pick')out[f]=s.options.some(p=>p[0]===String(v))?String(v):s.def;
     else if(s.type==='flag')out[f]=v?1:0;
+    else if(s.type==='color')out[f]=/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():s.def;
     else out[f]=typeof v==='string'?v.replace(/[\u0000-\u001f]/g,' ').slice(0,s.max):s.def}
   if(isFinite(+o.l)&&o.k==='word')out.l=Math.max(0,Math.floor(+o.l));
   if(Array.isArray(o.g)){const g=[...new Set(o.g.map(n=>Math.floor(+n)).filter(n=>n>=1&&n<=999))].slice(0,LEVEL_MAX.groups);if(g.length)out.g=g}
@@ -1364,7 +1455,7 @@ function cleanLevel(d){
   if(!d||typeof d!=='object'||!Array.isArray(d.objs))return null;const bpm=+d.bpm;if(!isFinite(bpm)||bpm<40||bpm>300)return null;
   const txt=(v,n)=>String(v===undefined||v===null?'':v).replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
   const objs=d.objs.slice(0,LEVEL_MAX.objs).map(cleanObject).filter(Boolean).sort((a,b)=>a.t-b.t);
-  return{v:2,titulo:txt(d.titulo,60),artista:txt(d.artista,60),autor:txt(d.autor,40),bpm:r3(bpm),inicio:r3(Math.min(20,Math.max(0,+d.inicio||0))),vel:r3(Math.min(1.6,Math.max(.6,+d.vel||1))),fin:Math.min(LEVEL_MAX.beats,Math.max(0,+d.fin||0)),pasado:d.pasado?1:0,objs}}
+  return{v:2,titulo:txt(d.titulo,60),artista:txt(d.artista,60),autor:txt(d.autor,40),bpm:r3(bpm),inicio:r3(Math.min(20,Math.max(0,+d.inicio||0))),vel:r3(Math.min(1.6,Math.max(.6,+d.vel||1))),fin:Math.min(LEVEL_MAX.beats,Math.max(0,+d.fin||0)),kin:d.kin?1:0,pasado:d.pasado?1:0,objs}}
 /** Nivel a texto: no se escriben los campos que están en su valor de fábrica. */
 function packLevel(d){const objs=d.objs.map(o=>{const out={k:o.k,t:o.t,y:o.y};for(const f in OBJ[o.k].f)if(o[f]!==undefined&&o[f]!==OBJ[o.k].f[f].def)out[f]=o[f];if(o.l!==undefined)out.l=o.l;if(o.g&&o.g.length)out.g=o.g;return out});return{...d,objs}}
 /** Acciones que pide un nivel por segundo: obstáculos, impulsos y huecos que hay que saltar. De ahí sale su dificultad. */
@@ -1423,7 +1514,8 @@ function refreshTriggers(L){
   const at=k=>live.filter(e=>e.o.k===k);
   L.shots=[{t:-PRE,name:'intro',cut:true},{t:-PRE+.5,name:'follow'},...at('shot').map(e=>({t:e.t,name:e.o.n,cut:true}))].sort((a,b)=>a.t-b.t);
   L.turns=[{t:-PRE,a:0,label:''},...at('turn').map(e=>({t:e.t,a:e.o.a*Math.PI/180,label:turnLabel(e.o.a)}))].sort((a,b)=>a.t-b.t);
-  L.sects=at('sect').map(e=>({t:e.t,name:e.o.txt}));L.filters=at('filter').map(e=>({t:e.t,cut:e.o.cut,dur:e.o.dur*L.grid.beat}));
+  L.sects=at('sect').map(e=>({t:e.t,name:e.o.txt}));L.handStunts=at('stunt').map(e=>({t:e.t,dur:Math.max(.3,e.o.dur*L.grid.beat),len:.4,k:e.o.how,side:+e.o.side,ch:(Array.from(e.o.txt.trim())[0]||'O').toUpperCase()}));if(L.autoStunts)kinMerge(L);
+  L.filters=at('filter').map(e=>({t:e.t,cut:e.o.cut,dur:e.o.dur*L.grid.beat}));
   return L}
 function turnLabel(a){const n=((a%360)+360)%360;return n===0?'HORIZONTAL →':n===270?'VERTICAL ↑':n===90?'VERTICAL ↓':n===180?'HORIZONTAL ←':n>180?'SUBIDA ↗':'BAJADA ↘'}
 /** Reparte las palabras de una línea en el tiempo, según su largo (para el karaoke si no hay palabras en el nivel). */
@@ -1671,7 +1763,7 @@ function lookObjects(S,lines,G,D){
 // (muchos movimientos) queda como un solo paso.
 const SNAPS=[[1,'1 GOLPE'],[.5,'1/2'],[1/3,'1/3'],[.25,'1/4'],[.125,'1/8']],EDIT_UNDO=100,Y_STEP=10;
 const snapBeat=(q,step)=>r3(Math.round(q/step+1e-6)*step);
-const isTimed=o=>OBJ[o.k].cat==='disparador'&&(o.when||'time')!=='touch';
+const isTimed=o=>o.k==='scene'||OBJ[o.k].cat==='disparador'&&(o.when||'time')!=='touch';
 /** Cambia los objetos de `sel` con fn y devuelve el documento y la selección nuevos. */
 function editObjs(doc,sel,fn){const out=new Set(),objs=doc.objs.map(o=>{if(!sel.has(o))return o;const n=cleanObject(fn({...o,g:o.g?o.g.slice():undefined}));if(!n){out.add(o);return o}out.add(n);return n});return{doc:{...doc,objs,pasado:0},sel:out}}
 const moveObjs=(doc,sel,dt,dy)=>editObjs(doc,sel,o=>{o.t=r3(o.t+dt);if(!isTimed(o))o.y=Math.round(o.y+dy);return o});
@@ -1713,6 +1805,8 @@ function levelWarnings(doc){const out=[],groups=new Set(),ids=new Set(),warn=(s,
   for(const o of doc.objs){const d=OBJ[o.k];if(d.f.grp&&(o.k!=='alpha'||o.group==='g')&&!groups.has(o.grp))warn(d.name.toUpperCase()+': EL GRUPO '+o.grp+' ESTÁ VACÍO',o);
     if(d.f.id&&!ids.has(o.id)||d.f.id2&&!ids.has(o.id2))warn(d.name.toUpperCase()+': NADIE TIENE EL NÚMERO '+(ids.has(o.id)?o.id2:o.id),o);
     if(o.when==='call'&&!o.me)warn(d.name.toUpperCase()+': SIN NÚMERO PROPIO, NADIE LO PUEDE LLAMAR',o);
+    if(o.k==='scene'){const n=doc.objs.filter(q=>q.k==='scene'&&(q.t>o.t||q.t===o.t&&doc.objs.indexOf(q)>doc.objs.indexOf(o))).sort((a,b)=>a.t-b.t)[0],len=n?Math.min(o.len,n.t-o.t):o.len,bad=o.pal==='propia'?escUnreadable(escOwnPal(o)):'',who='ESCENA '+ESC[o.modo].name.toUpperCase()+': ';
+      if(len*60/doc.bpm<ESC_SHORT)warn(who+(len<o.len?'LA SIGUIENTE LA TAPA':'ES MUY CORTA')+' Y NO SALE',o);if(bad)warn(who+bad,o)}
     if(doc.fin&&o.t>doc.fin)warn(d.name.toUpperCase()+': QUEDA DESPUÉS DEL FINAL',o)}
   return out}
 /** El compás de un nivel hecho a mano manda sobre el medido. */
@@ -1722,6 +1816,8 @@ function alignLevel(doc,grid){if(!grid||!grid.trusted)return doc;const ratio=gri
   const p=Math.min(grid.beat,60/doc.bpm);let d=(grid.offset-doc.inicio)%p;if(d>p/2)d-=p;if(d<-p/2)d+=p;let inicio=doc.inicio+d;if(inicio<0)inicio+=60/doc.bpm;return{...doc,inicio:r3(inicio)}}
 /** Líneas con tiempo a texto LRC. */
 function linesToLRC(lines){return lines.filter(l=>l.text&&l.text.trim()).map(l=>{const c=Math.max(0,Math.round(l.t*100)),m=Math.floor(c/6000);return '['+String(m).padStart(2,'0')+':'+String(Math.floor(c%6000/100)).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')+']'+l.text.trim()}).join('\n')}
+/** Un nivel del generador con sus escenas como piezas, para abrirlo en el editor: se edita lo mismo que se juega. */
+function withScenes(doc,S){const L=compileLevel(doc,{...S,level:null});return cleanLevel({...doc,kin:L.moves?1:0,objs:[...doc.objs,...escPieces(L)]})}
 // Niveles para compartir (comunidad de PULSO en la web de RASTER): JSON {formato:'pulso-nivel'}, nunca con el audio.
 //   versión 1: título, artista y letra con tiempos (el mapa lo hace el generador de quien lo juega).
 //   versión 2: además el nivel hecho a mano. `base` dice con qué canción de fábrica suena, si suena con una.
@@ -1831,6 +1927,8 @@ function updateKaraoke(t=gt){if(!LV||!LV.lines.length)return;
   if(li===karaokeLine&&keyWord===karaokeWi)return;karaokeLine=li;karaokeWi=keyWord;
   let html='';for(let i=start;i<end;i++){const w=KW[i],cls=(w.t<t?'done ':'')+(i===keyWord?'now ':'');html+='<span class="kw '+cls.trim()+'">'+escapeHTML(w.text)+'</span> '}
   $('kLine').innerHTML=html.trim();const nx=LV.lines[li+1];$('kNext').textContent=nx?nx.text:''}
+/** Las palabras del nivel y las que una escena trae de su cuenta. */
+const allWords=()=>LV.extra&&LV.extra.length?LV.words.concat(LV.extra):LV.words;
 let rewindHistory=[],lastRewindSnap=-Infinity,rewindAnim=null;
 function showRewindOverlay(label){const el=$('rewindFX');el.querySelector('span').textContent=label||'⟲ REBOBINANDO · 3 s';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('on'),1120)}
 function packFields(list,fields){const out=new Float64Array(list.length*fields.length);let k=0;for(const item of list)for(const key of fields){const value=item[key];out[k++]=value===undefined?NaN:value===true?1:value===false?0:value??0}return out}
@@ -1838,7 +1936,7 @@ function unpackFields(list,fields,packed){let k=0;for(const item of list)for(con
 function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
     vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets},
-    words:packFields(LV.words,['lit','miss','pop','rem']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),things:packFields(LV.things,['got']),acts:LV.acts.length,routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
+    words:packFields(allWords(),['lit','miss','pop','rem']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),things:packFields(LV.things,['got']),acts:LV.acts.length,routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
   while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
 function activateRewind(){
   if(mode!=='play')return;if(rewindCharges<1){toast('NO HAY CARGAS DE REBOBINADO');return}
@@ -1856,7 +1954,7 @@ function activateRewind(){
 /** Deja la partida exactamente como estaba en la foto "snap" del historial (bola, cámara, nivel y contadores). */
 function restoreRewindSnapshot(snap){Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
   ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets}=snap.vars);R=BALLSET.size*ballScale;
-  unpackFields(LV.words,['lit','miss','pop','rem'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
+  unpackFields(allWords(),['lit','miss','pop','rem'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
   unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);unpackFields(LV.things,['got'],snap.things);if(LV.acts.length>snap.acts){LV.acts.length=snap.acts;refreshTriggers(LV);GS_t=NaN}
   LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]})}
 function refreshHudAfterRewind(){lastLives=-1;lastAbil='';karaokeLine=karaokeWi=-1;
@@ -1902,7 +2000,7 @@ function beginDeathRewind(){
   frames.push({t:deathT,x:ball.x,y:ball.y,cx:cam.x,cy:cam.y,zoom:cam.zoom,rot:cam.rot,flow:cam.flow,ax:cam.ax,ay:cam.ay});
   // Lo que pasó después del punto seguro (letras pisadas, notas, trampas) se deshace mientras el tiempo retrocede.
   const undo=[],mark=(list,key)=>{for(const o of list){const v=o[key];if(typeof v==='number'&&v>snap.t)undo.push(o,key,v)}};
-  mark(LV.words,'lit');mark(LV.orbs,'got');mark(LV.ringsA,'got');mark(LV.pickups,'got');mark(LV.slowdowns,'got');mark(LV.things,'got');mark(LV.hazards,'hit');mark(LV.hazards,'pass');mark(LV.segs,'lit');
+  mark(allWords(),'lit');mark(LV.orbs,'got');mark(LV.ringsA,'got');mark(LV.pickups,'got');mark(LV.slowdowns,'got');mark(LV.things,'got');mark(LV.hazards,'hit');mark(LV.hazards,'pass');mark(LV.segs,'lit');
   deathRw={phase:'hold',elapsed:0,dur:deathRewindDuration(deathT-snap.t),deathT,snap,frames,undo,period,unit:deathCountUnit(period),keep:{lives,hits,maxCombo},startAt:0,shown:0};
   mode='rewind';jumpBuf=0;jumpHeld=false;fastFall=false;
   tapeStop(.45);bus=newBus();return true}
@@ -2472,10 +2570,10 @@ function drawScene(t){if(!LV||!LV.scenes||!LV.scenes.length||!kinOn())return;con
 // Jugar y dibujar las escenas (ver 07c-escenas.js).
 const escLane=s=>!escTap(s.k);
 /** Con las flechas se elige el lado directamente; saltar siempre cambia al otro. */
-function escSide(side){const s=mode==='play'&&escAt(LV,gt);if(!s||!escLane(s)||s.k==='espejo'||s.k==='cine')return false;if(ball.lane!==side)escTurn(gt);return true}
+function escSide(side){const s=mode==='play'&&escAt(LV,gt);if(!s||!escLane(s)||ESC[s.k].flechas===0)return false;if(ball.lane!==side)escTurn(gt);return true}
 function escTurn(t){ball.lane=1-ball.lane;ball.laneT=t;sfx('jump')}
 function escSing(w,next){if(!w.midi||!bus)return;const S=LV.S;let st=Math.ceil(gt/S.stepDur-.02);if(st<=lastVoiceStep)st=lastVoiceStep+1;lastVoiceStep=st;voice(Math.max(AC.currentTime,scheduleSongAt(st*S.stepDur)),w.midi,clamp((next||w.t+.4)-w.t,.12,.5))}
-function escLight(m,t,near){for(const w of m.ws)if(!w.lit){w.lit=t;lit++}combo++;if(combo>maxCombo)maxCombo=combo;addScore(140+30*m.text.length+(near?120:0)+(m.key?200:0));addResonance(m.key?8:3);setMult();if(!m.free)escPop(t,m.key,combo);escSing(m.ws[0]);sfx(m.key?'ring':'orb');
+function escLight(m,t,near){for(const w of m.ws)if(!w.lit){w.lit=t;if(!w.extra)lit++}combo++;if(combo>maxCombo)maxCombo=combo;addScore(140+30*m.text.length+(near?120:0)+(m.key?200:0));addResonance(m.key?8:3);setMult();if(!m.free)escPop(t,m.key,combo);escSing(m.ws[0]);sfx(m.key?'ring':'orb');
   $('hLight').textContent=lightText();$('combo').textContent=combo>=5?'RACHA '+combo:'';$('score').textContent=score.toLocaleString('es')}
 function escMiss(m){for(const w of m.ws)w.miss=gt||1e-6;if(combo>=5){sfx('land');cam.shake=Math.max(cam.shake,.22)}combo=0;setMult();$('combo').textContent=''}
 /** Un cuadro de la escena s. No toca el mundo: la bola espera arriba del punto donde va a volver. */
@@ -2498,23 +2596,23 @@ function escStep(s,t,dt){const b=ball;
   if(t-lastReplaySample>=.08){lastReplaySample=t;replayFrames.push({t,x:b.x,y:b.y,rot:cam.rot,flow:cam.flow,zoom:cam.zoom,ax:cam.ax,ay:cam.ay,line:curLine,wi})}
   $('bar').style.width=clamp(t/LV.endT,0,1)*100+'%';updateKaraoke(t);updateAbil();updateLives();cam.dyn+=(energyAt(LV.S.an,t)-cam.dyn)*(1-Math.exp(-dt*.8));recordRewindSnapshot(t)}
 /** Vuelta al mundo: de pie sobre la letra. */
-function escExit(t){const s=LV.escs.find(q=>q.t0===ball.esc);ball.esc=0;if(!s||t<s.t1||t>s.t1+.5)return;ball.y=s.y-R;ball.groundY=s.y;ball.vy=0;ball.grounded=true;ball.jumped=false;jumpBuf=0;cam.y=ball.y;trail.length=0;invulnT=Math.max(invulnT,.35);cam.shake=Math.max(cam.shake,.3);kinPunch(.14,.05);burst(ball.x,s.y,18,220,60);rings.push({x:ball.x,y:s.y,life:0});sfx('land')}
+function escExit(t){const s=LV.escs.find(q=>q.t0===ball.esc);ball.esc=0;if(!s||t<s.t1||t>s.t1+.5)return;ball.y=s.y-grav*R;ball.groundY=grav>0?s.y:s.y+2*R;ball.vy=0;ball.grounded=true;ball.jumped=false;jumpBuf=0;
+  // Si la escena termina en pleno tramo de vuelo, se sigue volando.
+  const q=LV.gates.filter(o=>o.k==='mode'&&o.x<=ball.x).pop();if(q&&q.o.m!=='roll'){moveMode=q.o.m;corrY=q.y;corrH=q.o.h;ball.y=corrY;ball.grounded=false;ball.jumped=true}cam.y=ball.y;trail.length=0;invulnT=Math.max(invulnT,.35);cam.shake=Math.max(cam.shake,.3);kinPunch(.14,.05);burst(ball.x,s.y,18,220,60);rings.push({x:ball.x,y:s.y,life:0});sfx('land')}
 /** El aviso antes de salir del mundo: medio segundo de aire que sube mientras la cámara se acerca. */
 const ESC_PRE=.55;let escNext=0;
 function escAhead(t,dt){if(!LV.escs||!LV.escs.length)return;let n=null;for(const s of LV.escs)if(s.first&&s.t0>t){n=s;break}escNext=n?clamp(1-(n.t0-t)/ESC_PRE,0,1):0;if(n&&n.t0-t<=ESC_PRE&&n.t0-t+dt>ESC_PRE&&bus)try{noise(AC.currentTime,ESC_PRE+.1,.05,'bandpass',1400,bus.dry,.5)}catch(e){}}
 /** Al cruzar, la canción se oye un instante como debajo del agua y se vuelve a abrir. */
 function escBoom(s){escNext=0;if(!bus)return;try{const q=bus.filt.frequency,n=AC.currentTime;q.cancelScheduledValues(n);q.setValueAtTime(clamp(q.value,60,20000),n);q.exponentialRampToValueAtTime(700,n+.16);q.exponentialRampToValueAtTime(20000,n+TR_IN);tone('sine',62,n,.5,.22,.005,bus.dry,0,.2)}catch(e){}}
 
-// Colores planos de los videos: fondo, tinta, palabra fuerte y tono suave. claro: el fondo es claro y el marcador se invierte.
-const ESC_PAL=[{bg:'#0c0b10',ink:'#fff4e6',key:'#ffd23f',soft:'#7a6fa0'},{bg:'#f79ab4',ink:'#17090e',key:'#ffffff',soft:'#d9708e',claro:1},{bg:'#6e0d1c',ink:'#fff1dc',key:'#ffb02e',soft:'#a83246'},
-  {bg:'#ead9c5',ink:'#4d5b2d',key:'#b3202a',soft:'#c9b396',claro:1},{bg:'#13204d',ink:'#e8f1ff',key:'#5ef0ff',soft:'#3b4c8c'},{bg:'#b9a7e6',ink:'#26124c',key:'#ffffff',soft:'#9481c9',claro:1},{bg:'#f5a37c',ink:'#3b1205',key:'#fff27a',soft:'#d67f55',claro:1}];
-const ESC_FONT=['800 100px "Helvetica Neue",Helvetica,Arial,sans-serif','400 100px Impact,"Arial Narrow",sans-serif','italic 700 100px Georgia,"Times New Roman",serif'];
+/** Los tipos de letra (ESC_LETRAS). Los dibujos piden el 0, el 1 o el 2 por turnos; si la escena trae uno escogido, manda ese. */
+let escOneFont=-1;const escF=f=>escOneFont<0?f:escOneFont,ESC_FONT=ESC_LETRAS.map(l=>l[2]),escFont=f=>ESC_FONT[escF(f)];
 /** El peligro tiene siempre la misma forma, sea cual sea el color: una estrella que tiembla con una X. */
 function escBad(x,y,r,t,claro){g.save();g.translate(x,y);g.rotate(t*3);g.beginPath();for(let i=0;i<18;i++){const a=i*Math.PI/9,q=(i%2?.6:1)*r*(1+.1*Math.sin(t*31+i*5));g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fillStyle=claro?'#0b0508':'#ff2f55';g.fill();g.lineWidth=Math.max(2,r*.09);g.strokeStyle='#fff';g.stroke();
   g.rotate(-t*3);g.lineWidth=r*.16;g.beginPath();g.moveTo(-r*.25,-r*.25);g.lineTo(r*.25,r*.25);g.moveTo(r*.25,-r*.25);g.lineTo(-r*.25,r*.25);g.stroke();g.restore()}
 // ── Chispas ── Al acertar, la palabra suelta puntos, cuadros y estrellas desde la bola. Su lugar sale solo del tiempo.
 const escBits=[];
-function escPop(t,key,n){if(!escSpotNow)return;const k=GFX.parts?(key?26:12)+Math.min(8,n>>2):5;while(escBits.length>140)escBits.shift();for(let i=0;i<k;i++){const a=Math.random()*6.283,v=(.25+Math.random()*.75)*(key?1.25:.85);escBits.push({t,x:escSpotNow.x,y:escSpotNow.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.25,k:i%3,r:.004+Math.random()*.009,c:i%4?'key':'ink',w:(Math.random()-.5)*14})}
+function escPop(t,key,n){if(!escSpotNow)return;const q=escAt(LV,t),ch=q?q.look.chispa:'auto',form=ESC_CHISPAS.findIndex(c=>c[0]===ch),k=ch==='nada'?0:GFX.parts?(key?26:12)+Math.min(8,n>>2):5;while(escBits.length>140)escBits.shift();for(let i=0;i<k;i++){const a=Math.random()*6.283,v=(.25+Math.random()*.75)*(key?1.25:.85);escBits.push({t,x:escSpotNow.x,y:escSpotNow.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.25,k:form<0?i%3:form,r:.004+Math.random()*.009,c:i%4?'key':'ink',w:(Math.random()-.5)*14})}
   escBits.push({t,x:escSpotNow.x,y:escSpotNow.y,ring:key?.26:.15});if(n&&n%10===0)escBits.push({t,x:escSpotNow.x,y:escSpotNow.y,ring:.9})}
 let escSpotNow=null;
 function escDrawBits(p){g.save();for(let i=escBits.length;i--;){const b=escBits[i],d=gt-b.t;if(d<0||d>.75){escBits.splice(i,1);continue}const u=d/.75;
@@ -2524,11 +2622,11 @@ function escDrawBits(p){g.save();for(let i=escBits.length;i--;){const b=escBits[
 const escFade=(m,t)=>m.ws[0].miss?1-.68*clamp((t-m.ws[0].miss)/.6,0,1):1,escMelt=(m,t)=>m.ws[0].miss?Math.max(0,t-m.ws[0].miss):0;
 // ── Letra animada ──
 /** Medidas de cada letra de un golpe, una sola vez. */
-function escChars(m,f){const k='c'+f;if(!m[k]){mctx.font=ESC_FONT[f];const l=[];let x=0;for(const ch of Array.from(m.text)){const w=mctx.measureText(ch).width;l.push({ch,x:x+w/2,w});x+=w}m[k]={l,w:x||60}}return m[k]}
+function escChars(m,f){const k='c'+escF(f);if(!m[k]){mctx.font=escFont(f);const l=[];let x=0;for(const ch of Array.from(m.text)){const w=mctx.measureText(ch).width;l.push({ch,x:x+w/2,w});x+=w}m[k]={l,w:x||60}}return m[k]}
 /** Escribe la palabra letra por letra. d: segundos desde que empezó a entrar; out: segundos desde que se va (o nada).
  *  Las letras suben con un rebote, y ya puestas tiemblan apenas, como dibujadas a mano. */
 function escWord(m,f,x,y,w,h,fill,o={}){const C=escChars(m,f),n=C.l.length,z=Math.min(w/C.w,h/72),d=o.d===undefined?9:o.d,step=Math.min(.045,.26/n),tick=Math.floor(gt*7),soft=escSoft(),split=o.hit<.22&&GFX.glow?(1-o.hit/.22)*7:0;if(d<=0)return z;
-  const base0=g.globalAlpha;g.save();g.translate(x,y);g.scale(z,z);g.font=ESC_FONT[f];g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
+  const base0=g.globalAlpha;g.save();g.translate(x,y);g.scale(z,z);g.font=escFont(f);g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
   C.l.forEach((c,i)=>{const p=clamp((d-i*step)/.3,0,1);if(p<=0||c.ch===' ')return;const e=kinSnap(p),q=o.out===undefined?0:clamp((o.out-i*step*.6)/.4,0,1),side=i%2?1:-1,boil=(((i*37+tick*91)%17)/17-.5)*.05*soft,melt=o.melt?inOut((o.melt-(i*5%4)*.07)/1.1):0;
     g.save();g.translate(c.x-C.w/2+side*q*q*60,36+(1-e)*78-q*q*150);g.rotate(((1-e)*.55+q*1.2)*side*soft+boil);g.globalAlpha=base0*clamp(p*2.5,0,1)*(1-q);
     if(melt){g.fillStyle=fill;for(let j=0;j<2;j++){const X=(j-.5)*c.w*.5,L=(34+34*seed(i,j+40))*melt;g.fillRect(X-3,-6,6,L);g.beginPath();g.arc(X,L-6,4.6,0,6.284);g.fill()}g.transform(1,0,Math.sin(i*2+gt*2)*.12*melt,1+.3*melt,0,melt*12)}
@@ -2568,39 +2666,39 @@ function escDoodle(k,r,p){g.beginPath();
   else{g.moveTo(-r*.3,-r);g.lineTo(r*.2,-r*.2);g.lineTo(-r*.2,r*.1);g.lineTo(r*.4,r)}
   const L=r*9;g.setLineDash([L*p,L]);g.stroke();g.setLineDash([])}
 /** Dibujo de fondo de cada escena: rayas, hoja cuadriculada, puntos, rayos o nada. Entra creciendo y no se queda quieto. */
-function escPattern(s,t,p,sx,sy){const k=[1,2,0,3,4][s.pal%5];if(!k||s.k==='destello'||s.k==='cine'||GFX.bg<1)return;const u=inOut((t-s.t0-.1)/1.2);if(u<=0)return;g.save();g.fillStyle=g.strokeStyle=p.soft;
+function escPattern(s,t,p,sx,sy){const k=s.look?ESC_FONDOS.findIndex(f=>f[0]===s.look.fondo):0;if(k<1||GFX.bg<1)return;const u=inOut((t-s.t0-.1)/1.2);if(u<=0)return;g.save();g.fillStyle=g.strokeStyle=p.soft;
   if(k===1){const w=W/9,o=((t*w*.22-sx*H*.35)%(w*2)+w*2)%(w*2);g.globalAlpha=.2;g.translate(W/2,H/2);g.rotate(-.18);for(let x=-W*.85-w*2+o;x<W*.85;x+=w*2)g.fillRect(x,-H,w*u,H*2)}
   else if(k===2){const w=H/9,ox=((-sx*H*.4)%w+w)%w,oy=((-sy*H*.4)%w+w)%w;g.globalAlpha=.34;g.lineWidth=1.5;g.beginPath();for(let x=ox-w;x<W+w;x+=w){g.moveTo(x,0);g.lineTo(x,H*u)}for(let y=oy-w;y<H+w;y+=w){g.moveTo(0,y);g.lineTo(W*u,y)}g.stroke()}
   else if(k===3){const w=H/8,n=Math.ceil(W/w)+1;g.globalAlpha=.3;g.beginPath();for(let i=-1;i<n;i++)for(let j=-1;j<10;j++){const x=(i+(j&1)*.5+(t*.12)%1)*w,y=(j+((-sy*2)%2+2)%2-1)*w,r=w*.2*u*(.55+.45*Math.sin(t*1.6+i*.5+j*.7))*(1+beat*.4);if(r>.3){g.moveTo(x+r,y);g.arc(x,y,r,0,6.284)}}g.fill()}
   else{const D=Math.hypot(W,H),n=14;g.globalAlpha=.19;g.translate(W/2,H*.5);g.rotate(t*.09);g.beginPath();for(let i=0;i<n;i++){const a=i/n*6.284;g.moveTo(0,0);g.arc(0,0,D*.6,a,a+Math.PI/n*u);g.closePath()}g.fill()}
   g.restore()}
 /** Fondo vivo: color, luz, polvo que flota, garabatos con profundidad y rayas de película. */
-function escBack(s,t,p,drift=0,n=9,side=0){g.fillStyle=p.bg;g.fillRect(-W*.2,-H*.2,W*1.4,H*1.4);g.imageSmoothingEnabled=true;g.drawImage(escLight0(p),-W*.2+Math.sin(t*.5)*W*.05,-H*.2,W*1.4,H*1.4);if(!GFX.bg)return;escPattern(s,t,p,side,drift);
+function escBack(s,t,p,drift=0,n=9,side=0){const gk=s.look?ESC_GARABATOS.findIndex(q=>q[0]===s.look.garab):-1;if(s.look&&s.look.garab==='nada')n=0;g.fillStyle=p.bg;g.fillRect(-W*.2,-H*.2,W*1.4,H*1.4);g.imageSmoothingEnabled=true;g.drawImage(escLight0(p),-W*.2+Math.sin(t*.5)*W*.05,-H*.2,W*1.4,H*1.4);if(!GFX.bg)return;escPattern(s,t,p,side,drift);
   g.fillStyle=p.ink;for(let i=0;i<30;i++){const z=.3+seed(i,1),x=(((seed(i,2)+t*.012*z-side*z*.4+Math.sin(t*.4+i)*.01)%1)+1)%1*W,y=(((seed(i,3)-t*.02*z-drift*z)%1)+1)%1*H;g.globalAlpha=.1+.16*seed(i,4)*(1+beat);g.beginPath();g.arc(x,y,(1.2+3.2*seed(i,5)**2)*base*1.4,0,6.284);g.fill()}
   g.strokeStyle=p.soft;g.lineCap='round';for(let i=0;i<n;i++){const z=.5+seed(i,s.t0),a=i/n*6.284+seed(i,7),rx=W*(.36+.12*seed(i,8)),x=((W/2+Math.cos(a)*rx-side*H*z*.6)%(W*1.3)+W*1.3+W*.15)%(W*1.3)-W*.15,y=((H/2+Math.sin(a)*H*.42-drift*H*z)%(H*1.3)+H*1.3)%(H*1.3)-H*.15,q=inOut((t-s.t0-.3-i*.22)/1.1);if(q<=0)continue;
-    g.save();g.translate(x+Math.sin(t*.6+i)*W*.012*z,y);g.rotate(seed(i,9)*6+Math.sin(t*.5+i*2)*.2);const k=1+beat*.1;g.scale(k,k);g.globalAlpha=.75;g.lineWidth=(3+3*z)*base*1.3;escDoodle(Math.floor(seed(i,s.t0+3)*6),H*(.035+.045*z),q);g.restore()}
+    g.save();g.translate(x+Math.sin(t*.6+i)*W*.012*z,y);g.rotate(seed(i,9)*6+Math.sin(t*.5+i*2)*.2);const k=1+beat*.1;g.scale(k,k);g.globalAlpha=.75;g.lineWidth=(3+3*z)*base*1.3;escDoodle(gk<0?Math.floor(seed(i,s.t0+3)*6):gk,H*(.035+.045*z),q);g.restore()}
   const fr=Math.floor(t*9);g.fillStyle=p.ink;for(let i=0;i<3;i++)if(seed(fr+i*7,11)>.55){g.globalAlpha=.09;g.fillRect(seed(Math.floor(fr/5)+i,12)*W,0,1.2,H)}
   g.globalAlpha=1}
 /** Cámara de la escena: en cada palabra se inclina para el otro lado y se acerca, con peso, y nunca se queda quieta. */
 function escCam(s,t){let i=-1,n=0;for(const m of s.marks)if(!m.bad){if(m.t>t)break;i=m.t;n++}const d=i<0?9:t-i,a=escSoft()*(1+.55*Math.min(1,combo/24)),k=1-Math.exp(-6*d)*Math.cos(5*d),side=n%2?1:-1,all=clamp((t-s.t0)/(s.t1-s.t0),0,1);return{n,d,all,r:(n?side*(2*k-1):0)*.036*a+Math.sin(t*.7)*.022*a,z:1+(.06*Math.exp(-6*d)*(1-Math.exp(-30*d))*1.4+.05*all)*a,x:Math.sin(t*.43)*W*.012*a,y:Math.cos(t*.37)*H*.014*a}}
-// ── Las seis escenas ──
+// ── Las escenas ──
 function drawVacio(s,t,p,c){const cx=W/2,by=H*.27,V=H*.62,dx=Math.min(W*.19,H*.42),side=q=>cx+(q*2-1)*dx,chars=s.ch||(s.ch=Array.from(s.text.replace(/\s/g,''))),ws=s.wd||(s.wd=s.text.split(' '));
   // Se cae cada vez más rápido: al principio flotas.
-  const n=Math.max(0,t-s.t0),fall=n<1.6?n*n*.31:n-.8;const N=GFX.bg>1?46:GFX.bg?26:12;g.textAlign='center';g.textBaseline='middle';g.font=ESC_FONT[0];
+  const n=Math.max(0,t-s.t0),fall=n<1.6?n*n*.31:n-.8;const N=GFX.bg>1?46:GFX.bg?26:12;g.textAlign='center';g.textBaseline='middle';g.font=escFont(0);
   for(let i=0;i<N;i++){const h=q=>seed(i,q+s.t0),z=.25+h(1)**2*2.1,y=H*1.4-(((fall*z*.6+h(2)*2.1)%2.1))*H,out=(h(3)<.5?-1:1),x=cx+out*(dx*(z>1?1.8:.5)+h(4)*W*.42)*(1+.12*(y/H-.3)*z);
     g.save();g.translate(x,y);g.rotate((h(5)-.5)*2+t*(h(6)-.5)*1.7*escSoft());const q=z*base*1.15;g.scale(q,q);g.globalAlpha=(z>1.2?.5:.85)*clamp(n*2,0,1);g.fillStyle=i%6===1?p.key:p.soft;if(i%5===3){g.scale(.62,.62);g.fillText(ws[i%ws.length],0,0)}else g.fillText(chars[i%chars.length],0,0);g.restore()}
   g.fillStyle=p.ink;const sp=clamp(n/1.6,0,1);for(let i=0;i<18;i++){const x=(i*.618%1)*W,y=H*1.2-((fall*(1.6+i%3*.5)+i*.37)%1.5)*H;g.globalAlpha=.4*sp;g.fillRect(x,y,2,H*(.05+i%4*.04)*sp)}g.globalAlpha=1;
   for(const m of s.marks){const y=by+(m.t-t)*V;if(y>H*1.2||y<-H*.5)continue;const x=side(m.lane);if(m.bad){if(y>by-H*.14)escBad(x,y,H*.062*clamp((H*1.12-y)/(H*.2),.3,1),t,p.claro);continue}
     const lit=escLit(m,t),f=m.t*7%3|0;g.save();g.translate(x+Math.sin(t*2+m.t)*W*.006,y-(lit?lit*H*.05:0));g.rotate((m.lane?1:-1)*.08*escSoft()+Math.sin(t*1.7+m.t*3)*.03);const z=lit!==undefined?1+.3*kinSnap(lit/.25):1;g.scale(z,z);g.globalAlpha=m.ws[0].miss?escFade(m,t):1;escWord(m,f,0,0,dx*1.7,H*(m.key?.15:.11),lit!==undefined||m.key?p.key:p.ink,{d:(H*1.15-y)/V,melt:escMelt(m,t),out:lit,hit:lit,shade:'rgba(0,0,0,.35)'});g.restore();g.globalAlpha=1}
   const q=escPos(t),x=side(q);escBall(x,by+Math.sin(t*3)*H*.008,H*.03,p,.92,1.12)}
-function escStrip(m,col){const k='s'+col;if(!m[k]){m[k]=layer(420,150);const x=m[k].getContext('2d');x.font=ESC_FONT[1];const w=x.measureText(m.text).width;x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle=col;x.translate(210,142);x.scale(Math.min(412/w,2.6),1.72);x.fillText(m.text,0,0)}return m[k]}
+function escStrip(m,col){const k='s'+col+escF(1);if(!m[k]){m[k]=layer(420,150);const x=m[k].getContext('2d');x.font=escFont(1);const w=x.measureText(m.text).width;x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle=col;x.translate(210,142);x.scale(Math.min(412/w,2.6),1.72);x.fillText(m.text,0,0)}return m[k]}
 function drawPiso(s,t,p,c){const hy=H*.36,by=H*.83,K=1.7,cx=W/2,lw=Math.min(W*.3,H*.62),sc=z=>1/(1+Math.max(-.5,z)*K),Y=q=>hy+(by-hy)*q,turn=Math.sin((t-s.t0)*.55)*W*.2*escSoft()*clamp((t-s.t0)/2,0,1),X=(l,q)=>cx+(l-.5)*lw*1.16*q+turn*Math.max(0,1-q)**2;
   // La pista se curva: se arma por tramos.
   g.fillStyle=p.soft;g.globalAlpha=.55;g.beginPath();const Q=[.08,.12,.18,.27,.4,.6,1,2];for(const q of Q)g.lineTo(X(-.5,q),Y(q));for(let i=Q.length;i--;)g.lineTo(X(1.5,Q[i]),Y(Q[i]));g.fill();
   g.strokeStyle=p.ink;g.lineWidth=2;const B=LV.grid.beat;for(let q=Math.ceil(beatOf(LV.grid,t-.3));;q++){const z=timeOf(LV.grid,q)-t;if(z>5)break;const k=sc(z);g.globalAlpha=.45*clamp((5-z)/2,0,1);g.beginPath();g.moveTo(X(-.5,k),Y(k));g.lineTo(X(1.5,k),Y(k));g.stroke()}
   g.globalAlpha=.5;for(const l of [-.5,.5,1.5]){g.beginPath();for(const q of Q)g.lineTo(X(l,q),Y(q));g.stroke()}g.globalAlpha=1;
   // Palabras de pie a los lados, como edificios que pasan.
-  if(GFX.bg){const ws=s.wd||(s.wd=s.text.split(' '));for(let i=Math.ceil((t+4.2)/.42);i>(t-.3)/.42;i--){const z=i*.42-t,k=sc(z),sd=i%2?1:-1,h=(.3+.35*seed(i,3))*H*k,x=X(.5+sd*1.45,k)+sd*W*.03*k,up=inOut((4.2-z)/.9);if(x<-W*.3||x>W*1.3)continue;g.save();g.translate(x,Y(k));g.rotate(-Math.PI/2);g.globalAlpha=.8*clamp((4.2-z)*2,0,1)*clamp((z+.3)*5,0,1);g.fillStyle=i%5?p.soft:p.key;g.font=ESC_FONT[1];g.textAlign='left';g.textBaseline='middle';const q=h/170*up;g.scale(q,q);g.fillText(ws[(i%ws.length+ws.length)%ws.length],0,0);g.restore()}g.globalAlpha=1}
+  if(GFX.bg){const ws=s.wd||(s.wd=s.text.split(' '));for(let i=Math.ceil((t+4.2)/.42);i>(t-.3)/.42;i--){const z=i*.42-t,k=sc(z),sd=i%2?1:-1,h=(.3+.35*seed(i,3))*H*k,x=X(.5+sd*1.45,k)+sd*W*.03*k,up=inOut((4.2-z)/.9);if(x<-W*.3||x>W*1.3)continue;g.save();g.translate(x,Y(k));g.rotate(-Math.PI/2);g.globalAlpha=.8*clamp((4.2-z)*2,0,1)*clamp((z+.3)*5,0,1);g.fillStyle=i%5?p.soft:p.key;g.font=escFont(1);g.textAlign='left';g.textBaseline='middle';const q=h/170*up;g.scale(q,q);g.fillText(ws[(i%ws.length+ws.length)%ws.length],0,0);g.restore()}g.globalAlpha=1}
   // La palabra que suena se para en el horizonte, enorme, encima de la que está en el piso. La anterior se va hacia arriba.
   let now=null,old=null;for(const m of s.marks)if(!m.bad&&m.t<=t){old=now;now=m}
   if(old&&t-now.t<.5){g.save();g.translate(cx+turn*.8,hy-H*.13);escWord(old,1,0,0,W*.5,H*.19,p.soft,{out:t-now.t});g.restore()}
@@ -2632,11 +2730,11 @@ function drawOrbita(s,t,p,c){const cx=W/2,cy=H*.535,R0=H*.355,off=H*.072,A0=-2.1
   for(const m of s.marks){const a=A0+(m.t-t)*om,far=clamp((A0+5.1-a)/.7,0,1);if(far<=0||a<A0-1)continue;const ra=rad(m.lane);
     if(m.bad){const fade=clamp((a-A0+.7)*3,0,1);g.globalAlpha=fade;escBad(cx+Math.cos(a)*ra,cy+Math.sin(a)*ra,H*.042*inOut(far),t,p.claro);g.globalAlpha=1;continue}
     // Cada letra va parada sobre la curva; al recogerla sale despedida.
-    const C=escChars(m,0),lit=escLit(m,t),h=H*(m.key?.085:.066),z=Math.min(h/72,ra*Math.min(.82,escRoom(s,m)*om*.9)/C.w),q=lit===undefined?0:clamp(lit/.5,0,1);g.font=ESC_FONT[0];g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=lit!==undefined||m.key?p.key:p.ink;
+    const C=escChars(m,0),lit=escLit(m,t),h=H*(m.key?.085:.066),z=Math.min(h/72,ra*Math.min(.82,escRoom(s,m)*om*.9)/C.w),q=lit===undefined?0:clamp(lit/.5,0,1);g.font=escFont(0);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=lit!==undefined||m.key?p.key:p.ink;
     C.l.forEach((l,i)=>{const an=a+(l.x-C.w*.5)*z/ra,rr=ra+q*q*H*.3*(m.lane?-.5:1),pop=kinSnap(clamp(far*1.6-i*.05,0,1));g.save();g.translate(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr);g.rotate(an+Math.PI/2+q*(i%2?1.4:-1.4));g.scale(z*pop*(1+q*.4),z*pop*(1+q*.4));g.globalAlpha=(1-q)*(m.ws[0].miss?escFade(m,t):1)*far*clamp((a-A0+1)*2,0,1);g.fillText(l.ch,0,36);g.restore()})}
   const ra=lerp(rad(0),rad(1),escPos(t));escBall(cx+Math.cos(A0)*ra,cy+Math.sin(A0)*ra,H*.028,p)}
 /** Cortes: el color nuevo nace donde cae la bola y crece hasta llenar, y la palabra se escribe mientras la otra se aleja. */
-function drawCortes(s,t,p0,c){let i=-1;while(i+1<s.marks.length&&s.marks[i+1].t<=t)i++;const m=s.marks[i],nx=s.marks[i+1],prev=s.marks[i-1],cx=W/2,cy=H*.41,fy=H*.88,n=(i+s.pal*3)%10,P=q=>escPal(s,q),p=P(i+1),old=P(i);
+function drawCortes(s,t,p0,c){let i=-1;while(i+1<s.marks.length&&s.marks[i+1].t<=t)i++;const m=s.marks[i],nx=s.marks[i+1],prev=s.marks[i-1],cx=W/2,cy=H*.41,fy=H*.88,n=s.look.comp<0?(i+s.n*3)%10:s.look.comp,P=q=>escPal(s,q),p=P(i+1),old=P(i);
   if(m){const d=t-m.t,grow=ease(clamp(d/.42,0,1)),v=n%5;
     if(grow<1&&kinOn()){g.save();escBack(s,t,old,0,0);if(prev){const q=1+1.6*grow;g.translate(cx,cy);g.scale(q,q);g.globalAlpha=(1-grow)**2;escWord(prev,(i+2)%3,0,0,W*.8,H*.32,prev.ws[0].lit?old.key:old.ink);g.globalAlpha=1}g.restore();
       const r=Math.hypot(W,H)*grow;for(const [k,col] of [[1.1,p.key],[1.045,p.ink],[1,p.bg]]){g.fillStyle=col;escBlob(cx,lerp(fy,H/2,grow),r*k+H*.03,t,.09*(1-grow));g.fill()}g.save();escBlob(cx,lerp(fy,H/2,grow),r+H*.03,t,.09*(1-grow));g.clip();escBack(s,t,p,0,5);g.restore()}
@@ -2674,28 +2772,28 @@ function drawCamino(s,t,p,c){const L=escRoad(s),M=s.marks;let i=-1;while(i+1<M.l
 /** Destello: negro y letra que brilla. La frase espera en contorno, se llena al pasar y las vocales se estiran en estrellas. */
 function escRibbon(s){if(s.rib)return s.rib;const M=s.marks,o=[];let X=0;M.forEach((m,i)=>{const h=m.key?.165:.13,z=h/72,C=escChars(m,0),dt=(M[i+1]?M[i+1].t:s.t1)-m.t,L=Math.max(C.w*z+.12,dt*1.22),n=clamp(Math.floor((L-C.w*z-.12)/(104*z)+.1),0,3),c=[];let x=X;for(const q of n?stretchWord(m.text,0,n,m.text.length<4||m.text.includes(" ")):C.l){if(q.ch!==' ')c.push({ch:q.ch,star:q.star,x:x+q.w*z/2});x+=q.w*z}o.push({X,L,z,c,end:x,inv:(m.key||i%3===2)&&!(o[i-1]&&o[i-1].inv)});X+=L});return s.rib=o}
 function drawDestello(s,t,p,c){const L=escRibbon(s),M=s.marks,U=H;let i=-1;while(i+1<M.length&&M[i+1].t<=t)i++;const ta=i<0?s.t0:M[i].t,tb=i+1<M.length?M[i+1].t:s.t1,u=clamp((t-ta)/(tb-ta),0,1),xa=i<0?-.8:L[i].X,xb=i+1<M.length?L[i+1].X:L[i].X+L[i].L,x=lerp(xa,xb,u),V=(xb-xa)/(tb-ta),wy=q=>Math.sin(q*2.6-t*1.5)*.034*escSoft();
-  const cx=x+.36,sx=q=>W/2+(q-cx)*U,sy=q=>H*.52+wy(q)*U,m=M[i],d=t-ta,inv=m&&m.ws[0].lit&&L[i].inv;let ink='#fff',claro=0;
-  if(inv){const op=ease(clamp(d/.14,0,1)),cl=1-inOut((t-tb+.2)/.2),hh=H*(.12+.2*Math.exp(-6*d))*op*Math.max(.004,cl),y=X=>sy(cx+(X-W/2)/U),full=d>.32;glowOn('#fff',H*.04);wavyBand(y,hh,full?'#fff':'#777',t);glowOff();if(!full){g.save();g.beginPath();g.rect(-W*.1,H*.52-hh,W*1.2,hh*2);g.clip();g.fillStyle='#fff';starPath(sx(x),sy(x),Math.hypot(W,H)*1.6*ease(clamp(d/.34,0,1)),d*2);g.fill();g.restore()}if(cl>.5){ink='#050505';claro=1}}
-  g.textAlign='center';g.textBaseline='alphabetic';g.font=ESC_FONT[0];
+  const cx=x+.36,sx=q=>W/2+(q-cx)*U,sy=q=>H*.52+wy(q)*U,m=M[i],d=t-ta,inv=m&&m.ws[0].lit&&L[i].inv;let ink=p.ink,claro=0;
+  if(inv){const op=ease(clamp(d/.14,0,1)),cl=1-inOut((t-tb+.2)/.2),hh=H*(.12+.2*Math.exp(-6*d))*op*Math.max(.004,cl),y=X=>sy(cx+(X-W/2)/U),full=d>.32;glowOn(p.ink,H*.04);wavyBand(y,hh,full?p.ink:'#777',t);glowOff();if(!full){g.save();g.beginPath();g.rect(-W*.1,H*.52-hh,W*1.2,hh*2);g.clip();g.fillStyle=p.ink;starPath(sx(x),sy(x),Math.hypot(W,H)*1.6*ease(clamp(d/.34,0,1)),d*2);g.fill();g.restore()}if(cl>.5){ink=p.bg;claro=1}}
+  g.textAlign='center';g.textBaseline='alphabetic';g.font=escFont(0);
   for(let k=Math.max(0,i-3);k<Math.min(M.length,i+4);k++){const q=L[k],w=M[k],al=escFade(w,t);if(sx(q.X)>W*1.1||sx(q.end)<-W*.1)continue;q.c.forEach((o,j)=>{const X=sx(o.x);if(X<-60||X>W+60)return;const past=x-o.x,on=k<i||k===i&&past>=0,e=on?past/Math.max(.2,V):0,lit=w.ws[0].lit;
       g.save();g.translate(X,sy(o.x));g.rotate(Math.cos(o.x*2.6-t*1.5)*.08*escSoft());const zz=q.z*U*(on?1+.42*Math.exp(-9*e):1)*(k===i&&lit?1+.1*Math.exp(-8*d):1);g.scale(zz,zz);g.globalAlpha=on?al:(claro?.85:.6)*clamp((W*1.05-X)/(W*.2),0,1);
       const col=on&&lit&&e<.13?p.key:on&&!lit?(claro?'#888':'#77777f'):ink;if(on){if(lit&&!claro)glowOn(col,H*.022);g.fillStyle=col;if(o.star){starPath(0,0,30,Math.sin(t*3+j)*.25);g.fill()}else g.fillText(o.ch,0,36)}
       else if(o.star){g.fillStyle=ink;starPath(0,0,9);g.fill()}else if(o.ch!=='-'){g.strokeStyle=ink;g.lineWidth=claro?3.4:2.6;g.strokeText(o.ch,0,36)}glowOff();g.restore()})}
-  g.globalAlpha=1;const nx=M[i+1],hop=nx?Math.sin(Math.PI*clamp((t-tb+.34)/.34,0,1))*.09:0,bh=(m&&m.key?.1:.078)+.055,bp=claro?{...p,claro:1,ink:'#050505'}:p;if(nx)escAim(nx,t,sx(L[i+1].X),sy(L[i+1].X)-bh*U,bp);
+  g.globalAlpha=1;const nx=M[i+1],hop=nx?Math.sin(Math.PI*clamp((t-tb+.34)/.34,0,1))*.09:0,bh=(m&&m.key?.1:.078)+.055,bp=claro?{...p,claro:1,ink:p.bg}:p;if(nx)escAim(nx,t,sx(L[i+1].X),sy(L[i+1].X)-bh*U,bp);
   const sq=Math.exp(-14*d)*.3;escBall(sx(x),sy(x)-(bh+hop)*U,H*.03,bp,1+sq,1-sq)}
 /** Cine: un proyector lanza la letra dentro de su haz de luz; tú vas de pie en la luz, arriba o abajo. */
 function drawCine(s,t,p,c){const lx=W*.19,ly=H*.5,bx=W*.66,K=1.3,sc=z=>1/(1+Math.max(-.62,z)*K),X=k=>lx+(bx-lx)*k,Y=(l,k)=>ly+(l?-1:1)*H*.205*k,on=inOut((t-s.t0-.45)/.5),fl=.93+.07*Math.sin(t*47)*Math.sin(t*31);
   // Luna de fondo, como en el video.
-  g.save();g.translate(W*.84,H*.2);g.fillStyle='#e9f8f8';g.globalAlpha=.3;const mr=H*.3;g.beginPath();g.arc(0,0,mr,0,6.284);g.fill();g.clip();g.fillStyle=p.bg;g.globalAlpha=.14;for(let i=0;i<8;i++){g.beginPath();g.arc((seed(i,81)-.5)*mr*1.7,(seed(i,82)-.5)*mr*1.7,mr*(.05+.13*seed(i,83)),0,6.284);g.fill()}g.restore();
+  g.save();g.translate(W*.84,H*.2);g.fillStyle=p.ink;g.globalAlpha=.3;const mr=H*.3;g.beginPath();g.arc(0,0,mr,0,6.284);g.fill();g.clip();g.fillStyle=p.bg;g.globalAlpha=.14;for(let i=0;i<8;i++){g.beginPath();g.arc((seed(i,81)-.5)*mr*1.7,(seed(i,82)-.5)*mr*1.7,mr*(.05+.13*seed(i,83)),0,6.284);g.fill()}g.restore();
   // Haz de luz con polvo que viaja hacia ti.
   const far=2.1,op=.43*on;g.fillStyle=p.soft;for(const [k,a] of [[1,.5],[.8,.35]]){g.globalAlpha=a*on*fl;g.beginPath();g.moveTo(lx,ly-H*.02);g.lineTo(X(far),ly-H*op*far*k);g.lineTo(X(far),ly+H*op*far*k);g.lineTo(lx,ly+H*.02);g.closePath();g.fill()}
-  g.fillStyle='#fff';if(GFX.bg)for(let i=0;i<34;i++){const k=((seed(i,84)+t*(.12+.2*seed(i,85)))%1)**1.6*2,q=(seed(i,86)-.5)*2;g.globalAlpha=.5*on*Math.min(1,k*3);g.beginPath();g.arc(X(k),ly+q*H*.4*k,(1+2.4*k*seed(i,87))*base*1.2,0,6.284);g.fill()}
-  g.setLineDash([H*.02,H*.03]);g.lineDashOffset=-t*H*.35;g.strokeStyle='#fff';g.lineWidth=2;g.globalAlpha=.4*on;g.beginPath();g.moveTo(lx,ly);g.lineTo(X(far),ly);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+  g.fillStyle=p.ink;if(GFX.bg)for(let i=0;i<34;i++){const k=((seed(i,84)+t*(.12+.2*seed(i,85)))%1)**1.6*2,q=(seed(i,86)-.5)*2;g.globalAlpha=.5*on*Math.min(1,k*3);g.beginPath();g.arc(X(k),ly+q*H*.4*k,(1+2.4*k*seed(i,87))*base*1.2,0,6.284);g.fill()}
+  g.setLineDash([H*.02,H*.03]);g.lineDashOffset=-t*H*.35;g.strokeStyle=p.ink;g.lineWidth=2;g.globalAlpha=.4*on;g.beginPath();g.moveTo(lx,ly);g.lineTo(X(far),ly);g.stroke();g.setLineDash([]);g.globalAlpha=1;
   for(let i=s.marks.length-1;i>=0;i--){const m=s.marks[i],z=m.t-t;if(z>3.2||z<-.6)continue;const k=sc(z),x=X(k),y=Y(m.lane,k),al=clamp((3.2-z)*2,0,1)*on;if(m.bad){g.globalAlpha=clamp((z+.35)*5,0,1)*al;if(g.globalAlpha>0)escBad(x,y,H*.08*k,t,0);g.globalAlpha=1;continue}
     const lit=escLit(m,t),kk=k*Math.min(1,k),h=H*(m.key?.25:.21)*kk,w=Math.min(W*.4,escRoom(s,m)*(bx-lx)*K*.92)*kk;g.save();g.translate(x,y);g.rotate((m.lane?-1:1)*.05*k);g.globalAlpha=al*escFade(m,t)*(z<-.25?clamp((z+.6)/.35,0,1):1);escWord(m,m.t*7%3|0,0,0,w,h,lit!==undefined||m.key?p.key:p.ink,{shade:'rgba(4,40,52,.55)',hit:lit,melt:escMelt(m,t)});g.restore();g.globalAlpha=1}
   // El proyector: dos carretes que giran, cuerpo, lente y trípode. Late con la música.
-  g.save();g.translate(lx,ly);const u=H*.001*(1+beat*.05);g.scale(u,u);g.translate(-(1-on)*260,Math.sin(t*13)*2);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=16;g.lineCap='round';g.beginPath();g.moveTo(-110,70);g.lineTo(-175,560);g.moveTo(-90,70);g.lineTo(-90,560);g.moveTo(-70,70);g.lineTo(0,560);g.stroke();
-  g.fillRect(-190,-70,150,140);g.beginPath();g.moveTo(-44,-26);g.lineTo(4,-52);g.lineTo(4,52);g.lineTo(-44,26);g.fill();for(const [x,y,r,v] of [[-165,-125,62,1],[-65,-140,74,-.8]]){g.save();g.translate(x,y);g.rotate(t*2.4*v);g.fillStyle='#fff';g.beginPath();g.arc(0,0,r,0,6.284);g.fill();g.fillStyle=p.bg;for(let i=0;i<5;i++){const a=i*1.2566;g.beginPath();g.arc(Math.cos(a)*r*.56,Math.sin(a)*r*.56,r*.21,0,6.284);g.fill()}g.restore()}g.restore();
+  g.save();g.translate(lx,ly);const u=H*.001*(1+beat*.05);g.scale(u,u);g.translate(-(1-on)*260,Math.sin(t*13)*2);g.fillStyle=p.ink;g.strokeStyle=p.ink;g.lineWidth=16;g.lineCap='round';g.beginPath();g.moveTo(-110,70);g.lineTo(-175,560);g.moveTo(-90,70);g.lineTo(-90,560);g.moveTo(-70,70);g.lineTo(0,560);g.stroke();
+  g.fillRect(-190,-70,150,140);g.beginPath();g.moveTo(-44,-26);g.lineTo(4,-52);g.lineTo(4,52);g.lineTo(-44,26);g.fill();for(const [x,y,r,v] of [[-165,-125,62,1],[-65,-140,74,-.8]]){g.save();g.translate(x,y);g.rotate(t*2.4*v);g.fillStyle=p.ink;g.beginPath();g.arc(0,0,r,0,6.284);g.fill();g.fillStyle=p.bg;for(let i=0;i<5;i++){const a=i*1.2566;g.beginPath();g.arc(Math.cos(a)*r*.56,Math.sin(a)*r*.56,r*.21,0,6.284);g.fill()}g.restore()}g.restore();
   const q=escPos(t);escBall(bx,lerp(Y(0,1),Y(1,1),q)+Math.sin(t*4)*H*.004,H*.032,p)}
 /** Corazón relleno. */
 function escHeart(x,y,r,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y+r*.95);g.bezierCurveTo(x-r*1.9,y-r*.1,x-r*.9,y-r*1.35,x,y-r*.45);g.bezierCurveTo(x+r*.9,y-r*1.35,x+r*1.9,y-r*.1,x,y+r*.95);g.fill()}
@@ -2706,7 +2804,7 @@ function escRansom(m,x,y,w,h,p,d,lit,t){const L=m.rs||(m.rs=Array.from(m.text).m
   L.forEach((l,i)=>{const cx=X+l.w/2;X+=l.w+5;if(l.ch===' ')return;const q=clamp((d-i*Math.min(.04,.24/L.length))/.24,0,1);if(q<=0)return;const e=kinSnap(q),on=lit!==undefined&&lit>i*.025,paper=on?[p.key,'#fff','#16131a'][l.c]:'#f3ecdc',ink=on?[escInkOn(p.key),'#16131a','#fff'][l.c]:'#16131a';g.save();g.translate(cx,l.y);g.rotate(l.r+(1-e)*1.4*(i%2?1:-1)+Math.sin(t*3+i)*.025);const s=2-e;g.scale(s,s);g.globalAlpha=A*clamp(q*3,0,1);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(-l.w/2+4,-50,l.w,108);g.fillStyle=paper;g.beginPath();g.moveTo(-l.w/2,-54);g.lineTo(l.w/2-3,-50);g.lineTo(l.w/2,52);g.lineTo(-l.w/2+4,55);g.closePath();g.fill();g.fillStyle=ink;g.font=ESC_FONT[l.f];g.fillText(l.ch,0,36);g.restore()});g.restore();g.globalAlpha=1}
 /** Cinta que ondea de lado a lado con la palabra escrita encima. */
 function escRibbonWord(m,f,w,h,p,d,lit,t){const C=escChars(m,f),q=inOut(d/.45),y=x=>Math.sin(x/w*7-t*3.2)*h*.2,n=34,X=i=>-w/2+w*q*i/n;if(q<=0)return;const strip=(o,hh,col)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<=n;i++)g[i?'lineTo':'moveTo'](X(i),y(X(i))-hh+o);for(let i=n;i>=0;i--)g.lineTo(X(i),y(X(i))+hh+o);g.closePath();g.fill()};
-  strip(h*.09,h*.5,'rgba(0,0,0,.25)');strip(0,h*.5,p.soft);strip(0,h*.42,p.ink);const z=Math.min(w*.84/C.w,h*.56/72),col=lit!==undefined?p.key:p.claro?'#fff':p.bg,A=escFade(m,t);g.font=ESC_FONT[f];g.textAlign='center';g.textBaseline='alphabetic';C.l.forEach((c,i)=>{const x=(c.x-C.w/2)*z;if(x>X(n))return;const hit=lit===undefined?0:Math.exp(-7*Math.max(0,lit-i*.02))*.25;g.save();g.translate(x,y(x));g.rotate(Math.atan((y(x+4)-y(x-4))/8));g.scale(z*(1+hit),z*(1+hit));g.globalAlpha=A;g.fillStyle=col;g.fillText(c.ch,0,36);g.restore()});g.globalAlpha=1}
+  strip(h*.09,h*.5,'rgba(0,0,0,.25)');strip(0,h*.5,p.soft);strip(0,h*.42,p.ink);const z=Math.min(w*.84/C.w,h*.56/72),col=lit!==undefined?p.key:p.claro?'#fff':p.bg,A=escFade(m,t);g.font=escFont(f);g.textAlign='center';g.textBaseline='alphabetic';C.l.forEach((c,i)=>{const x=(c.x-C.w/2)*z;if(x>X(n))return;const hit=lit===undefined?0:Math.exp(-7*Math.max(0,lit-i*.02))*.25;g.save();g.translate(x,y(x));g.rotate(Math.atan((y(x+4)-y(x-4))/8));g.scale(z*(1+hit),z*(1+hit));g.globalAlpha=A;g.fillStyle=col;g.fillText(c.ch,0,36);g.restore()});g.globalAlpha=1}
 /** Reloj: un despertador enorme. Las palabras son las horas y la bola va en la punta de la aguja. */
 function drawReloj(s,t,p,c){const M=s.marks,U=Math.min(H,W*.92),cx=W/2,cy=H*.53,fr=U*.225,or=U*.268,ST=Math.PI/4;let i=-1;while(i+1<M.length&&M[i+1].t<=t)i++;const ta=i<0?s.t0:M[i].t,tb=i+1<M.length?M[i+1].t:s.t1,u=clamp((t-ta)/(tb-ta),0,1),ang=k=>-Math.PI/2+k*ST,a=ang(i+u),m=M[i],d=t-ta,lit=m?escLit(m,t):undefined,ring=lit===undefined?0:Math.exp(-5*lit)*(m.key?1:.45);
   g.save();g.translate(cx+Math.sin(t*70)*ring*U*.008,cy);g.rotate(Math.sin(t*55)*ring*.035);g.lineCap='round';
@@ -2727,14 +2825,15 @@ function drawReloj(s,t,p,c){const M=s.marks,U=Math.min(H,W*.92),cx=W/2,cy=H*.53,
   const hop=Math.sin(Math.PI*u)*Math.min(U*.05,(tb-ta)*U*.07),sq=Math.exp(-14*d)*.3;escBall(cx+Math.cos(a)*(or+hop),cy+Math.sin(a)*(or+hop),H*.028,p,1+sq,1-sq)}
 /** Una figura que se transforma: círculo, pentágono, estrella y otra vez círculo. */
 function escMorph(r,k,t){const S=[()=>1,a=>{const n=1.2566,q=((a%n)+n)%n-n/2;return .84/Math.cos(q)},a=>{const n=1.2566,q=Math.abs(((a%n)+n)%n-n/2)/(n/2);return .8+.42*q}],i=Math.floor(k)%3,e=inOut((k%1)*2.2),A=S[i],B=S[(i+1)%3];g.beginPath();for(let j=0;j<=80;j++){const a=j/80*6.2832,q=r*lerp(A(a),B(a),e),b=a+t*.5;g[j?'lineTo':'moveTo'](Math.cos(b)*q,Math.sin(b)*q)}g.closePath()}
+/** El dibujo de cada escena del catálogo ESC: (s, t, p: paleta, c: cámara). Termina siempre diciendo dónde va la bola con escBall. */
 const ESC_DRAW={reloj:drawReloj,cine:drawCine,destello:drawDestello,vacio:drawVacio,piso:drawPiso,espejo:drawEspejo,cortes:drawCortes,orbita:drawOrbita,camino:drawCamino};
-const CINE_PAL={bg:'#12647f',ink:'#f4fcff',key:'#ffe27a',soft:'#a9dde6'};
-const escPal=(s,n)=>s.k==='destello'?FIN_PAL:s.k==='cine'?CINE_PAL:ESC_PAL[(s.pal*2+(kinOn()?n:0))%ESC_PAL.length];
+/** La paleta que toca en el golpe n (solo cambian las escenas con cycle). */
+const escPal=(s,n)=>s.look.pals[(kinOn()?n:0)%s.look.pals.length];
 /** Pinta la escena entera con la transformación que haya puesta. Devuelve dónde quedó la bola. */
-function escPaint(s,t){const M0=g.getTransform();const c=escCam(s,t),p=escPal(s,s.k==='cortes'?s.marks.reduce((n,m)=>n+(m.t<=t),0):0);g.save();g.beginPath();g.rect(-1,-1,W+2,H+2);g.clip();g.globalAlpha=1;
-  escBack(s,t,p,s.k==='vacio'?(t-s.t0)*.28:(s.cy||0)*.6,s.k==='cortes'?5:s.k==='destello'?0:9,s.cx||0);
-  g.save();g.translate(W/2+cam.sx+c.x,H/2+cam.sy+c.y);g.rotate(c.r);g.scale(c.z,c.z);g.translate(-W/2,-H/2);escSpot=null;ESC_DRAW[s.k](s,t,p,c);const spot=escSpot;g.restore();
-  const n=t-s.t0-.5;if(n>0&&n<2.2){const r=ESC_RULE[s.k],a=inOut(n/.4)*inOut((2.2-n)/.4),z=base,y=H*.955+(1-inOut(n/.4))*20*z;g.globalAlpha=a;g.fillStyle=p.ink;g.textAlign='center';g.textBaseline='middle';g.font=fontAt(17*z);g.fillText(r[0]+'  ·  '+r[1],W/2,y);g.globalAlpha=1}
+function escPaint(s,t){const M0=g.getTransform();const c=escCam(s,t),p=escPal(s,ESC[s.k].cycle?s.marks.reduce((n,m)=>n+(m.t<=t),0):0);escOneFont=s.look.letra;g.save();g.beginPath();g.rect(-1,-1,W+2,H+2);g.clip();g.globalAlpha=1;
+  escBack(s,t,p,s.k==='vacio'?(t-s.t0)*.28:(s.cy||0)*.6,ESC[s.k].doodles,s.cx||0);
+  g.save();g.translate(W/2+cam.sx+c.x,H/2+cam.sy+c.y);g.rotate(c.r);g.scale(c.z,c.z);g.translate(-W/2,-H/2);escSpot=null;ESC_DRAW[s.k](s,t,p,c);const spot=escSpot;g.restore();escOneFont=-1;
+  const n=t-s.t0-.5;if(n>0&&n<2.2){const r=[ESC[s.k].say,ESC[s.k].rule],a=inOut(n/.4)*inOut((2.2-n)/.4),z=base,y=H*.955+(1-inOut(n/.4))*20*z;g.globalAlpha=a;g.fillStyle=p.ink;g.textAlign='center';g.textBaseline='middle';g.font=fontAt(17*z);g.fillText(r[0]+'  ·  '+r[1],W/2,y);g.globalAlpha=1}
   g.restore();
   // rest: dónde estaría la bola si la transición no moviera el cuadro.
   const D0=M0.a*M0.d-M0.b*M0.c||1,X=spot.x*DPR-M0.e,Y=spot.y*DPR-M0.f;return{...spot,p,rest:{x:(M0.d*X-M0.c*Y)/D0,y:(M0.a*Y-M0.b*X)/D0}}}
@@ -2780,7 +2879,7 @@ let escHud='';
 // El cierre: cuando acaba la letra, una estrella se traga el mundo, las palabras que encendiste giran hacia la bola,
 // estallan en una banda blanca y la última palabra se estira, se enciende letra por letra y sale volando.
 // Todo sale del tiempo que pasó desde la meta. Se puede saltar.
-const FIN_PAL={bg:'#030304',ink:'#ffffff',key:'#ff2a45',soft:'#4a4a55'},FIN_IN=.95;
+const FIN_PAL=ESC_PALS.destello,FIN_IN=.95;
 let finIdle=0,finHud=false;
 /** Los tiempos del cierre, pegados al pulso de la canción. */
 function finBuild(L){let B=L.grid.beat;while(B<.4)B*=2;while(B>.8)B/=2;const t0=L.endT,tB=Math.max(t0+2.1,timeOf(L.grid,Math.ceil(beatOf(L.grid,t0+2.2)))),own=L.words.slice(-5).map(w=>w.text),title=String(L.S.title||'FIN').toUpperCase().split(/\s+/).filter(Boolean).slice(0,5);
@@ -3352,18 +3451,19 @@ const ED_ICON={
   move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',rotate:'M20 12a8 8 0 1 1-3-6M17 2v4h4',scale:'M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7',toggle:'M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7M7 10a2 2 0 1 0 .01 0',
   camera:'M3 7h11v10H3zM14 11l7-4v10l-7-4',shake:'M3 12h3l2-7 4 14 4-14 2 7h3',turn:'M4 12a8 8 0 0 1 14-5M18 3v4h-4M20 12a8 8 0 0 1-14 5M6 21v-4h4',shot:'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5',lyric:'M4 18l5-12 5 12M6 14h6M16 9h5M16 13h5M16 17h5',area:'M12 21V9M7 14l5-5 5 5M4 4h16',sect:'M4 5h16v10H4zM8 10h8M12 15v6',
   filter:'M3 5h18l-7 8v7l-4-2v-5z',call:'M3 12h12M11 7l5 5-5 5M20 5v14',chance:'M3 12h5l5-6h7M8 12l5 6h7M17 3l3 3-3 3M17 15l3 3-3 3',count:'M9 4 7 20M17 4l-2 16M4 9h17M3 15h17'};
+ED_ICON.scene='M3 5h18v14H3zM7 5v14M17 5v14M3 12h4M17 12h4';ED_ICON.stunt='M4 18c0-14 16-14 16 0M20 18l-3-3M20 18l3-3M12 12a2 2 0 1 0 .01 0';for(const k in ESC)ED_ICON['scene:'+k]=ESC[k].icon;
 const edPaths={};
 function edPath(k){return edPaths[k]||(edPaths[k]=new Path2D(ED_ICON[k]||'M4 4h16v16H4z'))}
 const edSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ED_ICON[k]||'')+'"/></svg>';
 /** La franja de disparadores: qué fila y qué tono le toca a cada uno. */
-const ED_LANES=[['LUZ','color','alpha','pulse'],['CÁMARA','camera','shake','turn','shot'],['LETRA','lyric','area','sect','filter'],['GRUPOS','move','rotate','scale','toggle','call','chance','count']];
+const ED_LANES=[['ESCENAS','scene'],['LUZ','color','alpha','pulse'],['CÁMARA','camera','shake','turn','shot','stunt'],['LETRA','lyric','area','sect','filter'],['GRUPOS','move','rotate','scale','toggle','call','chance','count']];
 const edLane=k=>Math.max(0,ED_LANES.findIndex(l=>l.includes(k)));
 // Editor de niveles (solo PC): estado, mouse, teclado y guardado. Las operaciones están en 08e-editar.js, el
 // dibujo en 18d y los paneles en 18e. El mapa que se ve es el nivel armado de verdad (compileLevel), con las
 // mismas funciones de dibujo del juego: lo que se ve es lo que se juega.
-const ED={song:null,S:null,doc:null,sel:new Set(),hist:newHistory(),clip:[],kind:'platform',cat:'piso',tool:'sel',step:.5,last:{},cx:0,cy:0,z:.6,t:0,play:false,click:false,
+const ED={song:null,S:null,doc:null,sel:new Set(),hist:newHistory(),clip:[],kind:'platform',tpl:'vacio',cat:'piso',tool:'sel',step:.5,last:{},cx:0,cy:0,z:.6,t:0,play:false,click:false,
   view:{grupos:true,adorno:true,trigs:true},boxes:new Map(),chips:[],stale:true,dirty:true,over:null,drag:null,hover:null,mouse:null,trace:[],deaths:[],saveTimer:0,co:null,hits:null,from:null,changed:false,saveError:'',pace:'normal'};
-const ED_LEFT=208,ED_RIGHT=264,ED_TOP=52,ED_NUM=30,ED_LANE=17,ED_RULER=ED_NUM+ED_LANE*4+4,ED_MINI=72,ED_FOOT=20;
+const ED_LEFT=208,ED_RIGHT=264,ED_TOP=52,ED_NUM=30,ED_LANE=17,ED_RULER=ED_NUM+ED_LANE*ED_LANES.length+4,ED_MINI=72,ED_FOOT=20;
 const edView=()=>({x:ED_LEFT,y:ED_TOP+ED_RULER,w:Math.max(100,W-ED_LEFT-ED_RIGHT),h:Math.max(80,H-ED_TOP-ED_RULER-ED_MINI-ED_FOOT)});
 const edX=t=>LV.path.xAt(t),edBeatAt=x=>beatOf(LV.grid,LV.path.tAt(x));
 const edSX=X=>{const v=edView();return v.x+v.w/2+(X-ED.cx)*ED.z},edSY=Y=>{const v=edView();return v.y+v.h/2+(Y-ED.cy)*ED.z};
@@ -3377,7 +3477,7 @@ async function openEditor(song,ready){
     const S=ready||(factory&&song.nivel?Object.assign(prepareSynth(song),{level:cleanLevel(song.nivel),id:'custom'}):await songFromRecord(rec));
     if(!S.an){await loadingStep(S.kind==='audio'?'ANALIZANDO EL AUDIO…':'ARMANDO EL NIVEL…');S.an=S.kind==='audio'?analyze(S.buffer):synthEnergy(S)}
     await loadingStep('ARMANDO EL NIVEL…');
-    const doc=S.level||{...cleanLevel(generateLevel(S)),autor:''};
+    const doc=S.level||{...withScenes(cleanLevel(generateLevel(S)),S),autor:''};
     Object.assign(ED,{song:rec,S,doc:{...doc,titulo:rec.title,artista:rec.artist||''},sel:new Set(),hist:newHistory(),tool:'sel',t:0,play:false,trace:[],deaths:[],hits:songHits(S),over:null,co:null,drag:null,changed:false,saveError:'',hover:null,z:.6,cy:0});
     S.title=rec.title;await hideLoading();
   }catch(e){$('loading').classList.remove('on');console.warn('editor',e);toast('NO SE PUDO ABRIR EL EDITOR · '+(e.message||e));return}
@@ -3399,7 +3499,7 @@ async function edSaveNow(){clearTimeout(ED.saveTimer);ED.saveTimer=0;if(!ED.song
   try{await writeLibrary(r);if(!customSongs.includes(r))customSongs.unshift(r);ED.saveError=''}catch(e){ED.saveError='NO SE PUDO GUARDAR: '+(e.message||e)}
   if(mode==='editor')edRenderState()}
 /** Arma el nivel con el documento actual. En el editor todas las piezas están a la vista desde el principio. */
-function edCompile(){ED.stale=false;ED.S.level=ED.doc;ED.S.title=ED.doc.titulo||'MI NIVEL';R=BALLSET.size;gt=0;LV=buildLevel(ED.S);if(!ED.view.adorno)LV.decor=[];
+function edCompile(){ED.stale=false;ED.S.level=ED.doc;ED.S.title=ED.doc.titulo||'MI NIVEL';R=BALLSET.size;gt=0;ED.S.whole=true;try{LV=buildLevel(ED.S)}finally{ED.S.whole=false}if(!ED.view.adorno)LV.decor=[];
   for(const l of[LV.segs,LV.words,LV.fakeWords,LV.orbs,LV.ringsA,LV.pickups,LV.slowdowns,LV.fields,LV.hazards,LV.gates,LV.things,LV.corrs,LV.decor])for(const q of l)q.tA=-1e9;
   si=hzI=wLo=0;ball.x=-1e9;ED.boxes=levelBoxes(LV);ED.pace=paceLevel(levelPace(ED.doc)*(ED.doc.vel||1))}
 /** Los golpes fuertes de la canción (cien por segundo), para poner piezas encima de lo que suena. */
@@ -3409,14 +3509,21 @@ function songHits(S){if(S.kind==='audio'){let c=S.an&&S.an.grid&&S.an.grid.curve
   return out}
 /** Altura del piso más cercano a (x, y), o null si ahí no hay. */
 function edFloor(x,y){let b=null;for(const s of LV.segs){if(s.x0>x)break;if(s.x1<x||s.type==='fake')continue;const q=segY(s,x);if(b===null||Math.abs(q-y)<Math.abs(b-y))b=q}return b}
+/** Plantillas: las de fábrica son las fichas de ESC tal cual; las propias se guardan en este equipo. */
+const TPL_KEY='pulso-plantillas',TPL_MAX=24;let tplOwn=(store.get(TPL_KEY)||[]).filter(t=>t&&t.name&&cleanObject({k:'scene',t:0,...t.o})).slice(0,TPL_MAX);
+const edTemplate=()=>{const own=tplOwn.find(t=>'propia:'+t.name===ED.tpl);return own?own.o:{modo:ESC[ED.tpl]?ED.tpl:ESC_ORDER_ALL[0]}};
+/** Guarda la escena como plantilla. No toca la de fábrica: con el mismo nombre reemplaza la propia. */
+function edSaveTemplate(o,name){name=name.trim().slice(0,24);if(!name)return false;const c={...cleanObject(o)};for(const f of['k','t','y','g','var'])delete c[f];const rest=tplOwn.filter(t=>t.name!==name);if(rest.length>=TPL_MAX){toast('YA HAY '+TPL_MAX+' PLANTILLAS PROPIAS · BORRA UNA');return false}tplOwn=[...rest,{name,o:c}];store.set(TPL_KEY,tplOwn);return true}
+/** La variante es el puesto de la escena: dos seguidas en automático no salen iguales. */
+function edNewScene(q){return newObject('scene',q,0,{...edTemplate(),var:ED.doc.objs.filter(o=>o.k==='scene').length%1000})}
 /** Una pieza nueva en el golpe q. Las que van apoyadas buscan el piso. */
-function edNew(k,q,x,y){const o=newObject(k,q,Math.round(y/Y_STEP)*Y_STEP,ED.last[k]);if(isTimed(o))o.y=0;else if(['noise','blink','pad','air'].includes(k)){const f=edFloor(x,y);if(f!==null&&Math.abs(f-y)<260)o.y=Math.round(f)}
+function edNew(k,q,x,y){if(k==='scene')return edNewScene(q);const o=newObject(k,q,Math.round(y/Y_STEP)*Y_STEP,ED.last[k]);if(isTimed(o))o.y=0;else if(['noise','blink','pad','air'].includes(k)){const f=edFloor(x,y);if(f!==null&&Math.abs(f-y)<260)o.y=Math.round(f)}
   if(k==='word'){const n=[...ED.sel].find(p=>p.k==='word');if(n)o.txt=n.txt}return o}
 function edPut(k,q,x,y,key){const add=addObjs(ED.doc,[edNew(k,q,x,y)]);if(!add.sel.size){toast('EL NIVEL YA TIENE EL MÁXIMO DE PIEZAS');return null}edCommit(add,key);return[...add.sel][0]}
 function edDelete(){if(ED.sel.size)edCommit(removeObjs(ED.doc,ED.sel))}
 function edDuplicate(){if(!ED.sel.size)return;const l=[...ED.sel],a=Math.min(...l.map(o=>o.t)),b=Math.max(...l.map(o=>o.t+(o.len||0)));edCommit(pasteObjs(ED.doc,copyObjs(ED.sel),r3(a+Math.max(ED.step,Math.ceil((b-a)/ED.step-1e-6)*ED.step))));edShow()}
 /** Base hecha por el generador (o vacía). Se puede deshacer como cualquier cambio. */
-function edGenerate(k){const keep=DIFF;let doc;try{if(k){DIFF=DIFFS[k];doc=cleanLevel(generateLevel(ED.S))}else doc={...ED.doc,vel:1,fin:0,objs:[cleanObject(newObject('platform',-16,0,{len:32}))]}}finally{DIFF=keep}
+function edGenerate(k){const keep=DIFF;let doc;try{if(k){DIFF=DIFFS[k];doc=withScenes(cleanLevel(generateLevel(ED.S)),ED.S)}else doc={...ED.doc,vel:1,fin:0,objs:[cleanObject(newObject('platform',-16,0,{len:32}))]}}finally{DIFF=keep}
   edCommit({doc:{...doc,titulo:ED.doc.titulo,artista:ED.doc.artista,autor:ED.doc.autor,bpm:ED.doc.bpm,inicio:ED.doc.inicio,pasado:0},sel:new Set()});ED.trace=[];ED.deaths=[];toast(k?'BASE '+DIFFS[k].label+' LISTA · CTRL+Z LA QUITA':'NIVEL VACÍO · CTRL+Z LO DEVUELVE')}
 
 // --- Cabezal y vista ---
@@ -3445,10 +3552,11 @@ function edMouseDown(e){if(mode!=='editor')return;e.preventDefault();if(document
   if(x<v.x||x>v.x+v.w)return;
   if(e.button===1||e.button===2){ED.drag={type:'pan',x,y,cx:ED.cx,cy:ED.cy};return}
   if(y<ED_TOP+ED_NUM){ED.drag={type:'time'};edMouseMove(e);return}
-  const X=edLX(x),Y=edLY(y),q=edBeatAt(X),chip=ED.chips.slice().reverse().find(c=>x>=c.x&&x<c.x+ED_LANE&&y>=c.y&&y<c.y+ED_LANE),lane=y<v.y,hits=chip?[chip.o]:lane?[]:pickAt(ED.boxes,X,Y,5/ED.z);
+  const X=edLX(x),Y=edLY(y),q=edBeatAt(X),chip=ED.chips.slice().reverse().find(c=>x>=c.x&&x<c.x+(c.w||ED_LANE)&&y>=c.y&&y<c.y+ED_LANE),lane=y<v.y,hits=chip?[chip.o]:lane?[]:pickAt(ED.boxes,X,Y,5/ED.z);
   if(ED.tool==='del'){ED.drag={type:'del',key:'del'+performance.now()};if(hits[0])edCommit(removeObjs(ED.doc,new Set([hits[0]])),ED.drag.key);return}
   if(ED.tool==='put'){const timed=isTimed(newObject(ED.kind,0,0,ED.last[ED.kind]));if(lane&&!timed){toast('ESTA FRANJA ES PARA DISPARADORES · LAS PIEZAS VAN EN EL MAPA',true);return}
-    const base={doc:ED.doc,sel:ED.sel},at=e.altKey?r3(q):snapBeat(q,ED.step),o=edPut(ED.kind,at,X,Y);if(o)ED.drag=o.len!==undefined&&!timed?{type:'size',base,at:o,x0:x,fresh:true,doc:ED.doc,sel:ED.sel}:{type:'move',base,at:o,x0:x,X0:X,Y0:Y,fresh:true,doc:ED.doc,sel:ED.sel};return}
+    const base={doc:ED.doc,sel:ED.sel},at=e.altKey?r3(q):snapBeat(q,ED.step),o=edPut(ED.kind,at,X,Y);if(o)ED.drag=o.len!==undefined&&(!timed||o.k==='scene')?{type:'size',base,at:o,x0:x,fresh:true,doc:ED.doc,sel:ED.sel}:{type:'move',base,at:o,x0:x,X0:X,Y0:Y,fresh:true,doc:ED.doc,sel:ED.sel};return}
+  if(chip&&chip.w&&ED.sel.has(chip.o)&&chip.x+chip.w-x<9){ED.drag={type:'size',base:{doc:ED.doc,sel:ED.sel},at:chip.o,x0:x,doc:ED.doc,sel:ED.sel};return}
   // Elegir: borde derecho de una pieza con largo = estirar; encima = mover; vacío = marco.
   if(!lane&&!chip&&ED.sel.size){for(const o of ED.sel){const b=ED.boxes.get(o);if(b&&o.len!==undefined&&Math.abs(edSX(b.x1)-x)<8&&y>=edSY(b.y0)-8&&y<=edSY(b.y1)+8){ED.drag={type:'size',base:{doc:ED.doc,sel:ED.sel},at:o,x0:x,doc:ED.doc,sel:ED.sel};return}}}
   if(hits.length){const inSel=hits.find(o=>ED.sel.has(o));let cycle=null;
@@ -3458,9 +3566,9 @@ function edMouseDown(e){if(mode!=='editor')return;e.preventDefault();if(document
     ED.drag={type:'move',base:{doc:ED.doc,sel:ED.sel},at:inSel||hits[0],x0:x,X0:X,Y0:Y,doc:ED.doc,sel:ED.sel,cycle,only:hits[0]};return}
   ED.drag={type:'rect',X0:X,Y0:Y,X1:X,Y1:Y,add:e.shiftKey?new Set(ED.sel):null}}
 function edMouseMove(e){if(mode!=='editor')return;const x=e.clientX,y=e.clientY,d=ED.drag;ED.mouse=[x,y];
-  if(!d){if(ED.play)return;const X=edLX(x),Y=edLY(y);let h=null;const chip=ED.chips.slice().reverse().find(c=>x>=c.x&&x<c.x+ED_LANE&&y>=c.y&&y<c.y+ED_LANE);if(chip)h=chip.o;else if(edInMap(x,y))h=pickAt(ED.boxes,X,Y,5/ED.z)[0]||null;
+  if(!d){if(ED.play)return;const X=edLX(x),Y=edLY(y);let h=null,edge=false;const chip=ED.chips.slice().reverse().find(c=>x>=c.x&&x<c.x+(c.w||ED_LANE)&&y>=c.y&&y<c.y+ED_LANE);if(chip){h=chip.o;edge=!!chip.w&&ED.sel.has(h)&&chip.x+chip.w-x<9}else if(edInMap(x,y))h=pickAt(ED.boxes,X,Y,5/ED.z)[0]||null;
     let cur='';if(ED.tool==='sel'&&edInMap(x,y)){cur=h?'move':'';for(const o of ED.sel){const b=ED.boxes.get(o);if(b&&o.len!==undefined&&Math.abs(edSX(b.x1)-x)<8&&y>=edSY(b.y0)-8&&y<=edSY(b.y1)+8)cur='ew-resize'}}else if(ED.tool==='put'&&y>ED_TOP+ED_NUM)cur='crosshair';
-    cv.style.cursor=cur;ED.hover=h;ED.dirty=true;edRenderFoot();return}
+    if(edge)cur='ew-resize';cv.style.cursor=cur;ED.hover=h;ED.dirty=true;edRenderFoot();return}
   ED.dirty=true;
   if(d.type==='pan'){ED.cx=d.cx-(x-d.x)/ED.z;ED.cy=d.cy-(y-d.y)/ED.z}
   else if(d.type==='time'){const q=edBeatAt(edLX(x));editorStop();ED.t=clamp(timeOf(LV.grid,e.altKey?q:snapBeat(q,ED.step)),0,ED.S.duration)}
@@ -3500,7 +3608,7 @@ function editorKey(e){const tag=e.target.tagName,k=e.key,low=k.toLowerCase(),ctr
     if(ED.sel.size){edCommit(moveObjs(ED.doc,ED.sel,dx*ED.step*big,dy*Y_STEP*big),'flechas');edShow()}
     else if(dx){editorStop();ED.t=clamp(timeOf(LV.grid,snapBeat(beatOf(LV.grid,ED.t)+dx*ED.step*big,ED.step)),0,ED.S.duration);const v=edView(),s=edSX(edX(ED.t));if(s<v.x+40||s>v.x+v.w-40)ED.cx=edX(ED.t);ED.dirty=true}else{ED.cy+=dy*40/ED.z;ED.dirty=true}}}
 // Editor de niveles: el dibujo del mapa, la regla con el compás, la franja de disparadores y el resumen de abajo.
-const ED_TONE={piso:'#ffffff',peligro:'#ff7f9d',impulso:'#8ffaff',puerta:'#d7a6ff',premio:'#ffe08a',adorno:'#7d8cff',disparador:'#8dff9a'};
+const ED_TONE={piso:'#ffffff',peligro:'#ff7f9d',impulso:'#8ffaff',puerta:'#d7a6ff',premio:'#ffe08a',adorno:'#7d8cff',escena:'#ffd23f',disparador:'#8dff9a'};
 function edWords(Z,xmin,xmax){g.fillStyle='#fff';g.font=fontAt(F0);g.textBaseline='alphabetic';g.textAlign='left';
   for(const list of[LV.words,LV.fakeWords])for(const w of list){if(w.x>xmax)break;if(w.x+w.w<xmin)continue;const go=gOf(w.platform&&w.platform.g?w.platform:w);if(!go.on)continue;
     g.save();g.translate(w.x+go.dx,w.y+go.dy);g.rotate(w.a||0);const k=w.F/F0;g.globalAlpha=(list===LV.fakeWords?.45:.92)*go.al;g.scale(k,k);g.fillText(w.text,0,w.ascent/k);g.restore();
@@ -3513,7 +3621,7 @@ function edGrid(v){const G=LV.grid,q0=Math.floor(edBeatAt(edLX(v.x))),q1=Math.ce
   for(let y=Math.ceil(edLY(v.y)/100)*100;edSY(y)<v.y+v.h;y+=100){g.globalAlpha=y===0?.22:.06;g.fillRect(v.x,Math.round(edSY(y)),v.w,1)}
   g.globalAlpha=1;return out}
 function drawEditor(){
-  const v=edView(),t=ED.t,Z=ED.z;gt=t;g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);
+  const v=edView(),t=ED.t,Z=ED.z;gt=t;const look=edLookAt(v);g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);
   if(ED.play){GS_t=NaN;updateGroups(t);trS=sampleTriggers(LV.triggers,t,trS)}
   const hue=((LV.hue+(ED.play?trS.hue*.35:0))%360+360)%360;
   g.save();g.beginPath();g.rect(v.x,v.y,v.w,v.h);g.clip();
@@ -3527,6 +3635,8 @@ function drawEditor(){
   if(ED.trace.length>1){g.globalAlpha=.55;g.strokeStyle=`hsla(${(hue+40)%360},100%,70%,1)`;g.lineWidth=2/Z;g.beginPath();let on=false;for(const p of ED.trace){if(!p){on=false;continue}if(p[0]<xmin||p[0]>xmax){on=false;continue}on?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);on=true}g.stroke()}
   g.strokeStyle='#ff4d78';g.lineWidth=3/Z;g.globalAlpha=1;for(const [x,y] of ED.deaths){if(x<xmin||x>xmax)continue;const r=9/Z;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke()}
   g.restore();
+  // Debajo de una escena el piso no se juega: se ve velado, con el color de la escena.
+  for(const s of LV.escs){const x0=Math.max(v.x,edSX(edX(s.t0))),x1=Math.min(v.x+v.w,edSX(edX(s.t1)));if(x1<=x0)continue;const p=s.look.pals[0];g.globalAlpha=.62;g.fillStyle=p.bg;g.fillRect(x0,v.y,x1-x0,v.h);g.globalAlpha=.5;g.fillStyle=p.key;g.fillRect(x0,v.y,x1-x0,2)}g.globalAlpha=1;
   // Marcos: lo elegido, lo que está bajo el mouse y los grupos.
   const frame=(o,col,al,lw)=>{const b=ED.boxes.get(o);if(!b)return;const x0=edSX(b.x0)-3,y0=edSY(b.y0)-3,x1=edSX(b.x1)+3,y1=edSY(b.y1)+3;if(x1<v.x||x0>v.x+v.w)return;g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=lw;g.strokeRect(x0,y0,x1-x0,y1-y0);return[x0,y0,x1,y1]};
   if(ED.hover&&!ED.sel.has(ED.hover))frame(ED.hover,'#fff',.45,1);
@@ -3536,25 +3646,40 @@ function drawEditor(){
   // Con PONER, una línea marca el golpe donde va a caer la pieza.
   if(ED.tool==='put'&&ED.mouse&&!ED.drag&&!ED.play&&edInMap(...ED.mouse)){const x=edSX(edX(timeOf(LV.grid,snapBeat(edBeatAt(edLX(ED.mouse[0])),ED.step))));g.globalAlpha=.5;g.fillStyle=ED_TONE[OBJ[ED.kind].cat];g.fillRect(x-.5,v.y,1,v.h);g.save();g.translate(x-11,ED.mouse[1]-11);g.globalAlpha=.9;g.strokeStyle=ED_TONE[OBJ[ED.kind].cat];g.lineWidth=1.8;g.scale(.92,.92);g.stroke(edPath(ED.kind));g.restore()}
   g.restore();
+  if(look){const w=look.w,h=look.h,x=v.x+v.w-w-14,y=v.y+v.h-h-14;g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(x-1,y-1,w+2,h+2);g.drawImage(look.c,x,y,w,h);g.font='600 10px ui-monospace,Menlo,Consolas,monospace';g.textAlign='left';g.textBaseline='bottom';g.fillStyle='#000';g.fillRect(x-1,y-17,g.measureText(look.name).width+12,16);g.fillStyle='#fff';g.fillText(look.name,x+5,y-4)}
   edRuler(v,marks,hue);edOverview(hue);
   const px=edSX(edX(t));if(px>=v.x&&px<=v.x+v.w){g.globalAlpha=1;g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=10;g.fillRect(px-1,ED_TOP+4,2,v.y+v.h-ED_TOP-4);g.beginPath();g.moveTo(px-7,ED_TOP+2);g.lineTo(px+7,ED_TOP+2);g.lineTo(px,ED_TOP+13);g.fill();g.shadowBlur=0}
   g.globalAlpha=1}
+/** Vista previa: la escena de verdad, dibujada en chico en una esquina del lienzo antes de pintar el mapa encima. Sale si
+ *  hay una escena elegida o si el cabezal está dentro de una; al oír la canción se mueve con ella. */
+let edLookC=null;
+function edLookAt(v){const one=ED.sel.size===1?[...ED.sel][0]:null,here=escAt(LV,ED.t),s=ED.play?here:one&&one.k==='scene'?LV.escs.find(q=>q.o===one):here;if(!s||s.t1-s.t0<ESC_SHORT)return null;
+  const w=Math.round(Math.min(384,v.w*.42)),h=Math.round(w*H/W),k=DPR*w/W,m0=s.marks.find(m=>!m.bad&&m.t>s.t0+(s.t1-s.t0)*.4)||s.marks[0],t=here===s?ED.t:Math.min(s.t1-.1,m0?m0.t+.3:s.t0+2),keep={lane:ball.lane,laneT:ball.laneT},now=gt,lit=[];
+  let lane=0;for(const m of s.marks){if(m.t>t)break;if(m.bad)continue;if(m.lane!==undefined)lane=m.lane;for(const q of m.ws)if(!q.lit){q.lit=m.t;lit.push(q)}}
+  try{gt=t;ball.lane=lane;ball.laneT=-9;escTrail.length=0;g.setTransform(k,0,0,k,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.save();const b=escPaint(s,t);escPaintBall({...b,x:b.rest.x,y:b.rest.y});g.restore()}finally{gt=now;Object.assign(ball,keep);escTrail.length=0;for(const q of lit)q.lit=0;escOneFont=-1}
+  const cw=Math.ceil(w*DPR),ch=Math.ceil(h*DPR);if(!edLookC||edLookC.width!==cw||edLookC.height!==ch)edLookC=layer(cw,ch);const c=edLookC.getContext('2d');c.drawImage(cv,0,0,cw,ch,0,0,cw,ch);
+  return{c:edLookC,w,h,name:ESC[s.k].say+' · '+(escTap(s.k)?'A TIEMPO':'DOS CARRILES')}}
 /** Arriba: números de compás, lo que suena (golpes fuertes) y la franja de disparadores. */
 function edRuler(v,marks,hue){g.save();g.beginPath();g.rect(v.x,ED_TOP,v.w,ED_RULER);g.clip();g.fillStyle='#000';g.fillRect(v.x,ED_TOP,v.w,ED_RULER);
   if(ED.hits){g.fillStyle=`hsla(${hue},90%,70%,1)`;const base=ED_TOP+ED_NUM-2;for(let x=0;x<v.w;x+=2){const a=LV.path.tAt(edLX(v.x+x)),b=LV.path.tAt(edLX(v.x+x+2));if(b<0||a>ED.S.duration)continue;let m=0;const i1=Math.min(ED.hits.length-1,Math.max(Math.floor(b*100),Math.floor(a*100)));for(let i=Math.max(0,Math.floor(a*100));i<=i1;i++)if(ED.hits[i]>m)m=ED.hits[i];if(m>.04){g.globalAlpha=.22+m*.5;g.fillRect(v.x+x,base-m*(ED_NUM-6),1.4,m*(ED_NUM-6))}}}
   g.font='600 10px ui-monospace,Menlo,Consolas,monospace';g.textAlign='left';g.textBaseline='top';let last=-99;for(const [x,n] of marks){g.globalAlpha=.5;g.fillStyle='#fff';g.fillRect(Math.round(x),ED_TOP,1,ED_NUM);if(x-last<44)continue;last=x;g.globalAlpha=.9;g.fillText(String(n+1),x+4,ED_TOP+4)}
   const y0=ED_TOP+ED_NUM;ED.chips=[];ED_LANES.forEach((l,i)=>{g.globalAlpha=i%2?.05:.09;g.fillStyle='#fff';g.fillRect(v.x,y0+i*ED_LANE,v.w,ED_LANE)});
-  if(ED.view.trigs){const used=new Map(),lo=edBeatAt(edLX(v.x))-20,hi=edBeatAt(edLX(v.x+v.w))+1;for(const o of ED.doc.objs){if(OBJ[o.k].cat!=='disparador'||!isTimed(o)||o.t<lo||o.t>hi)continue;const r=edLane(o.k),key=r+'|'+o.t,n=used.get(key)||0;used.set(key,n+1);const x=edSX(edX(timeOf(LV.grid,o.t)))+n*(ED_LANE+1),y=y0+r*ED_LANE,on=ED.sel.has(o),call=o.when==='call';
+  if(ED.view.trigs){const used=new Map(),lo=edBeatAt(edLX(v.x))-20,hi=edBeatAt(edLX(v.x+v.w))+1;for(const o of ED.doc.objs){if(o.k==='scene'){edSceneBar(o,v,y0);continue}if(OBJ[o.k].cat!=='disparador'||!isTimed(o)||o.t<lo||o.t>hi)continue;const r=edLane(o.k),key=r+'|'+o.t,n=used.get(key)||0;used.set(key,n+1);const x=edSX(edX(timeOf(LV.grid,o.t)))+n*(ED_LANE+1),y=y0+r*ED_LANE,on=ED.sel.has(o),call=o.when==='call';
       if(o.dur>0&&!n){const x1=edSX(edX(timeOf(LV.grid,o.t+o.dur)));g.globalAlpha=.4;g.fillStyle=ED_TONE.disparador;g.fillRect(x,y+ED_LANE-3,Math.max(2,x1-x),2)}
       if(x<v.x-ED_LANE||x>v.x+v.w)continue;g.globalAlpha=1;g.fillStyle=on?'#fff':'#000';g.fillRect(x,y+1,ED_LANE-1,ED_LANE-2);g.strokeStyle=on?'#fff':ED_TONE.disparador;g.lineWidth=1;if(call)g.setLineDash([2,2]);g.globalAlpha=on||ED.hover===o?1:.55;g.strokeRect(x+.5,y+1.5,ED_LANE-2,ED_LANE-3);g.setLineDash([]);
       g.save();g.translate(x+2,y+2.5);g.scale(.52,.52);g.globalAlpha=1;g.strokeStyle=on?'#000':ED_TONE.disparador;g.lineWidth=2.6;g.lineCap=g.lineJoin='round';g.stroke(edPath(o.k));g.restore();ED.chips.push({o,x,y})}}
   // El nombre de cada fila, fijo a la izquierda.
   g.font='600 9px ui-monospace,Menlo,Consolas,monospace';g.textBaseline='middle';ED_LANES.forEach((l,i)=>{const w=g.measureText(l[0]).width;g.globalAlpha=.75;g.fillStyle='#000';g.fillRect(v.x,y0+i*ED_LANE+2,w+10,ED_LANE-4);g.globalAlpha=1;g.fillStyle='#8d8d8d';g.fillText(l[0],v.x+5,y0+i*ED_LANE+ED_LANE/2+.5)});
   g.globalAlpha=.35;g.fillStyle='#fff';g.fillRect(v.x,ED_TOP+ED_RULER-1,v.w,1);g.restore()}
+/** Una escena en su franja: una barra de su color, tan larga como dura. */
+function edSceneBar(o,v,y0){const x0=edSX(edX(timeOf(LV.grid,o.t))),x1=edSX(edX(timeOf(LV.grid,o.t+o.len))),y=y0+edLane('scene')*ED_LANE,w=Math.max(6,x1-x0),on=ED.sel.has(o);if(x1<v.x||x0>v.x+v.w)return;const p=escLook(o).pals[0];
+  g.globalAlpha=1;g.fillStyle=p.bg;g.fillRect(x0,y+1,w-1,ED_LANE-2);g.strokeStyle=on?'#fff':p.key;g.lineWidth=on?2:1;g.globalAlpha=on||ED.hover===o?1:.7;g.strokeRect(x0+.5,y+1.5,w-2,ED_LANE-3);
+  g.save();g.beginPath();g.rect(x0,y,w-3,ED_LANE);g.clip();g.globalAlpha=1;g.fillStyle=p.ink;g.font='700 10px ui-monospace,Menlo,Consolas,monospace';g.textAlign='left';g.textBaseline='middle';g.fillText(ESC[o.modo].name.toUpperCase(),Math.max(x0+6,Math.min(v.x+62,x1-60)),y+ED_LANE/2+.5);g.restore();if(on){g.fillStyle='#fff';g.fillRect(x1-5,y+3,3,ED_LANE-6)}
+  ED.chips.push({o,x:x0,y,w})}
 /** Abajo: la canción entera con su energía, dónde hay piezas y qué parte se está viendo. */
 function edOverview(hue){const y=H-ED_MINI-ED_FOOT,D=ED.S.duration||1;
   if(!ED.over){const c=document.createElement('canvas');c.width=Math.round(W*DPR);c.height=Math.round(ED_MINI*DPR);const x=c.getContext('2d');x.scale(DPR,DPR);x.fillStyle='#000';x.fillRect(0,0,W,ED_MINI);x.fillStyle=`hsla(${hue},85%,60%,.34)`;x.beginPath();x.moveTo(0,ED_MINI);for(let i=0;i<=W;i+=3)x.lineTo(i,ED_MINI-6-energyAt(ED.S.an,i/W*D)*(ED_MINI-26));x.lineTo(W,ED_MINI);x.fill();
-    const row={piso:0,peligro:1,impulso:2,puerta:3,premio:4,adorno:5,disparador:6};for(const o of ED.doc.objs){const c2=OBJ[o.k].cat,a=timeOf(LV.grid,o.t)/D*W,w=Math.max(1.5,(o.len||0)*LV.grid.beat/D*W);x.globalAlpha=.85;x.fillStyle=ED_TONE[c2];x.fillRect(a,16+row[c2]*7,w,3)}
+    const row={piso:0,peligro:1,impulso:2,puerta:3,premio:4,adorno:5,disparador:6,escena:7};for(const o of ED.doc.objs){const c2=OBJ[o.k].cat,a=timeOf(LV.grid,o.t)/D*W,w=Math.max(1.5,(o.len||0)*LV.grid.beat/D*W);x.globalAlpha=.85;x.fillStyle=ED_TONE[c2];x.fillRect(a,16+row[c2]*7,w,3)}
     x.globalAlpha=1;x.font='600 9px ui-monospace,Menlo,Consolas,monospace';x.fillStyle='#fff';x.textBaseline='top';let last=-99;for(const s of LV.sects){const a=s.t/D*W;if(a-last<60)continue;last=a;x.fillText(s.name,a+3,3);x.fillRect(a,0,1,ED_MINI)}
     const e=LV.endT/D*W;if(e<W){x.globalAlpha=.6;x.fillStyle='#000';x.fillRect(e,0,W-e,ED_MINI);x.globalAlpha=.8;x.fillStyle='#fff';x.fillRect(e,0,1,ED_MINI)}ED.over=c}
   g.globalAlpha=1;g.drawImage(ED.over,0,y,W,ED_MINI);const v=edView(),a=LV.path.tAt(edLX(v.x))/D*W,b=LV.path.tAt(edLX(v.x+v.w))/D*W;g.globalAlpha=.1;g.fillStyle='#fff';g.fillRect(a,y,b-a,ED_MINI);g.globalAlpha=.9;g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(a+.5,y+.5,Math.max(3,b-a),ED_MINI-1);
@@ -3564,36 +3689,49 @@ function edOverview(hue){const y=H-ED_MINI-ED_FOOT,D=ED.S.duration||1;
 const edEl=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function edBtn(text,fn,cls,title){const b=edEl('button','ed-b'+(cls?' '+cls:''),text);b.type='button';if(title)b.title=title;b.onclick=fn;return b}
 function edRenderAll(){$('edSnap').value=String(Math.max(0,SNAPS.findIndex(s=>s[0]===ED.step)));edRenderPalette();edRenderProps();edRenderState();edRenderFoot()}
-function edSetTool(t){ED.tool=t;ED.dirty=true;document.querySelectorAll('#editor [data-tool]').forEach(b=>{b.classList.toggle('on',b.dataset.tool===t);b.setAttribute('aria-pressed',b.dataset.tool===t)});document.querySelectorAll('#edPal button').forEach(b=>b.classList.toggle('on',t==='put'&&b.dataset.k===ED.kind));edRenderFoot()}
+function edSetTool(t){ED.tool=t;ED.dirty=true;document.querySelectorAll('#editor [data-tool]').forEach(b=>{b.classList.toggle('on',b.dataset.tool===t);b.setAttribute('aria-pressed',b.dataset.tool===t)});document.querySelectorAll('#edPal button').forEach(b=>b.classList.toggle('on',t==='put'&&b.dataset.k===(ED.kind==='scene'?'scene:'+ED.tpl:ED.kind)));edRenderFoot()}
 function edRenderPalette(){const cats=$('edCats'),pal=$('edPal');cats.innerHTML='';pal.innerHTML='';
   for(const [id,name] of CATS){const b=edEl('button',id===ED.cat?'on':'',name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',id===ED.cat);b.onclick=()=>{ED.cat=id;edRenderPalette()};cats.appendChild(b)}
-  for(const k in OBJ){if(OBJ[k].cat!==ED.cat)continue;const b=edEl('button');b.type='button';b.dataset.k=k;b.innerHTML=edSvg(k);b.appendChild(edEl('span','',OBJ[k].name));b.onclick=()=>{ED.kind=k;edSetTool('put')};pal.appendChild(b)}
+  if(ED.cat==='escena')edRenderTemplates(pal);else for(const k in OBJ){if(OBJ[k].cat!==ED.cat)continue;const b=edEl('button');b.type='button';b.dataset.k=k;b.innerHTML=edSvg(k);b.appendChild(edEl('span','',OBJ[k].name));b.onclick=()=>{ED.kind=k;edSetTool('put')};pal.appendChild(b)}
   pal.scrollTop=0;edSetTool(ED.tool)}
+/** La paleta de escenas: un botón por ficha de ESC y otro por cada plantilla propia. */
+function edRenderTemplates(pal){const add=(id,name,modo)=>{const b=edEl('button');b.type='button';b.dataset.k='scene:'+id;b.innerHTML=edSvg('scene:'+modo);b.appendChild(edEl('span','',name));b.onclick=()=>{ED.kind='scene';ED.tpl=id;edSetTool('put')};pal.appendChild(b)};
+  for(const k of ESC_ORDER_ALL)add(k,ESC[k].name,k);if(!tplOwn.length)return;pal.appendChild(edEl('h4','','TUS PLANTILLAS'));for(const t of tplOwn)add('propia:'+t.name,t.name,t.o.modo)}
+/** Al pie de una escena: guardarla como plantilla, o quitar la plantilla propia que tenga ese nombre. */
+function edTemplateBox(box,o){box.appendChild(edEl('h4','','PLANTILLA'));const row=edEl('div','ed-chips'),inp=edEl('input');inp.type='text';inp.maxLength=24;inp.placeholder='Nombre';inp.style.width='100%';inp.setAttribute('aria-label','Nombre de la plantilla');
+  const sync=()=>{const on=tplOwn.some(t=>t.name===inp.value.trim());del.hidden=!on;save.textContent=on?'REEMPLAZAR':'GUARDAR'},done=()=>{if(ED.cat==='escena')edRenderPalette();sync()};
+  const save=edBtn('GUARDAR',()=>{if(!inp.value.trim()){inp.focus();return}if(edSaveTemplate(o,inp.value)){toast('PLANTILLA GUARDADA · ESTÁ EN ESCENAS');done()}}),del=edBtn('QUITAR',()=>{tplOwn=tplOwn.filter(t=>t.name!==inp.value.trim());store.set(TPL_KEY,tplOwn);if(ED.tpl==='propia:'+inp.value.trim())ED.tpl=ESC_ORDER_ALL[0];done()});
+  inp.oninput=sync;row.append(inp,save,del);box.appendChild(row);sync()}
 function edRow(name,ctl,wide){const r=edEl('label','ed-row'+(wide?' wide':''));r.append(edEl('span','',name),ctl);return r}
 /** El control de un campo del catálogo. `set` recibe el valor nuevo. */
 function edField(s,value,set,mixed){let c;
   if(s.type==='pick'){c=edEl('select');if(mixed){const o=edEl('option','','VARIOS');o.value='';c.appendChild(o)}for(const [v,n] of s.options){const o=edEl('option','',n);o.value=v;c.appendChild(o)}c.value=mixed?'':String(value);c.onchange=()=>c.value&&set(c.value);return edRow(s.name,c)}
   if(s.type==='flag'){c=edBtn(mixed?'VARIOS':value?'SÍ':'NO',()=>{const n=value?0:1;value=n;c.textContent=n?'SÍ':'NO';c.classList.toggle('on',!!n);c.setAttribute('aria-pressed',!!n);set(n)},value?'on':'');c.setAttribute('aria-pressed',!!value);return edRow(s.name,c)}
+  if(s.type==='color'){c=edEl('input');c.type='color';c.value=value;c.oninput=()=>set(c.value);c.onchange=()=>edRenderProps();return edRow(s.name,c)}
   c=edEl('input');c.type=s.type==='num'?'number':'text';if(s.type==='num'){c.min=s.min;c.max=s.max;c.step=s.step}else c.maxLength=s.max;if(mixed)c.placeholder='VARIOS';else c.value=value;
   c.oninput=()=>{if(s.type!=='num')return set(c.value);const n=parseFloat(c.value);if(isFinite(n)){set(clamp(n,s.min,s.max));hue(n)}};c.onblur=()=>{if(s.type==='num'&&c.value!==''){const n=clamp(parseFloat(c.value)||0,s.min,s.max);if(String(n)!==c.value)c.value=n}};
   const r=edRow(s.name,c,s.type==='text');let bar=null;const hue=n=>{if(bar)bar.style.background=n?`hsl(${((LV?LV.hue:0)+n+720)%360},100%,70%)`:'#fff'};if(/^Tono/.test(s.name)){bar=edEl('i','ed-hue');r.appendChild(bar);hue(+value||0)}return r}
 function edRenderProps(){const box=$('edProps');box.innerHTML='';const n=ED.sel.size;if(!n){edRenderLevel(box);return}
   const objs=[...ED.sel],one=objs.every(o=>o.k===objs[0].k)?OBJ[objs[0].k]:null;
   box.append(edEl('h3','',one?one.name:n+' piezas'),edEl('p','',n>1?(one?n+' ELEGIDAS · EL CAMBIO VA PARA TODAS':'DE VARIOS TIPOS'):CATS.find(c=>c[0]===one.cat)[1]));
-  const put=(f,s)=>{const v=sharedValue(ED.sel,f);box.appendChild(edField(s,v===undefined?s.def:v,x=>{edCommit(setField(ED.doc,ED.sel,f,x),'campo-'+f,true);if(ED.sel.size)edRemember([...ED.sel][0]);if(f==='when')edRenderProps()},v===undefined&&n>1))};
-  if(one)for(const f in one.f){if(f==='grp'&&one===OBJ.alpha&&sharedValue(ED.sel,'group')!=='g')continue;if(f==='me'&&sharedValue(ED.sel,'when')!=='call')continue;put(f,one.f[f])}
+  // Al pasar a colores propios se parte de los que ya se veían.
+  const seen=objs[0].k==='scene'?escLook(objs[0]).pals[0]:null,put=(f,s)=>{const v=sharedValue(ED.sel,f);box.appendChild(edField(s,v===undefined?s.def:v,x=>{edCommit(setField(ED.doc,ED.sel,f,x),'campo-'+f,true);if(ED.sel.size)edRemember([...ED.sel][0]);if(f==='pal'&&x==='propia'&&seen)for(const [c,k] of [['c1','bg'],['c2','ink'],['c3','key'],['c4','soft']])edCommit(setField(ED.doc,ED.sel,c,seen[k]),'campo-pal',true);if(['when','pal','modo'].includes(f))edRenderProps()},v===undefined&&n>1))};
+  if(one===OBJ.scene&&n===1){const d=ESC[objs[0].modo];box.appendChild(edEl('p','',(escTap(objs[0].modo)?'A TIEMPO · ':'DOS CARRILES · ')+d.rule))}
+  if(one)for(const f in one.f){if(/^c[1-4]$/.test(f)&&sharedValue(ED.sel,'pal')!=='propia'||f==='comp'&&sharedValue(ED.sel,'modo')!=='cortes')continue;if(f==='grp'&&one===OBJ.alpha&&sharedValue(ED.sel,'group')!=='g')continue;if(f==='me'&&sharedValue(ED.sel,'when')!=='call')continue;put(f,one.f[f])}
   if(one&&one.f.grp){const g=sharedValue(ED.sel,'grp'),c=ED.doc.objs.filter(o=>o.g&&o.g.includes(g));const b=edBtn(c.length?'VER LAS '+c.length+' PIEZAS DEL GRUPO '+g:'EL GRUPO '+g+' ESTÁ VACÍO',()=>{if(c.length){edSelect(c);edShow()}});b.style.width='100%';box.appendChild(b)}
   box.appendChild(edEl('h4','','LUGAR'));if(n===1)put('t',num('Golpe',0,-64,LEVEL_MAX.beats,ED.step));if(n===1&&!isTimed(objs[0]))put('y',num('Altura (abajo crece)',0,-20000,20000,Y_STEP));
+  if(one===OBJ.scene){if(n===1){const w=levelWarnings(ED.doc).filter(q=>q[1]===objs[0]);for(const [s] of w)box.appendChild(edEl('p','ed-bad',s));edTemplateBox(box,objs[0])}edActions(box,one);return}
   // Grupos: lo que mueven, apagan o cambian los disparadores.
   box.appendChild(edEl('h4','','GRUPOS'));const chips=edEl('div','ed-chips'),all=new Set();for(const o of objs)for(const g of o.g||[])all.add(g);
   for(const g of [...all].sort((a,b)=>a-b)){chips.appendChild(edBtn('G'+g+' ×',()=>edCommit(setGroup(ED.doc,ED.sel,g,false)),'','Sacar del grupo '+g))}
   const inp=edEl('input');inp.type='number';inp.min=1;inp.max=999;inp.placeholder='N.º';inp.style.width='62px';inp.setAttribute('aria-label','Número de grupo');const join=()=>{const g=Math.floor(+inp.value);if(g>=1&&g<=999)edCommit(setGroup(ED.doc,ED.sel,g,true))};inp.onkeydown=e=>{if(e.key==='Enter')join()};
   chips.append(inp,edBtn('METER',join),edBtn('NUEVO',()=>edCommit(setGroup(ED.doc,ED.sel,freeGroup(ED.doc),true)),'','Meter en un grupo que nadie usa'));box.appendChild(chips);
-  box.appendChild(edEl('h4','','ACCIONES'));const a=edEl('div','ed-acts');a.append(edBtn('DUPLICAR',edDuplicate,'','Ctrl+D'),edBtn('BORRAR',edDelete,'','Supr'));if(one)a.append(edBtn('ELEGIR TODAS',()=>edSelect(ED.doc.objs.filter(o=>o.k===one.k)),'','Todas las de este tipo'));box.appendChild(a)}
+  edActions(box,one)}
+function edActions(box,one){box.appendChild(edEl('h4','','ACCIONES'));const a=edEl('div','ed-acts');a.append(edBtn('DUPLICAR',edDuplicate,'','Ctrl+D'),edBtn('BORRAR',edDelete,'','Supr'));if(one)a.append(edBtn('ELEGIR TODAS',()=>edSelect(ED.doc.objs.filter(o=>o.k===one.k)),'','Todas las de este tipo'));box.appendChild(a)}
 /** Sin nada elegido: los datos del nivel, los avisos y las teclas. */
 function edRenderLevel(box){const d=ED.doc,meta=(f,s,wide)=>edField(s,d[f],v=>{const next=cleanLevel({...ED.doc,[f]:v,pasado:['titulo','artista','autor'].includes(f)?ED.doc.pasado:0});if(!next)return;edCommit({doc:{...ED.doc,[f]:next[f],pasado:next.pasado},sel:ED.sel},'nivel-'+f,true)});
   box.append(edEl('h3','','El nivel'),edEl('p','','TOCA UNA PIEZA DEL MAPA PARA CAMBIARLA, O ELIGE UNA DE LA IZQUIERDA PARA PONERLA.'));
-  box.append(meta('titulo',words('Título','',40)),meta('artista',words('Artista','',60)),meta('autor',words('Tu nombre (autor del nivel)','',40)),meta('vel',num('Velocidad',1,.6,1.6,.02)),meta('bpm',num('Tempo (BPM)',120,40,300,.01)),meta('inicio',num('Primer golpe (seg)',0,0,20,.005)),meta('fin',num('Final (golpe, 0 = solo)',0,0,LEVEL_MAX.beats,1)));
+  box.append(meta('titulo',words('Título','',40)),meta('artista',words('Artista','',60)),meta('autor',words('Tu nombre (autor del nivel)','',40)),meta('vel',num('Velocidad',1,.6,1.6,.02)),meta('bpm',num('Tempo (BPM)',120,40,300,.01)),meta('inicio',num('Primer golpe (seg)',0,0,20,.005)),meta('fin',num('Final (golpe, 0 = solo)',0,0,LEVEL_MAX.beats,1)),meta('kin',flag('Cámara y colores con la letra')));
   const warns=levelWarnings(d);if(warns.length){box.appendChild(edEl('h4','','REVISA ('+warns.length+')'));for(const [s,o] of warns.slice(0,8)){const b=edEl('button','ed-warn',s);b.type='button';b.onclick=()=>{if(o&&ED.doc.objs.includes(o)){edSelect([o]);edShow()}};box.appendChild(b)}}
   box.appendChild(edEl('h4','','A LA VISTA'));const vw=edEl('div','ed-chips');for(const [k,s] of [['grupos','GRUPOS'],['adorno','ADORNO'],['trigs','DISPARADORES']]){const b=edBtn(s,()=>{ED.view[k]=!ED.view[k];b.classList.toggle('on',ED.view[k]);ED.stale=true},ED.view[k]?'on':'');vw.appendChild(b)}const m=edBtn('METRÓNOMO',()=>{ED.click=!ED.click;m.classList.toggle('on',ED.click)},ED.click?'on':'','Un toque en cada golpe al oír la canción: sirve para cuadrar el primer golpe');vw.appendChild(m);box.appendChild(vw);
   box.appendChild(edEl('h4','','LETRA'));const ta=edEl('textarea');ta.spellcheck=false;ta.setAttribute('aria-label','Letra con tiempos');ta.placeholder='[00:12.50] Primera línea';ta.value=ED.song.lyrics||linesToLRC(ED.S.lines);const go=edBtn('USAR ESTA LETRA',()=>edSetLyrics(ta.value));go.style.margin='8px 0 0';box.append(ta,go);
@@ -3625,13 +3763,13 @@ async function editorTest(from){
 /** Pone la partida recién empezada en el segundo t: puertas, tomas, filtro y piso como si hubiera llegado jugando. */
 function seekRun(t){
   const P=LV.path,firm=q=>{const x=P.xAt(q);return LV.corrs.some(c=>x>=c.x0&&x<c.x1)||LV.segs.some(s=>s.type!=='fake'&&s.type!=='branch'&&!s.fragile&&!s.solid&&x>=s.x0+4&&x<=s.x1-.2*P.vAt(q))&&!LV.hazards.some(h=>Math.abs(h.x-x)<.3*P.vAt(q))};
-  let at=t;while(at>-PRE&&!firm(at))at-=.05;if(at<=-PRE+.1)return;
+  let at=t;if(!escAt(LV,t))while(at>-PRE&&!firm(at))at-=.05;if(at<=-PRE+.1)return;
   gt=at;ball.x=P.xAt(at);while(gateI<LV.gates.length&&LV.gates[gateI].x<=ball.x)passGate(LV.gates[gateI++],at);
   updateGroups(at);while(si<LV.segs.length-1&&LV.segs[si].x1<ball.x-10-(LV.maxDx||0))si++;
   while(shotI<LV.shots.length&&LV.shots[shotI].t<=at)setShot(LV.shots[shotI++].name);const s=shotTarget();cam.zoom=s.z;cam.rot=s.r;cam.ax=s.ax;cam.ay=s.ay;
   while(turnI<LV.turns.length&&LV.turns[turnI].t<=at)cam.flow=cam.flowGoal=LV.turns[turnI++].a;while(sectI<LV.sects.length&&LV.sects[sectI].t<=at)sectI++;
   while(hzI<LV.hazards.length&&LV.hazards[hzI].x<ball.x-80)LV.hazards[hzI++].pass=at;while(wi<LV.words.length&&LV.words[wi].x+LV.words[wi].w*.35<=ball.x)LV.words[wi++].miss=true;
-  if(inFlight()){ball.y=corrY;ball.grounded=false}else{const fl=segsAt(ball.x).filter(q=>q.type!=='fake'&&q.type!=='branch')[0],y=fl?segY(fl,ball.x)+(grav<0?(fl.th||0):0):0;ball.y=y-grav*R;ball.groundY=grav>0?y:y+2*R;ball.grounded=true}
+  if(escAt(LV,at)){ball.y=escAt(LV,at).y-R;ball.groundY=ball.y+R}else if(inFlight()){ball.y=corrY;ball.grounded=false}else{const fl=segsAt(ball.x).filter(q=>q.type!=='fake'&&q.type!=='branch')[0],y=fl?segY(fl,ball.x)+(grav<0?(fl.th||0):0):0;ball.y=y-grav*R;ball.groundY=grav>0?y:y+2*R;ball.grounded=true}
   Object.assign(ball,{vy:0,air:0,jumped:false,eco:false,state:'run'});cam.x=ball.x;cam.y=ball.y;trail.length=parts.length=rings.length=0;flash=0;cam.shake=0;shownToast={};$('toasts').innerHTML='';invulnT=.4;clockFresh=true;
   for(const k of['card','hint'])$(k).classList.remove('on');songFrom(curSong,at,.35);let cut=0;while(filterI<LV.filters.length&&LV.filters[filterI].t<=at)cut=LV.filters[filterI++].cut;if(cut)bus.filt.frequency.value=cut}
 /** El rastro de la bola durante la prueba (null = la bola se devolvió). */

@@ -6039,3 +6039,29 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - No se probó con celulares reales ni se repitió la web compilada.
 **Ojo:** en Windows, si git deja `index.html` de PULSO con saltos CRLF, las pruebas fallan al cargar; se arregla con `node scripts/armar.js`.
 **Pendiente del usuario:** subir el zip y el catálogo a la versión "juegos". Si quiere este PULSO en la web, "Sync fork".
+
+## 2026-12-23 — Paso 108: PULSO 2.5.0 (los saltos salen de la letra y las escenas se editan)
+
+**Qué pidió el dueño:** un documento con los modos de Rubén y su estética; revisar por qué la letra salía de corrido, sin saltos por verso; y sistematizar los efectos para usarlos en el editor, con una regla clara, porque Rubén va a seguir agregando.
+
+**La letra de corrido (2.4.1).** Dos causas:
+- Las lluvias del 22 de diciembre (nuestras) dejaban el verso entero.
+- Una regla vieja quitaba **todos** los cortes y pegaba el verso con el siguiente si la letra quedaba a menos de la mitad de su tamaño. Con los cortes extra de la 2.4.0 se activaba mucho más.
+- Ahora siempre hay salto entre versos, y dentro del verso se corta primero donde se respira.
+- Medido en Find Your Flame, EXTREMO, con letra rápida inventada: versos con salto, de 1 a 67 de 67; tramo más largo, de 29,1 a 1,8 s. A cambio, la letra queda algo más chica (altura media de 83 a 66).
+
+**Las escenas en el editor (2.5.0, D-111).**
+- Catálogo único `ESC` en `07c-escenas.js`: una escena, transición, paleta o forma nueva se anota ahí y aparece sola en el reparto, el editor, los `.pulso` y las pruebas.
+- En el editor: pestaña y franja ESCENAS, colores y formas editables, plantillas propias, vista previa real, aviso si no se lee, y la pieza Pirueta.
+- Al abrir una canción, sus escenas ya vienen como piezas.
+- `ESCENAS.md` (repo de PULSO) tiene los modos, la estética, el uso y la guía para agregar.
+
+**Cómo se probó**
+- PULSO: 108 pruebas en verde. Las 10 nuevas dibujan cada escena con todas las formas y transiciones, y las juegan de principio a fin con y sin letra, y con y sin piso al salir.
+- En el navegador: poner, estirar, cambiar colores, guardar plantilla y probar desde adentro de una escena, sin errores. Se miraron capturas de las nueve escenas con tres estilos y de las nueve transiciones.
+- Las 5 e2e de PULSO dentro de RASTER, con la 2.4.1 y con la 2.5.0. Zip revisado contra el catálogo.
+- No se probó con la letra real de Find Your Flame, con celulares reales, ni la web compilada.
+
+**Ojo:** los niveles automáticos cambiaron de forma, así que los récords viejos se hicieron en un recorrido distinto. Un PULSO anterior a la 2.5.0 abre un nivel con escenas, pero las ignora.
+
+**Pendiente del usuario:** subir `pulso-2.5.0.zip` y `catalogo.json` a la versión "juegos". "Sync fork" si lo quiere en la web. Avisar a Rubén que traiga los cambios (`git pull`) antes de seguir.
