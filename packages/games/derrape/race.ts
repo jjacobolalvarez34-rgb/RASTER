@@ -6,9 +6,11 @@ import { CARS, carById, type CarSpec } from './cars.ts';
 import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from './crash.ts';
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
-import { axes, DT, newCar, noInput, putCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
-import { buildTrack, place, STEP, type Prop, type Track } from './track.ts';
+import { axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
+import { buildTrack, nearest, place, STEP, type Prop, type Track } from './track.ts';
+import { inside, REACHED, type Trek } from './trek.ts';
 import { clamp, lerp, rng } from './util.ts';
+import { PLOT, PLOTS, SIDE, worldY } from './world.ts';
 
 export type Level = 'facil' | 'normal' | 'dificil';
 export const LEVELS: Record<Level, { name: string; skill: number; heat: number; band: number; hurt: number; chase: number }> = {
@@ -63,6 +65,7 @@ export type RaceEvent =
   | { type: 'peligro'; noise: HazardNoise }
   | { type: 'moja' }
   | { type: 'alcanza' }
+  | { type: 'hito'; n: number; name: string; left: number }
   | { type: 'meta'; place: number };
 
 export interface Tally { drift: number; air: number; jumps: number; near: number; downs: number; wrecks: number; top: number; clean: boolean; bestJump: number }
@@ -82,6 +85,8 @@ export interface Race {
   finishS: number;
   over: boolean;
   chaser: { s: number; speed: number; on: boolean } | null;
+  /** Solo en la Travesía: qué hito sigue y dónde fue el último piso firme. */
+  trek: Trek | null;
   place: number;
   tally: Tally;
   drifting: number;
@@ -120,13 +125,14 @@ export function newRace(o: RaceOptions): Race {
   }
   const pickups: Pickup[] = [], junk: Junk[] = [];
   const free = (s: number): boolean => !track.jumps.some((j) => s > j.at - 20 && s < j.at + j.gap + 30);
-  for (let s = 140; s < track.length - 130; s += 95 + r() * 110) {
+  const wide = track.world ? 5 : 1;
+  for (let s = 140; s < track.length - 130; s += (95 + r() * 110) * wide) {
     if (!free(s)) continue;
     const d = (r() - 0.5) * 2 * (track.map.half - 1.4), p = place(track, s, d);
     pickups.push({ s, d, x: p.x, y: p.y, z: p.z, kind: r() < 0.76 ? 'nitro' : 'arreglo', off: 0 });
   }
   const kinds: Junk['kind'][] = ['caja', 'llanta', 'cono', 'barril'];
-  for (let s = 110; s < track.length - 120; s += (1000 / track.map.junk) * (0.5 + r())) {
+  for (let s = 110; track.map.junk && s < track.length - 120; s += (1000 / track.map.junk) * (0.5 + r())) {
     if (!free(s)) continue;
     const kind = kinds[Math.floor(r() * 4)]!, side = r() < 0.5 ? 1 : -1, n = 1 + Math.floor(r() * 4);
     for (let i = 0; i < n; i++) {
@@ -136,7 +142,7 @@ export function newRace(o: RaceOptions): Race {
   }
   junk.sort((a, b) => a.s - b.s);
   return {
-    track, level: o.level, seed: o.seed, racers, hazards: rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
+    track, trek: track.world ? { next: 0, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[0]!] } : null, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
     time: -3.4, finishS: track.length - 100, over: false,
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
     place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], rest: 0, steps: 0, solo: o.rivals === 0,
@@ -192,14 +198,15 @@ function step(r: Race, input: CarInput): void {
     if (wants) a.nitro = Math.max(0, a.nitro - 0.24 * DT);
     slip(r, a, n);
     stepCar(c, a.input, t);
-    if (a.finish) stopBeforeEnd(c, t);
+    if (a.finish && (n || !t.world)) stopBeforeEnd(c, t);
     solids(r, a, n);
     if (c.hit > 1.6) hurt(r, n, c.hit, c.hx, c.hy, c.hz);
     if (c.i > 0 && t.hole[c.i] && c.y < t.y[Math.max(0, Math.floor(jumpBefore(t, c.s) / STEP))]! - 5.5) plunge(r, n);
     if (c.flipped > 1.3) back(r, n);
     a.lost = Math.abs(c.speed) < 1.2 && (a.input.gas > 0.4 || a.input.brake > 0.4) ? a.lost + DT : 0;
     if (a.lost > (n ? 1.6 : 3.2)) back(r, n);
-    if (!a.finish && c.s >= r.finishS) {
+    if (t.world) outside(r, n);
+    if (!a.finish && (r.trek && !n ? r.trek.next >= t.world!.hitos.length : c.s >= r.finishS)) {
       a.finish = r.time;
       if (n === 0) { r.over = true; r.place = rank(r); r.events.push({ type: 'meta', place: r.place }); }
     }
@@ -251,6 +258,7 @@ function step(r: Race, input: CarInput): void {
     });
   }
   for (const f of r.fallen) tickFallen(f, t, DT);
+  if (r.trek) explore(r, r.trek);
   chase(r);
   scoring(r);
 }
@@ -276,9 +284,8 @@ function slip(r: Race, a: Racer, n: number): void {
 function solids(r: Race, a: Racer, n: number): void {
   const c = a.car, half = r.track.map.half;
   const rad = c.spec.size[0] / 2, len = c.spec.size[2] / 2;
-  if (Math.abs(c.d) > half - 0.5) {
-    const list = r.track.solids[Math.floor(c.s / 16)];
-    if (list?.length) {
+  if (r.track.world || Math.abs(c.d) > half - 0.5) for (const list of nearby(r.track, c)) {
+    if (list.length) {
       axes(c, M);
       for (const p of list) {
         if (Math.abs(p.x - c.x) > p.r + 4 || Math.abs(p.z - c.z) > p.r + 4 || c.y > p.y + 3 + p.size * 3) continue;
@@ -307,6 +314,36 @@ function solids(r: Race, a: Racer, n: number): void {
     c.vx *= 1 - 0.035 * soft; c.vz *= 1 - 0.035 * soft;
     r.events.push({ type: 'rompe', kind: j.kind, x: j.x, y: j.y, z: j.z, who: n });
   }
+}
+
+const around: Prop[][] = [];
+/** Lo que hay cerca del carro: en una pista, por tramo; en el mundo abierto, por los cuadros que toca. */
+function nearby(t: Track, c: Car): Prop[][] {
+  around.length = 0;
+  if (!t.world) { const l = t.solids[Math.floor(c.s / 16)]; if (l) around.push(l); return around; }
+  const at = (v: number): number => clamp(Math.floor((v + SIDE / 2) / PLOT), 0, PLOTS - 1), x0 = at(c.x - 5), x1 = at(c.x + 5), z0 = at(c.z - 5), z1 = at(c.z + 5);
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) around.push(t.world.plots[z * PLOTS + x]!);
+  return around;
+}
+/** Bordes del mundo: el valle se cierra, y el mar no se cruza. */
+function outside(r: Race, n: number): void {
+  const c = r.racers[n]!.car, x = inside(c.x), z = inside(c.z);
+  if (x !== c.x) { c.x = x; c.vx *= -0.2; }
+  if (z !== c.z) { c.z = z; c.vz *= -0.2; }
+  if (worldY(r.track.world!, c.x, c.z) < r.track.waterY - 1.3 && c.y < r.track.waterY + 0.4) back(r, n);
+}
+/** Travesía: marca hitos, recuerda el último piso firme y ubica al jugador respecto al camino conocido. */
+function explore(r: Race, k: Trek): void {
+  const t = r.track, c = r.racers[0]!.car, list = t.world!.hitos, h = list[k.next];
+  if (h && Math.hypot(h.x - c.x, h.z - c.z) < REACHED) {
+    k.next++;
+    gain(r, 0.4);
+    r.events.push({ type: 'hito', n: k.next, name: h.name, left: list.length - k.next });
+  }
+  if (r.steps % 60) return;
+  c.i = nearest(t, c.x, c.z);
+  axes(c, M);
+  if (c.wheels.every((w) => w.on && w.surface !== 'agua') && M[4]! > 0.86 && c.speed > 4) k.safe = [c.x, c.z, Math.atan2(M[6]!, M[8]!)];
 }
 
 function carsTouch(r: Race): void {
@@ -410,6 +447,14 @@ function stopBeforeEnd(c: Car, t: Track): void {
 /** Vuelve a la vía, un poco atrás y con algo de velocidad. */
 export function back(r: Race, n: number): void {
   const a = r.racers[n]!, t = r.track;
+  if (r.trek && !n) {
+    const [x, z, h] = r.trek.safe;
+    setCar(a.car, x, worldY(t.world!, x, z), z, h, 0, 4);
+    a.car.i = nearest(t, x, z);
+    a.down = 0; a.lost = 0; a.ghost = 1.6;
+    r.events.push({ type: 'vuelve', who: n });
+    return;
+  }
   let s = clamp(a.car.s - 6, 12, t.length - 60);
   for (const j of t.jumps) if (s > j.at - 26 && s < j.at + j.gap + 4) s = j.gap ? j.at + j.gap + 6 : j.at + 5;
   let d = t.line[Math.round(s / STEP)]!;

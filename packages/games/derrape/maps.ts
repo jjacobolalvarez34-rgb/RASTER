@@ -40,7 +40,10 @@ export type PropKind =
   | 'huesos'
   | 'casa'
   | 'poste'
-  | 'publico';
+  | 'publico'
+  | 'dividivi'
+  | 'frailejon'
+  | 'montonsal';
 
 /** Una clase de adorno: cada cuántos metros sale, a qué distancia del borde de la vía y qué tan grande. */
 export interface Scatter {

@@ -191,6 +191,31 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       if (!far) s.use(CONCRETE).box(0.7, 1.6, 0.7, 1.8, 5, -1.6);
       break;
     }
+    case 'dividivi': {
+      // El viento del norte lo dobló de por vida: tronco torcido y copa peinada hacia un lado.
+      const p = (t: number): V3 => [t * t * 1.9, t * 2.5 - 0.3, Math.sin(t * 5) * 0.16], n = far ? 2 : 6;
+      s.use(BARK);
+      for (let i = 0; i < n; i++) s.tube(p(i / n), p((i + 1) / n), 0.23 - (i / n) * 0.11, 0.23 - ((i + 1) / n) * 0.11, far ? 4 : 7);
+      if (!far) for (let i = 0; i < 6; i++) { const a = p(0.55 + i * 0.08); s.tube(a, [a[0] + 1.3 + (i % 3) * 0.7, a[1] + 0.55 + (i % 2) * 0.35, a[2] + (i - 2.5) * 0.5], 0.08, 0.02, 4); }
+      s.shade = (_x, y) => Math.min(1, 0.35 + Math.max(0, y - 1.7) * 0.6);
+      for (let i = 0; i < (far ? 2 : 6); i++) s.with({ t: [2.3 + i * (far ? 1.4 : 0.52), 2.62 + (i % 2) * 0.24 - i * 0.03, (i % 3 - 1) * (far ? 0.2 : 0.62)], s: [1.25, 0.34, 0.9] }, () => s.use(leaf).blob(1.05 - i * 0.05, far ? 3 : 5, far ? 6 : 10, (x, y, z) => 0.72 + 0.65 * noise(x * 3.4 + i * 4, y * 3 + z * 3.4, 12)));
+      break;
+    }
+    case 'frailejon': {
+      // Tronco vestido de hojas secas y una roseta peluda, plateada, arriba.
+      const hair: Mat3 = { color: hex('#b7c29a'), rough: 0.85, layer: 'hoja' }, dry: Mat3 = { color: hex('#7a6448'), rough: 0.95, layer: 'corteza' };
+      s.use(dry).lathe([[0.15, -0.3], [0.2, 0.3], [0.24, 1.2], [0.2, 1.75], [0.02, 1.85]], far ? 5 : 10, (a, k) => 1 + 0.12 * Math.sin(a * 50 + k * 2));
+      s.shade = (x, y, z) => Math.min(1, 0.5 + Math.hypot(x, z) * 0.7 + (y - 1.75) * 0.3);
+      const rows = far ? 1 : 4;
+      for (let q = 0; q < rows; q++) for (let i = 0; i < (far ? 7 : 11); i++) s.with({ r: [0, i * (far ? 0.9 : 0.571) + q * 0.29, 0], t: [0, 1.62 + q * 0.07, 0] }, () => frond(s, 1.15 - q * 0.2, far ? 0.42 : 0.27, 0.35 + q * 0.4, 0.62 - q * 0.16, far ? 2 : 3, hair));
+      if (!far) for (let i = 0; i < 3; i++) s.use(hair).tube([0, 1.8, 0], [Math.sin(i * 2.1) * 0.4, 2.65, Math.cos(i * 2.1) * 0.4], 0.02, 0.02, 3).use({ color: hex('#e0b020'), rough: 0.7 }).with({ t: [Math.sin(i * 2.1) * 0.4, 2.67, Math.cos(i * 2.1) * 0.4], s: [1, 0.4, 1] }, () => s.blob(0.09, 3, 6));
+      break;
+    }
+    case 'montonsal':
+      // Sal recogida a pala, esperando el camión.
+      s.shade = (_x, y) => Math.min(1, 0.6 + Math.max(0, y) * 0.4);
+      s.use({ color: hex('#efe6e2'), rough: 0.6, layer: 'nieve' }).lathe([[2.5, -0.3], [2.1, 0.12], [1.35, 0.85], [0.55, 1.55], [0.02, 1.8]], far ? 7 : 16, (a, k) => 1 + 0.12 * noise(Math.sin(a * 6.283) * 2 + k, Math.cos(a * 6.283) * 2, 31));
+      break;
     case 'poste':
       s.use(BARK).tube([0, -0.4, 0], [0, 8, 0], 0.14, 0.1, far ? 4 : 7).box(2.2, 0.14, 0.14, 0, 7.4, 0);
       // Caído ya no lleva los cables.
@@ -214,7 +239,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
 }
 
 export type Thing =
-  | 'roca' | 'bola' | 'cadena' | 'portico' | 'prensa' | 'tren' | 'boca' | 'meteoro' | 'pie' | 'torre' | 'barril' | 'ola' | 'nitro' | 'arreglo' | 'caja' | 'llanta' | 'cono' | 'meta' | 'frente' | 'demoledor' | 'taller' | 'senal';
+  | 'roca' | 'bola' | 'cadena' | 'portico' | 'prensa' | 'tren' | 'boca' | 'meteoro' | 'pie' | 'torre' | 'barril' | 'ola' | 'nitro' | 'arreglo' | 'caja' | 'llanta' | 'cono' | 'meta' | 'frente' | 'demoledor' | 'taller' | 'senal' | 'hito';
 
 /** Los modelos de lo que se mueve. Medidos en metros salvo los que se estiran con la matriz. */
 export function thingModel(kind: Thing, mood: Mood, half: number, map: string): MeshData {
@@ -333,6 +358,17 @@ export function thingModel(kind: Thing, mood: Mood, half: number, map: string): 
       s.use({ color: hex('#26262b'), rough: 0.28, layer: 'concreto' }).lathe([[14, -0.02], [0.01, -0.02]], 40);
       s.use({ color: hex('#3a3a42'), rough: 0.3, metal: 0.5, layer: 'oxido' }).lathe([[3.5, -0.02], [3.4, 0.06], [0.01, 0.06]], 48).use(lamp([1, 0.18, 0.33], 0.5)).lathe([[3.56, 0], [3.52, 0.05], [3.46, 0.065]], 48);
       for (let i = 0; i < 5; i++) s.use(lamp([0.85, 0.92, 1], 0.55)).box(0.24, 0.06, 5, -4 + i * 2, 5.4, 0).use(DARK).box(0.44, 0.1, 5.2, -4 + i * 2, 5.48, 0);
+      break;
+    }
+    case 'hito': {
+      // Una mira de topógrafo gigante: bandas rojas y blancas sobre un montón de piedras, con su bandera.
+      const red: Mat3 = { color: hex('#d8261c'), rough: 0.5 }, white: Mat3 = { color: hex('#f2ede2'), rough: 0.55 };
+      for (let i = 0; i < 9; i++) s.with({ t: [Math.sin(i * 2.4) * (1.1 + (i % 3) * 0.5), 0.25, Math.cos(i * 2.4) * (1.1 + (i % 3) * 0.5)] }, () => rock(s, 0.75, 40 + i, 5, 8, stone));
+      for (let i = 0; i < 13; i++) s.use(i % 2 ? white : red).tube([0, i * 2, 0], [0, i * 2 + 2, 0], 0.62 - i * 0.022, 0.62 - (i + 1) * 0.022, 8);
+      s.use(STEEL);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094; s.tube([0, 17, 0], [Math.sin(a) * 8, 0, Math.cos(a) * 8], 0.045, 0.045, 4); }
+      s.use(red).loft([0, 1, 2, 3, 4].map((i): V3[] => [[0.3 + i * 1.3, 25.6 - i * 0.1, Math.sin(i * 1.4) * 0.45], [0.3 + i * 1.3, 22.4 + i * 0.25, Math.sin(i * 1.4 + 0.5) * 0.45]]));
+      s.use(lamp([1, 0.2, 0.08], 0.9)).with({ t: [0, 26.5, 0] }, () => s.blob(0.55, 5, 9));
       break;
     }
     case 'senal': {

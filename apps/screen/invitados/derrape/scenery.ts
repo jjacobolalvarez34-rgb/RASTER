@@ -4,7 +4,9 @@
 import type { PropKind } from '../../../../packages/games/derrape/maps.ts';
 import { CELL, gridHeight, heightAt, STEP, SHOULDER, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { clamp, noise } from '../../../../packages/games/derrape/util.ts';
-import { sees, STRIDE, upload, type GL, type Mesh, type MeshData, type V3 } from './gl.ts';
+import { PLOT } from '../../../../packages/games/derrape/world.ts';
+import { sees, STRIDE, upload, type GL, type Mesh, type MeshData, type Program, type V3 } from './gl.ts';
+import { WorldGround } from './ground.ts';
 import { LAYER, Shape } from './mesh.ts';
 import type { Mood } from './moods.ts';
 import { propModel } from './prop-models.ts';
@@ -46,18 +48,22 @@ export class Scenery {
   private readonly spot = new Map<Prop, { buffer: WebGLBuffer; byte: number }>();
   private gone = new Set<Prop>();
   water: Mesh | null = null;
+  /** Terreno del mundo abierto; en las pistas no hay. */
+  ground: WorldGround | null = null;
   private readonly lods: { id: WebGLBuffer; count: number }[] = [];
   private readonly trash: (() => void)[] = [];
 
-  constructor(private readonly gl: GL, readonly track: Track, readonly mood: Mood) {
-    this.buildLods();
-    this.buildLand();
-    this.buildRoad();
+  constructor(private readonly gl: GL, readonly track: Track, readonly mood: Mood, sun: V3) {
+    if (track.world) {
+      const g = (this.ground = new WorldGround(gl, track.world, sun));
+      this.trash.push(() => g.free());
+    } else { this.buildLods(); this.buildLand(); this.buildRoad(); }
     this.buildProps();
     if (track.map.water) {
       const s = new Shape();
       s.use({ color: [0, 0, 0] });
-      for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) s.face([i * 60, 0, j * 60], [i * 60, 0, j * 60 + 60], [i * 60 + 60, 0, j * 60 + 60], [i * 60 + 60, 0, j * 60]);
+      if (track.world) s.face([-14000, 0, -14000], [-14000, 0, 14000], [14000, 0, 14000], [14000, 0, -14000]);
+      else for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) s.face([i * 60, 0, j * 60], [i * 60, 0, j * 60 + 60], [i * 60 + 60, 0, j * 60 + 60], [i * 60 + 60, 0, j * 60]);
       this.water = this.keep(upload(gl, s.done()));
     }
   }
@@ -210,10 +216,12 @@ export class Scenery {
     for (const [kind, list] of kinds) {
       const data = new Float32Array(list.length * 8), buckets: Bucket[] = [], nearData = propModel(kind, false, mood), farData = propModel(kind, true, mood);
       list.forEach((p, i) => data.set([p.x, p.y, p.z, p.size, Math.cos(p.rot), Math.sin(p.rot), p.tint, (p.tint * 7.31) % 1], i * 8));
+      // En una pista se agrupan por tramo; en el mundo abierto, por cuadro.
+      const plot = (p: Prop): number => Math.floor(p.x / PLOT) * 1000 + Math.floor(p.z / PLOT), together = t.world ? (a: Prop, b: Prop): boolean => plot(a) === plot(b) : (a: Prop, b: Prop): boolean => b.s - a.s < 40;
       let from = 0;
       while (from < list.length) {
         let to = from;
-        while (to < list.length && list[to]!.s - list[from]!.s < 40) to++;
+        while (to < list.length && together(list[from]!, list[to]!)) to++;
         let x = 0, y = 0, z = 0, r = 0;
         const n = to - from;
         for (let i = from; i < to; i++) { x += list[i]!.x / n; y += list[i]!.y / n; z += list[i]!.z / n; }
@@ -257,18 +265,22 @@ export class Scenery {
       gl.drawElements(gl.TRIANGLES, p.mesh.count, gl.UNSIGNED_INT, 0);
     }
   }
-  drawProps(planes: Float32Array, eye: V3, far: number, swap: number): void {
+  drawProps(planes: Float32Array, eye: V3, far: number, swap: number, p: Program): void {
     const { gl } = this;
-    for (const g of this.groups) for (const b of g.buckets) {
+    for (const g of this.groups) {
+      // Lo bajito se deja de dibujar antes. En campo abierto se ve de más lejos y se encoge en vez de desaparecer.
+      const reach = this.ground ? Math.min(far * 1.3, 90 + g.tall * 75) : Math.min(far, 60 + g.tall * 42);
+      if (this.ground) p.f('uReach', reach * 0.75, reach);
+      for (const b of g.buckets) {
       const d = Math.hypot(b.x - eye[0], b.z - eye[2]) - b.r;
-      // Lo bajito se deja de dibujar antes.
-      if (d > Math.min(far, 60 + g.tall * 42) || !sees(planes, b.x, b.y, b.z, b.r)) continue;
+      if (d > reach || !sees(planes, b.x, b.y, b.z, b.r)) continue;
       const m = d < swap ? g.near : g.far;
       gl.bindVertexArray(m.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
       gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, b.from * 32);
       gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, b.from * 32 + 16);
       gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0, b.count);
+      }
     }
   }
 }

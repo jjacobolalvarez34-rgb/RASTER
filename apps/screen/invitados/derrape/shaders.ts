@@ -22,10 +22,41 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
 vec3 toScreen(vec3 c) { return pow(aces(c), vec3(1.0 / 2.2)); }
 `;
 
+const SHADE = `
+#ifdef SHADOW
+float shadowAt(vec3 q) {
+  vec2 e = abs(q.xy - 0.5) * 2.0;
+  float edge = max(e.x, e.y);
+  if (edge > 0.98 || q.z > 1.0) return 1.0;
+  float z = q.z - 0.0009, s = 0.0;
+#if SHADOW > 1
+  float a = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) * 6.283;
+  vec2 r = vec2(cos(a), sin(a)) * uShadowPx;
+  for (int i = 0; i < 9; i++) {
+    float f = sqrt((float(i) + 0.5) / 9.0) * 2.6, t = float(i) * 2.39996;
+    vec2 o = vec2(cos(t), sin(t)) * f;
+    s += texture(uShadow, vec3(q.xy + vec2(o.x * r.x - o.y * r.y, o.x * r.y + o.y * r.x), z));
+  }
+  s /= 9.0;
+#else
+  s = 0.25 * (texture(uShadow, vec3(q.xy + vec2(-0.7, -0.4) * uShadowPx, z)) + texture(uShadow, vec3(q.xy + vec2(0.7, -0.4) * uShadowPx, z))
+    + texture(uShadow, vec3(q.xy + vec2(0.4, 0.8) * uShadowPx, z)) + texture(uShadow, vec3(q.xy + vec2(-0.4, 0.8) * uShadowPx, z)));
+#endif
+  return mix(s, 1.0, smoothstep(0.8, 0.98, edge));
+}
+#endif
+`;
+/** Lo común con el terreno del mundo abierto (ground.ts). */
+export const COMMON = FRAME + SKY + TONE + SHADE;
+
 export const SCENE_VERT = `
 in vec3 aPos; in vec4 aNormal; in vec4 aColor; in vec4 aMat;
 #ifdef INST
 in vec4 aInst; in vec4 aTurn;
+#ifdef WORLD
+uniform vec2 uReach; // de dónde a dónde se encoge un adorno al alejarse
+uniform vec3 uEye;
+#endif
 #endif
 #ifdef ROAD
 in vec2 aRoad;
@@ -58,6 +89,9 @@ void main() {
 #ifdef INST
   p *= aInst.w;
   vLocal = p;
+#ifdef WORLD
+  p *= 1.0 - smoothstep(uReach.x, uReach.y, distance(aInst.xz, uEye.xz));
+#endif
   if (layer == 9) {
     float g = sin(uTime * 1.7 + aTurn.w * 6.28 + p.y * 0.35) + 0.5 * sin(uTime * 3.9 + aTurn.w * 17.0 + p.x);
     p.xz += uWind.xy * g * 0.012 * max(p.y, 0.0);
@@ -114,6 +148,10 @@ uniform vec4 uOff; // color del borde y su capa
 #endif
 #ifdef CLIP
 in float vClip;
+#endif
+#ifdef WORLD
+uniform sampler2D uBake;
+uniform vec4 uWorld;
 #endif
 ${FRAME}
 uniform sampler2DArray uMats;
@@ -185,29 +223,7 @@ vec4 texel(int layer, vec3 p, vec3 n, float scale, out vec2 uv, out int axis) {
   uv = (axis == 1 ? p.xz : axis == 0 ? p.zy : p.xy) * scale;
   return texture(uMats, vec3(uv, float(layer)));
 }
-#ifdef SHADOW
-float shadowAt(vec3 q) {
-  vec2 e = abs(q.xy - 0.5) * 2.0;
-  float edge = max(e.x, e.y);
-  if (edge > 0.98 || q.z > 1.0) return 1.0;
-  float z = q.z - 0.0009, s = 0.0;
-#if SHADOW > 1
-  float a = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) * 6.283;
-  vec2 r = vec2(cos(a), sin(a)) * uShadowPx;
-  for (int i = 0; i < 9; i++) {
-    float f = sqrt((float(i) + 0.5) / 9.0) * 2.6, t = float(i) * 2.39996;
-    vec2 o = vec2(cos(t), sin(t)) * f;
-    s += texture(uShadow, vec3(q.xy + vec2(o.x * r.x - o.y * r.y, o.x * r.y + o.y * r.x), z));
-  }
-  s /= 9.0;
-#else
-  s = 0.25 * (texture(uShadow, vec3(q.xy + vec2(-0.7, -0.4) * uShadowPx, z)) + texture(uShadow, vec3(q.xy + vec2(0.7, -0.4) * uShadowPx, z))
-    + texture(uShadow, vec3(q.xy + vec2(0.4, 0.8) * uShadowPx, z)) + texture(uShadow, vec3(q.xy + vec2(-0.4, 0.8) * uShadowPx, z)));
-#endif
-  return mix(s, 1.0, smoothstep(0.8, 0.98, edge));
-}
-#endif
-
+${SHADE}
 void main() {
 #ifdef CLIP
   if (vClip < 0.0) discard;
@@ -394,6 +410,10 @@ void main() {
   float shade = 1.0;
 #ifdef SHADOW
   shade = shadowAt(vShadow);
+#endif
+#ifdef WORLD
+  // La sombra de los cerros ya viene calculada con el terreno.
+  shade *= texture(uBake, (vPos.xz - uWorld.xy) * uWorld.z).b;
 #endif
   vec3 sky = mix(uSkyLow * 0.55, mix(uSkyMid, uSkyTop, 0.55), N.y * 0.5 + 0.5);
   vec3 spec0 = mix(vec3(0.04), col, metal), base = col * (1.0 - metal);

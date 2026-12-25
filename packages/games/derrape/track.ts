@@ -6,6 +6,7 @@
 
 import type { MapDef, PropKind, Surface } from './maps.ts';
 import { clamp, fbm, lerp, noise, rng, smooth } from './util.ts';
+import { worldBump, worldSurface, worldY, type World } from './world.ts';
 
 export const STEP = 2;
 export const CELL = 4;
@@ -34,6 +35,8 @@ export interface Prop {
 }
 export interface Track {
   map: MapDef;
+  /** Mundo abierto (la Travesía): la altura y el piso salen de aquí y no de la vía. */
+  world?: World;
   /** Cuántas muestras hay, una cada STEP metros. */
   n: number;
   length: number;
@@ -284,6 +287,7 @@ function buildGrid(map: MapDef, n: number, x: Float32Array, z: Float32Array, h: 
 }
 
 export function gridHeight(t: Track, px: number, pz: number): number {
+  if (t.world) return worldY(t.world, px, pz);
   const g = t.grid;
   const fx = clamp((px - g.x0) / CELL, 0, g.w - 1.001), fz = clamp((pz - g.z0) / CELL, 0, g.d - 1.001);
   const ix = Math.floor(fx), iz = Math.floor(fz);
@@ -296,7 +300,12 @@ export function gridHeight(t: Track, px: number, pz: number): number {
 /** Muestra de la vía más cercana. Con `hint` busca solo alrededor. */
 export function nearest(t: Track, px: number, pz: number, hint = -1): number {
   let from = 0, to = t.n - 1;
-  if (hint >= 0) {
+  if (t.world && hint < 0) {
+    let q = Infinity, best = 0;
+    for (let i = 0; i < t.n; i += 8) { const e = (px - t.x[i]!) ** 2 + (pz - t.z[i]!) ** 2; if (e < q) { q = e; best = i; } }
+    from = Math.max(0, best - 8);
+    to = Math.min(t.n - 1, best + 8);
+  } else if (hint >= 0) {
     from = Math.max(0, hint - 5);
     to = Math.min(t.n - 1, hint + 5);
   } else {
@@ -341,6 +350,7 @@ export function place(t: Track, s: number, d: number): { x: number; y: number; z
 
 /** Altura del piso, sabiendo dónde queda en la vía. */
 export function heightAt(t: Track, s: number, d: number, px: number, pz: number): number {
+  if (t.world) return worldY(t.world, px, pz);
   const off = Math.abs(d) - t.map.half;
   const f = clamp(s / STEP, 0, t.n - 1.001), i = Math.floor(f);
   if (off >= SHOULDER || (t.hole[i]! | t.hole[i + 1]!) !== 0) return gridHeight(t, px, pz);
@@ -364,6 +374,14 @@ const where = { s: 0, d: 0, i: 0 };
 export function ground(t: Track, px: number, pz: number, hint: number, out: Ground, rough = true): Ground {
   project(t, px, pz, hint, where);
   const { s, d, i } = where;
+  if (t.world) {
+    const w = t.world, y = worldY(w, px, pz), gx = clamp((worldY(w, px + 0.7, pz) - worldY(w, px - 0.7, pz)) / 1.4, -1.6, 1.6), gz = clamp((worldY(w, px, pz + 0.7) - worldY(w, px, pz - 0.7)) / 1.4, -1.6, 1.6), l = Math.sqrt(gx * gx + 1 + gz * gz);
+    out.y = rough ? y + worldBump(w, px, pz) : y;
+    out.nx = -gx / l; out.ny = 1 / l; out.nz = -gz / l;
+    out.s = s; out.d = d; out.i = i;
+    out.surface = worldSurface(w, px, pz, y, out.ny);
+    return out;
+  }
   const sin = Math.sin(t.h[i]!), cos = Math.cos(t.h[i]!);
   // Sin funciones de paso: esto corre miles de veces por segundo y cada una sería basura por recoger.
   let y = heightAt(t, s, d, px, pz);

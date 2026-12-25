@@ -42,6 +42,10 @@ body.racing {
   background: linear-gradient(90deg, #000 20%, #0009 62%, #0000);
   z-index: -1;
 }
+/* Sobre la carrera terminada, la franja oscura va delante del dibujo: si no, el texto se pierde en lo claro. */
+#menu[data-screen='fin'] {
+  isolation: isolate;
+}
 #menu-title {
   margin: 0;
   font: 900 9.4vh/0.95 var(--raster-font-display);
@@ -295,6 +299,49 @@ body.racing {
   fill: none;
   stroke: var(--n);
   stroke-width: 3.4;
+}
+/* ---- Travesía: brújula arriba y la carta grande ---- */
+#hud-compass {
+  position: absolute;
+  top: 3.4vh;
+  left: 50%;
+  width: 78vh;
+  max-width: 50vw;
+  transform: translateX(-50%);
+  text-align: center;
+  filter: drop-shadow(0 0.2vh 0.5vh #000c);
+}
+#hud-strip {
+  display: block;
+  width: 100%;
+}
+#hud-cap {
+  display: inline-block;
+  margin-top: 0.8vh;
+  padding: 0.5vh 1.6vh;
+  background: #000a;
+  font: 700 2.1vh/1.2 var(--raster-font-mono);
+}
+#hud-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  padding: 1.2vh;
+  background: #f4eede;
+  box-shadow: 0 1vh 5vh #000c;
+  transform: translate(-50%, -50%) rotate(-0.8deg);
+}
+#hud-big {
+  display: block;
+  height: 80vh;
+  aspect-ratio: 1;
+}
+#hud-known {
+  padding-top: 0.8vh;
+  color: #3b332a;
+  font: 700 1.9vh/1 var(--raster-font-mono);
+  text-shadow: none;
 }
 #hud-toast {
   position: absolute;

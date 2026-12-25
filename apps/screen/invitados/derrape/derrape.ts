@@ -3,11 +3,12 @@
 
 import './derrape.css';
 import { CARS, carById } from '../../../../packages/games/derrape/cars.ts';
-import { MAPS, mapById } from '../../../../packages/games/derrape/maps.ts';
+import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
 import { easeSteer, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { autopilot, back, LEVELS, newRace, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
+import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { PAINTS } from './car-models.ts';
@@ -16,6 +17,7 @@ import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.
 import { RouteMap } from './map.ts';
 import { Sound } from './sound.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
+import { heading, TrekMap } from './trek-map.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const store = {
@@ -81,17 +83,18 @@ function setMuted(on: boolean): void {
 
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
-type Kind = 'historia' | 'libre' | 'contra';
+type Kind = 'historia' | 'libre' | 'contra' | 'travesia';
 let mode: Mode = 'menu', kind: Kind = 'historia', race: Race | null = null, paused = false, over = 0, clock = 0, idle = 0;
 let verdict: Verdict | null = null, notes: Note[] = [], seed = Math.floor(Math.random() * 1e6);
 let ghost: Ghost | null = null, tape: Ghost | null = null, bestBefore = 0;
-const pick = { chapter: open(progress), map: 0, rivals: 7 };
+const pick = { chapter: open(progress), map: 0, rivals: 7, crew: 4 };
+const mapOf = (id: string): MapDef => (id === TREK.id ? TREK : mapById(id));
 const tracks = new Map<string, Track>();
 function trackOf(id: string): Track {
   let t = tracks.get(id);
   if (!t) {
     if (tracks.size > 2) tracks.delete(tracks.keys().next().value!);
-    tracks.set(id, (t = buildTrack(mapById(id))));
+    tracks.set(id, (t = id === TREK.id ? buildTrek() : buildTrack(mapById(id))));
   }
   return t;
 }
@@ -106,7 +109,8 @@ const KEYS: Record<string, Act> = {
 const MENU: Record<string, 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'> = {
   ArrowUp: 'up', KeyW: 'up', Numpad8: 'up', ArrowDown: 'down', KeyS: 'down', Numpad2: 'down', ArrowLeft: 'left', KeyA: 'left', Numpad4: 'left', ArrowRight: 'right', KeyD: 'right', Numpad6: 'right', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Numpad0: 'ok', Escape: 'back', Backspace: 'back',
 };
-const PADS: Partial<Record<PadButton, Act>> = { left: 'left', right: 'right', a: 'gas', rt: 'gas', lt: 'brake', down: 'brake', x: 'nitro', rb: 'nitro', up: 'nitro', b: 'hand', lb: 'hand' };
+// El stick también llega como arriba y abajo: solo gira, ni acelera ni frena.
+const PADS: Partial<Record<PadButton, Act>> = { left: 'left', right: 'right', a: 'gas', rt: 'gas', lt: 'brake', x: 'nitro', rb: 'nitro', b: 'hand', lb: 'hand' };
 const PADMENU: Partial<Record<PadButton, 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'>> = { up: 'up', down: 'down', left: 'left', right: 'right', a: 'ok', b: 'back' };
 const held = new Map<string, Act>();
 const inRaster = window.parent !== window;
@@ -130,6 +134,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' || e.code === 'Escape') return togglePause();
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
+  if (e.code === 'KeyT') return openSheet(!sheet);
   if (e.code === 'KeyE') return shiftGear(1);
   if (e.code === 'KeyQ') return shiftGear(-1);
   if (KEYS[e.code]) held.set(e.code, KEYS[e.code]!);
@@ -167,10 +172,16 @@ function nextView(): void {
 function rescue(): void {
   if (race && !paused && race.time > 0 && race.racers[0]!.down <= 0 && !race.over) back(race, 0);
 }
+/** La carta grande de la Travesía. No pausa: mirarla cuesta. */
+let sheet = false, cross = false;
+function openSheet(on: boolean): void {
+  sheet = on && !!race?.trek && mode === 'race';
+  $('hud-sheet').hidden = !sheet;
+}
 /** Botones de la mano y, si el mando los trae, stick y gatillos con recorrido. */
 function readInput(dt: number): CarInput {
   const inp = noInput(), on = new Set(held.values());
-  let want = (on.has('left') ? 1 : 0) - (on.has('right') ? 1 : 0), fine = false;
+  let want = (on.has('left') ? 1 : 0) - (on.has('right') ? 1 : 0), fine = false, up = false;
   inp.gas = on.has('gas') ? 1 : 0;
   inp.brake = on.has('brake') ? 1 : 0;
   for (const p of navigator.getGamepads?.() ?? []) {
@@ -178,11 +189,15 @@ function readInput(dt: number): CarInput {
     const x = p.axes[0] ?? 0, a = Math.max(0, (Math.abs(x) - 0.1) / 0.9);
     if (a > 0) { want = -Math.sign(x) * a ** 1.35; fine = true; }
     if (a > 0) device = 'mando';
+    // Se lee la cruceta directa: el stick también llega como arriba, y ese no abre la carta.
+    if (p.buttons[12]?.pressed) up = true;
     if (byTriggers()) continue;
     inp.gas = Math.max(inp.gas, p.buttons[7]?.value ?? 0);
     const lt = p.buttons[6]?.value ?? 0;
     if (lt > 0.04) inp.brake = Math.max(on.has('brake') && lt < 0.5 ? lt : inp.brake, lt);
   }
+  if (up && !cross) openSheet(!sheet);
+  cross = up;
   inp.nitro = on.has('nitro');
   inp.hand = on.has('hand');
   // Con el celular, acelerar y frenar a la vez es el freno de mano.
@@ -232,6 +247,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Historia', go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
       { name: 'Carrera libre', go: () => { kind = 'libre'; showMenu('libre'); } },
       { name: 'Contrarreloj', go: () => { kind = 'contra'; showMenu('contra'); } },
+      { name: 'Travesía', value: () => 'prueba', go: () => { kind = 'travesia'; showMenu('travesia'); } },
       { name: 'Garaje', go: () => showMenu('garaje') },
       { name: 'Cambios', go: () => showMenu('cambios') },
       { name: 'Gráficos', go: () => showMenu('graficos') },
@@ -266,6 +282,15 @@ const SCREENS: Record<string, Screen> = {
     ],
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
+  travesia: {
+    title: 'Travesía', back: 'inicio', sub: () => 'Del mar al páramo sin camino marcado. La carta está en blanco: la dibujas al andar.',
+    rows: () => [
+      { name: 'Salir', go: () => void start('travesia', TREK.id) },
+      { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
+      levelRow(), carRow('travesia'), backRow('inicio'),
+    ],
+    info: () => '<p>Cinco hitos. Busca la torre roja y blanca, o su humo.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>',
+  },
   garaje: {
     title: () => carById(settings.car).name, back: 'inicio',
     sub: () => { const c = carById(settings.car), m = c.after && !carOpen(progress, c.id) ? mapById(c.after).name : ''; return m ? `En historia se gana al pasar ${m}. En carrera libre ya lo puedes usar.` : 'Listo para salir.'; },
@@ -287,7 +312,7 @@ const SCREENS: Record<string, Screen> = {
     info: () => `<p>Teclado: <b>E</b> sube y <b>Q</b> baja.</p><p>Mando: ${byTriggers() ? '<b>RT</b> sube y <b>LT</b> baja; <b>A</b> acelera, <b>X</b> frena, <b>RB</b> nitro.' : '<b>RB</b> sube y <b>LB</b> baja; <b>RT</b> acelera, <b>LT</b> frena, <b>X</b> nitro.'}</p><p>Con el celular siempre son automáticos.</p>`,
   },
   graficos: {
-    title: 'Gráficos', back: 'inicio', tight: true, sub: () => 'Automática mide este equipo y baja sola si hace falta.',
+    title: 'Gráficos', back: 'inicio', tight: true, sub: () => 'Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.',
     rows: () => [
       { name: 'Calidad', value: () => (settings.preset === 'auto' ? `Automática (${NAMES[preset()]})` : NAMES[settings.preset]), turn: (d) => { const l = ['auto', ...Object.keys(PRESETS)] as Settings['preset'][]; settings.preset = l[wrap(l.indexOf(settings.preset) + d, l.length)]!; settings.off = []; save(); applyQuality(); showMenu('graficos', row); } },
       ...TOGGLES.map(([k, name, none]): Row => {
@@ -301,8 +326,9 @@ const SCREENS: Record<string, Screen> = {
     ],
   },
   fin: {
-    title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
+    title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
     sub: () => {
+      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Dibujaste el ${Math.round(chart.known * 100)} % de la carta.`;
       if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
       if (kind === 'libre') return race!.track.map.name;
@@ -379,7 +405,7 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   if (loading) return;
   loading = true;
   kind = k;
-  const m = mapById(map);
+  const m = mapOf(map);
   $('load-name').textContent = m.name;
   $('load-place').textContent = m.place;
   $('load').hidden = false;
@@ -389,11 +415,11 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : 7, track: trackOf(map) });
+  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map) });
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
-  notes = readNotes(race);
+  notes = race.trek ? [] : readNotes(race);
   over = 0; verdict = null; steer = 0; lastPlace = 0;
   tape = k === 'contra' ? { t: new Float32Array(20 * 900 * GHOST), n: 0, car: race.racers[0]!.car.spec.id } : null;
   ghost = k === 'contra' ? readGhost(map) : null;
@@ -450,9 +476,12 @@ const put = (id: string, v: string, how: 'text' | 'v' = 'text', el?: HTMLElement
   else e.style.setProperty('--v', v);
 };
 let lastPlace = 0, driftHold = 0, mapTick = 0;
-const map = new RouteMap($('hud-map') as HTMLCanvasElement);
+const map = new RouteMap($('hud-map') as HTMLCanvasElement), chart = new TrekMap($('hud-map') as HTMLCanvasElement, $('hud-strip') as HTMLCanvasElement, $('hud-big') as HTMLCanvasElement);
 function buildDots(): void {
-  map.build(race!.track);
+  const w = race!.track.world;
+  if (w) chart.build(w); else { chart.free(); map.build(race!.track); }
+  $('hud-compass').hidden = !w;
+  openSheet(false);
   seen.clear();
   $('hud-toast').replaceChildren();
   $('hud-place').hidden = race!.solo;
@@ -474,8 +503,13 @@ function hud(r: Race): void {
   put('hud-of', `/${r.racers.length}`);
   if (lastPlace !== r.place) { const b = $('hud-place'); b.classList.remove('up', 'down'); if (lastPlace) { void b.offsetWidth; b.classList.add(r.place < lastPlace ? 'up' : 'down'); } lastPlace = r.place; }
   put('hud-time', clockText(Math.max(0, me.finish || r.time)));
-  if (mapTick++ % 2 === 0) map.draw(r);
-  put('hud-km', `Faltan ${(Math.max(0, r.finishS - c.s) / 1000).toFixed(1).replace('.', ',')} km`);
+  if (r.trek) {
+    if (mapTick++ % 2 === 0) chart.draw(r, sheet);
+    put('hud-km', `Hito ${Math.min(r.trek.next + 1, r.track.world!.hitos.length)} de ${r.track.world!.hitos.length}`);
+    put('hud-cap', heading(r));
+    if (sheet) put('hud-known', `Dibujado: ${Math.round(chart.known * 100)} %. La cuadrícula es de 1 km.`);
+  } else if (mapTick++ % 2 === 0) map.draw(r);
+  if (!r.trek) put('hud-km', `Faltan ${(Math.max(0, r.finishS - c.s) / 1000).toFixed(1).replace('.', ',')} km`);
   if (r.chaser?.on) {
     const gap = Math.round(c.s - r.chaser.s), near = gap < 70 && !me.finish;
     $('hud-behind').hidden = !near;
@@ -524,7 +558,11 @@ function tell(e: RaceEvent, r: Race): void {
   else if (e.type === 'roce') toast('Rozando', 'good');
   else if (e.type === 'fuera') { if (e.who === 0) toast('Carro inutilizable', 'bad'); else if (r.racers[e.who]!.blame !== 0) toast(`${e.name} quedó fuera`); }
   else if (e.type === 'alcanza') toast(`Te alcanzó: ${r.track.map.chaser!.name}`, 'bad');
-  else if (e.type === 'meta') toast(r.solo ? 'Meta' : e.place === 1 ? 'Primero' : `${e.place}.º puesto`, e.place === 1 ? 'good' : '');
+  else if (e.type === 'hito') {
+    const h = r.track.world!.hitos[e.n - 1]!;
+    chart.survey(h.x, h.z);
+    if (e.left) toast(`${e.name}. ${e.left === 1 ? 'Falta 1 hito' : `Faltan ${e.left} hitos`}`, 'good');
+  } else if (e.type === 'meta') toast(r.solo ? 'Meta' : e.place === 1 ? 'Primero' : `${e.place}.º puesto`, e.place === 1 ? 'good' : '');
 }
 
 // ---- Un cuadro ----
@@ -566,7 +604,7 @@ function render(dt: number): void {
   if (paused) shot.dim = 0.5;
   renderer.draw(shot, stage.particles, w, h);
 }
-/** En automática: si no alcanza, primero menos tamaño y después menos pasos. */
+/** Si no alcanza, primero menos tamaño; en automática, además, menos pasos. La meta es no bajar de 30. */
 function adapt(ms: number): void {
   if (document.hidden || loading || ms > 400) return;
   spent += ms; frames++;
@@ -574,7 +612,12 @@ function adapt(ms: number): void {
   const mean = spent / frames;
   put('fps', `${Math.round(1000 / mean)} c/s · ${canvas.width}×${canvas.height} · ${NAMES[preset()]}`);
   spent = 0; frames = 0;
-  if (settings.preset !== 'auto' || mode === 'menu') return;
+  if (mode === 'menu') return;
+  if (settings.preset !== 'auto') {
+    if (mean > 31 && scale > 0.7) scale = Math.max(0.7, scale - 0.1);
+    else if (mean < 22 && scale < 1) scale = Math.min(1, scale + 0.06);
+    return;
+  }
   if (mean > 25) slow++; else slow = Math.max(0, slow - 1);
   if (mean < 14 && scale < 1) scale = Math.min(1, scale + 0.08);
   if (slow < 2) return;
@@ -583,15 +626,27 @@ function adapt(ms: number): void {
   if (scale > 0.72) scale -= 0.14;
   else if (i > 0) { auto = l[i - 1]!; applyQuality(); }
 }
+/** Cuadros mandados a la tarjeta que todavía no termina. Si se le amontonan, el navegador frena de golpe. */
+const queue: WebGLSync[] = [];
+function busy(): boolean {
+  const g = stage.gl;
+  while (queue.length && g.getSyncParameter(queue[0]!, g.SYNC_STATUS) !== g.UNSIGNALED) g.deleteSync(queue.shift()!);
+  return queue.length >= QUEUE;
+}
+const QUEUE = 2;
 function frame(now: number): void {
   if (hand) return;
   requestAnimationFrame(frame);
+  if (busy() && now - last < 250) return;
   const ms = now - last;
   last = now;
   const dt = clamp(ms / 1000, 0, 0.1);
   if (loading) return;
   advance(dt);
   render(dt);
+  const mark = stage.gl.fenceSync(stage.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (mark) queue.push(mark);
+  stage.gl.flush();
   adapt(ms);
 }
 

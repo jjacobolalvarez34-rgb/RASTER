@@ -119,14 +119,19 @@ export function putCar(c: Car, t: Track, s: number, d: number, speed: number): v
   const p = place(t, s, d);
   const a = place(t, Math.min(t.length, s + 2), d), b = place(t, Math.max(0, s - 2), d);
   const pitch = Math.atan2(a.y - b.y, 4);
-  c.x = p.x; c.z = p.z; c.y = p.y + rideHeight(c.spec) + 0.05;
-  const sy = Math.sin(p.h / 2), cy = Math.cos(p.h / 2), sp = Math.sin(-pitch / 2), cp = Math.cos(-pitch / 2);
+  setCar(c, p.x, p.y, p.z, p.h, pitch, speed);
+  c.s = s; c.d = d;
+  c.i = Math.round(s / 2);
+}
+/** Pone el carro en un punto del mundo, con rumbo e inclinación. */
+export function setCar(c: Car, x: number, y: number, z: number, h: number, pitch: number, speed: number): void {
+  c.x = x; c.z = z; c.y = y + rideHeight(c.spec) + 0.05;
+  const sy = Math.sin(h / 2), cy = Math.cos(h / 2), sp = Math.sin(-pitch / 2), cp = Math.cos(-pitch / 2);
   c.qx = cy * sp; c.qy = sy * cp; c.qz = -sy * sp; c.qw = cy * cp;
-  c.vx = Math.sin(p.h) * speed; c.vz = Math.cos(p.h) * speed; c.vy = Math.tan(pitch) * speed;
+  c.vx = Math.sin(h) * speed; c.vz = Math.cos(h) * speed; c.vy = Math.tan(pitch) * speed;
   c.wx = c.wy = c.wz = 0;
   for (const w of c.wheels) { w.spin = speed / c.spec.wheel; w.comp = 0; w.slip = 0; }
-  c.steer = 0; c.flipped = 0; c.air = 0; c.slick = 0; c.s = s; c.d = d; c.speed = speed; c.drift = 0; c.slide = 0;
-  c.i = Math.round(s / 2);
+  c.steer = 0; c.flipped = 0; c.air = 0; c.slick = 0; c.speed = speed; c.drift = 0; c.slide = 0;
   c.ask = 0; c.want = 0.5; c.since = 9; c.flare = 0; c.shift = 0;
   c.gear = 1;
   while (c.gear < 6 && (speed / c.spec.wheel) * GEARS[c.gear - 1]! * finalOf(c.spec) * 9.549 > 5200) c.gear++;
@@ -376,7 +381,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   if (!clear) for (const [qx, qy, qz] of HULL) {
     const hxs = (sp.size[0] / 2) * qx, hys = qy ? sp.size[1] - sp.cg - 0.1 : -sp.cg * 0.42, hzs = (sp.size[2] / 2) * qz * 0.94;
     const rx = lx * hxs + ux * hys + ax * hzs, ry = ly * hxs + uy * hys + ay * hzs, rz = lz * hxs + uz * hys + az * hzs;
-    if (c.y + ry > t.y[c.i]! + 40) continue;
+    if (!t.world && c.y + ry > t.y[c.i]! + 40) continue;
     ground(t, c.x + rx, c.z + rz, c.i, g, false);
     const deep = g.y - (c.y + ry);
     if (deep <= 0) continue;

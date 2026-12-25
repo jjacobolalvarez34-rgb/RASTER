@@ -3,6 +3,7 @@
 // Cada paso se prende según la calidad; en la más baja se dibuja todo de una vez, sin pasos extra.
 
 import { frustum, invert, lookAt, mat, mul, norm, ortho, perspective, Program, sees, target, type GL, type Mat, type Mesh, type Target, type V3 } from './gl.ts';
+import { TUFT_VERT, tuftFrag, worldFrag, WORLD_VERT } from './ground.ts';
 import type { Skin } from './livery.ts';
 import { LAYER } from './mesh.ts';
 import type { Mood } from './moods.ts';
@@ -10,6 +11,7 @@ import type { Marks, Particles } from './particles.ts';
 import type { Scenery } from './scenery.ts';
 import * as S from './shaders.ts';
 import { materials, noiseTexture } from './textures.ts';
+import { clamp } from '../../../../packages/games/derrape/util.ts';
 
 export type Preset = 'minima' | 'baja' | 'media' | 'alta' | 'ultra';
 export interface Quality {
@@ -30,13 +32,15 @@ export interface Quality {
   far: number;
   swap: number;
   grains: number;
+  /** Matas de pasto por lado alrededor de la cámara (solo en el mundo abierto). */
+  tufts: number;
 }
 export const PRESETS: Record<Preset, Quality> = {
-  minima: { scale: 0.5, hdr: false, shadow: 0, soft: 1, detail: false, lights: 0, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 240, swap: 20, grains: 0.25 },
-  baja: { scale: 0.75, hdr: false, shadow: 0, soft: 1, detail: false, lights: 3, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 320, swap: 40, grains: 0.5 },
-  media: { scale: 1, hdr: true, shadow: 1024, soft: 1, detail: true, lights: 3, mirror: false, ao: false, shafts: false, bloom: true, smooth: false, caustics: true, blur: true, far: 420, swap: 55, grains: 0.8 },
-  alta: { scale: 1, hdr: true, shadow: 2048, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 560, swap: 80, grains: 1 },
-  ultra: { scale: 1.25, hdr: true, shadow: 4096, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 760, swap: 130, grains: 1 },
+  minima: { scale: 0.5, hdr: false, shadow: 0, soft: 1, detail: false, lights: 0, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 240, swap: 20, grains: 0.25, tufts: 0 },
+  baja: { scale: 0.75, hdr: false, shadow: 0, soft: 1, detail: false, lights: 3, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 320, swap: 40, grains: 0.5, tufts: 40 },
+  media: { scale: 1, hdr: true, shadow: 1024, soft: 1, detail: true, lights: 3, mirror: false, ao: false, shafts: false, bloom: true, smooth: false, caustics: true, blur: true, far: 420, swap: 55, grains: 0.8, tufts: 72 },
+  alta: { scale: 1, hdr: true, shadow: 2048, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 560, swap: 80, grains: 1, tufts: 96 },
+  ultra: { scale: 1.25, hdr: true, shadow: 4096, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 760, swap: 130, grains: 1, tufts: 128 },
 };
 
 export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array }
@@ -67,6 +71,12 @@ export interface Shot {
 const SMOOTH = new Float32Array(32);
 const WHITE: V3 = [0.8, 0.8, 0.8];
 const LIGHTS_FOG = 6;
+/** Dirección del sol de un clima. */
+export function sunOf(m: Mood): V3 {
+  const az = (m.sun[0] * Math.PI) / 180, el = (m.sun[1] * Math.PI) / 180;
+  return norm([Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]);
+}
+const WORLD_FRAG = worldFrag(S.COMMON), TUFT_FRAG = tuftFrag(S.COMMON);
 
 export class Renderer {
   q: Quality = PRESETS.media;
@@ -146,8 +156,8 @@ export class Renderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
-    const near = 0.25, far = q.far * 1.6, proj = perspective(shot.fov, w / h, near, far), view = lookAt(shot.eye, shot.to, shot.up), vp = mul(proj, view), back = invert(vp);
-    const az = (shot.mood.sun[0] * Math.PI) / 180, el = (shot.mood.sun[1] * Math.PI) / 180, sun = norm([Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]);
+    const ground = shot.scenery?.ground, near = ground ? 0.4 : 0.25, far = ground ? 12000 : q.far * 1.6, proj = perspective(shot.fov, w / h, near, far), view = lookAt(shot.eye, shot.to, shot.up), vp = mul(proj, view), back = invert(vp);
+    const sun = sunOf(shot.mood);
     this.pickLights(shot);
 
     let shadowVP: Mat | null = null;
@@ -168,9 +178,10 @@ export class Renderer {
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
 
-    const flat = shot.mood.wet > 0 || !!shot.scenery?.water;
+    // En el mundo abierto solo refleja el mar, y solo cuando está cerca.
+    const flat = ground ? shot.eye[2] < -2300 && shot.eye[1] < 90 : shot.mood.wet > 0 || !!shot.scenery?.water;
     if (t.mirror && flat) {
-      const y = shot.mirrorY, flip = mat();
+      const y = ground ? shot.scenery!.track.waterY : shot.mirrorY, flip = mat();
       flip[5] = -1; flip[13] = 2 * y;
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.mirror.fb);
       gl.viewport(0, 0, t.mirror.w, t.mirror.h);
@@ -180,7 +191,7 @@ export class Renderer {
       this.sky({ ...shot, eye }, m, ['HDR'], sun);
     }
 
-    const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat ? ['MIRROR'] : [])];
+    const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat && !ground ? ['MIRROR'] : [])];
     const out = t.main?.fb ?? null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.ms?.fb ?? out);
     gl.viewport(0, 0, w, h);
@@ -212,12 +223,12 @@ export class Renderer {
     const hdr = q.hdr ? ['HDR'] : [], depth = t.copy ? ['DEPTH'] : [];
     if (shot.scenery?.water) {
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-      const p = this.prog('agua', S.SCENE_VERT, S.WATER_FRAG, [...hdr, ...depth, ...(t.mirror ? ['MIRROR'] : [])]).use(), m = mat(), wc = shot.mood.water ?? { color: WHITE, deep: WHITE };
+      const p = this.prog('agua', S.SCENE_VERT, S.WATER_FRAG, [...hdr, ...depth, ...(t.mirror && flat ? ['MIRROR'] : [])]).use(), m = mat(), wc = shot.mood.water ?? { color: WHITE, deep: WHITE };
       m[12] = Math.round(shot.eye[0] / 60) * 60; m[13] = shot.scenery.track.waterY; m[14] = Math.round(shot.eye[2] / 60) * 60;
       this.common(p, shot, vp, sun);
       p.m('uModel', m).f('uPx', 1 / w, 1 / h).f('uClipZ', near, far).f('uWaterCol', ...wc.color).f('uWaterDeep', ...wc.deep);
       if (t.copy) p.tex('uDepth', 3, gl.TEXTURE_2D, t.copy.depth);
-      if (t.mirror) p.tex('uMirror', 4, gl.TEXTURE_2D, t.mirror.tex);
+      if (t.mirror && flat) p.tex('uMirror', 4, gl.TEXTURE_2D, t.mirror.tex);
       gl.bindVertexArray(shot.scenery.water.vao);
       gl.drawElements(gl.TRIANGLES, shot.scenery.water.count, gl.UNSIGNED_INT, 0);
     }
@@ -265,13 +276,14 @@ export class Renderer {
 
   /** Dibuja todo lo sólido con un juego de programas. */
   private scene(shot: Shot, vp: Mat, defs: string[], pass: 'escena' | 'sombra' | 'reflejo', eye: V3, far: number, sun: V3, clip = 0, shadowVP: Mat | null = null, px?: [number, number]): void {
-    const { gl, q, t } = this, sc = shot.scenery, planes = frustum(vp), dark = pass === 'sombra', m = shot.mood;
+    const { gl, q, t } = this, sc = shot.scenery, ground = sc?.ground, planes = frustum(vp), dark = pass === 'sombra', m = shot.mood;
     const setup = (kind: string[]): Program => {
-      const p = dark ? this.prog('sombra', S.SCENE_VERT, S.SHADOW_FRAG, kind) : this.prog('escena', S.SCENE_VERT, S.SCENE_FRAG, [...kind, ...defs]);
+      const p = dark ? this.prog('sombra', S.SCENE_VERT, S.SHADOW_FRAG, kind) : this.prog('escena', S.SCENE_VERT, S.SCENE_FRAG, [...kind, ...(ground ? ['WORLD'] : []), ...defs]);
       p.use();
       p.m('uVP', vp).f('uTime', shot.time).f('uWind', 1, 0.5, 1, 0);
       if (dark) return p;
       this.common(p, shot, vp, sun);
+      ground?.shade(p);
       p.f('uEye', ...eye).tex('uMats', 0, gl.TEXTURE_2D_ARRAY, this.mats).f('uClip', clip).f('uLamp', 0, 0, 1).f('uPaint', ...WHITE).f('uPaint2', ...WHITE);
       p.f('uSteep', ...m.land.steep, LAYER[m.land.steepLayer]).f('uWet', m.wet).f('uSnow', 0).f('uHot', m.hot ?? 0).f('uWaterY', sc?.track.waterY ?? -999).f('uCaustic', q.caustics && sc?.water && pass === 'escena' ? 1 : 0);
       if (shadowVP && t.shadow) p.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
@@ -292,7 +304,7 @@ export class Renderer {
     for (const o of shot.things) {
       if (dark && o.shadow === false) continue;
       const x = o.m[12]!, y = o.m[13]!, z = o.m[14]!, r = o.mesh.radius * Math.max(Math.hypot(o.m[0]!, o.m[1]!, o.m[2]!), Math.hypot(o.m[4]!, o.m[5]!, o.m[6]!), Math.hypot(o.m[8]!, o.m[9]!, o.m[10]!));
-      if (Math.hypot(x - eye[0], z - eye[2]) - r > far || !sees(planes, x, y, z, r)) continue;
+      if (Math.hypot(x - eye[0], z - eye[2]) - r > (ground && !dark ? 3200 : far) || !sees(planes, x, y, z, r)) continue;
       p.m('uModel', o.m);
       if (!dark) p.f('uPaint', ...(o.paint ?? WHITE)).f('uPaint2', ...(o.paint2 ?? WHITE)).f('uLamp', o.brake ?? 1, o.hurt ?? 0, 1);
       if (!dark && (o.skin || worn)) {
@@ -316,7 +328,23 @@ export class Renderer {
     }
     const i = setup(['INST']);
     if (!dark && m.snow) i.f('uSnow', m.snow);
-    sc.drawProps(planes, eye, far, dark || pass === 'reflejo' ? 0 : q.swap);
+    sc.drawProps(planes, eye, far, dark || pass === 'reflejo' ? 0 : q.swap, i);
+    if (ground) {
+      if (dark) return;
+      const g = this.prog('mundo', WORLD_VERT, WORLD_FRAG, defs).use();
+      this.common(g, shot, vp, sun);
+      g.f('uEye', ...eye).tex('uMats', 0, gl.TEXTURE_2D_ARRAY, this.mats).f('uClip', clip).f('uWaterY', sc.track.waterY);
+      if (shadowVP && t.shadow) g.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
+      if (q.lights) g.v4('uLight[0]', this.lightP.subarray(0, q.lights * 4)).v4('uLightCol[0]', this.lightC.subarray(0, q.lights * 4));
+      ground.draw(g, planes, eye, pass === 'reflejo' ? 3000 : 12000, (pass === 'reflejo' ? 0.5 : 1) * clamp(q.far / 420, 0.65, 1.4));
+      if (pass === 'reflejo' || !q.tufts) return;
+      const u = this.prog('pasto', TUFT_VERT, TUFT_FRAG, defs.filter((d) => !d.startsWith('LIGHTS'))).use();
+      this.common(u, shot, vp, sun);
+      u.f('uWaterY', sc.track.waterY);
+      if (shadowVP && t.shadow) u.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
+      ground.tufts(u, q.tufts);
+      return;
+    }
     const l = setup(['LAND']);
     l.m('uModel', one);
     sc.drawLand(planes, eye, far, dark || pass === 'reflejo' ? 1 : 0);

@@ -1255,3 +1255,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió un sonido mucho más realista, y los cuatro osciladores de antes sonaban a juguete. No se usan grabaciones: habría que bajarlas, pesan y traen licencia.
 **Descartado:** calcularlo en vivo con AudioWorklet. El navegador solo lo permite en páginas seguras, y en un local la pantalla puede abrirse por http.
 **Costo conocido:** cerca de un segundo más de carga la primera vez que corre cada grupo de carros.
+
+## D-127 — La Travesía de DERRAPE: un mundo de 8 × 8 km que la tarjeta dibuja con una sola malla
+**Fecha:** 2026-12-25
+**Decisión:** el mundo sale de una semilla y se guarda como una cuadrícula de alturas, un punto cada 4 m. De ella salen a la vez el dibujo y lo que pisan las ruedas. El terreno es una malla pequeña que se repite, más gruesa cuanto más lejos. El sol y la sombra de los cerros se calculan una vez al cargar.
+**Por qué:** el dueño quiere mapas enormes y bonitos a 30 cuadros por segundo en un equipo sin tarjeta gráfica. Así, quitar todo el terreno solo ahorra unos 2 ms por cuadro en Media: lo que pesa es la cantidad de píxeles, no el tamaño del mapa.
+**También:** el juego espera a que la tarjeta termine antes de mandarle más cuadros, y achica el dibujo si baja de 30. Se amontonaban y causaban tirones de 150 a 280 ms en todos los mapas; el peor 1 % quedó entre 35 y 76 ms.
+**Costo conocido:** entre 4 y 6 segundos de carga. La hora del día es fija, porque la luz viene calculada.

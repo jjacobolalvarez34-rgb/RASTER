@@ -7,6 +7,28 @@ Rally en nueve lugares que se quieren caer encima: física de verdad, carros de 
 
 De la carrera de Ready Player One se toma solo la sensación (frenética, casi al azar). De los carros reales, las proporciones y los detalles. No hay marcas, logos ni personajes de nadie: los nombres y los patrocinadores son inventados.
 
+## Hacia dónde va (visión del dueño, 2026-12-25)
+Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: también dinámicas en equipo o individuales como en Big Walk, carreras, y una parte de cartografía en la que se descubre el entorno y el camino a la meta por etapas. En partida libre, historia o multijugador. Carros y mundo con estética propia, nada genérico; mapas enormes si hace falta. Gráficos medios y altos buenos de verdad, a 30 cuadros por segundo como mínimo en su equipo (Intel HD 4600).
+
+| Paso | Qué es | Estado |
+|---|---|---|
+| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta en blanco | Hecho, en prueba |
+| 2 | Carros de travesía con estética propia. Propuesta: pintura geométrica de chiva | Por aprobar |
+| 3 | Historia por etapas, y más mundos | Sin empezar |
+| 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
+
+## La Travesía
+De la costa al páramo sin camino marcado. El paisaje sale de tierras colombianas: salinas rosadas y dunas con cerros solitarios (La Guajira), laberinto de tierra roja a franjas (Tatacoa) y páramo con frailejones.
+
+- **Hitos:** cinco torres rojas y blancas, en orden. La que sigue suelta humo rojo. Se marca al llegar a 34 m.
+- **Brújula:** da el rumbo y la distancia al hito, como un libro de ruta. No dice por dónde se llega.
+- **Carta:** empieza en blanco. Se dibuja 170 m alrededor del carro, y 950 m al llegar a un hito. Se abre con T o con la cruceta arriba, y la carrera no se detiene.
+- **Rivales:** de cero a siete. En la carta solo salen si están a menos de 900 m; más lejos se ve su polvareda.
+- **Volver** (R o Select) deja el carro en el último piso firme que pisó, no en el camino.
+- Un piloto automático que conoce el camino tarda unos 5 minutos y 45 segundos. A quien no lo conoce le tomará más.
+
+Se aprendió de Dakar Desert Rally y Big Walk (rumbo, puntos que se validan al llegar, orientarse por el paisaje) y de Rally Vendetta (luz baja y cálida, sombras largas, lectura clara). No se copió ningún mapa, nombre ni modelo.
+
 ## Cómo se maneja
 
 | | Teclado | Mando | Celular |
@@ -80,18 +102,23 @@ La calidad es Automática, Mínima, Baja, Media, Alta o Ultra. En Automática mi
 |---|---|---|
 | Baja | 59 a 60 | Sin sombras, brillo ni oclusión |
 | Media | 34 a 43 | Sombras, relieve, brillo, cáusticas |
-| Alta | 17 a 23 | Todo. Pensada para equipos con tarjeta gráfica |
+| Alta | 17 a 23 a tamaño completo | Todo |
+
+Desde el paso 138, si se baja de 30 cuadros el dibujo se achica solo, hasta el 70 % del tamaño, en cualquier calidad. En la Travesía, medido jugando: Media 40 a 45 a tamaño completo; Alta alrededor de 30 al 70 %.
 
 Mínima y Ultra no se han medido.
 
 ## Lo que falta
 - Probarlo en el proyector, con celulares reales y con mando.
+- Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
+- Que la Travesía guarde el mejor tiempo.
 - Varios jugadores a la vez: hoy es de uno.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
 
 ## Dónde está el código
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
+- Travesía: `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros
 - Grupo B: [Hagerty](https://www.hagerty.com/media/motorsports/driving-the-group-b-stars-that-define-rallys-wildest-era/), [Classic & Sports Car](https://www.classicandsportscar.com/gallery/z-every-group-b-road-car), [Lancia Delta S4](https://en.wikipedia.org/wiki/Lancia_Delta_S4)

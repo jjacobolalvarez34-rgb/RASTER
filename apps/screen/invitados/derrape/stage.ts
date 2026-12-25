@@ -13,7 +13,7 @@ import { skin, type Skin } from './livery.ts';
 import { MOODS, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
-import type { Light, Shot, Thing } from './renderer.ts';
+import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 
 interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; wheel: Mesh; skin: Skin }
@@ -24,6 +24,8 @@ export interface Ghost { t: Float32Array; n: number; car: string }
 export const GHOST = 7;
 
 const LOOSE = new Set(['grava', 'barro', 'arena', 'nieve', 'roca', 'sal', 'pasto', 'hielo']);
+/** En el mundo abierto el polvo es del color de lo que se pisa. */
+const DUSTS: Partial<Record<string, V3>> = { sal: [0.62, 0.56, 0.56], arena: [0.56, 0.4, 0.24], pasto: [0.22, 0.2, 0.13], grava: [0.4, 0.23, 0.14], roca: [0.36, 0.25, 0.19] };
 const RED: V3 = [7, 0.5, 0.2], ORANGE: V3 = [7, 2.4, 0.5], BLUE: V3 = [0.7, 2.2, 7];
 
 /** Matriz con columnas izquierda, arriba y adelante, y un lugar. */
@@ -97,10 +99,10 @@ export class Stage {
     if (this.scenery?.track === track) return;
     this.drop();
     this.mood = MOODS[track.map.id]!;
-    this.scenery = new Scenery(this.gl, track, this.mood);
+    this.scenery = new Scenery(this.gl, track, this.mood, sunOf(this.mood));
     this.lamps = track.props.filter((p) => p.kind === 'farol').map((p) => ({ of: p, s: p.s, p: [p.x - Math.cos(p.rot) * 2.2 * p.size, p.y + 7 * p.size, p.z + Math.sin(p.rot) * 2.2 * p.size] as V3, c: [5, 3.2, 1.6] as V3 }));
     this.signs = [];
-    if (track.map.limit >= 13) for (let i = 20; i < track.n - 20; i++) {
+    if (track.map.limit >= 13 && !track.world) for (let i = 20; i < track.n - 20; i++) {
       const k = track.k[i]!;
       if (Math.abs(k) < 1 / 48 || Math.abs(track.k[i - 6]!) > 1 / 60) continue;
       const d = -Math.sign(k) * (track.map.half + 1.6);
@@ -193,10 +195,13 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood;
+    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood, w = t.world;
+    /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
+    const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - c.x, o.z - c.z) : Math.abs(o.s - c.s));
     r.racers.forEach((a, n) => {
       const far = Math.hypot(a.car.x - c.x, a.car.z - c.z);
-      if (far > 330) return;
+      if (w && n && dt > 0 && far > 60 && far < 1500) this.plume(a, dt);
+      if (far > (w ? 900 : 330)) return;
       // Destruido: queda el casco negro hasta volver. Recién vuelto: parpadea.
       if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0) return;
       const m = Stage.pose(a.car, r.rest);
@@ -205,22 +210,24 @@ export class Stage {
       if (n < 8) this.shadow(n, a.car, t);
     });
     this.scenery!.sync(r.broken);
-    for (const f of r.fallen) if (Math.abs(f.prop.s - c.s) < 160) things.push({ mesh: this.felled(f.prop.kind), m: lying(f) });
+    for (const f of r.fallen) if (away(f.prop) < 160) things.push({ mesh: this.felled(f.prop.kind), m: lying(f) });
     for (let n = r.racers.length; n < 8; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
     if (extra.ghost && extra.at !== undefined) this.ghost(things, extra.ghost, extra.at);
     this.hazards(r, dt, time, things, lights);
     const c0 = c.s;
     for (const p of r.pickups) {
-      if (p.off > 0 || Math.abs(p.s - c0) > 170) continue;
+      const far = away(p);
+      if (p.off > 0 || far > 170) continue;
       things.push({ mesh: this.thing(p.kind), m: facing(time * 2.4, [p.x, p.y + 1 + Math.sin(time * 3 + p.s) * 0.12, p.z], 1.15) });
-      if (Math.abs(p.s - c0) < 60) lights.push({ p: [p.x, p.y + 1.2, p.z], c: p.kind === 'nitro' ? [0.4, 1.4, 5] : [0.3, 4, 1.4], reach: 7 });
+      if (far < 60) lights.push({ p: [p.x, p.y + 1.2, p.z], c: p.kind === 'nitro' ? [0.4, 1.4, 5] : [0.3, 4, 1.4], reach: 7 });
     }
     for (const j of r.junk) {
       if (j.broken || j.s < c0 - 40) continue;
       if (j.s > c0 + 130) break;
       things.push({ mesh: this.thing(j.kind === 'barril' ? 'barril' : j.kind), m: facing(j.rot, [j.x, j.y + (j.kind === 'barril' ? 0.46 : 0), j.z]) });
     }
-    for (const s of [78, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
+    if (w) this.hitos(r, dt, things);
+    for (const s of [78, w ? w.hitos.at(-1)!.s : r.finishS]) if (w || Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
     for (const m of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.thing('senal'), m });
     if (r.chaser?.on && c0 - r.chaser.s < 200) this.chaser(r, dt, things, lights);
     for (const l of this.lamps) if (!r.broken.has(l.of) && Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
@@ -246,11 +253,28 @@ export class Stage {
   }
   private look: V3 | null = null;
 
+  /** Las torres de los hitos se ven de lejos; la que sigue suelta humo rojo, como una bengala. */
+  private hitos(r: Race, dt: number, out: Thing[]): void {
+    r.track.world!.hitos.forEach((h, n) => {
+      out.push({ mesh: this.thing('hito'), m: facing(n * 1.3, [h.x, h.y, h.z]), shadow: Math.abs(h.x - r.racers[0]!.car.x) < 200 });
+      if (n !== r.trek!.next || dt <= 0) return;
+      if (Math.random() < dt * 9) this.particles.add(KIND.humo, [h.x + (Math.random() - 0.5) * 2, h.y + 27, h.z], [-1.6 + Math.random(), 11 + Math.random() * 3, -1 + Math.random()], [1.5, 0.12, 0.1], 0.85, 2.2, 15, { grow: 1.1 });
+    });
+  }
+  /** Polvareda de un rival a lo lejos: así se sabe por dónde anda cada uno. */
+  private plume(a: Racer, dt: number): void {
+    const c = a.car;
+    if (Math.abs(c.speed) < 7 || a.down > 0 || Math.random() > dt * 7) return;
+    this.particles.add(KIND.humo, [c.x, c.y + 0.6, c.z], [c.vx * 0.12, 1.4 + Math.random(), c.vz * 0.12], DUSTS[c.wheels[2]?.surface ?? ''] ?? this.mood.dust, 0.6, 1.6, 4.5, { grow: 2.1, drag: 0.5 });
+  }
+
   private shadow(n: number, c: Car, t: Track): void {
-    const g = place(t, clamp(c.s, 0, t.length), c.d), high = c.y - rideHeight(c.spec) - g.y;
+    const g = t.world ? { y: gridHeight(t, c.x, c.z) } : place(t, clamp(c.s, 0, t.length), c.d), high = c.y - rideHeight(c.spec) - g.y;
     axes(c, M);
     const l = Math.hypot(M[0]!, M[2]!) || 1, f = Math.hypot(M[6]!, M[8]!) || 1, w = c.spec.size[0] * 0.62, z = c.spec.size[2] * 0.58;
-    this.marks.blob(n, [c.x, g.y + 0.03, c.z], [(M[0]! / l) * w, 0, (M[2]! / l) * w], [(M[6]! / f) * z, 0, (M[8]! / f) * z], t.hole[c.i] ? 0 : 0.72 * clamp(1 - high / 5, 0, 1));
+    // En campo abierto la mancha se acuesta sobre la ladera.
+    const lean = (x: number, zz: number): number => (t.world ? (gridHeight(t, c.x + x, c.z + zz) - gridHeight(t, c.x - x, c.z - zz)) / 2 : 0), lx = (M[0]! / l) * w, lz = (M[2]! / l) * w, fx = (M[6]! / f) * z, fz = (M[8]! / f) * z;
+    this.marks.blob(n, [c.x, g.y + 0.03, c.z], [lx, lean(lx, lz), lz], [fx, lean(fx, fz), fz], t.hole[c.i] ? 0 : 0.72 * clamp(1 - high / 5, 0, 1));
   }
 
   /** Lo que un carro va dejando: polvo, agua, humo de llanta, chispas, fuego. */
@@ -261,7 +285,7 @@ export class Stage {
     c.wheels.forEach((w, i) => {
       const id = `${n}:${i}`;
       if (!w.on || a.down > 0 || (a.out && v < 1)) { this.marks.trail(id, 0, 0, 0, 0, 0); return; }
-      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2);
+      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), dust = (this.scenery!.track.world && DUSTS[w.surface]) || mood.dust;
       if (far < 60) this.marks.trail(id, w.x, w.y + 0.012, w.z, 0.11 + c.spec.wheel * 0.12, wet ? 0 : loose ? 0.35 + hard * 0.25 : hard > 0.35 ? clamp(hard * 0.5, 0, 0.85) : 0);
       if (v < 2 && hard < 0.4) return;
       const at: V3 = [w.x, w.y + 0.08, w.z];
@@ -270,8 +294,8 @@ export class Stage {
         if (chance(30)) p.add(KIND.astilla, at, [c.vx * 0.5 + (Math.random() - 0.5) * 5, 3 + Math.random() * 4, c.vz * 0.5 + (Math.random() - 0.5) * 5], [0.6, 0.75, 0.8], 0.7, 0.05, 0.7, { fall: 13 });
       } else if (loose) {
         const back = i > 1 ? 1 : 0.45, mud = w.surface === 'barro';
-        if (chance((v * (mud ? 0.35 : 0.8) + hard * 24) * back)) p.add(KIND.humo, at, [c.vx * 0.22 + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 1.4, c.vz * 0.22 + (Math.random() - 0.5) * 2], mood.dust, mud ? 0.4 : 0.55, 0.3, mud ? 0.7 : 1.3 + Math.random() * 0.6, { grow: mud ? 1.2 : 2.3, drag: 1.4 });
-        if (chance((v * 0.4 + hard * 22) * back)) p.add(KIND.astilla, at, [c.vx * 0.3 - f[0] * w.spin * 0.05 + (Math.random() - 0.5) * 3, 1.5 + Math.random() * 3.4, c.vz * 0.3 - f[2] * w.spin * 0.05 + (Math.random() - 0.5) * 3], mood.dust, 1, 0.045 + Math.random() * 0.05, 0.8, { fall: 13 });
+        if (chance((v * (mud ? 0.35 : 0.8) + hard * 24) * back)) p.add(KIND.humo, at, [c.vx * 0.22 + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 1.4, c.vz * 0.22 + (Math.random() - 0.5) * 2], dust, mud ? 0.4 : 0.55, 0.3, mud ? 0.7 : 1.3 + Math.random() * 0.6, { grow: mud ? 1.2 : 2.3, drag: 1.4 });
+        if (chance((v * 0.4 + hard * 22) * back)) p.add(KIND.astilla, at, [c.vx * 0.3 - f[0] * w.spin * 0.05 + (Math.random() - 0.5) * 3, 1.5 + Math.random() * 3.4, c.vz * 0.3 - f[2] * w.spin * 0.05 + (Math.random() - 0.5) * 3], [dust[0] * 0.6, dust[1] * 0.6, dust[2] * 0.6], 1, 0.022 + Math.random() * 0.035, 0.8, { fall: 13 });
       } else {
         if (hard > 0.4 && chance(hard * 34)) p.add(KIND.humo, at, [c.vx * 0.15, 0.6 + Math.random(), c.vz * 0.15], [0.7, 0.7, 0.72], 0.34, 0.35, 1.1, { grow: 1.9, drag: 1 });
         if (w.surface === 'metal' && hard > 0.5 && chance(24)) p.add(KIND.raya, at, [c.vx * 0.5, 1 + Math.random() * 2, c.vz * 0.5], [6, 3, 0.8], 1, 0.015, 0.4, { fall: 9 });
@@ -444,7 +468,7 @@ export class Stage {
     const ex = x - Math.sin(this.yaw) * back, ez = z - Math.cos(this.yaw) * back;
     let ey = y + high;
     ey = lerp(this.eye[1], ey, this.fresh ? 1 : 1 - Math.exp(-dt * (c.air > 0.2 ? 5 : 11)));
-    ey = Math.max(ey, gridHeight(t, ex, ez) + 0.7, t.hole[c.i] ? -1e9 : place(t, clamp(c.s - back, 0, t.length), clamp(c.d, -t.map.half, t.map.half)).y + 0.9);
+    ey = Math.max(ey, gridHeight(t, ex, ez) + 0.7, t.world || t.hole[c.i] ? -1e9 : place(t, clamp(c.s - back, 0, t.length), clamp(c.d, -t.map.half, t.map.half)).y + 0.9);
     this.eye = [ex, ey, ez];
     // Mira un poco por delante del carro.
     const ty = y + 1.05 + clamp(c.vy * 0.04, -0.6, 0.6);

@@ -1,0 +1,73 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { noInput, setCar } from './physics.ts';
+import { autopilot, back, newRace, tickRace, type Race } from './race.ts';
+import { STEP, type Track } from './track.ts';
+import { bearing, buildTrek, REACHED, TREK } from './trek.ts';
+import { GRID, PACE, PLOT, PLOTS, SIDE, worldY } from './world.ts';
+
+let track: Track;
+beforeAll(() => { track = buildTrek(); }, 120_000);
+const race = (rivals = 0): Race => newRace({ map: TREK.id, car: 'colibri', level: 'normal', seed: 5, rivals, track });
+
+describe('Travesía: el mundo', () => {
+  it('tiene cinco hitos separados, en orden y en seco', () => {
+    const { hitos } = track.world!;
+    expect(hitos.map((h) => h.name)).toEqual(['La Salina', 'Ojo de Arena', 'Puerta Roja', 'El Laberinto', 'Alto del Viento']);
+    hitos.forEach((h, i) => {
+      expect(h.y).toBeGreaterThan(track.waterY);
+      if (i) { expect(h.s).toBeGreaterThan(hitos[i - 1]!.s); expect(Math.hypot(h.x - hitos[i - 1]!.x, h.z - hitos[i - 1]!.z)).toBeGreaterThan(800); }
+    });
+  });
+  it('siempre hay por dónde pasar: el camino no se moja ni se empina de más, y pasa junto a cada hito', () => {
+    for (let i = 1; i < track.n; i++) {
+      expect(track.y[i]!).toBeGreaterThan(track.waterY + 0.5);
+      expect(Math.abs(track.y[i]! - track.y[i - 1]!) / STEP).toBeLessThan(0.75);
+    }
+    for (const h of track.world!.hitos) { const i = Math.round(h.s / STEP); expect(Math.hypot(track.x[i]! - h.x, track.z[i]! - h.z)).toBeLessThan(REACHED); }
+  });
+  it('lo que se pisa es la misma cuadrícula que se dibuja', () => {
+    const w = track.world!, gx = 900, gz = 700, x = gx * PACE - SIDE / 2, z = gz * PACE - SIDE / 2;
+    expect(worldY(w, x, z)).toBeCloseTo(w.height[gz * GRID + gx]!, 4);
+    expect(worldY(w, x + PACE / 2, z)).toBeCloseTo((w.height[gz * GRID + gx]! + w.height[gz * GRID + gx + 1]!) / 2, 3);
+  });
+  it('cada adorno está en su cuadro (si no, se atravesaría) y ninguno estorba en el camino', () => {
+    track.world!.plots.forEach((list, n) => { for (const p of list) { expect(Math.floor((p.x + SIDE / 2) / PLOT)).toBe(n % PLOTS); expect(Math.floor((p.z + SIDE / 2) / PLOT)).toBe(Math.floor(n / PLOTS)); } });
+    const tight = track.props.filter((p) => p.r > 0 && Math.abs(p.x - track.x[600]!) < 300 && Math.abs(p.z - track.z[600]!) < 300);
+    for (const p of tight) for (let i = 400; i < 800; i++) expect(Math.hypot(p.x - track.x[i]!, p.z - track.z[i]!)).toBeGreaterThan(5);
+  });
+});
+
+describe('Travesía: las reglas', () => {
+  it('el rumbo se lee como en una brújula: norte 0, este 90, oeste 270', () => {
+    expect(bearing(0, 0, 0, 100)).toEqual({ cap: 0, far: 100 });
+    // En este mundo +x es el oeste.
+    expect(bearing(0, 0, -100, 0).cap).toBeCloseTo(90);
+    expect(bearing(0, 0, 100, 0).cap).toBeCloseTo(270);
+  });
+  it('los hitos solo valen en orden y al llegar de verdad', () => {
+    const r = race(), c = r.racers[0]!.car, [a, b] = track.world!.hitos;
+    const go = (h: { x: number; z: number }): void => { setCar(c, h.x + 12, worldY(track.world!, h.x + 12, h.z), h.z, 0, 0, 0); for (let i = 0; i < 6; i++) tickRace(r, noInput(), 1 / 60); };
+    r.time = 1;
+    go(b!);
+    expect(r.trek!.next).toBe(0);
+    go(a!);
+    expect(r.trek!.next).toBe(1);
+    expect(r.events.some((e) => e.type === 'hito' && e.name === 'La Salina' && e.left === 4)).toBe(true);
+    expect(r.over).toBe(false);
+  });
+  it('volver deja al jugador en el último piso firme, no en el camino', () => {
+    const r = race();
+    r.trek!.safe = [500, -1500, 1];
+    back(r, 0);
+    const c = r.racers[0]!.car;
+    expect(Math.hypot(c.x - 500, c.z + 1500)).toBeLessThan(1);
+    expect(c.y).toBeGreaterThan(worldY(track.world!, 500, -1500));
+  });
+  it('se puede terminar: un piloto que conoce el camino marca los cinco hitos y sigue entero', () => {
+    const r = race(2);
+    for (let i = 0; i < 60 * 480 && !r.over; i++) { tickRace(r, autopilot(r, 1), 1 / 60); r.events.length = 0; }
+    expect(r.trek!.next).toBe(5);
+    expect(r.racers[0]!.finish).toBeGreaterThan(200);
+    expect(r.racers[0]!.health).toBeGreaterThan(40);
+  }, 120_000);
+});

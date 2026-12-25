@@ -319,6 +319,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (2026-12-25, probándolo) **DERRAPE:** sonido de los carros mucho más realista.
   - [hecho] (2026-12-25, probándolo) **DERRAPE:** caja automática arreglada, motores por encima del suelo, postes que se parten, golpes con centro de gravedad, daño real que deja fuera, y mapa con las curvas.
   - [Decidir] (2026-12-25, pregunta del dueño) **DERRAPE:** un solo botón que frene en recta y derrape girando, en vez de freno y freno de mano por separado.
+  - [hecho] (2026-12-25, jugando con mando) **DERRAPE:** empujar el stick hacia adelante no debe acelerar ni prender el nitro.
+  - [en curso, D-127] (2026-12-25, visión del dueño) **DERRAPE como un Dakar** para equipos sencillos: cartografía, etapas, libre, historia o multijugador, dinámicas como Big Walk, mundo y carros con estética propia, y 30 cuadros mínimo en su equipo. La Travesía es el primer paso; el plan está en `docs/juegos/DERRAPE.md`.
+  - [Decidir] (ideas de Claude, sin aprobar) **DERRAPE:** carros con pintura geométrica de chiva, y un copiloto que ve la carta en su celular y guía al que maneja.
   - [Decidir] **DERRAPE para varios jugadores** a la vez (idea, no la pidió el dueño): hoy es de uno contra siete rivales.
   - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
   - **Música libre para PULSO:** buscar canciones de metal o screamo, si se puede de bandas conocidas, con licencia que permita usarlas dando crédito (revisar también las condiciones de Pentakill, de League of Legends). Armarles nivel, meterlas al catálogo principal y grabar esos niveles.

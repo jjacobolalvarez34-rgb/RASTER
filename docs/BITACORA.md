@@ -6629,3 +6629,24 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: decir cómo se sienten los golpes, el sonido y la dificultad; decidir si freno y derrape van en un solo botón; "Sync fork".
 - No se ha probado con un mando real.
 - Sigue: música para PULSO y videos.
+
+## 2026-12-25 — Paso 138: DERRAPE, primera Travesía jugable
+
+**Qué pidió el dueño:** que el stick hacia adelante no acelere ni prenda el nitro, y su visión del juego: un tipo de Dakar con cartografía, etapas, equipos y estética propia, muy bonito y a 30 cuadros o más en su equipo.
+
+**Qué se hizo**
+- **Mando:** el stick solo gira.
+- **Travesía** (menú de inicio, marcada como prueba): mundo de 8 × 8 km de la costa al páramo, cinco hitos en orden, brújula con rumbo y distancia, carta en blanco que se dibuja al andar, y de cero a siete rivales. Reglas en `docs/juegos/DERRAPE.md`; el terreno, en D-127.
+- **Tirones:** había pausas de 150 a 280 ms en todos los mapas porque se le amontonaban cuadros a la tarjeta de video. Corregido; en una de las cuatro mediciones quedó un tirón suelto de 146 ms.
+- **Tamaño adaptable:** en cualquier calidad, si baja de 30 cuadros el dibujo se achica solo.
+
+**Pruebas**
+- `pnpm lint` limpio y 936 de 936 pruebas, ocho nuevas de la Travesía. Una corre la etapa entera con piloto automático.
+- En el navegador, sin errores: los cinco hitos hasta la pantalla final, poniendo el carro cerca de cada uno (la ruta entera de corrido solo se corrió en la prueba de lógica), y 12 segundos simulados, con la cuenta regresiva, de cada uno de los nueve mapas en calidad mínima.
+- Velocidad jugando, Intel HD 4600 a 1366x641: Media 40 a 45. Alta, alrededor de 30 con el dibujo al 70 %; los primeros segundos baja a 25 mientras se acomoda.
+- Sin correr: `pnpm test:web` y e2e, porque el dueño tiene el juego abierto y usan los mismos puertos.
+
+**Pendiente**
+- Del usuario: jugar la Travesía y decir si le gusta el rumbo, si se entiende a dónde ir y si cansa; decidir sobre los carros tipo chiva y el copiloto en el celular; "Sync fork".
+- No se probó la cruceta con un mando real, ni la Travesía con celular o proyector. La carta grande no se puede abrir desde el celular.
+- Sigue: el paso 2 del plan cuando el dueño lo apruebe; después música para PULSO y videos.
