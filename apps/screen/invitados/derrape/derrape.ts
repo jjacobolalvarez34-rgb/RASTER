@@ -9,7 +9,7 @@ import { brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, typ
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
-import { buildTrek, REPAIR, TREK } from '../../../../packages/games/derrape/trek.ts';
+import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { cleanName, CODE_SIZE, LETTERS, MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
@@ -95,14 +95,17 @@ type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos';
 let mode: Mode = 'menu', kind: Kind = 'historia', race: Race | null = null, paused = false, over = 0, clock = 0, idle = 0;
 let verdict: Verdict | null = null, notes: Note[] = [], seed = Math.floor(Math.random() * 1e6);
 let ghost: Ghost | null = null, tape: Ghost | null = null, bestBefore = 0;
-const pick = { chapter: open(progress), map: 0, rivals: 7, crew: 4 };
-const mapOf = (id: string): MapDef => (id === TREK.id ? TREK : mapById(id));
+const pick = { chapter: open(progress), map: 0, rivals: 7, crew: 4, land: 0, random: false };
+/** Con hitos al azar, el número del que salieron; sin él, son los de la campaña. */
+let luck: number | undefined;
+const mapOf = (id: string): MapDef => TREKS.find((m) => m.id === id) ?? mapById(id);
 const tracks = new Map<string, Track>();
-function trackOf(id: string): Track {
-  let t = tracks.get(id);
+function trackOf(id: string, luck?: number): Track {
+  const key = luck === undefined ? id : `${id} ${luck}`;
+  let t = tracks.get(key);
   if (!t) {
     if (tracks.size > 2) tracks.delete(tracks.keys().next().value!);
-    tracks.set(id, (t = id === TREK.id ? buildTrek() : buildTrack(mapById(id))));
+    tracks.set(key, (t = TREKS.some((m) => m.id === id) ? buildTrek(id, luck) : buildTrack(mapById(id))));
   }
   return t;
 }
@@ -340,7 +343,7 @@ const looks = (): Row[] => [
   { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; fresh(); } },
   { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
 ];
-const COURSES = [TREK.id, ...MAPS.map((m) => m.id)];
+const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
 const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code); else paintMenu(); };
 const FRIENDS: Record<string, Screen> = {
@@ -407,7 +410,7 @@ const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
   inicio: {
     title: 'DAKAT',
-    sub: () => 'Ocho kilómetros sin camino marcado. La ruta la escoges tú.',
+    sub: () => 'Tres tierras de ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
       { name: 'Con amigos', go: () => { trouble = ''; showMenu('amigos'); void lookAround(); } },
@@ -457,13 +460,15 @@ const SCREENS: Record<string, Screen> = {
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
   travesia: {
-    title: 'Travesía', back: 'inicio', sub: () => 'Del mar al páramo sin camino marcado. La carta muestra las montañas; la ruta la escoges tú.',
+    title: () => TREKS[pick.land]!.name, back: 'inicio', sub: () => TREKS[pick.land]!.place,
     rows: () => [
-      { name: 'Salir', go: () => void start('travesia', TREK.id) },
+      { name: 'Salir', go: () => void start('travesia', TREKS[pick.land]!.id) },
+      { name: 'Etapa', value: () => `${pick.land + 1} de ${TREKS.length}`, turn: (d) => { pick.land = wrap(pick.land + d, TREKS.length); showMenu('travesia', row); } },
+      { name: 'Hitos', value: () => (pick.random ? 'al azar' : 'campaña'), turn: () => { pick.random = !pick.random; showMenu('travesia', row); } },
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
       levelRow(), carRow('travesia'), backRow('inicio'),
     ],
-    info: () => '<p>Cinco hitos. Busca la torre roja y blanca, o su humo.</p><p>En el círculo verde de un hito ya marcado, mantén <b>F</b>, el clic o <b>X</b> del mando 10 segundos: te reparan todo, te llenan el tanque y nadie te puede chocar.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>',
+    info: () => `<p>${pick.random ? 'Cinco hitos nuevos en cada salida.' : `Los cinco hitos de la campaña. Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b>.`} Busca la torre roja y blanca, o su humo.</p><p>En el círculo verde de un hito ya marcado, mantén <b>F</b>, el clic o <b>X</b> del mando 10 segundos: te reparan todo, te llenan el tanque y nadie te puede chocar.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>`,
   },
   garaje: {
     title: () => carById(settings.car).name, back: 'inicio',
@@ -517,7 +522,7 @@ const SCREENS: Record<string, Screen> = {
   fin: {
     title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
     sub: () => {
-      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.`;
+      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && race!.racers[0]!.finish >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}`;
       if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
       if (kind === 'libre') return race!.track.map.name;
@@ -526,7 +531,9 @@ const SCREENS: Record<string, Screen> = {
     },
     rows: () => [
       ...(kind === 'historia' && verdict!.pass && pick.chapter < STORY.length - 1 ? [{ name: 'Siguiente', go: () => { pick.chapter++; showMenu('historia'); } }] : []),
-      { name: 'Otra vez', go: () => void start(kind, race!.track.map.id) },
+      ...(kind === 'travesia' && luck === undefined && race!.racers[0]!.finish && pick.land < TREKS.length - 1 ? [{ name: 'Siguiente etapa', go: () => { pick.land++; showMenu('travesia'); } }] : []),
+      { name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck }) },
+      ...(kind === 'travesia' && luck !== undefined ? [{ name: 'Otros hitos', go: () => void start(kind, race!.track.map.id) }] : []),
       { name: 'Salir al menú', go: () => showMenu(kind) },
     ],
     info: () => {
@@ -597,7 +604,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { car?: string; level?: Level; seed?: number; demo?: boolean; crew?: { id: number; name: string; car: string; paint: number }[] } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number; car?: string; level?: Level; seed?: number; demo?: boolean; crew?: { id: number; name: string; car: string; paint: number }[] } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
@@ -612,8 +619,10 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   await nextFrame();
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
+  // Los hitos de siempre son los de la campaña. En lo demás salen al azar, y con amigos les tocan los mismos a todos.
+  luck = !TREKS.some((t) => t.id === map) || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map), tune: o.demo ? FACTORY : settings.tune, crew: o.crew, me: link?.id });
+  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, crew: o.crew, me: link?.id });
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
@@ -655,6 +664,7 @@ function finish(): void {
   if (race.net) return showMenu(link ? 'sala' : 'amigos');
   const map = race.track.map.id, t = race.racers[0]!.finish;
   if (kind === 'historia') verdict = judge(progress, race);
+  if (kind === 'travesia' && luck === undefined && t > 0 && (!bestBefore || t < bestBefore)) progress.times[map] = t;
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
   store.set('historia', JSON.stringify(progress));
   showMenu('fin');

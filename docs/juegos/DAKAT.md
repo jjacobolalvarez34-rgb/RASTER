@@ -18,13 +18,13 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 |---|---|---|
 | 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta con relieve | Hecho. Es el modo principal del menú; las carreras van aparte |
 | 2 | Carros de travesía con estética propia. Propuesta: pintura geométrica de chiva | Por aprobar |
-| 3 | Historia por etapas, y más mundos | Sin empezar |
+| 3 | Historia por etapas, y más mundos | Tres etapas abiertas: la original, Nevado y La Gran Duna. Falta la historia |
 | 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
 
 ## La Travesía
 De la costa al páramo sin camino marcado. El paisaje sale de tierras colombianas: salinas rosadas y dunas con cerros solitarios (La Guajira), laberinto de tierra roja a franjas (Tatacoa) y páramo con frailejones.
 
-- **Hitos:** cinco torres rojas y blancas, en orden. La que sigue suelta humo rojo. Se marca al llegar a 34 m.
+- **Hitos:** cinco torres rojas y blancas, en orden. La que sigue suelta humo rojo. Se marca al llegar a 45 m.
 - **Brújula:** da el rumbo y la distancia al hito, como un libro de ruta. No dice por dónde se llega.
 - **Carta:** trae toda la tierra desde el comienzo, con montañas, agua, curvas de nivel y cumbres con su altura. No marca ninguna ruta: el único trazo es el que deja el jugador, y cada hito aparece cuando toca. Se abre con T o con la cruceta arriba, y la carrera no se detiene.
 - **Rutas:** hay tres distintas entre los mismos hitos, de 11,5 a 13 km. Los rivales se las reparten; el puesto se cuenta por avance entre hitos, así que es parejo.
@@ -33,6 +33,20 @@ De la costa al páramo sin camino marcado. El paisaje sale de tierras colombiana
 - **Gasolina:** el tanque alcanza para unos 14 minutos a fondo, así que solo se acaba si alguien se demora muchísimo. Vacío, el carro sigue, pero a unos 30 km/h y sin nitro.
 - **Volver** (R o Select) deja el carro en el último piso firme que pisó, no en el camino.
 - Un piloto automático que conoce el camino tarda unos 5 minutos y 45 segundos. A quien no lo conoce le tomará más.
+
+### Las tres etapas
+
+| Etapa | De dónde sale | Qué tiene |
+|---|---|---|
+| **Travesía** | Inventada, con La Guajira, la Tatacoa y el páramo en mente | Del mar al páramo |
+| **Nevado** | Relieve real de la Sierra Nevada del Cocuy | Nieve, lagunas congeladas, paredes de roca y frailejones en la parte baja. En nieve y hielo el carro agarra menos |
+| **La Gran Duna** | Relieve real de Iquique, por donde pasó el Dakar varios años | Desierto alto, salares y médanos. Termina bajando más de 400 metros de arena hasta el mar |
+
+Las alturas reales son datos públicos (SRTM, de la NASA y el USGS) por [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). La forma es fiel, pero cada zona se acomodó a los 8 × 8 km del juego, y los detalles pequeños, las rutas y los nombres de los hitos son propios (D-133).
+
+- **Hitos de campaña:** siempre los mismos.
+- **Hitos al azar:** cambian en cada carrera. "Otra vez" repite los mismos y "Otros hitos" sortea de nuevo. Con amigos todos reciben los mismos.
+- **Mejor tiempo:** se guarda uno por etapa.
 
 Se aprendió de Dakar Desert Rally y Big Walk (rumbo, puntos que se validan al llegar, orientarse por el paisaje) y de Rally Vendetta (luz baja y cálida, sombras largas, lectura clara). No se copió ningún mapa, nombre ni modelo.
 
@@ -146,7 +160,7 @@ Mínima y Ultra no se han medido.
 ## Lo que falta
 - Probarlo en el proyector, con celulares reales y con mando.
 - Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
-- Que la Travesía guarde el mejor tiempo. El taller y la gasolina solo existen ahí.
+- El taller y la gasolina solo existen en las etapas abiertas.
 - Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
 - Varios jugadores a la vez: hoy es de uno.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
@@ -155,7 +169,7 @@ Mínima y Ultra no se han medido.
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
-- Travesía: `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
+- Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros
 - Grupo B: [Hagerty](https://www.hagerty.com/media/motorsports/driving-the-group-b-stars-that-define-rallys-wildest-era/), [Classic & Sports Car](https://www.classicandsportscar.com/gallery/z-every-group-b-road-car), [Lancia Delta S4](https://en.wikipedia.org/wiki/Lancia_Delta_S4)

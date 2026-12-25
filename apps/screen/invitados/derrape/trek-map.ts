@@ -9,8 +9,12 @@ import { GRID, SIDE, type World } from '../../../../packages/games/derrape/world
 
 const N = GRID, HALF = SIDE / 2, K = N / SIDE;
 const PAPER = [236, 228, 206], INK = '#3b332a', CONTOUR = [150, 104, 66], SEA = [150, 190, 212];
-/** Tinta de cada tierra: arena, sal, páramo. Sin nada es tierra roja. */
-const TINT = [[232, 205, 142], [246, 236, 232], [188, 204, 150]] as const, RED = [222, 160, 122];
+/** Tinta de cada tierra: lo que queda, suelta, costra y monte. */
+const INKS: Record<string, readonly (readonly [number, number, number])[]> = {
+  travesia: [[222, 160, 122], [232, 205, 142], [246, 236, 232], [188, 204, 150]],
+  nevado: [[176, 172, 168], [246, 249, 252], [152, 204, 226], [186, 200, 146]],
+  duna: [[208, 172, 136], [238, 214, 160], [246, 240, 230], [188, 204, 150]],
+};
 /** Una cumbre es lo más alto en este radio (en cuadros de 4 m), y sobresale al menos estos metros. */
 const PEAK = 96, RISE = 45;
 const sheetOf = (w: number, h = w): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -41,16 +45,16 @@ export class TrekMap {
   }
 
   build(w: World): void {
-    const full = sheetOf(N), g = full.getContext('2d')!, img = g.createImageData(N, N), d = img.data, h = w.height, kind = w.kind;
+    const full = sheetOf(N), g = full.getContext('2d')!, img = g.createImageData(N, N), d = img.data, h = w.height, kind = w.kind, [RED, ...TINT] = INKS[w.land] ?? INKS.travesia!, low = Math.max(0, w.waterY);
     for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
       const c = z * N + x, o = ((N - 1 - z) * N + N - 1 - x) * 4, y = h[c]!, e = h[z * N + Math.min(N - 1, x + 1)]!, f = h[Math.min(N - 1, z + 1) * N + x]!;
       // Sombra de cerro con la luz desde arriba a la izquierda, como en las cartas de papel. Lo alto, más tostado.
       const x0 = Math.max(0, x - 3), x1 = Math.min(N - 1, x + 3), z0 = Math.max(0, z - 3), z1 = Math.min(N - 1, z + 3), wet = y < w.waterY;
-      const shade = clamp(1 - ((h[z * N + x1]! - h[z * N + x0]!) + (h[z1 * N + x]! - h[z0 * N + x]!)) * 0.026, 0.45, 1.16) * (1 - clamp(y / 420, 0, 1) * 0.16);
+      const shade = clamp(1 - ((h[z * N + x1]! - h[z * N + x0]!) + (h[z1 * N + x]! - h[z0 * N + x]!)) * 0.026, 0.45, 1.16) * (1 - clamp((y - low) / 420, 0, 1) * (w.land === 'nevado' ? 0 : 0.16));
       // Curvas de nivel cada 10 m, y más gruesas cada 50.
       const hi = Math.max(y, e, f), lo = Math.min(y, e, f), steep = hi - lo > 6, line = wet ? 0 : Math.floor(hi / 50) !== Math.floor(lo / 50) ? 0.75 : !steep && Math.floor(hi / 10) !== Math.floor(lo / 10) ? 0.3 : 0;
       for (let i = 0; i < 3; i++) {
-        let v = RED[i]!;
+        let v = RED![i]!;
         for (let q = 0; q < 3; q++) v += (TINT[q]![i]! - v) * (kind[c * 4 + q]! / 255);
         v = wet ? SEA[i]! * (1 + Math.max(y, -14) * 0.012) : (PAPER[i]! * 0.35 + v * 0.65) * shade;
         d[o + i] = v + (CONTOUR[i]! - v) * line;

@@ -1,0 +1,113 @@
+// DAKAT: la repetición. Con la misma semilla y las mismas teclas una carrera sale siempre igual, así que basta guardar
+// lo que hizo el jugador en cada paso y volver a correrla: salen los mismos golpes, el mismo polvo y los mismos ruidos.
+// Cada diez segundos se guarda además una copia del estado, para poder saltar a cualquier momento sin empezar de cero.
+
+import { DT, noInput, type CarInput } from './physics.ts';
+import { back, stepRace, type Race, type RaceEvent } from './race.ts';
+
+/** Números por renglón de la cinta: pasos, giro, gas, freno y botones. */
+const ROW = 5;
+const HAND = 1, NITRO = 2, FIX = 4, MANUAL = 8, UP = 16, DOWN = 32, RESCUE = 64;
+/** Cada cuántos pasos se copia el estado, y cada cuántos se apunta por dónde va cada carro. */
+const COPY = 1200, SPOT = 30;
+/** Un cuarto de hora: lo que pase de ahí no se graba. */
+const MOST = 15 * 60 / DT;
+
+/** Copia de una carrera. La pista, los adornos y las fichas de los carros no cambian nunca: esos se comparten. */
+const SHARED = new Set(['track', 'way', 'spec', 'prop']);
+function copy<T>(v: T, key = ''): T {
+  if (typeof v !== 'object' || v === null || SHARED.has(key)) return v;
+  if (ArrayBuffer.isView(v)) return (v as unknown as Float32Array).slice() as unknown as T;
+  if (v instanceof Set) return new Set(v) as unknown as T;
+  if (Array.isArray(v)) return v.map((q) => copy(q)) as unknown as T;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(v)) out[k] = copy((v as Record<string, unknown>)[k], k);
+  return out as T;
+}
+
+export class Reel {
+  rows = new Float64Array(ROW * 4096);
+  n = 0;
+  steps = 0;
+  /** Copias del estado: en qué renglón iban y cuántos pasos llevaban. */
+  readonly stills: { row: number; steps: number; race: Race }[] = [];
+  /** Por dónde fue cada carro, cuatro veces por segundo: con eso se ponen las cámaras. */
+  readonly spots: number[][];
+  private rescue = false;
+  private was = 0;
+
+  constructor(readonly race: Race) {
+    this.spots = race.racers.map(() => []);
+    this.was = race.steps;
+    this.still();
+    this.spot();
+  }
+  get full(): boolean { return this.steps >= MOST; }
+  get seconds(): number { return this.steps * DT; }
+  private still(): void { this.stills.push({ row: this.n, steps: this.steps, race: copy(this.race) }); }
+  private spot(): void { this.race.racers.forEach((a, n) => { this.spots[n]!.push(a.car.x, a.car.y, a.car.z); }); }
+  /** El jugador pidió volver a la vía: pasa entre un paso y otro. */
+  rescued(): void { this.rescue = true; }
+  /** Va antes de avanzar la carrera, con lo mismo que se le va a dar. */
+  before(i: CarInput): void {
+    if (this.full) return;
+    if ((this.n + 1) * ROW > this.rows.length) { const more = new Float64Array(this.rows.length * 2); more.set(this.rows); this.rows = more; }
+    const c = this.race.racers[0]!.car;
+    this.rows.set([0, i.steer, i.gas, i.brake, (i.hand ? HAND : 0) + (i.nitro ? NITRO : 0) + (i.fix ? FIX : 0) + (c.manual ? MANUAL : 0) + (c.ask > 0 ? UP : c.ask < 0 ? DOWN : 0) + (this.rescue ? RESCUE : 0)], this.n * ROW);
+  }
+  /** Va después de avanzarla: apunta cuántos pasos fueron. */
+  after(): void {
+    const did = this.race.steps - this.was;
+    this.was = this.race.steps;
+    if (this.full || !did) return;
+    this.rows[this.n++ * ROW] = did;
+    this.rescue = false;
+    const a = this.steps, b = (this.steps += did);
+    for (let q = Math.floor(a / SPOT); q < Math.floor(b / SPOT); q++) this.spot();
+    if (Math.floor(a / COPY) !== Math.floor(b / COPY)) this.still();
+  }
+}
+
+/** Vuelve a correr una cinta, un paso a la vez. */
+export class Player {
+  race!: Race;
+  /** Pasos corridos desde el principio. */
+  steps = 0;
+  private row = 0;
+  private done = 0;
+  private readonly input = noInput();
+  constructor(readonly reel: Reel) { this.jump(0); }
+  get seconds(): number { return this.steps * DT; }
+  get end(): boolean { return this.row >= this.reel.n; }
+  /** Va a un momento: parte de la copia más cercana hacia atrás. */
+  jump(seconds: number): void {
+    const goal = Math.max(0, Math.min(this.reel.steps - 1, Math.round(seconds / DT)));
+    if (!this.race || goal < this.steps || goal - this.steps > COPY) {
+      let s = this.reel.stills[0]!;
+      for (const q of this.reel.stills) if (q.steps <= goal) s = q;
+      this.race = copy(s.race); this.race.rest = 0; this.race.events.length = 0;
+      this.row = s.row; this.steps = s.steps; this.done = 0;
+    }
+    while (this.steps < goal && !this.end) this.step();
+    this.race.events.length = 0;
+  }
+  /** Un paso. Lo que pasó queda en `race.events`. */
+  step(): void {
+    if (this.end) return;
+    const t = this.reel.rows, o = this.row * ROW, r = this.race, i = this.input, c = r.racers[0]!.car, bits = t[o + 4]!;
+    if (!this.done) {
+      if (bits & RESCUE) back(r, 0);
+      i.steer = t[o + 1]!; i.gas = t[o + 2]!; i.brake = t[o + 3]!; i.hand = !!(bits & HAND); i.nitro = !!(bits & NITRO); i.fix = !!(bits & FIX);
+      c.manual = !!(bits & MANUAL); c.ask = bits & UP ? 1 : bits & DOWN ? -1 : 0;
+    }
+    stepRace(r, i);
+    this.steps++;
+    if (++this.done >= t[o]!) { this.done = 0; this.row++; }
+  }
+  /** Avanza segundos y devuelve lo que pasó. */
+  run(seconds: number): RaceEvent[] {
+    const goal = Math.round((this.steps * DT + seconds) / DT);
+    while (this.steps < goal && !this.end) this.step();
+    return this.race.events.splice(0);
+  }
+}

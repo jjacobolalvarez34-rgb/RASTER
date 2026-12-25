@@ -1294,3 +1294,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** el juego se llama DAKAT en todo lo que se ve. El logo es un zorro del desierto hecho con tres dunas, con letras propias. Por dentro, carpetas, direcciones y datos guardados siguen como `derrape`, para no perder el avance de quien ya jugó ni romper enlaces.
 **Por qué:** lo pidió el dueño. Quería un logo muy parecido al del Dakar pero que se notara la diferencia. Se tomó la misma idea general (pocos trazos, desierto) y se dibujó otra figura, porque el nombre y el logo del Dakar son marcas registradas y esa carrera ya tiene videojuegos propios.
 **Riesgo que decide el dueño antes de publicar:** el nombre queda a una letra de esa marca, en el mismo tipo de juego. El logo no copia nada, pero el nombre solo podría traer un reclamo. Conviene consultarlo con un abogado de marcas o tener un nombre de reserva.
+
+## D-133 — DAKAT: etapas nuevas con relieve real, guardado dentro del juego
+**Fecha:** 2026-12-25
+**Decisión:** Nevado usa las alturas de la Sierra Nevada del Cocuy y La Gran Duna las de Iquique, de los datos públicos SRTM (NASA y USGS), bajados una sola vez y guardados en el juego (277 KB entre los dos). Encima, el juego agrega detalle, desgaste, superficies y rutas. Los hitos son fijos en campaña y al azar cuando el jugador quiere.
+**Por qué:** el dueño pidió un mapa fiel a montañas con nieve y otro donde se haya corrido el Dakar. El relieve real da montañas que no parecen inventadas, y guardarlo en el juego lo deja funcionando sin internet.
+**Qué no es exacto:** cada zona se acomodó a 8 × 8 km. Sirve para jugar, no como mapa.
+**Regla para las rutas:** en nieve, en hielo y cuesta abajo los rivales frenan antes, y las rutas rodean lo que un carro no aguanta. En los hitos al azar puede salir una etapa brava: es parte del modo.

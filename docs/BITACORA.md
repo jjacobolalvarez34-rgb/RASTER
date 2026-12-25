@@ -6756,3 +6756,27 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: decidir si el nombre se queda antes de publicar (riesgo de marca, D-132).
 - Sigue: canciones y videos de PULSO.
+
+## 2026-12-25 — Paso 144: DAKAT, dos etapas nuevas con montañas reales; PULSO 2.27.0 en la tienda
+
+**Qué pidió el dueño:** otros dos mapas abiertos, uno de montaña con nieve y otro de una zona donde se haya corrido el Dakar, con hitos al azar y fijos solo en campaña. Y canciones nuevas para PULSO.
+
+**Qué se hizo**
+- **Nevado** (Sierra Nevada del Cocuy) y **La Gran Duna** (Iquique), con relieve real guardado en el juego (D-133). Se escogen en Travesía, "Etapa". En "Hitos" se decide si son los de campaña o al azar.
+- **Mejor tiempo** por etapa, "Siguiente etapa" y "Otros hitos". Con amigos se pueden correr las tres.
+- **Error encontrado y corregido:** donde la ruta pasa junto a sí misma, el juego podía creer que el carro ya iba mucho más adelante. Ahora solo mira el tramo entre los hitos que tocan.
+- **Bajadas:** los rivales frenan antes en las cuestas, la nieve y el hielo, y la caída final de la Gran Duna va un poco en diagonal.
+- **Grabación exacta de una carrera**, base para las cámaras de transmisión. Todavía no se ve en el juego.
+- **PULSO 2.27.0** en la tienda, con tres canciones de To Leave A Trace. La canción que puso el dueño quedó intacta.
+
+**Pruebas**
+- 173 de 173 pruebas de DAKAT, tipos de la pantalla y los juegos, y estilo de las carpetas cambiadas.
+- El piloto automático termina las dos campañas. Con hitos al azar y los últimos ajustes, en la Gran Duna terminó 7 de 8 carreras; en el Nevado, 3 de 3, medidas antes del último ajuste de bajadas.
+- Fotos de las dos etapas sin errores en el navegador; carga de 6 a 7 segundos.
+- PULSO: 25 de 25 archivos de pruebas en su repositorio.
+- Sin correr: `pnpm test:web`, e2e y el resto del proyecto, porque el servidor de desarrollo está abierto. No se midieron los cuadros por segundo en las etapas nuevas.
+
+**Pendiente**
+- Del usuario: jugar las dos etapas y decir si la bajada de la Gran Duna es muy brava. Y "Sync fork".
+- Los videos de PULSO se están grabando: van dos de tres.
+- Sigue: cámaras de transmisión y helicóptero.

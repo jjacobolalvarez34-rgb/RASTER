@@ -184,7 +184,7 @@ export function newRace(o: RaceOptions): Race {
 /** Avanza la carrera el tiempo que pasó en la pantalla, en pasos fijos. */
 export function tickRace(r: Race, input: CarInput, seconds: number): void {
   r.rest = Math.min(r.rest + seconds, 0.12);
-  while (r.rest >= DT) { r.rest -= DT; step(r, input); }
+  while (r.rest >= DT) { r.rest -= DT; stepRace(r, input); }
 }
 
 /** Metros recorridos, contados sobre la ruta conocida: así se comparan carros que van por rutas distintas. */
@@ -204,7 +204,7 @@ export function reach(r: Race, c: Car, next = 0): number {
   return r.track.world ? next * 20000 - (h ? Math.hypot(h.x - c.x, h.z - c.z) : 0) : c.s;
 }
 const M = new Float64Array(9);
-function step(r: Race, input: CarInput): void {
+export function stepRace(r: Race, input: CarInput): void {
   const { track: t, racers } = r;
   const before = r.time;
   r.time += DT;
@@ -500,6 +500,11 @@ function outside(r: Race, n: number): void {
   if (z !== c.z) { c.z = z; c.vz *= -0.2; }
   if (worldY(r.track.world!, c.x, c.z) < r.track.waterY - 1.3 && c.y < r.track.waterY + 0.4) back(r, n);
 }
+/** Punto de la ruta más cercano, sin salirse del tramo entre hitos: donde la ruta pasa junto a sí misma, buscar en toda saltaría de uno a otro. */
+function onLeg(r: Race, k: Trek, x: number, z: number): number {
+  const t = r.track, m = t.marks!, at = (s: number): number => clamp(Math.round(s / STEP), 0, t.n - 1);
+  return nearest(t, x, z, -1, at((m[k.next - 1] ?? 0) - 150), at((m[k.next] ?? t.length) + 150));
+}
 /** Travesía: marca hitos, recuerda el último piso firme y ubica al jugador respecto al camino conocido. */
 function explore(r: Race, k: Trek): void {
   const t = r.track, c = r.racers[0]!.car, list = t.world!.hitos, h = list[k.next];
@@ -509,7 +514,7 @@ function explore(r: Race, k: Trek): void {
     r.events.push({ type: 'hito', n: k.next, name: h.name, left: list.length - k.next });
   }
   if (r.steps % 60) return;
-  c.i = nearest(t, c.x, c.z);
+  c.i = onLeg(r, k, c.x, c.z);
   axes(c, M);
   if (c.wheels.every((w) => w.on && w.surface !== 'agua') && M[4]! > 0.86 && c.speed > 4) k.safe = [c.x, c.z, Math.atan2(M[6]!, M[8]!)];
 }
@@ -624,7 +629,7 @@ export function back(r: Race, n: number): void {
   if (r.trek && !n) {
     const [x, z, h] = r.trek.safe;
     setCar(a.car, x, worldY(t.world!, x, z), z, h, 0, 4);
-    a.car.i = nearest(t, x, z);
+    a.car.i = onLeg(r, r.trek, x, z);
     a.down = 0; a.lost = 0; a.ghost = 1.6;
     r.events.push({ type: 'vuelve', who: n });
     return;
@@ -789,11 +794,12 @@ export function autopilot(r: Race, skill = 1): CarInput {
   const me = r.racers[0]!;
   me.brain ??= { skill, rage: 0, lane: 0, stuck: 0, pick: 0.5, think: 0 };
   me.brain.skill = skill / LEVELS[r.level].skill;
-  const keep = me.input;
+  // Solo se quiere saber qué haría: ni sus teclas ni el nitro que a un rival se le regala tocan la carrera.
+  const keep = me.input, nitro = me.nitro;
   me.input = { ...keep };
   think(r, me);
   const out = me.input;
-  me.input = keep;
+  me.input = keep; me.nitro = nitro;
   return out;
 }
 export { CARS };

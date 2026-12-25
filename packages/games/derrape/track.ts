@@ -302,14 +302,14 @@ export function gridHeight(t: Track, px: number, pz: number): number {
   return u + v < 1 ? a + (b - a) * u + (e - a) * v : f + (e - f) * (1 - u) + (b - f) * (1 - v);
 }
 
-/** Muestra de la vía más cercana. Con `hint` busca solo alrededor. */
-export function nearest(t: Track, px: number, pz: number, hint = -1): number {
+/** Muestra de la vía más cercana. Con `hint` busca solo alrededor; en un mundo abierto, `low` y `high` dicen en qué tramo. */
+export function nearest(t: Track, px: number, pz: number, hint = -1, low = 0, high = t.n - 1): number {
   let from = 0, to = t.n - 1;
   if (t.world && hint < 0) {
-    let q = Infinity, best = 0;
-    for (let i = 0; i < t.n; i += 8) { const e = (px - t.x[i]!) ** 2 + (pz - t.z[i]!) ** 2; if (e < q) { q = e; best = i; } }
-    from = Math.max(0, best - 8);
-    to = Math.min(t.n - 1, best + 8);
+    let q = Infinity, best = low;
+    for (let i = low; i <= high; i += 8) { const e = (px - t.x[i]!) ** 2 + (pz - t.z[i]!) ** 2; if (e < q) { q = e; best = i; } }
+    from = Math.max(low, best - 8);
+    to = Math.min(high, best + 8);
   } else if (hint >= 0) {
     from = Math.max(0, hint - 5);
     to = Math.min(t.n - 1, hint + 5);

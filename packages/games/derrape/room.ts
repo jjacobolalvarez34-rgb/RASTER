@@ -2,7 +2,7 @@
 // No sabe de red ni de relojes: la usan igual el servidor de RASTER (red local o VPN) y el de Cloudflare.
 
 import { CARS } from './cars.ts';
-import { MAPS } from './maps.ts';
+import { MAPS, TREK_IDS } from './maps.ts';
 import { cleanName, MAX_CREW, N, unpack, VERSION, type FromRoom, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
 
 export interface Peer { send(data: string | Uint8Array): void; close(): void }
@@ -102,7 +102,7 @@ export class Room {
     else if (id !== this.host) return;
     else if (m.t === 'plan') {
       if (this.phase !== 'espera') return;
-      if (m.map === 'travesia' || MAPS.some((q) => q.id === m.map)) this.map = m.map;
+      if (TREK_IDS.includes(m.map) || MAPS.some((q) => q.id === m.map)) this.map = m.map;
       if (LEVELS.includes(m.level)) this.level = m.level;
       this.share();
     } else if (m.t === 'arranca') this.start();

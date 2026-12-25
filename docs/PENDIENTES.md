@@ -308,7 +308,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 142) **DERRAPE, cambios como en Top Gear:** cada marcha con su velocidad tope. El turbo lleva más rápido a ese tope, y en sexta lo sube.
   - [ ] **PULSO (importante):** videos de los niveles nuevos.
   - [hecho] (paso 143) **DERRAPE se llama DAKAT, con logo propio.** El dueño lo quiere muy parecido al del Dakar; Claude lo hace con el mismo aire pero sin copiarlo, porque es marca registrada. **Decidir antes de publicar:** el nombre queda a una letra de esa marca.
-  - [ ] **DAKAT, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
+  - [hecho] (paso 144, D-133) **DAKAT, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
   - [ ] **DAKAT, cámaras de transmisión** alrededor del recorrido y helicóptero, y poder sacar esos videos para publicidad.
   - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 

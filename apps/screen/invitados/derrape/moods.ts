@@ -73,6 +73,20 @@ export const MOODS: Record<string, Mood> = {
     road: {}, wet: 0, head: false, rain: 'polvo', look: [0.9, 1.08, 1.04, 0.34], tint: [1.02, 1, 0.98],
     water: { color: s('#3f9a94'), deep: s('#0d4a63') }, dust: s('#c98d5e'), leaf: s('#67713a'),
   },
+  nevado: {
+    sun: [-62, 19], sunCol: s('#ffd9ae', 2.4), top: s('#1c55a8', 0.95), mid: s('#a9c8ea', 0.9), low: s('#8fa6c4', 0.6), fog: s('#a9c0de', 0.72),
+    mist: [0.00022, 0.0016, 0.1], shafts: [0.004, 0.05], clouds: [0.34, 1.35, 0.7, 0], ridge: [0.05, 0.9, 0.5, 0], ridgeCol: s('#6d84ab'),
+    land: { color: s('#dbe6f4'), layer: 'nieve', steep: s('#6a6d76'), steepLayer: 'roca' },
+    road: {}, wet: 0, snow: 0.55, head: false, rain: 'nieve', look: [0.64, 1.16, 1.12, 0.34], tint: [0.98, 1, 1.03],
+    dust: s('#e4ecf6'), leaf: s('#6d7a48'),
+  },
+  duna: {
+    sun: [76, 24], sunCol: s('#ffcf94', 2.45), top: s('#3f7ab8', 0.95), mid: s('#c3cdd8', 0.88), low: s('#a08464', 0.6), fog: s('#b4bcc6', 0.66),
+    mist: [0.00016, 0.0011, 0.14], shafts: [0.005, 0.05], clouds: [0.12, 1.2, 0.4, 0], ridge: [0.02, 0.4, 0.3, 0], ridgeCol: s('#9c8a7a'),
+    land: { color: s('#c09a70'), layer: 'arena', steep: s('#8c6b52'), steepLayer: 'roca' },
+    road: {}, wet: 0, head: false, rain: 'polvo', look: [0.78, 1.12, 1.1, 0.32], tint: [1.02, 1, 0.98],
+    water: { color: s('#3a8fa6'), deep: s('#0b3f63') }, dust: s('#d9b88c'), leaf: s('#7a7650'),
+  },
   selva: {
     sun: [32, 48], sunCol: s('#fff0b0', 2.5), top: s('#4d8a9a', 0.7), mid: s('#a3c79c', 0.62), low: s('#1f3a1c', 0.7), fog: s('#6f9a72', 0.36),
     mist: [0.004, 0.035, 0.12], shafts: [0.05, 0.04], clouds: [0.4, 1.1, 0.5, 0], ridge: [0.2, 0.9, 0.4, 0], ridgeCol: s('#2f5a3c'),

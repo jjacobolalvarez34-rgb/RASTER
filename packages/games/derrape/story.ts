@@ -2,7 +2,7 @@
 // una da hasta tres estrellas. Lo ganado se guarda en el equipo (lo hace la pantalla).
 
 import { CARS } from './cars.ts';
-import { MAPS } from './maps.ts';
+import { MAPS, TREK_IDS } from './maps.ts';
 import type { Level, Race } from './race.ts';
 
 export interface Goal { text: string; done: (r: Race) => boolean }
@@ -94,6 +94,7 @@ export function readProgress(text: string | null): Progress {
       if (b >= 1 && b <= 8) p.best[m.id] = Math.floor(b);
       if (t > 20 && t < 3600) p.times[m.id] = t;
     }
+    for (const id of TREK_IDS) { const t = Number(raw.times?.[id]); if (t > 60 && t < 14400) p.times[id] = t; }
   } catch {
     /* vacío o dañado: se empieza de cero */
   }

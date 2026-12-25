@@ -5,7 +5,7 @@
 import { GRID, PACE, SIDE, type World } from '../../../../packages/games/derrape/world.ts';
 import { clamp, noise, smooth } from '../../../../packages/games/derrape/util.ts';
 import { sees, type GL, type Program, type V3 } from './gl.ts';
-import { hex } from './mesh.ts';
+import { hex, LAYER, type Layer } from './mesh.ts';
 
 const LEAF = 32, LEVELS = 7, HALF = SIDE / 2;
 /** Metros hasta donde llega el detalle más fino. */
@@ -13,7 +13,49 @@ const NEAR = 230;
 /** Hojas de cada mata de pasto. */
 const BLADES = 7;
 
+/** De qué color es cada tierra. Los textos son colores; lo demás, cómo se comporta. */
+interface Soil {
+  /** Capas de la piedra, de abajo arriba, y el tono al que las destiñe el sol. */
+  tones: string[]; faded: string;
+  dust: [string, string, string];
+  /** Tierra suelta: arena o nieve. `cling`: qué tan plano debe estar para que se quede (menos = se pega más a la ladera). */
+  loose: [string, string]; looseLayer: Layer; cling: number; ripple: number; spark: number;
+  /** Costra: sal o hielo. `brine`: desde dónde aparece el segundo color. */
+  crust: [string, string]; brines: [string, string]; rim: string; crustLayer: Layer; crustRough: [number, number]; brine: number;
+  grass: [string, string, string]; trail: string; tuft: number;
+}
+const SOILS: Record<string, Soil> = {
+  travesia: {
+    tones: ['#b4532b', '#c96a34', '#e3b57c', '#a5452a', '#742c23', '#c25c30', '#efd3a2', '#b85a33', '#8d6a63', '#d58a4d', '#a13f28', '#e8c08a', '#6d2a24', '#c4633a'], faded: '#ba967b',
+    dust: ['#ac7b5a', '#c49c7b', '#85837b'], loose: ['#d9ae80', '#eccda4'], looseLayer: 'arena', cling: 0.7, ripple: 1, spark: 1,
+    crust: ['#cabfbf', '#ded9d7'], brines: ['#cd7b8a', '#dca0a0'], rim: '#f7f3f1', crustLayer: 'nieve', crustRough: [0.62, 0.16], brine: 0.5,
+    grass: ['#72754f', '#9c966c', '#55684f'], trail: '#5a4c41', tuft: 1,
+  },
+  nevado: {
+    tones: ['#666870', '#74767c', '#82817f', '#60636b', '#6c6d74', '#7b7771', '#5a5d64', '#86857f', '#69696d'], faded: '#8d8f96',
+    dust: ['#6f6a62', '#8a857b', '#726f60'], loose: ['#ccd9ea', '#e8eff8'], looseLayer: 'nieve', cling: 0.56, ripple: 0.45, spark: 1.6,
+    crust: ['#a9d2e2', '#cfe8f0'], brines: ['#4f97b8', '#7dbdd2'], rim: '#f2fafd', crustLayer: 'hielo', crustRough: [0.3, 0.07], brine: 0.42,
+    grass: ['#6c7048', '#a09a66', '#58684a'], trail: '#5c5a58', tuft: 1,
+  },
+  duna: {
+    tones: ['#8c6b52', '#a5805f', '#c4a37d', '#7a5b48', '#96735a', '#b8906a', '#6e5546', '#ad8a6c', '#8a6a5a'], faded: '#b89c82',
+    dust: ['#9a785c', '#b99675', '#8f8272'], loose: ['#cf9f6c', '#e3bb84'], looseLayer: 'arena', cling: 0.62, ripple: 1.15, spark: 1.2,
+    crust: ['#cfc3b2', '#e8e0d2'], brines: ['#b89f86', '#cdb9a0'], rim: '#f8f4ea', crustLayer: 'nieve', crustRough: [0.7, 0.45], brine: 0.5,
+    grass: ['#72754f', '#9c966c', '#55684f'], trail: '#5e5044', tuft: 0.05,
+  },
+};
+/** Lo mismo, como lo lee la tarjeta de video: cuatro números por renglón. */
+function packSoil(s: Soil): Float32Array {
+  const row = (c: string, w = 0): number[] => [...hex(c), w];
+  return new Float32Array([
+    ...row(s.faded, s.cling), ...row(s.dust[0], s.ripple), ...row(s.dust[1], s.spark), ...row(s.dust[2], s.brine), ...row(s.loose[0], LAYER[s.looseLayer]), ...row(s.loose[1], LAYER[s.crustLayer]),
+    ...row(s.crust[0], s.crustRough[0]), ...row(s.crust[1], s.crustRough[1]), ...row(s.brines[0]), ...row(s.brines[1]), ...row(s.rim), ...row(s.grass[0]), ...row(s.grass[1]), ...row(s.grass[2]), ...row(s.trail),
+  ]);
+}
+
 export class WorldGround {
+  private readonly soil: Soil;
+  private readonly palette: Float32Array;
   readonly height: WebGLTexture;
   readonly bake: WebGLTexture;
   readonly kind: WebGLTexture;
@@ -44,10 +86,12 @@ export class WorldGround {
       if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
       return t;
     };
+    this.soil = SOILS[world.land] ?? SOILS.travesia!;
+    this.palette = packSoil(this.soil);
     this.height = tex(gl.R32F, gl.RED, gl.FLOAT, world.height, GRID, GRID, false);
     this.bake = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bakeLight(world, sun), GRID, GRID, true);
     this.kind = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, world.kind, GRID, GRID, true);
-    this.strata = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, strataColors(), 512, 1, true);
+    this.strata = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, strataColors(this.soil.tones), 512, 1, true);
     this.bounds();
     // La malla: 33 x 33 puntos y un faldón alrededor que tapa rendijas entre tamaños.
     const W = LEAF + 1, pts: number[] = [], index: number[] = [];
@@ -105,7 +149,7 @@ export class WorldGround {
   tufts(p: Program, side: number): void {
     const { gl } = this;
     this.shade(p);
-    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).i('uSide', side);
+    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).i('uSide', side).f('uTuft', this.soil.tuft, this.world.land === 'nevado' ? 0.25 : 1);
     gl.bindVertexArray(this.none);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, BLADES * 9, side * side);
   }
@@ -131,7 +175,7 @@ export class WorldGround {
     const many = Math.min(found.length, 600);
     for (let i = 0; i < many; i++) { const f = found[i]!; this.list[i * 4] = f[1]; this.list[i * 4 + 1] = f[2]; this.list[i * 4 + 2] = f[3]; this.list[i * 4 + 3] = f[4]; }
     this.shade(p);
-    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).tex('uStrata', 9, gl.TEXTURE_2D, this.strata);
+    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).tex('uStrata', 9, gl.TEXTURE_2D, this.strata).v4('uSoil[0]', this.palette);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.list, 0, many * 4);
@@ -187,9 +231,9 @@ function bakeLight(w: World, sun: V3): Uint8Array {
   return out;
 }
 
-/** Las capas de la tierra, de abajo arriba: ocre, crema, vino, gris violeta. Es el color de la casa de la Travesía. */
-function strataColors(): Uint8Array {
-  const tones = ['#b4532b', '#c96a34', '#e3b57c', '#a5452a', '#742c23', '#c25c30', '#efd3a2', '#b85a33', '#8d6a63', '#d58a4d', '#a13f28', '#e8c08a', '#6d2a24', '#c4633a'].map(hex), out = new Uint8Array(512 * 4);
+/** Las capas de la piedra, de abajo arriba. En la Travesía: ocre, crema, vino, gris violeta. */
+function strataColors(names: string[]): Uint8Array {
+  const tones = names.map(hex), out = new Uint8Array(512 * 4);
   const edges: number[] = [0];
   for (let i = 1; i < 34; i++) edges.push(edges[i - 1]! + 7 + (noise(i * 3.7, 1.3, 9) + 1) * 9);
   const total = edges[33]!;
@@ -252,6 +296,7 @@ uniform mat4 uVP;
 uniform vec3 uEye;
 uniform float uTime, uWaterY;
 uniform int uSide;
+uniform vec2 uTuft; // en general y sobre la tierra suelta
 out vec3 vPos;
 out vec4 vTone; // color y cuánto falta para la punta
 flat out vec2 vLit;
@@ -276,8 +321,8 @@ void main() {
   vec2 n = b.rg * 2.0 - 1.0;
   float patch_ = textureLod(uNoise, xz * 0.021, 0.0).r, bare = max(k.g, k.r * 0.93);
   // Tupido en el páramo, ralo y seco en la tierra roja, casi nada en la arena, nada en la sal.
-  float dense = mix(0.2, 1.0, k.b) * (1.0 - bare) + k.r * 0.035 * step(k.g, 0.3);
-  dense *= smoothstep(0.3, 0.55, patch_ + k.b * 0.25) * (1.0 - smoothstep(0.15, 0.4, k.a)) * smoothstep(0.62, 0.42, length(n));
+  float dense = mix(0.2, 1.0, k.b) * (1.0 - bare) + k.r * 0.035 * uTuft.y * step(k.g, 0.3);
+  dense *= smoothstep(0.3, 0.55, patch_ + k.b * 0.25) * (1.0 - smoothstep(0.15, 0.4, k.a)) * smoothstep(0.62, 0.42, length(n)) * uTuft.x;
   if (r3 > dense) return;
   float y = ground(xz);
   if (y < uWaterY + 0.8) return;
@@ -339,6 +384,7 @@ in float vClip;
 #endif
 uniform sampler2D uBake, uKind, uStrata, uNoise;
 uniform sampler2DArray uMats;
+uniform vec4 uSoil[15];
 uniform vec4 uWorld;
 uniform float uWaterY;
 #ifdef LIGHTS
@@ -366,41 +412,41 @@ void main() {
   vec3 rock = texture(uStrata, vec2(y / 230.0, 0.5)).rgb;
   rock *= rock;
   // El sol y el agua destiñen la piedra a manchones: sin esto parece pintada.
-  rock = mix(rock, vec3(0.5, 0.31, 0.2), 0.12 + 0.4 * wide.g * mid.r);
+  rock = mix(rock, uSoil[0].rgb, 0.12 + 0.4 * wide.g * mid.r);
   float cliff = smoothstep(0.93, 0.74, flat_ + (mid.r - 0.5) * 0.16);
   // Arriba, en el páramo, la piedra es gris y húmeda.
   rock = mix(rock, vec3(dot(rock, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.62, 0.66), smoothstep(0.1, 0.7, k.b) * 0.9);
-  vec3 dust = mix(mix(vec3(0.42, 0.2, 0.1), vec3(0.56, 0.34, 0.2), wide.g), vec3(0.24, 0.23, 0.2), k.b);
+  vec3 dust = mix(mix(uSoil[1].rgb, uSoil[2].rgb, wide.g), uSoil[3].rgb, k.b);
   vec3 col = mix(mix(rock, dust, 0.62), rock, cliff);
   float rough = 0.9, ripple = 0.0, soft = 0.0;
 
   // Arena, sal y páramo encima. La piedra empinada siempre asoma.
-  float open = 1.0 - smoothstep(0.86, 0.7, flat_);
-  float sand = smoothstep(0.35, 0.65, k.r + (mid.r - 0.5) * 0.3) * mix(0.35, 1.0, open);
-  vec3 dune = mix(vec3(0.7, 0.43, 0.22), vec3(0.84, 0.62, 0.38), clamp(wide.r * 0.7 + smoothstep(8.0, 60.0, vPos.y) * 0.4, 0.0, 1.0));
+  float open = smoothstep(uSoil[0].w, uSoil[0].w + 0.16, flat_ + (mid.g - 0.5) * 0.08);
+  float sand = smoothstep(0.35, 0.65, k.r + (mid.r - 0.5) * 0.3) * mix(0.35 * smoothstep(0.6, 0.7, uSoil[0].w), 1.0, open);
+  vec3 dune = mix(uSoil[4].rgb, uSoil[5].rgb, clamp(wide.r * 0.7 + smoothstep(8.0, 60.0, vPos.y) * 0.4, 0.0, 1.0));
   col = mix(col, dune, sand);
-  ripple = sand;
+  ripple = sand * uSoil[1].w;
   float salt = smoothstep(0.35, 0.65, k.g + (mid.b - 0.4) * 0.2);
   if (salt > 0.01) {
     // Costra en polígonos con el borde levantado, y charcos rosados de salmuera.
     float c1 = texture(uNoise, xz * 0.0105).b, c2 = texture(uNoise, xz * 0.041 + 0.3).b;
     float crust = (1.0 - smoothstep(0.0, 0.09, c1)) * near + (1.0 - smoothstep(0.0, 0.07, c2)) * 0.6 * fine;
-    float brine = smoothstep(0.5, 0.64, wide.g + (mid.r - 0.5) * 0.1);
-    vec3 white = mix(vec3(0.6, 0.53, 0.53), vec3(0.74, 0.7, 0.69), mid.r), pink = mix(vec3(0.62, 0.2, 0.26), vec3(0.72, 0.36, 0.36), mid.g);
-    col = mix(col, mix(mix(white, pink, brine * 0.85), vec3(0.93, 0.9, 0.88), clamp(crust, 0.0, 1.0) * 0.8), salt);
-    rough = mix(rough, mix(0.62, 0.16, brine * (1.0 - clamp(crust, 0.0, 1.0))), salt);
+    float brine = smoothstep(uSoil[3].w, uSoil[3].w + 0.14, wide.g + (mid.r - 0.5) * 0.1);
+    vec3 white = mix(uSoil[6].rgb, uSoil[7].rgb, mid.r), pink = mix(uSoil[8].rgb, uSoil[9].rgb, mid.g);
+    col = mix(col, mix(mix(white, pink, brine * 0.85), uSoil[10].rgb, clamp(crust, 0.0, 1.0) * 0.8), salt);
+    rough = mix(rough, mix(uSoil[6].w, uSoil[7].w, brine * (1.0 - clamp(crust, 0.0, 1.0))), salt);
     ripple *= 1.0 - salt;
   }
   float moor = smoothstep(0.35, 0.65, k.b + (mid.r - 0.5) * 0.35) * smoothstep(0.62, 0.8, flat_ + (mid.g - 0.5) * 0.2);
-  vec3 grass = mix(vec3(0.17, 0.18, 0.075), vec3(0.34, 0.31, 0.15), wide.b * 0.5 + mid.r * 0.7 - 0.1);
-  grass = mix(grass, vec3(0.09, 0.14, 0.075), smoothstep(0.45, 0.7, wide.g));
+  vec3 grass = mix(uSoil[11].rgb, uSoil[12].rgb, wide.b * 0.5 + mid.r * 0.7 - 0.1);
+  grass = mix(grass, uSoil[13].rgb, smoothstep(0.45, 0.7, wide.g));
   col = mix(col, grass, moor);
   soft = moor * 0.5;
 
   // La huella vieja: tierra apretada, más clara y con dos surcos.
   float trail = smoothstep(0.25, 0.6, k.a + (mid.g - 0.5) * 0.25);
   trail *= 0.45 + 0.55 * smoothstep(0.3, 0.55, wide.b * 0.5 + mid.r * 0.5);
-  col = mix(col, col * 0.7 + vec3(0.1, 0.07, 0.05), trail * 0.8);
+  col = mix(col, col * 0.7 + uSoil[14].rgb, trail * 0.8);
 
   // Orilla mojada.
   float wet = smoothstep(1.4, 0.2, vPos.y - uWaterY);
@@ -408,7 +454,7 @@ void main() {
 
   // Detalle de cerca: arena con ondas, piedra o mata, según lo que domine.
   if (near > 0.0) {
-    int layer = moor > 0.5 && trail < 0.4 ? 7 : salt > 0.5 ? 5 : sand > 0.5 ? 3 : (cliff > 0.4 ? 4 : 2);
+    int layer = moor > 0.5 && trail < 0.4 ? 7 : salt > 0.5 ? int(uSoil[5].w) : sand > 0.5 ? int(uSoil[4].w) : (cliff > 0.4 ? 4 : 2);
     vec3 a = abs(N);
     bool top = flat_ > 0.68 || layer != 4;
     vec2 q = (top ? xz : a.x > a.z ? vPos.zy : vPos.xy) * (layer == 4 ? 0.13 : 0.24);
@@ -438,7 +484,7 @@ void main() {
   light += uSunCol * (0.04 + 0.5 * fres * gloss) * pow(nh, mix(240.0, 9.0, rough)) * mix(2.6, 0.35, rough) * shade * max(s, 0.0);
   light += skyAt(reflect(-V, N)) * (0.03 + 0.8 * fres) * gloss * ao;
   // Granos que brillan cuando el sol les pega de frente.
-  light += uSunCol * ripple * fine * smoothstep(0.94, 1.0, texture(uNoise, xz * 1.7 + V.xz * 0.4).a) * pow(nh, 12.0) * shade * 1.6;
+  light += uSunCol * ripple * uSoil[2].w * fine * smoothstep(0.94, 1.0, texture(uNoise, xz * 1.7 + V.xz * 0.4).a) * pow(nh, 12.0) * shade * 1.6;
 #ifdef LIGHTS
   for (int i = 0; i < LIGHTS; i++) {
     vec3 L = uLight[i].xyz - vPos;

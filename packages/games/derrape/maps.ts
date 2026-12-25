@@ -420,3 +420,6 @@ export const MAPS: readonly MapDef[] = [
 ];
 
 export const mapById = (id: string): MapDef => MAPS.find((m) => m.id === id) ?? MAPS[0]!;
+
+/** Las tierras de la Travesía, por su nombre interno. Están aquí para que la sala no tenga que cargar los relieves. */
+export const TREK_IDS: readonly string[] = ['travesia', 'nevado', 'duna'];

@@ -12,7 +12,7 @@ const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo
 const ECHO: Record<string, number> = { canon: 0.5, ciudad: 0.5, refineria: 0.4, bosque: 0.24, selva: 0.24, volcan: 0.3 };
 const BPM = 174;
 /** Raíz de cada mapa (Hz) y escala menor en semitonos. */
-const ROOT: Record<string, number> = { bosque: 41.2, canon: 43.65, costa: 49, sal: 36.7, selva: 38.9, nieve: 46.25, refineria: 34.65, volcan: 32.7, ciudad: 41.2 };
+const ROOT: Record<string, number> = { bosque: 41.2, canon: 43.65, costa: 49, sal: 36.7, selva: 38.9, nieve: 46.25, refineria: 34.65, volcan: 32.7, ciudad: 41.2, nevado: 46.25, duna: 38.9 };
 const SCALE = [0, 3, 5, 7, 10, 12, 15];
 
 interface Take { buf: AudioBuffer; rpm: number }

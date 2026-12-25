@@ -2,23 +2,28 @@
 // montañas pero sin camino. Aquí cada ruta posible se vuelve una "pista" para que los rivales y el tiempo funcionen
 // igual que en las carreras.
 
+import { LANDS, landById, type Land } from './lands.ts';
 import type { MapDef } from './maps.ts';
-import { STEP, type Track } from './track.ts';
+import { GRIP, STEP, type Track } from './track.ts';
 import { clamp } from './util.ts';
-import { buildWorld, type Way, type World } from './world.ts';
+import { buildWorld, worldSurface, type Way, type World } from './world.ts';
 
-export const TREK: MapDef = {
-  id: 'travesia', name: 'Travesía', place: 'Del mar al páramo. La ruta la escoges tú.', seed: 4, plan: '', half: 6, limit: 1e9, road: 'grava', off: 'grava',
-  hills: 0, wave: 1, bumps: 0, land: { amp: 0, size: 1, wall: 0, at: 0, rise: 1 }, water: true, props: [], hazards: [], gap: 1e9, junk: 0,
-};
+/** Una tierra de la Travesía, con lo que el resto del juego espera de un mapa. */
+const mapOf = (l: Land): MapDef => ({
+  id: l.id, name: l.name, place: l.place, seed: l.seed, plan: '', half: 6, limit: 1e9, road: 'grava', off: 'grava',
+  hills: 0, wave: 1, bumps: 0, land: { amp: 0, size: 1, wall: 0, at: 0, rise: 1 }, water: l.sea, props: [], hazards: [], gap: 1e9, junk: 0,
+});
+export const TREKS: readonly MapDef[] = LANDS.map(mapOf);
+export const TREK: MapDef = TREKS[0]!;
 
-export function buildTrek(seed = TREK.seed): Track {
-  const { world, ways } = buildWorld(seed, STEP), [main, ...rest] = ways.map((w) => asTrack(world, w));
+/** Arma una tierra. Con `luck`, los hitos salen al azar: el mismo número da siempre los mismos. */
+export function buildTrek(id: string = TREK.id, luck?: number): Track {
+  const map = TREKS.find((m) => m.id === id) ?? TREK, { world, ways } = buildWorld(landById(map.id), STEP, luck), [main, ...rest] = ways.map((w) => asTrack(map, world, w));
   return { ...main!, ways: rest };
 }
 /** Una ruta del mundo, como si fuera la pista de una carrera. */
-function asTrack(world: World, { n, x, z, y, marks }: Way): Track {
-  const h = new Float32Array(n), k = new Float32Array(n), pace = new Float32Array(n), lift = new Float32Array(n);
+function asTrack(map: MapDef, world: World, { n, x, z, y, marks }: Way): Track {
+  const h = new Float32Array(n), k = new Float32Array(n), pace = new Float32Array(n), lift = new Float32Array(n), brake = new Float32Array(n);
   let last = 0;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2);
@@ -32,15 +37,20 @@ function asTrack(world: World, { n, x, z, y, marks }: Way): Track {
     k[i] = (h[b]! - h[a]!) / ((b - a) * STEP);
     // Se frena por la curva y también por el lomo: a fondo en un filo, el carro sale volando.
     const p = Math.max(0, i - 8), q = Math.min(n - 1, i + 8), crest = Math.max(1e-5, (2 * y[i]! - y[p]! - y[q]!) / (8 * STEP) ** 2);
-    pace[i] = Math.min(70, Math.sqrt(8.2 / Math.max(1e-4, Math.abs(k[i]!))));
+    // En nieve, en hielo y cuesta abajo se llega más despacio: las llantas no alcanzan a frenar.
+    let hold = 1;
+    for (const j of [Math.max(0, i - 3), i, Math.min(n - 1, i + 3)]) hold = Math.min(hold, GRIP[worldSurface(world, x[j]!, z[j]!, y[j]!, 1)] / GRIP.arena);
+    const fall = Math.max(0, (y[Math.max(0, i - 6)]! - y[Math.min(n - 1, i + 6)]!) / (12 * STEP) - 0.08);
+    brake[i] = Math.max(0.7, 3.6 * hold - 7 * fall);
+    pace[i] = Math.min(70 / (1 + 9 * fall), Math.sqrt((8.2 * hold) / Math.max(1e-4, Math.abs(k[i]!))));
     lift[i] = Math.sqrt(LIFT / crest);
   }
   for (let i = n - 2; i >= 0; i--) {
-    pace[i] = Math.min(pace[i]!, Math.sqrt(pace[i + 1]! ** 2 + 2 * 3.6 * STEP));
-    lift[i] = Math.min(lift[i]!, Math.sqrt(lift[i + 1]! ** 2 + 2 * 4.5 * STEP));
+    pace[i] = Math.min(pace[i]!, Math.sqrt(pace[i + 1]! ** 2 + 2 * brake[i]! * STEP));
+    lift[i] = Math.min(lift[i]!, Math.sqrt(lift[i + 1]! ** 2 + 2 * (brake[i]! + 0.9) * STEP));
   }
   return {
-    map: TREK, world, marks, n, length: (n - 1) * STEP, x, y, z, h, k, bank: new Float32Array(n), base: y, hole: new Uint8Array(n), ford: new Uint8Array(n),
+    map, world, marks, n, length: (n - 1) * STEP, x, y, z, h, k, bank: new Float32Array(n), base: y, hole: new Uint8Array(n), ford: new Uint8Array(n),
     surface: Array.from({ length: n }, () => 'grava' as const), jumps: [], fords: [], waterY: world.waterY, line: new Float32Array(n), pace, lift,
     grid: { x0: 0, z0: 0, w: 2, d: 2, height: new Float32Array(4), dist: new Float32Array(4), near: new Int32Array(4).fill(-1) }, props: world.plots.flat(), solids: [],
   };

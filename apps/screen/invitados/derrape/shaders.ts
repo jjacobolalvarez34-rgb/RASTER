@@ -605,6 +605,8 @@ void main() {
   vec2 p = vPos.xz;
   vec2 a = texture(uNoise, p * 0.021 + uTime * vec2(0.011, 0.007)).rg, b = texture(uNoise, p * 0.083 - uTime * vec2(0.019, 0.023)).gr, e = texture(uNoise, p * 0.31 + uTime * 0.04).rg;
   vec2 w = (a - 0.5) * 0.5 + (b - 0.5) * 0.45 + (e - 0.5) * 0.22 * smoothstep(90.0, 10.0, dist);
+  // Muy lejos las olas no se distinguen: sin esto se nota que el dibujo se repite.
+  w *= mix(1.0, 0.18, smoothstep(250.0, 2200.0, dist));
   vec3 N = normalize(vec3(w.x * 0.6, 1.0, w.y * 0.6));
   float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
   vec3 R = reflect(-V, N);
