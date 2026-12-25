@@ -6455,3 +6455,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar en Difícil y Extremo y decir si ya aprieta. "Sync fork" para que salga en la web.
 - Sigue: el editor (escenas por familias, jefes editables, imágenes propias).
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 129: PULSO 2.23.0 en la tienda, el editor con escenas, jefes e imágenes
+
+**Qué pidió el dueño:** que las escenas y los jefes de Rubén se puedan poner bien en el editor, que los jefes se puedan cambiar y que se puedan agregar imágenes.
+
+**Qué se hizo**
+- Las escenas van por familias (tocar, mantener, de lado, volar, impacto y jefes). Al elegir una se ve una muestra en movimiento, cómo se juega y sus versiones. PROBARLA la juega sola y vuelve al editor.
+- Los jefes se pueden cambiar: nombre, frase, cuánto hay que acertar, cuántos fallos aguanta, de una a tres fases y qué dice en cada una.
+- Imágenes propias como adorno, fondo por un rato, fondo de una escena o cara de un jefe. Viajan dentro del `.pulso` (D-121).
+- La comunidad de PULSO en la web acepta esos niveles, y quien los revisa ve las imágenes antes de aprobar.
+- Unión en tres partes con la versión de la tienda. La canción que puso el dueño quedó idéntica (comparada por huella).
+
+**Pruebas:** los 23 archivos de prueba de PULSO en verde (uno nuevo, del editor); landing 73 de 73; `lint` limpio; `test:web` 8 de 8. Además se hizo un nivel completo con el mouse simulado: escena, fondo con imagen, guardar, volver a abrir y jugar.
+
+**Pendiente**
+- Del usuario: hacer un nivel en Modo creativo, con un jefe cambiado y una imagen. "Sync fork" para que salga en la web.
+- Sigue: la cuenta de RASTER dentro de PULSO, niveles guardados, logros y publicaciones.
+- Antes de hacer público PULSO: quitar Find Your Flame.

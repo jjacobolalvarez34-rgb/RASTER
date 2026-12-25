@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanMap, mapBars, mapDuration, mapPace } from './pulso-mapa.ts';
+import { cleanMap, mapBars, mapBytes, mapDuration, mapPace } from './pulso-mapa.ts';
 import {
   NOT_PASSED,
   NO_LYRICS,
@@ -218,13 +218,25 @@ describe('niveles de PULSO hechos con el editor (D-106)', () => {
   });
 
   it('quita lo que no tiene forma de pieza y rechaza mapas dañados o vacíos', () => {
-    const m = cleanMap({ ...nivel, objs: [...objs, null, 5, { k: 'noise', t: 'x' }, { k: '<b>', t: 1 }, { k: 'word', t: 2, y: 9e9, txt: 'x'.repeat(99), mal: { a: 1 }, g: [1, 'a', 2.5, 4000] }] })!;
+    const m = cleanMap({ ...nivel, objs: [...objs, null, 5, { k: 'noise', t: 'x' }, { k: '<b>', t: 1 }, { k: 'word', t: 2, y: 9e9, txt: 'x'.repeat(199), mal: { a: 1 }, g: [1, 'a', 2.5, 4000] }] })!;
     expect(m.objs).toHaveLength(22);
-    expect(m.objs.at(-1)).toEqual({ k: 'word', t: 2, y: 20_000, txt: 'x'.repeat(60), g: [1] });
+    expect(m.objs.at(-1)).toEqual({ k: 'word', t: 2, y: 20_000, txt: 'x'.repeat(160), g: [1] });
     expect(cleanMap({ ...nivel, bpm: 9000 })).toBeNull();
     expect(parseLevelFile(file({ nivel: { objs: 'no' } }))).toMatchObject({ ok: false, reason: expect.stringMatching(/dañado/) as string });
     expect(parseLevelFile(file({ nivel: { ...nivel, objs: objs.slice(0, 3) } }))).toMatchObject({ ok: false, reason: expect.stringMatching(/pocas piezas/) as string });
     expect(read(file({ base: '../x' })).base).toBeUndefined();
+  });
+
+  it('las imágenes viajan dentro del mapa, y solo si son mapas de bits de tamaño razonable', () => {
+    const ok = { id: 'i1', n: 'mi cara', w: 64, h: 40, d: `data:image/webp;base64,${'A'.repeat(400)}` };
+    const m = cleanMap({
+      ...nivel,
+      imgs: [ok, ok, { ...ok, id: 'i2', d: 'https://otro.sitio/x.png' }, { ...ok, id: 'i3', d: 'data:image/svg+xml;base64,AAAA' }, { ...ok, id: 'i4', d: `data:image/png;base64,${'A'.repeat(90_000)}` }, { ...ok, id: '<b>' }, { ...ok, id: 'i5', w: 9000 }, null],
+    })!;
+    expect(m.imgs).toEqual([ok]);
+    expect(cleanMap(nivel)).not.toHaveProperty('imgs');
+    expect(mapBytes(m)).toBeGreaterThan(JSON.stringify(m).length);
+    expect(read(file({ nivel: { ...nivel, imgs: [ok] } })).map!.imgs).toEqual([ok]);
   });
 
   it('publicar exige haberlo pasado y manda el mapa con su número de piezas', async () => {

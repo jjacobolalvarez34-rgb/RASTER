@@ -1210,3 +1210,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** el paso 2 de `/pulso/publicar/` tiene un botón "Buscar letra". Manda el título y el artista a LRCLIB, solo al tocarlo. Si la letra trae tiempos, los pone; si ya había algo escrito, pregunta antes de cambiarlo. Se puede ver otra versión.
 **Por qué:** lo pidió el dueño; escribir y sincronizar a mano es lo más largo de subir una canción.
 **Cambia a:** D-117 en lo de "la página no busca letras por su cuenta". Que la letra aparezca ahí no da permiso para publicarla: sigue pasando por la casilla del permiso y por revisión.
+
+## D-121 — Las imágenes de un nivel de PULSO viajan dentro del nivel
+**Fecha:** 2026-12-24
+**Decisión:** un nivel puede llevar hasta diez imágenes (PNG, JPG o WEBP). El editor las achica a 640 px y las guarda adentro del mapa, no en un depósito aparte. En la web se comprueba que de verdad sean imágenes y que el mapa entero no pase de 440 KB. Quien revisa las ve en la lista antes de aprobar.
+**Por qué:** el nivel sigue siendo un solo archivo que se abre sin internet, y no hubo que cambiar la base de datos.
+**Límite conocido:** no sirven para fotos en gran detalle. Una versión de PULSO anterior a la 2.23.0 abre el nivel sin las imágenes.

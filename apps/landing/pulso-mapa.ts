@@ -10,6 +10,14 @@ export interface Piece {
   y: number;
   [field: string]: Value;
 }
+/** Una imagen propia del nivel, dentro del mismo archivo (nunca una dirección de internet). */
+export interface MapImage {
+  id: string;
+  n: string;
+  w: number;
+  h: number;
+  d: string;
+}
 export interface LevelMap {
   v: 2;
   titulo: string;
@@ -20,11 +28,16 @@ export interface LevelMap {
   vel: number;
   fin: number;
   pasado: 0 | 1;
+  imgs?: MapImage[];
   objs: Piece[];
 }
 
 export const MAX_PIECES = 4000;
 export const MIN_PIECES = 10;
+/** Lo que recibe la base por mapa, con un margen. */
+export const MAX_MAP_BYTES = 440_000;
+// Los mismos topes que `IMG_MAX` en PULSO.
+const IMG = { n: 10, side: 640, one: 80_000, all: 260_000 };
 
 const num = (v: unknown, def: number, min: number, max: number) => {
   const n = Number(v);
@@ -42,10 +55,34 @@ function piece(raw: unknown): Piece | null {
   for (const [f, v] of Object.entries(r).slice(0, 30)) {
     if (f in out || !/^[a-zA-Z0-9]{1,12}$/.test(f)) continue;
     if (typeof v === 'number' && Number.isFinite(v)) out[f] = v;
-    else if (typeof v === 'string') out[f] = text(v, 60);
+    else if (typeof v === 'string') out[f] = text(v, f === 'txt' ? 160 : 60);
     else if (f === 'g' && Array.isArray(v)) out[f] = v.filter((n): n is number => Number.isInteger(n) && n > 0 && n < 1000).slice(0, 10);
   }
   return out;
+}
+
+/** Las imágenes que trae el mapa, revisadas igual que en PULSO (`cleanImgs`). */
+export function cleanImgs(raw: unknown): MapImage[] {
+  const out: MapImage[] = [];
+  let all = 0;
+  for (const q of (Array.isArray(raw) ? raw.slice(0, IMG.n) : []) as (Record<string, unknown> | null)[]) {
+    if (!q || typeof q.id !== 'string' || !/^[a-z0-9]{1,12}$/.test(q.id) || typeof q.d !== 'string') continue;
+    const id = q.id;
+    const w = Math.round(Number(q.w));
+    const h = Math.round(Number(q.h));
+    if (out.some((o) => o.id === id) || q.d.length > IMG.one || all + q.d.length > IMG.all) continue;
+    if (!(w > 0 && h > 0 && w <= IMG.side && h <= IMG.side)) continue;
+    if (!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(q.d)) continue;
+    all += q.d.length;
+    out.push({ id, n: text(q.n, 40), w, h, d: q.d });
+  }
+  return out;
+}
+
+/** Cuánto ocupa el mapa en la base, que al guardarlo pone un espacio después de cada coma y cada dos puntos. */
+export function mapBytes(m: LevelMap): number {
+  const s = JSON.stringify(m);
+  return new TextEncoder().encode(s).length + (s.match(/[:,]/g)?.length ?? 0);
 }
 
 /** El mapa con forma, o null si no lo es. */
@@ -54,6 +91,7 @@ export function cleanMap(raw: unknown): LevelMap | null {
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.objs) || typeof r.bpm !== 'number' || !(r.bpm >= 40 && r.bpm <= 300)) return null;
   const objs = r.objs.slice(0, MAX_PIECES).map(piece).filter((o): o is Piece => !!o);
+  const imgs = cleanImgs(r.imgs);
   return {
     v: 2,
     titulo: text(r.titulo, 60),
@@ -64,6 +102,7 @@ export function cleanMap(raw: unknown): LevelMap | null {
     vel: num(r.vel, 1, 0.6, 1.6),
     fin: num(r.fin, 0, 0, 4000),
     pasado: r.pasado ? 1 : 0,
+    ...(imgs.length ? { imgs } : {}),
     objs,
   };
 }

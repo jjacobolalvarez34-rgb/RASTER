@@ -4,6 +4,7 @@
 
 import { activeSession, el, env, headers, loginForm, saveSession, signPaths, type Session } from './nube.ts';
 import { DIFF_LABEL, clock, levelFile, levelFileName, parseLevels, type Level } from './pulso.ts';
+import { cleanImgs } from './pulso-mapa.ts';
 import { fetchSong } from './pulso-musica.ts';
 
 export type Table = 'pulso_levels' | 'community_posts' | 'community_items';
@@ -19,6 +20,8 @@ export interface Pending {
   text: string;
   /** Imágenes en el depósito "comunidad". */
   images: string[];
+  /** Las que vienen dentro del nivel, listas para mostrar. */
+  inside?: string[];
   level?: Level;
 }
 
@@ -27,7 +30,7 @@ const POST_LABEL: Record<string, string> = { pared: 'Pared', pregunta: 'Pregunta
 const LEVEL_COLUMNS = 'id,title,artist,author,lyrics,lines,words,duration_s,difficulty,downloads,published_at,pieces,audio_path,permission';
 
 export const QUERIES: Record<Table, string> = {
-  pulso_levels: `select=${LEVEL_COLUMNS},created_at&status=eq.revision`,
+  pulso_levels: `select=${LEVEL_COLUMNS},imgs:map->imgs,created_at&status=eq.revision`,
   community_posts: 'select=id,kind,title,author,body,photos,game,status,created_at&status=in.(revision,oculto)',
   community_items: 'select=id,title,author,description,license,preview_path,created_at&status=eq.revision',
 };
@@ -49,7 +52,7 @@ export function parsePending(raw: unknown, table: Table): Pending[] {
         `${clock(level.duration)} · ${DIFF_LABEL[level.difficulty]} · ${level.lines} líneas${level.pieces ? ` · hecho a mano, ${level.pieces} piezas` : ''}`,
         level.audioPath ? `Con música. Permiso de: ${level.permission}` : 'Sin música',
       ];
-      out.push({ ...base, label: 'Nivel de PULSO', facts, text: level.lyrics, level });
+      out.push({ ...base, label: 'Nivel de PULSO', facts, text: level.lyrics, level, inside: cleanImgs(r.imgs).map((i) => i.d) });
     } else if (table === 'community_posts') {
       const photos = Array.isArray(r.photos) ? r.photos.filter((p): p is string => typeof p === 'string').slice(0, 4) : [];
       const facts = [r.game ? `Juego: ${str(r.game, 40)}` : '', r.status === 'oculto' ? 'Se ocultó por reportes: aprobarlo lo vuelve a mostrar.' : ''].filter(Boolean);
@@ -120,7 +123,7 @@ function card(p: Pending, url: string, key: string, images: Map<string, string>,
   const when = Number.isNaN(date.getTime()) ? '' : ` · ${date.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   li.append(el('p', 'rv-kind', p.label + when), el('h2', 'rv-title', p.title), el('p', 'rv-by', `De ${p.author || 'alguien sin firma'}`));
   for (const f of p.facts) li.append(el('p', 'rv-fact', f));
-  const pics = p.images.map((i) => images.get(i)).filter((x): x is string => !!x);
+  const pics = [...p.images.map((i) => images.get(i)).filter((x): x is string => !!x), ...(p.inside ?? [])];
   if (pics.length) {
     const box = el('div', 'rv-pics');
     for (const src of pics) {

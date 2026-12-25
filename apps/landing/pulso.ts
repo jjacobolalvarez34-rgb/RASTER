@@ -9,7 +9,7 @@
 import { el, env, headers } from './nube.ts';
 import { mountComments } from './foro.ts';
 import { sing } from './pulso-anim.ts';
-import { MIN_PIECES, cleanLook, cleanMap, mapBars, mapDuration, mapPace, type LevelLook, type LevelMap } from './pulso-mapa.ts';
+import { MAX_MAP_BYTES, MIN_PIECES, cleanLook, cleanMap, mapBars, mapBytes, mapDuration, mapPace, type LevelLook, type LevelMap } from './pulso-mapa.ts';
 import { MAX_SONG, cleanSong, deleteSong, fetchSong, songPath, songSize, uploadSong, type Song } from './pulso-musica.ts';
 
 export type Difficulty = 'facil' | 'normal' | 'dificil' | 'extremo';
@@ -298,6 +298,7 @@ export async function publishLevel(url: string, key: string, token: string, l: L
   const st = fileStats(l);
   if (!st) return { error: 'La letra necesita tiempos (LRC).' };
   if (l.map && !l.map.pasado) return { error: NOT_PASSED };
+  if (l.map && mapBytes(l.map) > MAX_MAP_BYTES) return { error: 'El nivel pesa demasiado: quita alguna imagen en el editor y expórtalo otra vez.' };
   if (!l.title.trim()) return { error: 'Falta el nombre de la canción.' };
   if (!l.author.trim()) return { error: 'Falta tu firma (cómo te llamas en la comunidad).' };
   const permission = clean(permit?.permission, 120);
