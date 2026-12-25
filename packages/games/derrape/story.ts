@@ -1,4 +1,4 @@
-// DAKAT: el modo historia. Nueve carreras seguidas; se avanza llegando entre los primeros, y cada
+// DAKART: el modo historia. Nueve carreras seguidas; se avanza llegando entre los primeros, y cada
 // una da hasta tres estrellas. Lo ganado se guarda en el equipo (lo hace la pantalla).
 
 import { CARS } from './cars.ts';

@@ -1,5 +1,5 @@
 /**
- * DAKAT con amigos en red local o por VPN (D-130). Este servidor solo reparte: cada computador
+ * DAKART con amigos en red local o por VPN (D-130). Este servidor solo reparte: cada computador
  * calcula su propio carro y la sala (packages/games/derrape/room.ts) anota quién manda y quién llegó.
  *
  *   WS  /sala/CODIGO            entra a una sala que ya existe

@@ -1,4 +1,4 @@
-// DAKAT con amigos: la sala. Reparte los mensajes, dice quién manda, da la salida y anota las llegadas.
+// DAKART con amigos: la sala. Reparte los mensajes, dice quién manda, da la salida y anota las llegadas.
 // No sabe de red ni de relojes: la usan igual el servidor de RASTER (red local o VPN) y el de Cloudflare.
 
 import { CARS } from './cars.ts';

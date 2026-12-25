@@ -1,4 +1,4 @@
-// DAKAT: la Travesía. Una etapa de rally de verdad: no hay vía, hay cinco hitos y una carta con las
+// DAKART: la Travesía. Una etapa de rally de verdad: no hay vía, hay cinco hitos y una carta con las
 // montañas pero sin camino. Aquí cada ruta posible se vuelve una "pista" para que los rivales y el tiempo funcionen
 // igual que en las carreras.
 

@@ -1,4 +1,4 @@
-// DAKAT: dibuja el terreno del mundo abierto. Una sola malla de 32 x 32 cuadros se repite de cerca a lejos,
+// DAKART: dibuja el terreno del mundo abierto. Una sola malla de 32 x 32 cuadros se repite de cerca a lejos,
 // cada vez al doble de tamaño; la altura la lee la tarjeta de video. La luz del sol y la sombra de los cerros
 // se calculan una vez al cargar: por eso ocho kilómetros de paisaje cuestan casi lo mismo que uno.
 

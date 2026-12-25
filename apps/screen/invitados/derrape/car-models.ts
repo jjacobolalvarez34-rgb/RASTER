@@ -1,4 +1,4 @@
-// DAKAT: las carrocerías. Cada carro sale de una tabla de secciones (de la cola a la nariz) que se
+// DAKART: las carrocerías. Cada carro sale de una tabla de secciones (de la cola a la nariz) que se
 // estira; las ruedas abren su hueco en el costado. Medidas en metros, x izquierda, z adelante.
 
 import { CARS, type CarSpec } from '../../../../packages/games/derrape/cars.ts';

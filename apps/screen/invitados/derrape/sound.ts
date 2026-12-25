@@ -1,4 +1,4 @@
-// DAKAT: todo el sonido sale de código (WebAudio): motor, llantas, golpes, nitro y una batería
+// DAKART: todo el sonido sale de código (WebAudio): motor, llantas, golpes, nitro y una batería
 // acelerada que sube con la carrera. Recibe la hora de cada cosa, así que también sirve para grabar.
 
 import { axes } from '../../../../packages/games/derrape/physics.ts';

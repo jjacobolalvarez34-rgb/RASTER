@@ -8,7 +8,7 @@ const run = (p: Pace, seconds: number, ms: number, waited: boolean, base = 1): n
   return less;
 };
 
-describe('DAKAT: resolución automática', () => {
+describe('DAKART: resolución automática', () => {
   it('un golpe con tirones sueltos no pixela la imagen', () => {
     const p = new Pace();
     for (let k = 0; k < 10; k++) { run(p, 1.2, 25, true); p.feed(300, true, 1); }

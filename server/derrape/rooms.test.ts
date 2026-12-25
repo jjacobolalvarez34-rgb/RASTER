@@ -30,7 +30,7 @@ class Guy {
 }
 const until = async (f: () => unknown): Promise<void> => { for (let i = 0; i < 200 && !f(); i++) await new Promise((ok) => setTimeout(ok, 10)); expect(f()).toBeTruthy(); };
 
-describe('DAKAT con amigos: conexión de verdad', () => {
+describe('DAKART con amigos: conexión de verdad', () => {
   it('dos entran a la misma sala, corren y se ven', async () => {
     await up();
     const a = new Guy('ACDEF?nueva=1', 'Ana');

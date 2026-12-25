@@ -1,4 +1,4 @@
-// DAKAT: la carta de la Travesía. Trae toda la tierra, con montañas, agua y alturas, pero no dice por dónde ir: el
+// DAKART: la carta de la Travesía. Trae toda la tierra, con montañas, agua y alturas, pero no dice por dónde ir: el
 // único trazo es el que deja el jugador, y cada hito aparece cuando toca. Arriba va la brújula: rumbo y distancia.
 
 import { axes } from '../../../../packages/games/derrape/physics.ts';

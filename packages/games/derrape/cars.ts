@@ -1,4 +1,4 @@
-// DAKAT: los carros. Medidas en metros, kilos y vatios; de aquí salen el manejo y la carrocería.
+// DAKART: los carros. Medidas en metros, kilos y vatios; de aquí salen el manejo y la carrocería.
 
 export type Drive = '4x4' | 'atras' | 'adelante';
 export interface CarSpec {

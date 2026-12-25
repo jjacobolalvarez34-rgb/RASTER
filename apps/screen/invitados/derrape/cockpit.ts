@@ -1,4 +1,4 @@
-// DAKAT: el carro por dentro, para la cámara de cabina. Tablero, relojes con aguja, volante con
+// DAKART: el carro por dentro, para la cámara de cabina. Tablero, relojes con aguja, volante con
 // manos, parales, techo, sillas y jaula. La carrocería abierta (sin vidrios) sale de car-models.ts.
 
 import { rideHeight } from '../../../../packages/games/derrape/physics.ts';

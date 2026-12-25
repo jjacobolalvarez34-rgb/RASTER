@@ -1,4 +1,4 @@
-// DAKAT: lo mínimo de WebGL2 que usa el juego (programas, mallas, texturas de dibujo y matrices).
+// DAKART: lo mínimo de WebGL2 que usa el juego (programas, mallas, texturas de dibujo y matrices).
 // Sin librería: el juego pesa poco y cada paso se puede apagar en equipos lentos (D-125).
 
 export type GL = WebGL2RenderingContext;

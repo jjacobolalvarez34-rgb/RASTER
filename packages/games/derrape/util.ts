@@ -1,4 +1,4 @@
-// DAKAT: números sueltos que usan la pista, la física y el dibujo. Todo sale de una semilla.
+// DAKART: números sueltos que usan la pista, la física y el dibujo. Todo sale de una semilla.
 
 export const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

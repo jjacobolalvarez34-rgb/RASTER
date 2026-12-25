@@ -6780,3 +6780,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar las dos etapas y decir si la bajada de la Gran Duna es muy brava. Y "Sync fork".
 - Los videos de PULSO se están grabando: van dos de tres.
 - Sigue: cámaras de transmisión y helicóptero.
+
+## 2026-12-25 — Paso 145: DAKAT se llama DAKART
+
+**Qué pidió el dueño:** que se llame DAKART, por "da-kart".
+
+**Qué se hizo**
+- Nombre nuevo en el juego, el catálogo, el panel, la página web, el foro y los documentos (D-134). Lo ya escrito en la bitácora y en decisiones anteriores queda como estaba.
+- Letra R dibujada para el logo, que ahora va en dos colores: DA y KART. Copias en `docs/marca/dakart/`.
+- El logo se ajustó para que no toque el borde en pantallas verticales.
+
+**Pruebas**
+- Tipos de la pantalla en verde. Portada vista en el navegador, horizontal y vertical, sin errores.
+
+**Pendiente**
+- Del usuario: decidir el nombre con un abogado de marcas antes de publicar.
+- Sigue: salida en fila con carpas y países; después, cámaras de transmisión.

@@ -9,7 +9,7 @@ export default defineConfig({
   // /juegos/: los juegos bajados de la tienda (D-032) los sirve el servidor; mismo origen que la pantalla.
   server: { host: true, port: SCREEN_PORT, strictPort: true, proxy: { '/juegos/': `http://localhost:${SERVER_PORT}`, '/espacio': `http://localhost:${SERVER_PORT}`, '/youtube/': `http://localhost:${SERVER_PORT}`, '/sala/': { target: `http://localhost:${SERVER_PORT}`, ws: true } } },
   preview: { host: true, port: SCREEN_PORT, strictPort: true },
-  // Juegos invitados que vienen con RASTER y se escriben en TypeScript (RISCO y DAKAT, beta): una página más.
+  // Juegos invitados que vienen con RASTER y se escriben en TypeScript (RISCO y DAKART, beta): una página más.
   build: {
     rollupOptions: {
       input: {

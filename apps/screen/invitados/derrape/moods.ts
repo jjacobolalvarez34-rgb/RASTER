@@ -1,4 +1,4 @@
-// DAKAT: la luz de cada mapa. Hora del día, cielo, niebla, clima y colores de la tierra.
+// DAKART: la luz de cada mapa. Hora del día, cielo, niebla, clima y colores de la tierra.
 
 import { hex, type Layer } from './mesh.ts';
 import type { V3 } from './gl.ts';

@@ -1,4 +1,4 @@
-// DAKAT: física de un carro. Cuerpo rígido con cuatro ruedas de suspensión propia: el peso pasa
+// DAKART: física de un carro. Cuerpo rígido con cuatro ruedas de suspensión propia: el peso pasa
 // adelante al frenar y afuera al girar, y cada llanta agarra según lo que carga y el piso que pisa.
 // La llanta tiene un tope de agarre repartido entre avanzar y girar: por eso acelerar o frenar de más
 // en la curva hace deslizar. Paso fijo de 1/120 s.

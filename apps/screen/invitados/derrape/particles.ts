@@ -1,4 +1,4 @@
-// DAKAT: polvo, humo, chispas, astillas, clima y huellas de llanta. Un solo dibujo por cuadro.
+// DAKART: polvo, humo, chispas, astillas, clima y huellas de llanta. Un solo dibujo por cuadro.
 
 import { clamp, noise } from '../../../../packages/games/derrape/util.ts';
 import type { GL, Program, V3 } from './gl.ts';

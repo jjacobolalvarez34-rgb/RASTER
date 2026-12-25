@@ -1,4 +1,4 @@
-"""Baja el relieve real de las etapas de DAKAT y lo deja en packages/games/derrape/relief/.
+"""Baja el relieve real de las etapas de DAKART y lo deja en packages/games/derrape/relief/.
 
 Solo hace falta si se quiere otra zona u otro tamaño: el resultado ya está en el repositorio. Necesita internet y
 Python con numpy, scipy y pillow. Lo que baja queda en .tmp/relieve/.
@@ -56,5 +56,5 @@ def write(name, h, q, note):
     s=pack(g,q); open(OUT / f'{name}.ts','w',encoding='utf-8',newline='\n').write(f"// {note}\n// Alturas de SRTM (NASA y USGS, dominio público) por AWS Terrain Tiles. Lo genera un script; no se edita a mano.\n\nexport const {name.upper()} = {{ n: {h.shape[0]}, unit: {q}, data: '{s}' }};\n")
     print(name,h.shape,h.min().round(),h.max().round(),len(s)//1024,'KB')
 area('cocuy',6.43,-72.29,26); area('iquique',-20.26,-70.08,22)
-write('cocuy', window('cocuy.npy',38.0,2.0,5.0,16.384,384), 2, 'DAKAT: la Sierra Nevada del Cocuy (Colombia), 16 km de lado, una altura cada 43 m.')
-write('iquique', window('iquique.npy',35.9,4.3,8.5,8.192,256), 1, 'DAKAT: la costa de Iquique (Chile) y su gran duna, 8 km de lado, una altura cada 32 m.')
+write('cocuy', window('cocuy.npy',38.0,2.0,5.0,16.384,384), 2, 'DAKART: la Sierra Nevada del Cocuy (Colombia), 16 km de lado, una altura cada 43 m.')
+write('iquique', window('iquique.npy',35.9,4.3,8.5,8.192,256), 1, 'DAKART: la costa de Iquique (Chile) y su gran duna, 8 km de lado, una altura cada 32 m.')

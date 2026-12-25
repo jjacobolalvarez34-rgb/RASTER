@@ -1,4 +1,4 @@
-// DAKAT: lo que pasa en la pista. Rocas que cruzan, bolas de demolición, prensas, trenes, géiseres,
+// DAKART: lo que pasa en la pista. Rocas que cruzan, bolas de demolición, prensas, trenes, géiseres,
 // meteoros, un gigante que pisa... Qué sale y dónde cambia con la semilla de cada carrera; cómo se
 // mueve cada cosa es fijo y siempre se alcanza a ver antes de llegar.
 

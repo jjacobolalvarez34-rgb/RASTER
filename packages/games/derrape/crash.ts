@@ -1,4 +1,4 @@
-// DAKAT: los golpes. Cada uno es una fuerza en un punto del carro: según dónde pega respecto al centro
+// DAKART: los golpes. Cada uno es una fuerza en un punto del carro: según dónde pega respecto al centro
 // de masa, lo frena, lo trompea, lo clava de trompa o le levanta la cola. Los postes y los árboles se parten.
 
 import type { PropKind } from './maps.ts';

@@ -1,4 +1,4 @@
-// DAKAT: la "piel" de cada carro. Se pinta con código en un lienzo por cada cara (izquierda, derecha,
+// DAKART: la "piel" de cada carro. Se pinta con código en un lienzo por cada cara (izquierda, derecha,
 // techo, frente y cola), en metros del carro: uniones de lata, puertas, remaches, rejillas, números y
 // patrocinios inventados. No guarda colores sino recetas, así cada carro cambia de pintura sin repintar:
 //   rojo = cuánto del segundo color · verde = sombra (1 limpio, 0 negro) · azul = calcomanía blanca.

@@ -1,4 +1,4 @@
-/* DAKAT. Colores y fuentes solo de la marca; las placas van inclinadas y con cinta de peligro. */
+/* DAKART. Colores y fuentes solo de la marca; las placas van inclinadas y con cinta de peligro. */
 @import '../../../../docs/marca/tokens.css';
 
 [hidden] {
@@ -59,7 +59,7 @@ body.racing {
 }
 #menu-title svg {
   display: block;
-  height: min(27vh, 30vw);
+  height: min(27vh, 25.5vw);
   margin: -2vh 0 -1vh -1vh;
   filter: drop-shadow(0 0.6vh 1.6vh #0009);
 }

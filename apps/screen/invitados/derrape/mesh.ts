@@ -1,4 +1,4 @@
-// DAKAT: arma mallas con código: cajas, tubos, torneados y formas estiradas. Al final alisa las
+// DAKART: arma mallas con código: cajas, tubos, torneados y formas estiradas. Al final alisa las
 // normales solo donde el doblez es suave, para que lo redondo se vea redondo y las aristas queden vivas.
 
 import { STRIDE, type MeshData, type V3 } from './gl.ts';

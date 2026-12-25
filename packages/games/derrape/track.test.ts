@@ -5,7 +5,7 @@ import { buildTrack, ground, heightAt, place, project, STEP, type Ground } from 
 const G = (): Ground => ({ y: 0, nx: 0, ny: 1, nz: 0, s: 0, d: 0, i: 0, surface: 'grava' });
 
 // Se junta lo peor de cada recorrido y se compara una sola vez: miles de `expect` demoran minutos.
-describe.each(MAPS.map((m) => [m.id, m] as const))('DAKAT, pista %s', (_id, map) => {
+describe.each(MAPS.map((m) => [m.id, m] as const))('DAKART, pista %s', (_id, map) => {
   const t = buildTrack(map);
   it('mide entre 2 y 4,5 km y nunca se devuelve', () => {
     expect(t.length).toBeGreaterThan(2000);

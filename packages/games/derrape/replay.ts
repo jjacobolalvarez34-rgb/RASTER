@@ -1,4 +1,4 @@
-// DAKAT: la repetición. Con la misma semilla y las mismas teclas una carrera sale siempre igual, así que basta guardar
+// DAKART: la repetición. Con la misma semilla y las mismas teclas una carrera sale siempre igual, así que basta guardar
 // lo que hizo el jugador en cada paso y volver a correrla: salen los mismos golpes, el mismo polvo y los mismos ruidos.
 // Cada diez segundos se guarda además una copia del estado, para poder saltar a cualquier momento sin empezar de cero.
 

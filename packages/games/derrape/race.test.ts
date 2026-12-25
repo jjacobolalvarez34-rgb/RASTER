@@ -10,7 +10,7 @@ import { buildTrack, type Prop } from './track.ts';
 const FLAT = { ...MAPS[3]!, plan: 's2400', parts: [], hills: 0, bumps: 0, props: [], half: 30, limit: 200, land: { amp: 0, size: 100, wall: 0, at: 30, rise: 60 } };
 const roll = (c: Car, v: number): void => { c.vz = v; c.speed = v; for (const w of c.wheels) w.spin = v / c.spec.wheel; };
 
-describe('DAKAT: física del carro', () => {
+describe('DAKART: física del carro', () => {
   const road = buildTrack({ ...FLAT, road: 'asfalto' }), snow = buildTrack({ ...FLAT, road: 'nieve' });
   it.each(CARS.map((c) => [c.name, c] as const))('%s: quieto no se mueve, acelera, frena y gira como un carro', (_n, spec) => {
     const i = noInput(), c = newCar(spec, road, 20, 0);
@@ -175,7 +175,7 @@ function drive(map: string, seed: number, o: { rivals?: number; hazards?: boolea
   return { r, backs, bad };
 }
 
-describe('DAKAT: carreras', () => {
+describe('DAKART: carreras', () => {
   it.each(MAPS.map((m) => [m.name, m.id] as const))('%s se puede correr entera sin salirse', (_n, id) => {
     const { r, backs, bad } = drive(id, 5, { rivals: 0, hazards: false });
     expect(bad).toBe(false);
@@ -226,7 +226,7 @@ describe('DAKAT: carreras', () => {
   }, 40_000);
 });
 
-describe('DAKAT: golpes y caja', () => {
+describe('DAKART: golpes y caja', () => {
   const flat = buildTrack({ ...FLAT, road: 'asfalto' });
   const pole = (kind: 'farol' | 'pilar'): Prop => ({ kind, x: 0, y: 0, z: 0, s: 0, d: 0, size: 1, rot: 0, r: 0.25, tint: 0 });
   it('un farol se parte y cae; un pilar de roca detiene el carro en seco', () => {
@@ -289,7 +289,7 @@ describe('DAKAT: golpes y caja', () => {
   });
 });
 
-describe('DAKAT: historia', () => {
+describe('DAKART: historia', () => {
   it('pasa por los nueve mapas y cada carro se gana en uno que existe', () => {
     expect(STORY.map((c) => c.map)).toEqual(MAPS.map((m) => m.id));
     for (const c of CARS) if (c.after) expect(MAPS.some((m) => m.id === c.after)).toBe(true);

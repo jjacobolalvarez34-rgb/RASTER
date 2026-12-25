@@ -1,4 +1,4 @@
-// DAKAT: las notas del copiloto. Lee la pista y dice qué viene: curvas (de 1, cerrada, a 6, abierta),
+// DAKART: las notas del copiloto. Lee la pista y dice qué viene: curvas (de 1, cerrada, a 6, abierta),
 // saltos, vados y peligros.
 
 import type { HazardKind } from '../../../../packages/games/derrape/maps.ts';

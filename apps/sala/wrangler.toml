@@ -1,4 +1,4 @@
-# Salas de DAKAT por internet (D-130). Cabe en el plan gratis de Cloudflare.
+# Salas de DAKART por internet (D-130). Cabe en el plan gratis de Cloudflare.
 # Publicar: README.md de esta carpeta. Aquí no va ninguna clave.
 name = "raster-sala"
 main = "src/index.ts"

@@ -5,7 +5,7 @@
 import type { Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents, VenueSummary } from '@raster/shared';
 
-const GAME_NAME: Record<string, string> = { estela: 'SLATER.IO', trazo: 'STICKBRAWL', oruga: 'TANKS TANKS', risco: 'RISCO', derrape: 'DAKAT', pulso: 'PULSO' };
+const GAME_NAME: Record<string, string> = { estela: 'SLATER.IO', trazo: 'STICKBRAWL', oruga: 'TANKS TANKS', risco: 'RISCO', derrape: 'DAKART', pulso: 'PULSO' };
 /** Las horas en orden de noche: del mediodía a las 11 de la mañana siguiente. */
 const NIGHT_HOURS = [...Array(24).keys()].map((i) => (i + 12) % 24);
 

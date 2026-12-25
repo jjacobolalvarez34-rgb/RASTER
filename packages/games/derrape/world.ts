@@ -1,4 +1,4 @@
-// DAKAT: el mundo abierto de la Travesía. Ocho por ocho kilómetros sin vía. La forma de cada tierra está en lands.ts;
+// DAKART: el mundo abierto de la Travesía. Ocho por ocho kilómetros sin vía. La forma de cada tierra está en lands.ts;
 // aquí se desgasta con lluvia, se buscan las rutas entre los hitos y se siembra.
 // La altura se guarda cada cuatro metros; de esa misma cuadrícula salen el dibujo y lo que se pisa.
 //

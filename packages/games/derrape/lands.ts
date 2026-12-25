@@ -1,4 +1,4 @@
-// DAKAT: las tierras de la Travesía. Cada una dice qué forma tiene, de qué está hecha, dónde quedan sus hitos y qué
+// DAKART: las tierras de la Travesía. Cada una dice qué forma tiene, de qué está hecha, dónde quedan sus hitos y qué
 // crece en ella. La primera sale entera de una semilla; el Nevado y la Gran Duna parten del relieve real de la Sierra
 // Nevada del Cocuy (Colombia) y de la costa de Iquique (Chile), donde el Dakar bajó al mar entre 2010 y 2015.
 

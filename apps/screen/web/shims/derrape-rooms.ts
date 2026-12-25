@@ -1,4 +1,4 @@
-// La versión web no recibe conexiones de otros equipos: las salas de DAKAT van por internet (apps/sala).
+// La versión web no recibe conexiones de otros equipos: las salas de DAKART van por internet (apps/sala).
 export interface Doors { address: string; kind: string }
 export class DerrapeRooms {
   readonly size = 0;

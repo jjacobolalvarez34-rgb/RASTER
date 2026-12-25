@@ -1,4 +1,4 @@
-// DAKAT: dibuja un cuadro. Orden: sombras del sol, reflejo (agua y charcos), escena, agua, huellas y
+// DAKART: dibuja un cuadro. Orden: sombras del sol, reflejo (agua y charcos), escena, agua, huellas y
 // partículas, y al final sombra de contacto, niebla con rayos, resplandor y curva de color.
 // Cada paso se prende según la calidad; en la más baja se dibuja todo de una vez, sin pasos extra.
 

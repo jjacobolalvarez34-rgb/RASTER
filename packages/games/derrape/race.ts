@@ -1,4 +1,4 @@
-// DAKAT: una carrera. Junta la pista, los carros, los rivales y lo que pasa en la vía, y lleva el
+// DAKART: una carrera. Junta la pista, los carros, los rivales y lo que pasa en la vía, y lleva el
 // puesto, el daño, el nitro y lo que cuenta para las estrellas. Con la misma semilla y las mismas
 // teclas sale siempre igual.
 

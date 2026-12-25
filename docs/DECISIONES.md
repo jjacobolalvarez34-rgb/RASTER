@@ -1301,3 +1301,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió un mapa fiel a montañas con nieve y otro donde se haya corrido el Dakar. El relieve real da montañas que no parecen inventadas, y guardarlo en el juego lo deja funcionando sin internet.
 **Qué no es exacto:** cada zona se acomodó a 8 × 8 km. Sirve para jugar, no como mapa.
 **Regla para las rutas:** en nieve, en hielo y cuesta abajo los rivales frenan antes, y las rutas rodean lo que un carro no aguanta. En los hitos al azar puede salir una etapa brava: es parte del modo.
+
+## D-134 — DAKAT pasa a llamarse DAKART
+**Fecha:** 2026-12-25
+**Decisión:** el juego se llama DAKART en todo lo que se ve. El logo es el mismo zorro, con DA en claro y KART en arcilla. Por dentro sigue siendo `derrape` (D-132).
+**Por qué:** idea del dueño: da-kart. El juego de palabras le da un sentido propio, que DAKAT no tenía.
+**Riesgo que decide el dueño antes de publicar:** el nombre contiene completa la palabra Dakar, que es marca registrada y tiene videojuegos. Los dos colores ayudan a leerlo de otra forma, pero no quitan el riesgo. Conviene consultarlo con un abogado de marcas.
