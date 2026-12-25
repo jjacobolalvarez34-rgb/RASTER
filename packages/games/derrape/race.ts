@@ -10,7 +10,7 @@ import { axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car,
 import { buildTrack, GRIP, nearest, place, STEP, type Prop, type Track } from './track.ts';
 import { inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
 import { clamp, lerp, rng } from './util.ts';
-import { GHOST, HAND, N, NITRO, pack, SIZE } from './wire.ts';
+import { FIX, GHOST, HAND, N, NITRO, pack, SIZE } from './wire.ts';
 import { PLOT, PLOTS, SIDE, worldY } from './world.ts';
 
 export type Level = 'facil' | 'normal' | 'dificil';
@@ -45,6 +45,8 @@ export interface Racer {
   /** Rival: hitos que ya pasó y segundos de taller que le faltan. */
   passed: number;
   pit: number;
+  /** En el taller, de 0 a 1: el gato lo levanta, y mientras tanto nadie le hace daño. */
+  fix: number;
   /** Hora y fuerza del último golpe. */
   sore: [number, number];
   /** Recién vuelto: no choca con nadie. */
@@ -84,6 +86,7 @@ export type RaceEvent =
   | { type: 'moja' }
   | { type: 'alcanza' }
   | { type: 'hito'; n: number; name: string; left: number }
+  | { type: 'taller'; left: number }
   | { type: 'reparado' }
   | { type: 'gasolina'; empty: boolean }
   | { type: 'meta'; place: number };
@@ -111,6 +114,8 @@ export interface Race {
   tally: Tally;
   drifting: number;
   events: RaceEvent[];
+  /** Segundos que lleva el jugador en el aire. */
+  aloft: number;
   /** Resto de tiempo que no alcanzó para un paso. */
   rest: number;
   steps: number;
@@ -138,7 +143,7 @@ export function newRace(o: RaceOptions): Race {
   const grid = (n: number): [number, number] => [16 + (rivals - n) * 7.5, (n % 2 ? 1 : -1) * track.map.half * 0.42];
   const racer = (spec: CarSpec, name: string, paint: number, n: number): Racer => {
     const [s, d] = grid(n);
-    return { car: newCar(spec, track, s, d), name, paint, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, sore: [-9, 0], ghost: 0, finish: 0, blame: -1, blameT: -9, lost: 0 };
+    return { car: newCar(spec, track, s, d), name, paint, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, blame: -1, blameT: -9, lost: 0 };
   };
   racers.push(racer(tuned(carById(o.car), o.tune ?? FACTORY), o.name ?? 'Tú', o.paint ?? 0, friends ? Math.max(0, friends.findIndex((f) => f.id === o.me)) : rivals));
   friends?.forEach((f, i) => { if (f.id !== o.me) racers.push({ ...racer(carById(f.car), f.name, f.paint, i), id: f.id }); });
@@ -167,10 +172,10 @@ export function newRace(o: RaceOptions): Race {
   }
   junk.sort((a, b) => a.s - b.s);
   const race: Race = {
-    track, trek: track.world ? { next: 0, stop: 0, near: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[0]!] } : null, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
+    track, trek: track.world ? { next: 0, stop: 0, near: false, needs: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[0]!] } : null, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
     time: -3.4, finishS: track.length - 100, over: false,
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
-    place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends,
+    place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], aloft: 0, rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends,
   };
   for (const a of racers) if (a.id !== undefined) a.net = pack(a, -99, reach(race, a.car));
   return race;
@@ -276,7 +281,7 @@ function step(r: Race, input: CarInput): void {
     if (!h.live) continue;
     for (let n = 0; n < racers.length; n++) {
       const a = racers[n]!;
-      if (a.down > 0 || a.ghost > 0 || a.out || a.net) continue;
+      if (a.down > 0 || a.ghost > 0 || a.out || a.net || a.fix > SAFE) continue;
       const hit = strike(h, a.car, t, tell);
       if (hit) {
         if (hit.what === 'rompe') r.events.push({ type: 'rompe', kind: 'barril', x: hit.x, y: hit.y, z: hit.z, who: n });
@@ -309,7 +314,7 @@ function step(r: Race, input: CarInput): void {
 }
 
 const COAST = { ...noInput(), brake: 0.3 }, NOTHING = noInput();
-const copy = (a: CarInput, b: CarInput): void => { a.steer = b.steer; a.gas = b.gas; a.brake = b.brake; a.hand = b.hand; a.nitro = b.nitro; };
+const copy = (a: CarInput, b: CarInput): void => { a.steer = b.steer; a.gas = b.gas; a.brake = b.brake; a.hand = b.hand; a.nitro = b.nitro; a.fix = b.fix; };
 const gain = (r: Race, v: number): void => void (r.racers[0]!.nitro = Math.min(1, r.racers[0]!.nitro + v));
 const jumpBefore = (t: Track, s: number): number => { let at = s; for (const j of t.jumps) if (j.at <= s + 1) at = j.at - 2; return at; };
 
@@ -331,6 +336,7 @@ function follow(r: Race, a: Racer, n: number): void {
   i.steer = q[N.steer]!; i.gas = q[N.gas]!; i.brake = q[N.brake]!; i.hand = (flags & HAND) > 0; i.nitro = (flags & NITRO) > 0;
   a.health = Math.max(1, q[N.health]!);
   if (flags & GHOST) a.ghost = 0.2;
+  a.fix = clamp(a.fix + (flags & FIX ? 3 : -3) * DT, 0, 1);
   stepCar(c, i, t);
   solids(r, a, n);
   const ago = clamp(age, 0, GUESS), wy = q[N.wy]!, half = wy * ago * 0.5, cos = Math.cos(half), sin = Math.sin(half), vx = q[N.vx]!, vz = q[N.vz]!;
@@ -375,29 +381,40 @@ function repair(a: Racer): void {
   a.car.wear = 0; a.car.bent = 0;
   a.dents.fill(0); a.parts.fill(0);
 }
-/** Taller de los hitos: diez segundos detenido al lado de uno ya marcado y el carro queda como nuevo. */
+/** Taller de los hitos: dentro del círculo de uno ya marcado, mantener el botón diez segundos deja el carro como nuevo. */
 function service(r: Race, a: Racer, n: number): void {
-  const list = r.track.world!.hitos, c = a.car, hold = (): void => { a.input.gas = 0; a.input.nitro = false; a.input.hand = true; c.vx *= 0.94; c.vz *= 0.94; };
+  const list = r.track.world!.hitos, c = a.car, i = a.input;
+  /** Frena solo y queda clavado en el sitio. */
+  const hold = (): boolean => {
+    const v = Math.hypot(c.vx, c.vz);
+    i.gas = 0; i.nitro = false; i.brake = 0; i.steer = v < 8 ? 0 : i.steer;
+    if (v > 6) { i.brake = c.speed > 3 ? 1 : 0; c.vx *= 0.992; c.vz *= 0.992; return false; }
+    i.hand = true; c.vx *= 0.94; c.vz *= 0.94;
+    return v < 1.6;
+  };
+  const lift = (on: boolean): void => { a.fix = clamp(a.fix + (on ? 2.6 : -3) * DT, 0, 1); };
   if (n) {
     // Los rivales también paran si vienen muy golpeados.
     const h = (a.way ?? r.track).marks![a.passed];
     if (h !== undefined && c.s > h) { a.passed++; if (a.health < 60 && a.passed < list.length) a.pit = REPAIR; }
-    if (a.pit <= 0) return;
-    a.input.brake = c.speed > 3 ? 1 : 0;
-    if (c.speed < 6) hold(); else a.input.gas = 0;
+    if (a.pit <= 0) return lift(false);
+    lift(hold());
     a.pit -= DT;
     if (a.pit <= 0) repair(a);
     return;
   }
-  const k = r.trek!, needs = a.health < 99.5 || a.fuel < 0.95 || a.parts.some((v) => v > 0.02);
-  k.near = needs && !a.finish && list.some((h, i) => i < k.next && Math.hypot(h.x - c.x, h.z - c.z) < SERVICE);
-  // Se arranca al parar y se corta al acelerar: quedarse o seguir es decisión de quien maneja.
-  if (!k.near || a.input.gas > 0.1 || (k.stop === 0 && Math.hypot(c.vx, c.vz) > 1.6)) { k.stop = 0; return; }
+  const k = r.trek!;
+  k.needs = a.health < 99.5 || a.fuel < 0.95 || a.parts.some((v) => v > 0.02);
+  k.near = k.needs && !a.finish && list.some((h, m) => m < k.next && Math.hypot(h.x - c.x, h.z - c.z) < SERVICE);
+  // Mientras el botón siga apretado, acelerar no lo corta. Si se suelta, lo avanzado se pierde de a poco.
+  if (!k.near || !i.fix) { k.stop = Math.max(0, k.stop - DT * 2); return lift(false); }
+  const still = hold();
+  lift(still);
+  if (!still) return;
+  if (Math.ceil(k.stop + DT) !== Math.ceil(k.stop)) r.events.push({ type: 'taller', left: REPAIR - Math.ceil(k.stop) });
   k.stop += DT;
-  a.input.brake = 0;
-  hold();
   if (k.stop < REPAIR) return;
-  k.stop = 0; k.near = false;
+  k.stop = 0; k.near = false; k.needs = false;
   repair(a);
   r.events.push({ type: 'reparado' });
 }
@@ -501,12 +518,12 @@ function carsTouch(r: Race): void {
   const list = r.racers;
   for (let i = 0; i < list.length; i++) {
     const a = list[i]!;
-    if (a.down > 0 || a.ghost > 0) continue;
+    if (a.down > 0 || a.ghost > 0 || a.fix > SAFE) continue;
     // Con amigos, cada quien resuelve solo sus propios choques.
     if (a.net) break;
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j]!;
-      if (b.down > 0 || b.ghost > 0) continue;
+      if (b.down > 0 || b.ghost > 0 || b.fix > SAFE) continue;
       const A = a.car, B = b.car;
       if (Math.abs(A.x - B.x) > 7 || Math.abs(A.z - B.z) > 7 || Math.abs(A.y - B.y) > 1.9) continue;
       axes(A, M);
@@ -537,10 +554,12 @@ function carsTouch(r: Race): void {
   }
 }
 
+/** Con el gato puesto no recibe daño ni choca con nadie. */
+const SAFE = 0.05;
 /** Un golpe daña el carro donde cayó: abolla la lata, y según la zona quita fuerza al motor o tuerce la dirección. */
 function hurt(r: Race, n: number, hard: number, x: number, y: number, z: number): void {
   const a = r.racers[n]!, c = a.car, [w, h, l] = c.spec.size;
-  if (a.down > 0 || a.finish || a.out || a.net) return;
+  if (a.down > 0 || a.finish || a.out || a.net || a.fix > SAFE) return;
   // El mismo golpe dura varios pasos: solo cuenta lo que pase del anterior.
   if (r.time - a.sore[0] < 0.4) { if (hard <= a.sore[1] * 1.15) return; const more = hard - a.sore[1]; a.sore = [r.time, hard]; hard = Math.max(more, 3.5); } else a.sore = [r.time, hard];
   axes(c, M);
@@ -654,19 +673,18 @@ function endDrift(r: Race): void {
   if (r.drifting > 14) r.events.push({ type: 'derrape', meters: Math.round(r.drifting) });
   r.drifting = 0;
 }
-let airborne = 0;
 function scoring(r: Race): void {
   const me = r.racers[0]!, c = me.car, k = r.tally;
   if (me.finish || me.out) return;
   k.top = Math.max(k.top, c.speed);
-  if (c.air > 0) airborne = c.air;
+  if (c.air > 0) r.aloft = c.air;
   else {
-    if (airborne > 0.55 && me.down <= 0) {
-      k.jumps++; k.air += airborne; k.bestJump = Math.max(k.bestJump, airborne);
-      gain(r, airborne * 0.12);
-      r.events.push({ type: 'salto', time: airborne });
+    if (r.aloft > 0.55 && me.down <= 0) {
+      k.jumps++; k.air += r.aloft; k.bestJump = Math.max(k.bestJump, r.aloft);
+      gain(r, r.aloft * 0.12);
+      r.events.push({ type: 'salto', time: r.aloft });
     }
-    airborne = 0;
+    r.aloft = 0;
   }
   const sliding = Math.abs(c.drift) > 0.2 && c.speed > 9 && c.air === 0 && me.down <= 0;
   if (sliding) { const m = c.speed * DT; r.drifting += m; k.drift += m; gain(r, 0.085 * DT); }

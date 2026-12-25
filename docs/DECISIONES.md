@@ -1282,3 +1282,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **La regla "el servidor manda" sigue igual para los celulares:** mandan intenciones. Esta excepción es solo entre computadores.
 **Dependencia nueva:** `ws` en el servidor. Ya venía con socket.io; ahora se usa directamente, porque los mensajes de los carros son binarios y muy seguidos.
 **Costo conocido:** alguien que modifique su juego podría hacer trampa con la posición de su carro. Entre amigos se acepta; no sirve para torneos. En los choques cada quien siente el golpe en su propia pantalla, así que con mucha demora los dos pueden verlo un poco distinto.
+
+## D-131 — DERRAPE: cada marcha tiene un tope, y el nitro solo lo sube de verdad en la última
+**Fecha:** 2026-12-25
+**Decisión:** el motor pierde fuerza al acercarse a la velocidad máxima de cada marcha. Con nitro empuja casi hasta el final de ese tope, así que llega antes, pero no se salta marchas. En sexta, el nitro sube la máxima entre un 8 % y un 31 % según el carro.
+**Por qué:** lo pidió el dueño, con Top Gear de Super Nintendo como referencia. Antes el nitro en primera llevaba el Colibrí a 181 km/h; ahora se queda en 59 y obliga a cambiar.
+**Lo que no cambió:** la aceleración sin nitro (0 a 100 en 3,9 segundos, 0 a 200 en 11,7).

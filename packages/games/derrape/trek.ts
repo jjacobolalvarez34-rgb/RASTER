@@ -56,6 +56,8 @@ export interface Trek {
   stop: number;
   /** Está junto a un hito marcado y el carro necesita algo. */
   near: boolean;
+  /** El carro tiene algo que arreglar o poca gasolina. */
+  needs: boolean;
 }
 /** Rumbo (grados, 0 = norte, 90 = este) y distancia de un punto a otro. */
 export function bearing(ax: number, az: number, bx: number, bz: number): { cap: number; far: number } {
@@ -64,7 +66,7 @@ export function bearing(ax: number, az: number, bx: number, bz: number): { cap: 
 }
 /** Cuánto pesa menos el carro en un lomo antes de que se despegue (m/s²). */
 const LIFT = 11;
-export const REACHED = 34;
-/** Taller de los hitos: qué tan cerca hay que parar y cuántos segundos toma. */
-export const SERVICE = 60, REPAIR = 10;
+export const REACHED = 45;
+/** Taller de los hitos: radio del círculo y cuántos segundos toma. */
+export const SERVICE = 75, REPAIR = 10;
 export const inside = (v: number): number => clamp(v, -4020, 4020);

@@ -6,11 +6,14 @@ import type { HazardKind, PropKind } from '../../../../packages/games/derrape/ma
 import { axes, rideHeight, type Car } from '../../../../packages/games/derrape/physics.ts';
 import type { Race, RaceEvent, Racer } from '../../../../packages/games/derrape/race.ts';
 import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
+import { REACHED, REPAIR, SERVICE } from '../../../../packages/games/derrape/trek.ts';
 import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
+import { worldY } from '../../../../packages/games/derrape/world.ts';
 import { carModel, openBody, PAINTS, type CarModel } from './car-models.ts';
 import { cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
+import { Shape } from './mesh.ts';
 import { MOODS, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
@@ -116,6 +119,20 @@ export class Stage {
       put(k.arm, frame(x, y, d, a));
     }
   }
+  /** Círculo a rayas pegado al terreno: hasta dónde llega el taller, o dónde se marca el hito que sigue. */
+  private ring(t: Track, n: number, kind: 'taller' | 'hito'): Mesh {
+    const key = `${kind}${n}`;
+    let m = this.rings.get(key);
+    if (!m) {
+      const h = t.world!.hitos[n]!, R = kind === 'taller' ? SERVICE : REACHED, s = new Shape(), dashes = kind === 'taller' ? 60 : 36, step = (Math.PI * 2) / dashes / 4;
+      s.use({ color: kind === 'taller' ? [0, 0.9, 0.3] : [1, 0.05, 0.03], glow: 0.2, layer: 'brillo' });
+      const at = (a: number, r: number): V3 => { const x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, worldY(t.world!, h.x + x, h.z + z) - h.y + 0.22, z]; };
+      for (let i = 0; i < dashes; i++) for (let k = 0; k < 3; k++) { const a = (i * 4 + k) * step, b = a + step; s.face(at(a, R - 2.4), at(a, R), at(b, R), at(b, R - 2.4)); }
+      this.rings.set(key, (m = upload(this.gl, s.done())));
+    }
+    return m;
+  }
+  private rings = new Map<string, Mesh>();
   private thing(kind: Kind): Mesh {
     let m = this.things.get(kind);
     if (!m) {
@@ -148,8 +165,9 @@ export class Stage {
   private drop(): void {
     this.scenery?.free();
     this.scenery = null;
-    for (const m of this.things.values()) { this.gl.deleteVertexArray(m.vao); this.gl.deleteBuffer(m.buffer); }
+    for (const m of [...this.things.values(), ...this.rings.values()]) { this.gl.deleteVertexArray(m.vao); this.gl.deleteBuffer(m.buffer); }
     this.things = new Map();
+    this.rings = new Map();
     for (const m of this.logs.values()) { this.gl.deleteVertexArray(m.vao); this.gl.deleteBuffer(m.buffer); }
     this.logs = new Map();
   }
@@ -212,14 +230,16 @@ export class Stage {
     this.kick(clamp(1.1 - d / 45, 0, 0.9));
   }
 
-  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec }): void {
+  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec; lift?: number; work?: number }): void {
     const rig = this.rig(id), sp = rig.spec, [paint, paint2] = PAINTS[o.paint % PAINTS.length]!;
     out.push({ mesh: o.open ? this.inside(id).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents });
     // La carrocería se armó con las medidas de fábrica; las ruedas cuelgan según la suspensión que lleve puesta.
     const on = o.spec ?? sp, sink = 9.81 / ((on.stiff * 2 * Math.PI) ** 2 * 0.62), y0 = on.wheel - sink - rideHeight(on);
     rig.model.hubs.forEach(([x, z], n) => {
       const w = o.wheels?.[n], local = mul(n < 2 ? spinY(o.steer ?? 0) : mat(), spinX(w?.angle ?? 0));
-      local[12] = x; local[13] = y0 + clamp(w ? w.comp : sink, 0, on.travel + 0.05); local[14] = z;
+      // Cada llanta tiene su cuarto de la reparación: sale, da vueltas y vuelve a su lugar.
+      const turn = clamp((o.work ?? 0) * 4.4 - [0, 1, 3, 2][n]! - 0.2, 0, 1), off = Math.sin(turn * Math.PI);
+      local[12] = x + Math.sign(x) * off * 0.85; local[13] = y0 + clamp(w ? w.comp : sink, 0, on.travel + 0.05) * (1 - (o.lift ?? 0)) - off * 0.12; local[14] = z;
       out.push({ mesh: rig.wheel, m: mul(m, local), paint, paint2, skin: rig.skin, wheel: true, floor: -sp.wheel * 0.7, dirt: (o.dirt ?? 0) * 0.8 });
     });
   }
@@ -231,7 +251,7 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, cab = this.view === 'cabina' && r.time >= -0.7 && !me.finish;
+    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, shop = this.inShop(r), cab = this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop;
     /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
     const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - c.x, o.z - c.z) : Math.abs(o.s - c.s));
     r.racers.forEach((a, n) => {
@@ -241,8 +261,11 @@ export class Stage {
       // Destruido: queda el casco negro hasta volver. Recién vuelto: parpadea.
       if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0 && !(cab && !n)) return;
       const m = Stage.pose(a.car, r.rest);
+      // En el taller: el gato lo levanta, las llantas salen y vuelven una por una, y la lata se va enderezando.
+      const lift = a.fix * a.fix * (3 - 2 * a.fix), work = n ? 0 : (r.trek?.stop ?? 0) / REPAIR;
+      if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
       if (cab && !n) this.cabin(things, a.car, m, a.paint);
-      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: a.dents, wheels: a.car.wheels, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 });
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
       if (n < 8) this.shadow(n, a.car, t);
     });
@@ -276,7 +299,7 @@ export class Stage {
     const head = mood.head ? { p: [c.x + M[6]! * 1.6 + M[3]! * 0.3, c.y + M[7]! * 1.6 + M[4]! * 0.3, c.z + M[8]! * 1.6 + M[5]! * 0.3] as V3, d: [M[6]! * 0.996, M[7]! - 0.07, M[8]! * 0.996] as V3, k: 4.6 } : null;
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
     if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
-    const k = this.shake * this.shake * (this.calm ? 0.35 : 1), g = me.finish || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (this.view === 'capo' && r.time >= -0.7 && !me.finish), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
+    const k = this.shake * this.shake * (this.calm ? 0.35 : 1), g = me.finish || shop || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
     // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
     const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
@@ -296,10 +319,25 @@ export class Stage {
   private hitos(r: Race, dt: number, out: Thing[]): void {
     r.track.world!.hitos.forEach((h, n) => {
       out.push({ mesh: this.thing('hito'), m: facing(n * 1.3, [h.x, h.y, h.z]), shadow: Math.abs(h.x - r.racers[0]!.car.x) < 200 });
+      const me = r.racers[0]!.car, far = Math.hypot(h.x - me.x, h.z - me.z), base = facing(0, [h.x, h.y, h.z]);
+      if (far < 900 && n === r.trek!.next) out.push({ mesh: this.ring(r.track, n, 'hito'), m: base, shadow: false });
+      if (far < 900 && n < r.trek!.next && r.trek!.needs) out.push({ mesh: this.ring(r.track, n, 'taller'), m: base, shadow: false });
       if (n !== r.trek!.next || dt <= 0) return;
       if (Math.random() < dt * 9) this.particles.add(KIND.humo, [h.x + (Math.random() - 0.5) * 2, h.y + 27, h.z], [-1.6 + Math.random(), 11 + Math.random() * 3, -1 + Math.random()], [1.5, 0.12, 0.1], 0.85, 2.2, 15, { grow: 1.1 });
     });
   }
+  private inShop(r: Race): boolean { return r.racers[0]!.fix > 0.25 && (r.trek?.stop ?? 0) > 0.3; }
+  /** Chispas y soldadura mientras lo reparan. */
+  private workshop(a: Racer, m: Mat, work: number, dt: number, lights: Light[]): void {
+    const [w, , l] = a.car.spec.size, p = this.particles, n = Math.min(3, Math.floor(work * 4.4)), sx = [1, -1, -1, 1][n]!, sz = [1, 1, -1, -1][n]!, x = (sx * w) / 2, z = sz * l * 0.32;
+    const at: V3 = [m[0]! * x + m[8]! * z + m[12]!, m[13]! - 0.1, m[2]! * x + m[10]! * z + m[14]!], out = (k: number): V3 => [m[0]! * sx * k, 1.5, m[2]! * sx * k], on = Math.sin(this.clock * 9) + Math.sin(this.clock * 23.7) > 0.1;
+    this.clock += dt;
+    if (!on) return;
+    lights.push({ p: [at[0] + m[0]! * sx * 0.5, at[1] + 0.3, at[2] + m[2]! * sx * 0.5], c: [5 + Math.random() * 7, 8 + Math.random() * 7, 14 + Math.random() * 8], reach: 9 });
+    if (Math.random() < dt * 40) p.burst(KIND.raya, at, 5, 4.5, [8, 5.2, 2], 1, 0.018, 0.5, { fall: 12, push: out(3) });
+    if (Math.random() < dt * 5) p.add(KIND.humo, at, [0, 0.8, 0], [0.5, 0.5, 0.52], 0.25, 0.3, 1.2, { grow: 1.4 });
+  }
+  private clock = 0;
   /** Polvareda de un rival a lo lejos: así se sabe por dónde anda cada uno. */
   private plume(a: Racer, dt: number): void {
     const c = a.car;
@@ -479,6 +517,14 @@ export class Stage {
       this.look = [x, y + 0.5 + k * 0.8, z];
       this.yaw = nose; this.lookY = -0.12; this.fov = lerp(0.8, 1.12, k);
       this.fresh = true;
+      return;
+    }
+    if (this.inShop(r)) {
+      // En el taller la cámara le da la vuelta al carro.
+      const a = nose + 2.5 + r.trek!.stop * 0.42, far = 3.6 + c.spec.size[2] * 0.72, k = 1 - Math.exp(-dt * 3.2), ex = x + Math.sin(a) * far, ez = z + Math.cos(a) * far, ey = Math.max(y + 1.5, gridHeight(t, ex, ez) + 0.8);
+      this.eye = [lerp(this.eye[0], ex, k), lerp(this.eye[1], ey, k), lerp(this.eye[2], ez, k)];
+      this.look = [x, y + 0.55, z];
+      this.fov = lerp(this.fov, 0.92, k);
       return;
     }
     if (me.finish) {

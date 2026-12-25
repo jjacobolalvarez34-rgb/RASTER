@@ -11,12 +11,12 @@ export const RATE = 15;
 export const N = { id: 0, time: 1, x: 2, y: 3, z: 4, qx: 5, qy: 6, qz: 7, qw: 8, vx: 9, vy: 10, vz: 11, wx: 12, wy: 13, wz: 14, steer: 15, gas: 16, brake: 17, flags: 18, health: 19, far: 20, rpm: 21, slide: 22 } as const;
 export const SIZE = 23;
 export const BYTES = SIZE * 4;
-export const HAND = 1, NITRO = 2, GHOST = 4;
+export const HAND = 1, NITRO = 2, GHOST = 4, FIX = 8;
 
 /** Lo que cuenta un carro. `far` = qué tan adelante va en el recorrido. */
 export function pack(a: Racer, time: number, far: number, out: Float32Array = new Float32Array(SIZE)): Float32Array {
   const c = a.car, i = a.input;
-  out.set([0, time, c.x, c.y, c.z, c.qx, c.qy, c.qz, c.qw, c.vx, c.vy, c.vz, c.wx, c.wy, c.wz, i.steer, i.gas, i.brake, (i.hand ? HAND : 0) | (i.nitro ? NITRO : 0) | (a.ghost > 0 || a.down > 0 ? GHOST : 0), a.health, far, c.rpm, c.slide]);
+  out.set([0, time, c.x, c.y, c.z, c.qx, c.qy, c.qz, c.qw, c.vx, c.vy, c.vz, c.wx, c.wy, c.wz, i.steer, i.gas, i.brake, (i.hand ? HAND : 0) | (i.nitro ? NITRO : 0) | (a.ghost > 0 || a.down > 0 ? GHOST : 0) | (a.fix > 0.05 ? FIX : 0), a.health, far, c.rpm, c.slide]);
   return out;
 }
 /** Revisa un mensaje de posición que llegó de afuera: el largo justo, solo números y dentro del mundo. */

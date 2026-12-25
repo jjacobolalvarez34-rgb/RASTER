@@ -6720,3 +6720,22 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugarlo con un amigo. Con Radmin o en el mismo wifi, entrar a DERRAPE, "Con amigos", "Crear sala", "Copiar enlace" y mandarlo. Si el amigo no puede abrirlo, permitir Node.js (en desarrollo) o RASTER (instalado) en el Firewall de Windows.
 - Del usuario: publicar la sala por internet con su cuenta de Cloudflare; pasos en `apps/sala/README.md`. Y "Sync fork".
 - Sigue: taller y cambios de DERRAPE.
+
+## 2026-12-25 — Paso 142: DERRAPE, taller con botón y tope por marcha
+
+**Qué pidió el dueño:** que el taller se use manteniendo una tecla o el clic, sin que acelerar lo corte; que nadie lo pueda chocar mientras repara; animación en el carro; un círculo más grande y un diseño mejor para los 10 segundos. Y que cada marcha tenga su tope, con el nitro subiendo la máxima en sexta.
+
+**Qué se hizo**
+- **Taller nuevo:** F, clic o X del mando. Anillo en el piso, carro en el gato, ruedas que salen una por una, chispas, golpes que se enderezan y cámara que da la vuelta. El contador es ahora un aro de diez tramos con lo que se va reparando. A quien está en el taller no le entran golpes ni daño.
+- **Tope por marcha** (D-131), con el número en el tablero.
+- **Error encontrado de paso:** el tiempo en el aire se guardaba fuera de la carrera. Si una terminaba en pleno salto, la siguiente empezaba con un salto regalado. Ahora vive dentro de cada carrera, y una prueba corre otro mapa en medio para vigilarlo.
+
+**Pruebas**
+- 159 de 159 pruebas de DERRAPE, tipos de la pantalla y de los juegos, y estilo de las carpetas cambiadas.
+- En el navegador: reparación completa de 35 a 100 de carro, tanque lleno, sin errores.
+- Rivales antes y después del cambio, 192 por versión en cuatro mapas (volcán, bosque, selva y cañón), normal y difícil: terminan 190 y 191, con tiempos medios a menos de 2 segundos.
+- Sin correr: el resto del proyecto (no se tocó), `pnpm test:web` y e2e, porque el servidor de desarrollo usa los mismos puertos. No se probó con un mando de verdad.
+
+**Pendiente**
+- Del usuario: probar el taller con el mando (X) y decir si los topes de cada marcha se sienten bien.
+- Sigue: canciones y videos de PULSO; después, nombre y logo DAKAT.

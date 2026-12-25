@@ -68,8 +68,8 @@ describe('Travesía: las reglas', () => {
     a.health = 40; a.fuel = 0.3; a.car.wear = 0.5; a.car.bent = 0.4; a.parts[0] = 0.8; a.dents[3] = 0.2;
     return r;
   };
-  const run = (r: Race, seconds: number, gas = 0): void => { for (let i = 0; i < seconds * 60; i++) tickRace(r, { ...noInput(), gas }, 1 / 60); };
-  it('diez segundos quieto en un hito dejan el carro como nuevo y con el tanque lleno', () => {
+  const run = (r: Race, seconds: number, gas = 0, fix = true): void => { for (let i = 0; i < seconds * 60; i++) tickRace(r, { ...noInput(), gas, fix }, 1 / 60); };
+  it('diez segundos con el botón apretado en un hito dejan el carro como nuevo y con el tanque lleno', () => {
     const r = hurtAt(), a = r.racers[0]!;
     run(r, REPAIR - 1.5);
     expect(a.health).toBe(40);
@@ -81,17 +81,51 @@ describe('Travesía: las reglas', () => {
     run(r, 1);
     expect(r.trek!.near).toBe(false);
   });
-  it('acelerar corta la reparación, y en un hito sin marcar no hay taller', () => {
+  it('acelerar no corta la reparación; soltar el botón la devuelve de a poco, y sin botón no empieza', () => {
     const r = hurtAt();
-    run(r, 6);
-    expect(r.trek!.stop).toBeGreaterThan(4);
-    run(r, 0.2, 1);
-    expect(r.trek!.stop).toBe(0);
-    expect(r.racers[0]!.health).toBe(40);
+    run(r, 6, 1);
+    const got = r.trek!.stop;
+    expect(got).toBeGreaterThan(5);
+    run(r, 1, 0, false);
+    expect(r.trek!.stop).toBeGreaterThan(got - 2.2);
+    expect(r.trek!.stop).toBeLessThan(got - 1.8);
+    run(r, 5, 0, true);
+    expect(r.racers[0]!.health).toBeLessThan(100);
+    run(r, 2, 0, true);
+    expect(r.racers[0]!.health).toBe(100);
+    const w = hurtAt();
+    run(w, 3, 0, false);
+    expect([w.trek!.near, w.trek!.stop]).toEqual([true, 0]);
+  });
+  it('si llega andando, el botón frena el carro solo; en un hito sin marcar no hay taller', () => {
+    const r = hurtAt(), c = r.racers[0]!.car;
+    c.vx = 14;
+    run(r, 5, 1);
+    expect(Math.hypot(c.vx, c.vz)).toBeLessThan(0.5);
+    expect(r.trek!.stop).toBeGreaterThan(1);
     const q = hurtAt(), h = track.world!.hitos[2]!;
     setCar(q.racers[0]!.car, h.x + 12, worldY(track.world!, h.x + 12, h.z), h.z, 0, 0, 0);
     run(q, 2);
     expect(q.trek!.stop).toBe(0);
+  });
+  it('mientras lo reparan nadie le hace daño ni lo mueve', () => {
+    const r = race(1), a = r.racers[0]!, b = r.racers[1]!, h = track.world!.hitos[0]!;
+    const ram = (fix: boolean): number => {
+      r.time = 1; r.trek!.next = 1; r.trek!.stop = 0;
+      setCar(a.car, h.x + 12, worldY(track.world!, h.x + 12, h.z), h.z, 0, 0, 0);
+      a.health = 40; a.out = 0; a.sore = [-9, 0]; a.ghost = 0;
+      setCar(b.car, h.x + 300, worldY(track.world!, h.x + 300, h.z), h.z, 0, 0, 0);
+      run(r, 1, 0, fix);
+      setCar(b.car, a.car.x, a.car.y, a.car.z - 7, 0, 0, 25);
+      b.ghost = 0;
+      const x = a.car.x, z = a.car.z;
+      run(r, 0.6, 0, fix);
+      return Math.hypot(a.car.x - x, a.car.z - z);
+    };
+    expect(ram(false)).toBeGreaterThan(0.5);
+    expect(a.health).toBeLessThan(40);
+    expect(ram(true)).toBeLessThan(0.3);
+    expect(a.health).toBe(40);
   });
   it('un rival muy golpeado también para en el hito y sale entero', () => {
     const r = race(1), a = r.racers[1]!, h = track.world!.hitos[0]!;

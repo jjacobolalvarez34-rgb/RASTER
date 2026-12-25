@@ -212,7 +212,9 @@ describe('DERRAPE: carreras', () => {
     expect(Math.min(...r.racers.filter((a) => !a.out).map((a) => a.car.s))).toBeGreaterThan(Math.max(...r.racers.map((a) => a.car.s)) * 0.6);
   }, 40_000);
   it('misma semilla, misma carrera; otra semilla, otros peligros', () => {
-    const a = drive('canon', 3, { seconds: 25 }).r, b = drive('canon', 3, { seconds: 25 }).r;
+    const a = drive('canon', 3, { seconds: 25 }).r;
+    drive('selva', 5, { seconds: 9 });
+    const b = drive('canon', 3, { seconds: 25 }).r;
     expect(a.racers.map((v) => v.car.s)).toEqual(b.racers.map((v) => v.car.s));
     const c = newRace({ map: 'canon', car: 'colibri', level: 'normal', seed: 4 });
     expect(c.hazards.map((h) => Math.round(h.s))).not.toEqual(a.hazards.map((h) => Math.round(h.s)));

@@ -4,7 +4,7 @@
 import './derrape.css';
 import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
-import { brakeOrDrift, easeSteer, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
@@ -107,9 +107,9 @@ function trackOf(id: string): Track {
 }
 
 // ---- Entrada ----
-type Act = 'left' | 'right' | 'gas' | 'brake' | 'nitro' | 'hand';
+type Act = 'left' | 'right' | 'gas' | 'brake' | 'nitro' | 'hand' | 'fix';
 const KEYS: Record<string, Act> = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'hand', ShiftLeft: 'nitro', ShiftRight: 'nitro', KeyN: 'nitro',
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'hand', ShiftLeft: 'nitro', ShiftRight: 'nitro', KeyN: 'nitro', KeyF: 'fix',
   // Celular: RASTER manda sus botones como teclado numérico (raster.json).
   Numpad4: 'left', Numpad6: 'right', Numpad0: 'gas', Numpad2: 'brake', Numpad8: 'nitro',
 };
@@ -151,7 +151,8 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => held.delete(e.code));
 addEventListener('blur', () => held.clear());
-addEventListener('pointerdown', wake);
+addEventListener('pointerdown', (e) => { wake(); if (mode === 'race' && e.button === 0) held.set('clic', 'fix'); });
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => held.delete('clic'));
 function onPad(pad: string, button: PadButton, pressed: boolean): void {
   const id = `${pad}:${button}`;
   idle = 0;
@@ -215,6 +216,9 @@ function readInput(dt: number): CarInput {
   cross = up;
   inp.nitro = on.has('nitro');
   inp.hand = on.has('hand');
+  // Taller: F o el clic. En el mando es X y en el celular el nitro, que parado no sirve para otra cosa.
+  const k = race?.trek, slow = !!k?.near && (k.stop > 0 || race!.racers[0]!.car.speed < 14);
+  inp.fix = on.has('fix') || (slow && [...held.keys()].some((q) => q.endsWith(':x') || q === 'Numpad8'));
   // Con el celular, acelerar y frenar a la vez es el freno de mano.
   if (device === 'celular' && inp.gas && inp.brake) { inp.hand = true; inp.brake = 0; }
   steer = easeSteer(steer, want, fine, dt);
@@ -458,7 +462,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
       levelRow(), carRow('travesia'), backRow('inicio'),
     ],
-    info: () => '<p>Cinco hitos. Busca la torre roja y blanca, o su humo.</p><p>Si paras 10 segundos junto a un hito que ya marcaste, te reparan todo y te llenan el tanque.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>',
+    info: () => '<p>Cinco hitos. Busca la torre roja y blanca, o su humo.</p><p>En el círculo verde de un hito ya marcado, mantén <b>F</b>, el clic o <b>X</b> del mando 10 segundos: te reparan todo, te llenan el tanque y nadie te puede chocar.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>',
   },
   garaje: {
     title: () => carById(settings.car).name, back: 'inicio',
@@ -675,6 +679,14 @@ const put = (id: string, v: string, how: 'text' | 'v' = 'text', el?: HTMLElement
   else e.style.setProperty('--v', v);
 };
 let lastPlace = 0, driftHold = 0, mapTick = 0, partT = 0;
+/** Diez dientes, uno por segundo de taller. */
+const teeth = Array.from({ length: REPAIR }, (_, i) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'path'), at = (a: number, q: number): string => `${(60 + Math.sin(a) * q).toFixed(1)} ${(60 - Math.cos(a) * q).toFixed(1)}`, a = (i / REPAIR) * Math.PI * 2 + 0.045, b = ((i + 1) / REPAIR) * Math.PI * 2 - 0.045;
+  el.setAttribute('d', `M${at(a, 44)}L${at(a + 0.06, 57)}A57 57 0 0 1 ${at(b, 57)}L${at(b - 0.02, 44)}A44 44 0 0 0 ${at(a, 44)}Z`);
+  document.querySelector('#hud-pit svg')!.append(el);
+  return el;
+});
+const steps = [...document.querySelectorAll<HTMLElement>('#pit-steps li')];
 const plan = [...document.querySelectorAll<SVGElement>('#hud-plan .part')], tires = [...document.querySelectorAll<SVGElement>('#hud-plan .tires rect')];
 const map = new RouteMap($('hud-map') as HTMLCanvasElement), chart = new TrekMap($('hud-map') as HTMLCanvasElement, $('hud-strip') as HTMLCanvasElement, $('hud-big') as HTMLCanvasElement);
 function buildDots(): void {
@@ -733,12 +745,18 @@ function hud(r: Race): void {
   // Llantas: vacías en el aire, llenas al comprimirse y rojas al tocar fondo.
   tires.forEach((el, i) => { const w = me.car.wheels[i]!, v = w.comp / me.car.spec.travel, n = !w.on ? '0' : v > 1 ? 'x' : String(Math.ceil(v * 5)); if (el.dataset.push !== n) el.dataset.push = n; });
   if (partT <= 0) put('hud-part', '');
-  const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || c.speed < 22);
+  const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || c.speed < 32);
   $('hud-pit').hidden = !shop;
   if (shop) {
-    put('pit', k!.stop > 0 ? `Reparando: ${Math.ceil(REPAIR - k!.stop)} s. Acelera para salir` : `Frena aquí ${REPAIR} segundos: reparación completa y tanque lleno`, 'text', $('hud-pit').firstElementChild as HTMLElement);
-    put('pit-v', (k!.stop / REPAIR).toFixed(2), 'v', $('hud-pit').lastElementChild as HTMLElement);
+    const on = k!.stop > 0.02, work = k!.stop / REPAIR, key = device === 'mando' ? 'X' : device === 'celular' ? 'NITRO' : 'F';
+    $('hud-pit').classList.toggle('wait', !on);
+    put('pit-n', on ? String(Math.ceil(REPAIR - k!.stop)) : key);
+    put('pit-title', on ? 'En el taller' : 'Taller');
+    put('pit-sub', on ? (me.input.fix ? 'Nadie te puede chocar' : 'Suelto: se pierde lo avanzado') : `Mantén ${device === 'teclado' ? 'F o el clic' : key} ${REPAIR} segundos`);
+    teeth.forEach((el, i) => { const v = i < Math.floor(k!.stop) ? 'on' : on && i === Math.floor(k!.stop) ? 'now' : ''; if (el.getAttribute('class') !== v) el.setAttribute('class', v); });
+    steps.forEach((el, i) => { const v = clamp(work * 4 - i, 0, 1); put(`step${i}`, `${Math.round(v * 20) * 5}%`, 'v', el); el.classList.toggle('done', v >= 1); });
   }
+  put('hud-top', `tope ${Math.round(gearTop(c.spec, c.gear, c.boost))}`);
   put('hud-turbo', c.turbo.toFixed(2), 'v');
   $('hud-turbo').classList.toggle('on', c.turbo > 0.82);
   put('hud-nitro', me.nitro.toFixed(2), 'v');

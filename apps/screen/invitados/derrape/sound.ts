@@ -287,6 +287,13 @@ export class Sound {
       case 'cuenta': this.tone(at, e.n ? 0.16 : 0.6, 'square', e.n ? 440 : 880, e.n ? 430 : 870, 0.16, f, 3000); break;
       case 'choque': { const k = near(e.x, e.z, 45) * clamp(e.hard / 14, 0.12, 1); if (k < 0.03) break; this.hit(at, 0.24, 'lowpass', 1500 + e.hard * 160, 0.9 * k, f, 0.8, 180); this.tone(at, 0.14, 'triangle', 130, 45, 0.7 * k, f); for (const [i, n] of [230, 517, 890].entries()) this.tone(at, 0.22 - i * 0.05, 'triangle', n * (0.9 + Math.random() * 0.2), n * 0.8, 0.22 * k, f); if (e.hard > 6) { this.hit(at + 0.02, 0.4, 'highpass', 3800, 0.24 * k, f, 0.7, 6000); for (let i = 0; i < 6; i++) this.hit(at + 0.05 + Math.random() * 0.4, 0.03, 'bandpass', 3000 + Math.random() * 4000, 0.2 * k, f, 4); } break; }
       case 'explota': this.blast(at, Math.max(0.15, near(e.x, e.z, 120))); break;
+      case 'taller': {
+        // Llave de impacto: ráfaga de golpes de metal, y cada tanto un martillazo a la lata.
+        const n = e.left % 3 === 0 ? 0 : 13;
+        for (let i = 0; i < n; i++) { this.hit(at + 0.1 + i * 0.032, 0.02, 'bandpass', 2500 + (i % 2) * 500, 0.3, f, 5); this.tone(at + 0.1 + i * 0.032, 0.03, 'sawtooth', 190 + i * 5, 180, 0.07, f, 1500); }
+        if (!n) for (const t of [0.05, 0.36, 0.62]) { this.hit(at + t, 0.05, 'highpass', 2200, 0.35, f, 0.8); for (const [i, q] of [523, 1290, 2150].entries()) this.tone(at + t, 0.3 - i * 0.08, 'triangle', q, q * 0.985, 0.15 - i * 0.04, f); }
+        break;
+      }
       case 'reparado': for (const [i, n] of [330, 440, 554, 880].entries()) { this.hit(at + i * 0.09, 0.05, 'bandpass', 3200, 0.35, f, 3, 2400); this.tone(at + i * 0.09, 0.2, 'triangle', n, n, 0.2, f); } break;
       case 'gasolina': for (let i = 0; i < 2; i++) this.tone(at + i * 0.22, 0.14, 'square', e.empty ? 330 : 620, e.empty ? 300 : 620, 0.1, f, 2600); break;
       case 'derribo': for (const [i, n] of [660, 880, 1320].entries()) this.tone(at + i * 0.07, 0.18, 'square', n, n, 0.12, f, 4000); break;

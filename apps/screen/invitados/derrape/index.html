@@ -34,13 +34,17 @@
         </svg>
         <span id="hud-part"></span>
       </div>
-      <div id="hud-pit" role="status" hidden><b></b><i></i></div>
+      <div id="hud-pit" role="status" hidden>
+        <svg viewBox="0 0 120 120" aria-hidden="true"></svg>
+        <b id="pit-n"></b>
+        <div><strong id="pit-title"></strong><p id="pit-sub"></p><ul id="pit-steps"><li>Lata</li><li>Motor</li><li>Dirección</li><li>Tanque</li></ul></div>
+      </div>
       <div id="hud-dash">
         <div class="bar" id="hud-health"><span>Carro</span><i></i></div>
         <div class="bar" id="hud-fuel"><span>Gasolina</span><i></i></div>
         <div class="bar" id="hud-turbo"><span>Turbo</span><i></i></div>
         <div class="bar" id="hud-nitro"><span>Nitro</span><i></i></div>
-        <div id="hud-speed"><b>0</b><small>km/h</small><em id="hud-gear" data-m="A">1</em></div>
+        <div id="hud-speed"><b>0</b><small>km/h</small><em id="hud-gear" data-m="A">1</em><span id="hud-top"></span></div>
         <div id="hud-rpm"><i></i></div>
       </div>
       <div id="hud-behind" hidden></div>

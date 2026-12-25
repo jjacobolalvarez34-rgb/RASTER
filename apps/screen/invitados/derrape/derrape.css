@@ -627,27 +627,86 @@ body.racing {
   white-space: nowrap;
   text-shadow: 0 0 0.6vh #000, 0 0 0.3vh #000;
 }
-/* Taller de los hitos. */
+/* Taller de los hitos: diez dientes alrededor, uno por segundo, y lo que se va arreglando. */
 #hud-pit {
   position: absolute;
   left: 50%;
-  top: 32vh;
-  width: 62vh;
+  top: 16vh;
   transform: translateX(-50%);
-  padding: 1.4vh 2.4vh;
+  display: flex;
+  align-items: center;
+  gap: 2.4vh;
+  padding: 1.6vh 3.4vh 1.6vh 1.6vh;
+  background: #000c;
+}
+#hud-pit[hidden] {
+  display: none;
+}
+#hud-pit svg {
+  width: 17vh;
+  height: 17vh;
+}
+#hud-pit path {
+  fill: #fff2;
+}
+#hud-pit path.on {
+  fill: var(--raster-green);
+}
+#hud-pit path.now {
+  fill: var(--raster-white);
+}
+#hud-pit > b {
+  position: absolute;
+  left: 1.6vh;
+  width: 17vh;
   text-align: center;
-  background: #000b;
+  font: 900 7vh/1 var(--raster-font-display);
 }
-#hud-pit b {
-  font: 800 2.7vh/1.3 var(--raster-font-display);
+#hud-pit.wait > b {
+  font-size: 3.4vh;
 }
-#hud-pit i {
+#hud-pit.wait svg {
+  animation: call 0.9s ease-in-out infinite alternate;
+}
+@keyframes call {
+  to {
+    transform: scale(1.06);
+  }
+}
+#hud-pit strong {
   display: block;
-  height: 1.1vh;
-  margin-top: 1vh;
+  font: 900 3.2vh/1.1 var(--raster-font-display);
+  transform: skewX(-9deg);
+}
+#hud-pit p {
+  margin: 0.6vh 0 1.2vh;
+  font: 600 1.9vh/1.3 var(--raster-font-mono);
+}
+#hud-pit ul {
+  display: flex;
+  gap: 0.8vh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#hud-pit li {
+  padding: 0.6vh 1.2vh;
+  font: 700 1.6vh/1.2 var(--raster-font-mono);
+  color: #fff;
+  background: linear-gradient(90deg, #0b7a3a var(--v, 0%), #fff2 0);
+  transform: skewX(-9deg);
+}
+#hud-pit li.done {
   background: var(--raster-green);
-  transform-origin: 0 0;
-  transform: scaleX(var(--v, 0));
+  color: var(--raster-black);
+  text-shadow: none;
+}
+#hud-top {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 2.6vh);
+  white-space: nowrap;
+  font: 600 1.6vh/1.6 var(--raster-font-mono);
 }
 #hud-behind {
   position: absolute;
@@ -722,6 +781,7 @@ body.racing {
   .row,
   #hud-place b,
   #hud-plan .part,
+  #hud-pit svg,
   #load::after {
     transition: none;
     animation: none !important;

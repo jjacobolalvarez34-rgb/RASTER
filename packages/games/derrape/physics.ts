@@ -18,7 +18,9 @@ const SIDE = 1.95, LOW = 0.3;
 const IDLE = 1300;
 export const REDLINE = 7400;
 /** Desde aquí el tacómetro se pone rojo: es el momento de cambiar. */
-export const RED = 6600;
+export const RED = 6300;
+/** Con nitro, la sexta se estira hasta aquí: es la única marcha que pasa de su tope. */
+const STRETCH = 8900;
 
 export interface CarInput {
   /** -1 derecha, 1 izquierda. */
@@ -27,6 +29,8 @@ export interface CarInput {
   brake: number;
   hand: boolean;
   nitro: boolean;
+  /** Mantiene apretado el botón del taller. */
+  fix?: boolean;
 }
 /** Un solo freno: derecho, frena; girando, derrapa (freno de mano). Con poco giro sigue frenando, para entrar suave a una curva. */
 export function brakeOrDrift(c: Car, inp: CarInput): void {
@@ -145,7 +149,12 @@ export function setCar(c: Car, x: number, y: number, z: number, h: number, pitch
 /** Par del motor según las vueltas: flojo abajo, pleno en el medio, se cae al final. */
 /** Relación final de cada carro, según hasta dónde le da la sexta. */
 export const finalOf = (sp: CarSpec): number => (7000 / 9.549) * sp.wheel / (GEARS[5]! * (sp.top / 3.6));
-const torque = (rpm: number): number => (rpm > REDLINE ? 0 : lerp(0.72, 1, smooth(1200, 4200, rpm)) * lerp(1, 0.84, smooth(5400, 7200, rpm)));
+/** Hasta dónde llega una marcha, en vueltas del motor. */
+const limitOf = (gear: number, boost: number): number => (gear === 6 ? lerp(REDLINE, STRETCH, boost) : REDLINE);
+/** Velocidad tope de una marcha, en km/h. Con nitro solo cambia la sexta. */
+export const gearTop = (sp: CarSpec, gear: number, boost = 0): number => (limitOf(gear, boost) / 9.549 / (GEARS[gear - 1]! * finalOf(sp))) * sp.wheel * 3.6;
+/** Fuerza del motor. Cada marcha empuja fuerte hasta unas tres cuartas partes de su tope y de ahí se ahoga: el último trecho sube despacio. Con nitro no se ahoga. */
+const torque = (rpm: number, gear: number, boost: number): number => { const top = limitOf(gear, boost); return rpm > top ? 0 : 1.07 * lerp(0.72, 1, smooth(1200, 4200, rpm)) * lerp(1, lerp(0.4, 0.95, boost), smooth(0.74, 0.97, rpm / top)); };
 
 const g: Ground = { y: 0, nx: 0, ny: 1, nz: 0, s: 0, d: 0, i: 0, surface: 'grava' };
 // Fuerza y giro acumulados del paso.
@@ -228,7 +237,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     c.ask = 0;
   } else if (!reverse && c.shift === 0) {
     // A fondo estira hasta el rojo; con el pie suave cambia antes. Si patina en rojo, sube igual para que las llantas agarren.
-    const top = lerp(4500, 6750, smooth(0.3, 0.9, c.want)), low = brake > 0.2 ? 4300 : lerp(2700, 4600, smooth(0.3, 0.9, c.want));
+    const top = lerp(4500, lerp(6250, 6900, c.boost), smooth(0.3, 0.9, c.want)), low = brake > 0.2 ? 4300 : lerp(2700, 4600, smooth(0.3, 0.9, c.want));
     const spun = c.flare > 0.7 && inGear(c.gear + 1) > low;
     if (c.gear < 6 && c.since > 0.35 && ((turned > top && inGear(c.gear) > top * 0.87) || spun)) { c.gear++; c.shift = 0.14; c.since = 0; }
     else if (c.gear > 1 && c.since > (brake > 0.2 ? 0.22 : 0.6) && inGear(c.gear - 1) < low) { c.gear--; c.shift = 0.1; c.since = 0; }
@@ -240,7 +249,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   if (gas < 0.2 && c.turbo > 0.62 && c.puff === 0) { c.puff = 1; c.turbo -= 0.25; }
   c.turbo += (blow - c.turbo) * Math.min(1, dt * (blow > c.turbo ? 2.6 / sp.turbo.lag : 2.4));
   const peak = (sp.power / (5600 / 9.549)) * (1 - sp.turbo.push * 0.45 + sp.turbo.push * c.turbo);
-  let drive = torque(c.rpm) * peak * ratio * gas * (c.shift > 0 ? 0.25 : 1) * (1 + 0.45 * c.boost * sp.nitro) * (1 - 0.45 * c.wear);
+  let drive = torque(c.rpm, reverse ? 1 : c.gear, c.boost) * peak * ratio * gas * (c.shift > 0 ? 0.25 : 1) * (1 + 0.45 * c.boost * sp.nitro) * (1 - 0.45 * c.wear);
   // En automática el carro dosifica: deja patinar un poco y recorta, así las vueltas suben con la velocidad.
   if (!c.manual && !reverse && c.slide === 0 && c.air === 0) { const free = Math.max(4200, inGear(c.gear) * 1.1); drive *= 1 - 0.92 * smooth(free, free * 1.14, turned); }
   // Al enderezar después de derrapar, el motor afloja un poco: si no, la tracción trasera sigue empujando la cola.
@@ -343,7 +352,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   const v2 = Math.hypot(c.vx, c.vy, c.vz);
   F[0]! -= c.vx * v2 * sp.drag; F[1]! -= c.vy * v2 * sp.drag * 0.6; F[2]! -= c.vz * v2 * sp.drag;
   if (grounded) { const f = sp.down * fwd * fwd; F[0]! -= ux * f; F[1]! -= uy * f; F[2]! -= uz * f; }
-  if (c.boost > 0) { const f = c.boost * sp.nitro * m * 4.4 * clamp(1.5 - fwd / 62, 0, 1); 
+  if (c.boost > 0) { const f = c.boost * sp.nitro * m * 4.4 * clamp(1.5 - fwd / 62, 0.3, 1) * (1 - smooth(0.95, 1.01, inGear(c.gear) / limitOf(c.gear, c.boost)));
     // Derrapando empuja hacia donde va el carro y no hacia la trompa: alarga el derrape en vez de clavarlo adentro.
     const k = fast > 5 ? slide01 : 0, q = (k * 1.7) / Math.max(5, fast);
     F[0]! += f * (ax * (1 - k) + c.vx * q); F[1]! += f * ay * (1 - k); F[2]! += f * (az * (1 - k) + c.vz * q);
