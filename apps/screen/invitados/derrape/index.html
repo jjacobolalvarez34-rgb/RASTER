@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DERRAPE (beta)</title>
+    <style>
+      html { background: #000; }
+    </style>
+  </head>
+  <body>
+    <!-- DERRAPE como juego invitado (D-016, D-125): RASTER le pasa las teclas de los celulares y el mando. -->
+    <canvas id="view"></canvas>
+    <div id="hud" hidden data-testid="derrape-hud">
+      <div id="hud-place"><b id="hud-n">8</b><span id="hud-of">/8</span></div>
+      <div id="hud-time">00:00.0</div>
+      <div id="hud-road"><i id="hud-line"></i><i id="hud-chaser" hidden></i></div>
+      <div id="hud-notes"><div class="note" hidden></div><div class="note" hidden></div></div>
+      <div id="hud-toast" role="status"></div>
+      <div id="hud-drift" hidden></div>
+      <div id="hud-dash">
+        <div class="bar" id="hud-health"><span>Carro</span><i></i></div>
+        <div class="bar" id="hud-turbo"><span>Turbo</span><i></i></div>
+        <div class="bar" id="hud-nitro"><span>Nitro</span><i></i></div>
+        <div id="hud-speed"><b>0</b><small>km/h</small><em id="hud-gear">1</em></div>
+        <div id="hud-rpm"><i></i></div>
+      </div>
+      <div id="hud-behind" hidden></div>
+    </div>
+    <div id="count" hidden></div>
+    <main id="menu" data-testid="derrape-menu">
+      <h1 id="menu-title">DERRAPE</h1>
+      <p id="menu-sub"></p>
+      <div id="menu-rows" role="menu"></div>
+      <div id="menu-info"></div>
+    </main>
+    <p id="menu-help"></p>
+    <section id="load" hidden><b id="load-name"></b><span id="load-place"></span></section>
+    <section id="paused" hidden data-testid="derrape-pausa"><h1>PAUSA</h1><p>Aprieta <b>Start</b> o <b>P</b> para seguir</p></section>
+    <div id="fps" hidden></div>
+    <p id="nogl" hidden>Este equipo no puede mostrar DERRAPE: necesita WebGL 2. Prueba actualizando el navegador o el controlador de video.</p>
+    <script type="module" src="./derrape.ts"></script>
+  </body>
+</html>

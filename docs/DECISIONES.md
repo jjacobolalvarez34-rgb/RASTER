@@ -1241,3 +1241,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió mejorar este modo, y su idea original era que la cámara subiera sola. Con salas sueltas el ritmo se cortaba en cada techo.
 **Cambia a:** D-034 en la Subida: los objetos de la pared real entran solo en la primera pantalla, porque al subir la cámara ya no coinciden con la pared. El Mundo abierto no cambia.
 **Límite conocido:** en la torre no llueve. Sin tarjeta gráfica va a unos 40 cuadros por segundo; el Mundo, a unos 55.
+
+## D-125 — DERRAPE lleva su propio motor 3D, sin librería nueva
+**Fecha:** 2026-12-25
+**Decisión:** el juego de carros se dibuja con un motor propio en WebGL2 (`apps/screen/invitados/derrape/`), y las texturas, la pintura de los carros y los sonidos se calculan por código. La física y las reglas van aparte, en `packages/games/derrape/`, y se prueban sin pantalla.
+**Por qué:** el dueño pidió muchos efectos juntos y a la vez que anduviera rápido con calidad configurable. Con motor propio cada efecto se prende o se apaga por separado, no hay archivos pesados que bajar y funciona sin internet.
+**Costo conocido:** todo cambio de dibujo se hace a mano, sin las ayudas de una librería como Three.js.
+**Límite conocido:** en una Intel HD 4600 la calidad Alta va a unos 20 cuadros por segundo; en esos equipos arranca en Baja, que va a 60.

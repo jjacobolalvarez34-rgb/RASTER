@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const HOME = 'http://localhost:4180';
-const GAMES = ['estela', 'trazo', 'oruga', 'paseo-de-noche', 'pulso', 'risco'] as const;
+const GAMES = ['estela', 'trazo', 'oruga', 'derrape', 'paseo-de-noche', 'pulso', 'risco'] as const;
 const OWN: readonly string[] = ['estela', 'trazo', 'oruga'];
 /** Esto solo lo da el programa instalado; el juego pregunta y sigue sin él. */
 const OPTIONAL = [/\/youtube\/estado$/, /\/espacio$/];

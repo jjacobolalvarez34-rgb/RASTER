@@ -34,21 +34,21 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 
 ✓ = lo tiene · ✗ = le falta · — = no aplica
 
-| | Estela | TRAZO | RISCO | Salto (demo, solo pruebas) | PULSO |
-|---|---|---|---|---|---|
-| 1. Celular | ✓ | ✓ | ✓ (dos toques = dash) | ✓ | ✓ (gestos) |
-| 2. Mando | ✓ | ✓ | ✓ | ✓ (botones del celular) | ✓ (propio) |
-| 3. Teclado | ✓ (dos jugadores) | ✓ (dos jugadores) | ✓ | ✓ | ✓ |
-| 4. Pausa que detiene | ✓ | ✓ | ✓ **nuevo** | ✓ **nuevo** | ✓ la suya y la de RASTER **nuevo** |
-| 5. Volver a empezar | ✓ | ✓ | ✓ **nuevo** (nivel nuevo) | ✓ **nuevo** | ✓ el suyo |
-| 6. Salir al catálogo | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 7. Sonido sí o no | ✓ | ✓ | ✓ **nuevo** (sonidos y lluvia) | — (no tiene sonidos) | ✓ **nuevo** (escucha `raster-sound`) |
-| 8. Ayuda de controles | ✓ **nuevo** (pausa) | ✓ **nuevo** (pausa) | ✓ portada y pausa | ✓ **nuevo** (pausa) | ✓ la suya y `controls` **nuevo** |
-| 9. Resultados y otra | ✓ (podio) | ✓ | ✓ (Cumbre) | — (demo sin meta) | ✓ |
-| 10. Calma | por medir | por medir | ✓ (destello suave, uno por segundo) | ✓ | por medir |
-| 11. Resoluciones | ✓ | ✓ | ✓ (escala entera) | ✓ | ✓ |
-| 12. Sin internet | ✓ | ✓ | ✓ | ✓ | ✓ (menos el buscador y el convertidor de YouTube, D-056) |
-| 13. Escribir con mando | — | — | — | — | ✓ **nuevo** (el teclado en pantalla entra al buscador) |
+| | Estela | TRAZO | RISCO | Salto (demo, solo pruebas) | PULSO | DERRAPE |
+|---|---|---|---|---|---|---|
+| 1. Celular | ✓ | ✓ | ✓ (dos toques = dash) | ✓ | ✓ (gestos) | ✓ |
+| 2. Mando | ✓ | ✓ | ✓ | ✓ (botones del celular) | ✓ (propio) | ✓ (propio) |
+| 3. Teclado | ✓ (dos jugadores) | ✓ (dos jugadores) | ✓ | ✓ | ✓ | ✓ |
+| 4. Pausa que detiene | ✓ | ✓ | ✓ **nuevo** | ✓ **nuevo** | ✓ la suya y la de RASTER **nuevo** | ✓ la suya y la de RASTER |
+| 5. Volver a empezar | ✓ | ✓ | ✓ **nuevo** (nivel nuevo) | ✓ **nuevo** | ✓ el suyo | ✓ |
+| 6. Salir al catálogo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 7. Sonido sí o no | ✓ | ✓ | ✓ **nuevo** (sonidos y lluvia) | — (no tiene sonidos) | ✓ **nuevo** (escucha `raster-sound`) | ✓ (escucha `raster-sound`) |
+| 8. Ayuda de controles | ✓ **nuevo** (pausa) | ✓ **nuevo** (pausa) | ✓ portada y pausa | ✓ **nuevo** (pausa) | ✓ la suya y `controls` **nuevo** | ✓ (pausa) |
+| 9. Resultados y otra | ✓ (podio) | ✓ | ✓ (Cumbre) | — (demo sin meta) | ✓ | ✓ |
+| 10. Calma | por medir | por medir | ✓ (destello suave, uno por segundo) | ✓ | por medir | por medir |
+| 11. Resoluciones | ✓ | ✓ | ✓ (escala entera) | ✓ | ✓ | ✓ |
+| 12. Sin internet | ✓ | ✓ | ✓ | ✓ | ✓ (menos el buscador y el convertidor de YouTube, D-056) | ✓ |
+| 13. Escribir con mando | — | — | — | — | ✓ **nuevo** (el teclado en pantalla entra al buscador) | — |
 
 ## Lo que se arregló (2026-12-14)
 

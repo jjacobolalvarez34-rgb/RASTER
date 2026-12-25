@@ -307,10 +307,12 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho, D-123] **RISCO, ambientes:** buscar referencias de Rain World y de Replaced (estética píxel, nivel de detalle, profundidad, iluminación) y llevar los niveles a eso.
   - [hecho, D-124] **RISCO, modo subida:** mejorarlo.
   - [hecho, paso 132] **RISCO, personaje principal:** mejores dibujos y mejores animaciones, y mejores assets en general.
-  - **Juego nuevo de carros:** carreras en 9 mapas distintos en modo historia, con buena dificultad y todas las mecánicas.
+  - [hecho, D-125, DERRAPE en beta] **Juego nuevo de carros:** carreras en 9 mapas distintos en modo historia, con buena dificultad y todas las mecánicas.
     - Rally primero, en ambientes diferentes y bien hechos; tipos de carro distintos, algunos estilo Mad Max.
     - Buen manejo y física realista. Los carros se diseñan bien antes de seguir con lo demás.
     - Vibra de la carrera de Ready Player One: frenética, casi al azar.
     - Mejoras gráficas, después de la base, cuidando la velocidad y con calidad configurable: ruido procedural, normal mapping, mapa de rugosidad, oclusión ambiental, sombras direccionales suaves, dispersión bajo la superficie, reflejos planos y cáusticas de agua, borde de luz Fresnel, niebla volumétrica, emisivo con bloom y tono ACES.
+  - [hecho] (2026-12-25, pedido suelto) **Carros de DERRAPE:** mejores texturas con referencias de carros reales, y turbo.
+  - [Decidir] **DERRAPE para varios jugadores** a la vez (idea, no la pidió el dueño): hoy es de uno contra siete rivales.
   - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
   - **Música libre para PULSO:** buscar canciones de metal o screamo, si se puede de bandas conocidas, con licencia que permita usarlas dando crédito (revisar también las condiciones de Pentakill, de League of Legends). Armarles nivel, meterlas al catálogo principal y grabar esos niveles.

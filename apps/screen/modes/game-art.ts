@@ -76,6 +76,25 @@ const RISCO = svg(`
   <path d="M240 30V12L254 17L240 22" fill="${GREEN}" stroke="${GREEN}" stroke-width="2" stroke-linejoin="round"/>
   <g fill="none" stroke="${RED}" stroke-width="2.5" stroke-linecap="round"><circle cx="184" cy="78" r="3.5" fill="${RED}"/><path d="M184 82V88M184 88L180 92M184 88L188 92M184 83L190 76M184 84L179 88"/></g>`);
 
+/** DERRAPE: la cola del carro cruzada en la curva, con tierra atrás y fuego en el escape. */
+const DERRAPE = svg(`
+  <defs><linearGradient id="art-derrape-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${INK}"/><stop offset="1" stop-color="#5a2410"/></linearGradient>
+  <radialGradient id="art-derrape-sol"><stop offset="0" stop-color="${AMBER}"/><stop offset="1" stop-color="${AMBER}" stop-opacity="0"/></radialGradient></defs>
+  <rect width="320" height="150" fill="url(#art-derrape-cielo)"/>
+  <circle cx="232" cy="74" r="62" fill="url(#art-derrape-sol)" opacity="0.55"/>
+  <path d="M0 86L34 60H62L78 78L112 52L128 86ZM196 86L214 40H232L240 66L268 58L290 86ZM282 86L304 50H320V86Z" fill="#1b0f0c"/>
+  <path d="M0 86H320V150H0Z" fill="#0f0a09"/>
+  <path d="M190 86H214Q196 110 320 150H36Q160 116 190 86Z" fill="#33201a"/>
+  <path d="M190 86Q160 116 36 150M214 86Q196 110 320 150" fill="none" stroke="${WHITE}" stroke-opacity="0.5" stroke-width="2"/>
+  <g fill="#c98a5c"><circle cx="70" cy="122" r="22" opacity="0.28"/><circle cx="44" cy="112" r="28" opacity="0.18"/><circle cx="96" cy="126" r="15" opacity="0.4"/><circle cx="16" cy="100" r="24" opacity="0.1"/></g>
+  <path d="M106 128L84 134L98 124L80 122L108 119Z" fill="${AMBER}"/>
+  <g transform="rotate(-7 158 104)">
+    <path d="M112 122V98L124 92L134 74H186L200 92L214 98V122Z" fill="${WHITE}"/><path d="M112 110H214V122H112Z" fill="${RED}"/>
+    <path d="M130 92L138 78H182L192 92Z" fill="#0B0B12"/><path d="M122 66H200V72H122ZM136 72H142V78H136ZM180 72H186V78H180Z" fill="${RED}"/>
+    <path d="M132 98H194V108H132Z" fill="#141418"/><rect x="116" y="99" width="14" height="7" fill="${RED}"/><rect x="196" y="99" width="14" height="7" fill="${RED}"/>
+    <rect x="114" y="120" width="20" height="13" rx="3" fill="#050506"/><rect x="192" y="120" width="20" height="13" rx="3" fill="#050506"/>
+  </g>`);
+
 /** PULSO lleva su propia identidad (D-105): negro, blanco con luz, y la letra es el nivel. */
 const PULSO = svg(`
   <defs><radialGradient id="art-pulso-luz"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -124,6 +143,7 @@ export const GAME_LOOKS: Record<string, GameLook> = {
   trazo: { art: TRAZO, tagline: 'Tiza contra sombras, en la pared y en la caja.' },
   oruga: { art: ORUGA, tagline: 'Apunta, calcula el arco y rompe la tierra.' },
   risco: { art: RISCO, tagline: 'Sube la pared de saliente en saliente.' },
+  derrape: { art: DERRAPE, tagline: 'Rally en nueve lugares que se quieren caer encima.' },
   pulso: { art: PULSO, tagline: 'La letra de la canción es el nivel.' },
   'paseo-de-noche': { art: PASEO, tagline: 'Pasea a la gatita por el pueblo.' },
   amigo: { art: AMIGO, tagline: 'Juega con alguien que está en otra casa.' },

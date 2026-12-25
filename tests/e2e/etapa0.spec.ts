@@ -655,6 +655,47 @@ test('RISCO beta: el panel la lanza y el celular juega (saltar empieza, la flech
   await expect(screen.locator('#guest')).toBeHidden();
 });
 
+test('DERRAPE beta: con el celular se entra a la carrera, se acelera y la pausa la detiene', async ({ browser }) => {
+  test.setTimeout(150_000); // dibuja en 3D: sin tarjeta de video arranca lento
+  const { page: screen, code } = await openScreen(browser);
+  const op = await openOperator(browser, operatorKey());
+  await op.getByTestId('op-title').waitFor({ timeout: 20_000 });
+  if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
+  const pad = await openController(browser, code, 'Mesa 1');
+
+  await op.getByRole('button', { name: 'Jugar DERRAPE (beta)' }).click();
+  await expect(screen.frameLocator('#guest').getByRole('heading', { name: 'DERRAPE' })).toBeVisible({ timeout: 30_000 });
+  await expect(pad.getByRole('button', { name: 'Acelerar' })).toBeVisible();
+  await expect(pad.getByRole('button', { name: 'Nitro' })).toBeVisible();
+
+  type Api = { mode: string; screen: string; setPreset(p: string): void; race: { time: number; racers: { car: { s: number } }[] } | null };
+  const state = () => screen.locator('#guest').evaluate((el) => {
+    const d = (el as HTMLIFrameElement).contentWindow!.__derrape as Api;
+    return { mode: d.mode, screen: d.screen, time: d.race?.time ?? -9, s: d.race?.racers[0]!.car.s ?? 0 };
+  });
+  // El título ya se ve mientras carga: se espera a que el juego esté listo de verdad.
+  await expect.poll(() => screen.locator('#guest').evaluate((el) => !!(el as HTMLIFrameElement).contentWindow!.__derrape), { timeout: 40_000 }).toBe(true);
+  await screen.locator('#guest').evaluate((el) => ((el as HTMLIFrameElement).contentWindow!.__derrape as Api).setPreset('minima'));
+  // Inicio, mapa, carro... el botón del celular entra a lo que esté elegido hasta que arranca la carrera.
+  for (let i = 0; i < 12 && (await state()).mode !== 'race'; i++) {
+    await pad.keyboard.press('Space', { delay: 200 });
+    await screen.waitForTimeout(900);
+  }
+  expect((await state()).mode).toBe('race');
+  await expect.poll(async () => (await state()).time, { timeout: 40_000 }).toBeGreaterThan(0);
+  const s0 = (await state()).s;
+  await pad.keyboard.down('Space');
+  await expect.poll(async () => (await state()).s, { timeout: 30_000 }).toBeGreaterThan(s0 + 6);
+  await pad.keyboard.up('Space');
+
+  await screen.locator('#guest').evaluate((el) => (el as HTMLIFrameElement).contentWindow!.dispatchEvent(new CustomEvent('raster-pause', { detail: { paused: true } })));
+  const quiet = (await state()).time;
+  await screen.waitForTimeout(800);
+  expect((await state()).time).toBe(quiet);
+  await op.getByRole('button', { name: 'Volver a la sala' }).click();
+  await expect(screen.locator('#guest')).toBeHidden();
+});
+
 // ─── Etapa 3b: máscaras ─────────────────────────────────────────────────────
 
 test('máscaras: se dibujan con el mouse, tapan en negro, se guardan y el panel las borra', async ({ browser }) => {
@@ -1365,6 +1406,8 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   const tap = async (button: number) => {
     for (const v of [true, false]) {
       await page.evaluate(([i, on]) => (window as unknown as { __pad: { set(i: number, v: boolean): void } }).__pad.set(i as number, on as boolean), [button, v]);
+      // Los mandos se leen una vez por cuadro: con el equipo ocupado, 120 ms pueden no alcanzar.
+      await page.evaluate(() => new Promise<void>((ok) => { let n = 3; const f = () => void (n-- ? requestAnimationFrame(f) : ok()); f(); }));
       await page.waitForTimeout(120);
     }
   };
@@ -1433,9 +1476,9 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await expect(page.locator('#guest')).toBeVisible();
   await page.waitForTimeout(800);
   await page.keyboard.down('Escape');
-  await page.waitForTimeout(1000);
-  await page.keyboard.up('Escape');
+  // Como lo haría una persona: se mantiene hasta que sale (PULSO puede estar cargando todavía).
   await expect(page.locator('#guest')).toBeHidden();
+  await page.keyboard.up('Escape');
   await expect(page.getByTestId('console')).toBeVisible();
 
   // Atrás de Android (window.__rasterBack): juego → catálogo → inicio → la app decide.

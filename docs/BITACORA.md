@@ -6546,3 +6546,46 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: jugar la Subida y decir si la marea aprieta mucho o poco.
 - Sigue: el juego de carros, música libre para PULSO y videos.
+
+## 2026-12-25 — Paso 134: DERRAPE, el juego de carros (a medias, en pausa)
+
+**Qué pidió el dueño:** un juego de carreras tipo rally, con nueve mapas en modo historia, física realista y buena calidad gráfica configurable. A mitad del trabajo pidió una pausa.
+
+**Qué se hizo (sin commit)**
+- `packages/games/derrape/`: pistas de los nueve mapas, siete carros, física, peligros, rivales, carrera e historia.
+- `apps/screen/invitados/derrape/`: utilidades de WebGL2, mallas, texturas con ruido, programas de dibujo, luz de cada mapa y modelos de carros, paisaje y peligros. Está escrito y pasa la revisión de tipos, pero nunca se ha visto en pantalla.
+
+**Pruebas:** en la última corrida, 76 de 78. Las otras dos pasaron el límite de 5 s; después se les dio más tiempo y se aligeró la física, y no se han vuelto a correr.
+
+**Dónde quedó y qué sigue**
+- Volver a correr `npx vitest run packages/games/derrape`.
+- Falta el dibujo de la escena (terreno, vía, pasadas y calidad), partículas, sonido, menús, controles, `raster.json`, catálogo, compilación web y `docs/juegos/DERRAPE.md`.
+- Escribir D-125 (motor propio en WebGL2, sin dependencia nueva): el código ya la cita.
+- De RISCO falta `pnpm test:web` con la Subida nueva.
+- Después: música libre para PULSO y videos.
+- No se retoma hasta que el dueño avise.
+
+## 2026-12-25 — Paso 135: DERRAPE terminado en beta, con carros nuevos y turbo
+
+**Qué pidió el dueño:** seguir con el juego de carros. Al ver las primeras fotos dijo que las texturas de los carros no le gustaban: que se buscaran referencias de carros reales y se les pusiera turbo.
+
+**Qué se hizo**
+- **DERRAPE completo:** nueve mapas en historia, carrera libre y contrarreloj, siete carros, siete rivales, sonido, menús, y cinco calidades gráficas más la automática. El diseño está en `docs/juegos/DERRAPE.md`; el motor, en D-125.
+- **Carros rehechos** con referencias del Grupo B y de carros armados: pintura metálica con laca y reflejos, óxido, calcomanías de marcas inventadas, y barro que se acumula en la carrera.
+- **Turbo** distinto en cada carro, con barra en pantalla, silbido y llamas por el escape.
+- **Error encontrado y corregido:** al pasar la meta los carros se salían por el final de la pista y caían debajo del terreno. Ahora frenan antes.
+- Quedó en el catálogo de RASTER y en `/jugar/`.
+- La prueba de RISCO que fallaba a veces (paso 133) era la de sesenta torres: se pasaba del límite de 5 s con el equipo ocupado. Ahora tiene 60 s.
+
+**Pruebas**
+- `pnpm lint` limpio y `pnpm test` 903 de 903 (78 son de DERRAPE).
+- `pnpm test:web` 9 de 9; cubre también la Subida de RISCO, que faltaba.
+- e2e: DERRAPE con celular en verde, y los de juegos invitados, RISCO y tienda desde el panel. No se corrió la suite e2e completa.
+- La prueba "modos (D-019)" fallaba a ratos, también sin DERRAPE en el catálogo: sus pulsaciones eran muy cortas para un equipo ocupado. Se cambió la prueba, no el juego: el botón del mando dura al menos tres cuadros y Escape se mantiene hasta que el juego sale. Después, cuatro de cuatro.
+- Meta: los nueve mapas corridos con piloto automático, y en todos el carro frena sobre la pista.
+- Velocidad en Intel HD 4600 a 1366x641: Baja 59 a 60, Media 34 a 43, Alta 17 a 23 cuadros por segundo.
+
+**Pendiente**
+- Del usuario: jugar DERRAPE en el proyector, con celular y con mando, y decir si la dificultad está bien. "Sync fork".
+- Mínima y Ultra no se han medido.
+- Sigue: música libre para PULSO y videos.

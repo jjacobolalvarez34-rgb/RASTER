@@ -1,0 +1,839 @@
+// DERRAPE: programas de dibujo. Lo que no cabe en un equipo lento está detrás de una palabra
+// (SHADOW, DETAIL, LIGHTS, MIRROR, HDR...): el programa se arma sin eso y no cuesta nada.
+
+const FRAME = `
+uniform vec3 uEye, uSun, uSunCol, uSkyTop, uSkyMid, uSkyLow, uFogCol;
+uniform vec4 uFog; // densidad, alto, baja con la altura, brillo hacia el sol
+uniform float uTime;
+`;
+
+/** Cielo sin nubes: también es lo que reflejan la pintura, el vidrio y los charcos. */
+const SKY = `
+vec3 skyAt(vec3 d) {
+  float h = clamp(d.y, -1.0, 1.0);
+  vec3 c = mix(uSkyMid, uSkyTop, pow(max(h, 0.0), 0.55));
+  c = mix(c, uSkyLow, smoothstep(0.02, -0.25, h));
+  float s = max(dot(d, uSun), 0.0);
+  return c + uSunCol * (0.06 * pow(s, 6.0) + 0.16 * pow(s, 60.0));
+}
+`;
+const TONE = `
+vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+vec3 toScreen(vec3 c) { return pow(aces(c), vec3(1.0 / 2.2)); }
+`;
+
+export const SCENE_VERT = `
+in vec3 aPos; in vec4 aNormal; in vec4 aColor; in vec4 aMat;
+#ifdef INST
+in vec4 aInst; in vec4 aTurn;
+#endif
+#ifdef ROAD
+in vec2 aRoad;
+out vec2 vRoad;
+#endif
+uniform mat4 uVP, uModel;
+uniform float uTime;
+uniform vec4 uWind; // fuerza x, z, ráfaga
+uniform vec3 uSink; // cuánto se hunde lo lejano (curva del horizonte)
+out vec3 vPos, vLocal, vNormal;
+out vec4 vColor;
+out vec4 vMat;
+flat out int vLayer;
+flat out float vSeed;
+#ifdef SHADOW
+uniform mat4 uShadowVP;
+out vec3 vShadow;
+#endif
+#ifdef CLIP
+uniform float uClip;
+out float vClip;
+#endif
+void main() {
+  int layer = int(aMat.w + 0.5);
+  vec3 p = aPos, n = aNormal.xyz;
+  vSeed = 0.0;
+#ifdef INST
+  p *= aInst.w;
+  vLocal = p;
+  if (layer == 9) {
+    float g = sin(uTime * 1.7 + aTurn.w * 6.28 + p.y * 0.35) + 0.5 * sin(uTime * 3.9 + aTurn.w * 17.0 + p.x);
+    p.xz += uWind.xy * g * 0.012 * max(p.y, 0.0);
+    p.y += 0.02 * g * uWind.z;
+  }
+  p = vec3(p.x * aTurn.x + p.z * aTurn.y, p.y, -p.x * aTurn.y + p.z * aTurn.x) + aInst.xyz;
+  n = vec3(n.x * aTurn.x + n.z * aTurn.y, n.y, -n.x * aTurn.y + n.z * aTurn.x);
+  vSeed = aTurn.w;
+  vColor = vec4(aColor.rgb * aColor.rgb * (0.78 + 0.44 * aTurn.z), aColor.a);
+#else
+  vLocal = p;
+  p = (uModel * vec4(p, 1.0)).xyz;
+  n = mat3(uModel) * n;
+  vColor = vec4(aColor.rgb * aColor.rgb, aColor.a);
+#endif
+#ifdef ROAD
+  vRoad = aRoad;
+#endif
+  vPos = p; vNormal = n;
+  vMat = vec4(aMat.xyz / 255.0, 0.0);
+  vLayer = layer;
+#ifdef SHADOW
+  vec4 q = uShadowVP * vec4(p + normalize(n) * 0.06, 1.0);
+  vShadow = q.xyz * 0.5 + 0.5;
+#endif
+#ifdef CLIP
+  vClip = p.y - uClip;
+#endif
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+
+export const SCENE_FRAG = `
+in vec3 vPos, vLocal, vNormal;
+in vec4 vColor, vMat;
+flat in int vLayer;
+flat in float vSeed;
+#ifdef ROAD
+in vec2 vRoad;
+uniform float uHalf;
+uniform vec4 uOff; // color del borde y su capa
+#endif
+#ifdef CLIP
+in float vClip;
+#endif
+${FRAME}
+uniform sampler2DArray uMats;
+uniform sampler2D uNoise;
+uniform vec3 uPaint, uPaint2;
+uniform vec3 uLamp; // luces de atrás, daño, brillo de contorno
+uniform vec4 uSteep; // color de lo empinado y su capa
+uniform float uWet, uWaterY, uSnow, uCaustic, uHot;
+#ifdef SHADOW
+in vec3 vShadow;
+uniform sampler2DShadow uShadow;
+uniform float uShadowPx;
+#endif
+#ifdef LIGHTS
+uniform vec4 uLight[LIGHTS];
+uniform vec4 uLightCol[LIGHTS];
+uniform vec4 uHead; uniform vec3 uHeadDir;
+#endif
+#ifdef MIRROR
+uniform sampler2D uMirror;
+uniform vec2 uPx;
+uniform float uMirrorY;
+#endif
+#ifdef SKIN
+uniform sampler2D uSkin;
+uniform vec4 uBox;  // de metros a la piel (0 = sin piel) y a qué altura está el piso
+uniform vec4 uCoat; // óxido, metalizado, mugre, luces que refleja
+uniform vec3 uDirt;
+#endif
+out vec4 frag;
+${SKY}
+${TONE}
+#ifdef SKIN
+// La piel del carro (livery.ts): cada cara tiene su franja. Las derivadas van a mano para que no se note el corte.
+vec4 skinAt(vec3 p, vec3 n, out vec2 m) {
+  vec3 a = abs(n), dx = dFdx(p), dy = dFdy(p);
+  float y = 1.0 - (p.y - uBox.w) * uBox.y;
+  vec2 q, gx, gy;
+  if (a.y > 0.62) { m = p.xz; q = vec2(0.5 - p.z * uBox.x, 2.5 + p.x * uBox.z); gx = vec2(dx.z * uBox.x, dx.x * uBox.z); gy = vec2(dy.z * uBox.x, dy.x * uBox.z); }
+  else if (a.x > a.z * 0.8) { m = p.zy; float s = n.x > 0.0 ? -1.0 : 1.0; q = vec2(0.5 + s * p.z * uBox.x, y + (n.x > 0.0 ? 0.0 : 1.0)); gx = vec2(dx.z * uBox.x, dx.y * uBox.y); gy = vec2(dy.z * uBox.x, dy.y * uBox.y); }
+  else { m = p.xy; float s = n.z > 0.0 ? 1.0 : -1.0; q = vec2(0.5 - s * 0.25 + s * p.x * uBox.z * 0.5, y + 3.0); gx = vec2(dx.x * uBox.z * 0.5, dx.y * uBox.y); gy = vec2(dy.x * uBox.z * 0.5, dy.y * uBox.y); }
+  vec2 k = vec2(1.0, 0.25);
+  return uBox.x > 0.0 ? textureGrad(uSkin, q * k, gx * k, gy * k) : vec4(0.0, 1.0, 0.0, 1.0);
+}
+// Lo que se ve en la laca: cielo con nubes, el borde del monte y el piso; en el garaje, lámparas largas.
+vec3 around(vec3 r) {
+  vec2 go = vPos.xz * 0.006;
+  float ridge = 0.02 + 0.2 * texture(uNoise, vec2(r.x / (abs(r.x) + abs(r.z) + 0.01) * 0.35 + go.x + go.y, 0.37)).r;
+  vec2 up = r.xz / max(r.y + 0.12, 0.08);
+  vec3 c = skyAt(r) * (0.55 + 0.9 * texture(uNoise, up * 0.06 + go).r);
+  c = mix((uSkyLow + uFogCol) * 0.16, c, smoothstep(ridge - 0.02, ridge + 0.04, r.y));
+  if (uCoat.w > 1.0) {
+    vec2 b = abs(fract(vec2(up.x * 0.55, up.y * 0.2 + 0.5)) - 0.5);
+    c += uCoat.w * smoothstep(0.2, 0.16, b.x) * smoothstep(0.42, 0.4, b.y) * smoothstep(0.1, 0.2, r.y) * smoothstep(3.6, 2.6, max(abs(up.x), abs(up.y)));
+  } else if (uCoat.w > 0.0) {
+    float s = abs(fract(up.y * 0.4 + (vPos.x + vPos.z) * 0.06) - 0.5);
+    c += vec3(1.0, 0.75, 0.5) * uCoat.w * smoothstep(0.1, 0.03, s) * smoothstep(1.5, 0.7, abs(up.x)) * smoothstep(0.1, 0.3, r.y) * 1.6;
+  }
+  return c;
+}
+#endif
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+
+// Textura por la cara que más mira: arriba y abajo usa x,z; los lados, la pared.
+vec4 texel(int layer, vec3 p, vec3 n, float scale, out vec2 uv, out int axis) {
+  vec3 a = abs(n);
+  axis = a.y > 0.62 ? 1 : (a.x > a.z ? 0 : 2);
+  uv = (axis == 1 ? p.xz : axis == 0 ? p.zy : p.xy) * scale;
+  return texture(uMats, vec3(uv, float(layer)));
+}
+#ifdef SHADOW
+float shadowAt(vec3 q) {
+  vec2 e = abs(q.xy - 0.5) * 2.0;
+  float edge = max(e.x, e.y);
+  if (edge > 0.98 || q.z > 1.0) return 1.0;
+  float z = q.z - 0.0009, s = 0.0;
+#if SHADOW > 1
+  float a = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) * 6.283;
+  vec2 r = vec2(cos(a), sin(a)) * uShadowPx;
+  for (int i = 0; i < 9; i++) {
+    float f = sqrt((float(i) + 0.5) / 9.0) * 2.6, t = float(i) * 2.39996;
+    vec2 o = vec2(cos(t), sin(t)) * f;
+    s += texture(uShadow, vec3(q.xy + vec2(o.x * r.x - o.y * r.y, o.x * r.y + o.y * r.x), z));
+  }
+  s /= 9.0;
+#else
+  s = 0.25 * (texture(uShadow, vec3(q.xy + vec2(-0.7, -0.4) * uShadowPx, z)) + texture(uShadow, vec3(q.xy + vec2(0.7, -0.4) * uShadowPx, z))
+    + texture(uShadow, vec3(q.xy + vec2(0.4, 0.8) * uShadowPx, z)) + texture(uShadow, vec3(q.xy + vec2(-0.4, 0.8) * uShadowPx, z)));
+#endif
+  return mix(s, 1.0, smoothstep(0.8, 0.98, edge));
+}
+#endif
+
+void main() {
+#ifdef CLIP
+  if (vClip < 0.0) discard;
+#endif
+  vec3 V = uEye - vPos;
+  float dist = length(V);
+  V /= dist;
+  vec3 N = normalize(vNormal);
+  if (dot(N, V) < 0.0 && vLayer != 9) N = -N;
+  vec3 G = N;
+  vec3 col = vColor.rgb;
+  float ao = vColor.a, rough = vMat.x, metal = vMat.y, glow = vMat.z;
+  int layer = vLayer, tex = layer;
+  float scale = 0.28, detail = 1.0;
+  vec3 emit = vec3(0.0);
+  float mirror = 0.0, rim = 0.0, sss = 0.0;
+
+  vec3 U = N;
+#if !defined(ROAD) && !defined(LAND)
+  U = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
+#endif
+#ifdef SKIN
+  float coat = 0.0, coat0 = 0.04, spark = 0.0;
+  if (uCoat.x > 0.0 && layer != 15) {
+    vec2 m;
+    vec4 k = skinAt(vLocal, U, m);
+    vec4 n1 = texture(uNoise, m * 0.42 + 0.13), n2 = texture(uNoise, m * 2.1);
+    float high = vLocal.y - uBox.w, worn = n1.r * 0.62 + n2.g * 0.38;
+    if (layer == 14) {
+      col = mix(uPaint, uPaint2, max(k.r, step(col.r, 0.5)));
+      col = mix(col, vec3(0.84), k.b) * mix(0.03, 1.0, k.g);
+      // El metalizado se apaga de canto y chispea de frente.
+      float shiny = uCoat.y * (1.0 - k.b) * k.g;
+      spark = shiny * pow(texture(uNoise, m * 9.0).a, 9.0) * smoothstep(9.0, 2.5, dist);
+      metal = shiny * 0.55; rough = 0.42;
+      coat = 1.0;
+      // Óxido: primero salta la laca, luego asoma lata pelada y al centro la costra.
+      float t0 = mix(0.8, 0.44, uCoat.x) - uLamp.y * 0.16 - smoothstep(0.6, 0.2, high) * 0.06 * step(0.1, uCoat.x), r1 = smoothstep(t0, t0 + 0.02, worn), r2 = smoothstep(t0 + 0.025, t0 + 0.07, worn);
+      col = mix(col * mix(1.0, 0.8 + 0.4 * n1.g, uCoat.x), vec3(0.3, 0.29, 0.28), r1);
+      col = mix(col, mix(vec3(0.075, 0.026, 0.012), vec3(0.32, 0.115, 0.035), n2.r * 1.5 - 0.25), r2);
+      metal = mix(metal, 0.8, r1 * (1.0 - r2)); rough = mix(rough, 0.86, r2);
+      coat *= (1.0 - r1) * (1.0 - uCoat.x * 0.55);
+    } else if (layer == 16) {
+      col = mix(col, vec3(0.8), k.b * step(0.0, vLocal.z)); coat = 1.0; coat0 = 0.09;
+    } else if (layer == 10 && metal < 0.6) {
+      col = mix(vec3(0.05, 0.02, 0.012), vec3(0.36, 0.13, 0.04), clamp(worn * 2.6 - 0.8, 0.0, 1.0));
+      col = mix(col, vec3(0.2, 0.19, 0.18), smoothstep(0.58, 0.62, n1.g)); rough = 0.85;
+    }
+    // Barro y polvo: suben desde el zócalo y se quedan en lo plano.
+    float mud = clamp(uCoat.z * (smoothstep(0.95, 0.12, high) * 1.5 + 0.35 * max(U.y, 0.0) + 0.25) * (0.35 + 1.3 * n1.g) - (1.0 - uCoat.z) * 0.25 - (n2.r - 0.4) * 0.6 * uCoat.z, 0.0, 1.0);
+    if (layer == 16) mud *= 0.55;
+    col = mix(col, uDirt * (0.5 + n2.g), mud * 0.92); rough = mix(rough, 0.92, mud); metal *= 1.0 - mud; coat *= 1.0 - mud * 0.95; spark *= 1.0 - mud;
+  }
+#endif
+  if (layer == 14) {
+#ifndef SKIN
+    col = mix(uPaint2, uPaint, step(0.5, col.r)) * (0.25 + 0.75 * col.g);
+#else
+    if (uCoat.x <= 0.0) col = mix(uPaint2, uPaint, step(0.5, col.r)) * (0.25 + 0.75 * col.g);
+#endif
+    tex = 0; detail = 0.0; rim = uLamp.z * 0.35; scale = 0.8;
+  }
+  else if (layer == 13) { tex = 11; scale = 0.12; }
+  else if (layer == 16) { tex = 0; detail = 0.0; rim = uLamp.z * 0.35; }
+  else if (layer == 15) { tex = 0; detail = 0.0; float back = step(col.g * 3.0, col.r) * step(0.2, col.r); emit = col * glow * 9.0 * mix(1.0, uLamp.x, back * step(0.001, uLamp.x)); }
+  else if (layer == 17) { tex = 4; }
+  else if (layer == 18) { tex = 0; }
+  else if (layer == 9) { sss = 1.0; scale = 0.5; }
+  else if (layer == 5) { sss = 0.5; scale = 0.16; }
+  else if (layer == 7) scale = 0.32;
+  else if (layer == 4) scale = 0.11;
+  else if (layer == 10) scale = 0.5;
+
+  vec2 uv; int axis;
+#ifdef ROAD
+  float side = abs(vRoad.x);
+  vec4 wide = texture(uNoise, vPos.xz * 0.021);
+  float edge = smoothstep(0.92, 1.16, side + (wide.g - 0.5) * 0.32);
+  vec4 t = texel(layer, vPos, N, layer == 6 ? 0.2 : 0.3, uv, axis);
+  float d = side * uHalf, rut = exp(-pow((abs(d - uHalf * 0.0) - 0.95) * 2.6, 2.0)) * (1.0 - edge);
+  bool hard = layer == 6 || layer == 10;
+  if (hard) {
+    col *= 0.86 + 0.3 * wide.r;
+    float dash = step(0.5, fract(vRoad.y / 9.0)) * smoothstep(0.1, 0.07, d);
+    float line = smoothstep(0.09, 0.06, abs(d - uHalf * 0.93));
+    float worn = smoothstep(0.3, 0.55, wide.b + t.r * 0.3);
+    if (layer == 6) col = mix(col, vec3(0.62, 0.58, 0.48), max(dash, line) * worn * 0.85);
+    else col *= 0.75 + 0.5 * step(0.04, fract(vRoad.y / 3.0));
+    col *= 1.0 - rut * 0.18;
+  } else {
+    col *= 1.0 - rut * 0.3;
+    rough = mix(rough, rough * 0.8, rut);
+    col *= 1.0 + 0.16 * exp(-d * d * 3.0) + (wide.r - 0.5) * 0.4;
+  }
+  if (edge > 0.01) {
+    vec2 uv2; int ax2;
+    vec4 t2 = texel(int(uOff.w), vPos, N, 0.28, uv2, ax2);
+    t = mix(t, t2, edge);
+    col = mix(col, uOff.rgb * (0.75 + 0.5 * wide.r), edge);
+    rough = mix(rough, 0.85, edge);
+  }
+#else
+  vec4 t = texel(tex, vLocal, U, scale, uv, axis);
+#ifdef LAND
+  float steep = smoothstep(0.86, 0.66, N.y + (t.r - 0.5) * 0.12);
+  if (steep > 0.01) {
+    vec2 uv2; int ax2;
+    vec4 t2 = texel(int(uSteep.w), vPos, N, 0.09, uv2, ax2);
+    t = mix(t, t2, steep);
+    float band = texture(uNoise, vec2(vPos.y * 0.05, (vPos.x + vPos.z) * 0.002)).r;
+    col = mix(col, uSteep.rgb * (0.6 + 0.8 * band), steep);
+    if (axis == 1) uv = uv2;
+  }
+  col *= 0.72 + 0.56 * texture(uNoise, vPos.xz * 0.0063).r;
+#endif
+#endif
+  // Lo lejano se ve parejo: el detalle fino solo parpadea.
+  float fine = detail * smoothstep(170.0, 20.0, dist);
+  col *= mix(1.0, t.r * 2.0, detail * mix(0.55, 1.0, fine));
+#ifdef DETAIL
+  rough = clamp(rough + (t.a - 0.55) * 0.55 * detail, 0.04, 1.0);
+  if (layer != 14 && layer != 16) {
+    // Relieve: inclina la normal según la textura, con el marco sacado de la pantalla.
+    vec2 b = (t.gb * 2.0 - 1.0) * fine;
+    vec3 dp1 = dFdx(vPos), dp2 = dFdy(vPos);
+    vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+    vec3 p2 = cross(dp2, N), p1 = cross(N, dp1);
+    vec3 T = p2 * du1.x + p1 * du2.x, B = p2 * du1.y + p1 * du2.y;
+    float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+    N = normalize(N + (T * b.x + B * b.y) * inv);
+  }
+#endif
+
+  // Ventanas de edificio: cada una prende o no, y algunas titilan.
+  if (layer == 13) {
+    vec2 w = axis == 0 ? vLocal.zy : vLocal.xy;
+    vec2 cell = floor(w / vec2(1.35, 2.7)), f = fract(w / vec2(1.35, 2.7));
+    float pane = step(0.16, f.x) * step(f.x, 0.84) * step(0.22, f.y) * step(f.y, 0.86) * (axis == 1 ? 0.0 : 1.0);
+    float r = hash(cell + floor(vSeed * 97.0)), row = hash(vec2(cell.y, vSeed * 31.0));
+    float lit = step(0.66, r) * step(0.3, row) * (0.35 + 0.65 * hash(cell * 1.7 + 3.1));
+    vec3 warm = r > 0.975 ? vec3(0.1, 0.8, 1.0) : r > 0.95 ? vec3(1.0, 0.12, 0.45) : r > 0.76 ? vec3(1.0, 0.58, 0.26) : vec3(0.7, 0.8, 1.0);
+    emit += warm * lit * pane * glow * 1.4 * smoothstep(320.0, 40.0, dist) * smoothstep(-10.0, 50.0, dist);
+    emit += warm * lit * glow * 0.26 * smoothstep(40.0, 320.0, dist) * (axis == 1 ? 0.0 : 1.0);
+    rough = mix(rough, 0.12, pane); col = mix(col, vec3(0.02), pane);
+  }
+  if (layer == 17) {
+    vec2 q = vPos.xz * 0.05 + vec2(0.0, uTime * 0.03);
+    float a = texture(uNoise, q).r, b = texture(uNoise, q * 2.7 - uTime * 0.02).b;
+    float hot = smoothstep(0.5, 0.05, b) * smoothstep(0.3, 0.7, a) + smoothstep(0.62, 0.85, a);
+    emit += mix(vec3(0.5, 0.03, 0.0), vec3(4.5, 1.3, 0.16), hot) * hot * 1.8;
+    col *= 0.15;
+  }
+#ifdef LAND
+  // Grietas de lava en la tierra del volcán.
+  if (uHot > 0.0) {
+    vec2 q = vPos.xz * 0.013;
+    float a = texture(uNoise, q).b, b = texture(uNoise, vPos.xz * 0.06 + uTime * 0.004).r;
+    float hot = smoothstep(0.2, 0.03, a) * smoothstep(0.25, 0.6, b + 0.2) * uHot;
+    emit += mix(vec3(1.1, 0.07, 0.0), vec3(6.0, 1.9, 0.25), hot * b * 1.5) * hot;
+    col *= 1.0 - hot * 0.9;
+  }
+#endif
+  if (uSnow > 0.0 && layer != 15 && layer != 5) { float s = smoothstep(0.35, 0.8, G.y + (t.r - 0.5) * 0.5) * uSnow; col = mix(col, vec3(0.78, 0.84, 0.92), s); rough = mix(rough, 0.7, s); sss = max(sss, s * 0.5); }
+
+  // Mojado: oscurece, alisa y en lo hondo deja charcos que reflejan.
+  float puddle = 0.0;
+  if (uWet > 0.0) {
+    float open = smoothstep(0.3, 0.9, G.y);
+#ifdef ROAD
+    puddle = smoothstep(0.52, 0.62, texture(uNoise, vPos.xz * 0.017 + 0.31).r + rut * 0.05 - edge * 0.2) * open * uWet * smoothstep(0.985, 0.998, G.y);
+#endif
+    float w = uWet * open;
+    col *= 1.0 - 0.42 * w * (1.0 - metal);
+    rough = mix(rough, rough * 0.45, w);
+    rough = mix(rough, 0.03, puddle);
+    N = normalize(mix(N, G, puddle));
+    N.xz += (texture(uNoise, vPos.xz * 0.6 + uTime * vec2(0.31, 0.27)).rg - 0.5) * 0.05 * puddle;
+  }
+  col = max(col, 0.0);
+  if (uLamp.y > 0.0 && (layer == 14 || layer == 10)) col *= 1.0 - uLamp.y * smoothstep(0.25, 0.75, texture(uNoise, vLocal.xz * 0.35 + vLocal.y * 0.3).r) * 0.6;
+
+  // Luz.
+  float sun = dot(N, uSun), wrap = mix(max(sun, 0.0), clamp((sun + 0.5) / 1.5, 0.0, 1.0), sss);
+  float shade = 1.0;
+#ifdef SHADOW
+  shade = shadowAt(vShadow);
+#endif
+  vec3 sky = mix(uSkyLow * 0.55, mix(uSkyMid, uSkyTop, 0.55), N.y * 0.5 + 0.5);
+  vec3 spec0 = mix(vec3(0.04), col, metal), base = col * (1.0 - metal);
+  vec3 light = base * (sky * ao + uSunCol * wrap * shade);
+  // Luz que atraviesa hojas y nieve desde atrás.
+  if (sss > 0.0) light += base * uSunCol * vec3(1.0, 0.95, 0.6) * pow(max(dot(-V, uSun), 0.0), 3.0) * 0.55 * sss * mix(0.35, 1.0, shade);
+  float nv = max(dot(N, V), 0.001);
+  vec3 H = normalize(uSun + V);
+  float a2 = max(rough * rough, 0.003); a2 *= a2;
+  float nh = max(dot(N, H), 0.0), dd = nh * nh * (a2 - 1.0) + 1.0;
+  float gg = 0.5 / mix(2.0 * max(sun, 0.0) * nv, max(sun, 0.0) + nv, max(rough, 0.05));
+  vec3 F = spec0 + (1.0 - spec0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+  light += uSunCol * F * min(a2 / (3.1416 * dd * dd) * gg, 24.0) * max(sun, 0.0) * shade;
+  // Reflejo del ambiente, más fuerte de canto (Fresnel).
+  float fres = pow(1.0 - nv, 5.0), gloss = (1.0 - rough) * (1.0 - rough);
+  vec3 env = spec0 + (max(vec3(1.0 - rough), spec0) - spec0) * fres;
+#ifndef SKIN
+  if (layer == 14) env = max(env, vec3(0.05 + 0.5 * fres));
+  if (layer == 16) env = max(env, vec3(0.1 + 0.8 * fres));
+#endif
+  vec3 R = reflect(-V, N), seen = skyAt(R);
+  // Bajo el horizonte refleja la tierra, no el cielo.
+  seen = mix(seen, mix(sky, seen, gloss), step(0.0, 1.0 - metal));
+#ifdef MIRROR
+  if (puddle > 0.02 || (uWet > 0.4 && G.y > 0.96 && rough < 0.6)) {
+    float level = smoothstep(1.3, 0.1, abs(vPos.y - uMirrorY));
+    vec2 suv = gl_FragCoord.xy * uPx + N.xz * vec2(0.35, 0.8) * (0.4 + rough);
+    vec3 m = texture(uMirror, clamp(suv, 0.002, 0.998)).rgb;
+    seen = mix(seen, m, level * smoothstep(0.62, 0.1, rough));
+  }
+#endif
+  light += env * seen * mix(0.35, 1.0, ao) * mix(0.35, 1.0, gloss) * mix(0.55, 1.0, shade);
+#ifdef SKIN
+  // Laca: una capa lisa encima de la pintura, con su propio reflejo y una piel de naranja casi invisible.
+  if (coat > 0.01) {
+    vec3 C = normalize(G + (texture(uNoise, vLocal.zy * 1.3 + vLocal.x).rgb - 0.5) * (layer == 14 ? 0.014 : 0.0));
+    float cv = max(dot(C, V), 0.001), fc = (coat0 + (1.0 - coat0) * pow(1.0 - cv, 5.0)) * coat, ch = max(dot(C, H), 0.0);
+    float cd = ch * ch * (0.00016 - 1.0) + 1.0;
+    light = light * (1.0 - fc) + around(reflect(-V, C)) * fc * mix(0.3, 1.0, ao) * mix(0.6, 1.0, shade);
+    light += uSunCol * coat * coat0 * min(0.00016 / (3.1416 * cd * cd) * 0.25, 40.0) * max(sun, 0.0) * shade;
+    light += spark * (uSunCol * pow(ch, 40.0) * shade * 5.0 + sky * 1.2);
+  }
+#endif
+  light += rim * fres * (uSkyMid * 1.2 + uSunCol * 0.25 * max(dot(-V, uSun), 0.0));
+#ifdef LIGHTS
+  for (int i = 0; i < LIGHTS; i++) {
+    vec3 L = uLight[i].xyz - vPos;
+    float q = length(L), k = uLight[i].w;
+    if (q > k) continue;
+    L /= q;
+    float f = pow(1.0 - q / k, 2.0) * 14.0 / (6.0 + q * q);
+    float nl = mix(max(dot(N, L), 0.0), 0.5, sss * 0.5);
+    light += uLightCol[i].rgb * f * (base * nl + spec0 * pow(max(dot(N, normalize(L + V)), 0.0), mix(180.0, 8.0, rough)) * (1.5 - rough) * 3.0);
+  }
+  if (uHead.w > 0.0) {
+    vec3 L = uHead.xyz - vPos;
+    float q = length(L);
+    L /= q;
+    float cone = smoothstep(0.86, 0.985, dot(-L, uHeadDir));
+    float f = cone * uHead.w * 260.0 / (40.0 + q * q) * smoothstep(120.0, 60.0, q);
+    light += vec3(1.0, 0.93, 0.8) * f * (base * max(dot(N, L), 0.0) + spec0 * pow(max(dot(N, normalize(L + V)), 0.0), 60.0));
+  }
+#endif
+  // Cáusticas: la red de luz en el fondo del agua.
+  if (uCaustic > 0.0 && vPos.y < uWaterY) {
+    float deep = uWaterY - vPos.y;
+    vec2 q = vPos.xz * 0.16;
+    float c = min(texture(uNoise, q + uTime * vec2(0.021, 0.013)).b, texture(uNoise, q * 1.13 - uTime * vec2(0.017, 0.022)).b);
+    light += base * uSunCol * pow(1.0 - c, 7.0) * 2.6 * exp(-deep * 0.35) * smoothstep(0.0, 0.25, deep) * shade * uCaustic;
+    light *= mix(vec3(1.0), vec3(0.42, 0.78, 0.8), 1.0 - exp(-deep * 0.5));
+  }
+  light += emit;
+
+  // Niebla: más densa abajo, y se enciende mirando al sol.
+  float hgt = clamp(exp(-(vPos.y - uFog.y) * uFog.z), 0.15, 3.0);
+  float f = 1.0 - exp(-pow(dist * uFog.x, 1.35) * hgt);
+  vec3 fc = uFogCol + uSunCol * uFog.w * pow(max(dot(-V, uSun), 0.0), 5.0);
+  light = mix(light, fc, clamp(f, 0.0, 1.0));
+#ifdef HDR
+  frag = vec4(min(light, 60.0), 1.0);
+#else
+  frag = vec4(toScreen(light), 1.0);
+#endif
+}`;
+
+export const SHADOW_FRAG = `void main() {}`;
+
+export const FULL_VERT = `
+out vec2 vUv;
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.99999, 1.0);
+}`;
+
+export const SKY_FRAG = `
+in vec2 vUv;
+${FRAME}
+uniform mat4 uBack;
+uniform sampler2D uNoise;
+uniform vec4 uCloud; // cuánto cubre, brillo, velocidad, estrellas
+uniform vec4 uRidge; // alto, aspereza, segunda fila, luces de ciudad
+uniform vec3 uRidgeCol, uAurora;
+out vec4 frag;
+${SKY}
+${TONE}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+void main() {
+  vec4 q = uBack * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 d = normalize(q.xyz / q.w - uEye);
+  vec3 c = skyAt(d);
+  float s = max(dot(d, uSun), 0.0);
+  float up = max(d.y, 0.0);
+  if (uCloud.w > 0.0) {
+    vec2 g = vec2(atan(d.x, d.z) * 90.0, d.y * 120.0), cell = floor(g);
+    float r = hash(cell);
+    c += vec3(0.9, 0.95, 1.0) * uCloud.w * step(0.985, r) * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * smoothstep(0.05, 0.3, d.y) * (0.6 + 0.4 * sin(uTime * 2.0 + r * 900.0));
+  }
+  if (uAurora.x + uAurora.y > 0.0 && d.y > 0.02) {
+    vec2 a = d.xz / (d.y + 0.25);
+    float w = texture(uNoise, a * 0.12 + uTime * 0.004).r;
+    float band = smoothstep(0.1, 0.0, abs(w - 0.5)) * (0.5 + 0.5 * texture(uNoise, vec2(a.x * 1.4, uTime * 0.02)).g);
+    c += mix(uAurora, uAurora.zxy, smoothstep(0.1, 0.7, d.y)) * band * smoothstep(0.02, 0.25, d.y) * 1.5;
+  }
+  c += uSunCol * smoothstep(0.9993, 0.9997, s) * 7.0 * (1.0 - uCloud.x);
+  if (uCloud.x > 0.0 && d.y > 0.0) {
+    vec2 p = d.xz / (d.y + 0.12) * 0.11 + uTime * uCloud.z * vec2(0.004, 0.002);
+    float n = texture(uNoise, p).r * 0.65 + texture(uNoise, p * 3.1 + 0.4).g * 0.35;
+    float k = smoothstep(1.0 - uCloud.x, 1.35 - uCloud.x, n + 0.28) * smoothstep(0.0, 0.16, d.y);
+    float lit = texture(uNoise, p + uSun.xz * 0.02).r;
+    vec3 cc = mix(uSkyMid * 0.75, uSunCol * 0.55 + uSkyMid, clamp((n - lit) * 3.0 + 0.45, 0.0, 1.0)) * uCloud.y;
+    c = mix(c, cc + uSunCol * 0.35 * pow(s, 12.0), k * 0.92);
+  }
+  // Montañas (o torres) al fondo: dos filas de silueta metidas en la niebla.
+  float az = atan(d.x, d.z) / 6.2832;
+  for (int i = 0; i < 2; i++) {
+    float o = float(i), h;
+    if (uRidge.w > 0.0) {
+      float k = 90.0 + o * 60.0, id = floor(az * k);
+      h = uRidge.x * (0.25 + 0.95 * pow(hash(vec2(id, o)), 2.2)) * (1.0 - o * 0.45);
+      if (d.y < h && d.y > -0.05) {
+        vec3 b = mix(uRidgeCol, uFogCol, 0.35 + 0.4 * (1.0 - o));
+        vec2 w = vec2(fract(az * k) * 7.0, d.y * 260.0);
+        float on = step(0.72, hash(floor(w) + id)) * step(0.25, fract(w.x)) * step(0.3, fract(w.y));
+        float r = hash(vec2(id, 3.0));
+        b += (r > 0.6 ? vec3(1.0, 0.25, 0.5) : r > 0.3 ? vec3(0.2, 0.7, 1.0) : vec3(1.0, 0.7, 0.35)) * on * uRidge.w * 0.5;
+        c = b;
+      }
+    } else {
+      float w = texture(uNoise, vec2(az * (3.0 - o) + o * 0.37, 0.13 + o * 0.4)).r * 0.75 + texture(uNoise, vec2(az * 14.0, 0.7 + o * 0.1)).g * 0.25 * uRidge.y;
+      h = uRidge.x * (w * 1.7 - 0.35) * (1.0 - o * uRidge.z);
+      if (d.y < h) c = mix(uRidgeCol, uFogCol, clamp(0.72 - o * 0.3 + (1.0 - d.y / max(h, 0.001)) * 0.4, 0.0, 1.0));
+    }
+  }
+  c = mix(uFogCol + uSunCol * uFog.w * pow(s, 5.0), c, smoothstep(-0.02, 0.11, d.y));
+#ifdef HDR
+  frag = vec4(c, 1.0);
+#else
+  frag = vec4(toScreen(c), 1.0);
+#endif
+}`;
+
+export const WATER_FRAG = `
+in vec3 vPos, vLocal, vNormal;
+in vec4 vColor, vMat;
+flat in int vLayer;
+flat in float vSeed;
+${FRAME}
+uniform sampler2D uNoise;
+uniform vec3 uWaterCol, uWaterDeep;
+#ifdef MIRROR
+uniform sampler2D uMirror;
+#endif
+#ifdef DEPTH
+uniform sampler2D uDepth;
+uniform vec2 uClipZ;
+#endif
+#ifdef SHADOW
+in vec3 vShadow;
+#endif
+uniform vec2 uPx;
+out vec4 frag;
+${SKY}
+${TONE}
+void main() {
+  vec3 V = uEye - vPos;
+  float dist = length(V);
+  V /= dist;
+  vec2 p = vPos.xz;
+  vec2 a = texture(uNoise, p * 0.021 + uTime * vec2(0.011, 0.007)).rg, b = texture(uNoise, p * 0.083 - uTime * vec2(0.019, 0.023)).gr, e = texture(uNoise, p * 0.31 + uTime * 0.04).rg;
+  vec2 w = (a - 0.5) * 0.5 + (b - 0.5) * 0.45 + (e - 0.5) * 0.22 * smoothstep(90.0, 10.0, dist);
+  vec3 N = normalize(vec3(w.x * 0.6, 1.0, w.y * 0.6));
+  float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  vec3 R = reflect(-V, N);
+  R.y = abs(R.y);
+  vec3 seen = skyAt(R);
+  float deep = 3.0;
+  vec2 suv = gl_FragCoord.xy * uPx;
+#ifdef DEPTH
+  float z = texture(uDepth, suv).r * 2.0 - 1.0;
+  float far = 2.0 * uClipZ.x * uClipZ.y / (uClipZ.y + uClipZ.x - z * (uClipZ.y - uClipZ.x));
+  float own = 2.0 * uClipZ.x * uClipZ.y / (uClipZ.y + uClipZ.x - (gl_FragCoord.z * 2.0 - 1.0) * (uClipZ.y - uClipZ.x));
+  deep = max(far - own, 0.0) * max(V.y, 0.08);
+#endif
+#ifdef MIRROR
+  seen = texture(uMirror, clamp(suv + N.xz * vec2(0.09, 0.2), 0.002, 0.998)).rgb;
+#endif
+  vec3 body = mix(uWaterCol, uWaterDeep, 1.0 - exp(-deep * 0.5)) * (uSkyMid * 0.7 + uSunCol * 0.35);
+  vec3 c = mix(body, seen, fres);
+  vec3 H = normalize(uSun + V);
+  c += uSunCol * pow(max(dot(N, H), 0.0), 420.0) * 9.0;
+  // Espuma en la orilla y en las crestas.
+  float foam = (smoothstep(0.12, 0.02, deep) * 0.8 + smoothstep(0.6, 0.1, deep) * 0.3) * smoothstep(0.42, 0.66, e.x + 0.16 * sin(deep * 9.0 - uTime * 2.0)) + smoothstep(0.62, 0.74, a.x * 0.6 + b.x * 0.42) * 0.35;
+  c = mix(c, (uSkyMid + uSunCol) * 0.62, clamp(foam, 0.0, 0.85));
+  float f = 1.0 - exp(-pow(dist * uFog.x, 1.35) * clamp(exp(-(vPos.y - uFog.y) * uFog.z), 0.15, 3.0));
+  c = mix(c, uFogCol + uSunCol * uFog.w * pow(max(dot(-V, uSun), 0.0), 5.0), clamp(f, 0.0, 1.0));
+  float alpha = mix(clamp(0.45 + deep * 0.4 + fres, 0.0, 1.0), 1.0, clamp(f + foam, 0.0, 1.0));
+#ifdef HDR
+  frag = vec4(min(c, 40.0), alpha);
+#else
+  frag = vec4(toScreen(c), alpha);
+#endif
+}`;
+
+/** Partículas: un cuadro de cara a la cámara (o estirado según su velocidad) por grano. */
+export const SPARK_VERT = `
+layout(location = 0) in vec4 aA; // lugar, tamaño
+layout(location = 1) in vec4 aB; // color, opacidad
+layout(location = 2) in vec4 aC; // velocidad, clase
+uniform mat4 uVP;
+uniform vec3 uEye, uRight, uUp;
+out vec2 vQ;
+out vec4 vC;
+out float vKind;
+out vec3 vPos;
+void main() {
+  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
+  vQ = q; vC = aB; vKind = aC.w;
+  vec3 p = aA.xyz;
+  if (aC.w > 0.5 && aC.w < 1.5) {
+    vec3 v = aC.xyz, side = normalize(cross(v, p - uEye) + 1e-4);
+    p += side * q.x * aA.w + v * q.y * 0.5;
+  } else {
+    float t = aC.x + aC.y, s = sin(t), c = cos(t);
+    vec2 r = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+    p += (uRight * r.x + uUp * r.y) * aA.w;
+  }
+  vPos = p;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+export const SPARK_FRAG = `
+in vec2 vQ; in vec4 vC; in float vKind; in vec3 vPos;
+${FRAME}
+uniform sampler2D uNoise;
+#ifdef DEPTH
+uniform sampler2D uDepth;
+uniform vec2 uPx, uClipZ;
+#endif
+out vec4 frag;
+${TONE}
+void main() {
+  float r = length(vQ), a;
+  vec3 c = vC.rgb;
+  if (vKind < 0.5) { // humo y polvo
+    float n = texture(uNoise, vQ * 0.16 + vC.xy * 3.0 + vPos.xz * 0.01).r;
+    a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9);
+    c *= (uSkyMid * 0.75 + uSunCol * (0.35 + 0.3 * vQ.y));
+  } else if (vKind < 1.5) { a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y); }
+  else if (vKind < 2.5) { a = smoothstep(1.0, 0.0, r); a *= a; }
+  else { a = step(max(abs(vQ.x), abs(vQ.y)), 0.9); c *= uSkyMid + uSunCol * 0.6; }
+  a *= vC.a;
+#ifdef DEPTH
+  float z = texture(uDepth, gl_FragCoord.xy * uPx).r * 2.0 - 1.0;
+  float far = 2.0 * uClipZ.x * uClipZ.y / (uClipZ.y + uClipZ.x - z * (uClipZ.y - uClipZ.x));
+  float own = 2.0 * uClipZ.x * uClipZ.y / (uClipZ.y + uClipZ.x - (gl_FragCoord.z * 2.0 - 1.0) * (uClipZ.y - uClipZ.x));
+  a *= vKind < 0.5 ? clamp((far - own) * 0.9, 0.0, 1.0) : step(own, far + 0.05);
+#endif
+  if (a < 0.004) discard;
+#ifndef HDR
+  c = toScreen(c);
+#endif
+  // Lo que brilla suma; lo que tapa, tapa.
+  float solid = vKind < 0.5 || vKind > 2.5 ? 1.0 : 0.0;
+  frag = vec4(c * a, a * solid);
+}`;
+
+/** Huellas de llanta y sombra redonda bajo los carros. */
+export const MARK_VERT = `
+layout(location = 0) in vec4 aA; // lugar, opacidad
+layout(location = 1) in vec2 aB; // de lado a lado, clase
+uniform mat4 uVP;
+out vec3 vM; out vec3 vPos;
+void main() { vM = vec3(aA.w, aB); vPos = aA.xyz; gl_Position = uVP * vec4(aA.xyz, 1.0); gl_Position.z -= 0.0012 * gl_Position.w; }`;
+export const MARK_FRAG = `
+in vec3 vM; in vec3 vPos;
+uniform vec4 uMark;
+uniform vec3 uEye;
+out vec4 frag;
+void main() {
+  float a = vM.x;
+  if (vM.z > 0.5) a *= smoothstep(1.0, 0.1, length(vec2(vM.y, vM.z - 2.0)));
+  else a *= smoothstep(1.0, 0.7, abs(vM.y));
+  a *= smoothstep(150.0, 60.0, distance(uEye, vPos));
+  frag = vec4(vM.z > 0.5 ? vec3(0.0) : uMark.rgb, a * (vM.z > 0.5 ? 1.0 : uMark.a));
+}`;
+
+const DEPTH = `
+uniform sampler2D uDepth;
+uniform mat4 uBack;
+uniform vec3 uEye;
+vec3 worldAt(vec2 uv) {
+  vec4 q = uBack * vec4(uv * 2.0 - 1.0, texture(uDepth, uv).r * 2.0 - 1.0, 1.0);
+  return q.xyz / q.w;
+}`;
+
+export const SSAO_FRAG = `
+in vec2 vUv;
+${DEPTH}
+uniform vec2 uPx;
+uniform float uTall; // píxeles que mide un metro a un metro
+out vec4 frag;
+void main() {
+  vec2 at = (floor(vUv / uPx + 0.25) + 0.5) * uPx;
+  vec3 p = worldAt(at);
+  float dist = distance(p, uEye);
+  if (dist > 160.0) { frag = vec4(1.0); return; }
+  vec3 px = worldAt(at + vec2(uPx.x, 0.0)), mx = worldAt(at - vec2(uPx.x, 0.0)), py = worldAt(at + vec2(0.0, uPx.y)), my = worldAt(at - vec2(0.0, uPx.y));
+  vec3 dx = distance(px, p) < distance(mx, p) ? px - p : p - mx, dy = distance(py, p) < distance(my, p) ? py - p : p - my;
+  vec3 n = normalize(cross(dx, dy));
+  float R = 0.9, rad = clamp(R * uTall / dist, 2.0 * uPx.y, 0.12);
+  // El giro se repite cada 4 x 4 puntos: al juntarlos en el último paso no queda grano.
+  ivec2 g = ivec2(gl_FragCoord.xy) & 3;
+  float a = float((g.x * 5 + g.y * 9 + ((g.x ^ g.y) & 1) * 3) & 15) / 16.0 * 6.283, sum = 0.0;
+  for (int i = 0; i < 10; i++) {
+    float t = a + float(i) * 2.39996, f = sqrt((float(i) + 0.5) / 10.0);
+    vec3 v = worldAt(vUv + vec2(cos(t) * uPx.x / uPx.y, sin(t)) * f * rad) - p;
+    float q = dot(v, v);
+    sum += max(dot(v, n) - 0.02 - dist * 0.0012, 0.0) / (q + 0.02) * smoothstep(R * R * 2.2, 0.0, q);
+  }
+  frag = vec4(clamp(1.0 - sum * 0.34, 0.0, 1.0));
+}`;
+
+export const FOG_FRAG = `
+in vec2 vUv;
+${DEPTH}
+uniform vec3 uSun, uSunCol, uSkyMid;
+uniform mat4 uShadowVP;
+uniform sampler2DShadow uShadow;
+uniform sampler2D uNoise;
+uniform vec4 uVol; // densidad, alto, caída con la altura, luces
+uniform float uTime;
+uniform vec4 uLight[LIGHTS];
+uniform vec4 uLightCol[LIGHTS];
+out vec4 frag;
+void main() {
+  vec3 end = worldAt(vUv), d = end - uEye;
+  float len = min(length(d), 95.0);
+  d = normalize(d);
+  float jit = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
+  float c = dot(d, uSun), g = 0.6, phase = 0.03 + 0.05 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+  vec3 sum = vec3(0.0);
+  const int STEPS = 14;
+  for (int i = 0; i < STEPS; i++) {
+    float t = len * (float(i) + jit) / float(STEPS);
+    vec3 p = uEye + d * t;
+    vec3 q = (uShadowVP * vec4(p, 1.0)).xyz * 0.5 + 0.5;
+    float lit = abs(q.x - 0.5) < 0.49 && abs(q.y - 0.5) < 0.49 ? texture(uShadow, vec3(q.xy, q.z - 0.001)) : 1.0;
+    float thick = uVol.x * exp(-max(p.y - uVol.y, 0.0) * uVol.z) * (0.45 + 1.1 * texture(uNoise, p.xz * 0.02 + vec2(uTime * 0.012, p.y * 0.05)).r);
+    sum += (uSunCol * phase * lit + uSkyMid * 0.02) * thick;
+  }
+  sum *= len / float(STEPS);
+  // Halo de cada luz cercana: la integral exacta de su brillo a lo largo de la mirada.
+  for (int i = 0; i < LIGHTS; i++) {
+    if (uLight[i].w <= 0.0) continue;
+    vec3 o = uLight[i].xyz - uEye;
+    float b = dot(o, d), h = sqrt(max(dot(o, o) - b * b, 0.02));
+    sum += uLightCol[i].rgb * (atan((len - b) / h) + atan(b / h)) / h * 0.012 * uVol.w * smoothstep(uLight[i].w * 1.6, 0.0, h);
+  }
+  frag = vec4(sum, 1.0);
+}`;
+
+export const DOWN_FRAG = `
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform vec2 uPx;
+uniform float uFirst;
+out vec4 frag;
+vec3 s(float x, float y) { return texture(uTex, vUv + vec2(x, y) * uPx).rgb; }
+void main() {
+  vec3 c = s(0.0, 0.0) * 4.0 + s(-1.0, -1.0) + s(1.0, -1.0) + s(-1.0, 1.0) + s(1.0, 1.0);
+  c /= 8.0;
+  if (uFirst > 0.5) {
+    float l = max(c.r, max(c.g, c.b));
+    c *= smoothstep(0.85, 2.4, l);
+    c = min(c, 12.0);
+  }
+  frag = vec4(c, 1.0);
+}`;
+export const UP_FRAG = `
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform vec2 uPx;
+uniform float uGain;
+out vec4 frag;
+vec3 s(float x, float y) { return texture(uTex, vUv + vec2(x, y) * uPx).rgb; }
+void main() {
+  vec3 c = s(-1.0, 0.0) + s(1.0, 0.0) + s(0.0, -1.0) + s(0.0, 1.0);
+  c = c * 2.0 + s(-1.0, -1.0) + s(1.0, -1.0) + s(-1.0, 1.0) + s(1.0, 1.0);
+  frag = vec4(c / 12.0 * uGain, 1.0);
+}`;
+
+/** Junta todo: sombra de contacto, niebla con luz, resplandor, estela de velocidad, curva ACES y grano. */
+export const FINAL_FRAG = `
+in vec2 vUv;
+uniform sampler2D uTex, uAo, uVolume, uBloom;
+uniform vec4 uOn; // sombra de contacto, niebla, resplandor, estela
+uniform vec4 uLook; // exposición, contraste, saturación, viñeta
+uniform vec3 uTint;
+uniform vec2 uPx;
+uniform float uTime, uHurt;
+out vec4 frag;
+${TONE}
+float ig(vec2 p) { return fract(52.9829 * fract(dot(p, vec2(0.06711, 0.00584)))); }
+void main() {
+  vec2 mid = vUv - vec2(0.5, 0.52);
+  float r2 = dot(mid, mid);
+  vec3 c;
+  if (uOn.w > 0.001) {
+    c = vec3(0.0);
+    float j = ig(gl_FragCoord.xy);
+    vec2 v = mid * uOn.w * smoothstep(0.02, 0.4, r2);
+    for (int i = 0; i < 7; i++) {
+      vec2 q = vUv - v * (float(i) + j) / 7.0;
+      c += texture(uTex, q).rgb;
+    }
+    c /= 7.0;
+  } else c = texture(uTex, vUv).rgb;
+  if (uOn.x > 0.0) {
+    float a = 0.0;
+    for (int i = 0; i < 4; i++) a += texture(uAo, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * uPx * 2.0).r;
+    a *= 0.25;
+    float l = dot(c, vec3(0.3, 0.6, 0.1));
+    c *= mix(1.0, a, uOn.x * smoothstep(3.0, 0.4, l));
+  }
+  if (uOn.y > 0.0) {
+    vec3 v = vec3(0.0);
+    for (int i = 0; i < 4; i++) v += texture(uVolume, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * uPx * 2.5).rgb;
+    c += v * 0.25 * uOn.y;
+  }
+  if (uOn.z > 0.0) c += texture(uBloom, vUv).rgb * uOn.z;
+  c *= uLook.x * uTint;
+  c = toScreen(c);
+  c = mix(vec3(0.5), c, uLook.y);
+  c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, uLook.z);
+  c *= 1.0 - uLook.w * smoothstep(0.12, 0.62, r2);
+  c = mix(c, vec3(0.75, 0.05, 0.05), uHurt * smoothstep(0.1, 0.5, r2));
+  c += (ig(gl_FragCoord.xy + fract(uTime) * 60.0) - 0.5) * 0.028;
+  frag = vec4(max(c, 0.0), 1.0);
+}`;

@@ -5014,6 +5014,11 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   color: var(--raster-white);
 }
 
+/* DERRAPE: las letras van de lado, como el carro en la curva. */
+.lineup-hero[data-game='derrape'] .lineup-game span {
+  transform: skewX(-14deg) rotate(calc(var(--i) * 1deg - 3deg));
+}
+
 /* La intro corta al abrir: el dibujo entra de abajo por franjas y las letras llegan una a una. */
 .lineup-hero.is-intro .game-art {
   animation: lineup-art-in 520ms steps(8, end) both;
@@ -5035,6 +5040,9 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
 }
 .lineup-hero.is-intro[data-game='risco'] .lineup-game span {
   animation-name: lineup-letter-rise;
+}
+.lineup-hero.is-intro[data-game='derrape'] .lineup-game span {
+  animation-name: lineup-letter-light;
 }
 @keyframes lineup-art-in {
   from { clip-path: inset(100% 0 0 0); }

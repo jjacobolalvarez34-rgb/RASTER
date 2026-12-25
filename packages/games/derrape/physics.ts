@@ -1,0 +1,356 @@
+// DERRAPE: física de un carro. Cuerpo rígido con cuatro ruedas de suspensión propia: el peso pasa
+// adelante al frenar y afuera al girar, y cada llanta agarra según lo que carga y el piso que pisa.
+// La llanta tiene un tope de agarre repartido entre avanzar y girar: por eso acelerar o frenar de más
+// en la curva hace deslizar. Paso fijo de 1/120 s.
+//
+// Ejes del carro: x izquierda, y arriba, z adelante. Rumbo y curva positivos = izquierda.
+
+import type { CarSpec } from './cars.ts';
+import { DRAG, ground, GRIP, place, type Ground, type Track } from './track.ts';
+import type { Surface } from './maps.ts';
+import { clamp, lerp, smooth } from './util.ts';
+
+export const DT = 1 / 120;
+const G = 9.81;
+const GEARS = [3.4, 2.25, 1.62, 1.24, 0.99, 0.82];
+const IDLE = 1300, SHIFT = 6900, REDLINE = 7400;
+
+export interface CarInput {
+  /** -1 derecha, 1 izquierda. */
+  steer: number;
+  gas: number;
+  brake: number;
+  hand: boolean;
+  nitro: boolean;
+}
+export const noInput = (): CarInput => ({ steer: 0, gas: 0, brake: 0, hand: false, nitro: false });
+
+export interface Wheel {
+  /** Compresión de la suspensión, en metros. */
+  comp: number;
+  spin: number;
+  angle: number;
+  on: boolean;
+  /** Fuerza vertical y cuánto patina (1 = al límite del agarre). */
+  load: number;
+  slip: number;
+  surface: Surface;
+  x: number;
+  y: number;
+  z: number;
+}
+export interface Car {
+  spec: CarSpec;
+  x: number; y: number; z: number;
+  vx: number; vy: number; vz: number;
+  /** Orientación (cuaternión) y giro (en ejes del mundo). */
+  qx: number; qy: number; qz: number; qw: number;
+  wx: number; wy: number; wz: number;
+  wheels: [Wheel, Wheel, Wheel, Wheel];
+  steer: number;
+  gear: number;
+  rpm: number;
+  shift: number;
+  boost: number;
+  /** Carga del turbo (0 a 1), y soplido al soltar: baja de 1 a 0. */
+  turbo: number;
+  puff: number;
+  /** Dónde va en la vía. */
+  s: number;
+  d: number;
+  i: number;
+  /** Velocidad hacia adelante y ángulo de derrape. */
+  speed: number;
+  drift: number;
+  air: number;
+  flipped: number;
+  /** Golpe más fuerte de este paso (m/s) y si raspó una pared. */
+  hit: number;
+  scrape: number;
+  /** Resta agarre un rato (aceite, agua, golpe). */
+  slick: number;
+}
+
+const wheel = (): Wheel => ({ comp: 0, spin: 0, angle: 0, on: false, load: 0, slip: 0, surface: 'grava', x: 0, y: 0, z: 0 });
+
+export function newCar(spec: CarSpec, t: Track, s: number, d: number): Car {
+  const c: Car = {
+    spec, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, wx: 0, wy: 0, wz: 0,
+    wheels: [wheel(), wheel(), wheel(), wheel()], steer: 0, gear: 1, rpm: IDLE, shift: 0, boost: 0, turbo: 0, puff: 0, s, d, i: 0,
+    speed: 0, drift: 0, air: 0, flipped: 0, hit: 0, scrape: 0, slick: 0,
+  };
+  putCar(c, t, s, d, 0);
+  return c;
+}
+/** Alto del centro del carro sobre el piso, quieto. */
+export const rideHeight = (spec: CarSpec): number => spec.cg + spec.wheel * 0.35;
+
+/** Pone el carro en la vía, derecho y a una velocidad. */
+export function putCar(c: Car, t: Track, s: number, d: number, speed: number): void {
+  const p = place(t, s, d);
+  const a = place(t, Math.min(t.length, s + 2), d), b = place(t, Math.max(0, s - 2), d);
+  const pitch = Math.atan2(a.y - b.y, 4);
+  c.x = p.x; c.z = p.z; c.y = p.y + rideHeight(c.spec) + 0.05;
+  const sy = Math.sin(p.h / 2), cy = Math.cos(p.h / 2), sp = Math.sin(-pitch / 2), cp = Math.cos(-pitch / 2);
+  c.qx = cy * sp; c.qy = sy * cp; c.qz = -sy * sp; c.qw = cy * cp;
+  c.vx = Math.sin(p.h) * speed; c.vz = Math.cos(p.h) * speed; c.vy = Math.tan(pitch) * speed;
+  c.wx = c.wy = c.wz = 0;
+  for (const w of c.wheels) { w.spin = speed / c.spec.wheel; w.comp = 0; w.slip = 0; }
+  c.steer = 0; c.flipped = 0; c.air = 0; c.slick = 0; c.s = s; c.d = d; c.speed = speed; c.drift = 0;
+  c.i = Math.round(s / 2);
+  c.gear = 1;
+}
+
+/** Par del motor según las vueltas: flojo abajo, pleno en el medio, se cae al final. */
+const torque = (rpm: number): number => (rpm > REDLINE ? 0 : lerp(0.72, 1, smooth(1200, 4200, rpm)) * lerp(1, 0.84, smooth(5400, 7200, rpm)));
+
+const g: Ground = { y: 0, nx: 0, ny: 1, nz: 0, s: 0, d: 0, i: 0, surface: 'grava' };
+// Fuerza y giro acumulados del paso.
+// En un arreglo de números y no en variables sueltas: así no deja basura en cada suma.
+const F = new Float64Array(6);
+function push(px: number, py: number, pz: number, ax: number, ay: number, az: number): void {
+  F[0]! += ax; F[1]! += ay; F[2]! += az;
+  F[3]! += py * az - pz * ay;
+  F[4]! += pz * ax - px * az;
+  F[5]! += px * ay - py * ax;
+}
+
+/** Marco del carro: columnas izquierda, arriba y adelante en el mundo. */
+export function axes(c: Car, m: Float64Array | number[]): void {
+  const { qx, qy, qz, qw } = c;
+  m[0] = 1 - 2 * (qy * qy + qz * qz); m[1] = 2 * (qx * qy + qz * qw); m[2] = 2 * (qx * qz - qy * qw);
+  m[3] = 2 * (qx * qy - qz * qw); m[4] = 1 - 2 * (qx * qx + qz * qz); m[5] = 2 * (qy * qz + qx * qw);
+  m[6] = 2 * (qx * qz + qy * qw); m[7] = 2 * (qy * qz - qx * qw); m[8] = 1 - 2 * (qx * qx + qy * qy);
+}
+const M = new Float64Array(9);
+const roll = new Float64Array(4);
+const HULL = [
+  [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1], [0.8, 1, 0.3], [-0.8, 1, 0.3], [0.8, 1, -0.6], [-0.8, 1, -0.6],
+] as const;
+
+export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
+  const sp = c.spec, m = sp.mass;
+  axes(c, M);
+  const lx = M[0]!, ly = M[1]!, lz = M[2]!, ux = M[3]!, uy = M[4]!, uz = M[5]!, ax = M[6]!, ay = M[7]!, az = M[8]!;
+  F.fill(0);
+  F[1] = -m * G;
+  c.hit = 0; c.scrape = 0;
+  c.slick = Math.max(0, c.slick - dt);
+  c.boost = clamp(c.boost + (inp.nitro ? 5 : -3) * dt, 0, 1);
+
+  const fwd = c.vx * ax + c.vy * ay + c.vz * az, left = c.vx * lx + c.vy * ly + c.vz * lz;
+  const fast = Math.hypot(c.vx, c.vz);
+  c.speed = fwd;
+  c.drift = fast > 3 && fwd > 0 ? Math.atan2(left, fwd) : 0;
+
+  // Dirección: gira menos cuanto más rápido, y ayuda a contravolantear cuando la cola se va.
+  const max = lerp(sp.steer, 0.13, smooth(3, 52, fast) ** 0.6);
+  const help = fast > 5 && fwd > 0 ? clamp(c.drift, -0.7, 0.7) * (inp.hand ? 0.25 : 0.72) : 0;
+  const want = clamp(inp.steer * max + help, -sp.steer, sp.steer);
+  c.steer += clamp(want - c.steer, -4.2 * dt, 4.2 * dt);
+
+  // Reversa: frenar casi quieto.
+  let gas = inp.gas, brake = inp.brake, reverse = false;
+  if (fwd < 1.2 && inp.brake > 0.1 && inp.gas < 0.1) { reverse = true; gas = inp.brake; brake = 0; }
+  else if (fwd < -1 && inp.gas > 0.1) { brake = 1; gas = 0; }
+
+  // Motor y caja automática.
+  const front = sp.drive === 'adelante' ? 1 : sp.drive === '4x4' ? 0.45 : 0;
+  const w = c.wheels;
+  const spin = ((w[0].spin + w[1].spin) * front + (w[2].spin + w[3].spin) * (1 - front)) / 2;
+  const final = 4.1 * (sp.wheel / 0.33);
+  const ratio = (reverse ? -3.2 : GEARS[c.gear - 1]!) * final;
+  const turned = Math.abs(spin * ratio) * 9.549;
+  c.rpm += (Math.max(turned, IDLE + gas * 1900 * (c.gear === 1 ? 1 : 0)) - c.rpm) * Math.min(1, dt * 22);
+  c.shift = Math.max(0, c.shift - dt);
+  if (!reverse && c.shift === 0) {
+    const road = Math.max(0, fwd) / sp.wheel;
+    if (turned > SHIFT && c.gear < 6 && road * ratio * 9.549 > SHIFT * 0.8) { c.gear++; c.shift = 0.16; }
+    else if (c.gear > 1 && road * GEARS[c.gear - 2]! * final * 9.549 < SHIFT * 0.7) { c.gear--; c.shift = 0.1; }
+  }
+  // Turbo: lo mueven los gases, así que carga con vueltas y acelerador, con su demora. Al soltar de golpe
+  // la presión que sobra se escapa (soplido); los de rally guardan parte para la salida de la curva.
+  const blow = gas > 0.3 ? gas * smooth(1900, 4300, c.rpm) : sp.turbo.hold * smooth(3000, 5200, c.rpm) * (Math.abs(fwd) > 6 ? 1 : 0);
+  c.puff = Math.max(0, c.puff - dt * 2.2);
+  if (gas < 0.2 && c.turbo > 0.62 && c.puff === 0) { c.puff = 1; c.turbo -= 0.25; }
+  c.turbo += (blow - c.turbo) * Math.min(1, dt * (blow > c.turbo ? 2.6 / sp.turbo.lag : 2.4));
+  const peak = (sp.power / (5600 / 9.549)) * (1 - sp.turbo.push * 0.45 + sp.turbo.push * c.turbo);
+  let drive = torque(c.rpm) * peak * ratio * gas * (c.shift > 0 ? 0.25 : 1) * (1 + 0.45 * c.boost * sp.nitro);
+  if (gas < 0.05 && Math.abs(fwd) > 1) drive -= Math.sign(fwd) * peak * 0.09 * Math.abs(ratio);
+
+  // Suspensión y llantas.
+  const rest = sp.travel * 0.55, k = (m / 4) * (sp.stiff * 2 * Math.PI) ** 2 * 0.62, damp = 2 * 0.42 * Math.sqrt(k * (m / 4));
+  const hz = sp.base / 2, hx = sp.track / 2;
+  // El anclaje queda a una altura tal que el carro quieto apoya en rideHeight.
+  const sink = (m * G) / 4 / k;
+  const hang = sp.wheel + rest - sink - rideHeight(sp);
+  let grounded = 0;
+  const cs = Math.cos(c.steer), sn = Math.sin(c.steer);
+  roll.fill(0);
+  for (let n = 0; n < 4; n++) {
+    const wh = w[n]!, isFront = n < 2, sx = n % 2 === 0 ? hx : -hx, sz = isFront ? hz : -hz;
+    const rx = lx * sx + ux * hang + ax * sz, ry = ly * sx + uy * hang + ay * sz, rz = lz * sx + uz * hang + az * sz;
+    ground(t, c.x + rx, c.z + rz, c.i, g);
+    const tall = (c.y + ry - g.y) * g.ny / Math.max(0.25, ux * g.nx + uy * g.ny + uz * g.nz);
+    const comp = clamp(sp.wheel + rest - tall, 0, sp.travel + 0.12);
+    wh.on = comp > 0 && uy > 0.15;
+    wh.surface = g.surface;
+    wh.x = c.x + rx - ux * (tall - 0.02); wh.y = c.y + ry - uy * (tall - 0.02); wh.z = c.z + rz - uz * (tall - 0.02);
+    if (!wh.on) {
+      wh.comp = 0; wh.load = 0; wh.slip = 0;
+      wh.spin += ((drive * (isFront ? front : 1 - front)) / 2 / 6) * dt * 0.5;
+      wh.spin *= 1 - (brake > 0 || (inp.hand && !isFront) ? 8 : 0.6) * dt;
+      wh.spin = clamp(wh.spin, -160, 260);
+      wh.angle += wh.spin * dt;
+      continue;
+    }
+    grounded++;
+    const rate = clamp((comp - wh.comp) / dt, -5, 5);
+    wh.comp = comp;
+    let load = k * comp + damp * rate;
+    // Tope: aguanta el golpe pero casi no lo devuelve; si no, el carro rebota como pelota.
+    if (comp > sp.travel) load += k * 9 * (comp - sp.travel) * (rate > 0 ? 1.4 : 0.2);
+    load = clamp(load, 0, m * G * 3.2);
+    roll[n] = comp;
+    wh.load = load;
+    // Punto de contacto y su velocidad.
+    const px = rx - ux * tall, py = ry - uy * tall, pz = rz - uz * tall;
+    const vx = c.vx + c.wy * pz - c.wz * py, vy = c.vy + c.wz * px - c.wx * pz, vz = c.vz + c.wx * py - c.wy * px;
+    // Dirección de la rueda, acostada sobre el piso.
+    let dx = isFront ? ax * cs + lx * sn : ax, dy = isFront ? ay * cs + ly * sn : ay, dz = isFront ? az * cs + lz * sn : az;
+    const dot = dx * g.nx + dy * g.ny + dz * g.nz;
+    dx -= g.nx * dot; dy -= g.ny * dot; dz -= g.nz * dot;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len; dy /= len; dz /= len;
+    // Izquierda de la rueda: normal x adelante.
+    const ex = g.ny * dz - g.nz * dy, ey = g.nz * dx - g.nx * dz, ez = g.nx * dy - g.ny * dx;
+    const vl = vx * dx + vy * dy + vz * dz, vs = vx * ex + vy * ey + vz * ez;
+    const loose = g.surface !== 'asfalto' && g.surface !== 'metal';
+    let mu = GRIP[g.surface] * sp.grip * (loose ? lerp(0.86, 1.06, sp.dirt) : 1);
+    if (c.slick > 0) mu *= 0.45;
+    if (inp.hand && !isFront) mu *= 0.72;
+    // Con más carga la llanta rinde un poco menos.
+    mu *= 1.08 - 0.08 * (load / ((m * G) / 4));
+    const grip = mu * load, ref = Math.max(Math.abs(vl), 3.5);
+    // Deslizamiento a lo largo y de lado, en veces el punto de mejor agarre.
+    const kp = loose ? 0.16 : 0.1, ap = loose ? 0.2 : 0.13;
+    const along = (wh.spin * sp.wheel - vl) / ref / kp, across = vs / ref / ap;
+    const slide = Math.hypot(along, across);
+    const curve = slide < 1e-4 ? 0 : Math.sin((loose ? 1.36 : 1.5) * Math.atan(slide * (loose ? 1.75 : 1.5))) / slide;
+    // La rueda gira con lo que empuja el motor, lo que frena y lo que devuelve el piso (implícito: no vibra).
+    const inertia = 0.9 + sp.wheel * sp.wheel * 9, push1 = (grip * curve) / (ref * kp);
+    const motor = (drive * (isFront ? front : 1 - front)) / 2;
+    const before = wh.spin;
+    let next = (before + (dt / inertia) * (motor + push1 * sp.wheel * vl)) / (1 + (dt / inertia) * push1 * sp.wheel * sp.wheel);
+    const stop = (brake * sp.brake * m * G * 0.95 * sp.wheel * (isFront ? 0.31 : 0.19) + (inp.hand && !isFront ? m * G * 0.5 * sp.wheel : 0)) * (dt / inertia);
+    next = Math.abs(next) <= stop ? 0 : next - Math.sign(next) * stop;
+    wh.spin = clamp(next, -160, 260);
+    wh.angle += wh.spin * dt;
+    let long = clamp(push1 * (wh.spin * sp.wheel - vl), -grip, grip);
+    // De lado, nunca más de lo que detiene el deslizamiento en un par de pasos.
+    let lat = clamp(-(grip * curve * across), -(Math.abs(vs) * m) / 4 / dt * 0.5, (Math.abs(vs) * m) / 4 / dt * 0.5);
+    const total = Math.hypot(long, lat);
+    if (total > grip && total > 0) { long *= grip / total; lat *= grip / total; }
+    long -= clamp(vl * m, -1, 1) * load * DRAG[g.surface] * (1 + Math.abs(vl) * 0.03);
+    wh.slip = Math.abs(vl) + Math.abs(vs) + Math.abs(wh.spin) > 1.5 ? slide : 0;
+    push(px, py, pz, g.nx * load + dx * long + ex * lat, g.ny * load + dy * long + ey * lat, g.nz * load + dz * long + ez * lat);
+  }
+  // Barras estabilizadoras: menos balanceo.
+  for (let a = 0; a < 4; a += 2) {
+    const b = a + 1;
+    if (!w[a]!.on || !w[b]!.on) continue;
+    const f = (roll[a]! - roll[b]!) * k * 0.35;
+    push(lx * hx, ly * hx, lz * hx, ux * f, uy * f, uz * f);
+    push(-lx * hx, -ly * hx, -lz * hx, -ux * f, -uy * f, -uz * f);
+  }
+
+  // Aire, peso por velocidad y empuje del nitro.
+  const v2 = Math.hypot(c.vx, c.vy, c.vz);
+  F[0]! -= c.vx * v2 * sp.drag; F[1]! -= c.vy * v2 * sp.drag * 0.6; F[2]! -= c.vz * v2 * sp.drag;
+  if (grounded) { const f = sp.down * fwd * fwd; F[0]! -= ux * f; F[1]! -= uy * f; F[2]! -= uz * f; }
+  if (c.boost > 0) { const f = c.boost * sp.nitro * m * 4.4 * clamp(1.5 - fwd / 62, 0, 1); F[0]! += ax * f; F[1]! += ay * f; F[2]! += az * f; }
+
+  const ix = (m * (sp.size[1] ** 2 + sp.size[2] ** 2)) / 12, iy = (m * (sp.size[0] ** 2 + sp.size[2] ** 2)) / 11, iz = (m * (sp.size[0] ** 2 + sp.size[1] ** 2)) / 10;
+  if (grounded >= 2) {
+    c.air = 0;
+    // Mano invisible: lleva el giro hacia lo que pide el volante, sin pasarse del agarre.
+    const mu = GRIP[w[0].surface] * sp.grip;
+    const top = (mu * G * 1.25) / Math.max(6, Math.abs(fwd));
+    const yaw = clamp((fwd * Math.tan(inp.steer * max)) / sp.base, -top, top) * (inp.hand ? 1.7 : 1);
+    const rate = c.wx * ux + c.wy * uy + c.wz * uz;
+    const f = (yaw - rate) * iy * (inp.hand ? 2.2 : 3.4) * smooth(2, 9, fast);
+    F[3]! += ux * f; F[4]! += uy * f; F[5]! += uz * f;
+  } else if (grounded === 0) {
+    c.air += dt;
+    // Cae un poco más rápido que en la vida real: los saltos se sienten con peso.
+    F[1]! -= m * G * 0.32;
+    // En el aire se endereza un poco y deja acomodar la nariz.
+    const pitch = c.wx * lx + c.wy * ly + c.wz * lz, bank = c.wx * ax + c.wy * ay + c.wz * az;
+    const nose = clamp((inp.brake - inp.gas * 0.35) * 0.8, -1, 1);
+    const fp = (-(ay * -1.6) - pitch * 1.9 - nose * 0.5) * ix, fr = (-ly * 3.2 - bank * 2.2) * iz;
+    F[3]! += lx * fp + ax * fr; F[4]! += ly * fp + ay * fr; F[5]! += lz * fp + az * fr;
+  }
+
+  // La carrocería contra el piso.
+  let belly = 0;
+  // Con las cuatro ruedas bien apoyadas y el carro derecho, la carrocería no llega al piso.
+  const clear = grounded === 4 && uy > 0.8 && Math.max(roll[0]!, roll[1]!, roll[2]!, roll[3]!) < sp.travel;
+  if (!clear) for (const [qx, qy, qz] of HULL) {
+    const hxs = (sp.size[0] / 2) * qx, hys = qy ? sp.size[1] - sp.cg - 0.1 : -sp.cg * 0.42, hzs = (sp.size[2] / 2) * qz * 0.94;
+    const rx = lx * hxs + ux * hys + ax * hzs, ry = ly * hxs + uy * hys + ay * hzs, rz = lz * hxs + uz * hys + az * hzs;
+    if (c.y + ry > t.y[c.i]! + 40) continue;
+    ground(t, c.x + rx, c.z + rz, c.i, g, false);
+    const deep = g.y - (c.y + ry);
+    if (deep <= 0) continue;
+    belly++;
+    const vx = c.vx + c.wy * rz - c.wz * ry, vy = c.vy + c.wz * rx - c.wx * rz, vz = c.vz + c.wx * ry - c.wy * rx;
+    const vn = vx * g.nx + vy * g.ny + vz * g.nz;
+    const f = clamp(m * (120 * Math.min(deep, 0.6) * (vn > 0 ? 0.3 : 1) - 5.5 * vn), 0, m * 60);
+    const pain = -vn * (uy > 0.75 && g.ny > 0.8 ? 0.45 : 1);
+    if (pain > c.hit && pain > 2.5) c.hit = pain;
+    const sxv = vx - vn * g.nx, syv = vy - vn * g.ny, szv = vz - vn * g.nz, sl = Math.hypot(sxv, syv, szv);
+    const fr = sl > 0.05 ? (Math.min(0.34 * f, (sl * m) / 8 / dt) / sl) : 0;
+    push(rx, ry, rz, g.nx * f - sxv * fr, g.ny * f - syv * fr, g.nz * f - szv * fr);
+  }
+
+  // Integra.
+  c.vx += (F[0]! / m) * dt; c.vy += (F[1]! / m) * dt; c.vz += (F[2]! / m) * dt;
+  const tl = (F[3]! * lx + F[4]! * ly + F[5]! * lz) / ix, tu = (F[3]! * ux + F[4]! * uy + F[5]! * uz) / iy, ta = (F[3]! * ax + F[4]! * ay + F[5]! * az) / iz;
+  c.wx += (lx * tl + ux * tu + ax * ta) * dt; c.wy += (ly * tl + uy * tu + ay * ta) * dt; c.wz += (lz * tl + uz * tu + az * ta) * dt;
+  const calm = 1 - (grounded ? 0.5 : 0.15) * dt;
+  c.wx = clamp(c.wx * calm, -7, 7); c.wy = clamp(c.wy * calm, -7, 7); c.wz = clamp(c.wz * calm, -7, 7);
+  c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+  const { qx, qy, qz, qw, wx, wy, wz } = c, h = dt / 2;
+  c.qx += (wx * qw + wy * qz - wz * qy) * h; c.qy += (wy * qw + wz * qx - wx * qz) * h;
+  c.qz += (wz * qw + wx * qy - wy * qx) * h; c.qw += (-wx * qx - wy * qy - wz * qz) * h;
+  const q = 1 / Math.hypot(c.qx, c.qy, c.qz, c.qw);
+  c.qx *= q; c.qy *= q; c.qz *= q; c.qw *= q;
+
+  ground(t, c.x, c.z, c.i, g, false);
+  c.i = g.i; c.s = g.s; c.d = g.d;
+  // Borde del mapa: roca, baranda o edificios.
+  const over = Math.abs(c.d) + sp.size[0] / 2 - t.map.limit;
+  if (over > 0) {
+    const sign = Math.sign(c.d), cos = Math.cos(t.h[c.i]!), sin = Math.sin(t.h[c.i]!);
+    const nx = -cos * sign, nz = sin * sign;
+    c.x += nx * over; c.z += nz * over;
+    bounce(c, nx, nz, 0.25, 0.22);
+    c.scrape = Math.min(1, fast / 25);
+  }
+  c.flipped = uy < 0.35 && (belly > 0 || grounded === 0) && fast < 9 ? c.flipped + dt : 0;
+}
+
+/** Rebote contra algo quieto con normal (nx, nz). Devuelve qué tan fuerte fue. */
+export function bounce(c: Car, nx: number, nz: number, give = 0.25, rub = 0.15): number {
+  const vn = c.vx * nx + c.vz * nz;
+  if (vn >= 0) return 0;
+  c.vx -= (1 + give) * vn * nx; c.vz -= (1 + give) * vn * nz;
+  const tan = c.vx * -nz + c.vz * nx, lose = Math.min(Math.abs(tan), -vn * rub) * Math.sign(tan);
+  c.vx -= -nz * lose; c.vz -= nx * lose;
+  // La nariz se acomoda a lo largo de la pared: raspar no clava el carro.
+  axes(c, M);
+  const facing = M[6]! * nx + M[8]! * nz, turn = M[6]! * nz - M[8]! * nx;
+  if (facing < 0) c.wy += clamp(facing * Math.sign(-turn || 1) * -vn * 0.09, -1.6, 1.6);
+  if (-vn > c.hit) c.hit = -vn;
+  return -vn;
+}

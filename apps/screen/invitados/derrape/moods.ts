@@ -1,0 +1,105 @@
+// DERRAPE: la luz de cada mapa. Hora del día, cielo, niebla, clima y colores de la tierra.
+
+import { hex, type Layer } from './mesh.ts';
+import type { V3 } from './gl.ts';
+
+export interface Mood {
+  /** Hacia dónde está el sol (azimut y altura, en grados) y su color con fuerza. */
+  sun: [number, number];
+  sunCol: V3;
+  top: V3;
+  mid: V3;
+  low: V3;
+  fog: V3;
+  /** Niebla: densidad, cuánto baja con la altura, brillo hacia el sol. */
+  mist: [number, number, number];
+  /** Niebla con rayos: densidad y caída con la altura. */
+  shafts: [number, number];
+  clouds: [cover: number, light: number, speed: number, stars: number];
+  ridge: [height: number, rough: number, second: number, city: number];
+  ridgeCol: V3;
+  aurora?: V3;
+  /** Piso junto a la vía, lo empinado y sus capas. */
+  land: { color: V3; layer: Layer; steep: V3; steepLayer: Layer; alt?: V3 };
+  road: Partial<Record<string, V3>>;
+  wet: number;
+  snow?: number;
+  /** Grietas de lava en la tierra. */
+  hot?: number;
+  head: boolean;
+  rain?: 'lluvia' | 'nieve' | 'ceniza' | 'polvo' | 'polen';
+  look: [exposure: number, contrast: number, saturation: number, vignette: number];
+  tint: V3;
+  water?: { color: V3; deep: V3 };
+  dust: V3;
+  leaf: V3;
+}
+
+const s = (h: string, k = 1): V3 => hex(h).map((v) => v * k) as V3;
+
+export const MOODS: Record<string, Mood> = {
+  bosque: {
+    sun: [40, 34], sunCol: s('#dfe6e4', 0.95), top: s('#5d7180', 0.9), mid: s('#a9b8bd', 0.85), low: s('#2c3327', 0.8), fog: s('#9fb0b2', 0.62),
+    mist: [0.0046, 0.03, 0.12], shafts: [0.03, 0.05], clouds: [0.75, 0.8, 1.2, 0], ridge: [0.16, 0.8, 0.45, 0], ridgeCol: s('#3a4f4c'),
+    land: { color: s('#4c5a2c'), layer: 'pasto', steep: s('#4b3d2e'), steepLayer: 'barro', alt: s('#5d4a2c') },
+    road: { barro: s('#5b4330'), grava: s('#7a7062') }, wet: 0.85, head: true, rain: 'lluvia', look: [1.02, 1.14, 1.12, 0.34], tint: [0.97, 1.02, 0.99],
+    water: { color: s('#5a5a3c'), deep: s('#1d2a22') }, dust: s('#7b634a'), leaf: s('#2f5a2a'),
+  },
+  canon: {
+    sun: [-62, 21], sunCol: s('#ffb070', 3.1), top: s('#3f6fae', 0.75), mid: s('#eab98a', 0.75), low: s('#6b3420', 0.7), fog: s('#e0a070', 0.62),
+    mist: [0.0034, 0.012, 0.3], shafts: [0.016, 0.035], clouds: [0.32, 1.25, 0.6, 0], ridge: [0.2, 0.25, 0.4, 0], ridgeCol: s('#8a4630'),
+    land: { color: s('#a65c38'), layer: 'arena', steep: s('#a2492a'), steepLayer: 'roca', alt: s('#c07a4a') },
+    road: { grava: s('#b57a52'), roca: s('#a8623f') }, wet: 0, head: false, rain: 'polvo', look: [0.96, 1.08, 1.12, 0.3], tint: [1.03, 1, 0.96],
+    dust: s('#c98a5c'), leaf: s('#7d7a3c'),
+  },
+  costa: {
+    sun: [-58, 15], sunCol: s('#ffc88a', 2.7), top: s('#3d7ab8', 0.85), mid: s('#ffd2a6', 0.8), low: s('#5c6a5a', 0.7), fog: s('#ffd4b0', 0.6),
+    mist: [0.0022, 0.02, 0.16], shafts: [0.014, 0.05], clouds: [0.4, 1.3, 0.8, 0], ridge: [0.1, 0.6, 0.5, 0], ridgeCol: s('#5f7a86'),
+    land: { color: s('#8d9a4c'), layer: 'pasto', steep: s('#8a7a62'), steepLayer: 'roca', alt: s('#d2b98a') },
+    road: { asfalto: s('#4e4e50'), arena: s('#d3b182') }, wet: 0.12, head: false, look: [0.95, 1.05, 1.14, 0.26], tint: [1.02, 1, 0.98],
+    water: { color: s('#3fa7a4'), deep: s('#0c4460') }, dust: s('#dcc197'), leaf: s('#4f7a34'),
+  },
+  sal: {
+    sun: [18, 58], sunCol: s('#ffe6c0', 2.5), top: s('#2f6cb0', 0.85), mid: s('#dcc7a2', 0.8), low: s('#a08f72', 0.8), fog: s('#dcbf92', 0.7),
+    mist: [0.0016, 0.03, 0.08], shafts: [0.008, 0.08], clouds: [0.12, 1.3, 0.5, 0], ridge: [0.075, 0.5, 0.4, 0], ridgeCol: s('#8f8172'),
+    land: { color: s('#cfa66c'), layer: 'arena', steep: s('#b98a58'), steepLayer: 'arena', alt: s('#cdb68c') },
+    road: { sal: s('#c9bca4'), arena: s('#cf9f63') }, wet: 0, head: false, rain: 'polvo', look: [0.8, 1.14, 1.12, 0.36], tint: [1.04, 1, 0.92],
+    dust: s('#e2cda4'), leaf: s('#8a8452'),
+  },
+  selva: {
+    sun: [32, 48], sunCol: s('#fff0b0', 2.5), top: s('#4d8a9a', 0.7), mid: s('#a3c79c', 0.62), low: s('#1f3a1c', 0.7), fog: s('#6f9a72', 0.36),
+    mist: [0.004, 0.035, 0.12], shafts: [0.05, 0.04], clouds: [0.4, 1.1, 0.5, 0], ridge: [0.2, 0.9, 0.4, 0], ridgeCol: s('#2f5a3c'),
+    land: { color: s('#3f6a26'), layer: 'pasto', steep: s('#5a4a30'), steepLayer: 'roca', alt: s('#4a3c22') },
+    road: { barro: s('#6b4526') }, wet: 0.5, head: false, rain: 'polen', look: [0.98, 1.14, 1.18, 0.4], tint: [1, 1.02, 0.95],
+    water: { color: s('#6a7a3c'), deep: s('#1c3a26') }, dust: s('#6e5030'), leaf: s('#2f7a22'),
+  },
+  nieve: {
+    sun: [-48, 11], sunCol: s('#ffb9a0', 1.7), top: s('#1c3468', 0.7), mid: s('#8fa6d6', 0.75), low: s('#6e86b4', 0.6), fog: s('#8ba2cf', 0.55),
+    mist: [0.003, 0.025, 0.12], shafts: [0.02, 0.05], clouds: [0.22, 1, 1, 0.8], ridge: [0.3, 0.9, 0.35, 0], ridgeCol: s('#4a5f92'),
+    aurora: [0.08, 0.55, 0.32],
+    land: { color: s('#dbe6f6'), layer: 'nieve', steep: s('#59627a'), steepLayer: 'roca', alt: s('#c4d4ec') },
+    road: { nieve: s('#c9d6ea'), hielo: s('#8fb4d6') }, wet: 0, snow: 0.9, head: true, rain: 'nieve', look: [0.92, 1.12, 1.12, 0.38], tint: [0.97, 1, 1.05],
+    dust: s('#e6eefa'), leaf: s('#2a4a3c'),
+  },
+  refineria: {
+    sun: [120, 26], sunCol: s('#7f94c4', 0.42), top: s('#0b0f1e', 0.8), mid: s('#5a3320', 0.5), low: s('#20150f', 0.6), fog: s('#5c3520', 0.3),
+    mist: [0.0054, 0.02, 0.1], shafts: [0.02, 0.05], clouds: [0.7, 0.9, 1.5, 0], ridge: [0.13, 0.2, 0.4, 0.55], ridgeCol: s('#15110f'),
+    land: { color: s('#3d3a36'), layer: 'grava', steep: s('#3a332c'), steepLayer: 'concreto', alt: s('#4a3c30') },
+    road: { asfalto: s('#3a3a3c'), metal: s('#6a625a'), grava: s('#5a5048') }, wet: 0.55, head: true, rain: 'ceniza', look: [1.3, 1.1, 1.08, 0.42], tint: [1.05, 0.99, 0.92],
+    dust: s('#6a5a4c'), leaf: s('#3a4a2a'),
+  },
+  volcan: {
+    sun: [70, 17], sunCol: s('#ff7a44', 1.35), top: s('#241c26', 0.8), mid: s('#8a4434', 0.5), low: s('#4a1a0c', 0.6), fog: s('#5a2616', 0.3),
+    mist: [0.003, 0.02, 0.12], shafts: [0.024, 0.04], clouds: [0.8, 0.8, 2, 0], ridge: [0.27, 0.9, 0.3, 0], ridgeCol: s('#1c1013'),
+    land: { color: s('#2c2523'), layer: 'roca', steep: s('#211b1b'), steepLayer: 'roca', alt: s('#3c2a22') },
+    road: { roca: s('#4a4040'), grava: s('#544642') }, wet: 0, hot: 1, head: true, rain: 'ceniza', look: [1.24, 1.12, 1.1, 0.42], tint: [1.02, 0.99, 0.98],
+    dust: s('#5c4a44'), leaf: s('#4a3a22'),
+  },
+  ciudad: {
+    sun: [150, 30], sunCol: s('#8a9cff', 0.7), top: s('#070a1c', 0.8), mid: s('#6a3a86', 0.62), low: s('#2a1c3c', 0.8), fog: s('#4c2468', 0.28),
+    mist: [0.0046, 0.015, 0.1], shafts: [0.018, 0.04], clouds: [0.55, 0.8, 1.5, 0], ridge: [0.42, 0, 0.4, 1], ridgeCol: s('#0c0a18'),
+    land: { color: s('#2c2c36'), layer: 'concreto', steep: s('#33333c'), steepLayer: 'concreto', alt: s('#30303c') },
+    road: { asfalto: s('#34343c'), metal: s('#565a66') }, wet: 0.95, head: true, rain: 'lluvia', look: [1.6, 1.08, 1.12, 0.38], tint: [1, 0.98, 1.05],
+    dust: s('#6a6a7a'), leaf: s('#2a4a3a'),
+  },
+};

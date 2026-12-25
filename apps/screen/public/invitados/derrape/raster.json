@@ -1,0 +1,15 @@
+{
+  "name": "DERRAPE (beta)",
+  "author": "Mamut Herd",
+  "entry": "index.html",
+  "players": 1,
+  "buttons": [
+    { "action": "left", "code": "Numpad4", "key": "4", "label": "Izquierda" },
+    { "action": "right", "code": "Numpad6", "key": "6", "label": "Derecha" },
+    { "action": "up", "code": "Numpad8", "key": "8", "label": "Nitro" },
+    { "action": "down", "code": "Numpad2", "key": "2", "label": "Frenar" },
+    { "action": "a", "code": "Numpad0", "key": "0", "label": "Acelerar" }
+  ],
+  "padEvents": true,
+  "controls": "Mando: stick gira · A o RT acelera · LT frena · B freno de mano · X nitro. Celular: Acelerar y Frenar juntos = derrape. Teclado: flechas, Espacio, Shift."
+}

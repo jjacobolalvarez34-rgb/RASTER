@@ -47,7 +47,7 @@ describe('RISCO Subida: la torre', () => {
           expect(['.', 'b'], `semilla ${seed} encima de ${s.y}`).toContain(cellAt(data.room, x, s.y - 1));
         }
     }
-  });
+  }, 60_000);
 
   it('una torre entera, escalón por escalón, con la física de verdad', () => {
     const tower = buildTower(null, 3);

@@ -1,0 +1,499 @@
+/* DERRAPE. Colores y fuentes solo de la marca; las placas van inclinadas y con cinta de peligro. */
+@import '../../../../docs/marca/tokens.css';
+
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--raster-black);
+  color: var(--raster-white);
+  overflow: hidden;
+  font-family: var(--raster-font-mono);
+  user-select: none;
+}
+body.racing {
+  cursor: none;
+}
+#view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- Menú ---- */
+#menu {
+  position: absolute;
+  left: 5vw;
+  top: 7vh;
+  bottom: 9vh;
+  width: min(46vw, 92vh);
+  display: flex;
+  flex-direction: column;
+  text-shadow: 0 0 2vh #000;
+}
+#menu::before {
+  content: '';
+  position: absolute;
+  inset: -20vh -18vw -20vh -10vw;
+  background: linear-gradient(90deg, #000 20%, #0009 62%, #0000);
+  z-index: -1;
+}
+#menu-title {
+  margin: 0;
+  font: 900 9.4vh/0.95 var(--raster-font-display);
+  letter-spacing: -0.03em;
+  transform: skewX(-9deg);
+  transform-origin: 0 100%;
+}
+#menu[data-screen='inicio'] #menu-title {
+  font-size: min(15vh, 8.4vw);
+  text-shadow:
+    0.045em 0 0 color-mix(in srgb, var(--raster-red) 80%, #0000),
+    -0.03em 0 0 color-mix(in srgb, var(--raster-blue) 70%, #0000);
+}
+#menu:not([data-screen='inicio']) #menu-title {
+  font-size: 6.4vh;
+}
+#menu-sub {
+  margin: 1.6vh 0 2.6vh;
+  font-size: max(14px, 2.1vh);
+  color: var(--raster-gray);
+  max-width: 62ch;
+  line-height: 1.45;
+}
+#menu-rows {
+  display: grid;
+  gap: 0.7vh;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2vw;
+  padding: 1.15vh 2.2vh;
+  font: 600 max(15px, 2.7vh)/1.2 var(--raster-font-display);
+  color: var(--raster-gray);
+  background: color-mix(in srgb, var(--raster-surface) 74%, #0000);
+  border: 0;
+  border-left: 0.5vh solid var(--raster-line);
+  text-align: left;
+  transform: skewX(-9deg);
+  cursor: pointer;
+  transition: transform 0.12s, background 0.12s;
+}
+.row > * {
+  transform: skewX(9deg);
+}
+.row[aria-selected='true'] {
+  color: var(--raster-black);
+  background: var(--raster-white);
+  border-left-color: var(--raster-red);
+  transform: skewX(-9deg) translateX(1.4vh);
+  text-shadow: none;
+}
+.row[aria-disabled='true'] {
+  opacity: 0.45;
+}
+.row .val {
+  font: 500 max(14px, 2.3vh)/1.2 var(--raster-font-mono);
+  white-space: nowrap;
+}
+.row .val::before {
+  content: '‹ ';
+}
+.row .val::after {
+  content: ' ›';
+}
+#menu.tight .row {
+  padding-block: 0.75vh;
+  font-size: max(14px, 2.15vh);
+}
+#menu-info p.dim {
+  max-width: 36vw;
+}
+#menu-info {
+  margin-top: 2.4vh;
+  font-size: max(14px, 2vh);
+  line-height: 1.5;
+  color: var(--raster-white);
+}
+#menu-info p {
+  margin: 0 0 1vh;
+}
+#menu-info .dim {
+  color: var(--raster-gray);
+}
+.stars {
+  font-size: 1.3em;
+  letter-spacing: 0.12em;
+  color: var(--raster-amber);
+}
+.stars i {
+  color: var(--raster-line);
+  font-style: normal;
+}
+.specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7vh 2vh;
+  align-items: center;
+  max-width: 60vh;
+}
+.specs i {
+  height: 1.1vh;
+  background: linear-gradient(90deg, var(--raster-red) var(--v), var(--raster-line) 0);
+  transform: skewX(-20deg);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 1vh 4vh;
+  margin: 0 0 1.4vh;
+  justify-content: start;
+}
+.stats dt {
+  color: var(--raster-gray);
+  font-size: 0.85em;
+}
+.stats dd {
+  margin: 0;
+  font: 700 1.25em var(--raster-font-display);
+}
+#menu-help {
+  position: absolute;
+  left: 5vw;
+  bottom: 3vh;
+  margin: 0;
+  font-size: max(13px, 1.8vh);
+  color: var(--raster-gray);
+}
+
+/* ---- Carga ---- */
+#load {
+  position: absolute;
+  inset: 0;
+  background: var(--raster-black);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 2vh;
+}
+#load b {
+  font: 900 10vh/1 var(--raster-font-display);
+  transform: skewX(-9deg);
+}
+#load span {
+  font-size: 2.6vh;
+  color: var(--raster-gray);
+}
+#load::after {
+  content: '';
+  height: 1.4vh;
+  background: repeating-linear-gradient(-60deg, var(--raster-amber) 0 2vh, #000 2vh 4vh);
+  animation: tape 0.6s linear infinite;
+}
+@keyframes tape {
+  to {
+    background-position: 4.62vh 0;
+  }
+}
+
+/* ---- En carrera ---- */
+#hud {
+  position: absolute;
+  inset: 0;
+  text-shadow: 0 0.2vh 1vh #000a;
+  font-variant-numeric: tabular-nums;
+}
+#hud-place {
+  position: absolute;
+  left: 4vw;
+  top: 4vh;
+  font: 900 11vh/0.8 var(--raster-font-display);
+  transform: skewX(-9deg);
+}
+#hud-place span {
+  font-size: 0.36em;
+  color: var(--raster-white);
+  opacity: 0.7;
+}
+#hud-place.up b {
+  animation: jump 0.35s;
+  color: var(--raster-green);
+}
+#hud-place.down b {
+  animation: jump 0.35s;
+  color: var(--raster-red);
+}
+@keyframes jump {
+  from {
+    transform: scale(1.4);
+  }
+}
+#hud-place b {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+#hud-time {
+  position: absolute;
+  right: 4vw;
+  top: 4vh;
+  font: 700 3.6vh var(--raster-font-mono);
+}
+#hud-road {
+  position: absolute;
+  left: 22vw;
+  right: 22vw;
+  top: 4.6vh;
+  height: 0.8vh;
+  background: #fff3;
+}
+#hud-line {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--raster-white);
+}
+#hud-road .dot {
+  position: absolute;
+  top: 50%;
+  width: 1.2vh;
+  height: 1.2vh;
+  margin: -0.6vh;
+  border-radius: 50%;
+  background: var(--raster-gray);
+}
+#hud-road .dot.me {
+  width: 2.4vh;
+  height: 2.4vh;
+  margin: -1.2vh;
+  background: var(--raster-red);
+  border: 0.4vh solid var(--raster-white);
+  box-sizing: border-box;
+  z-index: 2;
+}
+#hud-chaser {
+  position: absolute;
+  inset: -0.6vh auto -0.6vh 0;
+  background: repeating-linear-gradient(-60deg, var(--raster-red) 0 0.8vh, #0008 0.8vh 1.6vh);
+}
+#hud-notes {
+  position: absolute;
+  top: 9vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1.6vh;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 1.2vh;
+  padding: 0.9vh 2vh;
+  background: #000a;
+  border-bottom: 0.5vh solid var(--n, var(--raster-green));
+  font: 800 3vh var(--raster-font-display);
+  transform: skewX(-9deg);
+}
+.note:nth-child(2) {
+  opacity: 0.6;
+  scale: 0.8;
+}
+.note svg {
+  width: 4.6vh;
+  height: 4.6vh;
+  fill: none;
+  stroke: var(--n);
+  stroke-width: 3.4;
+}
+#hud-toast {
+  position: absolute;
+  top: 25vh;
+  width: 100%;
+  text-align: center;
+  font: 900 4.4vh/1.2 var(--raster-font-display);
+  transform: skewX(-9deg);
+}
+#hud-toast div {
+  animation: toast 1.5s forwards;
+}
+#hud-toast .bad {
+  color: var(--raster-red);
+}
+#hud-toast .good {
+  color: var(--raster-green);
+}
+@keyframes toast {
+  0% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  12%,
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-3vh);
+    opacity: 0;
+  }
+}
+#hud-drift {
+  position: absolute;
+  bottom: 27vh;
+  width: 100%;
+  text-align: center;
+  font: 800 3.6vh var(--raster-font-display);
+  color: var(--raster-amber);
+}
+#hud-dash {
+  position: absolute;
+  right: 4vw;
+  bottom: 4.5vh;
+  width: 36vh;
+}
+#hud-speed {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 1vh;
+  transform: skewX(-9deg);
+}
+#hud-speed b {
+  font: 900 11vh/1 var(--raster-font-display);
+  letter-spacing: -0.04em;
+}
+#hud-speed small {
+  font-size: 2.2vh;
+}
+#hud-gear {
+  font: 800 4.6vh/1 var(--raster-font-display);
+  color: var(--raster-amber);
+}
+#hud-rpm,
+.bar i {
+  display: block;
+  height: 1.3vh;
+  transform: skewX(-20deg);
+  background: #0008;
+  position: relative;
+  overflow: hidden;
+}
+#hud-rpm i,
+.bar i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transform: scaleX(var(--v, 0));
+  background: var(--c, var(--raster-white));
+}
+.bar {
+  display: grid;
+  grid-template-columns: 9vh 1fr;
+  align-items: center;
+  font-size: 1.9vh;
+  margin-bottom: 0.8vh;
+  text-shadow: 0 0 0.6vh #000, 0 0 0.3vh #000;
+}
+#hud-health {
+  --c: var(--raster-green);
+}
+#hud-health.low {
+  --c: var(--raster-red);
+}
+#hud-turbo.on {
+  --c: var(--raster-amber);
+}
+#hud-nitro {
+  --c: var(--raster-blue-text);
+}
+#hud-nitro.on i::after {
+  background: var(--raster-white);
+}
+#hud-behind {
+  position: absolute;
+  left: 50%;
+  bottom: 4.5vh;
+  transform: translateX(-50%) skewX(-9deg);
+  padding: 1vh 2.4vh;
+  font: 800 2.6vh var(--raster-font-display);
+  background: var(--raster-red);
+  color: var(--raster-black);
+  text-shadow: none;
+}
+#count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 900 34vh var(--raster-font-display);
+  transform: skewX(-9deg);
+  text-shadow:
+    0.04em 0 0 var(--raster-red),
+    -0.03em 0 0 var(--raster-blue);
+  animation: count 0.9s forwards;
+}
+#count.go {
+  color: var(--raster-green);
+  text-shadow: none;
+}
+@keyframes count {
+  0% {
+    scale: 1.7;
+    opacity: 0;
+  }
+  15%,
+  60% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 0.8;
+    opacity: 0;
+  }
+}
+#paused {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: #000b;
+}
+#paused h1 {
+  font: 900 10vh var(--raster-font-display);
+  margin: 0;
+}
+#fps {
+  position: absolute;
+  right: 0.6vw;
+  top: 0.4vh;
+  font-size: 13px;
+  color: var(--raster-green);
+}
+#nogl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 10vw;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  #hud-place b,
+  #load::after {
+    transition: none;
+    animation: none !important;
+  }
+}
+@media (max-aspect-ratio: 1) {
+  #menu {
+    width: 88vw;
+  }
+}

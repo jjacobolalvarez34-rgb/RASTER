@@ -28,7 +28,7 @@ export default defineConfig({
     outDir: here('../../dist/web'),
     emptyOutDir: true,
     target: 'es2022',
-    rollupOptions: { input: { main: here('./index.html'), risco: here('./invitados/risco/index.html') } },
+    rollupOptions: { input: { main: here('./index.html'), risco: here('./invitados/risco/index.html'), derrape: here('./invitados/derrape/index.html') } },
   },
   plugins: [
     {
