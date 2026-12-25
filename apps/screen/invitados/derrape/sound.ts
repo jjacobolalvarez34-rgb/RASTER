@@ -1,23 +1,74 @@
 // DERRAPE: todo el sonido sale de código (WebAudio): motor, llantas, golpes, nitro y una batería
 // acelerada que sube con la carrera. Recibe la hora de cada cosa, así que también sirve para grabar.
 
+import { axes } from '../../../../packages/games/derrape/physics.ts';
 import { LEVELS, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { clamp, rng } from '../../../../packages/games/derrape/util.ts';
+import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
 
-const VOICE: Record<string, number> = { colibri: 1.06, mula: 0.72, avispa: 1.18, sapo: 1, buitre: 0.8, toro: 0.55, cometa: 1.5 };
+/** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
+const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4 };
+/** Cuánto eco devuelve cada mapa. */
+const ECHO: Record<string, number> = { canon: 0.5, ciudad: 0.5, refineria: 0.4, bosque: 0.24, selva: 0.24, volcan: 0.3 };
 const BPM = 174;
 /** Raíz de cada mapa (Hz) y escala menor en semitonos. */
 const ROOT: Record<string, number> = { bosque: 41.2, canon: 43.65, costa: 49, sal: 36.7, selva: 38.9, nieve: 46.25, refineria: 34.65, volcan: 32.7, ciudad: 41.2 };
 const SCALE = [0, 3, 5, 7, 10, 12, 15];
+
+interface Take { buf: AudioBuffer; rpm: number }
+/** Un motor sonando: todos sus trozos giran a la vez, en fase, y se oyen los dos vecinos de las revoluciones que lleva. */
+class Motor {
+  private readonly tracks: { src: AudioBufferSourceNode; gain: GainNode; rpm: number; load: boolean }[] = [];
+  private readonly points: number[];
+  private readonly gain: GainNode;
+  readonly pan: StereoPannerNode;
+  constructor(ctx: BaseAudioContext, readonly id: string, on: Take[], off: Take[], to: AudioNode[]) {
+    const at = ctx.currentTime + 0.02;
+    this.points = on.map((t) => t.rpm);
+    this.gain = ctx.createGain(); this.gain.gain.value = 0;
+    this.pan = ctx.createStereoPanner();
+    this.gain.connect(this.pan);
+    for (const n of to) this.pan.connect(n);
+    for (const [takes, load] of [[on, true], [off, false]] as const) for (const t of takes) {
+      const src = ctx.createBufferSource(), gain = ctx.createGain();
+      src.buffer = t.buf; src.loop = true; src.playbackRate.value = 1300 / t.rpm; gain.gain.value = 0;
+      src.connect(gain).connect(this.gain);
+      src.start(at);
+      this.tracks.push({ src, gain, rpm: t.rpm, load });
+    }
+  }
+  drive(rpm: number, load: number, vol: number, at: number, ease = 0.018): void {
+    const P = this.points;
+    let k = 0;
+    while (k < P.length - 2 && rpm > P[k + 1]!) k++;
+    const u = clamp(Math.log(rpm / P[k]!) / Math.log(P[k + 1]! / P[k]!), 0, 1), both = this.tracks.length > P.length;
+    this.tracks.forEach((t, n) => {
+      const q = n % P.length, near = q === k ? (1 - u) ** 0.75 : q === k + 1 ? u ** 0.75 : 0;
+      t.src.playbackRate.setTargetAtTime(rpm / t.rpm, at, ease);
+      t.gain.gain.setTargetAtTime(near * (both ? (t.load ? load ** 0.7 : (1 - load) ** 0.7 * 0.75) : 1), at, 0.02);
+    });
+    this.gain.gain.setTargetAtTime(vol, at, 0.02);
+  }
+  hush(at: number): void { this.gain.gain.setTargetAtTime(0, at, 0.05); }
+  stop(): void { for (const t of this.tracks) t.src.stop(); this.pan.disconnect(); }
+}
 
 export class Sound {
   private readonly out: GainNode;
   private readonly fx: GainNode;
   private readonly song: GainNode;
   private readonly noise: AudioBuffer;
-  private readonly engine: { osc: OscillatorNode[]; cut: BiquadFilterNode; gain: GainNode };
-  private readonly rival: { osc: OscillatorNode; cut: BiquadFilterNode; gain: GainNode };
-  private readonly loops: Record<'llanta' | 'tierra' | 'viento' | 'nitro' | 'ruge' | 'agua', { gain: GainNode; cut: BiquadFilterNode }>;
+  private readonly motors: GainNode;
+  private readonly echo: GainNode;
+  private readonly gears: { osc: OscillatorNode; gain: GainNode };
+  private readonly takes = new Map<string, Take>();
+  private mine: Motor | null = null;
+  private readonly others = new Map<string, Motor>();
+  private readonly ax = new Float64Array(9);
+  private job = 0;
+  private load01 = 0;
+  private gear = 1;
+  private readonly loops: Record<'llanta' | 'tierra' | 'piedra' | 'viento' | 'nitro' | 'ruge' | 'agua', { gain: GainNode; cut: BiquadFilterNode }>;
   private readonly whistle: { osc: OscillatorNode; gain: GainNode };
   private puff = 0;
   private shift = 0;
@@ -36,6 +87,13 @@ export class Sound {
     this.song = c.createGain();
     this.fx.gain.value = 0.9; this.song.gain.value = 0.55;
     this.fx.connect(this.out); this.song.connect(this.out);
+    // Los motores van por su propio canal, el más fuerte de todos: grave que empuja el pecho, filo arriba, y apretado para que nunca se pierda.
+    this.motors = c.createGain(); this.motors.gain.value = 1.5;
+    const deep = c.createBiquadFilter(), edge = c.createBiquadFilter(), tight = c.createDynamicsCompressor();
+    deep.type = 'lowshelf'; deep.frequency.value = 130; deep.gain.value = 6;
+    edge.type = 'peaking'; edge.frequency.value = 2300; edge.Q.value = 0.8; edge.gain.value = 3.5;
+    tight.threshold.value = -16; tight.ratio.value = 3; tight.attack.value = 0.012; tight.release.value = 0.14;
+    this.motors.connect(deep).connect(edge).connect(tight).connect(this.out);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0), r = rng(5);
     for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
@@ -43,26 +101,58 @@ export class Sound {
     const osc = (type: OscillatorType): OscillatorNode => { const o = c.createOscillator(); o.type = type; o.frequency.value = 40; o.start(); return o; };
     const filter = (type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
     const silent = (): GainNode => { const g = c.createGain(); g.gain.value = 0; return g; };
-    const drive = c.createWaveShaper(), curve = new Float32Array(257);
-    for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 3);
-    drive.curve = curve;
-    const all = [osc('sawtooth'), osc('square'), osc('sawtooth'), osc('triangle')], cut = filter('lowpass', 800, 1.4), gain = silent();
-    [0.4, 0.3, 0.16, 0.5].forEach((v, i) => { const g = c.createGain(); g.gain.value = v; all[i]!.connect(g).connect(drive); });
-    drive.connect(cut).connect(gain).connect(this.fx);
-    this.engine = { osc: all, cut, gain };
-    const ro = osc('sawtooth'), rc = filter('lowpass', 600), rg = silent();
-    ro.connect(rc).connect(rg).connect(this.fx);
-    this.rival = { osc: ro, cut: rc, gain: rg };
-    const wo = osc('triangle'), wg = silent();
-    wo.connect(wg).connect(this.fx);
-    this.whistle = { osc: wo, gain: wg };
-    const loop = (type: BiquadFilterType, f: number, q: number): { gain: GainNode; cut: BiquadFilterNode } => {
+    const take = (data: Float32Array<ArrayBuffer>): AudioBuffer => { const b = c.createBuffer(1, data.length, c.sampleRate); b.copyToChannel(data, 0); return b; };
+    // El aire libre: un eco corto y opaco, distinto en cada oído.
+    const room = c.createConvolver(), len = Math.floor(c.sampleRate * 0.7), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let e = 0; e < 2; e++) { const o = ir.getChannelData(e); let lp = 0; for (let i = 0; i < len; i++) { lp += (r() * 2 - 1 - lp) * (0.45 - 0.35 * (i / len)); o[i] = i < c.sampleRate * 0.018 ? 0 : lp * Math.exp((-i / len) * 6); } }
+    room.buffer = ir;
+    this.echo = c.createGain(); this.echo.gain.value = 0.15;
+    this.echo.connect(room).connect(this.fx);
+    const whine = (type: OscillatorType): { osc: OscillatorNode; gain: GainNode } => { const o = osc(type), g = silent(); o.connect(g).connect(this.fx); return { osc: o, gain: g }; };
+    this.whistle = whine('triangle');
+    this.gears = whine('triangle');
+    const loop = (type: BiquadFilterType, f: number, q: number, buf = this.noise): { gain: GainNode; cut: BiquadFilterNode } => {
       const s = c.createBufferSource(), b = filter(type, f, q), g = silent();
-      s.buffer = this.noise; s.loop = true; s.start();
+      s.buffer = buf; s.loop = true; s.start();
       s.connect(b).connect(g).connect(this.fx);
       return { gain: g, cut: b };
     };
-    this.loops = { llanta: loop('bandpass', 1150, 7), tierra: loop('lowpass', 620, 0.6), viento: loop('bandpass', 500, 0.5), nitro: loop('bandpass', 1700, 0.8), ruge: loop('lowpass', 110, 1), agua: loop('highpass', 1500, 0.5) };
+    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate))), tierra: loop('lowpass', 620, 0.6), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate))), viento: loop('bandpass', 500, 0.5), nitro: loop('bandpass', 1700, 0.8), ruge: loop('lowpass', 110, 1), agua: loop('highpass', 1500, 0.5) };
+  }
+
+  /** Prepara los motores de la carrera: el del jugador completo y los rivales con menos trozos. `breathe` deja dibujar entre uno y otro. */
+  async load(cars: string[], map: string, breathe: () => Promise<void>): Promise<void> {
+    const job = ++this.job, c = this.ctx, mine = cars[0]!;
+    this.echo.gain.value = ECHO[map] ?? 0.13;
+    const get = async (id: string, points: number[], load: boolean): Promise<Take[]> => {
+      const list: Take[] = [];
+      for (const p of points) {
+        const key = `${id}${p}${load}`;
+        let t = this.takes.get(key);
+        if (!t) {
+          const l = engineLoop(id, p, load, c.sampleRate), buf = c.createBuffer(1, l.data.length, c.sampleRate);
+          buf.copyToChannel(l.data, 0);
+          this.takes.set(key, (t = { buf, rpm: l.rpm }));
+          await breathe();
+        }
+        list.push(t);
+      }
+      return list;
+    };
+    if (this.mine?.id !== mine) {
+      const on = await get(mine, POINTS, true), off = await get(mine, POINTS, false);
+      if (job !== this.job) return;
+      this.mine?.stop();
+      this.mine = new Motor(c, mine, on, off, [this.motors, this.echo]);
+    }
+    const ids = new Set(cars.slice(1));
+    for (const [id, m] of this.others) if (!ids.has(id)) { m.stop(); this.others.delete(id); }
+    for (const id of ids) {
+      if (this.others.has(id)) continue;
+      const on = await get(id, [1900, 3700, 6100], true);
+      if (job !== this.job) return;
+      this.others.set(id, new Motor(c, id, on, [], [this.motors, this.echo]));
+    }
   }
 
   mute(on: boolean): void {
@@ -94,22 +184,29 @@ export class Sound {
   update(r: Race | null, at: number, playing: boolean): void {
     const L = this.loops;
     if (!r || !playing) {
-      for (const g of [this.engine.gain, this.rival.gain, L.llanta.gain, L.tierra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain]) this.set(g.gain, 0, at, 0.05);
+      for (const m of [this.mine, ...this.others.values()]) m?.hush(at);
+      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain]) this.set(g.gain, 0, at, 0.05);
       return;
     }
-    const me = r.racers[0]!, c = me.car, on = me.down > 0 ? 0 : 1, load = 0.45 + 0.55 * me.input.gas, f = (c.rpm / 60) * 1.7 * VOICE[c.spec.id]!, v = Math.abs(c.speed);
-    [1, 0.5, 1.503, 0.25].forEach((k, i) => this.set(this.engine.osc[i]!.frequency, f * k, at, 0.02));
-    this.set(this.engine.cut.frequency, 300 + c.rpm * 0.34 * load + c.boost * 900, at);
-    this.set(this.engine.gain.gain, on * (0.1 + 0.1 * load) * (c.shift > 0 ? 0.5 : 1), at);
-    // Turbo: silbido que sube con la carga, soplido al soltar y estallidos en el escape. El compresor del Buitre chilla con las vueltas.
+    const me = r.racers[0]!, c = me.car, on = me.down > 0 || me.out ? 0 : 1, v = Math.abs(c.speed), cut = c.shift > 0;
+    // Al cambiar se corta el gas un instante; contra el tope de vueltas el motor tartamudea.
+    const limit = c.rpm > 7200 && me.input.gas > 0.5 && !cut, choke = limit && at % 0.09 < 0.045;
+    this.load01 += ((cut || choke ? 0 : clamp(Math.max(me.input.gas, c.boost * 0.9), 0, 1)) - this.load01) * (cut || choke ? 0.8 : 0.35);
+    const load = this.load01, high = clamp(c.rpm / 7400, 0, 1);
+    this.mine?.drive(clamp(c.rpm, 1100, 7600), load, on * (0.62 + 0.5 * high) * (0.6 + 0.4 * load) * (cut ? 0.7 : 1) * (1 + c.boost * 0.15), at);
+    this.set(this.gears.osc.frequency, 60 + v * 27, at, 0.03);
+    this.set(this.gears.gain.gain, on * 0.011 * WHINE[c.spec.id]! * clamp(v / 14, 0, 1) * (cut ? 0.2 : 0.55 + 0.45 * load), at);
+    if (on && c.gear !== this.gear) { this.hit(at, 0.05, 'bandpass', 420, 0.5, this.fx, 1.1, 160); this.hit(at + 0.035, 0.03, 'bandpass', 2100, 0.13, this.fx, 2); }
+    if (on && choke && Math.random() < 0.25) this.crack(at, 0.22);
+    // Turbo: silbido que sube con la carga, soplido entrecortado al soltar y estallidos en el escape. El compresor del Buitre chilla con las vueltas.
     const tb = c.spec.turbo, belt = tb.lag < 0.3;
-    this.set(this.whistle.osc.frequency, belt ? 700 + c.rpm * 0.42 : 1900 + c.turbo * 5200 + c.rpm * 0.12, at, 0.05);
-    this.set(this.whistle.gain.gain, on * (belt ? 0.016 * load : 0.03 * c.turbo * c.turbo * load), at, 0.05);
+    this.set(this.whistle.osc.frequency, belt ? 900 + c.rpm * 0.52 : 2400 + c.turbo * 5400 + c.rpm * 0.12, at, 0.05);
+    this.set(this.whistle.gain.gain, on * (belt ? 0.03 * load * high : 0.022 * c.turbo * c.turbo * load), at, 0.05);
     if (on && c.puff > 0.85 && this.puff < 0.5) {
-      if (!belt) { this.hit(at, 0.34, 'bandpass', 3400, 0.5, this.fx, 0.7, 1300); this.hit(at + 0.03, 0.2, 'highpass', 5200, 0.22, this.fx, 0.6); }
+      if (!belt) for (let i = 0, t = at, gap = 0.03; i < 6; i++, t += gap, gap *= 1.16) this.hit(t, 0.045 + i * 0.006, 'bandpass', 2900 - i * 260, 0.42 - i * 0.055, this.fx, 0.9, 1100);
       if (tb.hold > 0.3) for (let i = 0, t = at + 0.07; i < 4; i++, t += 0.05 + Math.random() * 0.09) this.crack(t, 0.5 - i * 0.07);
-    } else if (on && c.shift > 0 && this.shift <= 0 && c.turbo > 0.7) this.crack(at + 0.02, 0.4);
-    this.puff = c.puff; this.shift = c.shift;
+    } else if (on && cut && this.shift <= 0 && c.gear > this.gear && c.rpm > 5200) this.crack(at + 0.03, 0.42);
+    this.puff = c.puff; this.shift = c.shift; this.gear = c.gear;
     let slide = 0, dirt = 0, water = 0;
     for (const w of c.wheels) {
       if (!w.on) continue;
@@ -118,23 +215,27 @@ export class Sound {
       else if (w.surface === 'agua') water += 0.3;
       else dirt += clamp(v / 40, 0, 1) * 0.5 + hard * 0.5;
     }
-    this.set(L.llanta.gain.gain, on * clamp(slide * 0.11, 0, 0.3) * clamp(v / 8, 0, 1), at);
+    this.set(L.llanta.gain.gain, on * clamp(slide * 0.07, 0, 0.15) * clamp(v / 8, 0, 1), at);
     this.set(L.llanta.cut.frequency, 900 + v * 9 + slide * 70, at);
-    this.set(L.tierra.gain.gain, on * clamp(dirt * 0.1, 0, 0.34), at);
+    this.set(L.tierra.gain.gain, on * clamp(dirt * 0.03, 0, 0.075), at);
+    this.set(L.piedra.gain.gain, on * clamp(dirt * 0.035, 0, 0.09), at);
+    this.set(L.piedra.cut.frequency, 1100 + v * 90, at);
     this.set(L.tierra.cut.frequency, 300 + v * 22, at);
-    this.set(L.agua.gain.gain, on * clamp(water * 0.16, 0, 0.2) * clamp(v / 12, 0, 1), at);
-    this.set(L.viento.gain.gain, clamp((v - 12) / 60, 0, 1) * 0.22 + (c.air > 0.15 ? 0.09 : 0), at);
+    this.set(L.agua.gain.gain, on * clamp(water * 0.08, 0, 0.1) * clamp(v / 12, 0, 1), at);
+    this.set(L.viento.gain.gain, clamp((v - 16) / 60, 0, 1) * 0.09 + (c.air > 0.15 ? 0.05 : 0), at);
     this.set(L.viento.cut.frequency, 350 + v * 14, at);
-    this.set(L.nitro.gain.gain, on * c.boost * 0.26, at);
+    this.set(L.nitro.gain.gain, on * c.boost * 0.16, at);
     this.set(L.ruge.gain.gain, r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 110, 0, 1) * 0.9 : 0, at, 0.1);
-    let near = 1e9, who = 1;
-    r.racers.forEach((a, n) => { if (!n) return; const q = Math.hypot(a.car.x - c.x, a.car.z - c.z); if (q < near) { near = q; who = n; } });
-    const o = r.racers[who];
-    if (o) {
-      const close = clamp(1 - near / 34, 0, 1), doppler = 1 + clamp((c.speed - o.car.speed) * Math.sign(o.car.s - c.s) * 0.003, -0.1, 0.1);
-      this.set(this.rival.osc.frequency, (o.car.rpm / 60) * 1.7 * VOICE[o.car.spec.id]! * doppler, at);
-      this.set(this.rival.gain.gain, close * close * 0.13, at);
-      this.set(this.rival.cut.frequency, 400 + close * 1500, at);
+    // Cada rival suena con su motor: el más cercano de cada carro, desde su lado y con el tono que cambia al cruzarse.
+    axes(c, this.ax);
+    const side = this.ax[8]!, front = this.ax[6]!;
+    for (const [id, m] of this.others) {
+      let near = 1e9, o = null;
+      for (let n = 1; n < r.racers.length; n++) { const a = r.racers[n]!, q = Math.hypot(a.car.x - c.x, a.car.z - c.z); if (a.car.spec.id === id && a.down <= 0 && !a.out && q < near) { near = q; o = a.car; } }
+      if (!o || near > 80) { m.hush(at); continue; }
+      const dx = o.x - c.x, dz = o.z - c.z, away = near > 1 ? ((o.vx - c.vx) * dx + (o.vz - c.vz) * dz) / near : 0;
+      this.set(m.pan.pan, clamp((-dx * side + dz * front) / Math.max(6, near), -0.8, 0.8), at, 0.06);
+      m.drive(clamp(o.rpm, 1100, 7600) * clamp(1 - away / 340, 0.85, 1.15), 1, (1.25 * clamp(1 - near / 80, 0, 1) ** 2) / (1 + near / 16), at, 0.03);
     }
     const lead = clamp((v - 14) / 30, 0, 1), danger = r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 80, 0, 1) : 0, late = clamp(c.s / r.finishS, 0, 1);
     this.heat = clamp(0.25 + lead * 0.35 + danger * 0.3 + late * 0.35 + c.boost * 0.2, 0, 1) * (LEVELS[r.level] ? 1 : 1);
@@ -184,11 +285,22 @@ export class Sound {
     const f = this.fx, me = r.racers[0]!.car, near = (x: number, z: number, d = 70): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / d, 0, 1) ** 1.6;
     switch (e.type) {
       case 'cuenta': this.tone(at, e.n ? 0.16 : 0.6, 'square', e.n ? 440 : 880, e.n ? 430 : 870, 0.16, f, 3000); break;
-      case 'choque': { const k = near(e.x, e.z, 45) * clamp(e.hard / 14, 0.12, 1); if (k < 0.03) break; this.hit(at, 0.24, 'lowpass', 1500 + e.hard * 160, 0.9 * k, f, 0.8, 180); this.tone(at, 0.14, 'triangle', 130, 45, 0.7 * k, f); if (e.hard > 6) this.hit(at + 0.02, 0.4, 'highpass', 3800, 0.24 * k, f, 0.7, 6000); break; }
+      case 'choque': { const k = near(e.x, e.z, 45) * clamp(e.hard / 14, 0.12, 1); if (k < 0.03) break; this.hit(at, 0.24, 'lowpass', 1500 + e.hard * 160, 0.9 * k, f, 0.8, 180); this.tone(at, 0.14, 'triangle', 130, 45, 0.7 * k, f); for (const [i, n] of [230, 517, 890].entries()) this.tone(at, 0.22 - i * 0.05, 'triangle', n * (0.9 + Math.random() * 0.2), n * 0.8, 0.22 * k, f); if (e.hard > 6) { this.hit(at + 0.02, 0.4, 'highpass', 3800, 0.24 * k, f, 0.7, 6000); for (let i = 0; i < 6; i++) this.hit(at + 0.05 + Math.random() * 0.4, 0.03, 'bandpass', 3000 + Math.random() * 4000, 0.2 * k, f, 4); } break; }
       case 'explota': this.blast(at, Math.max(0.15, near(e.x, e.z, 120))); break;
       case 'derribo': for (const [i, n] of [660, 880, 1320].entries()) this.tone(at + i * 0.07, 0.18, 'square', n, n, 0.12, f, 4000); break;
       case 'recoge': for (const [i, n] of (e.kind === 'nitro' ? [520, 780, 1170] : [440, 554, 660]).entries()) this.tone(at + i * 0.05, 0.14, 'triangle', n, n * 1.01, 0.2, f); break;
       case 'rompe': this.hit(at, 0.16, 'bandpass', e.kind === 'cono' ? 900 : 1500, 0.6 * near(e.x, e.z, 50), f, 0.7, 400); break;
+      case 'parte': {
+        const k = near(e.x, e.z, 90);
+        if (k < 0.03) break;
+        this.hit(at, 0.05, 'highpass', 1400, 0.9 * k, f, 0.7);
+        this.tone(at, 0.2, 'sine', 120, 38, 0.9 * k, f);
+        if (e.what === 'metal') for (const [i, n] of [413, 1130, 1870, 2960].entries()) this.tone(at, 0.9 - i * 0.16, 'sine', n, n * 0.985, (0.2 - i * 0.035) * k, f);
+        else for (let i = 0, t = at + 0.02; i < 9; i++, t += 0.015 + Math.random() * 0.06) this.hit(t, 0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 1900, 0.55 * k * (1 - i / 11), f, 1.6, 350);
+        this.hit(at + 1.1, 0.4, 'lowpass', 420, 0.5 * k * Math.min(1.4, e.size), f, 0.7, 70);
+        break;
+      }
+      case 'fuera': if (e.who === 0) { this.tone(at, 1.8, 'sawtooth', 150, 28, 0.3, this.motors, 900); this.hit(at + 0.1, 1.6, 'bandpass', 3400, 0.22, f, 0.5, 1500); } break;
       case 'roce': this.hit(at, 0.34, 'bandpass', 700, 0.5, f, 1.2, 2600); break;
       case 'salto': this.tone(at, 0.14, 'sine', 95, 38, 0.6, f); this.hit(at, 0.12, 'lowpass', 500, 0.4, f); break;
       case 'moja': this.hit(at, 0.7, 'bandpass', 900, 0.8, f, 0.5, 2600); break;
@@ -199,8 +311,11 @@ export class Sound {
     }
   }
   private crack(at: number, k: number): void {
-    this.hit(at, 0.07, 'lowpass', 3200, k, this.fx, 0.9, 260);
-    this.tone(at, 0.06, 'square', 150, 60, k * 0.4, this.fx, 900);
+    // Gasolina que se quema en el tubo: chasquido seco, cuerpo grave y el eco del lugar.
+    this.hit(at, 0.022, 'highpass', 1800, k * 0.7, this.fx, 0.6);
+    this.hit(at, 0.09, 'lowpass', 2600, k, this.fx, 1.1, 200);
+    this.hit(at, 0.09, 'lowpass', 2600, k * 1.6, this.echo, 0.8, 200);
+    this.tone(at, 0.07, 'sine', 170, 55, k * 0.7, this.fx);
   }
   private blast(at: number, k: number): void {
     this.hit(at, 1.3, 'lowpass', 2600, 1.1 * k, this.fx, 0.6, 60);

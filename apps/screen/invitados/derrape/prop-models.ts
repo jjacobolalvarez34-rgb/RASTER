@@ -29,7 +29,7 @@ function rock(s: Shape, r: number, seed: number, rows: number, sides: number, m:
   s.use(m).with({ s: squash }, () => s.blob(r, rows, sides, (x, y, z) => 0.78 + 0.42 * (fbm(x * 1.4 + z * 0.7, y * 1.4 - z, seed, 3) + 0.35)));
 }
 
-export function propModel(kind: PropKind, far: boolean, mood: Mood): MeshData {
+export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false): MeshData {
   const s = new Shape(), r = rng(kind.length * 977 + kind.charCodeAt(0)), leaf: Mat3 = { color: mood.leaf, rough: 0.8, layer: 'hoja' };
   const stone: Mat3 = { color: mood.land.steep, rough: 0.88, layer: 'roca' };
   // La base se oscurece: parece apoyada en el piso.
@@ -192,7 +192,9 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood): MeshData {
       break;
     }
     case 'poste':
-      s.use(BARK).tube([0, -0.4, 0], [0, 8, 0], 0.14, 0.1, far ? 4 : 7).box(2.2, 0.14, 0.14, 0, 7.4, 0).use(DARK).tube([-1, 7.45, -21], [-1, 7.45, 21], 0.02, 0.02, 3).tube([1, 7.45, -21], [1, 7.45, 21], 0.02, 0.02, 3);
+      s.use(BARK).tube([0, -0.4, 0], [0, 8, 0], 0.14, 0.1, far ? 4 : 7).box(2.2, 0.14, 0.14, 0, 7.4, 0);
+      // Caído ya no lleva los cables.
+      if (!down) s.use(DARK).tube([-1, 7.45, -21], [-1, 7.45, 21], 0.02, 0.02, 3).tube([1, 7.45, -21], [1, 7.45, 21], 0.02, 0.02, 3);
       break;
     case 'publico': {
       const cloth = ['#d8362a', '#e8b020', '#2a6fd0', '#e8e4da', '#2a8a5a'];

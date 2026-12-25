@@ -4,7 +4,7 @@
 import './derrape.css';
 import { CARS, carById } from '../../../../packages/games/derrape/cars.ts';
 import { MAPS, mapById } from '../../../../packages/games/derrape/maps.ts';
-import { easeSteer, noInput, putCar, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { easeSteer, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { autopilot, back, LEVELS, newRace, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
@@ -13,6 +13,7 @@ import { Pads, type PadButton } from '../../input/pads.ts';
 import { PAINTS } from './car-models.ts';
 import { readNotes, type Note } from './notes.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
+import { RouteMap } from './map.ts';
 import { Sound } from './sound.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 
@@ -26,8 +27,9 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number }
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0 };
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos' }
+type Gears = 'auto' | 'manual';
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones' };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
@@ -37,6 +39,9 @@ try {
   if (CARS.some((c) => c.id === raw.car)) settings.car = raw.car!;
   if (Number.isInteger(raw.paint) && raw.paint! >= 0 && raw.paint! < PAINTS.length) settings.paint = raw.paint!;
   if (Number.isInteger(raw.view) && raw.view! >= 0 && raw.view! < 3) settings.view = raw.view!;
+  if (raw.keyGears === 'manual') settings.keyGears = 'manual';
+  if (raw.padGears === 'auto') settings.padGears = 'auto';
+  if (raw.padShift === 'gatillos') settings.padShift = 'gatillos';
 } catch { /* dañado: los de fábrica */ }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
 const progress = readProgress(store.get('historia')) ?? newProgress();
@@ -66,7 +71,7 @@ let sound: Sound | null = null, audio: AudioContext | null = null, muted = false
 try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 function wake(): void {
   if (!audio) {
-    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); sound.mute(muted); if (race) sound.tune(race.track.map.id, race.seed); } catch { audio = null; }
+    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); sound.mute(muted); if (race) { sound.tune(race.track.map.id, race.seed); void engines(); } } catch { audio = null; }
   } else if (audio.state === 'suspended') void audio.resume();
 }
 function setMuted(on: boolean): void {
@@ -105,12 +110,18 @@ const PADS: Partial<Record<PadButton, Act>> = { left: 'left', right: 'right', a:
 const PADMENU: Partial<Record<PadButton, 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'>> = { up: 'up', down: 'down', left: 'left', right: 'right', a: 'ok', b: 'back' };
 const held = new Map<string, Act>();
 const inRaster = window.parent !== window;
-let steer = 0, phone = false;
+let steer = 0, device: 'teclado' | 'mando' | 'celular' = 'teclado';
+/** Cambios a mano: depende de con qué se está jugando. Con el celular siempre son automáticos. */
+const manual = (): boolean => (device === 'mando' ? settings.padGears : device === 'teclado' ? settings.keyGears : 'auto') === 'manual';
+const byTriggers = (): boolean => settings.padGears === 'manual' && settings.padShift === 'gatillos';
+function shiftGear(by: 1 | -1): void {
+  if (race && mode === 'race' && !paused && race.time > 0 && manual()) race.racers[0]!.car.ask = by;
+}
 
 addEventListener('keydown', (e) => {
   if (KEYS[e.code] || MENU[e.code]) e.preventDefault();
   wake();
-  if (e.code.startsWith('Numpad')) phone = true;
+  device = e.code.startsWith('Numpad') ? 'celular' : 'teclado';
   if (e.repeat && !(mode === 'menu' && MENU[e.code] && MENU[e.code] !== 'ok')) return;
   idle = 0;
   if (e.code === 'KeyM') return setMuted(!muted);
@@ -119,6 +130,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' || e.code === 'Escape') return togglePause();
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
+  if (e.code === 'KeyE') return shiftGear(1);
+  if (e.code === 'KeyQ') return shiftGear(-1);
   if (KEYS[e.code]) held.set(e.code, KEYS[e.code]!);
 });
 addEventListener('keyup', (e) => held.delete(e.code));
@@ -128,12 +141,20 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   const id = `${pad}:${button}`;
   idle = 0;
   if (!pressed) { held.delete(id); return; }
+  device = 'mando';
   wake();
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
   if (button === 'start') return togglePause();
   if (button === 'y') return nextView();
   if (button === 'select') return rescue();
+  if (settings.padGears === 'manual') {
+    const up = byTriggers() ? 'rt' : 'rb', down = byTriggers() ? 'lt' : 'lb';
+    if (button === up) return shiftGear(1);
+    if (button === down) return shiftGear(-1);
+    // Con los gatillos ocupados en los cambios, X frena y RB queda de nitro.
+    if (byTriggers() && button === 'x') { held.set(id, 'brake'); return; }
+  }
   if (PADS[button]) held.set(id, PADS[button]!);
 }
 addEventListener('raster-pad', (e) => { const d = (e as CustomEvent<{ button: PadButton; pressed: boolean }>).detail; onPad('r', d.button, d.pressed); });
@@ -156,6 +177,8 @@ function readInput(dt: number): CarInput {
     if (!p || p.mapping !== 'standard') continue;
     const x = p.axes[0] ?? 0, a = Math.max(0, (Math.abs(x) - 0.1) / 0.9);
     if (a > 0) { want = -Math.sign(x) * a ** 1.35; fine = true; }
+    if (a > 0) device = 'mando';
+    if (byTriggers()) continue;
     inp.gas = Math.max(inp.gas, p.buttons[7]?.value ?? 0);
     const lt = p.buttons[6]?.value ?? 0;
     if (lt > 0.04) inp.brake = Math.max(on.has('brake') && lt < 0.5 ? lt : inp.brake, lt);
@@ -163,7 +186,7 @@ function readInput(dt: number): CarInput {
   inp.nitro = on.has('nitro');
   inp.hand = on.has('hand');
   // Con el celular, acelerar y frenar a la vez es el freno de mano.
-  if (phone && inp.gas && inp.brake) { inp.hand = true; inp.brake = 0; }
+  if (device === 'celular' && inp.gas && inp.brake) { inp.hand = true; inp.brake = 0; }
   steer = easeSteer(steer, want, fine, dt);
   inp.steer = steer;
   return inp;
@@ -210,6 +233,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Carrera libre', go: () => { kind = 'libre'; showMenu('libre'); } },
       { name: 'Contrarreloj', go: () => { kind = 'contra'; showMenu('contra'); } },
       { name: 'Garaje', go: () => showMenu('garaje') },
+      { name: 'Cambios', go: () => showMenu('cambios') },
       { name: 'Gráficos', go: () => showMenu('graficos') },
     ],
   },
@@ -252,6 +276,16 @@ const SCREENS: Record<string, Screen> = {
     ],
     info: specs,
   },
+  cambios: {
+    title: 'Cambios', back: 'inicio', sub: () => 'En manual, cambia cuando el tacómetro se ponga rojo.',
+    rows: () => [
+      { name: 'Teclado', value: () => (settings.keyGears === 'manual' ? 'manual' : 'automático'), turn: () => { settings.keyGears = settings.keyGears === 'manual' ? 'auto' : 'manual'; save(); showMenu('cambios', row); } },
+      { name: 'Mando', value: () => (settings.padGears === 'manual' ? 'manual' : 'automático'), turn: () => { settings.padGears = settings.padGears === 'manual' ? 'auto' : 'manual'; save(); showMenu('cambios', row); } },
+      { name: 'Cambiar con', value: () => (settings.padShift === 'gatillos' ? 'LT y RT' : 'LB y RB'), turn: () => { settings.padShift = settings.padShift === 'gatillos' ? 'botones' : 'gatillos'; save(); showMenu('cambios', row); }, off: () => settings.padGears !== 'manual' },
+      backRow('inicio'),
+    ],
+    info: () => `<p>Teclado: <b>E</b> sube y <b>Q</b> baja.</p><p>Mando: ${byTriggers() ? '<b>RT</b> sube y <b>LT</b> baja; <b>A</b> acelera, <b>X</b> frena, <b>RB</b> nitro.' : '<b>RB</b> sube y <b>LB</b> baja; <b>RT</b> acelera, <b>LT</b> frena, <b>X</b> nitro.'}</p><p>Con el celular siempre son automáticos.</p>`,
+  },
   graficos: {
     title: 'Gráficos', back: 'inicio', tight: true, sub: () => 'Automática mide este equipo y baja sola si hace falta.',
     rows: () => [
@@ -267,8 +301,9 @@ const SCREENS: Record<string, Screen> = {
     ],
   },
   fin: {
-    title: () => (kind === 'contra' ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
+    title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
     sub: () => {
+      if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
       if (kind === 'libre') return race!.track.map.name;
       const c = STORY[pick.chapter]!;
@@ -282,7 +317,7 @@ const SCREENS: Record<string, Screen> = {
     info: () => {
       const k = race!.tally, d = (n: string, v: string): string => `<div><dt>${n}</dt><dd>${v}</dd></div>`;
       const head = kind === 'historia' ? `<p>${starsOf(verdict!.stars)} ${verdict!.car ? `<b>Ganaste el ${esc(verdict!.car)}</b>` : ''}</p>` : '';
-      return `${head}<dl class="stats">${d('Tiempo', clockText(race!.racers[0]!.finish))}${d('Máxima', `${Math.round(k.top * 3.6)} km/h`)}${d('Derrape', `${Math.round(k.drift)} m`)}${d('Mejor salto', `${k.bestJump.toFixed(1).replace('.', ',')} s`)}${d('Rozando', String(k.near))}${d('Derribos', String(k.downs))}</dl>`;
+      return `${head}<dl class="stats">${d('Tiempo', clockText(race!.racers[0]!.finish || race!.time))}${d('Máxima', `${Math.round(k.top * 3.6)} km/h`)}${d('Derrape', `${Math.round(k.drift)} m`)}${d('Mejor salto', `${k.bestJump.toFixed(1).replace('.', ',')} s`)}${d('Rozando', String(k.near))}${d('Derribos', String(k.downs))}</dl>`;
     },
   },
 };
@@ -337,6 +372,8 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
 
 // ---- Empezar y terminar ----
 let loading = false;
+/** Calcula el sonido de los motores que corren (en la demostración no suenan). */
+const engines = async (): Promise<void> => { if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
 async function start(k: Kind, map: string, o: { car?: string; level?: Level; seed?: number; demo?: boolean } = {}): Promise<void> {
   if (loading) return;
@@ -362,7 +399,7 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   ghost = k === 'contra' ? readGhost(map) : null;
   bestBefore = progress.times[map] ?? 0;
   sound?.tune(map, seed);
-  sound?.music(0.55);
+  sound?.music(0.34);
   buildDots();
   held.clear();
   setPaused(false);
@@ -372,6 +409,7 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; $('menu-title').textContent = 'DERRAPE'; $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; $('menu-help').textContent = 'Aprieta cualquier botón para jugar'; }
   // El primer dibujo prepara los programas de la tarjeta de video: se hace detrás de "Cargando" para que la salida no se trabe.
   if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+  await engines();
   await nextFrame();
   $('load').hidden = true;
   loading = false;
@@ -382,7 +420,7 @@ function finish(): void {
   if (mode === 'demo') return showMenu('inicio');
   const map = race.track.map.id, t = race.racers[0]!.finish;
   if (kind === 'historia') verdict = judge(progress, race);
-  if (kind === 'contra' && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
+  if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
   store.set('historia', JSON.stringify(progress));
   showMenu('fin');
 }
@@ -404,18 +442,17 @@ function keepGhost(map: string, g: Ghost): void {
 // ---- Tablero ----
 const seen = new Map<string, string>();
 /** Cambia el texto solo si cambió: tocar la página en cada cuadro sale caro. */
-const put = (id: string, v: string, how: 'text' | 'v' | 'left' | 'width' = 'text', el?: HTMLElement): void => {
+const put = (id: string, v: string, how: 'text' | 'v' = 'text', el?: HTMLElement): void => {
   if (seen.get(id) === v) return;
   seen.set(id, v);
   const e = el ?? $(id);
   if (how === 'text') e.textContent = v;
-  else if (how === 'v') e.style.setProperty('--v', v);
-  else e.style[how] = v;
+  else e.style.setProperty('--v', v);
 };
-let dots: HTMLElement[] = [], lastPlace = 0, driftHold = 0;
+let lastPlace = 0, driftHold = 0, mapTick = 0;
+const map = new RouteMap($('hud-map') as HTMLCanvasElement);
 function buildDots(): void {
-  for (const d of dots) d.remove();
-  dots = race!.racers.map((_, n) => { const d = document.createElement('i'); d.className = n ? 'dot' : 'dot me'; $('hud-road').append(d); return d; });
+  map.build(race!.track);
   seen.clear();
   $('hud-toast').replaceChildren();
   $('hud-place').hidden = race!.solo;
@@ -432,16 +469,14 @@ function toast(text: string, tone = ''): void {
   setTimeout(() => d.remove(), 1500);
 }
 function hud(r: Race): void {
-  const me = r.racers[0]!, c = me.car, pct = (s: number): string => `${(clamp(s / r.finishS, 0, 1) * 100).toFixed(1)}%`;
+  const me = r.racers[0]!, c = me.car;
   put('hud-n', String(r.place));
   put('hud-of', `/${r.racers.length}`);
   if (lastPlace !== r.place) { const b = $('hud-place'); b.classList.remove('up', 'down'); if (lastPlace) { void b.offsetWidth; b.classList.add(r.place < lastPlace ? 'up' : 'down'); } lastPlace = r.place; }
   put('hud-time', clockText(Math.max(0, me.finish || r.time)));
-  put('hud-line', pct(c.s), 'width');
-  r.racers.forEach((a, n) => put(`dot${n}`, pct(a.car.s), 'left', dots[n]));
-  $('hud-chaser').hidden = !r.chaser?.on;
+  if (mapTick++ % 2 === 0) map.draw(r);
+  put('hud-km', `Faltan ${(Math.max(0, r.finishS - c.s) / 1000).toFixed(1).replace('.', ',')} km`);
   if (r.chaser?.on) {
-    put('hud-chaser', pct(r.chaser.s), 'width');
     const gap = Math.round(c.s - r.chaser.s), near = gap < 70 && !me.finish;
     $('hud-behind').hidden = !near;
     if (near) put('hud-behind', `${r.track.map.chaser!.name} a ${Math.max(0, gap)} m`);
@@ -449,6 +484,10 @@ function hud(r: Race): void {
   const speed = $('hud-speed').firstElementChild as HTMLElement;
   put('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6)), 'text', speed);
   put('hud-gear', c.speed < -1 ? 'R' : String(c.gear));
+  $('hud-gear').dataset.m = c.manual ? 'M' : 'A';
+  const top = c.rpm > RED && c.gear < 6 && r.time > 0;
+  $('hud-rpm').classList.toggle('red', top);
+  $('hud-speed').classList.toggle('red', top);
   put('rpm', clamp((c.rpm - 900) / 6400, 0, 1).toFixed(2), 'v', $('hud-rpm').firstElementChild as HTMLElement);
   put('hud-health', clamp(me.health / 100, 0, 1).toFixed(2), 'v');
   put('hud-turbo', c.turbo.toFixed(2), 'v');
@@ -479,11 +518,11 @@ function count(n: number): void {
 }
 function tell(e: RaceEvent, r: Race): void {
   if (e.type === 'cuenta') count(e.n);
-  else if (e.type === 'derribo') toast(`Sacaste a ${e.name}`, 'good');
+  else if (e.type === 'derribo') toast(`Dejaste fuera a ${e.name}`, 'good');
   else if (e.type === 'salto' && e.time > 0.9) toast(`Salto de ${e.time.toFixed(1).replace('.', ',')} s`);
   else if (e.type === 'derrape' && e.meters > 30) toast(`Derrape de ${e.meters} m`);
   else if (e.type === 'roce') toast('Rozando', 'good');
-  else if (e.type === 'explota' && e.who === 0) toast('Destruido', 'bad');
+  else if (e.type === 'fuera') { if (e.who === 0) toast('Carro inutilizable', 'bad'); else if (r.racers[e.who]!.blame !== 0) toast(`${e.name} quedó fuera`); }
   else if (e.type === 'alcanza') toast(`Te alcanzó: ${r.track.map.chaser!.name}`, 'bad');
   else if (e.type === 'meta') toast(r.solo ? 'Meta' : e.place === 1 ? 'Primero' : `${e.place}.º puesto`, e.place === 1 ? 'good' : '');
 }
@@ -495,7 +534,9 @@ function advance(dt: number): void {
   clock += dt;
   const go = race && mode !== 'menu' && !paused && !loading;
   if (go) {
-    const r = race!, at = audio ? audio.currentTime + 0.01 : 0;
+    const r = race!;
+    r.racers[0]!.car.manual = mode === 'race' && !drive && manual();
+    const at = audio ? audio.currentTime + 0.01 : 0;
     tickRace(r, mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), dt);
     for (const e of r.events) {
       stage.on(e, r);

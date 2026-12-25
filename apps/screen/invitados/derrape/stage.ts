@@ -1,17 +1,18 @@
 // DERRAPE: pasa la carrera a imagen. Pone cada carro, cada peligro y cada chispa donde van, y lleva la cámara.
 
 import { carById } from '../../../../packages/games/derrape/cars.ts';
-import type { HazardKind } from '../../../../packages/games/derrape/maps.ts';
+import type { Fallen } from '../../../../packages/games/derrape/crash.ts';
+import type { HazardKind, PropKind } from '../../../../packages/games/derrape/maps.ts';
 import { axes, rideHeight, type Car } from '../../../../packages/games/derrape/physics.ts';
 import type { Race, RaceEvent, Racer } from '../../../../packages/games/derrape/race.ts';
-import { gridHeight, place, STEP, type Track } from '../../../../packages/games/derrape/track.ts';
+import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
 import { carModel, PAINTS, type CarModel } from './car-models.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
 import { MOODS, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
-import { THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
+import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
 import type { Light, Shot, Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 
@@ -34,6 +35,12 @@ function frame(l: V3, u: V3, f: V3, p: V3): Mat {
 const facing = (h: number, p: V3, sx = 1, sy = sx, sz = sx): Mat => frame([Math.cos(h) * sx, 0, -Math.sin(h) * sx], [0, sy, 0], [Math.sin(h) * sz, 0, Math.cos(h) * sz], p);
 const spinX = (a: number): Mat => { const m = mat(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };
 const spinY = (a: number): Mat => { const m = mat(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; };
+/** Un poste partido: su matriz sale de girar lo derecho hasta donde apunta. */
+function lying(f: Fallen): Mat {
+  const { ux, uy, uz } = f, k = 1 / Math.max(0.02, 1 + uy), s = f.prop.size, h = f.tall / 2, cos = Math.cos(f.prop.rot), sin = Math.sin(f.prop.rot);
+  const col = (x: number, y: number, z: number): V3 => { const q = (ux * x + uz * z) * k; return [s * (x + ux * y - ux * q), s * (uy * y - (ux * x + uz * z)), s * (z + uz * y - uz * q)]; };
+  return frame(col(cos, 0, -sin), col(0, 1, 0), col(sin, 0, cos), [f.x - ux * h, f.y - uy * h, f.z - uz * h]);
+}
 const M = new Float64Array(9);
 
 export class Stage {
@@ -41,6 +48,7 @@ export class Stage {
   readonly marks: Marks;
   private readonly rigs = new Map<string, Rig>();
   private things = new Map<Kind, Mesh>();
+  private logs = new Map<PropKind, Mesh>();
   scenery: Scenery | null = null;
   mood: Mood = MOODS.bosque!;
   view: View = 'cerca';
@@ -55,7 +63,7 @@ export class Stage {
   private fresh = true;
   private hurtFlash = 0;
   private booms: { p: V3; t: number }[] = [];
-  private lamps: { s: number; p: V3; c: V3 }[] = [];
+  private lamps: { of: Prop; s: number; p: V3; c: V3 }[] = [];
   private signs: Mat[] = [];
   readonly down = new Map<number, number>();
 
@@ -79,13 +87,18 @@ export class Stage {
     }
     return m;
   }
+  private felled(kind: PropKind): Mesh {
+    let m = this.logs.get(kind);
+    if (!m) this.logs.set(kind, (m = upload(this.gl, propModel(kind, false, this.mood, true))));
+    return m;
+  }
   /** Monta un mapa. Cambia de mapa solo si es otro. */
   load(track: Track): void {
     if (this.scenery?.track === track) return;
     this.drop();
     this.mood = MOODS[track.map.id]!;
     this.scenery = new Scenery(this.gl, track, this.mood);
-    this.lamps = track.props.filter((p) => p.kind === 'farol').map((p) => ({ s: p.s, p: [p.x - Math.cos(p.rot) * 2.2 * p.size, p.y + 7 * p.size, p.z + Math.sin(p.rot) * 2.2 * p.size] as V3, c: [5, 3.2, 1.6] as V3 }));
+    this.lamps = track.props.filter((p) => p.kind === 'farol').map((p) => ({ of: p, s: p.s, p: [p.x - Math.cos(p.rot) * 2.2 * p.size, p.y + 7 * p.size, p.z + Math.sin(p.rot) * 2.2 * p.size] as V3, c: [5, 3.2, 1.6] as V3 }));
     this.signs = [];
     if (track.map.limit >= 13) for (let i = 20; i < track.n - 20; i++) {
       const k = track.k[i]!;
@@ -100,6 +113,8 @@ export class Stage {
     this.scenery = null;
     for (const m of this.things.values()) { this.gl.deleteVertexArray(m.vao); this.gl.deleteBuffer(m.buffer); }
     this.things = new Map();
+    for (const m of this.logs.values()) { this.gl.deleteVertexArray(m.vao); this.gl.deleteBuffer(m.buffer); }
+    this.logs = new Map();
   }
   reset(): void {
     this.particles.clear();
@@ -131,6 +146,15 @@ export class Stage {
       p.burst(KIND.humo, at, 4, 2, dust, 0.5, 0.6, 0.8, { grow: 1.5, drag: 2 });
       if (e.kind === 'barril') { this.booms.push({ p: at, t: 0.35 }); p.burst(KIND.brillo, at, 10, 5, [5, 1.6, 0.3], 1, 0.7, 0.35, { grow: 2 }); }
       if (e.who === 0) this.kick(0.12);
+    } else if (e.type === 'parte') {
+      const at: V3 = [e.x, e.y + 0.6, e.z], v = r.racers[e.who]!.car, c: V3 = e.what === 'madera' ? [0.42, 0.27, 0.14] : e.what === 'metal' ? [0.35, 0.36, 0.38] : [0.2, 0.36, 0.12];
+      if (near(e.x, e.z) > 0) {
+        p.burst(KIND.astilla, at, 26, 8, c, 1, 0.13, 1.4, { fall: 13, push: [v.vx * 0.6, 3, v.vz * 0.6] });
+        p.burst(KIND.humo, at, 6, 3, dust, 0.6, 0.7, 1, { grow: 1.8, drag: 2 });
+        if (e.what === 'metal') p.burst(KIND.raya, at, 24, 11, [7, 3.8, 1.2], 1, 0.022, 0.6, { fall: 11 });
+        if (e.what !== 'metal') p.burst(KIND.astilla, [e.x, e.y + 4 * e.size, e.z], 18, 4, this.mood.leaf, 1, 0.12, 2, { fall: 5 });
+      }
+      if (e.who === 0) this.kick(0.35);
     } else if (e.type === 'peligro') {
       const n = e.noise, at: V3 = [n.x, n.y, n.z], k = near(n.x, n.z);
       if (n.what === 'cae' && n.kind === 'meteoro') this.boom(at, r, 1);
@@ -151,9 +175,9 @@ export class Stage {
     this.kick(clamp(1.1 - d / 45, 0, 0.9));
   }
 
-  private carThings(out: Thing[], id: string, m: Mat, o: { paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number }): void {
+  private carThings(out: Thing[], id: string, m: Mat, o: { paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array }): void {
     const rig = this.rig(id), sp = rig.spec, [paint, paint2] = PAINTS[o.paint % PAINTS.length]!;
-    out.push({ mesh: rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0 });
+    out.push({ mesh: rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents });
     const sink = 9.81 / ((sp.stiff * 2 * Math.PI) ** 2 * 0.62), y0 = sp.wheel - sink - rideHeight(sp);
     rig.model.hubs.forEach(([x, z], n) => {
       const w = o.wheels?.[n], local = mul(n < 2 ? spinY(o.steer ?? 0) : mat(), spinX(w?.angle ?? 0));
@@ -176,10 +200,12 @@ export class Stage {
       // Destruido: queda el casco negro hasta volver. Recién vuelto: parpadea.
       if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0) return;
       const m = Stage.pose(a.car, r.rest);
-      this.carThings(things, a.car.spec.id, m, { paint: a.paint, wheels: a.car.wheels, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.health <= 0 ? 1 : (1 - a.health / 100) * 0.9 });
+      this.carThings(things, a.car.spec.id, m, { paint: a.paint, dents: a.dents, wheels: a.car.wheels, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
       if (n < 8) this.shadow(n, a.car, t);
     });
+    this.scenery!.sync(r.broken);
+    for (const f of r.fallen) if (Math.abs(f.prop.s - c.s) < 160) things.push({ mesh: this.felled(f.prop.kind), m: lying(f) });
     for (let n = r.racers.length; n < 8; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
     if (extra.ghost && extra.at !== undefined) this.ghost(things, extra.ghost, extra.at);
     this.hazards(r, dt, time, things, lights);
@@ -197,7 +223,7 @@ export class Stage {
     for (const s of [78, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
     for (const m of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.thing('senal'), m });
     if (r.chaser?.on && c0 - r.chaser.s < 200) this.chaser(r, dt, things, lights);
-    for (const l of this.lamps) if (Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
+    for (const l of this.lamps) if (!r.broken.has(l.of) && Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
     for (let i = this.booms.length - 1; i >= 0; i--) { const b = this.booms[i]!; b.t -= dt; if (b.t <= 0) this.booms.splice(i, 1); else lights.push({ p: b.p, c: [40 * b.t, 16 * b.t, 4 * b.t], reach: 26 }); }
     this.particles.step(dt);
     this.camera(r, dt, time);
@@ -234,7 +260,7 @@ export class Stage {
     const f: V3 = [M[6]!, M[7]!, M[8]!], v = Math.abs(c.speed);
     c.wheels.forEach((w, i) => {
       const id = `${n}:${i}`;
-      if (!w.on || a.down > 0) { this.marks.trail(id, 0, 0, 0, 0, 0); return; }
+      if (!w.on || a.down > 0 || (a.out && v < 1)) { this.marks.trail(id, 0, 0, 0, 0, 0); return; }
       const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2);
       if (far < 60) this.marks.trail(id, w.x, w.y + 0.012, w.z, 0.11 + c.spec.wheel * 0.12, wet ? 0 : loose ? 0.35 + hard * 0.25 : hard > 0.35 ? clamp(hard * 0.5, 0, 0.85) : 0);
       if (v < 2 && hard < 0.4) return;
@@ -269,7 +295,7 @@ export class Stage {
       if (far < 40 && q === rig.model.pipes[0]) lights.push({ p: [o[0] - f[0] * 0.7, o[1] + 0.3, o[2] - f[2] * 0.7], c: [4.5, 1.7, 0.35], reach: 7 });
     }
     if (c.scrape > 0.1 && chance(120)) { const s = Math.sign(c.d) * c.spec.size[0] * 0.5; p.add(KIND.raya, at([s, 0, (Math.random() - 0.5) * 3]), [c.vx * 0.7 + (Math.random() - 0.5) * 4, 1 + Math.random() * 3, c.vz * 0.7 + (Math.random() - 0.5) * 4], [6, 3.2, 0.9], 1, 0.02, 0.45, { fall: 11 }); }
-    if (a.down > 0 && a.health <= 0) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }
+    if (a.out) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }
     else if (a.health < 45 && chance(20 - a.health * 0.35)) p.add(KIND.humo, at([0, 0.35, c.spec.size[2] * 0.36]), [c.vx * 0.6, 1.5, c.vz * 0.6], a.health < 22 ? [0.05, 0.05, 0.05] : [0.4, 0.4, 0.42], 0.55, 0.35, 1.1, { grow: 1.7 });
   }
 

@@ -6605,3 +6605,27 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: probar si ya se siente bien, y "Sync fork".
 - Sigue: música de To Leave A Trace para PULSO (el dueño aprobó bajar tres canciones). Los videos esperan a que termine de probar DERRAPE.
+
+## 2026-12-25 — Paso 137: DERRAPE con caja manual, golpes reales, daño, mapa y motores nuevos
+
+**Qué pidió el dueño**, probando en vivo: cambios manuales y automáticos con aviso rojo como en Top Gear, revisar el derrape con nitro, sonido mucho más realista con los motores por encima de todo, arreglar la caja automática, postes que se rompan, golpes con centro de gravedad, daño que deje el carro inutilizable y un mapa con las curvas.
+
+**Qué se hizo**
+- **Cambios** manuales y automáticos, con menú propio y tacómetro que se pone rojo.
+- **Caja automática:** todos los carros compartían la misma, y la patinada los dejaba hasta 7 segundos pegados al tope. Ahora cada uno tiene la suya y cambia parejo.
+- **Derrape con nitro:** con solo nitro se caía a 15 grados y frenaba; ahora se sostiene cerca de 39 y acelera.
+- **Golpes, postes y daño** en `packages/games/derrape/crash.ts`. Quedar inutilizable termina la carrera.
+- **Mapa** de papel con relieve en lugar de la barra de arriba.
+- **Motores** calculados por cilindros (D-126).
+- **Error propio:** se guardó el cambio de los choques a medias mientras el dueño jugaba, y la carrera se detenía a los 2,9 segundos. Se corrigió en el momento.
+
+**Pruebas**
+- `pnpm lint` limpio y 928 de 928 pruebas (103 de DERRAPE), con nuevas de nitro, cambios, caja, postes, golpes y daño.
+- Dieciocho carreras con piloto automático, dos por mapa: termina en 11 y queda inutilizable en 7, casi siempre por rocas, prensas o el tren.
+- Sonido medido en el bosque con el Colibrí: los motores quedan 16 dB por encima del suelo y 11 dB por encima de la música. Si suena real lo dice el oído del dueño.
+- Sin correr: `pnpm test:web` y e2e, porque el dueño tiene el juego abierto y usan los mismos puertos.
+
+**Pendiente**
+- Del usuario: decir cómo se sienten los golpes, el sonido y la dificultad; decidir si freno y derrape van en un solo botón; "Sync fork".
+- No se ha probado con un mando real.
+- Sigue: música para PULSO y videos.

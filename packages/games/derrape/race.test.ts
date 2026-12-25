@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CARS } from './cars.ts';
+import { hitCars, hitSolid, tickFallen } from './crash.ts';
 import { MAPS } from './maps.ts';
-import { axes, DT, easeSteer, newCar, noInput, rideHeight, stepCar, type Car } from './physics.ts';
-import { autopilot, newRace, tickRace, type Race } from './race.ts';
+import { axes, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
+import { autopilot, newRace, rank, tickRace, type Race } from './race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY } from './story.ts';
-import { buildTrack } from './track.ts';
+import { buildTrack, type Prop } from './track.ts';
 
 const FLAT = { ...MAPS[3]!, plan: 's2400', parts: [], hills: 0, bumps: 0, props: [], half: 30, limit: 200, land: { amp: 0, size: 100, wall: 0, at: 30, rise: 60 } };
 const roll = (c: Car, v: number): void => { c.vz = v; c.speed = v; for (const w of c.wheels) w.spin = v / c.spec.wheel; };
@@ -53,6 +54,41 @@ describe('DERRAPE: física del carro', () => {
     j.steer = 0;
     for (let k = 0; k < 120; k++) stepCar(c, j, dirt);
     expect(Math.abs(c.drift)).toBeLessThan(0.1);
+  });
+  it.each(CARS.map((c) => [c.name, c] as const))('%s: el nitro sostiene el derrape, con o sin acelerador, y empuja', (_n, spec) => {
+    const dirt = buildTrack({ ...FLAT, road: 'grava' });
+    for (const gas of [0, 1]) {
+      const c = newCar(spec, dirt, 300, 0), j = { ...noInput(), steer: 1, gas: 1, hand: true };
+      roll(c, 25);
+      let before = 0;
+      for (let k = 0; k < 270; k++) {
+        j.hand = k < 40;
+        if (k === 60) { j.gas = gas; j.nitro = true; before = Math.hypot(c.vx, c.vz); }
+        stepCar(c, j, dirt);
+        if (k > 90) { expect(-c.drift).toBeGreaterThan(0.45); expect(-c.drift).toBeLessThan(0.85); }
+      }
+      expect(Math.hypot(c.vx, c.vz)).toBeGreaterThan(before);
+    }
+  });
+  it('cambios a mano: no sube solo, topa en rojo, sube y baja al pedirlo y no baja si se pasaría de vueltas', () => {
+    const c = newCar(CARS[0]!, road, 50, 0), i = { ...noInput(), gas: 1 };
+    c.manual = true;
+    for (let k = 0; k < 600; k++) stepCar(c, i, road);
+    expect(c.gear).toBe(1);
+    expect(c.rpm).toBeGreaterThan(RED);
+    const stuck = c.speed;
+    c.ask = 1;
+    for (let k = 0; k < 240; k++) stepCar(c, i, road);
+    expect(c.gear).toBe(2);
+    expect(c.speed).toBeGreaterThan(stuck + 3);
+    c.ask = -1;
+    stepCar(c, i, road);
+    expect(c.gear).toBe(2);
+    i.gas = 0; i.brake = 1;
+    while (c.speed > stuck * 0.6) stepCar(c, i, road);
+    c.ask = -1;
+    stepCar(c, i, road);
+    expect(c.gear).toBe(1);
   });
   it('en nieve frena más largo que en asfalto', () => {
     const run = (t: typeof road): number => {
@@ -106,7 +142,9 @@ describe('DERRAPE: carreras', () => {
     expect(r.over).toBe(true);
     expect(r.place).toBeGreaterThanOrEqual(1);
     expect(r.place).toBeLessThanOrEqual(8);
-    expect(Math.min(...r.racers.map((a) => a.car.s))).toBeGreaterThan(r.finishS * 0.6);
+    // Quien queda inutilizable ya no avanza; los demás no se quedan atascados.
+    expect(r.time).toBeGreaterThan(20);
+    expect(Math.min(...r.racers.filter((a) => !a.out).map((a) => a.car.s))).toBeGreaterThan(Math.max(...r.racers.map((a) => a.car.s)) * 0.6);
   }, 40_000);
   it('misma semilla, misma carrera; otra semilla, otros peligros', () => {
     const a = drive('canon', 3, { seconds: 25 }).r, b = drive('canon', 3, { seconds: 25 }).r;
@@ -119,6 +157,69 @@ describe('DERRAPE: carreras', () => {
     for (let k = 0; k < 60 * 25; k++) { tickRace(r, noInput(), 1 / 60); for (const e of r.events) seen.push(e.type); r.events.length = 0; }
     expect(seen).toContain('alcanza');
   }, 40_000);
+});
+
+describe('DERRAPE: golpes y caja', () => {
+  const flat = buildTrack({ ...FLAT, road: 'asfalto' });
+  const pole = (kind: 'farol' | 'pilar'): Prop => ({ kind, x: 0, y: 0, z: 0, s: 0, d: 0, size: 1, rot: 0, r: 0.25, tint: 0 });
+  it('un farol se parte y cae; un pilar de roca detiene el carro en seco', () => {
+    for (const kind of ['farol', 'pilar'] as const) {
+      const c = newCar(CARS[0]!, flat, 300, 0);
+      roll(c, 25);
+      const f = hitSolid(c, pole(kind), 0, 1, 0, -1, 0.8);
+      if (kind === 'pilar') { expect(f).toBeNull(); expect(c.vz).toBeLessThan(1); expect(c.hit).toBeGreaterThan(20); continue; }
+      expect(c.vz).toBeGreaterThan(20);
+      for (let k = 0; k < 720; k++) tickFallen(f!, flat, DT);
+      expect(Math.abs(f!.uy)).toBeLessThan(0.3);
+    }
+  });
+  it('de frente la trompa se clava, y a quien embisten por detrás le levantan la cola', () => {
+    const c = newCar(CARS[0]!, flat, 300, 0);
+    roll(c, 20);
+    hitSolid(c, pole('pilar'), 0, 1, 0, -1, 0.8);
+    expect(c.wx).toBeGreaterThan(0.5);
+    const a = newCar(CARS.find((v) => v.id === 'cometa')!, flat, 300, 0), b = newCar(CARS[1]!, flat, 304, 0);
+    roll(a, 32); roll(b, 18);
+    expect(hitCars(a, b, [0, 2], [0, -2.2], 0, 1, 1, -1)).toBeCloseTo(14, 5);
+    expect(b.vz).toBeGreaterThan(20);
+    expect(b.vy).toBeGreaterThan(0.5);
+    expect(b.wx).toBeGreaterThan(0.5);
+  });
+  it('los golpes abollan, dañan y al final dejan el carro fuera para siempre', () => {
+    const r = newRace({ map: 'sal', car: 'colibri', level: 'normal', seed: 2 }), a = r.racers[1]!, seen: string[] = [];
+    r.hazards.length = 0; r.chaser = null; r.time = 1;
+    for (let n = 0; n < 12 && !a.out; n++) {
+      const c = a.car;
+      a.sore = [-9, 0];
+      r.racers[0]!.car.vx = 0;
+      r.broken.clear();
+      putCar(c, r.track, 400, r.track.map.half + 4, 0);
+      const p = { ...pole('pilar'), s: c.s, d: c.d, x: c.x + 1.4, y: c.y - 0.5, z: c.z, r: 0.6 };
+      r.track.solids[Math.floor(c.s / 16)]!.push(p);
+      c.vx = 26;
+      tickRace(r, noInput(), DT);
+      r.track.solids[Math.floor(p.s / 16)]!.pop();
+      for (const e of r.events) seen.push(e.type);
+      r.events.length = 0;
+    }
+    expect(a.dents.some((v, k) => k % 4 === 3 && v > 0.1)).toBe(true);
+    expect(a.out).toBeGreaterThan(0);
+    expect(seen).toContain('fuera');
+    for (let k = 0; k < 600; k++) tickRace(r, noInput(), 1 / 60);
+    expect(a.health).toBe(0);
+    expect(Math.hypot(a.car.vx, a.car.vz)).toBeLessThan(3);
+    expect(rank(r, 1)).toBe(r.racers.length);
+  }, 30_000);
+  it.each(CARS.map((c) => [c.name, c] as const))('%s: la caja automática sube hasta sexta sin quedarse pegada al tope ni arrepentirse', (_n, spec) => {
+    const c = newCar(spec, flat, 20, 0), i = { ...noInput(), gas: 1 };
+    let stuck = 0, last = 1;
+    for (let k = 0; k < 120 * 16; k++) { stepCar(c, i, flat); if (c.rpm > 7150 && c.gear < 6) stuck++; expect(c.gear).toBeGreaterThanOrEqual(last); last = c.gear; }
+    expect(last).toBeGreaterThanOrEqual(5);
+    expect(stuck / 120).toBeLessThan(1.2);
+    i.gas = 0; i.brake = 1;
+    while (c.speed > 6) stepCar(c, i, flat);
+    expect(c.gear).toBeLessThanOrEqual(2);
+  });
 });
 
 describe('DERRAPE: historia', () => {

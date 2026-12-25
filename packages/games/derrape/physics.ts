@@ -15,7 +15,10 @@ const G = 9.81;
 const GEARS = [3.4, 2.25, 1.62, 1.24, 0.99, 0.82];
 /** Agarre de lado respecto al de avanzar, y a qué altura empuja (1 = en el piso): así dobla fuerte sin voltearse. */
 const SIDE = 1.95, LOW = 0.3;
-const IDLE = 1300, SHIFT = 6900, REDLINE = 7400;
+const IDLE = 1300;
+export const REDLINE = 7400;
+/** Desde aquí el tacómetro se pone rojo: es el momento de cambiar. */
+export const RED = 6600;
 
 export interface CarInput {
   /** -1 derecha, 1 izquierda. */
@@ -61,6 +64,13 @@ export interface Car {
   gear: number;
   rpm: number;
   shift: number;
+  /** Cambios a mano, y cambios pedidos que faltan por entrar (+1 sube, -1 baja). */
+  manual: boolean;
+  ask: number;
+  /** Caja automática: qué tan a fondo va el pie, hace cuánto cambió y cuánto lleva patinando en rojo. */
+  want: number;
+  since: number;
+  flare: number;
   boost: number;
   /** Carga del turbo (0 a 1), y soplido al soltar: baja de 1 a 0. */
   turbo: number;
@@ -79,6 +89,13 @@ export interface Car {
   /** Golpe más fuerte de este paso (m/s) y si raspó una pared. */
   hit: number;
   scrape: number;
+  /** Dónde fue ese golpe. */
+  hx: number;
+  hy: number;
+  hz: number;
+  /** Averías: fuerza que perdió el motor (0 a 1) y dirección torcida (hacia dónde jala, -1 a 1). */
+  wear: number;
+  bent: number;
   /** Resta agarre un rato (aceite, agua, golpe). */
   slick: number;
 }
@@ -88,8 +105,8 @@ const wheel = (): Wheel => ({ comp: 0, spin: 0, angle: 0, on: false, load: 0, sl
 export function newCar(spec: CarSpec, t: Track, s: number, d: number): Car {
   const c: Car = {
     spec, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, wx: 0, wy: 0, wz: 0,
-    wheels: [wheel(), wheel(), wheel(), wheel()], steer: 0, gear: 1, rpm: IDLE, shift: 0, boost: 0, turbo: 0, puff: 0, s, d, i: 0,
-    speed: 0, drift: 0, slide: 0, air: 0, flipped: 0, hit: 0, scrape: 0, slick: 0,
+    wheels: [wheel(), wheel(), wheel(), wheel()], steer: 0, gear: 1, rpm: IDLE, shift: 0, manual: false, ask: 0, want: 0, since: 9, flare: 0, boost: 0, turbo: 0, puff: 0, s, d, i: 0,
+    speed: 0, drift: 0, slide: 0, air: 0, flipped: 0, hit: 0, scrape: 0, slick: 0, hx: 0, hy: 0, hz: 0, wear: 0, bent: 0,
   };
   putCar(c, t, s, d, 0);
   return c;
@@ -110,10 +127,14 @@ export function putCar(c: Car, t: Track, s: number, d: number, speed: number): v
   for (const w of c.wheels) { w.spin = speed / c.spec.wheel; w.comp = 0; w.slip = 0; }
   c.steer = 0; c.flipped = 0; c.air = 0; c.slick = 0; c.s = s; c.d = d; c.speed = speed; c.drift = 0; c.slide = 0;
   c.i = Math.round(s / 2);
+  c.ask = 0; c.want = 0.5; c.since = 9; c.flare = 0; c.shift = 0;
   c.gear = 1;
+  while (c.gear < 6 && (speed / c.spec.wheel) * GEARS[c.gear - 1]! * finalOf(c.spec) * 9.549 > 5200) c.gear++;
 }
 
 /** Par del motor según las vueltas: flojo abajo, pleno en el medio, se cae al final. */
+/** Relación final de cada carro, según hasta dónde le da la sexta. */
+export const finalOf = (sp: CarSpec): number => (7000 / 9.549) * sp.wheel / (GEARS[5]! * (sp.top / 3.6));
 const torque = (rpm: number): number => (rpm > REDLINE ? 0 : lerp(0.72, 1, smooth(1200, 4200, rpm)) * lerp(1, 0.84, smooth(5400, 7200, rpm)));
 
 const g: Ground = { y: 0, nx: 0, ny: 1, nz: 0, s: 0, d: 0, i: 0, surface: 'grava' };
@@ -136,6 +157,7 @@ export function axes(c: Car, m: Float64Array | number[]): void {
 }
 const M = new Float64Array(9);
 const roll = new Float64Array(4);
+const bentInput: CarInput = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false };
 const HULL = [
   [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1], [0.8, 1, 0.3], [-0.8, 1, 0.3], [0.8, 1, -0.6], [-0.8, 1, -0.6],
 ] as const;
@@ -147,6 +169,8 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   F.fill(0);
   F[1] = -m * G;
   c.hit = 0; c.scrape = 0;
+  // Con la dirección torcida el carro jala hacia un lado y hay que corregirlo.
+  if (c.bent) { bentInput.steer = clamp(inp.steer + c.bent * 0.2, -1, 1); bentInput.gas = inp.gas; bentInput.brake = inp.brake; bentInput.hand = inp.hand; bentInput.nitro = inp.nitro; inp = bentInput; }
   c.slick = Math.max(0, c.slick - dt);
   c.boost = clamp(c.boost + (inp.nitro ? 5 : -3) * dt, 0, 1);
 
@@ -160,7 +184,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   // Derrape: el freno de mano en curva lo arranca; curva y gas lo sostienen; soltar o contravolantear lo cierra.
   if (c.slide === 0 && inp.hand && Math.abs(inp.steer) > 0.2 && fwd > 8 && c.air === 0) c.slide = Math.sign(inp.steer) * 0.01;
   if (c.slide !== 0) {
-    const way = Math.sign(c.slide), into = inp.steer * way, hold = fwd > 6 && (inp.hand ? into > -0.3 : into > 0.15 && inp.gas > 0.1);
+    const way = Math.sign(c.slide), into = inp.steer * way, hold = fwd > 6 && (inp.hand ? into > -0.3 : into > 0.15 && (inp.gas > 0.1 || inp.nitro));
     c.slide = way * clamp(Math.abs(c.slide) + (hold ? 4.5 : into < -0.3 ? -5 : -2.6) * dt, 0, 1);
   }
   const slide01 = Math.abs(c.slide);
@@ -177,15 +201,27 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   const front = sp.drive === 'adelante' ? 1 : sp.drive === '4x4' ? 0.45 : 0;
   const w = c.wheels;
   const spin = ((w[0].spin + w[1].spin) * front + (w[2].spin + w[3].spin) * (1 - front)) / 2;
-  const final = 4.1 * (sp.wheel / 0.33);
+  const final = finalOf(sp);
   const ratio = (reverse ? -3.2 : GEARS[c.gear - 1]!) * final;
   const turned = Math.abs(spin * ratio) * 9.549;
-  c.rpm += (Math.max(turned, IDLE + gas * 1900 * (c.gear === 1 ? 1 : 0)) - c.rpm) * Math.min(1, dt * 22);
+  c.rpm += (Math.max(turned, IDLE + gas * 2500 * (c.gear === 1 ? 1 : 0)) - c.rpm) * Math.min(1, dt * 22);
   c.shift = Math.max(0, c.shift - dt);
-  if (!reverse && c.shift === 0) {
-    const road = Math.max(0, fwd) / sp.wheel;
-    if (turned > SHIFT && c.gear < 6 && road * ratio * 9.549 > SHIFT * 0.8) { c.gear++; c.shift = 0.16; }
-    else if (c.gear > 1 && road * GEARS[c.gear - 2]! * final * 9.549 < SHIFT * 0.7) { c.gear--; c.shift = 0.1; }
+  // Con el carro de lado cuenta lo que avanza, no hacia dónde mira: así la caja no caza cambios en pleno derrape.
+  const road = (fwd > 0 ? Math.max(fwd, fast * 0.97) : 0) / sp.wheel, inGear = (n: number): number => road * GEARS[n - 1]! * final * 9.549;
+  c.since += dt;
+  c.want += (gas - c.want) * Math.min(1, dt * (gas > c.want ? 9 : 0.9));
+  c.flare = turned > RED && c.air === 0 ? c.flare + dt : 0;
+  if (c.manual) {
+    // A mano: sube cuando quiera; no baja si el motor se pasaría de vueltas.
+    if (c.ask > 0 && c.gear < 6 && c.shift < 0.05) { c.gear++; c.shift = 0.13; }
+    else if (c.ask < 0 && c.gear > 1 && inGear(c.gear - 1) < REDLINE * 1.04) { c.gear--; c.shift = 0.09; }
+    c.ask = 0;
+  } else if (!reverse && c.shift === 0) {
+    // A fondo estira hasta el rojo; con el pie suave cambia antes. Si patina en rojo, sube igual para que las llantas agarren.
+    const top = lerp(4500, 6750, smooth(0.3, 0.9, c.want)), low = brake > 0.2 ? 4300 : lerp(2700, 4600, smooth(0.3, 0.9, c.want));
+    const spun = c.flare > 0.7 && inGear(c.gear + 1) > low;
+    if (c.gear < 6 && c.since > 0.35 && ((turned > top && inGear(c.gear) > top * 0.87) || spun)) { c.gear++; c.shift = 0.14; c.since = 0; }
+    else if (c.gear > 1 && c.since > (brake > 0.2 ? 0.22 : 0.6) && inGear(c.gear - 1) < low) { c.gear--; c.shift = 0.1; c.since = 0; }
   }
   // Turbo: lo mueven los gases, así que carga con vueltas y acelerador, con su demora. Al soltar de golpe
   // la presión que sobra se escapa (soplido); los de rally guardan parte para la salida de la curva.
@@ -194,8 +230,12 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   if (gas < 0.2 && c.turbo > 0.62 && c.puff === 0) { c.puff = 1; c.turbo -= 0.25; }
   c.turbo += (blow - c.turbo) * Math.min(1, dt * (blow > c.turbo ? 2.6 / sp.turbo.lag : 2.4));
   const peak = (sp.power / (5600 / 9.549)) * (1 - sp.turbo.push * 0.45 + sp.turbo.push * c.turbo);
-  let drive = torque(c.rpm) * peak * ratio * gas * (c.shift > 0 ? 0.25 : 1) * (1 + 0.45 * c.boost * sp.nitro);
-  if (gas < 0.05 && Math.abs(fwd) > 1) drive -= Math.sign(fwd) * peak * 0.09 * Math.abs(ratio);
+  let drive = torque(c.rpm) * peak * ratio * gas * (c.shift > 0 ? 0.25 : 1) * (1 + 0.45 * c.boost * sp.nitro) * (1 - 0.45 * c.wear);
+  // En automática el carro dosifica: deja patinar un poco y recorta, así las vueltas suben con la velocidad.
+  if (!c.manual && !reverse && c.slide === 0 && c.air === 0) { const free = Math.max(4200, inGear(c.gear) * 1.1); drive *= 1 - 0.92 * smooth(free, free * 1.14, turned); }
+  // Al enderezar después de derrapar, el motor afloja un poco: si no, la tracción trasera sigue empujando la cola.
+  if (c.slide === 0 && c.air === 0 && Math.abs(inp.steer) < 0.3 && Math.abs(c.drift) > 0.06) drive *= 0.5;
+  if (gas < 0.05 && Math.abs(fwd) > 1) drive -= Math.sign(fwd) * peak * 0.06 * Math.abs(ratio);
 
   // Suspensión y llantas.
   const rest = sp.travel * 0.55, k = (m / 4) * (sp.stiff * 2 * Math.PI) ** 2 * 0.62, damp = 2 * 0.42 * Math.sqrt(k * (m / 4));
@@ -203,7 +243,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   // El anclaje queda a una altura tal que el carro quieto apoya en rideHeight.
   const sink = (m * G) / 4 / k;
   const hang = sp.wheel + rest - sink - rideHeight(sp);
-  let grounded = 0;
+  let grounded = 0, scrub = 0;
   const cs = Math.cos(c.steer), sn = Math.sin(c.steer);
   roll.fill(0);
   for (let n = 0; n < 4; n++) {
@@ -272,11 +312,14 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     const total = Math.hypot(long, lat);
     if (total > grip && total > 0) { long *= grip / total; lat *= grip / total; }
     lat *= SIDE * (1 - 0.75 * slide01);
+    scrub += (ex * c.vx + ez * c.vz) * lat;
     long -= clamp(vl * m, -1, 1) * load * DRAG[g.surface] * (1 + Math.abs(vl) * 0.03);
     wh.slip = Math.abs(vl) + Math.abs(vs) + Math.abs(wh.spin) > 1.5 ? slide : 0;
     push(px, py, pz, g.nx * load + dx * long, g.ny * load + dy * long, g.nz * load + dz * long);
     push(px, py * LOW, pz, ex * lat, ey * lat, ez * lat);
   }
+  // Doblar siempre frena algo; aquí frena la mitad que en la vida real, para no perder la curva al soltar el gas.
+  if (scrub < 0 && fast > 4 && brake < 0.1) { const f = (-scrub / (fast * fast)) * 0.55; F[0]! += c.vx * f; F[2]! += c.vz * f; }
   // Barras estabilizadoras: menos balanceo.
   for (let a = 0; a < 4; a += 2) {
     const b = a + 1;
@@ -290,7 +333,11 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   const v2 = Math.hypot(c.vx, c.vy, c.vz);
   F[0]! -= c.vx * v2 * sp.drag; F[1]! -= c.vy * v2 * sp.drag * 0.6; F[2]! -= c.vz * v2 * sp.drag;
   if (grounded) { const f = sp.down * fwd * fwd; F[0]! -= ux * f; F[1]! -= uy * f; F[2]! -= uz * f; }
-  if (c.boost > 0) { const f = c.boost * sp.nitro * m * 4.4 * clamp(1.5 - fwd / 62, 0, 1); F[0]! += ax * f; F[1]! += ay * f; F[2]! += az * f; }
+  if (c.boost > 0) { const f = c.boost * sp.nitro * m * 4.4 * clamp(1.5 - fwd / 62, 0, 1); 
+    // Derrapando empuja hacia donde va el carro y no hacia la trompa: alarga el derrape en vez de clavarlo adentro.
+    const k = fast > 5 ? slide01 : 0, q = (k * 1.7) / Math.max(5, fast);
+    F[0]! += f * (ax * (1 - k) + c.vx * q); F[1]! += f * ay * (1 - k); F[2]! += f * (az * (1 - k) + c.vz * q);
+  }
 
   const ix = (m * (sp.size[1] ** 2 + sp.size[2] ** 2)) / 12, iy = (m * (sp.size[0] ** 2 + sp.size[2] ** 2)) / 11, iz = (m * (sp.size[0] ** 2 + sp.size[1] ** 2)) / 10;
   if (grounded >= 2) {
@@ -305,7 +352,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     if (slide01 > 0 && fast > 3) {
       // Derrapando: la trompa se abre hacia adentro y el camino se curva según el volante, sin perder la velocidad.
       const way = Math.sign(c.slide), into = clamp(inp.steer * way, -1, 1);
-      const open = c.slide * (0.5 + 0.2 * into), bend = way * Math.min(1.25, (hold * (1.15 + 0.65 * into)) / fast);
+      const open = c.slide * (0.5 + 0.2 * into), bend = way * Math.min(1.25, (hold * (1.15 + 0.65 * into) * (1 - 0.18 * c.boost)) / fast);
       f += (bend + 5.5 * (open + c.drift) - rate) * 9 * slide01;
       const side = m * bend * slide01, keep = (m * (1.2 * inp.gas - 4.2) * slide01) / fast;
       F[0]! += c.vz * side + c.vx * keep; F[2]! += -c.vx * side + c.vz * keep;
@@ -338,7 +385,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     const vn = vx * g.nx + vy * g.ny + vz * g.nz;
     const f = clamp(m * (120 * Math.min(deep, 0.6) * (vn > 0 ? 0.3 : 1) - 5.5 * vn), 0, m * 60);
     const pain = -vn * (uy > 0.75 && g.ny > 0.8 ? 0.45 : 1);
-    if (pain > c.hit && pain > 2.5) c.hit = pain;
+    if (pain > c.hit && pain > 2.5) { c.hit = pain; c.hx = c.x + rx; c.hy = c.y + ry; c.hz = c.z + rz; }
     const sxv = vx - vn * g.nx, syv = vy - vn * g.ny, szv = vz - vn * g.nz, sl = Math.hypot(sxv, syv, szv);
     const fr = sl > 0.05 ? (Math.min(0.34 * f, (sl * m) / 8 / dt) / sl) : 0;
     push(rx, ry, rz, g.nx * f - sxv * fr, g.ny * f - syv * fr, g.nz * f - szv * fr);
@@ -382,7 +429,7 @@ export function bounce(c: Car, nx: number, nz: number, give = 0.25, rub = 0.15):
   axes(c, M);
   const facing = M[6]! * nx + M[8]! * nz, turn = M[6]! * nz - M[8]! * nx;
   if (facing < 0) c.wy += clamp(facing * Math.sign(-turn || 1) * -vn * 0.09, -1.6, 1.6);
-  if (-vn > c.hit) c.hit = -vn;
+  if (-vn > c.hit) { c.hit = -vn; c.hx = c.x - nx * c.spec.size[0] * 0.5 + M[6]! * Math.sign(-facing) * c.spec.size[2] * 0.42; c.hy = c.y - 0.1; c.hz = c.z - nz * c.spec.size[0] * 0.5 + M[8]! * Math.sign(-facing) * c.spec.size[2] * 0.42; }
   if (-vn > 5) c.slide = 0;
   return -vn;
 }

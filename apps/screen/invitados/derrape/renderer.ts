@@ -39,7 +39,7 @@ export const PRESETS: Record<Preset, Quality> = {
   ultra: { scale: 1.25, hdr: true, shadow: 4096, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 760, swap: 130, grains: 1 },
 };
 
-export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number }
+export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array }
 export interface Light { p: V3; c: V3; reach: number }
 export interface Shot {
   eye: V3;
@@ -64,6 +64,7 @@ export interface Shot {
   /** Lámparas que se ven en la pintura: más de 1 = estudio. */
   strips?: number;
 }
+const SMOOTH = new Float32Array(32);
 const WHITE: V3 = [0.8, 0.8, 0.8];
 const LIGHTS_FOG = 6;
 
@@ -297,6 +298,7 @@ export class Renderer {
       if (!dark && (o.skin || worn)) {
         const k = o.skin;
         worn = !!k;
+        p.v4('uDent[0]', o.dents ?? SMOOTH);
         if (k && o.wheel) p.f('uBox', 0, 0, 0, o.floor ?? 0).f('uCoat', 0.3, 0.2, o.dirt ?? 0, shot.strips ?? 0);
         else if (k) p.tex('uSkin', 5, gl.TEXTURE_2D, k.tex).f('uBox', ...k.box, o.floor ?? 0).f('uCoat', k.wear, k.metal, o.dirt ?? 0, shot.strips ?? 0);
         else p.f('uBox', 0, 0, 0, 0).f('uCoat', 0, 0, 0, shot.strips ?? 0);

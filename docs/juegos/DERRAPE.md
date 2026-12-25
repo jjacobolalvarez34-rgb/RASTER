@@ -14,8 +14,9 @@ De la carrera de Ready Player One se toma solo la sensación (frenética, casi a
 | Girar | Flechas o A y D | Stick | Izquierda, Derecha |
 | Acelerar | Arriba o W | A o RT | Acelerar |
 | Frenar y reversa | Abajo o S | LT | Frenar |
-| Freno de mano (derrape) | Espacio | B o LB | Acelerar y Frenar juntos |
-| Nitro | Shift o N | X o RB | Nitro |
+| Freno de mano (derrape) | Espacio | B (LB también, en automático) | Acelerar y Frenar juntos |
+| Subir y bajar cambio (a mano) | E y Q | RB y LB, o RT y LT | — (automáticos) |
+| Nitro | Shift o N | X (RB también, en automático) | Nitro |
 | Volver a la vía | R | Select | — (vuelve solo si queda atascado) |
 | Cambiar de cámara | C o V | Y | — |
 | Pausa, sonido | P o Escape, M | Start | Pausa de RASTER |
@@ -25,6 +26,13 @@ De la carrera de Ready Player One se toma solo la sensación (frenética, casi a
 - **Giro:** el agarre de lado es casi el doble del real, a propósito, para que el carro responda al tocar. En grava, a 90 km/h, los carros giran unos 40 a 50 grados en un segundo.
 - **Derrape:** el freno de mano en curva lo arranca y después se puede soltar. La curva y el gas lo sostienen, el volante abre o cierra el ángulo (entre 30 y 40 grados), y soltar o girar al otro lado lo cierra. Dobla mucho más que girar normal y pierde algo de velocidad. Un golpe fuerte lo corta.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
+- **Cambios:** automáticos o a mano, en el menú Cambios. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
+- **Golpes:** cada choque es una fuerza en el punto donde pegó, respecto al centro de masa: de frente la trompa se clava, y a quien embisten por detrás le levantan la cola. Postes, faroles, avisos, cactus, palmas y pinos se parten si el golpe alcanza, y caen; rocas, robles y edificios no.
+- **Daño:** la lata se hunde donde pegaron. Un golpe de frente quita fuerza al motor; uno en las esquinas de adelante tuerce la dirección y el carro jala hacia un lado. Las cajas de arreglo devuelven parte.
+- **Fuera de carrera:** cuando el carro no aguanta más queda inutilizable y ahí termina para él, sea el jugador o un rival. Los rivales destruidos se quedan botados en la pista. Caer al vacío devuelve a la vía, con el golpe encima.
+- **Mapa:** una carta de papel con relieve, curvas de nivel, agua, saltos y kilómetros, que gira con el carro. Muestra las curvas que vienen, los rivales y a quien persigue.
+- **Nitro en el derrape:** sostiene el derrape aunque no se acelere y empuja hacia donde va el carro, así que lo alarga.
+- **Sonido:** cada motor se calcula por cilindros, con su orden de encendido y su escape (D-126). Los motores suenan muy por encima del suelo y de la música.
 - **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva compresor: responde al instante y silba.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.
 - **Daño:** los golpes fuertes bajan la vida del carro. Sin vida o al caer a un vacío, vuelve a la vía unos segundos después.
@@ -58,7 +66,7 @@ Todo peligro avisa antes de golpear: nunca pega sin verse venir.
 
 ## Historia y dificultad
 - Para pasar hay que llegar entre los primeros: quinto en Fácil, tercero en Normal, segundo en Difícil.
-- Cada carrera da hasta tres estrellas: pasar, ganar y cumplir el reto del mapa (derrapar, saltar, no chocar, sacar rivales).
+- Cada carrera da hasta tres estrellas: pasar, ganar y cumplir el reto del mapa (derrapar, saltar, no chocar, dejar rivales fuera).
 - También hay carrera libre y contrarreloj. El avance se guarda en el equipo.
 
 ## Gráficos

@@ -14,7 +14,7 @@
     <div id="hud" hidden data-testid="derrape-hud">
       <div id="hud-place"><b id="hud-n">8</b><span id="hud-of">/8</span></div>
       <div id="hud-time">00:00.0</div>
-      <div id="hud-road"><i id="hud-line"></i><i id="hud-chaser" hidden></i></div>
+      <div id="hud-chart"><canvas id="hud-map" width="400" height="400" aria-label="Mapa del recorrido"></canvas><span id="hud-km"></span></div>
       <div id="hud-notes"><div class="note" hidden></div><div class="note" hidden></div></div>
       <div id="hud-toast" role="status"></div>
       <div id="hud-drift" hidden></div>
@@ -22,7 +22,7 @@
         <div class="bar" id="hud-health"><span>Carro</span><i></i></div>
         <div class="bar" id="hud-turbo"><span>Turbo</span><i></i></div>
         <div class="bar" id="hud-nitro"><span>Nitro</span><i></i></div>
-        <div id="hud-speed"><b>0</b><small>km/h</small><em id="hud-gear">1</em></div>
+        <div id="hud-speed"><b>0</b><small>km/h</small><em id="hud-gear" data-m="A">1</em></div>
         <div id="hud-rpm"><i></i></div>
       </div>
       <div id="hud-behind" hidden></div>

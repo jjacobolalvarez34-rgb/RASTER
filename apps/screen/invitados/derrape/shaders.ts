@@ -34,6 +34,9 @@ out vec2 vRoad;
 uniform mat4 uVP, uModel;
 uniform float uTime;
 uniform vec4 uWind; // fuerza x, z, ráfaga
+#ifdef SKIN
+uniform vec4 uDent[8]; // abolladuras: lugar en el carro y hondura
+#endif
 uniform vec3 uSink; // cuánto se hunde lo lejano (curva del horizonte)
 out vec3 vPos, vLocal, vNormal;
 out vec4 vColor;
@@ -66,6 +69,19 @@ void main() {
   vColor = vec4(aColor.rgb * aColor.rgb * (0.78 + 0.44 * aTurn.z), aColor.a);
 #else
   vLocal = p;
+#ifdef SKIN
+  // La lata cede donde pegaron: se hunde hacia adentro y queda arrugada.
+  for (int i = 0; i < 8; i++) {
+    vec4 d = uDent[i];
+    if (d.w <= 0.0) continue;
+    float near = 1.0 - smoothstep(0.1, 0.55 + d.w * 1.7, distance(p, d.xyz));
+    if (near <= 0.0) continue;
+    vec3 way = normalize(-d.xyz * vec3(1.0, 0.35, 1.0) - vec3(0.0, 0.0001, 0.0));
+    vec3 crease = sin(vLocal.yzx * vec3(19.0, 23.0, 17.0) + vLocal.zxy * vec3(11.0, 7.0, 13.0));
+    p += (way * (0.8 + 0.35 * crease.x) + crease * 0.16) * d.w * near;
+    n = normalize(n + crease * near * min(0.7, d.w * 2.6));
+  }
+#endif
   p = (uModel * vec4(p, 1.0)).xyz;
   n = mat3(uModel) * n;
   vColor = vec4(aColor.rgb * aColor.rgb, aColor.a);

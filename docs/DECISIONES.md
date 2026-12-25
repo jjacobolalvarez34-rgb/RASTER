@@ -1248,3 +1248,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió muchos efectos juntos y a la vez que anduviera rápido con calidad configurable. Con motor propio cada efecto se prende o se apaga por separado, no hay archivos pesados que bajar y funciona sin internet.
 **Costo conocido:** todo cambio de dibujo se hace a mano, sin las ayudas de una librería como Three.js.
 **Límite conocido:** en una Intel HD 4600 la calidad Alta va a unos 20 cuadros por segundo; en esos equipos arranca en Baja, que va a 60.
+
+## D-126 — DERRAPE: el sonido de los motores se calcula por cilindros al cargar
+**Fecha:** 2026-12-25
+**Decisión:** cada motor se calcula al cargar la carrera: golpes de escape en su orden de encendido, eco de los tubos y soplido, a siete revoluciones, con y sin acelerador. Al jugar solo se mezclan esos trozos según las vueltas.
+**Por qué:** el dueño pidió un sonido mucho más realista, y los cuatro osciladores de antes sonaban a juguete. No se usan grabaciones: habría que bajarlas, pesan y traen licencia.
+**Descartado:** calcularlo en vivo con AudioWorklet. El navegador solo lo permite en páginas seguras, y en un local la pantalla puede abrirse por http.
+**Costo conocido:** cerca de un segundo más de carga la primera vez que corre cada grupo de carros.

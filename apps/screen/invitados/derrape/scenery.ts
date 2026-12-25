@@ -2,7 +2,7 @@
 // en tramos de 64 m y cada adorno se repite con una sola malla (cerca y lejos).
 
 import type { PropKind } from '../../../../packages/games/derrape/maps.ts';
-import { CELL, gridHeight, heightAt, STEP, SHOULDER, type Track } from '../../../../packages/games/derrape/track.ts';
+import { CELL, gridHeight, heightAt, STEP, SHOULDER, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { clamp, noise } from '../../../../packages/games/derrape/util.ts';
 import { sees, STRIDE, upload, type GL, type Mesh, type MeshData, type V3 } from './gl.ts';
 import { LAYER, Shape } from './mesh.ts';
@@ -43,6 +43,8 @@ export class Scenery {
   readonly road: Piece[] = [];
   readonly rails: Piece[] = [];
   readonly groups: Group[] = [];
+  private readonly spot = new Map<Prop, { buffer: WebGLBuffer; byte: number }>();
+  private gone = new Set<Prop>();
   water: Mesh | null = null;
   private readonly lods: { id: WebGLBuffer; count: number }[] = [];
   private readonly trash: (() => void)[] = [];
@@ -189,6 +191,19 @@ export class Scenery {
     }
   }
 
+  /** Quita de su sitio lo que ya se partió (lo dibuja stage.ts mientras cae) y devuelve lo de carreras anteriores. */
+  sync(broken: Set<Prop>): void {
+    if (this.gone.size === broken.size && [...this.gone].every((p) => broken.has(p))) return;
+    const { gl } = this, size = new Float32Array(1);
+    for (const p of new Set([...this.gone, ...broken])) {
+      const at = this.spot.get(p);
+      if (!at) continue;
+      size[0] = broken.has(p) ? 0 : p.size;
+      gl.bindBuffer(gl.ARRAY_BUFFER, at.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, at.byte + 12, size);
+    }
+    this.gone = new Set(broken);
+  }
   private buildProps(): void {
     const { gl, track: t, mood } = this, kinds = new Map<PropKind, typeof t.props>();
     for (const p of t.props) { const l = kinds.get(p.kind); if (l) l.push(p); else kinds.set(p.kind, [p]); }
@@ -219,6 +234,7 @@ export class Scenery {
       const near = make(nearData), far = make(farData);
       this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius });
       this.trash.push(() => gl.deleteBuffer(buffer));
+      list.forEach((p, i) => this.spot.set(p, { buffer, byte: i * 32 }));
     }
   }
 

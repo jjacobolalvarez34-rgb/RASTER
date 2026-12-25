@@ -244,46 +244,32 @@ body.racing {
   top: 4vh;
   font: 700 3.6vh var(--raster-font-mono);
 }
-#hud-road {
+/* La carta va como papel puesto sobre el tablero. */
+#hud-chart {
   position: absolute;
-  left: 22vw;
-  right: 22vw;
-  top: 4.6vh;
-  height: 0.8vh;
-  background: #fff3;
+  left: 4vw;
+  bottom: 4.5vh;
+  width: 31vh;
+  padding: 0.7vh;
+  background: #f4eede;
+  box-shadow: 0 0.6vh 2.4vh #000a;
+  transform: rotate(-1.2deg);
 }
-#hud-line {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  background: var(--raster-white);
+#hud-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
 }
-#hud-road .dot {
-  position: absolute;
-  top: 50%;
-  width: 1.2vh;
-  height: 1.2vh;
-  margin: -0.6vh;
-  border-radius: 50%;
-  background: var(--raster-gray);
-}
-#hud-road .dot.me {
-  width: 2.4vh;
-  height: 2.4vh;
-  margin: -1.2vh;
-  background: var(--raster-red);
-  border: 0.4vh solid var(--raster-white);
-  box-sizing: border-box;
-  z-index: 2;
-}
-#hud-chaser {
-  position: absolute;
-  inset: -0.6vh auto -0.6vh 0;
-  background: repeating-linear-gradient(-60deg, var(--raster-red) 0 0.8vh, #0008 0.8vh 1.6vh);
+#hud-km {
+  display: block;
+  padding: 0.5vh 0.2vh 0;
+  color: #3b332a;
+  font: 700 1.9vh/1 var(--raster-font-mono);
+  text-shadow: none;
 }
 #hud-notes {
   position: absolute;
-  top: 9vh;
+  top: 4.6vh;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -373,6 +359,36 @@ body.racing {
 #hud-gear {
   font: 800 4.6vh/1 var(--raster-font-display);
   color: var(--raster-amber);
+}
+#hud-gear::after {
+  content: attr(data-m);
+  font-size: 1.8vh;
+  margin-left: 0.5vh;
+  opacity: 0.7;
+}
+/* Tacómetro por bloques: el final siempre es rojo, y al tope se prende todo. */
+#hud-rpm {
+  margin-top: 0.8vh;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 5.6%, #0000 5.6% 6.25%);
+  mask: repeating-linear-gradient(90deg, #000 0 5.6%, #0000 5.6% 6.25%);
+}
+#hud-rpm::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 12.5%;
+  background: var(--raster-red);
+  opacity: 0.45;
+}
+#hud-rpm.red i {
+  background: var(--raster-red);
+}
+#hud-rpm.red {
+  box-shadow: 0 0 2vh var(--raster-red);
+}
+
+#hud-speed.red #hud-gear {
+  color: var(--raster-red);
 }
 #hud-rpm,
 .bar i {

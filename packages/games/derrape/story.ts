@@ -11,10 +11,10 @@ export interface Chapter { map: string; before: string[]; after: string; goal: G
 /** Puesto con el que se pasa, según la dificultad. */
 export const PASS: Record<Level, number> = { facil: 5, normal: 3, dificil: 2 };
 
-const downs = (n: number): Goal => ({ text: `Saca de la vía a ${n} rival${n > 1 ? 'es' : ''}`, done: (r) => r.tally.downs >= n });
+const downs = (n: number): Goal => ({ text: `Deja fuera a ${n} rival${n > 1 ? 'es' : ''}`, done: (r) => r.tally.downs >= n });
 const drift = (n: number): Goal => ({ text: `Derrapa ${n} metros en total`, done: (r) => r.tally.drift >= n });
 const whole: Goal = { text: 'Llega sin golpes fuertes', done: (r) => r.tally.clean };
-const alive: Goal = { text: 'Llega sin destruir el carro', done: (r) => r.tally.wrecks === 0 };
+const alive: Goal = { text: 'Llega con más de medio carro sano', done: (r) => r.racers[0]!.health > 50 };
 const flight = (s: number): Goal => ({ text: `Haz un salto de ${String(s).replace('.', ',')} segundos`, done: (r) => r.tally.bestJump >= s });
 const near = (n: number): Goal => ({ text: `Pásale rozando a ${n} peligros`, done: (r) => r.tally.near >= n });
 
@@ -116,7 +116,7 @@ export interface Verdict { pass: boolean; stars: number; won: boolean; goal: boo
 /** Califica una carrera terminada y la apunta. Primera estrella: pasar. Segunda: ganar. Tercera: el reto. */
 export function judge(p: Progress, r: Race): Verdict {
   const map = r.track.map.id, chapter = STORY.find((c) => c.map === map)!;
-  const pass = r.place <= PASS[r.level], won = r.place === 1, goal = pass && chapter.goal.done(r);
+  const pass = !r.racers[0]!.out && r.place <= PASS[r.level], won = r.place === 1, goal = pass && chapter.goal.done(r);
   const stars = pass ? 1 + (won ? 1 : 0) + (goal ? 1 : 0) : 0;
   const fresh = pass && !passed(p, map);
   if (pass) {
