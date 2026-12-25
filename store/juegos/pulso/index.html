@@ -4460,10 +4460,12 @@ function bossField(s,t,p,X=FIELD_X,Y=FIELD_Y){const f=escField(s.d.play),U=escU(
 function bossArrow(x,y,r,d,col,line){g.save();g.translate(x,y);g.rotate([Math.PI,0,-Math.PI/2,Math.PI/2][d]);g.beginPath();for(const [a,b] of [[1,0],[.1,-.85],[.1,-.38],[-.9,-.38],[-.9,.38],[.1,.38],[.1,.85]])g.lineTo(a*r,b*r);g.closePath();g.lineJoin='round';if(line){g.strokeStyle=col;g.lineWidth=line;g.stroke()}else{g.fillStyle=col;g.fill()}g.restore()}
 /** Un rótulo chico, de imagen. al: 0 centrado, 1 desde la izquierda. */
 function bossText(tx,x,y,h,col,al){const fo=ESC_FONT[0],k=h/100;g.save();g.translate(x,y);g.scale(k,k);const i=escSizeCap(),q=escGlyph(tx,fo,col,0,i);escPut(tx,fo,col,al?q.w/2-22:0,36,i);g.restore()}
+/** Lo que dice la barra de vida. Si no cabe al lado de los círculos de la rabia (celular de pie), sube un renglón. */
+function bossLine(tx,x,y,h,col,bw,max){const U=escU(),w=k=>escGlyph(tx,ESC_FONT[0],col,0,escSizeCap()).w*k/100,up=w(h)>bw-U*(.02+max*.052);bossText(tx,x,up?y-U*.05:y,up?Math.min(h,h*bw/w(h)):h,col,1)}
 /** Vida, rabia, presentación y final. Va encima de todo. */
 function bossHud(s,t,p,F){const U=escU(),n=t-s.t0,cx=W/2,bw=Math.min(W*.66,U*.95),y=H-U*.062,x=cx-bw/2,h=U*.022,back=p.claro?p.ink:p.bg,full=p.claro?p.bg:p.ink,sl=lerp(F.life,F.life+1/F.n,clamp(1-(F.ow-.12)/.3,0,1)*(F.last?1:0)),e=inOut((n-1)/.6);
   if(e>0&&F.ko<1){g.globalAlpha=e*(1-F.ko);g.fillStyle=back;g.fillRect(x-U*.008,y-U*.008,bw+U*.016,h+U*.016);g.fillStyle=full;g.fillRect(x,y,bw*Math.min(1,sl)*e,h);g.fillStyle=p.key;g.fillRect(x,y,bw*F.life*e,h);g.fillStyle=back;for(let q=1;q<F.nf;q++)g.fillRect(x+bw*q/F.nf-U*.004,y,U*.008,h);
-    if(bossKeys(s,t)){const tx=bossKeysTx(s.d.play);bossText(tx,x,y-U*.028,Math.min(U*.036,bw*1.15/tx.length),p.key,1)}else bossText(s.d.say,x,y-U*.028,U*.034,p.ink,1);
+    if(bossKeys(s,t)){const tx=bossKeysTx(s.d.play);bossLine(tx,x,y-U*.028,Math.min(U*.036,bw*1.15/tx.length),p.key,bw,F.max)}else bossLine(s.d.say,x,y-U*.028,U*.034,p.ink,bw,F.max);
     // La rabia: cuando se llenan todas, pega.
     for(let j=0;j<F.max;j++){const X=x+bw-U*.022-j*U*.052,Y=y-U*.034,on=F.rage>j+.34;if(on)escBad(X,Y,U*(.022+.004*Math.sin(t*20)),t,p.claro);else{g.strokeStyle=p.ink;g.lineWidth=U*.004;g.beginPath();g.arc(X,Y,U*.013,0,6.284);g.stroke()}}
     g.globalAlpha=1;if(F.rage>Math.max(.3,F.max-1.3)&&F.over<0)escCue('CUIDADO: VA A PEGAR',cx,H*.1,U*.034,p,1)}

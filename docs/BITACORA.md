@@ -6508,10 +6508,11 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Dos partidas en 1920x1080 a 60 cuadros, dificultad Difícil, sin perder vidas: Find Your Flame (4:03, jefe Despertador) e It's Been So Long (2:59, jefe Iris). Están en `D:\Admin\Downloads\PULSO-videos`. No van en ningún repositorio.
 - **Error encontrado y corregido:** el premio "tempo lento" frenaba la música y el grabador no, así que la imagen quedaba hasta 0,9 s adelante. Se rehizo el sonido.
 
+- **PULSO 2.24.1 en la tienda:** en vertical, la instrucción de los jefes se montaba sobre los círculos de fallos; ahora sube un renglón. Trece archivos de prueba de PULSO en verde (los de jefes, vertical y los rápidos). `test:web`: la primera corrida falló en TRAZO, que no se tocó; la segunda dio 8 de 8 y TRAZO solo pasó 7 de 7. Falla intermitente, sin causa conocida: si vuelve a salir, guardar el mensaje.
+
 **Pruebas:** la música de cada video se comparó con la canción original cada 20 segundos: el mismo desfase en todos los puntos.
 
 **Pendiente**
-- En curso: versiones verticales para reels, con el jefe de cada una.
-- En vertical, la instrucción de los jefes se monta sobre los círculos de fallos (se vio en Iris y en Despertador). Por arreglar en PULSO.
+- En curso: se vuelven a grabar los dos reels verticales (55 y 62 segundos, con su jefe) con el arreglo de abajo.
 - El grabador del primer tráiler (`graba.cjs`) falla en las escenas; el tráiler nuevo sale del grabador nuevo.
 - Del usuario: la canción del tráiler en ElevenLabs. "Sync fork".
