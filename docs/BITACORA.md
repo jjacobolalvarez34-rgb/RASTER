@@ -6513,6 +6513,6 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pruebas:** la música de cada video se comparó con la canción original cada 20 segundos: el mismo desfase en todos los puntos.
 
 **Pendiente**
-- En curso: se vuelven a grabar los dos reels verticales (55 y 62 segundos, con su jefe) con el arreglo de abajo.
+- Del usuario: ver los cuatro videos. Los dos reels verticales (1080x1920, 55 y 62 segundos, con su jefe) ya salen con el arreglo de los círculos y con la música cuadrada.
 - El grabador del primer tráiler (`graba.cjs`) falla en las escenas; el tráiler nuevo sale del grabador nuevo.
 - Del usuario: la canción del tráiler en ElevenLabs. "Sync fork".
