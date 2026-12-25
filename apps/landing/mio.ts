@@ -6,7 +6,7 @@ import { activeSession, el, env, headers, loginForm, saveSession, type Session }
 import { isModerator } from './revisar.ts';
 
 export type Status = 'revision' | 'publicado' | 'rechazado' | 'oculto';
-export type Kind = 'arte' | 'pared' | 'pregunta' | 'aviso' | 'nivel';
+export type Kind = 'arte' | 'pared' | 'pregunta' | 'aviso' | 'nivel' | 'pulso';
 
 export interface Mine {
   id: string;
@@ -25,7 +25,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   oculto: 'Oculto por reportes',
 };
 
-export const KIND_LABEL: Record<Kind, string> = { arte: 'Arte', pared: 'Pared', pregunta: 'Pregunta', aviso: 'Aviso', nivel: 'Nivel de PULSO' };
+export const KIND_LABEL: Record<Kind, string> = { arte: 'Arte', pared: 'Pared', pregunta: 'Pregunta', aviso: 'Aviso', nivel: 'Nivel de PULSO', pulso: 'Publicación de PULSO' };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -72,6 +72,7 @@ export function linkOf(m: Mine, root: string): string | null {
   if (m.status !== 'publicado') return null;
   if (m.kind === 'arte') return `${root}comunidad/ver/?id=${m.id}`;
   if (m.kind === 'nivel') return `${root}pulso/nivel/?id=${m.id}`;
+  if (m.kind === 'pulso') return `${root}pulso/publicacion/?id=${m.id}`;
   return `${root}comunidad/post/?id=${m.id}`;
 }
 
@@ -91,7 +92,7 @@ const when = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-function row(m: Mine, root: string): HTMLLIElement {
+export function mineRow(m: Mine, root: string): HTMLLIElement {
   const li = el('li', 'mine-row');
   li.dataset.testid = 'mine-row';
   const info = el('div', 'mine-info');
@@ -147,7 +148,7 @@ export function mountMine(host: HTMLElement, root = '../../'): void {
       state.textContent = `${list.length} ${list.length === 1 ? 'publicación' : 'publicaciones'}. Lo que está en revisión sale cuando alguien del equipo lo apruebe.`;
       const ul = el('ul', 'mine-list');
       ul.dataset.testid = 'mine-list';
-      ul.append(...list.map((m) => row(m, root)));
+      ul.append(...list.map((m) => mineRow(m, root)));
       host.append(ul, out);
     } catch {
       state.textContent = 'No se pudo cargar ahora. Prueba otra vez en un rato.';

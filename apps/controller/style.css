@@ -1,6 +1,7 @@
 /* Control en el celular: una mano, de noche, mirando la pared (DISENO.md). */
 @import '../../docs/marca/tokens.css';
 @import '../../packages/brand/retro.css';
+@import '../../packages/brand/scroll.css';
 
 :root {
   --team: var(--raster-white);

@@ -156,7 +156,8 @@ export function mapActions(m: LevelMap): number[] {
 export function mapPace(m: LevelMap): { pace: number; difficulty: Difficulty } {
   const a = mapActions(m);
   const pace = a.length > 1 ? a.length / Math.max(10, a.at(-1)! - a[0]!) : 0;
-  return { pace, difficulty: pace < 0.55 ? 'facil' : pace < 1 ? 'normal' : pace < 1.6 ? 'dificil' : 'extremo' };
+  const felt = pace * m.vel; // el mismo ritmo cuesta más si el nivel corre más rápido
+  return { pace, difficulty: felt < 0.55 ? 'facil' : felt < 1 ? 'normal' : felt < 1.6 ? 'dificil' : 'extremo' };
 }
 
 /** Cuánto dura: hasta el final escrito o la última pieza. */

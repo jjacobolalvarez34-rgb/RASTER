@@ -5,6 +5,7 @@
 import './pulso.css';
 import './pulso.ts';
 import './pulso-subir.ts';
+import './pulso-gente.ts';
 import { equalizer, sing } from './pulso-anim.ts';
 import { activeSession, env } from './nube.ts';
 import { isModerator } from './revisar.ts';

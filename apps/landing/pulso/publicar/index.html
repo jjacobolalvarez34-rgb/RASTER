@@ -19,8 +19,9 @@
       <a class="pn-logo" href="../../pulso/" aria-label="PULSO, niveles"><img src="../../pulso-logo.svg" alt=""></a>
       <nav class="pn-nav" aria-label="Secciones">
         <a href="../../pulso/">niveles</a>
+        <a href="../../pulso/publicaciones/">publicaciones</a>
         <a href="../../pulso/publicar/" aria-current="page">subir canción</a>
-        <a href="../../pulso/#como">cómo jugar</a>
+        <a href="../../pulso/mi-espacio/">mi espacio</a>
       </nav>
       <a class="pn-raster" href="../../">PULSO corre en RASTER</a>
     </header>
@@ -72,13 +73,7 @@
 
         <section class="pub-form pub-step" id="step-4">
           <h2>Mándala</h2>
-          <form id="pub-login" class="pub-login" data-testid="pub-login">
-            <p class="pub-hint">Entra con tu cuenta de RASTER, la misma de la app. Lo que ya hiciste arriba no se borra.</p>
-            <label>Correo<input type="email" name="email" autocomplete="email" required maxlength="120"></label>
-            <label>Contraseña<input type="password" name="pass" autocomplete="current-password" required maxlength="120"></label>
-            <button class="btn btn-red" type="submit">Entrar</button>
-            <p class="pub-hint">¿No tienes cuenta? Créala gratis en RASTER: Inicio &gt; Cuenta.</p>
-          </form>
+          <div id="pub-login" class="pub-login" data-testid="pub-login"></div>
           <div id="pub-ready" hidden>
             <p id="pub-music-note" class="pub-hint" role="status" hidden></p>
             <div id="pub-music" class="pub-music" hidden data-testid="pub-music">
@@ -100,7 +95,7 @@
 
     <footer class="pn-foot">
       <p>PULSO · la letra es el mapa</p>
-      <p><a href="../../pulso/">Niveles</a> · <a href="../../pulso/publicar/">Subir canción</a> · <a href="../../">RASTER</a></p>
+      <p><a href="../../pulso/#como">Cómo jugar</a> · <a href="../../jugar/invitados/pulso/">Abrir PULSO</a> · <a href="../../">RASTER</a></p>
     </footer>
     <button type="button" class="to-top" id="to-top" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 

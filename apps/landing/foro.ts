@@ -181,7 +181,7 @@ export async function loadReactions(url: string, key: string, kind: TargetKind, 
 }
 
 const RLS = /row-level security/;
-const failed = async (res: Response | null, fallback: string, rls: string): Promise<{ error: string }> => {
+export const failed = async (res: Response | null, fallback: string, rls: string): Promise<{ error: string }> => {
   if (!res) return { error: 'No hay conexión. Prueba otra vez.' };
   if (res.status === 401) return { error: 'La sesión se cerró: entra otra vez.' };
   const j = (await res.json().catch(() => ({}))) as { message?: string };
@@ -300,7 +300,7 @@ export async function uploadPhoto(url: string, key: string, s: Session, jpeg: Bl
 const NO_CLOUD = 'La comunidad todavía no está conectada en esta página. Muy pronto.';
 
 /** Pasa una foto a JPEG de hasta 1600 px (las fotos de celular pesan mucho y traen datos de ubicación). */
-async function toJpeg(file: File, max = 1600): Promise<Blob> {
+export async function toJpeg(file: File, max = 1600): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
@@ -312,7 +312,7 @@ async function toJpeg(file: File, max = 1600): Promise<Blob> {
 }
 
 /** Los tres pixeles. Con interactive, se tocan para reaccionar. */
-function reactionBar(kind: TargetKind, id: string, start: Reactions, interactive: boolean, note?: HTMLElement): HTMLElement {
+export function reactionBar(kind: TargetKind, id: string, start: Reactions, interactive: boolean, note?: HTMLElement): HTMLElement {
   const { url, key } = env();
   const bar = el('div', 'rx-bar');
   bar.setAttribute('role', interactive ? 'group' : 'img');

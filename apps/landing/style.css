@@ -1,6 +1,7 @@
 /* Sitio de RASTER: el muro de LED de la pantalla, en la web.
    Colores y fuentes salen solo de la marca (docs/marca/tokens.css), con las fuentes locales. */
 @import '../../docs/marca/tokens.css';
+@import '../../packages/brand/scroll.css';
 
 /* Llegó la hoja de estilos: se devuelve lo que index.html escondía mientras cargaba. */
 html.js-motion body > *:not(.wall) {

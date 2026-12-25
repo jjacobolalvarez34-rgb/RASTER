@@ -56,6 +56,8 @@ export interface Level extends LevelStats {
   /** Dónde está su música en el depósito y quién dio el permiso; vacíos si no trae. */
   audioPath?: string;
   permission?: string;
+  /** El perfil público de quien lo hizo, si tiene. */
+  profile?: string;
 }
 
 export const LEVEL_EXT = '.pulso';
@@ -192,7 +194,7 @@ export function clock(s: number): string {
 
 // ─── Nube ───
 
-const COLUMNS = 'id,title,artist,author,lyrics,lines,words,duration_s,difficulty,downloads,published_at,pieces,audio_path,permission';
+const COLUMNS = 'id,title,artist,author,lyrics,lines,words,duration_s,difficulty,downloads,published_at,pieces,audio_path,permission,profile';
 /** El mapa pesa: se pide solo en la página del nivel o al descargar, no en la lista. */
 const FULL = `${COLUMNS},map,base,look`;
 export const PAGE = 20;
@@ -229,6 +231,7 @@ export function parseLevels(v: unknown): Level[] {
       map: r.map ? cleanMap(r.map) : null,
       ...(typeof r.base === 'string' && BASE_ID.test(r.base) ? { base: r.base } : {}),
       ...(r.look ? { look: cleanLook(r.look) } : {}),
+      ...(typeof r.profile === 'string' && /^[0-9a-f-]{36}$/i.test(r.profile) ? { profile: r.profile } : {}),
       ...(songPath(r.audio_path) ? { audioPath: songPath(r.audio_path)!, permission: clean(r.permission, 120) } : {}),
     });
   }
@@ -274,6 +277,16 @@ export async function loadLevel(url: string, key: string, id: string, http: type
   return parseLevels(await res.json())[0] ?? null;
 }
 
+/** Varios niveles publicados: por su id, o los de un perfil. */
+export async function loadLevelsWhere(url: string, key: string, by: { ids: string[] } | { profile: string }, http: typeof fetch = fetch): Promise<Level[]> {
+  const ids = ('ids' in by ? by.ids : [by.profile]).filter((i) => /^[0-9a-f-]{36}$/i.test(i)).slice(0, 40);
+  if (!ids.length) return [];
+  const where = 'ids' in by ? `id=in.(${ids.join(',')})` : `profile=eq.${ids[0]}`;
+  const res = await http(`${url.replace(/\/+$/, '')}/rest/v1/pulso_levels?select=${COLUMNS}&status=eq.publicado&${where}&order=published_at.desc&limit=40`, { headers: headers(key) });
+  if (!res.ok) throw new Error(`pulso ${res.status}`);
+  return parseLevels(await res.json());
+}
+
 /** Suma una descarga (si falla, igual se baja). */
 export function countDownload(url: string, key: string, id: string, http: typeof fetch = fetch): void {
   void http(`${url.replace(/\/+$/, '')}/rest/v1/rpc/pulso_bajada`, {
@@ -284,7 +297,7 @@ export function countDownload(url: string, key: string, id: string, http: typeof
 }
 
 /** Como en otros editores de niveles: se publica lo que su autor ya terminó. */
-export const NOT_PASSED = 'Primero pasa tu nivel completo en PULSO (Probar, desde el principio) y expórtalo otra vez: así se sabe que se puede terminar.';
+export const NOT_PASSED = 'Este nivel está sin verificar. En el editor de PULSO dale a «Jugar entero», termínalo y vuelve a publicarlo: así se sabe que se puede terminar.';
 
 /** La música que se sube con un nivel: de quién es la cuenta y quién dio el permiso. */
 export interface Permit {
@@ -570,7 +583,11 @@ function mountLevel(host: HTMLElement): void {
       if (l.pieces) kick.append(el('span', 'made', 'Hecho a mano'));
       if (l.audioPath) kick.append(el('span', 'made', 'Con música'));
       const by = el('p', 'lv-by', 'nivel de ');
-      by.append(el('b', '', l.author));
+      if (l.profile) {
+        const who = el('a', 'who', l.author);
+        who.href = `../perfil/?id=${encodeURIComponent(l.profile)}`;
+        by.append(who);
+      } else by.append(el('b', '', l.author));
       if (l.publishedAt) by.append(document.createTextNode(` · ${new Date(l.publishedAt).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}`));
       const btn = el('button', 'btn btn-red btn-big', 'Descargar nivel');
       btn.type = 'button';
@@ -626,6 +643,11 @@ function mountLevel(host: HTMLElement): void {
         steps.append(el('li', '', s));
       how.append(steps);
       const talk = el('section', 'comments');
+      const share = el('p', 'cta');
+      const tell = el('a', 'pbtn', 'Publicar algo sobre este nivel');
+      tell.href = `../publicaciones/?nivel=${encodeURIComponent(l.id)}`;
+      share.append(tell);
+      how.append(share);
       host.replaceChildren(head, lyr, how, talk);
       karaoke(ol, first.map((x) => x.t));
       mountComments(talk, 'nivel', l.id);

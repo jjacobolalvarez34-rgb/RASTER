@@ -1,6 +1,7 @@
 // Lo que comparten las páginas de la comunidad en la web (D-088, D-089, D-090): la dirección de
 // Supabase, firmar archivos del depósito privado y la sesión con la cuenta de RASTER (correo y
-// contraseña, como en la app). La sesión vive en sessionStorage: se cierra con la pestaña.
+// contraseña, como en la app). La sesión se queda en este navegador hasta salir de la cuenta, y es la
+// misma que usa PULSO cuando se abre desde esta página (D-122).
 
 export const env = () => ({ url: String(import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''), key: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim() });
 export const headers = (key: string, token = key) => ({ apikey: key, Authorization: `Bearer ${token}` });
@@ -45,7 +46,7 @@ export function parseSession(v: unknown, now = Date.now()): Session | null {
   return { token: j.access_token, refresh: j.refresh_token, expires: now + secs * 1000, uid: user.id };
 }
 
-const store = (): Storage | null => (typeof sessionStorage === 'undefined' ? null : sessionStorage);
+const store = (): Storage | null => (typeof localStorage === 'undefined' ? null : localStorage);
 
 export function loadSession(): Session | null {
   try {
@@ -57,9 +58,11 @@ export function loadSession(): Session | null {
 }
 
 export function saveSession(s: Session | null): void {
+  const before = loadSession()?.uid;
   if (s) store()?.setItem(SESSION_KEY, JSON.stringify(s));
   else store()?.removeItem(SESSION_KEY);
-  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('raster-sesion'));
+  // Renovar la misma sesión no es entrar ni salir: no se vuelve a pintar nada (se borraría lo que se esté escribiendo).
+  if (typeof document !== 'undefined' && before !== s?.uid) document.dispatchEvent(new CustomEvent('raster-sesion'));
 }
 
 /** La firma con la que la persona comenta (se recuerda en este navegador). */
@@ -79,6 +82,35 @@ export function rememberSignature(v: string): void {
   }
 }
 
+/** Lo que contestó la nube al entrar o crear la cuenta, dicho para la gente. */
+export function sayAuth(status: number, v: unknown): string {
+  const j = (v ?? {}) as Record<string, unknown>;
+  const code = String(j.error_code ?? j.code ?? j.error ?? '');
+  const text = String(j.msg ?? j.message ?? j.error_description ?? '');
+  if (/invalid_credentials|invalid_grant/.test(code) || /invalid login/i.test(text)) return 'Correo o contraseña incorrectos.';
+  if (/not_confirmed/.test(code) || /not confirmed/i.test(text)) return 'Falta confirmar el correo: abre el mensaje que te llegó y toca el enlace.';
+  if (/already_exists/.test(code) || /already registered/i.test(text)) return 'Ya hay una cuenta con ese correo. Entra con tu contraseña.';
+  if (/weak_password/.test(code)) return 'Esa contraseña es muy corta: usa al menos 6 caracteres.';
+  if (status === 429) return 'Demasiados intentos seguidos. Espera un minuto.';
+  if (/validation_failed|email_address_invalid/.test(code)) return 'Ese correo no parece válido.';
+  if (/signup_disabled/.test(code)) return 'Por ahora no se pueden crear cuentas.';
+  return status === 400 ? 'Correo o contraseña incorrectos (o falta confirmar el correo).' : 'No se pudo ahora. Prueba otra vez en un rato.';
+}
+
+/** Crear una cuenta de RASTER, gratis. Si pide confirmar el correo, vuelve `confirm` y todavía no hay sesión. */
+export async function signUp(url: string, key: string, email: string, password: string, http: typeof fetch = fetch): Promise<{ session: Session } | { confirm: true } | { error: string }> {
+  const res = await http(`${url.replace(/\/+$/, '')}/auth/v1/signup`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), password }),
+  }).catch(() => null);
+  if (!res) return { error: 'No hay conexión. Prueba otra vez.' };
+  const j: unknown = await res.json().catch(() => null);
+  if (!res.ok) return { error: sayAuth(res.status, j) };
+  const session = parseSession(j);
+  return session ? { session } : { confirm: true };
+}
+
 /** Entrar con la cuenta de RASTER. */
 export async function signIn(url: string, key: string, email: string, password: string, http: typeof fetch = fetch): Promise<{ session: Session } | { error: string }> {
   const res = await http(`${url.replace(/\/+$/, '')}/auth/v1/token?grant_type=password`, {
@@ -87,8 +119,9 @@ export async function signIn(url: string, key: string, email: string, password: 
     body: JSON.stringify({ email: email.trim(), password }),
   }).catch(() => null);
   if (!res) return { error: 'No hay conexión. Prueba otra vez.' };
-  const session = parseSession(await res.json().catch(() => null));
-  if (!res.ok || !session) return { error: res.status === 400 ? 'Correo o contraseña incorrectos (o falta confirmar el correo).' : 'No se pudo entrar ahora.' };
+  const j: unknown = await res.json().catch(() => null);
+  const session = parseSession(j);
+  if (!res.ok || !session) return { error: sayAuth(res.status, j) };
   return { session };
 }
 
@@ -103,7 +136,14 @@ export async function activeSession(url: string, key: string, http: typeof fetch
     body: JSON.stringify({ refresh_token: s.refresh }),
   }).catch(() => null);
   const next = res?.ok ? parseSession(await res.json().catch(() => null), now) : null;
-  saveSession(next);
+  if (next) saveSession(next);
+  else {
+    // El juego, en otra pestaña, pudo renovarla primero: entonces sirve la que dejó.
+    const other = loadSession();
+    if (other && other.token !== s.token && other.expires - now > 60_000) return other;
+    // Sin internet no se cierra la sesión: solo cuando la nube dice que ya no vale.
+    if (res && res.status >= 400 && res.status < 500 && res.status !== 429) saveSession(null);
+  }
   return next;
 }
 
@@ -116,7 +156,7 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text
   return e;
 };
 
-/** Un formulario chico para entrar. Al entrar guarda la sesión y llama a onDone. */
+/** Un formulario chico para entrar o crear la cuenta. Al terminar guarda la sesión y llama a onDone. */
 export function loginForm(lead: string, onDone: (s: Session) => void): HTMLFormElement {
   const { url, key } = env();
   const f = el('form', 'pub-form login-box');
@@ -124,25 +164,49 @@ export function loginForm(lead: string, onDone: (s: Session) => void): HTMLFormE
   const email = el('input');
   Object.assign(email, { type: 'email', name: 'email', autocomplete: 'email', required: true, maxLength: 120 });
   const pass = el('input');
-  Object.assign(pass, { type: 'password', name: 'pass', autocomplete: 'current-password', required: true, maxLength: 120 });
+  Object.assign(pass, { type: 'password', name: 'pass', required: true, minLength: 6, maxLength: 120 });
   const l1 = el('label', '', 'Correo');
   l1.append(email);
-  const l2 = el('label', '', 'Contraseña');
-  l2.append(pass);
-  const btn = el('button', 'btn btn-red', 'Entrar');
+  const passName = el('span');
+  const l2 = el('label');
+  l2.append(passName, pass);
+  const btn = el('button', 'btn btn-red');
   btn.type = 'submit';
+  const swap = el('button', 'link-btn');
+  swap.type = 'button';
+  swap.dataset.testid = 'login-swap';
   const msg = el('p', 'pub-hint');
   msg.setAttribute('role', 'status');
-  msg.textContent = '¿No tienes cuenta? Créala gratis en RASTER: Inicio > Cuenta.';
-  f.append(el('p', 'pub-label', lead), l1, l2, btn, msg);
+  let fresh = false;
+  const show = () => {
+    btn.textContent = fresh ? 'Crear cuenta' : 'Entrar';
+    swap.textContent = fresh ? 'Ya tengo cuenta' : 'Crear una cuenta gratis';
+    passName.textContent = fresh ? 'Contraseña nueva (6 caracteres o más)' : 'Contraseña';
+    pass.autocomplete = fresh ? 'new-password' : 'current-password';
+  };
+  swap.addEventListener('click', () => {
+    fresh = !fresh;
+    msg.textContent = '';
+    show();
+    (email.value ? pass : email).focus();
+  });
+  show();
+  f.append(el('p', 'pub-label', lead), l1, l2, btn, swap, msg);
   f.addEventListener('submit', (e) => {
     e.preventDefault();
-    msg.textContent = 'Entrando…';
+    msg.textContent = fresh ? 'Creando la cuenta…' : 'Entrando…';
     btn.disabled = true;
-    void signIn(url, key, email.value, pass.value).then((r) => {
+    void (fresh ? signUp : signIn)(url, key, email.value, pass.value).then((r) => {
       btn.disabled = false;
       if ('error' in r) {
         msg.textContent = r.error;
+        return;
+      }
+      pass.value = '';
+      if ('confirm' in r) {
+        fresh = false;
+        show();
+        msg.textContent = 'Te mandamos un correo. Toca el enlace que trae y después entra aquí.';
         return;
       }
       saveSession(r.session);
@@ -150,4 +214,13 @@ export function loginForm(lead: string, onDone: (s: Session) => void): HTMLFormE
     });
   });
   return f;
+}
+
+// Si se entra o se sale en otra pestaña (o dentro del juego), esta página también se entera.
+if (typeof window !== 'undefined') {
+  let who = loadSession()?.uid;
+  document.addEventListener('raster-sesion', () => (who = loadSession()?.uid));
+  window.addEventListener('storage', (e) => {
+    if (e.key === SESSION_KEY && loadSession()?.uid !== who) document.dispatchEvent(new CustomEvent('raster-sesion'));
+  });
 }

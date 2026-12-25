@@ -1,0 +1,32 @@
+/* La barra de desplazamiento de RASTER, igual en la pantalla, el control, el panel y la web: un pixel blanco sin flechas
+   ni riel. PULSO tiene la suya, redonda como la bola. No pongas scrollbar-color ni scrollbar-width: apagan esto en Chrome. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--raster-gray);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--raster-white);
+  background-clip: padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--raster-gray) transparent;
+  }
+}

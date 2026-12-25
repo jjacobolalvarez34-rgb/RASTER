@@ -301,3 +301,4 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.
 
 - (2026-12-24, pedido del dueño, hecho en D-119; falta probarlo instalando de verdad, desde la 0.6.2) **Aviso de actualización en todas las versiones** (Windows, Linux, celular y proyector): que a quien ya tiene RASTER le llegue la notificación cuando salga una versión nueva.
+- [Decidir] (2026-12-24) **PULSO: que las escenas cuenten en la dificultad.** Hoy solo cuentan huecos, peligros e impulsos; un nivel hecho casi solo de escenas sale "Fácil" en el editor y en la web. Hay que decidir cuánto vale cada escena y cambiar las dos cuentas a la vez (`levelPace` en PULSO y `mapActions` en la web).

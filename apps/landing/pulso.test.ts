@@ -209,6 +209,8 @@ describe('niveles de PULSO hechos con el editor (D-106)', () => {
   it('la dificultad y la duración salen de lo que pide el mapa', () => {
     const l = read(file());
     expect(mapPace(l.map!).pace).toBeCloseTo(20 / 19);
+    // La velocidad del nivel también cuenta, igual que en el editor de PULSO.
+    expect(mapPace({ ...l.map!, vel: 1.6 })).toMatchObject({ pace: mapPace(l.map!).pace, difficulty: 'extremo' });
     expect(mapDuration(l.map!)).toBe(31);
     expect(fileStats(l)).toMatchObject({ lines: 0, words: 0, duration: 31, difficulty: 'dificil' });
     expect(fileStats(read(file({ letra: LRC })))).toMatchObject({ lines: 4, difficulty: 'dificil' });

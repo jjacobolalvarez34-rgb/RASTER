@@ -1216,3 +1216,15 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** un nivel puede llevar hasta diez imágenes (PNG, JPG o WEBP). El editor las achica a 640 px y las guarda adentro del mapa, no en un depósito aparte. En la web se comprueba que de verdad sean imágenes y que el mapa entero no pase de 440 KB. Quien revisa las ve en la lista antes de aprobar.
 **Por qué:** el nivel sigue siendo un solo archivo que se abre sin internet, y no hubo que cambiar la base de datos.
 **Límite conocido:** no sirven para fotos en gran detalle. Una versión de PULSO anterior a la 2.23.0 abre el nivel sin las imágenes.
+
+## D-122 — La cuenta de PULSO es la de RASTER, y la sesión es una sola en el juego y en la página
+**Fecha:** 2026-12-24
+**Decisión:** el perfil de PULSO se guarda en la cuenta de RASTER, gratis y sin Pro. Jugar nunca pide cuenta.
+- **Perfil:** nombre, dibujo, puntos, partidas y logros. Cualquiera puede ver eso en `/pulso/perfil/`; nunca el correo ni los récords de cada canción.
+- **Los puntos los manda el juego de cada quien,** así que alguien podría inflarlos. Sirven para el nivel del perfil; no se usan para una tabla de ganadores.
+- **Niveles guardados:** privados, hasta 40 por cuenta, sin la música.
+- **Publicaciones** (`/pulso/publicaciones/`): con texto o con un nivel ya aprobado salen al instante, hasta 5 por hora. Con imagen esperan revisión. Tres reportes ocultan una publicación, como en la comunidad de RASTER.
+- **La sesión queda guardada en el navegador** (`localStorage`) hasta salir de la cuenta. Antes se cerraba con la pestaña. Así se entra una vez y sirve en el juego abierto desde la web y en todas las páginas.
+**Por qué:** lo pidió el dueño: la cuenta de PULSO debe ser la de RASTER, y ahí van el nivel, los logros y lo que se hace en el editor.
+**Costo conocido:** en un computador compartido hay que tocar "Salir de la cuenta". Además, los juegos invitados de la web comparten origen con la página: uno malicioso podría leer la sesión. Hoy son todos de confianza; si se aceptan juegos de otros, primero hay que aislarlos (está anotado en PENDIENTES).
+**Cambia a:** D-090, donde la sesión de la web se cerraba con la pestaña.

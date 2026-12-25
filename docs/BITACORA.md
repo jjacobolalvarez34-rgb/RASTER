@@ -6473,3 +6473,28 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: hacer un nivel en Modo creativo, con un jefe cambiado y una imagen. "Sync fork" para que salga en la web.
 - Sigue: la cuenta de RASTER dentro de PULSO, niveles guardados, logros y publicaciones.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 130: PULSO 2.24.0, la cuenta de RASTER dentro del juego, publicaciones y perfil
+
+**Qué pidió el dueño:** que el perfil de PULSO sea una cuenta de RASTER con niveles y logros, guardar en ella lo que se hace en el editor, publicaciones en la comunidad y que todo se entienda. Durante el trabajo pidió también barras de desplazamiento con diseño propio en todos lados y, en el editor, ver si un nivel está verificado y qué dificultad tiene.
+
+**Qué se hizo**
+- **Cuenta en el juego.** En el perfil se crea o se entra a la cuenta de RASTER. Sube el progreso (se junta, no se pisa), quince logros y los niveles sin publicar. Jugar nunca la pide (D-122).
+- **PUBLICAR** abre la página con el nivel ya puesto.
+- **Comunidad de PULSO en la web:** Niveles, Publicaciones y Mi espacio, más el perfil de cada autor. Las publicaciones llevan texto, imagen o un nivel, y se revisan en `/pulso/revisar/` como los niveles.
+- **Base de datos:** migración `supabase/migrations/20261224_pulso_cuenta.sql`, ensayada y aplicada en la base real. Lo que había quedó igual.
+- **Editor:** en la barra de abajo, la dificultad con su color y si está VERIFICADO o SIN VERIFICAR; tocarlo juega el nivel entero.
+- **Error encontrado y corregido:** la web calculaba la dificultad sin contar la velocidad del nivel y podía decir otra distinta a la del editor. Ahora usan la misma cuenta.
+- **Plantillas para que el dueño escriba la historia:** `docs/juegos/LORE-RISCO.md` y, en PULSO, `docs/HISTORIA-DEL-MUNDO.md`.
+- **Barras de desplazamiento** propias en pantalla, control, panel y web (`packages/brand/scroll.css`).
+- Unión con la versión de la tienda sin choques; la canción que puso el dueño quedó idéntica (comparada por huella).
+
+**Pruebas:** los 24 archivos de prueba de PULSO en verde (el recuadro del editor se achicó después de la corrida larga; se repitieron los once archivos rápidos, los del editor incluidos); `pnpm test` 766 de 766; landing 86 de 86; `lint` limpio; `test:web` 8 de 8. Recorrido completo con nube de mentira: cuenta en el juego, editor, PUBLICAR, página llena, envío a revisión y salida de la cuenta.
+
+**Lo que no se probó:** crear una cuenta de verdad contra la nube real. Se probó con una nube de mentira en este equipo; la real solo se revisó sin sesión.
+
+**Pendiente**
+- Del usuario: "Sync fork"; crear la cuenta desde el perfil de PULSO, hacer un nivel, salir y abrirlo en otro equipo; mandar una publicación y aprobarla en `/pulso/revisar/`.
+- Para decidir: las escenas no cuentan en la dificultad, así que un nivel hecho casi solo de escenas sale "Fácil".
+- Sigue: videos de partidas y tráiler (falta la canción de ElevenLabs), y las cinemáticas cuando el dueño escriba la historia.
+- Antes de hacer público PULSO: quitar Find Your Flame.

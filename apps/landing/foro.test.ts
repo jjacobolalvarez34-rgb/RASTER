@@ -163,7 +163,7 @@ describe('sesión de la web', () => {
 
   it('renueva la sesión cuando está por vencer, y la borra si no se puede', async () => {
     const mem = new Map<string, string>();
-    vi.stubGlobal('sessionStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) });
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) });
     expect(await activeSession('https://x', 'k')).toBeNull();
     mem.set('raster-web-sesion', JSON.stringify({ ...S, expires: 1000 }));
     const ok = fake(() => new Response(JSON.stringify({ access_token: 'nuevo', refresh_token: 'r2', expires_in: 3600, user: { id: 'u-1' } })));

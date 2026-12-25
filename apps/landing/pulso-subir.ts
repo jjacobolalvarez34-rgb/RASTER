@@ -2,13 +2,22 @@
 // tiempos (se marcan tocando un botón mientras suena), los datos y mandar. La cuenta se pide solo al final.
 // También recibe un nivel ya hecho en PULSO (.pulso) o una letra con tiempos (.lrc).
 
-import { activeSession, el, env, loadSession, saveSession, signIn } from './nube.ts';
+import { myProfile } from './pulso-gente.ts';
+import { activeSession, el, env, loadSession, loginForm, saveSession, signature } from './nube.ts';
 import { NOT_PASSED, clock, fileStats, parseLevelFile, parseLrc, publishLevel, row, type Level, type LevelFile } from './pulso.ts';
 import { MAX_SONG, canShareMusic, cleanSong, songSize, toBase64, toBytes, type Song } from './pulso-musica.ts';
 import { searchLyrics, type FoundLyrics } from './pulso-letra.ts';
 import { MAX_LINES, audioType, guessSong, markAt, plainLines, toLrc } from './pulso-tiempos.ts';
 
 const NO_CLOUD = 'La comunidad de PULSO todavía no está conectada en esta página. Muy pronto.';
+
+/** Lo que manda el juego al publicar: el texto de un archivo .pulso y su nombre. null si no tiene esa forma. */
+export function fromGame(v: unknown): { text: string; name: string } | null {
+  const d = (v ?? {}) as Record<string, unknown>;
+  if (typeof d.pulso !== 'string' || !d.pulso || d.pulso.length > MAX_SONG * 1.5 + 1_000_000) return null;
+  const name = typeof d.nombre === 'string' ? d.nombre.slice(0, 80) : '';
+  return { text: d.pulso, name: /\.pulso$/.test(name) ? name : 'nivel.pulso' };
+}
 
 function mount(host: HTMLElement): void {
   const { url, key } = env();
@@ -18,7 +27,7 @@ function mount(host: HTMLElement): void {
   }
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
   const form = $<HTMLFormElement>('pub-form');
-  const login = $<HTMLFormElement>('pub-login');
+  const login = $('pub-login');
   const send = $<HTMLButtonElement>('pub-go');
   const msg = $('pub-msg');
   const fileNote = $('pub-file-note');
@@ -135,7 +144,7 @@ function mount(host: HTMLElement): void {
       if (author) field('author').value = author;
       words.value = text;
       readLyrics();
-      note(fileNote, `Archivo listo: ${f.name}`);
+      note(fileNote, `Archivo listo: ${f.name}${rest.map ? (rest.map.pasado ? ' · Nivel verificado' : ' · Nivel sin verificar') : ''}`);
     }
     showTap();
     refresh();
@@ -375,32 +384,26 @@ function mount(host: HTMLElement): void {
     refresh();
     if (s)
       void activeSession(url, key)
-        .then((a) => (a ? canShareMusic(url, key, a.token) : false))
+        .then((a) => {
+          if (a)
+            void myProfile(url, key, a)
+              .then((p) => {
+                if (!p || field('author').value) return;
+                field('author').value = p.name;
+                refresh();
+              })
+              .catch(() => undefined);
+          return a ? canShareMusic(url, key, a.token) : false;
+        })
         .then((ok) => {
           allowed = ok;
           refresh();
         });
   };
-  login.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const email = (login.elements.namedItem('email') as HTMLInputElement).value.trim();
-    const pass = (login.elements.namedItem('pass') as HTMLInputElement).value;
-    msg.textContent = 'Entrando…';
-    void signIn(url, key, email, pass).then((r) => {
-      if ('error' in r) {
-        msg.textContent = r.error;
-        return;
-      }
-      saveSession(r.session);
-      login.reset();
-      msg.textContent = '';
-      showAccount();
-    });
-  });
-  $('pub-out').addEventListener('click', () => {
-    saveSession(null);
-    showAccount();
-  });
+  // Al entrar o salir (aquí, en otra pestaña o dentro del juego) llega 'raster-sesion' y se vuelve a pintar.
+  login.append(loginForm('Entra con tu cuenta de RASTER, la misma de la app. Lo que ya hiciste arriba no se borra.', () => (msg.textContent = '')));
+  document.addEventListener('raster-sesion', () => showAccount());
+  $('pub-out').addEventListener('click', () => saveSession(null));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const need = missing();
@@ -417,6 +420,7 @@ function mount(host: HTMLElement): void {
     if (audio.duration > 0 && Number.isFinite(audio.duration)) lv.duration = Math.min(900, Math.round(audio.duration));
     msg.textContent = lv.song && allowed ? 'Subiendo la canción…' : 'Mandando…';
     send.disabled = true;
+    const music = allowed;
     void activeSession(url, key)
       .then(async (s) => {
         if (!s) {
@@ -424,7 +428,7 @@ function mount(host: HTMLElement): void {
           showAccount();
           return;
         }
-        const r = await publishLevel(url, key, s.token, lv, fetch, allowed ? { uid: s.uid, permission: field('permission').value } : null);
+        const r = await publishLevel(url, key, s.token, lv, fetch, music ? { uid: s.uid, permission: field('permission').value } : null);
         if ('error' in r) {
           msg.textContent = r.error;
           return;
@@ -443,6 +447,22 @@ function mount(host: HTMLElement): void {
   });
   showTap();
   showAccount();
+  if (signature() && !field('author').value) field('author').value = signature();
+
+  // Desde el editor de PULSO: el juego abre esta página y le pasa el nivel. Solo se escucha a quien la abrió, y lo que
+  // llega se revisa igual que un archivo; nada se manda hasta que la persona toca el botón.
+  const game = window.opener as Window | null;
+  if (game && new URLSearchParams(location.search).has('juego')) {
+    note(fileNote, 'Trayendo tu nivel desde PULSO…');
+    const hear = (e: MessageEvent) => {
+      const got = fromGame(e.data);
+      if (e.source !== game || !got) return;
+      window.removeEventListener('message', hear);
+      void readFile(new File([got.text], got.name)).catch(() => note(fileNote, 'No se pudo leer el nivel. Elige el archivo que exportaste.', true));
+    };
+    window.addEventListener('message', hear);
+    game.postMessage('pulso-publicar-listo', '*');
+  }
 }
 
 const page = typeof document === 'undefined' ? null : document.getElementById('pulso-publish');

@@ -46,6 +46,21 @@ En `/pulso/publicar/`, sin abrir el juego (`apps/landing/pulso-subir.ts` y `puls
 3. **Los datos:** nombre, quién la canta y quién hizo el nivel, con la vista previa.
 4. **Mandar:** aquí se pide la cuenta. La página dice qué falta y en qué paso.
 
+## Las cuatro partes de la página (D-122)
+
+| Parte | Dirección | Qué tiene |
+|---|---|---|
+| Niveles | `/pulso/` | la lista y la página de cada nivel |
+| Publicaciones | `/pulso/publicaciones/` | lo que cuenta la gente: texto, una imagen o un nivel ya publicado. Cada una con comentarios, reacciones y reporte |
+| Subir canción | `/pulso/publicar/` | los cuatro pasos |
+| Mi espacio | `/pulso/mi-espacio/` | perfil, logros, niveles mandados con su estado, niveles guardados y publicaciones propias |
+
+- El nombre de quien hizo un nivel o una publicación lleva a su perfil público (`/pulso/perfil/?id=`).
+- Entrar y crear la cuenta se hace ahí mismo, y sirve también dentro del juego.
+- "PUBLICAR", en el editor del juego, abre "Subir canción" y le pasa el nivel ya lleno. Nada se manda hasta que la persona toca el botón.
+- Los moderadores revisan niveles y publicaciones con imagen en `/pulso/revisar/`.
+- Código: `apps/landing/pulso-gente.ts` y `pulso-logros.ts` (los logros se comparan con los del juego en la prueba).
+
 ## Dentro del juego (D-116, PULSO 2.9.0)
 
 - "Comunidad", en la portada y en el menú: los 100 niveles más descargados. Al elegir uno se baja con su música, queda en "Mis canciones", suma la descarga y se juega.
@@ -76,6 +91,8 @@ Reglas:
 - **Publicar:** cualquier cuenta de RASTER (no hace falta Pro). Entra en revisión, como en la comunidad de RASTER: lo aprueba un moderador. Hasta 10 en revisión por cuenta.
 - **Lo propio:** cada quien ve y borra lo suyo.
 - **Descargas:** las suma una función de la base, como en la comunidad de RASTER.
+
+Tablas de la cuenta (`supabase/migrations/20261224_pulso_cuenta.sql`, D-122): `pulso_profiles` (perfil; en público solo lo que devuelve `pulso_perfil`) y `pulso_drafts` (niveles guardados, privados). Las publicaciones son `community_posts` con `kind = 'pulso'`.
 
 ## En la web (`/pulso/`)
 
@@ -132,5 +149,4 @@ Lo que tenía hasta el 2026-12-15:
 ## Después
 
 - Jugar desde la web directo en PULSO (abrir el nivel con un vínculo).
-- Récords por nivel (los de cada uno, con cuenta).
-- Comentarios y estrellas (con las publicaciones de la comunidad).
+- Tabla de récords por nivel. Antes habría que comprobar los puntajes en el servidor: hoy los manda el juego.

@@ -1,6 +1,7 @@
 /* Colores y fuentes salen SOLO de la marca (CLAUDE.md). Funciona sin internet. */
 @import '../../docs/marca/tokens.css';
 @import '../../packages/brand/retro.css';
+@import '../../packages/brand/scroll.css';
 
 html,
 body {
@@ -3932,7 +3933,6 @@ p.ce-field {
   min-height: 0;
   overflow: auto;
   padding: 20px 32px 8px;
-  scrollbar-color: var(--raster-line) transparent;
 }
 .cm-note {
   min-height: 1.5em;
@@ -5518,7 +5518,6 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   padding: 0;
   list-style: none;
   overflow-y: auto;
-  scrollbar-color: var(--raster-line) transparent;
 }
 .music-songs button {
   display: grid;

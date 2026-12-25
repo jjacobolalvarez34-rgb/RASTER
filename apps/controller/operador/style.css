@@ -2,6 +2,7 @@
    negro, Unbounded para títulos, IBM Plex Mono para todo lo demás, rojo = PLAY. */
 @import '../../../docs/marca/tokens.css';
 @import '../../../packages/brand/retro.css';
+@import '../../../packages/brand/scroll.css';
 
 :root {
   color-scheme: dark;

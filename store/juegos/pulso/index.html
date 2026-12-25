@@ -305,6 +305,9 @@ body.editing #toasts{top:150px}
 .ed-side{position:absolute;top:52px;bottom:92px;background:rgba(0,0,0,.94);overflow:auto;}
 .ed-left{left:0;width:208px;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;overflow:hidden}
 .ed-right{right:0;width:264px;border-left:1px solid #2a2a2a;padding:14px}
+.ed-rate{--d:#72efff;flex:none;display:flex;align-items:center;gap:7px;font:700 10px/20px var(--mono);letter-spacing:.06em}.ed-rate[data-d=normal]{--d:#c58aff}.ed-rate[data-d=dificil]{--d:#ffd36e}.ed-rate[data-d=extremo]{--d:#ff527e}
+.ed-rate>b{color:var(--d)}.ed-rate>i{display:flex;gap:2px}.ed-rate u{width:4px;height:9px;border-radius:1px;background:#333}.ed-rate u.on{background:var(--d)}
+#edOk{display:flex;align-items:center;gap:5px;margin-left:7px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:#999}#edOk:hover{color:#fff}#edOk svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#edOk path{display:none}#edOk.on{color:#fff}#edOk.on circle{fill:#fff}#edOk.on path{display:block;stroke:#000}
 .ed-cats{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #2a2a2a;flex:none}
 .ed-cats button{padding:8px 4px;font:700 10px var(--mono);letter-spacing:.08em;color:#8d8d8d;border-bottom:2px solid transparent}
 .ed-pal button.ed-fam{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 10px;font:700 10px var(--mono);letter-spacing:.06em;color:#bbb;text-align:left;text-transform:uppercase}.ed-fam span{color:#777}.ed-pal button.ed-fam.on{color:#fff;border-color:#888;box-shadow:none}
@@ -342,7 +345,7 @@ body.editing #toasts{top:150px}
 .ed-menu button small{display:block;font:10px/1.4 var(--mono);letter-spacing:0;color:#999;margin-top:2px}
 .ed-menu button:hover,.ed-menu button:focus-visible{background:#fff;color:#000}.ed-menu button:hover small{color:#333}
 .ed-foot span{float:right}
-.ed-foot{position:absolute;left:0;right:0;bottom:0;height:20px;padding:0 12px;line-height:20px;font:10px/20px var(--mono);color:#8d8d8d;background:#000;overflow:hidden;white-space:nowrap}
+.ed-bar{position:absolute;left:0;right:0;bottom:0;height:20px;padding:0 12px;display:flex;gap:16px;background:#000}.ed-foot{flex:1;min-width:0;font:10px/20px var(--mono);color:#8d8d8d;overflow:hidden;white-space:nowrap}
 #editor .ed-foot{pointer-events:none}
 @media(max-width:1180px){.ed-top{height:88px;flex-wrap:wrap;align-content:center;row-gap:6px!important}.ed-top .ed-gap{flex:0 0 100%;height:0}.ed-side{top:88px}.ed-left{width:176px}.ed-right{width:224px;padding:12px}.ed-row{grid-template-columns:1fr 92px}.ed-pal button{height:58px}.ed-menu{top:86px}}
 @media(max-width:1240px){#editor .ed-l{font-size:0}.ed-top{gap:5px;padding:0 8px}.ed-b{padding:0 9px;letter-spacing:.04em}.ed-name{max-width:130px}}
@@ -385,12 +388,15 @@ body.portada #bPause{display:none!important}
 @media(prefers-reduced-motion:reduce){.cv-start{animation:none!important}}
 /* El perfil. */
 #ppCard:not([hidden]){display:flex;align-items:center;gap:18px;text-align:left;margin-top:18px}#ppCard b{font:800 26px/1 var(--sans);letter-spacing:-.03em}#ppCard p{margin:8px 0 0;font:11px/1.6 var(--mono);color:#999}
-#perfil{background:rgba(0,0,0,.93)}#ppName{width:100%;background:#0b0b0c;border:1px solid #444;border-radius:10px;padding:12px 14px;font:700 16px var(--sans);color:#fff;user-select:text;-webkit-user-select:text}
+#perfil{background:rgba(0,0,0,.97)}#ppName{width:100%;background:#0b0b0c;border:1px solid #444;border-radius:10px;padding:12px 14px;font:700 16px var(--sans);color:#fff;user-select:text;-webkit-user-select:text}
 .avs{display:flex;gap:8px;flex-wrap:wrap}.avs button{width:52px;height:52px;border:1px solid #444;border-radius:10px;color:#aaa;display:grid;place-items:center;transition:.2s}.avs svg{width:34px}.avs button:hover{color:#fff;border-color:#fff}.avs .on{color:#000;background:#fff;border-color:#fff}
 .pp-lv{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:baseline;margin:22px 0 18px;font:10px var(--mono);letter-spacing:.12em;color:#999}.pp-lv b{font:800 26px/1 var(--sans);letter-spacing:-.03em;color:#fff}.pp-lv>span{text-align:right}.pp-lv .lvbar{grid-column:1/-1}
 #ppD{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}#ppD span{display:block;font:9px/1.4 var(--mono);letter-spacing:.12em;color:#8d8d8d;margin-bottom:4px}#ppD b{font:800 18px var(--sans);letter-spacing:-.02em}
 #ppR{display:flex;justify-content:space-between;margin:22px 0;padding:14px 4px;border:solid #2c2c2c;border-width:1px 0}#ppR div{text-align:center}#ppR b{display:block;font:800 26px/1 var(--sans);text-shadow:0 0 12px rgba(255,255,255,.6)}#ppR .no b{color:#444;text-shadow:none}#ppR span{font:10px var(--mono);color:#8d8d8d}
-@media(max-width:520px){#ppD{grid-template-columns:1fr 1fr}}
+#perfil .box{width:min(760px,100%)}#ppAcc:not([hidden]){margin:22px 0 4px;padding:18px 20px;text-align:left;border:1px solid #333;border-radius:14px;background:#0a0a0c}#ppAcc>div>b,#ppAcc form>b{font:800 20px/1.1 var(--sans);letter-spacing:-.02em}#ppAcc p{margin:8px 0 14px;font:12px/1.6 var(--mono);color:#aaa}#ppAcc .btns{justify-content:flex-start}#acMsg:empty{display:none}#ppAcc #acMsg{margin:14px 0 0;color:#fff}
+#ppAcc input{width:100%;background:#000;border:1px solid #444;border-radius:10px;padding:12px 14px;font:15px var(--sans);color:#fff;user-select:text;-webkit-user-select:text}#ppAcc input:focus{outline:0;border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.3)}#acForm .btns{margin-top:18px}
+.pp-sh{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 12px;font:10px var(--mono);letter-spacing:.12em;color:#999}.pp-sh b{font:800 20px/1 var(--sans);letter-spacing:-.02em;color:#fff}#ppSeals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px;text-align:left}#ppSeals div{padding:12px 14px;border:1px solid #262626;border-radius:10px}#ppSeals b{display:block;font:800 14px/1.15 var(--sans);letter-spacing:-.01em;color:#777}#ppSeals span{display:block;margin-top:5px;font:10px/1.45 var(--mono);color:#777}#ppSeals .si{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.16)}#ppSeals .si b{color:#fff}#ppSeals .si span{color:#aaa}
+@media(max-width:620px){#ppD,#ppSeals{grid-template-columns:1fr 1fr}}
 /* ── Pausa ── */
 #pause.panel{display:block;padding:0;background:linear-gradient(90deg,rgba(0,0,0,.94) 40%,rgba(0,0,0,.8))}
 .pz{width:min(1240px,100%);height:100%;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 clamp(24px,5vw,90px);align-content:center;padding:clamp(18px,4vh,46px) clamp(20px,6vw,104px);overflow:auto}
@@ -507,7 +513,7 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
     <aside id="pick" aria-label="Canción elegida">
       <h2 id="pkT"></h2><p id="pkA"></p><div id="pkD"></div>
       <div class="diffs" role="group" aria-label="Dificultad"><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div><p id="pkDiff"></p>
-      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkPrac" title="Por puntos y sin perder vidas (Shift + Enter)">PRACTICAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso), con su letra y su música">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
+      <div class="pk-btns"><button class="btn pri" id="pkGo">JUGAR</button><button class="btn" id="pkPrac" title="Por puntos y sin perder vidas (Shift + Enter)">PRACTICAR</button><button class="btn" id="pkEdit" title="Abrir en el editor de niveles (E)">EDITAR</button><button class="btn" id="pkCloud" title="Guardar este nivel en tu cuenta, para seguirlo en otro equipo">GUARDAR EN MI CUENTA</button><button class="btn" id="pkOut" title="Exportar nivel (.pulso), con su letra y su música">EXPORTAR</button><button class="btn" id="pkDel" title="Eliminar canción guardada">BORRAR</button></div>
     </aside>
   </div>
   <footer><span class="mhelp">↑ ↓ CANCIÓN &nbsp;·&nbsp; ← → DIFICULTAD &nbsp;·&nbsp; RE PÁG / AV PÁG GRUPO &nbsp;·&nbsp; / BUSCAR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA</span><br><span id="keyHints"></span><div id="gstats"></div></footer>
@@ -554,12 +560,12 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
     <button class="ed-b" id="edTest" title="Jugar desde el cabezal (Enter)">PROBAR AQUÍ</button>
     <button class="ed-b pri" id="edFull" title="Jugar todo el nivel; si lo terminas queda listo para publicar (Mayús+Enter)">JUGAR ENTERO</button>
     <button class="ed-b" id="edExport" title="Bajar el nivel (.pulso), con su letra y su música">EXPORTAR</button>
-    <button class="ed-b" id="edPublish" title="Bajar el nivel y abrir la página donde se sube a la comunidad">PUBLICAR</button>
+    <button class="ed-b" id="edPublish" title="Abrir la página de la comunidad con este nivel listo para mandar">PUBLICAR</button>
   </header>
   <div class="ed-menu" id="edGenMenu" hidden></div>
   <aside class="ed-side ed-left"><div class="ed-cats" id="edCats" role="tablist"></div><div class="ed-pal" id="edPal"></div></aside>
   <aside class="ed-side ed-right" id="edProps"></aside>
-  <div class="ed-foot" id="edFoot"></div>
+  <div class="ed-bar"><div class="ed-foot" id="edFoot"></div><div class="ed-rate" id="edRate"><i id="edDiffBar" aria-hidden="true"><u></u><u></u><u></u><u></u></i><b id="edDiff"></b><button id="edOk" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12.5 3.4 3.4L17 9"/></svg><span></span></button></div></div>
 </div>
 
 <div id="pause" class="layer panel">
@@ -626,12 +632,19 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
   <div class="btns"><button class="btn pri" id="setClose">LISTO</button></div></div>
 </div>
 <div id="perfil" class="layer panel">
-  <div class="box"><h2 class="glow">tu perfil</h2><div class="sub">SE GUARDA EN ESTE EQUIPO</div>
+  <div class="box"><h2 class="glow">tu perfil</h2><div class="sub" id="ppWhere">SE GUARDA EN ESTE EQUIPO</div>
   <div id="ppCard" hidden><span class="av" id="ppCardAv"></span><div><b id="ppCardN"></b><p>Es tu tarjeta de RASTER. Se cambia en el celular, en «Mi tarjeta».</p></div></div>
   <div id="ppMine"><label class="setlab" for="ppName">NOMBRE</label><input type="text" id="ppName" maxlength="16" placeholder="Cómo te llamas" autocomplete="off" spellcheck="false">
   <label class="setlab">DIBUJO</label><div id="ppAv" class="avs"></div></div>
+  <section id="ppAcc" aria-label="Tu cuenta">
+    <div id="acOff"><b>Crea tu cuenta de RASTER</b><p>Es gratis. Guarda tu perfil y tus niveles, para seguir en otro equipo, y te deja publicar en la comunidad.</p><div class="btns"><button class="btn pri" id="acNew">CREAR CUENTA</button><button class="btn" id="acHave">YA TENGO CUENTA</button></div></div>
+    <form id="acForm" hidden novalidate><b id="acWhat"></b><label class="setlab" for="acMail">CORREO</label><input type="email" id="acMail" autocomplete="email" maxlength="120"><label class="setlab" for="acPass" id="acPassL">CONTRASEÑA</label><input type="password" id="acPass" maxlength="120"><div class="btns"><button class="btn pri" type="submit" id="acGo"></button><button class="btn" type="button" id="acSwap"></button><button class="btn" type="button" id="acNo">CANCELAR</button></div></form>
+    <div id="acOn" hidden><b>Estás en tu cuenta de RASTER</b><p>Lo que ganas y los niveles que haces se guardan solos.</p><div class="btns"><button class="btn" id="acPage" title="Tu página en la comunidad: la ve cualquiera">VER MI PÁGINA</button><button class="btn" id="acOut">SALIR DE LA CUENTA</button></div></div>
+    <p id="acMsg" role="status"></p>
+  </section>
   <div class="pp-lv"><b id="ppL"></b><span id="ppLeft"></span><span class="lvbar"><i id="ppBar"></i></span></div>
   <div id="ppD"></div><div id="ppR"></div>
+  <div class="pp-sh"><b>Logros</b><span id="ppSealN"></span></div><div id="ppSeals"></div>
   <div class="btns"><button class="btn pri" id="ppClose">LISTO</button></div></div>
 </div>
 
@@ -1920,7 +1933,8 @@ function levelPace(d){const beat=60/d.bpm,acts=[];let end=null;
     else if(o.k==='platform'||o.k==='word'||o.k==='verse'){if(end!==null&&!o.join&&(o.t-end)*beat>.15)acts.push(end*beat);end=Math.max(end===null?-99:end,o.t+o.len)}}
   acts.sort((a,b)=>a-b);let n=0,last=-9;for(const t of acts)if(t-last>.2){n++;last=t}
   return acts.length>1?n/Math.max(10,acts[acts.length-1]-acts[0]):0}
-function paceLevel(p){return p<.55?'facil':p<1?'normal':p<1.6?'dificil':'extremo'}
+const PACE_CUT=[.55,1,1.6];
+function paceLevel(p){return['facil','normal','dificil','extremo'][PACE_CUT.filter(c=>p>=c).length]}
 // </objetos-puro>
 // <armar-puro>
 // De documento a partida: compileLevel toma los objetos (en golpes) y arma las listas que usan la física y el
@@ -2350,7 +2364,7 @@ let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhy
 let karaokeLine=-1,karaokeWi=-1;
 // Lo que cambian las puertas y las piezas nuevas. Todo entra en la foto del rebobinado.
 let gateI=0,filterI=0,grav=1,moveMode='roll',corrY=0,corrH=380,ballScale=1,secrets=0;
-const stats=store.get('pulso-stats')||{games:0,score:0,lit:0};
+const stats=store.get('pulso-stats')||{games:0,score:0,lit:0,bosses:0};
 function addScore(n){score+=Math.round(n*mult*(over?2:1)*DIFF.scoreMul)}
 function updateResonance(){const el=$('resonance');if(!el)return;el.querySelector('i b').style.transform='scaleX('+(resonance/100)+')';el.querySelector('em').textContent=Math.round(resonance);el.setAttribute('aria-valuenow',Math.round(resonance));el.classList.toggle('ready',resonance>=100)}
 /** Avance que se muestra arriba: letra encendida, o cuánto va del nivel si no trae letra. */
@@ -2838,7 +2852,7 @@ function showResults(){
   $('rRec').innerHTML=!rk?'':isRec?'<b>NUEVO RÉCORD</b>':'RÉCORD: '+bb.rank+' · '+(bb.s||0).toLocaleString('es')+' PUNTOS';
   if(isRec)
     {best[rk]={p:Math.max(p,bb?bb.p:0),rank:(bb&&bb.p>p)?bb.rank:rank,s:score};store.set(owned('pulso-best'),best)}}
-  if(!practice){stats.games++;stats.score+=score;stats.lit+=lit;store.set(owned('pulso-stats'),stats)}
+  if(!practice){stats.games++;stats.score+=score;stats.lit+=lit;store.set(owned('pulso-stats'),stats)}accPlayed();
   $('hud').classList.remove('on');$('bPause').style.display='none';$('results').classList.add('on');if(!infinite)finCount();
   if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}
 }
@@ -5116,12 +5130,15 @@ async function packAudio(blob,name){if(!blob||blob.size>PULSO_AUDIO_MAX)return n
   const url=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(blob)});return cleanLevelAudio({tipo,nombre:name,datos:url.slice(url.indexOf(',')+1)})}
 /** Y al revés: el archivo de audio que venía dentro de un nivel. */
 function unpackAudio(a){const s=atob(a.datos),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new File([b],a.nombre,{type:a.tipo})}
-/** Baja el nivel como .pulso, con la letra y con la música si la canción es un audio propio. */
-async function exportLibrarySong(song,note){let audio=null;
+/** El contenido de un .pulso: la letra y la música si la canción es un audio propio. note avisa si algo quedó por fuera. */
+async function pulsoPack(song){let audio=null,note='';
   // Una canción con luces de fábrica (Find Your Flame) se las lleva en el archivo: así suenan juntas en cualquier parte.
   const made=!song.level&&!song.look&&HECHOS.find(h=>h.id===song.base);if(made)song={...song,look:{bpm:made.bpm,storms:made.storms,objs:made.look}};
   if(song.audio){toast('EMPACANDO EL NIVEL CON SU MÚSICA…');try{audio=await packAudio(song.audio,[song.artist,song.title].filter(Boolean).join(' - '))}catch(e){}if(!audio)note='NIVEL EXPORTADO SIN LA MÚSICA · EL AUDIO PESA DEMASIADO'}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pulsoLevelText(song.base&&!SONGS.some(d=>d.id===song.base)?{...song,base:null}:song,audio)],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast(note||'NIVEL EXPORTADO · PUBLÍCALO EN LA WEB DE RASTER')}
+  return{text:pulsoLevelText(song.base&&!SONGS.some(d=>d.id===song.base)?{...song,base:null}:song,audio),note}}
+/** Baja el nivel como .pulso. */
+async function exportLibrarySong(song,note){const pack=await pulsoPack(song);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack.text],{type:'application/json'}));a.download=pulsoFileName(song.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast(pack.note||note||'NIVEL EXPORTADO · PUBLÍCALO EN LA COMUNIDAD')}
 const paceCache={};
 /** Qué tan movida es una canción de fábrica en la dificultad elegida, de 1 a 10: acciones por segundo y velocidad. */
 function songIntensity(d){const k=d.id+diffKey;if(!paceCache[k]){const S=prepareSynth(d);S.an=synthEnergy(S);const doc=d.nivel||generateLevel(S);paceCache[k]=clamp(Math.round(levelPace(doc)*(doc.vel||1)*5.6),1,10)}return paceCache[k]}
@@ -5141,7 +5158,7 @@ function menuGroup(r,by){
   if(by==='titulo'){const c=plainText(r.title).replace(/^[^\p{L}\p{N}]+/u,'')[0]||'';return/[a-z]/.test(c)?[c.charCodeAt(0),c.toUpperCase()]:/\d/.test(c)?[1,'0–9']:[999,'OTRAS']}
   if(by==='artista')return r.artist?[1,r.artist.toUpperCase()]:[2,'SIN ARTISTA'];
   if(by==='intensidad')return!r.int?[4,'SIN MEDIR']:r.int<4?[1,'TRANQUILAS']:r.int<7?[2,'MOVIDAS']:[3,'INTENSAS'];
-  return r.kind==='com'?[0,'LOS 100 MÁS DESCARGADOS']:r.kind==='song'?[0,'DE PULSO']:r.kind==='made'?[1,'FALTA TU AUDIO']:r.made?[2,'NIVELES A MANO']:[3,'MIS CANCIONES']}
+  return r.kind==='com'?[0,'LOS 100 MÁS DESCARGADOS']:r.kind==='song'?[0,'DE PULSO']:r.kind==='nube'?[4,'SOLO EN TU CUENTA']:r.kind==='made'?[1,'FALTA TU AUDIO']:r.made?[2,'NIVELES A MANO']:[3,'MIS CANCIONES']}
 /** Filtra por lo escrito (título, artista o letra, sin importar tildes) y reparte en grupos. En «colección» respeta el orden de siempre. */
 function arrangeMenu(rows,by,query){
   const words=plainText(query).split(/\s+/).filter(Boolean),groups=new Map(),hits=rows.filter(r=>words.every(w=>r.find.includes(w)));
@@ -5153,12 +5170,14 @@ let sel=0,menuTitle='',selKey='',menuRows=[],menuGroups=[],menuQuery='',menuBy=s
 /** Canciones con luces hechas a mano que esperan el audio de quien juega. Al ponerlo pasan a sus canciones guardadas. */
 const pendingMade=()=>HECHOS.filter(h=>!customSongs.some(s=>s.base===h.id));
 const levelCache=new WeakMap();
-function levelIntensity(doc){if(!doc)return 0;if(!levelCache.has(doc)){let v=0;try{v=clamp(Math.round(levelPace(doc)*(doc.vel||1)*5.6),1,10)||0}catch(e){}levelCache.set(doc,v)}return levelCache.get(doc)}
+/** Acciones por segundo de un nivel, a la velocidad que lleva. */
+const levelRate=doc=>levelPace(doc)*(doc.vel||1);
+function levelIntensity(doc){if(!doc)return 0;if(!levelCache.has(doc)){let v=0;try{v=clamp(Math.round(levelRate(doc)*5.6),1,10)||0}catch(e){}levelCache.set(doc,v)}return levelCache.get(doc)}
 function allRows(){
   const row=(kind,it,key,o)=>({kind,it,key,title:it.title,artist:'',tag:'',hue:hash(it.title)%360,int:0,...o});
   const list=[...MENU_SONGS.map(d=>row('song',d,d.id,{artist:'Pulso',tag:d.tutorial?d.artist:baseStyle(d)+' · '+d.level,hue:d.hue,int:songIntensity(d),bpm:d.bpm,dur:d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,rec:best[d.id],text:JSON.stringify(d.sections.map(s=>(s.lines||[]).map(l=>l[1])))})),
     ...pendingMade().map(h=>row('made',h,h.id,{tag:ytCanGet?'BUSCA LA CANCIÓN Y BÁJALA AQUÍ MISMO':'PON TU ARCHIVO DE LA CANCIÓN',bpm:h.bpm,dur:h.dur})),
-    ...customSongs.map(s=>{const def=!s.audio&&s.base&&SONGS.find(d=>d.id===s.base);return row('own',s,s.id,{artist:s.artist||'',made:!!s.level,tag:(s.level?'NIVEL HECHO A MANO · ':'')+(s.audio?'CON TU AUDIO':def?'BASE DE '+baseStyle(def):'BASE GENERADA'),int:levelIntensity(s.level),bpm:s.level&&Math.round(s.level.bpm),rec:best[s.id],text:s.lyrics})})];
+    ...customSongs.map(s=>{const def=!s.audio&&s.base&&SONGS.find(d=>d.id===s.base);return row('own',s,s.id,{artist:s.artist||'',made:!!s.level,tag:(s.level?DIFFS[paceLevel(levelRate(s.level))].label+' · '+(s.com?'':s.level.pasado?'VERIFICADO · ':'SIN VERIFICAR · '):'')+(s.audio?'CON TU AUDIO':def?'BASE DE '+baseStyle(def):'BASE GENERADA'),int:levelIntensity(s.level),bpm:s.level&&Math.round(s.level.bpm),rec:best[s.id],text:s.lyrics})})];
   for(const r of list)r.find=plainText(r.title+' '+r.artist+' '+(r.kind==='song'?r.tag:'')+' '+(r.text||''));return list}
 /** Lo que hay en la lista, en el mismo orden en que se ve. */
 const menuItems=()=>menuRows.map(r=>[r.kind,r.it]);
@@ -5170,13 +5189,13 @@ function renderList(){
     const side=el('span','side');if(r.int){const b=el('span','pips');b.title='Intensidad '+r.int+' de 10';for(let k=0;k<10;k++)b.append(el('i',k<r.int?'on':''));side.append(b)}if(r.rec)side.append(el('b','rank',r.rec.rank));
     const main=el('span','main');main.append(el('span','t',r.title),el('span','m',[r.artist&&(r.kind==='own'||r.kind==='com')?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ')));li.append(main,side);
     // Un toque la elige y otro la abre. «Tu canción» se abre de una vez.
-    li.onclick=()=>{const again=sel===i;select(i);if(again||['add','web','new'].includes(r.kind))choose()};ul.append(li)};
+    li.onclick=()=>{const again=sel===i;select(i);if(again||['add','web','posts','new'].includes(r.kind))choose()};ul.append(li)};
   const extra=(kind,title,tag,hue)=>add({kind,it:{title},key:kind,title,artist:'',tag,hue,int:0});
   if(MAKE.on&&!menuQuery)extra('new','Nivel nuevo','ELIGE LA CANCIÓN Y EMPIEZA',188);
   for(const gr of menuGroups){gr.at=menuRows.length;const h=el('li','grp',gr.name);h.setAttribute('role','presentation');h.append(el('i','',String(gr.rows.length)));ul.append(h);gr.head=h;gr.rows.forEach(add);
     const b=el('button','',gr.name);b.type='button';b.append(el('i','',String(gr.rows.length)));b.onclick=()=>jumpGroup(gr);dex.append(b);gr.btn=b}
   if(!menuRows.length){const say=COM.on&&comNote(),li=el('li','none',say||'NADA CON «'+menuQuery.toUpperCase()+'»');if(say&&COM.st==='error')li.onclick=()=>comLoad();ul.append(li)}
-  if(!MAKE.on&&menuRows.length&&!menuQuery)ul.append(el('li','grp',COM.on?'¿BUSCAS OTRO?':'Y ADEMÁS'));if(COM.on)extra('web','Buscar en la comunidad','TODOS LOS NIVELES, EN LA PÁGINA WEB',188);else if(!MAKE.on){if(!menuQuery)extra('inf','Infinito','3 VIDAS · SIN FINAL · RÉCORD '+infBest.dist+' M',188);extra('add','Tu canción','AUDIO + LETRA = NIVEL',0)}
+  if(!MAKE.on&&menuRows.length&&!menuQuery)ul.append(el('li','grp',COM.on?'¿BUSCAS OTRO?':'Y ADEMÁS'));if(COM.on){extra('web','Buscar en la comunidad','TODOS LOS NIVELES, EN LA PÁGINA WEB',188);if(!menuQuery)extra('posts','Publicaciones','LO QUE CUENTA LA GENTE · EN LA PÁGINA WEB',300)}else if(!MAKE.on){if(!menuQuery)extra('inf','Infinito','3 VIDAS · SIN FINAL · RÉCORD '+infBest.dist+' M',188);extra('add','Tu canción','AUDIO + LETRA = NIVEL',0)}
   $('dexN').textContent=COM.on?all.length+(all.length===1?' NIVEL':' NIVELES'):all.length+(all.length===1?' CANCIÓN':' CANCIONES');segOn('bySeg','by',menuBy);
   const k=menuRows.findIndex(r=>r.key===selKey);select(k<0?Math.min(sel,menuRows.length-1):k);showRow('auto');
   $('gstats').textContent=stats.games?stats.games+' PARTIDAS · '+stats.score.toLocaleString('es')+' PUNTOS · '+stats.lit.toLocaleString('es')+' PALABRAS ENCENDIDAS':''}
@@ -5191,12 +5210,12 @@ function jumpGroup(gr){select(gr.at);$('list').scrollTo({top:gr.head.nextSibling
 /** Salta al grupo de al lado (AvPág / RePág, LB / RB). */
 function groupMove(d){if(!menuGroups.length)return;let k=menuGroups.findIndex(gr=>sel>=gr.at&&sel<gr.at+gr.rows.length);if(k<0)k=d>0?-1:menuGroups.length;jumpGroup(menuGroups[(k+d+menuGroups.length)%menuGroups.length])}
 /** La ficha de la elegida. */
-function renderPick(r){const own=r.kind==='own',song=r.kind==='song',com=r.kind==='com'&&r.it,web=r.kind==='web';$('pick').style.setProperty('--h',r.hue);$('pkT').textContent=r.title;$('pkA').textContent=[own||com?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ');
-  const data=[['DURACIÓN',r.dur&&fmt(r.dur)],['TEMPO',r.bpm&&r.bpm+' BPM'],['INTENSIDAD',r.int&&r.int+' DE 10'],['RÉCORD',r.rec?r.rec.rank+' · '+r.rec.p+'% · '+(r.rec.s||0).toLocaleString('es'):(song||own)&&'SIN JUGAR'],['SUENA CON',r.kind==='inf'&&'UNA BASE DISTINTA CADA VEZ'],...(com?[['DIFICULTAD',com.diff],['NIVEL DE',com.author],['HECHO',com.made&&'A MANO'],['MÚSICA',com.audio?'INCLUIDA':'LA PONE PULSO'],['CON PERMISO DE',com.audio&&com.permit]]:[]),['CÓMO',web&&'DESCARGA EL .PULSO EN LA PÁGINA Y CÁRGALO EN + TU CANCIÓN'],['CÓMO',r.kind==='new'&&'PONES EL AUDIO Y LA LETRA. EL JUEGO ARMA UNA BASE Y TÚ LE CAMBIAS LO QUE QUIERAS'],['AL FINAL',r.kind==='new'&&'LO JUEGAS ENTERO Y TOCAS PUBLICAR'],['DIRECCIÓN',web&&COMUNIDAD.replace('https://','')+'/pulso']].filter(x=>x[1]);
+function renderPick(r){const own=r.kind==='own',song=r.kind==='song',com=r.kind==='com'&&r.it,web=r.kind==='web',posts=r.kind==='posts',nube=r.kind==='nube';$('pick').style.setProperty('--h',r.hue);$('pkT').textContent=r.title;$('pkA').textContent=[own||com?r.artist.toUpperCase():'',r.tag].filter(Boolean).join(' · ');
+  const data=[['DURACIÓN',r.dur&&fmt(r.dur)],['TEMPO',r.bpm&&r.bpm+' BPM'],['INTENSIDAD',r.int&&r.int+' DE 10'],['RÉCORD',r.rec?r.rec.rank+' · '+r.rec.p+'% · '+(r.rec.s||0).toLocaleString('es'):(song||own)&&'SIN JUGAR'],['SUENA CON',r.kind==='inf'&&'UNA BASE DISTINTA CADA VEZ'],...(com?[['DIFICULTAD',com.diff],['NIVEL DE',com.author],['HECHO',com.made&&'A MANO'],['MÚSICA',com.audio?'INCLUIDA':'LA PONE PULSO'],['CON PERMISO DE',com.audio&&com.permit]]:[]),['QUÉ HAY',posts&&'NIVELES QUE LA GENTE MUESTRA, PREGUNTAS Y COMENTARIOS'],['ESTÁ',nube&&'EN TU CUENTA. AL ABRIRLO QUEDA TAMBIÉN EN ESTE EQUIPO'],['MÚSICA',nube&&r.it.needs&&'TIENES QUE ELEGIRLA OTRA VEZ'],['CÓMO',web&&'DESCARGA EL .PULSO EN LA PÁGINA Y CÁRGALO EN + TU CANCIÓN'],['CÓMO',r.kind==='new'&&'PONES EL AUDIO Y LA LETRA. EL JUEGO ARMA UNA BASE Y TÚ LE CAMBIAS LO QUE QUIERAS'],['AL FINAL',r.kind==='new'&&'LO JUEGAS ENTERO Y TOCAS PUBLICAR'],['EN TU CUENTA',own&&MAKE.on&&ACC.s&&(r.it.nube?r.it.nubeMod?'FALTA GUARDAR LO ÚLTIMO':'GUARDADO':'TODAVÍA NO')],['DIRECCIÓN',(web||posts)&&COMUNIDAD.replace(/^https?:\/\//,'')+(posts?'/pulso/publicaciones':'/pulso')]].filter(x=>x[1]);
   $('pkD').textContent='';for(const [k,v] of data){const d=el('div');d.append(el('span','',k),el('b','',v));$('pkD').append(d)}
-  $('menu').classList.toggle('web',web||r.kind==='new');$('menu').classList.toggle('nodiff',r.kind==='add'||r.kind==='made'||web||MAKE.on);$('pkDiff').textContent=DIFF.about;
-  $('pkGo').textContent=r.kind==='new'?'CREAR NIVEL':MAKE.on?'ABRIR EN EL EDITOR':com?(comOwned(com)?'JUGAR':'BAJAR Y JUGAR'):web?'ABRIR LA PÁGINA':r.kind==='add'?'AGREGAR':r.kind==='made'?(ytCanGet?'BUSCARLA':'PONER EL AUDIO'):'JUGAR';$('pkEdit').hidden=MAKE.on||!((song||own)&&canEdit());$('pkPrac').hidden=MAKE.on||!(song&&!r.it.tutorial||own||com&&comOwned(com));$('pkOut').hidden=$('pkDel').hidden=!own}
-$('pkGo').onclick=()=>choose();$('pkPrac').onclick=()=>choose(true);$('pkEdit').onclick=()=>openEditor(menuRows[sel].it);$('pkOut').onclick=()=>exportLibrarySong(menuRows[sel].it);$('pkDel').onclick=()=>deleteLibrarySong(menuRows[sel].it.id);
+  $('menu').classList.toggle('web',web||posts||r.kind==='new');$('menu').classList.toggle('nodiff',r.kind==='add'||r.kind==='made'||web||posts||MAKE.on);$('pkDiff').textContent=DIFF.about;
+  $('pkGo').textContent=r.kind==='new'?'CREAR NIVEL':nube?'TRAER Y ABRIR':MAKE.on?'ABRIR EN EL EDITOR':com?(comOwned(com)?'JUGAR':'BAJAR Y JUGAR'):web||posts?'ABRIR LA PÁGINA':r.kind==='add'?'AGREGAR':r.kind==='made'?(ytCanGet?'BUSCARLA':'PONER EL AUDIO'):'JUGAR';$('pkEdit').hidden=MAKE.on||!((song||own)&&canEdit());$('pkPrac').hidden=MAKE.on||!(song&&!r.it.tutorial||own||com&&comOwned(com));$('pkOut').hidden=!own;$('pkDel').hidden=!own&&!nube;$('pkCloud').hidden=!MAKE.on||!own||!!CARD||r.it.nube&&!r.it.nubeMod}
+$('pkGo').onclick=()=>choose();$('pkPrac').onclick=()=>choose(true);$('pkEdit').onclick=()=>openEditor(menuRows[sel].it);$('pkOut').onclick=()=>exportLibrarySong(menuRows[sel].it);$('pkDel').onclick=()=>{const r=menuRows[sel];if(r.kind==='nube')accForget(r.it);else deleteLibrarySong(r.it.id)};
 addEventListener('resize',()=>{if(mode==='menu'&&menuRows.length){renderPick(menuRows[sel]);showRow('auto')}});
 $('bySeg').onclick=e=>{const by=e.target.dataset.by;if(by){menuBy=by;store.set('pulso-orden',by);renderList()}};
 $('dexAdd').onclick=()=>openImport(null);$('dexInf').onclick=()=>startInfinite();
@@ -5206,13 +5225,13 @@ $('q').onkeydown=e=>{const k=e.key;if(k==='ArrowDown'||k==='ArrowUp')selectMove(
 function menuBack(){if(COM.on)comShow(false);else coverShow()}
 /** Abre la elegida. Con prac, en modo práctica. */
 function choose(prac){if(loadingOn())return;const r=menuRows[sel],it=r.it;
-  if(MAKE.on){if(r.kind==='new')openImport(null);else openEditor(it);return}
+  if(MAKE.on){if(r.kind==='new')openImport(null);else if(r.kind==='nube')accBring(it);else accFreshen(it).then(()=>openEditor(it));return}
   if(r.kind==='song')showLoading(it.title,it.artist,LOADING_MIN).then(()=>startGame(prepareSynth(it),false,prac));
-  else if(r.kind==='own')playLibrarySong(it,prac);else if(r.kind==='com')comPlay(it,prac);else if(r.kind==='web')comWeb();else if(r.kind==='inf')startInfinite();else openImport(r.kind==='made'?it:null)}
+  else if(r.kind==='own')playLibrarySong(it,prac);else if(r.kind==='com')comPlay(it,prac);else if(r.kind==='web'||r.kind==='posts')comWeb(r.kind);else if(r.kind==='inf')startInfinite();else openImport(r.kind==='made'?it:null)}
 // La comunidad dentro del juego: los 100 niveles más descargados, en la misma lista del menú. Al elegir uno se baja con su
 // letra y su música, queda en las canciones guardadas y se juega. Para buscar cualquier otro se abre la página web.
 // Dónde está la nube lo dice la propia página (pulso/nube.json): aquí solo va la dirección de la comunidad.
-const COMUNIDAD='https://raster-8p2.pages.dev',COM_MAX=100;
+const COMUNIDAD=/^\/jugar\/invitados\/pulso\//.test(location.pathname)&&/^https?:$/.test(location.protocol)?location.origin:'https://raster-8p2.pages.dev',COM_MAX=100;
 // <comunidad-pura>
 const COM_DIFF={facil:'FÁCIL',normal:'NORMAL',dificil:'DIFÍCIL',extremo:'EXTREMO'},COM_ID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,COM_AUDIO=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(mp3|m4a|ogg|webm)$/,COM_TYPES={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',webm:'audio/webm'};
 /** La lista que llega de la nube, revisada: lo raro se salta y nunca hay más de 100. */
@@ -5226,7 +5245,8 @@ function comCloud(j){return j&&typeof j.url==='string'&&/^https:\/\/[\w.-]+$/.te
 const COM={on:false,st:'',list:[],at:0,cloud:null,busy:false};
 async function comFetch(url,opt,ms){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||12000);try{const r=await fetch(url,{...opt,signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);return r}finally{clearTimeout(tm)}}
 /** Pide algo a la nube como visitante: solo ve lo publicado. */
-async function comAsk(path,body){if(!COM.cloud)COM.cloud=comCloud(await(await comFetch(COMUNIDAD+'/pulso/nube.json')).json());const c=COM.cloud;if(!c)throw new Error('sin nube');
+async function comWhere(){if(!COM.cloud)try{COM.cloud=comCloud(await(await comFetch(COMUNIDAD+'/pulso/nube.json')).json())}catch(e){}if(!COM.cloud)throw new Error('No hay conexión con la comunidad. Prueba otra vez.');return COM.cloud}
+async function comAsk(path,body){const c=await comWhere();
   return comFetch(c.url+path,{method:body?'POST':'GET',headers:{apikey:c.key,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})})}
 async function comLoad(){if(COM.st==='cargando'||COM.st==='lista'&&Date.now()-COM.at<60000)return;COM.st='cargando';if(COM.on)renderList();
   try{COM.list=comList(await(await comAsk('/rest/v1/pulso_levels?select=id,title,artist,author,duration_s,difficulty,downloads,pieces,audio_path,permission&status=eq.publicado&order=downloads.desc,published_at.desc&limit='+COM_MAX)).json());COM.st='lista';COM.at=Date.now();if(COM.on&&(!menuRows[sel]||menuRows[sel].kind==='web')){sel=0;selKey=''}}
@@ -5238,7 +5258,7 @@ const comOwned=c=>customSongs.find(s=>s.com===c.id);
 function comRows(){return COM.list.map(c=>({kind:'com',it:c,key:c.id,title:c.title,artist:c.artist,hue:hash(c.title)%360,int:0,dur:c.dur,rec:comOwned(c)&&best[comOwned(c).id],
   tag:c.n+'.º · '+c.downloads.toLocaleString('es')+(c.downloads===1?' DESCARGA':' DESCARGAS')+(comOwned(c)?' · YA LO TIENES':''),find:plainText(c.title+' '+c.artist+' '+c.author)}))}
 const comNote=()=>COM.st==='cargando'?'BUSCANDO LOS NIVELES MÁS DESCARGADOS…':COM.st==='error'?'NO SE PUDO ABRIR LA COMUNIDAD · REVISA EL INTERNET Y TOCA AQUÍ':COM.st==='lista'&&!COM.list.length?'TODAVÍA NO HAY NIVELES PUBLICADOS':'';
-function comWeb(){window.open(COMUNIDAD+'/pulso/','_blank','noopener')}
+function comWeb(what){window.open(COMUNIDAD+(what==='posts'?'/pulso/publicaciones/':'/pulso/'),'_blank','noopener')}
 /** Baja un nivel (una sola vez), lo guarda con las canciones y lo juega. */
 async function comPlay(c,prac){const have=comOwned(c);if(have)return playLibrarySong(have,prac);if(COM.busy)return;COM.busy=true;
   try{await showLoading(c.title,c.artist,LOADING_MIN);await loadingStep('BAJANDO EL NIVEL…');
@@ -5256,16 +5276,21 @@ $('dexCom').onclick=()=>comShow(!COM.on&&!MAKE.on);
 // "Modo creativo", desde la portada: la misma lista del menú, para empezar un nivel nuevo o seguir con uno que ya está.
 // El editor es 18c. La opción se ve siempre; donde no cabe (el celular, una ventana chica) se dice por qué al tocarla.
 const MAKE={on:false};
-const makeRows=()=>allRows().filter(r=>r.kind==='own'||r.kind==='song');
+const makeRows=()=>[...allRows().filter(r=>r.kind==='own'||r.kind==='song'),...accAway().map(d=>({kind:'nube',it:d,key:'nube:'+d.id,title:d.title,artist:d.artist,hue:hash(d.title)%360,int:0,tag:'EN TU CUENTA'+(d.needs?' · FALTA SU AUDIO':''),find:plainText(d.title+' '+d.artist)}))];
 /** Pasa la lista del menú a "elige qué editar", o la devuelve a jugar. */
-function makeShow(on){COM.on=false;MAKE.on=on;menuQuery=$('q').value='';sel=0;selKey='';renderList();showRow('auto')}
+function makeShow(on){COM.on=false;MAKE.on=on;menuQuery=$('q').value='';sel=0;selKey='';renderList();showRow('auto');if(on)accDrafts()}
 /** Entra al modo creativo, o explica por qué no se puede. */
 function makeOpen(){if(!canEdit()){toast(noEdit());return}coverLeave(true);makeShow(true)}
 /** «Tu canción» está dentro del modo creativo y en la lista: en la portada solo sale donde no hay editor. */
 function makeFit(){$('goAdd').hidden=canEdit()}
-/** Baja el archivo del nivel y abre la página donde se sube. Antes hay que haberlo pasado: así se sabe que se puede terminar. */
-async function edPublish(){if(!ED.doc.pasado){toast('PRIMERO TERMÍNALO UNA VEZ CON «JUGAR ENTERO»');return}
-  await edExport();toast('SE BAJÓ TU NIVEL · ELIGE ESE ARCHIVO EN LA PÁGINA');window.open(COMUNIDAD+'/pulso/publicar/','_blank','noopener')}
+/** Abre la página donde se publica y le pasa el nivel, con su letra y su música: allá solo falta revisar y mandar. Antes hay
+ *  que haberlo pasado: así se sabe que se puede terminar. Dentro de RASTER la página abre en otro programa: ahí se baja el archivo. */
+async function edPublish(){if(!ED.doc.pasado){toast('SIN VERIFICAR · TERMÍNALO UNA VEZ CON «JUGAR ENTERO»');return}
+  if(EMBEDDED&&location.origin!==COMUNIDAD){await edExport();toast('SE BAJÓ TU NIVEL · ELIGE ESE ARCHIVO EN LA PÁGINA');window.open(COMUNIDAD+'/pulso/publicar/','_blank','noopener');return}
+  const w=window.open(COMUNIDAD+'/pulso/publicar/?juego','_blank'),ready=w&&pageReady(w);await edSaveNow();if(!w){await edExport();toast('EL NAVEGADOR NO DEJÓ ABRIR LA PÁGINA · SE BAJÓ TU NIVEL');return}
+  const song=edSong(),pack=await pulsoPack(song);if(await ready){w.postMessage({pulso:pack.text,nombre:pulsoFileName(song.title)},COMUNIDAD);toast('NIVEL PASADO A LA PÁGINA')}else{await edExport();toast('LA PÁGINA NO CONTESTÓ · SE BAJÓ TU NIVEL, ELÍGELO ALLÁ')}}
+/** Espera a que la página que se abrió diga que está lista. */
+function pageReady(w){return new Promise(ok=>{const end=v=>{removeEventListener('message',hear);clearTimeout(tm);ok(v)},hear=e=>{if(e.source===w&&e.origin===COMUNIDAD&&e.data==='pulso-publicar-listo')end(true)},tm=setTimeout(()=>end(false),45000);addEventListener('message',hear)})}
 $('edPublish').onclick=()=>edPublish();
 // <youtube-puros>
 /** Resultados de Invidious → lista corta y limpia (solo videos con id válido). */
@@ -5371,7 +5396,7 @@ async function saveImport(edit){
   try{if(impLevel&&impLevel.made&&!impFile)throw new Error(ytCanGet?'Falta el audio: elige un video arriba y toca BAJAR AUDIO.':'Falta el audio: toca ELEGIR ARCHIVO y busca tu copia de la canción.');initAudio();const title=$('iTitle').value.trim()||'Tu canción',lyrics=$('iLyrics').value;let saved=true;
     if(impFile)err.textContent='Leyendo audio…';
     const record={id:'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),title,artist:$('iArtist').value.trim().slice(0,60),lyrics,audio:impFile?impFile.slice(0,impFile.size,impFile.type):null,createdAt:Date.now()};
-    if(impLevel){if(impLevel.level)record.level=impLevel.level;if(impLevel.look)record.look=impLevel.look;if(impLevel.autor)record.autor=impLevel.autor;if(impLevel.base&&(impLevel.made||!impFile&&SONGS.some(d=>d.id===impLevel.base)))record.base=impLevel.base}else if(edit&&!lyrics.trim())record.bare=1;
+    if(impLevel){if(impLevel.level)record.level=impLevel.level;if(impLevel.look)record.look=impLevel.look;if(impLevel.autor)record.autor=impLevel.autor;if(impLevel.base&&(impLevel.made||!impFile&&SONGS.some(d=>d.id===impLevel.base)))record.base=impLevel.base}else if(edit&&!lyrics.trim())record.bare=1;if(impLevel&&impLevel.nube){record.nube=impLevel.nube;record.nubeAt=impLevel.nubeAt}
     const S=await songFromRecord(record).catch(e=>{throw impFile&&!/letra/.test(e.message||'')?new Error('No se pudo leer ese audio. Prueba con MP3, OGG o WAV.'):e});
     // Un nivel ajeno con otro archivo de la misma canción: se mide el compás y se cuadra el primer golpe.
     if(record.level&&S.kind==='audio'){err.textContent='Cuadrando el nivel con tu audio…';await nextPaint();S.an=analyze(S.buffer);S.level=record.level=alignLevel(record.level,S.an.grid)}
@@ -5458,7 +5483,7 @@ async function openEditor(song,ready){
   for(const k of['menu','import','results','death','pause'])$(k).classList.remove('on');
   mode='editor';imgWarm(ED.doc);$('toasts').innerHTML='';document.body.classList.add('editing');resize();edFit();$('editor').classList.add('on');edCompile();edGoTo(0);edRenderAll()}
 /** Guarda, cierra y vuelve a las canciones. */
-async function editorExit(){editorStop();await edSaveNow();document.body.classList.remove('editing');resize();$('editor').classList.remove('on');R=BALLSET.size;GS={};endGame()}
+async function editorExit(){editorStop();await edSaveNow();accAuto(ED.song);document.body.classList.remove('editing');resize();$('editor').classList.remove('on');R=BALLSET.size;GS={};endGame()}
 
 // --- Cambios ---
 /** Un cambio: guarda la foto anterior (salvo que siga el mismo gesto o campo, "key"), arma de nuevo y programa el guardado. */
@@ -5469,13 +5494,13 @@ function edSelect(list){ED.sel=new Set(list);ED.co=null;if(ED.sel.size===1){cons
 function edRemember(o){const m={};for(const f in OBJ[o.k].f)if(OBJ[o.k].f[f].type!=='text')m[f]=o[f];ED.last[o.k]=m}
 function edUndo(back){const s=stepHistory(ED.hist,{doc:ED.doc,sel:ED.sel},back);if(!s)return;ED.co=null;edApply(s)}
 async function edSaveNow(){clearTimeout(ED.saveTimer);ED.saveTimer=0;if(!ED.song||!ED.changed)return;ED.changed=false;
-  const r=ED.song;r.title=ED.doc.titulo||'MI NIVEL';r.artist=ED.doc.artista;r.level=packLevel(ED.doc);r.duration=ED.S.duration;delete r.bare;if(!r.id){r.id='user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);r.createdAt=Date.now()}
+  const r=ED.song;r.title=ED.doc.titulo||'MI NIVEL';r.artist=ED.doc.artista;r.level=packLevel(ED.doc);r.duration=ED.S.duration;r.nubeMod=1;delete r.bare;if(!r.id){r.id='user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);r.createdAt=Date.now()}
   try{await writeLibrary(r);if(!customSongs.includes(r))customSongs.unshift(r);ED.saveError=''}catch(e){ED.saveError='NO SE PUDO GUARDAR: '+(e.message||e)}
   if(mode==='editor')edRenderState()}
 /** Arma el nivel con el documento actual. En el editor todas las piezas están a la vista desde el principio. */
 function edCompile(){ED.stale=false;ED.S.level=ED.doc;ED.S.title=ED.doc.titulo||'MI NIVEL';R=BALLSET.size;gt=0;ED.S.whole=true;try{LV=buildLevel(ED.S)}finally{ED.S.whole=false}if(!ED.view.adorno)LV.decor=[];
   for(const l of[LV.segs,LV.words,LV.fakeWords,LV.orbs,LV.ringsA,LV.pickups,LV.slowdowns,LV.fields,LV.hazards,LV.gates,LV.things,LV.corrs,LV.decor])for(const q of l)q.tA=-1e9;
-  si=hzI=wLo=0;ball.x=-1e9;ED.boxes=levelBoxes(LV);ED.pace=paceLevel(levelPace(ED.doc)*(ED.doc.vel||1))}
+  si=hzI=wLo=0;ball.x=-1e9;ED.boxes=levelBoxes(LV);}
 /** Los golpes fuertes de la canción (cien por segundo), para poner piezas encima de lo que suena. */
 function songHits(S){if(S.kind==='audio'){let c=S.an&&S.an.grid&&S.an.grid.curve;if(!c)try{c=onsetCurve(S.buffer.getChannelData(0),S.buffer.numberOfChannels>1?S.buffer.getChannelData(1):null,S.buffer.sampleRate)}catch(e){return null}
     const s=Float32Array.from(c.on).sort(),top=s[Math.floor(s.length*.995)]||1,out=new Float32Array(Math.ceil(S.duration*100)+1);for(let i=0;i<out.length;i++)out[i]=Math.min(1,(c.on[Math.round(i*c.fps/100)]||0)/top);return out}
@@ -5756,17 +5781,23 @@ function edRenderLevel(box){const d=ED.doc,meta=(f,s,wide)=>edField(s,d[f],v=>{c
 /** Letra nueva: cambia el karaoke y los tramos de letra. Las palabras sueltas del mapa no se tocan. */
 function edSetLyrics(text){const l=parseLRC(text);if(!l&&text.trim()){toast('LA LETRA NECESITA TIEMPOS: [00:12.50] PRIMERA LÍNEA');return}ED.song.lyrics=l?text.slice(0,20000):'';ED.S.lines=l?markSections(l):[];ED.changed=true;edApply({doc:ED.doc,sel:ED.sel});toast(l?l.length+' LÍNEAS DE LETRA':'SIN LETRA')}
 async function edDropLevel(){if(!confirm('¿Quitar el nivel hecho a mano? La canción vuelve a armarse sola.'))return;delete ED.song.level;ED.changed=false;clearTimeout(ED.saveTimer);try{await writeLibrary(ED.song)}catch(e){}editorExit()}
-function edRenderState(){const d=ED.doc;$('edTitle').textContent=d.titulo||'MI NIVEL';$('edState').textContent=ED.saveError||(ED.saveTimer?'GUARDANDO…':ED.song.id?'GUARDADO':'SIN CAMBIOS')+' · '+(d.pasado?'PASADO':'SIN PASAR');edRenderFoot();$('edUndo').disabled=!ED.hist.undo.length;$('edRedo').disabled=!ED.hist.redo.length}
+function edRenderState(){const d=ED.doc;$('edTitle').textContent=d.titulo||'MI NIVEL';$('edState').textContent=ED.saveError||(ED.saveTimer?'GUARDANDO…':ED.song.id?'GUARDADO':'SIN CAMBIOS');edRenderRate();edRenderFoot();$('edUndo').disabled=!ED.hist.undo.length;$('edRedo').disabled=!ED.hist.redo.length}
 function edRenderFoot(){const el=$('edFoot');if(!LV||!LV.grid)return;const m=ED.play?null:ED.mouse,q=m&&edInMap(...m)?edBeatAt(edLX(m[0])):beatOf(LV.grid,ED.t),t=timeOf(LV.grid,q),o=ED.hover;el.textContent='COMPÁS '+(Math.floor(q/4)+1)+' · GOLPE '+(((q%4)+4)%4+1).toFixed(2)+' · '+Math.floor(Math.max(0,t)/60)+':'+(Math.max(0,t)%60).toFixed(2).padStart(5,'0')+(m&&edInMap(...m)?' · ALTURA '+Math.round(edLY(m[1])):'')+(o?' · '+OBJ[o.k].name.toUpperCase()+(o.txt?' «'+o.txt+'»':''):ED.tool==='put'?' · PONIENDO: '+OBJ[ED.kind].name.toUpperCase():ED.tool==='del'?' · BORRANDO':'');
-  const d=ED.doc,n=ED.sel.size;el.appendChild(edEl('span','',(n?n+' ELEGIDAS · ':'')+d.objs.length+' PIEZAS · INTENSIDAD '+DIFFS[ED.pace].label))}
+  const d=ED.doc,n=ED.sel.size;el.appendChild(edEl('span','',(n?n+' ELEGIDAS · ':'')+d.objs.length+' PIEZAS'))}
+/** En la barra de abajo, a la derecha, siempre a la vista: qué tan difícil quedó y si ya está verificado (alguien lo terminó entero). */
+function edRenderRate(){const v=ED.doc.vel||1,acts=levelPace(ED.doc),pace=paceLevel(acts*v),at=Object.keys(DIFFS).indexOf(pace),next=PACE_CUT[at],n=v=>v.toFixed(1).replace('.',','),ok=!!ED.doc.pasado;$('edRate').dataset.d=pace;$('edDiff').textContent=DIFFS[pace].label;[...$('edDiffBar').children].forEach((u,i)=>u.classList.toggle('on',i<=at));
+  $('edRate').title=n(acts)+' acciones por segundo'+(next?'. '+DIFFS[Object.keys(DIFFS)[at+1]].label.toLowerCase().replace(/^./,c=>c.toUpperCase())+': desde '+n(next/v):'');
+  const b=$('edOk');b.classList.toggle('on',ok);b.lastElementChild.textContent=ok?'VERIFICADO':'SIN VERIFICAR';b.title=ok?'Se puede terminar. Si lo cambias, hay que verificarlo otra vez':'Juégalo entero y termínalo para poder publicarlo'}
 function edToggleGen(on){const m=$('edGenMenu'),b=$('edGen');m.hidden=!on;b.setAttribute('aria-expanded',on);if(!on)return;const r=b.getBoundingClientRect();m.style.left=Math.min(r.left,W-250)+'px';m.innerHTML='';
   for(const [k,s,about] of [...Object.keys(DIFFS).map(k=>[k,DIFFS[k].label,DIFFS[k].about]),['','VACÍO','SOLO LA SALIDA: TODO LO PONES TÚ']]){const x=edEl('button','',s);x.type='button';x.appendChild(edEl('small','',about));x.onclick=()=>{edToggleGen(false);edGenerate(k)};m.appendChild(x)}m.firstChild.focus()}
-async function edExport(){await edSaveNow();const song={...ED.song,level:ED.doc,title:ED.doc.titulo||'MI NIVEL',artist:ED.doc.artista,duration:ED.S.duration,lyrics:ED.song.lyrics||linesToLRC(ED.S.lines)};exportLibrarySong(song,ED.doc.pasado?null:'NIVEL EXPORTADO · PARA PUBLICARLO, TERMÍNALO UNA VEZ CON JUGAR ENTERO')}
+/** El nivel que se está editando, como canción completa. */
+const edSong=()=>({...ED.song,level:ED.doc,title:ED.doc.titulo||'MI NIVEL',artist:ED.doc.artista,duration:ED.S.duration,lyrics:ED.song.lyrics||linesToLRC(ED.S.lines)});
+async function edExport(){await edSaveNow();await exportLibrarySong(edSong(),ED.doc.pasado?null:'NIVEL EXPORTADO · SIN VERIFICAR: TERMÍNALO UNA VEZ PARA PUBLICARLO')}
 SNAPS.forEach(([,n],i)=>{const o=edEl('option','',n);o.value=i;$('edSnap').appendChild(o)});
 $('edSnap').onchange=e=>{ED.step=SNAPS[+e.target.value][0];ED.dirty=true;e.target.blur()};
 document.querySelectorAll('#editor [data-tool]').forEach(b=>b.onclick=()=>edSetTool(b.dataset.tool));
 $('edExit').onclick=editorExit;$('edUndo').onclick=()=>edUndo(true);$('edRedo').onclick=()=>edUndo(false);$('edGen').onclick=()=>edToggleGen($('edGenMenu').hidden);
-$('edPlay').onclick=()=>ED.play?editorStop():editorPlay();$('edTest').onclick=()=>editorTest(ED.t);$('edFull').onclick=()=>editorTest(null);$('edExport').onclick=edExport;
+$('edPlay').onclick=()=>ED.play?editorStop():editorPlay();$('edTest').onclick=()=>editorTest(ED.t);$('edFull').onclick=$('edOk').onclick=()=>editorTest(null);$('edExport').onclick=edExport;
 // Un clic no deja el foco en el botón: así Espacio y Enter siguen siendo del editor.
 $('editor').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.detail)b.blur();if(b&&b.id!=='edGen'&&!b.closest('#edGenMenu'))edToggleGen(false)});
 // Probar el nivel desde el editor: desde el cabezal (sin perder vidas) o entero (tres vidas; terminarlo lo deja
@@ -5799,7 +5830,7 @@ function editorBack(passed){const run=testing;testing=null;stopAudio();mode='edi
   for(const k of['resumeCount','tip','rewindFX','hud','pause','results','death','card','hint','sect','orient'])$(k).classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';$('toasts').innerHTML='';
   if(AC&&AC.state==='suspended')AC.resume();grav=1;moveMode='roll';ballScale=1;R=BALLSET.size;xBoost=0;flash=0;beat=0;GS={};GS_t=NaN;trS=sampleTriggers(null,0,trS);trail.length=parts.length=rings.length=0;
   ED.trace=run.trace;ED.deaths=run.deaths;ED.play=false;ED.stale=ED.dirty=true;document.body.classList.add('editing');resize();$('editor').classList.add('on');$('edPlay').textContent='OÍR';$('edPlay').classList.remove('on');
-  if(passed){ED.doc={...ED.doc,pasado:1};ED.changed=true;edSaveNow();toast('NIVEL PASADO · YA LO PUEDES EXPORTAR Y PUBLICAR')}
+  if(passed){ED.doc={...ED.doc,pasado:1};ED.changed=true;edSaveNow();toast('NIVEL VERIFICADO · YA LO PUEDES PUBLICAR')}
   edRenderAll()}
 $('pResume').onclick=resume;$('pRestart').onclick=()=>{if(loadingOn())return;$('pause').classList.remove('on');stopAudio();replaySong()};$('pMenu').onclick=()=>endGame();
 $('rAgain').onclick=()=>replaySong();$('rMenu').onclick=()=>endGame();
@@ -5894,7 +5925,7 @@ function diffMove(d){const k=Object.keys(DIFFS),i=clamp(k.indexOf(diffKey)+d,0,k
 document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d)setDiff(d)};
 $('bSet').onclick=openSettings;$('pSet').onclick=openSettings;
 $('setClose').onclick=()=>{capturing=null;$('settings').classList.remove('on')};
-$('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set(owned('pulso-best'),best);infBest.dist=0;infBest.score=0;store.set(owned('pulso-inf'),infBest);stats.games=0;stats.score=0;stats.lit=0;store.set(owned('pulso-stats'),stats);renderList();toast('RÉCORDS BORRADOS',true)};
+$('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set(owned('pulso-best'),best);infBest.dist=0;infBest.score=0;store.set(owned('pulso-inf'),infBest);stats.games=0;stats.score=0;stats.lit=0;store.set(owned('pulso-stats'),stats);accReset();renderList();toast('RÉCORDS BORRADOS')};
 let capturing=null;
 /** Ayuda, pie del menú y editor: siempre con los controles de quien juega (teclado, mando o táctil). */
 function renderBindings(){
@@ -6095,7 +6126,7 @@ let CARD=null;
 const owned=k=>CARD?k+':'+plainText(CARD.n):k;
 const cardSVG=c=>'<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">'+[...c.px].map((v,i)=>v==='0'?'':'<rect x="'+i%12+'" y="'+(i/12|0)+'" width="1" height="1" fill="'+['',c.col,'#F2F2F2','#9A9A9A','#2A2A30'][v]+'"/>').join('')+'</svg>';
 function setCard(c){const was=owned('');CARD=c;if(owned('')!==was){
-    for(const k in best)delete best[k];Object.assign(best,store.get(owned('pulso-best'))||{});Object.assign(stats,{games:0,score:0,lit:0},store.get(owned('pulso-stats'))||{});Object.assign(infBest,{dist:0,score:0},store.get(owned('pulso-inf'))||{});if(mode==='menu')renderList()}
+    for(const k in best)delete best[k];Object.assign(best,store.get(owned('pulso-best'))||{});Object.assign(stats,{games:0,score:0,lit:0,bosses:0},store.get(owned('pulso-stats'))||{});Object.assign(infBest,{dist:0,score:0},store.get(owned('pulso-inf'))||{});if(mode==='menu')renderList()}
   renderProfile();if($('perfil').classList.contains('on'))openProfile()}
 addEventListener('raster-profile',e=>setCard(cleanRasterCard(e.detail)));
 const myAvatar=()=>CARD&&CARD.px?cardSVG(CARD):avatarSVG(PF.a);
@@ -6109,14 +6140,132 @@ function renderProfile(){const L=playerLevel(stats.score),s=recordSummary(Object
   $('pfAv').innerHTML=myAvatar();$('pfAv').style.borderColor=CARD?CARD.col:'';$('pfN').textContent=CARD?CARD.n:PF.n||'PON TU NOMBRE';$('pfL').textContent='NIVEL '+L.n;$('pfS').textContent=nf(stats.score)+' PUNTOS';$('pfBar').style.transform='scaleX('+L.k+')';
   $('pfX').textContent=stats.games?stats.games+(stats.games===1?' PARTIDA':' PARTIDAS')+(s.n?' · '+s.avg+'% DE LETRA':''):'SIN PARTIDAS TODAVÍA'}
 function openProfile(){const L=playerLevel(stats.score),s=recordSummary(Object.values(best));$('ppMine').hidden=!!CARD;$('ppCard').hidden=!CARD;if(CARD){$('ppCardAv').innerHTML=myAvatar();$('ppCardAv').style.borderColor=CARD.col;$('ppCardN').textContent=CARD.n}$('ppName').value=PF.n;
-  $('ppAv').textContent='';AVATARS.forEach((_,i)=>{const b=el('button');b.type='button';b.innerHTML=avatarSVG(i);b.setAttribute('aria-label','Dibujo '+(i+1));b.classList.toggle('on',i===PF.a);b.onclick=()=>{PF.a=i;store.set('pulso-perfil',PF);renderProfile();openProfile()};$('ppAv').append(b)});
+  $('ppAv').textContent='';AVATARS.forEach((_,i)=>{const b=el('button');b.type='button';b.innerHTML=avatarSVG(i);b.setAttribute('aria-label','Dibujo '+(i+1));b.classList.toggle('on',i===PF.a);b.onclick=()=>{PF.a=i;pfSave();openProfile()};$('ppAv').append(b)});
   $('ppL').textContent='NIVEL '+L.n;$('ppLeft').textContent='FALTAN '+nf(L.left)+' PUNTOS PARA EL '+(L.n+1);$('ppBar').style.transform='scaleX('+L.k+')';
-  const D=$('ppD');D.textContent='';for(const [k,v] of [['PUNTOS',nf(stats.score)],['PARTIDAS',nf(stats.games)],['PALABRAS ENCENDIDAS',nf(stats.lit)],['LETRA, EN PROMEDIO',s.n?s.avg+'%':'—'],['INFINITO',infBest.dist?nf(infBest.dist)+' M':'—'],['NIVELES CON RÉCORD',nf(s.n)]]){const d=el('div');d.append(el('span','',k),el('b','',v));D.append(d)}
+  const D=$('ppD');D.textContent='';for(const [k,v] of [['PUNTOS',nf(stats.score)],['PARTIDAS',nf(stats.games)],['PALABRAS ENCENDIDAS',nf(stats.lit)],['JEFES VENCIDOS',nf(stats.bosses)],['INFINITO',infBest.dist?nf(infBest.dist)+' M':'—'],['NIVELES CON RÉCORD',nf(s.n)]]){const d=el('div');d.append(el('span','',k),el('b','',v));D.append(d)}
   const R=$('ppR');R.textContent='';for(const k in s.ranks){const d=el('div',s.ranks[k]?'':'no');d.append(el('b','',k),el('span','','×'+s.ranks[k]));R.append(d)}
-  $('perfil').classList.add('on')}
-$('ppName').oninput=e=>{PF.n=e.target.value.trim().slice(0,16);store.set('pulso-perfil',PF);renderProfile()};
+  const G=$('ppSeals'),had=accSeals();G.textContent='';$('ppSealN').textContent=had.length+' DE '+SEALS.length;for(const [id,name,how] of SEALS){const d=el('div',had.includes(id)?'si':'');d.append(el('b','',name),el('span','',how));G.append(d)}
+  accRender();$('perfil').classList.add('on')}
+/** Guarda el nombre y el dibujo; si hay cuenta, también allá. */
+let pfTimer=0;function pfSave(){PF.d=1;store.set('pulso-perfil',PF);renderProfile();clearTimeout(pfTimer);pfTimer=setTimeout(accSync,1500)}
+$('ppName').oninput=e=>{PF.n=e.target.value.trim().slice(0,16);pfSave()};
 $('ppName').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();e.target.blur();$('perfil').classList.remove('on')}};
-$('profile').onclick=e=>{e.stopPropagation();coverFly($('pfAv'),openProfile,true)};$('ppClose').onclick=()=>$('perfil').classList.remove('on');
+$('profile').onclick=e=>{e.stopPropagation();coverFly($('pfAv'),()=>{openProfile();document.querySelector('#perfil .box').scrollTop=0},true)};$('ppClose').onclick=()=>$('perfil').classList.remove('on');
+// La cuenta: la misma de RASTER, gratis. Guarda el perfil (puntos, récords y logros) y los niveles hechos en el editor,
+// para seguir en otro equipo. Jugar nunca la pide. La nube es la que dice la página de la comunidad (16c-comunidad.js).
+// Lo que se guarda y quién lo puede ver: supabase/migrations/20261224_pulso_cuenta.sql, en el repositorio de RASTER.
+// <cuenta-pura>
+/** Los logros: id, nombre, qué hay que hacer y cuándo se gana. p es lo de toda la vida; e, la partida que acaba de terminar. */
+const SEALS=[['luz','Primera luz','Termina una partida',p=>p.games>0],['diez','Entrando en calor','Juega 10 partidas',p=>p.games>=10],['cien','De todos los días','Juega 100 partidas',p=>p.games>=100],
+  ['mil','Mil palabras','Enciende 1.000 palabras',p=>p.lit>=1000],['diezmil','Cancionero','Enciende 10.000 palabras',p=>p.lit>=10000],
+  ['notaS','Impecable','Saca una S',p=>p.S>0],['cincoS','Mano firme','Saca S en cinco niveles',p=>p.S>=5],['limpia','Sin un rasguño','Termina en Difícil sin chocar',(p,e)=>!!e&&e.hits===0&&/dificil|extremo/.test(e.diff)],
+  ['extremo','Una sola vida','Termina en Extremo',(p,e)=>!!e&&e.diff==='extremo'],['jefe','Cazajefes','Vence a un jefe',p=>p.bosses>0],['jefes','Nadie da miedo','Vence a 10 jefes',p=>p.bosses>=10],
+  ['lejos','Sin final','Llega a 1.000 metros en Infinito',p=>p.far>=1000],['autor','Autor','Termina un nivel hecho por ti',p=>p.made>0],['cinco','Nivel 5','Sube tu perfil a nivel 5',p=>p.level>=5],['quince','Nivel 15','Sube tu perfil a nivel 15',p=>p.level>=15]];
+const sealsOf=(p,e)=>SEALS.filter(s=>s[3](p,e)).map(s=>s[0]);
+const ACC_NUM=['games','score','lit','bosses'],accN=v=>Math.max(0,Math.floor(+v)||0),accRank=r=>r.rank?'SABCD'.indexOf(r.rank):9;
+/** Los récords que se guardan en la nube, limpios. «inf» es el de Infinito y lleva los metros en d. */
+function cleanBest(b){const o={};if(b&&typeof b==='object')for(const k of Object.keys(b)){const r=b[k];if(!r||typeof r!=='object'||!/^[\w:-]{1,80}$/.test(k)||k==='__proto__')continue;const q={p:Math.min(100,accN(r.p)),s:accN(r.s),rank:/^[SABCD]$/.test(r.rank)?r.rank:''};if(k==='inf')q.d=accN(r.d);else if(!q.rank)continue;o[k]=q}return o}
+function bestOf(a,b){if(!a||!b)return a||b;const o={p:Math.max(a.p,b.p),s:Math.max(a.s,b.s),rank:accRank(a)<=accRank(b)?a.rank:b.rank};if('d'in a||'d'in b)o.d=Math.max(a.d||0,b.d||0);return o}
+/** Junta lo de este equipo con lo de la cuenta. `last` es como quedó la última vez que se juntaron: solo se suma lo jugado
+ *  desde entonces. Así no se cuenta dos veces, y al entrar con otra cuenta no se lleva lo de la anterior. */
+function mergeProgress(here,last,cloud){const L=last||{},C=cloud||{},out={},was=cleanBest(L.best),mine=cleanBest(here.best),b=cleanBest(C.best);
+  for(const k of ACC_NUM)out[k]=accN(C[k])+Math.max(0,accN(here[k])-accN(L[k]));
+  for(const k in mine){if(was[k]&&JSON.stringify(was[k])===JSON.stringify(mine[k]))continue;b[k]=bestOf(b[k],mine[k])}
+  out.best=Object.fromEntries(Object.entries(b).sort((x,y)=>(y[0]==='inf')-(x[0]==='inf')||y[1].s-x[1].s).slice(0,500));
+  const ids=new Set(SEALS.map(s=>s[0])),old=new Set(L.seals||[]);out.seals=[...new Set([...(Array.isArray(C.seals)?C.seals:[]),...(here.seals||[]).filter(s=>!old.has(s))])].filter(s=>ids.has(s));return out}
+/** La sesión que contesta la nube, o null si le falta algo. */
+function accSession(j,now){const u=j&&j.user;if(!j||typeof j.access_token!=='string'||typeof j.refresh_token!=='string'||!u||typeof u.id!=='string')return null;return{token:j.access_token,refresh:j.refresh_token,expires:now+clamp(+j.expires_in||3600,60,86400)*1000,uid:u.id}}
+/** Lo que contestó la nube, dicho para la gente. */
+function accSay(status,j){const c=String(j&&(j.error_code||j.code||j.error)||''),m=String(j&&(j.msg||j.message||j.error_description)||'');
+  if(/invalid_credentials|invalid_grant/.test(c)||/invalid login/i.test(m))return'Correo o contraseña incorrectos.';if(/not_confirmed/.test(c)||/not confirmed/i.test(m))return'Falta confirmar el correo: abre el mensaje que te llegó y toca el enlace.';
+  if(/already_exists/.test(c)||/already registered/i.test(m))return'Ya hay una cuenta con ese correo. Entra con tu contraseña.';if(/weak_password/.test(c)||/password should/i.test(m))return'Esa contraseña es muy corta: usa al menos 6 caracteres.';
+  if(status===429)return'Demasiados intentos seguidos. Espera un minuto.';if(/validation_failed|email_address_invalid/.test(c)||/email/i.test(m)&&/invalid/i.test(m))return'Ese correo no parece válido.';if(/signup_disabled/.test(c))return'Por ahora no se pueden crear cuentas.';
+  if(status===401)return'La sesión se cerró. Entra otra vez.';if(c==='42501'||/row-level security/i.test(m))return'La cuenta no lo dejó guardar.';return'No se pudo ahora. Prueba otra vez en un rato.'}
+// </cuenta-pura>
+const ACC_KEY='raster-web-sesion',ACC={s:null,prof:null,drafts:[],mode:'new',err:''};
+const accRead=()=>{const s=store.get(ACC_KEY);return s&&typeof s.token==='string'&&typeof s.refresh==='string'&&typeof s.uid==='string'?s:null};
+ACC.s=accRead();
+function accKeep(s){ACC.s=s;if(s)store.set(ACC_KEY,s);else{try{localStorage.removeItem(ACC_KEY)}catch(e){}ACC.prof=null;ACC.drafts=[]}}
+async function accFetch(path,o){o=o||{};const c=await comWhere(),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),o.ms||15000);let r;
+  try{r=await fetch(c.url+path,{method:o.method||(o.body?'POST':'GET'),signal:ctl.signal,headers:{apikey:c.key,...(o.token?{Authorization:'Bearer '+o.token}:{}),...(o.body?{'Content-Type':'application/json'}:{}),...o.headers},...(o.body?{body:JSON.stringify(o.body)}:{})})}catch(e){throw new Error('No hay conexión. Prueba otra vez.')}finally{clearTimeout(tm)}
+  const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error(accSay(r.status,j));e.status=r.status;throw e}return j}
+let accRenew=null;
+/** La sesión lista para usar. Si está por vencer se renueva, una sola vez aunque la pidan varios. */
+async function accFresh(){ACC.s=accRead();if(!ACC.s)throw new Error('Entra con tu cuenta primero.');if(ACC.s.expires-Date.now()>60000)return ACC.s;
+  if(!accRenew)accRenew=accFetch('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:ACC.s.refresh}}).then(j=>{const s=accSession(j,Date.now());if(!s)throw new Error('La sesión se cerró. Entra otra vez.');accKeep(s);return s},e=>{if(e.status>=400&&e.status<500&&e.status!==429){accKeep(null);accRender();throw new Error('La sesión se cerró. Entra otra vez.')}throw e}).finally(()=>accRenew=null);
+  return accRenew}
+const accCall=async(path,o)=>accFetch(path,{...o,token:(await accFresh()).token});
+
+// ── El progreso ──
+let libraryReady=null;
+const accSeals=()=>store.get(owned('pulso-logros'))||[];
+const accKeyOut=k=>{const s=customSongs.find(q=>q.id===k);return s&&s.com?'com:'+s.com:s&&s.nube?'nube:'+s.nube:k},accKeyIn=k=>{const m=/^(com|nube):(.+)$/.exec(k),s=m&&customSongs.find(q=>q[m[1]]===m[2]);return s?s.id:k};
+function accHere(){const b={};for(const k in best)b[accKeyOut(k)]=best[k];if(infBest.dist||infBest.score)b.inf={p:0,s:infBest.score,d:infBest.dist,rank:''};return{games:stats.games,score:stats.score,lit:stats.lit,bosses:stats.bosses||0,best:b,seals:accSeals()}}
+function accPut(m){for(const k of ACC_NUM)stats[k]=m[k];store.set('pulso-stats',stats);for(const k in best)delete best[k];for(const k in m.best)if(k==='inf'){infBest.dist=m.best.inf.d||0;infBest.score=m.best.inf.s;store.set('pulso-inf',infBest)}else best[accKeyIn(k)]=m.best[k];store.set('pulso-best',best);store.set('pulso-logros',m.seals)}
+let accRun=null,accAgain=false;
+/** Junta el progreso con la cuenta. Con la tarjeta de un celular de RASTER no se hace: ese progreso es de esa persona. */
+function accSync(){if(!ACC.s||CARD)return Promise.resolve();if(accRun){accAgain=true;return accRun}
+  return accRun=(async()=>{if(libraryReady)await libraryReady;const s=await accFresh(),row=(await accCall('/rest/v1/pulso_profiles?select=id,name,avatar,games,score,lit,bosses,best,seals&owner=eq.'+s.uid))[0]||null;if(CARD||!ACC.s)return;
+    let last=store.get('pulso-nube');if(last&&!row&&last.uid===s.uid)last=null;
+    if(row&&!PF.d){PF.n=row.name;PF.a=row.avatar%AVATARS.length;store.set('pulso-perfil',PF)}
+    const here=accHere(),m=last&&last.reset?{...here,best:cleanBest(here.best)}:mergeProgress(here,last,row);m.seals=[...new Set([...m.seals,...sealsOf(accLife(m))])];
+    const body={name:PF.n||'Jugador',avatar:PF.a,...Object.fromEntries(ACC_NUM.map(k=>[k,m[k]])),best:m.best,seals:m.seals},q=await accCall('/rest/v1/pulso_profiles?on_conflict=owner&select=id',{body:{owner:s.uid,...body},headers:{Prefer:'resolution=merge-duplicates,return=representation'}});
+    if(CARD||!ACC.s||ACC.s.uid!==s.uid)return;
+    // Si mientras tanto se terminó otra partida, lo nuevo se suma encima.
+    const now=accHere();accPut(mergeProgress(now,here,m));store.set('pulso-nube',{uid:s.uid,...Object.fromEntries(ACC_NUM.map(k=>[k,m[k]])),best:m.best,seals:m.seals});PF.d=0;PF.n=body.name;store.set('pulso-perfil',PF);ACC.prof=q[0]&&q[0].id;ACC.err='';
+    if(mode==='menu')renderList();renderProfile();if($('perfil').classList.contains('on')&&document.activeElement!==$('ppName'))openProfile()})().catch(e=>{ACC.err=e.status===403?'La cuenta no aceptó ese nombre. Prueba con otro.':e.message;console.warn('cuenta',e);accRender()}).finally(()=>{accRun=null;if(accAgain){accAgain=false;accSync()}})}
+/** Los números de los logros a partir del progreso. */
+function accLife(h){const l=Object.values(h.best);return{games:h.games,lit:h.lit,bosses:h.bosses,S:l.filter(b=>b.rank==='S').length,far:h.best.inf&&h.best.inf.d||0,made:customSongs.filter(s=>s.level&&s.level.pasado&&!s.com).length,level:playerLevel(h.score).n}}
+/** Al terminar una partida de verdad: jefes vencidos, logros nuevos y a la cuenta. */
+function accPlayed(){if(practice)return;if(!infinite&&LV.escs)stats.bosses=(stats.bosses||0)+LV.escs.filter(s=>s.d.boss&&escFight(s,s.t1).win).length;store.set(owned('pulso-stats'),stats);
+  const had=accSeals(),now=sealsOf(accLife(accHere()),infinite?null:{hits,diff:diffKey}).filter(s=>!had.includes(s));if(now.length){store.set(owned('pulso-logros'),[...had,...now]);for(const id of now.slice(0,3))toast('LOGRO · '+SEALS.find(s=>s[0]===id)[1].toUpperCase())}accSync()}
+/** «Borrar récords» también vale para la cuenta. */
+function accReset(){stats.bosses=0;store.set(owned('pulso-stats'),stats);store.set(owned('pulso-logros'),[]);if(CARD)return;const l=store.get('pulso-nube');if(l)store.set('pulso-nube',{...l,reset:1});accSync()}
+
+// ── Entrar, crear la cuenta y salir (en el perfil) ──
+function accRender(msg){const on=!!ACC.s,form=ACC.form&&!on;$('ppAcc').hidden=!!CARD;$('ppWhere').textContent=on?'GUARDADO EN TU CUENTA':'SE GUARDA EN ESTE EQUIPO';$('acOff').hidden=on||!!form;$('acForm').hidden=!form;$('acOn').hidden=!on;$('acPage').hidden=!ACC.prof;
+  if(form){const n=ACC.mode==='new';$('acWhat').textContent=n?'CREAR CUENTA DE RASTER':'ENTRAR CON TU CUENTA DE RASTER';$('acGo').textContent=n?'CREAR CUENTA':'ENTRAR';$('acSwap').textContent=n?'YA TENGO CUENTA':'NO TENGO CUENTA';$('acPass').autocomplete=n?'new-password':'current-password';$('acPassL').textContent=n?'CONTRASEÑA NUEVA (6 CARACTERES O MÁS)':'CONTRASEÑA'}
+  $('acMsg').textContent=msg!==undefined?msg:on?ACC.err:''}
+function accForm(kind){ACC.form=true;ACC.mode=kind;accRender('');$('acMail').focus()}
+async function accSubmit(){const mail=$('acMail').value.trim(),pass=$('acPass').value,nw=ACC.mode==='new';if(nw&&!PF.n){accRender('Primero escribe tu nombre, arriba.');$('ppName').focus();return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){accRender('Escribe tu correo completo.');return}if(pass.length<6){accRender('La contraseña tiene al menos 6 caracteres.');return}
+  $('acGo').disabled=true;accRender(nw?'Creando la cuenta…':'Entrando…');
+  try{const j=await accFetch(nw?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{body:{email:mail,password:pass}}),s=accSession(j,Date.now());$('acPass').value='';
+    if(!s){ACC.mode='in';accRender('Te mandamos un correo. Toca el enlace que trae y después entra aquí.');return}
+    if(!nw)PF.d=0;accKeep(s);ACC.form=false;$('acMail').value='';accRender('Guardando tu perfil…');await accSync();accRender(ACC.err||(nw?'Cuenta creada. Ya puedes guardar y subir niveles.':'Listo, ya estás dentro.'));if(MAKE.on)accDrafts()}
+  catch(e){accRender(e.message)}finally{$('acGo').disabled=false}}
+async function accLeave(){const s=ACC.s;accKeep(null);ACC.form=false;accRender('Saliste de la cuenta. Lo de este equipo se queda aquí.');if(mode==='menu')renderList();if(s)accFetch('/auth/v1/logout?scope=local',{method:'POST',token:s.token}).catch(()=>{})}
+
+// ── Los niveles guardados en la cuenta ──
+/** Trae la lista y la pone en el modo creativo. */
+async function accDrafts(){if(!ACC.s)return;try{const l=await accCall('/rest/v1/pulso_drafts?select=id,title,artist,needs_audio,updated_at&order=updated_at.desc&limit=60');ACC.drafts=(Array.isArray(l)?l:[]).filter(d=>COM_ID.test(d.id)).map(d=>({id:d.id,title:String(d.title).slice(0,60),artist:String(d.artist||'').slice(0,60),needs:!!d.needs_audio,at:String(d.updated_at)}));if(MAKE.on&&mode==='menu')renderList()}catch(e){console.warn('guardados',e)}}
+/** Los que están en la cuenta y no en este equipo. */
+const accAway=()=>ACC.s?ACC.drafts.filter(d=>!customSongs.some(s=>s.nube===d.id)):[];
+/** Guarda un nivel en la cuenta. Si allá hay una versión más nueva, hecha en otro equipo, no la pisa: guarda esta aparte. */
+async function accSaveLevel(song){const made=!song.level&&!song.look&&HECHOS.find(h=>h.id===song.base),src=made?{...song,look:{bpm:made.bpm,storms:made.storms,objs:made.look}}:song,data=JSON.parse(pulsoLevelText(src.base&&!SONGS.some(d=>d.id===src.base)?{...src,base:null}:src,null));
+  if(JSON.stringify(data).length>690000)throw new Error('El nivel pesa demasiado para la cuenta. Quita alguna imagen.');
+  const body={title:(song.title||'MI NIVEL').slice(0,60),artist:(song.artist||'').slice(0,60),data,needs_audio:!!song.audio},opt={headers:{Prefer:'return=representation'}},ask='select=id,updated_at';let row=null,copy=false;
+  if(song.nube){row=(await accCall('/rest/v1/pulso_drafts?'+ask+'&id=eq.'+song.nube+'&updated_at=eq.'+encodeURIComponent(song.nubeAt||''),{...opt,method:'PATCH',body}))[0];if(!row)copy=(await accCall('/rest/v1/pulso_drafts?select=id&id=eq.'+song.nube)).length>0}
+  if(!row)try{row=(await accCall('/rest/v1/pulso_drafts?'+ask,{...opt,body:copy?{...body,title:(body.title.slice(0,50)+' (COPIA)')}:body}))[0]}catch(e){throw e.status===403?new Error('Ya tienes 40 niveles en la cuenta. Borra alguno para guardar más.'):e}
+  if(!row)throw new Error('No se pudo guardar en la cuenta.');song.nube=row.id;song.nubeAt=row.updated_at;delete song.nubeMod;await writeLibrary(song);ACC.drafts=[{id:row.id,title:body.title,artist:body.artist,needs:body.needs_audio,at:row.updated_at},...ACC.drafts.filter(d=>d.id!==row.id)];return copy}
+async function accSaveNow(song){if(!ACC.s){toast('ENTRA CON TU CUENTA PARA GUARDARLO');openProfile();accForm('new');return}toast('GUARDANDO EN TU CUENTA…');
+  try{const copy=await accSaveLevel(song);toast(copy?'EN TU CUENTA HABÍA UNA VERSIÓN MÁS NUEVA · ESTA QUEDÓ COMO COPIA':'GUARDADO EN TU CUENTA')}catch(e){toast(e.message.toUpperCase())}if(mode==='menu')renderList()}
+/** Al salir del editor, lo que cambió se guarda solo en la cuenta. */
+function accAuto(song){if(ACC.s&&song&&song.id&&song.nubeMod)accSaveNow(song)}
+const accData=async id=>{const r=(await accCall('/rest/v1/pulso_drafts?select=data,updated_at&id=eq.'+id))[0],lv=r&&readPulsoLevel(JSON.stringify(r.data));if(!lv)throw new Error('Ese nivel ya no está en tu cuenta.');return{lv,at:r.updated_at}};
+/** Antes de editar uno que también está en la cuenta: si allá hay algo más nuevo y aquí no se ha tocado, se trae. */
+async function accFreshen(song){const d=ACC.s&&song.nube&&!song.nubeMod&&ACC.drafts.find(q=>q.id===song.nube);if(!d||d.at===song.nubeAt)return;try{const{lv,at}=await accData(song.nube);song.title=lv.title||song.title;song.artist=lv.artist;song.lyrics=lv.lyrics;if(lv.level)song.level=lv.level;if(lv.look)song.look=lv.look;song.nubeAt=at;await writeLibrary(song);toast('SE TRAJO LO ÚLTIMO DE TU CUENTA')}catch(e){console.warn('cuenta',e)}}
+/** Trae un nivel de la cuenta a este equipo y lo abre. Si iba con un audio propio, hay que volver a elegirlo: no se guarda. */
+async function accBring(d){try{const{lv,at}=await accData(d.id);if(d.needs){openImport(null);impLevel={...lv,nube:d.id,nubeAt:at};$('iTitle').value=lv.title;$('iArtist').value=lv.artist;$('iLyrics').value=lv.lyrics;$('iLrcName').textContent='tu nivel, de la cuenta';$('iAudioTag').textContent='NECESARIO';$('iErr').textContent='La cuenta no guarda la música: elige otra vez el audio de esta canción.';return}
+    const r={id:'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),title:lv.title||d.title,artist:lv.artist,lyrics:lv.lyrics,audio:null,createdAt:Date.now(),nube:d.id,nubeAt:at};if(lv.level)r.level=lv.level;if(lv.look)r.look=lv.look;if(lv.autor)r.autor=lv.autor;if(lv.base&&SONGS.some(q=>q.id===lv.base))r.base=lv.base;await writeLibrary(r);customSongs.unshift(r);renderList();await openEditor(r)}
+  catch(e){toast(String(e.message||e).toUpperCase())}}
+async function accForget(d){if(!confirm('¿Borrar «'+d.title+'» de tu cuenta? No se puede deshacer.'))return;try{await accCall('/rest/v1/pulso_drafts?id=eq.'+d.id,{method:'DELETE',headers:{Prefer:'return=minimal'}});ACC.drafts=ACC.drafts.filter(q=>q.id!==d.id);renderList();toast('BORRADO DE TU CUENTA')}catch(e){toast(e.message.toUpperCase())}}
+
+$('acNew').onclick=()=>accForm('new');$('acHave').onclick=()=>accForm('in');$('acSwap').onclick=()=>accForm(ACC.mode==='new'?'in':'new');$('acNo').onclick=()=>{ACC.form=false;$('acPass').value='';accRender('')};
+$('acForm').onsubmit=e=>{e.preventDefault();accSubmit()};$('acForm').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')$('acNo').onclick()};$('acOut').onclick=()=>accLeave();
+$('acPage').onclick=()=>window.open(COMUNIDAD+'/pulso/perfil/?id='+ACC.prof,'_blank','noopener');$('pkCloud').onclick=()=>{const r=menuRows[sel];if(r.kind==='own')accSaveNow(r.it)};
+// La misma sesión sirve en la página de la comunidad cuando el juego se abre desde ahí: si se entra o se sale allá, aquí también.
+addEventListener('storage',e=>{if(e.key===ACC_KEY){const was=ACC.s&&ACC.s.uid;ACC.s=accRead();if(!ACC.s){ACC.prof=null;ACC.drafts=[]}accRender();if(ACC.s&&ACC.s.uid!==was)accSync()}});
 // La portada. Primero la intro; después la O del logo, enorme, que late con la música: adentro la bola salta letra por
 // letra, un golpe en cada una. Al tocarla se corre y salen las opciones. De ahí se pasa a la lista de canciones.
 //   st: espera (falta un toque para poder sonar) · intro · o (cerrada) · abierta · fuera (la lista de canciones)
@@ -6227,7 +6376,7 @@ function coverFrame(dt){const C=COVER;
   if(GFX.grain)try{g.globalAlpha=.035;drawGrain()}catch(e){}g.globalAlpha=1;coverFlyStep(dt);g.globalAlpha=1}
 // Lo último: poner los ajustes, llenar el menú y arrancar. La ayuda se abre la primera vez que se entra a la lista.
 applySet();$('mLogo').innerHTML=logoSVG();
-renderList();renderProfile();tuneShow();coverState('espera');loadLibrary();lastNow=performance.now();requestAnimationFrame(frame);
+renderList();renderProfile();tuneShow();coverState('espera');libraryReady=loadLibrary();accSync();lastNow=performance.now();requestAnimationFrame(frame);
 // Con permiso de sonido (dentro de RASTER, o al volver a la página) la intro empieza sola; si no, espera el primer toque.
 // La página de la comunidad abre directo aquí: pulso/?editor
 if(/[?&]editor\b/.test(location.search)&&canEdit()){coverState('fuera');makeShow(true)}
