@@ -1,6 +1,7 @@
-// DERRAPE: carreras de rally con todo en contra. Aquí van los menús, el tablero, la entrada y el reloj;
+// DAKAT: carreras de rally con todo en contra. Aquí van los menús, el tablero, la entrada y el reloj;
 // las reglas están en packages/games/derrape y el dibujo en stage.ts y renderer.ts.
 
+import { dakatLogo } from './logo.ts';
 import './derrape.css';
 import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
@@ -405,7 +406,7 @@ const FRIENDS: Record<string, Screen> = {
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
   inicio: {
-    title: 'DERRAPE',
+    title: 'DAKAT',
     sub: () => 'Ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
@@ -554,11 +555,16 @@ function showMenu(id: string, at = 0): void {
   row = clamp(at, 0, rows.length - 1);
   paintMenu();
 }
+/** El título del menú. En la portada va el logo dibujado. */
+function setTitle(text: string): void {
+  const t = $('menu-title');
+  if (text === 'DAKAT') t.innerHTML = dakatLogo(); else t.textContent = text;
+}
 function paintMenu(): void {
   const s = SCREENS[screen]!, box = $('menu-rows');
   $('menu').dataset.screen = screen;
   $('menu').classList.toggle('tight', !!s.tight);
-  $('menu-title').textContent = typeof s.title === 'string' ? s.title : s.title();
+  setTitle(typeof s.title === 'string' ? s.title : s.title());
   $('menu-sub').textContent = s.sub?.() ?? '';
   box.replaceChildren(...rows.map((r, i) => {
     const b = document.createElement('button');
@@ -626,7 +632,7 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   mode = o.demo ? 'demo' : 'race';
   if (mode === 'race') document.body.classList.add('racing');
   $('hud').hidden = !!o.demo;
-  if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; $('menu-title').textContent = 'DERRAPE'; $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; $('menu-help').textContent = 'Aprieta cualquier botón para jugar'; }
+  if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKAT'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; $('menu-help').textContent = 'Aprieta cualquier botón para jugar'; }
   // El primer dibujo prepara los programas de la tarjeta de video: se hace detrás de "Cargando" para que la salida no se trabe.
   if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   await engines();

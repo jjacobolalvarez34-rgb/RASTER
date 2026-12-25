@@ -1,4 +1,4 @@
-// DERRAPE: el mapa. Una carta de papel del recorrido, como las de rally: relieve sombreado, curvas de
+// DAKAT: el mapa. Una carta de papel del recorrido, como las de rally: relieve sombreado, curvas de
 // nivel cada 5 m, agua, monte, kilómetros y la vía con sus curvas. Se dibuja una vez por pista y
 // después solo gira debajo del carro.
 

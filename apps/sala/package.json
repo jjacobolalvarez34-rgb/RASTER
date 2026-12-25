@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Salas de DERRAPE por internet: un Worker de Cloudflare que solo reparte mensajes.",
+  "description": "Salas de DAKAT por internet: un Worker de Cloudflare que solo reparte mensajes.",
   "scripts": {
     "probar": "npx --yes wrangler@4 dev",
     "publicar": "npx --yes wrangler@4 deploy",

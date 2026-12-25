@@ -1,4 +1,4 @@
-// DERRAPE: pasa la carrera a imagen. Pone cada carro, cada peligro y cada chispa donde van, y lleva la cámara.
+// DAKAT: pasa la carrera a imagen. Pone cada carro, cada peligro y cada chispa donde van, y lleva la cámara.
 
 import { carById, type CarSpec } from '../../../../packages/games/derrape/cars.ts';
 import type { Fallen } from '../../../../packages/games/derrape/crash.ts';

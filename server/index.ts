@@ -121,7 +121,7 @@ const controllerPath = PROD ? '/c/' : '/';
 const debug = process.env.RASTER_DEBUG === '1';
 
 const startedAt = Date.now();
-/** DERRAPE con amigos (D-130): salas en red local y por VPN. */
+/** DAKAT con amigos (D-130): salas en red local y por VPN. */
 const derrape = new DerrapeRooms();
 /** Direcciones por donde entran los demás a este equipo. */
 const doors = (): Doors[] => {

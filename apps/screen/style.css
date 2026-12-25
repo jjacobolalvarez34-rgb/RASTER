@@ -5014,7 +5014,7 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   color: var(--raster-white);
 }
 
-/* DERRAPE: las letras van de lado, como el carro en la curva. */
+/* DAKAT: las letras van de lado, como el carro en la curva. */
 .lineup-hero[data-game='derrape'] .lineup-game span {
   transform: skewX(-14deg) rotate(calc(var(--i) * 1deg - 3deg));
 }

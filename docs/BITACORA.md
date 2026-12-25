@@ -6739,3 +6739,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: probar el taller con el mando (X) y decir si los topes de cada marcha se sienten bien.
 - Sigue: canciones y videos de PULSO; después, nombre y logo DAKAT.
+
+## 2026-12-25 — Paso 143: DERRAPE se llama DAKAT, con logo
+
+**Qué pidió el dueño:** cambiarle el nombre a DAKAT y hacerle un logo bien hecho, con el aire del Dakar pero que se note la diferencia, y que no parezca hecho por IA.
+
+**Qué se hizo**
+- **Logo dibujado punto por punto:** tres dunas que forman un zorro del desierto, y letras propias sin fuente. Funciona a color, a una tinta y en 32 píxeles. Copias en `docs/marca/dakat/`.
+- Está en la portada del juego y en el icono de la pestaña.
+- **Nombre nuevo** en el juego, el catálogo, el panel, la página web y el foro. Por dentro sigue siendo `derrape` (D-132). La bitácora y las decisiones viejas quedan como se escribieron.
+
+**Pruebas**
+- 161 de 161 pruebas de DAKAT y de sus salas, tipos de la pantalla y estilo de las carpetas cambiadas.
+- Portada vista en el navegador, horizontal y vertical, sin errores.
+
+**Pendiente**
+- Del usuario: decidir si el nombre se queda antes de publicar (riesgo de marca, D-132).
+- Sigue: canciones y videos de PULSO.

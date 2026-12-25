@@ -1,4 +1,4 @@
-// DERRAPE: el mapa armado para dibujar. El terreno va en baldosas con tres niveles de detalle, la vía
+// DAKAT: el mapa armado para dibujar. El terreno va en baldosas con tres niveles de detalle, la vía
 // en tramos de 64 m y cada adorno se repite con una sola malla (cerca y lejos).
 
 import type { PropKind } from '../../../../packages/games/derrape/maps.ts';

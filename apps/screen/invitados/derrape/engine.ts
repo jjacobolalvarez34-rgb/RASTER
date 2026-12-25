@@ -1,4 +1,4 @@
-// DERRAPE: el sonido de los motores, calculado desde cero. Cada cilindro suelta su golpe de escape en
+// DAKAT: el sonido de los motores, calculado desde cero. Cada cilindro suelta su golpe de escape en
 // su orden de encendido, el gas viaja por los tubos (que devuelven eco y dan el timbre) y sale por la
 // boca. Se calcula una vez por carro a varias revoluciones, con acelerador y sin él, en trozos que se
 // repiten sin costura; sound.ts los mezcla según cómo va el motor.

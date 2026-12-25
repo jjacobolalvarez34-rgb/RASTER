@@ -1,4 +1,4 @@
-// DERRAPE: arma la pista de un mapa. De la lista de tramos sale la línea del centro cada dos metros;
+// DAKAT: arma la pista de un mapa. De la lista de tramos sale la línea del centro cada dos metros;
 // de ahí, el terreno (una cuadrícula de alturas) y una sola función, `ground`, que dice qué hay debajo
 // de cualquier punto. La usan la física y el dibujo: lo que se ve es lo que se pisa.
 //

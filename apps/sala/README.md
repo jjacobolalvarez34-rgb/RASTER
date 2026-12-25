@@ -1,8 +1,8 @@
-# Salas de DERRAPE por internet
+# Salas de DAKAT por internet
 
 Un programa pequeño que corre en Cloudflare y reparte los mensajes entre quienes juegan desde casas distintas. Usa las mismas reglas que las salas en red local (`packages/games/derrape/room.ts`). No guarda nada: la sala se borra cuando se van todos.
 
-**Sin publicarlo, DERRAPE con amigos funciona igual en red local y por VPN.**
+**Sin publicarlo, DAKAT con amigos funciona igual en red local y por VPN.**
 
 ## Publicarlo (una sola vez, lo hace el dueño con su cuenta de Cloudflare)
 
@@ -12,7 +12,7 @@ Un programa pequeño que corre en Cloudflare y reparte los mensajes entre quiene
 4. Dile al juego dónde quedó la sala:
    - **En la web:** Cloudflare Pages, proyecto de RASTER, Settings, Environment variables. Agrega `VITE_SALA_URL` con esa dirección y vuelve a publicar.
    - **En la app:** agrega la línea `VITE_SALA_URL=` con esa dirección al archivo `.env.local` de la raíz antes de compilar.
-5. En DERRAPE, "Con amigos" muestra "Crear sala por internet".
+5. En DAKAT, "Con amigos" muestra "Crear sala por internet".
 
 Para que el botón "Copiar enlace" también funcione desde la app, `VITE_SITE_URL` debe tener la dirección de la web. Sin ella se comparte el código.
 

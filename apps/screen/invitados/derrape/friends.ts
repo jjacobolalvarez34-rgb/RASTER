@@ -1,4 +1,4 @@
-// DERRAPE con amigos: los nombres sobre los carros y lo que hace falta para invitar.
+// DAKAT con amigos: los nombres sobre los carros y lo que hace falta para invitar.
 
 import type { Race } from '../../../../packages/games/derrape/race.ts';
 import { cleanCode, CODE_SIZE } from '../../../../packages/games/derrape/wire.ts';

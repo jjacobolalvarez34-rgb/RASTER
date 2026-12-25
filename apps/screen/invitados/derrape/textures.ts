@@ -1,4 +1,4 @@
-// DERRAPE: texturas hechas con ruido al abrir el juego. Una capa por material; cada píxel guarda
+// DAKAT: texturas hechas con ruido al abrir el juego. Una capa por material; cada píxel guarda
 // cuánto aclara u oscurece (R), hacia dónde se inclina la superficie (G y B) y qué tan áspera es (A).
 // Se repiten sin costura.
 

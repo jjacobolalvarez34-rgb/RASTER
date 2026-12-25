@@ -14,7 +14,7 @@ export type Color = 'r' | 'g' | 'b';
 
 export const KIND_LABEL: Record<PostKind, string> = { pregunta: 'Pregunta', pared: 'Mi pared', aviso: 'Aviso de Mamut Herd' };
 export const COLOR_LABEL: Record<Color, string> = { r: 'rojo', g: 'verde', b: 'azul' };
-export const GAMES = ['SLATER.IO', 'STICKBRAWL', 'TANKS TANKS', 'RISCO', 'DERRAPE', 'PULSO', 'Arte'];
+export const GAMES = ['SLATER.IO', 'STICKBRAWL', 'TANKS TANKS', 'RISCO', 'DAKAT', 'PULSO', 'Arte'];
 
 export interface Post {
   id: string;

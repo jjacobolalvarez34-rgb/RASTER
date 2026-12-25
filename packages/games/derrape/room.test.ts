@@ -23,7 +23,7 @@ function open(n: number) {
   return { clock, room, peers, ids, say, run };
 }
 
-describe('DERRAPE con amigos: la sala', () => {
+describe('DAKAT con amigos: la sala', () => {
   it('se entra con el código, manda quien la creó y no caben más de ocho', () => {
     const { peers, room } = open(MAX_CREW);
     expect(peers[3]!.last('sala')!).toMatchObject({ host: 1, phase: 'espera' });
@@ -145,7 +145,7 @@ function duel(map: string, lag: number, seconds: number, each?: (a: Race, b: Rac
   return pair;
 }
 
-describe('DERRAPE con amigos: los carros', () => {
+describe('DAKAT con amigos: los carros', () => {
   it('cada quien ve al otro donde de verdad va, aunque los mensajes tarden', () => {
     const map = MAPS[0]!.id, off: number[] = [];
     const [a, b] = duel(map, 0.12, 40, (p, q) => { if (p.time > 3 && !p.over && !q.over) { const u = p.racers[1]!.car, v = q.racers[0]!.car; off.push(Math.hypot(u.x - v.x, u.y - v.y, u.z - v.z)); } });

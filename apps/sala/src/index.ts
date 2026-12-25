@@ -1,4 +1,4 @@
-// Salas de DERRAPE por internet. Un objeto de Cloudflare por código: todos los que escriben el mismo
+// Salas de DAKAT por internet. Un objeto de Cloudflare por código: todos los que escriben el mismo
 // código llegan al mismo lugar, estén donde estén. Las reglas son las mismas de la red local
 // (packages/games/derrape/room.ts); aquí solo está la conexión.
 
@@ -17,7 +17,7 @@ const BYE = [1001, 4000];
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/sala/')) return new Response('Salas de DERRAPE', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (!url.pathname.startsWith('/sala/')) return new Response('Salas de DAKAT', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const code = cleanCode(url.pathname.slice(6));
     if (code.length !== CODE_SIZE) return new Response(null, { status: 404 });
     if (req.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426 });

@@ -1,4 +1,4 @@
-/* DERRAPE. Colores y fuentes solo de la marca; las placas van inclinadas y con cinta de peligro. */
+/* DAKAT. Colores y fuentes solo de la marca; las placas van inclinadas y con cinta de peligro. */
 @import '../../../../docs/marca/tokens.css';
 
 [hidden] {
@@ -53,11 +53,15 @@ body.racing {
   transform: skewX(-9deg);
   transform-origin: 0 100%;
 }
+/* El logo ya viene inclinado y con su propio dibujo. */
 #menu[data-screen='inicio'] #menu-title {
-  font-size: min(15vh, 8.4vw);
-  text-shadow:
-    0.045em 0 0 color-mix(in srgb, var(--raster-red) 80%, #0000),
-    -0.03em 0 0 color-mix(in srgb, var(--raster-blue) 70%, #0000);
+  transform: none;
+}
+#menu-title svg {
+  display: block;
+  height: min(27vh, 30vw);
+  margin: -2vh 0 -1vh -1vh;
+  filter: drop-shadow(0 0.6vh 1.6vh #0009);
 }
 #menu:not([data-screen='inicio']) #menu-title {
   font-size: 6.4vh;

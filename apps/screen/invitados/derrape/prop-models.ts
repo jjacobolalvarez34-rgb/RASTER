@@ -1,4 +1,4 @@
-// DERRAPE: lo que hay al borde de la vía y lo que se mueve en ella. Todo hecho con código. Cada cosa
+// DAKAT: lo que hay al borde de la vía y lo que se mueve en ella. Todo hecho con código. Cada cosa
 // tiene dos versiones: cercana y lejana (menos lados), para que lo de lejos no cueste.
 
 import type { HazardKind, PropKind } from '../../../../packages/games/derrape/maps.ts';

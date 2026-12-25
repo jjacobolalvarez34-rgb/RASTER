@@ -76,8 +76,8 @@ const RISCO = svg(`
   <path d="M240 30V12L254 17L240 22" fill="${GREEN}" stroke="${GREEN}" stroke-width="2" stroke-linejoin="round"/>
   <g fill="none" stroke="${RED}" stroke-width="2.5" stroke-linecap="round"><circle cx="184" cy="78" r="3.5" fill="${RED}"/><path d="M184 82V88M184 88L180 92M184 88L188 92M184 83L190 76M184 84L179 88"/></g>`);
 
-/** DERRAPE: la cola del carro cruzada en la curva, con tierra atrás y fuego en el escape. */
-const DERRAPE = svg(`
+/** DAKAT: la cola del carro cruzada en la curva, con tierra atrás y fuego en el escape. */
+const DAKAT = svg(`
   <defs><linearGradient id="art-derrape-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${INK}"/><stop offset="1" stop-color="#5a2410"/></linearGradient>
   <radialGradient id="art-derrape-sol"><stop offset="0" stop-color="${AMBER}"/><stop offset="1" stop-color="${AMBER}" stop-opacity="0"/></radialGradient></defs>
   <rect width="320" height="150" fill="url(#art-derrape-cielo)"/>
@@ -143,7 +143,7 @@ export const GAME_LOOKS: Record<string, GameLook> = {
   trazo: { art: TRAZO, tagline: 'Tiza contra sombras, en la pared y en la caja.' },
   oruga: { art: ORUGA, tagline: 'Apunta, calcula el arco y rompe la tierra.' },
   risco: { art: RISCO, tagline: 'Sube la pared de saliente en saliente.' },
-  derrape: { art: DERRAPE, tagline: 'Rally en nueve lugares que se quieren caer encima.' },
+  derrape: { art: DAKAT, tagline: 'Rally en nueve lugares que se quieren caer encima.' },
   pulso: { art: PULSO, tagline: 'La letra de la canción es el nivel.' },
   'paseo-de-noche': { art: PASEO, tagline: 'Pasea a la gatita por el pueblo.' },
   amigo: { art: AMIGO, tagline: 'Juega con alguien que está en otra casa.' },

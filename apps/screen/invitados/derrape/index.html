@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DERRAPE (beta)</title>
+    <title>DAKAT (beta)</title>
+    <link rel="icon" href="/invitados/derrape/icono.svg" type="image/svg+xml" />
     <style>
       html { background: #000; }
     </style>
   </head>
   <body>
-    <!-- DERRAPE como juego invitado (D-016, D-125): RASTER le pasa las teclas de los celulares y el mando. -->
+    <!-- DAKAT como juego invitado (D-016, D-125): RASTER le pasa las teclas de los celulares y el mando. -->
     <canvas id="view"></canvas>
     <div id="hud" hidden data-testid="derrape-hud">
       <div id="hud-names" aria-hidden="true"></div>
@@ -52,7 +53,7 @@
     </div>
     <div id="count" hidden></div>
     <main id="menu" data-testid="derrape-menu">
-      <h1 id="menu-title">DERRAPE</h1>
+      <h1 id="menu-title" aria-label="DAKAT"></h1>
       <p id="menu-sub"></p>
       <div id="menu-rows" role="menu"></div>
       <div id="menu-info"></div>
@@ -61,7 +62,7 @@
     <section id="load" hidden><b id="load-name"></b><span id="load-place"></span></section>
     <section id="paused" hidden data-testid="derrape-pausa"><h1>PAUSA</h1><p>Aprieta <b>Start</b> o <b>P</b> para seguir</p></section>
     <div id="fps" hidden></div>
-    <p id="nogl" hidden>Este equipo no puede mostrar DERRAPE: necesita WebGL 2. Prueba actualizando el navegador o el controlador de video.</p>
+    <p id="nogl" hidden>Este equipo no puede mostrar DAKAT: necesita WebGL 2. Prueba actualizando el navegador o el controlador de video.</p>
     <script type="module" src="./derrape.ts"></script>
   </body>
 </html>

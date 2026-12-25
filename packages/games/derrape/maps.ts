@@ -1,4 +1,4 @@
-// DERRAPE: los nueve mapas de la historia. Cada recorrido está dibujado a mano con una lista de
+// DAKAT: los nueve mapas de la historia. Cada recorrido está dibujado a mano con una lista de
 // tramos ("plan"); la semilla solo cambia lo que pasa en la pista, nunca por dónde va.
 //
 // Tramos: s120 = recta de 120 m · l60/40 = curva a la izquierda de 60 grados y 40 m de radio ·

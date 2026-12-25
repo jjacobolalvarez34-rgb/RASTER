@@ -1,4 +1,4 @@
-// DERRAPE con amigos: la conexión de este computador con la sala. Puede estar en este mismo equipo,
+// DAKAT con amigos: la conexión de este computador con la sala. Puede estar en este mismo equipo,
 // en el de un amigo (red local o VPN) o en internet (apps/sala). Las reglas están en packages/games/derrape/room.ts.
 
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';

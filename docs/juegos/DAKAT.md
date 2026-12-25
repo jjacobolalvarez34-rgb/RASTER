@@ -1,6 +1,10 @@
-# DERRAPE — diseño del juego (beta)
+# DAKAT — diseño del juego (beta)
 
 **Línea:** RASTER PLAY · **Jugadores:** 1 contra 7 rivales · **Partida:** una carrera dura de minuto y medio a dos minutos y medio · **Estado:** beta desde el 2026-12-25, como juego invitado.
+
+## Nombre y logo
+
+Se llamó DERRAPE hasta el 2026-12-25; las carpetas y los nombres internos siguen siendo `derrape`. El logo son tres trazos: tres dunas que juntas forman un zorro del desierto, con letras dibujadas a mano y sin fuente. Vive en `apps/screen/invitados/derrape/logo.ts`, y las copias para afiches, web o video están en `docs/marca/dakat/` (sobre oscuro, sobre claro, a una tinta, solo el zorro e icono). Colores: claro `#f3ead9`, arcilla `#e4572e`, sol `#f5a623`, noche `#1a1210`.
 
 ## En una frase
 Rally en nueve lugares que se quieren caer encima: física de verdad, carros de rally y carros armados, y una pista donde casi todo se puede derrumbar.

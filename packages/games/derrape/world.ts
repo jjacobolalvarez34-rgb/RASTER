@@ -1,4 +1,4 @@
-// DERRAPE: el mundo abierto de la Travesía. Ocho por ocho kilómetros sin vía: costa y salinas al sur,
+// DAKAT: el mundo abierto de la Travesía. Ocho por ocho kilómetros sin vía: costa y salinas al sur,
 // un mar de dunas, un laberinto de tierra roja y, arriba, el páramo. Todo sale de una semilla.
 // La altura se guarda cada cuatro metros; de esa misma cuadrícula salen el dibujo y lo que se pisa.
 //

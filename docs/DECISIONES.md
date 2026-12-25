@@ -1288,3 +1288,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** el motor pierde fuerza al acercarse a la velocidad máxima de cada marcha. Con nitro empuja casi hasta el final de ese tope, así que llega antes, pero no se salta marchas. En sexta, el nitro sube la máxima entre un 8 % y un 31 % según el carro.
 **Por qué:** lo pidió el dueño, con Top Gear de Super Nintendo como referencia. Antes el nitro en primera llevaba el Colibrí a 181 km/h; ahora se queda en 59 y obliga a cambiar.
 **Lo que no cambió:** la aceleración sin nitro (0 a 100 en 3,9 segundos, 0 a 200 en 11,7).
+
+## D-132 — DERRAPE pasa a llamarse DAKAT, con logo original
+**Fecha:** 2026-12-25
+**Decisión:** el juego se llama DAKAT en todo lo que se ve. El logo es un zorro del desierto hecho con tres dunas, con letras propias. Por dentro, carpetas, direcciones y datos guardados siguen como `derrape`, para no perder el avance de quien ya jugó ni romper enlaces.
+**Por qué:** lo pidió el dueño. Quería un logo muy parecido al del Dakar pero que se notara la diferencia. Se tomó la misma idea general (pocos trazos, desierto) y se dibujó otra figura, porque el nombre y el logo del Dakar son marcas registradas y esa carrera ya tiene videojuegos propios.
+**Riesgo que decide el dueño antes de publicar:** el nombre queda a una letra de esa marca, en el mismo tipo de juego. El logo no copia nada, pero el nombre solo podría traer un reclamo. Conviene consultarlo con un abogado de marcas o tener un nombre de reserva.

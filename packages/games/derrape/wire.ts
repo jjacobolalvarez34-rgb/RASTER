@@ -1,4 +1,4 @@
-// DERRAPE con amigos: lo que viaja entre los computadores. Cada quien calcula su propio carro y cuenta
+// DAKAT con amigos: lo que viaja entre los computadores. Cada quien calcula su propio carro y cuenta
 // dónde va; los demás lo dibujan con ese dato y con la misma física entre un mensaje y otro.
 
 import type { Racer } from './race.ts';

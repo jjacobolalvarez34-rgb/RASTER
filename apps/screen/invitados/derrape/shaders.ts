@@ -1,4 +1,4 @@
-// DERRAPE: programas de dibujo. Lo que no cabe en un equipo lento está detrás de una palabra
+// DAKAT: programas de dibujo. Lo que no cabe en un equipo lento está detrás de una palabra
 // (SHADOW, DETAIL, LIGHTS, MIRROR, HDR...): el programa se arma sin eso y no cuesta nada.
 
 const FRAME = `

@@ -34,7 +34,7 @@ RASTER pone la mitad (salir, sonido, ayuda y "volver a empezar" desde su menú).
 
 ✓ = lo tiene · ✗ = le falta · — = no aplica
 
-| | Estela | TRAZO | RISCO | Salto (demo, solo pruebas) | PULSO | DERRAPE |
+| | Estela | TRAZO | RISCO | Salto (demo, solo pruebas) | PULSO | DAKAT |
 |---|---|---|---|---|---|---|
 | 1. Celular | ✓ | ✓ | ✓ (dos toques = dash) | ✓ | ✓ (gestos) | ✓ |
 | 2. Mando | ✓ | ✓ | ✓ | ✓ (botones del celular) | ✓ (propio) | ✓ (propio) |

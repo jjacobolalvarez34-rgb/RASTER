@@ -307,9 +307,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 142) **DERRAPE, taller:** círculo del hito un poco más grande; se repara manteniendo una tecla o el clic; acelerar no lo corta; nadie hace daño mientras se repara; animación en el carro; otro diseño para el contador de 10 segundos.
   - [hecho] (paso 142) **DERRAPE, cambios como en Top Gear:** cada marcha con su velocidad tope. El turbo lleva más rápido a ese tope, y en sexta lo sube.
   - [ ] **PULSO (importante):** videos de los niveles nuevos.
-  - [ ] **DERRAPE se llama DAKAT, con logo propio.** El dueño lo quiere muy parecido al del Dakar; Claude lo hace con el mismo aire pero sin copiarlo, porque es marca registrada. **Decidir antes de publicar:** el nombre queda a una letra de esa marca.
-  - [ ] **DERRAPE, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
-  - [ ] **DERRAPE, cámaras de transmisión** alrededor del recorrido y helicóptero, y poder sacar esos videos para publicidad.
+  - [hecho] (paso 143) **DERRAPE se llama DAKAT, con logo propio.** El dueño lo quiere muy parecido al del Dakar; Claude lo hace con el mismo aire pero sin copiarlo, porque es marca registrada. **Decidir antes de publicar:** el nombre queda a una letra de esa marca.
+  - [ ] **DAKAT, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
+  - [ ] **DAKAT, cámaras de transmisión** alrededor del recorrido y helicóptero, y poder sacar esos videos para publicidad.
   - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 
 - (2026-12-25, 1:15 am, pedido del dueño, para trabajar toda la noche en este orden: PULSO abierto, RISCO, carros)
@@ -332,7 +332,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [Esperando al dueño] (2026-12-25) **DERRAPE:** remodelar carros y cabinas con las referencias reales, cuando él dé las instrucciones.
   - [hecho] (2026-12-25, jugando en Difícil) **DERRAPE:** rivales que derrapan y no se frenan en recta, tres rutas en la Travesía, y la carta completa con montañas y sin guía.
   - [hecho] (2026-12-25, jugando con mando) **DERRAPE:** empujar el stick hacia adelante no debe acelerar ni prender el nitro.
-  - [en curso, D-127] (2026-12-25, visión del dueño) **DERRAPE como un Dakar** para equipos sencillos: cartografía, etapas, libre, historia o multijugador, dinámicas como Big Walk, mundo y carros con estética propia, y 30 cuadros mínimo en su equipo. La Travesía es el primer paso; el plan está en `docs/juegos/DERRAPE.md`.
+  - [en curso, D-127] (2026-12-25, visión del dueño) **DERRAPE como un Dakar** para equipos sencillos: cartografía, etapas, libre, historia o multijugador, dinámicas como Big Walk, mundo y carros con estética propia, y 30 cuadros mínimo en su equipo. La Travesía es el primer paso; el plan está en `docs/juegos/DAKAT.md`.
   - [Decidir] (ideas de Claude, sin aprobar) **DERRAPE:** carros con pintura geométrica de chiva, y un copiloto que ve la carta en su celular y guía al que maneja.
   - [Decidir] **DERRAPE para varios jugadores** a la vez (idea, no la pidió el dueño): hoy es de uno contra siete rivales.
   - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
