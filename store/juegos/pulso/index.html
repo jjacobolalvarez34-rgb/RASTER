@@ -1014,6 +1014,8 @@ function sfx(kind){
   else if(kind==='orb'){tone('sine',1568,at,.3,.06,.004,bus,0,.8);tone('sine',2349,at+.05,.3,.04,.004,bus,0,.8)}
   else if(kind==='miss'){const o=tone('sawtooth',160,at,.5,.12,.01,bus,600);o.frequency.exponentialRampToValueAtTime(45,at+.45)}
   else if(kind==='dash'){noise(at,.18,.14,'bandpass',1200,bus,.4);const o=tone('sine',220,at,.16,.08,.005,bus);o.frequency.exponentialRampToValueAtTime(660,at+.14)}
+  else if(kind==='wave'){const o=tone('sine',70,at,.5,.2,.01,bus,0,.3);o.frequency.exponentialRampToValueAtTime(210,at+.1);o.frequency.exponentialRampToValueAtTime(48,at+.45);noise(at,.4,.07,'bandpass',900,bus,.6);tone('sine',1046,at+.04,.4,.045,.01,bus,0,.9)}
+  else if(kind==='slam'){const o=tone('sine',150,at,.34,.24,.003,bus);o.frequency.exponentialRampToValueAtTime(36,at+.26);noise(at,.09,.16,'lowpass',900,bus);noise(at+.03,.28,.05,'highpass',2400,bus,.4)}
   else if(kind==='shield'){tone('sine',880,at,.25,.07,.004,bus,0,.7);tone('sine',1320,at+.06,.25,.05,.004,bus,0,.7)}
   else if(kind==='ring'){tone('sine',1046,at,.3,.07,.004,bus,0,.8);tone('sine',1568,at+.07,.35,.05,.004,bus,0,.8)}
   else if(kind==='life'){const o=tone('sawtooth',300,at,.4,.12,.01,bus,700);o.frequency.exponentialRampToValueAtTime(60,at+.35)}
@@ -1523,10 +1525,19 @@ const ESC_COMPS=[['sola','Palabra sola'],['figura','Figura que cambia'],['capas'
 const TR_IN=.95,TR_OUT=.85;
 /** sw: segundos mínimos entre dos cambios de carril obligados · bad: qué tan seguido hay peligro en el otro carril ·
  *  mash: toques por segundo en las ráfagas · no: cuántas palabras vienen tachadas · two: cuántas piden dos toques. */
-const ESC_DIFF={paseo:{sw:.62,bad:0,mash:1.5,no:0,two:.1},facil:{sw:.62,bad:.2,mash:1.7,no:.25,two:.15},normal:{sw:.5,bad:.45,mash:2.3,no:.4,two:.25},dificil:{sw:.42,bad:.65,mash:3,no:.5,two:.4},extremo:{sw:.34,bad:.85,mash:3.8,no:.6,two:.55},climax:{sw:.32,bad:.95,mash:4,no:.65,two:.6}};
+// sw: segundos para cambiar de carril · bad: peligros · mash: toques por segundo en las ráfagas · no, two: tachadas y dobles
+// seguido: cuánto se acerca un golpe al siguiente (1 = lo que dice la ficha) · medio: peligros también a medio tiempo
+// paso: segundos entre dos peligros al volar · pin, pins: lo menos entre un pincho y otro toque, y qué tanto salen
+const ESC_DIFF={paseo:{sw:.62,bad:0,mash:1.5,no:0,two:.1,seguido:1,paso:1},facil:{sw:.62,bad:.2,mash:1.7,no:.25,two:.15,seguido:1,paso:1},normal:{sw:.5,bad:.45,mash:2.3,no:.4,two:.25,seguido:1,paso:1},
+  dificil:{sw:.36,bad:.78,mash:3.4,no:.5,two:.45,seguido:.8,medio:1,paso:.85,pin:.4,pins:.7},extremo:{sw:.3,bad:.93,mash:4.3,no:.6,two:.6,seguido:.62,medio:1,paso:.72,pin:.32,pins:.95},climax:{sw:.28,bad:1,mash:4.6,no:.65,two:.65,seguido:.58,medio:1,paso:.68,pin:.3,pins:1}};
+/** Lo más seguidos que pueden ir los golpes en cada forma de jugar, por alto que sea el nivel. Las de volar no se aprietan. */
+const ESC_FLOOR={toque:.3,apilar:.34,elegir:.36,alterno:.34,cubrir:.36,carril:.24,giro:.24,soltar:.42,notas:.4,doble:.42,todo:.42,silabas:.5,manten:.7,rafaga:.85,sigilo:1.1};
+const escGap=(d,dif)=>{const f=ESC_FLOOR[d.play];return f?Math.max(Math.min(d.gap,f),d.gap*ESC_DIFF[dif].seguido):d.gap};
+/** Las formas de tocar donde caben pinchos: en las demás, apretar ya quiere decir otra cosa. */
+const PIN_PLAY=['toque','apilar','elegir','doble','notas','manten','rafaga','silabas','todo'];
 /** Jefes: segundos que se buscan, lo más que duran, lo menos antes de comerse la escena de al lado y el respiro alrededor.
  *  eco: cada cuánto devuelve una palabra cuando nadie canta. */
-const BOSS_LEN=17,BOSS_MAX=23,BOSS_MIN=13,BOSS_REST=3,BOSS_ECO={paseo:1.3,facil:1.1,normal:.95,dificil:.85,extremo:.72,climax:.6};
+const BOSS_LEN=17,BOSS_MAX=23,BOSS_MIN=13,BOSS_REST=3,BOSS_ECO={paseo:1.3,facil:1.1,normal:.95,dificil:.85,extremo:.62,climax:.5};
 const ESC_MIN=6.5,ESC_MAX=17,ESC_HALF=5.4,ESC_REST=5.5,TAP_WIN=.17;
 /** Mantener: cuánto antes del final ya se puede soltar. Volar: alto de la palabra y del peligro, de -1 a 1, aceleración
  *  y velocidad. Dos toques: cuánto se espera el segundo. */
@@ -1574,15 +1585,16 @@ function escLanes(groups,a,b,beats,D,rnd){const out=[];let cur=rnd()<.5?0:1,last
 const escUntil=(groups,i,b,rest)=>{const n=groups[i+1];return Math.max(groups[i].t+.16,Math.min(b-.04,n?n.t-rest:b))};
 /** Mantener: cada golpe se aprieta en t y se suelta en t2. */
 function escHolds(groups,a,b){groups.forEach((g,i)=>{if(!g.free)g.t2=Math.min(escUntil(groups,i,b,.34),g.t+2.2)});return groups}
-/** Ráfaga: n toques entre t y t2. El ritmo que se pide sale de la dificultad. */
-function escMash(groups,a,b,beats,D){groups.forEach((g,i)=>{if(g.free)return;g.t2=Math.min(escUntil(groups,i,b,.3),g.t+1.9);g.n=clamp(Math.round((g.t2-g.t)*D.mash),g.t2-g.t<.6?1:2,7)});return groups}
+/** Ráfaga: n toques entre t y t2. El ritmo sale de la dificultad, sin pedir más de lo que alcanza una persona: verla y
+ *  cinco por segundo. */
+function escMash(groups,a,b,beats,D){groups.forEach((g,i)=>{if(g.free)return;g.t2=Math.min(escUntil(groups,i,b,.3),g.t+1.9);const u=g.t2-g.t;g.n=clamp(Math.min(Math.round(u*D.mash),1+Math.floor((u-.25)*5)),u<.6?1:2,8)});return groups}
 /** Elegir: algunas palabras vienen tachadas (no) y no se tocan. Nunca dos seguidas, y la primera siempre es buena. */
 function escChoose(groups,a,b,beats,D,rnd){let last=1;for(const g of groups){if(g.free)continue;const no=!last&&!g.key&&rnd()<D.no;if(no)g.no=1;last=no?1:0}return groups}
 /** Dos toques: las fuertes, y otras al azar, piden dos si hay tiempo antes de la que sigue. */
 function escTwice(groups,a,b,beats,D,rnd){let k=0;groups.forEach((g,i)=>{if(g.free)return;const r=rnd();k++;if(escUntil(groups,i,b,0)-g.t>=.85&&(g.key||r<D.two||k===2))g.two=1});return groups}
 /** Volar: cada palabra a una altura h, y peligros lejos de ella. Nunca se pide subir más de lo que alcanza el tiempo. */
 function escFlight(groups,a,b,beats,D,rnd){const out=[];let h=0,last=a-.4;const reach=t=>Math.min(1.5,Math.max(0,t-last-.42)*1.25),go=t=>{const r=reach(t),up=h>.35?-1:h<-.35?1:rnd()<.5?-1:1;return clamp(h+up*r*(.55+.45*rnd()),-.78,.78)};
-  const wall=(t,y)=>{for(const s of [-1,1]){const q=y+s*.92;if(Math.abs(q)<=1.02&&rnd()<D.bad+.15)out.push({t,h:q,bad:1})}},gate=(p,q)=>{if(!D.bad)return;for(const x of beats)if(x-last>1&&q-x>1&&x>a+.5&&x<b-.2){h=go(x);wall(x,h);last=x}};
+  const wall=(t,y)=>{for(const s of [-1,1]){const q=y+s*.92;if(Math.abs(q)<=1.02&&rnd()<D.bad+.15)out.push({t,h:q,bad:1})}},gate=(p,q)=>{if(!D.bad)return;for(const x of beats)if(x-last>D.paso&&q-x>D.paso&&x>a+.5&&x<b-.2){h=go(x);wall(x,h);last=x}};
   for(const g of groups){if(g.free){out.push({...g,h});continue}gate(last,g.t);h=go(g.t);out.push({...g,h});if(D.bad&&g.t>a+.6)wall(g.t,h);last=g.t}
   const f=out.find(m=>!m.bad&&!m.free);if(f)for(const m of out)if(m.free&&m.t<f.t)m.h=f.h;return out.sort((x,y)=>x.t-y.t)}
 /** Tres caras: saltar gira a la siguiente. Se pide una vuelta, o dos si sobra tiempo. */
@@ -1609,36 +1621,54 @@ function escMix(groups,a,b,beats,D,rnd){const out=[],hay={};let last='',k=0;for(
 /** Un toque por sílaba: k son los segundos de cada toque, parejos, según lo larga que sea la palabra y el tiempo que haya. */
 function escSyl(groups,a,b,beats,D){groups.forEach((g,i)=>{if(g.free)return;const room=escUntil(groups,i,b,.36)-g.t-(groups[i+1]?0:.2),n=clamp(Math.min(1+Math.floor(room/.3),Math.ceil(g.text.length/2)),1,D.mash>2.9?4:D.mash>2?3:2),sp=n>1?Math.min(.42,room/(n-1)):0;g.k=Array.from({length:n},(_,j)=>g.t+j*sp)});return groups}
 const ESC_MARKS={silabas:escSyl,todo:escMix,alterno:escAlter,aleteo:escFlap,vaiven:escFlight,sigilo:escPeek,soltar:l=>l,apilar:l=>l,notas:escNotes,cubrir:escCover,toque:l=>l,carril:escLanes,manten:escHolds,rafaga:escMash,elegir:escChoose,doble:escTwice,vuelo:escFlight,giro:escFaces};
+/** Pinchos entre un golpe y otro, en el pulso y (menos) a medio pulso. Nunca cerca de otra cosa que haya que hacer. */
+function escPins(marks,a,b,on,half,D,rnd){const out=[],K=marks.filter(m=>!m.free),end=m=>m.t2||(m.two?m.t+TWICE+.1:m.k?m.k[m.k.length-1]:m.t);let last=a;if(!D.pin)return out;
+  for(const t of [...on,...half].sort((x,y)=>x-y)){if(t<a+.75||t>b-.3||t-last<D.pin)continue;if(K.some(m=>{const z=D.pin+(m.no?.1:0);return t>m.t-z&&t<end(m)+z}))continue;if(rnd()<D.pins*(half.includes(t)?.35:1)){out.push(t);last=t}}return out}
 /** En los silencios el jefe devuelve, a tiempo, la última palabra que se cantó. No cuentan para la luz de la canción. */
 function escEco(ws,a,b,beats,gap){const out=[...ws];let last=a-gap*.4,k=-1;for(const t of beats){while(k+1<ws.length&&ws[k+1].t<=t+gap*.6)last=Math.max(last,ws[++k].t);const n=ws[k+1],w=ws[Math.max(0,k)];if(!w||t<a+.1||t>b||t-last<gap||n&&n.t-t<gap*.8)continue;out.push({text:w.text,t,lit:0,miss:false,line:-1,extra:1});last=t}return out.sort((x,y)=>x.t-y.t)}
 /** Arma una escena {o: pieza, t0, t1, y, ws, first, final}. La automática y la del editor pasan por aquí: dan lo mismo. */
-function escBuild(q,beats){const {o,t0,t1,ws,final}=q,d=escDef(o),L=d.boss?t1-t0:0,a=t0+TR_IN+Math.min(1.15,L*.085),b=final?t1-TR_OUT-Math.min(.95,L*.08):t1+9,at=beats(t0,t1),groups=escGroups(d.boss?escEco(ws,a,b,at,BOSS_ECO[o.dif]):ws,d.gap,a,b);
-  return{k:o.modo,d,o,n:o.var,look:escLook(o),t0,t1,y:q.y,first:q.first,final,text:ws.map(w=>w.text).join(' '),marks:ESC_MARKS[d.play](groups,a,Math.min(b,t1),at,ESC_DIFF[o.dif],rng(o.var*7919+13))}}
+function escBuild(q,beats){const {o,t0,t1,ws,final}=q,d=escDef(o),L=d.boss?t1-t0:0,a=t0+TR_IN+Math.min(1.15,L*.085),b=final?t1-TR_OUT-Math.min(.95,L*.08):t1+9,D=ESC_DIFF[o.dif],on=beats(t0,t1),half=D.medio?on.slice(1).map((t,i)=>(t+on[i])/2):[],at=d.boss?on:[...on,...half].sort((x,y)=>x-y),groups=escGroups(d.boss?escEco(ws,a,b,on,BOSS_ECO[o.dif]):ws,d.boss?d.gap:escGap(d,o.dif),a,b),marks=ESC_MARKS[d.play](groups,a,Math.min(b,t1),at,D,rng(o.var*7919+13));
+  return{k:o.modo,d,o,n:o.var,look:escLook(o),t0,t1,y:q.y,first:q.first,final,text:ws.map(w=>w.text).join(' '),marks,pin:PIN_PLAY.includes(d.play)&&o.pin!=='no'?escPins(marks,a,Math.min(b,t1),on,half,o.pin==='si'?{...D,pin:D.pin||.45,pins:1}:D,rng(o.var*31+7)):[]}}
 
 // ── Dónde van ──
 /** Escena y versión: sale de la canción y de la dificultad, así que cada nivel trae otras. */
 const escPick=(modo,t0,dif)=>{const l=escVers(modo);return{modo,vari:l[(Math.floor(t0*7)+Object.keys(ESC_UP).indexOf(dif))%l.length]}};
-/** Reparto automático: ground(t) dice a qué altura hay piso firme para volver, o null. */
-function escPlan(lines,words,ends,ground,dif,rnd,end,power){const out=[],by=lines.map(()=>[]);words.forEach((w,i)=>{if(by[w.line])by[w.line].push(i)});
-  let from=7,n=Math.floor(rnd()*ESC_ORDER.length),trip=0;
-  const shot=(t0,t1,y,ws,first,final)=>out.push({t0,t1,y,ws,first,final,o:newObject('scene',0,0,{...escPick(ESC_ORDER[n++%ESC_ORDER.length],t0,dif),dif,sal:ESC_OUT[trip%ESC_OUT.length],var:(out.length+70*Math.floor(rnd()*14))%1000})});
-  for(let i=0;i<lines.length;i++){const a=by[i];if(!a.length)continue;const w0=words[a[0]];if(w0.t<from)continue;
-    const before=a[0]?ends[a[0]-1]:0,t0=Math.max(before+.04,w0.t-.9);if(w0.t-t0<.25)continue;
-    let made=null;const want=trip%2?ESC_HALF*2+1:ESC_MIN;
-    for(let j=i;j<lines.length;j++){const b=by[j];if(!b.length)continue;const z=b[b.length-1],tE=ends[z]+.05,nx=words[z+1];
-      if(tE-t0>ESC_MAX)break;if(tE-t0<ESC_MIN)continue;let hit=null;
-      for(let t=tE;t<Math.min(end-2.5,nx?nx.t+Math.min(.9,(ends[z+1]-nx.t)*.3):tE+3);t+=.05){const y=ground(t);if(y!==null){hit={t0,t1:t,y,ws:words.slice(a[0],z+1),line:j};break}}
-      if(hit){made=hit;if(hit.t1-t0>=want)break}}
-    if(!made)continue;trip++;
-    // Un tramo largo se parte en dos escenas, al empezar la frase más cercana a la mitad.
-    let cut=null;const mid=(made.t0+made.t1)/2;made.ws.forEach((w,q)=>{if(!q||w.line===made.ws[q-1].line)return;const t=Math.max(made.ws[q-1].t+.2,w.t-.5);if(t>=w.t||t-made.t0<ESC_HALF||made.t1-t<ESC_HALF)return;if(!cut||Math.abs(t-mid)<Math.abs(cut.t-mid))cut={t,q}});
-    if(cut){shot(made.t0,cut.t,made.y,made.ws.slice(0,cut.q),1,0);shot(cut.t,made.t1,made.y,made.ws.slice(cut.q),0,1)}else shot(made.t0,made.t1,made.y,made.ws,1,1);
-    from=made.t1+ESC_REST;i=made.line}
-  // Una pelea contra un jefe necesita tiempo: crece frase por frase hacia adelante y, si no alcanza, hacia atrás.
-  const grow=(q,from,lim)=>{let i=words.indexOf(q.ws[0]),z=words.indexOf(q.ws[q.ws.length-1]);const len=()=>q.t1-q.t0;
-    for(let l=words[z].line+1;l<lines.length&&len()<BOSS_LEN;l++){const b=by[l];if(!b.length)continue;const e=b[b.length-1],tE=ends[e]+.05,nx=words[e+1];if(tE-q.t0>BOSS_MAX||tE>lim)break;for(let t=tE;t<Math.min(end-2.5,lim,nx?nx.t+Math.min(.9,(ends[e+1]-nx.t)*.3):tE+3);t+=.05){const y=ground(t);if(y!==null){z=e;q.t1=t;q.y=y;break}}}
-    for(let l=words[i].line-1;l>=0&&len()<BOSS_LEN;l--){const b=by[l];if(!b.length)continue;const w=words[b[0]],t0=Math.max((b[0]?ends[b[0]-1]:0)+.04,w.t-.9);if(t0<from||q.t1-t0>BOSS_MAX)break;if(w.t-t0<.25)continue;i=b[0];q.t0=t0}
-    q.ws=words.slice(i,z+1);return q};
+/** Dónde empieza cada parte de la canción, por línea: 2 al cambiar de parte o después de un silencio, 1 cada cuatro líneas
+ *  (la mitad de un verso) y 0 en lo demás. Una línea suelta entre dos trozos de la misma parte no cuenta como cambio. */
+function escStarts(lines,words,ends,by){const own=lines.map(l=>l.section||l.kind||''),at=lines.map((l,i)=>i).filter(i=>by[i].length),lab=at.map(i=>own[i]);
+  for(let k=1;k<at.length-1;k++)if(lab[k]!==lab[k-1]&&lab[k-1]===lab[k+1])lab[k]=lab[k-1];
+  const out=lines.map(()=>0);let n=0;at.forEach((i,k)=>{const w=by[i][0],hush=k&&words[w].t-ends[w-1]>2.2;if(!k||hush||lab[k]!==lab[k-1]){out[i]=2;n=0}else if(n%4===0)out[i]=1;n++});return out}
+/** Reparto automático: ground(t) dice a qué altura hay piso firme para volver, o null. Las escenas entran donde empieza una
+ *  parte de la canción y salen donde termina; solo si así no caben ni tres se aceptan entradas en cualquier línea. */
+function escPlan(lines,words,ends,ground,dif,rnd,end,power){const by=lines.map(()=>[]);words.forEach((w,i)=>{if(by[w.line])by[w.line].push(i)});
+  const st=escStarts(lines,words,ends,by),n0=Math.floor(rnd()*ESC_ORDER.length),vs=Array.from({length:60},()=>70*Math.floor(rnd()*14)),next=i=>{for(let j=i+1;j<lines.length;j++)if(by[j].length)return j;return -1};
+  const enter=i=>{const a=by[i],w=words[a[0]],t0=Math.max((a[0]?ends[a[0]-1]:0)+.04,w.t-.9);return w.t-t0<.25?null:t0};
+  /** Primer piso firme al terminar la línea j, o null. */
+  const land=(j,lim)=>{const b=by[j],z=b[b.length-1],tE=ends[z]+.05,nx=words[z+1];for(let t=tE;t<Math.min(end-2.5,lim,nx?nx.t+Math.min(.9,(ends[z+1]-nx.t)*.3):tE+3);t+=.05){const y=ground(t);if(y!==null)return{t1:t,y,z}}return null};
+  const plan=free=>{const out=[],coro={};let n=n0,trip=0;
+    // Lo que se repite se juega igual: si la escena abre con una línea que ya abrió otra, vuelve la misma, en otra versión.
+    const shot=(t0,t1,y,ws,first,final)=>{const key=lines[ws[0].line].text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),pre=out[out.length-1];let m=coro[key];if(!m||pre&&pre.o.modo===m){m=ESC_ORDER[n++%ESC_ORDER.length];if(pre&&pre.o.modo===m)m=ESC_ORDER[n++%ESC_ORDER.length]}coro[key]=m;
+      out.push({t0,t1,y,ws,first,final,o:newObject('scene',0,0,{...escPick(m,t0,dif),dif,sal:ESC_OUT[trip%ESC_OUT.length],var:(out.length+vs[out.length%60])%1000})})};
+    // Todos los tramos posibles, cada uno con lo bien que encaja; después se escoge el grupo que más suma sin pisarse.
+    const all=[];
+    for(let i=0;i<lines.length;i++){if(!by[i].length||words[by[i][0]].t<7||!free&&!st[i])continue;const t0=enter(i);if(t0===null)continue;
+      for(let j=i;j<lines.length;j++){if(!by[j].length)continue;const tE=ends[by[j][by[j].length-1]]+.05;if(tE-t0>ESC_MAX)break;if(tE-t0<ESC_MIN)continue;const h=land(j,1e9);if(!h)continue;const q=next(j),len=h.t1-t0;
+        let v=4.5+st[i]*st[i]*1.6+(q<0?2:st[q])*1.2-Math.abs(len-10.5)*.3;for(let k=i+1;k<=j;k++)if(st[k]===2){const t=words[by[k][0]].t;if(t-t0<ESC_HALF+.6||h.t1-t<ESC_HALF)v-=5}
+        if(v>0)all.push({t0,...h,ws:words.slice(by[i][0],h.z+1),v})}}
+    all.sort((x,y)=>x.t1-y.t1);let mejor=null;for(const q of all){let p=null;for(const o of all){if(o.t1>q.t0-ESC_REST)break;if(!p||o.sum>p.sum)p=o}q.pre=p;q.sum=q.v+(p?p.sum:0);if(!mejor||q.sum>mejor.sum)mejor=q}
+    const made=[];for(let q=mejor;q;q=q.pre)made.unshift(q);
+    for(const q of made){trip++;
+      // Un tramo largo se parte en dos escenas: donde empieza otra parte y, si no, en la frase más cercana a la mitad.
+      let cut=null;const mid=(q.t0+q.t1)/2;q.ws.forEach((w,k)=>{if(!k||w.line===q.ws[k-1].line)return;const t=Math.max(q.ws[k-1].t+.2,w.t-.5);if(t>=w.t||t-q.t0<ESC_HALF||q.t1-t<ESC_HALF)return;const v=Math.abs(t-mid)-st[w.line]*2;if(!cut||v<cut.v)cut={t,k,v}});
+      if(cut){shot(q.t0,cut.t,q.y,q.ws.slice(0,cut.k),1,0);shot(cut.t,q.t1,q.y,q.ws.slice(cut.k),0,1)}else shot(q.t0,q.t1,q.y,q.ws,1,1)}
+    return out};
+  let out=plan(false);const trips=l=>l.filter(q=>q.first).length;if(trips(out)<3){const l=plan(true);if(trips(l)>trips(out))out=l}
+  // Una pelea contra un jefe necesita tiempo: crece por los dos lados hasta quedar cerca de BOSS_LEN, de parte a parte si se puede.
+  const grow=(q,from,lim)=>{const a=q.ws[0].line,z=q.ws[q.ws.length-1].line;let top=-1e9,hit=null;
+    for(let i=a;i>=0;i--){if(!by[i].length)continue;const t0=i===a?q.t0:enter(i);if(t0===null)continue;if(i!==a&&(t0<from||q.t1-t0>BOSS_MAX))break;
+      for(let j=z;j<lines.length;j++){if(!by[j].length)continue;const h=j===z?{t1:q.t1,y:q.y,z:words.indexOf(q.ws[q.ws.length-1])}:ends[by[j][by[j].length-1]]+.05>lim||ends[by[j][by[j].length-1]]-t0>BOSS_MAX?0:land(j,lim);if(h===0)break;if(!h||h.t1-t0>BOSS_MAX+1.2)continue;
+        const len=h.t1-t0,nx=next(j),v=st[i]*1.6+(nx<0?2:st[nx])*1.2-Math.abs(len-BOSS_LEN)*.45-Math.max(0,BOSS_MIN-len)*3;if(v>top){top=v;hit={t0,...h,i}}}}
+    if(hit){q.t0=hit.t0;q.t1=hit.t1;q.y=hit.y;q.ws=words.slice(by[hit.i][0],hit.z+1)}return q};
   return power?escClimax(out,power,lines,grow):out}
 /** El clímax: el tramo con más fuerza pasa entero a escenas de impacto. Entre parecidos ganan los coros y lo que está más adelante. */
 function escClimax(out,power,lines,grow){const trips=[];for(const q of out)q.first?trips.push([q]):trips[trips.length-1].push(q);if(trips.length<2)return out;let best=null,top=-1;
@@ -1648,7 +1678,7 @@ function escClimax(out,power,lines,grow){const trips=[];for(const q of out)q.fir
     // Si al lado hay otra escena y la pelea quedó corta, se la come.
     for(;;){const n=out[i+1];grow(q,i?out[i-1].t1+BOSS_REST:7,n?n.t0-BOSS_REST:1e9);if(q.t1-q.t0>=BOSS_MIN||!n&&!i||out.length<4)break;if(n)out.splice(i+1,n.final?1:2);else{const k=out[i-1].first?1:2;out.splice(i-k,k);i-=k}}best=[q]}
   // Cuáles tocan sale de la canción y de la dificultad: subir de nivel también cambia el clímax.
-  const n=Math.floor(best[0].t0*(boss?18:3))+Object.keys(ESC_UP).indexOf(best[0].o.dif)*(boss?5:4);best.forEach((q,j)=>{q.o=newObject('scene',0,0,{...q.o,...escPick(pool[(n+j*5)%pool.length],q.t0,q.o.dif),dif:ESC_UP[q.o.dif]||q.o.dif})});return out}
+  const n=Math.floor(best[0].t0*(boss?29:3))+Object.keys(ESC_UP).indexOf(best[0].o.dif)*(boss?5:4);best.forEach((q,j)=>{q.o=newObject('scene',0,0,{...q.o,...escPick(pool[(n+j*5)%pool.length],q.t0,q.o.dif),dif:ESC_UP[q.o.dif]||q.o.dif})});return out}
 /** Escenas puestas a mano: de las piezas {o, t0, t1} al mismo formato de escPlan. Las que se tocan se encadenan; al
  *  final de cada tramo se busca piso firme hasta segundo y medio después y, si no hay, queda sin «y» para ponerle uno. */
 function escFromPieces(list,words,ends,ground,end){let l=list.map(q=>({...q,t0:Math.max(.3,q.t0),t1:Math.min(end-.6,q.t1)})).sort((a,b)=>a.t0-b.t0);
@@ -1811,7 +1841,7 @@ const OBJ={
   shape:{cat:'adorno',name:'Forma',f:{form:pick('Forma','ring',[['ring','Círculo'],['square','Cuadro'],['tri','Triángulo'],['bar','Barra'],['cross','Cruz'],['dots','Puntos']]),s:num('Tamaño',60,6,600,5),op:num('Opacidad',.4,.05,1,.05),spin:num('Gira (vueltas/golpe)',0,-2,2,.05),beat:flag('Late'),fill:flag('Rellena'),hue:num('Tono (0 = blanco)',0,0,360,5)}},
   eq:{cat:'adorno',name:'Ecualizador',f:{len:F_LEN(4,32),h:num('Alto',120,20,500,10),op:num('Opacidad',.35,.05,1,.05),hue:num('Tono (0 = blanco)',0,0,360,5)}},
   // --- Escenas: un tramo que se juega con otra regla. Las fichas y las listas están en 07c-escenas.js ---
-  scene:{cat:'escena',name:'Escena',f:{modo:pick('Escena','vacio',ESC_ORDER_ALL.map(k=>[k,ESC[k].name])),vari:pick('Versión','base',[['base','La de siempre'],['a','Variante 1'],['b','Variante 2']]),len:F_LEN(16,96),dif:pick('Dificultad','normal',[['paseo','Sin peligros'],['facil','Fácil'],['normal','Normal'],['dificil','Difícil'],['extremo','Extremo'],['climax','Clímax']]),
+  scene:{cat:'escena',name:'Escena',f:{modo:pick('Escena','vacio',ESC_ORDER_ALL.map(k=>[k,ESC[k].name])),vari:pick('Versión','base',[['base','La de siempre'],['a','Variante 1'],['b','Variante 2']]),len:F_LEN(16,96),dif:pick('Dificultad','normal',[['paseo','Sin peligros'],['facil','Fácil'],['normal','Normal'],['dificil','Difícil'],['extremo','Extremo'],['climax','Clímax']]),pin:pick('Pinchos (en las de tocar)','auto',[['auto','Según la dificultad'],['no','Ninguno'],['si','Muchos']]),
     ent:pick('Entra con','auto',[ESC_AUTO,...ESC_TRANS_LIST]),sal:pick('Sale con','auto',[ESC_AUTO,...ESC_TRANS_LIST]),pal:pick('Colores','auto',[ESC_AUTO,...Object.keys(ESC_PALS).map(k=>[k,ESC_PALS[k].name]),['propia','Propios']]),
     c1:color('Fondo','#0c0b10'),c2:color('Letra','#fff4e6'),c3:color('Palabra fuerte','#ffd23f'),c4:color('Tono suave','#7a6fa0'),
     fondo:pick('Dibujo de fondo','auto',[ESC_AUTO,...ESC_FONDOS]),garab:pick('Garabatos','auto',[['auto','Variados'],['nada','Ninguno'],...ESC_GARABATOS]),letra:pick('Tipo de letra','auto',[['auto','Se turnan'],...ESC_LETRAS.map(l=>[l[0],l[1]])]),chispa:pick('Chispas al acertar','auto',[['auto','Variadas'],['nada','Ninguna'],...ESC_CHISPAS]),comp:pick('Composición','auto',[['auto','Se turnan'],...ESC_COMPS]),
@@ -2337,10 +2367,11 @@ function followSongClock(prev,measured,dt,rate){if(!isFinite(measured))return pr
   const pred=prev+Math.max(0,dt)*rate,err=measured-pred,t=Math.abs(err)>CLOCK_SNAP?measured:pred+err*CLOCK_PULL;return Math.max(prev,t)}
 // </rebobinar-puro>
 function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;const phase=resonance>=100;dashFrom=xBoost;dashAge=0;dashPeak=phase?PHASE_DASH_PEAK:DASH_PEAK;dashRet=phase?PHASE_DASH_RETURN:DASH_RETURN;phaseDashT=phase?.9:0;dashT=phase?.9:.5;dashCd=phase?2.1:1.7;if(phase){resonance=0;updateResonance()}sfx('dash');burst(ball.x,ball.y,phase?28:18,phase?280:220,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,phase?.35:.22);flash=Math.max(flash,phase?.18:.06);if(phase)toast('DASH DE FASE');else cue('DASH · FASE BREVE')}
-function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;
+function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;const broke=[];
   for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hx=hazardX(h,gt),hy=hazardMid(h,gt);
-    if(Math.hypot(hx-ball.x,hy-ball.y)<240){h.pass=gt;count++;dodges++;addScore(180);burst(hx,hy,9,150,25)}}
-  if(!count)addScore(60);$('score').textContent=score.toLocaleString('es');rings.push({x:ball.x,y:ball.y,life:0});sfx('ring');flash=Math.max(flash,.18);cam.shake=Math.max(cam.shake,.24);toast(count?'ONDA · RUIDO DISUELTO +'+count*180:'ONDA · ESCUDO DE PULSO');updateAbil()}
+    if(Math.hypot(hx-ball.x,hy-ball.y)<240){h.pass=gt;count++;dodges++;addScore(180);broke.push([hx,hy])}}
+  powAdd('onda',ball.x,ball.y,broke);kinPunch(.07,.015);
+  if(!count)addScore(60);$('score').textContent=score.toLocaleString('es');sfx('wave');flash=Math.max(flash,.12);cam.shake=Math.max(cam.shake,.24);toast(count?'ONDA · RUIDO DISUELTO +'+count*180:'ONDA · ESCUDO DE PULSO');updateAbil()}
 function slam(){if(mode!=='play'||moveMode!=='roll'||grav<0||ball.grounded||ball.state!=='run'||slamCd>0)return;slamCd=1.8;slamT=.42;slamPending=true;ball.vy=Math.max(ball.vy,1320);sfx('dash');cam.shake=Math.max(cam.shake,.24);cue('GOLPE VERTICAL')}
 function updateAbil(){const eco=ball.eco?'×':'✓',imp=dashCd>0?'…':'✓',wave=pulseCd>0?pulseCd.toFixed(0)+'s':'✓',hit=slamCd>0?'…':'✓',tempo=slowReal>0?Math.ceil(slowReal)+'s':'—';
   const h='ECO '+eco+' · DASH '+imp+' · ONDA '+wave+' · GOLPE '+hit+' · 0.90× '+tempo+(shield?' · ESC':'')+(magnetT>0?' · IMÁN '+Math.ceil(magnetT)+'s':'')+(rewindCharges?' · REV '+rewindCharges:'');
@@ -2644,7 +2675,7 @@ function resetRun(S){
   maxLives=S.def&&S.def.tutorial?9:DIFF.lives||3;lives=maxLives;tipLine=-1;$('tip').classList.remove('on');shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;dashAge=-1;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
   $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;jumpHeld=false;jumpHoldT=0;flash=0;resultsAt=0;
-  trail.length=parts.length=rings.length=0;
+  trail.length=parts.length=rings.length=powers.length=0;
   const y0=segY(LV.segs[0],-PRE*LV.v);Object.assign(ball,{x:-PRE*LV.v,y:y0-R,vy:0,spin:0,grounded:true,air:0,jumped:false,eco:false,groundY:y0,state:'run',ghostT:0,esc:0,escT:0,lane:0,laneT:-9,wy:0});
   cam.y=y0-R;cam.shake=0;cam.flowGoal=0;cam.flow=0;cam.dyn=.4;enBucket=-1;$('orient').classList.remove('on');
 }
@@ -2879,8 +2910,8 @@ function update(t,dt){
           $('score').textContent=score.toLocaleString('es')}else rhythmStreak=0;
         if(seg.wd&&seg.wd.key&&!seg.wd.rem)kinSmash(b,seg.wd,t);
         if(b.air>.65){addScore(150);cue('VUELO LARGO +150')}}
-      if(slamPending){let cleared=0;for(let hi=Math.max(0,hzI-2);hi<LV.hazards.length;hi++){const h=LV.hazards[hi];if(h.x>b.x+220)break;if(!h.ceil&&!h.hit&&!h.pass&&Math.abs(h.x-b.x)<220){h.pass=t;cleared++;dodges++;addScore(160);burst(hazardX(h,t),hazardMid(h,t),8,130,25)}}
-        slamPending=false;slamT=0;const sy=segY(seg,b.x);rings.push({x:b.x,y:sy,life:0});burst(b.x,sy,cleared?20:12,cleared?220:150,30);sfx('shield');cam.shake=Math.max(cam.shake,.38);flash=Math.max(flash,.12);toast(cleared?'GOLPE · RUIDO ROTO +'+cleared*160:'GOLPE · ATERRIZAJE PERFECTO');$('score').textContent=score.toLocaleString('es')}
+      if(slamPending){let cleared=0;const broke=[];for(let hi=Math.max(0,hzI-2);hi<LV.hazards.length;hi++){const h=LV.hazards[hi];if(h.x>b.x+220)break;if(!h.ceil&&!h.hit&&!h.pass&&Math.abs(h.x-b.x)<220){h.pass=t;cleared++;dodges++;addScore(160);broke.push([hazardX(h,t),hazardMid(h,t)])}}
+        slamPending=false;slamT=0;const sy=segY(seg,b.x);powAdd('golpe',b.x,sy,broke,Math.atan2(segY(seg,b.x+20)-sy,20));burst(b.x,sy,cleared?24:16,cleared?260:200,90);sfx('slam');kinPunch(.1,.03);cam.shake=Math.max(cam.shake,.5);flash=Math.max(flash,.12);toast(cleared?'GOLPE · RUIDO ROTO +'+cleared*160:'GOLPE · ATERRIZAJE PERFECTO');$('score').textContent=score.toLocaleString('es')}
       b.vy=0;b.grounded=true;b.air=0;b.jumped=false;b.eco=false;jumpHoldT=0;b.groundY=segY(seg,b.x);if((seg.type==='bridge'||seg.type==='branch')&&!seg.lit){seg.lit=t;if(seg.type==='branch'){addScore(140);addResonance(6);toast('RUTA VIOLETA · ATERRIZAJE +BONUS',true)}}
     }else{b.grounded=false;b.air+=dt}
     b.y=ny;
@@ -2963,7 +2994,7 @@ function update(t,dt){
 function fx(dt,t){
   if(rewindAnim){rewindAnim.elapsed+=dt;if(rewindAnim.elapsed>=rewindAnim.duration)rewindAnim=null}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life+=dt;if(p.life>p.max){parts.splice(i,1);continue}p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
-  for(let i=rings.length-1;i>=0;i--){rings[i].life+=dt;if(rings[i].life>.5)rings.splice(i,1)}
+  powStep(dt);for(let i=rings.length-1;i>=0;i--){rings[i].life+=dt;if(rings[i].life>.5)rings.splice(i,1)}
   flash=Math.max(0,flash-dt*1.6);cam.shake=Math.max(0,cam.shake-dt*4);
   trS=sampleTriggers(LV&&LV.triggers,t,trS);if(trS.shake>cam.shake)cam.shake=trS.shake;
   cam.sx=(Math.random()-.5)*cam.shake*9;cam.sy=(Math.random()-.5)*cam.shake*9;
@@ -3082,7 +3113,7 @@ function kinCamera(t,dt){if(!LV||!LV.moves||!kinOn()||ball.state==='asc'){kin.c=
   const Z=base*cam.zE,px=(ball.x-cam.x)*Z,py=(ball.y-cam.y)*Z,co=Math.cos(cam.rE),si=Math.sin(cam.rE),bx=px*co-py*si,by=px*si+py*co,X=W*(cam.ax+kin.c.dx)+bx,Y=H*(cam.ay+kin.c.dy)+by,X2=clamp(X,W*.14,W*.86),Y2=clamp(Y,H*.24,H*.72);
   kin.c.dx+=(X2-X)/W;kin.c.dy+=(Y2-Y)/H;kin.p.dx+=(X2-X)/W;kin.p.dy+=(Y2-Y)/H;
   const most=kinAhead(X2,Y2,rest)/(base*LV.path.vAt(t)*KIN_SEE);if(cam.zE>most)cam.zE=Math.max(.55,most)}
-let blurC=null;
+let blurC=null,smC=null,smD=null;
 /** Desenfoque de movimiento: copias del cuadro corridas según lo que acaba de moverse la cámara. */
 function kinBlur(ax,ay){if(!GFX.glow||!LV||!LV.moves||!kinOn()||mode==='rewind')return;const c=kin.c,p=kin.p,dr=clamp(c.r-p.r,-.5,.5),dz=clamp(Math.abs(c.z/p.z-1),0,.3),dx=(c.dx-p.dx)*W,dy=(c.dy-p.dy)*H,m=Math.abs(dr)*3+dz*4+Math.hypot(dx,dy)/60;if(m<.12)return;
   const w=Math.ceil(cv.width/2),h=Math.ceil(cv.height/2);if(!blurC||blurC.width!==w||blurC.height!==h)blurC=layer(w,h);const b=blurC.getContext('2d');b.globalAlpha=1;b.drawImage(cv,0,0,w,h);
@@ -3118,7 +3149,7 @@ function drawScene(t){if(!LV||!LV.scenes||!LV.scenes.length||!kinOn())return;con
 // Jugar y dibujar las escenas (ver 07c-escenas.js).
 const escLane=s=>s.d.play==='carril'||s.d.play==='giro',escPlays=s=>s.d.play;
 /** Con las flechas se elige el lado directamente; saltar siempre cambia al otro. */
-function escSide(side){const s=mode==='play'&&escAt(LV,gt);if(!s||!escLane(s)||s.d.flechas===0)return false;if(escPlays(s)==='giro')escTurn(gt,side?1:-1);else if(ball.lane!==side)escTurn(gt);return true}
+function escLado(side){const s=mode==='play'&&escAt(LV,gt);if(!s||!escLane(s)||s.d.flechas===0)return false;if(escPlays(s)==='giro')escTurn(gt,side?1:-1);else if(ball.lane!==side)escTurn(gt);return true}
 function escTurn(t,d=1){const s=escAt(LV,t);if(s&&escPlays(s)==='giro'){ball.lane=(ball.lane+d+3)%3;ball.laneD=d}else ball.lane=1-ball.lane;ball.laneT=t;sfx('jump')}
 /** El golpe al que se le puede pegar ahora: el más cercano que siga pendiente. */
 function escNear(s,t){let best=null;for(const m of s.marks)if(!m.free&&!m.ws[0].lit&&!m.ws[0].miss&&Math.abs(m.t-t)<TAP_WIN&&(!best||Math.abs(m.t-t)<Math.abs(best.t-t)))best=m;return best}
@@ -3164,10 +3195,10 @@ function escLight(m,t,near){const imp=escImp(t);if(imp&&!m.free){addScore(140+30
 function escMiss(m){for(const w of m.ws)w.miss=gt||1e-6;if(combo>=5){sfx('land');cam.shake=Math.max(cam.shake,.22)}combo=0;setMult();$('combo').textContent=''}
 /** Un cuadro de la escena s. No toca el mundo: la bola espera arriba del punto donde va a volver. */
 function escStep(s,t,dt){const b=ball;
-  if(b.esc!==s.t0){if(s.first){b.wy=b.y;b.wv=clamp(b.vy||0,-700,700);escBoom(s)}b.laneOld=b.lane;b.esc=s.t0;b.escT=t-dt;const f=s.marks.find(m=>!m.bad);b.lane=f&&f.lane!==undefined?f.lane:0;b.laneT=-9;b.laneD=1;b.fyOld=b.fy||0;b.fy=f&&f.h||0;b.fv=0;b.hold=b.mash=b.mashM=b.mashT=b.tk=b.tkM=b.two=b.twoT=b.noT=b.peek=b.peekM=b.draw=b.cover=b.sw=b.swT=b.bossP=b.bossH=b.bossK=0;b.upT=b.dnT=b.offT=b.elT=b.cg=b.qT=b.apT=-9;b.px=b.py=b.ang=b.fi=b.fr=b.frz=b.cgN=b.qD=0;b.dir=1;if(s.d.play==='libre')b.py=.5;escFree();escMira=null;b.state='run';moveMode='roll';trail.length=0;slamPending=false}
+  if(b.esc!==s.t0){if(s.first){b.wy=b.y;b.wv=clamp(b.vy||0,-700,700);escBoom(s)}b.laneOld=b.lane;b.esc=s.t0;b.escT=t-dt;const f=s.marks.find(m=>!m.bad);b.lane=f&&f.lane!==undefined?f.lane:0;b.laneT=-9;b.laneD=1;b.fyOld=b.fy||0;b.fy=f&&f.h||0;b.fv=0;b.hold=b.mash=b.mashM=b.mashT=b.tk=b.tkM=b.two=b.twoT=b.noT=b.peek=b.peekM=b.draw=b.cover=b.sw=b.swT=b.bossP=b.bossH=b.bossK=0;b.upT=b.dnT=b.offT=b.elT=b.cg=b.qT=b.apT=-9;b.px=b.py=b.ang=b.fi=b.fr=b.frz=b.cgN=b.qD=0;b.dir=1;b.pinT=t-dt;b.pinJ=-9;if(s.d.play==='libre')b.py=.5;escFree();escMira=null;b.state='run';moveMode='roll';trail.length=0;slamPending=false}
   if(b.wv){b.wy+=b.wv*dt;b.wv*=Math.exp(-dt*5)}
   if(ESC[s.k].imp&&Math.floor(beatOf(LV.grid,t))>Math.floor(beatOf(LV.grid,t-dt))){cam.shake=Math.max(cam.shake,.22);kinPunch(.045,.012)}
-  const hit=jumpBuf>0,rule=ESC_RULES[escPlays(s)],fly=ESC_FLY.includes(escPlays(s));jumpBuf=0;if(rule){const cut=rule(s,t,hit,dt)===true;escFree();if(cut)return}else if(hit)escTurn(t);
+  let hit=jumpBuf>0;if(s.pin.length){const k=pinStep(s,t,hit);if(k>1)return void(jumpBuf=0);if(k)hit=false}const rule=ESC_RULES[escPlays(s)],fly=ESC_FLY.includes(escPlays(s));jumpBuf=0;if(rule){const cut=rule(s,t,hit,dt)===true;escFree();if(cut)return}else if(hit)escTurn(t);
   for(const m of s.marks){const at=escClose(s,m);if(at<=b.escT||at>t)continue;
     if(m.free){escLight(m,t,false);continue}
     const fin=ESC_FIN[escPlays(s)];if(fin){if(m.bad){if(m.golpe)cam.shake=Math.max(cam.shake,.6);else{dodges++;addScore(80)}}else if(bossWait(m)){if(fin(m))escLight(m,t,true);else escMiss(m)}continue}
@@ -3182,6 +3213,7 @@ function escStep(s,t,dt){const b=ball;
     else if(m.no){if(!m.ws[0].lit&&!m.ws[0].miss)escLight(m,t,false)}
     else if(!m.ws[0].lit&&!m.ws[0].miss&&b.hold!==m.t)escMiss(m)}
   if(s.d.boss&&escBossStep(s,t))return;
+  worldWarm(s,t);
   // Al final cae del cielo: aterriza en la letra justo cuando el mundo termina de aparecer.
   const u=s.final?clamp((s.t1-t)/TR_OUT,0,1):1;b.escT=t;b.y=s.first&&t<s.t0+TR_IN?b.wy:s.y-R+(fly?-b.fy*120*u:b.lane*16)-(u<1?620*u*u:0);b.groundY=s.y;b.vy=0;b.grounded=true;b.jumped=false;b.eco=false;b.air=0;jumpHoldT=0;
   while(wi<LV.words.length&&LV.words[wi].t<=t)wi++;
@@ -3459,14 +3491,18 @@ function escWorldSpot(y){const Z=base*cam.zE,py=(y-cam.y)*Z,px=(ball.x-cam.x)*Z,
 function escBlob(x,y,r,t,a){g.beginPath();for(let i=0;i<=44;i++){const q=i/44*6.2832,k=r*(1+a*(Math.sin(q*5+t*7)+.6*Math.sin(q*9-t*5)));g[i?'lineTo':'moveTo'](x+Math.cos(q)*k,y+Math.sin(q)*k)}g.closePath()}
 function escJag(y,k,up){g.beginPath();g.moveTo(-W*.1,up?-H*.3:H*1.6);for(let i=0;i<=36;i++){const x=-W*.1+W*1.2*i/36;g.lineTo(x,y+(seed(i,k)-.5)*H*.085+Math.sin(i*.9+k)*H*.02)}g.lineTo(W*1.1,up?-H*.3:H*1.6);g.closePath()}
 /** Estela de movimiento sobre lo ya pintado: copias corridas en la dirección del movimiento. */
-function escSmear(dx,dy,dz,x,y){if(!GFX.glow||Math.hypot(dx,dy)<6&&dz<.02)return;const w=Math.ceil(cv.width/2),h=Math.ceil(cv.height/2);if(!blurC||blurC.width!==w||blurC.height!==h)blurC=layer(w,h);const b=blurC.getContext('2d');b.globalAlpha=1;b.drawImage(cv,0,0,w,h);const n=GFX.bg>1?6:3;for(let i=1;i<=n;i++){const k=i/n;g.save();g.globalAlpha=.36*(1-k*.55);g.translate(x+dx*k,y+dy*k);g.scale(1+dz*k,1+dz*k);g.drawImage(blurC,-x,-y,W,H);g.restore()}g.globalAlpha=1}
+function escSmear(dx,dy,dz,x,y){if(!GFX.glow||Math.hypot(dx,dy)<6&&dz<.02)return;const w=Math.ceil(cv.width/4),h=Math.ceil(cv.height/4);if(!smC||smC.width!==w||smC.height!==h){smC=layer(w,h);smD=layer(w,h)}
+  // Las copias corridas se suman en un lienzo chico y al grande va una sola: varias capas a pantalla completa eran lo más caro de una transición.
+  const a=smC.getContext('2d'),b=smD.getContext('2d'),n=6,X=x/4*DPR,Y=y/4*DPR;a.globalCompositeOperation='copy';a.drawImage(cv,0,0,w,h);b.setTransform(1,0,0,1,0,0);b.globalAlpha=1;b.globalCompositeOperation='copy';b.drawImage(smC,0,0);b.globalCompositeOperation='source-over';
+  for(let i=1;i<=n;i++){const k=i/n,z=1+dz*k;b.setTransform(z,0,0,z,X+dx/4*DPR*k-X*z,Y+dy/4*DPR*k-Y*z);b.globalAlpha=1/(i+1);b.drawImage(smC,0,0)}
+  g.save();g.globalAlpha=.62;g.drawImage(smD,0,0,W,H);g.restore()}
 function escCompose(T,A,B,p,cx,cy){const e=inOut(T.p),v=Math.sin(Math.PI*clamp(T.p,0,1)),D=Math.hypot(W,H),at=(f,x,y,z,r)=>{g.save();g.translate(x,y);if(r)g.rotate(r);g.scale(z,z);g.translate(-x,-y);const o=f();g.restore();return o};
   if(T.k==='sube'||T.k==='lado'){const up=T.k==='sube',L=(up?H:W)*1.12,mv=(f,o)=>{g.save();g.translate(up?0:o,up?o:0);const q=f();g.restore();return q};g.fillStyle=p.soft;g.fillRect(0,0,W,H);mv(A,-e*L);const q=mv(B,(1-e)*L);escSmear(up?0:v*v*W*.09,up?v*v*H*.16:0,0,0,0);return q}
   if(T.k==='marco'){const q=at(B,W/2,H/2,1.18-.18*e),z=lerp(1,.27,e),x=lerp(W/2,W*(.5+T.side*.3),e),y=lerp(H/2,H*.25,e)+Math.max(0,T.p-.78)**2*H*9,r=-.13*T.side*e,b=H*.022*Math.min(1,e*5)/z;g.save();g.translate(x,y);g.rotate(r);g.scale(z,z);g.globalAlpha=clamp((1-T.p)*7,0,1);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-W/2-b+b*.8,-H/2-b+b,W+2*b,H+2*b);g.fillStyle='#fffaf0';g.fillRect(-W/2-b,-H/2-b,W+2*b,H+2*b);g.beginPath();g.rect(-W/2,-H/2,W,H);g.clip();g.translate(-W/2,-H/2);A();g.restore();g.globalAlpha=1;return q}
   if(T.k==='papel'){A();const y=lerp(H*1.2,-H*.62,e);g.save();escJag(y,3,false);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=GFX.glow?24:0;g.fillStyle='#f7f2e8';g.fill();g.restore();g.save();escJag(y,3,false);g.clip();g.fillStyle='rgba(60,50,40,.16)';for(let i=0;i<46;i++){g.beginPath();g.arc(seed(i,31)*W,y+seed(i,32)*H*.5,(1+3*seed(i,33))*base*1.5,0,6.284);g.fill()}g.restore();
     g.save();escJag(y+H*.4,8,false);g.clip();const q=B();g.restore();g.save();escJag(y+H*.4,8,false);g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=4;g.stroke();g.restore();return q}
   if(T.k==='tinta'){at(A,cx,cy,1+.25*e);const x=lerp(cx,W/2,e),y=lerp(cy,H/2,e),r=H*.04+D*.62*e,w=.1*(1-e);for(const [k,c] of [[1.13,p.key],[1.06,p.ink]]){g.fillStyle=c;escBlob(x,y,r*k,gt,w);g.fill()}g.save();escBlob(x,y,r,gt,w);g.clip();const q=at(B,x,y,1.45-.45*e);g.restore();escSmear(0,0,v*.09,x,y);return q}
-  if(T.k==='estrella'){const x=lerp(cx,W/2,e),y=lerp(cy,H/2,e),r=H*.045+D*1.4*Math.pow(T.p,1.9),a=-1.3*(1-e)*T.side;at(A,x,y,1+.3*e);glowOn('#fff',H*.04);g.fillStyle='#fff';starPath(x,y,r*1.16,a);g.fill();glowOff();g.save();starPath(x,y,r,a);g.clip();const q=at(B,x,y,1.4-.4*e);g.restore();escSmear(0,0,v*.07,x,y);return q}
+  if(T.k==='estrella'){const x=lerp(cx,W/2,e),y=lerp(cy,H/2,e),r=H*.045+D*1.4*Math.pow(T.p,1.9),a=-1.3*(1-e)*T.side;at(A,x,y,1+.3*e);g.fillStyle='#fff';if(GFX.glow){const A=g.globalAlpha;for(const [k,o] of [[1.34,.12],[1.25,.22]]){g.globalAlpha=A*o;starPath(x,y,r*k,a);g.fill()}g.globalAlpha=A}starPath(x,y,r*1.16,a);g.fill();g.save();starPath(x,y,r,a);g.clip();const q=at(B,x,y,1.4-.4*e);g.restore();escSmear(0,0,v*.07,x,y);return q}
   if(T.k==='aguja'){A();const a=-Math.PI/2,z=a+T.side*6.2832*e;g.save();g.beginPath();g.moveTo(W/2,H/2);g.arc(W/2,H/2,D,a,z,T.side<0);g.closePath();g.clip();const q=at(B,W/2,H/2,1.2-.2*e);g.restore();if(e<1){g.strokeStyle=p.key;g.lineCap='round';g.lineWidth=H*.018;g.globalAlpha=clamp((1-T.p)*6,0,1)*clamp(T.p*8,0,1);g.beginPath();for(const k of [a,z]){g.moveTo(W/2,H/2);g.lineTo(W/2+Math.cos(k)*D,H/2+Math.sin(k)*D)}g.stroke();g.fillStyle=p.ink;g.beginPath();g.arc(W/2,H/2,H*.035,0,6.284);g.fill();g.globalAlpha=1}return q}
   if(T.k==='bandas'){A();const n=9,w=W/n+1;g.save();g.beginPath();for(let i=0;i<n;i++){const k=inOut((T.p-.045*(T.side>0?i:n-1-i))/.62),h=H*k*1.02;if(h>0)g.rect(i*W/n,i%2?H-h:0,w,h)}g.fillStyle=p.soft;g.fill();g.clip();const q=B();g.restore();return q}
   if(ESC_COMPOSE[T.k])return ESC_COMPOSE[T.k](T,A,B,p,cx,cy,e,v,D,at);
@@ -3474,11 +3510,21 @@ function escCompose(T,A,B,p,cx,cy){const e=inOut(T.p),v=Math.sin(Math.PI*clamp(T
   const q=Math.pow(T.p,1.25),r=H*.05*Math.pow(D/(H*.05)*.95,q),x=lerp(cx,W/2,e),y=lerp(cy,H/2,e),rot=.5*(1-e)*T.side;at(A,x,y,1+.3*q+.8*q*q,T.side*.14*q);
   const hole=k=>{g.ellipse(x,y,r*.74*k,r*k,rot,0,6.284)};g.save();g.beginPath();hole(1);g.clip();const o=at(B,x,y,1.6-.6*e);g.restore();
   g.beginPath();g.ellipse(x,y,r*1.42,r*1.52,rot,0,6.284);hole(1);g.fillStyle=p.key;g.globalAlpha=clamp(T.p*8,0,1);g.fill('evenodd');g.globalAlpha=1;escSmear(0,0,v*.1,x,y);return o}
+/** Antes de volver al mundo se preparan sus palabras, una por cuadro: si no, se dibujan todas en el primer cuadro y se siente el tirón. */
+function worldWarm(s,t){if(!s.final||t<s.t1-5||t>s.t1-TR_OUT)return;const x=LV.path.xAt(s.t1),r=Math.hypot(W,H)/Math.max(.2,base*.6);for(const w of LV.words)if(!w.sprite&&w.x<x+r&&w.x+w.w>x-r)return void sprite(w)}
+/** El lado que se va de una transición es una foto: se dibuja una sola vez y la transición la mueve. Dibujar los dos lados
+ *  en vivo costaba de dos a cinco cuadros normales por cuadro. n: 0 el mundo al entrar, 1 la escena al salir o encadenar. */
+const STILL=[{},{}];
+const stillOk=(s,n,t)=>{const q=STILL[n];return q.s===s&&q.L===LV&&t>=q.t-.001&&t-q.t<1.1&&q.c.width===cv.width&&q.c.height===cv.height};
+function stillTake(s,n,t,spot){const q=STILL[n];if(!q.c||q.c.width!==cv.width||q.c.height!==cv.height)q.c=layer(cv.width,cv.height);const x=q.c.getContext('2d');x.globalCompositeOperation='copy';x.drawImage(cv,0,0);Object.assign(q,{s,L:LV,t,spot})}
+/** La foto de la escena que se va, puesta donde la transición la tenga: la bola queda en el mismo punto de la foto. */
+function stillScene(){const q=STILL[1],o=q.spot,M=g.getTransform(),X=o.rest.x,Y=o.rest.y;g.drawImage(q.c,0,0,W,H);return{...o,x:(M.a*X+M.c*Y+M.e)/DPR,y:(M.b*X+M.d*Y+M.f)/DPR}}
 /** El cuadro completo de una escena, con su transición si la hay, y la bola encima de todo. */
 function drawEscFrame(s,T,t){g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';let spot,p;
-  if(!T){spot=escPaint(s,t);p=spot.p;escHudSet(s,p)}
-  else{if(T.world){if(!worldC||worldC.width!==cv.width||worldC.height!==cv.height)worldC=layer(cv.width,cv.height);const w=worldC.getContext('2d');w.drawImage(cv,0,0)}
-    const world=y=>()=>{g.drawImage(worldC,0,0,W,H);return null},spots={},scene=(q,k)=>()=>{escHold=k==='a'&&T.a?ball.laneOld||0:null;try{spots[k]=escPaint(q,t)}finally{escHold=null}return spots[k]},ws=T.world?escWorldSpot(T.a?ball.wy:ball.y):null,pal=escPal(T.a||T.de,0);
+  if(!T){spot=pinDraw(s,t,escPaint(s,t));p=spot.p;escHudSet(s,p)}
+  else{if(T.world&&T.a){if(!stillOk(s,0,t))stillTake(s,0,t)}else if(T.world){if(!worldC||worldC.width!==cv.width||worldC.height!==cv.height)worldC=layer(cv.width,cv.height);const w=worldC.getContext('2d');w.drawImage(cv,0,0)}
+    if(T.de&&!stillOk(T.de,1,t)){escHold=T.a?ball.laneOld||0:null;let q;try{q=escPaint(T.de,t)}finally{escHold=null}stillTake(T.de,1,t,q);g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1}
+    const world=()=>()=>{g.drawImage(T.a?STILL[0].c:worldC,0,0,W,H);return null},spots={},scene=(q,k)=>()=>spots[k]=k==='a'?stillScene():escPaint(q,t),ws=T.world?escWorldSpot(T.a?ball.wy:ball.y):null,pal=escPal(T.a||T.de,0);
     const A=T.de?scene(T.de,'a'):world(),B=T.a?scene(T.a,'b'):world();
     // La mancha y la letra nacen en la bola, así que primero hay que saber dónde está.
     const c=T.de?(s.lastSpot||{x:W/2,y:H/2}):ws;escCompose(T,A,B,pal,c.x,c.y);
@@ -3491,6 +3537,24 @@ function drawEscFrame(s,T,t){g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.g
   if(GFX.grain){g.globalAlpha=.03;drawGrain()}g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1}
 function escHudSet(s,p){const k=s?(p&&p.claro?'escena claro':'escena'):'';if(k===escHud)return;escHud=k;const e=$('hud');e.classList.toggle('escena',!!s);e.classList.toggle('claro',!!(p&&p.claro))}
 let escHud='';
+// Pinchos: en las escenas de tocar, ruedas con púas que llegan a la bola entre palabra y palabra. Se saltan con el mismo
+// toque y a tiempo; si llegan, cuestan una vida. Dónde van lo decide escPins (07c-escenas.js) y viven en s.pin, aparte de
+// los golpes: las escenas no se enteran. Cuál va saltada (pinT) y cuándo se saltó (pinJ) viajan en la bola.
+const PIN_WIN=.17,PIN_LEAD=.95,PIN_HOP=.3;
+/** Devuelve 1 si el toque era para el pincho, 2 si la canción se devolvió y 0 si no pasó nada. */
+function pinStep(s,t,hit){const b=ball,u=s.pin.find(q=>q>b.pinT+.001);if(u===undefined)return 0;
+  if(hit&&Math.abs(u-t)<PIN_WIN){const m=escNear(s,t);if(!m||Math.abs(m.t-t)>Math.abs(u-t)){b.pinT=u;b.pinJ=t;dodges++;addScore(Math.abs(u-t)<.07?160:80);sfx('jump');return 1}}
+  if(t<=u+PIN_WIN*.8)return 0;b.pinT=u;if(dashT>0||invulnT>0){dodges++;return 0}b.noT=t;return escHurt(t)?2:0}
+/** Una rueda con púas: negra con filo blanco, para que se vea sobre cualquier color. */
+function pinWheel(x,y,r,a,rot,p){g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=a;g.beginPath();for(let i=0;i<20;i++){const q=i*Math.PI/10,z=i%2?r*.66:r*1.18;g.lineTo(Math.cos(q)*z,Math.sin(q)*z)}g.closePath();g.lineJoin='miter';g.lineWidth=r*.34;g.strokeStyle='#fff';g.stroke();g.fillStyle='#0b0b0d';g.fill();g.fillStyle=p.key;g.beginPath();g.arc(0,0,r*.3,0,6.284);g.fill();g.restore()}
+/** Los pinchos que vienen y el salto de la bola. Entra por el lado que le toca y llega justo cuando hay que saltar. */
+function pinDraw(s,t,spot){if(!s.pin.length)return spot;const b=ball,U=escU(),R0=U*.045,p=spot.p;
+  s.pin.forEach((u,i)=>{const n=u-t;if(n>PIN_LEAD||n<-.5)return;const side=s.o.dif==='dificil'||i%3<2?1:-1,x0=side>0?W+R0*2:-R0*2,done=b.pinT>=u-.001,rot=-side*t*7;
+    if(n>0&&!done){const e=1-n/PIN_LEAD,y0=spot.y-U*.1,x=lerp(x0,spot.x+side*spot.r,e),y=lerp(y0,spot.y,e*e);
+      g.save();g.globalAlpha=.55*Math.min(1,e*5);g.strokeStyle=p.key;g.lineWidth=U*.005;g.setLineDash([U*.012,U*.018]);g.lineDashOffset=-t*U*.2*side;g.beginPath();g.moveTo(x-side*R0*1.6,y);g.lineTo(spot.x+side*spot.r*1.7,spot.y);g.stroke();g.setLineDash([]);
+      if(n<.45){g.globalAlpha=1-n/.45;g.lineWidth=U*.007;g.beginPath();g.arc(spot.x,spot.y,spot.r*(1.7+3.2*n/.45),0,6.284);g.stroke()}g.restore();pinWheel(x,y,R0,1,rot,p)}
+    else{const e=(done?Math.max(0,t-Math.min(b.pinJ,u)):-n)/.4;if(e<1)pinWheel(spot.x-side*e*U*.34,spot.y+e*e*U*.16,R0*(1-.35*e),1-e,rot,p)}});
+  const h=(t-b.pinJ)/PIN_HOP;return h>=0&&h<1?{...spot,y:spot.y-Math.sin(Math.PI*h)*U*.11,rot:(spot.rot||0)+h*6.284}:spot}
 // Las escenas de apretar, volar y girar (sus reglas están en ESC_RULES, 13d-escenas.js, y sus golpes en 07c-escenas.js),
 // más las transiciones, los fondos y las composiciones que salieron de la segunda tanda de videos.
 // Medidas: U es el alto o un tanto del ancho, lo que sea menor, para que quepa igual en un celular parado.
@@ -4650,6 +4714,40 @@ function drawFin(c,t){g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCo
 function finGrain(){if(GFX.grain){g.globalAlpha=.03;drawGrain()}g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1}
 /** Los números de los resultados suben en vez de aparecer. */
 function finCount(){if(!kinOn())return;const e=$('rScore'),to=score,t0=performance.now(),end=e.textContent;const f=()=>{const u=(performance.now()-t0-500)/1100;if(u>=1||mode!=='results'||score!==to){e.textContent=end;return}e.textContent=Math.round(to*ease(Math.max(0,u))).toLocaleString('es');requestAnimationFrame(f)};f()}
+// Cómo se ven la onda y el golpe. Solo dibujo: a quién le pegan y cuánto suman se decide en 09-partida.js y 13-fisica.js.
+// Cada uno vive un momento en "powers"; su frente avanza hasta donde de verdad alcanza y las letras se levantan a su paso.
+const POW_LIFE=.7,POW_REACH={onda:240,golpe:220},powers=[];
+/** Nace un efecto. hits: los puntos [x,y] de lo que rompió, que revientan cuando el frente llega a ellos. */
+function powAdd(k,x,y,hits,a=0){powers.push({k,x,y,a,life:0,hits:hits.map(h=>({x:h[0],y:h[1]}))});if(powers.length>5)powers.shift()}
+/** Dónde va el frente: sale rápido y frena al llegar. */
+const powFront=p=>R+(POW_REACH[p.k]-R)*ease(clamp(p.life/(p.k==='onda'?.46:.38),0,1));
+function powStep(dt){for(let i=powers.length-1;i>=0;i--){const p=powers[i];p.life+=dt;if(p.life>POW_LIFE){powers.splice(i,1);continue}if(p.k==='onda'){p.x=ball.x;p.y=ball.y}
+  if(!p.hits.length)continue;const f=powFront(p),late=p.life>.45;p.hits=p.hits.filter(h=>{if(!late&&Math.hypot(h.x-p.x,h.y-p.y)>f)return true;if(LV)burst(h.x,h.y,14,230,40);rings.push({x:h.x,y:h.y,life:0});return false})}}
+/** Cuánto levanta (o hunde) a una letra lo que está pasando. Junto a la bola casi nada: ahí se pisa. */
+function powPush(x){let dy=0;for(const p of powers){const d=x-p.x,a=Math.abs(d),q=(a-powFront(p))/52,fade=1-p.life/POW_LIFE;dy-=(p.k==='onda'?20:15)*Math.exp(-q*q)*fade*clamp((a-40)/60,0,1);if(p.k==='golpe')dy+=9*Math.exp(-p.life*11)*Math.exp(-(d/150)*(d/150))}return dy}
+/** Forma de la bola: estirada mientras cae el golpe, aplastada al llegar. Devuelve [ancho, alto]. */
+function powShape(){if(slamPending&&!ball.grounded)return[.74,1.42];for(const p of powers)if(p.k==='golpe'&&p.life<.2){const k=1-p.life/.2;return[1+.6*k,1-.45*k]}return null}
+function drawOnda(p,Z,hue){const f=powFront(p),k=1-p.life/POW_LIFE,w=clamp(1-p.life/.5,0,1),n=GFX.parts?84:44;
+  // El frente es la forma de la música que suena en ese momento, enrollada.
+  const ring=(r,amp,turn)=>{g.beginPath();for(let i=0;i<=n;i++){const j=i%n,a=j/n*TAU+turn,m=tData?(tData[(j*5)%tData.length]-128)/128:0,rr=r+amp*(m*1.8+.45*Math.sin(j*.9+p.life*30));const x=p.x+Math.cos(a)*rr,y=p.y+Math.sin(a)*rr;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+  if(GFX.glow&&w>0){const s=R*(3+9*(1-w));g.globalAlpha=.75*w*w;g.drawImage(glowSprite,p.x-s,p.y-s,s*2,s*2)}
+  g.strokeStyle=`hsla(${hue},100%,72%,1)`;g.globalAlpha=.3*k;g.lineWidth=(18*k+4)/Z;ring(f,16*k,0);
+  g.strokeStyle='#fff';g.globalAlpha=.95*k;g.lineWidth=(5*k+1.2)/Z;ring(f,16*k,0);
+  for(let e=1;e<4;e++){const r=f-e*26*(1-w*.6);if(r<R+6)continue;g.globalAlpha=(.42-.1*e)*k;g.lineWidth=(2.4-.4*e)/Z;ring(r,7*k,e*.4)}
+  if(GFX.parts){g.globalAlpha=.8*k*w;g.lineWidth=2/Z;g.beginPath();for(let i=0;i<20;i++){const a=i/20*TAU+.15,c=Math.cos(a),s=Math.sin(a),r=f+10,l=8+26*w*(i%3?.5:1);g.moveTo(p.x+c*r,p.y+s*r);g.lineTo(p.x+c*(r+l),p.y+s*(r+l))}g.stroke()}}
+/** Se dibuja sobre el piso donde cayó, con su misma inclinación (p.a). */
+function drawGolpe(p,Z,hue){g.save();g.translate(p.x,p.y);g.rotate(p.a);const f=powFront(p),k=1-p.life/POW_LIFE,w=clamp(1-p.life/.3,0,1),h=62*k*k+4;
+  if(GFX.glow&&w>0){const s=150*(1.2-w*.4);g.globalAlpha=.9*w;g.drawImage(glowSprite,-s,-s*.35,s*2,s*.7)}
+  // Dos crestas que corren por las letras, una a cada lado, con la estela pegada al piso.
+  for(const d of[-1,1]){const x=d*f,y=0,b=d*Math.max(R,f-95);g.fillStyle=`hsla(${hue},100%,70%,1)`;g.globalAlpha=.34*k;g.beginPath();g.moveTo(b,y);g.quadraticCurveTo(x-d*22,y-h*.25,x+d*3,y-h*1.25);g.quadraticCurveTo(x+d*14,y-h*.3,x+d*22,y);g.closePath();g.fill();
+    g.fillStyle='#fff';g.globalAlpha=.95*k;g.beginPath();g.moveTo(b+d*30,y);g.quadraticCurveTo(x-d*12,y-h*.2,x,y-h);g.quadraticCurveTo(x+d*6,y-h*.25,x+d*12,y);g.closePath();g.fill()}
+  // La grieta donde cayó.
+  if(w>0){g.strokeStyle='#fff';g.globalAlpha=w;g.lineWidth=(3.4*w+.8)/Z;g.beginPath();for(let i=0;i<7;i++){const a=.35+i*.4,l=(34+(i*37%29))*(1.15-w*.5),c=Math.cos(a),s=Math.sin(a);g.moveTo(c*8,s*6);g.lineTo(c*l*.5+(i%2?6:-6),s*l*.5);g.lineTo(c*l,s*l)}g.stroke()}g.restore()}
+/** El golpe mientras baja: una cola de cometa hacia arriba. */
+function drawCaida(Z,hue){const h=clamp(ball.vy/1320,.5,1.4)*150,x=ball.x,y=ball.y;g.fillStyle=`hsla(${hue},100%,70%,1)`;g.globalAlpha=.3;g.beginPath();g.moveTo(x-R*1.25,y);g.quadraticCurveTo(x-R*.7,y-h*.6,x-6,y-h);g.quadraticCurveTo(x+R*.7,y-h*.6,x+R*1.25,y);g.fill();
+  g.fillStyle='#fff';g.globalAlpha=.6;g.beginPath();g.moveTo(x-R*.7,y);g.quadraticCurveTo(x-R*.3,y-h*.4,x-3,y-h*.72);g.quadraticCurveTo(x+R*.3,y-h*.4,x+R*.7,y);g.fill();
+  g.strokeStyle='#fff';g.globalAlpha=.4;g.lineWidth=2/Z;g.beginPath();for(const d of[-1,1]){g.moveTo(x+d*R*1.7,y+R*.6);g.lineTo(x+d*R*1.45,y-h*.45)}g.stroke()}
+function drawPowers(Z,hue){if(!powers.length&&!slamPending)return;g.save();g.globalCompositeOperation='lighter';g.lineJoin='round';if(slamPending&&!ball.grounded&&ball.state==='run')drawCaida(Z,hue);for(const p of powers)(p.k==='onda'?drawOnda:drawGolpe)(p,Z,hue);g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle=g.strokeStyle='#fff'}
 const stars=Array.from({length:150},()=>{const f=Math.random();return{x:Math.random(),y:Math.random(),f:.05+f*f*.5,a:.2+Math.random()*.6,tw:.5+Math.random()*2,p:Math.random()*6}});
 const ambienceDust=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*2.2,speed:5+Math.random()*18,phase:Math.random()*6.28,depth:.4+Math.random()*.6}));
 const skyline=Array.from({length:34},(_,i)=>({x:i/34,w:.012+Math.random()*.022,h:.035+Math.random()*.12,seed:Math.random(),tower:Math.random()>.72}));
@@ -4721,7 +4819,7 @@ function drawPrizes(t,Z,xmin,xmax){
     const drawSlow=LV.slowdowns;for(let si2=lowerBoundX(drawSlow,xmin);si2<drawSlow.length;si2++){const o=drawSlow[si2];if(o.x>xmax)break;if(o.got||t<o.tA)continue;const a=clamp((t-o.tA)/.45,0,1),yy=o.y+Math.sin(t*2+o.x)*5,rr=24+beat*7;
       g.globalCompositeOperation='lighter';g.globalAlpha=a*.45;g.drawImage(glowSprite,o.x-rr*1.6,yy-rr*1.6,rr*3.2,rr*3.2);g.globalAlpha=a*.85;g.lineWidth=2.2;g.beginPath();g.arc(o.x,yy,rr,0,6.283);g.stroke();g.globalAlpha=a;g.save();g.translate(o.x,yy);g.rotate(Math.sin(t*2+o.x)*.12);g.beginPath();g.moveTo(-7,-10);g.lineTo(7,-10);g.lineTo(3,-3);g.lineTo(-3,3);g.lineTo(-7,10);g.lineTo(7,10);g.stroke();g.restore();g.globalCompositeOperation='source-over';g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';g.font=fontAt(9/Z);g.fillText('0.90×',o.x,yy+rr+10/Z)}}
 function render(t){
-  const es=(mode==='play'||mode==='paused'||mode==='rewind'||mode==='replay')&&LV?escAt(LV,t):null,tr=es?escTrans(es,t):null;if(!es)escHudSet(null);if(es&&!(tr&&tr.world)){drawEscFrame(es,tr,t);return}
+  const es=(mode==='play'||mode==='paused'||mode==='rewind'||mode==='replay')&&LV?escAt(LV,t):null,tr=es?escTrans(es,t):null;if(!es)escHudSet(null);if(es&&(!(tr&&tr.world)||tr.a&&stillOk(es,0,t))){drawEscFrame(es,tr,t);return}
   const fin=finNow(),fT=fin?finTime(t):0;if(!fin)finHudSet(false);else if(mode==='results'||fT-fin.t0>=FIN_IN){drawFin(fin,fT);return}
   const ballY=ball.y;if(tr||fin)ball.y=-1e7;
   g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);drawScene(t);
@@ -4775,7 +4873,7 @@ function render(t){
       else if(p<1&&w.kin===4){ang=q*.42*(w.seed>.5?1:-1);sc=.82+.18*rev}
       else if(p<1&&w.kin===5){oy+=Math.sin(w.ord*1.3+t*2)*q*16;ox+=Math.sin(w.ord)*q*8}
       if(p>=1&&w.kin===5)oy+=Math.sin(t*2+w.ord*1.3)*1.5*w.e;if(p>=1&&w.kin===4)ang=Math.sin(t*1.5+w.seed*6)*.012*w.e;
-      ang+=(w.a||0);sc*=1+q*.18;
+      ang+=(w.a||0);sc*=1+q*.18;if(powers.length)oy+=powPush(w.x+w.w*.5);
       // Disparadores de área y estilo de la letra: solo dibujo (la plataforma no se mueve y cerca de la bola no actúan).
       let fxA=wg?wg.al:1;const ahead=w.x-ball.x,safe=lyricSafe(ahead+w.w*.5,v);
       const kn=w.hitT!==undefined&&kinOn(),kl=kn?kinLeft(t,w.hitT):0;
@@ -4815,12 +4913,11 @@ function render(t){
     {const d=beatDistance(LV.grid,t),cue=1-clamp(d/Math.min(.18,LV.grid.beat*.4),0,1);
       if(cue>0){g.globalAlpha=cue*.8;g.lineWidth=(1.6+cue)/Z;g.beginPath();g.arc(ball.x,ball.y,R+11+(1-cue)*15,0,6.283);g.stroke()}}
     drawFlightMark(t,Z);
-    if(pulseT>0){const q=pulseT/.55;g.globalCompositeOperation='lighter';g.globalAlpha=q*.7;g.lineWidth=(3+2*q)/Z;g.beginPath();g.arc(ball.x,ball.y,R+18+(1-q)*185,0,6.283);g.stroke();g.globalCompositeOperation='source-over'}
-    if(slamT>0){g.globalAlpha=.45;g.lineWidth=2/Z;g.beginPath();g.moveTo(ball.x,ball.y+R);g.lineTo(ball.x,ball.y+R+70*slamT/.42);g.stroke()}
+    drawPowers(Z,hue);
     if(shield){g.globalAlpha=.8;g.lineWidth=2;g.beginPath();g.arc(ball.x,ball.y,R+9+Math.sin(t*4)*2,0,6.283);g.stroke()}
     if(magnetT>0){g.save();g.translate(ball.x,ball.y);g.rotate(t*1.4);g.globalCompositeOperation='lighter';g.strokeStyle='#72efff';g.globalAlpha=.35+.18*Math.sin(t*7);g.lineWidth=1.6/Z;g.beginPath();g.arc(0,0,R+19,0,2.25);g.stroke();g.beginPath();g.arc(0,0,R+25,Math.PI,Math.PI+2.25);g.stroke();g.restore();g.globalCompositeOperation='source-over'}
     if(ghost){g.globalAlpha=.4+.5*Math.sin(t*40);g.lineWidth=2;g.beginPath();g.arc(ball.x,ball.y,R,0,6.283);g.stroke()}
-    else{g.globalAlpha=1;g.beginPath();g.arc(ball.x,ball.y,R,0,6.283);g.fill();g.save();g.translate(ball.x,ball.y);const sq=clamp(ball.vy/900,-.3,.3);g.scale(dashT>0?1.7:1+sq*.3,1-sq*.3);g.rotate(ball.spin);g.strokeStyle='#000';g.globalAlpha=.5;g.lineWidth=2;g.beginPath();g.arc(0,0,R-5,-.9,1.9);g.stroke();g.restore()}
+    else{g.globalAlpha=1;const ps=powShape();g.beginPath();ps?g.ellipse(ball.x,ball.y+(ps[1]<1?R*(1-ps[1]):0),R*ps[0],R*ps[1],0,0,6.283):g.arc(ball.x,ball.y,R,0,6.283);g.fill();g.save();g.translate(ball.x,ball.y);const sq=clamp(ball.vy/900,-.3,.3);g.scale(dashT>0?1.7:1+sq*.3,1-sq*.3);g.rotate(ball.spin);g.strokeStyle='#000';g.globalAlpha=.5;g.lineWidth=2;g.beginPath();g.arc(0,0,R-5,-.9,1.9);g.stroke();g.restore()}
 
     g.save();g.translate(ball.x,ball.y);g.rotate(-t*(1.2+beat*2));g.globalCompositeOperation='lighter';g.strokeStyle=`hsla(${hue},100%,72%,1)`;g.globalAlpha=ghost?.3:.34+beat*.34;g.lineWidth=(1.2+beat*1.6)/Z;g.beginPath();g.arc(0,0,R+5+beat*4,.15,2.15);g.stroke();g.strokeStyle=`hsla(${(hue+105)%360},100%,75%,1)`;g.globalAlpha=.22+beat*.25;g.beginPath();g.arc(0,0,R+9+beat*5,3.3,5.5);g.stroke();g.restore();g.globalCompositeOperation='source-over';
   }
@@ -5645,7 +5742,7 @@ addEventListener('keydown',e=>{
   if((mode==='play'||mode==='rewind')&&practice&&!act&&!e.repeat&&!e.ctrlKey&&pracKey(k)){e.preventDefault();return}
   if(mode==='play'){
     const dir=escKeyDir(k,act,kind);if(dir>=0&&escControl(dir,1,e.repeat)){e.preventDefault();return}
-    const lado=k==='ArrowLeft'||k==='a'?0:k==='ArrowRight'||k==='d'?1:-1;if(lado>=0&&!act&&escSide(lado)){e.preventDefault();return}
+    const lado=k==='ArrowLeft'||k==='a'?0:k==='ArrowRight'||k==='d'?1:-1;if(lado>=0&&!act&&escLado(lado)){e.preventDefault();return}
     if(act==='jump'){e.preventDefault();if(!e.repeat)jump()}
     else if(act==='fall'){e.preventDefault();fastFall=true}
     else if(act==='dash'){e.preventDefault();if(!e.repeat)dash()}

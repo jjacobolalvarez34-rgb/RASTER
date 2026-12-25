@@ -6435,3 +6435,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: probar el modo práctica y la pausa. "Sync fork" para que salga en la web.
 - Sigue: onda y golpe nuevos (hechos, sin subir), dificultad de los modos, reparto por secciones y transiciones que se traban.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 128: PULSO 2.22.0 en la tienda, Difícil y Extremo con más exigencia
+
+**Qué pidió el dueño:** que los modos de Rubén no queden fáciles en Difícil y Extremo, que las escenas no entren en medio de una parte de la canción, saber si el tirón al cambiar de modo era su computador, y mejorar la animación de la Onda y el Golpe.
+
+**Qué se hizo**
+- Difícil y Extremo piden golpes más seguidos y traen círculos con pinchos en las escenas de tocar. Las vidas no cambian (3 y 1).
+- Las escenas empiezan donde empieza una parte de la canción: 85 de 86, antes 15 de 54.
+- El tirón era del juego: en cada cambio dibujaba dos mundos enteros por cuadro. Entrar a una escena bajó de 117 a 65 milisegundos por cuadro en este equipo sin gráfica, que es lo que tarda un cuadro normal.
+- Onda y Golpe con dibujo y sonido nuevos.
+- Arreglo: en las escenas de carriles, las flechas (y A/D) no hacían nada.
+- Arreglo: en Extremo, algunas bombas pedían tres toques en 0,6 segundos. Ahora nunca piden más de lo que alcanza una persona.
+- Unión en tres partes con la versión de la tienda. La canción que puso el dueño quedó idéntica (comparada por huella).
+
+**Pruebas:** los 22 archivos de prueba de PULSO en verde; `test:web` 8 de 8.
+
+**Pendiente**
+- Del usuario: jugar en Difícil y Extremo y decir si ya aprieta. "Sync fork" para que salga en la web.
+- Sigue: el editor (escenas por familias, jefes editables, imágenes propias).
+- Antes de hacer público PULSO: quitar Find Your Flame.
