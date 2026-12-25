@@ -38,6 +38,7 @@ import { DECOR_THEMES, placeDecor, type DecorTheme, type Piece } from '../../../
 import type { Cell } from '../../../../packages/games/risco/game.ts';
 import { drawDecor, paintDecor } from './fichas.ts';
 import { LIGHT_COLOR, paintRock, type RockLight } from './piedra.ts';
+import { buildVolume, type Volume } from './volumen.ts';
 import { Shake, SHAKE } from '../../../../packages/brand/shake.ts';
 
 const BASE = '../../risco/';
@@ -183,6 +184,8 @@ interface RoomArt {
   /** Vista 2.5D: el costado (bloques enteros), la tapa (su borde de arriba o de abajo) y el filo de atrás. */
   depth?: { side: HTMLCanvasElement; cap: HTMLCanvasElement; rim: HTMLCanvasElement; dirKey: string };
   data: RoomData;
+  /** Las capas hacia el fondo, lo que sostiene las repisas y la luz del aire (D-123). */
+  vol: Volume;
   /** Fichas del bioma (D-041): estilo de los bordes y piezas que decoran. */
   theme: DecorTheme;
   decor: Piece[];
@@ -225,7 +228,9 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
   const solid = (x: number, y: number) => cellAt(room, x, y) === '#' && y < ROWS;
   // Fichas del bioma: dónde van se decide antes, porque las luces tiñen la roca.
   const decor = placeDecor(data, biome, seed, avoid);
-  paintRock(g, COLS, ROWS, TILE, solid, biome, seed, rockLights(room, decor));
+  const lamps = rockLights(room, decor);
+  paintRock(g, COLS, ROWS, TILE, solid, biome, seed, lamps);
+  const vol = buildVolume(c, COLS, ROWS, TILE, solid, biome, seed, lamps);
   // Lo que nace en los bordes: pasto arriba y raíces abajo.
   let r = seed * 9973;
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
@@ -416,7 +421,7 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
       }
     }
   }
-  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines, pal.light, pal.hang), biome, pal, drafts, lava, jets, data, theme, decor };
+  return { canvas: c, blades, vines, water, amb: buildAmbient(data, seed, vines, pal.light, pal.hang), biome, pal, drafts, lava, jets, data, theme, decor, vol };
 }
 
 /** Siluetas para la vista 2.5D. La tapa es el borde que mira hacia donde va el fondo (arriba si se ve desde abajo… al revés). */
@@ -838,9 +843,11 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
     if (e === 'land') {
       puff(b.x, b.y, airVy > 380 ? 7 : 5);
       squashV -= Math.max(1.2, Math.min(4.8, airVy / 90));
+      landT = airVy > 160 ? 0.21 : 0;
     } else if (e === 'jump' || e === 'doubleJump') {
       puff(b.x, b.y, 5);
       squashV += e === 'jump' ? 3.6 : 3;
+      flipT = e === 'jump' ? 0 : 0.3;
     } else if (e === 'wallJump') {
       puff(b.x - b.facing * 6, b.y - 6, 4);
       squashV += 2.6;
@@ -1042,9 +1049,21 @@ function stepParticles(): void {
   flash = Math.max(0, flash - DT);
 }
 
+/** Momentos que piden su propia animación: caer al piso, el segundo salto y cuánto lleva sin moverse. */
+let landT = 0, flipT = 0, stillT = 0;
 /** Animación a mostrar; si la hoja trae nado en direcciones, elige según hacia dónde va. */
 function pickAnim(b: Body, inp: Input): string {
   const a = animOf(b, inp).anim;
+  landT -= DT;
+  flipT -= DT;
+  stillT = a === 'quieto' ? stillT + DT : 0;
+  if (a === 'salto' && flipT > 0) return 'giro';
+  if (a === 'pared' && (b.climbing || b.grabbing) && Math.abs(b.vy) > 8) return 'trepar';
+  if (a === 'quieto' && landT > 0) return 'aterrizar';
+  // Va para un lado y empuja para el otro, o soltó a toda velocidad: frena.
+  const push = inp.left ? -1 : inp.right ? 1 : 0;
+  if (a === 'correr' && Math.abs(b.vx) > 45 && push !== Math.sign(b.vx)) return 'frenar';
+  if (a === 'quieto' && stillT % 9 > 7.2) return 'acicalarse';
   if (a !== 'nadar' || !meta.anims.nadarArriba) return a;
   const speed = Math.hypot(b.vx, b.vy);
   if (speed < 40) return 'nadar';
@@ -1074,10 +1093,31 @@ fit();
 
 /** Al píxel de pantalla más cercano: se mueve suave sin que la imagen tome píxeles del cuadro vecino. */
 const snap = (v: number) => Math.round(v * scale) / scale;
-const ANCHOR_X: Record<string, number> = { pared: 24, nadar: 21 };
+const ANCHOR_X: Record<string, number> = { pared: 24, trepar: 24, nadar: 21, giro: 17 };
 const CENTERED = new Set(['nadarArriba', 'nadarDiagArriba', 'nadarDiagAbajo', 'nadarAbajo']);
 
-function drawSprite(img: CanvasImageSource, name: string, f: number, x: number, y: number, flip: boolean, sq = 0): void {
+/** El cuadro del personaje con la luz del lugar encima: se tiñe del color de lo que lo alumbra. */
+const litC = document.createElement('canvas');
+litC.width = litC.height = 32;
+const litG = litC.getContext('2d')!;
+let lightNow: [number, number, number] = [0, 0, 0];
+function litFrame(img: CanvasImageSource, sx: number, sy: number, w: number, h: number): CanvasImageSource {
+  const l = curArt().vol.lightAt(Math.round(curBody().x), Math.round(curBody().y - 10));
+  lightNow = lightNow.map((v, i) => v + (l[i]! - v) * 0.12) as [number, number, number];
+  const m = Math.max(...lightNow, 0.02);
+  litG.globalCompositeOperation = 'copy';
+  litG.drawImage(img, sx, sy, w, h, 0, 0, w, h);
+  litG.globalCompositeOperation = 'source-atop';
+  // En lo oscuro baja un poco (nunca tanto que se pierda) y cerca de una luz toma su color.
+  const dim = Math.max(0, 0.24 - m * 0.6), tint = Math.min(0.34, m * 0.62);
+  litG.fillStyle = `rgba(4, 9, 20, ${dim.toFixed(3)})`;
+  litG.fillRect(0, 0, w, h);
+  litG.fillStyle = `rgba(${lightNow.map((v) => Math.round((v / m) * 255)).join(', ')}, ${tint.toFixed(3)})`;
+  litG.fillRect(0, 0, w, h);
+  return litC;
+}
+
+function drawSprite(img: CanvasImageSource, name: string, f: number, x: number, y: number, flip: boolean, sq = 0, lit = false): void {
   const a = meta.anims[name] ?? meta.anims.quieto!;
   const { w, h } = meta.frame;
   const centered = CENTERED.has(name);
@@ -1094,19 +1134,26 @@ function drawSprite(img: CanvasImageSource, name: string, f: number, x: number, 
   }
   ctx.translate(dx + (flip ? w : 0), snap(yy - ay));
   if (flip) ctx.scale(-1, 1);
-  ctx.drawImage(img, f * w, a.row * h, w, h, 0, 0, w, h);
+  if (lit) ctx.drawImage(litFrame(img, f * w, a.row * h, w, h), 0, 0);
+  else ctx.drawImage(img, f * w, a.row * h, w, h, 0, 0, w, h);
   ctx.restore();
 }
 
 function frameOf(b: Body): number {
   const a = meta.anims[anim];
   if (!a) return 0;
-  if (anim === 'salto') return animOf(b, lastInput).frame ?? 2;
+  if (anim === 'salto') {
+    const f = animOf(b, lastInput).frame ?? 2;
+    return f === 3 && Math.floor(animT * 11) % 2 ? 5 : f; // al caer, las orejas y la cola tiemblan
+  }
+  if (anim === 'aterrizar') return Math.min(2, Math.floor(animT * a.fps));
   if (anim === 'pared') return b.stamina < 30 ? 2 : b.vy !== 0 ? 1 : 0;
   if (anim === 'estirarse') return Math.min(a.count - 1, Math.floor(animT * a.fps));
   if (anim === 'quieto') {
-    const blink = Math.floor(animT * 10) % 37 === 0 && animT > 1;
-    return blink ? 4 : Math.floor(animT * a.fps) % 4;
+    // Respira y mueve la cola (0 a 5); de vez en cuando parpadea (6) o para una oreja (7).
+    if (Math.floor(animT * 10) % 37 === 0 && animT > 1) return 6;
+    if (Math.floor(animT * 4) % 23 === 9) return 7;
+    return Math.floor(animT * a.fps) % 6;
   }
   return Math.floor(animT * a.fps) % a.count;
 }
@@ -1328,6 +1375,11 @@ function drawWorldThings(art: RoomArt, index: number, now: number): void {
   }
 }
 
+/** Lo hondo de la sala: cada capa se corre un poco según dónde está el personaje. */
+function drawVolume(art: RoomArt, px: number, py: number): void {
+  for (const s of art.vol.slabs) ctx.drawImage(s.img, -snap((px - VW / 2) * s.move), -snap((py - VH / 2) * s.move));
+}
+
 /** Vista 2.5D: el fondo de los bloques, corrido hacia donde va la profundidad (la de la caja 3D si hay). */
 function drawDepth(art: RoomArt): void {
   if (depthE <= 0.01) return;
@@ -1380,6 +1432,7 @@ function drawScene(index: number, t: number, ox: number, oy: number, who: { b: B
   const data = curRooms()[index]!;
   ctx.save();
   ctx.translate(Math.round(ox), Math.round(oy));
+  drawVolume(art, who ? who.px : VW / 2, who ? who.py : VH / 2);
   drawDepth(art);
   ctx.drawImage(art.canvas, 0, 0);
   drawWorldThings(art, index, t);
@@ -1464,6 +1517,11 @@ function frame(now: number): void {
   }
   ctx.globalAlpha = 1;
   drawFog(art.biome, VH - 70, 11, 0.55, t);
+  if (!shift) {
+    const n = art.vol.near, nx = 40 + snap((px - VW / 2) * 0.1);
+    ctx.drawImage(n.img, nx, 0, VW, n.h, 0, 0, VW, n.h);
+    ctx.drawImage(n.img, nx, VH - 16, VW, 16, 0, VH - 16, VW, 16);
+  }
   ambient.drawMood(ctx);
   if (flash > 0) {
     // Tope de 0,08 de luz: por debajo del cambio que cuenta como destello peligroso.
@@ -1492,14 +1550,32 @@ function drawCharacter(b: Body, px: number, py: number): void {
     // Muerte: si la hoja ya trae daño y morir, se usan; si no, alcanza con el estallido de píxeles.
     const since = 0.5 - b.dead;
     const flip = b.facing < 0;
-    if (meta.anims.dano && since < 0.1) drawSprite(sheet, 'dano', since < 0.05 ? 0 : 1, deathAt.x, deathAt.y + BODY_H / 2, flip);
+    if (meta.anims.dano && since < 0.1) drawSprite(sheet, 'dano', since < 0.05 ? 0 : 2, deathAt.x, deathAt.y + BODY_H / 2, flip); // sin el cuadro del destello (calma)
     else if (meta.anims.morir && since < 0.45) drawSprite(sheet, 'morir', Math.min(5, Math.floor((since - 0.1) / 0.06)), deathAt.x, deathAt.y + BODY_H / 2, flip);
     return;
   }
   const img = b.dashes > 0 ? sheet : sheetOff;
   // Cansado: parpadea para avisar que se va a soltar.
   if (b.grabbing && b.stamina < 30 && Math.floor(performance.now() / 90) % 2 === 0) return;
-  drawSprite(img, anim, frameOf(b), px, py, b.facing < 0, Math.abs(squash) > 0.015 ? squash : 0);
+  // Sombra y, en piso liso, su reflejo: queda apoyado en el lugar.
+  if (b.onGround) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(snap(px - 9), snap(py), 18, 1);
+    ctx.fillRect(snap(px - 6), snap(py + 1), 12, 1);
+    const biome = curArt().biome;
+    if (biome === 'noche' || biome === 'neon') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px - 20, Math.round(py) + 1, 40, 7);
+      ctx.clip();
+      ctx.globalAlpha = 0.2;
+      ctx.translate(0, Math.round(py) * 2 + 1);
+      ctx.scale(1, -1);
+      drawSprite(img, anim, frameOf(b), px, Math.round(py), b.facing < 0);
+      ctx.restore();
+    }
+  }
+  drawSprite(img, anim, frameOf(b), px, py, b.facing < 0, Math.abs(squash) > 0.015 ? squash : 0, true);
 }
 
 requestAnimationFrame(frame);

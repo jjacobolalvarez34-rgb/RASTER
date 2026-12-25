@@ -6516,3 +6516,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: ver los cuatro videos. Los dos reels verticales (1080x1920, 55 y 62 segundos, con su jefe) ya salen con el arreglo de los círculos y con la música cuadrada.
 - El grabador del primer tráiler (`graba.cjs`) falla en las escenas; el tráiler nuevo sale del grabador nuevo.
 - Del usuario: la canción del tráiler en ElevenLabs. "Sync fork".
+
+## 2026-12-25 — Paso 132: PULSO 2.25.0 en la tienda y RISCO con volumen, luz y personaje nuevo
+
+**Qué pidió el dueño:** en PULSO, que el intro se vea entero, que la cámara muestre hacia dónde va la bola cuando la letra baja, y ordenar récord, porcentaje y clasificación. En RISCO, ambientes con la profundidad de Rain World y REPLACED, y mejores dibujos y animaciones del personaje.
+
+**Qué se hizo**
+- **PULSO 2.25.0:** el intro arranca siempre desde el principio; la cámara deja ver el doble de camino cuando va hacia abajo; el récord sale ordenado con lo que falta para la siguiente letra. Unión sin choques y la canción que puso el dueño, idéntica (comparada por huella).
+- **RISCO:** roca con fondo, repisas con apoyos, luz con sombras y primer plano desenfocado (D-123). Personaje redibujado con 18 animaciones.
+
+**Pruebas:** los 24 archivos de PULSO en verde; `lint` limpio; las 54 pruebas de lógica de RISCO en verde; 55 cuadros por segundo sin gráfica.
+
+**Pendiente**
+- Sigue: el modo Subida de RISCO, el juego de carros, música libre para PULSO y videos.
+- Del usuario: "Sync fork" y ver RISCO en el proyector.
+- Antes de hacer público PULSO: quitar Find Your Flame.

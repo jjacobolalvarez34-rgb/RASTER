@@ -1228,3 +1228,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** lo pidió el dueño: la cuenta de PULSO debe ser la de RASTER, y ahí van el nivel, los logros y lo que se hace en el editor.
 **Costo conocido:** en un computador compartido hay que tocar "Salir de la cuenta". Además, los juegos invitados de la web comparten origen con la página: uno malicioso podría leer la sesión. Hoy son todos de confianza; si se aceptan juegos de otros, primero hay que aislarlos (está anotado en PENDIENTES).
 **Cambia a:** D-090, donde la sesión de la web se cerraba con la pestaña.
+
+## D-123 — RISCO: la profundidad y la luz se hornean por sala
+**Fecha:** 2026-12-25
+**Decisión:** el volumen de la roca, los apoyos de las repisas y la luz con sombras se calculan una vez, al dibujar la sala, y quedan como imágenes. En cada cuadro solo se mueven dos planos y un primer plano recortado.
+**Por qué:** el dueño pidió la profundidad de Rain World y REPLACED, y RISCO tiene que andar en equipos sin tarjeta gráfica. La primera versión dibujaba demasiadas capas a pantalla completa y bajaba a 30 cuadros por segundo; así quedó en 55 en la prueba sin gráfica.
+**Límite conocido:** la luz de la roca no cambia mientras se juega; lo que se mueve (agua, faroles, clima) va encima.

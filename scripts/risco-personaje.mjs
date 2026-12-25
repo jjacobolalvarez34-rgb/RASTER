@@ -24,8 +24,8 @@ const mx = (a, b, u) => P.col(P.mix(arr(a), arr(b), u));
 
 // Rampa del cuerpo: blanco de la marca con sombras hacia el azul (mezclas, no colores inventados).
 const SKINS = {
-  blanco: { ramp: [mx('#5C8BFF', '#000000', 0.45), mx('#F2F2F2', '#5C8BFF', 0.62), mx('#F2F2F2', '#5C8BFF', 0.3), hex('#F2F2F2')], lit: mx('#5C8BFF', '#000000', 0.45), shade: mx('#2E6BFF', '#000000', 0.72) },
-  azul: { ramp: [mx('#2E6BFF', '#000000', 0.55), mx('#2E6BFF', '#000000', 0.2), hex('#5C8BFF'), mx('#5C8BFF', '#F2F2F2', 0.45)], lit: mx('#2E6BFF', '#000000', 0.55), shade: mx('#2E6BFF', '#000000', 0.8) },
+  blanco: { ramp: [mx('#5C8BFF', '#000000', 0.3), mx('#F2F2F2', '#5C8BFF', 0.85), mx('#F2F2F2', '#5C8BFF', 0.58), mx('#F2F2F2', '#5C8BFF', 0.34), mx('#F2F2F2', '#5C8BFF', 0.13), hex('#F2F2F2')], ear: mx('#FF3DCB', '#F2F2F2', 0.45), lit: mx('#5C8BFF', '#000000', 0.45), shade: mx('#2E6BFF', '#000000', 0.72) },
+  azul: { ramp: [mx('#2E6BFF', '#000000', 0.55), mx('#2E6BFF', '#000000', 0.32), mx('#2E6BFF', '#000000', 0.08), hex('#5C8BFF'), mx('#5C8BFF', '#F2F2F2', 0.25), mx('#5C8BFF', '#F2F2F2', 0.5)], ear: mx('#FF3DCB', '#5C8BFF', 0.5), lit: mx('#2E6BFF', '#000000', 0.55), shade: mx('#2E6BFF', '#000000', 0.8) },
 };
 const VISOR = { on: hex('#00FF85'), off: hex('#5A5A5A') };
 const G = 29; // fila del piso en el lienzo de 30 (antes del contorno)
@@ -47,20 +47,23 @@ function render(p, skin) {
   }
   for (let i = 0; i < 900; i++) if (tmp.px[i]) mask[i] = 1;
   const m = (x, y) => x >= 0 && y >= 0 && x < 30 && y < 30 && mask[y * 30 + x];
-  // Luz desde arriba a la izquierda: borde de luz, cuerpo, sombra abajo y a la derecha.
-  const o = new P.Buf(30, 30);
+  // Volumen de verdad: la altura de las formas fundidas da hacia dónde mira cada punto, y eso, el tono (luz de arriba a la izquierda).
+  const o = new P.Buf(30, 30), at = (x, y) => (m(x, y) ? Math.sqrt(Math.max(0.2, Hf(x, y))) : 0);
   for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) {
     if (!m(x, y)) continue;
-    let c = 2;
-    if (!m(x, y + 1) || !m(x + 1, y) || (p.ground && y >= G) ) c = 1;
-    else if (!m(x, y + 2) || !m(x + 2, y + 1)) c = 1;
-    if (!m(x, y - 1) || (!m(x - 1, y) && m(x, y + 1))) c = c === 1 && !m(x + 1, y) ? 1 : 3;
-    if (p.ground && y >= G && !m(x - 1, y)) c = 1;
-    o.pset(x, y, S.ramp[p.flash ? 3 : c]);
+    const nx = at(x - 1, y) - at(x + 1, y), ny = at(x, y - 1) - at(x, y + 1), nl = Math.hypot(nx, ny, 0.9);
+    let v = (0.9 * 0.42 - nx * 0.42 - ny * 0.78) / nl; // -1 a 1
+    if (p.ground) v -= Math.max(0, y - G + 4) * 0.085; // la panza, en sombra
+    let c = v > 0.74 ? 5 : v > 0.42 ? 4 : v > 0.05 ? 3 : v > -0.34 ? 2 : 1;
+    if (!m(x, y - 1) && !(p.ground && y >= G - 1)) c = Math.max(c, 5);
+    if (!m(x, y + 1) && c > 1) c = 1; // rebote frío abajo
+    o.pset(x, y, S.ramp[p.flash ? 5 : c]);
   }
+  // Adentro de la oreja de más acá, un punto rosado.
+  if (p.ears !== null && !p.flash && !p.eyePts && ry > 3.7) { const [x, y] = rot([hx + 2.9 - e * 1.9, hy - ry - 0.6 - up * 0.6 + e * 1.2]).map(Math.round); if (o.get(x, y) && o.get(x, y - 1)) o.pset(x, y, S.ear); }
   if (p.eyePts) { // ojos sueltos (nado en diagonal o en vertical): dos píxeles con su sombra
     for (const [x, y] of p.eyePts) { const X = Math.round(x), Y = Math.round(y); if (o.get(X - 1, Y)) o.pset(X - 1, Y, S.lit); o.pset(X, Y, VISOR[p.visor ?? 'on']); if (!p.blink) o.pset(X, Y + 1, VISOR[p.visor ?? 'on']); }
-    return P.selout(o, p.flash ? S.ramp[2] : S.lit, S.shade);
+    return P.selout(o, p.flash ? S.ramp[3] : S.lit, S.shade);
   }
   // Ojos = visor del dash.
   const ex = p.eyes ?? [hx - 0.6, hx + 2.6], eh = p.blink ? 1 : 2, eyy = Math.round(hy - 0.6 + (p.blink ? 0.6 : 0));
@@ -72,24 +75,60 @@ function render(p, skin) {
     for (const x of ex) { const X = Math.round(x); for (let j = 0; j < eh; j++) if (o.get(X - 1, eyy + j)) o.pset(X - 1, eyy + j, S.lit); }
   }
   if (p.eyes !== null) for (const x of ex) for (let j = 0; j < eh; j++) o.pset(Math.round(x), eyy + j, VISOR[p.visor ?? 'on']);
-  return P.selout(o, p.flash ? S.ramp[2] : S.lit, S.shade);
+  return P.selout(o, p.flash ? S.ramp[3] : S.lit, S.shade);
 }
 
 // ---- Poses ----
 const C = P.cap, E = P.ell;
-function idle(bre = 0, tail = 0) {
-  const hx = 19, hy = 18.2 + bre, rx = 5.6 + bre * 0.3, ry = 5 - bre * 0.2;
-  return { head: [hx, hy, rx, ry], ground: true, prims: [E(hx, hy, rx, ry), C(19, 21, 18.5, 26.5, 4.4 + bre * 0.2, 4.6), C(16, 25.5, 6, 27.6, 4.2, 2.6), C(6, 27.6, 1.5 + tail, 28.4, 2.6, 1.3)] };
+/** Patas: dos bultitos que asoman debajo del pecho y de la cadera. */
+const paw = (x, y, r = 1.5) => C(x, y - 1.6, x + 0.7, y, r, r * 0.86);
+function idle(bre = 0, tail = 0, o = {}) {
+  const hx = 19 + (o.look ?? 0), hy = 18.2 + bre, rx = 5.6 + bre * 0.3, ry = 5 - bre * 0.2, up = o.tip ?? 0;
+  return { head: [hx, hy, rx, ry], ground: true, blink: o.blink, earUp: o.earUp, ears: o.ears, prims: [E(hx, hy, rx, ry), C(19, 21, 18.5, 26.5, 4.4 + bre * 0.2, 4.6), C(16, 25.5, 6, 27.6, 4.2, 2.6), C(6, 27.6, 2.6 + tail, 28.2 - up * 0.45, 2.5, 1.7), C(2.6 + tail, 28.2 - up * 0.45, 1.4 + tail * 1.5, 26.6 - up, 1.7, 1.1), paw(21.6, 29), paw(18, 29.2)] };
 }
 function stretch(s) {
   const hx = 19 - s * 1.5, hy = 18.5 - s * 7.5, rx = 5.2 - s * 0.6, ry = 4.6 - s * 0.2;
   return { head: [hx, hy, rx, ry], ground: true, earUp: s * 0.6, prims: [E(hx, hy, rx, ry), C(hx, hy + 2, 18, 26.5, 4.2 - s * 1.1, 4.6 - s * 0.5), C(16, 25.5, 7 + s * 3, 27.6, 4 - s * 0.6, 2.4), C(7 + s * 3, 27.6, 2.5 + s * 4, 28.4, 2.4, 1.2)] };
 }
-function run(k, n = 6) {
-  const ph = (k / n) * Math.PI * 2, e = (1 + Math.sin(ph)) / 2; // 1 = estirado, 0 = encogido
-  const hx = 21 + 3.5 * (e - 0.5), hy = 20.5 + e * 0.8, tx = 3 + 4.5 * (1 - e), hump = 3.2 * (1 - e);
-  const mxp = (hx + tx) / 2 - 1;
-  return { head: [hx, hy, 5, 4.3 - e * 0.3], ears: 0.8, ground: true, eyes: [hx + 0.2, hx + 3], prims: [E(hx, hy, 5, 4.3 - e * 0.3), C(hx - 1, hy + 1.5, mxp, 24.5 - hump, 4.2, 4 - e * 0.5), C(mxp, 24.5 - hump, tx + 2, 27.4, 4 - e * 0.5, 2.4), C(tx + 2, 27.4, tx - 1.5 - e * 1.5, 28.4, 2.4, 1.2)] };
+function run(k, n = 8) {
+  // Galope: se encoge (patas juntas debajo), empuja, se estira en el aire y vuelve a caer.
+  const ph = (k / n) * Math.PI * 2, e = (1 + Math.sin(ph)) / 2, air = Math.max(0, Math.sin(ph - 0.5)) * 1.7;
+  const hx = 20.8 + 3.4 * (e - 0.5), hy = 19.9 + (1 - e) * 1.1 - air, tx = 4 + 4.4 * (1 - e), hump = 3.6 * (1 - e) + air * 0.8;
+  const mxp = (hx + tx) / 2 - 0.5, wave = Math.sin(ph - 1.6);
+  const fa = Math.cos(ph), ba = Math.cos(ph + 2.4);
+  return { head: [hx, hy, 5, 4.4 - e * 0.3], ears: 0.7 + e * 0.5, ground: true, eyes: [hx + 0.2, hx + 3], prims: [E(hx, hy, 5, 4.4 - e * 0.3), C(hx - 1, hy + 1.5, mxp, 24.2 - hump, 4.1, 3.9 - e * 0.5), C(mxp, 24.2 - hump, tx + 2.5, 26.2 - air * 0.6, 3.9 - e * 0.5, 2.7),
+    C(tx + 2.5, 25.8 - air * 0.6, tx - 1.5, 24.6 - wave * 1.8 - air * 0.4, 2.3, 1.6), C(tx - 1.5, 24.6 - wave * 1.8 - air * 0.4, tx - 3.6, 23 - wave * 3.2, 1.6, 0.9),
+    C(hx - 1.2, 25.4 - air, hx - 0.6 + fa * 3.6, 28.6 - Math.max(0, -Math.sin(ph)) * 0.4 - air * 0.5, 1.9, 1.3), C(hx - 3, 25.6 - air, hx - 3 - fa * 2.4, 28.8 - air * 0.8, 1.8, 1.2),
+    C(tx + 4, 26 - air * 0.6, tx + 4 + ba * 3.6, 28.7 - air * 0.6, 2, 1.3)] };
+}
+/** Frenada: clava las patas, el cuerpo se va para atrás y la cola se pasa de largo. */
+function skid(f) {
+  const hx = 17 + f, hy = 18.4 + f * 0.4;
+  return { head: [hx, hy, 5.2, 4.7], ears: -0.5, earUp: 0.3, ground: true, eyes: [hx + 0.4, hx + 3.1], prims: [E(hx, hy, 5.2, 4.7), C(hx - 1, hy + 2, 12.5, 25.2, 4.2, 4), C(12.5, 25.4, 7, 26.4, 3.8, 2.4), C(7, 26.4, 4 - f, 22 + f * 2, 2.2, 1.1), C(18, 24.6, 23.4 - f, 28.8, 2, 1.4), C(14, 26, 18.6 - f, 29, 2, 1.3)] };
+}
+/** Caer al piso: aplastado, rebote y de vuelta. */
+function land(f) {
+  const q = [3.1, 1.5, -0.5][f], p = idle(q, -0.5, { tip: [0, 3, 5][f], ears: [1.5, 0.7, -0.2][f] });
+  if (f === 0) { p.prims[0] = E(19.5, 21.4, 6.8, 3.7); p.head = [19.5, 21.4, 6.8, 3.7]; }
+  return p;
+}
+/** Segundo salto: voltereta de un giro entero, hecha un ovillo. */
+function spin(k, n = 6) {
+  const a = (k / n) * Math.PI * 2, cx = 16, cy = 17, at = (d, r) => [cx + Math.cos(a + d) * r, cy + Math.sin(a + d) * r];
+  const [hx, hy] = at(-0.5, 3.4), t = [2.2, 3, 3.8, 4.5].map((d, i) => at(d, 5.4 + i * 0.5));
+  return { head: [hx, hy, 4.4, 4.4], ang: a, ears: 1.5, ground: false, eyes: null, eyePts: [at(-0.25, 5), at(0.3, 5.3)], blink: true, prims: [E(cx, cy, 5.8, 5.8), E(hx, hy, 4.5, 4.5), C(...t[0], ...t[1], 2.5, 2), C(...t[1], ...t[2], 2, 1.4), C(...t[2], ...t[3], 1.4, 0.8)] };
+}
+/** Trepar: el cuerpo se alarga (agarra arriba con una pata) y se recoge. */
+function climb(k, n = 6) {
+  const ph = (k / n) * Math.PI * 2, e = Math.sin(ph), hx = 21.6, hy = 10.4 - e * 1.5, b = 20 + e * 1.4;
+  return { head: [hx, hy, 4.8, 4.7], earUp: 0.3, ground: true, eyes: [hx - 2.8, hx - 0.2], prims: [E(hx, hy, 4.8, 4.7), C(hx + 0.8, hy + 2, 23.6, b, 4.3, 3.8), C(23.6, b, 23, b + 5.6, 3.8, 2.6), C(23, b + 5.6, 20.6 + e, 29.2, 2.4, 1.6), C(20.6 + e, 29.2, 17.6 + e * 2, 28.4, 1.6, 0.9),
+    C(24, hy + 5, 27.4, hy + 1.6 - Math.max(0, e) * 3, 1.8, 1.3), C(24.4, b, 27.4, b + 1 + Math.max(0, -e) * 3, 1.9, 1.3)] };
+}
+/** Acicalarse cuando pasa rato quieto: levanta la pata y agacha la cabeza dos veces. */
+function groom(k) {
+  const d = [0.4, 1.6, 0.8, 1.9][k];
+  const hx = 20 + d * 0.5, hy = 18.8 + d;
+  return { ...idle(0.6, 0.4, { tip: 3 }), head: [hx, hy, 5.4, 4.6], blink: true, eyes: [hx, hx + 2.8], prims: [E(hx, hy, 5.4, 4.6), C(19, 21.5, 18, 26.5, 4.4, 4.7), C(16, 25.5, 6, 27.6, 4.2, 2.6), C(6, 27.6, 2, 24.8, 2.4, 1.1), C(20, 26, 25, 23.4 - d * 0.4, 1.8, 1.7), paw(18, 29.2)] };
 }
 function dash(f) {
   const D = [
@@ -102,14 +141,15 @@ function dash(f) {
 }
 function jump(f) {
   if (f === 0) { const p = idle(1.6, 1); p.prims[0] = E(19, 20.1, 5.9, 4.1); p.head = [19, 20.1, 5.9, 4.1]; return p; } // anticipación
-  if (f === 1) return { head: [18, 12, 4.6, 4.6], earUp: 0.8, ground: false, prims: [E(18, 12, 4.6, 4.6), C(17.5, 14, 14.5, 22, 4.1, 2.8), C(14.5, 22, 12, 27, 2.8, 1.3)] }; // despegue
-  if (f === 2) return { head: [18, 15, 5.4, 4.8], ground: false, prims: [E(18, 15, 5.4, 4.8), C(17, 17.5, 11.5, 20, 4.4, 3), C(11.5, 20, 6, 21.5, 3, 1.3)] }; // cima
-  if (f === 3) return { head: [18, 19, 5.2, 4.6], earUp: 1.4, ground: false, prims: [E(18, 19, 5.2, 4.6), C(17, 18, 14.5, 12.5, 4.3, 3.2), C(14.5, 12.5, 13, 6.5, 3.2, 1.6)] }; // caída
+  if (f === 1) return { head: [18, 12, 4.6, 4.6], earUp: 0.8, ground: false, prims: [E(18, 12, 4.6, 4.6), C(17.5, 14, 14.5, 22, 4.1, 2.8), C(14.5, 22, 12, 26, 2.6, 1.6), C(12, 26, 9.6, 28.2, 1.6, 0.9), C(19, 17, 23, 14.6, 1.8, 1.3), C(15.5, 21, 18, 25.6, 1.8, 1.2)] }; // despegue
+  if (f === 2) return { head: [18, 15, 5.4, 4.8], ground: false, prims: [E(18, 15, 5.4, 4.8), C(17, 17.5, 11.5, 20, 4.4, 3), C(11.5, 20, 6.5, 20.5, 2.8, 1.5), C(6.5, 20.5, 3.6, 18, 1.5, 0.9), C(18.5, 20, 21.6, 22.6, 1.8, 1.3), C(12.5, 21, 13, 24.6, 1.9, 1.3)] }; // cima
+  if (f === 5) { const p = jump(3); p.head = [18, 19.4, 5.2, 4.5]; p.earUp = 2; p.prims[0] = E(18, 19.4, 5.2, 4.5); p.prims[2] = C(14.5, 12.8, 10.4, 7.4, 3.1, 1.2); return p; }
+  if (f === 3) return { head: [18, 19, 5.2, 4.6], earUp: 1.4, ground: false, prims: [E(18, 19, 5.2, 4.6), C(17, 18, 14.5, 12.5, 4.3, 3.2), C(14.5, 12.5, 13, 6.5, 3.2, 1.2), C(20, 21, 23.4, 23.4, 1.8, 1.3), C(16.4, 21, 17, 25.2, 1.8, 1.3)] }; // caída
   const p = idle(2.2, -0.5); p.prims[0] = E(19.5, 20.7, 6.3, 3.8); p.head = [19.5, 20.7, 6.3, 3.8]; return p; // aterriza
 }
 function wall(f) {
   const hx = 22 - f * 0.4, hy = 11 + f * 1.2;
-  return { head: [hx, hy, 4.8, 4.8], ground: true, eyes: [hx - 2.8, hx - 0.2], blink: f === 2, prims: [E(hx, hy, 4.8, 4.8), C(hx + 0.8, hy + 2, 24, 20, 4.4, 3.8), C(24, 20, 23.5, 26.5, 3.8, 2.6), C(23.5, 26.5, 21.5, 29.5, 2.6, 1.3)] };
+  return { head: [hx, hy, 4.8, 4.8], ground: true, eyes: [hx - 2.8, hx - 0.2], blink: f === 2, prims: [E(hx, hy, 4.8, 4.8), C(hx + 0.8, hy + 2, 24, 20, 4.4, 3.8), C(24, 20, 23.5, 26, 3.8, 2.6), C(23.5, 26, 20.5, 28.8, 2.4, 1.5), C(20.5, 28.8, 17.5, 27.6 - f, 1.5, 0.9), C(24, hy + 5, 27.4, hy + 2.6, 1.8, 1.3), C(24.4, 21, 27.4, 22.4, 1.8, 1.3)] };
 }
 
 function swim(k, n = 6) {
@@ -166,48 +206,54 @@ const NEW_ANIMS = (skin) => {
   ];
 };
 
+const LOOKS = [idle(0, 0), idle(0.35, 0.3, { tip: 1 }), idle(0.7, 0.5, { tip: 2.4 }), idle(0.9, 0.4, { tip: 3.6 }), idle(0.6, 0.1, { tip: 2.6 }), idle(0.25, -0.1, { tip: 1 }), idle(0, 0, { blink: true }), idle(0.2, 0.2, { tip: 1.6, earUp: 1.2, look: 0.8 })];
 const ANIMS = [
-  ['QUIETO', [idle(0), idle(0.5), idle(1, 0.5), idle(0.5), { ...idle(0), blink: true }], 160],
+  ['QUIETO', LOOKS, 160],
   ['ESTIRARSE', [stretch(0.3), stretch(0.65), stretch(1), { ...stretch(1), eyes: [17.5 - 0.6 + 0.0, 17.5 + 2.6] }], 120],
-  ['CORRER', [0, 1, 2, 3, 4, 5].map((k) => run(k)), 80],
+  ['CORRER', [0, 1, 2, 3, 4, 5, 6, 7].map((k) => run(k)), 62],
   ['DASH', [0, 1, 2, 3].map(dash), 70],
-  ['SALTO', [0, 1, 2, 3, 4].map(jump), 110],
+  ['SALTO', [0, 1, 2, 3, 4, 5].map(jump), 110],
   ['PARED', [0, 1, 2].map(wall), 200],
   ['NADAR', [0, 1, 2, 3, 4, 5].map((k) => swim(k)), 100],
+  ['TREPAR', [0, 1, 2, 3, 4, 5].map((k) => climb(k)), 90],
+  ['GIRO', [0, 1, 2, 3, 4, 5].map((k) => spin(k)), 50],
+  ['ATERRIZAR', [0, 1, 2].map(land), 70],
+  ['FRENAR', [0, 1].map(skid), 90],
+  ['ACICALARSE', [0, 1, 2, 3].map(groom), 180],
 ];
+const COLS = 8;
 
 function build(skin) {
 const rows = [], all = [];
 for (const [name, poses, ms] of ANIMS) {
-  const fr = poses.map((p) => render(p, skin));
+  const fr = poses.map((p) => asBuf(p, skin));
   rows.push(...fr.map((f, i) => ({ buf: f, label: i === 0 ? name : String(i + 1), scale: 5 })));
-  for (let i = 6 - fr.length; i > 0; i--) rows.push({ buf: new P.Buf(32, 32), label: ' ', scale: 5 });
+  for (let i = COLS - fr.length; i > 0; i--) rows.push({ buf: new P.Buf(32, 32), label: ' ', scale: 5 });
   all.push({ name, fr, ms });
 }
 if (!PREVIEW) return all;
-P.save(P.sheet(rows, { cols: 6, gap: 10 }), dir + 'pj-v3-hoja-' + skin + '.png');
+P.save(P.sheet(rows, { cols: COLS, gap: 10 }), dir + 'pj-v4-hoja-' + skin + '.png');
 
 // GIF: cada animación se repite sobre un trozo de piso, a ×4.
 const BG = hex('#040914'), FLOOR = hex('#193B8C'), FLOOR_IN = hex('#060F24');
 const frames = [], delays = [];
 for (const { fr, ms, name } of all) {
-  const reps = name === 'PARED' || name === 'NADAR' ? 3 : name === 'ESTIRARSE' || name === 'SALTO' ? 2 : 4;
+  const reps = ['PARED', 'NADAR', 'TREPAR'].includes(name) ? 3 : ['ESTIRARSE', 'SALTO', 'ACICALARSE'].includes(name) ? 2 : 4;
   for (let r = 0; r < reps; r++) fr.forEach((f) => {
     const s = new P.Buf(48, 40); s.rect(0, 0, 48, 40, BG);
     s.rect(0, 36, 48, 40, FLOOR); s.rect(0, 37, 48, 40, FLOOR_IN);
-    if (name === 'PARED') { s.rect(40, 0, 48, 36, FLOOR); s.rect(41, 0, 48, 36, FLOOR_IN); }
+    if (name === 'PARED' || name === 'TREPAR') { s.rect(40, 0, 48, 36, FLOOR); s.rect(41, 0, 48, 36, FLOOR_IN); }
     if (name === 'NADAR') { s.rect(0, 8, 48, 36, mx('#2E6BFF', '#000000', 0.72)); s.rect(0, 8, 48, 9, mx('#5C8BFF', '#000000', 0.35)); }
-    const lift = name === 'NADAR' ? -2 : name === 'SALTO' ? [0, 5, 10, 6, 0][fr.indexOf(f)] : name === 'DASH' ? 3 : 0;
-    s.sprite(f, name === 'PARED' ? 11 : 8, 4 - lift);
+    const lift = name === 'NADAR' ? -2 : name === 'SALTO' ? [0, 5, 10, 6, 0, 4][fr.indexOf(f)] : name === 'DASH' ? 3 : name === 'GIRO' ? 8 : 0;
+    s.sprite(f, name === 'PARED' || name === 'TREPAR' ? 11 : 8, 4 - lift);
     frames.push(s); delays.push(ms);
   });
 }
-P.save(P.sheet(all.map(({ name }) => ({ buf: frames[delays.length ? frames.findIndex((_, i) => i === all.slice(0, all.findIndex((a) => a.name === name)).reduce((s, a) => s + a.fr.length * (a.name === 'PARED' || a.name === 'NADAR' ? 3 : a.name === 'ESTIRARSE' || a.name === 'SALTO' ? 2 : 4), 0) + (name === 'SALTO' ? 2 : 1)) : 0], label: name, scale: 3 })), { cols: 3, gap: 10 }), dir + 'pj-v3-escena-' + skin + '.png');
-fs.writeFileSync(dir + 'pj-v3-' + skin + '.gif', P.gif(frames, { delay: delays, scale: 4 }));
+fs.writeFileSync(dir + 'pj-v4-' + skin + '.gif', P.gif(frames, { delay: delays, scale: 4 }));
 return all;
 }
 
-// Vista previa de las animaciones nuevas (aún sin aprobar): hoja ampliada y GIF en .tmp/risco/.
+// Vista previa de las animaciones nuevas (el dueño pidió mejorarlas el 2026-12-25): hoja ampliada y GIF en .tmp/risco/.
 const asBuf = (q, skin) => (q instanceof P.Buf ? q : render(q, skin));
 function previewNew(skin) {
   const anims = NEW_ANIMS(skin).map(([name, poses, ms]) => ({ name, fr: poses.map((q) => asBuf(q, skin)), ms }));
@@ -247,21 +293,21 @@ if (process.argv.includes('--nuevas')) {
   process.exit(0);
 }
 
-// Hoja del juego: una fila por animación, 6 columnas de 32×32. El ancla es el punto del piso
+// Hoja del juego: una fila por animación, 8 columnas de 32×32. El ancla es el punto del piso
 // bajo el pecho; el juego dibuja el cuadro con ese punto en los pies del cuerpo físico.
 const out = path.join(ROOT, 'apps/screen/public/risco');
 fs.mkdirSync(out, { recursive: true });
-const FPS = { QUIETO: 6, ESTIRARSE: 8, CORRER: 12, DASH: 14, SALTO: 0, PARED: 5, NADAR: 10 };
-const KEY = { QUIETO: 'quieto', ESTIRARSE: 'estirarse', CORRER: 'correr', DASH: 'dash', SALTO: 'salto', PARED: 'pared', NADAR: 'nadar' };
+const FPS = { QUIETO: 6, ESTIRARSE: 8, CORRER: 16, DASH: 14, SALTO: 0, PARED: 5, NADAR: 10, TREPAR: 11, GIRO: 20, ATERRIZAR: 14, FRENAR: 12, ACICALARSE: 5, 'NADAR-ARRIBA': 10, 'NADAR-DIAG-ARRIBA': 10, 'NADAR-DIAG-ABAJO': 10, 'NADAR-ABAJO': 10, DANO: 20, MORIR: 16 };
+const KEY = { QUIETO: 'quieto', ESTIRARSE: 'estirarse', CORRER: 'correr', DASH: 'dash', SALTO: 'salto', PARED: 'pared', NADAR: 'nadar', TREPAR: 'trepar', GIRO: 'giro', ATERRIZAR: 'aterrizar', FRENAR: 'frenar', ACICALARSE: 'acicalarse', 'NADAR-ARRIBA': 'nadarArriba', 'NADAR-DIAG-ARRIBA': 'nadarDiagArriba', 'NADAR-DIAG-ABAJO': 'nadarDiagAbajo', 'NADAR-ABAJO': 'nadarAbajo', DANO: 'dano', MORIR: 'morir' };
 let meta = null;
 for (const skin of Object.keys(SKINS)) {
-  const all = build(skin), cells = [];
-  meta = { frame: { w: 32, h: 32 }, cols: 6, anchor: { x: 19, y: 31 }, anims: {} };
+  const all = [...build(skin), ...NEW_ANIMS(skin).filter(([n]) => KEY[n]).map(([name, poses]) => ({ name, fr: poses.map((q) => asBuf(q, skin)) }))], cells = [];
+  meta = { frame: { w: 32, h: 32 }, cols: COLS, anchor: { x: 19, y: 31 }, anims: {} };
   all.forEach(({ name, fr }, row) => {
     meta.anims[KEY[name]] = { row, count: fr.length, fps: FPS[name] };
-    for (let c = 0; c < 6; c++) cells.push(fr[c] ?? new P.Buf(32, 32));
+    for (let c = 0; c < COLS; c++) cells.push(fr[c] ?? new P.Buf(32, 32));
   });
-  P.save(P.pack(cells, { cols: 6 }), path.join(out, `personaje-${skin}.png`));
+  P.save(P.pack(cells, { cols: COLS }), path.join(out, `personaje-${skin}.png`));
 }
 fs.writeFileSync(path.join(out, 'personaje.json'), `${JSON.stringify(meta, null, 2)}\n`);
 console.log('hojas en', path.relative(ROOT, out), Object.keys(meta.anims).join(', '));

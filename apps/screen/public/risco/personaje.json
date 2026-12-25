@@ -3,7 +3,7 @@
     "w": 32,
     "h": 32
   },
-  "cols": 6,
+  "cols": 8,
   "anchor": {
     "x": 19,
     "y": 31
@@ -11,7 +11,7 @@
   "anims": {
     "quieto": {
       "row": 0,
-      "count": 5,
+      "count": 8,
       "fps": 6
     },
     "estirarse": {
@@ -21,8 +21,8 @@
     },
     "correr": {
       "row": 2,
-      "count": 6,
-      "fps": 12
+      "count": 8,
+      "fps": 16
     },
     "dash": {
       "row": 3,
@@ -31,7 +31,7 @@
     },
     "salto": {
       "row": 4,
-      "count": 5,
+      "count": 6,
       "fps": 0
     },
     "pared": {
@@ -43,6 +43,61 @@
       "row": 6,
       "count": 6,
       "fps": 10
+    },
+    "trepar": {
+      "row": 7,
+      "count": 6,
+      "fps": 11
+    },
+    "giro": {
+      "row": 8,
+      "count": 6,
+      "fps": 20
+    },
+    "aterrizar": {
+      "row": 9,
+      "count": 3,
+      "fps": 14
+    },
+    "frenar": {
+      "row": 10,
+      "count": 2,
+      "fps": 12
+    },
+    "acicalarse": {
+      "row": 11,
+      "count": 4,
+      "fps": 5
+    },
+    "nadarArriba": {
+      "row": 12,
+      "count": 6,
+      "fps": 10
+    },
+    "nadarDiagArriba": {
+      "row": 13,
+      "count": 6,
+      "fps": 10
+    },
+    "nadarDiagAbajo": {
+      "row": 14,
+      "count": 6,
+      "fps": 10
+    },
+    "nadarAbajo": {
+      "row": 15,
+      "count": 6,
+      "fps": 10
+    },
+    "dano": {
+      "row": 16,
+      "count": 3,
+      "fps": 20
+    },
+    "morir": {
+      "row": 17,
+      "count": 6,
+      "fps": 16
     }
   }
 }

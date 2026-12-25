@@ -156,6 +156,14 @@ El estilo se elige por mapa. Con fondo pintado igual se respetan las máscaras: 
 - **Peligros:** pinchos con cara de luz y de sombra, lava con costra y chorros en tres capas. El rojo RASTER sigue siendo lo que más se ve; el fondo de Brasa ya no es rojo para no competir con él.
 - **Carga:** cada sala se dibuja la primera vez que se necesita, y en la portada se adelantan de a una.
 
+## Volumen y luz (D-123, 2026-12-25)
+Pedido del dueño: la profundidad, la iluminación y el nivel de detalle de Rain World y REPLACED. Se toma la técnica, nada de su contenido. Todo está en `apps/screen/invitados/risco/volumen.ts` y se hornea una vez por sala.
+- **La roca tiene fondo.** Cada bloque se repite quince veces hacia atrás, un poco más chico y más oscuro cada vez. Queda en dos planos que se mueven distinto cuando el personaje camina.
+- **Las repisas se apoyan en algo:** pilares en Noche, troncos en Selva, vigas y tubos en Brasa y Neón.
+- **Luz con sombra.** Un sol o luna en diagonal, más los faroles, braseros y letreros. La roca los tapa, así que se ven rincones oscuros.
+- **Primer plano desenfocado:** siluetas solo en los bordes de arriba y de abajo. No tapan el piso ni los peligros.
+- **El personaje recibe la luz del lugar,** deja sombra en el piso y, en Noche y Neón, reflejo.
+
 ## Ambiente: clima, cosas que cuelgan y agua viva (D-055, 2026-12-14)
 El dueño pidió llevar la fluidez y el detalle de los fondos al nivel de los juegos de atmósfera densa (su referencia fue Rain World). Se toma **la sensación** (mundo húmedo, cosas con peso que se mueven solas, luz que cambia lento), nunca personajes, criaturas, nombres ni niveles de otro juego. Todo vive en `apps/screen/invitados/risco/ambiente.ts`:
 - **Lluvia en ciclo** de unos 2,5 minutos: calma, llovizna, aguacero, escampa. Dos capas (lejos detrás de los bloques, cerca por delante). Con lluvia el piso brilla mojado, las repisas delgadas chorrean en curva, las gotas salpican en el piso, en el agua y en la cabeza del personaje, el aire se pone más espeso (más niebla) y los haces de luz se apagan. **Sin relámpagos** (reglas de calma).
@@ -178,6 +186,7 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
 - Los ojos son el visor del dash: verdes con dash, grises sin dash. Llevan un píxel oscuro al lado para que se lean sobre cualquier color de cuerpo.
 - Animaciones: quieto (respira y parpadea), estirarse (mira arriba), correr (onda de babosa: estira y encoge), dash (se hace bolita), salto (anticipación, despegue, cima, caída, aterrizaje), pared (agarre y cansancio) y nadar.
 - Se genera con código: `node scripts/risco-personaje.mjs` deja las hojas en `apps/screen/public/risco/` (con `--preview`, también una hoja ampliada y un GIF en `.tmp/risco/`). El cuerpo son formas fundidas, así que un cambio de proporción vale para todos los cuadros.
+- **Redibujado el 2026-12-25:** seis tonos según hacia dónde mira cada parte del cuerpo, con patas, orejas y cola. Son 18 animaciones; las nuevas son girar, trepar, aterrizar, frenar, acicalarse y mover una oreja.
 - **Faltan sprites** (anotado por el dueño el 2026-12-05): **recibir daño** y **morir**.
 - Colores: por ahora blanco y azul. El dueño quiere que cada jugador lo personalice; eso se habla después (el rojo choca con los peligros y el verde con el visor).
 
