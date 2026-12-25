@@ -313,6 +313,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     - Vibra de la carrera de Ready Player One: frenética, casi al azar.
     - Mejoras gráficas, después de la base, cuidando la velocidad y con calidad configurable: ruido procedural, normal mapping, mapa de rugosidad, oclusión ambiental, sombras direccionales suaves, dispersión bajo la superficie, reflejos planos y cáusticas de agua, borde de luz Fresnel, niebla volumétrica, emisivo con bloom y tono ACES.
   - [hecho] (2026-12-25, pedido suelto) **Carros de DERRAPE:** mejores texturas con referencias de carros reales, y turbo.
+  - [hecho] (2026-12-25, tras probarlo) **DERRAPE, manejo:** el giro estaba muy lento y el derrape no servía.
+  - [Hacer] (2026-12-25, probándolo) **DERRAPE, cambios:** manual y automático. En teclado, automático por defecto; con mando, manual, con gatillos o botones. El tacómetro se pone rojo al llegar al tope, como en Top Gear de Super Nintendo.
+  - [Hacer] (2026-12-25, probándolo) **DERRAPE:** revisar qué pasa al derrapar con nitro, con y sin acelerar.
+  - [Hacer] (2026-12-25, probándolo) **DERRAPE:** sonido de los carros mucho más realista.
   - [Decidir] **DERRAPE para varios jugadores** a la vez (idea, no la pidió el dueño): hoy es de uno contra siete rivales.
   - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
   - **Música libre para PULSO:** buscar canciones de metal o screamo, si se puede de bandas conocidas, con licencia que permita usarlas dando crédito (revisar también las condiciones de Pentakill, de League of Legends). Armarles nivel, meterlas al catálogo principal y grabar esos niveles.

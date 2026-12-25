@@ -419,7 +419,7 @@ function racingLine(t: Track): void {
   const bend = blur(path, 3, 1);
   for (let i = 0; i < n; i++) {
     const mu = GRIP[t.ford[i] ? 'agua' : t.surface[i]!];
-    pace[i] = Math.min(70, Math.sqrt((mu * 9.81 * 0.74) / Math.max(1e-4, bend[i]!)));
+    pace[i] = Math.min(70, Math.sqrt((mu * 9.81 * 0.98) / Math.max(1e-4, bend[i]!)));
   }
   for (const j of t.jumps) for (let i = Math.floor((j.at - 14) / STEP); i * STEP <= j.at; i++) pace[i] = Math.min(pace[i]!, j.gap ? 31 : 27);
   for (let i = n - 2; i >= 0; i--) {

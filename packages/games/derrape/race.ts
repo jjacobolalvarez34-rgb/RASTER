@@ -5,7 +5,7 @@
 import { CARS, carById, type CarSpec } from './cars.ts';
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
-import { axes, bounce, DT, newCar, noInput, putCar, stepCar, type Car, type CarInput } from './physics.ts';
+import { axes, bounce, DT, newCar, noInput, putCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
 import { buildTrack, place, STEP, type Track } from './track.ts';
 import { clamp, lerp, rng } from './util.ts';
 
@@ -459,7 +459,7 @@ function think(r: Race, a: Racer): void {
   axes(c, M);
   const dx = p.x - c.x, dz = p.z - c.z, fwd = dx * M[6]! + dz * M[8]!, left = dx * M[0]! + dz * M[2]!;
   const angle = Math.atan2(left, Math.max(0.1, fwd));
-  const max = lerp(c.spec.steer, 0.13, clamp((v - 3) / 49, 0, 1) ** 0.75);
+  const max = steerMax(c.spec, v);
   inp.steer = clamp((Math.atan((2 * c.spec.base * Math.sin(angle)) / Math.hypot(dx, dz)) / max) * 1.7 - c.wy * 0.05, -1, 1);
   const rules = LEVELS[r.level];
   const skill = b.skill * rules.skill + clamp((me.car.s - c.s) / 420, -0.13, 0.13) * rules.band;

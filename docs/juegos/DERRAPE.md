@@ -22,6 +22,8 @@ De la carrera de Ready Player One se toma solo la sensación (frenética, casi a
 
 ## La física
 - Cuatro ruedas con suspensión, reparto de peso, agarre que baja al patinar, resistencia del aire y tracción de dos o cuatro ruedas. Corre a paso fijo, igual en cualquier equipo.
+- **Giro:** el agarre de lado es casi el doble del real, a propósito, para que el carro responda al tocar. En grava, a 90 km/h, los carros giran unos 40 a 50 grados en un segundo.
+- **Derrape:** el freno de mano en curva lo arranca y después se puede soltar. La curva y el gas lo sostienen, el volante abre o cierra el ángulo (entre 30 y 40 grados), y soltar o girar al otro lado lo cierra. Dobla mucho más que girar normal y pierde algo de velocidad. Un golpe fuerte lo corta.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
 - **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva compresor: responde al instante y silba.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.

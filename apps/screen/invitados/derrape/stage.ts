@@ -402,7 +402,7 @@ export class Stage {
     const v = Math.hypot(c.vx, c.vz), way = v > 5 ? Math.atan2(c.vx, c.vz) : nose;
     let turn = way - nose;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    const aim = nose + clamp(turn, -0.7, 0.7) * 0.72, snap = this.fresh ? 1 : 1 - Math.exp(-dt * 7.5);
+    const aim = nose + clamp(turn, -0.7, 0.7) * 0.5, snap = this.fresh ? 1 : 1 - Math.exp(-dt * 7.5);
     let q = aim - this.yaw;
     q = Math.atan2(Math.sin(q), Math.cos(q));
     this.yaw += q * snap;

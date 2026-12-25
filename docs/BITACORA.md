@@ -6589,3 +6589,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar DERRAPE en el proyector, con celular y con mando, y decir si la dificultad está bien. "Sync fork".
 - Mínima y Ultra no se han medido.
 - Sigue: música libre para PULSO y videos.
+
+## 2026-12-25 — Paso 136: DERRAPE, giro rápido y derrape de verdad
+
+**Qué pidió el dueño:** al probarlo dijo que el giro era muy lento y el derrape estaba muy mal hecho.
+
+**Qué se hizo**
+- **Giro:** había tres retrasos seguidos (tecla, rueda y carro) y poco agarre de lado. A 90 km/h en grava, el Colibrí pasó de 24 a 39 grados en un segundo.
+- **Derrape:** antes solo se le quitaba agarre atrás y el resultado cambiaba según el carro: unos se enderezaban solos y otros daban la vuelta. Ahora arranca con el freno de mano, se sostiene con curva y gas, y se cierra al soltar, igual en los siete carros.
+- Los rivales usan la misma física, así que se les subió el ritmo en curva. Las carreras quedaron más cortas.
+- El velocímetro ya no baja de más al ir de lado, y la cámara deja ver más hacia adentro de la curva.
+
+**Pruebas:** 85 de 85 de DERRAPE, con siete nuevas (una por carro) que miden el giro y el derrape. Los nueve mapas corridos dos veces con piloto automático hasta la meta. En el juego, con teclas, el derrape arrancó, se sostuvo a unos 38 grados y se cerró al soltar.
+
+**Pendiente**
+- Del usuario: probar si ya se siente bien, y "Sync fork".
+- Sigue: música de To Leave A Trace para PULSO (el dueño aprobó bajar tres canciones). Los videos esperan a que termine de probar DERRAPE.

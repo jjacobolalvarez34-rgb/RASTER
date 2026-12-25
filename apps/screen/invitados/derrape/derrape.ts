@@ -4,7 +4,7 @@
 import './derrape.css';
 import { CARS, carById } from '../../../../packages/games/derrape/cars.ts';
 import { MAPS, mapById } from '../../../../packages/games/derrape/maps.ts';
-import { noInput, putCar, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { easeSteer, noInput, putCar, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { autopilot, back, LEVELS, newRace, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
@@ -164,8 +164,7 @@ function readInput(dt: number): CarInput {
   inp.hand = on.has('hand');
   // Con el celular, acelerar y frenar a la vez es el freno de mano.
   if (phone && inp.gas && inp.brake) { inp.hand = true; inp.brake = 0; }
-  const rate = fine ? 14 : want === 0 ? 9 : Math.sign(want) !== Math.sign(steer) ? 10 : 4.6;
-  steer += clamp(want - steer, -rate * dt, rate * dt);
+  steer = easeSteer(steer, want, fine, dt);
   inp.steer = steer;
   return inp;
 }
@@ -448,7 +447,7 @@ function hud(r: Race): void {
     if (near) put('hud-behind', `${r.track.map.chaser!.name} a ${Math.max(0, gap)} m`);
   }
   const speed = $('hud-speed').firstElementChild as HTMLElement;
-  put('kmh', String(Math.max(0, Math.round(c.speed * 3.6))), 'text', speed);
+  put('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6)), 'text', speed);
   put('hud-gear', c.speed < -1 ? 'R' : String(c.gear));
   put('rpm', clamp((c.rpm - 900) / 6400, 0, 1).toFixed(2), 'v', $('hud-rpm').firstElementChild as HTMLElement);
   put('hud-health', clamp(me.health / 100, 0, 1).toFixed(2), 'v');

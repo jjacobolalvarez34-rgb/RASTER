@@ -13,6 +13,8 @@ import { clamp, lerp, smooth } from './util.ts';
 export const DT = 1 / 120;
 const G = 9.81;
 const GEARS = [3.4, 2.25, 1.62, 1.24, 0.99, 0.82];
+/** Agarre de lado respecto al de avanzar, y a qué altura empuja (1 = en el piso): así dobla fuerte sin voltearse. */
+const SIDE = 1.95, LOW = 0.3;
 const IDLE = 1300, SHIFT = 6900, REDLINE = 7400;
 
 export interface CarInput {
@@ -24,6 +26,14 @@ export interface CarInput {
   nitro: boolean;
 }
 export const noInput = (): CarInput => ({ steer: 0, gas: 0, brake: 0, hand: false, nitro: false });
+
+/** Volante con teclas o botones: entra rápido y cambia de lado más rápido todavía. Con stick, casi directo. */
+export function easeSteer(now: number, want: number, fine: boolean, dt: number): number {
+  const rate = fine ? 22 : want === 0 ? 11 : Math.sign(want) !== Math.sign(now) ? 16 : 9;
+  return now + clamp(want - now, -rate * dt, rate * dt);
+}
+/** Cuánto dobla la rueda a fondo según la velocidad. */
+export const steerMax = (spec: CarSpec, v: number): number => lerp(spec.steer, 0.17, smooth(4, 56, v) ** 0.7);
 
 export interface Wheel {
   /** Compresión de la suspensión, en metros. */
@@ -62,6 +72,8 @@ export interface Car {
   /** Velocidad hacia adelante y ángulo de derrape. */
   speed: number;
   drift: number;
+  /** Derrape con freno de mano: hacia dónde (signo) y cuánto lleva puesto (0 a 1). */
+  slide: number;
   air: number;
   flipped: number;
   /** Golpe más fuerte de este paso (m/s) y si raspó una pared. */
@@ -77,7 +89,7 @@ export function newCar(spec: CarSpec, t: Track, s: number, d: number): Car {
   const c: Car = {
     spec, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, wx: 0, wy: 0, wz: 0,
     wheels: [wheel(), wheel(), wheel(), wheel()], steer: 0, gear: 1, rpm: IDLE, shift: 0, boost: 0, turbo: 0, puff: 0, s, d, i: 0,
-    speed: 0, drift: 0, air: 0, flipped: 0, hit: 0, scrape: 0, slick: 0,
+    speed: 0, drift: 0, slide: 0, air: 0, flipped: 0, hit: 0, scrape: 0, slick: 0,
   };
   putCar(c, t, s, d, 0);
   return c;
@@ -96,7 +108,7 @@ export function putCar(c: Car, t: Track, s: number, d: number, speed: number): v
   c.vx = Math.sin(p.h) * speed; c.vz = Math.cos(p.h) * speed; c.vy = Math.tan(pitch) * speed;
   c.wx = c.wy = c.wz = 0;
   for (const w of c.wheels) { w.spin = speed / c.spec.wheel; w.comp = 0; w.slip = 0; }
-  c.steer = 0; c.flipped = 0; c.air = 0; c.slick = 0; c.s = s; c.d = d; c.speed = speed; c.drift = 0;
+  c.steer = 0; c.flipped = 0; c.air = 0; c.slick = 0; c.s = s; c.d = d; c.speed = speed; c.drift = 0; c.slide = 0;
   c.i = Math.round(s / 2);
   c.gear = 1;
 }
@@ -144,10 +156,17 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   c.drift = fast > 3 && fwd > 0 ? Math.atan2(left, fwd) : 0;
 
   // Dirección: gira menos cuanto más rápido, y ayuda a contravolantear cuando la cola se va.
-  const max = lerp(sp.steer, 0.13, smooth(3, 52, fast) ** 0.6);
+  const max = steerMax(sp, fast);
+  // Derrape: el freno de mano en curva lo arranca; curva y gas lo sostienen; soltar o contravolantear lo cierra.
+  if (c.slide === 0 && inp.hand && Math.abs(inp.steer) > 0.2 && fwd > 8 && c.air === 0) c.slide = Math.sign(inp.steer) * 0.01;
+  if (c.slide !== 0) {
+    const way = Math.sign(c.slide), into = inp.steer * way, hold = fwd > 6 && (inp.hand ? into > -0.3 : into > 0.15 && inp.gas > 0.1);
+    c.slide = way * clamp(Math.abs(c.slide) + (hold ? 4.5 : into < -0.3 ? -5 : -2.6) * dt, 0, 1);
+  }
+  const slide01 = Math.abs(c.slide);
   const help = fast > 5 && fwd > 0 ? clamp(c.drift, -0.7, 0.7) * (inp.hand ? 0.25 : 0.72) : 0;
   const want = clamp(inp.steer * max + help, -sp.steer, sp.steer);
-  c.steer += clamp(want - c.steer, -4.2 * dt, 4.2 * dt);
+  c.steer += clamp(want - c.steer, -9 * dt, 9 * dt);
 
   // Reversa: frenar casi quieto.
   let gas = inp.gas, brake = inp.brake, reverse = false;
@@ -242,18 +261,21 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     const motor = (drive * (isFront ? front : 1 - front)) / 2;
     const before = wh.spin;
     let next = (before + (dt / inertia) * (motor + push1 * sp.wheel * vl)) / (1 + (dt / inertia) * push1 * sp.wheel * sp.wheel);
-    const stop = (brake * sp.brake * m * G * 0.95 * sp.wheel * (isFront ? 0.31 : 0.19) + (inp.hand && !isFront ? m * G * 0.5 * sp.wheel : 0)) * (dt / inertia);
+    const stop = (brake * sp.brake * m * G * 0.95 * sp.wheel * (isFront ? 0.31 : 0.19) + (inp.hand && !isFront ? m * G * 0.5 * sp.wheel * (1 - 0.85 * slide01) : 0)) * (dt / inertia);
     next = Math.abs(next) <= stop ? 0 : next - Math.sign(next) * stop;
     wh.spin = clamp(next, -160, 260);
     wh.angle += wh.spin * dt;
     let long = clamp(push1 * (wh.spin * sp.wheel - vl), -grip, grip);
     // De lado, nunca más de lo que detiene el deslizamiento en un par de pasos.
     let lat = clamp(-(grip * curve * across), -(Math.abs(vs) * m) / 4 / dt * 0.5, (Math.abs(vs) * m) / 4 / dt * 0.5);
+    // Por dentro la llanta agarra más de lado que a lo largo; derrapando, casi todo lo lleva el derrape (abajo).
     const total = Math.hypot(long, lat);
     if (total > grip && total > 0) { long *= grip / total; lat *= grip / total; }
+    lat *= SIDE * (1 - 0.75 * slide01);
     long -= clamp(vl * m, -1, 1) * load * DRAG[g.surface] * (1 + Math.abs(vl) * 0.03);
     wh.slip = Math.abs(vl) + Math.abs(vs) + Math.abs(wh.spin) > 1.5 ? slide : 0;
-    push(px, py, pz, g.nx * load + dx * long + ex * lat, g.ny * load + dy * long + ey * lat, g.nz * load + dz * long + ez * lat);
+    push(px, py, pz, g.nx * load + dx * long, g.ny * load + dy * long, g.nz * load + dz * long);
+    push(px, py * LOW, pz, ex * lat, ey * lat, ez * lat);
   }
   // Barras estabilizadoras: menos balanceo.
   for (let a = 0; a < 4; a += 2) {
@@ -274,12 +296,21 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
   if (grounded >= 2) {
     c.air = 0;
     // Mano invisible: lleva el giro hacia lo que pide el volante, sin pasarse del agarre.
-    const mu = GRIP[w[0].surface] * sp.grip;
-    const top = (mu * G * 1.25) / Math.max(6, Math.abs(fwd));
-    const yaw = clamp((fwd * Math.tan(inp.steer * max)) / sp.base, -top, top) * (inp.hand ? 1.7 : 1);
+    const hold = GRIP[w[0].surface] * sp.grip * G * (c.slick > 0 ? 0.5 : 1);
+    const top = (hold * SIDE * 1.1) / Math.max(6, Math.abs(fwd));
     const rate = c.wx * ux + c.wy * uy + c.wz * uz;
-    const f = (yaw - rate) * iy * (inp.hand ? 2.2 : 3.4) * smooth(2, 9, fast);
-    F[3]! += ux * f; F[4]! += uy * f; F[5]! += uz * f;
+    // Sin freno de mano la cola se suelta, pero no da la vuelta: pasado un ángulo, la mano la trae.
+    const tail = fwd > 3 && Math.abs(c.drift) > 0.24 ? (c.drift - Math.sign(c.drift) * 0.24) * 6 : 0;
+    let f = (clamp((fwd * Math.tan(inp.steer * max)) / sp.base, -top, top) + tail - rate) * 11 * smooth(1, 6, fast) * (1 - slide01);
+    if (slide01 > 0 && fast > 3) {
+      // Derrapando: la trompa se abre hacia adentro y el camino se curva según el volante, sin perder la velocidad.
+      const way = Math.sign(c.slide), into = clamp(inp.steer * way, -1, 1);
+      const open = c.slide * (0.5 + 0.2 * into), bend = way * Math.min(1.25, (hold * (1.15 + 0.65 * into)) / fast);
+      f += (bend + 5.5 * (open + c.drift) - rate) * 9 * slide01;
+      const side = m * bend * slide01, keep = (m * (1.2 * inp.gas - 4.2) * slide01) / fast;
+      F[0]! += c.vz * side + c.vx * keep; F[2]! += -c.vx * side + c.vz * keep;
+    }
+    F[3]! += ux * f * iy; F[4]! += uy * f * iy; F[5]! += uz * f * iy;
   } else if (grounded === 0) {
     c.air += dt;
     // Cae un poco más rápido que en la vida real: los saltos se sienten con peso.
@@ -352,5 +383,6 @@ export function bounce(c: Car, nx: number, nz: number, give = 0.25, rub = 0.15):
   const facing = M[6]! * nx + M[8]! * nz, turn = M[6]! * nz - M[8]! * nx;
   if (facing < 0) c.wy += clamp(facing * Math.sign(-turn || 1) * -vn * 0.09, -1.6, 1.6);
   if (-vn > c.hit) c.hit = -vn;
+  if (-vn > 5) c.slide = 0;
   return -vn;
 }

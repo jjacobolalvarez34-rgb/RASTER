@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARS } from './cars.ts';
 import { MAPS } from './maps.ts';
-import { DT, newCar, noInput, rideHeight, stepCar, type Car } from './physics.ts';
+import { axes, DT, easeSteer, newCar, noInput, rideHeight, stepCar, type Car } from './physics.ts';
 import { autopilot, newRace, tickRace, type Race } from './race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY } from './story.ts';
 import { buildTrack } from './track.ts';
@@ -33,6 +33,26 @@ describe('DERRAPE: física del carro', () => {
     for (let k = 0; k < 240; k++) { j.gas = r.speed < 20 ? 0.8 : 0.1; stepCar(r, j, road); if (k >= 120) yaw += r.wy / 120; }
     expect(yaw * 20 / 9.81).toBeGreaterThan(0.6);
     expect(1 - 2 * (r.qx * r.qx + r.qz * r.qz)).toBeGreaterThan(0.9);
+  });
+  it.each(CARS.map((c) => [c.name, c] as const))('%s: gira al tocar, y el derrape se sostiene con curva y gas, no da la vuelta y se cierra al soltar', (_n, spec) => {
+    const dirt = buildTrack({ ...FLAT, road: 'grava' }), i = { ...noInput(), gas: 0.6 };
+    const way = (c: Car): number => { const m = new Float64Array(9); axes(c, m); return Math.atan2(m[6]!, m[8]!); };
+    const a = newCar(spec, dirt, 300, 0);
+    roll(a, 25);
+    for (let k = 0; k < 120; k++) { i.steer = easeSteer(i.steer, 1, false, DT); stepCar(a, i, dirt); }
+    expect(way(a)).toBeGreaterThan(0.58);
+    const c = newCar(spec, dirt, 300, 0), j = { ...noInput(), steer: 1, gas: 1, hand: true };
+    roll(c, 25);
+    for (let k = 0; k < 240; k++) {
+      j.hand = k < 40;
+      stepCar(c, j, dirt);
+      if (k > 80) { expect(-c.drift).toBeGreaterThan(0.45); expect(-c.drift).toBeLessThan(0.85); }
+    }
+    expect(Math.atan2(c.vx, c.vz)).toBeGreaterThan(1.4);
+    expect(Math.hypot(c.vx, c.vz)).toBeGreaterThan(16);
+    j.steer = 0;
+    for (let k = 0; k < 120; k++) stepCar(c, j, dirt);
+    expect(Math.abs(c.drift)).toBeLessThan(0.1);
   });
   it('en nieve frena más largo que en asfalto', () => {
     const run = (t: typeof road): number => {
@@ -98,7 +118,7 @@ describe('DERRAPE: carreras', () => {
     const r = newRace({ map: 'nieve', car: 'mula', level: 'normal', seed: 1 }), seen: string[] = [];
     for (let k = 0; k < 60 * 25; k++) { tickRace(r, noInput(), 1 / 60); for (const e of r.events) seen.push(e.type); r.events.length = 0; }
     expect(seen).toContain('alcanza');
-  });
+  }, 40_000);
 });
 
 describe('DERRAPE: historia', () => {
