@@ -1,13 +1,14 @@
 // DERRAPE: pasa la carrera a imagen. Pone cada carro, cada peligro y cada chispa donde van, y lleva la cámara.
 
-import { carById } from '../../../../packages/games/derrape/cars.ts';
+import { carById, type CarSpec } from '../../../../packages/games/derrape/cars.ts';
 import type { Fallen } from '../../../../packages/games/derrape/crash.ts';
 import type { HazardKind, PropKind } from '../../../../packages/games/derrape/maps.ts';
 import { axes, rideHeight, type Car } from '../../../../packages/games/derrape/physics.ts';
 import type { Race, RaceEvent, Racer } from '../../../../packages/games/derrape/race.ts';
 import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
-import { carModel, PAINTS, type CarModel } from './car-models.ts';
+import { carModel, openBody, PAINTS, type CarModel } from './car-models.ts';
+import { cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
 import { MOODS, type Mood } from './moods.ts';
@@ -16,9 +17,11 @@ import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-mode
 import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 
-interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; wheel: Mesh; skin: Skin }
-export type View = 'cerca' | 'lejos' | 'capo';
-export const VIEWS: readonly View[] = ['cerca', 'lejos', 'capo'];
+interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; wheel: Mesh; skin: Skin; inside?: Inside }
+/** Lo de adentro de un carro, armado la primera vez que se mira. */
+interface Inside { at: Cockpit; body: Mesh; mesh: Mesh; wheel: Mesh; needle: Mesh; arm: Mesh }
+export type View = 'cerca' | 'lejos' | 'capo' | 'cabina';
+export const VIEWS: readonly View[] = ['cerca', 'lejos', 'capo', 'cabina'];
 export interface Ghost { t: Float32Array; n: number; car: string }
 /** Números por cuadro de un fantasma: lugar y orientación. */
 export const GHOST = 7;
@@ -58,6 +61,12 @@ export class Stage {
   private eye: V3 = [0, 4, -8];
   private yaw = 0;
   private lookY = 0;
+  /** Hacia dónde se pide mirar, en radianes desde el frente (positivo, izquierda), y hacia dónde se mira ya. */
+  aim = 0;
+  private gaze = 0;
+  private reach = 1;
+  /** Cabeza dentro de la cabina: sigue al carro con algo de retraso para que no maree. */
+  private head: { f: V3; u: V3 } = { f: [0, 0, 1], u: [0, 1, 0] };
   private fov = 1.1;
   private shake = 0;
   /** Mitad de la sacudida si el dueño lo pide. */
@@ -80,6 +89,32 @@ export class Stage {
       this.rigs.set(id, (r = { spec: carById(id), model, body: upload(this.gl, model.body), wheel: upload(this.gl, model.wheel), skin: skin(this.gl, carById(id)) }));
     }
     return r;
+  }
+  private inside(id: string): Inside {
+    const r = this.rig(id);
+    if (!r.inside) {
+      const at = cockpit(id), g = this.gl;
+      r.inside = { at, body: upload(g, openBody(id)), mesh: upload(g, at.mesh), wheel: upload(g, at.wheel), needle: upload(g, at.needle), arm: upload(g, at.arm) };
+    }
+    return r.inside;
+  }
+  /** Tablero, agujas, volante y brazos del carro propio. */
+  private cabin(out: Thing[], c: Car, m: Mat, paint: number): void {
+    const k = this.inside(c.spec.id), [p1, p2] = PAINTS[paint % PAINTS.length]!, base = { paint: p1, paint2: p2 };
+    const put = (mesh: Mesh, local: Mat, shadow = true): void => { out.push({ mesh, m: mul(m, local), ...base, shadow }); };
+    put(k.mesh, mat());
+    const cos = Math.cos(RAKE), sin = Math.sin(RAKE), tilt = (p: V3, a: number): Mat => { const x = Math.cos(a), y = Math.sin(a); return frame([x, -y * cos, -y * sin], [y, x * cos, x * sin], [0, -sin, cos], p); };
+    const turn = clamp(c.steer / c.spec.steer, -1, 1) * 1.9, hub = k.at.hub;
+    put(k.wheel, tilt(hub, turn));
+    put(k.needle, tilt(k.at.dials[0], needleAt(c.rpm / 8000)), false);
+    put(k.needle, tilt(k.at.dials[1], needleAt((c.speed * 3.6) / 280)), false);
+    // Los brazos salen del cuerpo, que queda quieto, y llegan a la muñeca, que gira con el volante.
+    for (const side of [1, -1]) {
+      const g = tilt(hub, turn), l: V3 = [side * 0.199, -0.047, -0.058], at = (q: number): number => g[q]! * l[0] + g[q + 4]! * l[1] + g[q + 8]! * l[2] + g[q + 12]!;
+      const a: V3 = [at(0), at(1), at(2)], b: V3 = [k.at.eye[0] + side * 0.27, k.at.eye[1] - 0.47, k.at.eye[2] + 0.1], d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = Math.hypot(d[0], d[2]) || 1, len = Math.hypot(...d);
+      const x: V3 = [d[2] / n, 0, -d[0] / n], y: V3 = [(d[1] * x[2] - d[2] * x[1]) / len, (d[2] * x[0] - d[0] * x[2]) / len, (d[0] * x[1] - d[1] * x[0]) / len];
+      put(k.arm, frame(x, y, d, a));
+    }
   }
   private thing(kind: Kind): Mesh {
     let m = this.things.get(kind);
@@ -177,13 +212,14 @@ export class Stage {
     this.kick(clamp(1.1 - d / 45, 0, 0.9));
   }
 
-  private carThings(out: Thing[], id: string, m: Mat, o: { paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array }): void {
+  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec }): void {
     const rig = this.rig(id), sp = rig.spec, [paint, paint2] = PAINTS[o.paint % PAINTS.length]!;
-    out.push({ mesh: rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents });
-    const sink = 9.81 / ((sp.stiff * 2 * Math.PI) ** 2 * 0.62), y0 = sp.wheel - sink - rideHeight(sp);
+    out.push({ mesh: o.open ? this.inside(id).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents });
+    // La carrocería se armó con las medidas de fábrica; las ruedas cuelgan según la suspensión que lleve puesta.
+    const on = o.spec ?? sp, sink = 9.81 / ((on.stiff * 2 * Math.PI) ** 2 * 0.62), y0 = on.wheel - sink - rideHeight(on);
     rig.model.hubs.forEach(([x, z], n) => {
       const w = o.wheels?.[n], local = mul(n < 2 ? spinY(o.steer ?? 0) : mat(), spinX(w?.angle ?? 0));
-      local[12] = x; local[13] = y0 + clamp(w ? w.comp : sink, 0, sp.travel + 0.05); local[14] = z;
+      local[12] = x; local[13] = y0 + clamp(w ? w.comp : sink, 0, on.travel + 0.05); local[14] = z;
       out.push({ mesh: rig.wheel, m: mul(m, local), paint, paint2, skin: rig.skin, wheel: true, floor: -sp.wheel * 0.7, dirt: (o.dirt ?? 0) * 0.8 });
     });
   }
@@ -195,7 +231,7 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood, w = t.world;
+    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, cab = this.view === 'cabina' && r.time >= -0.7 && !me.finish;
     /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
     const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - c.x, o.z - c.z) : Math.abs(o.s - c.s));
     r.racers.forEach((a, n) => {
@@ -203,9 +239,10 @@ export class Stage {
       if (w && n && dt > 0 && far > 60 && far < 1500) this.plume(a, dt);
       if (far > (w ? 900 : 330)) return;
       // Destruido: queda el casco negro hasta volver. Recién vuelto: parpadea.
-      if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0) return;
+      if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0 && !(cab && !n)) return;
       const m = Stage.pose(a.car, r.rest);
-      this.carThings(things, a.car.spec.id, m, { paint: a.paint, dents: a.dents, wheels: a.car.wheels, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 });
+      if (cab && !n) this.cabin(things, a.car, m, a.paint);
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: a.dents, wheels: a.car.wheels, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
       if (n < 8) this.shadow(n, a.car, t);
     });
@@ -239,16 +276,18 @@ export class Stage {
     const head = mood.head ? { p: [c.x + M[6]! * 1.6 + M[3]! * 0.3, c.y + M[7]! * 1.6 + M[4]! * 0.3, c.z + M[8]! * 1.6 + M[5]! * 0.3] as V3, d: [M[6]! * 0.996, M[7]! - 0.07, M[8]! * 0.996] as V3, k: 4.6 } : null;
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
     if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
-    const k = this.shake * this.shake * (this.calm ? 0.35 : 1), yaw = this.yaw + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = this.view === 'capo' && r.time > -0.6 && !me.finish;
-    const eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5, this.eye[1] + shaky(time, 3) * k * 0.4, this.eye[2] + shaky(time, 4) * k * 0.5];
-    const to: V3 = hood ? [eye[0] + M[6]! * 10, eye[1] + M[7]! * 10, eye[2] + M[8]! * 10] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
+    const k = this.shake * this.shake * (this.calm ? 0.35 : 1), g = me.finish || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (this.view === 'capo' && r.time >= -0.7 && !me.finish), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
+    // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
+    const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];
+    const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
+    const to: V3 = hood ? [eye[0] + see[0] * 10, eye[1] + see[1] * 10, eye[2] + see[2] * 10] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
     if (this.look) { to[0] = this.look[0]; to[1] = this.look[1]; to[2] = this.look[2]; }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.4);
     const roll = shaky(time, 5) * k * 0.05 + (hood ? 0 : clamp(c.drift, -0.6, 0.6) * 0.06);
-    const up: V3 = hood ? [M[3]!, M[4]!, M[5]!] : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
+    const up: V3 = hood ? U : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
     return {
-      eye, to, up, fov: this.fov, focus: [c.x + M[6]! * 18, c.y, c.z + M[8]! * 18], vel: [c.vx, c.vy, c.vz], time, things, lights, head,
-      mirrorY: c.y - rideHeight(c.spec), speed: clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5, hurt: Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
+      eye, to, up, fov: this.fov, near: cab ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: [c.vx, c.vy, c.vz], time, things, lights, head,
+      mirrorY: c.y - rideHeight(c.spec), speed: (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
     };
   }
   private look: V3 | null = null;
@@ -456,19 +495,40 @@ export class Stage {
     let q = aim - this.yaw;
     q = Math.atan2(Math.sin(q), Math.cos(q));
     this.yaw += q * snap;
+    // Mirar con el stick derecho. Desde adentro no se le da la vuelta entera a la cabeza, y al pedir
+    // atrás se queda del lado al que ya miraba: si no, un temblor del pulgar la haría latiguear.
+    const held = this.view === 'capo' || this.view === 'cabina', most = this.view === 'cabina' ? 1.9 : 1.7, behind = Math.abs(this.aim) > 2.5 && this.gaze ? Math.sign(this.gaze) * most : clamp(this.aim, -most, most), goal = held ? behind : this.aim;
+    if (held) this.gaze = clamp(this.gaze, -most, most);
+    const far = held ? goal - this.gaze : Math.atan2(Math.sin(goal - this.gaze), Math.cos(goal - this.gaze));
+    this.gaze += far * (1 - Math.exp(-dt * 9));
+    this.gaze = Math.atan2(Math.sin(this.gaze), Math.cos(this.gaze));
+    if (Math.abs(this.gaze) < 0.002 && !this.aim) this.gaze = 0;
     const boost = c.boost, wide = this.view === 'lejos';
-    this.fov = lerp(this.fov, (this.view === 'capo' ? 1.22 : 1.08) + clamp(v / 62, 0, 1) * 0.26 + boost * 0.16, this.fresh ? 1 : 1 - Math.exp(-dt * 4));
+    this.fov = lerp(this.fov, (this.view === 'capo' ? 1.22 : 1.08) + clamp(v / 62, 0, 1) * (this.view === 'cabina' ? 0.1 : 0.26) + boost * (this.view === 'cabina' ? 0.06 : 0.16), this.fresh ? 1 : 1 - Math.exp(-dt * 4));
+    if (this.view === 'cabina') {
+      const e = this.inside(c.spec.id).at.eye, soft = this.fresh ? 1 : 1 - Math.exp(-dt * (this.calm ? 9 : 16));
+      this.eye = [x + M[0]! * e[0] + M[3]! * e[1] + M[6]! * e[2], y + M[1]! * e[0] + M[4]! * e[1] + M[7]! * e[2], z + M[2]! * e[0] + M[5]! * e[1] + M[8]! * e[2]];
+      const mix = (a: V3, i: number): V3 => { const q: V3 = [lerp(a[0], M[i]!, soft), lerp(a[1], M[i + 1]!, soft), lerp(a[2], M[i + 2]!, soft)], n = Math.hypot(...q) || 1; return [q[0] / n, q[1] / n, q[2] / n]; };
+      this.head = { f: mix(this.head.f, 6), u: mix(this.head.u, 3) };
+      this.fresh = false;
+      return;
+    }
     if (this.view === 'capo') {
       const h = c.spec.size[1] * 0.62;
       this.eye = [x + M[3]! * h + M[6]! * 0.5, y + M[4]! * h + M[7]! * 0.5, z + M[5]! * h + M[8]! * 0.5];
       this.fresh = false;
       return;
     }
-    const big = c.spec.size[2] / 4, back = (wide ? 8.6 : 5.9) * big ** 0.7 + 0.4 - boost * 0.35, high = (wide ? 3.3 : 2.05) * (0.6 + 0.4 * (c.spec.size[1] / 1.4));
-    const ex = x - Math.sin(this.yaw) * back, ez = z - Math.cos(this.yaw) * back;
+    const big = c.spec.size[2] / 4, full = (wide ? 8.6 : 5.9) * big ** 0.7 + 0.4 - boost * 0.35, high = (wide ? 3.3 : 2.05) * (0.6 + 0.4 * (c.spec.size[1] / 1.4));
+    const round = this.yaw + this.gaze, dx = Math.sin(round), dz = Math.cos(round);
+    // Al mirar a un lado, si hay una pared la cámara se acerca al carro en vez de treparse.
+    let room = 1;
+    if (this.gaze) while (room > 0.45 && gridHeight(t, x - dx * full * room, z - dz * full * room) > y + high) room -= 0.08;
+    this.reach = room < this.reach ? room : lerp(this.reach, room, 1 - Math.exp(-dt * 4));
+    const back = full * this.reach, ex = x - dx * back, ez = z - dz * back;
     let ey = y + high;
     ey = lerp(this.eye[1], ey, this.fresh ? 1 : 1 - Math.exp(-dt * (c.air > 0.2 ? 5 : 11)));
-    ey = Math.max(ey, gridHeight(t, ex, ez) + 0.7, t.world || t.hole[c.i] ? -1e9 : place(t, clamp(c.s - back, 0, t.length), clamp(c.d, -t.map.half, t.map.half)).y + 0.9);
+    ey = Math.max(ey, gridHeight(t, ex, ez) + 0.7, t.world || t.hole[c.i] ? -1e9 : place(t, clamp(c.s - back * Math.cos(this.gaze), 0, t.length), clamp(c.d - back * Math.sin(this.gaze), -t.map.half, t.map.half)).y + 0.9);
     this.eye = [ex, ey, ez];
     // Mira un poco por delante del carro.
     const ty = y + 1.05 + clamp(c.vy * 0.04, -0.6, 0.6);
@@ -477,11 +537,11 @@ export class Stage {
   }
 
   /** Garaje del menú: el carro sobre la plataforma, girando. */
-  garage(car: string, paint: number, time: number): Shot {
+  garage(spec: CarSpec, paint: number, time: number): Shot {
     if (this.scenery) this.drop();
     this.mood = GARAGE;
-    const rig = this.rig(car), sp = rig.spec, things: Thing[] = [], a = time * 0.45 + 0.6, y = rideHeight(sp) + 0.06;
-    this.carThings(things, car, facing(a, [0, y, 0]), { paint, brake: 0.6 });
+    const sp = spec, things: Thing[] = [], a = time * 0.45 + 0.6, y = rideHeight(sp) + 0.06;
+    this.carThings(things, sp.id, facing(a, [0, y, 0]), { spec, paint, brake: 0.6 });
     things.push({ mesh: this.thing('taller'), m: mat() });
     for (let n = 0; n < 8; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
     this.marks.blob(0, [0, 0.075, 0], [Math.cos(a) * sp.size[0] * 0.62, 0, -Math.sin(a) * sp.size[0] * 0.62], [Math.sin(a) * sp.size[2] * 0.56, 0, Math.cos(a) * sp.size[2] * 0.56], 0.85);

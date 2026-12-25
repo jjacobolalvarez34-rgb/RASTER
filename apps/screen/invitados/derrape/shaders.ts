@@ -645,6 +645,7 @@ layout(location = 1) in vec4 aB; // color, opacidad
 layout(location = 2) in vec4 aC; // velocidad, clase
 uniform mat4 uVP;
 uniform vec3 uEye, uRight, uUp;
+uniform float uInside; // dentro de la cabina no llueve ni entran chispas
 out vec2 vQ;
 out vec4 vC;
 out float vKind;
@@ -652,6 +653,7 @@ out vec3 vPos;
 void main() {
   vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
   vQ = q; vC = aB; vKind = aC.w;
+  if (uInside > 0.0) vC.a *= smoothstep(uInside * 0.75, uInside, distance(aA.xyz, uEye));
   vec3 p = aA.xyz;
   if (aC.w > 0.5 && aC.w < 1.5) {
     vec3 v = aC.xyz, side = normalize(cross(v, p - uEye) + 1e-4);

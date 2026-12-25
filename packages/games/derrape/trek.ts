@@ -44,6 +44,10 @@ export interface Trek {
   next: number;
   /** Último lugar firme donde estuvo: ahí vuelve si se queda atascado o se moja. */
   safe: [x: number, z: number, heading: number];
+  /** Segundos que lleva detenido en un hito mientras le reparan el carro. */
+  stop: number;
+  /** Está junto a un hito marcado y el carro necesita algo. */
+  near: boolean;
 }
 /** Rumbo (grados, 0 = norte, 90 = este) y distancia de un punto a otro. */
 export function bearing(ax: number, az: number, bx: number, bz: number): { cap: number; far: number } {
@@ -51,4 +55,6 @@ export function bearing(ax: number, az: number, bx: number, bz: number): { cap: 
   return { cap: (deg + 360) % 360, far: Math.hypot(bx - ax, bz - az) };
 }
 export const REACHED = 34;
+/** Taller de los hitos: qué tan cerca hay que parar y cuántos segundos toma. */
+export const SERVICE = 60, REPAIR = 10;
 export const inside = (v: number): number => clamp(v, -4020, 4020);

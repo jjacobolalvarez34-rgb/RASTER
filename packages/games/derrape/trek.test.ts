@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { noInput, setCar } from './physics.ts';
-import { autopilot, back, newRace, tickRace, type Race } from './race.ts';
+import { autopilot, back, newRace, PARTS, partAt, tickRace, type Race } from './race.ts';
 import { STEP, type Track } from './track.ts';
-import { bearing, buildTrek, REACHED, TREK } from './trek.ts';
+import { bearing, buildTrek, REACHED, REPAIR, TREK } from './trek.ts';
 import { GRID, PACE, PLOT, PLOTS, SIDE, worldY } from './world.ts';
 
 let track: Track;
@@ -31,9 +31,13 @@ describe('Travesía: el mundo', () => {
     expect(worldY(w, x + PACE / 2, z)).toBeCloseTo((w.height[gz * GRID + gx]! + w.height[gz * GRID + gx + 1]!) / 2, 3);
   });
   it('cada adorno está en su cuadro (si no, se atravesaría) y ninguno estorba en el camino', () => {
-    track.world!.plots.forEach((list, n) => { for (const p of list) { expect(Math.floor((p.x + SIDE / 2) / PLOT)).toBe(n % PLOTS); expect(Math.floor((p.z + SIDE / 2) / PLOT)).toBe(Math.floor(n / PLOTS)); } });
+    const lost = track.world!.plots.flatMap((list, n) => list.filter((p) => Math.floor((p.x + SIDE / 2) / PLOT) !== n % PLOTS || Math.floor((p.z + SIDE / 2) / PLOT) !== Math.floor(n / PLOTS)));
+    expect(lost).toEqual([]);
     const tight = track.props.filter((p) => p.r > 0 && Math.abs(p.x - track.x[600]!) < 300 && Math.abs(p.z - track.z[600]!) < 300);
-    for (const p of tight) for (let i = 400; i < 800; i++) expect(Math.hypot(p.x - track.x[i]!, p.z - track.z[i]!)).toBeGreaterThan(5);
+    let least = Infinity;
+    for (const p of tight) for (let i = 400; i < 800; i++) least = Math.min(least, Math.hypot(p.x - track.x[i]!, p.z - track.z[i]!));
+    expect(tight.length).toBeGreaterThan(0);
+    expect(least).toBeGreaterThan(5);
   });
 });
 
@@ -55,6 +59,66 @@ describe('Travesía: las reglas', () => {
     expect(r.events.some((e) => e.type === 'hito' && e.name === 'La Salina' && e.left === 4)).toBe(true);
     expect(r.over).toBe(false);
   });
+  /** Un carro golpeado, quieto junto al primer hito ya marcado. */
+  const hurtAt = (): Race => {
+    const r = race(), a = r.racers[0]!, h = track.world!.hitos[0]!;
+    r.time = 1;
+    r.trek!.next = 1;
+    setCar(a.car, h.x + 12, worldY(track.world!, h.x + 12, h.z), h.z, 0, 0, 0);
+    a.health = 40; a.fuel = 0.3; a.car.wear = 0.5; a.car.bent = 0.4; a.parts[0] = 0.8; a.dents[3] = 0.2;
+    return r;
+  };
+  const run = (r: Race, seconds: number, gas = 0): void => { for (let i = 0; i < seconds * 60; i++) tickRace(r, { ...noInput(), gas }, 1 / 60); };
+  it('diez segundos quieto en un hito dejan el carro como nuevo y con el tanque lleno', () => {
+    const r = hurtAt(), a = r.racers[0]!;
+    run(r, REPAIR - 1.5);
+    expect(a.health).toBe(40);
+    run(r, 3);
+    expect([a.health, a.car.wear, a.car.bent, a.parts[0], a.dents[3]]).toEqual([100, 0, 0, 0, 0]);
+    expect(a.fuel).toBeGreaterThan(0.99);
+    expect(r.events.some((e) => e.type === 'reparado')).toBe(true);
+    // Ya reparado, no vuelve a pedirlo.
+    run(r, 1);
+    expect(r.trek!.near).toBe(false);
+  });
+  it('acelerar corta la reparación, y en un hito sin marcar no hay taller', () => {
+    const r = hurtAt();
+    run(r, 6);
+    expect(r.trek!.stop).toBeGreaterThan(4);
+    run(r, 0.2, 1);
+    expect(r.trek!.stop).toBe(0);
+    expect(r.racers[0]!.health).toBe(40);
+    const q = hurtAt(), h = track.world!.hitos[2]!;
+    setCar(q.racers[0]!.car, h.x + 12, worldY(track.world!, h.x + 12, h.z), h.z, 0, 0, 0);
+    run(q, 2);
+    expect(q.trek!.stop).toBe(0);
+  });
+  it('un rival muy golpeado también para en el hito y sale entero', () => {
+    const r = race(1), a = r.racers[1]!, h = track.world!.hitos[0]!;
+    r.time = 1;
+    const i = Math.round((h.s + 4) / STEP);
+    setCar(a.car, track.x[i]!, track.y[i]!, track.z[i]!, track.h[i]!, 0, 10);
+    a.car.s = h.s + 4; a.car.i = i; a.health = 30;
+    run(r, 5);
+    expect(a.health).toBe(30);
+    expect(a.pit).toBeGreaterThan(0);
+    run(r, 7);
+    expect(a.health).toBe(100);
+    expect(a.pit).toBeLessThanOrEqual(0);
+  }, 30_000);
+  it('sin gasolina el carro apenas camina, pero no se queda botado', () => {
+    const r = race(), a = r.racers[0]!;
+    r.time = 1; a.fuel = 0.0001;
+    for (let i = 0; i < 60 * 12; i++) tickRace(r, { ...autopilot(r, 1), gas: 1, brake: 0 }, 1 / 60);
+    expect(a.fuel).toBe(0);
+    expect(r.events.some((e) => e.type === 'gasolina' && e.empty)).toBe(true);
+    expect(a.car.speed).toBeGreaterThan(3);
+    expect(a.car.speed).toBeLessThan(13);
+  });
+  it('cada golpe cae en su parte del plano', () => {
+    const at = (x: number, z: number): string => PARTS[partAt(x, z, 1.8, 3.9)]!;
+    expect([at(0, 1.9), at(0.8, 1.7), at(-0.8, 1.7), at(0.9, 0), at(-0.9, 0), at(0, -1.9), at(0, 0)]).toEqual(PARTS.slice());
+  });
   it('volver deja al jugador en el último piso firme, no en el camino', () => {
     const r = race();
     r.trek!.safe = [500, -1500, 1];
@@ -69,5 +133,7 @@ describe('Travesía: las reglas', () => {
     expect(r.trek!.next).toBe(5);
     expect(r.racers[0]!.finish).toBeGreaterThan(200);
     expect(r.racers[0]!.health).toBeGreaterThan(40);
+    // Todo el camino a fondo gasta menos de la mitad del tanque.
+    expect(r.racers[0]!.fuel).toBeGreaterThan(0.5);
   }, 120_000);
 });

@@ -6650,3 +6650,27 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar la Travesía y decir si le gusta el rumbo, si se entiende a dónde ir y si cansa; decidir sobre los carros tipo chiva y el copiloto en el celular; "Sync fork".
 - No se probó la cruceta con un mando real, ni la Travesía con celular o proyector. La carta grande no se puede abrir desde el celular.
 - Sigue: el paso 2 del plan cuando el dueño lo apruebe; después música para PULSO y videos.
+
+## 2026-12-25 — Paso 139: DERRAPE, cabina, taller, suspensión y Travesía como modo principal
+
+**Qué pidió el dueño**, jugando con mando: mirar con el stick derecho, cámara de cabina, reparar parando 10 segundos en los hitos, un plano del carro con los daños, gasolina, que LT también derrape, la Travesía de modo principal, referencias reales de los carros y un apartado de suspensión. Después avisó que a veces la imagen se pixela tras un golpe, y preguntó por qué los rivales van más lento.
+
+**Qué se hizo**
+- **Cámara:** el stick derecho mira alrededor, y hay vista de cabina con tablero, agujas, volante y manos en los siete carros.
+- **Travesía:** taller en los hitos, gasolina, y primer lugar del menú. Historia, Carrera libre y Contrarreloj quedaron en Carreras.
+- **Tablero:** plano del carro por partes, con las llantas mostrando la suspensión.
+- **Freno:** uno solo, que girando derrapa. B sigue derrapando directo.
+- **Suspensión:** altura y dureza, en su propio menú. El carro sube y baja en el garaje.
+- **Pixelado:** en Automática, cualquier tirón bajaba la calidad y nunca volvía a subir; en el equipo del dueño podía llegar a unos 396 píxeles de ancho. Ahora solo baja si la tarjeta no alcanza, tiene un piso y se recupera (D-128).
+- **Referencias** de seis de los siete carros y sus cabinas en `docs/juegos/DERRAPE.md`.
+
+**Pruebas**
+- `pnpm lint` limpio y 961 de 961 pruebas (136 de DERRAPE), con nuevas de freno, taller, gasolina, suspensión y resolución automática. La suspensión se midió en los siete carros con sus nueve combinaciones.
+- En el navegador, sin errores: menús nuevos, suspensión, taller, y desde la cabina la meta y la salida por daño.
+- Una prueba de cuadros a 1366x768 terminó con la página caída. Repetida igual, con la memoria vigilada, no volvió a pasar; ese rato corrían otras dos revisiones pesadas. La causa no está confirmada.
+- Sin correr: `pnpm test:web` y e2e, porque el dueño tiene el juego abierto y usan los mismos puertos.
+
+**Pendiente**
+- Del usuario: decir si la imagen se sigue pixelando, cómo se sienten la suspensión y la cabina, y si se les quita el tope de velocidad a los rivales; dar las instrucciones para remodelar los carros; "Sync fork".
+- Media a pantalla completa no llegó a 30 cuadros con el juego del dueño abierto a la vez. Falta medirla sola.
+- Sigue: música para PULSO y videos.

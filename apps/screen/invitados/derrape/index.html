@@ -19,8 +19,24 @@
       <div id="hud-notes"><div class="note" hidden></div><div class="note" hidden></div></div>
       <div id="hud-toast" role="status"></div>
       <div id="hud-drift" hidden></div>
+      <div id="hud-plan" role="img" aria-label="Estado del carro">
+        <svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
+          <g class="tires"><rect x="2" y="30" width="9" height="32" /><rect x="89" y="30" width="9" height="32" /><rect x="2" y="140" width="9" height="34" /><rect x="89" y="140" width="9" height="34" /></g>
+          <path class="part" d="M33 13Q50 6 67 13L66 61Q50 56 34 61Z" />
+          <path class="part" d="M30 14Q14 19 13 42L12 67L31 63Z" />
+          <path class="part" d="M70 14Q86 19 87 42L88 67L69 63Z" />
+          <path class="part" d="M12 71L30 67L29 133L12 131Z" />
+          <path class="part" d="M88 71L70 67L71 133L88 131Z" />
+          <path class="part" d="M12 135L29 137Q50 142 71 137L88 135L87 172Q84 190 66 192L34 192Q16 190 13 172Z" />
+          <path class="part" d="M34 65Q50 60 66 65L67 133Q50 138 33 133Z" />
+          <path class="glass" d="M36 70Q50 66 64 70L61 84Q50 81 39 84ZM39 118Q50 121 61 118L64 129Q50 133 36 129Z" />
+        </svg>
+        <span id="hud-part"></span>
+      </div>
+      <div id="hud-pit" role="status" hidden><b></b><i></i></div>
       <div id="hud-dash">
         <div class="bar" id="hud-health"><span>Carro</span><i></i></div>
+        <div class="bar" id="hud-fuel"><span>Gasolina</span><i></i></div>
         <div class="bar" id="hud-turbo"><span>Turbo</span><i></i></div>
         <div class="bar" id="hud-nitro"><span>Nitro</span><i></i></div>
         <div id="hud-speed"><b>0</b><small>km/h</small><em id="hud-gear" data-m="A">1</em></div>

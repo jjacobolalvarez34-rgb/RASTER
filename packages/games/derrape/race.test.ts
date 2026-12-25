@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CARS } from './cars.ts';
+import { CARS, FACTORY, tuned, type Step } from './cars.ts';
 import { hitCars, hitSolid, tickFallen } from './crash.ts';
 import { MAPS } from './maps.ts';
-import { axes, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
+import { axes, brakeOrDrift, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
 import { autopilot, newRace, rank, tickRace, type Race } from './race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY } from './story.ts';
 import { buildTrack, type Prop } from './track.ts';
@@ -54,6 +54,54 @@ describe('DERRAPE: física del carro', () => {
     j.steer = 0;
     for (let k = 0; k < 120; k++) stepCar(c, j, dirt);
     expect(Math.abs(c.drift)).toBeLessThan(0.1);
+  });
+  it.each(CARS.map((c) => [c.name, c] as const))('%s: la suspensión cambia el alto, la inclinación y los topes, y ninguna combinación lo voltea', (_n, spec) => {
+    const rough = buildTrack({ ...FLAT, road: 'grava', bumps: 0.12 });
+    const go = (height: Step, hard: Step): { ride: number; lean: number; hits: number } => {
+      const car = tuned(spec, { height, hard }), a = newCar(car, road, 300, 0), i = { ...noInput(), steer: 1 }, m = new Float64Array(9);
+      for (let k = 0; k < 180; k++) stepCar(a, noInput(), road);
+      const ride = a.y - road.y[a.i]!;
+      expect(Math.abs(ride - rideHeight(car))).toBeLessThan(0.06);
+      roll(a, 18);
+      let lean = 0, hits = 0, up = 1;
+      for (let k = 0; k < 180; k++) { i.gas = a.speed < 18 ? 0.8 : 0.1; stepCar(a, i, road); axes(a, m); if (k >= 90) lean += Math.abs(m[1]!) / 90; }
+      const b = newCar(car, rough, 300, 0);
+      roll(b, 25);
+      for (let k = 0; k < 720; k++) { stepCar(b, { ...noInput(), gas: b.speed < 25 ? 1 : 0 }, rough); axes(b, m); up = Math.min(up, m[4]!); for (const w of b.wheels) if (w.comp > car.travel) hits++; }
+      expect(up).toBeGreaterThan(0.8);
+      return { ride, lean, hits };
+    };
+    const base = go(0, 0), low = go(-1, 0), high = go(1, 0), soft = go(0, -1), hard = go(0, 1);
+    for (const h of [-1, 1] as const) for (const k of [-1, 1] as const) go(h, k);
+    expect(high.ride - low.ride).toBeGreaterThan(0.1);
+    expect(soft.lean).toBeGreaterThan(base.lean * 1.2);
+    expect(hard.lean).toBeLessThan(base.lean * 0.8);
+    expect(low.lean).toBeLessThan(high.lean);
+    expect(low.hits).toBeGreaterThanOrEqual(high.hits);
+    expect(soft.hits).toBeGreaterThanOrEqual(hard.hits);
+  });
+  it('la suspensión es de quien juega: de fábrica no cambia nada y los rivales no la llevan', () => {
+    expect(tuned(CARS[0]!, FACTORY)).toBe(CARS[0]);
+    const r = newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 1, tune: { height: 1, hard: -1 } });
+    expect(r.racers[0]!.car.spec.travel).toBeGreaterThan(CARS[0]!.travel);
+    expect(r.racers.slice(1).every((a) => CARS.includes(a.car.spec))).toBe(true);
+  });
+  it.each(CARS.map((c) => [c.name, c] as const))('%s: un solo freno: derecho frena, y girando derrapa', (_n, spec) => {
+    const dirt = buildTrack({ ...FLAT, road: 'grava' });
+    const go = (steer: number, gas: number): Car => {
+      const c = newCar(spec, dirt, 300, 0);
+      roll(c, 25);
+      for (let k = 0; k < 90; k++) { const i = { ...noInput(), steer, gas, brake: 1 }; brakeOrDrift(c, i); stepCar(c, i, dirt); }
+      return c;
+    };
+    const straight = go(0, 0), soft = go(0.3, 0), left = go(1, 1), right = go(-1, 1);
+    expect(straight.speed).toBeLessThan(20);
+    expect(straight.slide).toBe(0);
+    expect(soft.slide).toBe(0);
+    expect(left.slide).toBeGreaterThan(0.9);
+    expect(right.slide).toBeLessThan(-0.9);
+    expect(Math.abs(left.drift)).toBeGreaterThan(0.35);
+    expect(Math.hypot(left.vx, left.vz)).toBeGreaterThan(straight.speed + 3);
   });
   it.each(CARS.map((c) => [c.name, c] as const))('%s: el nitro sostiene el derrape, con o sin acelerador, y empuja', (_n, spec) => {
     const dirt = buildTrack({ ...FLAT, road: 'grava' });

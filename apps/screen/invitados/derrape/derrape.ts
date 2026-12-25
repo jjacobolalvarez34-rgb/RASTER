@@ -2,17 +2,18 @@
 // las reglas están en packages/games/derrape y el dibujo en stage.ts y renderer.ts.
 
 import './derrape.css';
-import { CARS, carById } from '../../../../packages/games/derrape/cars.ts';
+import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
-import { easeSteer, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
-import { autopilot, back, LEVELS, newRace, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
+import { brakeOrDrift, easeSteer, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { autopilot, back, LEVELS, newRace, PARTS, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
-import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
+import { buildTrek, REPAIR, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { PAINTS } from './car-models.ts';
 import { readNotes, type Note } from './notes.ts';
+import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Sound } from './sound.ts';
@@ -29,9 +30,9 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos' }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones' };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY } };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
@@ -40,17 +41,19 @@ try {
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
   if (CARS.some((c) => c.id === raw.car)) settings.car = raw.car!;
   if (Number.isInteger(raw.paint) && raw.paint! >= 0 && raw.paint! < PAINTS.length) settings.paint = raw.paint!;
-  if (Number.isInteger(raw.view) && raw.view! >= 0 && raw.view! < 3) settings.view = raw.view!;
+  if (Number.isInteger(raw.view) && raw.view! >= 0 && raw.view! < VIEWS.length) settings.view = raw.view!;
   if (raw.keyGears === 'manual') settings.keyGears = 'manual';
   if (raw.padGears === 'auto') settings.padGears = 'auto';
   if (raw.padShift === 'gatillos') settings.padShift = 'gatillos';
+  for (const k of ['height', 'hard'] as const) if ([-1, 0, 1].includes(raw.tune?.[k] as number)) settings.tune[k] = raw.tune![k];
 } catch { /* dañado: los de fábrica */ }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
 const progress = readProgress(store.get('historia')) ?? newProgress();
 
 // ---- Dibujo y calidad ----
 const renderer = new Renderer(gl), stage = new Stage(gl);
-let auto: Preset = guess(gl), scale = 1, lite = false;
+const pace = new Pace(), best = guess(gl);
+let auto: Preset = best, drops = 0, lite = false;
 try { lite = localStorage.getItem('raster-liviano') === 'si'; } catch { /* sin almacenamiento */ }
 const TOGGLES: [key: keyof Quality, name: string, none: number | boolean][] = [
   ['shadow', 'Sombras del sol', 0], ['ao', 'Sombra de contacto', false], ['mirror', 'Reflejos del agua', false], ['caustics', 'Luz bajo el agua', false], ['shafts', 'Niebla con rayos', false], ['bloom', 'Resplandor', false], ['blur', 'Desenfoque de velocidad', false], ['smooth', 'Bordes suaves', false], ['detail', 'Relieve de materiales', false],
@@ -59,7 +62,7 @@ const preset = (): Preset => (settings.preset === 'auto' ? (lite && auto !== 'mi
 function applyQuality(): void {
   const q: Quality = { ...PRESETS[preset()] };
   for (const [k, , none] of TOGGLES) if (settings.off.includes(k)) (q as unknown as Record<string, number | boolean>)[k] = none;
-  scale = 1;
+  pace.reset();
   renderer.setQuality(q);
   stage.particles.amount = q.grains;
   stage.calm = settings.calm;
@@ -181,6 +184,7 @@ function openSheet(on: boolean): void {
 /** Botones de la mano y, si el mando los trae, stick y gatillos con recorrido. */
 function readInput(dt: number): CarInput {
   const inp = noInput(), on = new Set(held.values());
+  stage.aim = 0;
   let want = (on.has('left') ? 1 : 0) - (on.has('right') ? 1 : 0), fine = false, up = false;
   inp.gas = on.has('gas') ? 1 : 0;
   inp.brake = on.has('brake') ? 1 : 0;
@@ -189,6 +193,9 @@ function readInput(dt: number): CarInput {
     const x = p.axes[0] ?? 0, a = Math.max(0, (Math.abs(x) - 0.1) / 0.9);
     if (a > 0) { want = -Math.sign(x) * a ** 1.35; fine = true; }
     if (a > 0) device = 'mando';
+    // Stick derecho: se mira hacia donde apunta. A los lados, a los lados; hacia abajo, atrás.
+    const rx = p.axes[2] ?? 0, ry = p.axes[3] ?? 0, push = Math.hypot(rx, ry);
+    if (push > 0.25) { stage.aim = Math.atan2(-rx, -ry) * clamp((push - 0.25) / 0.6, 0, 1); device = 'mando'; }
     // Se lee la cruceta directa: el stick también llega como arriba, y ese no abre la carta.
     if (p.buttons[12]?.pressed) up = true;
     if (byTriggers()) continue;
@@ -204,6 +211,7 @@ function readInput(dt: number): CarInput {
   if (device === 'celular' && inp.gas && inp.brake) { inp.hand = true; inp.brake = 0; }
   steer = easeSteer(steer, want, fine, dt);
   inp.steer = steer;
+  if (race) brakeOrDrift(race.racers[0]!.car, inp);
   return inp;
 }
 
@@ -234,6 +242,7 @@ const clockText = (t: number): string => `${String(Math.floor(t / 60)).padStart(
 const garage = (k: Kind = kind): string[] => CARS.filter((c) => k !== 'historia' || carOpen(progress, c.id)).map((c) => c.id);
 const carRow = (k?: Kind): Row => ({ name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const l = garage(k); settings.car = l[wrap(l.indexOf(settings.car) + d, l.length)]!; save(); } });
 const levelRow = (): Row => ({ name: 'Dificultad', value: () => LEVELS[settings.level].name, turn: (d) => { const l = Object.keys(LEVELS) as Level[]; settings.level = l[wrap(l.indexOf(settings.level) + d, 3)]!; save(); } });
+const tuneRow = (name: string, key: keyof Tune, names: readonly string[]): Row => ({ name, value: () => names[settings.tune[key] + 1]!, turn: (d) => { settings.tune[key] = (wrap(settings.tune[key] + 1 + d, 3) - 1) as Step; save(); } });
 const backRow = (to: string): Row => ({ name: 'Volver', go: () => showMenu(to) });
 const specs = (): string => {
   const c = carById(settings.car), bar = (n: string, v: number): string => `<span>${n}</span><i style="--v:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i>`;
@@ -242,43 +251,51 @@ const specs = (): string => {
 const SCREENS: Record<string, Screen> = {
   inicio: {
     title: 'DERRAPE',
-    sub: () => 'Ocho carros, nueve tierras, ningún reglamento.',
+    sub: () => 'Ocho kilómetros sin camino marcado, y una carta en blanco.',
     rows: () => [
-      { name: 'Historia', go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
-      { name: 'Carrera libre', go: () => { kind = 'libre'; showMenu('libre'); } },
-      { name: 'Contrarreloj', go: () => { kind = 'contra'; showMenu('contra'); } },
-      { name: 'Travesía', value: () => 'prueba', go: () => { kind = 'travesia'; showMenu('travesia'); } },
+      { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
+      { name: 'Carreras', go: () => showMenu('carreras') },
       { name: 'Garaje', go: () => showMenu('garaje') },
+      { name: 'Suspensión', go: () => showMenu('suspension') },
       { name: 'Cambios', go: () => showMenu('cambios') },
       { name: 'Gráficos', go: () => showMenu('graficos') },
     ],
   },
+  carreras: {
+    title: 'Carreras', back: 'inicio', sub: () => 'Siete carros, nueve tierras, ningún reglamento.',
+    rows: () => [
+      { name: 'Historia', go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
+      { name: 'Carrera libre', go: () => { kind = 'libre'; showMenu('libre'); } },
+      { name: 'Contrarreloj', go: () => { kind = 'contra'; showMenu('contra'); } },
+      backRow('inicio'),
+    ],
+  },
   historia: {
-    title: () => mapById(STORY[pick.chapter]!.map).name, back: 'inicio',
+    title: () => mapById(STORY[pick.chapter]!.map).name, back: 'carreras',
     sub: () => STORY[pick.chapter]!.before.join(' '),
     rows: () => [
       { name: 'Correr', go: () => void start('historia', STORY[pick.chapter]!.map) },
       { name: 'Capítulo', value: () => `${pick.chapter + 1} de ${STORY.length}`, turn: (d) => { pick.chapter = wrap(pick.chapter + d, open(progress) + 1); showMenu('historia', row); } },
-      levelRow(), carRow('historia'), backRow('inicio'),
+      levelRow(), carRow('historia'), backRow('carreras'),
     ],
     info: () => { const c = STORY[pick.chapter]!, s = progress.stars[c.map]; return `<p>${starsOf(s ?? 0)}</p><p class="dim">Pasa: llega entre los ${PASS[settings.level]} primeros. Segunda estrella: gana. Tercera: ${esc(c.goal.text.toLowerCase())}.</p>`; },
   },
   libre: {
-    title: 'Carrera libre', back: 'inicio', sub: () => mapById(MAPS[pick.map]!.id).place,
+    title: 'Carrera libre', back: 'carreras', sub: () => mapById(MAPS[pick.map]!.id).place,
     rows: () => [
       { name: 'Correr', go: () => void start('libre', MAPS[pick.map]!.id) },
       { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); showMenu('libre', row); } },
       { name: 'Rivales', value: () => String(pick.rivals), turn: (d) => { pick.rivals = 1 + wrap(pick.rivals - 1 + d, 7); } },
-      levelRow(), carRow('libre'), backRow('inicio'),
+      levelRow(), carRow('libre'), backRow('carreras'),
     ],
     info: specs,
   },
   contra: {
-    title: 'Contrarreloj', back: 'inicio', sub: () => 'Tú contra tu mejor vuelta. El carro azul es tu fantasma.',
+    title: 'Contrarreloj', back: 'carreras', sub: () => 'Tú contra tu mejor vuelta. El carro azul es tu fantasma.',
     rows: () => [
       { name: 'Correr', go: () => void start('contra', MAPS[pick.map]!.id) },
       { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); } },
-      carRow('contra'), backRow('inicio'),
+      carRow('contra'), backRow('carreras'),
     ],
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
@@ -289,7 +306,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
       levelRow(), carRow('travesia'), backRow('inicio'),
     ],
-    info: () => '<p>Cinco hitos. Busca la torre roja y blanca, o su humo.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>',
+    info: () => '<p>Cinco hitos. Busca la torre roja y blanca, o su humo.</p><p>Si paras 10 segundos junto a un hito que ya marcaste, te reparan todo y te llenan el tanque.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>',
   },
   garaje: {
     title: () => carById(settings.car).name, back: 'inicio',
@@ -300,6 +317,21 @@ const SCREENS: Record<string, Screen> = {
       backRow('inicio'),
     ],
     info: specs,
+  },
+  suspension: {
+    title: 'Suspensión', back: 'inicio', sub: () => 'Vale para el carro que lleves, en todos los modos. Los rivales salen de fábrica.',
+    rows: () => [
+      carRow('libre'),
+      tuneRow('Altura', 'height', ['baja', 'de fábrica', 'alta']),
+      tuneRow('Dureza', 'hard', ['blanda', 'de fábrica', 'dura']),
+      backRow('inicio'),
+    ],
+    info: () => {
+      const c = tuned(carById(settings.car), settings.tune), cm = (v: number): string => `<b>${Math.round(v * 100)} cm</b>`, { height, hard } = settings.tune;
+      const a = height > 0 ? 'Alta: libra piedras y cae mejor de los saltos, pero se ladea más.' : height < 0 ? 'Baja: se ladea menos, pero toca fondo antes.' : 'Altura de fábrica.';
+      const b = hard > 0 ? 'Dura: casi no se ladea ni toca fondo, pero brinca en piso roto.' : hard < 0 ? 'Blanda: suave en piso liso; se mece en las curvas y toca fondo en los golpes.' : 'Dureza de fábrica.';
+      return `<p>Libre al piso: ${cm(rideHeight(c) - c.cg * 0.42)}. Recorrido: ${cm(c.travel)}.</p><p>${a} ${b}</p><p class="dim">En el plano del carro, cada llanta se pone roja cuando toca fondo.</p>`;
+    },
   },
   cambios: {
     title: 'Cambios', back: 'inicio', sub: () => 'En manual, cambia cuando el tacómetro se ponga rojo.',
@@ -404,6 +436,8 @@ const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : reques
 async function start(k: Kind, map: string, o: { car?: string; level?: Level; seed?: number; demo?: boolean } = {}): Promise<void> {
   if (loading) return;
   loading = true;
+  // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
+  if (settings.preset === 'auto' && auto !== best && drops < 2) { auto = best; applyQuality(); }
   kind = k;
   const m = mapOf(map);
   $('load-name').textContent = m.name;
@@ -415,7 +449,7 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map) });
+  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map), tune: o.demo ? FACTORY : settings.tune });
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
@@ -475,7 +509,8 @@ const put = (id: string, v: string, how: 'text' | 'v' = 'text', el?: HTMLElement
   if (how === 'text') e.textContent = v;
   else e.style.setProperty('--v', v);
 };
-let lastPlace = 0, driftHold = 0, mapTick = 0;
+let lastPlace = 0, driftHold = 0, mapTick = 0, partT = 0;
+const plan = [...document.querySelectorAll<SVGElement>('#hud-plan .part')], tires = [...document.querySelectorAll<SVGElement>('#hud-plan .tires rect')];
 const map = new RouteMap($('hud-map') as HTMLCanvasElement), chart = new TrekMap($('hud-map') as HTMLCanvasElement, $('hud-strip') as HTMLCanvasElement, $('hud-big') as HTMLCanvasElement);
 function buildDots(): void {
   const w = race!.track.world;
@@ -483,6 +518,9 @@ function buildDots(): void {
   $('hud-compass').hidden = !w;
   openSheet(false);
   seen.clear();
+  partT = 0;
+  const [wide, , long] = race!.racers[0]!.car.spec.size;
+  $('hud-plan').style.setProperty('--wide', (wide / long).toFixed(3));
   $('hud-toast').replaceChildren();
   $('hud-place').hidden = race!.solo;
   $('hud-drift').hidden = true;
@@ -524,6 +562,18 @@ function hud(r: Race): void {
   $('hud-speed').classList.toggle('red', top);
   put('rpm', clamp((c.rpm - 900) / 6400, 0, 1).toFixed(2), 'v', $('hud-rpm').firstElementChild as HTMLElement);
   put('hud-health', clamp(me.health / 100, 0, 1).toFixed(2), 'v');
+  put('hud-fuel', me.fuel.toFixed(3), 'v');
+  $('hud-fuel').classList.toggle('low', me.fuel <= 0.15);
+  plan.forEach((el, i) => { const v = me.parts[i]!, n = me.out || v > 0.66 ? '3' : v > 0.3 ? '2' : v > 0.04 ? '1' : '0'; if (el.dataset.hurt !== n) el.dataset.hurt = n; });
+  // Llantas: vacías en el aire, llenas al comprimirse y rojas al tocar fondo.
+  tires.forEach((el, i) => { const w = me.car.wheels[i]!, v = w.comp / me.car.spec.travel, n = !w.on ? '0' : v > 1 ? 'x' : String(Math.ceil(v * 5)); if (el.dataset.push !== n) el.dataset.push = n; });
+  if (partT <= 0) put('hud-part', '');
+  const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || c.speed < 22);
+  $('hud-pit').hidden = !shop;
+  if (shop) {
+    put('pit', k!.stop > 0 ? `Reparando: ${Math.ceil(REPAIR - k!.stop)} s. Acelera para salir` : `Frena aquí ${REPAIR} segundos: reparación completa y tanque lleno`, 'text', $('hud-pit').firstElementChild as HTMLElement);
+    put('pit-v', (k!.stop / REPAIR).toFixed(2), 'v', $('hud-pit').lastElementChild as HTMLElement);
+  }
   put('hud-turbo', c.turbo.toFixed(2), 'v');
   $('hud-turbo').classList.toggle('on', c.turbo > 0.82);
   put('hud-nitro', me.nitro.toFixed(2), 'v');
@@ -552,6 +602,14 @@ function count(n: number): void {
 }
 function tell(e: RaceEvent, r: Race): void {
   if (e.type === 'cuenta') count(e.n);
+  else if (e.type === 'choque') {
+    if (e.who || e.hard < 2.5) return;
+    const el = plan[e.part]!;
+    el.classList.remove('hit'); void el.getBoundingClientRect(); el.classList.add('hit');
+    put('hud-part', PARTS[e.part]!);
+    partT = 2;
+  } else if (e.type === 'reparado') toast('Carro como nuevo', 'good');
+  else if (e.type === 'gasolina') toast(e.empty ? 'Sin gasolina: apenas camina' : r.trek ? 'Poca gasolina: para en un hito' : 'Poca gasolina', 'bad');
   else if (e.type === 'derribo') toast(`Dejaste fuera a ${e.name}`, 'good');
   else if (e.type === 'salto' && e.time > 0.9) toast(`Salto de ${e.time.toFixed(1).replace('.', ',')} s`);
   else if (e.type === 'derrape' && e.meters > 30) toast(`Derrape de ${e.meters} m`);
@@ -566,7 +624,7 @@ function tell(e: RaceEvent, r: Race): void {
 }
 
 // ---- Un cuadro ----
-let last = performance.now(), hand = false, spent = 0, frames = 0, slow = 0, tapeT = 0;
+let last = performance.now(), hand = false, waited = false, tapeT = 0;
 let drive: ((r: Race) => CarInput) | null = null;
 function advance(dt: number): void {
   clock += dt;
@@ -586,7 +644,7 @@ function advance(dt: number): void {
       tapeT = r.time * 20;
       while (tape.n <= tapeT && tape.n < 18000) { const c = r.racers[0]!.car; tape.t.set([c.x, c.y, c.z, c.qx, c.qy, c.qz, c.qw], tape.n * GHOST); tape.n++; }
     }
-    if (mode === 'race') { sound?.update(r, at, true); hud(r); driftHold -= dt; }
+    if (mode === 'race') { sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
     if (r.over && (over += dt) > (mode === 'demo' ? 4 : 3.4)) finish();
     else if (mode === 'demo' && r.time > 45) showMenu('inicio');
   } else if (mode === 'menu') {
@@ -598,33 +656,20 @@ function advance(dt: number): void {
 }
 let hook: ((e: RaceEvent) => void) | null = null;
 function render(dt: number): void {
-  const [w, h] = renderer.fit(innerWidth, innerHeight, scale);
+  const [w, h] = renderer.fit(innerWidth, innerHeight, pace.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  const shot = race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(settings.car, settings.paint, clock);
+  const shot = race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;
   renderer.draw(shot, stage.particles, w, h);
 }
-/** Si no alcanza, primero menos tamaño; en automática, además, menos pasos. La meta es no bajar de 30. */
-function adapt(ms: number): void {
-  if (document.hidden || loading || ms > 400) return;
-  spent += ms; frames++;
-  if (spent < 1500) return;
-  const mean = spent / frames;
-  put('fps', `${Math.round(1000 / mean)} c/s · ${canvas.width}×${canvas.height} · ${NAMES[preset()]}`);
-  spent = 0; frames = 0;
-  if (mode === 'menu') return;
-  if (settings.preset !== 'auto') {
-    if (mean > 31 && scale > 0.7) scale = Math.max(0.7, scale - 0.1);
-    else if (mean < 22 && scale < 1) scale = Math.min(1, scale + 0.06);
-    return;
-  }
-  if (mean > 25) slow++; else slow = Math.max(0, slow - 1);
-  if (mean < 14 && scale < 1) scale = Math.min(1, scale + 0.08);
-  if (slow < 2) return;
-  slow = 0;
-  const l: Preset[] = ['minima', 'baja', 'media', 'alta', 'ultra'], i = l.indexOf(auto);
-  if (scale > 0.72) scale -= 0.14;
-  else if (i > 0) { auto = l[i - 1]!; applyQuality(); }
+/** Si la tarjeta no alcanza, primero menos tamaño; en automática, y solo si sigue muy lento, una calidad menos. */
+function adapt(ms: number, waited: boolean): void {
+  if (document.hidden || loading || mode === 'menu' || ms > 400) return pace.clear();
+  const told = pace.feed(ms, waited, PRESETS[preset()].scale);
+  if (!told) return;
+  put('fps', `${Math.round(1000 / pace.mean)} c/s · ${canvas.width}×${canvas.height} · ${NAMES[preset()]}`);
+  const l = Object.keys(PRESETS) as Preset[], i = l.indexOf(auto);
+  if (told === 'menos' && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; drops++; applyQuality(); }
 }
 /** Cuadros mandados a la tarjeta que todavía no termina. Si se le amontonan, el navegador frena de golpe. */
 const queue: WebGLSync[] = [];
@@ -637,7 +682,7 @@ const QUEUE = 2;
 function frame(now: number): void {
   if (hand) return;
   requestAnimationFrame(frame);
-  if (busy() && now - last < 250) return;
+  if (busy() && now - last < 250) { waited = true; return; }
   const ms = now - last;
   last = now;
   const dt = clamp(ms / 1000, 0, 0.1);
@@ -647,7 +692,8 @@ function frame(now: number): void {
   const mark = stage.gl.fenceSync(stage.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (mark) queue.push(mark);
   stage.gl.flush();
-  adapt(ms);
+  adapt(ms, waited);
+  waited = false;
 }
 
 // Lo usan las pruebas, las fotos y los videos.

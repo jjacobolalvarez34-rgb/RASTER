@@ -1262,3 +1262,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño quiere mapas enormes y bonitos a 30 cuadros por segundo en un equipo sin tarjeta gráfica. Así, quitar todo el terreno solo ahorra unos 2 ms por cuadro en Media: lo que pesa es la cantidad de píxeles, no el tamaño del mapa.
 **También:** el juego espera a que la tarjeta termine antes de mandarle más cuadros, y achica el dibujo si baja de 30. Se amontonaban y causaban tirones de 150 a 280 ms en todos los mapas; el peor 1 % quedó entre 35 y 76 ms.
 **Costo conocido:** entre 4 y 6 segundos de carga. La hora del día es fija, porque la luz viene calculada.
+
+## D-128 — DERRAPE: la resolución automática solo baja si la tarjeta no alcanza, y se recupera
+**Fecha:** 2026-12-25
+**Decisión:** el dibujo se achica cuando va a menos de 33 cuadros y además el juego estuvo esperando a la tarjeta. Los tirones sueltos no cuentan. Vuelve a crecer cuando hay alivio, y si se cae recién subido espera cada vez más antes de reintentar. En Automática no baja del 55 % de la pantalla.
+**Por qué:** antes bastaban unos segundos lentos por cualquier motivo, y la bajada era para siempre: la imagen quedaba pixelada el resto de la partida. Si lo lento es el procesador, achicar el dibujo no ayuda.
+**Costo conocido:** en un equipo muy justo puede haber momentos por debajo de 30 cuadros antes de ver cuadritos.

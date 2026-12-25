@@ -2,13 +2,13 @@
 // puesto, el daño, el nitro y lo que cuenta para las estrellas. Con la misma semilla y las mismas
 // teclas sale siempre igual.
 
-import { CARS, carById, type CarSpec } from './cars.ts';
+import { CARS, carById, FACTORY, tuned, type CarSpec, type Tune } from './cars.ts';
 import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from './crash.ts';
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
 import { axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
 import { buildTrack, nearest, place, STEP, type Prop, type Track } from './track.ts';
-import { inside, REACHED, type Trek } from './trek.ts';
+import { inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
 import { clamp, lerp, rng } from './util.ts';
 import { PLOT, PLOTS, SIDE, worldY } from './world.ts';
 
@@ -34,6 +34,13 @@ export interface Racer {
   out: number;
   /** Abolladuras en metros del carro: lugar y hondura (x, y, z, h), hasta DENTS. */
   dents: Float32Array;
+  /** Daño de cada parte, de 0 a 1, en el orden de PARTS. */
+  parts: Float32Array;
+  /** Gasolina, de 1 a 0. Los rivales no gastan. */
+  fuel: number;
+  /** Rival: hitos que ya pasó y segundos de taller que le faltan. */
+  passed: number;
+  pit: number;
   /** Hora y fuerza del último golpe. */
   sore: [number, number];
   /** Recién vuelto: no choca con nadie. */
@@ -48,10 +55,14 @@ export interface Pickup { s: number; d: number; x: number; y: number; z: number;
 export interface Junk { s: number; d: number; x: number; y: number; z: number; rot: number; kind: 'caja' | 'llanta' | 'cono' | 'barril'; broken: boolean }
 
 export const DENTS = 8;
+/** Las partes del plano del carro. La izquierda es la de quien maneja. */
+export const PARTS = ['Motor', 'Dirección izquierda', 'Dirección derecha', 'Puerta izquierda', 'Puerta derecha', 'Cola', 'Chasis'] as const;
+/** Un tanque a fondo dura 14 minutos: solo se acaba si uno se demora muchísimo. */
+export const TANK = 840;
 export type RaceEvent =
   | { type: 'fuera'; who: number; name: string }
   | { type: 'cuenta'; n: number }
-  | { type: 'choque'; who: number; hard: number; x: number; y: number; z: number }
+  | { type: 'choque'; who: number; hard: number; x: number; y: number; z: number; part: number }
   | { type: 'explota'; who: number; x: number; y: number; z: number }
   | { type: 'vuelve'; who: number }
   | { type: 'derribo'; name: string }
@@ -66,6 +77,8 @@ export type RaceEvent =
   | { type: 'moja' }
   | { type: 'alcanza' }
   | { type: 'hito'; n: number; name: string; left: number }
+  | { type: 'reparado' }
+  | { type: 'gasolina'; empty: boolean }
   | { type: 'meta'; place: number };
 
 export interface Tally { drift: number; air: number; jumps: number; near: number; downs: number; wrecks: number; top: number; clean: boolean; bestJump: number }
@@ -107,7 +120,7 @@ export const RIVALS: readonly { name: string; car: string; paint: number; rage: 
   { name: 'Kilo', car: 'colibri', paint: 7, rage: 0.3, skill: 0.91 },
 ];
 
-export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; track?: Track; name?: string }
+export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; track?: Track; name?: string; tune?: Tune }
 
 export function newRace(o: RaceOptions): Race {
   const track = o.track ?? buildTrack(mapById(o.map));
@@ -116,9 +129,9 @@ export function newRace(o: RaceOptions): Race {
   const grid = (n: number): [number, number] => [16 + (rivals - n) * 7.5, (n % 2 ? 1 : -1) * track.map.half * 0.42];
   const racer = (spec: CarSpec, name: string, paint: number, n: number): Racer => {
     const [s, d] = grid(n);
-    return { car: newCar(spec, track, s, d), name, paint, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), sore: [-9, 0], ghost: 0, finish: 0, blame: -1, blameT: -9, lost: 0 };
+    return { car: newCar(spec, track, s, d), name, paint, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, sore: [-9, 0], ghost: 0, finish: 0, blame: -1, blameT: -9, lost: 0 };
   };
-  racers.push(racer(carById(o.car), o.name ?? 'Tú', o.paint ?? 0, rivals));
+  racers.push(racer(tuned(carById(o.car), o.tune ?? FACTORY), o.name ?? 'Tú', o.paint ?? 0, rivals));
   for (let i = 0; i < rivals; i++) {
     const v = RIVALS[i]!;
     racers.push({ ...racer(carById(v.car), v.name, v.paint, i), brain: { skill: v.skill * (0.985 + r() * 0.03), rage: v.rage, lane: 0, stuck: 0, pick: r(), think: r() * 0.2 } });
@@ -142,7 +155,7 @@ export function newRace(o: RaceOptions): Race {
   }
   junk.sort((a, b) => a.s - b.s);
   return {
-    track, trek: track.world ? { next: 0, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[0]!] } : null, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
+    track, trek: track.world ? { next: 0, stop: 0, near: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[0]!] } : null, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
     time: -3.4, finishS: track.length - 100, over: false,
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
     place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], rest: 0, steps: 0, solo: o.rivals === 0,
@@ -193,6 +206,8 @@ function step(r: Race, input: CarInput): void {
       c.rpm = lerp(c.rpm, 1300 + rev * 4800, 0.06);
       return;
     }
+    if (t.world) service(r, a, n);
+    if (!n) burn(r, a);
     const wants = a.input.nitro && a.nitro > 0.01;
     a.input.nitro = wants;
     if (wants) a.nitro = Math.max(0, a.nitro - 0.24 * DT);
@@ -253,7 +268,7 @@ function step(r: Race, input: CarInput): void {
       if (Math.abs(a.car.s - p.s) > 4 || p.off > 0 || a.down > 0 || a.out || Math.hypot(a.car.x - p.x, a.car.z - p.z) > 2.1 || Math.abs(a.car.y - p.y) > 3) return;
       p.off = 9;
       if (p.kind === 'nitro') a.nitro = Math.min(1, a.nitro + 0.34);
-      else { a.health = Math.min(100, a.health + 40); a.car.wear *= 0.4; a.car.bent *= 0.3; for (let k = 3; k < a.dents.length; k += 4) a.dents[k]! *= 0.5; }
+      else { a.health = Math.min(100, a.health + 40); for (let k = 0; k < a.parts.length; k++) a.parts[k]! *= 0.5; a.car.wear *= 0.4; a.car.bent *= 0.3; for (let k = 3; k < a.dents.length; k += 4) a.dents[k]! *= 0.5; }
       if (n === 0) r.events.push({ type: 'recoge', kind: p.kind });
     });
   }
@@ -267,6 +282,56 @@ const COAST = { ...noInput(), brake: 0.3 }, NOTHING = noInput();
 const copy = (a: CarInput, b: CarInput): void => { a.steer = b.steer; a.gas = b.gas; a.brake = b.brake; a.hand = b.hand; a.nitro = b.nitro; };
 const gain = (r: Race, v: number): void => void (r.racers[0]!.nitro = Math.min(1, r.racers[0]!.nitro + v));
 const jumpBefore = (t: Track, s: number): number => { let at = s; for (const j of t.jumps) if (j.at <= s + 1) at = j.at - 2; return at; };
+
+/** Deja el carro como nuevo. */
+function repair(a: Racer): void {
+  a.health = 100; a.fuel = 1;
+  a.car.wear = 0; a.car.bent = 0;
+  a.dents.fill(0); a.parts.fill(0);
+}
+/** Taller de los hitos: diez segundos detenido al lado de uno ya marcado y el carro queda como nuevo. */
+function service(r: Race, a: Racer, n: number): void {
+  const list = r.track.world!.hitos, c = a.car, hold = (): void => { a.input.gas = 0; a.input.nitro = false; a.input.hand = true; c.vx *= 0.94; c.vz *= 0.94; };
+  if (n) {
+    // Los rivales también paran si vienen muy golpeados.
+    const h = list[a.passed];
+    if (h && c.s > h.s) { a.passed++; if (a.health < 60 && a.passed < list.length) a.pit = REPAIR; }
+    if (a.pit <= 0) return;
+    a.input.brake = c.speed > 3 ? 1 : 0;
+    if (c.speed < 6) hold(); else a.input.gas = 0;
+    a.pit -= DT;
+    if (a.pit <= 0) repair(a);
+    return;
+  }
+  const k = r.trek!, needs = a.health < 99.5 || a.fuel < 0.95 || a.parts.some((v) => v > 0.02);
+  k.near = needs && !a.finish && list.some((h, i) => i < k.next && Math.hypot(h.x - c.x, h.z - c.z) < SERVICE);
+  // Se arranca al parar y se corta al acelerar: quedarse o seguir es decisión de quien maneja.
+  if (!k.near || a.input.gas > 0.1 || (k.stop === 0 && Math.hypot(c.vx, c.vz) > 1.6)) { k.stop = 0; return; }
+  k.stop += DT;
+  a.input.brake = 0;
+  hold();
+  if (k.stop < REPAIR) return;
+  k.stop = 0; k.near = false;
+  repair(a);
+  r.events.push({ type: 'reparado' });
+}
+/** Gasta gasolina. Vacío, el carro apenas camina, pero llega hasta un hito. */
+function burn(r: Race, a: Racer): void {
+  if (a.finish) return;
+  const was = a.fuel;
+  a.fuel = Math.max(0, was - ((0.2 + 0.8 * a.input.gas + (a.input.nitro && a.nitro > 0.01 ? 0.3 : 0)) / TANK) * DT);
+  if (was > 0.15 && a.fuel <= 0.15) r.events.push({ type: 'gasolina', empty: false });
+  if (was > 0 && a.fuel === 0) r.events.push({ type: 'gasolina', empty: true });
+  if (a.fuel > 0) return;
+  a.input.nitro = false;
+  if (a.car.speed > 8) a.input.gas = 0;
+}
+/** En qué parte del carro cayó un golpe (índice de PARTS). `x` izquierda y `z` adelante, desde el centro. */
+export function partAt(x: number, z: number, w: number, l: number): number {
+  if (z > l * 0.22) return Math.abs(x) < w * 0.22 ? 0 : x > 0 ? 1 : 2;
+  if (z < -l * 0.26) return 5;
+  return Math.abs(x) < w * 0.28 ? 6 : x > 0 ? 3 : 4;
+}
 
 /** Rebufo: detrás de otro carro el aire frena menos. */
 function slip(r: Race, a: Racer, n: number): void {
@@ -390,11 +455,13 @@ function hurt(r: Race, n: number, hard: number, x: number, y: number, z: number)
   if (a.down > 0 || a.finish || a.out) return;
   // El mismo golpe dura varios pasos: solo cuenta lo que pase del anterior.
   if (r.time - a.sore[0] < 0.4) { if (hard <= a.sore[1] * 1.15) return; const more = hard - a.sore[1]; a.sore = [r.time, hard]; hard = Math.max(more, 3.5); } else a.sore = [r.time, hard];
-  r.events.push({ type: 'choque', who: n, hard, x, y, z });
   axes(c, M);
   const dx = x - c.x, dy = y - c.y, dz = z - c.z, lim = (v: number, k: number): number => clamp(v, -k, k);
   const px = lim(dx * M[0]! + dy * M[1]! + dz * M[2]!, w / 2), py = lim(dx * M[3]! + dy * M[4]! + dz * M[5]!, h / 2), pz = lim(dx * M[6]! + dy * M[7]! + dz * M[8]!, l / 2);
   const loss = Math.min(65, Math.max(0, hard - 3.5) * 2.2 * (n ? 0.5 : LEVELS[r.level].hurt) / c.spec.armor);
+  const part = partAt(px, pz, w, l);
+  a.parts[part] = Math.min(1, a.parts[part]! + loss / 38 + Math.min(0.06, hard * 0.006));
+  r.events.push({ type: 'choque', who: n, hard, x, y, z, part });
   dent(a.dents, px, py, pz, clamp(((hard - 0.8) * 0.034) / Math.sqrt(c.spec.armor), 0.015, 0.4));
   // Adelante va el radiador; las esquinas de adelante llevan la dirección.
   c.wear = Math.min(1, c.wear + (loss / 100) * (pz > l * 0.22 ? 1.1 : 0.3));

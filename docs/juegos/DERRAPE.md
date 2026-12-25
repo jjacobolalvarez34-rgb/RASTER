@@ -12,7 +12,7 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 
 | Paso | Qué es | Estado |
 |---|---|---|
-| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta en blanco | Hecho, en prueba |
+| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta en blanco | Hecho. Es el modo principal del menú; las carreras van aparte |
 | 2 | Carros de travesía con estética propia. Propuesta: pintura geométrica de chiva | Por aprobar |
 | 3 | Historia por etapas, y más mundos | Sin empezar |
 | 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
@@ -24,6 +24,8 @@ De la costa al páramo sin camino marcado. El paisaje sale de tierras colombiana
 - **Brújula:** da el rumbo y la distancia al hito, como un libro de ruta. No dice por dónde se llega.
 - **Carta:** empieza en blanco. Se dibuja 170 m alrededor del carro, y 950 m al llegar a un hito. Se abre con T o con la cruceta arriba, y la carrera no se detiene.
 - **Rivales:** de cero a siete. En la carta solo salen si están a menos de 900 m; más lejos se ve su polvareda.
+- **Taller en los hitos:** parar 10 segundos junto a un hito ya marcado (a menos de 60 m) repara todo y llena el tanque. Acelerar lo cancela. Los rivales muy golpeados también paran.
+- **Gasolina:** el tanque alcanza para unos 14 minutos a fondo, así que solo se acaba si alguien se demora muchísimo. Vacío, el carro sigue, pero a unos 30 km/h y sin nitro.
 - **Volver** (R o Select) deja el carro en el último piso firme que pisó, no en el camino.
 - Un piloto automático que conoce el camino tarda unos 5 minutos y 45 segundos. A quien no lo conoce le tomará más.
 
@@ -35,22 +37,27 @@ Se aprendió de Dakar Desert Rally y Big Walk (rumbo, puntos que se validan al l
 |---|---|---|---|
 | Girar | Flechas o A y D | Stick | Izquierda, Derecha |
 | Acelerar | Arriba o W | A o RT | Acelerar |
-| Frenar y reversa | Abajo o S | LT | Frenar |
-| Freno de mano (derrape) | Espacio | B (LB también, en automático) | Acelerar y Frenar juntos |
+| Frenar y reversa; girando, derrapa | Abajo o S | LT | Frenar |
+| Derrapar directo | Espacio | B (LB también, en automático) | Acelerar y Frenar juntos |
+| Mirar a los lados y atrás | — | Stick derecho | — |
 | Subir y bajar cambio (a mano) | E y Q | RB y LB, o RT y LT | — (automáticos) |
 | Nitro | Shift o N | X (RB también, en automático) | Nitro |
 | Volver a la vía | R | Select | — (vuelve solo si queda atascado) |
-| Cambiar de cámara | C o V | Y | — |
+| Cambiar de cámara: cerca, lejos, capó o cabina | C o V | Y | — |
+| Abrir la carta (Travesía) | T | Cruceta arriba | — |
 | Pausa, sonido | P o Escape, M | Start | Pausa de RASTER |
 
 ## La física
 - Cuatro ruedas con suspensión, reparto de peso, agarre que baja al patinar, resistencia del aire y tracción de dos o cuatro ruedas. Corre a paso fijo, igual en cualquier equipo.
 - **Giro:** el agarre de lado es casi el doble del real, a propósito, para que el carro responda al tocar. En grava, a 90 km/h, los carros giran unos 40 a 50 grados en un segundo.
 - **Derrape:** el freno de mano en curva lo arranca y después se puede soltar. La curva y el gas lo sostienen, el volante abre o cierra el ángulo (entre 30 y 40 grados), y soltar o girar al otro lado lo cierra. Dobla mucho más que girar normal y pierde algo de velocidad. Un golpe fuerte lo corta.
+- **Un solo freno:** el freno frena derecho y, si se está girando a más de unos 30 km/h, derrapa.
+- **Suspensión:** en su propio menú se elige la altura (baja, de fábrica, alta) y la dureza (blanda, de fábrica, dura). Alta tiene más recorrido y toca fondo menos, pero se ladea más. Dura se ladea cerca de un 35 % menos que la de fábrica; blanda, cerca de un 50 % más, y toca fondo más seguido. Vale en todos los modos y solo para quien juega: los rivales salen de fábrica.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
 - **Cambios:** automáticos o a mano, en el menú Cambios. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
 - **Golpes:** cada choque es una fuerza en el punto donde pegó, respecto al centro de masa: de frente la trompa se clava, y a quien embisten por detrás le levantan la cola. Postes, faroles, avisos, cactus, palmas y pinos se parten si el golpe alcanza, y caen; rocas, robles y edificios no.
 - **Daño:** la lata se hunde donde pegaron. Un golpe de frente quita fuerza al motor; uno en las esquinas de adelante tuerce la dirección y el carro jala hacia un lado. Las cajas de arreglo devuelven parte.
+- **Plano del carro:** en el tablero, visto desde arriba. Cada parte se pone amarilla y luego roja según los golpes, y dice cuál acaba de recibir uno. Las llantas se llenan al comprimirse y se ponen rojas al tocar fondo.
 - **Fuera de carrera:** cuando el carro no aguanta más queda inutilizable y ahí termina para él, sea el jugador o un rival. Los rivales destruidos se quedan botados en la pista. Caer al vacío devuelve a la vía, con el golpe encima.
 - **Mapa:** una carta de papel con relieve, curvas de nivel, agua, saltos y kilómetros, que gira con el carro. Muestra las curvas que vienen, los rivales y a quien persigue.
 - **Nitro en el derrape:** sostiene el derrape aunque no se acelere y empuja hacia donde va el carro, así que lo alarga.
@@ -104,20 +111,33 @@ La calidad es Automática, Mínima, Baja, Media, Alta o Ultra. En Automática mi
 | Media | 34 a 43 | Sombras, relieve, brillo, cáusticas |
 | Alta | 17 a 23 a tamaño completo | Todo |
 
-Desde el paso 138, si se baja de 30 cuadros el dibujo se achica solo, hasta el 70 % del tamaño, en cualquier calidad. En la Travesía, medido jugando: Media 40 a 45 a tamaño completo; Alta alrededor de 30 al 70 %.
+Desde el paso 138, si se baja de 30 cuadros el dibujo se achica solo, hasta el 70 % del tamaño, en cualquier calidad. Desde el paso 139 solo se achica si la tarjeta es la que no alcanza, no por un tirón suelto; vuelve a crecer cuando hay alivio, y en Automática nunca baja del 55 % de la pantalla.
+
+En la Travesía, leyendo el contador del juego con el juego del dueño abierto a la vez (así que solo, debería rendir más):
+
+| Ventana | Calidad | Cuadros | Tamaño real del dibujo |
+|---|---|---|---|
+| 956x538 | Media | 35 a 49 | 670 a 726 de ancho |
+| 1366x768 | Automática (Baja) | 25 a 50 | 752 a 1024 de ancho |
+| 1366x768 | Media | 14 a 22 | 956 a 1366 de ancho |
+
+La medida del paso 138 (Media 40 a 45 "a tamaño completo") no anotó el tamaño del dibujo, y probablemente ya venía achicado. La meta de 30 en Media a pantalla completa **no está demostrada**.
 
 Mínima y Ultra no se han medido.
 
 ## Lo que falta
 - Probarlo en el proyector, con celulares reales y con mando.
 - Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
-- Que la Travesía guarde el mejor tiempo.
+- Que la Travesía guarde el mejor tiempo. El taller y la gasolina solo existen ahí.
+- **Rivales:** en recta sueltan el acelerador a unos 190 km/h en Normal, por un tope de velocidad, mientras el Colibrí del jugador pasa de 220.
+- Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
 - Varios jugadores a la vez: hoy es de uno.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
 
 ## Dónde está el código
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
+- Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Travesía: `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros
@@ -125,3 +145,16 @@ Mínima y Ultra no se han medido.
 - Turbo y anti-lag: [Wikipedia](https://en.wikipedia.org/wiki/Antilag_system), [Rally Action](https://rallyaction.com.au/what-is-anti-lag-why-so-important-in-rally/)
 - Carros armados: [Autocar India](https://www.autocarindia.com/auto-features/features-395073), [CBS News](https://www.cbsnews.com/pictures/the-cars-of-mad-max-fury-road/)
 - Pintura por capas: [88cars3d](https://88cars3d.com/2025/11/26/deconstructing-the-anatomy-of-real-car-paint/)
+
+### Referencias para la remodelación
+Reunidas de textos y descripciones, no de fotos vistas: antes de modelar hay que abrir las galerías. De cada carro se toman proporciones y detalles, nunca marcas ni logos.
+
+| Carro | Se parece a | Qué tiene el de verdad por dentro | Dónde ver |
+|---|---|---|---|
+| Colibrí | Peugeot 205 T16 | Tablero de panel plano con unos seis relojes, interruptores mezclados, fusibles a la vista, medidor de tramo digital, volante pequeño de tres radios | [Evolution 1](https://supercarnostalgia.com/blog/peugeot-205-t16-evolution-1), [Top Speed](https://www.topspeed.com/cars/peugeot/1984-peugeot-205-turbo-16-evolution-1-group-b/) |
+| Mula | Toyota Hilux del Dakar | Poco para quien maneja: una pantalla al centro con marcha y temperaturas. El copiloto vigila el carro y el consumo en otra | [htxt](https://htxt.co.za/2013/08/proudly-south-african-the-tech-inside-toyotas-dakar-hilux/), [Wikipedia](https://en.wikipedia.org/wiki/Toyota_Hilux_Dakar) |
+| Avispa | Porsche 911 SC RS | Cuatro relojes, con tres interruptores donde iría el quinto; tacómetro hasta 10.000; jaula de seis puntos; medidor de tramo y luz de mapa para el copiloto | [Guía](https://supercarnostalgia.com/blog/porsche-911-sc-rs-954), [Classic Driver](https://www.classicdriver.com/en/car/porsche/911-scrs/1984/940338), [Road Scholars](https://www.roadscholars.com/articles/from-the-parts-bin-to-the-world-rally-stage-the-1984-porsche-911-sc-rs-rothmans) |
+| Sapo | Buggy de arena | Tubos a la vista, volante negro, tablero lleno de relojes e interruptores; amortiguadores con depósito aparte y correas de tope | [Silodrome](https://silodrome.com/desert-dynamics-buggy/), [Pinterest](https://ru.pinterest.com/pin/650559108722676318/) |
+| Buitre | Ford Falcon XB de cine | Interruptor del compresor en la palanca, tubo de la jaula bajo el tablero, volante de dos radios | [ABC Falcons](https://www.abcfalcons.com/madmax2interceptors.html), [Drive](https://www.drive.com.au/caradvice/that-time-i-built-the-mad-max-interceptor/) |
+| Toro | Camión Kamaz del Dakar | Tres puestos con el mecánico corrido al centro, panel denso, cables sin tapar, cuatro paletas en el volante para la suspensión | [Goodwood](https://www.goodwood.com/grr/event-coverage/festival-of-speed/inside-an-11500hp-dakar-truck/) |
+| Cometa | Prototipo de montaña | Sin buscar todavía | — |

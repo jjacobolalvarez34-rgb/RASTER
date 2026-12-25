@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { Pace } from './pace.ts';
+
+/** Pasa `seconds` de cuadros de `ms`; `waited` = la tarjeta va atrasada. Devuelve cuántas veces pidió menos calidad. */
+const run = (p: Pace, seconds: number, ms: number, waited: boolean, base = 1): number => {
+  let less = 0;
+  for (let t = 0; t < seconds * 1000; t += ms) if (p.feed(ms, waited, base) === 'menos') less++;
+  return less;
+};
+
+describe('DERRAPE: resolución automática', () => {
+  it('un golpe con tirones sueltos no pixela la imagen', () => {
+    const p = new Pace();
+    for (let k = 0; k < 10; k++) { run(p, 1.2, 25, true); p.feed(300, true, 1); }
+    expect(p.scale).toBe(1);
+  });
+  it('si lo lento es el procesador, achicar no sirve y no se hace', () => {
+    const p = new Pace();
+    expect(run(p, 40, 55, false)).toBe(0);
+    expect(p.scale).toBe(1);
+  });
+  it('si no alcanza la tarjeta baja de a poco, con tope, y solo muy lento pide menos calidad', () => {
+    const p = new Pace(), low = new Pace();
+    expect(run(p, 40, 34, true)).toBe(0);
+    expect(p.scale).toBeCloseTo(0.7);
+    expect(run(low, 40, 50, true, 0.75)).toBeGreaterThan(0);
+    expect(low.scale * 0.75).toBeGreaterThanOrEqual(0.549);
+  });
+  it('al aliviarse vuelve a su tamaño completo', () => {
+    const p = new Pace();
+    run(p, 20, 38, true);
+    expect(p.scale).toBeLessThan(0.8);
+    run(p, 40, 17, false);
+    expect(p.scale).toBe(1);
+  });
+  it('en el límite no se queda subiendo y bajando', () => {
+    const p = new Pace();
+    let changes = 0, was = 1;
+    // Con más de 0.85 de tamaño la tarjeta no alcanza; con menos, sobra.
+    for (let t = 0; t < 180_000;) {
+      const over = p.scale > 0.85, ms = over ? 36 : 18;
+      p.feed(ms, over, 1);
+      t += ms;
+      if (p.scale !== was) { changes++; was = p.scale; }
+    }
+    expect(changes).toBeLessThan(14);
+  });
+});

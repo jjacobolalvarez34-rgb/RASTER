@@ -1,0 +1,57 @@
+// Resolución automática: baja el tamaño del dibujo solo si es la tarjeta la que no alcanza, y lo devuelve
+// apenas puede. Un tirón suelto (un golpe, otro programa) no cuenta.
+
+/** Lo que dura cada medida (ms). */
+const WINDOW = 1500;
+/** Por debajo de esta parte de la pantalla se ven los cuadritos: la automática no pasa de aquí. */
+const LEAST = 0.55;
+
+export class Pace {
+  scale = 1;
+  /** Promedio de la última medida, sin los tirones sueltos (ms por cuadro). */
+  mean = 16;
+  private readonly ms: number[] = [];
+  private spent = 0;
+  private waits = 0;
+  private slow = 0;
+  private fine = 0;
+  /** Medidas que faltan para volver a intentar subir, y cuántas esperar si vuelve a fallar. */
+  private rest = 0;
+  private wait = 8;
+  private since = 99;
+
+  /** Vuelve a empezar con la calidad `base` (la parte de la pantalla que dibuja). */
+  reset(): void { this.scale = 1; this.clear(); this.slow = this.fine = this.rest = 0; this.wait = 8; this.since = 99; }
+  clear(): void { this.ms.length = 0; this.spent = this.waits = 0; }
+
+  /**
+   * Un cuadro más. `waited`: hubo que esperar a la tarjeta. Devuelve si terminó una medida y, cuando ya no hay
+   * más tamaño que quitar y sigue muy lento, 'menos' para pasar a una calidad más liviana.
+   */
+  feed(ms: number, waited: boolean, base: number): '' | 'medida' | 'menos' {
+    this.ms.push(ms);
+    this.spent += ms;
+    if (waited) this.waits++;
+    if (this.spent < WINDOW) return '';
+    const sorted = [...this.ms].sort((a, b) => a - b), mid = sorted[sorted.length >> 1]!, calm = sorted.filter((v) => v <= mid * 2.5);
+    this.mean = calm.reduce((a, b) => a + b, 0) / calm.length;
+    const gpu = this.waits / this.ms.length, floor = Math.min(1, Math.max(0.7, LEAST / base));
+    this.clear();
+    this.since++;
+    if (this.rest > 0) this.rest--;
+    const late = this.mean > 30 && gpu > 0.4;
+    this.slow = late ? this.slow + 1 : 0;
+    this.fine = !late && (this.mean < 21 || gpu < 0.15) ? this.fine + 1 : 0;
+    if (this.slow >= 2) {
+      // Si se cayó recién subida, la próxima se demora el doble en volver a probar.
+      if (this.since <= 6) { this.rest = this.wait; this.wait = Math.min(64, this.wait * 2); this.since = 99; }
+      if (this.scale > floor + 0.01) { this.scale = Math.max(floor, this.scale - 0.1); this.slow = 0; }
+      else if (this.mean > 40 && this.slow >= 4) { this.slow = 0; return 'menos'; }
+    } else if (this.fine >= 2 && this.rest === 0 && this.scale < 1) {
+      this.scale = Math.min(1, this.scale + 0.1);
+      this.fine = 0;
+      this.since = 0;
+    }
+    return 'medida';
+  }
+}

@@ -28,6 +28,11 @@ export interface CarInput {
   hand: boolean;
   nitro: boolean;
 }
+/** Un solo freno: derecho, frena; girando, derrapa (freno de mano). Con poco giro sigue frenando, para entrar suave a una curva. */
+export function brakeOrDrift(c: Car, inp: CarInput): void {
+  if (inp.hand || inp.brake < 0.35 || c.speed < 8.5) return;
+  if (c.slide ? inp.steer * Math.sign(c.slide) > 0.05 : Math.abs(inp.steer) > 0.45) { inp.hand = true; inp.brake = 0; }
+}
 export const noInput = (): CarInput => ({ steer: 0, gas: 0, brake: 0, hand: false, nitro: false });
 
 /** Volante con teclas o botones: entra rápido y cambia de lado más rápido todavía. Con stick, casi directo. */

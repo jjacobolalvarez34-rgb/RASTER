@@ -36,7 +36,7 @@ export interface Quality {
   tufts: number;
 }
 export const PRESETS: Record<Preset, Quality> = {
-  minima: { scale: 0.5, hdr: false, shadow: 0, soft: 1, detail: false, lights: 0, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 240, swap: 20, grains: 0.25, tufts: 0 },
+  minima: { scale: 0.55, hdr: false, shadow: 0, soft: 1, detail: false, lights: 0, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 240, swap: 20, grains: 0.25, tufts: 0 },
   baja: { scale: 0.75, hdr: false, shadow: 0, soft: 1, detail: false, lights: 3, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 320, swap: 40, grains: 0.5, tufts: 40 },
   media: { scale: 1, hdr: true, shadow: 1024, soft: 1, detail: true, lights: 3, mirror: false, ao: false, shafts: false, bloom: true, smooth: false, caustics: true, blur: true, far: 420, swap: 55, grains: 0.8, tufts: 72 },
   alta: { scale: 1, hdr: true, shadow: 2048, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 560, swap: 80, grains: 1, tufts: 96 },
@@ -65,6 +65,10 @@ export interface Shot {
   scenery: Scenery | null;
   marks: Marks | null;
   dim?: number;
+  /** Desde dónde se dibuja: dentro de la cabina todo queda más cerca. */
+  near?: number;
+  /** Metros alrededor de los ojos donde no se ven lluvia ni chispas. */
+  inside?: number;
   /** Lámparas que se ven en la pintura: más de 1 = estudio. */
   strips?: number;
 }
@@ -156,7 +160,7 @@ export class Renderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
-    const ground = shot.scenery?.ground, near = ground ? 0.4 : 0.25, far = ground ? 12000 : q.far * 1.6, proj = perspective(shot.fov, w / h, near, far), view = lookAt(shot.eye, shot.to, shot.up), vp = mul(proj, view), back = invert(vp);
+    const ground = shot.scenery?.ground, near = shot.near ?? (ground ? 0.4 : 0.25), far = ground ? 12000 : q.far * 1.6, proj = perspective(shot.fov, w / h, near, far), view = lookAt(shot.eye, shot.to, shot.up), vp = mul(proj, view), back = invert(vp);
     const sun = sunOf(shot.mood);
     this.pickLights(shot);
 
@@ -235,7 +239,7 @@ export class Renderer {
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     const sp = this.prog('grano', S.SPARK_VERT, S.SPARK_FRAG, [...hdr, ...depth]).use();
     this.common(sp, shot, vp, sun);
-    sp.f('uRight', view[0]!, view[4]!, view[8]!).f('uUp', view[1]!, view[5]!, view[9]!).f('uPx', 1 / w, 1 / h).f('uClipZ', near, far);
+    sp.f('uInside', shot.inside ?? 0).f('uRight', view[0]!, view[4]!, view[8]!).f('uUp', view[1]!, view[5]!, view[9]!).f('uPx', 1 / w, 1 / h).f('uClipZ', near, far);
     if (t.copy) sp.tex('uDepth', 3, gl.TEXTURE_2D, t.copy.depth);
     particles.draw(sp, shot.scenery ? shot.mood.rain : undefined, shot.eye, shot.vel, shot.time);
     gl.disable(gl.BLEND);

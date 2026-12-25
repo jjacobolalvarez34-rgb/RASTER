@@ -3,6 +3,7 @@
 
 import { CARS, type CarSpec } from '../../../../packages/games/derrape/cars.ts';
 import { rideHeight } from '../../../../packages/games/derrape/physics.ts';
+import { hollow } from './cockpit.ts';
 import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
 
@@ -40,7 +41,7 @@ const RED: Mat3 = { color: [1, 0.05, 0.03], glow: 0.32, layer: 'brillo' };
 type Row = [number, number, number, number, number];
 interface Cabin { back: number; front: number; rearTop: number; frontTop: number; roof: number; belt: number; wide: number; top: number }
 interface Design { rows: Row[]; cabin?: Cabin; arch?: number; tire?: number; lip?: boolean; extra: (s: Shape, d: Built, spec: CarSpec) => void }
-interface Built { L: number; W: number; zf: number; zr: number; R: number; hx: number; at: (z: number) => Row }
+interface Built { open?: boolean; L: number; W: number; zf: number; zr: number; R: number; hx: number; at: (z: number) => Row }
 
 function pick(rows: Row[], z: number): Row {
   let i = 1;
@@ -114,6 +115,10 @@ function cabin(s: Shape, c: Cabin, roof: Mat3 = PAINT): void {
   pane(B(1, c.back), B(1, zb), T(1, zt), T(1, c.rearTop), 0.76);
   pane(B(-1, c.front), B(-1, zb), T(-1, zt), T(-1, c.frontTop), 0.84);
   pane(B(-1, zb), B(-1, c.back), T(-1, c.rearTop), T(-1, zt), 0.76);
+  roofOf(s, c, roof);
+}
+function roofOf(s: Shape, c: Cabin, roof: Mat3): void {
+  const { top: t, roof: y } = c;
   s.use(roof);
   const rows: V3[][] = [];
   for (let i = 0; i <= 4; i++) {
@@ -325,7 +330,7 @@ const DESIGNS: Record<string, Design> = {
       slab(s, STEEL, 0.5, 0.36, 0.56, 0, 0.92, -1.28); slab(s, RUST, 0.36, 0.14, 0.4, 0, 1.16, -1.28); for (let i = 0; i < 6; i++) slab(s, CHROME, 0.54, 0.02, 0.05, 0, 0.8 + i * 0.05, -1.55);
       s.use(CHROME).with({ r: [0, 0, 0], t: [0, 1.24, -1.2] }, () => s.lathe([[0.001, 0.14], [0.17, 0.13], [0.18, 0.02], [0.1, 0]], 14));
       s.both((k) => pipe(s, [k * 0.2, 1.0, -1.5], [k * 0.3, 1.3, -1.95], 0.055));
-      driver(s, 0, 0.86, -0.2); slab(s, FLAP, 0.5, 0.7, 0.1, 0, 1.0, -0.42, [-0.14, 0, 0]);
+      if (!d.open) { driver(s, 0, 0.86, -0.2); slab(s, FLAP, 0.5, 0.7, 0.1, 0, 1.0, -0.42, [-0.14, 0, 0]); }
       s.use(RUBBER).with({ r: [Math.PI / 2, 0, 0], t: [0, 0.82, -1.86] }, () => s.lathe([[0.16, -0.12], [0.36, -0.13], [0.4, -0.07], [0.4, 0.07], [0.36, 0.13], [0.16, 0.12]], 18));
       s.use(TRIM).tube([-0.4, 1.0, -1.45], [-0.46, 2.5, -1.7], 0.008, 0.003, 4); slab(s, FLAP, 0.02, 0.16, 0.3, -0.455, 2.4, -1.82);
     },
@@ -401,8 +406,8 @@ const DESIGNS: Record<string, Design> = {
     extra: (s, d, spec) => {
       flare(s, spec, d, d.zf, 0.035, 0.05, 2); flare(s, spec, d, d.zr, 0.035, 0.05, 2);
       // Burbuja, aleta y líneas de luz.
-      s.use(GLASS).with({ s: [0.44, 0.44, 1.05], t: [0, 0.6, 0.12] }, () => s.blob(1, 14, 26, (_x, y, z) => (y < -0.1 ? 0.8 : z < 0 ? 1 + 0.35 * z * z : 1)));
-      s.use(TRIM).tube([0, 1.045, 0.12], [0, 0.93, 0.86], 0.012, 0.01, 5);
+      if (!d.open) s.use(GLASS).with({ s: [0.44, 0.44, 1.05], t: [0, 0.6, 0.12] }, () => s.blob(1, 14, 26, (_x, y, z) => (y < -0.1 ? 0.8 : z < 0 ? 1 + 0.35 * z * z : 1)));
+      if (!d.open) s.use(TRIM).tube([0, 1.045, 0.12], [0, 0.93, 0.86], 0.012, 0.01, 5);
       s.use(PAINT).with({ t: [0, 0.99, -0.62] }, () => s.box(0.24, 0.16, 0.6, 0, 0, 0, [0.7, 0.8])); slab(s, DARK, 0.17, 0.1, 0.02, 0, 1.0, -0.3);
       s.use(PAINT).face([0.014, 0.74, -0.28], [0.014, 1.0, -0.7], [0.014, 1.26, -1.86], [0.014, 0.72, -1.96]).face([-0.014, 0.72, -1.96], [-0.014, 1.26, -1.86], [-0.014, 1.0, -0.7], [-0.014, 0.74, -0.28]);
       wing(s, PAINT2, 1.84, 1.12, -2.0, 0.34, -0.14, 0.36); slab(s, PAINT2, 1.8, 0.016, 0.12, 0, 1.2, -2.18, [-0.6, 0, 0]);
@@ -458,6 +463,23 @@ function wheel(spec: CarSpec, tire: number): MeshData {
     // Disco de freno.
     s.use(STEEL).lathe([[r * 0.5, w * 0.1], [r * 0.5, w * 0.14], [r * 0.2, w * 0.14]], 24).lathe([[r * 0.5, -w * 0.1], [r * 0.5, -w * 0.14], [r * 0.2, -w * 0.14]], 24);
     s.use(DARK).lathe([[r * 0.55, 0], [0.001, 0]], 20);
+  });
+  return s.done(34);
+}
+
+/** La carrocería vista desde adentro: sin vidrios, sin quien maneja y sin la tapa de la cabina. */
+export function openBody(id: string): MeshData {
+  const spec = CARS.find((c) => c.id === id) ?? CARS[0]!, d = DESIGNS[spec.id]!, s = new Shape(), drop = -rideHeight(spec), c = hollow(spec.id);
+  s.shade = (_x, y) => Math.min(1, 0.35 + Math.max(0, y - drop * 0.8) * 1.1);
+  s.with({ t: [0, drop, 0] }, () => {
+    const built = hull(s, spec, d), keep: number[] = [];
+    for (let t = 0; t < s.tri.length; t += 3) {
+      const inside = [0, 1, 2].every((k) => { const v = s.tri[t + k]! * 3; return Math.abs(s.p[v]!) < c.wide * 0.97 && s.p[v + 1]! > c.belt + drop - 0.4 && s.p[v + 2]! > c.back && s.p[v + 2]! < c.front; });
+      if (!inside) keep.push(s.tri[t]!, s.tri[t + 1]!, s.tri[t + 2]!);
+    }
+    s.tri = keep;
+    if (d.cabin) roofOf(s, d.cabin, PAINT);
+    d.extra(s, { ...built, open: true }, spec);
   });
   return s.done(34);
 }
