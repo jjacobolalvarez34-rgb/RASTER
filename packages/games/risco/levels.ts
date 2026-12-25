@@ -1,5 +1,6 @@
-// Mapa de la beta de RISCO: cinco salas que se suben una tras otra. Cada una enseña algo nuevo
-// y la última junta todo. Se dibujan con rectángulos (como la sala de prueba) para no contar
+// Banco de pruebas de la física de RISCO: cinco salas hechas a mano (correr, trepar, dash, agua y
+// todo junto). Fueron la primera Subida; hoy la Subida es una torre (tower.ts) y estas quedan para
+// comprobar que un cambio en la física no vuelva imposible lo que antes se podía. Se dibujan con rectángulos (como la sala de prueba) para no contar
 // puntos a mano. 40 × 23 bloques de 16 px = 640 × 368.
 //
 // Que cada sala se puede pasar lo prueba solver.ts (levels.test.ts).

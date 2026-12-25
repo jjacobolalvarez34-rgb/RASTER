@@ -23,7 +23,7 @@
       <p class="tag">beta</p>
       <div class="pick" role="group" aria-label="Juego">
         <span id="pick-mundo" class="pick-item" aria-pressed="true"><b>Mundo abierto</b><small>Nueve escenas, cuatro biomas, tres sellos</small></span>
-        <span id="pick-subida" class="pick-item" aria-pressed="false"><b>Subida</b><small>Las salas una sobre otra, la marea sube: 3 vidas</small></span>
+        <span id="pick-subida" class="pick-item" aria-pressed="false"><b>Subida</b><small>Una torre de cuatro zonas, la marea detrás: 3 vidas</small></span>
       </div>
       <p class="go">Izquierda o derecha para elegir · <b>saltar</b> para empezar</p>
       <p id="level-note" class="note"></p>
@@ -41,11 +41,12 @@
     <section id="end" class="card" hidden>
       <h1 id="end-title">CUMBRE</h1>
       <dl>
+        <div id="end-tower" hidden><dt>Altura</dt><dd id="end-height"></dd></div>
         <dt>Tiempo</dt><dd id="end-time"></dd>
         <dt>Muertes</dt><dd id="end-deaths"></dd>
         <dt>Fragmentos</dt><dd id="end-frag"></dd>
       </dl>
-      <p class="go">Aprieta <b>saltar</b> para jugar otra vez</p>
+      <p class="go">Aprieta <b>saltar</b> <span id="end-again">para jugar otra vez</span></p>
     </section>
     <section id="paused" class="card" hidden data-testid="risco-pausa">
       <h1>PAUSA</h1>

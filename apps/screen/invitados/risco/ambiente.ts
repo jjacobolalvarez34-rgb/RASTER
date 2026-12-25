@@ -320,11 +320,8 @@ export class Ambient {
     const c = 0.5 - 0.5 * Math.cos((t / 150) * Math.PI * 2);
     this.rain = this.forceRain ?? Math.min(1, Math.max(0, (c - 0.15) / 0.75)) ** 1.4;
     this.gust = Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91) * 0.3 + Math.sin(t * 0.13) * 0.4;
-    this.stepRopes(a, who);
-    this.stepPools(a, who);
     this.stepRain(a, data, who);
-    this.stepDrips(a);
-    this.stepMoths(a, data, who);
+    this.stepLife(a, data, who);
     const k = Math.max(0, (this.rain - 0.35) / 0.65);
     for (const s of a.spouts) if (s.land < s.y + 110 && s.land < VH && Math.random() < 0.25 * k) this.splash(s.x + s.side * (1 + Math.sqrt(s.land - s.y) * 1.2), s.land, 1, 0.5);
     this.flockWait -= DT;
@@ -347,6 +344,14 @@ export class Ambient {
       b.y += b.vy * DT;
       return (b.t += DT) < b.life;
     });
+  }
+
+  /** Solo lo que vive en la sala (cuerdas, agua, goteras, polillas): en la torre se ven dos tramos a la vez. */
+  stepLife(a: RoomAmbient, data: RoomData, who: Who | null): void {
+    this.stepRopes(a, who);
+    this.stepPools(a, who);
+    this.stepDrips(a);
+    this.stepMoths(a, data, who);
   }
 
   private stepRopes(a: RoomAmbient, who: Who | null): void {

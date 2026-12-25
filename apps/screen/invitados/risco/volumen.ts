@@ -53,7 +53,7 @@ const LOOK: Record<Biome, Look> = {
 };
 
 /** Tramos de piso con aire debajo: ahí se cuelga o se apoya algo. */
-interface Ledge {
+export interface Ledge {
   x0: number;
   x1: number;
   y: number;
@@ -81,7 +81,7 @@ export function ledges(cols: number, rows: number, solid: (x: number, y: number)
 }
 
 /** Pilares, troncos o celosías que bajan de cada repisa hasta lo próximo que haya. */
-function paintFrame(g: CanvasRenderingContext2D, list: readonly Ledge[], biome: Biome, tile: number, h: number, seed: number): void {
+function paintFrame(g: CanvasRenderingContext2D, list: readonly Ledge[], biome: Biome, tile: number, h: number, seed: number, view?: { y0: number; y1: number }): void {
   const L = LOOK[biome], lit = mix(L.frame, L.sun, 0.26), dark = mul(L.frame, 0.42), mid = L.frame;
   let r = seed * 7919 + 17;
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
@@ -144,6 +144,11 @@ function paintFrame(g: CanvasRenderingContext2D, list: readonly Ledge[], biome: 
     }
   };
   for (const e of list) {
+    if (view) {
+      // En la torre, solo lo que cruza este tramo, y con un azar propio de cada repisa: así dos tramos la pintan igual.
+      if (e.y * tile > view.y1 || (e.y + 1 + Math.max(e.drop0, e.drop1)) * tile < view.y0) continue;
+      r = (seed * 7919 + e.x0 * 13007 + e.y * 977) % 2147483646 + 1;
+    }
     const X0 = e.x0 * tile, X1 = (e.x1 + 1) * tile, Y = (e.y + 1) * tile, w = X1 - X0;
     if (w < tile * 2 || (e.x0 === 0 && e.x1 * tile > 500)) continue;
     const pw = biome === 'selva' ? 13 : biome === 'noche' ? 14 : 12;
@@ -163,9 +168,10 @@ function paintFrame(g: CanvasRenderingContext2D, list: readonly Ledge[], biome: 
     }
   }
   if (biome === 'brasa' || biome === 'neon') {
-    // Tubos de lado a lado, con uniones; en Neón, algunos con una rendija de luz.
-    for (let n = 0; n < 3; n++) {
-      const y = Math.round(h * (0.14 + n * 0.27 + rnd() * 0.1)), th = 4 + ((rnd() * 4) | 0), x0 = rnd() < 0.5 ? 0 : 200 + rnd() * 160, x1 = x0 === 0 ? 240 + rnd() * 240 : 640;
+    // Tubos de lado a lado, con uniones; en Neón, algunos con una rendija de luz. Tres por pantalla de alto.
+    const pipes = Math.max(3, Math.round(h / 123));
+    for (let n = 0; n < pipes; n++) {
+      const y = Math.round(pipes === 3 ? h * (0.14 + n * 0.27 + rnd() * 0.1) : (n + 0.2 + rnd() * 0.4) * 123), th = 4 + ((rnd() * 4) | 0), x0 = rnd() < 0.5 ? 0 : 200 + rnd() * 160, x1 = x0 === 0 ? 240 + rnd() * 240 : 640;
       g.fillStyle = css(mix(mid, dark, 0.3));
       g.fillRect(x0, y, x1 - x0, th);
       g.fillStyle = css(mix(mid, lit, 0.6));
@@ -184,8 +190,11 @@ function paintFrame(g: CanvasRenderingContext2D, list: readonly Ledge[], biome: 
   }
 }
 
-/** Capas de la misma roca hacia el fondo: cada tajada junta varias. */
-function extrude(face: HTMLCanvasElement, from: number, to: number, haze: RGB): HTMLCanvasElement {
+/**
+ * Capas de la misma roca hacia el fondo: cada tajada junta varias. En la torre (`tall`) no hay un punto de fuga a lo
+ * alto, porque la cámara sube: las capas se corren hacia arriba y así de cada repisa se ve la tapa.
+ */
+function extrude(face: HTMLCanvasElement, from: number, to: number, haze: RGB, tall = false): HTMLCanvasElement {
   const W = face.width, H = face.height, fx = W * FUGA.x, fy = H * FUGA.y;
   const [out, g] = canvasOf(W, H);
   const [tint, t] = canvasOf(W, H);
@@ -202,7 +211,7 @@ function extrude(face: HTMLCanvasElement, from: number, to: number, haze: RGB): 
     t.fillStyle = css(haze, 0.08 + u * 0.56);
     t.fillRect(0, 0, W, H);
     const s = 1 - k * SHRINK;
-    g.drawImage(tint, 0, 0, W, H, Math.round(fx - fx * s), Math.round(fy - fy * s), Math.round(W * s), Math.round(H * s));
+    g.drawImage(tint, 0, 0, W, H, Math.round(fx - fx * s), tall ? -Math.round(k * 0.75) : Math.round(fy - fy * s), Math.round(W * s), tall ? H : Math.round(H * s));
   }
   return out;
 }
@@ -210,7 +219,7 @@ function extrude(face: HTMLCanvasElement, from: number, to: number, haze: RGB): 
 const BT = [0.5, 8.5, 2.5, 10.5, 12.5, 4.5, 14.5, 6.5, 3.5, 11.5, 1.5, 9.5, 15.5, 7.5, 13.5, 5.5].map((v) => v / 16);
 
 /** La luz del aire: la general entra en diagonal y se corta en los bloques; la de cada lámpara también deja sombra. */
-function airLight(W: number, H: number, tile: number, solid: (x: number, y: number) => boolean, look: Look, lamps: readonly RockLight[], seed: number): { img: HTMLCanvasElement; light: Float32Array; w: number } {
+function airLight(W: number, H: number, tile: number, solid: (x: number, y: number) => boolean, look: Look, lamps: readonly RockLight[], seed: number, row0 = -1): { img: HTMLCanvasElement; light: Float32Array; w: number } {
   const w = W >> 1, h = H >> 1, light = new Float32Array(w * h * 3);
   const block = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) block[y * w + x] = solid(Math.floor((x * 2) / tile), Math.floor((y * 2) / tile)) ? 1 : 0;
@@ -222,10 +231,11 @@ function airLight(W: number, H: number, tile: number, solid: (x: number, y: numb
       const at = (i: number) => (i < 0 || i >= w ? 0 : block[(y - 1) * w + i] ? 1 : shadow[(y - 1) * w + i]!);
       shadow[y * w + x] = (at(x0) * (1 - f) + at(x0 + 1) * f) * 0.982;
     }
+  const tall = row0 >= 0, y0 = tall ? (row0 * tile) / 2 : 0; // en la torre, el haz sigue de un tramo al otro
   const wave = (v: number) => 0.5 + 0.5 * Math.sin(v * 0.05 + seed) * Math.sin(v * 0.021 + seed * 2.3) + 0.22 * Math.sin(v * 0.17 + seed * 1.7);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const i = y * w + x, beam = Math.max(0, wave(x - y * look.slant)), k = look.sunK * (1 - shadow[i]! * 0.92) * (0.3 + 0.7 * beam) * (1 - 0.45 * (y / h));
+      const i = y * w + x, beam = Math.max(0, wave(x - (y + y0) * look.slant)), k = look.sunK * (1 - shadow[i]! * 0.92) * (0.3 + 0.7 * beam) * (tall ? 0.85 : 1 - 0.45 * (y / h));
       for (let c = 0; c < 3; c++) light[i * 3 + c] = (look.sun[c]! / 255) * k;
     }
   for (const L of lamps) {
@@ -292,13 +302,27 @@ function paintNear(W: number, H: number, biome: Biome, seed: number): HTMLCanvas
   return out;
 }
 
-export function buildVolume(face: HTMLCanvasElement, cols: number, rows: number, tile: number, solid: (x: number, y: number) => boolean, biome: Biome, seed: number, lamps: readonly RockLight[]): Volume {
+/** Un tramo de la torre: se dibuja con filas de más arriba y abajo (así no se nota la junta) y después se recorta. */
+export interface Tall {
+  /** Fila de la torre en la que empieza el dibujo, filas que sobran arriba y filas que quedan. */
+  row0: number;
+  pad: number;
+  rows: number;
+  /** Filas de la torre entera y sus repisas (lo que las sostiene puede cruzar varios tramos). */
+  total: number;
+  ledges: readonly Ledge[];
+}
+
+export function buildVolume(face: HTMLCanvasElement, cols: number, rows: number, tile: number, solid: (x: number, y: number) => boolean, biome: Biome, seed: number, lamps: readonly RockLight[], tall?: Tall): Volume {
   const W = cols * tile, H = rows * tile, look = LOOK[biome];
   const [frameFace, fg] = canvasOf(W, H);
-  paintFrame(fg, ledges(cols, rows, solid), biome, tile, H, seed);
+  if (tall) {
+    fg.translate(0, -tall.row0 * tile);
+    paintFrame(fg, tall.ledges, biome, tile, tall.total * tile, seed, { y0: tall.row0 * tile, y1: (tall.row0 + rows) * tile });
+  } else paintFrame(fg, ledges(cols, rows, solid), biome, tile, H, seed);
   // Lo que sostiene también tiene fondo: tres copias, y encima la sombra de los bloques (viene del lado de la luz).
   const [frame, g] = canvasOf(W, H), sh = Math.sign(look.slant) * 7;
-  g.drawImage(extrude(frameFace, 9, 6, look.haze), 0, 0);
+  g.drawImage(extrude(frameFace, 9, 6, look.haze, !!tall), 0, 0);
   g.drawImage(frameFace, 0, 0);
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = css(look.haze, 0.34);
@@ -309,16 +333,23 @@ export function buildVolume(face: HTMLCanvasElement, cols: number, rows: number,
   d.fillStyle = 'rgba(0, 0, 0, 0.5)';
   d.fillRect(0, 0, W, H);
   g.drawImage(dark, 0, 0);
-  const { img, light, w } = airLight(W, H, tile, solid, look, lamps, seed);
+  const { img, light, w } = airLight(W, H, tile, solid, look, lamps, seed, tall ? Math.max(0, tall.row0 + 64) : -1);
   g.globalCompositeOperation = 'source-over';
   g.imageSmoothingEnabled = false;
   g.drawImage(img, 0, 0, W, H);
-  g.drawImage(extrude(face, STEPS, CUT + 1, look.haze), 0, 0);
+  g.drawImage(extrude(face, STEPS, CUT + 1, look.haze, !!tall), 0, 0);
+  const top = tall ? tall.pad * tile : 0, VH = tall ? tall.rows * tile : H;
+  const cut = (c: HTMLCanvasElement) => {
+    if (!tall) return c;
+    const [out, o] = canvasOf(W, VH);
+    o.drawImage(c, 0, -top);
+    return out;
+  };
   return {
-    slabs: [{ img: frame, move: 0.016 }, { img: extrude(face, CUT, 1, look.haze), move: 0.006 }],
-    near: { img: paintNear(W, H, biome, seed), h: 112 },
-    lightAt(x, y) {
-      const i = (Math.max(0, Math.min((H >> 1) - 1, y >> 1)) * w + Math.max(0, Math.min(w - 1, x >> 1))) * 3;
+    slabs: [{ img: cut(frame), move: 0.016 }, { img: cut(extrude(face, CUT, 1, look.haze, !!tall)), move: 0.006 }],
+    near: { img: paintNear(W, VH, biome, seed), h: 112 },
+    lightAt(x, y0) {
+      const y = y0 + top, i = (Math.max(0, Math.min((H >> 1) - 1, y >> 1)) * w + Math.max(0, Math.min(w - 1, x >> 1))) * 3;
       return [light[i]!, light[i + 1]!, light[i + 2]!];
     },
   };

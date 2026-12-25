@@ -9,9 +9,9 @@
 
 import './risco.css';
 import { animOf, BODY_H, cellAt, DT, isSolid, NO_INPUT, TILE, type Anim, type Body, type Input } from '../../../../packages/games/risco/physics.ts';
-import { CRYSTAL_BACK, fragmentKey, newRun, tickRun, totalFragments, type RoomData, type RunEvent, type RunState } from '../../../../packages/games/risco/game.ts';
-import { BETA_ROOMS, COLS, ROWS } from '../../../../packages/games/risco/levels.ts';
-import { generate, type GenResult } from '../../../../packages/games/risco/generate.ts';
+import { CRYSTAL_BACK, fragmentKey, type RoomData } from '../../../../packages/games/risco/game.ts';
+import { COLS, ROWS } from '../../../../packages/games/risco/levels.ts';
+import { buildTower, CHUNKS, CRUMBLE, heightOf, newTowerRun, tickTower, TIDE, TOWER_ROWS, ZONES, type Tower, type TowerEvent, type TowerRun } from '../../../../packages/games/risco/tower.ts';
 import {
   BIOME_NAME,
   buildWorld,
@@ -38,15 +38,12 @@ import { DECOR_THEMES, placeDecor, type DecorTheme, type Piece } from '../../../
 import type { Cell } from '../../../../packages/games/risco/game.ts';
 import { drawDecor, paintDecor } from './fichas.ts';
 import { LIGHT_COLOR, paintRock, type RockLight } from './piedra.ts';
-import { buildVolume, type Volume } from './volumen.ts';
+import { buildVolume, ledges, type Ledge, type Volume } from './volumen.ts';
 import { Shake, SHAKE } from '../../../../packages/brand/shake.ts';
 
 const BASE = '../../risco/';
 const VW = COLS * TILE;
 const VH = ROWS * TILE;
-/** Salas de la partida: las arma el generador desde la pared (D-034) o son las de respaldo. */
-let ROOMS: readonly RoomData[] = BETA_ROOMS;
-
 // Colores de la marca (docs/marca/tokens.css) y mezclas con negro.
 const C = {
   white: '#F2F2F2',
@@ -215,7 +212,52 @@ function rockLights(room: RoomData['room'], decor: readonly Piece[]): RockLight[
     }
   return out;
 }
-function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: readonly Cell[] = []): RoomArt {
+/** Lo que un tramo de la torre necesita saber del resto para que no se noten las juntas. */
+interface TallCtx {
+  /** Fila de la torre en la que empieza el tramo. */
+  top: number;
+  solid(x: number, y: number): boolean;
+  /** Luces de toda la torre (px desde arriba) y sus repisas. */
+  lamps: readonly RockLight[];
+  ledges: readonly Ledge[];
+  /** Bioma del tramo de arriba, si es otro: entra deshilachado en el borde de este. */
+  above?: Biome;
+}
+
+/** Roca y volumen de unas filas de la torre, con filas de sobra a los dos lados para que la luz y la textura sigan. */
+function paintTall(tall: TallCtx, rows: number, biome: Biome, seed: number): { face: HTMLCanvasElement; vol: Volume } {
+  // Empieza en una fila múltiplo de 8, para que la textura (128 px) no se corte.
+  const pad = 16 + (tall.top % 8), row0 = tall.top - pad, all = rows + pad + 8;
+  const big = document.createElement('canvas');
+  big.width = VW;
+  big.height = all * TILE;
+  const at = (x: number, y: number) => tall.solid(x, y + row0);
+  const lamps = tall.lamps.map((l) => ({ ...l, y: l.y - row0 * TILE })).filter((l) => l.y > -l.r && l.y < big.height + l.r);
+  paintRock(big.getContext('2d')!, COLS, all, TILE, at, biome, seed, lamps);
+  const face = document.createElement('canvas');
+  face.width = VW;
+  face.height = rows * TILE;
+  face.getContext('2d')!.drawImage(big, 0, -pad * TILE);
+  return { face, vol: buildVolume(big, COLS, all, TILE, at, biome, seed, lamps, { row0, pad, rows, total: TOWER_ROWS, ledges: tall.ledges }) };
+}
+
+/** Pone `over` sobre el borde de arriba de `c`, cada vez con menos puntos hacia abajo (tramado). */
+function fray(c: HTMLCanvasElement, over: HTMLCanvasElement): void {
+  const h = over.height, m = document.createElement('canvas');
+  m.width = c.width;
+  m.height = h;
+  const g = m.getContext('2d')!, bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = 0; y < h; y++) for (let x = 0; x < c.width; x++) if ((bayer[(y & 3) * 4 + (x & 3)]! + 0.5) / 16 < 1 - y / h) g.fillRect(x, y, 1, 1);
+  const o = c.getContext('2d')!;
+  o.globalCompositeOperation = 'destination-out';
+  o.drawImage(m, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.drawImage(over, 0, 0);
+  o.globalCompositeOperation = 'source-over';
+  o.drawImage(m, 0, 0);
+}
+
+function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: readonly Cell[] = [], tall?: TallCtx): RoomArt {
   const pal = PALETTE[biome];
   const theme = DECOR_THEMES[biome];
   const blades: Blade[] = [];
@@ -228,9 +270,21 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
   const solid = (x: number, y: number) => cellAt(room, x, y) === '#' && y < ROWS;
   // Fichas del bioma: dónde van se decide antes, porque las luces tiñen la roca.
   const decor = placeDecor(data, biome, seed, avoid);
-  const lamps = rockLights(room, decor);
-  paintRock(g, COLS, ROWS, TILE, solid, biome, seed, lamps);
-  const vol = buildVolume(c, COLS, ROWS, TILE, solid, biome, seed, lamps);
+  let vol: Volume;
+  if (tall) {
+    const own = paintTall(tall, ROWS, biome, seed);
+    vol = own.vol;
+    if (tall.above) {
+      const next = paintTall(tall, 4, tall.above, seed);
+      fray(own.face, next.face);
+      vol.slabs.forEach((s, i) => fray(s.img, next.vol.slabs[i]!.img));
+    }
+    g.drawImage(own.face, 0, 0);
+  } else {
+    const lamps = rockLights(room, decor);
+    paintRock(g, COLS, ROWS, TILE, solid, biome, seed, lamps);
+    vol = buildVolume(c, COLS, ROWS, TILE, solid, biome, seed, lamps);
+  }
   // Lo que nace en los bordes: pasto arriba y raíces abajo.
   let r = seed * 9973;
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
@@ -399,10 +453,19 @@ function prerender(data: RoomData, seed: number, biome: Biome = 'noche', avoid: 
         jets.push({ cx: x, y0: y0 * TILE, y1: (y + 1) * TILE });
         g.fillStyle = '#262626';
         g.fillRect(X + 3, Y + 11, 10, 5);
+        if (!solid(x, y + 1)) {
+          // Sin piso debajo: la sostiene su caño de gas, que se pierde hacia abajo.
+          for (let k = 0; k < 56; k++) {
+            g.globalAlpha = 1 - k / 56;
+            g.fillStyle = k % 14 < 3 ? '#4A4A4A' : '#1C1C1C';
+            g.fillRect(X + (k % 14 < 3 ? 5 : 6), Y + 16 + k, k % 14 < 3 ? 6 : 4, 1);
+          }
+          g.globalAlpha = 1;
+        }
         g.fillStyle = C.red;
         g.fillRect(X + 3, Y + 11, 10, 1);
       }
-      if (ch === '!' && cellAt(room, x, y - 1) !== '!') {
+      if (ch === '!' && (y === 0 || cellAt(room, x, y - 1) !== '!')) {
         let y1 = y;
         while (y1 + 1 < ROWS && cellAt(room, x, y1 + 1) === '!') y1++;
         drafts.push({ x: X, y0: Y, y1: (y1 + 1) * TILE });
@@ -479,12 +542,9 @@ class Arts {
     return true;
   }
 }
-const artsOf = (rooms: readonly RoomData[], seed: (i: number) => number) => new Arts(rooms.length, (i) => prerender(rooms[i]!, seed(i)));
-let roomArt = artsOf(ROOMS, (i) => i + 1);
 
 // ---- El nivel sale de la pared: el mapa del espacio lo da el servidor de RASTER ----
 let spaceMap: SpaceMap | null = null;
-let level: GenResult = { rooms: BETA_ROOMS, seed: 1, source: 'respaldo', used: 0 };
 async function loadSpace(): Promise<void> {
   try {
     const ctl = new AbortController();
@@ -496,12 +556,62 @@ async function loadSpace(): Promise<void> {
     spaceMap = null; // abierto solo, o la versión web: salas de respaldo
   }
 }
+
+// ---- La Subida (D-124): una torre continua. Se dibuja por tramos de una pantalla de alto (0 arriba) ----
+let tower: Tower = buildTower(null, 1);
+let chunks: RoomData[] = [];
+let towerArt = new Arts(0, () => prerender(tower.data, 1));
+const chunkBiome = (i: number): Biome => ZONES[Math.min(ZONES.length - 1, Math.floor((CHUNKS - 1 - i) / 2))]!.biome;
 function newLevel(seed: number): void {
-  level = generate(spaceMap, seed);
-  ROOMS = level.rooms;
-  roomArt = artsOf(ROOMS, (i) => seed * 13 + i + 1);
-  TOTAL = totalFragments(ROOMS);
+  tower = buildTower(spaceMap, seed);
+  const { room, fragments, crystals, flag } = tower.data;
+  const own = (i: number, list: readonly Cell[]) => list.filter((c) => Math.floor(c.cy / ROWS) === i).map((c) => ({ cx: c.cx, cy: c.cy - i * ROWS }));
+  chunks = Array.from({ length: CHUNKS }, (_, i) => ({
+    name: '',
+    room: { w: COLS, h: ROWS, cells: room.cells.slice(i * ROWS, (i + 1) * ROWS), spawn: { x: 0, y: 0 }, open: { up: true, down: i < CHUNKS - 1 } },
+    fragments: own(i, fragments),
+    crystals: own(i, crystals),
+    flag: flag ? (own(i, [flag])[0] ?? null) : null,
+  }));
+  const seedOf = (i: number) => seed * 13 + Math.floor((CHUNKS - 1 - i) / 2) + 1;
+  const solid = (x: number, y: number) => y >= TOWER_ROWS || (y >= 0 && cellAt(room, x, y) === '#');
+  let ctxAll: { lamps: RockLight[]; ledges: Ledge[] } | null = null;
+  towerArt = new Arts(CHUNKS, (i) => {
+    ctxAll ??= {
+      lamps: chunks.flatMap((c, k) => rockLights(c.room, placeDecor(c, chunkBiome(k), seedOf(k))).map((l) => ({ ...l, y: l.y + k * VH }))),
+      ledges: ledges(COLS, TOWER_ROWS, solid),
+    };
+    const art = prerender(chunks[i]!, seedOf(i), chunkBiome(i), [], { top: i * ROWS, solid, ...ctxAll, above: i > 0 && chunkBiome(i - 1) !== chunkBiome(i) ? chunkBiome(i - 1) : undefined });
+    art.amb.drips = [];
+    return art;
+  });
+  camY = prevCamY = TOWER_ROWS * TILE - VH;
   if (worldArt.length) updateTitle();
+}
+/** Marcas de la Subida en este equipo. `streak` son las cumbres seguidas: cada una apura la marea. */
+const MARK_KEY = 'risco-torre';
+let marks = { best: 0, time: 0, tops: 0, streak: 0 };
+try {
+  marks = { ...marks, ...(JSON.parse(localStorage.getItem(MARK_KEY) ?? '{}') as Partial<typeof marks>) };
+} catch {
+  /* sin almacenamiento */
+}
+function saveMarks(): void {
+  try {
+    localStorage.setItem(MARK_KEY, JSON.stringify(marks));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+/** Borde de arriba de la vista, en px de la torre: sigue al personaje con un resorte suave. */
+let camY = 0, prevCamY = 0;
+function stepCamera(b: Body): void {
+  prevCamY = camY;
+  const at = b.dead > 0 ? run.safe.y : b.y;
+  // Un poco más de aire arriba que abajo; cayendo rápido, mira hacia abajo.
+  const want = Math.max(0, Math.min(TOWER_ROWS * TILE - VH, at - VH * (b.vy > 260 && b.dead <= 0 ? 0.45 : 0.58)));
+  camY += (want - camY) * 0.09;
+  if (Math.abs(want - camY) < 0.2) camY = want;
 }
 
 // ---- Mundo abierto (D-066): nueve escenas; "Tu pared" lleva lo trazado en la pared real ----
@@ -515,7 +625,7 @@ try {
 }
 let world: World = buildWorld(null);
 let worldRooms: RoomData[] = world.scenes.map((s) => s.data);
-let worldArt = new Arts(0, () => prerender(BETA_ROOMS[0]!, 1));
+let worldArt = new Arts(0, () => prerender(worldRooms[0]!, 1));
 let wrun: WorldRun = newWorldRun(world);
 /** Hacia dónde va el fondo en la vista 2.5D (de la caja del Objeto 3D si hay). */
 let depthDir = worldDepth(null);
@@ -528,9 +638,12 @@ function newWorld(): void {
   wrun = newWorldRun(world);
 }
 // Lo de la partida que está en juego, sea la subida o el mundo.
-const curRooms = (): readonly RoomData[] => (game === 'mundo' ? worldRooms : ROOMS);
-const curArts = (): Arts => (game === 'mundo' ? worldArt : roomArt);
-const curIndex = (): number => (game === 'mundo' ? wrun.scene : run.index);
+const curRooms = (): readonly RoomData[] => (game === 'mundo' ? worldRooms : chunks);
+const curArts = (): Arts => (game === 'mundo' ? worldArt : towerArt);
+const curIndex = (): number => (game === 'mundo' ? wrun.scene : Math.max(0, Math.min(CHUNKS - 1, Math.floor((run.body.y - 8) / VH))));
+/** De alto en la torre a alto en su tramo (en el mundo ya es lo mismo). */
+const localY = (y: number): number => (game === 'mundo' ? y : y - curIndex() * VH);
+const curTime = (): number => (game === 'mundo' ? wrun.time : run.time);
 const curBody = (): Body => (game === 'mundo' ? wrun.body : run.body);
 const curArt = (): RoomArt => curArts().get(curIndex());
 
@@ -711,7 +824,7 @@ function readInput(): Input {
 // ---- Estado ----
 type Mode = 'title' | 'play' | 'end';
 let mode: Mode = 'title';
-let run: RunState = newRun(ROOMS);
+let run: TowerRun = newTowerRun(tower);
 let prevPos = { x: run.body.x, y: run.body.y };
 let lastInput: Input = NO_INPUT;
 let anim: Anim | string = 'quieto';
@@ -739,11 +852,10 @@ let airVy = 0;
 let wasSwimming = false;
 let shedT = 0;
 let dustT = 0;
-let TOTAL = totalFragments(ROOMS);
 // Después de declarar todo lo que usa newLevel (si no, el arranque choca con variables sin crear).
 await loadSpace();
 newLevel(1 + Math.floor(Math.random() * 9999));
-run = newRun(ROOMS);
+run = newTowerRun(tower);
 newWorld();
 updateTitle();
 
@@ -776,7 +888,12 @@ function start(): void {
   if (game === 'mundo') {
     if (wrun.gateOpen) newWorld(); // la puerta vuelve a cerrarse
     else wrun = newWorldRun(world);
-  } else run = newRun(ROOMS, 0, { tide: true }); // Subida: la marea sube y hay vidas
+  } else {
+    // Después de una cumbre, otra torre y la marea más rápida; si no, la misma para volver a intentar.
+    if (run.finished) newLevel(tower.seed + 1);
+    run = newTowerRun(tower, 1 + Math.min(5, marks.streak) * 0.12);
+    camY = prevCamY = TOWER_ROWS * TILE - VH;
+  }
   const b = curBody();
   b.prev = readInput(); // el salto que empieza la partida no salta
   prevPos = { x: b.x, y: b.y };
@@ -797,7 +914,7 @@ function start(): void {
 function enterScene(): void {
   const art = curArt();
   ambient.enter(art.amb);
-  ambient.forceRain = art.biome === 'brasa' ? 0 : null;
+  ambient.forceRain = art.biome === 'brasa' || game === 'subida' ? 0 : null;
   parts = [];
   bubbles = [];
   trail = [];
@@ -808,7 +925,7 @@ function enterScene(): void {
 function showRoomName(): void {
   const el = $('room-name');
   el.hidden = false;
-  el.textContent = game === 'mundo' ? `${world.scenes[wrun.scene]!.name} · ${BIOME_NAME[world.scenes[wrun.scene]!.biome]}` : `${run.index + 1} · ${ROOMS[run.index]!.name}`;
+  el.textContent = game === 'mundo' ? `${world.scenes[wrun.scene]!.name} · ${BIOME_NAME[world.scenes[wrun.scene]!.biome]}` : `${ZONES[run.zone]!.name} · ${BIOME_NAME[ZONES[run.zone]!.biome]}`;
   el.style.animation = 'none';
   void el.offsetWidth;
   el.style.animation = '';
@@ -837,7 +954,7 @@ function drawMap(): void {
 
 const fmtTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
+function onEvents(ev: readonly (TowerEvent | WorldEvent)[], b: Body): void {
   sfx.playAll(riscoSounds(ev as string[]));
   for (const e of ev) {
     if (e === 'land') {
@@ -857,7 +974,7 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
       bounceAt = { x: Math.floor(b.x / TILE), y: Math.floor(b.y / TILE), t: 0.18 };
     } else if (e === 'splash') {
       burst(b.x, b.y - 4, 10, [C.surface, C.white], 90, 500);
-      ambient.disturb(curArt().amb, b.x, b.y, 2.2);
+      ambient.disturb(curArt().amb, b.x, localY(b.y), 2.2);
     } else if (e === 'dash') {
       cam.add(SHAKE.tap * 0.6, b.vx > 0 ? -0.4 : 0.4, 0);
       squashV -= 2.4;
@@ -888,21 +1005,46 @@ function onEvents(ev: readonly (RunEvent | WorldEvent)[], b: Body): void {
       shift = null;
       enterScene();
     } else if (e === 'room') {
-      const m = game === 'mundo' ? wrun.moved : null;
-      const from = game === 'mundo' ? world.scenes.findIndex((s) => s.wx === world.scenes[wrun.scene]!.wx - m!.dx && s.wy === world.scenes[wrun.scene]!.wy - m!.dy) : run.index - 1;
-      shift = m ? { from, t: 0, dx: m.dx, dy: m.dy, len: 0.38 } : { from, t: 0, dx: 0, dy: -1, len: 0.5 };
+      const m = wrun.moved!, sc = world.scenes[wrun.scene]!;
+      shift = { from: world.scenes.findIndex((s) => s.wx === sc.wx - m.dx && s.wy === sc.wy - m.dy), t: 0, dx: m.dx, dy: m.dy, len: 0.38 };
       enterScene();
     } else if (e === 'tide') {
       say('Sube la marea');
+    } else if (e === 'zone') {
+      showRoomName();
+      say(run.lives > livesBefore ? 'Refugio: una vida más' : 'Refugio');
+      burst(b.x, b.y - 8, 20, [C.white, C.green], 130, 60);
+      cam.add(SHAKE.tap);
+    } else if (e === 'crumble') {
+      puff(b.x, b.y + 2, 4);
+    } else if (e === 'broken') {
+      for (const [k, t] of run.crumble) {
+        if (t !== -DT) continue;
+        const [x, y] = k.split(',').map(Number) as [number, number];
+        for (let i = 0; i < 9; i++) parts.push({ x: x * TILE + 2 + (i % 3) * 6, y: y * TILE + 3 + Math.floor(i / 3) * 5, vx: (Math.random() - 0.5) * 60, vy: -30 + Math.random() * 30, t: 0, life: 0.5 + Math.random() * 0.3, color: i % 2 ? curArt().pal.edge : C.white, g: 620 });
+      }
     } else if (e === 'finish' || e === 'gameOver') {
       mode = 'end';
       modeT = 0;
       if (e === 'finish') burst(b.x, b.y - 10, 40, [C.amber, C.white, C.green], 200, 60);
       $('end-title').textContent = e === 'finish' ? 'CUMBRE' : 'SIN VIDAS';
+      $('end-tower').hidden = game === 'mundo';
+      if (game === 'subida') {
+        const record = run.best > marks.best;
+        marks.best = Math.max(marks.best, run.best);
+        if (e === 'finish') {
+          marks.time = marks.time ? Math.min(marks.time, run.time) : run.time;
+          marks.tops++;
+          marks.streak++;
+        } else marks.streak = 0;
+        saveMarks();
+        $('end-height').textContent = `${run.best} m${record ? ' · récord' : ` · récord ${marks.best} m`}`;
+        $('end-again').textContent = e === 'finish' ? 'para otra torre, con la marea más rápida' : 'para intentarlo otra vez';
+      }
       const r = game === 'mundo' ? wrun : run;
       $('end-time').textContent = fmtTime(r.time);
       $('end-deaths').textContent = String(r.deaths);
-      $('end-frag').textContent = `${r.got.size} de ${game === 'mundo' ? worldFragments(world) : TOTAL}`;
+      $('end-frag').textContent = `${r.got.size} de ${game === 'mundo' ? worldFragments(world) : tower.data.fragments.length}`;
       setTimeout(() => {
         $('end').hidden = false;
       }, 900);
@@ -932,9 +1074,7 @@ function updateTitle(): void {
   $('level-note').textContent =
     game === 'mundo'
       ? `Nueve escenas, tres sellos y la cumbre. ${world.used ? `Tu pared trae ${world.used} ${world.used === 1 ? 'cosa' : 'cosas'} de la pared real. ` : ''}V o Select: vista 2.5D${box} (${depthOn ? 'prendida' : 'apagada'})`
-      : level.source === 'mapa'
-        ? `Nivel hecho con tu pared (${level.used} ${level.used === 1 ? 'objeto' : 'objetos'}) · Abajo: otro nivel`
-        : 'Nivel de respaldo · traza la pared desde el panel y la subida se arma con lo que hay';
+      : `${tower.used ? `Empieza en tu pared (${tower.used} ${tower.used === 1 ? 'objeto' : 'objetos'}). ` : ''}Cuatro zonas, ${TOWER_ROWS - 10} metros y la marea detrás.${marks.best ? ` Récord: ${marks.best} m${marks.time ? `, cumbre en ${fmtTime(marks.time)}` : ''}.` : ''} Abajo: otra torre`;
 }
 function pickGame(g: Game): void {
   if (g === game) return;
@@ -951,6 +1091,12 @@ function pickGame(g: Game): void {
 }
 
 let ambienceT = 0;
+let livesBefore = 0;
+/** Tramos de la torre que se ven con la cámara en `y` (uno o dos). */
+function seenChunks(y: number): number[] {
+  const a = Math.max(0, Math.floor(y / VH)), b = Math.min(CHUNKS - 1, Math.floor((y + VH - 1) / VH));
+  return a === b ? [a] : [a, b];
+}
 let prevJump = false;
 let prevDown = false;
 let prevSide = 0;
@@ -969,14 +1115,17 @@ function tick(): void {
   if (bounceAt && (bounceAt.t -= DT) <= 0) bounceAt = null;
   const body = curBody();
   const alive = mode === 'play' && !shift && body.dead <= 0;
-  ambient.step(curArt().amb, curRooms()[curIndex()]!, alive ? (body as Who) : null);
+  const at = curIndex(), who: Who | null = alive ? { x: body.x, y: localY(body.y), vx: body.vx, vy: body.vy } : null;
+  ambient.step(curArt().amb, curRooms()[at]!, who);
+  if (game === 'subida') for (const i of seenChunks(camY)) if (i !== at) ambient.stepLife(towerArt.get(i).amb, chunks[i]!, null);
   if (++ambienceT % 30 === 0) sfx.setAmbience(mode === 'play' ? ambient.rain : ambient.rain * 0.5);
   if (mode === 'title') {
     if (jumpEdge) start();
     else if (sideEdge) pickGame(sideEdge < 0 ? 'mundo' : 'subida');
-    else if (downEdge && game === 'subida' && level.source === 'mapa') {
-      newLevel(level.seed + 1);
-      run = newRun(ROOMS);
+    else if (downEdge && game === 'subida') {
+      newLevel(tower.seed + 1);
+      run = newTowerRun(tower);
+      prevPos = { x: run.body.x, y: run.body.y };
     }
     return;
   }
@@ -995,10 +1144,12 @@ function tick(): void {
   const wasDead = body.dead > 0;
   if (!body.onGround) airVy = body.vy;
   prevPos = { x: body.x, y: body.y };
-  const ev = game === 'mundo' ? tickWorld(world, wrun, inp) : tickRun(ROOMS, run, inp);
+  livesBefore = run.lives;
+  const ev = game === 'mundo' ? tickWorld(world, wrun, inp) : tickTower(run, inp);
   const b = curBody();
-  if (curIndex() !== before || (wasDead && b.dead <= 0)) prevPos = { x: b.x, y: b.y }; // sin interpolar saltos de lugar
+  if ((game === 'mundo' && curIndex() !== before) || (wasDead && b.dead <= 0)) prevPos = { x: b.x, y: b.y }; // sin interpolar saltos de lugar
   onEvents(ev, b);
+  if (game === 'subida') stepCamera(b);
   lastInput = inp;
   if (b.dashTimer > 0) trail.push({ x: b.x, y: b.y, flip: b.facing < 0, t: 0.25 });
   trail = trail.filter((p) => (p.t -= DT) > 0);
@@ -1102,7 +1253,7 @@ litC.width = litC.height = 32;
 const litG = litC.getContext('2d')!;
 let lightNow: [number, number, number] = [0, 0, 0];
 function litFrame(img: CanvasImageSource, sx: number, sy: number, w: number, h: number): CanvasImageSource {
-  const l = curArt().vol.lightAt(Math.round(curBody().x), Math.round(curBody().y - 10));
+  const l = curArt().vol.lightAt(Math.round(curBody().x), Math.round(localY(curBody().y) - 10));
   lightNow = lightNow.map((v, i) => v + (l[i]! - v) * 0.12) as [number, number, number];
   const m = Math.max(...lightNow, 0.02);
   litG.globalCompositeOperation = 'copy';
@@ -1215,12 +1366,14 @@ function diamond(x: number, y: number, r: number, fill: string, light: string): 
 
 /** ¿Ya tomó ese fragmento? (la subida y el mundo los cuentan distinto) */
 function gotFragment(index: number, c: { cx: number; cy: number }): boolean {
-  return game === 'mundo' ? wrun.got.has(worldFragmentKey(world.scenes[index]!, c)) : run.got.has(fragmentKey(index, c));
+  return game === 'mundo' ? wrun.got.has(worldFragmentKey(world.scenes[index]!, c)) : run.got.has(fragmentKey(0, c));
 }
 
 function drawItems(index: number, data: RoomData, now: number, dy: number): void {
+  /** En la torre están todos: solo los que se ven. */
+  const off = (c: Cell) => game === 'subida' && (c.cy * TILE < camY - 32 || c.cy * TILE > camY + VH + 32);
   for (const c of data.fragments) {
-    if (gotFragment(index, c)) continue;
+    if (off(c) || gotFragment(index, c)) continue;
     const x = c.cx * TILE + 8, y = c.cy * TILE + 8 + Math.sin(now * 3 + c.cx) * 1.5 + dy;
     glow(x, y, 14, C.amber, 0.35);
     diamond(x, y, 4, C.amber, '#FFD27A');
@@ -1228,8 +1381,9 @@ function drawItems(index: number, data: RoomData, now: number, dy: number): void
     ctx.fillRect(Math.round(x) - 1, Math.round(y) - 2, 1, 1);
   }
   data.crystals.forEach((c, i) => {
+    if (off(c)) return;
     const x = c.cx * TILE + 8, y = c.cy * TILE + 8 + Math.sin(now * 2 + i) * 1 + dy;
-    const t = index === curIndex() ? ((game === 'mundo' ? wrun.crystalT : run.crystalT)[i] ?? 0) : 0;
+    const t = game === 'subida' || index === curIndex() ? ((game === 'mundo' ? wrun.crystalT : run.crystalT)[i] ?? 0) : 0;
     if (t > 0) {
       // Usado: solo el contorno, que se va llenando hasta volver.
       ctx.globalAlpha = 0.35 + 0.4 * (1 - t / CRYSTAL_BACK);
@@ -1270,7 +1424,7 @@ function drawSeal(x: number, y: number, r: number, got: boolean): void {
 
 /** Lo que se mueve del mundo abierto: corrientes, lava, chorros de fuego, sellos y la puerta. */
 function drawWorldThings(art: RoomArt, index: number, now: number): void {
-  const T = game === 'mundo' ? wrun.time : now;
+  const T = curTime();
   // Corrientes: rayitas que suben (y un velo apenas visible).
   for (const d of art.drafts) {
     ctx.fillStyle = 'rgba(242, 242, 242, 0.05)';
@@ -1348,7 +1502,7 @@ function drawWorldThings(art: RoomArt, index: number, now: number): void {
   // Hongo o resorte recién pisado: se aplasta un instante.
   if (bounceAt && index === curIndex()) {
     ctx.fillStyle = art.pal.edge;
-    ctx.fillRect(bounceAt.x * TILE, bounceAt.y * TILE + 3, TILE, 2);
+    ctx.fillRect(bounceAt.x * TILE, localY(bounceAt.y * TILE) + 3, TILE, 2);
   }
   if (game !== 'mundo') return;
   const sc = world.scenes[index]!;
@@ -1414,13 +1568,108 @@ function drawWater(data: RoomData, art: RoomArt, dy: number): void {
     }
 }
 
-/** La marea de la Subida: agua que sube desde abajo, con la superficie ondulando suave. */
-function drawTide(top: number, t: number): void {
-  if (top >= VH) return;
-  ctx.fillStyle = 'rgba(46, 107, 255, 0.42)'; // el azul de RASTER (C.water), más denso: se lee en el proyector
-  ctx.fillRect(0, Math.round(top), VW, VH - Math.round(top));
+/**
+ * La marea de la Subida, en px de la pantalla: agua que sube desde abajo; en Brasa es lava. La cresta son dos ondas,
+ * lo hondo se oscurece por escalones y salen burbujas. Cuando viene cerca y todavía no se ve, su luz asoma por el borde.
+ */
+function drawTide(top: number, t: number, hot: boolean): void {
+  const main = hot ? 'rgba(255, 45, 85, 0.5)' : 'rgba(46, 107, 255, 0.42)', crest = hot ? C.amber : C.surface;
+  if (top >= VH) {
+    const near = 1 - (top - VH) / (6 * TILE);
+    if (near <= 0) return;
+    ctx.fillStyle = hot ? C.red : C.blueText;
+    for (let k = 0; k < 4; k++) {
+      ctx.globalAlpha = near * (0.1 + 0.03 * Math.sin(t * 5 + k)) * (1 - k * 0.2);
+      ctx.fillRect(0, VH - 4 - k * 5, VW, 4 + k * 5);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+  const wave = (x: number) => Math.round(Math.sin(x * 0.045 + t * 2.4) * 2.2 + Math.sin(x * 0.11 - t * 3.1) * 1.1);
+  const y0 = Math.round(top);
+  for (let x = 0; x < VW; x += 4) {
+    const w = wave(x);
+    ctx.fillStyle = main;
+    ctx.fillRect(x, y0 + w, 4, VH - y0 - w);
+    ctx.fillStyle = crest;
+    ctx.fillRect(x, y0 + w, 4, w < -1 ? 2 : 1);
+    if (w < -2) {
+      ctx.fillStyle = C.white;
+      ctx.fillRect(x + 1, y0 + w - 1, 2, 1);
+    }
+  }
+  ctx.fillStyle = 'rgba(4, 9, 20, 0.2)';
+  for (let y = y0 + 22; y < VH; y += 26) ctx.fillRect(0, y, VW, VH - y);
+  ctx.fillStyle = crest;
+  for (let i = 0; i < 16; i++) {
+    const deep = 20 + ((i * 47) % 90), y = y0 + deep - ((t * (14 + (i % 5) * 5) + i * 31) % deep);
+    if (y < VH) ctx.fillRect(Math.round((i * 83) % VW + Math.sin(t * 2 + i) * 3), Math.round(y), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+  }
+}
+
+/** Bloques que se caen: losa rajada. Pisada, tiembla y se le abren las rajas; caída, queda el contorno hasta que vuelve. */
+function drawCrumble(top: number, t: number): void {
+  const room = tower.data.room;
+  for (let y = Math.max(0, Math.floor(top / TILE)); y <= Math.min(TOWER_ROWS - 1, Math.floor((top + VH) / TILE)); y++)
+    for (let x = room.cells[y]!.indexOf('c'); x >= 0; x = room.cells[y]!.indexOf('c', x + 1)) {
+      const left = run.crumble.get(`${x},${y}`), pal = PALETTE[chunkBiome(Math.floor(y / ROWS))], X = x * TILE, Y = y * TILE;
+      if (left !== undefined && left <= 0) {
+        ctx.globalAlpha = 0.15 + 0.45 * Math.max(0, -left / CRUMBLE.back);
+        ctx.fillStyle = pal.edge;
+        for (let i = 0; i < TILE; i += 4) {
+          ctx.fillRect(X + i, Y, 2, 1);
+          ctx.fillRect(X + i, Y + 9, 2, 1);
+        }
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      const k = left === undefined ? 0 : 1 - left / CRUMBLE.hold, sx = k ? Math.round(Math.sin(t * 60 + x) * (0.6 + k)) : 0, sy = Math.round(k * 2);
+      // La tapa hacia el fondo, con la misma fuga que la roca.
+      for (let d = 10; d >= 1; d--) {
+        ctx.fillStyle = d % 4 === 0 ? pal.hang[1] : pal.edgeDim;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(X + sx + Math.round((VW / 2 - X - 8) * d * 0.0075), Y + sy - Math.round(d * 0.9), TILE, 1);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = pal.hang[1];
+      ctx.fillRect(X + sx, Y + sy, TILE, 10);
+      ctx.fillStyle = pal.edgeDim;
+      ctx.fillRect(X + sx, Y + sy + 1, TILE, 4);
+      ctx.fillStyle = k > 0.5 ? C.white : pal.edge;
+      ctx.fillRect(X + sx, Y + sy, TILE, 1);
+      // Rajas: se leen antes de pisarla.
+      ctx.fillStyle = '#000';
+      const c = (x * 5 + y * 3) % 5;
+      for (let i = 0; i < 9; i++) ctx.fillRect(X + sx + 4 + c + ((i * 3 + c) % 3), Y + sy + 1 + i, 1 + Math.round(k), 1);
+      for (let i = 0; i < 4; i++) ctx.fillRect(X + sx + 5 + c - i, Y + sy + 5 + (i >> 1), 1, 1);
+      ctx.fillStyle = pal.hang[1];
+      ctx.fillRect(X + sx + 2, Y + sy + 10, 4, 1);
+      ctx.fillRect(X + sx + 9, Y + sy + 10, 5, 2);
+    }
+}
+
+/** La torre en chico, a la derecha: zonas, dónde se va, dónde viene la marea y el récord. */
+function drawGauge(b: Body): void {
+  const H = 150, x = VW - 13, y0 = 74, all = TOWER_ROWS * TILE, at = (y: number) => Math.round(y0 + (Math.max(0, Math.min(all, y)) / all) * H);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(x - 2, y0 - 2, 7, H + 4);
+  for (let i = 0; i < CHUNKS; i++) {
+    ctx.fillStyle = PALETTE[chunkBiome(i)].edge;
+    ctx.globalAlpha = i * VH + VH > b.y ? 0.95 : 0.4;
+    ctx.fillRect(x, at(i * VH), 3, Math.max(1, at((i + 1) * VH) - at(i * VH) - (chunkBiome(i) !== chunkBiome(Math.min(CHUNKS - 1, i + 1)) ? 1 : 0)));
+  }
+  ctx.globalAlpha = 1;
+  const ty = at(run.tide);
   ctx.fillStyle = C.surface;
-  for (let x = 0; x < VW; x += 4) ctx.fillRect(x, Math.round(top + Math.sin(x * 0.06 + t * 2.4) * 1.5), 4, 1);
+  ctx.fillRect(x - 1, ty, 5, Math.max(1, y0 + H - ty));
+  if (marks.best > 12) {
+    ctx.fillStyle = C.amber;
+    ctx.fillRect(x - 3, at((TOWER_ROWS - 3 - marks.best) * TILE), 9, 1);
+  }
+  const me = at(b.y);
+  ctx.fillStyle = C.white;
+  ctx.fillRect(x - 2, me - 1, 7, 3);
+  ctx.fillRect(x - 4, me, 2, 1);
 }
 
 let acc = 0;
@@ -1449,7 +1698,6 @@ function drawScene(index: number, t: number, ox: number, oy: number, who: { b: B
     drawCharacter(who.b, who.px, who.py);
   }
   drawWater(data, art, 0);
-  if (game === 'subida' && index === run.index && run.tide !== undefined) drawTide(run.tide, t);
   if (who) {
     ctx.fillStyle = 'rgba(242, 242, 242, 0.55)';
     for (const bb of bubbles) ctx.fillRect(Math.round(bb.x), Math.round(bb.y), 1, 1);
@@ -1458,6 +1706,47 @@ function drawScene(index: number, t: number, ox: number, oy: number, who: { b: B
   ctx.restore();
 }
 
+/** La Subida: los tramos que se ven, uno sobre otro, y encima lo que vive en toda la torre. */
+function drawTower(b: Body, px: number, py: number, top: number, t: number): void {
+  const seen = seenChunks(top), sy = py - top, at = curIndex();
+  const each = (fn: (art: RoomArt, i: number) => void) => {
+    for (const i of seen) {
+      ctx.save();
+      ctx.translate(0, i * VH - top);
+      fn(towerArt.get(i), i);
+      ctx.restore();
+    }
+  };
+  each((art) => drawVolume(art, px, sy));
+  each((art) => {
+    drawDepth(art);
+    ctx.drawImage(art.canvas, 0, 0);
+  });
+  const who = mode === 'play' && b.dead <= 0 ? { x: px, y: py - at * VH, vx: b.vx, vy: b.vy } : null;
+  each((art, i) => {
+    drawWorldThings(art, i, t);
+    drawDecor(ctx, art.decor, art.theme.edge, art.amb.wet, t);
+    drawLife(art, t, 0, i === at ? who : null);
+  });
+  ctx.save();
+  ctx.translate(0, -top);
+  drawCrumble(top, t);
+  drawItems(0, tower.data, t, 0);
+  if (mode !== 'title') {
+    for (const p of trail) {
+      ctx.globalAlpha = p.t * 2;
+      drawSprite(sheetOff, 'dash', 1, p.x, p.y, p.flip);
+    }
+    ctx.globalAlpha = 1;
+    drawCharacter(b, px, py);
+  }
+  ctx.restore();
+  each((art, i) => ambient.drawFront(ctx, art.amb, 0, i === at ? who : null));
+  if (mode !== 'title') drawTide(run.tide - top, t, ZONES[run.zone]!.biome === 'brasa');
+}
+
+/** Fondo de la torre: al cambiar de zona, el de antes se va apagando debajo del nuevo. */
+let sky = { from: 'noche' as Biome, to: 'noche' as Biome, at: 0 };
 function frame(now: number): void {
   acc = Math.min(acc + (now - last) / 1000, DT * 5);
   last = now;
@@ -1471,7 +1760,12 @@ function frame(now: number): void {
   const px = prevPos.x + (b.x - prevPos.x) * alpha;
   const py = prevPos.y + (b.y - prevPos.y) * alpha;
   const index = curIndex();
-  const art = curArt();
+  const climb = game === 'subida';
+  // Al píxel de pantalla, para que entre tramo y tramo no quede una raya.
+  const top = climb ? snap(prevCamY + (camY - prevCamY) * alpha) : 0;
+  const mid = Math.max(0, Math.min(CHUNKS - 1, Math.floor((top + VH / 2) / VH)));
+  const art = climb ? towerArt.get(mid) : curArt();
+  if (climb && art.biome !== sky.to) sky = { from: sky.to, to: art.biome, at: t };
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';
@@ -1489,16 +1783,25 @@ function frame(now: number): void {
     const row = (s: { wy: number }) => WORLD_H - 1 - s.wy;
     roomF = from ? row(from) + (row(sc) - row(from)) * e : row(sc);
     colF = (from ? from.wx + (sc.wx - from.wx) * e : sc.wx) - 1;
-  } else roomF = shift ? shift.from + e : index;
-  drawLayers(roomF, shift ? VW / 2 : px, shift ? VH / 2 : py, layersFor(art.biome), colF);
+  } else roomF = ((TOWER_ROWS * TILE - VH - top) / VH) * 0.5; // los fondos son de cinco pantallas; la torre, de nueve
+  const lx = shift ? VW / 2 : px, ly = shift ? VH / 2 : py - top;
+  const fade = climb ? Math.min(1, (t - sky.at) / 1.2) : 1;
+  if (fade < 1) {
+    drawLayers(roomF, lx, ly, layersFor(sky.from), colF);
+    ctx.globalAlpha = fade;
+  }
+  drawLayers(roomF, lx, ly, layersFor(art.biome), colF);
+  ctx.globalAlpha = 1;
   const camX = shift || mode === 'title' ? 0 : px - VW / 2;
-  ambient.drawFar(ctx, art.amb, camX, 0);
+  // En la torre, lo de lejos es el de la primera pantalla de cada zona: no salta al pasar de tramo.
+  const far = climb ? towerArt.get(Math.min(CHUNKS - 1, mid | 1)).amb : art.amb;
+  ambient.drawFar(ctx, far, camX, 0);
   // Velo de niebla: empuja todo el fondo hacia atrás, para que lo que se pisa se lea primero.
   const [vr, vg, vb] = art.pal.veil;
   ctx.fillStyle = `rgba(${vr}, ${vg}, ${vb}, ${ambient.veil().toFixed(3)})`;
   ctx.fillRect(0, 0, VW, VH);
   drawFog(art.biome, VH * 0.35, 5, 0.5, t);
-  ambient.drawBack(ctx, art.amb, 0);
+  ambient.drawBack(ctx, far, 0);
   // Polvo (o chispas, o esporas) en el aire, detrás de los bloques.
   ctx.fillStyle = art.pal.mote;
   for (const m of motes) {
@@ -1509,20 +1812,24 @@ function frame(now: number): void {
   if (shift) {
     drawScene(shift.from, t, -shift.dx * e * VW, -shift.dy * e * VH, null);
     drawScene(index, t, shift.dx * (1 - e) * VW, shift.dy * (1 - e) * VH, null);
-  } else drawScene(index, t, 0, 0, { b, px, py });
+  } else if (climb) drawTower(b, px, py, top, t);
+  else drawScene(index, t, 0, 0, { b, px, py });
+  if (climb) ctx.translate(0, -top);
   for (const p of parts) {
     ctx.globalAlpha = 1 - p.t / p.life;
     ctx.fillStyle = p.color;
     ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
   }
   ctx.globalAlpha = 1;
+  if (climb) ctx.translate(0, top);
   drawFog(art.biome, VH - 70, 11, 0.55, t);
-  if (!shift) {
+  if (!shift && !ambient.lite) {
     const n = art.vol.near, nx = 40 + snap((px - VW / 2) * 0.1);
     ctx.drawImage(n.img, nx, 0, VW, n.h, 0, 0, VW, n.h);
     ctx.drawImage(n.img, nx, VH - 16, VW, 16, 0, VH - 16, VW, 16);
   }
   ambient.drawMood(ctx);
+  if (climb && mode !== 'title') drawGauge(b);
   if (flash > 0) {
     // Tope de 0,08 de luz: por debajo del cambio que cuenta como destello peligroso.
     ctx.fillStyle = `rgba(242, 242, 242, ${Math.min(0.08, flash * 0.7)})`;
@@ -1532,11 +1839,11 @@ function frame(now: number): void {
   if (mode !== 'title') {
     const r = game === 'mundo' ? wrun : run;
     const lives = game === 'subida' ? run.lives : undefined;
-    const key = `${game}|${index}|${r.got.size}|${r.deaths}|${Math.floor(r.time)}|${game === 'mundo' ? wrun.seals.size : 0}|${lives}`;
+    const key = `${game}|${index}|${r.got.size}|${r.deaths}|${Math.floor(r.time)}|${game === 'mundo' ? wrun.seals.size : heightOf(b)}|${lives}`;
     if (key !== hudKey) {
       hudKey = key;
-      $('hud-room').textContent = game === 'mundo' ? world.scenes[index]!.name : `Sala ${index + 1} de ${ROOMS.length}`;
-      $('hud-frag-n').textContent = `${r.got.size} / ${game === 'mundo' ? worldFragments(world) : TOTAL}`;
+      $('hud-room').textContent = game === 'mundo' ? world.scenes[index]!.name : `${ZONES[run.zone]!.name} · ${heightOf(b)} m`;
+      $('hud-frag-n').textContent = `${r.got.size} / ${game === 'mundo' ? worldFragments(world) : tower.data.fragments.length}`;
       $('hud-seals-n').textContent = `${game === 'mundo' ? wrun.seals.size : 0} / ${world.sealsNeeded}`;
       $('hud-deaths').textContent = lives !== undefined ? `Vidas ${lives} · Muertes ${r.deaths}` : `Muertes ${r.deaths}`;
       $('hud-time').textContent = fmtTime(r.time);
@@ -1622,7 +1929,16 @@ setInterval(() => {
       wrun.body = Object.assign(wrun.body, { x: world.scenes[n]!.data.room.spawn.x, y: world.scenes[n]!.data.room.spawn.y, vx: 0, vy: 0 });
       wrun.visited.add(n);
       wrun.crystalT = world.scenes[n]!.data.crystals.map(() => 0);
-    } else run = newRun(ROOMS, Number(i), { tide: true });
+    } else {
+      // En la Subida, el número es la pantalla contando desde abajo.
+      const row = TOWER_ROWS - Number(i) * ROWS, p = tower.path.find((q) => q.s.y < row)!;
+      run = newTowerRun(tower);
+      run.zone = Math.min(ZONES.length - 1, Math.floor(Number(i) / 2));
+      run.safe = { x: ((p.s.x0 + p.s.x1 + 1) / 2) * TILE, y: p.s.y * TILE };
+      Object.assign(run.body, run.safe);
+      run.tide = run.body.y + TIDE.behind * TILE;
+      camY = prevCamY = Math.max(0, Math.min(TOWER_ROWS * TILE - VH, run.body.y - VH * 0.58));
+    }
     prevPos = { x: curBody().x, y: curBody().y };
     shift = null;
     enterScene();

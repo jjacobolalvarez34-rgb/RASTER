@@ -1,7 +1,7 @@
 import { findWallObjects, spaceMapFromLayout, type CalibrationObject } from '@raster/shared';
 import { describe, expect, it } from 'vitest';
-import { generate, reachable, surfaces } from './generate.ts';
-import { COLS, ROWS } from './levels.ts';
+import { buildTower } from './tower.ts';
+import { climb } from './tower-trip.ts';
 
 // Etapa 9 → RISCO: lo que encuentra el escaneo, agregado al montaje tal cual (como hace el panel),
 // tiene que dar un nivel armado desde la pared y jugable.
@@ -44,16 +44,9 @@ describe('RISCO desde una pared escaneada (Etapa 9)', () => {
     // Igual que el botón "Agregar al montaje" del panel.
     const objects: CalibrationObject[] = found.map((f, k) => ({ id: `e${k + 1}`, name: `${f.clase} ${k + 1}`, role: f.role, shape: f.shape, points: f.points, clase: f.clase }));
     const map = spaceMapFromLayout({ corners: null, faces: [], masks: [], objects });
-    const level = generate(map, 11);
-    expect(level.source).toBe('mapa');
-    expect(level.used).toBeGreaterThanOrEqual(3);
-    for (const [i, { room }] of level.rooms.entries()) {
-      expect(room.w).toBe(COLS);
-      expect(room.h).toBe(ROWS);
-      const reach = reachable(surfaces(room.cells.map((r) => [...r])), Math.floor(room.spawn.x / 16), Math.round(room.spawn.y / 16));
-      expect(reach.length, `sala ${i + 1}`).toBeGreaterThan(0);
-      expect(Math.min(...reach.map((s) => s.y)), `sala ${i + 1}: se llega arriba`).toBeLessThanOrEqual(5);
-    }
-    expect(level.rooms.at(-1)!.flag).not.toBeNull();
+    const tower = buildTower(map, 11);
+    expect(tower.used).toBeGreaterThanOrEqual(3);
+    expect(tower.data.flag).not.toBeNull();
+    expect(climb(tower, 8)).toBeNull(); // con la física de verdad, hasta salir de la pared
   });
 });

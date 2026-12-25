@@ -85,6 +85,7 @@ export const NO_INPUT: Input = { left: false, right: false, up: false, down: fal
  * Mapa: una fila por texto. `#` bloque, `~` agua, `^` pinchos, `P` aparición, `.` aire.
  * Del mundo abierto (world.ts): `=` lava (mata), `b` hongo o resorte (se pisa y despide),
  * `H` enredadera (se trepa), `!` corriente que sube, `G` puerta de los sellos (sólida mientras está).
+ * De la Subida (tower.ts): `c` bloque que se cae al rato de pisarlo.
  */
 export interface Room {
   w: number;
@@ -99,7 +100,7 @@ export interface Room {
 }
 
 /** Lo que se pisa y choca. */
-export const isSolid = (ch: string): boolean => ch === '#' || ch === 'b' || ch === 'G';
+export const isSolid = (ch: string): boolean => ch === '#' || ch === 'b' || ch === 'G' || ch === 'c';
 /** Lo que mata al tocarlo (los chorros de fuego los decide world.ts: van y vienen). */
 export const isHazard = (ch: string): boolean => ch === '^' || ch === '=';
 

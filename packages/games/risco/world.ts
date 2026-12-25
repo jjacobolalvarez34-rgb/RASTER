@@ -15,7 +15,7 @@
 import { anchorsFrom, wallMapper } from './generate.ts';
 import { buildRoom, CRYSTAL_BACK, touchesCell, type Cell, type RoomData, type RunEvent } from './game.ts';
 import { COLS, ROWS } from './levels.ts';
-import { BODY_H, BODY_W, cellAt, CONFIG, createBody, DT, isHazard, isSolid, step, TILE, type Body, type Input } from './physics.ts';
+import { BODY_H, BODY_W, cellAt, CONFIG, createBody, DT, isHazard, isSolid, step, TILE, type Body, type Input, type Room } from './physics.ts';
 import { insidePolygon, type Point, type SpaceMap } from '@raster/shared';
 
 export type Biome = 'noche' | 'selva' | 'brasa' | 'neon';
@@ -463,8 +463,7 @@ export function fireOn(time: number, cx: number): boolean {
   return ph < FIRE_ON;
 }
 
-function touchesFire(sc: Scene, b: Body, time: number): boolean {
-  const room = sc.data.room;
+export function touchesFire(room: Room, b: Body, time: number): boolean {
   const x0 = Math.floor((b.x - BODY_W / 2 + 2) / TILE), x1 = Math.floor((b.x + BODY_W / 2 - 3) / TILE);
   const y0 = Math.floor((b.y - BODY_H + 2) / TILE), y1 = Math.floor((b.y - 3) / TILE);
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (cellAt(room, cx, cy) === 'f' && fireOn(time, cx)) return true;
@@ -472,8 +471,7 @@ function touchesFire(sc: Scene, b: Body, time: number): boolean {
 }
 
 /** ¿Se puede reaparecer aquí? Piso firme bajo los dos pies, sin hongos ni peligros cerca. */
-function safeGround(sc: Scene, b: Body): boolean {
-  const room = sc.data.room;
+export function safeGround(room: Room, b: Body): boolean {
   const fy = Math.floor(b.y / TILE);
   const fx0 = Math.floor((b.x - BODY_W / 2) / TILE), fx1 = Math.floor((b.x + BODY_W / 2 - 1) / TILE);
   if (b.x < TILE || b.x > VW - TILE) return false;
@@ -518,7 +516,7 @@ export function tickWorld(w: World, run: WorldRun, inp: Input): WorldEvent[] {
   if (b.events.includes('die')) run.deaths++;
   for (let i = 0; i < run.crystalT.length; i++) run.crystalT[i] = Math.max(0, run.crystalT[i]! - DT);
   if (b.dead > 0) return ev;
-  if (touchesFire(sc, b, run.time)) {
+  if (touchesFire(data.room, b, run.time)) {
     b.dead = CONFIG.respawn;
     b.events.push('die');
     ev.push('die');
@@ -556,7 +554,7 @@ export function tickWorld(w: World, run: WorldRun, inp: Input): WorldEvent[] {
     ev.push('finish');
     return ev;
   }
-  if (b.onGround && safeGround(sc, b)) run.safe = { scene: run.scene, x: b.x, y: b.y };
+  if (b.onGround && safeGround(data.room, b)) run.safe = { scene: run.scene, x: b.x, y: b.y };
 
   // Paso a la escena vecina: por los lados con el centro del cuerpo, arriba y abajo con todo el cuerpo.
   const dx = b.x < 0 ? -1 : b.x >= VW ? 1 : 0;
@@ -577,5 +575,5 @@ export function tickWorld(w: World, run: WorldRun, inp: Input): WorldEvent[] {
 }
 
 /** ¿Hay piso seguro en la escena para el respaldo? (lo usan las pruebas) */
-export const isSafeSpot = (w: World, scene: number, b: Body) => safeGround(w.scenes[scene]!, b);
+export const isSafeSpot = (w: World, scene: number, b: Body) => safeGround(w.scenes[scene]!.data.room, b);
 export { isSolid };

@@ -304,13 +304,13 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - [Decidir] (2026-12-24) **PULSO: que las escenas cuenten en la dificultad.** Hoy solo cuentan huecos, peligros e impulsos; un nivel hecho casi solo de escenas sale "Fácil" en el editor y en la web. Hay que decidir cuánto vale cada escena y cambiar las dos cuentas a la vez (`levelPace` en PULSO y `mapActions` en la web).
 
 - (2026-12-25, 1:15 am, pedido del dueño, para trabajar toda la noche en este orden: PULSO abierto, RISCO, carros)
-  - **RISCO, ambientes:** buscar referencias de Rain World y de Replaced (estética píxel, nivel de detalle, profundidad, iluminación) y llevar los niveles a eso.
-  - **RISCO, modo subida:** mejorarlo.
-  - **RISCO, personaje principal:** mejores dibujos y mejores animaciones, y mejores assets en general.
+  - [hecho, D-123] **RISCO, ambientes:** buscar referencias de Rain World y de Replaced (estética píxel, nivel de detalle, profundidad, iluminación) y llevar los niveles a eso.
+  - [hecho, D-124] **RISCO, modo subida:** mejorarlo.
+  - [hecho, paso 132] **RISCO, personaje principal:** mejores dibujos y mejores animaciones, y mejores assets en general.
   - **Juego nuevo de carros:** carreras en 9 mapas distintos en modo historia, con buena dificultad y todas las mecánicas.
     - Rally primero, en ambientes diferentes y bien hechos; tipos de carro distintos, algunos estilo Mad Max.
     - Buen manejo y física realista. Los carros se diseñan bien antes de seguir con lo demás.
     - Vibra de la carrera de Ready Player One: frenética, casi al azar.
     - Mejoras gráficas, después de la base, cuidando la velocidad y con calidad configurable: ruido procedural, normal mapping, mapa de rugosidad, oclusión ambiental, sombras direccionales suaves, dispersión bajo la superficie, reflejos planos y cáusticas de agua, borde de luz Fresnel, niebla volumétrica, emisivo con bloom y tono ACES.
-  - **Al acabar todo, si no son las 8:00 am:** videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
+  - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
   - **Música libre para PULSO:** buscar canciones de metal o screamo, si se puede de bandas conocidas, con licencia que permita usarlas dando crédito (revisar también las condiciones de Pentakill, de League of Legends). Armarles nivel, meterlas al catálogo principal y grabar esos niveles.

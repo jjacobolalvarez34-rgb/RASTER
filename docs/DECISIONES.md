@@ -1234,3 +1234,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** el volumen de la roca, los apoyos de las repisas y la luz con sombras se calculan una vez, al dibujar la sala, y quedan como imágenes. En cada cuadro solo se mueven dos planos y un primer plano recortado.
 **Por qué:** el dueño pidió la profundidad de Rain World y REPLACED, y RISCO tiene que andar en equipos sin tarjeta gráfica. La primera versión dibujaba demasiadas capas a pantalla completa y bajaba a 30 cuadros por segundo; así quedó en 55 en la prueba sin gráfica.
 **Límite conocido:** la luz de la roca no cambia mientras se juega; lo que se mueve (agua, faroles, clima) va encima.
+
+## D-124 — La Subida de RISCO es una torre continua, no salas sueltas
+**Fecha:** 2026-12-25
+**Decisión:** la Subida se arma como una torre de nueve pantallas con cuatro zonas, y la cámara sube con el personaje. El camino se construye con jugadas fijas (saltar, trepar, rebotar...), cada una comprobada con la física real.
+**Por qué:** el dueño pidió mejorar este modo, y su idea original era que la cámara subiera sola. Con salas sueltas el ritmo se cortaba en cada techo.
+**Cambia a:** D-034 en la Subida: los objetos de la pared real entran solo en la primera pantalla, porque al subir la cámara ya no coinciden con la pared. El Mundo abierto no cambia.
+**Límite conocido:** en la torre no llueve. Sin tarjeta gráfica va a unos 40 cuadros por segundo; el Mundo, a unos 55.

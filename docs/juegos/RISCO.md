@@ -67,14 +67,25 @@ Pedido del dueño: más niveles, mecánicas y biomas, como un mapa de mundo abie
 - **Vista 2.5D** (V o Select): los bloques ganan tapa y costado. Si hay una caja del Objeto 3D, la profundidad va hacia donde va el fondo de esa caja, así el mundo dibujado tiene su misma perspectiva.
 - Se prueba con la física de verdad que todo se recorre: de cada entrada a cada salida, a cada sello y a la bandera (`pnpm test:paredes`). Para capturas: `__risco.goto('copa')`, `__risco.toggleDepth()`, `__risco.pickGame('subida')`.
 
-## Subida con marea (2026-12-14)
-Pedido del dueño: "la cámara sube sola y hay que ir subiendo sin caerse, con vidas". RISCO va por salas de una pantalla, así que lo que sube no es la cámara: es **la marea**.
-- Al entrar a una sala, la marea espera 3 s bajo el piso y después sube hasta el techo en 26 s. Se ve como agua azul con la superficie ondulando, y arriba dice "Sube la marea".
-- Si la marea pasa la mitad del cuerpo, se muere. Toda muerte (marea, pinchos o caída) cuesta **una vida**.
-- Se empieza con **3 vidas**. Cada 3 salas se gana una, hasta 5. El marcador dice "Vidas N · Muertes N".
-- Al reaparecer, o al pasar a otra sala, la marea vuelve a empezar bajo el piso.
-- Sin vidas se acaba la subida: la tarjeta final dice **SIN VIDAS** con el tiempo, las muertes y los fragmentos. Saltar vuelve a empezar.
-- Los números están en `TIDE` (`packages/games/risco/game.ts`). Pruebas en `tide.test.ts`. El Mundo abierto no tiene marea.
+## Subida: la torre (D-124, 2026-12-25)
+Una sola torre continua, de nueve pantallas de alto. La cámara sube con el personaje y la marea viene detrás. Reemplaza a las salas sueltas del 2026-12-14.
+
+| Zona | Bioma | Lo suyo |
+|---|---|---|
+| Los cimientos | Noche | bloques que se caen, muros para trepar, pinchos |
+| La enredadera | Selva | enredaderas, hongos que lanzan |
+| La chimenea | Brasa | chorros de fuego, corrientes que suben |
+| La antena | Neón | saltos largos con cristal, resortes, fuego |
+
+- **Marea:** espera 4 s y sube más rápido en cada zona. Si el jugador se le escapa, acelera hasta quedar a unas 17 filas. En La chimenea se ve como lava.
+- **Refugio:** al entrar a cada zona hay una repisa larga. La marea descansa 3 s y se gana una vida (hasta 5).
+- **Vidas:** se empieza con 3. Al morir se vuelve al último piso firme, y la marea baja un poco.
+- **Bloques que se caen:** se reconocen por las rajas. Aguantan 0,55 s pisados y vuelven a los 3 s.
+- **Cumbre:** la siguiente partida es otra torre con la marea 12 % más rápida, hasta cinco cumbres seguidas. Al perder se repite la misma torre a velocidad normal.
+- **Marcador:** altura en metros (un bloque es un metro) y, a la derecha, la torre en chico con la marea y el récord. Los récords quedan en el equipo.
+- **Tu pared:** si hay objetos trazados, la primera pantalla los usa y el camino pasa por ellos. En la portada, abajo cambia de torre.
+- **Siempre se puede subir:** cada tipo de salto se comprueba con la física real en `tower.test.ts`, y su espacio queda reservado. `pnpm test:paredes` sube torres enteras.
+- Los números están en `TIDE`, `CRUMBLE` y `MIX` (`packages/games/risco/tower.ts`).
 
 **Mundo plegado (D-038):** modo de RISCO donde el personaje baja de la pared a la mesa y la vista pasa de lado a desde arriba. Ver `docs/juegos/MUNDO-PLEGADO.md`.
 

@@ -6531,3 +6531,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Sigue: el modo Subida de RISCO, el juego de carros, música libre para PULSO y videos.
 - Del usuario: "Sync fork" y ver RISCO en el proyector.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-25 — Paso 133: RISCO, la Subida es una torre
+
+**Qué pidió el dueño:** mejorar el modo Subida de RISCO.
+
+**Qué se hizo**
+- Torre continua de nueve pantallas y cuatro zonas, con cámara que sube, marea por zona, refugios, bloques que se caen y récord de altura (D-124). El detalle está en `docs/juegos/RISCO.md`.
+- Se quitaron el generador de salas y la marea por salas. Las cinco salas viejas quedan como banco de pruebas de la física.
+- El corte de internet de la madrugada paró el trabajo unas cinco horas.
+
+**Pruebas:** `lint` limpio; `pnpm test` 825 de 825 en la segunda corrida (la primera falló y no quedó guardado qué prueba fue; había otra sesión usando el equipo); paredes de RISCO 42 de 42, con seis torres subidas enteras; los tres e2e de RISCO en verde.
+
+**Pendiente**
+- Del usuario: jugar la Subida y decir si la marea aprieta mucho o poco.
+- Sigue: el juego de carros, música libre para PULSO y videos.

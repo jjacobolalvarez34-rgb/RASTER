@@ -155,6 +155,9 @@ export function riscoSounds(events: readonly string[]): SfxName[] {
     // Subida con marea: la marea que empieza a subir suena como el agua de ORUGA; sin vidas, como morir.
     tide: 'waterRise',
     gameOver: 'riscoDie',
+    // La torre: el refugio suena como un cristal; el bloque que se quiebra, como una caída.
+    zone: 'riscoCrystal',
+    broken: 'riscoLand',
   };
   return capped(events.flatMap((e) => (map[e] ? [map[e]] : [])));
 }
