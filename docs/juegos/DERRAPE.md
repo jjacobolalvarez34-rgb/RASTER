@@ -32,6 +32,17 @@ De la costa al páramo sin camino marcado. El paisaje sale de tierras colombiana
 
 Se aprendió de Dakar Desert Rally y Big Walk (rumbo, puntos que se validan al llegar, orientarse por el paisaje) y de Rally Vendetta (luz baja y cálida, sombras largas, lectura clara). No se copió ningún mapa, nombre ni modelo.
 
+## Con amigos
+
+Hasta ocho, cada quien en su computador, en cualquiera de los mapas (D-130). Sin rivales de la máquina.
+
+- **Entrar:** quien crea la sala manda el enlace o las cinco letras del código. El amigo abre el enlace en el navegador; no necesita instalar nada. En la misma red, las salas abiertas salen solas en el menú.
+- **Red local y VPN:** la sala vive en el computador de quien la crea. El renglón "Copiar enlace" cambia entre las direcciones del equipo (wifi, Radmin, Tailscale, ZeroTier).
+- **Por internet:** necesita `apps/sala` publicado en Cloudflare. Mientras no lo esté, el botón no aparece.
+- **En la sala** manda quien la creó: escoge mapa y dificultad y da la salida. Si se va, manda otro.
+- **En carrera:** nombre y distancia sobre cada carro, y los amigos siempre a la vista en la carta de la Travesía. La pausa no detiene la carrera.
+- **Si se cae la conexión** el juego intenta volver durante 20 segundos. Mientras tanto ese carro frena y no estorba.
+
 ## Cómo se maneja
 
 | | Teclado | Mando | Celular |

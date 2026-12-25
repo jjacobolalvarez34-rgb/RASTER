@@ -301,7 +301,16 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.
 
 - (2026-12-24, pedido del dueño, hecho en D-119; falta probarlo instalando de verdad, desde la 0.6.2) **Aviso de actualización en todas las versiones** (Windows, Linux, celular y proyector): que a quien ya tiene RASTER le llegue la notificación cuando salga una versión nueva.
-- [Decidir] (2026-12-24) **PULSO: que las escenas cuenten en la dificultad.** Hoy solo cuentan huecos, peligros e impulsos; un nivel hecho casi solo de escenas sale "Fácil" en el editor y en la web. Hay que decidir cuánto vale cada escena y cambiar las dos cuentas a la vez (`levelPace` en PULSO y `mapActions` en la web).
+- [hecho 2026-12-25, D-129] (2026-12-24, aprobado por el dueño) **PULSO: que las escenas cuenten en la dificultad.** Un nivel hecho solo de escenas sale de la dificultad que tienen. Los niveles ya publicados conservan la etiqueta con la que se subieron.
+- [hecho 2026-12-25, D-130; falta jugarlo con amigos de verdad] **Multijugador de DERRAPE.** Red local y VPN funcionan ya. **Por internet falta que el dueño lo publique** con su cuenta: pasos en `apps/sala/README.md`.
+- (2026-12-25, pedidos del dueño, en este orden, después del multijugador)
+  - [ ] **DERRAPE, taller:** círculo del hito un poco más grande; se repara manteniendo una tecla o el clic; acelerar no lo corta; nadie hace daño mientras se repara; animación en el carro; otro diseño para el contador de 10 segundos.
+  - [ ] **DERRAPE, cambios como en Top Gear:** cada marcha con su velocidad tope. El turbo lleva más rápido a ese tope, y en sexta lo sube.
+  - [ ] **PULSO (importante):** videos de los niveles nuevos.
+  - [ ] **DERRAPE se llama DAKAT, con logo propio.** El dueño lo quiere muy parecido al del Dakar; Claude lo hace con el mismo aire pero sin copiarlo, porque es marca registrada. **Decidir antes de publicar:** el nombre queda a una letra de esa marca.
+  - [ ] **DERRAPE, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
+  - [ ] **DERRAPE, cámaras de transmisión** alrededor del recorrido y helicóptero, y poder sacar esos videos para publicidad.
+  - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 
 - (2026-12-25, 1:15 am, pedido del dueño, para trabajar toda la noche en este orden: PULSO abierto, RISCO, carros)
   - [hecho, D-123] **RISCO, ambientes:** buscar referencias de Rain World y de Replaced (estética píxel, nivel de detalle, profundidad, iluminación) y llevar los niveles a eso.

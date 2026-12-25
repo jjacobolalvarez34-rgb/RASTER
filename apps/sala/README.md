@@ -1,0 +1,25 @@
+# Salas de DERRAPE por internet
+
+Un programa pequeño que corre en Cloudflare y reparte los mensajes entre quienes juegan desde casas distintas. Usa las mismas reglas que las salas en red local (`packages/games/derrape/room.ts`). No guarda nada: la sala se borra cuando se van todos.
+
+**Sin publicarlo, DERRAPE con amigos funciona igual en red local y por VPN.**
+
+## Publicarlo (una sola vez, lo hace el dueño con su cuenta de Cloudflare)
+
+1. Abre una terminal en esta carpeta, `apps/sala`.
+2. Escribe `pnpm publicar`. La primera vez se abre el navegador para que entres a tu cuenta y autorices.
+3. Al terminar muestra una dirección parecida a `https://raster-sala.TU-CUENTA.workers.dev`. Cópiala.
+4. Dile al juego dónde quedó la sala:
+   - **En la web:** Cloudflare Pages, proyecto de RASTER, Settings, Environment variables. Agrega `VITE_SALA_URL` con esa dirección y vuelve a publicar.
+   - **En la app:** agrega la línea `VITE_SALA_URL=` con esa dirección al archivo `.env.local` de la raíz antes de compilar.
+5. En DERRAPE, "Con amigos" muestra "Crear sala por internet".
+
+Para que el botón "Copiar enlace" también funcione desde la app, `VITE_SITE_URL` debe tener la dirección de la web. Sin ella se comparte el código.
+
+## Probarlo en este computador
+
+`pnpm probar` lo levanta en `http://localhost:8787`, sin cuenta.
+
+## Cuánto aguanta el plan gratis
+
+Cloudflare da 100.000 peticiones al día, y cada 20 mensajes recibidos cuentan como una. Cada carro manda 15 por segundo, así que un carro gasta unas 2.700 peticiones por hora: alcanza para unas 37 horas de carro al día (cuatro amigos, unas nueve horas). Al pasarse, las salas dejan de responder hasta el día siguiente; no cobra. Datos de la [página de precios de Cloudflare](https://developers.cloudflare.com/durable-objects/platform/pricing/).

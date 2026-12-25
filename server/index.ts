@@ -20,6 +20,7 @@ import {
   PACK_MAX_BYTES,
   PACK_MIME,
   packFileName,
+  SCREEN_PORT,
   SERVER_PORT,
   TICK_HZ,
   type Action,
@@ -79,6 +80,7 @@ import {
 } from './tournament/tournament.ts';
 import { getLanAddresses, getVpnAddresses, isLocalScreen, isPrivateAddress } from './net/lan.ts';
 import { ScreenPairs } from './net/pairs.ts';
+import { DerrapeRooms, type Doors } from './derrape/rooms.ts';
 import { scanRasters, type FoundRaster } from './net/scan.ts';
 
 interface SocketData {
@@ -119,6 +121,13 @@ const controllerPath = PROD ? '/c/' : '/';
 const debug = process.env.RASTER_DEBUG === '1';
 
 const startedAt = Date.now();
+/** DERRAPE con amigos (D-130): salas en red local y por VPN. */
+const derrape = new DerrapeRooms();
+/** Direcciones por donde entran los demás a este equipo. */
+const doors = (): Doors[] => {
+  const vpn = getVpnAddresses(), at = PROD ? port : SCREEN_PORT;
+  return [...getLanAddresses().filter((a) => !vpn.some((v) => v.address === a)).map((address) => ({ address: `${address}:${at}`, kind: 'red local' })), ...vpn.map((v) => ({ address: `${v.address}:${at}`, kind: v.kind }))];
+};
 const httpServer = createServer((req, res) => {
   // Estudio (Etapa 8, D-049): subir imágenes (solo el panel, con su clave) y servirlas.
   if (req.url?.startsWith('/estudio/')) {
@@ -132,6 +141,8 @@ const httpServer = createServer((req, res) => {
   }
   // Convertidor de YouTube para PULSO (temporal: se quita cuando RASTER se cobre). RASTER_YOUTUBE=no lo apaga.
   if (req.url?.startsWith('/youtube/') && handleYoutube(req, res)) return;
+  // Las direcciones de este equipo solo se le cuentan a su propia pantalla.
+  if (derrape.answer(req, res, () => (isLocalScreen(req.socket.remoteAddress, req.headers.origin) ? doors() : []))) return;
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
   if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/buscar' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;
@@ -193,6 +204,8 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
   // pasa de ~0,9 a ~0,3 Mbit/s (D-074, scripts/medir-red.mjs). Lo del celular es chico y va igual.
   perMessageDeflate: { threshold: 1024 },
 });
+
+derrape.attach(httpServer);
 
 /**
  * Clave del panel del operador. Se guarda en .raster/ (ignorado por git) para que no
@@ -1505,6 +1518,7 @@ function listenShort(done: () => void): void {
   });
   short.listen(SHORT_PORT, '0.0.0.0', () => {
     io.attach(short);
+    derrape.attach(short);
     controllerPort = SHORT_PORT;
     done();
   });
@@ -1523,6 +1537,7 @@ httpServer.listen(port, '0.0.0.0', () => listenShort(() => {
 
 function shutdown(): void {
   loop.stop();
+  derrape.close();
   io.close();
   process.exit(0);
 }

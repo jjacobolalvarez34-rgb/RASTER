@@ -134,28 +134,79 @@ const DEFAULT_LEN: Record<string, number> = { platform: 4, word: 2, verse: 16 };
 const DEFAULT_BLOCK_H = 60;
 const n = (v: Value | undefined, def: number) => (typeof v === 'number' ? v : def);
 
-/** Momentos (en segundos) en que el nivel pide hacer algo. La misma cuenta que `levelPace` en PULSO. */
-export function mapActions(m: LevelMap): number[] {
+/** Cuánto vale una palabra cantada dentro de una escena, según su dificultad. La misma tabla que `SCENE_WEIGHT` en PULSO. */
+const SCENE_WEIGHT: Record<string, number> = { paseo: 0.2, facil: 0.3, normal: 0.6, dificil: 0.9, extremo: 1.25 };
+const DEFAULT_SCENE_LEN = 16;
+/** Dos acciones más juntas que esto cuentan como una. */
+const TOGETHER = 0.2;
+
+/** Algo que el nivel pide hacer: en qué segundo y cuánto pesa (1 = un salto del mundo de siempre). */
+export interface MapAction {
+  t: number;
+  w: number;
+}
+
+/** Lo que piden las escenas y los tramos que cubren. Donde nadie canta, un golpe cada 0,6 s. La misma cuenta que `sceneActs`. */
+function sceneActions(m: LevelMap): { spans: [number, number][]; acts: MapAction[] } {
   const beat = 60 / m.bpm;
-  const acts: number[] = [];
+  const sung: number[] = [];
+  for (const o of m.objs) {
+    if (o.k === 'word') sung.push(o.t * beat);
+    else if (o.k === 'verse') {
+      const words = Math.max(1, String(o.txt ?? '').split(/\s+/).filter(Boolean).length);
+      for (let i = 0; i < words; i++) sung.push((o.t + (n(o.len, DEFAULT_LEN.verse!) * i) / words) * beat);
+    }
+  }
+  sung.sort((a, b) => a - b);
+  const spans: [number, number][] = [];
+  const acts: MapAction[] = [];
+  let from = -99;
+  for (const o of m.objs.filter((q) => q.k === 'scene').sort((a, b) => a.t - b.t)) {
+    const a = Math.max(from, o.t * beat);
+    const b = (o.t + n(o.len, DEFAULT_SCENE_LEN)) * beat;
+    if (b <= a) continue;
+    from = b;
+    spans.push([a, b]);
+    const w = SCENE_WEIGHT[String(o.dif)] ?? SCENE_WEIGHT.normal!;
+    const hits = sung.filter((t) => t >= a && t < b);
+    if (!hits.length) for (let t = a + 0.6; t < b; t += 0.6) hits.push(t);
+    let last = -9;
+    for (const t of hits)
+      if (t - last > TOGETHER) {
+        acts.push({ t, w });
+        last = t;
+      }
+  }
+  return { spans, acts };
+}
+
+/** Todo lo que el nivel pide hacer, en orden. La misma cuenta que `levelPace` en PULSO. */
+export function mapActions(m: LevelMap): MapAction[] {
+  const beat = 60 / m.bpm;
+  const world: number[] = [];
   let end: number | null = null;
   for (const o of [...m.objs].sort((a, b) => a.t - b.t)) {
-    if (ACTION.has(o.k) || (o.k === 'block' && n(o.h, DEFAULT_BLOCK_H) < 200)) acts.push(o.t * beat);
+    if (ACTION.has(o.k) || (o.k === 'block' && n(o.h, DEFAULT_BLOCK_H) < 200)) world.push(o.t * beat);
     else if (FLOOR.has(o.k)) {
-      if (end !== null && !o.join && (o.t - end) * beat > 0.15) acts.push(end * beat);
+      if (end !== null && !o.join && (o.t - end) * beat > 0.15) world.push(end * beat);
       end = Math.max(end ?? -99, o.t + n(o.len, DEFAULT_LEN[o.k]!));
     }
   }
-  acts.sort((a, b) => a - b);
-  const out: number[] = [];
-  for (const t of acts) if (!out.length || t - out.at(-1)! > 0.2) out.push(t);
-  return out;
+  const { spans, acts } = sceneActions(m);
+  let last = -9;
+  // Lo que queda debajo de una escena no se juega: no cuenta.
+  for (const t of world.filter((q) => !spans.some(([a, b]) => q >= a && q < b)).sort((a, b) => a - b))
+    if (t - last > TOGETHER) {
+      acts.push({ t, w: 1 });
+      last = t;
+    }
+  return acts.sort((a, b) => a.t - b.t);
 }
 
 /** Acciones por segundo y la dificultad que les toca (los mismos cortes que `paceLevel` en PULSO). */
 export function mapPace(m: LevelMap): { pace: number; difficulty: Difficulty } {
   const a = mapActions(m);
-  const pace = a.length > 1 ? a.length / Math.max(10, a.at(-1)! - a[0]!) : 0;
+  const pace = a.length > 1 ? a.reduce((sum, q) => sum + q.w, 0) / Math.max(10, a.at(-1)!.t - a[0]!.t) : 0;
   const felt = pace * m.vel; // el mismo ritmo cuesta más si el nivel corre más rápido
   return { pace, difficulty: felt < 0.55 ? 'facil' : felt < 1 ? 'normal' : felt < 1.6 ? 'dificil' : 'extremo' };
 }
@@ -170,7 +221,7 @@ export function mapDuration(m: LevelMap): number {
 export function mapBars(m: LevelMap, count: number): number[] {
   const end = Math.max(1, mapDuration(m));
   const bins = new Array<number>(count).fill(0);
-  for (const t of mapActions(m)) bins[Math.max(0, Math.min(count - 1, Math.floor((t / end) * count)))]! += 1;
+  for (const { t, w } of mapActions(m)) bins[Math.max(0, Math.min(count - 1, Math.floor((t / end) * count)))]! += w;
   const max = Math.max(...bins, 1);
   return bins.map((v) => 14 + (v / max) * 86);
 }

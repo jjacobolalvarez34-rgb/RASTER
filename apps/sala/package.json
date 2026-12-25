@@ -1,0 +1,15 @@
+{
+  "name": "@raster/sala",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Salas de DERRAPE por internet: un Worker de Cloudflare que solo reparte mensajes.",
+  "scripts": {
+    "probar": "npx --yes wrangler@4 dev",
+    "publicar": "npx --yes wrangler@4 deploy",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@raster/games": "workspace:*"
+  }
+}

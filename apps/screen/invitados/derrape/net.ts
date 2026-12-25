@@ -1,0 +1,157 @@
+// DERRAPE con amigos: la conexión de este computador con la sala. Puede estar en este mismo equipo,
+// en el de un amigo (red local o VPN) o en internet (apps/sala). Las reglas están en packages/games/derrape/room.ts.
+
+import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
+import { reach } from '../../../../packages/games/derrape/race.ts';
+import { newCode, pack, RATE, unpack, VERSION, type FromRoom, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
+
+export type Where = 'local' | 'linea';
+/** Sala por internet: solo si al compilar se dijo dónde quedó (VITE_SALA_URL). */
+export const ONLINE = String(import.meta.env.VITE_SALA_URL ?? '').trim().replace(/\/+$/, '');
+export const WHY: Record<Why | 'sin-red' | 'caida', string> = {
+  'no-existe': 'No hay ninguna sala con ese código.',
+  ocupada: 'Ese código ya está en uso. Intenta otra vez.',
+  llena: 'La sala está llena: caben ocho.',
+  version: 'Los dos juegos no tienen la misma versión. Actualicen y vuelvan a entrar.',
+  llenas: 'Este equipo ya tiene demasiadas salas abiertas.',
+  'sin-red': 'No se pudo conectar con la sala.',
+  caida: 'Se perdió la conexión con la sala.',
+};
+export interface Me { name: string; car: string; paint: number }
+export interface OpenRooms { rooms: { code: string; host: string; players: number; busy: boolean }[]; doors: { address: string; kind: string }[] }
+type Sala = Extract<FromRoom, { t: 'sala' }>;
+export interface Calls {
+  /** Cambió algo en la sala: gente, mapa, llegadas. */
+  sala(now: Sala, before: Sala | null): void;
+  arranca(m: Extract<FromRoom, { t: 'arranca' }>): void;
+  golpe(id: number, d: number[], p: number[]): void;
+  fuera(id: number, boom: boolean): void;
+  carro(v: Float32Array): void;
+  /** Se acabó: la sala no dejó entrar o la conexión no volvió. */
+  fin(why: string): void;
+}
+
+const base = (where: Where): string => (where === 'linea' ? ONLINE : location.origin).replace(/^http/, 'ws');
+/** Salas abiertas en este equipo. null si esta página no tiene un servidor de RASTER detrás. */
+export async function openRooms(): Promise<OpenRooms | null> {
+  try {
+    const r = await fetch('/sala/abiertas', { signal: AbortSignal.timeout(2500) });
+    if (!r.ok || !r.headers.get('content-type')?.includes('json')) return null;
+    const v = (await r.json()) as OpenRooms;
+    return Array.isArray(v.rooms) && Array.isArray(v.doors) ? v : null;
+  } catch { return null; }
+}
+
+/** Cuánto se intenta volver cuando se cae la conexión: menos de lo que la sala guarda el puesto. */
+const RETRY = 20_000;
+export class Link {
+  id = 0;
+  sala: Sala | null = null;
+  /** Hora de la salida, en el reloj de la sala. 0 = todavía no se sabe. */
+  at = 0;
+  /** Ida y vuelta de un mensaje, en milisegundos. */
+  ping = 0;
+  online = false;
+  private ws: WebSocket | null = null;
+  private key = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  private offset = 0;
+  private bestTrip = Infinity;
+  private lostAt = 0;
+  private done = false;
+  private timers: ReturnType<typeof setTimeout>[] = [];
+  private wait = 0;
+  private dentT = 0;
+  private dentSum = 0;
+  private out: Float32Array | null = null;
+
+  constructor(readonly where: Where, readonly code: string, private create: boolean, private me: Me, private on: Calls) {
+    this.open();
+    const beat = (): void => { this.echo(); this.timers[0] = setTimeout(beat, this.bestTrip === Infinity ? 400 : 2500); };
+    beat();
+    addEventListener('pagehide', this.bye);
+  }
+  static create(where: Where, me: Me, on: Calls): Link { return new Link(where, newCode(), true, me, on); }
+
+  get host(): boolean { return !!this.sala && this.sala.host === this.id; }
+  get crew(): Mate[] { return this.sala?.crew ?? []; }
+  /** Segundos de carrera según la sala: negativo es la cuenta atrás. null si aún no hay salida. */
+  get time(): number | null { return this.at ? (Date.now() + this.offset - this.at) / 1000 : null; }
+
+  send(m: ToRoom): void { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
+  dress(me: Me): void { this.me = me; this.send({ t: 'yo', ...me }); }
+
+  /** Cuenta dónde va el carro de aquí, y sus golpes cuando cambian. */
+  tell(r: Race, dt: number): void {
+    if (this.ws?.readyState !== 1 || r.time < 0) return;
+    const a: Racer = r.racers[0]!;
+    this.wait -= dt;
+    this.dentT -= dt;
+    if (this.dentT <= 0) {
+      this.dentT = 0.6;
+      let sum = 0;
+      for (const v of a.dents) sum += v;
+      for (const v of a.parts) sum += v;
+      if (sum !== this.dentSum) { this.dentSum = sum; this.send({ t: 'golpe', d: [...a.dents], p: [...a.parts] }); }
+    }
+    // Si la red está atascada, mejor saltarse un dato viejo que hacer fila.
+    if (this.wait > 0 || this.ws.bufferedAmount > 4000) return;
+    this.wait = Math.max(0, this.wait + 1 / RATE);
+    this.out = pack(a, r.time, reach(r, a.car, r.trek?.next), this.out ?? undefined);
+    this.ws.send(this.out as Float32Array<ArrayBuffer>);
+  }
+  /** Antes de cada carrera. */
+  fresh(): void { this.at = 0; this.wait = 0; this.dentT = 0; this.dentSum = 0; }
+
+  leave(): void { this.bye(); }
+  private bye = (): void => {
+    if (this.done) return;
+    this.stop();
+    this.ws?.close(4000);
+  };
+  private stop(): void {
+    this.done = true;
+    this.online = false;
+    this.timers.forEach(clearTimeout);
+    removeEventListener('pagehide', this.bye);
+  }
+  private end(why: string): void { if (this.done) return; this.stop(); this.ws?.close(4000); this.on.fin(why); }
+
+  private echo(): void { this.send({ t: 'eco', c: Date.now() }); }
+  private open(): void {
+    let ws: WebSocket;
+    try { ws = new WebSocket(`${base(this.where)}/sala/${this.code}${this.create ? '?nueva=1' : ''}`); } catch { this.end(WHY['sin-red']); return; }
+    this.ws = ws;
+    ws.binaryType = 'arraybuffer';
+    const slow = setTimeout(() => ws.close(), 6000);
+    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, ...this.me } satisfies ToRoom)); this.echo(); };
+    ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
+      if (this.done || ws !== this.ws) return;
+      if (typeof e.data !== 'string') { const v = unpack(e.data); if (v) this.on.carro(v); return; }
+      let m: FromRoom;
+      try { m = JSON.parse(e.data) as FromRoom; } catch { return; }
+      if (m.t === 'hola') { clearTimeout(slow); this.id = m.id; this.online = true; this.create = false; this.lostAt = 0; }
+      else if (m.t === 'eco') {
+        const now = Date.now(), trip = now - m.c;
+        this.ping = this.ping ? this.ping * 0.7 + trip * 0.3 : trip;
+        // La medida más rápida es la que menos se equivoca; se deja envejecer por si cambia la red.
+        this.bestTrip += 0.4;
+        if (trip <= this.bestTrip) { this.bestTrip = trip; this.offset = m.s - (m.c + now) / 2; }
+      } else if (m.t === 'sala') { const before = this.sala; this.sala = m; this.on.sala(m, before); }
+      else if (m.t === 'arranca') { this.fresh(); this.on.arranca(m); }
+      else if (m.t === 'ya') this.at = m.at;
+      else if (m.t === 'golpe') this.on.golpe(m.id, m.d, m.p);
+      else if (m.t === 'fuera') this.on.fuera(m.id, m.boom);
+      else if (m.t === 'error') this.end(WHY[m.why] ?? WHY['sin-red']);
+    };
+    ws.onclose = () => {
+      clearTimeout(slow);
+      if (this.done || ws !== this.ws) return;
+      this.online = false;
+      // Nunca entró: no hay a qué volver.
+      if (!this.id) return this.end(WHY['sin-red']);
+      this.lostAt ||= Date.now();
+      if (Date.now() - this.lostAt > RETRY) return this.end(WHY.caida);
+      this.timers[1] = setTimeout(() => { if (!this.done) this.open(); }, 1200);
+    };
+  }
+}

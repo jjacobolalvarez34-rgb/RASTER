@@ -6698,3 +6698,25 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar el recorrido entero en Difícil y decir si los rivales ya dan pelea; "Sync fork".
 - La carga de la Travesía tomó 10,7 segundos con el equipo ocupado (el paso 138 anotó de 4 a 6). Falta medirla sola.
 - Sigue: música para PULSO y videos.
+
+## 2026-12-25 — Paso 141: DERRAPE con amigos, y PULSO 2.26.0 en la tienda
+
+**Qué pidió el dueño:** el multijugador de DERRAPE lo antes posible, para jugarlo con sus amigos, por VPN y por Cloudflare. Antes había aprobado que las escenas de PULSO contaran en la dificultad.
+
+**Qué se hizo**
+- **DERRAPE con amigos** (D-130): hasta ocho en la misma carrera, cada quien en su computador y en cualquier mapa. Se entra con un enlace o con un código de cinco letras. Incluye sala de espera, nombres sobre los carros, resultados y reconexión.
+- **Dos formas de conectarse:** red local o VPN, con el servidor que ya trae RASTER; y por internet, con un Worker de Cloudflare en `apps/sala`.
+- **PULSO 2.26.0** en la tienda: las escenas cuentan en la dificultad, y la web usa la misma cuenta (D-129). La canción que puso el dueño quedó intacta.
+
+**Pruebas**
+- 827 de 827 del resto del proyecto y tipos en verde. 150 de 150 pruebas de DERRAPE, con dos carreras simuladas unidas por una red con 120 ms de demora: el carro del amigo queda a menos de 60 cm la mitad del tiempo y a menos de 2,5 m el 95 %.
+- Conexión de verdad en el servidor, 2 de 2 pruebas.
+- Dos navegadores en este equipo, por red local y con el Worker de Cloudflare corriendo aquí: diferencia de 0 a 30 cm entre lo que ve cada uno.
+- La primera prueba con Cloudflare mostró que las posiciones no llegaban. Corregido y repetido.
+- Pruebas de la comunidad de PULSO, 29 de 29. La versión web compila.
+- Sin correr: `pnpm test:web` y e2e, porque el servidor de desarrollo del dueño usa los mismos puertos.
+
+**Pendiente**
+- Del usuario: jugarlo con un amigo. Con Radmin o en el mismo wifi, entrar a DERRAPE, "Con amigos", "Crear sala", "Copiar enlace" y mandarlo. Si el amigo no puede abrirlo, permitir Node.js (en desarrollo) o RASTER (instalado) en el Firewall de Windows.
+- Del usuario: publicar la sala por internet con su cuenta de Cloudflare; pasos en `apps/sala/README.md`. Y "Sync fork".
+- Sigue: taller y cambios de DERRAPE.

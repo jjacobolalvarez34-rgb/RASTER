@@ -8,7 +8,9 @@
     "./trazo": "./trazo/index.ts",
     "./volumen": "./volumen/geometry.ts",
     "./oruga": "./oruga/index.ts",
-    "./risco": "./risco/physics.ts"
+    "./risco": "./risco/physics.ts",
+    "./derrape/room": "./derrape/room.ts",
+    "./derrape/wire": "./derrape/wire.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

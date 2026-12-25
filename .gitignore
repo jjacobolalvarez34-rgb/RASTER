@@ -34,3 +34,6 @@ _zips/
 
 # Archivos temporales del compilador de Kotlin
 apps/android/.kotlin/
+
+# Temporales de wrangler (apps/sala)
+.wrangler/

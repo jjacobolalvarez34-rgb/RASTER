@@ -5,13 +5,16 @@ import './derrape.css';
 import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
 import { brakeOrDrift, easeSteer, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
-import { autopilot, back, LEVELS, newRace, PARTS, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
+import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
+import { cleanName, CODE_SIZE, LETTERS, MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { PAINTS } from './car-models.ts';
+import { codeIn, copyText, NICKS, Tags } from './friends.ts';
+import { Link, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
@@ -30,9 +33,9 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY } };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]! };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
@@ -45,6 +48,7 @@ try {
   if (raw.keyGears === 'manual') settings.keyGears = 'manual';
   if (raw.padGears === 'auto') settings.padGears = 'auto';
   if (raw.padShift === 'gatillos') settings.padShift = 'gatillos';
+  if (typeof raw.name === 'string' && raw.name.trim()) settings.name = cleanName(raw.name);
   for (const k of ['height', 'hard'] as const) if ([-1, 0, 1].includes(raw.tune?.[k] as number)) settings.tune[k] = raw.tune![k];
 } catch { /* dañado: los de fábrica */ }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
@@ -86,7 +90,7 @@ function setMuted(on: boolean): void {
 
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
-type Kind = 'historia' | 'libre' | 'contra' | 'travesia';
+type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos';
 let mode: Mode = 'menu', kind: Kind = 'historia', race: Race | null = null, paused = false, over = 0, clock = 0, idle = 0;
 let verdict: Verdict | null = null, notes: Note[] = [], seed = Math.floor(Math.random() * 1e6);
 let ghost: Ghost | null = null, tape: Ghost | null = null, bestBefore = 0;
@@ -126,15 +130,18 @@ function shiftGear(by: 1 | -1): void {
 }
 
 addEventListener('keydown', (e) => {
-  if (KEYS[e.code] || MENU[e.code]) e.preventDefault();
+  if ((KEYS[e.code] || MENU[e.code]) && !e.ctrlKey) e.preventDefault();
   wake();
   device = e.code.startsWith('Numpad') ? 'celular' : 'teclado';
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === 'menu' && !loading && device === 'teclado' && rows[row]?.type && (e.key.length === 1 || e.key === 'Backspace')) { e.preventDefault(); idle = 0; rows[row]!.type!(e.key); return; }
   if (e.repeat && !(mode === 'menu' && MENU[e.code] && MENU[e.code] !== 'ok')) return;
   idle = 0;
   if (e.code === 'KeyM') return setMuted(!muted);
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') return togglePause();
+  if (paused && race?.net && (e.code === 'Enter' || e.code === 'NumpadEnter')) return quit();
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
   if (e.code === 'KeyT') return openSheet(!sheet);
@@ -154,6 +161,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
   if (button === 'start') return togglePause();
+  if (paused && race?.net && button === 'a') return quit();
   if (button === 'y') return nextView();
   if (button === 'select') return rescue();
   if (settings.padGears === 'manual') {
@@ -220,7 +228,8 @@ function setPaused(on: boolean): void {
   paused = on;
   held.clear();
   $('paused').hidden = !on || inRaster;
-  if (on) sound?.update(null, audio!.currentTime, false);
+  if (on) $('paused').lastElementChild!.innerHTML = race?.net ? 'La carrera sigue sin ti. <b>Start</b> o <b>P</b> para volver al volante, <b>Enter</b> o <b>A</b> para salir a la sala' : 'Aprieta <b>Start</b> o <b>P</b> para seguir';
+  if (on && !race?.net) sound?.update(null, audio!.currentTime, false);
 }
 function togglePause(): void {
   if (mode !== 'race' || !race) return;
@@ -232,7 +241,7 @@ addEventListener('raster-sound', (e) => setMuted((e as CustomEvent<{ muted: bool
 addEventListener('raster-lite', (e) => { lite = (e as CustomEvent<{ on: boolean }>).detail.on; applyQuality(); });
 
 // ---- Menús ----
-interface Row { name: string; value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean }
+interface Row { name: string; value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean; type?: (key: string) => void }
 interface Screen { title: string | (() => string); sub?: () => string; rows: () => Row[]; info?: () => string; back?: string; tight?: boolean }
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const wrap = (v: number, n: number): number => ((v % n) + n) % n;
@@ -248,12 +257,155 @@ const specs = (): string => {
   const c = carById(settings.car), bar = (n: string, v: number): string => `<span>${n}</span><i style="--v:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i>`;
   return `<p>${esc(c.line)}</p><div class="specs">${bar('Fuerza', c.power / c.mass / 470)}${bar('Turbo', c.turbo.push / 0.42)}${bar('Agarre', (c.grip - 0.9) / 0.4)}${bar('Tierra', c.dirt)}${bar('Aguante', c.armor / 2.6)}${bar('Salto', c.travel / 0.46)}</div>`;
 };
+
+// ---- Con amigos (D-130) ----
+let link: Link | null = null, here: OpenRooms | null = null, trouble = '', door = 0, copied = '', waiting = false, boomed = false, code = '', letter = 0;
+const tags = new Tags($('hud-names'));
+const who = (): Me => ({ name: cleanName(settings.name), car: settings.car, paint: settings.paint });
+/** Vuelve a leer la pantalla del menú sin perder en qué renglón se estaba. */
+function refresh(): void {
+  if (mode !== 'menu' || loading) return;
+  const was = rows[row]?.name;
+  rows = SCREENS[screen]!.rows();
+  const at = rows.findIndex((q) => q.name === was);
+  row = at < 0 ? clamp(row, 0, rows.length - 1) : at;
+  paintMenu();
+}
+const calls: Calls = {
+  sala(now, before) {
+    const r = race?.net ? race : null;
+    if (r) {
+      now.crew.forEach((m) => {
+        const was = before?.crew.find((q) => q.id === m.id), a = r.racers.find((q) => q.id === m.id);
+        if (!a) return;
+        if (m.finish && !a.finish) { arrive(r, m.id, m.finish); if (mode === 'race') toast(`${m.name} llegó: ${rank(r, r.racers.indexOf(a))}.º`); }
+        if (was?.on && !m.on && !m.finish && !m.out) toast(`${m.name} perdió la conexión`, 'bad');
+      });
+      for (const m of before?.crew ?? []) if (m.on && !now.crew.some((q) => q.id === m.id) && r.racers.some((a) => a.id === m.id && !a.finish && !a.out)) toast(`${m.name} se fue`, 'bad');
+      if (now.phase === 'espera' && !r.over && mode === 'race') return showMenu('sala');
+    }
+    if (screen === 'amigos' || screen === 'codigo') showMenu('sala');
+    else if (screen === 'sala') refresh();
+  },
+  arranca(m) { if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid }); },
+  golpe(id, d, p) { if (race?.net) dress(race, id, d, p); },
+  fuera(id, boom) { if (race?.net) drop(race, id, boom); },
+  carro(v) { if (race?.net) hear(race, v); },
+  fin(why) {
+    link = null;
+    waiting = false;
+    $('load').hidden = true;
+    trouble = why;
+    if (mode === 'menu' || race?.net) showMenu('amigos');
+  },
+};
+function create(where: Where): void { trouble = ''; copied = ''; door = 0; link?.leave(); link = Link.create(where, who(), calls); refresh(); }
+/** Entra con un código: primero se busca en este equipo o en el del amigo que abrió la página, y si no, por internet. */
+async function join(v: string, where?: Where): Promise<void> {
+  trouble = ''; copied = ''; code = v;
+  link?.leave();
+  link = null;
+  here = await openRooms();
+  const local = where ? where === 'local' : !!here && (here.rooms.some((q) => q.code === v) || !ONLINE);
+  if (!local && !ONLINE) { trouble = 'Esta página no tiene un servidor de salas. Abre el enlace que te mandaron.'; showMenu('amigos'); return; }
+  link = new Link(local ? 'local' : 'linea', v, false, who(), calls);
+  refresh();
+}
+function leave(): void { link?.leave(); link = null; showMenu('amigos'); }
+/** Salir de la carrera sin salir de la sala. */
+function quit(): void { setPaused(false); link?.send({ t: 'fuera', boom: false }); showMenu('sala'); }
+/** Por dónde entran los demás: una dirección por cada red de este equipo. */
+function invites(): { url: string; kind: string }[] {
+  if (!link) return [];
+  const path = `${location.pathname.replace(/index\.html$/, '')}?sala=${link.code}`, own = location.hostname === 'localhost' || location.hostname.startsWith('127.');
+  if (link.where === 'local') return own ? (here?.doors ?? []).map((d) => ({ url: `http://${d.address}${path}`, kind: d.kind })) : [{ url: location.origin + path, kind: 'red local' }];
+  const site = String(import.meta.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
+  return location.protocol === 'https:' ? [{ url: location.origin + path, kind: 'internet' }] : site ? [{ url: `${site}/jugar/invitados/derrape/?sala=${link.code}`, kind: 'internet' }] : [];
+}
+const lookAround = async (): Promise<void> => { here = await openRooms(); if (screen === 'amigos' && !link) refresh(); };
+setInterval(() => { if (mode === 'menu' && screen === 'amigos' && !link && !document.hidden) void lookAround(); }, 3000);
+addEventListener('paste', (e) => { const v = codeIn(e.clipboardData?.getData('text') ?? ''); if (v && mode === 'menu' && (screen === 'codigo' || screen === 'amigos')) void join(v); });
+const fresh = (): void => { save(); link?.dress(who()); };
+const nameRow = (): Row => ({
+  name: 'Nombre', value: () => settings.name || '…',
+  turn: (d) => { settings.name = NICKS[wrap(NICKS.indexOf(settings.name) + d, NICKS.length)]!; fresh(); },
+  type: (k) => { const old = NICKS.includes(settings.name) ? '' : settings.name; settings.name = k === 'Backspace' ? [...old].slice(0, -1).join('') : [...old + k].slice(0, 14).join(''); fresh(); paintMenu(); },
+});
+const looks = (): Row[] => [
+  { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; fresh(); } },
+  { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
+];
+const COURSES = [TREK.id, ...MAPS.map((m) => m.id)];
+const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
+const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code); else paintMenu(); };
+const FRIENDS: Record<string, Screen> = {
+  amigos: {
+    title: 'Con amigos', back: 'inicio', sub: () => 'Hasta ocho en la misma carrera, cada quien en su computador.',
+    rows: () => [
+      ...(ONLINE ? [{ name: 'Crear sala por internet', go: () => create('linea') }] : []),
+      ...(here ? [{ name: ONLINE ? 'Crear sala en red local' : 'Crear sala', go: () => create('local') }] : []),
+      ...(here?.rooms ?? []).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${MAX_CREW}`, go: () => void join(q.code, 'local') })),
+      { name: 'Entrar con código', go: () => { code = ''; showMenu('codigo'); } },
+      nameRow(), ...looks(), backRow('inicio'),
+    ],
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : `<p>Crea una sala y manda el enlace: tus amigos lo abren en el navegador y entran.</p>${here ? '<p class="dim">Red local: todos en el mismo wifi, o en la misma VPN (Tailscale, Radmin, ZeroTier).</p>' : ''}<p class="dim">Para escribir tu nombre, párate en él y teclea.</p>`),
+  },
+  codigo: {
+    title: 'Entrar', back: 'amigos', sub: () => `Las ${CODE_SIZE} letras que ve quien creó la sala.`,
+    rows: () => [
+      {
+        name: 'Código', value: () => [...code, ...(code.length < CODE_SIZE ? [device === 'teclado' ? '_' : LETTERS[letter]!] : []), ...Array<string>(Math.max(0, CODE_SIZE - code.length - 1)).fill('·')].join(' '),
+        turn: (d) => { letter = wrap(letter + d, LETTERS.length); device = device === 'teclado' ? 'celular' : device; },
+        go: () => { if (code.length === CODE_SIZE) void join(code); else if (device !== 'teclado') addLetter(LETTERS[letter]!); },
+        type: (k) => { if (k === 'Backspace') { code = code.slice(0, -1); paintMenu(); } else if (LETTERS.includes(k.toUpperCase())) addLetter(k.toUpperCase()); },
+      },
+      { name: 'Borrar letra', go: () => { code = code.slice(0, -1); paintMenu(); }, off: () => !code },
+      backRow('amigos'),
+    ],
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : '<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>A</b> la pones.</p>'),
+  },
+  sala: {
+    title: () => `Sala ${link?.code ?? ''}`, tight: true,
+    sub: () => {
+      const s = link?.sala, me = s?.crew.find((m) => m.id === link!.id), boss = s?.crew.find((m) => m.id === s.host)?.name ?? '';
+      if (!s) return '';
+      if (!link!.online) return 'Se cayó la conexión. Volviendo a entrar…';
+      if (s.phase !== 'espera') return me?.racing ? 'Ya terminaste. Los demás siguen corriendo.' : 'Hay una carrera andando: entras en la próxima.';
+      const where = `${mapOf(s.map).name}, dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}.`;
+      return link!.host ? `${where} Empieza cuando estén todos.` : `${where} ${boss} escoge el mapa y da la salida.`;
+    },
+    rows: () => {
+      const s = link?.sala, list = invites(), way = list[wrap(door, Math.max(1, list.length))];
+      if (!s) return [{ name: 'Salir de la sala', go: leave }];
+      return [
+        ...(link!.host && s.phase === 'espera' ? [
+          { name: 'Empezar', go: () => link?.send({ t: 'arranca' }) },
+          { name: 'Mapa', value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) },
+          { name: 'Dificultad', value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => { const l = Object.keys(LEVELS); planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!); } },
+        ] : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
+        ...(way ? [{ name: 'Copiar enlace', value: () => (copied || way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'copiado' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) }] : []),
+        ...(s.phase === 'espera' ? [nameRow(), ...looks()] : []),
+        { name: 'Salir de la sala', go: leave },
+      ];
+    },
+    info: () => {
+      const s = link?.sala, list = invites(), way = list[wrap(door, Math.max(1, list.length))];
+      if (!s) return '';
+      const done = s.crew.filter((m) => m.finish).sort((a, b) => a.finish - b.finish);
+      const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(m.finish)}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
+      const line = (m: (typeof s.crew)[number]): string => `<li${m.id === link!.id ? ' class="me"' : ''}><b>${esc(m.name)}</b><span>${esc(carById(m.car).name)}</span><em>${state(m)}</em></li>`;
+      return `<ol class="crew">${[...done, ...s.crew.filter((m) => !m.finish)].map(line).join('')}</ol>${way ? `<p class="dim link">${esc(way.url)}</p>` : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
+    },
+  },
+};
 const SCREENS: Record<string, Screen> = {
+  ...FRIENDS,
   inicio: {
     title: 'DERRAPE',
     sub: () => 'Ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
+      { name: 'Con amigos', go: () => { trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'Carreras', go: () => showMenu('carreras') },
       { name: 'Garaje', go: () => showMenu('garaje') },
       { name: 'Suspensión', go: () => showMenu('suspension') },
@@ -387,6 +539,8 @@ function showMenu(id: string, at = 0): void {
   screen = id;
   document.body.classList.remove('racing');
   if (id !== 'fin') race = null;
+  if (waiting) { waiting = false; $('load').hidden = true; }
+  if (!race) tags.build(null);
   if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
   $('hud').hidden = true;
   $('menu').hidden = false;
@@ -433,7 +587,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { car?: string; level?: Level; seed?: number; demo?: boolean } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { car?: string; level?: Level; seed?: number; demo?: boolean; crew?: { id: number; name: string; car: string; paint: number }[] } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
@@ -449,7 +603,7 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map), tune: o.demo ? FACTORY : settings.tune });
+  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map), tune: o.demo ? FACTORY : settings.tune, crew: o.crew, me: link?.id });
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
@@ -461,6 +615,8 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   sound?.tune(map, seed);
   sound?.music(0.34);
   buildDots();
+  tags.build(race);
+  boomed = false;
   held.clear();
   setPaused(false);
   mode = o.demo ? 'demo' : 'race';
@@ -471,13 +627,22 @@ async function start(k: Kind, map: string, o: { car?: string; level?: Level; see
   if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   await engines();
   await nextFrame();
-  $('load').hidden = true;
   loading = false;
   last = performance.now();
+  if (o.crew) {
+    // La salida es a la misma hora para todos: se espera a que el último termine de cargar.
+    if (!link) return showMenu('amigos');
+    waiting = true;
+    $('load-place').textContent = 'Esperando a los demás';
+    link.send({ t: 'listo' });
+    return;
+  }
+  $('load').hidden = true;
 }
 function finish(): void {
   if (!race) return;
   if (mode === 'demo') return showMenu('inicio');
+  if (race.net) return showMenu(link ? 'sala' : 'amigos');
   const map = race.track.map.id, t = race.racers[0]!.finish;
   if (kind === 'historia') verdict = judge(progress, race);
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
@@ -626,17 +791,34 @@ let last = performance.now(), hand = false, waited = false, tapeT = 0;
 let drive: ((r: Race) => CarInput) | null = null;
 function advance(dt: number): void {
   clock += dt;
-  const go = race && mode !== 'menu' && !paused && !loading;
+  if (waiting) {
+    const t = link?.time;
+    if (t === null || t === undefined || t < -3.4) return;
+    waiting = false;
+    $('load').hidden = true;
+    race!.time = t;
+  }
+  const go = race && mode !== 'menu' && (!paused || race.net) && !loading;
   if (go) {
     const r = race!;
     r.racers[0]!.car.manual = mode === 'race' && !drive && manual();
     const at = audio ? audio.currentTime + 0.01 : 0;
-    tickRace(r, mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), dt);
+    // Con amigos el reloj es el de la sala: se corrige de a poquito, y de un golpe si este equipo se quedó atrás.
+    const real = r.net ? link?.time : null;
+    let run = dt;
+    if (typeof real === 'number') { const off = real - r.time - r.rest; if (Math.abs(off) > 0.4) r.time = real; else run += clamp(off, -dt * 0.1, dt * 0.1); }
+    if (paused) r.racers[0]!.car.manual = false;
+    tickRace(r, paused ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), run);
     for (const e of r.events) {
       stage.on(e, r);
       if (mode === 'race') { sound?.on(e, r, at); tell(e, r); }
       hook?.(e);
+      if (!r.net) continue;
+      if (e.type === 'explota' && e.who === 0) boomed = true;
+      else if (e.type === 'fuera' && e.who === 0) link?.send({ t: 'fuera', boom: boomed });
+      else if (e.type === 'meta') link?.send({ t: 'llego', time: r.racers[0]!.finish });
     }
+    if (r.net) link?.tell(r, dt);
     r.events.length = 0;
     if (tape && r.time >= 0 && !r.over) {
       tapeT = r.time * 20;
@@ -658,6 +840,7 @@ function render(dt: number): void {
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const shot = race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;
+  if (race?.net) tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);
 }
 /** Si la tarjeta no alcanza, primero menos tamaño; en automática, y solo si sigue muy lento, una calidad menos. */
@@ -697,7 +880,7 @@ function frame(now: number): void {
 // Lo usan las pruebas, las fotos y los videos.
 const api = {
   get race() { return race; }, get mode() { return mode; }, get screen() { return screen; }, get quality() { return preset(); }, progress, settings, stage, renderer, Sound, maps: MAPS.map((m) => m.id), cars: CARS.map((c) => c.id),
-  start, showMenu, autopilot, finish,
+  start, showMenu, autopilot, finish, join, create, get link() { return link; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
   step(dt: number, n = 1): void { for (let i = 0; i < n; i++) advance(dt); render(dt); },
@@ -709,3 +892,6 @@ const api = {
 (window as unknown as { __derrape: typeof api }).__derrape = api;
 showMenu('inicio');
 requestAnimationFrame(frame);
+// Abrieron el enlace que les mandaron: directo a la sala.
+const invited = codeIn(location.search);
+if (invited) { showMenu('amigos'); void join(invited); }

@@ -140,6 +140,46 @@ body.racing {
   color: var(--raster-line);
   font-style: normal;
 }
+.crew {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.8vh 2.4vh;
+  margin: 0 0 1.4vh;
+  padding: 0;
+  list-style: none;
+}
+.crew li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+.crew li.me b {
+  color: var(--raster-amber);
+}
+.crew span,
+.crew em {
+  color: var(--raster-gray);
+  font-style: normal;
+}
+/* La gente de la sala va arriba a la derecha: con ocho no cabe debajo de los renglones. */
+#menu[data-screen='sala'] #menu-info {
+  position: fixed;
+  right: 4vw;
+  top: 5vh;
+  width: 40vw;
+  margin: 0;
+  padding: 2vh 2.4vh 0.8vh;
+  box-sizing: border-box;
+  background: #000b;
+}
+#menu-info .link {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#menu-info .bad {
+  color: var(--raster-red);
+}
 .specs {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -342,6 +382,26 @@ body.racing {
   color: #3b332a;
   font: 700 1.9vh/1 var(--raster-font-mono);
   text-shadow: none;
+}
+/* Nombres de los amigos, sobre su carro. */
+#hud-names div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 0.8vh;
+  align-items: baseline;
+  white-space: nowrap;
+  will-change: transform;
+}
+#hud-names div[hidden] {
+  display: none;
+}
+#hud-names b {
+  font: 800 1.9vh/1 var(--raster-font-display);
+}
+#hud-names span {
+  font: 600 1.6vh/1 var(--raster-font-mono);
 }
 #hud-toast {
   position: absolute;

@@ -116,8 +116,8 @@ export class TrekMap {
       const tx = x + (x > S * 0.72 ? -26 : 26);
       g.lineWidth = 5; g.strokeStyle = 'rgba(244,238,222,.9)'; g.strokeText(h.name, tx, y); g.fillStyle = INK; g.fillText(h.name, tx, y);
     });
-    // De los rivales solo se sabe si están cerca: como el polvo que se ve en el horizonte.
-    r.racers.forEach((a, n) => { if (n && !a.out && Math.hypot(a.car.x - me.x, a.car.z - me.z) < 900) { g.fillStyle = '#2e6bff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(a.car.x), Y(a.car.z), 6 * big, 0, 7); g.fill(); g.stroke(); } });
+    // De los rivales solo se sabe si están cerca: como el polvo que se ve en el horizonte. A los amigos se les ve siempre, con su nombre.
+    r.racers.forEach((a, n) => { if (n && !a.out && (a.id !== undefined || Math.hypot(a.car.x - me.x, a.car.z - me.z) < 900)) { g.fillStyle = '#2e6bff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(a.car.x), Y(a.car.z), 6 * big, 0, 7); g.fill(); g.stroke(); if (a.id !== undefined) { g.font = `700 ${all ? 19 : 15}px 'IBM Plex Mono', monospace`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(244,238,222,.9)'; g.strokeText(a.name, X(a.car.x) + 10 * big, Y(a.car.z)); g.fillStyle = INK; g.fillText(a.name, X(a.car.x) + 10 * big, Y(a.car.z)); } } });
     axes(me, M);
     g.save();
     g.translate(X(me.x), Y(me.z));

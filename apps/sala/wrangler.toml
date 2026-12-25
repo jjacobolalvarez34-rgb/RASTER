@@ -1,0 +1,15 @@
+# Salas de DERRAPE por internet (D-130). Cabe en el plan gratis de Cloudflare.
+# Publicar: README.md de esta carpeta. Aquí no va ninguna clave.
+name = "raster-sala"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "SALAS"
+class_name = "Sala"
+
+# El plan gratis solo admite objetos con SQLite. No se guarda nada: la sala vive mientras haya alguien.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]

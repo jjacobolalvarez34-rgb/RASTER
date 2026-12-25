@@ -219,6 +219,19 @@ describe('niveles de PULSO hechos con el editor (D-106)', () => {
     expect(Math.max(...b)).toBe(100);
   });
 
+  it('las escenas cuentan en la dificultad, con la misma cuenta que PULSO', () => {
+    // Los mismos números están en scripts/niveles.test.js de PULSO: si cambia una cuenta, cambian las dos.
+    const verse = (i: number) => ({ k: 'verse', t: i * 16, y: 0, txt: 'una dos tres cuatro cinco seis siete ocho nueve diez once' });
+    const song = (dif?: string, extra: object[] = []) =>
+      cleanMap({ ...nivel, vel: 1, bpm: 120, objs: [...[0, 1, 2, 3, 4, 5].map(verse), { k: 'scene', t: 0, y: 0, len: 96, ...(dif ? { dif } : {}) }, ...extra] })!;
+    for (const d of ['facil', 'normal', 'dificil', 'extremo']) expect(mapPace(song(d)).difficulty).toBe(d);
+    expect(mapPace(song('paseo')).difficulty).toBe('facil');
+    // El archivo no escribe lo que está de fábrica: sin dificultad, es normal.
+    expect(mapPace(song()).pace).toBeCloseTo((66 * 0.6) / 47.2727, 3);
+    expect(mapPace(song('normal', [{ k: 'noise', t: 20, y: 0 }, { k: 'noise', t: 40, y: 0 }])).pace).toBeCloseTo(mapPace(song()).pace);
+    expect(mapPace(cleanMap({ ...nivel, vel: 1, bpm: 120, objs: [{ k: 'scene', t: 0, y: 0, len: 40 }] })!).pace).toBeCloseTo((33 * 0.6) / 19.2, 3);
+  });
+
   it('quita lo que no tiene forma de pieza y rechaza mapas dañados o vacíos', () => {
     const m = cleanMap({ ...nivel, objs: [...objs, null, 5, { k: 'noise', t: 'x' }, { k: '<b>', t: 1 }, { k: 'word', t: 2, y: 9e9, txt: 'x'.repeat(199), mal: { a: 1 }, g: [1, 'a', 2.5, 4000] }] })!;
     expect(m.objs).toHaveLength(22);

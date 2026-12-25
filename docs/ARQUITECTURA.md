@@ -75,6 +75,9 @@ El enlace entre dos lugares (multijugador en línea, D-068, apagado) tiene sus p
 - Reconexión (D-009): el control guarda su `playerId` en la pestaña (`sessionStorage`) y en el celular (`localStorage`). Desde la misma pestaña siempre recupera su jugador; desde otra pestaña, solo si ese jugador está desconectado. Así 4 pestañas del mismo navegador son 4 jugadores, y un celular que vuelve a escanear recupera el suyo.
 - Un jugador desconectado queda en pantalla apagado 5 minutos y luego se borra. Una sala sin pantalla ni jugadores se cierra a los 10 minutos.
 
+### Salas de DERRAPE (`server/derrape/`, D-130)
+Aparte de todo lo anterior. Son para jugar entre computadores, por WebSocket directo en `/sala/CODIGO`. `GET /sala/abiertas` lista las que hay; las direcciones de este equipo solo se las cuenta a su propia pantalla. La versión por internet es `apps/sala/`.
+
 ### Bucle (`server/loop/`)
 
 Paso fijo de 1/60 s con acumulador (D-008): cada vez que el temporizador despierta se hacen los pasos que tocan según el tiempo real. La simulación es determinista y va a la velocidad correcta aunque el temporizador de Windows se atrase.

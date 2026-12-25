@@ -1268,3 +1268,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** el dibujo se achica cuando va a menos de 33 cuadros y además el juego estuvo esperando a la tarjeta. Los tirones sueltos no cuentan. Vuelve a crecer cuando hay alivio, y si se cae recién subido espera cada vez más antes de reintentar. En Automática no baja del 55 % de la pantalla.
 **Por qué:** antes bastaban unos segundos lentos por cualquier motivo, y la bajada era para siempre: la imagen quedaba pixelada el resto de la partida. Si lo lento es el procesador, achicar el dibujo no ayuda.
 **Costo conocido:** en un equipo muy justo puede haber momentos por debajo de 30 cuadros antes de ver cuadritos.
+
+## D-129 — PULSO: las escenas cuentan en la dificultad
+**Fecha:** 2026-12-25
+**Decisión:** cada golpe de una escena suma a la dificultad del nivel, y vale más cuanto más difícil es la escena (de 0,2 en Paseo a 1,25 en Extremo). La cuenta es la misma en el juego y en la web.
+**Por qué:** lo aprobó el dueño. Antes un nivel hecho casi solo de escenas salía "Fácil".
+**Límite conocido:** los niveles ya publicados conservan la etiqueta con la que se subieron.
+
+## D-130 — DERRAPE con amigos: cada computador maneja su carro y la sala solo reparte
+**Fecha:** 2026-12-25
+**Decisión:** cada quien calcula su propio carro y cuenta dónde va 15 veces por segundo. Los demás lo mueven con la misma física entre un mensaje y otro. La sala dice quién manda, da la salida a la misma hora para todos y pone la hora de llegada. Las reglas están una sola vez (`packages/games/derrape/room.ts`) y corren en dos lugares: el servidor de RASTER, para red local y VPN, y un Worker de Cloudflare (`apps/sala`), para jugar por internet.
+**Por qué:** el dueño quiere jugar ya con sus amigos. Si el servidor calculara todos los carros, cada giro esperaría la ida y vuelta por la red, y en un juego de derrapar eso se nota. Además, el plan gratis de Cloudflare no da para calcular la física.
+**La regla "el servidor manda" sigue igual para los celulares:** mandan intenciones. Esta excepción es solo entre computadores.
+**Dependencia nueva:** `ws` en el servidor. Ya venía con socket.io; ahora se usa directamente, porque los mensajes de los carros son binarios y muy seguidos.
+**Costo conocido:** alguien que modifique su juego podría hacer trampa con la posición de su carro. Entre amigos se acepta; no sirve para torneos. En los choques cada quien siente el golpe en su propia pantalla, así que con mucha demora los dos pueden verlo un poco distinto.
