@@ -55,6 +55,11 @@ export interface Track {
   fords: [number, number][];
   waterY: number;
   /** Línea buena (metros desde el centro) y velocidad a la que se puede pasar. */
+  /** Solo en la Travesía: dónde queda cada hito en esta ruta, y las otras rutas entre los mismos hitos. */
+  marks?: number[];
+  /** A qué velocidad se pasa cada lomo sin salir volando. No depende de qué tan bien se maneje. */
+  lift?: Float32Array;
+  ways?: Track[];
   line: Float32Array;
   pace: Float32Array;
   grid: { x0: number; z0: number; w: number; d: number; height: Float32Array; dist: Float32Array; near: Int32Array };

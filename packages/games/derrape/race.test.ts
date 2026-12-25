@@ -3,7 +3,7 @@ import { CARS, FACTORY, tuned, type Step } from './cars.ts';
 import { hitCars, hitSolid, tickFallen } from './crash.ts';
 import { MAPS } from './maps.ts';
 import { axes, brakeOrDrift, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
-import { autopilot, newRace, rank, tickRace, type Race } from './race.ts';
+import { autopilot, LEVELS, newRace, rank, tickRace, type Race } from './race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY } from './story.ts';
 import { buildTrack, type Prop } from './track.ts';
 
@@ -183,6 +183,23 @@ describe('DERRAPE: carreras', () => {
     expect(r.time).toBeGreaterThan(70);
     expect(r.time).toBeLessThan(150);
     expect(backs).toBeLessThanOrEqual(1);
+  }, 40_000);
+  it('los rivales van más rápido en cada nivel, y desde Normal derrapan', () => {
+    const lap = (level: 'facil' | 'normal' | 'dificil'): { time: number; slid: number } => {
+      const r = newRace({ map: 'costa', car: 'colibri', level, seed: 5, rivals: 0 });
+      r.hazards.length = 0;
+      let slid = 0;
+      while (!r.over && r.time < 200) { tickRace(r, autopilot(r, LEVELS[level].skill), 1 / 60); if (r.racers[0]!.car.slide) slid += 1 / 60; r.events.length = 0; }
+      expect(r.over).toBe(true);
+      expect(r.racers[0]!.health).toBeGreaterThan(50);
+      return { time: r.time, slid };
+    };
+    const a = lap('facil'), b = lap('normal'), c = lap('dificil');
+    expect(b.time).toBeLessThan(a.time - 5);
+    expect(c.time).toBeLessThan(b.time - 5);
+    expect(a.slid).toBe(0);
+    expect(b.slid).toBeGreaterThan(3);
+    expect(c.slid).toBeGreaterThan(8);
   }, 40_000);
   it('con rivales y peligros todos avanzan y la meta da un puesto', () => {
     const { r, bad } = drive('ciudad', 9);

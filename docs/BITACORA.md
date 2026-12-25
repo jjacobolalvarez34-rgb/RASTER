@@ -6674,3 +6674,27 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: decir si la imagen se sigue pixelando, cómo se sienten la suspensión y la cabina, y si se les quita el tope de velocidad a los rivales; dar las instrucciones para remodelar los carros; "Sync fork".
 - Media a pantalla completa no llegó a 30 cuadros con el juego del dueño abierto a la vez. Falta medirla sola.
 - Sigue: música para PULSO y videos.
+
+## 2026-12-25 — Paso 140: DERRAPE, rivales que derrapan, rutas distintas y carta completa
+
+**Qué pidió el dueño**, jugando en Difícil: que los rivales derrapen y sean eficientes, que no vayan todos por la misma ruta, y que la carta de la Travesía muestre todo el terreno con sus montañas, sin guía, con los puntos apareciendo uno por uno como ya estaban.
+
+**Qué se hizo**
+- **Por qué iban lentos:** calculaban las curvas con cerca de la mitad del agarre real (no se actualizó cuando se mejoró el giro), y en recta tenían un tope de unos 190 km/h en Normal.
+- **Rivales:** derrapan en curvas cerradas, sueltan el gas si se están abriendo y usan más agarre según el nivel.
+- **Travesía:** tres rutas entre los mismos hitos. Los lomos tienen su propio límite de velocidad, para que no salgan volando.
+- **Carta:** completa, con sombra de relieve y cumbres con su altura.
+
+**Medido**
+- Una vuelta sola a cada uno de los nueve mapas, con la habilidad de cada nivel: Difícil baja entre 7 y 13 % y Normal cerca de 8 %. Nadie quedó destruido en 36 vueltas.
+- Travesía en Difícil: el promedio de los siete rivales pasó de 377 a unos 352 segundos. La diferencia es menor que en las pistas, y cada uno vuelve a la vía cerca de una vez.
+
+**Pruebas**
+- `pnpm lint` por partes, limpio: tipos de todo el proyecto y estilo de las carpetas cambiadas. Pasan las 140 pruebas de DERRAPE, con nuevas de niveles, rutas y avance. El resto del proyecto no cambió desde el paso 139 y no se volvió a correr.
+- En el navegador, sin errores: 24 segundos de la Travesía con rivales y la carta abierta.
+- Sin correr: `pnpm test:web` y e2e, porque el dueño tiene el juego abierto y usan los mismos puertos.
+
+**Pendiente**
+- Del usuario: jugar el recorrido entero en Difícil y decir si los rivales ya dan pelea; "Sync fork".
+- La carga de la Travesía tomó 10,7 segundos con el equipo ocupado (el paso 138 anotó de 4 a 6). Falta medirla sola.
+- Sigue: música para PULSO y videos.

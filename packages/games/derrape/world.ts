@@ -16,7 +16,7 @@ const HALF = SIDE / 2;
 export const PLOT = 128;
 export const PLOTS = SIDE / PLOT;
 
-/** Un hito: la torre que hay que encontrar. Al llegar se dibuja la tierra de alrededor. */
+/** Un hito: la torre que hay que encontrar. */
 export interface Hito { name: string; x: number; y: number; z: number; /** Dónde queda en el camino, en metros. */ s: number }
 export interface World {
   seed: number;
@@ -184,8 +184,8 @@ function finer(h: Float32Array, n: number): Float32Array {
 }
 
 const WAY = 256, WAYSTEP = SIDE / WAY;
-/** El camino que se puede hacer en carro entre dos puntos: rodea lo empinado. */
-function wander(h: Float32Array, from: [number, number], to: [number, number]): [number, number][] {
+/** El camino que se puede hacer en carro entre dos puntos: rodea lo empinado y se aparta de las rutas ya usadas. */
+function wander(h: Float32Array, from: [number, number], to: [number, number], used: Uint8Array): [number, number][] {
   const K = LOW / WAY, at = (x: number, z: number): number => h[clamp(z * K, 0, LOW - 1) * LOW + clamp(x * K, 0, LOW - 1)]!;
   const cell = ([x, z]: [number, number]): number => clamp(Math.round((z + HALF) / WAYSTEP), 2, WAY - 3) * WAY + clamp(Math.round((x + HALF) / WAYSTEP), 2, WAY - 3);
   const a = cell(from), b = cell(to), bx = b % WAY, bz = Math.floor(b / WAY), cost = new Float32Array(WAY * WAY).fill(Infinity), back = new Int32Array(WAY * WAY).fill(-1);
@@ -205,7 +205,7 @@ function wander(h: Float32Array, from: [number, number], to: [number, number]): 
       const nx = x + dx, nz = z + dz;
       if ((!dx && !dz) || nx < 2 || nz < 2 || nx > WAY - 3 || nz > WAY - 3) continue;
       const o = nz * WAY + nx, far = Math.hypot(dx, dz), q = at(nx, nz), slope = Math.abs(q - y) / (far * WAYSTEP);
-      const g = cost[c]! + far * (1 + (slope / 0.11) ** 2 + (q < 1 ? 60 : 0));
+      const g = cost[c]! + far * (1 + (slope / 0.11) ** 2 + (q < 1 ? 60 : 0) + used[o]! * 0.9);
       if (g < cost[o]!) { cost[o] = g; back[o] = c; add([g + Math.hypot(nx - bx, nz - bz), o]); }
     }
   }
@@ -223,9 +223,36 @@ const STOPS: { name: string; x: number; z: number }[] = [
   { name: 'Alto del Viento', x: -350, z: 3050 },
 ];
 
-export interface Way { x: Float32Array; z: Float32Array; y: Float32Array; n: number }
-/** Arma el mundo y el camino. `step` = metros entre puntos del camino. */
-export function buildWorld(seed: number, step: number): { world: World; way: Way } {
+/** `marks`: a qué altura de la ruta (m) queda cada hito. */
+export interface Way { x: Float32Array; z: Float32Array; y: Float32Array; n: number; marks: number[] }
+/** Rutas distintas entre los mismos hitos. La primera es la conocida; las demás las usan los rivales. */
+export const ROUTES = 3;
+/** Cuántos cuadros (de 32 m) se apartan las rutas entre sí. */
+const APART = 5;
+/** Una ruta que pasa por todas las paradas, con las esquinas redondeadas y puntos parejos. */
+function trail(h: Float32Array, stops: [number, number][], step: number, used: Uint8Array): { xs: number[]; zs: number[] } {
+  let line: [number, number][] = [];
+  for (let i = 1; i < stops.length; i++) { const leg = wander(h, stops[i - 1]!, stops[i]!, used); line.push(...(i > 1 ? leg.slice(1) : leg)); }
+  // Esquinas redondeadas y puntos parejos.
+  // Las rutas que siguen se apartan de esta.
+  for (const [x, z] of line) { const cx = Math.round((x + HALF) / WAYSTEP), cz = Math.round((z + HALF) / WAYSTEP); for (let b = -APART; b <= APART; b++) for (let a = -APART; a <= APART; a++) used[clamp(cz + b, 0, WAY - 1) * WAY + clamp(cx + a, 0, WAY - 1)] = 1; }
+  const raw = line;
+  line = raw.map((_, i) => { let x = 0, z = 0, w = 0; for (let d = -3; d <= 3; d++) { const p = raw[clamp(i + d, 0, raw.length - 1)]!, g = 4 - Math.abs(d); x += p[0] * g; z += p[1] * g; w += g; } return [x / w, z / w]; });
+  for (let t = 0; t < 3; t++) { const out: [number, number][] = [line[0]!]; for (let i = 1; i < line.length; i++) { const a = line[i - 1]!, b = line[i]!; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } out.push(line[line.length - 1]!); line = out; }
+  // Unos metros más allá de la meta, para poder frenar.
+  { const a = line[line.length - 6]!, b = line[line.length - 1]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; line.push([b[0] + ((b[0] - a[0]) / l) * 130, b[1] + ((b[1] - a[1]) / l) * 130]); }
+  const xs: number[] = [], zs: number[] = [];
+  let rest = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1]!, [bx, bz] = line[i]!, l = Math.hypot(bx - ax, bz - az);
+    while (rest <= l && l > 0) { xs.push(ax + ((bx - ax) * rest) / l); zs.push(az + ((bz - az) * rest) / l); rest += step; }
+    rest -= l;
+  }
+  return { xs, zs };
+}
+
+/** Arma el mundo y sus rutas. `step` = metros entre puntos del camino. */
+export function buildWorld(seed: number, step: number): { world: World; ways: Way[] } {
   const { h, k } = rough(seed);
   erode(h, k, seed, 130000);
   const hills = domes(seed);
@@ -240,21 +267,7 @@ export function buildWorld(seed: number, step: number): { world: World; way: Way
     return at;
   };
   const stops = STOPS.map(snap);
-  let line: [number, number][] = [];
-  for (let i = 1; i < stops.length; i++) { const leg = wander(h, stops[i - 1]!, stops[i]!); line.push(...(i > 1 ? leg.slice(1) : leg)); }
-  // Esquinas redondeadas y puntos parejos.
-  const raw = line;
-  line = raw.map((_, i) => { let x = 0, z = 0, w = 0; for (let d = -3; d <= 3; d++) { const p = raw[clamp(i + d, 0, raw.length - 1)]!, g = 4 - Math.abs(d); x += p[0] * g; z += p[1] * g; w += g; } return [x / w, z / w]; });
-  for (let t = 0; t < 3; t++) { const out: [number, number][] = [line[0]!]; for (let i = 1; i < line.length; i++) { const a = line[i - 1]!, b = line[i]!; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } out.push(line[line.length - 1]!); line = out; }
-  // Unos metros más allá de la meta, para poder frenar.
-  { const a = line[line.length - 6]!, b = line[line.length - 1]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; line.push([b[0] + ((b[0] - a[0]) / l) * 130, b[1] + ((b[1] - a[1]) / l) * 130]); }
-  const xs: number[] = [], zs: number[] = [];
-  let rest = 0;
-  for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1]!, [bx, bz] = line[i]!, l = Math.hypot(bx - ax, bz - az);
-    while (rest <= l && l > 0) { xs.push(ax + ((bx - ax) * rest) / l); zs.push(az + ((bz - az) * rest) / l); rest += step; }
-    rest -= l;
-  }
+  const used = new Uint8Array(WAY * WAY), trails = Array.from({ length: ROUTES }, () => trail(h, stops, step, used)), { xs, zs } = trails[0]!;
   const n = xs.length, height = finer(h, LOW), kind = new Uint8Array(GRID * GRID * 4);
   // Lo fino que la malla gruesa no trae: piedra viva en lo rojo, matas en el páramo.
   for (let gz = 0; gz < GRID; gz++) for (let gx = 0; gx < GRID; gx++) {
@@ -264,26 +277,38 @@ export function buildWorld(seed: number, step: number): { world: World; way: Way
     if (soft < 0.9) height[c]! += (noise(gx * 0.17, gz * 0.17, seed + 61) * 1.5 + noise(gx * 0.43, gz * 0.43, seed + 62) * 0.55) * (1 - soft);
   }
   const world: World = { seed, height, kind, waterY: 0, hitos: [], plots: [] };
-  // El camino: se alisa su altura y el terreno se acomoda a él. A trechos queda la huella de los que pasaron antes.
-  let y = new Float32Array(n);
-  for (let i = 0; i < n; i++) y[i] = Math.max(1.2, worldY(world, xs[i]!, zs[i]!));
-  for (let t = 0; t < 3; t++) { const out = new Float32Array(n), R = 9; let sum = 0; for (let d = -R; d <= R; d++) sum += y[clamp(d, 0, n - 1)]!; for (let i = 0; i < n; i++) { out[i] = sum / (2 * R + 1); sum += y[Math.min(n - 1, i + R + 1)]! - y[Math.max(0, i - R)]!; } y = out; }
-  const near = new Float32Array(GRID * GRID).fill(1e9), aim = new Float32Array(GRID * GRID), REACH = 34, cells = Math.ceil(REACH / PACE);
-  for (let i = 0; i < n; i += 2) {
-    const cx = Math.round((xs[i]! + HALF) / PACE), cz = Math.round((zs[i]! + HALF) / PACE);
-    for (let gz = Math.max(0, cz - cells); gz <= Math.min(GRID - 1, cz + cells); gz++) for (let gx = Math.max(0, cx - cells); gx <= Math.min(GRID - 1, cx + cells); gx++) {
-      const q = Math.hypot(gx * PACE - HALF - xs[i]!, gz * PACE - HALF - zs[i]!), c = gz * GRID + gx;
-      if (q < near[c]!) { near[c] = q; aim[c] = y[i]!; }
+  // Las rutas, de una en una: se alisa su altura y el terreno se acomoda a ellas. Donde se encuentran manda la que ya
+  // estaba; si no, quedarían escalones. A trechos se ve la huella de los que pasaron antes.
+  const near = new Float32Array(GRID * GRID).fill(1e9), mine = new Float32Array(GRID * GRID), aim = new Float32Array(GRID * GRID), REACH = 34, cells = Math.ceil(REACH / PACE);
+  for (const { xs, zs } of trails) {
+    const n = xs.length, touched: number[] = [];
+    let y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = Math.max(1.2, worldY(world, xs[i]!, zs[i]!));
+    const steep = (): boolean => { for (let i = 1; i < n; i++) if (Math.abs(y[i]! - y[i - 1]!) > 0.6 * step) return true; return false; };
+    // Tres pasadas, y más si queda una cuesta que un carro pesado no sube.
+    for (let t = 0; t < 3 || (t < 16 && steep()); t++) { const out = new Float32Array(n), R = 9; let sum = 0; for (let d = -R; d <= R; d++) sum += y[clamp(d, 0, n - 1)]!; for (let i = 0; i < n; i++) { out[i] = sum / (2 * R + 1); sum += y[Math.min(n - 1, i + R + 1)]! - y[Math.max(0, i - R)]!; } y = out; }
+    mine.fill(1e9);
+    for (let i = 0; i < n; i += 2) {
+      const cx = Math.round((xs[i]! + HALF) / PACE), cz = Math.round((zs[i]! + HALF) / PACE);
+      for (let gz = Math.max(0, cz - cells); gz <= Math.min(GRID - 1, cz + cells); gz++) for (let gx = Math.max(0, cx - cells); gx <= Math.min(GRID - 1, cx + cells); gx++) {
+        const q = Math.hypot(gx * PACE - HALF - xs[i]!, gz * PACE - HALF - zs[i]!), c = gz * GRID + gx;
+        if (q > REACH || q >= mine[c]!) continue;
+        if (mine[c] === 1e9) touched.push(c);
+        mine[c] = q; aim[c] = y[i]!;
+      }
+    }
+    for (const c of touched) {
+      const q = mine[c]!, was = near[c]!;
+      height[c] = lerp(height[c]!, aim[c]!, (1 - smooth(6, REACH, q)) * smooth(10, REACH, was));
+      near[c] = Math.min(was, q);
     }
   }
   for (let c = 0; c < near.length; c++) {
     const q = near[c]!;
     if (q > REACH) continue;
-    height[c] = lerp(aim[c]!, height[c]!, smooth(6, REACH, q));
     const gx = c % GRID, gz = (c - gx) / GRID;
     kind[c * 4 + 3] = 255 * (1 - smooth(3, 8.5, q)) * smooth(-0.15, 0.25, noise(gx / 60, gz / 60, seed + 71));
   }
-  const way: Way = { x: Float32Array.from(xs), z: Float32Array.from(zs), y: Float32Array.from({ length: n }, (_, i) => worldY(world, xs[i]!, zs[i]!)), n };
   let from = 0;
   world.hitos = stops.slice(1).map(([x, z], i) => {
     let s = from, best = Infinity;
@@ -294,7 +319,17 @@ export function buildWorld(seed: number, step: number): { world: World; way: Way
     return { name: STOPS[i + 1]!.name, x: px, z: pz, y: worldY(world, px, pz), s: s * step };
   });
   world.plots = plant(world, near, seed);
-  return { world, way };
+  const ways = trails.map(({ xs, zs }): Way => {
+    let from = 0;
+    const marks = stops.slice(1).map(([x, z]) => {
+      let s = from, best = Infinity;
+      for (let j = from; j < xs.length; j++) { const q = Math.hypot(xs[j]! - x, zs[j]! - z); if (q < best) { best = q; s = j; } }
+      from = s;
+      return s * step;
+    });
+    return { x: Float32Array.from(xs), z: Float32Array.from(zs), y: Float32Array.from(xs, (x, i) => worldY(world, x, zs[i]!)), n: xs.length, marks };
+  });
+  return { world, ways };
 }
 
 /** Radio del choque de cada adorno a tamaño 1; sin él se atraviesa. */

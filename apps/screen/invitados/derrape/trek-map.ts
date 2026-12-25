@@ -1,5 +1,5 @@
-// DERRAPE: la carta de la Travesía. Empieza en blanco y se dibuja sola con lo que el jugador recorre; al
-// llegar a un hito aparece toda la tierra de alrededor. Arriba va la brújula, que solo da rumbo y distancia.
+// DERRAPE: la carta de la Travesía. Trae toda la tierra, con montañas, agua y alturas, pero no dice por dónde ir: el
+// único trazo es el que deja el jugador, y cada hito aparece cuando toca. Arriba va la brújula: rumbo y distancia.
 
 import { axes } from '../../../../packages/games/derrape/physics.ts';
 import type { Race } from '../../../../packages/games/derrape/race.ts';
@@ -11,8 +11,8 @@ const N = GRID, HALF = SIDE / 2, K = N / SIDE;
 const PAPER = [236, 228, 206], INK = '#3b332a', CONTOUR = [150, 104, 66], SEA = [150, 190, 212];
 /** Tinta de cada tierra: arena, sal, páramo. Sin nada es tierra roja. */
 const TINT = [[232, 205, 142], [246, 236, 232], [188, 204, 150]] as const, RED = [222, 160, 122];
-/** Metros que se descubren alrededor del carro y alrededor de un hito. */
-const SIGHT = 170, SURVEY = 950;
+/** Una cumbre es lo más alto en este radio (en cuadros de 4 m), y sobresale al menos estos metros. */
+const PEAK = 96, RISE = 45;
 const sheetOf = (w: number, h = w): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const M = new Float64Array(9);
 
@@ -20,13 +20,11 @@ export class TrekMap {
   private readonly g: CanvasRenderingContext2D;
   private readonly c: CanvasRenderingContext2D;
   private readonly b: CanvasRenderingContext2D;
-  /** La carta completa (escondida) y lo que ya se dibujó de ella. */
-  private full: HTMLCanvasElement | null = null;
-  private shown = sheetOf(1);
+  private sheet = sheetOf(1);
+  private peaks: { x: number; z: number; y: number }[] = [];
   private last: [number, number] = [1e9, 1e9];
-  /** Parte del mundo que ya está en la carta, de 0 a 1. */
-  known = 0;
-  private readonly seen = new Uint8Array(64 * 64);
+  /** Metros recorridos. */
+  gone = 0;
 
   constructor(private readonly small: HTMLCanvasElement, private readonly strip: HTMLCanvasElement, private readonly big: HTMLCanvasElement) {
     this.g = small.getContext('2d')!;
@@ -34,8 +32,8 @@ export class TrekMap {
     this.b = big.getContext('2d')!;
   }
   free(): void {
-    this.full = null;
-    this.shown = sheetOf(1);
+    this.sheet = sheetOf(1);
+    this.peaks = [];
   }
   /** Norte arriba, así que las dos direcciones del mundo van al revés. */
   private at(x: number, z: number): [number, number] {
@@ -46,7 +44,9 @@ export class TrekMap {
     const full = sheetOf(N), g = full.getContext('2d')!, img = g.createImageData(N, N), d = img.data, h = w.height, kind = w.kind;
     for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
       const c = z * N + x, o = ((N - 1 - z) * N + N - 1 - x) * 4, y = h[c]!, e = h[z * N + Math.min(N - 1, x + 1)]!, f = h[Math.min(N - 1, z + 1) * N + x]!;
-      const dx = e - y, dz = f - y, wet = y < w.waterY, shade = clamp(1 + (dx - dz) * 0.09, 0.66, 1.12);
+      // Sombra de cerro con la luz desde arriba a la izquierda, como en las cartas de papel. Lo alto, más tostado.
+      const x0 = Math.max(0, x - 3), x1 = Math.min(N - 1, x + 3), z0 = Math.max(0, z - 3), z1 = Math.min(N - 1, z + 3), wet = y < w.waterY;
+      const shade = clamp(1 - ((h[z * N + x1]! - h[z * N + x0]!) + (h[z1 * N + x]! - h[z0 * N + x]!)) * 0.026, 0.45, 1.16) * (1 - clamp(y / 420, 0, 1) * 0.16);
       // Curvas de nivel cada 10 m, y más gruesas cada 50.
       const hi = Math.max(y, e, f), lo = Math.min(y, e, f), steep = hi - lo > 6, line = wet ? 0 : Math.floor(hi / 50) !== Math.floor(lo / 50) ? 0.75 : !steep && Math.floor(hi / 10) !== Math.floor(lo / 10) ? 0.3 : 0;
       for (let i = 0; i < 3; i++) {
@@ -58,38 +58,19 @@ export class TrekMap {
       d[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
-    this.full = full;
-    this.shown = sheetOf(N);
+    this.sheet = full;
+    this.peaks = summits(w);
     this.last = [1e9, 1e9];
-    this.known = 0;
-    this.seen.fill(0);
+    this.gone = 0;
   }
 
-  /** Pasa a la carta visible un círculo de la completa, con el borde deshecho. */
-  private reveal(x: number, z: number, r: number): void {
-    if (!this.full) return;
-    const [mx, my] = this.at(x, z), R = Math.ceil(r * K), t = sheetOf(R * 2), g = t.getContext('2d')!, fade = g.createRadialGradient(R, R, R * 0.55, R, R, R);
-    g.drawImage(this.full, -Math.round(mx - R), -Math.round(my - R));
-    fade.addColorStop(0, '#000'); fade.addColorStop(1, '#0000');
-    g.globalCompositeOperation = 'destination-in';
-    g.fillStyle = fade;
-    g.fillRect(0, 0, R * 2, R * 2);
-    this.shown.getContext('2d')!.drawImage(t, Math.round(mx - R), Math.round(my - R));
-    const cell = SIDE / 64;
-    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) if (!this.seen[j * 64 + i] && Math.hypot((i + 0.5) * cell - HALF - x, (j + 0.5) * cell - HALF - z) < r * 0.8 + cell * 0.4) { this.seen[j * 64 + i] = 1; this.known += 1 / 4096; }
-  }
-  /** Al llegar a un hito se levanta el plano de toda la zona. */
-  survey(x: number, z: number): void {
-    this.reveal(x, z, SURVEY);
-  }
   private follow(r: Race): void {
     const c = r.racers[0]!.car, [ax, az] = this.last;
     if (Math.hypot(c.x - ax, c.z - az) < 28) return;
-    this.reveal(c.x, c.z, SIGHT);
     if (ax < 1e8) {
-      const g = this.shown.getContext('2d')!, a = this.at(ax, az), b = this.at(c.x, c.z);
+      const g = this.sheet.getContext('2d')!, a = this.at(ax, az), b = this.at(c.x, c.z);
       // La ruta propia, en rojo; un regreso a lugar firme no se une.
-      if (Math.hypot(c.x - ax, c.z - az) < 90) { g.strokeStyle = '#c8281e'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+      if (Math.hypot(c.x - ax, c.z - az) < 90) { this.gone += Math.hypot(c.x - ax, c.z - az); g.strokeStyle = '#c8281e'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
     }
     this.last = [c.x, c.z];
   }
@@ -103,14 +84,24 @@ export class TrekMap {
     const [mx, my] = this.at(cx, cz), z = per / K;
     g.imageSmoothingEnabled = true;
     g.setTransform(z, 0, 0, z, S / 2 - mx * z, S / 2 - my * z);
-    g.drawImage(this.shown, 0, 0);
+    g.drawImage(this.sheet, 0, 0);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    // Cuadrícula de un kilómetro: es lo único impreso en el papel.
+    // Cuadrícula de un kilómetro.
     g.strokeStyle = 'rgba(60,90,120,.3)'; g.lineWidth = 1;
     g.beginPath();
     for (let m = -4000; m <= 4000; m += 1000) { g.moveTo(X(m), 0); g.lineTo(X(m), S); g.moveTo(0, Y(m)); g.lineTo(S, Y(m)); }
     g.stroke();
     const big = all ? 1.35 : 1;
+    // Cumbres, con su altura en la carta grande.
+    g.font = "600 15px 'IBM Plex Mono', monospace"; g.textBaseline = 'middle'; g.textAlign = 'left';
+    for (const p of this.peaks) {
+      const x = X(p.x), y = Y(p.z);
+      if (x < -20 || y < -20 || x > S + 20 || y > S + 20) continue;
+      g.fillStyle = INK;
+      g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 6, y + 4); g.lineTo(x - 6, y + 4); g.closePath(); g.fill();
+      if (!all) continue;
+      g.lineWidth = 4; g.strokeStyle = 'rgba(244,238,222,.75)'; g.strokeText(String(Math.round(p.y)), x + 10, y); g.fillText(String(Math.round(p.y)), x + 10, y);
+    }
     w.hitos.forEach((h, n) => {
       const x = X(h.x), y = Y(h.z);
       if (n < k.next) {
@@ -175,6 +166,24 @@ export class TrekMap {
     else { g.moveTo(x, H - 1); g.lineTo(x + 11, H - 19); g.lineTo(x, H - 37); g.lineTo(x - 11, H - 19); }
     g.fill();
   }
+}
+/** Las cumbres del mundo: lo más alto de su vecindad y que de verdad sobresale. */
+function summits(w: World): { x: number; z: number; y: number }[] {
+  const h = w.height, out: { x: number; z: number; y: number }[] = [], step = 8, q = PEAK / step, n = N / step, low = new Float32Array(n * n);
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) low[z * n + x] = h[z * step * N + x * step]!;
+  for (let z = 6; z < n - 6; z++) for (let x = 6; x < n - 6; x++) {
+    const y = low[z * n + x]!;
+    let top = true, sum = 0, count = 0;
+    for (let b = -q; b <= q && top; b++) for (let a = -q; a <= q; a++) {
+      const X = x + a, Z = z + b;
+      if ((!a && !b) || X < 0 || Z < 0 || X >= n || Z >= n) continue;
+      const v = low[Z * n + X]!;
+      if (v > y || (v === y && (b < 0 || (!b && a < 0)))) { top = false; break; }
+      sum += v; count++;
+    }
+    if (top && y - sum / count > RISE) out.push({ x: x * step * (SIDE / N) - HALF, z: z * step * (SIDE / N) - HALF, y });
+  }
+  return out;
 }
 /** Lo que se lee debajo de la brújula, como en un libro de ruta. */
 export function heading(r: Race): string {

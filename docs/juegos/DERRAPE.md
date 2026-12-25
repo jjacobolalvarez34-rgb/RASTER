@@ -12,7 +12,7 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 
 | Paso | Qué es | Estado |
 |---|---|---|
-| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta en blanco | Hecho. Es el modo principal del menú; las carreras van aparte |
+| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta con relieve | Hecho. Es el modo principal del menú; las carreras van aparte |
 | 2 | Carros de travesía con estética propia. Propuesta: pintura geométrica de chiva | Por aprobar |
 | 3 | Historia por etapas, y más mundos | Sin empezar |
 | 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
@@ -22,7 +22,8 @@ De la costa al páramo sin camino marcado. El paisaje sale de tierras colombiana
 
 - **Hitos:** cinco torres rojas y blancas, en orden. La que sigue suelta humo rojo. Se marca al llegar a 34 m.
 - **Brújula:** da el rumbo y la distancia al hito, como un libro de ruta. No dice por dónde se llega.
-- **Carta:** empieza en blanco. Se dibuja 170 m alrededor del carro, y 950 m al llegar a un hito. Se abre con T o con la cruceta arriba, y la carrera no se detiene.
+- **Carta:** trae toda la tierra desde el comienzo, con montañas, agua, curvas de nivel y cumbres con su altura. No marca ninguna ruta: el único trazo es el que deja el jugador, y cada hito aparece cuando toca. Se abre con T o con la cruceta arriba, y la carrera no se detiene.
+- **Rutas:** hay tres distintas entre los mismos hitos, de 11,5 a 13 km. Los rivales se las reparten; el puesto se cuenta por avance entre hitos, así que es parejo.
 - **Rivales:** de cero a siete. En la carta solo salen si están a menos de 900 m; más lejos se ve su polvareda.
 - **Taller en los hitos:** parar 10 segundos junto a un hito ya marcado (a menos de 60 m) repara todo y llena el tanque. Acelerar lo cancela. Los rivales muy golpeados también paran.
 - **Gasolina:** el tanque alcanza para unos 14 minutos a fondo, así que solo se acaba si alguien se demora muchísimo. Vacío, el carro sigue, pero a unos 30 km/h y sin nitro.
@@ -96,6 +97,7 @@ Todo peligro avisa antes de golpear: nunca pega sin verse venir.
 ## Historia y dificultad
 - Para pasar hay que llegar entre los primeros: quinto en Fácil, tercero en Normal, segundo en Difícil.
 - Cada carrera da hasta tres estrellas: pasar, ganar y cumplir el reto del mapa (derrapar, saltar, no chocar, dejar rivales fuera).
+- Los rivales manejan distinto en cada nivel. En Fácil no derrapan. En Normal y Difícil derrapan en las curvas cerradas y aprovechan más el agarre, y su tope en recta es más alto (en Difícil, casi ninguno).
 - También hay carrera libre y contrarreloj. El avance se guarda en el equipo.
 
 ## Gráficos
@@ -129,7 +131,6 @@ Mínima y Ultra no se han medido.
 - Probarlo en el proyector, con celulares reales y con mando.
 - Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
 - Que la Travesía guarde el mejor tiempo. El taller y la gasolina solo existen ahí.
-- **Rivales:** en recta sueltan el acelerador a unos 190 km/h en Normal, por un tope de velocidad, mientras el Colibrí del jugador pasa de 220.
 - Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
 - Varios jugadores a la vez: hoy es de uno.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.

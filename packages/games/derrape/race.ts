@@ -7,16 +7,17 @@ import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from '
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
 import { axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
-import { buildTrack, nearest, place, STEP, type Prop, type Track } from './track.ts';
+import { buildTrack, GRIP, nearest, place, STEP, type Prop, type Track } from './track.ts';
 import { inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
 import { clamp, lerp, rng } from './util.ts';
 import { PLOT, PLOTS, SIDE, worldY } from './world.ts';
 
 export type Level = 'facil' | 'normal' | 'dificil';
-export const LEVELS: Record<Level, { name: string; skill: number; heat: number; band: number; hurt: number; chase: number }> = {
-  facil: { name: 'Fácil', skill: 0.82, heat: 0.75, band: 1, hurt: 0.6, chase: 0.8 },
-  normal: { name: 'Normal', skill: 0.92, heat: 1, band: 0.8, hurt: 1, chase: 0.95 },
-  dificil: { name: 'Difícil', skill: 1.02, heat: 1.3, band: 0.45, hurt: 1.35, chase: 1.08 },
+/** `corner`: qué tanto del agarre usan los rivales en las curvas; `top`: tope en recta (m/s); `drift`: si derrapan. */
+export const LEVELS: Record<Level, { name: string; skill: number; corner: number; top: number; drift: boolean; heat: number; band: number; hurt: number; chase: number }> = {
+  facil: { name: 'Fácil', skill: 0.82, corner: 1, top: 62, drift: false, heat: 0.75, band: 1, hurt: 0.6, chase: 0.8 },
+  normal: { name: 'Normal', skill: 0.92, corner: 1.14, top: 78, drift: true, heat: 1, band: 0.8, hurt: 1, chase: 0.95 },
+  dificil: { name: 'Difícil', skill: 1.02, corner: 1.22, top: 99, drift: true, heat: 1.3, band: 0.45, hurt: 1.35, chase: 1.08 },
 };
 
 export interface Racer {
@@ -25,6 +26,8 @@ export interface Racer {
   paint: number;
   /** Rival: qué tan bien maneja, qué tan bravo es. Sin cerebro = el jugador. */
   brain?: { skill: number; rage: number; lane: number; stuck: number; pick: number; think: number };
+  /** Travesía: la ruta que escogió, si no es la conocida. */
+  way?: Track;
   input: CarInput;
   health: number;
   nitro: number;
@@ -136,6 +139,8 @@ export function newRace(o: RaceOptions): Race {
     const v = RIVALS[i]!;
     racers.push({ ...racer(carById(v.car), v.name, v.paint, i), brain: { skill: v.skill * (0.985 + r() * 0.03), rage: v.rage, lane: 0, stuck: 0, pick: r(), think: r() * 0.2 } });
   }
+  // En la Travesía cada quien escoge su ruta: arrancan juntos y se separan.
+  if (track.ways) racers.forEach((a, n) => { const w = n ? track.ways![(n + o.seed) % (track.ways!.length + 1) - 1] : undefined; if (w) { a.way = w; a.car.i = nearest(w, a.car.x, a.car.z); } });
   const pickups: Pickup[] = [], junk: Junk[] = [];
   const free = (s: number): boolean => !track.jumps.some((j) => s > j.at - 20 && s < j.at + j.gap + 30);
   const wide = track.world ? 5 : 1;
@@ -168,6 +173,16 @@ export function tickRace(r: Race, input: CarInput, seconds: number): void {
   while (r.rest >= DT) { r.rest -= DT; step(r, input); }
 }
 
+/** Metros recorridos, contados sobre la ruta conocida: así se comparan carros que van por rutas distintas. */
+export function along(r: Race, a: Racer): number {
+  const w = a.way, s = a.car.s;
+  if (!w) return s;
+  const own = w.marks!, main = r.track.marks!;
+  let k = 0;
+  while (k < own.length && s > own[k]!) k++;
+  const a0 = k ? own[k - 1]! : 0, a1 = own[k] ?? w.length, b0 = k ? main[k - 1]! : 0, b1 = main[k] ?? r.track.length;
+  return b0 + ((s - a0) / Math.max(1, a1 - a0)) * (b1 - b0);
+}
 const M = new Float64Array(9);
 function step(r: Race, input: CarInput): void {
   const { track: t, racers } = r;
@@ -180,7 +195,7 @@ function step(r: Race, input: CarInput): void {
   const go = r.time >= 0, me = racers[0]!;
 
   racers.forEach((a, n) => {
-    const c = a.car;
+    const c = a.car, t = a.way ?? r.track;
     a.ghost = Math.max(0, a.ghost - DT);
     if (a.out) {
       // Inutilizable: rueda hasta parar y se queda ahí, estorbando.
@@ -221,7 +236,7 @@ function step(r: Race, input: CarInput): void {
     a.lost = Math.abs(c.speed) < 1.2 && (a.input.gas > 0.4 || a.input.brake > 0.4) ? a.lost + DT : 0;
     if (a.lost > (n ? 1.6 : 3.2)) back(r, n);
     if (t.world) outside(r, n);
-    if (!a.finish && (r.trek && !n ? r.trek.next >= t.world!.hitos.length : c.s >= r.finishS)) {
+    if (!a.finish && (r.trek && !n ? r.trek.next >= t.world!.hitos.length : c.s >= (a.way ? a.way.length - 100 : r.finishS))) {
       a.finish = r.time;
       if (n === 0) { r.over = true; r.place = rank(r); r.events.push({ type: 'meta', place: r.place }); }
     }
@@ -294,8 +309,8 @@ function service(r: Race, a: Racer, n: number): void {
   const list = r.track.world!.hitos, c = a.car, hold = (): void => { a.input.gas = 0; a.input.nitro = false; a.input.hand = true; c.vx *= 0.94; c.vz *= 0.94; };
   if (n) {
     // Los rivales también paran si vienen muy golpeados.
-    const h = list[a.passed];
-    if (h && c.s > h.s) { a.passed++; if (a.health < 60 && a.passed < list.length) a.pit = REPAIR; }
+    const h = (a.way ?? r.track).marks![a.passed];
+    if (h !== undefined && c.s > h) { a.passed++; if (a.health < 60 && a.passed < list.length) a.pit = REPAIR; }
     if (a.pit <= 0) return;
     a.input.brake = c.speed > 3 ? 1 : 0;
     if (c.speed < 6) hold(); else a.input.gas = 0;
@@ -338,7 +353,7 @@ function slip(r: Race, a: Racer, n: number): void {
   if (a.car.speed < 18) return;
   for (let m = 0; m < r.racers.length; m++) {
     const b = r.racers[m]!, q = b.car.s - a.car.s;
-    if (m === n || q < 4 || q > 17 || Math.abs(b.car.d - a.car.d) > 1.5) continue;
+    if (m === n || a.way !== b.way || q < 4 || q > 17 || Math.abs(b.car.d - a.car.d) > 1.5) continue;
     axes(a.car, M);
     a.car.vx += M[6]! * 1.5 * DT; a.car.vz += M[8]! * 1.5 * DT;
     return;
@@ -513,7 +528,7 @@ function stopBeforeEnd(c: Car, t: Track): void {
 
 /** Vuelve a la vía, un poco atrás y con algo de velocidad. */
 export function back(r: Race, n: number): void {
-  const a = r.racers[n]!, t = r.track;
+  const a = r.racers[n]!, t = a.way ?? r.track;
   if (r.trek && !n) {
     const [x, z, h] = r.trek.safe;
     setCar(a.car, x, worldY(t.world!, x, z), z, h, 0, 4);
@@ -551,13 +566,13 @@ function chase(r: Race): void {
 
 /** Puesto del jugador: 1 = primero. */
 export function rank(r: Race, n = 0): number {
-  const a = r.racers[n]!;
+  const a = r.racers[n]!, far = along(r, a);
   let p = 1;
   r.racers.forEach((b, m) => {
     if (m === n) return;
     // Los que quedaron fuera van detrás de todos los que siguen.
     if (!a.out !== !b.out) { if (a.out) p++; return; }
-    if (a.finish ? b.finish > 0 && b.finish < a.finish : b.finish > 0 || b.car.s > a.car.s) p++;
+    if (a.finish ? b.finish > 0 && b.finish < a.finish : b.finish > 0 || along(r, b) > far) p++;
   });
   return p;
 }
@@ -591,7 +606,7 @@ function scoring(r: Race): void {
 
 /** Un rival decide: por dónde pasar, qué tan rápido y a quién empujar. */
 function think(r: Race, a: Racer): void {
-  const { track: t } = r, c = a.car, b = a.brain!, me = r.racers[0]!, inp = a.input;
+  const t = a.way ?? r.track, c = a.car, b = a.brain!, me = r.racers[0]!, inp = a.input;
   const v = Math.max(4, c.speed), look = 8 + v * 0.52, half = t.map.half - 1.1;
   const at = (s: number): number => clamp(Math.round(s / STEP), 0, t.n - 1);
   const line = t.line[at(c.s + look)]!;
@@ -606,6 +621,7 @@ function think(r: Race, a: Racer): void {
     }
     for (const o of r.racers) {
       if (o === a || o.down > 0) continue;
+      if (o.way !== a.way) continue;
       const gap = o.car.s - c.s;
       if (gap > 1 && gap < 26 && o.car.speed < v + 1 && Math.abs(o.car.d - d) < 2.2) e += (1.7 - gap / 20) * (o === me ? 1 - b.rage : 1);
     }
@@ -614,8 +630,8 @@ function think(r: Race, a: Racer): void {
   b.lane = best;
   let aim = best;
   // Los bravos se le tiran encima al jugador si van parejos.
-  const near = me.car.s - c.s;
-  if (b.rage > 0.4 && me.down <= 0 && Math.abs(near) < 5 && r.time > 8 && Math.sin(r.time * 0.9 + b.pick * 6) < b.rage - 0.35) aim = clamp(me.car.d, -half, half);
+  const near = along(r, me) - along(r, a);
+  if (b.rage > 0.4 && me.down <= 0 && Math.abs(near) < 5 && !a.way && r.time > 8 && Math.sin(r.time * 0.9 + b.pick * 6) < b.rage - 0.35) aim = clamp(me.car.d, -half, half);
   const jump = t.jumps.find((j) => c.s > j.at - 42 && c.s < j.at + j.gap);
   if (jump) aim = c.d * 0.4;
   const s = Math.min(t.length, c.s + look), p = place(t, s, aim);
@@ -623,25 +639,60 @@ function think(r: Race, a: Racer): void {
   const dx = p.x - c.x, dz = p.z - c.z, fwd = dx * M[6]! + dz * M[8]!, left = dx * M[0]! + dz * M[2]!;
   const angle = Math.atan2(left, Math.max(0.1, fwd));
   const max = steerMax(c.spec, v);
-  inp.steer = clamp((Math.atan((2 * c.spec.base * Math.sin(angle)) / Math.hypot(dx, dz)) / max) * 1.7 - c.wy * 0.05, -1, 1);
-  const rules = LEVELS[r.level];
-  const skill = b.skill * rules.skill + clamp((me.car.s - c.s) / 420, -0.13, 0.13) * rules.band;
+  const rules = LEVELS[r.level], dist = Math.hypot(dx, dz);
+  inp.steer = clamp((Math.atan((2 * c.spec.base * Math.sin(angle)) / dist) / max) * 1.7 - c.wy * 0.05, -1, 1);
+  const skill = b.skill * rules.skill + clamp(near / 420, -0.13, 0.13) * rules.band;
   let want = Infinity;
   for (let q = 0; q < 4; q++) want = Math.min(want, t.pace[at(c.s + v * (0.1 + q * 0.16))]!);
-  want = Math.min(want * skill * Math.sqrt(c.spec.grip), 62 * skill);
+  want = Math.min(want * skill * rules.corner * Math.sqrt(c.spec.grip), rules.top * skill);
+  if (t.lift) for (let q = 0; q < 4; q++) want = Math.min(want, t.lift[at(c.s + v * (0.05 + q * 0.12))]!);
   if (jump) want = Math.max(want, jump.gap ? 27 : 22);
   if (cost > 5 && !jump) want = Math.min(want, 15);
-  if (Math.abs(c.d) > t.map.half) want = Math.min(want, 20);
+  // En la vía, salirse obliga a bajar; en campo abierto, solo si ya se apartó mucho de su ruta.
+  if (Math.abs(c.d) > (t.world ? 22 : t.map.half)) want = Math.min(want, t.world ? 27 : 20);
   inp.gas = v < want ? 1 : v < want + 1 ? 0.35 : 0;
   inp.brake = v > want + 2 ? clamp((v - want) / 7, 0.2, 1) : 0;
   inp.hand = false;
-  if (Math.abs(c.drift) > 0.4) inp.gas *= 0.5;
+  if (!(rules.drift && !jump && cost < 5 && skid(t, c, inp, dx, dz, dist)) && Math.abs(c.drift) > 0.4) inp.gas *= 0.5;
   const clear = Math.min(t.pace[at(c.s + 30)]!, t.pace[at(c.s + 60)]!) > v + 10;
   inp.nitro = a.nitro > 0.3 && clear && Math.abs(c.drift) < 0.15 && c.air === 0 && near > -60 ? true : inp.nitro && a.nitro > 0.05 && clear;
   if (a.nitro < 0.5) a.nitro += 0.012 * DT * 4;
   // Clavado de frente contra algo: marcha atrás un momento.
   b.stuck = Math.abs(c.speed) < 1.5 ? b.stuck + DT * 4 : 0;
 }
+/**
+ * El derrape de los rivales: en una curva cerrada tiran el freno de mano, sostienen con gas y curva, y enderezan al
+ * salir. El volante sale de cuánto hay que doblar el camino del carro, no la trompa. Dice si lo está usando.
+ */
+function skid(t: Track, c: Car, inp: CarInput, dx: number, dz: number, dist: number): boolean {
+  const v = Math.hypot(c.vx, c.vz);
+  if (v < 9 || c.air > 0) return false;
+  const ux = c.vx / v, uz = c.vz / v, turn = Math.atan2(dx * uz - dz * ux, dx * ux + dz * uz);
+  /** Agarre que pide la curva, comparado con el que hay. */
+  const need = (v * v * 2 * Math.sin(turn)) / dist / (GRIP[c.wheels[0]!.surface] * c.spec.grip * 9.81);
+  if (!c.slide) {
+    const h = (s: number): number => t.h[clamp(Math.round(s / STEP), 0, t.n - 1)]!, bend = Math.atan2(Math.sin(h(c.s + 6 + v * 1.3) - h(c.s + 2)), Math.cos(h(c.s + 6 + v * 1.3) - h(c.s + 2)));
+    // Por fuera de la vía no se arriesga.
+    if (v < 13 || (!t.world && Math.abs(c.d) > t.map.half - 0.6) || Math.abs(bend) < (t.world ? 0.45 : SKID) || Math.abs(need) < (t.world ? 0.55 : 0.75) || Math.abs(need) > 1.75 || bend * need < 0) return false;
+    inp.steer = Math.sign(bend);
+    inp.hand = true;
+  } else {
+    const way = Math.sign(c.slide), pull = need * way;
+    // Ya casi salió: endereza de una vez.
+    if (pull < 0.4) { inp.steer = -way * 0.5; inp.gas = 1; inp.brake = 0; return true; }
+    inp.steer = way * clamp((pull - 1.15) / 0.65, 0.2, 1);
+    // Si la curva pide más de lo que el derrape da, o ya se está abriendo, suelta el gas.
+    inp.gas = pull > 1.5 || (!t.world && Math.abs(c.d) > t.map.half - 0.4 && c.d * way < 0) ? 0 : 1;
+    inp.hand = Math.abs(c.slide) < 0.7;
+    inp.brake = 0;
+    return true;
+  }
+  inp.brake = 0;
+  inp.gas = 1;
+  return true;
+}
+/** Giro (radianes) desde el que a un rival le conviene derrapar en la vía. En campo abierto sobra espacio y lo hace antes. */
+const SKID = 0.75;
 /** Un piloto automático que maneja como un rival: lo usan las pruebas, las repeticiones y los videos. */
 export function autopilot(r: Race, skill = 1): CarInput {
   const me = r.racers[0]!;

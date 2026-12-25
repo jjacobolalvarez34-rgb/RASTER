@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { noInput, setCar } from './physics.ts';
-import { autopilot, back, newRace, PARTS, partAt, tickRace, type Race } from './race.ts';
+import { along, autopilot, back, newRace, PARTS, partAt, tickRace, type Race } from './race.ts';
 import { STEP, type Track } from './track.ts';
 import { bearing, buildTrek, REACHED, REPAIR, TREK } from './trek.ts';
 import { GRID, PACE, PLOT, PLOTS, SIDE, worldY } from './world.ts';
@@ -127,6 +127,28 @@ describe('Travesía: las reglas', () => {
     expect(Math.hypot(c.x - 500, c.z + 1500)).toBeLessThan(1);
     expect(c.y).toBeGreaterThan(worldY(track.world!, 500, -1500));
   });
+  it('hay tres rutas de verdad distintas entre los mismos hitos, en seco y sin escalones donde se cruzan', () => {
+    const all = [track, ...track.ways!];
+    expect(all.length).toBe(3);
+    for (const w of all) {
+      let least = Infinity, step = 0;
+      for (let i = 1; i < w.n; i++) { least = Math.min(least, w.y[i]!); step = Math.max(step, Math.abs(w.y[i]! - w.y[i - 1]!)); }
+      expect(least).toBeGreaterThan(track.waterY + 0.5);
+      expect(step / STEP).toBeLessThan(0.9);
+      expect(w.marks!.every((s, i) => s > (w.marks![i - 1] ?? 0))).toBe(true);
+    }
+    for (const w of track.ways!) {
+      let far = 0, n = 0;
+      for (let i = 0; i < w.n; i += 40) { let q = Infinity; for (let j = 0; j < track.n; j += 10) q = Math.min(q, Math.hypot(w.x[i]! - track.x[j]!, w.z[i]! - track.z[j]!)); far += q; n++; }
+      expect(far / n).toBeGreaterThan(70);
+    }
+  });
+  it('los rivales se reparten las rutas, y el puesto se cuenta parejo: en cada hito todos van igual', () => {
+    const r = race(7), ways = new Set(r.racers.slice(1).map((a) => a.way));
+    expect(ways.size).toBe(3);
+    expect(r.racers[0]!.way).toBeUndefined();
+    for (const a of r.racers.slice(1)) for (let i = 0; i < 5; i++) { a.car.s = (a.way ?? track).marks![i]!; expect(along(r, a)).toBeCloseTo(track.marks![i]!, 1); }
+  });
   it('se puede terminar: un piloto que conoce el camino marca los cinco hitos y sigue entero', () => {
     const r = race(2);
     for (let i = 0; i < 60 * 480 && !r.over; i++) { tickRace(r, autopilot(r, 1), 1 / 60); r.events.length = 0; }
@@ -136,4 +158,13 @@ describe('Travesía: las reglas', () => {
     // Todo el camino a fondo gasta menos de la mitad del tanque.
     expect(r.racers[0]!.fuel).toBeGreaterThan(0.5);
   }, 120_000);
+  it('en Difícil los siete rivales avanzan parejo por su ruta, derrapan y no se quedan botados', () => {
+    const r = newRace({ map: TREK.id, car: 'colibri', level: 'dificil', seed: 5, rivals: 7, track }), slid = new Set<number>();
+    for (let i = 0; i < 30 * 150; i++) { tickRace(r, { ...noInput(), hand: true }, 1 / 30); r.racers.forEach((a, n) => { if (Math.abs(a.car.slide) > 0.9) slid.add(n); }); r.events.length = 0; }
+    expect(slid.size).toBeGreaterThanOrEqual(6);
+    // Dos minutos y medio: más de 4 km cada uno, casi 100 km/h de promedio.
+    const alive = r.racers.slice(1).filter((a) => !a.out);
+    expect(alive.length).toBeGreaterThanOrEqual(6);
+    expect(Math.min(...alive.map((a) => along(r, a)))).toBeGreaterThan(4000);
+  }, 60_000);
 });

@@ -251,7 +251,7 @@ const specs = (): string => {
 const SCREENS: Record<string, Screen> = {
   inicio: {
     title: 'DERRAPE',
-    sub: () => 'Ocho kilómetros sin camino marcado, y una carta en blanco.',
+    sub: () => 'Ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
       { name: 'Carreras', go: () => showMenu('carreras') },
@@ -300,7 +300,7 @@ const SCREENS: Record<string, Screen> = {
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
   travesia: {
-    title: 'Travesía', back: 'inicio', sub: () => 'Del mar al páramo sin camino marcado. La carta está en blanco: la dibujas al andar.',
+    title: 'Travesía', back: 'inicio', sub: () => 'Del mar al páramo sin camino marcado. La carta muestra las montañas; la ruta la escoges tú.',
     rows: () => [
       { name: 'Salir', go: () => void start('travesia', TREK.id) },
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
@@ -360,7 +360,7 @@ const SCREENS: Record<string, Screen> = {
   fin: {
     title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
     sub: () => {
-      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Dibujaste el ${Math.round(chart.known * 100)} % de la carta.`;
+      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.`;
       if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
       if (kind === 'libre') return race!.track.map.name;
@@ -545,7 +545,7 @@ function hud(r: Race): void {
     if (mapTick++ % 2 === 0) chart.draw(r, sheet);
     put('hud-km', `Hito ${Math.min(r.trek.next + 1, r.track.world!.hitos.length)} de ${r.track.world!.hitos.length}`);
     put('hud-cap', heading(r));
-    if (sheet) put('hud-known', `Dibujado: ${Math.round(chart.known * 100)} %. La cuadrícula es de 1 km.`);
+    if (sheet) put('hud-known', 'Cuadros de 1 km. Los triángulos son cumbres, con su altura en metros.');
   } else if (mapTick++ % 2 === 0) map.draw(r);
   if (!r.trek) put('hud-km', `Faltan ${(Math.max(0, r.finishS - c.s) / 1000).toFixed(1).replace('.', ',')} km`);
   if (r.chaser?.on) {
@@ -617,8 +617,6 @@ function tell(e: RaceEvent, r: Race): void {
   else if (e.type === 'fuera') { if (e.who === 0) toast('Carro inutilizable', 'bad'); else if (r.racers[e.who]!.blame !== 0) toast(`${e.name} quedó fuera`); }
   else if (e.type === 'alcanza') toast(`Te alcanzó: ${r.track.map.chaser!.name}`, 'bad');
   else if (e.type === 'hito') {
-    const h = r.track.world!.hitos[e.n - 1]!;
-    chart.survey(h.x, h.z);
     if (e.left) toast(`${e.name}. ${e.left === 1 ? 'Falta 1 hito' : `Faltan ${e.left} hitos`}`, 'good');
   } else if (e.type === 'meta') toast(r.solo ? 'Meta' : e.place === 1 ? 'Primero' : `${e.place}.º puesto`, e.place === 1 ? 'good' : '');
 }

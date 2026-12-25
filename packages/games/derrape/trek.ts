@@ -1,20 +1,24 @@
-// DERRAPE: la Travesía. Una etapa de rally de verdad: no hay vía, hay cinco hitos y un mapa en blanco que
-// se dibuja al recorrerlo. Aquí el camino conocido se vuelve una "pista" para que los rivales y el tiempo
-// funcionen igual que en las carreras.
+// DERRAPE: la Travesía. Una etapa de rally de verdad: no hay vía, hay cinco hitos y una carta con las
+// montañas pero sin camino. Aquí cada ruta posible se vuelve una "pista" para que los rivales y el tiempo funcionen
+// igual que en las carreras.
 
 import type { MapDef } from './maps.ts';
 import { STEP, type Track } from './track.ts';
 import { clamp } from './util.ts';
-import { buildWorld } from './world.ts';
+import { buildWorld, type Way, type World } from './world.ts';
 
 export const TREK: MapDef = {
-  id: 'travesia', name: 'Travesía', place: 'Del mar al páramo. El mapa lo dibujas tú.', seed: 4, plan: '', half: 6, limit: 1e9, road: 'grava', off: 'grava',
+  id: 'travesia', name: 'Travesía', place: 'Del mar al páramo. La ruta la escoges tú.', seed: 4, plan: '', half: 6, limit: 1e9, road: 'grava', off: 'grava',
   hills: 0, wave: 1, bumps: 0, land: { amp: 0, size: 1, wall: 0, at: 0, rise: 1 }, water: true, props: [], hazards: [], gap: 1e9, junk: 0,
 };
 
 export function buildTrek(seed = TREK.seed): Track {
-  const { world, way } = buildWorld(seed, STEP), { n, x, z, y } = way;
-  const h = new Float32Array(n), k = new Float32Array(n), pace = new Float32Array(n);
+  const { world, ways } = buildWorld(seed, STEP), [main, ...rest] = ways.map((w) => asTrack(world, w));
+  return { ...main!, ways: rest };
+}
+/** Una ruta del mundo, como si fuera la pista de una carrera. */
+function asTrack(world: World, { n, x, z, y, marks }: Way): Track {
+  const h = new Float32Array(n), k = new Float32Array(n), pace = new Float32Array(n), lift = new Float32Array(n);
   let last = 0;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2);
@@ -28,12 +32,16 @@ export function buildTrek(seed = TREK.seed): Track {
     k[i] = (h[b]! - h[a]!) / ((b - a) * STEP);
     // Se frena por la curva y también por el lomo: a fondo en un filo, el carro sale volando.
     const p = Math.max(0, i - 8), q = Math.min(n - 1, i + 8), crest = Math.max(1e-5, (2 * y[i]! - y[p]! - y[q]!) / (8 * STEP) ** 2);
-    pace[i] = Math.min(52, Math.sqrt(8.2 / Math.max(1e-4, Math.abs(k[i]!))), Math.sqrt(15 / crest));
+    pace[i] = Math.min(70, Math.sqrt(8.2 / Math.max(1e-4, Math.abs(k[i]!))));
+    lift[i] = Math.sqrt(LIFT / crest);
   }
-  for (let i = n - 2; i >= 0; i--) pace[i] = Math.min(pace[i]!, Math.sqrt(pace[i + 1]! ** 2 + 2 * 3.6 * STEP));
+  for (let i = n - 2; i >= 0; i--) {
+    pace[i] = Math.min(pace[i]!, Math.sqrt(pace[i + 1]! ** 2 + 2 * 3.6 * STEP));
+    lift[i] = Math.min(lift[i]!, Math.sqrt(lift[i + 1]! ** 2 + 2 * 4.5 * STEP));
+  }
   return {
-    map: TREK, world, n, length: (n - 1) * STEP, x, y, z, h, k, bank: new Float32Array(n), base: y, hole: new Uint8Array(n), ford: new Uint8Array(n),
-    surface: Array.from({ length: n }, () => 'grava' as const), jumps: [], fords: [], waterY: world.waterY, line: new Float32Array(n), pace,
+    map: TREK, world, marks, n, length: (n - 1) * STEP, x, y, z, h, k, bank: new Float32Array(n), base: y, hole: new Uint8Array(n), ford: new Uint8Array(n),
+    surface: Array.from({ length: n }, () => 'grava' as const), jumps: [], fords: [], waterY: world.waterY, line: new Float32Array(n), pace, lift,
     grid: { x0: 0, z0: 0, w: 2, d: 2, height: new Float32Array(4), dist: new Float32Array(4), near: new Int32Array(4).fill(-1) }, props: world.plots.flat(), solids: [],
   };
 }
@@ -54,6 +62,8 @@ export function bearing(ax: number, az: number, bx: number, bz: number): { cap: 
   const deg = (Math.atan2(-(bx - ax), bz - az) * 180) / Math.PI;
   return { cap: (deg + 360) % 360, far: Math.hypot(bx - ax, bz - az) };
 }
+/** Cuánto pesa menos el carro en un lomo antes de que se despegue (m/s²). */
+const LIFT = 11;
 export const REACHED = 34;
 /** Taller de los hitos: qué tan cerca hay que parar y cuántos segundos toma. */
 export const SERVICE = 60, REPAIR = 10;
