@@ -6498,3 +6498,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Para decidir: las escenas no cuentan en la dificultad, así que un nivel hecho casi solo de escenas sale "Fácil".
 - Sigue: videos de partidas y tráiler (falta la canción de ElevenLabs), y las cinemáticas cuando el dueño escriba la historia.
 - Antes de hacer público PULSO: quitar Find Your Flame.
+
+## 2026-12-24 — Paso 131: videos de partidas de PULSO
+
+**Qué pidió el dueño:** un video de una partida de Find Your Flame y otro de otra canción, con los efectos y un jefe, a 30 cuadros o más y con música.
+
+**Qué se hizo**
+- Grabador nuevo en PULSO (`marca/trailer/partida.cjs`): toma un `.pulso` con su música, el piloto juega la canción entera y se graba cuadro por cuadro.
+- Dos partidas en 1920x1080 a 60 cuadros, dificultad Difícil, sin perder vidas: Find Your Flame (4:03, jefe Despertador) e It's Been So Long (2:59, jefe Iris). Están en `D:\Admin\Downloads\PULSO-videos`. No van en ningún repositorio.
+- **Error encontrado y corregido:** el premio "tempo lento" frenaba la música y el grabador no, así que la imagen quedaba hasta 0,9 s adelante. Se rehizo el sonido.
+
+**Pruebas:** la música de cada video se comparó con la canción original cada 20 segundos: el mismo desfase en todos los puntos.
+
+**Pendiente**
+- En curso: versiones verticales para reels, con el jefe de cada una.
+- En vertical, la instrucción de los jefes se monta sobre los círculos de fallos (se vio en Iris y en Despertador). Por arreglar en PULSO.
+- El grabador del primer tráiler (`graba.cjs`) falla en las escenas; el tráiler nuevo sale del grabador nuevo.
+- Del usuario: la canción del tráiler en ElevenLabs. "Sync fork".
