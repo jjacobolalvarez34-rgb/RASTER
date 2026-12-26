@@ -322,6 +322,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
+  - [idea del dueño, 2026-12-25; sin empezar] **DAKART, megamundo para un modo historia.** Palabras del dueño: "quiero un megamundo en el DAKART, uno masivo, para un modo historia".
+    - Por hablar con el dueño antes de empezar: qué tan grande, si se recorre libre o por etapas, qué se hace entre carreras, de qué va la historia y qué pasa con el modo historia que ya existe.
+    - Condición que ya había puesto: mínimo 30 cuadros por segundo en su computador. Hay que probar primero que el terreno se cargue por pedazos mientras se maneja.
   - [sigue; el dueño escogió A y B al azar, D-143] **DAKART, personajes con identidad propia:** presentadores y camarógrafo, nada realista. Opciones y modelos en `docs/juegos/dakart-personajes/`.
   - [hecho 2026-12-25, DAKART 1.0.2, D-142] **DAKART, voz de quien relata y los presentadores en pantalla cada tanto.** 78 frases del colombiano (`QpDQJR3frbDwOhTIo8nW`).
   - [ ] **DAKART, voz de la comentarista:** Azul María (`5cAEl5pmt1KzVALYwoXh`), escogida por el dueño. Los créditos gratis se acabaron; se renuevan hacia el 2027-01-09. Hoy ella sale solo en letras. Antes de cobrar por DAKART hay que volver a grabar todo con un plan que dé licencia comercial.

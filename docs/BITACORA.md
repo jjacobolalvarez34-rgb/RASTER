@@ -6961,3 +6961,4 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - El dueño escogió **A y B, intercaladas al azar** (D-143). Los modelos y la hoja quedaron guardados en `docs/juegos/dakart-personajes/`.
 - Sigue: pasarlas a `crew.ts`, con la boca en movimiento al hablar, y llevar el estilo al público y a los pilotos. Sería DAKART 1.0.3.
 - **Antes de todo, el 2026-12-26:** instaladores que busquen la instalación que ya hay y la actualicen (primero en `PENDIENTES.md`).
+- Idea nueva del dueño, anotada en `PENDIENTES.md`: un megamundo en DAKART para un modo historia.
