@@ -93,8 +93,9 @@ Cómo se sienten: derrapan, saltan, se abollan donde les pegan y se llenan de ba
 
 **Presentadores** (inventados):
 
-- **Chucho Ibáñez** relata. Pelo canoso. Tiene voz grabada, hecha con inteligencia artificial.
-- **Marisol Duarte** comenta y le lleva la contraria. Por ahora sale solo en letras.
+- Cada uno tiene dos versiones que salen al azar: gente de caricatura o aparatos con cara de luces (desde DAKART 1.0.3).
+- **Chucho Ibáñez** relata. Sombrero vueltiao y bigotazo blanco, o televisor viejo con bigote de luces. Tiene voz grabada, hecha con inteligencia artificial.
+- **Marisol Duarte** comenta y le lleva la contraria. Pelo enorme y gafas amarillas, o pantalla redonda que sonríe. Por ahora sale solo en letras.
 
 Frases de Chucho: "¡Eso ya no es un carro, es un cohete!", "¡Pasa por un lado y no pide permiso!", "Va adelante, pero no puede ni parpadear."
 
@@ -168,7 +169,7 @@ Todas salen del juego, sin retoques (la 10 solo está recortada en los bordes). 
 | `08-nevado-llegada.png` | Nevado: llegada de primero, derrapando |
 | `09-nevado-campamento.png` | Nevado: el campamento en la nieve, desde el aire |
 | `10-transmision-dron.png` | La transmisión: tres carros peleando en Costa brava, desde el dron |
-| `11-transmision-cabina.png` | La cabina: Chucho a la izquierda y Marisol a la derecha |
+| `11-transmision-cabina.png` | La cabina, con los personajes de antes de la 1.0.3: tomar otra |
 | `12-transmision-a-ras-de-piso.png` | La transmisión a ras de piso, entre el pasto |
 | `13-transmision-salinas.png` | La transmisión sobre las salinas rosadas |
 | `14-pantallita.png` | Manejando con la transmisión en la esquina |

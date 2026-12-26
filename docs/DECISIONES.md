@@ -1354,7 +1354,7 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 ## D-143 — Los personajes de DAKART salen de dos familias, al azar
 **Fecha:** 2026-12-25
 **Decisión:** el dueño escogió la A (gente de caricatura) y la B (aparatos con cara de luces), intercaladas al azar. Nada realista. Los modelos están en `docs/juegos/dakart-personajes/`.
-**Por definir al hacerlo:** si el azar es por carrera o por persona. Propuesta: por carrera, con la misma semilla para todos en una sala, para que los amigos vean a los mismos presentadores.
+**Cómo quedó (DAKART 1.0.3, 2026-12-26):** se sortea por persona y sale de la semilla de la carrera, así que las familias se mezclan en la misma cabina y todos los de una sala ven a los mismos. Los camarógrafos cambian de un hito a otro. Código en `cast.ts`.
 
 ## D-144 — El instalador de Windows busca la instalación que ya hay y la actualiza
 **Fecha:** 2026-12-26

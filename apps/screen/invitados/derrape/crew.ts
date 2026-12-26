@@ -1,5 +1,5 @@
-// DAKART: la gente y los aparatos de la transmisión. El helicóptero, la cabina con quienes narran y los
-// camarógrafos que esperan en cada hito.
+// DAKART: los aparatos de la transmisión (el helicóptero y la cabina) y la gente del público y de los equipos.
+// Quienes narran y quienes cargan la cámara están en cast.ts.
 
 import { write } from './camp.ts';
 import type { MeshData, V3 } from './gl.ts';
@@ -59,7 +59,7 @@ export function tailModel(): MeshData {
   return s.done();
 }
 
-interface Look { skin: V3; hair: V3; shirt: V3; pants: V3; long?: boolean; cap?: V3; phones?: boolean }
+interface Look { skin: V3; hair: V3; shirt: V3; pants: V3; long?: boolean; cap?: V3 }
 /** Cabeza y tronco, con la cadera en el origen y mirando hacia +z. */
 function torso(s: Shape, o: Look): void {
   const skin: Mat3 = { color: o.skin, rough: 0.7 };
@@ -72,12 +72,6 @@ function torso(s: Shape, o: Look): void {
   s.use(cloth(o.hair)).with({ t: [0, 0.79, -0.012], s: [0.95, 1.02, 1] }, () => s.blob(0.139, 8, 12, (_x, y, z) => (z > 0.35 && y < 0.55 ? 0.72 : y < -0.45 ? 0.7 : 1)));
   if (o.long) s.box(0.23, 0.3, 0.09, 0, 0.62, -0.1, [0.95, 1]);
   if (o.cap) { s.use(cloth(o.cap)).with({ t: [0, 0.84, 0], s: [1, 0.72, 1.05] }, () => s.blob(0.147, 6, 12, (_x, y) => (y < -0.1 ? 0.6 : 1))); s.box(0.19, 0.02, 0.14, 0, 0.83, 0.17); }
-  if (o.phones) {
-    s.use(dark);
-    for (let i = 0; i < 8; i++) { const a = (i / 8 - 0.5) * Math.PI, b = ((i + 1) / 8 - 0.5) * Math.PI; s.tube([Math.sin(a) * 0.15, 0.78 + Math.cos(a) * 0.17, 0], [Math.sin(b) * 0.15, 0.78 + Math.cos(b) * 0.17, 0], 0.013, 0.013, 5); }
-    for (const k of [-1, 1]) s.use(dark).box(0.045, 0.1, 0.085, k * 0.142, 0.755, 0.01).use(lit(clay, 0.4)).box(0.01, 0.05, 0.045, k * 0.167, 0.755, 0.01);
-    s.use(dark).tube([0.145, 0.73, 0.03], [0.05, 0.67, 0.17], 0.008, 0.008, 4).box(0.03, 0.022, 0.022, 0.045, 0.668, 0.175);
-  }
 }
 const arm = (s: Shape, o: Look, a: V3, b: V3, c: V3): void => { s.use(cloth(o.shirt)).tube(a, b, 0.056, 0.047, 7); s.tube(b, c, 0.045, 0.036, 7); s.use({ color: o.skin, rough: 0.7 }).with({ t: c }, () => s.blob(0.05, 5, 7)); };
 
@@ -92,20 +86,6 @@ export function person(s: Shape, o: Look, does: 'arriba' | 'uno' | 'aplaude' | '
   });
 }
 
-/** Quienes narran, sentados y con los brazos en la mesa. */
-const HOSTS: Look[] = [
-  { skin: [0.42, 0.22, 0.13], hair: [0.02, 0.012, 0.01], shirt: clay, pants: [0.03, 0.03, 0.05], long: true, phones: true },
-  { skin: [0.55, 0.33, 0.22], hair: [0.3, 0.28, 0.27], shirt: [0.03, 0.05, 0.09], pants: [0.03, 0.03, 0.05], phones: true },
-];
-export function hostModel(n: number): MeshData {
-  const s = new Shape(), o = HOSTS[n]!, k = n ? 1 : -1;
-  torso(s, o);
-  arm(s, o, [0.24, 0.46, 0], [0.3, 0.17, 0.12], [0.13, 0.14, 0.42]);
-  // El otro brazo se abre hacia afuera, como quien explica.
-  arm(s, o, [-0.24, 0.46, 0], [-0.31, 0.18, 0.13], [-0.14, k > 0 ? 0.3 : 0.14, 0.44]);
-  s.use(cloth(o.pants)).tube([0.1, 0, 0], [0.11, 0, 0.42], 0.085, 0.07, 7).tube([-0.1, 0, 0], [-0.11, 0, 0.42], 0.085, 0.07, 7);
-  return s.done();
-}
 /** Dónde queda la cadera de cada uno dentro de la cabina, y desde dónde se les filma. */
 export const SEATS: V3[] = [[0.62, 1.12, -0.5], [-0.62, 1.12, -0.5]];
 export const BOOTH = { eye: [0.55, 2.05, 3.5] as V3, look: [0, 1.66, -0.45] as V3 };
@@ -143,23 +123,5 @@ export function boothModel(): MeshData {
   write(s, 'EN VIVO', 0.22, roof + 0.55, d - 0.04, 3.2, 0.44, lit([1, 0.95, 0.9], 0.6));
   s.use(steel).tube([1.8, roof, -1], [1.8, roof + 3.4, -1], 0.04, 0.02, 6);
   s.with({ t: [-1.3, roof + 0.62, -0.7], r: [-0.8, 0.5, 0] }, () => { s.lathe([[0.02, -0.05], [0.3, 0.02], [0.55, 0.16], [0.7, 0.34], [0.68, 0.36], [0.5, 0.18], [0.02, 0]], 16); s.tube([0, 0, 0], [0, 0.5, 0], 0.02, 0.02, 5); });
-  return s.done();
-}
-
-/** Camarógrafo de pie con su trípode, mirando hacia +z. */
-export function crewModel(n: number): MeshData {
-  const s = new Shape(), o: Look = [{ skin: [0.3, 0.16, 0.1], hair: [0.02, 0.015, 0.01], shirt: clay, pants: [0.12, 0.1, 0.07], cap: [0.02, 0.02, 0.025] }, { skin: [0.5, 0.29, 0.19], hair: [0.12, 0.06, 0.03], shirt: [0.75, 0.5, 0.06], pants: [0.04, 0.05, 0.08], cap: clay }][n % 2]! as Look;
-  s.with({ t: [0, 0.92, -0.42] }, () => {
-    torso(s, o);
-    s.use({ color: sun, rough: 0.8 }).box(0.42, 0.34, 0.25, 0, 0.28, 0, [1.1, 0.95]);
-    arm(s, o, [0.24, 0.46, 0], [0.3, 0.3, 0.2], [0.13, 0.5, 0.4]);
-    arm(s, o, [-0.24, 0.46, 0], [-0.3, 0.28, 0.18], [-0.1, 0.42, 0.38]);
-    s.use(cloth(o.pants)).tube([0.1, 0.05, 0], [0.13, -0.45, 0.03], 0.09, 0.07, 7).tube([0.13, -0.45, 0.03], [0.14, -0.88, -0.02], 0.07, 0.055, 7).tube([-0.1, 0.05, 0], [-0.14, -0.45, -0.04], 0.09, 0.07, 7).tube([-0.14, -0.45, -0.04], [-0.16, -0.88, -0.1], 0.07, 0.055, 7);
-    s.use(dark).box(0.11, 0.09, 0.27, 0.14, -0.88, 0.04).box(0.11, 0.09, 0.27, -0.16, -0.88, -0.05);
-  });
-  s.use(steel);
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; s.tube([0, 1.32, 0.1], [Math.sin(a) * 0.5, -0.1, 0.1 + Math.cos(a) * 0.5], 0.022, 0.018, 5); }
-  s.use(dark).box(0.2, 0.24, 0.5, 0, 1.5, 0.06).tube([0, 1.51, 0.3], [0, 1.51, 0.56], 0.075, 0.09, 10).box(0.06, 0.09, 0.14, 0.12, 1.6, -0.14);
-  s.use(lit([1, 0.04, 0.03], 1)).box(0.04, 0.03, 0.02, 0.05, 1.64, 0.3);
   return s.done();
 }

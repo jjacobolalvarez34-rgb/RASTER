@@ -6982,3 +6982,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - En curso: compilar la 0.6.3 (`.tmp/build-0.6.3.sh`; el avance queda en `.tmp/build-0.6.3.estado`).
 - Del usuario: abrir el instalador 0.6.3 en su computador, que tiene la 0.6.1, y subir la 0.6.3.
 - Sigue: personajes A y B en DAKART.
+
+## 2026-12-26 — Paso 155: personajes nuevos en DAKART (1.0.3)
+
+**Qué pidió el dueño:** los personajes A y B, intercalados al azar.
+
+**Qué se hizo**
+- `cast.ts`: Chucho, Marisol y los camarógrafos en las dos familias, con dos colores de camarógrafo. Se quitaron los de antes.
+- Se sortea por persona con la semilla de la carrera (D-143). Mueven la boca al hablar y parpadean.
+- DAKART pasa a 1.0.3. Las cámaras y el director no cambiaron.
+
+**Pruebas**
+- Tres pruebas nuevas: sorteo parejo y repetible, la boca solo se abre al hablar y el peso de cada figura.
+- Fotos en el juego de las cuatro mezclas de la cabina y los cuatro camarógrafos.
+- 150 segundos de carrera transmitida, sin errores.
+- Sin medir: cuadros por segundo, porque el computador estaba compilando.
+
+**Pendiente**
+- Medir los cuadros por segundo y armar la tienda con DAKART 1.0.3.
+- Del usuario: verlos en una carrera.
+- Sigue: público y pilotos con el mismo estilo; poderes de PULSO.

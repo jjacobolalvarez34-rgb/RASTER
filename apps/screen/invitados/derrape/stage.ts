@@ -12,7 +12,8 @@ import { LINE, worldY } from '../../../../packages/games/derrape/world.ts';
 import { booth, Heli, type Tv } from './broadcast.ts';
 import { archModel, tentModel } from './camp.ts';
 import { carModel, openBody, PAINTS, type CarModel } from './car-models.ts';
-import { boothModel, crewModel, heliModel, hostModel, rotorModel, SEATS, tailModel } from './crew.ts';
+import { crewModel, faceAt, familyOf, hostModel } from './cast.ts';
+import { boothModel, heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
 import { cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
@@ -182,7 +183,8 @@ export class Stage {
       if (Math.hypot(tv.x - c.x, tv.z - c.z) < 90) SEATS.forEach((q, n) => {
         // Quien habla se mueve más: cabecea y se gira hacia el otro.
         const on = this.talking === n ? 1 : 0.18, y = tv.y + q[1] + Math.abs(Math.sin(time * 5.3 + n)) * 0.012 * on, cos = Math.cos(tv.rot), sin = Math.sin(tv.rot);
-        out.push({ mesh: keep(`narra${n}`, () => hostModel(n)), m: mul(facing(tv.rot, [tv.x + cos * q[0] + sin * q[2], y, tv.z - sin * q[0] + cos * q[2]]), mul(spinY((n ? 0.22 : -0.22) + Math.sin(time * 1.3 + n * 2) * 0.09 * on), spinX(Math.sin(time * 4.1 + n) * 0.035 * on))) });
+        const family = familyOf(r.seed, n), face = faceAt(time, n, this.talking === n);
+        out.push({ mesh: keep(`narra${n} ${family} ${face}`, () => hostModel(n, family, face)), m: mul(facing(tv.rot, [tv.x + cos * q[0] + sin * q[2], y, tv.z - sin * q[0] + cos * q[2]]), mul(spinY((n ? 0.22 : -0.22) + Math.sin(time * 1.3 + n * 2) * 0.09 * on), spinX(Math.sin(time * 4.1 + n) * 0.035 * on))) });
       });
     }
     r.camp.slice(0, r.racers.length).forEach((p, n) => { const a = r.racers[n]!, [p1, p2] = PAINTS[a.paint % PAINTS.length]!; out.push({ mesh: keep(`carpa ${a.name} ${a.land} ${a.paint}`, () => tentModel(a.name, a.land, p1, p2)), m: facing(p.rot, [p.x, p.y, p.z]) }); });
@@ -221,9 +223,9 @@ export class Stage {
         if (g) { x = g.x + Math.cos(g.rot) * 8 * k + Math.sin(g.rot) * 6; z = g.z - Math.sin(g.rot) * 8 * k + Math.cos(g.rot) * 6; }
         for (const { car: c } of r.racers) { const q = Math.hypot(c.x - x, c.z - z); if (q < near) { near = q; see = c; } }
         if (near < 9) { const k = (9 - near) / Math.max(0.5, near); x += (x - see.x) * k; z += (z - see.z) * k; }
-        const key = `camarografo${i}`;
+        const family = familyOf(r.seed, 10 + n * 2 + i), key = `camarografo${i} ${family}`;
         let m = this.rings.get(key);
-        if (!m) this.rings.set(key, (m = upload(this.gl, crewModel(i))));
+        if (!m) this.rings.set(key, (m = upload(this.gl, crewModel(i, family))));
         out.push({ mesh: m, m: facing(Math.atan2(see.x - x, see.z - z), [x, gridHeight(r.track, x, z), z]) });
       }
     });

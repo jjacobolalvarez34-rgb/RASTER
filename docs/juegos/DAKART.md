@@ -66,6 +66,7 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Cámaras:** helicóptero que se ve y se oye en el cielo, camarógrafos en la ruta, a ras de piso, grúa, dron, carro escolta, a bordo y la cabina.
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
 - **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
+- **Personajes** (D-143): dos familias, nada realistas. "Una seña" es gente de caricatura: Chucho con sombrero vueltiao y bigotazo, Marisol con pelo enorme y gafas amarillas. "Cabeza de señal" son aparatos: Chucho televisor, Marisol pantalla redonda, y el camarógrafo es un trípode con una cámara por cabeza. En cada carrera se sortea la familia de cada quien, así que se mezclan; los camarógrafos cambian de un hito a otro. En una sala todos ven a los mismos. Abren la boca al hablar y parpadean.
 - **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras. Chucho tiene además su voz grabada (`narrador.mp3`, 78 frases hechas con ElevenLabs), que funciona sin internet; dice el nombre de los rivales de la casa, y el de los amigos sale solo escrito. Se apaga en Gráficos.
 
 ### Ver una carrera de otro
@@ -201,7 +202,7 @@ Mínima y Ultra no se han medido.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
-- Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `narrator.ts` (las frases grabadas), `tv.ts` (letreros), `crew.ts` (helicóptero, cabina y gente).
+- Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `narrator.ts` (las frases grabadas), `tv.ts` (letreros), `cast.ts` (presentadores y camarógrafos), `crew.ts` (helicóptero, cabina y público).
 - Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros
