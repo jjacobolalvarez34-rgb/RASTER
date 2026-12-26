@@ -16,6 +16,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist', 'raster');
 const step = (msg) => console.log(`\n▸ ${msg}`);
 
+// Cuando compila Cloudflare (WORKERS_CI=1) solo hace falta la web, no el programa de PC (D-155).
+if (process.env.WORKERS_CI === '1') {
+  step('Compilando la web (Cloudflare)');
+  execSync('pnpm --filter @raster/landing run build', { cwd: root, stdio: 'inherit' });
+  process.exit(0);
+}
+
 step('Compilando pantalla y control (Vite)');
 execSync('pnpm -r --filter "./apps/*" run build', { cwd: root, stdio: 'inherit' });
 

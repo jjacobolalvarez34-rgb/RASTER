@@ -7285,3 +7285,15 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Cómo se probó:** prueba nueva en PULSO que pasa con el arreglo y falla sin él; la toma del tráiler que se quedaba pegada ahora se graba entera.
 
 **Tráiler nuevo de PULSO, versión 1:** 49 segundos a 1080p y 60 cuadros con la canción pop; cuatro tomas del juego con mundos distintos, cortadas en los golpes (0 ms de desfase medidos). El dueño aprobó la letra; falta que vea el video. Está en Descargas, no en el repositorio.
+
+## 2026-12-26 — Paso 170: Cloudflare sin escribir comandos
+
+**Qué pasó:** el segundo intento del dueño compiló bien y falló al subir (`npx wrangler deploy`: "root of a workspace"). El proyecto es un Worker, no Pages, y estaba armando el programa de PC en vez de la web.
+
+**Qué se hizo:** D-155: configuración en `wrangler.jsonc` y la web como única compilación dentro de Cloudflare. `apps/landing/LEEME.md` lo explica.
+
+**Cómo se probó:** copia limpia con `WORKERS_CI=1`: `pnpm run build` deja 173 archivos en `dist/landing`, ninguno de más de 24 MB, y `wrangler deploy --dry-run` lee la carpeta y termina bien. La publicación real la hace Cloudflare; no se ha visto.
+
+**Pendiente del dueño:** mirar si el intento nuevo termina bien, poner las cuatro variables `VITE_` en Build variables and secrets y volver a compilar.
+
+**En curso:** tomas de video de DAKART (`scripts/dakart-tomas.cjs`), grabándose en 1080p.

@@ -1,0 +1,7 @@
+// La web en Cloudflare (D-155): sube la carpeta compilada tal cual, sin código de servidor.
+// Aquí no va ninguna clave. Las salas por internet son otro proyecto, con su propio archivo (apps/sala/wrangler.toml).
+{
+  "name": "raster",
+  "compatibility_date": "2026-09-01",
+  "assets": { "directory": "./dist/landing" }
+}

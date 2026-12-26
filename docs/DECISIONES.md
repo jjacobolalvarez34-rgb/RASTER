@@ -1440,3 +1440,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **El bombillo de la puerta** no es una luz de la escena (hay pocas y cuestan en todo el dibujo): cada pared calcula el suyo.
 **Costo medido** en la plaza de San Brandón, Intel HD 4600, 1366×768: Baja 10,7 ms, Media 27,1, Alta entre 45 y 50; la versión anterior, medida en la misma tanda, dio 42 a 43 en Alta.
 **De paso:** en las pistas cerradas las casas miraban a la loma; ahora miran a la vía.
+
+## D-155 — La web en Cloudflare se configura desde el repositorio (2026-12-26)
+
+**Qué:** `wrangler.jsonc` en la raíz dice qué carpeta se sube (`dist/landing`), y `scripts/build.mjs` arma solo la web cuando Cloudflare compila (`WORKERS_CI=1`).
+
+**Por qué:** el proyecto que creó el dueño quedó como Worker con los comandos que Cloudflare propone (`pnpm run build` y `npx wrangler deploy`). Con esto esos comandos sirven tal cual y no hay que escribir otros en el panel. En el PC, `pnpm build` sigue armando el programa de siempre.
+
+**Límite:** el nombre del archivo (`raster`) puede no coincidir con el del proyecto en Cloudflare; si el registro lo reclama, se cambia ahí. Las variables `VITE_` van en Settings > Build > Build variables and secrets, no en las del Worker.

@@ -17,6 +17,11 @@ Sitio estático: se compila y la carpeta resultante se sube tal cual a cualquier
 
 Los instaladores pesan entre 17 y 122 MB. Si el hosting limita el tamaño, súbelos a un lugar de descargas (por ejemplo, las versiones de GitHub) y cambia los enlaces.
 
+## Publicar en Cloudflare como Worker (desde GitHub, lo que se usa hoy)
+
+- Build command: `pnpm run build`. Deploy command: `npx wrangler deploy`. Son los que Cloudflare propone; el resto sale de `wrangler.jsonc` (D-155).
+- Las variables `VITE_` de arriba van en Settings > Build > Build variables and secrets. Después de ponerlas hay que volver a compilar.
+
 ## Publicar en Cloudflare Pages (desde GitHub)
 
 - Framework preset: `None`.
