@@ -1448,3 +1448,15 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el proyecto que creó el dueño quedó como Worker con los comandos que Cloudflare propone (`pnpm run build` y `npx wrangler deploy`). Con esto esos comandos sirven tal cual y no hay que escribir otros en el panel. En el PC, `pnpm build` sigue armando el programa de siempre.
 
 **Límite:** el nombre del archivo (`raster`) puede no coincidir con el del proyecto en Cloudflare; si el registro lo reclama, se cambia ahí. Las variables `VITE_` van en Settings > Build > Build variables and secrets, no en las del Worker.
+
+## D-156 — DAKART le responde al control: vibración para todos y gatillos duros en el de PS5 (2026-12-26)
+
+**Qué:** `rumble.ts` convierte lo que le pasa al carro en vibración (`vibrationActuator`, de la página) y en resistencia de los gatillos del DualSense (WebHID, informe 0x02 por cable). Sin dependencias nuevas.
+
+**Por qué:** lo pidió el dueño, por la pregunta de quien lo prueba con mando: que en primera los gatillos se sientan duros.
+
+**Límites:** el navegador no deja endurecer gatillos de otra forma, y Firefox y Safari no tienen WebHID. Por Bluetooth no se hace, porque el control cambia de modo y el juego puede dejar de leerlo. Al control solo se le mandan los permisos de los gatillos, así no se tocan ni sus luces ni su vibración.
+
+**En la app de PC** RASTER da el permiso solo a ese control (`054c:0ce6` y `0df2`) y solo a sus propias páginas.
+
+**Sin comprobar:** está probado con un control simulado. Falta uno de verdad.

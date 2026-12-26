@@ -421,7 +421,12 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
   - **Música libre para PULSO:** buscar canciones de metal o screamo, si se puede de bandas conocidas, con licencia que permita usarlas dando crédito (revisar también las condiciones de Pentakill, de League of Legends). Armarles nivel, meterlas al catálogo principal y grabar esos niveles.
 
-- (2026-12-26, pregunta de un amigo del dueño) **DAKART, respuesta del control:** hoy no hay ninguna.
-  - [Decidir] **Vibración** (`vibrationActuator`, casi cualquier control): golpes, saltos, cambios de marcha y tipo de suelo; en Xbox, también los gatillos.
-  - [Decidir] **Gatillos duros en primera** que se sueltan al subir de marcha: solo DualSense de PS5, por WebHID. Riesgos: por Bluetooth puede perderse la lectura normal del control, y falta saber si funciona en Electron. Se necesita un control real para probarlo.
+- (2026-12-26, pregunta de un amigo del dueño) **DAKART, respuesta del control:** hecha (paso 174, D-156); sale con DAKART 1.0.4.
+  - [Dueño] **Probarla con controles de verdad:** hay uno de Play (falta saber si es de 4 o de 5), uno normal y uno de Switch. En Ajustes, Control, Probar. El de PS5, por cable.
+  - [hecho] **Vibración** (`vibrationActuator`, casi cualquier control): golpes, saltos, cambios de marcha y tipo de suelo; en Xbox, también los gatillos.
+  - [hecho; sin probar con un control real] **Gatillos duros en primera** que se sueltan al subir de marcha: solo DualSense de PS5, por WebHID. Riesgos: por Bluetooth puede perderse la lectura normal del control, y falta saber si funciona en Electron. Se necesita un control real para probarlo.
 - (2026-12-26, pedido del dueño) [hecho; falta que el dueño los vea] **Más videos de DAKART:** segundo montaje con la canción de metal, reel vertical y carrera completa, con la voz del narrador en el logo.
+- (2026-12-26) **Web en Cloudflare:** publicada en `https://raster.jjacobolalvarez34.workers.dev`; las páginas y DAKART abren sin errores.
+  - [Dueño] Poner las cuatro variables `VITE_` en Settings > Build > Build variables and secrets y volver a compilar. Sin ellas la comunidad, las cuentas y las salas dicen "muy pronto". `VITE_SITE_URL` es la dirección de arriba.
+  - [Decidir] El enlace muestra el nombre de la cuenta; se cambia en Cloudflare o poniendo un dominio propio.
+- (2026-12-26, pedido del dueño) [en curso] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.**

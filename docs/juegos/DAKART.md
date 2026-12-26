@@ -155,6 +155,14 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 | Radio: siguiente canción; después de la última, apagada | G | Hundir el stick derecho | — |
 | Pausa, sonido | P o Escape, M | Start | Pausa de RASTER |
 
+### Lo que el control devuelve (D-156)
+
+En Ajustes, Control. Ahí mismo se prueba.
+
+- **Vibración** (no, suave, completa): golpes, caídas, cambios, piso, llantas que patinan, nitro y tacómetro en rojo. Un golpe ajeno no se siente. Si el control tiene motores en los gatillos (Xbox compatibles), patinar y cambiar se sienten ahí. Se apaga en pausa, en los menús y en la transmisión.
+- **Gatillos duros,** solo en el DualSense de PS5 por cable, en la app de PC, Chrome o Edge: el acelerador pesa 7 de 8 en primera, 5 en segunda, 4, 3, 2 y 1, y se suelta mientras entra el cambio. El freno empuja más cuanto más se hunde y tiembla si una llanta se bloquea. Si los gatillos son para los cambios, se sienten como un botón con tope. En el navegador, la primera vez hay que dar permiso con Enter o clic en Probar.
+- **Por Bluetooth no se tocan los gatillos:** escribirle así puede dejar al juego sin leer los botones. Con dos controles de PlayStation tampoco, porque no se sabe cuál es cuál.
+
 ## La física
 - Cuatro ruedas con suspensión, reparto de peso, agarre que baja al patinar, resistencia del aire y tracción de dos o cuatro ruedas. Corre a paso fijo, igual en cualquier equipo.
 - **Giro:** el agarre de lado es casi el doble del real, a propósito, para que el carro responda al tocar. En grava, a 90 km/h, los carros giran unos 40 a 50 grados en un segundo.

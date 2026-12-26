@@ -7335,3 +7335,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sigue:** la opinión del dueño sobre los tres videos.
 
 **Para decidir:** vibración y gatillos del control (en PENDIENTES). **Ojo:** la voz se hizo con el plan gratis de ElevenLabs; antes de usarla para vender hay que volver a grabarla con un plan que dé licencia comercial.
+
+## 2026-12-26 — Paso 174: DAKART le responde al control, y la transmisión se puede grabar con sonido
+
+**Pedido del dueño:** vibración y gatillos duros en primera; tres videos más, con más ángulos y el en vivo como protagonista.
+
+**Qué se hizo:**
+- `rumble.ts`: vibración para cualquier control que la tenga y gatillos duros en el de PS5 por cable. Menú nuevo en Ajustes, Control, con prueba. RASTER para PC da el permiso solo a ese control (D-156).
+- `scripts/dakart-vivo.mjs` graba la transmisión cuadro por cuadro con el sonido del juego: motores, golpes, helicóptero y narradores. Se puede dirigir a mano y ensayar sin grabar.
+- `scripts/dakart-vivo-monta.py` pone el cierre con el logo y la invitación de Chucho, y arma el vertical de tres cámaras.
+
+**Cómo se probó el control:** 8 pruebas nuevas, tipos y ESLint. Una carrera con un control de PS5 simulado: el acelerador pesa 7 en primera, 5 en segunda y 2 en quinta; en pausa todo se apaga. En Electron, un juego dentro de un marco puede pedir el control y RASTER decide el permiso.
+
+**Sin comprobar:** ningún control de verdad. El dueño tiene uno de Play, uno normal y uno de Switch.
+
+**La web nueva** (`https://raster.jjacobolalvarez34.workers.dev`) abre bien; faltan las cuatro variables en Cloudflare para la comunidad, las cuentas y las salas.
+
+**Sigue:** terminar los tres videos y sacar DAKART 1.0.4.

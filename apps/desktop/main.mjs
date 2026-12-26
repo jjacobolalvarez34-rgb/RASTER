@@ -282,6 +282,14 @@ function openWindows(splash, splashSince) {
     // La intro suena sola, sin esperar un toque (es lo normal en Electron; se deja escrito).
     webPreferences: { backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
+  // Gatillos duros del control de PS5 en DAKART (D-156): solo ese control, y solo para las páginas de RASTER.
+  const triggersOf = (d, origin) => d?.vendorId === 0x054c && [0x0ce6, 0x0df2].includes(d.productId) && origin === BASE;
+  wall.webContents.session.setDevicePermissionHandler(({ deviceType, origin, device }) => deviceType === 'hid' && triggersOf(device, origin));
+  wall.webContents.session.on('select-hid-device', (e, { deviceList, frame }, pick) => {
+    e.preventDefault();
+    const from = frame?.url ? new URL(frame.url).origin : '';
+    pick(deviceList.find((d) => triggersOf(d, from))?.deviceId ?? null);
+  });
   // La pantalla se muestra cuando ya pintó (sin parpadeo blanco) y la ventana de carga se va.
   wall.once('ready-to-show', () => {
     const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - splashSince));

@@ -34,6 +34,7 @@ import { stageOf, taleOf } from '../../../../packages/games/derrape/rally.ts';
 import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
 import { prepare } from './ahead.ts';
 import { rallyScreens } from './rally-camp.ts';
+import { FORCE, Motors, Touch, Triggers, triggers, FIRST_GEAR, type Feel } from './rumble.ts';
 import { Voices } from './voices.ts';
 import { loadVoice, voiceTape } from './narrator.ts';
 import { byRank, hush, speak, Talk, type Line } from './talk.ts';
@@ -54,9 +55,9 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; tune: Tune; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1 };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1 };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
@@ -72,6 +73,8 @@ try {
   if (raw.keyGears === 'manual') settings.keyGears = 'manual';
   if (raw.padGears === 'auto') settings.padGears = 'auto';
   if (raw.padShift === 'gatillos') settings.padShift = 'gatillos';
+  if (raw.rumble === 0 || raw.rumble === 1) settings.rumble = raw.rumble;
+  settings.stiff = raw.stiff !== false;
   if (typeof raw.name === 'string' && raw.name.trim()) settings.name = cleanName(raw.name);
   for (const k of ['height', 'hard'] as const) if ([-1, 0, 1].includes(raw.tune?.[k] as number)) settings.tune[k] = raw.tune![k];
 } catch { /* dañado: los de fábrica */ }
@@ -209,6 +212,33 @@ const btn = (b: string): string => LABELS[padKind(myPads().sort((p, q) => q.time
 /** Cambios a mano: depende de con qué se está jugando. Con el celular siempre son automáticos. */
 const manual = (): boolean => (device === 'mando' ? settings.padGears : device === 'teclado' ? settings.keyGears : 'auto') === 'manual';
 const byTriggers = (): boolean => settings.padGears === 'manual' && settings.padShift === 'gatillos';
+// ---- Lo que el control devuelve a la mano (D-156) ----
+const touch = new Touch(), motors = new Motors(), stiff = new Triggers();
+let lastInput = noInput(), trial = 0;
+const REST: Feel = { strong: 0, weak: 0, left: 0, right: 0 };
+void stiff.find();
+// Los gatillos se quedan como estaban: al salir se sueltan.
+addEventListener('pagehide', () => { motors.stop(); stiff.free(); });
+addEventListener('gamepadconnected', () => { void stiff.find().then(() => { if (mode === 'menu' && screen === 'control') refresh(); }); });
+/** Los gatillos duros van al único control de PlayStation que haya: con dos no se sabe cuál es cuál. */
+const stiffPad = (p: Gamepad): boolean => settings.stiff && padKind(p.id) === 'PlayStation' && (navigator.getGamepads?.() ?? []).filter((q) => q && padKind(q.id) === 'PlayStation').length === 1;
+function feel(dt: number): void {
+  const r = race, now = performance.now(), driving = r && mode === 'race' && !paused && !tent && !show && !watching && !opening && !waiting && !loading && device === 'mando';
+  const pad = driving || trial > clock ? myPads().sort((p, q) => q.timestamp - p.timestamp)[0] : undefined;
+  if (!pad) { motors.stop(); stiff.free(); if (!driving) touch.reset(); return; }
+  const force = FORCE[settings.rumble];
+  if (driving) {
+    const c = r.racers[0]!.car;
+    motors.send(pad, touch.feel(c, lastInput, dt), force, now);
+    if (stiffPad(pad)) stiff.set(triggers(c, lastInput, byTriggers())); else stiff.free();
+    return;
+  }
+  // La prueba del menú: un golpe grave, uno fino y el acelerador de primera.
+  const t = 1 - (trial - clock) / TRIAL;
+  motors.send(pad, t < 0.3 ? { ...REST, strong: 1 } : t < 0.4 ? REST : t < 0.7 ? { ...REST, weak: 0.8 } : { ...REST, left: 0.6, right: 0.8 }, force, now);
+  if (stiffPad(pad)) stiff.set(FIRST_GEAR);
+}
+const TRIAL = 3;
 function shiftGear(by: 1 | -1): void {
   if (race && mode === 'race' && !paused && race.time > 0 && manual()) race.racers[0]!.car.ask = by;
 }
@@ -850,6 +880,7 @@ const SCREENS: Record<string, Screen> = {
     title: 'Ajustes', back: 'inicio', sub: () => 'Se guardan en este equipo.',
     rows: () => [
       { name: 'Cambios', go: () => showMenu('cambios') },
+      { name: 'Control', go: () => showMenu('control') },
       { name: 'Gráficos', go: () => showMenu('graficos') },
       { name: 'Sonido', go: () => showMenu('sonido') },
       backRow('inicio'),
@@ -864,6 +895,19 @@ const SCREENS: Record<string, Screen> = {
       backRow('ajustes'),
     ],
     info: () => `<p>Teclado: <b>E</b> sube y <b>Q</b> baja.</p><p>Mando: ${byTriggers() ? `<b>${btn('RT')}</b> sube y <b>${btn('LT')}</b> baja; <b>${btn('A')}</b> acelera, <b>${btn('X')}</b> frena, <b>${btn('RB')}</b> nitro.` : `<b>${btn('RB')}</b> sube y <b>${btn('LB')}</b> baja; <b>${btn('RT')}</b> acelera, <b>${btn('LT')}</b> frena, <b>${btn('X')}</b> nitro.`}</p><p>Con el celular siempre son automáticos.</p>`,
+  },
+  control: {
+    title: 'Control', back: 'ajustes', sub: () => 'Lo que el control te devuelve a la mano.',
+    rows: () => [
+      { name: 'Vibración', value: () => ['no', 'suave', 'completa'][settings.rumble]!, turn: (d) => { settings.rumble = wrap(settings.rumble + d, 3) as 0 | 1 | 2; save(); trial = clock + TRIAL; } },
+      { name: 'Gatillos duros (PS5)', value: () => (settings.stiff ? 'sí' : 'no'), turn: () => { settings.stiff = !settings.stiff; save(); } },
+      { name: 'Probar', go: () => { trial = clock + TRIAL; if (settings.stiff && stiff.state === 'libre') void stiff.ask().then(() => { trial = clock + TRIAL; refresh(); }); } },
+      backRow('ajustes'),
+    ],
+    info: () => {
+      const pad = myPads()[0], ps = stiff.state === 'listo' ? 'Listos: el control de PS5 está conectado por cable.' : stiff.state === 'cable' ? 'Ese control está por Bluetooth. Conéctalo por cable.' : stiff.state === 'no' ? 'Este navegador no puede usarlos. Sirven en la app de PC, en Chrome y en Edge.' : 'Conecta el control de PS5 por cable, párate en Probar y dale Enter o clic para dar el permiso.';
+      return `<p>${pad ? (pad.vibrationActuator ? `Control de ${padKind(pad.id).replace('Mando', 'otra marca')}: vibra.` : 'Ese control no puede vibrar aquí.') : 'No hay ningún control conectado. Conéctalo y toca un botón.'}</p><p>Se sienten los golpes, las caídas, los cambios, el piso y las llantas cuando patinan.</p><p>Gatillos duros: en primera el acelerador pesa y se suelta al subir de marcha. ${ps}</p>`;
+    },
   },
   graficos: {
     title: 'Gráficos', back: 'ajustes', tight: true, sub: () => 'Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.',
@@ -1321,11 +1365,11 @@ function advance(dt: number): void {
     let run = dt;
     if (typeof real === 'number') { const off = real - r.time - r.rest; if (Math.abs(off) > 0.4) r.time = real; else run += clamp(off, -dt * 0.1, dt * 0.1); }
     if (paused) r.racers[0]!.car.manual = false;
-    tickRace(r, paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), run);
+    tickRace(r, paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : (lastInput = drive ? drive(r) : readInput(dt)), run);
     for (const e of r.events) {
       stage.on(e, r);
       if (show) { talk?.on(e, r); if (!MINE.has(e.type)) sound?.on(e, r, at); }
-      else if (mode === 'race') { sound?.on(e, r, at); tell(e, r); }
+      else if (mode === 'race') { sound?.on(e, r, at); touch.on(e); tell(e, r); }
       hook?.(e);
       if (cast && e.type === 'explota') booms.add(e.who);
       if (!r.net || show) continue;
@@ -1413,6 +1457,7 @@ function frame(now: number): void {
   const dt = clamp(ms / 1000, 0, 0.1);
   if (loading) return;
   advance(dt);
+  feel(dt);
   render(dt);
   const mark = stage.gl.fenceSync(stage.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (mark) queue.push(mark);
@@ -1430,7 +1475,7 @@ const api = {
   start, showMenu, autopilot, finish, get career() { return career; }, set career(c: Career | null) { career = c; }, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
-  step(dt: number, n = 1): void { for (let i = 0; i < n; i++) advance(dt); render(dt); },
+  step(dt: number, n = 1): void { for (let i = 0; i < n; i++) { advance(dt); feel(dt); } render(dt); },
   pilot(skill: number | null): void { drive = skill === null ? null : (r) => autopilot(r, skill); },
   listen(f: typeof hook): void { hook = f; },
   jump(s: number, d = 0, v = 20): void { if (!race) return; race.time = Math.max(race.time, 0.1); putCar(race.racers[0]!.car, race.track, s, d, v); stage.reset(); },
