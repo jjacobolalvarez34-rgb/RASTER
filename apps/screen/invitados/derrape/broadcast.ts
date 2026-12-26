@@ -61,7 +61,13 @@ export class Heli {
   }
 }
 
+/** Las dunas del logo tapan la imagen, se cambia de tema por debajo y siguen de largo. En segundos. */
+export const COVER = 0.52, WIPE = 1.15;
+
 export class Director {
+  /** Por dónde va la transición del logo; -1 si no hay. Solo sale entre la cabina y la carrera, no en cada corte. */
+  veil = -1;
+  private held: { cam: Cam; who: number; seconds: number } | null = null;
   /** Lo que está al aire. */
   tv: Tv = { cam: 'helicoptero', who: 0, eye: [0, 0, 0], look: [0, 0, 0], fov: 0.8 };
   /** Cámara y carro fijados a mano; sin ellos, escoge el director. */
@@ -99,7 +105,12 @@ export class Director {
   step(r: Race, heli: Heli, dt: number): Tv {
     this.age += dt; this.left -= dt; this.clock += dt;
     const c = r.racers[this.tv.who]?.car;
-    if (!c || this.left <= 0 || this.lost(r, c, dt)) this.cut(r);
+    if (this.veil >= 0) {
+      this.veil += dt;
+      if (this.held && this.veil >= COVER) { const h = this.held; this.held = null; this.air(r, h.cam, h.who, h.seconds); }
+      if (this.veil > WIPE) this.veil = -1;
+    }
+    if (!this.held && (!c || this.left <= 0 || this.lost(r, c, dt))) this.cut(r);
     // Si hay que ver a alguien que está lejos, el helicóptero ya está allá.
     const now = r.racers[this.tv.who]!.car;
     if (this.tv.cam === 'helicoptero' && span(heli.p, [now.x, now.y, now.z]) > 220) { heli.reset(); heli.step(r, now, 0); }
@@ -158,9 +169,16 @@ export class Director {
   }
   private cut(r: Race, cam?: Cam, who = this.pickWho(r), seconds = 0): void {
     const rest = !cam && this.rest(r);
-    let use = cam ?? (rest ? 'estudio' : this.pickCam(r, who));
-    if (use === 'estudio') this.desk = this.clock; else this.seen[who] = this.clock;
+    const use = cam ?? (rest ? 'estudio' : this.pickCam(r, who));
     if (rest) seconds = 9;
+    if (!this.cuts || (use === 'estudio') === (this.tv.cam === 'estudio')) { this.held = null; return this.air(r, use, who, seconds); }
+    // Cambia el tema: primero tapan las dunas.
+    this.held = { cam: use, who, seconds };
+    if (this.veil < 0) this.veil = 0;
+  }
+  /** Pone el plano al aire. */
+  private air(r: Race, use: Cam, who: number, seconds: number): void {
+    if (use === 'estudio') this.desk = this.clock; else this.seen[who] = this.clock;
     this.side = this.dice() < 0.5 ? 1 : -1;
     this.high = this.dice();
     this.hidden = 0; this.age = 0; this.cuts++;

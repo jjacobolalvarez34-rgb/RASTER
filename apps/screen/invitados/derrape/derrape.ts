@@ -298,7 +298,7 @@ function airTime(r: Race, dt: number): void {
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
   if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
   const pad = device === 'mando';
-  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? `${pad ? btn('B') : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : 'volver a la carpa'} · ${pad || device === 'celular' ? `${pad ? btn('A') : 'A'}: cámara · A los lados: carro` : 'Enter: cámara · Flechas: carro'}` : (pad ? `Cruceta abajo: quitar · ${btn('Y')}: cámara · Cruceta a los lados: carro` : 'B: quitar · C: cámara · X: carro') });
+  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? `${pad ? btn('B') : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : r.racers[0]!.out ? 'volver a la carpa' : 'ver tu resultado'} · ${pad || device === 'celular' ? `${pad ? btn('A') : 'A'}: cámara · A los lados: carro` : 'Enter: cámara · Flechas: carro'}` : (pad ? `Cruceta abajo: quitar · ${btn('Y')}: cámara · Cruceta a los lados: carro` : 'B: quitar · C: cámara · X: carro') });
 }
 // ---- En la carpa ----
 /** Quien queda fuera espera en su carpa mientras la carrera sigue; desde ahí puede ver la transmisión. */
@@ -322,7 +322,7 @@ function watch(): void {
   $('menu').hidden = true;
   put('menu-help', '');
   $('hud').hidden = false;
-  sound?.tune(race.track.map.id, race.seed);
+  if (air === 'no') sound?.tune(race.track.map.id, race.seed);
   openTv('grande');
 }
 /** El control remoto: a los lados cambia de carro, A cambia de cámara, arriba le devuelve el mando al director y B vuelve a la carpa. */
@@ -942,14 +942,21 @@ function finish(): void {
   if (!race) return;
   if (mode === 'demo') return showMenu('inicio');
   const out = !!race.racers[0]!.out;
-  if (race.net) { if (!out || !link) return showMenu(link ? 'sala' : 'amigos'); toTent(); return showMenu('fin'); }
+  // Si estaba viendo la transmisión y otros siguen corriendo, no se le quita: queda en grande y al salir ve su resultado.
+  const seeing = air !== 'no' && running(race), done = (): void => (seeing ? watch() : showMenu('fin'));
+  if (race.net) {
+    if (!link || (!out && !seeing)) return showMenu(link ? 'sala' : 'amigos');
+    if (out) toTent(); else { tent = true; calm = 0; }
+    return done();
+  }
   const map = race.track.map.id, t = race.racers[0]!.finish;
   if (kind === 'historia') verdict = judge(progress, race);
   if (kind === 'travesia' && luck === undefined && t > 0 && (!bestBefore || t < bestBefore)) progress.times[map] = t;
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
   store.set('historia', JSON.stringify(progress));
-  if (out) toTent();
-  showMenu('fin');
+  // Quien llegó también puede mirar cómo terminan los demás.
+  if (out) toTent(); else if (running(race)) { tent = true; calm = 0; }
+  done();
 }
 function readGhost(map: string): Ghost | null {
   const raw = store.get(`fantasma-${map}`);
@@ -1183,7 +1190,7 @@ function render(dt: number): void {
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
   if (paused && !live?.net && said) { said = null; quiet(); }
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
-  const shot = race && tent && !watching && !race.arrival ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
+  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;
   if (race?.net && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);

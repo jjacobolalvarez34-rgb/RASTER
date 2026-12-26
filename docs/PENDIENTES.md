@@ -339,9 +339,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     1. [hecho 2026-12-26, D-147; falta probarla con dos controles de verdad] **Pantalla dividida.**
     2. [propuestas enviadas 2026-12-26; falta que el dueño escoja] **Propuestas con ejemplo:** árboles y pinos (tres estilos), la ciudad (ya está en el juego, D-149) y el set de los presentadores. Modelos e imágenes en `.tmp/propuestas/`.
     3. [hecho 2026-12-26; falta que el dueño lo vea] **Presentación de la etapa:** la carta con paisaje detrás, los equipos más rápido y el polvo blanco más visible.
-    4. **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
-    5. **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
-    6. **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
+    4. [hecho 2026-12-26; falta que el dueño lo vea] **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
+    5. [hecho 2026-12-26; falta que el dueño lo vea] **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
+    6. [en curso] **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
     7. **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
     8. **Megamundo.**
     9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.

@@ -77,6 +77,9 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Quien mira no toca nada:** la sala ignora cualquier orden suya.
 - **Calidad:** en automática usa una más que para jugar, hasta Alta, y la baja sola si el equipo no alcanza.
 
+- **Al terminar la carrera** no se apaga: quien la estaba viendo la sigue viendo en grande, y al salir encuentra su resultado.
+- **Transición del logo:** solo al pasar de la cabina a la carrera o al revés.
+
 ## Presentación de la etapa
 
 Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en vivo dentro del juego; lo único hecho de antemano es la animación del logo. Código en `opening.ts`.

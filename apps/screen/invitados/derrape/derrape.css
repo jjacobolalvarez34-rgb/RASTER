@@ -512,6 +512,39 @@ body.racing {
   font-size: 1.7vh;
 }
 /* La pantallita: el dibujo lo pega el lienzo debajo de este marco. */
+.tv-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  container-type: size;
+}
+.tv-wipe[hidden] {
+  display: none;
+}
+#tv .tv-wipe > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 150%;
+  will-change: transform;
+}
+.tv-wipe > div {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+}
+#tv .tv-wipe > div svg {
+  width: 100%;
+  height: auto;
+}
+#tv.mini .tv-wipe {
+  inset: 11vh 4vw auto auto;
+  width: 27vw;
+  aspect-ratio: 16 / 9;
+}
 .tv-frame {
   display: none;
 }

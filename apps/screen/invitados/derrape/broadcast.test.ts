@@ -4,7 +4,7 @@ import { axes, DT, noInput } from '../../../../packages/games/derrape/physics.ts
 import { autopilot, newRace, tickRace, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import type { Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
-import { booth, Director, Heli } from './broadcast.ts';
+import { booth, COVER, Director, Heli } from './broadcast.ts';
 import { CLIPS } from './narrator.ts';
 import { Talk } from './talk.ts';
 
@@ -68,6 +68,19 @@ describe('DAKART: transmisión', () => {
     for (let i = 1; i < lines.length; i++) expect(lines[i]).not.toBe(lines[i - 1]);
     expect(lines.join(' ')).not.toMatch(/undefined|NaN|null/);
   }, 60_000);
+  it('el logo tapa solo al pasar de la cabina a la carrera o al revés, y el cambio queda debajo', () => {
+    const r = start(3), heli = new Heli(), d = new Director(5);
+    d.cutTo(r, 'estudio', 0, 2);
+    expect(d.veil).toBe(-1);
+    let veils = 0, topics = 0, last = d.tv.cam, was = -1;
+    for (let i = 0; i < 900; i++) {
+      heli.step(r, r.racers[d.tv.who]!.car, 1 / 30); d.step(r, heli, 1 / 30);
+      if (d.veil >= 0 && was < 0) veils++;
+      if ((d.tv.cam === 'estudio') !== (last === 'estudio')) { topics++; expect(d.veil).toBeGreaterThanOrEqual(COVER); }
+      last = d.tv.cam; was = d.veil;
+    }
+    expect(topics).toBe(1); expect(veils).toBe(1); expect(d.cuts).toBeGreaterThan(3);
+  });
   it('no cuenta siempre lo mismo', () => {
     const a = start(3), b = start(3);
     expect(air(a, 15, 1).lines).not.toEqual(air(b, 15, 2).lines);

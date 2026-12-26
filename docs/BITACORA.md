@@ -7129,3 +7129,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: escoger árboles y set; conectar Cloudflare a su cuenta (pasos en `PENDIENTES.md`).
 - Sigue: que la pantallita no lo saque al terminar la carrera, y el logo como transición.
 - Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-26 — Paso 161: la transmisión sigue al terminar, y el logo como transición
+
+**Qué se hizo**
+- **Al llegar con la transmisión abierta** (en pequeño o en grande), sigue el mismo programa en pantalla completa. Al salir se ve el resultado, y desde ahí se puede volver a mirar mientras quede alguien corriendo. Vale también con amigos.
+- **Quien llega sin tenerla abierta** ve su resultado como antes, ahora con la opción "Ver transmisión". La carrera sigue por detrás.
+- **Transición del logo** (`veil` en `broadcast.ts`, `sweep` en `tv.ts`): tres dunas tapan la imagen, sale el logo y siguen de largo, en 1,15 segundos. Solo al pasar de la cabina a la carrera o al revés; los demás cortes siguen secos.
+
+**Pruebas**
+- Jugado en Chrome sin ventana: llegar con la pantallita, salir al resultado, y llegar sin ella. Los cortes del programa no se reinician.
+- Transición vista cuadro a cuadro en grande y en la pantallita. Prueba nueva en `broadcast.test.ts` (9 en verde). Tipos bien.
+
+**Sin comprobar**
+- El final con amigos de verdad y con pantalla dividida.
+
+**Pendiente**
+- Sigue la radio dentro del juego, con las canciones nuevas.

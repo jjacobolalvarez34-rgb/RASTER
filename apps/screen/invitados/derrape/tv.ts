@@ -3,11 +3,17 @@
 import { carById } from '../../../../packages/games/derrape/cars.ts';
 import { countryById, flagSvg } from '../../../../packages/games/derrape/flags.ts';
 import { along, rank, type Race } from '../../../../packages/games/derrape/race.ts';
-import { CAMS, type Director } from './broadcast.ts';
+import { CAMS, COVER, type Director, WIPE } from './broadcast.ts';
 import { dakartLogo } from './logo.ts';
 import { byRank, HOSTS, type Line } from './talk.ts';
 
 export interface TvState { line: Line | null; clock: string; help: string; live: boolean; speed: string }
+/** Las tres dunas de la transición, con los colores del logo: sol, arcilla y noche. Miden una pantalla y media. */
+const WAVES = [
+  ['#f5a623', 'M0 18C34 2 70 0 98 12S140 22 160 8V136C128 150 100 146 70 136S24 132 0 142Z'],
+  ['#e4572e', 'M0 8C30 22 58 22 86 10S136 0 160 16V142C132 130 106 134 74 144S26 148 0 134Z'],
+  ['#1a1210', 'M0 20C40 4 78 2 104 14S144 20 160 10V134C130 146 104 150 72 138S22 130 0 144Z'],
+] as const;
 /** Los letreros de la televisión. Se arman solos la primera vez, dentro de la página del juego. */
 export class TvPanel {
   private readonly box = document.createElement('div');
@@ -20,6 +26,7 @@ export class TvPanel {
   private bare = false;
   /** El marco de la pantallita, para saber dónde pegar la imagen. */
   readonly frame: HTMLElement;
+  private readonly wipe = document.createElement('div');
   constructor() {
     const b = this.box;
     b.id = 'tv';
@@ -28,6 +35,10 @@ export class TvPanel {
     b.innerHTML = '<div class="tv-top"><b data-k="live"></b><span data-k="cam"></span></div><div class="tv-right"><i data-k="logo"></i><span data-k="clock"></span></div><ol data-k="list"></ol><div class="tv-card" data-k="card"><b data-k="place"></b><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="sub"></span></p></div><div class="tv-talk" data-k="talk" role="status"><b data-k="host"></b><span data-k="text"></span></div><div class="tv-help" data-k="help"></div><div class="tv-frame"></div>';
     this.el = Object.fromEntries([...b.querySelectorAll<HTMLElement>('[data-k]')].map((e) => [e.dataset.k!, e])) as TvPanel['el'];
     this.frame = b.querySelector('.tv-frame')!;
+    // Tres dunas y el logo. La última tapa todo; las otras asoman antes al subir y se van después.
+    this.wipe.className = 'tv-wipe'; this.wipe.hidden = true;
+    this.wipe.innerHTML = `${WAVES.map(([c, d]) => `<svg viewBox="0 0 160 150" preserveAspectRatio="none"><path fill="${c}" d="${d}"/></svg>`).join('')}<div>${dakartLogo()}</div>`;
+    b.append(this.wipe);
     this.el.logo.innerHTML = dakartLogo();
     document.getElementById('hud')!.before(b);
   }
@@ -51,8 +62,23 @@ export class TvPanel {
     this.el.list.replaceChildren(...this.rows.map((q) => q.box));
     this.el.list.hidden = r.racers.length < 2;
   }
+  /** Sube las dunas y las deja seguir de largo. `s`: segundos desde que empezó; -1 si no hay. */
+  private sweep(s: number): void {
+    const w = this.wipe;
+    if (w.hidden !== s < 0) w.hidden = s < 0;
+    if (s < 0) return;
+    const ease = (v: number): number => { const k = Math.min(1, Math.max(0, v)); return 1 - (1 - k) ** 3; }, away = COVER + 0.14;
+    for (let i = 0; i < 3; i++) {
+      const up = ease((s - i * 0.06) / (COVER - 0.13)), out = Math.min(1, Math.max(0, (s - away - (2 - i) * 0.05) / (WIPE - away - 0.1))) ** 2;
+      (w.children[i] as SVGElement).style.transform = `translateY(${(100 - up * 124 - out * 128).toFixed(2)}cqh)`;
+    }
+    const logo = w.lastElementChild as HTMLElement, inn = ease((s - 0.26) / 0.26), end = Math.min(1, Math.max(0, (s - away) / 0.24));
+    logo.style.opacity = (inn * (1 - end)).toFixed(3);
+    logo.style.transform = `translate(-50%, ${(-50 + (1 - inn) * 26 - end * 60).toFixed(1)}%)`;
+  }
   draw(r: Race, d: Director, o: TvState): void {
     const tv = d.tv, a = r.racers[tv.who]!, e = this.el, studio = tv.cam === 'estudio';
+    this.sweep(d.veil);
     this.put(e.live, o.live ? 'EN VIVO' : 'REPETICIÓN');
     e.live.classList.toggle('tape', !o.live);
     this.put(e.cam, CAMS[tv.cam] + (d.cam ? ' (fija)' : ''));
