@@ -384,8 +384,10 @@ export class Modes {
     }
     this.games.addEventListener('pointermove', (e) => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('li');
-      if (li) this.selectGame([...this.games.children].indexOf(li));
+      // El mouse marca sin correr la lista: si la corriera, se escaparía de debajo de la flecha.
+      if (li) this.selectGame([...this.games.children].indexOf(li), false);
     });
+    this.games.addEventListener('scroll', () => this.gameEdges(), { passive: true });
     this.games.addEventListener('click', (e) => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('li');
       if (li) this.launch([...this.games.children].indexOf(li));
@@ -734,7 +736,7 @@ export class Modes {
         li.style.setProperty('--seed', String(i));
         const look = GAME_LOOKS[item.id];
         li.innerHTML = `<div class="game-cover${look ? ' has-art' : ''}" aria-hidden="true">${look ? look.art : `<span>${esc(item.name.slice(0, 1))}</span>`}</div>
-          <b class="game-name${item.name.length > 12 ? ' is-longer' : item.name.length > 9 ? ' is-long' : ''}">${esc(item.name)}</b>
+          <b class="game-name">${esc(item.name)}</b>
           <span class="game-players">${esc(item.players)}</span>
           <small class="game-blurb">${esc(item.blurb)}</small>`;
         return li;
@@ -743,20 +745,24 @@ export class Modes {
     this.selectGame(Math.min(this.gameSel, this.games.children.length - 1));
   }
 
-  private selectGame(i: number): void {
+  private selectGame(i: number, reveal = true): void {
     const n = this.games.children.length;
     if (!n || i < 0) return;
     this.gameSel = (i + n) % n;
     [...this.games.children].forEach((li, k) => li.classList.toggle('is-sel', k === this.gameSel));
-    // Con más de dos filas, la lista se corre hasta el elegido (sin mover la página).
+    // La lista se corre hasta el elegido (sin mover la página).
     const li = this.games.children[this.gameSel] as HTMLElement | undefined;
-    if (li) {
+    if (li && reveal) {
       const top = li.offsetTop - this.games.offsetTop;
       const g = this.games;
       if (top - 12 < g.scrollTop) g.scrollTop = Math.max(0, top - 12);
       else if (top + li.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = top + li.offsetHeight - g.clientHeight;
     }
-    // Si hay más tarjetas arriba o abajo, el borde se desvanece: se entiende que la lista sigue.
+    this.gameEdges();
+  }
+
+  /** Si hay más juegos arriba o abajo, el borde se desvanece: se entiende que la lista sigue. */
+  private gameEdges(): void {
     const g = this.games;
     g.classList.toggle('has-more-up', g.scrollTop > 4);
     g.classList.toggle('has-more-down', g.scrollTop + g.clientHeight < g.scrollHeight - 4);

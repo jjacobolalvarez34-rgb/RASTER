@@ -1344,3 +1344,9 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Fecha:** 2026-12-25
 **Decisión:** el dueño publicó `apps/sala` en su cuenta de Cloudflare. La dirección va en `VITE_SALA_URL` (`.env.local` para la app y el paquete de la tienda; variables de Pages para la web). La lista de salas abiertas se guarda en el disco del objeto, no en memoria.
 **Por qué:** en la primera versión publicada la lista se vaciaba a los pocos segundos sin consultas, porque Cloudflare apaga los objetos quietos. En el simulador local no se notaba.
+
+## D-142 — La voz de quien relata va grabada dentro de DAKART
+**Fecha:** 2026-12-25
+**Decisión:** 78 frases hechas con ElevenLabs van en un solo archivo de 1,3 MB (`narrador.mp3`), y `narrator.ts` dice dónde empieza cada una. Cuando la voz está activa, lo escrito es lo que se oye. Los nombres de los rivales están grabados aparte y se pegan adelante.
+**Por qué:** funciona sin internet y sin gastar en cada partida. Una frase con cifras o con nombres de amigos no se puede grabar de antemano; por eso esas quedan para la tabla y las letras.
+**Licencia:** se hizo con el plan gratis, que solo permite uso no comercial y pide dar crédito (está en Gráficos y en la ficha de la tienda). Antes de cobrar por DAKART hay que volver a grabarlas con un plan pago.

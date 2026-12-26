@@ -6903,3 +6903,24 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: subir los tres archivos de `dist/tienda/`; `pnpm publicar` otra vez en `apps/sala`; `VITE_SALA_URL` en Cloudflare Pages y "Sync fork"; escoger a la comentarista. Quitar Find Your Flame antes de que PULSO sea público.
 - Sigue: arreglos de RASTER que va a decir el dueño y compilar la 0.6.2. El próximo paquete de DAKART debe subir de versión.
+
+## 2026-12-25 — Paso 151: voz en DAKART, menú en filas y RASTER 0.6.2
+
+**Qué pidió el dueño:** grabar al narrador colombiano, que los presentadores salgan cada tanto, poner los juegos en filas y compilar. Lo de PULSO, anotado para mañana.
+
+**Qué se hizo**
+- **Voz de Chucho:** 78 frases (D-142). Mientras habla, los motores bajan un poco. Ahora él relata y Marisol comenta.
+- **Cabina:** la transmisión vuelve a los presentadores más o menos cada minuto, si la carrera está tranquila. Las demás cámaras no cambiaron.
+- **Menú de juegos:** un juego por fila. Se baja con la rueda, la barra, las flechas o el mando. Las tarjetas de PULSO y DAKART llevan su logo.
+- **Salas en Cloudflare:** el dueño las volvió a publicar. La lista ya no se pierde: comprobado con 25 segundos sin consultas.
+- Pedidos de PULSO anotados en `PENDIENTES.md` y en el plan de ballmusic.
+- Versión 0.6.2 (Android, versión interna 12) y DAKART 1.0.2.
+
+**Pruebas**
+- 110 segundos de carrera transmitida en el navegador: 19 frases con voz, dos visitas a la cabina y ningún error. Nadie la ha oído todavía dentro del juego.
+- Cada corte de la grabación cae en un silencio, medido en el archivo.
+- Menú con rueda y flechas, sin errores.
+
+**Pendiente**
+- Del usuario: oír la voz en una carrera, y subir RASTER 0.6.2 y la tienda. Quitar Find Your Flame antes de que PULSO sea público.
+- Sigue: los poderes de PULSO.

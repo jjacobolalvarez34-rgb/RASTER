@@ -79,6 +79,8 @@ export class Director {
   /** Cuándo salió cada carro por última vez. */
   private seen: number[] = [];
   private news = -99;
+  /** Cuándo se vio por última vez a quienes narran. */
+  private desk = 0;
   private dice: () => number;
   private clock = 0;
   constructor(seed = 1, private readonly ahead: Ahead | null = null) { this.dice = rng(seed); }
@@ -116,6 +118,8 @@ export class Director {
   hot(r: Race, h: Hot): void {
     if (this.who !== null || !r.racers[h.who]) return;
     if (this.tv.who === h.who && this.tv.cam !== 'estudio') { this.left = Math.max(this.left, 4.5); return; }
+    // Los de la cabina alcanzan a decir lo suyo, salvo que alguien se haya estrellado.
+    if (this.tv.cam === 'estudio' && r.time > 5 && this.age < 8 && h.why !== 'golpe' && h.why !== 'fuera') return;
     // Un golpe manda sobre todo; lo demás espera a que el plano anterior se alcance a ver.
     if (this.clock - this.news < (h.why === 'golpe' || h.why === 'fuera' ? 2.5 : 5)) return;
     this.news = this.clock;
@@ -139,6 +143,10 @@ export class Director {
     });
     return best;
   }
+  /** Cada tanto, si la carrera está tranquila, se vuelve un momento a la cabina. */
+  private rest(r: Race): boolean {
+    return this.cam === null && this.who === null && r.time > 30 && this.clock - this.desk > 50 && this.clock - this.news > 6 && !!booth(r) && !r.racers.some((a) => a.finish);
+  }
   private pickCam(r: Race, who: number): Cam {
     if (this.cam && (this.cam !== 'estudio' || booth(r))) return this.cam;
     const c = r.racers[who]!.car, slow = Math.hypot(c.vx, c.vz) < 6, bag: [Cam, number][] = [['helicoptero', 3], ['poste', slow ? 0.4 : 3.4], ['bajo', slow ? 0 : 1.7], ['grua', slow ? 0.8 : 1.9], ['dron', 1.8], ['lado', slow ? 1.4 : 1.9], ['abordo', slow ? 0.2 : 1.3]];
@@ -149,8 +157,10 @@ export class Director {
     return 'helicoptero';
   }
   private cut(r: Race, cam?: Cam, who = this.pickWho(r), seconds = 0): void {
-    let use = cam ?? this.pickCam(r, who);
-    this.seen[who] = this.clock;
+    const rest = !cam && this.rest(r);
+    let use = cam ?? (rest ? 'estudio' : this.pickCam(r, who));
+    if (use === 'estudio') this.desk = this.clock; else this.seen[who] = this.clock;
+    if (rest) seconds = 9;
     this.side = this.dice() < 0.5 ? 1 : -1;
     this.high = this.dice();
     this.hidden = 0; this.age = 0; this.cuts++;

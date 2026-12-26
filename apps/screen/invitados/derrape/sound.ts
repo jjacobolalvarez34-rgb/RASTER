@@ -5,6 +5,7 @@ import { axes } from '../../../../packages/games/derrape/physics.ts';
 import { LEVELS, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { clamp, rng } from '../../../../packages/games/derrape/util.ts';
 import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
+import type { Clip } from './narrator.ts';
 
 /** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
 const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4 };
@@ -81,6 +82,9 @@ export class Sound {
   /** Metros hasta el helicóptero. */
   heli = 1e9;
   private readonly chop: GainNode;
+  /** Quien relata: va por encima de todo, y mientras habla lo demás baja un poco. */
+  private readonly vox: GainNode;
+  private words: AudioBufferSourceNode[] = [];
 
   constructor(readonly ctx: BaseAudioContext) {
     const c = ctx;
@@ -92,6 +96,7 @@ export class Sound {
     this.song = c.createGain();
     this.fx.gain.value = 0.9; this.song.gain.value = 0.55;
     this.fx.connect(this.out); this.song.connect(this.out);
+    this.vox = c.createGain(); this.vox.gain.value = 1.5; this.vox.connect(this.out);
     // Los motores van por su propio canal, el más fuerte de todos: grave que empuja el pecho, filo arriba, y apretado para que nunca se pierda.
     this.motors = c.createGain(); this.motors.gain.value = 1.5;
     const deep = c.createBiquadFilter(), edge = c.createBiquadFilter(), tight = c.createDynamicsCompressor();
@@ -174,6 +179,21 @@ export class Sound {
 
   mute(on: boolean): void {
     this.out.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02);
+  }
+  /** Dice una frase, con el nombre adelante si lo trae. Corta la que estuviera sonando. */
+  narrate(tape: AudioBuffer, clips: readonly Clip[]): void {
+    this.shush();
+    const now = this.ctx.currentTime;
+    let at = now + 0.03;
+    for (const [, from, long] of clips) { const s = this.ctx.createBufferSource(); s.buffer = tape; s.connect(this.vox); s.start(at, from, long); this.words.push(s); at += long + 0.06; }
+    for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.06); g.gain.setTargetAtTime(full, at, 0.3); }
+  }
+  shush(): void {
+    if (!this.words.length) return;
+    const now = this.ctx.currentTime;
+    for (const s of this.words) { try { s.stop(); } catch { /* ya había terminado */ } }
+    this.words = [];
+    for (const [g, full] of [[this.motors, 1.5], [this.fx, 0.9]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(full, now, 0.1); }
   }
   /** Baja la música sola (menús) o la deja plena. */
   music(v: number, at = this.ctx.currentTime): void {

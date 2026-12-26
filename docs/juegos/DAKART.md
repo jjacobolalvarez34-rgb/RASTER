@@ -65,7 +65,8 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Verla:** cruceta abajo en el mando o B en el teclado. La primera vez abre una pantallita en la esquina, para mirarla manejando; la segunda, toda la pantalla; la tercera la quita. El carro propio sigue siendo de quien juega: si no lo maneja, se queda quieto y los narradores lo comentan.
 - **Cámaras:** helicóptero que se ve y se oye en el cielo, camarógrafos en la ruta, a ras de piso, grúa, dron, carro escolta, a bordo y la cabina.
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
-- **Narradores:** Marisol Duarte y Chucho Ibáñez, inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras; con voz, solo si el equipo trae una en español instalada. Se apaga en Gráficos.
+- **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
+- **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras. Chucho tiene además su voz grabada (`narrador.mp3`, 78 frases hechas con ElevenLabs), que funciona sin internet; dice el nombre de los rivales de la casa, y el de los amigos sale solo escrito. Se apaga en Gráficos.
 
 ### Ver una carrera de otro
 "Ver transmisión", en el menú, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
@@ -189,7 +190,7 @@ Mínima y Ultra no se han medido.
 - El taller y la gasolina solo existen en las etapas abiertas.
 - Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
 - En la sala de amigos, escoger puesto: piloto, copiloto o transmisión.
-- Voces grabadas para los narradores.
+- La voz de la comentarista, y un guion más largo para los dos.
 - Repetición de la carrera y sacar el video.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
 
@@ -200,7 +201,7 @@ Mínima y Ultra no se han medido.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
-- Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `tv.ts` (letreros), `crew.ts` (helicóptero, cabina y gente).
+- Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `narrator.ts` (las frases grabadas), `tv.ts` (letreros), `crew.ts` (helicóptero, cabina y gente).
 - Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros

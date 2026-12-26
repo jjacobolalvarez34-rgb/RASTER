@@ -23,7 +23,8 @@ import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Sound } from './sound.ts';
-import { byRank, hasVoice, hush, speak, Talk, type Line } from './talk.ts';
+import { loadVoice, voiceTape } from './narrator.ts';
+import { byRank, hush, speak, Talk, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
@@ -95,8 +96,10 @@ function wake(): void {
 function setMuted(on: boolean): void {
   muted = on;
   sound?.mute(on);
-  if (on) hush();
+  if (on) quiet();
 }
+/** Calla a quienes narran. */
+function quiet(): void { hush(); sound?.shush(); }
 
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
@@ -233,25 +236,31 @@ function openTv(to: Air): void {
   talk = on ? new Talk(Math.floor(Math.random() * 1e6)) : null;
   said = null; aired = 0;
   stage.talking = -1;
-  if (!on) hush();
+  if (!on) quiet();
   panel.show(on ? race : null);
   if (!on) return;
+  talk!.voiced = heard();
   talk!.open(race!);
   // Antes de la salida abre en la cabina, si hay. Con la carrera andando, de una con el que va ganando.
   const desk = race!.time < 1 && Director.list(race!).includes('estudio');
   director!.cutTo(race!, desk ? 'estudio' : 'helicoptero', desk ? 0 : byRank(race!)[0]!, desk ? 5.2 : 6.5);
 }
+/** La grabación está lista y hay por dónde oírla. */
+const heard = (): boolean => settings.voice && !muted && !!sound && !!voiceTape() && audio?.state === 'running';
 function airTime(r: Race, dt: number): void {
   aired += dt;
   const d = director!, cuts = d.cuts;
+  talk!.voiced = heard();
   talk!.step(r, d.tv.who, dt);
   if (talk!.hot) { d.hot(r, talk!.hot); talk!.hot = null; }
   const tv = d.step(r, stage.heli, dt);
   stage.tv = air === 'grande' ? tv : null;
   if (d.cuts !== cuts) talk!.cut(r, d.tv.cam, d.tv.who);
   const l = talk!.now;
-  if (l !== said) { said = l; if (l && settings.voice && !muted) speak(l); }
-  stage.talking = l ? l.who : -1;
+  // Con la grabación solo habla quien relata; la voz del equipo queda para cuando no se pudo cargar.
+  if (l !== said) { said = l; if (l && settings.voice && !muted) { if (l.clips) sound?.narrate(voiceTape()!, l.clips); else if (!voiceTape()) speak(l); } }
+  // En la cabina, el primer asiento es el de ella.
+  stage.talking = l ? 1 - l.who : -1;
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
   if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
   const pad = device === 'mando';
@@ -699,10 +708,11 @@ const SCREENS: Record<string, Screen> = {
         return { name, value: () => (!has ? 'no en esta calidad' : settings.off.includes(k) ? 'no' : 'sí'), turn: flip, off: () => !has };
       }),
       { name: 'Cámara tranquila', value: () => (settings.calm ? 'sí' : 'no'), turn: () => { settings.calm = !settings.calm; save(); applyQuality(); } },
-      { name: 'Voz de los narradores', value: () => (!hasVoice() ? 'este equipo no trae voz en español' : settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; save(); }, off: () => !hasVoice() },
+      { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
       { name: 'Ver cuadros por segundo', value: () => (settings.fps ? 'sí' : 'no'), turn: () => { settings.fps = !settings.fps; save(); applyQuality(); } },
       backRow('inicio'),
     ],
+    info: () => '<p class="dim">La voz de quien relata la transmisión está hecha con ElevenLabs (elevenlabs.io).</p>',
   },
   fin: {
     title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
@@ -799,7 +809,7 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
 // ---- Empezar y terminar ----
 let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
-const engines = async (): Promise<void> => { if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
+const engines = async (): Promise<void> => { if (audio && settings.voice) void loadVoice(audio); if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
 async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
   if (loading) return;
@@ -1106,6 +1116,7 @@ function render(dt: number): void {
   const [w, h] = renderer.fit(innerWidth, innerHeight, pace.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
+  if (paused && !live?.net && said) { said = null; quiet(); }
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
   const shot = race && tent && !watching && !race.arrival ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;

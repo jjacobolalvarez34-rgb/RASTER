@@ -5,6 +5,7 @@ import { autopilot, newRace, tickRace, type Race, type RaceEvent } from '../../.
 import type { Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { booth, Director, Heli } from './broadcast.ts';
+import { CLIPS } from './narrator.ts';
 import { Talk } from './talk.ts';
 
 let track: Track;
@@ -12,8 +13,9 @@ beforeAll(() => { track = buildTrek(); }, 120_000);
 const start = (rivals: number, seed = 5): Race => newRace({ map: TREK.id, car: 'colibri', level: 'normal', seed, rivals, track });
 
 /** Transmite `seconds` de carrera y devuelve lo que salió al aire. */
-function air(r: Race, seconds: number, seed = 1, drive = false, wake?: (t: number, r: Race) => RaceEvent[]): { shots: { cam: string; who: number; at: number }[]; lines: string[]; wild: number } {
+function air(r: Race, seconds: number, seed = 1, drive = false, wake?: (t: number, r: Race) => RaceEvent[], voiced = false): { shots: { cam: string; who: number; at: number }[]; lines: string[]; wild: number } {
   const d = new Director(seed), h = new Heli(), k = new Talk(seed), shots: { cam: string; who: number; at: number }[] = [], lines: string[] = [];
+  k.voiced = voiced;
   let cuts = -1, last = '', wild = 0;
   k.open(r);
   for (let t = 0; t < seconds; t += 0.05) {
@@ -26,6 +28,7 @@ function air(r: Race, seconds: number, seed = 1, drive = false, wake?: (t: numbe
     if (![...v.eye, ...v.look, v.fov].every(Number.isFinite)) wild++;
     if (d.cuts !== cuts) { cuts = d.cuts; shots.push({ cam: v.cam, who: v.who, at: t }); k.cut(r, v.cam, v.who); }
     k.step(r, v.who, 0.05);
+    if (voiced && k.now && !k.now.who && !k.now.clips) throw new Error(`sin voz: ${k.now.text}`);
     const now = k.now?.text ?? '';
     if (now && now !== last) lines.push(now);
     last = now;
@@ -76,6 +79,19 @@ describe('DAKART: transmisión', () => {
     expect(shots.some((s) => s.who === 3 && s.at >= 22 && s.at < 24)).toBe(true);
     expect(lines.some((l) => l.includes(r.racers[3]!.name))).toBe(true);
   }, 60_000);
+  it('con la grabación, todo lo que dice quien relata se puede oír, y cada tanto se vuelve a la cabina', () => {
+    const { shots, lines } = air(start(4), 130, 4, true, undefined, true), desk = shots.filter((s) => s.cam === 'estudio' && s.at > 30);
+    expect(desk.length).toBeGreaterThan(0);
+    for (let i = 1; i < desk.length; i++) expect(desk[i]!.at - desk[i - 1]!.at).toBeGreaterThan(50);
+    const mesa = CLIPS.mesa!.map((c) => c[0]);
+    expect(lines.some((l) => mesa.includes(l))).toBe(true);
+    expect(lines.length).toBeGreaterThan(20);
+  }, 90_000);
+  it('las frases de la grabación están en orden, sin pisarse y dentro del archivo', () => {
+    const all = Object.values(CLIPS).flat().sort((a, b) => a[1] - b[1]);
+    all.forEach((c, i) => { expect(c[2]).toBeGreaterThan(0.3); if (i) expect(c[1]).toBeGreaterThanOrEqual(all[i - 1]![1] + all[i - 1]![2]); });
+    expect(all.at(-1)![1] + all.at(-1)![2]).toBeLessThan(171);
+  });
   it('quedarse con las ruedas al aire no es un salto', () => {
     const r = start(0), c = r.racers[0]!.car;
     r.time = 5;

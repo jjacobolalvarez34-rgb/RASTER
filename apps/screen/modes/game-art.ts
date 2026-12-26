@@ -3,6 +3,8 @@
 // escribir el nombre. Los dibujos son SVG: livianos, nítidos en cualquier pared y sin archivos.
 // Los colores salen de docs/marca/tokens.css.
 
+import { dakartLogo } from '../invitados/derrape/logo.ts';
+
 export interface GameLook {
   /** Dibujo del juego (SVG, 320×150, se recorta para llenar). */
   art: string;
@@ -76,37 +78,21 @@ const RISCO = svg(`
   <path d="M240 30V12L254 17L240 22" fill="${GREEN}" stroke="${GREEN}" stroke-width="2" stroke-linejoin="round"/>
   <g fill="none" stroke="${RED}" stroke-width="2.5" stroke-linecap="round"><circle cx="184" cy="78" r="3.5" fill="${RED}"/><path d="M184 82V88M184 88L180 92M184 88L188 92M184 83L190 76M184 84L179 88"/></g>`);
 
-/** DAKART: la cola del carro cruzada en la curva, con tierra atrás y fuego en el escape. */
+/** DAKART: su logo sobre un atardecer de dunas. */
 const DAKART = svg(`
   <defs><linearGradient id="art-derrape-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${INK}"/><stop offset="1" stop-color="#5a2410"/></linearGradient>
   <radialGradient id="art-derrape-sol"><stop offset="0" stop-color="${AMBER}"/><stop offset="1" stop-color="${AMBER}" stop-opacity="0"/></radialGradient></defs>
   <rect width="320" height="150" fill="url(#art-derrape-cielo)"/>
-  <circle cx="232" cy="74" r="62" fill="url(#art-derrape-sol)" opacity="0.55"/>
-  <path d="M0 86L34 60H62L78 78L112 52L128 86ZM196 86L214 40H232L240 66L268 58L290 86ZM282 86L304 50H320V86Z" fill="#1b0f0c"/>
-  <path d="M0 86H320V150H0Z" fill="#0f0a09"/>
-  <path d="M190 86H214Q196 110 320 150H36Q160 116 190 86Z" fill="#33201a"/>
-  <path d="M190 86Q160 116 36 150M214 86Q196 110 320 150" fill="none" stroke="${WHITE}" stroke-opacity="0.5" stroke-width="2"/>
-  <g fill="#c98a5c"><circle cx="70" cy="122" r="22" opacity="0.28"/><circle cx="44" cy="112" r="28" opacity="0.18"/><circle cx="96" cy="126" r="15" opacity="0.4"/><circle cx="16" cy="100" r="24" opacity="0.1"/></g>
-  <path d="M106 128L84 134L98 124L80 122L108 119Z" fill="${AMBER}"/>
-  <g transform="rotate(-7 158 104)">
-    <path d="M112 122V98L124 92L134 74H186L200 92L214 98V122Z" fill="${WHITE}"/><path d="M112 110H214V122H112Z" fill="${RED}"/>
-    <path d="M130 92L138 78H182L192 92Z" fill="#0B0B12"/><path d="M122 66H200V72H122ZM136 72H142V78H136ZM180 72H186V78H180Z" fill="${RED}"/>
-    <path d="M132 98H194V108H132Z" fill="#141418"/><rect x="116" y="99" width="14" height="7" fill="${RED}"/><rect x="196" y="99" width="14" height="7" fill="${RED}"/>
-    <rect x="114" y="120" width="20" height="13" rx="3" fill="#050506"/><rect x="192" y="120" width="20" height="13" rx="3" fill="#050506"/>
-  </g>`);
+  <circle cx="246" cy="104" r="66" fill="url(#art-derrape-sol)" opacity="0.4"/>
+  <path d="M0 124Q52 98 104 118T214 112T320 104V150H0Z" fill="#2a130c"/><path d="M0 138Q70 116 150 134T320 126V150H0Z" fill="#150a08"/>
+  ${dakartLogo().replace('<svg ', '<svg x="22" y="26" width="276" height="83.5" ')}`);
 
-/** PULSO lleva su propia identidad (D-105): negro, blanco con luz, y la letra es el nivel. */
+/** PULSO: su logo, con la pelota cayendo en la O (D-105). Copia de `marca/logo/pulso-logo-blanco.svg` de su repositorio. */
 const PULSO = svg(`
-  <defs><radialGradient id="art-pulso-luz"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="art-pulso-fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#0a2530"/></linearGradient></defs>
-  <rect width="320" height="150" fill="url(#art-pulso-fondo)"/>
-  <path d="M0 150V126H14V112H30V130H52V104H64V122H92V116H108V134H140V120H156V128H188V108H202V124H236V114H252V130H284V118H300V126H320V150Z" fill="#8ffaff" opacity="0.1"/>
-  <g fill="#fff"><circle cx="24" cy="22" r="1"/><circle cx="96" cy="14" r="1"/><circle cx="208" cy="20" r="1"/><circle cx="296" cy="34" r="1"/><circle cx="270" cy="12" r="1"/></g>
-  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="800" font-size="40" fill="#fff">
-    <text x="14" y="112" transform="rotate(-4 14 112)">LA LETRA</text><text x="218" y="84" fill-opacity="0.45" transform="rotate(5 218 84)">SALTA</text>
-  </g>
-  <path d="M88 58Q126 34 160 62" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>
-  <circle cx="160" cy="60" r="34" fill="url(#art-pulso-luz)"/><circle cx="160" cy="60" r="8" fill="#fff"/>`);
+  <defs><radialGradient id="art-pulso-luz"><stop offset="0" stop-color="#fff" stop-opacity="0.42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="320" height="150" fill="#000"/>
+  <circle cx="246" cy="93" r="62" fill="url(#art-pulso-luz)"/>
+  <svg x="35" y="16" width="250" height="116" viewBox="-28 -118 548 254"><circle cx="403.8" cy="-97" r="5.2" fill="#fff" fill-opacity="0.09"/><circle cx="410.8" cy="-74" r="7.2" fill="#fff" fill-opacity="0.16"/><circle cx="417.3" cy="-48" r="9.5" fill="#fff" fill-opacity="0.25"/><circle cx="423.3" cy="-19" r="12" fill="#fff" fill-opacity="0.36"/><circle cx="429.3" cy="13" r="14.5" fill="#fff" fill-opacity="0.5"/><path d="M3.1 0H54.46Q71.24 0 79.6 7.98Q87.95 15.96 87.95 30.7Q87.95 45.84 78.85 54.37Q69.74 62.89 51.05 62.89H34.13V100H3.1ZM34.13 42.63H41.7Q50.64 42.63 54.26 39.53Q57.87 36.43 57.87 31.58Q57.87 26.88 54.73 23.6Q51.59 20.33 42.93 20.33H34.13Z" fill="#fff"/><path d="M162.19 0H193.03V59.62Q193.03 68.49 190.26 76.36Q187.5 84.24 181.6 90.14Q175.7 96.04 169.22 98.43Q160.22 101.77 147.6 101.77Q140.3 101.77 131.67 100.75Q123.04 99.73 117.24 96.69Q111.44 93.66 106.63 88.06Q101.83 82.47 100.05 76.53Q97.19 66.98 97.19 59.62V0H128.02V61.05Q128.02 69.24 132.56 73.84Q137.09 78.44 145.14 78.44Q153.12 78.44 157.66 73.91Q162.19 69.37 162.19 61.05Z" fill="#fff"/><path d="M206.49 0H237.39V75.38H285.62V100H206.49Z" fill="#fff"/><path d="M287.28 66.92 316.68 65.08Q317.63 72.24 320.57 75.99Q325.34 82.06 334.21 82.06Q340.83 82.06 344.41 78.96Q347.99 75.85 347.99 71.76Q347.99 67.87 344.58 64.8Q341.17 61.73 328.75 59Q308.43 54.43 299.76 46.86Q291.03 39.29 291.03 27.56Q291.03 19.85 295.5 12.99Q299.97 6.14 308.94 2.22Q317.91 -1.71 333.53 -1.71Q352.7 -1.71 362.76 5.42Q372.82 12.55 374.73 28.1L345.6 29.81Q344.44 23.06 340.72 19.99Q337.01 16.92 330.46 16.92Q325.07 16.92 322.34 19.2Q319.61 21.49 319.61 24.76Q319.61 27.15 321.86 29.06Q324.05 31.04 332.23 32.74Q352.49 37.11 361.26 41.58Q370.02 46.04 374.01 52.66Q378 59.28 378 67.46Q378 77.08 372.68 85.2Q367.36 93.32 357.81 97.51Q348.26 101.71 333.73 101.71Q308.22 101.71 298.4 91.88Q288.58 82.06 287.28 66.92Z" fill="#fff"/><circle cx="435.3" cy="49.5" r="45" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="435.3" cy="49.5" r="17" fill="#fff"/><circle cx="435.3" cy="49.5" r="57" fill="none" stroke="#fff" stroke-width="1.4" stroke-opacity=".4"/></svg>`);
 
 /** Paseo de noche (solo en la web): la gatita en el tejado, con la luna. */
 const PASEO = svg(`

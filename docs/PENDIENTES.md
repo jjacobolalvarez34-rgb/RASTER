@@ -318,12 +318,22 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
-  - [ ] **DAKART, voces de los narradores (lo básico, va primero):** dos voces de ElevenLabs que digan lo que hoy sale en letras.
-    - Relata el hombre: voz colombiana aprobada por el dueño (`QpDQJR3frbDwOhTIo8nW`). Comenta la mujer: argentina, de tono parejo, con buen ritmo y sin gritar en lo importante. Hoy los papeles están al revés en `talk.ts`.
-    - Falta que el dueño escoja a la argentina y active un plan con licencia comercial antes de grabar las definitivas.
-  - [ ] **DAKART, programa de los narradores (planear bien antes de hacerlo):** que se vean cuando hablan, con animación; que se hagan chistes entre ellos y comenten el carro y datos del lugar; que metan cuñas de otros proyectos de RASTER y de patrocinadores. Primero se escribe el guion y lo aprueba el dueño. La transmisión de hoy no se cambia: va como opción aparte (D-137).
+  - [hecho 2026-12-25, DAKART 1.0.2, D-142] **DAKART, voz de quien relata y los presentadores en pantalla cada tanto.** 78 frases del colombiano (`QpDQJR3frbDwOhTIo8nW`).
+  - [ ] **DAKART, voz de la comentarista:** Azul María (`5cAEl5pmt1KzVALYwoXh`), escogida por el dueño. Los créditos gratis se acabaron; se renuevan hacia el 2027-01-09. Hoy ella sale solo en letras. Antes de cobrar por DAKART hay que volver a grabar todo con un plan que dé licencia comercial.
+  - [ ] **DAKART, programa de los narradores (planear bien antes de hacerlo):** más animación al hablar, más chistes entre ellos, comentarios del carro y datos del lugar, y cuñas de otros proyectos de RASTER y de patrocinadores. Primero se escribe el guion y lo aprueba el dueño.
   - [ ] **DAKART, repetición y exportar video** para publicidad.
-  - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
+  - [hecho 2026-12-25, RASTER 0.6.2] **RASTER, menú de juegos en filas**, con rueda del mouse y barra. "Es solo eso por ahora".
+  - [ ] [Hablarlo con el dueño] **"Con un amigo":** cómo funciona hoy y qué debe ser. Hoy los dos necesitan RASTER abierto y la misma VPN (Tailscale, Radmin, ZeroTier); uno da su dirección y su sala, y el otro entra con sus mandos como jugador más (D-074). DAKART ya tiene salas por internet sin VPN (D-141): decidir si los demás juegos pasan a lo mismo.
+  - [ ] **PULSO, poderes** (definido por el dueño el 2026-12-25; el detalle, en `docs/PLAN.md` de ballmusic, "Poderes"):
+    - Los poderes gastan resonancia: dash, onda y golpe. Sin resonancia suficiente, el golpe solo baja rápido.
+    - El ritmo llena la resonancia y el Triple pulso la deja en 100 %. La letra llena la racha, que da puntos y escudo.
+    - Dash: que se sienta más y con mejor efecto visual, como un teletransporte.
+    - Rebobinado: que la canción se pause y se devuelva de verdad.
+    - Todo a la vista: íconos con su recarga y barra de resonancia, con un diseño para pantalla horizontal y otro para vertical.
+    - El premio "Sobrecarga" pasa a llamarse "Recarga". Tutorial que enseña los poderes uno por uno.
+  - [ ] **PULSO, tráiler nuevo.** Falta que el dueño escoja la canción.
+  - [ ] [Dueño] **PULSO, escribir el lore** en `docs/HISTORIA-DEL-MUNDO.md` de ballmusic.
+  - [hecho; falta que el dueño los vea] **PULSO, videos de los niveles nuevos:** en `D:\Admin\Downloads\PULSO-videos`.
 
 - (2026-12-25, 1:15 am, pedido del dueño, para trabajar toda la noche en este orden: PULSO abierto, RISCO, carros)
   - [hecho, D-123] **RISCO, ambientes:** buscar referencias de Rain World y de Replaced (estética píxel, nivel de detalle, profundidad, iluminación) y llevar los niveles a eso.
