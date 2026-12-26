@@ -11,5 +11,5 @@
     { "action": "a", "code": "Numpad0", "key": "0", "label": "Acelerar" }
   ],
   "padEvents": true,
-  "controls": "Mando: stick gira · A o RT acelera · LT frena · B freno de mano · X nitro. Celular: Acelerar y Frenar juntos = derrape. Teclado: flechas, Espacio, Shift."
+  "controls": "Mando: stick gira · A o RT acelera · LT frena · B freno de mano · X nitro. Celular: Acelerar y Frenar juntos = derrape. Radio: hundir el stick derecho o G. Teclado: flechas, Espacio, Shift."
 }

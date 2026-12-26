@@ -341,7 +341,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     3. [hecho 2026-12-26; falta que el dueño lo vea] **Presentación de la etapa:** la carta con paisaje detrás, los equipos más rápido y el polvo blanco más visible.
     4. [hecho 2026-12-26; falta que el dueño lo vea] **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
     5. [hecho 2026-12-26; falta que el dueño lo vea] **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
-    6. [en curso] **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
+    6. [hecho 2026-12-26, D-150; falta que el dueño la oiga manejando] **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
     7. **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
     8. **Megamundo.**
     9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
@@ -352,7 +352,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] (2026-12-26, pedido del dueño; sigue de primero) **DAKART, mejorar el set de los presentadores:** "se ve muy MUY sencillo". Es la cabina de `boothModel` en `crew.ts`.
   - [ ] (2026-12-26, pedido del dueño) **DAKART, árboles con identidad:** pinos y árboles normales se ven genéricos, "los que se hacen siempre". Quiere que hasta los árboles tengan un estilo propio.
   - [ ] (2026-12-26, pedido del dueño) **DAKART, la ciudad no puede verse falsa:** cuartos con fondo detrás de cada ventana, luz, textura de ladrillo, rugosidad y el cielo procedural detrás. Condición: cuidar muchísimo los recursos.
-  - [en curso, 2026-12-26, pedido del dueño] **Más música para la radio de DAKART,** de estilos distintos; una de orquesta de jazz con piano, batería y un solo de saxofón. Las dos candidatas nuevas de DAKART le encantaron.
+  - [hecho 2026-12-26: jazz, funk, cumbia y surf; decidir si se bajan bancos de sonido reales para que el saxo suene mejor] **Más música para la radio de DAKART,** de estilos distintos; una de orquesta de jazz con piano, batería y un solo de saxofón. Las dos candidatas nuevas de DAKART le encantaron.
   - [hecho 2026-12-26; falta que el dueño la vea] **DAKART, pantalla de carga** con fotos de la zona que pasan una a una, "que se sienta más profesional y que sí parezca videojuego".
   - [idea, 2026-12-26, nació de una pregunta del dueño] **Radio en DAKART:** poner emisoras reales pide permiso de cada emisora y de la música que suena. Propuesta: una radio propia, con nuestras canciones, los narradores y la banda que dio permiso (por escrito).
   - [idea del dueño, 2026-12-25; sin empezar] **DAKART, megamundo para un modo historia.** Palabras del dueño: "quiero un megamundo en el DAKART, uno masivo, para un modo historia".

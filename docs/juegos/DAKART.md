@@ -129,6 +129,7 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 | Cambiar de cámara: cerca, lejos, capó o cabina | C o V | Y | — |
 | Abrir la carta (Travesía) | T | Cruceta arriba | — |
 | Transmisión: pantallita, completa, quitar | B | Cruceta abajo | — |
+| Radio: siguiente canción; después de la última, apagada | G | Hundir el stick derecho | — |
 | Pausa, sonido | P o Escape, M | Start | Pausa de RASTER |
 
 ## La física
@@ -138,7 +139,7 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **Un solo freno:** el freno frena derecho y, si se está girando a más de unos 30 km/h, derrapa.
 - **Suspensión:** en su propio menú se elige la altura (baja, de fábrica, alta) y la dureza (blanda, de fábrica, dura). Alta tiene más recorrido y toca fondo menos, pero se ladea más. Dura se ladea cerca de un 35 % menos que la de fábrica; blanda, cerca de un 50 % más, y toca fondo más seguido. Vale en todos los modos y solo para quien juega: los rivales salen de fábrica.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
-- **Cambios:** automáticos o a mano, en el menú Cambios. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
+- **Cambios:** automáticos o a mano, en Ajustes, Cambios. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
 - **Tope por marcha:** cada marcha tiene una velocidad máxima, y el tablero la muestra junto a las vueltas ("tope 59"). El nitro lleva más rápido a ese tope, pero no lo pasa por mucho: hay que cambiar. En la última marcha sí sube la máxima. Con el Colibrí, de 223 km/h sin nitro a 292 con nitro.
 - **Golpes:** cada choque es una fuerza en el punto donde pegó, respecto al centro de masa: de frente la trompa se clava, y a quien embisten por detrás le levantan la cola. Postes, faroles, avisos, cactus, palmas y pinos se parten si el golpe alcanza, y caen; rocas, robles y edificios no.
 - **Daño:** la lata se hunde donde pegaron. Un golpe de frente quita fuerza al motor; uno en las esquinas de adelante tuerce la dirección y el carro jala hacia un lado. Las cajas de arreglo devuelven parte.
@@ -147,6 +148,7 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **Mapa:** una carta de papel con relieve, curvas de nivel, agua, saltos y kilómetros, que gira con el carro. Muestra las curvas que vienen, los rivales y a quien persigue.
 - **Nitro en el derrape:** sostiene el derrape aunque no se acelere y empuja hacia donde va el carro, así que lo alarga.
 - **Sonido:** cada motor se calcula por cilindros, con su orden de encendido y su escape (D-126). Los motores suenan muy por encima del suelo y de la música.
+- **Radio del carro** (D-150): seis canciones propias (pop, metal, jazz, cumbia, funk y surf) que suenan de fondo al manejar. Se prende con la cuenta de salida, dice qué canción empezó y en la carrera siguiente sigue por donde iba. En la presentación y en la transmisión completa se calla; con la pantallita suena a la mitad, y baja cuando hablan los narradores. En dos en el mismo computador suena una sola. Volumen en Ajustes, Sonido.
 - **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva compresor: responde al instante y silba.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.
 - **Daño:** los golpes fuertes bajan la vida del carro. Sin vida o al caer a un vacío, vuelve a la vía unos segundos después.

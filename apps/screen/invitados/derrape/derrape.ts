@@ -25,6 +25,7 @@ import { Opening, splash } from './opening.ts';
 import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
+import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
 import { loadVoice, voiceTape } from './narrator.ts';
 import { byRank, hush, speak, Talk, type Line } from './talk.ts';
@@ -45,14 +46,15 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local' };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1 };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
   if (Array.isArray(raw.off)) settings.off = raw.off.filter((v) => typeof v === 'string');
-  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false;
+  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false; settings.radio = raw.radio !== false;
+  if ([0, 1, 2].includes(raw.loud!)) settings.loud = raw.loud!;
   if (raw.air === 'no' || raw.air === 'linea') settings.air = raw.air;
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
   if (CARS.some((c) => c.id === raw.car)) settings.car = raw.car!;
@@ -66,7 +68,7 @@ try {
   for (const k of ['height', 'hard'] as const) if ([-1, 0, 1].includes(raw.tune?.[k] as number)) settings.tune[k] = raw.tune![k];
 } catch { /* dañado: los de fábrica */ }
 // La segunda mitad no pone música ni voz: suenan una sola vez. La primera vez sale con otro nombre y otro color.
-if (half?.n) { settings.voice = false; if (!store.get('ajustes')) { settings.name = 'Jugador 2'; settings.paint = 4; } }
+if (half?.n) { settings.voice = settings.radio = false; if (!store.get('ajustes')) { settings.name = 'Jugador 2'; settings.paint = 4; } }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
 const progress = readProgress(store.get('historia')) ?? newProgress();
 
@@ -101,6 +103,37 @@ function wake(): void {
     try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(race.track.map.id, race.seed); void engines(); } } catch { audio = null; }
   } else if (audio.state === 'suspended') void audio.resume();
 }
+// ---- La radio del carro ----
+/** Baja, media y alta. Es de fondo: el motor siempre va por encima. */
+const LOUD = [0.2, 0.36, 0.6], LOUDS = ['baja', 'media', 'alta'];
+let radio: Radio | null = null, card = 0;
+/** Se prende con la cuenta de salida y suena al volante. En la transmisión y en la presentación de la etapa no; con la pantallita abierta, a la mitad. Devuelve si está sonando. */
+function onRadio(dt: number): boolean {
+  if (!sound || audio?.state !== 'running') return false;
+  const on = settings.radio && !half?.n && !muted && mode === 'race' && !!race && race.time >= -3.4 && !tent && !show && !opening && !waiting && !loading && air !== 'grande' && (!paused || !!race.net);
+  if (!on && !radio) return false;
+  // Empieza en cualquiera, para que no sea siempre la misma.
+  radio ??= new Radio(sound.radio, () => sound!.plug(), Math.floor(Math.random() * SONGS.length), (s) => radioCard(s.name, s.style));
+  if ((card -= dt) <= 0) $('hud-radio').hidden = true;
+  return radio.step(on ? LOUD[settings.loud]! * (air === 'mini' ? 0.5 : 1) : 0, audio.currentTime, dt);
+}
+function radioCard(name: string, style: string): void {
+  const [a, b, c] = $('hud-radio').querySelectorAll<HTMLElement>('b, span, small');
+  a!.textContent = name; b!.textContent = style;
+  c!.textContent = device === 'celular' ? '' : device === 'mando' ? 'Hundir el stick derecho: cambiar' : 'G: cambiar';
+  $('hud-radio').hidden = false;
+  card = 5;
+}
+/** G, o hundir el stick derecho. */
+function turnDial(): void {
+  if (!radio || radio.dead || half?.n || air === 'grande' || tent || show) return;
+  const to = turn(radio.at, settings.radio);
+  settings.radio = to.on;
+  save();
+  sound?.dial();
+  if (to.on) radio.put(to.at); else radioCard('Radio apagada', '');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) radio?.hush(); });
 function setMuted(on: boolean): void {
   muted = on;
   sound?.mute(on);
@@ -185,6 +218,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
   if (e.code === 'KeyT') return openSheet(!sheet);
+  if (e.code === 'KeyG') return turnDial();
   if (e.code === 'KeyB') return openTv(NEXT[air]);
   if (e.code === 'KeyX' && director && race) return director.follow(race, 1);
   if (e.code === 'KeyE') return shiftGear(1);
@@ -352,7 +386,7 @@ function readInput(dt: number): CarInput {
     if (push > 0.25) { stage.aim = Math.atan2(-rx, -ry) * clamp((push - 0.25) / 0.6, 0, 1); device = 'mando'; }
     // Se lee la cruceta directa: el stick también llega como arriba, y ese no abre la carta.
     if (p.buttons[12]?.pressed) up = true;
-    for (const [i, b] of [13, 14, 15].entries()) if (p.buttons[b]?.pressed) press |= 1 << i;
+    for (const [i, b] of [13, 14, 15, 11].entries()) if (p.buttons[b]?.pressed) press |= 1 << i;
     if (byTriggers()) continue;
     inp.gas = Math.max(inp.gas, p.buttons[7]?.value ?? 0);
     const lt = p.buttons[6]?.value ?? 0;
@@ -365,6 +399,7 @@ function readInput(dt: number): CarInput {
   pads = press;
   const big = air === 'grande';
   if (big && press & 6 && !fine) want = 0;
+  if (hit & 8) turnDial();
   if (hit & 1) openTv(NEXT[air]);
   else if (big && director && race && hit & 6) director.follow(race, hit & 2 ? -1 : 1);
   inp.nitro = on.has('nitro');
@@ -647,8 +682,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Carreras', go: () => showMenu('carreras') },
       { name: 'Garaje', go: () => showMenu('garaje') },
       { name: 'Suspensión', go: () => showMenu('suspension') },
-      { name: 'Cambios', go: () => showMenu('cambios') },
-      { name: 'Gráficos', go: () => showMenu('graficos') },
+      { name: 'Ajustes', go: () => showMenu('ajustes') },
     ],
   },
   carreras: {
@@ -725,18 +759,27 @@ const SCREENS: Record<string, Screen> = {
       return `<p>Libre al piso: ${cm(rideHeight(c) - c.cg * 0.42)}. Recorrido: ${cm(c.travel)}.</p><p>${a} ${b}</p><p class="dim">En el plano del carro, cada llanta se pone roja cuando toca fondo.</p>`;
     },
   },
+  ajustes: {
+    title: 'Ajustes', back: 'inicio', sub: () => 'Se guardan en este equipo.',
+    rows: () => [
+      { name: 'Cambios', go: () => showMenu('cambios') },
+      { name: 'Gráficos', go: () => showMenu('graficos') },
+      { name: 'Sonido', go: () => showMenu('sonido') },
+      backRow('inicio'),
+    ],
+  },
   cambios: {
-    title: 'Cambios', back: 'inicio', sub: () => 'En manual, cambia cuando el tacómetro se ponga rojo.',
+    title: 'Cambios', back: 'ajustes', sub: () => 'En manual, cambia cuando el tacómetro se ponga rojo.',
     rows: () => [
       { name: 'Teclado', value: () => (settings.keyGears === 'manual' ? 'manual' : 'automático'), turn: () => { settings.keyGears = settings.keyGears === 'manual' ? 'auto' : 'manual'; save(); showMenu('cambios', row); } },
       { name: 'Mando', value: () => (settings.padGears === 'manual' ? 'manual' : 'automático'), turn: () => { settings.padGears = settings.padGears === 'manual' ? 'auto' : 'manual'; save(); showMenu('cambios', row); } },
       { name: 'Cambiar con', value: () => (settings.padShift === 'gatillos' ? `${btn('LT')} y ${btn('RT')}` : `${btn('LB')} y ${btn('RB')}`), turn: () => { settings.padShift = settings.padShift === 'gatillos' ? 'botones' : 'gatillos'; save(); showMenu('cambios', row); }, off: () => settings.padGears !== 'manual' },
-      backRow('inicio'),
+      backRow('ajustes'),
     ],
     info: () => `<p>Teclado: <b>E</b> sube y <b>Q</b> baja.</p><p>Mando: ${byTriggers() ? `<b>${btn('RT')}</b> sube y <b>${btn('LT')}</b> baja; <b>${btn('A')}</b> acelera, <b>${btn('X')}</b> frena, <b>${btn('RB')}</b> nitro.` : `<b>${btn('RB')}</b> sube y <b>${btn('LB')}</b> baja; <b>${btn('RT')}</b> acelera, <b>${btn('LT')}</b> frena, <b>${btn('X')}</b> nitro.`}</p><p>Con el celular siempre son automáticos.</p>`,
   },
   graficos: {
-    title: 'Gráficos', back: 'inicio', tight: true, sub: () => 'Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.',
+    title: 'Gráficos', back: 'ajustes', tight: true, sub: () => 'Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.',
     rows: () => [
       { name: 'Calidad', value: () => (settings.preset === 'auto' ? `Automática (${NAMES[preset()]})` : NAMES[settings.preset]), turn: (d) => { const l = ['auto', ...Object.keys(PRESETS)] as Settings['preset'][]; settings.preset = l[wrap(l.indexOf(settings.preset) + d, l.length)]!; settings.off = []; save(); applyQuality(); showMenu('graficos', row); } },
       ...TOGGLES.map(([k, name, none]): Row => {
@@ -746,11 +789,19 @@ const SCREENS: Record<string, Screen> = {
       }),
       { name: 'Cámara tranquila', value: () => (settings.calm ? 'sí' : 'no'), turn: () => { settings.calm = !settings.calm; save(); applyQuality(); } },
       { name: 'Presentación de la etapa', value: () => (settings.opening ? 'sí' : 'no'), turn: () => { settings.opening = !settings.opening; save(); } },
-      { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
       { name: 'Ver cuadros por segundo', value: () => (settings.fps ? 'sí' : 'no'), turn: () => { settings.fps = !settings.fps; save(); applyQuality(); } },
-      backRow('inicio'),
+      backRow('ajustes'),
     ],
-    info: () => '<p class="dim">La voz de quien relata la transmisión está hecha con ElevenLabs (elevenlabs.io).</p>',
+  },
+  sonido: {
+    title: 'Sonido', back: 'ajustes', sub: () => 'La radio suena al volante. En la transmisión hablan los narradores.',
+    rows: () => [
+      { name: 'Radio del carro', value: () => (settings.radio ? LOUDS[settings.loud]! : 'no'), turn: (d) => { const v = wrap((settings.radio ? settings.loud + 1 : 0) + d, 4); settings.radio = v > 0; if (v) settings.loud = v - 1; save(); } },
+      { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
+      { name: 'Todo el sonido', value: () => (muted ? 'no' : 'sí'), turn: () => setMuted(!muted) },
+      backRow('ajustes'),
+    ],
+    info: () => `<p>Manejando, <b>G</b> o hundir el stick derecho cambia de canción; después de la última se apaga.</p><dl class="stats">${SONGS.map((s) => `<div><dt>${s.name}</dt><dd>${s.style}</dd></div>`).join('')}</dl><p class="dim">La voz de quien relata está hecha con ElevenLabs (elevenlabs.io).</p>`,
   },
   fin: {
     title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
@@ -1132,6 +1183,7 @@ function advance(dt: number): void {
     if (paused) return;
     opening.step(dt);
     if (opening) stage.tv = opening.tv;
+    onRadio(dt);
     sound?.update(null, audio!.currentTime, false);
     return;
   }
@@ -1181,7 +1233,8 @@ function advance(dt: number): void {
     if (sound) sound.heat = 0.42;
     if (screen === 'inicio' && !loading && (idle += dt) > 28) { idle = 0; void start('libre', MAPS[Math.floor(Math.random() * MAPS.length)]!.id, { demo: true, car: CARS[Math.floor(Math.random() * CARS.length)]!.id }); }
   }
-  if (sound && audio?.state === 'running' && !paused && mode !== 'demo' && !document.hidden) sound.play(audio.currentTime + 0.18);
+  // Con la radio prendida, la música que arma el juego descansa.
+  if (sound && !onRadio(dt) && audio?.state === 'running' && !paused && mode !== 'demo' && !document.hidden) sound.play(audio.currentTime + 0.18);
 }
 let hook: ((e: RaceEvent) => void) | null = null;
 function render(dt: number): void {
@@ -1247,6 +1300,7 @@ function frame(now: number): void {
 // Lo usan las pruebas, las fotos y los videos.
 const api = {
   get race() { return race; }, get mode() { return mode; }, get screen() { return screen; }, get quality() { return preset(); }, progress, settings, stage, renderer, Sound, maps: MAPS.map((m) => m.id), cars: CARS.map((c) => c.id),
+  get radio() { return radio; }, get sound() { return sound; },
   openTv, get air() { return air; }, get director() { return director; }, panel,
   get duo() { return duo; }, openDuo,
   start, showMenu, autopilot, finish, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },

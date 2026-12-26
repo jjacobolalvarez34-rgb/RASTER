@@ -1403,3 +1403,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió que la ciudad no se viera falsa, cuidando mucho los recursos.
 **Costo medido** (Intel HD 4600, 1366 × 768, la misma toma): en Baja, de 9,8 a 14,2 ms por cuadro; en Media, de 30,2 a 34,5. La primera versión costaba 23 y 53: se bajó con menos triángulos, un programa de dibujo solo para edificios y dibujando primero lo cercano.
 **Límites:** en calidad Mínima las ventanas quedan planas, y más allá de 120 metros solo se ve el color de la luz.
+
+## D-150 — La radio de DAKART son archivos del juego, y solo suena al volante
+**Fecha:** 2026-12-26
+**Decisión:** las seis canciones van junto al juego, en mp3 de 96 kbps (8,3 MB en total), y cada una se abre cuando le toca. Mientras suena la radio, descansa la música que el juego arma por código. En la transmisión completa y en la presentación no suena.
+**Por qué:** el dueño dijo que esta música es demasiado movida para la transmisión y que quedaba mejor en una radio de fondo. Con archivos propios funciona sin internet y sin permisos de emisoras.
+**Costo:** el juego pesa 8,3 MB más para bajar. No demora la carga de la carrera.
+**Volumen:** en media quedó al nivel de la música anterior, unos 15 dB por debajo de los motores.

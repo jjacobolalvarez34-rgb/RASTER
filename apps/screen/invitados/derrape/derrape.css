@@ -803,6 +803,53 @@ body.racing {
 #hud-toast .good {
   color: var(--raster-green);
 }
+/* La radio: qué canción empezó, unos segundos. */
+#hud-radio {
+  position: absolute;
+  left: 4vw;
+  top: 21vh;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 1.4vh;
+  align-items: center;
+  padding: 0.8vh 1.8vh 0.8vh 0.8vh;
+  background: #000b;
+  animation: radio 5s both;
+}
+#hud-radio[hidden] {
+  display: none;
+}
+#hud-radio i {
+  grid-row: 1 / 4;
+  align-self: stretch;
+  width: 0.7vh;
+  background: var(--raster-amber);
+  transform: skewX(-9deg);
+}
+#hud-radio b {
+  font: 800 2.6vh/1.15 var(--raster-font-display);
+}
+#hud-radio span {
+  font: 600 1.9vh/1.4 var(--raster-font-mono);
+  color: var(--raster-amber);
+}
+#hud-radio small {
+  font: 600 1.7vh/1.4 var(--raster-font-mono);
+}
+@keyframes radio {
+  0% {
+    transform: translateX(-3vh);
+    opacity: 0;
+  }
+  7%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes toast {
   0% {
     transform: scale(1.5);

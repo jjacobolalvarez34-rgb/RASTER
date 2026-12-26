@@ -7146,3 +7146,24 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Sigue la radio dentro del juego, con las canciones nuevas.
+
+## 2026-12-26 — Paso 162: la radio del carro en DAKART
+
+**Qué se hizo**
+- **Radio** (`radio.ts`, D-150) con las seis canciones: las dos que le encantaron al dueño (pop y metal) y las cuatro nuevas (jazz, cumbia, funk y surf). Se cambia con G o hundiendo el stick derecho; después de la última se apaga.
+- Un cartel dice la canción y el estilo durante cinco segundos.
+- En la transmisión completa y en la presentación no suena. Con la pantallita baja a la mitad.
+- **Menú:** la lista de inicio y la de Gráficos ya no cabían en la pantalla. Cambios, Gráficos y Sonido quedaron dentro de "Ajustes". En Sonido van la radio, la voz de los narradores y todo el sonido.
+
+**Pruebas**
+- DAKART completo: 222 en verde, 6 nuevas de la radio. Tipos y estilo bien.
+- En Chrome sin ventana: prender, cambiar, apagar, pausa, pantallita, transmisión, repetir y pasar a la siguiente. Volúmenes medidos contra el motor.
+
+**Sin comprobar**
+- Con un mando real (hundir el stick) y dentro de RASTER. En pantalla dividida solo se revisó el código.
+- Nadie la ha oído manejando: el volumen se ajustó con medidas.
+
+**Pendiente**
+- Del usuario: decir si el volumen está bien; escoger árboles y set; decidir si se bajan bancos de sonido libres para mejorar el saxo.
+- Sigue: eventos.
+- Antes de que PULSO sea público: quitar Find Your Flame.

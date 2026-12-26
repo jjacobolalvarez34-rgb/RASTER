@@ -85,6 +85,9 @@ export class Sound {
   /** Quien relata: va por encima de todo, y mientras habla lo demás baja un poco. */
   private readonly vox: GainNode;
   private words: AudioBufferSourceNode[] = [];
+  /** La radio del carro: filtrada como un parlante, para dejarle los graves al motor. Mientras alguien relata, baja. */
+  private readonly cab: GainNode;
+  readonly radio: GainNode;
 
   constructor(readonly ctx: BaseAudioContext) {
     const c = ctx;
@@ -97,6 +100,10 @@ export class Sound {
     this.fx.gain.value = 0.9; this.song.gain.value = 0.55;
     this.fx.connect(this.out); this.song.connect(this.out);
     this.vox = c.createGain(); this.vox.gain.value = 1.5; this.vox.connect(this.out);
+    this.radio = c.createGain(); this.cab = c.createGain(); this.radio.gain.value = 0;
+    const low = c.createBiquadFilter(), high = c.createBiquadFilter();
+    low.type = 'highpass'; low.frequency.value = 110; high.type = 'lowpass'; high.frequency.value = 9500;
+    this.radio.connect(low).connect(high).connect(this.cab).connect(this.out);
     // Los motores van por su propio canal, el más fuerte de todos: grave que empuja el pecho, filo arriba, y apretado para que nunca se pierda.
     this.motors = c.createGain(); this.motors.gain.value = 1.5;
     const deep = c.createBiquadFilter(), edge = c.createBiquadFilter(), tight = c.createDynamicsCompressor();
@@ -186,14 +193,26 @@ export class Sound {
     const now = this.ctx.currentTime;
     let at = now + 0.03;
     for (const [, from, long] of clips) { const s = this.ctx.createBufferSource(); s.buffer = tape; s.connect(this.vox); s.start(at, from, long); this.words.push(s); at += long + 0.06; }
-    for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.06); g.gain.setTargetAtTime(full, at, 0.3); }
+    for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9], [this.cab, 0.35, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.06); g.gain.setTargetAtTime(full, at, 0.3); }
   }
   shush(): void {
     if (!this.words.length) return;
     const now = this.ctx.currentTime;
     for (const s of this.words) { try { s.stop(); } catch { /* ya había terminado */ } }
     this.words = [];
-    for (const [g, full] of [[this.motors, 1.5], [this.fx, 0.9]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(full, now, 0.1); }
+    for (const [g, full] of [[this.motors, 1.5], [this.fx, 0.9], [this.cab, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(full, now, 0.1); }
+  }
+  /** Un reproductor de archivos conectado a la radio. */
+  plug(): HTMLAudioElement {
+    const el = new Audio();
+    (this.ctx as AudioContext).createMediaElementSource(el).connect(this.radio);
+    return el;
+  }
+  /** El ruido de mover el dial. */
+  dial(): void {
+    const at = this.ctx.currentTime + 0.005;
+    this.hit(at, 0.22, 'bandpass', 900, 0.35, this.fx, 2.5, 4200);
+    this.tone(at + 0.03, 0.16, 'sine', 2300, 700, 0.035, this.fx);
   }
   /** Baja la música sola (menús) o la deja plena. */
   music(v: number, at = this.ctx.currentTime): void {
