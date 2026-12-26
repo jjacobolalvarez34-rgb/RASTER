@@ -6871,7 +6871,7 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Al solo mirar, la calidad automática sube un nivel.
 - `pnpm tienda` compila DAKART y arma `dist/tienda/dakart-1.0.0.zip` (383 KB) junto a PULSO 2.27.0 (D-140). El programa base ya no lo trae.
 - En un RASTER sin salas, "Con amigos" y "Ver transmisión" avisan que hay que actualizar.
-- Dos muestras de voz de los narradores, fuera del repositorio. No están en el juego.
+- Dos muestras de voz de los narradores, fuera del repositorio. No están en el juego. No le gustaron al dueño; se hicieron cinco más, con relato de carrera, y falta que escoja.
 
 **Pruebas**
 - 199 de 199 pruebas de DAKART, antes de los avisos para RASTER viejo y del empaquetado. Después: 30 de 30 de tienda, invitados y archivos; tipos de pantalla y servidor, y estilo de lo tocado, en verde.

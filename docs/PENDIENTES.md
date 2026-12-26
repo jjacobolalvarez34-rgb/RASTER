@@ -318,7 +318,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
-  - [ ] **DAKART, voces de los narradores:** hay dos muestras de ElevenLabs en `D:\Admin\Downloads\DAKART-voces`. Falta que el dueño las apruebe y active un plan con licencia comercial.
+  - [ ] **DAKART, voces de los narradores:** las dos primeras muestras no le gustaron al dueño: no sonaban a narrador. Quiere relato emocionante, como el de la Fórmula 1 en español. Hay cinco nuevas en `D:\Admin\Downloads\DAKART-voces\narradores` (voces de la biblioteca de ElevenLabs; la 1 es de narrador deportivo colombiano, `QpDQJR3frbDwOhTIo8nW`). Falta que escoja y active un plan con licencia comercial.
   - [ ] **DAKART, repetición y exportar video** para publicidad.
   - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 
