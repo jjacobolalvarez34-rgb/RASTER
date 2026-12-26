@@ -331,6 +331,16 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [en curso, 2026-12-26, pedido del dueño] **DAKART:** montañas con textura más real gastando lo mínimo [hecho, D-145] y mejor música: ninguna de las primeras le gustó y solo la quiere de fondo en la transmisión. Hay dos candidatas nuevas por escoger. "La idea es que personas con bajos recursos puedan jugar y tener una experiencia no solo de carrera, sino visual también".
   - [hecho 2026-12-26] **PULSO:** música propia. Las tres (pop, metal e híbrida) le encantaron y están en `marca/musica/` de ballmusic. Para el tráiler escogió la pop ("yo creo que la de pop").
   - [ ] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
+  - **Orden dado por el dueño el 2026-12-26 (manda sobre lo de abajo).** No sacar DAKART 1.0.4 hasta acabar el primer grupo.
+    1. [hecho 2026-12-26, D-147; falta probarla con dos controles de verdad] **Pantalla dividida.**
+    2. **Propuestas con ejemplo:** árboles y pinos, la ciudad y el set de los presentadores.
+    3. **Presentación de la etapa:** la carta con paisaje detrás, los equipos más rápido y el polvo blanco más visible.
+    4. **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
+    5. **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
+    6. **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
+    7. **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
+    8. **Megamundo.**
+    9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
   - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa; sin empezar)
     - **Carta:** que no salga sola sobre un fondo liso. Es una escena aparte, pero detrás debe seguir viéndose el paisaje.
     - **Equipos:** la presentación de los carros, un poco más rápida (hoy, 3,2 segundos por equipo).
@@ -340,10 +350,6 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] (2026-12-26, pedido del dueño) **DAKART, la ciudad no puede verse falsa:** cuartos con fondo detrás de cada ventana, luz, textura de ladrillo, rugosidad y el cielo procedural detrás. Condición: cuidar muchísimo los recursos.
   - [en curso, 2026-12-26, pedido del dueño] **Más música para la radio de DAKART,** de estilos distintos; una de orquesta de jazz con piano, batería y un solo de saxofón. Las dos candidatas nuevas de DAKART le encantaron.
   - [hecho 2026-12-26; falta que el dueño la vea] **DAKART, pantalla de carga** con fotos de la zona que pasan una a una, "que se sienta más profesional y que sí parezca videojuego".
-  - [idea, 2026-12-26, nació de una pregunta del dueño; por aprobar] **DAKART, pantalla dividida:** dos personas en el mismo computador, cada una con su mando.
-    - Hoy no existe: los dos mandos manejan el mismo carro. La repartición de mandos de RASTER ("quién es quién") solo sirve en los juegos propios.
-    - Propuesta: dentro del menú de DAKART, "Dos en este computador"; cada uno aprieta A en su mando y escoge carro. Sirve igual instalado o en el navegador.
-    - Costo: se dibuja la tierra dos veces por cuadro. Primero hay que medir si este computador sostiene 30 cuadros por segundo.
   - [idea, 2026-12-26, nació de una pregunta del dueño] **Radio en DAKART:** poner emisoras reales pide permiso de cada emisora y de la música que suena. Propuesta: una radio propia, con nuestras canciones, los narradores y la banda que dio permiso (por escrito).
   - [idea del dueño, 2026-12-25; sin empezar] **DAKART, megamundo para un modo historia.** Palabras del dueño: "quiero un megamundo en el DAKART, uno masivo, para un modo historia".
     - **Lo que contó el 2026-12-26:** un Dakar de verdad, de dos semanas enteras, por muchos biomas y lugares reales, con partes de pista dentro del mundo abierto.

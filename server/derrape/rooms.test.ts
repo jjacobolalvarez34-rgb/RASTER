@@ -38,7 +38,7 @@ describe('DAKART con amigos: conexión de verdad', () => {
     const b = new Guy('acdef', 'Beto');
     await until(() => a.last('sala')!.crew.length === 2);
     const open = (await (await fetch(`http://127.0.0.1:${port}/sala/abiertas`)).json()) as OpenRooms;
-    expect(open).toEqual({ rooms: [{ code: 'ACDEF', host: 'Ana', players: 2, busy: false, map: 'travesia', solo: false }], doors: [{ address: '10.0.0.2:3001', kind: 'red local' }] });
+    expect(open).toEqual({ rooms: [{ code: 'ACDEF', host: 'Ana', players: 2, busy: false, map: 'travesia', solo: false, max: 8 }], doors: [{ address: '10.0.0.2:3001', kind: 'red local' }] });
     a.say({ t: 'arranca' });
     await until(() => a.last('arranca') && b.last('arranca'));
     a.say({ t: 'listo' }); b.say({ t: 'listo' });

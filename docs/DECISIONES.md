@@ -1383,3 +1383,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué 20 y no 40:** el computador aguanta 40, pero el servicio gratis de Cloudflare se gasta en la mitad del tiempo. En una red local no hay ese límite. Las horas son una cuenta con los precios publicados, no una medición.
 **Cómo se logra:** con más de 8 corriendo, cada carro avisa 10 veces por segundo en vez de 15, y el servidor junta los avisos cada 60 ms. La salida y la meta usan dos filas desde el carro 11.
 **Quien tenga la versión anterior** puede entrar, pero su sala queda en 8: el programa viejo no sabe leer más.
+
+## D-147 — Pantalla dividida: dos DAKART completos en una página, unidos por una sala interna
+**Fecha:** 2026-12-26
+**Decisión:** "Dos en este computador" abre el juego dos veces, cada uno en su marco, y los conecta con la misma sala de los amigos, que ahí vive en la página. Cada mitad recibe solo su control.
+**Por qué:** el juego entero está hecho alrededor de un jugador (cámara, tablero, reparaciones, carta). Así cada quien tiene todo eso sin rehacer nada, y funciona sin internet, instalado o en el navegador.
+**Medido** (Intel HD 4600, 1366 × 768, Baja): unos 57 cuadros por segundo en Costa y 59 en Travesía, arriba y abajo.
+**Límites:** la carga tarda más, porque se arman dos mundos (34 segundos en Travesía con el computador ocupado). No hay rivales de la máquina, igual que en las salas de amigos. Solo cabe una persona con teclado.

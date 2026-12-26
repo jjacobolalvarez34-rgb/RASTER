@@ -26,7 +26,7 @@ export function pack(a: Racer, time: number, far: number, out: Float32Array = ne
 }
 /** Revisa un mensaje de posición que llegó de afuera: el largo justo, solo números y dentro del mundo. */
 export function unpack(raw: ArrayBuffer | ArrayBufferView): Float32Array | null {
-  const from = raw instanceof ArrayBuffer ? new Uint8Array(raw) : new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  const from = ArrayBuffer.isView(raw) ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength) : new Uint8Array(raw);
   if (from.byteLength !== BYTES) return null;
   const v = new Float32Array(from.slice().buffer);
   for (const n of v) if (!Number.isFinite(n) || Math.abs(n) > 1e6) return null;
@@ -35,7 +35,7 @@ export function unpack(raw: ArrayBuffer | ArrayBufferView): Float32Array | null 
 
 /** Varios carros en un mismo mensaje: así viaja la carrera de uno solo con sus rivales. */
 export function unpackAll(raw: ArrayBuffer | ArrayBufferView): Float32Array[] {
-  const from = raw instanceof ArrayBuffer ? new Uint8Array(raw) : new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength), n = from.byteLength / BYTES;
+  const from = ArrayBuffer.isView(raw) ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength) : new Uint8Array(raw), n = from.byteLength / BYTES;
   if (!Number.isInteger(n) || n < 1 || n > FEW) return [];
   return Array.from({ length: n }, (_, i) => unpack(from.subarray(i * BYTES, (i + 1) * BYTES))).filter((v) => v !== null);
 }

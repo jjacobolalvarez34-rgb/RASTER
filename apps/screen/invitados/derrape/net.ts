@@ -1,6 +1,7 @@
 // DAKART con amigos: la conexión de este computador con la sala. Puede estar en este mismo equipo,
 // en el de un amigo (red local o VPN) o en internet (apps/sala). Las reglas están en packages/games/derrape/room.ts.
 
+import type { Wire } from './duo.ts';
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
 import { lineUp, reach } from '../../../../packages/games/derrape/race.ts';
 import { BOT, FEW, MAX_CREW, N, newCode, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
@@ -51,6 +52,9 @@ export async function openOnline(): Promise<Listed[]> {
   try { const v = (await (await fetch(`${ONLINE}/sala/abiertas`, { signal: AbortSignal.timeout(4000) })).json()) as { rooms: Listed[] }; return Array.isArray(v.rooms) ? v.rooms : []; } catch { return []; }
 }
 
+/** En una partida para dos en el mismo computador, la sala está en la página y no en la red. */
+let inside: ((code: string, create: boolean) => Wire) | null = null;
+export const stayInside = (f: typeof inside): void => { inside = f; };
 /** Cuánto se intenta volver cuando se cae la conexión: menos de lo que la sala guarda el puesto. */
 const RETRY = 20_000;
 export class Link {
@@ -63,7 +67,7 @@ export class Link {
   online = false;
   /** La última salida que dio la sala. */
   run: Extract<FromRoom, { t: 'arranca' }> | null = null;
-  private ws: WebSocket | null = null;
+  private ws: Wire | null = null;
   private key = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
   private offset = 0;
   private bestTrip = Infinity;
@@ -173,8 +177,8 @@ export class Link {
 
   private echo(): void { this.send({ t: 'eco', c: Date.now() }); }
   private open(): void {
-    let ws: WebSocket;
-    try { ws = new WebSocket(`${base(this.where)}/sala/${this.code}${this.create ? '?nueva=1' : ''}`); } catch { this.end(WHY['sin-red']); return; }
+    let ws: Wire;
+    try { ws = inside ? inside(this.code, this.create) : new WebSocket(`${base(this.where)}/sala/${this.code}${this.create ? '?nueva=1' : ''}`); } catch { this.end(WHY['sin-red']); return; }
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     const slow = setTimeout(() => ws.close(), 6000);

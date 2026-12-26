@@ -7084,3 +7084,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: publicar de nuevo `apps/sala` (`pnpm publicar`) para que las salas por internet acepten 20. En red local llega con la próxima versión de RASTER.
 - El dueño dijo que ya subió la 0.6.3. Falta confirmar los archivos de la tienda y Sync fork.
 - Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-26 — Paso 159: DAKART en pantalla dividida
+
+**Qué pidió el dueño:** jugar con un amigo en el mismo computador, con dos controles, antes de salir; que sirva también con control de PlayStation; y que el polvo tape en la nieve como tapa en el desierto.
+
+**Qué se hizo**
+- **"Dos en este computador"** (D-147, `duo.ts`): cada quien entra con su control o con el teclado, escoge carro en su mitad y corren juntos sin internet.
+- **Nombres de los botones** según el control: Xbox, PlayStation o Nintendo.
+- **Nieve en polvo:** más densa, más grande y un poco más oscura que el suelo, para que se vea y tape.
+
+**Pruebas**
+- Dos controles simulados, uno de Xbox y otro de PlayStation: entran, cada uno maneja solo su carro, los relojes van iguales y uno puede salirse sin sacar al otro.
+- Prueba nueva de la sala interna (`duo.test.ts`). Se corrigió la del servidor de salas, que no esperaba el dato del máximo: quedó rota desde el Paso 158, donde no se corrió.
+
+**Sin comprobar**
+- Con dos controles de verdad, y con un control de PlayStation de verdad.
+- Dentro del programa RASTER. La nieve densa no se ha visto en movimiento.
+
+**Pendiente**
+- Del usuario: Sync fork, para tenerla en la página. La versión de la tienda sigue en la 1.0.3.

@@ -94,6 +94,12 @@ Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en
 
 Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a una con fundido y un acercamiento lento. Cuatro por tierra abierta y dos por circuito, con el logo, el nombre y un consejo. Código en `loading.ts`. Si cambia el aspecto de un mapa, hay que volver a tomarlas.
 
+## Dos en este computador
+
+En el menú, "Dos en este computador" (D-147). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su mitad. En el menú van uno al lado del otro; manejando, uno arriba y otro abajo. El jugador 1 escoge el mapa y da la salida. No necesita internet.
+
+Los textos dicen el nombre del botón según el control conectado: Xbox, PlayStation o Nintendo.
+
 ## Con amigos
 
 Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-146). Sin rivales de la máquina. Si alguien entra con una versión anterior a la 1.0.4, la sala admite ocho.

@@ -36,8 +36,10 @@ export interface Ghost { t: Float32Array; n: number; car: string }
 export const GHOST = 7;
 
 const LOOSE = new Set(['grava', 'barro', 'arena', 'nieve', 'roca', 'sal', 'pasto', 'hielo']);
+/** Nieve en polvo, un poco más oscura que el suelo: igual de blanca no se vería. */
+const SNOW: V3 = [0.52, 0.58, 0.68];
 /** En el mundo abierto el polvo es del color de lo que se pisa. */
-const DUSTS: Partial<Record<string, V3>> = { nieve: [0.74, 0.79, 0.87], hielo: [0.74, 0.79, 0.87], sal: [0.62, 0.56, 0.56], arena: [0.56, 0.4, 0.24], pasto: [0.22, 0.2, 0.13], grava: [0.4, 0.23, 0.14], roca: [0.36, 0.25, 0.19] };
+const DUSTS: Partial<Record<string, V3>> = { nieve: SNOW, hielo: SNOW, sal: [0.62, 0.56, 0.56], arena: [0.56, 0.4, 0.24], pasto: [0.22, 0.2, 0.13], grava: [0.4, 0.23, 0.14], roca: [0.36, 0.25, 0.19] };
 const RED: V3 = [7, 0.5, 0.2], ORANGE: V3 = [7, 2.4, 0.5], BLUE: V3 = [0.7, 2.2, 7];
 
 /** Matriz con columnas izquierda, arriba y adelante, y un lugar. */
@@ -475,8 +477,8 @@ export class Stage {
         if (chance(26 + v)) p.add(KIND.humo, at, [c.vx * 0.35 + (Math.random() - 0.5) * 3, 2.4 + Math.random() * 2.4, c.vz * 0.35 + (Math.random() - 0.5) * 3], [0.75, 0.85, 0.88], 0.42, 0.35, 0.65, { grow: 1.4, fall: 7 });
         if (chance(30)) p.add(KIND.astilla, at, [c.vx * 0.5 + (Math.random() - 0.5) * 5, 3 + Math.random() * 4, c.vz * 0.5 + (Math.random() - 0.5) * 5], [0.6, 0.75, 0.8], 0.7, 0.05, 0.7, { fall: 13 });
       } else if (loose) {
-        const back = i > 1 ? 1 : 0.45, mud = w.surface === 'barro';
-        if (chance((v * (mud ? 0.35 : 0.8) + hard * 24) * back)) p.add(KIND.humo, at, [c.vx * 0.22 + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 1.4, c.vz * 0.22 + (Math.random() - 0.5) * 2], dust, mud ? 0.4 : 0.55, 0.3, mud ? 0.7 : 1.3 + Math.random() * 0.6, { grow: mud ? 1.2 : 2.3, drag: 1.4 });
+        const back = i > 1 ? 1 : 0.45, mud = w.surface === 'barro', snow = dust === SNOW;
+        if (chance((v * (mud ? 0.35 : 0.8) + hard * 24) * back)) p.add(KIND.humo, at, [c.vx * 0.22 + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 1.4, c.vz * 0.22 + (Math.random() - 0.5) * 2], dust, mud ? 0.4 : snow ? 0.85 : 0.55, snow ? 0.42 : 0.3, mud ? 0.7 : 1.3 + Math.random() * (snow ? 0.9 : 0.6), { grow: mud ? 1.2 : snow ? 2.7 : 2.3, drag: 1.4 });
         if (chance((v * 0.4 + hard * 22) * back)) p.add(KIND.astilla, at, [c.vx * 0.3 - f[0] * w.spin * 0.05 + (Math.random() - 0.5) * 3, 1.5 + Math.random() * 3.4, c.vz * 0.3 - f[2] * w.spin * 0.05 + (Math.random() - 0.5) * 3], [dust[0] * 0.6, dust[1] * 0.6, dust[2] * 0.6], 1, 0.022 + Math.random() * 0.035, 0.8, { fall: 13 });
       } else {
         if (hard > 0.4 && chance(hard * 34)) p.add(KIND.humo, at, [c.vx * 0.15, 0.6 + Math.random(), c.vz * 0.15], [0.7, 0.7, 0.72], 0.34, 0.35, 1.1, { grow: 1.9, drag: 1 });

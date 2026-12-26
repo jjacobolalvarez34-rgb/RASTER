@@ -12,12 +12,13 @@ import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verd
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
-import { cleanName, CODE_SIZE, FEW, LETTERS, type Listed } from '../../../../packages/games/derrape/wire.ts';
-import { Pads, type PadButton } from '../../input/pads.ts';
+import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, type Listed } from '../../../../packages/games/derrape/wire.ts';
+import { padKind, Pads, type PadButton } from '../../input/pads.ts';
 import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
-import { Link, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
+import { Duo, myHalf } from './duo.ts';
+import { Link, stayInside, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { closeLoading, openLoading } from './loading.ts';
 import { Opening, splash } from './opening.ts';
@@ -32,9 +33,12 @@ import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+/** Si esta página es la mitad de una partida para dos (D-147). Los ajustes de la segunda van aparte. */
+const half = myHalf(), KEEP = half?.n ? 'derrape-b-' : 'derrape-';
+if (half) { stayInside(half.wire); document.documentElement.classList.add('half'); }
 const store = {
-  get: (k: string): string | null => { try { return localStorage.getItem(`derrape-${k}`); } catch { return null; } },
-  set: (k: string, v: string): void => { try { localStorage.setItem(`derrape-${k}`, v); } catch { /* sin espacio o sin permiso */ } },
+  get: (k: string): string | null => { try { return localStorage.getItem(`${KEEP}${k}`); } catch { return null; } },
+  set: (k: string, v: string): void => { try { localStorage.setItem(`${KEEP}${k}`, v); } catch { /* sin espacio o sin permiso */ } },
 };
 const canvas = $<HTMLCanvasElement>('view');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -61,6 +65,8 @@ try {
   if (typeof raw.name === 'string' && raw.name.trim()) settings.name = cleanName(raw.name);
   for (const k of ['height', 'hard'] as const) if ([-1, 0, 1].includes(raw.tune?.[k] as number)) settings.tune[k] = raw.tune![k];
 } catch { /* dañado: los de fábrica */ }
+// La segunda mitad no pone música ni voz: suenan una sola vez. La primera vez sale con otro nombre y otro color.
+if (half?.n) { settings.voice = false; if (!store.get('ajustes')) { settings.name = 'Jugador 2'; settings.paint = 4; } }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
 const progress = readProgress(store.get('historia')) ?? newProgress();
 
@@ -92,7 +98,7 @@ let sound: Sound | null = null, audio: AudioContext | null = null, muted = false
 try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 function wake(): void {
   if (!audio) {
-    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); sound.mute(muted); if (race) { sound.tune(race.track.map.id, race.seed); void engines(); } } catch { audio = null; }
+    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(race.track.map.id, race.seed); void engines(); } } catch { audio = null; }
   } else if (audio.state === 'suspended') void audio.resume();
 }
 function setMuted(on: boolean): void {
@@ -107,6 +113,8 @@ function quiet(): void { hush(); sound?.shush(); }
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
 type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos';
+/** Esta página reparte una partida para dos y no juega. */
+let duo: Duo | null = null;
 let opening: Opening | null = null, logo: (() => void) | null = null;
 let mode: Mode = 'menu', kind: Kind = 'historia', race: Race | null = null, paused = false, over = 0, clock = 0, idle = 0;
 let verdict: Verdict | null = null, notes: Note[] = [], seed = Math.floor(Math.random() * 1e6);
@@ -140,8 +148,16 @@ const MENU: Record<string, 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'> = {
 const PADS: Partial<Record<PadButton, Act>> = { left: 'left', right: 'right', a: 'gas', rt: 'gas', lt: 'brake', x: 'nitro', rb: 'nitro', b: 'hand', lb: 'hand' };
 const PADMENU: Partial<Record<PadButton, 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'>> = { up: 'up', down: 'down', left: 'left', right: 'right', a: 'ok', b: 'back' };
 const held = new Map<string, Act>();
-const inRaster = window.parent !== window;
+const inRaster = !half && window.parent !== window;
 let steer = 0, device: 'teclado' | 'mando' | 'celular' = 'teclado';
+/** El mismo botón se llama distinto en cada control: por lugar, el de abajo es A en Xbox, la cruz en PlayStation y B en Nintendo. */
+const LABELS: Record<string, Record<string, string>> = {
+  PlayStation: { A: 'Cruz', B: 'Círculo', X: 'Cuadrado', Y: 'Triángulo', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', Start: 'Options', Select: 'Create' },
+  Nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR', Start: '+', Select: '−' },
+};
+const myPads = (): Gamepad[] => (half ? half.pads() : [...(navigator.getGamepads?.() ?? [])]).filter((p): p is Gamepad => !!p);
+/** Nombre de un botón en el control conectado; con varios, el último que se tocó. */
+const btn = (b: string): string => LABELS[padKind(myPads().sort((p, q) => q.timestamp - p.timestamp)[0]?.id ?? '')]?.[b] ?? b;
 /** Cambios a mano: depende de con qué se está jugando. Con el celular siempre son automáticos. */
 const manual = (): boolean => (device === 'mando' ? settings.padGears : device === 'teclado' ? settings.keyGears : 'auto') === 'manual';
 const byTriggers = (): boolean => settings.padGears === 'manual' && settings.padShift === 'gatillos';
@@ -151,6 +167,7 @@ function shiftGear(by: 1 | -1): void {
 
 addEventListener('keydown', (e) => {
   if ((KEYS[e.code] || MENU[e.code]) && !e.ctrlKey) e.preventDefault();
+  if (duo && e.code !== 'KeyM') return duo.key(e, true);
   wake();
   device = e.code.startsWith('Numpad') ? 'celular' : 'teclado';
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -158,7 +175,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat && !(mode === 'menu' && MENU[e.code] && MENU[e.code] !== 'ok')) return;
   idle = 0;
   if (logo) return logo();
-  if (e.code === 'KeyM') return setMuted(!muted);
+  if (e.code === 'KeyM') { setMuted(!muted); duo?.relay('raster-sound', { muted }); return; }
   if (opening && !paused) { if (e.code === 'KeyP') togglePause(); else if (e.code === 'Escape' || e.code === 'Enter') opening.close(); else if (e.code === 'KeyB' || e.code === 'Space' || e.code === 'Backspace' || device === 'celular') opening.skip(); return; }
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
@@ -174,11 +191,12 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') return shiftGear(-1);
   if (KEYS[e.code]) held.set(e.code, KEYS[e.code]!);
 });
-addEventListener('keyup', (e) => held.delete(e.code));
-addEventListener('blur', () => held.clear());
+addEventListener('keyup', (e) => { held.delete(e.code); duo?.key(e, false); });
+addEventListener('blur', () => { held.clear(); duo?.blur(); });
 addEventListener('pointerdown', (e) => { wake(); if (mode === 'race' && e.button === 0) held.set('clic', 'fix'); });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => held.delete('clic'));
 function onPad(pad: string, button: PadButton, pressed: boolean): void {
+  if (duo) { if (pad !== 'r') duo.pad(Number(pad), button, pressed); return; }
   const id = `${pad}:${button}`;
   idle = 0;
   if (!pressed) { held.delete(id); return; }
@@ -203,7 +221,15 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (PADS[button]) held.set(id, PADS[button]!);
 }
 addEventListener('raster-pad', (e) => { const d = (e as CustomEvent<{ button: PadButton; pressed: boolean }>).detail; onPad('r', d.button, d.pressed); });
-if (!inRaster) new Pads({ onButton: (n, b, p) => onPad(String(n), b, p) });
+/** Dentro de RASTER los botones llegan por RASTER, sin decir de cuál mando; para dos hay que leerlos aquí. */
+let pads2: Pads | null = null;
+if (!inRaster && !half) pads2 = new Pads({ onButton: (n, b, p) => onPad(String(n), b, p) });
+function openDuo(): void {
+  pads2 ??= new Pads({ onButton: (n, b, p) => { if (duo) onPad(String(n), b, p); } });
+  link?.leave(); link = null; cast?.leave(); cast = null;
+  sound?.music(0);
+  duo = new Duo(newCode(), () => { duo = null; last = performance.now(); sound?.music(0.28); showMenu('inicio'); });
+}
 function nextView(): void {
   if (director && race && air === 'grande') return director.next(race);
   settings.view = (settings.view + 1) % VIEWS.length;
@@ -272,7 +298,7 @@ function airTime(r: Race, dt: number): void {
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
   if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
   const pad = device === 'mando';
-  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? `${pad ? 'B' : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : 'volver a la carpa'} · ${pad || device === 'celular' ? 'A: cámara · A los lados: carro' : 'Enter: cámara · Flechas: carro'}` : (pad ? 'Cruceta abajo: quitar · Y: cámara · Cruceta a los lados: carro' : 'B: quitar · C: cámara · X: carro') });
+  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? `${pad ? btn('B') : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : 'volver a la carpa'} · ${pad || device === 'celular' ? `${pad ? btn('A') : 'A'}: cámara · A los lados: carro` : 'Enter: cámara · Flechas: carro'}` : (pad ? `Cruceta abajo: quitar · ${btn('Y')}: cámara · Cruceta a los lados: carro` : 'B: quitar · C: cámara · X: carro') });
 }
 // ---- En la carpa ----
 /** Quien queda fuera espera en su carpa mientras la carrera sigue; desde ahí puede ver la transmisión. */
@@ -294,7 +320,7 @@ function watch(): void {
   mode = 'race'; watching = true;
   document.body.classList.add('racing');
   $('menu').hidden = true;
-  $('menu-help').textContent = '';
+  put('menu-help', '');
   $('hud').hidden = false;
   sound?.tune(race.track.map.id, race.seed);
   openTv('grande');
@@ -316,7 +342,7 @@ function readInput(dt: number): CarInput {
   let want = (on.has('left') ? 1 : 0) - (on.has('right') ? 1 : 0), fine = false, up = false;
   inp.gas = on.has('gas') ? 1 : 0;
   inp.brake = on.has('brake') ? 1 : 0;
-  for (const p of navigator.getGamepads?.() ?? []) {
+  for (const p of half ? half.pads() : (navigator.getGamepads?.() ?? [])) {
     if (!p || p.mapping !== 'standard') continue;
     const x = p.axes[0] ?? 0, a = Math.max(0, (Math.abs(x) - 0.1) / 0.9);
     if (a > 0) { want = -Math.sign(x) * a ** 1.35; fine = true; }
@@ -360,7 +386,7 @@ function setPaused(on: boolean): void {
   opening?.pause(on);
   held.clear();
   $('paused').hidden = !on || inRaster;
-  if (on) $('paused').lastElementChild!.innerHTML = race?.net ? 'La carrera sigue sin ti. <b>Start</b> o <b>P</b> para volver al volante, <b>Enter</b> o <b>A</b> para salir a la sala' : 'Aprieta <b>Start</b> o <b>P</b> para seguir';
+  if (on) $('paused').lastElementChild!.innerHTML = race?.net ? `La carrera sigue sin ti. <b>${btn('Start')}</b> o <b>P</b> para volver al volante, <b>Enter</b> o <b>${btn('A')}</b> para salir a la sala` : `Aprieta <b>${btn('Start')}</b> o <b>P</b> para seguir`;
   if (on && !race?.net) sound?.update(null, audio!.currentTime, false);
 }
 function togglePause(): void {
@@ -368,8 +394,8 @@ function togglePause(): void {
   if (inRaster) window.parent.postMessage({ raster: 'pausa' }, '*');
   else setPaused(!paused);
 }
-addEventListener('raster-pause', (e) => setPaused((e as CustomEvent<{ paused: boolean }>).detail.paused));
-addEventListener('raster-sound', (e) => setMuted((e as CustomEvent<{ muted: boolean }>).detail.muted));
+addEventListener('raster-pause', (e) => { const on = (e as CustomEvent<{ paused: boolean }>).detail.paused; if (duo) duo.hold = on; else setPaused(on); });
+addEventListener('raster-sound', (e) => { const d = (e as CustomEvent<{ muted: boolean }>).detail; setMuted(d.muted); duo?.relay('raster-sound', d); });
 addEventListener('raster-lite', (e) => { lite = (e as CustomEvent<{ on: boolean }>).detail.on; applyQuality(); });
 
 // ---- Menús ----
@@ -460,6 +486,7 @@ const calls: Calls = {
   carro(v) { if (race?.net) hear(race, v); },
   fin(why) {
     const to = link?.watch ? 'ver' : 'amigos';
+    if (half) return half.quit();
     link = null;
     waiting = false;
     closeLoading($('load'));
@@ -482,12 +509,12 @@ async function join(v: string, where?: Where, watch = false): Promise<void> {
   link = new Link(local ? 'local' : 'linea', v, false, watch ? { name: 'Público', car: 'colibri', paint: 0, land: HOME } : who(), calls, watch);
   refresh();
 }
-function leave(): void { const to = link?.watch ? 'ver' : 'amigos'; link?.leave(); link = null; showMenu(to); if (to === 'ver') void lookAround(); }
+function leave(): void { if (half) return half.quit(); const to = link?.watch ? 'ver' : 'amigos'; link?.leave(); link = null; showMenu(to); if (to === 'ver') void lookAround(); }
 /** Salir de la carrera sin salir de la sala. */
 function quit(): void { setPaused(false); if (show) return offAir(); link?.send({ t: 'fuera', boom: false }); showMenu('sala'); }
 /** Por dónde entran los demás: una dirección por cada red de este equipo. */
 function invites(): { url: string; kind: string }[] {
-  if (!link) return [];
+  if (!link || half) return [];
   const path = `${location.pathname.replace(/index\.html$/, '')}?sala=${link.code}`, own = location.hostname === 'localhost' || location.hostname.startsWith('127.');
   if (link.where === 'local') return own ? (here?.doors ?? []).map((d) => ({ url: `http://${d.address}${path}`, kind: d.kind })) : [{ url: location.origin + path, kind: 'red local' }];
   const site = String(import.meta.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
@@ -556,10 +583,10 @@ const FRIENDS: Record<string, Screen> = {
       { name: 'Borrar letra', go: () => { code = code.slice(0, -1); paintMenu(); }, off: () => !code },
       backRow(peek ? 'ver' : 'amigos'),
     ],
-    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : '<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>A</b> la pones.</p>'),
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : `<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>${btn('A')}</b> la pones.</p>`),
   },
   sala: {
-    title: () => `Sala ${link?.code ?? ''}`, tight: true,
+    title: () => (half ? `Jugador ${half.n + 1}` : `Sala ${link?.code ?? ''}`), tight: true,
     sub: () => {
       const s = link?.sala, me = s?.crew.find((m) => m.id === link!.id), boss = s?.crew.find((m) => m.id === s.host)?.name ?? '';
       if (!s) return '';
@@ -581,13 +608,13 @@ const FRIENDS: Record<string, Screen> = {
         ...(way ? [{ name: 'Copiar enlace', value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
           { name: 'Enlace para ver', value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
         ...(s.phase === 'espera' ? [nameRow(), ...looks(), landRow(fresh)] : []),
-        { name: 'Salir de la sala', go: leave },
+        { name: half ? 'Dejar de jugar en dos' : 'Salir de la sala', go: leave },
       ];
     },
     info: () => {
       const s = link?.sala, list = invites(), way = list[wrap(door, Math.max(1, list.length))];
       if (!s) return '';
-      return `${crewList(s, link!.id)}${s.eyes ? `<p class="dim">${s.eyes === 1 ? '1 persona viendo' : `${s.eyes} personas viendo`}</p>` : ''}${way ? `<p class="dim link">${esc(way.url)}</p>` : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
+      return `${crewList(s, link!.id)}${s.eyes ? `<p class="dim">${s.eyes === 1 ? '1 persona viendo' : `${s.eyes} personas viendo`}</p>` : ''}${way ? `<p class="dim link">${esc(way.url)}</p>` : half ? '' : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
     },
   },
   ver: {
@@ -616,6 +643,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
       { name: 'Ver transmisión', go: () => { trouble = ''; showMenu('ver'); void lookAround(); } },
       { name: 'Con amigos', go: () => { trouble = ''; showMenu('amigos'); void lookAround(); } },
+      { name: 'Dos en este computador', go: openDuo },
       { name: 'Carreras', go: () => showMenu('carreras') },
       { name: 'Garaje', go: () => showMenu('garaje') },
       { name: 'Suspensión', go: () => showMenu('suspension') },
@@ -670,7 +698,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
       levelRow(), carRow('travesia'), backRow('inicio'),
     ],
-    info: () => `<p>${pick.random ? 'Cinco hitos nuevos en cada salida.' : `Los cinco hitos de la campaña. Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b>.`} Busca la torre roja y blanca, o su humo.</p><p>En el círculo verde de un hito ya marcado, mantén <b>F</b>, el clic o <b>X</b> del mando 10 segundos: te reparan todo, te llenan el tanque y nadie te puede chocar.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o Select te devuelve a piso firme.</p>`,
+    info: () => `<p>${pick.random ? 'Cinco hitos nuevos en cada salida.' : `Los cinco hitos de la campaña. Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b>.`} Busca la torre roja y blanca, o su humo.</p><p>En el círculo verde de un hito ya marcado, mantén <b>F</b>, el clic o <b>${btn('X')}</b> del mando 10 segundos: te reparan todo, te llenan el tanque y nadie te puede chocar.</p><p class="dim">La brújula da rumbo y distancia. <b>T</b> o la cruceta arriba abre la carta. <b>R</b> o ${btn('Select')} te devuelve a piso firme.</p>`,
   },
   garaje: {
     title: () => carById(settings.car).name, back: 'inicio',
@@ -702,10 +730,10 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Teclado', value: () => (settings.keyGears === 'manual' ? 'manual' : 'automático'), turn: () => { settings.keyGears = settings.keyGears === 'manual' ? 'auto' : 'manual'; save(); showMenu('cambios', row); } },
       { name: 'Mando', value: () => (settings.padGears === 'manual' ? 'manual' : 'automático'), turn: () => { settings.padGears = settings.padGears === 'manual' ? 'auto' : 'manual'; save(); showMenu('cambios', row); } },
-      { name: 'Cambiar con', value: () => (settings.padShift === 'gatillos' ? 'LT y RT' : 'LB y RB'), turn: () => { settings.padShift = settings.padShift === 'gatillos' ? 'botones' : 'gatillos'; save(); showMenu('cambios', row); }, off: () => settings.padGears !== 'manual' },
+      { name: 'Cambiar con', value: () => (settings.padShift === 'gatillos' ? `${btn('LT')} y ${btn('RT')}` : `${btn('LB')} y ${btn('RB')}`), turn: () => { settings.padShift = settings.padShift === 'gatillos' ? 'botones' : 'gatillos'; save(); showMenu('cambios', row); }, off: () => settings.padGears !== 'manual' },
       backRow('inicio'),
     ],
-    info: () => `<p>Teclado: <b>E</b> sube y <b>Q</b> baja.</p><p>Mando: ${byTriggers() ? '<b>RT</b> sube y <b>LT</b> baja; <b>A</b> acelera, <b>X</b> frena, <b>RB</b> nitro.' : '<b>RB</b> sube y <b>LB</b> baja; <b>RT</b> acelera, <b>LT</b> frena, <b>X</b> nitro.'}</p><p>Con el celular siempre son automáticos.</p>`,
+    info: () => `<p>Teclado: <b>E</b> sube y <b>Q</b> baja.</p><p>Mando: ${byTriggers() ? `<b>${btn('RT')}</b> sube y <b>${btn('LT')}</b> baja; <b>${btn('A')}</b> acelera, <b>${btn('X')}</b> frena, <b>${btn('RB')}</b> nitro.` : `<b>${btn('RB')}</b> sube y <b>${btn('LB')}</b> baja; <b>${btn('RT')}</b> acelera, <b>${btn('LT')}</b> frena, <b>${btn('X')}</b> nitro.`}</p><p>Con el celular siempre son automáticos.</p>`,
   },
   graficos: {
     title: 'Gráficos', back: 'inicio', tight: true, sub: () => 'Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.',
@@ -763,6 +791,7 @@ function showMenu(id: string, at = 0): void {
   mode = 'menu';
   screen = id;
   document.body.classList.remove('racing');
+  half?.racing(false);
   watching = false;
   // Se salió de la carrera que estaba al aire: quien la miraba espera la próxima.
   if (cast?.sala?.phase === 'carrera' && !(id === 'fin' && tent)) cast.send({ t: 'cierra' });
@@ -773,12 +802,14 @@ function showMenu(id: string, at = 0): void {
   $('hud').hidden = true;
   $('intro').hidden = true;
   $('menu').hidden = false;
-  $('menu-help').textContent = 'Flechas para moverse · A, Enter o Espacio para elegir';
+  help();
   held.clear();
   rows = SCREENS[id]!.rows();
   row = clamp(at, 0, rows.length - 1);
   paintMenu();
 }
+/** Con qué se maneja el menú, según lo que se tenga en la mano. */
+function help(): void { put('menu-help', half?.pads().length || device === 'mando' ? `Cruceta o stick para moverse · ${btn('A')} para elegir · ${btn('B')} para volver` : 'Flechas para moverse · A, Enter o Espacio para elegir'); }
 /** El título del menú. En la portada va el logo dibujado. */
 function setTitle(text: string): void {
   const t = $('menu-title');
@@ -786,6 +817,7 @@ function setTitle(text: string): void {
 }
 function paintMenu(): void {
   const s = SCREENS[screen]!, box = $('menu-rows');
+  help();
   $('menu').dataset.screen = screen;
   $('menu').classList.toggle('tight', !!s.tight);
   setTitle(typeof s.title === 'string' ? s.title : s.title());
@@ -837,7 +869,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   if (!hand) await openLoading($('load'), map, TREKS.some((t) => t.id === map));
   $('load').hidden = false;
   $('menu').hidden = true;
-  $('menu-help').textContent = '';
+  put('menu-help', '');
   openTv('no');
   await nextFrame();
   await nextFrame();
@@ -864,9 +896,9 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   setPaused(false);
   mode = o.demo ? 'demo' : 'race';
   const present = settings.opening && !!race.trek && !o.demo && !o.crew && !o.again && !hand;
-  if (mode === 'race') document.body.classList.add('racing');
+  if (mode === 'race') { document.body.classList.add('racing'); half?.racing(true); }
   $('hud').hidden = !!o.demo;
-  if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKART'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; $('menu-help').textContent = 'Aprieta cualquier botón para jugar'; }
+  if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKART'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; put('menu-help', 'Aprieta cualquier botón para jugar'); }
   // El primer dibujo prepara los programas de la tarjeta de video: se hace detrás de "Cargando" para que la salida no se trabe.
   if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   await engines();
@@ -901,7 +933,7 @@ function presentStage(r: Race): void {
   opening = new Opening(r, {
     map: (canvas, k) => chart.tour(canvas, r, k),
     say(l) { stage.talking = l ? 1 - l.who : -1; if (!l) return quiet(); if (l.clips && heard()) sound!.narrate(voiceTape()!, l.clips); },
-    keys: () => (device === 'mando' ? 'B: seguir · Start: a la largada' : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
+    keys: () => (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
     end() { opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); },
   });
@@ -983,7 +1015,7 @@ function hud(r: Race): void {
   const intro = r.time < -3.4;
   put('hud', intro ? '0' : '1', 'v');
   $('intro').hidden = !intro;
-  if (intro) put('intro-key', device === 'mando' ? 'B' : 'Espacio');
+  if (intro) put('intro-key', device === 'mando' ? btn('B') : 'Espacio');
   const me = r.racers[0]!, c = me.car;
   put('hud-n', String(r.place));
   put('hud-of', `/${r.racers.length}`);
@@ -1019,7 +1051,7 @@ function hud(r: Race): void {
   const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || c.speed < 32);
   $('hud-pit').hidden = !shop;
   if (shop) {
-    const on = k!.stop > 0.02, work = k!.stop / REPAIR, key = device === 'mando' ? 'X' : device === 'celular' ? 'NITRO' : 'F';
+    const on = k!.stop > 0.02, work = k!.stop / REPAIR, key = device === 'mando' ? btn('X') : device === 'celular' ? 'NITRO' : 'F';
     $('hud-pit').classList.toggle('wait', !on);
     put('pit-n', on ? String(Math.ceil(REPAIR - k!.stop)) : key);
     put('pit-title', on ? 'En el taller' : 'Taller');
@@ -1189,6 +1221,8 @@ const QUEUE = 2;
 function frame(now: number): void {
   if (hand) return;
   requestAnimationFrame(frame);
+  // Las dos mitades dibujan; esta página descansa.
+  if (duo) return;
   if (busy() && now - last < 250) { waited = true; return; }
   const ms = now - last;
   last = now;
@@ -1207,6 +1241,7 @@ function frame(now: number): void {
 const api = {
   get race() { return race; }, get mode() { return mode; }, get screen() { return screen; }, get quality() { return preset(); }, progress, settings, stage, renderer, Sound, maps: MAPS.map((m) => m.id), cars: CARS.map((c) => c.id),
   openTv, get air() { return air; }, get director() { return director; }, panel,
+  get duo() { return duo; }, openDuo,
   start, showMenu, autopilot, finish, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
@@ -1221,5 +1256,8 @@ showMenu('inicio');
 requestAnimationFrame(frame);
 // Abrieron el enlace que les mandaron: directo a la sala.
 const invited = codeIn(location.search);
-if (!invited && !navigator.webdriver) logo = splash(muted, () => { logo = null; });
+if (half) {
+  showMenu('sala');
+  link = new Link('local', half.code, !half.n, who(), calls);
+} else if (!invited && !navigator.webdriver) logo = splash(muted, () => { logo = null; });
 if (invited) { const watch = toWatch(location.search); showMenu(watch ? 'ver' : 'amigos'); void join(invited, undefined, watch); }
