@@ -1,6 +1,7 @@
 // DAKART con amigos: lo que viaja entre los computadores. Cada quien calcula su propio carro y cuenta
 // dónde va; los demás lo dibujan con ese dato y con la misma física entre un mensaje y otro.
 
+import type { DakartEvent } from './event.ts';
 import type { Racer } from './race.ts';
 
 export const VERSION = 1;
@@ -62,10 +63,10 @@ export interface Mate {
   bot?: boolean;
 }
 export type Phase = 'espera' | 'carga' | 'carrera';
-export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas' | 'publico' | 'vacia' | 'sola';
+export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas' | 'publico' | 'vacia' | 'sola' | 'temprano';
 export type FromRoom =
   | { t: 'hola'; id: number; code: string; now: number }
-  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Cuántos la están viendo. */ eyes?: number; /** Cuántos caben. */ max?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
+  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Es un evento que todavía no sale: nadie lo manda y tiene hora. */ event?: DakartEvent; /** Cuántos la están viendo. */ eyes?: number; /** Cuántos caben. */ max?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
   /** `luck` solo viene en la carrera de uno solo: de qué número salieron los hitos, o null si son los de la campaña. */
   | { t: 'arranca'; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
   | { t: 'ya'; at: number }

@@ -11,11 +11,12 @@ import { booth, clear, type Tv } from './broadcast.ts';
 import { BOOTH } from './crew.ts';
 import type { V3 } from './gl.ts';
 import { CLIPS, type Clip } from './narrator.ts';
+import { countOf, round, span, type Pre } from './preshow.ts';
 import { HOSTS, type Line } from './talk.ts';
 
-export type Scene = 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa';
+export type Scene = 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa' | 'apoyo';
 /** Los cortes de la apertura, en orden. `shot`: qué toma de la escena es. */
-export interface Cut { scene: Scene; shot: number; seconds: number }
+export interface Cut { scene: Scene; shot: number; seconds: number; /** Lo que se conversa, en orden (previa de un evento). */ lines?: Line[] }
 const FLIGHTS = 3, TEAMS = 3;
 /** En qué parte de la ruta vuela cada toma de la tierra, y de qué lado. */
 const FLY: readonly [at: number, side: number, up: number][] = [[0.2, 1, 26], [0.52, -1, 14], [0.8, 1, 34]];
@@ -49,7 +50,7 @@ export function shoot(r: Race, c: Cut, s: number): Tv {
     return { cam: 'bajo', who, eye: [x, ground(t, x, z) + 0.75 + k * 0.45, z], look: [a.x - Math.sin(h) * 1.4, a.y + 0.55, a.z - Math.cos(h) * 1.4], fov: 0.86 };
   }
   // Un vuelo de dron siguiendo la ruta. El logo va encima de la primera toma, y la carta sobre uno más alto y más lento.
-  const [at, side, up] = c.scene === 'mapa' ? OVER : FLY[c.scene === 'tierra' ? c.shot : 0]!, from = t.length * at, go = from + s * (c.scene === 'mapa' ? 20 : 34), p = place(t, go, side * 34), q = place(t, go + 190, 0);
+  const [at, side, up] = c.scene === 'mapa' ? OVER : FLY[c.scene === 'logo' ? 0 : c.shot]!, from = t.length * at, go = from + s * (c.scene === 'mapa' ? 20 : 34), p = place(t, go, side * 34), q = place(t, go + 190, 0);
   let y = 0;
   // La altura mira hacia adelante: así pasa las lomas sin dar brincos.
   for (let i = 0; i <= 6; i++) { const g = place(t, go + i * 22, side * 34); y = Math.max(y, ground(t, g.x, g.z) + up * (1 - i * 0.08)); }
@@ -83,24 +84,26 @@ export interface Host {
 }
 export class Opening {
   tv: Tv;
-  private readonly cuts: Cut[];
+  private cuts: Cut[];
   private readonly words: ReturnType<typeof lines>;
   private readonly box = document.createElement('div');
   private readonly video = document.createElement('video');
-  private readonly el: Record<'black' | 'title' | 'place' | 'sub' | 'list' | 'card' | 'flag' | 'name' | 'car' | 'map' | 'route' | 'talk' | 'host' | 'text' | 'skip', HTMLElement>;
+  private readonly el: Record<'black' | 'title' | 'place' | 'sub' | 'list' | 'card' | 'flag' | 'name' | 'car' | 'map' | 'route' | 'talk' | 'host' | 'text' | 'skip' | 'live' | 'event' | 'count' | 'crowd' | 'by' | 'names', HTMLElement>;
   private n = 0;
   private age = 0;
   private said: Line | null = null;
   private over = false;
+  private lap = 0;
 
-  constructor(private readonly r: Race, private readonly host: Host) {
-    this.cuts = script(r);
+  /** Con `pre` es la previa de un evento: da vueltas hasta que la sala dé la salida. */
+  constructor(private r: Race, private readonly host: Host, private readonly pre: Pre | null = null) {
+    this.cuts = pre ? round(r, pre, 0) : script(r);
     this.words = lines(r);
     this.tv = shoot(r, this.cuts[0]!, 0);
     const b = this.box;
     b.id = 'opening';
     b.dataset.testid = 'derrape-apertura';
-    b.innerHTML = '<div class="op-title" data-k="title" hidden><b data-k="place"></b><span data-k="sub"></span></div><ol data-k="list" hidden></ol><div class="op-card" data-k="card" hidden><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-map" data-k="map" hidden><canvas width="1000" height="1000"></canvas><ol data-k="route"></ol></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>';
+    b.innerHTML = '<div class="op-title" data-k="title" hidden><b data-k="place"></b><span data-k="sub"></span></div><ol data-k="list" hidden></ol><div class="op-card" data-k="card" hidden><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-map" data-k="map" hidden><canvas width="1000" height="1000"></canvas><ol data-k="route"></ol></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-by" data-k="by" hidden><span>Con el apoyo de</span><p data-k="names"></p></div><div class="op-live" data-k="live" hidden><i>En vivo</i><b data-k="event"></b><strong data-k="count"></strong><span data-k="crowd"></span></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>';
     this.el = Object.fromEntries([...b.querySelectorAll<HTMLElement>('[data-k]')].map((e) => [e.dataset.k!, e])) as Opening['el'];
     const v = this.video;
     v.src = new URL('intro.mp4', location.href).href;
@@ -109,9 +112,9 @@ export class Opening {
     v.onended = v.onerror = () => { if (this.now?.scene === 'logo') this.skip(); };
     b.insertBefore(v, this.el.black);
     const w = r.track.world;
-    this.el.list.replaceChildren(...r.racers.map((a, i) => { const li = document.createElement('li'), f = document.createElement('i'), name = document.createElement('b'), car = document.createElement('span'); f.innerHTML = flagSvg(countryById(a.land)); name.textContent = a.name; car.textContent = carById(a.car.spec.id).name; li.append(f, name, car); li.style.setProperty('--i', String(i)); if (!i) li.className = 'me'; return li; }));
-    this.el.list.classList.toggle('many', r.racers.length > 10);
+    this.team(r.racers.map((a, i) => ({ name: a.name, car: a.car.spec.id, land: a.land, me: !i })));
     if (w) this.el.route.replaceChildren(...['Salida', ...w.hitos.map((h) => h.name)].map((name, i) => { const li = document.createElement('li'); li.textContent = name; li.style.setProperty('--i', String(i)); return li; }));
+    if (pre) { b.classList.add('pre'); this.el.live.hidden = false; this.el.names.replaceChildren(...pre.event.sponsors.map((v) => { const n = document.createElement('b'); n.textContent = v; return n; })); }
     document.body.append(b);
     document.body.classList.add('opening');
     this.enter();
@@ -120,13 +123,21 @@ export class Opening {
 
   private enter(): void {
     const c = this.now;
-    if (!c) return this.close();
+    if (!c) {
+      if (!this.pre) return this.close();
+      // Los que llegaron mientras tanto ya tienen su carpa en la vuelta que sigue.
+      this.r = this.pre.gather() ?? this.r;
+      this.cuts = round(this.r, this.pre, ++this.lap);
+      this.n = 0;
+      return this.enter();
+    }
     const { el, r, video } = this, was = this.cuts[this.n - 1]?.scene, fresh = was !== c.scene;
     this.age = 0;
     this.box.dataset.scene = c.scene;
     video.hidden = c.scene !== 'logo';
     if (c.scene === 'logo') void video.play().catch(() => { video.muted = true; return video.play(); }).catch(() => { if (this.now?.scene === 'logo') this.skip(); }); else video.pause();
-    el.title.hidden = c.scene !== 'tierra'; el.list.hidden = c.scene !== 'cabina'; el.card.hidden = c.scene !== 'equipos'; el.map.hidden = c.scene !== 'mapa';
+    el.title.hidden = c.scene !== 'tierra'; el.list.hidden = c.scene !== 'cabina'; el.card.hidden = c.scene !== 'equipos'; el.map.hidden = c.scene !== 'mapa'; el.by.hidden = c.scene !== 'apoyo';
+    if (this.pre && c.scene === 'cabina') this.roll();
     if (c.scene === 'tierra') {
       const next = r.track.world!.hitos.find((h) => h.s > r.track.length * FLY[c.shot]![0]);
       el.place.textContent = r.track.map.name;
@@ -140,8 +151,25 @@ export class Opening {
     }
     // El corte: un parpadeo a negro entre escenas, y seco entre tomas de la misma.
     if (fresh) { el.black.classList.remove('in'); void el.black.offsetWidth; el.black.classList.add('in'); }
-    if (fresh && (c.scene === 'logo')) this.talk(null);
+    if (fresh && (c.scene === 'logo' || c.scene === 'apoyo' || (this.pre && c.scene === 'tierra'))) this.talk(null);
     this.step(0);
+  }
+  /** El letrero de la previa: qué evento es, cuánto falta y cuánta gente hay. */
+  private onAir(p: Pre): void {
+    const put = (e: HTMLElement, v: string): void => { if (e.textContent !== v) e.textContent = v; }, n = p.crew().length, eyes = p.eyes();
+    put(this.el.event, p.event.name);
+    put(this.el.count, countOf(p.left()));
+    put(this.el.crowd, `${n === 1 ? '1 equipo' : `${n} equipos`}${eyes ? ` · ${eyes === 1 ? '1 persona' : `${eyes} personas`} mirando` : ''}`);
+  }
+  /** La lista de la cabina, con los que hayan llegado hasta ahora. */
+  private roll(): void {
+    const crew = this.pre!.crew();
+    this.team(crew.map((m) => ({ name: m.name, car: m.car, land: m.land, me: m.id === this.pre!.me })));
+    this.el.list.hidden = !crew.length;
+  }
+  private team(all: { name: string; car: string; land: string; me: boolean }[]): void {
+    this.el.list.replaceChildren(...all.map((a, i) => { const li = document.createElement('li'), f = document.createElement('i'), name = document.createElement('b'), car = document.createElement('span'); f.innerHTML = flagSvg(countryById(a.land)); name.textContent = a.name; car.textContent = carById(a.car).name; li.append(f, name, car); li.style.setProperty('--i', String(i)); if (a.me) li.className = 'me'; return li; }));
+    this.el.list.classList.toggle('many', all.length > 10);
   }
   private talk(l: Line | null, show = true): void {
     if (l === this.said) return;
@@ -161,7 +189,9 @@ export class Opening {
     // El video lleva su propio reloj; si se quedó pegado cargando, no se espera para siempre.
     if (c.scene === 'logo' ? this.age > c.seconds + 3 : this.age > c.seconds) return this.skip();
     this.tv = shoot(this.r, c, c.scene === 'logo' ? 0 : this.age);
-    if (c.scene === 'tierra') this.talk(this.words.tierra[0]!);
+    if (this.pre) this.onAir(this.pre);
+    if (c.lines) { let t = this.age, i = 0; while (i < c.lines.length - 1 && t > span(c.lines[i]!)) t -= span(c.lines[i++]!); this.talk(c.lines[i]!); }
+    else if (c.scene === 'tierra') { if (!this.lap) this.talk(this.words.tierra[0]!); }
     else if (c.scene === 'cabina') this.talk(this.words.cabina[this.age < this.words.cabina[0]!.clips![0]![2] + 0.35 ? 0 : 1]!);
     else if (c.scene === 'mapa') { this.talk(this.words.mapa[0]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
     const keys = this.host.keys();

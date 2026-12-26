@@ -7,6 +7,7 @@ La partida **no pasa por Supabase**: el celular sigue hablando con el servidor d
 ## Qué hay aquí
 
 - **Aplicadas en la base, en este orden:** `migrations/20261204_perfiles.sql` (perfiles con plan y tipo de cuenta, D-027), `migrations/20261214_lugares.sql` (lugares en la nube, D-060), `migrations/20261214_resultados.sql` (resultados en la nube, D-061) y `migrations/20261214_comunidad.sql` (comunidad y moderadores, D-063). Las tres últimas se aplicaron el 2026-12-14 con el sí del dueño, por conexión directa a la base con `SUPABASE_DB_PASSWORD` de `.env.local` (nunca se imprime ni se sube).
+- **Sin aplicar todavía:** `migrations/20261226_dakart_eventos.sql` (eventos de DAKART, D-151). Espera el sí del dueño.
 - **Moderadores de la comunidad:** `update public.profiles set moderador = true where id = '<id de la cuenta>';` en SQL Editor (la app no lo puede cambiar). La cuenta del dueño ya lo es, y está en Pro para probar.
 - `migrations/20261204000000_inicial.sql`: el diseño inicial; **no aplicar** (sus `profiles` y `venues` los reemplazan los dos archivos de arriba). Queda de referencia para resultados y suscripción.
   - `profiles`: una por cuenta. Guarda el nombre y el plan: `gratis` o `pro`.

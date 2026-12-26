@@ -12,16 +12,18 @@ import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verd
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
+import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, type Listed } from '../../../../packages/games/derrape/wire.ts';
 import { padKind, Pads, type PadButton } from '../../input/pads.ts';
 import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Duo, myHalf } from './duo.ts';
-import { Link, stayInside, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
+import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { closeLoading, openLoading } from './loading.ts';
 import { Opening, splash } from './opening.ts';
+import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
 import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
@@ -148,6 +150,8 @@ type Mode = 'menu' | 'race' | 'demo';
 type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos';
 /** Esta página reparte una partida para dos y no juega. */
 let duo: Duo | null = null;
+/** Lo que está en pantalla es la previa de un evento: la carrera todavía no existe. */
+let pre = false;
 let opening: Opening | null = null, logo: (() => void) | null = null;
 let mode: Mode = 'menu', kind: Kind = 'historia', race: Race | null = null, paused = false, over = 0, clock = 0, idle = 0;
 let verdict: Verdict | null = null, notes: Note[] = [], seed = Math.floor(Math.random() * 1e6);
@@ -488,6 +492,8 @@ function refresh(): void {
 const onAir = (m: NonNullable<Link['run']>): { luck?: number | null; cast?: boolean } => (m.luck === undefined ? {} : { luck: m.luck, cast: true });
 const calls: Calls = {
   sala(now, before) {
+    // En la previa no hay carrera que seguir. Si dejó de ser un evento, se vuelve a la sala.
+    if (pre) { if (!now.event && now.phase === 'espera') showMenu(link?.watch ? 'publico' : 'sala'); return; }
     const r = race?.net ? race : null;
     if (r) {
       const news = mode === 'race' && !show;
@@ -508,19 +514,23 @@ const calls: Calls = {
       if (now.phase === 'espera' && (tent || (!r.over && mode === 'race'))) return showMenu('sala');
     }
     if (loading) return;
-    if (screen === 'amigos' || screen === 'codigo' || screen === 'ver') showMenu(link?.watch ? 'publico' : 'sala');
+    if (['amigos', 'codigo', 'ver', 'evento'].includes(screen)) {
+      showMenu(link?.watch ? 'publico' : 'sala');
+      // El público entra directo a la previa; quien corre, primero alista el carro.
+      if (link?.watch && now.event && now.phase === 'espera') void preshow();
+    }
     else if (screen === 'sala' || screen === 'publico') refresh();
   },
   arranca(m) {
     // Al público que se reconecta le vuelven a contar la misma salida.
-    if (link?.watch) { if (!(show && race?.seed === m.seed && race.track.map.id === m.map)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, show: true, ...onAir(m) }); return; }
+    if (link?.watch) { if (!(show && !pre && race?.seed === m.seed && race.track.map.id === m.map)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, show: true, ...onAir(m) }); return; }
     if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid });
   },
   golpe(id, d, p, old) { if (race?.net) dress(race, id, d, p, old); },
   fuera(id, boom) { if (race?.net) drop(race, id, boom); },
   carro(v) { if (race?.net) hear(race, v); },
   fin(why) {
-    const to = link?.watch ? 'ver' : 'amigos';
+    const to = happening ? 'evento' : link?.watch ? 'ver' : 'amigos';
     if (half) return half.quit();
     link = null;
     waiting = false;
@@ -530,7 +540,7 @@ const calls: Calls = {
     if (to === 'ver') void lookAround();
   },
 };
-function create(where: Where): void { cast?.leave(); cast = null; trouble = ''; copied = ''; door = 0; link?.leave(); link = Link.create(where, who(), calls); refresh(); }
+function create(where: Where): void { happening = null; cast?.leave(); cast = null; trouble = ''; copied = ''; door = 0; link?.leave(); link = Link.create(where, who(), calls); refresh(); }
 /** Entra con un código: primero se busca en este equipo o en el del amigo que abrió la página, y si no, por internet. */
 async function join(v: string, where?: Where, watch = false): Promise<void> {
   trouble = ''; copied = ''; code = v;
@@ -544,7 +554,7 @@ async function join(v: string, where?: Where, watch = false): Promise<void> {
   link = new Link(local ? 'local' : 'linea', v, false, watch ? { name: 'Público', car: 'colibri', paint: 0, land: HOME } : who(), calls, watch);
   refresh();
 }
-function leave(): void { if (half) return half.quit(); const to = link?.watch ? 'ver' : 'amigos'; link?.leave(); link = null; showMenu(to); if (to === 'ver') void lookAround(); }
+function leave(): void { if (half) return half.quit(); const to = happening ? 'eventos' : link?.watch ? 'ver' : 'amigos'; happening = null; link?.leave(); link = null; showMenu(to); if (to === 'ver') void lookAround(); }
 /** Salir de la carrera sin salir de la sala. */
 function quit(): void { setPaused(false); if (show) return offAir(); link?.send({ t: 'fuera', boom: false }); showMenu('sala'); }
 /** Por dónde entran los demás: una dirección por cada red de este equipo. */
@@ -555,6 +565,44 @@ function invites(): { url: string; kind: string }[] {
   const site = String(import.meta.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
   return location.protocol === 'https:' ? [{ url: location.origin + path, kind: 'internet' }] : site ? [{ url: `${site}/jugar/invitados/derrape/?sala=${link.code}`, kind: 'internet' }] : [];
 }
+// ---- Eventos (D-151) ----
+/** Los programados, cuánto adelanta el reloj del servidor, y el que se está mirando. */
+let agenda: DakartEvent[] = [], shift = 0, askedEvents = -Infinity, happening: DakartEvent | null = null;
+const serverNow = (): number => (link?.online ? link.clock : Date.now() + shift);
+async function lookEvents(): Promise<void> {
+  if (!ONLINE || performance.now() - askedEvents < 30_000) return;
+  askedEvents = performance.now();
+  const v = await openEvents();
+  const none = !agenda.length;
+  if (v) { agenda = v.events; shift = v.shift; }
+  if (['inicio', 'eventos', 'evento'].includes(screen)) refresh();
+  // Llegó la lista: queda listo el primero.
+  if (none && agenda.length && screen === 'eventos' && mode === 'menu') { row = 0; paintMenu(); }
+}
+/** Los de la sala, para armar el campamento de la previa. Mientras no llega nadie, un carro solo que no se nombra. */
+const campers = (): { id: number; name: string; car: string; paint: number; land?: string }[] => (link?.crew.length ? link.crew.map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) : [{ id: 0, name: 'Por llegar', car: 'colibri', paint: 0 }]);
+/** Vuelve a armar el campamento si cambió la gente, su carro o su color. La tierra es la misma. */
+function gather(): Race | null {
+  const now = campers(), key = (l: { name: string; car: string; paint: number; land?: string }[]): string => l.map((c) => `${c.name} ${c.car} ${c.paint} ${c.land ?? HOME}`).sort().join();
+  if (!race || !pre || key(now) === key(race.racers.map((a) => ({ name: a.name, car: a.car.spec.id, paint: a.paint, land: a.land })))) return null;
+  race = newRace({ map: race.track.map.id, car: settings.car, level: race.level, seed: race.seed, paint: settings.paint, land: settings.land, track: race.track, tune: settings.tune, name: cleanName(settings.name), crew: now, me: link?.id });
+  stage.reset();
+  return race;
+}
+/** Entra a la previa del evento de la sala en la que ya se está. */
+async function preshow(): Promise<void> {
+  const s = link?.sala, e = s?.event;
+  if (!e || s.phase !== 'espera') return;
+  await start('amigos', e.map, { level: e.level as Level, seed: seedOf(e.code), crew: campers(), show: link!.watch, pre: e });
+}
+const eventInfo = (e: DakartEvent): string => `<p>${esc(e.note || mapOf(e.map).place)}</p>${e.sponsors.length ? `<p class="dim">Con el apoyo de ${esc(e.sponsors.join(', '))}.</p>` : ''}`;
+// La cuenta corre en el menú, y la lista se vuelve a pedir cada medio minuto.
+setInterval(() => {
+  if (mode !== 'menu' || document.hidden) return;
+  if (screen === 'eventos' || screen === 'evento') void lookEvents();
+  if (screen === 'eventos' || screen === 'evento' || link?.sala?.event) refresh();
+}, 1000);
+
 /** Las que se pueden ver ahora: las de aquí y las de internet, primero las que ya van andando. */
 const channels = (): (Listed & { where: Where })[] => [...(here?.rooms ?? []).map((q) => ({ ...q, where: 'local' as const })), ...online.map((q) => ({ ...q, where: 'linea' as const }))].sort((a, b) => Number(b.busy) - Number(a.busy)).slice(0, 6);
 const lookAround = async (): Promise<void> => {
@@ -595,6 +643,27 @@ function crewList(s: NonNullable<Link['sala']>, me: number): string {
 const noRooms = (): boolean => looked && !here && !ONLINE && location.pathname.startsWith('/juegos/');
 const OLD = '<p>Para correr con amigos o ver sus carreras, actualiza RASTER: esta versión todavía no trae las salas.</p>';
 const FRIENDS: Record<string, Screen> = {
+  eventos: {
+    title: 'Eventos', back: 'inicio', sub: () => 'Carreras con hora. La transmisión empieza media hora antes.',
+    rows: () => [
+      ...agenda.slice(0, 7).map((e): Row => ({ name: e.name, value: () => whenOf(e.at, serverNow()), go: () => { happening = e; trouble = ''; copied = ''; showMenu('evento'); } })),
+      backRow('inicio'),
+    ],
+    info: () => (agenda.length ? '<p class="dim">Las horas salen en la hora de este equipo.</p>' : askedEvents < 0 ? '<p>Buscando…</p>' : '<p>Ahora no hay ninguno programado.</p>'),
+  },
+  evento: {
+    title: () => happening!.name, back: 'eventos', tight: true,
+    sub: () => { const e = happening!, now = serverNow(); return `${mapOf(e.map).name}, dificultad ${LEVELS[e.level as Level].name.toLowerCase()}. ${e.at > now ? `Sale ${whenOf(e.at, now)}${e.at - now < 3_600_000 ? '' : `, faltan ${countOf(e.at - now)}`}.` : 'Ya salió: la puedes ver.'}`; },
+    rows: () => {
+      const e = happening!, now = serverNow(), early = !isOpen(e, now), gate = (watch: boolean): void => { if (link || !isOpen(e, serverNow()) || (!watch && serverNow() > e.at)) return; void join(e.code, 'linea', watch); };
+      return [
+        { name: 'Correr', value: () => (early ? `abre a las ${hourOf(e.at - 30 * 60_000)}` : now > e.at ? 'ya salió' : ''), go: () => gate(false), off: () => early || now > e.at },
+        { name: 'Ver la transmisión', value: () => (early ? `desde las ${hourOf(e.at - 30 * 60_000)}` : ''), go: () => gate(true), off: () => early },
+        nameRow(), ...looks(), landRow(save), backRow('eventos'),
+      ];
+    },
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : eventInfo(happening!)),
+  },
   amigos: {
     title: 'Con amigos', back: 'inicio', sub: () => 'Hasta veinte en la misma carrera, cada quien en su computador.',
     rows: () => [
@@ -626,6 +695,7 @@ const FRIENDS: Record<string, Screen> = {
       const s = link?.sala, me = s?.crew.find((m) => m.id === link!.id), boss = s?.crew.find((m) => m.id === s.host)?.name ?? '';
       if (!s) return '';
       if (!link!.online) return 'Se cayó la conexión. Volviendo a entrar…';
+      if (s.event) return `${s.event.name}. ${mapOf(s.map).name}, dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}. Sale sola en ${countOf(s.event.at - link!.clock)}: deja listo el carro.`;
       if (s.phase !== 'espera') return me?.racing ? 'Ya terminaste. Los demás siguen corriendo.' : 'Hay una carrera andando: entras en la próxima.';
       const where = `${mapOf(s.map).name}, dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}.`;
       return link!.host ? `${where} Empieza cuando estén todos.` : `${where} ${boss} escoge el mapa y da la salida.`;
@@ -634,6 +704,7 @@ const FRIENDS: Record<string, Screen> = {
       const s = link?.sala, list = invites(), way = list[wrap(door, Math.max(1, list.length))];
       if (!s) return [{ name: 'Salir de la sala', go: leave }];
       return [
+        ...(s.event && s.phase === 'espera' ? [{ name: 'Ver la previa', go: () => void preshow() }] : []),
         ...(link!.host && s.phase === 'espera' ? [
           { name: 'Empezar', go: () => link?.send({ t: 'arranca' }) },
           { name: 'Mapa', value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) },
@@ -664,8 +735,8 @@ const FRIENDS: Record<string, Screen> = {
   },
   publico: {
     title: () => `Sala ${link?.code ?? ''}`, tight: true,
-    sub: () => { const s = link?.sala; return !s ? '' : !link!.online ? 'Se cayó la conexión. Volviendo a entrar…' : s.phase === 'espera' ? `${mapOf(s.map).name}. La transmisión empieza sola cuando den la salida.` : `Entrando a ${mapOf(s.map).name}…`; },
-    rows: () => [{ name: 'Dejar de ver', go: leave }],
+    sub: () => { const s = link?.sala; return !s ? '' : !link!.online ? 'Se cayó la conexión. Volviendo a entrar…' : s.event ? `${s.event.name}. Sale en ${countOf(s.event.at - link!.clock)}.` : s.phase === 'espera' ? `${mapOf(s.map).name}. La transmisión empieza sola cuando den la salida.` : `Entrando a ${mapOf(s.map).name}…`; },
+    rows: () => [...(link?.sala?.event && link.sala.phase === 'espera' ? [{ name: 'Ver la previa', go: () => void preshow() }] : []), { name: 'Dejar de ver', go: leave }],
     info: () => (link?.sala ? crewList(link.sala, 0) : ''),
   },
 };
@@ -676,12 +747,12 @@ const SCREENS: Record<string, Screen> = {
     sub: () => 'Tres tierras de ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
-      { name: 'Ver transmisión', go: () => { trouble = ''; showMenu('ver'); void lookAround(); } },
-      { name: 'Con amigos', go: () => { trouble = ''; showMenu('amigos'); void lookAround(); } },
+      { name: 'Ver transmisión', go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); } },
+      ...(ONLINE ? [{ name: 'Eventos', value: () => (agenda[0] ? whenOf(agenda[0].at, serverNow()) : ''), go: () => { showMenu('eventos'); void lookEvents(); } }] : []),
+      { name: 'Con amigos', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'Dos en este computador', go: openDuo },
       { name: 'Carreras', go: () => showMenu('carreras') },
       { name: 'Garaje', go: () => showMenu('garaje') },
-      { name: 'Suspensión', go: () => showMenu('suspension') },
       { name: 'Ajustes', go: () => showMenu('ajustes') },
     ],
   },
@@ -740,17 +811,17 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; save(); showMenu('garaje', row); } },
       { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); save(); } },
-      landRow(save), backRow('inicio'),
+      landRow(save), { name: 'Suspensión', go: () => showMenu('suspension') }, backRow('inicio'),
     ],
     info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
   },
   suspension: {
-    title: 'Suspensión', back: 'inicio', sub: () => 'Vale para el carro que lleves, en todos los modos. Los rivales salen de fábrica.',
+    title: 'Suspensión', back: 'garaje', sub: () => 'Vale para el carro que lleves, en todos los modos. Los rivales salen de fábrica.',
     rows: () => [
       carRow('libre'),
       tuneRow('Altura', 'height', ['baja', 'de fábrica', 'alta']),
       tuneRow('Dureza', 'hard', ['blanda', 'de fábrica', 'dura']),
-      backRow('inicio'),
+      backRow('garaje'),
     ],
     info: () => {
       const c = tuned(carById(settings.car), settings.tune), cm = (v: number): string => `<b>${Math.round(v * 100)} cm</b>`, { height, hard } = settings.tune;
@@ -836,6 +907,7 @@ const SCREENS: Record<string, Screen> = {
 const NAMES: Record<Preset, string> = { minima: 'Mínima', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra' };
 let screen = 'inicio', row = 0, rows: Row[] = [];
 function showMenu(id: string, at = 0): void {
+  pre = false;
   opening?.close();
   openTv('no');
   if (mode !== 'menu') { sound?.music(0.28); sound?.tune('ciudad', 3); }
@@ -905,9 +977,12 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (audio && settings.voice) void loadVoice(audio); if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent } = {}): Promise<void> {
   if (loading) return;
   loading = true;
+  pre = false;
+  opening?.close();
+  pre = !!o.pre;
   // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
   const l = Object.keys(PRESETS) as Preset[], play = kept ?? auto, mine = drops < 2 ? best : play;
   const want = o.show && rich ? l[Math.min(l.indexOf('alta'), l.indexOf(mine) + 1)]! : mine;
@@ -956,6 +1031,16 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   await nextFrame();
   loading = false;
   last = performance.now();
+  if (o.pre) {
+    const s = link?.sala;
+    if (!link || !s) return showMenu('eventos');
+    // Mientras cargaba dieron la salida.
+    if (s.phase !== 'espera' && link.run) return calls.arranca(link.run);
+    if (!s.event) return showMenu(show ? 'publico' : 'sala');
+    presentStage(race, o.pre);
+    closeLoading($('load'));
+    return;
+  }
   if (o.crew) {
     // La salida es a la misma hora para todos: se espera a que el último termine de cargar.
     if (!link) return showMenu(show ? 'ver' : 'amigos');
@@ -977,17 +1062,17 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   if (present) presentStage(race);
   closeLoading($('load'));
 }
-/** La presentación de la etapa. La carrera espera quieta hasta que termine o la salten. */
-function presentStage(r: Race): void {
+/** La presentación de la etapa. La carrera espera quieta hasta que termine o la salten. Con `event`, la previa: da vueltas hasta la salida. */
+function presentStage(r: Race, event: DakartEvent | null = null): void {
   stage.eve = true;
   sound?.music(0.08);
   opening = new Opening(r, {
     map: (canvas, k) => chart.tour(canvas, r, k),
     say(l) { stage.talking = l ? 1 - l.who : -1; if (!l) return quiet(); if (l.clips && heard()) sound!.narrate(voiceTape()!, l.clips); },
-    keys: () => (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
+    keys: () => event ? (device === 'mando' ? `${btn('B')}: otra toma · ${btn('Start')}: a la sala` : device === 'celular' ? 'Un botón: otra toma' : 'B: otra toma · Enter: a la sala') : (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
-    end() { opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); },
-  });
+    end() { const back = pre; opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); },
+  }, event && { event, left: () => event.at - (link?.clock ?? Date.now()), crew: () => link?.crew ?? [], gather, eyes: () => link?.sala?.eyes ?? 0, me: link?.id ?? 0 });
 }
 function finish(): void {
   if (!race) return;
@@ -1173,6 +1258,7 @@ function advance(dt: number): void {
   clock += dt;
   if (waiting) {
     const t = link?.time;
+    if (link?.sala?.event && t) put('load-place', `Salida en ${countOf(-t * 1000)}`);
     if (t === null || t === undefined || t < -3.4) return;
     waiting = false;
     closeLoading($('load'));
@@ -1321,4 +1407,5 @@ if (half) {
   showMenu('sala');
   link = new Link('local', half.code, !half.n, who(), calls);
 } else if (!invited && !navigator.webdriver) logo = splash(muted, () => { logo = null; });
+if (!half && !navigator.webdriver) void lookEvents();
 if (invited) { const watch = toWatch(location.search); showMenu(watch ? 'ver' : 'amigos'); void join(invited, undefined, watch); }

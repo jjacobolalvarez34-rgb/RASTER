@@ -7167,3 +7167,27 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: decir si el volumen está bien; escoger árboles y set; decidir si se bajan bancos de sonido libres para mejorar el saxo.
 - Sigue: eventos.
 - Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-26 — Paso 163: eventos de DAKART con hora y previa en vivo
+
+**Qué se hizo**
+- **Crear eventos** en la página, en Comunidad, Eventos: nombre, hora, tierra, dificultad, texto de los presentadores y patrocinadores. Solo moderadores. Da los enlaces para correr y para ver.
+- **La sala se maneja sola** (`event.ts`, `room.ts`, `apps/sala`): abre media hora antes, sale a la hora y no repite el evento si todos se van y alguien vuelve.
+- **La previa** (`preshow.ts`): la transmisión da vueltas con cuenta regresiva, presentadores, patrocinadores, equipos y carta. Quien llega tarde aparece en el campamento en la vuelta siguiente.
+- **Menú:** "Eventos" en el inicio, con el próximo a la vista. "Suspensión" pasó al Garaje para que la lista quepa.
+- `pnpm publicar`, en `apps/sala`, toma de `.env.local` de dónde leer los eventos.
+
+**Pruebas**
+- 325 pruebas de DAKART y de la web: 324 pasaron; una se pasó de los 5 segundos con el computador cargado. Con más margen, pasó. Tipos y estilo limpios. La web compila con la página nueva (no se corrió `test:web` completo).
+- Evento completo en este equipo, con el servidor de Cloudflare en modo local y una base de mentira: uno corre y otro mira, misma ruta y mismo reloj. Salió 2 segundos tarde porque se cargaron dos juegos a la vez en este computador; el margen de carga pasó de 15 a 25 segundos y no se repitió la medida.
+- Público en sala vacía, equipos que llegan y se van. Página de crear y cancelar, con respuestas de mentira.
+
+**Sin comprobar**
+- Las reglas de la tabla nueva en la base de verdad: no se ha aplicado.
+- Un evento con mucha gente, con mando o celular, y dentro de RASTER.
+
+**Pendiente**
+- Del usuario: dar el sí para aplicar la tabla; publicar `apps/sala` con su cuenta de Cloudflare; oír la radio.
+- GitHub: la cuenta extra sigue suspendida y no llegó correo. La principal está bien.
+- Sigue: más charla para la previa (textos para aprobar) y el megamundo.
+- Antes de que PULSO sea público: quitar Find Your Flame.

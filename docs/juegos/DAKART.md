@@ -67,7 +67,7 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
 - **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
 - **Personajes** (D-143): dos familias, nada realistas. "Una seña" es gente de caricatura: Chucho con sombrero vueltiao y bigotazo, Marisol con pelo enorme y gafas amarillas. "Cabeza de señal" son aparatos: Chucho televisor, Marisol pantalla redonda, y el camarógrafo es un trípode con una cámara por cabeza. En cada carrera se sortea la familia de cada quien, así que se mezclan; los camarógrafos cambian de un hito a otro. En una sala todos ven a los mismos. Abren la boca al hablar y parpadean.
-- **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras. Chucho tiene además su voz grabada (`narrador.mp3`, 78 frases hechas con ElevenLabs), que funciona sin internet; dice el nombre de los rivales de la casa, y el de los amigos sale solo escrito. Se apaga en Gráficos.
+- **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras. Chucho tiene además su voz grabada (`narrador.mp3`, 78 frases hechas con ElevenLabs), que funciona sin internet; dice el nombre de los rivales de la casa, y el de los amigos sale solo escrito. Se apaga en Ajustes, Sonido.
 
 ### Ver una carrera de otro
 "Ver transmisión", en el menú, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
@@ -80,6 +80,17 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Al terminar la carrera** no se apaga: quien la estaba viendo la sigue viendo en grande, y al salir encuentra su resultado.
 - **Transición del logo:** solo al pasar de la cabina a la carrera o al revés.
 
+## Eventos
+
+Una carrera con nombre y hora (D-151). La crea un moderador en la página, en Comunidad, Eventos. Corren hasta 20 y miran hasta 30.
+
+- **En el juego:** "Eventos", en el menú, muestra los programados con la hora de cada quien. La sala abre media hora antes, para correr o solo mirar.
+- **Nadie la manda.** El mapa y la dificultad son los del evento y sale sola a la hora. Los carros se cargan 25 segundos antes; si a alguien le falta cargar, se le espera hasta un minuto en total.
+- **La previa** (`preshow.ts`): hasta la salida, la transmisión da vueltas con cuenta regresiva: la tierra, la cabina, quién apoya, los equipos que ya llegaron y la carta. Es la misma ruta que se va a correr.
+- **Lo que dicen:** las frases grabadas de Chucho, y en letras lo del evento: nombre, hora, el texto que escribió el moderador y cuántos equipos hay.
+- **Al terminar,** la sala queda como una cualquiera y pueden repetir. Si en diez minutos no corrió nadie, se cierra. Una carrera dura máximo 45 minutos.
+- Solo en las tres tierras abiertas. Necesita internet y el servidor de salas publicado; sin eso, el botón no aparece.
+
 ## Presentación de la etapa
 
 Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en vivo dentro del juego; lo único hecho de antemano es la animación del logo. Código en `opening.ts`.
@@ -91,7 +102,7 @@ Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en
 5. **La carta:** la ruta principal y las otras rutas conocidas se van trazando, con los hitos y los kilómetros.
 
 - **Saltar:** B pasa a la escena que sigue y Start (o Enter) va directo a la largada.
-- "Otra vez" no la repite. Se apaga en Opciones, "Presentación de la etapa".
+- "Otra vez" no la repite. Se apaga en Ajustes, Gráficos, "Presentación de la etapa".
 
 ## Pantalla de carga
 
@@ -137,7 +148,7 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **Giro:** el agarre de lado es casi el doble del real, a propósito, para que el carro responda al tocar. En grava, a 90 km/h, los carros giran unos 40 a 50 grados en un segundo.
 - **Derrape:** el freno de mano en curva lo arranca y después se puede soltar. La curva y el gas lo sostienen, el volante abre o cierra el ángulo (entre 30 y 40 grados), y soltar o girar al otro lado lo cierra. Dobla mucho más que girar normal y pierde algo de velocidad. Un golpe fuerte lo corta.
 - **Un solo freno:** el freno frena derecho y, si se está girando a más de unos 30 km/h, derrapa.
-- **Suspensión:** en su propio menú se elige la altura (baja, de fábrica, alta) y la dureza (blanda, de fábrica, dura). Alta tiene más recorrido y toca fondo menos, pero se ladea más. Dura se ladea cerca de un 35 % menos que la de fábrica; blanda, cerca de un 50 % más, y toca fondo más seguido. Vale en todos los modos y solo para quien juega: los rivales salen de fábrica.
+- **Suspensión:** en el Garaje se elige la altura (baja, de fábrica, alta) y la dureza (blanda, de fábrica, dura). Alta tiene más recorrido y toca fondo menos, pero se ladea más. Dura se ladea cerca de un 35 % menos que la de fábrica; blanda, cerca de un 50 % más, y toca fondo más seguido. Vale en todos los modos y solo para quien juega: los rivales salen de fábrica.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
 - **Cambios:** automáticos o a mano, en Ajustes, Cambios. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
 - **Tope por marcha:** cada marcha tiene una velocidad máxima, y el tablero la muestra junto a las vueltas ("tope 59"). El nitro lleva más rápido a ese tope, pero no lo pasa por mucho: hay que cambiar. En la última marcha sí sube la máxima. Con el Colibrí, de 223 km/h sin nitro a 292 con nitro.

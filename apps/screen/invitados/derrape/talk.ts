@@ -12,7 +12,7 @@ import { CLIPS, type Clip } from './narrator.ts';
 export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte'] as const;
 export interface Line { who: 0 | 1; text: string; clips?: readonly Clip[] }
 /** Lo que responde quien comenta a cada frase de la cabina (`mesa`), en el mismo orden. */
-const REPLY = ['Tu abuela habría ganado esta etapa, Chucho.', 'Doce años narrando para llegar a esa conclusión.', 'Y en la meta todavía lo están esperando.', 'Eso sí: el que se estrelle paga el almuerzo.', 'Y trabajan más que este narrador, también.', 'El único que no sufre es el que va de primero.'];
+export const REPLY = ['Tu abuela habría ganado esta etapa, Chucho.', 'Doce años narrando para llegar a esa conclusión.', 'Y en la meta todavía lo están esperando.', 'Eso sí: el que se estrelle paga el almuerzo.', 'Y trabajan más que este narrador, también.', 'El único que no sufre es el que va de primero.'];
 const PLACES = ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo', 'undécimo', 'duodécimo', 'decimotercero', 'decimocuarto', 'decimoquinto', 'decimosexto', 'decimoséptimo', 'decimoctavo', 'decimonoveno', 'vigésimo'];
 /** Los países que se nombran con artículo: "del Perú". */
 const OF: Record<string, string> = { ecuador: 'del Ecuador', peru: 'del Perú', uruguay: 'del Uruguay', paraguay: 'del Paraguay', brasil: 'del Brasil', japon: 'del Japón', eeuu: 'de los Estados Unidos' };

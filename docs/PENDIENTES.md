@@ -342,7 +342,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     4. [hecho 2026-12-26; falta que el dueño lo vea] **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
     5. [hecho 2026-12-26; falta que el dueño lo vea] **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
     6. [hecho 2026-12-26, D-150; falta que el dueño la oiga manejando] **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
-    7. **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
+    7. [hecho 2026-12-26, D-151; falta aplicar la tabla con el sí del dueño y que él publique `apps/sala`] **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
+       - Falta: más charla para los presentadores. Con lo grabado, en media hora de previa se repiten los seis chistes. Los textos los aprueba el dueño antes de grabarse.
     8. **Megamundo.**
     9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
   - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa) [hecho 2026-12-26; falta que lo vea]

@@ -1410,3 +1410,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño dijo que esta música es demasiado movida para la transmisión y que quedaba mejor en una radio de fondo. Con archivos propios funciona sin internet y sin permisos de emisoras.
 **Costo:** el juego pesa 8,3 MB más para bajar. No demora la carga de la carrera.
 **Volumen:** en media quedó al nivel de la música anterior, unos 15 dB por debajo de los motores.
+
+## D-151 — Los eventos de DAKART los crea un moderador en la web y los corre la sala sola
+**Fecha:** 2026-12-26
+**Decisión:** la tabla `dakart_events` guarda nombre, hora, tierra, dificultad, texto y patrocinadores. Solo escribe una cuenta moderadora (lo decide la base). El servidor de salas la lee con la clave pública, abre la sala media hora antes y da la salida. El juego solo le pregunta al servidor de salas: no conoce la dirección de la base.
+**Por qué:** el dueño pidió crearlos con su cuenta de moderador. Sin nadie que mande, un evento no depende de que él esté conectado a esa hora.
+**La ruta sale del código del evento,** así la previa muestra la misma que se va a correr y la carga antes de la salida es corta.
+**Descartado:** guardar los eventos en Cloudflare (habría que hacer otra forma de probar quién es moderador) y permitir pistas cerradas (no tienen campamento ni cabina).
+**Falta para usarlos:** aplicar `supabase/migrations/20261226_dakart_eventos.sql` y publicar `apps/sala`, que ahora pasa sola los datos de la base desde `.env.local`.

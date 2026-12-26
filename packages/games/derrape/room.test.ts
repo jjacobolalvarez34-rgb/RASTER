@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DOORS, LATE, LONGEST, parseEvents, seedOf, WARM, type DakartEvent } from './event.ts';
 import { DT } from './physics.ts';
 import { arrive, autopilot, dress, drop, hear, lineUp, newRace, onlooker, rank, reach, running, tickRace, type Race } from './race.ts';
 import { KEEP, Room, SLOW, type Peer } from './room.ts';
@@ -343,5 +344,58 @@ describe('DAKART con amigos: los carros', () => {
   it('la carrera de siempre no cambia: sin amigos hay rivales', () => {
     const r = newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 1 });
     expect([r.net, r.racers.length, r.racers.some((a) => a.net)]).toEqual([false, 8, false]);
+  });
+});
+
+describe('DAKART: los eventos', () => {
+  const AT = 10_000_000, ev: DakartEvent = { code: 'ACDEF', name: 'Copa del Polvo', map: 'duna', level: 'dificil', at: AT, note: '', sponsors: ['Mamut Herd'] };
+  const at = (t: number) => { const clock = { t }, room = new Room('ACDEF', () => clock.t, () => 0.4, ev), come = (k: string, extra = {}): [Fake, number | null] => { const p = new Fake(); return [p, room.enter(p, JSON.stringify({ ...JSON.parse(hello(k, k)), ...extra }), false)]; }; return { clock, room, come }; };
+  it('antes de abrir no entra nadie, y nadie puede crear una sala con su código', () => {
+    const { clock, room, come } = at(AT - DOORS - 1);
+    expect(come('Ana')[0].last('error')?.why).toBe('temprano');
+    clock.t += 2;
+    const thief = new Fake();
+    expect([room.enter(thief, hello('otro'), true), thief.last('error')?.why]).toEqual([null, 'ocupada']);
+    expect(come('Ana')[1]).not.toBeNull();
+  });
+  it('nadie la manda, y sale sola a la hora exacta con la ruta que mostró la previa', () => {
+    const { clock, room, come } = at(AT - 60_000), [a, ia] = come('Ana'), [b, ib] = come('Beto'), [eye] = come('Ojo', { ver: true });
+    expect(a.last('sala')).toMatchObject({ host: 0, map: 'duna', level: 'dificil', event: { name: 'Copa del Polvo' } });
+    for (const m of [{ t: 'arranca' }, { t: 'plan', map: 'nevado', level: 'facil' }, { t: 'cierra' }]) room.message(ia!, JSON.stringify(m));
+    expect([room.phase, room.map]).toEqual(['espera', 'duna']);
+    clock.t = AT - WARM - 1; room.tick();
+    expect(room.phase).toBe('espera');
+    clock.t += 1; room.tick();
+    expect([room.phase, b.last('arranca')?.seed, eye.last('arranca')?.grid.length]).toEqual(['carga', seedOf('ACDEF'), 2]);
+    clock.t += 3000;
+    for (const i of [ia, ib]) room.message(i!, JSON.stringify({ t: 'listo' }));
+    expect([room.phase, a.last('ya')?.at, eye.last('ya')?.at]).toEqual(['carrera', AT, AT]);
+    clock.t = AT + 90_000;
+    for (const i of [ia, ib]) room.message(i!, JSON.stringify({ t: 'llego', time: 90 }));
+    // Ya corrido, queda como una sala cualquiera: manda alguien y pueden repetir.
+    expect([room.phase, room.event, a.last('sala')?.host, a.last('sala')?.event]).toEqual(['espera', null, ia, undefined]);
+  });
+  it('el público puede llegar primero, y si a los diez minutos no corrió nadie se cierra', () => {
+    const { clock, room, come } = at(AT - 60_000), [eye, id] = come('Ojo', { ver: true });
+    expect(id).toBeLessThan(0);
+    clock.t = AT - 1000; room.tick();
+    expect([room.dead, room.phase]).toEqual([false, 'espera']);
+    clock.t = AT + LATE + 1; room.tick();
+    expect(eye.last('error')?.why).toBe('vacia');
+  });
+  it('un carro abandonado no deja la carrera abierta para siempre', () => {
+    const { clock, room, come } = at(AT - 5000), [, ia] = come('Ana');
+    room.tick(); room.message(ia!, JSON.stringify({ t: 'listo' }));
+    clock.t = AT + LONGEST; room.tick();
+    expect(room.phase).toBe('carrera');
+    clock.t += 1; room.tick();
+    expect(room.phase).toBe('espera');
+  });
+  it('de la base solo pasa lo que está bien, en orden y sin código escondido', () => {
+    const row = { code: 'ACDEF', name: ' Copa <b>\u200b ', map: 'duna', level: 'normal', starts_at: '2026-12-30T01:00:00Z', note: 7, sponsors: ['Uno', '', 3, 'Dos'] };
+    const list = parseEvents([{ ...row, code: 'HJKLM', starts_at: '2026-12-31T01:00:00Z' }, row, { ...row, code: 'abcde' }, { ...row, map: 'bosque' }, { ...row, starts_at: 'luego' }, null]);
+    expect(list.map((e) => e.code)).toEqual(['ACDEF', 'HJKLM']);
+    expect(list[0]).toMatchObject({ name: 'Copa b', note: '', sponsors: ['Uno', 'Dos'], at: Date.parse(row.starts_at) });
+    expect(parseEvents({})).toEqual([]);
   });
 });

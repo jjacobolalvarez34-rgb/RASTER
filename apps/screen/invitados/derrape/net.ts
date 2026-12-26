@@ -3,6 +3,7 @@
 
 import type { Wire } from './duo.ts';
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
+import { parseEvents, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import { lineUp, reach } from '../../../../packages/games/derrape/race.ts';
 import { BOT, FEW, MAX_CREW, N, newCode, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
 
@@ -17,6 +18,7 @@ export const WHY: Record<Why | 'sin-red' | 'caida', string> = {
   publico: 'Ya hay treinta personas viendo esta carrera.',
   vacia: 'Se acabó: ya no hay nadie corriendo ahí.',
   sola: 'Esa carrera es de uno solo: la puedes ver, pero no correr.',
+  temprano: 'Este evento todavía no abre. La sala se abre media hora antes de la salida.',
   llenas: 'Este equipo ya tiene demasiadas salas abiertas.',
   'sin-red': 'No se pudo conectar con la sala.',
   caida: 'Se perdió la conexión con la sala.',
@@ -50,6 +52,12 @@ export async function openRooms(): Promise<OpenRooms | null> {
 export async function openOnline(): Promise<Listed[]> {
   if (!ONLINE) return [];
   try { const v = (await (await fetch(`${ONLINE}/sala/abiertas`, { signal: AbortSignal.timeout(4000) })).json()) as { rooms: Listed[] }; return Array.isArray(v.rooms) ? v.rooms : []; } catch { return []; }
+}
+
+/** Los eventos programados, y cuánto adelanta el reloj del servidor al de este equipo. null si no se pudo preguntar. */
+export async function openEvents(): Promise<{ events: DakartEvent[]; shift: number } | null> {
+  if (!ONLINE) return null;
+  try { const v = (await (await fetch(`${ONLINE}/sala/eventos`, { signal: AbortSignal.timeout(5000) })).json()) as { now: number; events: unknown }; return Number.isFinite(v.now) ? { events: parseEvents(v.events), shift: v.now - Date.now() } : null; } catch { return null; }
 }
 
 /** En una partida para dos en el mismo computador, la sala está en la página y no en la red. */
@@ -94,6 +102,9 @@ export class Link {
   get crew(): Mate[] { return this.sala?.crew ?? []; }
   /** Segundos de carrera según la sala: negativo es la cuenta atrás. null si aún no hay salida. */
   get time(): number | null { return this.at ? (Date.now() + this.offset - this.at) / 1000 : null; }
+
+  /** La hora de la sala. */
+  get clock(): number { return Date.now() + this.offset; }
 
   send(m: ToRoom): void { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   dress(me: Me): void { this.me = me; this.send({ t: 'yo', ...me }); }
