@@ -26,7 +26,7 @@ Cloudflare da 100.000 peticiones al día, y cada 20 mensajes recibidos cuentan c
 
 ## Eventos (D-151)
 
-`pnpm publicar` le pasa al servidor la dirección y la clave pública de Supabase que están en `.env.local`; de ahí lee los eventos programados. Si faltan, las salas funcionan igual, sin eventos. Antes hay que aplicar `supabase/migrations/20261226_dakart_eventos.sql`. Un evento nuevo tarda hasta un minuto en salir en el juego.
+`pnpm publicar` le pasa al servidor la dirección y la clave pública de Supabase que están en `.env.local`; de ahí lee los eventos programados. Si faltan, las salas funcionan igual, sin eventos. La tabla (`supabase/migrations/20261226_dakart_eventos.sql`) está aplicada desde el 2026-12-26. Un evento nuevo tarda hasta un minuto en salir en el juego.
 
 ## Quienes miran
 

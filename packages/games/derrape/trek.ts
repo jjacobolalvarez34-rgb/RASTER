@@ -2,7 +2,7 @@
 // montañas pero sin camino. Aquí cada ruta posible se vuelve una "pista" para que los rivales y el tiempo funcionen
 // igual que en las carreras.
 
-import { LANDS, landById, type Land } from './lands.ts';
+import { LANDS, landById, RALLY_LANDS, type Land } from './lands.ts';
 import type { MapDef } from './maps.ts';
 import { GRIP, STEP, type Track } from './track.ts';
 import { clamp } from './util.ts';
@@ -10,15 +10,18 @@ import { buildWorld, worldSurface, type Way, type World } from './world.ts';
 
 /** Una tierra de la Travesía, con lo que el resto del juego espera de un mapa. */
 const mapOf = (l: Land): MapDef => ({
-  id: l.id, name: l.name, place: l.place, seed: l.seed, plan: '', half: 6, limit: 1e9, road: 'grava', off: 'grava',
+  id: l.id, name: l.name, place: l.place, seed: l.seed, look: l.look, plan: '', half: 6, limit: 1e9, road: 'grava', off: 'grava',
   hills: 0, wave: 1, bumps: 0, land: { amp: 0, size: 1, wall: 0, at: 0, rise: 1 }, water: l.sea, props: [], hazards: [], gap: 1e9, junk: 0,
 });
 export const TREKS: readonly MapDef[] = LANDS.map(mapOf);
 export const TREK: MapDef = TREKS[0]!;
+/** Las etapas del rally, que se corren igual que la Travesía. */
+export const RALLY_MAPS: readonly MapDef[] = RALLY_LANDS.map(mapOf);
+export const trekById = (id: string): MapDef | undefined => TREKS.find((m) => m.id === id) ?? RALLY_MAPS.find((m) => m.id === id);
 
 /** Arma una tierra. Con `luck`, los hitos salen al azar: el mismo número da siempre los mismos. */
 export function buildTrek(id: string = TREK.id, luck?: number): Track {
-  const map = TREKS.find((m) => m.id === id) ?? TREK, { world, ways } = buildWorld(landById(map.id), STEP, luck), [main, ...rest] = ways.map((w) => asTrack(map, world, w));
+  const map = trekById(id) ?? TREK, { world, ways } = buildWorld(landById(map.id), STEP, luck), [main, ...rest] = ways.map((w) => asTrack(map, world, w));
   return { ...main!, ways: rest };
 }
 /** Una ruta del mundo, como si fuera la pista de una carrera. */

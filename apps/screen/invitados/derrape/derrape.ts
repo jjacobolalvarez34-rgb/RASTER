@@ -10,7 +10,7 @@ import { brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, typ
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
-import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
+import { buildTrek, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, type Listed } from '../../../../packages/games/derrape/wire.ts';
@@ -29,6 +29,12 @@ import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
+import { board, bonus, readCareer, settle, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { stageOf, taleOf } from '../../../../packages/games/derrape/rally.ts';
+import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
+import { prepare } from './ahead.ts';
+import { rallyScreens } from './rally-camp.ts';
+import { Voices } from './voices.ts';
 import { loadVoice, voiceTape } from './narrator.ts';
 import { byRank, hush, speak, Talk, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
@@ -102,7 +108,7 @@ let sound: Sound | null = null, audio: AudioContext | null = null, muted = false
 try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 function wake(): void {
   if (!audio) {
-    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(race.track.map.id, race.seed); void engines(); } } catch { audio = null; }
+    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
   } else if (audio.state === 'suspended') void audio.resume();
 }
 // ---- La radio del carro ----
@@ -147,7 +153,10 @@ function quiet(): void { hush(); sound?.shush(); }
 
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
-type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos';
+type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos' | 'rally' | 'extra';
+/** El rally en curso, y cómo quedó la última carrera. */
+let career: Career | null = readCareer(store.get('rally')), outcome: Outcome | { place: number; won: number } | null = null;
+const voices = new Voices($('hud-voice'));
 /** Esta página reparte una partida para dos y no juega. */
 let duo: Duo | null = null;
 /** Lo que está en pantalla es la previa de un evento: la carrera todavía no existe. */
@@ -159,14 +168,16 @@ let ghost: Ghost | null = null, tape: Ghost | null = null, bestBefore = 0;
 const pick = { chapter: open(progress), map: 0, rivals: 7, crew: 4, land: 0, random: false };
 /** Con hitos al azar, el número del que salieron; sin él, son los de la campaña. */
 let luck: number | undefined;
-const mapOf = (id: string): MapDef => TREKS.find((m) => m.id === id) ?? mapById(id);
+const mapOf = (id: string): MapDef => trekById(id) ?? mapById(id);
+/** De qué tierra son su música y sus ruidos. */
+const lookOf = (id: string): string => mapOf(id).look ?? id;
 const tracks = new Map<string, Track>();
 function trackOf(id: string, luck?: number): Track {
   const key = luck === undefined ? id : `${id} ${luck}`;
   let t = tracks.get(key);
   if (!t) {
     if (tracks.size > 2) tracks.delete(tracks.keys().next().value!);
-    tracks.set(key, (t = TREKS.some((m) => m.id === id) ? buildTrek(id, luck) : buildTrack(mapById(id))));
+    tracks.set(key, (t = trekById(id) ? buildTrek(id, luck) : buildTrack(mapById(id))));
   }
   return t;
 }
@@ -360,7 +371,7 @@ function watch(): void {
   $('menu').hidden = true;
   put('menu-help', '');
   $('hud').hidden = false;
-  if (air === 'no') sound?.tune(race.track.map.id, race.seed);
+  if (air === 'no') sound?.tune(lookOf(race.track.map.id), race.seed);
   openTv('grande');
 }
 /** El control remoto: a los lados cambia de carro, A cambia de cámara, arriba le devuelve el mando al director y B vuelve a la carpa. */
@@ -742,10 +753,15 @@ const FRIENDS: Record<string, Screen> = {
 };
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
+  ...rallyScreens({
+    career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); }, car: () => settings.car,
+    show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, esc, clock: clockText, outcome: () => outcome,
+  }),
   inicio: {
     title: 'DAKART',
     sub: () => 'Tres tierras de ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
+      { name: 'Rally', value: () => (career ? `etapa ${career.stage + 1}` : 'nuevo'), go: () => { kind = 'rally'; showMenu('rally'); } },
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
       { name: 'Ver transmisión', go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); } },
       ...(ONLINE ? [{ name: 'Eventos', value: () => (agenda[0] ? whenOf(agenda[0].at, serverNow()) : ''), go: () => { showMenu('eventos'); void lookEvents(); } }] : []),
@@ -759,7 +775,7 @@ const SCREENS: Record<string, Screen> = {
   carreras: {
     title: 'Carreras', back: 'inicio', sub: () => 'Siete carros, nueve tierras, ningún reglamento.',
     rows: () => [
-      { name: 'Historia', go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
+      { name: 'Clásico', go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
       { name: 'Carrera libre', go: () => { kind = 'libre'; showMenu('libre'); } },
       { name: 'Contrarreloj', go: () => { kind = 'contra'; showMenu('contra'); } },
       backRow('inicio'),
@@ -807,7 +823,7 @@ const SCREENS: Record<string, Screen> = {
   },
   garaje: {
     title: () => carById(settings.car).name, back: 'inicio',
-    sub: () => { const c = carById(settings.car), m = c.after && !carOpen(progress, c.id) ? mapById(c.after).name : ''; return m ? `En historia se gana al pasar ${m}. En carrera libre ya lo puedes usar.` : 'Listo para salir.'; },
+    sub: () => { const c = carById(settings.car), m = c.after && !carOpen(progress, c.id) ? mapById(c.after).name : ''; return m ? `En Clásico se gana al pasar ${m}. En carrera libre ya lo puedes usar.` : 'Listo para salir.'; },
     rows: () => [
       { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; save(); showMenu('garaje', row); } },
       { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); save(); } },
@@ -882,7 +898,7 @@ const SCREENS: Record<string, Screen> = {
       if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && race!.racers[0]!.finish >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}${rest}`;
       if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.${rest}`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
-      if (kind === 'libre') return race!.track.map.name;
+      if (kind === 'libre' || kind === 'extra') return race!.track.map.name;
       const c = STORY[pick.chapter]!;
       return verdict!.pass ? c.after : `Para pasar hay que llegar entre los ${PASS[race!.level]} primeros.`;
     },
@@ -893,9 +909,9 @@ const SCREENS: Record<string, Screen> = {
       ...(tent && running(race!) ? [{ name: 'Ver transmisión', go: watch }] : []),
       ...(kind === 'historia' && verdict!.pass && pick.chapter < STORY.length - 1 ? [{ name: 'Siguiente', go: () => { pick.chapter++; showMenu('historia'); } }] : []),
       ...(kind === 'travesia' && luck === undefined && race!.racers[0]!.finish && pick.land < TREKS.length - 1 ? [{ name: 'Siguiente etapa', go: () => { pick.land++; showMenu('travesia'); } }] : []),
-      { name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck, again: true }) },
+      ...(kind === 'rally' || kind === 'extra' ? [{ name: 'Seguir', go: () => showMenu('rally-fin') }] : [{ name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck, again: true }) }]),
       ...(kind === 'travesia' && luck !== undefined ? [{ name: 'Otros hitos', go: () => void start(kind, race!.track.map.id) }] : []),
-      { name: 'Salir al menú', go: () => showMenu(kind) },
+      ...(kind === 'rally' || kind === 'extra' ? [] : [{ name: 'Salir al menú', go: () => showMenu(kind) }]),
     ],
     info: () => {
       const k = race!.tally, d = (n: string, v: string): string => `<div><dt>${n}</dt><dd>${v}</dd></div>`;
@@ -918,9 +934,13 @@ function showMenu(id: string, at = 0): void {
   watching = false;
   // Se salió de la carrera que estaba al aire: quien la miraba espera la próxima.
   if (cast?.sala?.phase === 'carrera' && !(id === 'fin' && tent)) cast.send({ t: 'cierra' });
+  // El resultado del rally se ve sin la carrera de fondo.
   if (id !== 'fin') { race = null; tent = false; show = false; stage.home = false; }
   if (waiting) { waiting = false; closeLoading($('load')); }
   if (!race) tags.build(null);
+  voices.clear();
+  // La próxima etapa se va armando mientras se está en el campamento.
+  if (id.startsWith('rally') && career && !hand) { const next = stageOf(career)?.map; if (next && !tracks.has(next)) prepare(next, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } }); }
   if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
   $('hud').hidden = true;
   $('intro').hidden = true;
@@ -967,7 +987,7 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
   const r = rows[row]!;
   if (m === 'up' || m === 'down') { row = wrap(row + (m === 'up' ? -1 : 1), rows.length); sound?.tick('mueve'); return paintMenu(); }
   if (m === 'back' && screen === 'publico') { sound?.tick('no'); return leave(); }
-  if (m === 'back') { const to = SCREENS[screen]!.back ?? (screen === 'fin' ? (race?.net ? 'sala' : kind) : ''); if (to) { sound?.tick('no'); showMenu(to); } return; }
+  if (m === 'back') { const to = SCREENS[screen]!.back ?? (screen === 'fin' ? (race?.net ? 'sala' : kind === 'rally' || kind === 'extra' ? 'rally-fin' : kind) : ''); if (to) { sound?.tick('no'); showMenu(to); } return; }
   if (m === 'ok' && r.go) { sound?.tick('entra'); return r.go(); }
   if (r.turn) { sound?.tick(r.off?.() ? 'no' : 'mueve'); r.turn(m === 'left' ? -1 : 1); if (mode === 'menu') paintMenu(); }
 }
@@ -975,7 +995,7 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
 // ---- Empezar y terminar ----
 let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
-const engines = async (): Promise<void> => { if (audio && settings.voice) void loadVoice(audio); if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
+const engines = async (): Promise<void> => { if (audio && settings.voice) void loadVoice(audio); if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), lookOf(race.track.map.id), nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
 async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent } = {}): Promise<void> {
   if (loading) return;
@@ -992,7 +1012,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const m = mapOf(map);
   $('load-name').textContent = m.name;
   $('load-place').textContent = m.place;
-  if (!hand) await openLoading($('load'), map, TREKS.some((t) => t.id === map));
+  if (!hand) await openLoading($('load'), map, !!trekById(map));
   $('load').hidden = false;
   $('menu').hidden = true;
   put('menu-help', '');
@@ -1001,9 +1021,12 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
   // Los hitos de siempre son los de la campaña. En lo demás salen al azar, y con amigos les tocan los mismos a todos.
-  luck = !TREKS.some((t) => t.id === map) || o.luck === null || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
+  luck = !trekById(map) || o.luck === null || k === 'rally' || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
+  const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null;
+  outcome = null;
+  race = newRace({ tale: own && k === 'rally' ? taleOf(own) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
+  if (own) board(own, race);
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
@@ -1013,7 +1036,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   tape = k === 'contra' ? { t: new Float32Array(20 * 900 * GHOST), n: 0, car: race.racers[0]!.car.spec.id } : null;
   ghost = k === 'contra' ? readGhost(map) : null;
   bestBefore = progress.times[map] ?? 0;
-  sound?.tune(map, seed);
+  sound?.tune(lookOf(map), seed);
   sound?.music(0.34);
   buildDots();
   tags.build(race);
@@ -1079,7 +1102,7 @@ function finish(): void {
   if (mode === 'demo') return showMenu('inicio');
   const out = !!race.racers[0]!.out;
   // Si estaba viendo la transmisión y otros siguen corriendo, no se le quita: queda en grande y al salir ve su resultado.
-  const seeing = air !== 'no' && running(race), done = (): void => (seeing ? watch() : showMenu('fin'));
+  const seeing = air !== 'no' && running(race), rally = kind === 'rally' || kind === 'extra', done = (): void => (seeing ? watch() : showMenu(rally && !tent ? 'rally-fin' : 'fin'));
   if (race.net) {
     if (!link || (!out && !seeing)) return showMenu(link ? 'sala' : 'amigos');
     if (out) toTent(); else { tent = true; calm = 0; }
@@ -1090,6 +1113,10 @@ function finish(): void {
   if (kind === 'travesia' && luck === undefined && t > 0 && (!bestBefore || t < bestBefore)) progress.times[map] = t;
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
   store.set('historia', JSON.stringify(progress));
+  if (career && rally) {
+    outcome = kind === 'rally' ? settle(career, race) : bonus(career, race);
+    store.set('rally', JSON.stringify(career));
+  }
   // Quien llegó también puede mirar cómo terminan los demás.
   if (out) toTent(); else if (running(race)) { tent = true; calm = 0; }
   done();
@@ -1143,6 +1170,9 @@ function buildDots(): void {
   $('hud-place').hidden = race!.solo;
   $('hud-drift').hidden = true;
   $('hud-behind').hidden = true;
+  $('hud-aid').hidden = true;
+  $('hud-kits').hidden = !race!.tale;
+  voices.clear();
 }
 function toast(text: string, tone = ''): void {
   const d = document.createElement('div');
@@ -1171,6 +1201,12 @@ function hud(r: Race): void {
     if (sheet) put('hud-known', 'Cuadros de 1 km. Los triángulos son cumbres, con su altura en metros.');
   } else if (mapTick++ % 2 === 0) map.draw(r);
   if (!r.trek) put('hud-km', `Faltan ${(Math.max(0, r.finishS - c.s) / 1000).toFixed(1).replace('.', ',')} km`);
+  if (r.tale) {
+    const name = needy(r), box = $('hud-aid');
+    put('hud-kits', r.tale.kits === 1 ? '1 repuesto' : `${r.tale.kits} repuestos`);
+    box.hidden = !name;
+    if (name) { put('hud-aid', r.tale.kits ? (r.tale.help > 0 ? 'Prestando un repuesto…' : `Para junto a ${name} para prestarle un repuesto`) : `No te quedan repuestos para ${name}`); box.style.setProperty('--v', (r.tale.help / HELP.secs).toFixed(2)); }
+  }
   if (r.chaser?.on) {
     const gap = Math.round(c.s - r.chaser.s), near = gap < 70 && !me.finish;
     $('hud-behind').hidden = !near;
@@ -1239,6 +1275,8 @@ function tell(e: RaceEvent, r: Race): void {
     put('hud-part', PARTS[e.part]!);
     partT = 2;
   } else if (e.type === 'reparado') toast('Carro como nuevo', 'good');
+  else if (e.type === 'voz') voices.add(e.lines);
+  else if (e.type === 'ayuda') toast(`Ayudaste a ${e.name}`, 'good');
   else if (e.type === 'gasolina') toast(e.empty ? 'Sin gasolina: apenas camina' : r.trek ? 'Poca gasolina: para en un hito' : 'Poca gasolina', 'bad');
   else if (e.type === 'derribo') toast(`Dejaste fuera a ${e.name}`, 'good');
   else if (e.type === 'salto' && e.time > 0.9) toast(`Salto de ${e.time.toFixed(1).replace('.', ',')} s`);
@@ -1302,7 +1340,7 @@ function advance(dt: number): void {
       tapeT = r.time * 20;
       while (tape.n <= tapeT && tape.n < 18000) { const c = r.racers[0]!.car; tape.t.set([c.x, c.y, c.z, c.qx, c.qy, c.qz, c.qw], tape.n * GHOST); tape.n++; }
     }
-    if (mode === 'race') { sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
+    if (mode === 'race') { voices.step(dt); sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
     // Después de la meta se espera a que el carro pare en el control.
     const last = r.racers[0]!, rolling = !!r.arrival && last.finish > 0 && !(last.home && r.time - last.home > 2.4);
     if (tent || show) {
@@ -1329,9 +1367,9 @@ function render(dt: number): void {
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
   if (paused && !live?.net && said) { said = null; quiet(); }
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
-  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
+  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(career && screen.startsWith('rally') ? career.car : settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;
-  if (race?.net && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
+  if ((race?.net || race?.tale) && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);
   if (live && director && air === 'mini') corner(live, w, h);
 }
@@ -1389,7 +1427,7 @@ const api = {
   get radio() { return radio; }, get sound() { return sound; },
   openTv, get air() { return air; }, get director() { return director; }, panel,
   get duo() { return duo; }, openDuo,
-  start, showMenu, autopilot, finish, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
+  start, showMenu, autopilot, finish, get career() { return career; }, set career(c: Career | null) { career = c; }, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
   step(dt: number, n = 1): void { for (let i = 0; i < n; i++) advance(dt); render(dt); },

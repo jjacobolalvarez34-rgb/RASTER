@@ -41,6 +41,7 @@ export type PropKind =
   | 'casa'
   | 'poste'
   | 'publico'
+  | 'iglesia'
   | 'dividivi'
   | 'frailejon'
   | 'montonsal'
@@ -88,6 +89,8 @@ export interface MapDef {
   sea?: 1 | -1;
   /** Hay agua en el fondo (vados, ríos). */
   water?: boolean;
+  /** De qué tierra toma las fotos y la música, si no son suyas. */
+  look?: string;
   props: Scatter[];
   hazards: [HazardKind, number][];
   /** Metros entre un peligro y otro, en dificultad normal. */

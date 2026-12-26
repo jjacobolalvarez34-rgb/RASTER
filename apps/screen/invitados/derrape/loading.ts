@@ -6,7 +6,7 @@ import { dakartLogo } from './logo.ts';
 
 const STEP = 3400, FADE = 900;
 /** Cuántas fotos hay de cada tierra (foto-<tierra>-<n>.webp, junto al juego). */
-const PHOTOS: Record<string, number> = { travesia: 4, nevado: 4, duna: 4 };
+const PHOTOS: Record<string, number> = { travesia: 4, nevado: 4, duna: 4, rally1: 3, rally2: 3, rally3: 3 };
 export const photosOf = (map: string): string[] => Array.from({ length: PHOTOS[map] ?? 2 }, (_, i) => new URL(`foto-${map}-${i + 1}.webp`, location.href).href);
 
 const TREK = ['En cada hito paras 10 segundos y el equipo te repara el carro.', 'No hay camino marcado: tú escoges por dónde.', 'La carta no pausa la carrera. Mírala en terreno plano.', 'Los saltos largos y los derrapes cargan el nitro.', 'La transmisión en vivo se puede ver mientras manejas.'];

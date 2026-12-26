@@ -21,6 +21,12 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 | 3 | Historia por etapas, y más mundos | Tres etapas abiertas: la original, Nevado y La Gran Duna. Falta la historia |
 | 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
 
+## El rally
+Es la historia principal desde el 2026-12-26 (D-153): catorce etapas, tres listas. De noche del mar a San Brandón, al amanecer por el páramo, y al atardecer del desierto alto a la playa. Reglas, papeles de los rivales y todos los textos en [DAKART-RALLY.md](DAKART-RALLY.md).
+
+- **Pueblos** (`town.ts`): la ruta pasa por la calle principal. San Brandón tiene luz y gente; Oficina Muda está vacía.
+- **Campamento:** taller, carrera extra, conversaciones y tabla general. La etapa que sigue se arma en otro hilo mientras se está ahí.
+
 ## La Travesía
 De la costa al páramo sin camino marcado. El paisaje sale de tierras colombianas: salinas rosadas y dunas con cerros solitarios (La Guajira), laberinto de tierra roja a franjas (Tatacoa) y páramo con frailejones.
 
@@ -197,7 +203,9 @@ Van en este orden. Cada recorrido está dibujado a mano; lo que cae en la pista 
 
 Todo peligro avisa antes de golpear: nunca pega sin verse venir.
 
-## Historia y dificultad
+## Clásico y dificultad
+Es la historia de las nueve pistas. Se llamaba "Historia" hasta que llegó el rally.
+
 - Para pasar hay que llegar entre los primeros: quinto en Fácil, tercero en Normal, segundo en Difícil.
 - Cada carrera da hasta tres estrellas: pasar, ganar y cumplir el reto del mapa (derrapar, saltar, no chocar, dejar rivales fuera).
 - Los rivales manejan distinto en cada nivel. En Fácil no derrapan. En Normal y Difícil derrapan en las curvas cerradas y aprovechan más el agarre, y su tope en recta es más alto (en Difícil, casi ninguno).
@@ -244,6 +252,7 @@ Mínima y Ultra no se han medido.
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
 - Paquete de la tienda: `apps/screen/vite.tienda.config.ts` y `store/juegos/derrape/tienda.json` (ahí se sube la versión). Lo arma `pnpm tienda` (D-140).
+- Rally: `rally.ts` (guion), `tale.ts` (cómo se cuenta), `career.ts` (lo que se guarda) y `town.ts` en las reglas; `rally-camp.ts` (campamento), `voices.ts` (frases en pantalla) y `ahead.ts` (arma la próxima etapa) en la pantalla.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.

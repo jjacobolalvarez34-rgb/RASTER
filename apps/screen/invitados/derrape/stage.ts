@@ -257,6 +257,9 @@ export class Stage {
     if (this.scenery?.track === track) return;
     this.drop();
     this.mood = MOODS[track.map.id]!;
+    // Con el sol naranja del amanecer, la nieve que se levanta se vería café: se compensa para que siga blanca.
+    const sun = this.mood.sunCol, mean = (sun[0] + sun[1] + sun[2]) / 3;
+    this.snow = SNOW.map((v, i) => v * 1.2 * clamp((mean / sun[i]!) ** 0.42, 0.75, 1.5)) as V3;
     this.scenery = new Scenery(this.gl, track, this.mood, sunOf(this.mood));
     this.lamps = track.props.filter((p) => p.kind === 'farol').map((p) => ({ of: p, s: p.s, p: [p.x - Math.cos(p.rot) * 2.2 * p.size, p.y + 7 * p.size, p.z + Math.sin(p.rot) * 2.2 * p.size] as V3, c: [5, 3.2, 1.6] as V3 }));
     this.signs = [];
@@ -455,6 +458,7 @@ export class Stage {
     this.particles.add(KIND.humo, [c.x, c.y + 0.6, c.z], [c.vx * 0.12, 1.4 + Math.random(), c.vz * 0.12], DUSTS[c.wheels[2]?.surface ?? ''] ?? this.mood.dust, 0.6, 1.6, 4.5, { grow: 2.1, drag: 0.5 });
   }
 
+  private snow: V3 = SNOW;
   private shadow(n: number, c: Car, t: Track): void {
     const g = t.world ? { y: gridHeight(t, c.x, c.z) } : place(t, clamp(c.s, 0, t.length), c.d), high = c.y - rideHeight(c.spec) - g.y;
     axes(c, M);
@@ -472,7 +476,7 @@ export class Stage {
     c.wheels.forEach((w, i) => {
       const id = `${n}:${i}`;
       if (!w.on || a.down > 0 || (a.out && v < 1)) { this.marks.trail(id, 0, 0, 0, 0, 0); return; }
-      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), world = this.scenery!.track.world, dust = (world && DUSTS[w.surface === 'grava' && snowy(world, c.x, c.z) ? 'nieve' : w.surface]) || mood.dust;
+      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), world = this.scenery!.track.world, ice = !!world && (w.surface === 'nieve' || w.surface === 'hielo' || ((w.surface === 'grava' || w.surface === 'roca') && snowy(world, c.x, c.z))), dust = ice ? this.snow : (world && DUSTS[w.surface]) || mood.dust;
       if (far < 60) this.marks.trail(id, w.x, w.y + 0.012, w.z, 0.11 + c.spec.wheel * 0.12, wet ? 0 : loose ? 0.35 + hard * 0.25 : hard > 0.35 ? clamp(hard * 0.5, 0, 0.85) : 0);
       if (v < 2 && hard < 0.4) return;
       const at: V3 = [w.x, w.y + 0.08, w.z];
@@ -480,7 +484,7 @@ export class Stage {
         if (chance(26 + v)) p.add(KIND.humo, at, [c.vx * 0.35 + (Math.random() - 0.5) * 3, 2.4 + Math.random() * 2.4, c.vz * 0.35 + (Math.random() - 0.5) * 3], [0.75, 0.85, 0.88], 0.42, 0.35, 0.65, { grow: 1.4, fall: 7 });
         if (chance(30)) p.add(KIND.astilla, at, [c.vx * 0.5 + (Math.random() - 0.5) * 5, 3 + Math.random() * 4, c.vz * 0.5 + (Math.random() - 0.5) * 5], [0.6, 0.75, 0.8], 0.7, 0.05, 0.7, { fall: 13 });
       } else if (loose) {
-        const back = i > 1 ? 1 : 0.45, mud = w.surface === 'barro', snow = dust === SNOW;
+        const back = i > 1 ? 1 : 0.45, mud = w.surface === 'barro', snow = dust === this.snow;
         if (chance((v * (mud ? 0.35 : 0.8) + hard * 24) * back)) p.add(KIND.humo, at, [c.vx * 0.22 + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 1.4, c.vz * 0.22 + (Math.random() - 0.5) * 2], dust, mud ? 0.4 : snow ? 0.85 : 0.55, snow ? 0.42 : 0.3, mud ? 0.7 : 1.3 + Math.random() * (snow ? 0.9 : 0.6), { grow: mud ? 1.2 : snow ? 2.7 : 2.3, drag: 1.4 });
         if (chance((v * 0.4 + hard * 22) * back)) p.add(KIND.astilla, at, [c.vx * 0.3 - f[0] * w.spin * 0.05 + (Math.random() - 0.5) * 3, 1.5 + Math.random() * 3.4, c.vz * 0.3 - f[2] * w.spin * 0.05 + (Math.random() - 0.5) * 3], [dust[0] * 0.6, dust[1] * 0.6, dust[2] * 0.6], 1, 0.022 + Math.random() * 0.035, 0.8, { fall: 13 });
       } else {

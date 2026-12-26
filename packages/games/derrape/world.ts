@@ -6,6 +6,7 @@
 
 import { LOW, SIDE, type Land, type Raw, type Stop } from './lands.ts';
 import type { Surface } from './maps.ts';
+import { raise } from './town.ts';
 import type { Prop } from './track.ts';
 import { clamp, lerp, noise, rng, smooth } from './util.ts';
 
@@ -48,7 +49,7 @@ const PAD = { side: 34, back: 26, front: 44, blend: 48 };
 export const RUNOFF = 130;
 /** La frenada y el campamento de la meta: piso parejo desde el arco hacia adelante. Antes del arco el terreno queda como estaba. */
 const CAMP = { side: 32, from: 5, to: RUNOFF + 80, blend: 44, front: 80, back: 18 };
-const cellAt = (px: number, pz: number): number => clamp(Math.round((pz + HALF) / PACE), 0, GRID - 1) * GRID + clamp(Math.round((px + HALF) / PACE), 0, GRID - 1);
+export const cellAt = (px: number, pz: number): number => clamp(Math.round((pz + HALF) / PACE), 0, GRID - 1) * GRID + clamp(Math.round((px + HALF) / PACE), 0, GRID - 1);
 /** Piso en un punto. `ny` es qué tan plano está (1 = plano). */
 export function worldSurface(w: World, px: number, pz: number, y: number, ny: number): Surface {
   if (y < w.waterY - 0.1) return 'agua';
@@ -200,7 +201,9 @@ export function shuffle(land: Land, { h, k }: Raw, luck: number): Stop[] {
 /** Arma el mundo y sus rutas. `step` = metros entre puntos del camino; con `luck`, los hitos salen al azar. */
 export function buildWorld(land: Land, step: number, luck?: number): { world: World; ways: Way[] } {
   const seed = land.seed;
-  if (kept?.id !== land.id) { kept = null; const raw = land.rough(seed); erode(raw.h, raw.k, seed, land.drops); kept = { id: land.id, raw }; }
+  // Dos tierras con la misma forma y semilla son el mismo terreno: solo cambian las paradas.
+  const same = `${land.look ?? land.id} ${seed}`;
+  if (kept?.id !== same) { kept = null; const raw = land.rough(seed); erode(raw.h, raw.k, seed, land.drops); kept = { id: same, raw }; }
   const { h, k } = kept.raw, hills = land.hills(seed), STOPS = luck === undefined ? land.stops : shuffle(land, kept.raw, luck);
   // Cada hito busca cerca un sitio plano y algo alto.
   const snap = (p: { x: number; z: number }): [number, number] => {
@@ -222,7 +225,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     for (let q = 0; q < 3; q++) { const v = (k[o * 3 + q]! + k[o2 * 3 + q]!) / 2; kind[c * 4 + q] = clamp(v, 0, 1) * 255; if (q < 2) soft += v; }
     if (soft < 0.9) height[c]! += (noise(gx * 0.17, gz * 0.17, seed + 61) * 1.5 + noise(gx * 0.43, gz * 0.43, seed + 62) * 0.55) * (1 - soft);
   }
-  const world: World = { seed, land: land.id, soils: land.soils, height, kind, waterY: land.sea ? 0 : -60, hitos: [], goal: { x: 0, z: 0, h: 0 }, plots: [] };
+  const world: World = { seed, land: land.look ?? land.id, soils: land.soils, height, kind, waterY: land.sea ? 0 : -60, hitos: [], goal: { x: 0, z: 0, h: 0 }, plots: [] };
   // Las rutas, de una en una: se alisa su altura y el terreno se acomoda a ellas. Donde se encuentran manda la que ya
   // estaba; si no, quedarían escalones. A trechos se ve la huella de los que pasaron antes.
   const near = new Float32Array(GRID * GRID).fill(1e9), mine = new Float32Array(GRID * GRID), aim = new Float32Array(GRID * GRID), REACH = 34, cells = Math.ceil(REACH / PACE);
@@ -310,6 +313,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     return { name: STOPS[i + 1]!.name, x: px, z: pz, y: worldY(world, px, pz), s: s * step };
   });
   world.plots = plant(world, near, seed, land.sow);
+  if (land.town) raise(world, land.town, seed, trails, stops[land.town.at]!, step);
   const ways = trails.map(({ xs, zs }): Way => {
     let from = 0;
     const marks = stops.slice(1).map(([x, z]) => {

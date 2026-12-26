@@ -48,7 +48,7 @@ export class Tags {
 
   build(r: Race | null): void {
     this.box.replaceChildren();
-    this.tags = (r?.net ? r.racers.slice(1) : []).map((a) => {
+    this.tags = (r?.net || r?.tale ? r.racers.slice(1) : []).map((a) => {
       const el = document.createElement('div'), name = document.createElement('b'), far = document.createElement('span');
       name.textContent = a.name;
       el.append(name, far);

@@ -124,3 +124,17 @@ export const MOODS: Record<string, Mood> = {
     dust: s('#6a6a7a'), leaf: s('#2a4a3a'),
   },
 };
+/** Las etapas del rally: las tierras de la Travesía a otra hora. */
+MOODS.rally1 = {
+  ...MOODS.travesia!, sun: [-52, 33], sunCol: s('#9db8ff', 0.62), top: s('#070b1e', 0.9), mid: s('#1d2a52', 0.62), low: s('#15131c', 0.7), fog: s('#141c38', 0.34),
+  mist: [0.0009, 0.004, 0.1], shafts: [0.004, 0.05], clouds: [0.24, 0.5, 0.5, 0.5], ridgeCol: s('#0d1224'), head: true, look: [1.5, 1.1, 1.05, 0.4], tint: [0.97, 0.99, 1.06],
+  water: { color: s('#123a4a'), deep: s('#040c18') }, dust: s('#8a6a54'),
+};
+MOODS.rally2 = {
+  ...MOODS.nevado!, sun: [64, 9], sunCol: s('#ffb48a', 2.1), top: s('#2a4a8a', 0.8), mid: s('#f0b8a0', 0.72), low: s('#7f86b0', 0.6), fog: s('#c4a8b8', 0.62),
+  mist: [0.00042, 0.0018, 0.24], clouds: [0.42, 1.2, 0.6, 0.15], ridgeCol: s('#5a6494'), look: [0.74, 1.14, 1.14, 0.34], tint: [1.01, 0.99, 1.03], dust: s('#dfeaff', 1.35),
+};
+MOODS.rally3 = {
+  ...MOODS.duna!, sun: [84, 8], sunCol: s('#ffac70', 2.5), top: s('#3a4f8c', 0.8), mid: s('#ffae74', 0.8), low: s('#8a5a44', 0.6), fog: s('#e0a07c', 0.6),
+  mist: [0.0003, 0.0012, 0.32], clouds: [0.26, 1.3, 0.4, 0.1], ridgeCol: s('#7a5a5c'), look: [0.84, 1.12, 1.14, 0.36], tint: [1.04, 0.99, 0.95],
+};

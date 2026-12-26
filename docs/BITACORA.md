@@ -7218,3 +7218,36 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: dar la señal para empezar la primera etapa; decidir qué pasa con el modo historia de hoy; confirmar la tabla de eventos.
+
+## 2026-12-26 — Paso 166: el rally, primeras tres etapas
+
+**Qué se hizo**
+- Aplicada la tabla de eventos en la base de verdad, con el sí del dueño. Todos leen; solo una cuenta moderadora escribe.
+- **Rally** en el menú de inicio (D-153). Tres etapas: de noche hasta un pueblo, al amanecer en la nieve y al atardecer por el desierto. La historia de antes se llama "Clásico".
+- Guion con Doña Berta por el radio, la transmisión y los rivales. Cada rival tiene un papel por etapa. A Don Cemento y a Nadia se les puede ayudar, y la historia lo recuerda.
+- Campamento con taller, carrera extra, conversaciones y tabla general. El daño pasa de una etapa a otra.
+- Pueblos con calle, casas de dos tipos, iglesia, faroles y ventanas con marco. De día las ventanas ya no brillan.
+- Las tres etapas tienen fotos propias en la pantalla de carga.
+- El polvo de nieve sale blanco también con el sol naranja.
+- Todos los textos, en `docs/juegos/DAKART-RALLY.md`.
+
+**Corregido en el camino**
+- Una ruta alterna arrancaba hacia atrás y dejaba tirados a tres rivales. En el rally no se usa; en la Travesía sigue igual.
+- La tercera etapa obligaba a devolverse en un hito y los carros chocaban de frente. Se buscaron paradas nuevas.
+
+**Pruebas**
+- 243 pruebas de DAKART en verde (reglas y pantalla), con diez nuevas del rally. Tipos y estilo limpios. Compila el paquete de la tienda.
+- Recorrido por los menús en el navegador: inscribirse, correr la etapa 1 con piloto automático, tabla y campamento.
+- En este computador, a 1366 × 768 y en el pueblo: 9,5 ms por cuadro en Baja y 25 en Media (unos 40 cuadros por segundo). En Alta, 40 ms: 25 por segundo.
+- Con piloto automático las etapas duran 5, 7 a 8 y 5 minutos. Una persona debería demorarse más; no se ha medido.
+
+**Sin comprobar**
+- Que una persona las juegue: dificultad, si da tiempo de leer las frases y si se ve bien dónde está el varado.
+- Una carrera extra de principio a fin por los menús, y las etapas 2 y 3 por los menús. Sus reglas sí tienen pruebas.
+- Mando y celular dentro del rally. La transmisión de una etapa del rally hacia otro equipo.
+- `test:web` y las pruebas e2e completas.
+
+**Pendiente**
+- Del usuario: jugar las tres etapas, aprobar o cambiar los textos y contar las mecánicas que está pensando; publicar `apps/sala`.
+- Sigue: grabar las voces cuando apruebe los textos, el tráiler de PULSO y las tomas de DAKART.
+- Antes de que PULSO sea público: quitar Find Your Flame.

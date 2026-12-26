@@ -1417,9 +1417,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió crearlos con su cuenta de moderador. Sin nadie que mande, un evento no depende de que él esté conectado a esa hora.
 **La ruta sale del código del evento,** así la previa muestra la misma que se va a correr y la carga antes de la salida es corta.
 **Descartado:** guardar los eventos en Cloudflare (habría que hacer otra forma de probar quién es moderador) y permitir pistas cerradas (no tienen campamento ni cabina).
-**Falta para usarlos:** aplicar `supabase/migrations/20261226_dakart_eventos.sql` y publicar `apps/sala`, que ahora pasa sola los datos de la base desde `.env.local`.
+**Falta para usarlos:** publicar `apps/sala` (la tabla se aplicó el 2026-12-26), que ahora pasa sola los datos de la base desde `.env.local`.
 
 ## D-152 — Árboles de especies de acá y set nuevo para los presentadores de DAKART
 **Fecha:** 2026-12-26
 **Decisión:** el dueño escogió la propuesta B. `trees.ts` tiene pino pátula, ceiba, yarumo, guayacán, palma de cera, cocotero (solo en la Costa) y frailejón. Donde antes salía el roble ahora sale ceiba (60 %), yarumo (27 %) o guayacán (13 %). `set.ts` reemplaza la cabina: mesa curva, pared de pantallas, monitores, techo de velas y tres luces propias. Las cámaras son las mismas.
 **Rendimiento:** un árbol de cerca pesa hasta cinco veces más que antes. Para que no se note, los adornos pesados escogen su versión uno por uno y no por tramos de 40 metros. Medido en este computador contra los viejos: en baja, cerca de 1 ms más por cuadro; en alta, entre 2 y 8 % según el mapa.
+
+## D-153 — El rally de catorce etapas: guion como dato y carro que no se arregla solo
+**Fecha:** 2026-12-26
+**Decisión:** la historia principal de DAKART es un rally de 14 etapas, cada una en su propio mundo abierto. Están las tres primeras. La historia de las nueve pistas queda como "Clásico".
+**El guion es una lista de señales** (cuándo pasa algo, quién habla, qué hace cada rival) y lo que se recuerda son marcas de texto. Así una mecánica nueva del dueño es una condición o una acción más, sin tocar la física ni el dibujo.
+**Los rivales tienen papeles:** cada uno intenta ir a cierta distancia del jugador. Si la historia necesita a alguien varado en un hito y viene atrasado, se le adelanta cuando el jugador está a más de 350 metros. Es una trampa a propósito: sin ella, a veces la escena no ocurría.
+**Los repuestos** pagan todo: arreglar en el campamento, el taller de un hito y ayudar a otro. Por eso ayudar cuesta.
+**Carga:** la próxima etapa se arma en otro hilo durante el campamento. Un mundo toma unos 4 segundos en este equipo y pasarlo de un hilo a otro, 0,15. Si no se puede abrir otro hilo, se arma al salir.
+**Las tierras se reutilizan:** las tres etapas usan el terreno de Travesía, Nevado y La Gran Duna con otra ruta, otra hora y pueblos. Las once que faltan piden tierras nuevas.

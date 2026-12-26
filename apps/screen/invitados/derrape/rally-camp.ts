@@ -1,0 +1,78 @@
+// DAKART: el campamento entre etapas del rally: salir, reparar, la carrera extra, conversar y la tabla general.
+
+import { carById } from '../../../../packages/games/derrape/cars.ts';
+import { broken, DAYS, mend, newCareer, standing, table, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { mapById } from '../../../../packages/games/derrape/maps.ts';
+import { PARTS } from '../../../../packages/games/derrape/race.ts';
+import { campOf, extraOf, stageOf, talksOf, voiceOf } from '../../../../packages/games/derrape/rally.ts';
+
+interface Row { name: string; value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean }
+export interface Desk {
+  career: () => Career | null;
+  keep: (c: Career) => void;
+  car: () => string;
+  show: (id: string, at?: number) => void;
+  /** Dónde está el cursor del menú. */
+  row: () => number;
+  race: (kind: 'rally' | 'extra', map: string) => void;
+  level: () => Row;
+  esc: (s: string) => string;
+  clock: (s: number) => string;
+  outcome: () => Outcome | { place: number; won: number } | null;
+}
+const kitText = (n: number): string => (n === 1 ? '1 repuesto' : `${n} repuestos`);
+const behind = (s: number): string => { const t = Math.round(s); return `+${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+export function rallyScreens(d: Desk): Record<string, { title: string | (() => string); sub: () => string; rows: () => Row[]; info: () => string; back: string }> {
+  const now = (): Career => d.career()!, back: Row = { name: 'Volver al campamento', go: () => d.show('rally') };
+  const board = (c: Career): string => `<ol class="table">${table(c).map((q, i) => `<li${q.name === 'yo' ? ' class="me"' : ''}><b>${i + 1}</b><span>${q.name === 'yo' ? 'Tú' : d.esc(q.name)}</span><i>${i ? behind(q.gap) : d.clock(q.time)}</i></li>`).join('')}</ol>`;
+  const state = (c: Career): string => (c.body.health > 85 && c.body.parts.every((v) => v < 0.12) ? 'entero' : c.body.health > 50 ? 'golpeado' : 'muy dañado');
+  let wipe = false;
+  return {
+    rally: {
+      title: () => (d.career() ? campOf(now()).camp : 'Rally'), back: 'inicio',
+      sub: () => (d.career() ? campOf(now()).brief : `Un rally de ${DAYS} etapas contra los mismos siete rivales. El carro que escojas te toca hasta el final: los golpes de una etapa siguen ahí en la próxima.`),
+      rows: () => {
+        const c = d.career();
+        if (!c) return [{ name: 'Inscribirse', go: () => { d.keep(newCareer(d.car())); d.show('rally'); } }, { name: 'Volver', go: () => d.show('inicio') }];
+        const s = stageOf(c), x = extraOf(c), talks = talksOf(c);
+        const was = wipe; wipe = false;
+        return [
+          ...(s ? [{ name: `Salir a la etapa ${c.stage + 1}`, go: () => d.race('rally', s.map) }] : []),
+          { name: 'Taller', value: () => `carro ${state(c)}, ${kitText(c.kits)}`, go: () => d.show('rally-taller') },
+          ...(x ? [{ name: 'Carrera extra', value: () => mapById(x.map).name, go: () => d.show('rally-extra') }] : []),
+          ...(talks.length ? [{ name: 'Conversar', value: () => String(talks.length), go: () => d.show('rally-gente') }] : []),
+          d.level(),
+          { name: was ? 'Borrar este rally y empezar otro' : 'Empezar de nuevo', go: () => { if (was) { d.keep(newCareer(d.car())); d.show('rally'); } else { wipe = true; d.show('rally', d.row()); } } },
+          { name: 'Volver', go: () => d.show('inicio') },
+        ];
+      },
+      info: () => { const c = d.career(); if (!c) return `<p>Carro: <b>${d.esc(carById(d.car()).name)}</b>. Se cambia en el garaje.</p>`; return `<p>${c.stage ? `Tabla general después de ${c.stage === 1 ? 'la etapa 1' : `${c.stage} etapas`}. Vas de <b>${standing(c)}.º</b>.` : 'La tabla general arranca en ceros.'}</p>${board(c)}`; },
+    },
+    'rally-taller': {
+      title: 'Taller', back: 'rally',
+      sub: () => `Tienes ${kitText(now().kits)}. Cada arreglo gasta uno. Los que sobren van contigo: sirven para reparar en un hito, o para ayudar a alguien.`,
+      rows: () => {
+        const c = now(), hurt = PARTS.map((name, i) => ({ name, i, v: c.body.parts[i]! })).filter((p) => p.v > 0.01).sort((a, b) => b.v - a.v);
+        return [...hurt.map((p): Row => ({ name: p.name, value: () => `${Math.max(1, Math.round(p.v * 100))} % de daño`, off: () => c.kits < 1, go: () => { if (mend(c, p.i)) d.keep(c); d.show('rally-taller', d.row()); } })), back];
+      },
+      info: () => { const c = now(); return `<p>${d.esc(carById(c.car).name)}: ${Math.round(c.body.health)} % de aguante. ${broken(c) ? 'Doña Berta arreglaría primero el motor y la dirección.' : 'No hay nada que arreglar.'}</p>`; },
+    },
+    'rally-extra': {
+      title: () => mapById(extraOf(now())?.map ?? 'costa').name, back: 'rally', sub: () => extraOf(now())?.why ?? '',
+      rows: () => { const x = extraOf(now()); return [...(x ? [{ name: 'Correr', go: () => d.race('extra', x.map) }] : []), back]; },
+      info: () => '<p>Se corre una sola vez y no cuenta para la tabla. El primero gana 5 repuestos, el segundo y el tercero 3, el cuarto y el quinto 1.</p><p class="dim">Sales con el carro como está, y los golpes se quedan. Si quedas fuera, no ganas nada y vuelves remolcado.</p>',
+    },
+    'rally-gente': {
+      title: () => { const t = talksOf(now())[d.row()]; return t ? voiceOf(t.who).name : 'Campamento'; }, back: 'rally', sub: () => '',
+      rows: () => [...talksOf(now()).map((t): Row => ({ name: voiceOf(t.who).name, go: () => {} })), back],
+      info: () => (talksOf(now())[d.row()]?.lines ?? []).map((l) => `<p class="said">${d.esc(l)}</p>`).join(''),
+    },
+    'rally-fin': {
+      title: () => { const o = d.outcome(); return !o ? 'Fuera de carrera' : o.place === 1 ? 'Ganaste' : `${o.place}.º puesto`; }, back: 'rally',
+      sub: () => { const o = d.outcome(), c = now(); return !o ? 'No llegaste. La etapa se repite, y el carro vuelve a quedar como estaba al salir.' : 'time' in o ? `Etapa ${c.stage} completa en ${d.clock(o.time)}. ${o.now < o.was ? `Subes del ${o.was}.º al ${o.now}.º en la general.` : o.now > o.was && c.stage > 1 ? `Bajas del ${o.was}.º al ${o.now}.º en la general.` : `Vas de ${o.now}.º en la general.`}` : o.won ? 'El carro vuelve como quedó.' : 'Esta vez no hubo premio. El carro vuelve como quedó.'; },
+      rows: () => { const c = now(), s = stageOf(c); return [...(!d.outcome() && s ? [{ name: 'Repetir la etapa', go: () => d.race('rally', s.map) }] : []), { name: 'Al campamento', go: () => d.show('rally') }]; },
+      info: () => { const o = d.outcome(), c = now(); return `${o?.won ? `<p>Ganaste <b>${kitText(o.won)}</b>. Quedas con ${c.kits}.</p>` : ''}${o && 'time' in o ? board(c) : ''}`; },
+    },
+  };
+}

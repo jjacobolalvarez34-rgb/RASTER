@@ -342,9 +342,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     4. [hecho 2026-12-26; falta que el dueño lo vea] **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
     5. [hecho 2026-12-26; falta que el dueño lo vea] **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
     6. [hecho 2026-12-26, D-150; falta que el dueño la oiga manejando] **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
-    7. [hecho 2026-12-26, D-151; falta aplicar la tabla con el sí del dueño y que él publique `apps/sala`] **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
+    7. [hecho 2026-12-26, D-151; tabla aplicada ese mismo día; falta que el dueño publique `apps/sala`] **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
        - Falta: más charla para los presentadores. Con lo grabado, en media hora de previa se repiten los seis chistes. Los textos los aprueba el dueño antes de grabarse.
-    8. **Megamundo.**
+    8. [en curso; tres etapas jugables desde el 2026-12-26, D-153] **Megamundo.** Falta que el dueño las juegue y apruebe los textos (`docs/juegos/DAKART-RALLY.md`). Después: grabar voces y las otras once etapas.
+       - [ ] (2026-12-26, pedido del dueño al ver San Brandón) **Mejorar las casas:** textura, iluminación y el fondo de las ventanas.
     9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
   - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa) [hecho 2026-12-26; falta que lo vea]
     - **Carta:** que no salga sola sobre un fondo liso. Es una escena aparte, pero detrás debe seguir viéndose el paisaje.
@@ -367,7 +368,12 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
       - Optimizado sin bajar los gráficos: se define qué se carga y en qué momento.
       - Entre carreras hay un campamento: se repara el carro, se habla con la gente y se ve la tabla. El daño pasa de una etapa a la otra.
       - La primera etapa es de noche y pasa a la fuerza por un pueblo. Si se siente bien y corre a 30 cuadros por segundo, siguen las demás.
-      - Falta que decida qué pasa con el modo historia de hoy (nueve carreras en pista). Propuesta: dejarlo como "Clásico".
+    - **Señal del dueño (2026-12-26): "si dale todo".** Aprobó la tabla de eventos y dejar la historia de hoy como "Clásico".
+      - Arrancar con las tres primeras etapas. Preguntó cuánto dura cada una.
+      - Diálogos planeados para que se sienta como un rally de verdad, con transmisión.
+      - Los rivales se comportan de una manera específica en cada etapa, porque es historia.
+      - Él va a sumar más mecánicas que está pensando: dejar el modo listo para agregarlas.
+      - Entre etapas, carreras extra opcionales: gastan más el carro, pero dan recursos para arreglarlo.
     - Lo que faltaba hablar antes de esas respuestas: qué tan grande, si se recorre libre o por etapas, qué se hace entre carreras, de qué va la historia y qué pasa con el modo historia que ya existe.
     - Condición que ya había puesto: mínimo 30 cuadros por segundo en su computador. Hay que probar primero que el terreno se cargue por pedazos mientras se maneja.
   - [hecho 2026-12-26 en DAKART 1.0.3, D-143; falta que el dueño lo vea, y pasar el estilo al público y a los pilotos] **DAKART, personajes con identidad propia:** presentadores y camarógrafo, nada realista. Opciones y modelos en `docs/juegos/dakart-personajes/`.

@@ -5,6 +5,7 @@
 import type { Surface } from './maps.ts';
 import { COCUY } from './relief/cocuy.ts';
 import { IQUIQUE } from './relief/iquique.ts';
+import type { Town } from './town.ts';
 import type { Prop } from './track.ts';
 import { clamp, fbm, lerp, noise, rng, smooth } from './util.ts';
 
@@ -20,6 +21,9 @@ export interface Hill { x: number; z: number; r: number; h: number }
 type Sow = (dice: number, grow: number, steep: number, sand: number, salt: number, high: number) => [Prop['kind'], number] | null;
 export interface Land {
   id: string; name: string; place: string; seed: number;
+  /** Del rally: de qué tierra toma las fotos, la música y el terreno ya desgastado. */
+  look?: string;
+  town?: Town;
   /** Piso de cada tierra: suelta, costra, monte y lo que queda. */
   soils: readonly [Surface, Surface, Surface, Surface];
   sea: boolean;
@@ -293,4 +297,41 @@ export const LANDS: readonly Land[] = [
     },
   },
 ];
-export const landById = (id: string): Land => LANDS.find((l) => l.id === id) ?? LANDS[0]!;
+const [SHORE, PEAKS, COAST] = LANDS as [Land, Land, Land];
+/** Las etapas del rally (D-153). Cada una es su propio mundo: no salen en el menú de la Travesía. */
+export const RALLY_LANDS: readonly Land[] = [
+  {
+    ...SHORE, id: 'rally1', name: 'Noche de sal', place: 'Etapa 1. De noche, del mar al campamento de San Brandón arriba.', seed: 23, look: 'travesia', town: { at: 3, long: 150 },
+    stops: [
+      { name: 'Salida', x: -2100, z: -3150 },
+      { name: 'La Salmuera', x: -300, z: -2350 },
+      { name: 'Ojo Ciego', x: 1500, z: -1500 },
+      { name: 'San Brandón', x: 100, z: -250 },
+      { name: 'Piedra Faro', x: 1500, z: 900 },
+      { name: 'Campo Uno', x: -300, z: 1900 },
+    ],
+  },
+  {
+    ...PEAKS, id: 'rally2', name: 'Nubes abajo', place: 'Etapa 2. Al amanecer, de los frailejones al hielo.', look: 'nevado',
+    stops: [
+      { name: 'Salida', x: 1973, z: 2087 },
+      { name: 'Las Señoras', x: 1674, z: -547 },
+      { name: 'Laguna Sorda', x: 2615, z: -1558 },
+      { name: 'La Cornisa', x: 2503, z: -3180 },
+      { name: 'Boca Fría', x: -613, z: -2081 },
+      { name: 'Campo Dos', x: -1102, z: 140 },
+    ],
+  },
+  {
+    ...COAST, id: 'rally3', name: 'El Descolgadero', place: 'Etapa 3. Al atardecer, del desierto alto a la playa.', look: 'duna', town: { at: 2, long: 80, empty: true },
+    stops: [
+      { name: 'Salida', x: -1940, z: 1748 },
+      { name: 'Los Rieles', x: -644, z: 373 },
+      { name: 'Oficina Muda', x: -1983, z: -1964 },
+      { name: 'Animita', x: -666, z: -1915 },
+      { name: 'El Filo', x: 71, z: 961 },
+      { name: 'Campo Tres', x: 2594, z: -795 },
+    ],
+  },
+];
+export const landById = (id: string): Land => [...LANDS, ...RALLY_LANDS].find((l) => l.id === id) ?? LANDS[0]!;

@@ -31,7 +31,7 @@ function rock(s: Shape, r: number, seed: number, rows: number, sides: number, m:
 }
 
 /** De algunas cosas hay varios modelos. Los cortes dicen cuánto sale cada uno: el primero va de 0 al primer corte. */
-const FORMS: Partial<Record<PropKind, number[]>> = { edificio: [1 / 3, 2 / 3], pino: [0.5], pinonevado: [0.5], roble: [0.6, 0.87] };
+const FORMS: Partial<Record<PropKind, number[]>> = { edificio: [1 / 3, 2 / 3], pino: [0.5], pinonevado: [0.5], roble: [0.6, 0.87], casa: [0.4, 0.62, 0.82] };
 export const formOf = (p: { kind: PropKind; tint: number }): number => (FORMS[p.kind] ?? []).filter((cut) => p.tint >= cut).length;
 
 const BRICKS = ['#a4512f', '#b5714a', '#8c3f2c'].map(hex);
@@ -225,14 +225,47 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       break;
     }
     case 'casa': {
-      const snow = mood.snow, wall: Mat3 = { color: snow ? hex('#6a4a34') : hex('#d8cdb8'), rough: 0.85, layer: snow ? 'corteza' : 'concreto' }, roof: Mat3 = { color: hex('#7a3424'), rough: 0.8, layer: 'oxido' };
+      const snow = mood.snow, wall: Mat3 = { color: snow ? hex('#6a4a34') : hex(['#d8cdb8', '#c9a06a', '#7fa3a0', '#b8604a'][form]!), rough: 0.85, layer: snow ? 'corteza' : 'concreto' }, roof: Mat3 = { color: hex('#7a3424'), rough: 0.8, layer: 'oxido' };
       s.use(wall).box(7, 3.4, 8, 0, 1.4, 0);
-      s.face([-3.5, 3.1, 4], [3.5, 3.1, 4], [0, 5.2, 4]).face([3.5, 3.1, -4], [-3.5, 3.1, -4], [0, 5.2, -4]);
+      // La base de piedra tapa el hueco cuando el terreno cae.
+      if (!snow) s.use(stone).box(7.2, 1.9, 8.2, 0, -0.8, 0);
+      const glass = (): void => {
+        s.use(snow || mood.head ? lamp([1, 0.62, 0.28], snow ? 0.4 : 0.2) : { color: hex('#1b2129'), rough: 0.18 });
+        for (const z of [-2.2, 2.2]) s.box(0.06, 1.1, 1.2, -3.52, 1.8, z).box(0.06, 1.1, 1.2, 3.52, 1.8, z);
+        // Marco y cruz de madera: sin ellos una ventana prendida es un cuadro blanco.
+        if (!far) for (const z of [-2.2, 2.2]) for (const x of [-3.56, 3.56]) s.use(DARK).box(0.06, 1.14, 0.08, x, 1.8, z).box(0.06, 0.08, 1.2, x, 1.95, z).box(0.14, 0.12, 1.5, x, 1.18, z);
+        s.use(DARK).box(0.1, 2.1, 1.1, -3.52, 0.9, 0);
+      };
+      if (!snow && form % 2) {
+        // De azotea: antepecho, vigas que asoman y un alero de caña sobre la puerta.
+        s.use(wall).box(7.2, 0.7, 0.24, 0, 3.4, 3.95).box(7.2, 0.7, 0.24, 0, 3.4, -3.95).box(0.24, 0.7, 8, 3.48, 3.4, 0).box(0.24, 0.7, 8, -3.48, 3.4, 0);
+        s.use({ color: hex('#6d6257'), rough: 0.9, layer: 'concreto' }).box(6.8, 0.1, 7.8, 0, 3.12, 0);
+        if (!far) for (let z = -3.2; z < 3.6; z += 1.28) s.use(BARK).box(0.5, 0.16, 0.16, -3.7, 2.86, z);
+        s.use({ color: hex('#8a6b45'), rough: 0.95, layer: 'corteza' }).face([-3.5, 2.6, 2], [-5, 2.2, 2], [-5, 2.2, -2], [-3.5, 2.6, -2]).face([-3.5, 2.56, -2], [-5, 2.16, -2], [-5, 2.16, 2], [-3.5, 2.56, 2]);
+        for (const z of [-1.9, 1.9]) s.use(BARK).tube([-4.9, -0.6, z], [-4.9, 2.2, z], 0.07, 0.06, far ? 3 : 5);
+        if (!far) s.use({ color: hex('#2f6fae'), rough: 0.5 }).with({ t: [1.6, 3.2, 1.4] }, () => s.lathe([[0.62, 0], [0.7, 0.2], [0.7, 1.15], [0.05, 1.3]], 10));
+        glass();
+        break;
+      }
+      s.use(wall).face([-3.5, 3.1, 4], [3.5, 3.1, 4], [0, 5.2, 4]).face([3.5, 3.1, -4], [-3.5, 3.1, -4], [0, 5.2, -4]);
       s.use(roof).face([-4, 2.8, 4.5], [-4, 2.8, -4.5], [0, 5.3, -4.5], [0, 5.3, 4.5]).face([4, 2.8, -4.5], [4, 2.8, 4.5], [0, 5.3, 4.5], [0, 5.3, -4.5]);
-      s.use(lamp([1, 0.66, 0.3], snow ? 0.4 : 0.06));
-      for (const z of [-2.2, 2.2]) s.box(0.06, 1.1, 1.2, -3.52, 1.8, z).box(0.06, 1.1, 1.2, 3.52, 1.8, z);
-      s.use(DARK).box(0.1, 2.1, 1.1, -3.52, 0.9, 0);
+      glass();
       if (!far) s.use(CONCRETE).box(0.7, 1.6, 0.7, 1.8, 5, -1.6);
+      break;
+    }
+    case 'iglesia': {
+      // Encalada, con una torre y su campana. La puerta mira a la calle (−x).
+      const lime: Mat3 = { color: hex('#e6dfce'), rough: 0.85, layer: 'concreto' }, tile: Mat3 = { color: hex('#7a3424'), rough: 0.8, layer: 'oxido' }, lit: Mat3 = mood.head ? lamp([1, 0.62, 0.28], 0.2) : { color: hex('#1b2129'), rough: 0.18 }, n = far ? 6 : 12;
+      s.use(stone).box(13.3, 2.4, 7.3, 1.5, -1, 0).box(4.3, 2.4, 4.3, -4.2, -1, 0);
+      s.use(lime).box(13, 6.4, 7, 1.5, 3, 0).box(4, 11.4, 4, -4.2, 5.5, 0);
+      s.face([8, 6.2, -3.5], [8, 6.2, 3.5], [8, 9, 0]);
+      s.use(tile).face([-3, 5.9, 4.1], [8.5, 5.9, 4.1], [8.5, 9.1, 0], [-3, 9.1, 0]).face([8.5, 5.9, -4.1], [-3, 5.9, -4.1], [-3, 9.1, 0], [8.5, 9.1, 0]);
+      s.with({ t: [-4.2, 11.2, 0] }, () => s.use(tile).lathe([[2.7, 0], [2.2, 0.7], [0.05, 3]], 4));
+      s.use(DARK).box(0.12, 3, 1.9, -6.22, 1.4, 0);
+      if (!far) for (const [x, z] of [[-6.2, 0], [-4.2, 2], [-4.2, -2]] as const) s.use(DARK).box(z ? 1.3 : 0.12, 1.8, z ? 0.12 : 1.3, x, 9.5, z);
+      s.use(lit).with({ t: [-6.23, 5.4, 0], r: [0, 0, Math.PI / 2] }, () => s.lathe([[0.75, 0.05], [0.01, 0.06]], n));
+      for (const x of [-0.6, 2.2, 5]) s.box(0.8, 1.9, 0.06, x, 3.6, 3.52).box(0.8, 1.9, 0.06, x, 3.6, -3.52);
+      s.use(STEEL).box(0.12, 1.7, 0.12, -4.2, 14.8, 0).box(0.12, 0.12, 0.9, -4.2, 15.1, 0);
       break;
     }
     case 'dividivi': {
