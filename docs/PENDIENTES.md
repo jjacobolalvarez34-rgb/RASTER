@@ -429,4 +429,4 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - (2026-12-26) **Web en Cloudflare:** publicada en `https://raster.jjacobolalvarez34.workers.dev`; las páginas y DAKART abren sin errores.
   - [Dueño] Poner las cuatro variables `VITE_` en Settings > Build > Build variables and secrets y volver a compilar. Sin ellas la comunidad, las cuentas y las salas dicen "muy pronto". `VITE_SITE_URL` es la dirección de arriba.
   - [Decidir] El enlace muestra el nombre de la cuenta; se cambia en Cloudflare o poniendo un dominio propio.
-- (2026-12-26, pedido del dueño) [en curso] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.**
+- (2026-12-26, pedido del dueño) [en pausa, paso 175] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.** Falta revisar el vertical, volver a grabar los dos horizontales con la cuenta 3-2-1 y entregar los tres.

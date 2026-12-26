@@ -7364,6 +7364,6 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Cómo se probó:** ensayos en pequeño y hojas de cuadros. En una prueba corta, la cuenta se ve completa.
 
-**Dónde quedó:** los dos horizontales se están grabando otra vez a 1080p por lo de la cuenta, y el vertical se está armando. Falta revisarlos y entregarlos en `DAKART-videos`.
+**Dónde quedó (el dueño pidió parar):** el vertical está armado, 27 segundos, sin revisar la versión final (`.tmp/dk/vivo/f3.mp4`). De los dos horizontales hay una versión completa sin la cuenta 3-2-1 (`f1.mp4`, `f2.mp4`); la grabación nueva se detuvo antes de terminar y hay que repetirla (unos 15 minutos). Ninguno se ha entregado.
 
-**El control:** ya está en la página publicada, en Ajustes, Control. El dueño quedó de probarlo con los suyos.
+**El control:** ya está en la página publicada, en Ajustes, Control. Falta que el dueño lo pruebe con los suyos.
