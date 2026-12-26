@@ -10,6 +10,66 @@
 !define RASTER_GAMES "$PROFILE\AppData\Roaming\@raster\desktop\datos\juegos"
 !define RASTER_GAMES_TMP "$PROFILE\AppData\Roaming\raster-juegos-guardados"
 
+; Buscar una instalación que ya exista (D-144). Va en preInit, antes de cualquier página: si la hay,
+; se ofrece actualizarla ahí mismo y el instalador se vuelve a abrir en modo actualizar (--updated),
+; que no pregunta carpeta ni toca los datos. Para eso se lee lo que dejó el instalador anterior en el
+; registro: primero lo de este usuario y después lo de todos los usuarios.
+!ifndef BUILD_UNINSTALLER
+  !include "WordFunc.nsh"
+  !insertmacro VersionCompare
+
+  !macro RasterFind ROOT FLAG
+    ${if} $R1 == ""
+      ReadRegStr $R1 ${ROOT} "${INSTALL_REGISTRY_KEY}" InstallLocation
+      ReadRegStr $R2 ${ROOT} "${UNINSTALL_REGISTRY_KEY}" DisplayVersion
+      StrCpy $R3 "${FLAG}"
+      ; Si la carpeta se borró a mano, no cuenta como instalado.
+      ${ifNot} ${FileExists} "$R1\${APP_EXECUTABLE_FILENAME}"
+        StrCpy $R1 ""
+      ${endIf}
+    ${endIf}
+  !macroend
+
+  !macro preInit
+    ${ifNot} ${isUpdated}
+    ${andIfNot} ${Silent}
+    ${andIfNot} ${UAC_IsInnerInstance}
+      SetRegView 64
+      StrCpy $R1 ""
+      !insertmacro RasterFind HKCU "/currentuser"
+      !insertmacro RasterFind HKLM "/allusers"
+      ${if} $R1 != ""
+        StrCpy $R4 "¿Actualizarlo a la ${VERSION}?"
+        ${if} $R2 != ""
+          ${VersionCompare} "${VERSION}" "$R2" $R5
+          ${if} $R5 == 0
+            StrCpy $R4 "Es la misma versión de este instalador. ¿Instalarla otra vez encima, para repararla?"
+          ${elseIf} $R5 == 2
+            StrCpy $R4 "Es más nueva que la de este instalador. ¿Volver a la ${VERSION}?"
+          ${endIf}
+        ${endIf}
+        MessageBox MB_YESNOCANCEL|MB_ICONQUESTION|MB_TOPMOST|MB_SETFOREGROUND "${PRODUCT_NAME} $R2 ya está instalado en este computador:$\r$\n$R1$\r$\n$\r$\n$R4$\r$\n$\r$\nSí: se instala en esa misma carpeta. Se conservan tus datos, tu cuenta y los juegos bajados. Si ${PRODUCT_NAME} está abierto, se cierra.$\r$\nNo: elegir otra carpeta o instalar en limpio.$\r$\nCancelar: no se cambia nada." IDYES raster_update IDNO raster_manual
+        Quit
+        raster_update:
+          Exec '"$EXEPATH" --updated $R3'
+          Quit
+        raster_manual:
+      ${endIf}
+    ${endIf}
+  !macroend
+
+  ; Al actualizar no se pregunta para quién se instala: se respeta lo que ya había.
+  !macro customInstallMode
+    ${if} ${isUpdated}
+      ${if} $hasPerUserInstallation == "1"
+        StrCpy $isForceCurrentInstall "1"
+      ${elseIf} $hasPerMachineInstallation == "1"
+        StrCpy $isForceMachineInstall "1"
+      ${endIf}
+    ${endIf}
+  !macroend
+!endif
+
 ; Borra los datos de RASTER; si hay juegos bajados, pregunta si se conservan.
 !macro RasterWipeData
   ; Las etiquetas son por sección: la macro va una vez al instalar y otra al desinstalar.

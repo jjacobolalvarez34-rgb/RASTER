@@ -5,7 +5,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
-- **[PRIMERO, el 2026-12-26 antes de todo] Instaladores que se actualicen solos.** Palabras del dueño: "que los instaladores se actualicen automático, o sea, busquen instalaciones" (2026-12-25).
+- **[hecho 2026-12-26, RASTER 0.6.3, D-144; falta que el dueño lo pruebe con su RASTER] Instaladores que se actualicen solos.** Palabras del dueño: "que los instaladores se actualicen automático, o sea, busquen instalaciones" (2026-12-25).
   - El instalador debe buscar si RASTER ya está instalado, decir qué versión hay y actualizar encima, en la misma carpeta y sin borrar datos, cuentas ni juegos bajados.
   - Revisar primero qué hace hoy cada uno: Windows (`apps/desktop/build/installer.nsh`), portátil, Linux y Android. Ya existe el aviso de actualización dentro de RASTER (D-119), sin probar con una instalación real.
   - Prueba: instalar la 0.6.1 y pasarle encima la nueva, con otra carpeta y con RASTER abierto.

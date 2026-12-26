@@ -6962,3 +6962,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Sigue: pasarlas a `crew.ts`, con la boca en movimiento al hablar, y llevar el estilo al público y a los pilotos. Sería DAKART 1.0.3.
 - **Antes de todo, el 2026-12-26:** instaladores que busquen la instalación que ya hay y la actualicen (primero en `PENDIENTES.md`).
 - Idea nueva del dueño, anotada en `PENDIENTES.md`: un megamundo en DAKART para un modo historia.
+
+## 2026-12-26 — Paso 154: el instalador busca RASTER y lo actualiza (0.6.3)
+
+**Qué pidió el dueño:** que los instaladores se actualicen solos, buscando si ya hay una instalación. El dueño ya había publicado la 0.6.2, así que esto sale como 0.6.3.
+
+**Qué se hizo**
+- Windows: una sola pregunta, con la versión y la carpeta que encontró, y actualiza ahí mismo (D-144, `apps/desktop/build/installer.nsh`).
+- Al actualizar desde dentro de RASTER ya no sale "¿para quién se instala?".
+- Versión 0.6.3 (Android, versión interna 13).
+
+**Pruebas** (con una app falsa, con su propio registro, sin tocar el RASTER instalado)
+- 0.6.1 en otra carpeta y abierta, con la 0.6.2 encima: la cerró y quedó la 0.6.2 en la misma carpeta.
+- Misma versión, instalada más nueva, Cancelar, No, carpeta borrada a mano, modo actualizar desde RASTER, silencioso y computador sin RASTER: bien.
+- Los datos de RASTER de este computador quedaron iguales.
+- Sin probar: instalación para todos los usuarios (pide permiso de administrador) y el instalador de verdad.
+
+**Pendiente**
+- En curso: compilar la 0.6.3 (`.tmp/build-0.6.3.sh`; el avance queda en `.tmp/build-0.6.3.estado`).
+- Del usuario: abrir el instalador 0.6.3 en su computador, que tiene la 0.6.1, y subir la 0.6.3.
+- Sigue: personajes A y B en DAKART.

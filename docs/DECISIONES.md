@@ -1355,3 +1355,10 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Fecha:** 2026-12-25
 **Decisión:** el dueño escogió la A (gente de caricatura) y la B (aparatos con cara de luces), intercaladas al azar. Nada realista. Los modelos están en `docs/juegos/dakart-personajes/`.
 **Por definir al hacerlo:** si el azar es por carrera o por persona. Propuesta: por carrera, con la misma semilla para todos en una sala, para que los amigos vean a los mismos presentadores.
+
+## D-144 — El instalador de Windows busca la instalación que ya hay y la actualiza
+**Fecha:** 2026-12-26
+**Decisión:** al abrirlo, lee en el registro si RASTER ya está (primero para este usuario, después para todos). Si está, dice versión y carpeta, y pregunta una sola vez: actualizar ahí mismo, instalar a mano o cancelar. Al decir que sí se vuelve a abrir en modo actualizar: no pregunta carpeta, cierra RASTER si está abierto y conserva los datos. También distingue si es la misma versión (reparar) o si la instalada es más nueva.
+**Por qué:** lo pidió el dueño. Antes encontraba la carpeta, pero hacía pasar por todas las páginas y por la pregunta de "instalar en limpio".
+**Los demás:** Android ya actualiza encima. El portátil y Linux no se instalan: los actualiza el aviso de RASTER (D-119).
+**Límite conocido:** solo encuentra lo instalado con el instalador, no copias del portátil.
