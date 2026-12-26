@@ -7275,3 +7275,13 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin probar:** la etapa 2 de cerca, los vidrios de colores de la iglesia vistos de frente, Ultra y la pantalla dividida con las casas nuevas.
 
 **Sigue:** configurar Cloudflare con el dueño, tráiler de PULSO y tomas de video de DAKART.
+
+## 2026-12-26 — Paso 169: PULSO 2.28.1, un congelamiento encontrado grabando el tráiler
+
+**Qué pasaba:** al abrirse las franjas de "SE VIENE" (antes de un clímax o de un jefe), si un cuadro caía en el instante exacto del comienzo, el juego intentaba dibujar billones de rayas y dejaba de contestar. Raro, pero posible para cualquiera.
+
+**Qué se hizo:** arreglo de una línea en PULSO (rama `raster`) y la misma línea en `store/juegos/pulso/index.html`, sin tocar nada más de ese archivo. Versión 2.28.1 en `tienda.json`. Falta publicarla con `pnpm tienda` en la próxima salida.
+
+**Cómo se probó:** prueba nueva en PULSO que pasa con el arreglo y falla sin él; la toma del tráiler que se quedaba pegada ahora se graba entera.
+
+**En curso:** el tráiler nuevo de PULSO con la canción pop: cuatro tomas del juego con mundos distintos, cortadas en los golpes. El dueño aprobó la letra.

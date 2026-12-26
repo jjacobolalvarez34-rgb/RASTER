@@ -4121,7 +4121,7 @@ Object.assign(ESC_COMPOSE,{
 // entrada. Dónde caen lo decide escClimax (07c-escenas.js).
 
 /** Franjas de peligro que corren por un borde. y: dónde, h: alto, d: hacia dónde. */
-function escHazard(y,h,p,t,d){const w=h*1.6,o=((t*h*3*d)%(w*2)+w*2)%(w*2);g.save();g.beginPath();g.rect(-W*.2,y,W*1.4,h);g.clip();g.fillStyle=p.key;g.fillRect(-W*.2,y,W*1.4,h);g.fillStyle=p.bg;g.beginPath();for(let x=-W*.2-w*3+o;x<W*1.2+w;x+=w*2){g.moveTo(x,y+h);g.lineTo(x+h,y);g.lineTo(x+h+w,y);g.lineTo(x+w,y+h);g.closePath()}g.fill();g.restore()}
+function escHazard(y,h,p,t,d){if(!(h>=1))return;const w=h*1.6,o=((t*h*3*d)%(w*2)+w*2)%(w*2);g.save();g.beginPath();g.rect(-W*.2,y,W*1.4,h);g.clip();g.fillStyle=p.key;g.fillRect(-W*.2,y,W*1.4,h);g.fillStyle=p.bg;g.beginPath();for(let x=-W*.2-w*3+o;x<W*1.2+w;x+=w*2){g.moveTo(x,y+h);g.lineTo(x+h,y);g.lineTo(x+h+w,y);g.lineTo(x+w,y+h);g.closePath()}g.fill();g.restore()}
 /** Pedazos que salen volando de un punto. d: segundos desde el golpe. */
 function escShards(x,y,d,k,p,n=16,size=1){if(d<0||d>.6)return;const U=escU(),e=ease(d/.6);if(!GFX.parts)n=6;for(let j=0;j<n;j++){const a=j/n*6.283+seed(j,k+1)*.6,v=.25+.75*seed(j,k+2),q=U*(.12+.75*v*e)*size,r=U*(.02+.05*seed(j,k+3))*(1-e)*size,z=a+d*9*(j%2?1:-1);g.fillStyle=j%3?p.ink:p.key;g.beginPath();for(let i=0;i<3;i++)g.lineTo(x+Math.cos(a)*q+Math.cos(z+i*2.1)*r*(i?1:1.9),y+Math.sin(a)*q+Math.sin(z+i*2.1)*r*(i?1:1.9));g.fill()}}
 /** Rayos que salen del centro y giran. */
