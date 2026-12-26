@@ -7297,3 +7297,13 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente del dueño:** mirar si el intento nuevo termina bien, poner las cuatro variables `VITE_` en Build variables and secrets y volver a compilar.
 
 **En curso:** tomas de video de DAKART (`scripts/dakart-tomas.cjs`), grabándose en 1080p.
+
+## 2026-12-26 — Paso 171: herramienta para grabar tomas de DAKART
+
+**Pedido del dueño:** videos de DAKART para contenido: cámara quieta en el piso y que el carro pase, desde arriba, la transmisión, carreras enteras.
+
+**Qué se hizo:** `scripts/dakart-tomas.mjs` graba nueve tomas cuadro por cuadro, así salen fluidas en cualquier PC: tres en el piso (pueblo, duna, ciudad), dos desde arriba (duna, nieve), helicóptero, de lado, de frente y la transmisión. Las del piso corren antes un ensayo para saber por dónde pasa el carro. Los videos no van al repositorio.
+
+**Cómo se probó:** fotos de las nueve a 960×540; en las del piso, también el instante en que pasa el carro.
+
+**Falta:** terminar de grabarlas en 1080p y revisarlas enteras, una carrera completa y un montaje con música de PULSO. Las tomas no tienen sonido.
