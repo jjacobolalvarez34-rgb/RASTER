@@ -7208,4 +7208,4 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: decir si algo del set o de los árboles se cambia; dar el sí para la tabla de eventos.
-- Sigue: megamundo.
+- Sigue: megamundo. Espera sus respuestas (por etapas o de corrido, qué se hace entre carreras, primera etapa).

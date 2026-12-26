@@ -350,8 +350,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     - **Carta:** que no salga sola sobre un fondo liso. Es una escena aparte, pero detrás debe seguir viéndose el paisaje.
     - **Equipos:** la presentación de los carros, un poco más rápida (hoy, 3,2 segundos por equipo).
     - **Polvo blanco en la nieve:** no lo pudo ver bien. Que se note más.
-  - [ ] (2026-12-26, pedido del dueño; sigue de primero) **DAKART, mejorar el set de los presentadores:** "se ve muy MUY sencillo". Es la cabina de `boothModel` en `crew.ts`.
-  - [ ] (2026-12-26, pedido del dueño) **DAKART, árboles con identidad:** pinos y árboles normales se ven genéricos, "los que se hacen siempre". Quiere que hasta los árboles tengan un estilo propio.
+  - [x] [hecho, D-152] (2026-12-26, pedido del dueño; sigue de primero) **DAKART, mejorar el set de los presentadores:** "se ve muy MUY sencillo". Es la cabina de `boothModel` en `crew.ts`.
+  - [x] [hecho, D-152] (2026-12-26, pedido del dueño) **DAKART, árboles con identidad:** pinos y árboles normales se ven genéricos, "los que se hacen siempre". Quiere que hasta los árboles tengan un estilo propio.
   - [ ] (2026-12-26, pedido del dueño) **DAKART, la ciudad no puede verse falsa:** cuartos con fondo detrás de cada ventana, luz, textura de ladrillo, rugosidad y el cielo procedural detrás. Condición: cuidar muchísimo los recursos.
   - [hecho 2026-12-26: jazz, funk, cumbia y surf; decidir si se bajan bancos de sonido reales para que el saxo suene mejor] **Más música para la radio de DAKART,** de estilos distintos; una de orquesta de jazz con piano, batería y un solo de saxofón. Las dos candidatas nuevas de DAKART le encantaron.
   - [hecho 2026-12-26; falta que el dueño la vea] **DAKART, pantalla de carga** con fotos de la zona que pasan una a una, "que se sienta más profesional y que sí parezca videojuego".
