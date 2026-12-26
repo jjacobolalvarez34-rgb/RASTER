@@ -20,6 +20,7 @@ import { Shape } from './mesh.ts';
 import { MOODS, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
+import { goalModel, pilotModel, STEPS, villageModel } from './village.ts';
 import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 
@@ -143,6 +144,27 @@ export class Stage {
     return m;
   }
   private rings = new Map<string, Mesh>();
+  /** Arma cada modelo la primera vez que hace falta. */
+  private readonly keep = (key: string, build: () => ReturnType<typeof tentModel>): Mesh => { let m = this.rings.get(key); if (!m) this.rings.set(key, (m = upload(this.gl, build()))); return m; };
+  /** El campamento de la meta: la calle de los equipos, el podio y la gente. */
+  private village(r: Race, time: number, out: Thing[]): void {
+    const g = r.arrival!, far = Math.hypot(g.arch.x - this.mid.x, g.arch.z - this.mid.z);
+    if (far > 1000) return;
+    out.push({ mesh: this.keep('llegada', goalModel), m: facing(g.arch.rot, [g.arch.x, g.arch.y, g.arch.z]) });
+    r.racers.forEach((a, n) => { const p = g.tents[n]!, [p1, p2] = PAINTS[a.paint % PAINTS.length]!; out.push({ mesh: this.keep(`carpa ${a.name} ${a.land} ${a.paint}`, () => tentModel(a.name, a.land, p1, p2)), m: facing(p.rot, [p.x, p.y, p.z]) }); });
+    for (const p of g.all) {
+      if (p.what === 'carpa') continue;
+      const small = p.what === 'porra' || p.what === 'bandera' || p.what === 'gasolina';
+      const off = Math.hypot(p.x - this.mid.x, p.z - this.mid.z);
+      if (small && off > 330) continue;
+      // La gente brinca, y más si alguien está llegando.
+      const hop = p.what === 'porra' ? Math.abs(Math.sin(time * 4.6 + p.n * 1.7)) * 0.09 : 0, wave = p.what === 'bandera' ? Math.sin(time * 1.9 + p.n) * 0.22 : p.what === 'porra' ? Math.sin(time * 2.1 + p.n) * 0.05 : 0;
+      out.push({ mesh: this.keep(`${p.what}${p.n}`, () => villageModel(p.what, p.n)!), m: facing(p.rot + wave, [p.x, p.y + hop, p.z]), shadow: !small || off < 130 });
+    }
+    // Los tres primeros, en su escalón apenas llegan.
+    const stand = g.all.find((p) => p.what === 'podio')!, up = r.racers.map((a, n) => ({ a, n })).filter((q) => q.a.home && r.time - q.a.home > 5).sort((a, b) => a.a.finish - b.a.finish).slice(0, 3);
+    if (far < 460) up.forEach(({ a, n }, i) => { const [p1, p2] = PAINTS[a.paint % PAINTS.length]!, [x, y, z] = STEPS[i]!; out.push({ mesh: this.keep(`piloto ${n} ${a.paint}`, () => pilotModel(p1, p2, n)), m: mul(facing(stand.rot, [stand.x, stand.y, stand.z]), facing(Math.sin(time * 1.1 + i) * 0.2, [x, y + Math.abs(Math.sin(time * 3.1 + i)) * 0.05, z])) }); });
+  }
   /** El campamento de la salida: la carpa de cada equipo y el arco. */
   private camp(r: Race, time: number, out: Thing[]): void {
     const c = this.mid, at = r.camp[0];
@@ -183,11 +205,14 @@ export class Stage {
   }
   /** Dos camarógrafos en cada hito. Siguen al carro que se acerca y se quitan si les va a pasar por encima. */
   private crew(r: Race, out: Thing[]): void {
-    r.track.world!.hitos.forEach((h, n) => {
+    r.track.world!.hitos.forEach((h, n, all) => {
       if (Math.hypot(h.x - this.mid.x, h.z - this.mid.z) > 230) return;
       for (let i = 0; i < 2; i++) {
         const a = n * 2.1 + i * 2.5 + 0.6, far = REACHED * 0.62 + i * 4;
         let x = h.x + Math.sin(a) * far, z = h.z + Math.cos(a) * far, near = 1e9, see = r.racers[0]!.car;
+        // En la meta esperan a cada lado del arco, para no quedar entre las carpas.
+        const g = n === all.length - 1 ? r.arrival?.arch : null, k = i ? -1 : 1;
+        if (g) { x = g.x + Math.cos(g.rot) * 8 * k + Math.sin(g.rot) * 6; z = g.z - Math.sin(g.rot) * 8 * k + Math.cos(g.rot) * 6; }
         for (const { car: c } of r.racers) { const q = Math.hypot(c.x - x, c.z - z); if (q < near) { near = q; see = c; } }
         if (near < 9) { const k = (9 - near) / Math.max(0.5, near); x += (x - see.x) * k; z += (z - see.z) * k; }
         const key = `camarografo${i}`;
@@ -352,9 +377,9 @@ export class Stage {
       if (j.s > c0 + 130) break;
       things.push({ mesh: this.thing(j.kind === 'barril' ? 'barril' : j.kind), m: facing(j.rot, [j.x, j.y + (j.kind === 'barril' ? 0.46 : 0), j.z]) });
     }
-    if (w) { this.hitos(r, dt, things); this.camp(r, time, things); this.crew(r, things); }
+    if (w) { this.hitos(r, dt, things); this.camp(r, time, things); if (r.arrival) this.village(r, time, things); this.crew(r, things); }
     if (tv?.cam !== 'helicoptero') this.helicopter(time, things);
-    for (const s of w ? [w.hitos.at(-1)!.s] : [78, r.finishS]) if (w || Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
+    for (const s of w ? [] : [78, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
     for (const m of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.thing('senal'), m });
     if (r.chaser?.on && c0 - r.chaser.s < 200) this.chaser(r, dt, things, lights);
     for (const l of this.lamps) if (!r.broken.has(l.of) && Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
@@ -606,7 +631,7 @@ export class Stage {
       this.fov = lerp(this.fov, 0.92, k);
       return;
     }
-    if (me.finish) {
+    if (me.finish && (!r.arrival || me.home)) {
       const a = time * 0.35;
       this.eye = [x + Math.sin(a) * 8, Math.max(y + 1.8, gridHeight(t, x + Math.sin(a) * 8, z + Math.cos(a) * 8) + 0.9), z + Math.cos(a) * 8];
       this.look = [x, y + 0.6, z];

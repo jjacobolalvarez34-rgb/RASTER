@@ -895,7 +895,7 @@ function tell(e: RaceEvent, r: Race): void {
   else if (e.type === 'alcanza') toast(`Te alcanzó: ${r.track.map.chaser!.name}`, 'bad');
   else if (e.type === 'hito') {
     if (e.left) toast(`${e.name}. ${e.left === 1 ? 'Falta 1 hito' : `Faltan ${e.left} hitos`}`, 'good');
-  } else if (e.type === 'meta') toast(r.solo ? 'Meta' : e.place === 1 ? 'Primero' : `${e.place}.º puesto`, e.place === 1 ? 'good' : '');
+  } else if (e.type === 'meta') toast(`${r.solo ? 'Meta' : e.place === 1 ? 'Primero' : `${e.place}.º puesto`}${r.arrival ? '. Ve frenando hasta el PARE' : ''}`, e.place === 1 ? 'good' : '');
 }
 
 // ---- Un cuadro ----
@@ -937,7 +937,9 @@ function advance(dt: number): void {
       while (tape.n <= tapeT && tape.n < 18000) { const c = r.racers[0]!.car; tape.t.set([c.x, c.y, c.z, c.qx, c.qy, c.qz, c.qw], tape.n * GHOST); tape.n++; }
     }
     if (mode === 'race') { sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
-    if (r.over && (over += dt) > (mode === 'demo' ? 4 : 3.4)) finish();
+    // Después de la meta se espera a que el carro pare en el control.
+    const last = r.racers[0]!, rolling = !!r.arrival && last.finish > 0 && !(last.home && r.time - last.home > 2.4);
+    if (r.over && (over += dt) > (mode === 'demo' ? 4 : 3.4) && !rolling) finish();
     else if (mode === 'demo' && r.time > 45) showMenu('inicio');
   } else if (mode === 'menu') {
     sound?.update(null, audio?.currentTime ?? 0, false);

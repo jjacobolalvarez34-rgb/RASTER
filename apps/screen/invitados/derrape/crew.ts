@@ -81,6 +81,17 @@ function torso(s: Shape, o: Look): void {
 }
 const arm = (s: Shape, o: Look, a: V3, b: V3, c: V3): void => { s.use(cloth(o.shirt)).tube(a, b, 0.056, 0.047, 7); s.tube(b, c, 0.045, 0.036, 7); s.use({ color: o.skin, rough: 0.7 }).with({ t: c }, () => s.blob(0.05, 5, 7)); };
 
+/** Una persona de pie, con los pies en el origen. */
+export function person(s: Shape, o: Look, does: 'arriba' | 'uno' | 'aplaude' | 'quieto' = 'quieto'): void {
+  s.with({ t: [0, 0.92, 0] }, () => {
+    torso(s, o);
+    const hand = (k: 1 | -1, up: boolean): void => arm(s, o, [k * 0.24, 0.46, 0], up ? [k * 0.36, 0.72, 0.04] : does === 'aplaude' ? [k * 0.29, 0.24, 0.16] : [k * 0.29, 0.18, 0], up ? [k * 0.3, 1.02, 0.08] : does === 'aplaude' ? [k * 0.04, 0.42, 0.34] : [k * 0.29, -0.08, 0.06]);
+    hand(1, does === 'arriba'); hand(-1, does === 'arriba' || does === 'uno');
+    s.use(cloth(o.pants)).tube([0.1, 0.05, 0], [0.12, -0.45, 0.02], 0.09, 0.07, 7).tube([0.12, -0.45, 0.02], [0.13, -0.88, -0.02], 0.07, 0.055, 7).tube([-0.1, 0.05, 0], [-0.12, -0.45, 0.02], 0.09, 0.07, 7).tube([-0.12, -0.45, 0.02], [-0.13, -0.88, -0.02], 0.07, 0.055, 7);
+    s.use(dark).box(0.11, 0.09, 0.27, 0.13, -0.88, 0.04).box(0.11, 0.09, 0.27, -0.13, -0.88, 0.04);
+  });
+}
+
 /** Quienes narran, sentados y con los brazos en la mesa. */
 const HOSTS: Look[] = [
   { skin: [0.42, 0.22, 0.13], hair: [0.02, 0.012, 0.01], shirt: clay, pants: [0.03, 0.03, 0.05], long: true, phones: true },

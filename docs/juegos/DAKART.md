@@ -37,6 +37,9 @@ De la costa al páramo sin camino marcado. El paisaje sale de tierras colombiana
 ### La salida
 Como en un rally del desierto: todos en una sola fila, uno al lado del otro y mirando al mismo lado, sobre un terreno aplanado para eso. Detrás de cada carro está la carpa de su equipo con la bandera de su país arriba. El jugador escoge el suyo en Garaje, "País"; hay 21. La cámara recorre la fila antes de salir y se salta con Espacio o B. Con amigos, cada quien sale frente a su carpa.
 
+### La meta
+El arco inflable se cruza a fondo y ahí se detiene el reloj. Siguen 130 metros para ir frenando, con letreros de 100 y 50, y el control con el PARE. Quien juega lleva el timón y puede frenar antes; el carro le ayuda a no pasarse. La meta cuenta al pasar la línea del arco, no al acercarse. Detrás del control está el campamento: una calle con la carpa de cada equipo a lado y lado, los camiones de asistencia de pared, comedor, gasolina, torres de luz y el podio al fondo, con los tres primeros. Se inspira en los campamentos de los rallies del desierto. Cada rival para en el control y sigue despacio por la calle hasta su carpa. El piso se empareja desde el arco, buscando el rumbo y la pendiente que menos cambian el terreno: la bajada de La Gran Duna quedó como estaba (D-137).
+
 ### Las tres etapas
 
 | Etapa | De dónde sale | Qué tiene |
@@ -183,6 +186,7 @@ Mínima y Ultra no se han medido.
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
+- Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
 - Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `tv.ts` (letreros), `crew.ts` (helicóptero, cabina y gente).
 - Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).

@@ -29,6 +29,8 @@ export interface World {
   kind: Uint8Array;
   waterY: number;
   hitos: Hito[];
+  /** El arco de la meta y el rumbo de la frenada. */
+  goal: { x: number; z: number; h: number };
   plots: Prop[][];
 }
 
@@ -42,6 +44,10 @@ export function worldY(w: World, px: number, pz: number): number {
 /** La salida: a cuántos metros queda la fila y qué tan ancho y largo es el piso parejo a su alrededor. */
 export const LINE = 34;
 const PAD = { side: 34, back: 26, front: 44, blend: 48 };
+/** Metros desde el arco de la meta hasta el control donde se para: la meta se cruza a fondo y después se va frenando. */
+export const RUNOFF = 130;
+/** La frenada y el campamento de la meta: piso parejo desde el arco hacia adelante. Antes del arco el terreno queda como estaba. */
+const CAMP = { side: 32, from: 5, to: RUNOFF + 80, blend: 44, front: 80, back: 18 };
 const cellAt = (px: number, pz: number): number => clamp(Math.round((pz + HALF) / PACE), 0, GRID - 1) * GRID + clamp(Math.round((px + HALF) / PACE), 0, GRID - 1);
 /** Piso en un punto. `ny` es qué tan plano está (1 = plano). */
 export function worldSurface(w: World, px: number, pz: number, y: number, ny: number): Surface {
@@ -214,7 +220,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     for (let q = 0; q < 3; q++) { const v = (k[o * 3 + q]! + k[o2 * 3 + q]!) / 2; kind[c * 4 + q] = clamp(v, 0, 1) * 255; if (q < 2) soft += v; }
     if (soft < 0.9) height[c]! += (noise(gx * 0.17, gz * 0.17, seed + 61) * 1.5 + noise(gx * 0.43, gz * 0.43, seed + 62) * 0.55) * (1 - soft);
   }
-  const world: World = { seed, land: land.id, soils: land.soils, height, kind, waterY: land.sea ? 0 : -60, hitos: [], plots: [] };
+  const world: World = { seed, land: land.id, soils: land.soils, height, kind, waterY: land.sea ? 0 : -60, hitos: [], goal: { x: 0, z: 0, h: 0 }, plots: [] };
   // Las rutas, de una en una: se alisa su altura y el terreno se acomoda a ellas. Donde se encuentran manda la que ya
   // estaba; si no, quedarían escalones. A trechos se ve la huella de los que pasaron antes.
   const near = new Float32Array(GRID * GRID).fill(1e9), mine = new Float32Array(GRID * GRID), aim = new Float32Array(GRID * GRID), REACH = 34, cells = Math.ceil(REACH / PACE);
@@ -255,6 +261,41 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
       if (q >= PAD.blend) continue;
       height[c] = lerp(y, height[c]!, smooth(0, PAD.blend, q));
       if (q < 3) near[c] = 0;
+    }
+  }
+  // Y el de la meta: el tramo para ir frenando y el campamento. Sigue de frente a como se llega,
+  // con un giro leve si así el terreno queda más parecido a como era.
+  {
+    const [gx0, gz0] = stops[stops.length - 1]!;
+    let at = n - 1, best = Infinity;
+    for (let i = Math.max(0, n - Math.round(400 / step)); i < n; i++) { const q = Math.hypot(xs[i]! - gx0, zs[i]! - gz0); if (q < best) { best = q; at = i; } }
+    const px = xs[at]!, pz = zs[at]!, a = Math.max(0, at - Math.round(36 / step)), way = Math.atan2(px - xs[a]!, pz - zs[a]!);
+    const low = land.sea ? 1.8 : -1e9, y = Math.max(low, worldY(world, px, pz)), f0 = clamp((y - worldY(world, px - Math.sin(way) * 12, pz - Math.cos(way) * 12)) / 12, -0.15, 0.15);
+    // Arranca con la pendiente que trae la ruta, sigue con `f1` en la frenada y `f2` en el campamento, sin quiebres.
+    const ease = (v: number): number => (v <= 0 ? 0 : v < 40 ? (v * v) / 80 : v - 20), line = (v: number, f1: number, f2: number): number => Math.max(low, y + f0 * (v - ease(v)) + f1 * (ease(v) - ease(v - RUNOFF + 20)) + f2 * ease(v - RUNOFF + 20));
+    let h = way, f1 = 0, f2 = 0;
+    best = Infinity;
+    for (let o = -20; o <= 20; o += 10) {
+      const q = way + (o * Math.PI) / 180, sin = Math.sin(q), cos = Math.cos(q), was: [number, number][] = [];
+      for (let v = 15; v <= CAMP.to + 30; v += 15) for (const d of [-26, 0, 26]) was.push([Math.min(v, CAMP.to), worldY(world, px + sin * v + cos * d, pz + cos * v - sin * d)]);
+      for (let u = -4; u <= 4; u++) for (let v = -2; v <= 2; v++) {
+        let cost = 0;
+        for (const [k, g] of was) cost = Math.max(cost, Math.abs(line(k, u * 0.03, v * 0.03) - g));
+        cost += Math.abs(o) * 0.15 + Math.abs(u) * 0.2;
+        if (cost < best) { best = cost; h = q; f1 = u * 0.03; f2 = v * 0.03; }
+      }
+    }
+    world.goal = { x: px, z: pz, h };
+    // Entre más haya que mover, más ancha la ladera que lo une con lo de alrededor.
+    const sin = Math.sin(h), cos = Math.cos(h), blend = clamp(best * 2, CAMP.blend, 90), R = Math.ceil((CAMP.to + CAMP.front) / PACE) + 2, cx = Math.round((px + HALF) / PACE), cz = Math.round((pz + HALF) / PACE);
+    for (let gz = Math.max(0, cz - R); gz <= Math.min(GRID - 1, cz + R); gz++) for (let gx = Math.max(0, cx - R); gx <= Math.min(GRID - 1, cx + R); gx++) {
+      const dx = gx * PACE - HALF - px, dz = gz * PACE - HALF - pz, side = Math.abs(dx * cos - dz * sin), along = dx * sin + dz * cos, c = gz * GRID + gx, wide = lerp(20, CAMP.side, smooth(RUNOFF - 50, RUNOFF, along));
+      const q = Math.hypot(Math.max(0, side - wide) / blend, Math.max(0, along - CAMP.to) / CAMP.front, Math.max(0, CAMP.from - along) / CAMP.back);
+      if (q >= 1) continue;
+      height[c] = lerp(line(clamp(along, 0, CAMP.to), f1, f2), height[c]!, smooth(0, 1, q));
+      if (q < 0.06) near[c] = 0;
+      // La huella de todos los que ya frenaron por ahí.
+      if (along > 0 && along < CAMP.to - 12) kind[c * 4 + 3] = Math.max(kind[c * 4 + 3]!, 215 * (1 - smooth(4, 9, side)));
     }
   }
   let from = 0;

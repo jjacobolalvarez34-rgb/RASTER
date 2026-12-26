@@ -313,8 +313,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 146, D-135) **DAKART, salida como en un Dakar:** todos en fila, uno al lado del otro y mirando al mismo lado; atrás, la carpa de cada equipo con el país que representa arriba.
   - [hecho] (paso 146, D-136) **DAKART, transmisión en vivo:** cámaras, helicóptero, cabina, narradores y pantallita para verla manejando.
   - [ ] **DAKART, al quedar fuera:** aparecer en la carpa y escoger entre salir y ver la transmisión.
-  - [ ] **DAKART, meta con campamento,** inspirado en la llegada de cada etapa de un Dakar.
-  - [ ] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas.
+  - [hecho] (paso 147, D-137) **DAKART, meta con campamento,** inspirado en la llegada de cada etapa de un Dakar.
+  - [detenido por el dueño] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas. Le gusta como está y no quiere que se cambie. Si se retoma, como opción aparte y apagada.
   - [ ] **DAKART, "Ver transmisión" en el menú:** ver una carrera sin correrla.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
   - [ ] **DAKART, voces de los narradores:** falta que el dueño escoja entre voces inventadas o clonadas de alguien que dé permiso.

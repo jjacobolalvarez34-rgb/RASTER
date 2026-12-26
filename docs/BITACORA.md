@@ -6817,3 +6817,27 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: escoger las voces de los narradores. Y "Sync fork".
 - Sigue: aparecer en la carpa al quedar fuera, campamento en la meta, presentadores durante la carrera y "Ver transmisión" en el menú.
+
+## 2026-12-25 — Paso 147: DAKART, campamento en la meta
+
+**Qué pidió el dueño:** que la meta también fuera un campamento, como la llegada de cada etapa de un Dakar. Y no cambiar la transmisión, que así le gusta.
+
+**Qué se hizo**
+- Arco, calle de carpas, camiones, comedor, podio y público en las tres etapas abiertas (D-137). El público y las banderas se mueven.
+- **Frenada (la pidió al ver la primera versión, donde se llegaba a las carpas a toda):** la meta se cruza a fondo, siguen 130 metros con letreros de 100 y 50, y se para en el control. El menú espera a que el carro pare.
+- Los rivales paran en el control y siguen andando hasta su carpa.
+- La meta cuenta al pasar la línea del arco; antes contaba 45 metros antes. Los tiempos quedan un poco más largos que las marcas viejas.
+- **Errores corregidos:** un carro que ya había llegado y paraba se iba en reversa, un rival parqueado se devolvía a la ruta porque creía estar trabado, y el letrero del derrape se quedaba pegado al llegar.
+- La transmisión no se tocó. Se había empezado una versión con los presentadores en medio de la carrera y se detuvo; lo adelantado no está en el repositorio.
+
+**Pruebas**
+- 191 pruebas de DAKART en verde, diez de ellas de la meta: en las tres etapas se maneja hasta el control y se revisa que nadie se pase, se salga ni aparezca de golpe en su carpa.
+- En el navegador, Travesía: cruza a 135 km/h y baja parejo hasta parar a 4 metros del PARE.
+- Tipos de la pantalla y los juegos, y estilo de las carpetas de DAKART, en verde.
+- Fotos de la meta en las tres etapas y de la llegada en Travesía y en Nevado, sin errores en el navegador.
+- Junto a la meta, un cuadro tarda unos 28 milisegundos en La Gran Duna, en calidad Media y ventana de 1366 × 768. No se midió cuánto tardaba antes.
+- Sin correr: `pnpm test:web`, e2e y el resto del proyecto, porque el servidor de desarrollo está abierto.
+
+**Pendiente**
+- Del usuario: llegar a la meta y decir qué le parece. Voces de los narradores. "Sync fork".
+- Sigue: aparecer en la carpa al quedar fuera y "Ver transmisión" en el menú.

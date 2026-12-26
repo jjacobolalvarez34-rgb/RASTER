@@ -29,7 +29,7 @@ export function write(s: Shape, text: string, x: number, y: number, z: number, w
   }
 }
 /** Pinta una bandera sobre una superficie: `at` dice dónde queda cada punto (0 a 1). `cut` parte los renglones para que se pueda ondear. */
-function flag(s: Shape, id: string, at: (u: number, v: number) => V3, glow: number, cut = FLAG_W, back = false): void {
+export function flag(s: Shape, id: string, at: (u: number, v: number) => V3, glow: number, cut = FLAG_W, back = false): void {
   for (const [x, y, n, c] of runs(countryById(id).cells)) for (let a = x; a < x + n;) {
     const b = Math.min(x + n, (Math.floor(a / cut) + 1) * cut), u0 = a / FLAG_W, u1 = b / FLAG_W, v0 = y / FLAG_H, v1 = (y + 1) / FLAG_H;
     s.use(lit(hex(c), glow)).face(at(u0, v1), at(u1, v1), at(u1, v0), at(u0, v0));

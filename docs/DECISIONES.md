@@ -1318,3 +1318,8 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** un director escoge cámara y carro según lo que pasa, y los narradores arman frases con los datos de la carrera. Es la idea de los juegos de fútbol: frases preparadas con huecos para nombres y números. La pantallita dibuja la escena una segunda vez, más pequeña y a unos 20 cuadros por segundo, sin tocar la cámara de quien juega.
 **Por qué:** funciona sin internet, cuesta poco y nunca dice algo que no pasó. Entrenar o llamar un modelo sería más lento, necesitaría red o un equipo grande y podría inventar.
 **Voces:** hoy solo se usa la voz en español del equipo, si está instalada en él. Las voces grabadas vendrán después y serán inventadas o de personas que den permiso.
+
+## D-137 — DAKART: campamento en la meta, y la transmisión se queda como está
+**Fecha:** 2026-12-25
+**Decisión:** la meta de las etapas abiertas tiene un arco que se cruza a fondo, 130 metros para frenar, un control donde se para y el campamento. El piso se empareja desde el arco (se une con lo de antes en unos 13 metros), con el rumbo y la pendiente que menos cambian el terreno. La cabina de la transmisión sigue solo en la salida.
+**Por qué:** el dueño pidió que la llegada fuera otro campamento y, al ver que se llegaba rapidísimo, un final para ir frenando, como en un Dakar. Además, la bajada de La Gran Duna le encanta, así que no podía cambiar. También pidió no modificar la transmisión, porque así le gusta: cualquier idea nueva para ella va primero como opción aparte y apagada.

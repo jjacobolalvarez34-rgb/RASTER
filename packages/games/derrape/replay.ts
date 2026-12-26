@@ -14,7 +14,7 @@ const COPY = 1200, SPOT = 30;
 const MOST = 15 * 60 / DT;
 
 /** Copia de una carrera. La pista, los adornos y las fichas de los carros no cambian nunca: esos se comparten. */
-const SHARED = new Set(['track', 'way', 'spec', 'prop', 'camp']);
+const SHARED = new Set(['track', 'way', 'spec', 'prop', 'camp', 'arrival']);
 function copy<T>(v: T, key = ''): T {
   if (typeof v !== 'object' || v === null || SHARED.has(key)) return v;
   if (ArrayBuffer.isView(v)) return (v as unknown as Float32Array).slice() as unknown as T;
