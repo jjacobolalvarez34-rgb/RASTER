@@ -347,7 +347,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     8. [en curso; tres etapas jugables desde el 2026-12-26, D-153] **Megamundo.** Falta que el dueño las juegue y apruebe los textos (`docs/juegos/DAKART-RALLY.md`). Después: grabar voces y las otras once etapas.
        - [x] (2026-12-26, pedido del dueño al ver San Brandón) **Mejorar las casas:** textura, iluminación y el fondo de las ventanas. Hecho (Paso 168, D-154).
        - [ ] (2026-12-26) **Cloudflare:** el dueño quiere configurar la página al volver de comer. Comando y carpeta de salida en `apps/landing/LEEME.md`, variables `VITE_` desde el PC, y luego confirmar el link nuevo.
-    9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
+    9. [tráiler: versión 1 lista el 2026-12-26, falta que el dueño lo vea; está en `D:\Admin\Downloads\PULSO-videos\PULSO-trailer-nuevo.mp4`. Después, la vertical] **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
   - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa) [hecho 2026-12-26; falta que lo vea]
     - **Carta:** que no salga sola sobre un fondo liso. Es una escena aparte, pero detrás debe seguir viéndose el paisaje.
     - **Equipos:** la presentación de los carros, un poco más rápida (hoy, 3,2 segundos por equipo).

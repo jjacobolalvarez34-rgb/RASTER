@@ -7284,4 +7284,4 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Cómo se probó:** prueba nueva en PULSO que pasa con el arreglo y falla sin él; la toma del tráiler que se quedaba pegada ahora se graba entera.
 
-**En curso:** el tráiler nuevo de PULSO con la canción pop: cuatro tomas del juego con mundos distintos, cortadas en los golpes. El dueño aprobó la letra.
+**Tráiler nuevo de PULSO, versión 1:** 49 segundos a 1080p y 60 cuadros con la canción pop; cuatro tomas del juego con mundos distintos, cortadas en los golpes (0 ms de desfase medidos). El dueño aprobó la letra; falta que vea el video. Está en Descargas, no en el repositorio.
