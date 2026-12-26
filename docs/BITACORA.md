@@ -7307,3 +7307,11 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Cómo se probó:** fotos de las nueve a 960×540; en las del piso, también el instante en que pasa el carro.
 
 **Falta:** terminar de grabarlas en 1080p y revisarlas enteras, una carrera completa y un montaje con música de PULSO. Las tomas no tienen sonido.
+
+## 2026-12-26 — Paso 172: tomas de DAKART en 1080p y primer montaje
+
+**Qué se hizo:** doce tomas a 1080p y 60 cuadros y un montaje de 25 segundos con la canción híbrida de PULSO (`scripts/dakart-monta.py`), con el logo al final. Todo en Descargas, carpeta `DAKART-videos`; no va al repositorio. La toma desde arriba en la duna se cambió por cañón, selva, volcán y costa: desde el aire se notaba el suelo repetido. `dakart-tomas.mjs` también graba una carrera completa con la transmisión (toma `carrera`, unos veinte minutos).
+
+**Cómo se probó:** hojas de cuadros de las tomas y del montaje; en el montaje, ningún cuadro negro ni congelado salvo el fundido final, y la música a 3 ms o menos de los cortes medidos.
+
+**Pendiente:** la opinión del dueño sobre el montaje, terminar la carrera completa, versión vertical y, si se quiere, sonido de motores: las tomas son mudas. En el juego, el suelo repetido de la duna solo se nota desde muy arriba; queda anotado, sin arreglar.
