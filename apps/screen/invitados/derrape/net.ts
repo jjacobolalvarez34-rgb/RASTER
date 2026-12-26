@@ -2,8 +2,8 @@
 // en el de un amigo (red local o VPN) o en internet (apps/sala). Las reglas están en packages/games/derrape/room.ts.
 
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
-import { reach } from '../../../../packages/games/derrape/race.ts';
-import { newCode, pack, RATE, unpack, VERSION, type FromRoom, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
+import { lineUp, reach } from '../../../../packages/games/derrape/race.ts';
+import { BOT, N, newCode, pack, RATE, SIZE, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
 
 export type Where = 'local' | 'linea';
 /** Sala por internet: solo si al compilar se dijo dónde quedó (VITE_SALA_URL). */
@@ -13,18 +13,21 @@ export const WHY: Record<Why | 'sin-red' | 'caida', string> = {
   ocupada: 'Ese código ya está en uso. Intenta otra vez.',
   llena: 'La sala está llena: caben ocho.',
   version: 'Los dos juegos no tienen la misma versión. Actualicen y vuelvan a entrar.',
+  publico: 'Ya hay treinta personas viendo esta carrera.',
+  vacia: 'Se acabó: ya no hay nadie corriendo ahí.',
+  sola: 'Esa carrera es de uno solo: la puedes ver, pero no correr.',
   llenas: 'Este equipo ya tiene demasiadas salas abiertas.',
   'sin-red': 'No se pudo conectar con la sala.',
   caida: 'Se perdió la conexión con la sala.',
 };
 export interface Me { name: string; car: string; paint: number; land: string }
-export interface OpenRooms { rooms: { code: string; host: string; players: number; busy: boolean }[]; doors: { address: string; kind: string }[] }
+export interface OpenRooms { rooms: Listed[]; doors: { address: string; kind: string }[] }
 type Sala = Extract<FromRoom, { t: 'sala' }>;
 export interface Calls {
   /** Cambió algo en la sala: gente, mapa, llegadas. */
   sala(now: Sala, before: Sala | null): void;
   arranca(m: Extract<FromRoom, { t: 'arranca' }>): void;
-  golpe(id: number, d: number[], p: number[]): void;
+  golpe(id: number, d: number[], p: number[], old: boolean): void;
   fuera(id: number, boom: boolean): void;
   carro(v: Float32Array): void;
   /** Se acabó: la sala no dejó entrar o la conexión no volvió. */
@@ -42,6 +45,12 @@ export async function openRooms(): Promise<OpenRooms | null> {
   } catch { return null; }
 }
 
+/** Carreras abiertas en internet, si esta versión sabe dónde están las salas. */
+export async function openOnline(): Promise<Listed[]> {
+  if (!ONLINE) return [];
+  try { const v = (await (await fetch(`${ONLINE}/sala/abiertas`, { signal: AbortSignal.timeout(4000) })).json()) as { rooms: Listed[] }; return Array.isArray(v.rooms) ? v.rooms : []; } catch { return []; }
+}
+
 /** Cuánto se intenta volver cuando se cae la conexión: menos de lo que la sala guarda el puesto. */
 const RETRY = 20_000;
 export class Link {
@@ -52,10 +61,13 @@ export class Link {
   /** Ida y vuelta de un mensaje, en milisegundos. */
   ping = 0;
   online = false;
+  /** La última salida que dio la sala. */
+  run: Extract<FromRoom, { t: 'arranca' }> | null = null;
   private ws: WebSocket | null = null;
   private key = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
   private offset = 0;
   private bestTrip = Infinity;
+  private beats = 0;
   private lostAt = 0;
   private done = false;
   private timers: ReturnType<typeof setTimeout>[] = [];
@@ -63,10 +75,12 @@ export class Link {
   private dentT = 0;
   private dentSum = 0;
   private out: Float32Array | null = null;
+  private sums: number[] = [];
+  private told: boolean[] = [];
 
-  constructor(readonly where: Where, readonly code: string, private create: boolean, private me: Me, private on: Calls) {
+  constructor(readonly where: Where, readonly code: string, private create: boolean, private me: Me, private on: Calls, /** Solo mira la carrera. */ readonly watch = false) {
     this.open();
-    const beat = (): void => { this.echo(); this.timers[0] = setTimeout(beat, this.bestTrip === Infinity ? 400 : 2500); };
+    const beat = (): void => { this.echo(); this.timers[0] = setTimeout(beat, this.bestTrip === Infinity ? 400 : this.watch && ++this.beats > 4 ? 20_000 : 2500); };
     beat();
     addEventListener('pagehide', this.bye);
   }
@@ -99,8 +113,49 @@ export class Link {
     this.out = pack(a, r.time, reach(r, a.car, r.trek?.next), this.out ?? undefined);
     this.ws.send(this.out as Float32Array<ArrayBuffer>);
   }
+  /** Cuenta la carrera de uno solo, con sus rivales. Las posiciones solo viajan si alguien la está viendo. */
+  tellAll(r: Race, dt: number, booms: ReadonlySet<number>): void {
+    if (this.ws?.readyState !== 1 || this.sala?.phase !== 'carrera') return;
+    const id = (n: number): number => (n ? BOT + n - 1 : 0);
+    r.racers.forEach((a, n) => {
+      if (this.told[n] || (!a.finish && !a.out)) return;
+      this.told[n] = true;
+      this.send(a.out ? { t: 'fuera', boom: booms.has(n), id: id(n) } : { t: 'llego', time: a.finish, id: id(n) });
+    });
+    if (!this.sala.eyes) { this.sums = []; return; }
+    this.wait -= dt;
+    this.dentT -= dt;
+    if (this.dentT <= 0) {
+      this.dentT = 0.6;
+      r.racers.forEach((a, n) => {
+        let sum = 0;
+        for (const v of a.dents) sum += v;
+        for (const v of a.parts) sum += v;
+        if (sum === (this.sums[n] ?? 0)) { this.sums[n] = sum; return; }
+        // Lo que ya traía cuando alguien empezó a mirar no es un golpe nuevo.
+        this.send({ t: 'golpe', d: [...a.dents], p: [...a.parts], id: id(n), ...(this.sums[n] === undefined ? { old: true } : {}) });
+        this.sums[n] = sum;
+      });
+    }
+    if (this.wait > 0 || this.ws.bufferedAmount > 8000) return;
+    this.wait = Math.max(0, this.wait + 1 / RATE);
+    const all = new Float32Array(SIZE * r.racers.length);
+    r.racers.forEach((a, n) => { const v = all.subarray(n * SIZE, (n + 1) * SIZE); pack(a, r.time, reach(r, a.car, n ? a.passed : r.trek?.next), v); v[N.id] = id(n); });
+    this.ws.send(all as Float32Array<ArrayBuffer>);
+  }
+  /** Empieza a mostrar una carrera contra la máquina. */
+  emit(r: Race, luck: number | null): void {
+    const { me, order } = lineUp(r);
+    this.fresh();
+    this.send({ t: 'emite', map: r.track.map.id, level: r.level, seed: r.seed, luck, me, grid: order.map((n) => { const a = r.racers[n]!; return { name: a.name, car: a.car.spec.id, paint: a.paint, land: a.land }; }) });
+  }
+  /** El reloj de una carrera ajena sale de sus posiciones: la que llegó más rápido manda, y de un golpe si hubo pausa. */
+  private sync(time: number): void {
+    const at = Date.now() + this.offset - time * 1000;
+    this.at = !this.at || Math.abs(at - this.at) > 1500 ? at : Math.min(at, this.at + 3);
+  }
   /** Antes de cada carrera. */
-  fresh(): void { this.at = 0; this.wait = 0; this.dentT = 0; this.dentSum = 0; }
+  fresh(): void { this.at = 0; this.wait = 0; this.dentT = 0; this.dentSum = 0; this.sums = []; this.told = []; }
 
   leave(): void { this.bye(); }
   private bye = (): void => {
@@ -123,10 +178,10 @@ export class Link {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     const slow = setTimeout(() => ws.close(), 6000);
-    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, ...this.me } satisfies ToRoom)); this.echo(); };
+    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
       if (this.done || ws !== this.ws) return;
-      if (typeof e.data !== 'string') { const v = unpack(e.data); if (v) this.on.carro(v); return; }
+      if (typeof e.data !== 'string') { for (const v of unpackAll(e.data)) { if (this.watch && this.run?.luck !== undefined) this.sync(v[N.time]!); this.on.carro(v); } return; }
       let m: FromRoom;
       try { m = JSON.parse(e.data) as FromRoom; } catch { return; }
       if (m.t === 'hola') { clearTimeout(slow); this.id = m.id; this.online = true; this.create = false; this.lostAt = 0; }
@@ -137,9 +192,9 @@ export class Link {
         this.bestTrip += 0.4;
         if (trip <= this.bestTrip) { this.bestTrip = trip; this.offset = m.s - (m.c + now) / 2; }
       } else if (m.t === 'sala') { const before = this.sala; this.sala = m; this.on.sala(m, before); }
-      else if (m.t === 'arranca') { this.fresh(); this.on.arranca(m); }
+      else if (m.t === 'arranca') { this.fresh(); this.run = m; this.on.arranca(m); }
       else if (m.t === 'ya') this.at = m.at;
-      else if (m.t === 'golpe') this.on.golpe(m.id, m.d, m.p);
+      else if (m.t === 'golpe') this.on.golpe(m.id, m.d, m.p, m.old === true);
       else if (m.t === 'fuera') this.on.fuera(m.id, m.boom);
       else if (m.t === 'error') this.end(WHY[m.why] ?? WHY['sin-red']);
     };

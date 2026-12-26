@@ -67,6 +67,14 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
 - **Narradores:** Marisol Duarte y Chucho Ibáñez, inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras; con voz, solo si el equipo trae una en español instalada. Se apaga en Gráficos.
 
+### Ver una carrera de otro
+"Ver transmisión", en el menú, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
+
+- **Entrar:** por la lista, con el código o con el "Enlace para ver" de la sala. Se puede llegar con la carrera andando. Hasta 30 personas por carrera.
+- **Dejar ver las mías:** no, en esta red (así viene) o por internet. Los demás ven el apodo.
+- **Quien mira no toca nada:** la sala ignora cualquier orden suya.
+- **Calidad:** en automática usa una más que para jugar, hasta Alta, y la baja sola si el equipo no alcanza.
+
 ## Con amigos
 
 Hasta ocho, cada quien en su computador, en cualquiera de los mapas (D-130). Sin rivales de la máquina.
@@ -180,7 +188,7 @@ Mínima y Ultra no se han medido.
 - Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
 - El taller y la gasolina solo existen en las etapas abiertas.
 - Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
-- Ver una carrera sin correrla, y en la sala de amigos escoger puesto: piloto, copiloto o transmisión.
+- En la sala de amigos, escoger puesto: piloto, copiloto o transmisión.
 - Voces grabadas para los narradores.
 - Repetición de la carrera y sacar el video.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
@@ -188,6 +196,7 @@ Mínima y Ultra no se han medido.
 ## Dónde está el código
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
+- Paquete de la tienda: `apps/screen/vite.tienda.config.ts` y `store/juegos/derrape/tienda.json` (ahí se sube la versión). Lo arma `pnpm tienda` (D-140).
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.

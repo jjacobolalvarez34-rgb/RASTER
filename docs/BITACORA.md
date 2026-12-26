@@ -6861,3 +6861,26 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: probarlo con el control. Voces de los narradores. "Sync fork".
 - Sigue: "Ver transmisión" en el menú principal y los papeles en la sala de amigos.
+
+## 2026-12-25 — Paso 149: DAKART, ver carreras de otros y paquete para la tienda
+
+**Qué pidió el dueño:** un botón para ver una partida que se esté jugando en ese momento, con buena calidad, y DAKART instalable en un `.zip` aparte.
+
+**Qué se hizo**
+- "Ver transmisión" en el menú: lista de carreras abiertas, entrada con código y "Enlace para ver" en la sala (D-139). La transmisión no cambió.
+- Al solo mirar, la calidad automática sube un nivel.
+- `pnpm tienda` compila DAKART y arma `dist/tienda/dakart-1.0.0.zip` (383 KB) junto a PULSO 2.27.0 (D-140). El programa base ya no lo trae.
+- En un RASTER sin salas, "Con amigos" y "Ver transmisión" avisan que hay que actualizar.
+- Dos muestras de voz de los narradores, fuera del repositorio. No están en el juego.
+
+**Pruebas**
+- 199 de 199 pruebas de DAKART, antes de los avisos para RASTER viejo y del empaquetado. Después: 30 de 30 de tienda, invitados y archivos; tipos de pantalla y servidor, y estilo de lo tocado, en verde.
+- En el navegador: carrera contra la máquina y sala de dos amigos vistas desde un tercero, con las mismas posiciones y sin errores.
+- Sala de Cloudflare simulada en este equipo: 30 espectadores entran, el 31 no, y todos reciben los 143 mensajes enviados.
+- Paquete instalado desde la tienda con el servidor de la 0.6.1: se baja, abre y corre sin errores.
+- En este equipo la transmisión pasó de Baja a Media, a unos 35 cuadros por segundo en una ventana de 1366 × 768.
+- Sin probar: mando y celular mirando, y Cloudflare de verdad. Sin correr: `pnpm test:web`, e2e y el resto del proyecto, porque el servidor de desarrollo está abierto.
+
+**Pendiente**
+- Del usuario: subir a la versión "juegos" de GitHub los tres archivos de `dist/tienda/`; oír las voces; publicar `apps/sala` si quiere jugar o mirar por internet; "Sync fork". Quitar Find Your Flame antes de que PULSO sea público.
+- Sigue: los arreglos de RASTER que va a decir el dueño y, después, compilar la 0.6.2. Antes de compilar, correr `pnpm test:web` y e2e.

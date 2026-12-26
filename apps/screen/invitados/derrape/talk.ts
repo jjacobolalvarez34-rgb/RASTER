@@ -119,7 +119,7 @@ export class Talk {
     return ({ colibri: 'El Colibrí es liviano y noble: perdona casi todo.', mula: 'La Mula no corre, pero no hay piedra que la pare.', avispa: 'La Avispa vuela en lo plano. En lo roto, hay que llevarla con cariño.', sapo: 'Ese Sapo salta donde los demás frenan.', buitre: 'Oigan ese motor del Buitre: pura fuerza bruta.', toro: 'El Toro pesa lo que pesa, y al que toque lo saca del camino.', cometa: 'El Cometa es el más rápido de todos, y también el más delicado.' } as Record<string, string>)[id] ?? 'Buen carro para esta tierra.';
   }
   on(e: RaceEvent, r: Race): void {
-    const name = (n: number): string => r.racers[n]?.name ?? '', me = name(0);
+    const name = (n: number): string => r.racers[n]?.name ?? '', own = e.type === 'hito' || e.type === 'meta' ? (e.who ?? 0) : 0, me = name(own);
     if (e.type === 'choque' && e.hard > 6.5 && r.racers[e.who]!.down <= 0 && this.due(`choque${e.who}`, 10) && this.due('choque', 3.5)) {
       this.hot = { who: e.who, why: 'golpe' };
       this.say(0, this.one('golpe', [`¡Uy, qué golpe el de ${name(e.who)}!`, `¡Se fue contra todo ${name(e.who)}!`, `¡Durísimo ese golpe de ${name(e.who)}!`, `¡Accidente! ${name(e.who)} se estrelló.`, `¡Cuidado, ${name(e.who)}! Eso sonó feo.`]), 3, true);
@@ -127,10 +127,10 @@ export class Talk {
     } else if (e.type === 'salto' && e.time > 0.9 && this.due('salto', 10)) this.say(0, this.one('salto', [`¡Vuela ${me}! ${e.time.toFixed(1).replace('.', ',')} segundos en el aire.`, `¡Miren ese salto de ${me}!`, `¡Se elevó ${me}! Y cae parado.`]), 2.5, true);
     else if (e.type === 'derrape' && e.meters > 45 && this.due('derrape', 18)) this.say(1, this.one('derrape', [`Qué derrape de ${me}: ${e.meters} metros de lado.`, `${e.meters} metros cruzado, ${me}. Eso no se enseña.`]), 3);
     else if (e.type === 'fuera') { this.hot = { who: e.who, why: 'fuera' }; this.say(0, this.one('fuera', [`Se acabó la carrera para ${e.name}. El carro no da más.`, `¡Queda fuera ${e.name}! Qué lástima.`]), 6, true); }
-    else if (e.type === 'hito') { this.hot = { who: 0, why: 'hito' }; this.say(0, e.left ? `${me} marca ${e.name}. ${e.left === 1 ? 'Le falta uno solo.' : `Le faltan ${e.left}.`}` : `¡Último hito para ${me}! Ahora, a la meta.`, 5, true); }
+    else if (e.type === 'hito') { this.hot = { who: own, why: 'hito' }; this.say(0, e.left ? `${me} marca ${e.name}. ${e.left === 1 ? 'Le falta uno solo.' : `Le faltan ${e.left}.`}` : `¡Último hito para ${me}! Ahora, a la meta.`, 5, true); }
     else if (e.type === 'reparado') this.say(1, this.one('nuevo', ['Diez segundos y como nuevo. Buen trabajo de los mecánicos.', `Listo ${me}. Ese carro quedó de estreno.`]), 4);
     else if (e.type === 'gasolina' && this.due('gasolina', 40)) this.say(1, `Ojo, que a ${me} se le acaba la gasolina.`, 5);
-    else if (e.type === 'meta') { this.hot = { who: 0, why: 'hito' }; this.say(0, e.place === 1 && !r.solo ? `¡Bandera a cuadros! ¡Gana ${me}, ${from(r.racers[0]!.land)}!` : `¡Llegó ${me}! ${r.solo ? 'Etapa cumplida.' : `Termina ${PLACES[e.place - 1]}.`}`, 9, true); }
+    else if (e.type === 'meta') { this.hot = { who: own, why: 'hito' }; this.say(0, e.place === 1 && !r.solo ? `¡Bandera a cuadros! ¡Gana ${me}, ${from(r.racers[own]!.land)}!` : `¡Llegó ${me}! ${r.solo ? 'Etapa cumplida.' : `Termina ${PLACES[e.place - 1]}.`}`, 9, true); }
   }
   /** Mira quién adelantó a quién. Un cambio cuenta cuando se sostiene un momento. */
   private watch(r: Race): void {

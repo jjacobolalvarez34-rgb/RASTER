@@ -4,10 +4,12 @@
 import { CARS } from './cars.ts';
 import { COUNTRIES, HOME } from './flags.ts';
 import { MAPS, TREK_IDS } from './maps.ts';
-import { cleanName, MAX_CREW, N, unpack, VERSION, type FromRoom, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
+import { cleanName, MAX_CREW, MAX_EYES, BOT, BYTES, N, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
 
 export interface Peer { send(data: string | Uint8Array): void; close(): void }
-interface Seat extends Mate { key: string; peer: Peer | null; gone: number; budget: number; at: number }
+interface Seat extends Mate { key: string; peer: Peer | null; gone: number; budget: number; at: number; last: Uint8Array | null; hurt: Extract<FromRoom, { t: 'golpe' }> | null }
+/** Alguien del público: recibe todo y no manda nada que cambie la carrera. Su número es negativo. */
+interface Eye { id: number; key: string; peer: Peer; budget: number; at: number }
 
 const LEVELS = ['facil', 'normal', 'dificil'];
 /** La cuenta atrás (3,4 s) y un poco más, para que el aviso alcance a llegarles a todos. */
@@ -15,13 +17,20 @@ const COUNT = 4200;
 /** Cuánto se espera a quien todavía carga, y cuánto se le guarda el puesto a quien se le cayó la conexión. */
 export const SLOW = 60_000, KEEP = 25_000;
 /** Mensajes por segundo que se le aceptan a cada quien. */
-const FLOOD = 60;
+const FLOOD = 60, FLOOD_EYE = 5;
 
 export class Room {
   phase: Phase = 'espera';
   map = 'travesia';
   level = 'normal';
+  /** La carrera de uno solo contra la máquina: se ve, pero no se entra a correr. */
+  solo = false;
+  /** Quien manda la dejó en la lista de internet. */
+  open = false;
   private seats: Seat[] = [];
+  private eyes: Eye[] = [];
+  /** La última salida: quien llega a mirar a mitad de carrera la necesita para armar la misma. */
+  private run: Extract<FromRoom, { t: 'arranca' }> | null = null;
   private next = 1;
   private host = 0;
   /** Cuándo empezó la carga, y a qué hora fue (o será) la salida. */
@@ -33,6 +42,8 @@ export class Room {
 
   get size(): number { return this.seats.filter((s) => s.peer).length; }
   get boss(): string { return this.seats.find((s) => s.id === this.host)?.name ?? ''; }
+  /** Lo que se cuenta de ella en la lista de carreras, o null si no hay nada que ver. */
+  get brief(): Listed | null { return !this.size || (this.solo && this.phase === 'espera') ? null : { code: this.code, host: this.boss, players: this.size, busy: this.phase !== 'espera', map: this.map, solo: this.solo }; }
   /** Nadie conectado hace rato: se puede borrar. */
   get dead(): boolean { return !this.size && this.now() - this.empty > KEEP; }
 
@@ -41,13 +52,15 @@ export class Room {
     const m = read(raw), no = (why: Why): null => { peer.send(JSON.stringify({ t: 'error', why } satisfies FromRoom)); peer.close(); return null; };
     if (m?.t !== 'hola' || typeof m.key !== 'string' || m.key.length < 8 || m.key.length > 64) { peer.close(); return null; }
     if (m.v !== VERSION) return no('version');
+    if (m.ver === true) return this.watch(peer, m.key, no);
     let s = this.seats.find((q) => q.key === m.key);
     if (s) { const old = s.peer; s.peer = null; old?.close(); }
     else {
       if (create && this.seats.length) return no('ocupada');
       if (!create && !this.seats.length) return no('no-existe');
+      if (this.solo) return no('sola');
       if (this.seats.length >= MAX_CREW) return no('llena');
-      s = { id: this.next++, key: m.key, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now() };
+      s = this.seat(this.next++, m.key);
       this.seats.push(s);
     }
     s.peer = peer; s.on = true; s.gone = 0;
@@ -59,72 +72,143 @@ export class Room {
     return s.id;
   }
 
+  private seat(id: number, key: string): Seat { return { id, key, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now(), last: null, hurt: null }; }
+  /** Entra alguien a mirar. No ocupa puesto y nadie lo espera para dar la salida. */
+  private watch(peer: Peer, key: string, no: (why: Why) => null): number | null {
+    if (!this.seats.length) return no('no-existe');
+    const old = this.eyes.find((e) => e.key === key);
+    if (!old && this.eyes.length >= MAX_EYES) return no('publico');
+    if (old) { this.eyes = this.eyes.filter((e) => e !== old); old.peer.close(); }
+    const e: Eye = { id: old?.id ?? -this.next++, key, peer, budget: FLOOD_EYE * 2, at: this.now() };
+    this.eyes.push(e);
+    this.tell(e, { t: 'hola', id: e.id, code: this.code, now: this.now() });
+    this.share();
+    if (this.phase !== 'espera' && this.run) this.tell(e, this.run);
+    if (this.phase === 'carrera' && !this.solo) this.tell(e, { t: 'ya', at: this.at });
+    return e.id;
+  }
+  /** Ya cargó: se le cuenta cómo va la carrera hasta ahora. */
+  private catchUp(e: Eye): void {
+    if (this.phase !== 'carrera') return;
+    // En la carrera de uno solo el reloj es el suyo (puede ponerla en pausa) y viene en las posiciones.
+    if (!this.solo) this.tell(e, { t: 'ya', at: this.at });
+    for (const s of this.seats) {
+      if (!s.racing) continue;
+      if (s.last) e.peer.send(s.last);
+      if (s.hurt) this.tell(e, { ...s.hurt, old: true });
+    }
+  }
+
   /** La conexión se cayó o se fue. Con `bye` se va del todo. */
   leave(id: number, peer?: Peer, bye = false): void {
+    if (id < 0) {
+      const left = this.eyes.filter((e) => e.id !== id || (peer && e.peer !== peer));
+      if (left.length !== this.eyes.length) { this.eyes = left; this.share(); }
+      return;
+    }
     const s = this.seats.find((q) => q.id === id);
     if (!s || (peer && s.peer && s.peer !== peer)) return;
     s.peer = null; s.on = false; s.gone = this.now();
     if (bye) this.seats = this.seats.filter((q) => q !== s);
     if (this.host === id) this.host = this.seats.find((q) => q.peer)?.id ?? this.host;
-    if (!this.size) this.empty = this.now();
+    if (!this.size) this.empty = this.solo && bye ? -Infinity : this.now();
     this.share();
     this.check();
   }
 
   message(id: number, raw: string | ArrayBuffer | ArrayBufferView): void {
+    const now = this.now(), fair = (s: Seat | Eye, flood: number): boolean => {
+      s.budget = Math.min(flood * 2, s.budget + ((now - s.at) / 1000) * flood);
+      s.at = now;
+      return --s.budget >= 0;
+    };
+    if (id < 0) {
+      const e = this.eyes.find((q) => q.id === id), m = e && fair(e, FLOOD_EYE) ? read(raw) : null;
+      if (e && m?.t === 'eco' && Number.isFinite(m.c)) this.tell(e, { t: 'eco', c: m.c, s: now });
+      else if (e && m?.t === 'listo') this.catchUp(e);
+      return;
+    }
     const s = this.seats.find((q) => q.id === id);
-    if (!s?.peer) return;
-    const now = this.now();
-    s.budget = Math.min(FLOOD * 2, s.budget + ((now - s.at) / 1000) * FLOOD);
-    s.at = now;
-    if (--s.budget < 0) return;
+    if (!s?.peer || !fair(s, FLOOD)) return;
     if (typeof raw !== 'string') {
-      const v = this.phase === 'carrera' && s.racing ? unpack(raw) : null;
-      if (!v) return;
-      v[N.id] = s.id;
-      const data = new Uint8Array(v.buffer);
+      if (this.phase !== 'carrera' || !s.racing) return;
+      const list: Float32Array[] = [];
+      for (const v of unpackAll(raw)) {
+        const who = this.speaks(s, v[N.id]!);
+        if (!who) continue;
+        v[N.id] = who.id;
+        who.last = new Uint8Array(v.buffer);
+        list.push(v);
+      }
+      if (!list.length) return;
+      const data = new Uint8Array(list.length * BYTES);
+      list.forEach((v, i) => data.set(new Uint8Array(v.buffer), i * BYTES));
       for (const q of this.seats) if (q !== s && q.racing) q.peer?.send(data);
+      for (const e of this.eyes) e.peer.send(data);
       return;
     }
     const m = read(raw);
     if (!m) return;
-    const run = this.phase === 'carrera' && s.racing && !s.finish && !s.out;
+    // Por quién habla: él mismo, o uno de los rivales que lleva su computador.
+    const w = this.speaks(s, 'id' in m ? Number(m.id) : 0), id2 = w?.id ?? 0, run = this.phase === 'carrera' && !!w?.racing && !w.finish && !w.out;
     if (m.t === 'eco') { if (Number.isFinite(m.c)) this.tell(s, { t: 'eco', c: m.c, s: now }); }
     else if (m.t === 'yo') { if (this.phase !== 'espera') return; this.dress(s, m); this.share(); }
-    else if (m.t === 'golpe') { if (this.phase === 'carrera' && s.racing) this.all({ t: 'golpe', id, d: nums(m.d, 32), p: nums(m.p, 7) }, s); }
+    else if (m.t === 'golpe') { if (this.phase === 'carrera' && w?.racing) { w.hurt = { t: 'golpe', id: w.id, d: nums(m.d, 32), p: nums(m.p, 7), ...(m.old === true ? { old: true } : {}) }; this.all(w.hurt, s); } }
     else if (m.t === 'listo') { if (this.phase !== 'carga' || !s.racing) { if (this.phase === 'carrera' && s.racing) this.tell(s, { t: 'ya', at: this.at }); return; } s.ready = true; this.share(); this.check(); }
     else if (m.t === 'llego') {
       if (!run) return;
       // La hora la pone la sala. La del jugador solo se acepta si coincide: así no cuenta la demora de la red.
       const real = (now - this.at) / 1000, said = Number(m.time);
-      s.finish = Math.max(0.1, Number.isFinite(said) && Math.abs(said - real) < 2 ? said : real);
+      w.finish = Math.max(0.1, Number.isFinite(said) && (this.solo ? said < 86_400 : Math.abs(said - real) < 2) ? said : real);
       this.share(); this.check();
-    } else if (m.t === 'fuera') { if (!run) return; s.out = true; this.all({ t: 'fuera', id, boom: m.boom === true }, s); this.share(); this.check(); }
+    } else if (m.t === 'fuera') { if (!run) return; w.out = true; this.all({ t: 'fuera', id: id2, boom: m.boom === true }, s); this.share(); this.check(); }
     else if (id !== this.host) return;
     else if (m.t === 'plan') {
       if (this.phase !== 'espera') return;
       if (TREK_IDS.includes(m.map) || MAPS.some((q) => q.id === m.map)) this.map = m.map;
       if (LEVELS.includes(m.level)) this.level = m.level;
+      if (typeof m.open === 'boolean') this.open = m.open;
       this.share();
-    } else if (m.t === 'arranca') this.start();
+    } else if (m.t === 'arranca') { if (!this.solo) this.start(); }
+    else if (m.t === 'emite') this.air(s, m);
     else if (m.t === 'cierra') { if (this.phase !== 'espera') this.end(); }
   }
 
   /** Una vez por segundo: salidas que esperan a alguien y puestos guardados que ya vencieron. */
   tick(): void {
-    const now = this.now(), left = this.seats.filter((s) => s.peer || now - s.gone < KEEP);
+    const now = this.now(), left = this.seats.filter((s) => s.peer || s.bot || now - s.gone < KEEP);
     if (left.length !== this.seats.length) { this.seats = left; if (!left.some((s) => s.id === this.host)) this.host = left.find((s) => s.peer)?.id ?? 0; this.share(); }
     this.check();
+    // Sin nadie que corra no hay nada que ver.
+    if (this.dead) { for (const e of this.eyes) { this.tell(e, { t: 'error', why: 'vacia' }); e.peer.close(); } this.eyes = []; }
   }
 
+  /** Por quién puede hablar: por él, o por los rivales que lleva si manda. */
+  private speaks(s: Seat, id: number): Seat | undefined { return id >= BOT ? (s.id === this.host ? this.seats.find((q) => q.bot && q.id === id) : undefined) : s; }
+  /** Uno solo deja ver su carrera contra la máquina. La lleva su computador: aquí solo se reparte. */
+  private air(s: Seat, m: Extract<ToRoom, { t: 'emite' }>): void {
+    if (this.seats.some((q) => q !== s && !q.bot) || !Array.isArray(m.grid) || !m.grid.length || m.grid.length > MAX_CREW || !m.grid[m.me]) return;
+    if (!TREK_IDS.includes(m.map) && !MAPS.some((q) => q.id === m.map)) return;
+    if (!LEVELS.includes(m.level) || !Number.isSafeInteger(m.seed) || !(m.luck === null || Number.isSafeInteger(m.luck))) return;
+    this.solo = this.open = true;
+    this.map = m.map; this.level = m.level;
+    let n = 0;
+    this.seats = m.grid.map((g, i) => { const q = i === m.me ? s : { ...this.seat(BOT + n++, ''), bot: true }; this.dress(q, g); q.racing = true; q.finish = 0; q.out = false; q.last = null; q.hurt = null; return q; });
+    this.phase = 'carrera';
+    this.at = this.now();
+    this.share();
+    this.run = { t: 'arranca', map: m.map, level: m.level, seed: m.seed, luck: m.luck, grid: this.seats.map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) };
+    for (const e of this.eyes) this.tell(e, this.run);
+  }
   private start(): void {
     if (this.phase !== 'espera') return;
     this.phase = 'carga';
     this.since = this.now();
-    for (const s of this.seats) { s.racing = !!s.peer; s.ready = false; s.finish = 0; s.out = false; }
+    for (const s of this.seats) { s.racing = !!s.peer; s.ready = false; s.finish = 0; s.out = false; s.last = null; s.hurt = null; }
     const run = this.seats.filter((s) => s.racing), turn = Math.floor(this.random() * run.length);
     this.share();
-    this.all({ t: 'arranca', map: this.map, level: this.level, seed: Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) });
+    this.run = { t: 'arranca', map: this.map, level: this.level, seed: Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) };
+    this.all(this.run);
   }
   private check(): void {
     const run = this.seats.filter((s) => s.racing), now = this.now();
@@ -146,10 +230,10 @@ export class Room {
     if (COUNTRIES.some((c) => c.id === m.land)) s.land = m.land as string;
   }
   private share(): void {
-    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out }) => ({ id, name, car, paint, land, on, racing, ready, finish, out })) });
+    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out, bot }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(bot ? { bot } : {}) })), eyes: this.eyes.length });
   }
-  private tell(s: Seat, m: FromRoom): void { s.peer?.send(JSON.stringify(m)); }
-  private all(m: FromRoom, but?: Seat): void { const d = JSON.stringify(m); for (const s of this.seats) if (s !== but) s.peer?.send(d); }
+  private tell(s: Seat | Eye, m: FromRoom): void { s.peer?.send(JSON.stringify(m)); }
+  private all(m: FromRoom, but?: Seat): void { const d = JSON.stringify(m); for (const s of this.seats) if (s !== but) s.peer?.send(d); for (const e of this.eyes) e.peer.send(d); }
 }
 
 const nums = (v: unknown, n: number): number[] => Array.from({ length: n }, (_, i) => { const q = Number(Array.isArray(v) ? v[i] : 0); return Number.isFinite(q) ? Math.round(Math.min(5, Math.max(-5, q)) * 1000) / 1000 : 0; });

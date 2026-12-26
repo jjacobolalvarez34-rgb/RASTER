@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { codeIn, project } from './friends.ts';
+import { codeIn, project, toWatch } from './friends.ts';
 
 describe('DAKART con amigos: invitar y ver nombres', () => {
   it('saca el código de un enlace o de lo que se escribió, y de nada más', () => {
     expect(codeIn('http://26.0.0.1:3001/invitados/derrape/?sala=VDPWF')).toBe('VDPWF');
     expect(codeIn('?x=1&sala=vdpwf')).toBe('VDPWF');
+    expect(codeIn('http://26.0.0.1:3001/invitados/derrape/?ver=VDPWF')).toBe('VDPWF');
+    expect([toWatch('?ver=VDPWF'), toWatch('?sala=VDPWF'), toWatch('VDPWF')]).toEqual([true, false, false]);
     expect(codeIn(' v d p w f')).toBe('');
     expect(codeIn('vd pwf')).toBe('VDPWF');
     for (const no of ['', 'VDP', '?sala=VDP', 'nos vemos a las ocho', 'https://ejemplo.com/VDPWF']) expect(codeIn(no)).toBe('');

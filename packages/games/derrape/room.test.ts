@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DT } from './physics.ts';
-import { arrive, autopilot, drop, hear, newRace, rank, reach, tickRace, type Race } from './race.ts';
+import { arrive, autopilot, dress, drop, hear, lineUp, newRace, onlooker, rank, reach, running, tickRace, type Race } from './race.ts';
 import { KEEP, Room, SLOW, type Peer } from './room.ts';
 import { buildTrack } from './track.ts';
 import { mapById, MAPS } from './maps.ts';
-import { BYTES, cleanCode, cleanName, CODE_SIZE, LETTERS, MAX_CREW, N, newCode, pack, RATE, unpack, VERSION, type FromRoom } from './wire.ts';
+import { buildTrek } from './trek.ts';
+import { BOT, BYTES, cleanCode, cleanName, CODE_SIZE, LETTERS, MAX_CREW, MAX_EYES, N, newCode, pack, RATE, unpack, unpackAll, VERSION, type FromRoom } from './wire.ts';
 
 class Fake implements Peer {
   log: FromRoom[] = [];
@@ -120,6 +121,100 @@ describe('DAKART con amigos: la sala', () => {
     clock.t += KEEP + 1;
     expect(room.dead).toBe(true);
   });
+  const eye = (room: Room, key = 'ojo'): [Fake, number | null] => { const p = new Fake(); return [p, room.enter(p, JSON.stringify({ ...(JSON.parse(hello(key)) as object), ver: true }), false)]; };
+  it('quien viene a mirar no ocupa puesto, y nadie lo espera para dar la salida', () => {
+    const { room, peers, run } = open(MAX_CREW), [p, id] = eye(room);
+    expect(id).toBeLessThan(0);
+    expect(peers[0]!.last('sala')).toMatchObject({ eyes: 1 });
+    expect(p.last('sala')!.crew).toHaveLength(MAX_CREW);
+    run();
+    expect(room.phase).toBe('carrera');
+    expect(p.last('arranca')).toEqual(peers[0]!.last('arranca'));
+    expect(p.last('ya')).toEqual(peers[0]!.last('ya'));
+    room.leave(id!, p);
+    expect(peers[0]!.last('sala')).toMatchObject({ eyes: 0 });
+  });
+  it('quien llega a mirar a mitad de carrera recibe la salida, la hora y dónde va cada uno', () => {
+    const { room, ids, peers, run, clock, say } = open(2), v = new Float32Array(BYTES / 4);
+    run(); clock.t += 9000; v[N.qw] = 1; v[N.x] = 77;
+    room.message(ids[1]!, new Uint8Array(v.buffer));
+    say(1, { t: 'golpe', d: [0.1], p: [0.5] });
+    const [p, id] = eye(room);
+    expect(p.last('arranca')).toEqual(peers[0]!.last('arranca'));
+    expect(p.last('ya')!.at).toBe(clock.t - 9000);
+    expect(p.raw).toHaveLength(0);
+    room.message(id!, '{"t":"listo"}');
+    expect(unpack(p.raw[0]!)).toMatchObject({ [N.id]: ids[1], [N.x]: 77 });
+    expect(p.last('golpe')).toMatchObject({ id: ids[1], old: true });
+    room.message(ids[0]!, new Uint8Array(v.buffer));
+    expect(p.raw).toHaveLength(2);
+  });
+  it('el público no puede cambiar nada: ni posiciones, ni salida, ni llegadas', () => {
+    const { room, peers, run } = open(2), [, id] = eye(room), v = new Float32Array(BYTES / 4);
+    for (const m of [{ t: 'arranca' }, { t: 'plan', map: MAPS[1]!.id, level: 'facil' }, { t: 'yo', name: 'X', car: 'toro', paint: 1 }]) room.message(id!, JSON.stringify(m));
+    expect([room.phase, room.map]).toEqual(['espera', 'travesia']);
+    run(); v[N.qw] = 1;
+    room.message(id!, new Uint8Array(v.buffer));
+    for (const m of [{ t: 'llego', time: 5 }, { t: 'fuera', boom: true }, { t: 'cierra' }, { t: 'golpe', d: [1], p: [1] }]) room.message(id!, JSON.stringify(m));
+    expect(peers[0]!.raw).toHaveLength(0);
+    expect(room.phase).toBe('carrera');
+    expect(peers[0]!.last('sala')!.crew.some((m) => m.finish || m.out)).toBe(false);
+    expect(peers[0]!.last('golpe')).toBeUndefined();
+  });
+  it('hay tope de público, no se mira una sala que no existe, y al quedar vacía se les avisa', () => {
+    const { room, ids, peers, clock } = open(1), all = Array.from({ length: MAX_EYES }, (_, i) => eye(room, `ojo${i}`));
+    expect(all.every(([, id]) => id !== null)).toBe(true);
+    expect(eye(room, 'otro')[0].last('error')!.why).toBe('publico');
+    // El mismo que se reconecta no cuenta dos veces.
+    expect(eye(room, 'ojo0')[1]).toBe(all[0]![1]);
+    expect(all[0]![0].closed).toBe(true);
+    expect(eye(new Room('X'))[0].last('error')!.why).toBe('no-existe');
+    room.leave(ids[0]!, peers[0]); clock.t += KEEP + 1; room.tick();
+    expect(all[1]![0].last('error')!.why).toBe('vacia');
+    expect(all[1]![0].closed).toBe(true);
+  });
+  const solo = (o: object = {}): object => ({ t: 'emite', map: 'travesia', level: 'normal', seed: 7, luck: null, me: 1, grid: [{ name: 'Nadia Vela', car: 'colibri', paint: 1, land: 'chile' }, { name: 'Ana', car: 'toro', paint: 2, land: 'peru' }, { name: 'Kilo', car: 'mula', paint: 3, land: 'peru' }], ...o });
+  it('uno solo deja ver su carrera: se entra a mirar, no a correr, y habla por sus rivales', () => {
+    const { room, ids, peers, say } = open(1), [p, id] = eye(room);
+    expect(room.brief).toMatchObject({ solo: false, busy: false });
+    say(0, solo());
+    expect(room.brief).toEqual({ code: 'ABCDE', host: 'Ana', players: 1, busy: true, map: 'travesia', solo: true });
+    expect(p.last('arranca')).toMatchObject({ seed: 7, luck: null, grid: [{ id: BOT, name: 'Nadia Vela' }, { id: ids[0], name: 'Ana' }, { id: BOT + 1, name: 'Kilo' }] });
+    expect(p.last('ya')).toBeUndefined();
+    const no = new Fake();
+    expect(room.enter(no, hello('otro'), false)).toBeNull();
+    expect(no.last('error')!.why).toBe('sola');
+    // Tres carros en un mensaje; el que no existe se queda afuera.
+    const v = new Float32Array((BYTES / 4) * 3);
+    [0, BOT + 1, BOT + 5].forEach((who, i) => { v[i * (BYTES / 4) + N.id] = who; v[i * (BYTES / 4) + N.qw] = 1; v[i * (BYTES / 4) + N.x] = i; });
+    room.message(ids[0]!, new Uint8Array(v.buffer));
+    expect(unpackAll(p.raw[0]!).map((q) => [q[N.id], q[N.x]])).toEqual([[ids[0], 0], [BOT + 1, 1]]);
+    const late = eye(room, 'tarde');
+    room.message(late[1]!, '{"t":"listo"}');
+    expect(late[0].raw).toHaveLength(2);
+    say(0, { t: 'llego', time: 340.5, id: BOT });
+    say(0, { t: 'fuera', boom: true, id: BOT + 1 });
+    expect(p.last('fuera')).toMatchObject({ id: BOT + 1, boom: true });
+    expect(p.last('sala')!.crew.map((m) => [m.finish, m.out])).toEqual([[340.5, false], [0, false], [0, true]]);
+    say(0, { t: 'llego', time: 400 });
+    expect([room.phase, room.brief]).toEqual(['espera', null]);
+    // La siguiente la ven los mismos, y al irse quien corría se acaba para todos.
+    say(0, solo({ seed: 8 }));
+    expect(p.last('arranca')!.seed).toBe(8);
+    room.leave(ids[0]!, peers[0], true); room.tick();
+    expect([p.last('error')!.why, p.closed]).toEqual(['vacia', true]);
+    room.leave(id!, p);
+  });
+  it('una carrera inventada no sale al aire, y con más gente en la sala tampoco', () => {
+    for (const bad of [{ map: '../x' }, { level: 'x' }, { seed: 1.5 }, { luck: 'x' }, { me: 9 }, { grid: [] }, { grid: Array.from({ length: 9 }, () => ({ name: 'x' })) }]) { const { room, say } = open(1); say(0, solo(bad)); expect(room.phase).toBe('espera'); }
+    const { room, say } = open(2);
+    say(0, solo());
+    expect([room.phase, room.solo]).toEqual(['espera', false]);
+    // Con amigos nadie habla por otro.
+    say(0, { t: 'arranca' }); say(0, { t: 'listo' }); say(1, { t: 'listo' });
+    say(0, { t: 'fuera', boom: false, id: BOT }); say(1, { t: 'fuera', boom: false, id: 1 });
+    expect((room as unknown as { seats: { out: boolean }[] }).seats.map((s) => s.out)).toEqual([false, true]);
+  });
   it('códigos y nombres salen limpios', () => {
     for (let i = 0; i < 50; i++) expect(cleanCode(newCode())).toHaveLength(CODE_SIZE);
     expect(cleanCode(' a-c.d e0f9h')).toBe('ACDEF');
@@ -177,6 +272,45 @@ describe('DAKART con amigos: los carros', () => {
     drop(b, 2, true);
     expect(b.events.map((e) => e.type)).toEqual(['explota', 'fuera']);
     expect(rank(b)).toBe(1);
+  }, 60_000);
+  it('quien solo mira ve los dos carros donde van, aunque llegue tarde, y cuenta golpes, hitos y llegadas', () => {
+    const map = MAPS[0]!.id, track = buildTrack(mapById(map)), crew = [{ id: 1, name: 'Ana', car: 'colibri', paint: 0 }, { id: 2, name: 'Beto', car: 'toro', paint: 3 }];
+    const eye = newRace({ map, car: 'colibri', level: 'normal', seed: 9, track, crew }), off: number[] = [];
+    expect([onlooker(eye), eye.racers.map((a) => a.name)]).toEqual([true, ['Ana', 'Beto']]);
+    let i = 0;
+    const [a] = duel(map, 0.05, 24, (p, q) => {
+      if (p.time < 12) return;
+      if (!i) eye.time = p.time;
+      if (i++ % 8 === 0) [p, q].forEach((r, k) => { const v = pack(r.racers[0]!, r.time, reach(r, r.racers[0]!.car)); v[N.id] = k + 1; hear(eye, v); });
+      tickRace(eye, autopilot(p, 1), DT);
+      [p, q].forEach((r, k) => { const u = eye.racers[k]!.car, v = r.racers[0]!.car; off.push(Math.hypot(u.x - v.x, u.y - v.y, u.z - v.z)); });
+    });
+    off.sort((x, y) => x - y);
+    expect(off[Math.floor(off.length * 0.95)]!).toBeLessThan(2.5);
+    expect([rank(eye, 0), rank(eye, 1)]).toEqual([rank(a), 3 - rank(a)]);
+    eye.events.length = 0;
+    const parts = [0.4, 0, 0, 0, 0, 0, 0];
+    dress(eye, 1, [], parts, true);
+    expect(eye.events).toEqual([]);
+    dress(eye, 1, [], [0.4, 0, 0, 0.5, 0, 0, 0]);
+    expect(eye.events[0]).toMatchObject({ type: 'choque', who: 0, part: 3 });
+    arrive(eye, 2, 30);
+    expect(eye.events.at(-1)).toMatchObject({ type: 'meta', who: 1, place: 1 });
+    expect(running(eye)).toBe(true);
+    drop(eye, 1, false);
+    expect(eye.events.at(-1)).toMatchObject({ type: 'fuera', who: 0 });
+    expect(running(eye)).toBe(false);
+  }, 60_000);
+  it('quien mira la carrera de uno solo arma la misma: puestos, carpas, y lo que hay en la vía', () => {
+    for (const map of [MAPS[0]!.id, MAPS.find((m) => m.junk)!.id, 'travesia']) {
+      const track = map === 'travesia' ? buildTrek(map) : buildTrack(mapById(map)), own = newRace({ map, car: 'toro', level: 'normal', seed: 12, track, rivals: 5 }), { me, order } = lineUp(own);
+      const crew = order.map((n, i) => ({ id: i === me ? 1 : BOT + n - 1, name: own.racers[n]!.name, car: own.racers[n]!.car.spec.id, paint: 0 }));
+      const eye = newRace({ map, car: 'toro', level: 'normal', seed: 12, track, crew, cast: true }), at = (r: Race, n: number): number[] => { const c = r.racers[n]!.car; return [c.x, c.z]; };
+      order.forEach((n, i) => { at(eye, i).forEach((v, k) => expect(v).toBeCloseTo(at(own, n)[k]!, 3)); });
+      expect(eye.pickups).toEqual(own.pickups);
+      expect(eye.junk).toEqual(own.junk);
+      if (own.arrival) order.forEach((n, i) => expect(eye.arrival!.parking[i]).toMatchObject({ x: own.arrival!.parking[n]!.x, z: own.arrival!.parking[n]!.z }));
+    }
   }, 60_000);
   it('la carrera de siempre no cambia: sin amigos hay rivales', () => {
     const r = newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 1 });

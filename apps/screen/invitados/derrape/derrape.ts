@@ -12,12 +12,12 @@ import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verd
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
-import { cleanName, CODE_SIZE, LETTERS, MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
+import { cleanName, CODE_SIZE, LETTERS, MAX_CREW, type Listed } from '../../../../packages/games/derrape/wire.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
-import { codeIn, copyText, NICKS, Tags } from './friends.ts';
-import { Link, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
+import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
+import { Link, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
@@ -38,14 +38,15 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, air: 'local' };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
   if (Array.isArray(raw.off)) settings.off = raw.off.filter((v) => typeof v === 'string');
   settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false;
+  if (raw.air === 'no' || raw.air === 'linea') settings.air = raw.air;
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
   if (CARS.some((c) => c.id === raw.car)) settings.car = raw.car!;
   if (Number.isInteger(raw.paint) && raw.paint! >= 0 && raw.paint! < PAINTS.length) settings.paint = raw.paint!;
@@ -64,6 +65,8 @@ const progress = readProgress(store.get('historia')) ?? newProgress();
 const renderer = new Renderer(gl), stage = new Stage(gl);
 const pace = new Pace(), best = guess(gl);
 let auto: Preset = best, drops = 0, lite = false;
+/** Quien solo mira no maneja: en automática la transmisión usa una calidad más, si el equipo puede. `kept`: la que tenía para jugar. */
+let kept: Preset | null = null, rich = true;
 try { lite = localStorage.getItem('raster-liviano') === 'si'; } catch { /* sin almacenamiento */ }
 const TOGGLES: [key: keyof Quality, name: string, none: number | boolean][] = [
   ['shadow', 'Sombras del sol', 0], ['ao', 'Sombra de contacto', false], ['mirror', 'Reflejos del agua', false], ['caustics', 'Luz bajo el agua', false], ['shafts', 'Niebla con rayos', false], ['bloom', 'Resplandor', false], ['blur', 'Desenfoque de velocidad', false], ['smooth', 'Bordes suaves', false], ['detail', 'Relieve de materiales', false],
@@ -252,11 +255,17 @@ function airTime(r: Race, dt: number): void {
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
   if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
   const pad = device === 'mando';
-  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? (pad ? 'B: volver a la carpa · A: cámara · A los lados: carro' : device === 'celular' ? 'Abajo: volver a la carpa · A: cámara · A los lados: carro' : 'Escape: volver a la carpa · Enter: cámara · Flechas: carro') : (pad ? 'Cruceta abajo: quitar · Y: cámara · Cruceta a los lados: carro' : 'B: quitar · C: cámara · X: carro') });
+  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? `${pad ? 'B' : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : 'volver a la carpa'} · ${pad || device === 'celular' ? 'A: cámara · A los lados: carro' : 'Enter: cámara · Flechas: carro'}` : (pad ? 'Cruceta abajo: quitar · Y: cámara · Cruceta a los lados: carro' : 'B: quitar · C: cámara · X: carro') });
 }
 // ---- En la carpa ----
 /** Quien queda fuera espera en su carpa mientras la carrera sigue; desde ahí puede ver la transmisión. */
 let tent = false, watching = false, calm = 0;
+/** Carrera de otros: este equipo solo la mira. `ended`: la sala ya la dio por terminada. */
+let show = false, ended = false;
+/** Lo que solo le suena a quien maneja. */
+const MINE = new Set<RaceEvent['type']>(['puesto', 'recoge', 'roce', 'hito', 'derrape', 'gasolina']);
+/** Se apaga el televisor: a la carpa, o a la lista de carreras. */
+const offAir = (): void => (show ? leave() : showMenu('fin'));
 function toTent(): void {
   tent = true; watching = false; calm = 0;
   stage.home = true;
@@ -276,7 +285,8 @@ function watch(): void {
 /** El control remoto: a los lados cambia de carro, A cambia de cámara, arriba le devuelve el mando al director y B vuelve a la carpa. */
 function remote(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
   if (paused) { if (m === 'back') togglePause(); return; }
-  if (!race || !director || m === 'back' || m === 'down') return showMenu('fin');
+  if (show && !director) { if (m === 'back' || m === 'down') offAir(); return; }
+  if (!race || !director || m === 'back' || m === 'down') return offAir();
   if (m === 'ok') director.next(race);
   else if (m === 'up') { director.who = null; director.cam = null; }
   else director.follow(race, m === 'left' ? -1 : 1);
@@ -336,7 +346,7 @@ function setPaused(on: boolean): void {
   if (on && !race?.net) sound?.update(null, audio!.currentTime, false);
 }
 function togglePause(): void {
-  if (mode !== 'race' || !race) return;
+  if (mode !== 'race' || !race || (show && !inRaster)) return;
   if (inRaster) window.parent.postMessage({ raster: 'pausa' }, '*');
   else setPaused(!paused);
 }
@@ -363,7 +373,27 @@ const specs = (): string => {
 };
 
 // ---- Con amigos (D-130) ----
-let link: Link | null = null, here: OpenRooms | null = null, trouble = '', door = 0, copied = '', waiting = false, boomed = false, code = '', letter = 0;
+/** La carrera contra la máquina que se está dejando ver, y cuáles de sus carros explotaron. */
+let cast: Link | null = null;
+const booms = new Set<number>();
+const SILENT: Calls = { sala() {}, arranca() {}, golpe() {}, fuera() {}, carro() {}, fin() { cast = null; } };
+const LIVE: Record<Settings['air'], string> = { no: 'no', local: 'en esta red', linea: 'por internet' };
+/** Dónde puede salir al aire desde esta página. */
+const places = (): Settings['air'][] => ['no', ...(here || (location.protocol === 'http:' && !noRooms()) ? ['local' as const] : []), ...(ONLINE ? ['linea' as const] : [])];
+/** Pone al aire la carrera que acaba de empezar. Si no se puede, se corre igual y no se avisa. */
+async function goLive(r: Race): Promise<void> {
+  booms.clear();
+  const to = places().includes(settings.air) ? settings.air : 'no';
+  if (cast && cast.where !== to) { cast.leave(); cast = null; }
+  if (to === 'no') return;
+  if (!cast) {
+    if (to === 'local' && !(here ??= await openRooms())) return;
+    if (race !== r || cast) return;
+    cast = Link.create(to, who(), { ...SILENT, sala: (_, before) => { if (!before && race && !race.net && mode === 'race') cast?.emit(race, luck ?? null); } });
+  } else cast.emit(r, luck ?? null);
+}
+let online: Listed[] = [], asked = 0, looked = false;
+let link: Link | null = null, peek = false, here: OpenRooms | null = null, trouble = '', door = 0, copied = '', waiting = false, boomed = false, code = '', letter = 0;
 const tags = new Tags($('hud-names'));
 const who = (): Me => ({ name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land });
 /** Vuelve a leer la pantalla del menú sin perder en qué renglón se estaba. */
@@ -375,49 +405,68 @@ function refresh(): void {
   row = at < 0 ? clamp(row, 0, rows.length - 1) : at;
   paintMenu();
 }
+/** La carrera de uno solo trae sus propios hitos. */
+const onAir = (m: NonNullable<Link['run']>): { luck?: number | null; cast?: boolean } => (m.luck === undefined ? {} : { luck: m.luck, cast: true });
 const calls: Calls = {
   sala(now, before) {
     const r = race?.net ? race : null;
     if (r) {
+      const news = mode === 'race' && !show;
       now.crew.forEach((m) => {
         const was = before?.crew.find((q) => q.id === m.id), a = r.racers.find((q) => q.id === m.id);
         if (!a) return;
-        if (m.finish && !a.finish) { arrive(r, m.id, m.finish); if (mode === 'race') toast(`${m.name} llegó: ${rank(r, r.racers.indexOf(a))}.º`); }
-        if (was?.on && !m.on && !m.finish && !m.out) toast(`${m.name} perdió la conexión`, 'bad');
+        if (m.finish && !a.finish) { arrive(r, m.id, m.finish); if (news) toast(`${m.name} llegó: ${rank(r, r.racers.indexOf(a))}.º`); }
+        if (!show && was?.on && !m.on && !m.finish && !m.out) toast(`${m.name} perdió la conexión`, 'bad');
       });
-      for (const m of before?.crew ?? []) if (m.on && !now.crew.some((q) => q.id === m.id) && r.racers.some((a) => a.id === m.id && !a.finish && !a.out)) toast(`${m.name} se fue`, 'bad');
+      for (const m of show ? [] : before?.crew ?? []) if (m.on && !now.crew.some((q) => q.id === m.id) && r.racers.some((a) => a.id === m.id && !a.finish && !a.out)) toast(`${m.name} se fue`, 'bad');
+      if (show) {
+        if (now.phase !== 'espera' || loading) return;
+        // Si la cortaron con carros corriendo, se corta. Si terminó, se alcanza a ver la llegada.
+        if (waiting || r.racers.some((a) => !a.finish && !a.out && now.crew.some((m) => m.id === a.id && m.on))) return showMenu('publico');
+        ended = true;
+        return;
+      }
       if (now.phase === 'espera' && (tent || (!r.over && mode === 'race'))) return showMenu('sala');
     }
-    if (screen === 'amigos' || screen === 'codigo') showMenu('sala');
-    else if (screen === 'sala') refresh();
+    if (loading) return;
+    if (screen === 'amigos' || screen === 'codigo' || screen === 'ver') showMenu(link?.watch ? 'publico' : 'sala');
+    else if (screen === 'sala' || screen === 'publico') refresh();
   },
-  arranca(m) { if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid }); },
-  golpe(id, d, p) { if (race?.net) dress(race, id, d, p); },
+  arranca(m) {
+    // Al público que se reconecta le vuelven a contar la misma salida.
+    if (link?.watch) { if (!(show && race?.seed === m.seed && race.track.map.id === m.map)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, show: true, ...onAir(m) }); return; }
+    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid });
+  },
+  golpe(id, d, p, old) { if (race?.net) dress(race, id, d, p, old); },
   fuera(id, boom) { if (race?.net) drop(race, id, boom); },
   carro(v) { if (race?.net) hear(race, v); },
   fin(why) {
+    const to = link?.watch ? 'ver' : 'amigos';
     link = null;
     waiting = false;
     $('load').hidden = true;
     trouble = why;
-    if (mode === 'menu' || race?.net) showMenu('amigos');
+    if (mode === 'menu' || race?.net) showMenu(to);
+    if (to === 'ver') void lookAround();
   },
 };
-function create(where: Where): void { trouble = ''; copied = ''; door = 0; link?.leave(); link = Link.create(where, who(), calls); refresh(); }
+function create(where: Where): void { cast?.leave(); cast = null; trouble = ''; copied = ''; door = 0; link?.leave(); link = Link.create(where, who(), calls); refresh(); }
 /** Entra con un código: primero se busca en este equipo o en el del amigo que abrió la página, y si no, por internet. */
-async function join(v: string, where?: Where): Promise<void> {
+async function join(v: string, where?: Where, watch = false): Promise<void> {
   trouble = ''; copied = ''; code = v;
+  cast?.leave(); cast = null;
   link?.leave();
   link = null;
   here = await openRooms();
   const local = where ? where === 'local' : !!here && (here.rooms.some((q) => q.code === v) || !ONLINE);
-  if (!local && !ONLINE) { trouble = 'Esta página no tiene un servidor de salas. Abre el enlace que te mandaron.'; showMenu('amigos'); return; }
-  link = new Link(local ? 'local' : 'linea', v, false, who(), calls);
+  if (!local && !ONLINE) { trouble = 'Esta página no tiene un servidor de salas. Abre el enlace que te mandaron.'; showMenu(watch ? 'ver' : 'amigos'); return; }
+  // Quien mira no manda ni su nombre ni su carro.
+  link = new Link(local ? 'local' : 'linea', v, false, watch ? { name: 'Público', car: 'colibri', paint: 0, land: HOME } : who(), calls, watch);
   refresh();
 }
-function leave(): void { link?.leave(); link = null; showMenu('amigos'); }
+function leave(): void { const to = link?.watch ? 'ver' : 'amigos'; link?.leave(); link = null; showMenu(to); if (to === 'ver') void lookAround(); }
 /** Salir de la carrera sin salir de la sala. */
-function quit(): void { setPaused(false); link?.send({ t: 'fuera', boom: false }); showMenu('sala'); }
+function quit(): void { setPaused(false); if (show) return offAir(); link?.send({ t: 'fuera', boom: false }); showMenu('sala'); }
 /** Por dónde entran los demás: una dirección por cada red de este equipo. */
 function invites(): { url: string; kind: string }[] {
   if (!link) return [];
@@ -426,9 +475,20 @@ function invites(): { url: string; kind: string }[] {
   const site = String(import.meta.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
   return location.protocol === 'https:' ? [{ url: location.origin + path, kind: 'internet' }] : site ? [{ url: `${site}/jugar/invitados/derrape/?sala=${link.code}`, kind: 'internet' }] : [];
 }
-const lookAround = async (): Promise<void> => { here = await openRooms(); if (screen === 'amigos' && !link) refresh(); };
-setInterval(() => { if (mode === 'menu' && screen === 'amigos' && !link && !document.hidden) void lookAround(); }, 3000);
-addEventListener('paste', (e) => { const v = codeIn(e.clipboardData?.getData('text') ?? ''); if (v && mode === 'menu' && (screen === 'codigo' || screen === 'amigos')) void join(v); });
+/** Las que se pueden ver ahora: las de aquí y las de internet, primero las que ya van andando. */
+const channels = (): (Listed & { where: Where })[] => [...(here?.rooms ?? []).map((q) => ({ ...q, where: 'local' as const })), ...online.map((q) => ({ ...q, where: 'linea' as const }))].sort((a, b) => Number(b.busy) - Number(a.busy)).slice(0, 6);
+const lookAround = async (): Promise<void> => {
+  const none = !channels().length;
+  here = await openRooms();
+  looked = true;
+  // La lista de internet cuesta una petición: se pide más espaciado.
+  if (screen === 'ver' && performance.now() - asked > 15_000) { asked = performance.now(); online = await openOnline(); }
+  if ((screen === 'amigos' || screen === 'ver') && !link) refresh();
+  // Apareció la primera carrera: queda lista para escogerla.
+  if (none && screen === 'ver' && mode === 'menu' && channels().length) { row = 0; paintMenu(); }
+};
+setInterval(() => { if (mode === 'menu' && (screen === 'amigos' || screen === 'ver') && !link && !document.hidden) void lookAround(); }, 3000);
+addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text') ?? '', v = codeIn(text); if (v && mode === 'menu' && ['codigo', 'amigos', 'ver'].includes(screen)) void join(v, undefined, toWatch(text) || screen === 'ver' || (screen === 'codigo' && peek)); });
 const fresh = (): void => { save(); link?.dress(who()); };
 const nameRow = (): Row => ({
   name: 'Nombre', value: () => settings.name || '…',
@@ -442,30 +502,41 @@ const looks = (): Row[] => [
 ];
 const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
-const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code); else paintMenu(); };
+const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code, undefined, peek); else paintMenu(); };
+const askCode = (watch: boolean): void => { peek = watch; code = ''; trouble = ''; FRIENDS.codigo!.back = watch ? 'ver' : 'amigos'; showMenu('codigo'); };
+/** Los de la sala: primero los que ya llegaron, en orden. */
+function crewList(s: NonNullable<Link['sala']>, me: number): string {
+  const done = s.crew.filter((m) => m.finish).sort((a, b) => a.finish - b.finish);
+  const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.bot && s.phase === 'espera' && !m.finish ? (m.out ? 'fuera' : '') : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(m.finish)}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
+  const line = (m: (typeof s.crew)[number]): string => `<li${m.id === me ? ' class="me"' : ''}><b>${esc(m.name)}</b><span>${esc(carById(m.car).name)}</span><em>${state(m)}</em></li>`;
+  return `<ol class="crew">${[...done, ...s.crew.filter((m) => !m.finish)].map(line).join('')}</ol>`;
+}
+/** Bajado de la tienda en un RASTER anterior a las salas (0.6.1 o menos). */
+const noRooms = (): boolean => looked && !here && !ONLINE && location.pathname.startsWith('/juegos/');
+const OLD = '<p>Para correr con amigos o ver sus carreras, actualiza RASTER: esta versión todavía no trae las salas.</p>';
 const FRIENDS: Record<string, Screen> = {
   amigos: {
     title: 'Con amigos', back: 'inicio', sub: () => 'Hasta ocho en la misma carrera, cada quien en su computador.',
     rows: () => [
       ...(ONLINE ? [{ name: 'Crear sala por internet', go: () => create('linea') }] : []),
       ...(here ? [{ name: ONLINE ? 'Crear sala en red local' : 'Crear sala', go: () => create('local') }] : []),
-      ...(here?.rooms ?? []).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${MAX_CREW}`, go: () => void join(q.code, 'local') })),
-      { name: 'Entrar con código', go: () => { code = ''; showMenu('codigo'); } },
+      ...(here?.rooms ?? []).filter((q) => !q.solo).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${MAX_CREW}`, go: () => void join(q.code, 'local') })),
+      { name: 'Entrar con código', go: () => askCode(false) },
       nameRow(), ...looks(), backRow('inicio'),
     ],
-    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : `<p>Crea una sala y manda el enlace: tus amigos lo abren en el navegador y entran.</p>${here ? '<p class="dim">Red local: todos en el mismo wifi, o en la misma VPN (Tailscale, Radmin, ZeroTier).</p>' : ''}<p class="dim">Para escribir tu nombre, párate en él y teclea.</p>`),
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : `${noRooms() ? OLD : '<p>Crea una sala y manda el enlace: tus amigos lo abren en el navegador y entran.</p>'}${here ? '<p class="dim">Red local: todos en el mismo wifi, o en la misma VPN (Tailscale, Radmin, ZeroTier).</p>' : ''}<p class="dim">Para escribir tu nombre, párate en él y teclea.</p>`),
   },
   codigo: {
-    title: 'Entrar', back: 'amigos', sub: () => `Las ${CODE_SIZE} letras que ve quien creó la sala.`,
+    title: () => (peek ? 'Ver' : 'Entrar'), back: 'amigos', sub: () => `Las ${CODE_SIZE} letras que ve quien creó la sala.`,
     rows: () => [
       {
         name: 'Código', value: () => [...code, ...(code.length < CODE_SIZE ? [device === 'teclado' ? '_' : LETTERS[letter]!] : []), ...Array<string>(Math.max(0, CODE_SIZE - code.length - 1)).fill('·')].join(' '),
         turn: (d) => { letter = wrap(letter + d, LETTERS.length); device = device === 'teclado' ? 'celular' : device; },
-        go: () => { if (code.length === CODE_SIZE) void join(code); else if (device !== 'teclado') addLetter(LETTERS[letter]!); },
+        go: () => { if (code.length === CODE_SIZE) void join(code, undefined, peek); else if (device !== 'teclado') addLetter(LETTERS[letter]!); },
         type: (k) => { if (k === 'Backspace') { code = code.slice(0, -1); paintMenu(); } else if (LETTERS.includes(k.toUpperCase())) addLetter(k.toUpperCase()); },
       },
       { name: 'Borrar letra', go: () => { code = code.slice(0, -1); paintMenu(); }, off: () => !code },
-      backRow('amigos'),
+      backRow(peek ? 'ver' : 'amigos'),
     ],
     info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : '<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>A</b> la pones.</p>'),
   },
@@ -488,7 +559,9 @@ const FRIENDS: Record<string, Screen> = {
           { name: 'Mapa', value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) },
           { name: 'Dificultad', value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => { const l = Object.keys(LEVELS); planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!); } },
         ] : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
-        ...(way ? [{ name: 'Copiar enlace', value: () => (copied || way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'copiado' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) }] : []),
+        ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
+        ...(way ? [{ name: 'Copiar enlace', value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
+          { name: 'Enlace para ver', value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
         ...(s.phase === 'espera' ? [nameRow(), ...looks(), landRow(fresh)] : []),
         { name: 'Salir de la sala', go: leave },
       ];
@@ -496,11 +569,24 @@ const FRIENDS: Record<string, Screen> = {
     info: () => {
       const s = link?.sala, list = invites(), way = list[wrap(door, Math.max(1, list.length))];
       if (!s) return '';
-      const done = s.crew.filter((m) => m.finish).sort((a, b) => a.finish - b.finish);
-      const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(m.finish)}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
-      const line = (m: (typeof s.crew)[number]): string => `<li${m.id === link!.id ? ' class="me"' : ''}><b>${esc(m.name)}</b><span>${esc(carById(m.car).name)}</span><em>${state(m)}</em></li>`;
-      return `<ol class="crew">${[...done, ...s.crew.filter((m) => !m.finish)].map(line).join('')}</ol>${way ? `<p class="dim link">${esc(way.url)}</p>` : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
+      return `${crewList(s, link!.id)}${s.eyes ? `<p class="dim">${s.eyes === 1 ? '1 persona viendo' : `${s.eyes} personas viendo`}</p>` : ''}${way ? `<p class="dim link">${esc(way.url)}</p>` : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
     },
+  },
+  ver: {
+    title: 'Transmisión', back: 'inicio', sub: () => 'Carreras de verdad, en vivo. Tú solo miras.',
+    rows: () => [
+      ...channels().map((q): Row => ({ name: `${q.solo ? 'Carrera' : 'Sala'} de ${q.host}`, value: () => (q.busy ? mapOf(q.map).name : 'por salir'), go: () => void join(q.code, q.where, true) })),
+      { name: 'Ver con código', go: () => askCode(true) },
+      { name: 'Dejar ver las mías', value: () => LIVE[places().includes(settings.air) ? settings.air : 'no'], turn: (d) => { const l = places(); settings.air = l[wrap(l.indexOf(settings.air) + d, l.length)]!; save(); } },
+      backRow('inicio'),
+    ],
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : noRooms() ? OLD : `${channels().length ? '<p>Puedes entrar con la carrera andando.</p>' : '<p>Ahora no hay nadie corriendo.</p><p class="dim">En cuanto alguien empiece una carrera abierta, aparece aquí. También puedes pedir el <b>enlace para ver</b> de una sala.</p>'}<p class="dim">Cuando corres contra la máquina, los demás te ven con tu apodo.</p>`),
+  },
+  publico: {
+    title: () => `Sala ${link?.code ?? ''}`, tight: true,
+    sub: () => { const s = link?.sala; return !s ? '' : !link!.online ? 'Se cayó la conexión. Volviendo a entrar…' : s.phase === 'espera' ? `${mapOf(s.map).name}. La transmisión empieza sola cuando den la salida.` : `Entrando a ${mapOf(s.map).name}…`; },
+    rows: () => [{ name: 'Dejar de ver', go: leave }],
+    info: () => (link?.sala ? crewList(link.sala, 0) : ''),
   },
 };
 const SCREENS: Record<string, Screen> = {
@@ -510,6 +596,7 @@ const SCREENS: Record<string, Screen> = {
     sub: () => 'Tres tierras de ocho kilómetros sin camino marcado. La ruta la escoges tú.',
     rows: () => [
       { name: 'Travesía', go: () => { kind = 'travesia'; showMenu('travesia'); } },
+      { name: 'Ver transmisión', go: () => { trouble = ''; showMenu('ver'); void lookAround(); } },
       { name: 'Con amigos', go: () => { trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'Carreras', go: () => showMenu('carreras') },
       { name: 'Garaje', go: () => showMenu('garaje') },
@@ -656,7 +743,9 @@ function showMenu(id: string, at = 0): void {
   screen = id;
   document.body.classList.remove('racing');
   watching = false;
-  if (id !== 'fin') { race = null; tent = false; stage.home = false; }
+  // Se salió de la carrera que estaba al aire: quien la miraba espera la próxima.
+  if (cast?.sala?.phase === 'carrera' && !(id === 'fin' && tent)) cast.send({ t: 'cierra' });
+  if (id !== 'fin') { race = null; tent = false; show = false; stage.home = false; }
   if (waiting) { waiting = false; $('load').hidden = true; }
   if (!race) tags.build(null);
   if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
@@ -690,7 +779,7 @@ function paintMenu(): void {
     const n = document.createElement('span');
     n.textContent = r.name;
     b.append(n);
-    if (r.value) { const v = document.createElement('span'); v.className = 'val'; v.textContent = r.value(); b.append(v); }
+    if (r.value) { const v = document.createElement('span'); v.className = r.turn ? 'val turn' : 'val'; v.textContent = r.value(); b.append(v); }
     b.addEventListener('pointerenter', () => { if (row !== i) { row = i; paintMenu(); } });
     b.addEventListener('click', (e) => { row = i; if (r.go) press('ok'); else press(e.offsetX < b.clientWidth * 0.75 ? 'right' : 'right'); });
     return b;
@@ -701,6 +790,7 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
   if (loading) return;
   const r = rows[row]!;
   if (m === 'up' || m === 'down') { row = wrap(row + (m === 'up' ? -1 : 1), rows.length); sound?.tick('mueve'); return paintMenu(); }
+  if (m === 'back' && screen === 'publico') { sound?.tick('no'); return leave(); }
   if (m === 'back') { const to = SCREENS[screen]!.back ?? (screen === 'fin' ? (race?.net ? 'sala' : kind) : ''); if (to) { sound?.tick('no'); showMenu(to); } return; }
   if (m === 'ok' && r.go) { sound?.tick('entra'); return r.go(); }
   if (r.turn) { sound?.tick(r.off?.() ? 'no' : 'mueve'); r.turn(m === 'left' ? -1 : 1); if (mode === 'menu') paintMenu(); }
@@ -711,11 +801,14 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number; car?: string; level?: Level; seed?: number; demo?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
-  if (settings.preset === 'auto' && auto !== best && drops < 2) { auto = best; applyQuality(); }
+  const l = Object.keys(PRESETS) as Preset[], play = kept ?? auto, mine = drops < 2 ? best : play;
+  const want = o.show && rich ? l[Math.min(l.indexOf('alta'), l.indexOf(mine) + 1)]! : mine;
+  kept = o.show ? play : null;
+  if (settings.preset === 'auto' && auto !== want) { auto = want; applyQuality(); }
   kind = k;
   const m = mapOf(map);
   $('load-name').textContent = m.name;
@@ -728,14 +821,14 @@ async function start(k: Kind, map: string, o: { luck?: number; car?: string; lev
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
   // Los hitos de siempre son los de la campaña. En lo demás salen al azar, y con amigos les tocan los mismos a todos.
-  luck = !TREKS.some((t) => t.id === map) || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
+  luck = !TREKS.some((t) => t.id === map) || o.luck === null || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id });
+  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
   notes = race.trek ? [] : readNotes(race);
-  tent = false; watching = false;
+  tent = false; watching = show = !!o.show; ended = false; calm = 0;
   over = 0; verdict = null; steer = 0; lastPlace = 0;
   tape = k === 'contra' ? { t: new Float32Array(20 * 900 * GHOST), n: 0, car: race.racers[0]!.car.spec.id } : null;
   ghost = k === 'contra' ? readGhost(map) : null;
@@ -759,12 +852,22 @@ async function start(k: Kind, map: string, o: { luck?: number; car?: string; lev
   last = performance.now();
   if (o.crew) {
     // La salida es a la misma hora para todos: se espera a que el último termine de cargar.
-    if (!link) return showMenu('amigos');
+    if (!link) return showMenu(show ? 'ver' : 'amigos');
+    if (show) {
+      // Mientras cargaba pudo terminar la carrera, o empezar otra.
+      if (!link.sala || link.sala.phase === 'espera') return showMenu('publico');
+      const now = link.run;
+      if (now && now.seed !== seed) return start('amigos', now.map, { level: now.level as Level, seed: now.seed, crew: now.grid, show: true, ...onAir(now) });
+      // Los que ya llegaron o quedaron fuera no son noticia.
+      for (const m of link.sala.crew) if (m.finish) arrive(race, m.id, m.finish); else if (m.out) drop(race, m.id, false);
+      race.events.length = 0;
+    }
     waiting = true;
-    $('load-place').textContent = 'Esperando a los demás';
+    $('load-place').textContent = show ? 'Esperando la señal' : 'Esperando a los demás';
     link.send({ t: 'listo' });
     return;
   }
+  if (!o.demo) void goLive(race);
   $('load').hidden = true;
 }
 function finish(): void {
@@ -948,6 +1051,7 @@ function advance(dt: number): void {
     waiting = false;
     $('load').hidden = true;
     race!.time = t;
+    if (show) openTv('grande');
   }
   const go = race && (mode !== 'menu' || tent) && (!paused || race.net) && !loading;
   if (go) {
@@ -962,14 +1066,17 @@ function advance(dt: number): void {
     tickRace(r, paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), run);
     for (const e of r.events) {
       stage.on(e, r);
-      if (mode === 'race') { sound?.on(e, r, at); tell(e, r); }
+      if (show) { talk?.on(e, r); if (!MINE.has(e.type)) sound?.on(e, r, at); }
+      else if (mode === 'race') { sound?.on(e, r, at); tell(e, r); }
       hook?.(e);
-      if (!r.net) continue;
+      if (cast && e.type === 'explota') booms.add(e.who);
+      if (!r.net || show) continue;
       if (e.type === 'explota' && e.who === 0) boomed = true;
       else if (e.type === 'fuera' && e.who === 0) link?.send({ t: 'fuera', boom: boomed });
       else if (e.type === 'meta') link?.send({ t: 'llego', time: r.racers[0]!.finish });
     }
-    if (r.net) link?.tell(r, dt);
+    if (r.net && !show) link?.tell(r, dt);
+    if (cast && !r.net && mode !== 'demo') cast.tellAll(r, dt, booms);
     r.events.length = 0;
     if (tape && r.time >= 0 && !r.over) {
       tapeT = r.time * 20;
@@ -978,13 +1085,13 @@ function advance(dt: number): void {
     if (mode === 'race') { sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
     // Después de la meta se espera a que el carro pare en el control.
     const last = r.racers[0]!, rolling = !!r.arrival && last.finish > 0 && !(last.home && r.time - last.home > 2.4);
-    if (tent) {
+    if (tent || show) {
       if (mode === 'menu') sound?.update(null, at, false);
       // Cuando ya no corre nadie, el menú lo cuenta y la transmisión se despide sola.
       const was = calm;
-      calm = running(r) ? 0 : calm + dt;
+      calm = running(r) && !ended ? 0 : calm + dt;
       if (calm && !was) refresh();
-      if (watching && calm > 9) showMenu('fin');
+      if (watching && calm > 9) showMenu(show ? 'publico' : 'fin');
     } else if (r.over && (over += dt) > (mode === 'demo' ? 4 : 3.4) && !rolling) finish();
     else if (mode === 'demo' && r.time > 45) showMenu('inicio');
   } else if (mode === 'menu') {
@@ -1025,7 +1132,7 @@ function adapt(ms: number, waited: boolean): void {
   if (!told) return;
   put('fps', `${Math.round(1000 / pace.mean)} c/s · ${canvas.width}×${canvas.height} · ${NAMES[preset()]}`);
   const l = Object.keys(PRESETS) as Preset[], i = l.indexOf(auto);
-  if (told === 'menos' && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; drops++; applyQuality(); }
+  if (told === 'menos' && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; if (kept) rich = false; else drops++; applyQuality(); }
 }
 /** Cuadros mandados a la tarjeta que todavía no termina. Si se le amontonan, el navegador frena de golpe. */
 const queue: WebGLSync[] = [];
@@ -1056,7 +1163,7 @@ function frame(now: number): void {
 const api = {
   get race() { return race; }, get mode() { return mode; }, get screen() { return screen; }, get quality() { return preset(); }, progress, settings, stage, renderer, Sound, maps: MAPS.map((m) => m.id), cars: CARS.map((c) => c.id),
   openTv, get air() { return air; }, get director() { return director; }, panel,
-  start, showMenu, autopilot, finish, join, create, get link() { return link; }, get waiting() { return waiting; },
+  start, showMenu, autopilot, finish, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
   step(dt: number, n = 1): void { for (let i = 0; i < n; i++) advance(dt); render(dt); },
@@ -1070,4 +1177,4 @@ showMenu('inicio');
 requestAnimationFrame(frame);
 // Abrieron el enlace que les mandaron: directo a la sala.
 const invited = codeIn(location.search);
-if (invited) { showMenu('amigos'); void join(invited); }
+if (invited) { const watch = toWatch(location.search); showMenu(watch ? 'ver' : 'amigos'); void join(invited, undefined, watch); }

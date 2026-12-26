@@ -10,7 +10,7 @@ import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { Room, type Peer } from '@raster/games/derrape/room';
-import { cleanCode, CODE_SIZE } from '@raster/games/derrape/wire';
+import { cleanCode, CODE_SIZE, type Listed } from '@raster/games/derrape/wire';
 
 /** Salas a la vez y conexiones sin saludar: de sobra para un bar, y un tope si alguien molesta. */
 const MAX_ROOMS = 12, MAX_LINKS = 120, HELLO = 5000;
@@ -18,7 +18,7 @@ const MAX_ROOMS = 12, MAX_LINKS = 120, HELLO = 5000;
 const BYE = [1001, 4000];
 
 export interface Doors { address: string; kind: string }
-export interface OpenRooms { rooms: { code: string; host: string; players: number; busy: boolean }[]; doors: Doors[] }
+export interface OpenRooms { rooms: Listed[]; doors: Doors[] }
 
 export class DerrapeRooms {
   private rooms = new Map<string, Room>();
@@ -67,7 +67,7 @@ export class DerrapeRooms {
   }
 
   list(): OpenRooms['rooms'] {
-    return [...this.rooms].filter(([, r]) => r.size).map(([code, r]) => ({ code, host: r.boss, players: r.size, busy: r.phase !== 'espera' }));
+    return [...this.rooms.values()].map((r) => r.brief).filter((b) => b !== null);
   }
 
   /** `/sala/abiertas`. Devuelve true si la petición era para aquí. */

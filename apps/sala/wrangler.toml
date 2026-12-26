@@ -9,7 +9,11 @@ workers_dev = true
 name = "SALAS"
 class_name = "Sala"
 
+[[durable_objects.bindings]]
+name = "LISTA"
+class_name = "Lista"
+
 # El plan gratis solo admite objetos con SQLite. No se guarda nada: la sala vive mientras haya alguien.
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["Sala"]
+new_sqlite_classes = ["Sala", "Lista"]

@@ -1328,3 +1328,14 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Fecha:** 2026-12-25
 **Decisión:** al quedar fuera, el jugador aparece en su carpa y la carrera se sigue calculando detrás del menú. Desde ahí puede ver la transmisión, repetir o salir. Con amigos ya no vuelve de una vez a la sala: vuelve cuando la carrera termina o cuando él quiera.
 **Por qué:** lo pidió el dueño. Antes la carrera se congelaba al quedar fuera y no había nada en vivo que mostrar. El director, las cámaras y los narradores son los mismos: solo cambia el letrero de ayuda.
+
+## D-139 — DAKART: la transmisión de otros viaja en posiciones, no en video
+**Fecha:** 2026-12-25
+**Decisión:** quien mira recibe las posiciones de los carros y su equipo dibuja la carrera, con el mismo director y los mismos narradores. Se ven salas de amigos y carreras contra la máquina, hasta 30 personas por carrera. Las de uno solo salen por defecto en la red local; por internet, solo si quien corre lo escoge.
+**Por qué:** el dueño quiere ver partidas que se estén jugando de verdad en ese momento. Mandar video costaría mucho más y gastaría el equipo de quien juega. Cloudflare no cobra los mensajes que salen, así que un espectador casi no cuesta, y una carrera contra la máquina solo manda datos mientras alguien la mira.
+
+## D-140 — DAKART se baja de la tienda y sale del programa
+**Fecha:** 2026-12-25
+**Decisión:** DAKART va en `dakart-<versión>.zip`, como PULSO. El programa de escritorio y el de Android ya no lo traen; la web `/jugar/` y el modo de desarrollo sí. Las salas siguen en el servidor de RASTER, porque un juego de la tienda no puede abrir puertos. El identificador sigue siendo `derrape`, para conservar el avance.
+**Por qué:** lo pidió el dueño. Así se actualiza sin recompilar RASTER.
+**Consecuencia:** la 0.6.1 lo instala y lo corre, pero no trae las salas: jugar con amigos y ver carreras en red local necesita la siguiente versión. El juego lo avisa. Si cambia el formato de los mensajes (`VERSION` en `wire.ts`), hay que sacar juntos el juego y RASTER.

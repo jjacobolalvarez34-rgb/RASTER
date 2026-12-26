@@ -315,9 +315,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 148, D-138) **DAKART, al quedar fuera:** aparecer en la carpa y escoger entre salir y ver la transmisión.
   - [hecho] (paso 147, D-137) **DAKART, meta con campamento,** inspirado en la llegada de cada etapa de un Dakar.
   - [detenido por el dueño] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas. Le gusta como está y no quiere que se cambie. Si se retoma, como opción aparte y apagada.
-  - [ ] **DAKART, "Ver transmisión" en el menú:** ver una carrera sin correrla.
+  - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
+  - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
-  - [ ] **DAKART, voces de los narradores:** falta que el dueño escoja entre voces inventadas o clonadas de alguien que dé permiso.
+  - [ ] **DAKART, voces de los narradores:** hay dos muestras de ElevenLabs en `D:\Admin\Downloads\DAKART-voces`. Falta que el dueño las apruebe y active un plan con licencia comercial.
   - [ ] **DAKART, repetición y exportar video** para publicidad.
   - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 

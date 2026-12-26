@@ -14,7 +14,7 @@
     "test:paredes": "vitest run --config vitest.paredes.config.ts",
     "build": "node scripts/build.mjs",
     "build:web": "pnpm --filter ./apps/screen exec vite build --config vite.web.config.ts --configLoader runner",
-    "tienda": "pnpm --filter ./server exec tsx store/pack.ts",
+    "tienda": "pnpm --filter ./apps/screen exec vite build --config vite.tienda.config.ts --configLoader runner --logLevel warn && pnpm --filter ./server exec tsx store/pack.ts",
     "start": "node dist/raster/server.mjs"
   },
   "engines": {

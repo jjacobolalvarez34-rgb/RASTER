@@ -8,9 +8,12 @@ export const NICKS = ['Relámpago', 'Guayabo', 'Ceniza', 'Pantera', 'Zurdo', 'Ce
 
 /** Lo que alguien pegó o el enlace que abrió: el código de la sala, o vacío si no hay. */
 export function codeIn(text: string): string {
-  const t = text.trim(), link = /[?&]sala=([a-z]+)/i.exec(t), code = cleanCode(link ? link[1]! : t.length <= CODE_SIZE + 3 ? t : '');
+  const t = text.trim(), link = /[?&](?:sala|ver)=([a-z]+)/i.exec(t), code = cleanCode(link ? link[1]! : t.length <= CODE_SIZE + 3 ? t : '');
   return code.length === CODE_SIZE ? code : '';
 }
+
+/** El enlace es para mirar la carrera, no para correr. */
+export const toWatch = (text: string): boolean => /[?&]ver=[a-z]/i.test(text);
 
 /** Copia un texto. En la red local no hay https y el navegador no presta el portapapeles nuevo: se usa el de antes. */
 export async function copyText(text: string): Promise<boolean> {

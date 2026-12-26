@@ -5,6 +5,8 @@ import type { Racer } from './race.ts';
 
 export const VERSION = 1;
 export const MAX_CREW = 8;
+/** Cuánta gente puede ver la carrera de una sala sin correr. */
+export const MAX_EYES = 30;
 /** Veces por segundo que cada quien cuenta dónde va. */
 export const RATE = 15;
 /** Lugar de cada número en el mensaje. El primero lo escribe la sala: así nadie habla por otro. */
@@ -28,6 +30,15 @@ export function unpack(raw: ArrayBuffer | ArrayBufferView): Float32Array | null 
   return Math.hypot(v[N.qx]!, v[N.qy]!, v[N.qz]!, v[N.qw]!) < 0.5 || Math.hypot(v[N.vx]!, v[N.vy]!, v[N.vz]!) > 250 ? null : v;
 }
 
+/** Varios carros en un mismo mensaje: así viaja la carrera de uno solo con sus rivales. */
+export function unpackAll(raw: ArrayBuffer | ArrayBufferView): Float32Array[] {
+  const from = raw instanceof ArrayBuffer ? new Uint8Array(raw) : new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength), n = from.byteLength / BYTES;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_CREW) return [];
+  return Array.from({ length: n }, (_, i) => unpack(from.subarray(i * BYTES, (i + 1) * BYTES))).filter((v) => v !== null);
+}
+/** Número de sala del primer rival de una carrera contra la máquina; los demás van en orden. */
+export const BOT = 100;
+
 /** Alguien de la sala, como lo ven todos. */
 export interface Mate {
   id: number;
@@ -44,27 +55,38 @@ export interface Mate {
   /** Segundos de la llegada; 0 = no ha llegado. */
   finish: number;
   out: boolean;
+  /** Lo maneja el computador de quien manda. */
+  bot?: boolean;
 }
 export type Phase = 'espera' | 'carga' | 'carrera';
-export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas';
+export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas' | 'publico' | 'vacia' | 'sola';
 export type FromRoom =
   | { t: 'hola'; id: number; code: string; now: number }
-  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[] }
-  | { t: 'arranca'; map: string; level: string; seed: number; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
+  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Cuántos la están viendo. */ eyes?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
+  /** `luck` solo viene en la carrera de uno solo: de qué número salieron los hitos, o null si son los de la campaña. */
+  | { t: 'arranca'; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
   | { t: 'ya'; at: number }
   | { t: 'eco'; c: number; s: number }
-  | { t: 'golpe'; id: number; d: number[]; p: number[] }
+  /** `old`: ya estaba golpeado cuando llegó quien mira. */
+  | { t: 'golpe'; id: number; d: number[]; p: number[]; old?: boolean }
   | { t: 'fuera'; id: number; boom: boolean }
   | { t: 'error'; why: Why };
 export type ToRoom =
-  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string }
+  /** `ver`: viene a mirar la carrera, no a correr. */
+  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean }
   | { t: 'yo'; name: string; car: string; paint: number; land?: string }
-  | { t: 'plan'; map: string; level: string }
+  | { t: 'plan'; map: string; level: string; open?: boolean }
+  /** Uno solo corre contra la máquina y deja ver su carrera. `me`: su lugar en la fila. */
+  | { t: 'emite'; map: string; level: string; seed: number; luck: number | null; me: number; grid: { name: string; car: string; paint: number; land: string }[] }
   | { t: 'arranca' } | { t: 'listo' } | { t: 'cierra' }
-  | { t: 'llego'; time: number }
-  | { t: 'fuera'; boom: boolean }
-  | { t: 'golpe'; d: number[]; p: number[] }
+  /** `id`: habla por uno de sus rivales. */
+  | { t: 'llego'; time: number; id?: number }
+  | { t: 'fuera'; boom: boolean; id?: number }
+  | { t: 'golpe'; d: number[]; p: number[]; id?: number; old?: boolean }
   | { t: 'eco'; c: number };
+
+/** Una carrera o sala que se puede ver ahora mismo. */
+export interface Listed { code: string; host: string; players: number; busy: boolean; map: string; solo: boolean }
 
 /** Letras de los códigos: sin las que se confunden al leerlas en voz alta o en pantalla. */
 export const LETTERS = 'ACDEFHJKLMNPRTUVWXY';

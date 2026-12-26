@@ -23,3 +23,9 @@ Para que el botón "Copiar enlace" también funcione desde la app, `VITE_SITE_UR
 ## Cuánto aguanta el plan gratis
 
 Cloudflare da 100.000 peticiones al día, y cada 20 mensajes recibidos cuentan como una. Cada carro manda 15 por segundo, así que un carro gasta unas 2.700 peticiones por hora: alcanza para unas 37 horas de carro al día (cuatro amigos, unas nueve horas). Al pasarse, las salas dejan de responder hasta el día siguiente; no cobra. Datos de la [página de precios de Cloudflare](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+
+## Quienes miran
+
+- Cada sala acepta 8 jugadores y 30 espectadores. Lo que sale hacia ellos no se cobra: un espectador cuesta unas pocas peticiones por hora.
+- `GET /sala/abiertas` da la lista de carreras abiertas. Cada sala avisa al cambiar y cada minuto; el menú pregunta cada 15 segundos mientras está abierto.
+- Una carrera contra la máquina gasta como un solo carro, y solo mientras alguien la mira.

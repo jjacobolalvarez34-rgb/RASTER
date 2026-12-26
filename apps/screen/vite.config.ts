@@ -1,3 +1,5 @@
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { SCREEN_PORT, SERVER_PORT } from '@raster/shared';
@@ -9,14 +11,21 @@ export default defineConfig({
   // /juegos/: los juegos bajados de la tienda (D-032) los sirve el servidor; mismo origen que la pantalla.
   server: { host: true, port: SCREEN_PORT, strictPort: true, proxy: { '/juegos/': `http://localhost:${SERVER_PORT}`, '/espacio': `http://localhost:${SERVER_PORT}`, '/youtube/': `http://localhost:${SERVER_PORT}`, '/sala/': { target: `http://localhost:${SERVER_PORT}`, ws: true } } },
   preview: { host: true, port: SCREEN_PORT, strictPort: true },
-  // Juegos invitados que vienen con RASTER y se escriben en TypeScript (RISCO y DAKART, beta): una página más.
+  // Juegos invitados que vienen con RASTER y se escriben en TypeScript (RISCO, beta): una página más.
+  // DAKART se baja de la tienda (D-140, vite.tienda.config.ts). En desarrollo se sigue abriendo desde aquí.
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         risco: fileURLToPath(new URL('./invitados/risco/index.html', import.meta.url)),
-        derrape: fileURLToPath(new URL('./invitados/derrape/index.html', import.meta.url)),
       },
     },
   },
+  plugins: [
+    {
+      name: 'sin-los-de-la-tienda',
+      apply: 'build',
+      writeBundle: ({ dir }) => { if (dir) rmSync(join(dir, 'invitados', 'derrape'), { recursive: true, force: true }); },
+    },
+  ],
 });
