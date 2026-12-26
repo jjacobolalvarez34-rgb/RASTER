@@ -6931,6 +6931,7 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Qué se hizo**
 - `docs/producto/DAKART-PUBLICIDAD.md`: qué es, ganchos, etapas, pistas, carros, voz, colores, qué no decir y el logo en código. El paquete con logos (SVG y PNG) y 20 capturas quedó en `D:\Admin\Downloads\DAKART-publicidad.zip`.
+- `docs/producto/PULSO-PUBLICIDAD.md`: lo mismo para PULSO, que el dueño pidió después. `PULSO-publicidad.zip` trae la marca, la animación del logo, el tráiler, 22 capturas y tres peleas contra jefes; la versión liviana va sin videos largos. Dice qué música se puede publicar y con qué crédito.
 - `eslint` ya no revisa lo que genera wrangler ni los archivos de PULSO, que son de otro proyecto.
 
 **Pruebas**

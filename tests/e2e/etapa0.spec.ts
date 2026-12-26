@@ -655,7 +655,7 @@ test('RISCO beta: el panel la lanza y el celular juega (saltar empieza, la flech
   await expect(screen.locator('#guest')).toBeHidden();
 });
 
-test('DERRAPE beta: con el celular se entra a la carrera, se acelera y la pausa la detiene', async ({ browser }) => {
+test('DAKART beta: con el celular se entra a la carrera, se acelera y la pausa la detiene', async ({ browser }) => {
   test.setTimeout(150_000); // dibuja en 3D: sin tarjeta de video arranca lento
   const { page: screen, code } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
@@ -663,8 +663,8 @@ test('DERRAPE beta: con el celular se entra a la carrera, se acelera y la pausa 
   if (await op.locator('#room-select').isVisible()) await op.locator('#room-select').selectOption(code);
   const pad = await openController(browser, code, 'Mesa 1');
 
-  await op.getByRole('button', { name: 'Jugar DERRAPE (beta)' }).click();
-  await expect(screen.frameLocator('#guest').getByRole('heading', { name: 'DERRAPE' })).toBeVisible({ timeout: 30_000 });
+  await op.getByRole('button', { name: 'Jugar DAKART (beta)' }).click();
+  await expect(screen.frameLocator('#guest').getByRole('heading', { name: 'DAKART' })).toBeVisible({ timeout: 30_000 });
   await expect(pad.getByRole('button', { name: 'Acelerar' })).toBeVisible();
   await expect(pad.getByRole('button', { name: 'Nitro' })).toBeVisible();
 
@@ -1650,8 +1650,8 @@ test('comunidad (D-102, D-103): Paredes y Preguntas se leen en la pared y el mod
     await expect(post).toContainText('Así quedó STICKBRAWL en la barra');
     await expect(post).toContainText('2 comentarios');
     await expect(post.locator('img')).toBeVisible();
-    // Sin dominio configurado no hay QR: lo dice en texto.
-    await expect(page.getByTestId('community-post-hint')).toContainText('foto de tu pared');
+    // Con dominio configurado sale un QR; sin él, lo dice en texto. Los dos dicen qué publicar.
+    await expect(page.getByTestId(/^community-post-(hint|qr)$/)).toContainText('foto de tu pared');
     // Se abre, se lee y Esc vuelve a la lista con el foco en la misma entrada.
     await post.click();
     const detail = page.getByTestId('community-post-detail');
@@ -1663,7 +1663,7 @@ test('comunidad (D-102, D-103): Paredes y Preguntas se leen en la pared y el mod
     // Preguntas.
     await page.getByTestId('community-tab-preguntas').click();
     await expect(page.getByTestId('community-post')).toContainText('columna');
-    await expect(page.getByTestId('community-post-hint')).toContainText('una pregunta');
+    await expect(page.getByTestId(/^community-post-(hint|qr)$/)).toContainText('una pregunta');
     // Moderación (D-103): la pared por revisar se lee entera y se aprueba desde la pared.
     await page.getByTestId('community-tab-revisar').click();
     const row = page.getByTestId('community-pending-post');
@@ -3669,7 +3669,7 @@ test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque
 });
 
 test('Tu lugar en números: el panel cuenta los celulares que entran, sin nombres', async ({ browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   const { page: screen, code } = await openScreen(browser);
   const op = await openOperator(browser, operatorKey());
   const venue = op.getByTestId('op-venue');

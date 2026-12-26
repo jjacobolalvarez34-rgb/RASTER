@@ -11,6 +11,7 @@ Material para presentar RASTER (por ejemplo, en la página de Mamut Herd). No es
 |---|---|
 | `RASTER-HOY.md` | **Qué hace RASTER hoy**, cosa por cosa, para grabar contenido y redes: lo nuevo, lo que engancha de cada cosa, cómo dejarla lista para la cámara y qué no decir todavía. Se actualiza en cada sesión. |
 | `DAKART-PUBLICIDAD.md` | **Todo DAKART para hacerle publicidad:** ganchos, etapas, carros, voz, colores, logo, capturas y qué no decir. El paquete con logos y capturas está en `DAKART-publicidad.zip`, fuera del repositorio. |
+| `PULSO-PUBLICIDAD.md` | **Todo PULSO para hacerle publicidad:** ganchos, escenas, jefes, qué música se puede usar, frases y qué no decir. El paquete con logo, intro, tráiler y capturas está en `PULSO-publicidad.zip`, fuera del repositorio. |
 | `RASTER.md` | Ficha completa del producto: qué es, líneas, modelo de negocio, mercado, estado y próximos pasos. |
 | `textos-web.md` | Textos listos para pegar en la web de Mamut: tarjeta corta, sección completa y llamado a la acción. |
 | `raster-seccion.html` | La sección de RASTER ya maquetada en HTML/CSS, lista para adaptar a la web de Mamut. Usa `../marca/tokens.css`. |
