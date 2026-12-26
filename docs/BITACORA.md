@@ -7328,6 +7328,8 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Cómo se probó:** hojas de cuadros de las tomas; en el montaje con voz, la frase a 5 ms de su sitio y unos 5,6 dB por encima de la música.
 
-**Sigue:** revisar el segundo montaje, y la versión vertical.
+**Segundo montaje:** entregado (39,6 s; las siete frases en su sitio y entre 4,8 y 7,2 dB por encima de la música). Los planos cortados se guardan y se reutilizan. La toma `salto-volcan` no se usó: el carro casi no se ve.
+
+**Sigue:** la versión vertical (1080×1920), grabada así y no recortada; las fotos de prueba salieron bien.
 
 **Para decidir:** vibración y gatillos del control (en PENDIENTES). **Ojo:** la voz se hizo con el plan gratis de ElevenLabs; antes de usarla para vender hay que volver a grabarla con un plan que dé licencia comercial.

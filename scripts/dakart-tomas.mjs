@@ -20,7 +20,7 @@ const TOMAS = {
   'arriba-costa': { mapa: 'costa', en: 600, v: 32, seg: 6, filas: [[-13, 3], [-25, -3], [13, -3], [25, 3]], cam: DESDE_ARRIBA },
   'arriba-nieve': { mapa: 'rally2', en: 2600, v: 30, seg: 8, filas: [[-13, 4], [-26, -4], [12, -5], [25, 3]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-34 + 10 * u, 30, 14 - 28 * u), look: k.junto(4, 0, 0), fov: 0.8 }) },
   'helicoptero': { mapa: 'rally3', en: 900, v: 36, seg: 10, filas: [[-15, 4], [13, -5], [27, 3], [40, -2]], cam: (t, u, k) => { const a = 2.6 - 2.4 * u; return { cam: 'dron', eye: k.junto(-Math.cos(a) * -24, 9 - 3 * u, Math.sin(a) * 24), look: k.junto(0, 0.8, 0), fov: 0.72 }; } },
-  'lado': { mapa: 'travesia', en: 1100, v: 36, seg: 7, filas: [[4, -5], [-9, -8], [20, 3]], cam: (t, u, k) => ({ cam: 'lado', eye: k.junto(3 - 5 * u, 0.9, 7), look: k.junto(0.6 - 1.2 * u, 0.75, 0), fov: 0.85 }) },
+  'lado': { mapa: 'travesia', en: 1100, v: 36, seg: 7, filas: [[4, -5], [-9, -8], [20, 3]], cam: (t, u, k) => ({ cam: 'lado', eye: k.junto(3 - 5 * u, 0.9, innerWidth < innerHeight ? 11 : 7), look: k.junto(0.6 - 1.2 * u, 0.75, 0), fov: 0.85 }) },
   'de-frente': { mapa: 'nevado', en: 1800, v: 32, seg: 8, filas: [[10, 3.4], [19, -3.4], [31, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(15 - 6 * u, 1.5, 2.5 - 4 * u), look: k.junto(-3, 0.9, 0), fov: 0.8 }) },
   'ciudad': { mapa: 'ciudad', en: 500, v: 34, seg: 7, ensayo: true, filas: [[12, 2.6], [25, -2.6], [40, 1]], cam: (t, u, k) => ({ cam: 'via', eye: k.paso(3.1, 2.4, 0.45), look: k.sigue(0.8, 0.5), fov: 0.95 }) },
   'transmision': { mapa: 'travesia', en: 700, v: 30, seg: 14, antes: 2, filas: [[12, 3], [26, -3], [42, 2]], tele: true },

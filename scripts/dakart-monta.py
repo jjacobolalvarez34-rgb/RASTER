@@ -1,9 +1,10 @@
 """Monta videos cortos con las tomas de dakart-tomas.mjs, cortados en los compases de una canción de PULSO y con la voz del narrador.
-Uso: python scripts/dakart-monta.py MONTAJE CARPETA CANCIONES cierre.png salida.mp4 [hoja|sonido]
-  MONTAJE: hibrida | metal · CARPETA: donde están las dakart-*.mp4 · W=1080 H=1920: vertical, con las tomas grabadas así (sin la de la transmisión, que es para pantalla ancha) · CANCIONES: donde están hibrida.mp3 y metal.mp3 · cierre: el logo, de la medida del video · hoja: solo una foto de la mitad de cada plano · sonido: rehace la mezcla con los planos ya cortados"""
+Los planos cortados se guardan y se vuelven a usar.
+Uso: python scripts/dakart-monta.py MONTAJE CARPETA CANCIONES cierre.png salida.mp4 [hoja]
+  MONTAJE: hibrida | metal · CARPETA: donde están las dakart-*.mp4 · W=1080 H=1920: vertical, con las tomas grabadas así (sin la de la transmisión, que es para pantalla ancha) · CANCIONES: donde están hibrida.mp3 y metal.mp3 · cierre: el logo, de la medida del video · hoja: solo una foto de la mitad de cada plano"""
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
-CUAL, DIR, CANCIONES, CIERRE, OUT = sys.argv[1:6]; W, H = int(os.environ.get('W', 1920)), int(os.environ.get('H', 1080)); MODO = (sys.argv + [''])[6]; HOJA = MODO == 'hoja'; FPS = 60
+CUAL, DIR, CANCIONES, CIERRE, OUT = sys.argv[1:6]; W, H = int(os.environ.get('W', 1920)), int(os.environ.get('H', 1080)); HOJA = len(sys.argv) > 6; FPS = 60
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); DERRAPE = os.path.join(RAIZ, 'apps/screen')
 BIENVENIDA = '¡Bienvenidos a DAKART! Esta tierra no perdona, y hoy la van a conocer.'
 # compas: cuánto dura · desde y hasta: el pedazo de canción · golpe: el del logo · cierre: cuánto dura el logo
@@ -17,7 +18,7 @@ MONTAJES = {
     # Del respiro al final de la canción, sin cortes: calma, los carros arrancan justo en el quiebre (segundo 9), clímax y golpe único.
     'metal': dict(compas=1.5, desde=33.0, hasta=66.0, golpe=66.0, cierre=6.6, planos=[
         ('piso-pueblo', .2, 2), ('arriba-nieve', .5, 2), ('salida', .4, 3),
-        ('persigue', 1.0, 1), ('salto-costa', 1.9, 2), ('rueda', 1.5, 1), ('piso-duna', 1.9, 1), ('salto-volcan', 1.9, 1), ('arriba-canon', 1.0, 1),
+        ('persigue', 1.0, 1), ('salto-costa', 1.9, 2), ('rueda', 1.5, 1), ('piso-duna', 2.35, 1), ('de-frente', 1.5, 1), ('arriba-canon', 1.0, 1),
         ('de-frente-ciudad', 1.2, 1), ('arriba-volcan', 1.0, 1), ('ciudad', 2.4, 1), ('helicoptero', 5.0, 1), ('persigue', 4.6, 1), ('arriba-selva', 1.0, .5), ('arriba-costa', 3.0, .5),
         ('lado', 2.0, 1), ('de-frente', 5.5, .5), ('rueda', 3.0, .5)],
         voz=[(1.5, '¡Muy buenas! Estamos en vivo, y ya rugen los motores en la línea de salida.'), (9.9, '¡Qué pelea! ¡Rueda con rueda!'), (13.0, '¡Por los aires, señores!'),
@@ -32,19 +33,19 @@ def ff(*a): subprocess.run(['ffmpeg', '-y', '-v', 'error', *map(str, a)], check=
 partes, t = [], 0.0
 for i, (toma, a, n) in enumerate(M['planos']):
     q = round((t + n * C) * FPS) - round(t * FPS); t += n * C
-    partes.append((os.path.join(DIR, 'dakart-%s.mp4' % toma), a, q, os.path.join(DIR, '%s%02d.%s' % (CUAL, i, 'jpg' if HOJA else 'mp4'))))
+    partes.append((os.path.join(DIR, 'dakart-%s.mp4' % toma), a, q, os.path.join(DIR, 'm-%s-%g-%d.%s' % (toma, a, q, 'jpg' if HOJA else 'mp4'))))
 assert abs(t - (M['hasta'] - M['desde'])) < .01, t
 
 def uno(p):
     src, a, n, dst = p
+    if os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src) and os.path.getsize(dst) > 1000: return  # ya estaba cortado
     if HOJA: ff('-ss', a + n / FPS / 2, '-i', src, '-frames:v', 1, '-vf', 'scale=%d:-2' % (W // 4), dst)
     else: ff('-ss', a, '-i', src, '-frames:v', n, '-an', '-r', FPS, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 17, *COLOR, dst)
-if MODO != 'sonido':
-    with ThreadPoolExecutor(2) as ex: list(ex.map(uno, partes))
+with ThreadPoolExecutor(2) as ex: list(ex.map(uno, partes))
 if HOJA: sys.exit()
 cierre = os.path.join(DIR, CUAL + '-cierre.mp4'); n = round(M['cierre'] * FPS)
 # El logo entra grande con el golpe y se asienta; sin letreros ni fechas.
-if MODO != 'sonido': ff('-loop', 1, '-framerate', FPS, '-i', CIERRE, '-frames:v', n, '-vf', "scale=%d:-2,zoompan=z='1+0.10*exp(-on/9)+0.00012*on':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s=%dx%d:fps=60,fade=t=in:d=0.08:color=white,fade=t=out:st=%.2f:d=0.6" % (W * 2, W, H, M['cierre'] - .6), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 17, *COLOR, cierre)
+ff('-loop', 1, '-framerate', FPS, '-i', CIERRE, '-frames:v', n, '-vf', "scale=%d:-2,zoompan=z='1+0.10*exp(-on/9)+0.00012*on':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s=%dx%d:fps=60,fade=t=in:d=0.08:color=white,fade=t=out:st=%.2f:d=0.6" % (W * 2, W, H, M['cierre'] - .6), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 17, *COLOR, cierre)
 lista = os.path.join(DIR, CUAL + '-lista.txt'); open(lista, 'w').write(''.join("file '%s'\n" % os.path.basename(f) for f in [p[3] for p in partes] + [cierre]))
 
 # La voz sale de la grabación del juego; mientras habla, la música baja.
