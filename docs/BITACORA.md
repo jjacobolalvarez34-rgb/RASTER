@@ -6946,7 +6946,7 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: subir lo de `dist/para-subir/0.6.2` a la versión 0.6.2 de GitHub y lo de `dist/para-subir/juegos` a la versión `juegos`; "Sync fork"; `VITE_SALA_URL` en Cloudflare Pages. Quitar Find Your Flame antes de que PULSO sea público.
 - Del usuario: consultar el nombre DAKART con un abogado de marcas antes de pagar pauta. Los videos de los tres niveles nuevos de PULSO ya están; faltan sus versiones verticales, si las quiere.
 
-## 2026-12-25 — Paso 153: opciones de personajes para DAKART (falta que el dueño escoja)
+## 2026-12-25 — Paso 153: opciones de personajes para DAKART (escogidas A y B)
 
 **Qué pidió el dueño:** que los presentadores y el camarógrafo tengan identidad propia, sin verse realistas, con opciones para elegir.
 
@@ -6958,5 +6958,5 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Las cuatro se dibujan sin errores. No se midieron los cuadros por segundo; se miden al pasar la escogida al juego.
 
 **Pendiente**
-- Del usuario: escoger una, o mezclar.
-- Sigue: pasarla a `crew.ts`, con la boca en movimiento al hablar, y llevar el estilo al público y a los pilotos. Sería DAKART 1.0.3.
+- El dueño escogió **A y B, intercaladas al azar** (D-143). Los modelos y la hoja quedaron guardados en `docs/juegos/dakart-personajes/`.
+- Sigue: pasarlas a `crew.ts`, con la boca en movimiento al hablar, y llevar el estilo al público y a los pilotos. Sería DAKART 1.0.3.

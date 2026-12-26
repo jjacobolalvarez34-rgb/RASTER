@@ -1350,3 +1350,8 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** 78 frases hechas con ElevenLabs van en un solo archivo de 1,3 MB (`narrador.mp3`), y `narrator.ts` dice dónde empieza cada una. Cuando la voz está activa, lo escrito es lo que se oye. Los nombres de los rivales están grabados aparte y se pegan adelante.
 **Por qué:** funciona sin internet y sin gastar en cada partida. Una frase con cifras o con nombres de amigos no se puede grabar de antemano; por eso esas quedan para la tabla y las letras.
 **Licencia:** se hizo con el plan gratis, que solo permite uso no comercial y pide dar crédito (está en Gráficos y en la ficha de la tienda). Antes de cobrar por DAKART hay que volver a grabarlas con un plan pago.
+
+## D-143 — Los personajes de DAKART salen de dos familias, al azar
+**Fecha:** 2026-12-25
+**Decisión:** el dueño escogió la A (gente de caricatura) y la B (aparatos con cara de luces), intercaladas al azar. Nada realista. Los modelos están en `docs/juegos/dakart-personajes/`.
+**Por definir al hacerlo:** si el azar es por carrera o por persona. Propuesta: por carrera, con la misma semilla para todos en una sala, para que los amigos vean a los mismos presentadores.
