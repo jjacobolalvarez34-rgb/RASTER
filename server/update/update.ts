@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import type { UpdateState } from '@raster/shared';
 
-const REPO = 'rastermamut-del/RASTER';
+export const REPO = 'jjacobolalvarez34-rgb/RASTER';
 export const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 export const DOWNLOADS = `https://github.com/${REPO}/releases/download/`;
 export const UPDATE_EVENT = 'raster:update';

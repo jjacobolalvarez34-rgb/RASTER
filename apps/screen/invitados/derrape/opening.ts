@@ -19,6 +19,7 @@ export interface Cut { scene: Scene; shot: number; seconds: number }
 const FLIGHTS = 3, TEAMS = 3;
 /** En qué parte de la ruta vuela cada toma de la tierra, y de qué lado. */
 const FLY: readonly [at: number, side: number, up: number][] = [[0.2, 1, 26], [0.52, -1, 14], [0.8, 1, 34]];
+const OVER: (typeof FLY)[number] = [0.38, -1, 48];
 
 /** Lo que se va a ver. Un equipo solo no necesita presentación de rivales, y una pista cerrada no tiene cabina ni carta. */
 export function script(r: Race): Cut[] {
@@ -26,7 +27,7 @@ export function script(r: Race): Cut[] {
   const cuts: Cut[] = [{ scene: 'logo', shot: 0, seconds: 6.2 }];
   for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: 3 });
   if (booth(r)) cuts.push({ scene: 'cabina', shot: 0, seconds: 10.5 });
-  for (let i = 0; i < Math.min(TEAMS, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 3.2 });
+  for (let i = 0; i < Math.min(TEAMS, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 2.3 });
   cuts.push({ scene: 'mapa', shot: 0, seconds: 8 });
   return cuts;
 }
@@ -47,14 +48,16 @@ export function shoot(r: Race, c: Cut, s: number): Tv {
     const who = teamAt(r, c.shot), a = r.racers[who]!.car, h = r.camp[0]!.rot, turn = c.shot % 2 ? lerp(0.62, 0.34, k) : lerp(0.3, 0.58, k), far = 6.4 + c.shot * 0.35 - k * 0.7, x = a.x + Math.sin(h + turn) * far, z = a.z + Math.cos(h + turn) * far;
     return { cam: 'bajo', who, eye: [x, ground(t, x, z) + 0.75 + k * 0.45, z], look: [a.x - Math.sin(h) * 1.4, a.y + 0.55, a.z - Math.cos(h) * 1.4], fov: 0.86 };
   }
-  // Un vuelo de dron siguiendo la ruta. El logo va encima de la primera toma.
-  const [at, side, up] = FLY[c.scene === 'tierra' ? c.shot : 0]!, from = t.length * at, go = from + s * 34, p = place(t, go, side * 34), q = place(t, go + 190, 0);
+  // Un vuelo de dron siguiendo la ruta. El logo va encima de la primera toma, y la carta sobre uno más alto y más lento.
+  const [at, side, up] = c.scene === 'mapa' ? OVER : FLY[c.scene === 'tierra' ? c.shot : 0]!, from = t.length * at, go = from + s * (c.scene === 'mapa' ? 20 : 34), p = place(t, go, side * 34), q = place(t, go + 190, 0);
   let y = 0;
   // La altura mira hacia adelante: así pasa las lomas sin dar brincos.
   for (let i = 0; i <= 6; i++) { const g = place(t, go + i * 22, side * 34); y = Math.max(y, ground(t, g.x, g.z) + up * (1 - i * 0.08)); }
   const eye: V3 = [p.x, y, p.z], look: V3 = [q.x, ground(t, q.x, q.z) + 4, q.z];
   // Si una loma tapa lo que se mira, sube hasta verlo.
   for (let i = 0; i < 8 && !clear(t, eye, look); i++) eye[1] += 9;
+  // Detrás de la carta se mira casi al horizonte: ahí está el paisaje.
+  if (c.scene === 'mapa') look[1] = Math.max(look[1], eye[1] - 22);
   return { cam: 'dron', who: 0, eye, look, fov: 0.95 };
 }
 

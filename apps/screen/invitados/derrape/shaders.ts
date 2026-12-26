@@ -74,6 +74,7 @@ out vec4 vColor;
 out vec4 vMat;
 flat out int vLayer;
 flat out float vSeed;
+flat out vec3 vTurn; // giro y tamaño: lo necesitan las ventanas para saber hacia dónde queda el cuarto
 #ifdef SHADOW
 uniform mat4 uShadowVP;
 out vec3 vShadow;
@@ -85,7 +86,7 @@ out float vClip;
 void main() {
   int layer = int(aMat.w + 0.5);
   vec3 p = aPos, n = aNormal.xyz;
-  vSeed = 0.0;
+  vSeed = 0.0; vTurn = vec3(uModel[0][0], uModel[2][0], 1.0);
 #ifdef INST
   p *= aInst.w;
   vLocal = p;
@@ -99,7 +100,7 @@ void main() {
   }
   p = vec3(p.x * aTurn.x + p.z * aTurn.y, p.y, -p.x * aTurn.y + p.z * aTurn.x) + aInst.xyz;
   n = vec3(n.x * aTurn.x + n.z * aTurn.y, n.y, -n.x * aTurn.y + n.z * aTurn.x);
-  vSeed = aTurn.w;
+  vSeed = aTurn.w; vTurn = vec3(aTurn.xy, aInst.w);
   vColor = vec4(aColor.rgb * aColor.rgb * (0.78 + 0.44 * aTurn.z), aColor.a);
 #else
   vLocal = p;
@@ -141,6 +142,7 @@ in vec3 vPos, vLocal, vNormal;
 in vec4 vColor, vMat;
 flat in int vLayer;
 flat in float vSeed;
+flat in vec3 vTurn;
 #ifdef ROAD
 in vec2 vRoad;
 uniform float uHalf;
@@ -287,11 +289,12 @@ void main() {
     tex = 0; detail = 0.0; rim = uLamp.z * 0.35; scale = 0.8;
   }
   else if (layer == 13) { tex = 11; scale = 0.12; }
+  else if (layer == 19) { tex = 15; scale = 0.4; }
   else if (layer == 16) { tex = 0; detail = 0.0; rim = uLamp.z * 0.35; }
   else if (layer == 15) { tex = 0; detail = 0.0; float back = step(col.g * 3.0, col.r) * step(0.2, col.r); emit = col * glow * 9.0 * mix(1.0, uLamp.x, back * step(0.001, uLamp.x)); }
   else if (layer == 17) { tex = 4; }
   else if (layer == 18) { tex = 0; }
-  else if (layer == 9) { sss = 1.0; scale = 0.5; }
+  else if (layer == 9) { sss = 1.0; scale = 0.5; detail = rough < 0.7 ? 0.3 : 1.0; } // las hojas sueltas ya traen su forma; el dibujo de racimos es para copas enteras
   else if (layer == 5) { sss = 0.5; scale = 0.16; }
   else if (layer == 7) scale = 0.32;
   else if (layer == 4) scale = 0.11;
@@ -357,18 +360,61 @@ void main() {
   }
 #endif
 
-  // Ventanas de edificio: cada una prende o no, y algunas titilan.
-  if (layer == 13) {
-    vec2 w = axis == 0 ? vLocal.zy : vLocal.xy;
-    vec2 cell = floor(w / vec2(1.35, 2.7)), f = fract(w / vec2(1.35, 2.7));
-    float pane = step(0.16, f.x) * step(f.x, 0.84) * step(0.22, f.y) * step(f.y, 0.86) * (axis == 1 ? 0.0 : 1.0);
-    float r = hash(cell + floor(vSeed * 97.0)), row = hash(vec2(cell.y, vSeed * 31.0));
-    float lit = step(0.66, r) * step(0.3, row) * (0.35 + 0.65 * hash(cell * 1.7 + 3.1));
-    vec3 warm = r > 0.975 ? vec3(0.1, 0.8, 1.0) : r > 0.95 ? vec3(1.0, 0.12, 0.45) : r > 0.76 ? vec3(1.0, 0.58, 0.26) : vec3(0.7, 0.8, 1.0);
-    emit += warm * lit * pane * glow * 1.4 * smoothstep(320.0, 40.0, dist) * smoothstep(-10.0, 50.0, dist);
-    emit += warm * lit * glow * 0.26 * smoothstep(40.0, 320.0, dist) * (axis == 1 ? 0.0 : 1.0);
-    rough = mix(rough, 0.12, pane); col = mix(col, vec3(0.02), pane);
+  // Ventanas de edificio. La cuadrícula sigue al modelo: 2,4 m de ancho y 3 de alto; en los edificios más
+  // grandes caben más ventanas, no ventanas más grandes.
+#ifdef WINDOWS
+  if (layer == 13 || layer == 19) {
+    float big = max(vTurn.z, 0.01), many = max(1.0, floor(big + 0.5));
+    vec2 size = vec2(2.4, 3.0) / many, w = (vec2((axis == 0 ? vLocal.z : vLocal.x) + 6.0 * big, vLocal.y - 4.0 * big) / big) / size;
+    vec2 cell = floor(w), f = fract(w), aa = fwidth(w);
+    vec4 hole = layer == 19 ? vec4(0.2, 0.24, 0.8, 0.8) : vec4(0.04, 0.1, 0.96, 0.95);
+    vec2 e = smoothstep(hole.xy - aa, hole.xy + aa, f) * (1.0 - smoothstep(hole.zw - aa, hole.zw + aa, f));
+    float pane = axis == 1 || w.y < 0.0 ? 0.0 : e.x * e.y, dice = hash(cell + floor(vSeed * 97.0) + float(axis) * 13.0), other = fract(dice * 91.7);
+    vec4 luck = fract(dice * vec4(417.3, 733.1, 1291.7, 57.3)); // más suertes sin volver a calcular
+    float on = step(0.55, dice) * step(0.18, hash(vec2(cell.y, vSeed * 31.0))) * (0.45 + 0.55 * other);
+    vec3 warm = dice > 0.985 ? vec3(0.25, 0.75, 1.0) : dice > 0.97 ? vec3(1.0, 0.25, 0.55) : dice > 0.7 ? vec3(1.0, 0.6, 0.28) : vec3(1.0, 0.82, 0.58);
+    // De lejos basta el color de la luz.
+    float far = smoothstep(70.0, 120.0, dist);
+    emit += warm * on * glow * mix(pane * 0.8, 0.26 * (axis == 1 || w.y < 0.0 ? 0.0 : 1.0), smoothstep(110.0, 320.0, dist)) * far;
+#ifdef LIGHTS
+    if (pane > 0.01 && far < 1.0) {
+      // El cuarto no existe: se calcula dónde pegaría la mirada dentro de una caja detrás del vidrio.
+      vec3 d = vec3(-V.x * vTurn.x + V.z * vTurn.y, -V.y, -V.x * vTurn.y - V.z * vTurn.x), r = axis == 0 ? vec3(d.z, d.y, abs(d.x)) : vec3(d.x, d.y, abs(d.z));
+      r.z = max(r.z, 0.06); r.xy += step(abs(r.xy), vec2(0.001)) * 0.002;
+      vec2 m = size * big, g = f + r.xy / r.z * 0.14 / m, inner = (g - hole.xy) / (hole.zw - hole.xy);
+      float glass = step(0.0, min(min(inner.x, inner.y), min(1.0 - inner.x, 1.0 - inner.y)));
+      float bars = max(step(abs(inner.x - 0.5), 0.022), max(step(0.965, max(inner.x, 1.0 - inner.x)), step(0.965, max(inner.y, 1.0 - inner.y))));
+      vec3 room = vec3(m, 2.6 + 1.6 * other), P = vec3(g * m, 0.0), reach = (step(0.0, r) * room - P) / r;
+      float q = min(reach.x, min(reach.y, reach.z));
+      vec3 H = P + r * q, lamp = H - vec3(room.x * 0.5, room.y * 0.94, room.z * 0.45);
+      vec3 wall = mix(mix(vec3(0.62, 0.5, 0.36), vec3(0.38, 0.5, 0.5), step(0.5, other)), vec3(0.6, 0.3, 0.22), step(0.8, other));
+      vec2 back = H.xy / room.xy;
+      if (q == reach.y) wall = r.y < 0.0 ? vec3(0.2, 0.11, 0.06) : vec3(0.75);
+      else if (q == reach.z) {
+        float door = step(abs(back.x - 0.22 - 0.5 * dice), 0.1) * step(back.y, 0.72), frame = step(abs(back.x - 0.75 + 0.5 * dice), 0.12) * step(abs(back.y - 0.6), 0.12);
+        wall = mix(mix(wall, vec3(0.13, 0.07, 0.04), door), vec3(0.08, 0.2, 0.24), frame * (1.0 - door));
+      }
+      // Un mueble bajo contra el vidrio y, en algunas, alguien de pie.
+      vec3 near = P + r * 0.9; vec2 who = (near.xy / m - vec2(0.3 + 0.4 * other, 0.42)) * m;
+      float body = step(0.86, luck.x) * step(min(length(who - vec2(0.0, 0.5)) - 0.13, length(vec2(who.x, max(abs(who.y + 0.1) - 0.3, 0.0))) - 0.2), 0.0);
+      float curtain = step(0.45, luck.y) * step(0.62 - 0.45 * other, abs(inner.x - 0.5) * 2.0);
+      vec3 seen = wall * (0.12 + 1.5 / (1.0 + 0.9 * dot(lamp, lamp)));
+      seen = mix(seen, vec3(0.015), body);
+      seen = mix(seen, vec3(0.7, 0.62, 0.5) * (0.42 + 0.16 * sin(inner.x * 70.0)), curtain);
+      float tele = step(0.93, luck.z), tv = tele * (0.6 + 0.4 * sin(uTime * 7.0 + dice * 40.0) * sin(uTime * 3.1));
+      vec3 bulb = mix(warm, vec3(0.4, 0.6, 1.0), tele) * max(on, tv * 0.5);
+      emit += seen * bulb * glow * 3.4 * pane * glass * (1.0 - bars) * (1.0 - far);
+      col = mix(col, mix(col * 0.4, mix(seen * 0.03, vec3(0.05), bars), glass), pane);
+      rough = mix(rough, 0.06, pane * glass * (1.0 - bars));
+    } else
+#else
+    emit += warm * on * glow * pane * 0.8 * (1.0 - far);
+#endif
+    { rough = mix(rough, 0.12, pane); col = mix(col, vec3(0.02), pane); }
+    // Debajo de cada ventana escurre el agua y se mancha la pared.
+    if (layer == 19) col *= 1.0 - 0.35 * (1.0 - pane) * smoothstep(0.24, 0.05, f.y) * step(abs(f.x - 0.5), 0.3) * (1.0 - far);
   }
+#endif
   if (layer == 17) {
     vec2 q = vPos.xz * 0.05 + vec2(0.0, uTime * 0.03);
     float a = texture(uNoise, q).r, b = texture(uNoise, q * 2.7 - uTime * 0.02).b;

@@ -7104,3 +7104,28 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Pendiente**
 - Del usuario: Sync fork, para tenerla en la página. La versión de la tienda sigue en la 1.0.3.
+
+## 2026-12-26 — Paso 160: cuenta de GitHub suspendida, y propuestas de árboles, ciudad y set
+
+**Qué pasó:** GitHub suspendió `rastermamut-del`, la cuenta extra desde donde publicaba Cloudflare y donde estaban los instaladores y la tienda. La cuenta principal funciona bien. Se hizo copia completa de los cuatro repositorios en `D:\Respaldos\2026-12-26` y todo pasa a la cuenta principal (D-148).
+
+**Qué se hizo**
+- **Direcciones nuevas** para actualizaciones, tienda y descargas de la página.
+- **Ciudad de DAKART** (D-149): cuartos detrás de las ventanas, ladrillo, balcones, terrazas con matas, vitrinas con toldo y tres clases de edificio.
+- **Propuestas en imágenes, para que el dueño escoja** (no están en el juego): tres estilos de árboles (velas como el logo, especies de Colombia y papel plegado) y un set nuevo para los presentadores. Modelos en `.tmp/propuestas/`.
+- **Presentación de la etapa:** la carta sale sobre un vuelo por la tierra, y cada equipo dura 2,3 segundos en vez de 3,2.
+- **Música:** el agente entregó cuatro canciones para la radio (jazz con solo de saxo, jazz-funk, cumbia y surf) en `.tmp/musica/radio`. Se le mandaron al dueño.
+
+**Pruebas**
+- Actualizaciones, tienda y página: 103 en verde. DAKART: 77 en verde. Tipos y estilo bien.
+- Carta vista en Nevado. El polvo de la nieve, visto desde atrás en movimiento: sí tapa al carro de adelante.
+
+**Sin comprobar**
+- La prueba completa de RASTER (e2e) y la de la página publicada no se corrieron.
+- La ciudad con pantalla dividida, que dibuja todo dos veces.
+- Los árboles nuevos traen más triángulos (de 1.200 a 2.600): antes de usarlos hay que hacer la versión lejana y medir.
+
+**Pendiente**
+- Del usuario: escoger árboles y set; conectar Cloudflare a su cuenta (pasos en `PENDIENTES.md`).
+- Sigue: que la pantallita no lo saque al terminar la carrera, y el logo como transición.
+- Antes de que PULSO sea público: quitar Find Your Flame.

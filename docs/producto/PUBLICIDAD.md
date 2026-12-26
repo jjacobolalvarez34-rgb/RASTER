@@ -55,7 +55,7 @@ PULSO no es de Mamut Herd. Antes de usarlo en publicidad hay que pedir permiso a
 
 - **Windows:** instalador y versión portable. Abre con una animación de encendido del proyector y el logo.
 - **Android:** app construida y firmada por Mamut Herd (para proyectores con Android, TV box o un celular conectado a un televisor). **Todavía no se ha probado en un aparato real.**
-- Versión actual: **0.2.0**. Las descargas están en GitHub (`rastermamut-del/RASTER`, sección de versiones) y en los botones de la landing.
+- Versión actual: **0.2.0**. Las descargas están en GitHub (`jjacobolalvarez34-rgb/RASTER`, sección de versiones) y en los botones de la landing.
 - **Cuenta opcional:** plan Gratis (todo lo de arriba). El plan Pro existe en la cuenta, pero todavía no tiene nada que vender (ver la sección 5).
 
 ### Página web

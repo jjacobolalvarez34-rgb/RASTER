@@ -171,7 +171,7 @@ Van en este orden. Cada recorrido está dibujado a mano; lo que cae en la pista 
 6. **Paso helado:** nieve y hielo, y una avalancha que viene detrás.
 7. **La refinería:** prensas con ritmo, trenes y barriles.
 8. **Garganta de fuego:** un volcán de bajada, con géiseres, meteoros y la lava detrás.
-9. **Última noche:** la ciudad, con siete clases de peligros a la vez y El Demoledor detrás.
+9. **Última noche:** la ciudad, con siete clases de peligros a la vez y El Demoledor detrás. Edificios de ladrillo y de vidrio, con cuartos que se ven por las ventanas (D-149).
 
 Todo peligro avisa antes de golpear: nunca pega sin verse venir.
 

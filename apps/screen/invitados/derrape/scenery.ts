@@ -9,13 +9,13 @@ import { sees, STRIDE, upload, type GL, type Mesh, type MeshData, type Program, 
 import { WorldGround } from './ground.ts';
 import { LAYER, Shape } from './mesh.ts';
 import type { Mood } from './moods.ts';
-import { propModel } from './prop-models.ts';
+import { formOf, propModel } from './prop-models.ts';
 
 const TILE = 32;
 interface Tile { vao: WebGLVertexArrayObject; x: number; y: number; z: number; r: number }
 interface Piece { mesh: Mesh; x: number; y: number; z: number; r: number }
 interface Bucket { from: number; count: number; x: number; y: number; z: number; r: number }
-interface Group { near: Mesh; far: Mesh; vaoNear: WebGLVertexArrayObject; vaoFar: WebGLVertexArrayObject; buffer: WebGLBuffer; buckets: Bucket[]; tall: number }
+interface Group { near: Mesh; far: Mesh; vaoNear: WebGLVertexArrayObject; vaoFar: WebGLVertexArrayObject; buffer: WebGLBuffer; buckets: Bucket[]; tall: number; windows: boolean }
 
 /** Escribe un vértice en el formato común. */
 class Pack {
@@ -45,6 +45,8 @@ export class Scenery {
   readonly road: Piece[] = [];
   readonly rails: Piece[] = [];
   readonly groups: Group[] = [];
+  private readonly queue: { g: Group; b: Bucket; d: number }[] = [];
+  get city(): boolean { return this.groups.some((g) => g.windows); }
   private readonly spot = new Map<Prop, { buffer: WebGLBuffer; byte: number }>();
   private gone = new Set<Prop>();
   water: Mesh | null = null;
@@ -211,10 +213,12 @@ export class Scenery {
     this.gone = new Set(broken);
   }
   private buildProps(): void {
-    const { gl, track: t, mood } = this, kinds = new Map<PropKind, typeof t.props>();
-    for (const p of t.props) { const l = kinds.get(p.kind); if (l) l.push(p); else kinds.set(p.kind, [p]); }
-    for (const [kind, list] of kinds) {
-      const data = new Float32Array(list.length * 8), buckets: Bucket[] = [], nearData = propModel(kind, false, mood), farData = propModel(kind, true, mood);
+    const { gl, track: t, mood } = this;
+    // De algunas cosas hay varios modelos: cada una siempre escoge el mismo.
+    const forms = new Map<string, { kind: PropKind; form: number; list: typeof t.props }>();
+    for (const p of t.props) { const form = formOf(p), id = `${p.kind} ${form}`, l = forms.get(id); if (l) l.list.push(p); else forms.set(id, { kind: p.kind, form, list: [p] }); }
+    for (const { kind, form, list } of forms.values()) {
+      const data = new Float32Array(list.length * 8), buckets: Bucket[] = [], nearData = propModel(kind, false, mood, false, form), farData = propModel(kind, true, mood, false, form);
       list.forEach((p, i) => data.set([p.x, p.y, p.z, p.size, Math.cos(p.rot), Math.sin(p.rot), p.tint, (p.tint * 7.31) % 1], i * 8));
       // En una pista se agrupan por tramo; en el mundo abierto, por cuadro.
       const plot = (p: Prop): number => Math.floor(p.x / PLOT) * 1000 + Math.floor(p.z / PLOT), together = t.world ? (a: Prop, b: Prop): boolean => plot(a) === plot(b) : (a: Prop, b: Prop): boolean => b.s - a.s < 40;
@@ -240,7 +244,7 @@ export class Scenery {
         return m;
       };
       const near = make(nearData), far = make(farData);
-      this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius });
+      this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius, windows: kind === 'edificio' });
       this.trash.push(() => gl.deleteBuffer(buffer));
       list.forEach((p, i) => this.spot.set(p, { buffer, byte: i * 32 }));
     }
@@ -265,21 +269,37 @@ export class Scenery {
       gl.drawElements(gl.TRIANGLES, p.mesh.count, gl.UNSIGNED_INT, 0);
     }
   }
-  drawProps(planes: Float32Array, eye: V3, far: number, swap: number, p: Program): void {
+  /** Los edificios van aparte: su dibujo cuesta más, así que primero lo cercano y sin las caras de atrás. */
+  drawBuildings(planes: Float32Array, eye: V3, far: number, swap: number): void {
+    const { gl, queue } = this;
+    queue.length = 0;
+    for (const g of this.groups) if (g.windows) for (const b of g.buckets) {
+      const d = Math.hypot(b.x - eye[0], b.z - eye[2]) - b.r;
+      if (d <= far && sees(planes, b.x, b.y, b.z, b.r)) queue.push({ g, b, d });
+    }
+    queue.sort((a, b) => a.d - b.d);
+    gl.enable(gl.CULL_FACE);
+    for (const { g, b, d } of queue) this.drawBucket(g, b, d < swap * 0.6 ? g.near : g.far);
+    gl.disable(gl.CULL_FACE);
+  }
+  private drawBucket(g: Group, b: Bucket, m: Mesh): void {
     const { gl } = this;
+    gl.bindVertexArray(m.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, b.from * 32);
+    gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, b.from * 32 + 16);
+    gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0, b.count);
+  }
+  drawProps(planes: Float32Array, eye: V3, far: number, swap: number, p: Program): void {
     for (const g of this.groups) {
+      if (g.windows) continue;
       // Lo bajito se deja de dibujar antes. En campo abierto se ve de más lejos y se encoge en vez de desaparecer.
       const reach = this.ground ? Math.min(far * 1.3, 90 + g.tall * 75) : Math.min(far, 60 + g.tall * 42);
       if (this.ground) p.f('uReach', reach * 0.75, reach);
       for (const b of g.buckets) {
       const d = Math.hypot(b.x - eye[0], b.z - eye[2]) - b.r;
       if (d > reach || !sees(planes, b.x, b.y, b.z, b.r)) continue;
-      const m = d < swap ? g.near : g.far;
-      gl.bindVertexArray(m.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
-      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, b.from * 32);
-      gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, b.from * 32 + 16);
-      gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0, b.count);
+      this.drawBucket(g, b, d < swap ? g.near : g.far);
       }
     }
   }

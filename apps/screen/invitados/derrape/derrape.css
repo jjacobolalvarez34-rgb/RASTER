@@ -1284,14 +1284,14 @@ body.opening #count {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 4vw;
-  padding-bottom: 12vh;
-  background: #1a1210;
+  gap: 3vw;
+  padding: 0 4.5vw 14vh;
+  /* La tierra sigue viéndose detrás: solo se oscurece donde hay texto. */
+  background: linear-gradient(90deg, #1a1210e0 0, #1a1210a6 52%, #1a121000 82%);
 }
 #opening .op-map canvas {
-  height: 80vh;
-  width: 80vh;
+  height: 70vh;
+  width: 70vh;
   box-shadow: 0 0 0 0.6vh #f3ead9;
 }
 #opening .op-map ol {
@@ -1318,7 +1318,7 @@ body.opening #count {
   position: absolute;
   left: 4.5vw;
   bottom: 5vh;
-  max-width: 70vw;
+  max-width: 62vw;
   padding: 1.2vh 2vh;
   background: #1a1210e6;
   font-size: max(15px, 2.4vh);

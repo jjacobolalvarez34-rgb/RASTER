@@ -118,6 +118,12 @@ const LOOKS: [Look, bump: number][] = [
     const n = ridges(x + (layers(x, y, 4, 331, 3) - 0.5) * 0.12, y, 4, 333, 6), [gap, out] = blocks(x, y, 26, 26, 337), stone = ss(0.62, 0.8, out) * ss(0, 0.3, gap) * ss(0.42, 0.6, layers(x, y, 5, 339, 2)), h = n * 0.8 + stone * 0.16;
     return [h, 0.5 + (n - 0.62) * 0.75 + stone * 0.12, h];
   }, 2.4],
+  // ladrillo: hiladas trabadas, cada pieza con su tono y su canto comido.
+  [(x, y) => {
+    const row = Math.floor(y * 32), u = x * 10 + (row % 2) * 0.5, i = Math.floor(u), fx = u - i, fy = y * 32 - row, own = pick(i, row, 10, 32, 401), worn = layers(x, y, 24, 403, 2) - 0.5, dirt = layers(x, y, 3, 405, 4) - 0.5;
+    const in1 = ss(0.02, 0.07, Math.min(fx, 1 - fx) + worn * 0.03) * ss(0.08, 0.24, Math.min(fy, 1 - fy) + worn * 0.1);
+    return [in1 * (0.55 + own * 0.25) + worn * 0.2, in1 > 0.5 ? 0.42 + (own - 0.5) * 0.34 + worn * 0.16 + dirt * 0.24 : 0.62 + dirt * 0.2, 0.62 + worn * 0.4 + (1 - in1) * 0.1];
+  }, 1.5],
 ];
 
 export const LAYERS = LOOKS.length;

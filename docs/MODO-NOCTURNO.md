@@ -59,4 +59,4 @@ Una alarma solo entra cuando Claude Code está quieto. Si llega mientras se trab
 
 ## Al volver el dueño
 
-Decirle en pocas líneas dónde quedó todo, qué se subió y qué tiene que probar él (con pasos exactos), y recordarle el "Sync fork" de GitHub.
+Decirle en pocas líneas dónde quedó todo, qué se subió y qué tiene que probar él (con pasos exactos).

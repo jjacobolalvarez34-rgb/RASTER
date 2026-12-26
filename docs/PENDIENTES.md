@@ -331,17 +331,21 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [en curso, 2026-12-26, pedido del dueño] **DAKART:** montañas con textura más real gastando lo mínimo [hecho, D-145] y mejor música: ninguna de las primeras le gustó y solo la quiere de fondo en la transmisión. Hay dos candidatas nuevas por escoger. "La idea es que personas con bajos recursos puedan jugar y tener una experiencia no solo de carrera, sino visual también".
   - [hecho 2026-12-26] **PULSO:** música propia. Las tres (pop, metal e híbrida) le encantaron y están en `marca/musica/` de ballmusic. Para el tráiler escogió la pop ("yo creo que la de pop").
   - [ ] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
+  - [Dueño] (2026-12-26) **GitHub suspendió la cuenta `rastermamut-del`** (de ahí publicaba Cloudflare y se bajaban los instaladores y la tienda). El dueño decidió no usar más una cuenta extra (D-148). Le toca:
+    1. En Cloudflare Pages, crear un proyecto conectado a `jjacobolalvarez34-rgb/RASTER`, rama `main`, con los datos de `apps/landing/LEEME.md`.
+    2. Subir la próxima versión de RASTER y la tienda a las versiones de esa cuenta. La 0.6.3 y las anteriores todavía buscan en la suspendida: no van a encontrar tienda ni avisos.
+    3. Si quiere recuperar la cuenta: leer el correo de GitHub y apelar en su soporte.
   - **Orden dado por el dueño el 2026-12-26 (manda sobre lo de abajo).** No sacar DAKART 1.0.4 hasta acabar el primer grupo.
     1. [hecho 2026-12-26, D-147; falta probarla con dos controles de verdad] **Pantalla dividida.**
-    2. **Propuestas con ejemplo:** árboles y pinos, la ciudad y el set de los presentadores.
-    3. **Presentación de la etapa:** la carta con paisaje detrás, los equipos más rápido y el polvo blanco más visible.
+    2. [propuestas enviadas 2026-12-26; falta que el dueño escoja] **Propuestas con ejemplo:** árboles y pinos (tres estilos), la ciudad (ya está en el juego, D-149) y el set de los presentadores. Modelos e imágenes en `.tmp/propuestas/`.
+    3. [hecho 2026-12-26; falta que el dueño lo vea] **Presentación de la etapa:** la carta con paisaje detrás, los equipos más rápido y el polvo blanco más visible.
     4. **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
     5. **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.
     6. **Radio:** la música nueva es demasiado movida para la transmisión; va en una radio, de fondo mientras se maneja.
     7. **Eventos.** Se crean con la cuenta de moderador del dueño; después se verá si hace falta una propia.
     8. **Megamundo.**
     9. **Tráiler de PULSO** (con la canción pop) y **tomas de video de DAKART:** carreras enteras, cámara quieta en el piso con el carro pasando, desde arriba, y de la transmisión.
-  - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa; sin empezar)
+  - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa) [hecho 2026-12-26; falta que lo vea]
     - **Carta:** que no salga sola sobre un fondo liso. Es una escena aparte, pero detrás debe seguir viéndose el paisaje.
     - **Equipos:** la presentación de los carros, un poco más rápida (hoy, 3,2 segundos por equipo).
     - **Polvo blanco en la nieve:** no lo pudo ver bien. Que se note más.

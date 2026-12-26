@@ -353,6 +353,7 @@ export class Renderer {
     const i = setup(['INST']);
     if (!dark && m.snow) i.f('uSnow', m.snow);
     sc.drawProps(planes, eye, far, dark || pass === 'reflejo' ? 0 : q.swap, i);
+    if (sc.city) { const c = setup(dark ? ['INST'] : ['INST', 'WINDOWS']); if (!dark && m.snow) c.f('uSnow', m.snow); sc.drawBuildings(planes, eye, far, dark || pass === 'reflejo' ? 0 : q.swap); }
     if (ground) {
       if (dark) return;
       const g = this.prog('mundo', WORLD_VERT, WORLD_FRAG, defs).use();

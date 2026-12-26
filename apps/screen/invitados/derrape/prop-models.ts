@@ -29,7 +29,88 @@ function rock(s: Shape, r: number, seed: number, rows: number, sides: number, m:
   s.use(m).with({ s: squash }, () => s.blob(r, rows, sides, (x, y, z) => 0.78 + 0.42 * (fbm(x * 1.4 + z * 0.7, y * 1.4 - z, seed, 3) + 0.35)));
 }
 
-export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false): MeshData {
+/** Cuántos modelos distintos hay de cada cosa. */
+const FORMS: Partial<Record<PropKind, number>> = { edificio: 3 };
+export const formOf = (p: { kind: PropKind; tint: number }): number => Math.floor(p.tint * 0.9999 * (FORMS[p.kind] ?? 1));
+
+const BRICKS = ['#a4512f', '#b5714a', '#8c3f2c'].map(hex);
+/** Los edificios de la ciudad. Todo cae en la cuadrícula de las ventanas: 2,4 m a lo ancho y pisos de 3 m desde los 4 m. */
+function building(s: Shape, form: number, far: boolean, r: () => number): void {
+  const top: Mat3 = { color: hex('#4a463f'), rough: 0.9, layer: 'concreto' }, trim: Mat3 = { color: hex('#8a8172'), rough: 0.85, layer: 'concreto' };
+  const brick = (c: V3): Mat3 => ({ color: c, rough: 0.85, glow: 0.5, layer: 'fachada' }), glass: Mat3 = { color: hex('#2b2c36'), rough: 0.5, glow: 0.5, layer: 'ventana' };
+  const floor = (n: number): number => 4 + n * 3;
+  s.shade = (_x, y) => Math.min(1, 0.5 + Math.max(0, y) * 0.08);
+  /** Un cuerpo entre dos pisos, con su remate. */
+  const body = (m: Mat3, w: number, d: number, x: number, z: number, from: number, to: number): void => {
+    s.use(m).box(w, floor(to) - floor(from), d, x, (floor(to) + floor(from)) / 2, z);
+    s.use(trim).box(w + 0.5, 0.35, d + 0.5, x, floor(to) + 0.1, z);
+    if (!far) s.use(top).box(w + 0.1, 0.9, 0.2, x, floor(to) + 0.6, z + d / 2 - 0.1).box(w + 0.1, 0.9, 0.2, x, floor(to) + 0.6, z - d / 2 + 0.1).box(0.2, 0.9, d - 0.2, x + w / 2 - 0.05, floor(to) + 0.6, z).box(0.2, 0.9, d - 0.2, x - w / 2 + 0.05, floor(to) + 0.6, z);
+  };
+  /** Lo mismo en las cuatro caras; `out` crece hacia la calle. */
+  const sides = (draw: () => void): void => { for (let i = 0; i < 4; i++) s.with({ r: [0, (i * Math.PI) / 2, 0] }, draw); };
+  const wall = (w: number, h: number, x: number, y: number, z: number): void => { s.face([x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]); };
+  // El primer piso: vitrinas, toldos y puerta.
+  s.use(top).box(12, 5, 12, 0, 1.5, 0);
+  s.use(trim).box(12.5, 0.35, 12.5, 0, 3.95, 0);
+  const shop = [hex('#ffb060'), hex('#ffd9a0'), hex('#9fd8ff')][form]!, awn = [hex('#e4572e'), hex('#f5a623'), hex('#2f7a6a')][form]!;
+  if (far) sides(() => { s.use(lamp(shop, 0.12)).face([-5, 0.4, 6.03], [5, 0.4, 6.03], [5, 2.6, 6.03], [-5, 2.6, 6.03]); });
+  else sides(() => {
+    for (const x of [-3.9, 0, 3.9]) {
+      s.use(lamp(shop, 0.09 + r() * 0.1)); wall(2.9, 2.1, x, 1.5, 6.03);
+      // Marcos planos: a la velocidad del carro nadie les ve el canto.
+      s.use(DARK); wall(3.1, 0.14, x, 0.42, 6.07); wall(0.1, 2.2, x, 1.5, 6.07); wall(0.12, 2.2, x - 1.5, 1.5, 6.07); wall(0.12, 2.2, x + 1.5, 1.5, 6.07);
+      s.use({ color: awn, rough: 0.8 }).face([x - 1.7, 2.75, 6.05], [x - 1.7, 2.3, 7.1], [x + 1.7, 2.3, 7.1], [x + 1.7, 2.75, 6.05]).face([x - 1.7, 2.08, 7.1], [x + 1.7, 2.08, 7.1], [x + 1.7, 2.3, 7.1], [x - 1.7, 2.3, 7.1]).face([x - 1.7, 2.3, 7.1], [x - 1.7, 2.75, 6.05], [x + 1.7, 2.75, 6.05], [x + 1.7, 2.3, 7.1]);
+    }
+  });
+  const tank = (y: number): void => { s.use(DARK).lathe([[0.95, y], [1, y + 1.5], [0.75, y + 1.9], [0.01, y + 2]], 9); };
+  if (form === 0) {
+    // Bloque de ladrillo con balcones y cornisas.
+    body(brick(BRICKS[0]!), 12, 12, 0, 0, 0, 7);
+    body(brick(BRICKS[1]!), 7.2, 7.2, 0, 0, 7, 9);
+    if (far) return;
+    sides(() => {
+      s.use(trim).box(0.5, 21, 0.3, -5.9, floor(3.5), 6.08).box(12.3, 0.28, 0.3, 0, floor(2), 6.1).box(12.3, 0.28, 0.3, 0, floor(5), 6.1);
+      for (const k of [1, 3]) for (let n = 0; n < 7; n++) {
+        const x = -4.8 + k * 2.4, y = floor(n) + 0.42;
+        const a = x - 1.05, b = x + 1.05, z = 7, top = y + 0.95;
+        s.use(trim).face([a, y, 6], [a, y, z], [b, y, z], [b, y, 6]).face([a, y - 0.18, 6], [b, y - 0.18, 6], [b, y - 0.18, z], [a, y - 0.18, z]); wall(2.1, 0.18, x, y - 0.09, z);
+        // La baranda: dos barras y los lados, por dentro y por fuera.
+        s.use(DARK); wall(2.1, 0.07, x, top, z); wall(2.1, 0.05, x, y + 0.5, z); for (let i = 0; i < 5; i++) wall(0.045, 0.9, a + 0.05 + i * 0.5, y + 0.5, z);
+        s.face([b, top - 0.06, z], [b, top - 0.06, 6], [b, top, 6], [b, top, z]).face([a, top - 0.06, 6], [a, top - 0.06, z], [a, top, z], [a, top, 6]);
+        if (r() < 0.3) s.use({ color: hex('#3f6a2c'), rough: 0.6, layer: 'hoja' }).with({ t: [x + 0.6 - r() * 1.2, y + 0.45, 6.75], s: [1, 0.8, 0.6] }, () => s.blob(0.38, 3, 5, (a, b, c) => 0.8 + 0.4 * noise(a * 3, b * 3 + c * 3, 5)));
+      }
+    });
+    tank(floor(9));
+    s.use(STEEL).tube([2.4, floor(9), 1], [2.4, floor(9) + 5, 1], 0.06, 0.03, 5).tube([1.6, floor(9) + 4, 1], [3.2, floor(9) + 4, 1], 0.03, 0.03, 4).tube([1.9, floor(9) + 3.4, 1], [2.9, floor(9) + 3.4, 1], 0.03, 0.03, 4);
+  } else if (form === 1) {
+    // Torre de vidrio, con aletas y corona.
+    body(glass, 12, 12, 0, 0, 0, 8);
+    body(glass, 7.2, 7.2, 0, 0, 8, 12);
+    s.use(lamp(hex('#26c6ff'), 0.42)).box(7.8, 0.12, 0.12, 0, floor(12) + 0.35, 3.85).box(7.8, 0.12, 0.12, 0, floor(12) + 0.35, -3.85).box(0.12, 0.12, 7.8, 3.85, floor(12) + 0.35, 0).box(0.12, 0.12, 7.8, -3.85, floor(12) + 0.35, 0);
+    s.use(lamp(hex('#ff2d8a'), 0.42)).box(0.14, 21, 0.14, -6.15, 15, 6.15);
+    if (far) return;
+    sides(() => { for (let k = 0; k <= 5; k++) s.use(STEEL).box(0.12, 24, 0.42, -6 + k * 2.4, 16, 6.15); s.use(STEEL).box(12.4, 0.16, 0.3, 0, floor(4), 6.12); });
+    s.use(STEEL).tube([1, floor(12), 0], [1, floor(12) + 9, 0], 0.12, 0.04, 5);
+    s.use(lamp([1, 0.06, 0.04], 0.6)).box(0.3, 0.3, 0.3, 1, floor(12) + 9, 0);
+    s.use(top).box(2.4, 1.6, 3, 4.4, floor(8) + 0.9, 3).box(1.6, 1.4, 1.6, -4.6, floor(8) + 0.9, -3);
+  } else {
+    // Ladrillo escalonado, con jardines en las terrazas.
+    const c = brick(BRICKS[2]!);
+    body(c, 12, 12, 0, 0, 0, 3);
+    body(c, 9.6, 9.6, 1.2, 1.2, 3, 6);
+    body(c, 7.2, 7.2, 2.4, 2.4, 6, 9);
+    body(c, 4.8, 4.8, 3.6, 3.6, 9, 11);
+    const leaf: Mat3 = { color: hex('#4a7a34'), rough: 0.6, layer: 'hoja' };
+    for (const [n, edge, wide] of [[3, -6, 12], [6, -3.6, 9.6], [9, -1.2, 7.2]] as const) {
+      const y = floor(n) + 0.7;
+      if (far) { s.use(leaf).box(wide - 1, 0.9, 0.8, edge + wide / 2, y, edge + 0.8).box(0.8, 0.9, wide - 1, edge + 0.8, y, edge + wide / 2); continue; }
+      for (let i = 0; i < wide / 1.7 - 1; i++) for (const flip of [0, 1]) { const a = edge + 1 + i * 1.7, b = edge + 0.75, k = 0.55 + r() * 0.4; s.use(leaf).with({ t: flip ? [a, y, b] : [b, y, a], s: [1, 0.9 + r() * 0.8, 1] }, () => s.blob(k, 3, 5, (x, q, z) => 0.75 + 0.5 * noise(x * 3 + i, q * 3 + z * 3, 7))); }
+    }
+    if (!far) { s.with({ t: [3.6, 0, 3.6] }, () => tank(floor(11))); s.use(lamp([1, 0.62, 0.25], 0.3)); for (const [n, e] of [[3, -5.6], [6, -3.2], [9, -0.8]] as const) for (let i = 0; i < 3; i++) s.box(0.14, 0.14, 0.14, e + 1.2 + i * 2.6, floor(n) + 1.25, e).box(0.14, 0.14, 0.14, e, floor(n) + 1.25, e + 1.2 + i * 2.6); }
+  }
+}
+
+export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false, form = 0): MeshData {
   const s = new Shape(), r = rng(kind.length * 977 + kind.charCodeAt(0)), leaf: Mat3 = { color: mood.leaf, rough: 0.8, layer: 'hoja' };
   const stone: Mat3 = { color: mood.land.steep, rough: 0.88, layer: 'roca' };
   // La base se oscurece: parece apoyada en el piso.
@@ -94,20 +175,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       s.with({ r: [Math.PI / 2, 0, 0], t: [0, 0.42, 0] }, () => { s.use(BARK).lathe([[0.02, -2.2], [0.44, -2.2], [0.48, 0], [0.4, 2.2], [0.02, 2.2]], far ? 6 : 12, (a) => 1 + 0.08 * Math.sin(a * 40)); });
       if (!far) { s.use(BARK).tube([0.3, 0.6, 0.4], [0.9, 1.3, 0.7], 0.12, 0.05, 6).tube([-0.3, 0.5, -0.9], [-0.8, 1.1, -1.2], 0.1, 0.04, 6); s.with({ s: [1, 0.35, 2.6], t: [0, 0.72, 0] }, () => s.use(leaf).blob(0.42, 5, 8)); }
       break;
-    case 'edificio': {
-      const w: Mat3 = { color: hex('#2b2c36'), rough: 0.7, glow: 0.5, layer: 'ventana' }, top: Mat3 = { color: hex('#22222a'), rough: 0.9, layer: 'concreto' };
-      s.shade = (_x, y) => Math.min(1, 0.5 + Math.max(0, y) * 0.08);
-      s.use(w).box(12, 26, 12, 0, 12, 0).box(9.2, 12, 9.2, 0, 31, 0);
-      s.use(top).box(12.4, 0.5, 12.4, 0, 25.1, 0).box(9.6, 0.5, 9.6, 0, 37, 0);
-      s.use(DARK).box(12.5, 3.4, 12.5, 0, 1.5, 0);
-      if (!far) {
-        s.use(top).box(2.4, 1.6, 3, 2.4, 26, 5).box(1.6, 2.4, 1.6, -2, 38.4, 1).use(STEEL).tube([1, 37, 0], [1, 46, 0], 0.12, 0.04, 5);
-        s.use(lamp([1, 0.06, 0.04], 0.6)).box(0.3, 0.3, 0.3, 1, 46, 0);
-        for (const [x, z] of [[-6.3, 0], [0, 6.3], [0, -6.3]] as const) s.use(lamp([1, 0.55, 0.2], 0.22)).box(x ? 0.06 : 9, 1.6, x ? 9 : 0.06, x, 1.4, z);
-      }
-      s.use(lamp(hex('#ff2d8a'), 0.42)).box(0.14, 24, 0.14, -6.05, 13, 6.05).use(lamp(hex('#26c6ff'), 0.42)).box(12.3, 0.14, 0.14, 0, 25.4, -6.2).box(0.14, 0.14, 12.3, -6.2, 25.4, 0);
-      break;
-    }
+    case 'edificio': building(s, form, far, r); break;
     case 'farol':
       s.use(STEEL).tube([0, -0.4, 0], [0, 7, 0], 0.1, 0.07, far ? 4 : 8).tube([0, 7, 0], [-2.1, 7.4, 0], 0.06, 0.05, far ? 4 : 6);
       s.use(CONCRETE).box(0.5, 0.5, 0.5, 0, 0.1, 0);

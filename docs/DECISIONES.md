@@ -1390,3 +1390,16 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el juego entero está hecho alrededor de un jugador (cámara, tablero, reparaciones, carta). Así cada quien tiene todo eso sin rehacer nada, y funciona sin internet, instalado o en el navegador.
 **Medido** (Intel HD 4600, 1366 × 768, Baja): unos 57 cuadros por segundo en Costa y 59 en Travesía, arriba y abajo.
 **Límites:** la carga tarda más, porque se arman dos mundos (34 segundos en Travesía con el computador ocupado). No hay rivales de la máquina, igual que en las salas de amigos. Solo cabe una persona con teclado.
+
+## D-148 — Todo se publica desde la cuenta principal de GitHub
+**Fecha:** 2026-12-26
+**Decisión:** la página, los instaladores y la tienda pasan a `jjacobolalvarez34-rgb/RASTER`. En el servidor el nombre queda en un solo lugar (`REPO`, en `server/update/update.ts`); en la página, `VITE_RELEASE_REPO` lo puede cambiar.
+**Por qué:** GitHub suspendió la cuenta extra `rastermamut-del`, que tenía la copia desde donde publicaba Cloudflare. No sabemos la razón exacta. El dueño decidió no usar otra cuenta extra.
+**Consecuencia:** quien tenga RASTER 0.6.3 o anterior no recibirá avisos ni verá la tienda hasta instalar a mano la versión siguiente.
+
+## D-149 — Las ventanas de la ciudad de DAKART tienen un cuarto calculado, no construido
+**Fecha:** 2026-12-26
+**Decisión:** el sombreado calcula dónde pegaría la mirada dentro de una caja detrás de cada vidrio: paredes, puerta, cuadro, cortina, televisor o alguien de pie. No hay geometría adentro. Las paredes llevan ladrillo hecho por código, y hay tres modelos de edificio en vez de uno.
+**Por qué:** el dueño pidió que la ciudad no se viera falsa, cuidando mucho los recursos.
+**Costo medido** (Intel HD 4600, 1366 × 768, la misma toma): en Baja, de 9,8 a 14,2 ms por cuadro; en Media, de 30,2 a 34,5. La primera versión costaba 23 y 53: se bajó con menos triángulos, un programa de dibujo solo para edificios y dibujando primero lo cercano.
+**Límites:** en calidad Mínima las ventanas quedan planas, y más allá de 120 metros solo se ve el color de la luz.

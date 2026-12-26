@@ -68,7 +68,7 @@ import { cleanWebcamScan, WEBCAM_TIMEOUT_MS } from './calibration/webcam.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { loadGuests } from './guests/catalog.ts';
 import { GameStore } from './store/store.ts';
-import { isUpdateKind, UPDATE_EVENT, Updater } from './update/update.ts';
+import { isUpdateKind, REPO, UPDATE_EVENT, Updater } from './update/update.ts';
 import {
   cancelTournament,
   createTournament,
@@ -299,7 +299,7 @@ const builtinGuests = PROD
 const STORE_URL =
   process.env.RASTER_STORE_URL ??
   (PROD
-    ? 'https://github.com/rastermamut-del/RASTER/releases/download/juegos/catalogo.json'
+    ? `https://github.com/${REPO}/releases/download/juegos/catalogo.json`
     : pathToFileURL(join(HERE, '..', 'dist', 'tienda', 'catalogo.json')).href);
 const store = new GameStore(join(DATA_DIR, 'juegos'), STORE_URL);
 const storeMounts: StaticMount[] = [{ prefix: '/juegos/', dir: store.dir }];

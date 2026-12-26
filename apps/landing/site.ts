@@ -128,7 +128,7 @@ document.querySelectorAll<HTMLAnchorElement>('[data-contact]').forEach((a) => {
 // Si el sitio se compiló sin los instaladores (por ejemplo en Cloudflare), "Descargar" baja el
 // archivo directo de la versión publicada en GitHub (releases.ts). VITE_RELEASE_REPO cambia el
 // repositorio ("cuenta/nombre").
-const RELEASE_REPO = (import.meta.env.VITE_RELEASE_REPO ?? '').trim() || 'rastermamut-del/RASTER';
+const RELEASE_REPO = (import.meta.env.VITE_RELEASE_REPO ?? '').trim() || 'jjacobolalvarez34-rgb/RASTER';
 const list = document.getElementById('downloads');
 if (list) {
   const icon = (p: 'windows' | 'android') =>
