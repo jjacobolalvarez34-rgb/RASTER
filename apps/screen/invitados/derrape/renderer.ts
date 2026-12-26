@@ -84,7 +84,9 @@ const WORLD_FRAG = worldFrag(S.COMMON), TUFT_FRAG = tuftFrag(S.COMMON);
 
 export class Renderer {
   q: Quality = PRESETS.media;
-  private readonly progs = new Map<string, Program>();
+  private readonly progs: Map<string, Program>;
+  /** Dónde queda la imagen terminada: la pantalla, o una imagen aparte para mostrarla en pequeño. */
+  dest: Target | null = null;
   private readonly mats: WebGLTexture;
   private readonly noise: WebGLTexture;
   private readonly empty: WebGLVertexArrayObject;
@@ -96,11 +98,13 @@ export class Renderer {
   /** Mallas dibujadas y triángulos, para medir. */
   readonly stats = { calls: 0 };
 
-  constructor(readonly gl: GL) {
+  /** `twin`: otro dibujante de la misma pantalla, con el que comparte texturas y programas. */
+  constructor(readonly gl: GL, twin?: Renderer) {
+    this.progs = twin?.progs ?? new Map();
     this.canHdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
     gl.getExtension('OES_texture_float_linear');
-    this.mats = materials(gl);
-    this.noise = noiseTexture(gl);
+    this.mats = twin?.mats ?? materials(gl);
+    this.noise = twin?.noise ?? noiseTexture(gl);
     this.empty = gl.createVertexArray();
   }
 
@@ -143,6 +147,22 @@ export class Renderer {
     if (q.ao) t.ao = target(gl, ...half(2));
     if (q.shafts) t.fog = target(gl, ...half(4), { hdr: true });
     if (q.bloom) for (let i = 1; i <= 6; i++) t.bloom.push(target(gl, ...half(2 ** i), { hdr: true }));
+  }
+
+  /** Dibuja en una imagen aparte de este tamaño. */
+  aside(w: number, h: number): void {
+    if (this.dest?.w === w && this.dest.h === h) return;
+    this.dest?.free();
+    this.dest = target(this.gl, w, h, { depth: 'buffer' });
+  }
+  /** Pega esa imagen en la pantalla, en píxeles desde abajo a la izquierda. */
+  paste(x: number, y: number, w: number, h: number): void {
+    const { gl, dest } = this;
+    if (!dest) return;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, dest.fb);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, dest.w, dest.h, Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h), gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   /** Tamaño en píxeles del lienzo para un tamaño en pantalla. */
@@ -196,7 +216,7 @@ export class Renderer {
     }
 
     const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat && !ground ? ['MIRROR'] : [])];
-    const out = t.main?.fb ?? null;
+    const out = t.main?.fb ?? this.dest?.fb ?? null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.ms?.fb ?? out);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 1);
@@ -357,7 +377,7 @@ export class Renderer {
   private post(shot: Shot, vp: Mat, back: Mat, sun: V3, shadowVP: Mat | null, w: number, h: number, tall: number): void {
     const { gl, q, t } = this, m = shot.mood;
     gl.disable(gl.DEPTH_TEST);
-    const to = (o: Target | null): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, o?.fb ?? null); gl.viewport(0, 0, o?.w ?? w, o?.h ?? h); };
+    const to = (o: Target | null): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, o?.fb ?? this.dest?.fb ?? null); gl.viewport(0, 0, o?.w ?? w, o?.h ?? h); };
     if (t.ao) {
       to(t.ao);
       this.prog('ao', S.FULL_VERT, S.SSAO_FRAG).use().m('uBack', back).f('uEye', ...shot.eye).f('uPx', 1 / w, 1 / h).f('uTall', tall / h).tex('uDepth', 0, gl.TEXTURE_2D, t.copy!.depth);

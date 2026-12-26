@@ -76,6 +76,11 @@ export class Sound {
   private nextStep = -1;
   private pattern: { bass: number[]; lead: number[]; root: number } = { bass: [], lead: [], root: 41.2 };
   heat = 0;
+  /** En la transmisión se oye desde la cámara: dónde está y hacia dónde mira. */
+  ear: { x: number; y: number; z: number; fx: number; fz: number } | null = null;
+  /** Metros hasta el helicóptero. */
+  heli = 1e9;
+  private readonly chop: GainNode;
 
   constructor(readonly ctx: BaseAudioContext) {
     const c = ctx;
@@ -118,6 +123,18 @@ export class Sound {
       return { gain: g, cut: b };
     };
     this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate))), tierra: loop('lowpass', 620, 0.6), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate))), viento: loop('bandpass', 500, 0.5), nitro: loop('bandpass', 1700, 0.8), ruge: loop('lowpass', 110, 1), agua: loop('highpass', 1500, 0.5) };
+    this.chop = this.blades(c);
+  }
+
+  /** Aspas: ruido grave cortado a golpes. */
+  private blades(c: BaseAudioContext): GainNode {
+    const s = c.createBufferSource(), low = c.createBiquadFilter(), beat = c.createGain(), lfo = c.createOscillator(), deep = c.createGain(), g = c.createGain();
+    s.buffer = this.noise; s.loop = true; low.type = 'lowpass'; low.frequency.value = 360; low.Q.value = 1.2;
+    beat.gain.value = 0.5; lfo.type = 'sawtooth'; lfo.frequency.value = 13; deep.gain.value = 0.55; g.gain.value = 0;
+    lfo.connect(deep).connect(beat.gain);
+    s.connect(low).connect(beat).connect(g).connect(this.fx);
+    s.start(); lfo.start();
+    return g;
   }
 
   /** Prepara los motores de la carrera: el del jugador completo y los rivales con menos trozos. `breathe` deja dibujar entre uno y otro. */
@@ -185,15 +202,18 @@ export class Sound {
     const L = this.loops;
     if (!r || !playing) {
       for (const m of [this.mine, ...this.others.values()]) m?.hush(at);
-      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain]) this.set(g.gain, 0, at, 0.05);
+      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain, this.chop]) this.set(g.gain, 0, at, 0.05);
       return;
     }
-    const me = r.racers[0]!, c = me.car, on = me.down > 0 || me.out ? 0 : 1, v = Math.abs(c.speed), cut = c.shift > 0;
+    // Desde una cámara lejana, el carro propio suena según a cuánto está y cambia de tono al pasar.
+    const me = r.racers[0]!, c = me.car, ear = this.ear, gone = ear ? Math.hypot(c.x - ear.x, c.y - ear.y, c.z - ear.z) : 0, by = ear ? (1.5 * clamp(1 - gone / 260, 0, 1)) / (1 + gone / 16) : 1, bend = ear && gone > 1 ? clamp(1 - (c.vx * (c.x - ear.x) + c.vz * (c.z - ear.z)) / gone / 340, 0.85, 1.15) : 1;
+    this.set(this.chop.gain, 1.5 * clamp(1 - this.heli / 190, 0, 1) ** 2, at, 0.15);
+    const on = (me.down > 0 || me.out ? 0 : 1) * by, v = Math.abs(c.speed), cut = c.shift > 0;
     // Al cambiar se corta el gas un instante; contra el tope de vueltas el motor tartamudea.
     const limit = c.rpm > 7200 && me.input.gas > 0.5 && !cut, choke = limit && at % 0.09 < 0.045;
     this.load01 += ((cut || choke ? 0 : clamp(Math.max(me.input.gas, c.boost * 0.9), 0, 1)) - this.load01) * (cut || choke ? 0.8 : 0.35);
     const load = this.load01, high = clamp(c.rpm / 7400, 0, 1);
-    this.mine?.drive(clamp(c.rpm, 1100, 7600), load, on * (0.62 + 0.5 * high) * (0.6 + 0.4 * load) * (cut ? 0.7 : 1) * (1 + c.boost * 0.15), at);
+    this.mine?.drive(clamp(c.rpm, 1100, 7600) * bend, load, on * (0.62 + 0.5 * high) * (0.6 + 0.4 * load) * (cut ? 0.7 : 1) * (1 + c.boost * 0.15), at);
     this.set(this.gears.osc.frequency, 60 + v * 27, at, 0.03);
     this.set(this.gears.gain.gain, on * 0.011 * WHINE[c.spec.id]! * clamp(v / 14, 0, 1) * (cut ? 0.2 : 0.55 + 0.45 * load), at);
     if (on && c.gear !== this.gear) { this.hit(at, 0.05, 'bandpass', 420, 0.5, this.fx, 1.1, 160); this.hit(at + 0.035, 0.03, 'bandpass', 2100, 0.13, this.fx, 2); }
@@ -228,14 +248,14 @@ export class Sound {
     this.set(L.ruge.gain.gain, r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 110, 0, 1) * 0.9 : 0, at, 0.1);
     // Cada rival suena con su motor: el más cercano de cada carro, desde su lado y con el tono que cambia al cruzarse.
     axes(c, this.ax);
-    const side = this.ax[8]!, front = this.ax[6]!;
+    const side = ear ? ear.fz : this.ax[8]!, front = ear ? ear.fx : this.ax[6]!, hx = ear?.x ?? c.x, hz = ear?.z ?? c.z, hvx = ear ? 0 : c.vx, hvz = ear ? 0 : c.vz, most = ear ? 220 : 80;
     for (const [id, m] of this.others) {
       let near = 1e9, o = null;
-      for (let n = 1; n < r.racers.length; n++) { const a = r.racers[n]!, q = Math.hypot(a.car.x - c.x, a.car.z - c.z); if (a.car.spec.id === id && a.down <= 0 && !a.out && q < near) { near = q; o = a.car; } }
-      if (!o || near > 80) { m.hush(at); continue; }
-      const dx = o.x - c.x, dz = o.z - c.z, away = near > 1 ? ((o.vx - c.vx) * dx + (o.vz - c.vz) * dz) / near : 0;
+      for (let n = 1; n < r.racers.length; n++) { const a = r.racers[n]!, q = Math.hypot(a.car.x - hx, a.car.z - hz); if (a.car.spec.id === id && a.down <= 0 && !a.out && q < near) { near = q; o = a.car; } }
+      if (!o || near > most) { m.hush(at); continue; }
+      const dx = o.x - hx, dz = o.z - hz, away = near > 1 ? ((o.vx - hvx) * dx + (o.vz - hvz) * dz) / near : 0;
       this.set(m.pan.pan, clamp((-dx * side + dz * front) / Math.max(6, near), -0.8, 0.8), at, 0.06);
-      m.drive(clamp(o.rpm, 1100, 7600) * clamp(1 - away / 340, 0.85, 1.15), 1, (1.25 * clamp(1 - near / 80, 0, 1) ** 2) / (1 + near / 16), at, 0.03);
+      m.drive(clamp(o.rpm, 1100, 7600) * clamp(1 - away / 340, 0.85, 1.15), 1, (1.25 * clamp(1 - near / most, 0, 1) ** 2) / (1 + near / 16), at, 0.03);
     }
     const lead = clamp((v - 14) / 30, 0, 1), danger = r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 80, 0, 1) : 0, late = clamp(c.s / r.finishS, 0, 1);
     this.heat = clamp(0.25 + lead * 0.35 + danger * 0.3 + late * 0.35 + c.boost * 0.2, 0, 1) * (LEVELS[r.level] ? 1 : 1);

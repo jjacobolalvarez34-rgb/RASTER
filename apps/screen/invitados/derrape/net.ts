@@ -17,7 +17,7 @@ export const WHY: Record<Why | 'sin-red' | 'caida', string> = {
   'sin-red': 'No se pudo conectar con la sala.',
   caida: 'Se perdió la conexión con la sala.',
 };
-export interface Me { name: string; car: string; paint: number }
+export interface Me { name: string; car: string; paint: number; land: string }
 export interface OpenRooms { rooms: { code: string; host: string; players: number; busy: boolean }[]; doors: { address: string; kind: string }[] }
 type Sala = Extract<FromRoom, { t: 'sala' }>;
 export interface Calls {

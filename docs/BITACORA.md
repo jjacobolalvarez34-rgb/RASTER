@@ -6796,3 +6796,24 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: decidir el nombre con un abogado de marcas antes de publicar.
 - Sigue: salida en fila con carpas y países; después, cámaras de transmisión.
+
+## 2026-12-25 — Paso 146: DAKART, salida con campamento y transmisión en vivo
+
+**Qué pidió el dueño:** que la salida fuera como en un Dakar, con carpas y países, y tener cámaras y helicóptero como en la televisión.
+
+**Qué se hizo**
+- **Salida:** todos en fila, con la carpa y la bandera de cada equipo atrás (D-135). Se escoge país en Garaje y en la sala de amigos.
+- **Transmisión:** ocho tipos de cámara, helicóptero, cabina con dos presentadores, director automático y narración (D-136). Cruceta abajo o B: pantallita, pantalla completa, quitar.
+- El carro del dueño se queda quieto si nadie lo maneja mientras se ve la transmisión. Al principio lo manejaba el computador, y él pidió que no.
+- **Error corregido:** un carro volcado, con las ruedas al aire, contaba como un salto larguísimo.
+
+**Pruebas**
+- 181 de 181 pruebas de DAKART: 175 de antes y 6 nuevas, de la salida, la transmisión y el salto del carro volcado.
+- Tipos de la pantalla, los juegos y el servidor, y estilo de las carpetas de DAKART, en verde.
+- Fotos de la salida con ocho carros en Nevado, de todas las cámaras y de la pantallita, sin errores en el navegador. El dueño la vio en vivo y le encantó.
+- La pantallita le suma entre 0 y 8 milisegundos a cada cuadro en calidad Baja. La medida varió mucho.
+- Sin correr: `pnpm test:web`, e2e y el resto del proyecto, porque el servidor de desarrollo está abierto. Sin fotos: la salida en las otras dos etapas y con amigos.
+
+**Pendiente**
+- Del usuario: escoger las voces de los narradores. Y "Sync fork".
+- Sigue: aparecer en la carpa al quedar fuera, campamento en la meta, presentadores durante la carrera y "Ver transmisión" en el menú.

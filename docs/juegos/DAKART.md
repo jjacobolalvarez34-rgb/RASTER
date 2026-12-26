@@ -34,6 +34,9 @@ De la costa al páramo sin camino marcado. El paisaje sale de tierras colombiana
 - **Volver** (R o Select) deja el carro en el último piso firme que pisó, no en el camino.
 - Un piloto automático que conoce el camino tarda unos 5 minutos y 45 segundos. A quien no lo conoce le tomará más.
 
+### La salida
+Como en un rally del desierto: todos en una sola fila, uno al lado del otro y mirando al mismo lado, sobre un terreno aplanado para eso. Detrás de cada carro está la carpa de su equipo con la bandera de su país arriba. El jugador escoge el suyo en Garaje, "País"; hay 21. La cámara recorre la fila antes de salir y se salta con Espacio o B. Con amigos, cada quien sale frente a su carpa.
+
 ### Las tres etapas
 
 | Etapa | De dónde sale | Qué tiene |
@@ -49,6 +52,14 @@ Las alturas reales son datos públicos (SRTM, de la NASA y el USGS) por [Terrain
 - **Mejor tiempo:** se guarda uno por etapa.
 
 Se aprendió de Dakar Desert Rally y Big Walk (rumbo, puntos que se validan al llegar, orientarse por el paisaje) y de Rally Vendetta (luz baja y cálida, sombras largas, lectura clara). No se copió ningún mapa, nombre ni modelo.
+
+## La transmisión
+La carrera se puede ver como un programa de televisión en vivo, en las etapas abiertas y en las carreras (D-136).
+
+- **Verla:** cruceta abajo en el mando o B en el teclado. La primera vez abre una pantallita en la esquina, para mirarla manejando; la segunda, toda la pantalla; la tercera la quita. El carro propio sigue siendo de quien juega: si no lo maneja, se queda quieto y los narradores lo comentan.
+- **Cámaras:** helicóptero que se ve y se oye en el cielo, camarógrafos en la ruta, a ras de piso, grúa, dron, carro escolta, a bordo y la cabina.
+- **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
+- **Narradores:** Marisol Duarte y Chucho Ibáñez, inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras; con voz, solo si el equipo trae una en español instalada. Se apaga en Gráficos.
 
 ## Con amigos
 
@@ -75,6 +86,7 @@ Hasta ocho, cada quien en su computador, en cualquiera de los mapas (D-130). Sin
 | Volver a la vía | R | Select | — (vuelve solo si queda atascado) |
 | Cambiar de cámara: cerca, lejos, capó o cabina | C o V | Y | — |
 | Abrir la carta (Travesía) | T | Cruceta arriba | — |
+| Transmisión: pantallita, completa, quitar | B | Cruceta abajo | — |
 | Pausa, sonido | P o Escape, M | Start | Pausa de RASTER |
 
 ## La física
@@ -162,13 +174,17 @@ Mínima y Ultra no se han medido.
 - Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
 - El taller y la gasolina solo existen en las etapas abiertas.
 - Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
-- Varios jugadores a la vez: hoy es de uno.
+- Ver una carrera sin correrla, y en la sala de amigos escoger puesto: piloto, copiloto o transmisión.
+- Voces grabadas para los narradores.
+- Repetición de la carrera y sacar el video.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
 
 ## Dónde está el código
 - Reglas, física y mapas: `packages/games/derrape/`.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
+- Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
+- Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `tv.ts` (letreros), `crew.ts` (helicóptero, cabina y gente).
 - Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros

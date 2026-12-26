@@ -39,6 +39,9 @@ export function worldY(w: World, px: number, pz: number): number {
   const a = h[c]!, b = h[c + 1]!, e = h[c + GRID]!, f = h[c + GRID + 1]!;
   return u + v < 1 ? a + (b - a) * u + (e - a) * v : f + (e - f) * (1 - u) + (b - f) * (1 - v);
 }
+/** La salida: a cuántos metros queda la fila y qué tan ancho y largo es el piso parejo a su alrededor. */
+export const LINE = 34;
+const PAD = { side: 34, back: 26, front: 44, blend: 48 };
 const cellAt = (px: number, pz: number): number => clamp(Math.round((pz + HALF) / PACE), 0, GRID - 1) * GRID + clamp(Math.round((px + HALF) / PACE), 0, GRID - 1);
 /** Piso en un punto. `ny` es qué tan plano está (1 = plano). */
 export function worldSurface(w: World, px: number, pz: number, y: number, ny: number): Surface {
@@ -243,6 +246,16 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     if (q > REACH) continue;
     const gx = c % GRID, gz = (c - gx) / GRID;
     kind[c * 4 + 3] = 255 * (1 - smooth(3, 8.5, q)) * smooth(-0.15, 0.25, noise(gx / 60, gz / 60, seed + 71));
+  }
+  // El campamento de la salida: piso parejo y despejado, para que quepan todos en fila con sus carpas.
+  {
+    const at = Math.round(LINE / step), px = xs[at]!, pz = zs[at]!, h = Math.atan2(xs[at + 2]! - xs[at - 2]!, zs[at + 2]! - zs[at - 2]!), sin = Math.sin(h), cos = Math.cos(h), y = Math.max(1.6, worldY(world, px, pz)), R = Math.ceil((PAD.side + PAD.front + PAD.blend) / PACE), cx = Math.round((px + HALF) / PACE), cz = Math.round((pz + HALF) / PACE);
+    for (let gz = Math.max(0, cz - R); gz <= Math.min(GRID - 1, cz + R); gz++) for (let gx = Math.max(0, cx - R); gx <= Math.min(GRID - 1, cx + R); gx++) {
+      const dx = gx * PACE - HALF - px, dz = gz * PACE - HALF - pz, side = dx * cos - dz * sin, along = dx * sin + dz * cos, q = Math.hypot(Math.max(0, Math.abs(side) - PAD.side), Math.max(0, along - PAD.front, -PAD.back - along)), c = gz * GRID + gx;
+      if (q >= PAD.blend) continue;
+      height[c] = lerp(y, height[c]!, smooth(0, PAD.blend, q));
+      if (q < 3) near[c] = 0;
+    }
   }
   let from = 0;
   world.hitos = stops.slice(1).map(([x, z], i) => {

@@ -1307,3 +1307,14 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** el juego se llama DAKART en todo lo que se ve. El logo es el mismo zorro, con DA en claro y KART en arcilla. Por dentro sigue siendo `derrape` (D-132).
 **Por qué:** idea del dueño: da-kart. El juego de palabras le da un sentido propio, que DAKAT no tenía.
 **Riesgo que decide el dueño antes de publicar:** el nombre contiene completa la palabra Dakar, que es marca registrada y tiene videojuegos. Los dos colores ayudan a leerlo de otra forma, pero no quitan el riesgo. Conviene consultarlo con un abogado de marcas.
+
+## D-135 — DAKART: la salida es una fila con campamento
+**Fecha:** 2026-12-25
+**Decisión:** en las etapas abiertas todos salen en una sola fila, con su carpa y su bandera detrás. El terreno de la salida se aplana para que nadie quede de lado. En las pistas cerradas sigue la parrilla de siempre, porque la vía no da el ancho.
+**Por qué:** lo pidió el dueño; en un rally del desierto nadie sale en parrilla de circuito.
+
+## D-136 — DAKART: la transmisión se arma sola con reglas, sin inteligencia artificial
+**Fecha:** 2026-12-25
+**Decisión:** un director escoge cámara y carro según lo que pasa, y los narradores arman frases con los datos de la carrera. Es la idea de los juegos de fútbol: frases preparadas con huecos para nombres y números. La pantallita dibuja la escena una segunda vez, más pequeña y a unos 20 cuadros por segundo, sin tocar la cámara de quien juega.
+**Por qué:** funciona sin internet, cuesta poco y nunca dice algo que no pasó. Entrenar o llamar un modelo sería más lento, necesitaría red o un equipo grande y podría inventar.
+**Voces:** hoy solo se usa la voz en español del equipo, si está instalada en él. Las voces grabadas vendrán después y serán inventadas o de personas que den permiso.

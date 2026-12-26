@@ -4,12 +4,15 @@ import { carById, type CarSpec } from '../../../../packages/games/derrape/cars.t
 import type { Fallen } from '../../../../packages/games/derrape/crash.ts';
 import type { HazardKind, PropKind } from '../../../../packages/games/derrape/maps.ts';
 import { axes, rideHeight, type Car } from '../../../../packages/games/derrape/physics.ts';
-import type { Race, RaceEvent, Racer } from '../../../../packages/games/derrape/race.ts';
+import { INTRO, ROOM, type Race, type RaceEvent, type Racer } from '../../../../packages/games/derrape/race.ts';
 import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { REACHED, REPAIR, SERVICE } from '../../../../packages/games/derrape/trek.ts';
 import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
-import { worldY } from '../../../../packages/games/derrape/world.ts';
+import { LINE, worldY } from '../../../../packages/games/derrape/world.ts';
+import { booth, Heli, type Tv } from './broadcast.ts';
+import { archModel, tentModel } from './camp.ts';
 import { carModel, openBody, PAINTS, type CarModel } from './car-models.ts';
+import { boothModel, crewModel, heliModel, hostModel, rotorModel, SEATS, tailModel } from './crew.ts';
 import { cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
@@ -74,6 +77,13 @@ export class Stage {
   private shake = 0;
   /** Mitad de la sacudida si el dueño lo pide. */
   calm = false;
+  /** Lo que está al aire en la transmisión; sin ella, la cámara es la del jugador. */
+  tv: Tv | null = null;
+  readonly heli = new Heli();
+  /** Quién habla en la cabina. */
+  talking = -1;
+  /** Alrededor de qué se dibuja: el carro propio, o lo que mira la televisión. */
+  private mid = { x: 0, z: 0 };
   private fresh = true;
   private hurtFlash = 0;
   private booms: { p: V3; t: number }[] = [];
@@ -133,6 +143,60 @@ export class Stage {
     return m;
   }
   private rings = new Map<string, Mesh>();
+  /** El campamento de la salida: la carpa de cada equipo y el arco. */
+  private camp(r: Race, time: number, out: Thing[]): void {
+    const c = this.mid, at = r.camp[0];
+    if (!at || Math.hypot(at.x - c.x, at.z - c.z) > 900) return;
+    const keep = (key: string, build: () => ReturnType<typeof tentModel>): Mesh => { let m = this.rings.get(key); if (!m) this.rings.set(key, (m = upload(this.gl, build()))); return m; };
+    const tv = booth(r);
+    if (tv) {
+      out.push({ mesh: keep('cabina', boothModel), m: facing(tv.rot, [tv.x, tv.y, tv.z]) });
+      if (Math.hypot(tv.x - c.x, tv.z - c.z) < 90) SEATS.forEach((q, n) => {
+        // Quien habla se mueve más: cabecea y se gira hacia el otro.
+        const on = this.talking === n ? 1 : 0.18, y = tv.y + q[1] + Math.abs(Math.sin(time * 5.3 + n)) * 0.012 * on, cos = Math.cos(tv.rot), sin = Math.sin(tv.rot);
+        out.push({ mesh: keep(`narra${n}`, () => hostModel(n)), m: mul(facing(tv.rot, [tv.x + cos * q[0] + sin * q[2], y, tv.z - sin * q[0] + cos * q[2]]), mul(spinY((n ? 0.22 : -0.22) + Math.sin(time * 1.3 + n * 2) * 0.09 * on), spinX(Math.sin(time * 4.1 + n) * 0.035 * on))) });
+      });
+    }
+    r.camp.slice(0, r.racers.length).forEach((p, n) => { const a = r.racers[n]!, [p1, p2] = PAINTS[a.paint % PAINTS.length]!; out.push({ mesh: keep(`carpa ${a.name} ${a.land} ${a.paint}`, () => tentModel(a.name, a.land, p1, p2)), m: facing(p.rot, [p.x, p.y, p.z]) }); });
+    const g = place(r.track, LINE + 26, 0), h = r.camp[0]!.rot, mid = place(r.track, LINE, 0), x = mid.x + Math.sin(h) * 26, z = mid.z + Math.cos(h) * 26;
+    out.push({ mesh: keep('arco', () => archModel(ROOM * 4 + 3)), m: facing(h, [x, Math.min(g.y, gridHeight(r.track, x, z)), z]) });
+  }
+  /** Pone el helicóptero donde va: siguiendo al jugador o a quien esté al aire. */
+  fly(r: Race, dt: number, who = 0): void { this.heli.step(r, r.racers[who]!.car, dt); }
+  /** La misma carrera, vista por la televisión, sin mover ni un pelo de la cámara del jugador. */
+  aside(r: Race, tv: Tv, time: number): Shot {
+    const { eye, look, fov, fresh, shake, hurtFlash } = this;
+    this.tv = tv;
+    const shot = this.shot(r, 0, time);
+    this.tv = null;
+    Object.assign(this, { eye, look, fov, fresh, shake, hurtFlash });
+    return shot;
+  }
+  private helicopter(time: number, out: Thing[]): void {
+    const h = this.heli, [cy, sy, cp, sp, cr, sr] = [Math.cos(h.yaw), Math.sin(h.yaw), Math.cos(h.pitch), Math.sin(h.pitch), Math.cos(h.roll), Math.sin(h.roll)];
+    const f: V3 = [sy * cp, -sp, cy * cp], l: V3 = [cy, 0, -sy], u: V3 = [f[1] * l[2] - f[2] * l[1], f[2] * l[0] - f[0] * l[2], f[0] * l[1] - f[1] * l[0]];
+    const m = frame([l[0] * cr + u[0] * sr, l[1] * cr + u[1] * sr, l[2] * cr + u[2] * sr], [u[0] * cr - l[0] * sr, u[1] * cr - l[1] * sr, u[2] * cr - l[2] * sr], f, h.p);
+    const keep = (key: string, build: () => ReturnType<typeof tentModel>): Mesh => { let q = this.rings.get(key); if (!q) this.rings.set(key, (q = upload(this.gl, build()))); return q; };
+    const top = spinY(time * 31), tail = spinX(time * 43);
+    top[13] = 1.8; top[14] = -0.2; tail[12] = 0.28; tail[13] = 0.95; tail[14] = -5.85;
+    out.push({ mesh: keep('heli', heliModel), m }, { mesh: keep('helice', rotorModel), m: mul(m, top) }, { mesh: keep('cola', tailModel), m: mul(m, tail) });
+  }
+  /** Dos camarógrafos en cada hito. Siguen al carro que se acerca y se quitan si les va a pasar por encima. */
+  private crew(r: Race, out: Thing[]): void {
+    r.track.world!.hitos.forEach((h, n) => {
+      if (Math.hypot(h.x - this.mid.x, h.z - this.mid.z) > 230) return;
+      for (let i = 0; i < 2; i++) {
+        const a = n * 2.1 + i * 2.5 + 0.6, far = REACHED * 0.62 + i * 4;
+        let x = h.x + Math.sin(a) * far, z = h.z + Math.cos(a) * far, near = 1e9, see = r.racers[0]!.car;
+        for (const { car: c } of r.racers) { const q = Math.hypot(c.x - x, c.z - z); if (q < near) { near = q; see = c; } }
+        if (near < 9) { const k = (9 - near) / Math.max(0.5, near); x += (x - see.x) * k; z += (z - see.z) * k; }
+        const key = `camarografo${i}`;
+        let m = this.rings.get(key);
+        if (!m) this.rings.set(key, (m = upload(this.gl, crewModel(i))));
+        out.push({ mesh: m, m: facing(Math.atan2(see.x - x, see.z - z), [x, gridHeight(r.track, x, z), z]) });
+      }
+    });
+  }
   private thing(kind: Kind): Mesh {
     let m = this.things.get(kind);
     if (!m) {
@@ -178,6 +242,7 @@ export class Stage {
     this.fresh = true;
     this.shake = 0;
     this.hurtFlash = 0;
+    this.heli.reset();
   }
   kick(k: number): void {
     this.shake = Math.min(1, this.shake + k);
@@ -185,7 +250,7 @@ export class Stage {
 
   /** Lo que se ve cuando pasa algo. */
   on(e: RaceEvent, r: Race): void {
-    const p = this.particles, me = r.racers[0]!.car, near = (x: number, z: number): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / 60, 0, 1);
+    const p = this.particles, me = r.racers[this.tv?.who ?? 0]!.car, near = (x: number, z: number): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / 60, 0, 1);
     const dust = this.mood.dust;
     if (e.type === 'choque') {
       const at: V3 = [e.x, e.y + 0.2, e.z], n = Math.min(30, 4 + e.hard * 2);
@@ -221,7 +286,7 @@ export class Stage {
     else if (e.type === 'vuelve' && e.who === 0) { this.fresh = true; this.down.clear(); }
   }
   private boom(at: V3, r: Race, k: number): void {
-    const p = this.particles, me = r.racers[0]!.car, d = Math.hypot(at[0] - me.x, at[2] - me.z);
+    const p = this.particles, me = r.racers[this.tv?.who ?? 0]!.car, d = Math.hypot(at[0] - me.x, at[2] - me.z);
     this.booms.push({ p: [at[0], at[1] + 1, at[2]], t: 0.7 });
     p.burst(KIND.brillo, at, 26, 9 * k, [7, 2.6, 0.5], 0.9, 1.3, 0.55, { grow: 3, drag: 3 });
     p.burst(KIND.raya, at, 34, 20 * k, [7, 3.6, 0.9], 1, 0.035, 0.9, { fall: 11 });
@@ -251,12 +316,13 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const things: Thing[] = [], lights: Light[] = [], me = r.racers[0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, shop = this.inShop(r), cab = this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop;
+    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop;
+    const mid = (this.mid = tv ? { x: tv.look[0], z: tv.look[2] } : { x: c.x, z: c.z });
     /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
-    const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - c.x, o.z - c.z) : Math.abs(o.s - c.s));
+    const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - mid.x, o.z - mid.z) : Math.abs(o.s - c.s));
     r.racers.forEach((a, n) => {
-      const far = Math.hypot(a.car.x - c.x, a.car.z - c.z);
-      if (w && n && dt > 0 && far > 60 && far < 1500) this.plume(a, dt);
+      const far = Math.hypot(a.car.x - mid.x, a.car.z - mid.z);
+      if (w && (n || tv) && dt > 0 && far > 60 && far < 1500) this.plume(a, dt);
       if (far > (w ? 900 : 330)) return;
       // Destruido: queda el casco negro hasta volver. Recién vuelto: parpadea.
       if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0 && !(cab && !n)) return;
@@ -286,8 +352,9 @@ export class Stage {
       if (j.s > c0 + 130) break;
       things.push({ mesh: this.thing(j.kind === 'barril' ? 'barril' : j.kind), m: facing(j.rot, [j.x, j.y + (j.kind === 'barril' ? 0.46 : 0), j.z]) });
     }
-    if (w) this.hitos(r, dt, things);
-    for (const s of [78, w ? w.hitos.at(-1)!.s : r.finishS]) if (w || Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
+    if (w) { this.hitos(r, dt, things); this.camp(r, time, things); this.crew(r, things); }
+    if (tv?.cam !== 'helicoptero') this.helicopter(time, things);
+    for (const s of w ? [w.hitos.at(-1)!.s] : [78, r.finishS]) if (w || Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
     for (const m of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.thing('senal'), m });
     if (r.chaser?.on && c0 - r.chaser.s < 200) this.chaser(r, dt, things, lights);
     for (const l of this.lamps) if (!r.broken.has(l.of) && Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
@@ -299,18 +366,18 @@ export class Stage {
     const head = mood.head ? { p: [c.x + M[6]! * 1.6 + M[3]! * 0.3, c.y + M[7]! * 1.6 + M[4]! * 0.3, c.z + M[8]! * 1.6 + M[5]! * 0.3] as V3, d: [M[6]! * 0.996, M[7]! - 0.07, M[8]! * 0.996] as V3, k: 4.6 } : null;
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
     if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
-    const k = this.shake * this.shake * (this.calm ? 0.35 : 1), g = me.finish || shop || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
+    const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
     // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
     const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
     const to: V3 = hood ? [eye[0] + see[0] * 10, eye[1] + see[1] * 10, eye[2] + see[2] * 10] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
     if (this.look) { to[0] = this.look[0]; to[1] = this.look[1]; to[2] = this.look[2]; }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.4);
-    const roll = shaky(time, 5) * k * 0.05 + (hood ? 0 : clamp(c.drift, -0.6, 0.6) * 0.06);
+    const roll = shaky(time, 5) * k * 0.05 + (hood || tv ? 0 : clamp(c.drift, -0.6, 0.6) * 0.06);
     const up: V3 = hood ? U : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
     return {
-      eye, to, up, fov: this.fov, near: cab ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: [c.vx, c.vy, c.vz], time, things, lights, head,
-      mirrorY: c.y - rideHeight(c.spec), speed: (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
+      eye, to, up, fov: this.fov, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, head,
+      mirrorY: c.y - rideHeight(c.spec), speed: tv ? 0 : (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: tv ? 0 : Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
     };
   }
   private look: V3 | null = null;
@@ -318,8 +385,8 @@ export class Stage {
   /** Las torres de los hitos se ven de lejos; la que sigue suelta humo rojo, como una bengala. */
   private hitos(r: Race, dt: number, out: Thing[]): void {
     r.track.world!.hitos.forEach((h, n) => {
-      out.push({ mesh: this.thing('hito'), m: facing(n * 1.3, [h.x, h.y, h.z]), shadow: Math.abs(h.x - r.racers[0]!.car.x) < 200 });
-      const me = r.racers[0]!.car, far = Math.hypot(h.x - me.x, h.z - me.z), base = facing(0, [h.x, h.y, h.z]);
+      out.push({ mesh: this.thing('hito'), m: facing(n * 1.3, [h.x, h.y, h.z]), shadow: Math.abs(h.x - this.mid.x) < 200 });
+      const me = this.mid, far = Math.hypot(h.x - me.x, h.z - me.z), base = facing(0, [h.x, h.y, h.z]);
       if (far < 900 && n === r.trek!.next) out.push({ mesh: this.ring(r.track, n, 'hito'), m: base, shadow: false });
       if (far < 900 && n < r.trek!.next && r.trek!.needs) out.push({ mesh: this.ring(r.track, n, 'taller'), m: base, shadow: false });
       if (n !== r.trek!.next || dt <= 0) return;
@@ -401,7 +468,7 @@ export class Stage {
   }
 
   private hazards(r: Race, dt: number, time: number, out: Thing[], lights: Light[]): void {
-    const c = r.racers[0]!.car, p = this.particles, half = r.track.map.half;
+    const c = r.racers[this.tv?.who ?? 0]!.car, p = this.particles, half = r.track.map.half;
     const glow = (at: V3, col: V3, reach = 12): void => void lights.push({ p: at, c: col, reach });
     for (const h of r.hazards) {
       const ahead = h.s - c.s;
@@ -509,11 +576,23 @@ export class Stage {
     this.look = null;
     const x = c.x + c.vx * r.rest, y = c.y + c.vy * r.rest, z = c.z + c.vz * r.rest;
     this.shake = Math.max(0, this.shake - dt * 1.7);
+    if (this.tv) { this.eye = [...this.tv.eye]; this.look = [...this.tv.look]; this.fov = this.tv.fov; this.fresh = true; return; }
     const nose = Math.atan2(M[6]!, M[8]!);
+    if (r.camp.length && r.time < -3.4) {
+      // Presentación: un paneo de lado a lado por delante de la fila, con las carpas y los países detrás.
+      const k = smooth(-INTRO, -3.4, r.time), a = r.racers.map((q) => q.car), [first, last] = [a.reduce((p, q) => (q.d > p.d ? q : p)), a.reduce((p, q) => (q.d < p.d ? q : p))], h = r.camp[0]!.rot, sin = Math.sin(h), cos = Math.cos(h), u = -0.04 + k * 1.08;
+      const px = lerp(first.x, last.x, u), pz = lerp(first.z, last.z, u), turn = (0.5 - k) * 5, ex = px + sin * 10.5 - cos * turn, ez = pz + cos * 10.5 + sin * turn;
+      this.eye = [ex, Math.max(gridHeight(t, ex, ez) + 1.2, y + 1.5 + Math.sin(k * Math.PI) * 0.7), ez];
+      this.look = [px - sin * 6, y + 1.5, pz - cos * 6];
+      this.yaw = nose; this.lookY = -0.12; this.fov = 0.86;
+      this.fresh = true;
+      return;
+    }
     if (r.time < -0.7) {
       // Salida: la cámara da la vuelta de la trompa a la cola.
       const k = smooth(-3.4, -0.7, r.time), a = nose + Math.PI * (0.12 + 0.88 * k), far = lerp(5.2, 7, k), up = lerp(0.7, 2.5, k);
-      this.eye = [x + Math.sin(a) * far, y + up, z + Math.cos(a) * far];
+      // En la fila hay un carro a cada lado: la cámara pasa por encima, no por el medio.
+      this.eye = [x + Math.sin(a) * far, y + up + (r.camp.length ? Math.sin(k * Math.PI) * 2.6 : 0), z + Math.cos(a) * far];
       this.look = [x, y + 0.5 + k * 0.8, z];
       this.yaw = nose; this.lookY = -0.12; this.fov = lerp(0.8, 1.12, k);
       this.fresh = true;

@@ -7,11 +7,12 @@ import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from '
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
 import { axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
-import { buildTrack, GRIP, nearest, place, STEP, type Prop, type Track } from './track.ts';
+import { buildTrack, GRIP, gridHeight, nearest, place, STEP, type Prop, type Track } from './track.ts';
+import { HOME } from './flags.ts';
 import { inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
-import { clamp, lerp, rng } from './util.ts';
+import { clamp, lerp, rng, smooth } from './util.ts';
 import { FIX, GHOST, HAND, N, NITRO, pack, SIZE } from './wire.ts';
-import { PLOT, PLOTS, SIDE, worldY } from './world.ts';
+import { LINE, PLOT, PLOTS, SIDE, worldY } from './world.ts';
 
 export type Level = 'facil' | 'normal' | 'dificil';
 /** `corner`: qué tanto del agarre usan los rivales en las curvas; `top`: tope en recta (m/s); `drift`: si derrapan. */
@@ -25,6 +26,8 @@ export interface Racer {
   car: Car;
   name: string;
   paint: number;
+  /** El país que representa. */
+  land: string;
   /** Rival: qué tan bien maneja, qué tan bravo es. Sin cerebro = el jugador. */
   brain?: { skill: number; rage: number; lane: number; stuck: number; pick: number; think: number };
   /** Travesía: la ruta que escogió, si no es la conocida. */
@@ -97,6 +100,8 @@ export interface Race {
   level: Level;
   seed: number;
   racers: Racer[];
+  /** Las carpas de la salida, una por carro y en el mismo orden; la última es la cabina de la transmisión. Solo en la Travesía. */
+  camp: Prop[];
   hazards: Hazard[];
   pickups: Pickup[];
   junk: Junk[];
@@ -124,33 +129,42 @@ export interface Race {
   net: boolean;
 }
 
-export const RIVALS: readonly { name: string; car: string; paint: number; rage: number; skill: number }[] = [
-  { name: 'Nadia Vela', car: 'colibri', paint: 1, rage: 0.1, skill: 1.02 },
-  { name: 'El Tuerto', car: 'buitre', paint: 5, rage: 0.9, skill: 0.97 },
-  { name: 'Ruta Marín', car: 'avispa', paint: 2, rage: 0.25, skill: 1 },
-  { name: 'Don Cemento', car: 'mula', paint: 3, rage: 0.6, skill: 0.93 },
-  { name: 'Las Gemelas', car: 'sapo', paint: 4, rage: 0.45, skill: 0.95 },
-  { name: 'Óxido', car: 'toro', paint: 6, rage: 1, skill: 0.94 },
-  { name: 'Kilo', car: 'colibri', paint: 7, rage: 0.3, skill: 0.91 },
+export const RIVALS: readonly { name: string; land: string; car: string; paint: number; rage: number; skill: number }[] = [
+  { name: 'Nadia Vela', land: 'argentina', car: 'colibri', paint: 1, rage: 0.1, skill: 1.02 },
+  { name: 'El Tuerto', land: 'mexico', car: 'buitre', paint: 5, rage: 0.9, skill: 0.97 },
+  { name: 'Ruta Marín', land: 'espana', car: 'avispa', paint: 2, rage: 0.25, skill: 1 },
+  { name: 'Don Cemento', land: 'chile', car: 'mula', paint: 3, rage: 0.6, skill: 0.93 },
+  { name: 'Las Gemelas', land: 'brasil', car: 'sapo', paint: 4, rage: 0.45, skill: 0.95 },
+  { name: 'Óxido', land: 'bolivia', car: 'toro', paint: 6, rage: 1, skill: 0.94 },
+  { name: 'Kilo', land: 'peru', car: 'colibri', paint: 7, rage: 0.3, skill: 0.91 },
 ];
 
-export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number }[]; me?: number }
+/** Metros de fila para cada equipo, y qué tan atrás del carro queda su carpa. */
+export const ROOM = 6.6;
+const BEHIND = 14;
+/** Segundos antes de la salida en la Travesía: alcanza para ver a los equipos. */
+export const INTRO = 8.4;
+export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number }
 
 export function newRace(o: RaceOptions): Race {
   const track = o.track ?? buildTrack(mapById(o.map));
   const r = rng(o.seed), rules = LEVELS[o.level], friends = o.crew, rivals = friends ? friends.length - 1 : clamp(o.rivals ?? 7, 0, RIVALS.length);
   const racers: Racer[] = [];
-  const grid = (n: number): [number, number] => [16 + (rivals - n) * 7.5, (n % 2 ? 1 : -1) * track.map.half * 0.42];
-  const racer = (spec: CarSpec, name: string, paint: number, n: number): Racer => {
+  // En la Travesía salen todos en fila, uno al lado del otro y cada quien frente a su carpa. El jugador va en la mitad.
+  const mid = friends ? 1e9 : Math.floor(rivals / 2), grid = (n: number): [number, number] => track.world ? [LINE, (rivals / 2 - (n === rivals && !friends ? mid : n < mid ? n : friends ? n : n + 1)) * ROOM] : [16 + (rivals - n) * 7.5, (n % 2 ? 1 : -1) * track.map.half * 0.42];
+  const racer = (spec: CarSpec, name: string, paint: number, land: string, n: number): Racer => {
     const [s, d] = grid(n);
-    return { car: newCar(spec, track, s, d), name, paint, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, blame: -1, blameT: -9, lost: 0 };
+    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, blame: -1, blameT: -9, lost: 0 };
   };
-  racers.push(racer(tuned(carById(o.car), o.tune ?? FACTORY), o.name ?? 'Tú', o.paint ?? 0, friends ? Math.max(0, friends.findIndex((f) => f.id === o.me)) : rivals));
-  friends?.forEach((f, i) => { if (f.id !== o.me) racers.push({ ...racer(carById(f.car), f.name, f.paint, i), id: f.id }); });
+  racers.push(racer(tuned(carById(o.car), o.tune ?? FACTORY), o.name ?? 'Tú', o.paint ?? 0, o.land ?? HOME, friends ? Math.max(0, friends.findIndex((f) => f.id === o.me)) : rivals));
+  friends?.forEach((f, i) => { if (f.id !== o.me) racers.push({ ...racer(carById(f.car), f.name, f.paint, f.land ?? HOME, i), id: f.id }); });
   for (let i = 0; i < rivals && !friends; i++) {
     const v = RIVALS[i]!;
-    racers.push({ ...racer(carById(v.car), v.name, v.paint, i), brain: { skill: v.skill * (0.985 + r() * 0.03), rage: v.rage, lane: 0, stuck: 0, pick: r(), think: r() * 0.2 } });
+    racers.push({ ...racer(carById(v.car), v.name, v.paint, v.land, i), brain: { skill: v.skill * (0.985 + r() * 0.03), rage: v.rage, lane: 0, stuck: 0, pick: r(), think: r() * 0.2 } });
   }
+  const camp = !track.world ? [] : racers.map(({ car }): Prop => { const h = track.h[Math.round(LINE / STEP)]!, x = car.x - Math.sin(h) * BEHIND, z = car.z - Math.cos(h) * BEHIND; return { kind: 'carpa', x, y: gridHeight(track, x, z), z, s: 0, d: 0, size: 1, rot: h, r: 2.5, tint: 0 }; });
+  // Al final de la fila, la cabina de la transmisión.
+  if (camp.length) { const h = camp[0]!.rot, m = place(track, LINE, 0), d = -(rivals / 2 + 1) * ROOM - 0.4, x = m.x + Math.cos(h) * d - Math.sin(h) * BEHIND, z = m.z - Math.sin(h) * d - Math.cos(h) * BEHIND; camp.push({ kind: 'carpa', x, y: gridHeight(track, x, z), z, s: 0, d: 0, size: 1, rot: h, r: 2.6, tint: 0 }); }
   // En la Travesía cada quien escoge su ruta: arrancan juntos y se separan.
   if (track.ways && !friends) racers.forEach((a, n) => { const w = n ? track.ways![(n + o.seed) % (track.ways!.length + 1) - 1] : undefined; if (w) { a.way = w; a.car.i = nearest(w, a.car.x, a.car.z); } });
   const pickups: Pickup[] = [], junk: Junk[] = [];
@@ -172,8 +186,8 @@ export function newRace(o: RaceOptions): Race {
   }
   junk.sort((a, b) => a.s - b.s);
   const race: Race = {
-    track, trek: track.world ? { next: 0, stop: 0, near: false, needs: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[0]!] } : null, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
-    time: -3.4, finishS: track.length - 100, over: false,
+    track, trek: track.world ? { next: 0, stop: 0, near: false, needs: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[Math.round(LINE / STEP)]!] } : null, camp, level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
+    time: track.world && !friends ? -INTRO : -3.4, finishS: track.length - 100, over: false,
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
     place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], aloft: 0, rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends,
   };
@@ -206,6 +220,8 @@ export function reach(r: Race, c: Car, next = 0): number {
 const M = new Float64Array(9);
 export function stepRace(r: Race, input: CarInput): void {
   const { track: t, racers } = r;
+  // La presentación de los equipos se salta con el freno de mano.
+  if (r.time < -3.4 && input.hand) r.time = -3.4;
   const before = r.time;
   r.time += DT;
   r.steps++;
@@ -452,7 +468,7 @@ function slip(r: Race, a: Racer, n: number): void {
 function solids(r: Race, a: Racer, n: number): void {
   const c = a.car, half = r.track.map.half;
   const rad = c.spec.size[0] / 2, len = c.spec.size[2] / 2;
-  if (r.track.world || Math.abs(c.d) > half - 0.5) for (const list of nearby(r.track, c)) {
+  if (r.track.world || Math.abs(c.d) > half - 0.5) for (const list of nearby(r.track, c, r.camp)) {
     if (list.length) {
       axes(c, M);
       for (const p of list) {
@@ -486,11 +502,12 @@ function solids(r: Race, a: Racer, n: number): void {
 
 const around: Prop[][] = [];
 /** Lo que hay cerca del carro: en una pista, por tramo; en el mundo abierto, por los cuadros que toca. */
-function nearby(t: Track, c: Car): Prop[][] {
+function nearby(t: Track, c: Car, camp: Prop[]): Prop[][] {
   around.length = 0;
   if (!t.world) { const l = t.solids[Math.floor(c.s / 16)]; if (l) around.push(l); return around; }
   const at = (v: number): number => clamp(Math.floor((v + SIDE / 2) / PLOT), 0, PLOTS - 1), x0 = at(c.x - 5), x1 = at(c.x + 5), z0 = at(c.z - 5), z1 = at(c.z + 5);
   for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) around.push(t.world.plots[z * PLOTS + x]!);
+  if (camp.length && Math.abs(c.x - camp[0]!.x) + Math.abs(c.z - camp[0]!.z) < 130) around.push(camp);
   return around;
 }
 /** Bordes del mundo: el valle se cierra, y el mar no se cruza. */
@@ -682,7 +699,11 @@ function scoring(r: Race): void {
   const me = r.racers[0]!, c = me.car, k = r.tally;
   if (me.finish || me.out) return;
   k.top = Math.max(k.top, c.speed);
-  if (c.air > 0) r.aloft = c.air;
+  if (c.air > 0) {
+    // Volcado o atascado sin tocar con las ruedas no es un salto: ese vuelo ya no cuenta (-1).
+    const up = 1 - 2 * (c.qx * c.qx + c.qz * c.qz);
+    r.aloft = r.aloft < 0 || up < 0.2 || c.speed < 3 ? -1 : c.air;
+  }
   else {
     if (r.aloft > 0.55 && me.down <= 0) {
       k.jumps++; k.air += r.aloft; k.bestJump = Math.max(k.bestJump, r.aloft);
@@ -725,6 +746,8 @@ function think(r: Race, a: Racer): void {
   }
   b.lane = best;
   let aim = best;
+  // Recién salidos de la fila, cada quien derecho por lo suyo: se van juntando de a poco.
+  if (t.world && c.s < 230) aim = lerp(c.d, best, smooth(70, 230, c.s) * 0.6);
   // Los bravos se le tiran encima al jugador si van parejos.
   const near = along(r, me) - along(r, a);
   if (b.rage > 0.4 && me.down <= 0 && Math.abs(near) < 5 && !a.way && r.time > 8 && Math.sin(r.time * 0.9 + b.pick * 6) < b.rage - 0.35) aim = clamp(me.car.d, -half, half);

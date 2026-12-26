@@ -2,6 +2,7 @@
 // No sabe de red ni de relojes: la usan igual el servidor de RASTER (red local o VPN) y el de Cloudflare.
 
 import { CARS } from './cars.ts';
+import { COUNTRIES, HOME } from './flags.ts';
 import { MAPS, TREK_IDS } from './maps.ts';
 import { cleanName, MAX_CREW, N, unpack, VERSION, type FromRoom, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
 
@@ -46,7 +47,7 @@ export class Room {
       if (create && this.seats.length) return no('ocupada');
       if (!create && !this.seats.length) return no('no-existe');
       if (this.seats.length >= MAX_CREW) return no('llena');
-      s = { id: this.next++, key: m.key, peer: null, name: '', car: 'colibri', paint: 0, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now() };
+      s = { id: this.next++, key: m.key, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now() };
       this.seats.push(s);
     }
     s.peer = peer; s.on = true; s.gone = 0;
@@ -123,7 +124,7 @@ export class Room {
     for (const s of this.seats) { s.racing = !!s.peer; s.ready = false; s.finish = 0; s.out = false; }
     const run = this.seats.filter((s) => s.racing), turn = Math.floor(this.random() * run.length);
     this.share();
-    this.all({ t: 'arranca', map: this.map, level: this.level, seed: Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint }) => ({ id, name, car, paint })) });
+    this.all({ t: 'arranca', map: this.map, level: this.level, seed: Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) });
   }
   private check(): void {
     const run = this.seats.filter((s) => s.racing), now = this.now();
@@ -138,13 +139,14 @@ export class Room {
     } else if (this.phase === 'carrera' && run.every((s) => s.finish || s.out)) this.end();
   }
   private end(): void { this.phase = 'espera'; for (const s of this.seats) s.ready = false; this.share(); }
-  private dress(s: Seat, m: { name: unknown; car: unknown; paint: unknown }): void {
+  private dress(s: Seat, m: { name: unknown; car: unknown; paint: unknown; land?: unknown }): void {
     s.name = cleanName(m.name);
     if (CARS.some((c) => c.id === m.car)) s.car = m.car as string;
     if (Number.isInteger(m.paint) && (m.paint as number) >= 0 && (m.paint as number) < 24) s.paint = m.paint as number;
+    if (COUNTRIES.some((c) => c.id === m.land)) s.land = m.land as string;
   }
   private share(): void {
-    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, crew: this.seats.map(({ id, name, car, paint, on, racing, ready, finish, out }) => ({ id, name, car, paint, on, racing, ready, finish, out })) });
+    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out }) => ({ id, name, car, paint, land, on, racing, ready, finish, out })) });
   }
   private tell(s: Seat, m: FromRoom): void { s.peer?.send(JSON.stringify(m)); }
   private all(m: FromRoom, but?: Seat): void { const d = JSON.stringify(m); for (const s of this.seats) if (s !== but) s.peer?.send(d); }

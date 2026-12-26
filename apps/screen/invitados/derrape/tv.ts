@@ -1,0 +1,86 @@
+// DAKART: lo que la transmisión escribe encima de la imagen: quién va, cómo va la carrera y lo que dicen los narradores.
+
+import { carById } from '../../../../packages/games/derrape/cars.ts';
+import { countryById, flagSvg } from '../../../../packages/games/derrape/flags.ts';
+import { along, rank, type Race } from '../../../../packages/games/derrape/race.ts';
+import { CAMS, type Director } from './broadcast.ts';
+import { dakartLogo } from './logo.ts';
+import { byRank, HOSTS, type Line } from './talk.ts';
+
+export interface TvState { line: Line | null; clock: string; help: string; live: boolean; speed: string }
+/** Los letreros de la televisión. Se arman solos la primera vez, dentro de la página del juego. */
+export class TvPanel {
+  private readonly box = document.createElement('div');
+  private readonly el: Record<'live' | 'cam' | 'clock' | 'list' | 'card' | 'place' | 'flag' | 'name' | 'sub' | 'talk' | 'host' | 'text' | 'help' | 'logo', HTMLElement>;
+  private rows: { box: HTMLElement; n: HTMLElement; flag: HTMLElement; name: HTMLElement; gap: HTMLElement }[] = [];
+  private readonly was = new Map<HTMLElement, string>();
+  private cut = -1;
+  private lines: number[] = [];
+  private tick = 0;
+  private bare = false;
+  /** El marco de la pantallita, para saber dónde pegar la imagen. */
+  readonly frame: HTMLElement;
+  constructor() {
+    const b = this.box;
+    b.id = 'tv';
+    b.hidden = true;
+    b.dataset.testid = 'derrape-tv';
+    b.innerHTML = '<div class="tv-top"><b data-k="live"></b><span data-k="cam"></span></div><div class="tv-right"><i data-k="logo"></i><span data-k="clock"></span></div><ol data-k="list"></ol><div class="tv-card" data-k="card"><b data-k="place"></b><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="sub"></span></p></div><div class="tv-talk" data-k="talk" role="status"><b data-k="host"></b><span data-k="text"></span></div><div class="tv-help" data-k="help"></div><div class="tv-frame"></div>';
+    this.el = Object.fromEntries([...b.querySelectorAll<HTMLElement>('[data-k]')].map((e) => [e.dataset.k!, e])) as TvPanel['el'];
+    this.frame = b.querySelector('.tv-frame')!;
+    this.el.logo.innerHTML = dakartLogo();
+    document.getElementById('hud')!.before(b);
+  }
+  private put(e: HTMLElement, v: string): void { if (this.was.get(e) !== v) { this.was.set(e, v); e.textContent = v; } }
+  /** En pequeño, en una esquina, mientras se maneja. */
+  set mini(on: boolean) { this.box.classList.toggle('mini', on); }
+  get on(): boolean { return !this.box.hidden; }
+  /** Deja la imagen limpia, sin un solo letrero. */
+  set clean(on: boolean) { this.bare = on; this.box.classList.toggle('bare', on); }
+  get clean(): boolean { return this.bare; }
+  show(r: Race | null): void {
+    this.box.hidden = !r;
+    if (!r) return;
+    this.cut = -1; this.tick = 0;
+    this.was.clear();
+    this.rows = r.racers.map(() => {
+      const box = document.createElement('li'), [n, flag, name, gap] = ['b', 'i', 'span', 'em'].map((t) => document.createElement(t)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+      box.append(n, flag, name, gap);
+      return { box, n, flag, name, gap };
+    });
+    this.el.list.replaceChildren(...this.rows.map((q) => q.box));
+    this.el.list.hidden = r.racers.length < 2;
+  }
+  draw(r: Race, d: Director, o: TvState): void {
+    const tv = d.tv, a = r.racers[tv.who]!, e = this.el, studio = tv.cam === 'estudio';
+    this.put(e.live, o.live ? 'EN VIVO' : 'REPETICIÓN');
+    e.live.classList.toggle('tape', !o.live);
+    this.put(e.cam, CAMS[tv.cam] + (d.cam ? ' (fija)' : ''));
+    this.put(e.clock, o.clock);
+    this.put(e.help, o.help);
+    e.help.hidden = !o.help;
+    if (this.cut !== d.cuts) {
+      this.cut = d.cuts;
+      const flag = flagSvg(countryById(a.land));
+      if (this.was.get(e.flag) !== flag) { this.was.set(e.flag, flag); e.flag.innerHTML = flag; e.card.classList.remove('in'); void e.card.offsetWidth; e.card.classList.add('in'); }
+      this.put(e.name, a.name);
+    }
+    e.card.hidden = studio;
+    const v = Math.round(Math.hypot(a.car.vx, a.car.vz) * 3.6);
+    this.put(e.sub, `${countryById(a.land).name} · ${carById(a.car.spec.id).name} · ${a.out ? 'fuera de carrera' : a.finish ? 'en la meta' : `${v} km/h`}${o.speed ? ` · ${o.speed}` : ''}`);
+    this.put(e.place, r.racers.length > 1 ? `${rank(r, tv.who)}` : '');
+    e.talk.hidden = !o.line;
+    if (o.line) { this.put(e.host, HOSTS[o.line.who]); this.put(e.text, o.line.text); e.talk.dataset.who = String(o.line.who); }
+    // La tabla cambia despacio: tres veces por segundo alcanza.
+    this.lines.forEach((n, i) => this.rows[i]!.box.classList.toggle('now', n === tv.who && !studio));
+    if (this.tick++ % 20 || r.racers.length < 2) return;
+    const order = (this.lines = byRank(r)), first = along(r, r.racers[order[0]!]!);
+    order.forEach((n, i) => {
+      const q = this.rows[i]!, b = r.racers[n]!, gap = first - along(r, b), flag = flagSvg(countryById(b.land));
+      this.put(q.n, String(i + 1)); this.put(q.name, b.name);
+      if (this.was.get(q.flag) !== flag) { this.was.set(q.flag, flag); q.flag.innerHTML = flag; }
+      this.put(q.gap, b.out ? 'fuera' : b.finish ? 'meta' : i && r.time > 3 ? `+${gap < 995 ? `${Math.max(0, Math.round(gap / 5) * 5)} m` : `${(gap / 1000).toFixed(1).replace('.', ',')} km`}` : '');
+      q.box.classList.toggle('now', n === tv.who && !studio);
+    });
+  }
+}

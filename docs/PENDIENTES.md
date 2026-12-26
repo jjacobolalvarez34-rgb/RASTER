@@ -306,12 +306,19 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - (2026-12-25, pedidos del dueño, en este orden, después del multijugador)
   - [hecho] (paso 142) **DERRAPE, taller:** círculo del hito un poco más grande; se repara manteniendo una tecla o el clic; acelerar no lo corta; nadie hace daño mientras se repara; animación en el carro; otro diseño para el contador de 10 segundos.
   - [hecho] (paso 142) **DERRAPE, cambios como en Top Gear:** cada marcha con su velocidad tope. El turbo lleva más rápido a ese tope, y en sexta lo sube.
-  - [ ] **PULSO (importante):** videos de los niveles nuevos.
+  - [hecho] **PULSO (importante):** videos de los niveles nuevos. Los tres quedaron en el equipo del dueño, fuera del repositorio. Al publicarlos hay que dar el crédito de las canciones (CC BY-SA 3.0).
   - [hecho] (paso 143) **DERRAPE se llama DAKAT, con logo propio.** El dueño lo quiere muy parecido al del Dakar; Claude lo hace con el mismo aire pero sin copiarlo, porque es marca registrada. **Decidir antes de publicar:** el nombre queda a una letra de esa marca.
   - [hecho] (paso 145, D-134) **DAKAT pasa a llamarse DAKART** (da-kart), idea del dueño. El riesgo de marca sigue: antes de publicar, consultarlo con un abogado.
   - [hecho] (paso 144, D-133) **DAKART, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
-  - [ ] (en curso, va antes de las cámaras) **DAKART, salida como en un Dakar:** todos en fila, uno al lado del otro y mirando al mismo lado; atrás, la carpa de cada equipo con el país que representa arriba.
-  - [ ] **DAKART, cámaras de transmisión** alrededor del recorrido y helicóptero, y poder sacar esos videos para publicidad.
+  - [hecho] (paso 146, D-135) **DAKART, salida como en un Dakar:** todos en fila, uno al lado del otro y mirando al mismo lado; atrás, la carpa de cada equipo con el país que representa arriba.
+  - [hecho] (paso 146, D-136) **DAKART, transmisión en vivo:** cámaras, helicóptero, cabina, narradores y pantallita para verla manejando.
+  - [ ] **DAKART, al quedar fuera:** aparecer en la carpa y escoger entre salir y ver la transmisión.
+  - [ ] **DAKART, meta con campamento,** inspirado en la llegada de cada etapa de un Dakar.
+  - [ ] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas.
+  - [ ] **DAKART, "Ver transmisión" en el menú:** ver una carrera sin correrla.
+  - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
+  - [ ] **DAKART, voces de los narradores:** falta que el dueño escoja entre voces inventadas o clonadas de alguien que dé permiso.
+  - [ ] **DAKART, repetición y exportar video** para publicidad.
   - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 
 - (2026-12-25, 1:15 am, pedido del dueño, para trabajar toda la noche en este orden: PULSO abierto, RISCO, carros)

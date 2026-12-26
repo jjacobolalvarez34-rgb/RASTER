@@ -34,6 +34,8 @@ export interface Mate {
   name: string;
   car: string;
   paint: number;
+  /** País que representa. */
+  land: string;
   /** Conectado ahora mismo. */
   on: boolean;
   /** Está en la carrera que corre (o en la última). */
@@ -48,15 +50,15 @@ export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas';
 export type FromRoom =
   | { t: 'hola'; id: number; code: string; now: number }
   | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[] }
-  | { t: 'arranca'; map: string; level: string; seed: number; grid: { id: number; name: string; car: string; paint: number }[] }
+  | { t: 'arranca'; map: string; level: string; seed: number; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
   | { t: 'ya'; at: number }
   | { t: 'eco'; c: number; s: number }
   | { t: 'golpe'; id: number; d: number[]; p: number[] }
   | { t: 'fuera'; id: number; boom: boolean }
   | { t: 'error'; why: Why };
 export type ToRoom =
-  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number }
-  | { t: 'yo'; name: string; car: string; paint: number }
+  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string }
+  | { t: 'yo'; name: string; car: string; paint: number; land?: string }
   | { t: 'plan'; map: string; level: string }
   | { t: 'arranca' } | { t: 'listo' } | { t: 'cierra' }
   | { t: 'llego'; time: number }

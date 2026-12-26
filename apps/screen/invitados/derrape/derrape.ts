@@ -4,6 +4,7 @@
 import { dakartLogo } from './logo.ts';
 import './derrape.css';
 import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
+import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
 import { brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
@@ -13,6 +14,7 @@ import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/tre
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { cleanName, CODE_SIZE, LETTERS, MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
+import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags } from './friends.ts';
 import { Link, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
@@ -21,6 +23,8 @@ import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Sound } from './sound.ts';
+import { byRank, hasVoice, hush, speak, Talk, type Line } from './talk.ts';
+import { TvPanel } from './tv.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
 
@@ -34,17 +38,18 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]! };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
   if (Array.isArray(raw.off)) settings.off = raw.off.filter((v) => typeof v === 'string');
-  settings.calm = raw.calm === true; settings.fps = raw.fps === true;
+  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false;
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
   if (CARS.some((c) => c.id === raw.car)) settings.car = raw.car!;
   if (Number.isInteger(raw.paint) && raw.paint! >= 0 && raw.paint! < PAINTS.length) settings.paint = raw.paint!;
+  if (COUNTRIES.some((c) => c.id === raw.land)) settings.land = raw.land!;
   if (Number.isInteger(raw.view) && raw.view! >= 0 && raw.view! < VIEWS.length) settings.view = raw.view!;
   if (raw.keyGears === 'manual') settings.keyGears = 'manual';
   if (raw.padGears === 'auto') settings.padGears = 'auto';
@@ -87,6 +92,7 @@ function wake(): void {
 function setMuted(on: boolean): void {
   muted = on;
   sound?.mute(on);
+  if (on) hush();
 }
 
 // ---- Estado ----
@@ -149,6 +155,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
   if (e.code === 'KeyT') return openSheet(!sheet);
+  if (e.code === 'KeyB') return openTv(NEXT[air]);
+  if (e.code === 'KeyX' && director && race) return director.follow(race, 1);
   if (e.code === 'KeyE') return shiftGear(1);
   if (e.code === 'KeyQ') return shiftGear(-1);
   if (KEYS[e.code]) held.set(e.code, KEYS[e.code]!);
@@ -181,6 +189,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
 addEventListener('raster-pad', (e) => { const d = (e as CustomEvent<{ button: PadButton; pressed: boolean }>).detail; onPad('r', d.button, d.pressed); });
 if (!inRaster) new Pads({ onButton: (n, b, p) => onPad(String(n), b, p) });
 function nextView(): void {
+  if (director && race && air === 'grande') return director.next(race);
   settings.view = (settings.view + 1) % VIEWS.length;
   stage.view = VIEWS[settings.view]!;
   save();
@@ -189,15 +198,65 @@ function rescue(): void {
   if (race && !paused && race.time > 0 && race.racers[0]!.down <= 0 && !race.over) back(race, 0);
 }
 /** La carta grande de la Travesía. No pausa: mirarla cuesta. */
-let sheet = false, cross = false;
+let sheet = false, cross = false, pads = 0;
 function openSheet(on: boolean): void {
   sheet = on && !!race?.trek && mode === 'race';
   $('hud-sheet').hidden = !sheet;
+}
+// ---- La transmisión en vivo ----
+/** Cruceta abajo o B: primero en una esquina, después en toda la pantalla, y a la tercera se quita. */
+type Air = 'no' | 'mini' | 'grande';
+const NEXT: Record<Air, Air> = { no: 'mini', mini: 'grande', grande: 'no' };
+let air: Air = 'no', small: Renderer | null = null, shown = -1;
+let director: Director | null = null, talk: Talk | null = null, said: Line | null = null, aired = 0;
+const panel = new TvPanel();
+/** Abre o cierra la televisión. La carrera sigue: el carro propio hace lo que diga su dueño, y si nadie lo maneja se queda quieto. */
+function openTv(to: Air): void {
+  if (to !== 'no' && (!race || mode !== 'race')) return;
+  if (to === air) return;
+  const on = to !== 'no', was = air;
+  air = to;
+  stage.tv = null;
+  panel.mini = to === 'mini';
+  $('hud').classList.toggle('off', to === 'grande');
+  sound?.music(to === 'grande' ? 0.1 : on ? 0.2 : 0.34);
+  if (sound) sound.ear = null;
+  shown = -1;
+  // De la pantallita a la grande sigue el mismo programa.
+  if (on && was !== 'no') { aired = 0; return openSheet(false); }
+  director = on ? new Director(Math.floor(Math.random() * 1e6)) : null;
+  talk = on ? new Talk(Math.floor(Math.random() * 1e6)) : null;
+  said = null; aired = 0;
+  stage.talking = -1;
+  if (!on) hush();
+  panel.show(on ? race : null);
+  if (!on) return;
+  talk!.open(race!);
+  // Antes de la salida abre en la cabina, si hay. Con la carrera andando, de una con el que va ganando.
+  const desk = race!.time < 1 && Director.list(race!).includes('estudio');
+  director!.cutTo(race!, desk ? 'estudio' : 'helicoptero', desk ? 0 : byRank(race!)[0]!, desk ? 5.2 : 6.5);
+}
+function airTime(r: Race, dt: number): void {
+  aired += dt;
+  const d = director!, cuts = d.cuts;
+  talk!.step(r, d.tv.who, dt);
+  if (talk!.hot) { d.hot(r, talk!.hot); talk!.hot = null; }
+  const tv = d.step(r, stage.heli, dt);
+  stage.tv = air === 'grande' ? tv : null;
+  if (d.cuts !== cuts) talk!.cut(r, d.tv.cam, d.tv.who);
+  const l = talk!.now;
+  if (l !== said) { said = l; if (l && settings.voice && !muted) speak(l); }
+  stage.talking = l ? l.who : -1;
+  const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
+  if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
+  const pad = device === 'mando';
+  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired < 12 ? (pad ? 'Cruceta abajo: quitar · Y: cámara · Cruceta a los lados: carro' : 'B: quitar · C: cámara · X: carro') : '' });
 }
 /** Botones de la mano y, si el mando los trae, stick y gatillos con recorrido. */
 function readInput(dt: number): CarInput {
   const inp = noInput(), on = new Set(held.values());
   stage.aim = 0;
+  let press = 0;
   let want = (on.has('left') ? 1 : 0) - (on.has('right') ? 1 : 0), fine = false, up = false;
   inp.gas = on.has('gas') ? 1 : 0;
   inp.brake = on.has('brake') ? 1 : 0;
@@ -211,6 +270,7 @@ function readInput(dt: number): CarInput {
     if (push > 0.25) { stage.aim = Math.atan2(-rx, -ry) * clamp((push - 0.25) / 0.6, 0, 1); device = 'mando'; }
     // Se lee la cruceta directa: el stick también llega como arriba, y ese no abre la carta.
     if (p.buttons[12]?.pressed) up = true;
+    for (const [i, b] of [13, 14, 15].entries()) if (p.buttons[b]?.pressed) press |= 1 << i;
     if (byTriggers()) continue;
     inp.gas = Math.max(inp.gas, p.buttons[7]?.value ?? 0);
     const lt = p.buttons[6]?.value ?? 0;
@@ -218,6 +278,13 @@ function readInput(dt: number): CarInput {
   }
   if (up && !cross) openSheet(!sheet);
   cross = up;
+  // Cruceta abajo: la transmisión. Con ella abierta, los lados cambian de carro en vez de girar.
+  const hit = press & ~pads;
+  pads = press;
+  const big = air === 'grande';
+  if (big && press & 6 && !fine) want = 0;
+  if (hit & 1) openTv(NEXT[air]);
+  else if (big && director && race && hit & 6) director.follow(race, hit & 2 ? -1 : 1);
   inp.nitro = on.has('nitro');
   inp.hand = on.has('hand');
   // Taller: F o el clic. En el mando es X y en el celular el nitro, que parado no sirve para otra cosa.
@@ -269,7 +336,7 @@ const specs = (): string => {
 // ---- Con amigos (D-130) ----
 let link: Link | null = null, here: OpenRooms | null = null, trouble = '', door = 0, copied = '', waiting = false, boomed = false, code = '', letter = 0;
 const tags = new Tags($('hud-names'));
-const who = (): Me => ({ name: cleanName(settings.name), car: settings.car, paint: settings.paint });
+const who = (): Me => ({ name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land });
 /** Vuelve a leer la pantalla del menú sin perder en qué renglón se estaba. */
 function refresh(): void {
   if (mode !== 'menu' || loading) return;
@@ -339,6 +406,7 @@ const nameRow = (): Row => ({
   turn: (d) => { settings.name = NICKS[wrap(NICKS.indexOf(settings.name) + d, NICKS.length)]!; fresh(); },
   type: (k) => { const old = NICKS.includes(settings.name) ? '' : settings.name; settings.name = k === 'Backspace' ? [...old].slice(0, -1).join('') : [...old + k].slice(0, 14).join(''); fresh(); paintMenu(); },
 });
+const landRow = (then: () => void): Row => ({ name: 'País', value: () => countryById(settings.land).name, turn: (d) => { settings.land = COUNTRIES[wrap(COUNTRIES.findIndex((c) => c.id === settings.land) + d, COUNTRIES.length)]!.id; then(); } });
 const looks = (): Row[] => [
   { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; fresh(); } },
   { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
@@ -392,7 +460,7 @@ const FRIENDS: Record<string, Screen> = {
           { name: 'Dificultad', value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => { const l = Object.keys(LEVELS); planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!); } },
         ] : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
         ...(way ? [{ name: 'Copiar enlace', value: () => (copied || way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'copiado' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) }] : []),
-        ...(s.phase === 'espera' ? [nameRow(), ...looks()] : []),
+        ...(s.phase === 'espera' ? [nameRow(), ...looks(), landRow(fresh)] : []),
         { name: 'Salir de la sala', go: leave },
       ];
     },
@@ -476,9 +544,9 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; save(); showMenu('garaje', row); } },
       { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); save(); } },
-      backRow('inicio'),
+      landRow(save), backRow('inicio'),
     ],
-    info: specs,
+    info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
   },
   suspension: {
     title: 'Suspensión', back: 'inicio', sub: () => 'Vale para el carro que lleves, en todos los modos. Los rivales salen de fábrica.',
@@ -515,6 +583,7 @@ const SCREENS: Record<string, Screen> = {
         return { name, value: () => (!has ? 'no en esta calidad' : settings.off.includes(k) ? 'no' : 'sí'), turn: flip, off: () => !has };
       }),
       { name: 'Cámara tranquila', value: () => (settings.calm ? 'sí' : 'no'), turn: () => { settings.calm = !settings.calm; save(); applyQuality(); } },
+      { name: 'Voz de los narradores', value: () => (!hasVoice() ? 'este equipo no trae voz en español' : settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; save(); }, off: () => !hasVoice() },
       { name: 'Ver cuadros por segundo', value: () => (settings.fps ? 'sí' : 'no'), turn: () => { settings.fps = !settings.fps; save(); applyQuality(); } },
       backRow('inicio'),
     ],
@@ -546,6 +615,7 @@ const SCREENS: Record<string, Screen> = {
 const NAMES: Record<Preset, string> = { minima: 'Mínima', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra' };
 let screen = 'inicio', row = 0, rows: Row[] = [];
 function showMenu(id: string, at = 0): void {
+  openTv('no');
   if (mode !== 'menu') { sound?.music(0.28); sound?.tune('ciudad', 3); }
   mode = 'menu';
   screen = id;
@@ -555,6 +625,7 @@ function showMenu(id: string, at = 0): void {
   if (!race) tags.build(null);
   if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
   $('hud').hidden = true;
+  $('intro').hidden = true;
   $('menu').hidden = false;
   $('menu-help').textContent = 'Flechas para moverse · A, Enter o Espacio para elegir';
   held.clear();
@@ -604,7 +675,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number; car?: string; level?: Level; seed?: number; demo?: boolean; crew?: { id: number; name: string; car: string; paint: number }[] } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number; car?: string; level?: Level; seed?: number; demo?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
@@ -616,13 +687,14 @@ async function start(k: Kind, map: string, o: { luck?: number; car?: string; lev
   $('load').hidden = false;
   $('menu').hidden = true;
   $('menu-help').textContent = '';
+  openTv('no');
   await nextFrame();
   await nextFrame();
   seed = o.seed ?? (k === 'contra' ? 7 : Math.floor(Math.random() * 1e6));
   // Los hitos de siempre son los de la campaña. En lo demás salen al azar, y con amigos les tocan los mismos a todos.
   luck = !TREKS.some((t) => t.id === map) || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, crew: o.crew, me: link?.id });
+  race = newRace({ map, car: o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id });
   if (k === 'contra') race.time = -3.4;
   stage.reset();
   stage.load(race.track);
@@ -729,6 +801,11 @@ function toast(text: string, tone = ''): void {
   setTimeout(() => d.remove(), 1500);
 }
 function hud(r: Race): void {
+  // Mientras se presentan los equipos, solo la escena.
+  const intro = r.time < -3.4;
+  put('hud', intro ? '0' : '1', 'v');
+  $('intro').hidden = !intro;
+  if (intro) put('intro-key', device === 'mando' ? 'B' : 'Espacio');
   const me = r.racers[0]!, c = me.car;
   put('hud-n', String(r.place));
   put('hud-of', `/${r.racers.length}`);
@@ -800,6 +877,7 @@ function count(n: number): void {
   setTimeout(() => { if (e.textContent === (n ? String(n) : '¡YA!')) e.hidden = true; }, 900);
 }
 function tell(e: RaceEvent, r: Race): void {
+  talk?.on(e, r);
   if (e.type === 'cuenta') count(e.n);
   else if (e.type === 'choque') {
     if (e.who || e.hard < 2.5) return;
@@ -872,10 +950,25 @@ let hook: ((e: RaceEvent) => void) | null = null;
 function render(dt: number): void {
   const [w, h] = renderer.fit(innerWidth, innerHeight, pace.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const live = race && mode !== 'menu' ? race : null, still = paused && !live?.net ? 0 : dt;
+  if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
   const shot = race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;
-  if (race?.net) tags.draw(race, shot, innerWidth, innerHeight);
+  if (race?.net && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);
+  if (live && director && air === 'mini') corner(live, w, h);
+}
+/** La pantallita: se dibuja aparte, chica y sin adornos, unas veinte veces por segundo, y se pega en su marco en cada cuadro. */
+function corner(r: Race, w: number, h: number): void {
+  if (!small) { small = new Renderer(stage.gl, renderer); small.setQuality({ ...PRESETS.minima, tufts: PRESETS.minima.tufts }); }
+  const box = panel.frame.getBoundingClientRect(), kx = w / innerWidth, ky = h / innerHeight;
+  if (shown < 0 || clock - shown >= 0.045) {
+    shown = clock;
+    const tall = clamp(Math.round((box.height * ky) / 2) * 2, 120, 260), wide = Math.round((tall * box.width) / Math.max(1, box.height) / 2) * 2;
+    small.aside(wide, tall);
+    small.draw(stage.aside(r, director!.tv, clock), stage.particles, wide, tall);
+  }
+  small.paste(box.left * kx, h - box.bottom * ky, box.width * kx, box.height * ky);
 }
 /** Si la tarjeta no alcanza, primero menos tamaño; en automática, y solo si sigue muy lento, una calidad menos. */
 function adapt(ms: number, waited: boolean): void {
@@ -914,6 +1007,7 @@ function frame(now: number): void {
 // Lo usan las pruebas, las fotos y los videos.
 const api = {
   get race() { return race; }, get mode() { return mode; }, get screen() { return screen; }, get quality() { return preset(); }, progress, settings, stage, renderer, Sound, maps: MAPS.map((m) => m.id), cars: CARS.map((c) => c.id),
+  openTv, get air() { return air; }, get director() { return director; }, panel,
   start, showMenu, autopilot, finish, join, create, get link() { return link; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
