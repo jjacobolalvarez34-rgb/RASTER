@@ -5,6 +5,10 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- **[PRIMERO, el 2026-12-26 antes de todo] Instaladores que se actualicen solos.** Palabras del dueño: "que los instaladores se actualicen automático, o sea, busquen instalaciones" (2026-12-25).
+  - El instalador debe buscar si RASTER ya está instalado, decir qué versión hay y actualizar encima, en la misma carpeta y sin borrar datos, cuentas ni juegos bajados.
+  - Revisar primero qué hace hoy cada uno: Windows (`apps/desktop/build/installer.nsh`), portátil, Linux y Android. Ya existe el aviso de actualización dentro de RASTER (D-119), sin probar con una instalación real.
+  - Prueba: instalar la 0.6.1 y pasarle encima la nueva, con otra carpeta y con RASTER abierto.
 - [hecho 2026-12-24, PULSO 2.21.0] **PULSO, al importar:** que acepte Enhanced LRC (tiempos por palabra) y que se puedan arrastrar los archivos a su sitio.
 - [en curso] (2026-12-24) **Plan grande de PULSO:** todo está en `docs/PLAN.md` de ballmusic, en cinco bloques: que se sienta bien, editor, cuenta y comunidad, videos y tráiler, e historia. Al terminar todo, entregar en el resumen final la explicación ordenada de los poderes y las mecánicas.
 - (2026-12-24) **RISCO:** archivo para que el dueño escriba la historia, y cinemáticas de imágenes como las de Rain World. Va en el bloque 5 de ese plan.
