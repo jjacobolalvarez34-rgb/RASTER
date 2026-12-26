@@ -20,6 +20,8 @@ export interface Arrival {
 const GIRTH: Partial<Record<What, [r: number, at: number[]]>> = { carpa: [2.4, [0]], camion: [1.5, [-2.4, 0, 2.4]], podio: [2, [-2.6, 0, 2.6]], comedor: [3, [-3.4, 0, 3.4]], gasolina: [1.6, [0]] };
 /** A cuánto del centro de la calle van las carpas, y cada cuánto. */
 const SIDE = 15.5, EACH = 11.5, FIRST = RUNOFF + 17;
+/** Del noveno en adelante van detrás, frente al espacio que queda entre dos carpas. Ahí no caben los camiones. */
+const STREET = 8, OUTER = 27;
 
 /** Arma el campamento donde termina la ruta. `slot[n]` = qué puesto le toca al carro `n`. */
 export function arrive(t: Track, slot: number[]): Arrival | null {
@@ -28,11 +30,15 @@ export function arrive(t: Track, slot: number[]): Arrival | null {
   // `d` a la izquierda y `f` hacia adelante de la meta. `turn`: hacia dónde mira, desde el rumbo de llegada.
   const at = (what: What, n: number, d: number, f: number, turn: number): Spot => { const x = c.x + sin * f + cos * d, z = c.z + cos * f - sin * d; return { what, n, x, y: gridHeight(t, x, z), z, rot: h + turn }; };
   // Cada carpa mira a la calle. Van de a dos, una frente a otra, empezando por el control.
-  const put = (what: What, n: number, k: number, d: number, more = 0): Spot => { const side = k % 2 ? -1 : 1; return at(what, n, side * d, FIRST + Math.floor(k / 2) * EACH, -side * (Math.PI / 2 + more)); };
-  const tents = slot.map((k, n) => put('carpa', n, k, SIDE)), parking = slot.map((k, n) => put('carpa', n, k, SIDE - 6.4, 0.35)), rows = Math.ceil((Math.max(...slot) + 1) / 2);
+  const put = (what: What, n: number, k: number, d: number, more = 0): Spot => {
+    const side = k % 2 ? -1 : 1;
+    if (k >= STREET) return at(what, n, side * (d + OUTER - SIDE), FIRST + (Math.floor((k - STREET) / 2) - 0.5) * EACH, -side * (Math.PI / 2 + more));
+    return at(what, n, side * d, FIRST + Math.floor(k / 2) * EACH, -side * (Math.PI / 2 + more));
+  };
+  const tents = slot.map((k, n) => put('carpa', n, k, SIDE)), parking = slot.map((k, n) => put('carpa', n, k, SIDE - 6.4, 0.35)), most = Math.max(...slot), rows = most < STREET ? Math.max(2, Math.ceil((most + 1) / 2)) : 0;
   const all: Spot[] = [...tents];
-  for (let k = 0; k < Math.max(2, rows); k++) for (const side of [-1, 1]) all.push(at('camion', k * 2 + (side + 1) / 2, side * (SIDE + 7.6), FIRST + 3 + k * EACH, side > 0 ? 0 : Math.PI));
-  all.push(at('podio', 0, 2, RUNOFF + 73, Math.PI), at('comedor', 0, 17, RUNOFF + 68, -Math.PI * 0.7), at('gasolina', 0, -23, RUNOFF + 60, 0));
+  for (let k = 0; k < rows; k++) for (const side of [-1, 1]) all.push(at('camion', k * 2 + (side + 1) / 2, side * (SIDE + 7.6), FIRST + 3 + k * EACH, side > 0 ? 0 : Math.PI));
+  all.push(at('podio', 0, 2, RUNOFF + 73, Math.PI), at('comedor', 0, rows ? 17 : 13, RUNOFF + (rows ? 68 : 77), -Math.PI * 0.7), at('gasolina', 0, -23, RUNOFF + 60, 0));
   for (const [n, [d, f]] of ([[-12.5, 9], [12.5, 26], [-12.5, 49], [12.5, 58]] as const).entries()) all.push(at('torre', n, d, RUNOFF + f, d > 0 ? -Math.PI / 2 : Math.PI / 2));
   // La gente se para junto al arco, en el control y alrededor del podio.
   for (const [n, [d, f, turn]] of ([[-12, -4, Math.PI / 2], [12, -7, -Math.PI / 2], [-10.5, RUNOFF + 62, 0.5], [7, RUNOFF + 61, -0.2], [11.5, 12, -Math.PI / 2], [-11.5, RUNOFF - 5, Math.PI / 2], [11.5, RUNOFF - 11, -Math.PI / 2]] as const).entries()) all.push(at('porra', n % 5, d, f, turn));

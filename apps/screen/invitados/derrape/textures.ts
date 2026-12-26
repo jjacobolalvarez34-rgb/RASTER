@@ -5,16 +5,21 @@
 import type { GL } from './gl.ts';
 
 const N = 256;
+/** Un número al azar por celda. Corre millones de veces al abrir el juego: sin funciones de paso ni restos de más. */
+function dice(a: number, b: number, seed: number): number {
+  let q = Math.imul(a, 374761393) + Math.imul(b, 668265263) + seed * 1013;
+  q = Math.imul(q ^ (q >>> 13), 1274126177);
+  return ((q ^ (q >>> 16)) >>> 0) / 4294967296;
+}
+const wrap = (a: number, n: number): number => { const r = a % n; return r < 0 ? r + n : r; };
 /** Ruido que se repite cada `period` celdas. */
 function tiled(x: number, y: number, period: number, seed: number): number {
-  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const h = (a: number, b: number): number => {
-    let q = Math.imul(((a % period) + period) % period, 374761393) + Math.imul(((b % period) + period) % period, 668265263) + seed * 1013;
-    q = Math.imul(q ^ (q >>> 13), 1274126177);
-    return ((q ^ (q >>> 16)) >>> 0) / 4294967296;
-  };
-  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, x0 = wrap(xi, period), y0 = wrap(yi, period);
+  const a = dice(x0, y0, seed);
+  // En el punto exacto de una celda no hay nada que mezclar.
+  if (fx === 0 && fy === 0) return a;
+  const x1 = x0 + 1 === period ? 0 : x0 + 1, y1 = y0 + 1 === period ? 0 : y0 + 1, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const b = dice(x1, y0, seed), c = dice(x0, y1, seed), d = dice(x1, y1, seed);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function layers(x: number, y: number, period: number, seed: number, octaves = 4, gain = 0.5): number {
@@ -35,6 +40,42 @@ function cells(x: number, y: number, period: number, seed: number): [number, num
   return [a, b];
 }
 const ss = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Un número al azar por celda, que se repite cada `w` celdas a lo ancho y cada `h` a lo alto. */
+function pick(a: number, b: number, w: number, h: number, seed: number): number {
+  return dice(wrap(a, w), wrap(b, h), seed);
+}
+/** Bloques de piedra más altos que anchos: qué tan lejos está la grieta y cuánto sale cada bloque. */
+function blocks(x: number, y: number, w: number, h: number, seed: number): [gap: number, out: number] {
+  const px = x * w, py = y * h, xi = Math.floor(px), yi = Math.floor(py);
+  let a = 9, b = 9, out = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const cx = xi + i, cy = yi + j, d = Math.hypot(cx + pick(cx, cy, w, h, seed) - px, cy + pick(cx, cy, w, h, seed + 7) - py);
+    if (d < a) { b = a; a = d; out = pick(cx, cy, w, h, seed + 13); } else if (d < b) b = d;
+  }
+  return [b - a, out];
+}
+/** Lomos afilados, como los que deja el agua al bajar. */
+function ridges(x: number, y: number, period: number, seed: number, octaves: number): number {
+  let s = 0, a = 1, t = 0;
+  for (let i = 0; i < octaves; i++) { s += (1 - Math.abs(2 * tiled(x * period, y * period, period, seed + i) - 1)) * a; t += a; a *= 0.52; period *= 2; }
+  return s / t;
+}
+/** Lo mismo, pero estirado: costillas de piedra que bajan por la pared. */
+function ribs(x: number, y: number, w: number, h: number, seed: number, octaves: number): number {
+  let s = 0, a = 1, t = 0;
+  for (let i = 0; i < octaves; i++) {
+    const px = x * w, py = y * h, xi = Math.floor(px), yi = Math.floor(py), fx = ss(0, 1, px - xi), fy = ss(0, 1, py - yi), k = seed + i;
+    const p = pick(xi, yi, w, h, k), q = pick(xi + 1, yi, w, h, k), r = pick(xi, yi + 1, w, h, k), o = pick(xi + 1, yi + 1, w, h, k);
+    s += (1 - Math.abs(2 * (p + (q - p) * fx + (r - p) * fy + (p - q - r + o) * fx * fy) - 1)) * a; t += a; a *= 0.55; w *= 2; h *= 2;
+  }
+  return s / t;
+}
+/** Cornisas: unas capas son duras y salen; otras se deshacen y quedan hundidas. */
+function ledges(y: number, count: number, seed: number): number {
+  const q = y * count, i = Math.floor(q), a = pick(i, 0, count, 1, seed), b = pick(i + 1, 0, count, 1, seed);
+  return a + (b - a) * ss(0.7, 1, q - i);
+}
 
 type Look = (x: number, y: number) => [height: number, tone: number, rough: number];
 const LOOKS: [Look, bump: number][] = [
@@ -64,6 +105,19 @@ const LOOKS: [Look, bump: number][] = [
   [(x, y) => { const n = layers(x, y, 4, 89, 5), p = tiled(x * 70, y * 70, 70, 91); const line = Math.min(ss(0, 0.012, Math.abs(((x * 2) % 1) - 0.5) * -1 + 0.5), ss(0, 0.012, 0.5 - Math.abs(((y * 2) % 1) - 0.5))); return [n * 0.3 + (p > 0.93 ? -0.2 : 0) + line * 0.25, 0.45 + (n - 0.5) * 0.4 + (line - 1) * 0.2, 0.66]; }, 1.2],
   // hielo: grietas blancas por dentro
   [(x, y) => { const [a, b] = cells(x, y, 5, 97), n = layers(x, y, 5, 101); const c = 1 - ss(0, 0.05, b - a); return [n * 0.2, 0.42 + c * 0.42 + (n - 0.5) * 0.16, 0.12 + c * 0.4]; }, 0.7],
+  // risco: la pared de una montaña vista de frente, con cornisas, bloques y grietas. Aquí la aspereza guarda el relieve.
+  [(x, y) => {
+    const u = x + (layers(x, y, 5, 301, 4) - 0.5) * 0.16, v = y + (layers(x, y, 3, 303, 4) - 0.5) * 0.2, [gap, out] = blocks(u, v, 7, 6, 305), [gap2, out2] = blocks(u, v, 17, 13, 307);
+    // Costillas de arriba abajo, cruzadas por cornisas. Las fracturas salen a manchones, no en red.
+    const rib = ribs(u, v, 9, 3, 309, 5), rare = ss(0.5, 0.68, layers(x, y, 4, 315, 3)), crack = (1 - ss(0, 0.1, gap)) * rare;
+    const h = 0.2 * ledges(v, 8, 311) + 0.1 * ledges(v, 27, 313) + 0.42 * rib + 0.16 * out * ss(0, 0.3, gap) + 0.1 * out2 * ss(0, 0.3, gap2) - 0.16 * crack;
+    return [h, 0.5 + (h - 0.44) * 0.72 + (layers(x, y, 6, 317, 3) - 0.5) * 0.16, h * 1.25];
+  }, 2.6],
+  // ladera: la misma montaña donde se puede subir; surcos del agua y piedra suelta.
+  [(x, y) => {
+    const n = ridges(x + (layers(x, y, 4, 331, 3) - 0.5) * 0.12, y, 4, 333, 6), [gap, out] = blocks(x, y, 26, 26, 337), stone = ss(0.62, 0.8, out) * ss(0, 0.3, gap) * ss(0.42, 0.6, layers(x, y, 5, 339, 2)), h = n * 0.8 + stone * 0.16;
+    return [h, 0.5 + (n - 0.62) * 0.75 + stone * 0.12, h];
+  }, 2.4],
 ];
 
 export const LAYERS = LOOKS.length;

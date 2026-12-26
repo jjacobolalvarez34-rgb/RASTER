@@ -147,6 +147,8 @@ export const RIVALS: readonly { name: string; land: string; car: string; paint: 
 /** Metros de fila para cada equipo, y qué tan atrás del carro queda su carpa. */
 export const ROOM = 6.6;
 const BEHIND = 14;
+/** Con más de diez en la salida se forman dos filas intercaladas, para que quepan en el campamento: la segunda sale `STAGGER` metros más adelante. */
+const ONE_LINE = 10, STAGGER = 9;
 /** Segundos antes de la salida en la Travesía: alcanza para ver a los equipos. */
 export const INTRO = 8.4;
 export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean }
@@ -156,7 +158,7 @@ export function newRace(o: RaceOptions): Race {
   const r = rng(o.seed), rules = LEVELS[o.level], friends = o.crew, rivals = friends ? friends.length - 1 : clamp(o.rivals ?? 7, 0, RIVALS.length);
   const racers: Racer[] = [];
   // En la Travesía salen todos en fila, uno al lado del otro y cada quien frente a su carpa. El jugador va en la mitad.
-  const mid = friends ? 1e9 : Math.floor(rivals / 2), grid = (n: number): [number, number] => track.world ? [LINE, (rivals / 2 - (n === rivals && !friends ? mid : n < mid ? n : friends ? n : n + 1)) * ROOM] : [16 + (rivals - n) * 7.5, (n % 2 ? 1 : -1) * track.map.half * 0.42];
+  const mid = friends ? 1e9 : Math.floor(rivals / 2), many = rivals + 1 > ONE_LINE, grid = (n: number): [number, number] => many && track.world ? [LINE + (n % 2) * STAGGER, ((rivals / 2 - n) * ROOM) / 2] : track.world ? [LINE, (rivals / 2 - (n === rivals && !friends ? mid : n < mid ? n : friends ? n : n + 1)) * ROOM] : [16 + (rivals - n) * Math.min(7.5, 61 / rivals), (n % 2 ? 1 : -1) * track.map.half * 0.42];
   const racer = (spec: CarSpec, name: string, paint: number, land: string, n: number): Racer => {
     const [s, d] = grid(n);
     return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0 };
@@ -171,9 +173,9 @@ export function newRace(o: RaceOptions): Race {
   }
   // Los rivales gastan su parte del azar: sin esto, lo que hay tirado en la vía saldría en otro lado.
   if (o.cast) for (let i = 0; i < rivals * 3; i++) r();
-  const camp = !track.world ? [] : racers.map(({ car }): Prop => { const h = track.h[Math.round(LINE / STEP)]!, x = car.x - Math.sin(h) * BEHIND, z = car.z - Math.cos(h) * BEHIND; return { kind: 'carpa', x, y: gridHeight(track, x, z), z, s: 0, d: 0, size: 1, rot: h, r: 2.5, tint: 0 }; });
+  const camp = !track.world ? [] : racers.map(({ car }): Prop => { const h = track.h[Math.round(LINE / STEP)]!, m = place(track, LINE, 0), lead = (car.x - m.x) * Math.sin(h) + (car.z - m.z) * Math.cos(h), far = many && lead > STAGGER / 2 ? BEHIND + STAGGER + 10 : BEHIND, x = car.x - Math.sin(h) * far, z = car.z - Math.cos(h) * far; return { kind: 'carpa', x, y: gridHeight(track, x, z), z, s: 0, d: 0, size: 1, rot: h, r: 2.5, tint: 0 }; });
   // Al final de la fila, la cabina de la transmisión.
-  if (camp.length) { const h = camp[0]!.rot, m = place(track, LINE, 0), d = -(rivals / 2 + 1) * ROOM - 0.4, x = m.x + Math.cos(h) * d - Math.sin(h) * BEHIND, z = m.z - Math.sin(h) * d - Math.cos(h) * BEHIND; camp.push({ kind: 'carpa', x, y: gridHeight(track, x, z), z, s: 0, d: 0, size: 1, rot: h, r: 2.6, tint: 0 }); }
+  if (camp.length) { const h = camp[0]!.rot, m = place(track, LINE, 0), d = -(rivals / (many ? 4 : 2) + 1) * ROOM - 0.4, x = m.x + Math.cos(h) * d - Math.sin(h) * BEHIND, z = m.z - Math.sin(h) * d - Math.cos(h) * BEHIND; camp.push({ kind: 'carpa', x, y: gridHeight(track, x, z), z, s: 0, d: 0, size: 1, rot: h, r: 2.6, tint: 0 }); }
   // Con amigos cada computador se pone de primero: el puesto en el campamento sale del número de sala, igual para todos.
   const order = o.cast ? racers.map((a) => (a.id! >= BOT ? a.id! - BOT + 1 : 0)) : friends ? racers.map((a) => Math.max(0, friends.findIndex((f) => f.id === (a.id ?? o.me)))) : racers.map((_, n) => n);
   // En la Travesía cada quien escoge su ruta: arrancan juntos y se separan.
@@ -696,7 +698,9 @@ function arriving(r: Race, a: Racer, n: number, g: Arrival): void {
   i.nitro = false; i.fix = false;
   if (!a.home && ((Math.abs(v) < 1 && left < 12) || since > 15)) a.home = r.time;
   const wait = a.home && (!n || r.time - a.home < 1.4);
-  let d = ((n % 3) - 1) * 3.6, ahead = f + Math.max(11, v * 0.7), want = Math.sqrt(12 * Math.max(0, left));
+  // Con amigos cada computador va de primero en su lista: el carril para frenar sale del puesto, para que no paren todos en el mismo.
+  const lane = r.net ? Math.round(pf / 5.75) : n;
+  let d = ((lane % 3) - 1) * 3.6, ahead = f + Math.max(11, v * 0.7), want = Math.sqrt(12 * Math.max(0, left));
   if (a.home && !wait) {
     if (Math.hypot(p.x - c.x, p.z - c.z) < 3 || r.time - a.home > 20) return void park(r, n);
     // Por la calle, derecho hasta estar cerca de su puesto.

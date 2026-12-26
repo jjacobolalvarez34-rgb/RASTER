@@ -393,10 +393,23 @@ uniform vec4 uLightCol[LIGHTS];
 #endif
 ${head}
 out vec4 frag;
+/** Relieve de la montaña a una escala: de frente en las paredes y desde arriba en las laderas. Da el tono (x), qué tan
+ *  salida está la piedra (y) y, en tilt, hacia dónde se inclina. Nunca lee más de dos caras. */
+vec2 crag(vec3 p, vec3 w, float size, float px, out vec3 tilt) {
+  float lod = log2(max(px * 256.0 / size, 1.0));
+  vec2 s = vec2(0.0);
+  tilt = vec3(0.0);
+  p /= size;
+  if (w.y > 0.0) { vec4 t = textureLod(uMats, vec3(p.xz, 14.0), lod); vec2 d = t.gb * 2.0 - 1.0; s += t.ra * w.y; tilt += vec3(d.x, 0.0, d.y) * w.y; }
+  if (w.x > 0.0) { vec4 t = textureLod(uMats, vec3(p.zy, 13.0), lod); vec2 d = t.gb * 2.0 - 1.0; s += t.ra * w.x; tilt += vec3(0.0, d.y, d.x) * w.x; }
+  if (w.z > 0.0) { vec4 t = textureLod(uMats, vec3(p.xy, 13.0), lod); vec2 d = t.gb * 2.0 - 1.0; s += t.ra * w.z; tilt += vec3(d.x, d.y, 0.0) * w.z; }
+  return s;
+}
 void main() {
 #ifdef CLIP
   if (vClip < 0.0) discard;
 #endif
+  float px = 0.5 * (length(dFdx(vPos)) + length(dFdy(vPos)));
   vec3 V = uEye - vPos;
   float dist = length(V);
   V /= dist;
@@ -407,13 +420,27 @@ void main() {
   float flat_ = N.y, fine = smoothstep(150.0, 12.0, dist), near = smoothstep(420.0, 60.0, dist);
   vec4 wide = texture(uNoise, xz * 0.0017), mid = texture(uNoise, xz * 0.021);
 
+  // La montaña: grande para verse de lejos, y la misma piedra más chica al acercarse.
+  float hill = smoothstep(0.985, 0.9, flat_), crags = hill * smoothstep(5200.0, 2600.0, dist);
+  vec2 big = vec2(0.5), small = vec2(0.5);
+  vec3 tilt = vec3(0.0), tilt2 = vec3(0.0);
+  if (crags > 0.02) {
+    vec3 w = abs(N);
+    w = max(w * w * vec3(1.0, 0.75, 1.0) - 0.16, 0.0);
+    // En una esquina a 45 grados se quedan las dos caras que más pesan.
+    if (w.y > 0.0 && w.x > 0.0 && w.z > 0.0) { if (w.x < w.z) w.x = 0.0; else w.z = 0.0; }
+    w /= w.x + w.y + w.z;
+    big = crag(vPos, w, 118.0, px, tilt);
+    if (px < 0.55) { small = mix(crag(vPos + 7.3, w, 21.0, px, tilt2), vec2(0.5), smoothstep(0.25, 0.55, px)); tilt2 *= 1.0 - smoothstep(0.25, 0.55, px); }
+  }
+
   // Tierra roja: franjas por altura, torcidas como las de verdad. En lo plano las tapa el polvo que baja.
   float y = vPos.y + (wide.r - 0.5) * 34.0 + (mid.g - 0.5) * 3.0 * near;
   vec3 rock = texture(uStrata, vec2(y / 230.0, 0.5)).rgb;
   rock *= rock;
   // El sol y el agua destiñen la piedra a manchones: sin esto parece pintada.
   rock = mix(rock, uSoil[0].rgb, 0.12 + 0.4 * wide.g * mid.r);
-  float cliff = smoothstep(0.93, 0.74, flat_ + (mid.r - 0.5) * 0.16);
+  float cliff = smoothstep(0.93, 0.74, flat_ + (mid.r - 0.5) * 0.16 - tilt.y * 0.12);
   // Arriba, en el páramo, la piedra es gris y húmeda.
   rock = mix(rock, vec3(dot(rock, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.62, 0.66), smoothstep(0.1, 0.7, k.b) * 0.9);
   vec3 dust = mix(mix(uSoil[1].rgb, uSoil[2].rgb, wide.g), uSoil[3].rgb, k.b);
@@ -421,7 +448,8 @@ void main() {
   float rough = 0.9, ripple = 0.0, soft = 0.0;
 
   // Arena, sal y páramo encima. La piedra empinada siempre asoma.
-  float open = smoothstep(uSoil[0].w, uSoil[0].w + 0.16, flat_ + (mid.g - 0.5) * 0.08);
+  // La arena y la nieve se quedan en las cornisas y en lo hundido; lo que sale queda pelado.
+  float open = smoothstep(uSoil[0].w, uSoil[0].w + 0.16, flat_ + (mid.g - 0.5) * 0.08 + crags * (tilt.y * 0.35 + tilt2.y * 0.12 + (0.5 - big.y) * 0.3));
   float sand = smoothstep(0.35, 0.65, k.r + (mid.r - 0.5) * 0.3) * mix(0.35 * smoothstep(0.6, 0.7, uSoil[0].w), 1.0, open);
   vec3 dune = mix(uSoil[4].rgb, uSoil[5].rgb, clamp(wide.r * 0.7 + smoothstep(8.0, 60.0, vPos.y) * 0.4, 0.0, 1.0));
   col = mix(col, dune, sand);
@@ -452,25 +480,28 @@ void main() {
   float wet = smoothstep(1.4, 0.2, vPos.y - uWaterY);
   col *= 1.0 - 0.45 * wet; rough = mix(rough, 0.3, wet);
 
+  // Sobre la nieve, la arena y el pasto la piedra de abajo apenas se adivina.
+  float bare = crags * (1.0 - 0.86 * sand) * (1.0 - 0.6 * moor) * (1.0 - salt) * (1.0 - 0.6 * trail);
+  col *= mix(1.0, big.x * 2.0, 0.85 * bare) * mix(1.0, small.x * 2.0, 0.9 * bare);
+  N = normalize(N + (tilt * 1.05 + tilt2 * 0.95) * bare);
+
   // Detalle de cerca: arena con ondas, piedra o mata, según lo que domine.
-  if (near > 0.0) {
-    int layer = moor > 0.5 && trail < 0.4 ? 7 : salt > 0.5 ? int(uSoil[5].w) : sand > 0.5 ? int(uSoil[4].w) : (cliff > 0.4 ? 4 : 2);
-    vec3 a = abs(N);
-    bool top = flat_ > 0.68 || layer != 4;
-    vec2 q = (top ? xz : a.x > a.z ? vPos.zy : vPos.xy) * (layer == 4 ? 0.13 : 0.24);
-    vec4 t = texture(uMats, vec3(q, float(layer)));
+  if (near > 0.0 && (bare < 0.5 || fine > 0.0)) {
+    int layer = moor > 0.5 && trail < 0.4 ? 7 : salt > 0.5 ? int(uSoil[5].w) : sand > 0.5 ? int(uSoil[4].w) : 2;
+    vec4 t = texture(uMats, vec3(xz * 0.24, float(layer)));
+    // En la pared empinada ya se ve la piedra, y desde arriba esta textura se estiraría.
+    float lies = smoothstep(0.6, 0.8, flat_);
     // Piedrita suelta encima de la tierra y de la huella, a su tamaño real y a manchones.
-    float loose = (layer == 2 ? 0.75 : layer == 4 ? 0.0 : 0.25) * smoothstep(0.35, 0.6, mid.g + trail * 0.35) * fine * (1.0 - salt);
+    float loose = (layer == 2 ? 0.75 : 0.25) * smoothstep(0.35, 0.6, mid.g + trail * 0.35) * fine * (1.0 - salt);
     if (loose > 0.02) t = mix(t, texture(uMats, vec3(xz * 1.15, 1.0)), loose);
-    col *= mix(1.0, t.r * 2.0, 0.75 * fine + 0.2 * near);
-    vec2 d = (t.gb * 2.0 - 1.0) * fine;
-    if (top) N.xz += d * 0.9; else N += a.x > a.z ? vec3(0.0, d.y, d.x) : vec3(d.x, d.y, 0.0);
+    col *= mix(1.0, t.r * 2.0, (0.75 * fine + 0.2 * near) * lies);
+    N.xz += (t.gb * 2.0 - 1.0) * fine * lies * 0.9;
     // Ondas grandes del viento, que se ven de más lejos que la textura.
     if (ripple > 0.1) { float w = dot(xz, vec2(0.42, 0.9)) * 1.9 + mid.g * 14.0; N.xz += vec2(0.42, 0.9) * cos(w) * 0.13 * ripple * near * smoothstep(220.0, 30.0, dist); }
     N = normalize(N);
   }
 
-  float shade = b.b, ao = b.a;
+  float shade = b.b, ao = b.a * mix(1.0, clamp(0.45 + 0.75 * big.y + 0.35 * small.y, 0.4, 1.15), bare);
 #ifdef SHADOW
   shade *= shadowAt(vShadow);
 #endif

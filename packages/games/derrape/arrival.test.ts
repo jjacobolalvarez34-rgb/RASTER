@@ -21,6 +21,23 @@ describe.each(TREKS.map((m) => m.id))('DAKART: campamento de la meta en %s', (id
     for (const p of g.parking) for (const s of g.solids) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r + 1.5);
     for (const s of g.solids) { const side = (s.x - g.arch.x) * cos - (s.z - g.arch.z) * sin, far = (s.x - g.arch.x) * sin + (s.z - g.arch.z) * cos; if (far < RUNOFF + 60) expect(Math.abs(side) - s.r).toBeGreaterThan(7); }
   });
+  it('con veinte amigos cada quien tiene su puesto en la salida y en la meta, sin montarse en otro', () => {
+    const crew = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `P${i}`, car: 'colibri', paint: i })), r = newRace({ map: id, car: 'colibri', level: 'normal', seed: 5, track, crew, me: 7 }), g = r.arrival!, w = track.world!;
+    const apart = (list: { x: number; z: number }[]): number => Math.min(...list.flatMap((a, i) => list.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))));
+    expect(r.racers).toHaveLength(20);
+    // El carro más ancho mide unos 2,2 metros, y el más largo menos de 5,5.
+    const h = r.camp[0]!.rot, ahead = r.racers.map(({ car: c }) => c.x * Math.sin(h) + c.z * Math.cos(h)), mid = (Math.min(...ahead) + Math.max(...ahead)) / 2, rows = [true, false].map((front) => r.racers.map((a) => a.car).filter((_, n) => ahead[n]! > mid === front));
+    expect(rows.map((q) => q.length)).toEqual([10, 10]);
+    for (const q of rows) expect(apart(q)).toBeGreaterThan(5);
+    expect(apart(r.racers.map((a) => a.car))).toBeGreaterThan(7 * Math.SQRT1_2);
+    expect(apart(r.camp)).toBeGreaterThan(5);
+    // Ninguna carpa de la salida queda encima de un carro.
+    for (const a of r.racers) for (const c of r.camp) expect(Math.hypot(a.car.x - c.x, a.car.z - c.z)).toBeGreaterThan(5);
+    expect(apart(g.tents)).toBeGreaterThan(6);
+    expect(apart(g.parking)).toBeGreaterThan(6);
+    for (const p of g.parking) for (const s of g.solids) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r + 1.5);
+    for (const s of [...g.tents, ...g.parking]) for (const [dx, dz] of [[2.3, 0], [-2.3, 0], [0, 2.3], [0, -2.3]] as const) expect(Math.abs(worldY(w, s.x + dx, s.z + dz) - s.y)).toBeLessThan(0.6);
+  });
   /** Maneja un carro por la ruta conocida desde unos metros antes de la meta, y devuelve cómo le fue metro a metro. */
   const dash = (n: number, seconds: number): { r: ReturnType<typeof newRace>; trace: [f: number, d: number, v: number][] } => {
     const r = race(3), a = r.racers[n]!, g = r.arrival!.arch, sin = Math.sin(g.rot), cos = Math.cos(g.rot), at = place(track, r.finishS - 420, 0), trace: [number, number, number][] = [];

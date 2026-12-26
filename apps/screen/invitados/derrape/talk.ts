@@ -13,7 +13,7 @@ export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte'] as const;
 export interface Line { who: 0 | 1; text: string; clips?: readonly Clip[] }
 /** Lo que responde quien comenta a cada frase de la cabina (`mesa`), en el mismo orden. */
 const REPLY = ['Tu abuela habría ganado esta etapa, Chucho.', 'Doce años narrando para llegar a esa conclusión.', 'Y en la meta todavía lo están esperando.', 'Eso sí: el que se estrelle paga el almuerzo.', 'Y trabajan más que este narrador, también.', 'El único que no sufre es el que va de primero.'];
-const PLACES = ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo'];
+const PLACES = ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo', 'undécimo', 'duodécimo', 'decimotercero', 'decimocuarto', 'decimoquinto', 'decimosexto', 'decimoséptimo', 'decimoctavo', 'decimonoveno', 'vigésimo'];
 /** Los países que se nombran con artículo: "del Perú". */
 const OF: Record<string, string> = { ecuador: 'del Ecuador', peru: 'del Perú', uruguay: 'del Uruguay', paraguay: 'del Paraguay', brasil: 'del Brasil', japon: 'del Japón', eeuu: 'de los Estados Unidos' };
 const from = (id: string): string => OF[id] ?? `de ${countryById(id).name}`;
@@ -96,7 +96,7 @@ export class Talk {
     if (t > 3 && r.time > 3) { this.stopped(r, who); return; }
     if (!this.met.has(who)) {
       this.met.add(who);
-      this.call('quien', a.name, r.racers.length > 1 && r.time > 8 ? [`${a.name}, ${from(a.land)}, va ${PLACES[p]} con el ${car}.`, `Este es ${a.name}, ${from(a.land)}: ${PLACES[p]} en el ${car}.`, `En el ${PLACES[p] === 'primero' || PLACES[p] === 'tercero' ? PLACES[p]!.slice(0, -1) : PLACES[p]} lugar, ${a.name}, con los colores ${from(a.land)}.`] : [`Ahí tienen a ${a.name}, ${from(a.land)}, al volante del ${car}.`, `${a.name} trae el ${car}, representando a ${countryById(a.land).name}.`], 4, false, false);
+      this.call('quien', a.name, r.racers.length > 1 && r.time > 8 ? [`${a.name}, ${from(a.land)}, va ${PLACES[p]} con el ${car}.`, `Este es ${a.name}, ${from(a.land)}: ${PLACES[p]} en el ${car}.`, `En el ${/(prim|terc)ero$/.test(PLACES[p]!) ? PLACES[p]!.slice(0, -1) : PLACES[p]} lugar, ${a.name}, con los colores ${from(a.land)}.`] : [`Ahí tienen a ${a.name}, ${from(a.land)}, al volante del ${car}.`, `${a.name} trae el ${car}, representando a ${countryById(a.land).name}.`], 4, false, false);
       if (this.dice() < 0.5) this.say(1, this.about(a.car.spec.id), 9);
       return;
     }

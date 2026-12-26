@@ -77,9 +77,26 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Quien mira no toca nada:** la sala ignora cualquier orden suya.
 - **Calidad:** en automática usa una más que para jugar, hasta Alta, y la baja sola si el equipo no alcanza.
 
+## Presentación de la etapa
+
+Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en vivo dentro del juego; lo único hecho de antemano es la animación del logo. Código en `opening.ts`.
+
+1. **Logo:** la animación del dueño (`intro.mp4`, 6 segundos con sonido). También sale al abrir el juego.
+2. **La tierra:** tres vuelos de dron por la ruta, con el nombre del lugar y la bienvenida de Chucho.
+3. **La cabina:** los presentadores cuentan la etapa, y al lado va la lista de equipos con bandera y carro.
+4. **Los equipos:** hasta tres tomas de los carros con sus pilotos frente a la carpa. Quien juega sale de último.
+5. **La carta:** la ruta principal y las otras rutas conocidas se van trazando, con los hitos y los kilómetros.
+
+- **Saltar:** B pasa a la escena que sigue y Start (o Enter) va directo a la largada.
+- "Otra vez" no la repite. Se apaga en Opciones, "Presentación de la etapa".
+
+## Pantalla de carga
+
+Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a una con fundido y un acercamiento lento. Cuatro por tierra abierta y dos por circuito, con el logo, el nombre y un consejo. Código en `loading.ts`. Si cambia el aspecto de un mapa, hay que volver a tomarlas.
+
 ## Con amigos
 
-Hasta ocho, cada quien en su computador, en cualquiera de los mapas (D-130). Sin rivales de la máquina.
+Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-146). Sin rivales de la máquina. Si alguien entra con una versión anterior a la 1.0.4, la sala admite ocho.
 
 - **Entrar:** quien crea la sala manda el enlace o las cinco letras del código. El amigo abre el enlace en el navegador; no necesita instalar nada. En la misma red, las salas abiertas salen solas en el menú.
 - **Red local y VPN:** la sala vive en el computador de quien la crea. El renglón "Copiar enlace" cambia entre las direcciones del equipo (wifi, Radmin, Tailscale, ZeroTier).
@@ -159,7 +176,7 @@ Todo peligro avisa antes de golpear: nunca pega sin verse venir.
 - También hay carrera libre y contrarreloj. El avance se guarda en el equipo.
 
 ## Gráficos
-Motor propio en WebGL2, sin librerías nuevas (D-125). Las texturas se calculan por código: no hay imágenes que descargar.
+Motor propio en WebGL2, sin librerías nuevas (D-125). Las texturas se calculan por código: no hay imágenes que descargar (las únicas son las fotos de la pantalla de carga).
 
 Lo que se dibuja: ruido procedural, relieve (normal mapping), rugosidad, oclusión ambiental, sombras suaves del sol, luz que atraviesa hojas y nieve, reflejo del agua, cáusticas, borde de luz Fresnel, niebla con rayos de luz, brillo (bloom) y tono ACES. Los carros llevan pintura en capas: color, escamas metálicas, laca con reflejo, óxido, calcomanías, y barro que se acumula durante la carrera.
 

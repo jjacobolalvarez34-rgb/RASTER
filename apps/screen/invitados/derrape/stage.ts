@@ -8,7 +8,8 @@ import { INTRO, ROOM, type Race, type RaceEvent, type Racer } from '../../../../
 import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { REACHED, REPAIR, SERVICE } from '../../../../packages/games/derrape/trek.ts';
 import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
-import { LINE, worldY } from '../../../../packages/games/derrape/world.ts';
+import { MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
+import { snowy, LINE, worldY } from '../../../../packages/games/derrape/world.ts';
 import { booth, Heli, type Tv } from './broadcast.ts';
 import { archModel, tentModel } from './camp.ts';
 import { carModel, openBody, PAINTS, type CarModel } from './car-models.ts';
@@ -36,7 +37,7 @@ export const GHOST = 7;
 
 const LOOSE = new Set(['grava', 'barro', 'arena', 'nieve', 'roca', 'sal', 'pasto', 'hielo']);
 /** En el mundo abierto el polvo es del color de lo que se pisa. */
-const DUSTS: Partial<Record<string, V3>> = { sal: [0.62, 0.56, 0.56], arena: [0.56, 0.4, 0.24], pasto: [0.22, 0.2, 0.13], grava: [0.4, 0.23, 0.14], roca: [0.36, 0.25, 0.19] };
+const DUSTS: Partial<Record<string, V3>> = { nieve: [0.74, 0.79, 0.87], hielo: [0.74, 0.79, 0.87], sal: [0.62, 0.56, 0.56], arena: [0.56, 0.4, 0.24], pasto: [0.22, 0.2, 0.13], grava: [0.4, 0.23, 0.14], roca: [0.36, 0.25, 0.19] };
 const RED: V3 = [7, 0.5, 0.2], ORANGE: V3 = [7, 2.4, 0.5], BLUE: V3 = [0.7, 2.2, 7];
 
 /** Matriz con columnas izquierda, arriba y adelante, y un lugar. */
@@ -89,6 +90,8 @@ export class Stage {
   private fresh = true;
   /** El jugador quedó fuera y está en su carpa. */
   home = false;
+  /** Se está presentando la etapa: los pilotos esperan de pie al lado de su carro. */
+  eve = false;
   private hurtFlash = 0;
   private booms: { p: V3; t: number }[] = [];
   private lamps: { of: Prop; s: number; p: V3; c: V3 }[] = [];
@@ -188,6 +191,7 @@ export class Stage {
       });
     }
     r.camp.slice(0, r.racers.length).forEach((p, n) => { const a = r.racers[n]!, [p1, p2] = PAINTS[a.paint % PAINTS.length]!; out.push({ mesh: keep(`carpa ${a.name} ${a.land} ${a.paint}`, () => tentModel(a.name, a.land, p1, p2)), m: facing(p.rot, [p.x, p.y, p.z]) }); });
+    if (this.eve) r.racers.forEach((a, n) => { const [p1, p2] = PAINTS[a.paint % PAINTS.length]!, h = r.camp[0]!.rot, x = a.car.x + Math.sin(h) * 0.7 + Math.cos(h) * 1.85, z = a.car.z + Math.cos(h) * 0.7 - Math.sin(h) * 1.85; if (Math.hypot(x - c.x, z - c.z) < 40) out.push({ mesh: keep(`espera ${n} ${a.paint}`, () => pilotModel(p1, p2, n, true)), m: facing(h - 0.35 + Math.sin(time * 0.7 + n) * 0.14, [x, gridHeight(r.track, x, z), z]) }); });
     const g = place(r.track, LINE + 26, 0), h = r.camp[0]!.rot, mid = place(r.track, LINE, 0), x = mid.x + Math.sin(h) * 26, z = mid.z + Math.cos(h) * 26;
     out.push({ mesh: keep('arco', () => archModel(ROOM * 4 + 3)), m: facing(h, [x, Math.min(g.y, gridHeight(r.track, x, z)), z]) });
   }
@@ -367,11 +371,11 @@ export class Stage {
       if (cab && !n) this.cabin(things, a.car, m, a.paint);
       this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
-      if (n < 8) this.shadow(n, a.car, t);
+      if (n < MAX_CREW) this.shadow(n, a.car, t);
     });
     this.scenery!.sync(r.broken);
     for (const f of r.fallen) if (away(f.prop) < 160) things.push({ mesh: this.felled(f.prop.kind), m: lying(f) });
-    for (let n = r.racers.length; n < 8; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
+    for (let n = r.racers.length; n < MAX_CREW; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
     if (extra.ghost && extra.at !== undefined) this.ghost(things, extra.ghost, extra.at);
     this.hazards(r, dt, time, things, lights);
     const c0 = c.s;
@@ -463,7 +467,7 @@ export class Stage {
     c.wheels.forEach((w, i) => {
       const id = `${n}:${i}`;
       if (!w.on || a.down > 0 || (a.out && v < 1)) { this.marks.trail(id, 0, 0, 0, 0, 0); return; }
-      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), dust = (this.scenery!.track.world && DUSTS[w.surface]) || mood.dust;
+      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), world = this.scenery!.track.world, dust = (world && DUSTS[w.surface === 'grava' && snowy(world, c.x, c.z) ? 'nieve' : w.surface]) || mood.dust;
       if (far < 60) this.marks.trail(id, w.x, w.y + 0.012, w.z, 0.11 + c.spec.wheel * 0.12, wet ? 0 : loose ? 0.35 + hard * 0.25 : hard > 0.35 ? clamp(hard * 0.5, 0, 0.85) : 0);
       if (v < 2 && hard < 0.4) return;
       const at: V3 = [w.x, w.y + 0.08, w.z];
@@ -626,7 +630,7 @@ export class Stage {
     if (r.camp.length && r.time < -3.4) {
       // Presentación: un paneo de lado a lado por delante de la fila, con las carpas y los países detrás.
       const k = smooth(-INTRO, -3.4, r.time), a = r.racers.map((q) => q.car), [first, last] = [a.reduce((p, q) => (q.d > p.d ? q : p)), a.reduce((p, q) => (q.d < p.d ? q : p))], h = r.camp[0]!.rot, sin = Math.sin(h), cos = Math.cos(h), u = -0.04 + k * 1.08;
-      const px = lerp(first.x, last.x, u), pz = lerp(first.z, last.z, u), turn = (0.5 - k) * 5, ex = px + sin * 10.5 - cos * turn, ez = pz + cos * 10.5 + sin * turn;
+      const px = lerp(first.x, last.x, u), pz = lerp(first.z, last.z, u), turn = (0.5 - k) * 5, off = 10.5 + a.reduce((m, q) => Math.max(m, (q.x - px) * sin + (q.z - pz) * cos), 0), ex = px + sin * off - cos * turn, ez = pz + cos * off + sin * turn;
       this.eye = [ex, Math.max(gridHeight(t, ex, ez) + 1.2, y + 1.5 + Math.sin(k * Math.PI) * 0.7), ez];
       this.look = [px - sin * 6, y + 1.5, pz - cos * 6];
       this.yaw = nose; this.lookY = -0.12; this.fov = 0.86;
@@ -726,7 +730,7 @@ export class Stage {
     const sp = spec, things: Thing[] = [], a = time * 0.45 + 0.6, y = rideHeight(sp) + 0.06;
     this.carThings(things, sp.id, facing(a, [0, y, 0]), { spec, paint, brake: 0.6 });
     things.push({ mesh: this.thing('taller'), m: mat() });
-    for (let n = 0; n < 8; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
+    for (let n = 0; n < MAX_CREW; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
     this.marks.blob(0, [0, 0.075, 0], [Math.cos(a) * sp.size[0] * 0.62, 0, -Math.sin(a) * sp.size[0] * 0.62], [Math.sin(a) * sp.size[2] * 0.56, 0, Math.cos(a) * sp.size[2] * 0.56], 0.85);
     const far = 5.4 + sp.size[2] * 0.72;
     // El carro queda a la derecha: a la izquierda va el menú.

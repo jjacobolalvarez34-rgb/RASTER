@@ -4,11 +4,14 @@
 import type { Racer } from './race.ts';
 
 export const VERSION = 1;
-export const MAX_CREW = 8;
+/** Cuánta gente corre en una misma sala (D-146). */
+export const MAX_CREW = 20;
+/** Los juegos de antes de la 1.0.4 no saben correr con más de ocho: si hay uno en la sala, ese es el cupo. También es cuántos carros viajan en un mensaje, para que ellos los lean. */
+export const FEW = 8;
 /** Cuánta gente puede ver la carrera de una sala sin correr. */
 export const MAX_EYES = 30;
-/** Veces por segundo que cada quien cuenta dónde va. */
-export const RATE = 15;
+/** Veces por segundo que cada quien cuenta dónde va, y cuántas si son más de ocho: así una carrera llena no gasta el doble. */
+export const RATE = 15, RATE_MANY = 10;
 /** Lugar de cada número en el mensaje. El primero lo escribe la sala: así nadie habla por otro. */
 export const N = { id: 0, time: 1, x: 2, y: 3, z: 4, qx: 5, qy: 6, qz: 7, qw: 8, vx: 9, vy: 10, vz: 11, wx: 12, wy: 13, wz: 14, steer: 15, gas: 16, brake: 17, flags: 18, health: 19, far: 20, rpm: 21, slide: 22 } as const;
 export const SIZE = 23;
@@ -33,7 +36,7 @@ export function unpack(raw: ArrayBuffer | ArrayBufferView): Float32Array | null 
 /** Varios carros en un mismo mensaje: así viaja la carrera de uno solo con sus rivales. */
 export function unpackAll(raw: ArrayBuffer | ArrayBufferView): Float32Array[] {
   const from = raw instanceof ArrayBuffer ? new Uint8Array(raw) : new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength), n = from.byteLength / BYTES;
-  if (!Number.isInteger(n) || n < 1 || n > MAX_CREW) return [];
+  if (!Number.isInteger(n) || n < 1 || n > FEW) return [];
   return Array.from({ length: n }, (_, i) => unpack(from.subarray(i * BYTES, (i + 1) * BYTES))).filter((v) => v !== null);
 }
 /** Número de sala del primer rival de una carrera contra la máquina; los demás van en orden. */
@@ -62,7 +65,7 @@ export type Phase = 'espera' | 'carga' | 'carrera';
 export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas' | 'publico' | 'vacia' | 'sola';
 export type FromRoom =
   | { t: 'hola'; id: number; code: string; now: number }
-  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Cuántos la están viendo. */ eyes?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
+  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Cuántos la están viendo. */ eyes?: number; /** Cuántos caben. */ max?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
   /** `luck` solo viene en la carrera de uno solo: de qué número salieron los hitos, o null si son los de la campaña. */
   | { t: 'arranca'; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
   | { t: 'ya'; at: number }
@@ -72,8 +75,8 @@ export type FromRoom =
   | { t: 'fuera'; id: number; boom: boolean }
   | { t: 'error'; why: Why };
 export type ToRoom =
-  /** `ver`: viene a mirar la carrera, no a correr. */
-  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean }
+  /** `ver`: viene a mirar la carrera, no a correr. `cap`: con cuántos sabe correr este juego. */
+  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean; cap?: number }
   | { t: 'yo'; name: string; car: string; paint: number; land?: string }
   | { t: 'plan'; map: string; level: string; open?: boolean }
   /** Uno solo corre contra la máquina y deja ver su carrera. `me`: su lugar en la fila. */
@@ -86,7 +89,7 @@ export type ToRoom =
   | { t: 'eco'; c: number };
 
 /** Una carrera o sala que se puede ver ahora mismo. */
-export interface Listed { code: string; host: string; players: number; busy: boolean; map: string; solo: boolean }
+export interface Listed { code: string; host: string; players: number; busy: boolean; map: string; solo: boolean; max?: number }
 
 /** Letras de los códigos: sin las que se confunden al leerlas en voz alta o en pantalla. */
 export const LETTERS = 'ACDEFHJKLMNPRTUVWXY';

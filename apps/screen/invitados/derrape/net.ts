@@ -3,7 +3,7 @@
 
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
 import { lineUp, reach } from '../../../../packages/games/derrape/race.ts';
-import { BOT, N, newCode, pack, RATE, SIZE, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
+import { BOT, FEW, MAX_CREW, N, newCode, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
 
 export type Where = 'local' | 'linea';
 /** Sala por internet: solo si al compilar se dijo dónde quedó (VITE_SALA_URL). */
@@ -11,7 +11,7 @@ export const ONLINE = String(import.meta.env.VITE_SALA_URL ?? '').trim().replace
 export const WHY: Record<Why | 'sin-red' | 'caida', string> = {
   'no-existe': 'No hay ninguna sala con ese código.',
   ocupada: 'Ese código ya está en uso. Intenta otra vez.',
-  llena: 'La sala está llena: caben ocho.',
+  llena: 'La sala está llena.',
   version: 'Los dos juegos no tienen la misma versión. Actualicen y vuelvan a entrar.',
   publico: 'Ya hay treinta personas viendo esta carrera.',
   vacia: 'Se acabó: ya no hay nadie corriendo ahí.',
@@ -109,7 +109,7 @@ export class Link {
     }
     // Si la red está atascada, mejor saltarse un dato viejo que hacer fila.
     if (this.wait > 0 || this.ws.bufferedAmount > 4000) return;
-    this.wait = Math.max(0, this.wait + 1 / RATE);
+    this.wait = Math.max(0, this.wait + 1 / (r.racers.length > FEW ? RATE_MANY : RATE));
     this.out = pack(a, r.time, reach(r, a.car, r.trek?.next), this.out ?? undefined);
     this.ws.send(this.out as Float32Array<ArrayBuffer>);
   }
@@ -178,7 +178,7 @@ export class Link {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     const slow = setTimeout(() => ws.close(), 6000);
-    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
+    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
       if (this.done || ws !== this.ws) return;
       if (typeof e.data !== 'string') { for (const v of unpackAll(e.data)) { if (this.watch && this.run?.luck !== undefined) this.sync(v[N.time]!); this.on.carro(v); } return; }

@@ -129,7 +129,7 @@ const LOOKS: Record<string, Look> = {
       p.fill('dos', [0.8, -0.32], [2, -0.2], [2, 0.2], [0.8, 0.32]);
       p.seam([[0.92, -0.74], [1.78, -0.62], [1.78, 0.62], [0.92, 0.74]], true); p.seam([[-1.34, -0.55], [0.08, -0.55]]); p.seam([[-1.34, 0.55], [0.08, 0.55]]);
       for (const k of [-1, 1]) { p.box4('negro', 1.12, k * 0.5 - 0.13, 1.32, k * 0.5 + 0.13); for (let i = 0; i < 3; i++) p.box4('base', 1.15 + i * 0.06, k * 0.5 - 0.12, 1.17 + i * 0.06, k * 0.5 + 0.12); p.round('negro', 1.66, k * 0.5, 0.03); }
-      p.plate('07', -0.82, 0, 0.52); p.text('RASTER', -1.79, 0, 0.17, 'blanco', { wide: 1.3 }); p.text('RASTER', 0.2, 0, 0.1, 'blanco', { wide: 0.9 });
+      p.plate('07', -0.82, 0, 0.52); p.text('RASTER', -1.79, 0, 0.17, 'blanco', { wide: 1.3 }); p.text('RASTER', 0.2, 0, 0.1, 'blanco', { wide: 0.9, turn: Math.PI });
     });
     p.on('cola')(() => { p.box4('dos', -1, 0, 1, 0.5); p.seam([[-0.66, 0.5], [0.66, 0.5], [0.6, 0.88], [-0.6, 0.88]], true); p.text('COLIBRÍ', 0, 0.62, 0.09, 'negro', { wide: 0.8 }); });
     p.on('frente')(() => { p.box4('dos', -1, 0, 1, 0.4); });
@@ -165,7 +165,7 @@ const LOOKS: Record<string, Look> = {
       p.seam([[1.0, -0.74], [1.8, -0.7], [1.8, 0.7], [1.0, 0.74]], true); p.seam([[-0.5, -0.62], [-1.86, -0.7], [-1.86, 0.7], [-0.5, 0.62]], true);
       p.box4('negro', 1.36, -0.34, 1.6, 0.34); for (let i = 0; i < 4; i++) p.box4('base', 1.39 + i * 0.055, -0.33, 1.405 + i * 0.055, 0.33);
       for (const k of [-1, 1]) for (const z of [1.72, -1.78]) p.round('negro', z, k * 0.56, 0.03);
-      p.text('13', -0.2, 0, 0.34, 'negro', { wide: 0.6 }); p.text('OCHO BITS', -1.85, 0, 0.17, 'blanco', { wide: 1.5 }); p.text('OCHO BITS', 0.16, 0, 0.08, 'blanco', { wide: 0.84 });
+      p.text('13', -0.2, 0, 0.34, 'negro', { wide: 0.6 }); p.text('OCHO BITS', -1.85, 0, 0.17, 'blanco', { wide: 1.5 }); p.text('OCHO BITS', 0.16, 0, 0.08, 'blanco', { wide: 0.84, turn: Math.PI });
     });
     p.on('cola')(() => { p.box4('dos', -1, 0.3, 1, 0.46); p.text('AVISPA', 0, 0.86, 0.07, 'negro', { wide: 0.7 }); });
   } },

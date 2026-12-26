@@ -5,7 +5,7 @@ import { KEEP, Room, SLOW, type Peer } from './room.ts';
 import { buildTrack } from './track.ts';
 import { mapById, MAPS } from './maps.ts';
 import { buildTrek } from './trek.ts';
-import { BOT, BYTES, cleanCode, cleanName, CODE_SIZE, LETTERS, MAX_CREW, MAX_EYES, N, newCode, pack, RATE, unpack, unpackAll, VERSION, type FromRoom } from './wire.ts';
+import { BOT, BYTES, cleanCode, cleanName, CODE_SIZE, FEW, LETTERS, MAX_CREW, MAX_EYES, N, newCode, pack, RATE, unpack, unpackAll, VERSION, type FromRoom } from './wire.ts';
 
 class Fake implements Peer {
   log: FromRoom[] = [];
@@ -15,7 +15,9 @@ class Fake implements Peer {
   close(): void { this.closed = true; }
   last<T extends FromRoom['t']>(t: T): Extract<FromRoom, { t: T }> | undefined { return this.log.filter((m) => m.t === t).at(-1) as Extract<FromRoom, { t: T }> | undefined; }
 }
-const hello = (key: string, name = 'Ana', v = VERSION): string => JSON.stringify({ t: 'hola', v, key: key.padEnd(10, '-'), name, car: 'toro', paint: 2 });
+const hello = (key: string, name = 'Ana', v = VERSION, cap: number | undefined = MAX_CREW): string => JSON.stringify({ t: 'hola', v, key: key.padEnd(10, '-'), name, car: 'toro', paint: 2, cap });
+/** Los juegos de antes no dicen con cuántos saben correr. */
+const old = (key: string): string => JSON.stringify({ t: 'hola', v: VERSION, key: key.padEnd(10, '-'), name: 'Viejo', car: 'toro', paint: 2 });
 function open(n: number) {
   const clock = { t: 1000 }, room = new Room('ABCDE', () => clock.t, () => 0.4), peers = Array.from({ length: n }, () => new Fake());
   const ids = peers.map((p, i) => room.enter(p, hello(`k${i}`, `P${i}`), i === 0)!);
@@ -25,14 +27,40 @@ function open(n: number) {
 }
 
 describe('DAKART con amigos: la sala', () => {
-  it('se entra con el código, manda quien la creó y no caben más de ocho', () => {
+  it('se entra con el código, manda quien la creó y no caben más de veinte', () => {
     const { peers, room } = open(MAX_CREW);
     expect(peers[3]!.last('sala')!).toMatchObject({ host: 1, phase: 'espera' });
-    expect(peers[0]!.last('sala')!.crew.map((c) => c.name)).toEqual(['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']);
+    expect(peers[0]!.last('sala')!.crew.map((c) => c.name)).toEqual(Array.from({ length: 20 }, (_, i) => `P${i}`));
+    expect(room.max).toBe(MAX_CREW);
     const extra = new Fake();
     expect(room.enter(extra, hello('otro'), false)).toBeNull();
     expect(extra.last('error')!.why).toBe('llena');
     expect(extra.closed).toBe(true);
+  });
+  it('con un juego viejo en la sala el cupo vuelve a ser de ocho, y a uno viejo no lo deja entrar a una de más', () => {
+    const mixed = open(FEW - 1), was = new Fake(), ninth = new Fake();
+    expect(mixed.room.enter(was, old('viejo'), false)).not.toBeNull();
+    expect(mixed.room.max).toBe(FEW);
+    expect(mixed.room.enter(ninth, hello('nuevo'), false)).toBeNull();
+    expect(ninth.last('error')!.why).toBe('llena');
+    const full = open(FEW + 1), late = new Fake();
+    expect(full.room.enter(late, old('tarde'), false)).toBeNull();
+    expect(full.room.max).toBe(MAX_CREW);
+  });
+  it('con más de ocho corriendo las posiciones viajan juntas: a todos les llegan todas, con muchos menos envíos', () => {
+    const { room, peers, ids, run, clock } = open(MAX_CREW), eye = new Fake(), race = newRace({ map: 'travesia', car: 'toro', level: 'normal', seed: 1, rivals: 0, track: buildTrack(mapById(MAPS[0]!.id)) });
+    room.enter(eye, JSON.stringify({ t: 'hola', v: VERSION, key: 'mira------', ver: true }), false);
+    run();
+    for (const p of [...peers, eye]) p.raw.length = 0;
+    // Un segundo: cada quien cuenta diez veces dónde va, repartidos en el tiempo.
+    for (let k = 0; k < 200; k++) { clock.t += 5; room.message(ids[k % MAX_CREW]!, pack(race.racers[0]!, k, 1).buffer as ArrayBuffer); }
+    for (const p of [peers[0]!, peers[19]!, eye]) {
+      expect(p.raw.length).toBeLessThan(60);
+      expect(p.raw.every((m) => m.byteLength <= FEW * BYTES)).toBe(true);
+      const seen = p.raw.flatMap((m) => unpackAll(m).map((v) => v[N.id]!));
+      expect(new Set(seen)).toEqual(new Set(ids));
+      expect(seen.length).toBeGreaterThan(MAX_CREW * 9);
+    }
   });
   it('una sala que nadie creó no existe, y un juego de otra versión no entra', () => {
     const a = new Fake(), b = new Fake(), c = new Fake();
@@ -178,7 +206,7 @@ describe('DAKART con amigos: la sala', () => {
     const { room, ids, peers, say } = open(1), [p, id] = eye(room);
     expect(room.brief).toMatchObject({ solo: false, busy: false });
     say(0, solo());
-    expect(room.brief).toEqual({ code: 'ABCDE', host: 'Ana', players: 1, busy: true, map: 'travesia', solo: true });
+    expect(room.brief).toEqual({ code: 'ABCDE', host: 'Ana', players: 1, busy: true, map: 'travesia', solo: true, max: MAX_CREW });
     expect(p.last('arranca')).toMatchObject({ seed: 7, luck: null, grid: [{ id: BOT, name: 'Nadia Vela' }, { id: ids[0], name: 'Ana' }, { id: BOT + 1, name: 'Kilo' }] });
     expect(p.last('ya')).toBeUndefined();
     const no = new Fake();

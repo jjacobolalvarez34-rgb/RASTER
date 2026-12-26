@@ -132,6 +132,35 @@ export class TrekMap {
     g.restore();
   }
 
+  /** La carta entera para la apertura: las rutas conocidas se van trazando y los hitos aparecen al pasar por ellos. `k` va de 0 a 1. */
+  tour(canvas: HTMLCanvasElement, r: Race, k: number): void {
+    const g = canvas.getContext('2d')!, S = canvas.width, z = S / N, p = (x: number, y: number): [number, number] => { const [a, b] = this.at(x, y); return [a * z, b * z]; };
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.sheet, 0, 0, S, S);
+    g.lineJoin = g.lineCap = 'round';
+    for (const [i, t] of [...(r.track.ways ?? []), r.track].entries()) {
+      const main = t === r.track, end = Math.floor((t.n - 1) * k);
+      g.beginPath();
+      for (let j = 0; j <= end; j += 6) g.lineTo(...p(t.x[j]!, t.z[j]!));
+      g.lineTo(...p(t.x[end]!, t.z[end]!));
+      g.setLineDash(main ? [] : [10, 9]); g.lineDashOffset = i * 5;
+      g.strokeStyle = main ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.6)'; g.lineWidth = main ? 9 : 6; g.stroke();
+      g.strokeStyle = main ? '#c8281e' : '#8a5a2c'; g.lineWidth = main ? 5 : 3; g.stroke();
+    }
+    g.setLineDash([]);
+    g.font = "700 25px 'IBM Plex Mono', monospace"; g.textBaseline = 'middle';
+    const mark = (x: number, y: number, name: string, last: boolean): void => {
+      const [a, b] = p(x, y), left = a > S * 0.66;
+      g.fillStyle = last ? '#c8281e' : INK; g.strokeStyle = '#fff'; g.lineWidth = 4;
+      g.beginPath(); g.arc(a, b, last ? 13 : 9, 0, 7); g.stroke(); g.fill();
+      g.textAlign = left ? 'right' : 'left'; g.lineWidth = 7; g.strokeStyle = 'rgba(244,238,222,.92)';
+      g.strokeText(name, a + (left ? -20 : 20), b); g.fillStyle = INK; g.fillText(name, a + (left ? -20 : 20), b);
+    };
+    mark(r.track.x[0]!, r.track.z[0]!, 'Salida', false);
+    r.track.world!.hitos.forEach((h, i, l) => { if (r.track.marks![i]! <= k * r.track.length + 1 || k >= 1) mark(h.x, h.z, h.name, i === l.length - 1); });
+  }
+
   draw(r: Race, open: boolean): void {
     this.follow(r);
     const c = r.racers[0]!.car, S = this.small.width;

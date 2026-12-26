@@ -158,6 +158,11 @@ body.racing {
   grid-template-columns: subgrid;
   align-items: baseline;
 }
+/* Con la sala llena los renglones se aprietan para que quepan los veinte. */
+.crew.many {
+  gap: 0.35vh 2vh;
+  font-size: 0.72em;
+}
 .crew li.me b {
   color: var(--raster-amber);
 }
@@ -220,33 +225,76 @@ body.racing {
   color: var(--raster-gray);
 }
 
-/* ---- Carga ---- */
+/* ---- Carga: fotos de la tierra ---- */
 #load {
   position: absolute;
   inset: 0;
-  background: var(--raster-black);
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 2vh;
+  overflow: hidden;
+  background: #1a1210;
+  color: #f3ead9;
+}
+#load .reel,
+#load .reel img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#load .reel img {
+  object-fit: cover;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+#load .reel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #1a1210f2 0, #1a121099 24%, #1a121000 52%), linear-gradient(180deg, #1a121088 0, #1a121000 22%);
+}
+#load .logo {
+  position: absolute;
+  left: 4.5vw;
+  top: 5vh;
+  width: 26vh;
+}
+#load .what {
+  position: absolute;
+  left: 4.5vw;
+  bottom: 13vh;
+  max-width: 76vw;
 }
 #load b {
+  display: block;
   font: 900 10vh/1 var(--raster-font-display);
   transform: skewX(-9deg);
+  transform-origin: 0 100%;
+  margin-bottom: 2vh;
 }
 #load span {
-  font-size: 2.6vh;
-  color: var(--raster-gray);
+  font-size: max(15px, 2.6vh);
+}
+#load .tip {
+  position: absolute;
+  right: 4.5vw;
+  bottom: 5.6vh;
+  left: 4.5vw;
+  margin: 0;
+  font-size: max(14px, 2vh);
+  opacity: 0.8;
 }
 #load::after {
   content: '';
+  position: absolute;
+  left: -4.62vh;
+  right: 0;
+  bottom: 0;
   height: 1.4vh;
-  background: repeating-linear-gradient(-60deg, var(--raster-amber) 0 2vh, #000 2vh 4vh);
+  background: repeating-linear-gradient(-60deg, #f5a623 0 2vh, #1a1210 2vh 4vh);
   animation: tape 0.6s linear infinite;
 }
 @keyframes tape {
   to {
-    background-position: 4.62vh 0;
+    transform: translateX(4.62vh);
   }
 }
 
@@ -1100,4 +1148,222 @@ body.racing {
   width: 13vh;
   margin-bottom: 1.4vh;
   outline: 0.25vh solid var(--raster-black);
+}
+
+/* ---- La animación del logo al abrir ---- */
+#splash,
+#opening {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+}
+#splash {
+  background: #000;
+  transition: opacity 0.4s;
+}
+#splash.out {
+  opacity: 0;
+  pointer-events: none;
+}
+#splash video,
+#opening video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+/* ---- La presentación de la etapa ---- */
+body.opening #hud,
+body.opening #intro,
+body.opening #count {
+  display: none !important;
+}
+#opening {
+  z-index: 20;
+  color: #f3ead9;
+  pointer-events: none;
+}
+#paused {
+  z-index: 30;
+}
+#opening ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#opening .op-title {
+  position: absolute;
+  left: 4.5vw;
+  bottom: 21vh;
+  text-shadow: 0 0 2.4vh #1a1210;
+  animation: op-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#opening .op-title b {
+  display: block;
+  font: 900 11vh/1 var(--raster-font-display);
+  transform: skewX(-9deg);
+  transform-origin: 0 100%;
+}
+#opening .op-title span {
+  display: inline-block;
+  margin-top: 1.8vh;
+  padding: 0.7vh 1.6vh;
+  font-size: max(15px, 2.6vh);
+  background: #e4572e;
+  color: #1a1210;
+  text-shadow: none;
+}
+#opening ol[data-k='list'] {
+  position: absolute;
+  right: 4.5vw;
+  top: 9vh;
+  width: min(34vw, 62vh);
+  display: grid;
+  gap: 0.7vh;
+}
+#opening ol.many {
+  width: min(46vw, 90vh);
+  grid-template-columns: 1fr 1fr;
+}
+#opening ol[data-k='list'] li {
+  display: grid;
+  grid-template-columns: 4.4vh 1fr auto;
+  align-items: center;
+  gap: 1.4vh;
+  padding: 0.9vh 1.4vh;
+  background: #1a1210d9;
+  font-size: max(13px, 2vh);
+  animation: op-in 0.5s calc(0.35s + var(--i) * 0.11s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+#opening ol[data-k='list'] li.me {
+  background: #f5a623;
+  color: #1a1210;
+}
+#opening ol[data-k='list'] b {
+  font: 800 max(14px, 2.2vh) var(--raster-font-display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#opening ol.many li span {
+  display: none;
+}
+#opening i svg {
+  display: block;
+  width: 100%;
+}
+#opening .op-card {
+  position: absolute;
+  left: 4.5vw;
+  bottom: 13vh;
+  display: flex;
+  align-items: center;
+  gap: 2.4vh;
+  padding: 1.8vh 3vh 1.8vh 1.8vh;
+  background: #1a1210e6;
+  border-bottom: 0.7vh solid #e4572e;
+}
+#opening .op-card i {
+  width: 11vh;
+}
+#opening .op-card p {
+  margin: 0;
+}
+#opening .op-card strong {
+  display: block;
+  font: 900 5vh/1.1 var(--raster-font-display);
+}
+#opening .op-card span {
+  font-size: max(14px, 2.1vh);
+}
+#opening .op-map {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4vw;
+  padding-bottom: 12vh;
+  background: #1a1210;
+}
+#opening .op-map canvas {
+  height: 80vh;
+  width: 80vh;
+  box-shadow: 0 0 0 0.6vh #f3ead9;
+}
+#opening .op-map ol {
+  display: grid;
+  gap: 1.8vh;
+  font: 800 max(16px, 3vh) var(--raster-font-display);
+}
+#opening .op-map li {
+  animation: op-in 0.5s calc(0.4s + var(--i) * 0.6s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+#opening .op-map li::before {
+  content: '';
+  display: inline-block;
+  width: 1.6vh;
+  height: 1.6vh;
+  margin-right: 1.6vh;
+  background: #f5a623;
+  transform: skewX(-18deg);
+}
+#opening .op-map li:last-child::before {
+  background: #e4572e;
+}
+#opening .op-talk {
+  position: absolute;
+  left: 4.5vw;
+  bottom: 5vh;
+  max-width: 70vw;
+  padding: 1.2vh 2vh;
+  background: #1a1210e6;
+  font-size: max(15px, 2.4vh);
+  line-height: 1.35;
+}
+#opening .op-talk b {
+  margin-right: 1.4vh;
+  color: #f5a623;
+}
+#opening .op-talk[data-who='1'] b {
+  color: #ff8a66;
+}
+#opening .op-skip {
+  position: absolute;
+  right: 4.5vw;
+  bottom: 5vh;
+  padding: 0.8vh 1.4vh;
+  font-size: max(12px, 1.8vh);
+  background: #1a1210b3;
+}
+#opening[data-scene='logo'] .op-skip {
+  opacity: 0.7;
+}
+#opening .op-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+}
+#opening .op-black.in {
+  animation: op-cut 0.5s ease-out;
+}
+@keyframes op-cut {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes op-in {
+  from {
+    opacity: 0;
+    transform: translateX(-3vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #opening * {
+    animation: none !important;
+  }
 }

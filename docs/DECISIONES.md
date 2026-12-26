@@ -1362,3 +1362,24 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** lo pidió el dueño. Antes encontraba la carpeta, pero hacía pasar por todas las páginas y por la pregunta de "instalar en limpio".
 **Los demás:** Android ya actualiza encima. El portátil y Linux no se instalan: los actualiza el aviso de RASTER (D-119).
 **Límite conocido:** solo encuentra lo instalado con el instalador, no copias del portátil.
+
+## D-145 — Las montañas de DAKART ganan detalle con textura, no con más geometría
+**Fecha:** 2026-12-26
+**Decisión:** dos capas nuevas de roca hechas por código ("risco" para lo empinado y "ladera" para lo tendido), puestas a dos tamaños a la vez: uno de 118 m, que se ve de lejos, y otro de 21 m, que se ve de cerca.
+**Por qué:** el dueño quería montañas más reales sin perder rendimiento, para que se pueda jugar en computadores modestos. Más triángulos le habrían costado a todos los equipos.
+**Costo medido** (Intel HD 4600, 1366 × 768): en Baja casi nada; en Media, 1,6 ms por cuadro.
+
+## D-146 — Una carrera de DAKART con amigos admite hasta 20 carros
+**Fecha:** 2026-12-26
+**Decisión:** el tope pasa de 8 a 20. El dueño pidió calcular el máximo estable entre 10, 20 y 40.
+**Medido en este computador** (4 núcleos, Intel HD 4600, 1366 × 768, calidad Baja, corriendo por red):
+
+| Carros | Cuadros por segundo | Física por cuadro (a 30 por segundo) | Horas de carrera llena al día en Cloudflare gratis |
+|---|---|---|---|
+| 8 | 60 | 0,7 ms | unas 4,6 |
+| 20 | 59 | 1,7 ms | unas 2,7 |
+| 40 | 58 | 3,3 ms | unas 1,4 |
+
+**Por qué 20 y no 40:** el computador aguanta 40, pero el servicio gratis de Cloudflare se gasta en la mitad del tiempo. En una red local no hay ese límite. Las horas son una cuenta con los precios publicados, no una medición.
+**Cómo se logra:** con más de 8 corriendo, cada carro avisa 10 veces por segundo en vez de 15, y el servidor junta los avisos cada 60 ms. La salida y la meta usan dos filas desde el carro 11.
+**Quien tenga la versión anterior** puede entrar, pero su sala queda en 8: el programa viejo no sabe leer más.

@@ -26,6 +26,6 @@ Cloudflare da 100.000 peticiones al día, y cada 20 mensajes recibidos cuentan c
 
 ## Quienes miran
 
-- Cada sala acepta 8 jugadores y 30 espectadores. Lo que sale hacia ellos no se cobra: un espectador cuesta unas pocas peticiones por hora.
+- Cada sala acepta 20 jugadores (D-146) y 30 espectadores. Con 20 corriendo se gastan unas 36.000 peticiones por hora de las 100.000 diarias gratis: unas 2,7 horas de carrera llena al día. Lo que sale hacia ellos no se cobra: un espectador cuesta unas pocas peticiones por hora.
 - `GET /sala/abiertas` da la lista de carreras abiertas. Cada sala avisa al cambiar y cada minuto; el menú pregunta cada 15 segundos mientras está abierto.
 - Una carrera contra la máquina gasta como un solo carro, y solo mientras alguien la mira.

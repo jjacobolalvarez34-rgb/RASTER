@@ -4,10 +4,10 @@
 import { CARS } from './cars.ts';
 import { COUNTRIES, HOME } from './flags.ts';
 import { MAPS, TREK_IDS } from './maps.ts';
-import { cleanName, MAX_CREW, MAX_EYES, BOT, BYTES, N, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
+import { cleanName, FEW, MAX_CREW, MAX_EYES, BOT, BYTES, N, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
 
 export interface Peer { send(data: string | Uint8Array): void; close(): void }
-interface Seat extends Mate { key: string; peer: Peer | null; gone: number; budget: number; at: number; last: Uint8Array | null; hurt: Extract<FromRoom, { t: 'golpe' }> | null }
+interface Seat extends Mate { key: string; cap: number; fresh: boolean; peer: Peer | null; gone: number; budget: number; at: number; last: Uint8Array | null; hurt: Extract<FromRoom, { t: 'golpe' }> | null }
 /** Alguien del público: recibe todo y no manda nada que cambie la carrera. Su número es negativo. */
 interface Eye { id: number; key: string; peer: Peer; budget: number; at: number }
 
@@ -18,6 +18,8 @@ const COUNT = 4200;
 export const SLOW = 60_000, KEEP = 25_000;
 /** Mensajes por segundo que se le aceptan a cada quien. */
 const FLOOD = 60, FLOOD_EYE = 5;
+/** Con más de ocho corriendo, las posiciones salen juntas cada tantos milisegundos y no una por una. */
+const BUNDLE = 60;
 
 export class Room {
   phase: Phase = 'espera';
@@ -37,13 +39,16 @@ export class Room {
   private since = 0;
   private at = 0;
   private empty: number;
+  private sent = 0;
 
   constructor(readonly code: string, private now: () => number = Date.now, private random: () => number = Math.random) { this.empty = now(); }
 
+  /** Cuántos caben: lo que sepa el juego más viejo de la sala. */
+  get max(): number { return this.seats.reduce((n, s) => Math.min(n, s.bot ? n : s.cap), MAX_CREW); }
   get size(): number { return this.seats.filter((s) => s.peer).length; }
   get boss(): string { return this.seats.find((s) => s.id === this.host)?.name ?? ''; }
   /** Lo que se cuenta de ella en la lista de carreras, o null si no hay nada que ver. */
-  get brief(): Listed | null { return !this.size || (this.solo && this.phase === 'espera') ? null : { code: this.code, host: this.boss, players: this.size, busy: this.phase !== 'espera', map: this.map, solo: this.solo }; }
+  get brief(): Listed | null { return !this.size || (this.solo && this.phase === 'espera') ? null : { code: this.code, host: this.boss, players: this.size, busy: this.phase !== 'espera', map: this.map, solo: this.solo, max: this.max }; }
   /** Nadie conectado hace rato: se puede borrar. */
   get dead(): boolean { return !this.size && this.now() - this.empty > KEEP; }
 
@@ -59,8 +64,10 @@ export class Room {
       if (create && this.seats.length) return no('ocupada');
       if (!create && !this.seats.length) return no('no-existe');
       if (this.solo) return no('sola');
-      if (this.seats.length >= MAX_CREW) return no('llena');
+      const cap = Number.isInteger(m.cap) ? Math.min(MAX_CREW, Math.max(FEW, m.cap!)) : FEW;
+      if (this.seats.length >= Math.min(cap, this.max)) return no('llena');
       s = this.seat(this.next++, m.key);
+      s.cap = cap;
       this.seats.push(s);
     }
     s.peer = peer; s.on = true; s.gone = 0;
@@ -72,7 +79,7 @@ export class Room {
     return s.id;
   }
 
-  private seat(id: number, key: string): Seat { return { id, key, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now(), last: null, hurt: null }; }
+  private seat(id: number, key: string): Seat { return { id, key, cap: FEW, fresh: false, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now(), last: null, hurt: null }; }
   /** Entra alguien a mirar. No ocupa puesto y nadie lo espera para dar la salida. */
   private watch(peer: Peer, key: string, no: (why: Why) => null): number | null {
     if (!this.seats.length) return no('no-existe');
@@ -141,6 +148,11 @@ export class Room {
         list.push(v);
       }
       if (!list.length) return;
+      if (this.seats.filter((q) => q.racing).length > FEW) {
+        s.fresh = true;
+        if (now - this.sent >= BUNDLE) this.bundle(now);
+        return;
+      }
       const data = new Uint8Array(list.length * BYTES);
       list.forEach((v, i) => data.set(new Uint8Array(v.buffer), i * BYTES));
       for (const q of this.seats) if (q !== s && q.racing) q.peer?.send(data);
@@ -174,6 +186,18 @@ export class Room {
     else if (m.t === 'cierra') { if (this.phase !== 'espera') this.end(); }
   }
 
+  /** Reparte juntas las posiciones que llegaron desde la última vez. */
+  private bundle(now: number): void {
+    this.sent = now;
+    const list = this.seats.filter((q) => q.fresh && q.last);
+    for (let i = 0; i < list.length; i += FEW) {
+      const part = list.slice(i, i + FEW), data = new Uint8Array(part.length * BYTES);
+      part.forEach((q, k) => { data.set(q.last!, k * BYTES); q.fresh = false; });
+      for (const q of this.seats) if (q.racing) q.peer?.send(data);
+      for (const e of this.eyes) e.peer.send(data);
+    }
+  }
+
   /** Una vez por segundo: salidas que esperan a alguien y puestos guardados que ya vencieron. */
   tick(): void {
     const now = this.now(), left = this.seats.filter((s) => s.peer || s.bot || now - s.gone < KEEP);
@@ -187,7 +211,7 @@ export class Room {
   private speaks(s: Seat, id: number): Seat | undefined { return id >= BOT ? (s.id === this.host ? this.seats.find((q) => q.bot && q.id === id) : undefined) : s; }
   /** Uno solo deja ver su carrera contra la máquina. La lleva su computador: aquí solo se reparte. */
   private air(s: Seat, m: Extract<ToRoom, { t: 'emite' }>): void {
-    if (this.seats.some((q) => q !== s && !q.bot) || !Array.isArray(m.grid) || !m.grid.length || m.grid.length > MAX_CREW || !m.grid[m.me]) return;
+    if (this.seats.some((q) => q !== s && !q.bot) || !Array.isArray(m.grid) || !m.grid.length || m.grid.length > FEW || !m.grid[m.me]) return;
     if (!TREK_IDS.includes(m.map) && !MAPS.some((q) => q.id === m.map)) return;
     if (!LEVELS.includes(m.level) || !Number.isSafeInteger(m.seed) || !(m.luck === null || Number.isSafeInteger(m.luck))) return;
     this.solo = this.open = true;
@@ -204,7 +228,7 @@ export class Room {
     if (this.phase !== 'espera') return;
     this.phase = 'carga';
     this.since = this.now();
-    for (const s of this.seats) { s.racing = !!s.peer; s.ready = false; s.finish = 0; s.out = false; s.last = null; s.hurt = null; }
+    for (const s of this.seats) { s.racing = !!s.peer; s.ready = false; s.finish = 0; s.out = false; s.last = null; s.fresh = false; s.hurt = null; }
     const run = this.seats.filter((s) => s.racing), turn = Math.floor(this.random() * run.length);
     this.share();
     this.run = { t: 'arranca', map: this.map, level: this.level, seed: Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) };
@@ -230,7 +254,7 @@ export class Room {
     if (COUNTRIES.some((c) => c.id === m.land)) s.land = m.land as string;
   }
   private share(): void {
-    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out, bot }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(bot ? { bot } : {}) })), eyes: this.eyes.length });
+    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, max: this.max, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out, bot }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(bot ? { bot } : {}) })), eyes: this.eyes.length });
   }
   private tell(s: Seat | Eye, m: FromRoom): void { s.peer?.send(JSON.stringify(m)); }
   private all(m: FromRoom, but?: Seat): void { const d = JSON.stringify(m); for (const s of this.seats) if (s !== but) s.peer?.send(d); for (const e of this.eyes) e.peer.send(d); }

@@ -1,0 +1,207 @@
+// DAKART: la apertura de la etapa, como en un programa de rally. Por escenas: el logo, la tierra que se va a correr, la
+// cabina con la lista de equipos, las carpas y la carta con las rutas. Todo se graba en vivo dentro del juego; lo único
+// hecho de antemano es la animación del logo (intro.mp4). Cada escena se salta sola y después viene la largada.
+
+import { carById } from '../../../../packages/games/derrape/cars.ts';
+import { countryById, flagSvg } from '../../../../packages/games/derrape/flags.ts';
+import type { Race } from '../../../../packages/games/derrape/race.ts';
+import { gridHeight, place, type Track } from '../../../../packages/games/derrape/track.ts';
+import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
+import { booth, clear, type Tv } from './broadcast.ts';
+import { BOOTH } from './crew.ts';
+import type { V3 } from './gl.ts';
+import { CLIPS, type Clip } from './narrator.ts';
+import { HOSTS, type Line } from './talk.ts';
+
+export type Scene = 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa';
+/** Los cortes de la apertura, en orden. `shot`: qué toma de la escena es. */
+export interface Cut { scene: Scene; shot: number; seconds: number }
+const FLIGHTS = 3, TEAMS = 3;
+/** En qué parte de la ruta vuela cada toma de la tierra, y de qué lado. */
+const FLY: readonly [at: number, side: number, up: number][] = [[0.2, 1, 26], [0.52, -1, 14], [0.8, 1, 34]];
+
+/** Lo que se va a ver. Un equipo solo no necesita presentación de rivales, y una pista cerrada no tiene cabina ni carta. */
+export function script(r: Race): Cut[] {
+  if (!r.track.world) return [];
+  const cuts: Cut[] = [{ scene: 'logo', shot: 0, seconds: 6.2 }];
+  for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: 3 });
+  if (booth(r)) cuts.push({ scene: 'cabina', shot: 0, seconds: 10.5 });
+  for (let i = 0; i < Math.min(TEAMS, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 3.2 });
+  cuts.push({ scene: 'mapa', shot: 0, seconds: 8 });
+  return cuts;
+}
+/** A quién se ve en cada toma de las carpas: los rivales y, de último, quien juega. */
+export const teamAt = (r: Race, shot: number): number => { const n = Math.min(TEAMS, r.racers.length); return shot === n - 1 ? 0 : 1 + Math.floor((shot * (r.racers.length - 1)) / Math.max(1, n - 1)); };
+
+const ground = (t: Track, x: number, z: number): number => Math.max(gridHeight(t, x, z), t.waterY);
+/** Dónde está la cámara a los `s` segundos de un corte. */
+export function shoot(r: Race, c: Cut, s: number): Tv {
+  const t = r.track, k = clamp(s / c.seconds, 0, 1);
+  if (c.scene === 'cabina') {
+    const b = booth(r)!, cos = Math.cos(b.rot), sin = Math.sin(b.rot), slide = 0.45 - k * 0.7, put = (q: V3, dx = 0, dz = 0): V3 => [b.x + cos * (q[0] + dx) + sin * (q[2] + dz), b.y + q[1], b.z - sin * (q[0] + dx) + cos * (q[2] + dz)];
+    // Apunta un poco a la derecha: la mesa queda a la izquierda y la lista de equipos no tapa a nadie.
+    return { cam: 'estudio', who: 0, eye: put(BOOTH.eye, slide, -k * 0.35), look: put(BOOTH.look, 0.95), fov: 0.84 };
+  }
+  if (c.scene === 'equipos') {
+    // A la altura de la cintura, por el lado donde espera el piloto, con su carpa detrás.
+    const who = teamAt(r, c.shot), a = r.racers[who]!.car, h = r.camp[0]!.rot, turn = c.shot % 2 ? lerp(0.62, 0.34, k) : lerp(0.3, 0.58, k), far = 6.4 + c.shot * 0.35 - k * 0.7, x = a.x + Math.sin(h + turn) * far, z = a.z + Math.cos(h + turn) * far;
+    return { cam: 'bajo', who, eye: [x, ground(t, x, z) + 0.75 + k * 0.45, z], look: [a.x - Math.sin(h) * 1.4, a.y + 0.55, a.z - Math.cos(h) * 1.4], fov: 0.86 };
+  }
+  // Un vuelo de dron siguiendo la ruta. El logo va encima de la primera toma.
+  const [at, side, up] = FLY[c.scene === 'tierra' ? c.shot : 0]!, from = t.length * at, go = from + s * 34, p = place(t, go, side * 34), q = place(t, go + 190, 0);
+  let y = 0;
+  // La altura mira hacia adelante: así pasa las lomas sin dar brincos.
+  for (let i = 0; i <= 6; i++) { const g = place(t, go + i * 22, side * 34); y = Math.max(y, ground(t, g.x, g.z) + up * (1 - i * 0.08)); }
+  const eye: V3 = [p.x, y, p.z], look: V3 = [q.x, ground(t, q.x, q.z) + 4, q.z];
+  // Si una loma tapa lo que se mira, sube hasta verlo.
+  for (let i = 0; i < 8 && !clear(t, eye, look); i++) eye[1] += 9;
+  return { cam: 'dron', who: 0, eye, look, fov: 0.95 };
+}
+
+const km = (m: number): string => (m / 1000).toFixed(1).replace('.', ',');
+/** Lo que se dice en cada escena. Lo de Chucho está grabado; lo de Marisol sale en letras. */
+export function lines(r: Race): Record<'tierra' | 'cabina' | 'mapa', Line[]> {
+  const say = (c: Clip): Line => ({ who: 0, text: c[0], clips: [c] }), n = r.racers.length, hitos = r.track.world?.hitos ?? [], hello = CLIPS.abre!;
+  return {
+    tierra: [say(hello[1]!)],
+    cabina: [say(hello[0]!), { who: 1, text: n > 1 ? `Etapa de hoy: ${r.track.map.name}. ${n} equipos en la línea y ${hitos.length - 1} hitos antes de la meta.` : `Etapa de hoy: ${r.track.map.name}. Un solo equipo contra el reloj y ${hitos.length - 1} hitos antes de la meta.` }],
+    mapa: [{ who: 1, text: `Son unos ${km(r.finishS)} kilómetros por la ruta más conocida. Pero aquí no hay camino marcado: cada quien escoge el suyo.` }],
+  };
+}
+
+export interface Host {
+  /** Dibuja la carta con las rutas hasta `k` (de 0 a 1). */
+  map(canvas: HTMLCanvasElement, k: number): void;
+  say(l: Line | null): void;
+  /** Con qué se está jugando, para decir qué botón salta. */
+  keys(): string;
+  muted(): boolean;
+  end(): void;
+}
+export class Opening {
+  tv: Tv;
+  private readonly cuts: Cut[];
+  private readonly words: ReturnType<typeof lines>;
+  private readonly box = document.createElement('div');
+  private readonly video = document.createElement('video');
+  private readonly el: Record<'black' | 'title' | 'place' | 'sub' | 'list' | 'card' | 'flag' | 'name' | 'car' | 'map' | 'route' | 'talk' | 'host' | 'text' | 'skip', HTMLElement>;
+  private n = 0;
+  private age = 0;
+  private said: Line | null = null;
+  private over = false;
+
+  constructor(private readonly r: Race, private readonly host: Host) {
+    this.cuts = script(r);
+    this.words = lines(r);
+    this.tv = shoot(r, this.cuts[0]!, 0);
+    const b = this.box;
+    b.id = 'opening';
+    b.dataset.testid = 'derrape-apertura';
+    b.innerHTML = '<div class="op-title" data-k="title" hidden><b data-k="place"></b><span data-k="sub"></span></div><ol data-k="list" hidden></ol><div class="op-card" data-k="card" hidden><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-map" data-k="map" hidden><canvas width="1000" height="1000"></canvas><ol data-k="route"></ol></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>';
+    this.el = Object.fromEntries([...b.querySelectorAll<HTMLElement>('[data-k]')].map((e) => [e.dataset.k!, e])) as Opening['el'];
+    const v = this.video;
+    v.src = new URL('intro.mp4', location.href).href;
+    v.playsInline = true; v.preload = 'auto'; v.muted = host.muted();
+    // Si este navegador no puede con el video, se sigue con lo demás.
+    v.onended = v.onerror = () => { if (this.now?.scene === 'logo') this.skip(); };
+    b.insertBefore(v, this.el.black);
+    const w = r.track.world;
+    this.el.list.replaceChildren(...r.racers.map((a, i) => { const li = document.createElement('li'), f = document.createElement('i'), name = document.createElement('b'), car = document.createElement('span'); f.innerHTML = flagSvg(countryById(a.land)); name.textContent = a.name; car.textContent = carById(a.car.spec.id).name; li.append(f, name, car); li.style.setProperty('--i', String(i)); if (!i) li.className = 'me'; return li; }));
+    this.el.list.classList.toggle('many', r.racers.length > 10);
+    if (w) this.el.route.replaceChildren(...['Salida', ...w.hitos.map((h) => h.name)].map((name, i) => { const li = document.createElement('li'); li.textContent = name; li.style.setProperty('--i', String(i)); return li; }));
+    document.body.append(b);
+    document.body.classList.add('opening');
+    this.enter();
+  }
+  get now(): Cut | undefined { return this.cuts[this.n]; }
+
+  private enter(): void {
+    const c = this.now;
+    if (!c) return this.close();
+    const { el, r, video } = this, was = this.cuts[this.n - 1]?.scene, fresh = was !== c.scene;
+    this.age = 0;
+    this.box.dataset.scene = c.scene;
+    video.hidden = c.scene !== 'logo';
+    if (c.scene === 'logo') void video.play().catch(() => { video.muted = true; return video.play(); }).catch(() => { if (this.now?.scene === 'logo') this.skip(); }); else video.pause();
+    el.title.hidden = c.scene !== 'tierra'; el.list.hidden = c.scene !== 'cabina'; el.card.hidden = c.scene !== 'equipos'; el.map.hidden = c.scene !== 'mapa';
+    if (c.scene === 'tierra') {
+      const next = r.track.world!.hitos.find((h) => h.s > r.track.length * FLY[c.shot]![0]);
+      el.place.textContent = r.track.map.name;
+      el.sub.textContent = c.shot || !r.track.map.place ? `Camino a ${next?.name ?? 'la meta'}` : r.track.map.place;
+    }
+    if (c.scene === 'equipos') {
+      const a = r.racers[teamAt(r, c.shot)]!;
+      el.flag.innerHTML = flagSvg(countryById(a.land)); el.name.textContent = a.name; el.car.textContent = `${countryById(a.land).name} · ${carById(a.car.spec.id).name}`;
+      const clip = CLIPS[`calma:${a.name}`]?.[0];
+      this.talk(clip ? { who: 0, text: clip[0], clips: [clip] } : null, false);
+    }
+    // El corte: un parpadeo a negro entre escenas, y seco entre tomas de la misma.
+    if (fresh) { el.black.classList.remove('in'); void el.black.offsetWidth; el.black.classList.add('in'); }
+    if (fresh && (c.scene === 'logo')) this.talk(null);
+    this.step(0);
+  }
+  private talk(l: Line | null, show = true): void {
+    if (l === this.said) return;
+    this.said = l;
+    this.host.say(l);
+    const e = this.el;
+    e.talk.hidden = !l || !show;
+    if (l) { e.host.textContent = HOSTS[l.who]; e.text.textContent = l.text; e.talk.dataset.who = String(l.who); }
+  }
+  /** Quién habla ahora en la cabina: 0 o 1, o -1 si nadie. */
+  get speaker(): number { return this.said ? this.said.who : -1; }
+
+  step(dt: number): void {
+    const c = this.now;
+    if (!c || this.over) return;
+    this.age += dt;
+    // El video lleva su propio reloj; si se quedó pegado cargando, no se espera para siempre.
+    if (c.scene === 'logo' ? this.age > c.seconds + 3 : this.age > c.seconds) return this.skip();
+    this.tv = shoot(this.r, c, c.scene === 'logo' ? 0 : this.age);
+    if (c.scene === 'tierra') this.talk(this.words.tierra[0]!);
+    else if (c.scene === 'cabina') this.talk(this.words.cabina[this.age < this.words.cabina[0]!.clips![0]![2] + 0.35 ? 0 : 1]!);
+    else if (c.scene === 'mapa') { this.talk(this.words.mapa[0]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
+    const keys = this.host.keys();
+    if (this.el.skip.textContent !== keys) this.el.skip.textContent = keys;
+  }
+  pause(on: boolean): void { if (this.now?.scene === 'logo') { if (on) this.video.pause(); else void this.video.play().catch(() => {}); } }
+  mute(on: boolean): void { this.video.muted = on; }
+  /** A la escena que sigue. Las tomas de una misma escena se saltan juntas. */
+  skip(): void {
+    const c = this.now;
+    if (!c || this.over) return;
+    const full = this.age >= c.seconds;
+    do this.n++; while (!full && this.now?.scene === c.scene);
+    this.enter();
+  }
+  /** Se acabó: de aquí a la largada. */
+  close(): void {
+    if (this.over) return;
+    this.over = true;
+    this.talk(null);
+    this.video.pause(); this.video.removeAttribute('src'); this.video.load();
+    this.box.remove();
+    document.body.classList.remove('opening');
+    this.host.end();
+  }
+}
+
+/** La animación del logo al abrir el juego. Cualquier botón la salta; si el navegador no puede con el video, no aparece. */
+export function splash(muted: boolean, done: () => void): () => void {
+  const box = document.createElement('div'), v = document.createElement('video');
+  let over = false;
+  const end = (): void => { if (over) return; over = true; v.pause(); box.classList.add('out'); setTimeout(() => { box.remove(); v.removeAttribute('src'); v.load(); }, 450); done(); };
+  box.id = 'splash';
+  box.dataset.testid = 'derrape-logo';
+  v.src = new URL('intro.mp4', location.href).href;
+  v.playsInline = true; v.muted = muted;
+  v.onended = v.onerror = end;
+  box.append(v);
+  box.addEventListener('pointerdown', end);
+  document.body.append(box);
+  void v.play().catch(() => { v.muted = true; return v.play(); }).catch(end);
+  // Si no arrancó en dos segundos y medio, no se hace esperar a nadie.
+  setTimeout(() => { if (v.currentTime < 0.05) end(); }, 2500);
+  setTimeout(end, 9000);
+  return end;
+}

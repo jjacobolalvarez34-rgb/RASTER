@@ -59,6 +59,8 @@ export function worldSurface(w: World, px: number, pz: number, y: number, ny: nu
   if (k[o]! > 127) return w.soils[0];
   return k[o + 2]! > 127 ? w.soils[2] : w.soils[3];
 }
+/** Si aquí hay nieve encima, aunque debajo vaya una huella de tierra. */
+export const snowy = (w: World, px: number, pz: number): boolean => w.soils[0] === 'nieve' && w.kind[cellAt(px, pz) * 4]! > 100;
 /** Aspereza: se siente en la suspensión, no se dibuja. */
 export function worldBump(w: World, px: number, pz: number): number {
   const o = cellAt(px, pz) * 4, k = w.kind, soft = Math.max(k[o]! * 0.7, k[o + 1]!, k[o + 3]! * 0.6) / 255;

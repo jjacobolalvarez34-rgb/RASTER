@@ -40,6 +40,7 @@ export function project(shot: Pick<Shot, 'eye' | 'to' | 'up' | 'fov'>, aspect: n
   return { x: 0.5 + (dot(d, s) * k) / aspect / 2, y: 0.5 - (dot(d, u) * k) / 2, far };
 }
 
+const NAMES = 7;
 /** Nombre y distancia sobre el carro de cada amigo. */
 export class Tags {
   private tags: { el: HTMLElement; name: HTMLElement; far: HTMLElement; text: string }[] = [];
@@ -57,10 +58,12 @@ export class Tags {
     });
   }
   draw(r: Race, shot: Shot, w: number, h: number): void {
-    const me = r.racers[0]!.car;
+    const me = r.racers[0]!.car, gap = (c: { x: number; z: number }): number => Math.hypot(c.x - me.x, c.z - me.z);
+    // Con la carrera llena solo llevan nombre los más cercanos: todos a la vez taparían la vía.
+    const reach = this.tags.length <= NAMES ? 700 : Math.min(700, r.racers.slice(1).map((a) => gap(a.car)).sort((a, b) => a - b)[NAMES - 1]!);
     this.tags.forEach((t, i) => {
-      const a = r.racers[i + 1]!, c = a.car, at = a.out ? null : project(shot, w / h, [c.x, c.y + c.spec.size[1] * 0.5 + 0.9, c.z]), far = Math.hypot(c.x - me.x, c.z - me.z);
-      t.el.hidden = !at || far > 700 || at.x < -0.05 || at.x > 1.05 || at.y < 0 || at.y > 1;
+      const a = r.racers[i + 1]!, c = a.car, at = a.out ? null : project(shot, w / h, [c.x, c.y + c.spec.size[1] * 0.5 + 0.9, c.z]), far = gap(c);
+      t.el.hidden = !at || far > reach || at.x < -0.05 || at.x > 1.05 || at.y < 0 || at.y > 1;
       if (t.el.hidden) return;
       t.el.style.transform = `translate(${(at!.x * w).toFixed(1)}px, ${(at!.y * h).toFixed(1)}px) translate(-50%, -100%)`;
       t.el.style.opacity = String(Math.round((far < 60 ? 1 : Math.max(0.45, 1 - (far - 60) / 700)) * 20) / 20);

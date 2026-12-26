@@ -322,7 +322,31 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
+  - [ ] (2026-12-26, pedido del dueño; va después de las montañas y la música) **DAKART, que una carrera se sienta como una etapa del Dakar:**
+    - [hecho 2026-12-26; falta que el dueño lo vea] **Inicio por escenas,** cada una se salta con B, igual que la largada: (1) animación del logo con montañas al fondo e imágenes que van pasando, de paisajes, carretera y ambientes; (2) los narradores salen, dicen dónde estamos y quiénes compiten; (3) tomas de las carpas y los equipos preparándose; (4) el mapa completo con las rutas posibles, sencillo; y luego la largada. La animación del logo la entrega el dueño. Usar las cámaras que ya hay y el dron.
+    - **Voz con nombres de jugadores en línea** (pregunta del dueño: "con la misma voz armar un audio para cualquier palabra"). Propuesta: grabar números, países y carros, y nombrar así a cualquiera; después, que la sala pida cada nombre a ElevenLabs una vez y lo guarde. Necesita créditos y, para cobrar, un plan pago.
+    - **Eventos:** se crean con hora. La transmisión empieza antes que la carrera, con tomas, patrocinadores, historias y chistes de los narradores, hasta la hora programada. Los textos los aprueba el dueño antes de grabarse.
+    - [hecho 2026-12-26, D-146] **Mucha gente en una carrera:** el máximo quedó en 20.
+    - **Al terminar:** escoger entre seguir viendo la transmisión o salir y pasar a la siguiente etapa.
+  - [en curso, 2026-12-26, pedido del dueño] **DAKART:** montañas con textura más real gastando lo mínimo [hecho, D-145] y mejor música: ninguna de las primeras le gustó y solo la quiere de fondo en la transmisión. Hay dos candidatas nuevas por escoger. "La idea es que personas con bajos recursos puedan jugar y tener una experiencia no solo de carrera, sino visual también".
+  - [hecho 2026-12-26] **PULSO:** música propia. Las tres (pop, metal e híbrida) le encantaron y están en `marca/musica/` de ballmusic. Falta que escoja la del tráiler.
+  - [ ] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
+  - [ ] (2026-12-26, pedido del dueño; sigue de primero) **DAKART, mejorar el set de los presentadores:** "se ve muy MUY sencillo". Es la cabina de `boothModel` en `crew.ts`.
+  - [ ] (2026-12-26, pedido del dueño) **DAKART, árboles con identidad:** pinos y árboles normales se ven genéricos, "los que se hacen siempre". Quiere que hasta los árboles tengan un estilo propio.
+  - [ ] (2026-12-26, pedido del dueño) **DAKART, la ciudad no puede verse falsa:** cuartos con fondo detrás de cada ventana, luz, textura de ladrillo, rugosidad y el cielo procedural detrás. Condición: cuidar muchísimo los recursos.
+  - [en curso, 2026-12-26, pedido del dueño] **Más música para la radio de DAKART,** de estilos distintos; una de orquesta de jazz con piano, batería y un solo de saxofón. Las dos candidatas nuevas de DAKART le encantaron.
+  - [hecho 2026-12-26; falta que el dueño la vea] **DAKART, pantalla de carga** con fotos de la zona que pasan una a una, "que se sienta más profesional y que sí parezca videojuego".
+  - [idea, 2026-12-26, nació de una pregunta del dueño; por aprobar] **DAKART, pantalla dividida:** dos personas en el mismo computador, cada una con su mando.
+    - Hoy no existe: los dos mandos manejan el mismo carro. La repartición de mandos de RASTER ("quién es quién") solo sirve en los juegos propios.
+    - Propuesta: dentro del menú de DAKART, "Dos en este computador"; cada uno aprieta A en su mando y escoge carro. Sirve igual instalado o en el navegador.
+    - Costo: se dibuja la tierra dos veces por cuadro. Primero hay que medir si este computador sostiene 30 cuadros por segundo.
+  - [idea, 2026-12-26, nació de una pregunta del dueño] **Radio en DAKART:** poner emisoras reales pide permiso de cada emisora y de la música que suena. Propuesta: una radio propia, con nuestras canciones, los narradores y la banda que dio permiso (por escrito).
   - [idea del dueño, 2026-12-25; sin empezar] **DAKART, megamundo para un modo historia.** Palabras del dueño: "quiero un megamundo en el DAKART, uno masivo, para un modo historia".
+    - **Lo que contó el 2026-12-26:** un Dakar de verdad, de dos semanas enteras, por muchos biomas y lugares reales, con partes de pista dentro del mundo abierto.
+      - Se juega sin internet, como campaña. En línea, alguien puede entrar en tu último hito a acompañarte (la idea de Dark Souls, pero para ayudar).
+      - Lugares: selva, los Alpes por carretera, y hasta la Luna. En algún punto hay que pasar a la fuerza por un pueblo y después se vuelve a campo libre.
+      - Historia: la experiencia de un rally de verdad, con el ánimo de los juegos de deporte extremo en los Alpes (esquí, paracaídas). La historia en sí está por escribir.
+      - **Ciclo de día y noche,** con carreras nocturnas. Hoy no hay ninguna de noche en las tierras abiertas.
     - Por hablar con el dueño antes de empezar: qué tan grande, si se recorre libre o por etapas, qué se hace entre carreras, de qué va la historia y qué pasa con el modo historia que ya existe.
     - Condición que ya había puesto: mínimo 30 cuadros por segundo en su computador. Hay que probar primero que el terreno se cargue por pedazos mientras se maneja.
   - [hecho 2026-12-26 en DAKART 1.0.3, D-143; falta que el dueño lo vea, y pasar el estilo al público y a los pilotos] **DAKART, personajes con identidad propia:** presentadores y camarógrafo, nada realista. Opciones y modelos en `docs/juegos/dakart-personajes/`.

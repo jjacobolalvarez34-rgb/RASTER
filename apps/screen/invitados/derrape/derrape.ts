@@ -12,13 +12,15 @@ import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verd
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
-import { cleanName, CODE_SIZE, LETTERS, MAX_CREW, type Listed } from '../../../../packages/games/derrape/wire.ts';
+import { cleanName, CODE_SIZE, FEW, LETTERS, type Listed } from '../../../../packages/games/derrape/wire.ts';
 import { Pads, type PadButton } from '../../input/pads.ts';
 import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Link, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
+import { closeLoading, openLoading } from './loading.ts';
+import { Opening, splash } from './opening.ts';
 import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
@@ -39,14 +41,14 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; tune: Tune; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, air: 'local' };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local' };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
   if (Array.isArray(raw.off)) settings.off = raw.off.filter((v) => typeof v === 'string');
-  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false;
+  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false;
   if (raw.air === 'no' || raw.air === 'linea') settings.air = raw.air;
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
   if (CARS.some((c) => c.id === raw.car)) settings.car = raw.car!;
@@ -96,6 +98,7 @@ function wake(): void {
 function setMuted(on: boolean): void {
   muted = on;
   sound?.mute(on);
+  opening?.mute(on);
   if (on) quiet();
 }
 /** Calla a quienes narran. */
@@ -104,6 +107,7 @@ function quiet(): void { hush(); sound?.shush(); }
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
 type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos';
+let opening: Opening | null = null, logo: (() => void) | null = null;
 let mode: Mode = 'menu', kind: Kind = 'historia', race: Race | null = null, paused = false, over = 0, clock = 0, idle = 0;
 let verdict: Verdict | null = null, notes: Note[] = [], seed = Math.floor(Math.random() * 1e6);
 let ghost: Ghost | null = null, tape: Ghost | null = null, bestBefore = 0;
@@ -153,7 +157,9 @@ addEventListener('keydown', (e) => {
   if (mode === 'menu' && !loading && device === 'teclado' && rows[row]?.type && (e.key.length === 1 || e.key === 'Backspace')) { e.preventDefault(); idle = 0; rows[row]!.type!(e.key); return; }
   if (e.repeat && !(mode === 'menu' && MENU[e.code] && MENU[e.code] !== 'ok')) return;
   idle = 0;
+  if (logo) return logo();
   if (e.code === 'KeyM') return setMuted(!muted);
+  if (opening && !paused) { if (e.code === 'KeyP') togglePause(); else if (e.code === 'Escape' || e.code === 'Enter') opening.close(); else if (e.code === 'KeyB' || e.code === 'Space' || e.code === 'Backspace' || device === 'celular') opening.skip(); return; }
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
   if (e.code === 'KeyP' || (e.code === 'Escape' && !watching)) return togglePause();
@@ -178,8 +184,10 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (!pressed) { held.delete(id); return; }
   device = 'mando';
   wake();
+  if (logo) return logo();
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
+  if (opening && !paused) { if (button === 'start') opening.close(); else if (button === 'b' || button === 'a') opening.skip(); return; }
   if (button === 'start') return togglePause();
   if (paused && race?.net && button === 'a') return quit();
   if (watching) { const m = button === 'y' ? 'ok' : PADMENU[button]; if (m) remote(m); return; }
@@ -349,6 +357,7 @@ function readInput(dt: number): CarInput {
 // ---- Pausa y avisos de RASTER ----
 function setPaused(on: boolean): void {
   paused = on;
+  opening?.pause(on);
   held.clear();
   $('paused').hidden = !on || inRaster;
   if (on) $('paused').lastElementChild!.innerHTML = race?.net ? 'La carrera sigue sin ti. <b>Start</b> o <b>P</b> para volver al volante, <b>Enter</b> o <b>A</b> para salir a la sala' : 'Aprieta <b>Start</b> o <b>P</b> para seguir';
@@ -453,7 +462,7 @@ const calls: Calls = {
     const to = link?.watch ? 'ver' : 'amigos';
     link = null;
     waiting = false;
-    $('load').hidden = true;
+    closeLoading($('load'));
     trouble = why;
     if (mode === 'menu' || race?.net) showMenu(to);
     if (to === 'ver') void lookAround();
@@ -518,18 +527,18 @@ function crewList(s: NonNullable<Link['sala']>, me: number): string {
   const done = s.crew.filter((m) => m.finish).sort((a, b) => a.finish - b.finish);
   const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.bot && s.phase === 'espera' && !m.finish ? (m.out ? 'fuera' : '') : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(m.finish)}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
   const line = (m: (typeof s.crew)[number]): string => `<li${m.id === me ? ' class="me"' : ''}><b>${esc(m.name)}</b><span>${esc(carById(m.car).name)}</span><em>${state(m)}</em></li>`;
-  return `<ol class="crew">${[...done, ...s.crew.filter((m) => !m.finish)].map(line).join('')}</ol>`;
+  return `<ol class="crew${s.crew.length > FEW ? ' many' : ''}">${[...done, ...s.crew.filter((m) => !m.finish)].map(line).join('')}</ol>`;
 }
 /** Bajado de la tienda en un RASTER anterior a las salas (0.6.1 o menos). */
 const noRooms = (): boolean => looked && !here && !ONLINE && location.pathname.startsWith('/juegos/');
 const OLD = '<p>Para correr con amigos o ver sus carreras, actualiza RASTER: esta versión todavía no trae las salas.</p>';
 const FRIENDS: Record<string, Screen> = {
   amigos: {
-    title: 'Con amigos', back: 'inicio', sub: () => 'Hasta ocho en la misma carrera, cada quien en su computador.',
+    title: 'Con amigos', back: 'inicio', sub: () => 'Hasta veinte en la misma carrera, cada quien en su computador.',
     rows: () => [
       ...(ONLINE ? [{ name: 'Crear sala por internet', go: () => create('linea') }] : []),
       ...(here ? [{ name: ONLINE ? 'Crear sala en red local' : 'Crear sala', go: () => create('local') }] : []),
-      ...(here?.rooms ?? []).filter((q) => !q.solo).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${MAX_CREW}`, go: () => void join(q.code, 'local') })),
+      ...(here?.rooms ?? []).filter((q) => !q.solo).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${q.max ?? FEW}`, go: () => void join(q.code, 'local') })),
       { name: 'Entrar con código', go: () => askCode(false) },
       nameRow(), ...looks(), backRow('inicio'),
     ],
@@ -708,6 +717,7 @@ const SCREENS: Record<string, Screen> = {
         return { name, value: () => (!has ? 'no en esta calidad' : settings.off.includes(k) ? 'no' : 'sí'), turn: flip, off: () => !has };
       }),
       { name: 'Cámara tranquila', value: () => (settings.calm ? 'sí' : 'no'), turn: () => { settings.calm = !settings.calm; save(); applyQuality(); } },
+      { name: 'Presentación de la etapa', value: () => (settings.opening ? 'sí' : 'no'), turn: () => { settings.opening = !settings.opening; save(); } },
       { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
       { name: 'Ver cuadros por segundo', value: () => (settings.fps ? 'sí' : 'no'), turn: () => { settings.fps = !settings.fps; save(); applyQuality(); } },
       backRow('inicio'),
@@ -733,7 +743,7 @@ const SCREENS: Record<string, Screen> = {
       ...(tent && running(race!) ? [{ name: 'Ver transmisión', go: watch }] : []),
       ...(kind === 'historia' && verdict!.pass && pick.chapter < STORY.length - 1 ? [{ name: 'Siguiente', go: () => { pick.chapter++; showMenu('historia'); } }] : []),
       ...(kind === 'travesia' && luck === undefined && race!.racers[0]!.finish && pick.land < TREKS.length - 1 ? [{ name: 'Siguiente etapa', go: () => { pick.land++; showMenu('travesia'); } }] : []),
-      { name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck }) },
+      { name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck, again: true }) },
       ...(kind === 'travesia' && luck !== undefined ? [{ name: 'Otros hitos', go: () => void start(kind, race!.track.map.id) }] : []),
       { name: 'Salir al menú', go: () => showMenu(kind) },
     ],
@@ -747,6 +757,7 @@ const SCREENS: Record<string, Screen> = {
 const NAMES: Record<Preset, string> = { minima: 'Mínima', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra' };
 let screen = 'inicio', row = 0, rows: Row[] = [];
 function showMenu(id: string, at = 0): void {
+  opening?.close();
   openTv('no');
   if (mode !== 'menu') { sound?.music(0.28); sound?.tune('ciudad', 3); }
   mode = 'menu';
@@ -756,7 +767,7 @@ function showMenu(id: string, at = 0): void {
   // Se salió de la carrera que estaba al aire: quien la miraba espera la próxima.
   if (cast?.sala?.phase === 'carrera' && !(id === 'fin' && tent)) cast.send({ t: 'cierra' });
   if (id !== 'fin') { race = null; tent = false; show = false; stage.home = false; }
-  if (waiting) { waiting = false; $('load').hidden = true; }
+  if (waiting) { waiting = false; closeLoading($('load')); }
   if (!race) tags.build(null);
   if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
   $('hud').hidden = true;
@@ -811,7 +822,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (audio && settings.voice) void loadVoice(audio); if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), race.track.map.id, nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[] } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
@@ -823,6 +834,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const m = mapOf(map);
   $('load-name').textContent = m.name;
   $('load-place').textContent = m.place;
+  if (!hand) await openLoading($('load'), map, TREKS.some((t) => t.id === map));
   $('load').hidden = false;
   $('menu').hidden = true;
   $('menu-help').textContent = '';
@@ -851,6 +863,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   held.clear();
   setPaused(false);
   mode = o.demo ? 'demo' : 'race';
+  const present = settings.opening && !!race.trek && !o.demo && !o.crew && !o.again && !hand;
   if (mode === 'race') document.body.classList.add('racing');
   $('hud').hidden = !!o.demo;
   if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKART'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; $('menu-help').textContent = 'Aprieta cualquier botón para jugar'; }
@@ -878,7 +891,20 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
     return;
   }
   if (!o.demo) void goLive(race);
-  $('load').hidden = true;
+  if (present) presentStage(race);
+  closeLoading($('load'));
+}
+/** La presentación de la etapa. La carrera espera quieta hasta que termine o la salten. */
+function presentStage(r: Race): void {
+  stage.eve = true;
+  sound?.music(0.08);
+  opening = new Opening(r, {
+    map: (canvas, k) => chart.tour(canvas, r, k),
+    say(l) { stage.talking = l ? 1 - l.who : -1; if (!l) return quiet(); if (l.clips && heard()) sound!.narrate(voiceTape()!, l.clips); },
+    keys: () => (device === 'mando' ? 'B: seguir · Start: a la largada' : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
+    muted: () => muted,
+    end() { opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); },
+  });
 }
 function finish(): void {
   if (!race) return;
@@ -1059,9 +1085,16 @@ function advance(dt: number): void {
     const t = link?.time;
     if (t === null || t === undefined || t < -3.4) return;
     waiting = false;
-    $('load').hidden = true;
+    closeLoading($('load'));
     race!.time = t;
     if (show) openTv('grande');
+  }
+  if (opening) {
+    if (paused) return;
+    opening.step(dt);
+    if (opening) stage.tv = opening.tv;
+    sound?.update(null, audio!.currentTime, false);
+    return;
   }
   const go = race && (mode !== 'menu' || tent) && (!paused || race.net) && !loading;
   if (go) {
@@ -1188,4 +1221,5 @@ showMenu('inicio');
 requestAnimationFrame(frame);
 // Abrieron el enlace que les mandaron: directo a la sala.
 const invited = codeIn(location.search);
+if (!invited && !navigator.webdriver) logo = splash(muted, () => { logo = null; });
 if (invited) { const watch = toWatch(location.search); showMenu(watch ? 'ver' : 'amigos'); void join(invited, undefined, watch); }

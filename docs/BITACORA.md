@@ -7052,3 +7052,35 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Si el dueño lo quiere: bajar el peso de la calidad Alta de DAKART hasta 30 cuadros por segundo en este computador.
 - Del usuario: Sync fork, para que el orden nuevo salga en la página. La 0.6.3 se compiló antes de este cambio: ahí el orden llega con la próxima versión.
 - Del usuario: subir la 0.6.3 y los archivos de la tienda.
+
+## 2026-12-26 — Paso 158: DAKART con presentación de etapa, pantalla de carga con fotos, montañas y hasta 20 amigos
+
+**Qué pidió el dueño:** montañas más reales sin perder rendimiento, música, que una carrera empiece como una etapa del Dakar usando su animación del logo, el máximo estable de personas por carrera, y una pantalla de carga con fotos de la zona. Al final pidió una pausa para ver dónde vamos.
+
+**Qué se hizo**
+- **Montañas** (D-145): dos capas de roca nuevas hechas por código, a dos tamaños.
+- **Hasta 20 carros por sala** (D-146): dos filas en la salida y en la meta, avisos agrupados y compatibilidad con la versión anterior, que queda en 8.
+- **Presentación de la etapa** (`opening.ts`): logo, tierra, cabina, equipos y carta. Cada escena se salta con B y todo con Start o Enter. Se apaga en Opciones. La animación del logo también sale al abrir el juego.
+- **Pantalla de carga** (`loading.ts`): 30 fotos tomadas dentro del juego, 2 MB en total, que pasan con fundido.
+- **Dos errores viejos que mostraron las fotos:** en el Nevado el polvo salía café sobre la nieve, y el letrero del vidrio del carro estaba al revés.
+- **Música:** las tres canciones de PULSO le encantaron y quedaron en `marca/musica/` de ballmusic. Las primeras de DAKART no le gustaron y se quitaron. Las dos nuevas sí le gustaron; están en `.tmp/musica/dakart2` y aún no están en el juego.
+
+**Pruebas**
+- DAKART: 203 pruebas en verde, y aparte las 30 largas de las tierras; tipos y estilo bien. La prueba completa de RASTER (e2e) no se corrió: el puerto estaba en uso.
+- Presentación recorrida en Chrome en Travesía y en Nevado: las cinco escenas en orden, unos 44 segundos si no se salta nada. Las teclas B y Enter funcionan.
+- Carga: las fotos siguen moviéndose mientras se arma el mapa (682 cuadros en 19,6 s; la pausa más larga, 1,8 s).
+- Cuadros por segundo corriendo en Baja: 60 con 8 carros, 59 con 20 y 58 con 40.
+
+**Sin comprobar**
+- La salida con 20 carros: no se ha visto en una foto ni se ha medido (la prueba falló al armarse). Tampoco Media con 20.
+- La presentación con mando, con celular y dentro de RASTER.
+- La animación al abrir el juego: el navegador de pruebas la omite a propósito.
+- La carga tardó 18 a 20 segundos con el computador ocupado; falta medirla con él libre.
+
+**Pendiente**
+- Sigue: mejorar el set de los presentadores, árboles con identidad y la ciudad. Después: música en la transmisión, qué hacer al terminar la carrera, eventos y voz con nombres.
+- Un agente está componiendo cuatro canciones para la radio en `.tmp/musica/radio`; la primera es de jazz.
+- Al cerrar la tanda: subir DAKART a la 1.0.4 y armar la tienda. Hoy la tienda sigue con la 1.0.3, sin estos cambios.
+- Del usuario: publicar de nuevo `apps/sala` (`pnpm publicar`) para que las salas por internet acepten 20. En red local llega con la próxima versión de RASTER.
+- Del usuario: subir la 0.6.3 y los archivos de la tienda, y Sync fork.
+- Antes de que PULSO sea público: quitar Find Your Flame.

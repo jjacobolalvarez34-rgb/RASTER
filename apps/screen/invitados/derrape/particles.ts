@@ -1,6 +1,7 @@
 // DAKART: polvo, humo, chispas, astillas, clima y huellas de llanta. Un solo dibujo por cuadro.
 
 import { clamp, noise } from '../../../../packages/games/derrape/util.ts';
+import { MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import type { GL, Program, V3 } from './gl.ts';
 
 export const KIND = { humo: 0, raya: 1, brillo: 2, astilla: 3 } as const;
@@ -88,10 +89,10 @@ export class Particles {
   }
 }
 
-const MARKS = 1800;
+const MARKS = 1800, BLOBS = MAX_CREW;
 /** Huellas de las llantas (se borran las más viejas) y sombra redonda bajo los carros. */
 export class Marks {
-  private readonly data = new Float32Array((MARKS + 16) * 4 * 6);
+  private readonly data = new Float32Array((MARKS + BLOBS) * 4 * 6);
   private readonly buffer: WebGLBuffer;
   private readonly vao: WebGLVertexArrayObject;
   private next = 0;
@@ -99,8 +100,8 @@ export class Marks {
   constructor(private readonly gl: GL) {
     this.vao = gl.createVertexArray();
     this.buffer = gl.createBuffer();
-    const index = new Uint32Array((MARKS + 16) * 6);
-    for (let i = 0; i < MARKS + 16; i++) index.set([0, 1, 2, 2, 1, 3].map((k) => i * 4 + k), i * 6);
+    const index = new Uint32Array((MARKS + BLOBS) * 6);
+    for (let i = 0; i < MARKS + BLOBS; i++) index.set([0, 1, 2, 2, 1, 3].map((k) => i * 4 + k), i * 6);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
@@ -138,7 +139,7 @@ export class Marks {
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data);
-    gl.drawElements(gl.TRIANGLES, (MARKS + 16) * 6, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, (MARKS + BLOBS) * 6, gl.UNSIGNED_INT, 0);
   }
 }
 /** Sacudida de cámara suave: ruido, no saltos al azar. */
