@@ -362,7 +362,13 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
       - Lugares: selva, los Alpes por carretera, y hasta la Luna. En algún punto hay que pasar a la fuerza por un pueblo y después se vuelve a campo libre.
       - Historia: la experiencia de un rally de verdad, con el ánimo de los juegos de deporte extremo en los Alpes (esquí, paracaídas). La historia en sí está por escribir.
       - **Ciclo de día y noche,** con carreras nocturnas. Hoy no hay ninguna de noche en las tierras abiertas.
-    - Por hablar con el dueño antes de empezar: qué tan grande, si se recorre libre o por etapas, qué se hace entre carreras, de qué va la historia y qué pasa con el modo historia que ya existe.
+    - **Respuestas del dueño (2026-12-26). Pidió no empezar todavía: espera su señal.**
+      - Son 14 etapas, una por día del rally, cada una en su propio mundo abierto.
+      - Optimizado sin bajar los gráficos: se define qué se carga y en qué momento.
+      - Entre carreras hay un campamento: se repara el carro, se habla con la gente y se ve la tabla. El daño pasa de una etapa a la otra.
+      - La primera etapa es de noche y pasa a la fuerza por un pueblo. Si se siente bien y corre a 30 cuadros por segundo, siguen las demás.
+      - Falta que decida qué pasa con el modo historia de hoy (nueve carreras en pista). Propuesta: dejarlo como "Clásico".
+    - Lo que faltaba hablar antes de esas respuestas: qué tan grande, si se recorre libre o por etapas, qué se hace entre carreras, de qué va la historia y qué pasa con el modo historia que ya existe.
     - Condición que ya había puesto: mínimo 30 cuadros por segundo en su computador. Hay que probar primero que el terreno se cargue por pedazos mientras se maneja.
   - [hecho 2026-12-26 en DAKART 1.0.3, D-143; falta que el dueño lo vea, y pasar el estilo al público y a los pilotos] **DAKART, personajes con identidad propia:** presentadores y camarógrafo, nada realista. Opciones y modelos en `docs/juegos/dakart-personajes/`.
   - [hecho 2026-12-25, DAKART 1.0.2, D-142] **DAKART, voz de quien relata y los presentadores en pantalla cada tanto.** 78 frases del colombiano (`QpDQJR3frbDwOhTIo8nW`).

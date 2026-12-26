@@ -7209,3 +7209,12 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: decir si algo del set o de los árboles se cambia; dar el sí para la tabla de eventos.
 - Sigue: megamundo. Espera sus respuestas (por etapas o de corrido, qué se hace entre carreras, primera etapa).
+
+## 2026-12-26 — Paso 165: respuestas del megamundo y reglas de GitHub
+
+**Qué se hizo**
+- Anotadas en `PENDIENTES.md` las respuestas del dueño sobre el megamundo. No se tocó código: pidió esperar.
+- Revisadas las reglas de GitHub por la cuenta suspendida. Permiten una sola cuenta gratis por persona, más una para tareas automáticas. La segunda cuenta es la explicación más probable, pero GitHub no ha dado el motivo. Se puede apelar durante seis meses.
+
+**Pendiente**
+- Del usuario: dar la señal para empezar la primera etapa; decidir qué pasa con el modo historia de hoy; confirmar la tabla de eventos.
