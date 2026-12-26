@@ -6924,3 +6924,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: oír la voz en una carrera, y subir RASTER 0.6.2 y la tienda. Quitar Find Your Flame antes de que PULSO sea público.
 - Sigue: los poderes de PULSO.
+
+## 2026-12-25 — Paso 152: paquete de publicidad de DAKART y compilación de la 0.6.2 (en curso)
+
+**Qué pidió el dueño:** un archivo con todo DAKART, con su logo, para que otro Claude haga la publicidad. Y compilar RASTER 0.6.2.
+
+**Qué se hizo**
+- `docs/producto/DAKART-PUBLICIDAD.md`: qué es, ganchos, etapas, pistas, carros, voz, colores, qué no decir y el logo en código. El paquete con logos (SVG y PNG) y 20 capturas quedó en `D:\Admin\Downloads\DAKART-publicidad.zip`.
+- `eslint` ya no revisa lo que genera wrangler ni los archivos de PULSO, que son de otro proyecto.
+
+**Pruebas**
+- Tipos y estilo en verde.
+- Las 1027 pruebas de lógica: 1026 pasaron en la tanda, corrida en partes a la vez; una se pasó de tiempo y sola pasa (23 de 23 en su archivo, 11 segundos).
+- Prueba completa con Playwright: en curso. Falló la de DAKART con el celular, porque busca el botón por el nombre viejo, "DERRAPE". Falta corregirla y repetirla.
+
+**Pendiente**
+- Terminar las pruebas, compilar 0.6.2, armar la tienda con DAKART 1.0.2 e instalar ese paquete para comprobarlo. Corre solo con `.tmp/todo-0.6.2.sh`; el avance queda en `.tmp/todo.estado`.
+- Del usuario: consultar el nombre DAKART con un abogado de marcas antes de pagar pauta. Los videos de los tres niveles nuevos de PULSO ya están; faltan sus versiones verticales, si las quiere.

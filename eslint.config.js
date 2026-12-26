@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '.tmp/**', '_zips/**', 'docs/**', 'test-results/**', 'playwright-report/**', '**/build/**', 'apps/android/**', '.claude/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '.tmp/**', '_zips/**', 'docs/**', 'test-results/**', 'playwright-report/**', '**/build/**', 'apps/android/**', '.claude/**', '**/.wrangler/**', 'store/juegos/pulso/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
