@@ -4,7 +4,7 @@
   "type": "module",
   "description": "RASTER: juegos y arte proyectados. Pantalla, control y servidor.",
   "scripts": {
-    "dev": "pnpm -r --parallel --filter ./server --filter ./apps/* run dev",
+    "dev": "pnpm -r --parallel --filter ./server --filter \"./apps/*\" run dev",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

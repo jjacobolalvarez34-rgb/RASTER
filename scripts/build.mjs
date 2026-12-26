@@ -17,7 +17,7 @@ const out = join(root, 'dist', 'raster');
 const step = (msg) => console.log(`\n▸ ${msg}`);
 
 step('Compilando pantalla y control (Vite)');
-execSync('pnpm -r --filter ./apps/* run build', { cwd: root, stdio: 'inherit' });
+execSync('pnpm -r --filter "./apps/*" run build', { cwd: root, stdio: 'inherit' });
 
 step('Juntando el servidor en un solo archivo (esbuild)');
 rmSync(out, { recursive: true, force: true });

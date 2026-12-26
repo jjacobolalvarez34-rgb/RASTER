@@ -1,6 +1,8 @@
 // En la web no hay nada que actualizar (D-119): la página siempre es la última.
 import type { UpdateState } from '@raster/shared';
 
+/** El servidor la usa para la tienda; tiene que existir aquí o la versión web no compila. */
+export const REPO = 'jjacobolalvarez34-rgb/RASTER';
 export const UPDATE_EVENT = 'raster:update';
 export const isUpdateKind = (_: unknown): _ is never => false;
 export class Updater {

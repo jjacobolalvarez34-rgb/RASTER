@@ -7251,3 +7251,15 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: jugar las tres etapas, aprobar o cambiar los textos y contar las mecánicas que está pensando; publicar `apps/sala`.
 - Sigue: grabar las voces cuando apruebe los textos, el tráiler de PULSO y las tomas de DAKART.
 - Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-26 — Paso 167: la web volvió a compilar en Cloudflare
+
+**Qué pasó:** el dueño conectó Cloudflare a la cuenta principal y la compilación falló (`ENOENT` en "Copiando lo compilado"). Dos causas distintas:
+- Cloudflare corrió `pnpm run build`, que arma el programa de PC. La web necesita el comando de `apps/landing/LEEME.md`.
+- Con el comando correcto también fallaba: `server/index.ts` importa `REPO` de `update/update.ts` y el sustituto de la versión web (`apps/screen/web/shims/update.ts`) no lo tenía. Error nuestro; no se notó porque no se corrió `test:web` después de ese cambio.
+
+**Qué se hizo:** se agregó `REPO` al sustituto. Además, el filtro `./apps/*` va entre comillas en `scripts/build.mjs` y `package.json`: en Linux el shell lo abría y pnpm contestaba "No projects matched the filters".
+
+**Cómo se probó:** copia limpia del repo en `.tmp/`, `pnpm install` y `pnpm --filter @raster/landing build` sin ninguna variable de entorno: 173 archivos, 44 MB, ninguno pasa de 25 MB. No se ha visto la compilación en Cloudflare.
+
+**Pendiente del dueño:** poner el comando y la carpeta de salida en Cloudflare y las variables `VITE_` desde el PC. Sin variables la página sale igual, pero sin cuentas, comunidad ni salas por internet.
