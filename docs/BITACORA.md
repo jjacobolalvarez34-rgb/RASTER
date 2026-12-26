@@ -7191,3 +7191,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - GitHub: la cuenta extra sigue suspendida y no llegó correo. La principal está bien.
 - Sigue: más charla para la previa (textos para aprobar) y el megamundo.
 - Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-26 — Paso 164: árboles B y set nuevo dentro de DAKART
+
+**Qué se hizo**
+- El dueño escogió los árboles B y pidió lo del set. Los dos quedaron en el juego (D-152): `trees.ts` y `set.ts`.
+- La palma de cera no es de playa: en la Costa se hizo un cocotero.
+- Los adornos pesados escogen versión cercana o lejana uno por uno (`scenery.ts`).
+
+**Pruebas**
+- 40 pruebas en verde: las de la pantalla de DAKART (con las nuevas de `trees.test.ts`) y las del servidor. Tipos y estilo limpios. Las reglas del juego no cambiaron, así que no se repitieron las suyas.
+- Fotos dentro del juego de Bosque, Selva, Costa, Nieve y Nevado, y del set en Travesía y Nevado. Medición contra los árboles viejos en cuatro mapas (números en D-152).
+
+**Sin comprobar**
+- Pantalla dividida y calidad ultra con los árboles nuevos. Una palma de cera partida: es más alta que la vieja y al caer la punta puede hundirse en el piso.
+
+**Pendiente**
+- Del usuario: decir si algo del set o de los árboles se cambia; dar el sí para la tabla de eventos.
+- Sigue: megamundo.

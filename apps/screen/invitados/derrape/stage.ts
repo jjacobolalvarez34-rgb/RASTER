@@ -14,7 +14,7 @@ import { booth, Heli, type Tv } from './broadcast.ts';
 import { archModel, tentModel } from './camp.ts';
 import { carModel, openBody, PAINTS, type CarModel } from './car-models.ts';
 import { crewModel, faceAt, familyOf, hostModel } from './cast.ts';
-import { boothModel, heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
+import { heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
 import { cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
@@ -22,6 +22,7 @@ import { Shape } from './mesh.ts';
 import { MOODS, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
+import { boothModel, SPOTS } from './set.ts';
 import { goalModel, pilotModel, STEPS, villageModel } from './village.ts';
 import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
@@ -178,14 +179,16 @@ export class Stage {
     if (far < 460) up.forEach(({ a, n }, i) => { const [p1, p2] = PAINTS[a.paint % PAINTS.length]!, [x, y, z] = STEPS[i]!; out.push({ mesh: this.keep(`piloto ${n} ${a.paint}`, () => pilotModel(p1, p2, n)), m: mul(facing(stand.rot, [stand.x, stand.y, stand.z]), facing(Math.sin(time * 1.1 + i) * 0.2, [x, y + Math.abs(Math.sin(time * 3.1 + i)) * 0.05, z])) }); });
   }
   /** El campamento de la salida: la carpa de cada equipo y el arco. */
-  private camp(r: Race, time: number, out: Thing[]): void {
+  private camp(r: Race, time: number, out: Thing[], lights: Light[]): void {
     const c = this.mid, at = r.camp[0];
     if (!at || Math.hypot(at.x - c.x, at.z - c.z) > 900) return;
     const keep = (key: string, build: () => ReturnType<typeof tentModel>): Mesh => { let m = this.rings.get(key); if (!m) this.rings.set(key, (m = upload(this.gl, build()))); return m; };
     const tv = booth(r);
     if (tv) {
       out.push({ mesh: keep('cabina', boothModel), m: facing(tv.rot, [tv.x, tv.y, tv.z]) });
-      if (Math.hypot(tv.x - c.x, tv.z - c.z) < 90) SEATS.forEach((q, n) => {
+      const near = Math.hypot(tv.x - c.x, tv.z - c.z) < 90, C = Math.cos(tv.rot), S = Math.sin(tv.rot);
+      if (near) for (const { p: q, c: color, reach } of SPOTS) lights.push({ p: [tv.x + C * q[0] + S * q[2], tv.y + q[1], tv.z - S * q[0] + C * q[2]], c: color, reach });
+      if (near) SEATS.forEach((q, n) => {
         // Quien habla se mueve más: cabecea y se gira hacia el otro.
         const on = this.talking === n ? 1 : 0.18, y = tv.y + q[1] + Math.abs(Math.sin(time * 5.3 + n)) * 0.012 * on, cos = Math.cos(tv.rot), sin = Math.sin(tv.rot);
         const family = familyOf(r.seed, n), face = faceAt(time, n, this.talking === n);
@@ -392,7 +395,7 @@ export class Stage {
       if (j.s > c0 + 130) break;
       things.push({ mesh: this.thing(j.kind === 'barril' ? 'barril' : j.kind), m: facing(j.rot, [j.x, j.y + (j.kind === 'barril' ? 0.46 : 0), j.z]) });
     }
-    if (w) { this.hitos(r, dt, things); this.camp(r, time, things); if (r.arrival) this.village(r, time, things); this.crew(r, things); }
+    if (w) { this.hitos(r, dt, things); this.camp(r, time, things, lights); if (r.arrival) this.village(r, time, things); this.crew(r, things); }
     if (tv?.cam !== 'helicoptero') this.helicopter(time, things);
     for (const s of w ? [] : [78, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
     for (const m of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.thing('senal'), m });

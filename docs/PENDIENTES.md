@@ -337,7 +337,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     3. Si quiere recuperar la cuenta: leer el correo de GitHub y apelar en su soporte.
   - **Orden dado por el dueño el 2026-12-26 (manda sobre lo de abajo).** No sacar DAKART 1.0.4 hasta acabar el primer grupo.
     1. [hecho 2026-12-26, D-147; falta probarla con dos controles de verdad] **Pantalla dividida.**
-    2. [propuestas enviadas 2026-12-26; falta que el dueño escoja] **Propuestas con ejemplo:** árboles y pinos (tres estilos), la ciudad (ya está en el juego, D-149) y el set de los presentadores. Modelos e imágenes en `.tmp/propuestas/`.
+    2. [hecho 2026-12-26, D-152: árboles B y set en el juego] **Propuestas con ejemplo:** árboles y pinos (tres estilos), la ciudad (ya está en el juego, D-149) y el set de los presentadores. Modelos e imágenes en `.tmp/propuestas/`.
     3. [hecho 2026-12-26; falta que el dueño lo vea] **Presentación de la etapa:** la carta con paisaje detrás, los equipos más rápido y el polvo blanco más visible.
     4. [hecho 2026-12-26; falta que el dueño lo vea] **Transmisión en la pantallita al terminar la carrera:** si la estaba viendo, que no lo saque; que siga mirándola.
     5. [hecho 2026-12-26; falta que el dueño lo vea] **El logo de DAKART como transición** en la transmisión, solo cuando cambia el tema, no en cada corte.

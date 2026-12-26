@@ -89,39 +89,3 @@ export function person(s: Shape, o: Look, does: 'arriba' | 'uno' | 'aplaude' | '
 /** Dónde queda la cadera de cada uno dentro de la cabina, y desde dónde se les filma. */
 export const SEATS: V3[] = [[0.62, 1.12, -0.5], [-0.62, 1.12, -0.5]];
 export const BOOTH = { eye: [0.55, 2.05, 3.5] as V3, look: [0, 1.66, -0.45] as V3 };
-
-/** La cabina de transmisión: abierta por delante, con mesa, micrófonos, pantallas y letrero. */
-export function boothModel(): MeshData {
-  const s = new Shape(), w = 2.3, d = 1.5, floor = 0.5, roof = 3.05, board: Mat3 = { color: [0.05, 0.032, 0.03], rough: 0.8 };
-  s.use(cloth([0.1, 0.09, 0.085])).box(w * 2, floor + 0.6, d * 2, 0, (floor - 0.6) / 2, 0);
-  s.use(cloth(clay)).box(w * 2 + 0.02, 0.1, d * 2 + 0.02, 0, floor - 0.06, 0);
-  // Pared del fondo con las tres dunas del logo.
-  s.use(board).box(w * 2, roof - floor, 0.08, 0, (roof + floor) / 2, -d);
-  const back = -d + 0.05, dune = (c: V3, x: number, y: number, a: number, h: number): void => { s.use(lit(c, 0.1)); const P = (u: number): V3 => [x - a + u * a * 2, y + h * Math.sin(u * Math.PI) ** 1.6 * (0.7 + 0.3 * u), back]; for (let i = 0; i < 14; i++) { const u = i / 14, v = (i + 1) / 14; s.face([x - a + u * a * 2, y, back], [x - a + v * a * 2, y, back], P(v), P(u)); } };
-  s.with({ t: [0, 0, 0] }, () => { dune([0.36, 0.2, 0.03], 1.1, floor + 0.05, 1.2, 1.15); dune([0.3, 0.07, 0.03], -0.9, floor + 0.05, 1.4, 0.85); });
-  write(s, 'DA', -0.62, 2.6, back + 0.02, 1.0, 0.36, lit(pale, 0.55));
-  write(s, 'KART', 0.3, 2.6, back + 0.02, 1.5, 0.36, lit(clay, 0.75));
-  // Lados a media altura, techo y luces.
-  s.use(board).box(0.08, 1.15, d * 2, -w, floor + 0.57, 0).box(0.08, 1.15, d * 2, w, floor + 0.57, 0);
-  s.use(steel);
-  for (const x of [-w, w]) s.tube([x, floor, d], [x, roof, d], 0.05, 0.05, 6);
-  s.use(cloth(sun)).box(w * 2 + 0.5, 0.14, d * 2 + 0.6, 0, roof + 0.05, 0.1);
-  s.use(lit([1, 0.88, 0.66], 1)).box(1.6, 0.05, 0.12, 0, roof - 0.05, 0.6);
-  // La mesa, con su frente luminoso.
-  s.use({ color: [0.025, 0.02, 0.02], rough: 0.25 }).box(3.1, 0.07, 0.72, 0, floor + 0.74, 0.1);
-  s.use(board).box(2.96, 0.7, 0.08, 0, floor + 0.36, 0.32);
-  s.use(lit(clay, 0.8)).box(2.98, 0.045, 0.1, 0, floor + 0.66, 0.32);
-  write(s, 'EN VIVO', 0, floor + 0.36, 0.37, 1.5, 0.24, lit([1, 0.9, 0.8], 0.6));
-  for (const x of [0.32, -0.92]) { s.use(steel).tube([x, floor + 0.77, 0.2], [x, floor + 1.02, 0.08], 0.01, 0.01, 5); s.use(dark).with({ t: [x, floor + 1.05, 0.06] }, () => s.blob(0.04, 5, 8)); s.use(lit(clay, 0.8)).box(0.05, 0.02, 0.05, x, floor + 0.98, 0.1); }
-  // Pantallas de lado y sillas.
-  s.use(dark).with({ t: [0, floor + 0.96, 0.18], r: [-0.15, Math.PI, 0] }, () => { s.box(0.56, 0.34, 0.03); s.use(lit([0.35, 0.6, 0.9], 0.6)).box(0.5, 0.28, 0.01, 0, 0, 0.02); });
-  s.use(dark);
-  for (const [x, , z] of SEATS) s.box(0.42, 0.07, 0.42, x, floor + 0.5, z).box(0.4, 0.55, 0.06, x, floor + 0.82, z - 0.24).tube([x, floor, z], [x, floor + 0.48, z], 0.04, 0.04, 6);
-  // Letrero de afuera y antena.
-  s.use(board).box(w * 2, 0.8, 0.1, 0, roof + 0.56, d - 0.1);
-  s.use(lit([1, 0.03, 0.02], 1)).with({ t: [-1.85, roof + 0.56, d - 0.03] }, () => s.blob(0.15, 5, 10));
-  write(s, 'EN VIVO', 0.22, roof + 0.55, d - 0.04, 3.2, 0.44, lit([1, 0.95, 0.9], 0.6));
-  s.use(steel).tube([1.8, roof, -1], [1.8, roof + 3.4, -1], 0.04, 0.02, 6);
-  s.with({ t: [-1.3, roof + 0.62, -0.7], r: [-0.8, 0.5, 0] }, () => { s.lathe([[0.02, -0.05], [0.3, 0.02], [0.55, 0.16], [0.7, 0.34], [0.68, 0.36], [0.5, 0.18], [0.02, 0]], 16); s.tube([0, 0, 0], [0, 0.5, 0], 0.02, 0.02, 5); });
-  return s.done();
-}

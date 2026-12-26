@@ -1418,3 +1418,8 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **La ruta sale del código del evento,** así la previa muestra la misma que se va a correr y la carga antes de la salida es corta.
 **Descartado:** guardar los eventos en Cloudflare (habría que hacer otra forma de probar quién es moderador) y permitir pistas cerradas (no tienen campamento ni cabina).
 **Falta para usarlos:** aplicar `supabase/migrations/20261226_dakart_eventos.sql` y publicar `apps/sala`, que ahora pasa sola los datos de la base desde `.env.local`.
+
+## D-152 — Árboles de especies de acá y set nuevo para los presentadores de DAKART
+**Fecha:** 2026-12-26
+**Decisión:** el dueño escogió la propuesta B. `trees.ts` tiene pino pátula, ceiba, yarumo, guayacán, palma de cera, cocotero (solo en la Costa) y frailejón. Donde antes salía el roble ahora sale ceiba (60 %), yarumo (27 %) o guayacán (13 %). `set.ts` reemplaza la cabina: mesa curva, pared de pantallas, monitores, techo de velas y tres luces propias. Las cámaras son las mismas.
+**Rendimiento:** un árbol de cerca pesa hasta cinco veces más que antes. Para que no se note, los adornos pesados escogen su versión uno por uno y no por tramos de 40 metros. Medido en este computador contra los viejos: en baja, cerca de 1 ms más por cuadro; en alta, entre 2 y 8 % según el mapa.

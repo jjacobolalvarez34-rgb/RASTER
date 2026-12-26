@@ -15,7 +15,9 @@ const TILE = 32;
 interface Tile { vao: WebGLVertexArrayObject; x: number; y: number; z: number; r: number }
 interface Piece { mesh: Mesh; x: number; y: number; z: number; r: number }
 interface Bucket { from: number; count: number; x: number; y: number; z: number; r: number }
-interface Group { near: Mesh; far: Mesh; vaoNear: WebGLVertexArrayObject; vaoFar: WebGLVertexArrayObject; buffer: WebGLBuffer; buckets: Bucket[]; tall: number; windows: boolean }
+/** Índices desde los que un adorno se considera pesado. */
+const HEAVY = 2700;
+interface Group { near: Mesh; far: Mesh; vaoNear: WebGLVertexArrayObject; vaoFar: WebGLVertexArrayObject; buffer: WebGLBuffer; buckets: Bucket[]; tall: number; windows: boolean; /** Solo en lo que pesa mucho: sus datos y un buffer para escoger la versión de cada uno, no de todo el tramo. */ pick?: { data: Float32Array; buffer: WebGLBuffer; out: Float32Array } }
 
 /** Escribe un vértice en el formato común. */
 class Pack {
@@ -47,7 +49,7 @@ export class Scenery {
   readonly groups: Group[] = [];
   private readonly queue: { g: Group; b: Bucket; d: number }[] = [];
   get city(): boolean { return this.groups.some((g) => g.windows); }
-  private readonly spot = new Map<Prop, { buffer: WebGLBuffer; byte: number }>();
+  private readonly spot = new Map<Prop, { buffer: WebGLBuffer; byte: number; data: Float32Array }>();
   private gone = new Set<Prop>();
   water: Mesh | null = null;
   /** Terreno del mundo abierto; en las pistas no hay. */
@@ -209,6 +211,7 @@ export class Scenery {
       size[0] = broken.has(p) ? 0 : p.size;
       gl.bindBuffer(gl.ARRAY_BUFFER, at.buffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, at.byte + 12, size);
+      at.data[at.byte / 4 + 3] = size[0]!;
     }
     this.gone = new Set(broken);
   }
@@ -243,10 +246,11 @@ export class Scenery {
         gl.bindVertexArray(null);
         return m;
       };
-      const near = make(nearData), far = make(farData);
-      this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius, windows: kind === 'edificio' });
+      const near = make(nearData), far = make(farData), pick = kind !== 'edificio' && nearData.count > HEAVY ? { data, buffer: gl.createBuffer(), out: new Float32Array(data.length) } : undefined;
+      if (pick) { gl.bindBuffer(gl.ARRAY_BUFFER, pick.buffer); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); this.trash.push(() => gl.deleteBuffer(pick.buffer)); }
+      this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius, windows: kind === 'edificio', pick });
       this.trash.push(() => gl.deleteBuffer(buffer));
-      list.forEach((p, i) => this.spot.set(p, { buffer, byte: i * 32 }));
+      list.forEach((p, i) => this.spot.set(p, { buffer, byte: i * 32, data }));
     }
   }
 
@@ -282,13 +286,15 @@ export class Scenery {
     for (const { g, b, d } of queue) this.drawBucket(g, b, d < swap * 0.6 ? g.near : g.far);
     gl.disable(gl.CULL_FACE);
   }
-  private drawBucket(g: Group, b: Bucket, m: Mesh): void {
+  private drawBucket(g: Group, b: Bucket, m: Mesh): void { this.drawMany(g.buffer, m, b.from, b.count); }
+  private drawMany(buffer: WebGLBuffer, m: Mesh, from: number, count: number): void {
     const { gl } = this;
+    if (!count) return;
     gl.bindVertexArray(m.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
-    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, b.from * 32);
-    gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, b.from * 32 + 16);
-    gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0, b.count);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, from * 32);
+    gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, from * 32 + 16);
+    gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0, count);
   }
   drawProps(planes: Float32Array, eye: V3, far: number, swap: number, p: Program): void {
     for (const g of this.groups) {
@@ -296,11 +302,23 @@ export class Scenery {
       // Lo bajito se deja de dibujar antes. En campo abierto se ve de más lejos y se encoge en vez de desaparecer.
       const reach = this.ground ? Math.min(far * 1.3, 90 + g.tall * 75) : Math.min(far, 60 + g.tall * 42);
       if (this.ground) p.f('uReach', reach * 0.75, reach);
+      // Árbol por árbol: los de cerca se juntan al principio de `out` y los demás, al final.
+      const k = g.pick, edge = swap * 0.5;
+      let low = 0, high = k ? k.out.length : 0;
       for (const b of g.buckets) {
-      const d = Math.hypot(b.x - eye[0], b.z - eye[2]) - b.r;
-      if (d > reach || !sees(planes, b.x, b.y, b.z, b.r)) continue;
-      this.drawBucket(g, b, d < swap ? g.near : g.far);
+        const d = Math.hypot(b.x - eye[0], b.z - eye[2]) - b.r;
+        if (d > reach || !sees(planes, b.x, b.y, b.z, b.r)) continue;
+        if (!k || d >= edge) { this.drawBucket(g, b, !k && d < swap ? g.near : g.far); continue; }
+        for (let i = b.from * 8, end = i + b.count * 8; i < end; i += 8) {
+          if (Math.hypot(k.data[i]! - eye[0], k.data[i + 2]! - eye[2]) < edge) { k.out.set(k.data.subarray(i, i + 8), low); low += 8; } else k.out.set(k.data.subarray(i, i + 8), (high -= 8));
+        }
       }
+      if (!k || (!low && high === k.out.length)) continue;
+      const { gl } = this;
+      gl.bindBuffer(gl.ARRAY_BUFFER, k.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, k.out, gl.DYNAMIC_DRAW);
+      this.drawMany(k.buffer, g.near, 0, low / 8);
+      this.drawMany(k.buffer, g.far, high / 8, (k.out.length - high) / 8);
     }
   }
 }

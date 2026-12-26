@@ -80,6 +80,12 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Al terminar la carrera** no se apaga: quien la estaba viendo la sigue viendo en grande, y al salir encuentra su resultado.
 - **Transición del logo:** solo al pasar de la cabina a la carrera o al revés.
 
+## Árboles y set de la transmisión
+
+Los árboles son de acá (D-152). Bosque: pino pátula, ceiba, yarumo y guayacán. Selva: palma de cera, ceiba, yarumo y guayacán. Costa: cocotero. Nieve: pino con nieve en las ramas. Nevado: frailejón en el páramo. Los choques no cambiaron: cada uno pega como el que reemplaza.
+
+El set de los presentadores tiene mesa curva, pared de pantallas con las dunas del logo y la ruta, tabla y perfil de la etapa a los lados, trofeo, llantas y techo de velas. Tiene luz propia y se ve también desde el campamento.
+
 ## Eventos
 
 Una carrera con nombre y hora (D-151). La crea un moderador en la página, en Comunidad, Eventos. Corren hasta 20 y miran hasta 30.

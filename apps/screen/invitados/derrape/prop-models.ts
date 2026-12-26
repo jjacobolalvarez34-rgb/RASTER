@@ -6,6 +6,7 @@ import { fbm, noise, rng } from '../../../../packages/games/derrape/util.ts';
 import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
 import type { Mood } from './moods.ts';
+import { tree } from './trees.ts';
 
 const STEEL: Mat3 = { color: [0.3, 0.3, 0.32], rough: 0.4, metal: 0.9, layer: 'oxido' };
 const RUST: Mat3 = { color: [0.28, 0.12, 0.05], rough: 0.8, metal: 0.3, layer: 'oxido' };
@@ -29,9 +30,9 @@ function rock(s: Shape, r: number, seed: number, rows: number, sides: number, m:
   s.use(m).with({ s: squash }, () => s.blob(r, rows, sides, (x, y, z) => 0.78 + 0.42 * (fbm(x * 1.4 + z * 0.7, y * 1.4 - z, seed, 3) + 0.35)));
 }
 
-/** Cuántos modelos distintos hay de cada cosa. */
-const FORMS: Partial<Record<PropKind, number>> = { edificio: 3 };
-export const formOf = (p: { kind: PropKind; tint: number }): number => Math.floor(p.tint * 0.9999 * (FORMS[p.kind] ?? 1));
+/** De algunas cosas hay varios modelos. Los cortes dicen cuánto sale cada uno: el primero va de 0 al primer corte. */
+const FORMS: Partial<Record<PropKind, number[]>> = { edificio: [1 / 3, 2 / 3], pino: [0.5], pinonevado: [0.5], roble: [0.6, 0.87] };
+export const formOf = (p: { kind: PropKind; tint: number }): number => (FORMS[p.kind] ?? []).filter((cut) => p.tint >= cut).length;
 
 const BRICKS = ['#a4512f', '#b5714a', '#8c3f2c'].map(hex);
 /** Los edificios de la ciudad. Todo cae en la cuadrícula de las ventanas: 2,4 m a lo ancho y pisos de 3 m desde los 4 m. */
@@ -117,38 +118,13 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
   s.shade = (_x, y) => Math.min(1, 0.45 + Math.max(0, y) * 0.6);
   switch (kind) {
     case 'pino':
-    case 'pinonevado': {
-      s.use(BARK).tube([0, -0.4, 0], [0, far ? 2 : 7, 0], 0.24, far ? 0.2 : 0.06, far ? 4 : 7);
-      const n = far ? 3 : 6, sides = far ? 6 : 13;
-      s.shade = (x, y, z) => Math.min(1, 0.38 + Math.hypot(x, z) * 0.36 + y * 0.03);
-      for (let i = 0; i < n; i++) {
-        const t = i / n, y = 1.5 + t * 6.6, w = (2.2 - t * 1.85) * (far ? 1.05 : 1), h = far ? 3.2 : 2;
-        const jag = (a: number, k: number): number => (k === 0 ? 0.78 + 0.34 * Math.abs(Math.sin(a * sides * Math.PI)) + r() * 0.12 : 1);
-        s.use(leaf).lathe([[w, y - 0.45], [w * 0.52, y + h * 0.26], [0.03, y + h]], sides, jag);
-        if (kind === 'pinonevado') s.use({ color: hex('#e8f0fa'), rough: 0.7, layer: 'nieve' }).lathe([[w * 0.86, y - 0.26], [w * 0.5, y + h * 0.3], [0.03, y + h * 1.03]], sides, jag);
-      }
+    case 'pinonevado':
+    case 'roble':
+    case 'palma':
+    case 'frailejon':
+      // La única tierra con agua y sin nada en el aire es la costa: ahí la palma es de coco.
+      tree(s, kind, far, form, !!mood.water && !mood.rain);
       break;
-    }
-    case 'roble': {
-      s.use(BARK).tube([0, -0.5, 0], [0.15, 3.2, 0.1], 0.5, 0.3, far ? 5 : 9);
-      if (!far) for (let i = 0; i < 4; i++) { const a = i * 1.7; s.tube([0.12, 2.7, 0.1], [Math.sin(a) * 2, 5, Math.cos(a) * 2], 0.2, 0.08, 6); s.tube([0, 0.7, 0], [Math.sin(a) * 1.1, -0.4, Math.cos(a) * 1.1], 0.22, 0.1, 5); }
-      s.shade = (_x, y) => Math.min(1, 0.4 + Math.max(0, y - 3) * 0.13);
-      for (let i = 0; i < (far ? 2 : 6); i++) {
-        const a = i * 2.4, q = i ? 1.7 : 0;
-        s.with({ t: [Math.sin(a) * q, 5.6 + (i % 3) * 0.7, Math.cos(a) * q] }, () => s.use(leaf).blob(far ? 2.9 : 1.9, far ? 4 : 7, far ? 6 : 11, (x, y, z) => 0.85 + 0.45 * noise(x * 2.6 + i * 5, y * 2.6 + z * 3, 3)));
-      }
-      break;
-    }
-    case 'palma': {
-      const p = (t: number): V3 => [Math.sin(t * 1.2) * 0.9, t * 7.2 - 0.4, 0];
-      s.use(BARK);
-      const n = far ? 2 : 7;
-      for (let i = 0; i < n; i++) s.tube(p(i / n), p((i + 1) / n), 0.24 - (i / n) * 0.1, 0.25 - ((i + 1) / n) * 0.1, far ? 4 : 7);
-      const top = p(1);
-      s.shade = () => 0.9;
-      for (let i = 0; i < (far ? 6 : 13); i++) s.with({ r: [0, i * 2.4, 0], t: top }, () => frond(s, 3.3 + (i % 3) * 0.4, far ? 1.1 : 0.85, 1.3 - (i % 3) * 0.6, 2.2 + (i % 2) * 0.8, far ? 3 : 6, leaf));
-      break;
-    }
     case 'cactus': {
       const m: Mat3 = { color: hex('#4f6b34'), rough: 0.8, layer: 'hoja' }, sides = far ? 5 : 10, rib = (a: number): number => 1 + 0.1 * Math.cos(a * Math.PI * 2 * 5);
       s.use(m).lathe([[0.3, -0.3], [0.33, 0.6], [0.32, 2.6], [0.2, 3.05], [0.01, 3.2]], sides, rib);
@@ -267,16 +243,6 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       if (!far) for (let i = 0; i < 6; i++) { const a = p(0.55 + i * 0.08); s.tube(a, [a[0] + 1.3 + (i % 3) * 0.7, a[1] + 0.55 + (i % 2) * 0.35, a[2] + (i - 2.5) * 0.5], 0.08, 0.02, 4); }
       s.shade = (_x, y) => Math.min(1, 0.35 + Math.max(0, y - 1.7) * 0.6);
       for (let i = 0; i < (far ? 2 : 6); i++) s.with({ t: [2.3 + i * (far ? 1.4 : 0.52), 2.62 + (i % 2) * 0.24 - i * 0.03, (i % 3 - 1) * (far ? 0.2 : 0.62)], s: [1.25, 0.34, 0.9] }, () => s.use(leaf).blob(1.05 - i * 0.05, far ? 3 : 5, far ? 6 : 10, (x, y, z) => 0.72 + 0.65 * noise(x * 3.4 + i * 4, y * 3 + z * 3.4, 12)));
-      break;
-    }
-    case 'frailejon': {
-      // Tronco vestido de hojas secas y una roseta peluda, plateada, arriba.
-      const hair: Mat3 = { color: hex('#b7c29a'), rough: 0.85, layer: 'hoja' }, dry: Mat3 = { color: hex('#7a6448'), rough: 0.95, layer: 'corteza' };
-      s.use(dry).lathe([[0.15, -0.3], [0.2, 0.3], [0.24, 1.2], [0.2, 1.75], [0.02, 1.85]], far ? 5 : 10, (a, k) => 1 + 0.12 * Math.sin(a * 50 + k * 2));
-      s.shade = (x, y, z) => Math.min(1, 0.5 + Math.hypot(x, z) * 0.7 + (y - 1.75) * 0.3);
-      const rows = far ? 1 : 4;
-      for (let q = 0; q < rows; q++) for (let i = 0; i < (far ? 7 : 11); i++) s.with({ r: [0, i * (far ? 0.9 : 0.571) + q * 0.29, 0], t: [0, 1.62 + q * 0.07, 0] }, () => frond(s, 1.15 - q * 0.2, far ? 0.42 : 0.27, 0.35 + q * 0.4, 0.62 - q * 0.16, far ? 2 : 3, hair));
-      if (!far) for (let i = 0; i < 3; i++) s.use(hair).tube([0, 1.8, 0], [Math.sin(i * 2.1) * 0.4, 2.65, Math.cos(i * 2.1) * 0.4], 0.02, 0.02, 3).use({ color: hex('#e0b020'), rough: 0.7 }).with({ t: [Math.sin(i * 2.1) * 0.4, 2.67, Math.cos(i * 2.1) * 0.4], s: [1, 0.4, 1] }, () => s.blob(0.09, 3, 6));
       break;
     }
     case 'montonsal':
