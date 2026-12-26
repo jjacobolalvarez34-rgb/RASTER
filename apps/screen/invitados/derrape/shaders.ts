@@ -294,6 +294,9 @@ void main() {
   else if (layer == 15) { tex = 0; detail = 0.0; float back = step(col.g * 3.0, col.r) * step(0.2, col.r); emit = col * glow * 9.0 * mix(1.0, uLamp.x, back * step(0.001, uLamp.x)); }
   else if (layer == 17) { tex = 4; }
   else if (layer == 18) { tex = 0; }
+  else if (layer == 20) { tex = 5; scale = 0.55; }
+  else if (layer == 21) { tex = 0; detail = 0.0; }
+  else if (layer == 22) { tex = 2; scale = 0.5; }
   else if (layer == 9) { sss = 1.0; scale = 0.5; detail = rough < 0.7 ? 0.3 : 1.0; } // las hojas sueltas ya traen su forma; el dibujo de racimos es para copas enteras
   else if (layer == 5) { sss = 0.5; scale = 0.16; }
   else if (layer == 7) scale = 0.32;
@@ -330,6 +333,35 @@ void main() {
   }
 #else
   vec4 t = texel(tex, vLocal, U, scale, uv, axis);
+#ifdef HOUSE
+  // Pared encalada: zócalo pintado, cal caída que deja ver el adobe, chorreones bajo el techo y polvo abajo.
+  vec3 q0 = vLocal / max(vTurn.z, 0.01);
+  if (layer == 20 && axis != 1) {
+    vec2 w = vec2(axis == 0 ? q0.z : q0.x, q0.y);
+    vec4 a = texture(uNoise, w * 0.075 + vSeed * 7.3), b = texture(uNoise, w * 0.31 + vSeed * 3.1);
+    float luck = hash(vec2(vSeed * 53.0, 7.0)), low = smoothstep(1.7, -0.1, w.y);
+    vec3 band = luck > 0.75 ? vec3(0.03, 0.1, 0.2) : luck > 0.5 ? vec3(0.24, 0.045, 0.025) : vec3(0.05, 0.12, 0.08);
+    col = mix(col, band, step(0.3, luck) * smoothstep(0.76, 0.74, w.y + (b.g - 0.5) * 0.03) * smoothstep(-0.5, -0.4, w.y));
+    float fall = a.r * 0.42 + b.r * 0.3 + texture(uNoise, w * 1.4 + vSeed).g * 0.28 + low * 0.15 - 0.1 * luck, bare = smoothstep(0.575, 0.59, fall);
+    rough = 0.9;
+    t = mix(t, texture(uMats, vec3(uv, 15.0)), bare);
+    col = mix(col, vec3(0.27, 0.14, 0.075) * (0.7 + 0.6 * b.g), bare);
+    // El borde de la cal caída tiene grosor: una línea de sombra arriba.
+    col *= 1.0 - 0.5 * bare * (1.0 - smoothstep(0.59, 0.62, fall));
+    col *= 1.0 - 0.45 * smoothstep(0.45, 0.75, texture(uNoise, vec2(w.x * 0.2 + vSeed * 5.0, w.y * 0.02)).r) * smoothstep(0.6, 3.2, w.y);
+    col *= 0.84 + 0.32 * a.g;
+    col = mix(col, uSteep.rgb * 0.8, low * low * 0.6 * (0.45 + b.b));
+    ao *= mix(0.62, 1.0, smoothstep(3.1, 2.5, w.y));
+  } else if (layer == 22) {
+    // Teja de barro: hileras acostadas, una sobre otra, cada una de su tono.
+    vec2 r = abs(U.x) > abs(U.z) ? q0.zx : q0.xz, k = vec2(r.x / 0.3, abs(r.y) / 0.46);
+    float each = hash(floor(k) + floor(vSeed * 91.0)), across = fract(k.x) - 0.5, near = smoothstep(75.0, 25.0, dist);
+    col *= mix(1.0, (0.62 + 0.7 * each) * (0.32 + 0.85 * cos(across * 3.0)) * mix(0.55, 1.0, smoothstep(0.0, 0.22, fract(k.y))), near);
+    col = mix(col, vec3(0.07, 0.065, 0.045), 0.7 * smoothstep(0.55, 0.75, texture(uNoise, r * 0.17 + vSeed * 9.0).r));
+    vec3 side = abs(U.x) > abs(U.z) ? vec3(vTurn.y, 0.0, vTurn.x) : vec3(vTurn.x, 0.0, -vTurn.y);
+    N = normalize(N + side * sin(across * 3.1416) * 0.75 * near);
+  }
+#endif
 #ifdef LAND
   float steep = smoothstep(0.86, 0.66, N.y + (t.r - 0.5) * 0.12);
   if (steep > 0.01) {
@@ -357,6 +389,69 @@ void main() {
     vec3 T = p2 * du1.x + p1 * du2.x, B = p2 * du1.y + p1 * du2.y;
     float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
     N = normalize(N + (T * b.x + B * b.y) * inv);
+  }
+#endif
+
+#ifdef HOUSE
+  // El bombillo de la puerta alumbra su pared. No es una luz de la escena: se calcula aquí, y por eso cada casa tiene la suya.
+  float home = hash(vec2(vSeed * 71.0, 3.0));
+  if (glow > 0.1 && layer != 15 && layer != 21 && q0.x < -3.3) {
+    vec3 L = q0 - vec3(-3.85, 2.42, 0.0);
+    emit += col * vec3(1.0, 0.56, 0.22) * step(0.22, home) * 9.0 / (1.0 + 2.2 * dot(L, L));
+  }
+  if (layer == 21) {
+    // El cuarto de una casa: piso de baldosa, zócalo, un cuadro, la mesa, el bombillo colgando y las cortinas.
+    bool church = vMat.x > 0.25;
+    vec2 m = church ? vec2(0.8, 1.9) : vec2(1.2, 1.1);
+    float h = axis == 0 ? q0.z : q0.x, cell = church ? floor((h + 2.0) / 2.8) : floor(h / 4.4 + 1.0);
+    vec2 f = vec2(church ? mod(h + 2.0, 2.8) - 1.4 : mod(h + 4.4, 4.4) - 2.2, q0.y - (church ? 3.6 : 1.8)) / m + 0.5;
+    float face = sign(axis == 0 ? q0.x : q0.z), dice = hash(vec2(cell + face * 5.0, floor(vSeed * 97.0)));
+    vec4 luck = fract(dice * vec4(417.3, 733.1, 1291.7, 57.3));
+    float on = church ? 1.0 : step(0.3, dice) * step(0.12, home);
+    vec3 warm = mix(vec3(1.0, 0.5, 0.18), vec3(1.0, 0.68, 0.36), luck.w);
+    float far = smoothstep(80.0, 130.0, dist);
+    vec3 seen = vec3(0.5);
+    if (far < 1.0) {
+      vec3 d = vec3(-V.x * vTurn.x + V.z * vTurn.y, -V.y, -V.x * vTurn.y - V.z * vTurn.x), r = axis == 0 ? vec3(d.z, d.y, abs(d.x)) : vec3(d.x, d.y, abs(d.z));
+      r.z = max(r.z, 0.06); r.xy += step(abs(r.xy), vec2(0.001)) * 0.002;
+      // El cuarto es más ancho que la ventana: 3,2 de lado a lado, 2,5 de alto y el piso un metro más abajo.
+      vec3 room = church ? vec3(6.0, 6.0, 6.4) : vec3(3.2, 2.5, 2.6 + 0.9 * luck.x), P = vec3(f.x * m.x + (room.x - m.x) * 0.5, f.y * m.y + 0.95, 0.0);
+      vec3 reach = (step(0.0, r) * room - P) / r;
+      float q = min(reach.x, min(reach.y, reach.z));
+      vec3 H = P + r * q, bulb = vec3(room.x * 0.5, room.y - 0.62, room.z * 0.5), lamp = H - bulb;
+      vec3 paint = luck.z > 0.66 ? vec3(0.2, 0.42, 0.4) : luck.z > 0.33 ? vec3(0.62, 0.4, 0.2) : vec3(0.6, 0.52, 0.4);
+      vec3 wall = mix(paint * 0.35, paint, smoothstep(0.84, 0.86, H.y));
+      if (q == reach.y) wall = r.y < 0.0 ? mix(vec3(0.34, 0.1, 0.05), vec3(0.42, 0.36, 0.26), step(0.5, fract(floor(H.x / 0.33) * 0.5 + floor(H.z / 0.33) * 0.5))) : vec3(0.24, 0.15, 0.08) * (0.6 + 0.4 * step(0.18, fract(H.z / 0.6)));
+      else if (q == reach.z) {
+        vec2 b = H.xy - vec2(0.55 + 2.0 * step(0.5, luck.y), 0.0), c = H.xy - vec2(room.x - 0.5 - 2.0 * step(0.5, luck.y), 1.55);
+        wall = mix(wall, vec3(0.1, 0.05, 0.025), step(abs(b.x), 0.42) * step(b.y, 1.95));
+        wall = mix(wall, mix(vec3(0.5, 0.36, 0.14), vec3(0.06, 0.16, 0.22), step(max(abs(c.x) - 0.24, abs(c.y) - 0.18), 0.0)), step(max(abs(c.x) - 0.3, abs(c.y) - 0.24), 0.0));
+      }
+      seen = wall * (0.1 + 1.25 / (1.0 + 0.8 * dot(lamp, lamp)));
+      // Lo que está en la mitad del cuarto: la mesa con su mantel y, a veces, alguien sentado o de pie.
+      vec3 M = P + r * (room.z * 0.55);
+      if (room.z * 0.55 < q && !church) {
+        float table = step(abs(M.x - 1.6), 0.75) * step(abs(M.y - 0.62), 0.14);
+        vec2 who = vec2(M.x - 1.0 - 1.2 * luck.w, M.y - 1.1 - 0.2 * step(0.75, luck.y));
+        who.x += 0.02 * sin(uTime * 1.3 + dice * 30.0);
+        float body = step(0.55, luck.x) * step(min(length(who - vec2(0.0, 0.33)) - 0.13, length(vec2(who.x, max(abs(who.y + 0.22) - 0.22, 0.0))) - 0.21), 0.0);
+        seen = mix(seen, vec3(0.5, 0.12, 0.09) * (0.4 + 0.4 * step(0.5, fract(M.x * 5.0))), table);
+        seen = mix(seen, vec3(0.035, 0.022, 0.016), body);
+      }
+      // El bombillo y su cable.
+      vec3 B = bulb - P; float along = dot(B, r) / dot(r, r); vec3 miss = B - r * along;
+      seen += step(along, q) * (3.0 * exp(-dot(miss, miss) * 900.0) + 0.22 * exp(-dot(miss, miss) * 26.0)) * on;
+      // Dos cortinas recogidas a los lados, con pliegues.
+      float open = 0.2 + 0.2 * luck.y, pleat = 0.55 + 0.45 * sin(f.x * 55.0 + 2.0 * sin(f.y * 4.0));
+      float cloth = church ? 0.0 : step(0.35, luck.w) * step(open + 0.06 * sin(f.y * 3.1416), abs(f.x - 0.5)) * step(0.0, f.y);
+      seen = mix(seen, mix(vec3(0.62, 0.55, 0.42), vec3(0.5, 0.14, 0.1), step(0.7, luck.z)) * (0.16 + 0.3 * pleat), cloth);
+      if (church) seen = mix(vec3(0.7, 0.1, 0.05), vec3(0.08, 0.2, 0.6), step(0.5, fract(f.x * 2.0 + floor(f.y * 5.0) * 0.5))) * (0.5 + 0.7 * f.y) * smoothstep(0.02, 0.05, abs(fract(f.y * 5.0) - 0.5));
+    }
+    seen = mix(seen, vec3(0.42), far);
+    emit += seen * warm * on * glow * 15.0;
+    // De día, o con la luz apagada, el cuarto se ve oscuro detrás del vidrio.
+    col = seen * mix(0.42, 0.02, on * step(0.1, glow));
+    rough = 0.07;
   }
 #endif
 

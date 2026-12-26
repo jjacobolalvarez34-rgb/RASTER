@@ -225,16 +225,29 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       break;
     }
     case 'casa': {
-      const snow = mood.snow, wall: Mat3 = { color: snow ? hex('#6a4a34') : hex(['#d8cdb8', '#c9a06a', '#7fa3a0', '#b8604a'][form]!), rough: 0.85, layer: snow ? 'corteza' : 'concreto' }, roof: Mat3 = { color: hex('#7a3424'), rough: 0.8, layer: 'oxido' };
+      const snow = mood.snow, night = mood.head && !snow ? 0.2 : 0, wood: Mat3 = { color: hex(['#2f5d6e', '#6a3a22', '#7a2f24', '#3c5a3a'][form]!), rough: 0.7, glow: night, layer: 'corteza' }, wall: Mat3 = { color: snow ? hex('#6a4a34') : hex(['#d8cdb8', '#c9a06a', '#7fa3a0', '#b8604a'][form]!), rough: 0.85, glow: night, layer: snow ? 'corteza' : 'cal' }, roof: Mat3 = { color: hex('#a8553a'), rough: 0.85, layer: snow ? 'oxido' : 'teja' };
       s.use(wall).box(7, 3.4, 8, 0, 1.4, 0);
       // La base de piedra tapa el hueco cuando el terreno cae.
       if (!snow) s.use(stone).box(7.2, 1.9, 8.2, 0, -0.8, 0);
       const glass = (): void => {
-        s.use(snow || mood.head ? lamp([1, 0.62, 0.28], snow ? 0.4 : 0.2) : { color: hex('#1b2129'), rough: 0.18 });
+        s.use({ color: hex('#1b2129'), rough: 0.18, glow: mood.head ? 0.2 : 0, layer: 'cuarto' });
         for (const z of [-2.2, 2.2]) s.box(0.06, 1.1, 1.2, -3.52, 1.8, z).box(0.06, 1.1, 1.2, 3.52, 1.8, z);
         // Marco y cruz de madera: sin ellos una ventana prendida es un cuadro blanco.
-        if (!far) for (const z of [-2.2, 2.2]) for (const x of [-3.56, 3.56]) s.use(DARK).box(0.06, 1.14, 0.08, x, 1.8, z).box(0.06, 0.08, 1.2, x, 1.95, z).box(0.14, 0.12, 1.5, x, 1.18, z);
-        s.use(DARK).box(0.1, 2.1, 1.1, -3.52, 0.9, 0);
+        if (!far) for (const z of [-2.2, 2.2]) for (const x of [-3.56, 3.56]) {
+          s.use(wood).box(0.08, 1.14, 0.05, x, 1.8, z).box(0.08, 0.05, 1.2, x, 1.98, z);
+          for (const k of [-0.65, 0.65]) s.box(0.14, 1.3, 0.1, x, 1.8, z + k);
+          s.box(0.14, 0.1, 1.4, x, 2.4, z).box(0.26, 0.1, 1.5, x, 1.2, z);
+        }
+        // La puerta, con marco, escalón y su bombillo.
+        s.use(wood).box(0.1, 2.05, 1.05, -3.53, 0.95, 0);
+        if (far) return;
+        s.use({ ...wall, layer: 'concreto', color: hex('#cfc6b4') }).box(0.2, 2.2, 0.14, -3.55, 1, 0.62).box(0.2, 2.2, 0.14, -3.55, 1, -0.62).box(0.2, 0.16, 1.38, -3.55, 2.06, 0);
+        s.use({ ...CONCRETE, glow: night }).box(0.9, 0.3, 1.7, -3.95, -0.12, 0);
+        for (const k of [-0.26, 0.26]) for (const y of [0.5, 1.35]) s.use(wood).box(0.04, 0.66, 0.4, -3.6, y, k);
+        if (night) s.use(lamp([1, 0.62, 0.28], 0.5)).with({ t: [-3.78, 2.42, 0] }, () => s.blob(0.075, 5, 7));
+        // Una matera a un lado.
+        s.use({ color: hex('#9a4a2c'), rough: 0.9, glow: night }).with({ t: [-3.95, 0, 1.15] }, () => s.lathe([[0.16, 0], [0.22, 0.34], [0.01, 0.34]], 8));
+        s.use(leaf).with({ t: [-3.95, 0.55, 1.15] }, () => s.blob(0.3, 5, 7, (x, y, z) => 0.7 + 0.6 * noise(x * 5, y * 5 + z * 5, 3)));
       };
       if (!snow && form % 2) {
         // De azotea: antepecho, vigas que asoman y un alero de caña sobre la puerta.
@@ -255,7 +268,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
     }
     case 'iglesia': {
       // Encalada, con una torre y su campana. La puerta mira a la calle (−x).
-      const lime: Mat3 = { color: hex('#e6dfce'), rough: 0.85, layer: 'concreto' }, tile: Mat3 = { color: hex('#7a3424'), rough: 0.8, layer: 'oxido' }, lit: Mat3 = mood.head ? lamp([1, 0.62, 0.28], 0.2) : { color: hex('#1b2129'), rough: 0.18 }, n = far ? 6 : 12;
+      const lime: Mat3 = { color: hex('#e6dfce'), rough: 0.85, layer: 'cal' }, tile: Mat3 = { color: hex('#a8553a'), rough: 0.85, layer: 'teja' }, lit: Mat3 = mood.head ? lamp([1, 0.62, 0.28], 0.2) : { color: hex('#1b2129'), rough: 0.18 }, n = far ? 6 : 12;
       s.use(stone).box(13.3, 2.4, 7.3, 1.5, -1, 0).box(4.3, 2.4, 4.3, -4.2, -1, 0);
       s.use(lime).box(13, 6.4, 7, 1.5, 3, 0).box(4, 11.4, 4, -4.2, 5.5, 0);
       s.face([8, 6.2, -3.5], [8, 6.2, 3.5], [8, 9, 0]);
@@ -264,6 +277,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       s.use(DARK).box(0.12, 3, 1.9, -6.22, 1.4, 0);
       if (!far) for (const [x, z] of [[-6.2, 0], [-4.2, 2], [-4.2, -2]] as const) s.use(DARK).box(z ? 1.3 : 0.12, 1.8, z ? 0.12 : 1.3, x, 9.5, z);
       s.use(lit).with({ t: [-6.23, 5.4, 0], r: [0, 0, Math.PI / 2] }, () => s.lathe([[0.75, 0.05], [0.01, 0.06]], n));
+      s.use({ color: hex('#1b2129'), rough: 0.32, glow: mood.head ? 0.2 : 0, layer: 'cuarto' });
       for (const x of [-0.6, 2.2, 5]) s.box(0.8, 1.9, 0.06, x, 3.6, 3.52).box(0.8, 1.9, 0.06, x, 3.6, -3.52);
       s.use(STEEL).box(0.12, 1.7, 0.12, -4.2, 14.8, 0).box(0.12, 0.12, 0.9, -4.2, 15.1, 0);
       break;

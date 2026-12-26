@@ -7263,3 +7263,15 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Cómo se probó:** copia limpia del repo en `.tmp/`, `pnpm install` y `pnpm --filter @raster/landing build` sin ninguna variable de entorno: 173 archivos, 44 MB, ninguno pasa de 25 MB. No se ha visto la compilación en Cloudflare.
 
 **Pendiente del dueño:** poner el comando y la carpeta de salida en Cloudflare y las variables `VITE_` desde el PC. Sin variables la página sale igual, pero sin cuentas, comunidad ni salas por internet.
+
+## 2026-12-26 — Paso 168: casas de DAKART con textura, luz y cuartos
+
+**Pedido del dueño:** "Mejora las casas, su textura, iluminación y el fondo de la ventana".
+
+**Qué se hizo:** pared encalada con adobe a la vista, zócalo, chorreones, teja, puerta con marco y escalón, matera, bombillo en la puerta y un cuarto con profundidad detrás de cada ventana (mesa, cuadro, puerta, bombillo, cortinas, a veces alguien). La iglesia usa lo mismo, con vidrios de colores. Detalles y costo en D-154. Las casas de Costa y Nieve ahora miran a la vía. Fotos de carga `foto-rally1-2` y `foto-rally3-2` renovadas. En `tests/web/jugar.spec.ts` se corrigió el orden de los juegos (PULSO había subido a pedido del dueño y la prueba no lo sabía).
+
+**Cómo se probó:** 343 pruebas en verde, tipos y estilo limpios; fotos de cerca de noche, de día, en Costa y en Nieve; medición alternando la versión anterior y la nueva. La web compilada sin claves: 8 de 9 pruebas pasaron y la novena, la del orden, pasó al corregirla.
+
+**Sin probar:** la etapa 2 de cerca, los vidrios de colores de la iglesia vistos de frente, Ultra y la pantalla dividida con las casas nuevas.
+
+**Sigue:** configurar Cloudflare con el dueño, tráiler de PULSO y tomas de video de DAKART.

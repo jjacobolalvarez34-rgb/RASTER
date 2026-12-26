@@ -7,6 +7,8 @@ import { STRIDE, type MeshData, type V3 } from './gl.ts';
 export const LAYER = {
   liso: 0, grava: 1, barro: 2, arena: 3, roca: 4, nieve: 5, asfalto: 6, pasto: 7, corteza: 8, hoja: 9, oxido: 10, concreto: 11, hielo: 12,
   ventana: 13, pintura: 14, brillo: 15, vidrio: 16, lava: 17, caucho: 18, fachada: 19,
+  /** Solo en las casas: pared encalada, vidrio con cuarto detrás y techo de teja. */
+  cal: 20, cuarto: 21, teja: 22,
 } as const;
 export type Layer = keyof typeof LAYER;
 export interface Mat3 { color: V3; rough?: number; metal?: number; glow?: number; layer?: Layer }

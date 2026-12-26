@@ -481,7 +481,7 @@ function scatter(t: Track): void {
         const y = heightAt(t, where.s, where.d, px, pz);
         if (map.water && y < t.waterY - (map.sea ? 5 : 0.1)) continue;
         const along = what.kind === 'edificio' || what.kind === 'contenedor' || what.kind === 'casa' || what.kind === 'publico' || what.kind === 'farol' || what.kind === 'aviso' || what.kind === 'grua' || what.kind === 'poste';
-        props.push({ kind: what.kind, x: px, y, z: pz, s: where.s, d: where.d, size, rot: along ? t.h[i]! + (side > 0 ? Math.PI : 0) : rot, r: reach, tint });
+        props.push({ kind: what.kind, x: px, y, z: pz, s: where.s, d: where.d, size, rot: along ? t.h[i]! + (side > 0 !== (what.kind === 'casa') ? Math.PI : 0) : rot, r: reach, tint });
       }
     }
   }

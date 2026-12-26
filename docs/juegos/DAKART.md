@@ -201,6 +201,8 @@ Van en este orden. Cada recorrido está dibujado a mano; lo que cae en la pista 
 8. **Garganta de fuego:** un volcán de bajada, con géiseres, meteoros y la lava detrás.
 9. **Última noche:** la ciudad, con siete clases de peligros a la vez y El Demoledor detrás. Edificios de ladrillo y de vidrio, con cuartos que se ven por las ventanas (D-149).
 
+**Las casas** (pueblos del rally, Costa y Nieve) tienen pared encalada con la cal caída y el adobe a la vista, zócalo pintado, techo de teja, puerta con marco y matera, y un cuarto detrás de cada ventana. De noche cada puerta tiene su bombillo y unas ventanas quedan apagadas. Las de la nieve son de madera (D-154).
+
 Todo peligro avisa antes de golpear: nunca pega sin verse venir.
 
 ## Clásico y dificultad

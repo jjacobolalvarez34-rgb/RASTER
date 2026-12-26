@@ -1432,3 +1432,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Los repuestos** pagan todo: arreglar en el campamento, el taller de un hito y ayudar a otro. Por eso ayudar cuesta.
 **Carga:** la próxima etapa se arma en otro hilo durante el campamento. Un mundo toma unos 4 segundos en este equipo y pasarlo de un hilo a otro, 0,15. Si no se puede abrir otro hilo, se arma al salir.
 **Las tierras se reutilizan:** las tres etapas usan el terreno de Travesía, Nevado y La Gran Duna con otra ruta, otra hora y pueblos. Las once que faltan piden tierras nuevas.
+
+## D-154 — Las casas de DAKART se dibujan con su propio sombreado
+**Fecha:** 2026-12-26
+**Decisión:** casas e iglesias van en una pasada aparte (`HOUSE` en `shaders.ts`, `drawHomes` en `scenery.ts`), con tres materiales: `cal`, `teja` y `cuarto`. El desgaste, el color del zócalo, las cortinas, la gente y las luces salen de un número al azar por casa, sin imágenes nuevas.
+**Por qué:** el dueño pidió mejor textura, luz y fondo de ventana. En una pasada aparte solo las casas pagan ese cálculo.
+**El bombillo de la puerta** no es una luz de la escena (hay pocas y cuestan en todo el dibujo): cada pared calcula el suyo.
+**Costo medido** en la plaza de San Brandón, Intel HD 4600, 1366×768: Baja 10,7 ms, Media 27,1, Alta entre 45 y 50; la versión anterior, medida en la misma tanda, dio 42 a 43 en Alta.
+**De paso:** en las pistas cerradas las casas miraban a la loma; ahora miran a la vía.

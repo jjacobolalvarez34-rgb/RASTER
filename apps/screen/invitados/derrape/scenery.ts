@@ -17,7 +17,8 @@ interface Piece { mesh: Mesh; x: number; y: number; z: number; r: number }
 interface Bucket { from: number; count: number; x: number; y: number; z: number; r: number }
 /** Índices desde los que un adorno se considera pesado. */
 const HEAVY = 2700;
-interface Group { near: Mesh; far: Mesh; vaoNear: WebGLVertexArrayObject; vaoFar: WebGLVertexArrayObject; buffer: WebGLBuffer; buckets: Bucket[]; tall: number; windows: boolean; /** Solo en lo que pesa mucho: sus datos y un buffer para escoger la versión de cada uno, no de todo el tramo. */ pick?: { data: Float32Array; buffer: WebGLBuffer; out: Float32Array } }
+const HOMES = new Set<string>(['casa', 'iglesia']);
+interface Group { near: Mesh; far: Mesh; vaoNear: WebGLVertexArrayObject; vaoFar: WebGLVertexArrayObject; buffer: WebGLBuffer; buckets: Bucket[]; tall: number; windows: boolean; /** Casas e iglesias: también tienen su propio dibujo. */ home: boolean; /** Solo en lo que pesa mucho: sus datos y un buffer para escoger la versión de cada uno, no de todo el tramo. */ pick?: { data: Float32Array; buffer: WebGLBuffer; out: Float32Array } }
 
 /** Escribe un vértice en el formato común. */
 class Pack {
@@ -49,6 +50,7 @@ export class Scenery {
   readonly groups: Group[] = [];
   private readonly queue: { g: Group; b: Bucket; d: number }[] = [];
   get city(): boolean { return this.groups.some((g) => g.windows); }
+  get homes(): boolean { return this.groups.some((g) => g.home); }
   private readonly spot = new Map<Prop, { buffer: WebGLBuffer; byte: number; data: Float32Array }>();
   private gone = new Set<Prop>();
   water: Mesh | null = null;
@@ -246,9 +248,9 @@ export class Scenery {
         gl.bindVertexArray(null);
         return m;
       };
-      const near = make(nearData), far = make(farData), pick = kind !== 'edificio' && nearData.count > HEAVY ? { data, buffer: gl.createBuffer(), out: new Float32Array(data.length) } : undefined;
+      const near = make(nearData), far = make(farData), pick = kind !== 'edificio' && !HOMES.has(kind) && nearData.count > HEAVY ? { data, buffer: gl.createBuffer(), out: new Float32Array(data.length) } : undefined;
       if (pick) { gl.bindBuffer(gl.ARRAY_BUFFER, pick.buffer); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); this.trash.push(() => gl.deleteBuffer(pick.buffer)); }
-      this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius, windows: kind === 'edificio', pick });
+      this.groups.push({ near, far, vaoNear: near.vao, vaoFar: far.vao, buffer, buckets, tall: nearData.radius, windows: kind === 'edificio', home: HOMES.has(kind), pick });
       this.trash.push(() => gl.deleteBuffer(buffer));
       list.forEach((p, i) => this.spot.set(p, { buffer, byte: i * 32, data }));
     }
@@ -286,6 +288,18 @@ export class Scenery {
     for (const { g, b, d } of queue) this.drawBucket(g, b, d < swap * 0.6 ? g.near : g.far);
     gl.disable(gl.CULL_FACE);
   }
+  /** Las casas, de cerca a lejos, para no calcular cuartos que otra casa tapa. */
+  drawHomes(planes: Float32Array, eye: V3, far: number, swap: number, p: Program): void {
+    const { queue } = this, reach = this.ground && swap > 0 ? Math.max(far, 1400) : far;
+    if (this.ground) p.f('uReach', reach * 0.8, reach);
+    queue.length = 0;
+    for (const g of this.groups) if (g.home) for (const b of g.buckets) {
+      const d = Math.hypot(b.x - eye[0], b.z - eye[2]) - b.r;
+      if (d <= reach && sees(planes, b.x, b.y, b.z, b.r)) queue.push({ g, b, d });
+    }
+    queue.sort((a, b) => a.d - b.d);
+    for (const { g, b, d } of queue) this.drawBucket(g, b, d < swap ? g.near : g.far);
+  }
   private drawBucket(g: Group, b: Bucket, m: Mesh): void { this.drawMany(g.buffer, m, b.from, b.count); }
   private drawMany(buffer: WebGLBuffer, m: Mesh, from: number, count: number): void {
     const { gl } = this;
@@ -298,7 +312,7 @@ export class Scenery {
   }
   drawProps(planes: Float32Array, eye: V3, far: number, swap: number, p: Program): void {
     for (const g of this.groups) {
-      if (g.windows) continue;
+      if (g.windows || g.home) continue;
       // Lo bajito se deja de dibujar antes. En campo abierto se ve de más lejos y se encoge en vez de desaparecer.
       const reach = this.ground ? Math.min(far * 1.3, 90 + g.tall * 75) : Math.min(far, 60 + g.tall * 42);
       if (this.ground) p.f('uReach', reach * 0.75, reach);
