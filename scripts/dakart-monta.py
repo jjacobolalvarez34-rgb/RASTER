@@ -25,7 +25,9 @@ MONTAJES = {
              (16.3, 'Aquí sufre la suspensión, sufre el motor, ¡y sufro yo, señores!'), (22.6, '¡A fondo! ¡No quita el pie!'), (27.4, '¡Eso ya no es un carro, es un cohete!'), ('logo', .5, BIENVENIDA)]),
 }
 M = MONTAJES[CUAL]; C = M['compas']
-if H > W: M['planos'] = [('persigue', 3.0, n) if toma == 'transmision' else (toma, a, n) for toma, a, n in M['planos']]
+# En vertical se abre con acción y no hay transmisión, que es para pantalla ancha.
+VERTICAL = {('piso-pueblo', 1.1): [('persigue', 1.0, 1), ('piso-pueblo', 2.4, 1)], ('piso-duna', .35): [('de-frente', 1.5, 1), ('piso-duna', 1.75, 1)], ('ciudad', 2.4): [('ciudad', 1.7, 1)], ('transmision', 5.5): [('persigue', 3.0, 1)]}
+if H > W: M['planos'] = [q for x in M['planos'] for q in VERTICAL.get(x[:2], [x])]
 COLOR = ['-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 
 def ff(*a): subprocess.run(['ffmpeg', '-y', '-v', 'error', *map(str, a)], check=True)

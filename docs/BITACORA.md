@@ -7330,6 +7330,8 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 
 **Segundo montaje:** entregado (39,6 s; las siete frases en su sitio y entre 4,8 y 7,2 dB por encima de la música). Los planos cortados se guardan y se reutilizan. La toma `salto-volcan` no se usó: el carro casi no se ve.
 
-**Sigue:** la versión vertical (1080×1920), grabada así y no recortada; las fotos de prueba salieron bien.
+**Reel vertical:** entregado (1080×1920, 28,5 s, grabado así y no recortado). Tiene su propio comienzo, con acción desde el primer segundo.
+
+**Sigue:** la opinión del dueño sobre los tres videos.
 
 **Para decidir:** vibración y gatillos del control (en PENDIENTES). **Ojo:** la voz se hizo con el plan gratis de ElevenLabs; antes de usarla para vender hay que volver a grabarla con un plan que dé licencia comercial.

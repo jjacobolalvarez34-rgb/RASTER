@@ -424,4 +424,4 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - (2026-12-26, pregunta de un amigo del dueño) **DAKART, respuesta del control:** hoy no hay ninguna.
   - [Decidir] **Vibración** (`vibrationActuator`, casi cualquier control): golpes, saltos, cambios de marcha y tipo de suelo; en Xbox, también los gatillos.
   - [Decidir] **Gatillos duros en primera** que se sueltan al subir de marcha: solo DualSense de PS5, por WebHID. Riesgos: por Bluetooth puede perderse la lectura normal del control, y falta saber si funciona en Electron. Se necesita un control real para probarlo.
-- (2026-12-26, pedido del dueño) [en curso] **Más videos de DAKART:** segundo montaje, con la voz del narrador en el logo; le encantó el primero.
+- (2026-12-26, pedido del dueño) [hecho; falta que el dueño los vea] **Más videos de DAKART:** segundo montaje con la canción de metal, reel vertical y carrera completa, con la voz del narrador en el logo.
