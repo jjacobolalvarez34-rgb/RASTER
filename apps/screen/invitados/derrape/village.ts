@@ -154,10 +154,10 @@ function crowd(n: number): MeshData {
   flag(s, land, (u, v) => [1.52 + u * 1.4, 3.25 - v * 0.93, 0.3 + Math.sin(u * 5 + v) * 0.1 * u], 0.1, 4, true);
   return s.done();
 }
-/** Quien maneja, de pie y con los brazos en alto: overol del color de su carro. */
-export function pilotModel(paint: V3, trim: V3, n: number): MeshData {
+/** Quien maneja, de pie y con overol del color de su carro. En el podio celebra; con `calm` está quieto. */
+export function pilotModel(paint: V3, trim: V3, n: number, calm = false): MeshData {
   const s = new Shape();
-  person(s, { skin: SKINS[n % 5]!, hair: HAIRS[n % 4]!, shirt: paint, pants: paint, long: n % 2 === 0, cap: trim }, n % 3 ? 'arriba' : 'uno');
+  person(s, { skin: SKINS[n % 5]!, hair: HAIRS[n % 4]!, shirt: paint, pants: paint, long: n % 2 === 0, cap: trim }, calm ? 'quieto' : n % 3 ? 'arriba' : 'uno');
   return s.done();
 }
 export function villageModel(what: What, n: number): MeshData | null {

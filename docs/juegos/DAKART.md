@@ -40,6 +40,9 @@ Como en un rally del desierto: todos en una sola fila, uno al lado del otro y mi
 ### La meta
 El arco inflable se cruza a fondo y ahí se detiene el reloj. Siguen 130 metros para ir frenando, con letreros de 100 y 50, y el control con el PARE. Quien juega lleva el timón y puede frenar antes; el carro le ayuda a no pasarse. La meta cuenta al pasar la línea del arco, no al acercarse. Detrás del control está el campamento: una calle con la carpa de cada equipo a lado y lado, los camiones de asistencia de pared, comedor, gasolina, torres de luz y el podio al fondo, con los tres primeros. Se inspira en los campamentos de los rallies del desierto. Cada rival para en el control y sigue despacio por la calle hasta su carpa. El piso se empareja desde el arco, buscando el rumbo y la pendiente que menos cambian el terreno: la bajada de La Gran Duna quedó como estaba (D-137).
 
+### Quedar fuera
+Quien queda fuera aparece en su carpa del campamento de la meta, con el carro como quedó. En las pistas cerradas aparece en el garaje, con su carpa. La carrera sigue de verdad y el menú dice cuántos faltan. Puede escoger "Ver transmisión", "Otra vez" o "Salir al menú"; con amigos, "Ver transmisión" o "Ir a la sala". Viendo la transmisión, los lados cambian de carro, A o Enter la cámara, arriba le devuelve el mando al director, y B o Escape vuelve a la carpa. Cuando ya no corre nadie, vuelve sola a la carpa y dice quién ganó (D-138).
+
 ### Las tres etapas
 
 | Etapa | De dónde sale | Qué tiene |

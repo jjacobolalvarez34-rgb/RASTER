@@ -7,7 +7,7 @@ import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../..
 import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
 import { brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
-import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
+import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, TREKS } from '../../../../packages/games/derrape/trek.ts';
@@ -150,8 +150,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') return setMuted(!muted);
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
-  if (e.code === 'KeyP' || e.code === 'Escape') return togglePause();
+  if (e.code === 'KeyP' || (e.code === 'Escape' && !watching)) return togglePause();
   if (paused && race?.net && (e.code === 'Enter' || e.code === 'NumpadEnter')) return quit();
+  if (watching) { const m = e.code === 'KeyB' ? 'back' : e.code === 'KeyC' ? 'ok' : e.code === 'KeyX' ? 'right' : MENU[e.code]; if (m) remote(m); return; }
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
   if (e.code === 'KeyT') return openSheet(!sheet);
@@ -175,6 +176,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
   if (button === 'start') return togglePause();
   if (paused && race?.net && button === 'a') return quit();
+  if (watching) { const m = button === 'y' ? 'ok' : PADMENU[button]; if (m) remote(m); return; }
   if (button === 'y') return nextView();
   if (button === 'select') return rescue();
   if (settings.padGears === 'manual') {
@@ -250,7 +252,34 @@ function airTime(r: Race, dt: number): void {
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
   if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
   const pad = device === 'mando';
-  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired < 12 ? (pad ? 'Cruceta abajo: quitar · Y: cámara · Cruceta a los lados: carro' : 'B: quitar · C: cámara · X: carro') : '' });
+  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: aired >= 12 ? '' : watching ? (pad ? 'B: volver a la carpa · A: cámara · A los lados: carro' : device === 'celular' ? 'Abajo: volver a la carpa · A: cámara · A los lados: carro' : 'Escape: volver a la carpa · Enter: cámara · Flechas: carro') : (pad ? 'Cruceta abajo: quitar · Y: cámara · Cruceta a los lados: carro' : 'B: quitar · C: cámara · X: carro') });
+}
+// ---- En la carpa ----
+/** Quien queda fuera espera en su carpa mientras la carrera sigue; desde ahí puede ver la transmisión. */
+let tent = false, watching = false, calm = 0;
+function toTent(): void {
+  tent = true; watching = false; calm = 0;
+  stage.home = true;
+  park(race!, 0);
+}
+function watch(): void {
+  if (!race || !tent) return;
+  held.clear();
+  mode = 'race'; watching = true;
+  document.body.classList.add('racing');
+  $('menu').hidden = true;
+  $('menu-help').textContent = '';
+  $('hud').hidden = false;
+  sound?.tune(race.track.map.id, race.seed);
+  openTv('grande');
+}
+/** El control remoto: a los lados cambia de carro, A cambia de cámara, arriba le devuelve el mando al director y B vuelve a la carpa. */
+function remote(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
+  if (paused) { if (m === 'back') togglePause(); return; }
+  if (!race || !director || m === 'back' || m === 'down') return showMenu('fin');
+  if (m === 'ok') director.next(race);
+  else if (m === 'up') { director.who = null; director.cam = null; }
+  else director.follow(race, m === 'left' ? -1 : 1);
 }
 /** Botones de la mano y, si el mando los trae, stick y gatillos con recorrido. */
 function readInput(dt: number): CarInput {
@@ -357,7 +386,7 @@ const calls: Calls = {
         if (was?.on && !m.on && !m.finish && !m.out) toast(`${m.name} perdió la conexión`, 'bad');
       });
       for (const m of before?.crew ?? []) if (m.on && !now.crew.some((q) => q.id === m.id) && r.racers.some((a) => a.id === m.id && !a.finish && !a.out)) toast(`${m.name} se fue`, 'bad');
-      if (now.phase === 'espera' && !r.over && mode === 'race') return showMenu('sala');
+      if (now.phase === 'espera' && (tent || (!r.over && mode === 'race'))) return showMenu('sala');
     }
     if (screen === 'amigos' || screen === 'codigo') showMenu('sala');
     else if (screen === 'sala') refresh();
@@ -591,14 +620,20 @@ const SCREENS: Record<string, Screen> = {
   fin: {
     title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
     sub: () => {
-      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && race!.racers[0]!.finish >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}`;
-      if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.`;
+      const r = race!, left = r.racers.filter((a, n) => n && !a.finish && !a.out).length, first = r.racers.filter((a) => a.finish).sort((a, b) => a.finish - b.finish)[0];
+      const rest = !tent || r.racers.length < 2 ? '' : left ? ` ${left === 1 ? 'Sigue 1 carro' : `Siguen ${left} carros`} en carrera.` : first ? ` Ganó ${first.name}.` : ' No llegó nadie.';
+      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && race!.racers[0]!.finish >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}${rest}`;
+      if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.${rest}`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
       if (kind === 'libre') return race!.track.map.name;
       const c = STORY[pick.chapter]!;
       return verdict!.pass ? c.after : `Para pasar hay que llegar entre los ${PASS[race!.level]} primeros.`;
     },
-    rows: () => [
+    rows: () => tent && race!.net ? [
+      ...(running(race!) ? [{ name: 'Ver transmisión', go: watch }] : []),
+      { name: 'Ir a la sala', go: () => showMenu('sala') },
+    ] : [
+      ...(tent && running(race!) ? [{ name: 'Ver transmisión', go: watch }] : []),
       ...(kind === 'historia' && verdict!.pass && pick.chapter < STORY.length - 1 ? [{ name: 'Siguiente', go: () => { pick.chapter++; showMenu('historia'); } }] : []),
       ...(kind === 'travesia' && luck === undefined && race!.racers[0]!.finish && pick.land < TREKS.length - 1 ? [{ name: 'Siguiente etapa', go: () => { pick.land++; showMenu('travesia'); } }] : []),
       { name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck }) },
@@ -608,7 +643,7 @@ const SCREENS: Record<string, Screen> = {
     info: () => {
       const k = race!.tally, d = (n: string, v: string): string => `<div><dt>${n}</dt><dd>${v}</dd></div>`;
       const head = kind === 'historia' ? `<p>${starsOf(verdict!.stars)} ${verdict!.car ? `<b>Ganaste el ${esc(verdict!.car)}</b>` : ''}</p>` : '';
-      return `${head}<dl class="stats">${d('Tiempo', clockText(race!.racers[0]!.finish || race!.time))}${d('Máxima', `${Math.round(k.top * 3.6)} km/h`)}${d('Derrape', `${Math.round(k.drift)} m`)}${d('Mejor salto', `${k.bestJump.toFixed(1).replace('.', ',')} s`)}${d('Rozando', String(k.near))}${d('Derribos', String(k.downs))}</dl>`;
+      return `${head}<dl class="stats">${d('Tiempo', clockText(race!.racers[0]!.finish || race!.racers[0]!.out || race!.time))}${d('Máxima', `${Math.round(k.top * 3.6)} km/h`)}${d('Derrape', `${Math.round(k.drift)} m`)}${d('Mejor salto', `${k.bestJump.toFixed(1).replace('.', ',')} s`)}${d('Rozando', String(k.near))}${d('Derribos', String(k.downs))}</dl>`;
     },
   },
 };
@@ -620,7 +655,8 @@ function showMenu(id: string, at = 0): void {
   mode = 'menu';
   screen = id;
   document.body.classList.remove('racing');
-  if (id !== 'fin') race = null;
+  watching = false;
+  if (id !== 'fin') { race = null; tent = false; stage.home = false; }
   if (waiting) { waiting = false; $('load').hidden = true; }
   if (!race) tags.build(null);
   if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
@@ -665,7 +701,7 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
   if (loading) return;
   const r = rows[row]!;
   if (m === 'up' || m === 'down') { row = wrap(row + (m === 'up' ? -1 : 1), rows.length); sound?.tick('mueve'); return paintMenu(); }
-  if (m === 'back') { const to = SCREENS[screen]!.back ?? (screen === 'fin' ? kind : ''); if (to) { sound?.tick('no'); showMenu(to); } return; }
+  if (m === 'back') { const to = SCREENS[screen]!.back ?? (screen === 'fin' ? (race?.net ? 'sala' : kind) : ''); if (to) { sound?.tick('no'); showMenu(to); } return; }
   if (m === 'ok' && r.go) { sound?.tick('entra'); return r.go(); }
   if (r.turn) { sound?.tick(r.off?.() ? 'no' : 'mueve'); r.turn(m === 'left' ? -1 : 1); if (mode === 'menu') paintMenu(); }
 }
@@ -699,6 +735,7 @@ async function start(k: Kind, map: string, o: { luck?: number; car?: string; lev
   stage.reset();
   stage.load(race.track);
   notes = race.trek ? [] : readNotes(race);
+  tent = false; watching = false;
   over = 0; verdict = null; steer = 0; lastPlace = 0;
   tape = k === 'contra' ? { t: new Float32Array(20 * 900 * GHOST), n: 0, car: race.racers[0]!.car.spec.id } : null;
   ghost = k === 'contra' ? readGhost(map) : null;
@@ -733,12 +770,14 @@ async function start(k: Kind, map: string, o: { luck?: number; car?: string; lev
 function finish(): void {
   if (!race) return;
   if (mode === 'demo') return showMenu('inicio');
-  if (race.net) return showMenu(link ? 'sala' : 'amigos');
+  const out = !!race.racers[0]!.out;
+  if (race.net) { if (!out || !link) return showMenu(link ? 'sala' : 'amigos'); toTent(); return showMenu('fin'); }
   const map = race.track.map.id, t = race.racers[0]!.finish;
   if (kind === 'historia') verdict = judge(progress, race);
   if (kind === 'travesia' && luck === undefined && t > 0 && (!bestBefore || t < bestBefore)) progress.times[map] = t;
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
   store.set('historia', JSON.stringify(progress));
+  if (out) toTent();
   showMenu('fin');
 }
 function readGhost(map: string): Ghost | null {
@@ -910,7 +949,7 @@ function advance(dt: number): void {
     $('load').hidden = true;
     race!.time = t;
   }
-  const go = race && mode !== 'menu' && (!paused || race.net) && !loading;
+  const go = race && (mode !== 'menu' || tent) && (!paused || race.net) && !loading;
   if (go) {
     const r = race!;
     r.racers[0]!.car.manual = mode === 'race' && !drive && manual();
@@ -920,7 +959,7 @@ function advance(dt: number): void {
     let run = dt;
     if (typeof real === 'number') { const off = real - r.time - r.rest; if (Math.abs(off) > 0.4) r.time = real; else run += clamp(off, -dt * 0.1, dt * 0.1); }
     if (paused) r.racers[0]!.car.manual = false;
-    tickRace(r, paused ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), run);
+    tickRace(r, paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : drive ? drive(r) : readInput(dt), run);
     for (const e of r.events) {
       stage.on(e, r);
       if (mode === 'race') { sound?.on(e, r, at); tell(e, r); }
@@ -939,7 +978,14 @@ function advance(dt: number): void {
     if (mode === 'race') { sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
     // Después de la meta se espera a que el carro pare en el control.
     const last = r.racers[0]!, rolling = !!r.arrival && last.finish > 0 && !(last.home && r.time - last.home > 2.4);
-    if (r.over && (over += dt) > (mode === 'demo' ? 4 : 3.4) && !rolling) finish();
+    if (tent) {
+      if (mode === 'menu') sound?.update(null, at, false);
+      // Cuando ya no corre nadie, el menú lo cuenta y la transmisión se despide sola.
+      const was = calm;
+      calm = running(r) ? 0 : calm + dt;
+      if (calm && !was) refresh();
+      if (watching && calm > 9) showMenu('fin');
+    } else if (r.over && (over += dt) > (mode === 'demo' ? 4 : 3.4) && !rolling) finish();
     else if (mode === 'demo' && r.time > 45) showMenu('inicio');
   } else if (mode === 'menu') {
     sound?.update(null, audio?.currentTime ?? 0, false);
@@ -952,9 +998,9 @@ let hook: ((e: RaceEvent) => void) | null = null;
 function render(dt: number): void {
   const [w, h] = renderer.fit(innerWidth, innerHeight, pace.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  const live = race && mode !== 'menu' ? race : null, still = paused && !live?.net ? 0 : dt;
+  const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
-  const shot = race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
+  const shot = race && tent && !watching && !race.arrival ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(settings.car), settings.tune), settings.paint, clock);
   if (paused) shot.dim = 0.5;
   if (race?.net && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);

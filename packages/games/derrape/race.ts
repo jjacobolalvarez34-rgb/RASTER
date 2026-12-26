@@ -242,7 +242,7 @@ export function stepRace(r: Race, input: CarInput): void {
     a.ghost = Math.max(0, a.ghost - DT);
     if (a.out) {
       // Inutilizable: rueda hasta parar y se queda ahí, estorbando.
-      if (r.time - a.out < 12) stepCar(c, { ...NOTHING, brake: 0.25 }, t);
+      if (r.time - a.out < 12) stepCar(c, Math.abs(c.speed) < 1 ? { ...NOTHING, hand: true } : { ...NOTHING, brake: 0.25 }, t);
       else { c.vx = 0; c.vy = 0; c.vz = 0; }
       c.rpm = 0;
       return;

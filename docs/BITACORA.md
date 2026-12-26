@@ -6841,3 +6841,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: llegar a la meta y decir qué le parece. Voces de los narradores. "Sync fork".
 - Sigue: aparecer en la carpa al quedar fuera y "Ver transmisión" en el menú.
+
+## 2026-12-25 — Paso 148: DAKART, la carpa al quedar fuera
+
+**Qué pidió el dueño:** que al quedar fuera aparezca en la carpa y pueda escoger entre salir y ver la transmisión.
+
+**Qué se hizo**
+- Aparece frente a su carpa con el carro golpeado y el piloto al lado (D-138). En las pistas cerradas, en el garaje con su carpa.
+- La carrera sigue en vivo. El menú dice cuántos carros faltan y, al final, quién ganó.
+- "Ver transmisión" con control propio: lados, carro; A o Enter, cámara; arriba, director; B o Escape, volver.
+- Con amigos: "Ver transmisión" o "Ir a la sala".
+- Un carro que quedaba fuera ya no rueda en reversa al parar.
+
+**Pruebas**
+- 91 de 91 pruebas de carrera, repetición, meta y pantalla de DAKART. Tipos y estilo en verde.
+- En el navegador, con teclas de verdad, en Travesía y en Costa brava: carpa, transmisión, cambiar de carro y de cámara, volver, y la vuelta sola cuando todos llegan. Con dos jugadores en la sala local también. Sin errores. El choque se simuló marcando el carro como fuera.
+- Sin probar: el control de Xbox y el celular en la transmisión. Sin correr: `pnpm test:web`, e2e y el resto del proyecto, porque el servidor de desarrollo está abierto.
+
+**Pendiente**
+- Del usuario: probarlo con el control. Voces de los narradores. "Sync fork".
+- Sigue: "Ver transmisión" en el menú principal y los papeles en la sala de amigos.

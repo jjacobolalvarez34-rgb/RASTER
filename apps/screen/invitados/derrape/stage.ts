@@ -86,6 +86,8 @@ export class Stage {
   /** Alrededor de qué se dibuja: el carro propio, o lo que mira la televisión. */
   private mid = { x: 0, z: 0 };
   private fresh = true;
+  /** El jugador quedó fuera y está en su carpa. */
+  home = false;
   private hurtFlash = 0;
   private booms: { p: V3; t: number }[] = [];
   private lamps: { of: Prop; s: number; p: V3; c: V3 }[] = [];
@@ -160,6 +162,10 @@ export class Stage {
       // La gente brinca, y más si alguien está llegando.
       const hop = p.what === 'porra' ? Math.abs(Math.sin(time * 4.6 + p.n * 1.7)) * 0.09 : 0, wave = p.what === 'bandera' ? Math.sin(time * 1.9 + p.n) * 0.22 : p.what === 'porra' ? Math.sin(time * 2.1 + p.n) * 0.05 : 0;
       out.push({ mesh: this.keep(`${p.what}${p.n}`, () => villageModel(p.what, p.n)!), m: facing(p.rot + wave, [p.x, p.y + hop, p.z]), shadow: !small || off < 130 });
+    }
+    if (this.home) {
+      const p = g.parking[0]!, a = r.racers[0]!, [p1, p2] = PAINTS[a.paint % PAINTS.length]!, x = p.x + Math.sin(p.rot) * 0.9 - Math.cos(p.rot) * 1.75, z = p.z + Math.cos(p.rot) * 0.9 + Math.sin(p.rot) * 1.75;
+      out.push({ mesh: this.keep(`yo ${a.paint}`, () => pilotModel(p1, p2, 0, true)), m: facing(p.rot + 0.5 + Math.sin(time * 0.6) * 0.12, [x, gridHeight(r.track, x, z), z]) });
     }
     // Los tres primeros, en su escalón apenas llegan.
     const stand = g.all.find((p) => p.what === 'podio')!, up = r.racers.map((a, n) => ({ a, n })).filter((q) => q.a.home && r.time - q.a.home > 5).sort((a, b) => a.a.finish - b.a.finish).slice(0, 3);
@@ -261,6 +267,7 @@ export class Stage {
     this.logs = new Map();
   }
   reset(): void {
+    this.home = false;
     this.particles.clear();
     this.marks.clear();
     this.booms = [];
@@ -341,7 +348,7 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop;
+    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop && !this.home;
     const mid = (this.mid = tv ? { x: tv.look[0], z: tv.look[2] } : { x: c.x, z: c.z });
     /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
     const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - mid.x, o.z - mid.z) : Math.abs(o.s - c.s));
@@ -391,7 +398,7 @@ export class Stage {
     const head = mood.head ? { p: [c.x + M[6]! * 1.6 + M[3]! * 0.3, c.y + M[7]! * 1.6 + M[4]! * 0.3, c.z + M[8]! * 1.6 + M[5]! * 0.3] as V3, d: [M[6]! * 0.996, M[7]! - 0.07, M[8]! * 0.996] as V3, k: 4.6 } : null;
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
     if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
-    const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
+    const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || this.home || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop && !this.home), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
     // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
     const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
@@ -402,7 +409,7 @@ export class Stage {
     const up: V3 = hood ? U : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
     return {
       eye, to, up, fov: this.fov, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, head,
-      mirrorY: c.y - rideHeight(c.spec), speed: tv ? 0 : (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: tv ? 0 : Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
+      mirrorY: c.y - rideHeight(c.spec), speed: tv ? 0 : (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: tv || this.home ? 0 : Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
     };
   }
   private look: V3 | null = null;
@@ -488,7 +495,9 @@ export class Stage {
       if (far < 40 && q === rig.model.pipes[0]) lights.push({ p: [o[0] - f[0] * 0.7, o[1] + 0.3, o[2] - f[2] * 0.7], c: [4.5, 1.7, 0.35], reach: 7 });
     }
     if (c.scrape > 0.1 && chance(120)) { const s = Math.sign(c.d) * c.spec.size[0] * 0.5; p.add(KIND.raya, at([s, 0, (Math.random() - 0.5) * 3]), [c.vx * 0.7 + (Math.random() - 0.5) * 4, 1 + Math.random() * 3, c.vz * 0.7 + (Math.random() - 0.5) * 4], [6, 3.2, 0.9], 1, 0.02, 0.45, { fall: 11 }); }
-    if (a.out) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }
+    // Ya en su carpa, el carro solo echa un hilo de humo.
+    if (a.out && !n && this.home) { if (chance(5)) p.add(KIND.humo, at([0, 0.45, c.spec.size[2] * 0.34]), [0.2, 1.3, 0.1], [0.12, 0.12, 0.12], 0.4, 0.3, 1.6, { grow: 1.2 }); }
+    else if (a.out) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }
     else if (a.health < 45 && chance(20 - a.health * 0.35)) p.add(KIND.humo, at([0, 0.35, c.spec.size[2] * 0.36]), [c.vx * 0.6, 1.5, c.vz * 0.6], a.health < 22 ? [0.05, 0.05, 0.05] : [0.4, 0.4, 0.42], 0.55, 0.35, 1.1, { grow: 1.7 });
   }
 
@@ -603,6 +612,15 @@ export class Stage {
     this.shake = Math.max(0, this.shake - dt * 1.7);
     if (this.tv) { this.eye = [...this.tv.eye]; this.look = [...this.tv.look]; this.fov = this.tv.fov; this.fresh = true; return; }
     const nose = Math.atan2(M[6]!, M[8]!);
+    if (this.home && r.arrival) {
+      // Frente a su carpa. El carro queda a la derecha, porque a la izquierda va el menú, y la cámara se mece apenas.
+      const p = r.arrival.parking[0]!, sway = Math.sin(time * 0.17) * 0.35, f: V3 = [Math.sin(p.rot), 0, Math.cos(p.rot)], l: V3 = [Math.cos(p.rot), 0, -Math.sin(p.rot)], far = 7.4, off = 2.6 + sway * 3;
+      const ex = p.x + f[0] * far + l[0] * off, ez = p.z + f[2] * far + l[2] * off, dx = x - ex, dz = z - ez, q = Math.hypot(dx, dz) || 1;
+      this.eye = [ex, Math.max(gridHeight(t, ex, ez) + 1.1, p.y + 1.75), ez];
+      this.look = [x + (dz / q) * 2.5, p.y + 1.55, z - (dx / q) * 2.5];
+      this.fov = 0.86; this.fresh = true;
+      return;
+    }
     if (r.camp.length && r.time < -3.4) {
       // Presentación: un paneo de lado a lado por delante de la fila, con las carpas y los países detrás.
       const k = smooth(-INTRO, -3.4, r.time), a = r.racers.map((q) => q.car), [first, last] = [a.reduce((p, q) => (q.d > p.d ? q : p)), a.reduce((p, q) => (q.d < p.d ? q : p))], h = r.camp[0]!.rot, sin = Math.sin(h), cos = Math.cos(h), u = -0.04 + k * 1.08;
@@ -687,6 +705,19 @@ export class Stage {
   }
 
   /** Garaje del menú: el carro sobre la plataforma, girando. */
+  /** Un carro que quedó fuera en una pista cerrada: en su carpa, con lo que le quedó de lata. La pista sigue armada para la transmisión. */
+  pit(a: Racer, time: number): Shot {
+    const was = this.scenery, mood = this.mood;
+    this.scenery = null;
+    const shot = this.garage(a.car.spec, a.paint, time), [p1, p2] = PAINTS[a.paint % PAINTS.length]!, turn = Math.PI + 0.6 + Math.sin(time * 0.17) * 0.12, y = rideHeight(a.car.spec) + 0.06;
+    this.scenery = was; this.mood = mood;
+    this.particles.clear();
+    shot.things.length = 0;
+    this.carThings(shot.things, a.car.spec.id, facing(turn, [0, y, 0]), { spec: a.car.spec, paint: a.paint, brake: 0.02, hurt: 1, dents: a.dents, dirt: 0.8 });
+    shot.things.push({ mesh: this.thing('taller'), m: mat() }, { mesh: this.keep(`carpa ${a.name} ${a.land} ${a.paint}`, () => tentModel(a.name, a.land, p1, p2)), m: facing(Math.PI, [-0.6, 0.02, 4.6]) }, { mesh: this.keep(`yo ${a.paint}`, () => pilotModel(p1, p2, 0, true)), m: facing(Math.PI - 0.3, [2.1, 0.02, 0.5]) });
+    shot.lights.push({ p: [-0.6, 2.2, 3.6], c: [5, 3.8, 2.2], reach: 9 });
+    return shot;
+  }
   garage(spec: CarSpec, paint: number, time: number): Shot {
     if (this.scenery) this.drop();
     this.mood = GARAGE;

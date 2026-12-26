@@ -1323,3 +1323,8 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Fecha:** 2026-12-25
 **Decisión:** la meta de las etapas abiertas tiene un arco que se cruza a fondo, 130 metros para frenar, un control donde se para y el campamento. El piso se empareja desde el arco (se une con lo de antes en unos 13 metros), con el rumbo y la pendiente que menos cambian el terreno. La cabina de la transmisión sigue solo en la salida.
 **Por qué:** el dueño pidió que la llegada fuera otro campamento y, al ver que se llegaba rapidísimo, un final para ir frenando, como en un Dakar. Además, la bajada de La Gran Duna le encanta, así que no podía cambiar. También pidió no modificar la transmisión, porque así le gusta: cualquier idea nueva para ella va primero como opción aparte y apagada.
+
+## D-138 — DAKART: quien queda fuera espera en su carpa y la carrera sigue
+**Fecha:** 2026-12-25
+**Decisión:** al quedar fuera, el jugador aparece en su carpa y la carrera se sigue calculando detrás del menú. Desde ahí puede ver la transmisión, repetir o salir. Con amigos ya no vuelve de una vez a la sala: vuelve cuando la carrera termina o cuando él quiera.
+**Por qué:** lo pidió el dueño. Antes la carrera se congelaba al quedar fuera y no había nada en vivo que mostrar. El director, las cámaras y los narradores son los mismos: solo cambia el letrero de ayuda.

@@ -312,7 +312,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 144, D-133) **DAKART, dos mapas abiertos más:** uno de montaña nevada, con relieve fiel a montañas reales, y otro de una zona por donde ha pasado el Dakar. Puntos de paso aleatorios; fijos solo en campaña.
   - [hecho] (paso 146, D-135) **DAKART, salida como en un Dakar:** todos en fila, uno al lado del otro y mirando al mismo lado; atrás, la carpa de cada equipo con el país que representa arriba.
   - [hecho] (paso 146, D-136) **DAKART, transmisión en vivo:** cámaras, helicóptero, cabina, narradores y pantallita para verla manejando.
-  - [ ] **DAKART, al quedar fuera:** aparecer en la carpa y escoger entre salir y ver la transmisión.
+  - [hecho] (paso 148, D-138) **DAKART, al quedar fuera:** aparecer en la carpa y escoger entre salir y ver la transmisión.
   - [hecho] (paso 147, D-137) **DAKART, meta con campamento,** inspirado en la llegada de cada etapa de un Dakar.
   - [detenido por el dueño] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas. Le gusta como está y no quiere que se cambie. Si se retoma, como opción aparte y apagada.
   - [ ] **DAKART, "Ver transmisión" en el menú:** ver una carrera sin correrla.
