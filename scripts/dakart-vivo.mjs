@@ -37,10 +37,19 @@ const info = await p.evaluate(async (T) => {
   const planos = [...T.planos], log = []; let n = 0, was = '', said = ''; window.cinta0 = -1;
   const VALE = { choque: (e) => e.hard > 9, puesto: () => true, salto: () => true, vuelo: () => true, aterriza: (e) => (e.hard ?? 9) > 5, explota: () => true, poste: () => true, vuelca: () => true };
   g.listen((e) => { if (VALE[e.type]?.(e)) log.push([+(n / 60).toFixed(2), +r.time.toFixed(2), 'suceso', `${e.type} ${r.racers[e.who ?? 0]?.name ?? ''} ${Math.round(e.hard ?? 0) || ''}`]); });
+  // Los letreros se mueven y se quitan con el reloj de la carrera, no con el de verdad: grabar es mucho más lento.
+  const alarmas = new Map(); let num = 1e6, hora = 0;
+  window.setTimeout = (f, ms = 0, ...a) => { alarmas.set(++num, [hora + ms, () => f(...a)]); return num; };
+  const quita = window.clearTimeout.bind(window); window.clearTimeout = (id) => { if (!alarmas.delete(id)) quita(id); };
+  const letreros = () => {
+    hora += 1000 / 60;
+    for (const [id, [cuando, f]] of [...alarmas]) if (hora >= cuando) { alarmas.delete(id); f(); }
+    for (const x of document.getAnimations()) { if (x.playState === 'running') { x.pause(); x.mio ??= 0; } if (x.mio === undefined) continue; x.mio += 1000 / 60; const fin = x.effect.getComputedTiming().endTime; if (x.mio >= fin) x.finish(); else x.currentTime = x.mio; }
+  };
   // Un paso de la carrera y el mismo pedazo de sonido.
   window.paso = async (foto) => {
     if (planos.length && r.time >= planos[0][0]) { const [a, cam, who, dura] = planos.shift(); g.director.cutTo(r, cam, who ?? g.director.tv.who, dura ?? (planos.length ? planos[0][0] - a + 0.5 : 4)); }
-    g.step(1 / 60); n++;
+    g.step(1 / 60); n++; letreros();
     // La foto va antes de esperar el sonido: después el dibujo ya se borró.
     if (foto) window.foto = document.querySelector('#view').toDataURL('image/jpeg', 0.94);
     const d = g.director?.tv, cut = d ? `${d.cam}·${r.racers[d.who].name}` : '';

@@ -7352,3 +7352,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **La web nueva** (`https://raster.jjacobolalvarez34.workers.dev`) abre bien; faltan las cuatro variables en Cloudflare para la comunidad, las cuentas y las salas.
 
 **Sigue:** terminar los tres videos y sacar DAKART 1.0.4.
+
+## 2026-12-26 — Paso 175: los tres videos de la transmisión de DAKART
+
+**Pedido del dueño:** tres videos más, con más ángulos y el en vivo como protagonista.
+
+**Qué se hizo:**
+- Tres guiones: desde el estudio (Travesía), todas las cámaras (Costa) y un vertical con tres cámaras del mismo instante (Cañón). Todos con el sonido del juego y la invitación de Chucho sobre el logo.
+- `dakart-vivo.mjs`: los letreros se mueven con el reloj de la carrera. Antes la cuenta 3-2-1 no se veía y el punto de "EN VIVO" parpadeaba demasiado rápido.
+- `dakart-vivo-monta.py`: la última frase puede seguir sonando sobre el logo.
+
+**Cómo se probó:** ensayos en pequeño y hojas de cuadros. En una prueba corta, la cuenta se ve completa.
+
+**Dónde quedó:** los dos horizontales se están grabando otra vez a 1080p por lo de la cuenta, y el vertical se está armando. Falta revisarlos y entregarlos en `DAKART-videos`.
+
+**El control:** ya está en la página publicada, en Ajustes, Control. El dueño quedó de probarlo con los suyos.
