@@ -8,6 +8,7 @@ import { cleanCode, CODE_SIZE, MAX_CREW, MAX_EYES, type Listed } from '@raster/g
 // Lo poco que se usa de Cloudflare, sin traer su paquete de tipos.
 interface Socket { binaryType: string; accept(): void; send(d: string | Uint8Array): void; close(code?: number): void; addEventListener(t: 'message', f: (e: { data: string | ArrayBuffer }) => void): void; addEventListener(t: 'close' | 'error', f: (e: { code?: number }) => void): void }
 interface Space { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request): Promise<Response> } }
+interface Disk { put(k: string, v: unknown): Promise<void>; delete(k: string | string[]): Promise<unknown>; list<T>(): Promise<Map<string, T>> }
 interface Env { SALAS: Space; LISTA: Space }
 declare const WebSocketPair: new () => { 0: Socket; 1: Socket };
 
@@ -32,18 +33,24 @@ const board = (env: Env): { fetch(r: Request): Promise<Response> } => env.LISTA.
 /** Cada cuánto repite una sala que sigue abierta, y cuándo se da por cerrada la que no volvió a avisar. */
 const AGAIN = 60_000, STALE = 150_000;
 
-/** Las carreras que se pueden ver ahora mismo. Solo se le habla desde las salas; por fuera nada más se lee. */
+/**
+ * Las carreras que se pueden ver ahora mismo. Va en el disco del objeto: Cloudflare lo apaga a los pocos segundos
+ * sin preguntas y en memoria se perdería. Solo se le habla desde las salas; por fuera nada más se lee.
+ */
 export class Lista {
-  private rooms = new Map<string, Listed & { at: number }>();
+  constructor(private state: { storage: Disk }) {}
+
   async fetch(req: Request): Promise<Response> {
-    const now = Date.now();
+    const now = Date.now(), disk = this.state.storage;
     if (req.method === 'POST') {
       const { code, room } = (await req.json()) as { code: string; room: Listed | null };
-      if (room) this.rooms.set(code, { ...room, at: now }); else this.rooms.delete(code);
+      if (room) await disk.put(code, { ...room, at: now }); else await disk.delete(code);
       return new Response(null, { status: 204 });
     }
-    for (const [code, r] of this.rooms) if (now - r.at > STALE) this.rooms.delete(code);
-    const rooms = [...this.rooms.values()].sort((a, b) => Number(b.busy) - Number(a.busy) || b.at - a.at).slice(0, 20).map(({ at: _, ...r }) => r);
+    const all = await disk.list<Listed & { at: number }>(), old = [...all].filter(([, r]) => now - r.at > STALE).map(([code]) => code);
+    // De a 128, que es lo que acepta Cloudflare de una vez.
+    for (let i = 0; i < old.length; i += 128) await disk.delete(old.slice(i, i + 128));
+    const rooms = [...all.values()].filter((r) => now - r.at <= STALE).sort((a, b) => Number(b.busy) - Number(a.busy) || b.at - a.at).slice(0, 20).map(({ at: _, ...r }) => r);
     return new Response(JSON.stringify({ rooms }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
   }
 }

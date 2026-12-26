@@ -318,7 +318,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
-  - [ ] **DAKART, voces de los narradores:** las dos primeras muestras no le gustaron al dueño: no sonaban a narrador. Quiere relato emocionante, como el de la Fórmula 1 en español. Hay cinco nuevas en `D:\Admin\Downloads\DAKART-voces\narradores` (voces de la biblioteca de ElevenLabs; la 1 es de narrador deportivo colombiano, `QpDQJR3frbDwOhTIo8nW`). Falta que escoja y active un plan con licencia comercial.
+  - [ ] **DAKART, voces de los narradores (lo básico, va primero):** dos voces de ElevenLabs que digan lo que hoy sale en letras.
+    - Relata el hombre: voz colombiana aprobada por el dueño (`QpDQJR3frbDwOhTIo8nW`). Comenta la mujer: argentina, de tono parejo, con buen ritmo y sin gritar en lo importante. Hoy los papeles están al revés en `talk.ts`.
+    - Falta que el dueño escoja a la argentina y active un plan con licencia comercial antes de grabar las definitivas.
+  - [ ] **DAKART, programa de los narradores (planear bien antes de hacerlo):** que se vean cuando hablan, con animación; que se hagan chistes entre ellos y comenten el carro y datos del lugar; que metan cuñas de otros proyectos de RASTER y de patrocinadores. Primero se escribe el guion y lo aprueba el dueño. La transmisión de hoy no se cambia: va como opción aparte (D-137).
   - [ ] **DAKART, repetición y exportar video** para publicidad.
   - [ ] **RASTER, menú de juegos:** rediseñarlo; el dueño siente que se ve mal.
 

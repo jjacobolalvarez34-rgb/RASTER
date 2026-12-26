@@ -1,6 +1,6 @@
 # Salas de DAKART por internet
 
-Un programa pequeño que corre en Cloudflare y reparte los mensajes entre quienes juegan desde casas distintas. Usa las mismas reglas que las salas en red local (`packages/games/derrape/room.ts`). No guarda nada: la sala se borra cuando se van todos.
+Un programa pequeño que corre en Cloudflare y reparte los mensajes entre quienes juegan desde casas distintas. Usa las mismas reglas que las salas en red local (`packages/games/derrape/room.ts`). De las carreras no guarda nada. Solo mantiene la lista de salas abiertas, con el apodo de quien manda, y la limpia sola cuando se cierran.
 
 **Sin publicarlo, DAKART con amigos funciona igual en red local y por VPN.**
 

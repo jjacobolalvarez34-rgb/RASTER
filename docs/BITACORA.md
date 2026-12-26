@@ -6884,3 +6884,22 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente**
 - Del usuario: subir a la versión "juegos" de GitHub los tres archivos de `dist/tienda/`; oír las voces; publicar `apps/sala` si quiere jugar o mirar por internet; "Sync fork". Quitar Find Your Flame antes de que PULSO sea público.
 - Sigue: los arreglos de RASTER que va a decir el dueño y, después, compilar la 0.6.2. Antes de compilar, correr `pnpm test:web` y e2e.
+
+## 2026-12-25 — Paso 150: DAKART por internet
+
+**Qué se hizo**
+- El dueño publicó las salas en Cloudflare. La dirección quedó en `.env.local` y dentro de `dakart-1.0.1.zip`. Con ese paquete, hasta la 0.6.1 puede crear salas por internet.
+- **Error encontrado en Cloudflare:** la lista de "Ver transmisión" se vaciaba sola. Corregido (D-141); falta volver a publicar las salas.
+- La lista de internet ya no espera 15 segundos la primera vez. Entra en el próximo paquete, no en el 1.0.1.
+- Voces: aprobado el narrador colombiano. Se buscó una comentarista argentina de tono parejo.
+
+**Pruebas**
+- Sala publicada: un corredor y cuatro espectadores, 82 mensajes enviados y 82 recibidos por cada uno.
+- Partida por internet con tres navegadores (dos corren, uno mira): mismas posiciones, choque, llegada y resultados, sin errores.
+- Paquete 1.0.1 instalado desde la tienda con el servidor de la 0.6.1, sin errores.
+- Lista de salas: en Cloudflare se perdía a los 25 segundos; con el arreglo, en el simulador local, se mantiene y se borra al cerrar la sala. El simulador tampoco mostraba el error, así que hay que repetir la prueba después de publicar.
+- Tipos y estilo de la sala y del juego, en verde.
+
+**Pendiente**
+- Del usuario: subir los tres archivos de `dist/tienda/`; `pnpm publicar` otra vez en `apps/sala`; `VITE_SALA_URL` en Cloudflare Pages y "Sync fork"; escoger a la comentarista. Quitar Find Your Flame antes de que PULSO sea público.
+- Sigue: arreglos de RASTER que va a decir el dueño y compilar la 0.6.2. El próximo paquete de DAKART debe subir de versión.

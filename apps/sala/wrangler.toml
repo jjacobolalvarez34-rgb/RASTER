@@ -13,7 +13,8 @@ class_name = "Sala"
 name = "LISTA"
 class_name = "Lista"
 
-# El plan gratis solo admite objetos con SQLite. No se guarda nada: la sala vive mientras haya alguien.
+# El plan gratis solo admite objetos con SQLite. De las carreras no se guarda nada; solo la lista de salas
+# abiertas, que se borra sola.
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Sala", "Lista"]

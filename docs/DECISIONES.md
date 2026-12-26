@@ -1339,3 +1339,8 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Decisión:** DAKART va en `dakart-<versión>.zip`, como PULSO. El programa de escritorio y el de Android ya no lo traen; la web `/jugar/` y el modo de desarrollo sí. Las salas siguen en el servidor de RASTER, porque un juego de la tienda no puede abrir puertos. El identificador sigue siendo `derrape`, para conservar el avance.
 **Por qué:** lo pidió el dueño. Así se actualiza sin recompilar RASTER.
 **Consecuencia:** la 0.6.1 lo instala y lo corre, pero no trae las salas: jugar con amigos y ver carreras en red local necesita la siguiente versión. El juego lo avisa. Si cambia el formato de los mensajes (`VERSION` en `wire.ts`), hay que sacar juntos el juego y RASTER.
+
+## D-141 — Salas por internet publicadas, con la lista guardada en Cloudflare
+**Fecha:** 2026-12-25
+**Decisión:** el dueño publicó `apps/sala` en su cuenta de Cloudflare. La dirección va en `VITE_SALA_URL` (`.env.local` para la app y el paquete de la tienda; variables de Pages para la web). La lista de salas abiertas se guarda en el disco del objeto, no en memoria.
+**Por qué:** en la primera versión publicada la lista se vaciaba a los pocos segundos sin consultas, porque Cloudflare apaga los objetos quietos. En el simulador local no se notaba.

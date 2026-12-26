@@ -392,7 +392,7 @@ async function goLive(r: Race): Promise<void> {
     cast = Link.create(to, who(), { ...SILENT, sala: (_, before) => { if (!before && race && !race.net && mode === 'race') cast?.emit(race, luck ?? null); } });
   } else cast.emit(r, luck ?? null);
 }
-let online: Listed[] = [], asked = 0, looked = false;
+let online: Listed[] = [], asked = -Infinity, looked = false;
 let link: Link | null = null, peek = false, here: OpenRooms | null = null, trouble = '', door = 0, copied = '', waiting = false, boomed = false, code = '', letter = 0;
 const tags = new Tags($('hud-names'));
 const who = (): Me => ({ name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land });
