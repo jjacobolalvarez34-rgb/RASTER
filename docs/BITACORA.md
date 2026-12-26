@@ -6925,7 +6925,7 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Del usuario: oír la voz en una carrera, y subir RASTER 0.6.2 y la tienda. Quitar Find Your Flame antes de que PULSO sea público.
 - Sigue: los poderes de PULSO.
 
-## 2026-12-25 — Paso 152: paquete de publicidad de DAKART y compilación de la 0.6.2 (en curso)
+## 2026-12-25 — Paso 152: paquete de publicidad de DAKART y compilación de la 0.6.2
 
 **Qué pidió el dueño:** un archivo con todo DAKART, con su logo, para que otro Claude haga la publicidad. Y compilar RASTER 0.6.2.
 
@@ -6937,8 +6937,26 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pruebas**
 - Tipos y estilo en verde.
 - Las 1027 pruebas de lógica: 1026 pasaron en la tanda, corrida en partes a la vez; una se pasó de tiempo y sola pasa (23 de 23 en su archivo, 11 segundos).
-- Prueba completa con Playwright: en curso. Falló la de DAKART con el celular, porque busca el botón por el nombre viejo, "DERRAPE". Falta corregirla y repetirla.
+- Prueba completa con Playwright: 70 de 73. Las tres que fallaron se corrigieron en la prueba, no en el producto, y repetidas solas pasan: una buscaba el nombre viejo, "DERRAPE"; otra esperaba el texto donde ya sale el QR de la comunidad; la tercera se pasó de tiempo con el computador ocupado. La tanda completa no se volvió a correr.
+- Landing y `/jugar/` en verde.
+- Compilado para Windows, Linux y Android. Los APK son 0.6.2 (versión interna 12), con la misma firma que la 0.6.1. La app de Windows sin empaquetar abre sin errores. El instalador, el portable, Linux y los APK no se probaron en un aparato.
+- DAKART 1.0.2 se instaló desde la tienda recién armada y corrió una carrera, sin errores. El paquete trae la voz.
 
 **Pendiente**
-- Terminar las pruebas, compilar 0.6.2, armar la tienda con DAKART 1.0.2 e instalar ese paquete para comprobarlo. Corre solo con `.tmp/todo-0.6.2.sh`; el avance queda en `.tmp/todo.estado`.
+- Del usuario: subir lo de `dist/para-subir/0.6.2` a la versión 0.6.2 de GitHub y lo de `dist/para-subir/juegos` a la versión `juegos`; "Sync fork"; `VITE_SALA_URL` en Cloudflare Pages. Quitar Find Your Flame antes de que PULSO sea público.
 - Del usuario: consultar el nombre DAKART con un abogado de marcas antes de pagar pauta. Los videos de los tres niveles nuevos de PULSO ya están; faltan sus versiones verticales, si las quiere.
+
+## 2026-12-25 — Paso 153: opciones de personajes para DAKART (falta que el dueño escoja)
+
+**Qué pidió el dueño:** que los presentadores y el camarógrafo tengan identidad propia, sin verse realistas, con opciones para elegir.
+
+**Qué se hizo**
+- Cuatro familias modeladas y fotografiadas dentro del juego, en un laboratorio aparte (`.tmp/npc/`, fuera del repositorio): A, gente de caricatura; B, aparatos con cara de luces; C, animales de la ruta; D, vasijas de barro con tejido. La hoja es `.tmp/npc/opciones.png`.
+- El juego no cambió.
+
+**Pruebas**
+- Las cuatro se dibujan sin errores. No se midieron los cuadros por segundo; se miden al pasar la escogida al juego.
+
+**Pendiente**
+- Del usuario: escoger una, o mezclar.
+- Sigue: pasarla a `crew.ts`, con la boca en movimiento al hablar, y llevar el estilo al público y a los pilotos. Sería DAKART 1.0.3.
