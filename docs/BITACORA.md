@@ -7082,5 +7082,5 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Un agente está componiendo cuatro canciones para la radio en `.tmp/musica/radio`; la primera es de jazz.
 - Al cerrar la tanda: subir DAKART a la 1.0.4 y armar la tienda. Hoy la tienda sigue con la 1.0.3, sin estos cambios.
 - Del usuario: publicar de nuevo `apps/sala` (`pnpm publicar`) para que las salas por internet acepten 20. En red local llega con la próxima versión de RASTER.
-- Del usuario: subir la 0.6.3 y los archivos de la tienda, y Sync fork.
+- El dueño dijo que ya subió la 0.6.3. Falta confirmar los archivos de la tienda y Sync fork.
 - Antes de que PULSO sea público: quitar Find Your Flame.

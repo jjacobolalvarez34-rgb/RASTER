@@ -329,8 +329,12 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     - [hecho 2026-12-26, D-146] **Mucha gente en una carrera:** el máximo quedó en 20.
     - **Al terminar:** escoger entre seguir viendo la transmisión o salir y pasar a la siguiente etapa.
   - [en curso, 2026-12-26, pedido del dueño] **DAKART:** montañas con textura más real gastando lo mínimo [hecho, D-145] y mejor música: ninguna de las primeras le gustó y solo la quiere de fondo en la transmisión. Hay dos candidatas nuevas por escoger. "La idea es que personas con bajos recursos puedan jugar y tener una experiencia no solo de carrera, sino visual también".
-  - [hecho 2026-12-26] **PULSO:** música propia. Las tres (pop, metal e híbrida) le encantaron y están en `marca/musica/` de ballmusic. Falta que escoja la del tráiler.
+  - [hecho 2026-12-26] **PULSO:** música propia. Las tres (pop, metal e híbrida) le encantaron y están en `marca/musica/` de ballmusic. Para el tráiler escogió la pop ("yo creo que la de pop").
   - [ ] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
+  - [ ] (2026-12-26, pedidos del dueño al ver la presentación de la etapa; sin empezar)
+    - **Carta:** que no salga sola sobre un fondo liso. Es una escena aparte, pero detrás debe seguir viéndose el paisaje.
+    - **Equipos:** la presentación de los carros, un poco más rápida (hoy, 3,2 segundos por equipo).
+    - **Polvo blanco en la nieve:** no lo pudo ver bien. Que se note más.
   - [ ] (2026-12-26, pedido del dueño; sigue de primero) **DAKART, mejorar el set de los presentadores:** "se ve muy MUY sencillo". Es la cabina de `boothModel` en `crew.ts`.
   - [ ] (2026-12-26, pedido del dueño) **DAKART, árboles con identidad:** pinos y árboles normales se ven genéricos, "los que se hacen siempre". Quiere que hasta los árboles tengan un estilo propio.
   - [ ] (2026-12-26, pedido del dueño) **DAKART, la ciudad no puede verse falsa:** cuartos con fondo detrás de cada ventana, luz, textura de ladrillo, rugosidad y el cielo procedural detrás. Condición: cuidar muchísimo los recursos.
