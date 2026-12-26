@@ -7046,8 +7046,9 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Catálogo revisado en la versión web compilada: PULSO va de cuarto, después de los tres juegos propios.
 - DAKART 1.0.3 instalado desde la tienda con datos nuevos: abre el menú, muestra las salas y corre una carrera sin errores.
 - Archivos de la tienda listos en `dist/para-subir/juegos`; los anteriores pasaron a `viejas/juegos`.
+- Cuadros por segundo en este computador, ventana de 1366 × 768, con los personajes nuevos: automática (Baja) 48 a 59; Media 29 en la salida, 40 corriendo y 38 en la transmisión; Alta 17, 24 y 23. Alta sigue por debajo de los 30 que quiere el dueño, como ya estaba anotado en `docs/DECISIONES.md`.
 
 **Pendiente**
-- Medir los cuadros por segundo de DAKART con los personajes nuevos.
+- Si el dueño lo quiere: bajar el peso de la calidad Alta de DAKART hasta 30 cuadros por segundo en este computador.
 - Del usuario: Sync fork, para que el orden nuevo salga en la página. La 0.6.3 se compiló antes de este cambio: ahí el orden llega con la próxima versión.
 - Del usuario: subir la 0.6.3 y los archivos de la tienda.
