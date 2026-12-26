@@ -420,3 +420,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [Decidir] **DERRAPE para varios jugadores** a la vez (idea, no la pidió el dueño): hoy es de uno contra siete rivales.
   - **Al acabar todo** (el dueño quitó el límite de las 8:00 am): videos del juego de carros y de PULSO (el dueño aclaró: solo esos dos), grabados cuadro por cuadro con el mismo método de los de PULSO (`marca/trailer/partida.cjs` en ballmusic).
   - **Música libre para PULSO:** buscar canciones de metal o screamo, si se puede de bandas conocidas, con licencia que permita usarlas dando crédito (revisar también las condiciones de Pentakill, de League of Legends). Armarles nivel, meterlas al catálogo principal y grabar esos niveles.
+
+- (2026-12-26, pregunta de un amigo del dueño) **DAKART, respuesta del control:** hoy no hay ninguna.
+  - [Decidir] **Vibración** (`vibrationActuator`, casi cualquier control): golpes, saltos, cambios de marcha y tipo de suelo; en Xbox, también los gatillos.
+  - [Decidir] **Gatillos duros en primera** que se sueltan al subir de marcha: solo DualSense de PS5, por WebHID. Riesgos: por Bluetooth puede perderse la lectura normal del control, y falta saber si funciona en Electron. Se necesita un control real para probarlo.
+- (2026-12-26, pedido del dueño) [en curso] **Más videos de DAKART:** segundo montaje, con la voz del narrador en el logo; le encantó el primero.

@@ -7315,3 +7315,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Cómo se probó:** hojas de cuadros de las tomas y del montaje; en el montaje, ningún cuadro negro ni congelado salvo el fundido final, y la música a 3 ms o menos de los cortes medidos.
 
 **Pendiente:** la opinión del dueño sobre el montaje, terminar la carrera completa, versión vertical y, si se quiere, sonido de motores: las tomas son mudas. En el juego, el suelo repetido de la duna solo se nota desde muy arriba; queda anotado, sin arreglar.
+
+## 2026-12-26 — Paso 173: más videos de DAKART, con la voz del narrador
+
+**Pedido del dueño:** le encantó el primer montaje; quiere otro, con la voz del narrador diciendo una frase al final, y más tomas. También avisó que la web ya compila en Cloudflare.
+
+**Qué se hizo:**
+- El primer montaje, ahora con Chucho diciendo "¡Bienvenidos a DAKART! Esta tierra no perdona, y hoy la van a conocer." cuando sale el logo. Es una frase que ya estaba grabada en el juego: ElevenLabs no estaba conectado en la sesión.
+- Una carrera completa en el cañón vista por la transmisión (97 segundos, sin sonido).
+- Tomas nuevas: dos saltos, la salida, persecución, junto a la rueda y de frente en la ciudad.
+- `scripts/dakart-monta.py` arma varios guiones, baja la música cuando habla el narrador y sirve para video vertical. Segundo guion: 40 segundos con la canción de metal y siete frases de Chucho.
+
+**Cómo se probó:** hojas de cuadros de las tomas; en el montaje con voz, la frase a 5 ms de su sitio y unos 5,6 dB por encima de la música.
+
+**Sigue:** revisar el segundo montaje, y la versión vertical.
+
+**Para decidir:** vibración y gatillos del control (en PENDIENTES). **Ojo:** la voz se hizo con el plan gratis de ElevenLabs; antes de usarla para vender hay que volver a grabarla con un plan que dé licencia comercial.
