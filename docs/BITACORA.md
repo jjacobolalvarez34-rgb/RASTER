@@ -7002,3 +7002,52 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Medir los cuadros por segundo y armar la tienda con DAKART 1.0.3.
 - Del usuario: verlos en una carrera.
 - Sigue: público y pilotos con el mismo estilo; poderes de PULSO.
+
+## 2026-12-26 — Paso 156: 0.6.3 compilada y poderes de PULSO con resonancia (2.28.0)
+
+**Qué pidió el dueño:** el plan del día: compilar la 0.6.3, DAKART 1.0.3 en la tienda y los poderes de PULSO como los definió el 2026-12-25.
+
+**Qué se hizo**
+- RASTER 0.6.3 compilado para Windows, Linux y Android. Los seis archivos están en `dist/para-subir/0.6.3`; la 0.6.2 pasó a `viejas`.
+- PULSO 2.28.0: dash (30), onda (45) y golpe (20) gastan resonancia; caer a ritmo la llena. Dash como teletransporte, rebobinado que se oye al revés, iconos en pantalla, tutorial de a uno y ayuda. El detalle está en `docs/HISTORIA.md` de ballmusic.
+- Unido a la tienda de RASTER sin tocar la canción del dueño (misma huella antes y después).
+- **DAKART, cuenta regresiva** (la reportó el dueño): decía 2, 1, 1, ¡YA!. Ahora dice 3, 2, 1, ¡YA!, con su prueba.
+- Tienda armada con DAKART 1.0.3 y PULSO 2.28.0 en `dist/tienda`, ya con la cuenta corregida.
+
+**Decisión:** el dash largo se quitó. Salía solo con la barra llena y la vaciaba toda. El dueño dijo que nunca lo usó.
+
+**Pruebas**
+- 0.6.3: los tres APK con versión interna 13 y la misma firma de siempre; la app de Windows abre sin errores con datos aparte.
+- Poderes: 8 pruebas nuevas. El piloto que comprueba los niveles solo salta, así que ningún nivel necesita un poder.
+- Rebobinado con audio real en el navegador: suena al revés, retrocede parejo y al volver la música y el juego siguen juntos.
+- Fotos en PC, celular vertical y celular acostado.
+- DAKART 1.0.3 se descarga e instala desde la tienda y abre su menú.
+- Batería completa de PULSO: 26 grupos, todos en verde.
+
+**Pendiente**
+- Medir los cuadros por segundo de DAKART con los personajes nuevos y repetir la carrera desde la tienda, con el computador libre.
+- Del usuario: probar el instalador 0.6.3 sobre su RASTER, ver los personajes de DAKART, jugar PULSO y decir si los costos se sienten justos.
+- Del usuario: subir la 0.6.3 y los archivos de la tienda, y Sync fork.
+- Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-26 — Paso 157: rivales que daban vueltas y PULSO arriba en el catálogo
+
+**Qué pidió el dueño:** en la transmisión de DAKART vio rivales dando vueltas en el mismo sitio (con foto), y pidió PULSO más arriba en el catálogo de la web.
+
+**Qué se hizo**
+- **Rivales de DAKART.** Pasaba en las etapas abiertas, cuando la ruta de un rival llega a un hito y se devuelve por el mismo camino. La ida y el regreso quedaban a la misma distancia del carro; el juego contaba la ida, lo mandaba otra vez al hito y el carro giraba sin fin. Ahora vale el regreso (`turnBack` en `packages/games/derrape/race.ts`).
+- **Catálogo:** entre los juegos invitados, PULSO va primero y DAKART segundo; los demás siguen por nombre (`apps/screen/modes/modes.ts`). Vale para la web y para el programa.
+
+**Pruebas**
+- Giros cerrados junto a los hitos, con hitos al azar: antes, 36 carros pegados de 350 pasos; después, 0 de 413.
+- Prueba nueva en `trek.test.ts`: falla sin el arreglo y pasa con él.
+- La prueba de Dunas con hitos al azar falló al cambiar el tráfico: el piloto automático se estrella en la bajada del km 9,3 cerca de la mitad de las veces, con arreglo o sin él (terminó 2 de 5 y 3 de 5). Se comprobó que el arreglo solo actúa en el hito donde la ruta se devuelve. La prueba da ahora cinco intentos en vez de tres.
+- DAKART: 207 pruebas en verde; lint y tipos bien. El lint ya no revisa `.raster` (juegos descargados en este computador).
+- Catálogo revisado en la versión web compilada: PULSO va de cuarto, después de los tres juegos propios.
+- DAKART 1.0.3 instalado desde la tienda con datos nuevos: abre el menú, muestra las salas y corre una carrera sin errores.
+- Archivos de la tienda listos en `dist/para-subir/juegos`; los anteriores pasaron a `viejas/juegos`.
+
+**Pendiente**
+- Medir los cuadros por segundo de DAKART con los personajes nuevos.
+- Del usuario: Sync fork, para que el orden nuevo salga en la página. La 0.6.3 se compiló antes de este cambio: ahí el orden llega con la próxima versión.
+- Del usuario: subir la 0.6.3 y los archivos de la tienda.

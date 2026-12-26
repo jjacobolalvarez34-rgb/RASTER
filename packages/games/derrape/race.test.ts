@@ -314,3 +314,16 @@ describe('DAKART: historia', () => {
     expect(p.times).toEqual({ bosque: 88.5 });
   });
 });
+
+describe('DAKART: la salida', () => {
+  it.each([undefined, -3.4])('cuenta 3, 2, 1 y ya, una vez cada uno y a un segundo exacto', (from) => {
+    const r = newRace({ map: 'costa', car: CARS[0]!.id, level: 'normal', seed: 7, paint: 0, rivals: 0 }), seen: [number, number][] = [];
+    if (from) r.time = from;
+    for (let k = 0; k < 60 / DT && r.time < 1; k++) {
+      tickRace(r, noInput(), DT);
+      for (const e of r.events.splice(0)) if (e.type === 'cuenta') seen.push([e.n, r.time]);
+    }
+    expect(seen.map((x) => x[0])).toEqual([3, 2, 1, 0]);
+    for (const [n, t] of seen) expect(Math.abs(t + n)).toBeLessThan(0.03);
+  });
+});

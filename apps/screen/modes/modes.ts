@@ -97,6 +97,11 @@ interface CatalogItem {
   min: number;
 }
 
+/** Los invitados que van primero en el catálogo; los demás siguen por nombre, como los manda el servidor. */
+const FIRST = ['pulso', 'derrape'];
+const turn = (g: GuestGame): number => (FIRST.includes(g.id) ? FIRST.indexOf(g.id) : FIRST.length);
+const inOrder = (guests: GuestGame[]): GuestGame[] => [...guests].sort((a, b) => turn(a) - turn(b));
+
 const ESTELA: CatalogItem = {
   id: 'estela',
   name: 'SLATER.IO',
@@ -698,7 +703,7 @@ export class Modes {
       ESTELA,
       TRAZO,
       ORUGA,
-      ...this.guests.map((g) => ({
+      ...inOrder(this.guests).map((g) => ({
         id: g.id,
         name: g.name,
         players: g.players === 1 ? '1 jugador' : `hasta ${g.players} jugadores`,

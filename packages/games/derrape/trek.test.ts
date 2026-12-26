@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { noInput, setCar } from './physics.ts';
+import { noInput, putCar, setCar } from './physics.ts';
 import { along, autopilot, back, newRace, PARTS, partAt, tickRace, type Race } from './race.ts';
 import { STEP, type Track } from './track.ts';
 import { bearing, buildTrek, REACHED, REPAIR, TREK } from './trek.ts';
@@ -201,4 +201,17 @@ describe('Travesía: las reglas', () => {
     expect(alive.length).toBeGreaterThanOrEqual(6);
     expect(Math.min(...alive.map((a) => along(r, a)))).toBeGreaterThan(4000);
   }, 60_000);
+});
+
+describe('DAKART: rutas que se devuelven por donde vinieron', () => {
+  it('los rivales marcan el hito y siguen, sin quedarse dando vueltas', () => {
+    // Con esta suerte, una ruta de Dunas llega al primer hito y vuelve por el mismo camino.
+    const track = buildTrek('duna', 1), way = track.ways![0]!, mark = way.marks![0]!, i = Math.round(mark / STEP);
+    expect(Math.cos(way.h[i + 6]! - way.h[i - 6]!)).toBeLessThan(-0.9);
+    const r = newRace({ map: 'duna', car: 'colibri', level: 'normal', seed: 1, rivals: 5, track });
+    r.racers.slice(1).forEach((a, n) => { a.way = way; putCar(a.car, way, mark - 50 - n * 16, n - 2, 20); });
+    r.time = 30;
+    for (let k = 0; k < 60 * 30; k++) { tickRace(r, noInput(), 1 / 60); r.events.length = 0; }
+    for (const a of r.racers.slice(1)) expect(a.out > 0 || a.car.s > mark + 50, a.name).toBe(true);
+  }, 60000);
 });

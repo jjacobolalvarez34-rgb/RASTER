@@ -237,7 +237,7 @@ export function stepRace(r: Race, input: CarInput): void {
   r.time += DT;
   r.steps++;
   if (r.time < 0) {
-    if (Math.ceil(before) !== Math.ceil(r.time) && r.time > -3) r.events.push({ type: 'cuenta', n: -Math.ceil(r.time) + (r.time > -0.001 ? 0 : 0) || Math.ceil(-r.time) });
+    if (Math.ceil(before) !== Math.ceil(r.time) && r.time > -3) r.events.push({ type: 'cuenta', n: Math.ceil(-r.time) });
   } else if (before < 0) r.events.push({ type: 'cuenta', n: 0 });
   const go = r.time >= 0, me = racers[0]!;
 
@@ -807,9 +807,18 @@ function scoring(r: Race): void {
   }
 }
 
+/**
+ * Hay rutas que llegan a un hito y se devuelven por donde vinieron. Ahí la ida y el regreso quedan a la misma distancia
+ * del carro; si se contara la ida, volvería a buscar el hito y daría vueltas sin fin. Entre las dos, vale el regreso.
+ */
+function turnBack(t: Track, c: Car): void {
+  const gap = (i: number): number => Math.hypot(c.x - t.x[i]!, c.z - t.z[i]!), near = gap(c.i) + 1.5;
+  for (let i = Math.min(t.n - 1, c.i + 8); i > c.i + 1; i--) if (Math.cos(t.h[i]! - t.h[c.i]!) < -0.5 && gap(i) < near) { c.i = i; c.s = i * STEP; return; }
+}
 /** Un rival decide: por dónde pasar, qué tan rápido y a quién empujar. */
 function think(r: Race, a: Racer): void {
   const t = a.way ?? r.track, c = a.car, b = a.brain!, me = r.racers[0]!, inp = a.input;
+  if (t.world) turnBack(t, c);
   const v = Math.max(4, c.speed), look = 8 + v * 0.52, half = t.map.half - 1.1;
   const at = (s: number): number => clamp(Math.round(s / STEP), 0, t.n - 1);
   const line = t.line[at(c.s + look)]!;

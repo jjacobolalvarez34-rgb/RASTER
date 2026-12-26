@@ -332,7 +332,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] **DAKART, repetición y exportar video** para publicidad.
   - [hecho 2026-12-25, RASTER 0.6.2] **RASTER, menú de juegos en filas**, con rueda del mouse y barra. "Es solo eso por ahora".
   - [ ] [Hablarlo con el dueño] **"Con un amigo":** cómo funciona hoy y qué debe ser. Hoy los dos necesitan RASTER abierto y la misma VPN (Tailscale, Radmin, ZeroTier); uno da su dirección y su sala, y el otro entra con sus mandos como jugador más (D-074). DAKART ya tiene salas por internet sin VPN (D-141): decidir si los demás juegos pasan a lo mismo.
-  - [ ] **PULSO, poderes** (definido por el dueño el 2026-12-25; el detalle, en `docs/PLAN.md` de ballmusic, "Poderes"):
+  - [hecho 2026-12-26 en PULSO 2.28.0; falta que el dueño lo juegue: si los costos se sienten justos] **PULSO, poderes** (definido por el dueño el 2026-12-25; el detalle, en `docs/PLAN.md` de ballmusic, "Poderes"):
     - Los poderes gastan resonancia: dash, onda y golpe. Sin resonancia suficiente, el golpe solo baja rápido.
     - El ritmo llena la resonancia y el Triple pulso la deja en 100 %. La letra llena la racha, que da puntos y escudo.
     - Dash: que se sienta más y con mejor efecto visual, como un teletransporte.

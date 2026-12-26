@@ -75,6 +75,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #hint.on{opacity:1}
 #tip{position:absolute;left:50%;top:calc(25% + env(safe-area-inset-top));transform:translate(-50%,-8px);text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;max-width:min(560px,86vw)}
 #tip.on{opacity:1;transform:translate(-50%,0)}
+#tip.hecho b{background:#fff;color:#000}#tip.hecho small:after{content:" · ESO ES"}
 #tip small{display:block;font:700 11px var(--mono);letter-spacing:.34em;color:#9ff}
 #tip b{display:inline-block;margin:8px 0 6px;padding:8px 18px;border:2px solid #fff;border-radius:12px;font:800 clamp(22px,4vw,38px) var(--sans);letter-spacing:.02em;box-shadow:0 0 26px rgba(255,255,255,.45)}
 #tip span{display:block;font:11px/1.6 var(--mono);letter-spacing:.08em;color:#bbb}
@@ -231,14 +232,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @keyframes rewindProgress{0%{transform:scaleX(0)}90%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
 .toast{font:10px var(--mono);letter-spacing:.34em;color:#fff;text-shadow:0 0 14px #fff;border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:30px;background:rgba(0,0,0,.55);animation:ts 2.2s forwards}
 @keyframes ts{0%{opacity:0;transform:translateY(-10px) scale(.96)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
-#abil{position:absolute;left:22px;bottom:calc(54px + env(safe-area-inset-bottom));max-width:46vw;font:8px var(--mono);letter-spacing:.14em;line-height:1.55;color:#666}
-#abil b{color:#fff;font-weight:400;text-shadow:0 0 10px #fff}
-#resonance{position:absolute;left:22px;bottom:calc(82px + env(safe-area-inset-bottom));width:min(230px,45vw);display:flex;align-items:center;gap:8px;font:8px var(--mono);letter-spacing:.15em;color:#777}
-#resonance i{flex:1;height:4px;border:1px solid #444;background:#111;overflow:hidden}
-#resonance i b{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8b5bd2,#e3c7ff);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
-#resonance em{font-style:normal;min-width:24px;text-align:right;color:#aaa}
-#resonance.ready{color:#e6d2ff;text-shadow:0 0 10px #b782ff}
-#resonance.ready i b{box-shadow:0 0 12px #ba82ff}
+/* Poderes: abajo a la izquierda en horizontal; centrados sobre la letra en vertical. */
+#powers{position:absolute;left:22px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+#resonance{width:min(214px,45vw);display:flex;align-items:center;gap:9px;font:700 9px var(--mono);letter-spacing:.14em;color:#9a9a9a}
+#resonance i{flex:1;height:7px;border:1px solid #5a5a5a;border-radius:4px;background:#0b0b0b;overflow:hidden}
+#resonance i b{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8d8d8d,#fff);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
+#resonance em{font-style:normal;min-width:24px;text-align:right;color:#fff}
+#resonance.ready{color:#fff;text-shadow:0 0 10px #fff}#resonance.ready i{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.55)}
+#resonance.falta{animation:resShort .34s}@keyframes resShort{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#abil{display:flex;gap:8px}
+.pw{position:relative;width:62px;padding:8px 0 6px;border:1px solid #fff;border-radius:12px;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;overflow:hidden;box-shadow:0 0 14px rgba(255,255,255,.22);transition:opacity .18s,border-color .18s,box-shadow .18s}
+.pw svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,255,255,.7))}
+.pw small{font:700 9px var(--mono);letter-spacing:.1em}.pw kbd{font:700 9px var(--mono);letter-spacing:.04em;color:#aaa;white-space:nowrap}
+.pw:before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.24);transform:scaleY(var(--t,0));transform-origin:bottom}
+.pw[data-st=off],.pw[data-st=cd]{border-color:#4a4a4a;box-shadow:none}.pw[data-st=off]{opacity:.42}.pw[data-st=off] svg,.pw[data-st=cd] svg{filter:none}
+#prizes{display:flex;flex-wrap:wrap;gap:6px}#prizes:empty{display:none}
+#prizes span{padding:4px 9px;border:1px solid rgba(255,255,255,.5);border-radius:20px;background:rgba(0,0,0,.6);font:700 9px var(--mono);letter-spacing:.1em;color:#fff}
+@media(orientation:portrait){#powers{left:0;right:0;bottom:calc(140px + env(safe-area-inset-bottom));align-items:center;gap:8px}#resonance{width:min(300px,78vw)}#prizes{justify-content:center}
+  .pw{width:76px}}
+/* El nombre de la sección y la frase del principio no se montan sobre los poderes. */
+@media(orientation:landscape){#sect{bottom:calc(150px + env(safe-area-inset-bottom))}#hint{padding:0 150px;line-height:1.6;bottom:calc(122px + env(safe-area-inset-bottom))}}
+@media(max-height:430px){#sect{bottom:calc(124px + env(safe-area-inset-bottom))}#powers{bottom:calc(12px + env(safe-area-inset-bottom));gap:6px}.pw{width:52px;padding:5px 0 4px;gap:2px}.pw svg{width:19px;height:19px}}
+#touch button[data-st=off]{opacity:.35}#touch button[data-st=cd]{border-color:#333;color:#888}
+@media(pointer:coarse){body:not(.gestos) #abil{display:none}}
 .rec{font:10px var(--mono);letter-spacing:.2em;color:#9a9a9a;margin-top:14px;min-height:1.3em}
 .rec b{color:#fff;text-shadow:0 0 12px #fff}
 #hud.fin{opacity:0!important;transition:opacity .4s}
@@ -457,8 +473,9 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
   <div id="orient"><span>EL MAPA GIRA</span><b>VERTICAL ↑</b></div>
   <div id="tip" aria-live="polite"></div>
   <div id="hint">LAS LETRAS SON PLATAFORMAS · SALTA HUECOS · HALO EN BEAT = SALTO POTENCIADO</div>
-  <div id="abil"></div>
-  <div id="resonance" role="progressbar" aria-label="Resonancia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span>RESONANCIA</span><i><b></b></i><em>0</em></div>
+  <div id="powers"><div id="prizes"></div>
+    <div id="resonance" role="progressbar" aria-label="Resonancia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span>RESONANCIA</span><i><b></b></i><em>0</em></div>
+    <div id="abil"><div class="pw" id="pwDash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h8M3 6.5h4M3 17.5h4M12 4.5l8 7.5-8 7.5"/></svg><small>DASH</small><kbd></kbd></div><div class="pw" id="pwWave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.2a1.8 1.8 0 1 0 .01 0M12 6a6 6 0 1 0 .01 0M12 2a10 10 0 1 0 .01 0"/></svg><small>ONDA</small><kbd></kbd></div><div class="pw" id="pwSlam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v11M7 8.5l5 5.5 5-5.5M3 20.5h18M5.5 17l-2-2M18.5 17l2-2"/></svg><small>GOLPE</small><kbd></kbd></div></div></div>
   <div id="lives"></div>
   <div id="pracbar"><button id="prPrev" title="Punto anterior (Q)"><kbd>Q</kbd>‹ ATRÁS</button><b id="prNow"></b><button id="prNext" title="Punto siguiente (E)">SIGUE ›<kbd>E</kbd></button><button id="prPut" title="Poner un punto aquí (V)"><kbd>V</kbd>PONER PUNTO</button><button id="prCut" title="Quitar tu punto más cercano (B)" hidden><kbd>B</kbd>QUITAR</button></div>
   <div id="karaoke"><span id="kLine"></span><span id="kNext"></span></div>
@@ -651,11 +668,20 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
 <div id="help" class="layer panel">
   <div class="box"><h2 class="glow">cómo jugar</h2><div class="sub">LA LETRA ES EL MAPA</div>
   <div class="helpgrid" id="helpControls"></div>
+  <h3 class="helph">PODERES</h3>
+  <div class="helpgrid"><div><b>RESONANCIA</b><span>Es la barra que gastan los poderes. Se llena al caer sobre una letra justo en el golpe de la música y al pasar rozando una trampa</span></div>
+  <div><b>TRIPLE PULSO</b><span>Tres caídas seguidas a ritmo: la barra queda al 100</span></div></div>
+  <div class="helpgrid" id="helpPowers"></div>
+  <h3 class="helph">PREMIOS</h3>
+  <div class="helpgrid">
+  <div><b>RECARGA</b><span>Rayo amarillo: la barra al 100 y los poderes listos</span></div>
+  <div><b>ESCUDO</b><span>Aguanta un choque. También sale con 16 palabras seguidas sin fallar</span></div>
+  <div><b>IMÁN</b><span>Atrae las notas durante 8 s</span></div>
+  <div><b>REBOBINADO</b><span>Violeta: guardas un regreso de 3 s. Caben dos</span></div></div>
   <h3 class="helph">EN EL MAPA</h3>
   <div class="helpgrid">
   <div><b>LAS LETRAS</b><span>Son las plataformas: aterriza encima para encenderlas y cantar</span></div>
-  <div><b>HALO AL RITMO</b><span>Salta en el pulso: más altura y cargas resonancia</span></div>
-  <div><b>RESONANCIA 100%</b><span>El dash se vuelve una fase larga</span></div>
+  <div><b>HALO AL RITMO</b><span>Salta en el pulso y llegas más alto</span></div>
   <div><b>RUTAS VIOLETAS</b><span>Plataformas altas con 3 notas: completarlas da escudo</span></div>
   <div><b>CORRIENTES</b><span>Cian: flotas. Naranja: caes más rápido</span></div>
   <div><b>PALABRAS FALSAS</b><span>Glitch rosa: al pisarlas se hunden y rompen la racha</span></div>
@@ -676,12 +702,16 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
 const SONGS=[
 {id:'tutorial',title:'Cómo se juega',artist:'TUTORIAL · LA LETRA TE ENSEÑA',level:'TUTORIAL',hue:188,bpm:80,style:'balada',tutorial:true,
  // Qué acción se muestra en grande mientras suena cada línea (en orden).
- tips:['jump','jump','jump','jump','jump',null,'dash','wave','slam','fall','rewind',null,null],sections:[
+ tips:['jump','jump','jump','jump','jump',null,
+  'resonance','resonance','dash','dash','wave','wave','slam','slam','fall','rewind','rewind',null,null,null],sections:[
  {name:'INTRO',bars:1,layers:'pa',prog:['Cmaj7']},
  {name:'LO BÁSICO',bars:6,layers:'khbpa',prog:['Cmaj7','Am7','Fmaj7','G'],lines:[
   [0,'Toca para saltar'],[1,'mantén y subes alto'],[2,'suelta y saltas bajo'],[3,'en el aire otra vez'],[4,'eso se llama eco'],[5,'pisa las letras y brillan']]},
- {name:'PODERES',bars:6,layers:'kshbpa',prog:['Fmaj7','G','Am7','Cmaj7','Fmaj7','G'],lines:[
-  [0,'dash cruza las trampas'],[1,'la onda borra estática'],[2,'golpe cae y rompe'],[3,'caída rápida abajo'],[4,'rebobina si caes'],[5,'salta al pulso: halo']]},
+ {name:'RESONANCIA',bars:2,layers:'khbpa',prog:['Fmaj7','G'],lines:[
+  [0,'cae justo al ritmo'],[1,'y la barra se llena']]},
+ {name:'PODERES',bars:12,layers:'kshbpa',prog:['Fmaj7','G','Am7','Cmaj7','Fmaj7','G'],lines:[
+  [0,'el dash te lleva lejos'],[1,'y cruza las trampas'],[2,'la onda va alrededor'],[3,'y rompe lo que toca'],[4,'salta y da el golpe'],[5,'que cae y rompe todo'],
+  [6,'baja rápido si quieres'],[7,'rebobina y regresas'],[8,'la canción se devuelve'],[9,'los poderes gastan'],[10,'el ritmo los carga']]},
  {name:'FINAL',bars:2,layers:'pa',prog:['Fmaj7','Cmaj7'],lines:[[0,'ya sabes jugar']]}
 ]},
 {id:'marea',title:'Marea lenta',artist:'ORIGINAL · BALADA',level:'CALMADA',hue:200,bpm:76,style:'balada',scale:'C',sections:[
@@ -836,10 +866,10 @@ const noEdit=()=>matchMedia&&matchMedia('(pointer:coarse)').matches?'EL MODO CRE
 const ACTIONS=[
  {id:'jump',label:'Saltar',hint:'Mantén para llegar más alto; suelta pronto para un salto corto. En el aire, otra vez: eco.'},
  {id:'fall',label:'Caída rápida',hint:'Mantener: bajas más rápido.'},
- {id:'dash',label:'Dash',hint:'Un instante en fase: atraviesas trampas.'},
- {id:'wave',label:'Onda',hint:'Borra la estática cercana. Se recarga en 4,5 s.'},
- {id:'slam',label:'Golpe',hint:'En el aire: caes de golpe y rompes el ruido al aterrizar.'},
- {id:'rewind',label:'Rebobinar 3 s',hint:'Si recogiste el rebobinado violeta, vuelves 3 segundos.'},
+ {id:'dash',label:'Dash',hint:'Te teletransportas hacia adelante y atraviesas las trampas.'},
+ {id:'wave',label:'Onda',hint:'Rompe las trampas que tengas cerca.'},
+ {id:'slam',label:'Golpe',hint:'En el aire: caes de golpe y rompes las trampas al aterrizar. Sin resonancia, solo bajas rápido.'},
+ {id:'rewind',label:'Rebobinar 3 s',hint:'Con el premio violeta: la canción y el nivel se devuelven 3 segundos.'},
  {id:'pause',label:'Pausa',hint:''}];
 const DEFAULT_KEYS={jump:['Space','ArrowUp','KeyW'],fall:['ArrowDown','KeyS'],dash:['ShiftLeft','ShiftRight','KeyX'],wave:['KeyC'],slam:['KeyZ'],rewind:['KeyR'],pause:['Escape','KeyP']};
 const PAD_NAMES={jump:'A / RT',fall:'↓ / LT',dash:'B / RB',wave:'X',slam:'Y',rewind:'LB',pause:'START'};
@@ -1863,7 +1893,7 @@ const OBJ={
   ring:{cat:'premio',name:'Anillo',f:{}},
   shield:{cat:'premio',name:'Escudo',f:{}},
   magnet:{cat:'premio',name:'Imán',f:{}},
-  surge:{cat:'premio',name:'Sobrecarga',f:{}},
+  surge:{cat:'premio',name:'Recarga',f:{}},
   rewind:{cat:'premio',name:'Rebobinado',f:{}},
   slow:{cat:'premio',name:'Tiempo lento',f:{}},
   secret:{cat:'premio',name:'Secreto',f:{}},
@@ -2382,7 +2412,7 @@ let enBucket=-1,starting=false,errShown=0;
 let slowReal=0,slowDebt=0,lastAudioCtx=-1,rewindOsc=null,respawnCam=0;
 let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,jumpHeld=false,jumpHoldT=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
 let score=0,mult=1,dodges=0,hits=0,ecos=0,over=0,overTime=0,shownToast={},lastPulseToast=-99;
-let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,phaseDashT=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,dashAge=-1,dashFrom=0,dashPeak=170,dashRet=1.4,lastKaraoke='',lastAbil='',lastLives=-1;
+let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,dashAge=-1,dashFrom=0,dashPeak=200,dashRet=2.8,lastKaraoke='',lastAbil='',lastLives=-1;
 let karaokeLine=-1,karaokeWi=-1;
 // Lo que cambian las puertas y las piezas nuevas. Todo entra en la foto del rebobinado.
 let gateI=0,filterI=0,grav=1,moveMode='roll',corrY=0,corrH=380,ballScale=1,secrets=0;
@@ -2404,13 +2434,14 @@ function passGate(q,t){const o=q.o;let strong=true;
   else if(q.k==='gravity'){const n=o.d==='flip'?-grav:o.d==='up'?-1:1;strong=n!==grav;grav=n;if(strong){ball.grounded=false;ball.jumped=true;jumpHoldT=0}}
   else if(q.k==='size'){ballScale=o.s;R=BALLSET.size*ballScale}
   flash=Math.max(flash,strong?.2:.08);cam.shake=Math.max(cam.shake,strong?.3:.1);rings.push({x:ball.x,y:ball.y,life:0});burst(ball.x,ball.y,strong?18:8,220,0);sfx('ring')}
-function addResonance(n){const old=resonance;resonance=clamp(resonance+n,0,100);if(resonance!==old)updateResonance();if(old<100&&resonance>=100){toast('RESONANCIA COMPLETA · DASH DE FASE LISTO',true);sfx('ring')}}
+function addResonance(n){const old=resonance;resonance=clamp(resonance+n,0,100);if(resonance!==old)updateResonance();if(old<100&&resonance>=100){toast('RESONANCIA AL 100 · GÁSTALA EN TUS PODERES',true);sfx('ring')}}
 function collectRouteNote(route){if(!route)return false;route.got=Math.min(route.total,route.got+1);if(route.got>=route.total&&!route.claimed){route.claimed=true;return true}return false}
 // <dash-puro>
 // El dash empuja la bola hacia adelante. La posición de la bola va amarrada al tiempo de la canción
 // (x = t·v + xBoost), así que el empujón es un desvío: sube rápido (DASH_BURST) y vuelve suave a cero
 // (DASH_RETURN) para que la letra no quede corrida.
-const DASH_BURST=.16,DASH_RETURN=2.4,DASH_PEAK=170,PHASE_DASH_PEAK=260,PHASE_DASH_RETURN=3;
+// Se siente como un teletransporte porque el empujón entero cabe en cuatro cuadros.
+const DASH_BURST=.07,DASH_RETURN=2.8,DASH_PEAK=200;
 /** Desvío hacia adelante a los "age" segundos del dash, partiendo de "from" (otro dash a medias). */
 function dashOffset(age,from,peak,ret){if(!(age>=0))return 0;if(age<DASH_BURST){const k=age/DASH_BURST;return from+(peak-from)*(1-Math.pow(1-k,3))}
   const k=(age-DASH_BURST)/ret;if(k>=1)return 0;return peak*(1+Math.cos(Math.PI*k))/2}
@@ -2451,23 +2482,45 @@ const CLOCK_SNAP=.08,CLOCK_PULL=.15;
 function followSongClock(prev,measured,dt,rate){if(!isFinite(measured))return prev;if(!isFinite(prev))return measured;
   const pred=prev+Math.max(0,dt)*rate,err=measured-pred,t=Math.abs(err)>CLOCK_SNAP?measured:pred+err*CLOCK_PULL;return Math.max(prev,t)}
 // </rebobinar-puro>
-function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;const phase=resonance>=100;dashFrom=xBoost;dashAge=0;dashPeak=phase?PHASE_DASH_PEAK:DASH_PEAK;dashRet=phase?PHASE_DASH_RETURN:DASH_RETURN;phaseDashT=phase?.9:0;dashT=phase?.9:.5;dashCd=phase?2.1:1.7;if(phase){resonance=0;updateResonance()}sfx('dash');burst(ball.x,ball.y,phase?28:18,phase?280:220,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,phase?.35:.22);flash=Math.max(flash,phase?.18:.06);if(phase)toast('DASH DE FASE');else cue('DASH · FASE BREVE')}
-function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;const broke=[];
+/** Los poderes: cuánta resonancia gasta cada uno y la espera para que no salgan dos encimados. Todo se ajusta aquí.
+ *  Medido con el piloto (2026-12-26): pasar un nivel sin buscar el ritmo da entre 300 y 680 de resonancia por minuto. */
+const POWERS={dash:{cost:30,cd:.9},wave:{cost:45,cd:1.4},slam:{cost:20,cd:.8}},RES_START=50,RES_LAND=18,DASH_PHASE=.55;
+/** Gasta la resonancia del poder. Si no alcanza, la barra tiembla y devuelve false. */
+function spend(id){if(resonance<POWERS[id].cost){resShort();return false}resonance-=POWERS[id].cost;updateResonance();tipDone(id);return true}
+function resShort(){const el=$('resonance');if(el){el.classList.remove('falta');void el.offsetWidth;el.classList.add('falta')}cue('FALTA RESONANCIA · CAE AL RITMO');if(AC&&bus)tone('triangle',150,AC.currentTime,.09,.06,.004,bus)}
+/** Recarga: la barra llena y los poderes listos (premio Recarga y Triple pulso). */
+function refillPowers(){addResonance(100);dashCd=pulseCd=slamCd=0;updateAbil()}
+/** free: el impulso lo da una pieza del nivel y no gasta. */
+function dash(free){if(mode!=='play'||ball.state==='asc'||!free&&(dashCd>0||!spend('dash')))return;
+  dashFrom=xBoost;dashAge=0;dashPeak=DASH_PEAK;dashRet=DASH_RETURN;dashT=DASH_PHASE;dashCd=POWERS.dash.cd;warpAdd(ball.x,ball.y);
+  sfx('dash');burst(ball.x,ball.y,14,240,0);cam.shake=Math.max(cam.shake,.26);flash=Math.max(flash,.1);kinPunch(.06,0);cue('DASH · ATRAVIESAS TRAMPAS')}
+function pulseWave(){if(mode!=='play'||pulseCd>0||!spend('wave'))return;pulseCd=POWERS.wave.cd;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;const broke=[];
   for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hx=hazardX(h,gt),hy=hazardMid(h,gt);
     if(Math.hypot(hx-ball.x,hy-ball.y)<240){h.pass=gt;count++;dodges++;addScore(180);broke.push([hx,hy])}}
   powAdd('onda',ball.x,ball.y,broke);kinPunch(.07,.015);
   if(!count)addScore(60);$('score').textContent=score.toLocaleString('es');sfx('wave');flash=Math.max(flash,.12);cam.shake=Math.max(cam.shake,.24);toast(count?'ONDA · RUIDO DISUELTO +'+count*180:'ONDA · ESCUDO DE PULSO');updateAbil()}
-function slam(){if(mode!=='play'||moveMode!=='roll'||grav<0||ball.grounded||ball.state!=='run'||slamCd>0)return;slamCd=1.8;slamT=.42;slamPending=true;ball.vy=Math.max(ball.vy,1320);sfx('dash');cam.shake=Math.max(cam.shake,.24);cue('GOLPE VERTICAL')}
-function updateAbil(){const eco=ball.eco?'×':'✓',imp=dashCd>0?'…':'✓',wave=pulseCd>0?pulseCd.toFixed(0)+'s':'✓',hit=slamCd>0?'…':'✓',tempo=slowReal>0?Math.ceil(slowReal)+'s':'—';
-  const h='ECO '+eco+' · DASH '+imp+' · ONDA '+wave+' · GOLPE '+hit+' · 0.90× '+tempo+(shield?' · ESC':'')+(magnetT>0?' · IMÁN '+Math.ceil(magnetT)+'s':'')+(rewindCharges?' · REV '+rewindCharges:'');
-  if(h!==lastAbil){lastAbil=h;$('abil').innerHTML=h}if($('tRewind'))$('tRewind').disabled=rewindCharges<1}
+function slam(){if(mode!=='play'||moveMode!=='roll'||grav<0||ball.grounded||ball.state!=='run'||slamCd>0)return;slamCd=POWERS.slam.cd;slamT=.42;ball.vy=Math.max(ball.vy,1320);
+  // Sin resonancia solo baja rápido: no rompe nada ni suena a golpe.
+  if(!(slamPending=spend('slam')))return;sfx('dash');cam.shake=Math.max(cam.shake,.24)}
+/** Un icono por poder (listo, recargando o sin resonancia) y los premios solo mientras duran. Escribe en la página solo si algo cambió. */
+const POW_ICON={dash:'pwDash',wave:'pwWave',slam:'pwSlam'},POW_TOUCH={dash:'tDash',wave:'tWave',slam:'tSlam'};let abilWas={};
+function updateAbil(){for(const id in POWERS){const p=POWERS[id],left=id==='dash'?dashCd:id==='wave'?pulseCd:slamCd,turn=Math.ceil(clamp(left/p.cd,0,1)*20)/20,st=left>0?'cd':resonance<p.cost?'off':'ok';
+    if(abilWas[id]===st+turn)continue;abilWas[id]=st+turn;for(const el of[$(POW_ICON[id]),$(POW_TOUCH[id])])if(el){el.dataset.st=st;el.style.cssText='--t:'+turn}}
+  const h=(shield?'<span>ESCUDO</span>':'')+(rewindCharges?'<span>REBOBINAR ×'+rewindCharges+'</span>':'')+(magnetT>0?'<span>IMÁN '+Math.ceil(magnetT)+' s</span>':'')+(slowReal>0?'<span>0.90× '+Math.ceil(slowReal)+' s</span>':'');
+  if(h!==lastAbil){lastAbil=h;$('prizes').innerHTML=h}if($('tRewind'))$('tRewind').disabled=rewindCharges<1}
 function updateLives(){$('lives').style.display='block';if(practice){if(lastLives!==-2){lastLives=-2;$('lives').textContent='PRÁCTICA'}return}
   if(lives!==lastLives){lastLives=lives;$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,maxLives-lives))}}
 function escapeHTML(text){return String(text).replace(/[&<>]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':'&gt;')}
-let tipLine=-1;
-/** Tutorial: la acción de la línea que suena, en grande, con la tecla o el gesto de quien juega. */
-function showTip(li){const tips=curSong&&curSong.def&&curSong.def.tips;if(!tips||li===tipLine)return;tipLine=li;const act=tips[li],el=$('tip');
-  if(!act){el.classList.remove('on');return}const a=ACTIONS.find(x=>x.id===act);el.innerHTML='<small>'+escapeHTML(a.label.toUpperCase())+'</small><b>'+escapeHTML(bindingText(act))+'</b><span>'+escapeHTML(a.hint)+'</span>';el.classList.add('on')}
+let tipLine=-1,tipAct=null;
+/** Tutorial: la acción de la línea que suena, en grande, con la tecla o el gesto de quien juega. Al enseñar un poder,
+ *  llega con la barra llena (o con una carga de rebobinado) para poder probarlo ahí mismo. */
+function showTip(li){const tips=curSong&&curSong.def&&curSong.def.tips;if(!tips||li===tipLine)return;tipLine=li;const act=tipAct=tips[li]||null,el=$('tip');el.classList.remove('hecho');
+  if(!act){el.classList.remove('on');return}
+  if(POWERS[act]){resonance=100;dashCd=pulseCd=slamCd=0;updateResonance()}else if(act==='rewind')rewindCharges=Math.max(1,rewindCharges);
+  const a=ACTIONS.find(x=>x.id===act)||{label:'Resonancia',hint:'Pisar una letra justo en el golpe de la música la llena. Los poderes la gastan.'};
+  el.innerHTML='<small>'+escapeHTML(a.label.toUpperCase())+(POWERS[act]?' · GASTA '+POWERS[act].cost:'')+'</small><b>'+escapeHTML(act==='resonance'?'CAE AL RITMO':bindingText(act))+'</b><span>'+escapeHTML(a.hint)+'</span>';el.classList.add('on')}
+/** La persona hizo lo que el tutorial le estaba enseñando. */
+function tipDone(act){if(act===tipAct)$('tip').classList.add('hecho')}
 function updateKaraoke(t=gt){if(!LV||!LV.lines.length)return;
   const li=clamp(upperBoundT(LV.lines,t)-1,0,LV.lines.length-1),ln=LV.lines[li];if(!ln)return;if(t>=LV.lines[0].t-.4)showTip(li);
   const start=ln.wordStart||0,end=ln.wordEnd===undefined?start:ln.wordEnd;let lo=start,hi=end;
@@ -2478,31 +2531,33 @@ function updateKaraoke(t=gt){if(!LV||!LV.lines.length)return;
   $('kLine').innerHTML=html.trim();const nx=LV.lines[li+1];$('kNext').textContent=nx?nx.text:''}
 /** Las palabras del nivel y las que una escena trae de su cuenta. */
 const allWords=()=>LV.extra&&LV.extra.length?LV.words.concat(LV.extra):LV.words;
-let rewindHistory=[],lastRewindSnap=-Infinity,rewindAnim=null;
+let rewindHistory=[],lastRewindSnap=-Infinity;
 function showRewindOverlay(label){const el=$('rewindFX');el.querySelector('span').textContent=label||'⟲ REBOBINANDO · 3 s';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('on'),1120)}
 function packFields(list,fields){const out=new Float64Array(list.length*fields.length);let k=0;for(const item of list)for(const key of fields){const value=item[key];out[k++]=value===undefined?NaN:value===true?1:value===false?0:value??0}return out}
 function unpackFields(list,fields,packed){let k=0;for(const item of list)for(const key of fields){const value=packed[k++];if(Number.isNaN(value))delete item[key];else item[key]=value}}
-function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
+function recordRewindSnapshot(t){if(mode!=='play'||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
-    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets},
+    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets},
     words:packFields(allWords(),['lit','miss','pop','rem']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),things:packFields(LV.things,['got']),acts:LV.acts.length,routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
-  while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift();if(practice)pracPass(rewindHistory[rewindHistory.length-1])}
+  while(rewindHistory.length>1&&rewindHistory[0].t<t-4.6)rewindHistory.shift();if(practice)pracPass(rewindHistory[rewindHistory.length-1])}
+/** El premio de rebobinar: la canción se frena, suena al revés mientras el nivel se devuelve unos 3 s, y vuelve a entrar
+ *  en un golpe. Es la misma máquina de cuando se pierde una vida, pero todo queda como estaba allá, racha y puntos incluidos. */
+const REW_BACK=3,REW_TIME=1.05;
 function activateRewind(){
   if(mode!=='play')return;if(rewindCharges<1){toast('NO HAY CARGAS DE REBOBINADO');return}
-  const target=gt-3;let snap=null;for(const s of rewindHistory)if(s.t<=target)snap=s;
-  if(!snap){toast('EL REBOBINADO NECESITA 3 s DE HISTORIAL');return}
-  const points=[{x:ball.x,y:ball.y},...rewindHistory.filter(s=>s.t>snap.t&&s.t<gt).reverse().map(s=>({x:s.ball.x,y:s.ball.y})),{x:snap.ball.x,y:snap.ball.y}];
-  rewindAnim={elapsed:0,duration:1.05,points,fromCam:{x:cam.x,y:cam.y},toCam:{x:snap.cam.x,y:snap.cam.y}};showRewindOverlay();
-  rewindCharges--;restoreRewindSnapshot(snap);
-  rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;const now=AC.currentTime,song=curSong;
-  stopAudio();bus=newBus();T0=now-gt-slowDebt;lastAudioCtx=now;mode='play';
-  if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);if(gt<0)audioSrc.start(T0,0);else audioSrc.start(now,Math.min(gt,Math.max(0,song.duration-.01)))}
-  else startSynthPlayback(song,Math.max(0,gt));
-  trail.length=parts.length=rings.length=0;flash=Math.max(flash,.25);cam.shake=Math.max(cam.shake,.3);replayFrames.length=0;lastReplaySample=-Infinity;lastNow=performance.now();
-  refreshHudAfterRewind();sfx('ring');toast('REBOBINADO · 3 SEGUNDOS')}
+  const p=LV.grid.beat>0?LV.grid.beat:.6,off=LV.grid.offset||0,idx=pickDeathSnapshot(rewindHistory,gt,off+Math.round((gt-REW_BACK-off)/p)*p,isSafeRewindSnap,p);
+  if(idx<0||gt-rewindHistory[idx].t<DEATH_MIN_BACK){toast('TODAVÍA NO HAY NADA QUE REBOBINAR');return}
+  rewindCharges--;tipDone('rewind');slamPending=false;slamT=0;startRewind(idx,true)}
+/** La canción al revés, al mismo paso con que se devuelve el nivel (rewindEase). */
+function playBackwards(song,from,to,dur){const src=song.buffer,rate=src.sampleRate,i0=Math.max(0,Math.floor(to*rate)),n=Math.min(src.length,Math.floor(from*rate))-i0;if(n<rate*.2)return false;
+  const rev=AC.createBuffer(src.numberOfChannels,n,rate);for(let c=0;c<src.numberOfChannels;c++){const a=src.getChannelData(c),o=rev.getChannelData(c);for(let i=0;i<n;i++)o[i]=a[i0+n-1-i]}
+  const s=AC.createBufferSource(),gn=AC.createGain(),at=AC.currentTime,curve=new Float32Array(33);s.buffer=rev;
+  for(let k=0;k<33;k++){const q=k/32;curve[k]=Math.max(.05,(q<.5?12*q*q:12*(1-q)*(1-q))*n/rate/dur)}
+  s.playbackRate.setValueCurveAtTime(curve,at,dur);gn.gain.setValueAtTime(.85,at);gn.gain.setValueAtTime(.85,at+dur*.85);gn.gain.linearRampToValueAtTime(0,at+dur);
+  s.connect(gn);gn.connect(bus.dry);s.start(at);s.stop(at+dur+.02);noise(at,dur,.04,'bandpass',2400,bus,.1);rewindOsc=s;return true}
 /** Deja la partida exactamente como estaba en la foto "snap" del historial (bola, cámara, nivel y contadores). */
 function restoreRewindSnapshot(snap){Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
-  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets}=snap.vars);R=BALLSET.size*ballScale;
+  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashAge,dashFrom,dashPeak,dashRet,flash,bars,gateI,filterI,grav,moveMode,corrY,corrH,ballScale,secrets}=snap.vars);R=BALLSET.size*ballScale;
   unpackFields(allWords(),['lit','miss','pop','rem'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
   unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);unpackFields(LV.things,['got'],snap.things);if(LV.acts.length>snap.acts){LV.acts.length=snap.acts;refreshTriggers(LV);GS_t=NaN}
   LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]})}
@@ -2543,18 +2598,19 @@ function tapeStop(dur){clearInterval(schedTimer);schedTimer=0;if(!bus)return;con
 function beginDeathRewind(){
   if(!LV||!AC||!rewindHistory.length)return false;
   const deathT=gt,period=LV.grid.beat;
-  const idx=pickDeathSnapshot(rewindHistory,deathT,deathRewindTarget(deathT,period,LV.grid.offset),isSafeRewindSnap,period);if(idx<0)return false;
-  const snap=rewindHistory[idx],frames=[];
+  const idx=pickDeathSnapshot(rewindHistory,deathT,deathRewindTarget(deathT,period,LV.grid.offset),isSafeRewindSnap,period);if(idx<0)return false;startRewind(idx,false);return true}
+/** Arranca el retroceso hasta la foto idx. chosen: lo pidió la persona (premio); si no, fue por perder una vida. */
+function startRewind(idx,chosen){const deathT=gt,period=LV.grid.beat,snap=rewindHistory[idx],frames=[];
   for(let i=idx;i<rewindHistory.length;i++){const s=rewindHistory[i],c=s.cam;if(s.t<deathT)frames.push({t:s.t,x:s.ball.x,y:s.ball.y,cx:c.x,cy:c.y,zoom:c.zoom,rot:c.rot,flow:c.flow,ax:c.ax,ay:c.ay})}
   frames.push({t:deathT,x:ball.x,y:ball.y,cx:cam.x,cy:cam.y,zoom:cam.zoom,rot:cam.rot,flow:cam.flow,ax:cam.ax,ay:cam.ay});
   // Lo que pasó después del punto seguro (letras pisadas, notas, trampas) se deshace mientras el tiempo retrocede.
   const undo=[],mark=(list,key)=>{for(const o of list){const v=o[key];if(typeof v==='number'&&v>snap.t)undo.push(o,key,v)}};
   mark(allWords(),'lit');mark(LV.orbs,'got');mark(LV.ringsA,'got');mark(LV.pickups,'got');mark(LV.slowdowns,'got');mark(LV.things,'got');mark(LV.hazards,'hit');mark(LV.hazards,'pass');mark(LV.segs,'lit');
-  deathRw={phase:'hold',elapsed:0,dur:deathRewindDuration(deathT-snap.t),deathT,snap,frames,undo,period,unit:deathCountUnit(period),keep:{lives,hits,maxCombo},startAt:0,shown:0};
+  deathRw={phase:'hold',chosen,elapsed:0,dur:chosen?REW_TIME:deathRewindDuration(deathT-snap.t),deathT,snap,frames,undo,period,unit:deathCountUnit(period),keep:{lives,hits,maxCombo},startAt:0,shown:0};
   mode='rewind';jumpBuf=0;jumpHeld=false;fastFall=false;
-  tapeStop(.45);bus=newBus();return true}
+  tapeStop(chosen?.12:.45);bus=newBus()}
 function deathRewindStep(dt){const d=deathRw;if(!d)return;if(d.phase==='prac'){d.elapsed+=dt;if(d.elapsed>=PRAC_HOLD)pracGo(practice.i,'');return}
-  if(d.phase==='hold'){d.elapsed+=dt;if(d.elapsed>=DEATH_HOLD){d.phase='rewind';d.elapsed=0;showRewindOverlay('⟲ REBOBINANDO');try{playRewindFx(d.dur)}catch(e){}trail.length=0}return}
+  if(d.phase==='hold'){d.elapsed+=dt;if(d.elapsed>=DEATH_HOLD){d.phase='rewind';d.elapsed=0;showRewindOverlay(d.chosen?'':'⟲ REBOBINANDO');try{if(!(d.chosen&&curSong.kind==='audio'&&playBackwards(curSong,d.deathT,d.snap.t,d.dur)))playRewindFx(d.dur)}catch(e){}trail.length=0}return}
   if(d.phase==='rewind'){d.elapsed+=dt;const p=Math.min(1,d.elapsed/d.dur),prev=gt;gt=lerp(d.deathT,d.snap.t,rewindEase(p));
     const f=sampleRewindFrames(d.frames,gt);ball.x=f.x;ball.y=f.y;ball.spin+=(gt-prev)*LV.v/R;updateGroups(gt);cam.x=f.cx;cam.y=f.cy;cam.zoom=f.zoom;cam.rot=f.rot;cam.flow=f.flow;cam.ax=f.ax;cam.ay=f.ay;
     trail.push(ball.x,ball.y);if(trail.length>BALLSET.trail*2)trail.splice(0,2);
@@ -2569,7 +2625,7 @@ function deathRewindStep(dt){const d=deathRw;if(!d)return;if(d.phase==='prac'){d
  *  para sonar desde ese segundo al terminar la cuenta. T0 sale del mismo instante, así que nivel y audio coinciden. */
 function startDeathCount(){const d=deathRw,snap=d.snap,song=curSong;
   restoreRewindSnapshot(snap);
-  lives=d.keep.lives;hits=d.keep.hits;maxCombo=Math.max(maxCombo,d.keep.maxCombo);combo=0;rhythmStreak=0;setMult();
+  maxCombo=Math.max(maxCombo,d.keep.maxCombo);if(!d.chosen){lives=d.keep.lives;hits=d.keep.hits;combo=0;rhythmStreak=0}setMult();
   jumpBuf=0;jumpHeld=false;jumpHoldT=0;fastFall=false;invulnT=Math.max(invulnT,.5);
   rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;
   while(replayFrames.length&&replayFrames[replayFrames.length-1].t>snap.t)replayFrames.pop();lastReplaySample=replayFrames.length?replayFrames[replayFrames.length-1].t:-Infinity;
@@ -2667,7 +2723,7 @@ function pracFrom(t){if(!canPractice())return;pracBegin();for(const k of['death'
   pracGo(practice.i,'PRÁCTICA')}
 /** Va al punto i. Si ya se pasó por ahí vuelve exactamente a como iba; si no, el juego llega solo hasta ese segundo. */
 function pracGo(i,say){const p=practice;if(!p||!LV||!AC||starting)return;i=clamp(i,0,p.points.length-1);const q=p.points[i];p.i=i;
-  deathRw=null;rewindAnim=null;resuming=0;navReset();for(const k of['pause','resumeCount','rewindFX'])$(k).classList.remove('on');if(AC.state==='suspended')AC.resume();
+  deathRw=null;resuming=0;navReset();for(const k of['pause','resumeCount','rewindFX'])$(k).classList.remove('on');if(AC.state==='suspended')AC.resume();
   restoreRewindSnapshot(q.snap||runStart);gt=(q.snap||runStart).t;GS_t=NaN;updateGroups(gt);mode='play';
   if(q.snap||i===0){songFrom(curSong,gt,i?.45:.1);const f=LV.filters[filterI-1];if(f&&f.cut)bus.filt.frequency.value=f.cut}
   else{seekRun(q.t);if(gt<=-PRE+.05)songFrom(curSong,gt,.1)}
@@ -2748,7 +2804,7 @@ function startSynthPlayback(S,fromT=0){clearInterval(schedTimer);let step=Math.m
 // al reintentar solo dura lo que tarde.
 const LOADING_MIN=900;let loadingAt=0,loadingMin=0;
 const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-function loadingTip(){const tips=['SALTAR: '+bindingText('jump')+' · MANTÉN PARA SUBIR MÁS','DASH: '+bindingText('dash')+' · TE LANZA HACIA ADELANTE','REBOBINAR: '+bindingText('rewind')+' · VUELVES 3 SEGUNDOS','PISA LAS LETRAS AL RITMO: SUMAN RACHA','EN EL AIRE, SALTA OTRA VEZ: ECO'];return tips[Math.floor(Math.random()*tips.length)]}
+function loadingTip(){const tips=['SALTAR: '+bindingText('jump')+' · MANTÉN PARA SUBIR MÁS','DASH: '+bindingText('dash')+' · TE TELETRANSPORTA Y CRUZA TRAMPAS','CAE AL RITMO: LLENA LA RESONANCIA DE TUS PODERES','REBOBINAR: '+bindingText('rewind')+' · VUELVES 3 SEGUNDOS','PISA LAS LETRAS AL RITMO: SUMAN RACHA','EN EL AIRE, SALTA OTRA VEZ: ECO'];return tips[Math.floor(Math.random()*tips.length)]}
 function showLoading(title,artist,min){const el=$('loading');if(!el.classList.contains('on')){$('ldTitle').textContent=title||'';$('ldArtist').textContent=artist||'';$('ldTip').textContent=loadingTip();loadingAt=performance.now();loadingMin=min||0;el.classList.add('on')}
   $('ldStep').textContent='PREPARANDO LA CANCIÓN…';return nextPaint()}
 function loadingStep(text){$('ldStep').textContent=text;return nextPaint()}
@@ -2758,10 +2814,10 @@ function resetRun(S){
   kin.z=kin.r=0;
   si=wi=wLo=shotI=sectI=turnI=hzI=gateI=filterI=secrets=0;grav=1;moveMode='roll';corrY=0;corrH=380;ballScale=1;R=BALLSET.size;GS_t=NaN;lit=notes=combo=maxCombo=0;
   score=0;mult=1;dodges=hits=ecos=0;over=0;overTime=0;shownToast={};$('toasts').innerHTML='';$('hud').classList.remove('over');
-  maxLives=S.def&&S.def.tutorial?9:DIFF.lives||3;lives=maxLives;tipLine=-1;$('tip').classList.remove('on');shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;dashAge=-1;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
+  maxLives=S.def&&S.def.tutorial?9:DIFF.lives||3;lives=maxLives;tipLine=-1;$('tip').classList.remove('on');shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=RES_START;abilWas={};tipAct=null;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;dashAge=-1;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
-  $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;jumpHeld=false;jumpHoldT=0;flash=0;resultsAt=0;
-  trail.length=parts.length=rings.length=powers.length=0;
+  $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');lastAbil='';lastVoiceStep=-1;curLine=0;jumpBuf=0;jumpHeld=false;jumpHoldT=0;flash=0;resultsAt=0;
+  trail.length=parts.length=rings.length=powers.length=warps.length=0;
   const y0=segY(LV.segs[0],-PRE*LV.v);Object.assign(ball,{x:-PRE*LV.v,y:y0-R,vy:0,spin:0,grounded:true,air:0,jumped:false,eco:false,groundY:y0,state:'run',ghostT:0,esc:0,escT:0,lane:0,laneT:-9,wy:0});
   cam.y=y0-R;cam.shake=0;cam.flowGoal=0;cam.flow=0;cam.dyn=.4;enBucket=-1;$('orient').classList.remove('on');
 }
@@ -2835,7 +2891,7 @@ function replaySong(){if(mode==='paused')keepFar();return testing?editorTest(tes
 function endGame(toMenu){
   if(testing)return editorBack(false);
   if(mode==='paused'||mode==='play')keepFar();
-  stopAudio();mode='menu';resuming=0;LV=null;pracEnd();deathRw=null;$('resumeCount').classList.remove('on');$('tip').classList.remove('on');infinite=false;rewindAnim=null;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
+  stopAudio();mode='menu';resuming=0;LV=null;pracEnd();deathRw=null;$('resumeCount').classList.remove('on');$('tip').classList.remove('on');infinite=false;$('rewindFX').classList.remove('on');$('hud').classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';
   for(const k of['pause','results','import','death'])$(k).classList.remove('on');
   if(AC&&AC.state==='suspended')AC.resume();
   trS=sampleTriggers(null,0,trS);cam.flowGoal=0;cam.flow=0;cam.dyn=.4;setShot('menu',true);flash=0;cam.x=0;cam.y=0;$('orient').classList.remove('on');renderList();$('menu').classList.add('on');tuneGo();if(farNew){farNew=false;accSync()}
@@ -2963,13 +3019,13 @@ function thingsStep(b,t){const TH=LV.things,dxM=LV.maxDx||0;
       let hit;if(q.k==='laser')hit=t>=q.t0&&Math.abs(b.y-y)<R*.7+7;
       else if(inFlight())hit=b.y+R*.6>y&&b.y-R*.6<y+q.h;
       else hit=grav>0?b.y+R>y+16&&b.y-R*.6<y+q.h:b.y-R<y+q.h-16&&b.y+R*.6>y;
-      if(!hit)continue;if(dashT>0||invulnT>0)continue;
+      if(!hit)continue;if(dashT>0){warpCut(q,b.x+R,q.k==='laser'?y-24:y,q.k==='laser'?48:q.h);continue}if(invulnT>0)continue;
       if(shield){shield=false;updateAbil();invulnT=Math.max(invulnT,.6);flash=Math.max(flash,.25);sfx('shield');toast('ESCUDO TE SALVÓ',true);continue}
       if(infinite)invulnT=Math.max(invulnT,1.2);if(crash(b.x+R,b.y))return true;continue}
     const dx=x-b.x,dy=y-b.y;
     if(q.k==='pad'){if(inFlight()||Math.abs(dx)>24||Math.abs(b.y+R*grav-y)>30)continue;q.got=t;launch(b,q.pow);b.vy=-JUMP*q.pow*grav;jumpHoldT=0;b.air=.12;b.eco=false;sfx('ring');burst(x,y,16,240,60);rings.push({x,y,life:0});cam.shake=Math.max(cam.shake,.2);addScore(80)}
     else if(q.k==='hop'){if(b.grounded||jumpBuf<=0||dx*dx+dy*dy>66*66)continue;q.got=t;launch(b,q.pow);b.eco=false;notes++;combo++;setMult();addScore(260);sfx('orb');burst(x,y,14,200,0);rings.push({x,y,life:0});cam.shake=Math.max(cam.shake,.16);countNotes(t)}
-    else if(q.k==='zip'){if(dx*dx+dy*dy>50*50)continue;q.got=t;const cd=dashCd;dashCd=0;dash();dashCd=cd;addScore(160)}
+    else if(q.k==='zip'){if(dx*dx+dy*dy>50*50)continue;q.got=t;const cd=dashCd;dash(true);dashCd=cd;addScore(160)}
     else if(q.k==='secret'){if(dx*dx+dy*dy>48*48)continue;q.got=t;secrets++;addScore(1200);flash=Math.max(flash,.3);burst(x,y,26,260,0);rings.push({x,y,life:0});sfx('ring');toast('SECRETO '+secrets+'/'+LV.secrets)}
     else if(q.k==='touch'){if(dx*dx+dy*dy>46*46)continue;q.got=t;fireTrigger(q.trig,t);sfx('orb')}}
   return false}
@@ -2991,7 +3047,7 @@ function update(t,dt){
   while(filterI<LV.filters.length&&t>=LV.filters[filterI].t){const f=LV.filters[filterI++];if(bus){const q=bus.filt.frequency,n=AC.currentTime;q.cancelScheduledValues(n);q.setValueAtTime(clamp(q.value,60,20000),n);q.exponentialRampToValueAtTime(clamp(f.cut,60,20000),n+Math.max(.02,f.dur))}}
   if(t>-.6)$('card').classList.remove('on');if(t>4)$('hint').classList.remove('on');
 
-  dashT=Math.max(0,dashT-dt);phaseDashT=Math.max(0,phaseDashT-dt);dashCd=Math.max(0,dashCd-dt);pulseT=Math.max(0,pulseT-dt);pulseCd=Math.max(0,pulseCd-dt);slamT=Math.max(0,slamT-dt);slamCd=Math.max(0,slamCd-dt);invulnT=Math.max(0,invulnT-dt);magnetT=Math.max(0,magnetT-dt);
+  dashT=Math.max(0,dashT-dt);dashCd=Math.max(0,dashCd-dt);pulseT=Math.max(0,pulseT-dt);pulseCd=Math.max(0,pulseCd-dt);slamT=Math.max(0,slamT-dt);slamCd=Math.max(0,slamCd-dt);invulnT=Math.max(0,invulnT-dt);magnetT=Math.max(0,magnetT-dt);
   if(dashAge>=0){dashAge+=dt;xBoost=dashOffset(dashAge,dashFrom,dashPeak,dashRet);if(dashAge>=DASH_BURST+dashRet){dashAge=-1;xBoost=0}}
   b.x=LV.path.xAt(t)+xBoost;b.spin+=dt*v/R*(grav<0?-1:1);while(gateI<LV.gates.length&&LV.gates[gateI].x<=b.x)passGate(LV.gates[gateI++],t);{const es=escAt(LV,t);if(es&&b.state!=='asc'&&b.state!=='ghost'){jumpBuf-=dt;return escStep(es,t,dt)}if(b.esc)escExit(t);escAhead(t,dt)}
   const G=grav,activeField=fieldAt(LV.fields,b.x);
@@ -3014,8 +3070,8 @@ function update(t,dt){
       if(!b.grounded&&b.air>.12){cam.shake=Math.min(1,cam.shake+Math.abs(b.vy)/2600*(.35+1.1*cam.dyn));rings.push({x:b.x,y:segY(seg,b.x),life:0});burst(b.x,segY(seg,b.x),5,90,60);sfx('land');
         if(seg.type==='fake'&&seg.breakAt===undefined){seg.breakAt=t+.24;combo=0;rhythmStreak=0;resonance=Math.max(0,resonance-28);updateResonance();setMult();$('combo').textContent='';cam.shake=Math.max(cam.shake,.38);flash=Math.max(flash,.2);sfx('miss');toast('PALABRA FALSA · ¡SALTA!')}
         else if(seg.fragile&&seg.breakAt===undefined){seg.breakAt=t+(diffKey==='extremo'?.34:.58);cue('LETRA FRÁGIL · ¡SALTA!');flash=Math.max(flash,.1)}
-        if(seg.type!=='fake'&&beatDistance(LV.grid,t)<beatWindow()){rhythmStreak++;addResonance(18);addScore(160+Math.min(5,rhythmStreak)*35);
-          if(rhythmStreak%3===0){dashCd=0;pulseCd=0;slamCd=0;addScore(300);updateAbil();cue('TRIPLE PULSO · HABILIDADES RECARGADAS')}else cue('ATERRIZAJE PERFECTO · RACHA '+rhythmStreak);
+        if(seg.type!=='fake'&&beatDistance(LV.grid,t)<beatWindow()){rhythmStreak++;addResonance(RES_LAND);tipDone('resonance');addScore(160+Math.min(5,rhythmStreak)*35);
+          if(rhythmStreak%3===0){refillPowers();addScore(300);cue('TRIPLE PULSO · RESONANCIA AL 100')}else cue('ATERRIZAJE PERFECTO · RACHA '+rhythmStreak);
           $('score').textContent=score.toLocaleString('es')}else rhythmStreak=0;
         if(seg.wd&&seg.wd.key&&!seg.wd.rem)kinSmash(b,seg.wd,t);
         if(b.air>.65){addScore(150);cue('VUELO LARGO +150')}}
@@ -3031,7 +3087,7 @@ function update(t,dt){
       if(perfect)beatHit(t,b)}
     else if(jumpBuf>0&&!b.eco&&!b.grounded){
       b.eco=true;ecos++;launch(b,.8);sfx('jump');rings.push({x:b.x,y:b.y,life:0});burst(b.x,b.y,8,110,0);
-      cam.shake=Math.max(cam.shake,.18);$('abil').innerHTML='ECO <b style="color:#666;text-shadow:none">USADO</b>';cue('ECO')}
+      cam.shake=Math.max(cam.shake,.18);cue('ECO')}
     const ref=seg?segY(seg,b.x):Math.max(segY(segs[si],b.x),segY(segs[si+1]||segs[si],b.x));
     if(G>0?b.y>ref+300:b.y<ref-520){
       if(loseLife('caida')||mode!=='play')return
@@ -3047,7 +3103,7 @@ function update(t,dt){
     const wx=clamp(b.x,w.x,w.floorX1||w.x+w.w),wf=(w.floorX1||w.x+w.w)-w.x,ground=lerp(w.floor0===undefined?w.y:w.floor0,w.floor1===undefined?w.y:w.floor1,wf>0?(wx-w.x)/wf:0);
     if(b.state==='run'&&b.grounded&&!inFlight()&&!isOff(w)&&Math.abs((b.y+G*R)-ground-(w.g?gOf(w).dy:0))<22){
       w.lit=t;lit++;combo++;if(combo>maxCombo)maxCombo=combo;burst(b.x,ground,6,120,80);addScore(100+20*w.text.length);setMult();
-      if(combo===16&&!shield){shield=true;updateAbil();addScore(300);toast('RACHA 16 · ESCUDO DE RESONANCIA')}
+      if(combo===16&&!shield){shield=true;updateAbil();addScore(300);toast('RACHA 16 · ESCUDO')}
       if(combo===20||combo===50||combo===100)toast('RACHA '+combo+' PERFECTA');
       if(w.midi&&bus){const S=LV.S;let st=Math.ceil(gt/S.stepDur-.02);if(st<=lastVoiceStep)st=lastVoiceStep+1;lastVoiceStep=st;
         const nx=W_[wi],d=nx&&nx.line===w.line?clamp(nx.t-w.t,.12,.5):.6,at=scheduleSongAt(st*S.stepDur);voice(Math.max(AC.currentTime,at),w.midi,d)}
@@ -3062,8 +3118,8 @@ function update(t,dt){
   if(notes!==notesBefore&&LV.counters.length)countNotes(t);
   const PICK=LV.pickups;for(let i=lowerBoundX(PICK,b.x-50);i<PICK.length;i++){const o=PICK[i];if(o.x>b.x+50)break;if(o.got)continue;const dx=o.x-b.x,dy=o.y-b.y;if(dx*dx+dy*dy<40*40&&b.state!=='ghost'){o.got=t;burst(o.x,o.y,16,190,15);rings.push({x:o.x,y:o.y,life:0});sfx(o.type==='shield'?'shield':'orb');
       if(o.type==='magnet'){magnetT=Math.min(12,magnetT+8);toast('IMÁN DE NOTAS · '+Math.ceil(magnetT)+' s');updateAbil()}
-      else if(o.type==='rewind'){rewindCharges=Math.min(2,rewindCharges+1);updateAbil();toast('REBOBINADO LISTO · PULSA R')}
-      else if(o.type==='surge'){dashCd=0;pulseCd=0;slamCd=0;b.eco=false;updateAbil();toast('SOBRECARGA · HABILIDADES RECARGADAS')}
+      else if(o.type==='rewind'){rewindCharges=Math.min(2,rewindCharges+1);updateAbil();toast('REBOBINADO LISTO · '+bindingText('rewind'))}
+      else if(o.type==='surge'){b.eco=false;refillPowers();toast('RECARGA · RESONANCIA AL 100')}
       else{shield=true;updateAbil();toast('ESCUDO LISTO',true)}}}
   const SLOW=LV.slowdowns;for(let i=lowerBoundX(SLOW,b.x-60);i<SLOW.length;i++){const o=SLOW[i];if(o.x>b.x+60)break;if(o.got)continue;const dx=o.x-b.x,dy=o.y-b.y;if(dx*dx+dy*dy<54*54&&b.state!=='ghost'){o.got=t;slowReal=Math.min(9,slowReal+4.5);if(audioSrc)try{audioSrc.playbackRate.setTargetAtTime(.9,AC.currentTime,.025)}catch(e){}addScore(240);updateAbil();burst(o.x,o.y,18,180,20);rings.push({x:o.x,y:o.y,life:0});sfx('ring');toast('TIEMPO LENTO · CANCIÓN A 0.90× · '+Math.ceil(slowReal)+' s');$('score').textContent=score.toLocaleString('es')}}
 
@@ -3071,7 +3127,7 @@ function update(t,dt){
   for(let i=hzI;i<HZ.length;i++){const h=HZ[i];if(h.x>b.x+v*2.5)break;if(h.meteor&&t>=h.land&&t-dt<h.land&&!isOff(h))meteorLand(h,b);if(h.x>b.x+80||h.hit||h.pass||!hazardActive(h,t))continue;
     if(h.g&&isOff(h))continue;const hx=hazardX(h,t)+(h.g?gOf(h).dx:0),oy=h.g?gOf(h).dy:0,hy=oy+hazardMid(h,t),reach=10+R*.6+(h.robot?h.u*dt*.5+h.h*.4:0),hitC=h.sweep||h.robot?Math.abs(b.y-hy)<h.h+R*.7:Math.abs(b.y-hy)<h.h*.5+R*.5;
     if(b.state==='run'&&Math.abs(b.x-hx)<reach&&hitC&&dashT>0){
-      h.pass=t;dodges++;addScore(phaseDashT>0?360:200);if(phaseDashT>0){addResonance(5);cue('FASE · TRAMPA ATRAVESADA')}burst(h.x,hy,phaseDashT>0?22:14,phaseDashT>0?260:220,40);rings.push({x:h.x,y:hy,life:0});sfx('dash');$('score').textContent=score.toLocaleString('es')}
+      h.pass=t;dodges++;addScore(260);cue('TRAMPA ATRAVESADA');{const m=h.sweep||h.robot?h.h:h.h*.5;warpCut(h,hx,hy-m,m*2)}burst(h.x,hy,18,240,40);rings.push({x:h.x,y:hy,life:0});sfx('dash');$('score').textContent=score.toLocaleString('es')}
     else if(b.state==='run'&&Math.abs(b.x-hx)<reach&&hitC&&shield){
       h.pass=t;shield=false;updateAbil();dodges++;addScore(100);flash=Math.max(flash,.25);burst(h.x,hy,14,200,40);sfx('shield');toast('ESCUDO TE SALVÓ',true);$('score').textContent=score.toLocaleString('es')}
     else if(b.state==='run'&&Math.abs(b.x-hx)<reach&&hitC&&invulnT>0){h.pass=t}
@@ -3092,8 +3148,7 @@ function update(t,dt){
   const s=shotTarget(),k=1-Math.exp(-dt*lerp(.55,1.5,cam.dyn)*(kinOn()?2.4:1));
   cam.shotT+=dt;cam.zoom+=(s.z-cam.zoom)*k;cam.rot+=(s.r-cam.rot)*k;cam.ax+=(s.ax-cam.ax)*k;cam.ay+=(s.ay-cam.ay)*k;
   const fy=b.state==='asc'?b.y:inFlight()?lerp(corrY,b.y,.2):lerp(b.groundY-R,b.y,.32)+(kinOn()?0:pathDrop(LV.path.vAt(t))*.3),cx=b.x+Math.sin(t*.5)*8;
-  if(rewindAnim){const q=ease(clamp(rewindAnim.elapsed/rewindAnim.duration,0,1));cam.x=lerp(rewindAnim.fromCam.x,rewindAnim.toCam.x,q);cam.y=lerp(rewindAnim.fromCam.y,rewindAnim.toCam.y,q)}
-  else if(respawnCam>0){respawnCam=Math.max(0,respawnCam-dt);const rk=1-Math.exp(-dt*7);cam.x+=(cx-cam.x)*rk;cam.y+=(fy-cam.y)*rk}
+  if(respawnCam>0){respawnCam=Math.max(0,respawnCam-dt);const rk=1-Math.exp(-dt*7);cam.x+=(cx-cam.x)*rk;cam.y+=(fy-cam.y)*rk}
   else{cam.y+=(fy-cam.y)*(1-Math.exp(-dt*(kinOn()?4.5:2)));cam.x=cx}
   cam.air+=((b.grounded?0:1)-cam.air)*(1-Math.exp(-dt*4));
   const sec=LV.lines[curLine]?LV.lines[curLine].section:'';
@@ -3101,7 +3156,6 @@ function update(t,dt){
   recordRewindSnapshot(t);
 }
 function fx(dt,t){
-  if(rewindAnim){rewindAnim.elapsed+=dt;if(rewindAnim.elapsed>=rewindAnim.duration)rewindAnim=null}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life+=dt;if(p.life>p.max){parts.splice(i,1);continue}p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
   powStep(dt);for(let i=rings.length-1;i>=0;i--){rings[i].life+=dt;if(rings[i].life>.5)rings.splice(i,1)}
   flash=Math.max(0,flash-dt*1.6);cam.shake=Math.max(0,cam.shake-dt*4);
@@ -4844,10 +4898,29 @@ const POW_LIFE=.7,POW_REACH={onda:240,golpe:220},powers=[];
 function powAdd(k,x,y,hits,a=0){powers.push({k,x,y,a,life:0,hits:hits.map(h=>({x:h[0],y:h[1]}))});if(powers.length>5)powers.shift()}
 /** Dónde va el frente: sale rápido y frena al llegar. */
 const powFront=p=>R+(POW_REACH[p.k]-R)*ease(clamp(p.life/(p.k==='onda'?.46:.38),0,1));
-function powStep(dt){for(let i=powers.length-1;i>=0;i--){const p=powers[i];p.life+=dt;if(p.life>POW_LIFE){powers.splice(i,1);continue}if(p.k==='onda'){p.x=ball.x;p.y=ball.y}
+function powStep(dt){for(let i=warps.length-1;i>=0;i--){const p=warps[i];p.life+=dt;if(p.life>WARP_LIFE)warps.splice(i,1);else if(p.k==='tele'&&p.life<=DASH_BURST+.03){p.x1=ball.x;p.y1=ball.y}}
+  for(let i=powers.length-1;i>=0;i--){const p=powers[i];p.life+=dt;if(p.life>POW_LIFE){powers.splice(i,1);continue}if(p.k==='onda'){p.x=ball.x;p.y=ball.y}
   if(!p.hits.length)continue;const f=powFront(p),late=p.life>.45;p.hits=p.hits.filter(h=>{if(!late&&Math.hypot(h.x-p.x,h.y-p.y)>f)return true;if(LV)burst(h.x,h.y,14,230,40);rings.push({x:h.x,y:h.y,life:0});return false})}}
 /** Cuánto levanta (o hunde) a una letra lo que está pasando. Junto a la bola casi nada: ahí se pisa. */
 function powPush(x){let dy=0;for(const p of powers){const d=x-p.x,a=Math.abs(d),q=(a-powFront(p))/52,fade=1-p.life/POW_LIFE;dy-=(p.k==='onda'?20:15)*Math.exp(-q*q)*fade*clamp((a-40)/60,0,1);if(p.k==='golpe')dy+=9*Math.exp(-p.life*11)*Math.exp(-(d/150)*(d/150))}return dy}
+/** El dash: la bola se deshace donde estaba y se arma adelante. Cada trampa que cruza se parte en dos. */
+const WARP_LIFE=.5,warps=[];let lastCut=null;
+function warpAdd(x,y){lastCut=null;warps.push({k:'tele',x,y,x1:x,y1:y,life:0});if(warps.length>12)warps.shift()}
+/** o: la trampa (para partirla una sola vez por dash); x, y, h: dónde está y cuánto mide de arriba abajo. */
+function warpCut(o,x,y,h){if(o===lastCut)return;lastCut=o;const cut=clamp(ball.y,y+h*.2,y+h*.8);warps.push({k:'corte',x,y,h,cut,life:0});if(warps.length>12)warps.shift()}
+function drawBlink(p,Z,hue){const k=1-p.life/WARP_LIFE,d=p.x1-p.x,e=p.y1-p.y,B=Math.max(R,19/Z);
+  // El tajo entre los dos puntos: una lente larga que se cierra. B: la bola, o más si la cámara está lejos, para que siempre se note.
+  for(const[c,h,a,m]of[[`hsla(${hue},100%,70%,1)`,B*3.2,.5,B*5],['#fff',B*1.5,1,B*2.5]]){g.fillStyle=c;g.globalAlpha=a*k*k;g.beginPath();g.moveTo(p.x-m,p.y);g.quadraticCurveTo(p.x+d/2,p.y+e/2-h*k,p.x1+m*.4,p.y1);g.quadraticCurveTo(p.x+d/2,p.y+e/2+h*k,p.x-m,p.y);g.fill()}
+  // Copias de la bola que quedan en el camino y se apagan de atrás hacia adelante.
+  g.fillStyle=g.strokeStyle='#fff';g.lineWidth=2/Z;for(let i=0;i<5;i++){const q=i/5,a=clamp(k*1.6-(1-q)*.7,0,1);if(a<=0)continue;g.beginPath();g.arc(p.x+d*q,p.y+e*q,B*(.6+.4*q),0,TAU);g.globalAlpha=a*.28;g.fill();g.globalAlpha=a*.85;g.stroke()}
+  // Donde estaba: se cierra un anillo y la bola queda en tajadas. Donde llega: destello y se abre otro.
+  const w=clamp(1-p.life/.22,0,1);if(w>0){g.globalAlpha=w;g.lineWidth=4/Z;g.beginPath();g.arc(p.x,p.y,B*(.4+5*w),0,TAU);g.stroke();for(let i=-2;i<3;i++)g.fillRect(p.x-B+(i%2?1:-1)*(1-w)*B*3.4,p.y+i*B*.4-2/Z,B*2*w,4/Z)}
+  const n=clamp((p.life-.05)/.34,0,1);if(n>0&&n<1){if(GFX.glow){const s=B*(9-4*n);g.globalAlpha=(1-n)*.9;g.drawImage(glowSprite,p.x1-s,p.y1-s,s*2,s*2)}g.globalAlpha=1-n;g.lineWidth=(5*(1-n)+1)/Z;g.beginPath();g.arc(p.x1,p.y1,B*(1+5.5*n),0,TAU);g.stroke()}}
+function drawCorte(p,Z){const q=p.life/WARP_LIFE,k=1-q,b=Math.max(9,11/Z);for(const s of[-1,1]){const y0=s<0?p.y:p.cut,y1=s<0?p.cut:p.y+p.h,h=Math.max(y1-y0,14/Z);
+    g.save();g.translate(p.x+q*(s<0?80:30)/Z,(y0+y1)/2+s*q*58/Z);g.rotate(s*q*.9);g.fillStyle=g.strokeStyle='#fff';g.globalAlpha=.4*k;g.fillRect(-b,-h/2,b*2,h);g.globalAlpha=k;g.lineWidth=2.6/Z;g.strokeRect(-b,-h/2,b*2,h);g.restore()}
+  const l=170/Z*Math.min(1,p.life/.08);g.strokeStyle='#fff';g.globalAlpha=k*k;g.lineWidth=(6*k+.6)/Z;g.beginPath();g.moveTo(p.x-l,p.cut+l*.05);g.lineTo(p.x+l,p.cut-l*.05);g.stroke()}
+/** La bola mientras dura la fase: hueca y doble, para que se note que las trampas no la tocan. */
+function drawPhase(Z,t){const a=clamp(dashT/DASH_PHASE*1.6,0,1);g.save();g.globalCompositeOperation='lighter';g.strokeStyle='#fff';g.lineWidth=2.2/Z;for(const d of[-1,1]){g.globalAlpha=.75*a;g.beginPath();g.arc(ball.x+d*(4+3*Math.sin(t*34))*a,ball.y,R+3,0,TAU);g.stroke()}g.globalAlpha=.5*a;g.setLineDash([7/Z,6/Z]);g.lineDashOffset=-t*90;g.beginPath();g.arc(ball.x,ball.y,R+13,0,TAU);g.stroke();g.restore()}
 /** Forma de la bola: estirada mientras cae el golpe, aplastada al llegar. Devuelve [ancho, alto]. */
 function powShape(){if(slamPending&&!ball.grounded)return[.74,1.42];for(const p of powers)if(p.k==='golpe'&&p.life<.2){const k=1-p.life/.2;return[1+.6*k,1-.45*k]}return null}
 function drawOnda(p,Z,hue){const f=powFront(p),k=1-p.life/POW_LIFE,w=clamp(1-p.life/.5,0,1),n=GFX.parts?84:44;
@@ -4870,7 +4943,7 @@ function drawGolpe(p,Z,hue){g.save();g.translate(p.x,p.y);g.rotate(p.a);const f=
 function drawCaida(Z,hue){const h=clamp(ball.vy/1320,.5,1.4)*150,x=ball.x,y=ball.y;g.fillStyle=`hsla(${hue},100%,70%,1)`;g.globalAlpha=.3;g.beginPath();g.moveTo(x-R*1.25,y);g.quadraticCurveTo(x-R*.7,y-h*.6,x-6,y-h);g.quadraticCurveTo(x+R*.7,y-h*.6,x+R*1.25,y);g.fill();
   g.fillStyle='#fff';g.globalAlpha=.6;g.beginPath();g.moveTo(x-R*.7,y);g.quadraticCurveTo(x-R*.3,y-h*.4,x-3,y-h*.72);g.quadraticCurveTo(x+R*.3,y-h*.4,x+R*.7,y);g.fill();
   g.strokeStyle='#fff';g.globalAlpha=.4;g.lineWidth=2/Z;g.beginPath();for(const d of[-1,1]){g.moveTo(x+d*R*1.7,y+R*.6);g.lineTo(x+d*R*1.45,y-h*.45)}g.stroke()}
-function drawPowers(Z,hue){if(!powers.length&&!slamPending)return;g.save();g.globalCompositeOperation='lighter';g.lineJoin='round';if(slamPending&&!ball.grounded&&ball.state==='run')drawCaida(Z,hue);for(const p of powers)(p.k==='onda'?drawOnda:drawGolpe)(p,Z,hue);g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle=g.strokeStyle='#fff'}
+function drawPowers(Z,hue){if(!powers.length&&!slamPending&&!warps.length)return;g.save();g.globalCompositeOperation='lighter';g.lineJoin='round';if(slamPending&&!ball.grounded&&ball.state==='run')drawCaida(Z,hue);for(const p of powers)(p.k==='onda'?drawOnda:drawGolpe)(p,Z,hue);for(const p of warps)(p.k==='tele'?drawBlink:drawCorte)(p,Z,hue);g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle=g.strokeStyle='#fff'}
 const stars=Array.from({length:150},()=>{const f=Math.random();return{x:Math.random(),y:Math.random(),f:.05+f*f*.5,a:.2+Math.random()*.6,tw:.5+Math.random()*2,p:Math.random()*6}});
 const ambienceDust=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*2.2,speed:5+Math.random()*18,phase:Math.random()*6.28,depth:.4+Math.random()*.6}));
 const skyline=Array.from({length:34},(_,i)=>({x:i/34,w:.012+Math.random()*.022,h:.035+Math.random()*.12,seed:Math.random(),tower:Math.random()>.72}));
@@ -4909,7 +4982,7 @@ function drawFloors(t,hue,Z,xmin,xmax){
 /** Un peligro de ruido: fijo, de techo, intermitente o de barrido. */
 function drawNoise(h,t,Z){const hg=h.g?gOf(h):null;if(hg&&!hg.on)return;const a=clamp((t-h.tA)/.5,0,1)*(hg?hg.al:1);if(a<=0)return;
   if(hg){g.save();g.translate(hg.dx,hg.dy);noiseShape(h,t,Z,a);g.restore()}else noiseShape(h,t,Z,a)}
-function noiseShape(h,t,Z,a){if(h.robot)return drawRobot(h,t,Z,a);if(h.meteor&&!drawFall(h,t,Z,a))return;const dead=h.hit?clamp(1-(t-h.hit)/.5,0,1):1,al=a*(h.pass?.22:.75)*(h.hit?dead:1);
+function noiseShape(h,t,Z,a){if(dashT>0&&!h.hit&&!h.pass&&h.x>ball.x-60&&h.x<ball.x+560)a*=.4;if(h.robot)return drawRobot(h,t,Z,a);if(h.meteor&&!drawFall(h,t,Z,a))return;const dead=h.hit?clamp(1-(t-h.hit)/.5,0,1):1,al=a*(h.pass?.22:.75)*(h.hit?dead:1);
       if(al<=.01)return;g.globalAlpha=al;const hh=h.h*(h.hit?dead:1);
       if(h.pulse){const on=hazardActive(h,t),y0=h.y-hh,y1=h.y,mid=(y0+y1)*.5,col=on?'#ff527e':'#87364e';g.globalCompositeOperation='lighter';g.globalAlpha=al*(on?.3:.08);const gl=hh*.8;g.drawImage(glowSprite,h.x-gl,mid-gl,gl*2,gl*2);g.globalCompositeOperation='source-over';g.globalAlpha=al*(on?.95:.35);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=(on?3:1)/Z;g.beginPath();g.moveTo(h.x,y0);g.lineTo(h.x,y1);g.stroke();if(on)g.fillRect(h.x-4/Z,y0,8/Z,hh);g.globalAlpha=al*.8;g.fillRect(h.x-14/Z,y0,28/Z,3/Z);g.fillRect(h.x-14/Z,y1-3/Z,28/Z,3/Z);return}
       if(h.sweep){const cy=hazardY(h,t),rr=hh;g.globalCompositeOperation='lighter';g.globalAlpha=al*.2;g.strokeStyle='#75f7ff';g.lineWidth=1/Z;g.setLineDash([4/Z,7/Z]);g.beginPath();g.moveTo(h.x,h.y-h.amp);g.lineTo(h.x,h.y+h.amp);g.stroke();g.setLineDash([]);
@@ -4977,7 +5050,6 @@ function render(t){
   if(LV){
 
     if(GFX.parts&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
-    if(dashT>0){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let k=0;k<7;k++){const fade=(1-k/8)*(dashT/.5),yy=ball.y+(k-3)*11/Z,x=ball.x-(22+k*11)/Z;g.globalAlpha=fade*.3;g.strokeStyle=k%2?'#8ffaff':'#ffffff';g.lineWidth=(3-k*.25)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-48/Z,yy+(k%2?1:-1)*3/Z);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
 
     drawDecor(t,hue,Z,xmin,xmax);drawCorridors(t,hue,Z,xmin,xmax);
     drawFields(t,Z,xmin,xmax);drawFloors(t,hue,Z,xmin,xmax);
@@ -5042,15 +5114,11 @@ function render(t){
     if(shield){g.globalAlpha=.8;g.lineWidth=2;g.beginPath();g.arc(ball.x,ball.y,R+9+Math.sin(t*4)*2,0,6.283);g.stroke()}
     if(magnetT>0){g.save();g.translate(ball.x,ball.y);g.rotate(t*1.4);g.globalCompositeOperation='lighter';g.strokeStyle='#72efff';g.globalAlpha=.35+.18*Math.sin(t*7);g.lineWidth=1.6/Z;g.beginPath();g.arc(0,0,R+19,0,2.25);g.stroke();g.beginPath();g.arc(0,0,R+25,Math.PI,Math.PI+2.25);g.stroke();g.restore();g.globalCompositeOperation='source-over'}
     if(ghost){g.globalAlpha=.4+.5*Math.sin(t*40);g.lineWidth=2;g.beginPath();g.arc(ball.x,ball.y,R,0,6.283);g.stroke()}
-    else{g.globalAlpha=1;const ps=powShape();g.beginPath();ps?g.ellipse(ball.x,ball.y+(ps[1]<1?R*(1-ps[1]):0),R*ps[0],R*ps[1],0,0,6.283):g.arc(ball.x,ball.y,R,0,6.283);g.fill();g.save();g.translate(ball.x,ball.y);const sq=clamp(ball.vy/900,-.3,.3);g.scale(dashT>0?1.7:1+sq*.3,1-sq*.3);g.rotate(ball.spin);g.strokeStyle='#000';g.globalAlpha=.5;g.lineWidth=2;g.beginPath();g.arc(0,0,R-5,-.9,1.9);g.stroke();g.restore()}
+    else{g.globalAlpha=1;const ps=powShape();g.beginPath();ps?g.ellipse(ball.x,ball.y+(ps[1]<1?R*(1-ps[1]):0),R*ps[0],R*ps[1],0,0,6.283):g.arc(ball.x,ball.y,R,0,6.283);g.fill();g.save();g.translate(ball.x,ball.y);const sq=clamp(ball.vy/900,-.3,.3);g.scale(1+sq*.3,1-sq*.3);g.rotate(ball.spin);g.strokeStyle='#000';g.globalAlpha=.5;g.lineWidth=2;g.beginPath();g.arc(0,0,R-5,-.9,1.9);g.stroke();g.restore();if(dashT>0)drawPhase(Z,t)}
 
     g.save();g.translate(ball.x,ball.y);g.rotate(-t*(1.2+beat*2));g.globalCompositeOperation='lighter';g.strokeStyle=`hsla(${hue},100%,72%,1)`;g.globalAlpha=ghost?.3:.34+beat*.34;g.lineWidth=(1.2+beat*1.6)/Z;g.beginPath();g.arc(0,0,R+5+beat*4,.15,2.15);g.stroke();g.strokeStyle=`hsla(${(hue+105)%360},100%,75%,1)`;g.globalAlpha=.22+beat*.25;g.beginPath();g.arc(0,0,R+9+beat*5,3.3,5.5);g.stroke();g.restore();g.globalCompositeOperation='source-over';
   }
 
-  if(rewindAnim&&rewindAnim.points.length>1){const pts=rewindAnim.points,p=clamp(rewindAnim.elapsed/rewindAnim.duration,0,1),at=p*(pts.length-1),i=Math.min(pts.length-2,Math.floor(at)),q=at-i,x=lerp(pts[i].x,pts[i+1].x,q),y=lerp(pts[i].y,pts[i+1].y,q),tail=Math.max(0,i-8);
-    g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.strokeStyle='#c58aff';g.globalAlpha=(1-p)*.72;g.lineWidth=R*.7;g.beginPath();g.moveTo(x,y);for(let j=i;j>=tail;j--)g.lineTo(pts[j].x,pts[j].y);g.stroke();
-    for(let k=1;k<=3;k++){const j=Math.max(0,i-k*3),e=pts[j],a=(1-p)*(.34-k*.07),rr=R*(1.15-k*.12);g.globalAlpha=a;g.drawImage(glowSprite,e.x-rr*2,e.y-rr*2,rr*4,rr*4);g.beginPath();g.arc(e.x,e.y,rr,0,6.283);g.stroke()}
-    const rr=R*(1.1+.12*Math.sin(p*20));g.globalAlpha=(1-p)*.9;g.drawImage(glowSprite,x-rr*2.5,y-rr*2.5,rr*5,rr*5);g.strokeStyle='#fff';g.lineWidth=2/Z;g.beginPath();g.arc(x,y,rr,0,6.283);g.stroke();g.restore();g.globalCompositeOperation='source-over'}
 
   kinBlur(ax,ay);drawDive(t,ax,ay);
   // Disparadores de alfa del mundo (apagón) y de pulso (golpe de color sobre todo).
@@ -5895,7 +5963,7 @@ function edSceneSpot(o){const last=beatOf(LV.grid,ED.S.duration-3)-o.len;return 
 /** El rastro de la bola durante la prueba (null = la bola se devolvió). */
 function editorTrace(){if(testing.until&&!testing.done&&gt>testing.until){testing.done=1;setTimeout(()=>{if(testing&&testing.done)editorBack(false)},0);return}const l=testing.trace,p=l[l.length-1];if(p&&ball.x<p[0]-4)l.push(null);if((!p||Math.hypot(ball.x-p[0],ball.y-p[1])>10)&&l.length<12000)l.push([ball.x,ball.y])}
 /** De la prueba al editor. "passed" es true si terminó el nivel entero. */
-function editorBack(passed){const run=testing;testing=null;stopAudio();mode='editor';deathRw=null;rewindAnim=null;infinite=false;slowReal=slowDebt=0;
+function editorBack(passed){const run=testing;testing=null;stopAudio();mode='editor';deathRw=null;infinite=false;slowReal=slowDebt=0;
   for(const k of['resumeCount','tip','rewindFX','hud','pause','results','death','card','hint','sect','orient'])$(k).classList.remove('on');$('bPause').style.display='none';$('kLine').innerHTML='';$('kNext').textContent='';$('toasts').innerHTML='';
   if(AC&&AC.state==='suspended')AC.resume();grav=1;moveMode='roll';ballScale=1;R=BALLSET.size;xBoost=0;flash=0;beat=0;GS={};GS_t=NaN;trS=sampleTriggers(null,0,trS);trail.length=parts.length=rings.length=0;
   ED.trace=run.trace;ED.deaths=run.deaths;ED.play=false;ED.stale=ED.dirty=true;document.body.classList.add('editing');resize();$('editor').classList.add('on');$('edPlay').textContent='OÍR';$('edPlay').classList.remove('on');
@@ -5996,9 +6064,13 @@ $('bSet').onclick=openSettings;$('pSet').onclick=openSettings;
 $('setClose').onclick=()=>{capturing=null;$('settings').classList.remove('on')};
 $('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set(owned('pulso-best'),best);infBest.dist=0;infBest.score=0;store.set(owned('pulso-inf'),infBest);stats.games=0;stats.score=0;stats.lit=0;store.set(owned('pulso-stats'),stats);accReset();renderList();toast('RÉCORDS BORRADOS')};
 let capturing=null;
+/** La tecla o el gesto de un poder, en corto, para su icono. */
+function powKey(id){if(inputKind==='raster')return{dash:'→',wave:'C',slam:'Z'}[id];if(inputKind==='pad')return{dash:'B',wave:'X',slam:'Y'}[id];if(inputKind==='touch')return{dash:'→',wave:'2 DEDOS',slam:'↓'}[id];return keyName(KEYS[id][0])}
 /** Ayuda, pie del menú y editor: siempre con los controles de quien juega (teclado, mando o táctil). */
 function renderBindings(){
   const hc=$('helpControls');if(hc)hc.innerHTML=ACTIONS.filter(a=>a.id!=='pause'||inputKind!=='touch').map(a=>'<div><b>'+escapeHTML(bindingText(a.id))+'</b><span>'+escapeHTML(a.label+(a.hint?': '+a.hint:''))+'</span></div>').join('');
+  for(const[id,el]of Object.entries(POW_ICON))$(el).querySelector('kbd').textContent=powKey(id);
+  const hp=$('helpPowers');if(hp)hp.innerHTML=Object.keys(POWERS).map(id=>{const a=ACTIONS.find(x=>x.id===id);return '<div><b>'+escapeHTML(a.label.toUpperCase())+' · GASTA '+POWERS[id].cost+'</b><span>'+escapeHTML(a.hint+' ('+bindingText(id)+')')+'</span></div>'}).join('');
   const kh=$('keyHints');if(kh)kh.textContent='LA BOLA AVANZA SOLA · '+ACTIONS.filter(a=>a.id!=='pause').map(a=>a.label.toUpperCase()+' ('+bindingText(a.id)+')').join(' · ');
   document.body.classList.toggle('gestos',SET.touch!=='botones')}
 function renderKeyEditor(){const list=$('keyList');if(!list)return;
