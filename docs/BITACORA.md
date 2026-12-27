@@ -7384,3 +7384,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** el garaje abierto desde una sala por internet o un evento, y la e2e completa.
 
 **Sigue:** que el dueño vea la portada. Los videos y DAKART 1.0.4 siguen en pausa.
+
+## 2026-12-26 — Paso 177: el rally completo, catorce etapas
+
+**Pedido del dueño:** terminar el rally, que no se pueda saltar todo y que quede bien bonito. Durante el trabajo pidió lava y montañas más reales, y que la lava caliente las llantas, las pinche y dañe el carro poco a poco.
+
+**Qué se hizo (D-158):**
+- Once tierras nuevas, con su cielo, sus pueblos, sus textos y tres fotos de carga cada una.
+- Tormentas, temblores y tramos sin brújula ni carta, según la historia.
+- La presentación de cada etapa se ve completa la primera vez.
+- El volcán rehecho a partir de seis fotos del dueño, con columna de humo y polvo del color de la ceniza.
+- Llantas y centro del carro que se calientan en la lava, con aviso, humo, sonido y vibración.
+- `scripts/dakart-guion.ts` escribe los textos en `DAKART-RALLY.md` desde el guion.
+
+**Cómo se probó:** tipos y ESLint sin errores; 179 pruebas de DAKART en verde. Un piloto automático corre las catorce etapas con su historia: todas se terminan, nadie queda fuera y los rivales que se varan sí aparecen. En el juego se comprobó que la primera presentación no se salta, que la lava calienta, pincha y daña, y que el tramo sin señal deja la carta en blanco. Se miraron las 33 fotos de carga.
+
+**Sin comprobar:** una persona jugando las once etapas nuevas, el rendimiento de Verde hondo y Bosque rojo (las que más árboles tienen) y la e2e de RASTER completa.
+
+**Sigue:** carros nuevos, y luego el garaje con editor.

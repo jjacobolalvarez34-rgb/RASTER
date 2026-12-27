@@ -1,7 +1,8 @@
 // DAKART: el guion del rally (D-153): qué se dice, qué hace cada rival en cada etapa, qué se conversa en el campamento y
 // qué carrera extra hay antes de salir. Todo es dato: para escribir otra etapa se agrega un elemento a STAGES.
 
-import type { Career } from './career.ts';
+import { standing, type Career } from './career.ts';
+import { END, LATER } from './rally-acts.ts';
 import { newTale, type Cue, type Role, type Say, type Speaker, type Tale } from './tale.ts';
 
 /** Quién es cada voz y desde dónde habla. Los rivales van por su nombre. */
@@ -18,6 +19,8 @@ export interface Stage {
   /** El campamento de donde se sale. */
   camp: string;
   brief: string;
+  /** Lo que se dice al presentarla, en orden: la tierra, el recorrido y el consejo antes de salir. */
+  open: readonly Say[];
   roles: Record<string, Role>;
   cues: readonly Cue[];
   talks: readonly Talk[];
@@ -29,6 +32,7 @@ export const STAGES: readonly Stage[] = [
   {
     map: 'rally1', camp: 'La Largada',
     brief: 'Etapa 1 de 14. Salen ocho carros, de noche y desde el mar. La ruta cruza San Brandón por la calle principal: no hay cómo rodearlo.',
+    open: [['chucho', '¡Buenas noches! Ocho carros, catorce etapas y el mar de testigo. ¡Esto es el DAKART!'], ['marisol', 'Se sale de la playa, se cruza San Brandón por la calle principal y se duerme en Campo Uno.'], ['berta', 'Soy Berta. Yo arreglo, tú manejas. Marca los cinco hitos en orden y no me rompas el carro la primera noche.']],
     roles: {
       'Nadia Vela': { gap: 170 }, 'Las Gemelas': { gap: 90 }, 'El Tuerto': { gap: 35, rage: 0.4 }, 'Ruta Marín': { gap: 10 },
       'Óxido': { gap: -30, rage: 0.5 }, 'Don Cemento': { gap: -110, rage: 0 }, Kilo: { gap: -190 },
@@ -54,6 +58,7 @@ export const STAGES: readonly Stage[] = [
   {
     map: 'rally2', camp: 'Campo Uno',
     brief: 'Etapa 2 de 14. Se sale al amanecer entre frailejones y se termina sobre el hielo. Arriba hay poco aire y ninguna sombra.',
+    open: [['chucho', '¡Segunda etapa! Del mar a las nubes, y de las nubes para arriba.'], ['marisol', 'Primero frailejones, después hielo. Las llantas son las mismas para las dos cosas.'], ['berta', 'Arriba hay poco aire y ninguna sombra. Si ves a alguien parado, piénsalo antes de pasar derecho.']],
     extra: { map: 'costa', why: 'La gente de San Brandón armó una carrera en la carretera del mar. Gasta el carro, pero pagan en repuestos.' },
     roles: {
       'Nadia Vela': { gap: 110, main: true }, 'Ruta Marín': { gap: 60, main: true }, 'Don Cemento': { gap: 230, rage: 0 }, 'El Tuerto': { gap: 20, rage: 0.6 },
@@ -87,6 +92,7 @@ export const STAGES: readonly Stage[] = [
   {
     map: 'rally3', camp: 'Campo Dos',
     brief: 'Etapa 3 de 14. Del desierto alto a la playa, al atardecer. El final es El Descolgadero: una pared de arena que termina en el mar.',
+    open: [['chucho', '¡Tercera etapa! Desierto, un pueblo muerto y una pared de arena que termina en el mar.'], ['marisol', 'La llaman El Descolgadero. Son quinientos metros de bajada. No hay frenos para eso.'], ['berta', 'En la bajada, derecho y sin tocar el freno. Si te atraviesas, das vueltas hasta la playa.']],
     extra: { map: 'nieve', why: 'Los del refugio corren sobre el lago congelado por apuesta. El premio son repuestos.' },
     roles: {
       'Nadia Vela': { gap: 140, main: true }, 'Las Gemelas': { gap: 40 }, 'Don Cemento': { gap: 30, rage: 0, main: true }, 'El Tuerto': { gap: -15, rage: 0.8 },
@@ -120,22 +126,19 @@ export const STAGES: readonly Stage[] = [
       { who: 'Kilo', lines: ['Ya soy el piloto de mi casa que más lejos ha llegado. También soy el único, pero cuenta.'] },
     ],
   },
+  ...LATER,
 ];
-/** Lo que se conversa después de la última etapa escrita. */
-export const NEXT: Omit<Stage, 'map' | 'roles' | 'cues'> = {
-  camp: 'Campo Tres', brief: 'Terminaste las tres primeras etapas. La cuarta todavía se está trazando: tu carro, tus repuestos y la tabla quedan guardados para cuando salga.',
-  extra: { map: 'canon', why: 'En el cañón corren contra la crecida. Si sales entero, te llevas repuestos para lo que viene.' },
-  talks: [
-    { who: 'berta', lines: ['Tres de catorce. Descansa. Lo que viene no está en los mapas que me dieron.'] },
-    { who: 'Nadia Vela', only: 'ayudó Nadia Vela', lines: ['No duermo bien cuando le debo algo a alguien. Vas a dormir vos por los dos.', 'Cuando me necesites, no llames por la radio. Yo voy a estar.'] },
-    { who: 'Nadia Vela', only: '!ayudó Nadia Vela', lines: ['En El Filo se me apagó el motor y nadie paró. Bien hecho. Yo habría hecho lo mismo. Eso es lo que me preocupa.'] },
-    { who: 'Óxido', lines: ['Tres etapas y sigues aquí. Empiezas a caerme mal.'] },
-  ],
-};
+type Camp = Omit<Stage, 'map' | 'roles' | 'cues' | 'open'>;
 export const stageOf = (c: Career): Stage | null => STAGES[c.stage] ?? null;
-export const campOf = (c: Career): Omit<Stage, 'map' | 'roles' | 'cues'> => stageOf(c) ?? NEXT;
+/** El campamento de ahora. Después de la última etapa, la playa, con lo que se logró. */
+export function campOf(c: Career): Camp {
+  const s = stageOf(c), n = standing(c), wins = c.places.filter((p) => p === 1).length;
+  return s ?? { ...END, brief: `${n === 1 ? 'Ganaste el rally' : n <= 3 ? `Terminaste el rally de ${n}.º, en el podio` : `Terminaste el rally de ${n}.º`}: catorce etapas${wins ? `, ${wins === 1 ? 'una ganada' : `${wins} ganadas`}` : ''}, con un solo carro. No hay más tierra después de esta playa.` };
+}
+/** Lo que la historia recuerda, más cómo va en la tabla. */
+export const marksOf = (c: Career): Set<string> => new Set([...c.flags, ...(c.stage && standing(c) === 1 ? ['va primero'] : [])]);
 export const allowed = (only: string | undefined, flags: { has(f: string): boolean }): boolean => !only || flags.has(only.replace('!', '')) !== only.startsWith('!');
-export const talksOf = (c: Career): Talk[] => campOf(c).talks.filter((t) => allowed(t.only, new Set(c.flags)));
+export const talksOf = (c: Career): Talk[] => campOf(c).talks.filter((t) => allowed(t.only, marksOf(c)));
 export const extraOf = (c: Career): Stage['extra'] => (c.extras.includes(c.stage) ? undefined : campOf(c).extra);
 /** El guion de la etapa que sigue, con lo que la historia ya recuerda. */
 export function taleOf(c: Career): Tale { const s = stageOf(c)!; return newTale(s.cues, s.roles, c.flags, c.kits); }

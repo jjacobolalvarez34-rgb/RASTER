@@ -202,20 +202,21 @@ export class Renderer {
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
 
-    // En el mundo abierto solo refleja el mar, y solo cuando está cerca.
-    const flat = ground ? shot.eye[2] < -2300 && shot.eye[1] < 90 : shot.mood.wet > 0 || !!shot.scenery?.water;
+    // En el mundo abierto refleja el mar, y solo cuando está cerca; en el salar, la lámina de agua.
+    const film = ground?.film ?? null, flat = ground ? (film === null ? shot.eye[2] < -2300 && shot.eye[1] < 90 : shot.eye[1] < 70) : shot.mood.wet > 0 || !!shot.scenery?.water;
     if (t.mirror && flat) {
-      const y = ground ? shot.scenery!.track.waterY : shot.mirrorY, flip = mat();
+      const y = ground ? (film ?? shot.scenery!.track.waterY) : shot.mirrorY, flip = mat();
       flip[5] = -1; flip[13] = 2 * y;
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.mirror.fb);
       gl.viewport(0, 0, t.mirror.w, t.mirror.h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const m = mul(vp, flip), eye: V3 = [shot.eye[0], 2 * y - shot.eye[1], shot.eye[2]];
-      this.scene({ ...shot, eye }, m, ['HDR', 'CLIP'], 'reflejo', eye, q.far * 0.45, sun, y);
+      // El salar mismo queda por fuera del reflejo: si no, tapa lo que hay detrás.
+      this.scene({ ...shot, eye }, m, ['HDR', 'CLIP'], 'reflejo', eye, q.far * 0.45, sun, film === null ? y : y + 0.8);
       this.sky({ ...shot, eye }, m, ['HDR'], sun);
     }
 
-    const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat && !ground ? ['MIRROR'] : [])];
+    const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat && (!ground || film !== null) ? ['MIRROR'] : [])];
     const out = t.main?.fb ?? this.dest?.fb ?? null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.ms?.fb ?? out);
     gl.viewport(0, 0, w, h);
@@ -359,7 +360,8 @@ export class Renderer {
       if (dark) return;
       const g = this.prog('mundo', WORLD_VERT, WORLD_FRAG, defs).use();
       this.common(g, shot, vp, sun);
-      g.f('uEye', ...eye).tex('uMats', 0, gl.TEXTURE_2D_ARRAY, this.mats).f('uClip', clip).f('uWaterY', sc.track.waterY);
+      g.f('uEye', ...eye).tex('uMats', 0, gl.TEXTURE_2D_ARRAY, this.mats).f('uClip', clip).f('uWaterY', sc.track.waterY).f('uTime', shot.time);
+      if (t.mirror && defs.includes('MIRROR')) g.tex('uMirror', 4, gl.TEXTURE_2D, t.mirror.tex).f('uPx', ...px!);
       if (shadowVP && t.shadow) g.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
       if (q.lights) g.v4('uLight[0]', this.lightP.subarray(0, q.lights * 4)).v4('uLightCol[0]', this.lightC.subarray(0, q.lights * 4));
       ground.draw(g, planes, eye, pass === 'reflejo' ? 3000 : 12000, (pass === 'reflejo' ? 0.5 : 1) * clamp(q.far / 420, 0.65, 1.4));

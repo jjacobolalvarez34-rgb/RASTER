@@ -9,8 +9,9 @@ import type { Cam } from './broadcast.ts';
 import { CLIPS, type Clip } from './narrator.ts';
 
 /** Quien relata y quien comenta. */
-export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte'] as const;
-export interface Line { who: 0 | 1; text: string; clips?: readonly Clip[] }
+/** Los dos de la cabina y, en el rally, Doña Berta. */
+export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte', 'Doña Berta'] as const;
+export interface Line { who: 0 | 1 | 2; text: string; clips?: readonly Clip[] }
 /** Lo que responde quien comenta a cada frase de la cabina (`mesa`), en el mismo orden. */
 export const REPLY = ['Tu abuela habría ganado esta etapa, Chucho.', 'Doce años narrando para llegar a esa conclusión.', 'Y en la meta todavía lo están esperando.', 'Eso sí: el que se estrelle paga el almuerzo.', 'Y trabajan más que este narrador, también.', 'El único que no sufre es el que va de primero.'];
 const PLACES = ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo', 'undécimo', 'duodécimo', 'decimotercero', 'decimocuarto', 'decimoquinto', 'decimosexto', 'decimoséptimo', 'decimoctavo', 'decimonoveno', 'vigésimo'];

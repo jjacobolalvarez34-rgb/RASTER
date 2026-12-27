@@ -11,6 +11,8 @@ import { booth, clear, type Tv } from './broadcast.ts';
 import { BOOTH } from './crew.ts';
 import type { V3 } from './gl.ts';
 import { CLIPS, type Clip } from './narrator.ts';
+import { airtime } from '../../../../packages/games/derrape/rally.ts';
+import type { Say } from '../../../../packages/games/derrape/tale.ts';
 import { countOf, round, span, type Pre } from './preshow.ts';
 import { HOSTS, type Line } from './talk.ts';
 
@@ -21,6 +23,19 @@ const FLIGHTS = 3, TEAMS = 3;
 /** En qué parte de la ruta vuela cada toma de la tierra, y de qué lado. */
 const FLY: readonly [at: number, side: number, up: number][] = [[0.2, 1, 26], [0.52, -1, 14], [0.8, 1, 34]];
 const OVER: (typeof FLY)[number] = [0.38, -1, 48];
+
+/** La presentación de una etapa del rally: qué se dice y si ya se puede saltar. */
+export interface Chapter { open: readonly Say[]; first: boolean; /** La primera vez se ve entera. */ locked: boolean }
+const hostOf = ([who, text]: Say): Line => ({ who: who === 'marisol' ? 1 : who === 'berta' ? 2 : 0, text });
+/** La de una etapa del rally: la tierra, los equipos y la carta, cada una lo que toma leer lo que se dice. El logo, solo en la primera. */
+export function chapter(r: Race, k: Chapter): Cut[] {
+  if (!r.track.world) return [];
+  const [land, ...rest] = k.open, cuts: Cut[] = k.first ? [{ scene: 'logo', shot: 0, seconds: 6.2 }] : [], fly = Math.max(3, (airtime(land!) + 0.6) / FLIGHTS);
+  for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: fly });
+  for (let i = 0; i < Math.min(TEAMS, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 2.3 });
+  cuts.push({ scene: 'mapa', shot: 0, seconds: rest.reduce((n, v) => n + airtime(v), 1.2) });
+  return cuts;
+}
 
 /** Lo que se va a ver. Un equipo solo no necesita presentación de rivales, y una pista cerrada no tiene cabina ni carta. */
 export function script(r: Race): Cut[] {
@@ -94,11 +109,13 @@ export class Opening {
   private said: Line | null = null;
   private over = false;
   private lap = 0;
+  /** Se vio completa. */
+  whole = false;
 
   /** Con `pre` es la previa de un evento: da vueltas hasta que la sala dé la salida. */
-  constructor(private r: Race, private readonly host: Host, private readonly pre: Pre | null = null) {
-    this.cuts = pre ? round(r, pre, 0) : script(r);
-    this.words = lines(r);
+  constructor(private r: Race, private readonly host: Host, private readonly pre: Pre | null = null, private readonly part: Chapter | null = null) {
+    this.cuts = pre ? round(r, pre, 0) : part ? chapter(r, part) : script(r);
+    this.words = part ? { tierra: [hostOf(part.open[0]!)], cabina: [], mapa: part.open.slice(1).map(hostOf) } : lines(r);
     this.tv = shoot(r, this.cuts[0]!, 0);
     const b = this.box;
     b.id = 'opening';
@@ -124,7 +141,7 @@ export class Opening {
   private enter(): void {
     const c = this.now;
     if (!c) {
-      if (!this.pre) return this.close();
+      if (!this.pre) { this.whole = true; return this.close(); }
       // Los que llegaron mientras tanto ya tienen su carpa en la vuelta que sigue.
       this.r = this.pre.gather() ?? this.r;
       this.cuts = round(this.r, this.pre, ++this.lap);
@@ -193,10 +210,15 @@ export class Opening {
     if (c.lines) { let t = this.age, i = 0; while (i < c.lines.length - 1 && t > span(c.lines[i]!)) t -= span(c.lines[i++]!); this.talk(c.lines[i]!); }
     else if (c.scene === 'tierra') { if (!this.lap) this.talk(this.words.tierra[0]!); }
     else if (c.scene === 'cabina') this.talk(this.words.cabina[this.age < this.words.cabina[0]!.clips![0]![2] + 0.35 ? 0 : 1]!);
-    else if (c.scene === 'mapa') { this.talk(this.words.mapa[0]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
-    const keys = this.host.keys();
+    else if (c.scene === 'mapa') { let t = this.age, i = 0; const say = this.words.mapa; while (i < say.length - 1 && t > airtime(['', say[i]!.text])) t -= airtime(['', say[i++]!.text]); this.talk(say[i]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
+    const keys = this.locked ? '' : this.host.keys();
+    this.el.skip.hidden = !keys;
     if (this.el.skip.textContent !== keys) this.el.skip.textContent = keys;
   }
+  /** La primera vez que se ve una etapa del rally no se puede saltar. */
+  get locked(): boolean { return !!this.part?.locked; }
+  /** Piden pasar: la escena o, con `all`, toda la presentación. Dice si se pudo. */
+  ask(all: boolean): boolean { if (this.locked) return false; if (all) this.close(); else this.skip(); return true; }
   pause(on: boolean): void { if (this.now?.scene === 'logo') { if (on) this.video.pause(); else void this.video.play().catch(() => {}); } }
   mute(on: boolean): void { this.video.muted = on; }
   /** A la escena que sigue. Las tomas de una misma escena se saltan juntas. */

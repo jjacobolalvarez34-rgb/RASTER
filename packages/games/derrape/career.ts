@@ -29,10 +29,12 @@ export interface Career {
   extras: number[];
   /** Puesto en cada etapa terminada. */
   places: number[];
+  /** Cuántas etapas ya se presentaron: la primera vez la presentación no se salta. */
+  shown: number;
 }
 export const fresh = (): Wear => ({ health: 100, parts: PARTS.map(() => 0), dents: Array.from({ length: DENTS * 4 }, () => 0), wear: 0, bent: 0 });
 export function newCareer(car: string): Career {
-  return { v: 1, stage: 0, car, body: fresh(), kits: 3, clock: Object.fromEntries([['yo', 0], ...RIVALS.map((v) => [v.name, 0] as const)]), flags: [], extras: [], places: [] };
+  return { v: 1, stage: 0, car, body: fresh(), kits: 3, clock: Object.fromEntries([['yo', 0], ...RIVALS.map((v) => [v.name, 0] as const)]), flags: [], extras: [], places: [], shown: 0 };
 }
 const num = (v: unknown, a: number, b: number, or: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : or);
 /** Lee lo guardado. Lo que esté dañado vuelve a su valor de fábrica; si no hay nada que sirva, null. */
@@ -47,6 +49,8 @@ export function readCareer(raw: string | null): Career | null {
     for (const k of Object.keys(c.clock)) c.clock[k] = num(o.clock?.[k], 0, 1e6, 0);
     c.flags = (Array.isArray(o.flags) ? o.flags : []).filter((f): f is string => typeof f === 'string' && f.length < 60).slice(0, 200);
     c.extras = ints(o.extras, DAYS); c.places = ints(o.places, 20);
+    // Lo guardado antes de que esto existiera: lo ya corrido ya se vio.
+    c.shown = Math.floor(num(o.shown, 0, DAYS, c.stage));
     return c;
   } catch { return null; }
 }
@@ -76,7 +80,7 @@ export function settle(c: Career, r: Race): Outcome | null {
   c.clock.yo = (c.clock.yo ?? 0) + me.finish;
   for (const a of r.racers.slice(1)) c.clock[a.name] = (c.clock[a.name] ?? 0) + estimate(r, a);
   c.body = bodyOf(me);
-  if (r.tale) { c.kits = clamp(r.tale.kits, 0, FULL); c.flags = [...r.tale.flags]; }
+  if (r.tale) { c.kits = clamp(r.tale.kits, 0, FULL); c.flags = [...r.tale.flags].filter((f) => !/^(varado|va) /.test(f)); }
   addKits(c, won);
   c.places[c.stage] = place;
   c.stage = Math.min(DAYS, c.stage + 1);

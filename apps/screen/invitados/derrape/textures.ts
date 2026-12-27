@@ -77,6 +77,19 @@ function ledges(y: number, count: number, seed: number): number {
   return a + (b - a) * ss(0.7, 1, q - i);
 }
 
+/** Corteza de lava en cuerdas: lenguas que se montan una sobre otra, cada una arrugada como tela empujada. Da la altura; en las juntas queda hondo. */
+const TOES = Array.from({ length: 130 }, (_, i) => ({ x: dice(i, 1, 501), y: dice(i, 2, 503), a: (dice(i, 3, 505) - 0.5) * 1.5, w: 0.07 + dice(i, 4, 507) * 0.1, l: 0.11 + dice(i, 5, 509) * 0.15, f: 26 + dice(i, 6, 511) * 24, k: ss(0.2, 0.75, dice(i, 7, 513)) }));
+function ropes(x: number, y: number): number {
+  const n = layers(x, y, 6, 515, 4) - 0.5, m = layers(x, y, 13, 519, 3) - 0.5, half = (d: number): number => d - Math.round(d);
+  for (let i = TOES.length - 1; i >= 0; i--) {
+    const t = TOES[i]!, dx = half(x - t.x) + n * 0.07, dy = half(y - t.y) + m * 0.05, c = Math.cos(t.a), s = Math.sin(t.a), u = (dx * c - dy * s) / t.w, v = (dx * s + dy * c) / t.l, d = u * u + v * v;
+    if (d >= 1) continue;
+    const top = Math.sqrt(1 - d), wave = Math.sin((v * t.l + u * u * 0.05 + m * 0.035) * t.f * Math.PI * 2) * 0.5 + 0.5;
+    return 0.2 + 0.52 * top ** 0.7 + 0.2 * (wave ** 0.7 - 0.5) * t.k * ss(0, 0.6, top) + n * 0.14;
+  }
+  return 0.1 + n * 0.3;
+}
+
 type Look = (x: number, y: number) => [height: number, tone: number, rough: number];
 const LOOKS: [Look, bump: number][] = [
   // liso (pintura, plástico): apenas polvo
@@ -124,6 +137,14 @@ const LOOKS: [Look, bump: number][] = [
     const in1 = ss(0.02, 0.07, Math.min(fx, 1 - fx) + worn * 0.03) * ss(0.08, 0.24, Math.min(fy, 1 - fy) + worn * 0.1);
     return [in1 * (0.55 + own * 0.25) + worn * 0.2, in1 > 0.5 ? 0.42 + (own - 0.5) * 0.34 + worn * 0.16 + dirt * 0.24 : 0.62 + dirt * 0.2, 0.62 + worn * 0.4 + (1 - in1) * 0.1];
   }, 1.5],
+  // cuerdas: corteza de lava. La aspereza guarda la altura, para saber por dónde se asoma el fuego.
+  [(x, y) => { const h = ropes(x, y), g = layers(x, y, 40, 531, 2) - 0.5; return [h + g * 0.05, 0.22 + h * 0.5 + g * 0.16, h * 1.15]; }, 2.6],
+  // escoria: el escombro áspero que carga la colada vieja encima.
+  [(x, y) => {
+    const u = x + (layers(x, y, 9, 541, 3) - 0.5) * 0.07, v = y + (layers(x, y, 9, 545, 3) - 0.5) * 0.07, [g1, o1] = blocks(u, v, 11, 11, 547), [g2, o2] = blocks(u, v, 25, 25, 551), [g3, o3] = blocks(u, v, 54, 54, 557), n = layers(x, y, 5, 561, 5, 0.6);
+    const h = 0.34 * o1 * ss(0, 0.35, g1) + 0.3 * o2 * ss(0, 0.4, g2) + 0.16 * o3 * ss(0, 0.4, g3) + n * 0.3;
+    return [h, 0.16 + h * 0.72, h * 1.3];
+  }, 2.6],
 ];
 
 export const LAYERS = LOOKS.length;

@@ -33,6 +33,8 @@ export interface Mood {
   water?: { color: V3; deep: V3 };
   dust: V3;
   leaf: V3;
+  /** Los árboles de hoja ancha son de copa redonda, y de estos colores: de la hoja en sombra a la que le da el sol. */
+  crown?: [V3, V3];
 }
 
 const s = (h: string, k = 1): V3 => hex(h).map((v) => v * k) as V3;
@@ -138,3 +140,77 @@ MOODS.rally3 = {
   ...MOODS.duna!, sun: [84, 8], sunCol: s('#ffac70', 2.5), top: s('#3a4f8c', 0.8), mid: s('#ffae74', 0.8), low: s('#8a5a44', 0.6), fog: s('#e0a07c', 0.6),
   mist: [0.0003, 0.0012, 0.32], clouds: [0.26, 1.3, 0.4, 0.1], ridgeCol: s('#7a5a5c'), look: [0.84, 1.12, 1.14, 0.36], tint: [1.04, 0.99, 0.95],
 };
+MOODS.rally4 = {
+  ...MOODS.travesia!, sun: [24, 61], sunCol: s('#fff0d8', 2.7), top: s('#2a68b8', 0.95), mid: s('#b8d0e6', 0.86), low: s('#9c5a3c', 0.7), fog: s('#e0b898', 0.62),
+  mist: [0.00026, 0.0032, 0.08], shafts: [0.008, 0.03], clouds: [0.2, 1.35, 0.5, 0], ridgeCol: s('#a86a50'), look: [0.82, 1.12, 1.12, 0.32], tint: [1.03, 1, 0.96], dust: s('#d39464'), leaf: s('#6f7a3c'),
+};
+MOODS.rally5 = {
+  ...MOODS.travesia!, sun: [-24, 26], sunCol: s('#ffe9cc', 2.2), top: s('#2c74c4', 0.98), mid: s('#b4dcf4', 0.92), low: s('#a8c0d4', 0.7), fog: s('#d2e2ee', 0.72),
+  mist: [0.00014, 0.0014, 0.12], shafts: [0.003, 0.05], clouds: [0.46, 1.6, 0.35, 0], ridgeCol: s('#8c94ac'), rain: undefined, look: [0.56, 1.16, 1.16, 0.3], tint: [0.99, 1, 1.02], dust: s('#eef2f6'), leaf: s('#5f7444'),
+};
+MOODS.rally6 = {
+  ...MOODS.selva!, sun: [38, 30], sunCol: s('#ffeebc', 2.0), top: s('#4a7e94', 0.8), mid: s('#b6d0c0', 0.76), low: s('#2a4426', 0.7), fog: s('#8fb0a0', 0.52),
+  mist: [0.0011, 0.009, 0.14], shafts: [0.014, 0.03], clouds: [0.62, 1.1, 0.7, 0], ridge: [0.05, 0.9, 0.4, 0], ridgeCol: s('#48705c'),
+  land: { color: s('#3f6a26'), layer: 'pasto', steep: s('#5a4a38'), steepLayer: 'roca' }, wet: 0.3, rain: 'lluvia', look: [0.92, 1.12, 1.14, 0.36], dust: s('#7a5a3a'), crown: [s('#1c3a16'), s('#6f9a34')],
+};
+MOODS.rally7 = {
+  ...MOODS.travesia!, sun: [-70, 24], sunCol: s('#ffdcae', 2.3), top: s('#1f4f98', 0.92), mid: s('#a8c0dc', 0.84), low: s('#8a6c60', 0.6), fog: s('#b0b8cc', 0.66),
+  mist: [0.00018, 0.0012, 0.1], shafts: [0.003, 0.05], clouds: [0.46, 1.3, 1.3, 0], ridge: [0.045, 0.7, 0.4, 0], ridgeCol: s('#7c7c98'), look: [0.8, 1.14, 1.12, 0.34], tint: [1, 1, 1.01], dust: s('#c4a48c'), leaf: s('#a8954c'),
+};
+MOODS.rally8 = {
+  ...MOODS.travesia!, sun: [104, 21], sunCol: s('#ffdcb8', 2.2), top: s('#4a5a70', 0.75), mid: s('#9aa2ae', 0.62), low: s('#453d3c', 0.6), fog: s('#8c8c94', 0.46),
+  mist: [0.0003, 0.003, 0.08], shafts: [0.004, 0.04], clouds: [0.6, 0.8, 1.4, 0], ridge: [0.05, 0.4, 0.3, 0], ridgeCol: s('#5c545a'),
+  land: { color: s('#3a3537'), layer: 'arena', steep: s('#332d30'), steepLayer: 'roca' }, hot: 1, head: true, rain: 'ceniza', look: [0.98, 1.16, 0.96, 0.34], tint: [1, 0.99, 1], dust: s('#6a6466'), leaf: s('#6a6440'),
+};
+MOODS.rally9 = {
+  ...MOODS.travesia!, sun: [58, 34], sunCol: s('#ffe0b4', 2.6), top: s('#2f6cb8', 0.95), mid: s('#d2dae2', 0.88), low: s('#a0705c', 0.65), fog: s('#dcc4bc', 0.66),
+  mist: [0.00022, 0.0022, 0.1], shafts: [0.005, 0.05], clouds: [0.22, 1.35, 0.45, 0], ridgeCol: s('#a87c84'), look: [0.64, 1.16, 1.2, 0.32], tint: [1.02, 1, 0.98], dust: s('#d8a080'), leaf: s('#6c7a40'),
+};
+MOODS.rally10 = {
+  ...MOODS.nevado!, sun: [36, 28], sunCol: s('#eef0ff', 1.7), top: s('#3f6a98', 0.9), mid: s('#b8cee0', 0.88), low: s('#93a8c0', 0.6), fog: s('#c2d2e2', 0.74),
+  mist: [0.0006, 0.0022, 0.08], clouds: [0.66, 1.2, 1.8, 0], ridgeCol: s('#7e94b4'), look: [0.66, 1.14, 1.06, 0.34], tint: [0.97, 1, 1.04],
+};
+MOODS.rally11 = {
+  ...MOODS.travesia!, sun: [82, 17], sunCol: s('#ffc88c', 2.1), top: s('#4c6884', 0.85), mid: s('#d4c4b0', 0.76), low: s('#5c4430', 0.65), fog: s('#c4a98e', 0.56),
+  mist: [0.00085, 0.006, 0.2], shafts: [0.012, 0.03], clouds: [0.56, 1.1, 0.7, 0], ridge: [0.05, 0.8, 0.4, 0], ridgeCol: s('#7a6a68'),
+  land: { color: s('#a8652a'), layer: 'pasto', steep: s('#5c4a3e'), steepLayer: 'roca' }, wet: 0.35, rain: 'lluvia', look: [0.9, 1.12, 1.16, 0.38], tint: [1.03, 1, 0.95], dust: s('#8a6a4a'), leaf: s('#b8642c'), crown: [s('#8a2a14'), s('#e8862c')],
+};
+MOODS.rally12 = {
+  ...MOODS.travesia!, sun: [-44, 27], sunCol: s('#f4ecdc', 1.55), top: s('#5f7c94', 0.85), mid: s('#c0ccd2', 0.84), low: s('#4c5a50', 0.65), fog: s('#b2c0c6', 0.66),
+  mist: [0.0009, 0.0075, 0.1], shafts: [0.008, 0.03], clouds: [0.72, 1.15, 1, 0], ridge: [0.06, 0.8, 0.4, 0], ridgeCol: s('#6c7e88'),
+  land: { color: s('#4e6e3a'), layer: 'pasto', steep: s('#4a4e52'), steepLayer: 'roca' }, wet: 0.2, rain: undefined, look: [0.88, 1.12, 1.06, 0.36], tint: [0.98, 1, 1.02],
+  water: { color: s('#2f6a72'), deep: s('#0a2c3c') }, dust: s('#8a8470'), leaf: s('#41603a'),
+};
+MOODS.rally13 = {
+  ...MOODS.nevado!, sun: [-30, 38], sunCol: s('#a8c0ff', 0.6), top: s('#050a1c', 0.95), mid: s('#1a3050', 0.62), low: s('#182236', 0.7), fog: s('#16243c', 0.36),
+  mist: [0.0006, 0.0028, 0.1], clouds: [0.16, 0.5, 0.5, 1], ridgeCol: s('#0e1830'), aurora: [0.1, 0.62, 0.36], head: true, look: [1.42, 1.12, 1.08, 0.42], tint: [0.96, 1, 1.06], dust: s('#b4c4dc'), leaf: s('#2c4638'),
+};
+MOODS.rally14 = {
+  ...MOODS.travesia!, sun: [70, 11], sunCol: s('#ffbe84', 2.5), top: s('#34609c', 0.85), mid: s('#ffcfa4', 0.8), low: s('#7c6a54', 0.62), fog: s('#eec4a0', 0.62),
+  mist: [0.00042, 0.0036, 0.26], shafts: [0.006, 0.05], clouds: [0.36, 1.35, 0.8, 0.05], ridgeCol: s('#94808a'),
+  land: { color: s('#8f8a48'), layer: 'pasto', steep: s('#7a6a54'), steepLayer: 'roca' }, look: [0.84, 1.12, 1.14, 0.34], tint: [1.03, 1, 0.96],
+  water: { color: s('#3a8a9a'), deep: s('#0c3a58') }, dust: s('#d6b88c'), leaf: s('#8c8a48'),
+};
+
+/** De qué color se pone el cielo con cada tormenta. */
+const STORMS: Record<string, { sky: V3; fog: V3; thick: number }> = {
+  lluvia: { sky: s('#6c7a80', 0.6), fog: s('#8a989c', 0.42), thick: 0.0022 },
+  nieve: { sky: s('#b4c0cc', 0.72), fog: s('#d4dee8', 0.72), thick: 0.0062 },
+  polvo: { sky: s('#c09a70', 0.66), fog: s('#d0aa80', 0.56), thick: 0.0036 },
+  ceniza: { sky: s('#4c4444', 0.5), fog: s('#5c5250', 0.34), thick: 0.004 },
+  niebla: { sky: s('#a8b4ba', 0.66), fog: s('#b8c4c8', 0.6), thick: 0.0052 },
+};
+let mixed: { from: Mood; k: number; rain?: string; mood: Mood } | null = null;
+/** El mismo lugar con la tormenta encima. `k`: qué tan cerrada está, de 0 a 1. De noche la niebla es más oscura. */
+export function stormy(m: Mood, k: number, rain?: Mood['rain']): Mood {
+  if (k <= 0.005) return m;
+  if (mixed && mixed.from === m && Math.abs(mixed.k - k) < 0.004 && mixed.rain === rain) return mixed.mood;
+  const t = STORMS[rain ?? 'niebla']!, dark = Math.min(1, 0.12 + (m.fog[0] + m.fog[1] + m.fog[2]) / 0.9), to = (a: V3, b: V3, q = k): V3 => a.map((v, i) => v + (b[i]! * dark - v) * q) as V3;
+  const mood: Mood = {
+    ...m, sunCol: m.sunCol.map((v) => v * (1 - 0.8 * k)) as V3, top: to(m.top, t.sky), mid: to(m.mid, t.sky), low: to(m.low, t.sky, k * 0.6), fog: to(m.fog, t.fog),
+    mist: [m.mist[0] + t.thick * k * k, m.mist[1] * (1 - 0.8 * k), m.mist[2] * (1 - k)], clouds: [Math.min(1, m.clouds[0] + k), m.clouds[1] * (1 - 0.45 * k), m.clouds[2] + 2.5 * k, m.clouds[3] * (1 - k)], aurora: m.aurora?.map((v) => v * (1 - k)) as V3 | undefined,
+    rain: k > 0.15 && rain ? rain : m.rain, head: m.head || k > 0.35,
+  };
+  mixed = { from: m, k, rain, mood };
+  return mood;
+}

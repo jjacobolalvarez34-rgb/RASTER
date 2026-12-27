@@ -345,6 +345,10 @@ export class Sound {
     switch (e.type) {
       case 'cuenta': this.tone(at, e.n ? 0.16 : 0.6, 'square', e.n ? 440 : 880, e.n ? 430 : 870, 0.16, f, 3000); break;
       case 'choque': { const k = near(e.x, e.z, 45) * clamp(e.hard / 14, 0.12, 1); if (k < 0.03) break; this.hit(at, 0.24, 'lowpass', 1500 + e.hard * 160, 0.9 * k, f, 0.8, 180); this.tone(at, 0.14, 'triangle', 130, 45, 0.7 * k, f); for (const [i, n] of [230, 517, 890].entries()) this.tone(at, 0.22 - i * 0.05, 'triangle', n * (0.9 + Math.random() * 0.2), n * 0.8, 0.22 * k, f); if (e.hard > 6) { this.hit(at + 0.02, 0.4, 'highpass', 3800, 0.24 * k, f, 0.7, 6000); for (let i = 0; i < 6; i++) this.hit(at + 0.05 + Math.random() * 0.4, 0.03, 'bandpass', 3000 + Math.random() * 4000, 0.2 * k, f, 4); } break; }
+      // El suelo: un trueno que viene de abajo y tarda en irse.
+      case 'temblor': this.hit(at, 2.6, 'lowpass', 190, 1.1 * e.force, f, 0.7, 60); this.tone(at, 2.2, 'triangle', 44, 26, 0.8 * e.force, f); this.hit(at + 0.5, 2.4, 'lowpass', 120, 0.8 * e.force, f, 0.7, 45); break;
+      case 'pincha': this.hit(at, 0.12, 'lowpass', 900, 1.2, f, 0.8, 200); this.hit(at + 0.05, 1.3, 'highpass', 2200, 0.5, f, 0.8, 900); break;
+      case 'quema': { const k = near(e.x, e.z, 45); if (k > 0.05) this.hit(at, 0.7, 'highpass', 2600, 0.3 * k, f, 0.7, 5200); break; }
       case 'explota': this.blast(at, Math.max(0.15, near(e.x, e.z, 120))); break;
       case 'taller': {
         // Llave de impacto: ráfaga de golpes de metal, y cada tanto un martillazo a la lata.

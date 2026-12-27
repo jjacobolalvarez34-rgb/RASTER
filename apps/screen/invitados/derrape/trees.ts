@@ -68,6 +68,14 @@ function ceiba(s: Shape): void {
   }
   clump(s, [0.12, 6.7, 0], [2.1, 0.95, 2.1], 60, 0.75, a, b, r);
 }
+/** Árbol de copa redonda y tupida: el de los bosques cerrados. Los colores los pone la etapa. */
+function round(s: Shape, a: V3, b: V3): void {
+  const r = rng(17), g = bark('#5e4a3a');
+  trunk(s, [[[0, -0.4, 0], 0.42], [[0.05, 1.4, 0], 0.29], [[-0.06, 3.4, 0.05], 0.22], [[0, 5.6, 0], 0.1]], g, 9);
+  for (let k = 0; k < 6; k++) { const o = ring(k * 1.047 + 0.4), d = 1.35 + (k % 2) * 0.45, e = add([0, 3.7 + (k % 3) * 0.55, 0], o, d); trunk(s, [[[0, 2.6 + (k % 3) * 0.3, 0], 0.13], [e, 0.05]], g, 5); clump(s, e, [1.4, 1.15, 1.4], 42, 0.58, a, b, r, 0.75); }
+  for (let k = 0; k < 3; k++) clump(s, add([0, 5.7, 0], ring(k * 2.09), 0.75), [1.25, 1.1, 1.25], 38, 0.56, a, b, r, 0.75);
+  clump(s, [0, 6.9, 0], [1.1, 0.95, 1.1], 38, 0.52, a, b, r, 0.75);
+}
 /** Guayacán amarillo: florece sin hojas. */
 function guayacan(s: Shape): void {
   const r = rng(11), a = hex('#c98a08'), b = hex('#ffd83a'), g = bark('#5a4634');
@@ -153,8 +161,15 @@ function farPalm(s: Shape, top: V3, mid: V3 | null, m: Mat3, long: number, a: V3
 
 export type TreeKind = 'pino' | 'pinonevado' | 'roble' | 'palma' | 'frailejon';
 /** `form` escoge la especie (o la variante) y `beach` dice si la palma es de playa. */
-export function tree(s: Shape, kind: TreeKind, far: boolean, form: number, beach: boolean): void {
+export function tree(s: Shape, kind: TreeKind, far: boolean, form: number, beach: boolean, leaves?: [V3, V3]): void {
   s.shade = () => 1;
+  // La copa redonda reemplaza a la ceiba. En un bosque que cambia de color, las otras dos formas también lo hacen.
+  if (leaves && kind === 'roble' && (form === 0 || leaves[0][0] > leaves[0][1])) {
+    const [a, b] = form === 1 ? [mixc(leaves[0], hex('#c88a20'), 0.6), mixc(leaves[1], hex('#f0c040'), 0.7)] : form === 2 ? [mixc(leaves[0], hex('#5a1410'), 0.5), mixc(leaves[1], hex('#c03a1c'), 0.7)] : leaves;
+    if (!far) return round(s, a, b);
+    trunk(s, [[[0, -0.4, 0], 0.42], [[0, 4, 0], 0.2]], bark('#5e4a3a'), 5);
+    return farCrown(s, [[[1.4, 4.2, 0.6], [1.6, 1.3, 1.6]], [[-1.3, 4.4, 1], [1.6, 1.3, 1.6]], [[-0.2, 4.3, -1.6], [1.6, 1.3, 1.6]], [[0, 6.1, 0], [1.9, 1.7, 1.9]]], a, b);
+  }
   if (kind === 'pino' || kind === 'pinonevado') { const snow = kind === 'pinonevado'; return far ? farPine(s, snow) : pine(s, form, snow); }
   if (kind === 'palma') {
     if (beach) return far ? farPalm(s, [1.45, 7.1, 0], [0.9, 3.4, 0], bark('#8a7358'), 3.2, hex('#27531f'), hex('#94b04a')) : coconut(s);

@@ -1468,3 +1468,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño vio el menú muy desorganizado y propuso dos modos. Había opciones repetidas en cuatro pantallas y otras que no servían en la calidad escogida.
 
 **Costo:** el rally queda a un paso más de la portada. Por eso es lo primero dentro de Solo, y la portada dice en qué etapa va.
+
+## D-158 — El rally completo: once tierras nuevas y la lava que calienta (2026-12-26)
+
+**Qué:** las etapas 4 a 14, cada una con su propia tierra (`rally-lands.ts`), su cielo y su parte de la historia (`rally-acts.ts`). La primera vez, la presentación de cada etapa no se puede saltar; después sí.
+
+**Por qué:** el dueño pidió terminar el rally, que no se pueda saltar todo y que quede bien bonito. Se bloquea solo la primera vez para que quien repite una etapa no tenga que verla otra vez.
+
+**La lava calienta, no quema:** lo pidió el dueño. Las llantas se recalientan con aviso y, si no se enfrían, se pinchan. El centro del carro se daña poco a poco. Los rivales no quedan fuera por la lava, porque un rival solo queda fuera si lo saca el jugador.
+
+**El volcán** se rehizo a partir de fotos reales que mandó el dueño: corteza negra en cuerdas, escombros, ríos delgados y conos de ceniza con óxido. Las fotos solo se miraron; no están en el juego.
+
+**Los rivales que se varan:** antes podían quedarse atrás y el jugador nunca los encontraba. Ahora el que tiene cita con la historia se mantiene adelante.
+
+**Costo:** el campo de lava toma unos 32 ms por cuadro en este computador, contra 26 del punto más pesado del desierto (calidad Media).

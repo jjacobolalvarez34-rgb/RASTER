@@ -24,6 +24,9 @@ export class Touch {
   on(e: RaceEvent): void {
     const hit = (v: number): void => { this.kick = Math.max(this.kick, v); };
     if (e.type === 'choque' && e.who === 0) hit(clamp((e.hard - 2) / 12, 0.15, 1));
+    else if (e.type === 'temblor') hit(0.5 + e.force * 0.5);
+    else if (e.type === 'pincha') hit(0.9);
+    else if (e.type === 'quema') { if (!e.who) hit(0.3); }
     else if (e.type === 'explota') hit(e.who === 0 ? 1 : 0.3);
     else if ((e.type === 'rompe' || e.type === 'parte') && e.who === 0) hit(0.45);
     else if (e.type === 'cuenta') this.click = e.n === 0 ? 1 : 0.6;

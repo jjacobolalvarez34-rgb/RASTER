@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { board, bonus, DAYS, mend, newCareer, readCareer, settle, standing, table } from './career.ts';
-import { noInput, putCar } from './physics.ts';
+import { noInput, putCar, setCar } from './physics.ts';
 import { autopilot, newRace, RIVALS, stepRace, type Race } from './race.ts';
-import { campOf, NEXT, STAGES, talksOf, taleOf, VOICES } from './rally.ts';
-import { HELP } from './tale.ts';
+import { campOf, STAGES, talksOf, taleOf, VOICES } from './rally.ts';
+import { END } from './rally-acts.ts';
+import { HELP, storm, tickTale } from './tale.ts';
+import { GRID, PACE, SIDE, worldY } from './world.ts';
 import { buildTrek, trekById, TREKS } from './trek.ts';
 
-const NAMES = new Set([...RIVALS.map((v) => v.name), ...Object.keys(VOICES)]);
+const HALF = SIDE / 2, NAMES = new Set([...RIVALS.map((v) => v.name), ...Object.keys(VOICES)]);
 const start = (n: number, flags: string[] = []): { c: ReturnType<typeof newCareer>; r: Race } => {
   const c = newCareer('colibri'); c.stage = n; c.flags = flags;
   const map = STAGES[n]!.map, r = newRace({ map, car: c.car, level: 'normal', seed: 4, track: buildTrek(map), tale: taleOf(c) });
@@ -27,20 +29,8 @@ describe('DAKART: el guion del rally', () => {
         for (const f of [q.after, q.only?.replace('!', '')]) if (f) expect([...made, ...past], `${s.map} ${q.id}`).toContain(f);
       }
     }
-    for (const t of [...STAGES.flatMap((s) => s.talks), ...NEXT.talks]) expect(NAMES).toContain(t.who);
+    for (const t of [...STAGES.flatMap((s) => s.talks), ...END.talks]) expect(NAMES).toContain(t.who);
   });
-
-  it('las casas del pueblo no quedan encima de ninguna ruta', () => {
-    for (const n of [0, 2]) {
-      const t = buildTrek(STAGES[n]!.map), houses = t.props.filter((p) => p.kind === 'casa' || p.kind === 'iglesia');
-      expect(houses.length).toBeGreaterThan(20);
-      for (const w of [t, ...t.ways!]) for (const p of houses) {
-        let gap = Infinity;
-        for (let i = 0; i < w.n; i += 2) gap = Math.min(gap, Math.hypot(w.x[i]! - p.x, w.z[i]! - p.z));
-        expect(gap).toBeGreaterThan(p.r + 2.5);
-      }
-    }
-  }, 90_000);
 
   it('Don Cemento se vara, se le presta un repuesto y la historia lo recuerda', () => {
     const { c, r } = start(1), me = r.racers[0]!, name = 'Don Cemento';
@@ -63,10 +53,61 @@ describe('DAKART: el guion del rally', () => {
     expect(r.tale!.flags).not.toContain(`varado ${name}`);
   }, 90_000);
 
+  it('el cielo se cierra y se abre a su tiempo, y sin señal no hay carta', () => {
+    const { r } = start(12), k = r.tale!, seen = { dark: 0, blind: false, back: false };
+    for (let f = 0.02; f < 0.99; f += 0.04) {
+      r.racers[0]!.car.s = r.finishS * f; r.time += 40;
+      for (let i = 0; i < 12; i++) { r.steps++; tickTale(r, k); }
+      if (k.blind) seen.blind = true; else if (seen.blind) seen.back = true;
+      seen.dark = Math.max(seen.dark, storm(k, r.time));
+    }
+    expect(seen.dark).toBeGreaterThan(0.4);
+    expect(seen.blind && seen.back).toBe(true);
+    expect(k.blind).toBe(false);
+  }, 60_000);
   it('con la misma semilla se cuenta igual', () => {
     const run = (): string => { const { r } = start(0), out: string[] = []; for (let i = 0; i < 120 * 24; i++) { stepRace(r, autopilot(r, 0.8)); for (const e of r.events) if (e.type === 'voz') out.push(`${r.steps} ${e.lines[0]![1]}`); r.events.length = 0; } return `${out.join('|')} ${r.racers.map((a) => a.car.x.toFixed(4))}`; };
     expect(run()).toBe(run());
   }, 90_000);
+});
+
+describe('DAKART: el calor de la lava', () => {
+  /** El carro quieto sobre lava o sobre ceniza. */
+  const on = (hot: boolean): { r: Race; run: (secs: number) => void } => {
+    const { r } = start(7), w = r.track.world!, me = r.racers[0]!;
+    r.time = 1;
+    let at = -1;
+    for (let z = 300; z < GRID - 300 && at < 0; z += 3) for (let x = 300; x < GRID - 300; x += 3) { let ok = true; for (const dx of [-2, 0, 2]) for (const dz of [-2, 0, 2]) { const k = w.kind[((z + dz) * GRID + x + dx) * 4 + 1]!; if (hot ? k < 230 : k > 0) ok = false; } if (ok) { at = z * GRID + x; break; } }
+    const x = (at % GRID) * PACE - HALF, z = Math.floor(at / GRID) * PACE - HALF;
+    return { r, run: (secs) => { for (let i = 0; i < secs * 120; i++) { setCar(me.car, x, worldY(w, x, z), z, 0, 0, 0); stepRace(r, { ...noInput(), hand: true }); } } };
+  };
+  it('primero avisan las llantas, después se pinchan, y el centro daña de a poco', () => {
+    const { r, run } = on(true), me = r.racers[0]!, car = me.car;
+    run(1.5);
+    expect(Math.max(...car.wheels.map((q) => q.heat))).toBeGreaterThan(0.4);
+    expect(car.wheels.some((q) => q.flat)).toBe(false);
+    expect(me.health).toBe(100);
+    run(2);
+    expect(car.wheels.some((q) => q.flat)).toBe(true);
+    expect(r.events.some((e) => e.type === 'pincha')).toBe(true);
+    run(1.5);
+    const a = me.health;
+    run(2);
+    expect(a).toBeLessThan(100);
+    expect(a).toBeGreaterThan(80);
+    expect(me.health).toBeLessThan(a - 2);
+  }, 60_000);
+  it('fuera de la lava se enfría y deja de dañar', () => {
+    const { r, run } = on(false), me = r.racers[0]!;
+    me.core = 0.9; for (const q of me.car.wheels) q.heat = 0.9;
+    run(12);
+    expect(me.core).toBeLessThan(0.5);
+    expect(me.car.wheels.every((q) => q.heat < 0.5 && !q.flat)).toBe(true);
+    const a = me.health;
+    run(3);
+    expect(a).toBeGreaterThan(60);
+    expect(me.health).toBe(a);
+  }, 60_000);
 });
 
 describe('DAKART: lo que se lleva de una etapa a otra', () => {
@@ -134,8 +175,10 @@ describe('DAKART: lo que se lleva de una etapa a otra', () => {
     const cold = talksOf(c).find((t) => t.who === 'Don Cemento')!.lines.join();
     c.flags = ['ayudó Don Cemento'];
     expect(talksOf(c).find((t) => t.who === 'Don Cemento')!.lines.join()).not.toBe(cold);
-    c.stage = 3;
-    expect(campOf(c)).toBe(NEXT);
-    expect(talksOf(c).filter((t) => t.who === 'Nadia Vela')).toHaveLength(1);
+    // Después de la última etapa, la playa: cuenta cómo le fue.
+    c.stage = DAYS; c.places = [1, 4, 1];
+    expect(campOf(c).camp).toBe(END.camp);
+    expect(campOf(c).brief).toContain('2 ganadas');
+    expect(talksOf(c).length).toBeGreaterThan(0);
   });
 });

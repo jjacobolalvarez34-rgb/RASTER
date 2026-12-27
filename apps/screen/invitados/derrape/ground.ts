@@ -23,6 +23,12 @@ interface Soil {
   /** Costra: sal o hielo. `brine`: desde dónde aparece el segundo color. */
   crust: [string, string]; brines: [string, string]; rim: string; crustLayer: Layer; crustRough: [number, number]; brine: number;
   grass: [string, string, string]; trail: string; tuft: number;
+  /** Las matas altas, de la más oscura a la más clara. */
+  blade?: [string, string];
+  /** La costra es una lámina de agua que refleja: a qué altura está. */
+  mirror?: number;
+  /** Tierra de volcán: conos de escoria, coladas en cuerdas y ríos de lava donde va la costra. Es cuánto brilla. */
+  lava?: number;
 }
 const SOILS: Record<string, Soil> = {
   travesia: {
@@ -43,6 +49,68 @@ const SOILS: Record<string, Soil> = {
     crust: ['#cfc3b2', '#e8e0d2'], brines: ['#b89f86', '#cdb9a0'], rim: '#f8f4ea', crustLayer: 'nieve', crustRough: [0.7, 0.45], brine: 0.5,
     grass: ['#72754f', '#9c966c', '#55684f'], trail: '#5e5044', tuft: 0.05,
   },
+  // Las etapas del rally (D-158): cada una con su tierra.
+  garganta: {
+    tones: ['#c2562c', '#d9763f', '#eab27a', '#b0452a', '#8a2f22', '#cf6733', '#f0cf9c', '#bd5a30', '#96493a', '#e09a58', '#a83c25', '#dfa86c', '#7c2b22', '#cc6c3c'], faded: '#c99a78',
+    dust: ['#b5714c', '#cf9a72', '#94705c'], loose: ['#dba070', '#f0c795'], looseLayer: 'arena', cling: 0.66, ripple: 0.9, spark: 1,
+    crust: ['#cabfbf', '#ded9d7'], brines: ['#cd7b8a', '#dca0a0'], rim: '#f7f3f1', crustLayer: 'nieve', crustRough: [0.62, 0.16], brine: 0.5,
+    grass: ['#7c7a4c', '#a49a64', '#5f6c48'], trail: '#6a4636', tuft: 0.6,
+  },
+  espejo: {
+    tones: ['#6f5a50', '#8a7466', '#a89280', '#5f4c46', '#7c675a', '#94806f', '#544540', '#9c8674'], faded: '#a8988c',
+    dust: ['#93806f', '#b3a08c', '#857a70'], loose: ['#d8c8ae', '#ece0cb'], looseLayer: 'arena', cling: 0.6, ripple: 0.5, spark: 1.3,
+    crust: ['#e6e9ee', '#f8fafc'], brines: ['#a9c4d6', '#cfe0ea'], rim: '#ffffff', crustLayer: 'hielo', crustRough: [0.2, 0.05], brine: 0.34,
+    grass: ['#7a774f', '#9c966c', '#5f6a4f'], trail: '#c9c6c2', tuft: 0.2, mirror: 6,
+  },
+  verde: {
+    tones: ['#5a4636', '#6b5440', '#7c6650', '#4c3b2f', '#655040', '#584a3c', '#72604c'], faded: '#7c7260',
+    dust: ['#5f4730', '#77593c', '#4f4634'], loose: ['#6d4c30', '#87623e'], looseLayer: 'barro', cling: 0.6, ripple: 0.1, spark: 0.4,
+    crust: ['#6b5a40', '#86724e'], brines: ['#4c5a3c', '#67734a'], rim: '#a0906a', crustLayer: 'barro', crustRough: [0.4, 0.2], brine: 0.4,
+    grass: ['#3f6b2a', '#6b8f38', '#2c5526'], trail: '#54402c', tuft: 1.5, blade: ['#1f3a14', '#5f8a30'],
+  },
+  puna: {
+    tones: ['#7e5a48', '#94695a', '#a98270', '#6c4c40', '#8a7a6c', '#b0907a', '#5e443c', '#9c7462'], faded: '#a8988a',
+    dust: ['#93796a', '#b09684', '#7e736a'], loose: ['#c8ac8c', '#dcc6a8'], looseLayer: 'arena', cling: 0.62, ripple: 0.8, spark: 1,
+    crust: ['#b8584c', '#d48470'], brines: ['#8f2f34', '#b9483f'], rim: '#f4e6da', crustLayer: 'nieve', crustRough: [0.3, 0.08], brine: 0.62,
+    grass: ['#a08f48', '#c9b25e', '#7f7a40'], trail: '#6a584c', tuft: 0.9, blade: ['#6a5a2c', '#c4a850'],
+  },
+  ceniza: {
+    tones: ['#2e2e32', '#3a3a3e', '#484648', '#28282e', '#424042', '#524e4e', '#202024', '#54403a'], faded: '#5c5456',
+    // Aquí el polvo es ceniza negra, parda y morada; las salmueras son el rojo y el naranja de los conos, y el borde, el ocre.
+    dust: ['#3c393a', '#5a4f4a', '#56454c'], loose: ['#3b393c', '#514d4e'], looseLayer: 'arena', cling: 0.6, ripple: 0.5, spark: 0.7,
+    crust: ['#1d1f23', '#4c5058'], brines: ['#8c4a3a', '#ad6a44'], rim: '#a48c62', crustLayer: 'roca', crustRough: [0.5, 0.95], brine: 0.5,
+    grass: ['#4c5038', '#68683f', '#3c4430'], trail: '#28242a', tuft: 0.15, lava: 1,
+  },
+  colores: {
+    tones: ['#b8433a', '#e0a04c', '#7fa08a', '#d86f4a', '#8c4a6a', '#efd08c', '#a8505c', '#c9803c', '#6f8f94', '#e6b870', '#9c3c38', '#d6c4a0', '#7a4f74', '#c65a3c'], faded: '#c8a890',
+    dust: ['#c07c5c', '#d9a684', '#a07a74'], loose: ['#e0b088', '#f2d3ae'], looseLayer: 'arena', cling: 0.6, ripple: 0.6, spark: 1,
+    crust: ['#e2d6d0', '#f4ece6'], brines: ['#d88a8c', '#e8b4a8'], rim: '#fffaf4', crustLayer: 'nieve', crustRough: [0.6, 0.24], brine: 0.4,
+    grass: ['#7d8050', '#a8a068', '#64744e'], trail: '#7c5446', tuft: 0.4,
+  },
+  glaciar: {
+    tones: ['#3f4a58', '#525e6c', '#667380', '#37414e', '#5a6672', '#48535f', '#74818c'], faded: '#8494a4',
+    dust: ['#5f666e', '#7c858e', '#6a7078'], loose: ['#d6e4f2', '#f2f8fd'], looseLayer: 'nieve', cling: 0.62, ripple: 0.75, spark: 1.7,
+    crust: ['#7fc4e0', '#b4e2f0'], brines: ['#1f6f9c', '#4aa0c4'], rim: '#eefaff', crustLayer: 'hielo', crustRough: [0.16, 0.04], brine: 0.5,
+    grass: ['#5c6850', '#8a9068', '#4c5c4c'], trail: '#8fa2b4', tuft: 0.1,
+  },
+  otono: {
+    tones: ['#5c4a3e', '#6e5a4a', '#806c58', '#4e4038', '#68584c', '#75624e'], faded: '#85786a',
+    dust: ['#6a5038', '#846648', '#5c4c3a'], loose: ['#7a5838', '#946e46'], looseLayer: 'barro', cling: 0.6, ripple: 0.15, spark: 0.4,
+    crust: ['#7f97a4', '#a4b8c0'], brines: ['#4c6a7a', '#6c8894'], rim: '#c4d0d2', crustLayer: 'hielo', crustRough: [0.14, 0.04], brine: 0.6,
+    grass: ['#8a6438', '#ab8a4a', '#6c5a34'], trail: '#54402e', tuft: 1.35, blade: ['#5c3a1c', '#b8803a'],
+  },
+  fiordo: {
+    tones: ['#4a4e52', '#5c6062', '#6e7070', '#40444a', '#585856', '#666a6a', '#7c7a74'], faded: '#8a8e8c',
+    dust: ['#5a564c', '#746e60', '#4e5048'], loose: ['#8f8c80', '#b0ab9c'], looseLayer: 'grava', cling: 0.6, ripple: 0.3, spark: 0.8,
+    crust: ['#9aa4a6', '#b8c0c0'], brines: ['#6c8088', '#8a9ca0'], rim: '#d8dede', crustLayer: 'nieve', crustRough: [0.4, 0.2], brine: 0.4,
+    grass: ['#4e6e3a', '#7f9550', '#3a5a38'], trail: '#5c5648', tuft: 1.3, blade: ['#2c4420', '#8a9450'],
+  },
+  final: {
+    tones: ['#7a6a54', '#8f7e64', '#a4937a', '#6c5d4c', '#86755e', '#988870'], faded: '#a89c86',
+    dust: ['#84705a', '#9f8a70', '#74695a'], loose: ['#cbb48c', '#e2cfa8'], looseLayer: 'arena', cling: 0.6, ripple: 0.95, spark: 1.1,
+    crust: ['#cfc3b2', '#e8e0d2'], brines: ['#b89f86', '#cdb9a0'], rim: '#f8f4ea', crustLayer: 'nieve', crustRough: [0.7, 0.45], brine: 0.5,
+    grass: ['#8f8a48', '#c8b45e', '#6c7a46'], trail: '#6e5c48', tuft: 1.5, blade: ['#6a5a28', '#c0a050'],
+  },
 };
 /** Lo mismo, como lo lee la tarjeta de video: cuatro números por renglón. */
 function packSoil(s: Soil): Float32Array {
@@ -56,6 +124,7 @@ function packSoil(s: Soil): Float32Array {
 export class WorldGround {
   private readonly soil: Soil;
   private readonly palette: Float32Array;
+  private readonly blade: Float32Array;
   readonly height: WebGLTexture;
   readonly bake: WebGLTexture;
   readonly kind: WebGLTexture;
@@ -88,6 +157,7 @@ export class WorldGround {
     };
     this.soil = SOILS[world.land] ?? SOILS.travesia!;
     this.palette = packSoil(this.soil);
+    this.blade = new Float32Array((this.soil.blade ?? ['#000000', '#000000']).flatMap((c) => [...hex(c), 1]));
     this.height = tex(gl.R32F, gl.RED, gl.FLOAT, world.height, GRID, GRID, false);
     this.bake = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bakeLight(world, sun), GRID, GRID, true);
     this.kind = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, world.kind, GRID, GRID, true);
@@ -145,11 +215,13 @@ export class WorldGround {
     }
   }
 
+  /** Altura de la lámina de agua del salar, o null si aquí no hay. */
+  get film(): number | null { return this.soil.mirror ?? null; }
   /** Matas de pasto alrededor de la cámara: nacen en la tarjeta de video, según la tierra que pisan. */
   tufts(p: Program, side: number): void {
     const { gl } = this;
     this.shade(p);
-    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).i('uSide', side).f('uTuft', this.soil.tuft, this.world.land === 'nevado' ? 0.25 : 1);
+    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).i('uSide', side).f('uTuft', this.soil.tuft, ['nevado', 'glaciar'].includes(this.world.land) ? 0.25 : 1).v4('uBlade[0]', this.blade);
     gl.bindVertexArray(this.none);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, BLADES * 9, side * side);
   }
@@ -175,7 +247,7 @@ export class WorldGround {
     const many = Math.min(found.length, 600);
     for (let i = 0; i < many; i++) { const f = found[i]!; this.list[i * 4] = f[1]; this.list[i * 4 + 1] = f[2]; this.list[i * 4 + 2] = f[3]; this.list[i * 4 + 3] = f[4]; }
     this.shade(p);
-    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).tex('uStrata', 9, gl.TEXTURE_2D, this.strata).v4('uSoil[0]', this.palette);
+    p.tex('uH', 6, gl.TEXTURE_2D, this.height).tex('uKind', 8, gl.TEXTURE_2D, this.kind).tex('uStrata', 9, gl.TEXTURE_2D, this.strata).f('uFilm', this.soil.mirror === undefined ? 0 : 1).f('uLava', this.soil.lava ?? 0).v4('uSoil[0]', this.palette);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.list, 0, many * 4);
@@ -296,6 +368,7 @@ uniform mat4 uVP;
 uniform vec3 uEye;
 uniform float uTime, uWaterY;
 uniform int uSide;
+uniform vec4 uBlade[2];
 uniform vec2 uTuft; // en general y sobre la tierra suelta
 out vec3 vPos;
 out vec4 vTone; // color y cuánto falta para la punta
@@ -339,6 +412,7 @@ void main() {
   p.x += up * up * tall * 0.25;
   vPos = p;
   vec3 dry = mix(vec3(0.42, 0.3, 0.13), vec3(0.56, 0.44, 0.22), h1), wet = mix(vec3(0.2, 0.22, 0.08), vec3(0.46, 0.4, 0.18), h1 * 0.7 + patch_ * 0.4);
+  if (uBlade[1].x > 0.0) wet = mix(uBlade[0].rgb, uBlade[1].rgb, h1 * 0.6 + patch_ * 0.5);
   vTone = vec4(mix(dry, wet, k.b), up);
   vLit = vec2(b.b, b.a);
   gl_Position = uVP * vec4(p, 1.0);
@@ -386,7 +460,11 @@ uniform sampler2D uBake, uKind, uStrata, uNoise;
 uniform sampler2DArray uMats;
 uniform vec4 uSoil[15];
 uniform vec4 uWorld;
-uniform float uWaterY;
+uniform float uWaterY, uFilm, uLava;
+#ifdef MIRROR
+uniform sampler2D uMirror;
+uniform vec2 uPx;
+#endif
 #ifdef LIGHTS
 uniform vec4 uLight[LIGHTS];
 uniform vec4 uLightCol[LIGHTS];
@@ -421,7 +499,7 @@ void main() {
   vec4 wide = texture(uNoise, xz * 0.0017), mid = texture(uNoise, xz * 0.021);
 
   // La montaña: grande para verse de lejos, y la misma piedra más chica al acercarse.
-  float hill = smoothstep(0.985, 0.9, flat_), crags = hill * smoothstep(5200.0, 2600.0, dist);
+  float hill = smoothstep(0.985, 0.9, flat_), crags = uLava > 0.0 ? 0.0 : hill * smoothstep(5200.0, 2600.0, dist);
   vec2 big = vec2(0.5), small = vec2(0.5);
   vec3 tilt = vec3(0.0), tilt2 = vec3(0.0);
   if (crags > 0.02) {
@@ -445,7 +523,7 @@ void main() {
   rock = mix(rock, vec3(dot(rock, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.62, 0.66), smoothstep(0.1, 0.7, k.b) * 0.9);
   vec3 dust = mix(mix(uSoil[1].rgb, uSoil[2].rgb, wide.g), uSoil[3].rgb, k.b);
   vec3 col = mix(mix(rock, dust, 0.62), rock, cliff);
-  float rough = 0.9, ripple = 0.0, soft = 0.0;
+  float rough = 0.9, ripple = 0.0, soft = 0.0, film = 0.0;
 
   // Arena, sal y páramo encima. La piedra empinada siempre asoma.
   // La arena y la nieve se quedan en las cornisas y en lo hundido; lo que sale queda pelado.
@@ -455,6 +533,71 @@ void main() {
   col = mix(col, dune, sand);
   ripple = sand * uSoil[1].w;
   float salt = smoothstep(0.35, 0.65, k.g + (mid.b - 0.4) * 0.2);
+  float field = 0.0;
+  vec3 fire = vec3(0.0);
+  if (uLava > 0.0) {
+    salt = 0.0;
+    // Conos de escoria: ceniza lisa, con el óxido en manchones que la pendiente estira hacia abajo.
+    // Para eso cada punto pregunta de qué color es la tierra que tiene ladera arriba.
+    float steep = smoothstep(0.012, 0.075, 1.0 - flat_);
+    if (steep > 0.0) {
+      vec2 q = xz, d = N.xz / max(length(N.xz), 0.001);
+      float run = 0.0, lod = log2(max(px * 5.4, 1.0));
+      for (int i = 0; i < 4; i++) {
+        // Dos tamaños girados entre sí: con uno solo, de lejos se ve la misma mancha repetida en cuadros.
+        run += (i & 1) == 0 ? textureLod(uNoise, q * 0.021, lod).r : textureLod(uNoise, vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) * 0.0067, max(lod - 1.65, 0.0)).r;
+        q -= d * (13.0 + float(i) * 9.0);
+        d = normalize(textureLod(uBake, (q - uWorld.xy) * uWorld.z, 1.0).rg * 2.0 - 1.0 + 0.0001);
+      }
+      run = (run * 0.25 - 0.5) * 0.9;
+      vec4 far = textureLod(uNoise, q * 0.0011 + 0.37, 0.0), hue = textureLod(uNoise, xz * 0.00031, 0.0);
+      float warm = smoothstep(0.36, 0.6, hue.r), top = smoothstep(60.0, 190.0, vPos.y);
+      vec3 cin = mix(uSoil[1].rgb, uSoil[2].rgb, smoothstep(0.4, 0.62, far.g + run));
+      cin = mix(cin, uSoil[3].rgb, smoothstep(0.42, 0.56, far.r + run * 0.8) * 0.8);
+      cin = mix(cin, uSoil[8].rgb, smoothstep(0.47, 0.64, far.r + run + top * 0.06) * (0.25 + 0.75 * warm));
+      cin = mix(cin, uSoil[9].rgb, smoothstep(0.49, 0.7, far.g + run * 0.9 + top * 0.07) * (0.15 + 0.85 * warm));
+      cin = mix(cin, uSoil[10].rgb, smoothstep(0.56, 0.72, 1.0 - far.r + run * 0.8) * 0.7 * warm);
+      col = mix(col, cin * (0.8 + 0.4 * mid.r), steep);
+    }
+    ripple *= 1.0 - steep;
+    // La colada: lenguas de corteza, y a manchones el escombro que cargan encima.
+    field = smoothstep(0.38, 0.6, 1.0 - k.r + (mid.r - 0.5) * 0.7);
+    if (field > 0.0) {
+      vec2 bend = (mid.rg - 0.5) * 0.35;
+      float heap = smoothstep(0.47, 0.6, wide.g + (mid.g - 0.5) * 0.35) * (1.0 - smoothstep(0.02, 0.3, k.g)), lod = log2(max(px * 256.0, 0.01));
+      // Solo se lee lo que se va a ver: corteza, escombro, o los dos en la franja donde se juntan.
+      vec4 toe = vec4(0.5), clink = vec4(0.5), skin = vec4(0.5);
+      if (heap < 0.98) toe = textureLod(uMats, vec3(xz * 0.037 + bend, 16.0), max(lod - 5.3, 0.0));
+      if (heap > 0.02) clink = textureLod(uMats, vec3(xz.yx * 0.07 + bend * 0.6, 17.0), max(lod - 4.4, 0.0));
+      if (heap < 0.98 && near > 0.0) skin = textureLod(uMats, vec3(xz.yx * vec2(0.19, -0.19) + 0.4, 16.0), max(lod - 2.9, 0.0));
+      vec3 bark = mix(uSoil[6].rgb, uSoil[7].rgb, smoothstep(0.25, 0.75, toe.r)) * mix(1.0, skin.r * 2.0, 0.6 * near), pile = mix(uSoil[6].rgb, uSoil[2].rgb * 1.15, smoothstep(0.2, 0.75, clink.r));
+      pile = mix(pile, uSoil[13].rgb, 0.35 * smoothstep(0.55, 0.7, mid.b) * smoothstep(0.45, 0.6, clink.r));
+      col = mix(col, mix(bark, pile, heap), field);
+      rough = mix(rough, mix(uSoil[6].w, uSoil[7].w, heap), field);
+      vec2 lean = mix((toe.gb * 2.0 - 1.0) * 1.15 + (skin.gb * 2.0 - 1.0) * 0.55 * fine, (clink.gb * 2.0 - 1.0) * 1.3, heap);
+      N = normalize(N + vec3(lean.x, 0.0, lean.y) * field * smoothstep(1500.0, 200.0, dist));
+      // El fuego: vivo en el río, y en las juntas de la corteza solo cerca de él.
+      float edge = k.g + (mid.g - 0.5) * 0.5 - (toe.a - 0.5) * 0.45, melt = smoothstep(0.5, 0.6, edge) * field;
+      float gap = smoothstep(0.34, 0.12, toe.a) * (0.4 + 0.6 * smoothstep(0.5, 0.2, skin.a)), close = smoothstep(0.03, 0.42, k.g + (mid.b - 0.5) * 0.12);
+      float heat = gap * close * (1.0 - heap) * 0.6 * field;
+      if (melt > 0.0) {
+        // Corre ladera abajo con la costra partida encima: dos copias que se turnan, para que nunca se estire.
+        vec2 d = b.rg * 2.0 - 1.0; d /= max(length(d), 0.05);
+        float t0 = fract(uTime * 0.07), t1 = fract(t0 + 0.5), turn = abs(t0 * 2.0 - 1.0), l1 = max(lod - 3.3, 0.0);
+        vec4 a0 = textureLod(uNoise, xz * 0.1 - d * t0 * 0.5, l1), a1 = textureLod(uNoise, xz * 0.1 + 0.37 - d * t1 * 0.5, l1);
+        // Placas negras: enteras hacia la orilla y sueltas en el centro, con hilos de fuego entre una y otra.
+        float body = mix(a0.r, a1.r, turn) * 0.5 + mid.r * 0.2 + mix(0.5, 1.0 - skin.a, near) * 0.3, seam = smoothstep(0.46, 0.24, skin.a) * smoothstep(0.4, 0.62, mix(a0.g, a1.g, turn) + (edge - 0.8) * 0.2);
+        float open = smoothstep(0.51, 0.6, body + (edge - 0.85) * 0.16 + (1.0 - near) * 0.045);
+        heat = max(heat, melt * max(open * (0.42 + 0.58 * smoothstep(0.53, 0.7, body)) * (0.55 + 0.45 * smoothstep(0.75, 0.35, skin.a)), seam * 0.55));
+        col *= 1.0 - 0.45 * melt;
+      }
+      heat *= 0.88 + 0.12 * sin(uTime * 0.8 + wide.r * 40.0);
+      // De rojo oscuro a amarillo, como brilla de verdad algo que se enfría.
+      fire = uLava * (vec3(1.25, 0.085, 0.01) * smoothstep(0.02, 0.4, heat) + vec3(1.35, 0.42, 0.03) * smoothstep(0.35, 0.8, heat) + vec3(1.1, 0.85, 0.16) * smoothstep(0.78, 1.0, heat));
+      // Y tiñe la corteza de al lado.
+      fire += uLava * col * vec3(1.5, 0.2, 0.02) * field * smoothstep(0.08, 0.7, k.g);
+    }
+  }
   if (salt > 0.01) {
     // Costra en polígonos con el borde levantado, y charcos rosados de salmuera.
     float c1 = texture(uNoise, xz * 0.0105).b, c2 = texture(uNoise, xz * 0.041 + 0.3).b;
@@ -464,6 +607,8 @@ void main() {
     col = mix(col, mix(mix(white, pink, brine * 0.85), uSoil[10].rgb, clamp(crust, 0.0, 1.0) * 0.8), salt);
     rough = mix(rough, mix(uSoil[6].w, uSoil[7].w, brine * (1.0 - clamp(crust, 0.0, 1.0))), salt);
     ripple *= 1.0 - salt;
+    // Un dedo de agua quieta: la costra se oscurece y encima queda el cielo.
+    film = uFilm * salt * smoothstep(0.2, 0.36, wide.g + (mid.r - 0.5) * 0.14) * (1.0 - 0.45 * clamp(crust, 0.0, 1.0));
   }
   float moor = smoothstep(0.35, 0.65, k.b + (mid.r - 0.5) * 0.35) * smoothstep(0.62, 0.8, flat_ + (mid.g - 0.5) * 0.2);
   vec3 grass = mix(uSoil[11].rgb, uSoil[12].rgb, wide.b * 0.5 + mid.r * 0.7 - 0.1);
@@ -486,7 +631,7 @@ void main() {
   N = normalize(N + (tilt * 1.05 + tilt2 * 0.95) * bare);
 
   // Detalle de cerca: arena con ondas, piedra o mata, según lo que domine.
-  if (near > 0.0 && (bare < 0.5 || fine > 0.0)) {
+  if (near > 0.0 && field < 0.5 && (bare < 0.5 || fine > 0.0)) {
     int layer = moor > 0.5 && trail < 0.4 ? 7 : salt > 0.5 ? int(uSoil[5].w) : sand > 0.5 ? int(uSoil[4].w) : 2;
     vec4 t = texture(uMats, vec3(xz * 0.24, float(layer)));
     // En la pared empinada ya se ve la piedra, y desde arriba esta textura se estiraría.
@@ -513,7 +658,17 @@ void main() {
   vec3 H = normalize(uSun + V);
   float nh = max(dot(N, H), 0.0);
   light += uSunCol * (0.04 + 0.5 * fres * gloss) * pow(nh, mix(240.0, 9.0, rough)) * mix(2.6, 0.35, rough) * shade * max(s, 0.0);
-  light += skyAt(reflect(-V, N)) * (0.03 + 0.8 * fres) * gloss * ao;
+  if (film > 0.0) {
+    vec3 up = normalize(vec3(N.x, N.y * 9.0, N.z));
+    float sure = film * mix(0.42, 0.94, pow(1.0 - max(dot(up, V), 0.0), 2.0));
+#ifdef MIRROR
+    vec3 deep = texture(uMirror, gl_FragCoord.xy * uPx + up.xz * vec2(0.05, 0.03)).rgb;
+#else
+    vec3 deep = skyAt(reflect(-V, up));
+#endif
+    light = mix(light, deep * vec3(0.9, 0.95, 1.0), sure);
+  } else light += skyAt(reflect(-V, N)) * (0.03 + 0.8 * fres) * gloss * ao;
+  light += fire;
   // Granos que brillan cuando el sol les pega de frente.
   light += uSunCol * ripple * uSoil[2].w * fine * smoothstep(0.94, 1.0, texture(uNoise, xz * 1.7 + V.xz * 0.4).a) * pow(nh, 12.0) * shade * 1.6;
 #ifdef LIGHTS

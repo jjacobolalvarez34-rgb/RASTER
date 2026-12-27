@@ -5,6 +5,8 @@ import type { Fallen } from '../../../../packages/games/derrape/crash.ts';
 import type { HazardKind, PropKind } from '../../../../packages/games/derrape/maps.ts';
 import { axes, rideHeight, type Car } from '../../../../packages/games/derrape/physics.ts';
 import { INTRO, ROOM, type Race, type RaceEvent, type Racer } from '../../../../packages/games/derrape/race.ts';
+import { CONE } from '../../../../packages/games/derrape/rally-lands.ts';
+import { storm } from '../../../../packages/games/derrape/tale.ts';
 import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { REACHED, REPAIR, SERVICE } from '../../../../packages/games/derrape/trek.ts';
 import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts';
@@ -19,7 +21,7 @@ import { cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
 import { Shape } from './mesh.ts';
-import { MOODS, type Mood } from './moods.ts';
+import { MOODS, stormy, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
 import { boothModel, SPOTS } from './set.ts';
@@ -290,6 +292,16 @@ export class Stage {
     this.hurtFlash = 0;
     this.heli.reset();
   }
+  /** Lo que queda de temblor, en segundos, y qué tan fuerte fue. */
+  private tremor = 0;
+  private force = 0;
+  /** El cráter del volcán: humo que sube y lava que salta. Con cada temblor sale más. */
+  private crater(t: Track, dt: number): void {
+    if (t.map.id !== 'rally8' || dt <= 0) return;
+    const p = this.particles, x = CONE.x, z = CONE.z, y = gridHeight(t, x, z) + 40, mad = this.tremor > 0 ? 1 + this.force * 2 : 1, near = Math.random;
+    if (near() < dt * 2.2 * mad) p.add(KIND.humo, [x + (near() - 0.5) * 90, y, z + (near() - 0.5) * 90], [9 + near() * 8, 34 * mad ** 0.5 + near() * 16, 5], [0.17, 0.155, 0.16], 0.72, 70, 26, { grow: 11, drag: 0.03 });
+    if (near() < dt * 13 * mad) p.add(KIND.brillo, [x + (near() - 0.5) * 60, y + 10, z + (near() - 0.5) * 60], [(near() - 0.5) * 34, 38 * mad ** 0.5 + near() * 34, (near() - 0.5) * 34], [6, 1.7, 0.25], 0.9, 7 + near() * 8, 5.5, { fall: 14 });
+  }
   kick(k: number): void {
     this.shake = Math.min(1, this.shake + k);
   }
@@ -298,6 +310,9 @@ export class Stage {
   on(e: RaceEvent, r: Race): void {
     const p = this.particles, me = r.racers[this.tv?.who ?? 0]!.car, near = (x: number, z: number): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / 60, 0, 1);
     const dust = this.mood.dust;
+    if (e.type === 'temblor') { this.tremor = 1.6 + e.force * 1.6; this.force = e.force; return; }
+    if (e.type === 'pincha') { p.burst(KIND.astilla, [e.x, e.y + 0.2, e.z], 14, 6, [0.05, 0.05, 0.05], 1, 0.1, 1.4, { fall: 9 }); p.burst(KIND.humo, [e.x, e.y + 0.2, e.z], 10, 3, [0.6, 0.6, 0.6], 0.7, 0.5, 1, { grow: 2 }); this.kick(0.6); return; }
+    if (e.type === 'quema') { p.burst(KIND.raya, [e.x, e.y, e.z], 26, 7, [7, 2.4, 0.4], 1, 0.03, 0.7, { fall: 9 }); p.burst(KIND.humo, [e.x, e.y, e.z], 6, 2, [0.2, 0.18, 0.18], 0.6, 0.6, 1.4, { grow: 1.8 }); return; }
     if (e.type === 'choque') {
       const at: V3 = [e.x, e.y + 0.2, e.z], n = Math.min(30, 4 + e.hard * 2);
       if (near(e.x, e.z) > 0) {
@@ -351,6 +366,8 @@ export class Stage {
       // Cada llanta tiene su cuarto de la reparación: sale, da vueltas y vuelve a su lugar.
       const turn = clamp((o.work ?? 0) * 4.4 - [0, 1, 3, 2][n]! - 0.2, 0, 1), off = Math.sin(turn * Math.PI);
       local[12] = x + Math.sign(x) * off * 0.85; local[13] = y0 + clamp(w ? w.comp : sink, 0, on.travel + 0.05) * (1 - (o.lift ?? 0)) - off * 0.12; local[14] = z;
+      // Pinchada: queda sobre el rin.
+      if (w?.flat && !turn) { for (let i = 0; i < 11; i++) local[i]! *= 0.88; local[13]! -= on.wheel * 0.12; }
       out.push({ mesh: rig.wheel, m: mul(m, local), paint, paint2, skin: rig.skin, wheel: true, floor: -sp.wheel * 0.7, dirt: (o.dirt ?? 0) * 0.8 });
     });
   }
@@ -362,7 +379,10 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop && !this.home;
+    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = r.tale ? stormy(this.mood, storm(r.tale, r.time), r.tale.sky.rain) : this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop && !this.home;
+    this.crater(t, dt);
+    // El temblor sacude la cámara mientras dura, y se va apagando.
+    if (this.tremor > 0 && dt > 0) { this.tremor -= dt; this.shake = Math.max(this.shake, this.force * 0.75 * Math.min(1, this.tremor)); }
     const mid = (this.mid = tv ? { x: tv.look[0], z: tv.look[2] } : { x: c.x, z: c.z });
     /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
     const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - mid.x, o.z - mid.z) : Math.abs(o.s - c.s));
@@ -455,7 +475,7 @@ export class Stage {
   private plume(a: Racer, dt: number): void {
     const c = a.car;
     if (Math.abs(c.speed) < 7 || a.down > 0 || Math.random() > dt * 7) return;
-    this.particles.add(KIND.humo, [c.x, c.y + 0.6, c.z], [c.vx * 0.12, 1.4 + Math.random(), c.vz * 0.12], DUSTS[c.wheels[2]?.surface ?? ''] ?? this.mood.dust, 0.6, 1.6, 4.5, { grow: 2.1, drag: 0.5 });
+    this.particles.add(KIND.humo, [c.x, c.y + 0.6, c.z], [c.vx * 0.12, 1.4 + Math.random(), c.vz * 0.12], (this.mood.hot ? undefined : DUSTS[c.wheels[2]?.surface ?? '']) ?? this.mood.dust, 0.6, 1.6, 4.5, { grow: 2.1, drag: 0.5 });
   }
 
   private snow: V3 = SNOW;
@@ -476,7 +496,7 @@ export class Stage {
     c.wheels.forEach((w, i) => {
       const id = `${n}:${i}`;
       if (!w.on || a.down > 0 || (a.out && v < 1)) { this.marks.trail(id, 0, 0, 0, 0, 0); return; }
-      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), world = this.scenery!.track.world, ice = !!world && (w.surface === 'nieve' || w.surface === 'hielo' || ((w.surface === 'grava' || w.surface === 'roca') && snowy(world, c.x, c.z))), dust = ice ? this.snow : (world && DUSTS[w.surface]) || mood.dust;
+      const loose = LOOSE.has(w.surface), wet = w.surface === 'agua' || (this.scenery!.track.ford[c.i] ?? 0) > 0, hard = clamp(w.slip - 0.7, 0, 2), world = this.scenery!.track.world, ice = !!world && (w.surface === 'nieve' || w.surface === 'hielo' || ((w.surface === 'grava' || w.surface === 'roca') && snowy(world, c.x, c.z))), dust = ice ? this.snow : (world && !mood.hot && DUSTS[w.surface]) || mood.dust;
       if (far < 60) this.marks.trail(id, w.x, w.y + 0.012, w.z, 0.11 + c.spec.wheel * 0.12, wet ? 0 : loose ? 0.35 + hard * 0.25 : hard > 0.35 ? clamp(hard * 0.5, 0, 0.85) : 0);
       if (v < 2 && hard < 0.4) return;
       const at: V3 = [w.x, w.y + 0.08, w.z];
@@ -510,6 +530,8 @@ export class Stage {
       if (far < 40 && q === rig.model.pipes[0]) lights.push({ p: [o[0] - f[0] * 0.7, o[1] + 0.3, o[2] - f[2] * 0.7], c: [4.5, 1.7, 0.35], reach: 7 });
     }
     if (c.scrape > 0.1 && chance(120)) { const s = Math.sign(c.d) * c.spec.size[0] * 0.5; p.add(KIND.raya, at([s, 0, (Math.random() - 0.5) * 3]), [c.vx * 0.7 + (Math.random() - 0.5) * 4, 1 + Math.random() * 3, c.vz * 0.7 + (Math.random() - 0.5) * 4], [6, 3.2, 0.9], 1, 0.02, 0.45, { fall: 11 }); }
+    // Lo que se recalentó echa humo: las llantas y, después, el capó.
+    if (!a.out) { for (const q of c.wheels) if (q.heat > 0.55 && chance(q.heat * 7)) p.add(KIND.humo, [q.x, q.y + 0.25, q.z], [c.vx * 0.5, 1.2, c.vz * 0.5], [0.3, 0.28, 0.28], 0.5, 0.3, 1, { grow: 1.4 }); if (a.core > 0.4 && chance(a.core * 16)) p.add(KIND.humo, at([0, 0.35, c.spec.size[2] * 0.36]), [c.vx * 0.6, 2, c.vz * 0.6], [0.75, 0.75, 0.78], 0.5, 0.35, 1.2, { grow: 2 }); }
     // Ya en su carpa, el carro solo echa un hilo de humo.
     if (a.out && !n && this.home) { if (chance(5)) p.add(KIND.humo, at([0, 0.45, c.spec.size[2] * 0.34]), [0.2, 1.3, 0.1], [0.12, 0.12, 0.12], 0.4, 0.3, 1.6, { grow: 1.2 }); }
     else if (a.out) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }

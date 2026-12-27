@@ -14,6 +14,16 @@ const INKS: Record<string, readonly (readonly [number, number, number])[]> = {
   travesia: [[222, 160, 122], [232, 205, 142], [246, 236, 232], [188, 204, 150]],
   nevado: [[176, 172, 168], [246, 249, 252], [152, 204, 226], [186, 200, 146]],
   duna: [[208, 172, 136], [238, 214, 160], [246, 240, 230], [188, 204, 150]],
+  garganta: [[226, 158, 116], [238, 206, 150], [246, 236, 232], [188, 200, 142]],
+  espejo: [[206, 186, 168], [236, 222, 196], [200, 222, 236], [200, 204, 152]],
+  verde: [[196, 176, 146], [206, 172, 128], [190, 204, 160], [152, 192, 124]],
+  puna: [[214, 188, 166], [230, 212, 180], [220, 138, 124], [220, 208, 140]],
+  ceniza: [[128, 118, 118], [196, 186, 180], [238, 110, 50], [176, 178, 140]],
+  colores: [[226, 160, 132], [240, 212, 172], [240, 228, 222], [196, 200, 146]],
+  glaciar: [[168, 178, 190], [244, 248, 252], [140, 200, 228], [186, 200, 160]],
+  otono: [[204, 182, 156], [222, 178, 122], [168, 200, 214], [232, 186, 120]],
+  fiordo: [[186, 186, 182], [214, 210, 198], [204, 212, 214], [172, 200, 142]],
+  final: [[212, 194, 160], [238, 220, 174], [246, 240, 230], [222, 212, 140]],
 };
 /** Una cumbre es lo más alto en este radio (en cuadros de 4 m), y sobresale al menos estos metros. */
 const PEAK = 96, RISE = 45;
@@ -50,7 +60,7 @@ export class TrekMap {
       const c = z * N + x, o = ((N - 1 - z) * N + N - 1 - x) * 4, y = h[c]!, e = h[z * N + Math.min(N - 1, x + 1)]!, f = h[Math.min(N - 1, z + 1) * N + x]!;
       // Sombra de cerro con la luz desde arriba a la izquierda, como en las cartas de papel. Lo alto, más tostado.
       const x0 = Math.max(0, x - 3), x1 = Math.min(N - 1, x + 3), z0 = Math.max(0, z - 3), z1 = Math.min(N - 1, z + 3), wet = y < w.waterY;
-      const shade = clamp(1 - ((h[z * N + x1]! - h[z * N + x0]!) + (h[z1 * N + x]! - h[z0 * N + x]!)) * 0.026, 0.45, 1.16) * (1 - clamp((y - low) / 420, 0, 1) * (w.land === 'nevado' ? 0 : 0.16));
+      const shade = clamp(1 - ((h[z * N + x1]! - h[z * N + x0]!) + (h[z1 * N + x]! - h[z0 * N + x]!)) * 0.026, 0.45, 1.16) * (1 - clamp((y - low) / 420, 0, 1) * (w.land === 'nevado' || w.land === 'glaciar' ? 0 : 0.16));
       // Curvas de nivel cada 10 m, y más gruesas cada 50.
       const hi = Math.max(y, e, f), lo = Math.min(y, e, f), steep = hi - lo > 6, line = wet ? 0 : Math.floor(hi / 50) !== Math.floor(lo / 50) ? 0.75 : !steep && Math.floor(hi / 10) !== Math.floor(lo / 10) ? 0.3 : 0;
       for (let i = 0; i < 3; i++) {

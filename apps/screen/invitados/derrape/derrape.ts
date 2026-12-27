@@ -6,7 +6,7 @@ import './derrape.css';
 import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
 import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
-import { brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
@@ -22,7 +22,7 @@ import { Duo, myHalf } from './duo.ts';
 import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { closeLoading, openLoading } from './loading.ts';
-import { Opening, splash } from './opening.ts';
+import { Opening, splash, type Chapter } from './opening.ts';
 import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
 import { Pace } from './pace.ts';
 import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
@@ -254,7 +254,7 @@ addEventListener('keydown', (e) => {
   idle = 0;
   if (logo) return logo();
   if (e.code === 'KeyM') { setMuted(!muted); duo?.relay('raster-sound', { muted }); return; }
-  if (opening && !paused) { if (e.code === 'KeyP') togglePause(); else if (e.code === 'Escape' || e.code === 'Enter') opening.close(); else if (e.code === 'KeyB' || e.code === 'Space' || e.code === 'Backspace' || device === 'celular') opening.skip(); return; }
+  if (opening && !paused) { if (e.code === 'KeyP') togglePause(); else if (e.code === 'Escape' || e.code === 'Enter') { if (!opening.ask(true) && e.code === 'Escape') togglePause(); } else if (e.code === 'KeyB' || e.code === 'Space' || e.code === 'Backspace' || device === 'celular') opening.ask(false); return; }
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
   if (e.code === 'KeyP' || (e.code === 'Escape' && !watching)) return togglePause();
@@ -284,7 +284,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (logo) return logo();
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
-  if (opening && !paused) { if (button === 'start') opening.close(); else if (button === 'b' || button === 'a') opening.skip(); return; }
+  if (opening && !paused) { if (button === 'start') { if (!opening.ask(true)) togglePause(); } else if (button === 'b' || button === 'a') opening.ask(false); return; }
   if (button === 'start') return togglePause();
   if (paused && race?.net && button === 'a') return quit();
   if (watching) { const m = button === 'y' ? 'ok' : PADMENU[button]; if (m) remote(m); return; }
@@ -321,7 +321,8 @@ function rescue(): void {
 /** La carta grande de la Travesía. No pausa: mirarla cuesta. */
 let sheet = false, cross = false, pads = 0;
 function openSheet(on: boolean): void {
-  sheet = on && !!race?.trek && mode === 'race';
+  if (on && race?.tale?.blind) toast('Sin señal: la carta no carga', 'bad');
+  sheet = on && !race?.tale?.blind && !!race?.trek && mode === 'race';
   $('hud-sheet').hidden = !sheet;
 }
 // ---- La transmisión en vivo ----
@@ -1093,7 +1094,9 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   held.clear();
   setPaused(false);
   mode = o.demo ? 'demo' : 'race';
-  const present = settings.opening && !!race.trek && !o.demo && !o.crew && !o.again && !hand;
+  // En el rally, la presentación de cada etapa se ve completa la primera vez, aunque estén apagadas. Después ya se puede saltar.
+  const scene = own && k === 'rally' ? stageOf(own) : null, first = !!scene && own!.shown <= own!.stage;
+  const present = (first || (settings.opening && !o.again)) && !!race.trek && !o.demo && !o.crew && !hand;
   if (mode === 'race') { document.body.classList.add('racing'); half?.racing(true); }
   $('hud').hidden = !!o.demo;
   if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKART'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; put('menu-help', 'Aprieta cualquier botón para jugar'); }
@@ -1131,11 +1134,11 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
     return;
   }
   if (!o.demo) void goLive(race);
-  if (present) presentStage(race);
+  if (present) presentStage(race, null, scene && { open: scene.open, first: own!.stage === 0, locked: first });
   closeLoading($('load'));
 }
 /** La presentación de la etapa. La carrera espera quieta hasta que termine o la salten. Con `event`, la previa: da vueltas hasta la salida. */
-function presentStage(r: Race, event: DakartEvent | null = null): void {
+function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter | null = null): void {
   stage.eve = true;
   sound?.music(0.08);
   opening = new Opening(r, {
@@ -1143,8 +1146,8 @@ function presentStage(r: Race, event: DakartEvent | null = null): void {
     say(l) { stage.talking = l ? 1 - l.who : -1; if (!l) return quiet(); if (l.clips && heard()) sound!.narrate(voiceTape()!, l.clips); },
     keys: () => event ? (device === 'mando' ? `${btn('B')}: otra toma · ${btn('Start')}: a la sala` : device === 'celular' ? 'Un botón: otra toma' : 'B: otra toma · Enter: a la sala') : (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
-    end() { const back = pre; opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); },
-  }, event && { event, left: () => event.at - (link?.clock ?? Date.now()), crew: () => link?.crew ?? [], gather, eyes: () => link?.sala?.eyes ?? 0, me: link?.id ?? 0 });
+    end() { const back = pre; if (part && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); store.set('rally', JSON.stringify(career)); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); },
+  }, event && { event, left: () => event.at - (link?.clock ?? Date.now()), crew: () => link?.crew ?? [], gather, eyes: () => link?.sala?.eyes ?? 0, me: link?.id ?? 0 }, part);
 }
 function finish(): void {
   if (!race) return;
@@ -1210,6 +1213,7 @@ function buildDots(): void {
   const w = race!.track.world;
   if (w) chart.build(w); else { chart.free(); map.build(race!.track); }
   $('hud-compass').hidden = !w;
+  $('hud-chart').classList.remove('lost'); lost = false;
   openSheet(false);
   seen.clear();
   partT = 0;
@@ -1232,6 +1236,7 @@ function toast(text: string, tone = ''): void {
   while (box.childElementCount > 2) box.firstElementChild!.remove();
   setTimeout(() => d.remove(), 1500);
 }
+let lost = false;
 function hud(r: Race): void {
   // Mientras se presentan los equipos, solo la escena.
   const intro = r.time < -3.4;
@@ -1243,9 +1248,12 @@ function hud(r: Race): void {
   put('hud-of', `/${r.racers.length}`);
   if (lastPlace !== r.place) { const b = $('hud-place'); b.classList.remove('up', 'down'); if (lastPlace) { void b.offsetWidth; b.classList.add(r.place < lastPlace ? 'up' : 'down'); } lastPlace = r.place; }
   put('hud-time', clockText(Math.max(0, me.finish || r.time)));
+  // Sin señal: ni brújula ni carta. Se corre mirando el paisaje.
+  const blind = !!r.tale?.blind;
+  if (blind !== lost) { lost = blind; $('hud-chart').classList.toggle('lost', blind); $('hud-compass').hidden = blind || !r.track.world; if (blind) openSheet(false); }
   if (r.trek) {
-    if (mapTick++ % 2 === 0) chart.draw(r, sheet);
-    put('hud-km', `Hito ${Math.min(r.trek.next + 1, r.track.world!.hitos.length)} de ${r.track.world!.hitos.length}`);
+    if (!blind && mapTick++ % 2 === 0) chart.draw(r, sheet);
+    put('hud-km', blind ? 'Sin señal' : `Hito ${Math.min(r.trek.next + 1, r.track.world!.hitos.length)} de ${r.track.world!.hitos.length}`);
     put('hud-cap', heading(r));
     if (sheet) put('hud-known', 'Cuadros de 1 km. Los triángulos son cumbres, con su altura en metros.');
   } else if (mapTick++ % 2 === 0) map.draw(r);
@@ -1274,7 +1282,13 @@ function hud(r: Race): void {
   $('hud-fuel').classList.toggle('low', me.fuel <= 0.15);
   plan.forEach((el, i) => { const v = me.parts[i]!, n = me.out || v > 0.66 ? '3' : v > 0.3 ? '2' : v > 0.04 ? '1' : '0'; if (el.dataset.hurt !== n) el.dataset.hurt = n; });
   // Llantas: vacías en el aire, llenas al comprimirse y rojas al tocar fondo.
-  tires.forEach((el, i) => { const w = me.car.wheels[i]!, v = w.comp / me.car.spec.travel, n = !w.on ? '0' : v > 1 ? 'x' : String(Math.ceil(v * 5)); if (el.dataset.push !== n) el.dataset.push = n; });
+  tires.forEach((el, i) => { const w = me.car.wheels[i]!, v = w.comp / me.car.spec.travel, n = !w.on ? '0' : v > 1 ? 'x' : String(Math.ceil(v * 5)); if (el.dataset.push !== n) el.dataset.push = n; const t = w.heat < 0.2 ? '' : w.heat < BLAND ? '1' : w.heat < 0.8 ? '2' : '3'; if ((el.dataset.heat ?? '') !== t) el.dataset.heat = t; el.classList.toggle('flat', w.flat); });
+  // El calor de la lava: se avisa al pasarse, y el aviso se queda hasta que se enfríe. Lo pinchado, hasta que lo cambien.
+  const flat = me.car.wheels.some((w) => w.flat), soft = Math.max(...me.car.wheels.map((w) => (w.flat ? 0 : w.heat))), edge = BLAND + ($('hud-hot').hidden ? 0.04 : -0.06), warn = me.core > edge ? 'Carro recalentado: déjalo enfriar' : soft > edge ? 'Llantas calientes: déjalas enfriar' : flat ? 'Llanta pinchada: para en un hito ya marcado' : '';
+  $('hud-hot').hidden = !warn || me.finish > 0;
+  $('hud-plan').classList.toggle('hot', me.core > 0.25);
+  put('hud-plan', me.core.toFixed(2), 'v');
+  if (warn) { put('hud-hot', warn); $('hud-hot').style.setProperty('--v', (me.core > edge ? me.core : soft > edge ? soft : 1).toFixed(2)); }
   if (partT <= 0) put('hud-part', '');
   const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || c.speed < 32);
   $('hud-pit').hidden = !shop;
@@ -1324,6 +1338,8 @@ function tell(e: RaceEvent, r: Race): void {
     put('hud-part', PARTS[e.part]!);
     partT = 2;
   } else if (e.type === 'reparado') toast('Carro como nuevo', 'good');
+  else if (e.type === 'pincha') toast('Se pinchó una llanta', 'bad');
+  else if (e.type === 'temblor') toast('Tiembla el suelo', 'bad');
   else if (e.type === 'voz') voices.add(e.lines);
   else if (e.type === 'ayuda') toast(`Ayudaste a ${e.name}`, 'good');
   else if (e.type === 'gasolina') toast(e.empty ? 'Sin gasolina: apenas camina' : r.trek ? 'Poca gasolina: para en un hito' : 'Poca gasolina', 'bad');

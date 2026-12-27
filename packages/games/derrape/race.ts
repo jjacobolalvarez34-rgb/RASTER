@@ -14,7 +14,7 @@ import { clamp, lerp, rng, smooth } from './util.ts';
 import { BOT, FIX, GHOST, HAND, N, NITRO, pack, SIZE } from './wire.ts';
 import { arrive as settle, type Arrival } from './arrival.ts';
 import { pace, tickTale, type Say, type Tale } from './tale.ts';
-import { LINE, PLOT, PLOTS, RUNOFF, SIDE, worldY } from './world.ts';
+import { cellAt, LINE, PLOT, PLOTS, RUNOFF, SIDE, worldY, type World } from './world.ts';
 
 export type Level = 'facil' | 'normal' | 'dificil';
 /** `corner`: qué tanto del agarre usan los rivales en las curvas; `top`: tope en recta (m/s); `drift`: si derrapan. */
@@ -36,6 +36,8 @@ export interface Racer {
   way?: Track;
   input: CarInput;
   health: number;
+  /** Qué tan caliente está el centro del carro, de 0 a 1. Pasada la mitad, se va dañando. */
+  core: number;
   nitro: number;
   /** Segundos que faltan para volver a la vía. */
   down: number;
@@ -77,6 +79,9 @@ export const PARTS = ['Motor', 'Dirección izquierda', 'Dirección derecha', 'Pu
 export const TANK = 840;
 export type RaceEvent =
   | { type: 'fuera'; who: number; name: string }
+  | { type: 'temblor'; force: number }
+  | { /** Una llanta va sobre lava viva. */ type: 'quema'; who: number; x: number; y: number; z: number }
+  | { /** Se reventó una llanta del jugador, de tanto calor. */ type: 'pincha'; x: number; y: number; z: number }
   | { type: 'cuenta'; n: number }
   | { type: 'choque'; who: number; hard: number; x: number; y: number; z: number; part: number }
   | { type: 'explota'; who: number; x: number; y: number; z: number }
@@ -167,7 +172,7 @@ export function newRace(o: RaceOptions): Race {
   const mid = friends ? 1e9 : Math.floor(rivals / 2), many = rivals + 1 > ONE_LINE, grid = (n: number): [number, number] => many && track.world ? [LINE + (n % 2) * STAGGER, ((rivals / 2 - n) * ROOM) / 2] : track.world ? [LINE, (rivals / 2 - (n === rivals && !friends ? mid : n < mid ? n : friends ? n : n + 1)) * ROOM] : [16 + (rivals - n) * Math.min(7.5, 61 / rivals), (n % 2 ? 1 : -1) * track.map.half * 0.42];
   const racer = (spec: CarSpec, name: string, paint: number, land: string, n: number): Racer => {
     const [s, d] = grid(n);
-    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0 };
+    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, core: 0, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0 };
   };
   // Si `me` no está en la lista, este equipo solo mira: todos los carros llegan por la red.
   const eyes = !!friends && !friends.some((f) => f.id === o.me);
@@ -351,6 +356,7 @@ export function stepRace(r: Race, input: CarInput): void {
   for (const f of r.fallen) tickFallen(f, t, DT);
   if (r.trek) explore(r, r.trek);
   if (r.tale) tickTale(r, r.tale);
+  if (r.track.world?.land === 'ceniza' && r.steps % 12 === 0) scorch(r, r.track.world);
   chase(r);
   scoring(r);
 }
@@ -449,9 +455,12 @@ export function arrive(r: Race, id: number, time: number): void {
   if (onlooker(r)) r.events.push({ type: 'meta', place: rank(r, n), who: n });
 }
 
+/** Llantas nuevas y motor frío. */
+function cool(a: Racer): void { a.core = 0; for (const q of a.car.wheels) { q.heat = 0; q.flat = false; } }
 /** Deja el carro como nuevo. */
 function repair(a: Racer): void {
   a.health = 100; a.fuel = 1;
+  cool(a);
   a.car.wear = 0; a.car.bent = 0;
   a.dents.fill(0); a.parts.fill(0);
 }
@@ -478,7 +487,7 @@ function service(r: Race, a: Racer, n: number): void {
     return;
   }
   const k = r.trek!;
-  k.needs = a.health < 99.5 || a.fuel < 0.95 || a.parts.some((v) => v > 0.02);
+  k.needs = a.health < 99.5 || a.fuel < 0.95 || a.parts.some((v) => v > 0.02) || c.wheels.some((q) => q.flat);
   k.near = k.needs && !a.finish && list.some((h, m) => m < k.next && Math.hypot(h.x - c.x, h.z - c.z) < SERVICE);
   // Mientras el botón siga apretado, acelerar no lo corta. Si se suelta, lo avanzado se pierde de a poco.
   if (!k.near || !i.fix) { k.stop = Math.max(0, k.stop - DT * 2); return lift(false); }
@@ -490,7 +499,7 @@ function service(r: Race, a: Racer, n: number): void {
   if (k.stop < REPAIR) return;
   k.stop = 0; k.near = false; k.needs = false;
   // En el rally un arreglo completo gasta un repuesto. Sin repuestos, tanquean y lo dejan andando.
-  if (r.tale && a.health < 99.5 && r.tale.kits < 1) { a.fuel = 1; a.health = Math.max(a.health, 45); a.car.wear *= 0.6; a.car.bent *= 0.4; } else { if (r.tale && (a.health < 99.5 || a.parts.some((v) => v > 0.02))) r.tale.kits--; repair(a); }
+  if (r.tale && a.health < 99.5 && r.tale.kits < 1) { a.fuel = 1; a.health = Math.max(a.health, 45); a.car.wear *= 0.6; a.car.bent *= 0.4; cool(a); } else { if (r.tale && (a.health < 99.5 || a.parts.some((v) => v > 0.02) || a.car.wheels.some((q) => q.flat))) r.tale.kits = Math.max(0, r.tale.kits - 1); repair(a); }
   r.events.push({ type: 'reparado' });
 }
 /** Gasta gasolina. Vacío, el carro apenas camina, pero llega hasta un hito. */
@@ -663,6 +672,33 @@ function hurt(r: Race, n: number, hard: number, x: number, y: number, z: number)
   // En el rally un rival no se queda por el camino él solo: la historia lo necesita. Si lo saca el jugador, sí.
   if (r.tale && n && a.health <= 0 && !(a.blame === 0 && r.time - a.blameT < 2.5)) a.health = 6;
   if (a.health <= 0) wreck(r, n, hard > 11);
+}
+/** La lava calienta las llantas que la pisan y, más despacio, el centro del carro. La goma se ablanda y, si llega a tope,
+ *  se pincha; el centro, pasada la mitad, daña motor y chasis de a poco hasta que se enfríe. Con aire se enfría todo más rápido. */
+export const HEAT = { up: 0.42, core: 0.22, down: 0.045, air: 0.055, hurt: 7 };
+function scorch(r: Race, w: World): void {
+  const dt = 12 * DT;
+  for (const [n, a] of r.racers.entries()) {
+    const c = a.car, cool = (HEAT.down + HEAT.air * Math.min(1, Math.abs(c.speed) / 30)) * dt;
+    if (a.net) continue;
+    let on = 0;
+    for (const q of c.wheels) {
+      const lava = q.on && w.kind[cellAt(q.x, q.z) * 4 + 1]! > 150;
+      q.heat = clamp(q.heat + (lava ? HEAT.up * dt : -cool), 0, 1);
+      if (!lava || a.finish || a.out) continue;
+      if (!on++) r.events.push({ type: 'quema', who: n, x: q.x, y: q.y, z: q.z });
+      // A los rivales no se les pincha: la historia los necesita andando.
+      if (!n && q.heat >= 1 && !q.flat) { q.flat = true; r.events.push({ type: 'pincha', x: q.x, y: q.y, z: q.z }); }
+    }
+    a.core = clamp(a.core + (on ? (HEAT.core * dt * on) / 4 : -cool), 0, 1);
+    const over = a.core - 0.5;
+    if (over <= 0 || a.finish || a.out || a.fix > SAFE) continue;
+    const loss = (over * 2 * HEAT.hurt * dt * (n ? 0.3 : 1)) / c.spec.armor;
+    a.health = Math.max(n ? 6 : 0, a.health - loss);
+    a.parts[0] = Math.min(1, a.parts[0]! + loss / 60); a.parts[6] = Math.min(1, a.parts[6]! + loss / 60);
+    c.wear = Math.min(1, c.wear + loss / 130);
+    if (a.health <= 0) wreck(r, n, false);
+  }
 }
 /** Suma una abolladura: ahonda la que esté cerca, o reemplaza la más leve. */
 function dent(list: Float32Array, x: number, y: number, z: number, deep: number): void {

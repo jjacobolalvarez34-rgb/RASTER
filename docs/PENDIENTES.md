@@ -430,3 +430,22 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [Dueño] Poner las cuatro variables `VITE_` en Settings > Build > Build variables and secrets y volver a compilar. Sin ellas la comunidad, las cuentas y las salas dicen "muy pronto". `VITE_SITE_URL` es la dirección de arriba.
   - [Decidir] El enlace muestra el nombre de la cuenta; se cambia en Cloudflare o poniendo un dominio propio.
 - (2026-12-26, pedido del dueño) [en pausa, paso 175] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.** Falta revisar el vertical, volver a grabar los dos horizontales con la cuenta 3-2-1 y entregar los tres.
+
+- **(2026-12-26, noche; pedido del dueño, "espero dejarte trabajando toda la noche") Orden de trabajo, manda sobre lo de arriba:**
+  1. [ ] **Terminar el rally de DAKART:** las once etapas que faltan. "Que allí no se pueda saltar todo, y que quede bien bonito."
+  2. [ ] **Carros nuevos.** Solo le gustan el Colibrí y el Sapo; el camión, con retoques. Los demás no. Buscar qué carros corren en los rallies de verdad y hacer diseños propios con esa base.
+  3. [ ] **Garaje y editor de carros:** ajustes predeterminados para quien no sabe, ajustes generales y ajustes avanzados. Más realista: tamaño y tipo de llanta, alerones, suspensión por partes y más.
+  4. [ ] **En primera persona, mirar atrás es mirar el retrovisor,** y que se vea lo que hay detrás.
+  5. [ ] **El vidrio se rompe con los choques.** Cuidar el detalle y el rendimiento.
+  6. [ ] **Luces del carro de día y de noche:** que se vean bien, con su resplandor, y que la luz se note a través del humo y del polvo.
+  7. [ ] **Muchas grabaciones de DAKART y de PULSO,** y más contenido en general. Incluye los tres videos del en vivo que estaban en pausa.
+  8. [ ] Seguir con los demás pendientes (DAKART 1.0.4 y la tienda).
+  9. [ ] **Pasarle las variables de Cloudflare** al final o cuando las pida.
+  - **Tráiler de PULSO:** le gustó y se queda como está; no hace falta otra versión.
+  - **Voces:** sin créditos hasta cerca del 2027-01-09; lo nuevo sale en texto.
+
+
+(2026-12-26, noche; el dueño vio las fotos del volcán) La lava del piso y la textura de las montañas no lo convencen: quiere algo más realista, mirando muestras reales. Va dentro del rally, antes de cerrar las once etapas.
+
+(2026-12-26, noche) La lava no quema el carro: sobrecalienta las llantas. Sale la señal, pierden agarre y hay que dejarlas enfriar. (Hecho en el rally, etapa 8.)
+(Agregado del dueño: si la llanta no se enfría, se pincha; y el centro del carro también se calienta, con daño progresivo.)

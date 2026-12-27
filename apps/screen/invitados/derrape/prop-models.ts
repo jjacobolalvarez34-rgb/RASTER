@@ -123,7 +123,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
     case 'palma':
     case 'frailejon':
       // La única tierra con agua y sin nada en el aire es la costa: ahí la palma es de coco.
-      tree(s, kind, far, form, !!mood.water && !mood.rain);
+      tree(s, kind, far, form, !!mood.water && !mood.rain, mood.crown);
       break;
     case 'cactus': {
       const m: Mat3 = { color: hex('#4f6b34'), rough: 0.8, layer: 'hoja' }, sides = far ? 5 : 10, rib = (a: number): number => 1 + 0.1 * Math.cos(a * Math.PI * 2 * 5);

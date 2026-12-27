@@ -30,9 +30,11 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 - Cada opción explica abajo lo que hace, y al volver el cursor queda donde estaba.
 
 ## El rally
-Es la historia principal desde el 2026-12-26 (D-153): catorce etapas, tres listas. De noche del mar a San Brandón, al amanecer por el páramo, y al atardecer del desierto alto a la playa. Reglas, papeles de los rivales y todos los textos en [DAKART-RALLY.md](DAKART-RALLY.md).
+Es la historia principal desde el 2026-12-26 (D-153): catorce etapas, todas listas desde D-158: salinas, páramo, desierto, cañones, un salar inundado, selva, altiplano, un volcán, cerros pintados, glaciar, bosque de otoño, fiordos, una noche con aurora y la última playa. Reglas, papeles de los rivales y todos los textos en [DAKART-RALLY.md](DAKART-RALLY.md).
 
 - **Pueblos** (`town.ts`): la ruta pasa por la calle principal. San Brandón tiene luz y gente; Oficina Muda está vacía.
+- **Lava:** calienta las llantas y el centro del carro. Hay que salirse a enfriar: si no, las llantas se pinchan y el motor se va dañando.
+- **Clima:** la historia puede traer lluvia, nieve, polvo, ceniza o niebla a mitad de etapa, y dejar un tramo sin brújula ni carta.
 - **Campamento:** taller, carrera extra, conversaciones y tabla general. La etapa que sigue se arma en otro hilo mientras se está ahí.
 
 ## La Travesía
@@ -121,12 +123,12 @@ Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en
 4. **Los equipos:** hasta tres tomas de los carros con sus pilotos frente a la carpa. Quien juega sale de último.
 5. **La carta:** la ruta principal y las otras rutas conocidas se van trazando, con los hitos y los kilómetros.
 
-- **Saltar:** B pasa a la escena que sigue y Start (o Enter) va directo a la largada.
+- **Saltar:** B pasa a la escena que sigue y Start (o Enter) va directo a la largada. En el rally no se puede saltar la primera vez que se llega a cada etapa: ahí Start y Escape pausan.
 - "Otra vez" no la repite. Se apaga en Ajustes, Gráficos, "Presentación de la etapa".
 
 ## Pantalla de carga
 
-Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a una con fundido y un acercamiento lento. Cuatro por tierra abierta y dos por circuito, con el logo, el nombre y un consejo. Código en `loading.ts`. Si cambia el aspecto de un mapa, hay que volver a tomarlas.
+Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a una con fundido y un acercamiento lento. Cuatro por tierra abierta, tres por etapa del rally y dos por circuito, con el logo, el nombre y un consejo. Código en `loading.ts`. Si cambia el aspecto de un mapa, hay que volver a tomarlas.
 
 ## Dos en este computador
 

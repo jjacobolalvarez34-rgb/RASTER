@@ -770,6 +770,11 @@ body.racing {
   width: 100%;
   aspect-ratio: 1;
 }
+/* Sin señal: el papel queda en blanco. */
+#hud-chart.lost #hud-map {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
 #hud-km {
   display: block;
   padding: 0.5vh 0.2vh 0;
@@ -1173,6 +1178,43 @@ body.racing {
   fill: var(--raster-red);
   opacity: 1;
 }
+/* Las llantas calientes mandan sobre el resorte. */
+#hud-plan .tires rect[data-heat='1'] {
+  fill: #f5a623;
+}
+#hud-plan .tires rect[data-heat='2'] {
+  fill: #e4572e;
+}
+#hud-plan .tires rect[data-heat='3'] {
+  fill: #ff3b1f;
+  animation: tire-hot 0.5s ease-in-out infinite alternate;
+}
+@keyframes tire-hot {
+  to {
+    fill: #ffd27a;
+  }
+}
+/* Pinchada: solo el rin. */
+#hud-plan .tires rect.flat {
+  fill: none;
+  stroke: #ff3b1f;
+  stroke-dasharray: 4 3;
+}
+/* El centro del carro toma calor: el motor y el chasis se encienden. */
+#hud-plan.hot .part:nth-of-type(1),
+#hud-plan.hot .part:nth-of-type(7) {
+  fill: color-mix(in srgb, #ff3b1f calc(var(--v) * 100%), #1a1210);
+}
+/* Cuánto calor queda: la barra baja a medida que se enfrían. */
+#hud-hot {
+  position: absolute;
+  right: 4vw;
+  bottom: 38vh;
+  padding: 0.7vh 1.4vh 0.9vh;
+  background: linear-gradient(#e4572e 0 0) 0 100% / calc(var(--v) * 100%) 0.5vh no-repeat #000a;
+  color: #ffb27a;
+  font: 700 2.1vh/1.2 var(--raster-font-mono);
+}
 #hud-plan .part[data-hurt='1'] {
   fill: color-mix(in srgb, var(--raster-amber) 45%, #000a);
 }
@@ -1551,6 +1593,9 @@ body.opening #count {
 }
 #opening .op-talk[data-who='1'] b {
   color: #ff8a66;
+}
+#opening .op-talk[data-who='2'] b {
+  color: #e8c48a;
 }
 #opening .op-skip {
   position: absolute;

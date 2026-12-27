@@ -139,7 +139,8 @@ function wander(h: Float32Array, from: [number, number], to: [number, number], u
       const nx = x + dx, nz = z + dz;
       if ((!dx && !dz) || nx < 2 || nz < 2 || nx > WAY - 3 || nz > WAY - 3) continue;
       const o = nz * WAY + nx, far = Math.hypot(dx, dz), q = at(nx, nz), slope = Math.abs(q - y) / (far * WAYSTEP);
-      const g = cost[c]! + far * (1 + (slope / ease) ** 2 + (q < 1 ? 60 : 0) + used[o]! * 0.9);
+      // Redondeado como se guarda: si no, en lo plano el mismo costo parece menor una y otra vez y no termina nunca.
+      const g = Math.fround(cost[c]! + far * (1 + (slope / ease) ** 2 + (q < 1 ? 60 : 0) + used[o]! * 0.9));
       if (g < cost[o]!) { cost[o] = g; back[o] = c; add([g + Math.hypot(nx - bx, nz - bz), o]); }
     }
   }
@@ -210,7 +211,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     let best = Infinity, at: [number, number] = [p.x, p.z];
     for (let dz = -224; dz <= 224; dz += 32) for (let dx = -224; dx <= 224; dx += 32) {
       const gx = Math.round((p.x + dx + HALF) / 8), gz = Math.round((p.z + dz + HALF) / 8), c = gz * LOW + gx, y = h[c]!;
-      const e = Math.hypot(h[c + 4]! - h[c - 4]!, h[c + 4 * LOW]! - h[c - 4 * LOW]!) * 1.6 - Math.min(y, 400) * 0.03 + Math.hypot(dx, dz) * 0.012 + (y < 2 ? 200 : 0) + k[c * 3 + 1]! * (land.sea ? 0 : 9) + hills.reduce((a, d) => a + (Math.hypot(p.x + dx - d.x, p.z + dz - d.z) < d.r * 1.25 ? 60 : 0), 0);
+      const e = Math.hypot(h[c + 4]! - h[c - 4]!, h[c + 4 * LOW]! - h[c - 4 * LOW]!) * 1.6 - Math.min(y, 400) * (land.low ? -0.09 : 0.03) + Math.hypot(dx, dz) * 0.012 + (y < 2 ? 200 : 0) + k[c * 3 + 1]! * (land.sea ? 0 : 9) + hills.reduce((a, d) => a + (Math.hypot(p.x + dx - d.x, p.z + dz - d.z) < d.r * 1.25 ? 60 : 0), 0);
       if (e < best) { best = e; at = [p.x + dx, p.z + dz]; }
     }
     return at;
@@ -225,7 +226,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     for (let q = 0; q < 3; q++) { const v = (k[o * 3 + q]! + k[o2 * 3 + q]!) / 2; kind[c * 4 + q] = clamp(v, 0, 1) * 255; if (q < 2) soft += v; }
     if (soft < 0.9) height[c]! += (noise(gx * 0.17, gz * 0.17, seed + 61) * 1.5 + noise(gx * 0.43, gz * 0.43, seed + 62) * 0.55) * (1 - soft);
   }
-  const world: World = { seed, land: land.look ?? land.id, soils: land.soils, height, kind, waterY: land.sea ? 0 : -60, hitos: [], goal: { x: 0, z: 0, h: 0 }, plots: [] };
+  const world: World = { seed, land: land.palette ?? land.look ?? land.id, soils: land.soils, height, kind, waterY: land.sea ? 0 : -60, hitos: [], goal: { x: 0, z: 0, h: 0 }, plots: [] };
   // Las rutas, de una en una: se alisa su altura y el terreno se acomoda a ellas. Donde se encuentran manda la que ya
   // estaba; si no, quedarían escalones. A trechos se ve la huella de los que pasaron antes.
   const near = new Float32Array(GRID * GRID).fill(1e9), mine = new Float32Array(GRID * GRID), aim = new Float32Array(GRID * GRID), REACH = 34, cells = Math.ceil(REACH / PACE);
@@ -312,7 +313,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     const a = Math.max(0, s - 3), b = Math.min(n - 1, s + 3), dx = xs[b]! - xs[a]!, dz = zs[b]! - zs[a]!, l = Math.hypot(dx, dz) || 1, px = xs[s]! + (dz / l) * 17, pz = zs[s]! - (dx / l) * 17;
     return { name: STOPS[i + 1]!.name, x: px, z: pz, y: worldY(world, px, pz), s: s * step };
   });
-  world.plots = plant(world, near, seed, land.sow);
+  world.plots = plant(world, near, seed, land.sow, land.thick);
   if (land.town) raise(world, land.town, seed, trails, stops[land.town.at]!, step);
   const ways = trails.map(({ xs, zs }): Way => {
     let from = 0;
@@ -328,12 +329,12 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
 }
 
 /** Radio del choque de cada adorno a tamaño 1; sin él se atraviesa. */
-const GIRTH: Partial<Record<Prop['kind'], number>> = { cactus: 0.35, dividivi: 0.4, piedra: 0.9, pilar: 1.1, frailejon: 0.3, montonsal: 1.9 };
-function plant(w: World, near: Float32Array, seed: number, sow: Land['sow']): Prop[][] {
+const GIRTH: Partial<Record<Prop['kind'], number>> = { cactus: 0.35, dividivi: 0.4, piedra: 0.9, pilar: 1.1, frailejon: 0.3, montonsal: 1.9, roble: 0.42, pino: 0.38, pinonevado: 0.38, palma: 0.32, colmillo: 0.7, hielo: 0.8 };
+function plant(w: World, near: Float32Array, seed: number, sow: Land['sow'], thick = 26): Prop[][] {
   const r = rng(seed * 7 + 3), plots: Prop[][] = Array.from({ length: PLOTS * PLOTS }, () => []);
   for (let pz = 0; pz < PLOTS; pz++) for (let px = 0; px < PLOTS; px++) {
     const list = plots[pz * PLOTS + px]!, clump = Array.from({ length: 3 }, () => [22 + r() * (PLOT - 44), 22 + r() * (PLOT - 44)] as const);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < thick; i++) {
       const g = clump[i % 3]!, tight = r() < 0.6;
       const x = clamp((tight ? g[0] + (r() - 0.5) * 44 : r() * PLOT) + px * PLOT, 1, SIDE - 9) - HALF, z = clamp((tight ? g[1] + (r() - 0.5) * 44 : r() * PLOT) + pz * PLOT, 1, SIDE - 9) - HALF;
       const c = cellAt(x, z), dice = r(), grow = r(), rot = r() * Math.PI * 2, tint = r();

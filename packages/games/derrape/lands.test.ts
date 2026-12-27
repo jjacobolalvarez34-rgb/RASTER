@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { landById, LANDS } from './lands.ts';
+import { LANDS } from './lands.ts';
+import { landById } from './rally-lands.ts';
 import { TREK_IDS } from './maps.ts';
 import { noInput } from './physics.ts';
 import { along, autopilot, newRace, tickRace } from './race.ts';

@@ -42,7 +42,7 @@ const TOMAS = {
     if (!T.tele) await p.addStyleTag({ content: 'body>*:not(#view){display:none!important}' });
     const info = await p.evaluate(async ([T, cam, q, RAIZ]) => {
       const g = __derrape, M = `/@fs/${RAIZ}/packages/games/derrape/`, [C, K, R] = await Promise.all(['career.ts', 'track.ts', 'race.ts'].map((f) => import(M + f))), putCar = R.putCar ?? (await import(M + 'physics.ts')).putCar;
-      g.settings.opening = false; g.setPreset(q); g.manual(true); g.pilot(0.9); const rally = /^rally(\d)$/.exec(T.mapa);
+      g.settings.opening = false; g.setPreset(q); g.manual(true); g.pilot(0.9); const rally = /^rally(\d+)$/.exec(T.mapa);
       if (rally) { const c = C.newCareer('colibri'); c.stage = +rally[1] - 1; g.career = c; }
       const sale = async () => {
         await g.start(rally ? 'rally' : 'libre', T.mapa, { seed: 4, again: true }); const r = g.race, t = r.track; r.tale = null; if (T.entera) return { r, t, s0: 0 }; if (T.parrilla) return { r, t, s0: Math.max(...r.racers.map((q) => q.car.s)) }; const s0 = T.salto !== undefined ? t.jumps[T.salto].at - 85 : T.hito ? t.marks[T.hito[0] - 1] + T.hito[1] : T.en;

@@ -2,7 +2,8 @@
 // montañas pero sin camino. Aquí cada ruta posible se vuelve una "pista" para que los rivales y el tiempo funcionen
 // igual que en las carreras.
 
-import { LANDS, landById, RALLY_LANDS, type Land } from './lands.ts';
+import { LANDS, type Land } from './lands.ts';
+import { landById, RALLY_LANDS } from './rally-lands.ts';
 import type { MapDef } from './maps.ts';
 import { GRIP, STEP, type Track } from './track.ts';
 import { clamp } from './util.ts';

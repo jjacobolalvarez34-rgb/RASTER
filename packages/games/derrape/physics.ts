@@ -60,6 +60,10 @@ export interface Wheel {
   x: number;
   y: number;
   z: number;
+  /** Qué tan caliente está la llanta, de 0 a 1. Desde BLAND agarra cada vez menos, y a tope se pincha. */
+  heat: number;
+  /** Pinchada: agarra la mitad y arrastra, hasta que la cambien. */
+  flat: boolean;
 }
 export interface Car {
   spec: CarSpec;
@@ -109,7 +113,9 @@ export interface Car {
   slick: number;
 }
 
-const wheel = (): Wheel => ({ comp: 0, spin: 0, angle: 0, on: false, load: 0, slip: 0, surface: 'grava', x: 0, y: 0, z: 0 });
+const wheel = (): Wheel => ({ comp: 0, spin: 0, angle: 0, on: false, load: 0, slip: 0, surface: 'grava', x: 0, y: 0, z: 0, heat: 0, flat: false });
+/** Desde aquí la goma se ablanda. A tope conserva poco más de la mitad del agarre. */
+export const BLAND = 0.5;
 
 export function newCar(spec: CarSpec, t: Track, s: number, d: number): Car {
   const c: Car = {
@@ -306,6 +312,8 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     const loose = g.surface !== 'asfalto' && g.surface !== 'metal';
     let mu = GRIP[g.surface] * sp.grip * (loose ? lerp(0.86, 1.06, sp.dirt) : 1);
     if (c.slick > 0) mu *= 0.45;
+    if (wh.heat > BLAND) mu *= 1 - (0.45 * (wh.heat - BLAND)) / (1 - BLAND);
+    if (wh.flat) mu *= 0.55;
     if (inp.hand && !isFront) mu *= 0.72;
     // Con más carga la llanta rinde un poco menos.
     mu *= 1.08 - 0.08 * (load / ((m * G) / 4));
@@ -332,7 +340,7 @@ export function stepCar(c: Car, inp: CarInput, t: Track, dt = DT): void {
     if (total > grip && total > 0) { long *= grip / total; lat *= grip / total; }
     lat *= SIDE * (1 - 0.75 * slide01);
     scrub += (ex * c.vx + ez * c.vz) * lat;
-    long -= clamp(vl * m, -1, 1) * load * DRAG[g.surface] * (1 + Math.abs(vl) * 0.03);
+    long -= clamp(vl * m, -1, 1) * load * (DRAG[g.surface] + (wh.flat ? 0.34 : 0)) * (1 + Math.abs(vl) * 0.03);
     wh.slip = Math.abs(vl) + Math.abs(vs) + Math.abs(wh.spin) > 1.5 ? slide : 0;
     push(px, py, pz, g.nx * load + dx * long, g.ny * load + dy * long, g.nz * load + dz * long);
     push(px, py * LOW, pz, ex * lat, ey * lat, ez * lat);

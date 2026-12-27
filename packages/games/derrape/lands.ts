@@ -23,6 +23,8 @@ export interface Land {
   id: string; name: string; place: string; seed: number;
   /** Del rally: de qué tierra toma las fotos, la música y el terreno ya desgastado. */
   look?: string;
+  /** De qué paleta toma los colores del piso; sin ella, de `look`. */
+  palette?: string;
   town?: Town;
   /** Piso de cada tierra: suelta, costra, monte y lo que queda. */
   soils: readonly [Surface, Surface, Surface, Surface];
@@ -37,11 +39,15 @@ export interface Land {
   hills(seed: number): Hill[];
   /** Gotas de lluvia que desgastan el terreno. */
   drops: number;
+  /** Los hitos buscan el fondo de los valles y no lo alto. */
+  low?: boolean;
   /** Pendiente que la ruta sube a gusto en cada tramo: lo que pase de ahí, lo rodea. */
   ease(leg: number, last: boolean): number;
   /** Lo más empinado que se deja el camino, en metros por metro. */
   grade: number;
   sow: Sow;
+  /** Cuántas matas y árboles se intentan sembrar por parcela (26 si no dice). */
+  thick?: number;
 }
 
 /** Franjas del mundo de sur a norte: cuánto hay de cada tierra. `v` va de 0 a 1. */
@@ -60,7 +66,7 @@ function ramp(v: number): number {
   return 390;
 }
 /** Ruido de pendientes (Perlin), de -1 a 1. El de valor deja crestas cuadradas; este no. */
-function swell(x: number, z: number, seed: number): number {
+export function swell(x: number, z: number, seed: number): number {
   const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi;
   const g = (a: number, b: number): number => {
     let q = Math.imul(xi + a, 374761393) + Math.imul(zi + b, 668265263) + Math.imul(seed, 1442695041);
@@ -72,7 +78,7 @@ function swell(x: number, z: number, seed: number): number {
   return lerp(lerp(g(0, 0), g(1, 0), u), lerp(g(0, 1), g(1, 1), u), v) * 1.5;
 }
 const SPIN = Float32Array.from({ length: 512 }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) / 256) * Math.PI * 2));
-const ridge = (x: number, z: number, seed: number): number => { const n = 1 - Math.min(1, Math.abs(swell(x, z, seed)) * 1.25); return n * n; };
+export const ridge = (x: number, z: number, seed: number): number => { const n = 1 - Math.min(1, Math.abs(swell(x, z, seed)) * 1.25); return n * n; };
 
 /** Cerros sueltos que salen de la arena y de la sal: se ven desde lejos y sirven para ubicarse. */
 function domes(seed: number): Hill[] {
@@ -82,7 +88,7 @@ function domes(seed: number): Hill[] {
 }
 
 /** Media luna de cada duna: sube suave a favor del viento y cae de golpe. */
-function dunes(x: number, z: number, seed: number): number {
+export function dunes(x: number, z: number, seed: number): number {
   const run = (x * 0.42 + z * 0.9) / 300 + fbm(x / 520, z / 520, seed + 11, 2) * 1.5, p = run - Math.floor(run), tall = 0.45 + 0.75 * (noise(x / 640, z / 640, seed + 12) * 0.5 + 0.5);
   return tall * 27 * (p < 0.74 ? smooth(0, 0.74, p) : 1 - smooth(0.74, 1, p)) + 2.6 * Math.abs(Math.sin((x * 0.6 + z * 0.8) / 26 + noise(x / 90, z / 90, seed + 13) * 2.2));
 }
@@ -297,41 +303,3 @@ export const LANDS: readonly Land[] = [
     },
   },
 ];
-const [SHORE, PEAKS, COAST] = LANDS as [Land, Land, Land];
-/** Las etapas del rally (D-153). Cada una es su propio mundo: no salen en el menú de la Travesía. */
-export const RALLY_LANDS: readonly Land[] = [
-  {
-    ...SHORE, id: 'rally1', name: 'Noche de sal', place: 'Etapa 1. De noche, del mar al campamento de San Brandón arriba.', seed: 23, look: 'travesia', town: { at: 3, long: 150 },
-    stops: [
-      { name: 'Salida', x: -2100, z: -3150 },
-      { name: 'La Salmuera', x: -300, z: -2350 },
-      { name: 'Ojo Ciego', x: 1500, z: -1500 },
-      { name: 'San Brandón', x: 100, z: -250 },
-      { name: 'Piedra Faro', x: 1500, z: 900 },
-      { name: 'Campo Uno', x: -300, z: 1900 },
-    ],
-  },
-  {
-    ...PEAKS, id: 'rally2', name: 'Nubes abajo', place: 'Etapa 2. Al amanecer, de los frailejones al hielo.', look: 'nevado',
-    stops: [
-      { name: 'Salida', x: 1973, z: 2087 },
-      { name: 'Las Señoras', x: 1674, z: -547 },
-      { name: 'Laguna Sorda', x: 2615, z: -1558 },
-      { name: 'La Cornisa', x: 2503, z: -3180 },
-      { name: 'Boca Fría', x: -613, z: -2081 },
-      { name: 'Campo Dos', x: -1102, z: 140 },
-    ],
-  },
-  {
-    ...COAST, id: 'rally3', name: 'El Descolgadero', place: 'Etapa 3. Al atardecer, del desierto alto a la playa.', look: 'duna', town: { at: 2, long: 80, empty: true },
-    stops: [
-      { name: 'Salida', x: -1940, z: 1748 },
-      { name: 'Los Rieles', x: -644, z: 373 },
-      { name: 'Oficina Muda', x: -1983, z: -1964 },
-      { name: 'Animita', x: -666, z: -1915 },
-      { name: 'El Filo', x: 71, z: 961 },
-      { name: 'Campo Tres', x: 2594, z: -795 },
-    ],
-  },
-];
-export const landById = (id: string): Land => [...LANDS, ...RALLY_LANDS].find((l) => l.id === id) ?? LANDS[0]!;
