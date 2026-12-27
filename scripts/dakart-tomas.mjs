@@ -8,7 +8,7 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const [dir, cuales = 'todas', foto] = process.argv.slice(2), { W = 1920, H = 1080, FPS = 60, CALIDAD = 'alta' } = process.env, RAIZ = path.resolve(import.meta.dirname, '..').replace(/\\/g, '/');
-/** ensayo: primero se corre sin grabar, para saber por dónde pasa el carro (k.paso: a los tantos segundos, tantos metros a un lado) · mapa · en: metros de la ruta · v: con qué velocidad arranca · filas: [metros detrás, a qué lado] de cada rival · cam: la cámara (t en segundos, u de 0 a 1). */
+/** ensayo: primero se corre sin grabar, para saber por dónde pasa el carro (k.paso: a los tantos segundos, tantos metros a un lado) · mapa · en: metros de la ruta · v: con qué velocidad arranca · cabina: la vista de adentro · filas: [metros detrás, a qué lado] de cada rival · cam: la cámara (t en segundos, u de 0 a 1). */
 const DESDE_ARRIBA = (t, u, k) => ({ cam: 'dron', eye: k.junto(-6, 30 - 5 * u, 0), look: k.junto(1, 0, 0), fov: 0.8 });
 const TOMAS = {
   'piso-pueblo': { mapa: 'rally1', hito: [3, -150], v: 24, seg: 7, ensayo: true, filas: [[11, 2], [22, -2], [34, 1], [46, -1]], cam: (t, u, k) => ({ cam: 'via', eye: k.paso(3.4, 2.3, 0.4), look: k.sigue(0.7, 0.55), fov: 0.95 }) },
@@ -31,6 +31,19 @@ const TOMAS = {
   'persigue': { mapa: 'canon', en: 1250, v: 34, seg: 7, filas: [[-10, 3], [-21, -3], [-34, 2], [11, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-7.5 + 2 * u, 1.5 + 0.8 * u, 2.6 - 5 * u), look: k.junto(8, 0.7, 0), fov: 0.95 }) },
   'rueda': { mapa: 'selva', en: 900, v: 30, seg: 6, filas: [[-9, 3], [-20, -3], [10, 3]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-3.6, 0.55, 2.1), look: k.junto(6, 0.55, 0.5), fov: 1 }) },
   'de-frente-ciudad': { mapa: 'ciudad', en: 1100, v: 34, seg: 7, filas: [[8, 3], [16, -3], [27, 2], [38, -2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(11 - 3 * u, 1.1, -2 + 4 * u), look: k.junto(-4, 0.9, 0), fov: 0.85 }) },
+  // Los faros: de noche, de frente y desde la cabina.
+  'noche-frente': { mapa: 'rally13', en: 1500, v: 28, seg: 7, filas: [[9, 3], [18, -3], [29, 2], [41, -2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(13 - 4 * u, 1.2, 3 - 5 * u), look: k.junto(-5, 0.7, 0), fov: 0.85 }) },
+  'noche-persigue': { mapa: 'rally13', en: 2300, v: 30, seg: 7, filas: [[-11, 3], [-22, -3], [-36, 2], [10, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-8, 2.2 - 0.8 * u, -2.5 + 5 * u), look: k.junto(9, 0.7, 0), fov: 0.95 }) },
+  'noche-bosque': { mapa: 'bosque', en: 500, v: 30, seg: 7, filas: [[9, 2.6], [18, -2.6], [29, 1.5]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(10 - 3 * u, 1, 2.4 - 4 * u), look: k.junto(-4, 0.8, 0), fov: 0.85 }) },
+  'noche-refineria': { mapa: 'refineria', en: 700, v: 32, seg: 7, filas: [[9, 3], [19, -3], [30, 2]], cam: (t, u, k) => { const a = 0.5 + 2.2 * u; return { cam: 'dron', eye: k.junto(Math.cos(a) * 9, 1.6, Math.sin(a) * 9), look: k.junto(0, 0.7, 0), fov: 0.8 }; } },
+  'cabina-noche': { mapa: 'rally13', en: 1500, v: 28, seg: 8, cabina: true, filas: [[-14, 2.5], [-27, -2.5], [-41, 2], [12, 0]] },
+  // Desde la cabina. golpes: a los tantos segundos, un golpe [x, y, z de -1 a 1, qué tan hondo], para que el vidrio se rompa donde se quiere.
+  'cabina': { mapa: 'canon', en: 1250, v: 32, seg: 8, cabina: true, filas: [[-13, 3], [-25, -3], [-38, 2], [12, 1]] },
+  'vidrio': { mapa: 'canon', en: 2000, v: 30, seg: 7, cabina: true, filas: [[-11, 1.5], [-22, -2], [12, 0]], golpes: [[1.6, [0.45, 0.05, 1, 0.34]], [3.6, [-0.6, 0.1, 1, 0.42]]] },
+  'retrovisor': { mapa: 'travesia', en: 1500, v: 34, seg: 7, cabina: true, filas: [[9, 0.6], [17, -2.4], [27, 1.5], [40, -1]] },
+  'lava': { mapa: 'rally8', en: 7985, v: 26, seg: 8, filas: [[-12, 3], [12, -3], [25, 3]], cam: (t, u, k) => { const a = 2.8 - 1.8 * u; return { cam: 'dron', eye: k.junto(Math.cos(a) * 15, 5 - 2 * u, Math.sin(a) * 15), look: k.junto(0, 0.7, 0), fov: 0.8 }; } },
+  // Los diez carros, uno tras otro, quietos y con la cámara dándoles la vuelta.
+  'desfile': { mapa: 'sal', en: 300, v: 0, seg: 25, quieto: true, filas: [], carros: ['colibri', 'grillo', 'mula', 'tapir', 'lince', 'avispa', 'sapo', 'buitre', 'toro', 'cometa'], cam: (t, u, k) => { const w = (t % 2.5) / 2.5, a = 0.95 - 0.75 * w, d = 4 + k.talla[2] * 0.62; return { cam: 'dron', eye: k.junto(Math.cos(a) * d, 1.15 - 0.3 * w, Math.sin(a) * d), look: k.junto(0, 0.1 + k.talla[1] * 0.25, 0), fov: 0.72 }; } },
   // De la salida a la meta como la muestra la transmisión: unos veinte minutos grabando. No entra en "todas".
   'carrera': { mapa: 'canon', seg: 200, entera: true, filas: [], tele: true },
 };
@@ -41,7 +54,7 @@ const TOMAS = {
     await p.goto('http://localhost:5199/invitados/derrape/index.html', { waitUntil: 'commit', timeout: 60000 }); await p.waitForFunction(() => !!window.__derrape, null, { timeout: 60000 });
     if (!T.tele) await p.addStyleTag({ content: 'body>*:not(#view){display:none!important}' });
     const info = await p.evaluate(async ([T, cam, q, RAIZ]) => {
-      const g = __derrape, M = `/@fs/${RAIZ}/packages/games/derrape/`, [C, K, R] = await Promise.all(['career.ts', 'track.ts', 'race.ts'].map((f) => import(M + f))), putCar = R.putCar ?? (await import(M + 'physics.ts')).putCar;
+      const g = __derrape, M = `/@fs/${RAIZ}/packages/games/derrape/`, [C, K, R, A] = await Promise.all(['career.ts', 'track.ts', 'race.ts', 'cars.ts'].map((f) => import(M + f))), putCar = R.putCar ?? (await import(M + 'physics.ts')).putCar;
       g.settings.opening = false; g.setPreset(q); g.manual(true); g.pilot(0.9); const rally = /^rally(\d+)$/.exec(T.mapa);
       if (rally) { const c = C.newCareer('colibri'); c.stage = +rally[1] - 1; g.career = c; }
       const sale = async () => {
@@ -52,16 +65,24 @@ const TOMAS = {
       const via = [];
       if (T.ensayo) { g.setPreset('minima'); const { r } = await sale(), c = r.racers[0].car; for (let i = 0; i < 20 + T.seg * 60; i++) { g.step(1 / 60); if (i >= 20) via.push([c.x, c.y, c.z]); } g.setPreset(q); }
       const { r, t, s0 } = await sale(), yo = r.racers[0], me = yo.car, en = (s) => via[Math.max(1, Math.min(via.length - 2, Math.round(s * 60)))];
-      const k = { s0, rampa: t.jumps?.[T.salto ?? 0]?.at ?? 0, lugar: (s, d, y) => { const a = K.place(t, s, d); return [a.x, a.y + y, a.z]; }, carro: (y) => [me.x, me.y + y, me.z],
+      const k = { s0, get talla() { return me.spec.size; }, rampa: t.jumps?.[T.salto ?? 0]?.at ?? 0, lugar: (s, d, y) => { const a = K.place(t, s, d); return [a.x, a.y + y, a.z]; }, carro: (y) => [me.x, me.y + y, me.z],
         paso: (s, l, y) => { const c = en(s), a = en(s - 0.05), z = en(s + 0.05), m = Math.hypot(z[0] - a[0], z[2] - a[2]) || 1, fx = (z[0] - a[0]) / m, fz = (z[2] - a[2]) / m, x = c[0] + fz * l, w = c[2] - fx * l; return [x, Math.max(c[1] - 0.45, R.groundAt?.(t, x, w) ?? -1e9) + y, w]; } };
       // La cámara gira detrás del carro, pero más despacio, como la de una persona.
       let ojo = null; k.sigue = (y, lento) => { const q = k.carro(y), z = 1 - Math.exp(-(1 / 60) / (lento * 0.12)); ojo = ojo ? ojo.map((v, i) => v + (q[i] - v) * z) : q; return ojo; };
       // Junto al carro, pero con el rumbo suavizado: si no, la cámara tiembla con cada bache.
       let hx = Math.sin(K.place(t, s0, 0).h), hz = Math.cos(K.place(t, s0, 0).h), y0 = me.y;
       k.junto = (f, y, l) => { return [me.x + hx * f + hz * l, y0 + y, me.z + hz * f - hx * l]; };
-      const f = cam && (0, eval)('(' + cam + ')'); if (T.tele) g.openTv('grande'); let i = 0;
+      const f = cam && (0, eval)('(' + cam + ')'); if (T.tele) g.openTv('grande'); let i = 0, puesto = -1;
+      if (T.cabina) { g.stage.tv = null; g.stage.view = 'cabina'; }
+      if (T.quieto) { g.pilot(null); r.racers.length = 1; }
+      // Cambia de carro en el desfile y pone los golpes a su hora.
+      const antes = (s) => {
+        const n = T.carros ? Math.min(T.carros.length - 1, Math.floor(s / (T.seg / T.carros.length) + 1e-6)) : -1;
+        if (n !== puesto) { puesto = n; me.spec = A.carById(T.carros[n]); yo.paint = [0, 7, 3, 9, 1, 2, 10, 4, 5, 11][n % 10]; g.jump(s0, 0, 0); for (let j = 0; j < 50; j++) g.step(1 / 60); me.steer = 0.3; const h = K.place(t, me.s, 0).h; hx = Math.sin(h); hz = Math.cos(h); y0 = me.y; }
+        (T.golpes ?? []).forEach(([a, d], j) => { if (s >= a && !yo.dents[j * 4 + 3]) { yo.dents.set([d[0], d[1], (d[2] * me.spec.size[2]) / 2, d[3]], j * 4); yo.health = Math.min(yo.health, 80 - 15 * j); } });
+      };
       window.cuadro = (dt, seg, saca) => { const v = Math.hypot(me.vx, me.vz); if (v > 3) { const z = 1 - Math.exp(-dt * 3.5); hx += (me.vx / v - hx) * z; hz += (me.vz / v - hz) * z; const m = Math.hypot(hx, hz); hx /= m; hz /= m; } y0 += (me.y - y0) * (1 - Math.exp(-dt * 6));
-        const s = i++ * dt; if (f) g.stage.tv = { who: 0, ...f(s, s / seg, k) }; g.step(dt); return saca ? document.querySelector('#view').toDataURL('image/jpeg', 0.94) : ''; };
+        const s = i++ * dt; antes(s); if (f) g.stage.tv = { who: 0, ...f(s, s / seg, k) }; g.step(dt); return saca ? document.querySelector('#view').toDataURL('image/jpeg', 0.94) : ''; };
       window.acabo = () => T.entera && ((yo.finish > 0 && r.time > yo.finish + 3) || !!yo.out);
       for (let j = 0; j < (T.entera || T.parrilla ? 0 : 20 + (T.antes ?? 0) * 60); j++) { cuadro(1 / 60, T.seg); } i = 0; ojo = null;
       return { rivales: r.racers.length - 1, largo: Math.round(t.length ?? 0), s0: Math.round(s0) };

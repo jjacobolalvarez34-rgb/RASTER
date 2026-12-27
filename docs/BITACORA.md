@@ -7479,3 +7479,22 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** manejar una etapa de noche completa con una persona, y la pantalla dividida.
 
 **Sigue:** las grabaciones de los dos juegos con los carros, el vidrio y las luces nuevas.
+
+## 2026-12-26 — Paso 183: tomas nuevas de DAKART preparadas; las grabaciones quedaron a medias
+
+**Pedido del dueño:** muchas grabaciones de los dos juegos. A mitad de camino pidió cerrar porque podían quitar el internet.
+
+**Qué se hizo:**
+- `scripts/dakart-tomas.mjs` tiene diez tomas nuevas: `noche-frente`, `noche-persigue`, `noche-bosque`, `noche-refineria`, `cabina-noche`, `cabina`, `vidrio`, `retrovisor`, `lava` y `desfile` (los diez carros, uno tras otro). También acepta vista de cabina, golpes a una hora fija y cambio de carro.
+- Se ensayaron en baja calidad las transmisiones de la Travesía, la costa y la ciudad, y la cámara a bordo del vertical. Después del ensayo se cambiaron planos de la costa y de la ciudad, sin volver a ensayarlos.
+
+**Cómo se probó:** fotos de las diez tomas nuevas y ESLint sin errores. En `retrovisor` casi no se ven los rivales en el espejo: hay que acercarlos o no usarla.
+
+**Sin terminar:** ningún video final. La grabación en alta de la Travesía y la costa se cortó a medias y hay que repetirla entera. No se han vuelto a grabar las tomas viejas con los carros y las luces nuevas, ni se ha empezado con PULSO.
+
+**Sigue:** todo está en `.tmp/dk/noche` (no se sube a git).
+1. Levantar el juego: en `apps/screen`, `npx vite --configLoader runner --port 5199 --strictPort`.
+2. `bash .tmp/dk/noche/graba1.sh` graba y monta la Travesía y la costa (`f1.mp4` y `f2.mp4`).
+3. Grabar igual la ciudad (`w3-que.json`) y las tres cámaras del vertical (`v3a`, `v3b` y `v3c-que.json`).
+4. Grabar las tomas con `dakart-tomas.mjs`, montarlas y seguir con PULSO.
+5. Actualizar `docs/producto/DAKART-PUBLICIDAD.md`, que todavía describe la 1.0.2.
