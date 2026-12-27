@@ -7749,3 +7749,15 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sigue:** plan de los diálogos de la transmisión a dos voces, en texto, y después grabar con la cuenta nueva de ElevenLabs (Starter, 40.000 créditos).
 
 **Pendiente del usuario:** en Cloudflare Pages, poner `VITE_SITE_URL` en `https://rastermamut.pages.dev` y volver a desplegar; oír el sonido con audífonos.
+
+## 2026-12-27 — Paso 198: plan de los diálogos de la transmisión de DAKART
+
+**Pedido del dueño:** planear bien lo que se dice en vivo (hablan fuera de lugar, callan cosas y falta la otra presentadora) y usar de una los 40.000 créditos de ElevenLabs.
+
+**Qué se hizo:** se midió qué dicen los narradores en tres carreras simuladas y se escribió `docs/juegos/DAKART-VOCES.md`: qué falla hoy, nueve reglas nuevas, el guion a dos voces en borrador (192 frases) y la cuenta de créditos (cerca de 27.500 con las catorce etapas del rally).
+
+**Lo más claro de la medición:** después de la meta siguen narrando como si la carrera no hubiera acabado, y Marisol no tiene voz.
+
+**Sin tocar:** el juego sigue diciendo lo mismo de antes. No se gastó ningún crédito.
+
+**Sigue:** el visto bueno del dueño al guion; después las reglas en el juego, solo en texto, y al final grabar.

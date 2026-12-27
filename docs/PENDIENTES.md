@@ -478,3 +478,4 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - **Primero el guion:** dicen cosas fuera de lugar, callan otras que sí pasan, y a Marisol le falta la voz. Se arregla y se aprueba en texto antes de gastar créditos.
   - **Vio un juego muy parecido,** con carros que se parecen a los nuestros. Falta saber cuál es para comparar y cambiar lo que haga falta.
   - **La partida simulada completa** le consume mucho el PC: correrla solo cuando el cambio sea grande.
+  - **Plan y borrador del guion en `docs/juegos/DAKART-VOCES.md`,** esperando que el dueño lo lea. Quiere usar los 40.000 créditos de una; se graba después de aprobar el guion.
