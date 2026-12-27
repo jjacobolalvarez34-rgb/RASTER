@@ -24,7 +24,7 @@ await p.addInitScript(([azar, largo]) => {
 }, [T.azar, T.hasta + 40]);
 await p.goto('http://localhost:5199/invitados/derrape/index.html', { waitUntil: 'commit', timeout: 60000 });
 await p.waitForFunction(() => !!window.__derrape, null, { timeout: 60000 });
-await p.addStyleTag({ content: T.limpia ? 'body>*:not(#view){display:none!important}' : '#tv [data-k=help]{display:none!important}' });
+await p.addStyleTag({ content: T.limpia ? 'body>*:not(#view){display:none!important}' : '#tv [data-k=help],#intro{display:none!important}' });
 const info = await p.evaluate(async (T) => {
   const g = __derrape; Object.assign(g.settings, { opening: false, radio: false, voice: true });
   g.setPreset('minima'); g.manual(true); g.pilot(0.9); dispatchEvent(new PointerEvent('pointerdown', { button: 2 }));

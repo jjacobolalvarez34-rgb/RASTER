@@ -7634,3 +7634,15 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente del usuario:** subir los tres archivos de `dist/para-subir/juegos/` a la versión "juegos" de GitHub. Recordatorio: quitar Find Your Flame antes de que PULSO sea público.
 
 **Sigue:** las grabaciones de DAKART con el aspecto nuevo.
+
+## 2026-12-27 — Paso 192: grabaciones de DAKART con el aspecto nuevo (en curso)
+
+**Qué se hizo:**
+- Grabados y montados la Travesía (43 s) y la costa (44 s) en vivo, 1080p a 60 cuadros, con narración y cierre. Están en `.tmp/dk/noche/f1.mp4` y `f2.mp4`.
+- `scripts/dakart-vivo.mjs` ya no deja ver "Saltar con Espacio" en la cabina.
+
+**Cómo se probó:** hojas de cuadros de los dos videos, duración y volumen. No los he visto reproducidos con sonido.
+
+**En qué quedó:** grabando la ciudad, las tres cámaras del vertical (cañón) y otra vez los primeros segundos de la Travesía, sin el letrero (`.tmp/dk/noche/graba2.sh`).
+
+**Sigue:** montar esos, dejar los finales en `D:\Admin\Downloads\DAKART-videos`, grabar PULSO y armar RASTER 0.6.4.
