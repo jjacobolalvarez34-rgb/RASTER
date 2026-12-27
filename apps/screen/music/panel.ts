@@ -1,6 +1,6 @@
 // Música (D-096, D-108): el panel de Sonora encima de todo, como el de Steam. Se abre con F2 o con
-// LB + RB juntos en el mando, sin salir del juego. Muestra lo que suena, lo maneja y busca canciones
-// aquí mismo. Cuando cambia la canción con el panel cerrado, sale un aviso chico abajo, unos segundos.
+// LB + RB juntos en el mando (menos cuando corre un juego invitado: esos botones son suyos), sin salir del
+// juego. Muestra lo que suena, lo maneja y busca canciones aquí mismo. Cuando cambia la canción con el panel cerrado, sale un aviso chico abajo, unos segundos.
 // Se arma una sola vez y después solo cambian los textos: rehacerlo cada segundo lo trababa (la
 // portada parpadeaba y el foco se perdía).
 // Regla de calma (D-054): nada parpadea; la barra de avance se mueve sola entre preguntas.
@@ -271,8 +271,13 @@ export class MusicPanel {
   /**
    * Mando. Con el panel cerrado solo mira LB + RB juntos (lo abre y se queda con el segundo).
    * Abierto: la cruz mueve, A elige, B o Select cierran, LB y RB bajan y suben el volumen.
+   * `playing`: hay un juego corriendo, y esos botones son suyos (en DAKART son los cambios): no se mira la pareja.
    */
-  onPad(button: string, pressed: boolean): boolean {
+  onPad(button: string, pressed: boolean, playing = false): boolean {
+    if (playing && !this.isOpen && !this.isFull) {
+      this.shoulder = null;
+      return false;
+    }
     if (this.isFull) {
       // Sonora se maneja sola con el mando (tiene el foco); Select vuelve a RASTER.
       if (pressed && button === 'select') this.setFull(false);

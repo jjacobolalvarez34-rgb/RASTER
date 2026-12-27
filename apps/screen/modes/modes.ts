@@ -1174,7 +1174,7 @@ export class Modes {
     if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
     const lite = this.opts.lite;
     if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
-    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: 'F2, o LB y RB juntos' });
+    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: 'F2, o LB y RB juntos fuera del juego' });
     items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' });
     items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
     this.pause.open(items, 0, this.controlsHelp());
@@ -1190,6 +1190,11 @@ export class Modes {
     if (g.controls) return g.controls;
     const arrow: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→', a: 'A', b: 'B' };
     return `Celular y mando: ${g.buttons.map((b) => `${arrow[b.action] ?? b.action} ${b.label}`).join(' · ')}. Select: catálogo.`;
+  }
+
+  /** Hay un juego invitado corriendo y nada lo tiene en pausa: los botones del mando son suyos. */
+  get guestLive(): boolean {
+    return this.roomMode === 'invitado' && !this.guestPaused;
   }
 
   /** Avisa al juego invitado que el menú lo detiene o lo suelta, y pasa el teclado a quien corresponde. */

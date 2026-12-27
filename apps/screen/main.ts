@@ -585,7 +585,7 @@ const art = new ArtPanel(document.body, {
 let vpnInfo: VpnInfo | null = null;
 const vpn = new VpnPanel(document.body, () => vpnInfo);
 
-// Música (D-096): Sonora encima de todo, con F2 o LB + RB. Solo la pantalla de este equipo.
+// Música (D-096): Sonora encima de todo, con F2, o LB + RB cuando no hay un juego invitado corriendo. Solo la pantalla de este equipo.
 const NO_MUSIC_SCREEN = { available: false, title: null, artists: null, cover: null, playing: false, positionMs: 0, durationMs: 0, volume: 1, muted: false, hasNext: false, hasPrevious: false };
 // Dos formas (D-108): Sonora web en un marco de esta pantalla (la de siempre: busca aquí mismo), o la
 // app de Sonora del computador (D-096), para quien la tiene con su cuenta. Se cambia en el panel.
@@ -679,7 +679,7 @@ function stopVisual(): void {
 }
 
 // Modos (D-019): inicio, consola (catálogo, mandos y teclado) y bar (afiche con QR, lo de siempre).
-const modes = new Modes({
+const modes: Modes = new Modes({
   serverUrl: SERVER_URL,
   // Solo con el saludo hecho: una orden que sale antes del saludo (al reconectar) se pierde.
   socket: () => (debug.ready ? socketRef : null),
@@ -704,7 +704,7 @@ const modes = new Modes({
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   orugaAim: (x, y, playerId) => oruga.aimFromScreen(x, y, playerId),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => ((osk.isOpen || music.isOpen) && osk.onPad(button, pressed)) || music.onPad(button, pressed) || osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  padHook: (button, pressed) => ((osk.isOpen || music.isOpen) && osk.onPad(button, pressed)) || music.onPad(button, pressed, modes.guestLive) || osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,

@@ -449,3 +449,14 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 
 (2026-12-26, noche) La lava no quema el carro: sobrecalienta las llantas. Sale la señal, pierden agarre y hay que dejarlas enfriar. (Hecho en el rally, etapa 8.)
 (Agregado del dueño: si la llanta no se enfría, se pincha; y el centro del carro también se calienta, con daño progresivo.)
+
+- **(2026-12-27, pedido del dueño, jugando DAKART) Van antes de los videos y de la 1.0.4,** para que todo salga ya con esto:
+  1. [ ] **LB + RB abre la música de RASTER** cuando se cambia de marcha con los dos a la vez. No debe pasar jugando.
+  2. [ ] **Todos empiezan con el Colibrí,** y cada etapa del rally tiene su propio carro, que se gana al pasarla. Son 14 etapas: hacen falta cinco carros nuevos.
+  3. [ ] **Un todoterreno con llantas más grandes de lo normal** (uno de esos cinco).
+  4. [ ] **La placa del carro lleva el nombre del jugador.**
+  5. [ ] **La cuenta del jugador es la de RASTER,** como en PULSO.
+  6. [ ] **Definir la estética de los letreros:** tipo rally del desierto.
+  7. [ ] **Tutorial** de los controles y de lo demás.
+  8. [ ] **Pantalla dividida para cuatro.**
+  9. [ ] **Tomar fotos,** con una camarita. No sabe cómo ponerla: proponerlo.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MusicState } from '@raster/shared';
 import { readMessage } from './embed.ts';
-import { clock, songChanged } from './panel.ts';
+import { clock, MusicPanel, songChanged } from './panel.ts';
 
 const base: MusicState = { available: true, title: 'A', artists: 'Ana', cover: null, playing: true, positionMs: 0, durationMs: 1000, volume: 1, muted: false, hasNext: true, hasPrevious: false };
 
@@ -18,6 +18,19 @@ describe('Panel de música (D-096)', () => {
     expect(songChanged(base, { ...base, title: 'B' })).toBe(true);
     expect(songChanged(base, { ...base, title: null })).toBe(false);
     expect(songChanged(base, { ...base, available: false, title: 'B' })).toBe(false);
+  });
+});
+
+describe('LB + RB en el mando', () => {
+  const press = (playing: boolean): number => {
+    let opened = 0;
+    const panel = { isOpen: false, isFull: false, shoulder: null, open: () => opened++ };
+    for (const b of ['lb', 'rb']) MusicPanel.prototype.onPad.call(panel as unknown as MusicPanel, b, true, playing);
+    return opened;
+  };
+  it('juntos abren la música, menos con un juego invitado corriendo: ahí son sus cambios', () => {
+    expect(press(false)).toBe(1);
+    expect(press(true)).toBe(0);
   });
 });
 
