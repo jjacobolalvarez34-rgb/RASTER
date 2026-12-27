@@ -7646,3 +7646,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **En qué quedó:** grabando la ciudad, las tres cámaras del vertical (cañón) y otra vez los primeros segundos de la Travesía, sin el letrero (`.tmp/dk/noche/graba2.sh`).
 
 **Sigue:** montar esos, dejar los finales en `D:\Admin\Downloads\DAKART-videos`, grabar PULSO y armar RASTER 0.6.4.
+
+## 2026-12-27 — Paso 193: cuatro videos de DAKART en vivo, terminados
+
+**Qué se hizo:** en `D:\Admin\Downloads\DAKART-videos`, con narración y logo al final:
+- `DAKART-en-vivo-1-travesia.mp4` (43 s), ya sin el letrero de saltar.
+- `DAKART-en-vivo-2-costa.mp4` (44 s).
+- `DAKART-en-vivo-3-ciudad.mp4` (39 s).
+- `DAKART-en-vivo-4-vertical.mp4` (25 s, 1080 x 1920): la misma carrera desde el helicóptero, a bordo y a ras de piso.
+
+**Cómo se probó:** hojas de cuadros, duración, medidas y volumen de cada uno.
+
+**Sin comprobar:** nadie los ha oído completos. La voz es del plan gratis de ElevenLabs: al publicarlos hay que poner el crédito, y no sirven para pauta.
+
+**En qué quedó:** grabándose cuatro partidas de PULSO en vertical, con la canción pop propia (`.tmp/pulso-v/graba.sh`).
+
+**Sigue:** el tráiler de PULSO en vertical y clips de partida; capturas nuevas de DAKART; RASTER 0.6.4.
