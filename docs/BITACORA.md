@@ -7610,3 +7610,14 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Límite:** la app de Android no sabe guardar lo que baja una página, así que ahí la camarita no sale.
 
 **Sigue:** los nueve pedidos están hechos. Van las grabaciones, los textos de publicidad y la versión 1.0.4.
+
+## 2026-12-27 — Paso 190: textos de DAKART 1.0.4 (en curso)
+
+**Qué se hizo:**
+- `DAKART-PUBLICIDAD.md` al día: el rally de catorce etapas, los quince carros con su frase y la etapa que los entrega, pantalla dividida, salas de veinte, fotos, escuela, cuenta y la dirección nueva de la web.
+- La ficha de la tienda pasa a 1.0.4. El paquete todavía no se ha armado.
+- Las variables de Cloudflare quedaron en `.tmp/variables-cloudflare.txt`, que no se sube al repositorio.
+
+**En qué quedó:** corriendo las pruebas largas de las reglas y del rally, sin correr completas desde el cambio de carros (paso 184).
+
+**Sigue:** si pasan, `pnpm tienda` para la 1.0.4; después las grabaciones de DAKART y PULSO y RASTER 0.6.4. Las capturas de publicidad son de antes de los letreros nuevos y hay que repetirlas.

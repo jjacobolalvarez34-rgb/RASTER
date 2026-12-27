@@ -1,6 +1,6 @@
 # DAKART: todo lo que necesitas para hacerle publicidad
 
-Este documento es para quien vaya a hacer la publicidad de DAKART (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **25 de diciembre de 2026** (DAKART 1.0.2, beta). Si algo no está aquí, pregúntalo antes de escribirlo.
+Este documento es para quien vaya a hacer la publicidad de DAKART (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **27 de diciembre de 2026** (DAKART 1.0.4, beta). Si algo no está aquí, pregúntalo antes de escribirlo.
 
 La carpeta trae este documento, los logos en SVG y PNG (`logos/`) y 20 capturas del juego (`capturas/`), explicadas en la sección 10.
 
@@ -14,13 +14,13 @@ La carpeta trae este documento, los logos en SVG y PNG (`logos/`) y 20 capturas 
 - **Quién lo hace:** Mamut Herd, de Colombia. Es un juego de RASTER.
 - **Estado:** beta. Se puede jugar hoy.
 - **Precio:** gratis por ahora.
-- **Jugadores:** uno contra hasta siete rivales de la máquina, u ocho amigos, cada quien en su computador.
-- **Dónde se juega:** en el navegador del computador o dentro de RASTER en Windows. Con teclado o mando. También viene en RASTER para Linux y Android, y se puede manejar con el celular, pero **eso no se ha probado en aparatos reales: no lo anuncies todavía**.
+- **Jugadores:** uno contra hasta siete rivales de la máquina; de dos a cuatro en el mismo computador, con la pantalla dividida; o hasta veinte amigos, cada quien en el suyo.
+- **Dónde se juega:** en el navegador del computador o dentro de RASTER en Windows. Con teclado o con control de Xbox, PlayStation o Switch. También viene en RASTER para Linux y Android, y se puede manejar con el celular, pero **eso no se ha probado en aparatos reales: no lo anuncies todavía**.
 - **El nombre:** da-kart. Se escribe **DAKART**, todo en mayúsculas.
 
 ## 2. Los tres ganchos
 
-Si solo hay espacio para tres cosas, son estas, en este orden.
+Si solo hay espacio para tres cosas, son estas, en este orden. El rally de catorce etapas (sección 4) es el cuarto.
 
 1. **La transmisión en vivo.** Mientras corres, un director automático arma un programa de televisión con tu carrera: helicóptero, camarógrafos en la ruta, dron, grúa, cámara a ras de piso y a bordo. Dos presentadores comentan lo que está pasando de verdad. Se mira en una esquina mientras manejas o a pantalla completa. También puedes ver en vivo la carrera de otra persona.
 2. **No hay camino marcado.** En las etapas abiertas tienes un mundo de 8 × 8 km, una brújula y una carta de papel con relieve. Cinco hitos entre la salida y la meta. La ruta la escoges tú.
@@ -45,9 +45,32 @@ Lo que pasa en una etapa:
 
 Un piloto automático que conoce el camino tarda cerca de 5 minutos y 45 segundos en la Travesía. A una persona le toma más.
 
-## 4. Las nueve pistas y la historia
+## 4. El rally: catorce etapas
 
-Además de las etapas hay nueve pistas cerradas donde casi todo se puede derrumbar. Se corren sueltas, contrarreloj o en orden, como historia.
+La historia principal. Catorce etapas de mundo abierto, cada una con su tierra, su clima y su problema. Entre una y otra hay campamento: se repara, se habla con los rivales y se ve la tabla. Doña Berta, la jefa de mecánicos, te habla por el radio. **Cada etapa entrega un carro nuevo.**
+
+| Etapa | Tierra | Qué tiene de distinto |
+|---|---|---|
+| 1. Noche de sal | Playa y salinas, de noche | Se cruza un pueblo por la calle principal |
+| 2. Nubes abajo | Páramo y hielo, al amanecer | Un rival varado: ayudarlo o seguir |
+| 3. El Descolgadero | Desierto alto, al atardecer | Bajada de arena hasta el mar |
+| 4. Garganta | Cañones rojos | Un tramo sin brújula ni carta |
+| 5. El Espejo | Salar inundado, espejo del cielo | Una apuesta con dos rivales |
+| 6. Verde hondo | Selva | Aguacero |
+| 7. La Puna | Altiplano | Tormenta de granizo |
+| 8. Ceniza | Volcán despierto | Lava que calienta las llantas hasta reventarlas |
+| 9. Los Colores | Cerros pintados | La carrera de Kilo |
+| 10. Viento blanco | Glaciar | Tormenta de nieve y sin señal |
+| 11. Bosque rojo | Bosque de otoño | El camión de Don Cemento |
+| 12. Los brazos del mar | Fiordos | Niebla, entre el agua y la pared |
+| 13. La trece | Noche con aurora | Nieve y sin señal |
+| 14. Donde se acaba la tierra | La última playa | Tormenta de polvo, final y podio |
+
+No cuentes el final ni quién es Elías: eso se descubre jugando.
+
+### Clásico: nueve pistas cerradas
+
+Además del rally hay nueve pistas cerradas donde casi todo se puede derrumbar. Se corren sueltas, contrarreloj o en orden, como historia.
 
 | # | Pista | Qué pasa ahí |
 |---|---|---|
@@ -73,26 +96,31 @@ Otras frases del juego que sirven de texto:
 - "La montaña se viene detrás. No mires el espejo."
 - "Bajar es más rápido que subir. La lava piensa lo mismo."
 
-## 5. Los diez carros
+## 5. Los quince carros
 
-| Carro | Cómo lo presenta el juego | Cómo se consigue |
+Todos empiezan con el Colibrí. Los demás se ganan: uno por cada etapa del rally.
+
+| Carro | Cómo lo presenta el juego | Etapa que lo entrega |
 |---|---|---|
 | **Colibrí** | "Compacto de rally. Perdona casi todo." | Desde el comienzo |
-| **Grillo** | "Diminuto y de tracción adelante. Cabe por donde nadie cabe." | Desde el comienzo |
-| **Mula** | "Camioneta de raid. Se traga lo que otros esquivan." | Desde el comienzo |
-| **Avispa** | "Motor atrás, cola suelta. Pica si se descuidan." | Al pasar Garganta roja |
-| **Lince** | "Sedán 4x4 de los noventa. Muerde en cualquier piso." | Al pasar Costa brava |
-| **Sapo** | "Buggy de tubos. Salta más de lo que corre." | Al pasar Mar de sal |
-| **Buitre** | "Coupé de safari. Capó largo, motor grande y cola al aire." | Al pasar Río arriba |
-| **Tapir** | "Campero cuadrado. No corre: llega." | Al pasar Paso helado |
-| **Toro** | "Camión de rally. Los demás se quitan." | Al pasar La refinería |
-| **Cometa** | "Hecho para subir montañas. Más ala que carro." | Al terminar la historia |
+| **Sapo** | "Buggy de tubos. Salta más de lo que corre." | 1 |
+| **Grillo** | "Diminuto y de tracción adelante. Cabe por donde nadie cabe." | 2 |
+| **Iguana** | "Arenero de dos puestos y tracción en las cuatro. Sube por donde mire." | 3 |
+| **Zorro** | "Cuña de motor central. Bajito, liviano y de cola juguetona." | 4 |
+| **Mamut** | "Todoterreno de llantas gigantes. Lo que otros rodean, lo pisa." | 5 |
+| **Mula** | "Camioneta de raid. Se traga lo que otros esquivan." | 6 |
+| **Tapir** | "Campero cuadrado. No corre: llega." | 7 |
+| **Avispa** | "Motor atrás, cola suelta. Pica si se descuidan." | 8 |
+| **Lince** | "Sedán 4x4 de los noventa. Muerde en cualquier piso." | 9 |
+| **Armadillo** | "Furgoneta de repartos con alma de rally. Llega antes que el pedido." | 10 |
+| **Buitre** | "Coupé de safari. Capó largo, motor grande y cola al aire." | 11 |
+| **Toro** | "Camión de rally. Los demás se quitan." | 12 |
+| **Cóndor** | "Prototipo del desierto. Vuela bajo sobre lo que sea." | 13 |
+| **Cometa** | "Hecho para subir montañas. Más ala que carro." | 14 |
 
-Las capturas de antes del 26 de diciembre de 2026 muestran la Mula, la Avispa, el Buitre, el Toro y el Cometa como eran antes. Hay que repetirlas.
+El de casi todas las capturas es el **Colibrí** blanco y rojo, con el número 07. La placa de cada carro lleva la bandera y el nombre de quien lo maneja.
 
-El de casi todas las capturas es el **Colibrí** blanco y rojo, con el número 07.
-
-Cómo se sienten: derrapan, saltan, se abollan donde les pegan y se llenan de barro. Cada motor suena distinto. Tienen turbo, nitro, cambios automáticos o a mano y suspensión ajustable.
+Cómo se sienten: derrapan, saltan, se abollan donde les pegan y se llenan de barro. Se les rompe el vidrio y se les prenden las luces de noche. Cada motor suena distinto. Tienen turbo, nitro, cambios automáticos o a mano, retrovisor en la cabina y un taller de puesta a punto con llantas, alerón, suspensión y frenos.
 
 ## 6. La gente
 
@@ -108,10 +136,16 @@ Frases de Chucho: "¡Eso ya no es un carro, es un cohete!", "¡Pasa por un lado 
 
 ## 7. Con amigos
 
-- Hasta ocho personas, cada una en su computador y en cualquier mapa.
+- De dos a cuatro en el mismo computador, con la pantalla dividida.
+- Hasta veinte personas, cada una en su computador y en cualquier mapa.
 - Quien crea la sala manda un enlace o un código de cinco letras. Quien recibe el enlace juega en el navegador, sin instalar nada.
 - Funciona en la misma red wifi y por internet. **Antes de anunciar el juego por internet en la página web, confirma con Mamut Herd que ya quedó encendido ahí.**
 - Hasta 30 personas pueden mirar una carrera.
+- Con la cuenta de RASTER, el progreso sigue en otro computador.
+
+**Fotos:** el juego trae su cámara. Congela la carrera, se da la vuelta al carro y sale una foto grande con placa de rally o limpia. Es la mejor forma de sacar capturas nuevas para publicidad (tecla O).
+
+**Para quien empieza:** una escuela de manejo enseña los controles paso a paso.
 
 ## 8. Cómo se ve y cómo se habla
 
@@ -160,7 +194,7 @@ Frases de Chucho: "¡Eso ya no es un carro, es un cohete!", "¡Pasa por un lado 
 
 ## 10. Las capturas
 
-Todas salen del juego, sin retoques (la 10 solo está recortada en los bordes). Miden 1366 × 768, salvo la 10 (1322 × 744), la 11 (960 × 540) y la 20 (1280 × 720). Alcanzan para redes; para impresión o vallas hay que sacar otras más grandes. Todavía **no hay videos** de DAKART: grabarlos es lo primero que conviene pedir.
+Todas salen del juego, sin retoques (la 10 solo está recortada en los bordes). Miden 1366 × 768, salvo la 10 (1322 × 744), la 11 (960 × 540) y la 20 (1280 × 720). Alcanzan para redes; para impresión o vallas hay que sacar otras más grandes. Son de antes de la 1.0.4: los letreros, las placas y varios carros han cambiado, así que conviene repetirlas. Los videos los tiene Mamut Herd aparte; pídelos.
 
 | Archivo | Qué muestra |
 |---|---|
@@ -189,9 +223,9 @@ Todas salen del juego, sin retoques (la 10 solo está recortada en los bordes). 
 
 ## 11. Dónde se juega
 
-- **En el navegador:** https://raster-8p2.pages.dev/jugar/ (dirección provisional; el dominio definitivo no está decidido). La versión de la página puede ir un poco atrás de la de RASTER.
+- **En el navegador:** https://raster.jjacobolalvarez34.workers.dev/jugar/ (dirección provisional; el dominio definitivo no está decidido). La versión de la página puede ir un poco atrás de la de RASTER.
 - **En RASTER:** se instala gratis desde la Tienda, dentro del programa.
-- **Descarga de RASTER:** https://raster-8p2.pages.dev
+- **Descarga de RASTER:** https://raster.jjacobolalvarez34.workers.dev
 
 **Llamado a la acción:** "Juégalo gratis en tu navegador."
 
