@@ -136,11 +136,9 @@ Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en
 
 Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a una con fundido y un acercamiento lento. Cuatro por tierra abierta, tres por etapa del rally y dos por circuito, con el logo, el nombre y un consejo. Código en `loading.ts`. Si cambia el aspecto de un mapa, hay que volver a tomarlas.
 
-## Dos en este computador
+## En este computador: de dos a cuatro
 
-En Con amigos, "Dos en este computador" (D-147). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su mitad. En el menú van uno al lado del otro; manejando, uno arriba y otro abajo. El jugador 1 escoge el mapa y da la salida. No necesita internet.
-
-Los textos dicen el nombre del botón según el control conectado: Xbox, PlayStation o Nintendo.
+En Con amigos, "En este computador" (D-147, D-169). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su parte. El jugador 1 vuelve a apretar para empezar; con cuatro arranca solo. De a dos, en el menú van uno al lado del otro y manejando uno arriba y otro abajo. De a tres y de a cuatro, un cuadro cada uno. El jugador 1 escoge el mapa y da la salida. No necesita internet.
 
 ## Con amigos
 

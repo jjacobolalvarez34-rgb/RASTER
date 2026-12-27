@@ -1594,3 +1594,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **No es obligatorio:** el menú lo señala, pero quien ya sabe entra directo a correr. En un bar nadie espera a que otro termine un tutorial.
 
 **Límites:** no enseña transmisión, radio ni volver a la vía; esos van en la lista de controles.
+
+## D-169 — De dos a cuatro en la misma pantalla (2026-12-27)
+
+**Qué:** la pantalla dividida de D-147 crece hasta cuatro con el mismo mecanismo: un juego completo por cuadro y una sala que vive en la página.
+
+**Por qué así:** ya estaba probado con dos y no toca las reglas ni la red. La alternativa, un solo juego con cuatro cámaras, rendiría mejor, pero obligaba a rehacer el tablero, el sonido y la entrada.
+
+**Límites:** cada cuadro repite el trabajo del procesador. Con tres o cuatro, la calidad automática baja un escalón y la carta se dibuja menos veces por segundo. Hay un solo teclado y un solo celular, así que para cuatro hacen falta al menos dos controles.

@@ -13,6 +13,17 @@ function join(room: Room, n: number): { got: FromRoom[]; cars: Float32Array[]; w
   w.onclose = () => { closed = true; };
   return { got, cars, w, closed: () => closed };
 }
+it('cuatro caben en la misma sala y arrancan juntos', async () => {
+  const room = new Room('ABCDE'), all: ReturnType<typeof join>[] = [];
+  for (let n = 0; n < 4; n++) { all.push(join(room, n)); await breathe(); }
+  expect(room.size).toBe(4);
+  all[0]!.w.send(JSON.stringify({ t: 'arranca' }));
+  await breathe();
+  for (const q of all) expect(q.got.some((m) => m.t === 'arranca' && m.grid.length === 4)).toBe(true);
+  for (const q of all) q.w.send(JSON.stringify({ t: 'listo' }));
+  await breathe();
+  for (const q of all) expect(q.got.some((m) => m.t === 'ya')).toBe(true);
+});
 it('dos mitades corren en una sala que no sale de la página', async () => {
   const room = new Room('ABCDE'), a = join(room, 0);
   await breathe();

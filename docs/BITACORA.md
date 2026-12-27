@@ -7571,3 +7571,21 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** con un control y un celular de verdad, y si alguien que nunca ha jugado la entiende.
 
 **Sigue:** la pantalla dividida para cuatro.
+
+## 2026-12-27 — Paso 188: DAKART con la pantalla dividida para cuatro
+
+**Pedido del dueño:** que la pantalla dividida también se pueda de a cuatro.
+
+**Qué se hizo (D-169):**
+- "En este computador" admite de dos a cuatro. Cada quien aprieta A en su control; el jugador 1 vuelve a apretar para empezar con dos o con tres, y con cuatro arranca solo.
+- Con tres y cuatro, un cuadro por jugador; con tres, el cuadro libre lleva el logo.
+- En los cuadros el tablero va más grande y sin el dibujo del carro, que tapaba el camino.
+- Cada jugador guarda su nombre, color y carro aparte. El mapa se arma una sola vez para todos.
+
+**Cómo se probó:** prueba nueva con cuatro en la sala de la página, y recorrido completo con tres y con cuatro controles simulados hasta estar corriendo. Tipos y ESLint sin errores.
+
+**Medido en este PC (sin tarjeta gráfica):** 40 cuadros por segundo con tres y 30 con cuatro. El límite es el procesador: bajar la calidad no lo cambia. Entrar a la carrera con cuatro tarda cerca de medio minuto.
+
+**Sin comprobar:** con cuatro controles de verdad, y cuánto da un computador con tarjeta gráfica.
+
+**Sigue:** la cámara de fotos.

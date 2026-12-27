@@ -1,16 +1,22 @@
-// DAKART para dos en el mismo computador (D-147). Cada mitad de la pantalla es el juego completo, en su propio marco, y las dos
+// DAKART para dos, tres o cuatro en el mismo computador (D-147, D-169). Cada parte de la pantalla es el juego completo, en su propio marco, y todas
 // corren conectadas a una sala que vive en esta página: no hace falta servidor ni internet. Aquí se reparte quién juega
 // con qué, se monta la sala y se le pasa a cada mitad lo suyo.
 
 import { Room, type Peer } from '../../../../packages/games/derrape/room.ts';
+import type { Track } from '../../../../packages/games/derrape/track.ts';
+import { dakartLogo } from './logo.ts';
 import { padKind, type PadButton } from '../../input/pads.ts';
 
 /** Lo que usa la conexión de una sala: un WebSocket, o este que no sale de la página. */
 export type Wire = Pick<WebSocket, 'readyState' | 'bufferedAmount' | 'binaryType' | 'onopen' | 'onmessage' | 'onclose' | 'close'> & { send(d: string | ArrayBufferView<ArrayBuffer>): void };
 /** Lo que cada mitad le pide a la página. */
 export interface Half {
-  /** 0 o 1. */
+  /** De 0 a 3. */
   n: number;
+  /** Cuántos juegan en esta pantalla. */
+  count: number;
+  /** Las tierras ya armadas: se arman una vez para todos. */
+  tracks: Map<string, Track>;
   code: string;
   wire(code: string, create: boolean): Wire;
   /** El mando de esta mitad, o nada si juega con teclado o celular. */
@@ -19,9 +25,11 @@ export interface Half {
   quit(): void;
 }
 type Source = { kind: 'mando'; pad: number } | { kind: 'teclado' } | { kind: 'celular' };
+/** Cuántos caben en una pantalla. */
+export const SEATS = 4;
 const same = (a: Source, b: Source): boolean => a.kind === b.kind && (a.kind !== 'mando' || a.pad === (b as { pad: number }).pad);
 
-/** La mitad que es esta página, si está dentro de una partida para dos. */
+/** La parte que es esta página, si está dentro de una partida en el mismo computador. */
 export function myHalf(): Half | null {
   const n = new URLSearchParams(location.search).get('mitad');
   if (n === null || window.parent === window) return null;
@@ -53,7 +61,9 @@ export class Duo {
   private readonly box = document.createElement('div');
   private readonly frames: HTMLIFrameElement[] = [];
   private readonly who: Source[] = [];
-  private readonly run = [false, false];
+  private readonly run: boolean[] = [];
+  private readonly tracks = new Map<string, Track>();
+  private started = false;
   private readonly room: Room;
   private readonly timer: ReturnType<typeof setInterval>;
   private readonly down = new Set<string>();
@@ -71,13 +81,13 @@ export class Duo {
     this.paint();
   }
   half(n: number): Half | null {
-    if (n !== 0 && n !== 1) return null;
+    if (!Number.isInteger(n) || n < 0 || n >= this.who.length) return null;
     return {
-      n, code: this.code,
+      n, code: this.code, count: this.who.length, tracks: this.tracks,
       wire: (_, create) => {
         const w = localWire(() => this.room, create);
-        // La segunda mitad entra cuando la primera ya abrió la sala.
-        if (!n) setTimeout(() => this.open(1), 50);
+        // Entran de a uno, y la primera parte es la que abre la sala.
+        if (n + 1 < this.who.length) setTimeout(() => this.open(n + 1), 50);
         return w;
       },
       pads: () => { const s = this.who[n]; return s?.kind === 'mando' && !this.hold ? [navigator.getGamepads()[s.pad] ?? null] : []; },
@@ -88,15 +98,32 @@ export class Duo {
 
   private name(s: Source): string { return s.kind === 'mando' ? `Control ${padKind(navigator.getGamepads()[s.pad]?.id ?? '')}`.replace('Control Mando', 'Control') : s.kind === 'teclado' ? 'Teclado' : 'Celular'; }
   private paint(): void {
-    this.box.innerHTML = `<h1>Dos en este computador</h1><div class="seats">${[0, 1].map((n) => { const s = this.who[n]; return `<section class="${s ? 'in' : ''}"><b>Jugador ${n + 1}</b><span>${s ? this.name(s) : this.who.length === n ? 'Aprieta <kbd>A</kbd> en tu control (<kbd>Cruz</kbd> en PlayStation), o <kbd>Enter</kbd> en el teclado' : 'Espera tu turno'}</span></section>`; }).join('')}</div><p>${this.who.length ? '<kbd>B</kbd> o <kbd>Círculo</kbd> para quitar al último' : '<kbd>B</kbd> o <kbd>Círculo</kbd> para volver'}</p>`;
+    const got = this.who.length, how = 'Aprieta <kbd>A</kbd> en tu control (<kbd>Cruz</kbd> en PlayStation), o <kbd>Enter</kbd> en el teclado';
+    const seats = Array.from({ length: SEATS }, (_, n) => { const s = this.who[n]; return `<section class="${s ? 'in' : ''}"><b>Jugador ${n + 1}</b><span>${s ? this.name(s) : got === n ? how : n < 2 ? 'Espera tu turno' : 'Libre'}</span></section>`; }).join('');
+    const go = got > 1 ? `<p class="go">Jugador 1: <kbd>${this.who[0]!.kind === 'mando' ? 'A' : 'Enter'}</kbd> para empezar con ${got === 2 ? 'dos' : 'tres'}</p>` : '';
+    this.box.innerHTML = `<h1>En este computador</h1><div class="seats">${seats}</div>${got < SEATS ? go : ''}<p><kbd>B</kbd> o <kbd>Círculo</kbd> para ${got ? 'quitar al último' : 'volver'}</p>`;
   }
-  /** Alguien apretó un botón antes de empezar: entra, o se quita. */
+  /** Alguien apretó un botón antes de empezar: entra, da la salida, o se quita. */
   private seat(s: Source, back: boolean): void {
+    if (this.started) return;
     if (back) { if (this.who.length) { this.who.pop(); return this.paint(); } return this.close(); }
-    if (this.who.length > 1 || this.who.some((q) => same(q, s))) return;
+    const n = this.who.findIndex((q) => same(q, s));
+    if (n === 0 && this.who.length > 1) return this.begin();
+    if (n >= 0 || this.who.length >= SEATS) return;
     this.who.push(s);
     this.paint();
-    if (this.who.length === 2) setTimeout(() => { if (this.who.length === 2) { this.box.replaceChildren(); this.box.classList.add('on'); this.open(0); } }, 700);
+    // Con la pantalla llena no hay a quién esperar.
+    if (this.who.length === SEATS) setTimeout(() => { if (this.who.length === SEATS) this.begin(); }, 700);
+  }
+  private begin(): void {
+    if (this.started) return;
+    this.started = true;
+    this.box.replaceChildren();
+    this.box.classList.add('on');
+    this.box.classList.toggle('many', this.who.length > 2);
+    // Con tres queda un cuadro libre: ahí va el logo.
+    if (this.who.length === 3) this.box.insertAdjacentHTML('beforeend', `<div class="rest">${dakartLogo()}</div>`);
+    this.open(0);
   }
   private open(n: number): void {
     if (this.frames[n]) return;
@@ -106,10 +133,11 @@ export class Duo {
     f.tabIndex = -1;
     f.src = `${location.pathname}?mitad=${n}`;
     this.frames[n] = f;
-    this.box.append(f);
+    const rest = this.box.querySelector('.rest');
+    if (rest) rest.before(f); else this.box.append(f);
     this.layout();
   }
-  /** En el menú, uno al lado del otro; manejando, uno arriba y otro abajo, que es como más se ve el camino. */
+  /** Dos: en el menú, uno al lado del otro; manejando, uno arriba y otro abajo, que es como más se ve el camino. Tres y cuatro: siempre un cuadro cada uno. */
   private layout(): void { this.box.classList.toggle('race', this.run.some(Boolean)); }
   private tell(n: number, type: 'button' | 'key', d: { button?: PadButton; code?: string; key?: string; on: boolean }): void {
     const w = this.frames[n]?.contentWindow as (Window & typeof globalThis) | null | undefined;
@@ -128,14 +156,14 @@ export class Duo {
     if (!this.frames.length) { if (on && !e.repeat) { if (['Enter', 'Space', 'NumpadEnter', 'Numpad0', 'Numpad5'].includes(e.code)) this.seat(s, false); else if (['Escape', 'Backspace', 'KeyB', 'NumpadDecimal'].includes(e.code)) this.seat(s, true); } return; }
     const n = this.who.findIndex((q) => same(q, s));
     if (n < 0 || (on && this.hold)) return;
-    // Mantener una tecla repite el aviso; en las mitades solo cuenta el primero, salvo en los menús.
+    // Mantener una tecla repite el aviso; en las partes solo cuenta el primero, salvo en los menús.
     if (on && e.repeat && this.run[n]) return;
     if (on) this.down.add(e.code); else this.down.delete(e.code);
     this.tell(n, 'key', { code: e.code, key: e.key, on });
   }
-  /** Lo que RASTER le avisa al juego, para las dos mitades. */
+  /** Lo que RASTER le avisa al juego, para todas las partes. */
   relay(type: string, detail: unknown): void { for (const f of this.frames) { const w = f?.contentWindow as (Window & typeof globalThis) | null; w?.dispatchEvent(new w.CustomEvent(type, { detail })); } }
-  blur(): void { for (const code of this.down) for (const n of [0, 1]) if (this.who[n]?.kind !== 'mando') this.tell(n, 'key', { code, key: '', on: false }); this.down.clear(); }
+  blur(): void { for (const code of this.down) for (let n = 0; n < this.who.length; n++) if (this.who[n]!.kind !== 'mando') this.tell(n, 'key', { code, key: '', on: false }); this.down.clear(); }
   close(): void {
     clearInterval(this.timer);
     this.box.remove();

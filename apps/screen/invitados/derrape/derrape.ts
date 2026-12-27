@@ -47,9 +47,9 @@ import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-/** Si esta página es la mitad de una partida para dos (D-147). Los ajustes de la segunda van aparte. */
-const half = myHalf(), KEEP = half?.n ? 'derrape-b-' : 'derrape-';
-if (half) { stayInside(half.wire); document.documentElement.classList.add('half'); }
+/** Si esta página es una parte de una partida en el mismo computador (D-147, D-169). Los ajustes de los demás jugadores van aparte. */
+const half = myHalf(), KEEP = half?.n ? `derrape-${'abcd'[half.n]}-` : 'derrape-';
+if (half) { stayInside(half.wire); document.documentElement.classList.add('half'); document.documentElement.classList.toggle('quarter', half.count > 2); }
 const store = {
   get: (k: string): string | null => { try { return localStorage.getItem(`${KEEP}${k}`); } catch { return null; } },
   set: (k: string, v: string): void => { try { localStorage.setItem(`${KEEP}${k}`, v); } catch { /* sin espacio o sin permiso */ } },
@@ -84,8 +84,8 @@ try {
   const old = (raw as { tune?: unknown }).tune;
   for (const c of CARS) { const t = readTune(raw.tunes?.[c.id] ?? (c.id === settings.car ? old : null)); if (!sameTune(t, FACTORY)) settings.tunes[c.id] = t; }
 } catch { /* dañado: los de fábrica */ }
-// La segunda mitad no pone música ni voz: suenan una sola vez. La primera vez sale con otro nombre y otro color.
-if (half?.n) { settings.voice = settings.radio = false; if (!store.get('ajustes')) { settings.name = 'Jugador 2'; settings.paint = 4; } }
+// Solo la primera parte pone música y voz: suenan una sola vez. La primera vez, cada quien sale con otro nombre y otro color.
+if (half?.n) { settings.voice = settings.radio = false; if (!store.get('ajustes')) { settings.name = `Jugador ${half.n + 1}`; settings.paint = [0, 4, 2, 6][half.n]! % PAINTS.length; } }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
 const tuneOf = (car: string): Tune => settings.tunes[car] ?? FACTORY;
 const progress = readProgress(store.get('historia')) ?? newProgress();
@@ -95,7 +95,8 @@ const myName = (): string => badge || settings.name;
 
 // ---- Dibujo y calidad ----
 const renderer = new Renderer(gl), stage = new Stage(gl);
-const pace = new Pace(), best = guess(gl);
+/** La que aguanta este equipo. Con tres o cuatro en la pantalla la tarjeta dibuja ese tanto de juegos: una menos. */
+const pace = new Pace(), best = ((p: Preset, l = Object.keys(PRESETS) as Preset[]): Preset => (half && half.count > 2 ? l[Math.max(0, l.indexOf(p) - 1)]! : p))(guess(gl));
 let auto: Preset = best, drops = 0, lite = false;
 /** Quien solo mira no maneja: en automática la transmisión usa una calidad más, si el equipo puede. `kept`: la que tenía para jugar. */
 let kept: Preset | null = null, rich = true;
@@ -187,7 +188,7 @@ let luck: number | undefined;
 const mapOf = (id: string): MapDef => trekById(id) ?? mapById(id);
 /** De qué tierra son su música y sus ruidos. */
 const lookOf = (id: string): string => mapOf(id).look ?? id;
-const tracks = new Map<string, Track>();
+const tracks = half?.tracks ?? new Map<string, Track>();
 function trackOf(id: string, luck?: number): Track {
   const key = luck === undefined ? id : `${id} ${luck}`;
   let t = tracks.get(key);
@@ -812,9 +813,9 @@ const FRIENDS: Record<string, Screen> = {
     info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : eventInfo(happening!)),
   },
   amigos: {
-    title: 'Con amigos', back: 'inicio', sub: () => 'Dos en este computador, o hasta veinte, cada quien en el suyo.',
+    title: 'Con amigos', back: 'inicio', sub: () => 'Hasta cuatro en este computador, o hasta veinte, cada quien en el suyo.',
     rows: () => [
-      { name: 'Dos en este computador', tip: 'La pantalla se parte en dos. Sirven dos controles, o un control y el teclado.', go: openDuo },
+      { name: 'En este computador', tip: 'De dos a cuatro con la pantalla dividida. Cada quien con su control; uno puede usar el teclado.', go: openDuo },
       ...(ONLINE ? [{ name: 'Crear sala por internet', go: () => create('linea') }] : []),
       ...(here ? [{ name: ONLINE ? 'Crear sala en red local' : 'Crear sala', go: () => create('local') }] : []),
       ...(here?.rooms ?? []).filter((q) => !q.solo).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${q.max ?? FEW}`, go: () => void join(q.code, 'local') })),
@@ -862,7 +863,7 @@ const FRIENDS: Record<string, Screen> = {
         ...(way ? [{ name: 'Copiar enlace', value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
           { name: 'Enlace para ver', value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
         ...(s.phase === 'espera' ? [pilotRow('sala')] : []),
-        { name: half ? 'Dejar de jugar en dos' : 'Salir de la sala', go: leave },
+        { name: half ? 'Dejar la pantalla dividida' : 'Salir de la sala', go: leave },
       ];
     },
     info: () => {
@@ -930,7 +931,7 @@ const SCREENS: Record<string, Screen> = {
     title: 'DAKART',
     rows: () => [
       { name: 'Solo', about: 'El rally por etapas, la Travesía y las carreras sueltas.', value: () => (career ? `rally, etapa ${career.stage + 1}` : ''), go: () => showMenu('carreras') },
-      { name: 'Con amigos', about: 'Dos en este computador, o hasta veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
+      { name: 'Con amigos', about: 'Hasta cuatro en este computador, o veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'Escuela de manejo', tip: 'Los controles, paso a paso.', value: () => (store.get('escuela') ? '' : 'empieza aquí'), go: () => showMenu('escuela') },
       { name: 'En vivo', tip: 'Mira las carreras de otros y entra a los eventos.', value: () => (agenda[0] ? `evento ${whenOf(agenda[0].at, serverNow())}` : ''), go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); void lookEvents(); } },
       { name: 'Garaje', tip: 'Tu carro, su puesta a punto, tu nombre y tu país.', value: () => carById(settings.car).name, go: () => toGarage('inicio') },
@@ -1383,7 +1384,7 @@ function hud(r: Race): void {
   const blind = !!r.tale?.blind;
   if (blind !== lost) { lost = blind; $('hud-chart').classList.toggle('lost', blind); $('hud-compass').hidden = blind || !r.track.world; if (blind) openSheet(false); }
   if (r.trek) {
-    if (!blind && mapTick++ % 2 === 0) chart.draw(r, sheet);
+    if (!blind && mapTick++ % (half && half.count > 2 ? 6 : 2) === 0) chart.draw(r, sheet);
     put('hud-km', blind ? 'Sin señal' : `Hito ${Math.min(r.trek.next + 1, r.track.world!.hitos.length)} de ${r.track.world!.hitos.length}`);
     put('hud-cap', heading(r));
     if (sheet) put('hud-known', 'Cuadros de 1 km. Los triángulos son cumbres, con su altura en metros.');
@@ -1602,7 +1603,7 @@ const QUEUE = 2;
 function frame(now: number): void {
   if (hand) return;
   requestAnimationFrame(frame);
-  // Las dos mitades dibujan; esta página descansa.
+  // Las partes dibujan; esta página descansa.
   if (duo) return;
   if (busy() && now - last < 250) { waited = true; return; }
   const ms = now - last;
