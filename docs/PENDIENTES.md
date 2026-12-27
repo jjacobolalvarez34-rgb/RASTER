@@ -459,4 +459,4 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   6. [x] **Definir la estética de los letreros:** tipo rally del desierto. (Paso 186)
   7. [x] **Tutorial** de los controles y de lo demás.
   8. [x] **Pantalla dividida para cuatro.**
-  9. [ ] **Tomar fotos,** con una camarita. No sabe cómo ponerla: proponerlo.
+  9. [x] **Tomar fotos,** con una camarita. No sabe cómo ponerla: proponerlo.

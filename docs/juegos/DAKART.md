@@ -136,6 +136,10 @@ Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en
 
 Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a una con fundido y un acercamiento lento. Cuatro por tierra abierta, tres por etapa del rally y dos por circuito, con el logo, el nombre y un consejo. Código en `loading.ts`. Si cambia el aspecto de un mapa, hay que volver a tomarlas.
 
+## La cámara de fotos (D-170)
+
+O, los dos sticks a la vez, o clic en la camarita. Congela la carrera; con Enter o A se toma la foto. C o X cambia el tono, T o Y quita la placa, Escape o B vuelve. Con amigos y en pantalla dividida la foto es instantánea. Se guarda en Descargas como `dakart-fecha-hora.png`. Código en `photo.ts`.
+
 ## En este computador: de dos a cuatro
 
 En Con amigos, "En este computador" (D-147, D-169). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su parte. El jugador 1 vuelve a apretar para empezar; con cuatro arranca solo. De a dos, en el menú van uno al lado del otro y manejando uno arriba y otro abajo. De a tres y de a cuatro, un cuadro cada uno. El jugador 1 escoge el mapa y da la salida. No necesita internet.

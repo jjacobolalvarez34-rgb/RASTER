@@ -23,6 +23,7 @@
       <div id="hud-toast" role="status"></div>
       <div id="hud-radio" role="status" hidden><i aria-hidden="true"></i><b></b><span></span><small></small></div>
       <div id="hud-voice" role="status" hidden><b></b><span></span><p></p></div>
+      <button id="hud-cam" type="button" tabindex="-1" aria-label="Tomar una foto"></button>
       <div id="hud-lesson" role="status" hidden data-testid="derrape-escuela"></div>
       <div id="hud-aid" role="status" hidden></div>
       <div id="hud-drift" hidden></div>
@@ -73,6 +74,8 @@
     </form>
     <p id="menu-help"></p>
     <section id="load" hidden><div class="reel" aria-hidden="true"></div><div class="logo"></div><div class="what"><b id="load-name"></b><span id="load-place"></span></div><p class="tip"></p></section>
+    <section id="photo" aria-label="Cámara de fotos" data-testid="derrape-foto"><i></i><i></i><i></i><i></i><p id="photo-help"></p></section>
+    <div id="photo-flash" role="status"></div>
     <section id="paused" hidden data-testid="derrape-pausa"><h1>PAUSA</h1><p>Aprieta <b>Start</b> o <b>P</b> para seguir</p></section>
     <div id="fps" hidden></div>
     <p id="nogl" hidden>Este equipo no puede mostrar DAKART: necesita WebGL 2. Prueba actualizando el navegador o el controlador de video.</p>

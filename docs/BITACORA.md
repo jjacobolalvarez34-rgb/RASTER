@@ -7589,3 +7589,24 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** con cuatro controles de verdad, y cuánto da un computador con tarjeta gráfica.
 
 **Sigue:** la cámara de fotos.
+
+## 2026-12-27 — Paso 189: la cámara de fotos de DAKART
+
+**Pedido del dueño:** una función para tomar fotos, "como una camarita". No sabía cómo ponerla y dejó la decisión abierta.
+
+**Qué se hizo (D-170):**
+- Se abre con O, hundiendo los dos sticks a la vez, o con clic en la camarita que sale bajo el reloj. También desde la pausa, con O.
+- La carrera se congela y la cámara da vueltas alrededor del carro: girar, subir, acercar, lente y altura. Hay cinco tonos y una placa de rally con el logo, el mapa, el carro, el nombre y la velocidad, que se puede quitar.
+- La foto sale en PNG de 1920 de ancho, una calidad por encima de la que se juega, y se guarda en Descargas.
+- Con amigos o con la pantalla dividida la carrera no se detiene: la foto sale de una vez, desde donde se está mirando.
+- En la app de Windows se guarda sin preguntar (`apps/desktop/main.mjs`); sale con el próximo instalador.
+
+**Cómo se probó:** tres pruebas nuevas (la cámara no se entierra, los topes y el nombre del archivo). En el navegador, con teclado y con un control simulado: abrir, mover, tomar, revisar el archivo, cerrar y seguir la carrera donde iba. 59 pruebas de la pantalla de DAKART en verde, tipos y ESLint sin errores.
+
+**Medido en este PC:** la primera foto tarda unos 7 segundos, con el aviso "Revelando la foto"; las demás, menos de uno.
+
+**Sin comprobar:** la app de Windows compilada, la foto durante una carrera con amigos y un control de verdad.
+
+**Límite:** la app de Android no sabe guardar lo que baja una página, así que ahí la camarita no sale.
+
+**Sigue:** los nueve pedidos están hechos. Van las grabaciones, los textos de publicidad y la versión 1.0.4.

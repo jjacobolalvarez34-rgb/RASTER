@@ -8,10 +8,10 @@ import { FACTORY, readTune, sameTune, tuned, type Tune } from '../../../../packa
 import { adviceFor, benchScreens, readyName } from './bench.ts';
 import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
-import { BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { axes, BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
-import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
+import { buildTrack, gridHeight, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
@@ -22,6 +22,7 @@ import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Duo, myHalf } from './duo.ts';
 import { Account } from './account.ts';
+import { canSave, develop, keep, Photo, TONES } from './photo.ts';
 import { Lesson, sheetOf, type Hands } from './lesson.ts';
 import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
@@ -291,6 +292,13 @@ addEventListener('keydown', (e) => {
   if (opening && !paused) { if (e.code === 'KeyP') togglePause(); else if (e.code === 'Escape' || e.code === 'Enter') { if (!opening.ask(true) && e.code === 'Escape') togglePause(); } else if (e.code === 'KeyB' || e.code === 'Space' || e.code === 'Backspace' || device === 'celular') opening.ask(false); return; }
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
+  if (photo) {
+    if (photo.key(e.code, true)) return;
+    const act = ({ Enter: 'shoot', NumpadEnter: 'shoot', Space: 'shoot', KeyC: 'tone', KeyT: 'plate', Escape: 'back', Backspace: 'back', KeyO: 'back', KeyP: 'back' } as const)[e.code as 'Enter'];
+    tellPhoto();
+    return act && photoKey(act);
+  }
+  if (e.code === 'KeyO') { if (paused && !race?.net) setPaused(false); return openPhoto(); }
   if (e.code === 'KeyP' || (e.code === 'Escape' && !watching)) return togglePause();
   if (paused && race?.net && (e.code === 'Enter' || e.code === 'NumpadEnter')) return quit();
   if (watching) { const m = e.code === 'KeyB' ? 'back' : e.code === 'KeyC' ? 'ok' : e.code === 'KeyX' ? 'right' : MENU[e.code]; if (m) remote(m); return; }
@@ -305,8 +313,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') return shiftGear(-1);
   if (KEYS[e.code]) held.set(e.code, KEYS[e.code]!);
 });
-addEventListener('keyup', (e) => { held.delete(e.code); duo?.key(e, false); });
-addEventListener('blur', () => { held.clear(); duo?.blur(); });
+addEventListener('keyup', (e) => { held.delete(e.code); photo?.key(e.code, false); duo?.key(e, false); });
+addEventListener('blur', () => { held.clear(); photo?.release(); duo?.blur(); });
 addEventListener('pointerdown', (e) => { wake(); if (mode === 'race' && e.button === 0) held.set('clic', 'fix'); });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => held.delete('clic'));
 function onPad(pad: string, button: PadButton, pressed: boolean): void {
@@ -320,6 +328,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
   if (opening && !paused) { if (button === 'start') { if (!opening.ask(true)) togglePause(); } else if (button === 'b' || button === 'a') opening.ask(false); return; }
+  if (photo) { const act = ({ a: 'shoot', x: 'tone', y: 'plate', b: 'back', start: 'back' } as const)[button as 'a']; tellPhoto(); return act && photoKey(act); }
   if (button === 'start') return togglePause();
   if (paused && race?.net && button === 'a') return quit();
   if (watching) { const m = button === 'y' ? 'ok' : PADMENU[button]; if (m) remote(m); return; }
@@ -470,6 +479,8 @@ function readInput(dt: number): CarInput {
     // Se lee la cruceta directa: el stick también llega como arriba, y ese no abre la carta.
     if (p.buttons[12]?.pressed) up = true;
     for (const [i, b] of [13, 14, 15, 11].entries()) if (p.buttons[b]?.pressed) press |= 1 << i;
+    // Los dos sticks hundidos a la vez: la cámara de fotos. Con el izquierdo abajo, el derecho no cambia la radio.
+    if (p.buttons[10]?.pressed && press & 8) press = (press & ~8) | 16;
     if (byTriggers()) continue;
     inp.gas = Math.max(inp.gas, p.buttons[7]?.value ?? 0);
     const lt = p.buttons[6]?.value ?? 0;
@@ -482,6 +493,7 @@ function readInput(dt: number): CarInput {
   pads = press;
   const big = air === 'grande';
   if (big && press & 6 && !fine) want = 0;
+  if (hit & 16) { device = 'mando'; openPhoto(); }
   if (hit & 8) turnDial();
   if (hit & 1) openTv(NEXT[air]);
   else if (big && director && race && hit & 6) director.follow(race, hit & 2 ? -1 : 1);
@@ -499,7 +511,85 @@ function readInput(dt: number): CarInput {
 }
 
 // ---- Pausa y avisos de RASTER ----
+// ---- La cámara de fotos (D-170) ----
+let photo: Photo | null = null, saving = false;
+const CAMERA = '<svg viewBox="0 0 48 36" aria-hidden="true"><path fill-rule="evenodd" d="M15 5L18 0H30L33 5H43Q48 5 48 10V31Q48 36 43 36H5Q0 36 0 31V10Q0 5 5 5ZM24 10A10 10 0 1 0 24 30A10 10 0 1 0 24 10ZM24 14.5A5.5 5.5 0 1 1 24 25.5A5.5 5.5 0 1 1 24 14.5Z"/></svg>';
+$('hud-cam').innerHTML = `${CAMERA}<span>O</span>`;
+$('hud-cam').hidden = !!half || !canSave();
+$('hud-cam').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); wake(); openPhoto(); });
+/** Congela la carrera y suelta la cámara. Con amigos la carrera no se puede detener: ahí la foto sale de una vez, desde donde se está mirando. */
+function openPhoto(): void {
+  if (!race || mode !== 'race' || opening || watching || show || loading || photo) return;
+  if (!canSave()) return toast('En la app de Android todavía no se pueden guardar fotos', 'bad');
+  if (race.net) return void shoot();
+  const c = race.racers[0]!.car, t = race.track, m = new Float64Array(9);
+  axes(c, m);
+  openSheet(false);
+  setPaused(true);
+  $('paused').hidden = true;
+  photo = new Photo([c.x, c.y, c.z], Math.atan2(m[6]!, m[8]!) + 2.5, (x, z) => Math.max(gridHeight(t, x, z), t.waterY));
+  document.body.classList.add('photo');
+  tellPhoto();
+}
+function closePhoto(): void {
+  if (!photo) return;
+  photo = null;
+  stage.tv = null;
+  canvas.style.filter = '';
+  document.body.classList.remove('photo');
+  setPaused(false);
+}
+function tellPhoto(): void {
+  if (!photo) return;
+  canvas.style.filter = TONES[photo.tone]![1];
+  $('photo').classList.toggle('plate', photo.plate);
+  const pad = device === 'mando', k = (a: string, b: string): string => `<b>${pad ? a : b}</b>`;
+  $('photo-help').innerHTML = `<span>${k(btn('A'), 'Enter')} tomar</span><span>${k('Stick izquierdo', 'Flechas')} girar</span><span>${k(`${btn('LT')} ${btn('RT')}`, 'Q E')} acercar</span><span>${k('Stick derecho', 'Z X · R F')} lente y altura</span><span>${k(btn('X'), 'C')} tono: ${TONES[photo.tone]![0]}</span><span>${k(btn('Y'), 'T')} placa: ${photo.plate ? 'sí' : 'no'}</span><span>${k(btn('B'), 'Escape')} volver</span>`;
+}
+function photoKey(act: 'shoot' | 'tone' | 'plate' | 'back'): void {
+  if (!photo) return;
+  if (act === 'shoot') return void shoot();
+  if (act === 'back') return closePhoto();
+  if (act === 'tone') photo.tone = (photo.tone + 1) % TONES.length; else photo.plate = !photo.plate;
+  sound?.tick('mueve');
+  tellPhoto();
+}
+/** Dibuja un cuadro grande, una calidad por encima de la que se juega, y lo guarda. No salta hasta Alta: en un equipo sencillo prepararla congela el juego más de diez segundos. */
+async function shoot(): Promise<void> {
+  if (saving || !race) return;
+  saving = true;
+  // Primero se avisa, y se deja pintar el aviso: la primera foto se demora.
+  if (photo) { $('photo-help').innerHTML = '<span>Revelando la foto</span>'; await new Promise((ok) => setTimeout(ok, 60)); }
+  if (!race) { saving = false; return; }
+  try {
+    const r = race, me = r.racers[0]!, copy = document.createElement('canvas'), order = Object.keys(PRESETS) as Preset[], now = preset();
+    const w = 1920, h = Math.round((w * innerHeight) / innerWidth / 2) * 2;
+    if (photo) stage.tv = photo.tv();
+    const best = order[clamp(order.indexOf(now) + 1, order.indexOf('media'), Math.max(order.indexOf('alta'), order.indexOf(now)))]!;
+    if (!r.net) renderer.setQuality(PRESETS[best]);
+    canvas.width = copy.width = w; canvas.height = copy.height = h;
+    // Dos veces: hay efectos que miran el cuadro anterior.
+    for (let i = 0; i < 2; i++) renderer.draw(stage.shot(r, 0, clock, { ghost, at: r.time }), stage.particles, w, h);
+    copy.getContext('2d')!.drawImage(canvas, 0, 0);
+    applyQuality();
+    sound?.tick('entra');
+    const box = $('photo-flash');
+    box.replaceChildren();
+    if (!settings.calm) box.animate([{ background: '#fff' }, { background: '#fff0' }], { duration: 380, easing: 'ease-out' });
+    const done = await develop(copy, photo?.tone ?? 0, !photo || photo.plate ? { title: r.track.map.name, detail: `${carById(me.car.spec.id).name} · ${myName()} · ${Math.round(Math.abs(me.car.speed) * 3.6)} km/h` } : null);
+    const ok = await keep(done);
+    // La copia de papel que cae en la esquina.
+    const small = document.createElement('canvas'), note = document.createElement('p'), card = document.createElement('figure');
+    small.width = 480; small.height = Math.round((480 * done.height) / done.width);
+    small.getContext('2d')!.drawImage(done, 0, 0, small.width, small.height);
+    note.textContent = ok ? 'Foto guardada en Descargas' : 'No se pudo guardar la foto';
+    card.append(small, note);
+    box.append(card);
+    setTimeout(() => card.remove(), 3600);
+  } finally { saving = false; tellPhoto(); }
+}
 function setPaused(on: boolean): void {
+  if (!on && photo) return closePhoto();
   paused = on;
   opening?.pause(on);
   held.clear();
@@ -508,6 +598,7 @@ function setPaused(on: boolean): void {
   if (on && !race?.net) sound?.update(null, audio!.currentTime, false);
 }
 function togglePause(): void {
+  if (photo) return closePhoto();
   if (mode !== 'race' || !race || (show && !inRaster)) return;
   if (inRaster) window.parent.postMessage({ raster: 'pausa' }, '*');
   else setPaused(!paused);
@@ -1098,6 +1189,7 @@ function showMenu(id: string, at = 0): void {
   const on = rows[row];
   if (screen !== id && on) left[screen] = on.name;
   screen = id;
+  if (photo) closePhoto();
   if (id !== 'garaje') eyeing = null;
   lesson = null;
   $('hud-lesson').hidden = true;
@@ -1565,11 +1657,12 @@ function render(dt: number): void {
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
   if (paused && !live?.net && said) { said = null; quiet(); }
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
+  if (photo) { photo.step(dt, myPads()); stage.tv = photo.tv(); }
   const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock, who());
-  if (paused) shot.dim = 0.5;
-  if ((race?.net || race?.tale) && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
+  if (paused && !photo) shot.dim = 0.5;
+  if ((race?.net || race?.tale) && air !== 'grande' && !photo) tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);
-  if (live && director && air === 'mini') corner(live, w, h);
+  if (live && director && air === 'mini' && !photo) corner(live, w, h);
 }
 /** La pantallita: se dibuja aparte, chica y sin adornos, unas veinte veces por segundo, y se pega en su marco en cada cuadro. */
 function corner(r: Race, w: number, h: number): void {

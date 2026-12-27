@@ -100,5 +100,5 @@ export function sheetOf(h: Hands): [what: string, how: string][] {
   ];
   if (phone(h)) return all;
   if (h.manual) all.push(['Cambios', `${upOf(h)} y ${downOf(h)}`]);
-  return [...all, ['Volver a la vía', pick(h, 'R', h.btn('Select'), '')], ['Cámara', pick(h, 'C', h.btn('Y'), '')], ['Mirar atrás', pick(h, 'Z', 'Stick derecho abajo', '')], ['Carta grande', pick(h, 'T', 'Cruceta arriba', '')], ['Transmisión', pick(h, 'B', 'Cruceta abajo', '')], ['Radio', pick(h, 'G', 'Hundir stick derecho', '')]];
+  return [...all, ['Volver a la vía', pick(h, 'R', h.btn('Select'), '')], ['Cámara', pick(h, 'C', h.btn('Y'), '')], ['Mirar atrás', pick(h, 'Z', 'Stick derecho abajo', '')], ['Carta grande', pick(h, 'T', 'Cruceta arriba', '')], ['Transmisión', pick(h, 'B', 'Cruceta abajo', '')], ['Radio', pick(h, 'G', 'Hundir stick derecho', '')], ['Tomar una foto', pick(h, 'O', 'Hundir los dos sticks', '')]];
 }

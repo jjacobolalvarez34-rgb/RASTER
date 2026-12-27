@@ -1916,6 +1916,112 @@ body.opening #count {
   }
 }
 
+/* ---- La cámara de fotos ---- */
+#hud-cam {
+  position: absolute;
+  right: 4vw;
+  top: 10vh;
+  display: flex;
+  align-items: center;
+  gap: 1vh;
+  padding: 0.8vh 1.1vh;
+  border: 0.3vh solid #1a1210;
+  background: #f3ead9;
+  color: #1a1210;
+  font: 700 max(12px, 1.9vh)/1 var(--raster-font-mono);
+  cursor: pointer;
+}
+#hud-cam[hidden] {
+  display: none;
+}
+#hud-cam svg {
+  width: 3.2vh;
+  fill: currentColor;
+}
+#photo {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  visibility: hidden;
+}
+body.photo #photo {
+  visibility: visible;
+}
+body.photo > *:not(#view, #photo, #photo-flash) {
+  visibility: hidden;
+}
+/* Las esquinas del visor. */
+#photo i {
+  --s: 5vh;
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border: solid #f3ead9;
+  border-width: 0.5vh 0 0 0.5vh;
+  filter: drop-shadow(0 0 0.4vh #000a);
+}
+#photo i:nth-child(1) { left: 5vw; top: 7vh; }
+#photo i:nth-child(2) { right: 5vw; top: 7vh; rotate: 90deg; }
+#photo i:nth-child(3) { right: 5vw; bottom: 17vh; rotate: 180deg; }
+#photo i:nth-child(4) { left: 5vw; bottom: 17vh; rotate: 270deg; }
+#photo-help {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1vh 3vh;
+  margin: 0;
+  padding: 2vh 3vw;
+  background: #f3ead9;
+  border-top: 0.45vh solid #1a1210;
+  color: #1a1210;
+  font: 500 max(13px, 1.9vh)/1.5 var(--raster-font-mono);
+}
+#photo-help b {
+  margin-right: 0.6vh;
+  padding: 0 0.7vh;
+  background: #1a1210;
+  color: #f3ead9;
+  font-weight: 700;
+}
+#photo-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+}
+#photo-flash figure {
+  position: absolute;
+  right: 4vw;
+  top: 6vh;
+  width: 34vh;
+  margin: 0;
+  padding: 1vh 1vh 0;
+  background: #f3ead9;
+  color: #1a1210;
+  rotate: 3deg;
+  box-shadow: 0 1vh 4vh #000a;
+  animation: revela 3.6s both;
+}
+#photo-flash canvas {
+  display: block;
+  width: 100%;
+}
+#photo-flash p {
+  margin: 0;
+  padding: 0.9vh 0;
+  font: 500 max(12px, 1.6vh)/1.3 var(--raster-font-mono);
+  text-align: center;
+}
+@keyframes revela {
+  0% { opacity: 0; translate: 0 -8vh; }
+  10%, 88% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 0; }
+}
 /* ---- En este computador: de dos a cuatro ---- */
 body.duo > *:not(#duo) {
   visibility: hidden;

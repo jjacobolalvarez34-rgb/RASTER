@@ -1602,3 +1602,15 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué así:** ya estaba probado con dos y no toca las reglas ni la red. La alternativa, un solo juego con cuatro cámaras, rendiría mejor, pero obligaba a rehacer el tablero, el sonido y la entrada.
 
 **Límites:** cada cuadro repite el trabajo del procesador. Con tres o cuatro, la calidad automática baja un escalón y la carta se dibuja menos veces por segundo. Hay un solo teclado y un solo celular, así que para cuatro hacen falta al menos dos controles.
+
+## D-170 — La cámara de fotos de DAKART (2026-12-27)
+
+**Qué:** un modo aparte que congela la carrera y deja componer la foto alrededor del carro propio.
+
+**Por qué con los dos sticks:** es lo que ya usan muchos juegos para esto, no quita ningún botón de manejar y casi no se hunden los dos por accidente.
+
+**Por qué alrededor del carro y no libre del todo:** así siempre hay algo en el cuadro, y nadie se pierde ni ve el mapa por debajo.
+
+**Por qué una calidad más y no Alta directo:** en un equipo sin tarjeta gráfica, preparar Alta congelaba el juego 13 segundos.
+
+**Privacidad:** la foto se guarda en el equipo y no se envía a ningún lado.

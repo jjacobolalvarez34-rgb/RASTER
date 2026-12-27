@@ -282,6 +282,10 @@ function openWindows(splash, splashSince) {
     // La intro suena sola, sin esperar un toque (es lo normal en Electron; se deja escrito).
     webPreferences: { backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
+  // Las fotos de DAKART van derecho a Descargas: una ventana de "guardar como" sobre la pared detendría el juego (D-170).
+  wall.webContents.session.on('will-download', (_e, item) => {
+    if (/^dakart-[\d-]+\.png$/.test(item.getFilename()) && item.getURL().startsWith(`blob:${BASE}`)) item.setSavePath(join(app.getPath('downloads'), item.getFilename()));
+  });
   // Gatillos duros del control de PS5 en DAKART (D-156): solo ese control, y solo para las páginas de RASTER.
   const triggersOf = (d, origin) => d?.vendorId === 0x054c && [0x0ce6, 0x0df2].includes(d.productId) && origin === BASE;
   wall.webContents.session.setDevicePermissionHandler(({ deviceType, origin, device }) => deviceType === 'hid' && triggersOf(device, origin));
