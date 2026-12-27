@@ -137,7 +137,7 @@ export function spoiler(s: Shape, d: Design, kind: number): void {
   if (kind === 3) {
     const w = t.w * 1.05;
     slab(s, PAINT2, w, 0.03, 0.4, 0, t.y + 0.46, t.z - 0.06, [-0.16, 0, 0]); slab(s, PAINT, w, 0.022, 0.2, 0, t.y + 0.58, t.z - 0.27, [-0.5, 0, 0]); slab(s, TRIM, w * 0.96, 0.02, 0.22, 0, t.y + 0.26, t.z - 0.02, [-0.1, 0, 0]);
-    s.both((k) => { slab(s, PAINT, 0.022, 0.52, 0.62, (k * w) / 2, t.y + 0.4, t.z - 0.1); slab(s, TRIM, 0.03, 0.5, 0.16, k * w * 0.28, t.y + 0.22, t.z + 0.02, [0.12, 0, 0]); });
+    s.both((k) => { slab(s, TRIM, 0.022, 0.52, 0.62, (k * w) / 2, t.y + 0.4, t.z - 0.1); slab(s, PAINT2, 0.03, 0.15, 0.62, (k * w) / 2, t.y + 0.54, t.z - 0.1); slab(s, PAINT, 0.03, 0.025, 0.62, (k * w) / 2, t.y + 0.435, t.z - 0.1); slab(s, TRIM, 0.03, 0.5, 0.16, k * w * 0.28, t.y + 0.22, t.z + 0.02, [0.12, 0, 0]); });
   }
 }
 /** Llanta de repuesto acostada, con su aro y una correa. */

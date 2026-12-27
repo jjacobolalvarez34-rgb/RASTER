@@ -239,7 +239,7 @@ export const DESIGNS: Record<string, Design> = {
         block(s, k * 0.62, 0.55, 2.07, 0.3, 0.075, WHITE, k * 0.3, -0.5); lamp(s, k * 0.34, 0.42, 2.2, 0.07, YELLOW);
         // Rejillas sobre cada llanta, tomas de la cadera y difusor.
         for (const [z, y] of [[1.42, 0.78], [-1.34, 0.985]] as const) for (let i = 0; i < 5; i++) slab(s, DARK, 0.3, 0.014, 0.034, k * 0.72, y - i * (z > 0 ? 0.012 : 0), z + i * 0.07, [0.3, 0, k * -0.1]);
-        s.use(DARK).with({ t: [k * 0.9, 0.55, -0.56] }, () => s.box(0.16, 0.36, 0.2, 0, 0, 0, [1, 0.8])); slab(s, PAINT2, 0.02, 0.4, 0.3, k * 0.985, 0.55, -0.48);
+        s.use(DARK).with({ t: [k * 0.9, 0.55, -0.56] }, () => s.box(0.16, 0.36, 0.2, 0, 0, 0, [1, 0.8])); slab(s, DARK, 0.02, 0.4, 0.3, k * 0.985, 0.55, -0.48); slab(s, PAINT2, 0.026, 0.4, 0.04, k * 0.985, 0.55, -0.33);
         slab(s, TRIM, 0.24, 0.03, 1.5, k * 0.88, 0.1, 0.04); slab(s, PAINT2, 0.02, 0.12, 1.4, k * 0.99, 0.16, 0.04);
         for (let i = 0; i < 3; i++) slab(s, TRIM, 0.016, 0.24, 0.46, k * (0.2 + i * 0.24), 0.26, -2.12, [0.16, 0, 0]);
         block(s, k * 0.66, 0.74, -2.25, 0.32, 0.055, RED);

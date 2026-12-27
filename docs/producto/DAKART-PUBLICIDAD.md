@@ -2,7 +2,7 @@
 
 Este documento es para quien vaya a hacer la publicidad de DAKART (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **27 de diciembre de 2026** (DAKART 1.0.4, beta). Si algo no está aquí, pregúntalo antes de escribirlo.
 
-La carpeta trae este documento, los logos en SVG y PNG (`logos/`) y 20 capturas del juego (`capturas/`), explicadas en la sección 10.
+La carpeta trae este documento, los logos en SVG y PNG (`logos/`) y 25 capturas del juego (`capturas/`), explicadas en la sección 10.
 
 ---
 
@@ -194,32 +194,37 @@ Frases de Chucho: "¡Eso ya no es un carro, es un cohete!", "¡Pasa por un lado 
 
 ## 10. Las capturas
 
-Todas salen del juego, sin retoques (la 10 solo está recortada en los bordes). Miden 1366 × 768, salvo la 10 (1322 × 744), la 11 (960 × 540) y la 20 (1280 × 720). Alcanzan para redes; para impresión o vallas hay que sacar otras más grandes. Son de antes de la 1.0.4: los letreros, las placas y varios carros han cambiado, así que conviene repetirlas. Los videos los tiene Mamut Herd aparte; pídelos.
+Todas salen de la versión 1.0.4, sin retoques, en 1920 × 1080. Para impresión o vallas hay que sacar otras más grandes. Los videos los tiene Mamut Herd aparte; pídelos.
 
 | Archivo | Qué muestra |
 |---|---|
-| `01-desierto-nitro.png` | La Gran Duna, con nitro sobre la arena |
-| `02-duna-bajando-al-mar.png` | La Gran Duna: la bajada, con el mar al fondo |
-| `03-meta-junto-al-mar.png` | El arco de la meta y el campamento al lado del mar |
-| `04-duna-ladera.png` | Una ladera de arena, con la sombra larga |
-| `05-carta-de-la-duna.png` | La carta de papel abierta |
-| `06-salida-banderas.png` | La salida: carpas, banderas, el Sapo y otros carros |
-| `07-salida-colibri.png` | El Colibrí de cerca, en la fila de salida |
-| `08-nevado-llegada.png` | Nevado: llegada de primero, derrapando |
-| `09-nevado-campamento.png` | Nevado: el campamento en la nieve, desde el aire |
-| `10-transmision-dron.png` | La transmisión: tres carros peleando en Costa brava, desde el dron |
-| `11-transmision-cabina.png` | La cabina, con los personajes de antes de la 1.0.3: tomar otra |
-| `12-transmision-a-ras-de-piso.png` | La transmisión a ras de piso, entre el pasto |
-| `13-transmision-salinas.png` | La transmisión sobre las salinas rosadas |
-| `14-pantallita.png` | Manejando con la transmisión en la esquina |
-| `15-travesia-helicoptero.png` | Travesía: el último hito, con el helicóptero encima |
-| `16-meta-de-primero.png` | Travesía: cruzar la meta de primero |
-| `17-campamento-paramo.png` | El campamento de la meta en el páramo |
-| `18-fuera-de-carrera.png` | Quedar fuera de carrera, en la carpa del equipo |
-| `19-carta-del-nevado.png` | La carta del Nevado, con curvas de nivel |
-| `20-salida-de-pista.png` | La salida de Costa brava, una de las pistas cerradas |
+| `01-arena-colibri.png` | El Colibrí peleando en las salinas |
+| `02-mamut-dunas.png` | El Mamut, el todoterreno, levantando polvo |
+| `03-noche-luces.png` | De noche, con luna y luces prendidas |
+| `04-volcan.png` | El Zorro llegando al volcán |
+| `05-glaciar.png` | La Mula en el glaciar |
+| `06-canon.png` | La entrada a los cañones, desde el aire |
+| `07-sal-recta.png` | El Cometa reflejado en el salar |
+| `08-bosque.png` | El Sapo y tres rivales en el barro |
+| `09-costa-pelea.png` | Cuatro carros en la carretera de la costa |
+| `10-refineria.png` | Los camiones en la refinería, de noche |
+| `11-ciudad-foto.png` | Un rival encima, en la ciudad |
+| `12-pantalla-duna.png` | Manejando en la duna: brújula, carta y velocidad |
+| `13-selva-lluvia.png` | Manejando en la selva |
+| `14-ciudad-pelea.png` | Manejando en la ciudad, con el aviso de curva |
+| `15-nieve-salida.png` | Manejando en la nieve |
+| `16-cabina-retrovisor.png` | Desde la cabina, con el retrovisor |
+| `17-tv-estudio.png` | La transmisión: el estudio con los presentadores |
+| `18-tv-parrilla.png` | La transmisión: la parrilla desde el helicóptero |
+| `19-tv-a-bordo.png` | La transmisión: cámara a bordo |
+| `20-tv-a-ras.png` | La transmisión: a ras de piso, entre el polvo |
+| `21-tv-camion.png` | La transmisión: el Colibrí contra el camión |
+| `22-pantalla-dividida.png` | Cuatro personas en el mismo computador (calidad mínima: solo para mostrar la función) |
+| `23-menu.png` | El menú principal |
+| `24-garaje.png` | El garaje |
+| `25-puesta-a-punto.png` | La puesta a punto |
 
-**Para portada:** 01, 04, 07 y 10. **Para contar la transmisión:** 10, 11, 12 y 13, juntas.
+**Para portada:** 01, 02, 03 y 07. **Para contar la transmisión:** 17 a 21, juntas. **Para mostrar cómo se juega:** 12, 14 y 16.
 
 ## 11. Dónde se juega
 

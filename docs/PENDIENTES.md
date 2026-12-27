@@ -330,7 +330,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     - **Al terminar:** escoger entre seguir viendo la transmisión o salir y pasar a la siguiente etapa.
   - [en curso, 2026-12-26, pedido del dueño] **DAKART:** montañas con textura más real gastando lo mínimo [hecho, D-145] y mejor música: ninguna de las primeras le gustó y solo la quiere de fondo en la transmisión. Hay dos candidatas nuevas por escoger. "La idea es que personas con bajos recursos puedan jugar y tener una experiencia no solo de carrera, sino visual también".
   - [hecho 2026-12-26] **PULSO:** música propia. Las tres (pop, metal e híbrida) le encantaron y están en `marca/musica/` de ballmusic. Para el tráiler escogió la pop ("yo creo que la de pop").
-  - [ ] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
+  - [hecho 2026-12-27; falta que el dueño lo vea] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
   - [Dueño] (2026-12-26) **GitHub suspendió la cuenta `rastermamut-del`** (de ahí publicaba Cloudflare y se bajaban los instaladores y la tienda). El dueño decidió no usar más una cuenta extra (D-148). Le toca:
     1. En Cloudflare Pages, crear un proyecto conectado a `jjacobolalvarez34-rgb/RASTER`, rama `main`, con los datos de `apps/landing/LEEME.md`.
     2. Subir la próxima versión de RASTER y la tienda a las versiones de esa cuenta. La 0.6.3 y las anteriores todavía buscan en la suspendida: no van a encontrar tienda ni avisos.
@@ -429,7 +429,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - (2026-12-26) **Web en Cloudflare:** publicada en `https://raster.jjacobolalvarez34.workers.dev`; las páginas y DAKART abren sin errores.
   - [Dueño] Poner las cuatro variables `VITE_` en Settings > Build > Build variables and secrets y volver a compilar. Sin ellas la comunidad, las cuentas y las salas dicen "muy pronto". `VITE_SITE_URL` es la dirección de arriba.
   - [Decidir] El enlace muestra el nombre de la cuenta; se cambia en Cloudflare o poniendo un dominio propio.
-- (2026-12-26, pedido del dueño) [en pausa, paso 175] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.** Falta revisar el vertical, volver a grabar los dos horizontales con la cuenta 3-2-1 y entregar los tres.
+- (2026-12-26, pedido del dueño) [hecho 2026-12-27, paso 193: son cuatro] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.** Falta revisar el vertical, volver a grabar los dos horizontales con la cuenta 3-2-1 y entregar los tres.
 
 - **(2026-12-26, noche; pedido del dueño, "espero dejarte trabajando toda la noche") Orden de trabajo, manda sobre lo de arriba:**
   1. [x] **Terminar el rally de DAKART:** las once etapas que faltan. "Que allí no se pueda saltar todo, y que quede bien bonito."
@@ -438,9 +438,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   4. [x] **En primera persona, mirar atrás es mirar el retrovisor,** y que se vea lo que hay detrás.
   5. [x] **El vidrio se rompe con los choques.** Cuidar el detalle y el rendimiento.
   6. [x] **Luces del carro de día y de noche:** que se vean bien, con su resplandor, y que la luz se note a través del humo y del polvo.
-  7. [ ] [en pausa, paso 183: tomas listas para grabar, ningún video final todavía] **Muchas grabaciones de DAKART y de PULSO,** y más contenido en general. Incluye los tres videos del en vivo que estaban en pausa.
-  8. [ ] Seguir con los demás pendientes (DAKART 1.0.4 y la tienda).
-  9. [ ] **Pasarle las variables de Cloudflare** al final o cuando las pida.
+  7. [x] [hecho 2026-12-27, pasos 193 y 194; falta que el dueño los vea y los oiga] **Muchas grabaciones de DAKART y de PULSO,** y más contenido en general. Incluye los tres videos del en vivo que estaban en pausa.
+  8. [x] [empacada 2026-12-27; falta que el dueño la suba] Seguir con los demás pendientes (DAKART 1.0.4 y la tienda).
+  9. [x] [entregadas 2026-12-27; falta que el dueño las ponga] **Pasarle las variables de Cloudflare** al final o cuando las pida.
   - **Tráiler de PULSO:** le gustó y se queda como está; no hace falta otra versión.
   - **Voces:** sin créditos hasta cerca del 2027-01-09; lo nuevo sale en texto.
 

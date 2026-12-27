@@ -7662,3 +7662,22 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **En qué quedó:** grabándose cuatro partidas de PULSO en vertical, con la canción pop propia (`.tmp/pulso-v/graba.sh`).
 
 **Sigue:** el tráiler de PULSO en vertical y clips de partida; capturas nuevas de DAKART; RASTER 0.6.4.
+
+## 2026-12-27 — Paso 194: PULSO en vertical, fotos nuevas de DAKART y el alerón del Cometa
+
+**Qué se hizo**
+- **PULSO,** en `D:\Admin\Downloads\PULSO-videos`, los tres en 1080 x 1920 y con la música pop propia:
+  - `PULSO-trailer-vertical.mp4` (49 s): el tráiler aprobado, jugado de nuevo en vertical.
+  - `PULSO-jefe-Iris-vertical.mp4` y `PULSO-jefe-Gato-negro-vertical.mp4` (36 s cada uno).
+  - La herramienta para hacerlos quedó en ballmusic (`b207442`).
+- **DAKART:** 25 fotos nuevas de la 1.0.4 en 1920 x 1080, en `D:\Admin\Downloads\DAKART-publicidad`. Las 20 viejas pasaron a `DAKART-capturas-viejas`.
+- **Cometa:** las tapas del alerón y una pieza de la puerta eran cuadros lisos que parecían una textura faltante. Ahora son negras con una franja del color del carro. El Cometa es el único que se vio con el defecto; el arreglo aplica a todo alerón de dos pisos.
+- **Fichas de publicidad** de PULSO (2.28.1) y DAKART al día, con sus paquetes `.zip`.
+
+**Cómo se probó:** hojas de cuadros, duración y volumen de los videos; las fotos, una por una en hojas; `pnpm lint` en verde antes del arreglo del Cometa, y después de él los tipos de la pantalla.
+
+**Sin comprobar:** nadie ha oído los videos.
+
+**Después:** las 1180 pruebas pasan con el arreglo puesto. **En qué quedó:** corriendo la partida simulada. El paquete `dakart-1.0.4.zip` de `dist/para-subir/juegos` todavía no trae el arreglo del Cometa.
+
+**Sigue:** partida simulada (e2e), volver a armar la tienda y compilar RASTER 0.6.4.

@@ -1,6 +1,6 @@
 # PULSO: todo lo que necesitas para hacerle publicidad
 
-Este documento es para quien vaya a hacer la publicidad de PULSO (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **25 de diciembre de 2026** (PULSO 2.27.0). Si algo no está aquí, pregúntalo antes de escribirlo.
+Este documento es para quien vaya a hacer la publicidad de PULSO (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **27 de diciembre de 2026** (PULSO 2.28.1). Si algo no está aquí, pregúntalo antes de escribirlo.
 
 **Lee dos cosas:** este documento dice qué es el juego y qué se puede contar; [`IDENTIDAD.md`](IDENTIDAD.md) dice cómo se ve y cómo se habla, con reglas del logo, colores, letra y medidas. Si vas a diseñar algo, `IDENTIDAD.md` manda.
 
@@ -33,12 +33,14 @@ En este orden, si no caben todos.
 |---|---|---|---|
 | Saltar | Espacio | A | Tocar |
 | Caer rápido | Flecha abajo | Abajo | Deslizar hacia abajo |
-| Impulso, que atraviesa trampas | Shift o X | B | Deslizar a la derecha |
-| Rebobinar unos segundos | R | LB | Deslizar a la izquierda |
+| Dash, que atraviesa trampas | Shift o X | B | Deslizar a la derecha |
+| Onda, que rompe las trampas de cerca | C | X | Tocar con dos dedos |
+| Golpe, que cae y rompe al aterrizar | Z | Y | Deslizar hacia abajo en el aire |
+| Rebobinar tres segundos, con el premio violeta | R | LB | Deslizar a la izquierda |
 
 Al chocar se pierde una vida, la canción se rebobina y se sigue desde un punto seguro. Hay modo práctica, sin perder vidas.
 
-**Los poderes van a cambiar pronto.** No hagas piezas que expliquen el impulso, la onda, el golpe o la resonancia en detalle.
+**La resonancia:** es la barra que gastan los tres poderes. Se llena al caer sobre una palabra justo en el golpe de la música. Ningún nivel obliga a usar un poder: son ventaja, no requisito.
 
 | Dificultad | En una línea | Vidas | Color |
 |---|---|---|---|
@@ -100,9 +102,9 @@ Es lo más delicado de PULSO. Un video con la canción equivocada se cae o trae 
 
 | Material | ¿Se puede publicar? |
 |---|---|
-| `intro/` y `trailer/` | Sí. La música y la letra son del juego |
+| `intro/`, `trailer/` y `clips/propios/` | Sí. La música y la letra son del juego |
 | `muestras/` y capturas 01 a 05, 21 y 22 | Sí. Las palabras son propias |
-| `clips/` y capturas 06 a 20 | Sí, **siempre con el crédito** de abajo, y sin sacarlas en pauta pagada hasta tener el permiso escrito de la banda |
+| Los otros tres de `clips/` y capturas 06 a 20 | Sí, **siempre con el crédito** de abajo, y sin sacarlas en pauta pagada hasta tener el permiso escrito de la banda |
 | Cualquier otro video de PULSO con una canción conocida | No, sin permiso de quien tenga los derechos |
 
 **El crédito para To Leave A Trace**, completo y en el texto de la publicación:
@@ -120,8 +122,9 @@ Esa licencia pide que lo que hagas con la canción se comparta con la misma lice
 | `IDENTIDAD.md` | La guía de marca completa |
 | `logo/` | El logo en SVG y PNG: completo, corto, símbolo, ícono y foto de perfil |
 | `intro/` | **La animación del logo:** horizontal, vertical y cuadrada, de 6 segundos y con sonido. También como página web |
-| `trailer/` | El tráiler, de 41 segundos, horizontal y vertical |
+| `trailer/` | El tráiler, de 49 segundos, horizontal y vertical, con música propia |
 | `clips/` | Tres peleas contra jefes, de unos 20 segundos, 1080p a 60 cuadros |
+| `clips/propios/` | Dos clips verticales de 36 segundos con música propia: del coro a la pelea contra Iris y contra Gato negro. Son los más fáciles de publicar |
 | `capturas/` | 22 imágenes del juego |
 | `muestras/` | Otras seis, de la guía de marca |
 | `tokens.css`, `colores.png`, `logo.png` | Colores para usar en código y láminas |
@@ -189,7 +192,7 @@ Español cercano, frases cortas, verbos de acción. Sin emojis ni signos de admi
 ## 11. Ideas de piezas
 
 1. **La idea en tres segundos:** pantalla negra, una palabra gris, cae la bola y se enciende. Logo.
-2. **Serie de jefes:** nueve piezas, una por jefe, con su frase. Hay clip de Iris, Cupido y Luna roja.
+2. **Serie de jefes:** nueve piezas, una por jefe, con su frase. Hay clip de Iris, Cupido, Luna roja y Gato negro.
 3. **"Espera a que cambie":** video corto que empieza en el piso negro y salta a una escena con color.
 4. **Encuesta:** dos escenas lado a lado, cuál jugarías primero.
 5. **Dificultades:** la misma frase cuatro veces, cada vez más rota.
@@ -198,6 +201,6 @@ Español cercano, frases cortas, verbos de acción. Sin emojis ni signos de admi
 
 ## 12. Dónde se juega
 
-- **En el navegador:** https://raster-8p2.pages.dev/jugar/ (dirección provisional; el dominio definitivo no está decidido).
-- **Comunidad de niveles:** https://raster-8p2.pages.dev/pulso/
+- **En el navegador:** https://raster.jjacobolalvarez34.workers.dev/jugar/ (dirección provisional; el dominio definitivo no está decidido).
+- **Comunidad de niveles:** https://raster.jjacobolalvarez34.workers.dev/pulso/ (pregunta antes de anunciarla: todavía falta encenderla en esta dirección).
 - **En RASTER:** gratis, desde la Tienda del programa.
