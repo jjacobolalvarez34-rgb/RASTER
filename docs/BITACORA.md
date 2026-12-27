@@ -7367,3 +7367,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Dónde quedó (el dueño pidió parar):** el vertical está armado, 27 segundos, sin revisar la versión final (`.tmp/dk/vivo/f3.mp4`). De los dos horizontales hay una versión completa sin la cuenta 3-2-1 (`f1.mp4`, `f2.mp4`); la grabación nueva se detuvo antes de terminar y hay que repetirla (unos 15 minutos). Ninguno se ha entregado.
 
 **El control:** ya está en la página publicada, en Ajustes, Control. Falta que el dueño lo pruebe con los suyos.
+
+## 2026-12-26 — Paso 176: los menús de DAKART, en orden
+
+**Pedido del dueño:** organizar los menús, solo los de DAKART; "mejor coloca dos modos… dale, inténtalo tú".
+
+**Qué se hizo:**
+- Portada con dos modos grandes, Solo y Con amigos, y debajo En vivo, Garaje y Ajustes (D-157).
+- Nombre, país, color y suspensión se cambian solo en el Garaje, que vuelve a donde se abrió.
+- Ajustes queda en Control, Gráficos y Sonido. Los cambios de marcha pasaron a Control, y los efectos, a su propia pantalla.
+- Cada opción se explica abajo, y al volver el cursor queda donde estaba.
+- El fondo oscuro del menú nunca se veía, porque quedaba detrás del dibujo; por eso el texto se perdía sobre el carro. En celular acostado, la información pasó a la derecha.
+
+**Cómo se probó:** tipos y ESLint; las 251 pruebas de DAKART (antes de armar la portada de dos modos, que no toca las reglas); 59 comprobaciones con teclas de entrar y volver, sin fallas; capturas en 1920, 1280, 1024 y celular acostado; pantalla dividida con el garaje abierto desde la sala.
+
+**Sin comprobar:** el garaje abierto desde una sala por internet o un evento, y la e2e completa.
+
+**Sigue:** que el dueño vea la portada. Los videos y DAKART 1.0.4 siguen en pausa.

@@ -6,7 +6,7 @@ import { mapById } from '../../../../packages/games/derrape/maps.ts';
 import { PARTS } from '../../../../packages/games/derrape/race.ts';
 import { campOf, extraOf, stageOf, talksOf, voiceOf } from '../../../../packages/games/derrape/rally.ts';
 
-interface Row { name: string; value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean }
+interface Row { name: string; tip?: string | (() => string); value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean }
 export interface Desk {
   career: () => Career | null;
   keep: (c: Career) => void;
@@ -18,23 +18,24 @@ export interface Desk {
   level: () => Row;
   esc: (s: string) => string;
   clock: (s: number) => string;
+  garage: () => void; back: (to: string) => void;
   outcome: () => Outcome | { place: number; won: number } | null;
 }
 const kitText = (n: number): string => (n === 1 ? '1 repuesto' : `${n} repuestos`);
 const behind = (s: number): string => { const t = Math.round(s); return `+${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 export function rallyScreens(d: Desk): Record<string, { title: string | (() => string); sub: () => string; rows: () => Row[]; info: () => string; back: string }> {
-  const now = (): Career => d.career()!, back: Row = { name: 'Volver al campamento', go: () => d.show('rally') };
+  const now = (): Career => d.career()!, back: Row = { name: 'Volver al campamento', go: () => d.back('rally') };
   const board = (c: Career): string => `<ol class="table">${table(c).map((q, i) => `<li${q.name === 'yo' ? ' class="me"' : ''}><b>${i + 1}</b><span>${q.name === 'yo' ? 'Tú' : d.esc(q.name)}</span><i>${i ? behind(q.gap) : d.clock(q.time)}</i></li>`).join('')}</ol>`;
   const state = (c: Career): string => (c.body.health > 85 && c.body.parts.every((v) => v < 0.12) ? 'entero' : c.body.health > 50 ? 'golpeado' : 'muy dañado');
   let wipe = false;
   return {
     rally: {
-      title: () => (d.career() ? campOf(now()).camp : 'Rally'), back: 'inicio',
+      title: () => (d.career() ? campOf(now()).camp : 'Rally'), back: 'carreras',
       sub: () => (d.career() ? campOf(now()).brief : `Un rally de ${DAYS} etapas contra los mismos siete rivales. El carro que escojas te toca hasta el final: los golpes de una etapa siguen ahí en la próxima.`),
       rows: () => {
         const c = d.career();
-        if (!c) return [{ name: 'Inscribirse', go: () => { d.keep(newCareer(d.car())); d.show('rally'); } }, { name: 'Volver', go: () => d.show('inicio') }];
+        if (!c) return [{ name: 'Inscribirse', go: () => { d.keep(newCareer(d.car())); d.show('rally'); } }, { name: 'Carro', tip: 'Es el que llevas todo el rally. Escógelo antes de inscribirte.', value: () => carById(d.car()).name, go: () => d.garage() }, { name: 'Volver', go: () => d.back('carreras') }];
         const s = stageOf(c), x = extraOf(c), talks = talksOf(c);
         const was = wipe; wipe = false;
         return [
@@ -44,10 +45,10 @@ export function rallyScreens(d: Desk): Record<string, { title: string | (() => s
           ...(talks.length ? [{ name: 'Conversar', value: () => String(talks.length), go: () => d.show('rally-gente') }] : []),
           d.level(),
           { name: was ? 'Borrar este rally y empezar otro' : 'Empezar de nuevo', go: () => { if (was) { d.keep(newCareer(d.car())); d.show('rally'); } else { wipe = true; d.show('rally', d.row()); } } },
-          { name: 'Volver', go: () => d.show('inicio') },
+          { name: 'Volver', go: () => d.back('carreras') },
         ];
       },
-      info: () => { const c = d.career(); if (!c) return `<p>Carro: <b>${d.esc(carById(d.car()).name)}</b>. Se cambia en el garaje.</p>`; return `<p>${c.stage ? `Tabla general después de ${c.stage === 1 ? 'la etapa 1' : `${c.stage} etapas`}. Vas de <b>${standing(c)}.º</b>.` : 'La tabla general arranca en ceros.'}</p>${board(c)}`; },
+      info: () => { const c = d.career(); if (!c) return ''; return `<p>${c.stage ? `Tabla general después de ${c.stage === 1 ? 'la etapa 1' : `${c.stage} etapas`}. Vas de <b>${standing(c)}.º</b>.` : 'La tabla general arranca en ceros.'}</p>${board(c)}`; },
     },
     'rally-taller': {
       title: 'Taller', back: 'rally',

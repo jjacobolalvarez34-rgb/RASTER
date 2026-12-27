@@ -30,21 +30,22 @@ body.racing {
   left: 5vw;
   top: 7vh;
   bottom: 9vh;
-  width: min(46vw, 92vh);
+  width: min(40vw, 84vh);
   display: flex;
   flex-direction: column;
   text-shadow: 0 0 2vh #000;
+  /* La franja oscura va delante del dibujo y detrás de los renglones. */
+  isolation: isolate;
+  --arena: #f3ead9;
+  --arcilla: #e4572e;
+  --sol: #f5a623;
 }
 #menu::before {
   content: '';
   position: absolute;
-  inset: -20vh -18vw -20vh -10vw;
-  background: linear-gradient(90deg, #000 20%, #0009 62%, #0000);
+  inset: -20vh -14vw -20vh -10vw;
+  background: linear-gradient(90deg, #0f0a09 30%, #0f0a09d9 68%, #0f0a0900);
   z-index: -1;
-}
-/* Sobre la carrera terminada, la franja oscura va delante del dibujo: si no, el texto se pierde en lo claro. */
-#menu[data-screen='fin'] {
-  isolation: isolate;
 }
 #menu-title {
   margin: 0;
@@ -59,7 +60,7 @@ body.racing {
 }
 #menu-title svg {
   display: block;
-  height: min(27vh, 25.5vw);
+  height: min(23vh, 21vw);
   margin: -2vh 0 -1vh -1vh;
   filter: drop-shadow(0 0.6vh 1.6vh #0009);
 }
@@ -72,6 +73,9 @@ body.racing {
   color: var(--raster-gray);
   max-width: 62ch;
   line-height: 1.45;
+}
+#menu-sub:empty {
+  margin-bottom: 0;
 }
 #menu-rows {
   display: grid;
@@ -96,10 +100,27 @@ body.racing {
 .row > * {
   transform: skewX(9deg);
 }
+/* Los dos modos de la portada: grandes, con su explicación adentro. */
+.row.big {
+  row-gap: 0;
+  padding-block: 1.7vh;
+  font-size: max(18px, 4vh);
+  color: var(--arena);
+}
+.row.big small {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin-top: 0.7vh;
+  font: 400 max(12.5px, 1.85vh)/1.35 var(--raster-font-mono);
+  opacity: 0.75;
+}
+.row.big + .row:not(.big) {
+  margin-top: 1.6vh;
+}
 .row[aria-selected='true'] {
-  color: var(--raster-black);
-  background: var(--raster-white);
-  border-left-color: var(--raster-red);
+  color: #1a1210;
+  background: var(--arena);
+  border-left-color: var(--arcilla);
   transform: skewX(-9deg) translateX(1.4vh);
   text-shadow: none;
 }
@@ -120,9 +141,6 @@ body.racing {
   padding-block: 0.75vh;
   font-size: max(14px, 2.15vh);
 }
-#menu-info p.dim {
-  max-width: 36vw;
-}
 #menu-info {
   margin-top: 2.4vh;
   font-size: max(14px, 2vh);
@@ -135,13 +153,19 @@ body.racing {
 #menu-info .dim {
   color: var(--raster-gray);
 }
+/* Lo que hace el renglón donde se está parado. */
+#menu-info .tip {
+  padding-left: 1.6vh;
+  border-left: 0.4vh solid var(--arcilla);
+  color: var(--arena);
+}
 .stars {
   font-size: 1.3em;
   letter-spacing: 0.12em;
   color: var(--raster-amber);
 }
 .stars i {
-  color: var(--raster-line);
+  color: #6b5f57;
   font-style: normal;
 }
 .crew {
@@ -194,6 +218,26 @@ body.racing {
   box-sizing: border-box;
   background: #000b;
 }
+/* En un celular acostado no cabe debajo: va a la derecha, y la ayuda de teclas sobra. */
+@media (max-height: 480px) {
+  #menu-info:not(:empty) {
+    position: fixed;
+    right: 3vw;
+    bottom: 3vh;
+    width: 38vw;
+    max-height: 90vh;
+    overflow: hidden;
+    margin: 0;
+    padding: 2vh 2.4vh;
+    box-sizing: border-box;
+    font-size: 12.5px;
+    line-height: 1.35;
+    background: #000b;
+  }
+  #menu-help {
+    display: none;
+  }
+}
 #menu-info .said {
   max-width: 40vw;
   font-size: 1.15em;
@@ -237,7 +281,7 @@ body.racing {
 }
 .specs i {
   height: 1.1vh;
-  background: linear-gradient(90deg, var(--raster-red) var(--v), var(--raster-line) 0);
+  background: linear-gradient(90deg, var(--arcilla) var(--v), var(--raster-line) 0);
   transform: skewX(-20deg);
 }
 .stats {
@@ -1322,9 +1366,8 @@ body.racing {
 }
 /* País que representa el equipo. */
 #menu-info .flag {
-  display: block;
-  width: 13vh;
-  margin-bottom: 1.4vh;
+  float: right;
+  width: 9vh;
   outline: 0.25vh solid var(--raster-black);
 }
 

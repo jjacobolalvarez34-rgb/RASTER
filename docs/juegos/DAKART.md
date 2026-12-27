@@ -16,10 +16,18 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 
 | Paso | Qué es | Estado |
 |---|---|---|
-| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta con relieve | Hecho. Es el modo principal del menú; las carreras van aparte |
+| 1 | **Travesía:** mundo de 8 × 8 km, cinco hitos, brújula y carta con relieve | Hecho. En el menú está dentro de Solo |
 | 2 | Carros de travesía con estética propia. Propuesta: pintura geométrica de chiva | Por aprobar |
 | 3 | Historia por etapas, y más mundos | Tres etapas abiertas: la original, Nevado y La Gran Duna. Falta la historia |
 | 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
+
+## Los menús (D-157)
+
+- **Portada:** dos modos grandes, Solo y Con amigos; debajo, En vivo, Garaje y Ajustes.
+- **Solo:** Rally, Travesía, Carrera libre, Contrarreloj y Clásico.
+- **Garaje:** el único lugar donde se cambian nombre, país, color y suspensión. Se abre también desde el rally, las salas y los eventos, y vuelve a donde se abrió. El carro se puede cambiar además en cada modo.
+- **Ajustes:** Control, Gráficos y Sonido. Los efectos van en su propia pantalla y solo salen los que trae la calidad escogida.
+- Cada opción explica abajo lo que hace, y al volver el cursor queda donde estaba.
 
 ## El rally
 Es la historia principal desde el 2026-12-26 (D-153): catorce etapas, tres listas. De noche del mar a San Brandón, al amanecer por el páramo, y al atardecer del desierto alto a la playa. Reglas, papeles de los rivales y todos los textos en [DAKART-RALLY.md](DAKART-RALLY.md).
@@ -76,7 +84,7 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras. Chucho tiene además su voz grabada (`narrador.mp3`, 78 frases hechas con ElevenLabs), que funciona sin internet; dice el nombre de los rivales de la casa, y el de los amigos sale solo escrito. Se apaga en Ajustes, Sonido.
 
 ### Ver una carrera de otro
-"Ver transmisión", en el menú, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
+"En vivo", en la portada, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
 
 - **Entrar:** por la lista, con el código o con el "Enlace para ver" de la sala. Se puede llegar con la carrera andando. Hasta 30 personas por carrera.
 - **Dejar ver las mías:** no, en esta red (así viene) o por internet. Los demás ven el apodo.
@@ -96,7 +104,7 @@ El set de los presentadores tiene mesa curva, pared de pantallas con las dunas d
 
 Una carrera con nombre y hora (D-151). La crea un moderador en la página, en Comunidad, Eventos. Corren hasta 20 y miran hasta 30.
 
-- **En el juego:** "Eventos", en el menú, muestra los programados con la hora de cada quien. La sala abre media hora antes, para correr o solo mirar.
+- **En el juego:** "Eventos", dentro de En vivo, muestra los programados con la hora de cada quien. La sala abre media hora antes, para correr o solo mirar.
 - **Nadie la manda.** El mapa y la dificultad son los del evento y sale sola a la hora. Los carros se cargan 25 segundos antes; si a alguien le falta cargar, se le espera hasta un minuto en total.
 - **La previa** (`preshow.ts`): hasta la salida, la transmisión da vueltas con cuenta regresiva: la tierra, la cabina, quién apoya, los equipos que ya llegaron y la carta. Es la misma ruta que se va a correr.
 - **Lo que dicen:** las frases grabadas de Chucho, y en letras lo del evento: nombre, hora, el texto que escribió el moderador y cuántos equipos hay.
@@ -122,7 +130,7 @@ Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a
 
 ## Dos en este computador
 
-En el menú, "Dos en este computador" (D-147). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su mitad. En el menú van uno al lado del otro; manejando, uno arriba y otro abajo. El jugador 1 escoge el mapa y da la salida. No necesita internet.
+En Con amigos, "Dos en este computador" (D-147). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su mitad. En el menú van uno al lado del otro; manejando, uno arriba y otro abajo. El jugador 1 escoge el mapa y da la salida. No necesita internet.
 
 Los textos dicen el nombre del botón según el control conectado: Xbox, PlayStation o Nintendo.
 
@@ -170,7 +178,7 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Un solo freno:** el freno frena derecho y, si se está girando a más de unos 30 km/h, derrapa.
 - **Suspensión:** en el Garaje se elige la altura (baja, de fábrica, alta) y la dureza (blanda, de fábrica, dura). Alta tiene más recorrido y toca fondo menos, pero se ladea más. Dura se ladea cerca de un 35 % menos que la de fábrica; blanda, cerca de un 50 % más, y toca fondo más seguido. Vale en todos los modos y solo para quien juega: los rivales salen de fábrica.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
-- **Cambios:** automáticos o a mano, en Ajustes, Cambios. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
+- **Cambios:** automáticos o a mano, en Ajustes, Control. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
 - **Tope por marcha:** cada marcha tiene una velocidad máxima, y el tablero la muestra junto a las vueltas ("tope 59"). El nitro lleva más rápido a ese tope, pero no lo pasa por mucho: hay que cambiar. En la última marcha sí sube la máxima. Con el Colibrí, de 223 km/h sin nitro a 292 con nitro.
 - **Golpes:** cada choque es una fuerza en el punto donde pegó, respecto al centro de masa: de frente la trompa se clava, y a quien embisten por detrás le levantan la cola. Postes, faroles, avisos, cactus, palmas y pinos se parten si el golpe alcanza, y caen; rocas, robles y edificios no.
 - **Daño:** la lata se hunde donde pegaron. Un golpe de frente quita fuerza al motor; uno en las esquinas de adelante tuerce la dirección y el carro jala hacia un lado. Las cajas de arreglo devuelven parte.

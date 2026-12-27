@@ -1460,3 +1460,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **En la app de PC** RASTER da el permiso solo a ese control (`054c:0ce6` y `0df2`) y solo a sus propias páginas.
 
 **Sin comprobar:** está probado con un control simulado. Falta uno de verdad.
+
+## D-157 — La portada de DAKART tiene dos modos: Solo y Con amigos (2026-12-26)
+
+**Qué:** la portada pasa de nueve opciones a cinco, con dos grandes. El rally y las carreras van en Solo; los eventos, en En vivo. Los datos del piloto se cambian solo en el Garaje.
+
+**Por qué:** el dueño vio el menú muy desorganizado y propuso dos modos. Había opciones repetidas en cuatro pantallas y otras que no servían en la calidad escogida.
+
+**Costo:** el rally queda a un paso más de la portada. Por eso es lo primero dentro de Solo, y la portada dice en qué etapa va.
