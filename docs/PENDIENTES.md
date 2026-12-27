@@ -455,7 +455,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   2. [x] **Todos empiezan con el Colibrí,** y cada etapa del rally tiene su propio carro, que se gana al pasarla. Son 14 etapas: hacen falta cinco carros nuevos. (Paso 184)
   3. [x] **Un todoterreno con llantas más grandes de lo normal** (uno de esos cinco). (Paso 184)
   4. [x] **La placa del carro lleva el nombre del jugador.** (Paso 184)
-  5. [ ] **La cuenta del jugador es la de RASTER,** como en PULSO.
+  5. [x] **La cuenta del jugador es la de RASTER,** como en PULSO. (Paso 185)
   6. [ ] **Definir la estética de los letreros:** tipo rally del desierto.
   7. [ ] **Tutorial** de los controles y de lo demás.
   8. [ ] **Pantalla dividida para cuatro.**

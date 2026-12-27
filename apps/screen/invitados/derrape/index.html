@@ -64,6 +64,12 @@
       <div id="menu-rows" role="menu"></div>
       <div id="menu-info"></div>
     </main>
+    <form id="account" hidden autocomplete="on" data-testid="derrape-cuenta">
+      <h2>Ficha de inscripción</h2>
+      <label>Correo<input id="ac-mail" type="email" name="email" autocomplete="email" maxlength="120" /></label>
+      <label>Contraseña, de 6 caracteres o más<input id="ac-pass" type="password" name="password" autocomplete="current-password" maxlength="120" /></label>
+      <button type="submit" id="account-go">Crear cuenta</button>
+    </form>
     <p id="menu-help"></p>
     <section id="load" hidden><div class="reel" aria-hidden="true"></div><div class="logo"></div><div class="what"><b id="load-name"></b><span id="load-place"></span></div><p class="tip"></p></section>
     <section id="paused" hidden data-testid="derrape-pausa"><h1>PAUSA</h1><p>Aprieta <b>Start</b> o <b>P</b> para seguir</p></section>

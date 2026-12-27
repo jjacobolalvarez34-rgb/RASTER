@@ -168,6 +168,58 @@ body.racing {
 #menu-info .prize b {
   font: 800 italic 1.5em/1.1 var(--raster-font-title, "Unbounded", sans-serif);
 }
+/* La cuenta: ficha de inscripción, como la que se llena antes de un rally. */
+#account {
+  position: absolute;
+  right: 6vw;
+  top: 50%;
+  translate: 0 -50%;
+  width: min(36vw, 62vh);
+  box-sizing: border-box;
+  display: grid;
+  gap: 2vh;
+  padding: 3vh 3.4vh 3.4vh;
+  color: #1a1210;
+  background: #f3ead9;
+  border: 0.5vh solid #1a1210;
+  border-top: 2.6vh solid #e4572e;
+  box-shadow: 0 2vh 6vh #0009;
+}
+#account h2 {
+  margin: 0;
+  font: 900 max(18px, 3.2vh)/1.1 var(--raster-font-display);
+  letter-spacing: -0.02em;
+}
+#account label {
+  display: grid;
+  gap: 0.7vh;
+  font-size: max(13px, 1.8vh);
+}
+#account input {
+  min-width: 0;
+  padding: 1.3vh 1.4vh;
+  font: 500 max(16px, 2.3vh)/1.2 var(--raster-font-mono);
+  color: #1a1210;
+  background: #fffaf0;
+  border: 0.25vh solid #1a1210;
+  border-radius: 0;
+  user-select: text;
+}
+#account input:focus {
+  outline: 0.5vh solid #e4572e;
+  outline-offset: 0;
+}
+#account button {
+  padding: 1.5vh;
+  font: 800 max(16px, 2.4vh)/1.1 var(--raster-font-display);
+  color: #f3ead9;
+  background: #1a1210;
+  border: 0;
+  cursor: pointer;
+}
+#account button:is(:hover, :focus-visible) {
+  background: #b83c18;
+}
 /* Lo que hace el renglón donde se está parado. */
 #menu-info .tip {
   padding-left: 1.6vh;

@@ -7514,3 +7514,26 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** nadie los ha manejado ni ha oído sus motores.
 
 **Sigue:** la cuenta de RASTER en DAKART.
+
+## 2026-12-27 — Paso 185: la cuenta de RASTER dentro de DAKART
+
+**Pedido del dueño:** que la cuenta del jugador sea la de RASTER, como en PULSO.
+
+**Qué se hizo (D-166):**
+- En el Garaje hay una pantalla "Cuenta de RASTER" para crear la cuenta, entrar o salir. Es la misma sesión de la web y de PULSO: entrar en una vale para las otras en ese navegador.
+- La cuenta guarda etapas pasadas, estrellas, marcas, carro, color, país, puesta a punto y el rally en curso. Se sube sola al terminar cada carrera o al cambiar algo.
+- Quien ya tiene nombre en PULSO entra con ese mismo nombre.
+- Con un celular que trae tarjeta de RASTER, el carro lleva el nombre de la tarjeta.
+- Tabla nueva `dakart_profiles` (`supabase/migrations/20261227_dakart_cuenta.sql`), ensayada en una transacción que se deshizo y luego aplicada en la base real. Solo agrega.
+
+**Cómo se probó:**
+- En la base: cada cuenta ve y cambia solo lo suyo, sin cuenta no se lee nada, y no entran nombres largos ni datos gigantes.
+- Ocho pruebas nuevas de cómo se junta lo de un equipo con lo de la cuenta.
+- Recorrido completo en el navegador con una nube de mentira: contraseña mala, entrar, guardar solo, seguir en otro equipo, correr, quedarse sin internet y salir. Todo en verde.
+- Tipos y ESLint sin errores.
+
+**Sin comprobar:** nadie ha entrado todavía con una cuenta de verdad.
+
+**Pendiente del usuario:** en Garaje, "Cuenta de RASTER", entrar con su cuenta y mirar que diga "al día".
+
+**Sigue:** la estética de los letreros.

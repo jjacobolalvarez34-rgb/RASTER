@@ -26,6 +26,7 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 - **Portada:** dos modos grandes, Solo y Con amigos; debajo, En vivo, Garaje y Ajustes.
 - **Solo:** Rally, Travesía, Carrera libre, Contrarreloj y Clásico.
 - **Garaje:** el único lugar donde se cambian nombre, país, color y puesta a punto. Se abre también desde el rally, las salas y los eventos, y vuelve a donde se abrió. El carro se puede cambiar además en cada modo.
+- **Cuenta de RASTER** (D-166): se abre desde el Garaje. Guarda carros, estrellas, marcas, puesta a punto y el rally en curso para seguir en otro equipo. Sin cuenta o sin internet todo queda en este equipo. Código: `account.ts` (pantalla) y `save.ts` (cómo se junta).
 - **Ajustes:** Control, Gráficos y Sonido. Los efectos van en su propia pantalla y solo salen los que trae la calidad escogida.
 - Cada opción explica abajo lo que hace, y al volver el cursor queda donde estaba.
 

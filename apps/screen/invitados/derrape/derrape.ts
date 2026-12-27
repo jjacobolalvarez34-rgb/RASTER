@@ -21,6 +21,7 @@ import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Duo, myHalf } from './duo.ts';
+import { Account } from './account.ts';
 import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { closeLoading, openLoading } from './loading.ts';
@@ -87,6 +88,9 @@ if (half?.n) { settings.voice = settings.radio = false; if (!store.get('ajustes'
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
 const tuneOf = (car: string): Tune => settings.tunes[car] ?? FACTORY;
 const progress = readProgress(store.get('historia')) ?? newProgress();
+/** La tarjeta de RASTER de quien juega desde el celular: mientras esté, el carro lleva su nombre. */
+let badge = '';
+const myName = (): string => badge || settings.name;
 
 // ---- Dibujo y calidad ----
 const renderer = new Renderer(gl), stage = new Stage(gl);
@@ -252,6 +256,8 @@ function shiftGear(by: 1 | -1): void {
 }
 
 addEventListener('keydown', (e) => {
+  // Escribiendo en un campo, las teclas son del campo.
+  if (e.target instanceof HTMLInputElement) { if (e.code === 'Escape' || e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); e.target.blur(); if (e.code !== 'Escape') press(e.code === 'ArrowUp' ? 'up' : 'down'); } return; }
   if ((KEYS[e.code] || MENU[e.code]) && !e.ctrlKey) e.preventDefault();
   if (duo && e.code !== 'KeyM') return duo.key(e, true);
   wake();
@@ -307,6 +313,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   }
   if (PADS[button]) held.set(id, PADS[button]!);
 }
+addEventListener('raster-profile', (e) => { const v = (e as CustomEvent<{ name?: string } | null>).detail; badge = v?.name ? cleanName(String(v.name)) : ''; link?.dress(who()); refresh(); });
 addEventListener('raster-pad', (e) => { const d = (e as CustomEvent<{ button: PadButton; pressed: boolean }>).detail; onPad('r', d.button, d.pressed); });
 /** Dentro de RASTER los botones llegan por RASTER, sin decir de cuál mando; para dos hay que leerlos aquí. */
 let pads2: Pads | null = null;
@@ -537,7 +544,7 @@ async function goLive(r: Race): Promise<void> {
 let online: Listed[] = [], asked = -Infinity, looked = false;
 let link: Link | null = null, peek = false, here: OpenRooms | null = null, trouble = '', door = 0, copied = '', waiting = false, boomed = false, code = '', letter = 0;
 const tags = new Tags($('hud-names'));
-const who = (): Me => ({ name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land });
+const who = (): Me => ({ name: cleanName(myName()), car: settings.car, paint: settings.paint, land: settings.land });
 /** Vuelve a leer la pantalla del menú sin perder en qué renglón se estaba. */
 function refresh(): void {
   if (mode !== 'menu' || loading) return;
@@ -676,13 +683,67 @@ const lookAround = async (): Promise<void> => {
 };
 setInterval(() => { if (mode === 'menu' && (screen === 'amigos' || screen === 'ver') && !link && !document.hidden) void lookAround(); }, 3000);
 addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text') ?? '', v = codeIn(text); if (v && mode === 'menu' && ['codigo', 'amigos', 'ver'].includes(screen)) void join(v, undefined, toWatch(text) || screen === 'ver' || (screen === 'codigo' && peek)); });
-const fresh = (): void => { save(); link?.dress(who()); };
+const fresh = (): void => { save(); link?.dress(who()); account?.touch(); };
 const nameRow = (): Row => ({
-  name: 'Nombre', tip: 'Teclea para escribir el tuyo, o cámbialo con las flechas.', value: () => settings.name || '…',
-  turn: (d) => { settings.name = NICKS[wrap(NICKS.indexOf(settings.name) + d, NICKS.length)]!; fresh(); },
-  type: (k) => { const old = NICKS.includes(settings.name) ? '' : settings.name; settings.name = k === 'Backspace' ? [...old].slice(0, -1).join('') : [...old + k].slice(0, 14).join(''); fresh(); paintMenu(); },
+  name: 'Nombre', tip: 'Teclea para escribir el tuyo, o cámbialo con las flechas.', value: () => (badge ? `${badge} (tu tarjeta)` : settings.name || '…'), off: () => !!badge,
+  turn: (d) => { if (badge) return; settings.name = NICKS[wrap(NICKS.indexOf(settings.name) + d, NICKS.length)]!; fresh(); },
+  type: (k) => { if (badge) return; const old = NICKS.includes(settings.name) ? '' : settings.name; settings.name = k === 'Backspace' ? [...old].slice(0, -1).join('') : [...old + k].slice(0, 14).join(''); fresh(); paintMenu(); },
 });
 const landRow = (then: () => void): Row => ({ name: 'País', value: () => countryById(settings.land).name, turn: (d) => { settings.land = COUNTRIES[wrap(COUNTRIES.findIndex((c) => c.id === settings.land) + d, COUNTRIES.length)]!.id; then(); } });
+// ---- La cuenta de RASTER (D-166) ----
+/** En una partida para dos cada mitad corre con lo de este equipo: la cuenta la maneja la página entera. */
+const account: Account | null = half ? null : new Account({
+  read: () => ({ look: { name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land, tunes: JSON.parse(JSON.stringify(settings.tunes)) as Record<string, Tune> }, progress: readProgress(JSON.stringify(progress)), rally: readCareer(JSON.stringify(career)) }),
+  write(s) {
+    const { look } = s;
+    Object.assign(progress, s.progress);
+    if (look.name) settings.name = look.name;
+    if (PAINTS[look.paint] !== undefined) settings.paint = look.paint;
+    if (COUNTRIES.some((c) => c.id === look.land)) settings.land = look.land;
+    if (carOpen(progress, look.car)) settings.car = look.car;
+    settings.tunes = {};
+    for (const c of CARS) { const t = readTune(look.tunes[c.id] ?? null); if (!sameTune(t, FACTORY)) settings.tunes[c.id] = t; }
+    if (s.rally) { career = s.rally; store.set('rally', JSON.stringify(career)); }
+    store.set('historia', JSON.stringify(progress));
+    save();
+    link?.dress(who());
+  },
+  ready: () => mode !== 'race' && !loading,
+  unnamed: () => NICKS.includes(settings.name),
+  changed: () => { if (screen === 'cuenta' || screen === 'garaje' || screen === 'inicio') refresh(); },
+});
+let joining: 'nueva' | 'mia' = 'nueva';
+const field = (id: string): HTMLInputElement => $<HTMLInputElement>(id);
+const accountRow = (): Row[] => (account ? [{ name: 'Cuenta de RASTER', tip: 'La misma de PULSO y de la web. Guarda tus carros y tu rally para seguir en otro equipo.', value: () => (account.on ? 'conectada' : 'sin entrar'), go: () => { if (!account.on) account.note = ''; showMenu('cuenta'); } }] : []);
+/** Los campos se escriben con el teclado, o con el teclado en pantalla de RASTER. */
+function typeIn(id: string): void { field(id).focus(); }
+async function enterAccount(): Promise<void> {
+  if (!account) return;
+  field('ac-mail').blur(); field('ac-pass').blur();
+  const ok = await account.enter(field('ac-mail').value, field('ac-pass').value, joining === 'nueva');
+  if (ok) { field('ac-pass').value = ''; if (screen === 'cuenta') showMenu('cuenta'); }
+}
+$('account').addEventListener('submit', (e) => { e.preventDefault(); if (!field('ac-pass').value) field('ac-pass').focus(); else void enterAccount(); });
+for (const id of ['ac-mail', 'ac-pass']) field(id).addEventListener('focus', () => { const at = rows.findIndex((q) => q.name === (id === 'ac-mail' ? 'Correo' : 'Contraseña')); if (screen === 'cuenta' && at >= 0 && at !== row) { row = at; paintMenu(); } });
+const ACCOUNT: Record<string, Screen> = {
+  cuenta: {
+    title: 'Cuenta', back: 'garaje', sub: () => (account?.on ? 'Tu cuenta de RASTER está conectada.' : 'Una sola cuenta para RASTER, PULSO y DAKART. Es gratis, y para jugar no hace falta.'),
+    rows: () => (account?.on
+      ? [
+          { name: 'Guardar ahora', tip: 'También se guarda sola al terminar cada carrera.', value: () => (account.note ? 'falta' : account.safe ? 'al día' : 'guardando…'), go: () => { void account.sync(); } },
+          { name: 'Salir de la cuenta', tip: 'Lo de este equipo se queda aquí.', go: () => { account.leave(); showMenu('cuenta'); } },
+          backRow('garaje'),
+        ]
+      : [
+          { name: 'Correo', go: () => typeIn('ac-mail') },
+          { name: 'Contraseña', go: () => typeIn('ac-pass') },
+          { name: joining === 'nueva' ? 'Crear cuenta' : 'Entrar', go: () => void enterAccount(), off: () => !!account?.busy },
+          { name: joining === 'nueva' ? 'Ya tengo cuenta' : 'No tengo cuenta', go: () => { joining = joining === 'nueva' ? 'mia' : 'nueva'; if (account) account.note = ''; showMenu('cuenta', row); } },
+          backRow('garaje'),
+        ]),
+    info: () => `${account?.note ? `<p class="bad" role="status">${esc(account.note)}</p>` : ''}${account?.on ? `<p>En la cuenta van tus carros, estrellas, marcas, puesta a punto y el rally en curso.</p>` : '<p class="dim">Solo tú ves lo que guardas.</p>'}`,
+  },
+};
 /** La puesta a punto se abre desde el garaje, desde una carrera suelta o desde el campamento. `aim` es el mapa que viene. */
 let bench: { car: string | null; aim: string | null } = { car: null, aim: null };
 const benchCar = (): string => bench.car ?? settings.car;
@@ -693,7 +754,7 @@ const inShop = (): CarSpec => { const id = TUNING.has(screen) ? benchCar() : scr
 const benchRow = (from: string, aim?: () => string): Row => ({ name: 'Puesta a punto', tip: () => (aim ? `Llantas, suspensión y caja. Aquí conviene: <b>${adviceFor(aim())}</b>.` : 'Llantas, alerón, suspensión, frenos y caja. Hay ajustes listos si no quieres moverle a todo.'), value: () => readyName(tuneOf(settings.car)), go: () => toBench(from, aim?.() ?? null) });
 /** Carro, color, nombre y país se cambian en un solo lugar: el garaje, que vuelve a donde se abrió. */
 function toGarage(from: string): void { SCREENS.garaje!.back = from; showMenu('garaje'); }
-const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', value: () => `${settings.name}, ${carById(settings.car).name}`, go: () => toGarage(from) });
+const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', value: () => `${myName()}, ${carById(settings.car).name}`, go: () => toGarage(from) });
 const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
 const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code, undefined, peek); else paintMenu(); };
@@ -816,13 +877,14 @@ const stiffState = (): string => (stiff.state === 'listo' ? 'El de PS5 está lis
 const extras = (): typeof TOGGLES => TOGGLES.filter(([k, , none]) => PRESETS[preset()][k] !== none);
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
+  ...ACCOUNT,
   ...benchScreens({
     car: benchCar, tune: () => tuneOf(benchCar()), aim: () => (bench.aim ? { id: bench.aim, name: mapOf(bench.aim).name } : null), show: (id) => showMenu(id), back: (to) => goBack(to === 'garaje' ? SCREENS['puesta']!.back! : to),
-    keep: (t) => { if (sameTune(t, FACTORY)) delete settings.tunes[benchCar()]; else settings.tunes[benchCar()] = t; save(); },
+    keep: (t) => { if (sameTune(t, FACTORY)) delete settings.tunes[benchCar()]; else settings.tunes[benchCar()] = t; save(); account?.touch(); },
   }),
   ...rallyScreens({
     bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
-    career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); }, car: () => settings.car, cars: garage, gift: () => gift,
+    career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
     show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
   }),
   inicio: {
@@ -887,13 +949,13 @@ const SCREENS: Record<string, Screen> = {
     info: () => `${pick.random ? '' : `<p>Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b></p>`}<p class="dim"><b>T</b> o la cruceta arriba abre la carta. <b>R</b> o ${btn('Select')} te devuelve a piso firme.</p>`,
   },
   garaje: {
-    title: () => carById(eyed()).name, back: 'inicio',
+    title: () => carById(eyed()).name, back: 'inicio', tight: true,
     sub: () => { const c = carById(eyed()); return carOpen(progress, c.id) ? 'Listo para salir.' : `Se gana al pasar la etapa ${c.day} del rally${c.after ? `, o ${mapById(c.after).name} en Clásico` : ''}.`; },
     rows: () => [
       { name: 'Carro', tip: () => `Tienes ${garage().length} de ${CARS.length}.`, value: () => (carOpen(progress, eyed()) ? carById(eyed()).name : `${carById(eyed()).name}, por ganar`), turn: (d) => { const id = SHELF[wrap(SHELF.indexOf(eyed()) + d, SHELF.length)]!; eyeing = carOpen(progress, id) ? null : id; if (!eyeing) { settings.car = id; fresh(); } showMenu('garaje', row); } },
       { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
       ...(eyeing ? [] : [benchRow('garaje')]),
-      nameRow(), landRow(fresh), backRow(SCREENS.garaje!.back!),
+      nameRow(), landRow(fresh), ...accountRow(), backRow(SCREENS.garaje!.back!),
     ],
     info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
   },
@@ -984,10 +1046,14 @@ const left: Record<string, string> = {};
 const goBack = (to: string): void => { showMenu(to); const i = rows.findIndex((r) => r.name === left[to]); if (i > 0) { row = i; paintMenu(); } };
 function showMenu(id: string, at = 0): void {
   pre = false;
+  $('account').hidden = id !== 'cuenta' || !!account?.on;
+  $('account-go').textContent = joining === 'nueva' ? 'Crear cuenta' : 'Entrar';
+  field('ac-pass').autocomplete = joining === 'nueva' ? 'new-password' : 'current-password';
   opening?.close();
   openTv('no');
   if (mode !== 'menu') { sound?.music(0.28); sound?.tune('ciudad', 3); }
   mode = 'menu';
+  account?.back();
   const on = rows[row];
   if (screen !== id && on) left[screen] = on.name;
   screen = id;
@@ -1186,6 +1252,7 @@ function finish(): void {
     store.set('rally', JSON.stringify(career));
   }
   store.set('historia', JSON.stringify(progress));
+  account?.touch();
   // Quien llegó también puede mirar cómo terminan los demás.
   if (out) toTent(); else if (running(race)) { tent = true; calm = 0; }
   done();
@@ -1530,4 +1597,5 @@ if (half) {
   link = new Link('local', half.code, !half.n, who(), calls);
 } else if (!invited && !navigator.webdriver) logo = splash(muted, () => { logo = null; });
 if (!half && !navigator.webdriver) void lookEvents();
+void account?.sync();
 if (invited) { const watch = toWatch(location.search); showMenu(watch ? 'ver' : 'amigos'); void join(invited, undefined, watch); }

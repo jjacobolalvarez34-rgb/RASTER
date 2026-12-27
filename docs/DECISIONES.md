@@ -1558,3 +1558,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Qué:** cada carro lleva adelante y atrás una placa crema con la bandera y el nombre de quien maneja, también los rivales y los amigos.
 
 **Cómo:** no hay una posición a mano por carro, solo la altura. El resto lo busca el programa apoyando la placa contra la lata, y se abolla con ella. De lejos (45 m) no se dibuja.
+
+## D-166 — La cuenta de RASTER en DAKART (2026-12-27)
+
+**Qué:** DAKART usa la misma cuenta de RASTER que la web y PULSO. Jugar nunca la pide.
+
+**Por qué:** lo pidió el dueño. Sirve para seguir el rally y conservar los carros en otro equipo.
+
+**Cómo se junta:**
+- De etapas, estrellas y marcas queda siempre lo mejor de los dos lados.
+- Del rally en curso vale el que se siguió jugando; si se siguió en los dos equipos, el que va más lejos.
+- Al entrar con otra cuenta, lo de la anterior no se le pega.
+- Durante una carrera no se cambia nada: se guarda al volver al menú.
+
+**De dónde sale la dirección de la nube:** la que publica la web, la misma que lee PULSO. El paquete de la tienda no lleva claves.
+
+**Límites:** la partida para dos en el mismo computador no usa la cuenta. El progreso lo manda el juego de cada quien, así que no sirve para una tabla de ganadores.
