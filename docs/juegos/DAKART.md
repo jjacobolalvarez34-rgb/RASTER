@@ -31,6 +31,10 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 - **Ajustes:** Control, Gráficos y Sonido. Los efectos van en su propia pantalla y solo salen los que trae la calidad escogida.
 - Cada opción explica abajo lo que hace, y al volver el cursor queda donde estaba.
 
+## La escuela de manejo (D-168)
+
+Está en el menú principal y tiene hasta once pasos en el salar de la Travesía, sin rivales. Cada paso dice qué botón es en lo que se tiene en la mano y se cumple al hacerlo. Los cambios solo salen si van a mano; con el celular se quitan cámara, mirar atrás y carta. Al final ofrece el rally o la Travesía. No guarda marcas ni cuenta para el rally. El código está en `lesson.ts`.
+
 ## El rally
 Es la historia principal desde el 2026-12-26 (D-153): catorce etapas, todas listas desde D-158: salinas, páramo, desierto, cañones, un salar inundado, selva, altiplano, un volcán, cerros pintados, glaciar, bosque de otoño, fiordos, una noche con aurora y la última playa. Reglas, papeles de los rivales y todos los textos en [DAKART-RALLY.md](DAKART-RALLY.md).
 

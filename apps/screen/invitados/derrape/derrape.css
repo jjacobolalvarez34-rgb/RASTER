@@ -1072,6 +1072,82 @@ body.racing {
     transform: translateY(1.4vh);
   }
 }
+/* La escuela: la misma placa del rally, con el paso en la etiqueta. */
+#hud-lesson {
+  position: absolute;
+  left: 50%;
+  top: 17vh;
+  translate: -50% 0;
+  width: min(62vw, 104vh);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: stretch;
+  gap: 2vh;
+  background: linear-gradient(90deg, #e4572e calc(var(--v, 0) * 100%), #1a121033 0) 0 100% / 100% 0.9vh no-repeat, #f3ead9;
+  border: 0.45vh solid #1a1210;
+  color: #1a1210;
+  text-shadow: none;
+}
+#hud-lesson i {
+  display: grid;
+  place-items: center;
+  min-width: 9vh;
+  padding: 0 2.6vh 0 1.6vh;
+  background: #e4572e;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.6vh) 100%, 0 100%);
+  color: #1a1210;
+  font: 900 3.2vh/1 var(--raster-font-display);
+}
+#hud-lesson.ok i {
+  background: #1f7a3c;
+  color: #f3ead9;
+}
+#hud-lesson div {
+  padding: 1.3vh 0 2vh;
+}
+#hud-lesson div > b {
+  font: 900 3vh/1.1 var(--raster-font-display);
+}
+#hud-lesson p {
+  margin: 0.6vh 0 0;
+  font: 500 max(14px, 2.4vh)/1.4 var(--raster-font-mono);
+}
+#hud-lesson p b {
+  padding: 0 0.6vh;
+  background: #1a1210;
+  color: #f3ead9;
+  font-weight: 700;
+}
+#hud-lesson small {
+  align-self: center;
+  padding-right: 2vh;
+  font-size: max(12px, 1.7vh);
+}
+/* Una sola placa a la vez: la de la escuela hasta que aprieta, y la del taller mientras repara. */
+#hud:has(#hud-pit:not([hidden]):not(.wait)) #hud-lesson,
+#hud:has(#hud-lesson:not([hidden])) #hud-pit.wait {
+  visibility: hidden;
+}
+/* Todos los controles, en la escuela. */
+#menu-info .keys {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0.7vh 4vh;
+  margin: 1.6vh 0 0;
+}
+#menu-info .keys div {
+  display: grid;
+  gap: 0.1vh;
+}
+#menu-info .keys dt {
+  color: var(--raster-gray);
+  font-size: 0.8em;
+}
+#menu-info .keys dd {
+  margin: 0;
+}
 #hud-aid {
   --v: 0;
   position: absolute;

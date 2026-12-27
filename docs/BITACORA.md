@@ -7554,3 +7554,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** cómo se leen manejando rápido, de noche y desde lejos en un proyector.
 
 **Sigue:** el tutorial.
+
+## 2026-12-27 — Paso 187: la escuela de manejo de DAKART
+
+**Pedido del dueño:** un tutorial para los controles y todo lo demás.
+
+**Qué se hizo (D-168):**
+- "Escuela de manejo" en el menú principal. Mientras no se haya pasado, al lado dice "empieza aquí".
+- Pasos cortos en el salar, sin rivales: acelerar, frenar, girar, cambios (si van a mano), derrapar, nitro, cámara, mirar atrás, carta, marcar un hito y reparar.
+- Cada paso nombra el botón de lo que se tiene en la mano (teclado, control de Xbox, PlayStation o Switch, o celular) y se pasa cuando se hizo de verdad. Con el celular se quitan los que no puede hacer.
+- Cualquier paso se salta con Enter o con Select.
+- La pantalla de la escuela muestra además la lista completa de controles.
+
+**Cómo se probó:** cuatro pruebas nuevas; una sigue los letreros con la física del juego hasta el final y otra confirma que sin hacer nada no se avanza. Recorrido con teclado en el navegador, con fotos. Tipos y ESLint sin errores.
+
+**Sin comprobar:** con un control y un celular de verdad, y si alguien que nunca ha jugado la entiende.
+
+**Sigue:** la pantalla dividida para cuatro.

@@ -22,6 +22,7 @@ import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Duo, myHalf } from './duo.ts';
 import { Account } from './account.ts';
+import { Lesson, sheetOf, type Hands } from './lesson.ts';
 import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
 import { closeLoading, openLoading } from './loading.ts';
@@ -165,7 +166,7 @@ function quiet(): void { hush(); sound?.shush(); }
 
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
-type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos' | 'rally' | 'extra';
+type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos' | 'rally' | 'extra' | 'escuela';
 /** El rally en curso, y cómo quedó la última carrera. */
 let career: Career | null = readCareer(store.get('rally')), outcome: Outcome | { place: number; won: number } | null = null;
 // Las etapas corridas antes de que los carros se ganaran así también cuentan (D-164).
@@ -224,6 +225,24 @@ const btn = (b: string): string => LABELS[padKind(myPads().sort((p, q) => q.time
 /** Cambios a mano: depende de con qué se está jugando. Con el celular siempre son automáticos. */
 const manual = (): boolean => (device === 'mando' ? settings.padGears : device === 'teclado' ? settings.keyGears : 'auto') === 'manual';
 const byTriggers = (): boolean => settings.padGears === 'manual' && settings.padShift === 'gatillos';
+/** Para decir los botones por su nombre. */
+const hands = (): Hands => ({ device, btn, manual: manual(), triggers: byTriggers() });
+let lesson: Lesson | null = null, handsWere = '';
+/** La escuela: qué toca hacer, cuánto va y con qué se salta. */
+function teach(r: Race, dt: number): void {
+  if (!lesson) return;
+  const h = hands(), key = `${h.device}${h.manual}${h.triggers}${h.btn('A')}`;
+  if (key !== handsWere) { if (handsWere) lesson.hands(h); handsWere = key; seen.delete('lesson'); }
+  if (lesson.tick(r, { input: lastInput, view: settings.view, aim: stage.aim, sheet }, dt)) sound?.tick('entra');
+  if (lesson.over) { store.set('escuela', 'si'); sound?.tick('entra'); return showMenu('escuela-fin'); }
+  const box = $('hud-lesson'), now = `${key}${lesson.step.id}${lesson.passed > 0}`;
+  box.hidden = false;
+  box.style.setProperty('--v', lesson.progress.toFixed(2));
+  if (seen.get('lesson') === now) return;
+  seen.set('lesson', now);
+  box.classList.toggle('ok', lesson.passed > 0);
+  box.innerHTML = `<i>${lesson.at + 1}/${lesson.count}</i><div><b>${lesson.step.title}</b><p>${lesson.passed > 0 ? 'Bien.' : lesson.step.text(h)}</p></div>${h.device === 'celular' ? '' : `<small>${h.device === 'mando' ? btn('Select') : 'Enter'}: saltar</small>`}`;
+}
 // ---- Lo que el control devuelve a la mano (D-156) ----
 const touch = new Touch(), motors = new Motors(), stiff = new Triggers();
 let lastInput = noInput(), trial = 0;
@@ -274,6 +293,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' || (e.code === 'Escape' && !watching)) return togglePause();
   if (paused && race?.net && (e.code === 'Enter' || e.code === 'NumpadEnter')) return quit();
   if (watching) { const m = e.code === 'KeyB' ? 'back' : e.code === 'KeyC' ? 'ok' : e.code === 'KeyX' ? 'right' : MENU[e.code]; if (m) remote(m); return; }
+  if (lesson && !paused && e.code === 'Enter') return lesson.skip();
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
   if (e.code === 'KeyR') return rescue();
   if (e.code === 'KeyT') return openSheet(!sheet);
@@ -303,7 +323,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (paused && race?.net && button === 'a') return quit();
   if (watching) { const m = button === 'y' ? 'ok' : PADMENU[button]; if (m) remote(m); return; }
   if (button === 'y') return nextView();
-  if (button === 'select') return rescue();
+  if (button === 'select') return lesson && !paused ? lesson.skip() : rescue();
   if (settings.padGears === 'manual') {
     const up = byTriggers() ? 'rt' : 'rb', down = byTriggers() ? 'lt' : 'lb';
     if (button === up) return shiftGear(1);
@@ -870,6 +890,7 @@ const FRIENDS: Record<string, Screen> = {
   },
 };
 /** Qué hace cada botón del control según los cambios. */
+const controls = (): string => `<dl class="keys">${sheetOf(hands()).map(([what, how]) => `<div><dt>${what}</dt><dd>${how}</dd></div>`).join('')}</dl>`;
 const padKeys = (): string => `${byTriggers() ? `<b>${btn('RT')}</b> sube y <b>${btn('LT')}</b> baja; <b>${btn('A')}</b> acelera, <b>${btn('X')}</b> frena, <b>${btn('RB')}</b> nitro.` : settings.padGears === 'manual' ? `<b>${btn('RB')}</b> sube y <b>${btn('LB')}</b> baja; <b>${btn('RT')}</b> acelera, <b>${btn('LT')}</b> frena, <b>${btn('X')}</b> nitro.` : `<b>${btn('RT')}</b> acelera, <b>${btn('LT')}</b> frena, <b>${btn('X')}</b> nitro.`} Con el celular siempre son automáticos.`;
 const padState = (): string => { const pad = myPads()[0]; return !pad ? 'No hay ningún control conectado: conéctalo y toca un botón.' : pad.vibrationActuator ? `Control de ${padKind(pad.id).replace('Mando', 'otra marca')}: vibra.` : 'Ese control no puede vibrar aquí.'; };
 const stiffState = (): string => (stiff.state === 'listo' ? 'El de PS5 está listo, por cable.' : stiff.state === 'cable' ? 'Ese control está por Bluetooth: conéctalo por cable.' : stiff.state === 'no' ? 'Este navegador no puede usarlos: sirven en la app de PC, en Chrome y en Edge.' : 'Conecta el de PS5 por cable, párate en Probar y dale Enter o clic para dar el permiso.');
@@ -887,11 +908,30 @@ const SCREENS: Record<string, Screen> = {
     career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
     show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
   }),
+  escuela: {
+    title: 'Escuela', back: 'inicio', sub: () => 'Pasos cortos en campo abierto, sin rivales.',
+    rows: () => [
+      { name: 'Empezar', tip: 'Cada paso dice qué botón es en lo que tengas en la mano. Se puede saltar cualquiera.', go: () => void start('escuela', 'travesia', { luck: null }) },
+      backRow('inicio'),
+    ],
+    info: controls,
+  },
+  'escuela-fin': {
+    title: 'Listo', back: 'inicio', sub: () => 'Ya sabes todo lo que hace falta para correr.',
+    rows: () => [
+      { name: 'Empezar el rally', tip: 'La historia, etapa por etapa. Cada una entrega un carro.', go: () => { kind = 'rally'; showMenu('rally'); } },
+      { name: 'Correr la Travesía', tip: 'Ocho kilómetros sin camino marcado.', go: () => { kind = 'travesia'; showMenu('travesia'); } },
+      { name: 'Repetir la escuela', go: () => void start('escuela', 'travesia', { luck: null }) },
+      backRow('inicio'),
+    ],
+    info: controls,
+  },
   inicio: {
     title: 'DAKART',
     rows: () => [
       { name: 'Solo', about: 'El rally por etapas, la Travesía y las carreras sueltas.', value: () => (career ? `rally, etapa ${career.stage + 1}` : ''), go: () => showMenu('carreras') },
       { name: 'Con amigos', about: 'Dos en este computador, o hasta veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
+      { name: 'Escuela de manejo', tip: 'Los controles, paso a paso.', value: () => (store.get('escuela') ? '' : 'empieza aquí'), go: () => showMenu('escuela') },
       { name: 'En vivo', tip: 'Mira las carreras de otros y entra a los eventos.', value: () => (agenda[0] ? `evento ${whenOf(agenda[0].at, serverNow())}` : ''), go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); void lookEvents(); } },
       { name: 'Garaje', tip: 'Tu carro, su puesta a punto, tu nombre y tu país.', value: () => carById(settings.car).name, go: () => toGarage('inicio') },
       { name: 'Ajustes', tip: 'Control, gráficos y sonido.', go: () => showMenu('ajustes') },
@@ -1058,6 +1098,8 @@ function showMenu(id: string, at = 0): void {
   if (screen !== id && on) left[screen] = on.name;
   screen = id;
   if (id !== 'garaje') eyeing = null;
+  lesson = null;
+  $('hud-lesson').hidden = true;
   document.body.classList.remove('racing');
   half?.racing(false);
   watching = false;
@@ -1156,9 +1198,13 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
   const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null;
   outcome = null;
-  race = newRace({ tale: own && k === 'rally' ? taleOf(own) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
+  race = newRace({ tale: own && k === 'rally' ? taleOf(own) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
   if (own) board(own, race);
-  if (k === 'contra') race.time = -3.4;
+  if (k === 'contra' || k === 'escuela') race.time = -3.4;
+  lesson = k === 'escuela' ? new Lesson(hands()) : null;
+  handsWere = '';
+  seen.delete('lesson');
+  $('hud-lesson').hidden = true;
   stage.reset();
   stage.load(race.track);
   notes = race.trek ? [] : readNotes(race);
@@ -1177,7 +1223,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   mode = o.demo ? 'demo' : 'race';
   // En el rally, la presentación de cada etapa se ve completa la primera vez, aunque estén apagadas. Después ya se puede saltar.
   const scene = own && k === 'rally' ? stageOf(own) : null, first = !!scene && own!.shown <= own!.stage;
-  const present = (first || (settings.opening && !o.again)) && !!race.trek && !o.demo && !o.crew && !hand;
+  const present = (first || (settings.opening && !o.again && k !== 'escuela')) && !!race.trek && !o.demo && !o.crew && !hand;
   if (mode === 'race') { document.body.classList.add('racing'); half?.racing(true); }
   $('hud').hidden = !!o.demo;
   if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKART'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; put('menu-help', 'Aprieta cualquier botón para jugar'); }
@@ -1214,7 +1260,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
     link.send({ t: 'listo' });
     return;
   }
-  if (!o.demo) void goLive(race);
+  if (!o.demo && k !== 'escuela') void goLive(race);
   if (present) presentStage(race, null, scene && { open: scene.open, first: own!.stage === 0, locked: first });
   closeLoading($('load'));
 }
@@ -1233,6 +1279,7 @@ function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter |
 function finish(): void {
   if (!race) return;
   if (mode === 'demo') return showMenu('inicio');
+  if (kind === 'escuela') return showMenu('escuela');
   const out = !!race.racers[0]!.out;
   // Si estaba viendo la transmisión y otros siguen corriendo, no se le quita: queda en grande y al salir ve su resultado.
   const seeing = air !== 'no' && running(race), rally = kind === 'rally' || kind === 'extra', done = (): void => (seeing ? watch() : showMenu(rally && !tent ? 'rally-fin' : 'fin'));
@@ -1490,7 +1537,7 @@ function advance(dt: number): void {
       tapeT = r.time * 20;
       while (tape.n <= tapeT && tape.n < 18000) { const c = r.racers[0]!.car; tape.t.set([c.x, c.y, c.z, c.qx, c.qy, c.qz, c.qw], tape.n * GHOST); tape.n++; }
     }
-    if (mode === 'race') { voices.step(dt); sound?.update(r, at, true); hud(r); driftHold -= dt; partT -= dt; }
+    if (mode === 'race') { voices.step(dt); sound?.update(r, at, true); hud(r); teach(r, dt); driftHold -= dt; partT -= dt; }
     // Después de la meta se espera a que el carro pare en el control.
     const last = r.racers[0]!, rolling = !!r.arrival && last.finish > 0 && !(last.home && r.time - last.home > 2.4);
     if (tent || show) {

@@ -1584,3 +1584,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** lo pidió el dueño. Antes cada letrero tenía su propio estilo, y los de neón no parecían de un rally. La identidad es propia: no usa logos, nombres ni formas de un rally real.
 
 **Las señales de curva** muestran el mismo número que las notas del copiloto, de 1 (cerrada) a 6 (abierta).
+
+## D-168 — La escuela de manejo de DAKART (2026-12-27)
+
+**Qué:** un tutorial que se maneja, con un paso a la vez. No se avanza por leer sino por hacer, y todo paso se puede saltar.
+
+**Por qué en el salar:** es plano y abierto, así que nadie se estrella mientras aprende, y el primer hito queda cerca para enseñar la brújula y el taller.
+
+**No es obligatorio:** el menú lo señala, pero quien ya sabe entra directo a correr. En un bar nadie espera a que otro termine un tutorial.
+
+**Límites:** no enseña transmisión, radio ni volver a la vía; esos van en la lista de controles.

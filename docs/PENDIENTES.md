@@ -457,6 +457,6 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   4. [x] **La placa del carro lleva el nombre del jugador.** (Paso 184)
   5. [x] **La cuenta del jugador es la de RASTER,** como en PULSO. (Paso 185)
   6. [x] **Definir la estética de los letreros:** tipo rally del desierto. (Paso 186)
-  7. [ ] **Tutorial** de los controles y de lo demás.
+  7. [x] **Tutorial** de los controles y de lo demás.
   8. [ ] **Pantalla dividida para cuatro.**
   9. [ ] **Tomar fotos,** con una camarita. No sabe cómo ponerla: proponerlo.
