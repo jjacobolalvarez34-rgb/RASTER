@@ -57,7 +57,13 @@ export interface Cockpit {
   eye: V3;
   hub: V3;
   dials: [V3, V3];
+  /** Retrovisor: centro del cristal y sus ejes (derecha de quien mira, arriba y hacia los ojos). */
+  glass: { p: V3; u: V3; v: V3; n: V3 };
+  /** Desde dónde se ve hacia atrás: el centro de la cabina, para que la silla no tape. El Toro lleva una cámara en la cola. */
+  rear: V3;
 }
+/** Medio ancho y medio alto del cristal del retrovisor, en metros. */
+export const GLASS: readonly [number, number] = [0.118, 0.03];
 /** Inclinación del volante y de los relojes. */
 export const RAKE = 0.36, DIAL = 0.052;
 /** La aguja recorre de abajo a la izquierda a abajo a la derecha. */
@@ -91,6 +97,10 @@ export function cockpit(id: string): Cockpit {
   const B = (x: number, z: number): V3 => [x * c.wide, c.belt, z], T = (x: number, z: number): V3 => [x * c.top, c.roof - 0.02, z];
   // Abajo llega poca luz del cielo; el techo tapa casi toda la de arriba.
   s.shade = (_x, y) => Math.min(0.95, Math.max(0.3, 0.75 + (y - drop - c.belt) * 0.7));
+  // El cristal queda a mitad de camino entre los ojos y la ventana de atrás, como en un carro de verdad.
+  const gp: V3 = [ex * 0.3, c.roof - (c.bare ? 0.15 : 0.085), c.frontTop + (c.bare ? 0.02 : 0.07)], unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const see = unit([ex - gp[0], ey - gp[1], ez - gp[2]]), gn = unit([see[0], see[1] - 0.03, see[2] - 1]), gu = unit(cross([-gn[0], -gn[1], -gn[2]], [0, 1, 0])), gv = cross(gn, gu);
+  const back = (x: number, y: number, z: number): V3 => [0, 1, 2].map((i) => gp[i]! + gu[i]! * x + gv[i]! * y + gn[i]! * z) as V3;
   s.with({ t: [0, drop, 0] }, () => {
     // Tablero de lado a lado, con la visera del copiloto más baja.
     const cut: [number, number][] = [[c.front + 0.03, c.belt - 0.015], [c.front - depth * 0.35, lid + 0.025], [edge + 0.05, lid + 0.03], [edge + 0.012, lid + 0.012], [edge, lid - 0.03], [edge + 0.03, lid - 0.13], [edge + 0.13, lid - 0.34]];
@@ -134,12 +144,14 @@ export function cockpit(id: string): Cockpit {
       s.use(LINER).loft([c.rearTop, (c.rearTop + c.frontTop) / 2, c.frontTop].map((z) => [-1, -0.6, 0, 0.6, 1].map((x): V3 => [x * c.top, c.roof - 0.01 + (1 - x * x) * 0.03, z])));
       s.tube(T(-1, c.frontTop), T(1, c.frontTop), 0.03, 0.03, 8).tube(T(-1, c.rearTop), T(1, c.rearTop), 0.035, 0.035, 8).tube(B(-1, c.back), B(1, c.back), 0.04, 0.04, 8);
       s.use(CAGE).tube([-c.top + 0.04, c.roof - 0.07, ez - 0.34], [c.top - 0.04, c.roof - 0.07, ez - 0.34], 0.021, 0.021, 8).tube([-c.top + 0.06, c.roof - 0.08, ez - 0.36], [c.wide - 0.12, c.belt - 0.5, ez - 0.36], 0.018, 0.018, 8);
-      // Viseras y espejo.
+      // Viseras.
       s.use(LINER).both((k) => s.with({ t: [k * c.top * 0.5, c.roof - 0.045, c.frontTop - 0.05], r: [-0.12, 0, 0] }, () => s.box(c.top * 0.62, 0.012, 0.12)));
-      s.use(PLASTIC).tube([0, c.roof - 0.02, c.frontTop], [0, c.roof - 0.07, c.frontTop + 0.075], 0.008, 0.008, 6);
-      s.use(PLASTIC).with({ t: [0, c.roof - 0.075, c.frontTop + 0.07], r: [0.12, 0.2, 0], s: 0.7 }, () => { s.box(0.24, 0.062, 0.025, 0, 0, 0, [0.94, 1]); s.use({ color: [0.012, 0.016, 0.02], rough: 0.05, layer: 'vidrio' }).box(0.225, 0.05, 0.004, 0, 0, -0.014); });
       seat(s, -ex, c.belt - 0.26, ez - 0.24, SUEDE, c.trim);
     }
+    // Retrovisor: el brazo, la caja y el borde. El cristal lo pone el dibujante, con lo que hay atrás.
+    s.use(PLASTIC).tube([gp[0], c.roof - 0.02, c.bare ? c.frontTop : c.frontTop + 0.02], back(0, 0, -0.03), 0.008, 0.008, 6);
+    const ring = (k: number, z: number): V3[] => Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), e = 0.5; return back(Math.sign(x) * Math.abs(x) ** e * GLASS[0] * k, Math.sign(y) * Math.abs(y) ** e * (GLASS[1] + (k - 1) * GLASS[0]), z); });
+    s.loft([ring(0.9, -0.03), ring(1.05, -0.018), ring(1.06, 0.004), ring(1.0, 0.004)]);
     seat(s, ex, c.belt - 0.26, ez - 0.24, SUEDE, c.trim);
   });
 
@@ -164,7 +176,7 @@ export function cockpit(id: string): Cockpit {
   arm.use({ color: hex('#3a3d48'), rough: 0.92 }).tube([0, 0, 0], [0, 0, 1], 0.036, 0.056, 10);
 
   const up = (p: V3): V3 => [p[0], p[1] + drop, p[2]];
-  return { mesh: s.done(40), wheel: rim.done(50), needle: needle.done(), arm: arm.done(60), eye: up(c.eye), hub: up([ex, ey - 0.25, ez + 0.47]), dials: [up([ex + 0.066, gy, gz]), up([ex - 0.066, gy, gz])] };
+  return { mesh: s.done(40), wheel: rim.done(50), needle: needle.done(), arm: arm.done(60), eye: up(c.eye), hub: up([ex, ey - 0.25, ez + 0.47]), dials: [up([ex + 0.066, gy, gz]), up([ex - 0.066, gy, gz])], glass: { p: up(back(0, 0, 0.005)), u: gu, v: gv, n: gn }, rear: up(spec.id === 'toro' ? [0, c.roof, -spec.size[2] / 2 - 0.25] : [0, gp[1] - 0.01, gp[2] - 0.04]) };
 }
 /** Hueco de la cabina: la lata de arriba se quita para que quepa quien maneja. */
 export function hollow(id: string): { back: number; front: number; belt: number; wide: number } {

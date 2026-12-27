@@ -1494,3 +1494,23 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Código:** cada carro es una receta (`car-designs.ts`) hecha con piezas comunes (`car-kit.ts`). El alerón va aparte del casco, para que el garaje lo pueda cambiar.
 
 **Rivales:** cuatro cambiaron de carro. Kilo, el debutante, corre en el más chiquito.
+
+## D-160 — La puesta a punto: ajustes listos, generales y por partes (2026-12-26)
+
+**Qué:** el ajuste viejo de suspensión (altura y dureza, tres pasos cada una, igual para todos los carros) se cambió por una puesta a punto completa, guardada por carro.
+
+**Por qué:** el dueño pidió un editor más realista, con ajustes predeterminados para quien no sabe, generales y avanzados.
+
+**Cómo:** todo va en pasos enteros de -3 a 3, y 0 es de fábrica. `tuned()` los convierte en los números que usa la física; sin ajustes devuelve la misma ficha, así que los rivales y las repeticiones no cambian.
+
+**Los consejos por mapa** salen de contar los pisos de cada recorrido y ver qué llanta agarra más. No se pusieron a ojo.
+
+**Límite:** por la red no viajan las piezas. Los demás ven el carro de fábrica.
+
+## D-161 — El retrovisor muestra de verdad lo que hay atrás (2026-12-26)
+
+**Qué:** la cabina lleva un cristal con la escena dibujada hacia atrás. Mirar atrás en primera persona ya no gira la cabeza a un lado: lleva los ojos al espejo y lo acerca. El teclado ahora también puede mirar atrás, con la Z.
+
+**Costo:** la imagen es pequeña (768 × 195) y usa los mismos programas de la escena, así que no hay que compilar nada nuevo salvo el cristal y el polvo. De reojo se dibuja uno de cada tres cuadros; mirándola, todos. En este computador, en Media, suma de 1 a 3 ms de reojo y de 3 a 7 ms mirándola.
+
+**Una trampa a propósito:** la vista sale del centro de la cabina y no del cristal, que está más cerca de quien maneja. Desde el cristal, la silla tapaba media imagen.

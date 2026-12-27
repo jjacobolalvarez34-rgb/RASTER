@@ -2,12 +2,13 @@
 // puesto, el daño, el nitro y lo que cuenta para las estrellas. Con la misma semilla y las mismas
 // teclas sale siempre igual.
 
-import { CARS, carById, FACTORY, tuned, type CarSpec, type Tune } from './cars.ts';
+import { CARS, carById, type CarSpec } from './cars.ts';
+import { FACTORY, tuned, type Tune } from './setup.ts';
 import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from './crash.ts';
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
-import { axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
-import { buildTrack, GRIP, gridHeight, nearest, place, STEP, type Prop, type Track } from './track.ts';
+import { holdOf, axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
+import { buildTrack, gridHeight, nearest, place, STEP, type Prop, type Track } from './track.ts';
 import { HOME } from './flags.ts';
 import { inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
 import { clamp, lerp, rng, smooth } from './util.ts';
@@ -684,7 +685,7 @@ function scorch(r: Race, w: World): void {
     let on = 0;
     for (const q of c.wheels) {
       const lava = q.on && w.kind[cellAt(q.x, q.z) * 4 + 1]! > 150;
-      q.heat = clamp(q.heat + (lava ? HEAT.up * dt : -cool), 0, 1);
+      q.heat = clamp(q.heat + (lava ? HEAT.up * (c.spec.set?.soft ?? 1) * dt : -cool), 0, 1);
       if (!lava || a.finish || a.out) continue;
       if (!on++) r.events.push({ type: 'quema', who: n, x: q.x, y: q.y, z: q.z });
       // A los rivales no se les pincha: la historia los necesita andando.
@@ -940,7 +941,7 @@ function skid(t: Track, c: Car, inp: CarInput, dx: number, dz: number, dist: num
   if (v < 9 || c.air > 0) return false;
   const ux = c.vx / v, uz = c.vz / v, turn = Math.atan2(dx * uz - dz * ux, dx * ux + dz * uz);
   /** Agarre que pide la curva, comparado con el que hay. */
-  const need = (v * v * 2 * Math.sin(turn)) / dist / (GRIP[c.wheels[0]!.surface] * c.spec.grip * 9.81);
+  const need = (v * v * 2 * Math.sin(turn)) / dist / (holdOf(c.spec, c.wheels[0]!.surface) * 9.81);
   if (!c.slide) {
     const h = (s: number): number => t.h[clamp(Math.round(s / STEP), 0, t.n - 1)]!, bend = Math.atan2(Math.sin(h(c.s + 6 + v * 1.3) - h(c.s + 2)), Math.cos(h(c.s + 6 + v * 1.3) - h(c.s + 2)));
     // Por fuera de la vía no se arriesga.

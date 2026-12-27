@@ -640,6 +640,30 @@ void main() {
 #endif
 }`;
 
+/** El cristal del retrovisor: un rectángulo de puntas redondas con lo que hay atrás, volteado como en un espejo. */
+export const GLASS_VERT = `
+uniform mat4 uVP, uModel;
+uniform vec2 uSize;
+out vec2 vUv;
+void main() {
+  vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  vUv = p;
+  gl_Position = uVP * uModel * vec4((p * 2.0 - 1.0) * uSize, 0.0, 1.0);
+}`;
+export const GLASS_FRAG = `
+in vec2 vUv;
+uniform sampler2D uRear;
+uniform vec2 uSize;
+out vec4 frag;
+void main() {
+  vec2 q = abs(vUv * 2.0 - 1.0) * uSize, r = vec2(uSize.y * 0.55);
+  float edge = length(max(q - uSize + r, 0.0)) - r.x;
+  if (edge > 0.0) discard;
+  vec3 c = texture(uRear, vec2(1.0 - vUv.x, vUv.y)).rgb;
+  // El vidrio se come un poco de luz y tiene el borde biselado.
+  frag = vec4(c * vec3(0.86, 0.9, 0.92) * mix(0.35, 1.0, smoothstep(0.0, uSize.y * 0.09, -edge)), 1.0);
+}`;
+
 export const SHADOW_FRAG = `void main() {}`;
 
 export const FULL_VERT = `

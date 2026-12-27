@@ -1,5 +1,7 @@
 // DAKART: los carros. Medidas en metros, kilos y vatios; de aquí salen el manejo y la carrocería.
 
+import type { Setup } from './setup.ts';
+
 export type Drive = '4x4' | 'atras' | 'adelante';
 export interface CarSpec {
   id: string;
@@ -36,6 +38,8 @@ export interface CarSpec {
   turbo: { push: number; lag: number; hold: number };
   /** Alerón de fábrica: 0 nada, 1 labio, 2 alto, 3 de dos pisos. */
   wing: 0 | 1 | 2 | 3;
+  /** Piezas y ajustes puestos en el taller. Sin esto, el carro va de fábrica. */
+  set?: Setup;
   size: [number, number, number];
 }
 
@@ -91,18 +95,4 @@ export const CARS: readonly CarSpec[] = [
     travel: 0.2, stiff: 2.4, steer: 0.6, top: 318, drag: 0.44, down: 1.8, armor: 0.9, nitro: 1.3, turbo: { push: 0.3, lag: 0.5, hold: 0.7 }, wing: 3, size: [1.98, 1.3, 4.5],
   },
 ];
-/** Ajuste de suspensión que elige quien juega: -1, 0 (de fábrica) o 1. */
-export type Step = -1 | 0 | 1;
-export interface Tune { height: Step; hard: Step }
-export const FACTORY: Tune = { height: 0, hard: 0 };
-/** El mismo carro con otra suspensión. Subirlo da recorrido y libra piedras, pero sube el peso; endurecerlo ladea menos y brinca más. */
-export function tuned(spec: CarSpec, t: Tune): CarSpec {
-  if (!t.height && !t.hard) return spec;
-  return {
-    ...spec,
-    cg: spec.cg + [-0.05, 0, 0.08][t.height + 1]!,
-    travel: spec.travel * [0.85, 1, 1.22][t.height + 1]!,
-    stiff: spec.stiff * [0.82, 1, 1.25][t.hard + 1]!,
-  };
-}
 export const carById = (id: string): CarSpec => CARS.find((c) => c.id === id) ?? CARS[0]!;

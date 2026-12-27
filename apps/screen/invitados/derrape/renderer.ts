@@ -69,6 +69,8 @@ export interface Shot {
   near?: number;
   /** Metros alrededor de los ojos donde no se ven lluvia ni chispas. */
   inside?: number;
+  /** Retrovisor de la cabina: desde dónde mira hacia atrás, dónde va el cristal y si se está mirando. */
+  rear?: { eye: V3; to: V3; up: V3; glass: Mat; size: readonly [number, number]; live: boolean };
   /** Lámparas que se ven en la pintura: más de 1 = estudio. */
   strips?: number;
 }
@@ -91,7 +93,7 @@ export class Renderer {
   private readonly noise: WebGLTexture;
   private readonly empty: WebGLVertexArrayObject;
   private readonly canHdr: boolean;
-  private t: { ms?: { fb: WebGLFramebuffer; c: WebGLRenderbuffer; d: WebGLRenderbuffer }; main?: Target; copy?: Target; shadow?: Target; mirror?: Target; ao?: Target; fog?: Target; bloom: Target[] } = { bloom: [] };
+  private t: { ms?: { fb: WebGLFramebuffer; c: WebGLRenderbuffer; d: WebGLRenderbuffer }; main?: Target; copy?: Target; shadow?: Target; mirror?: Target; rear?: Target; ao?: Target; fog?: Target; bloom: Target[] } = { bloom: [] };
   private size = [0, 0];
   private readonly lightP = new Float32Array(24);
   private readonly lightC = new Float32Array(24);
@@ -123,7 +125,7 @@ export class Renderer {
     if (this.size[0] === w && this.size[1] === h) return;
     this.size = [w, h];
     const { gl, q, t } = this;
-    for (const k of ['main', 'copy', 'shadow', 'mirror', 'ao', 'fog'] as const) { t[k]?.free(); delete t[k]; }
+    for (const k of ['main', 'copy', 'shadow', 'mirror', 'rear', 'ao', 'fog'] as const) { t[k]?.free(); delete t[k]; }
     for (const b of t.bloom) b.free();
     t.bloom = [];
     if (t.ms) { gl.deleteFramebuffer(t.ms.fb); gl.deleteRenderbuffer(t.ms.c); gl.deleteRenderbuffer(t.ms.d); delete t.ms; }
@@ -175,6 +177,7 @@ export class Renderer {
     const { gl, q, t } = this;
     this.resize(w, h);
     this.stats.calls = 0;
+    this.grains = particles;
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
@@ -217,6 +220,7 @@ export class Renderer {
     }
 
     const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat && (!ground || film !== null) ? ['MIRROR'] : [])];
+    if (shot.rear) this.behind(shot, shot.rear, defs, sun, shadowVP);
     const out = t.main?.fb ?? this.dest?.fb ?? null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.ms?.fb ?? out);
     gl.viewport(0, 0, w, h);
@@ -224,6 +228,11 @@ export class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     this.scene(shot, vp, defs, 'escena', shot.eye, q.far, sun, 0, shadowVP, [1 / w, 1 / h]);
     this.sky(shot, vp, q.hdr ? ['HDR'] : [], sun);
+    if (shot.rear && t.rear) {
+      this.prog('retrovisor', S.GLASS_VERT, S.GLASS_FRAG).use().m('uVP', vp).m('uModel', shot.rear.glass).f('uSize', ...shot.rear.size).tex('uRear', 0, gl.TEXTURE_2D, t.rear.tex);
+      gl.bindVertexArray(this.empty);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     if (t.ms && t.main) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.ms.fb);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.main.fb);
@@ -268,6 +277,34 @@ export class Renderer {
     gl.depthMask(true);
     gl.bindVertexArray(null);
   }
+
+  /** Lo que se ve en el retrovisor. Mirándolo, en cada cuadro; de reojo, uno de cada tres: ahí es chiquito y no se nota. */
+  private behind(shot: Shot, rear: NonNullable<Shot['rear']>, defs: string[], sun: V3, shadowVP: Mat | null): void {
+    const { gl, q, t } = this, w = q.hdr ? 768 : 512, h = Math.round((w * rear.size[1]) / rear.size[0]);
+    const late = !t.rear;
+    t.rear ??= target(gl, w, h, { hdr: q.hdr, depth: 'buffer' });
+    if (!late && !rear.live && this.turn++ % 3) return;
+    const ground = shot.scenery?.ground, view = lookAt(rear.eye, rear.to, rear.up), vp = mul(perspective(0.24, w / h, 0.1, ground ? 6000 : q.far), view), from = { ...shot, eye: rear.eye };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.rear.fb);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.scene(from, vp, defs, 'reflejo', rear.eye, q.far * 0.6, sun, 0, shadowVP, [1 / w, 1 / h]);
+    this.sky(from, vp, q.hdr ? ['HDR'] : [], sun);
+    if (!this.grains) return;
+    // El polvo que uno levanta y las luces de los que vienen.
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    const p = this.prog('grano', S.SPARK_VERT, S.SPARK_FRAG, q.hdr ? ['HDR'] : []).use();
+    this.common(p, from, vp, sun);
+    p.f('uInside', shot.inside ?? 0).f('uRight', view[0]!, view[4]!, view[8]!).f('uUp', view[1]!, view[5]!, view[9]!).f('uPx', 1 / w, 1 / h).f('uClipZ', 0.1, ground ? 6000 : q.far);
+    this.grains.draw(p, undefined, rear.eye, shot.vel, shot.time);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+  }
+  private turn = 0;
+  private grains: Particles | null = null;
 
   private common(p: Program, shot: Shot, vp: Mat, sun: V3): void {
     const { gl } = this, m = shot.mood;

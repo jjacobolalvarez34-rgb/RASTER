@@ -434,8 +434,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - **(2026-12-26, noche; pedido del dueño, "espero dejarte trabajando toda la noche") Orden de trabajo, manda sobre lo de arriba:**
   1. [x] **Terminar el rally de DAKART:** las once etapas que faltan. "Que allí no se pueda saltar todo, y que quede bien bonito."
   2. [x] **Carros nuevos.** Solo le gustan el Colibrí y el Sapo; el camión, con retoques. Los demás no. Buscar qué carros corren en los rallies de verdad y hacer diseños propios con esa base.
-  3. [ ] **Garaje y editor de carros:** ajustes predeterminados para quien no sabe, ajustes generales y ajustes avanzados. Más realista: tamaño y tipo de llanta, alerones, suspensión por partes y más.
-  4. [ ] **En primera persona, mirar atrás es mirar el retrovisor,** y que se vea lo que hay detrás.
+  3. [x] **Garaje y editor de carros:** ajustes predeterminados para quien no sabe, ajustes generales y ajustes avanzados. Más realista: tamaño y tipo de llanta, alerones, suspensión por partes y más.
+  4. [x] **En primera persona, mirar atrás es mirar el retrovisor,** y que se vea lo que hay detrás.
   5. [ ] **El vidrio se rompe con los choques.** Cuidar el detalle y el rendimiento.
   6. [ ] **Luces del carro de día y de noche:** que se vean bien, con su resplandor, y que la luz se note a través del humo y del polvo.
   7. [ ] **Muchas grabaciones de DAKART y de PULSO,** y más contenido en general. Incluye los tres videos del en vivo que estaban en pausa.

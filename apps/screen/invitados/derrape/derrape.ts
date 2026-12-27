@@ -3,10 +3,12 @@
 
 import { dakartLogo } from './logo.ts';
 import './derrape.css';
-import { CARS, carById, FACTORY, tuned, type Step, type Tune } from '../../../../packages/games/derrape/cars.ts';
+import { CARS, carById, type CarSpec } from '../../../../packages/games/derrape/cars.ts';
+import { FACTORY, readTune, sameTune, tuned, type Tune } from '../../../../packages/games/derrape/setup.ts';
+import { adviceFor, benchScreens, readyName } from './bench.ts';
 import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
-import { BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, rideHeight, type CarInput } from '../../../../packages/games/derrape/physics.ts';
+import { BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
@@ -55,9 +57,9 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; tune: Tune; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; /** La puesta a punto de cada carro. El que no está va de fábrica. */ tunes: Record<string, Tune>; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tune: { ...FACTORY }, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1 };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tunes: {}, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1 };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
@@ -76,11 +78,14 @@ try {
   if (raw.rumble === 0 || raw.rumble === 1) settings.rumble = raw.rumble;
   settings.stiff = raw.stiff !== false;
   if (typeof raw.name === 'string' && raw.name.trim()) settings.name = cleanName(raw.name);
-  for (const k of ['height', 'hard'] as const) if ([-1, 0, 1].includes(raw.tune?.[k] as number)) settings.tune[k] = raw.tune![k];
+  // Antes había un solo ajuste para todos: se le queda al carro que se estaba usando.
+  const old = (raw as { tune?: unknown }).tune;
+  for (const c of CARS) { const t = readTune(raw.tunes?.[c.id] ?? (c.id === settings.car ? old : null)); if (!sameTune(t, FACTORY)) settings.tunes[c.id] = t; }
 } catch { /* dañado: los de fábrica */ }
 // La segunda mitad no pone música ni voz: suenan una sola vez. La primera vez sale con otro nombre y otro color.
 if (half?.n) { settings.voice = settings.radio = false; if (!store.get('ajustes')) { settings.name = 'Jugador 2'; settings.paint = 4; } }
 const save = (): void => store.set('ajustes', JSON.stringify(settings));
+const tuneOf = (car: string): Tune => settings.tunes[car] ?? FACTORY;
 const progress = readProgress(store.get('historia')) ?? newProgress();
 
 // ---- Dibujo y calidad ----
@@ -186,9 +191,9 @@ function trackOf(id: string, luck?: number): Track {
 }
 
 // ---- Entrada ----
-type Act = 'left' | 'right' | 'gas' | 'brake' | 'nitro' | 'hand' | 'fix';
+type Act = 'left' | 'right' | 'gas' | 'brake' | 'nitro' | 'hand' | 'fix' | 'behind';
 const KEYS: Record<string, Act> = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'hand', ShiftLeft: 'nitro', ShiftRight: 'nitro', KeyN: 'nitro', KeyF: 'fix',
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'hand', ShiftLeft: 'nitro', ShiftRight: 'nitro', KeyN: 'nitro', KeyF: 'fix', KeyZ: 'behind',
   // Celular: RASTER manda sus botones como teclado numérico (raster.json).
   Numpad4: 'left', Numpad6: 'right', Numpad0: 'gas', Numpad2: 'brake', Numpad8: 'nitro',
 };
@@ -417,7 +422,8 @@ function remote(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
 /** Botones de la mano y, si el mando los trae, stick y gatillos con recorrido. */
 function readInput(dt: number): CarInput {
   const inp = noInput(), on = new Set(held.values());
-  stage.aim = 0;
+  // Mirar atrás: desde afuera la cámara da la vuelta; desde la cabina, los ojos van al retrovisor.
+  stage.aim = on.has('behind') ? Math.PI : 0;
   let press = 0;
   let want = (on.has('left') ? 1 : 0) - (on.has('right') ? 1 : 0), fine = false, up = false;
   inp.gas = on.has('gas') ? 1 : 0;
@@ -492,7 +498,6 @@ const clockText = (t: number): string => `${String(Math.floor(t / 60)).padStart(
 const garage = (k: Kind = kind): string[] => CARS.filter((c) => k !== 'historia' || carOpen(progress, c.id)).map((c) => c.id);
 const carRow = (k?: Kind): Row => ({ name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const l = garage(k); settings.car = l[wrap(l.indexOf(settings.car) + d, l.length)]!; save(); } });
 const levelRow = (): Row => ({ name: 'Dificultad', value: () => LEVELS[settings.level].name, turn: (d) => { const l = Object.keys(LEVELS) as Level[]; settings.level = l[wrap(l.indexOf(settings.level) + d, 3)]!; save(); } });
-const tuneRow = (name: string, key: keyof Tune, names: readonly string[]): Row => ({ name, value: () => names[settings.tune[key] + 1]!, turn: (d) => { settings.tune[key] = (wrap(settings.tune[key] + 1 + d, 3) - 1) as Step; save(); } });
 const backRow = (to: string): Row => ({ name: 'Volver', go: () => goBack(to) });
 const specs = (): string => {
   const c = carById(settings.car), bar = (n: string, v: number): string => `<span>${n}</span><i style="--v:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i>`;
@@ -629,7 +634,7 @@ const campers = (): { id: number; name: string; car: string; paint: number; land
 function gather(): Race | null {
   const now = campers(), key = (l: { name: string; car: string; paint: number; land?: string }[]): string => l.map((c) => `${c.name} ${c.car} ${c.paint} ${c.land ?? HOME}`).sort().join();
   if (!race || !pre || key(now) === key(race.racers.map((a) => ({ name: a.name, car: a.car.spec.id, paint: a.paint, land: a.land })))) return null;
-  race = newRace({ map: race.track.map.id, car: settings.car, level: race.level, seed: race.seed, paint: settings.paint, land: settings.land, track: race.track, tune: settings.tune, name: cleanName(settings.name), crew: now, me: link?.id });
+  race = newRace({ map: race.track.map.id, car: settings.car, level: race.level, seed: race.seed, paint: settings.paint, land: settings.land, track: race.track, tune: tuneOf(settings.car), name: cleanName(settings.name), crew: now, me: link?.id });
   stage.reset();
   return race;
 }
@@ -668,6 +673,14 @@ const nameRow = (): Row => ({
   type: (k) => { const old = NICKS.includes(settings.name) ? '' : settings.name; settings.name = k === 'Backspace' ? [...old].slice(0, -1).join('') : [...old + k].slice(0, 14).join(''); fresh(); paintMenu(); },
 });
 const landRow = (then: () => void): Row => ({ name: 'País', value: () => countryById(settings.land).name, turn: (d) => { settings.land = COUNTRIES[wrap(COUNTRIES.findIndex((c) => c.id === settings.land) + d, COUNTRIES.length)]!.id; then(); } });
+/** La puesta a punto se abre desde el garaje, desde una carrera suelta o desde el campamento. `aim` es el mapa que viene. */
+let bench: { car: string | null; aim: string | null } = { car: null, aim: null };
+const benchCar = (): string => bench.car ?? settings.car;
+const TUNING = new Set(['puesta', 'partes', 'manejo']);
+function toBench(from: string, aim: string | null = null, car: string | null = null): void { bench = { car, aim }; const s = SCREENS['puesta']!; s.back = from; showMenu('puesta'); }
+/** El carro que se ve detrás del menú, con lo que lleva puesto. */
+const inShop = (): CarSpec => { const id = TUNING.has(screen) ? benchCar() : career && screen.startsWith('rally') ? career.car : settings.car; return tuned(carById(id), tuneOf(id)); };
+const benchRow = (from: string, aim?: () => string): Row => ({ name: 'Puesta a punto', tip: () => (aim ? `Llantas, suspensión y caja. Aquí conviene: <b>${adviceFor(aim())}</b>.` : 'Llantas, alerón, suspensión, frenos y caja. Hay ajustes listos si no quieres moverle a todo.'), value: () => readyName(tuneOf(settings.car)), go: () => toBench(from, aim?.() ?? null) });
 /** Carro, color, nombre y país se cambian en un solo lugar: el garaje, que vuelve a donde se abrió. */
 function toGarage(from: string): void { SCREENS.garaje!.back = from; showMenu('garaje'); }
 const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', value: () => `${settings.name}, ${carById(settings.car).name}`, go: () => toGarage(from) });
@@ -793,7 +806,12 @@ const stiffState = (): string => (stiff.state === 'listo' ? 'El de PS5 está lis
 const extras = (): typeof TOGGLES => TOGGLES.filter(([k, , none]) => PRESETS[preset()][k] !== none);
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
+  ...benchScreens({
+    car: benchCar, tune: () => tuneOf(benchCar()), aim: () => (bench.aim ? { id: bench.aim, name: mapOf(bench.aim).name } : null), show: (id) => showMenu(id), back: (to) => goBack(to === 'garaje' ? SCREENS['puesta']!.back! : to),
+    keep: (t) => { if (sameTune(t, FACTORY)) delete settings.tunes[benchCar()]; else settings.tunes[benchCar()] = t; save(); },
+  }),
   ...rallyScreens({
+    bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
     career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); }, car: () => settings.car,
     show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
   }),
@@ -803,7 +821,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Solo', about: 'El rally por etapas, la Travesía y las carreras sueltas.', value: () => (career ? `rally, etapa ${career.stage + 1}` : ''), go: () => showMenu('carreras') },
       { name: 'Con amigos', about: 'Dos en este computador, o hasta veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'En vivo', tip: 'Mira las carreras de otros y entra a los eventos.', value: () => (agenda[0] ? `evento ${whenOf(agenda[0].at, serverNow())}` : ''), go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); void lookEvents(); } },
-      { name: 'Garaje', tip: 'Tu carro, su suspensión, tu nombre y tu país.', value: () => carById(settings.car).name, go: () => toGarage('inicio') },
+      { name: 'Garaje', tip: 'Tu carro, su puesta a punto, tu nombre y tu país.', value: () => carById(settings.car).name, go: () => toGarage('inicio') },
       { name: 'Ajustes', tip: 'Control, gráficos y sonido.', go: () => showMenu('ajustes') },
     ],
   },
@@ -834,7 +852,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Correr', go: () => void start('libre', MAPS[pick.map]!.id) },
       { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); showMenu('libre', row); } },
       { name: 'Rivales', value: () => String(pick.rivals), turn: (d) => { pick.rivals = 1 + wrap(pick.rivals - 1 + d, 7); } },
-      levelRow(), carRow('libre'), backRow('carreras'),
+      levelRow(), carRow('libre'), benchRow('libre', () => MAPS[pick.map]!.id), backRow('carreras'),
     ],
     info: specs,
   },
@@ -843,7 +861,7 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Correr', go: () => void start('contra', MAPS[pick.map]!.id) },
       { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); } },
-      carRow('contra'), backRow('carreras'),
+      carRow('contra'), benchRow('contra', () => MAPS[pick.map]!.id), backRow('carreras'),
     ],
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
@@ -854,7 +872,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Etapa', value: () => `${pick.land + 1} de ${TREKS.length}`, turn: (d) => { pick.land = wrap(pick.land + d, TREKS.length); showMenu('travesia', row); } },
       { name: 'Hitos', tip: 'Los fijos son siempre los mismos y guardan tu marca. Al azar cambian en cada salida.', value: () => (pick.random ? 'al azar' : 'fijos'), turn: () => { pick.random = !pick.random; showMenu('travesia', row); } },
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
-      levelRow(), carRow('travesia'), backRow('carreras'),
+      levelRow(), carRow('travesia'), benchRow('travesia', () => TREKS[pick.land]!.id), backRow('carreras'),
     ],
     info: () => `${pick.random ? '' : `<p>Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b></p>`}<p class="dim"><b>T</b> o la cruceta arriba abre la carta. <b>R</b> o ${btn('Select')} te devuelve a piso firme.</p>`,
   },
@@ -864,25 +882,10 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; fresh(); showMenu('garaje', row); } },
       { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
-      { name: 'Suspensión', value: () => ['baja', 'de fábrica', 'alta'][settings.tune.height + 1]!, go: () => showMenu('suspension') },
+      benchRow('garaje'),
       nameRow(), landRow(fresh), backRow(SCREENS.garaje!.back!),
     ],
     info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
-  },
-  suspension: {
-    title: 'Suspensión', back: 'garaje', sub: () => 'Vale para el carro que lleves, en todos los modos. Los rivales salen de fábrica.',
-    rows: () => [
-      carRow('libre'),
-      tuneRow('Altura', 'height', ['baja', 'de fábrica', 'alta']),
-      tuneRow('Dureza', 'hard', ['blanda', 'de fábrica', 'dura']),
-      backRow('garaje'),
-    ],
-    info: () => {
-      const c = tuned(carById(settings.car), settings.tune), cm = (v: number): string => `<b>${Math.round(v * 100)} cm</b>`, { height, hard } = settings.tune;
-      const a = height > 0 ? 'Alta: libra piedras y cae mejor de los saltos, pero se ladea más.' : height < 0 ? 'Baja: se ladea menos, pero toca fondo antes.' : 'Altura de fábrica.';
-      const b = hard > 0 ? 'Dura: casi no se ladea ni toca fondo, pero brinca en piso roto.' : hard < 0 ? 'Blanda: suave en piso liso; se mece en las curvas y toca fondo en los golpes.' : 'Dureza de fábrica.';
-      return `<p>Libre al piso: ${cm(rideHeight(c) - c.cg * 0.42)}. Recorrido: ${cm(c.travel)}.</p><p>${a} ${b}</p><p class="dim">En el plano del carro, cada llanta se pone roja cuando toca fondo.</p>`;
-    },
   },
   ajustes: {
     title: 'Ajustes', back: 'inicio', sub: () => 'Se guardan en este equipo.',
@@ -904,6 +907,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Probar', tip: () => `${padState()} ${stiffState()}`, go: () => { trial = clock + TRIAL; if (settings.stiff && stiff.state === 'libre') void stiff.ask().then(() => { trial = clock + TRIAL; refresh(); }); } },
       backRow('ajustes'),
     ],
+    info: () => '<p class="dim">Para mirar atrás, deja oprimida la <b>Z</b> o lleva el stick derecho hacia abajo. Desde la cabina se mira el retrovisor.</p>',
   },
   graficos: {
     title: 'Gráficos', back: 'ajustes', sub: () => 'Si el juego va lento, baja la calidad.',
@@ -1029,6 +1033,7 @@ function paintMenu(): void {
     b.addEventListener('click', () => { row = i; press(r.go ? 'ok' : 'right'); });
     return b;
   }));
+  box.children[row]?.scrollIntoView({ block: 'nearest' });
   const tip = rows[row]?.tip;
   $('menu-info').innerHTML = `${tip ? `<p class="tip">${typeof tip === 'string' ? tip : tip()}</p>` : ''}${s.info?.() ?? ''}`;
 }
@@ -1075,7 +1080,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
   const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null;
   outcome = null;
-  race = newRace({ tale: own && k === 'rally' ? taleOf(own) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : settings.tune, name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
+  race = newRace({ tale: own && k === 'rally' ? taleOf(own) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
   if (own) board(own, race);
   if (k === 'contra') race.time = -3.4;
   stage.reset();
@@ -1432,7 +1437,7 @@ function render(dt: number): void {
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
   if (paused && !live?.net && said) { said = null; quiet(); }
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
-  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(tuned(carById(career && screen.startsWith('rally') ? career.car : settings.car), settings.tune), settings.paint, clock);
+  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock);
   if (paused) shot.dim = 0.5;
   if ((race?.net || race?.tale) && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);

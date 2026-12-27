@@ -18,6 +18,8 @@ export interface Desk {
   level: () => Row;
   esc: (s: string) => string;
   clock: (s: number) => string;
+  /** La puesta a punto: abrirla para una etapa, cuál lleva y cuál conviene. */
+  bench: (map: string) => void; setup: () => string; advice: (map: string) => string;
   garage: () => void; back: (to: string) => void;
   outcome: () => Outcome | { place: number; won: number } | null;
 }
@@ -41,6 +43,7 @@ export function rallyScreens(d: Desk): Record<string, { title: string | (() => s
         return [
           ...(s ? [{ name: `Salir a la etapa ${c.stage + 1}`, go: () => d.race('rally', s.map) }] : []),
           { name: 'Taller', value: () => `carro ${state(c)}, ${kitText(c.kits)}`, go: () => d.show('rally-taller') },
+          ...(s ? [{ name: 'Puesta a punto', tip: `Llantas, suspensión y caja. Para esta etapa conviene: <b>${d.advice(s.map)}</b>.`, value: d.setup, go: () => d.bench(s.map) }] : []),
           ...(x ? [{ name: 'Carrera extra', value: () => mapById(x.map).name, go: () => d.show('rally-extra') }] : []),
           ...(talks.length ? [{ name: 'Conversar', value: () => String(talks.length), go: () => d.show('rally-gente') }] : []),
           d.level(),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CARS, FACTORY, tuned, type Step } from './cars.ts';
+import { CARS } from './cars.ts';
+import { FACTORY, tuned } from './setup.ts';
 import { hitCars, hitSolid, tickFallen } from './crash.ts';
 import { MAPS } from './maps.ts';
 import { axes, brakeOrDrift, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
@@ -57,8 +58,8 @@ describe('DAKART: física del carro', () => {
   });
   it.each(CARS.map((c) => [c.name, c] as const))('%s: la suspensión cambia el alto, la inclinación y los topes, y ninguna combinación lo voltea', (_n, spec) => {
     const rough = buildTrack({ ...FLAT, road: 'grava', bumps: 0.12 });
-    const go = (height: Step, hard: Step): { ride: number; lean: number; hits: number } => {
-      const car = tuned(spec, { height, hard }), a = newCar(car, road, 300, 0), i = { ...noInput(), steer: 1 }, m = new Float64Array(9);
+    const go = (height: number, hard: number): { ride: number; lean: number; hits: number } => {
+      const car = tuned(spec, { ...FACTORY, hF: height * 3, hR: height * 3, sF: hard * 3, sR: hard * 3 }), a = newCar(car, road, 300, 0), i = { ...noInput(), steer: 1 }, m = new Float64Array(9);
       for (let k = 0; k < 180; k++) stepCar(a, noInput(), road);
       const ride = a.y - road.y[a.i]!;
       expect(Math.abs(ride - rideHeight(car))).toBeLessThan(0.06);
@@ -82,7 +83,7 @@ describe('DAKART: física del carro', () => {
   });
   it('la suspensión es de quien juega: de fábrica no cambia nada y los rivales no la llevan', () => {
     expect(tuned(CARS[0]!, FACTORY)).toBe(CARS[0]);
-    const r = newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 1, tune: { height: 1, hard: -1 } });
+    const r = newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 1, tune: { ...FACTORY, hF: 3, hR: 3, sF: -2 } });
     expect(r.racers[0]!.car.spec.travel).toBeGreaterThan(CARS[0]!.travel);
     expect(r.racers.slice(1).every((a) => CARS.includes(a.car.spec))).toBe(true);
   });

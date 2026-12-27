@@ -25,7 +25,7 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 
 - **Portada:** dos modos grandes, Solo y Con amigos; debajo, En vivo, Garaje y Ajustes.
 - **Solo:** Rally, Travesía, Carrera libre, Contrarreloj y Clásico.
-- **Garaje:** el único lugar donde se cambian nombre, país, color y suspensión. Se abre también desde el rally, las salas y los eventos, y vuelve a donde se abrió. El carro se puede cambiar además en cada modo.
+- **Garaje:** el único lugar donde se cambian nombre, país, color y puesta a punto. Se abre también desde el rally, las salas y los eventos, y vuelve a donde se abrió. El carro se puede cambiar además en cada modo.
 - **Ajustes:** Control, Gráficos y Sonido. Los efectos van en su propia pantalla y solo salen los que trae la calidad escogida.
 - Cada opción explica abajo lo que hace, y al volver el cursor queda donde estaba.
 
@@ -155,7 +155,8 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 | Acelerar | Arriba o W | A o RT | Acelerar |
 | Frenar y reversa; girando, derrapa | Abajo o S | LT | Frenar |
 | Derrapar directo | Espacio | B (LB también, en automático) | Acelerar y Frenar juntos |
-| Mirar a los lados y atrás | — | Stick derecho | — |
+| Mirar a los lados | — | Stick derecho | — |
+| Mirar atrás; en la cabina, el retrovisor | Z, sostenida | Stick derecho hacia abajo | — |
 | Subir y bajar cambio (a mano) | E y Q | RB y LB, o RT y LT | — (automáticos) |
 | Nitro | Shift o N | X (RB también, en automático) | Nitro |
 | Volver a la vía | R | Select | — (vuelve solo si queda atascado) |
@@ -178,7 +179,8 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Giro:** el agarre de lado es casi el doble del real, a propósito, para que el carro responda al tocar. En grava, a 90 km/h, los carros giran unos 40 a 50 grados en un segundo.
 - **Derrape:** el freno de mano en curva lo arranca y después se puede soltar. La curva y el gas lo sostienen, el volante abre o cierra el ángulo (entre 30 y 40 grados), y soltar o girar al otro lado lo cierra. Dobla mucho más que girar normal y pierde algo de velocidad. Un golpe fuerte lo corta.
 - **Un solo freno:** el freno frena derecho y, si se está girando a más de unos 30 km/h, derrapa.
-- **Suspensión:** en el Garaje se elige la altura (baja, de fábrica, alta) y la dureza (blanda, de fábrica, dura). Alta tiene más recorrido y toca fondo menos, pero se ladea más. Dura se ladea cerca de un 35 % menos que la de fábrica; blanda, cerca de un 50 % más, y toca fondo más seguido. Vale en todos los modos y solo para quien juega: los rivales salen de fábrica.
+- **Suspensión:** cada eje tiene su altura, sus resortes, sus amortiguadores y su barra. Se cambian en la puesta a punto (más abajo). Más alto toca fondo menos, pero se ladea más; más duro se ladea menos y brinca en piso roto.
+- **Retrovisor** (D-161): en la cabina siempre muestra lo que hay detrás, con la ventana, las sillas y el polvo que uno levanta. Mirar atrás lleva los ojos al espejo y lo acerca. El del Toro muestra una cámara en la cola, porque la carpa tapa.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
 - **Cambios:** automáticos o a mano, en Ajustes, Control. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
 - **Tope por marcha:** cada marcha tiene una velocidad máxima, y el tablero la muestra junto a las vueltas ("tope 59"). El nitro lleva más rápido a ese tope, pero no lo pasa por mucho: hay que cambiar. En la última marcha sí sube la máxima. Con el Colibrí, de 223 km/h sin nitro a 292 con nitro.
@@ -211,6 +213,20 @@ Diseños propios. Se tomó la forma general de los carros que corren rallies de 
 | Cometa | Prototipo con alas enormes, el más rápido | Prototipos de subida de montaña | Última noche |
 
 Los rivales corren en ellos: Nadia Vela en el Lince, Don Cemento en el Toro, Óxido en la Mula, Kilo en el Grillo, El Tuerto en el Buitre, Ruta Marín en la Avispa y Las Gemelas en el Sapo.
+
+## La puesta a punto
+Se abre desde el garaje, desde una carrera suelta o desde el campamento del rally (D-160). Cada carro guarda la suya. Los rivales salen de fábrica.
+
+- **Listo para:** ocho ajustes hechos, para quien no quiere moverle a todo: de fábrica, desierto, montaña, barro y selva, nieve y hielo, asfalto, saltos y derrapes. El juego dice cuál conviene para la carrera que viene.
+- **General:** tipo de llanta (mixta, de tierra, de barro, de nieve con clavos y de asfalto), tamaño de llanta, alerón, altura, dureza y caja.
+- **Suspensión por partes:** altura, resortes, amortiguadores y barras, adelante y atrás por separado.
+- **Manejo:** aire de las llantas, reparto del freno, reparto de la fuerza (solo en los 4x4), giro del volante y caja.
+
+Todo se ve en el carro: el dibujo de la llanta, su tamaño, el alerón y la inclinación. Debajo salen el agarre en cada piso frente al de fábrica, la punta y el alto libre.
+
+**Regla:** nada es mejor en todo. Cada llanta gana en su piso y pierde en otro. Hay una prueba que lo mide: cada ajuste arranca, frena y dobla mejor que el de fábrica en su terreno.
+
+**Con amigos:** cada quien corre con su puesta a punto, pero los demás ven el carro con las piezas de fábrica.
 
 ## Los nueve mapas
 Van en este orden. Cada recorrido está dibujado a mano; lo que cae en la pista cambia en cada carrera.
@@ -278,6 +294,7 @@ Mínima y Ultra no se han medido.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
 - Paquete de la tienda: `apps/screen/vite.tienda.config.ts` y `store/juegos/derrape/tienda.json` (ahí se sube la versión). Lo arma `pnpm tienda` (D-140).
 - Rally: `rally.ts` (guion), `tale.ts` (cómo se cuenta), `career.ts` (lo que se guarda) y `town.ts` en las reglas; `rally-camp.ts` (campamento), `voices.ts` (frases en pantalla) y `ahead.ts` (arma la próxima etapa) en la pantalla.
+- Puesta a punto: `setup.ts` en las reglas (piezas, ajustes listos y consejos por mapa) y `bench.ts` en la pantalla.
 - Carros: `car-designs.ts` (los diez diseños, rines y escapes), `car-kit.ts` (piezas para armarlos), `car-models.ts` (los arma) y `livery.ts` (pinturas). Los números de cada uno están en `cars.ts`, en las reglas.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).

@@ -7417,3 +7417,32 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** los carros nuevos manejados por una persona y la e2e de RASTER completa.
 
 **Sigue:** el garaje con editor (`setup.ts`, empezado).
+
+## 2026-12-26 — Paso 179: la puesta a punto de los carros
+
+**Pedido del dueño:** un editor para modificar más el carro (llantas, alerones, suspensión por partes), con ajustes generales, avanzados y predeterminados, y más realista.
+
+**Qué se hizo (D-160):**
+- Tres pantallas nuevas: Puesta a punto, Suspensión y Manejo, con ocho ajustes listos y un consejo para cada mapa y etapa.
+- Cinco tipos de llanta con su dibujo, tres tamaños y cuatro alerones, que se ven en el carro.
+- La física lee cada eje por aparte: altura, resortes, amortiguadores y barras; además del freno, la fuerza, el aire y la caja.
+- El ajuste viejo de suspensión se conserva: pasa al carro que se estaba usando.
+- En celular acostado, las listas largas ruedan hasta el renglón escogido. Antes los últimos no se veían.
+
+**Cómo se probó:** tipos y ESLint sin errores, y las 293 pruebas de DAKART en verde, cinco de ellas nuevas. En un banco de pruebas, cada ajuste arranca, frena y dobla mejor que el de fábrica en su piso, con tres carros distintos. Se miraron las pantallas en 1280 × 720 y en celular acostado, y el carro modificado en carrera.
+
+**Sin comprobar:** cómo se siente manejando una persona, y la pantalla dividida.
+
+**Sigue:** el retrovisor en primera persona.
+
+## 2026-12-26 — Paso 180: el retrovisor
+
+**Pedido del dueño:** en primera persona, mirar atrás tiene que ser mirar el retrovisor, y que se vea lo que hay atrás.
+
+**Qué se hizo (D-161):** el espejo de la cabina muestra la escena de atrás todo el tiempo. Al mirar atrás, los ojos van al espejo y lo acercan. Se puede con la Z o con el stick derecho hacia abajo.
+
+**Cómo se probó:** fotos en los diez carros, con rivales detrás; medición del costo en Media, en Río arriba (de 31 a 32 ms de reojo, 34 mirando) y en Verde hondo (de 39 a 42, y 46).
+
+**Sin comprobar:** el gesto con un control de verdad.
+
+**Sigue:** que el vidrio se rompa con los choques.
