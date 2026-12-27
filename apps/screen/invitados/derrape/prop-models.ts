@@ -320,7 +320,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
 }
 
 export type Thing =
-  | 'roca' | 'bola' | 'cadena' | 'portico' | 'prensa' | 'tren' | 'boca' | 'meteoro' | 'pie' | 'torre' | 'barril' | 'ola' | 'nitro' | 'arreglo' | 'caja' | 'llanta' | 'cono' | 'meta' | 'frente' | 'demoledor' | 'taller' | 'senal' | 'hito';
+  | 'roca' | 'bola' | 'cadena' | 'portico' | 'prensa' | 'tren' | 'boca' | 'meteoro' | 'pie' | 'torre' | 'barril' | 'ola' | 'nitro' | 'arreglo' | 'caja' | 'llanta' | 'cono' | 'frente' | 'demoledor' | 'taller' | 'hito';
 
 /** Los modelos de lo que se mueve. Medidos en metros salvo los que se estiran con la matriz. */
 export function thingModel(kind: Thing, mood: Mood, half: number, map: string): MeshData {
@@ -412,15 +412,6 @@ export function thingModel(kind: Thing, mood: Mood, half: number, map: string): 
     case 'caja': s.use({ color: hex('#a87a48'), rough: 0.85, layer: 'corteza' }).box(0.8, 0.8, 0.8, 0, 0.4, 0).use({ color: hex('#7a5430'), rough: 0.85, layer: 'corteza' }); for (const y of [0.06, 0.74]) s.box(0.86, 0.1, 0.86, 0, y, 0); break;
     case 'llanta': for (let i = 0; i < 3; i++) s.with({ t: [0, 0.14 + i * 0.27, 0] }, () => s.use(i % 2 ? { color: hex('#d8d8d4'), rough: 0.8, layer: 'caucho' } : DARK).lathe([[0.2, -0.13], [0.38, -0.13], [0.42, 0], [0.38, 0.13], [0.2, 0.13]], 14)); break;
     case 'cono': s.use({ color: hex('#f0541a'), rough: 0.6 }).box(0.5, 0.05, 0.5, 0, 0.03, 0).lathe([[0.2, 0.05], [0.03, 0.72], [0.001, 0.72]], 12).use({ color: hex('#f4f4f0'), rough: 0.4 }).lathe([[0.135, 0.3], [0.09, 0.48]], 12); break;
-    case 'meta': {
-      const w = half + 2.4;
-      s.use(STEEL).both((k) => { for (const z of [-0.5, 0.5]) s.tube([k * w, -1, z], [k * w, 7, z], 0.12, 0.12, 6); for (let i = 0; i < 5; i++) s.tube([k * w, i * 1.4, -0.5], [k * w, i * 1.4 + 1.4, 0.5], 0.05, 0.05, 4); });
-      s.use(DARK).box(w * 2 + 0.8, 1.7, 0.9, 0, 6.6, 0);
-      const n = Math.floor(w * 2 / 0.6);
-      for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) s.use(lamp([1, 1, 1], 0.22)).box(0.6, 0.6, 1, -w + 0.3 + i * 0.6, 6.3 + j * 0.6, 0);
-      s.use(lamp([1, 0.12, 0.2], 0.6)).box(w * 2, 0.08, 1, 0, 5.66, 0).box(w * 2, 0.08, 1, 0, 7.52, 0);
-      break;
-    }
     case 'frente': { // muro que avanza: nieve o lava. Medio ancho 1, alto 1.
       const lava = map === 'volcan';
       for (let i = 0; i < 26; i++) { const x = -1.15 + ((i * 0.618) % 1) * 2.3, z = -((i * 0.37) % 1) * 9, h = 0.55 + ((i * 0.77) % 1) * 0.6; s.with({ t: [x, h * 0.35, z], s: [0.3, h * 0.7, 2.6] }, () => s.use(lava ? { color: [1, 0.4, 0.1], layer: 'lava' } : { color: hex('#dfe8f6'), rough: 0.8, layer: 'nieve' }).blob(1, 7, 10, (a, b, c) => 0.8 + 0.5 * noise(a * 3 + i, b * 3 + c * 2, 5))); }
@@ -450,12 +441,6 @@ export function thingModel(kind: Thing, mood: Mood, half: number, map: string): 
       for (let i = 0; i < 3; i++) { const a = i * 2.094; s.tube([0, 17, 0], [Math.sin(a) * 8, 0, Math.cos(a) * 8], 0.045, 0.045, 4); }
       s.use(red).loft([0, 1, 2, 3, 4].map((i): V3[] => [[0.3 + i * 1.3, 25.6 - i * 0.1, Math.sin(i * 1.4) * 0.45], [0.3 + i * 1.3, 22.4 + i * 0.25, Math.sin(i * 1.4 + 0.5) * 0.45]]));
       s.use(lamp([1, 0.2, 0.08], 0.9)).with({ t: [0, 26.5, 0] }, () => s.blob(0.55, 5, 9));
-      break;
-    }
-    case 'senal': {
-      s.use(STEEL).tube([0, -0.4, 0], [0, 2.2, 0], 0.05, 0.05, 6).use(DARK).box(1.3, 1.3, 0.08, 0, 2.6, 0).use(lamp([1, 0.75, 0.1], 0.3));
-      s.face([-0.15, 2.15, -0.06], [0.25, 2.15, -0.06], [0.5, 2.6, -0.06], [0.1, 2.6, -0.06]).face([0.1, 2.6, -0.06], [0.5, 2.6, -0.06], [0.25, 3.05, -0.06], [-0.15, 3.05, -0.06]);
-      s.face([-0.55, 2.15, -0.06], [-0.3, 2.15, -0.06], [-0.05, 2.6, -0.06], [-0.3, 2.6, -0.06]).face([-0.3, 2.6, -0.06], [-0.05, 2.6, -0.06], [-0.3, 3.05, -0.06], [-0.55, 3.05, -0.06]);
       break;
     }
   }

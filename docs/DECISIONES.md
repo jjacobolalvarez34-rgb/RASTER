@@ -1574,3 +1574,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **De dónde sale la dirección de la nube:** la que publica la web, la misma que lee PULSO. El paquete de la tienda no lleva claves.
 
 **Límites:** la partida para dos en el mismo computador no usa la cuenta. El progreso lo manda el juego de cada quien, así que no sirve para una tabla de ganadores.
+
+## D-167 — Los letreros de DAKART (2026-12-27)
+
+**Qué:** todo lo que se lee en el desierto y en el tablero usa la misma placa: crema con borde negro, etiqueta arcilla cortada en diagonal, cinta de peligro abajo y letras de molde inclinadas.
+
+**Colores con significado:** crema informa, ámbar avisa y arcilla manda parar.
+
+**Por qué:** lo pidió el dueño. Antes cada letrero tenía su propio estilo, y los de neón no parecían de un rally. La identidad es propia: no usa logos, nombres ni formas de un rally real.
+
+**Las señales de curva** muestran el mismo número que las notas del copiloto, de 1 (cerrada) a 6 (abierta).

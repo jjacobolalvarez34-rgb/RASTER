@@ -1400,7 +1400,7 @@ function hud(r: Race): void {
     if (seen.get(`note${i}`) === key) continue;
     seen.set(`note${i}`, key);
     el.hidden = !n;
-    if (n) { el.innerHTML = n.icon + n.text; el.style.setProperty('--n', `var(--raster-${['green', 'amber', 'red'][n.hot]})`); }
+    if (n) { el.innerHTML = n.icon + n.text; el.style.setProperty('--n', ['#f3ead9', '#f5a623', '#e4572e'][n.hot]!); }
   }
 }
 function count(n: number): void {

@@ -4,6 +4,7 @@
 import { countryById, FLAG_H, FLAG_W, runs } from '../../../../packages/games/derrape/flags.ts';
 import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
+import { INK, plate } from './signs.ts';
 
 /** Letras de 5 x 7 puntos: cada número es un renglón. */
 const FONT: Record<string, number[]> = {
@@ -11,18 +12,29 @@ const FONT: Record<string, number[]> = {
   G: [14, 17, 16, 23, 17, 17, 14], H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12], K: [17, 18, 20, 24, 20, 18, 17], L: [16, 16, 16, 16, 16, 16, 31], M: [17, 27, 21, 21, 17, 17, 17],
   N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4],
   U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17], X: [17, 17, 10, 4, 10, 17, 17], Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31],
-  0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [30, 1, 1, 14, 1, 1, 30], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [14, 16, 30, 17, 17, 17, 14], 7: [31, 1, 2, 4, 4, 4, 4], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 1, 14],
+  0: [14, 17, 19, 21, 25, 17, 14], '!': [4, 4, 4, 4, 4, 0, 4], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [30, 1, 1, 14, 1, 1, 30], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [14, 16, 30, 17, 17, 17, 14], 7: [31, 1, 2, 4, 4, 4, 4], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 1, 14],
 };
 const lit = (color: V3, glow: number): Mat3 => ({ color, glow, layer: 'brillo' });
-/** Escribe centrado en (x, y), sobre un plano que mira hacia +z. Nunca pasa del ancho ni del alto que se le dé. */
-export function write(s: Shape, text: string, x: number, y: number, z: number, wide: number, tall: number, m: Mat3): void {
+/** Escribe centrado en (x, y), sobre un plano que mira hacia +z. Nunca pasa del ancho ni del alto que se le dé. Los puntos
+ *  que solo se tocan por la esquina se unen en diagonal: quedan letras de molde y no de tablero. `lean` las acuesta y `fat` las
+ *  engorda, en puntos. */
+export function write(s: Shape, text: string, x: number, y: number, z: number, wide: number, tall: number, m: Mat3, lean = 0, fat = 0): void {
   const letters = [...text.toUpperCase()].map((l) => { const [base, mark] = [...l.normalize('NFD')]; return { rows: FONT[base!], mark: mark === '\u0301' ? 'tilde' : mark === '\u0303' ? 'virgulilla' : '' }; });
   const cols = letters.reduce((a, l) => a + (l.rows ? 6 : 3), -1), q = Math.min(wide / cols, tall / 7);
   let at = x - (cols * q) / 2;
-  const bar = (cx: number, row: number, n: number): void => { const a = at + cx * q, b = a + n * q, t = y + (3.5 - row) * q; s.face([a, t - q, z], [b, t - q, z], [b, t, z], [a, t, z]); };
+  const pt = (cx: number, row: number): V3 => { const v = (3.5 - row) * q; return [at + cx * q + v * lean, y + v, z]; };
+  const bar = (cx: number, row: number, n: number): void => { s.face(pt(cx - fat, row + 1 + fat), pt(cx + n + fat, row + 1 + fat), pt(cx + n + fat, row - fat), pt(cx - fat, row - fat)); };
   s.use(m);
   for (const l of letters) {
-    l.rows?.forEach((bits, row) => { for (let c = 0; c < 5;) { let n = 0; while (c + n < 5 && bits & (16 >> (c + n))) n++; if (n) bar(c, row, n); c += n + 1; } });
+    const on = (c: number, row: number): boolean => c >= 0 && c < 5 && !!((l.rows![row] ?? 0) & (16 >> c));
+    l.rows?.forEach((bits, row) => {
+      // Esquina con esquina: media celda a cada lado.
+      for (let c = 0; c < 4; c++) {
+        if (on(c, row) && on(c + 1, row + 1) && !on(c + 1, row) && !on(c, row + 1)) { s.face(pt(c + 1, row + 1), pt(c + 2, row + 1), pt(c + 1, row)); s.face(pt(c, row + 1), pt(c + 1, row + 2), pt(c + 1, row + 1)); }
+        if (!on(c, row) && !on(c + 1, row + 1) && on(c + 1, row) && on(c, row + 1)) { s.face(pt(c, row + 1), pt(c + 1, row + 1), pt(c + 1, row)); s.face(pt(c + 1, row + 1), pt(c + 1, row + 2), pt(c + 2, row + 1)); }
+      }
+      for (let c = 0; c < 5;) { let n = 0; while (c + n < 5 && bits & (16 >> (c + n))) n++; if (n) bar(c, row, n); c += n + 1; }
+    });
     if (l.mark === 'tilde') bar(2.6, -1.4, 1.4);
     if (l.mark === 'virgulilla') bar(1, -1.4, 3);
     at += (l.rows ? 6 : 3) * q;
@@ -67,11 +79,11 @@ export function tentModel(name: string, land: string, paint: V3, paint2: V3): Me
   s.use(lit([1, 0.86, 0.6], 0.8)).box(1.1, 0.05, 0.09, 0, 2.36, -0.6);
   // El país: letrero sobre la entrada, con bandera y nombre.
   const by = 3.32, bz = w + 0.2, H = 1.16, L = 5.1;
-  s.use(dark).box(L, H, 0.12, 0, by, bz);
   s.use(pole).tube([-1.9, eave - 0.1, bz - 0.1], [-1.9, by - H / 2, bz - 0.1], 0.04, 0.04, 5).tube([1.9, eave - 0.1, bz - 0.1], [1.9, by - H / 2, bz - 0.1], 0.04, 0.04, 5);
-  const fx = -L / 2 + 0.12, fw = 1.38, fh = 0.92, fz = bz + 0.075;
+  s.with({ t: [0, by, bz + 0.06] }, () => plate(s, L, H, { text: '', lean: false }));
+  const fx = -L / 2 + 0.16, fw = 1.3, fh = 0.87, fz = bz + 0.085;
   flag(s, land, (u, v) => [fx + u * fw, by + fh / 2 - v * fh, fz], 0.2);
-  write(s, countryById(land).name, fx + fw + (L - fw - 0.24) / 2 + 0.04, by - 0.04, fz, L - fw - 0.5, 0.56, lit([0.95, 0.94, 0.9], 0.3));
+  write(s, countryById(land).name, fx + fw + (L - fw - 0.24) / 2 + 0.04, by - 0.04, fz, L - fw - 0.6, 0.52, { color: INK, rough: 0.7 }, 0, 0.18);
   // Y la misma bandera en un asta, ondeando.
   s.use(pole).tube([-w - 0.12, -0.5, -w], [-w - 0.12, 7.2, -w], 0.05, 0.03, 6);
   flag(s, land, (u, v) => [-w - 0.1 + u * 2.1, 7.1 - v * 1.4 - u * 0.12, -w + Math.sin(u * 5.2 + v * 0.7) * 0.2 * u], 0.1, 3, true);
@@ -80,7 +92,7 @@ export function tentModel(name: string, land: string, paint: V3, paint2: V3): Me
 
 /** Arco de salida para toda la fila. `half` = mitad del ancho libre. */
 export function archModel(half: number): MeshData {
-  const s = new Shape(), steel: Mat3 = { color: [0.4, 0.4, 0.42], rough: 0.35, metal: 1 }, dark: Mat3 = { color: [0.02, 0.013, 0.012], rough: 0.7 }, clay = hex('#e4572e'), sun = hex('#f5a623'), pale = hex('#f3ead9');
+  const s = new Shape(), steel: Mat3 = { color: [0.4, 0.4, 0.42], rough: 0.35, metal: 1 }, dark: Mat3 = { color: [0.02, 0.013, 0.012], rough: 0.7 }, clay = hex('#e4572e'), sun = hex('#f5a623');
   const top = 8.4;
   for (const k of [-1, 1]) {
     s.use(steel);
@@ -91,11 +103,11 @@ export function archModel(half: number): MeshData {
   }
   s.use(steel);
   for (const [y, z] of [[top - 0.95, -0.7], [top - 0.95, 0.7], [top + 1, -0.7], [top + 1, 0.7]] as const) s.tube([-half, y, z], [half, y, z], 0.07, 0.07, 6);
-  s.use(dark).box(half * 2, 1.7, 1.2, 0, top, 0).box(11.4, 2.5, 1.3, 0, top, 0);
+  s.use(dark).box(half * 2, 1.7, 1.2, 0, top, 0);
   const n = Math.floor((half * 2) / 0.6);
   for (let i = 0; i < n; i++) { const x = -half + 0.3 + i * 0.6, far = Math.abs(x); if (far > 6) for (let j = 0; j < 2; j++) if ((i + j) % 2) s.use(lit([1, 1, 1], 0.2)).box(0.6, 0.6, 1.24, x, top - 0.3 + j * 0.6, 0); }
   // El nombre por los dos lados.
-  for (const turn of [0, Math.PI]) s.with({ r: [0, turn, 0] }, () => { write(s, 'DA', -3.27, top, 0.67, 9, 1.9, lit(pale, 0.45)); write(s, 'KART', 1.64, top, 0.67, 9, 1.9, lit(clay, 0.6)); });
-  s.use(lit(sun, 0.6)).box(half * 2, 0.08, 1.26, 0, top - 0.88, 0).box(half * 2, 0.08, 1.26, 0, top + 0.88, 0).box(11.4, 0.09, 1.36, 0, top - 1.27, 0).box(11.4, 0.09, 1.36, 0, top + 1.27, 0);
+  for (const turn of [0, Math.PI]) s.with({ r: [0, turn, 0], t: [0, top, turn ? -0.7 : 0.7] }, () => { plate(s, 12.4, 2.9, { text: '', tape: true, lean: false, glow: 0.18 }); write(s, 'DA', -3.27, 0.2, 0.05, 9, 1.75, { color: INK, rough: 0.7 }, 0.158, 0.2); write(s, 'KART', 1.64, 0.2, 0.05, 9, 1.75, { color: clay, rough: 0.6 }, 0.158, 0.2); });
+  s.use(lit(sun, 0.6)).box(half * 2, 0.08, 1.26, 0, top - 0.88, 0).box(half * 2, 0.08, 1.26, 0, top + 0.88, 0);
   return s.done();
 }

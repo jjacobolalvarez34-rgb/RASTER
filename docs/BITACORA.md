@@ -7537,3 +7537,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Pendiente del usuario:** en Garaje, "Cuenta de RASTER", entrar con su cuenta y mirar que diga "al día".
 
 **Sigue:** la estética de los letreros.
+
+## 2026-12-27 — Paso 186: los letreros del rally
+
+**Pedido del dueño:** definir la estética de los letreros, tipo rally del desierto.
+
+**Qué se hizo (D-167):**
+- Un solo sistema de placas (`signs.ts`) para el arco de salida, la meta, los hitos, el país de cada carpa, el comedor, el 100, el 50 y el PARE.
+- Señales nuevas en las pistas: curvas con flechas y el mismo número que dice el copiloto, avisos de vacío, salto, agua y cruce 60 metros antes, y mojones de kilómetro.
+- Los hitos llevan su número y su nombre, legibles desde cualquier lado.
+- Las letras del mundo ahora son de molde: diagonales continuas y trazo más grueso.
+- En pantalla, el puesto, las notas del copiloto y los avisos usan las mismas placas.
+
+**Cómo se probó:** fotos antes y después de cada letrero, en salar, montaña y cañón. Pruebas de la pantalla de DAKART, tipos y ESLint.
+
+**Sin comprobar:** cómo se leen manejando rápido, de noche y desde lejos en un proyector.
+
+**Sigue:** el tutorial.

@@ -836,21 +836,31 @@ body.racing {
   position: absolute;
   left: 4vw;
   top: 4vh;
-  font: 900 11vh/0.8 var(--raster-font-display);
+  display: flex;
+  align-items: stretch;
+  border: 0.45vh solid #1a1210;
+  background: #f3ead9;
+  color: #1a1210;
+  font: 900 7.4vh/1 var(--raster-font-display);
+  text-shadow: none;
   transform: skewX(-9deg);
 }
 #hud-place span {
-  font-size: 0.36em;
-  color: var(--raster-white);
-  opacity: 0.7;
+  align-self: stretch;
+  display: grid;
+  place-items: end center;
+  padding: 0 1.1vh 0.9vh 0.9vh;
+  background: #1a1210;
+  color: #f3ead9;
+  font-size: 2.6vh;
 }
 #hud-place.up b {
   animation: jump 0.35s;
-  color: var(--raster-green);
+  color: #1f7a3c;
 }
 #hud-place.down b {
   animation: jump 0.35s;
-  color: var(--raster-red);
+  color: #c03a14;
 }
 @keyframes jump {
   from {
@@ -859,6 +869,9 @@ body.racing {
 }
 #hud-place b {
   display: inline-block;
+  min-width: 1.05em;
+  padding: 0.7vh 1.2vh 0.9vh;
+  text-align: center;
   transform-origin: 0 100%;
 }
 #hud-time {
@@ -907,10 +920,12 @@ body.racing {
   display: flex;
   align-items: center;
   gap: 1.2vh;
-  padding: 0.9vh 2vh;
-  background: #000a;
-  border-bottom: 0.5vh solid var(--n, var(--raster-green));
-  font: 800 3vh var(--raster-font-display);
+  padding: 0.6vh 1.8vh 0.6vh 0.6vh;
+  background: var(--n, #f3ead9);
+  border: 0.45vh solid #1a1210;
+  color: #1a1210;
+  text-shadow: none;
+  font: 900 3.4vh/1 var(--raster-font-display);
   transform: skewX(-9deg);
 }
 .note:nth-child(2) {
@@ -918,10 +933,12 @@ body.racing {
   scale: 0.8;
 }
 .note svg {
-  width: 4.6vh;
-  height: 4.6vh;
+  width: 4.4vh;
+  height: 4.4vh;
+  padding: 0.5vh;
+  background: #1a1210;
   fill: none;
-  stroke: var(--n);
+  stroke: var(--n, #f3ead9);
   stroke-width: 3.4;
 }
 /* ---- Travesía: brújula arriba y la carta grande ---- */
@@ -992,17 +1009,25 @@ body.racing {
   top: 25vh;
   width: 100%;
   text-align: center;
-  font: 900 4.4vh/1.2 var(--raster-font-display);
+  font: 900 3.6vh/1.2 var(--raster-font-display);
   transform: skewX(-9deg);
 }
 #hud-toast div {
+  width: fit-content;
+  margin: 0 auto 0.8vh;
+  padding: 0.7vh 2.2vh;
+  background: #f3ead9;
+  border: 0.45vh solid #1a1210;
+  border-left: 1.8vh solid #1a1210;
+  color: #1a1210;
+  text-shadow: none;
   animation: toast 1.5s forwards;
 }
 #hud-toast .bad {
-  color: var(--raster-red);
+  background: #e4572e;
 }
 #hud-toast .good {
-  color: var(--raster-green);
+  border-left-color: #1f7a3c;
 }
 /* El rally: quién habla por el radio y qué dice. */
 #hud-voice {

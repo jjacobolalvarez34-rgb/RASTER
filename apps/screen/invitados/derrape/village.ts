@@ -7,6 +7,7 @@ import { flag, write } from './camp.ts';
 import { person } from './crew.ts';
 import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
+import { checks, plate } from './signs.ts';
 
 const clay = hex('#e4572e'), sun = hex('#f5a623'), pale = hex('#f3ead9'), night = hex('#1a1210');
 const steel: Mat3 = { color: [0.4, 0.4, 0.42], rough: 0.35, metal: 1 }, dark: Mat3 = { color: [0.014, 0.014, 0.017], rough: 0.6 }, rubber: Mat3 = { color: [0.02, 0.02, 0.022], rough: 0.9, layer: 'caucho' };
@@ -26,8 +27,11 @@ export function goalModel(): MeshData {
     s.use({ color: [0.25, 0.1, 0.06], rough: 0.6 }).with({ t: b }, () => s.blob(R * 0.995, 8, 14));
   }
   // El letrero, por los dos lados.
-  s.use(cloth(night)).box(11.6, 1.75, 1.72, 0, top, 0);
-  for (const turn of [0, Math.PI]) s.with({ r: [0, turn, 0] }, () => { write(s, 'META', 0, top, 0.88, 6, 1.15, lit(pale, 0.7)); for (const k of [-1, 1]) for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++) if ((x + y) % 2) s.use(lit([1, 1, 1], 0.35)).face([k * 4.5 - 0.9 + x * 0.45, top - 0.68 + y * 0.45, 0.88], [k * 4.5 - 0.45 + x * 0.45, top - 0.68 + y * 0.45, 0.88], [k * 4.5 - 0.45 + x * 0.45, top - 0.23 + y * 0.45, 0.88], [k * 4.5 - 0.9 + x * 0.45, top - 0.23 + y * 0.45, 0.88]); });
+  for (const turn of [0, Math.PI]) s.with({ r: [0, turn, 0], t: [0, top, turn ? -0.86 : 0.86] }, () => {
+    plate(s, 12, 2.1, { text: '', tape: true, lean: false, glow: 0.2 });
+    write(s, 'META', 0, 0.14, 0.05, 6, 1.15, cloth(night), 0.158, 0.2);
+    checks(s, -4.55, 0.14, 1.9, 0.05); checks(s, 4.55, 0.14, 1.9, 0.05);
+  });
   // Vientos, contrapesos y la raya de cuadros en el piso.
   for (const k of [-1, 1]) { s.use(steel); for (const z of [-3.6, 3.6]) s.tube([k * half, top - 2, 0], [k * (half + 1.2), -0.2, z], 0.02, 0.02, 4); s.use(cloth(sun)).box(1.9, 0.5, 1.9, k * half, 0.15, 0); }
   for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) s.use((i + j) % 2 ? cloth([0.85, 0.83, 0.78]) : dark).box(0.6, 0.12, 0.6, -9.3 + i * 0.6, 0.0, -0.3 + j * 0.6);
@@ -94,8 +98,7 @@ function mess(): MeshData {
   s.use(steel);
   for (const x of [-w, 0, w]) for (const z of [-d, d]) s.tube([x, -0.4, z], [x, eave, z], 0.05, 0.05, 5);
   s.use(cloth(clay)).box(w * 2 + 0.1, 0.35, 0.06, 0, eave - 0.1, d + 0.3);
-  s.use(dark).box(3.6, 0.8, 0.08, 0, eave + 0.45, d + 0.36);
-  write(s, 'COMEDOR', 0, eave + 0.45, d + 0.41, 3.2, 0.42, lit(pale, 0.6));
+  s.with({ t: [0, eave + 0.5, d + 0.4] }, () => plate(s, 4, 0.95, { text: 'COMEDOR', tape: true, glow: 0.2 }));
   for (const x of [-3.2, 0, 3.2]) { s.use(cloth([0.5, 0.42, 0.32])).box(1, 0.07, 3.6, x, 0.78, -0.4).box(0.35, 0.05, 3.6, x - 0.8, 0.45, -0.4).box(0.35, 0.05, 3.6, x + 0.8, 0.45, -0.4); s.use(steel).box(0.5, 0.75, 0.05, x, 0.38, -1.9).box(0.5, 0.75, 0.05, x, 0.38, 1.1); }
   s.use(lit([1, 0.8, 0.45], 1.2));
   for (let i = 0; i < 14; i++) { const x = -w + 0.4 + i * 0.71; s.with({ t: [x, eave + 0.05 - Math.abs(Math.sin(i * 0.9)) * 0.18, d + 0.36] }, () => s.blob(0.06, 4, 6)); }
@@ -130,9 +133,7 @@ function board(n: number): MeshData {
   const s = new Shape(), stop = n === 2, y = stop ? 2.7 : 2.1;
   s.use(steel);
   for (const x of [-0.75, 0.75]) s.tube([x, -0.5, -0.08], [x, y + 0.6, -0.08], 0.045, 0.045, 6);
-  s.use(cloth(stop ? clay : pale)).box(2.5, 1.3, 0.1, 0, y, 0);
-  s.use(cloth(stop ? pale : clay)).box(2.5, 0.12, 0.13, 0, y + 0.71, 0).box(2.5, 0.12, 0.13, 0, y - 0.71, 0);
-  write(s, stop ? 'PARE' : n ? '50' : '100', 0, y, 0.07, 2.1, 0.8, stop ? lit(pale, 0.8) : cloth(night));
+  s.with({ t: [0, y, 0] }, () => plate(s, 2.7, 1.45, stop ? { text: 'PARE', tone: 'alto', glow: 0.2 } : { text: n ? '50' : '100', tape: true, glow: 0.14 }));
   return s.done();
 }
 /** La raya del control, a todo lo ancho. */

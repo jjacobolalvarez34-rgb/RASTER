@@ -17,11 +17,13 @@ import { archModel, tentModel } from './camp.ts';
 import { carModel, openBody, wheelModel, PAINTS, type CarModel } from './car-models.ts';
 import { crewModel, faceAt, familyOf, hostModel } from './cast.ts';
 import { heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
+import { gradeOf } from './notes.ts';
+import { bendModel, gateModel, hitoModel, kmModel, warnModel } from './signs.ts';
 import { DESIGNS } from './car-designs.ts';
 import { airOf, burnt, flare, haze, HEADS } from './lamps.ts';
 import { cracks, CRACKS, windshield } from './glass.ts';
 import { GLASS, cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
-import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
+import { mat, mul, upload, type GL, type Mat, type Mesh, type V3, type MeshData } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
 import { Shape } from './mesh.ts';
 import { MOODS, stormy, type Mood } from './moods.ts';
@@ -66,6 +68,8 @@ function lying(f: Fallen): Mat {
 }
 const M = new Float64Array(9);
 
+/** Dónde queda el pórtico de salida en las pistas. */
+const LINE_ROAD = 78;
 export class Stage {
   readonly particles: Particles;
   readonly marks: Marks;
@@ -108,7 +112,8 @@ export class Stage {
   private hurtFlash = 0;
   private booms: { p: V3; t: number }[] = [];
   private lamps: { of: Prop; s: number; p: V3; c: V3 }[] = [];
-  private signs: Mat[] = [];
+  /** Los letreros de la pista: curvas, avisos y mojones. */
+  private signs: { key: string; make: () => MeshData; m: Mat }[] = [];
   readonly down = new Map<number, number>();
 
   constructor(readonly gl: GL) {
@@ -281,9 +286,28 @@ export class Stage {
       const k = track.k[i]!;
       if (Math.abs(k) < 1 / 48 || Math.abs(track.k[i - 6]!) > 1 / 60) continue;
       const d = -Math.sign(k) * (track.map.half + 1.6);
-      for (const q of [0, 5, 10]) { const p = place(track, (i + q) * STEP, d); this.signs.push(facing(p.h, [p.x, p.y, p.z], k > 0 ? 1 : -1, 1, k > 0 ? 1 : 1)); }
+      // El mismo número que dice el copiloto: el de la parte más cerrada.
+      let top = 0;
+      for (let j = i; j < Math.min(track.n, i + 60) && track.k[j]! * k > 0; j++) top = Math.max(top, Math.abs(track.k[j]!));
+      const dir = k > 0 ? -1 : 1, n = gradeOf(top);
+      for (const q of [0, 5, 10]) this.post(track, (i + q) * STEP, d, `curva${dir}${n}`, () => bendModel(dir, n));
       i += 24;
     }
+    if (!track.world) {
+      const side = track.map.half + 1.7, far = track.length - 160;
+      for (let k = 1; LINE_ROAD + k * 1000 < far; k++) if (!track.jumps.some((j) => Math.abs(LINE_ROAD + k * 1000 - j.at) < 40 + j.gap)) this.post(track, LINE_ROAD + k * 1000, -side, `km${k}`, () => kmModel(k));
+      for (const j of track.jumps) this.warn(track, j.at, j.gap ? 'VACÍO' : 'SALTO');
+      for (const [a] of track.fords) this.warn(track, a, 'AGUA');
+    }
+  }
+  /** Clava un letrero al borde de la vía, mirando a quien llega. */
+  private post(t: Track, s: number, d: number, key: string, make: () => MeshData): void {
+    const p = place(t, s, d);
+    this.signs.push({ key, make, m: facing(p.h + Math.PI, [p.x, p.y, p.z]) });
+  }
+  /** Avisa con tiempo de frenar: 60 metros antes. */
+  private warn(t: Track, s: number, text: string): void {
+    if (s > 150) this.post(t, s - 60, -(t.map.half + 2), `aviso ${text}`, () => warnModel(text));
   }
   private drop(): void {
     this.scenery?.free();
@@ -478,8 +502,8 @@ export class Stage {
     }
     if (w) { this.hitos(r, dt, things); this.camp(r, time, things, lights); if (r.arrival) this.village(r, time, things); this.crew(r, things); }
     if (tv?.cam !== 'helicoptero') this.helicopter(time, things);
-    for (const s of w ? [] : [78, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); things.push({ mesh: this.thing('meta'), m: facing(p.h, [p.x, p.y, p.z]) }); }
-    for (const m of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.thing('senal'), m });
+    for (const s of w ? [] : [LINE_ROAD, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); const text = s === r.finishS ? 'META' : 'SALIDA'; things.push({ mesh: this.keep(`portico ${text}`, () => gateModel(t.map.half, text)), m: facing(p.h, [p.x, p.y, p.z]) }); }
+    for (const { key, make, m } of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.keep(key, make), m });
     if (r.chaser?.on && c0 - r.chaser.s < 200) this.chaser(r, dt, things, lights);
     for (const l of this.lamps) if (!r.broken.has(l.of) && Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
     for (let i = this.booms.length - 1; i >= 0; i--) { const b = this.booms[i]!; b.t -= dt; if (b.t <= 0) this.booms.splice(i, 1); else lights.push({ p: b.p, c: [40 * b.t, 16 * b.t, 4 * b.t], reach: 26 }); }
@@ -562,6 +586,9 @@ export class Stage {
     r.track.world!.hitos.forEach((h, n) => {
       out.push({ mesh: this.thing('hito'), m: facing(n * 1.3, [h.x, h.y, h.z]), shadow: Math.abs(h.x - this.mid.x) < 200 });
       const me = this.mid, far = Math.hypot(h.x - me.x, h.z - me.z), base = facing(0, [h.x, h.y, h.z]);
+      // Una cara de la placa mira hacia donde viene el camino.
+      const from = r.track.world!.hitos[n - 1] ?? r.camp[0];
+      if (far < 700) out.push({ mesh: this.keep(`placa ${n} ${h.name}`, () => hitoModel(n + 1, h.name)), m: facing(from ? Math.atan2(from.x - h.x, from.z - h.z) : 0, [h.x, h.y, h.z]), shadow: false });
       if (far < 900 && n === r.trek!.next) out.push({ mesh: this.ring(r.track, n, 'hito'), m: base, shadow: false });
       if (far < 900 && n < r.trek!.next && r.trek!.needs) out.push({ mesh: this.ring(r.track, n, 'taller'), m: base, shadow: false });
       if (n !== r.trek!.next || dt <= 0) return;
@@ -678,7 +705,7 @@ export class Stage {
         case 'cruce': {
           const b = h.blocks[0]!;
           if (b.on) { out.push({ mesh, m: facing(b.h, [b.x, b.y, b.z]) }); glow([b.x + Math.sin(b.h) * 9, b.y + 0.6, b.z + Math.cos(b.h) * 9], [9, 7, 4], 20); }
-          for (const k of [1, -1]) { const x = h.x + L[0] * k * (half + 1) - F[0] * 4, z = h.z + L[2] * k * (half + 1) - F[2] * 4; out.push({ mesh: this.thing('senal'), m: facing(h.h, [x, h.y, z]) }); if (h.warn > 0.5) glow([x, h.y + 3.4, z], [8 * blink, 0.5, 0.3], 13); }
+          for (const k of [1, -1]) { const x = h.x + L[0] * k * (half + 1) - F[0] * 4, z = h.z + L[2] * k * (half + 1) - F[2] * 4; out.push({ mesh: this.keep('aviso CRUCE', () => warnModel('CRUCE')), m: facing(h.h + Math.PI, [x, h.y, z]) }); if (h.warn > 0.5) glow([x, h.y + 3.4, z], [8 * blink, 0.5, 0.3], 13); }
           break;
         }
         case 'geiser':
