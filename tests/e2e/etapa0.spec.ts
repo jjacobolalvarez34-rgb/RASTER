@@ -668,7 +668,7 @@ test('DAKART beta: con el celular se entra a la carrera, se acelera y la pausa l
   await expect(pad.getByRole('button', { name: 'Acelerar' })).toBeVisible();
   await expect(pad.getByRole('button', { name: 'Nitro' })).toBeVisible();
 
-  type Api = { mode: string; screen: string; setPreset(p: string): void; race: { time: number; racers: { car: { s: number } }[] } | null };
+  type Api = { mode: string; screen: string; setPreset(p: string): void; step(dt: number, n?: number): void; race: { time: number; racers: { car: { s: number } }[] } | null };
   const state = () => screen.locator('#guest').evaluate((el) => {
     const d = (el as HTMLIFrameElement).contentWindow!.__derrape as Api;
     return { mode: d.mode, screen: d.screen, time: d.race?.time ?? -9, s: d.race?.racers[0]!.car.s ?? 0 };
@@ -682,6 +682,12 @@ test('DAKART beta: con el celular se entra a la carrera, se acelera y la pausa l
     await screen.waitForTimeout(900);
   }
   expect((await state()).mode).toBe('race');
+  // El botón entra al rally, y la primera vez su presentación (42 s) no se salta: aquí se pasa en cámara rápida.
+  await expect.poll(() => screen.locator('#guest').evaluate((el) => {
+    const d = (el as HTMLIFrameElement).contentWindow!.__derrape as Api;
+    for (let i = 0; i < 12 && d.race!.time < -3; i++) d.step(0.1, 5);
+    return d.race!.time;
+  }), { timeout: 60_000 }).toBeGreaterThanOrEqual(-3);
   await expect.poll(async () => (await state()).time, { timeout: 40_000 }).toBeGreaterThan(0);
   const s0 = (await state()).s;
   await pad.keyboard.down('Space');

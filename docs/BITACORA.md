@@ -7681,3 +7681,23 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Después:** las 1180 pruebas pasan con el arreglo puesto. **En qué quedó:** corriendo la partida simulada. El paquete `dakart-1.0.4.zip` de `dist/para-subir/juegos` todavía no trae el arreglo del Cometa.
 
 **Sigue:** partida simulada (e2e), volver a armar la tienda y compilar RASTER 0.6.4.
+
+## 2026-12-27 — Paso 195: RASTER 0.6.4
+
+**Qué se hizo**
+- Versión 0.6.4 (interna de Android: 14) y compilación de Windows, Linux, Android y la web.
+- **Prueba de DAKART con el celular:** fallaba porque el botón ahora entra al rally, y la primera vez la presentación de la etapa dura 42 s y no se salta (así lo pidió el dueño). La prueba la pasa en cámara rápida y sigue comprobando lo mismo.
+- Tienda armada otra vez con el Cometa arreglado: los tres archivos están en `dist/para-subir/juegos`, con las huellas revisadas.
+
+**Cómo se probó:** 1180 pruebas de lógica en verde. Partida simulada: 72 de 73 en la corrida completa; la que falló, corregida y en verde al repetirla sola.
+
+- Los tres APK: versión 0.6.4, interna 14 y la misma firma de siempre. La app de Windows compilada abre sin errores, con datos aparte. Sin contraseñas en lo compilado.
+
+**Sin comprobar:** el instalador encima de una instalación anterior, Linux y los APK en aparatos reales.
+
+**En qué quedó:** los seis archivos están en `dist/para-subir/0.6.4`; la 0.6.3 pasó a `viejas`.
+
+**Pendiente del usuario**
+- Subir a GitHub (`jjacobolalvarez34-rgb/RASTER`, Releases) la versión `0.6.4` con sus seis archivos y la versión `juegos` con los tres de `dist/para-subir/juegos`. Hoy esa cuenta no tiene ninguna versión publicada: hasta entonces ningún RASTER encuentra tienda ni avisos.
+- Instalar la 0.6.4 a mano: la 0.6.3 y las anteriores buscan en la cuenta suspendida.
+- Antes de que PULSO sea público: quitar Find Your Flame.

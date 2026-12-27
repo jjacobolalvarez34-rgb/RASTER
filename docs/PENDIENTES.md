@@ -333,7 +333,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho 2026-12-27; falta que el dueño lo vea] (2026-12-26, pedido del dueño) **Más contenido de PULSO y de DAKART** (videos y publicaciones), con la música nueva de PULSO.
   - [Dueño] (2026-12-26) **GitHub suspendió la cuenta `rastermamut-del`** (de ahí publicaba Cloudflare y se bajaban los instaladores y la tienda). El dueño decidió no usar más una cuenta extra (D-148). Le toca:
     1. En Cloudflare Pages, crear un proyecto conectado a `jjacobolalvarez34-rgb/RASTER`, rama `main`, con los datos de `apps/landing/LEEME.md`.
-    2. Subir la próxima versión de RASTER y la tienda a las versiones de esa cuenta. La 0.6.3 y las anteriores todavía buscan en la suspendida: no van a encontrar tienda ni avisos.
+    2. Subir la próxima versión de RASTER y la tienda a las versiones de esa cuenta. [lista 2026-12-27: `dist/para-subir/0.6.4` y `dist/para-subir/juegos`] La 0.6.3 y las anteriores todavía buscan en la suspendida: no van a encontrar tienda ni avisos.
     3. Si quiere recuperar la cuenta: leer el correo de GitHub y apelar en su soporte.
   - **Orden dado por el dueño el 2026-12-26 (manda sobre lo de abajo).** No sacar DAKART 1.0.4 hasta acabar el primer grupo.
     1. [hecho 2026-12-26, D-147; falta probarla con dos controles de verdad] **Pantalla dividida.**
