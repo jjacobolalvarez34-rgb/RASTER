@@ -7446,3 +7446,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** el gesto con un control de verdad.
 
 **Sigue:** que el vidrio se rompa con los choques.
+
+## 2026-12-26 — Paso 181: el vidrio se rompe
+
+**Pedido del dueño:** que el vidrio se rompa con los choques, cuidando el detalle y el rendimiento.
+
+**Qué se hizo (D-162):**
+- Grietas en el parabrisas, el vidrio de atrás y las ventanas, según dónde y qué tan duro fue cada golpe (`glass.ts`).
+- Desde la cabina se ve la carretera entre las grietas, que corren al romperse. El retrovisor también se parte.
+- Saltan pedazos y suena a vidrio: el chasquido, la lluvia y los que siguen cayendo.
+- Al reparar, el vidrio queda nuevo.
+
+**Cómo se probó:** cuatro pruebas nuevas; las 48 de la pantalla de DAKART en verde; tipos y ESLint sin errores. Se miraron fotos de cinco carros, de día en el salar y de noche en la ciudad. Costo medido: 1,6 ms más en la cabina con todo roto.
+
+**Sin comprobar:** el sonido, que nadie ha oído todavía, y cuánto estorba la vista manejando con el parabrisas muy roto.
+
+**Sigue:** las luces de los carros, de día y de noche.

@@ -1514,3 +1514,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo:** la imagen es pequeña (768 × 195) y usa los mismos programas de la escena, así que no hay que compilar nada nuevo salvo el cristal y el polvo. De reojo se dibuja uno de cada tres cuadros; mirándola, todos. En este computador, en Media, suma de 1 a 3 ms de reojo y de 3 a 7 ms mirándola.
 
 **Una trampa a propósito:** la vista sale del centro de la cabina y no del cristal, que está más cerca de quien maneja. Desde el cristal, la silla tapaba media imagen.
+
+## D-162 — El vidrio roto sale de las abolladuras (2026-12-26)
+
+**Qué:** las grietas no se guardan aparte. Se calculan de cada abolladura: dónde cayó y qué tan honda es. Por eso viajan en línea, pasan de una etapa a otra y desaparecen al reparar, sin tocar las reglas ni el servidor.
+
+**Cómo se ve:** cada golpe rompe el vidrio que tiene enfrente. El parabrisas y el de atrás se agrietan en forma de araña, con el centro molido. Los de los lados son templados, así que con un golpe duro se desgranan y queda el hueco. Desde la cabina, la grieta salta de golpe y sigue corriendo un rato; con golpes muy duros también se parte el retrovisor.
+
+**Costo:** el dibujo es matemático, sin imágenes. En este computador, en Media y en la selva, la cabina pasa de 31,7 a 33,3 ms con todos los carros rotos; por fuera no se nota.
+
+**De paso:** la lata y el empaque de las ventanas ahora son marcos. Antes había lata detrás del vidrio y, al abollarse la puerta, se asomaba y tapaba la ventana.

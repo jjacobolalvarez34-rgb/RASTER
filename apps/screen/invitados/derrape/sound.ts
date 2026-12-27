@@ -340,6 +340,15 @@ export class Sound {
     if (i === 0 && h > 0.55) this.hit(at, 1.1, 'highpass', 5200, 0.22, s);
   }
 
+  /** Se rompe un vidrio: el chasquido seco, la lluvia de pedazos y unos cuantos que siguen sonando al caer. */
+  glass(k: number, x: number, z: number, r: Race, at: number): void {
+    const f = this.fx, me = r.racers[0]!.car, v = clamp(1 - Math.hypot(x - me.x, z - me.z) / 45, 0, 1) ** 1.6 * (0.35 + 0.65 * k);
+    if (v < 0.03) return;
+    this.hit(at, 0.05, 'highpass', 2600, 0.75 * v, f, 0.7, 5200);
+    this.hit(at + 0.015, 0.22 + 0.3 * k, 'bandpass', 5200, 0.42 * v, f, 1.1, 7600);
+    for (let i = 0, n = 3 + Math.round(k * 9); i < n; i++) { const t = at + 0.04 + Math.random() ** 1.7 * 0.75, q = 2400 + Math.random() * 4600; this.tone(t, 0.05 + Math.random() * 0.09, 'sine', q, q * 0.985, 0.075 * v, f); }
+  }
+
   on(e: RaceEvent, r: Race, at: number): void {
     const f = this.fx, me = r.racers[0]!.car, near = (x: number, z: number, d = 70): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / d, 0, 1) ** 1.6;
     switch (e.type) {

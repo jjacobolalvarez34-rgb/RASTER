@@ -22,6 +22,29 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
 vec3 toScreen(vec3 c) { return pow(aces(c), vec3(1.0 / 2.2)); }
 `;
 
+/** El dibujo de una grieta: rayos que salen del golpe, arcos que los unen y el centro molido.
+ *  Devuelve (línea fina, borde oscuro de la línea, número del pedazo, molido). `p` en metros desde el golpe. */
+const CRACK = `
+float ch(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+vec4 crackAt(vec2 p, float s, float seed, float px) {
+  float r = length(p), reach = 0.14 + s * 0.95;
+  if (s <= 0.0 || r > reach * 1.3) return vec4(0.0, 0.0, 0.5, 0.0);
+  float n = 13.0 + floor(ch(seed) * 6.0), a = atan(p.y, p.x) / 6.28318 * n + n, i = mod(floor(a), n), f = fract(a);
+  float h = ch(i + seed * 17.0), g = ch(i * 3.7 + seed * 5.0), wide = r * 6.28318 / n;
+  // Cada rayo va casi recto, con quiebres secos de milímetros, y llega hasta donde le alcanzó la fuerza.
+  float bend = abs(fract(r * (3.1 + 2.0 * h) + g) - 0.5) * 0.034 + abs(fract(r * (11.0 + 9.0 * g) + h) - 0.5) * 0.009 - 0.0107;
+  float at = 0.5 + (h - 0.5) * 0.6;
+  float far = reach * (0.4 + 0.85 * g), w = mix(0.0013, 0.0002, clamp(r / far, 0.0, 1.0)) * (0.7 + 0.6 * s);
+  float d = r < far ? abs((f - at) * wide + bend * smoothstep(0.03, 0.2, r)) : 1.0, j = mod(i + step(at, f), n);
+  // Arcos: rectos entre rayo y rayo, a alturas distintas en cada gajo.
+  float step1 = reach * 0.17, q = r / step1 + (f - at) * (ch(j * 1.9 + seed) - 0.5) * 0.9 + ch(j + seed * 3.0) * 0.7, k = floor(q);
+  if (r < reach * 0.75 && ch(j * 7.0 + k * 13.0 + seed) > 0.3 + 0.6 * r / reach) d = min(d, abs(fract(q) - 0.5) * step1 + 0.0004);
+  float thin = min(1.0, w * 3.0 / (w + px)), line = (1.0 - smoothstep(w, w + px, d)) * thin, halo = (1.0 - smoothstep(w, w * 2.6 + px * 1.3, d)) * thin;
+  float dust = 1.0 - smoothstep(0.3, 1.0, r / (0.018 + 0.06 * s) + ch(floor(p.x * 260.0) + floor(p.y * 260.0) * 57.0) * 0.55);
+  return vec4(line, halo, ch(j * 5.0 + k * 11.0 + seed), dust);
+}
+`;
+
 const SHADE = `
 #ifdef SHADOW
 float shadowAt(vec3 q) {
@@ -182,11 +205,13 @@ uniform sampler2D uSkin;
 uniform vec4 uBox;  // de metros a la piel (0 = sin piel) y a qué altura está el piso
 uniform vec4 uCoat; // óxido, metalizado, mugre, luces que refleja
 uniform vec3 uDirt;
+uniform vec4 uCrack[4]; // vidrio roto: lugar en el carro y cuánto
 #endif
 out vec4 frag;
 ${SKY}
 ${TONE}
 #ifdef SKIN
+${CRACK}
 // La piel del carro (livery.ts): cada cara tiene su franja. Las derivadas van a mano para que no se note el corte.
 vec4 skinAt(vec3 p, vec3 n, out vec2 m) {
   vec3 a = abs(n), dx = dFdx(p), dy = dFdy(p);
@@ -270,6 +295,24 @@ void main() {
       coat *= (1.0 - r1) * (1.0 - uCoat.x * 0.55);
     } else if (layer == 16) {
       col = mix(col, vec3(0.8), k.b * step(0.0, vLocal.z)); coat = 1.0; coat0 = 0.09;
+      if (uCrack[0].w > 0.0) {
+        vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), U)), ty = cross(U, tx);
+        float px = length(fwidth(vLocal)) * 0.6;
+        for (int i = 0; i < 4; i++) {
+          vec4 q = uCrack[i];
+          vec3 d = vLocal - q.xyz;
+          if (q.w <= 0.0 || abs(dot(d, U)) > 0.14) continue;
+          vec4 c = crackAt(vec2(dot(d, tx), dot(d, ty)), q.w, floor(q.x * 97.0) + 3.0, px);
+          float r = length(d), in1 = 1.0 - smoothstep(0.4, 1.0, r / (0.14 + q.w * 0.95));
+          // Los de los lados son templados: con un golpe duro se desgranan y queda el hueco con el borde en puntas.
+          float hole = abs(U.x) > 0.6 ? step(r + (c.z - 0.5) * 0.3 * q.w, (q.w - 0.4) * 1.25) : 0.0;
+          col = mix(col, vec3(0.62, 0.68, 0.68), max(c.x, c.w * 0.85) * 0.85 + in1 * q.w * 0.1);
+          rough = mix(rough, 0.75, max(c.x, c.w)); coat *= 1.0 - 0.7 * max(c.y, c.w);
+          // Cada pedazo mira para otro lado: el reflejo se parte.
+          N = normalize(N + (tx * (c.z - 0.5) + ty * (ch(c.z * 91.0) - 0.5)) * 0.34 * in1);
+          col = mix(col, vec3(0.006), hole); coat *= 1.0 - hole; rough = mix(rough, 1.0, hole);
+        }
+      }
     } else if (layer == 10 && metal < 0.6) {
       col = mix(vec3(0.05, 0.02, 0.012), vec3(0.36, 0.13, 0.04), clamp(worn * 2.6 - 0.8, 0.0, 1.0));
       col = mix(col, vec3(0.2, 0.19, 0.18), smoothstep(0.58, 0.62, n1.g)); rough = 0.85;
@@ -640,6 +683,56 @@ void main() {
 #endif
 }`;
 
+/** El parabrisas roto desde la cabina: transparente, solo se pintan las grietas y los pedazos. */
+export const CRACK_VERT = `
+uniform mat4 uVP, uModel;
+uniform vec3 uPane[4];
+out vec3 vPos, vAt;
+void main() {
+  vAt = uPane[gl_VertexID];
+  vec4 p = uModel * vec4(vAt, 1.0);
+  vPos = p.xyz;
+  gl_Position = uVP * p;
+}`;
+export const CRACK_FRAG = `
+in vec3 vPos, vAt;
+${FRAME}
+uniform vec4 uCrack[4];
+uniform vec3 uPane[4];
+out vec4 frag;
+${SKY}
+${TONE}
+${CRACK}
+void main() {
+  vec3 up = normalize(uPane[2] + uPane[3] - uPane[0] - uPane[1]), V = normalize(vPos - uEye);
+  float px = length(fwidth(vAt)) * 0.6, line = 0.0, halo = 0.0, dust = 0.0, tint = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 k = uCrack[i];
+    if (k.w <= 0.0) continue;
+    vec3 d = vAt - k.xyz;
+    vec4 c = crackAt(vec2(d.x, dot(d, up)), k.w, floor(k.x * 97.0) + 3.0, px);
+    float in1 = 1.0 - smoothstep(0.35, 1.0, length(d) / (0.14 + k.w * 0.95));
+    line = max(line, c.x); halo = max(halo, c.y); dust = max(dust, c.w);
+    tint = max(tint, in1 * (0.25 + c.z) * k.w);
+  }
+  if (halo + dust + tint < 0.004) discard;
+  // La grieta recoge la luz de todos lados y, contra el sol, se enciende.
+  float sun = pow(max(dot(V, uSun), 0.0), 5.0);
+  vec3 sky = uSkyMid * 0.55 + uSkyTop * 0.3 + uFogCol * 0.25, glow = sky * 1.15 + uSunCol * (0.05 + 0.5 * sun);
+  // Contra la arena clara se lee oscura; contra el cielo, clara.
+  glow *= mix(0.42, 1.0, smoothstep(-0.16, 0.04, V.y));
+  vec3 c = mix(glow * 0.06, glow, clamp(line * 0.85 + dust, 0.0, 1.0));
+  float a = max(max(line * 0.9, halo * 0.55), dust * 0.8);
+  // Cada pedazo quedó girado un pelo: refleja un poco más o un poco menos de cielo.
+  float shard = tint * (0.05 + 0.12 * sun);
+  c = mix(c, glow, shard * (1.0 - a)); a = a + shard * (1.0 - a);
+#ifdef HDR
+  frag = vec4(c, a);
+#else
+  frag = vec4(toScreen(c), a);
+#endif
+}`;
+
 /** El cristal del retrovisor: un rectángulo de puntas redondas con lo que hay atrás, volteado como en un espejo. */
 export const GLASS_VERT = `
 uniform mat4 uVP, uModel;
@@ -654,12 +747,21 @@ export const GLASS_FRAG = `
 in vec2 vUv;
 uniform sampler2D uRear;
 uniform vec2 uSize;
+uniform float uBroken;
 out vec4 frag;
+${CRACK}
 void main() {
   vec2 q = abs(vUv * 2.0 - 1.0) * uSize, r = vec2(uSize.y * 0.55);
   float edge = length(max(q - uSize + r, 0.0)) - r.x;
   if (edge > 0.0) discard;
   vec3 c = texture(uRear, vec2(1.0 - vUv.x, vUv.y)).rgb;
+  if (uBroken > 0.0) {
+    // Partido por un golpe muy duro: cada pedazo muestra su pedazo, corrido.
+    vec2 p = (vUv * 2.0 - 1.0) * uSize - vec2(-0.045, 0.008);
+    vec4 k = crackAt(p, uBroken * 0.16, 5.0, length(fwidth(p)) * 0.6);
+    c = texture(uRear, vec2(1.0 - vUv.x, vUv.y) + (vec2(k.z, ch(k.z * 91.0)) - 0.5) * vec2(0.05, 0.12) * uBroken).rgb;
+    c = mix(c * (1.0 - 0.6 * k.y), vec3(dot(c, vec3(0.4)) + 0.06), k.x * 0.7);
+  }
   // El vidrio se come un poco de luz y tiene el borde biselado.
   frag = vec4(c * vec3(0.86, 0.9, 0.92) * mix(0.35, 1.0, smoothstep(0.0, uSize.y * 0.09, -edge)), 1.0);
 }`;

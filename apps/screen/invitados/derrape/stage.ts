@@ -17,6 +17,8 @@ import { archModel, tentModel } from './camp.ts';
 import { carModel, openBody, wheelModel, PAINTS, type CarModel } from './car-models.ts';
 import { crewModel, faceAt, familyOf, hostModel } from './cast.ts';
 import { heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
+import { DESIGNS } from './car-designs.ts';
+import { cracks, CRACKS, windshield } from './glass.ts';
 import { GLASS, cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
@@ -298,6 +300,8 @@ export class Stage {
     this.fresh = true;
     this.shake = 0;
     this.hurtFlash = 0;
+    this.lost.length = 0;
+    this.run.fill(0);
     this.heli.reset();
   }
   /** Lo que queda de temblor, en segundos, y qué tan fuerte fue. */
@@ -318,6 +322,7 @@ export class Stage {
   on(e: RaceEvent, r: Race): void {
     const p = this.particles, me = r.racers[this.tv?.who ?? 0]!.car, near = (x: number, z: number): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / 60, 0, 1);
     const dust = this.mood.dust;
+    this.broke = 0;
     if (e.type === 'temblor') { this.tremor = 1.6 + e.force * 1.6; this.force = e.force; return; }
     if (e.type === 'pincha') { p.burst(KIND.astilla, [e.x, e.y + 0.2, e.z], 14, 6, [0.05, 0.05, 0.05], 1, 0.1, 1.4, { fall: 9 }); p.burst(KIND.humo, [e.x, e.y + 0.2, e.z], 10, 3, [0.6, 0.6, 0.6], 0.7, 0.5, 1, { grow: 2 }); this.kick(0.6); return; }
     if (e.type === 'quema') { p.burst(KIND.raya, [e.x, e.y, e.z], 26, 7, [7, 2.4, 0.4], 1, 0.03, 0.7, { fall: 9 }); p.burst(KIND.humo, [e.x, e.y, e.z], 6, 2, [0.2, 0.18, 0.18], 0.6, 0.6, 1.4, { grow: 1.8 }); return; }
@@ -327,6 +332,7 @@ export class Stage {
         p.burst(KIND.raya, at, n, 5 + e.hard * 0.7, [6, 3.4, 1], 1, 0.02, 0.45, { fall: 12 });
         p.burst(KIND.astilla, at, n * 0.4, 5, [0.2, 0.2, 0.2], 1, 0.07, 0.9, { fall: 14 });
       }
+      this.shatter(e.who, r);
       if (e.who === 0) { this.kick(clamp(e.hard / 16, 0.1, 0.8)); if (e.hard > 6) this.hurtFlash = 1; }
     } else if (e.type === 'explota') this.boom([e.x, e.y, e.z], r, 1);
     else if (e.type === 'rompe') {
@@ -366,7 +372,7 @@ export class Stage {
 
   private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec; lift?: number; work?: number }): void {
     const rig = this.rig(id, o.spec), sp = rig.spec, [paint, paint2] = PAINTS[o.paint % PAINTS.length]!;
-    out.push({ mesh: o.open ? this.inside(id, o.spec).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents });
+    out.push({ mesh: o.open ? this.inside(id, o.spec).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents, cracks: o.dents && !o.open ? this.broken(id, o.dents) : undefined });
     // La carrocería se armó con las medidas de fábrica; las ruedas cuelgan según la suspensión que lleve puesta.
     const on = o.spec ?? sp, set = on.set, sag = 9.81 / ((on.stiff * 2 * Math.PI) ** 2 * 0.62);
     rig.model.hubs.forEach(([x, z], n) => {
@@ -378,6 +384,44 @@ export class Stage {
       if (w?.flat && !turn) { for (let i = 0; i < 11; i++) local[i]! *= 0.88; local[13]! -= on.wheel * 0.12; }
       out.push({ mesh: rig.wheel, m: mul(m, local), paint, paint2, skin: rig.skin, wheel: true, floor: -sp.wheel * 0.7, dirt: (o.dirt ?? 0) * 0.8 });
     });
+  }
+  /** Los vidrios rotos de un carro, según sus abolladuras. */
+  private broken(id: string, dents: Float32Array): Float32Array | undefined {
+    if (!dents.some((v, i) => i % 4 === 3 && v > 0.07)) return undefined;
+    const out = new Float32Array(CRACKS * 4), spec = carById(id);
+    return cracks(DESIGNS[spec.id]?.cabin, -rideHeight(spec), dents, out) > 0 ? out : undefined;
+  }
+  /** Las grietas del parabrisas propio corren: saltan de golpe y luego siguen avanzando un rato. */
+  private readonly run = new Float32Array(CRACKS * 4);
+  private readonly want = new Float32Array(CRACKS * 4);
+  private split(id: string, dents: Float32Array, m: Mat, dt: number): Shot['screen'] {
+    const spec = carById(id), cab = DESIGNS[spec.id]?.cabin, drop = -rideHeight(spec), { run, want } = this;
+    if (!cab || cracks(cab, drop, dents, want, 0) <= 0) { run.fill(0); return undefined; }
+    for (let k = 0; k < run.length; k += 4) {
+      // Si en este puesto hay otra grieta, se busca dónde estaba para que no vuelva a crecer.
+      let was = 0;
+      for (let j = 0; j < run.length; j += 4) if (Math.hypot(run[j]! - want[k]!, run[j + 1]! - want[k + 1]!) < 0.05) was = Math.max(was, run[j + 3]!);
+      const s = want[k + 3]!;
+      this.grow[k / 4] = Math.min(s, dt > 0 ? Math.max(was, s * 0.55) + dt * (0.25 + (s - was) * 1.6) : was || s);
+    }
+    run.set(want);
+    for (let k = 0; k < CRACKS; k++) run[k * 4 + 3] = this.grow[k]!;
+    return { m, pane: new Float32Array(windshield(cab, drop).flat()), cracks: run };
+  }
+  private readonly grow = new Float32Array(CRACKS);
+  /** Vidrio que llevaba roto cada carro, y cuánto se acaba de romper (lo oye el sonido). */
+  private readonly lost: number[] = [];
+  broke = 0;
+  private shatter(n: number, r: Race): void {
+    const a = r.racers[n]!, c = a.car, had = this.lost[n] ?? 0, list = this.broken(c.spec.id, a.dents), now = list ? [3, 7, 11, 15].reduce((q, k) => q + list[k]!, 0) : 0;
+    this.lost[n] = now;
+    this.broke = now - had > 0.08 ? Math.min(1, now - had) : 0;
+    if (!this.broke || !list) return;
+    axes(c, M);
+    const [x, y, z] = list as unknown as V3, p = this.particles, at: V3 = [c.x + M[0]! * x + M[3]! * y + M[6]! * z, c.y + M[1]! * x + M[4]! * y + M[7]! * z, c.z + M[2]! * x + M[5]! * y + M[8]! * z], push: V3 = [c.vx * 0.7, 1.4, c.vz * 0.7];
+    const s = this.mood.mid, glow: V3 = [s[0] * 0.7 + 0.12, s[1] * 0.75 + 0.13, s[2] * 0.75 + 0.13];
+    p.burst(KIND.astilla, at, 8 + this.broke * 26, 3.5, glow, 0.9, 0.035, 1.1, { fall: 11, push });
+    p.burst(KIND.humo, at, 3, 1.2, glow, 0.25, 0.25, 0.45, { grow: 1.6, push });
   }
   static pose(c: Car, ahead: number): Mat {
     axes(c, M);
@@ -446,12 +490,14 @@ export class Stage {
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
     const to: V3 = hood ? [eye[0] + see[0] * 10, eye[1] + see[1] * 10, eye[2] + see[2] * 10] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
     // Retrovisor: el cristal, la escena de atrás y la cabeza que va hacia él.
-    let rear: Shot['rear'], fov = this.fov;
+    let rear: Shot['rear'], screen: Shot['screen'], fov = this.fov;
     if (cab) {
       const { glass: q, rear: seen } = this.inside(c.spec.id, c.spec).at, turn = (a: V3): V3 => [M[0]! * a[0] + M[3]! * a[1] + M[6]! * a[2], M[1]! * a[0] + M[4]! * a[1] + M[7]! * a[2], M[2]! * a[0] + M[5]! * a[1] + M[8]! * a[2]];
       const o = turn(q.p), n = turn(q.n), p: V3 = [c.x + c.vx * r.rest + o[0], c.y + c.vy * r.rest + o[1], c.z + c.vz * r.rest + o[2]], e = this.peer * this.peer * (3 - 2 * this.peer), d = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) || 1;
       const w0 = turn(seen), from: V3 = [p[0] - o[0] + w0[0], p[1] - o[1] + w0[1], p[2] - o[2] + w0[2]];
       rear = { eye: from, to: [from[0] - M[6]! * 10 - M[3]! * 0.5, from[1] - M[7]! * 10 - M[4]! * 0.5, from[2] - M[8]! * 10 - M[5]! * 0.5], up: [M[3]!, M[4]!, M[5]!], glass: frame(turn(q.u), turn(q.v), n, p), size: GLASS, live: e > 0 };
+      screen = this.split(c.spec.id, me.dents, Stage.pose(c, r.rest), dt);
+      if (screen) rear.broken = clamp((screen.cracks[3]! + screen.cracks[7]! - 0.75) * 2, 0, 1);
       for (let i = 0; i < 3; i++) to[i] = eye[i]! + lerp((to[i]! - eye[i]!) / 10, (p[i]! - eye[i]!) / d, e) * 10;
       fov = lerp(fov, 2 * Math.atan((GLASS[0] / 0.6) * 0.5625 / d), e);
     }
@@ -460,7 +506,7 @@ export class Stage {
     const roll = shaky(time, 5) * k * 0.05 + (hood || tv ? 0 : clamp(c.drift, -0.6, 0.6) * 0.06);
     const up: V3 = hood ? U : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
     return {
-      eye, to, up, fov, rear, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, head,
+      eye, to, up, fov, rear, screen, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, head,
       mirrorY: c.y - rideHeight(c.spec), speed: tv ? 0 : (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: tv || this.home ? 0 : Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
     };
   }

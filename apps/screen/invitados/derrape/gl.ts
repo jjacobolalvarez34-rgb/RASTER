@@ -54,6 +54,11 @@ export class Program {
     if (u) this.gl.uniformMatrix4fv(u, false, v);
     return this;
   }
+  v3(name: string, v: Float32Array): this {
+    const u = this.at(name);
+    if (u) this.gl.uniform3fv(u, v);
+    return this;
+  }
   v4(name: string, v: Float32Array): this {
     const u = this.at(name);
     if (u) this.gl.uniform4fv(u, v);

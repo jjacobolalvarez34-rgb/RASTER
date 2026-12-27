@@ -1394,6 +1394,7 @@ function advance(dt: number): void {
     tickRace(r, paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : (lastInput = drive ? drive(r) : readInput(dt)), run);
     for (const e of r.events) {
       stage.on(e, r);
+      if (stage.broke && e.type === 'choque') sound?.glass(stage.broke, e.x, e.z, r, at);
       if (show) { talk?.on(e, r); if (!MINE.has(e.type)) sound?.on(e, r, at); }
       else if (mode === 'race') { sound?.on(e, r, at); touch.on(e); tell(e, r); }
       hook?.(e);

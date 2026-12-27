@@ -43,7 +43,7 @@ export const PRESETS: Record<Preset, Quality> = {
   ultra: { scale: 1.25, hdr: true, shadow: 4096, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 760, swap: 130, grains: 1, tufts: 128 },
 };
 
-export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array }
+export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array }
 export interface Light { p: V3; c: V3; reach: number }
 export interface Shot {
   eye: V3;
@@ -70,11 +70,13 @@ export interface Shot {
   /** Metros alrededor de los ojos donde no se ven lluvia ni chispas. */
   inside?: number;
   /** Retrovisor de la cabina: desde dónde mira hacia atrás, dónde va el cristal y si se está mirando. */
-  rear?: { eye: V3; to: V3; up: V3; glass: Mat; size: readonly [number, number]; live: boolean };
+  rear?: { eye: V3; to: V3; up: V3; glass: Mat; size: readonly [number, number]; live: boolean; broken?: number };
+  /** El parabrisas roto, desde la cabina: el carro, las cuatro esquinas del vidrio y sus grietas. */
+  screen?: { m: Mat; pane: Float32Array; cracks: Float32Array };
   /** Lámparas que se ven en la pintura: más de 1 = estudio. */
   strips?: number;
 }
-const SMOOTH = new Float32Array(32);
+const SMOOTH = new Float32Array(32), WHOLE = new Float32Array(16);
 const WHITE: V3 = [0.8, 0.8, 0.8];
 const LIGHTS_FOG = 6;
 /** Dirección del sol de un clima. */
@@ -229,9 +231,21 @@ export class Renderer {
     this.scene(shot, vp, defs, 'escena', shot.eye, q.far, sun, 0, shadowVP, [1 / w, 1 / h]);
     this.sky(shot, vp, q.hdr ? ['HDR'] : [], sun);
     if (shot.rear && t.rear) {
-      this.prog('retrovisor', S.GLASS_VERT, S.GLASS_FRAG).use().m('uVP', vp).m('uModel', shot.rear.glass).f('uSize', ...shot.rear.size).tex('uRear', 0, gl.TEXTURE_2D, t.rear.tex);
+      this.prog('retrovisor', S.GLASS_VERT, S.GLASS_FRAG).use().m('uVP', vp).m('uModel', shot.rear.glass).f('uSize', ...shot.rear.size).f('uBroken', shot.rear.broken ?? 0).tex('uRear', 0, gl.TEXTURE_2D, t.rear.tex);
       gl.bindVertexArray(this.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    if (shot.screen) {
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      const p = this.prog('parabrisas', S.CRACK_VERT, S.CRACK_FRAG, q.hdr ? ['HDR'] : []).use();
+      this.common(p, shot, vp, sun);
+      p.m('uModel', shot.screen.m).v3('uPane[0]', shot.screen.pane).v4('uCrack[0]', shot.screen.cracks);
+      gl.bindVertexArray(this.empty);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
     }
     if (t.ms && t.main) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.ms.fb);
@@ -372,7 +386,7 @@ export class Renderer {
       if (!dark && (o.skin || worn)) {
         const k = o.skin;
         worn = !!k;
-        p.v4('uDent[0]', o.dents ?? SMOOTH);
+        p.v4('uDent[0]', o.dents ?? SMOOTH).v4('uCrack[0]', o.cracks ?? WHOLE);
         if (k && o.wheel) p.f('uBox', 0, 0, 0, o.floor ?? 0).f('uCoat', 0.3, 0.2, o.dirt ?? 0, shot.strips ?? 0);
         else if (k) p.tex('uSkin', 5, gl.TEXTURE_2D, k.tex).f('uBox', ...k.box, o.floor ?? 0).f('uCoat', k.wear, k.metal, o.dirt ?? 0, shot.strips ?? 0);
         else p.f('uBox', 0, 0, 0, 0).f('uCoat', 0, 0, 0, shot.strips ?? 0);

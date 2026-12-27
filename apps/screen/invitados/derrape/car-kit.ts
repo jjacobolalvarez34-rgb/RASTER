@@ -85,12 +85,13 @@ export function cabin(s: Shape, c: Cabin, roof: Mat3 = PAINT): void {
   const { belt, wide: w, top: t, roof: y } = c;
   const B = (x: number, z: number): V3 => [x * w, belt, z], T = (x: number, z: number): V3 => [x * t, y, z];
   const pane = (a: V3, b: V3, q: V3, d: V3, inset: number): void => {
-    s.use(PAINT).face(a, b, q, d);
     const m: V3 = [(a[0] + b[0] + q[0] + d[0]) / 4, (a[1] + b[1] + q[1] + d[1]) / 4, (a[2] + b[2] + q[2] + d[2]) / 4];
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     const n = [u[2]! * v[1]! - u[1]! * v[2]!, u[0]! * v[2]! - u[2]! * v[0]!, u[1]! * v[0]! - u[0]! * v[1]!], l = Math.hypot(...n) || 1;
     const g = (p: V3, f: number, out: number): V3 => [m[0] + (p[0] - m[0]) * f + (n[0]! / l) * out, m[1] + (p[1] - m[1]) * f + (n[1]! / l) * out, m[2] + (p[2] - m[2]) * f + (n[2]! / l) * out];
-    s.use(TRIM).face(g(a, inset + 0.035, 0.006), g(b, inset + 0.035, 0.006), g(q, inset + 0.035, 0.006), g(d, inset + 0.035, 0.006));
+    // Lata y empaque son marcos, no tapas: si el carro se abolla, no asoman por delante del vidrio.
+    const ring = (p: Mat3, from: number, to: number, out: number): void => { s.use(p); for (const [i, j] of [[a, b], [b, q], [q, d], [d, a]] as const) s.face(g(i, from, out), g(j, from, out), g(j, to, out), g(i, to, out)); };
+    ring(PAINT, 1, inset, 0); ring(TRIM, inset + 0.035, inset - 0.02, 0.006);
     s.use(GLASS).face(g(a, inset, 0.011), g(b, inset, 0.011), g(q, inset, 0.011), g(d, inset, 0.011));
   };
   pane(B(1, c.front), B(-1, c.front), T(-1, c.frontTop), T(1, c.frontTop), 0.88);
