@@ -7402,3 +7402,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** una persona jugando las once etapas nuevas, el rendimiento de Verde hondo y Bosque rojo (las que más árboles tienen) y la e2e de RASTER completa.
 
 **Sigue:** carros nuevos, y luego el garaje con editor.
+
+## 2026-12-26 — Paso 178: diez carros para DAKART
+
+**Pedido del dueño:** más diseños de carros. Solo le gustaban el Colibrí y el Sapo; el camión, con retoques; los demás, basados en los que corren rallies de verdad.
+
+**Qué se hizo (D-159):**
+- Mula, Avispa, Buitre y Cometa rehechos; Toro retocado; Grillo, Lince y Tapir nuevos. Cada uno con su cabina, su sonido, su pintura y sus números.
+- Nadia Vela, Don Cemento, Óxido y Kilo cambiaron de carro.
+- El modelo de los carros quedó en recetas y piezas sueltas, listo para el editor del garaje.
+
+**Cómo se probó:** ESLint sin errores y todas las pruebas de DAKART en verde. Hubo dos fallas: el Grillo tardaba 7,03 s en llegar a 100 km/h y el tope es 7, y se le subió el agarre; y la prueba de la cámara de choques caía dentro de la pausa entre dos golpes, y se movió el choque de prueba. El rally completo y las pruebas de salas y repetición corrieron antes de ese cambio de agarre. Se miraron fotos de los diez carros por fuera y por dentro.
+
+**Sin comprobar:** los carros nuevos manejados por una persona y la e2e de RASTER completa.
+
+**Sigue:** el garaje con editor (`setup.ts`, empezado).

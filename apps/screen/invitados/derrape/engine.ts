@@ -31,10 +31,13 @@ const even = (n: number): number[] => Array.from({ length: n }, (_, i) => i / n)
 const V8 = { fire: even(8), bank: [0, 1, 1, 0, 1, 0, 0, 1], head: [0, 0.5, 0.2, 0.7, 0.4, 0.1, 0.8, 0.3] };
 export const VOICES: Record<string, Voice> = {
   colibri: { rev: 1, fire: even(5), bank: [0, 0, 0, 0, 0], head: [0, 0.5, 1.1, 1.5, 0.8], pipe: [9.4, 9.4], ring: 0.62, body: 1, bite: 1.5, hiss: 0.5, drive: 1.9, tone: 6200, intake: 0.5, clatter: 0, rough: 0.07 },
+  grillo: { rev: 1.12, fire: even(4), bank: [0, 0, 0, 0], head: [0, 1.1, 1.2, 0.2], pipe: [6.4, 6.4], ring: 0.6, body: 0.7, bite: 1.5, hiss: 0.45, drive: 1.8, tone: 6600, intake: 0.75, clatter: 0.05, rough: 0.09 },
+  lince: { rev: 1.02, fire: even(4), bank: [0, 0, 0, 0], head: [0, 2.2, 0.4, 2.7], pipe: [8.8, 8.8], ring: 0.6, body: 1.15, bite: 1.5, hiss: 0.6, drive: 2, tone: 5800, intake: 0.5, clatter: 0, rough: 0.08 },
+  tapir: { rev: 0.7, fire: even(6), bank: [0, 1, 0, 1, 0, 1], head: [0, 0.3, 0.5, 0.2, 0.6, 0.4], pipe: [12.4, 13], ring: 0.56, body: 1.2, bite: 0.9, hiss: 0.4, drive: 1.6, tone: 4300, intake: 0.4, clatter: 0.2, rough: 0.08 },
   mula: { rev: 0.78, ...V8, pipe: [13.5, 14.6], ring: 0.6, body: 1.3, bite: 0.8, hiss: 0.35, drive: 1.5, tone: 3900, intake: 0.35, clatter: 0, rough: 0.09 },
   avispa: { rev: 1.08, fire: even(4), bank: [0, 0, 0, 0], head: [0, 0.3, 0.35, 0.05], pipe: [7.2, 7.2], ring: 0.66, body: 0.85, bite: 1.9, hiss: 0.6, drive: 2.3, tone: 7000, intake: 0.7, clatter: 0, rough: 0.06 },
   sapo: { rev: 0.92, fire: even(4), bank: [0, 0, 0, 0], head: [0, 2.6, 0.3, 3], pipe: [6.1, 6.1], ring: 0.55, body: 1.1, bite: 1.2, hiss: 0.4, drive: 1.7, tone: 5000, intake: 0.4, clatter: 0.12, rough: 0.1 },
-  buitre: { rev: 0.86, ...V8, pipe: [8.6, 9.7], ring: 0.64, body: 1.25, bite: 1.35, hiss: 0.45, drive: 2.4, tone: 5600, intake: 0.6, clatter: 0, rough: 0.1 },
+  buitre: { rev: 0.95, fire: even(6), bank: [0, 0, 0, 1, 1, 1], head: [0, 0.4, 0.8, 0.2, 0.6, 1], pipe: [8.2, 8.9], ring: 0.66, body: 1.1, bite: 1.5, hiss: 0.45, drive: 2.2, tone: 6200, intake: 0.8, clatter: 0, rough: 0.06 },
   toro: { rev: 0.42, fire: even(6), bank: [0, 0, 0, 0, 0, 0], head: [0, 0.4, 0.8, 1.1, 0.7, 0.3], pipe: [16.5, 16.5], ring: 0.5, body: 1.5, bite: 0.6, hiss: 0.5, drive: 1.5, tone: 3400, intake: 0.3, clatter: 0.75, rough: 0.05 },
   cometa: { rev: 1.62, fire: even(10), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], head: [0, 0.1, 0.2, 0.15, 0.3, 0.25, 0.2, 0.3, 0.1, 0.05], pipe: [4.6, 5], ring: 0.6, body: 0.8, bite: 2, hiss: 0.45, drive: 2.1, tone: 8800, intake: 0.8, clatter: 0, rough: 0.04 },
 };

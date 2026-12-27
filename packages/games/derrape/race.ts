@@ -146,13 +146,13 @@ export interface Race {
 }
 
 export const RIVALS: readonly { name: string; land: string; car: string; paint: number; rage: number; skill: number }[] = [
-  { name: 'Nadia Vela', land: 'argentina', car: 'colibri', paint: 1, rage: 0.1, skill: 1.02 },
+  { name: 'Nadia Vela', land: 'argentina', car: 'lince', paint: 1, rage: 0.1, skill: 1.02 },
   { name: 'El Tuerto', land: 'mexico', car: 'buitre', paint: 5, rage: 0.9, skill: 0.97 },
   { name: 'Ruta Marín', land: 'espana', car: 'avispa', paint: 2, rage: 0.25, skill: 1 },
-  { name: 'Don Cemento', land: 'chile', car: 'mula', paint: 3, rage: 0.6, skill: 0.93 },
+  { name: 'Don Cemento', land: 'chile', car: 'toro', paint: 3, rage: 0.6, skill: 0.93 },
   { name: 'Las Gemelas', land: 'brasil', car: 'sapo', paint: 4, rage: 0.45, skill: 0.95 },
-  { name: 'Óxido', land: 'bolivia', car: 'toro', paint: 6, rage: 1, skill: 0.94 },
-  { name: 'Kilo', land: 'peru', car: 'colibri', paint: 7, rage: 0.3, skill: 0.91 },
+  { name: 'Óxido', land: 'bolivia', car: 'mula', paint: 6, rage: 1, skill: 0.94 },
+  { name: 'Kilo', land: 'peru', car: 'grillo', paint: 7, rage: 0.3, skill: 0.91 },
 ];
 
 /** Metros de fila para cada equipo, y qué tan atrás del carro queda su carpa. */

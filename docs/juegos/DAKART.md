@@ -190,21 +190,27 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Nitro en el derrape:** sostiene el derrape aunque no se acelere y empuja hacia donde va el carro, así que lo alarga.
 - **Sonido:** cada motor se calcula por cilindros, con su orden de encendido y su escape (D-126). Los motores suenan muy por encima del suelo y de la música.
 - **Radio del carro** (D-150): seis canciones propias (pop, metal, jazz, cumbia, funk y surf) que suenan de fondo al manejar. Se prende con la cuenta de salida, dice qué canción empezó y en la carrera siguiente sigue por donde iba. En la presentación y en la transmisión completa se calla; con la pantallita suena a la mitad, y baja cuando hablan los narradores. En dos en el mismo computador suena una sola. Volumen en Ajustes, Sonido.
-- **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva compresor: responde al instante y silba.
+- **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva seis cilindros en línea y responde al instante.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.
 - **Daño:** los golpes fuertes bajan la vida del carro. Sin vida o al caer a un vacío, vuelve a la vía unos segundos después.
 
-## Los siete carros
+## Los diez carros
+Diseños propios. Se tomó la forma general de los carros que corren rallies de verdad, nunca marcas, logos ni nombres (D-159).
 
 | Carro | Cómo es | De dónde sale la idea | Se gana en |
 |---|---|---|---|
 | Colibrí | Compacto de rally, 4x4, el más noble | Compactos del Grupo B: guardabarros cuadrados, alerón alto | Desde el comienzo |
-| Mula | Camioneta de monte, pesada y dura | Camionetas de rally raid | Desde el comienzo |
-| Avispa | Motor atrás, cola suelta | Grupo B de motor central | Garganta roja |
+| Grillo | Diminuto, liviano y de tracción adelante | Carros chiquitos que ganaron rallies de montaña en los sesenta | Desde el comienzo |
+| Mula | Camioneta de raid: trompa corta, repuestos en el platón, mucho recorrido | Camionetas T1+ del Dakar | Desde el comienzo |
+| Avispa | Motor atrás, cola suelta, redonda | Coupés clásicos de motor trasero en rally | Garganta roja |
+| Lince | Sedán 4x4 con toma de aire en el capó y alerón | Sedanes de rally de los noventa | Costa brava |
 | Sapo | Buggy de tubos, salta mucho | Buggies de desierto | Mar de sal |
-| Buitre | Coupé armado con compresor al aire | Coupés del cine posapocalíptico | Río arriba |
-| Toro | Tractomula recortada | Camiones armados | La refinería |
-| Cometa | Prototipo, el más rápido | Prototipos de subida de montaña | Última noche |
+| Buitre | Coupé de safari: capó largo, motor grande, alto del piso | Gran turismo preparados para rallies africanos | Río arriba |
+| Tapir | Campero cuadrado, lento y muy duro | Camperos de los primeros rallies del desierto | Paso helado |
+| Toro | Camión de rally con carpa de lona | Camiones del Dakar | La refinería |
+| Cometa | Prototipo con alas enormes, el más rápido | Prototipos de subida de montaña | Última noche |
+
+Los rivales corren en ellos: Nadia Vela en el Lince, Don Cemento en el Toro, Óxido en la Mula, Kilo en el Grillo, El Tuerto en el Buitre, Ruta Marín en la Avispa y Las Gemelas en el Sapo.
 
 ## Los nueve mapas
 Van en este orden. Cada recorrido está dibujado a mano; lo que cae en la pista cambia en cada carrera.
@@ -262,7 +268,6 @@ Mínima y Ultra no se han medido.
 - Probarlo en el proyector, con celulares reales y con mando.
 - Abrir la carta de la Travesía desde el celular: hoy solo se puede con teclado o mando.
 - El taller y la gasolina solo existen en las etapas abiertas.
-- Remodelar carros y cabinas con las referencias de abajo. Espera las instrucciones del dueño.
 - En la sala de amigos, escoger puesto: piloto, copiloto o transmisión.
 - La voz de la comentarista, y un guion más largo para los dos.
 - Repetición de la carrera y sacar el video.
@@ -273,6 +278,7 @@ Mínima y Ultra no se han medido.
 - Dibujo, sonido y menús: `apps/screen/invitados/derrape/`.
 - Paquete de la tienda: `apps/screen/vite.tienda.config.ts` y `store/juegos/derrape/tienda.json` (ahí se sube la versión). Lo arma `pnpm tienda` (D-140).
 - Rally: `rally.ts` (guion), `tale.ts` (cómo se cuenta), `career.ts` (lo que se guarda) y `town.ts` en las reglas; `rally-camp.ts` (campamento), `voices.ts` (frases en pantalla) y `ahead.ts` (arma la próxima etapa) en la pantalla.
+- Carros: `car-designs.ts` (los diez diseños, rines y escapes), `car-kit.ts` (piezas para armarlos), `car-models.ts` (los arma) y `livery.ts` (pinturas). Los números de cada uno están en `cars.ts`, en las reglas.
 - Cabinas: `cockpit.ts`. Resolución automática: `pace.ts`.
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
@@ -286,6 +292,8 @@ Mínima y Ultra no se han medido.
 - Pintura por capas: [88cars3d](https://88cars3d.com/2025/11/26/deconstructing-the-anatomy-of-real-car-paint/)
 
 ### Referencias para la remodelación
+La remodelación ya se hizo (D-159). El Buitre, el Cometa y los tres carros nuevos salieron de las referencias que están al final de esta tabla.
+
 Reunidas de textos y descripciones, no de fotos vistas: antes de modelar hay que abrir las galerías. De cada carro se toman proporciones y detalles, nunca marcas ni logos.
 
 | Carro | Se parece a | Qué tiene el de verdad por dentro | Dónde ver |
@@ -296,4 +304,7 @@ Reunidas de textos y descripciones, no de fotos vistas: antes de modelar hay que
 | Sapo | Buggy de arena | Tubos a la vista, volante negro, tablero lleno de relojes e interruptores; amortiguadores con depósito aparte y correas de tope | [Silodrome](https://silodrome.com/desert-dynamics-buggy/), [Pinterest](https://ru.pinterest.com/pin/650559108722676318/) |
 | Buitre | Ford Falcon XB de cine | Interruptor del compresor en la palanca, tubo de la jaula bajo el tablero, volante de dos radios | [ABC Falcons](https://www.abcfalcons.com/madmax2interceptors.html), [Drive](https://www.drive.com.au/caradvice/that-time-i-built-the-mad-max-interceptor/) |
 | Toro | Camión Kamaz del Dakar | Tres puestos con el mecánico corrido al centro, panel denso, cables sin tapar, cuatro paletas en el volante para la suspensión | [Goodwood](https://www.goodwood.com/grr/event-coverage/festival-of-speed/inside-an-11500hp-dakar-truck/) |
-| Cometa | Prototipo de montaña | Sin buscar todavía | — |
+| Cometa | Prototipo de montaña | — | [Peugeot 208 T16 Pikes Peak](https://www.carsales.com.au/editorial/details/full-details-peugeot-208-t16-pikes-peak-36289/) |
+| Mula (nueva) | Camionetas T1+ | — | [Hilux T1+](https://toyotagazooracing.com/dakar/release/2021/1117-01/), [Hunter T1+](https://www.topgear.com/car-news/motorsport/updated-prodrive-brx-hunter-t1-ready-dakar-2022), [categorías del Dakar](https://biser3a.com/dakar-rally-categories-explained/) |
+| Toro (retocado) | Camión Kamaz 43509 | — | [Red Bull](https://www.redbull.com/int-en/kamaz-truck-dakar-vehicle-profile) |
+| Grupo B en general | — | — | [HiConsumption](https://hiconsumption.com/motors/best-group-b-rally-cars/), [Motoring Research](https://www.motoringresearch.com/slideshow/the-greatest-group-b-rally-cars/), [Lancia 037](https://en.wikipedia.org/wiki/Lancia_Rally_037) |

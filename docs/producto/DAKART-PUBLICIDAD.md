@@ -73,17 +73,22 @@ Otras frases del juego que sirven de texto:
 - "La montaña se viene detrás. No mires el espejo."
 - "Bajar es más rápido que subir. La lava piensa lo mismo."
 
-## 5. Los siete carros
+## 5. Los diez carros
 
 | Carro | Cómo lo presenta el juego | Cómo se consigue |
 |---|---|---|
 | **Colibrí** | "Compacto de rally. Perdona casi todo." | Desde el comienzo |
-| **Mula** | "Camioneta de monte. Pesada, noble y dura." | Desde el comienzo |
+| **Grillo** | "Diminuto y de tracción adelante. Cabe por donde nadie cabe." | Desde el comienzo |
+| **Mula** | "Camioneta de raid. Se traga lo que otros esquivan." | Desde el comienzo |
 | **Avispa** | "Motor atrás, cola suelta. Pica si se descuidan." | Al pasar Garganta roja |
+| **Lince** | "Sedán 4x4 de los noventa. Muerde en cualquier piso." | Al pasar Costa brava |
 | **Sapo** | "Buggy de tubos. Salta más de lo que corre." | Al pasar Mar de sal |
-| **Buitre** | "Coupé del desierto, púas y compresor al aire." | Al pasar Río arriba |
-| **Toro** | "Tractomula recortada. Los demás se quitan." | Al pasar La refinería |
-| **Cometa** | "Prototipo. No debería existir y por eso corre." | Al terminar la historia |
+| **Buitre** | "Coupé de safari. Capó largo, motor grande y cola al aire." | Al pasar Río arriba |
+| **Tapir** | "Campero cuadrado. No corre: llega." | Al pasar Paso helado |
+| **Toro** | "Camión de rally. Los demás se quitan." | Al pasar La refinería |
+| **Cometa** | "Hecho para subir montañas. Más ala que carro." | Al terminar la historia |
+
+Las capturas de antes del 26 de diciembre de 2026 muestran la Mula, la Avispa, el Buitre, el Toro y el Cometa como eran antes. Hay que repetirlas.
 
 El de casi todas las capturas es el **Colibrí** blanco y rojo, con el número 07.
 

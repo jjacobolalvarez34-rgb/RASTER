@@ -1482,3 +1482,15 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Los rivales que se varan:** antes podían quedarse atrás y el jugador nunca los encontraba. Ahora el que tiene cita con la historia se mantiene adelante.
 
 **Costo:** el campo de lava toma unos 32 ms por cuadro en este computador, contra 26 del punto más pesado del desierto (calidad Media).
+
+## D-159 — Diez carros, con diseños propios basados en rallies de verdad (2026-12-26)
+
+**Qué:** se rehicieron la Mula, la Avispa, el Buitre y el Cometa; el Toro se limpió y quedó como camión de rally; y entraron tres nuevos: Grillo, Lince y Tapir. El Colibrí y el Sapo no se tocaron.
+
+**Por qué:** al dueño solo le gustaban el Colibrí y el Sapo, y pidió buscar qué carros corren de verdad para hacer diseños con esa base. Los carros anteriores salían de películas de desierto; estos salen de rallies.
+
+**Límite:** de los carros reales se toman proporciones y tipo de carro. Nunca marcas, logos ni nombres.
+
+**Código:** cada carro es una receta (`car-designs.ts`) hecha con piezas comunes (`car-kit.ts`). El alerón va aparte del casco, para que el garaje lo pueda cambiar.
+
+**Rivales:** cuatro cambiaron de carro. Kilo, el debutante, corre en el más chiquito.

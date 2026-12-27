@@ -3,6 +3,8 @@
 
 import { rideHeight } from '../../../../packages/games/derrape/physics.ts';
 import { carById } from '../../../../packages/games/derrape/cars.ts';
+import { DESIGNS } from './car-designs.ts';
+import type { Cabin } from './car-kit.ts';
 import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
 
@@ -23,7 +25,6 @@ const PLASTIC: Mat3 = { color: [0.042, 0.042, 0.046], rough: 0.85 };
 const SUEDE: Mat3 = { color: [0.085, 0.08, 0.077], rough: 0.98 };
 const LINER: Mat3 = { color: [0.34, 0.33, 0.31], rough: 0.98 };
 const CAGE: Mat3 = { color: [0.3, 0.3, 0.31], rough: 0.45, metal: 0.5 };
-const RUSTY: Mat3 = { color: [0.2, 0.09, 0.045], rough: 0.85, metal: 0.3, layer: 'oxido' };
 const IRON: Mat3 = { color: [0.2, 0.2, 0.21], rough: 0.5, metal: 0.8, layer: 'oxido' };
 const CHROME: Mat3 = { color: [0.7, 0.7, 0.72], rough: 0.2, metal: 1 };
 const RED: Mat3 = { color: hex('#8e1420'), rough: 0.8 };
@@ -32,14 +33,19 @@ const GLOVE: Mat3 = { color: hex('#22242b'), rough: 0.9 };
 const LEATHER: Mat3 = { color: [0.02, 0.018, 0.017], rough: 0.7 };
 const lit = (color: V3, glow: number): Mat3 => ({ color, glow, layer: 'brillo' });
 
+/** Las medidas de la cabina son las mismas de la carrocería; aquí solo va dónde están los ojos y de qué está forrada. */
+const body = (id: string): Cabin => DESIGNS[id]!.cabin!;
 const INSIDE: Record<string, Inside> = {
-  colibri: { eye: [0.36, 1.17, -0.18], back: -1.8, front: 0.82, rearTop: -1.38, frontTop: 0.14, roof: 1.36, belt: 0.92, wide: 0.77, top: 0.62, dash: SUEDE, trim: RED },
-  mula: { eye: [0.42, 1.6, 0.12], back: -0.52, front: 1.06, rearTop: -0.42, frontTop: 0.5, roof: 1.82, belt: 1.12, wide: 0.88, top: 0.72, dash: PLASTIC, trim: TAN },
-  avispa: { eye: [0.35, 1.03, -0.3], back: -1.2, front: 0.92, rearTop: -0.42, frontTop: 0.02, roof: 1.16, belt: 0.78, wide: 0.76, top: 0.54, dash: SUEDE, trim: { color: hex('#c79a1e'), rough: 0.7 } },
+  colibri: { ...body('colibri'), eye: [0.36, 1.17, -0.18], dash: SUEDE, trim: RED },
+  grillo: { ...body('grillo'), eye: [0.32, 1.12, -0.24], dash: { color: hex('#5a3420'), rough: 0.6 }, trim: TAN },
+  mula: { ...body('mula'), eye: [0.41, 1.6, -0.02], dash: PLASTIC, trim: { color: hex('#2c5fa8'), rough: 0.7 } },
+  tapir: { ...body('tapir'), eye: [0.42, 1.64, -0.1], dash: PLASTIC, trim: TAN },
+  lince: { ...body('lince'), eye: [0.37, 1.2, -0.16], dash: SUEDE, trim: { color: hex('#2450d8'), rough: 0.75 } },
+  avispa: { ...body('avispa'), eye: [0.35, 1.08, -0.22], dash: SUEDE, trim: { color: hex('#c79a1e'), rough: 0.7 } },
   sapo: { eye: [0, 1.34, -0.14], back: -0.45, front: 0.72, rearTop: -0.55, frontTop: 0.12, roof: 1.58, belt: 0.86, wide: 0.44, top: 0.44, dash: IRON, trim: RED, solo: true, bare: true },
-  buitre: { eye: [0.36, 1.2, -0.7], back: -1.72, front: 0.28, rearTop: -0.86, frontTop: -0.36, roof: 1.38, belt: 0.95, wide: 0.8, top: 0.58, dash: RUSTY, trim: IRON },
-  toro: { eye: [0.46, 2.02, 0.16], back: -0.42, front: 1.0, rearTop: -0.38, frontTop: 0.66, roof: 2.36, belt: 1.42, wide: 1.0, top: 0.88, dash: IRON, trim: RUSTY },
-  cometa: { eye: [0, 0.93, -0.12], back: -0.5, front: 0.84, rearTop: -0.4, frontTop: 0.3, roof: 1.1, belt: 0.68, wide: 0.42, top: 0.24, dash: { color: [0.03, 0.03, 0.034], rough: 0.35 }, trim: { color: hex('#1b6f8f'), rough: 0.5 }, solo: true, bare: true },
+  buitre: { ...body('buitre'), eye: [0.35, 1.19, -0.56], dash: LEATHER, trim: TAN },
+  toro: { ...body('toro'), eye: [0.46, 2.02, 0.16], dash: IRON, trim: TAN },
+  cometa: { ...body('cometa'), eye: [0.34, 1.07, -0.18], dash: { color: [0.03, 0.03, 0.034], rough: 0.35 }, trim: { color: hex('#1b6f8f'), rough: 0.5 } },
 };
 
 export interface Cockpit {
@@ -133,11 +139,6 @@ export function cockpit(id: string): Cockpit {
       s.use(PLASTIC).tube([0, c.roof - 0.02, c.frontTop], [0, c.roof - 0.07, c.frontTop + 0.075], 0.008, 0.008, 6);
       s.use(PLASTIC).with({ t: [0, c.roof - 0.075, c.frontTop + 0.07], r: [0.12, 0.2, 0], s: 0.7 }, () => { s.box(0.24, 0.062, 0.025, 0, 0, 0, [0.94, 1]); s.use({ color: [0.012, 0.016, 0.02], rough: 0.05, layer: 'vidrio' }).box(0.225, 0.05, 0.004, 0, 0, -0.014); });
       seat(s, -ex, c.belt - 0.26, ez - 0.24, SUEDE, c.trim);
-    }
-    if (spec.id === 'cometa') {
-      // Arco de la burbuja, delgado para no tapar.
-      const arc = (z: number, k: number): V3[] => Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * Math.PI; return [Math.cos(a) * 0.4 * k, 0.64 + Math.sin(a) * 0.46 * k, z - Math.sin(a) * 0.16]; });
-      for (const [z, k] of [[0.72, 0.94], [-0.42, 0.98]] as const) { const q = arc(z, k); s.use(PLASTIC); for (let i = 1; i < q.length; i++) s.tube(q[i - 1]!, q[i]!, 0.011, 0.011, 6); }
     }
     seat(s, ex, c.belt - 0.26, ez - 0.24, SUEDE, c.trim);
   });

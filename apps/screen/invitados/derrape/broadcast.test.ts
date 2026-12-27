@@ -88,8 +88,9 @@ describe('DAKART: transmisión', () => {
   it('si alguien se estrella, la cámara va para allá', () => {
     const r = start(4);
     let hit = -1;
-    const { shots, lines } = air(r, 30, 3, true, (t) => { if (hit >= 0 || t < 22) return []; hit = 3; return [{ type: 'choque', who: 3, hard: 12 } as RaceEvent]; });
-    expect(shots.some((s) => s.who === 3 && s.at >= 22 && s.at < 24)).toBe(true);
+    // A los 21 s hay otro golpe de verdad, y entre dos golpes la cámara espera 2,5 s.
+    const { shots, lines } = air(r, 33, 3, true, (t) => { if (hit >= 0 || t < 25) return []; hit = 3; return [{ type: 'choque', who: 3, hard: 12 } as RaceEvent]; });
+    expect(shots.some((s) => s.who === 3 && s.at >= 25 && s.at < 27)).toBe(true);
     expect(lines.some((l) => l.includes(r.racers[3]!.name))).toBe(true);
   }, 60_000);
   it('con la grabación, todo lo que dice quien relata se puede oír, y cada tanto se vuelve a la cabina', () => {

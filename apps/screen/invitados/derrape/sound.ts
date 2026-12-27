@@ -8,7 +8,7 @@ import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
 import type { Clip } from './narrator.ts';
 
 /** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
-const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4 };
+const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4, grillo: 0.8, lince: 0.95, tapir: 0.35 };
 /** Cuánto eco devuelve cada mapa. */
 const ECHO: Record<string, number> = { canon: 0.5, ciudad: 0.5, refineria: 0.4, bosque: 0.24, selva: 0.24, volcan: 0.3 };
 const BPM = 174;
