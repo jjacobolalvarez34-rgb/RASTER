@@ -4,6 +4,7 @@
 import { CARS } from '../../../../packages/games/derrape/cars.ts';
 import { rideHeight } from '../../../../packages/games/derrape/physics.ts';
 import type { Tire } from '../../../../packages/games/derrape/setup.ts';
+import { lampsOf, type Lamp } from './lamps.ts';
 import { cabin, CHROME, DARK, hull, PAINT, PAINT2, roofOf, RUBBER, spoiler, STEEL, type Built } from './car-kit.ts';
 import { DESIGNS, PIPES, RIMS } from './car-designs.ts';
 import { hollow } from './cockpit.ts';
@@ -12,6 +13,8 @@ import { hex, Shape } from './mesh.ts';
 
 export interface CarModel {
   body: MeshData;
+  /** Faros y luces de atrás, desde el centro del carro. */
+  lamps: Lamp[];
   front: V3[];
   rear: V3[];
   pipes: V3[];
@@ -96,7 +99,7 @@ export function carModel(id: string, wing?: number): CarModel {
   });
   const L = spec.size[2] / 2, y = drop + spec.size[1] * 0.45, x = spec.size[0] * 0.33;
   return {
-    body: s.done(34), front: [[x, y, L], [-x, y, L]], rear: [[x, y, -L], [-x, y, -L]],
+    lamps: lampsOf(s), body: s.done(34), front: [[x, y, L], [-x, y, L]], rear: [[x, y, -L], [-x, y, -L]],
     pipes: (PIPES[spec.id] ?? [[0.45, 0.3, -L - 0.02]]).map(([px, py, pz]): V3 => [px, py + drop, pz]),
     hubs: [[spec.track / 2, spec.base / 2], [-spec.track / 2, spec.base / 2], [spec.track / 2, -spec.base / 2], [-spec.track / 2, -spec.base / 2]],
   };

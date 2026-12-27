@@ -437,7 +437,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   3. [x] **Garaje y editor de carros:** ajustes predeterminados para quien no sabe, ajustes generales y ajustes avanzados. Más realista: tamaño y tipo de llanta, alerones, suspensión por partes y más.
   4. [x] **En primera persona, mirar atrás es mirar el retrovisor,** y que se vea lo que hay detrás.
   5. [x] **El vidrio se rompe con los choques.** Cuidar el detalle y el rendimiento.
-  6. [ ] **Luces del carro de día y de noche:** que se vean bien, con su resplandor, y que la luz se note a través del humo y del polvo.
+  6. [x] **Luces del carro de día y de noche:** que se vean bien, con su resplandor, y que la luz se note a través del humo y del polvo.
   7. [ ] **Muchas grabaciones de DAKART y de PULSO,** y más contenido en general. Incluye los tres videos del en vivo que estaban en pausa.
   8. [ ] Seguir con los demás pendientes (DAKART 1.0.4 y la tienda).
   9. [ ] **Pasarle las variables de Cloudflare** al final o cuando las pida.

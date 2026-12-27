@@ -18,6 +18,7 @@ import { carModel, openBody, wheelModel, PAINTS, type CarModel } from './car-mod
 import { crewModel, faceAt, familyOf, hostModel } from './cast.ts';
 import { heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
 import { DESIGNS } from './car-designs.ts';
+import { airOf, burnt, flare, haze, HEADS } from './lamps.ts';
 import { cracks, CRACKS, windshield } from './glass.ts';
 import { GLASS, cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3 } from './gl.ts';
@@ -135,7 +136,7 @@ export class Stage {
   }
   /** Tablero, agujas, volante y brazos del carro propio. */
   private cabin(out: Thing[], c: Car, m: Mat, paint: number): void {
-    const k = this.inside(c.spec.id, c.spec), [p1, p2] = PAINTS[paint % PAINTS.length]!, base = { paint: p1, paint2: p2 };
+    const k = this.inside(c.spec.id, c.spec), [p1, p2] = PAINTS[paint % PAINTS.length]!, base = { paint: p1, paint2: p2, indoor: true };
     const put = (mesh: Mesh, local: Mat, shadow = true): void => { out.push({ mesh, m: mul(m, local), ...base, shadow }); };
     put(k.mesh, mat());
     const cos = Math.cos(RAKE), sin = Math.sin(RAKE), tilt = (p: V3, a: number): Mat => { const x = Math.cos(a), y = Math.sin(a); return frame([x, -y * cos, -y * sin], [y, x * cos, x * sin], [0, -sin, cos], p); };
@@ -370,9 +371,9 @@ export class Stage {
     this.kick(clamp(1.1 - d / 45, 0, 0.9));
   }
 
-  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec; lift?: number; work?: number }): void {
+  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; front?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec; lift?: number; work?: number }): void {
     const rig = this.rig(id, o.spec), sp = rig.spec, [paint, paint2] = PAINTS[o.paint % PAINTS.length]!;
-    out.push({ mesh: o.open ? this.inside(id, o.spec).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents, cracks: o.dents && !o.open ? this.broken(id, o.dents) : undefined });
+    out.push({ mesh: o.open ? this.inside(id, o.spec).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, front: o.front, indoor: o.open, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents, cracks: o.dents && !o.open ? this.broken(id, o.dents) : undefined });
     // La carrocería se armó con las medidas de fábrica; las ruedas cuelgan según la suspensión que lleve puesta.
     const on = o.spec ?? sp, set = on.set, sag = 9.81 / ((on.stiff * 2 * Math.PI) ** 2 * 0.62);
     rig.model.hubs.forEach(([x, z], n) => {
@@ -438,6 +439,8 @@ export class Stage {
     const mid = (this.mid = tv ? { x: tv.look[0], z: tv.look[2] } : { x: c.x, z: c.z });
     /** Qué tan lejos queda algo: por la vía o, en campo abierto, en línea recta. */
     const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - mid.x, o.z - mid.z) : Math.abs(o.s - c.s));
+    this.dusk = this.fresh ? (mood.head ? 1 : 0) : clamp(this.dusk + (mood.head ? dt : -dt) * 0.8, 0, 1);
+    const seen: { a: Racer; n: number; m: Mat; far: number }[] = [];
     r.racers.forEach((a, n) => {
       const far = Math.hypot(a.car.x - mid.x, a.car.z - mid.z);
       if (w && (n || tv) && dt > 0 && far > 60 && far < 1500) this.plume(a, dt);
@@ -447,9 +450,10 @@ export class Stage {
       const m = Stage.pose(a.car, r.rest);
       // En el taller: el gato lo levanta, las llantas salen y vuelven una por una, y la lata se va enderezando.
       const lift = a.fix * a.fix * (3 - 2 * a.fix), work = n ? 0 : (r.trek?.stop ?? 0) / REPAIR;
+      if (!a.out) seen.push({ a, n, m, far });
       if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
       if (cab && !n) this.cabin(things, a.car, m, a.paint);
-      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 : 0.35, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
       if (n < MAX_CREW) this.shadow(n, a.car, t);
     });
@@ -481,7 +485,6 @@ export class Stage {
     this.camera(r, dt, time);
 
     axes(c, M);
-    const head = mood.head ? { p: [c.x + M[6]! * 1.6 + M[3]! * 0.3, c.y + M[7]! * 1.6 + M[4]! * 0.3, c.z + M[8]! * 1.6 + M[5]! * 0.3] as V3, d: [M[6]! * 0.996, M[7]! - 0.07, M[8]! * 0.996] as V3, k: 4.6 } : null;
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
     if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
     const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || this.home || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop && !this.home), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
@@ -501,14 +504,54 @@ export class Stage {
       for (let i = 0; i < 3; i++) to[i] = eye[i]! + lerp((to[i]! - eye[i]!) / 10, (p[i]! - eye[i]!) / d, e) * 10;
       fov = lerp(fov, 2 * Math.atan((GLASS[0] / 0.6) * 0.5625 / d), e);
     }
+    const heads = this.shine(seen, eye, mood, cab, tv?.who ?? 0, lights);
     if (this.look) { to[0] = this.look[0]; to[1] = this.look[1]; to[2] = this.look[2]; }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.4);
     const roll = shaky(time, 5) * k * 0.05 + (hood || tv ? 0 : clamp(c.drift, -0.6, 0.6) * 0.06);
     const up: V3 = hood ? U : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
     return {
-      eye, to, up, fov, rear, screen, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, head,
+      eye, to, up, fov, rear, screen, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, heads,
       mirrorY: c.y - rideHeight(c.spec), speed: tv ? 0 : (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: tv || this.home ? 0 : Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
     };
+  }
+  /** Qué tan de noche va la luz de los carros: sube y baja despacio cuando entra una tormenta. */
+  private dusk = 0;
+  /** Faros, luces de atrás y haces. Devuelve los que alumbran la vía; los resplandores quedan en las partículas. */
+  private shine(seen: { a: Racer; n: number; m: Mat; far: number }[], eye: V3, mood: Mood, cab: boolean, who: number, lights: Light[]): Shot['heads'] {
+    const heads: Shot['heads'] = [], out = (this.particles.shine = [] as Particles['shine']), night = this.dusk, air = airOf(mood.rain, mood.mist[0]) * night;
+    seen.sort((p, q) => (p.n === who ? -1 : q.n === who ? 1 : p.far - q.far));
+    for (const [i, { a, n, m, far }] of seen.entries()) {
+      const F: V3 = [m[8]!, m[9]!, m[10]!], at = (p: V3): V3 => [0, 1, 2].map((k) => m[k]! * p[0] + m[4 + k]! * p[1] + m[8 + k]! * p[2] + m[12 + k]!) as V3;
+      const live = this.rig(a.car.spec.id, a.car.spec).model.lamps.filter((l) => !burnt(l, a.dents)), front = live.filter((l) => !l.rear), own = n === who, all = this.rig(a.car.spec.id, a.car.spec).model.lamps.filter((l) => !l.rear).length;
+      // El propio va siempre de primero; con todos los faros rotos, alumbra cero.
+      if (own && !front.length) heads.push({ p: [0, 0, 0], d: F, k: 0 });
+      if (front.length && heads.length < HEADS && far < 110) {
+        const p = front.reduce((s, l): V3 => [s[0] + l.p[0] / front.length, s[1] + l.p[1] / front.length, Math.max(s[2], l.p[2])], [0, 0, 0] as V3), d: V3 = [F[0], F[1] - 0.075, F[2]], l = Math.hypot(...d);
+        heads.push({ p: at([p[0], Math.min(p[1], 0.45), p[2] + 0.12]), d: [d[0] / l, d[1] / l, d[2] / l], k: (own ? 5 : 2) * (0.1 + 0.9 * night) * Math.sqrt(front.length / all) });
+      }
+      const stop = a.input.brake > 0.1 || a.input.hand, dust = i < 7 && !own && far < 160 ? haze(this.particles.list, eye, at([0, 0.2, 0])) : 0;
+      // Un carro con seis faroles no encandila el triple que uno con dos.
+      const crowd = Math.min(1, Math.sqrt(2 / Math.max(1, front.length)));
+      if (stop && night > 0.3 && far < 40) lights.push({ p: at([0, 0.25, -a.car.spec.size[2] / 2 - 0.5]), c: [1.3 * night, 0.08, 0.04], reach: 6 });
+      for (const [k, l] of live.entries()) {
+        if ((cab && own) || (far > 90 && k % 2)) continue;
+        const p = at(l.p), e: V3 = [eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]], d = Math.hypot(...e) || 1, face = ((e[0] * F[0] + e[1] * F[1] + e[2] * F[2]) / d) * (l.rear ? -1 : 1);
+        if (face < 0.04 || d > 420) continue;
+        const near: V3 = [p[0] + (e[0] / d) * 0.22, p[1] + (e[1] / d) * 0.22, p[2] + (e[2] / d) * 0.22], beam = face ** 5, on = (l.rear ? 1 : crowd) * (l.rear ? (stop ? 0.5 + 0.5 * night : 0.06 + 0.3 * night) : (0.12 + 0.88 * night) * (0.2 + 0.8 * beam));
+        const c: V3 = l.rear ? [5, 0.22, 0.1] : l.c[2] < 0.5 ? [5, 3.1, 0.9] : [5, 4.5, 3.6], grow = l.rear ? (stop ? 3.4 : 2.2) : 2 + 5 * beam * (0.35 + 0.65 * night);
+        out.push(flare(KIND.faro, near, [0, 0, 0], c, on * Math.min(1, face * 4) * (1 - 0.65 * dust), Math.min(l.r, 0.13) * grow + d * 0.0035 * (0.4 + beam)));
+        // Entre el polvo el faro pierde el centro y gana un halo grande, del color del polvo.
+        if (dust > 0.08) { const t = mood.dust; out.push(flare(KIND.faro, near, [0, 0, 0], [c[0] * (0.35 + t[0]), c[1] * (0.35 + t[1]), c[2] * (0.35 + t[2])], on * dust * (l.rear ? 0.4 : 0.3) * Math.min(1, face * 3), 0.5 + dust * (l.rear ? 1 : 2.2) + d * 0.012)); }
+      }
+      // Los dos haces de afuera se dibujan en el aire: con lluvia, nieve o ceniza se ven más.
+      if (air > 0.02 && far < 90 && front.length) for (const s of [1, -1]) {
+        const l = front.reduce((q, w) => (w.p[0] * s > q.p[0] * s ? w : q));
+        if (l.p[0] * s < 0.1) continue;
+        const len = own ? 15 : 11;
+        out.push(flare(KIND.haz, at(l.p), [F[0] * len + m[0]! * s * 0.5, F[1] * len - 0.5, F[2] * len + m[2]! * s * 0.5], l.c[2] < 0.5 ? [1, 0.78, 0.4] : [1, 0.93, 0.8], air * (own ? 0.8 : 1.15), 1.5));
+      }
+    }
+    return heads;
   }
   private look: V3 | null = null;
 
@@ -833,7 +876,7 @@ export class Stage {
     const far = 5.4 + sp.size[2] * 0.72;
     // El carro queda a la derecha: a la izquierda va el menú.
     return {
-      eye: [-1.4, 1.75, -far], to: [2.15, 0.62 + sp.size[1] * 0.12, 0], up: [0, 1, 0], fov: 0.82, focus: [0, 0.5, 0], vel: [0, 0, 0], time, things, head: null, mirrorY: 0, speed: 0, hurt: 0, mood: GARAGE, scenery: null, marks: this.marks, strips: 2.6,
+      eye: [-1.4, 1.75, -far], to: [2.15, 0.62 + sp.size[1] * 0.12, 0], up: [0, 1, 0], fov: 0.82, focus: [0, 0.5, 0], vel: [0, 0, 0], time, things, heads: [], mirrorY: 0, speed: 0, hurt: 0, mood: GARAGE, scenery: null, marks: this.marks, strips: 2.6,
       lights: [{ p: [-2.6, 2.4, -2.6], c: [2.6, 2.7, 3], reach: 12 }, { p: [3, 1.6, -2], c: [3, 0.4, 0.9], reach: 10 }, { p: [0.5, 3.6, 2.4], c: [1.6, 2.2, 3.6], reach: 12 }],
     };
   }

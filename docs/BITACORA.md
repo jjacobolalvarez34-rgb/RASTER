@@ -7462,3 +7462,20 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** el sonido, que nadie ha oído todavía, y cuánto estorba la vista manejando con el parabrisas muy roto.
 
 **Sigue:** las luces de los carros, de día y de noche.
+
+## 2026-12-26 — Paso 182: las luces de los carros
+
+**Pedido del dueño:** luces que se vean bien de día y de noche, con resplandor, y que se vean entre el humo y el polvo.
+
+**Qué se hizo (D-163):**
+- Faros y luces de atrás en los diez carros, con resplandor hacia la cámara, haz en el aire y luz sobre la vía (`lamps.ts`).
+- El polvo y el humo se iluminan con los faros, los frenos, los faroles y las explosiones.
+- Los faros se rompen con los golpes.
+- El mundo abierto y su pasto ahora reciben la luz de los faros.
+- En las calidades bajas, que no tienen resplandor general, el halo lo pone cada faro.
+
+**Cómo se probó:** tres pruebas nuevas y las 51 de la pantalla de DAKART en verde; tipos y ESLint sin errores. Fotos en ciudad, refinería, bosque, selva, salar y cuatro etapas del rally, en Alta, Baja y Mínima. Costo medido dos veces con y sin los faros nuevos.
+
+**Sin comprobar:** manejar una etapa de noche completa con una persona, y la pantalla dividida.
+
+**Sigue:** las grabaciones de los dos juegos con los carros, el vidrio y las luces nuevas.

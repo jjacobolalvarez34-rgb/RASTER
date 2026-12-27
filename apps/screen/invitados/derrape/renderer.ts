@@ -43,7 +43,7 @@ export const PRESETS: Record<Preset, Quality> = {
   ultra: { scale: 1.25, hdr: true, shadow: 4096, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 760, swap: 130, grains: 1, tufts: 128 },
 };
 
-export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array }
+export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; front?: number; indoor?: boolean; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array }
 export interface Light { p: V3; c: V3; reach: number }
 export interface Shot {
   eye: V3;
@@ -56,7 +56,8 @@ export interface Shot {
   time: number;
   things: Thing[];
   lights: Light[];
-  head: { p: V3; d: V3; k: number } | null;
+  /** Los faros que alumbran, el propio primero (los que quepan según la calidad). */
+  heads: { p: V3; d: V3; k: number }[];
   /** Altura del plano que refleja (charcos). */
   mirrorY: number;
   speed: number;
@@ -79,12 +80,14 @@ export interface Shot {
 const SMOOTH = new Float32Array(32), WHOLE = new Float32Array(16);
 const WHITE: V3 = [0.8, 0.8, 0.8];
 const LIGHTS_FOG = 6;
+/** Cuántos faros alumbran la vía: en Baja solo el propio. */
+const headsOf = (q: Quality): number => (q.lights > 3 ? 4 : q.hdr ? 2 : 1);
 /** Dirección del sol de un clima. */
 export function sunOf(m: Mood): V3 {
   const az = (m.sun[0] * Math.PI) / 180, el = (m.sun[1] * Math.PI) / 180;
   return norm([Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]);
 }
-const WORLD_FRAG = worldFrag(S.COMMON), TUFT_FRAG = tuftFrag(S.COMMON);
+const WORLD_FRAG = worldFrag(S.COMMON, S.BEAM), TUFT_FRAG = tuftFrag(S.COMMON, S.BEAM);
 
 export class Renderer {
   q: Quality = PRESETS.media;
@@ -221,7 +224,7 @@ export class Renderer {
       this.sky({ ...shot, eye }, m, ['HDR'], sun);
     }
 
-    const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`] : []), ...(t.mirror && flat && (!ground || film !== null) ? ['MIRROR'] : [])];
+    const defs = [...(q.hdr ? ['HDR'] : []), ...(shadowVP ? [`SHADOW ${q.soft}`] : []), ...(q.detail ? ['DETAIL'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`, `HEADS ${headsOf(q)}`] : []), ...(t.mirror && flat && (!ground || film !== null) ? ['MIRROR'] : [])];
     if (shot.rear) this.behind(shot, shot.rear, defs, sun, shadowVP);
     const out = t.main?.fb ?? this.dest?.fb ?? null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.ms?.fb ?? out);
@@ -268,7 +271,7 @@ export class Renderer {
       p.f('uMark', d[0] * 0.16, d[1] * 0.16, d[2] * 0.16, 0.6);
       shot.marks.draw();
     }
-    const hdr = q.hdr ? ['HDR'] : [], depth = t.copy ? ['DEPTH'] : [];
+    const lit = q.lights ? [`LIGHTS ${q.lights}`, `HEADS ${headsOf(q)}`] : [], hdr = q.hdr ? ['HDR'] : [], depth = t.copy ? ['DEPTH'] : [];
     if (shot.scenery?.water) {
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
       const p = this.prog('agua', S.SCENE_VERT, S.WATER_FRAG, [...hdr, ...depth, ...(t.mirror && flat ? ['MIRROR'] : [])]).use(), m = mat(), wc = shot.mood.water ?? { color: WHITE, deep: WHITE };
@@ -281,8 +284,9 @@ export class Renderer {
       gl.drawElements(gl.TRIANGLES, shot.scenery.water.count, gl.UNSIGNED_INT, 0);
     }
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    const sp = this.prog('grano', S.SPARK_VERT, S.SPARK_FRAG, [...hdr, ...depth]).use();
+    const sp = this.prog('grano', S.SPARK_VERT, S.SPARK_FRAG, [...hdr, ...depth, ...lit]).use();
     this.common(sp, shot, vp, sun);
+    if (q.lights) this.lamps(sp);
     sp.f('uInside', shot.inside ?? 0).f('uRight', view[0]!, view[4]!, view[8]!).f('uUp', view[1]!, view[5]!, view[9]!).f('uPx', 1 / w, 1 / h).f('uClipZ', near, far);
     if (t.copy) sp.tex('uDepth', 3, gl.TEXTURE_2D, t.copy.depth);
     particles.draw(sp, shot.scenery ? shot.mood.rain : undefined, shot.eye, shot.vel, shot.time);
@@ -310,8 +314,9 @@ export class Renderer {
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    const p = this.prog('grano', S.SPARK_VERT, S.SPARK_FRAG, q.hdr ? ['HDR'] : []).use();
+    const p = this.prog('grano', S.SPARK_VERT, S.SPARK_FRAG, [...(q.hdr ? ['HDR'] : []), ...(q.lights ? [`LIGHTS ${q.lights}`, `HEADS ${headsOf(q)}`] : [])]).use();
     this.common(p, from, vp, sun);
+    if (q.lights) this.lamps(p);
     p.f('uInside', shot.inside ?? 0).f('uRight', view[0]!, view[4]!, view[8]!).f('uUp', view[1]!, view[5]!, view[9]!).f('uPx', 1 / w, 1 / h).f('uClipZ', 0.1, ground ? 6000 : q.far);
     this.grains.draw(p, undefined, rear.eye, shot.vel, shot.time);
     gl.disable(gl.BLEND);
@@ -320,6 +325,13 @@ export class Renderer {
   private turn = 0;
   private grains: Particles | null = null;
 
+  private readonly headP = new Float32Array(16);
+  private readonly headD = new Float32Array(12);
+  private lamps(p: Program): void {
+    const n = this.q.lights, h = headsOf(this.q);
+    p.v4('uLight[0]', this.lightP.subarray(0, n * 4)).v4('uLightCol[0]', this.lightC.subarray(0, n * 4)).v4('uHead[0]', this.headP.subarray(0, h * 4)).v3('uHeadDir[0]', this.headD.subarray(0, h * 3));
+
+  }
   private common(p: Program, shot: Shot, vp: Mat, sun: V3): void {
     const { gl } = this, m = shot.mood;
     p.m('uVP', vp).f('uEye', ...shot.eye).f('uSun', ...sun).f('uSunCol', ...m.sunCol).f('uSkyTop', ...m.top).f('uSkyMid', ...m.mid).f('uSkyLow', ...m.low).f('uFogCol', ...m.fog);
@@ -341,6 +353,8 @@ export class Renderer {
 
   private pickLights(shot: Shot): void {
     const f = shot.focus, near = shot.lights.map((l) => ({ l, d: Math.hypot(l.p[0] - f[0], l.p[1] - f[1], l.p[2] - f[2]) - l.reach })).sort((a, b) => a.d - b.d);
+    this.headP.fill(0);
+    shot.heads.slice(0, 4).forEach((l, i) => { this.headP.set([...l.p, l.k], i * 4); this.headD.set(l.d, i * 3); });
     this.lightP.fill(0);
     this.lightC.fill(0);
     for (let i = 0; i < Math.min(6, near.length); i++) {
@@ -364,9 +378,7 @@ export class Renderer {
       p.f('uSteep', ...m.land.steep, LAYER[m.land.steepLayer]).f('uWet', m.wet).f('uSnow', 0).f('uHot', m.hot ?? 0).f('uWaterY', sc?.track.waterY ?? -999).f('uCaustic', q.caustics && sc?.water && pass === 'escena' ? 1 : 0);
       if (shadowVP && t.shadow) p.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
       if (q.lights) {
-        p.v4('uLight[0]', this.lightP.subarray(0, q.lights * 4)).v4('uLightCol[0]', this.lightC.subarray(0, q.lights * 4));
-        if (shot.head) p.f('uHead', ...shot.head.p, shot.head.k).f('uHeadDir', ...shot.head.d);
-        else p.f('uHead', 0, 0, 0, 0);
+        this.lamps(p);
       }
       if (t.mirror && pass === 'escena') p.tex('uMirror', 4, gl.TEXTURE_2D, t.mirror.tex).f('uMirrorY', shot.mirrorY);
       if (px) p.f('uPx', ...px);
@@ -382,7 +394,7 @@ export class Renderer {
       const x = o.m[12]!, y = o.m[13]!, z = o.m[14]!, r = o.mesh.radius * Math.max(Math.hypot(o.m[0]!, o.m[1]!, o.m[2]!), Math.hypot(o.m[4]!, o.m[5]!, o.m[6]!), Math.hypot(o.m[8]!, o.m[9]!, o.m[10]!));
       if (Math.hypot(x - eye[0], z - eye[2]) - r > (ground && !dark ? 3200 : far) || !sees(planes, x, y, z, r)) continue;
       p.m('uModel', o.m);
-      if (!dark) p.f('uPaint', ...(o.paint ?? WHITE)).f('uPaint2', ...(o.paint2 ?? WHITE)).f('uLamp', o.brake ?? 1, o.hurt ?? 0, 1);
+      if (!dark) p.f('uPaint', ...(o.paint ?? WHITE)).f('uPaint2', ...(o.paint2 ?? WHITE)).f('uLamp', o.brake ?? 1, o.hurt ?? 0, 1).f('uFront', o.front ?? 1).f('uIndoor', o.indoor ? 1 : 0);
       if (!dark && (o.skin || worn)) {
         const k = o.skin;
         worn = !!k;
@@ -414,11 +426,12 @@ export class Renderer {
       g.f('uEye', ...eye).tex('uMats', 0, gl.TEXTURE_2D_ARRAY, this.mats).f('uClip', clip).f('uWaterY', sc.track.waterY).f('uTime', shot.time);
       if (t.mirror && defs.includes('MIRROR')) g.tex('uMirror', 4, gl.TEXTURE_2D, t.mirror.tex).f('uPx', ...px!);
       if (shadowVP && t.shadow) g.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
-      if (q.lights) g.v4('uLight[0]', this.lightP.subarray(0, q.lights * 4)).v4('uLightCol[0]', this.lightC.subarray(0, q.lights * 4));
+      if (q.lights) this.lamps(g);
       ground.draw(g, planes, eye, pass === 'reflejo' ? 3000 : 12000, (pass === 'reflejo' ? 0.5 : 1) * clamp(q.far / 420, 0.65, 1.4));
       if (pass === 'reflejo' || !q.tufts) return;
       const u = this.prog('pasto', TUFT_VERT, TUFT_FRAG, defs.filter((d) => !d.startsWith('LIGHTS'))).use();
       this.common(u, shot, vp, sun);
+      if (q.lights) this.lamps(u);
       u.f('uWaterY', sc.track.waterY);
       if (shadowVP && t.shadow) u.m('uShadowVP', shadowVP).tex('uShadow', 2, gl.TEXTURE_2D, t.shadow.depth).f('uShadowPx', 1 / q.shadow);
       ground.tufts(u, q.tufts);

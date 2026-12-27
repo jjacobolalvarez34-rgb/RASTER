@@ -4,15 +4,17 @@ import { clamp, noise } from '../../../../packages/games/derrape/util.ts';
 import { MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import type { GL, Program, V3 } from './gl.ts';
 
-export const KIND = { humo: 0, raya: 1, brillo: 2, astilla: 3 } as const;
+export const KIND = { humo: 0, raya: 1, brillo: 2, astilla: 3, faro: 4, haz: 5 } as const;
 export interface Grain { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; grow: number; life: number; age: number; r: number; g: number; b: number; a: number; kind: number; fall: number; drag: number; seed: number }
 
-const MAX = 2600;
+const MAX = 2800;
 export class Particles {
   readonly list: Grain[] = [];
   private readonly data = new Float32Array(MAX * 12);
   private readonly buffer: WebGLBuffer;
   private readonly vao: WebGLVertexArrayObject;
+  /** Resplandores y haces de este cuadro (lamps.ts): van encima del humo. */
+  shine: Grain[] = [];
   /** De 0 a 1: cuánto se dibuja (calidad). */
   amount = 1;
 
@@ -26,7 +28,7 @@ export class Particles {
     gl.bindVertexArray(null);
   }
   add(kind: number, p: V3, v: V3, c: V3, a: number, size: number, life: number, o: { grow?: number; fall?: number; drag?: number } = {}): void {
-    if (this.list.length >= MAX - 700 || Math.random() > this.amount) return;
+    if (this.list.length >= MAX - 900 || Math.random() > this.amount) return;
     this.list.push({ x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], size, grow: o.grow ?? 0, life, age: 0, r: c[0], g: c[1], b: c[2], a, kind, fall: o.fall ?? 0, drag: o.drag ?? 0, seed: Math.random() * 6.28 });
   }
   burst(kind: number, p: V3, n: number, speed: number, c: V3, a: number, size: number, life: number, o: { grow?: number; fall?: number; drag?: number; up?: number; push?: V3 } = {}): void {
@@ -79,6 +81,7 @@ export class Particles {
       d[o + 11] = p.kind;
       n++;
     }
+    for (const p of this.shine) if (n < MAX) d.set([p.x, p.y, p.z, p.size, p.r, p.g, p.b, p.a, p.vx, p.vy, p.vz, p.kind], n++ * 12);
     n = this.weather(what, eye, vel, time, n);
     if (!n) return;
     prog.use();

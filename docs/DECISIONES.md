@@ -1524,3 +1524,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo:** el dibujo es matemático, sin imágenes. En este computador, en Media y en la selva, la cabina pasa de 31,7 a 33,3 ms con todos los carros rotos; por fuera no se nota.
 
 **De paso:** la lata y el empaque de las ventanas ahora son marcos. Antes había lata detrás del vidrio y, al abollarse la puerta, se asomaba y tapaba la ventana.
+
+## D-163 — Las luces de los carros alumbran de verdad (2026-12-26)
+
+**Qué:** cada carro lleva sus faros y sus luces de atrás, de día suaves y de noche a plena fuerza. Antes solo alumbraba el carro propio, y en las etapas de mundo abierto ni siquiera ese llegaba al piso.
+
+**Cómo:**
+- El lugar de cada faro sale de la malla del carro, no de una lista aparte. Si se cambia un diseño, las luces lo siguen.
+- El polvo, el humo, la lluvia y la nieve atrapan la luz. A contraluz se encienden más, así que un carro se ve venir entre el polvo antes que su silueta.
+- Con humo de por medio, el faro pierde el centro y gana un halo del color del polvo.
+- Un golpe hondo encima de un faro lo apaga, y el carro alumbra menos.
+- El haz se dibuja en el aire según el clima.
+
+**Límites:** alumbran la vía cuatro carros en Alta y Ultra, dos en Media y uno, el propio, en Baja. En Mínima ninguno: solo se ven los resplandores. La luz de un carro atraviesa a los demás, porque darle sombra a cada faro costaría demasiado.
+
+**Costo:** en este computador, de 1 a 3 ms en Media y medio milisegundo en Baja, comparado con el mismo juego sin los faros nuevos.

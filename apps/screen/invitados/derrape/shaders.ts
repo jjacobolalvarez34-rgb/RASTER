@@ -45,6 +45,33 @@ vec4 crackAt(vec2 p, float s, float seed, float px) {
 }
 `;
 
+/** Los faros de los carros: cuánta luz llega a un punto. El haz es ancho y bajo, con el centro más fuerte, y se corta arriba. */
+export const BEAM = `
+#ifdef HEADS
+uniform vec4 uHead[HEADS]; // lugar y fuerza
+uniform vec3 uHeadDir[HEADS];
+const vec3 LAMP = vec3(1.0, 0.92, 0.78);
+#ifdef DETAIL
+#define WETGLINT 1.0
+#else
+#define WETGLINT 0.16 // sin relieve en el piso, el reflejo sería una lengua blanca
+#endif
+float beamAt(vec3 p, int i, out vec3 L) {
+  vec3 v = p - uHead[i].xyz, d = uHeadDir[i];
+  float q = length(v);
+  v /= q; L = -v;
+  float c = dot(v, d);
+  if (c < 0.3 || q > 130.0) return 0.0;
+  float x = dot(v, normalize(vec3(d.z, 0.0, -d.x))) / c, y = v.y / c - d.y;
+  // La luz llega casi rasante al piso: quien la usa le sube el ángulo (elevado a 0,6) para que se lea sobre el asfalto.
+  float hot = exp(-x * x * 9.0 - y * y * 80.0), flood = exp(-x * x * 2.4 - y * y * 16.0);
+  // De cerca se frena: si no, el carro que viene pegado quema toda la imagen.
+  float f = (i == 0 ? 1.0 : mix(0.06, 1.0, smoothstep(0.5, 13.0, q))) * (hot + 0.32 * flood) * mix(1.0, 0.3, smoothstep(0.03, 0.12, y)) * uHead[i].w * 260.0 / (40.0 + q * q) * smoothstep(130.0, 60.0, q);
+  return f / (1.0 + f * 0.09); // sobre la nieve no se quema
+}
+#endif
+`;
+
 const SHADE = `
 #ifdef SHADOW
 float shadowAt(vec3 q) {
@@ -150,6 +177,10 @@ void main() {
   vPos = p; vNormal = n;
   vMat = vec4(aMat.xyz / 255.0, 0.0);
   vLayer = layer;
+#ifdef SKIN
+  // Un golpe hondo encima apaga el faro (lamps.ts hace la misma cuenta).
+  if (layer == 15) for (int i = 0; i < 8; i++) if (uDent[i].w > 0.2 && distance(vLocal, uDent[i].xyz) < 0.2 + uDent[i].w * 0.8) vMat.z = 0.0;
+#endif
 #ifdef SHADOW
   vec4 q = uShadowVP * vec4(p + normalize(n) * 0.06, 1.0);
   vShadow = q.xyz * 0.5 + 0.5;
@@ -193,7 +224,6 @@ uniform float uShadowPx;
 #ifdef LIGHTS
 uniform vec4 uLight[LIGHTS];
 uniform vec4 uLightCol[LIGHTS];
-uniform vec4 uHead; uniform vec3 uHeadDir;
 #endif
 #ifdef MIRROR
 uniform sampler2D uMirror;
@@ -206,6 +236,8 @@ uniform vec4 uBox;  // de metros a la piel (0 = sin piel) y a qué altura está 
 uniform vec4 uCoat; // óxido, metalizado, mugre, luces que refleja
 uniform vec3 uDirt;
 uniform vec4 uCrack[4]; // vidrio roto: lugar en el carro y cuánto
+uniform float uFront; // qué tan prendidos van los faros
+uniform float uIndoor; // 1 en la cabina propia: la lata tapa los faros de los demás
 #endif
 out vec4 frag;
 ${SKY}
@@ -251,6 +283,7 @@ vec4 texel(int layer, vec3 p, vec3 n, float scale, out vec2 uv, out int axis) {
   return texture(uMats, vec3(uv, float(layer)));
 }
 ${SHADE}
+${BEAM}
 void main() {
 #ifdef CLIP
   if (vClip < 0.0) discard;
@@ -334,7 +367,11 @@ void main() {
   else if (layer == 13) { tex = 11; scale = 0.12; }
   else if (layer == 19) { tex = 15; scale = 0.4; }
   else if (layer == 16) { tex = 0; detail = 0.0; rim = uLamp.z * 0.35; }
-  else if (layer == 15) { tex = 0; detail = 0.0; float back = step(col.g * 3.0, col.r) * step(0.2, col.r); emit = col * glow * 9.0 * mix(1.0, uLamp.x, back * step(0.001, uLamp.x)); }
+  else if (layer == 15) { tex = 0; detail = 0.0; float back = step(col.g * 3.0, col.r) * step(0.2, col.r); emit = col * glow * 9.0 * mix(1.0, uLamp.x, back * step(0.001, uLamp.x));
+#ifdef SKIN
+    emit *= mix(uFront, 1.0, back); if (glow < 0.004) { col *= 0.05; rough = 0.3; }
+#endif
+  }
   else if (layer == 17) { tex = 4; }
   else if (layer == 18) { tex = 0; }
   else if (layer == 20) { tex = 5; scale = 0.55; }
@@ -652,13 +689,16 @@ void main() {
     float nl = mix(max(dot(N, L), 0.0), 0.5, sss * 0.5);
     light += uLightCol[i].rgb * f * (base * nl + spec0 * pow(max(dot(N, normalize(L + V)), 0.0), mix(180.0, 8.0, rough)) * (1.5 - rough) * 3.0);
   }
-  if (uHead.w > 0.0) {
-    vec3 L = uHead.xyz - vPos;
-    float q = length(L);
-    L /= q;
-    float cone = smoothstep(0.86, 0.985, dot(-L, uHeadDir));
-    float f = cone * uHead.w * 260.0 / (40.0 + q * q) * smoothstep(120.0, 60.0, q);
-    light += vec3(1.0, 0.93, 0.8) * f * (base * max(dot(N, L), 0.0) + spec0 * pow(max(dot(N, normalize(L + V)), 0.0), 60.0));
+#endif
+#ifdef HEADS
+  for (int i = 0; i < HEADS; i++) {
+    if (uHead[i].w <= 0.0) continue;
+    vec3 L;
+    float f = beamAt(vPos, i, L);
+#ifdef SKIN
+    f *= 1.0 - 0.85 * uIndoor;
+#endif
+    if (f > 0.002) light += LAMP * f * (base * mix(pow(max(dot(N, L), 0.0), 0.6), 0.5, sss * 0.6) + spec0 * pow(max(dot(N, normalize(L + V)), 0.0), mix(140.0, 12.0, rough)) * (1.4 - rough) * WETGLINT);
   }
 #endif
   // Cáusticas: la red de luz en el fondo del agua.
@@ -919,12 +959,46 @@ out vec2 vQ;
 out vec4 vC;
 out float vKind;
 out vec3 vPos;
+flat out vec3 vLit;
+${BEAM}
+#ifdef LIGHTS
+uniform vec4 uLight[LIGHTS];
+uniform vec4 uLightCol[LIGHTS];
+#endif
 void main() {
   vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
   vQ = q; vC = aB; vKind = aC.w;
   if (uInside > 0.0) vC.a *= smoothstep(uInside * 0.75, uInside, distance(aA.xyz, uEye));
   vec3 p = aA.xyz;
-  if (aC.w > 0.5 && aC.w < 1.5) {
+  // La luz que atrapa cada grano. Contra la luz se enciende mucho más: por eso un faro se ve venir entre el polvo.
+  vLit = vec3(0.0);
+  if (aC.w < 3.5) {
+    vec3 look = normalize(uEye - p);
+#ifdef HEADS
+    for (int i = 0; i < HEADS; i++) {
+      if (uHead[i].w <= 0.0) continue;
+      vec3 L;
+      float f = beamAt(p, i, L);
+      vLit += LAMP * f * (0.14 + 0.8 * pow(max(dot(-L, look), 0.0), 5.0));
+    }
+#endif
+#ifdef LIGHTS
+    for (int i = 0; i < LIGHTS; i++) {
+      float d = distance(uLight[i].xyz, p), r = uLight[i].w;
+      if (d < r) vLit += uLightCol[i].rgb * pow(1.0 - d / r, 2.0) * 6.0 / (6.0 + d * d);
+    }
+#endif
+    vLit = vLit / (1.0 + vLit * 0.55);
+  }
+  if (aC.w > 4.5) {
+    // Haz: nace angosto en el faro y se abre. De frente no se dibuja: ahí manda el resplandor.
+    vec3 v = aC.xyz, to = normalize(p - uEye), side = cross(normalize(v), to);
+    float s = length(side), t = q.y * 0.5 + 0.5;
+    float w = mix(0.12, aA.w, t);
+    vQ = vec2(q.x * w, t); vLit.x = aA.w;
+    vC.a *= smoothstep(0.08, 0.4, s);
+    p += v * t + side / max(s, 0.001) * q.x * w;
+  } else if (aC.w > 0.5 && aC.w < 1.5) {
     vec3 v = aC.xyz, side = normalize(cross(v, p - uEye) + 1e-4);
     p += side * q.x * aA.w + v * q.y * 0.5;
   } else {
@@ -936,7 +1010,7 @@ void main() {
   gl_Position = uVP * vec4(p, 1.0);
 }`;
 export const SPARK_FRAG = `
-in vec2 vQ; in vec4 vC; in float vKind; in vec3 vPos;
+in vec2 vQ; in vec4 vC; in float vKind; in vec3 vPos; flat in vec3 vLit;
 ${FRAME}
 uniform sampler2D uNoise;
 #ifdef DEPTH
@@ -951,23 +1025,33 @@ void main() {
   if (vKind < 0.5) { // humo y polvo
     float n = texture(uNoise, vQ * 0.16 + vC.xy * 3.0 + vPos.xz * 0.01).r;
     a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9);
-    c *= (uSkyMid * 0.75 + uSunCol * (0.35 + 0.3 * vQ.y));
-  } else if (vKind < 1.5) { a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y); }
+    c *= (uSkyMid * 0.75 + uSunCol * (0.35 + 0.3 * vQ.y)) + vLit * (0.7 + 0.6 * n);
+  } else if (vKind < 1.5) { a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y); c += min(c, vec3(1.0)) * vLit; }
   else if (vKind < 2.5) { a = smoothstep(1.0, 0.0, r); a *= a; }
-  else { a = step(max(abs(vQ.x), abs(vQ.y)), 0.9); c *= uSkyMid + uSunCol * 0.6; }
+  else if (vKind < 3.5) { a = step(max(abs(vQ.x), abs(vQ.y)), 0.9); c *= uSkyMid + uSunCol * 0.6 + vLit; }
+  else if (vKind < 4.5) { // resplandor de un faro: centro encendido y halo largo
+    float g = max(1.0 - r, 0.0);
+    a = smoothstep(0.16, 0.02, r) + 0.26 * g * g * g + 0.035 * g * g;
+    a *= step(r, 1.0);
+  } else { // haz en el aire
+    float n = texture(uNoise, vPos.xz * 0.07 + vec2(uTime * 0.05, vPos.y * 0.16)).r, x = vQ.x / mix(0.12, vLit.x, vQ.y), k = max(1.0 - x * x, 0.0);
+    a = k * k * smoothstep(1.0, 6.0, distance(vPos, uEye)) * pow(1.0 - vQ.y, 1.7) * (0.45 + 1.1 * n) * smoothstep(0.0, 0.03, vQ.y);
+  }
   a *= vC.a;
 #ifdef DEPTH
   float z = texture(uDepth, gl_FragCoord.xy * uPx).r * 2.0 - 1.0;
   float far = 2.0 * uClipZ.x * uClipZ.y / (uClipZ.y + uClipZ.x - z * (uClipZ.y - uClipZ.x));
   float own = 2.0 * uClipZ.x * uClipZ.y / (uClipZ.y + uClipZ.x - (gl_FragCoord.z * 2.0 - 1.0) * (uClipZ.y - uClipZ.x));
-  a *= vKind < 0.5 ? clamp((far - own) * 0.9, 0.0, 1.0) : step(own, far + 0.05);
+  a *= vKind < 0.5 ? clamp((far - own) * 0.9, 0.0, 1.0) : vKind > 3.5 ? clamp((far - own) * 2.5 + 0.6, 0.0, 1.0) : step(own, far + 0.05);
 #endif
   if (a < 0.004) discard;
 #ifndef HDR
   c = toScreen(c);
+  // Sin resplandor de toda la imagen, el halo lo pone el propio faro, y más cálido: sumado sobre lo oscuro se ve azul.
+  if (vKind > 3.5) { a = vKind < 4.5 ? pow(a, 0.62) : a * 0.8; c *= mix(vec3(1.0), vec3(1.0, 0.84, 0.56), clamp(1.4 - a * 1.4, 0.0, 1.0)); }
 #endif
   // Lo que brilla suma; lo que tapa, tapa.
-  float solid = vKind < 0.5 || vKind > 2.5 ? 1.0 : 0.0;
+  float solid = vKind < 0.5 || (vKind > 2.5 && vKind < 3.5) ? 1.0 : 0.0;
   frag = vec4(c * a, a * solid);
 }`;
 

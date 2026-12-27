@@ -417,7 +417,7 @@ void main() {
   vLit = vec2(b.b, b.a);
   gl_Position = uVP * vec4(p, 1.0);
 }`;
-export const tuftFrag = (head: string): string => `
+export const tuftFrag = (head: string, beam: string): string => `
 in vec3 vPos;
 in vec4 vTone;
 flat in vec2 vLit;
@@ -427,6 +427,7 @@ uniform float uShadowPx;
 uniform mat4 uShadowVP;
 #endif
 ${head}
+${beam}
 out vec4 frag;
 void main() {
   vec3 V = normalize(uEye - vPos);
@@ -436,6 +437,9 @@ void main() {
 #endif
   float through = pow(max(dot(-V, uSun), 0.0), 3.0);
   vec3 light = vTone.rgb * mix(0.4, 1.0, vTone.w) * (mix(uSkyMid, uSkyTop, 0.5) * 1.6 * vLit.y + uSunCol * shade * (0.45 + 0.3 * vTone.w + through * 0.9));
+#ifdef HEADS
+  for (int i = 0; i < HEADS; i++) if (uHead[i].w > 0.0) { vec3 L; light += vTone.rgb * mix(0.35, 0.9, vTone.w) * LAMP * beamAt(vPos, i, L) * 0.6; }
+#endif
   float dist = distance(uEye, vPos), hgt = clamp(exp(-(vPos.y - uFog.y) * uFog.z), 0.15, 3.0);
   light = mix(light, uFogCol, clamp(1.0 - exp(-pow(dist * uFog.x, 1.35) * hgt), 0.0, 1.0));
 #ifdef HDR
@@ -446,7 +450,7 @@ void main() {
 }`;
 
 /** `head` trae lo común con los demás programas (cielo, curva de color y sombras). */
-export const worldFrag = (head: string): string => `
+export const worldFrag = (head: string, beam: string): string => `
 in vec3 vPos;
 #ifdef SHADOW
 in vec3 vShadow;
@@ -470,6 +474,7 @@ uniform vec4 uLight[LIGHTS];
 uniform vec4 uLightCol[LIGHTS];
 #endif
 ${head}
+${beam}
 out vec4 frag;
 /** Relieve de la montaña a una escala: de frente en las paredes y desde arriba en las laderas. Da el tono (x), qué tan
  *  salida está la piedra (y) y, en tilt, hacia dónde se inclina. Nunca lee más de dos caras. */
@@ -677,6 +682,14 @@ void main() {
     float q = length(L), r = uLight[i].w;
     if (q > r) continue;
     light += uLightCol[i].rgb * col * pow(1.0 - q / r, 2.0) * 14.0 / (6.0 + q * q) * max(dot(N, L / q), 0.0);
+  }
+#endif
+#ifdef HEADS
+  for (int i = 0; i < HEADS; i++) {
+    if (uHead[i].w <= 0.0) continue;
+    vec3 L;
+    float f = beamAt(vPos, i, L);
+    if (f > 0.002) light += LAMP * f * (col * pow(max(dot(N, L), 0.0), 0.6) + (0.04 + 0.4 * film) * pow(max(dot(N, normalize(L + V)), 0.0), mix(160.0, 14.0, rough)) * (1.3 - rough));
   }
 #endif
   float hgt = clamp(exp(-(vPos.y - uFog.y) * uFog.z), 0.15, 3.0), f = 1.0 - exp(-pow(dist * uFog.x, 1.35) * hgt);
