@@ -50,7 +50,8 @@ describe('DAKART: puesta a punto', () => {
       for (let k = 0; k < 720; k++) { i.gas = 1; i.steer = Math.sin(k / 60); stepCar(c, i, t); up = Math.min(up, 1 - 2 * (c.qx ** 2 + c.qz ** 2)); }
       expect(up).toBeGreaterThan(0.8); expect(c.speed).toBeGreaterThan(5);
     }
-  });
+    // Quince carros con seis ajustes: en un equipo lento toma más de los cinco segundos de costumbre.
+  }, 30_000);
   it('hay un consejo para cada mapa y cada etapa', () => {
     for (const id of [...MAPS, ...TREKS].map((m) => m.id).concat(STAGES.map((s) => s.map))) expect(READY[ADVICE[id]!], id).toBeTruthy();
   });

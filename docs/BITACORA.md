@@ -7621,3 +7621,16 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **En qué quedó:** corriendo las pruebas largas de las reglas y del rally, sin correr completas desde el cambio de carros (paso 184).
 
 **Sigue:** si pasan, `pnpm tienda` para la 1.0.4; después las grabaciones de DAKART y PULSO y RASTER 0.6.4. Las capturas de publicidad son de antes de los letreros nuevos y hay que repetirlas.
+
+## 2026-12-27 — Paso 191: DAKART 1.0.4 y PULSO 2.28.1 empacados
+
+**Qué se hizo:**
+- Pruebas completas de las reglas de DAKART: 287 de 288 a la primera. La restante se pasó del plazo de 5 segundos porque ahora mide quince carros; con más plazo pasa.
+- `pnpm tienda`: `dakart-1.0.4.zip` (17 MB) y `pulso-2.28.1.zip` (16 MB), listos en `dist/para-subir/juegos/`. Los anteriores quedaron en `dist/para-subir/viejas/juegos/`.
+- DAKART pasó de 1,7 a 17 MB por la radio, la voz del narrador, la intro y las fotos de carga.
+
+**Cómo se probó:** el juego compilado, abierto desde sus propios archivos: menú, escuela y una foto guardada, sin errores ni archivos faltantes. El paquete no lleva claves.
+
+**Pendiente del usuario:** subir los tres archivos de `dist/para-subir/juegos/` a la versión "juegos" de GitHub. Recordatorio: quitar Find Your Flame antes de que PULSO sea público.
+
+**Sigue:** las grabaciones de DAKART con el aspecto nuevo.
