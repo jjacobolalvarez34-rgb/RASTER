@@ -46,6 +46,11 @@ const INSIDE: Record<string, Inside> = {
   buitre: { ...body('buitre'), eye: [0.35, 1.19, -0.56], dash: LEATHER, trim: TAN },
   toro: { ...body('toro'), eye: [0.46, 2.02, 0.16], dash: IRON, trim: TAN },
   cometa: { ...body('cometa'), eye: [0.34, 1.07, -0.18], dash: { color: [0.03, 0.03, 0.034], rough: 0.35 }, trim: { color: hex('#1b6f8f'), rough: 0.5 } },
+  mamut: { ...body('mamut'), eye: [0.42, 1.98, -0.12], dash: IRON, trim: { color: hex('#b9a06a'), rough: 0.75 } },
+  condor: { ...body('condor'), eye: [0.36, 1.46, -0.06], dash: SUEDE, trim: { color: hex('#c9d2da'), rough: 0.6 } },
+  zorro: { ...body('zorro'), eye: [0.34, 0.98, -0.2], dash: SUEDE, trim: { color: hex('#d8582a'), rough: 0.7 } },
+  iguana: { eye: [0.28, 1.32, -0.16], back: -0.6, front: 0.72, rearTop: -0.66, frontTop: 0.14, roof: 1.62, belt: 0.92, wide: 0.6, top: 0.53, dash: PLASTIC, trim: { color: hex('#3f8f3a'), rough: 0.7 }, bare: true },
+  armadillo: { ...body('armadillo'), eye: [0.4, 1.56, 0.1], dash: PLASTIC, trim: TAN },
 };
 
 export interface Cockpit {

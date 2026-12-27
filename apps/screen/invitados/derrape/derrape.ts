@@ -10,7 +10,7 @@ import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/game
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
 import { BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
-import { carOpen, judge, newProgress, open, PASS, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
+import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
@@ -164,6 +164,9 @@ type Mode = 'menu' | 'race' | 'demo';
 type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos' | 'rally' | 'extra';
 /** El rally en curso, y cómo quedó la última carrera. */
 let career: Career | null = readCareer(store.get('rally')), outcome: Outcome | { place: number; won: number } | null = null;
+// Las etapas corridas antes de que los carros se ganaran así también cuentan (D-164).
+if (career) reach(progress, career.stage);
+if (!carOpen(progress, settings.car)) settings.car = 'colibri';
 const voices = new Voices($('hud-voice'));
 /** Esta página reparte una partida para dos y no juega. */
 let duo: Duo | null = null;
@@ -494,13 +497,20 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt
 const wrap = (v: number, n: number): number => ((v % n) + n) % n;
 const starsOf = (n: number): string => `<span class="stars" role="img" aria-label="${n} de 3 estrellas">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
 const clockText = (t: number): string => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-/** Carros que se pueden usar: en historia, los ganados; en lo demás, todos. */
-const garage = (k: Kind = kind): string[] => CARS.filter((c) => k !== 'historia' || carOpen(progress, c.id)).map((c) => c.id);
-const carRow = (k?: Kind): Row => ({ name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const l = garage(k); settings.car = l[wrap(l.indexOf(settings.car) + d, l.length)]!; save(); } });
+/** Los carros ya ganados. Todos empiezan con el Colibrí. */
+const garage = (): string[] => CARS.filter((c) => carOpen(progress, c.id)).map((c) => c.id);
+/** El que se está mirando en el garaje: puede ser uno que todavía no se gana. */
+let eyeing: string | null = null;
+const eyed = (): string => eyeing ?? settings.car;
+/** El orden del garaje: primero el Colibrí y después como se van ganando. */
+const SHELF = [...CARS].sort((a, b) => (a.day ?? 0) - (b.day ?? 0)).map((c) => c.id);
+/** El carro que acaba de entregar una etapa. */
+let gift: string | null = null;
+const carRow = (): Row => ({ name: 'Carro', tip: () => (garage().length < CARS.length ? 'Cada etapa del rally entrega uno nuevo.' : ''), value: () => carById(settings.car).name, turn: (d) => { const l = garage(); settings.car = l[wrap(l.indexOf(settings.car) + d, l.length)]!; save(); } });
 const levelRow = (): Row => ({ name: 'Dificultad', value: () => LEVELS[settings.level].name, turn: (d) => { const l = Object.keys(LEVELS) as Level[]; settings.level = l[wrap(l.indexOf(settings.level) + d, 3)]!; save(); } });
 const backRow = (to: string): Row => ({ name: 'Volver', go: () => goBack(to) });
 const specs = (): string => {
-  const c = carById(settings.car), bar = (n: string, v: number): string => `<span>${n}</span><i style="--v:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i>`;
+  const c = carById(eyed()), bar = (n: string, v: number): string => `<span>${n}</span><i style="--v:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i>`;
   return `<p>${esc(c.line)}</p><div class="specs">${bar('Fuerza', c.power / c.mass / 470)}${bar('Turbo', c.turbo.push / 0.42)}${bar('Agarre', (c.grip - 0.9) / 0.4)}${bar('Tierra', c.dirt)}${bar('Aguante', c.armor / 2.6)}${bar('Salto', c.travel / 0.46)}</div>`;
 };
 
@@ -679,7 +689,7 @@ const benchCar = (): string => bench.car ?? settings.car;
 const TUNING = new Set(['puesta', 'partes', 'manejo']);
 function toBench(from: string, aim: string | null = null, car: string | null = null): void { bench = { car, aim }; const s = SCREENS['puesta']!; s.back = from; showMenu('puesta'); }
 /** El carro que se ve detrás del menú, con lo que lleva puesto. */
-const inShop = (): CarSpec => { const id = TUNING.has(screen) ? benchCar() : career && screen.startsWith('rally') ? career.car : settings.car; return tuned(carById(id), tuneOf(id)); };
+const inShop = (): CarSpec => { const id = TUNING.has(screen) ? benchCar() : screen === 'rally-fin' && gift ? gift : career && screen.startsWith('rally') ? career.car : eyed(); return tuned(carById(id), tuneOf(id)); };
 const benchRow = (from: string, aim?: () => string): Row => ({ name: 'Puesta a punto', tip: () => (aim ? `Llantas, suspensión y caja. Aquí conviene: <b>${adviceFor(aim())}</b>.` : 'Llantas, alerón, suspensión, frenos y caja. Hay ajustes listos si no quieres moverle a todo.'), value: () => readyName(tuneOf(settings.car)), go: () => toBench(from, aim?.() ?? null) });
 /** Carro, color, nombre y país se cambian en un solo lugar: el garaje, que vuelve a donde se abrió. */
 function toGarage(from: string): void { SCREENS.garaje!.back = from; showMenu('garaje'); }
@@ -812,7 +822,7 @@ const SCREENS: Record<string, Screen> = {
   }),
   ...rallyScreens({
     bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
-    career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); }, car: () => settings.car,
+    career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); }, car: () => settings.car, cars: garage, gift: () => gift,
     show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
   }),
   inicio: {
@@ -832,7 +842,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Travesía', tip: 'Ocho kilómetros sin camino marcado. La ruta la escoges tú.', go: () => { kind = 'travesia'; showMenu('travesia'); } },
       { name: 'Carrera libre', tip: 'Escoge la pista, los rivales y la dificultad.', go: () => { kind = 'libre'; showMenu('libre'); } },
       { name: 'Contrarreloj', tip: 'Tú contra tu mejor tiempo.', go: () => { kind = 'contra'; showMenu('contra'); } },
-      { name: 'Clásico', tip: 'Nueve pistas, una tras otra. Al pasarlas ganas carros.', value: () => `capítulo ${open(progress) + 1} de ${STORY.length}`, go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
+      { name: 'Clásico', tip: 'Nueve pistas, una tras otra. Algunas también entregan carros.', value: () => `capítulo ${open(progress) + 1} de ${STORY.length}`, go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
       backRow('inicio'),
     ],
   },
@@ -842,7 +852,7 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Correr', go: () => void start('historia', STORY[pick.chapter]!.map) },
       { name: 'Capítulo', value: () => `${pick.chapter + 1} de ${STORY.length}`, turn: (d) => { pick.chapter = wrap(pick.chapter + d, open(progress) + 1); showMenu('historia', row); } },
-      levelRow(), carRow('historia'), backRow('carreras'),
+      levelRow(), carRow(), backRow('carreras'),
     ],
     info: () => { const c = STORY[pick.chapter]!, s = progress.stars[c.map]; return `<p>${starsOf(s ?? 0)}</p><p class="dim">Pasa: llega entre los ${PASS[settings.level]} primeros. Segunda estrella: gana. Tercera: ${esc(c.goal.text.toLowerCase())}.</p>`; },
   },
@@ -852,7 +862,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Correr', go: () => void start('libre', MAPS[pick.map]!.id) },
       { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); showMenu('libre', row); } },
       { name: 'Rivales', value: () => String(pick.rivals), turn: (d) => { pick.rivals = 1 + wrap(pick.rivals - 1 + d, 7); } },
-      levelRow(), carRow('libre'), benchRow('libre', () => MAPS[pick.map]!.id), backRow('carreras'),
+      levelRow(), carRow(), benchRow('libre', () => MAPS[pick.map]!.id), backRow('carreras'),
     ],
     info: specs,
   },
@@ -861,7 +871,7 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Correr', go: () => void start('contra', MAPS[pick.map]!.id) },
       { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); } },
-      carRow('contra'), benchRow('contra', () => MAPS[pick.map]!.id), backRow('carreras'),
+      carRow(), benchRow('contra', () => MAPS[pick.map]!.id), backRow('carreras'),
     ],
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
@@ -872,17 +882,17 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Etapa', value: () => `${pick.land + 1} de ${TREKS.length}`, turn: (d) => { pick.land = wrap(pick.land + d, TREKS.length); showMenu('travesia', row); } },
       { name: 'Hitos', tip: 'Los fijos son siempre los mismos y guardan tu marca. Al azar cambian en cada salida.', value: () => (pick.random ? 'al azar' : 'fijos'), turn: () => { pick.random = !pick.random; showMenu('travesia', row); } },
       { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
-      levelRow(), carRow('travesia'), benchRow('travesia', () => TREKS[pick.land]!.id), backRow('carreras'),
+      levelRow(), carRow(), benchRow('travesia', () => TREKS[pick.land]!.id), backRow('carreras'),
     ],
     info: () => `${pick.random ? '' : `<p>Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b></p>`}<p class="dim"><b>T</b> o la cruceta arriba abre la carta. <b>R</b> o ${btn('Select')} te devuelve a piso firme.</p>`,
   },
   garaje: {
-    title: () => carById(settings.car).name, back: 'inicio',
-    sub: () => { const c = carById(settings.car), m = c.after && !carOpen(progress, c.id) ? mapById(c.after).name : ''; return m ? `En Clásico se gana al pasar ${m}. En carrera libre ya lo puedes usar.` : 'Listo para salir.'; },
+    title: () => carById(eyed()).name, back: 'inicio',
+    sub: () => { const c = carById(eyed()); return carOpen(progress, c.id) ? 'Listo para salir.' : `Se gana al pasar la etapa ${c.day} del rally${c.after ? `, o ${mapById(c.after).name} en Clásico` : ''}.`; },
     rows: () => [
-      { name: 'Carro', value: () => carById(settings.car).name, turn: (d) => { const i = CARS.findIndex((c) => c.id === settings.car); settings.car = CARS[wrap(i + d, CARS.length)]!.id; fresh(); showMenu('garaje', row); } },
+      { name: 'Carro', tip: () => `Tienes ${garage().length} de ${CARS.length}.`, value: () => (carOpen(progress, eyed()) ? carById(eyed()).name : `${carById(eyed()).name}, por ganar`), turn: (d) => { const id = SHELF[wrap(SHELF.indexOf(eyed()) + d, SHELF.length)]!; eyeing = carOpen(progress, id) ? null : id; if (!eyeing) { settings.car = id; fresh(); } showMenu('garaje', row); } },
       { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
-      benchRow('garaje'),
+      ...(eyeing ? [] : [benchRow('garaje')]),
       nameRow(), landRow(fresh), backRow(SCREENS.garaje!.back!),
     ],
     info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
@@ -981,6 +991,7 @@ function showMenu(id: string, at = 0): void {
   const on = rows[row];
   if (screen !== id && on) left[screen] = on.name;
   screen = id;
+  if (id !== 'garaje') eyeing = null;
   document.body.classList.remove('racing');
   half?.racing(false);
   watching = false;
@@ -993,7 +1004,6 @@ function showMenu(id: string, at = 0): void {
   voices.clear();
   // La próxima etapa se va armando mientras se está en el campamento.
   if (id.startsWith('rally') && career && !hand) { const next = stageOf(career)?.map; if (next && !tracks.has(next)) prepare(next, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } }); }
-  if (id === 'historia' && !garage('historia').includes(settings.car)) settings.car = 'colibri';
   $('hud').hidden = true;
   $('intro').hidden = true;
   $('menu').hidden = false;
@@ -1169,11 +1179,13 @@ function finish(): void {
   if (kind === 'historia') verdict = judge(progress, race);
   if (kind === 'travesia' && luck === undefined && t > 0 && (!bestBefore || t < bestBefore)) progress.times[map] = t;
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
-  store.set('historia', JSON.stringify(progress));
+  gift = null;
   if (career && rally) {
     outcome = kind === 'rally' ? settle(career, race) : bonus(career, race);
+    if (kind === 'rally' && outcome) gift = reach(progress, career.stage);
     store.set('rally', JSON.stringify(career));
   }
+  store.set('historia', JSON.stringify(progress));
   // Quien llegó también puede mirar cómo terminan los demás.
   if (out) toTent(); else if (running(race)) { tent = true; calm = 0; }
   done();
@@ -1438,7 +1450,7 @@ function render(dt: number): void {
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
   if (paused && !live?.net && said) { said = null; quiet(); }
   if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
-  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock);
+  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock, who());
   if (paused) shot.dim = 0.5;
   if ((race?.net || race?.tale) && air !== 'grande') tags.draw(race, shot, innerWidth, innerHeight);
   renderer.draw(shot, stage.particles, w, h);

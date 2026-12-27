@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { board, bonus, DAYS, mend, newCareer, readCareer, settle, standing, table } from './career.ts';
+import { board, bonus, DAYS, mend, newCareer, readCareer, settle, standing, swap, table } from './career.ts';
 import { noInput, putCar, setCar } from './physics.ts';
 import { autopilot, newRace, RIVALS, stepRace, type Race } from './race.ts';
 import { campOf, STAGES, talksOf, taleOf, VOICES } from './rally.ts';
@@ -164,6 +164,13 @@ describe('DAKART: lo que se lleva de una etapa a otra', () => {
   it('lee lo guardado y resiste lo dañado', () => {
     const c = newCareer('avispa'); c.stage = 2; c.flags = ['ayudó Don Cemento']; c.clock.yo = 612.5;
     expect(readCareer(JSON.stringify(c))).toEqual(c);
+    // Cambiar de carro: el que se deja conserva sus golpes y el nuevo sale entero.
+    c.body.health = 40; c.body.parts[0] = 0.5;
+    swap(c, 'sapo');
+    expect([c.car, c.body.health, c.parked['avispa']!.health]).toEqual(['sapo', 100, 40]);
+    expect(readCareer(JSON.stringify(c))).toEqual(c);
+    swap(c, 'avispa');
+    expect([c.body.parts[0], Object.keys(c.parked)]).toEqual([0.5, ['sapo']]);
     for (const bad of [null, '', '{', '[]', '{"v":2}', '{"v":1,"car":"ninguno"}']) expect(readCareer(bad)).toBeNull();
     const odd = readCareer('{"v":1,"car":"mula","stage":99,"kits":-4,"body":{"health":"x","parts":[9]},"clock":{"yo":-1,"otro":5},"flags":[1,"a"],"extras":["b",2]}')!;
     expect(odd.stage).toBe(DAYS);

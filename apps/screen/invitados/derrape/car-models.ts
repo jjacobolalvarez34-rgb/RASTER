@@ -30,7 +30,7 @@ export const PAINTS: [V3, V3][] = ([
 /** La llanta con su rin. Cada tipo tiene su dibujo; la mixta es la que trae el carro. */
 export function wheelModel(id: string, tire: Tire = 'mixta', size = 0): MeshData {
   const spec = CARS.find((c) => c.id === id) ?? CARS[0]!, s = new Shape(), r = spec.wheel * (1 + 0.07 * size), w = (DESIGNS[spec.id]!.tire ?? 0.24) * (1 + 0.06 * size), [rim, spokes, wide, lock] = RIMS[spec.id]!;
-  const rough = tire === 'tierra' || (tire === 'mixta' && ['mula', 'sapo', 'toro', 'tapir', 'buitre'].includes(spec.id)), face = tire === 'barro' ? 0.925 : rough ? 0.955 : tire === 'nieve' ? 0.975 : 1;
+  const rough = tire === 'tierra' || (tire === 'mixta' && ['mula', 'sapo', 'toro', 'tapir', 'buitre', 'mamut', 'condor', 'iguana'].includes(spec.id)), face = tire === 'barro' ? 0.925 : rough ? 0.955 : tire === 'nieve' ? 0.975 : 1;
   s.with({ r: [0, 0, Math.PI / 2] }, () => {
     // Llanta con costado redondeado; las de monte, con tacos.
     s.use(RUBBER).lathe([[r * 0.62, -w * 0.4], [r * 0.7, -w * 0.49], [r * 0.84, -w * 0.5], [r * Math.min(face, 0.95), -w * 0.43], [r * face, -w * 0.32], [r * face, w * 0.32], [r * Math.min(face, 0.95), w * 0.43], [r * 0.84, w * 0.5], [r * 0.7, w * 0.49], [r * 0.62, w * 0.4]], 30);

@@ -451,10 +451,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 (Agregado del dueño: si la llanta no se enfría, se pincha; y el centro del carro también se calienta, con daño progresivo.)
 
 - **(2026-12-27, pedido del dueño, jugando DAKART) Van antes de los videos y de la 1.0.4,** para que todo salga ya con esto:
-  1. [ ] **LB + RB abre la música de RASTER** cuando se cambia de marcha con los dos a la vez. No debe pasar jugando.
-  2. [ ] **Todos empiezan con el Colibrí,** y cada etapa del rally tiene su propio carro, que se gana al pasarla. Son 14 etapas: hacen falta cinco carros nuevos.
-  3. [ ] **Un todoterreno con llantas más grandes de lo normal** (uno de esos cinco).
-  4. [ ] **La placa del carro lleva el nombre del jugador.**
+  1. [x] **LB + RB abre la música de RASTER** cuando se cambia de marcha con los dos a la vez. No debe pasar jugando.
+  2. [x] **Todos empiezan con el Colibrí,** y cada etapa del rally tiene su propio carro, que se gana al pasarla. Son 14 etapas: hacen falta cinco carros nuevos. (Paso 184)
+  3. [x] **Un todoterreno con llantas más grandes de lo normal** (uno de esos cinco). (Paso 184)
+  4. [x] **La placa del carro lleva el nombre del jugador.** (Paso 184)
   5. [ ] **La cuenta del jugador es la de RASTER,** como en PULSO.
   6. [ ] **Definir la estética de los letreros:** tipo rally del desierto.
   7. [ ] **Tutorial** de los controles y de lo demás.

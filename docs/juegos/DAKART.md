@@ -198,21 +198,30 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.
 - **Daño:** los golpes fuertes bajan la vida del carro. Sin vida o al caer a un vacío, vuelve a la vía unos segundos después.
 
-## Los diez carros
+## Los quince carros
 Diseños propios. Se tomó la forma general de los carros que corren rallies de verdad, nunca marcas, logos ni nombres (D-159).
 
-| Carro | Cómo es | De dónde sale la idea | Se gana en |
-|---|---|---|---|
-| Colibrí | Compacto de rally, 4x4, el más noble | Compactos del Grupo B: guardabarros cuadrados, alerón alto | Desde el comienzo |
-| Grillo | Diminuto, liviano y de tracción adelante | Carros chiquitos que ganaron rallies de montaña en los sesenta | Desde el comienzo |
-| Mula | Camioneta de raid: trompa corta, repuestos en el platón, mucho recorrido | Camionetas T1+ del Dakar | Desde el comienzo |
-| Avispa | Motor atrás, cola suelta, redonda | Coupés clásicos de motor trasero en rally | Garganta roja |
-| Lince | Sedán 4x4 con toma de aire en el capó y alerón | Sedanes de rally de los noventa | Costa brava |
-| Sapo | Buggy de tubos, salta mucho | Buggies de desierto | Mar de sal |
-| Buitre | Coupé de safari: capó largo, motor grande, alto del piso | Gran turismo preparados para rallies africanos | Río arriba |
-| Tapir | Campero cuadrado, lento y muy duro | Camperos de los primeros rallies del desierto | Paso helado |
-| Toro | Camión de rally con carpa de lona | Camiones del Dakar | La refinería |
-| Cometa | Prototipo con alas enormes, el más rápido | Prototipos de subida de montaña | Última noche |
+**Cómo se ganan (D-164):** todos empiezan con el Colibrí. Cada etapa del rally entrega un carro al pasarla, y es de quien juega para todos los modos aunque empiece otro rally. Nueve pistas de Clásico también entregan el suyo. En el garaje se pueden mirar los que faltan, con lo que hay que hacer para ganarlos.
+
+| Carro | Cómo es | De dónde sale la idea | Etapa del rally | Clásico |
+|---|---|---|---|---|
+| Colibrí | Compacto de rally, 4x4, el más noble | Compactos del Grupo B: guardabarros cuadrados, alerón alto | Desde el comienzo | |
+| Sapo | Buggy de tubos, salta mucho | Buggies de desierto | 1 | Mar de sal |
+| Grillo | Diminuto, liviano y de tracción adelante | Carros chiquitos que ganaron rallies de montaña en los sesenta | 2 | |
+| Iguana | Arenero de dos puestos, 4x4, con cresta en el techo | Areneros ligeros de los rallies del desierto | 3 | |
+| Zorro | Cuña de motor central: faros que se levantan, persiana atrás | Deportivos de motor central de los ochenta | 4 | |
+| Mamut | Todoterreno de llantas gigantes, con dos colmillos en la defensa | Camionetas levantadas de roca y barro | 5 | |
+| Mula | Camioneta de raid: trompa corta, repuestos en el platón, mucho recorrido | Camionetas de los rallies del desierto | 6 | |
+| Tapir | Campero cuadrado, lento y muy duro | Camperos de los primeros rallies del desierto | 7 | Paso helado |
+| Avispa | Motor atrás, cola suelta, redonda | Coupés clásicos de motor trasero en rally | 8 | Garganta roja |
+| Lince | Sedán 4x4 con toma de aire en el capó y alerón | Sedanes de rally de los noventa | 9 | Costa brava |
+| Armadillo | Furgoneta de repartos, con bandas en los costados | Furgonetas que acompañaban a los equipos | 10 | |
+| Buitre | Coupé de safari: capó largo, motor grande, alto del piso | Gran turismo preparados para rallies africanos | 11 | Río arriba |
+| Toro | Camión de rally con carpa de lona | Camiones de los rallies del desierto | 12 | La refinería |
+| Cóndor | Prototipo del desierto, ancho y bajo, con los repuestos en los costados | Prototipos de raid de motor central | 13 | |
+| Cometa | Prototipo con alas enormes, el más rápido | Prototipos de subida de montaña | 14 | Última noche |
+
+**Placa (D-165):** todos llevan placa adelante y atrás, con la bandera y el nombre de quien maneja. El número grande de los costados es el del carro.
 
 Los rivales corren en ellos: Nadia Vela en el Lince, Don Cemento en el Toro, Óxido en la Mula, Kilo en el Grillo, El Tuerto en el Buitre, Ruta Marín en la Avispa y Las Gemelas en el Sapo.
 

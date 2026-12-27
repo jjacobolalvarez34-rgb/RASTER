@@ -5,7 +5,8 @@ import { hitCars, hitSolid, tickFallen } from './crash.ts';
 import { MAPS } from './maps.ts';
 import { axes, brakeOrDrift, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
 import { autopilot, LEVELS, newRace, rank, tickRace, type Race } from './race.ts';
-import { carOpen, judge, newProgress, open, PASS, readProgress, STORY } from './story.ts';
+import { DAYS } from './career.ts';
+import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY } from './story.ts';
 import { buildTrack, type Prop } from './track.ts';
 
 const FLAT = { ...MAPS[3]!, plan: 's2400', parts: [], hills: 0, bumps: 0, props: [], half: 30, limit: 200, land: { amp: 0, size: 100, wall: 0, at: 30, rise: 60 } };
@@ -294,6 +295,17 @@ describe('DAKART: historia', () => {
   it('pasa por los nueve mapas y cada carro se gana en uno que existe', () => {
     expect(STORY.map((c) => c.map)).toEqual(MAPS.map((m) => m.id));
     for (const c of CARS) if (c.after) expect(MAPS.some((m) => m.id === c.after)).toBe(true);
+  });
+  it('todos empiezan con el Colibrí, y cada etapa del rally entrega un carro distinto', () => {
+    const p = newProgress();
+    expect(CARS.filter((c) => carOpen(p, c.id)).map((c) => c.id)).toEqual(['colibri']);
+    const won = Array.from({ length: DAYS }, (_, i) => reach(p, i + 1));
+    expect(new Set(won).size).toBe(DAYS);
+    expect(won).not.toContain(null);
+    expect(CARS.every((c) => carOpen(p, c.id))).toBe(true);
+    expect(reach(p, 1)).toBeNull();
+    expect(readProgress(JSON.stringify(p)).days).toBe(DAYS);
+    expect(readProgress('{"days":-3}').days).toBe(0);
   });
   it('se avanza al llegar entre los primeros, y ganar un mapa entrega su carro', () => {
     const p = newProgress(), r = newRace({ map: 'canon', car: 'colibri', level: 'normal', seed: 1 });

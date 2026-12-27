@@ -133,7 +133,7 @@ export const stageOf = (c: Career): Stage | null => STAGES[c.stage] ?? null;
 /** El campamento de ahora. Después de la última etapa, la playa, con lo que se logró. */
 export function campOf(c: Career): Camp {
   const s = stageOf(c), n = standing(c), wins = c.places.filter((p) => p === 1).length;
-  return s ?? { ...END, brief: `${n === 1 ? 'Ganaste el rally' : n <= 3 ? `Terminaste el rally de ${n}.º, en el podio` : `Terminaste el rally de ${n}.º`}: catorce etapas${wins ? `, ${wins === 1 ? 'una ganada' : `${wins} ganadas`}` : ''}, con un solo carro. No hay más tierra después de esta playa.` };
+  return s ?? { ...END, brief: `${n === 1 ? 'Ganaste el rally' : n <= 3 ? `Terminaste el rally de ${n}.º, en el podio` : `Terminaste el rally de ${n}.º`}: catorce etapas${wins ? `, ${wins === 1 ? 'una ganada' : `${wins} ganadas`}` : ''}${Object.keys(c.parked).length ? '' : ', con un solo carro'}. No hay más tierra después de esta playa.` };
 }
 /** Lo que la historia recuerda, más cómo va en la tabla. */
 export const marksOf = (c: Career): Set<string> => new Set([...c.flags, ...(c.stage && standing(c) === 1 ? ['va primero'] : [])]);

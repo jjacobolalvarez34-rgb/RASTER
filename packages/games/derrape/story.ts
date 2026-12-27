@@ -1,7 +1,7 @@
 // DAKART: el modo historia. Nueve carreras seguidas; se avanza llegando entre los primeros, y cada
 // una da hasta tres estrellas. Lo ganado se guarda en el equipo (lo hace la pantalla).
 
-import { CARS } from './cars.ts';
+import { CARS, type CarSpec } from './cars.ts';
 import { MAPS, TREK_IDS } from './maps.ts';
 import type { Level, Race } from './race.ts';
 
@@ -81,8 +81,10 @@ export interface Progress {
   best: Record<string, number>;
   /** Mejor tiempo en contrarreloj. */
   times: Record<string, number>;
+  /** Hasta qué etapa del rally ha llegado alguna vez: empezar otro rally no le quita los carros a nadie. */
+  days: number;
 }
-export const newProgress = (): Progress => ({ stars: {}, best: {}, times: {} });
+export const newProgress = (): Progress => ({ stars: {}, best: {}, times: {}, days: 0 });
 /** Lee lo guardado sin confiar en ello: lo que no sirva, se ignora. */
 export function readProgress(text: string | null): Progress {
   const p = newProgress();
@@ -94,6 +96,8 @@ export function readProgress(text: string | null): Progress {
       if (b >= 1 && b <= 8) p.best[m.id] = Math.floor(b);
       if (t > 20 && t < 3600) p.times[m.id] = t;
     }
+    const days = Number(raw.days);
+    if (days >= 0 && days <= CARS.length) p.days = Math.floor(days);
     for (const id of TREK_IDS) { const t = Number(raw.times?.[id]); if (t > 60 && t < 14400) p.times[id] = t; }
   } catch {
     /* vacío o dañado: se empieza de cero */
@@ -110,8 +114,16 @@ export function open(p: Progress): number {
 }
 export const carOpen = (p: Progress, id: string): boolean => {
   const c = CARS.find((v) => v.id === id);
-  return !!c && (!c.after || passed(p, c.after));
+  return !!c && (!c.day || p.days >= c.day || (!!c.after && passed(p, c.after)));
 };
+/** El carro que entrega una etapa del rally (la primera es la 1). */
+export const prizeOf = (day: number): CarSpec | undefined => CARS.find((c) => c.day === day);
+/** Apunta que ya se pasaron `day` etapas y devuelve el carro que eso abre, si no lo tenía. */
+export function reach(p: Progress, day: number): string | null {
+  const c = prizeOf(day), news = !!c && !carOpen(p, c.id);
+  p.days = Math.max(p.days, day);
+  return news ? c.id : null;
+}
 
 export interface Verdict { pass: boolean; stars: number; won: boolean; goal: boolean; car: string | null }
 /** Califica una carrera terminada y la apunta. Primera estrella: pasar. Segunda: ganar. Tercera: el reto. */
@@ -119,10 +131,10 @@ export function judge(p: Progress, r: Race): Verdict {
   const map = r.track.map.id, chapter = STORY.find((c) => c.map === map)!;
   const pass = !r.racers[0]!.out && r.place <= PASS[r.level], won = r.place === 1, goal = pass && chapter.goal.done(r);
   const stars = pass ? 1 + (won ? 1 : 0) + (goal ? 1 : 0) : 0;
-  const fresh = pass && !passed(p, map);
+  const gift = CARS.find((c) => c.after === map), news = pass && !!gift && !carOpen(p, gift.id);
   if (pass) {
     p.stars[map] = Math.max(p.stars[map] ?? 0, stars);
     p.best[map] = Math.min(p.best[map] ?? 8, r.place);
   }
-  return { pass, stars, won, goal, car: fresh ? (CARS.find((c) => c.after === map)?.name ?? null) : null };
+  return { pass, stars, won, goal, car: news ? gift.name : null };
 }

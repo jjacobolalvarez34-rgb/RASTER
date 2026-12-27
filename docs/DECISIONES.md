@@ -1539,3 +1539,22 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Límites:** alumbran la vía cuatro carros en Alta y Ultra, dos en Media y uno, el propio, en Baja. En Mínima ninguno: solo se ven los resplandores. La luz de un carro atraviesa a los demás, porque darle sombra a cada faro costaría demasiado.
 
 **Costo:** en este computador, de 1 a 3 ms en Media y medio milisegundo en Baja, comparado con el mismo juego sin los faros nuevos.
+
+## D-164 — Los carros de DAKART se ganan en el rally (2026-12-27)
+
+**Qué:** todos empiezan con el Colibrí, y cada una de las catorce etapas entrega un carro. Valen en todos los modos. Se hicieron cinco nuevos para completar: Iguana, Zorro, Mamut, Armadillo y Cóndor.
+
+**Por qué:** lo pidió el dueño. El orden no es por potencia: cada carro ayuda en la etapa que sigue. El Mamut se gana justo antes de la selva y el Zorro antes del salar.
+
+**Cómo:**
+- Se guarda hasta qué etapa se ha llegado alguna vez, aparte del rally en curso. Empezar otro rally no quita carros.
+- Lo que ya se había ganado en Clásico o en un rally empezado se respeta.
+- En el campamento se cambia de carro. Antes se corría con uno solo de principio a fin; con premios por etapa eso los volvía inútiles hasta terminar. Cada carro conserva sus golpes, así que cambiar da un respiro pero no repara nada.
+
+**Límite:** antes, en carrera libre se podía usar cualquiera. Ahora no.
+
+## D-165 — La placa con el nombre (2026-12-27)
+
+**Qué:** cada carro lleva adelante y atrás una placa crema con la bandera y el nombre de quien maneja, también los rivales y los amigos.
+
+**Cómo:** no hay una posición a mano por carro, solo la altura. El resto lo busca el programa apoyando la placa contra la lata, y se abolla con ella. De lejos (45 m) no se dibuja.

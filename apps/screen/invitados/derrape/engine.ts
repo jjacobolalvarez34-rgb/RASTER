@@ -40,6 +40,11 @@ export const VOICES: Record<string, Voice> = {
   buitre: { rev: 0.95, fire: even(6), bank: [0, 0, 0, 1, 1, 1], head: [0, 0.4, 0.8, 0.2, 0.6, 1], pipe: [8.2, 8.9], ring: 0.66, body: 1.1, bite: 1.5, hiss: 0.45, drive: 2.2, tone: 6200, intake: 0.8, clatter: 0, rough: 0.06 },
   toro: { rev: 0.42, fire: even(6), bank: [0, 0, 0, 0, 0, 0], head: [0, 0.4, 0.8, 1.1, 0.7, 0.3], pipe: [16.5, 16.5], ring: 0.5, body: 1.5, bite: 0.6, hiss: 0.5, drive: 1.5, tone: 3400, intake: 0.3, clatter: 0.75, rough: 0.05 },
   cometa: { rev: 1.62, fire: even(10), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], head: [0, 0.1, 0.2, 0.15, 0.3, 0.25, 0.2, 0.3, 0.1, 0.05], pipe: [4.6, 5], ring: 0.6, body: 0.8, bite: 2, hiss: 0.45, drive: 2.1, tone: 8800, intake: 0.8, clatter: 0, rough: 0.04 },
+  mamut: { rev: 0.6, ...V8, pipe: [15.2, 16.4], ring: 0.58, body: 1.5, bite: 0.9, hiss: 0.4, drive: 1.7, tone: 3600, intake: 0.4, clatter: 0.1, rough: 0.1 },
+  condor: { rev: 0.9, fire: even(6), bank: [0, 1, 0, 1, 0, 1], head: [0, 0.2, 0.4, 0.1, 0.5, 0.3], pipe: [7.4, 7.8], ring: 0.62, body: 1.1, bite: 1.5, hiss: 0.6, drive: 2, tone: 5600, intake: 0.55, clatter: 0, rough: 0.05 },
+  zorro: { rev: 1.14, fire: even(4), bank: [0, 0, 0, 0], head: [0, 0.6, 0.7, 0.1], pipe: [6.8, 6.8], ring: 0.64, body: 0.9, bite: 1.8, hiss: 0.4, drive: 2.2, tone: 7200, intake: 0.9, clatter: 0, rough: 0.05 },
+  iguana: { rev: 1.18, fire: even(3), bank: [0, 0, 0], head: [0, 0.7, 0.3], pipe: [5.6, 5.6], ring: 0.56, body: 0.95, bite: 1.3, hiss: 0.45, drive: 1.8, tone: 5600, intake: 0.6, clatter: 0.08, rough: 0.09 },
+  armadillo: { rev: 0.84, fire: even(5), bank: [0, 0, 0, 0, 0], head: [0, 0.4, 0.9, 1.2, 0.6], pipe: [10.8, 10.8], ring: 0.58, body: 1.2, bite: 1.1, hiss: 0.5, drive: 1.7, tone: 4600, intake: 0.4, clatter: 0.35, rough: 0.07 },
 };
 /** Revoluciones (del tacómetro) a las que se calcula cada motor. */
 export const POINTS = [1300, 1900, 2700, 3700, 4900, 6100, 7300];

@@ -7498,3 +7498,19 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 3. Grabar igual la ciudad (`w3-que.json`) y las tres cámaras del vertical (`v3a`, `v3b` y `v3c-que.json`).
 4. Grabar las tomas con `dakart-tomas.mjs`, montarlas y seguir con PULSO.
 5. Actualizar `docs/producto/DAKART-PUBLICIDAD.md`, que todavía describe la 1.0.2.
+
+## 2026-12-27 — Paso 184: un carro por etapa, cinco carros nuevos y la placa con el nombre
+
+**Pedido del dueño:** que todos empiecen con el Colibrí, que cada etapa de la historia entregue su carro, más carros, un todoterreno de llantas más grandes, y que la placa lleve el nombre del jugador. También que LB y RB juntos no abran la música.
+
+**Qué se hizo (D-164, D-165):**
+- LB y RB juntos ya no abren la música de RASTER mientras corre un juego invitado; en pausa y en la sala sí.
+- Cinco carros nuevos con su forma, pintura, motor, cabina y manejo: Iguana, Zorro, Mamut (el de llantas gigantes), Armadillo y Cóndor. Son quince.
+- Cada etapa del rally entrega uno. El garaje muestra los que faltan y cómo ganarlos; el campamento dice qué entrega la etapa que sigue, y deja cambiar de carro.
+- Placa adelante y atrás en todos los carros.
+
+**Cómo se probó:** las pruebas de física corren con los quince carros (acelerar, frenar, girar, derrapar, suspensión, caja); una nueva comprueba que las catorce etapas entregan catorce carros distintos y otra el cambio en el campamento. 220 pruebas de DAKART en verde, tipos y ESLint sin errores. Fotos de los cinco nuevos por fuera y por dentro, de las placas en los quince, del garaje y del premio al terminar una etapa.
+
+**Sin comprobar:** nadie los ha manejado ni ha oído sus motores.
+
+**Sigue:** la cuenta de RASTER en DAKART.

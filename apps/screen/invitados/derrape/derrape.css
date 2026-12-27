@@ -153,6 +153,21 @@ body.racing {
 #menu-info .dim {
   color: var(--raster-gray);
 }
+/* El carro que entrega una etapa, como placa de rally. */
+#menu-info .prize {
+  display: grid;
+  gap: 0.4vh;
+  padding: 1.2vh 1.6vh;
+  border-left: 1vh solid var(--arcilla);
+  background: var(--arena);
+  color: #1a1210;
+}
+#menu-info .prize span {
+  font-size: 0.8em;
+}
+#menu-info .prize b {
+  font: 800 italic 1.5em/1.1 var(--raster-font-title, "Unbounded", sans-serif);
+}
 /* Lo que hace el renglón donde se está parado. */
 #menu-info .tip {
   padding-left: 1.6vh;

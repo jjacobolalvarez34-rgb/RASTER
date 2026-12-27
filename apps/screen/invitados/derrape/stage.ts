@@ -31,6 +31,7 @@ import { boothModel, SPOTS } from './set.ts';
 import { goalModel, pilotModel, STEPS, villageModel } from './village.ts';
 import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
+import { platesModel } from './plates.ts';
 
 interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; wheel: Mesh; skin: Skin; inside?: Inside }
 /** Lo de adentro de un carro, armado la primera vez que se mira. */
@@ -371,9 +372,10 @@ export class Stage {
     this.kick(clamp(1.1 - d / 45, 0, 0.9));
   }
 
-  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; front?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec; lift?: number; work?: number }): void {
+  private carThings(out: Thing[], id: string, m: Mat, o: { open?: boolean; paint: number; dirt?: number; brake?: number; front?: number; hurt?: number; wheels?: Car['wheels']; steer?: number; dents?: Float32Array; spec?: CarSpec; lift?: number; work?: number; /** Lo que dice la placa: sin nombre, no lleva. */ tag?: { name: string; land: string } }): void {
     const rig = this.rig(id, o.spec), sp = rig.spec, [paint, paint2] = PAINTS[o.paint % PAINTS.length]!;
     out.push({ mesh: o.open ? this.inside(id, o.spec).body : rig.body, m, paint, paint2, brake: o.brake ?? 0.5, front: o.front, indoor: o.open, hurt: o.hurt ?? 0, skin: rig.skin, floor: -rideHeight(sp), dirt: o.dirt ?? 0, dents: o.dents, cracks: o.dents && !o.open ? this.broken(id, o.dents) : undefined });
+    if (o.tag) { const { name, land } = o.tag; out.push({ mesh: this.keep(`placa ${id} ${name} ${land}`, () => platesModel(id, rig.model.body, name, land)), m, dents: o.dents, dirt: (o.dirt ?? 0) * 0.6, floor: -rideHeight(sp), shadow: false }); }
     // La carrocería se armó con las medidas de fábrica; las ruedas cuelgan según la suspensión que lleve puesta.
     const on = o.spec ?? sp, set = on.set, sag = 9.81 / ((on.stiff * 2 * Math.PI) ** 2 * 0.62);
     rig.model.hubs.forEach(([x, z], n) => {
@@ -453,7 +455,7 @@ export class Stage {
       if (!a.out) seen.push({ a, n, m, far });
       if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
       if (cab && !n) this.cabin(things, a.car, m, a.paint);
-      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
       if (n < MAX_CREW) this.shadow(n, a.car, t);
     });
@@ -859,17 +861,17 @@ export class Stage {
     this.scenery = was; this.mood = mood;
     this.particles.clear();
     shot.things.length = 0;
-    this.carThings(shot.things, a.car.spec.id, facing(turn, [0, y, 0]), { spec: a.car.spec, paint: a.paint, brake: 0.02, hurt: 1, dents: a.dents, dirt: 0.8 });
+    this.carThings(shot.things, a.car.spec.id, facing(turn, [0, y, 0]), { spec: a.car.spec, tag: a, paint: a.paint, brake: 0.02, hurt: 1, dents: a.dents, dirt: 0.8 });
     shot.things.push({ mesh: this.thing('taller'), m: mat() }, { mesh: this.keep(`carpa ${a.name} ${a.land} ${a.paint}`, () => tentModel(a.name, a.land, p1, p2)), m: facing(Math.PI, [-0.6, 0.02, 4.6]) }, { mesh: this.keep(`yo ${a.paint}`, () => pilotModel(p1, p2, 0, true)), m: facing(Math.PI - 0.3, [2.1, 0.02, 0.5]) });
     shot.lights.push({ p: [-0.6, 2.2, 3.6], c: [5, 3.8, 2.2], reach: 9 });
     return shot;
   }
-  garage(spec: CarSpec, paint: number, time: number): Shot {
+  garage(spec: CarSpec, paint: number, time: number, tag?: { name: string; land: string }): Shot {
     if (this.scenery) this.drop();
     this.mood = GARAGE;
     const sp = spec, things: Thing[] = [], a = time * 0.45 + 0.6, y = rideHeight(sp) + 0.06;
     // Con un eje más alto que el otro, el carro queda inclinado.
-    this.carThings(things, sp.id, mul(facing(a, [0, y, 0]), spinX(sp.set ? (sp.set.h[1] - sp.set.h[0]) / sp.base : 0)), { spec, paint, brake: 0.6 });
+    this.carThings(things, sp.id, mul(facing(a, [0, y, 0]), spinX(sp.set ? (sp.set.h[1] - sp.set.h[0]) / sp.base : 0)), { spec, tag, paint, brake: 0.6 });
     things.push({ mesh: this.thing('taller'), m: mat() });
     for (let n = 0; n < MAX_CREW; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
     this.marks.blob(0, [0, 0.075, 0], [Math.cos(a) * sp.size[0] * 0.62, 0, -Math.sin(a) * sp.size[0] * 0.62], [Math.sin(a) * sp.size[2] * 0.56, 0, Math.cos(a) * sp.size[2] * 0.56], 0.85);

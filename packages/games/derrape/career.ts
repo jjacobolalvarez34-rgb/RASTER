@@ -18,9 +18,10 @@ export interface Career {
   v: 1;
   /** Etapa que sigue, desde 0. */
   stage: number;
-  /** El carro con el que se inscribió: no se cambia en todo el rally. */
+  /** El carro que se lleva, y cómo va. Los otros que ya corrieron esperan en el camión, como quedaron (D-164). */
   car: string;
   body: Wear;
+  parked: Record<string, Wear>;
   kits: number;
   /** Segundos acumulados: el jugador es "yo". */
   clock: Record<string, number>;
@@ -34,18 +35,23 @@ export interface Career {
 }
 export const fresh = (): Wear => ({ health: 100, parts: PARTS.map(() => 0), dents: Array.from({ length: DENTS * 4 }, () => 0), wear: 0, bent: 0 });
 export function newCareer(car: string): Career {
-  return { v: 1, stage: 0, car, body: fresh(), kits: 3, clock: Object.fromEntries([['yo', 0], ...RIVALS.map((v) => [v.name, 0] as const)]), flags: [], extras: [], places: [], shown: 0 };
+  return { v: 1, stage: 0, car, body: fresh(), parked: {}, kits: 3, clock: Object.fromEntries([['yo', 0], ...RIVALS.map((v) => [v.name, 0] as const)]), flags: [], extras: [], places: [], shown: 0 };
 }
 const num = (v: unknown, a: number, b: number, or: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : or);
+function readWear(v: unknown): Wear {
+  const b = (v ?? {}) as Partial<Wear>, n = fresh();
+  return { health: num(b.health, 5, 100, 100), parts: n.parts.map((_, i) => num(b.parts?.[i], 0, 1, 0)), dents: n.dents.map((_, i) => num(b.dents?.[i], -4, 4, 0)), wear: num(b.wear, 0, 1, 0), bent: num(b.bent, -1, 1, 0) };
+}
 /** Lee lo guardado. Lo que esté dañado vuelve a su valor de fábrica; si no hay nada que sirva, null. */
 export function readCareer(raw: string | null): Career | null {
   try {
     const o = JSON.parse(raw ?? 'null') as Partial<Career> | null;
     if (o?.v !== 1 || !CARS.some((c) => c.id === o.car)) return null;
-    const c = newCareer(o.car!), b = (o.body ?? {}) as Partial<Wear>, ints = (v: unknown, top: number): number[] => (Array.isArray(v) ? v : []).filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= top).slice(0, DAYS);
+    const c = newCareer(o.car!), ints = (v: unknown, top: number): number[] => (Array.isArray(v) ? v : []).filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= top).slice(0, DAYS);
     c.stage = Math.floor(num(o.stage, 0, DAYS, 0));
     c.kits = Math.floor(num(o.kits, 0, FULL, 0));
-    c.body = { health: num(b.health, 5, 100, 100), parts: c.body.parts.map((_, i) => num(b.parts?.[i], 0, 1, 0)), dents: c.body.dents.map((_, i) => num(b.dents?.[i], -4, 4, 0)), wear: num(b.wear, 0, 1, 0), bent: num(b.bent, -1, 1, 0) };
+    c.body = readWear(o.body);
+    for (const q of CARS) { const w = (o.parked as Record<string, unknown> | undefined)?.[q.id]; if (w && q.id !== c.car) c.parked[q.id] = readWear(w); }
     for (const k of Object.keys(c.clock)) c.clock[k] = num(o.clock?.[k], 0, 1e6, 0);
     c.flags = (Array.isArray(o.flags) ? o.flags : []).filter((f): f is string => typeof f === 'string' && f.length < 60).slice(0, 200);
     c.extras = ints(o.extras, DAYS); c.places = ints(o.places, 20);
@@ -53,6 +59,14 @@ export function readCareer(raw: string | null): Career | null {
     c.shown = Math.floor(num(o.shown, 0, DAYS, c.stage));
     return c;
   } catch { return null; }
+}
+/** Cambia de carro en el campamento. Cada uno conserva sus golpes; el que nunca ha corrido llega entero. */
+export function swap(c: Career, car: string): void {
+  if (car === c.car || !CARS.some((q) => q.id === car)) return;
+  c.parked[c.car] = c.body;
+  c.body = c.parked[car] ?? fresh();
+  delete c.parked[car];
+  c.car = car;
 }
 /** Sale a correr con el carro como quedó. */
 export function board(c: Career, r: Race): void {
