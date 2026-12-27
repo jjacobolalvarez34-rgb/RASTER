@@ -38,6 +38,17 @@ describe.each(TREKS.map((m) => m.id))('DAKART: campamento de la meta en %s', (id
     for (const p of g.parking) for (const s of g.solids) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r + 1.5);
     for (const s of [...g.tents, ...g.parking]) for (const [dx, dz] of [[2.3, 0], [-2.3, 0], [0, 2.3], [0, -2.3]] as const) expect(Math.abs(worldY(w, s.x + dx, s.z + dz) - s.y)).toBeLessThan(0.6);
   });
+  it('un rival que pasa la meta por un lado del arco también llega; uno que aún no la pasa, no', () => {
+    const run = (ahead: number): number => {
+      const r = race(3), a = r.racers[1]!, g = track.world!.goal, sin = Math.sin(g.h), cos = Math.cos(g.h), x = g.x + sin * ahead + cos * 30, z = g.z + cos * ahead - sin * 30;
+      r.time = 200; a.way = undefined;
+      setCar(a.car, x, gridHeight(track, x, z), z, g.h, 0, 1); a.car.s = r.finishS - 60; a.car.i = Math.round(a.car.s / STEP);
+      tickRace(r, noInput(), DT);
+      return a.finish;
+    };
+    expect(run(12)).toBeGreaterThan(0);
+    expect(run(-40)).toBe(0);
+  });
   /** Maneja un carro por la ruta conocida desde unos metros antes de la meta, y devuelve cómo le fue metro a metro. */
   const dash = (n: number, seconds: number): { r: ReturnType<typeof newRace>; trace: [f: number, d: number, v: number][] } => {
     const r = race(3), a = r.racers[n]!, g = r.arrival!.arch, sin = Math.sin(g.rot), cos = Math.cos(g.rot), at = place(track, r.finishS - 420, 0), trace: [number, number, number][] = [];

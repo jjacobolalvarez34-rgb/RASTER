@@ -717,7 +717,7 @@ void main() {
   vec3 fc = uFogCol + uSunCol * uFog.w * pow(max(dot(-V, uSun), 0.0), 5.0);
   light = mix(light, fc, clamp(f, 0.0, 1.0));
 #ifdef HDR
-  frag = vec4(min(light, 60.0), 1.0);
+  frag = vec4(min(light, 60.0), clamp(110.0 / max(distance(vPos, uEye), 1.0), 0.0, 1.0)); // el cuarto canal: cuánto se corre al ir rápido
 #else
   frag = vec4(toScreen(light), 1.0);
 #endif
@@ -847,11 +847,25 @@ void main() {
   }
   c += uSunCol * smoothstep(0.9993, 0.9997, s) * 7.0 * (1.0 - uCloud.x);
   if (uCloud.x > 0.0 && d.y > 0.0) {
-    vec2 p = d.xz / (d.y + 0.12) * 0.11 + uTime * uCloud.z * vec2(0.004, 0.002);
+    vec2 go = uTime * uCloud.z * vec2(0.004, 0.002), p = d.xz / (d.y + 0.12) * 0.11 + go;
+#ifdef DETAIL
+    // Bordes que se enroscan y pedazos cada vez más chicos: sin eso es una mancha estirada.
+    p += (texture(uNoise, p * 1.7 + go * 0.5).rg - 0.5) * 0.09;
+    float n = texture(uNoise, p).r * 0.56 + texture(uNoise, p * 2.7 + 0.4).g * 0.27 + texture(uNoise, p * 6.9 + go * 2.0).r * 0.17;
+    n = clamp((n - 0.5) * 1.35 + 0.5, 0.0, 1.0);
+#else
     float n = texture(uNoise, p).r * 0.65 + texture(uNoise, p * 3.1 + 0.4).g * 0.35;
+#endif
     float k = smoothstep(1.0 - uCloud.x, 1.35 - uCloud.x, n + 0.28) * smoothstep(0.0, 0.16, d.y);
     float lit = texture(uNoise, p + uSun.xz * 0.02).r;
     vec3 cc = mix(uSkyMid * 0.75, uSunCol * 0.55 + uSkyMid, clamp((n - lit) * 3.0 + 0.45, 0.0, 1.0)) * uCloud.y;
+#ifdef DETAIL
+    // Cielo cerrado: panzas oscuras y claros entre una y otra, y jirones bajos que corren más rápido.
+    float shut = smoothstep(0.7, 1.0, uCloud.x);
+    cc *= mix(1.0, mix(1.45, 0.62, smoothstep(0.32, 0.68, n)), shut);
+    float rag = texture(uNoise, d.xz / (d.y + 0.16) * 0.17 + uTime * vec2(0.013, 0.006)).g;
+    cc *= 1.0 - 0.3 * shut * smoothstep(0.5, 0.72, rag);
+#endif
     c = mix(c, cc + uSunCol * 0.35 * pow(s, 12.0), k * 0.92);
   }
   // Montañas (o torres) al fondo: dos filas de silueta metidas en la niebla.
@@ -877,7 +891,7 @@ void main() {
   }
   c = mix(uFogCol + uSunCol * uFog.w * pow(s, 5.0), c, smoothstep(-0.02, 0.11, d.y));
 #ifdef HDR
-  frag = vec4(c, 1.0);
+  frag = vec4(c, 0.0); // con la velocidad, el cielo no se corre
 #else
   frag = vec4(toScreen(c), 1.0);
 #endif
@@ -1000,7 +1014,10 @@ void main() {
     p += v * t + side / max(s, 0.001) * q.x * w;
   } else if (aC.w > 0.5 && aC.w < 1.5) {
     vec3 v = aC.xyz, side = normalize(cross(v, p - uEye) + 1e-4);
-    p += side * q.x * aA.w + v * q.y * 0.5;
+    // Más fino que un punto de la pantalla titila: se dibuja de un punto, y más transparente.
+    float thin = distance(p, uEye) * 0.0009, w = max(aA.w, thin);
+    vC.a *= aA.w / w;
+    p += side * q.x * w + v * q.y * 0.5;
   } else {
     float t = aC.x + aC.y, s = sin(t), c = cos(t);
     vec2 r = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
@@ -1196,16 +1213,15 @@ void main() {
   vec2 mid = vUv - vec2(0.5, 0.52);
   float r2 = dot(mid, mid);
   vec3 c;
-  if (uOn.w > 0.001) {
+  vec4 here = texture(uTex, vUv);
+  vec2 v = mid * uOn.w * smoothstep(0.02, 0.4, r2) * here.a, far = abs(v) / uPx;
+  // El centro, el cielo y lo lejano no se corren: ahí basta una lectura, y lo que se ahorra paga las de los bordes.
+  if (max(far.x, far.y) > 1.5) {
     c = vec3(0.0);
     float j = ig(gl_FragCoord.xy);
-    vec2 v = mid * uOn.w * smoothstep(0.02, 0.4, r2);
-    for (int i = 0; i < 7; i++) {
-      vec2 q = vUv - v * (float(i) + j) / 7.0;
-      c += texture(uTex, q).rgb;
-    }
-    c /= 7.0;
-  } else c = texture(uTex, vUv).rgb;
+    for (int i = 0; i < 12; i++) c += texture(uTex, vUv - v * (float(i) + j) / 12.0).rgb;
+    c /= 12.0;
+  } else c = here.rgb;
   if (uOn.x > 0.0) {
     float a = 0.0;
     for (int i = 0; i < 4; i++) a += texture(uAo, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * uPx * 2.0).r;

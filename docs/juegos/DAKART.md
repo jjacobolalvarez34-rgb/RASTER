@@ -85,6 +85,7 @@ Se aprendió de Dakar Desert Rally y Big Walk (rumbo, puntos que se validan al l
 La carrera se puede ver como un programa de televisión en vivo, en las etapas abiertas y en las carreras (D-136).
 
 - **Verla:** cruceta abajo en el mando o B en el teclado. La primera vez abre una pantallita en la esquina, para mirarla manejando; la segunda, toda la pantalla; la tercera la quita. El carro propio sigue siendo de quien juega: si no lo maneja, se queda quieto y los narradores lo comentan.
+- **Al abrir la primera vez** puede decir "Sintonizando" un momento: el juego sigue mientras se prepara la imagen (D-173).
 - **Cámaras:** helicóptero que se ve y se oye en el cielo, camarógrafos en la ruta, a ras de piso, grúa, dron, carro escolta, a bordo y la cabina.
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
 - **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
@@ -172,7 +173,11 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 | Abrir la carta (Travesía) | T | Cruceta arriba | — |
 | Transmisión: pantallita, completa, quitar | B | Cruceta abajo | — |
 | Radio: siguiente canción; después de la última, apagada | G | Hundir el stick derecho | — |
-| Pausa, sonido | P o Escape, M | Start | Pausa de RASTER |
+| Pausa, sonido | P o Escape, M | Start | Pausa |
+
+### La pausa (D-172)
+
+Es propia del juego: seguir, radio, foto, vista, controles, ajustes, volver a empezar y salir. Dentro de RASTER suma "Configuración RASTER", que abre el menú de la app y al cerrarlo vuelve aquí. Los controles se ven según lo que se tenga en la mano. Si un narrador iba hablando, se detiene y al seguir termina la frase.
 
 ### Lo que el control devuelve (D-156)
 
@@ -197,10 +202,12 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Golpes:** cada choque es una fuerza en el punto donde pegó, respecto al centro de masa: de frente la trompa se clava, y a quien embisten por detrás le levantan la cola. Postes, faroles, avisos, cactus, palmas y pinos se parten si el golpe alcanza, y caen; rocas, robles y edificios no.
 - **Daño:** la lata se hunde donde pegaron. Un golpe de frente quita fuerza al motor; uno en las esquinas de adelante tuerce la dirección y el carro jala hacia un lado. Las cajas de arreglo devuelven parte.
 - **Plano del carro:** en el tablero, visto desde arriba. Cada parte se pone amarilla y luego roja según los golpes, y dice cuál acaba de recibir uno. Las llantas se llenan al comprimirse y se ponen rojas al tocar fondo.
+- **Rivales trabados:** si llevan 10 segundos sin avanzar vuelven solos a la vía, y también llegan si pasan al lado del arco de la meta.
 - **Fuera de carrera:** cuando el carro no aguanta más queda inutilizable y ahí termina para él, sea el jugador o un rival. Los rivales destruidos se quedan botados en la pista. Caer al vacío devuelve a la vía, con el golpe encima.
 - **Mapa:** una carta de papel con relieve, curvas de nivel, agua, saltos y kilómetros, que gira con el carro. Muestra las curvas que vienen, los rivales y a quien persigue.
 - **Nitro en el derrape:** sostiene el derrape aunque no se acelere y empuja hacia donde va el carro, así que lo alarga.
 - **Sonido:** cada motor se calcula por cilindros, con su orden de encendido y su escape (D-126). Los motores suenan muy por encima del suelo y de la música.
+- **De dónde viene cada sonido** (D-171): motores y golpes se oyen desde su lugar, también atrás, arriba y abajo. Se nota más con audífonos.
 - **Radio del carro** (D-150): seis canciones propias (pop, metal, jazz, cumbia, funk y surf) que suenan de fondo al manejar. Se prende con la cuenta de salida, dice qué canción empezó y en la carrera siguiente sigue por donde iba. En la presentación y en la transmisión completa se calla; con la pantallita suena a la mitad, y baja cuando hablan los narradores. En dos en el mismo computador suena una sola. Volumen en Ajustes, Sonido.
 - **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva seis cilindros en línea y responde al instante.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.

@@ -45,6 +45,8 @@ export class TvPanel {
   private put(e: HTMLElement, v: string): void { if (this.was.get(e) !== v) { this.was.set(e, v); e.textContent = v; } }
   /** En pequeño, en una esquina, mientras se maneja. */
   set mini(on: boolean) { this.box.classList.toggle('mini', on); }
+  /** Todavía no hay imagen. */
+  set tuning(on: boolean) { this.box.classList.toggle('tuning', on); }
   get on(): boolean { return !this.box.hidden; }
   /** Deja la imagen limpia, sin un solo letrero. */
   set clean(on: boolean) { this.bare = on; this.box.classList.toggle('bare', on); }

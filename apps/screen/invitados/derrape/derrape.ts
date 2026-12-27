@@ -42,7 +42,7 @@ import { rallyScreens } from './rally-camp.ts';
 import { FORCE, Motors, Touch, Triggers, triggers, FIRST_GEAR, type Feel } from './rumble.ts';
 import { Voices } from './voices.ts';
 import { loadVoice, voiceTape } from './narrator.ts';
-import { byRank, hush, speak, Talk, type Line } from './talk.ts';
+import { byRank, hush, speak, Talk, wait, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
@@ -60,14 +60,14 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; /** La puesta a punto de cada carro. El que no está va de fábrica. */ tunes: Record<string, Tune>; name: string; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; /** La puesta a punto de cada carro. El que no está va de fábrica. */ tunes: Record<string, Tune>; name: string; /** Cada cosa suena desde donde está. */ space: boolean; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tunes: {}, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1 };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tunes: {}, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1, space: true };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
   if (Array.isArray(raw.off)) settings.off = raw.off.filter((v) => typeof v === 'string');
-  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false; settings.radio = raw.radio !== false;
+  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false; settings.radio = raw.radio !== false; settings.space = raw.space !== false;
   if ([0, 1, 2].includes(raw.loud!)) settings.loud = raw.loud!;
   if (raw.air === 'no' || raw.air === 'linea') settings.air = raw.air;
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
@@ -123,7 +123,7 @@ let sound: Sound | null = null, audio: AudioContext | null = null, muted = false
 try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 function wake(): void {
   if (!audio) {
-    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
+    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); sound.space(settings.space && !half); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
   } else if (audio.state === 'suspended') void audio.resume();
 }
 // ---- La radio del carro ----
@@ -133,7 +133,7 @@ let radio: Radio | null = null, card = 0;
 /** Se prende con la cuenta de salida y suena al volante. En la transmisión y en la presentación de la etapa no; con la pantallita abierta, a la mitad. Devuelve si está sonando. */
 function onRadio(dt: number): boolean {
   if (!sound || audio?.state !== 'running') return false;
-  const on = settings.radio && !half?.n && !muted && mode === 'race' && !!race && race.time >= -3.4 && !tent && !show && !opening && !waiting && !loading && air !== 'grande' && (!paused || !!race.net);
+  const on = settings.radio && !half?.n && !muted && mode === 'race' && !!race && race.time >= -3.4 && !tent && !show && !opening && !waiting && !loading && air !== 'grande' && (!paused || !!race.net || (resting && rows[row]?.name === 'Radio'));
   if (!on && !radio) return false;
   // Empieza en cualquiera, para que no sea siempre la misma.
   radio ??= new Radio(sound.radio, () => sound!.plug(), Math.floor(Math.random() * SONGS.length), (s) => radioCard(s.name, s.style));
@@ -155,6 +155,14 @@ function turnDial(): void {
   save();
   sound?.dial();
   if (to.on) radio.put(to.at); else radioCard('Radio apagada', '');
+}
+/** Lo mismo desde la pausa, para los dos lados. */
+function dial(d: number): void {
+  const to = wrap((settings.radio ? (radio?.at ?? 0) : SONGS.length) + d, SONGS.length + 1);
+  settings.radio = to < SONGS.length;
+  save();
+  sound?.dial();
+  if (settings.radio && radio) radio.put(to);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) radio?.hush(); });
 function setMuted(on: boolean): void {
@@ -285,10 +293,11 @@ addEventListener('keydown', (e) => {
   device = e.code.startsWith('Numpad') ? 'celular' : 'teclado';
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (mode === 'menu' && !loading && device === 'teclado' && rows[row]?.type && (e.key.length === 1 || e.key === 'Backspace')) { e.preventDefault(); idle = 0; rows[row]!.type!(e.key); return; }
-  if (e.repeat && !(mode === 'menu' && MENU[e.code] && MENU[e.code] !== 'ok')) return;
+  if (e.repeat && !((mode === 'menu' || resting) && MENU[e.code] && MENU[e.code] !== 'ok')) return;
   idle = 0;
   if (logo) return logo();
   if (e.code === 'KeyM') { setMuted(!muted); duo?.relay('raster-sound', { muted }); return; }
+  if (resting) { const m = MENU[e.code]; if (e.code === 'KeyP') setPaused(false); else if (m) press(m); return; }
   if (opening && !paused) { if (e.code === 'KeyP') togglePause(); else if (e.code === 'Escape' || e.code === 'Enter') { if (!opening.ask(true) && e.code === 'Escape') togglePause(); } else if (e.code === 'KeyB' || e.code === 'Space' || e.code === 'Backspace' || device === 'celular') opening.ask(false); return; }
   if (mode === 'demo') return showMenu('inicio');
   if (mode === 'menu') { const m = MENU[e.code]; if (m) press(m); return; }
@@ -298,9 +307,8 @@ addEventListener('keydown', (e) => {
     tellPhoto();
     return act && photoKey(act);
   }
-  if (e.code === 'KeyO') { if (paused && !race?.net) setPaused(false); return openPhoto(); }
+  if (e.code === 'KeyO') return openPhoto();
   if (e.code === 'KeyP' || (e.code === 'Escape' && !watching)) return togglePause();
-  if (paused && race?.net && (e.code === 'Enter' || e.code === 'NumpadEnter')) return quit();
   if (watching) { const m = e.code === 'KeyB' ? 'back' : e.code === 'KeyC' ? 'ok' : e.code === 'KeyX' ? 'right' : MENU[e.code]; if (m) remote(m); return; }
   if (lesson && !paused && e.code === 'Enter') return lesson.skip();
   if (e.code === 'KeyC' || e.code === 'KeyV') return nextView();
@@ -315,7 +323,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { held.delete(e.code); photo?.key(e.code, false); duo?.key(e, false); });
 addEventListener('blur', () => { held.clear(); photo?.release(); duo?.blur(); });
-addEventListener('pointerdown', (e) => { wake(); if (mode === 'race' && e.button === 0) held.set('clic', 'fix'); });
+addEventListener('pointerdown', (e) => { wake(); if (mode === 'race' && !resting && e.button === 0) held.set('clic', 'fix'); });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => held.delete('clic'));
 function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (duo) { if (pad !== 'r') duo.pad(Number(pad), button, pressed); return; }
@@ -326,11 +334,10 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   wake();
   if (logo) return logo();
   if (mode === 'demo') return showMenu('inicio');
-  if (mode === 'menu') { const m = PADMENU[button]; if (m) press(m); return; }
+  if (mode === 'menu' || resting) { const m = PADMENU[button]; if (m) press(m); else if (button === 'start') { if (resting) setPaused(false); else toRaster?.(); } return; }
   if (opening && !paused) { if (button === 'start') { if (!opening.ask(true)) togglePause(); } else if (button === 'b' || button === 'a') opening.ask(false); return; }
   if (photo) { const act = ({ a: 'shoot', x: 'tone', y: 'plate', b: 'back', start: 'back' } as const)[button as 'a']; tellPhoto(); return act && photoKey(act); }
   if (button === 'start') return togglePause();
-  if (paused && race?.net && button === 'a') return quit();
   if (watching) { const m = button === 'y' ? 'ok' : PADMENU[button]; if (m) remote(m); return; }
   if (button === 'y') return nextView();
   if (button === 'select') return lesson && !paused ? lesson.skip() : rescue();
@@ -352,7 +359,7 @@ function openDuo(): void {
   pads2 ??= new Pads({ onButton: (n, b, p) => { if (duo) onPad(String(n), b, p); } });
   link?.leave(); link = null; cast?.leave(); cast = null;
   sound?.music(0);
-  duo = new Duo(newCode(), () => { duo = null; last = performance.now(); sound?.music(0.28); showMenu('amigos'); });
+  duo = new Duo(newCode(), toRaster, () => { duo = null; last = performance.now(); sound?.music(0.28); showMenu('amigos'); });
 }
 function nextView(): void {
   if (director && race && air === 'grande') return director.next(race);
@@ -374,7 +381,7 @@ function openSheet(on: boolean): void {
 /** Cruceta abajo o B: primero en una esquina, después en toda la pantalla, y a la tercera se quita. */
 type Air = 'no' | 'mini' | 'grande';
 const NEXT: Record<Air, Air> = { no: 'mini', mini: 'grande', grande: 'no' };
-let air: Air = 'no', small: Renderer | null = null, shown = -1;
+let air: Air = 'no', small: Renderer | null = null, shown = -1, picture = false, retry = 0;
 let director: Director | null = null, talk: Talk | null = null, said: Line | null = null, aired = 0;
 const panel = new TvPanel();
 /** Abre o cierra la televisión. La carrera sigue: el carro propio hace lo que diga su dueño, y si nadie lo maneja se queda quieto. */
@@ -388,7 +395,8 @@ function openTv(to: Air): void {
   $('hud').classList.toggle('off', to === 'grande');
   sound?.music(to === 'grande' ? 0.1 : on ? 0.2 : 0.34);
   if (sound) sound.ear = null;
-  shown = -1;
+  shown = -1; picture = false; retry = 0;
+  panel.tuning = false;
   // De la pantallita a la grande sigue el mismo programa.
   if (on && was !== 'no') { aired = 0; return openSheet(false); }
   director = on ? new Director(Math.floor(Math.random() * 1e6)) : null;
@@ -514,7 +522,19 @@ function readInput(dt: number): CarInput {
 // ---- La cámara de fotos (D-170) ----
 let photo: Photo | null = null, saving = false;
 const CAMERA = '<svg viewBox="0 0 48 36" aria-hidden="true"><path fill-rule="evenodd" d="M15 5L18 0H30L33 5H43Q48 5 48 10V31Q48 36 43 36H5Q0 36 0 31V10Q0 5 5 5ZM24 10A10 10 0 1 0 24 30A10 10 0 1 0 24 10ZM24 14.5A5.5 5.5 0 1 1 24 25.5A5.5 5.5 0 1 1 24 14.5Z"/></svg>';
-$('hud-cam').innerHTML = `${CAMERA}<span>O</span>`;
+$('hud-cam').innerHTML = `${CAMERA}<span></span>`;
+$('hud-dial').innerHTML = '<svg viewBox="0 0 48 36" aria-hidden="true"><path fill-rule="evenodd" d="M10 0L34 7H43Q48 7 48 12V31Q48 36 43 36H5Q0 36 0 31V12Q0 7 5 7H22L9 3ZM15 13A9 9 0 1 0 15 31A9 9 0 1 0 15 13ZM29 13V17H43V13ZM29 22V26H43V22Z"/></svg><span></span>';
+/** Con qué se abre cada cosa, según lo que se tenga en la mano. */
+let told: string | null = null;
+function chips(): void {
+  if (told === device) return;
+  told = device;
+  const pad = device === 'mando', [cam, dialer] = [$('hud-cam'), $('hud-dial')];
+  cam.lastElementChild!.textContent = pad ? 'Los dos sticks' : 'O';
+  dialer.lastElementChild!.textContent = pad ? 'Stick derecho' : 'G';
+  dialer.hidden = !!half?.n || device === 'celular';
+}
+$('hud-dial').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); wake(); turnDial(); });
 $('hud-cam').hidden = !!half || !canSave();
 $('hud-cam').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); wake(); openPhoto(); });
 /** Congela la carrera y suelta la cámara. Con amigos la carrera no se puede detener: ahí la foto sale de una vez, desde donde se está mirando. */
@@ -522,11 +542,11 @@ function openPhoto(): void {
   if (!race || mode !== 'race' || opening || watching || show || loading || photo) return;
   if (!canSave()) return toast('En la app de Android todavía no se pueden guardar fotos', 'bad');
   if (race.net) return void shoot();
+  restAfter = resting;
   const c = race.racers[0]!.car, t = race.track, m = new Float64Array(9);
   axes(c, m);
   openSheet(false);
-  setPaused(true);
-  $('paused').hidden = true;
+  setPaused(true, false);
   photo = new Photo([c.x, c.y, c.z], Math.atan2(m[6]!, m[8]!) + 2.5, (x, z) => Math.max(gridHeight(t, x, z), t.waterY));
   document.body.classList.add('photo');
   tellPhoto();
@@ -537,7 +557,9 @@ function closePhoto(): void {
   stage.tv = null;
   canvas.style.filter = '';
   document.body.classList.remove('photo');
-  setPaused(false);
+  const again = restAfter && mode === 'race';
+  restAfter = false;
+  setPaused(again);
 }
 function tellPhoto(): void {
   if (!photo) return;
@@ -588,22 +610,57 @@ async function shoot(): Promise<void> {
     setTimeout(() => card.remove(), 3600);
   } finally { saving = false; tellPhoto(); }
 }
-function setPaused(on: boolean): void {
+/** La pausa del juego (D-172): se ve el menú encima de la carrera. `restAfter`: al cerrar la cámara de fotos se vuelve a ella. */
+let resting = false, restAfter = false, byRaster = false;
+/** Las pantallas del menú que se pueden abrir sin salir de la carrera. */
+const OVER = new Set(['pausa', 'controles', 'ajustes', 'control', 'graficos', 'efectos', 'sonido']);
+/** Solo dentro de RASTER: abre su menú de pausa. */
+const toRaster = half ? half.raster : inRaster ? (): void => window.parent.postMessage({ raster: 'pausa', menu: true }, '*') : null;
+/** `menu`: con el menú de la pausa. Sin él, la carrera solo se congela. */
+function setPaused(on: boolean, menu = on): void {
   if (!on && photo) return closePhoto();
   paused = on;
   opening?.pause(on);
   held.clear();
-  $('paused').hidden = !on || inRaster;
-  if (on) $('paused').lastElementChild!.innerHTML = race?.net ? `La carrera sigue sin ti. <b>${btn('Start')}</b> o <b>P</b> para volver al volante, <b>Enter</b> o <b>${btn('A')}</b> para salir a la sala` : `Aprieta <b>${btn('Start')}</b> o <b>P</b> para seguir`;
+  const was = resting;
+  resting = on && menu;
+  document.body.classList.toggle('resting', resting);
+  if (resting) rest('pausa', 0); else if (was && mode === 'race') $('menu').hidden = true;
   if (on && !race?.net) sound?.update(null, audio!.currentTime, false);
+}
+/** Pone una pantalla del menú encima de la carrera, sin tocarla. */
+function rest(id: string, at: number): void {
+  const on = rows[row];
+  if (screen !== id && on) left[screen] = on.name;
+  screen = id;
+  $('menu').hidden = false;
+  rows = SCREENS[id]!.rows();
+  row = clamp(at, 0, rows.length - 1);
+  paintMenu();
 }
 function togglePause(): void {
   if (photo) return closePhoto();
-  if (mode !== 'race' || !race || (show && !inRaster)) return;
-  if (inRaster) window.parent.postMessage({ raster: 'pausa' }, '*');
-  else setPaused(!paused);
+  if (mode !== 'race' || !race) return;
+  // Una carrera ajena no se puede detener.
+  if (show) return toRaster?.();
+  setPaused(!paused);
 }
-addEventListener('raster-pause', (e) => { const on = (e as CustomEvent<{ paused: boolean }>).detail.paused; if (duo) duo.hold = on; else setPaused(on); });
+/** Deja la carrera. `redo`: y la vuelve a empezar desde la salida. */
+function abandon(redo = false): void {
+  if (race?.net) return quit();
+  const o = run, l = o?.o.luck === null ? null : luck, to = kind === 'extra' ? 'rally' : SCREENS[kind] ? kind : 'inicio';
+  setPaused(false);
+  showMenu(to);
+  if (redo && o) void start(o.k, o.map, { ...o.o, luck: l, again: true });
+}
+/** Con qué se empezó la carrera que corre. */
+let run: { k: Kind; map: string; o: { luck?: number | null; car?: string; level?: Level; seed?: number } } | null = null;
+addEventListener('raster-pause', (e) => {
+  const on = (e as CustomEvent<{ paused: boolean }>).detail.paused;
+  if (duo) { duo.hold = on; return; }
+  // Si se abrió desde la pausa del juego, al cerrar el menú de RASTER se vuelve a ella.
+  if (on) { if (!paused) { byRaster = true; setPaused(true, false); } } else if (byRaster) { byRaster = false; setPaused(false); }
+});
 addEventListener('raster-sound', (e) => { const d = (e as CustomEvent<{ muted: boolean }>).detail; setMuted(d.muted); duo?.relay('raster-sound', d); });
 addEventListener('raster-lite', (e) => { lite = (e as CustomEvent<{ on: boolean }>).detail.on; applyQuality(); });
 
@@ -659,7 +716,7 @@ const tags = new Tags($('hud-names'));
 const who = (): Me => ({ name: cleanName(myName()), car: settings.car, paint: settings.paint, land: settings.land });
 /** Vuelve a leer la pantalla del menú sin perder en qué renglón se estaba. */
 function refresh(): void {
-  if (mode !== 'menu' || loading) return;
+  if ((mode !== 'menu' && !resting) || loading) return;
   const was = rows[row]?.name;
   rows = SCREENS[screen]!.rows();
   const at = rows.findIndex((q) => q.name === was);
@@ -1091,12 +1148,32 @@ const SCREENS: Record<string, Screen> = {
     ],
     info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
   },
+  pausa: {
+    title: 'Pausa', sub: () => (race?.net ? 'La carrera sigue sin ti.' : (race?.track.map.name ?? '')),
+    rows: () => [
+      { name: 'Seguir', go: () => setPaused(false) },
+      ...(!half?.n && sound && !radio?.dead ? [{ name: 'Radio', tip: () => `Manejando: ${device === 'mando' ? 'hundir el stick derecho' : 'tecla <b>G</b>'}.`, value: () => (settings.radio ? SONGS[radio?.at ?? 0]!.name : 'apagada'), turn: dial }] : []),
+      ...(half || !canSave() || opening ? [] : [{ name: 'Tomar una foto', tip: () => `Manejando: ${device === 'mando' ? 'hundir los dos sticks a la vez' : 'tecla <b>O</b>'}.`, go: openPhoto }]),
+      { name: 'Vista', tip: () => `Manejando: ${device === 'mando' ? btn('Y') : 'tecla <b>C</b>'}.`, value: () => ({ cerca: 'cerca', lejos: 'lejos', capo: 'capó', cabina: 'cabina' })[VIEWS[settings.view]!], turn: (d) => { settings.view = wrap(settings.view + d, VIEWS.length); stage.view = VIEWS[settings.view]!; save(); } },
+      { name: 'Controles', tip: 'Qué hace cada botón.', go: () => showMenu('controles') },
+      { name: 'Ajustes', go: () => showMenu('ajustes') },
+      ...(toRaster ? [{ name: 'Configuración RASTER', tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []),
+      ...(race?.net ? [{ name: 'Salir a la sala', go: quit }] : [{ name: 'Volver a empezar', go: () => abandon(true) }, { name: 'Salir', tip: 'Se deja la carrera.', go: () => abandon() }]),
+    ],
+  },
+  controles: {
+    title: 'Controles', tight: true, get back() { return resting ? 'pausa' : 'ajustes'; }, sub: () => (device === 'celular' ? 'Con el celular.' : device === 'mando' ? 'Con el control.' : 'Con el teclado. Toca un botón del control para ver los suyos.'),
+    rows: () => [backRow(resting ? 'pausa' : 'ajustes')],
+    info: () => controls(),
+  },
   ajustes: {
     title: 'Ajustes', back: 'inicio', sub: () => 'Se guardan en este equipo.',
     rows: () => [
+      ...(resting ? [] : [{ name: 'Controles', tip: 'Qué hace cada botón.', go: () => showMenu('controles') }]),
       { name: 'Control', tip: 'Cambios de marcha, vibración y gatillos.', go: () => showMenu('control') },
       { name: 'Gráficos', tip: 'Calidad del dibujo, cámara y efectos.', go: () => showMenu('graficos') },
       { name: 'Sonido', tip: 'Radio del carro, narradores y todo lo demás.', go: () => showMenu('sonido') },
+      ...(toRaster && !resting ? [{ name: 'Configuración RASTER', tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []),
       backRow('inicio'),
     ],
   },
@@ -1136,6 +1213,7 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Radio del carro', value: () => (settings.radio ? LOUDS[settings.loud]! : 'no'), turn: (d) => { const v = wrap((settings.radio ? settings.loud + 1 : 0) + d, 4); settings.radio = v > 0; if (v) settings.loud = v - 1; save(); } },
       { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
+      { name: 'Sonido con ubicación', tip: 'Cada cosa suena desde donde está: a los lados, atrás, arriba o abajo. Con audífonos se nota mucho más.', value: () => (settings.space && !half ? 'sí' : 'no'), turn: () => { settings.space = !settings.space; sound?.space(settings.space); save(); }, off: () => !!half },
       { name: 'Todo el sonido', value: () => (muted ? 'no' : 'sí'), turn: () => setMuted(!muted) },
       backRow('ajustes'),
     ],
@@ -1175,8 +1253,9 @@ const NAMES: Record<Preset, string> = { minima: 'Mínima', baja: 'Baja', media: 
 let screen = 'inicio', row = 0, rows: Row[] = [];
 /** La opción en la que se quedó cada pantalla, para volver a ella. */
 const left: Record<string, string> = {};
-const goBack = (to: string): void => { showMenu(to); const i = rows.findIndex((r) => r.name === left[to]); if (i > 0) { row = i; paintMenu(); } };
+const goBack = (to: string): void => { showMenu(resting && to === 'inicio' ? 'pausa' : to); const i = rows.findIndex((r) => r.name === left[to]); if (i > 0) { row = i; paintMenu(); } };
 function showMenu(id: string, at = 0): void {
+  if (resting) { if (OVER.has(id)) return rest(id, at); setPaused(false); }
   pre = false;
   $('account').hidden = id !== 'cuenta' || !!account?.on;
   $('account-go').textContent = joining === 'nueva' ? 'Crear cuenta' : 'Entrar';
@@ -1252,10 +1331,11 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
   if (loading) return;
   const r = rows[row]!;
   if (m === 'up' || m === 'down') { row = wrap(row + (m === 'up' ? -1 : 1), rows.length); sound?.tick('mueve'); return paintMenu(); }
+  if (m === 'back' && screen === 'pausa') { sound?.tick('no'); return setPaused(false); }
   if (m === 'back' && screen === 'publico') { sound?.tick('no'); return leave(); }
   if (m === 'back') { const to = SCREENS[screen]!.back ?? (screen === 'fin' ? (race?.net ? 'sala' : kind === 'rally' || kind === 'extra' ? 'rally-fin' : kind) : ''); if (to) { sound?.tick('no'); goBack(to); } return; }
   if (m === 'ok' && r.go) { sound?.tick('entra'); return r.go(); }
-  if (r.turn) { sound?.tick(r.off?.() ? 'no' : 'mueve'); r.turn(m === 'left' ? -1 : 1); if (mode === 'menu') paintMenu(); }
+  if (r.turn) { sound?.tick(r.off?.() ? 'no' : 'mueve'); r.turn(m === 'left' ? -1 : 1); if (mode === 'menu' || resting) paintMenu(); }
 }
 
 // ---- Empezar y terminar ----
@@ -1275,6 +1355,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   kept = o.show ? play : null;
   if (settings.preset === 'auto' && auto !== want) { auto = want; applyQuality(); }
   kind = k;
+  if (!o.demo && !o.crew) run = { k, map, o: { luck: o.luck, car: o.car, level: o.level, seed: o.again ? undefined : o.seed } };
   const m = mapOf(map);
   $('load-name').textContent = m.name;
   $('load-place').textContent = m.place;
@@ -1321,7 +1402,8 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   $('hud').hidden = !!o.demo;
   if (o.demo) { $('menu').hidden = false; $('menu').dataset.screen = 'inicio'; setTitle('DAKART'); $('menu-sub').textContent = m.name; $('menu-rows').replaceChildren(); $('menu-info').textContent = ''; put('menu-help', 'Aprieta cualquier botón para jugar'); }
   // El primer dibujo prepara los programas de la tarjeta de video: se hace detrás de "Cargando" para que la salida no se trabe.
-  if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+  // Los de la transmisión se dejan armándose, sin esperarlos: así la primera vez que se abre ya casi están.
+  if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); if (!half && !o.demo) { tiny().aside(320, 180); tiny().tryDraw(stage.aside(race, new Director(1).step(race, stage.heli, 0), clock), stage.particles, 320, 180); stage.heli.reset(); } }
   await engines();
   await nextFrame();
   loading = false;
@@ -1462,6 +1544,7 @@ function toast(text: string, tone = ''): void {
 }
 let lost = false;
 function hud(r: Race): void {
+  chips();
   // Mientras se presentan los equipos, solo la escena.
   const intro = r.time < -3.4;
   put('hud', intro ? '0' : '1', 'v');
@@ -1650,31 +1733,46 @@ function advance(dt: number): void {
   // Con la radio prendida, la música que arma el juego descansa.
   if (sound && !onRadio(dt) && audio?.state === 'running' && !paused && mode !== 'demo' && !document.hidden) sound.play(audio.currentTime + 0.18);
 }
-let hook: ((e: RaceEvent) => void) | null = null;
+let hook: ((e: RaceEvent) => void) | null = null, silent = false;
 function render(dt: number): void {
   const [w, h] = renderer.fit(innerWidth, innerHeight, pace.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const live = race && (mode !== 'menu' || tent) ? race : null, still = paused && !live?.net ? 0 : dt;
-  if (paused && !live?.net && said) { said = null; quiet(); }
-  if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
+  // En pausa, quien narra se calla a media palabra; al volver sigue desde ahí.
+  const mum = paused && !live?.net;
+  if (mum !== silent) { silent = mum; wait(mum); if (mum || live) sound?.hold(mum); else quiet(); }
+  if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director && !mum) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.chopper = h; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
   if (photo) { photo.step(dt, myPads()); stage.tv = photo.tv(); }
-  const shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock, who());
-  if (paused && !photo) shot.dim = 0.5;
+  // En grande, lo mismo: hasta que se pueda dibujar entera, se sigue viendo el carro.
+  const big = live && air === 'grande' && mode === 'race' && !show && !photo && !!stage.tv;
+  if (big && clock < retry) stage.tv = null;
+  let shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock, who());
+  if (sound && live) sound.look = { f: [shot.to[0] - shot.eye[0], shot.to[1] - shot.eye[1], shot.to[2] - shot.eye[2]], u: shot.up };
+  if (paused && !photo) shot.dim = resting ? 0.35 : 0.5;
   if ((race?.net || race?.tale) && air !== 'grande' && !photo) tags.draw(race, shot, innerWidth, innerHeight);
-  renderer.draw(shot, stage.particles, w, h);
-  if (live && director && air === 'mini' && !photo) corner(live, w, h);
+  if (!big || !stage.tv) renderer.draw(shot, stage.particles, w, h);
+  else if (renderer.tryDraw(shot, stage.particles, w, h)) panel.tuning = false;
+  else {
+    panel.tuning = true; retry = clock + 0.25; stage.tv = null;
+    shot = stage.shot(live, 0, clock, { ghost, at: live.time });
+    renderer.draw(shot, stage.particles, w, h);
+  }
+  if (live && director && air === 'mini' && !photo && !resting) corner(live, w, h);
 }
 /** La pantallita: se dibuja aparte, chica y sin adornos, unas veinte veces por segundo, y se pega en su marco en cada cuadro. */
+const tiny = (): Renderer => { if (!small) { small = new Renderer(stage.gl, renderer); small.setQuality({ ...PRESETS.minima, tufts: PRESETS.minima.tufts }); } return small; };
 function corner(r: Race, w: number, h: number): void {
-  if (!small) { small = new Renderer(stage.gl, renderer); small.setQuality({ ...PRESETS.minima, tufts: PRESETS.minima.tufts }); }
+  const small = tiny();
   const box = panel.frame.getBoundingClientRect(), kx = w / innerWidth, ky = h / innerHeight;
-  if (shown < 0 || clock - shown >= 0.045) {
+  // Mientras se arman sus programas no hay imagen: se prueba cuatro veces por segundo, sin detener a quien maneja.
+  if (shown < 0 || clock - shown >= (picture ? 0.045 : 0.25)) {
     shown = clock;
     const tall = clamp(Math.round((box.height * ky) / 2) * 2, 120, 260), wide = Math.round((tall * box.width) / Math.max(1, box.height) / 2) * 2;
     small.aside(wide, tall);
-    small.draw(stage.aside(r, director!.tv, clock), stage.particles, wide, tall);
+    picture = small.tryDraw(stage.aside(r, director!.tv, clock), stage.particles, wide, tall);
+    panel.tuning = !picture;
   }
-  small.paste(box.left * kx, h - box.bottom * ky, box.width * kx, box.height * ky);
+  if (picture) small.paste(box.left * kx, h - box.bottom * ky, box.width * kx, box.height * ky);
 }
 /** Si la tarjeta no alcanza, primero menos tamaño; en automática, y solo si sigue muy lento, una calidad menos. */
 function adapt(ms: number, waited: boolean): void {

@@ -22,6 +22,8 @@ export interface Half {
   /** El mando de esta mitad, o nada si juega con teclado o celular. */
   pads(): (Gamepad | null)[];
   racing(on: boolean): void;
+  /** Dentro de RASTER: abre su menú. */
+  raster: (() => void) | null;
   quit(): void;
 }
 type Source = { kind: 'mando'; pad: number } | { kind: 'teclado' } | { kind: 'celular' };
@@ -70,7 +72,7 @@ export class Duo {
   /** RASTER tiene su menú encima: nadie maneja. */
   hold = false;
 
-  constructor(private readonly code: string, private readonly end: () => void) {
+  constructor(private readonly code: string, private readonly raster: (() => void) | null, private readonly end: () => void) {
     this.room = new Room(code);
     this.timer = setInterval(() => this.room.tick(), 1000);
     this.box.id = 'duo';
@@ -91,6 +93,7 @@ export class Duo {
         return w;
       },
       pads: () => { const s = this.who[n]; return s?.kind === 'mando' && !this.hold ? [navigator.getGamepads()[s.pad] ?? null] : []; },
+      raster: this.raster,
       racing: (on) => { this.run[n] = on; this.layout(); },
       quit: () => setTimeout(() => this.close(), 0),
     };

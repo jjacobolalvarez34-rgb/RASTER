@@ -320,10 +320,10 @@ guestFrame.addEventListener('load', () => {
     /* otro origen */
   }
 });
-// Un juego invitado pide el menú de pausa de RASTER (lo usan los que leen el mando por su cuenta).
+// Un juego invitado pide el menú de pausa de RASTER. Con `menu: true` lo pide desde su propia pausa (D-172).
 window.addEventListener('message', (e) => {
   if (e.source !== guestFrame.contentWindow || (e.data as { raster?: unknown } | null)?.raster !== 'pausa') return;
-  modes.requestPause();
+  modes.requestPause((e.data as { menu?: unknown }).menu === true);
 });
 
 /** Pasa el foco al juego invitado: así el teclado y el mouse le llegan directo. */

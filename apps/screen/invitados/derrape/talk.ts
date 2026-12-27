@@ -215,4 +215,6 @@ export function speak(l: Line): void {
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
+/** Detiene la voz del equipo, o la suelta donde iba. */
+export function wait(on: boolean): void { try { if (on) speechSynthesis.pause(); else speechSynthesis.resume(); } catch { /* este navegador no tiene voz */ } }
 export function hush(): void { try { speechSynthesis.cancel(); } catch { /* este navegador no tiene voz */ } }

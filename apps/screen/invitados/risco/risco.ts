@@ -729,7 +729,8 @@ let phoneDash = 0;
 addEventListener('keydown', (e) => {
   if (KEYMAP[e.code] || PHONE[e.code]) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'KeyP') return togglePause();
+  if (paused) return pauseKey(e.code);
+  if (e.code === 'KeyP' || e.code === 'Escape') return togglePause();
   if (e.code === 'KeyM') return sfx.setMuted(!sfx.muted);
   if (e.code === 'KeyV') return toggleDepth();
   keys.add(e.code);
@@ -752,6 +753,7 @@ const onPad = (pad: number | string, button: string, pressed: boolean) => {
 };
 addEventListener('raster-pad', (e) => {
   const { button, pressed } = (e as CustomEvent<{ button: string; pressed: boolean }>).detail;
+  if (paused) return pausePad('r', button, pressed);
   if (button === 'start') {
     if (pressed) togglePause();
     return;
@@ -765,7 +767,8 @@ addEventListener('raster-pad', (e) => {
 if (window.parent === window)
   new Pads({
     onButton: (pad: number, button: PadButton, pressed: boolean) => {
-      if (button === 'start') {
+      if (paused) pausePad(pad, button, pressed);
+      else if (button === 'start') {
         if (pressed) togglePause();
       } else if (button === 'select') {
         if (pressed) toggleDepth();
@@ -774,27 +777,91 @@ if (window.parent === window)
   });
 
 // ---- Pausa y sonido ----
-// Dentro de RASTER, la pausa es el menú de RASTER (seguir, volver a empezar, sonido, catálogo):
-// se lo pide con un mensaje y RASTER avisa con `raster-pause`. Abierto solo, tiene la suya.
+// RISCO tiene su propia pausa, suelto o dentro de RASTER (D-172). Dentro, además, «Configuración RASTER»
+// pide el menú de RASTER; mientras ese menú está abierto (`held`) todo queda quieto, y al cerrarlo se vuelve
+// a donde se estaba: a esta pausa o a la partida.
 const inRaster = window.parent !== window;
 let paused = false;
+let held = false;
+let restAt = 0;
 const sfx = new Sfx();
-function setPaused(p: boolean): void {
-  paused = p;
+function letGo(): void {
   keys.clear();
   padHeld.clear();
-  $('paused').hidden = !p || inRaster;
-  if (p) sfx.setAmbience(0);
+  if (paused || held) sfx.setAmbience(0);
 }
+function setPaused(p: boolean): void {
+  paused = p;
+  restAt = 0;
+  letGo();
+  $('paused').hidden = !p;
+  if (p) paintRest();
+}
+const askRaster = (): void => window.parent.postMessage({ raster: 'pausa', menu: true }, '*');
 function togglePause(): void {
-  if (mode !== 'play') return;
-  if (inRaster) window.parent.postMessage({ raster: 'pausa' }, '*');
-  else setPaused(!paused);
+  if (mode === 'play') setPaused(!paused);
+  else if (inRaster) askRaster(); // en la portada y al final no hay partida que detener
 }
-addEventListener('raster-pause', (e) => setPaused((e as CustomEvent<{ paused: boolean }>).detail.paused));
+interface RestItem {
+  name: () => string;
+  run: () => void;
+}
+const REST: RestItem[] = [
+  { name: () => 'Seguir', run: () => setPaused(false) },
+  { name: () => 'Volver a empezar', run: () => (setPaused(false), start()) },
+  { name: () => `Sonido: ${sfx.muted ? 'apagado' : 'prendido'}`, run: () => sfx.setMuted(!sfx.muted) },
+  { name: () => `Vista 2.5D: ${depthOn ? 'prendida' : 'apagada'}`, run: () => toggleDepth() },
+  ...(inRaster ? [{ name: () => 'Configuración RASTER', run: askRaster }] : []),
+  { name: () => 'Salir a la portada', run: () => (setPaused(false), toTitle()) },
+];
+function paintRest(): void {
+  $('rest').replaceChildren(
+    ...REST.map((item, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.setAttribute('role', 'menuitem');
+      b.textContent = item.name();
+      b.classList.toggle('is-on', i === restAt);
+      b.onclick = () => pickRest(i);
+      return b;
+    }),
+  );
+}
+function pickRest(i: number): void {
+  restAt = i;
+  REST[i]!.run();
+  if (paused) paintRest();
+}
+function moveRest(d: number): void {
+  restAt = (restAt + d + REST.length) % REST.length;
+  paintRest();
+}
+function pauseKey(code: string): void {
+  if (held) return;
+  const go = KEYMAP[code] ?? PHONE[code];
+  if (code === 'KeyP' || code === 'Escape') setPaused(false);
+  else if (code === 'KeyM') pickRest(2);
+  else if (go === 'up' || go === 'left') moveRest(-1);
+  else if (go === 'down' || go === 'right') moveRest(1);
+  else if (code === 'Enter' || go === 'jump') pickRest(restAt);
+}
+function pausePad(pad: number | string, button: string, pressed: boolean): void {
+  if (!pressed) return onPad(pad, button, false);
+  if (held) return;
+  if (button === 'start' || button === 'b') setPaused(false);
+  else if (button === 'up' || button === 'left') moveRest(-1);
+  else if (button === 'down' || button === 'right') moveRest(1);
+  else if (button === 'a') pickRest(restAt);
+}
+addEventListener('raster-pause', (e) => {
+  held = (e as CustomEvent<{ paused: boolean }>).detail.paused;
+  letGo();
+});
 addEventListener('raster-sound', (e) => {
   const muted = (e as CustomEvent<{ muted: boolean }>).detail.muted;
   if (muted !== sfx.muted) sfx.setMuted(muted);
+  if (paused) paintRest();
 });
 
 function readInput(): Input {
@@ -908,6 +975,15 @@ function start(): void {
   $('hud-seals').hidden = game !== 'mundo';
   $('map').hidden = game !== 'mundo';
   enterScene();
+}
+
+/** Deja la partida y vuelve a la portada, con todo listo para otra. */
+function toTitle(): void {
+  start();
+  mode = 'title';
+  $('title').hidden = false;
+  for (const id of ['hud', 'hud-seals', 'map', 'room-name']) $(id).hidden = true;
+  updateTitle();
 }
 
 /** Al entrar a una sala o escena: su clima, sin lluvia en la brasa, y su nombre. */
@@ -1101,7 +1177,7 @@ let prevJump = false;
 let prevDown = false;
 let prevSide = 0;
 function tick(): void {
-  if (paused) return;
+  if (paused || held) return;
   const inp = readInput();
   const jumpEdge = inp.jump && !prevJump;
   prevJump = inp.jump;
@@ -1912,7 +1988,7 @@ setInterval(() => {
   toggleDepth,
   pickGame,
   get paused() {
-    return paused;
+    return paused || held;
   },
   /** Estirado del cuerpo (+ estirado, - aplastado), para las pruebas. */
   get squash() {

@@ -1150,16 +1150,19 @@ export class Modes {
     return this.pause.isOpen;
   }
 
-  /** Un juego invitado pide el menú de pausa de RASTER (`parent.postMessage({ raster: 'pausa' })`). */
-  requestPause(): void {
-    if (this.roomMode === 'invitado') this.openPause();
+  /**
+   * Un juego invitado pide el menú de pausa de RASTER (`parent.postMessage({ raster: 'pausa' })`).
+   * `fromGame`: lo pide desde su propia pausa (D-172), y al cerrar se vuelve a ella, no a la partida.
+   */
+  requestPause(fromGame = false): void {
+    if (this.roomMode === 'invitado') this.openPause(fromGame);
   }
 
-  private openPause(): void {
+  private openPause(fromGame = false): void {
     if (this.mode !== 'consola' || this.roomMode === 'lobby' || this.pause.isOpen) return;
     const own = this.roomMode === 'estela' || this.roomMode === 'trazo' || this.roomMode === 'oruga';
     const guest = this.roomMode === 'invitado';
-    const items: PauseItem[] = [{ id: 'seguir', label: 'Seguir' }];
+    const items: PauseItem[] = [{ id: 'seguir', label: fromGame ? 'Volver al juego' : 'Seguir' }];
     if (own || guest) items.push({ id: 'otra', label: 'Volver a empezar' });
     if (own) {
       if (this.opts.calibrate) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });

@@ -228,9 +228,9 @@ Todas salen de la versión 1.0.4, sin retoques, en 1920 × 1080. Para impresión
 
 ## 11. Dónde se juega
 
-- **En el navegador:** https://raster.jjacobolalvarez34.workers.dev/jugar/ (dirección provisional; el dominio definitivo no está decidido). La versión de la página puede ir un poco atrás de la de RASTER.
+- **En el navegador:** https://rastermamut.pages.dev/jugar/. La versión de la página puede ir un poco atrás de la de RASTER.
 - **En RASTER:** se instala gratis desde la Tienda, dentro del programa.
-- **Descarga de RASTER:** https://raster.jjacobolalvarez34.workers.dev
+- **Descarga de RASTER:** https://rastermamut.pages.dev
 
 **Llamado a la acción:** "Juégalo gratis en tu navegador."
 

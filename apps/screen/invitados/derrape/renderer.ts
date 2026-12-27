@@ -115,6 +115,15 @@ export class Renderer {
     this.empty = gl.createVertexArray();
   }
 
+  /** No espera a los programas que faltan: los deja armándose, dibuja sin ellos y cuenta cuántos fueron en `waiting`. */
+  private patient = false;
+  private waiting = 0;
+  /** Dibuja sin detener el juego. Devuelve si salió completo; si no, la imagen no sirve y hay que volver a pedirla. */
+  tryDraw(shot: Shot, particles: Particles, w: number, h: number): boolean {
+    this.patient = true; this.waiting = 0;
+    try { this.draw(shot, particles, w, h); } finally { this.patient = false; }
+    return !this.waiting;
+  }
   setQuality(q: Quality): void {
     this.q = this.canHdr ? q : { ...q, hdr: false, ao: false, shafts: false, bloom: false, smooth: false, mirror: false, blur: false };
     this.size = [0, 0];
@@ -123,6 +132,7 @@ export class Renderer {
     const key = `${name}|${defines.join()}`;
     let p = this.progs.get(key);
     if (!p) this.progs.set(key, (p = new Program(this.gl, vert, frag, defines)));
+    if (!p.settle(!this.patient)) this.waiting++;
     return p;
   }
 
@@ -289,7 +299,7 @@ export class Renderer {
     if (q.lights) this.lamps(sp);
     sp.f('uInside', shot.inside ?? 0).f('uRight', view[0]!, view[4]!, view[8]!).f('uUp', view[1]!, view[5]!, view[9]!).f('uPx', 1 / w, 1 / h).f('uClipZ', near, far);
     if (t.copy) sp.tex('uDepth', 3, gl.TEXTURE_2D, t.copy.depth);
-    particles.draw(sp, shot.scenery ? shot.mood.rain : undefined, shot.eye, shot.vel, shot.time);
+    particles.draw(sp, shot.scenery ? shot.mood.rain : undefined, shot.eye, shot.vel, shot.time, shot.mood.mid, shot.mood.pour);
     gl.disable(gl.BLEND);
     if (t.main) this.post(shot, vp, back, sun, shadowVP, w, h, h / (2 * Math.tan(shot.fov / 2)));
     gl.depthMask(true);
@@ -341,7 +351,7 @@ export class Renderer {
 
   private sky(shot: Shot, vp: Mat, defs: string[], sun: V3): void {
     const m = shot.mood;
-    const p = this.prog('cielo', S.FULL_VERT, S.SKY_FRAG, defs).use();
+    const p = this.prog('cielo', S.FULL_VERT, S.SKY_FRAG, this.q.detail ? [...defs, 'DETAIL'] : defs).use();
     this.common(p, shot, vp, sun);
     p.m('uBack', invert(vp)).f('uCloud', ...m.clouds).f('uRidge', ...m.ridge).f('uRidgeCol', ...m.ridgeCol).f('uAurora', ...(m.aurora ?? ([0, 0, 0] as V3)));
     this.full();

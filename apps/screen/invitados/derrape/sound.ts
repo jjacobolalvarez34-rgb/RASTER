@@ -6,6 +6,7 @@ import { LEVELS, type Race, type RaceEvent } from '../../../../packages/games/de
 import { clamp, rng } from '../../../../packages/games/derrape/util.ts';
 import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
 import type { Clip } from './narrator.ts';
+import { Place, seen, type Ears } from './space.ts';
 
 /** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
 const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4, grillo: 0.8, lince: 0.95, tapir: 0.35, mamut: 0.3, condor: 0.7, zorro: 1.2, iguana: 0.8, armadillo: 0.6 };
@@ -16,20 +17,39 @@ const BPM = 174;
 const ROOT: Record<string, number> = { bosque: 41.2, canon: 43.65, costa: 49, sal: 36.7, selva: 38.9, nieve: 46.25, refineria: 34.65, volcan: 32.7, ciudad: 41.2, nevado: 46.25, duna: 38.9 };
 const SCALE = [0, 3, 5, 7, 10, 12, 15];
 
+/** Gente que grita y aplaude a lo lejos: ruido que sube y baja como muchas voces a la vez. */
+function cheer(rate: number): Float32Array<ArrayBuffer> {
+  const n = rate * 4, out = new Float32Array(n), r = rng(11), voices = Array.from({ length: 14 }, () => ({ f: 190 + r() * 330, p: r() * 6.28, w: 1 + Math.floor(r() * 5), q: r() * 6.28 }));
+  let low = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / n;
+    low += (r() * 2 - 1 - low) * 0.4;
+    let v = low * 0.5;
+    // Cada voz da vueltas completas en los cuatro segundos: al repetirse no se nota el corte.
+    for (const k of voices) { const loud = Math.max(0, Math.sin(6.2832 * k.w * t + k.q)); if (loud > 0) { const x = (Math.round(k.f * 4) * t + k.p + 0.012 * Math.sin(6.2832 * 18 * t + k.q)) % 1; v += (x * 2 - 1) * loud * loud * 0.09; } }
+    out[i] = v;
+  }
+  return out;
+}
+
 interface Take { buf: AudioBuffer; rpm: number }
 /** Un motor sonando: todos sus trozos giran a la vez, en fase, y se oyen los dos vecinos de las revoluciones que lleva. */
 class Motor {
   private readonly tracks: { src: AudioBufferSourceNode; gain: GainNode; rpm: number; load: boolean }[] = [];
   private readonly points: number[];
   private readonly gain: GainNode;
-  readonly pan: StereoPannerNode;
-  constructor(ctx: BaseAudioContext, readonly id: string, on: Take[], off: Take[], to: AudioNode[]) {
+  /** Dónde suena: sin lugar, suena en todo el centro (el propio). */
+  readonly place: Place | null;
+  private readonly to: AudioNode[];
+  /** Hora en que se calló. Callado un rato se desconecta: ubicar el silencio también cuesta. */
+  private off = 0;
+  constructor(ctx: BaseAudioContext, readonly id: string, on: Take[], off: Take[], to: AudioNode[], placed: boolean) {
     const at = ctx.currentTime + 0.02;
     this.points = on.map((t) => t.rpm);
     this.gain = ctx.createGain(); this.gain.gain.value = 0;
-    this.pan = ctx.createStereoPanner();
-    this.gain.connect(this.pan);
-    for (const n of to) this.pan.connect(n);
+    this.place = placed ? new Place(ctx, to) : null;
+    this.to = this.place ? [this.place.in] : to;
+    for (const n of this.to) this.gain.connect(n);
     for (const [takes, load] of [[on, true], [off, false]] as const) for (const t of takes) {
       const src = ctx.createBufferSource(), gain = ctx.createGain();
       src.buffer = t.buf; src.loop = true; src.playbackRate.value = 1300 / t.rpm; gain.gain.value = 0;
@@ -39,6 +59,8 @@ class Motor {
     }
   }
   drive(rpm: number, load: number, vol: number, at: number, ease = 0.018): void {
+    if (this.off < 0) for (const n of this.to) this.gain.connect(n);
+    this.off = 0;
     const P = this.points;
     let k = 0;
     while (k < P.length - 2 && rpm > P[k + 1]!) k++;
@@ -50,9 +72,16 @@ class Motor {
     });
     this.gain.gain.setTargetAtTime(vol, at, 0.02);
   }
-  hush(at: number): void { this.gain.gain.setTargetAtTime(0, at, 0.05); }
-  stop(): void { for (const t of this.tracks) t.src.stop(); this.pan.disconnect(); }
+  hush(at: number): void {
+    if (this.off < 0) return;
+    if (!this.off) { this.off = at; this.gain.gain.setTargetAtTime(0, at, 0.05); } else if (at - this.off > 0.5) { this.gain.disconnect(); this.off = -1; }
+  }
+  stop(): void { for (const t of this.tracks) t.src.stop(); this.gain.disconnect(); this.place?.close(); }
 }
+
+interface Word { s: AudioBufferSourceNode; at: number; clip: Clip }
+/** Lo que falta por decir de una frase que se corta en el segundo `now`. */
+export const left = (words: readonly Pick<Word, 'at' | 'clip'>[], now: number): Clip[] => words.map(({ at, clip: [name, from, long] }) => { const gone = Math.max(0, now - at); return [name, from + gone, long - gone] as const; }).filter((c) => c[2] > 0.05);
 
 export class Sound {
   private readonly out: GainNode;
@@ -79,12 +108,26 @@ export class Sound {
   heat = 0;
   /** En la transmisión se oye desde la cámara: dónde está y hacia dónde mira. */
   ear: { x: number; y: number; z: number; fx: number; fz: number } | null = null;
-  /** Metros hasta el helicóptero. */
+  /** Metros hasta el helicóptero, y dónde va. */
   heli = 1e9;
+  chopper: readonly [number, number, number] | null = null;
+  /** Hacia dónde mira la cámara. Con eso se sabe qué queda a un lado, atrás o encima. */
+  look: { f: readonly number[]; u: readonly number[] } | null = null;
+  private ears: Ears | null = null;
+  /** Los lugares fijos: el escape, las llantas, el helicóptero, lo que persigue, el peligro y la gente. */
+  private readonly spots: Record<'escape' | 'llantas' | 'heli' | 'cazador' | 'peligro' | 'gente', Place>;
+  /** Para los golpes: cada uno toma el que sigue. */
+  private readonly pool: Place[];
+  private turn = 0;
+  private crowd: { x: number; y: number; z: number }[] = [];
+  private crowdOf: Race | null = null;
+  private readonly round: Record<'peligro' | 'gente', { gain: GainNode; cut: BiquadFilterNode }>;
   private readonly chop: GainNode;
   /** Quien relata: va por encima de todo, y mientras habla lo demás baja un poco. */
   private readonly vox: GainNode;
-  private words: AudioBufferSourceNode[] = [];
+  private words: Word[] = [];
+  /** Lo que faltaba por decir cuando se detuvo. */
+  private kept: { tape: AudioBuffer; clips: Clip[] } | null = null;
   /** La radio del carro: filtrada como un parlante, para dejarle los graves al motor. Mientras alguien relata, baja. */
   private readonly cab: GainNode;
   readonly radio: GainNode;
@@ -128,13 +171,17 @@ export class Sound {
     const whine = (type: OscillatorType): { osc: OscillatorNode; gain: GainNode } => { const o = osc(type), g = silent(); o.connect(g).connect(this.fx); return { osc: o, gain: g }; };
     this.whistle = whine('triangle');
     this.gears = whine('triangle');
-    const loop = (type: BiquadFilterType, f: number, q: number, buf = this.noise): { gain: GainNode; cut: BiquadFilterNode } => {
+    const spot = (): Place => new Place(c, [this.fx]);
+    this.spots = { escape: spot(), llantas: spot(), heli: spot(), cazador: spot(), peligro: spot(), gente: spot() };
+    this.pool = Array.from({ length: 6 }, spot);
+    const loop = (type: BiquadFilterType, f: number, q: number, buf = this.noise, to: AudioNode = this.fx): { gain: GainNode; cut: BiquadFilterNode } => {
       const s = c.createBufferSource(), b = filter(type, f, q), g = silent();
       s.buffer = buf; s.loop = true; s.start();
-      s.connect(b).connect(g).connect(this.fx);
+      s.connect(b).connect(g).connect(to);
       return { gain: g, cut: b };
     };
-    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate))), tierra: loop('lowpass', 620, 0.6), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate))), viento: loop('bandpass', 500, 0.5), nitro: loop('bandpass', 1700, 0.8), ruge: loop('lowpass', 110, 1), agua: loop('highpass', 1500, 0.5) };
+    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate)), this.spots.llantas.in), tierra: loop('lowpass', 620, 0.6, this.noise, this.spots.llantas.in), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate)), this.spots.llantas.in), viento: loop('bandpass', 500, 0.5), nitro: loop('bandpass', 1700, 0.8, this.noise, this.spots.escape.in), ruge: loop('lowpass', 150, 1, this.noise, this.spots.cazador.in), agua: loop('highpass', 1500, 0.5, this.noise, this.spots.llantas.in) };
+    this.round = { peligro: loop('lowpass', 420, 0.9, this.noise, this.spots.peligro.in), gente: loop('bandpass', 950, 0.55, take(cheer(c.sampleRate)), this.spots.gente.in) };
     this.chop = this.blades(c);
   }
 
@@ -144,7 +191,7 @@ export class Sound {
     s.buffer = this.noise; s.loop = true; low.type = 'lowpass'; low.frequency.value = 360; low.Q.value = 1.2;
     beat.gain.value = 0.5; lfo.type = 'sawtooth'; lfo.frequency.value = 13; deep.gain.value = 0.55; g.gain.value = 0;
     lfo.connect(deep).connect(beat.gain);
-    s.connect(low).connect(beat).connect(g).connect(this.fx);
+    s.connect(low).connect(beat).connect(g).connect(this.spots.heli.in);
     s.start(); lfo.start();
     return g;
   }
@@ -172,7 +219,7 @@ export class Sound {
       const on = await get(mine, POINTS, true), off = await get(mine, POINTS, false);
       if (job !== this.job) return;
       this.mine?.stop();
-      this.mine = new Motor(c, mine, on, off, [this.motors, this.echo]);
+      this.mine = new Motor(c, mine, on, off, [this.motors, this.echo], false);
     }
     const ids = new Set(cars.slice(1));
     for (const [id, m] of this.others) if (!ids.has(id)) { m.stop(); this.others.delete(id); }
@@ -180,8 +227,53 @@ export class Sound {
       if (this.others.has(id)) continue;
       const on = await get(id, [1900, 3700, 6100], true);
       if (job !== this.job) return;
-      this.others.set(id, new Motor(c, id, on, [], [this.motors, this.echo]));
+      const m = new Motor(c, id, on, [], [this.motors, this.echo], true);
+      m.place!.flat(!this.deep);
+      this.others.set(id, m);
     }
+  }
+
+  private deep = true;
+  /** Sonido con ubicación (adelante, atrás, arriba y abajo) o solo a los lados. */
+  space(on: boolean): void {
+    this.deep = on;
+    for (const p of [...Object.values(this.spots), ...this.pool]) p.flat(!on);
+    for (const m of this.others.values()) m.place!.flat(!on);
+  }
+  /** Por dónde sale algo que suena una vez, ahí donde pasa. */
+  private there(x: number, y: number, z: number, at: number): AudioNode {
+    if (!this.ears) return this.fx;
+    const p = this.pool[(this.turn = (this.turn + 1) % this.pool.length)]!;
+    p.aim(this.ears, x, y, z, at);
+    return p.in;
+  }
+  /** Oídos: en el carro mirando a donde mira la cámara, o donde esté la cámara en la transmisión. */
+  private listen(c: { x: number; y: number; z: number }): Ears {
+    const e = this.ear, a = this.ax, f = this.look?.f ?? (e ? [e.fx, 0, e.fz] : [a[6]!, a[7]!, a[8]!]), u = this.look?.u ?? (e ? [0, 1, 0] : [a[3]!, a[4]!, a[5]!]);
+    return (this.ears = seen(e ? [e.x, e.y, e.z] : [c.x, c.y + 0.7, c.z], f, u));
+  }
+  /** Lo que se mueve en la pista y la gente: suena lo más cercano de cada cosa. */
+  private nearby(r: Race, at: number): void {
+    const E = this.ears!, far = (x: number, y: number, z: number): number => Math.hypot(x - E.p[0]!, y - E.p[1]!, z - E.p[2]!);
+    let best = 90, px = 0, py = 0, pz = 0, fast = 0, big = 1;
+    for (const h of r.hazards) {
+      if (!h.live || Math.abs(h.x - E.p[0]!) + Math.abs(h.z - E.p[2]!) > 220) continue;
+      if (h.kind === 'geiser' || h.kind === 'ola') { const d = far(h.x, h.y, h.z); if (h.power > 0.05 && d < best) { best = d; px = h.x; py = h.y; pz = h.z; fast = 22 * h.power; big = 0.5; } continue; }
+      for (const b of h.balls) { if (b.gone || b.y < -900) continue; const d = far(b.x, b.y, b.z); if (d < best) { best = d; px = b.x; py = b.y; pz = b.z; fast = Math.hypot(b.vx, b.vy, b.vz); big = b.r; } }
+      for (const b of h.blocks) { if (b.y < -900) continue; const d = far(b.x, b.y, b.z); if (d < best) { best = d; px = b.x; py = b.y; pz = b.z; fast = Math.hypot(b.vx, b.vz); big = 1.4; } }
+    }
+    const R = this.round;
+    if (best < 90) this.spots.peligro.aim(E, px, py, pz, at);
+    this.set(R.peligro.gain.gain, best < 90 ? (0.95 * clamp(fast / 14, 0, 1) * (1 - best / 90) ** 2) / (1 + best / 30) : 0, at, 0.08);
+    this.set(R.peligro.cut.frequency, 230 + 380 / Math.max(0.5, big) + fast * 9, at, 0.08);
+    if (this.crowdOf !== r) {
+      this.crowdOf = r;
+      this.crowd = r.arrival ? r.arrival.all.filter((s) => s.what === 'porra') : r.track.props.filter((p) => p.kind === 'publico');
+    }
+    let near = 70, who = null;
+    for (const s of this.crowd) { const d = far(s.x, s.y, s.z); if (d < near) { near = d; who = s; } }
+    if (who) this.spots.gente.aim(E, who.x, who.y + 1.2, who.z, at);
+    this.set(R.gente.gain.gain, who ? (0.5 * (1 - near / 70) ** 1.6) / (1 + near / 40) : 0, at, 0.12);
   }
 
   mute(on: boolean): void {
@@ -192,13 +284,23 @@ export class Sound {
     this.shush();
     const now = this.ctx.currentTime;
     let at = now + 0.03;
-    for (const [, from, long] of clips) { const s = this.ctx.createBufferSource(); s.buffer = tape; s.connect(this.vox); s.start(at, from, long); this.words.push(s); at += long + 0.06; }
+    for (const clip of clips) { const s = this.ctx.createBufferSource(); s.buffer = tape; s.connect(this.vox); s.start(at, clip[1], clip[2]); this.words.push({ s, at, clip }); at += clip[2] + 0.06; }
     for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9], [this.cab, 0.35, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.06); g.gain.setTargetAtTime(full, at, 0.3); }
   }
+  /** Detiene a quien narra a media palabra, y al soltarlo sigue desde ahí. */
+  hold(on: boolean): void {
+    if (on) {
+      const tape = this.words[0]?.s.buffer, clips = left(this.words, this.ctx.currentTime);
+      if (this.kept || !tape) return;
+      this.shush();
+      this.kept = clips.length ? { tape, clips } : null;
+    } else if (this.kept) this.narrate(this.kept.tape, this.kept.clips);
+  }
   shush(): void {
+    this.kept = null;
     if (!this.words.length) return;
     const now = this.ctx.currentTime;
-    for (const s of this.words) { try { s.stop(); } catch { /* ya había terminado */ } }
+    for (const { s } of this.words) { try { s.stop(); } catch { /* ya había terminado */ } }
     this.words = [];
     for (const [g, full] of [[this.motors, 1.5], [this.fx, 0.9], [this.cab, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(full, now, 0.1); }
   }
@@ -241,11 +343,18 @@ export class Sound {
     const L = this.loops;
     if (!r || !playing) {
       for (const m of [this.mine, ...this.others.values()]) m?.hush(at);
-      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain, this.chop]) this.set(g.gain, 0, at, 0.05);
+      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain, this.chop, this.round.peligro.gain, this.round.gente.gain]) this.set(g.gain, 0, at, 0.05);
       return;
     }
     // Desde una cámara lejana, el carro propio suena según a cuánto está y cambia de tono al pasar.
     const me = r.racers[0]!, c = me.car, ear = this.ear, gone = ear ? Math.hypot(c.x - ear.x, c.y - ear.y, c.z - ear.z) : 0, by = ear ? (1.5 * clamp(1 - gone / 260, 0, 1)) / (1 + gone / 16) : 1, bend = ear && gone > 1 ? clamp(1 - (c.vx * (c.x - ear.x) + c.vz * (c.z - ear.z)) / gone / 340, 0.85, 1.15) : 1;
+    axes(c, this.ax);
+    const E = this.listen(c), A = this.ax, tail = c.spec.size[2] / 2;
+    if (this.chopper) this.spots.heli.aim(E, ...this.chopper, at);
+    this.spots.escape.aim(E, c.x - A[6]! * tail, c.y - A[7]! * tail, c.z - A[8]! * tail, at);
+    // Lo que persigue viene por la vía, de atrás.
+    if (r.chaser?.on) { const d = Math.max(4, c.s - r.chaser.s); this.spots.cazador.aim(E, c.x - A[6]! * d, c.y, c.z - A[8]! * d, at); }
+    this.nearby(r, at);
     this.set(this.chop.gain, 1.5 * clamp(1 - this.heli / 190, 0, 1) ** 2, at, 0.15);
     const on = (me.down > 0 || me.out ? 0 : 1) * by, v = Math.abs(c.speed), cut = c.shift > 0;
     // Al cambiar se corta el gas un instante; contra el tope de vueltas el motor tartamudea.
@@ -266,14 +375,17 @@ export class Sound {
       if (tb.hold > 0.3) for (let i = 0, t = at + 0.07; i < 4; i++, t += 0.05 + Math.random() * 0.09) this.crack(t, 0.5 - i * 0.07);
     } else if (on && cut && this.shift <= 0 && c.gear > this.gear && c.rpm > 5200) this.crack(at + 0.03, 0.42);
     this.puff = c.puff; this.shift = c.shift; this.gear = c.gear;
-    let slide = 0, dirt = 0, water = 0;
+    let slide = 0, dirt = 0, water = 0, wl = 0, wf = 0, ww = 0.001;
     for (const w of c.wheels) {
       if (!w.on) continue;
-      const hard = clamp(w.slip - 0.7, 0, 1.6);
+      const hard = clamp(w.slip - 0.7, 0, 1.6), k = 0.1 + hard, q = c.wheels.indexOf(w);
+      // De qué lado patina: las llantas van de a dos, izquierda y derecha, primero las de adelante.
+      wl += k * (q % 2 ? -1 : 1); wf += k * (q < 2 ? 1 : -1); ww += k;
       if (w.surface === 'asfalto' || w.surface === 'metal') slide += hard;
       else if (w.surface === 'agua') water += 0.3;
       else dirt += clamp(v / 40, 0, 1) * 0.5 + hard * 0.5;
     }
+    { const sl = (wl / ww) * c.spec.size[0], sf = (wf / ww) * tail; this.spots.llantas.aim(E, c.x + A[0]! * sl + A[6]! * sf - A[3]! * 0.5, c.y + A[1]! * sl + A[7]! * sf - A[4]! * 0.5, c.z + A[2]! * sl + A[8]! * sf - A[5]! * 0.5, at); }
     this.set(L.llanta.gain.gain, on * clamp(slide * 0.07, 0, 0.15) * clamp(v / 8, 0, 1), at);
     this.set(L.llanta.cut.frequency, 900 + v * 9 + slide * 70, at);
     this.set(L.tierra.gain.gain, on * clamp(dirt * 0.03, 0, 0.075), at);
@@ -286,14 +398,13 @@ export class Sound {
     this.set(L.nitro.gain.gain, on * c.boost * 0.16, at);
     this.set(L.ruge.gain.gain, r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 110, 0, 1) * 0.9 : 0, at, 0.1);
     // Cada rival suena con su motor: el más cercano de cada carro, desde su lado y con el tono que cambia al cruzarse.
-    axes(c, this.ax);
-    const side = ear ? ear.fz : this.ax[8]!, front = ear ? ear.fx : this.ax[6]!, hx = ear?.x ?? c.x, hz = ear?.z ?? c.z, hvx = ear ? 0 : c.vx, hvz = ear ? 0 : c.vz, most = ear ? 220 : 80;
+    const hx = ear?.x ?? c.x, hz = ear?.z ?? c.z, hvx = ear ? 0 : c.vx, hvz = ear ? 0 : c.vz, most = ear ? 220 : 80;
     for (const [id, m] of this.others) {
       let near = 1e9, o = null;
       for (let n = 1; n < r.racers.length; n++) { const a = r.racers[n]!, q = Math.hypot(a.car.x - hx, a.car.z - hz); if (a.car.spec.id === id && a.down <= 0 && !a.out && q < near) { near = q; o = a.car; } }
       if (!o || near > most) { m.hush(at); continue; }
       const dx = o.x - hx, dz = o.z - hz, away = near > 1 ? ((o.vx - hvx) * dx + (o.vz - hvz) * dz) / near : 0;
-      this.set(m.pan.pan, clamp((-dx * side + dz * front) / Math.max(6, near), -0.8, 0.8), at, 0.06);
+      m.place!.aim(E, o.x, o.y, o.z, at);
       m.drive(clamp(o.rpm, 1100, 7600) * clamp(1 - away / 340, 0.85, 1.15), 1, (1.25 * clamp(1 - near / most, 0, 1) ** 2) / (1 + near / 16), at, 0.03);
     }
     const lead = clamp((v - 14) / 30, 0, 1), danger = r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 80, 0, 1) : 0, late = clamp(c.s / r.finishS, 0, 1);
@@ -342,15 +453,18 @@ export class Sound {
 
   /** Se rompe un vidrio: el chasquido seco, la lluvia de pedazos y unos cuantos que siguen sonando al caer. */
   glass(k: number, x: number, z: number, r: Race, at: number): void {
-    const f = this.fx, me = r.racers[0]!.car, v = clamp(1 - Math.hypot(x - me.x, z - me.z) / 45, 0, 1) ** 1.6 * (0.35 + 0.65 * k);
+    const me = r.racers[0]!.car, v = clamp(1 - Math.hypot(x - me.x, z - me.z) / 45, 0, 1) ** 1.6 * (0.35 + 0.65 * k);
     if (v < 0.03) return;
+    const f = this.there(x, me.y + 0.4, z, at);
     this.hit(at, 0.05, 'highpass', 2600, 0.75 * v, f, 0.7, 5200);
     this.hit(at + 0.015, 0.22 + 0.3 * k, 'bandpass', 5200, 0.42 * v, f, 1.1, 7600);
     for (let i = 0, n = 3 + Math.round(k * 9); i < n; i++) { const t = at + 0.04 + Math.random() ** 1.7 * 0.75, q = 2400 + Math.random() * 4600; this.tone(t, 0.05 + Math.random() * 0.09, 'sine', q, q * 0.985, 0.075 * v, f); }
   }
 
   on(e: RaceEvent, r: Race, at: number): void {
-    const f = this.fx, me = r.racers[0]!.car, near = (x: number, z: number, d = 70): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / d, 0, 1) ** 1.6;
+    const me = r.racers[0]!.car, near = (x: number, z: number, d = 70): number => clamp(1 - Math.hypot(x - me.x, z - me.z) / d, 0, 1) ** 1.6;
+    // Lo que tiene lugar suena desde ahí; lo demás, en el centro.
+    const n0 = e.type === 'peligro' ? e.noise : 'x' in e ? e : null, f = n0 && near(n0.x, n0.z, 120) > 0 ? this.there(n0.x, n0.y, n0.z, at) : this.fx;
     switch (e.type) {
       case 'cuenta': this.tone(at, e.n ? 0.16 : 0.6, 'square', e.n ? 440 : 880, e.n ? 430 : 870, 0.16, f, 3000); break;
       case 'choque': { const k = near(e.x, e.z, 45) * clamp(e.hard / 14, 0.12, 1); if (k < 0.03) break; this.hit(at, 0.24, 'lowpass', 1500 + e.hard * 160, 0.9 * k, f, 0.8, 180); this.tone(at, 0.14, 'triangle', 130, 45, 0.7 * k, f); for (const [i, n] of [230, 517, 890].entries()) this.tone(at, 0.22 - i * 0.05, 'triangle', n * (0.9 + Math.random() * 0.2), n * 0.8, 0.22 * k, f); if (e.hard > 6) { this.hit(at + 0.02, 0.4, 'highpass', 3800, 0.24 * k, f, 0.7, 6000); for (let i = 0; i < 6; i++) this.hit(at + 0.05 + Math.random() * 0.4, 0.03, 'bandpass', 3000 + Math.random() * 4000, 0.2 * k, f, 4); } break; }
@@ -358,7 +472,7 @@ export class Sound {
       case 'temblor': this.hit(at, 2.6, 'lowpass', 190, 1.1 * e.force, f, 0.7, 60); this.tone(at, 2.2, 'triangle', 44, 26, 0.8 * e.force, f); this.hit(at + 0.5, 2.4, 'lowpass', 120, 0.8 * e.force, f, 0.7, 45); break;
       case 'pincha': this.hit(at, 0.12, 'lowpass', 900, 1.2, f, 0.8, 200); this.hit(at + 0.05, 1.3, 'highpass', 2200, 0.5, f, 0.8, 900); break;
       case 'quema': { const k = near(e.x, e.z, 45); if (k > 0.05) this.hit(at, 0.7, 'highpass', 2600, 0.3 * k, f, 0.7, 5200); break; }
-      case 'explota': this.blast(at, Math.max(0.15, near(e.x, e.z, 120))); break;
+      case 'explota': this.blast(at, Math.max(0.15, near(e.x, e.z, 120)), f); break;
       case 'taller': {
         // Llave de impacto: ráfaga de golpes de metal, y cada tanto un martillazo a la lata.
         const n = e.left % 3 === 0 ? 0 : 13;
@@ -385,7 +499,7 @@ export class Sound {
       case 'roce': this.hit(at, 0.34, 'bandpass', 700, 0.5, f, 1.2, 2600); break;
       case 'salto': this.tone(at, 0.14, 'sine', 95, 38, 0.6, f); this.hit(at, 0.12, 'lowpass', 500, 0.4, f); break;
       case 'moja': this.hit(at, 0.7, 'bandpass', 900, 0.8, f, 0.5, 2600); break;
-      case 'peligro': { const n = e.noise, k = near(n.x, n.z, 110); if (k < 0.02) break; if (n.what === 'pisa') { this.tone(at, 0.4, 'sine', 80, 24, 1 * k, f); this.hit(at, 0.35, 'lowpass', 320, 0.9 * k, f, 0.8, 60); } else if (n.what === 'cae') this.blast(at, k * 0.8); else if (n.what === 'pasa') { this.tone(at, 1.1, 'sawtooth', 311, 305, 0.16 * k, f, 1800); this.tone(at, 1.1, 'sawtooth', 370, 364, 0.14 * k, f, 1800); } else if (n.what === 'sale') this.hit(at, 0.8, 'bandpass', 300, 0.6 * k, f, 0.6, n.kind === 'geiser' ? 1700 : 160); break; }
+      case 'peligro': { const n = e.noise, k = near(n.x, n.z, 110); if (k < 0.02) break; if (n.what === 'pisa') { this.tone(at, 0.4, 'sine', 80, 24, 1 * k, f); this.hit(at, 0.35, 'lowpass', 320, 0.9 * k, f, 0.8, 60); } else if (n.what === 'cae') this.blast(at, k * 0.8, f); else if (n.what === 'pasa') { this.tone(at, 1.1, 'sawtooth', 311, 305, 0.16 * k, f, 1800); this.tone(at, 1.1, 'sawtooth', 370, 364, 0.14 * k, f, 1800); } else if (n.what === 'sale') this.hit(at, 0.8, 'bandpass', 300, 0.6 * k, f, 0.6, n.kind === 'geiser' ? 1700 : 160); break; }
       case 'alcanza': this.blast(at, 1); break;
       case 'meta': for (const [i, n] of [392, 523, 659, 784].entries()) this.tone(at + i * 0.1, 0.5, 'sawtooth', n, n, 0.13, f, 3600); break;
       default: break;
@@ -393,15 +507,15 @@ export class Sound {
   }
   private crack(at: number, k: number): void {
     // Gasolina que se quema en el tubo: chasquido seco, cuerpo grave y el eco del lugar.
-    this.hit(at, 0.022, 'highpass', 1800, k * 0.7, this.fx, 0.6);
-    this.hit(at, 0.09, 'lowpass', 2600, k, this.fx, 1.1, 200);
+    this.hit(at, 0.022, 'highpass', 1800, k * 0.7, this.spots.escape.in, 0.6);
+    this.hit(at, 0.09, 'lowpass', 2600, k, this.spots.escape.in, 1.1, 200);
     this.hit(at, 0.09, 'lowpass', 2600, k * 1.6, this.echo, 0.8, 200);
-    this.tone(at, 0.07, 'sine', 170, 55, k * 0.7, this.fx);
+    this.tone(at, 0.07, 'sine', 170, 55, k * 0.7, this.spots.escape.in);
   }
-  private blast(at: number, k: number): void {
-    this.hit(at, 1.3, 'lowpass', 2600, 1.1 * k, this.fx, 0.6, 60);
-    this.tone(at, 0.6, 'sine', 100, 22, 1.1 * k, this.fx);
-    this.hit(at + 0.05, 0.6, 'highpass', 2600, 0.24 * k, this.fx, 0.5);
+  private blast(at: number, k: number, to: AudioNode = this.fx): void {
+    this.hit(at, 1.3, 'lowpass', 2600, 1.1 * k, to, 0.6, 60);
+    this.tone(at, 0.6, 'sine', 100, 22, 1.1 * k, to);
+    this.hit(at + 0.05, 0.6, 'highpass', 2600, 0.24 * k, to, 0.5);
   }
   /** Toques del menú. */
   tick(kind: 'mueve' | 'entra' | 'no'): void {

@@ -105,6 +105,35 @@ body {
   font-size: 2.3vh;
   color: var(--raster-gray);
 }
+/* La pausa de RISCO (D-172): su menú arriba y los controles debajo. */
+/* En pausa, el nombre de la sala no se monta sobre los controles. */
+#paused:not([hidden]) ~ #room-name {
+  visibility: hidden;
+}
+#paused h1 {
+  font-size: min(11vh, 10vw);
+}
+.rest {
+  display: grid;
+  gap: 0.7vh;
+  margin: 3.5vh 0 4vh;
+}
+.rest button {
+  min-width: 38vw;
+  padding: 1.1vh 2vw;
+  border: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 3.4vh;
+  color: var(--raster-gray);
+}
+.rest button.is-on {
+  border-color: var(--raster-blue);
+  color: var(--raster-white);
+}
+#paused .keys {
+  font-size: 2.3vh;
+}
 #end dl {
   display: grid;
   grid-template-columns: auto auto;

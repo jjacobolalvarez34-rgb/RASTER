@@ -595,6 +595,7 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
       <button id="pRestart"><b>REINICIAR</b></button>
       <button id="pSet"><b>AJUSTES</b></button>
       <button id="pHelp"><b>CÓMO SE JUEGA</b></button>
+      <button id="pRaster" style="display:none"><b>CONFIGURACIÓN RASTER</b></button>
       <button id="pMenu"><b>SALIR</b></button></nav></div>
   <aside class="pz-r"><div class="pz-at"><b id="pzAt"></b><span id="pzTime"></span></div><div id="pzTl"></div><small id="pzX"></small><div id="pzD"></div></aside>
   <div class="pad-hint" id="pHint"></div></div>
@@ -2944,7 +2945,7 @@ const pct=t=>clamp(t/LV.endT,0,1)*100;
 function sectionAt(t){let n='';for(const s of LV.sects)if(s.t<=t+.05)n=s.name;return n||(t<0||!LV.sects.length?'INICIO':'INTRO')}
 function pauseShow(){if(!LV||!curSong)return;const p=practice,e=escAt(LV,gt),boss=e&&e.d.boss,show=(id,on)=>{$(id).style.display=on?'':'none'};
   $('pzWhat').textContent=p?'PRÁCTICA · '+DIFF.label:infinite?'PAUSA · INFINITO':'PAUSA · '+DIFF.label;$('pzT').textContent=curSong.title;$('pzA').textContent=curSong.artist||'';
-  show('pPrac',!p&&canPractice());show('pPoint',!!p);show('pReal',!!p);
+  show('pPrac',!p&&canPractice());show('pPoint',!!p);show('pReal',!!p);show('pRaster',EMBEDDED);
   $('pzTl').style.display=infinite?'none':'';$('pzAt').textContent=infinite?Math.round(ball.x/100)+' M':boss?'JEFE · '+String(e.d.vname||e.d.name).toUpperCase():sectionAt(gt);$('pzTime').textContent=infinite?'':fmt(Math.max(0,gt))+' DE '+fmt(LV.endT);
   const data=[[infinite?'DISTANCIA':'LETRA ENCENDIDA',lightText()],['CHOQUES',runFails.length],['RACHA MÁS LARGA',maxCombo],['NOTAS',infinite?notes:notes+' DE '+LV.orbs.length],...(p?[['PUNTOS TUYOS',p.points.filter(q=>q.mine).length]]:[['PUNTOS',score.toLocaleString('es')],['VIDAS',Math.max(0,lives)+' DE '+maxLives]])];
   $('pzD').textContent='';for(const [k,v] of data){const d=el('div');d.append(el('span','',k),el('b','',String(v)));$('pzD').append(d)}
@@ -5368,7 +5369,7 @@ function choose(prac){if(loadingOn())return;const r=menuRows[sel],it=r.it;
 // La comunidad dentro del juego: los 100 niveles más descargados, en la misma lista del menú. Al elegir uno se baja con su
 // letra y su música, queda en las canciones guardadas y se juega. Para buscar cualquier otro se abre la página web.
 // Dónde está la nube lo dice la propia página (pulso/nube.json): aquí solo va la dirección de la comunidad.
-const COMUNIDAD=/^\/jugar\/invitados\/pulso\//.test(location.pathname)&&/^https?:$/.test(location.protocol)?location.origin:'https://raster-8p2.pages.dev',COM_MAX=100;
+const COMUNIDAD=/^\/jugar\/invitados\/pulso\//.test(location.pathname)&&/^https?:$/.test(location.protocol)?location.origin:'https://rastermamut.pages.dev',COM_MAX=100;
 // <comunidad-pura>
 const COM_DIFF={facil:'FÁCIL',normal:'NORMAL',dificil:'DIFÍCIL',extremo:'EXTREMO'},COM_ID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,COM_AUDIO=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(mp3|m4a|ogg|webm)$/,COM_TYPES={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',webm:'audio/webm'};
 /** La lista que llega de la nube, revisada: lo raro se salta y nunca hay más de 100. */
@@ -6061,6 +6062,8 @@ function setDiff(d){diffKey=d;DIFF=DIFFS[d];store.set('pulso-diff',d);applySet()
 function diffMove(d){const k=Object.keys(DIFFS),i=clamp(k.indexOf(diffKey)+d,0,k.length-1);if(k[i]!==diffKey)setDiff(k[i])}
 document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d)setDiff(d)};
 $('bSet').onclick=openSettings;$('pSet').onclick=openSettings;
+// Solo dentro de RASTER: abre su menú (sonido, música, proyección, catálogo). Al cerrarlo se vuelve a esta pausa.
+$('pRaster').onclick=()=>parent.postMessage({raster:'pausa',menu:true},'*');
 $('setClose').onclick=()=>{capturing=null;$('settings').classList.remove('on')};
 $('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set(owned('pulso-best'),best);infBest.dist=0;infBest.score=0;store.set(owned('pulso-inf'),infBest);stats.games=0;stats.score=0;stats.lit=0;store.set(owned('pulso-stats'),stats);accReset();renderList();toast('RÉCORDS BORRADOS')};
 let capturing=null;

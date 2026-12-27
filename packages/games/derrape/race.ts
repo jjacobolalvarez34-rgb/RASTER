@@ -32,7 +32,7 @@ export interface Racer {
   /** El país que representa. */
   land: string;
   /** Rival: qué tan bien maneja, qué tan bravo es. Sin cerebro = el jugador. */
-  brain?: { skill: number; rage: number; lane: number; stuck: number; pick: number; think: number };
+  brain?: { skill: number; rage: number; lane: number; stuck: number; pick: number; think: number; /** Hasta dónde llegó, y cuántos segundos lleva sin avanzar. */ far?: number; idle?: number };
   /** Travesía: la ruta que escogió, si no es la conocida. */
   way?: Track;
   input: CarInput;
@@ -302,8 +302,9 @@ export function stepRace(r: Race, input: CarInput): void {
     if (c.flipped > 1.3) back(r, n);
     a.lost = Math.abs(c.speed) < 1.2 && (a.input.gas > 0.4 || a.input.brake > 0.4) ? a.lost + DT : 0;
     if (a.lost > (n ? 1.6 : 3.2)) back(r, n);
+    if (go && a.brain && !a.net && !a.finish) free(r, a, n);
     if (t.world) outside(r, n);
-    if (!a.finish && (r.trek && !n ? r.trek.next >= t.world!.hitos.length : c.s >= (a.way ? a.way.marks!.at(-1)! : r.finishS))) {
+    if (!a.finish && (r.trek && !n ? r.trek.next >= t.world!.hitos.length : c.s >= (a.way ? a.way.marks!.at(-1)! : r.finishS) || crossed(r, a))) {
       a.finish = r.time;
       if (n === 0) { endDrift(r); r.over = true; r.place = rank(r); r.events.push({ type: 'meta', place: r.place }); }
     }
@@ -567,6 +568,21 @@ function solids(r: Race, a: Racer, n: number): void {
     c.vx *= 1 - 0.035 * soft; c.vz *= 1 - 0.035 * soft;
     r.events.push({ type: 'rompe', kind: j.kind, x: j.x, y: j.y, z: j.z, who: n });
   }
+}
+
+/** Un rival que forcejea contra algo se mueve un poco y no cuenta como quieto: si en diez segundos no avanza, vuelve a la vía. */
+function free(r: Race, a: Racer, n: number): void {
+  const b = a.brain!, s = a.car.s;
+  if (b.far === undefined || s > b.far + 10 || s < b.far - 60 || a.fix > 0 || a.down > 0 || r.tale?.stuck.get(a.name)?.until) { b.far = s; b.idle = 0; return; }
+  if ((b.idle = (b.idle ?? 0) + DT) < 10) return;
+  back(r, n);
+  b.far = a.car.s; b.idle = 0;
+}
+/** Un rival que pasó la línea de la meta por un lado del arco también llegó, aunque su ruta diga que le falta. */
+function crossed(r: Race, a: Racer): boolean {
+  if (!r.track.world || !a.brain || a.net) return false;
+  const g = r.track.world.goal, c = a.car, x = c.x - g.x, z = c.z - g.z, f = x * Math.sin(g.h) + z * Math.cos(g.h);
+  return f >= 0 && f < RUNOFF + 90 && Math.abs(x * Math.cos(g.h) - z * Math.sin(g.h)) < 45 && c.s > (a.way ? a.way.marks!.at(-1)! : r.finishS) - 400;
 }
 
 const around: Prop[][] = [];

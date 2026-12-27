@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { left } from './sound.ts';
+import { seen, shade, toward } from './space.ts';
+
+// Mirando hacia +z, con el cielo en +y: la derecha queda en -x.
+const E = seen([0, 1, 0], [0, 0, 5], [0, 1, 0]);
+describe('DAKART: de dónde viene cada sonido', () => {
+  it('distingue los lados, arriba, abajo, adelante y atrás', () => {
+    expect(toward(E, 0, 1, 20)).toMatchObject({ front: expect.closeTo(1), right: expect.closeTo(0) });
+    expect(toward(E, 0, 1, -20).front).toBeCloseTo(-1);
+    expect(toward(E, -20, 1, 0).right).toBeCloseTo(1);
+    expect(toward(E, 20, 1, 0).right).toBeCloseTo(-1);
+    expect(toward(E, 0, 30, 0).up).toBeCloseTo(1);
+    expect(toward(E, 0, -30, 0).up).toBeCloseTo(-1);
+  });
+  it('sigue a la cámara: si se voltea, lo de la derecha pasa a la izquierda', () => {
+    const back = seen([0, 1, 0], [0, 0, -5], [0, 1, 0]);
+    expect(toward(back, -20, 1, 0).right).toBeCloseTo(-1);
+  });
+  it('la dirección siempre mide uno, y lo que está encima de los oídos suena al frente', () => {
+    for (const p of [[0, 1, 0], [0.1, 1, 0], [3, -2, 7], [-400, 90, -3]] as const) { const t = toward(E, p[0], p[1], p[2]); expect(Math.hypot(t.right, t.up, t.front)).toBeCloseTo(1); }
+    expect(toward(E, 0, 1, 0).front).toBeCloseTo(1);
+  });
+  it('lo de atrás y lo de abajo suena más opaco que lo de adelante', () => {
+    expect(shade(0, 1)).toBeCloseTo(0);
+    expect(shade(0, -1)).toBeLessThan(-6);
+    expect(shade(-1, 0)).toBeLessThan(-2);
+    expect(shade(1, 0)).toBeGreaterThan(0);
+  });
+});
+describe('DAKART: pausar a quien narra', () => {
+  const words = [{ at: 10, clip: ['nombre', 5, 1] as const }, { at: 11.06, clip: ['frase', 40, 3] as const }];
+  it('guarda lo que falta: la palabra a medias desde donde iba y las que siguen enteras', () => {
+    const l = left(words, 10.4);
+    expect(l[0]![1]).toBeCloseTo(5.4); expect(l[0]![2]).toBeCloseTo(0.6);
+    expect(l[1]).toEqual(['frase', 40, 3]);
+  });
+  it('lo ya dicho no se repite', () => {
+    expect(left(words, 12.06)).toHaveLength(1);
+    expect(left(words, 12.06)[0]![1]).toBeCloseTo(41);
+    expect(left(words, 14.05)).toEqual([]);
+  });
+});

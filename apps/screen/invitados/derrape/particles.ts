@@ -3,11 +3,12 @@
 import { clamp, noise } from '../../../../packages/games/derrape/util.ts';
 import { MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import type { GL, Program, V3 } from './gl.ts';
+import { POUR } from './moods.ts';
 
 export const KIND = { humo: 0, raya: 1, brillo: 2, astilla: 3, faro: 4, haz: 5 } as const;
 export interface Grain { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; grow: number; life: number; age: number; r: number; g: number; b: number; a: number; kind: number; fall: number; drag: number; seed: number }
 
-const MAX = 2800;
+const MAX = 3600, GRAINS = 1900;
 export class Particles {
   readonly list: Grain[] = [];
   private readonly data = new Float32Array(MAX * 12);
@@ -28,7 +29,7 @@ export class Particles {
     gl.bindVertexArray(null);
   }
   add(kind: number, p: V3, v: V3, c: V3, a: number, size: number, life: number, o: { grow?: number; fall?: number; drag?: number } = {}): void {
-    if (this.list.length >= MAX - 900 || Math.random() > this.amount) return;
+    if (this.list.length >= GRAINS || Math.random() > this.amount) return;
     this.list.push({ x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], size, grow: o.grow ?? 0, life, age: 0, r: c[0], g: c[1], b: c[2], a, kind, fall: o.fall ?? 0, drag: o.drag ?? 0, seed: Math.random() * 6.28 });
   }
   burst(kind: number, p: V3, n: number, speed: number, c: V3, a: number, size: number, life: number, o: { grow?: number; fall?: number; drag?: number; up?: number; push?: V3 } = {}): void {
@@ -53,24 +54,43 @@ export class Particles {
     this.list.length = 0;
   }
   /** Lluvia, nieve, ceniza o polvo alrededor de la cámara: siempre los mismos granos, dando la vuelta. */
-  private weather(what: string | undefined, eye: V3, vel: V3, time: number, from: number): number {
+  private weather(what: string | undefined, eye: V3, vel: V3, time: number, from: number, light: V3, pour: number): number {
     if (!what) return from;
-    const d = this.data, n = Math.floor({ lluvia: 620, nieve: 560, ceniza: 260, polvo: 150, polen: 130 }[what]! * this.amount), box = what === 'lluvia' ? 26 : 30;
+    if (what === 'lluvia') return this.rain(eye, vel, time, from, light, pour);
+    const d = this.data, n = Math.floor({ nieve: 560, ceniza: 260, polvo: 150, polen: 130 }[what]! * this.amount), box = 30;
     const wrap = (v: number, c: number): number => c + ((((v - c) % box) + box * 1.5) % box) - box / 2;
     for (let i = 0; i < n && from < MAX; i++) {
       const a = (i * 0.618034) % 1, b = (i * 0.754877) % 1, c = (i * 0.56984) % 1, o = from * 12;
-      const fall = what === 'lluvia' ? 21 : what === 'nieve' ? 2.4 : what === 'ceniza' ? 0.9 : 0.15, sway = what === 'lluvia' ? 0 : 1;
-      const x = wrap(a * box + sway * (Math.sin(time * 0.7 + i) * 0.9 + time * (what === 'polvo' ? 5 : 1)), eye[0]), y = wrap(b * box - time * fall * (0.8 + c * 0.4), eye[1]), z = wrap(c * box + sway * Math.cos(time * 0.6 + i * 2) * 0.9, eye[2]);
+      const fall = what === 'nieve' ? 2.4 : what === 'ceniza' ? 0.9 : 0.15;
+      const x = wrap(a * box + Math.sin(time * 0.7 + i) * 0.9 + time * (what === 'polvo' ? 5 : 1), eye[0]), y = wrap(b * box - time * fall * (0.8 + c * 0.4), eye[1]), z = wrap(c * box + Math.cos(time * 0.6 + i * 2) * 0.9, eye[2]);
       const near = Math.hypot(x - eye[0], y - eye[1], z - eye[2]), fade = clamp((near - 0.8) / 2.5, 0, 1) * clamp((box / 2 - near) / 4 + 0.4, 0, 1);
-      if (what === 'lluvia') { d.set([x, y, z, 0.008, 0.62, 0.7, 0.8, 0.34 * fade, -vel[0] * 0.02, -0.62, -vel[2] * 0.02, 1], o); }
-      else if (what === 'nieve') d.set([x, y, z, 0.022 + c * 0.022, 0.9, 0.95, 1, 0.85 * fade, -vel[0] * 0.012, 0, -vel[2] * 0.012, 2], o);
+      if (what === 'nieve') d.set([x, y, z, 0.022 + c * 0.022, 0.9, 0.95, 1, 0.85 * fade, -vel[0] * 0.012, 0, -vel[2] * 0.012, 2], o);
       else if (what === 'ceniza') { const hot = i % 3 === 0; d.set([x, y, z, hot ? 0.02 : 0.03, hot ? 5 : 0.24, hot ? 1.3 : 0.22, hot ? 0.2 : 0.22, (hot ? 0.8 : 0.5) * fade, i, time, 0, hot ? 2 : 3], o); }
       else d.set([x, y, z, what === 'polen' ? 0.018 : 0.024, 1, 0.92, what === 'polen' ? 0.55 : 0.75, 0.3 * fade, 0, 0, 0, 2], o);
       from++;
     }
     return from;
   }
-  draw(prog: Program, what: string | undefined, eye: V3, vel: V3, time: number): void {
+  /** Gotas cerca, finas y cortas, y detrás una cortina de gotas lejanas que apenas se ve. La raya de cada una es lo que
+   *  se corre mientras dura una foto: quieto cae casi derecha, y rápido viene de frente. */
+  private rain(eye: V3, vel: V3, time: number, from: number, light: V3, pour: number): number {
+    const d = this.data, all = Math.floor(2200 * this.amount * (0.35 + 0.65 * pour)), open = 0.026, windX = 3.2 + Math.sin(time * 0.6) * 1.4, windZ = 1.6;
+    // Con velocidad, las que importan son las de adelante.
+    const cx = eye[0] + vel[0] * 0.12, cz = eye[2] + vel[2] * 0.12;
+    for (let i = 0; i < all && from < MAX; i++) {
+      const a = (i * 0.618034) % 1, b = (i * 0.754877) % 1, c = (i * 0.56984) % 1, e = (i * 0.381966 + 0.3) % 1, far = i % 5 < 2, box = far ? 62 : 24, o = from * 12, fall = 12 + e * 5;
+      const wrap = (v: number, m: number): number => m + ((((v - m) % box) + box * 1.5) % box) - box / 2;
+      const x = wrap(a * box + time * windX * 0.5, cx), y = wrap(b * box - time * fall, eye[1] + box * 0.12), z = wrap(c * box + time * windZ * 0.5, cz);
+      const near = Math.hypot(x - eye[0], y - eye[1], z - eye[2]), fade = clamp((near - 0.7) / 2, 0, 1) * clamp((box * 0.56 - near) / (box * 0.2), 0, 1);
+      const g = far ? 0.9 : 1.15 + e * 0.5, bend = far ? 1.7 : 1;
+      d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = far ? 0.02 : 0.006 + e * 0.005;
+      d[o + 4] = light[0] * g + 0.05; d[o + 5] = light[1] * g + 0.06; d[o + 6] = light[2] * g + 0.07; d[o + 7] = (far ? 0.34 : 0.3 + a * 0.4) * fade;
+      d[o + 8] = (windX - vel[0]) * open * bend; d[o + 9] = (-fall - vel[1] * 0.5) * open * bend; d[o + 10] = (windZ - vel[2]) * open * bend; d[o + 11] = KIND.raya;
+      from++;
+    }
+    return from;
+  }
+  draw(prog: Program, what: string | undefined, eye: V3, vel: V3, time: number, light: V3 = [0.6, 0.7, 0.8], pour = POUR): void {
     const { gl, data: d } = this;
     let n = 0;
     for (const p of this.list) {
@@ -82,7 +102,7 @@ export class Particles {
       n++;
     }
     for (const p of this.shine) if (n < MAX) d.set([p.x, p.y, p.z, p.size, p.r, p.g, p.b, p.a, p.vx, p.vy, p.vz, p.kind], n++ * 12);
-    n = this.weather(what, eye, vel, time, n);
+    n = this.weather(what, eye, vel, time, n, light, pour);
     if (!n) return;
     prog.use();
     gl.bindVertexArray(this.vao);

@@ -1614,3 +1614,27 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué una calidad más y no Alta directo:** en un equipo sin tarjeta gráfica, preparar Alta congelaba el juego 13 segundos.
 
 **Privacidad:** la foto se guarda en el equipo y no se envía a ningún lado.
+
+## D-171 — El sonido de DAKART sale de donde está cada cosa (2026-12-27)
+
+**Qué:** motores, golpes y demás sonidos del mundo se ubican alrededor de la cámara: a los lados, adelante, atrás, arriba y abajo. Lo de atrás y lo de abajo suena más opaco.
+
+**Por qué con lo que trae el navegador:** su filtro de oído (HRTF) no pesa en la descarga y funciona sin internet.
+
+**Qué no se ubica:** el carro propio, la música y los narradores, que no están en un lugar de la pista.
+
+**Límite:** arriba y abajo se notan sobre todo con audífonos. Con los parlantes de un bar queda izquierda y derecha.
+
+## D-172 — Cada juego tiene su propia pausa (2026-12-27)
+
+**Qué:** Start o Escape abre la pausa del juego, con su propio diseño. Ahí hay un botón "Configuración RASTER" que abre el menú de RASTER; al cerrarlo se vuelve a la pausa del juego.
+
+**Por qué:** el dueño quiere que cada juego se sienta completo por su cuenta. La pausa de RASTER tapaba lo que cada juego sí sabe mostrar, como sus controles.
+
+**Cómo:** el juego le manda a RASTER `{raster:'pausa', menu:true}` y RASTER le avisa con `raster-pause` cuando abre y cierra. Fuera de la app, el botón no sale.
+
+## D-173 — DAKART prepara el dibujo sin detener el juego (2026-12-27)
+
+**Qué:** los programas de la tarjeta gráfica se piden sin esperar. Mientras faltan, la transmisión dice "Sintonizando" y se sigue viendo la carrera.
+
+**Por qué:** la primera vez que se abría la transmisión, el juego se quedaba quieto hasta compilarlos todos, y el sonido seguía. La primera defensa dejaba por fuera las partidas de un solo carro.

@@ -533,6 +533,23 @@ body.racing {
   display: block;
   height: 100%;
 }
+#tv.tuning .tv-frame::after,
+#tv.tuning:not(.mini)::after {
+  content: 'Sintonizando';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(26 18 16 / 0.82);
+  color: #f3ead9;
+  font: 700 clamp(13px, 2.2vh, 20px) / 1 var(--raster-font-mono, monospace);
+  letter-spacing: 0.08em;
+}
+#tv.tuning:not(.mini)::after {
+  inset: 42% auto auto 50%;
+  padding: 0.9em 1.4em;
+  transform: translateX(-50%);
+}
 .tv-top {
   position: absolute;
   left: 4vw;
@@ -1578,17 +1595,19 @@ body.racing {
     opacity: 0;
   }
 }
-#paused {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  background: #000b;
+/* La pausa: el mismo menú, encima de la carrera detenida. */
+body.resting {
+  cursor: auto;
 }
-#paused h1 {
-  font: 900 10vh var(--raster-font-display);
-  margin: 0;
+body.resting #menu {
+  z-index: 30;
+}
+body.resting #menu-help {
+  z-index: 31;
+  text-shadow: 0 0 1vh #000;
+}
+body.resting :is(#hud, #count, #intro, #tv) {
+  visibility: hidden;
 }
 #fps {
   position: absolute;
@@ -1662,9 +1681,6 @@ body.opening #count {
   z-index: 20;
   color: #f3ead9;
   pointer-events: none;
-}
-#paused {
-  z-index: 30;
 }
 #opening ol {
   margin: 0;
@@ -1917,10 +1933,11 @@ body.opening #count {
 }
 
 /* ---- La cámara de fotos ---- */
-#hud-cam {
+#hud-cam,
+#hud-dial {
   position: absolute;
-  right: 4vw;
-  top: 10vh;
+  right: calc(4vw + 19vh);
+  top: 4vh;
   display: flex;
   align-items: center;
   gap: 1vh;
@@ -1931,10 +1948,15 @@ body.opening #count {
   font: 700 max(12px, 1.9vh)/1 var(--raster-font-mono);
   cursor: pointer;
 }
-#hud-cam[hidden] {
+#hud-dial {
+  right: calc(4vw + 29.5vh);
+}
+#hud-cam[hidden],
+#hud-dial[hidden] {
   display: none;
 }
-#hud-cam svg {
+#hud-cam svg,
+#hud-dial svg {
   width: 3.2vh;
   fill: currentColor;
 }

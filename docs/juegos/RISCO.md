@@ -244,3 +244,7 @@ Muestra visual (2026-12-05): `.tmp/risco/paletas.html`. A ajustar: en Brasa las 
 5. **R5** Varios jugadores (carrera y fantasmas), celular como control, medición de latencia.
 6. **R6** Mundo plegado (D-038).
 7. **R7** Comunidad (mapas y recetas, ranking), con el modo online.
+
+## La pausa (D-172)
+
+Start, P o Escape abren la pausa del juego: seguir, volver a empezar, sonido, vista 2.5D y salir a la portada, con los controles debajo. Dentro de RASTER suma "Configuración RASTER". En la portada y en el final, dentro de la app, Start abre directo el menú de RASTER.

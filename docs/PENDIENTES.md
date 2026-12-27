@@ -426,7 +426,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] **Vibración** (`vibrationActuator`, casi cualquier control): golpes, saltos, cambios de marcha y tipo de suelo; en Xbox, también los gatillos.
   - [hecho; sin probar con un control real] **Gatillos duros en primera** que se sueltan al subir de marcha: solo DualSense de PS5, por WebHID. Riesgos: por Bluetooth puede perderse la lectura normal del control, y falta saber si funciona en Electron. Se necesita un control real para probarlo.
 - (2026-12-26, pedido del dueño) [hecho; falta que el dueño los vea] **Más videos de DAKART:** segundo montaje con la canción de metal, reel vertical y carrera completa, con la voz del narrador en el logo.
-- (2026-12-26) **Web en Cloudflare:** publicada en `https://raster.jjacobolalvarez34.workers.dev`; las páginas y DAKART abren sin errores.
+- (2026-12-26) **Web en Cloudflare:** publicada en `https://rastermamut.pages.dev`; las páginas y DAKART abren sin errores.
   - [Dueño] Poner las cuatro variables `VITE_` en Settings > Build > Build variables and secrets y volver a compilar. Sin ellas la comunidad, las cuentas y las salas dicen "muy pronto". `VITE_SITE_URL` es la dirección de arriba.
   - [Decidir] El enlace muestra el nombre de la cuenta; se cambia en Cloudflare o poniendo un dominio propio.
 - (2026-12-26, pedido del dueño) [hecho 2026-12-27, paso 193: son cuatro] **Tres videos de DAKART con más ángulos y la transmisión en vivo como protagonista.** Falta revisar el vertical, volver a grabar los dos horizontales con la cuenta 3-2-1 y entregar los tres.
@@ -460,3 +460,21 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   7. [x] **Tutorial** de los controles y de lo demás.
   8. [x] **Pantalla dividida para cuatro.**
   9. [x] **Tomar fotos,** con una camarita. No sabe cómo ponerla: proponerlo.
+
+- **(2026-12-27, pedido del dueño, jugando DAKART)**
+  1. [x] **Pausa propia en cada juego** (DAKART, PULSO y RISCO), con un botón "Configuración RASTER" que abre el menú de RASTER. Ese botón solo sale dentro de la app; en el juego suelto, no.
+  2. [x] (falta que el dueño lo oiga) **Sonido con ubicación en DAKART** (tipo 8D): cada cosa suena desde donde está, también arriba, abajo y atrás. No es micrófono.
+  3. [x] **Los controles a la vista:** no hay dónde mirarlos en plena carrera (radio, cámara de fotos y lo demás). Van en la pausa y en los ajustes.
+  4. [x] **Traba fuerte la primera vez que se abre la transmisión** mientras se maneja.
+  5. [ ] El link nuevo, `https://rastermamut.pages.dev`, ya está puesto. Falta volver a compilar RASTER 0.6.4, DAKART y PULSO. **En espera: el dueño pidió no compilar todavía; se compila cuando lo diga.**
+  6. [x] **Un rival se quedó trabado en la meta** (captura en vivo: Las Gemelas, 6.º, a 6 km/h entre las carpas de la llegada, "+240 m"). Los rivales tienen que salir solos o volver a la vía.
+  7. [x] **El cielo se ve raro en calidad Alta, y la lluvia se ve falsa** (foto en la selva, a 172 km/h bajo el aguacero). Tomar varias capturas en Alta, mirarlas y arreglarlo.
+  8. [x] **Al pausar en medio de un comentario, el audio se traba.** Lo vio con la versión anterior a la pausa nueva; revisar que con la nueva el narrador se detenga limpio y siga donde iba.
+  9. [x] **Con una partida de un solo carro, al activar la transmisión el juego se congela** (el audio sigue; foto en la sal, "El Mirador", en `rastermamut.pages.dev/jugar/`). Urgente.
+
+- **(2026-12-27, conversación con el dueño) Voces y diálogos de DAKART en vivo.** Nada de esto está empezado.
+  - **No volver a grabar todavía** las voces que ya hay. Son 78 frases y unas 2.560 letras.
+  - Quiere clonar su propia voz, o modificarla para que suene a narrador. Lo hace él en su cuenta.
+  - **Primero el guion:** dicen cosas fuera de lugar, callan otras que sí pasan, y a Marisol le falta la voz. Se arregla y se aprueba en texto antes de gastar créditos.
+  - **Vio un juego muy parecido,** con carros que se parecen a los nuestros. Falta saber cuál es para comparar y cambiar lo que haga falta.
+  - **La partida simulada completa** le consume mucho el PC: correrla solo cuando el cambio sea grande.

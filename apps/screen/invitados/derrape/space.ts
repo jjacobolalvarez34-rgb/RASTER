@@ -1,0 +1,46 @@
+// DAKART: de dónde viene cada sonido (D-171). El navegador trae medido cómo le llega un sonido a cada oído según su
+// dirección (HRTF); encima se exagera un poco lo de atrás y lo de abajo, que es lo que menos se distingue.
+
+/** Dónde están los oídos y hacia dónde miran. */
+export interface Ears { p: readonly number[]; f: readonly number[]; u: readonly number[]; r: readonly number[] }
+export function seen(p: readonly number[], f: readonly number[], up: readonly number[]): Ears {
+  const n = Math.hypot(f[0]!, f[1]!, f[2]!) || 1, a = [f[0]! / n, f[1]! / n, f[2]! / n];
+  const r = [a[1]! * up[2]! - a[2]! * up[1]!, a[2]! * up[0]! - a[0]! * up[2]!, a[0]! * up[1]! - a[1]! * up[0]!], m = Math.hypot(r[0]!, r[1]!, r[2]!) || 1;
+  for (let i = 0; i < 3; i++) r[i]! /= m;
+  return { p, f: a, r, u: [r[1]! * a[2]! - r[2]! * a[1]!, r[2]! * a[0]! - r[0]! * a[2]!, r[0]! * a[1]! - r[1]! * a[0]!] };
+}
+/** Dirección de un punto vista desde los oídos: derecha, arriba y adelante, de largo 1. Muy cerca se va al frente, para que no salte de un oído al otro. */
+export function toward(e: Ears, x: number, y: number, z: number): { right: number; up: number; front: number } {
+  const d = [x - e.p[0]!, y - e.p[1]!, z - e.p[2]!], dot = (a: readonly number[]): number => a[0]! * d[0]! + a[1]! * d[1]! + a[2]! * d[2]!;
+  const far = Math.hypot(d[0]!, d[1]!, d[2]!), k = Math.min(1, far / 1.6), q = k / (far || 1);
+  const right = dot(e.r) * q, up = dot(e.u) * q, front = dot(e.f) * q + 1 - k, n = Math.hypot(right, up, front) || 1;
+  return { right: right / n, up: up / n, front: front / n };
+}
+/** Cuánto se apagan los agudos, en decibeles: atrás y abajo suena más opaco; arriba, un poco más claro. */
+export const shade = (up: number, front: number): number => -9 * Math.max(0, -front) ** 0.8 - 4 * Math.max(0, -up) + 3 * Math.max(0, up);
+
+/** Un lugar del que sale sonido. La distancia no la maneja él: cada sonido ya sabe qué tan fuerte llega. */
+export class Place {
+  readonly in: BiquadFilterNode;
+  private readonly out: PannerNode;
+  private plain = false;
+  constructor(ctx: BaseAudioContext, to: readonly AudioNode[]) {
+    this.in = ctx.createBiquadFilter();
+    this.in.type = 'highshelf'; this.in.frequency.value = 2600; this.in.gain.value = 0;
+    this.out = ctx.createPanner();
+    this.out.panningModel = 'HRTF'; this.out.distanceModel = 'linear'; this.out.rolloffFactor = 0;
+    this.out.positionZ.value = -1;
+    this.in.connect(this.out);
+    for (const n of to) this.out.connect(n);
+  }
+  /** Solo a los lados: para parlantes, o cuando varios oyen la misma pantalla. */
+  flat(on: boolean): void { this.plain = on; this.out.panningModel = on ? 'equalpower' : 'HRTF'; }
+  aim(e: Ears, x: number, y: number, z: number, at: number): void {
+    const t = toward(e, x, y, z), o = this.out, side = Math.max(-0.8, Math.min(0.8, t.right));
+    o.positionX.setValueAtTime(this.plain ? side : t.right, at);
+    o.positionY.setValueAtTime(this.plain ? 0 : t.up, at);
+    o.positionZ.setValueAtTime(this.plain ? -Math.sqrt(1 - side * side) : -t.front, at);
+    this.in.gain.setTargetAtTime(this.plain ? 0 : shade(t.up, t.front), at, 0.05);
+  }
+  close(): void { this.in.disconnect(); this.out.disconnect(); }
+}

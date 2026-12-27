@@ -28,6 +28,8 @@ export interface Mood {
   hot?: number;
   head: boolean;
   rain?: 'lluvia' | 'nieve' | 'ceniza' | 'polvo' | 'polen';
+  /** Qué tan duro llueve, de 0 a 1. */
+  pour?: number;
   look: [exposure: number, contrast: number, saturation: number, vignette: number];
   tint: V3;
   water?: { color: V3; deep: V3 };
@@ -200,6 +202,8 @@ const STORMS: Record<string, { sky: V3; fog: V3; thick: number }> = {
   ceniza: { sky: s('#4c4444', 0.5), fog: s('#5c5250', 0.34), thick: 0.004 },
   niebla: { sky: s('#a8b4ba', 0.66), fog: s('#b8c4c8', 0.6), thick: 0.0052 },
 };
+/** Lo que llueve en un mapa lluvioso sin tormenta. */
+export const POUR = 0.5;
 let mixed: { from: Mood; k: number; rain?: string; mood: Mood } | null = null;
 /** El mismo lugar con la tormenta encima. `k`: qué tan cerrada está, de 0 a 1. De noche la niebla es más oscura. */
 export function stormy(m: Mood, k: number, rain?: Mood['rain']): Mood {
@@ -208,8 +212,8 @@ export function stormy(m: Mood, k: number, rain?: Mood['rain']): Mood {
   const t = STORMS[rain ?? 'niebla']!, dark = Math.min(1, 0.12 + (m.fog[0] + m.fog[1] + m.fog[2]) / 0.9), to = (a: V3, b: V3, q = k): V3 => a.map((v, i) => v + (b[i]! * dark - v) * q) as V3;
   const mood: Mood = {
     ...m, sunCol: m.sunCol.map((v) => v * (1 - 0.8 * k)) as V3, top: to(m.top, t.sky), mid: to(m.mid, t.sky), low: to(m.low, t.sky, k * 0.6), fog: to(m.fog, t.fog),
-    mist: [m.mist[0] + t.thick * k * k, m.mist[1] * (1 - 0.8 * k), m.mist[2] * (1 - k)], clouds: [Math.min(1, m.clouds[0] + k), m.clouds[1] * (1 - 0.45 * k), m.clouds[2] + 2.5 * k, m.clouds[3] * (1 - k)], aurora: m.aurora?.map((v) => v * (1 - k)) as V3 | undefined,
-    rain: k > 0.15 && rain ? rain : m.rain, head: m.head || k > 0.35,
+    mist: [m.mist[0] + t.thick * k * k, m.mist[1] * (1 - 0.8 * k), m.mist[2] * (1 - k)], clouds: [Math.min(1, m.clouds[0] + k), m.clouds[1] * (1 - 0.45 * k), m.clouds[2], m.clouds[3] * (1 - k)], aurora: m.aurora?.map((v) => v * (1 - k)) as V3 | undefined,
+    rain: k > 0.15 && rain ? rain : m.rain, pour: rain === 'lluvia' ? Math.max(k, m.rain === 'lluvia' ? POUR : 0) : undefined, head: m.head || k > 0.35,
   };
   mixed = { from: m, k, rain, mood };
   return mood;

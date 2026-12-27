@@ -26,7 +26,7 @@ import { GLASS, cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3, type MeshData } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
 import { Shape } from './mesh.ts';
-import { MOODS, stormy, type Mood } from './moods.ts';
+import { MOODS, POUR, stormy, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
 import { boothModel, SPOTS } from './set.ts';
@@ -508,6 +508,11 @@ export class Stage {
     for (const l of this.lamps) if (!r.broken.has(l.of) && Math.abs(l.s - c0) < 90) lights.push({ p: l.p, c: l.c, reach: 17 });
     for (let i = this.booms.length - 1; i >= 0; i--) { const b = this.booms[i]!; b.t -= dt; if (b.t <= 0) this.booms.splice(i, 1); else lights.push({ p: b.p, c: [40 * b.t, 16 * b.t, 4 * b.t], reach: 26 }); }
     this.particles.step(dt);
+    // Las gotas que revientan en el suelo, por donde se va pasando.
+    if (w && mood.rain === 'lluvia') for (let n = dt * 900 * (mood.pour ?? POUR); n > Math.random(); n--) {
+      const a = Math.random() * 6.283, far = 3 + Math.random() * 15, x = mid.x + c.vx * 0.3 + Math.sin(a) * far, z = mid.z + c.vz * 0.3 + Math.cos(a) * far;
+      this.particles.add(KIND.humo, [x, worldY(w, x, z) + 0.05, z], [0, 0.7, 0], [1, 1.05, 1.1], 0.55, 0.02, 0.16, { grow: 0.4, fall: 6 });
+    }
     this.camera(r, dt, time);
 
     axes(c, M);

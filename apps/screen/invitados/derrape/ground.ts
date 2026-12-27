@@ -695,7 +695,7 @@ void main() {
   float hgt = clamp(exp(-(vPos.y - uFog.y) * uFog.z), 0.15, 3.0), f = 1.0 - exp(-pow(dist * uFog.x, 1.35) * hgt);
   light = mix(light, uFogCol + uSunCol * uFog.w * pow(max(dot(-V, uSun), 0.0), 5.0), clamp(f, 0.0, 1.0));
 #ifdef HDR
-  frag = vec4(min(light, 60.0), 1.0);
+  frag = vec4(min(light, 60.0), clamp(110.0 / max(distance(vPos, uEye), 1.0), 0.0, 1.0));
 #else
   frag = vec4(toScreen(light), 1.0);
 #endif

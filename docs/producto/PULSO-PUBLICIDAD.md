@@ -201,6 +201,6 @@ Español cercano, frases cortas, verbos de acción. Sin emojis ni signos de admi
 
 ## 12. Dónde se juega
 
-- **En el navegador:** https://raster.jjacobolalvarez34.workers.dev/jugar/ (dirección provisional; el dominio definitivo no está decidido).
-- **Comunidad de niveles:** https://raster.jjacobolalvarez34.workers.dev/pulso/ (pregunta antes de anunciarla: todavía falta encenderla en esta dirección).
+- **En el navegador:** https://rastermamut.pages.dev/jugar/.
+- **Comunidad de niveles:** https://rastermamut.pages.dev/pulso/ (pregunta antes de anunciarla: todavía falta encenderla en esta dirección).
 - **En RASTER:** gratis, desde la Tienda del programa.

@@ -4,14 +4,30 @@
 export type GL = WebGL2RenderingContext;
 export type Mat = Float32Array;
 
+/** Un programa que no dibuja nada: ocupa el lugar de uno que todavía se está armando. */
+const blanks = new WeakMap<GL, WebGLProgram>();
+function blank(gl: GL): WebGLProgram {
+  let id = blanks.get(gl);
+  if (id) return id;
+  id = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, 'void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }'], [gl.FRAGMENT_SHADER, 'precision lowp float; out vec4 c; void main() { c = vec4(0.0); }']] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, `#version 300 es\n${src}`); gl.compileShader(s); gl.attachShader(id, s); gl.deleteShader(s);
+  }
+  gl.linkProgram(id);
+  blanks.set(gl, id);
+  return id;
+}
+/** Se empieza a armar al crearlo; hasta que `settle` diga que está listo, usarlo no dibuja nada. */
 export class Program {
   readonly id: WebGLProgram;
+  private made: WebGLShader[];
   private readonly spots = new Map<string, WebGLUniformLocation | null>();
   constructor(private readonly gl: GL, vert: string, frag: string, defines: string[] = []) {
     const head = `#version 300 es\n${defines.map((d) => `#define ${d}\n`).join('')}precision highp float;\nprecision highp int;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\n`;
     this.id = gl.createProgram();
     const parts = [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const;
-    const made = parts.map(([type, src]) => {
+    this.made = parts.map(([type, src]) => {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, head + src);
       gl.compileShader(s);
@@ -20,17 +36,27 @@ export class Program {
     });
     ATTRS.forEach((name, i) => gl.bindAttribLocation(this.id, i, name));
     gl.linkProgram(this.id);
+  }
+  private ready = false;
+  /** ¿Ya está armado? `wait`: lo espera, y mientras tanto la página no hace nada más. */
+  settle(wait = true): boolean {
+    if (this.ready) return true;
+    const { gl, made } = this, side = wait ? null : gl.getExtension('KHR_parallel_shader_compile');
+    if (side && !gl.isContextLost() && !gl.getProgramParameter(this.id, side.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(this.id, gl.LINK_STATUS) && !gl.isContextLost()) {
       const log = made.map((s) => gl.getShaderInfoLog(s)).filter(Boolean).join('\n');
       throw new Error(`Programa de dibujo: ${log || gl.getProgramInfoLog(this.id)}`);
     }
     for (const s of made) gl.deleteShader(s);
+    this.made = [];
+    return (this.ready = true);
   }
   use(): this {
-    this.gl.useProgram(this.id);
+    this.gl.useProgram(this.ready ? this.id : blank(this.gl));
     return this;
   }
   at(name: string): WebGLUniformLocation | null {
+    if (!this.ready) return null;
     let u = this.spots.get(name);
     if (u === undefined) this.spots.set(name, (u = this.gl.getUniformLocation(this.id, name)));
     return u;

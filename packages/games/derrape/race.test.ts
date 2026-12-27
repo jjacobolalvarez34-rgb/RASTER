@@ -213,6 +213,15 @@ describe('DAKART: carreras', () => {
     expect(r.time).toBeGreaterThan(20);
     expect(Math.min(...r.racers.filter((a) => !a.out).map((a) => a.car.s))).toBeGreaterThan(Math.max(...r.racers.map((a) => a.car.s)) * 0.6);
   }, 40_000);
+  it('un rival que forcejea sin avanzar vuelve a la vía a los diez segundos, y uno que avanza no', () => {
+    const r = newRace({ map: 'costa', car: 'colibri', level: 'normal', seed: 5, rivals: 2 }), a = r.racers[1]!, back: number[] = [];
+    r.time = 5;
+    const { x, y, z, s } = a.car;
+    // Se mueve un poco en cada paso, como contra una carpa: nunca está del todo quieto.
+    for (let k = 0; k < 11 / DT && !back.includes(1); k++) { a.car.x = x; a.car.y = y; a.car.z = z; a.car.s = s; a.car.speed = 2; a.car.vx = 1.5; tickRace(r, noInput(), DT); for (const e of r.events) if (e.type === 'vuelve') back.push(e.who); r.events.length = 0; }
+    expect(back).toContain(1);
+    expect(back).not.toContain(2);
+  });
   it('misma semilla, misma carrera; otra semilla, otros peligros', () => {
     const a = drive('canon', 3, { seconds: 25 }).r;
     drive('selva', 5, { seconds: 9 });

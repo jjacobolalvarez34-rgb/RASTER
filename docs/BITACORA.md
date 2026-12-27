@@ -7701,3 +7701,51 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 - Subir a GitHub (`jjacobolalvarez34-rgb/RASTER`, Releases) la versión `0.6.4` con sus seis archivos y la versión `juegos` con los tres de `dist/para-subir/juegos`. Hoy esa cuenta no tiene ninguna versión publicada: hasta entonces ningún RASTER encuentra tienda ni avisos.
 - Instalar la 0.6.4 a mano: la 0.6.3 y las anteriores buscan en la cuenta suspendida.
 - Antes de que PULSO sea público: quitar Find Your Flame.
+
+## 2026-12-27 — Paso 196: el link de la web (a mitad)
+
+**Qué pasó**
+- La RASTER 0.6.4 y el paquete de PULSO del Paso 195 llevan adentro la dirección vieja (`raster-8p2.pages.dev`). **No se deben subir a GitHub.** Al paquete viejo de DAKART no se le encontró esa dirección.
+- El dueño cambió el subdominio de Cloudflare: la web responde en `https://raster.mamutherd.workers.dev`. Después decidió pasarla a Cloudflare Pages y está creando el proyecto. El nombre sugerido es `raster-mamut`; el link definitivo todavía no se sabe.
+
+**Qué se hizo**
+- Se puso `raster.mamutherd.workers.dev` en `.env.local`, las fichas de `docs/producto`, PENDIENTES, `store/juegos/pulso/index.html` y la copia de trabajo de PULSO. Está **sin commit** en los dos repositorios, porque hay que cambiarlo por el link de Pages.
+- Se armó la tienda en `dist/tienda` con ese link. `dist/para-subir/juegos` sigue con los paquetes viejos.
+
+**Cómo se probó:** 1180 pruebas de lógica en verde con el cambio.
+
+**En qué quedó:** la compilación de la 0.6.4 se detuvo a mitad, así que `dist` puede tener partes mezcladas. Los seis archivos de `dist/para-subir/0.6.4` son los del Paso 195. Las carpetas de publicidad de Descargas no se tocaron.
+
+**Sigue:** cuando el dueño pase el link de Pages y confirme, ponerlo en esos mismos archivos, armar la tienda, compilar la 0.6.4 completa, reemplazar `dist/para-subir` y actualizar las carpetas de publicidad.
+
+**Pendiente del usuario:** terminar el proyecto de Pages con sus variables y pasar el link. No borrar el Worker hasta comprobar que Pages abre bien.
+
+## 2026-12-27 — Paso 197: la pausa propia de cada juego y los arreglos de DAKART
+
+**Pedido del dueño:** lo que encontró jugando DAKART (nueve puntos, en PENDIENTES) y el link nuevo en todas partes.
+
+**Qué se hizo**
+- **Pausa propia** en DAKART, PULSO y RISCO, con "Configuración RASTER" solo dentro de la app (D-172). Los controles se ven en la pausa.
+- **DAKART, sonido con ubicación** alrededor de la cámara (D-171).
+- **DAKART, la transmisión ya no congela el juego** al abrirla, tampoco con un solo carro (D-173).
+- **DAKART, narrador:** al pausar se detiene limpio y al seguir termina la frase.
+- **DAKART, rivales:** vuelven a la vía si llevan 10 segundos sin avanzar, y llegan aunque pasen al lado del arco.
+- **DAKART, cielo y lluvia en Alta:** nubes con forma en vez de rayas, y gotas cerca y lejos con salpicaduras.
+- **Link nuevo** `https://rastermamut.pages.dev` en RASTER y PULSO. `LEEME.md` de la landing dice que ahora se usa Pages.
+
+**Cómo se probó**
+- 1190 pruebas de lógica, tipos y estilo en verde. PULSO: 208 de 208.
+- Las tres pausas, en una página que hace de RASTER: piden el menú y al cerrarlo siguen en la suya. Capturas revisadas; se corrigieron dos textos que se tapaban.
+- Transmisión en Alta con uno y con cinco carros. El peor cuadro al abrir la pantallita fue de 0,55 s y 1,06 s.
+- Capturas en Alta de la selva con lluvia y de dos etapas del rally.
+
+**Sin comprobar**
+- **La partida simulada completa no terminó:** el dueño pidió pararla porque consume mucho. De ahora en adelante, solo para cambios grandes.
+- El sonido con ubicación: nadie lo ha oído.
+- Las pausas dentro de la app de verdad, y la pantalla dividida con estos cambios.
+
+**En qué quedó:** no se compila hasta que el dueño lo diga. Los archivos de `dist/para-subir` siguen con la dirección vieja: no subirlos.
+
+**Sigue:** plan de los diálogos de la transmisión a dos voces, en texto, y después grabar con la cuenta nueva de ElevenLabs (Starter, 40.000 créditos).
+
+**Pendiente del usuario:** en Cloudflare Pages, poner `VITE_SITE_URL` en `https://rastermamut.pages.dev` y volver a desplegar; oír el sonido con audífonos.
