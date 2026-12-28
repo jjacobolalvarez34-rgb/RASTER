@@ -79,7 +79,7 @@ class Motor {
   stop(): void { for (const t of this.tracks) t.src.stop(); this.gain.disconnect(); this.place?.close(); }
 }
 
-interface Word { s: AudioBufferSourceNode; at: number; bit: Bit }
+interface Word { s: AudioBufferSourceNode; g: GainNode; at: number; bit: Bit }
 /** Lo que falta por decir de una frase que se corta en el segundo `now`. */
 export const left = (words: readonly Pick<Word, 'at' | 'bit'>[], now: number): Bit[] => words.map(({ at, bit }) => { const gone = Math.max(0, now - at); return { ...bit, from: bit.from + gone, long: bit.long - gone }; }).filter((b) => b.long > 0.05);
 
@@ -89,6 +89,9 @@ export class Sound {
   private readonly song: GainNode;
   private readonly noise: AudioBuffer;
   private readonly motors: GainNode;
+  /** Lo lejos que se oyen los carros: manejando, de lleno; en la transmisión, detrás de las voces. */
+  private readonly yard: GainNode;
+  private yardAt = 1;
   private readonly echo: GainNode;
   private readonly gears: { osc: OscillatorNode; gain: GainNode };
   private readonly takes = new Map<string, Take>();
@@ -128,6 +131,15 @@ export class Sound {
   /** Por aquí pasa quien habla por el radio del carro: sin graves ni agudos, y un poco apretado. */
   private readonly ham: BiquadFilterNode;
   private words: Word[] = [];
+  /** La cabina: cada quien un poco a su lado, y los dos en el mismo cuarto. */
+  private readonly seats: readonly AudioNode[];
+  /** La música de fondo de la transmisión, y su volumen, que baja mientras hablan. */
+  private readonly bedOut: GainNode;
+  private readonly bedDuck: GainNode;
+  private tape: Promise<AudioBuffer> | null = null;
+  private reel: AudioBuffer | null = null;
+  private bedOn: AudioBufferSourceNode | null = null;
+  private bedAt = 0;
   /** Lo que faltaba por decir cuando se detuvo. */
   private kept: Bit[] | null = null;
   /** La radio del carro: filtrada como un parlante, para dejarle los graves al motor. Mientras alguien relata, baja. */
@@ -145,6 +157,10 @@ export class Sound {
     this.fx.gain.value = 0.9; this.song.gain.value = 0.55;
     this.fx.connect(this.out); this.song.connect(this.out);
     this.vox = c.createGain(); this.vox.gain.value = 1.5; this.vox.connect(this.out);
+    const seat = (side: number): AudioNode => { const p = c.createStereoPanner(); p.pan.value = side; p.connect(this.vox); return p; };
+    this.seats = [seat(-0.16), seat(0.16)];
+    this.bedOut = c.createGain(); this.bedDuck = c.createGain(); this.bedOut.gain.value = 0;
+    this.bedOut.connect(this.bedDuck).connect(this.out);
     this.ham = c.createBiquadFilter(); this.ham.type = 'highpass'; this.ham.frequency.value = 420;
     const thin = c.createBiquadFilter(), mid = c.createBiquadFilter(), lift = c.createGain();
     thin.type = 'lowpass'; thin.frequency.value = 3400; mid.type = 'peaking'; mid.frequency.value = 1700; mid.gain.value = 6; lift.gain.value = 1.15;
@@ -154,12 +170,13 @@ export class Sound {
     low.type = 'highpass'; low.frequency.value = 110; high.type = 'lowpass'; high.frequency.value = 9500;
     this.radio.connect(low).connect(high).connect(this.cab).connect(this.out);
     // Los motores van por su propio canal, el más fuerte de todos: grave que empuja el pecho, filo arriba, y apretado para que nunca se pierda.
+    this.yard = c.createGain();
     this.motors = c.createGain(); this.motors.gain.value = 1.5;
     const deep = c.createBiquadFilter(), edge = c.createBiquadFilter(), tight = c.createDynamicsCompressor();
     deep.type = 'lowshelf'; deep.frequency.value = 130; deep.gain.value = 6;
     edge.type = 'peaking'; edge.frequency.value = 2300; edge.Q.value = 0.8; edge.gain.value = 3.5;
     tight.threshold.value = -16; tight.ratio.value = 3; tight.attack.value = 0.012; tight.release.value = 0.14;
-    this.motors.connect(deep).connect(edge).connect(tight).connect(this.out);
+    this.motors.connect(deep).connect(edge).connect(tight).connect(this.yard).connect(this.out);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0), r = rng(5);
     for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
@@ -285,13 +302,14 @@ export class Sound {
   mute(on: boolean): void {
     this.out.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02);
   }
-  /** Dice una frase, con el nombre adelante si lo trae. Corta la que estuviera sonando. */
+  /** Dice una frase, con el nombre adelante si lo trae. Si alguien seguía hablando, se le va la voz de a poco. */
   narrate(bits: readonly Bit[]): void {
-    this.shush();
+    this.shush(0.3);
     const now = this.ctx.currentTime;
     let at = now + 0.03;
-    for (const bit of bits) { const s = this.ctx.createBufferSource(); s.buffer = bit.buf; s.connect(bit.radio ? this.ham : this.vox); s.start(at, bit.from, bit.long); this.words.push({ s, at, bit }); at += bit.long + (bit.rest ?? 0.06); }
-    for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9], [this.cab, 0.35, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.06); g.gain.setTargetAtTime(full, at, 0.3); }
+    for (const bit of bits) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = bit.buf; s.connect(g).connect(bit.radio ? this.ham : bit.seat === undefined ? this.vox : this.seats[bit.seat]!); s.start(at, bit.from, bit.long); this.words.push({ s, g, at, bit }); at += bit.long + (bit.rest ?? 0.06); }
+    // Los motores no vuelven entre una frase y la respuesta: si suben y bajan a cada rato, la conversación suena cortada.
+    for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9], [this.cab, 0.35, 1], [this.bedDuck, 0.5, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.09); g.gain.setTargetAtTime(full, at + 0.6, 0.6); }
   }
   /** Detiene a quien narra a media palabra, y al soltarlo sigue desde ahí. */
   hold(on: boolean): void {
@@ -302,13 +320,36 @@ export class Sound {
       this.kept = rest.length ? rest : null;
     } else if (this.kept) this.narrate(this.kept);
   }
-  shush(): void {
+  shush(fade = 0.05): void {
     this.kept = null;
     if (!this.words.length) return;
     const now = this.ctx.currentTime;
-    for (const { s } of this.words) { try { s.stop(); } catch { /* ya había terminado */ } }
+    for (const { s, g } of this.words) { try { g.gain.setTargetAtTime(0, now, fade / 3); s.stop(now + fade); } catch { /* ya había terminado */ } }
     this.words = [];
-    for (const [g, full] of [[this.motors, 1.5], [this.fx, 0.9], [this.cab, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(full, now, 0.1); }
+    for (const [g, full] of [[this.motors, 1.5], [this.fx, 0.9], [this.cab, 1], [this.bedDuck, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(full, now + 0.25, 0.4); }
+  }
+  /** En la transmisión completa los motores quedan atrás. Se puede pedir en cada cuadro. */
+  behind(on: boolean): void {
+    const v = on ? 0.2 : 1;
+    if (v !== this.yardAt) this.yard.gain.setTargetAtTime(this.yardAt = v, this.ctx.currentTime, 0.12);
+  }
+  /** La música de fondo de la transmisión: qué tan fuerte (0 la quita). Se puede pedir en cada cuadro. */
+  bed(v: number): void {
+    if (v === this.bedAt) return;
+    const now = this.ctx.currentTime;
+    if (v > 0 && !this.bedOn) {
+      this.tape ??= fetch(new URL('fondo.mp3', location.href)).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b));
+      // Mientras baja no se marca como pedida: el cuadro siguiente vuelve a preguntar.
+      void this.tape.then((b) => { this.reel = b; }).catch(() => { this.bedAt = v; });
+      if (!this.reel) return;
+      // El archivo trae medio segundo de más a cada lado: la vuelta, de 48 pulsos, se da por dentro.
+      const s = this.bedOn = this.ctx.createBufferSource();
+      s.buffer = this.reel; s.loop = true; s.loopStart = 0.5; s.loopEnd = 29.3; s.connect(this.bedOut); s.start(now + 0.05, 0.5);
+    }
+    this.bedAt = v;
+    this.bedOut.gain.cancelScheduledValues(now);
+    this.bedOut.gain.setTargetAtTime(v, now, v ? 0.5 : 0.25);
+    if (!v && this.bedOn) { this.bedOn.stop(now + 1.5); this.bedOn = null; }
   }
   /** Un reproductor de archivos conectado a la radio. */
   plug(): HTMLAudioElement {

@@ -8,7 +8,7 @@ import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { STAGES } from '../../../../packages/games/derrape/rally.ts';
 import { END } from '../../../../packages/games/derrape/rally-acts.ts';
 import { take, told } from './narrator.ts';
-import { ABOUT, carName, CHAT, common, HERS, LIVE, NAMES, PLACE, PODIUM } from './script.ts';
+import { ABOUT, carName, common, HERS, LIVE, NAMES, PLACE, PODIUM } from './script.ts';
 import { chapter } from './opening.ts';
 import { TAKES as TOLD } from './rally-takes.ts';
 import { TAKES } from './takes.ts';
@@ -16,7 +16,7 @@ import { Talk } from './talk.ts';
 
 describe('DAKART: guion de la transmisión', () => {
   it('cada frase del guion tiene su grabación, en la voz que le toca', () => {
-    const his = [...Object.values(LIVE).flatMap((p) => p[0]), ...CHAT.map((c) => c[0]), ...PLACE, ...PODIUM], hers = [...Object.values(LIVE).flatMap((p) => p[1]), ...CHAT.map((c) => c[1]), ...Object.values(ABOUT), ...Object.values(HERS).flat()];
+    const all = Object.values(LIVE).flat(), his = [...all.flatMap((c) => (c[2] ? [c[0], c[2]] : [c[0]])), ...PLACE, ...PODIUM], hers = [...all.map((c) => c[1]), ...Object.values(ABOUT), ...Object.values(HERS).flat()];
     expect(his.filter((t) => !take(0, t))).toEqual([]);
     expect(hers.filter((t) => !take(1, t))).toEqual([]);
   });

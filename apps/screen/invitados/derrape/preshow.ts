@@ -5,9 +5,8 @@ import { DOORS, type DakartEvent } from '../../../../packages/games/derrape/even
 import type { Race } from '../../../../packages/games/derrape/race.ts';
 import type { Mate } from '../../../../packages/games/derrape/wire.ts';
 import { booth } from './broadcast.ts';
-import { CLIPS } from './narrator.ts';
-import { parade, type Cut } from './opening.ts';
-import { CHAT, LIVE } from './script.ts';
+import { parade, talk as chat, type Cut } from './opening.ts';
+import { LIVE } from './script.ts';
 import { line, type Line } from './talk.ts';
 
 export interface Pre {
@@ -40,8 +39,8 @@ export function countOf(ms: number): string {
 
 const her = (text: string): Line => line(1, text);
 /** Cuánto dura en pantalla: lo grabado, lo que dure; lo que sale en letras, lo que se tarda en leerlo. */
-export const span = (l: Line): number => (l.clips ? l.clips.reduce((n, c) => n + c[2], 0) + 0.5 : Math.max(3, 1.2 + l.text.length * 0.062));
-const joke = (n: number): Line[] => { const c = CHAT[n % CHAT.length]!; return [line(0, c[0]), her(c[1])]; };
+export const span = (l: Line): number => (l.clips ? l.clips.reduce((n, c) => n + c[2], 0) + 0.3 : Math.max(3, 1.2 + l.text.length * 0.062));
+const joke = (n: number): Line[] => chat(LIVE.mesa![n % LIVE.mesa!.length]!);
 export function camp(n: number): string { return n ? (n === 1 ? 'Ya hay un equipo en el campamento.' : `Ya hay ${n} equipos en el campamento.`) : 'Todavía no llega el primer equipo. La sala ya está abierta.'; }
 
 /** Una vuelta de la previa. La primera saluda y dice de qué se trata; las demás cambian de charla y de tomas. */
@@ -49,7 +48,7 @@ export function round(r: Race, p: Pre, lap: number): Cut[] {
   const { event: e } = p, cuts: Cut[] = [], n = p.crew().length;
   const talk = (lines: Line[]): void => { if (booth(r)) cuts.push({ scene: 'cabina', shot: 0, seconds: lines.reduce((t, l) => t + span(l), 0), lines }); };
   for (let i = 0; i < 3; i++) cuts.push({ scene: 'tierra', shot: (i + lap) % 3, seconds: 4.5 });
-  talk(lap ? joke(lap * 2) : [line(0, CLIPS.abre![0]![0]), her(LIVE.abre![1][1]!), her(`Esto es ${e.name}. La salida es a las ${hourOf(e.at)}, en ${r.track.map.name}.`), ...(e.note ? [her(e.note)] : [])]);
+  talk(lap ? joke(lap * 2) : [...chat(LIVE.abre![3]!), her(`Esto es ${e.name}. La salida es a las ${hourOf(e.at)}, en ${r.track.map.name}.`), ...(e.note ? [her(e.note)] : [])]);
   if (e.sponsors.length) cuts.push({ scene: 'apoyo', shot: (lap + 1) % 3, seconds: 7 });
   cuts.push(...parade(Math.min(n, r.racers.length)));
   cuts.push({ scene: 'mapa', shot: 0, seconds: 11 });

@@ -12,8 +12,9 @@ import { BOOTH } from './crew.ts';
 import type { V3 } from './gl.ts';
 import { airtime } from '../../../../packages/games/derrape/rally.ts';
 import type { Say } from '../../../../packages/games/derrape/tale.ts';
+import type { Say as Talk } from './script.ts';
 import { countOf, round, span, type Pre } from './preshow.ts';
-import { CHAT, common, HERS, LIVE } from './script.ts';
+import { common, HERS, LIVE } from './script.ts';
 import { HOSTS, line, type Line } from './talk.ts';
 import { CLIPS, take, told } from './narrator.ts';
 
@@ -44,10 +45,12 @@ export function chapter(r: Race, k: Chapter): Cut[] {
 export function script(r: Race): Cut[] {
   if (!r.track.world) return [];
   const cuts: Cut[] = [{ scene: 'logo', shot: 0, seconds: 6.2 }];
-  for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: 3 });
-  if (booth(r)) cuts.push({ scene: 'cabina', shot: 0, seconds: 10.5 });
+  // Cada escena dura lo que se conversa en ella.
+  const say = lines(r), sum = (l: readonly Line[]): number => l.reduce((t, v) => t + long(v), 0.4);
+  for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: Math.max(3, sum(say.tierra) / FLIGHTS) });
+  if (booth(r)) cuts.push({ scene: 'cabina', shot: 0, seconds: Math.max(7, sum(say.cabina)) });
   cuts.push(...parade(r.racers.length));
-  cuts.push({ scene: 'mapa', shot: 0, seconds: 8 });
+  cuts.push({ scene: 'mapa', shot: 0, seconds: Math.max(8, sum(say.mapa)) });
   return cuts;
 }
 /** A quién se ve en cada toma de las carpas: los rivales y, de último, quien juega. */
@@ -82,13 +85,13 @@ export function shoot(r: Race, c: Cut, s: number): Tv {
 
 /** Lo que se dice en cada escena. Cambia con la semilla de la carrera, para no abrir siempre igual. */
 export function lines(r: Race): Record<'tierra' | 'cabina' | 'mapa', Line[]> {
-  const hello = [...CLIPS.abre!.map((c) => c[0]), ...LIVE.abre![0]], hers = LIVE.abre![1], pick = <T>(l: readonly T[], k: number): T => l[(r.seed + k) % l.length]!, chat = pick(CHAT, 0);
-  return {
-    tierra: [line(0, pick(hello, 0))],
-    cabina: r.seed % 3 ? [line(0, pick(hello, 1)), line(1, pick(hers, 0))] : [line(0, chat[0]), line(1, chat[1])],
-    mapa: [line(1, HERS.ruta![0]!), line(1, pick(HERS.mapa!, 0))],
-  };
+  const pick = <T>(l: readonly T[]): T => l[r.seed % l.length]!;
+  return { tierra: talk(pick(LIVE.abre!)), cabina: talk(pick(LIVE.mesa!)), mapa: [line(1, pick(HERS.mapa!)), line(1, pick(HERS.dato!))] };
 }
+/** Una conversación del guion, frase por frase. */
+export const talk = (c: Talk): Line[] => c.flatMap((t, i) => (t ? [line(i === 1 ? 1 : 0, t)] : []));
+/** Cuál frase va a los `t` segundos. */
+function at(l: readonly Line[], t: number): Line { let i = 0; while (i < l.length - 1 && t > long(l[i]!)) t -= long(l[i++]!); return l[i]!; }
 /** Cuánto se queda una frase: lo grabado, lo que dure; lo que sale en letras, lo que toma leerlo. */
 const long = (l: Line): number => (l.clips ? span(l) : airtime(['', l.text]));
 
@@ -211,10 +214,11 @@ export class Opening {
     if (c.scene === 'logo' ? this.age > c.seconds + 3 : this.age > c.seconds) return this.skip();
     this.tv = shoot(this.r, c, c.scene === 'logo' ? 0 : this.age);
     if (this.pre) this.onAir(this.pre);
-    if (c.lines) { let t = this.age, i = 0; while (i < c.lines.length - 1 && t > span(c.lines[i]!)) t -= span(c.lines[i++]!); this.talk(c.lines[i]!); }
-    else if (c.scene === 'tierra') { if (!this.lap) this.talk(this.words.tierra[0]!); }
-    else if (c.scene === 'cabina') this.talk(this.words.cabina[this.age < span(this.words.cabina[0]!) ? 0 : 1]!);
-    else if (c.scene === 'mapa') { let t = this.age, i = 0; const say = this.words.mapa; while (i < say.length - 1 && t > long(say[i]!)) t -= long(say[i++]!); this.talk(say[i]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
+    if (c.lines) this.talk(at(c.lines, this.age));
+    // La tierra son varias tomas y una sola conversación: el tiempo se cuenta desde la primera.
+    else if (c.scene === 'tierra') { if (!this.lap) this.talk(at(this.words.tierra, this.age + this.cuts.slice(0, this.n).reduce((t, v) => t + (v.scene === 'tierra' ? v.seconds : 0), 0))); }
+    else if (c.scene === 'cabina') this.talk(at(this.words.cabina, this.age));
+    else if (c.scene === 'mapa') { this.talk(at(this.words.mapa, this.age)); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
     const keys = this.locked ? '' : this.host.keys();
     this.el.skip.hidden = !keys;
     if (this.el.skip.textContent !== keys) this.el.skip.textContent = keys;

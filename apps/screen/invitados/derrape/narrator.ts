@@ -59,8 +59,8 @@ export const take = (who: number, text: string): Clip | undefined => FOUND.get(`
 const STORY = new Map<string, Clip>(TOLD.map(([who, text, at, size, seconds]) => [`${who}|${text}`, [text, at, seconds, size, true]]));
 export const told = (who: string, text: string): Clip | undefined => STORY.get(`${who}|${text}`);
 
-/** Un pedazo de sonido listo para oírse. `radio`: suena como por el radio del carro. `rest`: el silencio que deja después. */
-export interface Bit { buf: AudioBuffer; from: number; long: number; radio?: boolean; rest?: number }
+/** Un pedazo de sonido listo para oírse. `radio`: suena como por el radio del carro. `seat`: de quién es el puesto en la cabina. `rest`: el silencio que deja después. */
+export interface Bit { buf: AudioBuffer; from: number; long: number; radio?: boolean; seat?: 0 | 1; rest?: number }
 let tape: Promise<AudioBuffer | null> | null = null, ready: AudioBuffer | null = null, pack: ArrayBuffer | null = null, story: ArrayBuffer | null = null, asked = false;
 const near = new Map<string, AudioBuffer>();
 const get = (name: string): Promise<ArrayBuffer | null> => fetch(new URL(name, location.href)).then((r) => (r.ok ? r.arrayBuffer() : null));

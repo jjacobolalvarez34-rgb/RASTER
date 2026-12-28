@@ -7873,3 +7873,42 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Sin comprobar:** por internet (falta publicar la sala), una etapa manejada entera por dos personas y más de tres rivales en red. No se corrió la suite completa.
 
 **Pendiente del usuario:** correr `pnpm publicar` en `apps/sala`, recargar la página y probar una etapa con su amigo.
+
+## 2026-12-27 — Paso 204: la transmisión de DAKART como conversación (sin cerrar)
+
+**Pedido del dueño:** la transmisión se sentía cortada y sin conversación, la voz de la presentadora no le gustó y faltaba música de fondo. Después aprobó dos voces, Cristina o Natalia, y pidió otra música: la primera era horrible y muy dura.
+
+**Qué se hizo**
+- **Guion por conversaciones** (`script.ts`): cada frase de Chucho lleva su respuesta de Marisol y a veces un remate. La respuesta solo la quita algo grande.
+- **Marisol es Cristina** en la transmisión y en las etapas 1 a 10 del rally. Diez frases suyas de las etapas 11 a 14 siguen con la voz anterior.
+- **Música nueva** (`fondo.mp3`), de estudio de televisión y mucho más baja. Se quita en Ajustes, Sonido.
+- **Motores atrás en la transmisión completa** (`behind` en `sound.ts`, en 0,2). Sonaban casi tan fuerte como las voces. Manejando no cambian.
+
+**Cómo se probó**
+- Antes de tocar los motores: 383 pruebas de DAKART y 831 del resto, todas bien; tipos y estilo de DAKART limpios.
+- En el navegador, un minuto de carrera en la selva: sin errores del juego y con la música sonando. Con los motores en 0,3, la voz quedó unos 6 dB por encima de ellos.
+
+**Dónde quedó:** el dueño pidió parar por hoy. **Nada tiene commit ni está subido.**
+
+**Sigue**
+1. Con los motores en 0,2: medir otra vez, repetir pruebas de sonido, tipos y estilo (`.tmp/voces/vivo.cjs` graba y mide).
+2. Mandarle al dueño un minuto de audio del juego.
+3. Escribir D-177 y actualizar `DAKART-VOCES.md`, `DAKART.md` y PENDIENTES.
+4. Commit y push.
+5. Desde el 2027-01-27, cuando vuelvan los créditos (quedan unos 129), grabar las diez frases que faltan.
+
+**Pendiente del usuario:** oír la transmisión y decir si le gusta.
+
+## 2026-12-28 — Paso 205: se cierra y se sube la transmisión como conversación
+
+**Pedido del dueño:** hacer el push para que él lo revise, y pasarle la lista completa de pendientes.
+
+**Qué se hizo:** D-177, los documentos de DAKART y PENDIENTES al día, commit y push de todo lo del Paso 204, con los motores de la transmisión en 0,2.
+
+**Cómo se probó**
+- Tipos y estilo de DAKART, limpios. De sus 75 pruebas de pantalla, 72 pasaron de una vez.
+- Tres se quedaron sin tiempo (`opening`, `preshow` y `rumble`) con el computador ocupado en otros programas. Con más tiempo pasaron las tres. Sus límites no se cambiaron.
+
+**Sin comprobar:** no se volvió a medir en el navegador el último ajuste de los motores, de 0,3 a 0,2.
+
+**Pendiente del usuario:** oír la transmisión y decir si le gusta; correr `pnpm publicar` en `apps/sala`.

@@ -6,6 +6,7 @@ import type { Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { booth, COVER, Director, Heli } from './broadcast.ts';
 import { CLIPS } from './narrator.ts';
+import { LIVE } from './script.ts';
 import { Talk } from './talk.ts';
 
 let track: Track;
@@ -97,9 +98,32 @@ describe('DAKART: transmisión', () => {
     const { shots, lines } = air(start(4), 130, 4, true, undefined, true), desk = shots.filter((s) => s.cam === 'estudio' && s.at > 30);
     expect(desk.length).toBeGreaterThan(0);
     for (let i = 1; i < desk.length; i++) expect(desk[i]!.at - desk[i - 1]!.at).toBeGreaterThan(50);
-    const mesa = CLIPS.mesa!.map((c) => c[0]);
-    expect(lines.some((l) => mesa.includes(l))).toBe(true);
+    // Allá se conversa, y a lo que dice uno le contesta el otro.
+    const at = lines.findIndex((l) => LIVE.mesa!.some((c) => c[0] === l));
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe(LIVE.mesa!.find((c) => c[0] === lines[at])![1]);
     expect(lines.length).toBeGreaterThan(20);
+  }, 90_000);
+  it('nadie queda con la palabra en la boca, salvo por la salida, la meta o alguien que queda fuera', () => {
+    const r = start(4), d = new Director(4), h = new Heli(), k = new Talk(4), cut: string[] = [];
+    let cuts = -1, last = k.now, left = 0, turns = 0, answers = 0;
+    k.voiced = true; k.open(r);
+    for (let t = 0; t < 110; t += 0.05) {
+      for (let i = 0; i < 6; i++) { tickRace(r, autopilot(r), DT); for (const e of r.events) k.on(e, r); r.events.length = 0; }
+      if (k.hot) { d.hot(r, k.hot); k.hot = null; }
+      h.step(r, r.racers[d.tv.who]!.car, 0.05); const v = d.step(r, h, 0.05);
+      if (d.cuts !== cuts) { cuts = d.cuts; k.cut(r, v.cam, v.who); }
+      k.step(r, v.who, 0.05);
+      const now = k.now;
+      if (now !== last) {
+        if (last && left > 0.2) cut.push(`${last.text} -> ${now?.text}`);
+        if (now) { turns++; if (now.who) answers++; left = now.clips!.reduce((n, c) => n + c[2] + 0.06, 0); }
+      } else if (now) left -= 0.05;
+      last = now;
+    }
+    expect(cut.length, cut.join('\n')).toBeLessThan(3);
+    // Es de los dos: ella tiene al menos una de cada tres.
+    expect(answers / turns).toBeGreaterThan(0.33);
   }, 90_000);
   it('las frases de la grabación están en orden, sin pisarse y dentro del archivo', () => {
     const all = Object.values(CLIPS).flat().sort((a, b) => a[1] - b[1]);

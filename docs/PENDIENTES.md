@@ -479,7 +479,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - **Vio un juego muy parecido,** con carros que se parecen a los nuestros. No recuerda cuál. El diseño nuevo de los carros se mira después.
   - **La partida simulada completa** le consume mucho el PC: correrla solo cuando el cambio sea grande.
   - **Plan y borrador del guion en `docs/juegos/DAKART-VOCES.md`,** aprobado y grabado. Costó 12.214 créditos de los 40.000.
-  - [hecho 2026-12-27] **Grabar las catorce etapas del rally,** con los textos del campamento. Costó 21.558 créditos; quedan 6.228 hasta el 27 de enero de 2027.
+  - [hecho 2026-12-27] **Grabar las catorce etapas del rally,** con los textos del campamento. Costó 21.558 créditos.
+  - [hecho 2026-12-28, D-177; falta que el dueño la oiga] **Transmisión como conversación,** con la voz de Cristina, música de estudio y los motores más atrás.
+  - [ ] **Diez frases de Marisol de las etapas 11 a 14** con la voz nueva: desde el 27 de enero de 2027, unos 430 créditos. Hoy quedan cerca de 129.
   - [ ] **Voz para cualquier apodo en línea:** que la sala le pida cada nombre raro a ElevenLabs una sola vez y lo guarde. Necesita la clave de ElevenLabs en Cloudflare, y esa la pone el dueño. Mientras tanto se dice el país.
   - [ ] **Las 78 frases viejas de Chucho se hicieron con el plan gratis,** que no da licencia comercial. Volver a grabarlas costaría cerca de 1.500 créditos. El dueño no quiere por ahora; preguntarle antes de cobrar por DAKART.
   - [ ] Clonar la voz del dueño: "aún no".

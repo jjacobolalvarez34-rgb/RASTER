@@ -11,21 +11,27 @@ import { storm } from '../../../../packages/games/derrape/tale.ts';
 import { rng } from '../../../../packages/games/derrape/util.ts';
 import type { Cam } from './broadcast.ts';
 import { CLIPS, take, type Clip } from './narrator.ts';
-import { ABOUT, carName, CHAT, common, HERS, LAND, LIVE, PLACE, PODIUM, WET } from './script.ts';
+import { ABOUT, carName, common, HERS, LAND, LIVE, PLACE, PODIUM, WET } from './script.ts';
 
 /** Los dos de la cabina y, en el rally, Doña Berta. */
 export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte', 'Doña Berta'] as const;
-export interface Line { who: 0 | 1 | 2; text: string; clips?: readonly Clip[] }
+export interface Line { who: 0 | 1 | 2; text: string; clips?: readonly Clip[]; /** De quién se habla, y si se grita. Se dice solo si hace rato no se nombra. */ tag?: string; loud?: boolean }
 /** Una frase, con su grabación si la hay. */
 export function line(who: 0 | 1 | 2, ...parts: readonly string[]): Line {
   const clips = parts.map((p) => take(who, p)).filter((c) => !!c);
   return { who, text: parts.join(' '), ...(clips.length === parts.length ? { clips } : {}) };
 }
 
+/** La frase con el nombre puesto: adelante o, si `after`, al final. */
+function call(l: Line, after: boolean): Line {
+  const name = l.loud ? `¡${l.tag}!` : `${l.tag}.`, clip = take(l.who, name), text = after ? `${l.text} ${name}` : `${name} ${l.text}`;
+  return { who: l.who, text, ...(clip && l.clips ? { clips: after ? [...l.clips, clip] : [clip, ...l.clips] } : {}) };
+}
+
 /** Lo que hay que mostrar ya: a quién y por qué. */
 export interface Hot { who: number; why: 'golpe' | 'fuera' | 'adelanta' | 'hito' }
 
-/** Lo que se quiere decir. 0: noticia, corta lo demás. 1: comentario. 2: charla. */
+/** Lo que se quiere decir. 0: noticia. 1: comentario. 2: charla. Nadie corta a nadie: se espera el turno. */
 interface Turn {
   kind: 0 | 1 | 2;
   lines: Line[];
@@ -36,12 +42,16 @@ interface Turn {
   car?: number;
   /** Si no alcanza a verse, no se dice. */
   must?: boolean;
+  /** La salida, la meta o alguien que queda fuera: lo único que interrumpe. */
+  big?: boolean;
   since: number;
 }
 /** Cuántas veces se ha dicho cada frase desde que se abrió el juego: entre carreras, primero las menos oídas. */
 const heard = new Map<string, number>();
 /** Lo que pasa cada tanto y se puede volver a contar: a los cuántos segundos. */
 const AGAIN = 100;
+/** Cada cuántos segundos hace falta volver a decir el nombre de quien se viene hablando. */
+const NAMED = 16;
 
 export class Talk {
   private turn: Turn | null = null;
@@ -50,6 +60,9 @@ export class Talk {
   private spoken = 0;
   private quiet = 0;
   private breath = 2;
+  /** Lo que se demora en contestar quien sigue: a veces casi encima, a veces lo piensa. */
+  private beat = 0.1;
+  private called: { name: string; at: number } = { name: '', at: -99 };
   private wait: Turn[] = [];
   private readonly met = new Set<number>();
   private readonly told = new Map<string, number>();
@@ -80,6 +93,8 @@ export class Talk {
   voiced = false;
   constructor(seed: number) { this.dice = rng(seed + 77); }
   get now(): Line | null { return this.hold > 0 ? this.line : null; }
+  /** Lo que se va a contestar, para tenerlo listo. */
+  get next(): Line | null { return this.turn?.lines[1] ?? null; }
 
   // ---- Cómo se llama cada quien ----
   /** Con voz: el nombre grabado, el nombre común que traiga el apodo, el país o, si dos coinciden, el carro. Sin voz, el apodo. */
@@ -107,14 +122,17 @@ export class Talk {
     heard.set(text, (heard.get(text) ?? 0) + 1);
     return text;
   }
-  /** Lo que relata Chucho y, a veces, lo que contesta Marisol. `name` va delante, y `more` detrás. */
-  private lines(key: string, o: { name?: string; loud?: boolean; more?: string | undefined; reply?: number; again?: boolean; as?: string } = {}): Line[] {
-    const say = LIVE[o.as ?? key], his = this.one([...(CLIPS[key] ?? []).map((c) => c[0]), ...(key === (o.as ?? key) ? (say?.[0] ?? []) : [])], o.again), out: Line[] = [];
-    if (his) out.push(line(0, ...(o.name ? [o.loud ? `¡${o.name}!` : `${o.name}.`] : []), his, ...(o.more ? [o.more] : [])));
-    if (his && this.dice() < (o.reply ?? 0.6)) { const hers = this.one(say?.[1] ?? []); if (hers) out.push(line(1, hers)); }
+  /** Una conversación: lo que relata Chucho, lo que Marisol le contesta a eso y, si lo hay, el remate. `name` va delante, con `more` pegado. */
+  private lines(key: string, o: { name?: string; loud?: boolean; more?: string | undefined; reply?: number; again?: boolean } = {}): Line[] {
+    const list: readonly (readonly (string | undefined)[])[] = LIVE[key] ?? (CLIPS[key] ?? []).map((c) => [c[0]]), his = this.one(list.map((c) => c[0]!), o.again), out: Line[] = [];
+    if (!his) return out;
+    out.push({ ...line(0, ...(o.more ? [o.more] : []), his), ...(o.name ? { tag: o.name, loud: !!o.loud } : {}) });
+    if (this.dice() >= (o.reply ?? 0.9)) return out;
+    const [, answer, last] = list.find((c) => c[0] === his)!, hers = answer && this.one([answer], true);
+    if (hers) { out.push(line(1, hers)); if (last) out.push(line(0, last)); }
     return out;
   }
-  private add(kind: Turn['kind'], lines: Line[], keep: number, o: Pick<Turn, 'ok' | 'car' | 'must'> = {}): boolean {
+  private add(kind: Turn['kind'], lines: Line[], keep: number, o: Pick<Turn, 'ok' | 'car' | 'must' | 'big'> = {}): boolean {
     if (!lines.length) return false;
     this.wait.push({ kind, lines, until: this.clock + keep, since: this.clock, ...o });
     return true;
@@ -136,7 +154,7 @@ export class Talk {
     this.past = r.racers.map((a, n) => ({ finish: a.finish > 0, out: !!a.out, passed: n ? a.passed : (r.trek?.next ?? 0), fix: a.fix > 0.3, air: 0 }));
     this.rain = this.wet(r) > 0.45;
     if (r.time < -5) this.add(1, this.lines('abre', { reply: 1 }), 9);
-    else if (r.time < 0) this.add(1, this.lines('previa', { reply: 0 }), 2);
+    else if (r.time < 0) this.add(1, this.lines('previa', { reply: r.time < -4 ? 1 : 0 }), 2);
     else if (running(r) || this.runs(r, 0)) this.add(1, this.lines(r.racers.length === 1 ? 'solo' : 'entra', { reply: 1 }), 9);
   }
   /** Entró un plano nuevo: se cuenta quién es, si no se ha dicho. */
@@ -150,10 +168,7 @@ export class Talk {
     if (hers) lines.push(line(1, hers));
     this.add(1, lines, 4, { ok: () => this.runs(r, who), car: who, must: true });
   }
-  private chat(keep: number): boolean {
-    const his = this.one(CHAT.map((c) => c[0])), pair = CHAT.find((c) => c[0] === his);
-    return !!pair && this.add(2, [line(0, pair[0]), line(1, pair[1])], keep);
-  }
+  private chat(keep: number): boolean { return this.add(2, this.lines('mesa', { reply: 1 }), keep); }
   on(e: RaceEvent, r: Race): void {
     if (e.type === 'cuenta') { if (!e.n) this.start(r); return; }
     // En el rally hay una conversación grabada aparte: la cabina se calla mientras dura.
@@ -162,9 +177,10 @@ export class Talk {
       const n = e.who, a = r.racers[n];
       if (!a || !this.runs(r, n)) return;
       if (e.hard > 6.5 && a.down <= 0 && this.due(`choque${n}`, 10) && this.due('choque', 3.5)) {
+        // La cámara va siempre; se comenta si no se acaba de hablar de otro golpe.
         this.hot = { who: n, why: 'golpe' };
-        this.add(0, this.lines('golpe', { name: this.name(r, n), loud: true, again: true }), 4, { car: n });
-      } else if (e.hard > 3.5 && e.hard <= 6.5 && n === this.seeing && this.due('roza', 25)) this.add(0, this.lines('roza', { reply: 0.5 }), 1.2, { car: n, must: true });
+        if (this.due('porrazo', 8)) this.add(0, this.lines('golpe', { name: this.name(r, n), loud: true, again: true }), 4.5, { car: n });
+      } else if (e.hard > 3.5 && e.hard <= 6.5 && n === this.seeing && this.due('roza', 25)) this.add(0, this.lines('roza', { reply: 0.7 }), 1.2, { car: n, must: true });
       return;
     }
     if (e.type === 'quema') { if (e.who === this.seeing && this.runs(r, e.who) && this.due('lava', 40)) this.add(0, this.lines('lava', { reply: 1 }), 1.5, { car: e.who, must: true }); return; }
@@ -172,28 +188,28 @@ export class Talk {
     // De aquí en adelante solo le pasa a quien juega en este equipo.
     if (!this.runs(r, 0)) return;
     const mine = { ok: () => this.runs(r, 0), car: 0, must: true }, name = this.name(r, 0);
-    if (e.type === 'derrape') { if (e.meters > 45 && this.due('derrape', 25)) this.add(0, this.lines('derrape', { reply: 0.6 }), 1.5, mine); }
-    else if (e.type === 'peligro' || e.type === 'roce') { if (this.due('peligro', 30)) this.add(0, this.lines('peligro', { reply: 0.5 }), 1.2, mine); }
+    if (e.type === 'derrape') { if (e.meters > 45 && this.due('derrape', 25)) this.add(0, this.lines('derrape', { reply: 0.75 }), 1.5, mine); }
+    else if (e.type === 'peligro' || e.type === 'roce') { if (this.due('peligro', 30)) this.add(0, this.lines('peligro', { reply: 0.7 }), 1.2, mine); }
     else if (e.type === 'pincha') this.add(0, this.lines('pincha', { name, loud: true, again: true }), 4, { ...mine, must: false });
-    else if (e.type === 'moja') { if (this.due('agua', 40)) this.add(0, this.lines('agua', { reply: 0.7 }), 1.5, mine); }
+    else if (e.type === 'moja') { if (this.due('agua', 40)) this.add(0, this.lines('agua', { reply: 0.8 }), 1.5, mine); }
     else if (e.type === 'gasolina') { if (this.due('gasolina', 40)) this.add(1, this.lines('gasolina', { name, reply: 1 }), 6, { ...mine, must: false }); }
   }
   /** La salida. Si se acaba de abrir la señal ya se dijo algo: esto lo corta. */
-  private start(r: Race): void { this.wait = []; if (this.due('salen', 1e9)) this.add(0, this.lines(r.racers.length === 1 ? 'solo' : 'salen', { reply: 1 }), 3); }
+  private start(r: Race): void { this.wait = []; if (this.due('salen', 1e9)) this.add(0, this.lines(r.racers.length === 1 ? 'solo' : 'salen', { reply: 1 }), 3, { big: true }); }
   /** Lo que cambió en la carrera. Se mira el estado y no los avisos: así con amigos por internet se cuenta igual. */
   private look(r: Race): void {
     const time = (n: number): number => r.racers[n]!.finish;
     r.racers.forEach((a, n) => {
       const w = this.past[n] ??= { finish: false, out: false, passed: 0, fix: false, air: 0 }, name = this.name(r, n), ok = (): boolean => this.runs(r, n), car = { ok, car: n };
-      if (a.out && !w.out) { this.hot = { who: n, why: 'fuera' }; this.forget(n); this.add(0, this.lines('fuera', { name, loud: true, again: true, reply: 0.9 }), 6); }
+      if (a.out && !w.out) { this.hot = { who: n, why: 'fuera' }; this.forget(n); this.add(0, this.lines('fuera', { name, loud: true, again: true, reply: 0.9 }), 6, { big: true }); }
       if (a.finish && !w.finish) {
         const done = r.racers.map((_, i) => i).filter((i) => time(i) > 0).sort((x, y) => time(x) - time(y)), p = done.indexOf(n), solo = r.racers.length === 1;
         this.hot = { who: n, why: 'hito' }; this.forget(n);
-        if (!p) this.add(0, this.lines(solo ? 'reloj' : 'gana', { name, loud: true, again: true, reply: 1 }), 9);
+        if (!p) this.add(0, this.lines(solo ? 'reloj' : 'gana', { name, loud: true, again: true, reply: 1 }), 9, { big: true });
         else {
           if (time(n) - time(done[p - 1]!) < 1.5) this.add(0, this.lines('juntos', { reply: 1 }), 4);
           else if (!r.racers.some((_, i) => i !== n && this.runs(r, i))) this.add(0, this.lines('cierra', { name, loud: true, reply: 1 }), 6);
-          else this.add(0, this.lines('llega', { name, loud: true, reply: 0.6 }), 5);
+          else this.add(0, this.lines('llega', { name, loud: true, reply: 0.8 }), 5);
           if (p === 2) this.podium(r, done, 14);
         }
       }
@@ -201,7 +217,7 @@ export class Talk {
         const passed = n ? a.passed : (r.trek?.next ?? 0), left = (r.track.world?.hitos.length ?? 0) - passed;
         if (passed > w.passed && r.track.world && left > 0) {
           const near = n === this.seeing || n === this.order[0];
-          if (near && this.due('hito', 7)) { this.hot = { who: n, why: 'hito' }; this.add(left < 3 ? 0 : 1, this.lines(left === 1 ? 'hito0' : left === 2 ? 'hito1' : 'hito', { name, loud: true, again: true, as: 'hito', reply: 0.5 }), 3, car); }
+          if (near && this.due('hito', 7)) { this.hot = { who: n, why: 'hito' }; this.add(left < 3 ? 0 : 1, this.lines(left === 1 ? 'hito0' : left === 2 ? 'hito1' : 'hito', { name, loud: true, again: true, reply: 0.7 }), 3, car); }
         }
         w.passed = Math.max(w.passed, passed);
         const fix = a.fix > 0.3;
@@ -209,7 +225,7 @@ export class Talk {
         w.fix = fix;
         // Un salto se cuenta en el aire. Un carro volcado no está saltando.
         const c = a.car, v = Math.hypot(c.vx, c.vz);
-        if (c.air > 0.75 && w.air <= 0.75 && v > 10 && n === this.seeing && this.due('salto', 14)) this.add(0, this.lines('salto', { name, loud: true, reply: 0.5 }), 1, { ...car, must: true });
+        if (c.air > 0.75 && w.air <= 0.75 && v > 10 && n === this.seeing && this.due('salto', 14)) this.add(0, this.lines('salto', { name, loud: true, reply: 0.75 }), 1, { ...car, must: true });
         w.air = c.air;
       }
       w.finish = a.finish > 0; w.out = !!a.out;
@@ -235,14 +251,14 @@ export class Talk {
     if (this.clock - this.maybe.since < 1.3) return;
     const was = this.order, up = by.find((n, i) => i < was.indexOf(n) && this.runs(r, n) && this.runs(r, was[i]!)), past = up === undefined ? undefined : by[by.indexOf(up) + 1];
     this.order = by;
-    if (up === undefined || past === undefined || !this.runs(r, past) || !this.due('pasa', 6)) return;
+    if (up === undefined || past === undefined || !this.runs(r, past) || !this.due('pasa', 9)) return;
     const p = by.indexOf(up), ok = (): boolean => this.runs(r, up) && rank(r, up) === p + 1;
     this.hot = { who: up, why: 'adelanta' };
-    if (!p) this.add(0, this.lines('lider', { name: this.name(r, up), loud: true, again: true }), 4, { ok, car: up });
+    if (!p) this.add(0, this.lines('lider', { name: this.name(r, up), loud: true, again: true }), 6, { ok, car: up });
     else {
       const place = this.dice() < 0.55 ? PLACE[p - 1] : undefined, lines = this.lines('pasa', { name: this.name(r, up), loud: true, more: place });
       // Si ya se gastaron las frases, queda el puesto.
-      this.add(0, lines.length || !PLACE[p - 1] ? lines : [line(0, `¡${this.name(r, up)}!`, PLACE[p - 1]!)], 2.5, { ok, car: up });
+      this.add(0, lines.length || !PLACE[p - 1] ? lines : [{ ...line(0, PLACE[p - 1]!), tag: this.name(r, up), loud: true }], 4, { ok, car: up });
     }
   }
 
@@ -254,12 +270,12 @@ export class Talk {
     const far = (n: number): number => along(r, r.racers[n]!), name = this.name(r, who), first = p === 0 && rank(r, who) === 1, ahead = first ? who : by[p - 1], g = first ? far(who) - far(by[1]!) : ahead === undefined ? 1e9 : far(ahead) - far(who), was = this.gaps[who];
     const near = (): boolean => { if (!this.runs(r, who)) return false; const l = byRank(r).filter((n) => this.runs(r, n)); return l.indexOf(who) === p; }, close = g < 45;
     const key = first ? (close ? 'punta0' : 'punta1') : was !== undefined && was - g > 25 ? 'recorta' : was !== undefined && g - was > 25 ? 'escapa' : close ? 'pegado' : p === by.length - 1 && r.racers.length > 2 ? 'ultimo' : 'lejos';
-    return this.add(1, this.lines(key, { name, loud: key === 'recorta' || key === 'pegado', reply: 0.7 }), 3, { ok: near, car: who, must: true });
+    return this.add(1, this.lines(key, { name, loud: key === 'recorta' || key === 'pegado' }), 3, { ok: near, car: who, must: true });
   }
   private stopped(r: Race, who: number): boolean {
     const a = r.racers[who]!, home = r.camp[who], start = !!home && Math.hypot(a.car.x - home.x, a.car.z - home.z) < 60;
     if (a.fix > 0.3 || !this.due(`quieto${who}`, 25)) return false;
-    return this.add(1, this.lines(start ? 'nosale' : 'quieto', { name: this.name(r, who), reply: 0.8 }), 3, { ok: () => this.runs(r, who) && (this.still[who] ?? 0) > 1, car: who, must: true });
+    return this.add(1, this.lines(start ? 'nosale' : 'quieto', { name: this.name(r, who) }), 3, { ok: () => this.runs(r, who) && (this.still[who] ?? 0) > 1, car: who, must: true });
   }
   /** Va para el otro lado: lleva rato alejándose del hito que le toca. */
   private lost(r: Race, who: number): boolean {
@@ -274,7 +290,7 @@ export class Talk {
     if (!racing) { if (!this.bye) { this.bye = true; this.add(1, this.lines('chao', { reply: 1 }), 12); } return; }
     const ok = (): boolean => this.runs(r, who), on = { ok, car: who, must: true };
     if (runs && (this.still[who] ?? 0) > 3 && this.stopped(r, who)) return;
-    if (runs && a.health < 45 && this.due(`mal${who}`, 45) && this.add(1, this.lines('mal', { name: this.name(r, who), reply: 0.8 }), 3, on)) return;
+    if (runs && a.health < 45 && this.due(`mal${who}`, 45) && this.add(1, this.lines('mal', { name: this.name(r, who) }), 3, on)) return;
     if (runs && this.lost(r, who) && this.add(1, this.lines('perdido', { name: this.name(r, who), reply: 1 }), 3, on)) return;
     if (far > 0.9 && !r.racers.some((q) => q.finish) && this.due('final', 1e9) && this.add(1, this.lines('final', { reply: 1 }), 6, { ok: () => !r.racers.some((q) => q.finish) })) return;
     if (far > 0.48 && far < 0.62 && this.due('mitad', 1e9) && this.add(1, this.lines('mitad', { reply: 1 }), 6)) return;
@@ -283,11 +299,11 @@ export class Talk {
       [5, () => runs && this.gap(r, who)],
       [runs && Math.hypot(a.car.vx, a.car.vz) > 38 ? 4 : 0, () => this.due('rapido', 30) && this.add(1, this.lines('rapido', { name: this.name(r, who), loud: true }), 2, on)],
       [r.racers.length > 2 && far < 0.7 && !r.racers.some((q) => q.finish) ? 2.5 : 0, () => {
-        if (!this.due('orden', 60)) return false;
+        if (!this.due('orden', 110)) return false;
         const by = byRank(r).slice(0, 3), t = this.one(CLIPS.orden!.map((c) => c[0]));
         return by.every((n) => this.runs(r, n)) && this.podium(r, by, 3, () => byRank(r).slice(0, 3).join() === by.join(), t ? [t] : []);
       }],
-      [land ? 2.5 : 0, () => this.due('tierra', 22) && this.add(1, this.lines(land!, { reply: 0.8 }), 5)],
+      [land ? 2.5 : 0, () => this.due('tierra', 22) && this.add(1, this.lines(land!), 5)],
       [sky ? 2.5 : 0, () => this.due('clima', 45) && this.add(1, this.lines(sky, { reply: 1 }), 5)],
       [this.cam === 'helicoptero' ? 2 : 0, () => this.due('heli', 40) && this.add(1, this.hers('heli'), 2, { ok: () => this.cam === 'helicoptero' })],
       [this.cam === 'abordo' ? 5 : 0, () => this.due('abordo', 30) && this.add(1, this.hers('abordo'), 1.5, { ok: () => this.cam === 'abordo' })],
@@ -303,16 +319,23 @@ export class Talk {
   }
 
   // ---- Quién habla ahora ----
-  private speak(l: Line): void {
+  private speak(raw: Line): void {
+    let l = raw;
+    if (l.tag) {
+      // El nombre no se repite en cada frase: si se viene hablando del mismo, sobra. Y a veces queda mejor al final.
+      if (this.called.name !== l.tag || this.clock - this.called.at > NAMED) l = call(l, !!l.loud && this.dice() < 0.35);
+      this.called = { name: raw.tag!, at: this.clock };
+    }
     this.line = l; this.spoken = 0; this.quiet = 0;
+    this.beat = this.dice() < 0.3 ? 0 : 0.05 + this.dice() * 0.25;
     // Lo que dura la grabación o, si solo sale escrito, lo que se demora en leerse con calma.
-    this.hold = this.voiced && l.clips ? l.clips.reduce((s, c) => s + c[2] + 0.06, 0.12) : 1.2 + l.text.length * 0.056;
+    this.hold = this.voiced && l.clips ? l.clips.reduce((s, c) => s + c[2] + 0.06, -0.03) : 1.2 + l.text.length * 0.056;
   }
   private take(): Turn | null {
     this.wait = this.wait.filter((t) => t.until > this.clock && (!t.ok || t.ok()));
-    // La noticia más nueva va primero entre las de una misma clase solo si la otra ya esperó; si no, en orden.
-    const can = this.wait.filter((t) => t.car === undefined || t.car === this.seeing && this.cam !== 'estudio' || (!t.must && this.clock - t.since > 1)), best = can.sort((a, b) => a.kind - b.kind || a.since - b.since)[0];
-    if (!best || this.quiet < [0.12, 0.7, 0.7][best.kind]!) return null;
+    // Primero lo grande, después la noticia, y entre iguales, en orden.
+    const can = this.wait.filter((t) => t.car === undefined || t.car === this.seeing && this.cam !== 'estudio' || (!t.must && this.clock - t.since > 1)), best = can.sort((a, b) => +!!b.big - +!!a.big || a.kind - b.kind || a.since - b.since)[0];
+    if (!best || this.quiet < (best.big ? 0.05 : [0.45, 0.8, 0.8][best.kind]!)) return null;
     this.wait.splice(this.wait.indexOf(best), 1);
     return best;
   }
@@ -326,17 +349,16 @@ export class Talk {
     if (this.hush) { if (this.hold > 0) { this.hold = 0; this.turn?.lines.shift(); } this.quiet = 0; return; }
     if (this.hold > 0) {
       this.hold -= dt; this.spoken += dt;
-      // Una noticia corta el comentario, no a otra noticia; y la respuesta a una noticia sí se puede cortar.
-      const soft = !!this.turn && (this.turn.kind > 0 || this.line?.who === 1);
-      if (this.hold > 0 && !(soft && this.spoken > 0.5 && this.hold > 0.3 && this.wait.some((t) => !t.kind && t.until > this.clock && (!t.ok || t.ok()) && (t.car === undefined || t.car === who && this.cam !== 'estudio')))) return;
+      // Quien empezó termina su frase. Solo se le habla encima por algo grande, y si ya se entendió por dónde iba.
+      if (this.hold > 0 && !(!this.turn?.big && this.spoken > 1 && this.hold > 0.8 && this.wait.some((t) => t.big && t.until > this.clock))) return;
       this.hold = 0; this.quiet = 0;
       this.turn?.lines.shift();
     }
     this.quiet += dt;
-    // Lo que sigue de la misma conversación, si nada más urgente espera y sigue siendo verdad.
+    // La respuesta va siempre: así es una conversación. Solo la quita algo grande. El remate de Chucho, en cambio, le deja el turno a una noticia.
     if (this.turn?.lines.length) {
-      if (this.wait.some((t) => !t.kind) || (this.turn.ok && !this.turn.ok()) || (this.turn.must && this.turn.car !== who)) this.turn = null;
-      else { if (this.quiet > 0.22) this.speak(this.turn.lines[0]!); return; }
+      if (this.wait.some((t) => t.big || (!t.kind && !this.turn!.lines[0]!.who && (t.car === undefined || t.car === who))) || (this.turn.ok && !this.turn.ok())) this.turn = null;
+      else { if (this.quiet > this.beat) this.speak(this.turn.lines[0]!); return; }
     }
     this.turn = this.take();
     if (this.turn) { this.breath = 1.4 + this.dice() * 2; return this.speak(this.turn.lines[0]!); }

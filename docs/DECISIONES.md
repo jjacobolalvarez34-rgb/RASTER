@@ -1668,3 +1668,14 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - **Quien no termina una etapa suma cinco minutos sobre el último,** y no los quince del rally de uno: con amigos, quince sacarían a cualquiera de la pelea en el primer choque.
 
 **Se dejó por fuera:** los golpes de una etapa a otra, los campamentos con sus conversaciones, la presentación de cada etapa y los carros varados. Están pensados para uno solo.
+
+## D-177 — La transmisión de DAKART se escribe por conversaciones (2026-12-28)
+
+**Por qué:** al dueño le sonaba cortada y sin conversación, no le gustó la voz de la presentadora y pidió música de fondo.
+
+**Decisión**
+- **La unidad del guion es la conversación,** no la frase: lo que dice Chucho, lo que contesta Marisol y a veces un remate. Antes la respuesta se sorteaba aparte y podía no tener que ver.
+- **La respuesta siempre va,** salvo que pase algo grande. El remate sí le deja el turno a una noticia.
+- **Marisol es Cristina,** de la biblioteca de ElevenLabs. El dueño aprobó Cristina o Natalia.
+- **La música es de estudio de televisión, muy baja,** en una sola pista que da la vuelta. La primera, hecha por código, le pareció horrible y muy dura.
+- **En la transmisión completa los motores quedan detrás de las voces.** Sonaban casi igual de fuerte. Manejando no cambian.

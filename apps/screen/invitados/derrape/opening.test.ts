@@ -18,7 +18,12 @@ describe('la presentación de la etapa', () => {
         expect(v.eye[1] - gridHeight(r.track, v.eye[0], v.eye[2]), `${t.id} ${c.scene} ${c.shot} a ${k}`).toBeGreaterThan(0.4);
       }
       expect(cuts.filter((c) => c.scene === 'equipos')).toHaveLength(8);
-      expect(lines(r).cabina.map((l) => l.who)).toEqual([0, 1]);
+      // Se conversa: habla uno, contesta la otra, y la escena espera a que terminen.
+      for (const s of ['tierra', 'cabina'] as const) {
+        const say = lines(r)[s];
+        expect([[0, 1], [0, 1, 0]]).toContainEqual(say.map((l) => l.who));
+        expect(cuts.filter((c) => c.scene === s).reduce((n, c) => n + c.seconds, 0)).toBeGreaterThan(say.reduce((n, l) => n + l.clips!.reduce((q, c) => q + c[2], 0), 0));
+      }
     }
   }, 60000);
   it('una pista cerrada no se presenta', () => expect(script(newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 4 }))).toEqual([]));

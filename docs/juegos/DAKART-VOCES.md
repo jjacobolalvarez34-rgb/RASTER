@@ -1,6 +1,6 @@
 # DAKART: los diálogos de la transmisión
 
-El plan, las reglas y el guion en vivo, a dos voces. **Lo de en vivo ya está grabado y en el juego (2026-12-27).** El guion que manda es `apps/screen/invitados/derrape/script.ts`: si cambia una frase allá, hay que volver a grabarla. El rally también quedó grabado ese día (D-175).
+El plan, las reglas y el guion en vivo, a dos voces. **Desde el 2026-12-28 el guion va por conversaciones y Marisol tiene otra voz (D-177);** las tablas de abajo son el borrador que se aprobó primero. **Lo de en vivo ya está grabado y en el juego (2026-12-27).** El guion que manda es `apps/screen/invitados/derrape/script.ts`: si cambia una frase allá, hay que volver a grabarla. El rally también quedó grabado ese día (D-175).
 
 ## Qué pasaba antes
 
@@ -173,6 +173,10 @@ Al final también se grabaron los textos del campamento. **Lo que costó de verd
 
 ## Cómo se agrega una frase
 
-1. Se escribe en `script.ts` y se graba con ElevenLabs, varias por tanda, separadas con `[long pause]`. Chucho es `QpDQJR3frbDwOhTIo8nW` y Marisol, `5cAEl5pmt1KzVALYwoXh`.
-2. `python scripts/dakart-voces.py <carpeta> <salida.mp3> <salida.ts>` corta cada tanda, empareja el volumen y arma `envivo.mp3` con `takes.ts`. Avisa si una frase dura mucho más o mucho menos de lo esperado.
+1. Se escribe en `script.ts`, dentro de `LIVE`, como conversación: `[Chucho, Marisol, remate]`, con el remate opcional. Se graba con ElevenLabs, varias por tanda, separadas con `[long pause]`. Chucho es `QpDQJR3frbDwOhTIo8nW` y Marisol, Cristina, `CaJslL1xziwefCeTNzHv` (antes, `5cAEl5pmt1KzVALYwoXh`).
+2. `python scripts/dakart-voces.py <carpeta> <salida.mp3> <salida.ts>` corta cada tanda, empareja el volumen y arma `envivo.mp3` con `takes.ts`. Si los silencios no alcanzan para separar, la tanda puede traer `cuts`: desde y hasta, en segundos. Avisa si una frase dura mucho más o mucho menos de lo esperado.
 3. `script.test.ts` falla si a una frase del guion le falta la grabación.
+
+## Lo que falta grabar
+
+Diez frases de Marisol en las etapas 11 a 14 del rally siguen con la voz anterior. Cuestan unos 430 créditos y quedan cerca de 129: se graban desde el 27 de enero de 2027.

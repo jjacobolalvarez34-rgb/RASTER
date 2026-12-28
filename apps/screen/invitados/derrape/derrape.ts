@@ -60,14 +60,14 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPr
 if (!gl) { $('nogl').hidden = false; $('menu').hidden = true; throw new Error('Sin WebGL 2'); }
 
 // ---- Ajustes guardados ----
-interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; /** La puesta a punto de cada carro. El que no está va de fábrica. */ tunes: Record<string, Tune>; name: string; /** Cada cosa suena desde donde está. */ space: boolean; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
+interface Settings { preset: Preset | 'auto'; off: string[]; calm: boolean; fps: boolean; level: Level; car: string; paint: number; land: string; view: number; keyGears: Gears; padGears: Gears; padShift: 'botones' | 'gatillos'; /** Vibración del control: nada, suave o completa. */ rumble: 0 | 1 | 2; /** Gatillos duros, en el control de PS5 por cable. */ stiff: boolean; /** La puesta a punto de cada carro. El que no está va de fábrica. */ tunes: Record<string, Tune>; name: string; /** Cada cosa suena desde donde está. */ space: boolean; /** La música de fondo de la transmisión. */ bed: boolean; voice: boolean; /** La presentación de cada etapa: logo, tierra, cabina, equipos y carta. */ opening: boolean; /** Dónde se pueden ver en vivo las carreras contra la máquina. */ air: 'no' | Where; /** La radio del carro: prendida, y qué tan fuerte (0 a 2). */ radio: boolean; loud: number }
 type Gears = 'auto' | 'manual';
-const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tunes: {}, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1, space: true };
+const settings: Settings = { preset: 'auto', off: [], calm: false, fps: false, level: 'normal', car: 'colibri', paint: 0, land: HOME, view: 0, keyGears: 'auto', padGears: 'manual', padShift: 'botones', rumble: 2, stiff: true, tunes: {}, name: NICKS[Math.floor(Math.random() * NICKS.length)]!, voice: true, opening: true, air: 'local', radio: true, loud: 1, space: true, bed: true };
 try {
   const raw = JSON.parse(store.get('ajustes') ?? '{}') as Partial<Settings>;
   if (raw.preset && (raw.preset === 'auto' || raw.preset in PRESETS)) settings.preset = raw.preset;
   if (Array.isArray(raw.off)) settings.off = raw.off.filter((v) => typeof v === 'string');
-  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false; settings.radio = raw.radio !== false; settings.space = raw.space !== false;
+  settings.calm = raw.calm === true; settings.fps = raw.fps === true; settings.voice = raw.voice !== false; settings.opening = raw.opening !== false; settings.radio = raw.radio !== false; settings.space = raw.space !== false; settings.bed = raw.bed !== false;
   if ([0, 1, 2].includes(raw.loud!)) settings.loud = raw.loud!;
   if (raw.air === 'no' || raw.air === 'linea') settings.air = raw.air;
   if (raw.level && raw.level in LEVELS) settings.level = raw.level;
@@ -143,6 +143,13 @@ function onRadio(dt: number): boolean {
   if ((card -= dt) <= 0) $('hud-radio').hidden = true;
   return radio.step(on ? LOUD[settings.loud]! * (air === 'mini' ? 0.5 : 1) : 0, audio.currentTime, dt);
 }
+/** La música de fondo de la transmisión y de la presentación: siempre por debajo de las voces (D-177). */
+function onBed(): void {
+  if (!sound || audio?.state !== 'running') return;
+  sound.behind(air === 'grande');
+  const on = settings.bed && !muted && !half && !loading && !document.hidden && !!race && (!!opening || (air === 'grande' && !waiting));
+  sound.bed(on ? (paused && !race!.net ? 0.15 : 0.36) : 0);
+}
 function radioCard(name: string, style: string): void {
   const [a, b, c] = $('hud-radio').querySelectorAll<HTMLElement>('b, span, small');
   a!.textContent = name; b!.textContent = style;
@@ -167,7 +174,7 @@ function dial(d: number): void {
   sound?.dial();
   if (settings.radio && radio) radio.put(to);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) radio?.hush(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { radio?.hush(); sound?.bed(0); } });
 function setMuted(on: boolean): void {
   muted = on;
   sound?.mute(on);
@@ -178,9 +185,8 @@ function setMuted(on: boolean): void {
 function quiet(): void { uttered++; hush(); sound?.shush(); }
 /** Lo último que se mandó a decir. Si mientras se prepara cambia, ya no suena. */
 let uttered = 0;
-function utter(clips: readonly Clip[], how: Pick<Bit, 'radio' | 'rest'> = {}): void {
+function utter(clips: readonly Clip[], how: Pick<Bit, 'radio' | 'rest' | 'seat'> = {}): void {
   const n = ++uttered;
-  sound?.shush();
   void bits(audio!, clips).then((b) => { if (n === uttered && b.length && !silent && heard()) sound!.narrate(b.map((q) => ({ ...q, ...how }))); }).catch(() => {});
 }
 
@@ -194,7 +200,7 @@ if (career) reach(progress, career.stage);
 if (!carOpen(progress, settings.car)) settings.car = 'colibri';
 const voices = new Voices($('hud-voice'), ([who, text]) => {
   const c = heard() && storyTape() ? toldBy(who, text) : undefined;
-  if (c) utter([c], { radio: !CABIN.has(who) });
+  if (c) utter([c], CABIN.has(who) ? { seat: who === 'chucho' ? 0 : 1 } : { radio: true });
   return c ? c[2] : 0;
 }, () => quiet());
 /** Los de la cabina hablan por la transmisión; Berta y los rivales, por el radio del carro. */
@@ -418,7 +424,7 @@ function openTv(to: Air): void {
   stage.tv = null;
   panel.mini = to === 'mini';
   $('hud').classList.toggle('off', to === 'grande');
-  sound?.music(to === 'grande' ? 0.1 : on ? 0.2 : 0.34);
+  sound?.music(to === 'grande' ? 0 : on ? 0.2 : 0.34);
   if (sound) sound.ear = null;
   shown = -1; picture = false; retry = 0;
   panel.tuning = false;
@@ -450,7 +456,7 @@ function airTime(r: Race, dt: number): void {
   if (d.cuts !== cuts) talk!.cut(r, d.tv.cam, d.tv.who);
   const l = talk!.now;
   // La voz del equipo queda para cuando las grabaciones no se pudieron cargar.
-  if (l !== said) { said = l; if (l) { if (l.clips && heard()) utter(l.clips); else { quiet(); if (settings.voice && !muted && !voiceTape()) speak(l); } } }
+  if (l !== said) { said = l; if (l) { if (l.clips && heard()) { utter(l.clips, l.who < 2 ? { seat: l.who as 0 | 1 } : {}); const then = talk!.next?.clips; if (then) void bits(audio!, then).catch(() => {}); } else { quiet(); if (settings.voice && !muted && !voiceTape()) speak(l); } } }
   // En la cabina, el primer asiento es el de ella.
   stage.talking = l ? 1 - l.who : -1;
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
@@ -1294,6 +1300,7 @@ const SCREENS: Record<string, Screen> = {
     rows: () => [
       { name: 'Radio del carro', value: () => (settings.radio ? LOUDS[settings.loud]! : 'no'), turn: (d) => { const v = wrap((settings.radio ? settings.loud + 1 : 0) + d, 4); settings.radio = v > 0; if (v) settings.loud = v - 1; save(); } },
       { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
+      { name: 'Música de la transmisión', value: () => (settings.bed ? 'sí' : 'no'), turn: () => { settings.bed = !settings.bed; save(); } },
       { name: 'Sonido con ubicación', tip: 'Cada cosa suena desde donde está: a los lados, atrás, arriba o abajo. Con audífonos se nota mucho más.', value: () => (settings.space && !half ? 'sí' : 'no'), turn: () => { settings.space = !settings.space; sound?.space(settings.space); save(); }, off: () => !!half },
       { name: 'Todo el sonido', value: () => (muted ? 'no' : 'sí'), turn: () => setMuted(!muted) },
       backRow('ajustes'),
@@ -1526,10 +1533,10 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
 /** La presentación de la etapa. La carrera espera quieta hasta que termine o la salten. Con `event`, la previa: da vueltas hasta la salida. */
 function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter | null = null): void {
   stage.eve = true;
-  sound?.music(0.08);
+  sound?.music(0);
   opening = new Opening(r, {
     map: (canvas, k) => chart.tour(canvas, r, k),
-    say(l) { stage.talking = l ? 1 - l.who : -1; if (l?.clips && heard()) utter(l.clips); else quiet(); },
+    say(l) { stage.talking = l ? 1 - l.who : -1; if (l?.clips && heard()) utter(l.clips, l.who < 2 ? { seat: l.who as 0 | 1 } : {}); else if (l) quiet(); },
     keys: () => event ? (device === 'mando' ? `${btn('B')}: otra toma · ${btn('Start')}: a la sala` : device === 'celular' ? 'Un botón: otra toma' : 'B: otra toma · Enter: a la sala') : (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
     end() { const back = pre; if (part && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); store.set('rally', JSON.stringify(career)); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); },
@@ -1766,7 +1773,7 @@ function advance(dt: number): void {
     if (paused) return;
     opening.step(dt);
     if (opening) stage.tv = opening.tv;
-    onRadio(dt);
+    onRadio(dt); onBed();
     sound?.update(null, audio!.currentTime, false);
     return;
   }
@@ -1818,6 +1825,7 @@ function advance(dt: number): void {
     if (screen === 'rally-fin') voices.step(dt);
     if (screen === 'inicio' && !loading && (idle += dt) > 28) { idle = 0; void start('libre', MAPS[Math.floor(Math.random() * MAPS.length)]!.id, { demo: true, car: CARS[Math.floor(Math.random() * CARS.length)]!.id }); }
   }
+  onBed();
   // Con la radio prendida, la música que arma el juego descansa.
   if (sound && !onRadio(dt) && audio?.state === 'running' && !paused && mode !== 'demo' && !document.hidden) sound.play(audio.currentTime + 0.18);
 }

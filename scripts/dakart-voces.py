@@ -3,7 +3,7 @@
 #   python scripts/dakart-voces.py <carpeta> <salida.mp3> <salida.ts>
 #
 # La carpeta trae `tandas.json` ([{id, who, lines}]; `who` es 0 o 1 en la cabina y el nombre en el rally) y `crudo/<id>.mp3`, una grabación por tanda con sus frases separadas por
-# pausas. Cada frase queda como un mp3 suelto dentro de la salida, uno tras otro, y el .ts dice en qué byte empieza cada uno.
+# pausas. Si la tanda trae `cuts` ([[desde, hasta]] en segundos, uno por frase) se usan esos y no se buscan las pausas. Cada frase queda como un mp3 suelto dentro de la salida, uno tras otro, y el .ts dice en qué byte empieza cada uno.
 # Necesita ffmpeg y numpy. Solo se corre al grabar frases nuevas: el juego no lo usa.
 import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -70,7 +70,9 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf8')
     home, mp3, ts = sys.argv[1:4]; cut = []
     for b in json.load(open(f'{home}/tandas.json', encoding='utf8')):
-        x = load(f"{home}/crudo/{b['id']}.mp3"); p, want = split(x, b['lines'])
+        x = load(f"{home}/crudo/{b['id']}.mp3")
+        if 'cuts' in b: p = [(int(i * R), int(j * R)) for i, j in b['cuts']]; want = [j - i for i, j in b['cuts']]
+        else: p, want = split(x, b['lines'])
         for s, (i, j), w in zip(b['lines'], p, want):
             if abs((j - i) / R - w) > .32 * w + .3: print(f"revisar {b['id']}: {(j - i) / R:.2f} s, se esperaban {w:.2f}: {s}")
             cut.append((b['who'], s, trim(x, i, j)))
