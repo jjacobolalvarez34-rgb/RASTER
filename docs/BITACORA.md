@@ -8057,3 +8057,17 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** en GitHub, una versión con la etiqueta `juegos` y los tres archivos de esa carpeta, y otra con la etiqueta `0.6.4` y solo `RASTER-0.6.4-instalador.exe`. Los demás archivos de `dist/para-subir/0.6.4` son de antes: no subirlos.
 
 **Sigue:** separar los textos de la portada; después, la ayuda y las penalizaciones de DAKART.
+
+## 2026-12-28 — Paso 213: la Tienda decía "el archivo llegó incompleto"
+
+**Qué pasó:** el dueño publicó `0.6.4` y `juegos`. En `juegos` quedaron los archivos de `dist/tienda` (de la mañana, con PULSO completo) y luego cambió solo el .zip de DAKART por el nuevo. El catálogo publicado seguía con el tamaño y la huella del .zip viejo, y la Tienda lo rechazó. El archivo estaba bien.
+
+**Qué se hizo:** `dist/para-subir/solo-catalogo/catalogo.json`, que cuadra con los dos .zip publicados (el DAKART nuevo y el PULSO que subió el dueño, sin tocarlo), con los textos cortos.
+
+**Cómo se probó:** con ese catálogo, el código de la Tienda bajó los dos .zip de GitHub y los instaló.
+
+**Para la próxima:** el catálogo guarda el tamaño y la huella de cada .zip. Si cambia un .zip, se sube también su `catalogo.json`.
+
+**Pendiente del usuario:** cambiar en la versión `juegos` solo el `catalogo.json`, y volver a bajar DAKART.
+
+**Sigue:** separar los textos de la portada.
