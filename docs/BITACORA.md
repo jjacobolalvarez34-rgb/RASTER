@@ -7761,3 +7761,18 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin tocar:** el juego sigue diciendo lo mismo de antes. No se gastó ningún crédito.
 
 **Sigue:** el visto bueno del dueño al guion; después las reglas en el juego, solo en texto, y al final grabar.
+
+## 2026-12-27 — Paso 199: reparar en plena etapa, presentación de todos los equipos y letreros
+
+**Pedido del dueño:** poder reparar en la mitad de la carrera gastando dos repuestos; en la presentación solo salían tres equipos; en una foto suya de la etapa 8 había letreros montados.
+
+**Qué se hizo**
+- **Reparar en plena ruta (rally):** con el carro parado y dos repuestos o más, el mismo botón del taller lo arregla en 10 segundos. Gasta 2 repuestos (en un hito sigue gastando 1) y no llena el tanque: la gasolina sigue siendo solo en los hitos.
+- **Presentación:** antes mostraba tres equipos y a quien juega de último. Ahora salen todos, en el rally, en carrera normal y en la previa de un evento en línea. Con más equipos, cada uno pasa más rápido.
+- **Letreros:** la radio y la cámara de fotos ya no se montan con el control, y la ayuda del menú ya no se queda en pantalla al salir de la pausa.
+
+**Cómo se probó:** pruebas del rally (una nueva: con dos repuestos repara, con uno no, y la gasolina queda igual), de la travesía y de la presentación en verde; tipos limpios.
+
+**Sin comprobar:** nadie lo ha jugado todavía con un control.
+
+**Sigue:** grabar la transmisión en vivo a dos voces. El guion y las reglas nuevas están hechos y sin subir.

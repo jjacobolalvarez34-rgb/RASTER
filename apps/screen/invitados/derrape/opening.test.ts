@@ -17,13 +17,14 @@ describe('la presentación de la etapa', () => {
         expect([...v.eye, ...v.look].every(Number.isFinite), `${t.id} ${c.scene} ${c.shot}`).toBe(true);
         expect(v.eye[1] - gridHeight(r.track, v.eye[0], v.eye[2]), `${t.id} ${c.scene} ${c.shot} a ${k}`).toBeGreaterThan(0.4);
       }
+      expect(cuts.filter((c) => c.scene === 'equipos')).toHaveLength(8);
       expect(lines(r).cabina[1]!.text).toContain('8 equipos');
     }
   }, 60000);
   it('una pista cerrada no se presenta', () => expect(script(newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 4 }))).toEqual([]));
-  it('en las carpas, quien juega sale de último y nadie se repite', () => {
+  it('en las carpas, salen todos, quien juega de último, y nadie se repite', () => {
     for (const n of [1, 2, 3, 8, 20]) {
-      const r = { racers: Array(n) } as Parameters<typeof teamAt>[0], who = Array.from({ length: Math.min(3, n) }, (_, i) => teamAt(r, i));
+      const r = { racers: Array(n) } as Parameters<typeof teamAt>[0], who = Array.from({ length: n }, (_, i) => teamAt(r, i));
       expect(who.at(-1)).toBe(0);
       expect(new Set(who).size).toBe(who.length);
       expect(who.every((w) => w < n)).toBe(true);

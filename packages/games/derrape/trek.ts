@@ -68,8 +68,10 @@ export interface Trek {
   safe: [x: number, z: number, heading: number];
   /** Segundos que lleva detenido en un hito mientras le reparan el carro. */
   stop: number;
-  /** Está junto a un hito marcado y el carro necesita algo. */
+  /** Se puede reparar aquí: junto a un hito marcado o, en el rally, en plena ruta. */
   near: boolean;
+  /** Está lejos de los hitos: arreglarlo aquí gasta más repuestos y no hay gasolina. */
+  field: boolean;
   /** El carro tiene algo que arreglar o poca gasolina. */
   needs: boolean;
 }
@@ -83,4 +85,6 @@ const LIFT = 11;
 export const REACHED = 45;
 /** Taller de los hitos: radio del círculo y cuántos segundos toma. */
 export const SERVICE = 75, REPAIR = 10;
+/** Repuestos que gasta un arreglo en plena ruta. En un hito gasta uno. */
+export const FIELD = 2;
 export const inside = (v: number): number => clamp(v, -4020, 4020);

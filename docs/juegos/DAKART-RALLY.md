@@ -7,6 +7,7 @@
 - **El carro no se arregla solo.** Los golpes, el motor y la dirección pasan de una etapa a la siguiente.
 - **Cada etapa entrega un carro** al pasarla (D-164). En el campamento se puede cambiar: el que se deja queda con sus golpes y el que nunca ha corrido sale entero.
 - **Repuestos.** Se empieza con tres y caben nueve. Llegar primero da 4; segundo o tercero, 3; los demás, 2. Sirven para reparar en el campamento, para el taller de un hito y para ayudar a un rival varado.
+- **En plena ruta también se repara, pero gasta 2 repuestos** (desde el paso 199). Hay que parar y mantener el botón 10 segundos. No llena el tanque.
 - **Sin repuestos, un hito igual ayuda:** llenan el tanque y dejan el carro andando, sin arreglarlo del todo.
 - **Tabla general:** suma los tiempos de todas las etapas. A quien no llega se le suman 15 minutos y sigue en el rally. Si no llega el jugador, repite la etapa.
 - **Carrera extra:** una antes de cada etapa, desde la segunda. No cuenta para la tabla. Gasta el carro y paga 5, 3 o 1 repuestos según el puesto.

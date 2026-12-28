@@ -19,7 +19,9 @@ import { HOSTS, type Line } from './talk.ts';
 export type Scene = 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa' | 'apoyo';
 /** Los cortes de la apertura, en orden. `shot`: qué toma de la escena es. */
 export interface Cut { scene: Scene; shot: number; seconds: number; /** Lo que se conversa, en orden (previa de un evento). */ lines?: Line[] }
-const FLIGHTS = 3, TEAMS = 3;
+const FLIGHTS = 3;
+/** Salen todos los equipos. Cuantos más son, más rápido pasa cada uno. */
+export const parade = (n: number): Cut[] => Array.from({ length: n }, (_, shot) => ({ scene: 'equipos' as const, shot, seconds: clamp(17 / n, 1.25, 2.3) }));
 /** En qué parte de la ruta vuela cada toma de la tierra, y de qué lado. */
 const FLY: readonly [at: number, side: number, up: number][] = [[0.2, 1, 26], [0.52, -1, 14], [0.8, 1, 34]];
 const OVER: (typeof FLY)[number] = [0.38, -1, 48];
@@ -32,7 +34,7 @@ export function chapter(r: Race, k: Chapter): Cut[] {
   if (!r.track.world) return [];
   const [land, ...rest] = k.open, cuts: Cut[] = k.first ? [{ scene: 'logo', shot: 0, seconds: 6.2 }] : [], fly = Math.max(3, (airtime(land!) + 0.6) / FLIGHTS);
   for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: fly });
-  for (let i = 0; i < Math.min(TEAMS, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 2.3 });
+  cuts.push(...parade(r.racers.length));
   cuts.push({ scene: 'mapa', shot: 0, seconds: rest.reduce((n, v) => n + airtime(v), 1.2) });
   return cuts;
 }
@@ -43,12 +45,12 @@ export function script(r: Race): Cut[] {
   const cuts: Cut[] = [{ scene: 'logo', shot: 0, seconds: 6.2 }];
   for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: 3 });
   if (booth(r)) cuts.push({ scene: 'cabina', shot: 0, seconds: 10.5 });
-  for (let i = 0; i < Math.min(TEAMS, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 2.3 });
+  cuts.push(...parade(r.racers.length));
   cuts.push({ scene: 'mapa', shot: 0, seconds: 8 });
   return cuts;
 }
 /** A quién se ve en cada toma de las carpas: los rivales y, de último, quien juega. */
-export const teamAt = (r: Race, shot: number): number => { const n = Math.min(TEAMS, r.racers.length); return shot === n - 1 ? 0 : 1 + Math.floor((shot * (r.racers.length - 1)) / Math.max(1, n - 1)); };
+export const teamAt = (r: Race, shot: number): number => (shot + 1) % r.racers.length;
 
 const ground = (t: Track, x: number, z: number): number => Math.max(gridHeight(t, x, z), t.waterY);
 /** Dónde está la cámara a los `s` segundos de un corte. */
@@ -61,7 +63,7 @@ export function shoot(r: Race, c: Cut, s: number): Tv {
   }
   if (c.scene === 'equipos') {
     // A la altura de la cintura, por el lado donde espera el piloto, con su carpa detrás.
-    const who = teamAt(r, c.shot), a = r.racers[who]!.car, h = r.camp[0]!.rot, turn = c.shot % 2 ? lerp(0.62, 0.34, k) : lerp(0.3, 0.58, k), far = 6.4 + c.shot * 0.35 - k * 0.7, x = a.x + Math.sin(h + turn) * far, z = a.z + Math.cos(h + turn) * far;
+    const who = teamAt(r, c.shot), a = r.racers[who]!.car, h = r.camp[0]!.rot, turn = c.shot % 2 ? lerp(0.62, 0.34, k) : lerp(0.3, 0.58, k), far = 6.4 + (c.shot % 3) * 0.35 - k * 0.7, x = a.x + Math.sin(h + turn) * far, z = a.z + Math.cos(h + turn) * far;
     return { cam: 'bajo', who, eye: [x, ground(t, x, z) + 0.75 + k * 0.45, z], look: [a.x - Math.sin(h) * 1.4, a.y + 0.55, a.z - Math.cos(h) * 1.4], fov: 0.86 };
   }
   // Un vuelo de dron siguiendo la ruta. El logo va encima de la primera toma, y la carta sobre uno más alto y más lento.

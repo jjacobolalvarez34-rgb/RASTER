@@ -6,7 +6,7 @@ import type { Race } from '../../../../packages/games/derrape/race.ts';
 import type { Mate } from '../../../../packages/games/derrape/wire.ts';
 import { booth } from './broadcast.ts';
 import { CLIPS, type Clip } from './narrator.ts';
-import type { Cut } from './opening.ts';
+import { parade, type Cut } from './opening.ts';
 import { REPLY, type Line } from './talk.ts';
 
 export interface Pre {
@@ -50,7 +50,7 @@ export function round(r: Race, p: Pre, lap: number): Cut[] {
   for (let i = 0; i < 3; i++) cuts.push({ scene: 'tierra', shot: (i + lap) % 3, seconds: 4.5 });
   talk(lap ? joke(lap * 2) : [say(CLIPS.abre![0]!), her(`Esto es ${e.name}. La salida es a las ${hourOf(e.at)}, en ${r.track.map.name}.`), ...(e.note ? [her(e.note)] : [])]);
   if (e.sponsors.length) cuts.push({ scene: 'apoyo', shot: (lap + 1) % 3, seconds: 7 });
-  for (let i = 0; i < Math.min(3, n, r.racers.length); i++) cuts.push({ scene: 'equipos', shot: i, seconds: 3.6 });
+  cuts.push(...parade(Math.min(n, r.racers.length)));
   cuts.push({ scene: 'mapa', shot: 0, seconds: 11 });
   talk([...joke(lap * 2 + 1), her(camp(n)), ...(lap && e.note && lap % 3 === 0 ? [her(e.note)] : [])]);
   return cuts;

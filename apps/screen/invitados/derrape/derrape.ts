@@ -12,7 +12,7 @@ import { axes, BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, ty
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, gridHeight, type Track } from '../../../../packages/games/derrape/track.ts';
-import { buildTrek, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
+import { buildTrek, FIELD, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, type Listed } from '../../../../packages/games/derrape/wire.ts';
@@ -508,8 +508,9 @@ function readInput(dt: number): CarInput {
   inp.nitro = on.has('nitro');
   inp.hand = on.has('hand');
   // Taller: F o el clic. En el mando es X y en el celular el nitro, que parado no sirve para otra cosa.
-  const k = race?.trek, slow = !!k?.near && (k.stop > 0 || race!.racers[0]!.car.speed < 14);
-  inp.fix = on.has('fix') || (slow && [...held.keys()].some((q) => q.endsWith(':x') || q === 'Numpad8'));
+  // En plena ruta hay que estar ya parado: ahí ese botón o un clic perdido no pueden frenar el carro.
+  const k = race?.trek, v = Math.abs(race?.racers[0]!.car.speed ?? 0), here = !k?.field || k.stop > 0 || (v < 2 && !inp.gas), slow = !!k?.near && here && (k.stop > 0 || v < 14);
+  inp.fix = [...held].some(([q, w]) => w === 'fix' && (q !== 'clic' || here)) || (slow && [...held.keys()].some((q) => q.endsWith(':x') || q === 'Numpad8'));
   // Con el celular, acelerar y frenar a la vez es el freno de mano.
   if (device === 'celular' && inp.gas && inp.brake) { inp.hand = true; inp.brake = 0; }
   steer = easeSteer(steer, want, fine, dt);
@@ -530,8 +531,8 @@ function chips(): void {
   if (told === device) return;
   told = device;
   const pad = device === 'mando', [cam, dialer] = [$('hud-cam'), $('hud-dial')];
-  cam.lastElementChild!.textContent = pad ? 'Los dos sticks' : 'O';
-  dialer.lastElementChild!.textContent = pad ? 'Stick derecho' : 'G';
+  cam.lastElementChild!.textContent = pad ? 'L3 + R3' : 'O';
+  dialer.lastElementChild!.textContent = pad ? 'R3' : 'G';
   dialer.hidden = !!half?.n || device === 'celular';
 }
 $('hud-dial').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); wake(); turnDial(); });
@@ -625,7 +626,7 @@ function setPaused(on: boolean, menu = on): void {
   const was = resting;
   resting = on && menu;
   document.body.classList.toggle('resting', resting);
-  if (resting) rest('pausa', 0); else if (was && mode === 'race') $('menu').hidden = true;
+  if (resting) rest('pausa', 0); else if (was && mode === 'race') { $('menu').hidden = true; help(); }
   if (on && !race?.net) sound?.update(null, audio!.currentTime, false);
 }
 /** Pone una pantalla del menú encima de la carrera, sin tocarla. */
@@ -1294,7 +1295,7 @@ function showMenu(id: string, at = 0): void {
   paintMenu();
 }
 /** Con qué se maneja el menú, según lo que se tenga en la mano. */
-function help(): void { put('menu-help', half?.pads().length || device === 'mando' ? `Cruceta o stick para moverse · ${btn('A')} para elegir · ${btn('B')} para volver` : 'Flechas para moverse · Enter para elegir · Escape para volver'); }
+function help(): void { put('menu-help', mode !== 'menu' && !resting ? '' : half?.pads().length || device === 'mando' ? `Cruceta o stick para moverse · ${btn('A')} para elegir · ${btn('B')} para volver` : 'Flechas para moverse · Enter para elegir · Escape para volver'); }
 /** El título del menú. En la portada va el logo dibujado. */
 function setTitle(text: string): void {
   const t = $('menu-title');
@@ -1591,21 +1592,23 @@ function hud(r: Race): void {
   // Llantas: vacías en el aire, llenas al comprimirse y rojas al tocar fondo.
   tires.forEach((el, i) => { const w = me.car.wheels[i]!, v = w.comp / me.car.spec.travel, n = !w.on ? '0' : v > 1 ? 'x' : String(Math.ceil(v * 5)); if (el.dataset.push !== n) el.dataset.push = n; const t = w.heat < 0.2 ? '' : w.heat < BLAND ? '1' : w.heat < 0.8 ? '2' : '3'; if ((el.dataset.heat ?? '') !== t) el.dataset.heat = t; el.classList.toggle('flat', w.flat); });
   // El calor de la lava: se avisa al pasarse, y el aviso se queda hasta que se enfríe. Lo pinchado, hasta que lo cambien.
-  const flat = me.car.wheels.some((w) => w.flat), soft = Math.max(...me.car.wheels.map((w) => (w.flat ? 0 : w.heat))), edge = BLAND + ($('hud-hot').hidden ? 0.04 : -0.06), warn = me.core > edge ? 'Carro recalentado: déjalo enfriar' : soft > edge ? 'Llantas calientes: déjalas enfriar' : flat ? 'Llanta pinchada: para en un hito ya marcado' : '';
+  const k0 = r.trek, flat = me.car.wheels.some((w) => w.flat), soft = Math.max(...me.car.wheels.map((w) => (w.flat ? 0 : w.heat))), edge = BLAND + ($('hud-hot').hidden ? 0.04 : -0.06), warn = me.core > edge ? 'Carro recalentado: déjalo enfriar' : soft > edge ? 'Llantas calientes: déjalas enfriar' : flat ? (k0?.field ? 'Llanta pinchada: para y repárala' : 'Llanta pinchada: para en un hito ya marcado') : '';
   $('hud-hot').hidden = !warn || me.finish > 0;
   $('hud-plan').classList.toggle('hot', me.core > 0.25);
   put('hud-plan', me.core.toFixed(2), 'v');
   if (warn) { put('hud-hot', warn); $('hud-hot').style.setProperty('--v', (me.core > edge ? me.core : soft > edge ? soft : 1).toFixed(2)); }
   if (partT <= 0) put('hud-part', '');
-  const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || c.speed < 32);
+  const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || (k.field ? Math.abs(c.speed) < 3 && r.time > 3 : c.speed < 32));
   $('hud-pit').hidden = !shop;
   if (shop) {
     const on = k!.stop > 0.02, work = k!.stop / REPAIR, key = device === 'mando' ? btn('X') : device === 'celular' ? 'NITRO' : 'F';
     $('hud-pit').classList.toggle('wait', !on);
     put('pit-n', on ? String(Math.ceil(REPAIR - k!.stop)) : key);
-    put('pit-title', on ? 'En el taller' : 'Taller');
-    put('pit-sub', on ? (me.input.fix ? 'Nadie te puede chocar' : 'Suelto: se pierde lo avanzado') : `Mantén ${device === 'teclado' ? 'F o el clic' : key} ${REPAIR} segundos`);
+    put('pit-title', on ? (k!.field ? 'Reparando aquí' : 'En el taller') : k!.field ? 'Reparar aquí' : 'Taller');
+    put('pit-sub', on ? (me.input.fix ? 'Nadie te puede chocar' : 'Suelto: se pierde lo avanzado') : `Mantén ${device === 'teclado' ? 'F o el clic' : key} ${REPAIR} segundos${k!.field ? `. Gasta ${FIELD} repuestos` : ''}`);
     teeth.forEach((el, i) => { const v = i < Math.floor(k!.stop) ? 'on' : on && i === Math.floor(k!.stop) ? 'now' : ''; if (el.getAttribute('class') !== v) el.setAttribute('class', v); });
+    // Lejos de un hito no hay gasolina.
+    steps[3]!.hidden = k!.field;
     steps.forEach((el, i) => { const v = clamp(work * 4 - i, 0, 1); put(`step${i}`, `${Math.round(v * 20) * 5}%`, 'v', el); el.classList.toggle('done', v >= 1); });
   }
   put('hud-top', `tope ${Math.round(gearTop(c.spec, c.gear, c.boost))}`);

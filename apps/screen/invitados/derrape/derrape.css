@@ -1933,11 +1933,15 @@ body.opening #count {
 }
 
 /* ---- La cámara de fotos ---- */
-#hud-cam,
-#hud-dial {
+#hud-chips {
   position: absolute;
   right: calc(4vw + 19vh);
   top: 4vh;
+  display: flex;
+  gap: 1.2vh;
+}
+#hud-cam,
+#hud-dial {
   display: flex;
   align-items: center;
   gap: 1vh;
@@ -1947,9 +1951,6 @@ body.opening #count {
   color: #1a1210;
   font: 700 max(12px, 1.9vh)/1 var(--raster-font-mono);
   cursor: pointer;
-}
-#hud-dial {
-  right: calc(4vw + 29.5vh);
 }
 #hud-cam[hidden],
 #hud-dial[hidden] {

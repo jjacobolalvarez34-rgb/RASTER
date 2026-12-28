@@ -53,6 +53,21 @@ describe('DAKART: el guion del rally', () => {
     expect(r.tale!.flags).not.toContain(`varado ${name}`);
   }, 90_000);
 
+  it('en plena ruta se repara con dos repuestos y sin gasolina; con uno solo, no', () => {
+    const { r } = start(1), me = r.racers[0]!, fixing = { ...noInput(), fix: true }, run = (secs: number, fix: boolean): void => { for (let i = 0; i < secs * 120; i++) { stepRace(r, fix ? { ...fixing } : noInput()); r.events.length = 0; } };
+    r.time = 5; putCar(me.car, r.track, 900, 0, 0); r.trek!.next = 0;
+    me.health = 40; me.parts[0] = 0.6; me.fuel = 0.4; me.car.wheels[1]!.flat = true;
+    r.tale!.kits = 1;
+    run(2, true);
+    expect([r.trek!.near, r.trek!.stop, me.health]).toEqual([false, 0, 40]);
+    r.tale!.kits = 3;
+    run(1, false);
+    expect([r.trek!.field, r.trek!.stop]).toEqual([true, 0]);
+    run(14, true);
+    expect([me.health, me.parts[0], me.car.wheels[1]!.flat, r.tale!.kits, r.trek!.near]).toEqual([100, 0, false, 1, false]);
+    expect(me.fuel).toBeLessThan(0.41);
+  }, 60_000);
+
   it('el cielo se cierra y se abre a su tiempo, y sin señal no hay carta', () => {
     const { r } = start(12), k = r.tale!, seen = { dark: 0, blind: false, back: false };
     for (let f = 0.02; f < 0.99; f += 0.04) {

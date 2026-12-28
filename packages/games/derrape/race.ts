@@ -10,7 +10,7 @@ import { mapById } from './maps.ts';
 import { holdOf, axes, DT, newCar, noInput, putCar, setCar, steerMax, stepCar, type Car, type CarInput } from './physics.ts';
 import { buildTrack, gridHeight, nearest, place, STEP, type Prop, type Track } from './track.ts';
 import { HOME } from './flags.ts';
-import { inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
+import { FIELD, inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
 import { clamp, lerp, rng, smooth } from './util.ts';
 import { BOT, FIX, GHOST, HAND, N, NITRO, pack, SIZE } from './wire.ts';
 import { arrive as settle, type Arrival } from './arrival.ts';
@@ -216,7 +216,7 @@ export function newRace(o: RaceOptions): Race {
   }
   junk.sort((a, b) => a.s - b.s);
   const race: Race = {
-    track, trek: track.world ? { next: 0, stop: 0, near: false, needs: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[Math.round(LINE / STEP)]!] } : null, tale: o.tale ?? null, camp, arrival: settle(track, order), level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
+    track, trek: track.world ? { next: 0, stop: 0, near: false, field: false, needs: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[Math.round(LINE / STEP)]!] } : null, tale: o.tale ?? null, camp, arrival: settle(track, order), level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
     time: track.world && !friends ? -INTRO : -3.4, finishS: track.world ? track.marks!.at(-1)! : track.length - 100, over: false,
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
     place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], aloft: 0, rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends,
@@ -489,8 +489,11 @@ function service(r: Race, a: Racer, n: number): void {
     return;
   }
   const k = r.trek!;
-  k.needs = a.health < 99.5 || a.fuel < 0.95 || a.parts.some((v) => v > 0.02) || c.wheels.some((q) => q.flat);
-  k.near = k.needs && !a.finish && list.some((h, m) => m < k.next && Math.hypot(h.x - c.x, h.z - c.z) < SERVICE);
+  const broken = a.health < 99.5 || a.parts.some((v) => v > 0.02) || c.wheels.some((q) => q.flat), post = list.some((h, m) => m < k.next && Math.hypot(h.x - c.x, h.z - c.z) < SERVICE);
+  k.needs = broken || a.fuel < 0.95;
+  // En plena ruta solo se puede en el rally, con lo que se lleve en el carro.
+  k.field = !post && broken && !a.finish && r.time > 0 && !!r.tale && r.tale.kits >= FIELD;
+  k.near = k.needs && !a.finish && (post || k.field);
   // Mientras el botón siga apretado, acelerar no lo corta. Si se suelta, lo avanzado se pierde de a poco.
   if (!k.near || !i.fix) { k.stop = Math.max(0, k.stop - DT * 2); return lift(false); }
   const still = hold();
@@ -499,9 +502,10 @@ function service(r: Race, a: Racer, n: number): void {
   if (Math.ceil(k.stop + DT) !== Math.ceil(k.stop)) r.events.push({ type: 'taller', left: REPAIR - Math.ceil(k.stop) });
   k.stop += DT;
   if (k.stop < REPAIR) return;
-  k.stop = 0; k.near = false; k.needs = false;
+  const field = k.field, fuel = a.fuel;
+  k.stop = 0; k.near = false; k.field = false; k.needs = false;
   // En el rally un arreglo completo gasta un repuesto. Sin repuestos, tanquean y lo dejan andando.
-  if (r.tale && a.health < 99.5 && r.tale.kits < 1) { a.fuel = 1; a.health = Math.max(a.health, 45); a.car.wear *= 0.6; a.car.bent *= 0.4; cool(a); } else { if (r.tale && (a.health < 99.5 || a.parts.some((v) => v > 0.02) || a.car.wheels.some((q) => q.flat))) r.tale.kits = Math.max(0, r.tale.kits - 1); repair(a); }
+  if (field) { r.tale!.kits -= FIELD; repair(a); a.fuel = fuel; } else if (r.tale && a.health < 99.5 && r.tale.kits < 1) { a.fuel = 1; a.health = Math.max(a.health, 45); a.car.wear *= 0.6; a.car.bent *= 0.4; cool(a); } else { if (r.tale && broken) r.tale.kits = Math.max(0, r.tale.kits - 1); repair(a); }
   r.events.push({ type: 'reparado' });
 }
 /** Gasta gasolina. Vacío, el carro apenas camina, pero llega hasta un hito. */
