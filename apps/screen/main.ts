@@ -48,6 +48,7 @@ import { VisualLayer } from './visual/layer.ts';
 import { webcamScan } from './calibration/webcam.ts';
 import { Lite } from './lite.ts';
 import { parseRemote, remoteCalibration, startPing } from './net/remote.ts';
+import { watchNotices } from './net/notices.ts';
 import { VpnPanel, type VpnInfo } from './modes/vpn-panel.ts';
 import { SonoraEmbed } from './music/embed.ts';
 import { MusicPanel } from './music/panel.ts';
@@ -713,6 +714,7 @@ const modes: Modes = new Modes({
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,
+  checkNotices: () => lookNotices(),
   openAccount: () => account.open(),
   openCommunity: () => community.open(),
   openArt: () => art.open(),
@@ -726,6 +728,11 @@ const modes: Modes = new Modes({
     queueMicrotask(syncVisual); // puede avisar mientras se crea `modes`: se mira después
   },
 });
+
+// Avisos sin sacar versión nueva (D-181). La pantalla de un amigo no los pide: le salen a él en la suya.
+const lookNotices = REMOTE.remote
+  ? async (): Promise<boolean> => false
+  : watchNotices({ url: import.meta.env.VITE_SUPABASE_URL ?? '', key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' }, !!window.__RASTER_WEB__, (list) => modes.setNotices(list));
 
 // Simulador de proyección (D-006): V lo prende y cambia la luz del lugar; ?simulador lo abre prendido.
 const sim = new ProjectionSim({

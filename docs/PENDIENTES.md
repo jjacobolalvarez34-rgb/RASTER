@@ -5,6 +5,15 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- (2026-12-28) **DAKART: que alguien pueda ir a ayudar a quien quedó dañado del todo.** Palabras del dueño: "que en multijugador y en general, te puedan ayudar si te quedas absolutamente dañado… que alguien pueda ir a ayudarte". Por diseñar antes de tocar código:
+  - Con amigos: otro jugador llega hasta el carro parado y lo ayuda. Definir qué hace falta (acercarse, quedarse quieto, gastar un repuesto propio) y cuánto tarda.
+  - Corriendo solo: que también pueda llegar ayuda, de un rival de la máquina o de un carro de asistencia.
+  - Quien ayuda no puede salir perdiendo: devolverle el tiempo que gastó, como en los rallys de verdad. Que no sirva para hacer trampa.
+  - Revisar cómo se junta con la reparación propia, los repuestos y el quedar fuera de carrera.
+- (2026-12-28) **DAKART: penalizaciones por chocar a alguien, "que sean bien evaluadas".** Por diseñar:
+  - Decidir quién tuvo la culpa: quién venía más rápido hacia el otro, el ángulo, si el golpeado estaba quieto o ya lo habían pasado. Un roce de carrera no se castiga.
+  - Castigo según el golpe (tiempo sumado), con el motivo a la vista. En la duda, no se castiga.
+  - Con amigos lo decide un solo lugar para todos, y el retraso de la red no puede culpar a quien no fue. Probarlo con choques grabados antes de prenderlo.
 - **[hecho 2026-12-26, RASTER 0.6.3, D-144; falta que el dueño lo pruebe con su RASTER] Instaladores que se actualicen solos.** Palabras del dueño: "que los instaladores se actualicen automático, o sea, busquen instalaciones" (2026-12-25).
   - El instalador debe buscar si RASTER ya está instalado, decir qué versión hay y actualizar encima, en la misma carpeta y sin borrar datos, cuentas ni juegos bajados.
   - Revisar primero qué hace hoy cada uno: Windows (`apps/desktop/build/installer.nsh`), portátil, Linux y Android. Ya existe el aviso de actualización dentro de RASTER (D-119), sin probar con una instalación real.

@@ -1715,3 +1715,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - **"Atrás" en Android** va del juego a la pausa, al catálogo, al inicio y ahí sí sale. Antes cerraba la partida.
 
 **Límite:** el iPhone puede borrar lo guardado si pasan semanas sin abrirla. Las salas con amigos necesitan internet.
+
+## D-181 — Avisos a las aplicaciones sin sacar versión nueva (2026-12-28)
+
+**Por qué:** el dueño quiere poder mandar anuncios, o cerrar la aplicación si algo sale mal, sin esperar a que la gente actualice.
+
+**Decisión**
+- **Se escriben en la web,** en `/comunidad/avisos/`, con una cuenta moderadora. No hay una contraseña aparte: una clave compartida se filtra y no dice quién la usó. Quien decide es la base (tabla `app_notices`).
+- **Dos clases.** Un aviso se lee una vez y se cierra. Un cierre no deja entrar hasta que se retira.
+- **A quién:** todo RASTER o un solo juego; en todas partes, solo instalado o solo en la web; y, si se quiere, solo hasta cierta versión.
+- **Cuándo se ve:** RASTER mira al abrir, cada 15 minutos y al volver el internet. Sale en el Inicio, o al abrir el juego cerrado. Nunca encima de una partida ni del Modo Fiesta.
+- **Sin internet no pasa nada:** RASTER abre y se juega igual. Un aviso que llega mal escrito se ignora, para no cerrar nada por accidente.
+
+**Límites**
+- Un cierre no es una protección: sin internet no llega, y quien sepa puede saltárselo. Sirve para emergencias y para pedir que actualicen.
+- Solo funciona desde la 0.6.4 en adelante. Los paquetes sueltos de DAKART y PULSO no lo tienen.
+- En DAKART y PULSO abiertos con enlace directo tampoco sale: el aviso lo muestra RASTER.

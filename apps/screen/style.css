@@ -6048,3 +6048,28 @@ body.mode-consola:not(.console-playing) .touch-pad.is-menu:not(.is-lineup) .touc
     font-size: 12px;
   }
 }
+
+/* Aviso a las aplicaciones (D-181): primero se lee, después se escoge. */
+.pause[data-testid='notice'] .pause-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+.pause[data-testid='notice'] .pause-title {
+  font-size: clamp(26px, 5.2vh, 44px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.pause[data-testid='notice'] .pause-controls {
+  order: 1;
+  margin: 0 0 18px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.pause[data-testid='notice'] .pause-list {
+  order: 2;
+}
+.pause[data-testid='notice'] .pause-help {
+  order: 3;
+}

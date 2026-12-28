@@ -4,6 +4,7 @@ export * from './names.ts';
 export * from './protocol.ts';
 export * from './geometry/homography.ts';
 export * from './online.ts';
+export * from './notices.ts';
 export * from './geometry/mesh.ts';
 export * from './layers.ts';
 export * from './spacemap.ts';

@@ -8017,3 +8017,19 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** correr con alguien, cada quien en su celular; entrar una vez con el enlace y otra con el código.
 
 **Sigue:** lo que diga después de probarlo.
+
+## 2026-12-28 — Paso 211: avisos a las aplicaciones, dos ideas de DAKART y el instalador de Windows
+
+**Pedido del dueño:** anotar que en DAKART alguien pueda ir a ayudar a quien quedó dañado del todo, y las penalizaciones por chocar a otro, bien evaluadas. Poder mandar anuncios a las aplicaciones, o cerrarlas, sin sacar versión nueva. Compilar solo el exe.
+
+**Qué se hizo**
+- Las dos ideas de DAKART quedaron en `docs/PENDIENTES.md`, con lo que hay que decidir antes de hacerlas.
+- **Avisos** (D-181): página `/comunidad/avisos/` para moderadores, y la ventana que los muestra en RASTER. Pueden ser para leer, o cerrar RASTER completo o un solo juego.
+- La tabla está escrita en `supabase/migrations/20261228_avisos.sql`, **sin aplicar**: cambia la base de verdad y espera el sí del dueño. Mientras tanto RASTER abre normal y no muestra nada.
+
+**Cómo se probó**
+- Pruebas nuevas de lógica: qué se descarta, a quién le toca, versiones, sin internet y qué dice la página cuando la base no deja.
+- En la web compilada, con avisos puestos a mano: uno se lee una sola vez; un juego cerrado no abre y los demás sí; RASTER cerrado no se salta con Escape ni con clic, y abre al retirarlo.
+- Tipos y estilo, limpios.
+
+**Sin comprobar:** publicar uno de verdad desde la página, porque falta la tabla. En Android, que "Abrir enlace" abra el navegador.

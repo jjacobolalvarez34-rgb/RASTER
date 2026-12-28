@@ -33,7 +33,8 @@ import type {
   StoreProgress,
   UpdateState,
 } from '@raster/shared';
-import { TEAM_COLOR_VAR } from '@raster/shared';
+import { noticesFor, TEAM_COLOR_VAR, type Notice } from '@raster/shared';
+import { markSeen, wasSeen } from '../net/notices.ts';
 import { LagTest } from './lag-test.ts';
 import { KnockPrompt } from './knock.ts';
 import { orugaPadAction, Pads, TRAZO_KEYS, trazoPadAction, type PadButton, type PadInfo } from '../input/pads.ts';
@@ -70,6 +71,8 @@ export interface ModesOptions {
   stopVisual?: () => void;
   /** Mientras se calibra, las teclas son de la calibración. */
   blocked?: () => boolean;
+  /** Vuelve a mirar los avisos (D-181); false si no se pudo. */
+  checkNotices?: () => Promise<boolean>;
   /** Abre la ventana de cuenta (D-027). */
   openAccount?: () => void;
   /** Abre la comunidad (D-063). */
@@ -265,6 +268,7 @@ export class Modes {
   readonly knock: KnockPrompt;
   /** Unirme a otro RASTER del wifi (D-086). */
   private readonly joinPick: PauseMenu;
+  private readonly noticePick: PauseMenu;
   private joinFound: { room: string; url: string; host: string }[] = [];
   private lagFromPause = false;
   /** "¿Sobre qué montaje?" antes de un juego de volumen (TRAZO): los guardados, pared vacía o uno nuevo. */
@@ -452,6 +456,7 @@ export class Modes {
       help: 'Cruz o flechas: elegir · A o Enter: entrar · B o Esc: volver',
       testid: 'join-pick',
     });
+    this.noticePick = new PauseMenu(document.body, (id) => this.pickNotice(id), { title: 'Aviso', help: 'Cruz o flechas: elegir · A o Enter: aceptar', testid: 'notice' });
     this.montajePick = new PauseMenu(document.body, (id) => this.pickMontaje(id), {
       title: '¿Sobre qué montaje?',
       help: 'Cruz o flechas: elegir · A o Enter: jugar · B o Esc: volver',
@@ -584,6 +589,7 @@ export class Modes {
     }
     this.applyVisibility();
     this.opts.onChange?.(mode);
+    this.showNotice();
   }
 
   // ─── Visibilidad ───
@@ -622,7 +628,9 @@ export class Modes {
 
   private activateHome(li: HTMLElement | undefined = this.homeItems()[this.homeSel]): void {
     const go = li?.dataset.go;
-    if (go === 'consola') this.go(go);
+    const shut = go === 'consola' || go === 'arte' || go === 'fiesta' || go === 'unirse' ? this.closing('raster') : undefined;
+    if (shut) this.openNotice(shut);
+    else if (go === 'consola') this.go(go);
     else if (go === 'fiesta') this.showHomePage(1);
     else if (go === 'fiesta-local') {
       this.showHomePage(0);
@@ -690,6 +698,8 @@ export class Modes {
     // El menú cambió de largo: el elegido sigue siendo el mismo.
     if (this.homePage === 0 && sel) this.selectHome(Math.max(0, this.homeItems().indexOf(sel)));
     byId('home-update-text').textContent = updateText(s);
+    if (this.notice?.kind === 'cierre' && s.phase !== was?.phase) this.openNotice(this.notice, this.afterNotice);
+    else this.showNotice(); // ya se sabe la versión: puede haber un aviso solo para ella
     if (this.mode !== 'inicio' || s.phase === was?.phase) return;
     if (s.phase === 'error' && s.error) this.toast(s.error);
   }
@@ -701,6 +711,79 @@ export class Modes {
       if (s.how === 'guarda') this.toast('Quedó en Descargas: cierra RASTER, descomprímela y ábrela.');
       this.opts.socket()?.emit('update:install');
     }
+  }
+
+  // ─── Avisos sin sacar versión nueva (D-181) ───
+
+  private notices: Notice[] = [];
+  private notice: Notice | null = null;
+  /** Lo que se iba a abrir cuando salió el aviso de un juego. */
+  private afterNotice: (() => void) | null = null;
+
+  setNotices(list: Notice[]): void {
+    this.notices = list;
+    if (this.notice && !this.noticesOf(this.notice.app).some((n) => n.id === this.notice!.id)) this.closeNotice();
+    this.showNotice();
+  }
+
+  private noticesOf(app: string): Notice[] {
+    return noticesFor(this.notices, { app, web: !!window.__RASTER_WEB__, version: this.updateNow?.current ?? null, now: Date.now() });
+  }
+
+  private closing(app: string): Notice | undefined {
+    return this.noticesOf(app).find((n) => n.kind === 'cierre');
+  }
+
+  /** Solo en el Inicio: nunca encima de una partida ni del Modo Fiesta. */
+  private showNotice(): void {
+    if (this.mode !== 'inicio' || this.noticePick.isOpen || this.joinPick.isOpen || this.opts.blocked?.()) return;
+    const n = this.noticesOf('raster').find((x) => x.kind === 'cierre' || !wasSeen(x.id));
+    if (n) this.openNotice(n);
+  }
+
+  private openNotice(n: Notice, after: (() => void) | null = null): void {
+    this.notice = n;
+    this.afterNotice = after;
+    const shut = n.kind === 'cierre', up = this.updateNow, home = this.mode === 'inicio';
+    this.noticePick.setTitle(n.title);
+    this.noticePick.open([
+      ...(shut ? [] : [{ id: 'ok', label: 'Entendido' }]),
+      ...(shut && home && up && up.phase !== 'nada' ? [{ id: 'actualizar', label: 'Actualizar', hint: updateText(up) }] : []),
+      ...(n.link ? [{ id: 'enlace', label: 'Abrir enlace', hint: new URL(n.link).hostname }] : []),
+      ...(shut ? [{ id: 'revisar', label: 'Revisar otra vez' }] : []),
+      ...(shut && !home ? [{ id: 'volver', label: 'Volver' }] : []),
+      ...(shut && home && this.isApp ? [{ id: 'salir', label: 'Salir', hint: 'Cerrar RASTER' }] : []),
+    ], 0, n.body);
+  }
+
+  private closeNotice(): void {
+    this.noticePick.close();
+    this.notice = this.afterNotice = null;
+  }
+
+  private pickNotice(id: string): void {
+    const n = this.notice, after = this.afterNotice;
+    if (!n) return;
+    if (id === 'ok') {
+      markSeen(n.id);
+      this.closeNotice();
+      if (after) after();
+      else this.showNotice(); // puede haber otro esperando
+    } else if (id === 'volver') this.closeNotice();
+    else if (id === 'enlace') window.open(n.link, '_blank', 'noopener');
+    else if (id === 'actualizar') this.startUpdate();
+    else if (id === 'salir') this.quit();
+    else if (id === 'revisar') {
+      void this.opts.checkNotices?.().then((ok) => {
+        if (this.notice === n || this.notice?.id === n.id) this.toast(ok ? 'Todavía sigue cerrado.' : 'No se pudo revisar: mira el internet.');
+      });
+    }
+  }
+
+  /** B o Escape: cierra lo que se puede cerrar. */
+  private backNotice(): void {
+    if (this.notice?.kind === 'aviso') this.pickNotice('ok');
+    else if (this.mode !== 'inicio') this.closeNotice();
   }
 
   private quit(): void {
@@ -795,6 +878,11 @@ export class Modes {
       this.toast('Reconectando con el servidor… intenta otra vez en un momento');
       return;
     }
+    // Avisos (D-181): lo cerrado no abre; lo que hay que contar se cuenta una vez y sigue.
+    const shut = this.closing('raster') ?? this.closing(item.id);
+    if (shut) return this.openNotice(shut);
+    const news = this.noticesOf(item.id).find((n) => !wasSeen(n.id));
+    if (news) return this.openNotice(news, () => this.launch(i, by));
     if (item.id === 'tienda') {
       void this.store.open();
       return;
@@ -1441,6 +1529,14 @@ export class Modes {
       return;
     }
     if (this.opts.padHook?.(button, pressed, pad === TOUCH_PAD)) return;
+    if (this.noticePick.isOpen) {
+      if (!pressed) return;
+      if (button === 'up' || button === 'left') this.noticePick.move(-1);
+      else if (button === 'down' || button === 'right') this.noticePick.move(1);
+      else if (button === 'a' || button === 'start') this.noticePick.accept();
+      else if (button === 'b' || button === 'select') this.backNotice();
+      return;
+    }
     if (this.joinPick.isOpen) {
       if (!pressed) return;
       if (button === 'up' || button === 'left') this.joinPick.move(-1);
@@ -1567,6 +1663,16 @@ export class Modes {
       return;
     }
     const [slot, action] = KEY_ACTIONS[e.code] ?? [0, undefined];
+    if (this.noticePick.isOpen) {
+      if (!pressed) return;
+      if (action === 'up' || action === 'left') this.noticePick.move(-1);
+      else if (action === 'down' || action === 'right') this.noticePick.move(1);
+      else if (action === 'a') this.noticePick.accept();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.backNotice();
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (this.joinPick.isOpen) {
       if (!pressed) return;
       if (action === 'up' || action === 'left') this.joinPick.move(-1);

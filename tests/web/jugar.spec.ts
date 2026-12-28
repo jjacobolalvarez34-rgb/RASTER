@@ -34,6 +34,54 @@ async function shot(page: Page): Promise<string> {
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
+/** Los avisos (D-181) salen de la nube: aquí se ponen a mano, para no depender de lo que haya publicado. */
+const setNotices = (page: Page, rows: object[]): Promise<void> => page.route('**/rest/v1/app_notices*', (r) => r.fulfill({ json: rows, headers: { 'access-control-allow-origin': '*' } }));
+const NOTICE = { id: 'a1', kind: 'aviso', app: 'raster', place: 'todas', title: 'Este sábado hay copa', body: 'A las 8 en DAKART.', link: 'https://rastermamut.pages.dev/', up_to: '', ends_at: null };
+test.beforeEach(async ({ page }) => {
+  await page.route('**/pulso/nube.json', (r) => r.fulfill({ json: { url: 'https://nube.example', key: 'publica' } }));
+  await setNotices(page, []);
+});
+
+test('los avisos: se leen una vez, y un cierre no deja entrar hasta que lo retiran (D-181)', async ({ page }) => {
+  const box = page.getByTestId('notice');
+  await setNotices(page, [NOTICE, { ...NOTICE, id: 'viejos', kind: 'cierre', title: 'Actualiza', up_to: '9.9.9' }]);
+  await page.goto(`${HOME}/jugar/`);
+  await expect(box).toBeVisible({ timeout: 20_000 });
+  await expect(box).toContainText('Este sábado hay copa');
+  await expect(box).toContainText('A las 8 en DAKART.');
+  await page.screenshot({ path: '.tmp/aviso.png' });
+  await page.keyboard.press('Enter');
+  await expect(box).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId('home-consola')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  await expect(box).toBeHidden(); // ya se leyó, y el de versiones viejas no es para la web
+
+  // Un solo juego cerrado: los demás siguen.
+  await setNotices(page, [{ ...NOTICE, id: 'b2', kind: 'cierre', app: 'derrape', title: 'DAKART está en arreglos', link: '' }]);
+  await page.reload();
+  await page.getByTestId('home-consola').click({ timeout: 20_000 });
+  await page.locator('#console-games li[data-id="derrape"]').click();
+  await expect(box).toContainText('DAKART está en arreglos');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await page.locator('#console-games li[data-id="estela"]').click();
+  await expect(box).toBeHidden();
+
+  // Todo cerrado: ni Escape ni un clic lo saltan; se abre al retirarlo.
+  await setNotices(page, [{ ...NOTICE, id: 'c3', kind: 'cierre', title: 'RASTER está en arreglos', link: '' }]);
+  await page.reload();
+  await expect(box).toContainText('RASTER está en arreglos', { timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await expect(box).toBeVisible();
+  await page.screenshot({ path: '.tmp/cierre.png' });
+  await page.getByTestId('home-consola').evaluate((el: HTMLElement) => el.click());
+  await expect(page.getByTestId('console')).toBeHidden();
+  await setNotices(page, []);
+  await box.getByText('Revisar otra vez').click();
+  await expect(box).toBeHidden();
+});
+
 test('el catálogo de la web trae sus juegos y no ofrece lo que ahí no hay', async ({ page }) => {
   const bad = watch(page);
   await openCatalog(page);
