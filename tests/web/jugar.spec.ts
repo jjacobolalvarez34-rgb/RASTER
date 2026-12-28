@@ -1,6 +1,6 @@
 // La web ya compilada (dist/landing), sin servidor: que /jugar/ abra, que cada juego del catálogo
 // arranque, se mueva y deje volver, y que nada falle por el camino. Correr con `pnpm test:web`.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const HOME = 'http://localhost:4180';
 const GAMES = ['estela', 'trazo', 'oruga', 'pulso', 'derrape', 'paseo-de-noche', 'risco'] as const;
@@ -131,6 +131,17 @@ test.describe('en un celular', () => {
     await expect(game.locator('#menu .row').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('touch-dpad')).toBeHidden();
     expect(await still()).toEqual([0, 0, 0, 0]);
+    // El código de una sala se escribe con el teclado del celular, sin que se cuele ninguna letra al tocarlo.
+    const row = (name: string): Locator => game.locator('#menu .row', { hasText: name }).first();
+    await row('Con amigos').tap();
+    await row('Entrar con código').tap();
+    await row('Código').tap();
+    await page.keyboard.type('CDF');
+    await expect(row('Código').locator('.val')).toHaveText('C D F _ ·');
+    await row('Volver').tap();
+    await expect(row('Entrar con código')).toBeVisible();
+    await row('Volver').tap();
+    await expect(row('Solo')).toBeVisible();
     await game.locator('[data-tap="back"]').tap();
     await expect(page.getByTestId('console')).toBeVisible();
   });

@@ -7998,3 +7998,22 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** volver a correr `pnpm publicar` en `apps/sala`.
 
 **Sigue:** con la sala publicada, probar DAKART con amigos desde el celular.
+
+## 2026-12-28 — Paso 210: la sala publicada, y el código de la sala desde el celular
+
+**Contexto:** el dueño publicó la sala (`pnpm publicar`). Se revisó desde la web publicada, con celulares simulados.
+
+**Lo que funciona**
+- La sala responde, y también la lista de carreras y la de eventos. La dirección es la misma que usa la app.
+- Un celular creó la sala, otro entró con el enlace, y la carrera salió a la vez en los dos, con el reloj casi parejo.
+
+**Lo que se encontró y se arregló**
+- Al tocar "Código" para escribirlo se colaba una "A" sola, y el código salía mal. Con el dedo ahora solo cuenta lo que se escribe. La ayuda de esa pantalla ya no habla de Ctrl V en el celular.
+
+**Cómo se probó:** la prueba del celular de `pnpm test:web` ahora escribe un código y pasa. Pasan las 80 pruebas de lógica de DAKART. Tipos y estilo, limpios.
+
+**Sin comprobar:** no se manejó con los dedos en la carrera entre dos, ni se midió la fluidez: dos DAKART a la vez son mucho para este PC.
+
+**Pendiente del usuario:** correr con alguien, cada quien en su celular; entrar una vez con el enlace y otra con el código.
+
+**Sigue:** lo que diga después de probarlo.

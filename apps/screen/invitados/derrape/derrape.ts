@@ -1054,6 +1054,8 @@ const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', value: () => 
 const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
 const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code, undefined, peek); else paintMenu(); };
+/** El código se escribe con teclado: el del computador o, con el dedo, el del celular. Con un mando se escoge letra por letra. */
+const typing = (): boolean => fingers || device === 'teclado';
 const askCode = (watch: boolean): void => { peek = watch; code = ''; trouble = ''; FRIENDS.codigo!.back = watch ? 'ver' : 'amigos'; showMenu('codigo'); };
 /** La última carrera, en un renglón: así no se confunde con quién está ahora en la sala. */
 function lastRace(s: NonNullable<Link['sala']>): string {
@@ -1141,15 +1143,15 @@ const FRIENDS: Record<string, Screen> = {
     title: () => (peek ? 'Ver' : 'Entrar'), back: 'amigos', sub: () => `Las ${CODE_SIZE} letras que ve quien creó la sala.`,
     rows: () => [
       {
-        name: 'Código', value: () => [...code, ...(code.length < CODE_SIZE ? [device === 'teclado' ? '_' : LETTERS[letter]!] : []), ...Array<string>(Math.max(0, CODE_SIZE - code.length - 1)).fill('·')].join(' '),
+        name: 'Código', value: () => [...code, ...(code.length < CODE_SIZE ? [typing() ? '_' : LETTERS[letter]!] : []), ...Array<string>(Math.max(0, CODE_SIZE - code.length - 1)).fill('·')].join(' '),
         turn: (d) => { letter = wrap(letter + d, LETTERS.length); device = device === 'teclado' ? 'celular' : device; },
-        go: () => { if (code.length === CODE_SIZE) void join(code, undefined, peek); else if (device !== 'teclado') addLetter(LETTERS[letter]!); },
+        go: () => { if (code.length === CODE_SIZE) void join(code, undefined, peek); else if (!typing()) addLetter(LETTERS[letter]!); },
         type: (k) => { if (k === 'Backspace') { code = code.slice(0, -1); paintMenu(); } else if (LETTERS.includes(k.toUpperCase())) addLetter(k.toUpperCase()); },
       },
       { name: 'Borrar letra', go: () => { code = code.slice(0, -1); paintMenu(); }, off: () => !code },
       backRow(peek ? 'ver' : 'amigos'),
     ],
-    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : `<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>${btn('A')}</b> la pones.</p>`),
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : fingers ? '<p>Toca <b>Código</b> y escríbelas. Si te mandaron el enlace, ábrelo: entras sin código.</p>' : `<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>${btn('A')}</b> la pones.</p>`),
   },
   sala: {
     title: () => (half ? `Jugador ${half.n + 1}` : `Sala ${link?.code ?? ''}`), tight: true,
