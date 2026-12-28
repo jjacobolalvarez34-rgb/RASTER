@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Salas de DAKART por internet: un Worker de Cloudflare que solo reparte mensajes.",
   "scripts": {
-    "probar": "npx --yes wrangler@4 dev",
+    "probar": "npx --yes wrangler@4 dev --config wrangler.toml",
     "publicar": "node publicar.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },

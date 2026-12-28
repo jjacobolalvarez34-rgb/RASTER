@@ -7986,3 +7986,15 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** lo mismo del Paso 207. Cada juego grande se abre una vez con internet antes de poder usarlo sin él.
 
 **Sigue:** lo que diga después de probarlo en su celular.
+
+## 2026-12-28 — Paso 209: `pnpm publicar` de la sala subía la página equivocada
+
+**Qué pasó:** el dueño corrió `pnpm publicar` en `apps/sala` y salió "Asset too large", con el instalador de 120 MB. Desde que existe `wrangler.jsonc` en la raíz (la página web), wrangler lo encuentra antes que el `wrangler.toml` de la sala. Se detuvo por el tamaño: no publicó nada.
+
+**Qué se hizo:** `apps/sala/publicar.mjs` y `pnpm probar` nombran su archivo de configuración. `publicar.mjs` acepta además opciones extra, como `--dry-run`.
+
+**Cómo se probó:** `node publicar.mjs --dry-run`: arma la sala (50 KB) con sus dos objetos y los datos de los eventos. No se publicó: eso lo hace el dueño con su cuenta. La sala que ya estaba publicada responde.
+
+**Pendiente del usuario:** volver a correr `pnpm publicar` en `apps/sala`.
+
+**Sigue:** con la sala publicada, probar DAKART con amigos desde el celular.

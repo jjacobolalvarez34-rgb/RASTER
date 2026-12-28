@@ -9,4 +9,5 @@ if (existsSync(file)) process.loadEnvFile(file);
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''), key = (process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim(), vars = [];
 if (/^https:\/\/[\w.-]+$/.test(url) && /^[\w.-]+$/.test(key)) vars.push('--var', `EVENTOS_URL:${url}`, '--var', `EVENTOS_KEY:${key}`);
 else console.log('Sin los datos de Supabase en .env.local: las salas quedan sin eventos.');
-process.exit(spawnSync('npx', ['--yes', 'wrangler@4', 'deploy', ...vars], { cwd: here, stdio: 'inherit', shell: process.platform === 'win32' }).status ?? 1);
+// El archivo se nombra a propósito: si no, wrangler prefiere el wrangler.jsonc de la raíz y trata de subir la página web.
+process.exit(spawnSync('npx', ['--yes', 'wrangler@4', 'deploy', '--config', 'wrangler.toml', ...vars, ...process.argv.slice(2)], { cwd: here, stdio: 'inherit', shell: process.platform === 'win32' }).status ?? 1);
