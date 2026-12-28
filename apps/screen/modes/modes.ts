@@ -409,6 +409,8 @@ export class Modes {
       if (li) this.selectGame([...this.games.children].indexOf(li), false);
     });
     this.games.addEventListener('scroll', () => this.gameEdges(), { passive: true });
+    // Se arma escondido (mide cero): al mostrarse o cambiar de tamaño se vuelve a mirar si hay más abajo.
+    new ResizeObserver(() => this.gameEdges()).observe(this.games);
     this.more.addEventListener('click', () => {
       const g = this.games;
       const end = !g.classList.contains('has-more-down');

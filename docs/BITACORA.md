@@ -8078,7 +8078,7 @@ Las reglas y lo que se dejó por fuera están en D-176.
 
 **Qué se hizo**
 - Inicio: el botón grande dice "Jugar RASTER", con foto de DAKART. En la página web los dos botones dicen lo mismo y abren directo el catálogo.
-- Catálogo: DAKART a lo ancho con una foto del juego; debajo, cuadros de a tres empezando por PULSO. La cruz y las flechas cambian de fila. Barra "Más juegos" que baja, y al final vuelve arriba.
+- Catálogo: DAKART a lo ancho con una foto del juego; debajo, cuadros de a tres empezando por PULSO. La cruz y las flechas cambian de fila. Barra "Más juegos" que baja, y al final vuelve arriba. En la primera publicación no salía al entrar desde el Inicio hasta moverse; se corrigió enseguida y la prueba web ya lo cuida.
 - En el RASTER instalado, si DAKART no está bajado, su cuadro sale igual de primero y abre la Tienda.
 - El aviso "Conectando con el servidor…" ya no tapa la ayuda del Inicio.
 - Sonido (`apps/screen/audio/unlock.ts`): RASTER solo lo prendía al apoyar el dedo, y los navegadores de celular lo permiten al levantarlo. Ahora se prende con cualquier gesto que sirva, revive cuando el iPhone lo corta (bloqueo, llamada) y se declara como contenido para escuchar, para que no dependa del interruptor de silencio.

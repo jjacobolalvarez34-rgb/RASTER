@@ -92,6 +92,14 @@ test('el catálogo de la web trae sus juegos y no ofrece lo que ahí no hay', as
   await expect(page.locator('#console-games li.is-lead')).toContainText('Nuevo');
   await expect(page.locator('#console-games li', { hasText: 'En producción' })).toHaveCount(GAMES.length - 1);
   await expect(page.locator('#console-games li.is-sel')).toHaveAttribute('data-id', 'derrape');
+  // La barra para bajar está desde que se entra, y al final vuelve arriba.
+  const more = page.getByTestId('console-more');
+  await expect(more).toBeVisible();
+  await expect(more).toContainText('Más juegos');
+  await more.click();
+  await expect(more).toContainText('Volver arriba');
+  await more.click();
+  await expect(more).toContainText('Más juegos');
   // Cada tarjeta con su dibujo, no con la letra de relleno.
   await expect(page.locator('#console-games .game-cover.has-art')).toHaveCount(GAMES.length);
   await expect(page.getByTestId('console-store')).toBeHidden();
