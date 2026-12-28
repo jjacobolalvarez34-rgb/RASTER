@@ -2191,3 +2191,396 @@ body.duo > *:not(#duo) {
     margin-top: 2.4vh;
   }
 }
+
+/* ---- Los controles en la pantalla táctil (D-179) ---- */
+body.fingers {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  --safe-l: max(14px, env(safe-area-inset-left));
+  --safe-r: max(14px, env(safe-area-inset-right));
+  --safe-b: max(12px, env(safe-area-inset-bottom));
+  --safe-t: max(10px, env(safe-area-inset-top));
+  /* Los pedales se miden con el alto: en un celular acostado ocupan menos de la mitad. */
+  --pie: clamp(58px, 21vh, 104px);
+}
+#thumbs {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  color: #f3ead9;
+}
+body:not(.fingers) #thumbs,
+#thumbs[data-face='no'] {
+  display: none;
+}
+#thumbs :is(button, .th-wheel, .th-feet span) {
+  touch-action: none;
+  pointer-events: auto;
+  box-sizing: border-box;
+  border: 2px solid #f3ead999;
+  background: #1a121080;
+  color: inherit;
+  text-shadow: 0 0 4px #000;
+}
+#thumbs button {
+  min-width: 46px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: 700 14px/1.1 var(--raster-font-mono);
+  transform: skewX(-9deg);
+}
+#thumbs button.on,
+#thumbs .th-feet span.on {
+  background: #f3ead9;
+  border-color: #1a1210;
+  color: #1a1210;
+  text-shadow: none;
+}
+.th-top {
+  position: absolute;
+  top: var(--safe-t);
+  right: var(--safe-r);
+  display: flex;
+  gap: 8px;
+}
+.th-top button {
+  padding: 0;
+}
+.th-top svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  fill: currentColor;
+  transform: skewX(9deg);
+}
+#thumbs [data-tap='back'],
+#thumbs:not([data-face='race']) [data-tap='view'],
+#thumbs:not([data-face='race'], [data-face='opening']) [data-tap='pause'],
+#thumbs.home [data-tap='back'],
+#thumbs:not([data-face='race']) :is(.th-wheel, .th-feet) {
+  display: none;
+}
+#thumbs[data-face='menu']:not(.home) [data-tap='back'] {
+  display: block;
+}
+.th-wheel {
+  position: absolute;
+  left: var(--safe-l);
+  bottom: var(--safe-b);
+  width: clamp(190px, 30vw, 300px);
+  height: calc(var(--pie) * 1.25);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+}
+.th-wheel i {
+  width: 20px;
+  height: 20px;
+  border: solid #f3ead9;
+  border-width: 0 0 5px 5px;
+  rotate: 45deg;
+  pointer-events: none;
+}
+.th-wheel i:last-child {
+  rotate: 225deg;
+}
+/* La perilla sigue al dedo. */
+.th-wheel b {
+  position: absolute;
+  left: calc(50% + var(--x, 0) * 38%);
+  top: 50%;
+  width: calc(var(--pie) * 0.72);
+  height: calc(var(--pie) * 0.72);
+  margin: calc(var(--pie) * -0.36);
+  border-radius: 50%;
+  background: #f3ead955;
+  border: 2px solid #f3ead9;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.th-wheel.on b {
+  background: #f3ead9;
+}
+.th-feet {
+  position: absolute;
+  right: var(--safe-r);
+  bottom: var(--safe-b);
+  display: grid;
+  grid-template-columns: repeat(2, calc(var(--pie) * 1.18));
+  grid-template-rows: calc(var(--pie) * 0.74) calc(var(--pie) * 1.25);
+  gap: 8px;
+  touch-action: none;
+  pointer-events: auto;
+}
+.th-feet span {
+  display: grid;
+  place-items: center;
+  padding: 2px 4px;
+  border-radius: 8px;
+  font: 700 12.5px/1.15 var(--raster-font-mono);
+  text-align: center;
+}
+.th-feet span[data-foot='gas'] {
+  border-color: #f5a623;
+}
+/* Cuánto nitro queda se ve en el mismo botón. */
+#thumbs .th-feet #th-nitro:not(.on) {
+  background: linear-gradient(0deg, #2f55c8b0 calc(var(--v, 0) * 100%), #1a121080 0);
+}
+.th-row {
+  position: absolute;
+  display: none;
+  gap: 8px;
+  right: var(--safe-r);
+  bottom: var(--safe-b);
+}
+#thumbs[data-face='tv'] [data-for='tv'],
+#thumbs[data-face='photo'] [data-for='photo'],
+#thumbs[data-face='opening'] [data-for='opening'],
+#thumbs.stuck[data-face='race'] [data-for='race'] {
+  display: flex;
+}
+.th-row[data-for='race'] {
+  right: auto;
+  left: 50%;
+  bottom: auto;
+  top: 34%;
+  translate: -50% 0;
+}
+.th-row[data-for='photo'] {
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+.th-row[data-for='tv'] {
+  bottom: auto;
+  top: calc(var(--safe-t) + 9vh);
+}
+body.photo > #thumbs {
+  visibility: visible;
+  z-index: 42;
+}
+body.fingers #photo-help {
+  display: none;
+}
+body.fingers #photo i:is(:nth-child(3), :nth-child(4)) {
+  bottom: 22vh;
+}
+body.resting #thumbs {
+  z-index: 32;
+}
+/* El tablero se corre a lo que dejan libre los pulgares: arriba. */
+.fingers #hud-place {
+  left: var(--safe-l);
+  top: var(--safe-t);
+}
+.fingers #hud-chart {
+  left: var(--safe-l);
+  bottom: auto;
+  top: calc(var(--safe-t) + 13vh);
+  width: 27vh;
+  pointer-events: auto;
+}
+.fingers #hud-sheet {
+  pointer-events: auto;
+}
+.fingers #hud-time {
+  right: calc(var(--safe-r) + 144px);
+  top: calc(var(--safe-t) + 10px);
+  font-size: max(16px, 3.6vh);
+}
+.fingers #hud-chips {
+  display: none;
+}
+.fingers #hud-dash {
+  right: var(--safe-r);
+  bottom: auto;
+  top: calc(var(--safe-t) + 54px);
+  width: max(150px, 30vh);
+}
+.fingers #hud-dash .bar {
+  grid-template-columns: max(62px, 10.6vh) 1fr;
+  margin-bottom: 0.5vh;
+  font-size: max(10.5px, 1.9vh);
+}
+/* El nitro ya se ve en su botón, y el turbo se oye. */
+.fingers #hud-dash :is(#hud-nitro, #hud-turbo, #hud-top) {
+  display: none;
+}
+.fingers #hud-kits {
+  font-size: max(11px, 1.9vh);
+}
+.fingers #hud-speed b {
+  font-size: 9.5vh;
+}
+.fingers #hud-speed small {
+  font-size: max(11px, 2.2vh);
+}
+/* En la escuela, el dibujo del carro quedaba encima de «Saltar». */
+.fingers:has(#hud-lesson:not([hidden])) #hud-plan {
+  display: none;
+}
+.fingers #hud-plan {
+  right: calc(var(--safe-r) + max(150px, 30vh) + 14px);
+  bottom: auto;
+  top: calc(var(--safe-t) + 54px);
+  width: 12vh;
+}
+.fingers #hud-plan svg {
+  height: 17vh;
+  width: calc(17vh * var(--wide, 0.46));
+}
+.fingers #hud-part {
+  font-size: max(10.5px, 1.8vh);
+}
+.fingers #hud-compass {
+  max-width: 34vw;
+}
+.fingers #hud-cap {
+  font-size: max(11.5px, 2.1vh);
+}
+.fingers #hud-hot {
+  right: auto;
+  left: 50%;
+  bottom: 4vh;
+  translate: -50% 0;
+  font-size: max(12px, 2.1vh);
+}
+.fingers #hud-aid {
+  font-size: max(12px, 2.2vh);
+}
+.fingers #hud-toast {
+  top: 24vh;
+  font-size: max(15px, 3.6vh);
+}
+.fingers #hud-radio {
+  left: calc(var(--safe-l) + 30vh);
+  top: calc(var(--safe-t) + 13vh);
+}
+.fingers #hud-radio b {
+  font-size: max(13px, 2.6vh);
+}
+.fingers #hud-radio :is(span, small) {
+  font-size: max(11px, 1.8vh);
+}
+/* Lo que dicen por el radio cabe entre las dos manos. */
+.fingers #hud-voice {
+  left: calc(var(--safe-l) + clamp(190px, 30vw, 300px) + 12px);
+  right: calc(var(--safe-r) + var(--pie) * 2.36 + 20px);
+  bottom: var(--safe-b);
+  padding: 6px 10px 8px;
+}
+.fingers #hud-voice :is(b, span) {
+  font-size: max(11px, 1.8vh);
+}
+.fingers #hud-voice p {
+  margin-top: 2px;
+  font-size: max(12.5px, 2.3vh);
+  line-height: 1.25;
+}
+.fingers #hud-names b {
+  font-size: max(11px, 1.9vh);
+}
+.fingers #hud-names span {
+  font-size: max(10px, 1.6vh);
+}
+.fingers #hud-pit {
+  font-size: max(12px, 1.9vh);
+}
+.fingers #hud-pit :is(p, li) {
+  font-size: max(11.5px, 1.8vh);
+}
+.fingers #hud-lesson small {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  padding: 0 14px;
+  font: 700 13px var(--raster-font-mono);
+  background: #1a1210;
+  color: #f3ead9;
+  pointer-events: auto;
+}
+.fingers #hud-lesson {
+  top: 15vh;
+  width: min(48vw, 104vh);
+}
+.fingers #tv.mini .tv-frame,
+.fingers #tv.mini .tv-wipe,
+.fingers #tv.mini .tv-top,
+.fingers #tv.mini .tv-card,
+.fingers #tv.mini .tv-talk {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+.fingers:has(#tv.mini:not([hidden])) #hud-compass,
+.fingers:has(#tv.mini:not([hidden])) #hud-notes {
+  top: auto;
+  bottom: 4vh;
+}
+.fingers #tv:not(.mini) .tv-talk {
+  font-size: max(13px, 2.5vh);
+}
+.fingers #tv:not(.mini) :is(.tv-talk b, .tv-top) {
+  font-size: max(11px, 1.9vh);
+}
+.fingers #tv:not(.mini) ol {
+  font-size: max(10.5px, 1.75vh);
+  width: max(180px, 36vh);
+}
+.fingers #opening .op-skip {
+  right: auto;
+  left: 4.5vw;
+  bottom: auto;
+  top: 5vh;
+}
+/* Los renglones del menú: de un dedo de alto, y la lista se arrastra. */
+.fingers #menu {
+  width: min(52vw, 96vh);
+  left: max(4vw, env(safe-area-inset-left));
+}
+.fingers #menu-rows {
+  grid-auto-rows: max-content;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.fingers #menu .row {
+  min-height: 42px;
+  touch-action: pan-y;
+}
+.fingers #menu-help {
+  display: none;
+}
+/* Acostado y bajito: el logo y los dos modos se encogen para que la lista entera quede a la vista. */
+@media (max-height: 480px) {
+  .fingers #menu-title svg {
+    height: 17vh;
+  }
+  .fingers .row.big {
+    padding-block: 1.15vh;
+    font-size: 17px;
+  }
+  .fingers .row.big small {
+    display: none;
+  }
+}
+#typer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  /* Menos de 16 y el iPhone acerca la página al escribir. */
+  font-size: 16px;
+}

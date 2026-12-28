@@ -2,16 +2,18 @@
 // acelerada que sube con la carrera. Recibe la hora de cada cosa, así que también sirve para grabar.
 
 import { axes } from '../../../../packages/games/derrape/physics.ts';
-import { LEVELS, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
+import { LEVELS, nearby as standing, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { clamp, rng } from '../../../../packages/games/derrape/util.ts';
 import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
 import type { Bit } from './narrator.ts';
-import { Place, seen, type Ears } from './space.ts';
+import { brush, Place, seen, type Ears } from './space.ts';
 
 /** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
 const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4, grillo: 0.8, lince: 0.95, tapir: 0.35, mamut: 0.3, condor: 0.7, zorro: 1.2, iguana: 0.8, armadillo: 0.6 };
 /** Cuánto eco devuelve cada mapa. */
 const ECHO: Record<string, number> = { canon: 0.5, ciudad: 0.5, refineria: 0.4, bosque: 0.24, selva: 0.24, volcan: 0.3 };
+/** Cuánto rebota el motor propio alrededor de quien maneja. */
+const RIM = 0.2;
 const BPM = 174;
 /** Raíz de cada mapa (Hz) y escala menor en semitonos. */
 const ROOT: Record<string, number> = { bosque: 41.2, canon: 43.65, costa: 49, sal: 36.7, selva: 38.9, nieve: 46.25, refineria: 34.65, volcan: 32.7, ciudad: 41.2, nevado: 46.25, duna: 38.9 };
@@ -101,7 +103,7 @@ export class Sound {
   private job = 0;
   private load01 = 0;
   private gear = 1;
-  private readonly loops: Record<'llanta' | 'tierra' | 'piedra' | 'viento' | 'nitro' | 'ruge' | 'agua', { gain: GainNode; cut: BiquadFilterNode }>;
+  private readonly loops: Record<'llanta' | 'tierra' | 'piedra' | 'viento' | 'nitro' | 'ruge' | 'agua' | 'lluvia' | 'techo' | 'izq' | 'der', { gain: GainNode; cut: BiquadFilterNode }>;
   private readonly whistle: { osc: OscillatorNode; gain: GainNode };
   private puff = 0;
   private shift = 0;
@@ -118,7 +120,14 @@ export class Sound {
   look: { f: readonly number[]; u: readonly number[] } | null = null;
   private ears: Ears | null = null;
   /** Los lugares fijos: el escape, las llantas, el helicóptero, lo que persigue, el peligro y la gente. */
-  private readonly spots: Record<'escape' | 'llantas' | 'heli' | 'cazador' | 'peligro' | 'gente', Place>;
+  private readonly spots: Record<'escape' | 'llantas' | 'heli' | 'cazador' | 'peligro' | 'gente' | 'capo' | 'cola' | 'izq' | 'der', Place>;
+  /** El motor propio. Con ubicación se reparte: los graves al centro, el motor adelante, el escape atrás y su rebote alrededor. */
+  private readonly own: GainNode;
+  private readonly whole: GainNode;
+  private readonly split: readonly AudioNode[];
+  private readonly rim: GainNode;
+  /** Cuánto llueve, de 0 a 1. */
+  rain = 0;
   /** Para los golpes: cada uno toma el que sigue. */
   private readonly pool: Place[];
   private turn = 0;
@@ -192,10 +201,21 @@ export class Sound {
     this.echo = c.createGain(); this.echo.gain.value = 0.15;
     this.echo.connect(room).connect(this.fx);
     const whine = (type: OscillatorType): { osc: OscillatorNode; gain: GainNode } => { const o = osc(type), g = silent(); o.connect(g).connect(this.fx); return { osc: o, gain: g }; };
+    // El motor propio, repartido alrededor. Los graves no se reparten: el oído no sabe de dónde vienen, y así siguen empujando.
+    const part = (type: BiquadFilterType, f: number, vol: number, to: AudioNode): BiquadFilterNode => { const b = filter(type, f, 0.5), g = c.createGain(); g.gain.value = vol; b.connect(g).connect(to); return b; };
+    this.own = c.createGain(); this.whole = c.createGain(); this.whole.connect(this.motors);
+    const capo = new Place(c, [this.motors]), cola = new Place(c, [this.motors]), near = c.createConvolver(), n = Math.floor(c.sampleRate * 0.045), walls = c.createBuffer(2, n, c.sampleRate);
+    // Rebotes en la lata y en el piso: unos pocos golpes, distintos en cada oído.
+    for (let e = 0; e < 2; e++) { const o = walls.getChannelData(e); for (let i = 0; i < 14; i++) { const t = 0.0025 + 0.04 * (i / 14) ** 1.3 + r() * 0.0025; o[Math.min(n - 1, Math.floor(t * c.sampleRate))] = (r() < 0.5 ? -1 : 1) * Math.exp(-t * 48); } }
+    near.buffer = walls; this.rim = c.createGain(); this.rim.gain.value = 0; near.connect(this.rim).connect(this.motors);
+    // Repartido entre tantos lados se opaca: al de adelante se le devuelve el filo.
+    const bright = filter('highshelf', 900); bright.gain.value = 8; bright.connect(capo.in);
+    this.split = [part('lowpass', 210, 0.88, this.motors), part('highpass', 420, 0.7, bright), part('highpass', 420, 0.5, cola.in), part('highpass', 420, 1, near)];
+    for (const to of this.split) this.own.connect(to);
     this.whistle = whine('triangle');
     this.gears = whine('triangle');
     const spot = (): Place => new Place(c, [this.fx]);
-    this.spots = { escape: spot(), llantas: spot(), heli: spot(), cazador: spot(), peligro: spot(), gente: spot() };
+    this.spots = { escape: spot(), llantas: spot(), heli: spot(), cazador: spot(), peligro: spot(), gente: spot(), capo, cola, izq: spot(), der: spot() };
     this.pool = Array.from({ length: 6 }, spot);
     const loop = (type: BiquadFilterType, f: number, q: number, buf = this.noise, to: AudioNode = this.fx): { gain: GainNode; cut: BiquadFilterNode } => {
       const s = c.createBufferSource(), b = filter(type, f, q), g = silent();
@@ -203,7 +223,14 @@ export class Sound {
       s.connect(b).connect(g).connect(to);
       return { gain: g, cut: b };
     };
-    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate)), this.spots.llantas.in), tierra: loop('lowpass', 620, 0.6, this.noise, this.spots.llantas.in), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate)), this.spots.llantas.in), viento: loop('bandpass', 500, 0.5), nitro: loop('bandpass', 1700, 0.8, this.noise, this.spots.escape.in), ruge: loop('lowpass', 150, 1, this.noise, this.spots.cazador.in), agua: loop('highpass', 1500, 0.5, this.noise, this.spots.llantas.in) };
+    // El viento y la lluvia rodean: cada oído oye los suyos. Las gotas del techo son golpecitos sueltos.
+    const wide = c.createBuffer(2, c.sampleRate * 3, c.sampleRate), drops = c.createBuffer(2, c.sampleRate * 3, c.sampleRate);
+    for (let e = 0; e < 2; e++) {
+      const w = wide.getChannelData(e), o = drops.getChannelData(e);
+      for (let i = 0; i < w.length; i++) w[i] = r() * 2 - 1;
+      for (let k = 0; k < 420; k++) { const from = Math.floor(r() * o.length), k1 = 0.25 + r() ** 3 * 0.75, len = 90 + Math.floor(r() * 260); for (let i = 0; i < len; i++) o[(from + i) % o.length]! += (r() * 2 - 1) * k1 * Math.exp((-i / len) * 5); }
+    }
+    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate)), this.spots.llantas.in), tierra: loop('lowpass', 620, 0.6, this.noise, this.spots.llantas.in), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate)), this.spots.llantas.in), viento: loop('bandpass', 500, 0.5, wide), nitro: loop('bandpass', 1700, 0.8, this.noise, this.spots.escape.in), ruge: loop('lowpass', 150, 1, this.noise, this.spots.cazador.in), agua: loop('highpass', 1500, 0.5, this.noise, this.spots.llantas.in), lluvia: loop('highpass', 1700, 0.4, wide), techo: loop('bandpass', 1500, 0.4, drops), izq: loop('bandpass', 700, 0.6, this.noise, this.spots.izq.in), der: loop('bandpass', 700, 0.6, this.noise, this.spots.der.in) };
     this.round = { peligro: loop('lowpass', 420, 0.9, this.noise, this.spots.peligro.in), gente: loop('bandpass', 950, 0.55, take(cheer(c.sampleRate)), this.spots.gente.in) };
     this.chop = this.blades(c);
   }
@@ -242,7 +269,7 @@ export class Sound {
       const on = await get(mine, POINTS, true), off = await get(mine, POINTS, false);
       if (job !== this.job) return;
       this.mine?.stop();
-      this.mine = new Motor(c, mine, on, off, [this.motors, this.echo], false);
+      this.mine = new Motor(c, mine, on, off, [this.own, this.echo], false);
     }
     const ids = new Set(cars.slice(1));
     for (const [id, m] of this.others) if (!ids.has(id)) { m.stop(); this.others.delete(id); }
@@ -260,6 +287,8 @@ export class Sound {
   /** Sonido con ubicación (adelante, atrás, arriba y abajo) o solo a los lados. */
   space(on: boolean): void {
     this.deep = on;
+    this.own.disconnect();
+    for (const n of on ? this.split : [this.whole]) this.own.connect(n);
     for (const p of [...Object.values(this.spots), ...this.pool]) p.flat(!on);
     for (const m of this.others.values()) m.place!.flat(!on);
   }
@@ -297,6 +326,23 @@ export class Sound {
     for (const s of this.crowd) { const d = far(s.x, s.y, s.z); if (d < near) { near = d; who = s; } }
     if (who) this.spots.gente.aim(E, who.x, who.y + 1.2, who.z, at);
     this.set(R.gente.gain.gain, who ? (0.5 * (1 - near / 70) ** 1.6) / (1 + near / 40) : 0, at, 0.12);
+  }
+
+  /** Árboles, piedras, postes y casas zumban al pasarles cerca, cada uno en su oído. */
+  private passing(r: Race, E: Ears, v: number, at: number): void {
+    const sum = [0, 0], px = [0, 0], py = [0, 0], pz = [0, 0];
+    if (v > 11) for (const list of standing(r.track, r.racers[0]!.car, [], null)) for (const p of list) {
+      const x = p.x - E.p[0]!, z = p.z - E.p[2]!;
+      if (Math.abs(x) > 12 || Math.abs(z) > 12 || r.broken.has(p)) continue;
+      const side = x * E.r[0]! + z * E.r[2]!, ahead = x * E.f[0]! + z * E.f[2]!, k = brush(Math.max(0, Math.abs(side) - p.r), ahead, v, p.r), e = side > 0 ? 1 : 0;
+      sum[e]! += k; px[e]! += p.x * k; py[e]! += (p.y + 1.2) * k; pz[e]! += p.z * k;
+    }
+    for (const [e, id] of (['izq', 'der'] as const).entries()) {
+      const k = Math.min(1.2, sum[e]!), l = this.loops[id];
+      if (k > 0.01) this.spots[id].aim(E, px[e]! / sum[e]!, py[e]! / sum[e]!, pz[e]! / sum[e]!, at);
+      this.set(l.gain.gain, k * 0.9, at, 0.022);
+      this.set(l.cut.frequency, 380 + v * 13 + k * 260, at, 0.03);
+    }
   }
 
   mute(on: boolean): void {
@@ -390,14 +436,22 @@ export class Sound {
     const L = this.loops;
     if (!r || !playing) {
       for (const m of [this.mine, ...this.others.values()]) m?.hush(at);
-      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, this.whistle.gain, this.chop, this.round.peligro.gain, this.round.gente.gain]) this.set(g.gain, 0, at, 0.05);
+      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, L.lluvia.gain, L.techo.gain, L.izq.gain, L.der.gain, this.whistle.gain, this.chop, this.round.peligro.gain, this.round.gente.gain]) this.set(g.gain, 0, at, 0.05);
       return;
     }
     // Desde una cámara lejana, el carro propio suena según a cuánto está y cambia de tono al pasar.
     const me = r.racers[0]!, c = me.car, ear = this.ear, gone = ear ? Math.hypot(c.x - ear.x, c.y - ear.y, c.z - ear.z) : 0, by = ear ? (1.5 * clamp(1 - gone / 260, 0, 1)) / (1 + gone / 16) : 1, bend = ear && gone > 1 ? clamp(1 - (c.vx * (c.x - ear.x) + c.vz * (c.z - ear.z)) / gone / 340, 0.85, 1.15) : 1;
     axes(c, this.ax);
-    const E = this.listen(c), A = this.ax, tail = c.spec.size[2] / 2;
+    const E = this.listen(c), A = this.ax, tail = c.spec.size[2] / 2, v0 = Math.hypot(c.vx, c.vz);
     if (this.chopper) this.spots.heli.aim(E, ...this.chopper, at);
+    // El motor va adelante y el escape atrás, cada uno a su lado, como en un carro de verdad.
+    const from = (side: number, up: number, front: number): [number, number, number] => [c.x + A[0]! * side + A[3]! * up + A[6]! * front, c.y + A[1]! * side + A[4]! * up + A[7]! * front, c.z + A[2]! * side + A[5]! * up + A[8]! * front];
+    this.spots.capo.aim(E, ...from(0.75, 0.1, tail * 0.85), at);
+    this.spots.cola.aim(E, ...from(-0.95, -0.1, -tail), at);
+    this.set(this.rim.gain, ear ? 0.12 : RIM, at, 0.1);
+    this.passing(r, E, ear ? 0 : v0, at);
+    this.set(L.lluvia.gain.gain, this.rain * 0.05, at, 0.3);
+    this.set(L.techo.gain.gain, ear ? 0 : this.rain * 0.3, at, 0.3);
     this.spots.escape.aim(E, c.x - A[6]! * tail, c.y - A[7]! * tail, c.z - A[8]! * tail, at);
     // Lo que persigue viene por la vía, de atrás.
     if (r.chaser?.on) { const d = Math.max(4, c.s - r.chaser.s); this.spots.cazador.aim(E, c.x - A[6]! * d, c.y, c.z - A[8]! * d, at); }

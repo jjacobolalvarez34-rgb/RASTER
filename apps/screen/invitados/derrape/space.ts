@@ -19,6 +19,12 @@ export function toward(e: Ears, x: number, y: number, z: number): { right: numbe
 /** Cuánto se apagan los agudos, en decibeles: atrás y abajo suena más opaco; arriba, un poco más claro. */
 export const shade = (up: number, front: number): number => -9 * Math.max(0, -front) ** 0.8 - 4 * Math.max(0, -up) + 3 * Math.max(0, up);
 
+/** Lo que se come el aire: de lejos llegan menos agudos, y por eso se nota que está lejos. */
+export const haze = (far: number): number => -Math.min(12, Math.max(0, far - 12) / 9);
+/** Qué tanto zumba algo quieto al pasarle por el lado: solo muy cerca y rápido. `side` y `ahead`, en metros desde los oídos. */
+export const brush = (side: number, ahead: number, speed: number, size: number): number =>
+  Math.min(1, Math.max(0, (speed - 11) / 30)) ** 1.4 * Math.min(1.3, 0.35 + size * 0.6) * Math.exp(-((ahead / 2.6) ** 2) - (Math.max(0, Math.abs(side) - 1.4) / 2.6) ** 2);
+
 /** Un lugar del que sale sonido. La distancia no la maneja él: cada sonido ya sabe qué tan fuerte llega. */
 export class Place {
   readonly in: BiquadFilterNode;
@@ -40,7 +46,7 @@ export class Place {
     o.positionX.setValueAtTime(this.plain ? side : t.right, at);
     o.positionY.setValueAtTime(this.plain ? 0 : t.up, at);
     o.positionZ.setValueAtTime(this.plain ? -Math.sqrt(1 - side * side) : -t.front, at);
-    this.in.gain.setTargetAtTime(this.plain ? 0 : shade(t.up, t.front), at, 0.05);
+    this.in.gain.setTargetAtTime(this.plain ? 0 : shade(t.up, t.front) + haze(Math.hypot(x - e.p[0]!, y - e.p[1]!, z - e.p[2]!)), at, 0.05);
   }
   close(): void { this.in.disconnect(); this.out.disconnect(); }
 }

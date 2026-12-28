@@ -7,6 +7,7 @@
 import { applyHomography, cssMatrix3d, homography, TEAM_COLOR_VAR, type Mat3, type OrugaEventView, type OrugaFrame, type OrugaTankView, type OrugaPower, type OrugaWeapon, type Quad, type TrazoPlaneView, DEFAULT_TANK } from '@raster/shared';
 import { drawCardBadge, drawTankBody, drawTankCannon, drawTankWreck, Shake, SHAKE, shakeTransform } from '@raster/brand';
 import { cardOf } from '../card/cards.ts';
+import { gameBox } from '../input/touch-pad.ts';
 import { paintLight, paintSlab, paintStage, paintSweep, seeded, type StageBiome } from './trazo-look';
 import { BLAST_LIFE, blastSmoke, drawBlast, drawPuff, makeBlast, muzzlePuffs, stepPuff, type Blast, type Puff } from './trazo-fx';
 import { gameTitle } from './game-title';
@@ -134,16 +135,15 @@ export class OrugaScene {
   // ─── La pared ──────────────────────────────────────────────────────────────
 
   private syncPlane(frame: OrugaFrame): void {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
     const def = frame.plane;
-    const key = JSON.stringify([def, vw, vh]);
+    const box = gameBox(def.w / def.h);
+    const key = JSON.stringify([def, box]);
     if (key === this.planeKey) return;
     this.planeKey = key;
     this.def = def;
     this.canvas?.remove();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const quadPx = [0, 1, 2, 3].map((k) => ({ x: def.quad[k * 2]! * vw, y: def.quad[k * 2 + 1]! * vh })) as Quad;
+    const quadPx = [0, 1, 2, 3].map((k) => ({ x: box.x + def.quad[k * 2]! * box.w, y: box.y + def.quad[k * 2 + 1]! * box.h })) as Quad;
     this.fromScreen = homography(quadPx, [
       { x: 0, y: 0 },
       { x: def.w, y: 0 },

@@ -37,7 +37,7 @@ export class Lineup {
   private readonly pressTimers = new Map<string, number>();
   private noteTimer = 0;
 
-  constructor(host: HTMLElement, handlers: { start(): void; back(): void }) {
+  constructor(host: HTMLElement, handlers: { start(): void; back(): void; tank(id: string, dir: 'down' | 'left' | 'right'): void }) {
     this.el.className = 'lineup';
     this.el.hidden = true;
     this.el.setAttribute('role', 'dialog');
@@ -52,6 +52,13 @@ export class Lineup {
     h.textContent = '¿Quién juega?';
     this.list.className = 'lineup-list';
     this.list.dataset.testid = 'lineup-list';
+    // Con el dedo o el mouse: los lados del tanque cambian la opción; el centro pasa a la otra parte.
+    this.list.addEventListener('click', (e) => {
+      const at = e.target as HTMLElement, box = at.closest('.lineup-tank')?.getBoundingClientRect(), id = at.closest<HTMLElement>('.lineup-card')?.dataset.id;
+      if (!box || !id) return;
+      const x = (e.clientX - box.left) / box.width;
+      handlers.tank(id, x < 0.33 ? 'left' : x > 0.67 ? 'right' : 'down');
+    });
     this.note.className = 'lineup-note';
     this.note.dataset.testid = 'lineup-note';
     this.note.setAttribute('aria-live', 'polite');
@@ -180,7 +187,7 @@ function tankPicker(t: { style: TankStyle; part: number }, li: HTMLElement): HTM
   label.dataset.testid = 'lineup-tank-part';
   label.textContent = `< ${part.label}: ${part.options[t.style[part.key]]} >`;
   const help = document.createElement('small');
-  help.textContent = 'Cruz: arma tu tanque';
+  help.textContent = matchMedia('(pointer: coarse)').matches ? 'Lados: cambiar · centro: otra parte' : 'Cruz: arma tu tanque';
   box.append(canvas, label, help);
   // Se dibuja cuando la tarjeta ya está en la página (antes no tiene tamaño), con el color del jugador.
   requestAnimationFrame(() => {

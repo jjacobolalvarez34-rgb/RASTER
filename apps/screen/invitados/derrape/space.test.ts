@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { left } from './sound.ts';
-import { seen, shade, toward } from './space.ts';
+import { brush, haze, seen, shade, toward } from './space.ts';
 
 // Mirando hacia +z, con el cielo en +y: la derecha queda en -x.
 const E = seen([0, 1, 0], [0, 0, 5], [0, 1, 0]);
@@ -39,5 +39,15 @@ describe('DAKART: pausar a quien narra', () => {
     expect(left(words, 12.06)).toHaveLength(1);
     expect(left(words, 12.06)[0]!.from).toBeCloseTo(41);
     expect(left(words, 14.05)).toEqual([]);
+  });
+  it('lo lejano se apaga poco a poco y nunca del todo', () => {
+    expect(haze(5)).toBeCloseTo(0);
+    expect(haze(60)).toBeLessThan(haze(30));
+    expect(haze(9999)).toBe(-12);
+  });
+  it('una pared al lado se oye pasar; lejos, o andando despacio, no', () => {
+    expect(brush(2, 0, 40, 4)).toBeGreaterThan(brush(8, 0, 40, 4));
+    expect(brush(2, 0, 40, 4)).toBeGreaterThan(brush(2, 0, 8, 4));
+    expect(brush(80, 0, 40, 4)).toBe(0);
   });
 });

@@ -322,7 +322,11 @@ guestFrame.addEventListener('load', () => {
 });
 // Un juego invitado pide el menú de pausa de RASTER. Con `menu: true` lo pide desde su propia pausa (D-172).
 window.addEventListener('message', (e) => {
-  if (e.source !== guestFrame.contentWindow || (e.data as { raster?: unknown } | null)?.raster !== 'pausa') return;
+  if (e.source !== guestFrame.contentWindow) return;
+  const ask = (e.data as { raster?: unknown } | null)?.raster;
+  // Un juego con sus propios controles táctiles también trae su salida.
+  if (ask === 'salir') return void modes.back();
+  if (ask !== 'pausa') return;
   modes.requestPause((e.data as { menu?: unknown }).menu === true);
 });
 
@@ -704,7 +708,8 @@ const modes: Modes = new Modes({
   montajes: () => (output ? { list: output.current.montajes, current: output.current.montaje } : null),
   orugaAim: (x, y, playerId) => oruga.aimFromScreen(x, y, playerId),
   // Primero el teclado en pantalla (si hay un campo de texto), después el editor de superficies.
-  padHook: (button, pressed) => ((osk.isOpen || music.isOpen) && osk.onPad(button, pressed)) || music.onPad(button, pressed, modes.guestLive) || osk.onPad(button, pressed) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
+  // El mando dibujado en el celular no abre ese teclado: el celular ya trae el suyo.
+  padHook: (button, pressed, finger) => ((osk.isOpen || music.isOpen) && osk.onPad(button, pressed)) || music.onPad(button, pressed, modes.guestLive) || (!finger && osk.onPad(button, pressed)) || account.onPad(button, pressed) || community.onPad(button, pressed) || art.onPad(button, pressed) || vpn.onPad(button, pressed) || (!!output?.editing && !!editor?.onPad(button, pressed)),
   guestFrame,
   qr: (url) => renderSVG(url, { border: 2, ecc: 'M' }),
   blocked: () => !!output?.editing || account.isOpen || community.isOpen || art.isOpen || vpn.isOpen,

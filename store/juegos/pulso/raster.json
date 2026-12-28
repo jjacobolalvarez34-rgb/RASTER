@@ -37,5 +37,6 @@
   ],
   "gestures": true,
   "padEvents": true,
+  "touch": true,
   "controls": "Mando: A o RT salta (mantener sube más) · B o RB dash · LT cae · X onda · Y golpe · LB rebobina · Start pausa. Celular: tocar salta, deslizar → dash, ← rebobina, ↓ cae."
 }

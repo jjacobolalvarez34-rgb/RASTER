@@ -1,7 +1,8 @@
 // Teclado en pantalla para escribir con el mando (pedido del dueño: "con control no puedo escribir").
 // Sirve para cualquier campo de texto de la pantalla y de los juegos invitados (mismo origen):
 // se abre solo cuando un campo recibe el foco y hace poco se usó un mando, o con A sobre un
-// campo enfocado. Se maneja con la cruz o el stick (mantener repite), A escribe, B borra,
+// campo enfocado. Se cierra con Select, Escape, su tecla «Cerrar», un clic por fuera, B con el campo vacío o al
+// empezar a escribir con un teclado de verdad; lo escrito se queda. Se maneja con la cruz o el stick (mantener repite), A escribe, B borra,
 // X espacio, Y mayúsculas, LB y RB mueven el cursor, Start acepta. Con el teclado físico no
 // aparece nunca: quien tiene teclado, escribe con él.
 
@@ -28,7 +29,7 @@ const TEXT: Key[][] = [
   k('qwertyuiop'),
   k('asdfghjklñ'),
   [...k('zxcvbnm'), ...k(',.-')],
-  [act('Mayús', 'shift', 2), { label: '@', value: '@' }, { label: '_', value: '_' }, act('Espacio', 'space', 3), act('Borrar', 'back', 2), act('Listo', 'done', 2)],
+  [act('Mayús', 'shift', 2), { label: '@', value: '@' }, { label: '_', value: '_' }, act('Espacio', 'space', 3), act('Borrar', 'back', 2), act('Cerrar', 'close', 2), act('Listo', 'done', 2)],
 ];
 const EMAIL_EXTRA: Key[] = [{ label: '.com', value: '.com', w: 2 }, { label: 'gmail', value: 'gmail', w: 2 }];
 const NUMBER: Key[][] = [k('789'), k('456'), k('123'), [...k(',0'), act('Borrar', 'back')], [act('Cerrar', 'close'), act('Listo', 'done', 2)]];
@@ -67,7 +68,7 @@ export class ScreenKeyboard {
     this.grid.className = 'osk-grid';
     const help = document.createElement('p');
     help.className = 'osk-help';
-    help.textContent = 'A escribe · B borra · X espacio · Y mayúsculas · LB/RB cursor · Start listo';
+    help.textContent = 'A escribe · B borra · X espacio · Y mayúsculas · LB/RB cursor · Start listo · Select cerrar';
     const box = document.createElement('div');
     box.className = 'osk-box';
     box.append(this.title, this.preview, this.grid, help);
@@ -99,6 +100,24 @@ export class ScreenKeyboard {
       const t = e.target as Element;
       if (isTextField(t) && !movingByCross() && performance.now() - this.padAt < 15000) this.open(t);
     });
+    // Un teclado de verdad manda: Escape solo cierra este; cualquier otra tecla lo cierra y se escribe.
+    doc.addEventListener('keydown', (e) => {
+      if (!e.isTrusted) return;
+      this.padAt = -Infinity;
+      if (!this.isOpen) return;
+      this.close();
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+    // Con el mouse o el dedo por fuera se cierra, y tocar otro campo no lo vuelve a abrir.
+    doc.addEventListener('pointerdown', (e) => {
+      if (this.el.contains(e.target as Node)) return;
+      this.padAt = -Infinity;
+      if (this.isOpen) this.close();
+    }, true);
+    // El campo perdió el foco (se cerró su ventana, se pasó a otra parte).
+    doc.addEventListener('focusout', () => setTimeout(() => { if (this.isOpen && document.hasFocus() && !this.focusedField()) this.close(); }, 60));
   }
 
   /** Abre el teclado para un campo. */
@@ -154,7 +173,7 @@ export class ScreenKeyboard {
       }, 350);
       this.repeat = { button, timer };
     } else if (button === 'a') this.press();
-    else if (button === 'b') this.edit('back');
+    else if (button === 'b') { if (this.field.value) this.edit('back'); else this.close(); }
     else if (button === 'x') this.edit('space');
     else if (button === 'y') this.edit('shift');
     else if (button === 'lb') this.edit('left');

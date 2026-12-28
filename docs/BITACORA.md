@@ -7912,3 +7912,62 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Sin comprobar:** no se volvió a medir en el navegador el último ajuste de los motores, de 0,3 a 0,2.
 
 **Pendiente del usuario:** oír la transmisión y decir si le gusta; correr `pnpm publicar` en `apps/sala`.
+
+## 2026-12-28 — Paso 206: DAKART con audífonos (se terminó en el Paso 207)
+
+**Pedido del dueño:** mejorar los sonidos con audífonos. A mitad de la tarea pidió pausa para probar el último push.
+
+**Lo que se encontró:** manejando, lo que llegaba a los dos oídos era 98 a 99 % igual. El motor propio iba al centro y tapaba lo demás.
+
+**Qué se hizo** (`sound.ts`, `space.ts`, y un poco en `stage.ts`, `derrape.ts` y `race.ts`)
+- El motor propio se reparte: graves al centro, motor adelante, escape atrás y rebotes distintos en cada oído. Con "Sonido con ubicación" apagado va entero al centro, como antes.
+- Lo lejano pierde agudos.
+- Árboles, piedras, postes y casas zumban al pasarles cerca.
+- La lluvia suena. Antes no tenía sonido.
+
+**Medido** (8 segundos en bosque y selva)
+- Los agudos de los dos oídos pasaron de 99 % iguales a entre 13 y 30 %. El volumen total quedó a menos de 1 dB del de antes.
+- Calcular un segundo de sonido pasó de 177 a 204 milésimas.
+- **Problema abierto:** el sonido perdió entre 8 y 10 dB de 1.000 a 8.000 Hz. El motor queda opaco.
+
+**Sin hacer:** pruebas de lo nuevo, la suite y el estilo. Los tipos pasaron antes del último ajuste de volúmenes.
+
+**Sigue:** devolverle el brillo al motor, volver a medir (`.tmp/oido/mide.cjs` y `gasto.cjs`), escribir pruebas de `haze` y `brush`, anotar la decisión y actualizar `DAKART.md`. Commit solo cuando el dueño diga que sigamos.
+
+**Pendiente del usuario:** probar el push `b16175d`, correr `pnpm publicar` en `apps/sala` y decir qué no le gustó del nivel de Find Your Flame.
+
+## 2026-12-28 — Paso 207: RASTER en el celular, instalable, y se cierran audífonos y teclado
+
+**Pedido del dueño (urgente, sin estar presente):** que RASTER en el celular no se corra, que la app web se pueda instalar, que los controles sirvan en los juegos, sobre todo en DAKART y PULSO, y que los botones no estorben. También revisar cómo se abre y se cierra el teclado de consola.
+
+**Qué se hizo**
+- **La página quieta:** no se corre, no rebota y no se acerca con dos dedos, tampoco dentro de los juegos.
+- **DAKART con controles propios en pantalla** (D-179): franja para girar, pedales, nitro, cámara y pausa. La carta, la foto, la transmisión y la escuela también se manejan con el dedo. Los letreros se acomodaron arriba y el menú cabe casi entero.
+- **PULSO:** los botones redondos tapaban JUGAR; la pausa no respondía con el otro pulgar en la pantalla; dos dedos corrían la página. Arreglado, y tiene SALIR en la portada.
+- **TANKS y STICKBRAWL** se dibujan entre los pulgares: antes la cruz tapaba el tanque propio. En SLATER.IO se quitó el botón B, que no hacía nada.
+- **"¿Quién juega?" y los modos** caben en el celular y se tocan. Quien toca el juego ya está adentro. No se pregunta por el montaje.
+- **La pausa** pone "Catálogo de juegos" de segundo y ya no queda debajo del mando.
+- **Se instala** (D-180): "Instalar" en el inicio, abre sin internet, y "atrás" en Android va paso a paso en vez de cerrar.
+- **Teclado de consola:** solo lo abre el mando. Se cierra con Select, Escape, la tecla Cerrar, un clic afuera o B con el campo vacío, y se quita al escribir en un teclado de verdad.
+- **Audífonos** (D-178, viene del Paso 206): el motor recuperó el brillo, y se escribieron las pruebas de `haze` y `brush`.
+
+**Cómo se probó**
+- Pruebas de lógica de RASTER: 1.225, todas pasan. Tipos y estilo, limpios.
+- En el navegador, el mando táctil y los dos casos del teclado de consola. La prueba del mando encontró que "Volver" a veces no salía; se corrigió. No se corrió la partida simulada completa.
+- La web compilada como se publica: 11 de 11, con dos pruebas nuevas (instalar y abrir sin internet, y el celular). La primera vez falló instalar, por un comentario agregado el mismo día; quedó corregido.
+- Recorridos con un celular simulado de 800 x 360, 844 x 390 con muesca, 667 x 331 y vertical, con varios dedos a la vez. DAKART abrió y corrió sin internet.
+- Audífonos, 8 segundos en bosque y selva: hasta 8.000 Hz el sonido quedó a menos de 1,5 dB del de antes, y lo que llega a los dos oídos pasó de 98 a 72 % igual.
+- PULSO: sus 208 pruebas, por partes. Falló una que listaba las opciones de la portada; se le agregó SALIR.
+
+**Sin comprobar**
+- Nada de esto se ha visto en un celular de verdad. El iPhone no se puede simular aquí: en él la instalación es a mano.
+- La sala con amigos de DAKART desde el celular no se probó: necesita la sala publicada.
+
+**Pendiente del usuario**
+1. En el celular, abrir `rastermamut.pages.dev/jugar/` unos minutos después del push, girarlo y tocar Instalar.
+2. Jugar DAKART y PULSO, y decir si algún botón queda incómodo.
+3. Oír DAKART con audífonos.
+4. Decir qué no le gustó del nivel de Find Your Flame.
+5. Correr `pnpm publicar` en `apps/sala`.
+
+**Sigue:** lo que diga después de probarlo. No se compiló ningún instalador: el dueño pidió esperar.

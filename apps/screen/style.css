@@ -12,6 +12,20 @@ body {
   overflow: hidden;
   cursor: none;
 }
+/* En el celular la página no se corre, no rebota y no se acerca con dos dedos: solo ruedan las listas. */
+@media (pointer: coarse) {
+  html,
+  body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    overscroll-behavior: none;
+    touch-action: pan-x pan-y;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
 
 body {
   font-family: var(--raster-font-mono);
@@ -4770,6 +4784,7 @@ p.ce-field {
 }
 .touch-top {
   position: absolute;
+  flex-direction: column;
   top: max(10px, env(safe-area-inset-top));
   right: max(10px, env(safe-area-inset-right));
   display: flex;
@@ -4858,6 +4873,18 @@ p.ce-field {
   background: rgba(242, 242, 242, 0.22);
   transform: scale(0.94);
 }
+/* Tercer botón (RISCO: agarrarse), a la izquierda de A. */
+.touch-btn.is-c {
+  right: 106%;
+  top: 0;
+  width: 38%;
+  color: var(--raster-white);
+}
+.touch-btn.is-c[hidden],
+.touch-pad.no-b:not(.is-menu) .is-b,
+.touch-pad.is-own:not(.is-menu) {
+  display: none;
+}
 /* En el catálogo no hacen falta Pausa ni Salir (tiene su propio botón de volver). */
 body.mode-consola:not(.console-playing) .touch-top {
   display: none;
@@ -4865,6 +4892,22 @@ body.mode-consola:not(.console-playing) .touch-top {
 /* En el catálogo se toca la tarjeta directo: el mando aparece al elegir (¿Quién juega?) y en el juego. */
 body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   display: none;
+}
+/* Los menús se tocan: solo queda «Volver», donde el menú no lo trae. */
+.touch-pad.is-menu :is(.touch-dpad, .touch-face, .touch-small:not(.is-back)),
+.touch-pad:not(.is-menu) .is-back,
+.touch-pad.is-lineup .touch-top {
+  display: none;
+}
+body.mode-consola:not(.console-playing) .touch-pad.is-menu:not(.is-lineup) .touch-top {
+  display: flex;
+}
+@media (pointer: coarse) {
+  .lineup .pause-help,
+  .mode-cards-help,
+  .pause-help {
+    display: none;
+  }
 }
 /* En vertical RASTER es una tira chica (16:9, como la pared): se pide girar el celular. */
 .touch-turn {
@@ -4935,6 +4978,49 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
   border: 0;
   background: var(--raster-red);
   color: var(--raster-black);
+}
+.touch-turn button[hidden] {
+  display: none;
+}
+/* Cómo se instala, donde el navegador no trae el botón. */
+.install-card {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.86);
+  color: var(--raster-white);
+  font: 16px/1.45 var(--raster-font-mono);
+  cursor: default;
+}
+.install-card > div {
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  padding: 20px 24px;
+  background: var(--raster-black);
+  border: 2px solid var(--raster-gray);
+}
+.install-card h2 {
+  margin: 0 0 12px;
+  font: 900 22px/1.1 var(--raster-font-display);
+}
+.install-card ol {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding-left: 24px;
+}
+.install-card button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  background: var(--raster-white);
+  color: var(--raster-black);
+  font: 700 16px var(--raster-font-mono);
+  cursor: pointer;
 }
 .touch-turn-skip {
   border: 1px solid var(--raster-line);
@@ -5876,5 +5962,89 @@ body.mode-consola:not(.console-playing) .touch-pad:not(.is-menu) {
 @media (prefers-reduced-motion: reduce) {
   .cm-viewer {
     animation: none;
+  }
+}
+
+/* "¿Quién juega?" y los modos en un celular acostado: todo a la vista, sin rodar. */
+@media (max-height: 480px) {
+  .lineup-box {
+    padding: 14px 22px 14px;
+  }
+  .lineup-hero {
+    height: 74px;
+    margin: -14px -22px 12px;
+  }
+  .lineup-hero-text {
+    left: 22px;
+    bottom: 12px;
+  }
+  .lineup-hero .lineup-game,
+  .lineup-hero .lineup-game.is-long {
+    font-size: 30px;
+  }
+  .lineup-tagline {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .lineup .pause-title {
+    font-size: 22px;
+  }
+  .lineup-card {
+    min-height: 0;
+    padding: 10px 14px 10px 20px;
+  }
+  .lineup-name {
+    font-size: 22px;
+  }
+  /* El tanque al lado del nombre, y «Empezar» siempre a la vista. */
+  .lineup-card:has(.lineup-tank) {
+    grid-column: span 2;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .lineup-tank {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    margin-top: 0;
+  }
+  .lineup-actions {
+    position: sticky;
+    bottom: -14px;
+    padding: 6px 0 10px;
+    background: var(--raster-black);
+  }
+  .lineup-note {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .lineup-btn {
+    min-height: 44px;
+    padding: 8px 20px;
+    font-size: 17px;
+  }
+  .mode-cards {
+    padding: 8px 4vw;
+  }
+  .mode-cards-title {
+    margin: 0 0 14px;
+    font-size: 28px;
+  }
+  .mode-card {
+    padding: 12px 14px;
+  }
+  .mode-card-art svg {
+    max-height: 17vh;
+  }
+  .mode-card h3 {
+    margin: 6px 0;
+    font-size: 20px;
+  }
+  .mode-card-rules {
+    gap: 3px;
+    font-size: 13px;
+  }
+  .mode-card-foot {
+    padding-top: 6px;
+    font-size: 12px;
   }
 }

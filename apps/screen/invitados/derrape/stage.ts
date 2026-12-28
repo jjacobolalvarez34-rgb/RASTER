@@ -100,6 +100,8 @@ export class Stage {
   /** Lo que está al aire en la transmisión; sin ella, la cámara es la del jugador. */
   tv: Tv | null = null;
   readonly heli = new Heli();
+  /** Cuánto llueve donde se está mirando, de 0 a 1. */
+  pouring = 0;
   /** Quién habla en la cabina. */
   talking = -1;
   /** Alrededor de qué se dibuja: el carro propio, o lo que mira la televisión. */
@@ -460,6 +462,7 @@ export class Stage {
     this.load(r.track);
     const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = r.tale ? stormy(this.mood, storm(r.tale, r.time), r.tale.sky.rain) : this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop && !this.home;
     this.crater(t, dt);
+    this.pouring = mood.rain === 'lluvia' ? mood.pour ?? POUR : 0;
     // El temblor sacude la cámara mientras dura, y se va apagando.
     if (this.tremor > 0 && dt > 0) { this.tremor -= dt; this.shake = Math.max(this.shake, this.force * 0.75 * Math.min(1, this.tremor)); }
     const mid = (this.mid = tv ? { x: tv.look[0], z: tv.look[2] } : { x: c.x, z: c.z });

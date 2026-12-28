@@ -1974,7 +1974,7 @@ test('teclado en pantalla en PULSO: se escribe en su buscador y B borra sin cerr
   await expect(frame.locator('#import')).toHaveClass(/\bon\b/);
   // Se viene usando el mando: al enfocar el buscador sale el teclado de RASTER.
   await tap(15);
-  await frame.locator('#ytQ').click();
+  await frame.locator('#ytQ').focus(); // con un clic no: quien usa el mouse no quiere el teclado del mando
   const osk = page.getByTestId('osk');
   await expect(osk).toBeVisible();
   await tap(0); // A: una letra
@@ -3617,18 +3617,16 @@ test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vu
       el.dispatchEvent(new PointerEvent('pointerup', init));
     });
   await page.locator('.game-card[data-id="trazo"]').tap();
-  await expect(pad).toBeVisible();
-  await expect(page.getByTestId('lineup-pad-8')).not.toHaveClass(/is-in/);
-  await tap(page.getByTestId('touch-a')); // A: entra
+  // Quien toca es quien juega: ya está adentro, y los menús se tocan sin el mando encima (D-179).
   await expect(page.getByTestId('lineup-pad-8')).toHaveClass(/is-in/);
   await expect(page.getByTestId('lineup-pad-8')).toContainText('En pantalla');
-  await tap(page.getByTestId('touch-a')); // empezar
-  const pick = page.getByTestId('montaje-pick');
-  await expect(pick).toBeVisible();
-  await tap(page.getByTestId('touch-a'));
+  await expect(dpad).toBeHidden();
+  await page.getByTestId('lineup-start').tap();
   await expect(page.getByTestId('mode-cards')).toBeVisible();
-  await tap(page.getByTestId('touch-a')); // juntos contra las sombras
+  await expect(page.getByTestId('touch-back')).toBeVisible();
+  await page.locator('.mode-card').first().tap(); // juntos contra las sombras
   await expect(page.getByTestId('mode-cards')).toBeHidden();
+  await expect(dpad).toBeVisible();
   type Dbg = { frames: number; heroes: { x: number }[] };
   const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
   await expect.poll(async () => (await dbg()).frames, { timeout: 8000 }).toBeGreaterThan(0);

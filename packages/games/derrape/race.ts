@@ -607,7 +607,7 @@ function crossed(r: Race, a: Racer): boolean {
 
 const around: Prop[][] = [];
 /** Lo que hay cerca del carro: en una pista, por tramo; en el mundo abierto, por los cuadros que toca. */
-function nearby(t: Track, c: Car, camp: Prop[], goal: Arrival | null): Prop[][] {
+export function nearby(t: Track, c: Car, camp: Prop[], goal: Arrival | null): Prop[][] {
   around.length = 0;
   if (!t.world) { const l = t.solids[Math.floor(c.s / 16)]; if (l) around.push(l); return around; }
   const at = (v: number): number => clamp(Math.floor((v + SIDE / 2) / PLOT), 0, PLOTS - 1), x0 = at(c.x - 5), x1 = at(c.x + 5), z0 = at(c.z - 5), z1 = at(c.z + 5);

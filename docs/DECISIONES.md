@@ -1679,3 +1679,39 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - **Marisol es Cristina,** de la biblioteca de ElevenLabs. El dueño aprobó Cristina o Natalia.
 - **La música es de estudio de televisión, muy baja,** en una sola pista que da la vuelta. La primera, hecha por código, le pareció horrible y muy dura.
 - **En la transmisión completa los motores quedan detrás de las voces.** Sonaban casi igual de fuerte. Manejando no cambian.
+
+## D-178 — El carro propio de DAKART se oye alrededor de quien maneja (2026-12-28)
+
+**Por qué:** el dueño pidió mejorar el sonido con audífonos. Manejando, los dos oídos recibían casi lo mismo (98 a 99 % igual): el motor propio iba entero al centro y tapaba lo que sí tenía lugar.
+
+**Decisión**
+- **El motor propio se reparte:** graves al centro, motor adelante, escape atrás y rebotes distintos en cada oído. Cambia lo que decía D-171, que lo dejaba quieto en el centro.
+- **Lo lejano pierde agudos** y lo que pasa cerca (árboles, postes, casas) zumba. Así la distancia se nota sin subir el volumen.
+- **"Sonido con ubicación" apagado** lo deja todo al centro, como antes. Sirve para el parlante de un bar.
+
+## D-179 — Los controles en la pantalla del celular (2026-12-28)
+
+**Por qué:** el dueño pidió con urgencia que RASTER en el celular no se corra, que los controles sirvan en los juegos, sobre todo en DAKART y PULSO, y que los botones no estorben.
+
+**Decisión**
+- **Un juego puede dibujar sus propios controles:** lo dice con `"touch": true` en su `raster.json`, y RASTER quita los suyos. DAKART y PULSO lo usan. Una cruz con A y B no alcanza para manejar un carro.
+- **DAKART: franja para girar a la izquierda, pedales a la derecha.** La franja gira poco o mucho según dónde esté el dedo. Un solo pulgar sostiene el acelerador y se desliza al nitro o al freno de mano.
+- **PULSO sigue con sus gestos** (tocar, deslizar, dos dedos). Solo se le quitó lo que tapaba y se le puso una salida.
+- **El juego va entre los pulgares.** TANKS y STICKBRAWL se dibujan en el hueco que deja el mando, con su forma. Se ven más chicos, pero nada queda debajo de un botón.
+- **Los menús se tocan.** El mando solo sale jugando. En "¿Quién juega?", quien toca el juego ya está adentro.
+- **La página no se corre ni se acerca con dos dedos.** RASTER se lo impide también a los juegos invitados.
+
+**Se dejó por fuera:** mover o agrandar los botones a gusto, y girar inclinando el celular.
+
+## D-180 — RASTER se instala desde la página (2026-12-28)
+
+**Por qué:** el dueño pidió poder instalar la versión web como aplicación.
+
+**Decisión**
+- **Es la misma página,** con un manifiesto y un guardador propio (`apps/screen/web/app/sw.js`), sin dependencias nuevas. Abre a pantalla completa y acostada, con su ícono.
+- **Con internet manda lo publicado;** sin internet, lo guardado. Nadie se queda en una versión vieja.
+- **Al instalar se guarda lo básico.** Cada juego grande se guarda al abrirlo la primera vez: juntos son decenas de megas.
+- **En iPhone se instala a mano** (Compartir, Agregar a inicio), porque Apple no deja ofrecer un botón. RASTER muestra los pasos.
+- **"Atrás" en Android** va del juego a la pausa, al catálogo, al inicio y ahí sí sale. Antes cerraba la partida.
+
+**Límite:** el iPhone puede borrar lo guardado si pasan semanas sin abrirla. Las salas con amigos necesitan internet.

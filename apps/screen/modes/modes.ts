@@ -81,7 +81,7 @@ export interface ModesOptions {
   /** Abre "Con un amigo" (VPN, D-074). Sin esto, la tarjeta no sale. */
   openVpn?: () => void;
   /** Antes que todo: si devuelve true, el botón ya se usó (el editor de superficies). */
-  padHook?: (button: PadButton, pressed: boolean) => boolean;
+  padHook?: (button: PadButton, pressed: boolean, finger: boolean) => boolean;
   /** ORUGA: el ángulo desde el cañón del tanque de ese jugador hasta un punto de la pantalla (mouse). */
   orugaAim?: (clientX: number, clientY: number, playerId: string) => number | null;
   /** Montajes guardados del lugar (para "¿Sobre qué montaje?" al abrir un juego de volumen). */
@@ -337,6 +337,7 @@ export class Modes {
 
     // Volver: Android (botón atrás) llama a window.__rasterBack(); en pantalla, los botones.
     (window as unknown as { __rasterBack: () => boolean }).__rasterBack = () => this.back();
+    (window as unknown as { __rasterStep: () => boolean }).__rasterStep = () => this.step();
     byId('back-home').addEventListener('click', () => this.go('inicio'));
     this.guestBack.addEventListener('click', () => this.backToCatalog());
     this.guestSlot = { parent: opts.guestFrame.parentElement!, next: opts.guestFrame.nextSibling };
@@ -353,6 +354,7 @@ export class Modes {
         const angle = p?.playerId ? this.opts.orugaAim?.(e.clientX, e.clientY, p.playerId) : null;
         if (p && angle != null) p.aim(angle);
       };
+      noZoom(window);
       window.addEventListener('pointerdown', aim);
       window.addEventListener('pointermove', aim);
       // Tocar una tarjeta del catálogo abre "¿Quién juega?": ahí aparece el mando.
@@ -395,7 +397,8 @@ export class Modes {
     this.games.addEventListener('scroll', () => this.gameEdges(), { passive: true });
     this.games.addEventListener('click', (e) => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('li');
-      if (li) this.launch([...this.games.children].indexOf(li));
+      // En el celular quien toca es quien juega: entra de una (D-179).
+      if (li) this.launch([...this.games.children].indexOf(li), this.touch ? `pad:${TOUCH_PAD}` : undefined);
     });
     byId('console-back').addEventListener('click', () => this.go('inicio'));
     byId('console-store').addEventListener('click', () => this.openStore());
@@ -443,7 +446,7 @@ export class Modes {
         this.opts.openMusic?.();
       },
     });
-    this.lineup = new Lineup(document.body, { start: () => this.lineupStart(), back: () => this.closeLineup() });
+    this.lineup = new Lineup(document.body, { start: () => this.lineupStart(), back: () => this.closeLineup(), tank: (id, dir) => this.tankInput(id, dir) });
     this.joinPick = new PauseMenu(document.body, (id) => this.pickJoin(id), {
       title: 'Unirme a otro RASTER',
       help: 'Cruz o flechas: elegir · A o Enter: entrar · B o Esc: volver',
@@ -532,6 +535,15 @@ export class Modes {
     return true;
   }
 
+  /** El gesto de "atrás" del celular en la web: un roce del borde no puede botar la partida. Primero la pausa; en la pausa, sale. */
+  step(): boolean {
+    if (this.mode === 'consola' && this.roomMode !== 'lobby' && !this.pause.isOpen) {
+      this.openPause();
+      return true;
+    }
+    return this.back();
+  }
+
   private pointerTimer = 0;
   private wakePointer(): void {
     document.body.classList.remove('cursor-idle');
@@ -583,7 +595,7 @@ export class Modes {
     body.classList.toggle('mode-fiesta', this.mode === 'fiesta');
     body.classList.toggle('console-playing', this.mode === 'consola' && this.roomMode !== 'lobby');
     this.home.hidden = this.mode !== 'inicio';
-    this.touch?.setGame(this.roomMode);
+    this.touch?.setGame(this.guestNow?.id ?? this.roomMode, this.ownTouch);
     this.syncTouch();
     this.consoleEl.hidden = !(this.mode === 'consola' && this.roomMode === 'lobby');
   }
@@ -622,6 +634,7 @@ export class Modes {
     else if (go === 'volver') this.showHomePage(0);
     else if (go === 'salir') this.quit();
     else if (go === 'actualizar') this.startUpdate();
+    else if (go === 'instalar') window.dispatchEvent(new Event('raster-install')); // solo en la web (web/install.ts)
     else if (go === 'cuenta') this.opts.openAccount?.();
     else if (go === 'comunidad') this.opts.openCommunity?.();
     else if (go === 'arte') this.opts.openArt?.();
@@ -861,7 +874,7 @@ export class Modes {
       const id = `pad:${info.index}`;
       const local = this.pads.get(info.index);
       const inGame = !!local?.joined;
-      out.push({ id, kind: 'pad', name: padName(info), in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: inGame ? 'B: salir' : 'A: entrar', ...this.tankFor(id, inGame) });
+      out.push({ id, kind: 'pad', name: padName(info), in: inGame, color: inGame ? colorOf(local!.playerId) : undefined, hint: info.index === TOUCH_PAD ? '' : inGame ? 'B: salir' : 'A: entrar', ...this.tankFor(id, inGame) });
     }
     const keys = [
       { name: 'Flechas', join: 'Enter: entrar', leave: 'Retroceso: salir' },
@@ -945,6 +958,7 @@ export class Modes {
     if (item?.id === 'estela') this.startEstela();
     else if (item?.id === 'trazo') this.askMontaje();
     else if (item?.id === 'oruga') this.askOrugaMode();
+    this.syncTouch(); // puede llegar un momento después del toque
   }
 
   /** "¿Cómo juegan?" de ORUGA: todos contra todos, o juntos contra la máquina (bots). */
@@ -1036,7 +1050,8 @@ export class Modes {
 
   /** Antes de TRAZO: sobre qué montaje se juega (el de ahora viene marcado: A y listo). */
   private askMontaje(): void {
-    const info = this.opts.montajes?.();
+    // En el celular no hay pared que medir: se juega sobre lo que haya, sin preguntar.
+    const info = this.touch ? undefined : this.opts.montajes?.();
     if (!info) {
       this.trazoEmpty = false;
       this.askTrazoMode();
@@ -1163,24 +1178,28 @@ export class Modes {
     const own = this.roomMode === 'estela' || this.roomMode === 'trazo' || this.roomMode === 'oruga';
     const guest = this.roomMode === 'invitado';
     const items: PauseItem[] = [{ id: 'seguir', label: fromGame ? 'Volver al juego' : 'Seguir' }];
+    // Con los dedos, lo que más se busca va arriba y a la vista; ajustar el proyector y las teclas sobran (D-179).
+    const fingers = !!this.touch;
+    if (fingers) items.push({ id: 'catalogo', label: 'Catálogo de juegos' });
     if (own || guest) items.push({ id: 'otra', label: 'Volver a empezar' });
     if (own) {
-      if (this.opts.calibrate) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
+      if (this.opts.calibrate && !fingers) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
       this.opts.socket()?.emit('screen:pause', true);
       this.pausedByMenu = true;
     }
     if (guest) {
-      if (this.opts.calibrate) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
+      if (this.opts.calibrate && !fingers) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
       this.pauseGuest(true);
     }
     const snd = this.opts.sound;
-    if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: 'A para cambiar' });
+    if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: fingers ? 'Toca para cambiar' : 'A para cambiar' });
     const lite = this.opts.lite;
     if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
-    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: 'F2, o LB y RB juntos fuera del juego' });
-    items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' });
-    items.push({ id: 'catalogo', label: 'Catálogo de juegos' }, { id: 'inicio', label: 'Salir al inicio' });
+    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: fingers ? '' : 'F2, o LB y RB juntos fuera del juego' });
+    if (!fingers) items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' }, { id: 'catalogo', label: 'Catálogo de juegos' });
+    items.push({ id: 'inicio', label: 'Salir al inicio' });
     this.pause.open(items, 0, this.controlsHelp());
+    this.syncTouch();
   }
 
   /** Cómo se juega lo que está en pantalla, en una línea (va en el menú de pausa). */
@@ -1224,6 +1243,7 @@ export class Modes {
   private closePause(resume = true): void {
     if (!this.pause.isOpen) return;
     this.pause.close();
+    this.syncTouch();
     if (resume) this.pauseGuest(false);
     else this.guestPaused = false;
     if (resume && this.pausedByMenu) {
@@ -1336,11 +1356,18 @@ export class Modes {
     this.pads.clear();
   }
 
+  /** En el celular, con un juego que trae sus propios controles y su propia salida (raster.json "touch"). */
+  private get ownTouch(): boolean {
+    return !!this.touch && !!this.guestNow?.touch;
+  }
+
   /** El mando táctil: en la consola; en el catálogo solo con un menú abierto (si no, se toca la tarjeta). */
   private syncTouch(): void {
     if (!this.touch) return;
-    this.touch.show(this.mode === 'consola');
-    if (!this.lineup) return; // todavía armándose (el constructor llama antes de crear los menús)
+    if (!this.lineup || !this.pause) return void this.touch.show(this.mode === 'consola'); // todavía armándose (el constructor llama antes de crear los menús)
+    this.touch.show(this.mode === 'consola' && !this.pause.isOpen); // la pausa se toca: el mando la taparía
+    // Los menús se tocan directo: el mando no sale encima, solo «Volver» donde el menú no lo trae.
+    this.touch.el.classList.toggle('is-lineup', this.lineup.isOpen);
     this.touch.el.classList.toggle('is-menu', this.lineup.isOpen || this.modePick.isOpen || this.montajePick.isOpen || this.store.isOpen);
   }
 
@@ -1413,7 +1440,7 @@ export class Modes {
       else this.lagTest.hit('Mando');
       return;
     }
-    if (this.opts.padHook?.(button, pressed)) return;
+    if (this.opts.padHook?.(button, pressed, pad === TOUCH_PAD)) return;
     if (this.joinPick.isOpen) {
       if (!pressed) return;
       if (button === 'up' || button === 'left') this.joinPick.move(-1);
@@ -1720,12 +1747,13 @@ export class Modes {
     // Tocar o mover el mouse dentro del juego muestra "Catálogo" unos segundos (en un celular
     // sin teclado ni mando es la forma de salir, además del botón atrás de Android).
     const show = () => {
-      if (this.mode !== 'consola') return;
+      if (this.mode !== 'consola' || this.ownTouch) return;
       this.guestBack.hidden = false;
       this.wakePointer();
     };
     win.addEventListener('pointerdown', show, true);
     win.addEventListener('pointermove', show, true);
+    noZoom(win);
     if (this.mode === 'consola') this.focusGuest();
   }
 
@@ -1735,6 +1763,14 @@ export class Modes {
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => (this.toastEl.hidden = true), 2600);
   }
+}
+
+/** Dos dedos juegan, no acercan la página: el acercamiento la corre y ya no vuelve sola (D-179). */
+function noZoom(win: Window): void {
+  win.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false }); // iPhone
+  const css = win.document.createElement('style');
+  css.textContent = '@media (pointer: coarse) { html { touch-action: pan-x pan-y } }';
+  win.document.head.append(css);
 }
 
 function updateText(s: UpdateState): string {

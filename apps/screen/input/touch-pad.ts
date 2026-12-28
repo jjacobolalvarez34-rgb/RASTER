@@ -28,10 +28,12 @@ export function dpadDirections(dx: number, dy: number, r: number): Set<Dir> {
   return out;
 }
 
-/** Lo que dicen A y B en cada juego (los mismos que en el mando). */
-const HINTS: Record<string, [a: string, b: string]> = {
+/** Lo que dicen los botones en cada juego (los mismos que en el mando). El tercero, RB, solo sale donde sirve. */
+const HINTS: Record<string, [a: string, b: string, rb?: string]> = {
+  estela: ['impulso', ''],
   trazo: ['saltar', 'atacar'],
   oruga: ['disparar', 'poder'],
+  risco: ['saltar', 'dash', 'agarrar'],
 };
 
 /** ¿Se muestra el mando táctil? En la web, en un aparato táctil (o con ?tactil=1 para probar). */
@@ -39,6 +41,27 @@ export function wantsTouchPad(): boolean {
   if (new URLSearchParams(location.search).has('tactil')) return true;
   const web = !!(window as unknown as { __RASTER_WEB__?: boolean }).__RASTER_WEB__;
   return web && matchMedia('(pointer: coarse)').matches;
+}
+
+export interface Box { x: number; y: number; w: number; h: number }
+/** Cuánto pueden montarse los botones en el juego: poco a la izquierda, algo más a la derecha, donde B solo toca la esquina. */
+const LAP = { left: 14, right: 30 };
+/**
+ * Dónde cabe el juego sin que los pulgares lo tapen (D-179): entre la cruz y los botones, con su misma forma.
+ * `left` y `right`: hasta dónde llega el mando a cada lado.
+ */
+export function roomFor(vw: number, vh: number, aspect: number, left: number, right: number): Box {
+  const free = right - left;
+  if (free < vw * 0.4) return { x: 0, y: 0, w: vw, h: vh }; // de pie no hay lados: se ve entero y el mando va encima
+  const w = Math.min(free, vh * aspect), h = w / aspect;
+  return { x: left + (free - w) / 2, y: Math.min(10, (vh - h) / 2), w, h };
+}
+/** El lugar del juego en esta pantalla: toda, o lo que dejan los pulgares si el mando está dibujado. */
+export function gameBox(aspect: number): Box {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const pad = document.querySelector('.touch-dpad')?.getBoundingClientRect(), face = document.querySelector('.touch-face')?.getBoundingClientRect();
+  if (!pad?.width || !face?.width) return { x: 0, y: 0, w: vw, h: vh };
+  return roomFor(vw, vh, aspect, pad.right - LAP.left, face.left + LAP.right);
 }
 
 /** El dedo sigue siendo de este botón aunque se salga (si el sistema lo deja). */
@@ -58,6 +81,7 @@ export class TouchPad {
   private dpadPointer: number | null = null;
   private readonly hintA: HTMLElement;
   private readonly hintB: HTMLElement;
+  private readonly extra: HTMLElement;
 
   constructor(private readonly onButton: (button: PadButton, pressed: boolean) => void) {
     const el = (this.el = document.createElement('div'));
@@ -68,6 +92,7 @@ export class TouchPad {
       <div class="touch-top">
         <button type="button" class="touch-small" data-btn="select" aria-label="Salir al catálogo">Salir</button>
         <button type="button" class="touch-small" data-btn="start" aria-label="Pausa">Pausa</button>
+        <button type="button" class="touch-small is-back" data-btn="b" data-testid="touch-back">Volver</button>
       </div>
       <div class="touch-dpad" data-testid="touch-dpad" aria-label="Cruz">
         <span class="touch-arm arm-up" data-dir="up"></span>
@@ -77,11 +102,13 @@ export class TouchPad {
       </div>
       <div class="touch-face">
         <button type="button" class="touch-btn is-b" data-btn="b" data-testid="touch-b" aria-label="Botón B">B<small></small></button>
+        <button type="button" class="touch-btn is-c" data-btn="rb" aria-label="Botón RB" hidden><small></small></button>
         <button type="button" class="touch-btn is-a" data-btn="a" data-testid="touch-a" aria-label="Botón A">A<small></small></button>
       </div>`;
     this.dpad = el.querySelector('.touch-dpad')!;
     this.hintA = el.querySelector('.is-a small')!;
     this.hintB = el.querySelector('.is-b small')!;
+    this.extra = el.querySelector('.is-c')!;
 
     // Botones: apretar y soltar (también si el dedo se sale o el sistema cancela el toque).
     for (const btn of el.querySelectorAll<HTMLElement>('[data-btn]')) {
@@ -142,9 +169,12 @@ export class TouchPad {
         <button type="button" class="touch-turn-go" data-testid="touch-turn-go">Girar y pantalla completa</button>
         <button type="button" class="touch-turn-skip" data-testid="touch-turn-skip">Seguir así</button>
       </div>`;
+    // El iPhone no deja girar ni llenar la pantalla desde una página: ahí se gira a mano y el botón sobra.
+    const go = card.querySelector<HTMLElement>('.touch-turn-go')!;
+    go.hidden = !document.documentElement.requestFullscreen;
     const done = () => document.body.classList.add('turn-skipped');
     card.querySelector('.touch-turn-skip')!.addEventListener('click', done);
-    card.querySelector('.touch-turn-go')!.addEventListener('click', async () => {
+    go.addEventListener('click', async () => {
       try {
         await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
         await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
@@ -163,12 +193,19 @@ export class TouchPad {
     if (!on) this.releaseAll();
   }
 
-  /** El juego en pantalla, para los textos de A y B. */
-  setGame(game: string): void {
-    const [a, b] = HINTS[game] ?? ['', ''];
+  /** El juego en pantalla, para los textos de A y B. `own`: dibuja sus propios controles táctiles. */
+  setGame(game: string, own = false): void {
+    const [a, b, c = ''] = HINTS[game] ?? ['', ''];
     this.hintA.textContent = a;
     this.hintB.textContent = b;
+    this.extra.hidden = !c;
+    // Un botón que en este juego no hace nada solo estorba (en los menús B sí devuelve).
+    this.el.classList.toggle('no-b', !!a && !b);
+    this.extra.querySelector('small')!.textContent = c;
+    if (game !== this.el.dataset.game) this.releaseAll();
     this.el.dataset.game = game;
+    // El juego trae sus controles táctiles: los de aquí se quitan del todo.
+    this.el.classList.toggle('is-own', own);
   }
 
   /** ¿El toque fue sobre el mando? (ORUGA apunta con los toques que caen fuera.) */

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>PULSO — la letra es el mapa · Juego musical en el navegador</title>
 <meta name="description" content="PULSO es un juego musical de plataformas en el navegador: la bola avanza sola, las letras de la canción son el mapa y cada salto enciende la letra. Una canción original sintetizada en vivo + importa tu propio audio y letra .LRC. Gratis, sin descargas, funciona en móvil y escritorio.">
 <meta name="keywords" content="juego musical, juego de plataformas, pulso, la letra es el mapa, juego navegador, rhythm game, juego gratis">
@@ -103,6 +103,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media (prefers-reduced-motion:reduce){.ld-o i{animation:none}}@keyframes bz{to{letter-spacing:.6em}}
 .iconbtns{position:fixed;z-index:7;right:22px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px}
 .iconbtns button{width:34px;height:34px;border:1px solid #3a3a3a;border-radius:50%;font:12px var(--mono);color:#bbb;background:#000;transition:.2s}
+@media(pointer:coarse){.iconbtns{right:max(14px,env(safe-area-inset-right))}.iconbtns button{width:46px;height:46px;font-size:15px;background:rgba(0,0,0,.55);-webkit-tap-highlight-color:transparent}html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}html{touch-action:pan-x pan-y}/* En las listas tapaban JUGAR */body:not(.portada) #hud:not(.on)~.iconbtns{display:none}}
 .iconbtns button:hover{background:#fff;color:#000;box-shadow:0 0 16px #fff}
 
 
@@ -252,7 +253,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .pw{width:76px}}
 /* El nombre de la sección y la frase del principio no se montan sobre los poderes. */
 @media(orientation:landscape){#sect{bottom:calc(150px + env(safe-area-inset-bottom))}#hint{padding:0 150px;line-height:1.6;bottom:calc(122px + env(safe-area-inset-bottom))}}
-@media(max-height:430px){#sect{bottom:calc(124px + env(safe-area-inset-bottom))}#powers{bottom:calc(12px + env(safe-area-inset-bottom));gap:6px}.pw{width:52px;padding:5px 0 4px;gap:2px}.pw svg{width:19px;height:19px}}
+@media(max-height:430px){#hint{display:none}#sect{bottom:calc(124px + env(safe-area-inset-bottom))}#powers{bottom:calc(12px + env(safe-area-inset-bottom));gap:6px}.pw{width:52px;padding:5px 0 4px;gap:2px}.pw svg{width:19px;height:19px}}
 #touch button[data-st=off]{opacity:.35}#touch button[data-st=cd]{border-color:#333;color:#888}
 @media(pointer:coarse){body:not(.gestos) #abil{display:none}}
 .rec{font:10px var(--mono);letter-spacing:.2em;color:#9a9a9a;margin-top:14px;min-height:1.3em}
@@ -513,6 +514,7 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
     <button data-go="add" id="goAdd"><b>TU CANCIÓN</b><span>AUDIO + LETRA = NIVEL</span></button>
     <button data-go="how"><b>CÓMO SE JUEGA</b><span>LA LETRA TE ENSEÑA</span></button>
     <button data-go="set"><b>AJUSTES</b><span>SONIDO · GRÁFICOS · CONTROLES</span></button>
+    <button data-go="out" id="goOut" hidden><b>SALIR</b><span>VOLVER AL CATÁLOGO DE RASTER</span></button>
   </nav>
   <div id="cvFoot" class="cv-ui">LA LETRA ES EL MAPA</div>
 </div>
@@ -5974,7 +5976,9 @@ $('pResume').onclick=resume;$('pRestart').onclick=()=>{if(loadingOn())return;$('
 $('rAgain').onclick=()=>replaySong();$('rMenu').onclick=()=>endGame();
 $('deathAgain').onclick=()=>{stopAudio();$('death').classList.remove('on');replaySong()};$('deathMenu').onclick=()=>{stopAudio();endGame()};
 $('rNext').onclick=()=>{if(practice)return startGame(curSong);const i=MENU_SONGS.findIndex(d=>d.id===curSong.id);const nx=MENU_SONGS[(i+1)%MENU_SONGS.length];startGame(prepareSynth(nx))};
-$('bPause').onclick=()=>togglePause();
+// Con el otro pulgar en la pantalla, el segundo dedo no da «click»: la pausa sale al tocar, y el click que llegue después no cuenta.
+let pauseTap=-9e9;$('bPause').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;pauseTap=performance.now();togglePause()});
+$('bPause').onclick=()=>{if(performance.now()-pauseTap>900)togglePause()};
 function mute(){muted=!muted;$('bMute').textContent=muted?'×':'♪';if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 // RASTER (paridad de juegos): su menú de pausa detiene PULSO, y su sonido sí/no manda aquí también.
 let rasterPaused=false,rasterHeld=false,rasterHush=false;
@@ -5984,7 +5988,7 @@ addEventListener('raster-pause',e=>{const p=!!(e.detail&&e.detail.paused);raster
 addEventListener('raster-sound',e=>{const m=!!(e.detail&&e.detail.muted);if(m!==muted)mute()});
 $('bMute').onclick=mute;
 function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}}
-$('bFull').onclick=toggleFull;
+$('bFull').onclick=toggleFull;if(matchMedia('(pointer:coarse)').matches&&(EMBEDDED||!document.fullscreenEnabled))$('bFull').style.display='none';
 // Tocar = saltar (mantener = más alto). Deslizar: → dash · ← rebobinar · ↓ caída (en el aire, golpe). Dos dedos: onda.
 const gest=new Map();
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='mouse'&&!EMBEDDED&&inputKind!=='keys'){inputKind='keys';renderBindings()}if(e.pointerType==='touch'&&inputKind!=='touch'){inputKind='touch';renderBindings()}
@@ -5995,6 +5999,8 @@ cv.addEventListener('pointermove',e=>{if(escPointer('move',e))return;const st=ge
   const dir=classifySwipe(e.clientX-st.x,e.clientY-st.y,performance.now()-st.t,Math.max(34,Math.min(W,H)*.07));if(!dir)return;st.done=true;
   if(dir==='right')dash();else if(dir==='left')activateRewind();
   else if(dir==='down'){releaseJump();if(ball&&!ball.grounded&&ball.state==='run')slam();else{fastFall=true;st.fall=true}}});
+// El iPhone no hace caso de la etiqueta que quita el acercamiento: sin esto, dos dedos corren la página.
+addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 const endGest=e=>{escPointer('up',e);const st=gest.get(e.pointerId);gest.delete(e.pointerId);if(st&&st.fall)fastFall=false;if(!gest.size)releaseJump()};
 addEventListener('pointerup',endGest);addEventListener('pointercancel',endGest);
 addEventListener('keydown',e=>{
@@ -6417,7 +6423,9 @@ addEventListener('storage',e=>{if(e.key===ACC_KEY){const was=ACC.s&&ACC.s.uid;AC
 const COVER={st:'espera',m:0,open:0,sel:0,mx:0,my:0,rot:0,bars:new Float32Array(240),step:-1,t:0},INTRO_RUN={on:false,t0:0,from:0,src:null,ac:false,buf:null};
 function coverOn(){return COVER.st!=='fuera'}
 const TAU=Math.PI*2;
-const COVER_GO={play:()=>{COM.on=MAKE.on=false;coverLeave()},edit:()=>makeOpen(),com:()=>{coverLeave(true);comShow(true)},inf:()=>startInfinite(),add:()=>{COM.on=MAKE.on=false;coverLeave(true);openImport(null)},how:()=>showLoading(MENU_SONGS[0].title,MENU_SONGS[0].artist,LOADING_MIN).then(()=>startGame(prepareSynth(MENU_SONGS[0]))),set:()=>openSettings()};
+const COVER_GO={play:()=>{COM.on=MAKE.on=false;coverLeave()},edit:()=>makeOpen(),com:()=>{coverLeave(true);comShow(true)},inf:()=>startInfinite(),add:()=>{COM.on=MAKE.on=false;coverLeave(true);openImport(null)},how:()=>showLoading(MENU_SONGS[0].title,MENU_SONGS[0].artist,LOADING_MIN).then(()=>startGame(prepareSynth(MENU_SONGS[0]))),set:()=>openSettings(),out:()=>parent.postMessage({raster:'salir'},'*')};
+// En el celular dentro de RASTER no hay Select ni Escape: se sale por aquí. El editor pide mouse y teclado, así que ahí no se ofrece.
+if(matchMedia&&matchMedia('(pointer:coarse)').matches){$('goEdit').hidden=true;$('goOut').hidden=!EMBEDDED}
 const coverItems=()=>[...$('cvList').querySelectorAll('button')].filter(b=>!b.hidden);
 function coverState(st){makeFit();if(COVER.fly)coverFlyEnd();COVER.st=st;const p=$('portada');p.dataset.st=st;p.classList.toggle('on',st!=='fuera');$('menu').classList.toggle('on',st==='fuera');document.body.classList.toggle('portada',st!=='fuera');coverItems().forEach(b=>b.tabIndex=st==='abierta'?0:-1)}
 // ── La intro ──

@@ -20,6 +20,7 @@ import {
   type TrazoPlaneView,
   type TrazoWeapon,
 } from '@raster/shared';
+import { gameBox } from '../input/touch-pad.ts';
 import { gameTitle } from './game-title';
 import { Shake, SHAKE, shakeTransform } from '@raster/brand';
 import {
@@ -277,11 +278,10 @@ export class TrazoScene {
   // ─── Superficies ───────────────────────────────────────────────────────────
 
   private syncPlanes(frame: TrazoFrame): void {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const box = gameBox(frame.proj.w / frame.proj.h);
     // Si solo cambiaron las repisas (una explosión rompió una pintada), se redibuja esa superficie
     // y nada más: rearmar los lienzos es caro y la pared parpadearía.
-    const key = JSON.stringify([frame.planes.map((p) => ({ ...p, ledges: null })), vw, vh]);
+    const key = JSON.stringify([frame.planes.map((p) => ({ ...p, ledges: null })), box]);
     if (key === this.planesKey && this.planes.length === frame.planes.length) {
       frame.planes.forEach((def, i) => {
         const view = this.planes[i]!;
@@ -295,7 +295,7 @@ export class TrazoScene {
     for (const p of this.planes) p.canvas.remove();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.planes = frame.planes.map((def, i) => {
-      const quadPx = [0, 1, 2, 3].map((k) => ({ x: def.quad[k * 2]! * vw, y: def.quad[k * 2 + 1]! * vh })) as Quad;
+      const quadPx = [0, 1, 2, 3].map((k) => ({ x: box.x + def.quad[k * 2]! * box.w, y: box.y + def.quad[k * 2 + 1]! * box.h })) as Quad;
       const quadProj = [0, 1, 2, 3].map((k) => ({ x: def.quad[k * 2]! * frame.proj.w, y: def.quad[k * 2 + 1]! * frame.proj.h })) as Quad;
       const rect: Quad = [
         { x: 0, y: 0 },
@@ -330,8 +330,9 @@ export class TrazoScene {
       drawDeco(view, i === 0, this.biome);
       return view;
     });
-    this.overlay.width = Math.round(vw * dpr);
-    this.overlay.height = Math.round(vh * dpr);
+    this.overlay.width = Math.round(box.w * dpr);
+    this.overlay.height = Math.round(box.h * dpr);
+    Object.assign(this.overlay.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
   }
 
   // ─── Eventos: piezas que salen volando, chispas, destellos ────────────────

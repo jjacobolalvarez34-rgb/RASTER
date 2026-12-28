@@ -3,6 +3,7 @@
 import './shims/process.ts';
 import { seedFile } from './shims/fs.ts';
 import { memServer } from './bus.ts';
+import { setupInstall } from './install.ts';
 
 declare global {
   interface Window {
@@ -60,3 +61,4 @@ for (const [file, raw] of Object.entries(manifests)) {
 await import('../../../server/index.ts');
 (window as unknown as { __rasterWebServer: unknown }).__rasterWebServer = memServer(); // para revisar desde las pruebas
 await import('../main.ts');
+setupInstall();

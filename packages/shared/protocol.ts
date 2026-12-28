@@ -53,7 +53,7 @@ export interface RoomSnapshot {
   /** Torneo en curso en la sala (null si no hay). */
   tournament: TournamentView | null;
   /** Juego invitado en pantalla (solo en modo 'invitado'). */
-  guest: { id: string; entry: string; name: string; source?: GuestGame['source']; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean; controls?: string } | null;
+  guest: { id: string; entry: string; name: string; source?: GuestGame['source']; buttons: GuestButton[]; pad?: GuestGame['pad']; padEvents?: boolean; touch?: boolean; controls?: string } | null;
 }
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────
@@ -838,6 +838,8 @@ export interface GuestGame {
    * Así el juego usa su propia distribución (B = volver en los menús, impulso al jugar…).
    */
   padEvents?: boolean;
+  /** El juego dibuja sus propios controles en la pantalla táctil: RASTER no le pone encima la cruz ni los botones. */
+  touch?: boolean;
   /** Cómo se juega, en una línea (la muestra el menú de pausa de RASTER). Máx. 200 letras. */
   controls?: string;
 }

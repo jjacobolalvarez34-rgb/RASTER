@@ -304,6 +304,14 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - Al quitarlo: `HECHOS` en `01b-niveles.js` de ballmusic, su texto en el menú y sus pruebas. Hay que poner otro nivel de entrada (por ejemplo, uno de la banda).
   - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.
 
+- [Dueño] (2026-12-28) **PULSO, nivel de Find Your Flame:** hay algo que no le gustó de cómo está hecho el nivel. Falta que diga qué.
+
+- [hecho 2026-12-28, D-179 y D-180; falta que el dueño lo pruebe en su celular, Paso 207] (pedido urgente del dueño) **RASTER en el celular:** que la interfaz no se corra, que la app web se pueda instalar, que los controles sirvan en los juegos, sobre todo en DAKART y PULSO, y que los botones no estorben.
+
+- [hecho 2026-12-28, Paso 207; falta que el dueño lo vea] (pedido del dueño, con foto) **Teclado de consola: revisar cómo se abre y cómo se cierra.** Lo vio en el computador, en `rastermamut.pages.dev/jugar/`, con DAKART abierto y el cursor en "Correo" de la cuenta.
+  - En la foto tapa casi todo el menú, y la ayuda de abajo no dice cómo cerrarlo: solo escribir, borrar, espacio, mayúsculas, mover el cursor y "Start listo".
+  - Quedó así: solo lo abre el mando. Se cierra con Select, Escape, la tecla Cerrar, un clic afuera o B con el campo vacío, y se quita solo al escribir en un teclado de verdad. Lo escrito no se pierde.
+
 - (2026-12-24, pedido del dueño, hecho en D-119; falta probarlo instalando de verdad, desde la 0.6.2) **Aviso de actualización en todas las versiones** (Windows, Linux, celular y proyector): que a quien ya tiene RASTER le llegue la notificación cuando salga una versión nueva.
 - [hecho 2026-12-25, D-129] (2026-12-24, aprobado por el dueño) **PULSO: que las escenas cuenten en la dificultad.** Un nivel hecho solo de escenas sale de la dificultad que tienen. Los niveles ya publicados conservan la etiqueta con la que se subieron.
 - [hecho 2026-12-25, D-130; falta jugarlo con amigos de verdad] **Multijugador de DERRAPE.** Red local y VPN funcionan ya. **Por internet falta que el dueño lo publique** con su cuenta: pasos en `apps/sala/README.md`.
@@ -486,7 +494,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] **Las 78 frases viejas de Chucho se hicieron con el plan gratis,** que no da licencia comercial. Volver a grabarlas costaría cerca de 1.500 créditos. El dueño no quiere por ahora; preguntarle antes de cobrar por DAKART.
   - [ ] Clonar la voz del dueño: "aún no".
   - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar.
-- (2026-12-27, respuestas del dueño) La pantalla dividida funciona con todos los controles. `VITE_SITE_URL` ya quedó en Cloudflare Pages. Va en la etapa 8 del rally. Los videos se los pasó a otra sesión. Falta que pruebe el sonido con audífonos.
+- (2026-12-27, respuestas del dueño) La pantalla dividida funciona con todos los controles. `VITE_SITE_URL` ya quedó en Cloudflare Pages. Va en la etapa 8 del rally. Los videos se los pasó a otra sesión. El sonido con audífonos quedó hecho el 2026-12-28 (D-178); falta que lo pruebe.
 - **(2026-12-27, pedido del dueño, con foto) La sala en línea de DAKART.** Ya probó el multijugador con un amigo y funciona. Falta, en este orden:
   - [x] Que se vea quién entró, sin confundirlo con la carrera anterior (Paso 203).
   - [x] Que quien creó la sala pueda expulsar.

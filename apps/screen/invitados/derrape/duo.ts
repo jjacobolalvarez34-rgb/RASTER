@@ -104,7 +104,7 @@ export class Duo {
     const got = this.who.length, how = 'Aprieta <kbd>A</kbd> en tu control (<kbd>Cruz</kbd> en PlayStation), o <kbd>Enter</kbd> en el teclado';
     const seats = Array.from({ length: SEATS }, (_, n) => { const s = this.who[n]; return `<section class="${s ? 'in' : ''}"><b>Jugador ${n + 1}</b><span>${s ? this.name(s) : got === n ? how : n < 2 ? 'Espera tu turno' : 'Libre'}</span></section>`; }).join('');
     const go = got > 1 ? `<p class="go">Jugador 1: <kbd>${this.who[0]!.kind === 'mando' ? 'A' : 'Enter'}</kbd> para empezar con ${got === 2 ? 'dos' : 'tres'}</p>` : '';
-    this.box.innerHTML = `<h1>En este computador</h1><div class="seats">${seats}</div>${got < SEATS ? go : ''}<p><kbd>B</kbd> o <kbd>Círculo</kbd> para ${got ? 'quitar al último' : 'volver'}</p>`;
+    this.box.innerHTML = `<h1>En este equipo</h1><div class="seats">${seats}</div>${got < SEATS ? go : ''}<p><kbd>B</kbd> o <kbd>Círculo</kbd> para ${got ? 'quitar al último' : 'volver'}</p>`;
   }
   /** Alguien apretó un botón antes de empezar: entra, da la salida, o se quita. */
   private seat(s: Source, back: boolean): void {

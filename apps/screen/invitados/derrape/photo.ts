@@ -48,6 +48,9 @@ export class Photo {
     this.fov = clamp(this.fov * Math.exp(-n.lens * dt * 0.9), 0.25, 1.5);
     this.up = clamp(this.up + n.aim * dt * 1.6, -0.5, 6);
   }
+  /** Con el dedo: arrastrar da la vuelta y sube o baja; abrir dos dedos acerca. Las medidas van en alturas de pantalla. */
+  drag(dx: number, dy: number): void { this.yaw -= dx * 2.6; this.pitch = clamp(this.pitch + dy * 1.8, -0.25, 1.45); }
+  pinch(by: number): void { this.far = clamp(this.far / clamp(by, 0.5, 2), NEAR, FAR); }
   /** La cámara, siempre por encima del piso. */
   tv(): Tv {
     const look: V3 = [this.at[0], this.at[1] + this.up, this.at[2]], c = Math.cos(this.pitch) * this.far;

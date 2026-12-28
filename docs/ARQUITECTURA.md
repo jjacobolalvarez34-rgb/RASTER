@@ -151,6 +151,8 @@ La pantalla con **el mismo servidor de RASTER corriendo dentro de la página**, 
 
 - `apps/screen/vite.web.config.ts` compila la pantalla arrancando por `web/boot.ts` y cambia, solo en esa compilación, lo que es de Node: `socket.io` y `socket.io-client` por `web/bus.ts` (Socket.IO en memoria: salas, respuestas, timeout; los mensajes viajan copiados y en otra tarea, como por la red), `node:fs` por archivos en memoria guardados en localStorage, y `node:path`, `url`, `os`, `crypto`, `http`, `zlib` por versiones mínimas (`web/shims/`).
 - `web/boot.ts` siembra los manifiestos de los juegos invitados (Salto y PULSO), importa `server/index.ts` y después `main.ts`. En la web se esconden Modo Fiesta, Cuenta y Tienda (`window.__RASTER_WEB__`).
+- **Se instala como aplicación** (D-180): `web/install.ts` ofrece instalarla y maneja el "atrás" de Android; `web/app/` tiene el manifiesto, los íconos y el guardador `sw.js`. La compilación le escribe la versión y la lista de archivos.
+- **Mando en pantalla** (D-179): `input/touch-pad.ts`. `gameBox()` dice qué espacio dejan los pulgares, y ahí se dibujan TRAZO y ORUGA.
 - `pnpm build:web` deja `dist/web/`; la landing la compila en `dist/landing/jugar/`.
 
 ## RASTER ONE (Etapa 6)

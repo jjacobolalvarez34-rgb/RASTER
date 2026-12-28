@@ -91,3 +91,36 @@ test('las demás páginas abren sin nada roto', async ({ page }) => {
   }
   expect(bad).toEqual([]);
 });
+
+test('se puede instalar, y lo que ya se abrió abre sin internet (D-180)', async ({ page, context }) => {
+  await page.goto(`${HOME}/jugar/`);
+  await expect(page.getByTestId('home')).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  const cdp = await context.newCDPSession(page);
+  expect((await cdp.send('Page.getAppManifest')).errors).toEqual([]);
+  const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+  // Una ventana de prueba siempre cuenta como privada: eso no es falta de la página.
+  expect(installabilityErrors.filter((e) => e.errorId !== 'in-incognito')).toEqual([]);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId('home-consola')).toBeVisible({ timeout: 20_000 });
+});
+
+test.describe('en un celular', () => {
+  test.use({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' });
+  test('la página no se corre, y DAKART trae sus controles y su salida (D-179)', async ({ page }) => {
+    await page.goto(`${HOME}/jugar/`);
+    await expect(page.getByTestId('home')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('home-install')).toBeVisible();
+    const still = (): Promise<number[]> => page.evaluate(() => [scrollX, scrollY, document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);
+    expect(await still()).toEqual([0, 0, 0, 0]);
+    await page.getByTestId('home-consola').tap();
+    await page.locator('#console-games li[data-id="derrape"]').tap();
+    const game = page.frameLocator('#guest');
+    await expect(game.locator('#menu .row').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('touch-dpad')).toBeHidden();
+    expect(await still()).toEqual([0, 0, 0, 0]);
+    await game.locator('[data-tap="back"]').tap();
+    await expect(page.getByTestId('console')).toBeVisible();
+  });
+});

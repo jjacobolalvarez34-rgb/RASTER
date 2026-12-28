@@ -33,6 +33,11 @@ describe('juegos invitados', () => {
     expect(parseGuest('pulso', { ...ok, controls: 7 })).not.toHaveProperty('controls');
   });
 
+  it('controles táctiles propios: solo si dice true', () => {
+    expect(parseGuest('pulso', { ...ok, touch: true })).toMatchObject({ touch: true });
+    expect(parseGuest('pulso', { ...ok, touch: 'sí' })).not.toHaveProperty('touch');
+  });
+
   it('mando completo: mapa de teclas por botón o eventos de mando', () => {
     expect(parseGuest('pulso', { ...ok, pad: { a: 'Space', rt: 'Space', lb: 'KeyR', start: 'KeyP' } })).toMatchObject({ pad: { a: 'Space', rt: 'Space', lb: 'KeyR', start: 'KeyP' } });
     expect(parseGuest('pulso', { ...ok, padEvents: true })).toMatchObject({ padEvents: true });
