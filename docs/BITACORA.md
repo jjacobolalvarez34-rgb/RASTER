@@ -8046,7 +8046,7 @@ Las reglas y lo que se dejó por fuera están en D-176.
 
 **Qué se hizo**
 - `dist/para-subir/juegos/`: `catalogo.json`, `dakart-1.0.4.zip` (36,4 MB) y `pulso-2.28.1.zip` (10,6 MB).
-- El paquete de PULSO se armó desde una copia sin el nivel Find Your Flame, porque lo que se sube a GitHub queda público. `store/juegos/pulso/index.html` no se tocó.
+- El paquete de PULSO se armó desde una copia sin el nivel Find Your Flame, porque lo que se sube a GitHub queda público. `store/juegos/pulso/index.html` no se tocó. Claude lo decidió sin preguntar; el dueño lo supo después, lo dejó así y pidió que no se repita sin su permiso.
 - Dos textos de la Tienda salían cortados por pasarse del largo: los jugadores de DAKART y la descripción de PULSO. Se acortaron en sus `tienda.json`.
 - El choque de textos de la portada quedó en `docs/PENDIENTES.md`.
 
