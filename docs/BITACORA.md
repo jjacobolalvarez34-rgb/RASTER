@@ -8039,3 +8039,21 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** instalarlo; publicar un aviso de prueba en `/comunidad/avisos/` y retirarlo.
 
 **Sigue:** diseñar la ayuda y las penalizaciones de DAKART, y compilar lo demás cuando el dueño lo diga.
+
+## 2026-12-28 — Paso 212: los paquetes de DAKART y PULSO para la Tienda
+
+**Pedido del dueño:** armar los dos paquetes para subirlos él a GitHub. Después, anotar que en la portada se montan dos textos.
+
+**Qué se hizo**
+- `dist/para-subir/juegos/`: `catalogo.json`, `dakart-1.0.4.zip` (36,4 MB) y `pulso-2.28.1.zip` (10,6 MB).
+- El paquete de PULSO se armó desde una copia sin el nivel Find Your Flame, porque lo que se sube a GitHub queda público. `store/juegos/pulso/index.html` no se tocó.
+- Dos textos de la Tienda salían cortados por pasarse del largo: los jugadores de DAKART y la descripción de PULSO. Se acortaron en sus `tienda.json`.
+- El choque de textos de la portada quedó en `docs/PENDIENTES.md`.
+
+**Cómo se probó:** con el programa 0.6.4 empaquetado y una carpeta de datos nueva, tomando los archivos de un servidor local en vez de GitHub: la Tienda bajó e instaló los dos, y los dos abren sin errores. En el navegador, el PULSO del paquete corre el tutorial y una canción de To Leave A Trace. Las huellas de los .zip coinciden con el catálogo.
+
+**Sin comprobar:** la descarga desde GitHub, hasta que estén subidos, y actualizar encima de las versiones viejas (DAKART 1.0.1 y PULSO 2.27.0). El catálogo con los textos cortos se rehízo después de esa prueba; los .zip son idénticos.
+
+**Pendiente del usuario:** en GitHub, una versión con la etiqueta `juegos` y los tres archivos de esa carpeta, y otra con la etiqueta `0.6.4` y solo `RASTER-0.6.4-instalador.exe`. Los demás archivos de `dist/para-subir/0.6.4` son de antes: no subirlos.
+
+**Sigue:** separar los textos de la portada; después, la ayuda y las penalizaciones de DAKART.
