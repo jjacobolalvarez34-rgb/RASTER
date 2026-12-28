@@ -6,6 +6,7 @@ import type { HazardKind, PropKind } from '../../../../packages/games/derrape/ma
 import { axes, rideHeight, type Car } from '../../../../packages/games/derrape/physics.ts';
 import { INTRO, ROOM, type Race, type RaceEvent, type Racer } from '../../../../packages/games/derrape/race.ts';
 import { CONE } from '../../../../packages/games/derrape/rally-lands.ts';
+import { AID, towAt } from '../../../../packages/games/derrape/rescue.ts';
 import { storm } from '../../../../packages/games/derrape/tale.ts';
 import { gridHeight, place, STEP, type Prop, type Track } from '../../../../packages/games/derrape/track.ts';
 import { REACHED, REPAIR, SERVICE } from '../../../../packages/games/derrape/trek.ts';
@@ -30,7 +31,7 @@ import { MOODS, POUR, stormy, type Mood } from './moods.ts';
 import { KIND, Marks, Particles, shaky } from './particles.ts';
 import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-models.ts';
 import { boothModel, SPOTS } from './set.ts';
-import { goalModel, pilotModel, STEPS, villageModel } from './village.ts';
+import { goalModel, pilotModel, STEPS, truck, villageModel } from './village.ts';
 import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 import { platesModel } from './plates.ts';
@@ -478,14 +479,17 @@ export class Stage {
       if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0 && !(cab && !n)) return;
       const m = Stage.pose(a.car, r.rest);
       // En el taller: el gato lo levanta, las llantas salen y vuelven una por una, y la lata se va enderezando.
-      const lift = a.fix * a.fix * (3 - 2 * a.fix), work = n ? 0 : (r.trek?.stop ?? 0) / REPAIR;
+      const lift = a.fix * a.fix * (3 - 2 * a.fix), work = n ? 0 : a.sos ? a.aid / AID.secs : (r.trek?.stop ?? 0) / REPAIR;
       if (!a.out) seen.push({ a, n, m, far });
       if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
       if (cab && !n) this.cabin(things, a.car, m, a.paint);
-      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out || a.sos ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out || a.sos ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
       if (n < MAX_CREW) this.shadow(n, a.car, t);
     });
+    // El camión de asistencia: llega cerrado y abre el toldo al parar.
+    const tow = towAt(r);
+    if (tow) things.push({ mesh: this.keep(`asistencia${tow.parked}`, () => truck(0, tow.parked)), m: facing(tow.h, [tow.x, gridHeight(t, tow.x, tow.z), tow.z]) });
     this.scenery!.sync(r.broken);
     for (const f of r.fallen) if (away(f.prop) < 160) things.push({ mesh: this.felled(f.prop.kind), m: lying(f) });
     for (let n = r.racers.length; n < MAX_CREW; n++) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0);
@@ -678,7 +682,7 @@ export class Stage {
     if (!a.out) { for (const q of c.wheels) if (q.heat > 0.55 && chance(q.heat * 7)) p.add(KIND.humo, [q.x, q.y + 0.25, q.z], [c.vx * 0.5, 1.2, c.vz * 0.5], [0.3, 0.28, 0.28], 0.5, 0.3, 1, { grow: 1.4 }); if (a.core > 0.4 && chance(a.core * 16)) p.add(KIND.humo, at([0, 0.35, c.spec.size[2] * 0.36]), [c.vx * 0.6, 2, c.vz * 0.6], [0.75, 0.75, 0.78], 0.5, 0.35, 1.2, { grow: 2 }); }
     // Ya en su carpa, el carro solo echa un hilo de humo.
     if (a.out && !n && this.home) { if (chance(5)) p.add(KIND.humo, at([0, 0.45, c.spec.size[2] * 0.34]), [0.2, 1.3, 0.1], [0.12, 0.12, 0.12], 0.4, 0.3, 1.6, { grow: 1.2 }); }
-    else if (a.out) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }
+    else if (a.out || (a.sos && a.fix < 0.3)) { if (chance(26)) p.add(KIND.humo, [c.x, c.y + 0.7, c.z], [0, 2.6, 0], [0.04, 0.04, 0.04], 0.8, 0.8, 1.6, { grow: 1.6 }); if (chance(30)) p.add(KIND.brillo, [c.x + (Math.random() - 0.5) * 1.6, c.y + 0.3, c.z + (Math.random() - 0.5) * 2.6], [0, 2.4, 0], [6, 2, 0.4], 0.8, 0.5, 0.5, { grow: -0.6 }); }
     else if (a.health < 45 && chance(20 - a.health * 0.35)) p.add(KIND.humo, at([0, 0.35, c.spec.size[2] * 0.36]), [c.vx * 0.6, 1.5, c.vz * 0.6], a.health < 22 ? [0.05, 0.05, 0.05] : [0.4, 0.4, 0.42], 0.55, 0.35, 1.1, { grow: 1.7 });
   }
 

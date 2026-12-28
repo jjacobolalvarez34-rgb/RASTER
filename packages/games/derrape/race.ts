@@ -4,6 +4,8 @@
 
 import { CARS, carById, type CarSpec } from './cars.ts';
 import { FACTORY, tuned, type Tune } from './setup.ts';
+import { judge, TRAIL, trail, type Cause } from './fault.ts';
+import { assist, lendHand, noHelp, strand, waitAid, type Help } from './rescue.ts';
 import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from './crash.ts';
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
@@ -12,7 +14,7 @@ import { buildTrack, gridHeight, nearest, place, STEP, type Prop, type Track } f
 import { HOME } from './flags.ts';
 import { FIELD, inside, REACHED, REPAIR, SERVICE, type Trek } from './trek.ts';
 import { clamp, lerp, rng, smooth } from './util.ts';
-import { BOT, FIX, GHOST, HAND, N, NITRO, pack, SIZE } from './wire.ts';
+import { BOT, FIX, GHOST, HAND, HELPING, N, NITRO, official, pack, SIZE, SOS } from './wire.ts';
 import { arrive as settle, type Arrival } from './arrival.ts';
 import { pace, tickTale, type Say, type Tale } from './tale.ts';
 import { cellAt, LINE, PLOT, PLOTS, RUNOFF, SIDE, worldY, type World } from './world.ts';
@@ -66,6 +68,16 @@ export interface Racer {
   blame: number;
   blameT: number;
   lost: number;
+  /** Hora en la que quedó varado, esperando ayuda; 0 = no. */
+  sos: number;
+  /** Segundos que lleva recibiendo ayuda o, si está parado junto a un varado, dándola. */
+  aid: number;
+  giving: boolean;
+  /** Segundos de penalización. Si ayudó a alguien, bajan y pueden quedar por debajo de cero. */
+  fine: number;
+  /** Hasta cuándo no se le abre otro caso por un choque, y su velocidad de hace poco. */
+  judged: number;
+  trail: Float32Array;
   /** Un amigo por la red: su número en la sala y lo último que contó de su carro. */
   id?: number;
   net?: Float32Array;
@@ -105,7 +117,12 @@ export type RaceEvent =
   | { type: 'meta'; place: number; who?: number }
   /** Del guion del rally: alguien habla, o el jugador ayudó a un rival. */
   | { type: 'voz'; lines: readonly Say[] }
-  | { type: 'ayuda'; name: string };
+  | { type: 'ayuda'; name: string }
+  /** Alguien quedó varado, o lo levantaron. `by`: quién, o -1 si fue el camión. */
+  | { type: 'varado'; who: number }
+  | { type: 'rescate'; who: number; by: number }
+  /** Penalización por chocar. Con amigos, `culpa` es lo que vio este computador: decide la sala. */
+  | { type: 'multa' | 'culpa'; who: number; con: number; s: number; why: Cause };
 
 export interface Tally { drift: number; air: number; jumps: number; near: number; downs: number; wrecks: number; top: number; clean: boolean; bestJump: number }
 export interface Race {
@@ -144,6 +161,9 @@ export interface Race {
   solo: boolean;
   /** Con amigos: los demás carros los manejan otros computadores. */
   net: boolean;
+  /** Hay ayuda para el que quede varado, y penalización por chocar a otro. */
+  rules: boolean;
+  help: Help;
 }
 
 export const RIVALS: readonly { name: string; land: string; car: string; paint: number; rage: number; skill: number }[] = [
@@ -163,7 +183,7 @@ const BEHIND = 14;
 const ONE_LINE = 10, STAGGER = 9;
 /** Segundos antes de la salida en la Travesía: alcanza para ver a los equipos. */
 export const INTRO = 8.4;
-export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** El guion de la etapa, en el rally. */ tale?: Tale; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean; /** Con amigos: este computador lleva los carros de la máquina. */ drive?: boolean }
+export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** El guion de la etapa, en el rally. */ tale?: Tale; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean; /** Con amigos: este computador lleva los carros de la máquina. */ drive?: boolean; /** Con ayuda y penalizaciones. */ rules?: boolean }
 
 /** Cómo maneja un rival con amigos. El azar es suyo: el de la carrera tiene que salir igual para todos. */
 function brainOf(name: string, r: () => number): NonNullable<Racer['brain']> {
@@ -186,7 +206,7 @@ export function newRace(o: RaceOptions): Race {
   const mid = friends ? 1e9 : Math.floor(rivals / 2), many = rivals + 1 > ONE_LINE, grid = (n: number): [number, number] => many && track.world ? [LINE + (n % 2) * STAGGER, ((rivals / 2 - n) * ROOM) / 2] : track.world ? [LINE, (rivals / 2 - (n === rivals && !friends ? mid : n < mid ? n : friends ? n : n + 1)) * ROOM] : [16 + (rivals - n) * Math.min(7.5, 61 / rivals), (n % 2 ? 1 : -1) * track.map.half * 0.42];
   const racer = (spec: CarSpec, name: string, paint: number, land: string, n: number): Racer => {
     const [s, d] = grid(n);
-    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, core: 0, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0 };
+    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, core: 0, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0, sos: 0, aid: 0, giving: false, fine: 0, judged: 0, trail: new Float32Array(TRAIL) };
   };
   // Si `me` no está en la lista, este equipo solo mira: todos los carros llegan por la red.
   const eyes = !!friends && !friends.some((f) => f.id === o.me);
@@ -235,7 +255,7 @@ export function newRace(o: RaceOptions): Race {
     track, trek: track.world ? { next: 0, stop: 0, near: false, field: false, needs: false, safe: [racers[0]!.car.x, racers[0]!.car.z, track.h[Math.round(LINE / STEP)]!] } : null, tale: o.tale ?? null, camp, arrival: settle(track, order), level: o.level, seed: o.seed, racers, hazards: !track.map.hazards.length ? [] : rivals === 0 && o.rivals === 0 ? sow(track, o.seed, rules.heat * 0.7) : sow(track, o.seed, rules.heat), pickups, junk, broken: new Set(), fallen: [],
     time: track.world && !friends ? -INTRO : -3.4, finishS: track.world ? track.marks!.at(-1)! : track.length - 100, over: false,
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
-    place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], aloft: 0, rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends,
+    place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], aloft: 0, rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends, rules: !!o.rules, help: noHelp(),
   };
   for (const a of racers) if (a.id !== undefined && !a.brain) a.net = pack(a, -99, reach(race, a.car));
   return race;
@@ -292,7 +312,8 @@ export function stepRace(r: Race, input: CarInput): void {
       if (a.down <= 0) back(r, n);
       return;
     }
-    if (a.net) { if (go) return follow(r, a, n); } else if (n > 0) { if ((r.steps + n) % 4 === 0 && !(a.finish && r.arrival)) think(r, a); } else copy(a.input, a.finish && !r.arrival ? COAST : input);
+    if (a.sos && !a.net) return stranded(r, a, t);
+    if (a.net) { if (go) return follow(r, a, n); } else if (n > 0) { if (a.brain && (r.steps + n) % 4 === 0 && !(a.finish && r.arrival)) think(r, a); } else copy(a.input, a.finish && !r.arrival ? COAST : input);
     if (!go) { a.input.gas = n || a.net ? 0.4 : a.input.gas; a.input.hand = true; a.input.brake = 1; a.input.nitro = false; a.input.steer = 0; }
     else if (a.finish && r.arrival) arriving(r, a, n, r.arrival);
     else if (a.finish) { a.input.nitro = false; a.input.gas = 0; a.input.brake = 0.35; }
@@ -327,6 +348,7 @@ export function stepRace(r: Race, input: CarInput): void {
   });
   if (!go) return;
 
+  if (r.rules) { trail(r); if (r.net) lendHand(r); }
   carsTouch(r);
   // Peligros: solo los que están cerca de alguien.
   for (const h of r.hazards) {
@@ -364,7 +386,7 @@ export function stepRace(r: Race, input: CarInput): void {
   for (const p of r.pickups) {
     if (p.off > 0) { p.off -= DT; continue; }
     racers.forEach((a, n) => {
-      if (Math.abs(a.car.s - p.s) > 4 || p.off > 0 || a.down > 0 || a.out || Math.hypot(a.car.x - p.x, a.car.z - p.z) > 2.1 || Math.abs(a.car.y - p.y) > 3) return;
+      if (Math.abs(a.car.s - p.s) > 4 || p.off > 0 || a.down > 0 || a.out || a.sos || Math.hypot(a.car.x - p.x, a.car.z - p.z) > 2.1 || Math.abs(a.car.y - p.y) > 3) return;
       p.off = 9;
       if (p.kind === 'nitro') a.nitro = Math.min(1, a.nitro + 0.34);
       else { a.health = Math.min(100, a.health + 40); for (let k = 0; k < a.parts.length; k++) a.parts[k]! *= 0.5; a.car.wear *= 0.4; a.car.bent *= 0.3; for (let k = 3; k < a.dents.length; k += 4) a.dents[k]! *= 0.5; }
@@ -407,6 +429,8 @@ function follow(r: Race, a: Racer, n: number): void {
   i.steer = q[N.steer]!; i.gas = q[N.gas]!; i.brake = q[N.brake]!; i.hand = (flags & HAND) > 0; i.nitro = (flags & NITRO) > 0;
   a.health = Math.max(1, q[N.health]!);
   if (flags & GHOST) a.ghost = 0.2;
+  a.giving = (flags & HELPING) > 0;
+  if (!(flags & SOS)) a.sos = 0; else if (!a.sos) { a.sos = r.time; r.events.push({ type: 'varado', who: n }); }
   a.fix = clamp(a.fix + (flags & FIX ? 3 : -3) * DT, 0, 1);
   stepCar(c, i, t);
   solids(r, a, n);
@@ -593,7 +617,7 @@ function solids(r: Race, a: Racer, n: number): void {
 /** Un rival que forcejea contra algo se mueve un poco y no cuenta como quieto: si en diez segundos no avanza, vuelve a la vía. */
 function free(r: Race, a: Racer, n: number): void {
   const b = a.brain!, s = a.car.s;
-  if (b.far === undefined || s > b.far + 10 || s < b.far - 60 || a.fix > 0 || a.down > 0 || r.tale?.stuck.get(a.name)?.until) { b.far = s; b.idle = 0; return; }
+  if (b.far === undefined || r.help.who === n || s > b.far + 10 || s < b.far - 60 || a.fix > 0 || a.down > 0 || r.tale?.stuck.get(a.name)?.until) { b.far = s; b.idle = 0; return; }
   if ((b.idle = (b.idle ?? 0) + DT) < 10) return;
   back(r, n);
   b.far = a.car.s; b.idle = 0;
@@ -671,6 +695,7 @@ function carsTouch(r: Race): void {
       const ma = 1 / A.spec.mass, mb = 1 / B.spec.mass, sum = ma + mb;
       A.x -= nx * deep * (ma / sum); A.z -= nz * deep * (ma / sum);
       B.x += nx * deep * (mb / sum); B.z += nz * deep * (mb / sum);
+      if (r.rules) { const v = judge(r, i, j, nx, nz); if (v) { r.events.push({ type: r.net ? 'culpa' : 'multa', ...v }); if (!r.net) list[v.who]!.fine += v.s; } }
       a.blame = j; b.blame = i; a.blameT = b.blameT = r.time;
       const vn = -hitCars(A, B, [af * la * oa + nx * ra, az * la * oa + nz * ra], [bf * lb * ob - nx * rb, bz * lb * ob - nz * rb], nx, nz, oa * (af * nx + az * nz), -ob * (bf * nx + bz * nz));
       if (-vn > 2.2) {
@@ -690,7 +715,7 @@ const SAFE = 0.05;
 /** Un golpe daña el carro donde cayó: abolla la lata, y según la zona quita fuerza al motor o tuerce la dirección. */
 function hurt(r: Race, n: number, hard: number, x: number, y: number, z: number): void {
   const a = r.racers[n]!, c = a.car, [w, h, l] = c.spec.size;
-  if (a.down > 0 || a.finish || a.out || a.net || a.fix > SAFE) return;
+  if (a.down > 0 || a.finish || a.out || a.sos || a.net || a.fix > SAFE) return;
   // El mismo golpe dura varios pasos: solo cuenta lo que pase del anterior.
   if (r.time - a.sore[0] < 0.4) { if (hard <= a.sore[1] * 1.15) return; const more = hard - a.sore[1]; a.sore = [r.time, hard]; hard = Math.max(more, 3.5); } else a.sore = [r.time, hard];
   axes(c, M);
@@ -708,7 +733,7 @@ function hurt(r: Race, n: number, hard: number, x: number, y: number, z: number)
   if (n === 0 && loss > 6) r.tally.clean = false;
   // En el rally un rival no se queda por el camino él solo: la historia lo necesita. Si lo saca el jugador, sí.
   if (r.tale && n && a.health <= 0 && !(a.blame === 0 && r.time - a.blameT < 2.5)) a.health = 6;
-  if (a.health <= 0) wreck(r, n, hard > 11);
+  if (a.health <= 0) fail(r, n, hard > 11);
 }
 /** La lava calienta las llantas que la pisan y, más despacio, el centro del carro. La goma se ablanda y, si llega a tope,
  *  se pincha; el centro, pasada la mitad, daña motor y chasis de a poco hasta que se enfríe. Con aire se enfría todo más rápido. */
@@ -729,12 +754,12 @@ function scorch(r: Race, w: World): void {
     }
     a.core = clamp(a.core + (on ? (HEAT.core * dt * on) / 4 : -cool), 0, 1);
     const over = a.core - 0.5;
-    if (over <= 0 || a.finish || a.out || a.fix > SAFE) continue;
+    if (over <= 0 || a.finish || a.out || a.sos || a.fix > SAFE) continue;
     const loss = (over * 2 * HEAT.hurt * dt * (n ? 0.3 : 1)) / c.spec.armor;
     a.health = Math.max(n ? 6 : 0, a.health - loss);
     a.parts[0] = Math.min(1, a.parts[0]! + loss / 60); a.parts[6] = Math.min(1, a.parts[6]! + loss / 60);
     c.wear = Math.min(1, c.wear + loss / 130);
-    if (a.health <= 0) wreck(r, n, false);
+    if (a.health <= 0) fail(r, n, false);
   }
 }
 /** Suma una abolladura: ahonda la que esté cerca, o reemplaza la más leve. */
@@ -747,11 +772,30 @@ function dent(list: Float32Array, x: number, y: number, z: number, deep: number)
   if (deep > least) { list[at] = x; list[at + 1] = y; list[at + 2] = z; list[at + 3] = deep; }
 }
 
+/** El carro no da más. Si puede llegar ayuda, queda varado; si no, fuera. */
+function fail(r: Race, n: number, boom: boolean): void {
+  if (n || !r.rules || !strand(r)) return wreck(r, n, boom);
+  r.tally.wrecks++; r.tally.clean = false; endDrift(r);
+  r.events.push({ type: 'varado', who: 0 });
+}
+/** Varado: rueda hasta parar y espera. */
+function stranded(r: Race, a: Racer, t: Track): void {
+  const c = a.car;
+  copy(a.input, NOTHING);
+  a.input.hand = Math.abs(c.speed) < 1; a.input.brake = a.input.hand ? 0 : 0.25;
+  if (r.time - a.sos < 6) { stepCar(c, a.input, t); solids(r, a, 0); if (t.world) outside(r, 0); } else { c.vx = 0; c.vy = 0; c.vz = 0; c.speed = 0; }
+  c.rpm = 0;
+  const now = waitAid(r);
+  if (now === 'fuera') return wreck(r, 0, false);
+  // Si quedó volcado o en el agua, lo ponen en piso firme.
+  if (now === 'listo' && (1 - 2 * (c.qx * c.qx + c.qz * c.qz) < 0.5 || (t.world && worldY(t.world, c.x, c.z) < t.waterY - 0.2))) back(r, 0);
+}
 /** El carro no da más: queda fuera de la carrera para siempre. Si el golpe fue muy duro, además explota. */
 function wreck(r: Race, n: number, boom: boolean): void {
   const a = r.racers[n]!, c = a.car;
   if (a.out) return;
   a.out = r.time;
+  a.sos = 0;
   a.health = 0;
   a.down = 0;
   c.wear = 1;
@@ -864,7 +908,8 @@ export function rank(r: Race, n = 0): number {
     if (m === n) return;
     // Los que quedaron fuera van detrás de todos los que siguen.
     if (!a.out !== !b.out) { if (a.out) p++; return; }
-    if (a.finish ? b.finish > 0 && b.finish < a.finish : b.finish > 0 || along(r, b) > far) p++;
+    // El reloj oficial lleva las penalizaciones. A quien llegó penalizado lo puede pasar uno que todavía viene.
+    if (a.finish ? (b.finish ? official(b) < official(a) : a.fine > 0 && !r.net && r.time + (r.finishS - along(r, b)) / clamp(along(r, b) / Math.max(30, r.time), 12, 45) + b.fine < official(a)) : b.finish > 0 || along(r, b) > far) p++;
   });
   return p;
 }
@@ -910,6 +955,7 @@ function turnBack(t: Track, c: Car): void {
 /** Un rival decide: por dónde pasar, qué tan rápido y a quién empujar. */
 function think(r: Race, a: Racer): void {
   const t = a.way ?? r.track, c = a.car, b = a.brain!, me = r.racers[0]!, inp = a.input;
+  if (r.help.who > 0 && r.racers[r.help.who] === a && assist(r, a)) return;
   if (t.world) turnBack(t, c);
   if (r.tale?.stuck.get(a.name)?.until) { inp.gas = 0; inp.nitro = false; inp.steer = 0; inp.brake = c.speed > 2 ? 0.7 : 0; inp.hand = c.speed <= 2; return; }
   const rage = r.tale?.roles.get(a.name)?.rage ?? b.rage;

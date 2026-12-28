@@ -4,6 +4,7 @@
 import { CARS } from './cars.ts';
 import { along, DENTS, PARTS, RIVALS, rank, type Race, type Racer } from './race.ts';
 import { clamp } from './util.ts';
+import { official } from './wire.ts';
 
 /** Etapas del rally completo y las que ya se pueden correr. */
 export const DAYS = 14;
@@ -81,24 +82,24 @@ export const addKits = (c: Career, n: number): void => { c.kits = clamp(c.kits +
 export interface Outcome { place: number; time: number; won: number; /** Puesto en la general, antes y después. */ was: number; now: number }
 /** El que sigue corriendo cuando llega el jugador: se calcula a qué hora llegaría a su mismo ritmo. */
 export function estimate(r: Race, a: Racer): number {
-  if (a.finish) return a.finish;
+  if (a.finish) return official(a);
   if (a.out) return r.time + PENALTY;
   const s = Math.max(200, along(r, a));
-  return r.time + Math.max(0, r.finishS - s) / clamp(s / Math.max(30, r.time), 12, 45);
+  return r.time + a.fine + Math.max(0, r.finishS - s) / clamp(s / Math.max(30, r.time), 12, 45);
 }
 /** Cierra una etapa terminada. Si el carro no llegó, no cambia nada: se repite. */
 export function settle(c: Career, r: Race): Outcome | null {
   const me = r.racers[0]!;
   if (!me.finish || me.out) return null;
   const was = standing(c), place = rank(r), won = place === 1 ? 4 : place <= 3 ? 3 : 2;
-  c.clock.yo = (c.clock.yo ?? 0) + me.finish;
+  c.clock.yo = (c.clock.yo ?? 0) + official(me);
   for (const a of r.racers.slice(1)) c.clock[a.name] = (c.clock[a.name] ?? 0) + estimate(r, a);
   c.body = bodyOf(me);
   if (r.tale) { c.kits = clamp(r.tale.kits, 0, FULL); c.flags = [...r.tale.flags].filter((f) => !/^(varado|va) /.test(f)); }
   addKits(c, won);
   c.places[c.stage] = place;
   c.stage = Math.min(DAYS, c.stage + 1);
-  return { place, time: me.finish, won, was, now: standing(c) };
+  return { place, time: official(me), won, was, now: standing(c) };
 }
 /** Cierra una carrera extra: gasta el carro, y según el puesto da repuestos. Fuera de carrera no da nada. */
 export function bonus(c: Career, r: Race): { place: number; won: number } {

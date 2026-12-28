@@ -4,8 +4,9 @@
 import type { Wire } from './duo.ts';
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
 import { parseEvents, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
+import type { Cause } from '../../../../packages/games/derrape/fault.ts';
 import { due, lineUp, mine, reach } from '../../../../packages/games/derrape/race.ts';
-import { BOT, FEW, MAX_CREW, N, newCode, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
+import { BOT, FEW, MAX_CREW, N, newCode, official, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
 
 export type Where = 'local' | 'linea';
 /** Sala por internet: solo si al compilar se dijo dónde quedó (VITE_SALA_URL). */
@@ -33,6 +34,9 @@ export interface Calls {
   arranca(m: Extract<FromRoom, { t: 'arranca' }>): void;
   golpe(id: number, d: number[], p: number[], old: boolean): void;
   fuera(id: number, boom: boolean): void;
+  /** La sala penalizó a alguien, o levantaron a un varado. */
+  multa(id: number, con: number, s: number, why: Cause): void;
+  rescate(id: number, by: number, s: number): void;
   carro(v: Float32Array): void;
   /** Se acabó: la sala no dejó entrar o la conexión no volvió. */
   fin(why: string): void;
@@ -165,7 +169,7 @@ export class Link {
     r.racers.forEach((a, n) => {
       if (this.told[n] || (!a.finish && !a.out)) return;
       this.told[n] = true;
-      this.send(a.out ? { t: 'fuera', boom: booms.has(n), id: id(n) } : { t: 'llego', time: a.finish, id: id(n) });
+      this.send(a.out ? { t: 'fuera', boom: booms.has(n), id: id(n) } : { t: 'llego', time: official(a), id: id(n) });
     });
     if (!this.sala.eyes) { this.sums = []; return; }
     this.wait -= dt;
@@ -223,7 +227,7 @@ export class Link {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     const slow = setTimeout(() => ws.close(), 6000);
-    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, rally: true, gear: gear(), ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
+    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, rally: true, rules: true, gear: gear(), ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
       if (this.done || ws !== this.ws) return;
       if (typeof e.data !== 'string') { for (const v of unpackAll(e.data)) { if (this.watch && this.run?.luck !== undefined) this.sync(v[N.time]!); this.on.carro(v); } return; }
@@ -241,6 +245,8 @@ export class Link {
       else if (m.t === 'ya') this.at = m.at;
       else if (m.t === 'golpe') this.on.golpe(m.id, m.d, m.p, m.old === true);
       else if (m.t === 'fuera') this.on.fuera(m.id, m.boom);
+      else if (m.t === 'multa') this.on.multa(m.id, m.con, m.s, m.why);
+      else if (m.t === 'rescate') this.on.rescate(m.id, m.by, m.s);
       else if (m.t === 'error') this.end(WHY[m.why] ?? WHY['sin-red']);
     };
     ws.onclose = () => {

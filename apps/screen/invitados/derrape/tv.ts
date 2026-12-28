@@ -95,7 +95,7 @@ export class TvPanel {
     }
     e.card.hidden = studio;
     const v = Math.round(Math.hypot(a.car.vx, a.car.vz) * 3.6);
-    this.put(e.sub, `${countryById(a.land).name} · ${carById(a.car.spec.id).name} · ${a.out ? 'fuera de carrera' : a.finish ? 'en la meta' : `${v} km/h`}${o.speed ? ` · ${o.speed}` : ''}`);
+    this.put(e.sub, `${countryById(a.land).name} · ${carById(a.car.spec.id).name} · ${a.out ? 'fuera de carrera' : a.sos ? 'esperando ayuda' : a.finish ? 'en la meta' : `${v} km/h`}${o.speed ? ` · ${o.speed}` : ''}`);
     this.put(e.place, r.racers.length > 1 ? `${rank(r, tv.who)}` : '');
     e.talk.hidden = !o.line;
     if (o.line) { this.put(e.host, HOSTS[o.line.who]); this.put(e.text, o.line.text); e.talk.dataset.who = String(o.line.who); }
@@ -107,7 +107,7 @@ export class TvPanel {
       const q = this.rows[i]!, b = r.racers[n]!, gap = first - along(r, b), flag = flagSvg(countryById(b.land));
       this.put(q.n, String(i + 1)); this.put(q.name, b.name);
       if (this.was.get(q.flag) !== flag) { this.was.set(q.flag, flag); q.flag.innerHTML = flag; }
-      this.put(q.gap, b.out ? 'fuera' : b.finish ? 'meta' : i && r.time > 3 ? `+${gap < 995 ? `${Math.max(0, Math.round(gap / 5) * 5)} m` : `${(gap / 1000).toFixed(1).replace('.', ',')} km`}` : '');
+      this.put(q.gap, b.out ? 'fuera' : b.sos ? 'varado' : b.finish ? 'meta' : i && r.time > 3 ? `+${gap < 995 ? `${Math.max(0, Math.round(gap / 5) * 5)} m` : `${(gap / 1000).toFixed(1).replace('.', ',')} km`}` : '');
       q.box.classList.toggle('now', n === tv.who && !studio);
     });
   }

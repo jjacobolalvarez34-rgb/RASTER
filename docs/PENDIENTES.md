@@ -6,12 +6,12 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
 - [hecho 2026-12-28, Paso 214; sale en la próxima versión instalable] (2026-12-28) **Portada de RASTER: dos textos se montan abajo a la izquierda.** Lo vio el dueño: mientras conecta, el recuadro "Conectando con el servidor…" (`#status`, `apps/screen/index.html:160`) queda encima de la ayuda "Mando: cruz y A · Teclado: flechas y Enter…". Darle a cada uno su sitio y mirarlo en computador y celular. No entra en el instalador 0.6.4 ya hecho.
-- (2026-12-28) **DAKART: que alguien pueda ir a ayudar a quien quedó dañado del todo.** Palabras del dueño: "que en multijugador y en general, te puedan ayudar si te quedas absolutamente dañado… que alguien pueda ir a ayudarte". Por diseñar antes de tocar código:
+- [hecho 2026-12-28, Paso 215, D-183, DAKART 1.0.5; falta que el dueño lo pruebe] (2026-12-28) **DAKART: que alguien pueda ir a ayudar a quien quedó dañado del todo.** Palabras del dueño: "que en multijugador y en general, te puedan ayudar si te quedas absolutamente dañado… que alguien pueda ir a ayudarte". Por diseñar antes de tocar código:
   - Con amigos: otro jugador llega hasta el carro parado y lo ayuda. Definir qué hace falta (acercarse, quedarse quieto, gastar un repuesto propio) y cuánto tarda.
   - Corriendo solo: que también pueda llegar ayuda, de un rival de la máquina o de un carro de asistencia.
   - Quien ayuda no puede salir perdiendo: devolverle el tiempo que gastó, como en los rallys de verdad. Que no sirva para hacer trampa.
   - Revisar cómo se junta con la reparación propia, los repuestos y el quedar fuera de carrera.
-- (2026-12-28) **DAKART: penalizaciones por chocar a alguien, "que sean bien evaluadas".** Por diseñar:
+- [hecho 2026-12-28, Paso 215, D-182, DAKART 1.0.5; falta que el dueño lo pruebe] (2026-12-28) **DAKART: penalizaciones por chocar a alguien, "que sean bien evaluadas".** Por diseñar:
   - Decidir quién tuvo la culpa: quién venía más rápido hacia el otro, el ángulo, si el golpeado estaba quieto o ya lo habían pasado. Un roce de carrera no se castiga.
   - Castigo según el golpe (tiempo sumado), con el motivo a la vista. En la duda, no se castiga.
   - Con amigos lo decide un solo lugar para todos, y el retraso de la red no puede culpar a quien no fue. Probarlo con choques grabados antes de prenderlo.

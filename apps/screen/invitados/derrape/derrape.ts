@@ -16,7 +16,9 @@ import { buildTrack, gridHeight, type Track } from '../../../../packages/games/d
 import { buildTrek, FIELD, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
 import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
-import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, type Listed } from '../../../../packages/games/derrape/wire.ts';
+import { CAUSES } from '../../../../packages/games/derrape/fault.ts';
+import { AID, fallen } from '../../../../packages/games/derrape/rescue.ts';
+import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, official, type Listed } from '../../../../packages/games/derrape/wire.ts';
 import { padKind, Pads, type PadButton } from '../../input/pads.ts';
 import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
@@ -468,7 +470,7 @@ function nextView(): void {
   save();
 }
 function rescue(): void {
-  if (race && !paused && race.time > 0 && race.racers[0]!.down <= 0 && !race.over) back(race, 0);
+  if (race && !paused && race.time > 0 && race.racers[0]!.down <= 0 && !race.racers[0]!.sos && !race.over) back(race, 0);
 }
 /** La carta grande de la Travesía. No pausa: mirarla cuesta. */
 let sheet = false, cross = false, pads = 0;
@@ -808,7 +810,7 @@ const specs = (): string => {
 /** La carrera contra la máquina que se está dejando ver, y cuáles de sus carros explotaron. */
 let cast: Link | null = null;
 const booms = new Set<number>();
-const SILENT: Calls = { sala() {}, arranca() {}, golpe() {}, fuera() {}, carro() {}, fin() { cast = null; } };
+const SILENT: Calls = { sala() {}, arranca() {}, golpe() {}, multa() {}, rescate() {}, fuera() {}, carro() {}, fin() { cast = null; } };
 const LIVE: Record<Settings['air'], string> = { no: 'no', local: 'en esta red', linea: 'por internet' };
 /** Dónde puede salir al aire desde esta página. */
 const places = (): Settings['air'][] => ['no', ...(here || (location.protocol === 'http:' && !noRooms()) ? ['local' as const] : []), ...(ONLINE ? ['linea' as const] : [])];
@@ -862,9 +864,12 @@ const calls: Calls = {
     const r = race?.net ? race : null;
     if (r) {
       const news = mode === 'race' && !show;
+      const mine = now.crew.find((q) => q.id === link?.id);
+      if (mine && !show) r.racers[0]!.fine = mine.fine ?? 0;
       now.crew.forEach((m) => {
         const was = before?.crew.find((q) => q.id === m.id), a = r.racers.find((q) => q.id === m.id);
         if (!a) return;
+        a.fine = m.fine ?? 0;
         if (m.finish && !a.finish) { arrive(r, m.id, m.finish); if (news) toast(`${m.name} llegó: ${rank(r, r.racers.indexOf(a))}.º`); }
         if (!show && was?.on && !m.on && !m.finish && !m.out) toast(`${m.name} perdió la conexión`, 'bad');
       });
@@ -890,10 +895,24 @@ const calls: Calls = {
     // Al público que se reconecta le vuelven a contar la misma salida.
     if (link?.watch) { if (!(show && !pre && race?.seed === m.seed && race.track.map.id === m.map)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, show: true, ...onAir(m) }); return; }
     booms.clear();
-    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, drive: m.drive === link.id, ...(m.stage === undefined ? {} : { stage: m.stage, luck: null }) });
+    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, drive: m.drive === link.id, rules: m.rules === true, ...(m.stage === undefined ? {} : { stage: m.stage, luck: null }) });
   },
   golpe(id, d, p, old) { if (race?.net) dress(race, id, d, p, old); },
   fuera(id, boom) { if (race?.net) drop(race, id, boom); },
+  multa(id, con, s, why) {
+    if (!race?.net || show || mode !== 'race') return;
+    const at = (q: number): number => (q === link?.id ? 0 : race!.racers.findIndex((a) => a.id === q)), who = at(id), to = at(con);
+    if (who < 0 || to < 0) return;
+    const e: RaceEvent = { type: 'multa', who, con: to, s, why };
+    sound?.on(e, race, audio ? audio.currentTime + 0.01 : 0);
+    tell(e, race);
+  },
+  rescate(id, by, s) {
+    if (!race?.net || show || mode !== 'race') return;
+    const name = link?.crew.find((m) => m.id === id)?.name ?? '';
+    if (by === link?.id) toast(s ? `Ayudaste a ${name}: te descuentan ${s} s` : `Ayudaste a ${name}`, 'good', 3500);
+    else if (name) toast(`${name} vuelve a la carrera`);
+  },
   carro(v) { if (race?.net) hear(race, v); },
   fin(why) {
     const to = happening ? 'evento' : link?.watch ? 'ver' : 'amigos';
@@ -1061,10 +1080,11 @@ const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l;
 /** El código se escribe con teclado: el del computador o, con el dedo, el del celular. Con un mando se escoge letra por letra. */
 const typing = (): boolean => fingers || device === 'teclado';
 const askCode = (watch: boolean): void => { peek = watch; code = ''; trouble = ''; FRIENDS.codigo!.back = watch ? 'ver' : 'amigos'; showMenu('codigo'); };
+const fineText = (s: number): string => `${s > 0 ? '+' : '−'}${Math.abs(s)} s`;
 /** La última carrera, en un renglón: así no se confunde con quién está ahora en la sala. */
 function lastRace(s: NonNullable<Link['sala']>): string {
-  const ran = s.crew.filter((m) => m.finish || m.out).sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9)).slice(0, 5);
-  return ran.length ? `<p class="dim">Última ${s.rally ? 'etapa' : 'carrera'}: ${ran.map((m, i) => (m.finish ? `${i + 1}.º ${esc(m.name)} ${clockText(m.finish)}` : `${esc(m.name)} no llegó`)).join(' · ')}</p>` : '';
+  const ran = s.crew.filter((m) => m.finish || m.out).sort((a, b) => (official(a) || 1e9) - (official(b) || 1e9)).slice(0, 5);
+  return ran.length ? `<p class="dim">Última ${s.rally ? 'etapa' : 'carrera'}: ${ran.map((m, i) => (m.finish ? `${i + 1}.º ${esc(m.name)} ${clockText(official(m))}` : `${esc(m.name)} no llegó`)).join(' · ')}</p>` : '';
 }
 /** Quién está en la sala mientras se espera la salida. En pleno rally, en el orden de la tabla. */
 function roomList(s: NonNullable<Link['sala']>, me: number): string {
@@ -1075,13 +1095,13 @@ function roomList(s: NonNullable<Link['sala']>, me: number): string {
   ].filter(Boolean).join(' · ');
   const line = (m: (typeof s.crew)[number], i: number): string => `<li${m.id === me ? ' class="me"' : m.bot ? ' class="bot"' : ''}><b>${s.rally?.ran ? `${i + 1}. ` : ''}${esc(m.name)}${m.id === me ? ' (tú)' : ''}</b><span>${esc(carById(m.car).name)}</span><em>${state(m, i)}</em></li>`;
   const told = news && performance.now() - news.at < NEWS ? `<p class="news" role="status">${esc(news.text)}</p>` : '';
-  return `<h3 class="who">${s.rally?.ran ? 'Tabla del rally' : 'En la sala'} <small>${people} de ${s.max ?? FEW}</small></h3>${told}<ol class="crew${s.crew.length > FEW ? ' many' : ''}">${list.map(line).join('')}</ol>${lastRace(s)}`;
+  return `<h3 class="who">${s.rally?.ran ? 'Tabla del rally' : 'En la sala'} <small>${people} de ${s.max ?? FEW}</small></h3>${told}<ol class="crew${s.crew.length > FEW ? ' many' : ''}">${list.map(line).join('')}</ol>${lastRace(s)}${s.can?.includes('reglas') ? '<p class="dim">Chocar a otro por culpa propia suma segundos. Si alguien queda varado, para a su lado y le ayudas: ese tiempo te lo descuentan.</p>' : ''}`;
 }
 /** Los que corren: primero los que ya llegaron, en orden. */
 function crewList(s: NonNullable<Link['sala']>, me: number): string {
   if (s.phase === 'espera' && !s.solo) return roomList(s, me);
-  const done = s.crew.filter((m) => m.finish).sort((a, b) => a.finish - b.finish);
-  const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.bot && s.phase === 'espera' && !m.finish ? (m.out ? 'fuera' : '') : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(m.finish)}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
+  const done = s.crew.filter((m) => m.finish).sort((a, b) => official(a) - official(b));
+  const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.bot && s.phase === 'espera' && !m.finish ? (m.out ? 'fuera' : '') : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(official(m))}${m.fine ? ` (${fineText(m.fine)})` : ''}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
   const line = (m: (typeof s.crew)[number]): string => `<li${m.id === me ? ' class="me"' : ''}><b>${esc(m.name)}</b><span>${esc(carById(m.car).name)}</span><em>${state(m)}</em></li>`;
   return `<ol class="crew${s.crew.length > FEW ? ' many' : ''}">${[...done, ...s.crew.filter((m) => !m.finish)].map(line).join('')}</ol>`;
 }
@@ -1393,11 +1413,11 @@ const SCREENS: Record<string, Screen> = {
     info: () => `<p>Manejando, <b>G</b> o hundir el stick derecho cambia de canción; después de la última se apaga.</p><dl class="stats">${SONGS.map((s) => `<div><dt>${s.name}</dt><dd>${s.style}</dd></div>`).join('')}</dl><p class="dim">La voz de quien relata está hecha con ElevenLabs (elevenlabs.io).</p>`,
   },
   fin: {
-    title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(race!.racers[0]!.finish) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
+    title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(official(race!.racers[0]!)) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
     sub: () => {
-      const r = race!, left = r.racers.filter((a, n) => n && !a.finish && !a.out).length, first = r.racers.filter((a) => a.finish).sort((a, b) => a.finish - b.finish)[0];
+      const r = race!, left = r.racers.filter((a, n) => n && !a.finish && !a.out).length, first = r.racers.filter((a) => a.finish).sort((a, b) => official(a) - official(b))[0];
       const rest = !tent || r.racers.length < 2 ? '' : left ? ` ${left === 1 ? 'Sigue 1 carro' : `Siguen ${left} carros`} en carrera.` : first ? ` Ganó ${first.name}.` : ' No llegó nadie.';
-      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && race!.racers[0]!.finish >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}${rest}`;
+      if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && official(race!.racers[0]!) >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}${rest}`;
       if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.${rest}`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
       if (kind === 'libre' || kind === 'extra' || race!.net) return `${race!.track.map.name}.${rest}`;
@@ -1418,7 +1438,7 @@ const SCREENS: Record<string, Screen> = {
     info: () => {
       const k = race!.tally, d = (n: string, v: string): string => `<div><dt>${n}</dt><dd>${v}</dd></div>`;
       const head = kind === 'historia' ? `<p>${starsOf(verdict!.stars)} ${verdict!.car ? `<b>Ganaste el ${esc(verdict!.car)}</b>` : ''}</p>` : '';
-      return `${head}<dl class="stats">${d('Tiempo', clockText(race!.racers[0]!.finish || race!.racers[0]!.out || race!.time))}${d('Máxima', `${Math.round(k.top * 3.6)} km/h`)}${d('Derrape', `${Math.round(k.drift)} m`)}${d('Mejor salto', `${k.bestJump.toFixed(1).replace('.', ',')} s`)}${d('Rozando', String(k.near))}${d('Derribos', String(k.downs))}</dl>`;
+      return `${head}<dl class="stats">${d('Tiempo', clockText(official(race!.racers[0]!) || race!.racers[0]!.out || race!.time))}${race!.racers[0]!.fine ? d(race!.racers[0]!.fine > 0 ? 'Penalización' : 'Descuento', fineText(race!.racers[0]!.fine)) : ''}${d('Máxima', `${Math.round(k.top * 3.6)} km/h`)}${d('Derrape', `${Math.round(k.drift)} m`)}${d('Mejor salto', `${k.bestJump.toFixed(1).replace('.', ',')} s`)}${d('Rozando', String(k.near))}${d('Derribos', String(k.downs))}</dl>`;
     },
   },
 };
@@ -1537,7 +1557,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (audio && settings.voice) { void loadVoice(audio); if (race?.tale) loadStory(); } if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), lookOf(race.track.map.id), nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent; /** Este computador lleva los carros de la máquina. */ drive?: boolean; /** Etapa del rally con amigos. */ stage?: number } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent; /** Este computador lleva los carros de la máquina. */ drive?: boolean; /** La sala corre con ayuda y penalizaciones. */ rules?: boolean; /** Etapa del rally con amigos. */ stage?: number } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   pre = false;
@@ -1566,7 +1586,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
   const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null;
   outcome = null;
-  race = newRace({ drive: o.drive, tale: own && k === 'rally' ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name)) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
+  race = newRace({ drive: o.drive, rules: o.crew ? !!o.rules : !o.demo && k !== 'escuela' && !!trekById(map), tale: own && k === 'rally' ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name)) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
   if (own) board(own, race);
   if (k === 'contra' || k === 'escuela') race.time = -3.4;
   lesson = k === 'escuela' ? new Lesson(hands()) : null;
@@ -1658,7 +1678,9 @@ function finish(): void {
     if (out) toTent(); else { tent = true; calm = 0; }
     return done();
   }
-  const map = race.track.map.id, t = race.racers[0]!.finish;
+  // Pasaron unos segundos desde la meta: con penalizaciones, el puesto pudo cambiar.
+  if (race.rules) race.place = rank(race);
+  const map = race.track.map.id, t = official(race.racers[0]!);
   if (kind === 'historia') verdict = judge(progress, race);
   if (kind === 'travesia' && luck === undefined && t > 0 && (!bestBefore || t < bestBefore)) progress.times[map] = t;
   if (kind === 'contra' && t > 0 && (!bestBefore || t < bestBefore)) { progress.times[map] = t; if (tape) keepGhost(map, tape); }
@@ -1725,17 +1747,19 @@ function buildDots(): void {
   $('hud-drift').hidden = true;
   $('hud-behind').hidden = true;
   $('hud-aid').hidden = true;
+  $('hud-sos').hidden = true;
+  $('hud-fine').hidden = true;
   $('hud-kits').hidden = !race!.tale;
   voices.clear();
 }
-function toast(text: string, tone = ''): void {
+function toast(text: string, tone = '', ms = 1500): void {
   const d = document.createElement('div');
   d.textContent = text;
   d.className = tone;
   const box = $('hud-toast');
   box.append(d);
   while (box.childElementCount > 2) box.firstElementChild!.remove();
-  setTimeout(() => d.remove(), 1500);
+  setTimeout(() => d.remove(), ms);
 }
 let lost = false;
 function hud(r: Race): void {
@@ -1750,6 +1774,8 @@ function hud(r: Race): void {
   put('hud-of', `/${r.racers.length}`);
   if (lastPlace !== r.place) { const b = $('hud-place'); b.classList.remove('up', 'down'); if (lastPlace) { void b.offsetWidth; b.classList.add(r.place < lastPlace ? 'up' : 'down'); } lastPlace = r.place; }
   put('hud-time', clockText(Math.max(0, me.finish || r.time)));
+  $('hud-fine').hidden = !me.fine;
+  if (me.fine) { put('hud-fine', fineText(me.fine)); $('hud-fine').classList.toggle('good', me.fine < 0); }
   // Sin señal: ni brújula ni carta. Se corre mirando el paisaje.
   const blind = !!r.tale?.blind;
   if (blind !== lost) { lost = blind; $('hud-chart').classList.toggle('lost', blind); $('hud-compass').hidden = blind || !r.track.world; if (blind) openSheet(false); }
@@ -1765,6 +1791,17 @@ function hud(r: Race): void {
     put('hud-kits', r.tale.kits === 1 ? '1 repuesto' : `${r.tale.kits} repuestos`);
     box.hidden = !name;
     if (name) { put('hud-aid', r.tale.kits ? (r.tale.help > 0 ? 'Prestando un repuesto…' : `Para junto a ${name} para prestarle un repuesto`) : `No te quedan repuestos para ${name}`); box.style.setProperty('--v', (r.tale.help / HELP.secs).toFixed(2)); }
+  }
+  if (r.rules && r.net) {
+    // Un amigo varado cerca: basta con parar a su lado.
+    const f = fallen(r), box = $('hud-aid');
+    if (f) { put('hud-aid', me.giving ? `Ayudando a ${f.a.name}…` : `${f.a.name} necesita ayuda a ${Math.round(f.far / 10) * 10} m: para a su lado`); box.style.setProperty('--v', (me.giving ? me.aid / AID.secs : 0).toFixed(2)); box.hidden = false; } else if (!r.tale || !needy(r)) box.hidden = true;
+  }
+  $('hud-sos').hidden = !me.sos;
+  if (me.sos) {
+    const h = r.help, come = h.tow ? Math.ceil(h.tow.at - r.time) : 0, who = h.who > 0 ? r.racers[h.who]!.name : '';
+    put('sos-sub', me.aid > 0.1 ? `Te están ayudando: ${Math.max(1, Math.ceil(AID.secs - me.aid))}` : who ? `${who} viene a ayudarte` : h.tow ? (come > 0 ? `La asistencia llega en ${come} s${r.net ? '. Un amigo puede llegar antes' : ''}` : 'Llegó la asistencia') : `Si alguien para a tu lado, sigues: quedan ${Math.max(0, Math.ceil(h.until - r.time))} s`);
+    $('hud-sos').style.setProperty('--v', (me.aid / AID.secs).toFixed(2));
   }
   if (r.chaser?.on) {
     const gap = Math.round(c.s - r.chaser.s), near = gap < 70 && !me.finish;
@@ -1792,7 +1829,7 @@ function hud(r: Race): void {
   put('hud-plan', me.core.toFixed(2), 'v');
   if (warn) { put('hud-hot', warn); $('hud-hot').style.setProperty('--v', (me.core > edge ? me.core : soft > edge ? soft : 1).toFixed(2)); }
   if (partT <= 0) put('hud-part', '');
-  const k = r.trek, shop = !!k?.near && !r.over && (k.stop > 0 || (k.field ? Math.abs(c.speed) < 3 && r.time > 3 : c.speed < 32));
+  const k = r.trek, shop = !!k?.near && !r.over && !me.sos && (k.stop > 0 || (k.field ? Math.abs(c.speed) < 3 && r.time > 3 : c.speed < 32));
   $('hud-pit').hidden = !shop;
   if (shop) {
     const on = k!.stop > 0.02, work = k!.stop / REPAIR, key = device === 'mando' ? btn('X') : fingers ? 'Nitro' : device === 'celular' ? 'NITRO' : 'F';
@@ -1847,6 +1884,9 @@ function tell(e: RaceEvent, r: Race): void {
   else if (e.type === 'temblor') toast('Tiembla el suelo', 'bad');
   else if (e.type === 'voz') voices.add(e.lines);
   else if (e.type === 'ayuda') toast(`Ayudaste a ${e.name}`, 'good');
+  else if (e.type === 'multa') { const [a, b] = [r.racers[e.who]!, r.racers[e.con]!]; if (!e.who) toast(`Penalización: +${e.s} s. ${CAUSES[e.why][0]!.toUpperCase()}${CAUSES[e.why].slice(1)} a ${b.name}`, 'bad', 3500); else if (!e.con) toast(`${a.name}: +${e.s} s por chocarte`, 'good', 3500); }
+  else if (e.type === 'varado') { if (!e.who) toast('Carro varado: espera ayuda', 'bad', 3000); else toast(`${r.racers[e.who]!.name} quedó sin carro`, 'bad', 3000); }
+  else if (e.type === 'rescate') toast(e.by > 0 ? `${r.racers[e.by]!.name} te ayudó. ¡Sigue!` : 'La asistencia te dejó andando. ¡Sigue!', 'good', 3000);
   else if (e.type === 'gasolina') toast(e.empty ? 'Sin gasolina: apenas camina' : r.trek ? 'Poca gasolina: para en un hito' : 'Poca gasolina', 'bad');
   else if (e.type === 'derribo') toast(`Dejaste fuera a ${e.name}`, 'good');
   else if (e.type === 'salto' && e.time > 0.9) toast(`Salto de ${e.time.toFixed(1).replace('.', ',')} s`);
@@ -1900,7 +1940,10 @@ function advance(dt: number): void {
       hook?.(e);
       if ((cast || r.net) && e.type === 'explota') booms.add(e.who);
       if (!r.net || show) continue;
-      if (e.type === 'explota' && e.who === 0) boomed = true;
+      const idOf = (n: number): number => r.racers[n]?.id ?? link?.id ?? 0;
+      if (e.type === 'culpa') link?.send({ t: 'culpa', id: idOf(e.who), con: idOf(e.con), s: e.s, why: e.why });
+      else if (e.type === 'rescate') link?.send({ t: 'rescate', by: e.by > 0 ? idOf(e.by) : 0 });
+      else if (e.type === 'explota' && e.who === 0) boomed = true;
       else if (e.type === 'fuera' && e.who === 0) link?.send({ t: 'fuera', boom: boomed });
       else if (e.type === 'meta') link?.send({ t: 'llego', time: r.racers[0]!.finish });
     }

@@ -63,6 +63,24 @@ Como en un rally del desierto: todos en una sola fila, uno al lado del otro y mi
 ### La meta
 El arco inflable se cruza a fondo y ahí se detiene el reloj. Siguen 130 metros para ir frenando, con letreros de 100 y 50, y el control con el PARE. Quien juega lleva el timón y puede frenar antes; el carro le ayuda a no pasarse. La meta cuenta al pasar la línea del arco, no al acercarse. Detrás del control está el campamento: una calle con la carpa de cada equipo a lado y lado, los camiones de asistencia de pared, comedor, gasolina, torres de luz y el podio al fondo, con los tres primeros. Se inspira en los campamentos de los rallies del desierto. Cada rival para en el control y sigue despacio por la calle hasta su carpa. El piso se empareja desde el arco, buscando el rumbo y la pendiente que menos cambian el terreno: la bajada de La Gran Duna quedó como estaba (D-137).
 
+### Carro varado (D-183)
+Corriendo solo en la Travesía y en el rally, y con amigos en cualquier mapa, dañarse del todo ya no saca de la carrera de una vez: el carro queda varado y puede llegar ayuda.
+
+- **Corriendo solo:** ayuda un rival que venga detrás, a menos de 380 m, si no está peleado con quien juega. Si no hay ninguno, llega un camión de asistencia en unos 35 segundos. Son 8 segundos de trabajo.
+- **Con amigos:** quien quiera ayudar para a menos de 14 m y se queda quieto 8 segundos. No hay que apretar nada. Si nadie viene, llega el camión.
+- **Cómo queda:** a poco más de media vida y con los daños a la mitad. No queda como nuevo.
+- **Una sola vez por carrera** el camión; si alguien ayudó antes de que llegara, queda para otra. La segunda vez solo puede ayudar un amigo, y se espera hasta 90 segundos; si no hay quien, queda fuera.
+- **Quien ayuda no pierde:** se le descuenta el tiempo que estuvo parado, hasta 20 segundos, más 6. Una vez por pareja, para que no sirva de trampa.
+
+### Penalizaciones por chocar (D-182)
+Corriendo solo en la Travesía y en el rally, y con amigos en cualquier mapa, chocar a otro por culpa propia suma tiempo. No se aplica corriendo solo en las pistas cerradas, en la escuela ni en la demostración.
+
+- **Cuánto:** por detrás o de frente, 5, 10 o 20 segundos según el golpe; de lado, 5 o 10. Sale el motivo en pantalla y el total debajo del reloj.
+- **De quién es la culpa:** de quien venía más rápido hacia el otro. De lado, de quien se le echó encima.
+- **No se castiga:** un roce, los primeros 6 segundos, un golpe de frente repartido, un choque en el aire, uno en cadena, ni a quien le frenaron o se le atravesaron. Tampoco con tormenta espesa. En la duda, nadie paga.
+- **Con amigos** decide la sala, y solo si los dos computadores señalan a la misma persona; cobra el menor de los dos castigos.
+- El puesto y la tabla del rally usan el tiempo ya con castigos y descuentos.
+
 ### Quedar fuera
 Quien queda fuera aparece en su carpa del campamento de la meta, con el carro como quedó. En las pistas cerradas aparece en el garaje, con su carpa. La carrera sigue de verdad y el menú dice cuántos faltan. Puede escoger "Ver transmisión", "Otra vez" o "Salir al menú"; con amigos, "Ver transmisión" o "Ir a la sala". Viendo la transmisión, los lados cambian de carro, A o Enter la cámara, arriba le devuelve el mando al director, y B o Escape vuelve a la carpa. Cuando ya no corre nadie, vuelve sola a la carpa y dice quién ganó (D-138).
 
@@ -159,9 +177,9 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **El rally con amigos** (D-176): las catorce etapas en orden, desde la que se escoja, con tabla acumulada.
   - Quien no llega suma el tiempo del último más cinco minutos. Si no llega nadie, la etapa se repite.
   - Quien entra a mitad arranca con el tiempo del último de la tabla.
-  - Se oyen Chucho, Marisol y Berta. No se nombra a los rivales que no corren, y no hay carros varados para ayudar.
+  - Se oyen Chucho, Marisol y Berta. No se nombra a los rivales que no corren, y no salen los carros varados del guion. Entre amigos sí se pueden ayudar (D-183).
   - Cada quien sale con el carro entero y tres repuestos. Los golpes no pasan a la etapa siguiente, y no toca el rally guardado de nadie.
-- **Una sala publicada antes de esto** no muestra expulsar, rivales ni rally: el juego solo ofrece lo que la sala sabe hacer.
+- **Una sala publicada antes de esto** no muestra expulsar, rivales, rally, ayuda ni penalizaciones: el juego solo ofrece lo que la sala sabe hacer.
 - **En carrera:** nombre y distancia sobre cada carro, y los amigos siempre a la vista en la carta de la Travesía. La pausa no detiene la carrera.
 - **Si se cae la conexión** el juego intenta volver durante 20 segundos. Mientras tanto ese carro frena y no estorba.
 
@@ -347,6 +365,7 @@ Mínima, a 832x400, da 114 en Selva y 105 en la Travesía. Sin tarjeta de video 
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
 - Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `narrator.ts` (las frases grabadas), `tv.ts` (letreros), `cast.ts` (presentadores y camarógrafos), `crew.ts` (helicóptero, cabina y público).
+- Culpa de los choques: `fault.ts`. Carro varado y ayuda: `rescue.ts`. Las dos en las reglas.
 - Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 
 ## Referencias de los carros

@@ -918,6 +918,23 @@ body.racing {
   top: 4vh;
   font: 700 3.6vh var(--raster-font-mono);
 }
+/* Segundos de penalización, o los que devuelven por ayudar. */
+#hud-fine {
+  position: absolute;
+  right: 4vw;
+  top: 8.8vh;
+  padding: 0.3vh 1vh;
+  background: #e4572e;
+  color: #1a1210;
+  font: 700 2.4vh/1.2 var(--raster-font-mono);
+}
+#hud-fine.good {
+  background: #f3ead9;
+}
+#hud-fine[hidden],
+#hud-sos[hidden] {
+  display: none;
+}
 /* La carta va como papel puesto sobre el tablero. */
 #hud-chart {
   position: absolute;
@@ -1195,6 +1212,28 @@ body.racing {
   background: linear-gradient(90deg, var(--raster-amber) calc(var(--v) * 100%), #000c 0);
   font: 700 2.2vh/1.3 var(--raster-font-mono);
   transform: translateX(-50%);
+}
+#hud-sos {
+  --v: 0;
+  position: absolute;
+  left: 50%;
+  /* Debajo de los avisos. */
+  top: 34vh;
+  display: grid;
+  gap: 0.6vh;
+  max-width: 60vw;
+  padding: 1.6vh 3vh 2vh;
+  background: linear-gradient(#f5a623 0 0) 0 100% / calc(var(--v) * 100%) 0.8vh no-repeat #1a1210e6;
+  color: #f3ead9;
+  text-align: center;
+  transform: translateX(-50%);
+}
+#hud-sos strong {
+  color: #f5a623;
+  font-size: 4vh;
+}
+#hud-sos span {
+  font: 700 2.4vh/1.3 var(--raster-font-mono);
 }
 #hud-kits {
   margin-bottom: 0.8vh;
@@ -2396,6 +2435,15 @@ body.resting #thumbs {
   top: calc(var(--safe-t) + 10px);
   font-size: max(16px, 3.6vh);
 }
+/* A la izquierda del reloj: debajo están los medidores. */
+.fingers #hud-fine {
+  right: calc(var(--safe-r) + 144px);
+  top: calc(var(--safe-t) + 34px);
+  font-size: max(12px, 2.2vh);
+}
+.fingers #hud-sos span {
+  font-size: max(13px, 2.4vh);
+}
 .fingers #hud-chips {
   display: none;
 }
@@ -2570,6 +2618,16 @@ body.resting #thumbs {
   }
   .fingers .row.big small {
     display: none;
+  }
+  /* Un aviso largo se parte en dos: a los lados están el mapa y el plano del carro. */
+  .fingers #hud-toast {
+    left: calc(var(--safe-l) + 34vh);
+    right: calc(var(--safe-r) + 58vh);
+    width: auto;
+  }
+  .fingers #hud-sos {
+    top: 39vh;
+    padding-block: 1.2vh 1.8vh;
   }
 }
 #typer {

@@ -1443,7 +1443,8 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
     (window as unknown as { __pad: { on: boolean } }).__pad.on = true;
     window.dispatchEvent(new Event('gamepadconnected')); // lo que hace el navegador al apretar un botón
   });
-  await tap(14); // cruz izquierda: de vuelta a Estela
+  // Cruz derecha hasta Estela: PULSO, si está bajado, va antes.
+  for (let k = 0; k < 6 && !((await games.locator('li.is-sel').textContent()) ?? '').includes('SLATER.IO'); k++) await tap(15);
   await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
   await expect(players).not.toContainText('Xbox');
 
@@ -2975,8 +2976,8 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
     await tap('a');
     await expect(page.getByTestId('console')).toBeVisible();
     await expect(games.locator('li.is-sel')).toContainText('DAKART');
-    await tap('right');
-    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
+    await tap('right'); // PULSO si está bajado; si no, Estela
+    await expect(games.locator('li.is-sel')).toContainText(/PULSO|SLATER\.IO/);
     await tap('up'); // DAKART ocupa toda la fila de arriba
     await expect(games.locator('li.is-sel')).toContainText('DAKART');
   });

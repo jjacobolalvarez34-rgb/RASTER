@@ -39,7 +39,7 @@ export function goalModel(): MeshData {
 }
 
 /** Camión de asistencia: cabina adelante (+z) y el toldo hacia la calle (-x). */
-function truck(n: number): MeshData {
+export function truck(n: number, open = true): MeshData {
   const s = new Shape(), [main, trim] = TEAMS[n % TEAMS.length]!, paint: Mat3 = { color: main, rough: 0.4 }, line: Mat3 = { color: trim, rough: 0.4 };
   s.use(dark).box(2.3, 0.35, 8.2, 0, 0.95, 0);
   s.use(paint).box(2.5, 2.7, 5.5, 0, 2.5, -1.2).box(2.45, 2.1, 1.9, 0, 2.15, 3.05, [0.96, 0.8]);
@@ -55,6 +55,7 @@ function truck(n: number): MeshData {
   for (let i = 0; i < 7; i++) s.tube([0.6, 1.2 + i * 0.4, -4], [1.0, 1.2 + i * 0.4, -4], 0.02, 0.02, 4);
   // El nombre del equipo, sobre el furgón.
   s.with({ r: [0, -Math.PI / 2, 0] }, () => write(s, 'ASISTENCIA', -1.2, 3.05, 1.27, 4.2, 0.5, lit(trim, 0.15)));
+  if (!open) return s.done();
   // Toldo con luces, mesa y cajas: donde se trabaja de noche.
   s.use(cloth(trim)).face([-1.25, 3.5, -3.8], [-1.25, 3.5, 1.3], [-4.3, 2.7, 1.3], [-4.3, 2.7, -3.8]).face([-1.25, 3.47, 1.3], [-1.25, 3.47, -3.8], [-4.3, 2.67, -3.8], [-4.3, 2.67, 1.3]);
   s.use(steel).tube([-4.25, -0.3, -3.7], [-4.25, 2.7, -3.7], 0.035, 0.035, 5).tube([-4.25, -0.3, 1.2], [-4.25, 2.7, 1.2], 0.035, 0.035, 5);

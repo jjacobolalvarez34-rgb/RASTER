@@ -1731,3 +1731,25 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Un cierre no es una protección: sin internet no llega, y quien sepa puede saltárselo. Sirve para emergencias y para pedir que actualicen.
 - Solo funciona desde la 0.6.4 en adelante. Los paquetes sueltos de DAKART y PULSO no lo tienen.
 - En DAKART y PULSO abiertos con enlace directo tampoco sale: el aviso lo muestra RASTER.
+
+## D-182 — DAKART: penalizaciones de tiempo por chocar (2026-12-28)
+
+**Por qué:** el dueño las pidió "por tiempo" y "bien evaluadas".
+
+**Decisión**
+- Se compara cómo venía cada carro 0,6 segundos antes del golpe. Paga quien se acercó más rápido; de lado, quien se le echó encima al otro.
+- En la duda no se castiga a nadie. Es mejor dejar pasar un golpe que castigar a quien no fue.
+- Corriendo solo, en Travesía y rally; en las pistas cerradas empujar es parte del juego. Con amigos, en cualquier mapa.
+- Con amigos cada computador ve los carros con algo de retraso. Por eso la sala cobra solo si los dos señalan a la misma persona, y cobra lo menor.
+
+**Límite:** el computador de cada quien juzga sus propios choques. Alguien con el programa modificado puede callar los suyos, y entonces no paga. No puede hacer pagar a otro.
+
+## D-183 — DAKART: carro varado y ayuda (2026-12-28)
+
+**Por qué:** el dueño quiere que se pueda ayudar a quien quede dañado del todo, con amigos y corriendo solo.
+
+**Decisión**
+- Dañarse del todo deja el carro varado. Corriendo solo ayuda un rival cercano o un camión de asistencia; con amigos, quien pare al lado.
+- Ayudar no pide botón: basta parar cerca. Funciona igual en celular, mando y teclado.
+- A quien ayuda se le devuelve el tiempo más 6 segundos, medido por la sala y una vez por pareja.
+- El camión llega una sola vez por carrera, para que cuidar el carro siga importando.

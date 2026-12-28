@@ -8091,3 +8091,27 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** abrir la web en su celular, subir el volumen multimedia y decir si suena, en qué juego y qué celular es. `gh auth login` si quiere que Claude publique las versiones.
 
 **Sigue:** compilar la versión instalable con esto cuando el dueño lo diga.
+
+## 2026-12-28 — Paso 215: DAKART con ayuda para el carro varado y penalizaciones por chocar
+
+**Pedido del dueño (urgente):** compilar todo y, mientras tanto, hacer la ayuda para quien queda dañado y las penalizaciones de tiempo por chocar a otro.
+
+**Qué se hizo**
+- Carro varado (D-183): ayuda un rival, un camión de asistencia o un amigo que pare al lado. A quien ayuda se le devuelve el tiempo.
+- Penalizaciones (D-182): 5, 10 o 20 segundos a quien tuvo la culpa, con el motivo en pantalla. En la duda, nadie paga.
+- Con amigos lo decide la sala. El texto de la sala lo explica antes de salir.
+- La carta pinta de naranja a quien está varado, y la transmisión también lo dice.
+- DAKART pasa a 1.0.5 y RASTER a 0.6.5.
+
+**Cómo se probó**
+- Pruebas de lógica nuevas: 14 de culpas y 4 de ayuda. Incluyen dos computadores con 0,02 a 0,25 segundos de retraso: nunca se culpó a quien no fue. Con 0,25 hubo un caso en que solo uno lo señaló, y ahí no se cobra.
+- Dos navegadores en una sala real de este computador: ayuda, descuento y penalización salieron en las dos pantallas.
+- A la vista en 1280x720 y en tamaño de celular (844x390). En el celular el aviso largo se metía debajo del plano del carro; se corrigió.
+- Pruebas de DAKART, tipos y estilo en verde. Las dos más pesadas (presentación y previa) se pasaban de su minuto con el computador compilando; solas pasan.
+- Las pruebas e2e del catálogo ya no suponen que Estela va justo después de DAKART: ahí va PULSO si está bajado.
+
+**Sin comprobar:** jugarlo por internet con la sala publicada (todavía tiene el código anterior) y en un celular de verdad.
+
+**Pendiente del usuario:** `pnpm publicar` en `apps/sala`, para que las salas de internet tengan ayuda y penalizaciones. Mientras tanto DAKART funciona, pero sin ellas en esas salas. Recordar: PULSO, tal como está publicado, trae Find Your Flame.
+
+**Sigue:** terminar de compilar la 0.6.5 y el paquete de DAKART 1.0.5, y dejarlos en `dist/para-subir`.

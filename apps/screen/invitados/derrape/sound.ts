@@ -596,7 +596,9 @@ export class Sound {
         this.hit(at + 1.1, 0.4, 'lowpass', 420, 0.5 * k * Math.min(1.4, e.size), f, 0.7, 70);
         break;
       }
-      case 'fuera': if (e.who === 0) { this.tone(at, 1.8, 'sawtooth', 150, 28, 0.3, this.motors, 900); this.hit(at + 0.1, 1.6, 'bandpass', 3400, 0.22, f, 0.5, 1500); } break;
+      case 'multa': if (!e.who) for (let i = 0; i < 2; i++) this.tone(at + i * 0.2, 0.16, 'square', 240 - i * 60, 230 - i * 60, 0.16, f, 1800); break;
+      case 'rescate': for (const [i, n] of [330, 440, 554, 880].entries()) this.tone(at + i * 0.09, 0.2, 'triangle', n, n, 0.2, f); break;
+      case 'varado': case 'fuera': if (e.who === 0) { this.tone(at, 1.8, 'sawtooth', 150, 28, 0.3, this.motors, 900); this.hit(at + 0.1, 1.6, 'bandpass', 3400, 0.22, f, 0.5, 1500); } break;
       case 'roce': this.hit(at, 0.34, 'bandpass', 700, 0.5, f, 1.2, 2600); break;
       case 'salto': this.tone(at, 0.14, 'sine', 95, 38, 0.6, f); this.hit(at, 0.12, 'lowpass', 500, 0.4, f); break;
       case 'moja': this.hit(at, 0.7, 'bandpass', 900, 0.8, f, 0.5, 2600); break;

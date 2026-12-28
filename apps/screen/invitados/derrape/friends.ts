@@ -67,7 +67,7 @@ export class Tags {
       if (t.el.hidden) return;
       t.el.style.transform = `translate(${(at!.x * w).toFixed(1)}px, ${(at!.y * h).toFixed(1)}px) translate(-50%, -100%)`;
       t.el.style.opacity = String(Math.round((far < 60 ? 1 : Math.max(0.45, 1 - (far - 60) / 700)) * 20) / 20);
-      const text = far > 25 ? `${Math.round(far / 5) * 5} m` : '';
+      const text = `${a.sos ? 'necesita ayuda ' : ''}${far > 25 ? `${Math.round(far / 5) * 5} m` : ''}`;
       if (text !== t.text) { t.text = text; t.far.textContent = text; }
     });
   }
