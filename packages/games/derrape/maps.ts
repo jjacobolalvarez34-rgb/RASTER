@@ -427,3 +427,5 @@ export const mapById = (id: string): MapDef => MAPS.find((m) => m.id === id) ?? 
 
 /** Las tierras de la Travesía, por su nombre interno. Están aquí para que la sala no tenga que cargar los relieves. */
 export const TREK_IDS: readonly string[] = ['travesia', 'nevado', 'duna'];
+/** Las etapas del rally, en orden. */
+export const RALLY_IDS: readonly string[] = Array.from({ length: 14 }, (_, i) => `rally${i + 1}`);

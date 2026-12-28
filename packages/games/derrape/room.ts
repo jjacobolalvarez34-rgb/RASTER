@@ -4,15 +4,19 @@
 import { CARS } from './cars.ts';
 import { DOORS, LATE, LONGEST, seedOf, WARM, type DakartEvent } from './event.ts';
 import { COUNTRIES, HOME } from './flags.ts';
-import { MAPS, TREK_IDS } from './maps.ts';
-import { cleanName, FEW, MAX_CREW, MAX_EYES, BOT, BYTES, N, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Why } from './wire.ts';
+import { MAPS, RALLY_IDS, TREK_IDS } from './maps.ts';
+import { cleanName, FEW, MAX_CREW, MAX_EYES, BOT, BYTES, LAG, N, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Tour, type Why } from './wire.ts';
 
 export interface Peer { send(data: string | Uint8Array): void; close(): void }
-interface Seat extends Mate { key: string; cap: number; fresh: boolean; peer: Peer | null; gone: number; budget: number; at: number; last: Uint8Array | null; hurt: Extract<FromRoom, { t: 'golpe' }> | null }
+interface Seat extends Mate { /** Este equipo. */ gear: string; /** Sabe del rally con amigos. */ tours: boolean; /** Quién lo lleva, si es de la máquina. */ driver: number; key: string; cap: number; fresh: boolean; peer: Peer | null; gone: number; budget: number; at: number; last: Uint8Array | null; hurt: Extract<FromRoom, { t: 'golpe' }> | null }
 /** Alguien del público: recibe todo y no manda nada que cambie la carrera. Su número es negativo. */
 interface Eye { id: number; key: string; peer: Peer; budget: number; at: number }
 
 const LEVELS = ['facil', 'normal', 'dificil'];
+/** Cuántos rivales de la máquina caben: con quien los lleva, un solo mensaje de posiciones. */
+const BOTS = FEW - 1;
+/** Con toda la gente ya en la meta, cuánto se espera a que digan a qué hora llegan los de la máquina. */
+const WAIT = 8000;
 /** La cuenta atrás (3,4 s) y un poco más, para que el aviso alcance a llegarles a todos. */
 const COUNT = 4200;
 /** Cuánto se espera a quien todavía carga, y cuánto se le guarda el puesto a quien se le cayó la conexión. */
@@ -30,6 +34,11 @@ export class Room {
   solo = false;
   /** Quien manda la dejó en la lista de internet. */
   open = false;
+  /** Se corre el rally por etapas, con tabla acumulada. */
+  private rally: Tour | null = null;
+  private banned = new Set<string>();
+  /** Desde cuándo ya no corre nadie de carne y hueso. */
+  private calm = 0;
   private seats: Seat[] = [];
   private eyes: Eye[] = [];
   /** La última salida: quien llega a mirar a mitad de carrera la necesita para armar la misma. */
@@ -62,6 +71,9 @@ export class Room {
     if (m?.t !== 'hola' || typeof m.key !== 'string' || m.key.length < 8 || m.key.length > 64) { peer.close(); return null; }
     if (m.v !== VERSION) return no('version');
     if (this.event && this.now() < this.event.at - DOORS) return no('temprano');
+    const gear = typeof m.gear === 'string' ? m.gear.slice(0, 64) : '';
+    if (this.banned.has(m.key) || (gear && this.banned.has(gear))) return no('expulsado');
+    if (this.rally && m.rally !== true) return no('version');
     if (m.ver === true) return this.watch(peer, m.key, no);
     let s = this.seats.find((q) => q.key === m.key);
     if (s) { const old = s.peer; s.peer = null; old?.close(); }
@@ -70,9 +82,12 @@ export class Room {
       if (!create && !this.seats.length && !this.event) return no('no-existe');
       if (this.solo) return no('sola');
       const cap = Number.isInteger(m.cap) ? Math.min(MAX_CREW, Math.max(FEW, m.cap!)) : FEW;
+      // La gente va primero: si no cabe, le deja el puesto uno de la máquina.
+      if (this.seats.length >= Math.min(cap, this.max) && this.phase === 'espera' && this.seats.some((q) => q.bot)) this.seats.splice(this.seats.map((q) => !!q.bot).lastIndexOf(true), 1);
       if (this.seats.length >= Math.min(cap, this.max)) return no('llena');
       s = this.seat(this.next++, m.key);
       s.cap = cap;
+      s.gear = gear; s.tours = m.rally === true;
       this.seats.push(s);
     }
     s.peer = peer; s.on = true; s.gone = 0;
@@ -84,7 +99,7 @@ export class Room {
     return s.id;
   }
 
-  private seat(id: number, key: string): Seat { return { id, key, cap: FEW, fresh: false, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now(), last: null, hurt: null }; }
+  private seat(id: number, key: string): Seat { return { id, key, gear: '', tours: false, driver: 0, cap: FEW, fresh: false, peer: null, name: '', car: 'colibri', paint: 0, land: HOME, on: true, racing: false, ready: false, finish: 0, out: false, gone: 0, budget: FLOOD, at: this.now(), last: null, hurt: null }; }
   /** Entra alguien a mirar. No ocupa puesto y nadie lo espera para dar la salida. */
   private watch(peer: Peer, key: string, no: (why: Why) => null): number | null {
     if (!this.seats.length && !this.event) return no('no-existe');
@@ -124,7 +139,7 @@ export class Room {
     const s = this.seats.find((q) => q.id === id);
     if (!s || (peer && s.peer && s.peer !== peer)) return;
     s.peer = null; s.on = false; s.gone = this.now();
-    if (bye) this.seats = this.seats.filter((q) => q !== s);
+    if (bye) { this.seats = this.seats.filter((q) => q !== s); this.orphans(); }
     this.lead();
     if (!this.size) this.empty = this.solo && bye ? -Infinity : this.now();
     this.share();
@@ -153,11 +168,11 @@ export class Room {
         if (!who) continue;
         v[N.id] = who.id;
         who.last = new Uint8Array(v.buffer);
+        who.fresh = true;
         list.push(v);
       }
       if (!list.length) return;
       if (this.seats.filter((q) => q.racing).length > FEW) {
-        s.fresh = true;
         if (now - this.sent >= BUNDLE) this.bundle(now);
         return;
       }
@@ -179,7 +194,7 @@ export class Room {
       if (!run) return;
       // La hora la pone la sala. La del jugador solo se acepta si coincide: así no cuenta la demora de la red.
       const real = (now - this.at) / 1000, said = Number(m.time);
-      w.finish = Math.max(0.1, Number.isFinite(said) && (this.solo ? said < 86_400 : Math.abs(said - real) < 2) ? said : real);
+      w.finish = Math.max(0.1, Number.isFinite(said) && (this.solo ? said < 86_400 : w.bot ? said > real - 2 && said < real + 3600 : Math.abs(said - real) < 2) ? said : real);
       this.share(); this.check();
     } else if (m.t === 'fuera') { if (!run) return; w.out = true; this.all({ t: 'fuera', id: id2, boom: m.boom === true }, s); this.share(); this.check(); }
     else if (id !== this.host) return;
@@ -188,11 +203,53 @@ export class Room {
       if (TREK_IDS.includes(m.map) || MAPS.some((q) => q.id === m.map)) this.map = m.map;
       if (LEVELS.includes(m.level)) this.level = m.level;
       if (typeof m.open === 'boolean') this.open = m.open;
+      if (m.rally === null) { if (this.rally) { this.rally = null; if (RALLY_IDS.includes(this.map)) this.map = TREK_IDS[0]!; this.clear(); } }
+      else if (Number.isInteger(m.rally) && RALLY_IDS[m.rally!] && this.can.includes('rally')) { this.rally = { stage: m.rally!, ran: 0 }; this.map = RALLY_IDS[m.rally!]!; this.clear(); }
       this.share();
     } else if (m.t === 'arranca') { if (!this.solo) this.start(); }
+    else if (m.t === 'saca') this.kick(Number(m.id));
+    else if (m.t === 'bots') { if (this.phase === 'espera' && !this.solo && Array.isArray(m.list)) this.crowd(s, m.list); }
     else if (m.t === 'emite') this.air(s, m);
     else if (m.t === 'cierra') { if (this.phase !== 'espera') this.end(); }
   }
+
+  get can(): Can[] { return this.event || this.solo ? [] : ['saca', 'bots', ...(this.seats.every((s) => s.bot || s.tours) ? ['rally' as const] : [])]; }
+  /** Fuera de la sala, y sin volver a entrar mientras exista. */
+  private kick(id: number): void {
+    const s = this.seats.find((q) => q.id === id);
+    if (!s || s.id === this.host) return;
+    this.seats = this.seats.filter((q) => q !== s);
+    if (!s.bot) {
+      this.banned.add(s.key);
+      if (s.gear) this.banned.add(s.gear);
+      this.tell(s, { t: 'error', why: 'expulsado' });
+      s.peer?.close();
+      s.peer = null;
+    }
+    this.share();
+    this.check();
+  }
+  /** Los rivales de la máquina, tal como los pide quien manda. En pleno rally cada uno conserva su tiempo. */
+  private crowd(s: Seat, list: readonly unknown[]): void {
+    const was = this.seats.filter((q) => q.bot), people = this.seats.filter((q) => !q.bot);
+    this.seats = [...people, ...list.slice(0, Math.min(BOTS, this.max - people.length)).filter((g) => g && typeof g === 'object').map((g, i) => {
+      const q: Seat = { ...this.seat(BOT + i, ''), bot: true, driver: s.id };
+      this.dress(q, g as Parameters<Room['dress']>[1]);
+      const old = was.find((b) => b.name === q.name);
+      if (old?.total !== undefined) q.total = old.total;
+      return q;
+    })];
+    this.share();
+  }
+  /** Se fue quien llevaba los carros de la máquina: los que iban corriendo se quedan ahí. */
+  private orphans(): void {
+    for (const q of this.seats) {
+      if (!q.bot || !q.racing || q.finish || q.out || this.phase !== 'carrera' || this.seats.some((s) => s.id === q.driver)) continue;
+      q.out = true;
+      this.all({ t: 'fuera', id: q.id, boom: false });
+    }
+  }
+  private clear(): void { for (const s of this.seats) { delete s.total; s.finish = 0; s.out = false; } }
 
   /** Reparte juntas las posiciones que llegaron desde la última vez. */
   private bundle(now: number): void {
@@ -209,7 +266,7 @@ export class Room {
   /** Una vez por segundo: salidas que esperan a alguien y puestos guardados que ya vencieron. */
   tick(): void {
     const now = this.now(), left = this.seats.filter((s) => s.peer || s.bot || now - s.gone < KEEP);
-    if (left.length !== this.seats.length) { this.seats = left; if (!left.some((s) => s.id === this.host)) this.host = this.event ? 0 : (left.find((s) => s.peer)?.id ?? 0); this.share(); }
+    if (left.length !== this.seats.length) { this.seats = left; this.orphans(); if (!left.some((s) => s.id === this.host)) this.host = this.event ? 0 : (left.find((s) => s.peer)?.id ?? 0); this.share(); }
     const e = this.event;
     if (e && this.phase === 'espera') { if (now > e.at + LATE) this.end(); else if (now >= e.at - WARM && this.size) this.start(); }
     if (e && now > e.at + LONGEST) this.end();
@@ -218,17 +275,18 @@ export class Room {
     if (this.dead) { for (const e of this.eyes) { this.tell(e, { t: 'error', why: 'vacia' }); e.peer.close(); } this.eyes = []; }
   }
 
-  /** Por quién puede hablar: por él, o por los rivales que lleva si manda. */
-  private speaks(s: Seat, id: number): Seat | undefined { return id >= BOT ? (s.id === this.host ? this.seats.find((q) => q.bot && q.id === id) : undefined) : s; }
+  /** Por quién puede hablar: por él, o por los rivales que lleva. */
+  private speaks(s: Seat, id: number): Seat | undefined { return id >= BOT ? this.seats.find((q) => q.bot && q.id === id && q.driver === s.id) : s; }
   /** Uno solo deja ver su carrera contra la máquina. La lleva su computador: aquí solo se reparte. */
   private air(s: Seat, m: Extract<ToRoom, { t: 'emite' }>): void {
     if (this.seats.some((q) => q !== s && !q.bot) || !Array.isArray(m.grid) || !m.grid.length || m.grid.length > FEW || !m.grid[m.me]) return;
     if (!TREK_IDS.includes(m.map) && !MAPS.some((q) => q.id === m.map)) return;
     if (!LEVELS.includes(m.level) || !Number.isSafeInteger(m.seed) || !(m.luck === null || Number.isSafeInteger(m.luck))) return;
     this.solo = this.open = true;
+    this.rally = null;
     this.map = m.map; this.level = m.level;
     let n = 0;
-    this.seats = m.grid.map((g, i) => { const q = i === m.me ? s : { ...this.seat(BOT + n++, ''), bot: true }; this.dress(q, g); q.racing = true; q.finish = 0; q.out = false; q.last = null; q.hurt = null; return q; });
+    this.seats = m.grid.map((g, i) => { const q = i === m.me ? s : { ...this.seat(BOT + n++, ''), bot: true, driver: s.id }; this.dress(q, g); q.racing = true; q.finish = 0; q.out = false; q.last = null; q.hurt = null; return q; });
     this.phase = 'carrera';
     this.at = this.now();
     this.share();
@@ -236,13 +294,14 @@ export class Room {
     for (const e of this.eyes) this.tell(e, this.run);
   }
   private start(): void {
-    if (this.phase !== 'espera') return;
+    if (this.phase !== 'espera' || (this.rally && !RALLY_IDS[this.rally.stage])) return;
     this.phase = 'carga';
+    this.calm = 0;
     this.since = this.now();
-    for (const s of this.seats) { s.racing = !!s.peer; s.ready = false; s.finish = 0; s.out = false; s.last = null; s.fresh = false; s.hurt = null; }
+    for (const s of this.seats) { s.racing = !!s.peer || !!s.bot; s.driver = this.host; s.ready = false; s.finish = 0; s.out = false; s.last = null; s.fresh = false; s.hurt = null; }
     const run = this.seats.filter((s) => s.racing), turn = Math.floor(this.random() * run.length);
     this.share();
-    this.run = { t: 'arranca', map: this.map, level: this.level, seed: this.event ? seedOf(this.code) : Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) };
+    this.run = { t: 'arranca', ...(run.some((s) => s.bot) ? { drive: this.host } : {}), ...(this.rally ? { stage: this.rally.stage } : {}), map: this.map, level: this.level, seed: this.event ? seedOf(this.code) : Math.floor(this.random() * 1e6), grid: [...run.slice(turn), ...run.slice(0, turn)].map(({ id, name, car, paint, land }) => ({ id, name, car, paint, land })) };
     this.all(this.run);
   }
   private check(): void {
@@ -255,9 +314,23 @@ export class Room {
       this.at = Math.max(now + COUNT, this.event?.at ?? 0);
       this.share();
       this.all({ t: 'ya', at: this.at });
-    } else if (this.phase === 'carrera' && run.every((s) => s.finish || s.out)) this.end();
+    } else if (this.phase === 'carrera') {
+      if (run.every((s) => s.finish || s.out)) return this.end();
+      if (this.solo || !run.every((s) => s.bot || s.finish || s.out)) return;
+      this.calm ||= now;
+      if (now - this.calm > WAIT) this.end();
+    }
   }
-  private end(): void { this.phase = 'espera'; for (const s of this.seats) s.ready = false; this.event = null; this.lead(); this.share(); }
+  /** Cierra la etapa: suma los tiempos y pasa a la que sigue. Si no llegó nadie, se repite. */
+  private tally(k: Tour): void {
+    const times = this.seats.filter((s) => s.racing && s.finish).map((s) => s.finish), last = Math.max(...times), worst = Math.max(0, ...this.seats.map((s) => s.total ?? 0));
+    if (!times.length) return;
+    // Quien entra a mitad del rally arranca con el tiempo del último de la tabla.
+    for (const s of this.seats) if (s.racing || s.total !== undefined) s.total = (s.total ?? worst) + (s.racing && s.finish ? s.finish : last + LAG);
+    k.stage++; k.ran++;
+    if (RALLY_IDS[k.stage]) this.map = RALLY_IDS[k.stage]!;
+  }
+  private end(): void { if (this.rally && this.phase === 'carrera') this.tally(this.rally); this.phase = 'espera'; for (const s of this.seats) s.ready = false; this.event = null; this.lead(); this.share(); }
   private dress(s: Seat, m: { name: unknown; car: unknown; paint: unknown; land?: unknown }): void {
     s.name = cleanName(m.name);
     if (CARS.some((c) => c.id === m.car)) s.car = m.car as string;
@@ -265,7 +338,7 @@ export class Room {
     if (COUNTRIES.some((c) => c.id === m.land)) s.land = m.land as string;
   }
   private share(): void {
-    this.all({ t: 'sala', host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, ...(this.event ? { event: this.event } : {}), max: this.max, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out, bot }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(bot ? { bot } : {}) })), eyes: this.eyes.length });
+    this.all({ t: 'sala', can: this.can, ...(this.rally ? { rally: this.rally } : {}), host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, ...(this.event ? { event: this.event } : {}), max: this.max, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, out, bot, total }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(bot ? { bot } : {}), ...(total === undefined ? {} : { total }) })), eyes: this.eyes.length });
   }
   private tell(s: Seat | Eye, m: FromRoom): void { s.peer?.send(JSON.stringify(m)); }
   private all(m: FromRoom, but?: Seat): void { const d = JSON.stringify(m); for (const s of this.seats) if (s !== but) s.peer?.send(d); for (const e of this.eyes) e.peer.send(d); }

@@ -1654,3 +1654,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** pesa 12,7 MB. Quien solo juega carreras sueltas no tiene que bajarlos.
 
 **Quién suena cómo:** Doña Berta y los rivales, en plena ruta, pasan por un filtro de radio. En el campamento y en la presentación suenan limpios. Mientras hablan, la cabina se calla.
+
+## D-176 — Expulsar, rivales de la máquina y rally en la sala de DAKART (2026-12-27)
+
+**Por qué:** el dueño creó una sala y no pudo sacar a nadie, poner bots ni correr el rally con su amigo.
+
+**Decisión**
+- **La sala dice lo que sabe hacer** (`can`), y el juego solo ofrece eso. Así el juego nuevo funciona con la sala de Cloudflare vieja, y no hubo que cambiar la versión del protocolo.
+- **Los rivales los calcula el computador de quien manda,** igual que cuando uno solo deja ver su carrera. Viajan en el mismo mensaje que su carro, así que no gastan más mensajes en Cloudflare.
+- **La carrera termina cuando llega la gente.** A los rivales que siguen se les calcula la hora de llegada.
+- **La tabla del rally la lleva la sala,** no cada jugador.
+- **Expulsar** bloquea un número al azar guardado en ese equipo, que solo conoce la sala. No es infalible: quien borre los datos del navegador puede volver.
+- **Quien no termina una etapa suma cinco minutos sobre el último,** y no los quince del rally de uno: con amigos, quince sacarían a cualquiera de la pelea en el primer choque.
+
+**Se dejó por fuera:** los golpes de una etapa a otra, los campamentos con sus conversaciones, la presentación de cada etapa y los carros varados. Están pensados para uno solo.

@@ -3,6 +3,7 @@
 
 import { standing, type Career } from './career.ts';
 import { END, LATER } from './rally-acts.ts';
+import { RIVALS } from './race.ts';
 import { newTale, type Cue, type Role, type Say, type Speaker, type Tale } from './tale.ts';
 
 /** Quién es cada voz y desde dónde habla. Los rivales van por su nombre. */
@@ -142,5 +143,17 @@ export const talksOf = (c: Career): Talk[] => campOf(c).talks.filter((t) => allo
 export const extraOf = (c: Career): Stage['extra'] => (c.extras.includes(c.stage) ? undefined : campOf(c).extra);
 /** El guion de la etapa que sigue, con lo que la historia ya recuerda. */
 export function taleOf(c: Career): Tale { const s = stageOf(c)!; return newTale(s.cues, s.roles, c.flags, c.kits); }
+/** El guion de una etapa para correrla con amigos: quedan la ruta, el cielo y las voces. Sale lo que depende de los rivales de la historia o de lo hecho en otras etapas, y lo que nombra a quien no está corriendo. */
+export function taleWith(stage: number, names: readonly string[]): Tale | null {
+  const s = STAGES[stage];
+  if (!s) return null;
+  const gone = RIVALS.map((v) => v.name).filter((n) => !names.includes(n)), here = (l: Say): boolean => !gone.some((n) => l[0] === n || l[1].includes(n));
+  const cues = s.cues.flatMap((c): Cue[] => {
+    if (c.after || (c.only && !c.only.startsWith('!')) || 'flag' in c.when || 'aid' in c.when) return [];
+    const say = c.say?.filter(here) ?? [], acts = c.acts?.filter((a) => 'sky' in a || 'chart' in a || 'quake' in a) ?? [];
+    return say.length || acts.length ? [{ ...c, say, acts }] : [];
+  });
+  return newTale(cues, {}, [], 3);
+}
 /** Segundos que se deja cada frase: lo que toma leerla mientras se maneja. */
 export const airtime = (line: Say): number => 2 + line[1].length / 16;

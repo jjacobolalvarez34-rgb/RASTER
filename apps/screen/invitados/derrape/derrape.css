@@ -254,6 +254,27 @@ body.racing {
   gap: 0.35vh 2vh;
   font-size: 0.72em;
 }
+#menu-info .who {
+  margin: 0.4vh 0 1.2vh;
+  font: 900 2.2vh/1.2 var(--raster-font-display);
+  color: var(--arena);
+}
+#menu-info .who small {
+  font: 400 1.9vh/1.2 var(--raster-font-mono);
+  color: var(--raster-gray);
+}
+/* Quien acaba de entrar o salir. */
+#menu-info .news {
+  margin: 0 0 1.2vh;
+  padding: 0.7vh 1.4vh;
+  background: var(--arena);
+  color: #1a1210;
+  text-shadow: none;
+  border-left: 0.7vh solid var(--arcilla);
+}
+.crew li.bot b {
+  font-weight: 400;
+}
 .crew li.me b {
   color: var(--raster-amber);
 }

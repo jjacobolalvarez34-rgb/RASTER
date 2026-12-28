@@ -4,8 +4,8 @@
 import type { Wire } from './duo.ts';
 import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
 import { parseEvents, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
-import { lineUp, reach } from '../../../../packages/games/derrape/race.ts';
-import { BOT, FEW, MAX_CREW, N, newCode, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
+import { due, lineUp, mine, reach } from '../../../../packages/games/derrape/race.ts';
+import { BOT, FEW, MAX_CREW, N, newCode, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
 
 export type Where = 'local' | 'linea';
 /** Sala por internet: solo si al compilar se dijo dónde quedó (VITE_SALA_URL). */
@@ -19,6 +19,7 @@ export const WHY: Record<Why | 'sin-red' | 'caida', string> = {
   vacia: 'Se acabó: ya no hay nadie corriendo ahí.',
   sola: 'Esa carrera es de uno solo: la puedes ver, pero no correr.',
   temprano: 'Este evento todavía no abre. La sala se abre media hora antes de la salida.',
+  expulsado: 'Quien manda en la sala te sacó.',
   llenas: 'Este equipo ya tiene demasiadas salas abiertas.',
   'sin-red': 'No se pudo conectar con la sala.',
   caida: 'Se perdió la conexión con la sala.',
@@ -37,6 +38,10 @@ export interface Calls {
   fin(why: string): void;
 }
 
+/** Un número al azar de este equipo, siempre el mismo. Solo lo conoce la sala: sirve para que un expulsado no vuelva a entrar. */
+const gear = (): string => {
+  try { const k = 'dakart-equipo', v = localStorage.getItem(k) ?? crypto.getRandomValues(new Uint32Array(4)).join('-'); localStorage.setItem(k, v); return v; } catch { return ''; }
+};
 const base = (where: Where): string => (where === 'linea' ? ONLINE : location.origin).replace(/^http/, 'ws');
 /** Salas abiertas en este equipo. null si esta página no tiene un servidor de RASTER detrás. */
 export async function openRooms(): Promise<OpenRooms | null> {
@@ -100,6 +105,10 @@ export class Link {
 
   get host(): boolean { return !!this.sala && this.sala.host === this.id; }
   get crew(): Mate[] { return this.sala?.crew ?? []; }
+  /** Lo que sabe hacer esta sala: una publicada antes puede no tenerlo. */
+  can(what: Can): boolean { return this.sala?.can?.includes(what) ?? false; }
+  /** Este computador lleva los carros de la máquina en la carrera que corre. */
+  get drives(): boolean { return !!this.id && this.run?.drive === this.id; }
   /** Segundos de carrera según la sala: negativo es la cuenta atrás. null si aún no hay salida. */
   get time(): number | null { return this.at ? (Date.now() + this.offset - this.at) / 1000 : null; }
 
@@ -109,9 +118,15 @@ export class Link {
   send(m: ToRoom): void { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   dress(me: Me): void { this.me = me; this.send({ t: 'yo', ...me }); }
 
-  /** Cuenta dónde va el carro de aquí, y sus golpes cuando cambian. */
-  tell(r: Race, dt: number): void {
+  /** Cuenta dónde va el carro de aquí, y sus golpes cuando cambian. Si lleva los de la máquina, también los de ellos. */
+  tell(r: Race, dt: number, booms: ReadonlySet<number>): void {
     if (this.ws?.readyState !== 1 || r.time < 0) return;
+    const bots = this.drives ? r.racers.filter((q) => q.id !== undefined && !q.net) : [];
+    for (const q of bots) {
+      if (this.told[q.id!] || (!q.finish && !q.out)) continue;
+      this.told[q.id!] = true;
+      this.send(q.out ? { t: 'fuera', boom: booms.has(r.racers.indexOf(q)), id: q.id! } : { t: 'llego', time: q.finish, id: q.id! });
+    }
     const a: Racer = r.racers[0]!;
     this.wait -= dt;
     this.dentT -= dt;
@@ -121,12 +136,27 @@ export class Link {
       for (const v of a.dents) sum += v;
       for (const v of a.parts) sum += v;
       if (sum !== this.dentSum) { this.dentSum = sum; this.send({ t: 'golpe', d: [...a.dents], p: [...a.parts] }); }
+      for (const q of bots) {
+        let all = 0;
+        for (const v of q.dents) all += v;
+        for (const v of q.parts) all += v;
+        if (all === (this.sums[q.id!] ?? 0)) continue;
+        this.sums[q.id!] = all;
+        this.send({ t: 'golpe', d: [...q.dents], p: [...q.parts], id: q.id! });
+      }
     }
     // Si la red está atascada, mejor saltarse un dato viejo que hacer fila.
     if (this.wait > 0 || this.ws.bufferedAmount > 4000) return;
     this.wait = Math.max(0, this.wait + 1 / (r.racers.length > FEW ? RATE_MANY : RATE));
-    this.out = pack(a, r.time, reach(r, a.car, r.trek?.next), this.out ?? undefined);
+    if (this.out?.length !== SIZE * (1 + bots.length)) this.out = new Float32Array(SIZE * (1 + bots.length));
+    pack(a, r.time, reach(r, a.car, r.trek?.next), this.out.subarray(0, SIZE));
+    bots.forEach((q, n) => { const v = this.out!.subarray((n + 1) * SIZE, (n + 2) * SIZE); pack(q, r.time, reach(r, q.car, q.passed), v); v[N.id] = q.id!; });
     this.ws.send(this.out as Float32Array<ArrayBuffer>);
+  }
+  /** Deja de llevar los carros de la máquina: a los que siguen corriendo se les calcula la hora de llegada. */
+  release(r: Race): void {
+    if (!this.drives || this.sala?.phase !== 'carrera' || r.time < 0) return;
+    for (const q of mine(r)) { if (this.told[q.id!]) continue; this.told[q.id!] = true; this.send({ t: 'llego', time: due(r, q), id: q.id! }); }
   }
   /** Cuenta la carrera de uno solo, con sus rivales. Las posiciones solo viajan si alguien la está viendo. */
   tellAll(r: Race, dt: number, booms: ReadonlySet<number>): void {
@@ -193,7 +223,7 @@ export class Link {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     const slow = setTimeout(() => ws.close(), 6000);
-    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
+    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, rally: true, gear: gear(), ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
       if (this.done || ws !== this.ws) return;
       if (typeof e.data !== 'string') { for (const v of unpackAll(e.data)) { if (this.watch && this.run?.luck !== undefined) this.sync(v[N.time]!); this.on.carro(v); } return; }

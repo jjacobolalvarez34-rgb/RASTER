@@ -61,14 +61,22 @@ export interface Mate {
   out: boolean;
   /** Lo maneja el computador de quien manda. */
   bot?: boolean;
+  /** Segundos acumulados en el rally de la sala. Sin él, todavía no ha corrido ninguna etapa. */
+  total?: number;
 }
+/** Lo que sabe hacer una sala. Las que se publicaron antes no lo dicen: el juego no ofrece lo que ahí no existe. */
+export type Can = 'saca' | 'bots' | 'rally';
+/** El rally de la sala: la etapa que sigue (desde 0) y cuántas se han corrido. */
+export interface Tour { stage: number; ran: number }
+/** Segundos que se le suman, sobre el último en llegar, a quien no termina una etapa del rally con amigos. */
+export const LAG = 5 * 60;
 export type Phase = 'espera' | 'carga' | 'carrera';
-export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas' | 'publico' | 'vacia' | 'sola' | 'temprano';
+export type Why = 'no-existe' | 'ocupada' | 'llena' | 'version' | 'llenas' | 'publico' | 'vacia' | 'sola' | 'temprano' | 'expulsado';
 export type FromRoom =
   | { t: 'hola'; id: number; code: string; now: number }
-  | { t: 'sala'; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Es un evento que todavía no sale: nadie lo manda y tiene hora. */ event?: DakartEvent; /** Cuántos la están viendo. */ eyes?: number; /** Cuántos caben. */ max?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
+  | { t: 'sala'; can?: Can[]; rally?: Tour; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Es un evento que todavía no sale: nadie lo manda y tiene hora. */ event?: DakartEvent; /** Cuántos la están viendo. */ eyes?: number; /** Cuántos caben. */ max?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
   /** `luck` solo viene en la carrera de uno solo: de qué número salieron los hitos, o null si son los de la campaña. */
-  | { t: 'arranca'; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
+  | { t: 'arranca'; /** Quién lleva los carros de la máquina. */ drive?: number; /** Es esta etapa del rally. */ stage?: number; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
   | { t: 'ya'; at: number }
   | { t: 'eco'; c: number; s: number }
   /** `old`: ya estaba golpeado cuando llegó quien mira. */
@@ -77,9 +85,14 @@ export type FromRoom =
   | { t: 'error'; why: Why };
 export type ToRoom =
   /** `ver`: viene a mirar la carrera, no a correr. `cap`: con cuántos sabe correr este juego. */
-  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean; cap?: number }
+  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean; cap?: number; /** Sabe correr el rally con amigos. */ rally?: boolean; /** Este equipo, para que un expulsado no vuelva a entrar. Solo lo ve la sala. */ gear?: string }
   | { t: 'yo'; name: string; car: string; paint: number; land?: string }
-  | { t: 'plan'; map: string; level: string; open?: boolean }
+  /** `rally`: desde qué etapa se corre (vuelve a cero la tabla), o null para carreras sueltas. */
+  | { t: 'plan'; map: string; level: string; open?: boolean; rally?: number | null }
+  /** Quien manda saca a alguien de la sala. */
+  | { t: 'saca'; id: number }
+  /** Los rivales de la máquina que corren con todos. */
+  | { t: 'bots'; list: { name: string; car: string; paint: number; land: string }[] }
   /** Uno solo corre contra la máquina y deja ver su carrera. `me`: su lugar en la fila. */
   | { t: 'emite'; map: string; level: string; seed: number; luck: number | null; me: number; grid: { name: string; car: string; paint: number; land: string }[] }
   | { t: 'arranca' } | { t: 'listo' } | { t: 'cierra' }

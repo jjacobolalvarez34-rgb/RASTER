@@ -163,7 +163,20 @@ const BEHIND = 14;
 const ONE_LINE = 10, STAGGER = 9;
 /** Segundos antes de la salida en la Travesía: alcanza para ver a los equipos. */
 export const INTRO = 8.4;
-export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** El guion de la etapa, en el rally. */ tale?: Tale; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean }
+export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** El guion de la etapa, en el rally. */ tale?: Tale; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean; /** Con amigos: este computador lleva los carros de la máquina. */ drive?: boolean }
+
+/** Cómo maneja un rival con amigos. El azar es suyo: el de la carrera tiene que salir igual para todos. */
+function brainOf(name: string, r: () => number): NonNullable<Racer['brain']> {
+  const v = RIVALS.find((q) => q.name === name) ?? RIVALS[0]!;
+  return { skill: v.skill * (0.985 + r() * 0.03), rage: v.rage, lane: 0, stuck: 0, pick: r(), think: r() * 0.2 };
+}
+/** Los carros de la máquina que lleva este computador en una carrera con amigos, y siguen corriendo. */
+export const mine = (r: Race): Racer[] => (r.net ? r.racers.filter((a) => a.id !== undefined && a.brain && !a.net && !a.finish && !a.out) : []);
+/** A qué hora llegaría un rival si siguiera a su paso. */
+export function due(r: Race, a: Racer): number {
+  const end = a.way?.marks!.at(-1) ?? r.finishS, s = Math.max(200, a.car.s);
+  return r.time + Math.max(1, end - s) / clamp(s / Math.max(30, r.time), 12, 45);
+}
 
 export function newRace(o: RaceOptions): Race {
   const track = o.track ?? buildTrack(mapById(o.map));
@@ -178,7 +191,9 @@ export function newRace(o: RaceOptions): Race {
   // Si `me` no está en la lista, este equipo solo mira: todos los carros llegan por la red.
   const eyes = !!friends && !friends.some((f) => f.id === o.me);
   if (!eyes) racers.push(racer(tuned(carById(o.car), o.tune ?? FACTORY), o.name ?? 'Tú', o.paint ?? 0, o.land ?? HOME, friends ? Math.max(0, friends.findIndex((f) => f.id === o.me)) : rivals));
-  friends?.forEach((f, i) => { if (f.id !== o.me) racers.push({ ...racer(carById(f.car), f.name, f.paint, f.land ?? HOME, i), id: f.id }); });
+  friends?.forEach((f, i) => { if (f.id !== o.me) racers.push({ ...racer(carById(f.car), f.name, f.paint, f.land ?? HOME, i), id: f.id, ...(o.drive && f.id >= BOT ? { brain: brainOf(f.name, rng(o.seed + f.id)) } : {}) }); });
+  // Los que se manejan aquí van antes que los que llegan por la red: así chocan con todos.
+  if (o.drive) racers.sort((a, b) => Number(a.id !== undefined && !a.brain) - Number(b.id !== undefined && !b.brain));
   for (let i = 0; i < rivals && !friends; i++) {
     const v = RIVALS[i]!;
     racers.push({ ...racer(carById(v.car), v.name, v.paint, v.land, i), brain: { skill: v.skill * (0.985 + r() * 0.03), rage: v.rage, lane: 0, stuck: 0, pick: r(), think: r() * 0.2 } });
@@ -191,7 +206,8 @@ export function newRace(o: RaceOptions): Race {
   // Con amigos cada computador se pone de primero: el puesto en el campamento sale del número de sala, igual para todos.
   const order = o.cast ? racers.map((a) => (a.id! >= BOT ? a.id! - BOT + 1 : 0)) : friends ? racers.map((a) => Math.max(0, friends.findIndex((f) => f.id === (a.id ?? o.me)))) : racers.map((_, n) => n);
   // En la Travesía cada quien escoge su ruta: arrancan juntos y se separan.
-  if (track.ways && !friends) racers.forEach((a, n) => {
+  if (track.ways && (!friends || o.drive)) racers.forEach((a, n) => {
+    if (friends && !a.brain) return;
     // En el rally nadie toma una ruta que empiece devolviéndose, y a quien la historia necesita cerca le toca la principal.
     const list = o.tale ? track.ways!.filter((w) => Math.cos(w.h[20]! - track.h[20]!) > 0.3) : track.ways!;
     const w = n && !o.tale?.roles.get(a.name)?.main ? list[(n + o.seed) % (list.length + 1) - 1] : undefined;
@@ -221,7 +237,7 @@ export function newRace(o: RaceOptions): Race {
     chaser: track.map.chaser ? { s: -130, speed: track.map.chaser.speed * rules.chase, on: false } : null,
     place: rivals + 1, tally: { drift: 0, air: 0, jumps: 0, near: 0, downs: 0, wrecks: 0, top: 0, clean: true, bestJump: 0 }, drifting: 0, events: [], aloft: 0, rest: 0, steps: 0, solo: friends ? !rivals : o.rivals === 0, net: !!friends,
   };
-  for (const a of racers) if (a.id !== undefined) a.net = pack(a, -99, reach(race, a.car));
+  for (const a of racers) if (a.id !== undefined && !a.brain) a.net = pack(a, -99, reach(race, a.car));
   return race;
 }
 
@@ -233,7 +249,7 @@ export function tickRace(r: Race, input: CarInput, seconds: number): void {
 
 /** Metros recorridos, contados sobre la ruta conocida: así se comparan carros que van por rutas distintas. */
 export function along(r: Race, a: Racer): number {
-  if (r.net) return a.net ? a.net[N.far]! : reach(r, a.car, r.trek?.next);
+  if (r.net) return a.net ? a.net[N.far]! : reach(r, a.car, a === r.racers[0] ? r.trek?.next : a.passed);
   const w = a.way, s = a.car.s;
   if (!w) return s;
   const own = w.marks!, main = r.track.marks!;

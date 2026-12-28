@@ -486,7 +486,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar.
 - (2026-12-27, respuestas del dueño) La pantalla dividida funciona con todos los controles. `VITE_SITE_URL` ya quedó en Cloudflare Pages. Va en la etapa 8 del rally. Los videos se los pasó a otra sesión. Falta que pruebe el sonido con audífonos.
 - **(2026-12-27, pedido del dueño, con foto) La sala en línea de DAKART.** Ya probó el multijugador con un amigo y funciona. Falta, en este orden:
-  - [ ] Que se vea quién entró. Hoy la lista dice "fuera", que es de la carrera anterior, y confunde.
-  - [ ] Que quien creó la sala pueda expulsar.
-  - [ ] Bots en la sala.
-  - [ ] El rally con amigos.
+  - [x] Que se vea quién entró, sin confundirlo con la carrera anterior (Paso 203).
+  - [x] Que quien creó la sala pueda expulsar.
+  - [x] Bots en la sala, de cero a siete.
+  - [x] El rally con amigos, con tabla acumulada (D-176).
+  - [ ] **[dueño] Correr `pnpm publicar` en `apps/sala`:** hasta entonces, en las salas por internet no salen expulsar, bots ni rally.
+  - [ ] Ideas para después: golpes y repuestos que pasan de etapa, campamento y presentación en el rally con amigos.

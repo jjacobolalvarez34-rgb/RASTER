@@ -7851,3 +7851,25 @@ El resto del juego (física, rivales, menús) gasta entre 0,4 y 2 ms por cuadro:
 **Sigue:** la sala con amigos (ver quién entró, expulsar, bots y el rally).
 
 **Pendiente del usuario:** que su amigo abra Ajustes, Gráficos y diga qué tarjeta sale.
+
+## 2026-12-27 — Paso 203: la sala de DAKART, con expulsar, bots y rally
+
+**Pedido del dueño** (con foto de la sala): no veía quién entró, no podía expulsar, no podía poner bots ni escoger el rally con su amigo.
+
+**Qué se hizo**
+- **Lista clara:** cuántos hay, quién manda, quién eres tú, y aviso cuando alguien entra o sale. El "fuera" que confundía era de la carrera anterior; ahora va aparte.
+- **Expulsar,** con confirmación.
+- **De cero a siete rivales de la máquina.**
+- **El rally con amigos:** catorce etapas en orden, tabla acumulada, voces en ruta y reparación.
+- **Arreglo de paso:** en una pista normal con amigos, quedarse viendo la transmisión después de llegar podía romper la pantalla del resultado.
+
+Las reglas y lo que se dejó por fuera están en D-176.
+
+**Cómo se probó**
+- `crew.test.ts`, 15 pruebas nuevas. Con las de la sala, el servidor local, la pantalla dividida y la carrera: 168 de 168. Tipos y estilo limpios.
+- Con dos navegadores en una sala local, con tres rivales: los dos vieron los cinco carros en el mismo sitio, la etapa 1 cerró con su tabla y salió la 2. El expulsado salió y no pudo volver.
+- En la pantalla dividida salen las opciones nuevas.
+
+**Sin comprobar:** por internet (falta publicar la sala), una etapa manejada entera por dos personas y más de tres rivales en red. No se corrió la suite completa.
+
+**Pendiente del usuario:** correr `pnpm publicar` en `apps/sala`, recargar la página y probar una etapa con su amigo.

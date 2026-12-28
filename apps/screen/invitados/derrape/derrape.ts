@@ -9,7 +9,7 @@ import { adviceFor, benchScreens, readyName } from './bench.ts';
 import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
 import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
 import { axes, BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
-import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running } from '../../../../packages/games/derrape/race.ts';
+import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running, mine, RIVALS } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
 import { buildTrack, gridHeight, type Track } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek, FIELD, REPAIR, trekById, TREKS } from '../../../../packages/games/derrape/trek.ts';
@@ -35,7 +35,7 @@ import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
 import { board, bonus, readCareer, settle, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
-import { stageOf, taleOf, talksOf } from '../../../../packages/games/derrape/rally.ts';
+import { stageOf, taleOf, talksOf, STAGES, taleWith } from '../../../../packages/games/derrape/rally.ts';
 import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
 import { prepare } from './ahead.ts';
 import { rallyScreens } from './rally-camp.ts';
@@ -750,9 +750,25 @@ function refresh(): void {
   paintMenu();
 }
 /** La carrera de uno solo trae sus propios hitos. */
-const onAir = (m: NonNullable<Link['run']>): { luck?: number | null; cast?: boolean } => (m.luck === undefined ? {} : { luck: m.luck, cast: true });
+const onAir = (m: NonNullable<Link['run']>): { luck?: number | null; cast?: boolean } => (m.stage !== undefined ? { luck: null } : m.luck === undefined ? {} : { luck: m.luck, cast: true });
+/** Lo último que pasó en la sala: quién entró o salió. */
+let news: { text: string; at: number } | null = null;
+const NEWS = 6000;
+/** A quién se está por expulsar. Se confirma apretando dos veces. */
+let firing: number | null = null, sure = false;
 const calls: Calls = {
   sala(now, before) {
+    if (before && link && !link.watch) {
+      const came = now.crew.filter((m) => !m.bot && m.id !== link!.id && !before.crew.some((q) => q.id === m.id)), gone = before.crew.filter((m) => !m.bot && !now.crew.some((q) => q.id === m.id));
+      if (came.length || gone.length) {
+        news = { text: [came.length ? `${came.map((m) => m.name).join(', ')} ${came.length > 1 ? 'entraron' : 'entró'}` : '', gone.length ? `${gone.map((m) => m.name).join(', ')} ${gone.length > 1 ? 'salieron' : 'salió'}` : ''].filter(Boolean).join('. '), at: performance.now() };
+        if (mode === 'menu') sound?.tick(came.length ? 'entra' : 'no');
+        setTimeout(() => { if (screen === 'sala') refresh(); }, NEWS + 50);
+      }
+      if (firing !== null && !now.crew.some((m) => m.id === firing)) { firing = null; sure = false; }
+    }
+    // Ya llegó toda la gente: los de la máquina no hacen esperar a nadie.
+    if (race?.net && link?.drives && now.phase === 'carrera' && now.crew.every((m) => !m.racing || m.bot || m.finish || m.out)) link.release(race);
     // En la previa no hay carrera que seguir. Si dejó de ser un evento, se vuelve a la sala.
     if (pre) { if (!now.event && now.phase === 'espera') showMenu(link?.watch ? 'publico' : 'sala'); return; }
     const r = race?.net ? race : null;
@@ -785,7 +801,8 @@ const calls: Calls = {
   arranca(m) {
     // Al público que se reconecta le vuelven a contar la misma salida.
     if (link?.watch) { if (!(show && !pre && race?.seed === m.seed && race.track.map.id === m.map)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, show: true, ...onAir(m) }); return; }
-    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid });
+    booms.clear();
+    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, drive: m.drive === link.id, ...(m.stage === undefined ? {} : { stage: m.stage, luck: null }) });
   },
   golpe(id, d, p, old) { if (race?.net) dress(race, id, d, p, old); },
   fuera(id, boom) { if (race?.net) drop(race, id, boom); },
@@ -954,8 +971,25 @@ const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
 const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code, undefined, peek); else paintMenu(); };
 const askCode = (watch: boolean): void => { peek = watch; code = ''; trouble = ''; FRIENDS.codigo!.back = watch ? 'ver' : 'amigos'; showMenu('codigo'); };
-/** Los de la sala: primero los que ya llegaron, en orden. */
+/** La última carrera, en un renglón: así no se confunde con quién está ahora en la sala. */
+function lastRace(s: NonNullable<Link['sala']>): string {
+  const ran = s.crew.filter((m) => m.finish || m.out).sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9)).slice(0, 5);
+  return ran.length ? `<p class="dim">Última ${s.rally ? 'etapa' : 'carrera'}: ${ran.map((m, i) => (m.finish ? `${i + 1}.º ${esc(m.name)} ${clockText(m.finish)}` : `${esc(m.name)} no llegó`)).join(' · ')}</p>` : '';
+}
+/** Quién está en la sala mientras se espera la salida. En pleno rally, en el orden de la tabla. */
+function roomList(s: NonNullable<Link['sala']>, me: number): string {
+  const list = s.rally?.ran ? [...s.crew].sort((a, b) => (a.total ?? 1e9) - (b.total ?? 1e9)) : [...s.crew].sort((a, b) => Number(!!a.bot) - Number(!!b.bot)), first = list[0]?.total ?? 0, people = s.crew.filter((m) => !m.bot).length;
+  const state = (m: (typeof s.crew)[number], i: number): string => [
+    s.rally?.ran ? (m.total === undefined ? 'recién llega' : i ? `+${clockText(m.total - first)}` : clockText(m.total)) : '',
+    !m.on && !m.bot ? 'sin conexión' : m.id === s.host ? 'manda' : m.bot ? 'máquina' : s.rally?.ran ? '' : 'en la sala',
+  ].filter(Boolean).join(' · ');
+  const line = (m: (typeof s.crew)[number], i: number): string => `<li${m.id === me ? ' class="me"' : m.bot ? ' class="bot"' : ''}><b>${s.rally?.ran ? `${i + 1}. ` : ''}${esc(m.name)}${m.id === me ? ' (tú)' : ''}</b><span>${esc(carById(m.car).name)}</span><em>${state(m, i)}</em></li>`;
+  const told = news && performance.now() - news.at < NEWS ? `<p class="news" role="status">${esc(news.text)}</p>` : '';
+  return `<h3 class="who">${s.rally?.ran ? 'Tabla del rally' : 'En la sala'} <small>${people} de ${s.max ?? FEW}</small></h3>${told}<ol class="crew${s.crew.length > FEW ? ' many' : ''}">${list.map(line).join('')}</ol>${lastRace(s)}`;
+}
+/** Los que corren: primero los que ya llegaron, en orden. */
 function crewList(s: NonNullable<Link['sala']>, me: number): string {
+  if (s.phase === 'espera' && !s.solo) return roomList(s, me);
   const done = s.crew.filter((m) => m.finish).sort((a, b) => a.finish - b.finish);
   const state = (m: (typeof s.crew)[number]): string => (!m.on ? 'sin conexión' : m.bot && s.phase === 'espera' && !m.finish ? (m.out ? 'fuera' : '') : m.finish ? `${done.indexOf(m) + 1}.º · ${clockText(m.finish)}` : m.racing && m.out ? 'fuera' : s.phase !== 'espera' && m.racing ? 'corriendo' : m.id === s.host ? 'manda' : 'listo');
   const line = (m: (typeof s.crew)[number]): string => `<li${m.id === me ? ' class="me"' : ''}><b>${esc(m.name)}</b><span>${esc(carById(m.car).name)}</span><em>${state(m)}</em></li>`;
@@ -964,6 +998,27 @@ function crewList(s: NonNullable<Link['sala']>, me: number): string {
 /** Bajado de la tienda en un RASTER anterior a las salas (0.6.1 o menos). */
 const noRooms = (): boolean => looked && !here && !ONLINE && location.pathname.startsWith('/juegos/');
 const OLD = '<p>Para correr con amigos o ver sus carreras, actualiza RASTER: esta versión todavía no trae las salas.</p>';
+const setBots = (n: number): void => link?.send({ t: 'bots', list: RIVALS.slice(0, n).map(({ name, car, paint, land }) => ({ name, car, paint, land })) });
+/** Lo que escoge quien manda antes de la salida. Lo que una sala vieja no sabe hacer, no se ofrece. */
+function hostRows(s: NonNullable<Link['sala']>): Row[] {
+  const tour = s.rally, over = !!tour && tour.stage >= STAGES.length, bots = s.crew.filter((m) => m.bot).length, others = s.crew.filter((m) => !m.bot && m.id !== link!.id), l = Object.keys(LEVELS);
+  const rally = (stage: number | null): void => link?.send({ t: 'plan', map: s.map, level: s.level, rally: stage });
+  const aim = others.find((m) => m.id === firing) ?? others[0];
+  return [
+    ...(over ? [] : [{ name: tour ? `Correr la etapa ${tour.stage + 1}` : 'Empezar', go: () => link?.send({ t: 'arranca' }) }]),
+    ...(link!.can('rally') || tour ? [{ name: 'Se corre', tip: 'El rally son catorce etapas seguidas. Los tiempos se suman y gana el menor.', value: () => (tour ? 'el rally' : 'una carrera'), turn: () => rally(tour ? null : 0), off: () => !!tour?.ran && !over }] : []),
+    ...(!tour ? [{ name: 'Mapa', value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) }]
+      : tour.ran ? [{ name: 'Terminar el rally', tip: 'Borra la tabla y vuelve a las carreras sueltas.', go: () => rally(null) }]
+      : [{ name: 'Etapa', tip: 'Desde cuál se empieza.', value: () => `${tour.stage + 1} de ${STAGES.length}`, turn: (d: 1 | -1) => rally(wrap(link!.sala!.rally!.stage + d, STAGES.length)) }]),
+    { name: 'Dificultad', value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!) },
+    ...(link!.can('bots') ? [{ name: 'Rivales de la máquina', tip: 'Los lleva tu computador. Si te vas, se quedan por el camino.', value: () => (bots ? String(bots) : 'ninguno'), turn: (d: 1 | -1) => setBots(wrap(link!.crew.filter((m) => m.bot).length + d, RIVALS.length + 1)) }] : []),
+    ...(link!.can('saca') && aim && !half ? [{
+      name: sure ? `¿Sacar a ${aim.name}?` : 'Expulsar', tip: sure ? 'Aprieta otra vez para confirmar. No podrá volver a esta sala.' : 'Escoge a quién con las flechas.', value: () => (sure ? 'sí, sacar' : aim.name),
+      turn: (d: 1 | -1) => { sure = false; firing = others[wrap(others.indexOf(aim) + d, others.length)]!.id; refresh(); },
+      go: () => { firing = aim.id; if (sure) { link?.send({ t: 'saca', id: aim.id }); firing = null; } sure = !sure; refresh(); if (sure) setTimeout(() => { if (sure) { sure = false; if (screen === 'sala') refresh(); } }, 4000); },
+    }] : []),
+  ];
+}
 const FRIENDS: Record<string, Screen> = {
   eventos: {
     title: 'Eventos', back: 'ver', sub: () => 'Carreras con hora. La transmisión empieza media hora antes.',
@@ -1020,7 +1075,9 @@ const FRIENDS: Record<string, Screen> = {
       if (!link!.online) return 'Se cayó la conexión. Volviendo a entrar…';
       if (s.event) return `${s.event.name}. ${mapOf(s.map).name}, dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}. Sale sola en ${countOf(s.event.at - link!.clock)}: deja listo el carro.`;
       if (s.phase !== 'espera') return me?.racing ? 'Ya terminaste. Los demás siguen corriendo.' : 'Hay una carrera andando: entras en la próxima.';
-      const where = `${mapOf(s.map).name}, dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}.`;
+      const level = `dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}`, best = s.crew.filter((m) => m.total !== undefined).sort((a, b) => a.total! - b.total!)[0];
+      if (s.rally && !STAGES[s.rally.stage]) return best ? `Se acabó el rally. Ganó ${best.name}.` : 'Se acabó el rally.';
+      const where = s.rally ? `Rally, etapa ${s.rally.stage + 1} de ${STAGES.length}: ${mapOf(s.map).name}, ${level}.` : `${mapOf(s.map).name}, ${level}.`;
       return link!.host ? `${where} Empieza cuando estén todos.` : `${where} ${boss} escoge el mapa y da la salida.`;
     },
     rows: () => {
@@ -1028,11 +1085,7 @@ const FRIENDS: Record<string, Screen> = {
       if (!s) return [{ name: 'Salir de la sala', go: leave }];
       return [
         ...(s.event && s.phase === 'espera' ? [{ name: 'Ver la previa', go: () => void preshow() }] : []),
-        ...(link!.host && s.phase === 'espera' ? [
-          { name: 'Empezar', go: () => link?.send({ t: 'arranca' }) },
-          { name: 'Mapa', value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) },
-          { name: 'Dificultad', value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => { const l = Object.keys(LEVELS); planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!); } },
-        ] : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
+        ...(link!.host && s.phase === 'espera' ? hostRows(s) : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
         ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
         ...(way ? [{ name: 'Copiar enlace', value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
           { name: 'Enlace para ver', value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
@@ -1255,7 +1308,7 @@ const SCREENS: Record<string, Screen> = {
       if (race!.trek) return `${race!.trek.next} de ${race!.track.world!.hitos.length} hitos. Recorriste ${(chart.gone / 1000).toFixed(1).replace('.', ',')} km.${kind === 'travesia' && luck === undefined && race!.racers[0]!.finish ? (bestBefore && race!.racers[0]!.finish >= bestBefore ? ` Tu marca sigue siendo ${clockText(bestBefore)}.` : ' Nueva marca.') : ''}${rest}`;
       if (race!.racers[0]!.out) return `El carro quedó inutilizable a ${((race!.finishS - race!.racers[0]!.car.s) / 1000).toFixed(1).replace('.', ',')} km de la meta.${rest}`;
       if (kind === 'contra') return bestBefore && race!.racers[0]!.finish >= bestBefore ? `Tu marca sigue siendo ${clockText(bestBefore)}.` : 'Nueva marca.';
-      if (kind === 'libre' || kind === 'extra') return race!.track.map.name;
+      if (kind === 'libre' || kind === 'extra' || race!.net) return `${race!.track.map.name}.${rest}`;
       const c = STORY[pick.chapter]!;
       return verdict!.pass ? c.after : `Para pasar hay que llegar entre los ${PASS[race!.level]} primeros.`;
     },
@@ -1305,6 +1358,7 @@ function showMenu(id: string, at = 0): void {
   watching = false;
   // Se salió de la carrera que estaba al aire: quien la miraba espera la próxima.
   if (cast?.sala?.phase === 'carrera' && !(id === 'fin' && tent)) cast.send({ t: 'cierra' });
+  if (id !== 'fin' && race?.net) link?.release(race);
   // El resultado del rally se ve sin la carrera de fondo.
   if (id !== 'fin') { race = null; tent = false; show = false; stage.home = false; }
   if (waiting) { waiting = false; closeLoading($('load')); }
@@ -1373,7 +1427,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
 const engines = async (): Promise<void> => { if (audio && settings.voice) { void loadVoice(audio); if (race?.tale) loadStory(); } if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), lookOf(race.track.map.id), nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent; /** Este computador lleva los carros de la máquina. */ drive?: boolean; /** Etapa del rally con amigos. */ stage?: number } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   pre = false;
@@ -1402,7 +1456,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
   const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null;
   outcome = null;
-  race = newRace({ tale: own && k === 'rally' ? taleOf(own) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
+  race = newRace({ drive: o.drive, tale: own && k === 'rally' ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name)) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? undefined : cleanName(settings.name), crew: o.crew, me: link?.id, cast: o.cast });
   if (own) board(own, race);
   if (k === 'contra' || k === 'escuela') race.time = -3.4;
   lesson = k === 'escuela' ? new Lesson(hands()) : null;
@@ -1489,7 +1543,8 @@ function finish(): void {
   // Si estaba viendo la transmisión y otros siguen corriendo, no se le quita: queda en grande y al salir ve su resultado.
   const seeing = air !== 'no' && running(race), rally = kind === 'rally' || kind === 'extra', done = (): void => (seeing ? watch() : showMenu(rally && !tent ? 'rally-fin' : 'fin'));
   if (race.net) {
-    if (!link || (!out && !seeing)) return showMenu(link ? 'sala' : 'amigos');
+    // Quien lleva los carros de la máquina no los suelta: queda viendo su resultado mientras siguen.
+    if (!link || (!out && !seeing && !mine(race).length)) return showMenu(link ? 'sala' : 'amigos');
     if (out) toTent(); else { tent = true; calm = 0; }
     return done();
   }
@@ -1732,13 +1787,13 @@ function advance(dt: number): void {
       if (show) { talk?.on(e, r); if (!MINE.has(e.type)) sound?.on(e, r, at); }
       else if (mode === 'race') { sound?.on(e, r, at); touch.on(e); tell(e, r); }
       hook?.(e);
-      if (cast && e.type === 'explota') booms.add(e.who);
+      if ((cast || r.net) && e.type === 'explota') booms.add(e.who);
       if (!r.net || show) continue;
       if (e.type === 'explota' && e.who === 0) boomed = true;
       else if (e.type === 'fuera' && e.who === 0) link?.send({ t: 'fuera', boom: boomed });
       else if (e.type === 'meta') link?.send({ t: 'llego', time: r.racers[0]!.finish });
     }
-    if (r.net && !show) link?.tell(r, dt);
+    if (r.net && !show) link?.tell(r, dt, booms);
     if (cast && !r.net && mode !== 'demo') cast.tellAll(r, dt, booms);
     r.events.length = 0;
     if (tape && r.time >= 0 && !r.over) {

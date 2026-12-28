@@ -148,12 +148,20 @@ En Con amigos, "En este computador" (D-147, D-169). Cada quien aprieta A en su c
 
 ## Con amigos
 
-Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-146). Sin rivales de la máquina. Si alguien entra con una versión anterior a la 1.0.4, la sala admite ocho.
+Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-146). Si alguien entra con una versión anterior a la 1.0.4, la sala admite ocho.
 
 - **Entrar:** quien crea la sala manda el enlace o las cinco letras del código. El amigo abre el enlace en el navegador; no necesita instalar nada. En la misma red, las salas abiertas salen solas en el menú.
 - **Red local y VPN:** la sala vive en el computador de quien la crea. El renglón "Copiar enlace" cambia entre las direcciones del equipo (wifi, Radmin, Tailscale, ZeroTier).
 - **Por internet:** necesita `apps/sala` publicado en Cloudflare. Mientras no lo esté, el botón no aparece.
-- **En la sala** manda quien la creó: escoge mapa y dificultad y da la salida. Si se va, manda otro.
+- **En la sala** se ve quién está, quién manda y quién eres tú, con aviso cuando alguien entra o sale. La última carrera va aparte, en un renglón.
+- **Manda quien la creó:** escoge mapa y dificultad, da la salida y puede **expulsar** (se confirma apretando dos veces). El expulsado no vuelve a entrar a esa sala. Si quien manda se va, manda otro.
+- **Rivales de la máquina** (D-176): de cero a siete. Los lleva el computador de quien manda. Si se va, los que iban corriendo se quedan por el camino. Si la sala se llena, le dejan el puesto a la gente.
+- **El rally con amigos** (D-176): las catorce etapas en orden, desde la que se escoja, con tabla acumulada.
+  - Quien no llega suma el tiempo del último más cinco minutos. Si no llega nadie, la etapa se repite.
+  - Quien entra a mitad arranca con el tiempo del último de la tabla.
+  - Se oyen Chucho, Marisol y Berta. No se nombra a los rivales que no corren, y no hay carros varados para ayudar.
+  - Cada quien sale con el carro entero y tres repuestos. Los golpes no pasan a la etapa siguiente, y no toca el rally guardado de nadie.
+- **Una sala publicada antes de esto** no muestra expulsar, rivales ni rally: el juego solo ofrece lo que la sala sabe hacer.
 - **En carrera:** nombre y distancia sobre cada carro, y los amigos siempre a la vista en la carta de la Travesía. La pausa no detiene la carrera.
 - **Si se cae la conexión** el juego intenta volver durante 20 segundos. Mientras tanto ese carro frena y no estorba.
 
