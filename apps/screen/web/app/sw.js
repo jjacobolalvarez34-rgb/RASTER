@@ -22,16 +22,20 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/** Con qué nombre se guarda: Cloudflare manda `juego/index.html` a `juego/`, y las dos son la misma página. */
+const nameOf = (request) => {
+  const url = new URL(request.url);
+  return url.origin + url.pathname.replace(/\/index\.html$/, '/');
+};
 /** Lo guardado, venga de la instalación o del uso. */
 async function saved(request) {
-  const at = { ignoreSearch: true };
-  return (await (await caches.open(CORE)).match(request, at)) ?? (await (await caches.open(USED)).match(request, at));
+  const name = nameOf(request);
+  return (await (await caches.open(CORE)).match(name)) ?? (await (await caches.open(USED)).match(name));
 }
 async function keep(request, answer) {
   // Solo respuestas enteras; si no hay espacio, se juega igual.
   if (answer.status !== 200 || answer.type !== 'basic') return;
-  const url = new URL(request.url);
-  await (await caches.open(USED)).put(url.origin + url.pathname, answer).catch(() => {});
+  await (await caches.open(USED)).put(nameOf(request), answer).catch(() => {});
 }
 /** Lo que no cambia de nombre al publicar: primero la red (que casi siempre contesta "es el mismo"), y si no hay, lo guardado. */
 async function fresh(event) {

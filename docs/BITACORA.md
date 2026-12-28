@@ -7971,3 +7971,18 @@ Las reglas y lo que se dejó por fuera están en D-176.
 5. Correr `pnpm publicar` en `apps/sala`.
 
 **Sigue:** lo que diga después de probarlo. No se compiló ningún instalador: el dueño pidió esperar.
+
+## 2026-12-28 — Paso 208: los juegos abren sin internet también en la web publicada
+
+**Por qué:** al revisar lo publicado del Paso 207 apareció que Cloudflare manda `juego/index.html` a `juego/`. Con ese cambio de nombre, RASTER instalado abría sin internet, pero DAKART y PULSO no.
+
+**Qué se hizo**
+- El guardador (`apps/screen/web/app/sw.js`) trata las dos direcciones como la misma página.
+- El servidor de prueba (`scripts/serve-landing.mjs`) redirige igual que Cloudflare, para que la prueba vea lo mismo que la gente.
+- La prueba de instalar ahora abre DAKART con internet, corta la red, recarga y lo vuelve a abrir.
+
+**Cómo se probó:** con la web compilada, los cuatro casos que toca el cambio (catálogo, demás páginas, instalar y celular) pasan. Los otros de esa suite no se repitieron; en el Paso 207 pasaron todos.
+
+**Pendiente del usuario:** lo mismo del Paso 207. Cada juego grande se abre una vez con internet antes de poder usarlo sin él.
+
+**Sigue:** lo que diga después de probarlo en su celular.

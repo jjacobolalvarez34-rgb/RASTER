@@ -101,9 +101,20 @@ test('se puede instalar, y lo que ya se abrió abre sin internet (D-180)', async
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
   // Una ventana de prueba siempre cuenta como privada: eso no es falta de la página.
   expect(installabilityErrors.filter((e) => e.errorId !== 'in-incognito')).toEqual([]);
+  // Los juegos se guardan al abrirlos: DAKART con internet una vez, y después sin nada.
+  const play = async (): Promise<void> => {
+    await page.getByTestId('home-consola').evaluate((el: HTMLElement) => el.click());
+    await page.locator('#console-games li[data-id="derrape"]').evaluate((el: HTMLElement) => el.click());
+    await expect(page.frameLocator('#guest').locator('#menu .row').first()).toBeVisible({ timeout: 20_000 });
+  };
+  await page.reload();
+  await expect(page.getByTestId('home-consola')).toBeVisible({ timeout: 20_000 });
+  await play();
+  await page.waitForTimeout(1500);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId('home-consola')).toBeVisible({ timeout: 20_000 });
+  await play();
 });
 
 test.describe('en un celular', () => {
