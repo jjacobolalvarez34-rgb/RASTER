@@ -7826,3 +7826,28 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sigue:** lo que diga el dueño después de oírlo.
 
 **Pendiente del usuario:** oír una etapa y el campamento, y decir qué voz o qué frase no le gusta.
+
+## 2026-12-27 — Paso 202: por qué DAKART le va lento a un amigo, y aviso en el juego
+
+**Pregunta del dueño:** a su amigo le va a 10 cuadros por segundo en Mínima, a 832×400, con un computador mejor que el suyo.
+
+**Lo que se midió** (Selva, Mínima, 832×400, en el computador del dueño, Intel HD 4600)
+
+| Cómo dibuja | Cuadros por segundo |
+|---|---|
+| Con la tarjeta de video | 114 |
+| Sin tarjeta, como Chrome en Windows (WARP) | 8 |
+| Sin tarjeta, SwiftShader | 1 |
+
+El resto del juego (física, rivales, menús) gasta entre 0,4 y 2 ms por cuadro: no es eso. Achicar el dibujo a la mitad sin tarjeta solo sube de 8 a 13.
+
+**Conclusión:** lo más probable es que el navegador del amigo esté dibujando sin la tarjeta de video. No está confirmado: falta que lo mire en su computador.
+
+**Qué se hizo**
+- El menú de inicio avisa cuando se dibuja sin tarjeta, y Ajustes, Gráficos dice cómo prenderla.
+- En los demás equipos, Ajustes, Gráficos muestra el nombre de la tarjeta que se está usando. Sirve para los portátiles con dos.
+- Pruebas nuevas en `card.test.ts`.
+
+**Sigue:** la sala con amigos (ver quién entró, expulsar, bots y el rally).
+
+**Pendiente del usuario:** que su amigo abra Ajustes, Gráficos y diga qué tarjeta sale.

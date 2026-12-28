@@ -305,7 +305,7 @@ En la Travesía, leyendo el contador del juego con el juego del dueño abierto a
 
 La medida del paso 138 (Media 40 a 45 "a tamaño completo") no anotó el tamaño del dibujo, y probablemente ya venía achicado. La meta de 30 en Media a pantalla completa **no está demostrada**.
 
-Mínima y Ultra no se han medido.
+Mínima, a 832x400, da 114 en Selva y 105 en la Travesía. Sin tarjeta de video da 8: el juego lo avisa en el inicio y dice cómo prenderla en Ajustes, Gráficos (paso 202). Ultra no se ha medido.
 
 ## Lo que falta
 - Probarlo en el proyector, con celulares reales y con mando.

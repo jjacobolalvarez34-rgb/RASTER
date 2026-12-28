@@ -30,7 +30,7 @@ import { closeLoading, openLoading } from './loading.ts';
 import { Opening, splash, type Chapter } from './opening.ts';
 import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
 import { Pace } from './pace.ts';
-import { guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
+import { cardOf, guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
@@ -98,6 +98,9 @@ const myName = (): string => badge || settings.name;
 const renderer = new Renderer(gl), stage = new Stage(gl);
 /** La que aguanta este equipo. Con tres o cuatro en la pantalla la tarjeta dibuja ese tanto de juegos: una menos. */
 const pace = new Pace(), best = ((p: Preset, l = Object.keys(PRESETS) as Preset[]): Preset => (half && half.count > 2 ? l[Math.max(0, l.indexOf(p) - 1)]! : p))(guess(gl));
+/** Con qué dibuja este equipo. Sin tarjeta de video el juego va a unos diez cuadros por segundo: se avisa y se dice cómo prenderla. */
+const videoCard = cardOf(gl);
+const NO_CARD = '<p class="bad"><b>Este equipo está dibujando sin la tarjeta de video.</b> Por eso va muy lento, aunque sea bueno.</p><p>En Chrome o Edge: Configuración, Sistema, prende <b>Usar aceleración gráfica cuando esté disponible</b> y vuelve a abrir el navegador. Si ya estaba prendida, actualiza el controlador de la tarjeta.</p>';
 let auto: Preset = best, drops = 0, lite = false;
 /** Quien solo mira no maneja: en automática la transmisión usa una calidad más, si el equipo puede. `kept`: la que tenía para jugar. */
 let kept: Preset | null = null, rich = true;
@@ -1108,6 +1111,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Garaje', tip: 'Tu carro, su puesta a punto, tu nombre y tu país.', value: () => carById(settings.car).name, go: () => toGarage('inicio') },
       { name: 'Ajustes', tip: 'Control, gráficos y sonido.', go: () => showMenu('ajustes') },
     ],
+    ...(videoCard.soft ? { info: () => '<p class="bad"><b>Va lento porque dibuja sin la tarjeta de video.</b> Cómo prenderla: Ajustes, Gráficos.</p>' } : {}),
   },
   carreras: {
     title: 'Solo', back: 'inicio', sub: () => 'Contra la máquina o contra el reloj.',
@@ -1223,6 +1227,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Ver cuadros por segundo', value: () => (settings.fps ? 'sí' : 'no'), turn: () => { settings.fps = !settings.fps; save(); applyQuality(); } },
       backRow('ajustes'),
     ],
+    info: () => (videoCard.soft ? NO_CARD : `<p class="dim">Tarjeta de video: ${esc(videoCard.name)}.</p>`),
   },
   efectos: {
     title: 'Efectos', back: 'graficos', tight: true, sub: () => `Los que trae la calidad ${NAMES[preset()]}. Quitar algunos la hace más rápida.`,

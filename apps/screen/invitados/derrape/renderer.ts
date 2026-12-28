@@ -490,10 +490,17 @@ export class Renderer {
   }
 }
 
+/** Con qué se dibuja: el nombre de la tarjeta sin lo que le agrega el navegador. `soft`: no hay tarjeta, lo hace el procesador, unas diez veces más lento. */
+export function readCard(raw: string): { name: string; soft: boolean } {
+  const inner = /^ANGLE \([^,]+, (.+)\)$/.exec(raw)?.[1] ?? raw;
+  return { name: inner.replace(/\((R|TM)\)/gi, '').replace(/\s*\(0x[0-9a-f]+\).*$/i, '').replace(/\s+(Direct3D|OpenGL|vs_).*$/i, '').replace(/^ANGLE Metal Renderer: /, '').trim(), soft: /swiftshader|llvmpipe|basic render|software/i.test(raw) };
+}
+const rawCard = (gl: GL): string => { const ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); };
+export const cardOf = (gl: GL): { name: string; soft: boolean } => readCard(rawCard(gl));
 /** Qué calidad probar primero, según el nombre de la tarjeta de video. */
 export function guess(gl: GL): Preset {
-  const ext = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).toLowerCase();
-  if (/swiftshader|llvmpipe|basic render|software/.test(name)) return 'minima';
+  const raw = rawCard(gl), name = raw.toLowerCase();
+  if (readCard(raw).soft) return 'minima';
   if (/(rtx|radeon rx|geforce gtx|apple m\d|arc)/.test(name)) return 'alta';
   if (/(intel|uhd|hd graphics|mali|adreno|powervr|vega|radeon\(tm\) graphics)/.test(name)) return 'baja';
   return 'media';
