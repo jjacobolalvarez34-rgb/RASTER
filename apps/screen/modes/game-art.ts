@@ -8,6 +8,8 @@ import { dakartLogo } from '../invitados/derrape/logo.ts';
 export interface GameLook {
   /** Dibujo del juego (SVG, 320×150, se recorta para llenar). */
   art: string;
+  /** El dibujo para el catálogo: un cuadro (DAKART, que va de primero, a lo ancho). */
+  cover: string;
   /** Una línea que dice de qué se trata. */
   tagline: string;
 }
@@ -123,17 +125,33 @@ const TIENDA = svg(`
   <path d="M160 74V34M144 58L160 74L176 58" fill="none" stroke="${WHITE}" stroke-width="5" stroke-linecap="square"/>
   <g><rect x="104" y="34" width="10" height="10" fill="${RED}"/><rect x="204" y="22" width="10" height="10" fill="${BLUE}"/><rect x="190" y="52" width="6" height="6" fill="${GREEN}"/><rect x="126" y="14" width="6" height="6" fill="${AMBER}"/></g>`);
 
+/**
+ * El dibujo en un cuadro: qué parte se ve (x, y, lado) y con qué color sigue por arriba y por abajo
+ * cuando el cuadro es más alto que el dibujo. Los identificadores cambian para no chocar con el ancho.
+ */
+const square = (art: string, x: number, y: number, side: number, top = INK, bottom = top) =>
+  art
+    .replace('viewBox="0 0 320 150"', `viewBox="${x} ${y} ${side} ${side}" style="background:linear-gradient(${top} 50%,${bottom} 50%)"`)
+    .replaceAll('id="art-', 'id="cuadro-art-')
+    .replaceAll('url(#art-', 'url(#cuadro-art-');
+
+/** DAKART en el catálogo: una foto del juego a lo ancho, con su logo. */
+const DAKART_WIDE = `<img class="game-art" src="${new URL('./portada-dakart.webp', import.meta.url).href}" alt="" draggable="false">
+  <span class="game-logo">${dakartLogo()}</span>`;
+
+const EARTH = '#0B0B0C';
+
 /** La identidad de cada juego propio (por el id del catálogo). Los invitados de otros no tienen. */
 export const GAME_LOOKS: Record<string, GameLook> = {
-  estela: { art: ESTELA, tagline: 'Deja tu luz. No choques con la de nadie.' },
-  trazo: { art: TRAZO, tagline: 'Tiza contra sombras, en la pared y en la caja.' },
-  oruga: { art: ORUGA, tagline: 'Apunta, calcula el arco y rompe la tierra.' },
-  risco: { art: RISCO, tagline: 'Sube la pared de saliente en saliente.' },
-  derrape: { art: DAKART, tagline: 'Rally en nueve lugares que se quieren caer encima.' },
-  pulso: { art: PULSO, tagline: 'La letra de la canción es el nivel.' },
-  'paseo-de-noche': { art: PASEO, tagline: 'Pasea a la gatita por el pueblo.' },
-  amigo: { art: AMIGO, tagline: 'Juega con alguien que está en otra casa.' },
-  tienda: { art: TIENDA, tagline: 'Baja más juegos.' },
+  estela: { art: ESTELA, cover: square(ESTELA, 88, 0, 150), tagline: 'Deja tu luz. No choques con la de nadie.' },
+  trazo: { art: TRAZO, cover: square(TRAZO, 104, 0, 170), tagline: 'Tiza contra sombras, en la pared y en la caja.' },
+  oruga: { art: ORUGA, cover: square(ORUGA, 44, -60, 252, INK, EARTH), tagline: 'Apunta, calcula el arco y rompe la tierra.' },
+  risco: { art: RISCO, cover: square(RISCO, 118, -10, 170, INK, EARTH), tagline: 'Sube la pared de saliente en saliente.' },
+  derrape: { art: DAKART, cover: DAKART_WIDE, tagline: 'Rally en nueve lugares que se quieren caer encima.' },
+  pulso: { art: PULSO, cover: square(PULSO, 25, -56, 270, '#000'), tagline: 'La letra de la canción es el nivel.' },
+  'paseo-de-noche': { art: PASEO, cover: square(PASEO, 148, 0, 150, INK, '#0B0B12'), tagline: 'Pasea a la gatita por el pueblo.' },
+  amigo: { art: AMIGO, cover: square(AMIGO, 24, -52, 272), tagline: 'Juega con alguien que está en otra casa.' },
+  tienda: { art: TIENDA, cover: square(TIENDA, 75, 0, 170), tagline: 'Baja más juegos.' },
 };
 
 /** El nombre con una letra por `<span>` (cada juego las anima a su manera al abrir). */

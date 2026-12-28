@@ -5,7 +5,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
-- (2026-12-28) **Portada de RASTER: dos textos se montan abajo a la izquierda.** Lo vio el dueño: mientras conecta, el recuadro "Conectando con el servidor…" (`#status`, `apps/screen/index.html:160`) queda encima de la ayuda "Mando: cruz y A · Teclado: flechas y Enter…". Darle a cada uno su sitio y mirarlo en computador y celular. No entra en el instalador 0.6.4 ya hecho.
+- [hecho 2026-12-28, Paso 214; sale en la próxima versión instalable] (2026-12-28) **Portada de RASTER: dos textos se montan abajo a la izquierda.** Lo vio el dueño: mientras conecta, el recuadro "Conectando con el servidor…" (`#status`, `apps/screen/index.html:160`) queda encima de la ayuda "Mando: cruz y A · Teclado: flechas y Enter…". Darle a cada uno su sitio y mirarlo en computador y celular. No entra en el instalador 0.6.4 ya hecho.
 - (2026-12-28) **DAKART: que alguien pueda ir a ayudar a quien quedó dañado del todo.** Palabras del dueño: "que en multijugador y en general, te puedan ayudar si te quedas absolutamente dañado… que alguien pueda ir a ayudarte". Por diseñar antes de tocar código:
   - Con amigos: otro jugador llega hasta el carro parado y lo ayuda. Definir qué hace falta (acercarse, quedarse quieto, gastar un repuesto propio) y cuánto tarda.
   - Corriendo solo: que también pueda llegar ayuda, de un rival de la máquina o de un carro de asistencia.

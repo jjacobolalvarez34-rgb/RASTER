@@ -23,7 +23,7 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 
 ## Los menús (D-157)
 
-- **Portada:** dos modos grandes, Solo y Con amigos; debajo, En vivo, Garaje y Ajustes.
+- **Portada:** dos modos grandes, Solo y MULTIJUGADOR (antes "Con amigos"); debajo, En vivo, Garaje y Ajustes.
 - **Solo:** Rally, Travesía, Carrera libre, Contrarreloj y Clásico.
 - **Garaje:** el único lugar donde se cambian nombre, país, color y puesta a punto. Se abre también desde el rally, las salas y los eventos, y vuelve a donde se abrió. El carro se puede cambiar además en cada modo.
 - **Letreros** (D-167): placa crema que informa, ámbar que avisa y arcilla que manda parar. Curvas numeradas como las notas del copiloto, avisos 60 metros antes y mojones de kilómetro. Código: `signs.ts`.
@@ -144,7 +144,7 @@ O, los dos sticks a la vez, o clic en la camarita. Congela la carrera; con Enter
 
 ## En este equipo: de dos a cuatro
 
-En Con amigos, "En este equipo" (D-147, D-169). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su parte. El jugador 1 vuelve a apretar para empezar; con cuatro arranca solo. De a dos, en el menú van uno al lado del otro y manejando uno arriba y otro abajo. De a tres y de a cuatro, un cuadro cada uno. El jugador 1 escoge el mapa y da la salida. No necesita internet.
+En MULTIJUGADOR, "En este equipo" (D-147, D-169). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su parte. El jugador 1 vuelve a apretar para empezar; con cuatro arranca solo. De a dos, en el menú van uno al lado del otro y manejando uno arriba y otro abajo. De a tres y de a cuatro, un cuadro cada uno. El jugador 1 escoge el mapa y da la salida. No necesita internet.
 
 ## Con amigos
 

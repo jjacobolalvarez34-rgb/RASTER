@@ -100,10 +100,19 @@ interface CatalogItem {
   min: number;
 }
 
-/** Los invitados que van primero en el catálogo; los demás siguen por nombre, como los manda el servidor. */
-const FIRST = ['pulso', 'derrape'];
-const turn = (g: GuestGame): number => (FIRST.includes(g.id) ? FIRST.indexOf(g.id) : FIRST.length);
-const inOrder = (guests: GuestGame[]): GuestGame[] => [...guests].sort((a, b) => turn(a) - turn(b));
+/** El juego que abre el catálogo (pedido del dueño, 2026-12-28), antes que los propios. */
+const LEAD = 'derrape';
+/** El segundo, justo debajo. Después van los propios y los demás invitados por nombre, como los manda el servidor. */
+const NEXT = 'pulso';
+
+/** DAKART sin bajar: su cuadro ya está de primero y lleva a la Tienda. */
+const DAKART_TO_GET: CatalogItem = {
+  id: LEAD,
+  name: 'DAKART (beta)',
+  players: 'Bájalo en la Tienda',
+  blurb: 'Rally del desierto, solo o multijugador.',
+  min: 0,
+};
 
 const ESTELA: CatalogItem = {
   id: 'estela',
@@ -303,6 +312,7 @@ export class Modes {
   private homePage = 0;
   private readonly consoleEl = byId('console');
   private readonly games = byId('console-games');
+  private readonly more = byId('console-more');
   private readonly playersEl = byId('console-players');
   private readonly toastEl = byId('console-toast');
   private readonly guestBack = byId('guest-back');
@@ -399,6 +409,11 @@ export class Modes {
       if (li) this.selectGame([...this.games.children].indexOf(li), false);
     });
     this.games.addEventListener('scroll', () => this.gameEdges(), { passive: true });
+    this.more.addEventListener('click', () => {
+      const g = this.games;
+      const end = !g.classList.contains('has-more-down');
+      g.scrollTo({ top: end ? 0 : g.scrollTop + g.clientHeight * 0.7, behavior: 'smooth' });
+    });
     this.games.addEventListener('click', (e) => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('li');
       // En el celular quien toca es quien juega: entra de una (D-179).
@@ -795,18 +810,22 @@ export class Modes {
   // ─── Catálogo ───
 
   private catalog(): CatalogItem[] {
+    const guest = (g: GuestGame): CatalogItem => ({
+      id: g.id,
+      name: g.name,
+      players: g.players === 1 ? '1 jugador' : `hasta ${g.players} jugadores`,
+      blurb: g.author ? `Juego invitado de ${g.author}` : 'Juego invitado',
+      author: g.author,
+      min: 0, // en consola se juega con el teclado, el mouse o un mando, directo en el juego
+    });
+    const lead = this.guests.find((g) => g.id === LEAD);
     return [
+      ...(lead ? [{ ...guest(lead), players: 'Solo o multijugador' }] : window.__RASTER_WEB__ ? [] : [DAKART_TO_GET]),
+      ...this.guests.filter((g) => g.id === NEXT).map(guest),
       ESTELA,
       TRAZO,
       ORUGA,
-      ...inOrder(this.guests).map((g) => ({
-        id: g.id,
-        name: g.name,
-        players: g.players === 1 ? '1 jugador' : `hasta ${g.players} jugadores`,
-        blurb: g.author ? `Juego invitado de ${g.author}` : 'Juego invitado',
-        author: g.author,
-        min: 0, // en consola se juega con el teclado, el mouse o un mando, directo en el juego
-      })),
+      ...this.guests.filter((g) => g.id !== LEAD && g.id !== NEXT).map(guest),
       // La tienda necesita el programa instalado (guarda los juegos en el computador).
       // "Con un amigo" antes de la tienda: la tienda va siempre al final.
       ...(this.opts.openVpn ? [AMIGO] : []),
@@ -832,18 +851,36 @@ export class Modes {
     this.games.replaceChildren(
       ...this.catalog().map((item, i) => {
         const li = document.createElement('li');
-        li.className = 'game-card';
+        const lead = item.id === LEAD;
+        li.className = lead ? 'game-card is-lead' : 'game-card';
+        // Lo que no es un juego (la Tienda, Con un amigo) no lleva etiqueta.
+        const tag = lead ? 'Nuevo' : item === AMIGO || item === TIENDA ? '' : 'En producción';
         li.dataset.id = item.id;
         li.style.setProperty('--seed', String(i));
         const look = GAME_LOOKS[item.id];
-        li.innerHTML = `<div class="game-cover${look ? ' has-art' : ''}" aria-hidden="true">${look ? look.art : `<span>${esc(item.name.slice(0, 1))}</span>`}</div>
+        li.title = item.blurb;
+        li.innerHTML = `<div class="game-cover${look ? ' has-art' : ''}" aria-hidden="true">${look ? look.cover : `<span>${esc(item.name.slice(0, 1))}</span>`}</div>
+          ${tag ? `<span class="game-tag">${tag}</span>` : ''}
           <b class="game-name">${esc(item.name)}</b>
-          <span class="game-players">${esc(item.players)}</span>
-          <small class="game-blurb">${esc(item.blurb)}</small>`;
+          <span class="game-players">${esc(item.players)}</span>`;
         return li;
       }),
     );
     this.selectGame(Math.min(this.gameSel, this.games.children.length - 1));
+  }
+
+  /** La cruz sobre los cuadros: a los lados pasa al siguiente; arriba y abajo cambia de fila. */
+  private moveGame(dir: 'left' | 'right' | 'up' | 'down'): void {
+    const n = this.games.children.length;
+    if (dir === 'left' || dir === 'right') return this.selectGame(this.gameSel + (dir === 'right' ? 1 : -1));
+    const cols = getComputedStyle(this.games).gridTemplateColumns.split(' ').length;
+    // El primero (DAKART) ocupa su fila entero; los cuadros van debajo.
+    const rowOf = (i: number) => (i === 0 ? 0 : 1 + Math.floor((i - 1) / cols));
+    const col = this.gameSel === 0 ? 0 : (this.gameSel - 1) % cols;
+    const lastRow = rowOf(n - 1);
+    // Al pasarse de la última fila vuelve a la primera, y al revés. La última puede estar incompleta.
+    const row = (rowOf(this.gameSel) + (dir === 'down' ? 1 : -1) + lastRow + 1) % (lastRow + 1);
+    this.selectGame(row === 0 ? 0 : Math.min(1 + (row - 1) * cols + col, n - 1));
   }
 
   private selectGame(i: number, reveal = true): void {
@@ -866,7 +903,10 @@ export class Modes {
   private gameEdges(): void {
     const g = this.games;
     g.classList.toggle('has-more-up', g.scrollTop > 4);
-    g.classList.toggle('has-more-down', g.scrollTop + g.clientHeight < g.scrollHeight - 4);
+    const down = g.scrollTop + g.clientHeight < g.scrollHeight - 4;
+    g.classList.toggle('has-more-down', down);
+    this.more.hidden = g.scrollHeight <= g.clientHeight + 4;
+    this.more.textContent = down ? '↓ Más juegos' : '↑ Volver arriba';
   }
 
   /** `by`: el aparato que eligió el juego (`pad:0`, `kb:0`…): ese ya entra a jugar. */
@@ -887,6 +927,7 @@ export class Modes {
       void this.store.open();
       return;
     }
+    if (item === DAKART_TO_GET) return this.openStore();
     if (item.id === 'amigo') {
       this.opts.openVpn?.();
       return;
@@ -1506,8 +1547,7 @@ export class Modes {
       return;
     }
     if (this.roomMode === 'lobby') {
-      if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
-      else if (action === 'right' || action === 'down') this.selectGame(this.gameSel + 1);
+      if (action === 'left' || action === 'up' || action === 'right' || action === 'down') this.moveGame(action);
       else if (action === 'a') this.launch(this.gameSel);
       else if (action === 'b') this.go('inicio');
       return;
@@ -1600,8 +1640,7 @@ export class Modes {
     }
     if (this.roomMode === 'lobby') {
       if (!pressed) return;
-      if (button === 'left' || button === 'up') this.selectGame(this.gameSel - 1);
-      else if (button === 'right' || button === 'down') this.selectGame(this.gameSel + 1);
+      if (button === 'left' || button === 'up' || button === 'right' || button === 'down') this.moveGame(button);
       else if (button === 'a' || button === 'start') this.launch(this.gameSel, `pad:${pad}`);
       else if (button === 'y') this.openStore();
       else if (button === 'b' || button === 'select') this.go('inicio');
@@ -1755,8 +1794,7 @@ export class Modes {
       }
       if (!action) return;
       this.keyboardSeen = true;
-      if (action === 'left' || action === 'up') this.selectGame(this.gameSel - 1);
-      else if (action === 'right' || action === 'down') this.selectGame(this.gameSel + 1);
+      if (action === 'left' || action === 'up' || action === 'right' || action === 'down') this.moveGame(action);
       else if (action === 'a') this.launch(this.gameSel, `kb:${slot}`);
       e.preventDefault();
       return;

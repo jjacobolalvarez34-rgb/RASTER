@@ -2,6 +2,7 @@
 // Qué suena con cada evento del juego se decide en funciones puras (trazoSounds, estelaSounds) que se prueban aparte.
 
 import type { EstelaEventView, OrugaEventView, TrazoEventView, TrazoWeapon } from '@raster/shared';
+import { asMedia, onGesture, revive } from './unlock.ts';
 
 export type SfxName =
   | 'swordSwing'
@@ -184,9 +185,8 @@ export class Sfx {
     }
     this.muted = saved === 'no' || new URLSearchParams(location.search).has('silencio');
     // El primer toque es en el menú: el audio se arma ahí, y no con el primer disparo (era un tirón de ~140 ms en plena partida).
-    const wake = () => void (this.muted ? this.ctx : this.ensure())?.resume().catch(() => {});
-    window.addEventListener('keydown', wake);
-    window.addEventListener('pointerdown', wake);
+    asMedia();
+    onGesture(() => revive(this.muted ? this.ctx : this.ensure()));
     // Otro documento (la pantalla o un juego invitado) cambió el sonido: seguirlo sin volver a guardar.
     window.addEventListener('storage', (e) => {
       if (e.key === STORE_KEY) this.apply(e.newValue === 'no');

@@ -1429,7 +1429,7 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
   await page.keyboard.press('Enter');
   const games = page.getByTestId('console-games');
   await expect(page.getByTestId('console')).toBeVisible();
-  await expect(games.locator('li').first()).toContainText('SLATER.IO');
+  await expect(games.locator('li').first()).toContainText('DAKART');
   await expect(games).toContainText('PULSO');
 
   // Moverse por el menú con el teclado no vuelve a nadie jugador (antes quedaba un "Flechas" fantasma).
@@ -2974,11 +2974,11 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
   await test.step('Jugar: A abre el catálogo y la cruz recorre los juegos', async () => {
     await tap('a');
     await expect(page.getByTestId('console')).toBeVisible();
-    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
+    await expect(games.locator('li.is-sel')).toContainText('DAKART');
     await tap('right');
-    await expect(games.locator('li.is-sel')).not.toContainText('SLATER.IO');
-    await tap('left');
     await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
+    await tap('up'); // DAKART ocupa toda la fila de arriba
+    await expect(games.locator('li.is-sel')).toContainText('DAKART');
   });
 
   await test.step('Tienda: se llega con la cruz, A la abre y B la cierra', async () => {
@@ -3138,16 +3138,14 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
     await expect(screen.locator('#console-qr')).toHaveAttribute('data-url', /[?&]sala=[A-Z0-9]{4}&casa=1$/);
     const code = (await screen.getByTestId('console-code').textContent())!.trim();
     const games = screen.getByTestId('console-games');
-    await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
+    await expect(games.locator('li.is-sel')).toContainText('DAKART');
     const phone = await (await newCtx(browser, PHONE)).newPage();
     await phone.goto(`${CONTROLLER}/?sala=${code}&casa=1`);
     await joinAs(phone, 'Cel');
     // En casa el control trae A ("Elegir") para los menús de la pantalla.
     await expect(phone.getByRole('button', { name: 'Elegir' })).toBeVisible();
-    // Derecha en el celular mueve la selección; izquierda la devuelve a Estela.
+    // Derecha en el celular mueve la selección: de DAKART a Estela.
     await phone.keyboard.press('ArrowRight');
-    await expect(games.locator('li.is-sel')).not.toContainText('SLATER.IO');
-    await phone.keyboard.press('ArrowLeft');
     await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
     // A: "¿Quién juega?" con el celular adentro; A otra vez: a jugar.
     await phone.keyboard.press('Space');

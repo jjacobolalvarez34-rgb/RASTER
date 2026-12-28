@@ -36,6 +36,7 @@ import { EstelaScene } from './scenes/estela.ts';
 import { TrazoScene } from './scenes/trazo.ts';
 import { OrugaScene } from './scenes/oruga.ts';
 import { estelaSounds, orugaSounds, Sfx, trazoSounds } from './audio/sfx.ts';
+import { asMedia } from './audio/unlock.ts';
 import { ScreenKeyboard } from './input/osk.ts';
 import { CalibEditor } from './calibration/editor.ts';
 import { OutputLayer } from './calibration/output.ts';
@@ -267,6 +268,7 @@ function sendGuestPad(button: GuestPadButton, pressed: boolean): boolean {
 function soundToGuest(): void {
   try {
     const win = guestFrame.contentWindow as (Window & typeof globalThis) | null;
+    if (win) asMedia(win.navigator);
     win?.dispatchEvent(new win.CustomEvent('raster-sound', { detail: { muted: sfx.muted } }));
   } catch {
     /* otro origen */

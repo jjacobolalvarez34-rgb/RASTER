@@ -3,7 +3,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const HOME = 'http://localhost:4180';
-const GAMES = ['estela', 'trazo', 'oruga', 'pulso', 'derrape', 'paseo-de-noche', 'risco'] as const;
+const GAMES = ['derrape', 'pulso', 'estela', 'trazo', 'oruga', 'paseo-de-noche', 'risco'] as const;
 const OWN: readonly string[] = ['estela', 'trazo', 'oruga'];
 /** Esto solo lo da el programa instalado; el juego pregunta y sigue sin él. */
 const OPTIONAL = [/\/youtube\/estado$/, /\/espacio$/];
@@ -88,6 +88,10 @@ test('el catálogo de la web trae sus juegos y no ofrece lo que ahí no hay', as
   await expect(page.locator('#console-games li')).toHaveCount(GAMES.length);
   const ids = await page.locator('#console-games li').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.id));
   expect(ids).toEqual([...GAMES]);
+  // DAKART a lo ancho y con "Nuevo"; los demás, en producción.
+  await expect(page.locator('#console-games li.is-lead')).toContainText('Nuevo');
+  await expect(page.locator('#console-games li', { hasText: 'En producción' })).toHaveCount(GAMES.length - 1);
+  await expect(page.locator('#console-games li.is-sel')).toHaveAttribute('data-id', 'derrape');
   // Cada tarjeta con su dibujo, no con la letra de relleno.
   await expect(page.locator('#console-games .game-cover.has-art')).toHaveCount(GAMES.length);
   await expect(page.getByTestId('console-store')).toBeHidden();
@@ -181,7 +185,7 @@ test.describe('en un celular', () => {
     expect(await still()).toEqual([0, 0, 0, 0]);
     // El código de una sala se escribe con el teclado del celular, sin que se cuele ninguna letra al tocarlo.
     const row = (name: string): Locator => game.locator('#menu .row', { hasText: name }).first();
-    await row('Con amigos').tap();
+    await row('MULTIJUGADOR').tap();
     await row('Entrar con código').tap();
     await row('Código').tap();
     await page.keyboard.type('CDF');

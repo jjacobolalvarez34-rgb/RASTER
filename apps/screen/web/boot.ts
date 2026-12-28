@@ -25,7 +25,7 @@ if (join) join.style.display = 'none';
 // En un celular o tableta se juega con el mando dibujado en la pantalla (input/touch-pad.ts).
 const touch = matchMedia('(pointer: coarse)').matches;
 const consolaHint = document.querySelector('[data-testid="home-consola"] small');
-if (consolaHint) consolaHint.textContent = touch ? 'Catálogo de juegos · toca uno para jugar' : 'Catálogo de juegos · mandos o teclado';
+if (consolaHint) consolaHint.textContent = touch ? 'DAKART y todos los juegos · toca uno' : 'DAKART y todos los juegos';
 const how = document.querySelector('.console-how');
 if (how) how.textContent = touch ? 'Toca un juego y aprieta A en el mando de la pantalla para entrar.' : 'Conecta un mando y aprieta cualquier botón, o usa el teclado (flechas o WASD).';
 // Los avisos de abajo, sin la Tienda ni el panel del operador, que aquí no existen.

@@ -8071,3 +8071,23 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** cambiar en la versión `juegos` solo el `catalogo.json`, y volver a bajar DAKART.
 
 **Sigue:** separar los textos de la portada.
+
+## 2026-12-28 — Paso 214: "Jugar RASTER", el catálogo en cuadros y el sonido en el celular
+
+**Pedido del dueño (urgente):** que DAKART sea el primer juego que se vea, grande y a lo ancho, con "Nuevo"; debajo PULSO y los demás en cuadros grandes con "En producción"; algo para bajar; un botón "Jugar RASTER"; que sirva en el celular; que suene en el navegador del celular; y "Multijugador" en vez de "Con amigos" en DAKART.
+
+**Qué se hizo**
+- Inicio: el botón grande dice "Jugar RASTER", con foto de DAKART. En la página web los dos botones dicen lo mismo y abren directo el catálogo.
+- Catálogo: DAKART a lo ancho con una foto del juego; debajo, cuadros de a tres empezando por PULSO. La cruz y las flechas cambian de fila. Barra "Más juegos" que baja, y al final vuelve arriba.
+- En el RASTER instalado, si DAKART no está bajado, su cuadro sale igual de primero y abre la Tienda.
+- El aviso "Conectando con el servidor…" ya no tapa la ayuda del Inicio.
+- Sonido (`apps/screen/audio/unlock.ts`): RASTER solo lo prendía al apoyar el dedo, y los navegadores de celular lo permiten al levantarlo. Ahora se prende con cualquier gesto que sirva, revive cuando el iPhone lo corta (bloqueo, llamada) y se declara como contenido para escuchar, para que no dependa del interruptor de silencio.
+- DAKART: la fila del menú y el título de esa pantalla dicen "Multijugador".
+
+**Cómo se probó:** en un celular simulado, con toques de dedo y la regla de sonido del navegador puesta, midiendo la señal que sale: DAKART suena desde el primer toque y corriendo, y PULSO en su menú. Catálogo en 667x375, 844x390 y 915x412: se baja con el dedo y con la barra, sin abrir nada por error. Pasan 91 pruebas de lógica de la pantalla y de DAKART.
+
+**Sin comprobar:** un celular de verdad. En la simulación de Android la versión anterior de DAKART también sonaba, así que no se repitió la falla que vio el dueño; los arreglos apuntan sobre todo al iPhone, que no se puede simular aquí. Las pruebas e2e del catálogo se ajustaron al orden nuevo y no se corrieron.
+
+**Pendiente del usuario:** abrir la web en su celular, subir el volumen multimedia y decir si suena, en qué juego y qué celular es. `gh auth login` si quiere que Claude publique las versiones.
+
+**Sigue:** compilar la versión instalable con esto cuando el dueño lo diga.

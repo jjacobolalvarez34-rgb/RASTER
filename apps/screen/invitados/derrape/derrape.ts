@@ -47,6 +47,7 @@ import { byRank, hush, speak, Talk, wait, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
+import { asMedia, onGesture, revive } from '../../audio/unlock.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 /** Si esta página es una parte de una partida en el mismo computador (D-147, D-169). Los ajustes de los demás jugadores van aparte. */
@@ -128,8 +129,11 @@ try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin a
 function wake(): void {
   if (!audio) {
     try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); sound.space(settings.space && !half); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
-  } else if (audio.state === 'suspended') void audio.resume();
+  } else revive(audio);
 }
+asMedia();
+// Ya con el sonido armado, cualquier gesto lo revive (el iPhone lo corta al bloquear la pantalla o con una llamada).
+onGesture(() => revive(audio));
 // ---- La radio del carro ----
 /** Baja, media y alta. Es de fondo: el motor siempre va por encima. */
 const LOUD = [0.2, 0.36, 0.6], LOUDS = ['baja', 'media', 'alta'];
@@ -365,7 +369,7 @@ addEventListener('pointerdown', (e) => {
   if (mode === 'race' && !resting && e.button === 0) held.set('clic', 'fix');
 });
 // En un celular el navegador solo deja prender el sonido cuando el dedo se levanta.
-for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { held.delete('clic'); if (fingers) wake(); });
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { held.delete('clic'); if (fingers && e === 'pointerup') wake(); });
 // ---- Los dedos en la pantalla (D-179) ----
 function byHand(on: boolean): void {
   if (on && (half || duo)) return;
@@ -1128,7 +1132,7 @@ const FRIENDS: Record<string, Screen> = {
     info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : eventInfo(happening!)),
   },
   amigos: {
-    title: 'Con amigos', back: 'inicio', sub: () => 'Hasta cuatro en este equipo, o hasta veinte, cada quien en el suyo.',
+    title: 'Multijugador', back: 'inicio', sub: () => 'Hasta cuatro en este equipo, o hasta veinte, cada quien en el suyo.',
     rows: () => [
       { name: 'En este equipo', tip: 'De dos a cuatro con la pantalla dividida. Cada quien con su control; uno puede usar el teclado.', go: openDuo },
       ...(ONLINE ? [{ name: 'Crear sala por internet', go: () => create('linea') }] : []),
@@ -1244,7 +1248,7 @@ const SCREENS: Record<string, Screen> = {
     title: 'DAKART',
     rows: () => [
       { name: 'Solo', about: 'El rally por etapas, la Travesía y las carreras sueltas.', value: () => (career ? `rally, etapa ${career.stage + 1}` : ''), go: () => showMenu('carreras') },
-      { name: 'Con amigos', about: 'Hasta cuatro en este equipo, o veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
+      { name: 'MULTIJUGADOR', about: 'Hasta cuatro en este equipo, o veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'Escuela de manejo', tip: 'Los controles, paso a paso.', value: () => (store.get('escuela') ? '' : 'empieza aquí'), go: () => showMenu('escuela') },
       { name: 'En vivo', tip: 'Mira las carreras de otros y entra a los eventos.', value: () => (agenda[0] ? `evento ${whenOf(agenda[0].at, serverNow())}` : ''), go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); void lookEvents(); } },
       { name: 'Garaje', tip: 'Tu carro, su puesta a punto, tu nombre y tu país.', value: () => carById(settings.car).name, go: () => toGarage('inicio') },
