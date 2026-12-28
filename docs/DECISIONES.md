@@ -1638,3 +1638,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Qué:** los programas de la tarjeta gráfica se piden sin esperar. Mientras faltan, la transmisión dice "Sintonizando" y se sigue viendo la carrera.
 
 **Por qué:** la primera vez que se abría la transmisión, el juego se quedaba quieto hasta compilarlos todos, y el sonido seguía. La primera defensa dejaba por fuera las partidas de un solo carro.
+
+## D-174 — Las voces en vivo de DAKART van en un solo archivo de frases sueltas (2026-12-27)
+
+**Qué:** `envivo.mp3` son 689 mp3 pequeños pegados. `takes.ts` dice en qué byte empieza cada uno, y el juego prepara solo la frase que va a sonar. Quedan en memoria las últimas 30.
+
+**Por qué:** abrir entero un audio de 17 minutos ocuparía unos 180 MB de memoria, demasiado para un celular. Con un archivo por frase habría que pedir 689. Así pesa 7,5 MB y se baja una sola vez.
+
+**Los nombres:** se graban los 169 más comunes y, para los demás, el país. Generar cualquier apodo al momento necesita internet, y DAKART tiene que funcionar sin él.
+
+## D-175 — Las voces del rally van en su propio archivo (2026-12-27)
+
+**Qué:** `rally.mp3` tiene las 409 frases de Chucho, Marisol, Doña Berta y los siete rivales, con el mismo sistema de D-174. Se baja solo al entrar al rally. Si no ha llegado, todo sigue en letras.
+
+**Por qué:** pesa 12,7 MB. Quien solo juega carreras sueltas no tiene que bajarlos.
+
+**Quién suena cómo:** Doña Berta y los rivales, en plena ruta, pasan por un filtro de radio. En el campamento y en la presentación suenan limpios. Mientras hablan, la cabina se calla.

@@ -24,8 +24,8 @@ export function faceAt(time: number, who: number, talks: boolean): Face {
 const clay = hex('#e4572e'), lit = (color: V3, glow: number): Mat3 => ({ color, glow, layer: 'brillo' });
 const m3 = (c: V3 | string, rough = 0.85, extra: Partial<Mat3> = {}): Mat3 => ({ color: typeof c === 'string' ? hex(c) : c, rough, ...extra });
 /** En la cabina hay luces de estudio: la figura se enciende un poco para que se lea la cara. */
-const LAMP = 0.03;
-const studio = (s: Shape): Shape => { const v = s.v.bind(s); s.v = (x, y, z, m = s.mat): number => v(x, y, z, m.glow ? m : { ...m, layer: 'brillo', glow: m === skinA || m === skinB ? 0.075 : LAMP }); return s; };
+const LAMP = 0.02;
+const studio = (s: Shape): Shape => { const v = s.v.bind(s); s.v = (x, y, z, m = s.mat): number => v(x, y, z, m.glow ? m : { ...m, layer: 'brillo', glow: m === skinA || m === skinB ? 0.05 : LAMP }); return s; };
 const NIGHT = m3('#1a1210', 0.7), WHITE = m3('#efe8dc', 0.9), CLAY = m3('#e4572e'), SUN = m3('#f5a623'), PALE = m3('#f3ead9'), INK = m3([0.012, 0.012, 0.015], 0.35);
 type Warp = (x: number, y: number, z: number) => number;
 const ball = (s: Shape, m: Mat3, x: number, y: number, z: number, rx: number, ry = rx, rz = rx, warp?: Warp, n = 10): void => { s.use(m).with({ t: [x, y, z], s: [rx, ry, rz] }, () => s.blob(1, n, n + 6, warp)); };

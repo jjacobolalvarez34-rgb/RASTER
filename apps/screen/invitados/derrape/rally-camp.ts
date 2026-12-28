@@ -25,6 +25,8 @@ export interface Desk {
   /** La puesta a punto: abrirla para una etapa, cuál lleva y cuál conviene. */
   bench: (map: string) => void; setup: () => string; advice: (map: string) => string;
   garage: () => void; back: (to: string) => void;
+  /** Vuelve a decir la conversación en la que está el cursor. */
+  hear: () => void;
   outcome: () => Outcome | { place: number; won: number } | null;
 }
 const kitText = (n: number): string => (n === 1 ? '1 repuesto' : `${n} repuestos`);
@@ -76,7 +78,7 @@ export function rallyScreens(d: Desk): Record<string, { title: string | (() => s
     },
     'rally-gente': {
       title: () => { const t = talksOf(now())[d.row()]; return t ? voiceOf(t.who).name : 'Campamento'; }, back: 'rally', sub: () => '',
-      rows: () => [...talksOf(now()).map((t): Row => ({ name: voiceOf(t.who).name, go: () => {} })), back],
+      rows: () => [...talksOf(now()).map((t): Row => ({ name: voiceOf(t.who).name, go: () => d.hear() })), back],
       info: () => (talksOf(now())[d.row()]?.lines ?? []).map((l) => `<p class="said">${d.esc(l)}</p>`).join(''),
     },
     'rally-fin': {

@@ -1,38 +1,62 @@
-// DAKART: quienes narran la transmisión. Miran la carrera y dicen lo que pasa, en letras siempre. Quien relata tiene además
-// su voz grabada (narrator.ts): ahí las frases son las de la grabación, para que lo escrito sea lo que se oye.
+// DAKART: quienes narran la transmisión. Miran la carrera y dicen lo que pasa; las frases están en script.ts y las voces en
+// narrator.ts, así que lo escrito es siempre lo que se oye. Las reglas (docs/juegos/DAKART-VOCES.md):
+// una noticia corta el comentario y la charla, y todo se vuelve a revisar justo antes de decirlo, para no hablar de lo que ya
+// no es verdad. En una carrera no se repite nada.
 
 import { carById } from '../../../../packages/games/derrape/cars.ts';
 import { countryById } from '../../../../packages/games/derrape/flags.ts';
-import { along, rank, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
+import { along, rank, running, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
+import { airtime } from '../../../../packages/games/derrape/rally.ts';
+import { storm } from '../../../../packages/games/derrape/tale.ts';
 import { rng } from '../../../../packages/games/derrape/util.ts';
 import type { Cam } from './broadcast.ts';
-import { CLIPS, type Clip } from './narrator.ts';
+import { CLIPS, take, type Clip } from './narrator.ts';
+import { ABOUT, carName, CHAT, common, HERS, LAND, LIVE, PLACE, PODIUM, WET } from './script.ts';
 
-/** Quien relata y quien comenta. */
 /** Los dos de la cabina y, en el rally, Doña Berta. */
 export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte', 'Doña Berta'] as const;
 export interface Line { who: 0 | 1 | 2; text: string; clips?: readonly Clip[] }
-/** Lo que responde quien comenta a cada frase de la cabina (`mesa`), en el mismo orden. */
-export const REPLY = ['Tu abuela habría ganado esta etapa, Chucho.', 'Doce años narrando para llegar a esa conclusión.', 'Y en la meta todavía lo están esperando.', 'Eso sí: el que se estrelle paga el almuerzo.', 'Y trabajan más que este narrador, también.', 'El único que no sufre es el que va de primero.'];
-const PLACES = ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo', 'undécimo', 'duodécimo', 'decimotercero', 'decimocuarto', 'decimoquinto', 'decimosexto', 'decimoséptimo', 'decimoctavo', 'decimonoveno', 'vigésimo'];
-/** Los países que se nombran con artículo: "del Perú". */
-const OF: Record<string, string> = { ecuador: 'del Ecuador', peru: 'del Perú', uruguay: 'del Uruguay', paraguay: 'del Paraguay', brasil: 'del Brasil', japon: 'del Japón', eeuu: 'de los Estados Unidos' };
-const from = (id: string): string => OF[id] ?? `de ${countryById(id).name}`;
-const meters = (m: number): string => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} metros` : m < 1500 ? 'un kilómetro' : `${Math.round(m / 1000)} kilómetros`);
+/** Una frase, con su grabación si la hay. */
+export function line(who: 0 | 1 | 2, ...parts: readonly string[]): Line {
+  const clips = parts.map((p) => take(who, p)).filter((c) => !!c);
+  return { who, text: parts.join(' '), ...(clips.length === parts.length ? { clips } : {}) };
+}
 
 /** Lo que hay que mostrar ya: a quién y por qué. */
 export interface Hot { who: number; why: 'golpe' | 'fuera' | 'adelanta' | 'hito' }
 
+/** Lo que se quiere decir. 0: noticia, corta lo demás. 1: comentario. 2: charla. */
+interface Turn {
+  kind: 0 | 1 | 2;
+  lines: Line[];
+  until: number;
+  /** ¿Sigue siendo verdad? Se pregunta justo antes de cada frase. */
+  ok?: () => boolean;
+  /** De quién se habla: se espera un momento a que la cámara lo muestre. */
+  car?: number;
+  /** Si no alcanza a verse, no se dice. */
+  must?: boolean;
+  since: number;
+}
+/** Cuántas veces se ha dicho cada frase desde que se abrió el juego: entre carreras, primero las menos oídas. */
+const heard = new Map<string, number>();
+/** Lo que pasa cada tanto y se puede volver a contar: a los cuántos segundos. */
+const AGAIN = 100;
+
 export class Talk {
+  private turn: Turn | null = null;
   private line: Line | null = null;
   private hold = 0;
-  private wait: { line: Line; until: number }[] = [];
+  private spoken = 0;
+  private quiet = 0;
+  private breath = 2;
+  private wait: Turn[] = [];
   private readonly met = new Set<number>();
   private readonly told = new Map<string, number>();
-  private readonly used = new Map<string, Set<number>>();
+  /** Cuándo se dijo cada frase en esta carrera. */
+  private readonly used = new Map<string, number>();
   private readonly dice: () => number;
   private clock = 0;
-  private quiet = 0;
   /** El orden que ya se contó, el que parece haber cambiado y desde cuándo. */
   private order: number[] = [];
   private maybe: { key: string; since: number } = { key: '', since: 0 };
@@ -40,120 +64,167 @@ export class Talk {
   private gaps: number[] = [];
   private gapT = -99;
   private still: number[] = [];
+  /** Cómo estaba cada quien la última vez que se miró. */
+  private past: { finish: boolean; out: boolean; passed: number; fix: boolean; air: number }[] = [];
+  private away: { far: number; since: number } = { far: 1e9, since: 0 };
+  private rain = false;
+  private tags: { key: string; names: string[] } = { key: '', names: [] };
+  private seeing = 0;
+  private cam: Cam = 'helicoptero';
+  private bye = false;
   /** Noticia para la cámara. Quien la lee la borra. */
   hot: Hot | null = null;
+  /** Habla alguien del rally por el radio: la cabina espera, y lo que estuviera diciendo queda ahí. */
+  hush = false;
   /** Hay grabación y se puede oír. */
   voiced = false;
   constructor(seed: number) { this.dice = rng(seed + 77); }
   get now(): Line | null { return this.hold > 0 ? this.line : null; }
-  /** Escoge una frase sin repetir ninguna hasta haberlas dicho todas. */
-  private one(key: string, list: string[]): string {
-    let u = this.used.get(key);
-    if (!u) this.used.set(key, (u = new Set()));
-    if (u.size >= list.length) u.clear();
-    const left = list.map((_, i) => i).filter((i) => !u.has(i)), i = left[Math.floor(this.dice() * left.length)]!;
-    u.add(i);
-    return list[i]!;
+
+  // ---- Cómo se llama cada quien ----
+  /** Con voz: el nombre grabado, el nombre común que traiga el apodo, el país o, si dos coinciden, el carro. Sin voz, el apodo. */
+  name(r: Race, n: number): string {
+    const key = `${this.voiced}${r.racers.map((a) => a.name + a.land + a.car.spec.id).join()}`;
+    if (this.tags.key !== key) {
+      const names: string[] = [];
+      for (const a of r.racers) {
+        const own = CLIPS[`nombre:${a.name}`] ? a.name : null, land = countryById(a.land).name;
+        const list = this.voiced ? [own, common(a.name), land, carName(carById(a.car.spec.id).name)] : [a.name === 'Tú' ? land : a.name];
+        names.push(list.find((x): x is string => !!x && !names.includes(x)) ?? list.find((x) => !!x)!);
+      }
+      this.tags = { key, names };
+    }
+    return this.tags.names[n]!;
   }
-  /** Pone una frase en la fila. Lo que no alcance a decirse en `keep` segundos ya no viene al caso. */
-  private say(who: 0 | 1, text: string, keep = 5, first = false, clips?: readonly Clip[]): void {
-    const q = { line: { who, text, ...(clips ? { clips } : {}) }, until: this.clock + keep };
-    // Una noticia corta lo que se estuviera diciendo.
-    if (first) { this.wait.unshift(q); if (this.hold > 0.6) this.hold = 0; } else this.wait.push(q);
-    if (this.wait.length > 3) this.wait.pop();
+
+  // ---- Qué frase ----
+  /** Una frase que no se haya dicho en esta carrera; si `again`, sirve la que se dijo hace rato. */
+  private one(list: readonly string[], again = false): string | null {
+    const fresh = list.filter((t) => !this.used.has(t)), left = fresh.length ? fresh : again ? list.filter((t) => this.clock - this.used.get(t)! > AGAIN) : [];
+    if (!left.length) return null;
+    const least = Math.min(...left.map((t) => heard.get(t) ?? 0)), bag = left.filter((t) => (heard.get(t) ?? 0) === least), text = bag[Math.floor(this.dice() * bag.length)]!;
+    this.used.set(text, this.clock);
+    heard.set(text, (heard.get(text) ?? 0) + 1);
+    return text;
   }
-  /** Lo dice quien relata: con la grabación de `key` si se puede oír; si no, con una frase de la lista. El nombre se oye solo si está grabado. */
-  private call(key: string, name: string, list: string[], keep = 5, first = false, loud = true): void {
-    const bank = this.voiced ? CLIPS[key] : undefined;
-    if (!bank) return this.say(0, this.one(key, list), keep, first);
-    const text = this.one(`voz ${key}`, bank.map((c) => c[0])), clip = bank.find((c) => c[0] === text)!, own = name ? CLIPS[`${loud ? 'nombre' : 'calma'}:${name}`]?.[0] : undefined;
-    this.say(0, name ? `${loud ? `¡${name}!` : `${name}.`} ${text}` : text, keep, first, own ? [own, clip] : [clip]);
+  /** Lo que relata Chucho y, a veces, lo que contesta Marisol. `name` va delante, y `more` detrás. */
+  private lines(key: string, o: { name?: string; loud?: boolean; more?: string | undefined; reply?: number; again?: boolean; as?: string } = {}): Line[] {
+    const say = LIVE[o.as ?? key], his = this.one([...(CLIPS[key] ?? []).map((c) => c[0]), ...(key === (o.as ?? key) ? (say?.[0] ?? []) : [])], o.again), out: Line[] = [];
+    if (his) out.push(line(0, ...(o.name ? [o.loud ? `¡${o.name}!` : `${o.name}.`] : []), his, ...(o.more ? [o.more] : [])));
+    if (his && this.dice() < (o.reply ?? 0.6)) { const hers = this.one(say?.[1] ?? []); if (hers) out.push(line(1, hers)); }
+    return out;
   }
-  /** Un rato con los dos en la cabina: uno suelta algo y la otra le contesta. */
-  private desk(): void {
-    const bank = CLIPS.mesa!, text = this.one('mesa', bank.map((c) => c[0])), n = bank.findIndex((c) => c[0] === text);
-    this.wait = [];
-    this.say(0, text, 6, false, this.voiced ? [bank[n]!] : undefined);
-    this.say(1, REPLY[n]!, 14);
+  private add(kind: Turn['kind'], lines: Line[], keep: number, o: Pick<Turn, 'ok' | 'car' | 'must'> = {}): boolean {
+    if (!lines.length) return false;
+    this.wait.push({ kind, lines, until: this.clock + keep, since: this.clock, ...o });
+    return true;
   }
-  /** Para no repetir lo mismo a cada rato. */
+  private hers(key: string): Line[] { const t = this.one(HERS[key]!); return t ? [line(1, t)] : []; }
+  /** Para no hablar de lo mismo a cada rato. */
   private due(key: string, gap: number): boolean {
     if (this.clock - (this.told.get(key) ?? -1e9) < gap) return false;
     this.told.set(key, this.clock);
     return true;
   }
+  private readonly runs = (r: Race, n: number): boolean => { const a = r.racers[n]!; return !a.out && !a.finish; };
+  /** Qué tanto lleva el de adelante, de 0 a 1. */
+  private far(r: Race): number { return Math.max(...r.racers.map((a) => (a.finish ? r.finishS : a.out ? 0 : along(r, a)))) / Math.max(1, r.finishS); }
+
+  // ---- Lo que pasa ----
   open(r: Race): void {
-    const place = r.track.map.name, n = r.racers.length, by = byRank(r), a = r.racers[by[0]!]!, b = r.racers[by[1] ?? 0]!;
-    this.order = by;
-    if (r.time < 1) this.call('abre', '', [`Muy buenas. Estamos en vivo desde ${place}, y ya están en la línea ${n === 1 ? 'para salir' : `los ${n} equipos`}.`, `Bienvenidos a ${place}. ${n === 1 ? 'Un solo equipo contra el reloj.' : `${n} equipos, una sola meta.`}`, `Arranca la transmisión desde ${place}. Se oyen los motores hasta aquí arriba.`], 9);
-    else this.call('entra', '', n === 1 ? [`En vivo desde ${place}. Acompañamos a ${a.name} en esta etapa.`, `Nos unimos a ${a.name}, que corre solo contra el reloj en ${place}.`] : [`En vivo desde ${place}. Manda ${a.name}, y detrás viene ${b.name}.`, `Nos unimos a la carrera: ${a.name} va de líder, con ${b.name} a ${meters(along(r, a) - along(r, b))}.`, `Seguimos en ${place} con ${a.name} en la punta.`], 9);
-    this.say(1, this.one('saluda', ['Y hoy el terreno no perdona a nadie, Chucho.', 'Esto no se gana corriendo: se gana llegando.', 'El que no lea bien el camino se queda en la mitad.', 'Buen día para correr, y mal día para equivocarse.']), 12);
+    this.order = byRank(r);
+    this.past = r.racers.map((a, n) => ({ finish: a.finish > 0, out: !!a.out, passed: n ? a.passed : (r.trek?.next ?? 0), fix: a.fix > 0.3, air: 0 }));
+    this.rain = this.wet(r) > 0.45;
+    if (r.time < -5) this.add(1, this.lines('abre', { reply: 1 }), 9);
+    else if (r.time < 0) this.add(1, this.lines('previa', { reply: 0 }), 2);
+    else if (running(r) || this.runs(r, 0)) this.add(1, this.lines(r.racers.length === 1 ? 'solo' : 'entra', { reply: 1 }), 9);
   }
-  /** Entró un plano nuevo: se cuenta quién es y cómo va, con lo que está pasando en ese momento. */
+  /** Entró un plano nuevo: se cuenta quién es, si no se ha dicho. */
   cut(r: Race, cam: Cam, who: number): void {
-    const a = r.racers[who]!, car = carById(a.car.spec.id).name, by = byRank(r), p = by.indexOf(who), v = Math.round(Math.hypot(a.car.vx, a.car.vz) * 3.6), t = this.still[who] ?? 0;
-    if (cam === 'estudio') { if (r.time > 5) this.desk(); return; }
-    if (a.out) return;
-    if (t > 3 && r.time > 3) { this.stopped(r, who); return; }
-    if (!this.met.has(who)) {
-      this.met.add(who);
-      this.call('quien', a.name, r.racers.length > 1 && r.time > 8 ? [`${a.name}, ${from(a.land)}, va ${PLACES[p]} con el ${car}.`, `Este es ${a.name}, ${from(a.land)}: ${PLACES[p]} en el ${car}.`, `En el ${/(prim|terc)ero$/.test(PLACES[p]!) ? PLACES[p]!.slice(0, -1) : PLACES[p]} lugar, ${a.name}, con los colores ${from(a.land)}.`] : [`Ahí tienen a ${a.name}, ${from(a.land)}, al volante del ${car}.`, `${a.name} trae el ${car}, representando a ${countryById(a.land).name}.`], 4, false, false);
-      if (this.dice() < 0.5) this.say(1, this.about(a.car.spec.id), 9);
-      return;
-    }
-    if (this.quiet < 1.6 || r.time < 5) return;
-    if (v > 145 && this.due(`rapido${who}`, 25)) return this.call('rapido', a.name, [`¡${v} kilómetros por hora para ${a.name}!`, `${a.name} a fondo: ${v} por hora sobre esta tierra.`, `Ahí va ${a.name}, a ${v}. No quita el pie.`], 3);
-    if (a.health < 45 && this.due(`mal${who}`, 40)) return this.say(1, this.one('mal', [`Ese carro de ${a.name} viene muy golpeado. Le toca parar.`, `Miren la lata de ${a.name}. Así no llega.`, `${a.name} viene soltando humo. Mala señal.`]));
-    if (this.gap(r, who, by, p)) return;
-    if (cam === 'helicoptero' && this.due('heli', 45)) this.say(1, this.one('heli', ['Qué imagen nos trae el helicóptero. Miren el tamaño de esta tierra.', 'Desde el helicóptero se ve clarito: el polvo cuenta toda la historia.', 'Desde arriba parece fácil. Abajo no se ve ni la trompa del carro.', 'El helicóptero no se le despega.']));
-    else if (cam === 'abordo' && this.due('abordo', 45)) this.say(1, this.one('abordo', [`Vamos a bordo con ${a.name}. Así se siente cada piedra.`, 'Miren cómo trabaja esa suspensión.', `Esto es lo que ve ${a.name}. Ahora imagínenselo por horas.`]));
-    else this.goal(r, who);
-  }
-  /** Cómo va contra el de adelante, comparado con hace unos segundos. */
-  private gap(r: Race, who: number, by: number[], p: number): boolean {
-    if (r.racers.length < 2 || !this.due(`dif${who}`, 16)) return false;
-    const a = r.racers[who]!, far = along(r, a);
-    if (!p) { const b = r.racers[by[1]!]!, g = far - along(r, b); this.call(g < 45 ? 'punta0' : 'punta1', a.name, g < 45 ? [`${a.name} manda, pero ${b.name} le respira en la nuca.`, `Nada de ventaja: ${b.name} viene pegado a ${a.name}.`] : [`${a.name} sigue adelante, con ${meters(g)} sobre ${b.name}.`, `La punta es de ${a.name}. ${b.name}, a ${meters(g)}.`, `${meters(g)[0]!.toUpperCase()}${meters(g).slice(1)} de ventaja para ${a.name}.`], 5, false, false); return true; }
-    const b = r.racers[by[p - 1]!]!, g = along(r, b) - far, was = this.gaps[who];
-    if (b.out || b.finish) return false;
-    if (was !== undefined && was - g > 25) this.call('recorta', a.name, [`${a.name} le está recortando a ${b.name}: ya lo tiene a ${meters(g)}.`, `¡Ojo con ${a.name}! Venía a ${meters(was)} de ${b.name} y ahora está a ${meters(g)}.`, `${b.name} ya debe estar viendo a ${a.name} en el espejo.`]);
-    else if (was !== undefined && g - was > 25) this.call('escapa', a.name, [`${b.name} se le escapa a ${a.name}: ${meters(g)} de diferencia.`, `${a.name} va perdiendo terreno. ${b.name} ya le saca ${meters(g)}.`], 5, false, false);
-    else this.call(g < 45 ? 'pegado' : 'lejos', a.name, g < 45 ? [`${a.name} va pegado a ${b.name}, buscando por dónde pasar.`, `Qué pelea entre ${a.name} y ${b.name} por el ${p}.º lugar.`] : [`${a.name} corre ${PLACES[p]}, a ${meters(g)} de ${b.name}.`, `Entre ${b.name} y ${a.name} hay ${meters(g)}.`], 5, false, g < 45);
-    return true;
-  }
-  /** Hacia dónde va, en la Travesía. */
-  private goal(r: Race, who: number): void {
-    const a = r.racers[who]!, list = r.track.world?.hitos, n = who ? a.passed : (r.trek?.next ?? 0), h = list?.[n];
-    if (!h || !this.due(`meta${who}`, 30)) return;
-    const far = Math.hypot(h.x - a.car.x, h.z - a.car.z);
-    this.say(1, far < 260 ? `${a.name} ya tiene a la vista ${h.name}.` : this.one('rumbo', [`${a.name} busca ${h.name}. Le quedan ${meters(far)} en línea recta.`, `El que sigue para ${a.name} es ${h.name}, a ${meters(far)}.`]));
-  }
-  private stopped(r: Race, who: number): void {
-    const a = r.racers[who]!, start = Math.hypot(a.car.x - (r.camp[who]?.x ?? 1e9), a.car.z - (r.camp[who]?.z ?? 0)) < 60;
-    if (!this.due(`quieto${who}`, 9)) return;
+    this.cam = cam; this.seeing = who;
+    // En la cabina se conversa. Lo de la carrera que no era urgente ya no viene al caso.
+    if (cam === 'estudio') { if (r.time > 5) { this.wait = this.wait.filter((t) => !t.kind); this.chat(8); } return; }
+    if (!this.runs(r, who) || this.met.has(who) || r.time < 4 || (this.still[who] ?? 0) > 3) return;
     this.met.add(who);
-    if (a.fix > 0.3) this.say(1, this.one('taller', [`${a.name} está en el taller. Los mecánicos vuelan.`, `Parada para ${a.name}. Diez segundos que valen oro.`]));
-    else if (start) {
-      const list = [`${a.name} sigue quieto en la salida. ¿Qué pasa con ${countryById(a.land).name}?`, `Todos se fueron, menos ${a.name}.`, `El ${carById(a.car.spec.id).name} de ${a.name} está prendido, pero no arranca. Raro.`, `Mientras los demás tragan polvo, ${a.name} mira el paisaje.`, `Yo creo que ${a.name} se fue por un café.`, `Se le va la carrera a ${a.name}. Ya le sacan ${meters(along(r, r.racers[byRank(r)[0]!]!) - along(r, a))}.`];
-      if (this.dice() < 0.5) this.call('nosale', a.name, list, 6, false, false); else this.say(1, this.one('nosale', list), 6);
-    } else this.call('quieto', a.name, [`${a.name} está detenido. Vamos a ver si puede seguir.`, `Se quedó ${a.name} en plena ruta.`, `${a.name} no se mueve. Puede estar mirando el mapa.`], 6, false, false);
+    const lines = this.lines('quien', { name: this.name(r, who), reply: 0 }), car = ABOUT[r.racers[who]!.car.spec.id], hers = car && this.one([car]);
+    if (hers) lines.push(line(1, hers));
+    this.add(1, lines, 4, { ok: () => this.runs(r, who), car: who, must: true });
   }
-  private about(id: string): string {
-    return ({ colibri: 'El Colibrí es liviano y noble: perdona casi todo.', mula: 'La Mula no esquiva las piedras: las cuenta.', grillo: 'El Grillo es una cosita de nada, pero por lo angosto no hay quién lo alcance.', lince: 'El Lince es pura mordida: barro, nieve, lo que le pongan.', tapir: 'El Tapir no gana en la recta, pero siempre llega.', avispa: 'La Avispa vuela en lo plano. En lo roto, hay que llevarla con cariño.', sapo: 'Ese Sapo salta donde los demás frenan.', buitre: 'Miren el capó del Buitre: ahí adentro hay seis cilindros con muchas ganas.', toro: 'El Toro es un camión, sí. Y va a la misma velocidad que los demás.', cometa: 'El Cometa nació para subir montañas. Es el más rápido, y el más delicado.', mamut: 'El Mamut no busca la ruta: la hace. Miren el tamaño de esas llantas.', condor: 'El Cóndor es un prototipo hecho para esto. En lo roto no hay otro igual.', zorro: 'El Zorro va pegado al piso, y la cola nunca se le queda quieta.', iguana: 'La Iguana trepa por donde los demás ni miran.', armadillo: 'Sí, es una furgoneta. Y no, no viene a entregar nada.' } as Record<string, string>)[id] ?? 'Buen carro para esta tierra.';
+  private chat(keep: number): boolean {
+    const his = this.one(CHAT.map((c) => c[0])), pair = CHAT.find((c) => c[0] === his);
+    return !!pair && this.add(2, [line(0, pair[0]), line(1, pair[1])], keep);
   }
   on(e: RaceEvent, r: Race): void {
-    const name = (n: number): string => r.racers[n]?.name ?? '', own = e.type === 'hito' || e.type === 'meta' ? (e.who ?? 0) : 0, me = name(own);
-    if (e.type === 'choque' && e.hard > 6.5 && r.racers[e.who]!.down <= 0 && this.due(`choque${e.who}`, 10) && this.due('choque', 3.5)) {
-      this.hot = { who: e.who, why: 'golpe' };
-      this.call('golpe', name(e.who), [`¡Uy, qué golpe el de ${name(e.who)}!`, `¡Se fue contra todo ${name(e.who)}!`, `¡Durísimo ese golpe de ${name(e.who)}!`, `¡Accidente! ${name(e.who)} se estrelló.`, `¡Cuidado, ${name(e.who)}! Eso sonó feo.`], 3, true);
-      if (this.dice() < 0.6) this.say(1, r.racers[e.who]!.health < 40 ? this.one('golpe2', ['Ese carro quedó muy mal.', 'No sé si pueda seguir así.']) : this.one('golpe3', ['El carro aguanta. Menos mal.', 'Eso le va a costar tiempo.', 'Se confió, y esta tierra cobra.']), 7);
-    } else if (e.type === 'salto' && e.time > 0.9 && this.due('salto', 10)) this.call('salto', me, [`¡Vuela ${me}! ${e.time.toFixed(1).replace('.', ',')} segundos en el aire.`, `¡Miren ese salto de ${me}!`, `¡Se elevó ${me}! Y cae parado.`], 2.5, true);
-    else if (e.type === 'derrape' && e.meters > 45 && this.due('derrape', 18)) this.say(1, this.one('derrape', [`Qué derrape de ${me}: ${e.meters} metros de lado.`, `${e.meters} metros cruzado, ${me}. Eso no se enseña.`]), 3);
-    else if (e.type === 'fuera') { this.hot = { who: e.who, why: 'fuera' }; this.call('fuera', e.name, [`Se acabó la carrera para ${e.name}. El carro no da más.`, `¡Queda fuera ${e.name}! Qué lástima.`], 6, true); }
-    else if (e.type === 'hito') { this.hot = { who: own, why: 'hito' }; this.call(e.left > 1 ? 'hito' : `hito${e.left}`, me, [e.left ? `${me} marca ${e.name}. ${e.left === 1 ? 'Le falta uno solo.' : `Le faltan ${e.left}.`}` : `¡Último hito para ${me}! Ahora, a la meta.`], 5, true); }
-    else if (e.type === 'reparado') this.say(1, this.one('nuevo', ['Diez segundos y como nuevo. Buen trabajo de los mecánicos.', `Listo ${me}. Ese carro quedó de estreno.`]), 4);
-    else if (e.type === 'gasolina' && this.due('gasolina', 40)) this.say(1, `Ojo, que a ${me} se le acaba la gasolina.`, 5);
-    else if (e.type === 'meta') { this.hot = { who: own, why: 'hito' }; this.call(e.place === 1 && !r.solo ? 'gana' : 'llega', me, [e.place === 1 && !r.solo ? `¡Bandera a cuadros! ¡Gana ${me}, ${from(r.racers[own]!.land)}!` : `¡Llegó ${me}! ${r.solo ? 'Etapa cumplida.' : `Termina ${PLACES[e.place - 1]}.`}`], 9, true); }
+    if (e.type === 'cuenta') { if (!e.n) this.start(r); return; }
+    // En el rally hay una conversación grabada aparte: la cabina se calla mientras dura.
+    if (e.type === 'voz') { this.hold = 0; this.turn = null; this.quiet = -e.lines.reduce((t, l) => t + airtime(l), 0); return; }
+    if (e.type === 'choque') {
+      const n = e.who, a = r.racers[n];
+      if (!a || !this.runs(r, n)) return;
+      if (e.hard > 6.5 && a.down <= 0 && this.due(`choque${n}`, 10) && this.due('choque', 3.5)) {
+        this.hot = { who: n, why: 'golpe' };
+        this.add(0, this.lines('golpe', { name: this.name(r, n), loud: true, again: true }), 4, { car: n });
+      } else if (e.hard > 3.5 && e.hard <= 6.5 && n === this.seeing && this.due('roza', 25)) this.add(0, this.lines('roza', { reply: 0.5 }), 1.2, { car: n, must: true });
+      return;
+    }
+    if (e.type === 'quema') { if (e.who === this.seeing && this.runs(r, e.who) && this.due('lava', 40)) this.add(0, this.lines('lava', { reply: 1 }), 1.5, { car: e.who, must: true }); return; }
+    if (e.type === 'vuelve') { if (this.runs(r, e.who) && this.due('vuelve', 20)) this.add(1, this.lines('vuelve', { name: this.name(r, e.who), loud: true }), 4, { ok: () => this.runs(r, e.who), car: e.who }); return; }
+    // De aquí en adelante solo le pasa a quien juega en este equipo.
+    if (!this.runs(r, 0)) return;
+    const mine = { ok: () => this.runs(r, 0), car: 0, must: true }, name = this.name(r, 0);
+    if (e.type === 'derrape') { if (e.meters > 45 && this.due('derrape', 25)) this.add(0, this.lines('derrape', { reply: 0.6 }), 1.5, mine); }
+    else if (e.type === 'peligro' || e.type === 'roce') { if (this.due('peligro', 30)) this.add(0, this.lines('peligro', { reply: 0.5 }), 1.2, mine); }
+    else if (e.type === 'pincha') this.add(0, this.lines('pincha', { name, loud: true, again: true }), 4, { ...mine, must: false });
+    else if (e.type === 'moja') { if (this.due('agua', 40)) this.add(0, this.lines('agua', { reply: 0.7 }), 1.5, mine); }
+    else if (e.type === 'gasolina') { if (this.due('gasolina', 40)) this.add(1, this.lines('gasolina', { name, reply: 1 }), 6, { ...mine, must: false }); }
+  }
+  /** La salida. Si se acaba de abrir la señal ya se dijo algo: esto lo corta. */
+  private start(r: Race): void { this.wait = []; if (this.due('salen', 1e9)) this.add(0, this.lines(r.racers.length === 1 ? 'solo' : 'salen', { reply: 1 }), 3); }
+  /** Lo que cambió en la carrera. Se mira el estado y no los avisos: así con amigos por internet se cuenta igual. */
+  private look(r: Race): void {
+    const time = (n: number): number => r.racers[n]!.finish;
+    r.racers.forEach((a, n) => {
+      const w = this.past[n] ??= { finish: false, out: false, passed: 0, fix: false, air: 0 }, name = this.name(r, n), ok = (): boolean => this.runs(r, n), car = { ok, car: n };
+      if (a.out && !w.out) { this.hot = { who: n, why: 'fuera' }; this.forget(n); this.add(0, this.lines('fuera', { name, loud: true, again: true, reply: 0.9 }), 6); }
+      if (a.finish && !w.finish) {
+        const done = r.racers.map((_, i) => i).filter((i) => time(i) > 0).sort((x, y) => time(x) - time(y)), p = done.indexOf(n), solo = r.racers.length === 1;
+        this.hot = { who: n, why: 'hito' }; this.forget(n);
+        if (!p) this.add(0, this.lines(solo ? 'reloj' : 'gana', { name, loud: true, again: true, reply: 1 }), 9);
+        else {
+          if (time(n) - time(done[p - 1]!) < 1.5) this.add(0, this.lines('juntos', { reply: 1 }), 4);
+          else if (!r.racers.some((_, i) => i !== n && this.runs(r, i))) this.add(0, this.lines('cierra', { name, loud: true, reply: 1 }), 6);
+          else this.add(0, this.lines('llega', { name, loud: true, reply: 0.6 }), 5);
+          if (p === 2) this.podium(r, done, 14);
+        }
+      }
+      if (ok()) {
+        const passed = n ? a.passed : (r.trek?.next ?? 0), left = (r.track.world?.hitos.length ?? 0) - passed;
+        if (passed > w.passed && r.track.world && left > 0) {
+          const near = n === this.seeing || n === this.order[0];
+          if (near && this.due('hito', 7)) { this.hot = { who: n, why: 'hito' }; this.add(left < 3 ? 0 : 1, this.lines(left === 1 ? 'hito0' : left === 2 ? 'hito1' : 'hito', { name, loud: true, again: true, as: 'hito', reply: 0.5 }), 3, car); }
+        }
+        w.passed = Math.max(w.passed, passed);
+        const fix = a.fix > 0.3;
+        if (fix !== w.fix && (n === this.seeing || !n)) this.add(1, this.lines(fix ? 'taller' : 'nuevo', { name, loud: true }), 4, car);
+        w.fix = fix;
+        // Un salto se cuenta en el aire. Un carro volcado no está saltando.
+        const c = a.car, v = Math.hypot(c.vx, c.vz);
+        if (c.air > 0.75 && w.air <= 0.75 && v > 10 && n === this.seeing && this.due('salto', 14)) this.add(0, this.lines('salto', { name, loud: true, reply: 0.5 }), 1, { ...car, must: true });
+        w.air = c.air;
+      }
+      w.finish = a.finish > 0; w.out = !!a.out;
+    });
+    const wet = this.wet(r);
+    if (!this.rain && wet > 0.45) { this.rain = true; if (r.time > 3) this.add(1, this.lines({ lluvia: 'llueve', polvo: 'viento' }[this.sky(r)] ?? 'niebla', { reply: 1 }), 8); }
+    else if (this.rain && wet < 0.25) { this.rain = false; this.add(1, this.lines('escampa', { reply: 1 }), 8); }
+  }
+  private readonly sky = (r: Race): string => r.tale?.sky.rain ?? 'lluvia';
+  private readonly wet = (r: Race): number => (r.tale ? storm(r.tale, r.time) : 0);
+  /** Ya no corre: lo que estaba por decirse de ese carro no va. */
+  private forget(n: number): void { this.wait = this.wait.filter((t) => t.car !== n); }
+  /** Los de adelante, por su nombre. */
+  private podium(r: Race, by: readonly number[], keep: number, ok?: () => boolean, first: readonly string[] = []): boolean {
+    return this.add(first.length ? 1 : 0, [line(0, ...first, ...by.slice(0, 3).flatMap((n, i) => [PODIUM[i]!, `${this.name(r, n)}.`]))], keep, ok ? { ok } : {});
   }
   /** Mira quién adelantó a quién. Un cambio cuenta cuando se sostiene un momento. */
   private watch(r: Race): void {
@@ -162,38 +233,114 @@ export class Talk {
     if (key === this.order.join()) { this.maybe.key = ''; return; }
     if (this.maybe.key !== key) { this.maybe = { key, since: this.clock }; return; }
     if (this.clock - this.maybe.since < 1.3) return;
-    const up = by.find((n, i) => { const j = this.order.indexOf(n), a = r.racers[n]!; return i < j && !a.out && !a.finish && !r.racers[this.order[i]!]!.out; });
-    const past = up === undefined ? undefined : by[by.indexOf(up) + 1];
+    const was = this.order, up = by.find((n, i) => i < was.indexOf(n) && this.runs(r, n) && this.runs(r, was[i]!)), past = up === undefined ? undefined : by[by.indexOf(up) + 1];
     this.order = by;
-    if (up === undefined || past === undefined || !this.due('pasa', 6)) return;
-    const a = r.racers[up]!, b = r.racers[past]!, p = by.indexOf(up);
+    if (up === undefined || past === undefined || !this.runs(r, past) || !this.due('pasa', 6)) return;
+    const p = by.indexOf(up), ok = (): boolean => this.runs(r, up) && rank(r, up) === p + 1;
     this.hot = { who: up, why: 'adelanta' };
-    this.call(p ? 'pasa' : 'lider', a.name, p ? [`¡${a.name} pasa a ${b.name}! Ahora es ${PLACES[p]}.`, `¡Adelantó ${a.name}! Le quita el ${p + 1}.º lugar a ${b.name}.`, `${b.name} no pudo aguantar: pasa ${a.name}.`] : [`¡Tenemos líder nuevo! ${a.name} pasa a ${b.name}.`, `¡Cambia la punta! Ahora manda ${a.name}, ${from(a.land)}.`], 4, true);
+    if (!p) this.add(0, this.lines('lider', { name: this.name(r, up), loud: true, again: true }), 4, { ok, car: up });
+    else {
+      const place = this.dice() < 0.55 ? PLACE[p - 1] : undefined, lines = this.lines('pasa', { name: this.name(r, up), loud: true, more: place });
+      // Si ya se gastaron las frases, queda el puesto.
+      this.add(0, lines.length || !PLACE[p - 1] ? lines : [line(0, `¡${this.name(r, up)}!`, PLACE[p - 1]!)], 2.5, { ok, car: up });
+    }
+  }
+
+  // ---- Lo que se comenta cuando no hay noticia ----
+  /** Cómo va contra el de adelante, comparado con hace unos segundos. */
+  private gap(r: Race, who: number): boolean {
+    const by = byRank(r).filter((n) => this.runs(r, n)), p = by.indexOf(who);
+    if (by.length < 2 || p < 0 || !this.due(`dif${who}`, 22)) return false;
+    const far = (n: number): number => along(r, r.racers[n]!), name = this.name(r, who), first = p === 0 && rank(r, who) === 1, ahead = first ? who : by[p - 1], g = first ? far(who) - far(by[1]!) : ahead === undefined ? 1e9 : far(ahead) - far(who), was = this.gaps[who];
+    const near = (): boolean => { if (!this.runs(r, who)) return false; const l = byRank(r).filter((n) => this.runs(r, n)); return l.indexOf(who) === p; }, close = g < 45;
+    const key = first ? (close ? 'punta0' : 'punta1') : was !== undefined && was - g > 25 ? 'recorta' : was !== undefined && g - was > 25 ? 'escapa' : close ? 'pegado' : p === by.length - 1 && r.racers.length > 2 ? 'ultimo' : 'lejos';
+    return this.add(1, this.lines(key, { name, loud: key === 'recorta' || key === 'pegado', reply: 0.7 }), 3, { ok: near, car: who, must: true });
+  }
+  private stopped(r: Race, who: number): boolean {
+    const a = r.racers[who]!, home = r.camp[who], start = !!home && Math.hypot(a.car.x - home.x, a.car.z - home.z) < 60;
+    if (a.fix > 0.3 || !this.due(`quieto${who}`, 25)) return false;
+    return this.add(1, this.lines(start ? 'nosale' : 'quieto', { name: this.name(r, who), reply: 0.8 }), 3, { ok: () => this.runs(r, who) && (this.still[who] ?? 0) > 1, car: who, must: true });
+  }
+  /** Va para el otro lado: lleva rato alejándose del hito que le toca. */
+  private lost(r: Race, who: number): boolean {
+    const a = r.racers[who]!, h = r.track.world?.hitos[who ? a.passed : (r.trek?.next ?? 0)], far = h ? Math.hypot(h.x - a.car.x, h.z - a.car.z) : 0;
+    if (!h || far < this.away.far) { this.away = { far: h ? far : 1e9, since: this.clock }; return false; }
+    return far - this.away.far > 160 && this.clock - this.away.since > 9 && this.due(`perdido${who}`, 60);
   }
   /** Si hace rato nadie dice nada, se cuenta cómo va la carrera. */
-  private fill(r: Race, who: number): void {
-    if (r.time < 5) return;
-    if ((this.still[who] ?? 0) > 3 && !r.racers[who]!.finish && !r.racers[who]!.out) return this.stopped(r, who);
-    const by = byRank(r), kind = this.dice();
-    if (r.racers.length > 1 && kind < 0.45 && this.gap(r, who, by, by.indexOf(who))) return;
-    if (r.racers.length > 2 && kind < 0.7 && this.due('orden', 35)) { const [a, b, c] = by.map((n) => r.racers[n]!.name); return this.call('orden', '', [`Así van: ${a}, ${b} y ${c}.`, `El podio, por ahora: ${a}, ${b} y ${c}.`, `Primero ${a}, segundo ${b}, tercero ${c}. Y falta mucho.`]); }
-    if (kind < 0.85) this.goal(r, who);
-    if (!this.wait.length && this.due('dato', 20)) this.say(1, this.one('dato', [r.track.world ? 'Cada quien escogió su ruta. En la meta se sabrá quién leyó mejor el mapa.' : 'En estas curvas, el que frena tarde paga caro.', 'Hay que cuidar las llantas: lo que se gana corriendo se pierde en el taller.', 'Con esta luz el terreno engaña. Parece plano y no lo es.', 'Aquí la gente viene desde lejos a ver pasar el polvo.', 'Este es el momento de la carrera en que la cabeza pesa más que el pie.', 'Los equipos están pegados a la radio.']));
+  private fill(r: Race): void {
+    const who = this.seeing, a = r.racers[who]!, runs = this.runs(r, who), far = this.far(r), racing = r.racers.some((_, n) => this.runs(r, n));
+    if (r.time < 4) return;
+    if (!racing) { if (!this.bye) { this.bye = true; this.add(1, this.lines('chao', { reply: 1 }), 12); } return; }
+    const ok = (): boolean => this.runs(r, who), on = { ok, car: who, must: true };
+    if (runs && (this.still[who] ?? 0) > 3 && this.stopped(r, who)) return;
+    if (runs && a.health < 45 && this.due(`mal${who}`, 45) && this.add(1, this.lines('mal', { name: this.name(r, who), reply: 0.8 }), 3, on)) return;
+    if (runs && this.lost(r, who) && this.add(1, this.lines('perdido', { name: this.name(r, who), reply: 1 }), 3, on)) return;
+    if (far > 0.9 && !r.racers.some((q) => q.finish) && this.due('final', 1e9) && this.add(1, this.lines('final', { reply: 1 }), 6, { ok: () => !r.racers.some((q) => q.finish) })) return;
+    if (far > 0.48 && far < 0.62 && this.due('mitad', 1e9) && this.add(1, this.lines('mitad', { reply: 1 }), 6)) return;
+    const land = LAND[r.track.map.id], trek = !!r.track.world, sky = this.rain || WET.has(r.track.map.id) ? ({ lluvia: 'lluvia', polvo: 'viento' }[this.sky(r)] ?? 'niebla') : '';
+    const bag: [number, () => boolean][] = [
+      [5, () => runs && this.gap(r, who)],
+      [runs && Math.hypot(a.car.vx, a.car.vz) > 38 ? 4 : 0, () => this.due('rapido', 30) && this.add(1, this.lines('rapido', { name: this.name(r, who), loud: true }), 2, on)],
+      [r.racers.length > 2 && far < 0.7 && !r.racers.some((q) => q.finish) ? 2.5 : 0, () => {
+        if (!this.due('orden', 60)) return false;
+        const by = byRank(r).slice(0, 3), t = this.one(CLIPS.orden!.map((c) => c[0]));
+        return by.every((n) => this.runs(r, n)) && this.podium(r, by, 3, () => byRank(r).slice(0, 3).join() === by.join(), t ? [t] : []);
+      }],
+      [land ? 2.5 : 0, () => this.due('tierra', 22) && this.add(1, this.lines(land!, { reply: 0.8 }), 5)],
+      [sky ? 2.5 : 0, () => this.due('clima', 45) && this.add(1, this.lines(sky, { reply: 1 }), 5)],
+      [this.cam === 'helicoptero' ? 2 : 0, () => this.due('heli', 40) && this.add(1, this.hers('heli'), 2, { ok: () => this.cam === 'helicoptero' })],
+      [this.cam === 'abordo' ? 5 : 0, () => this.due('abordo', 30) && this.add(1, this.hers('abordo'), 1.5, { ok: () => this.cam === 'abordo' })],
+      [2, () => this.due('dato', 22) && this.add(1, this.hers(trek ? (this.dice() < 0.4 ? 'mapa' : 'dato') : this.dice() < 0.4 ? 'curvas' : 'dato'), 5)],
+      [1.6, () => this.due('charla', 40) && this.chat(4)],
+    ];
+    while (bag.length) {
+      let q = this.dice() * bag.reduce((t, b) => t + b[0], 0), i = 0;
+      while (i < bag.length - 1 && (q -= bag[i]![0]) > 0) i++;
+      const [w, go] = bag.splice(i, 1)[0]!;
+      if (w && go()) return;
+    }
+  }
+
+  // ---- Quién habla ahora ----
+  private speak(l: Line): void {
+    this.line = l; this.spoken = 0; this.quiet = 0;
+    // Lo que dura la grabación o, si solo sale escrito, lo que se demora en leerse con calma.
+    this.hold = this.voiced && l.clips ? l.clips.reduce((s, c) => s + c[2] + 0.06, 0.12) : 1.2 + l.text.length * 0.056;
+  }
+  private take(): Turn | null {
+    this.wait = this.wait.filter((t) => t.until > this.clock && (!t.ok || t.ok()));
+    // La noticia más nueva va primero entre las de una misma clase solo si la otra ya esperó; si no, en orden.
+    const can = this.wait.filter((t) => t.car === undefined || t.car === this.seeing && this.cam !== 'estudio' || (!t.must && this.clock - t.since > 1)), best = can.sort((a, b) => a.kind - b.kind || a.since - b.since)[0];
+    if (!best || this.quiet < [0.12, 0.7, 0.7][best.kind]!) return null;
+    this.wait.splice(this.wait.indexOf(best), 1);
+    return best;
   }
   /** `who`: a quién se está viendo. */
   step(r: Race, who: number, dt: number): void {
-    this.clock += dt;
+    this.clock += dt; this.seeing = who;
     r.racers.forEach((a, n) => { this.still[n] = Math.hypot(a.car.vx, a.car.vz) < 1.5 ? (this.still[n] ?? 0) + dt : 0; });
+    this.look(r);
     this.watch(r);
     if (this.clock - this.gapT > 12) { this.gapT = this.clock; const by = byRank(r); by.forEach((n, i) => { if (i) this.gaps[n] = along(r, r.racers[by[i - 1]!]!) - along(r, r.racers[n]!); }); }
-    if (this.hold > 0) { this.hold -= dt; this.quiet = 0; return; }
+    if (this.hush) { if (this.hold > 0) { this.hold = 0; this.turn?.lines.shift(); } this.quiet = 0; return; }
+    if (this.hold > 0) {
+      this.hold -= dt; this.spoken += dt;
+      // Una noticia corta el comentario, no a otra noticia; y la respuesta a una noticia sí se puede cortar.
+      const soft = !!this.turn && (this.turn.kind > 0 || this.line?.who === 1);
+      if (this.hold > 0 && !(soft && this.spoken > 0.5 && this.hold > 0.3 && this.wait.some((t) => !t.kind && t.until > this.clock && (!t.ok || t.ok()) && (t.car === undefined || t.car === who && this.cam !== 'estudio')))) return;
+      this.hold = 0; this.quiet = 0;
+      this.turn?.lines.shift();
+    }
     this.quiet += dt;
-    while (this.wait.length && this.wait[0]!.until < this.clock) this.wait.shift();
-    if (!this.wait.length && this.quiet > 3.5) this.fill(r, who);
-    if (!this.wait.length || this.quiet < 0.35) return;
-    this.line = this.wait.shift()!.line;
-    // Lo que se demora en leerse con calma.
-    this.hold = this.line.clips ? this.line.clips.reduce((s, c) => s + c[2] + 0.06, 0.35) : 1.2 + this.line.text.length * 0.056;
+    // Lo que sigue de la misma conversación, si nada más urgente espera y sigue siendo verdad.
+    if (this.turn?.lines.length) {
+      if (this.wait.some((t) => !t.kind) || (this.turn.ok && !this.turn.ok()) || (this.turn.must && this.turn.car !== who)) this.turn = null;
+      else { if (this.quiet > 0.22) this.speak(this.turn.lines[0]!); return; }
+    }
+    this.turn = this.take();
+    if (this.turn) { this.breath = 1.4 + this.dice() * 2; return this.speak(this.turn.lines[0]!); }
+    if (!this.wait.length && this.quiet > this.breath) this.fill(r);
   }
 }
 /** Los carros, del primero al último. */

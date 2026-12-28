@@ -35,13 +35,13 @@ import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
 import { board, bonus, readCareer, settle, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
-import { stageOf, taleOf } from '../../../../packages/games/derrape/rally.ts';
+import { stageOf, taleOf, talksOf } from '../../../../packages/games/derrape/rally.ts';
 import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
 import { prepare } from './ahead.ts';
 import { rallyScreens } from './rally-camp.ts';
 import { FORCE, Motors, Touch, Triggers, triggers, FIRST_GEAR, type Feel } from './rumble.ts';
 import { Voices } from './voices.ts';
-import { loadVoice, voiceTape } from './narrator.ts';
+import { bits, loadStory, loadVoice, storyTape, told as toldBy, voiceTape, type Bit, type Clip } from './narrator.ts';
 import { byRank, hush, speak, Talk, wait, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
@@ -172,7 +172,14 @@ function setMuted(on: boolean): void {
   if (on) quiet();
 }
 /** Calla a quienes narran. */
-function quiet(): void { hush(); sound?.shush(); }
+function quiet(): void { uttered++; hush(); sound?.shush(); }
+/** Lo último que se mandó a decir. Si mientras se prepara cambia, ya no suena. */
+let uttered = 0;
+function utter(clips: readonly Clip[], how: Pick<Bit, 'radio' | 'rest'> = {}): void {
+  const n = ++uttered;
+  sound?.shush();
+  void bits(audio!, clips).then((b) => { if (n === uttered && b.length && !silent && heard()) sound!.narrate(b.map((q) => ({ ...q, ...how }))); }).catch(() => {});
+}
 
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
@@ -182,7 +189,22 @@ let career: Career | null = readCareer(store.get('rally')), outcome: Outcome | {
 // Las etapas corridas antes de que los carros se ganaran así también cuentan (D-164).
 if (career) reach(progress, career.stage);
 if (!carOpen(progress, settings.car)) settings.car = 'colibri';
-const voices = new Voices($('hud-voice'));
+const voices = new Voices($('hud-voice'), ([who, text]) => {
+  const c = heard() && storyTape() ? toldBy(who, text) : undefined;
+  if (c) utter([c], { radio: !CABIN.has(who) });
+  return c ? c[2] : 0;
+}, () => quiet());
+/** Los de la cabina hablan por la transmisión; Berta y los rivales, por el radio del carro. */
+const CABIN = new Set<string>(['chucho', 'marisol']);
+/** La conversación del campamento que se está oyendo. */
+let chatting: string | null = null;
+function converse(): void {
+  const t = screen === 'rally-gente' && career ? talksOf(career)[row] : undefined, key = t ? t.lines.join() : null;
+  if (key === chatting) return;
+  chatting = key;
+  const clips = t?.lines.map((l) => toldBy(t.who, l)).filter((c) => !!c) ?? [];
+  if (clips.length && heard() && storyTape()) utter(clips, { rest: 0.45 }); else quiet();
+}
 /** Esta página reparte una partida para dos y no juega. */
 let duo: Duo | null = null;
 /** Lo que está en pantalla es la previa de un evento: la carrera todavía no existe. */
@@ -403,7 +425,7 @@ function openTv(to: Air): void {
   talk = on ? new Talk(Math.floor(Math.random() * 1e6)) : null;
   said = null; aired = 0;
   stage.talking = -1;
-  if (!on) quiet();
+  if (!on && !voices.on) quiet();
   panel.show(on ? race : null);
   if (!on) return;
   talk!.voiced = heard();
@@ -417,15 +439,15 @@ const heard = (): boolean => settings.voice && !muted && !!sound && !!voiceTape(
 function airTime(r: Race, dt: number): void {
   aired += dt;
   const d = director!, cuts = d.cuts;
-  talk!.voiced = heard();
+  talk!.voiced = heard(); talk!.hush = voices.on;
   talk!.step(r, d.tv.who, dt);
   if (talk!.hot) { d.hot(r, talk!.hot); talk!.hot = null; }
   const tv = d.step(r, stage.heli, dt);
   stage.tv = air === 'grande' ? tv : null;
   if (d.cuts !== cuts) talk!.cut(r, d.tv.cam, d.tv.who);
   const l = talk!.now;
-  // Con la grabación solo habla quien relata; la voz del equipo queda para cuando no se pudo cargar.
-  if (l !== said) { said = l; if (l && settings.voice && !muted) { if (l.clips) sound?.narrate(voiceTape()!, l.clips); else if (!voiceTape()) speak(l); } }
+  // La voz del equipo queda para cuando las grabaciones no se pudieron cargar.
+  if (l !== said) { said = l; if (l) { if (l.clips && heard()) utter(l.clips); else { quiet(); if (settings.voice && !muted && !voiceTape()) speak(l); } } }
   // En la cabina, el primer asiento es el de ella.
   stage.talking = l ? 1 - l.who : -1;
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
@@ -1056,7 +1078,7 @@ const SCREENS: Record<string, Screen> = {
   ...rallyScreens({
     bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
     career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
-    show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
+    show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
   }),
   escuela: {
     title: 'Escuela', back: 'inicio', sub: () => 'Pasos cortos en campo abierto, sin rivales.',
@@ -1282,7 +1304,9 @@ function showMenu(id: string, at = 0): void {
   if (id !== 'fin') { race = null; tent = false; show = false; stage.home = false; }
   if (waiting) { waiting = false; closeLoading($('load')); }
   if (!race) tags.build(null);
-  voices.clear();
+  // Lo que se estaba diciendo al llegar se termina de oír mientras se mira el resultado.
+  if (id !== 'rally-fin') voices.clear();
+  if (id.startsWith('rally') && settings.voice && audio) loadStory();
   // La próxima etapa se va armando mientras se está en el campamento.
   if (id.startsWith('rally') && career && !hand) { const next = stageOf(career)?.map; if (next && !tracks.has(next)) prepare(next, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } }); }
   $('hud').hidden = true;
@@ -1303,7 +1327,7 @@ function setTitle(text: string): void {
 }
 function paintMenu(): void {
   const s = SCREENS[screen]!, box = $('menu-rows');
-  help();
+  help(); converse();
   $('menu').dataset.screen = screen;
   $('menu').classList.toggle('tight', !!s.tight);
   setTitle(typeof s.title === 'string' ? s.title : s.title());
@@ -1342,7 +1366,7 @@ function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
 // ---- Empezar y terminar ----
 let loading = false;
 /** Calcula el sonido de los motores que corren (en la demostración no suenan). */
-const engines = async (): Promise<void> => { if (audio && settings.voice) void loadVoice(audio); if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), lookOf(race.track.map.id), nextFrame); };
+const engines = async (): Promise<void> => { if (audio && settings.voice) { void loadVoice(audio); if (race?.tale) loadStory(); } if (sound && race && mode === 'race') await sound.load(race.racers.map((a) => a.car.spec.id), lookOf(race.track.map.id), nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
 async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent } = {}): Promise<void> {
   if (loading) return;
@@ -1446,7 +1470,7 @@ function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter |
   sound?.music(0.08);
   opening = new Opening(r, {
     map: (canvas, k) => chart.tour(canvas, r, k),
-    say(l) { stage.talking = l ? 1 - l.who : -1; if (!l) return quiet(); if (l.clips && heard()) sound!.narrate(voiceTape()!, l.clips); },
+    say(l) { stage.talking = l ? 1 - l.who : -1; if (l?.clips && heard()) utter(l.clips); else quiet(); },
     keys: () => event ? (device === 'mando' ? `${btn('B')}: otra toma · ${btn('Start')}: a la sala` : device === 'celular' ? 'Un botón: otra toma' : 'B: otra toma · Enter: a la sala') : (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
     end() { const back = pre; if (part && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); store.set('rally', JSON.stringify(career)); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); },
@@ -1731,6 +1755,7 @@ function advance(dt: number): void {
   } else if (mode === 'menu') {
     sound?.update(null, audio?.currentTime ?? 0, false);
     if (sound) sound.heat = 0.42;
+    if (screen === 'rally-fin') voices.step(dt);
     if (screen === 'inicio' && !loading && (idle += dt) > 28) { idle = 0; void start('libre', MAPS[Math.floor(Math.random() * MAPS.length)]!.id, { demo: true, car: CARS[Math.floor(Math.random() * CARS.length)]!.id }); }
   }
   // Con la radio prendida, la música que arma el juego descansa.

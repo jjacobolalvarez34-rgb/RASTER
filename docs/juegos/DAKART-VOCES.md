@@ -1,8 +1,8 @@
 # DAKART: los diálogos de la transmisión
 
-Plan y borrador del guion en vivo, a dos voces. **Nada de esto está grabado ni metido en el juego:** primero lo aprueba el dueño leyendo.
+El plan, las reglas y el guion en vivo, a dos voces. **Lo de en vivo ya está grabado y en el juego (2026-12-27).** El guion que manda es `apps/screen/invitados/derrape/script.ts`: si cambia una frase allá, hay que volver a grabarla. El rally también quedó grabado ese día (D-175).
 
-## Qué pasa hoy
+## Qué pasaba antes
 
 Medido en tres carreras simuladas de 150 segundos con seis carros (selva, costa y la primera etapa del rally):
 
@@ -30,7 +30,9 @@ Medido en tres carreras simuladas de 150 segundos con seis carros (selva, costa 
 ## Cómo se nombra a cada quien
 
 - **Rivales de la casa:** por su nombre, que ya está grabado con Chucho. Falta grabarlos con Marisol.
-- **El jugador y sus amigos:** por su carro ("¡El Colibrí!", "¡La Mula!"). Son 15 nombres y sirven para cualquiera, sin pedir nada a internet. El apodo sigue saliendo escrito.
+- **El jugador y sus amigos:** por su nombre, si está entre los 169 nombres comunes grabados. Se busca dentro del apodo: "juan123" es Juan y "SOFIA_x" es Sofía.
+- **Si no hay nombre, por su país:** "¡México!". Hay 21. Si dos coinciden, al segundo se le dice por el carro ("¡La Mula!").
+- Cada nombre, país y carro está dos veces: gritado, para las noticias, y en calma, para el relato. El apodo siempre sale escrito.
 - **Puestos:** del primero al octavo, para poder decir "¡El Lince! ¡Ya es segundo!".
 
 ## Quién es quién
@@ -38,7 +40,7 @@ Medido en tres carreras simuladas de 150 segundos con seis carros (selva, costa 
 - **Chucho Ibáñez** relata. Emoción pura, exagera, se come el micrófono. Frases cortas y con ritmo.
 - **Marisol Duarte** comenta. Sabe de mecánica y de terreno, es seca y le baja los humos. Nunca grita; cuando algo la impresiona, se nota porque se queda callada un momento.
 
-## El guion en vivo (borrador)
+## El guion en vivo (como se aprobó)
 
 Las frases se separan con una barra. Las que ya están grabadas con Chucho no se repiten aquí: se conservan.
 
@@ -138,7 +140,15 @@ Las frases se separan con una barra. Las que ya están grabadas con Chucho no se
 
 ## Los créditos
 
-Una letra cuesta más o menos un crédito, con el modelo que se usó para Chucho. Antes de cada tanda se pide el costo exacto a ElevenLabs.
+**Lo que costó de verdad lo de en vivo: 12.214 créditos** por 689 frases, 17 minutos y medio de voz. Con el modelo `eleven_v4`, una letra cuesta medio crédito, contando las indicaciones de tono.
+
+| Qué se grabó | Frases |
+|---|---|
+| Chucho, en vivo | 123 |
+| Marisol, en vivo | 156 |
+| Nombres, países y carros, gritados y en calma | 410 |
+
+La cuenta de antes de grabar, que suponía un crédito por letra:
 
 | Qué | Frases | Letras |
 |---|---|---|
@@ -149,12 +159,20 @@ Una letra cuesta más o menos un crédito, con el modelo que se usó para Chucho
 | **Suma** | | **cerca de 27.500** |
 | Lo que queda para repetir tomas y escoger voces | | cerca de 12.500 |
 
-Los textos del campamento del rally (unas 8.500 letras) se siguen leyendo, sin voz: no alcanzan en este mes, y ahí el jugador va a su ritmo.
+Al final también se grabaron los textos del campamento. **Lo que costó de verdad:** 12.214 créditos la transmisión y 21.558 el rally. Cada letra cuesta medio crédito, y con la voz de Doña Berta, uno entero.
+
+**Voces del rally:** Berta, María Blanco; Nadia Vela, Neidi; El Tuerto, Fausto; Ruta Marín, Almudena; Don Cemento, Lalo; Las Gemelas, Samira Sky; Óxido, Rogelio; Kilo, Eugene. Son de la biblioteca de ElevenLabs.
 
 ## En qué orden se hace
 
 1. **El dueño lee** este guion y tacha, cambia o aprueba.
 2. **Reglas nuevas en el juego, solo en texto.** Se miden otra vez las mismas tres carreras. No cuesta créditos.
 3. **Se escogen las voces** de Marisol, Doña Berta y los rivales con una frase corta de cada una. Si el dueño va a usar su voz, entra aquí.
-4. **Se graba lo de en vivo,** se oye y se corrige.
-5. **Se graba el rally,** cuando el dueño apruebe esos textos (`DAKART-RALLY.md`).
+4. **Se graba lo de en vivo.** Hecho. Falta que el dueño lo oiga y diga qué corregir.
+5. **Se graba el rally** (`DAKART-RALLY.md`). El dueño aprobó los textos el 2026-12-27.
+
+## Cómo se agrega una frase
+
+1. Se escribe en `script.ts` y se graba con ElevenLabs, varias por tanda, separadas con `[long pause]`. Chucho es `QpDQJR3frbDwOhTIo8nW` y Marisol, `5cAEl5pmt1KzVALYwoXh`.
+2. `python scripts/dakart-voces.py <carpeta> <salida.mp3> <salida.ts>` corta cada tanda, empareja el volumen y arma `envivo.mp3` con `takes.ts`. Avisa si una frase dura mucho más o mucho menos de lo esperado.
+3. `script.test.ts` falla si a una frase del guion le falta la grabación.

@@ -5,7 +5,7 @@ import { axes } from '../../../../packages/games/derrape/physics.ts';
 import { LEVELS, type Race, type RaceEvent } from '../../../../packages/games/derrape/race.ts';
 import { clamp, rng } from '../../../../packages/games/derrape/util.ts';
 import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
-import type { Clip } from './narrator.ts';
+import type { Bit } from './narrator.ts';
 import { Place, seen, type Ears } from './space.ts';
 
 /** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
@@ -79,9 +79,9 @@ class Motor {
   stop(): void { for (const t of this.tracks) t.src.stop(); this.gain.disconnect(); this.place?.close(); }
 }
 
-interface Word { s: AudioBufferSourceNode; at: number; clip: Clip }
+interface Word { s: AudioBufferSourceNode; at: number; bit: Bit }
 /** Lo que falta por decir de una frase que se corta en el segundo `now`. */
-export const left = (words: readonly Pick<Word, 'at' | 'clip'>[], now: number): Clip[] => words.map(({ at, clip: [name, from, long] }) => { const gone = Math.max(0, now - at); return [name, from + gone, long - gone] as const; }).filter((c) => c[2] > 0.05);
+export const left = (words: readonly Pick<Word, 'at' | 'bit'>[], now: number): Bit[] => words.map(({ at, bit }) => { const gone = Math.max(0, now - at); return { ...bit, from: bit.from + gone, long: bit.long - gone }; }).filter((b) => b.long > 0.05);
 
 export class Sound {
   private readonly out: GainNode;
@@ -125,9 +125,11 @@ export class Sound {
   private readonly chop: GainNode;
   /** Quien relata: va por encima de todo, y mientras habla lo demás baja un poco. */
   private readonly vox: GainNode;
+  /** Por aquí pasa quien habla por el radio del carro: sin graves ni agudos, y un poco apretado. */
+  private readonly ham: BiquadFilterNode;
   private words: Word[] = [];
   /** Lo que faltaba por decir cuando se detuvo. */
-  private kept: { tape: AudioBuffer; clips: Clip[] } | null = null;
+  private kept: Bit[] | null = null;
   /** La radio del carro: filtrada como un parlante, para dejarle los graves al motor. Mientras alguien relata, baja. */
   private readonly cab: GainNode;
   readonly radio: GainNode;
@@ -143,6 +145,10 @@ export class Sound {
     this.fx.gain.value = 0.9; this.song.gain.value = 0.55;
     this.fx.connect(this.out); this.song.connect(this.out);
     this.vox = c.createGain(); this.vox.gain.value = 1.5; this.vox.connect(this.out);
+    this.ham = c.createBiquadFilter(); this.ham.type = 'highpass'; this.ham.frequency.value = 420;
+    const thin = c.createBiquadFilter(), mid = c.createBiquadFilter(), lift = c.createGain();
+    thin.type = 'lowpass'; thin.frequency.value = 3400; mid.type = 'peaking'; mid.frequency.value = 1700; mid.gain.value = 6; lift.gain.value = 1.15;
+    this.ham.connect(thin).connect(mid).connect(lift).connect(this.vox);
     this.radio = c.createGain(); this.cab = c.createGain(); this.radio.gain.value = 0;
     const low = c.createBiquadFilter(), high = c.createBiquadFilter();
     low.type = 'highpass'; low.frequency.value = 110; high.type = 'lowpass'; high.frequency.value = 9500;
@@ -280,21 +286,21 @@ export class Sound {
     this.out.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02);
   }
   /** Dice una frase, con el nombre adelante si lo trae. Corta la que estuviera sonando. */
-  narrate(tape: AudioBuffer, clips: readonly Clip[]): void {
+  narrate(bits: readonly Bit[]): void {
     this.shush();
     const now = this.ctx.currentTime;
     let at = now + 0.03;
-    for (const clip of clips) { const s = this.ctx.createBufferSource(); s.buffer = tape; s.connect(this.vox); s.start(at, clip[1], clip[2]); this.words.push({ s, at, clip }); at += clip[2] + 0.06; }
+    for (const bit of bits) { const s = this.ctx.createBufferSource(); s.buffer = bit.buf; s.connect(bit.radio ? this.ham : this.vox); s.start(at, bit.from, bit.long); this.words.push({ s, at, bit }); at += bit.long + (bit.rest ?? 0.06); }
     for (const [g, low, full] of [[this.motors, 0.75, 1.5], [this.fx, 0.5, 0.9], [this.cab, 0.35, 1]] as const) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(low, now, 0.06); g.gain.setTargetAtTime(full, at, 0.3); }
   }
   /** Detiene a quien narra a media palabra, y al soltarlo sigue desde ahí. */
   hold(on: boolean): void {
     if (on) {
-      const tape = this.words[0]?.s.buffer, clips = left(this.words, this.ctx.currentTime);
-      if (this.kept || !tape) return;
+      const rest = left(this.words, this.ctx.currentTime);
+      if (this.kept || !this.words.length) return;
       this.shush();
-      this.kept = clips.length ? { tape, clips } : null;
-    } else if (this.kept) this.narrate(this.kept.tape, this.kept.clips);
+      this.kept = rest.length ? rest : null;
+    } else if (this.kept) this.narrate(this.kept);
   }
   shush(): void {
     this.kept = null;

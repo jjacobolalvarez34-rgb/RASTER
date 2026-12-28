@@ -10,11 +10,12 @@ import { clamp, lerp, smooth } from '../../../../packages/games/derrape/util.ts'
 import { booth, clear, type Tv } from './broadcast.ts';
 import { BOOTH } from './crew.ts';
 import type { V3 } from './gl.ts';
-import { CLIPS, type Clip } from './narrator.ts';
 import { airtime } from '../../../../packages/games/derrape/rally.ts';
 import type { Say } from '../../../../packages/games/derrape/tale.ts';
 import { countOf, round, span, type Pre } from './preshow.ts';
-import { HOSTS, type Line } from './talk.ts';
+import { CHAT, common, HERS, LIVE } from './script.ts';
+import { HOSTS, line, type Line } from './talk.ts';
+import { CLIPS, take, told } from './narrator.ts';
 
 export type Scene = 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa' | 'apoyo';
 /** Los cortes de la apertura, en orden. `shot`: qué toma de la escena es. */
@@ -28,14 +29,14 @@ const OVER: (typeof FLY)[number] = [0.38, -1, 48];
 
 /** La presentación de una etapa del rally: qué se dice y si ya se puede saltar. */
 export interface Chapter { open: readonly Say[]; first: boolean; /** La primera vez se ve entera. */ locked: boolean }
-const hostOf = ([who, text]: Say): Line => ({ who: who === 'marisol' ? 1 : who === 'berta' ? 2 : 0, text });
+const hostOf = ([who, text]: Say): Line => { const c = told(who, text); return { who: who === 'marisol' ? 1 : who === 'berta' ? 2 : 0, text, ...(c ? { clips: [c] } : {}) }; };
 /** La de una etapa del rally: la tierra, los equipos y la carta, cada una lo que toma leer lo que se dice. El logo, solo en la primera. */
 export function chapter(r: Race, k: Chapter): Cut[] {
   if (!r.track.world) return [];
-  const [land, ...rest] = k.open, cuts: Cut[] = k.first ? [{ scene: 'logo', shot: 0, seconds: 6.2 }] : [], fly = Math.max(3, (airtime(land!) + 0.6) / FLIGHTS);
+  const [land, ...rest] = k.open, cuts: Cut[] = k.first ? [{ scene: 'logo', shot: 0, seconds: 6.2 }] : [], fly = Math.max(3, (long(hostOf(land!)) + 0.6) / FLIGHTS);
   for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: fly });
   cuts.push(...parade(r.racers.length));
-  cuts.push({ scene: 'mapa', shot: 0, seconds: rest.reduce((n, v) => n + airtime(v), 1.2) });
+  cuts.push({ scene: 'mapa', shot: 0, seconds: rest.reduce((n, v) => n + long(hostOf(v)), 1.2) });
   return cuts;
 }
 
@@ -79,16 +80,17 @@ export function shoot(r: Race, c: Cut, s: number): Tv {
   return { cam: 'dron', who: 0, eye, look, fov: 0.95 };
 }
 
-const km = (m: number): string => (m / 1000).toFixed(1).replace('.', ',');
-/** Lo que se dice en cada escena. Lo de Chucho está grabado; lo de Marisol sale en letras. */
+/** Lo que se dice en cada escena. Cambia con la semilla de la carrera, para no abrir siempre igual. */
 export function lines(r: Race): Record<'tierra' | 'cabina' | 'mapa', Line[]> {
-  const say = (c: Clip): Line => ({ who: 0, text: c[0], clips: [c] }), n = r.racers.length, hitos = r.track.world?.hitos ?? [], hello = CLIPS.abre!;
+  const hello = [...CLIPS.abre!.map((c) => c[0]), ...LIVE.abre![0]], hers = LIVE.abre![1], pick = <T>(l: readonly T[], k: number): T => l[(r.seed + k) % l.length]!, chat = pick(CHAT, 0);
   return {
-    tierra: [say(hello[1]!)],
-    cabina: [say(hello[0]!), { who: 1, text: n > 1 ? `Etapa de hoy: ${r.track.map.name}. ${n} equipos en la línea y ${hitos.length - 1} hitos antes de la meta.` : `Etapa de hoy: ${r.track.map.name}. Un solo equipo contra el reloj y ${hitos.length - 1} hitos antes de la meta.` }],
-    mapa: [{ who: 1, text: `Son unos ${km(r.finishS)} kilómetros por la ruta más conocida. Pero aquí no hay camino marcado: cada quien escoge el suyo.` }],
+    tierra: [line(0, pick(hello, 0))],
+    cabina: r.seed % 3 ? [line(0, pick(hello, 1)), line(1, pick(hers, 0))] : [line(0, chat[0]), line(1, chat[1])],
+    mapa: [line(1, HERS.ruta![0]!), line(1, pick(HERS.mapa!, 0))],
   };
 }
+/** Cuánto se queda una frase: lo grabado, lo que dure; lo que sale en letras, lo que toma leerlo. */
+const long = (l: Line): number => (l.clips ? span(l) : airtime(['', l.text]));
 
 export interface Host {
   /** Dibuja la carta con las rutas hasta `k` (de 0 a 1). */
@@ -165,8 +167,8 @@ export class Opening {
     if (c.scene === 'equipos') {
       const a = r.racers[teamAt(r, c.shot)]!;
       el.flag.innerHTML = flagSvg(countryById(a.land)); el.name.textContent = a.name; el.car.textContent = `${countryById(a.land).name} · ${carById(a.car.spec.id).name}`;
-      const clip = CLIPS[`calma:${a.name}`]?.[0];
-      this.talk(clip ? { who: 0, text: clip[0], clips: [clip] } : null, false);
+      const said = [CLIPS[`calma:${a.name}`] ? a.name : null, common(a.name), countryById(a.land).name].find((x) => x && take(0, `${x}.`));
+      this.talk(said ? line(0, `${said}.`) : null, false);
     }
     // El corte: un parpadeo a negro entre escenas, y seco entre tomas de la misma.
     if (fresh) { el.black.classList.remove('in'); void el.black.offsetWidth; el.black.classList.add('in'); }
@@ -211,8 +213,8 @@ export class Opening {
     if (this.pre) this.onAir(this.pre);
     if (c.lines) { let t = this.age, i = 0; while (i < c.lines.length - 1 && t > span(c.lines[i]!)) t -= span(c.lines[i++]!); this.talk(c.lines[i]!); }
     else if (c.scene === 'tierra') { if (!this.lap) this.talk(this.words.tierra[0]!); }
-    else if (c.scene === 'cabina') this.talk(this.words.cabina[this.age < this.words.cabina[0]!.clips![0]![2] + 0.35 ? 0 : 1]!);
-    else if (c.scene === 'mapa') { let t = this.age, i = 0; const say = this.words.mapa; while (i < say.length - 1 && t > airtime(['', say[i]!.text])) t -= airtime(['', say[i++]!.text]); this.talk(say[i]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
+    else if (c.scene === 'cabina') this.talk(this.words.cabina[this.age < span(this.words.cabina[0]!) ? 0 : 1]!);
+    else if (c.scene === 'mapa') { let t = this.age, i = 0; const say = this.words.mapa; while (i < say.length - 1 && t > long(say[i]!)) t -= long(say[i++]!); this.talk(say[i]!); this.host.map(this.el.map.querySelector('canvas')!, smooth(0.5, 6, this.age)); }
     const keys = this.locked ? '' : this.host.keys();
     this.el.skip.hidden = !keys;
     if (this.el.skip.textContent !== keys) this.el.skip.textContent = keys;

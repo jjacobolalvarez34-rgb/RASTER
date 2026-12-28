@@ -18,7 +18,7 @@ describe('la presentación de la etapa', () => {
         expect(v.eye[1] - gridHeight(r.track, v.eye[0], v.eye[2]), `${t.id} ${c.scene} ${c.shot} a ${k}`).toBeGreaterThan(0.4);
       }
       expect(cuts.filter((c) => c.scene === 'equipos')).toHaveLength(8);
-      expect(lines(r).cabina[1]!.text).toContain('8 equipos');
+      expect(lines(r).cabina.map((l) => l.who)).toEqual([0, 1]);
     }
   }, 60000);
   it('una pista cerrada no se presenta', () => expect(script(newRace({ map: MAPS[0]!.id, car: 'colibri', level: 'normal', seed: 4 }))).toEqual([]));

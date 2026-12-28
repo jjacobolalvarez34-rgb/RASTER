@@ -1,8 +1,12 @@
-// DAKART: la voz de quien relata. Todas las frases están en un solo archivo (narrador.mp3, junto al juego) y aquí se
-// dice dónde empieza cada una y cuánto dura. Voz hecha con ElevenLabs (elevenlabs.io); funciona sin internet.
+// DAKART: las voces de la transmisión. Hay dos archivos junto al juego: narrador.mp3, con las primeras 78 frases de Chucho, y
+// envivo.mp3, con todo lo demás de los dos. El rally trae el suyo, rally.mp3, con lo que dicen todos sus personajes, y se
+// baja solo al entrar al rally. Aquí se dice dónde está cada frase y se saca solo la que se va a oír.
 
-/** Lo que dice, el segundo donde empieza y cuánto dura. */
-export type Clip = readonly [text: string, at: number, seconds: number];
+import { TAKES as TOLD } from './rally-takes.ts';
+import { TAKES } from './takes.ts';
+
+/** Una frase grabada: lo que dice, dónde empieza y cuánto dura, en segundos. Con `size`, va suelta en envivo.mp3 (o en rally.mp3, con `tale`) y empieza en ese byte. */
+export type Clip = readonly [text: string, at: number, seconds: number, size?: number, tale?: true];
 /** `nombre:` va con las noticias y `calma:` con el relato. */
 export const CLIPS: Record<string, readonly Clip[]> = {
   'golpe': [['¡Uy, qué golpe!', 0.12, 1.112], ['¡Se fue contra todo!', 1.352, 1.063], ['¡Durísimo! ¡Eso tuvo que doler!', 2.534, 2.335], ['¡Accidente, accidente!', 4.99, 1.086], ['¡Cuidado! ¡Eso sonó feo!', 6.195, 1.84], ['¡No, no, no! ¡Se estrelló!', 8.156, 1.49]],
@@ -45,9 +49,45 @@ export const CLIPS: Record<string, readonly Clip[]> = {
   'mesa': [['Mi abuela maneja más despacio, pero llega siempre. ¡Respeten a las abuelas!', 146.334, 4.77], ['¿Saben qué hay en esta ruta? Tierra. ¿Y después? ¡Más tierra!', 151.224, 3.913], ['Yo una vez corrí una de estas. Llegué de noche... ¡del día siguiente!', 155.257, 3.916], ['Si usted también quiere correr, junte a sus amigos y abran una sala en DAKART.', 159.294, 3.816], ['Un saludo a los mecánicos, que duermen menos que este narrador.', 163.23, 3.087], ['Aquí sufre la suspensión, sufre el motor, ¡y sufro yo, señores!', 166.436, 4.338]],
 };
 
-let tape: Promise<AudioBuffer | null> | null = null, ready: AudioBuffer | null = null;
-/** Baja la grabación una sola vez. Si no se puede, la transmisión sigue en letras. */
+/** Quién dijo qué: 0 es Chucho y 1 es Marisol. */
+const FOUND = new Map<string, Clip>();
+for (const list of Object.values(CLIPS)) for (const c of list) if (!FOUND.has(`0|${c[0]}`)) FOUND.set(`0|${c[0]}`, c);
+for (const [who, text, at, size, seconds] of TAKES) FOUND.set(`${who}|${text}`, [text, at, seconds, size]);
+/** La grabación de una frase, si la hay. */
+export const take = (who: number, text: string): Clip | undefined => FOUND.get(`${who}|${text}`);
+/** Lo mismo en el rally, donde cada quien va por su nombre. */
+const STORY = new Map<string, Clip>(TOLD.map(([who, text, at, size, seconds]) => [`${who}|${text}`, [text, at, seconds, size, true]]));
+export const told = (who: string, text: string): Clip | undefined => STORY.get(`${who}|${text}`);
+
+/** Un pedazo de sonido listo para oírse. `radio`: suena como por el radio del carro. `rest`: el silencio que deja después. */
+export interface Bit { buf: AudioBuffer; from: number; long: number; radio?: boolean; rest?: number }
+let tape: Promise<AudioBuffer | null> | null = null, ready: AudioBuffer | null = null, pack: ArrayBuffer | null = null, story: ArrayBuffer | null = null, asked = false;
+const near = new Map<string, AudioBuffer>();
+const get = (name: string): Promise<ArrayBuffer | null> => fetch(new URL(name, location.href)).then((r) => (r.ok ? r.arrayBuffer() : null));
+/** Baja las grabaciones una sola vez. Si no se puede, la transmisión sigue en letras. */
 export function loadVoice(ctx: BaseAudioContext): Promise<AudioBuffer | null> {
-  return (tape ??= fetch(new URL('narrador.mp3', location.href)).then(async (r) => (r.ok ? (ready = await ctx.decodeAudioData(await r.arrayBuffer())) : null)).catch(() => null));
+  return (tape ??= Promise.all([get('narrador.mp3'), get('envivo.mp3')]).then(async ([a, b]) => { pack = b; return (ready = a && b ? await ctx.decodeAudioData(a) : null); }).catch(() => null));
 }
 export const voiceTape = (): AudioBuffer | null => ready;
+/** Baja las voces del rally una sola vez. Si no se pudo, se vuelve a pedir la próxima vez que se entre. */
+export function loadStory(): void {
+  if (asked) return;
+  asked = true;
+  void get('rally.mp3').then((b) => { story = b; asked = !!b; }).catch(() => { asked = false; });
+}
+export const storyTape = (): boolean => !!story;
+/** Prepara lo que se va a decir. Lo que ya se oyó hace poco sale de una vez; lo demás toma unos milisegundos. */
+export function bits(ctx: BaseAudioContext, clips: readonly Clip[]): Promise<Bit[]> {
+  return Promise.all(clips.map(async (c): Promise<Bit | null> => {
+    const [, at, long, size, tale] = c, from = tale ? story : pack, key = `${tale ? 'r' : ''}${at}`;
+    if (!size) return ready && { buf: ready, from: at, long };
+    let buf = near.get(key);
+    if (!buf) {
+      if (!from) return null;
+      buf = await ctx.decodeAudioData(from.slice(at, at + size));
+      if (near.size > 30) near.delete(near.keys().next().value!);
+      near.set(key, buf);
+    }
+    return { buf, from: 0, long: Math.min(long, buf.duration) };
+  })).then((all) => all.filter((b) => !!b));
+}

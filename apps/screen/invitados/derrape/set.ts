@@ -5,7 +5,8 @@ import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
 
 const clay = hex('#e4572e'), sun = hex('#f5a623'), pale = hex('#f3ead9'), night = hex('#1a1210');
-const lit = (color: V3, glow: number): Mat3 => ({ color, glow, layer: 'brillo' }), mat = (color: V3, rough = 0.8, metal = 0): Mat3 => ({ color, rough, metal });
+/** Las luces del set van bajas y con el color un poco lavado: a plena potencia, en cámara se veía todo saturado. */
+const lit = (color: V3, glow: number): Mat3 => { const g = color[0] * 0.3 + color[1] * 0.6 + color[2] * 0.1; return { color: [0, 1, 2].map((i) => color[i]! + (g - color[i]!) * 0.22) as V3, glow: glow * (glow < 0.1 ? 0.62 : 0.36), layer: 'brillo' }; }, mat = (color: V3, rough = 0.8, metal = 0): Mat3 => ({ color, rough, metal });
 const steel = mat([0.4, 0.4, 0.42], 0.35, 1), dark = mat([0.014, 0.014, 0.017], 0.5), wood = mat(hex('#7a4526'), 0.55), glass: Mat3 = { color: [0.05, 0.08, 0.1], rough: 0.05, layer: 'vidrio' };
 const mix = (a: V3, b: V3, t: number): V3 => { const k = Math.min(1, Math.max(0, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
 const W = 2.3, D = 1.5, F = 0.5, R = 3.05;
@@ -118,7 +119,7 @@ export function boothModel(): MeshData {
 
 /** Las luces del set, medidas desde su centro: la de la mesa y una a cada lado. */
 export const SPOTS: { p: V3; c: V3; reach: number }[] = [
-  { p: [0, 2.75, 1], c: [2.6, 2.1, 1.5], reach: 5 },
-  { p: [-1.9, 2.2, -0.9], c: [1.6, 0.6, 0.25], reach: 3 },
-  { p: [1.9, 2.2, -0.9], c: [1.6, 0.8, 0.3], reach: 3 },
+  { p: [0, 2.75, 1], c: [1.15, 1, 0.82], reach: 5 },
+  { p: [-1.9, 2.2, -0.9], c: [0.6, 0.32, 0.2], reach: 3 },
+  { p: [1.9, 2.2, -0.9], c: [0.6, 0.38, 0.22], reach: 3 },
 ];

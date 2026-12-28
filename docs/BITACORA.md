@@ -7776,3 +7776,53 @@ Hay que esperar el aviso del agente de Sonora, que está haciendo la versión we
 **Sin comprobar:** nadie lo ha jugado todavía con un control.
 
 **Sigue:** grabar la transmisión en vivo a dos voces. El guion y las reglas nuevas están hechos y sin subir.
+
+## 2026-12-27 — Paso 200: la transmisión de DAKART a dos voces, grabada
+
+**Pedido del dueño:** grabar de una la transmisión en vivo completa, para partidas solas y en línea; que digan los nombres y, si no hay, el país; bajar la luz de la cabina de los presentadores, que se veía muy saturada.
+
+**Qué se hizo**
+- **Marisol ya tiene voz** y Chucho tiene 123 frases más. Con los nombres, los países y los carros son 689 grabaciones nuevas. Costaron 12.214 créditos.
+- **Reglas nuevas:** cada frase se vuelve a comprobar justo antes de decirla, se contestan entre ellos, no repiten nada en una carrera, dicen el podio, se despiden y se callan.
+- **Nombres:** 169 nombres comunes, que se buscan dentro del apodo. Si no hay, el país.
+- **Cabina:** luces a menos de la mitad y con el color menos cargado. Los letreros se siguen leyendo.
+- `scripts/dakart-voces.py` corta y empaca las grabaciones (D-174).
+
+**Cómo se probó**
+- Tres carreras simuladas de dos minutos (selva, costa y rally 1): todo lo que se dijo tenía voz. Suena entre el 73 y el 80 % del tiempo.
+- En el navegador, una carrera sola y una de dos por la sala local: siete frases con voz en los primeros 24 segundos en cada una.
+- Pruebas nuevas: cada frase del guion tiene grabación, el archivo coincide byte por byte con la lista, y los nombres salen bien.
+- Los cortes se revisaron por duración y por pausas, no de oído.
+
+**Sin comprobar:** nadie ha oído las 689 frases. Tampoco se probó en una sala por internet ni en un celular.
+
+**Sigue:** grabar las catorce etapas del rally, con voz para Doña Berta y los rivales.
+
+**Pendiente del usuario:** oír una carrera completa en `rastermamut.pages.dev/jugar/` y decir qué frase o qué nombre suena mal.
+
+## 2026-12-27 — Paso 201: el rally de DAKART, con voz
+
+**Pedido del dueño:** grabar las catorce etapas del rally después de la transmisión en vivo, y subirlo para que un amigo suyo lo pruebe.
+
+**Qué se hizo**
+- **409 frases grabadas** (30 minutos): la ruta, la presentación de cada etapa y las conversaciones del campamento, que no estaban en la cuenta inicial.
+- **Cada quien con su voz.** Se buscó un acento cercano al país de cada rival. Doña Berta suena colombiana.
+- **En ruta** la voz sale con el letrero, y Berta y los rivales suenan como por radio. La cabina espera a que terminen.
+- **En el campamento** la conversación se oye al ponerse encima; con el botón de aceptar se repite.
+- **Al llegar a la meta,** lo que se estaba diciendo se termina de oír sobre el resultado.
+- El silencio de Berta en la etapa 13 se queda en silencio (D-175).
+
+**Créditos:** 21.558 en el rally y 12.214 en la transmisión: van 33.772 de 40.000. La voz de Berta cobra el doble por letra y costó 10.599. Se renuevan el 27 de enero de 2027.
+
+**Cómo se probó**
+- Pruebas nuevas: todo lo que se dice en el rally está grabado en la voz de quien habla, la presentación deja terminar cada frase y la cabina se calla cuando hablan por radio.
+- En el navegador: la presentación, la ruta y el campamento piden la grabación correcta.
+- La corrida completa dio 22 fallos de 1.195, todos por tiempo vencido con el computador al 100 %. Repetidos aparte pasaron. Tipos y estilo limpios.
+
+**El dueño probó el multijugador en línea con un amigo y funciona,** con la versión que estaba publicada.
+
+**Sin comprobar:** nadie ha oído las 409 frases, ni en celular ni con audífonos.
+
+**Sigue:** lo que diga el dueño después de oírlo.
+
+**Pendiente del usuario:** oír una etapa y el campamento, y decir qué voz o qué frase no le gusta.

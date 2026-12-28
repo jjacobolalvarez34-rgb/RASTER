@@ -91,7 +91,7 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
 - **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
 - **Personajes** (D-143): dos familias, nada realistas. "Una seña" es gente de caricatura: Chucho con sombrero vueltiao y bigotazo, Marisol con pelo enorme y gafas amarillas. "Cabeza de señal" son aparatos: Chucho televisor, Marisol pantalla redonda, y el camarógrafo es un trípode con una cámara por cabeza. En cada carrera se sortea la familia de cada quien, así que se mezclan; los camarógrafos cambian de un hito a otro. En una sala todos ven a los mismos. Abren la boca al hablar y parpadean.
-- **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras. Chucho tiene además su voz grabada (`narrador.mp3`, 78 frases hechas con ElevenLabs), que funciona sin internet; dice el nombre de los rivales de la casa, y el de los amigos sale solo escrito. Se apaga en Ajustes, Sonido.
+- **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras y con voz, los dos (`narrador.mp3` y `envivo.mp3`, 767 frases hechas con ElevenLabs), sin internet. Se hablan entre ellos y se callan a ratos para oír los motores. A cada quien le dicen por su nombre, si es uno de los 169 grabados; si no, por su país. Reglas y guion en `DAKART-VOCES.md`. Se apaga en Ajustes, Sonido.
 
 ### Ver una carrera de otro
 "En vivo", en la portada, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
@@ -108,7 +108,7 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 
 Los árboles son de acá (D-152). Bosque: pino pátula, ceiba, yarumo y guayacán. Selva: palma de cera, ceiba, yarumo y guayacán. Costa: cocotero. Nieve: pino con nieve en las ramas. Nevado: frailejón en el páramo. Los choques no cambiaron: cada uno pega como el que reemplaza.
 
-El set de los presentadores tiene mesa curva, pared de pantallas con las dunas del logo y la ruta, tabla y perfil de la etapa a los lados, trofeo, llantas y techo de velas. Tiene luz propia y se ve también desde el campamento.
+El set de los presentadores tiene mesa curva, pared de pantallas con las dunas del logo y la ruta, tabla y perfil de la etapa a los lados, trofeo, llantas y techo de velas. Tiene luz propia, baja y con el color un poco lavado para que en cámara no se queme, y se ve también desde el campamento.
 
 ## Eventos
 

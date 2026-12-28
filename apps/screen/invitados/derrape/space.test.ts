@@ -29,15 +29,15 @@ describe('DAKART: de dónde viene cada sonido', () => {
   });
 });
 describe('DAKART: pausar a quien narra', () => {
-  const words = [{ at: 10, clip: ['nombre', 5, 1] as const }, { at: 11.06, clip: ['frase', 40, 3] as const }];
+  const buf = {} as AudioBuffer, words = [{ at: 10, bit: { buf, from: 5, long: 1 } }, { at: 11.06, bit: { buf, from: 40, long: 3 } }];
   it('guarda lo que falta: la palabra a medias desde donde iba y las que siguen enteras', () => {
     const l = left(words, 10.4);
-    expect(l[0]![1]).toBeCloseTo(5.4); expect(l[0]![2]).toBeCloseTo(0.6);
-    expect(l[1]).toEqual(['frase', 40, 3]);
+    expect(l[0]!.from).toBeCloseTo(5.4); expect(l[0]!.long).toBeCloseTo(0.6);
+    expect(l[1]).toEqual({ buf, from: 40, long: 3 });
   });
   it('lo ya dicho no se repite', () => {
     expect(left(words, 12.06)).toHaveLength(1);
-    expect(left(words, 12.06)[0]![1]).toBeCloseTo(41);
+    expect(left(words, 12.06)[0]!.from).toBeCloseTo(41);
     expect(left(words, 14.05)).toEqual([]);
   });
 });

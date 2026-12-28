@@ -379,7 +379,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
     - Condición que ya había puesto: mínimo 30 cuadros por segundo en su computador. Hay que probar primero que el terreno se cargue por pedazos mientras se maneja.
   - [hecho 2026-12-26 en DAKART 1.0.3, D-143; falta que el dueño lo vea, y pasar el estilo al público y a los pilotos] **DAKART, personajes con identidad propia:** presentadores y camarógrafo, nada realista. Opciones y modelos en `docs/juegos/dakart-personajes/`.
   - [hecho 2026-12-25, DAKART 1.0.2, D-142] **DAKART, voz de quien relata y los presentadores en pantalla cada tanto.** 78 frases del colombiano (`QpDQJR3frbDwOhTIo8nW`).
-  - [ ] **DAKART, voz de la comentarista:** Azul María (`5cAEl5pmt1KzVALYwoXh`), escogida por el dueño. Los créditos gratis se acabaron; se renuevan hacia el 2027-01-09. Hoy ella sale solo en letras. Antes de cobrar por DAKART hay que volver a grabar todo con un plan que dé licencia comercial.
+  - [hecho 2026-12-27] **DAKART, voz de la comentarista:** Azul María (`5cAEl5pmt1KzVALYwoXh`), escogida por el dueño. Los créditos gratis se acabaron; se renuevan hacia el 2027-01-09. Hoy ella sale solo en letras. Antes de cobrar por DAKART hay que volver a grabar todo con un plan que dé licencia comercial.
   - [ ] **DAKART, programa de los narradores (planear bien antes de hacerlo):** más animación al hablar, más chistes entre ellos, comentarios del carro y datos del lugar, y cuñas de otros proyectos de RASTER y de patrocinadores. Primero se escribe el guion y lo aprueba el dueño.
   - [ ] **DAKART, repetición y exportar video** para publicidad.
   - [hecho 2026-12-25, RASTER 0.6.2] **RASTER, menú de juegos en filas**, con rueda del mouse y barra. "Es solo eso por ahora".
@@ -472,10 +472,16 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   8. [x] **Al pausar en medio de un comentario, el audio se traba.** Lo vio con la versión anterior a la pausa nueva; revisar que con la nueva el narrador se detenga limpio y siga donde iba.
   9. [x] **Con una partida de un solo carro, al activar la transmisión el juego se congela** (el audio sigue; foto en la sal, "El Mirador", en `rastermamut.pages.dev/jugar/`). Urgente.
 
-- **(2026-12-27, conversación con el dueño) Voces y diálogos de DAKART en vivo.** Nada de esto está empezado.
+- **(2026-12-27, conversación con el dueño) Voces y diálogos de DAKART en vivo.** Lo de en vivo está grabado y en el juego (Paso 200).
   - **No volver a grabar todavía** las voces que ya hay. Son 78 frases y unas 2.560 letras.
   - Quiere clonar su propia voz, o modificarla para que suene a narrador. Lo hace él en su cuenta.
   - **Primero el guion:** dicen cosas fuera de lugar, callan otras que sí pasan, y a Marisol le falta la voz. Se arregla y se aprueba en texto antes de gastar créditos.
-  - **Vio un juego muy parecido,** con carros que se parecen a los nuestros. Falta saber cuál es para comparar y cambiar lo que haga falta.
+  - **Vio un juego muy parecido,** con carros que se parecen a los nuestros. No recuerda cuál. El diseño nuevo de los carros se mira después.
   - **La partida simulada completa** le consume mucho el PC: correrla solo cuando el cambio sea grande.
-  - **Plan y borrador del guion en `docs/juegos/DAKART-VOCES.md`,** esperando que el dueño lo lea. Quiere usar los 40.000 créditos de una; se graba después de aprobar el guion.
+  - **Plan y borrador del guion en `docs/juegos/DAKART-VOCES.md`,** aprobado y grabado. Costó 12.214 créditos de los 40.000.
+  - [hecho 2026-12-27] **Grabar las catorce etapas del rally,** con los textos del campamento. Costó 21.558 créditos; quedan 6.228 hasta el 27 de enero de 2027.
+  - [ ] **Voz para cualquier apodo en línea:** que la sala le pida cada nombre raro a ElevenLabs una sola vez y lo guarde. Necesita la clave de ElevenLabs en Cloudflare, y esa la pone el dueño. Mientras tanto se dice el país.
+  - [ ] **Las 78 frases viejas de Chucho se hicieron con el plan gratis,** que no da licencia comercial. Volver a grabarlas costaría cerca de 1.500 créditos. El dueño no quiere por ahora; preguntarle antes de cobrar por DAKART.
+  - [ ] Clonar la voz del dueño: "aún no".
+  - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar.
+- (2026-12-27, respuestas del dueño) La pantalla dividida funciona con todos los controles. `VITE_SITE_URL` ya quedó en Cloudflare Pages. Va en la etapa 8 del rally. Los videos se los pasó a otra sesión. Falta que pruebe el sonido con audífonos.

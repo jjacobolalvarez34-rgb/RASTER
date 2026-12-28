@@ -1,6 +1,6 @@
 # DAKART — el rally: guion y reglas
 
-**Estado:** las catorce etapas se pueden correr, desde el 2026-12-26 (D-158). Los textos se leen en pantalla; las voces se graban cuando se renueve la cuota.
+**Estado:** las catorce etapas se pueden correr, desde el 2026-12-26 (D-158). Desde el 2026-12-27 todo lo que se dice tiene voz (D-175) y también se lee en pantalla. Si cambia una frase, hay que volver a grabarla.
 
 ## Cómo funciona
 - **Un rally de 14 etapas** contra los mismos siete rivales. Cada etapa es su propio mundo de ocho kilómetros.
