@@ -9,7 +9,7 @@ declare global {
     __keys: string[];
   }
 }
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 // Cada prueba cierra sus pantallas y celulares al terminar: si no, se acumulan conexiones
 // vivas durante la corrida y todo se vuelve lento e inestable.
@@ -51,6 +51,17 @@ async function openScreen(browser: Browser): Promise<{ page: Page; code: string 
   await expect(page.getByTestId('room-code')).toHaveText(/^[A-Z0-9]{4}$/, { timeout: 25_000 });
   const code = (await page.getByTestId('room-code').textContent())!;
   return { page, code };
+}
+
+/** Mueve la selección del catálogo hasta un juego: el orden cambia según lo que esté bajado. */
+async function seek(sel: Locator, id: string, next: () => Promise<unknown>): Promise<void> {
+  for (let k = 0; k < 8; k++) {
+    const now = await sel.getAttribute('data-id');
+    if (now === id) return;
+    await next();
+    await expect(sel).not.toHaveAttribute('data-id', now ?? '');
+  }
+  await expect(sel).toHaveAttribute('data-id', id);
 }
 
 /** ¿Está PULSO bajado? Se pregunta por el socket de una pantalla abierta. */
@@ -1444,7 +1455,7 @@ test('modos (D-019): inicio, catálogo, teclado, mando, mouse y juego invitado',
     window.dispatchEvent(new Event('gamepadconnected')); // lo que hace el navegador al apretar un botón
   });
   // Cruz derecha hasta Estela: PULSO, si está bajado, va antes.
-  for (let k = 0; k < 6 && !((await games.locator('li.is-sel').textContent()) ?? '').includes('SLATER.IO'); k++) await tap(15);
+  await seek(games.locator('li.is-sel'), 'estela', () => tap(15));
   await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
   await expect(players).not.toContainText('Xbox');
 
@@ -2169,8 +2180,8 @@ test('TRAZO: con el teclado se elige en el catálogo, se camina y salen sombras;
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
   type Dbg = { frames: number; planes: number; heroes: { plane: number; x: number }[]; foes: number; phase: string };
   const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
-  // Flecha derecha: pasa a TRAZO (segundo del catálogo). Enter: las flechas entran; Enter: empezar.
-  await page.keyboard.press('ArrowRight');
+  // Flecha derecha hasta TRAZO (antes van DAKART, PULSO si está bajado, y Estela). Enter: las flechas entran; Enter: empezar.
+  await seek(page.locator('.game-card.is-sel'), 'trazo', () => page.keyboard.press('ArrowRight'));
   await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
   // Identidad (D-075): el dibujo en la tarjeta y arriba de "¿Quién juega?", con su frase.
   await expect(page.locator('.game-card[data-id="trazo"] .game-art')).toBeVisible();
@@ -3145,8 +3156,8 @@ test('modo consola: el celular mueve el catálogo, abre "¿Quién juega?" y empi
     await joinAs(phone, 'Cel');
     // En casa el control trae A ("Elegir") para los menús de la pantalla.
     await expect(phone.getByRole('button', { name: 'Elegir' })).toBeVisible();
-    // Derecha en el celular mueve la selección: de DAKART a Estela.
-    await phone.keyboard.press('ArrowRight');
+    // Derecha en el celular mueve la selección: de DAKART hasta Estela.
+    await seek(games.locator('li.is-sel'), 'estela', () => phone.keyboard.press('ArrowRight'));
     await expect(games.locator('li.is-sel')).toContainText('SLATER.IO');
     // A: "¿Quién juega?" con el celular adentro; A otra vez: a jugar.
     await phone.keyboard.press('Space');

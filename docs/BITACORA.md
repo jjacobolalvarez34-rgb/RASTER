@@ -8115,3 +8115,18 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** `pnpm publicar` en `apps/sala`, para que las salas de internet tengan ayuda y penalizaciones. Mientras tanto DAKART funciona, pero sin ellas en esas salas. Recordar: PULSO, tal como está publicado, trae Find Your Flame.
 
 **Sigue:** terminar de compilar la 0.6.5 y el paquete de DAKART 1.0.5, y dejarlos en `dist/para-subir`.
+
+## 2026-12-28 — Paso 216: RASTER 0.6.5 compilada y revisada
+
+**Qué se hizo:** instalador y portátil de Windows, tres APK y Linux, con la sala nueva de DAKART adentro. Quedaron en `dist/para-subir/0.6.5`; la 0.6.4 pasó a `viejas`. DAKART 1.0.5 ya lo publicó el dueño en `juegos`, y el catálogo y el .zip cuadran con los de aquí.
+
+**Cómo se probó**
+- El programa de Windows abre y muestra el Inicio nuevo; contestan la pantalla, el control y RISCO.
+- APK: versión 0.6.5 (15) y la misma firma de la 0.6.4. En Windows, Android y Linux no hay claves adentro.
+- Cinco pruebas e2e del catálogo. Tres fallaron por suponer el orden viejo (con PULSO bajado, va de segundo); ahora buscan el juego por su nombre y pasan.
+
+**Sin comprobar:** instalar encima de una 0.6.4 y abrir los APK y el paquete de Linux en un equipo de verdad.
+
+**Pendiente del usuario:** publicar la versión `0.6.5` con los seis archivos y correr `pnpm publicar` en `apps/sala`.
+
+**Sigue:** lo que diga el dueño; la lista está en PENDIENTES.
