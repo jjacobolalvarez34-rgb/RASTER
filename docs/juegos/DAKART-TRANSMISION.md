@@ -49,21 +49,11 @@ Los nombres, las frases y los colores salen de la página de Mamut Herd, sin cam
 
 ## Parte 2: con voces nuevas
 
-El dueño dará unos 120.000 créditos. Con las voces de Chucho y Marisol, cada letra cuesta cerca de un crédito; la de Doña Berta costó el doble. Estos números son un cálculo por letras, no una cotización:
+El dueño dará unos 120.000 créditos. **El guion está escrito en `DAKART-GUION-2.md`** y espera su aprobación.
 
-| Paquete | Qué trae | Créditos |
-|---|---|---|
-| La tabla | Puestos del cuarto al octavo, distancias y cierres | 3.000 |
-| La cabina al lado de la carrera | 40 conversaciones que hablan de lo que se ve en el recuadro | 5.000 |
-| Anuncios | Dos lecturas por producto, y cómo entran y salen de la pauta | 2.500 |
-| Previa de los eventos | 60 conversaciones, para media hora sin repetir | 8.000 |
-| La ruta | Análisis de cada tierra con la carta | 5.000 |
-| Final del rally | La premiación y las 10 frases pendientes de Marisol | 2.500 |
-| Las 78 primeras de Chucho | Se hicieron con el plan gratis. El dueño no las quiere repetir por ahora; hace falta antes de cobrar por DAKART | 1.500 |
-| Repeticiones | Tomas que no queden bien | 9.000 |
-| **Total** | | **36.500** |
+La primera cuenta de este plan decía 36.500 créditos. Estaba mal: suponía un crédito por letra, y las grabaciones anteriores costaron medio. Además pedía analizar los nueve circuitos, donde no hay cabina ni carta. Contado sobre los textos ya escritos son **unos 5.560, o cerca de 11.000 si hubiera que grabar todo dos veces.** El detalle por partes está en el guion.
 
-Quedarían unos 83.500 para lo que el dueño quiera después.
+Aparte van las 78 primeras frases de Chucho, unos 1.500 créditos: se hicieron con el plan gratis. El dueño no las quiere repetir por ahora; hace falta antes de cobrar por DAKART.
 
 **Orden:** la tabla, los anuncios y el final del rally primero, porque es lo que más se nota. Después lo demás.
 

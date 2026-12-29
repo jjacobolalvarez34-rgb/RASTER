@@ -8355,3 +8355,22 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Correr una carrera, entrar a "Ver repetición", guardar un video y oírlo. Decir si los momentos marcados son los que valen la pena y si el logo va bien en esa esquina.
 
 **Sigue:** lo demás de la lista de DAKART.
+
+## 2026-12-29 — Paso 229: DAKART, el guion de las voces nuevas
+
+**Pedido:** planear todo lo de las voces mientras llegan los créditos ("planea todo eso y listo").
+
+**Qué se hizo**
+- `docs/juegos/DAKART-GUION-2.md`: la tabla completa, dos lecturas por anuncio, 40 conversaciones de la cabina con algo al lado, 44 de la previa de los eventos y 18 sobre las rutas. Con las condiciones de cuándo sale cada una.
+- Se corrigió la cuenta de `DAKART-TRANSMISION.md`: decía 36.500 créditos y son unos 5.560, o cerca de 11.000 si hubiera que grabar todo dos veces. Suponía un crédito por letra, y las grabaciones anteriores costaron medio.
+- No se escribieron análisis de los nueve circuitos: ahí no hay cabina ni carta, así que nadie los oiría.
+
+**Cómo se probó:** las letras se contaron con un programa sobre el texto. También se revisó que ninguna frase larga repita una de `script.ts` y que cada anuncio tenga menos de 85 letras. Lo que dicen los anuncios se comparó con la página de Mamut Herd.
+
+**Sin comprobar:** cómo suenan, y que cada anuncio quepa de verdad en 6 segundos. Eso se sabe al grabar.
+
+**Pendiente del usuario**
+- Leer el guion y tachar o aprobar, por partes si quiere.
+- Decir si los anuncios los lee Chucho o una tercera voz.
+
+**Sigue:** al aprobarse, preparar las condiciones en el juego y grabar cuando estén los créditos.
