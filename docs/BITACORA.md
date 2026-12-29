@@ -8374,3 +8374,25 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Decir si los anuncios los lee Chucho o una tercera voz.
 
 **Sigue:** al aprobarse, preparar las condiciones en el juego y grabar cuando estén los créditos.
+
+## 2026-12-29 — Paso 230: DAKART, repetición de las carreras con amigos
+
+**Pedido:** seguir con la lista de DAKART. La repetición del Paso 228 solo servía corriendo contra la máquina.
+
+**Qué se hizo**
+- **"Ver repetición" en la sala,** después de correr con amigos, con las mismas cámaras y el mismo "Guardar video" (D-195).
+- La cinta guarda lo que fue llegando de la red y en qué paso llegó (`packages/games/derrape/replay.ts`).
+- Mientras alguien mira la repetición, lo que diga la sala no le toca la cinta. Si dan otra salida, la repetición se cierra y arranca la carrera, aunque se esté guardando un video. Si se cae la sala, se puede terminar de ver, y al salir se dice qué pasó.
+- En `PENDIENTES.md` se marcó como hecho el micrófono de cercanía, que estaba anotado dos veces.
+
+**Cómo se probó**
+- Dos pruebas nuevas: tres carros con mensajes tarde y en desorden, golpes, multa, abandono, llegada y salto del reloj; y campo abierto llevando un carro de la máquina. La repetición da la misma carrera, de corrido y saltando.
+- Dos ventanas de Chrome en una sala local, 38 segundos en Bosque mojado: en seis momentos comparados, los dos carros estaban a 0 metros de donde pasaron. También se dio otra salida mientras se guardaba un video, y se cortó la sala mientras se miraba.
+- Pruebas de lógica de DAKART: 456 de 456. La web compilada: 13 de 13. Tipos y estilo limpios.
+
+**Sin comprobar:** una sala por internet, el rally con amigos, un video terminado de una carrera con amigos, y con más de tres carros.
+
+**Pendiente del usuario**
+- Correr con alguien, entrar a "Ver repetición" desde la sala y guardar un video.
+
+**Sigue:** lo demás de la lista de DAKART.

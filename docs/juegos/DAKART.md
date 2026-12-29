@@ -178,7 +178,8 @@ Al terminar una carrera, el resultado trae **"Ver repetición"**. La carrera se 
 - **Velocidad:** normal, lenta, muy lenta o doble.
 - **Guardar video:** el trozo marcado, de 1 a 60 segundos, sale como MP4 de 1920 × 1080 (o 1080 × 1920 si es vertical) a 30 cuadros, con el sonido de la carrera, con o sin música, y el logo en la esquina. Queda en Descargas. Sale igual de fluido en un equipo lento: solo se demora más.
 - En vertical, los lados que no van a salir se ven oscuros, y el lente se abre para que el carro quepa.
-- No hay repetición de la escuela, de las carreras con amigos ni en pantalla dividida. En la app de Android se puede ver, pero no guardar.
+- **Con amigos (D-195)** sale en la sala, apenas termina la carrera de cada quien, y llega hasta ahí. Cada equipo guarda la suya: el carro propio se ve exacto, y los de los demás, como se vieron en esa pantalla. Si dan otra salida, la repetición se cierra sola, y si se guardaba un video, se corta.
+- No hay repetición de la escuela, de la pantalla dividida ni de una carrera que solo se miró. En la app de Android se puede ver, pero no guardar.
 
 | | Teclado | Control |
 |---|---|---|
@@ -410,7 +411,6 @@ Mínima, a 832x400, da 114 en Selva y 105 en la Travesía. Sin tarjeta de video 
 - Abrir la carta de la Travesía con el celular usado como control. Con el juego abierto en el celular ya se puede.
 - El taller y la gasolina solo existen en las etapas abiertas.
 - La voz de la comentarista, y un guion más largo para los dos.
-- Repetición de las carreras con amigos.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
 
 ## Dónde está el código

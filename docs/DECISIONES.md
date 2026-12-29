@@ -1903,5 +1903,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 
 **Costo**
 - Guardar toma varias veces lo que dura el trozo: en el ThinkPad del dueño, unos 27 segundos para 6 de video.
-- Con amigos no hay repetición: los demás carros los mueve cada quien en su equipo, así que no se pueden volver a correr. Habría que guardar por dónde pasó cada uno.
+- Con amigos no había repetición en esta versión. Desde D-195 sí.
 - La voz de quienes narran y la radio no salen en el video. La radio además es música aparte; la que suena la arma el juego.
+
+## D-195 — DAKART: la repetición con amigos guarda lo que llegó de la red
+
+**Fecha:** 2026-12-29. Completa D-194, que dejaba por fuera las carreras con amigos.
+
+**Decisión**
+- La cinta guarda, además de lo que hizo quien juega, **todo lo que la sala le cambió a la carrera y en qué paso exacto llegó:** posiciones, golpes, multas, llegadas, abandonos y ajustes del reloj. Al volver a correrla, vuelve a llegar igual.
+- Se descartó guardar por dónde pasó cada carro: pesa más, y se pierden las llantas, la suspensión, el polvo y los golpes.
+- **Toda novedad de la sala entra por un solo lugar** (`befall` en `derrape.ts`). Si más adelante la sala le cambia algo nuevo a la carrera, tiene que pasar por ahí, o la repetición sale distinta.
+
+**Costo**
+- Cada equipo tiene su propia versión: los carros de los demás se ven como llegaron por esa red, con sus tirones si los hubo.
+- Memoria, calculada: cerca de 9 MB en una carrera de ocho y quince minutos, y unos 16 MB con veinte. Al servidor no le cuesta nada.

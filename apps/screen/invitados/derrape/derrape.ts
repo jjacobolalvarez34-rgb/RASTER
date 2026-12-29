@@ -20,7 +20,7 @@ import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/eve
 import { CAUSES } from '../../../../packages/games/derrape/fault.ts';
 import { AID, fallen } from '../../../../packages/games/derrape/rescue.ts';
 import { CALM, cleanName, CODE_SIZE, FEW, LETTERS, MAX_VOICE, newCode, official, SHOTS, SIGNS, type Listed, type Sign } from '../../../../packages/games/derrape/wire.ts';
-import { Reel } from '../../../../packages/games/derrape/replay.ts';
+import { Reel, type Fate } from '../../../../packages/games/derrape/replay.ts';
 import { canFilm } from './clip.ts';
 import { Moments } from './film.ts';
 import { FilmRoom } from './film-room.ts';
@@ -875,6 +875,10 @@ const toRaster = half ? half.raster : inRaster ? (): void => window.parent.postM
 /** Lo que se hizo en la última carrera, para verla otra vez, y lo que valió la pena (D-194). Se borra al empezar otra. */
 let reel: Reel | null = null, moments = new Moments(), film: FilmRoom | null = null;
 const filmRow = (): Row[] => (!half && reel && reel.seconds > 5 ? [{ name: 'Ver repetición', tip: canFilm() && canSave() ? 'Con las cámaras de la transmisión, en cámara lenta, y el trozo que quieras guardado como video.' : 'Con las cámaras de la transmisión y en cámara lenta.', go: openFilm }] : []);
+/** La carrera con amigos que está corriendo. Viendo una repetición no hay: `race` es la de la cinta. */
+const netRace = (): Race | null => (!film && race?.net ? race : null);
+/** Le pasa algo a esa carrera desde la sala. Si se está grabando, queda en la cinta. */
+const befall = (act: Fate): void => { const r = netRace(); if (!r) return; if (reel?.race === r) reel.tell(act); else act(r); };
 function openFilm(): void {
   if (!reel || film || loading) return;
   const was = race, from = screen, at = row, name: Record<string, string> = { a: 'A', b: 'B', x: 'X', y: 'Y', up: 'Arriba', down: 'Abajo', start: 'Start', select: 'Select' }, map = reel.race.track.map.id;
@@ -907,7 +911,8 @@ function openFilm(): void {
       stage.reset();
       sound?.music(0.28); sound?.tune('ciudad', 3);
       last = performance.now();
-      showMenu(from, at);
+      // Mientras la veía pudo caerse la sala.
+      if (from === 'sala' && !link) showMenu('amigos'); else showMenu(from, at);
     },
   });
   document.body.append(film.el);
@@ -1037,6 +1042,8 @@ const calls: Calls = {
       }
       if (firing !== null && !now.crew.some((m) => m.id === firing)) { firing = null; sure = false; }
     }
+    // Está viendo la repetición: la sala se pinta de nuevo al salir.
+    if (film) return;
     // Ya llegó toda la gente: los de la máquina no hacen esperar a nadie.
     if (race?.net && link?.drives && now.phase === 'carrera' && now.crew.every((m) => !m.racing || m.bot || m.finish || m.out)) link.release(race);
     // En la previa no hay carrera que seguir. Si dejó de ser un evento, se vuelve a la sala.
@@ -1045,12 +1052,12 @@ const calls: Calls = {
     if (r) {
       const news = mode === 'race' && (!show || !!ride);
       const mine = now.crew.find((q) => q.id === link?.id);
-      if (mine && !show) r.racers[0]!.fine = mine.fine ?? 0;
+      if (mine && !show && r.racers[0]!.fine !== (mine.fine ?? 0)) { const v = mine.fine ?? 0; befall((q) => { q.racers[0]!.fine = v; }); }
       now.crew.forEach((m) => {
-        const was = before?.crew.find((q) => q.id === m.id), a = r.racers.find((q) => q.id === m.id);
+        const was = before?.crew.find((q) => q.id === m.id), n = r.racers.findIndex((q) => q.id === m.id), a = r.racers[n], fine = m.fine ?? 0, time = m.finish;
         if (!a) return;
-        a.fine = m.fine ?? 0;
-        if (m.finish && !a.finish) { arrive(r, m.id, m.finish); if (news) toast(`${m.name} llegó: ${rank(r, r.racers.indexOf(a))}.º`); }
+        if (a.fine !== fine) befall((q) => { q.racers[n]!.fine = fine; });
+        if (time && !a.finish) { befall((q) => arrive(q, m.id, time)); if (news) toast(`${m.name} llegó: ${rank(r, r.racers.indexOf(a))}.º`); }
         if (!show && was?.on && !m.on && !m.finish && !m.out) toast(`${m.name} perdió la conexión`, 'bad');
       });
       for (const m of show ? [] : before?.crew ?? []) if (m.on && !now.crew.some((q) => q.id === m.id) && r.racers.some((a) => a.id === m.id && !a.finish && !a.out)) toast(`${m.name} se fue`, 'bad');
@@ -1073,6 +1080,8 @@ const calls: Calls = {
     else if (screen === 'sala' || screen === 'publico') refresh();
   },
   arranca(m) {
+    // Dieron la salida mientras veía la repetición, o mientras guardaba un video.
+    if (film) { void film.leave().then(() => { if (link?.run === m) calls.arranca(m); }); return; }
     // Al público que se reconecta le vuelven a contar la misma salida.
     const me = link?.mine;
     // La toma era de la carrera anterior.
@@ -1081,10 +1090,10 @@ const calls: Calls = {
     booms.clear();
     if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, drive: m.drive === link.id, rules: m.rules === true, ...(m.stage === undefined ? {} : { stage: m.stage, luck: null }) });
   },
-  golpe(id, d, p, old) { if (race?.net) dress(race, id, d, p, old); },
-  fuera(id, boom) { if (race?.net) drop(race, id, boom); },
+  golpe(id, d, p, old) { befall((r) => dress(r, id, d, p, old)); },
+  fuera(id, boom) { befall((r) => drop(r, id, boom)); },
   multa(id, con, s, why) {
-    if (!race?.net || (show && !ride) || mode !== 'race') return;
+    if (film || !race?.net || (show && !ride) || mode !== 'race') return;
     const at = (q: number): number => (q === link?.id ? 0 : race!.racers.findIndex((a) => a.id === q)), who = at(id), to = at(con);
     if (who < 0 || to < 0) return;
     const e: RaceEvent = { type: 'multa', who, con: to, s, why };
@@ -1092,16 +1101,16 @@ const calls: Calls = {
     tell(e, race);
   },
   rescate(id, by, s) {
-    if (!race?.net || (show && !ride) || mode !== 'race') return;
+    if (film || !race?.net || (show && !ride) || mode !== 'race') return;
     const name = link?.crew.find((m) => m.id === id)?.name ?? '';
     if (by === link?.id) toast(s ? `Ayudaste a ${name}: te descuentan ${s} s` : `Ayudaste a ${name}`, 'good', 3500);
     else if (name) toast(`${name} vuelve a la carrera`);
   },
-  carro(v) { if (race?.net) hear(race, v); },
+  carro(v) { const r = netRace(); if (!r) return; if (reel?.race === r) reel.hear(v); else hear(r, v); },
   cable(id, d) { void voice?.hear(id, d); },
-  sena(s) { if (race?.net && !show && mode === 'race' && Object.hasOwn(SAY, s)) { callboard.show(s); sound?.call(s); } },
+  sena(s) { if (netRace() && !show && mode === 'race' && Object.hasOwn(SAY, s)) { callboard.show(s); sound?.call(s); } },
   marca(at) {
-    if (!race?.trek || show) return;
+    if (film || !race?.trek || show) return;
     chart.mark = at;
     if (at && mode === 'race') { toast('Tu copiloto marcó un punto', 'good'); sound?.tick('entra'); }
   },
@@ -1113,6 +1122,8 @@ const calls: Calls = {
     waiting = false;
     closeLoading($('load'));
     trouble = why;
+    // Viendo la repetición no se interrumpe: al salir ya no hay sala, y ahí se dice por qué.
+    if (film) return;
     if (mode === 'menu' || race?.net) showMenu(to);
     if (to === 'ver') void lookAround();
   },
@@ -1514,6 +1525,7 @@ const FRIENDS: Record<string, Screen> = {
         ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', group: CREW, value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
         ...(way ? [{ name: 'Copiar enlace', group: CREW, value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
           { name: 'Enlace para ver', group: CREW, value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
+        ...(reel?.race.net ? filmRow() : []),
         ...postRow(s),
         ...voiceRows(CREW),
         ...(s.phase === 'espera' ? [pilotRow('sala')] : []),
@@ -2331,11 +2343,11 @@ function advance(dt: number): void {
     // Con amigos el reloj es el de la sala: se corrige de a poquito, y de un golpe si este equipo se quedó atrás.
     const real = r.net ? link?.time : null;
     let run = dt;
-    if (typeof real === 'number') { const off = real - r.time - r.rest; if (Math.abs(off) > 0.4) r.time = real; else run += clamp(off, -dt * 0.1, dt * 0.1); }
+    if (typeof real === 'number') { const off = real - r.time - r.rest; if (Math.abs(off) > 0.4) befall((q) => { q.time = real; }); else run += clamp(off, -dt * 0.1, dt * 0.1); }
     if (paused) r.racers[0]!.car.manual = false;
     const input = paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : (lastInput = drive ? drive(r) : ride ? noInput() : readInput(dt));
-    // La cinta de la repetición. Con amigos no hay: los demás carros los mueve cada quien en su equipo.
-    const taping = mode === 'race' && !r.net && !tent && !lift && kind !== 'escuela';
+    // La cinta de la repetición. Quien solo mira no graba: no maneja nada.
+    const taping = mode === 'race' && !show && !tent && !lift && kind !== 'escuela';
     if (taping) (reel ??= new Reel(r)).before(input);
     tickRace(r, input, run);
     if (taping) reel!.after();

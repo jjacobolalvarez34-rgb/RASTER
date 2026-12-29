@@ -156,7 +156,7 @@ export class FilmRoom {
     if (this.busy) { if (a === 'close') this.stop = true; return; }
     if (a === 'close') return this.s.close();
     this.s.sound()?.tick(a === 'save' ? 'entra' : 'mueve');
-    if (a === 'save') return void this.save();
+    if (a === 'save') { this.job = this.save(); return; }
     if (a === 'play') { if (!this.playing && this.take.end) this.seek(this.range.from); this.playing = !this.playing; }
     else if (a === 'prev' || a === 'next') { const m = this.moments.beside(this.now?.at ?? this.take.seconds, a === 'next' ? 1 : -1); if (m) this.go(m); else this.tell(a === 'next' ? 'No hay más momentos adelante' : 'No hay más momentos atrás'); }
     else if (a === 'speed') this.speed = (this.speed + 1) % SPEEDS.length;
@@ -219,10 +219,18 @@ export class FilmRoom {
   }
 
   /** Guarda el trozo. La sala queda quieta mientras tanto, y al final vuelve a donde estaba. */
+  /** Hay que irse ya: empieza otra carrera. Si se guardaba un video, se corta. */
+  async leave(): Promise<void> {
+    this.stop = this.gone = true;
+    await this.job;
+    this.s.close();
+  }
+  private gone = false;
+  private job: Promise<void> | null = null;
   private async save(): Promise<void> {
     if (!this.saves) return this.tell('Este equipo no puede guardar videos');
     const { stage, canvas, sound } = this.s, from = performance.now(), work = this.el.querySelector<HTMLElement>('.work')!, map = this.reel.race.track.map.id;
-    this.busy = true; this.stop = false;
+    this.busy = true; this.stop = this.gone;
     this.el.classList.add('working');
     work.hidden = false;
     sound()?.update(null, sound()!.ctx.currentTime, false);
@@ -264,6 +272,7 @@ export class FilmRoom {
     this.busy = false;
     this.el.classList.remove('working');
     work.hidden = true;
+    if (this.gone) return;
     this.seek(this.range.from);
     this.tell(said);
     this.paint();

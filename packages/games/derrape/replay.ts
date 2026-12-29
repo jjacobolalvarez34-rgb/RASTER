@@ -1,17 +1,22 @@
 // DAKART: la repetición. Con la misma semilla y las mismas teclas una carrera sale siempre igual, así que basta guardar
 // lo que hizo el jugador en cada paso y volver a correrla: salen los mismos golpes, el mismo polvo y los mismos ruidos.
+// Con amigos se guarda además lo que fue llegando de la red, con el paso exacto en el que llegó (D-195).
 // Cada diez segundos se guarda además una copia del estado, para poder saltar a cualquier momento sin empezar de cero.
 
 import { DT, noInput, type CarInput } from './physics.ts';
-import { back, stepRace, type Race, type RaceEvent } from './race.ts';
+import { back, hear, stepRace, type Race, type RaceEvent } from './race.ts';
+import { SIZE } from './wire.ts';
 
 /** Números por renglón de la cinta: pasos, giro, gas, freno y botones. */
 const ROW = 5;
-const HAND = 1, NITRO = 2, FIX = 4, MANUAL = 8, UP = 16, DOWN = 32, RESCUE = 64;
+const HAND = 1, NITRO = 2, FIX = 4, MANUAL = 8, UP = 16, DOWN = 32;
 /** Cada cuántos pasos se copia el estado, y cada cuántos se apunta por dónde va cada carro. */
 const COPY = 1200, SPOT = 30;
 /** Un cuarto de hora: lo que pase de ahí no se graba. */
 const MOST = 15 * 60 / DT;
+
+/** Algo que le pasó a la carrera desde afuera, entre un paso y otro. */
+export type Fate = (r: Race) => void;
 
 /** Copia de una carrera. La pista, los adornos y las fichas de los carros no cambian nunca: esos se comparten. */
 const SHARED = new Set(['track', 'way', 'spec', 'prop', 'camp', 'arrival', 'cues']);
@@ -34,7 +39,11 @@ export class Reel {
   readonly stills: { row: number; steps: number; race: Race }[] = [];
   /** Por dónde fue cada carro, cuatro veces por segundo: con eso se ponen las cámaras. */
   readonly spots: number[][];
-  private rescue = false;
+  /** Lo que llegó de afuera: en qué paso, y qué fue. Un número es una posición de la red, guardada en `poses`. */
+  readonly when: number[] = [];
+  readonly what: (number | Fate)[] = [];
+  poses = new Float32Array(0);
+  private heard = 0;
   private was = 0;
 
   constructor(readonly race: Race) {
@@ -54,14 +63,27 @@ export class Reel {
   }
   private still(): void { this.stills.push({ row: this.n, steps: this.steps, race: copy(this.race) }); }
   private spot(): void { this.race.racers.forEach((a, n) => { this.spots[n]!.push(a.car.x, a.car.y, a.car.z); }); }
-  /** El jugador pidió volver a la vía: pasa entre un paso y otro. */
-  rescued(): void { this.rescue = true; }
+  /** Apunta algo que ya se le hizo a la carrera. */
+  private note(v: number | Fate): void { if (!this.full) { this.when.push(this.steps); this.what.push(v); } }
+  /** El jugador pidió volver a la vía. */
+  rescued(): void { this.note((r) => back(r, 0)); }
+  /** Llegó algo de la sala: se aplica a la carrera y queda en la cinta. */
+  tell(act: Fate): void { act(this.race); this.note(act); }
+  /** Llegó la posición de un carro. Son miles, así que van juntas en una sola lista. */
+  hear(v: Float32Array): void {
+    hear(this.race, v);
+    if (this.full || v.length !== SIZE) return;
+    const o = this.heard * SIZE;
+    if (o + SIZE > this.poses.length) { const more = new Float32Array(Math.max(SIZE * 1024, this.poses.length * 2)); more.set(this.poses); this.poses = more; }
+    this.poses.set(v, o);
+    this.note(this.heard++);
+  }
   /** Va antes de avanzar la carrera, con lo mismo que se le va a dar. */
   before(i: CarInput): void {
     if (this.full) return;
     if ((this.n + 1) * ROW > this.rows.length) { const more = new Float64Array(this.rows.length * 2); more.set(this.rows); this.rows = more; }
     const c = this.race.racers[0]!.car;
-    this.rows.set([0, i.steer, i.gas, i.brake, (i.hand ? HAND : 0) + (i.nitro ? NITRO : 0) + (i.fix ? FIX : 0) + (c.manual ? MANUAL : 0) + (c.ask > 0 ? UP : c.ask < 0 ? DOWN : 0) + (this.rescue ? RESCUE : 0)], this.n * ROW);
+    this.rows.set([0, i.steer, i.gas, i.brake, (i.hand ? HAND : 0) + (i.nitro ? NITRO : 0) + (i.fix ? FIX : 0) + (c.manual ? MANUAL : 0) + (c.ask > 0 ? UP : c.ask < 0 ? DOWN : 0)], this.n * ROW);
   }
   /** Va después de avanzarla: apunta cuántos pasos fueron. */
   after(): void {
@@ -69,7 +91,6 @@ export class Reel {
     this.was = this.race.steps;
     if (this.full || !did) return;
     this.rows[this.n++ * ROW] = did;
-    this.rescue = false;
     const a = this.steps, b = (this.steps += did);
     for (let q = Math.floor(a / SPOT); q < Math.floor(b / SPOT); q++) this.spot();
     if (Math.floor(a / COPY) !== Math.floor(b / COPY)) this.still();
@@ -83,6 +104,8 @@ export class Player {
   steps = 0;
   private row = 0;
   private done = 0;
+  /** Cuántas cosas de afuera se han aplicado. */
+  private mail = 0;
   private readonly input = noInput();
   constructor(readonly reel: Reel) { this.jump(0); }
   get seconds(): number { return this.steps * DT; }
@@ -95,6 +118,10 @@ export class Player {
       for (const q of this.reel.stills) if (q.steps <= goal) s = q;
       this.race = copy(s.race); this.race.rest = 0; this.race.events.length = 0;
       this.row = s.row; this.steps = s.steps; this.done = 0;
+      // La copia se saca apenas acaba el paso: lo que llegó después de ese paso todavía no está en ella.
+      const w = this.reel.when; let lo = 0, hi = w.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (w[m]! < s.steps) lo = m + 1; else hi = m; }
+      this.mail = lo;
     }
     while (this.steps < goal && !this.end) this.step();
     this.race.events.length = 0;
@@ -103,8 +130,11 @@ export class Player {
   step(): void {
     if (this.end) return;
     const t = this.reel.rows, o = this.row * ROW, r = this.race, i = this.input, c = r.racers[0]!.car, bits = t[o + 4]!;
+    for (const { when, what, poses } = this.reel; this.mail < when.length && when[this.mail]! <= this.steps; this.mail++) {
+      const v = what[this.mail]!;
+      if (typeof v === 'number') hear(r, poses.subarray(v * SIZE, (v + 1) * SIZE)); else v(r);
+    }
     if (!this.done) {
-      if (bits & RESCUE) back(r, 0);
       i.steer = t[o + 1]!; i.gas = t[o + 2]!; i.brake = t[o + 3]!; i.hand = !!(bits & HAND); i.nitro = !!(bits & NITRO); i.fix = !!(bits & FIX);
       c.manual = !!(bits & MANUAL); c.ask = bits & UP ? 1 : bits & DOWN ? -1 : 0;
     }
