@@ -14,13 +14,19 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   6. [ ] **La música del comienzo de DAKART no le gusta.** Debe empezar la radio, y que se pueda cambiar la emisora, arriba a la derecha o algo así.
   7. [ ] **El final del rally es muy seco.** "Ya me estaba metiendo en la historia y el final fue re a…". Quiere un cierre de verdad, con premiación.
   8. [ ] (no tan urgente) **Cuando el carro queda inutilizable:** animación de un helicóptero que llega y otros carros que vienen a llevárselo, para que no sea tan abrupto.
-  9. [ ] Preguntó cuál es la diferencia entre el freno de mano y el freno normal en el celular: si él no la nota, el juego no la explica bien.
+  9. [ ] **Freno de mano en el celular: el botón se queda** (respuesta del dueño). Preguntó en qué se diferencia del normal: el normal ya derrapa solo al girar fuerte (`brakeOrDrift`). Falta que el juego lo explique mejor.
   10. [ ] **Al abrir DAKART debe salir primero su intro y luego el menú.** Hoy empieza muy de golpe.
   11. [ ] **Menú principal de DAKART: innovar.** Como está hoy le gusta. Lo que falta es lo que pasa al entrar a cada cosa: opciones que deberían llevar otras adentro, y algo visual distinto en cada una, no siempre el carro a la derecha.
   12. [ ] **Lo que sale solo cuando nadie toca nada:** quiere ver ahí una transmisión, con música de fondo y sonidos.
     - Hoy no es una grabación: a los 28 segundos arranca una carrera manejada por la máquina, dura 45, y va sin transmisión ni música (`demo` en `derrape.ts`).
-    - Propuesta de Claude, sin aprobar: poner la transmisión de verdad (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. No pesa más al descargar y cada vez sale una distinta. En la web, el navegador no deja sonar nada hasta el primer toque.
-  - **Pidió no empezar todavía** ("no hagas nada aun"): espera su señal.
+    - **Aprobado por el dueño ("que empiece como una transmisión de verdad"):** la transmisión en vivo (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. En la web, el navegador no deja sonar nada hasta el primer toque.
+  13. [ ] **Micrófono de cercanía: aprobado (2026-12-29).** Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Va directo entre jugadores y, si la red no deja, un aviso; sin servidor intermedio.
+  14. [ ] **La transmisión, más de verdad.** Primero se planea; las voces nuevas esperan los créditos (el dueño dará unos 120.000, "pero aún no").
+    - Planos del presentador con una imagen o la carrera en vivo al lado.
+    - Que a veces salga la tabla y narren cómo van las cosas.
+    - Publicidad del comienzo con lo de Mamut Herd: revisar los repositorios del dueño que son de esa marca (solo leer) y sacar de ahí nombres, logos y textos reales.
+    - Esto levanta lo que estaba detenido en "más oficio de televisión". Las cámaras que ya hay en carrera no se cambian.
+  - **Señal del dueño (2026-12-29): "necesito que hagas todo, de lo urgente que te dije para abajo", DAKART, PULSO y RASTER.** Se hace en este orden y se sigue con lo demás de la lista.
 - [idea del dueño, 2026-12-29; **sin empezar, espera su señal** ("aun no")] **Juego de ciudad y superpotencias.** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
   - **Lo que pidió:** algo como Megacity o SimCity, con su ciudad, súper realista y con mecánicas realistas: noticias, PIB, producción, problemas y sabotajes.
   - **Multijugador de superpotencias.** No solo ciudades: tal vez también empresas que se vuelven multinacionales.
@@ -28,6 +34,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - **Base:** el editor de ciudad de Velora para PC, `D:\Repositorios\velora-pc\EDITOR-DE-CIUDAD.md`. Es de otra sesión: solo se lee. Volver a leerlo antes de empezar, porque sigue cambiando.
   - **Lo que hay allí (leído el 2026-12-29):** ciudad 3D con tráfico, gente, clima y hora, 520 lotes y 18 piezas, todo de geometría propia en C#. Medido en este mismo equipo: 14 a 21 ms por cuadro a 1366 × 768.
   - **Lo que no hay:** la cámara es fija, las calles también, cada cambio rearma toda la ciudad, y no hay dinero, población ni reglas.
+  - **Agregado el 2026-12-29:** lo más realista y complejo posible. No quiere la vista desde arriba: 3D o 2.5D, tipo Age of Empires; nombró Urbek como referencia (solo el tipo de vista y de juego, sin copiar nada). La gracia son las mecánicas y la dificultad: tantas variables que sea difícil.
   - **Por decidir con el dueño:** el motor (ese documento recomienda Unity o Godot; RASTER corre en el navegador), el nombre, qué se hace desde el celular y qué se ve en la pared, y si empieza por la ciudad, los países o las empresas.
 - [en pausa, 2026-12-29] **Directo DAKART (Paso 217, D-184).** Llega a 24 o 25 cuadros por segundo y la meta es 30 fijos.
   - [Dueño] **Calor:** el sensor del equipo marca entre 89 y 90 °C, también con las pruebas cerradas. El dueño cree que por eso iba lento y tal vez lo arregla el 2026-12-30.
@@ -536,7 +543,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] **Voz para cualquier apodo en línea:** que la sala le pida cada nombre raro a ElevenLabs una sola vez y lo guarde. Necesita la clave de ElevenLabs en Cloudflare, y esa la pone el dueño. Mientras tanto se dice el país.
   - [ ] **Las 78 frases viejas de Chucho se hicieron con el plan gratis,** que no da licencia comercial. Volver a grabarlas costaría cerca de 1.500 créditos. El dueño no quiere por ahora; preguntarle antes de cobrar por DAKART.
   - [ ] Clonar la voz del dueño: "aún no".
-  - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar. (2026-12-29: lo volvió a preguntar, "es un voice chat con proximidad, ¿no?". Sí. Sigue esperando su sí para hacerlo.)
+  - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar. (2026-12-29: lo volvió a preguntar, "es un voice chat con proximidad, ¿no?". Sí. Aprobado ese día.)
 - (2026-12-27, respuestas del dueño) La pantalla dividida funciona con todos los controles. `VITE_SITE_URL` ya quedó en Cloudflare Pages. Va en la etapa 8 del rally. Los videos se los pasó a otra sesión. El sonido con audífonos quedó hecho el 2026-12-28 (D-178); falta que lo pruebe.
 - **(2026-12-27, pedido del dueño, con foto) La sala en línea de DAKART.** Ya probó el multijugador con un amigo y funciona. Falta, en este orden:
   - [x] Que se vea quién entró, sin confundirlo con la carrera anterior (Paso 203).
