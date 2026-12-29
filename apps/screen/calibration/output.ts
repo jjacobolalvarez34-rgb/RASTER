@@ -224,6 +224,12 @@ export class OutputLayer {
       this.scale = scale;
       this.cb.onScale(scale);
     }
+    // En pantallas más anchas que 16:9 (un celular acostado) los menús usan también los lados (style.css, --side).
+    // En una pared calibrada no: ahí el borde del escenario es el borde de la proyección.
+    const wall = !!this.layout.corners || this.layout.faces.length > 0 || this.showPattern;
+    const side = wall ? 0 : Math.max(0, Math.floor((window.innerWidth / scale - W) / 2));
+    document.documentElement.style.setProperty('--side', `${side}px`);
+    document.documentElement.style.setProperty('--stage-scale', scale.toFixed(4));
     this.syncFacePatterns();
     this.facesHost.hidden = !this.showPattern;
     const faces = this.layout.faces;

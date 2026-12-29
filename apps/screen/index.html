@@ -61,31 +61,33 @@
       <ul class="home-menu" id="home-menu" role="menu">
         <li role="menuitem" data-go="consola" data-testid="home-consola" class="home-play">
           <span class="home-num">01</span>
-          <b>Jugar RASTER</b>
+          <b>Jugar</b>
           <small>DAKART y todos los juegos</small>
         </li>
-        <li role="menuitem" data-go="arte" data-testid="home-arte">
+        <li role="menuitem" data-go="amigos" data-testid="home-amigos">
           <span class="home-num">02</span>
+          <b>Con amigos</b>
+          <small>En línea o en este dispositivo</small>
+        </li>
+        <li role="menuitem" data-go="fiesta" data-testid="home-fiesta" class="home-mid">
+          <span class="home-num">03</span>
+          <b>Modo Fiesta</b>
+          <small>Bares y eventos: QR, mesas y torneo</small>
+        </li>
+        <li role="menuitem" data-go="arte" data-testid="home-arte" class="home-mid">
+          <span class="home-num">04</span>
           <b>Arte</b>
           <small>Imágenes, videos y carteles con la música</small>
         </li>
-        <li role="menuitem" data-go="fiesta" data-testid="home-fiesta">
-          <span class="home-num">03</span>
-          <b>Modo Fiesta</b>
-          <small>Bares y eventos: QR, mesas, torneo y operador</small>
-        </li>
         <li role="menuitem" data-go="cuenta" data-testid="home-cuenta" class="home-minor">
-          <span class="home-num">04</span>
           <b>Cuenta</b>
           <small>Inicia sesión o crea tu cuenta</small>
         </li>
         <li role="menuitem" data-go="comunidad" data-testid="home-comunidad" class="home-minor">
-          <span class="home-num">05</span>
           <b>Comunidad</b>
           <small>Artes de otros · comparte los tuyos</small>
         </li>
         <li role="menuitem" data-go="unirse" id="home-join" data-testid="home-join" class="home-minor" hidden>
-          <span class="home-num">&rarr;</span>
           <b>Unirme</b>
           <small>Jugar en otro RASTER de este wifi, sin QR</small>
         </li>
@@ -95,7 +97,6 @@
           <small>Queda con su ícono y abre sin internet</small>
         </li>
         <li role="menuitem" data-go="salir" id="home-exit" class="home-minor" hidden>
-          <span class="home-num">06</span>
           <b>Salir</b>
           <small>Cerrar RASTER</small>
         </li>
@@ -122,6 +123,27 @@
           <small>Al inicio</small>
         </li>
       </ul>
+      <!-- Dos caminos que no se pueden confundir (D-190): con internet y sin internet. -->
+      <ul class="home-menu home-ways" id="home-amigos-menu" role="menu" aria-label="Con amigos: cómo se juntan" hidden>
+        <li role="menuitem" data-go="amigos-linea" data-testid="amigos-linea">
+          <em>Con internet</em>
+          <b>En línea</b>
+          <small>Cada quien en su celular o computador. Creas una sala de DAKART y les mandas el enlace: caben veinte.</small>
+        </li>
+        <li role="menuitem" data-go="amigos-aqui" data-testid="amigos-aqui">
+          <em>Sin internet</em>
+          <b>En este dispositivo</b>
+          <small id="amigos-aqui-text">Todos frente a la misma pantalla, con controles, teclado o celulares por QR.</small>
+        </li>
+        <li role="menuitem" data-go="amigos-vpn" id="amigos-vpn" data-testid="amigos-vpn" class="home-minor" hidden>
+          <b>Desde otra casa, por VPN</b>
+          <small>Alguien entra a esta partida desde su pared, o tú a la suya</small>
+        </li>
+        <li role="menuitem" data-go="volver" class="home-minor">
+          <b>Volver</b>
+          <small>Al inicio</small>
+        </li>
+      </ul>
       <p class="home-hint">Mando: cruz y A · Teclado: flechas y Enter · o haz clic · O: panel del operador</p>
     </section>
 
@@ -129,7 +151,8 @@
     <section class="console" id="console" data-testid="console" aria-label="Catálogo" hidden>
       <header class="console-head">
         <button class="console-back" id="console-back" type="button">&larr; Inicio</button>
-        <h1 class="console-title">Catálogo</h1>
+        <h1 class="console-title" id="console-title">Catálogo</h1>
+        <p class="console-sub" id="console-sub" hidden></p>
         <!-- La Tienda a la vista (antes solo era la última tarjeta y quedaba escondida abajo). -->
         <button class="console-back console-store" id="console-store" type="button" data-testid="console-store">Tienda <small>Y</small></button>
         <button class="console-back" id="console-music" type="button" data-testid="console-music">Música <small>F2</small></button>

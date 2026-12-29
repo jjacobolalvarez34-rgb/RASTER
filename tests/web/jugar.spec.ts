@@ -88,7 +88,7 @@ test('el catálogo de la web trae sus juegos y no ofrece lo que ahí no hay', as
   await expect(page.locator('#console-games li')).toHaveCount(GAMES.length);
   const ids = await page.locator('#console-games li').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.id));
   expect(ids).toEqual([...GAMES]);
-  // DAKART a lo ancho y con "Nuevo"; los demás, en producción.
+  // DAKART a lo grande y con "Nuevo"; los demás, en producción.
   await expect(page.locator('#console-games li.is-lead')).toContainText('Nuevo');
   await expect(page.locator('#console-games li', { hasText: 'En producción' })).toHaveCount(GAMES.length - 1);
   await expect(page.locator('#console-games li.is-sel')).toHaveAttribute('data-id', 'derrape');
@@ -105,6 +105,31 @@ test('el catálogo de la web trae sus juegos y no ofrece lo que ahí no hay', as
   await expect(page.getByTestId('console-store')).toBeHidden();
   await expect(page.locator('.console-hint')).not.toContainText('Tienda');
   await page.screenshot({ path: '.tmp/web-catalogo.png' });
+  expect(bad).toEqual([]);
+});
+
+test('Con amigos separa jugar en línea de jugar en este dispositivo', async ({ page }) => {
+  const bad = watch(page);
+  await page.goto(`${HOME}/jugar/`);
+  await page.getByTestId('home-amigos').click({ timeout: 30_000 });
+  await expect(page.getByTestId('amigos-linea')).toContainText('Con internet');
+  await expect(page.getByTestId('amigos-aqui')).toContainText('Sin internet');
+  await expect(page.getByTestId('amigos-vpn')).toBeHidden();
+  // Sin internet: solo los que se juegan entre varios aquí mismo.
+  await page.getByTestId('amigos-aqui').click();
+  await expect(page.locator('#console-title')).toHaveText('En este dispositivo');
+  const ids = await page.locator('#console-games li').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.id));
+  expect(ids).toEqual(['derrape', 'estela', 'trazo', 'oruga']);
+  await page.keyboard.press('Escape');
+  // Por "Jugar" vuelven todos.
+  await page.getByTestId('home-consola').click();
+  await expect(page.locator('#console-games li')).toHaveCount(GAMES.length);
+  await page.keyboard.press('Escape');
+  // En línea: DAKART abre directo en sus salas, no en la portada.
+  await page.getByTestId('home-amigos').click();
+  await page.getByTestId('amigos-linea').click();
+  await expect(page.frameLocator('#guest').locator('#menu')).toContainText('Multijugador', { timeout: 30_000 });
+  await expect(page.frameLocator('#guest').locator('#menu')).toContainText('Crear sala');
   expect(bad).toEqual([]);
 });
 

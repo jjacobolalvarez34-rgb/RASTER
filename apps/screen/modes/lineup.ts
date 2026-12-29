@@ -75,7 +75,7 @@ export class Lineup {
     back.addEventListener('click', () => handlers.back());
     this.startBtn.type = 'button';
     this.startBtn.className = 'lineup-btn is-main';
-    this.startBtn.textContent = 'Empezar';
+    this.startBtn.textContent = 'Jugar';
     this.startBtn.dataset.testid = 'lineup-start';
     this.startBtn.addEventListener('click', () => handlers.start());
     actions.append(back, this.startBtn);
@@ -148,7 +148,7 @@ export class Lineup {
       this.list.append(li);
     }
     this.startBtn.disabled = players === 0;
-    this.startBtn.textContent = players ? `Empezar · ${players} ${players === 1 ? 'jugador' : 'jugadores'}` : 'Empezar';
+    this.startBtn.textContent = players ? `Jugar · ${players} ${players === 1 ? 'jugador' : 'jugadores'}` : 'Jugar';
   }
 
   /** Se apretó algo en ese aparato: su tarjeta se marca un momento (para saber cuál es cuál). */

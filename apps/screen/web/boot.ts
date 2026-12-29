@@ -11,6 +11,7 @@ declare global {
   }
 }
 window.__RASTER_WEB__ = true;
+document.documentElement.classList.add('is-web'); // el catálogo ocupa todo: aquí no hay panel del QR
 
 // En la web se juega en un solo aparato: sin Modo Fiesta (celulares), sin cuenta y sin tienda.
 const hide = (sel: string) => document.querySelector<HTMLElement>(sel)?.setAttribute('hidden', '');
@@ -26,6 +27,8 @@ if (join) join.style.display = 'none';
 const touch = matchMedia('(pointer: coarse)').matches;
 const consolaHint = document.querySelector('[data-testid="home-consola"] small');
 if (consolaHint) consolaHint.textContent = touch ? 'DAKART y todos los juegos · toca uno' : 'DAKART y todos los juegos';
+const here = document.querySelector('#amigos-aqui-text');
+if (here) here.textContent = touch ? 'Todos frente a este celular, cada quien con un control conectado.' : 'Todos frente a esta pantalla, con controles o compartiendo el teclado.';
 const how = document.querySelector('.console-how');
 if (how) how.textContent = touch ? 'Toca un juego y aprieta A en el mando de la pantalla para entrar.' : 'Conecta un mando y aprieta cualquier botón, o usa el teclado (flechas o WASD).';
 // Los avisos de abajo, sin la Tienda ni el panel del operador, que aquí no existen.

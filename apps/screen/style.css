@@ -42,6 +42,19 @@ body {
   transform-origin: 0 0;
 }
 
+/* En los menús se ve también lo que sobra a los lados (--side: solo en pantallas más anchas que 16:9). */
+body:has(#home:not([hidden])) #stage,
+body:has(#console:not([hidden])) #stage {
+  overflow: visible;
+}
+
+#stage > .fx-bg,
+#stage > .fx-crt {
+  left: calc(-1 * var(--side, 0px));
+  right: calc(-1 * var(--side, 0px));
+  width: auto;
+}
+
 /* Zona segura: nada importante a menos del 5 % del borde. */
 .lobby {
   box-sizing: border-box;
@@ -1016,7 +1029,7 @@ body.mode-consola.cursor-idle {
 .home,
 .console {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--side, 0px)); /* main.ts fitStage */
   z-index: 25;
   box-sizing: border-box;
   padding: 72px 96px;
@@ -1025,6 +1038,15 @@ body.mode-consola.cursor-idle {
 /* El catálogo tiene más que mostrar: usa la zona segura justa (5 % arriba y abajo). */
 .console {
   padding: 54px 96px;
+}
+
+/* En un celular con muesca, los menús llegan a los lados: el contenido la esquiva. */
+@media (pointer: coarse) {
+  .home,
+  .console {
+    padding-left: max(96px, calc(env(safe-area-inset-left, 0px) / var(--stage-scale, 1) + 24px));
+    padding-right: max(96px, calc(env(safe-area-inset-right, 0px) / var(--stage-scale, 1) + 24px));
+  }
 }
 
 .home[hidden],
@@ -1157,9 +1179,9 @@ body.mode-consola.cursor-idle {
   background: var(--raster-red);
 }
 
-/* "Jugar RASTER": el botón grande, con una foto de DAKART que se funde hacia el texto. */
+/* "Jugar": el botón grande, con una foto de DAKART que se funde hacia el texto. */
 .home-menu li.home-play {
-  padding-block: 34px;
+  padding-block: 44px;
   color: var(--raster-white);
   background:
     linear-gradient(90deg, var(--raster-black) 60%, rgb(0 0 0 / 0.5) 76%, transparent 90%),
@@ -1206,6 +1228,79 @@ body.mode-consola.cursor-idle {
 
 .home-menu li.home-minor.is-sel::before {
   display: none;
+}
+
+/* Modo Fiesta y Arte: a la mitad, entre lo principal y lo chico. */
+.home-menu li.home-mid {
+  grid-column: span 6;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 16px;
+  padding: 18px 24px;
+}
+
+.home-menu li.home-mid .home-num {
+  font-size: 28px;
+}
+
+.home-menu li.home-mid b {
+  font-size: 42px;
+  white-space: nowrap;
+}
+
+.home-menu li.home-mid small {
+  font-size: 23px;
+}
+
+.home-menu li.home-mid.is-sel {
+  transform: translateY(-6px);
+}
+
+.home-menu li.home-mid.is-sel::before {
+  display: none;
+}
+
+/* "Con amigos": dos caminos, uno al lado del otro. La etiqueta dice lo que los separa. */
+.home-ways li:not(.home-minor) {
+  grid-column: span 6;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  row-gap: 18px;
+  padding: 32px;
+}
+
+.home-ways em {
+  justify-self: start;
+  padding: 6px 16px;
+  border: 3px solid currentColor;
+  font: 700 26px/1.2 var(--raster-font-mono);
+  color: var(--raster-white);
+}
+
+.home-ways [data-go='amigos-linea'] em {
+  color: var(--raster-black);
+  background: var(--raster-green);
+  border-color: var(--raster-green);
+}
+
+.home-ways b {
+  font-size: 58px;
+}
+
+.home-ways li:not(.home-minor).is-sel {
+  transform: translateY(-6px);
+}
+
+.home-ways li:not(.home-minor).is-sel::before {
+  display: none;
+}
+
+.home-menu.home-ways li.home-minor {
+  grid-column: span 6;
+}
+
+.home-menu.home-ways:has(#amigos-vpn[hidden]) li.home-minor {
+  grid-column: 1 / -1;
 }
 
 /* Versión nueva (D-119): una franja de lado a lado bajo la fila chica. */
@@ -1295,6 +1390,25 @@ body.mode-consola.cursor-idle {
 .console-title {
   margin: 0;
   font: 900 80px/1 var(--raster-font-display);
+  white-space: nowrap;
+}
+
+.is-together .console-title {
+  font-size: 64px;
+}
+
+.console-back {
+  white-space: nowrap;
+}
+
+.console-sub {
+  margin: 0;
+  font-size: 28px;
+  color: var(--raster-gray);
+}
+
+.console-sub[hidden] {
+  display: none;
 }
 
 .console-games {
@@ -1518,7 +1632,7 @@ img.game-art {
     font-size: 36px;
   }
 
-  .game-card.is-lead {
+  html:not(.is-web) .console:not(.is-together) .game-card.is-lead {
     height: 290px;
   }
 
@@ -1526,6 +1640,111 @@ img.game-art {
   .game-card.is-lead .game-tag {
     right: 32px;
     left: auto;
+  }
+}
+
+/* En la web no hay panel del QR: los juegos ocupan todo, de a cuatro, y DAKART vale por cuatro cuadros. */
+.is-web .console-side {
+  display: none;
+}
+
+.is-web .console {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-web .console-games {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.is-web .game-card {
+  aspect-ratio: auto;
+  height: 336px;
+}
+
+/* El dibujo, encima del nombre y no detrás. */
+.is-web .game-card:not(.is-lead) .game-cover {
+  bottom: 78px;
+}
+
+.is-web .game-card.is-lead {
+  grid-column: span 2;
+  grid-row: span 2;
+  height: 688px;
+}
+
+.is-web .game-card.is-lead .game-logo {
+  top: 34%;
+  width: 58%;
+}
+
+/* "En este dispositivo": pocos juegos, a lo grande. */
+.console.is-together .console-games {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.console.is-together .game-card {
+  aspect-ratio: auto;
+  height: 336px;
+}
+
+.console.is-together .game-card:first-child:not(.is-lead),
+.console.is-together .game-card:first-child:not(.is-lead) ~ .game-card {
+  height: 560px;
+}
+
+.console.is-together .game-card.is-lead {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  height: 336px;
+}
+
+.console.is-together .game-card.is-lead .game-logo {
+  top: 50%;
+  width: 34%;
+}
+
+/* En un celular el escenario se ve a un tercio: letras más grandes para que se lean. */
+@media (pointer: coarse) {
+  .home-menu li small,
+  .home-menu li.home-mid small,
+  .home-menu li.home-minor small {
+    font-size: 33px;
+    line-height: 1.25;
+  }
+
+  .home-ways em,
+  .home-hint,
+  .console-hint {
+    font-size: 34px;
+  }
+
+  .home .web-note {
+    font-size: 32px;
+    line-height: 1.35;
+  }
+
+  .game-tag {
+    font-size: 28px;
+  }
+
+  .game-name {
+    bottom: 62px;
+    font-size: 40px;
+  }
+
+  .game-players {
+    font-size: 33px;
+  }
+
+  /* Las teclas no van en un celular. */
+  .console-head .console-back small,
+  .pause-controls {
+    display: none;
+  }
+
+  .is-web .game-card.is-lead .game-tag {
+    right: auto;
+    left: 32px;
   }
 }
 
@@ -2465,6 +2684,18 @@ html.sim-far body {
   color: var(--raster-white);
   box-shadow: inset 6px 0 0 var(--raster-red);
 }
+.pause-list li.is-main {
+  padding-block: 20px;
+  font-size: 34px;
+  color: var(--raster-white);
+}
+.pause-list li.is-minor {
+  border-color: transparent;
+  font-size: 20px;
+}
+.pause-list li.is-minor.is-sel {
+  border-color: var(--raster-red);
+}
 .pause-help {
   margin: 18px 0 0;
   font: 14px var(--raster-font-mono);
@@ -2498,8 +2729,19 @@ html.sim-far body {
     gap: 6px;
   }
   .pause-list li {
-    padding: 7px 14px;
+    align-items: center;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 6px 14px;
     font-size: 18px;
+  }
+  .pause-list li.is-main {
+    min-height: 48px;
+    padding-block: 6px;
+    font-size: 22px;
+  }
+  .pause-list li.is-minor {
+    font-size: 16px;
   }
   .pause-list li small {
     font-size: 12px;

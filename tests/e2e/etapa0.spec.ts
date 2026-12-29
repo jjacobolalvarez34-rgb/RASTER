@@ -1562,14 +1562,20 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   }
   await expect.poll(async () => (await risco()).mode).toBe('play');
 
-  // P dentro del juego: RISCO le pide el menú a RASTER, que lo detiene y muestra cómo se juega.
+  // P dentro del juego abre la pausa de RISCO; desde ella se llega a la de RASTER, que muestra cómo se juega (D-172).
+  const askMenu = async () => {
+    await expect(frame.locator('#paused')).toBeVisible();
+    await frame.getByRole('menuitem', { name: 'Configuración RASTER' }).click();
+    await expect(page.getByTestId('pause')).toBeVisible();
+  };
   await frame.locator('body').press('KeyP');
-  await expect(page.getByTestId('pause')).toBeVisible();
+  await askMenu();
   await expect.poll(async () => (await risco()).paused).toBe(true);
   await expect(page.getByTestId('pause-controls')).toContainText('dash');
   await expect(page.getByTestId('pause-otra')).toBeVisible();
 
   // Sonido: la opción cambia en el sitio, sin cerrar el menú.
+  await page.getByTestId('pause-ajustes').click();
   const label = page.getByTestId('pause-sonido').locator('b');
   const before = await label.innerText();
   await label.click();
@@ -1577,14 +1583,16 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   await label.click();
   await expect(label).toHaveText(before);
 
-  // Seguir: el juego sigue.
+  // Volver de los ajustes a la pausa, y de ahí a la del juego: la partida sigue desde la suya.
+  await page.getByTestId('pause-atras').click();
+  await expect(page.getByTestId('pause-ajustes')).toHaveClass(/is-sel/);
   await page.getByTestId('pause-seguir').click();
   await expect(page.getByTestId('pause')).toBeHidden();
-  await expect.poll(async () => (await risco()).paused).toBe(false);
+  await expect(frame.locator('#paused')).toBeVisible();
 
   // Ajustar proyección: el juego queda quieto y escondido mientras se calibra; al salir vuelve el menú.
-  await frame.locator('body').press('KeyP');
-  await expect(page.getByTestId('pause')).toBeVisible();
+  await askMenu();
+  await page.getByTestId('pause-ajustes').click();
   await page.getByTestId('pause-proyeccion').click();
   const overlay = page.locator('.calib-overlay');
   await expect(overlay).toBeVisible();
@@ -1597,11 +1605,12 @@ test('paridad: RISCO pide la pausa de RASTER, se detiene, muestra sus controles 
   await expect(page.locator('#guest')).toHaveCSS('visibility', 'visible');
   expect((await risco()).paused).toBe(true);
   await page.getByTestId('pause-seguir').click();
+  await frame.getByRole('menuitem', { name: 'Seguir' }).click();
   await expect.poll(async () => (await risco()).paused).toBe(false);
 
   // Volver a empezar: cualquier invitado se carga de nuevo (RISCO vuelve a su portada).
   await frame.locator('body').press('KeyP');
-  await expect(page.getByTestId('pause')).toBeVisible();
+  await askMenu();
   await page.getByTestId('pause-otra').click();
   await expect(page.getByTestId('pause')).toBeHidden();
   await expect(frame.getByRole('heading', { name: 'RISCO' })).toBeVisible({ timeout: 15_000 });
@@ -1917,7 +1926,7 @@ test('teclado en pantalla: con el mando se escribe en la cuenta (letras, mayúsc
   await page.goto(`${SCREEN}/`);
   await expect(page.getByTestId('home')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
-  // Abajo tres veces (Jugar, Arte, Fiesta, Cuenta), A: "Cuenta". El correo recibe el foco y, como se
+  // Abajo tres veces (Jugar, Con amigos, Fiesta, Cuenta), A: "Cuenta". El correo recibe el foco y, como se
   // viene usando el mando, sale el teclado.
   await tap(13);
   await tap(13);
@@ -2023,7 +2032,9 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
   const paused = () => page.evaluate(() => (window as unknown as { __raster: { estela: { paused: boolean } | null } }).__raster.estela?.paused ?? null);
 
-  // A: Estela ("¿Quién juega?" con el mando adentro; A otra vez empieza). Start: pausa y se detiene.
+  // Hasta Estela y A ("¿Quién juega?" con el mando adentro; A otra vez empieza). Start: pausa y se detiene.
+  const picked = page.locator('.game-card.is-sel');
+  for (let k = 0; k < 8 && (await picked.getAttribute('data-id')) !== 'estela'; k++) await tap(15);
   await tap(0);
   await expect(page.getByTestId('lineup-pad-0')).toHaveClass(/is-in/);
   await tap(0);
@@ -2043,6 +2054,7 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   await page.keyboard.press('KeyP');
   await expect(page.getByTestId('pause')).toBeVisible();
   // Modo liviano (equipos lentos): se prende y se apaga desde la pausa, y queda guardado en el equipo.
+  await page.getByTestId('pause-ajustes').click();
   const liviano = page.getByTestId('pause-liviano');
   await expect(liviano).toContainText('Modo liviano: apagado');
   await liviano.click();
@@ -2051,6 +2063,7 @@ test('pausa con Start (Estela) y mando completo en PULSO (gatillos con raster-pa
   expect(await page.evaluate(() => localStorage.getItem('raster-liviano'))).toBe('si');
   await liviano.click();
   await expect(page.locator('body')).not.toHaveClass(/\blite\b/);
+  await page.keyboard.press('Escape'); // de los ajustes a la pausa, no al juego
   await page.getByTestId('pause-catalogo').click();
   await expect(page.getByTestId('console')).toBeVisible();
   await expect(page.getByTestId('pause')).toBeHidden();
@@ -2959,9 +2972,9 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
   };
   const home = page.getByTestId('home');
   const sel = (id: string) => expect(page.getByTestId(id)).toHaveClass(/is-sel/);
-  /** Baja con la cruz hasta la opción del inicio (el orden ya se probó en el primer paso). */
+  /** Avanza con la cruz hasta la opción del inicio (el orden ya se probó en el primer paso). */
   const goTo = async (id: string) => {
-    for (let k = 0; k < 7 && !(await page.getByTestId(id).getAttribute('class'))?.includes('is-sel'); k++) await tap('down');
+    for (let k = 0; k < 8 && !(await page.getByTestId(id).getAttribute('class'))?.includes('is-sel'); k++) await tap('right');
     await sel(id);
   };
 
@@ -2970,16 +2983,40 @@ test('todo el recorrido solo con mando: inicio, catálogo, tienda, juego, pausa,
     await expect(home).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
     await sel('home-consola');
-    for (const id of ['home-arte', 'home-fiesta', 'home-cuenta', 'home-comunidad']) {
+    // A la derecha, una por una; en el navegador no está "Salir": al final vuelve a Jugar.
+    for (const id of ['home-amigos', 'home-fiesta', 'home-arte', 'home-cuenta', 'home-comunidad', 'home-consola']) {
+      await tap('right');
+      await sel(id);
+    }
+    await tap('left');
+    await sel('home-comunidad');
+    // Arriba y abajo, por filas.
+    for (const id of ['home-arte', 'home-amigos', 'home-consola']) {
+      await tap('up');
+      await sel(id);
+    }
+    for (const id of ['home-amigos', 'home-fiesta', 'home-cuenta', 'home-consola']) {
       await tap('down');
       await sel(id);
     }
-    await tap('down'); // en el navegador no está "Salir": vuelve a Jugar
-    await sel('home-consola');
-    await tap('up');
-    await sel('home-comunidad');
-    await tap('down');
-    await sel('home-consola');
+  });
+
+  await test.step('Con amigos: los dos caminos; "En este dispositivo" solo trae los de varios', async () => {
+    await goTo('home-amigos');
+    await tap('a');
+    await sel('amigos-linea');
+    await tap('b');
+    await sel('home-amigos');
+    await tap('a');
+    await tap('right');
+    await sel('amigos-aqui');
+    await tap('a');
+    await expect(page.getByTestId('console')).toContainText('En este dispositivo');
+    await expect(page.getByTestId('console-games')).toContainText('SLATER.IO');
+    await expect(page.getByTestId('console-games')).not.toContainText('Tienda');
+    await tap('b');
+    await expect(home).toBeVisible();
+    await goTo('home-consola');
   });
 
   const games = page.getByTestId('console-games');
@@ -3574,9 +3611,9 @@ test('ORUGA: cada uno arma su tanque (celular en la sala, teclado en "¿Quién j
   const local = await ctx.newPage();
   await local.goto(`${SCREEN}/?modo=consola`);
   await expect.poll(() => local.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready), { timeout: 25_000 }).toBe(true);
-  await local.keyboard.press('ArrowRight');
-  await local.keyboard.press('ArrowRight');
-  await expect(local.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'oruga');
+  const picked = local.locator('.game-card.is-sel');
+  for (let k = 0; k < 8 && (await picked.getAttribute('data-id')) !== 'oruga'; k++) await local.keyboard.press('ArrowRight');
+  await expect(picked).toHaveAttribute('data-id', 'oruga');
   await local.keyboard.press('Enter');
   const card = local.getByTestId('lineup-kb-0');
   await expect(card).toHaveClass(/is-in/);
@@ -3627,12 +3664,10 @@ test('celular en "Jugar": el mando táctil elige TRAZO, entra, camina y Salir vu
       el.dispatchEvent(new PointerEvent('pointerup', init));
     });
   await page.locator('.game-card[data-id="trazo"]').tap();
-  // Quien toca es quien juega: ya está adentro, y los menús se tocan sin el mando encima (D-179).
-  await expect(page.getByTestId('lineup-pad-8')).toHaveClass(/is-in/);
-  await expect(page.getByTestId('lineup-pad-8')).toContainText('En pantalla');
-  await expect(dpad).toBeHidden();
-  await page.getByTestId('lineup-start').tap();
+  // Quien toca es quien juega: si está solo no se le pregunta quién juega (D-190), y los menús se tocan sin el mando encima (D-179).
   await expect(page.getByTestId('mode-cards')).toBeVisible();
+  await expect(page.getByTestId('lineup-start')).toBeHidden();
+  await expect(dpad).toBeHidden();
   await expect(page.getByTestId('touch-back')).toBeVisible();
   await page.locator('.mode-card').first().tap(); // juntos contra las sombras
   await expect(page.getByTestId('mode-cards')).toBeHidden();

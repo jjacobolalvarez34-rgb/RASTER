@@ -117,7 +117,7 @@ const DAKART_TO_GET: CatalogItem = {
 const ESTELA: CatalogItem = {
   id: 'estela',
   name: 'SLATER.IO',
-  players: '1 a 6 jugadores',
+  players: '1 a 6, misma pantalla',
   blurb: 'Cada uno deja una estela de luz. Choca y quedas fuera. Solo: contra bots.',
   min: 1,
 };
@@ -143,7 +143,7 @@ const TIENDA: CatalogItem = {
 const TRAZO: CatalogItem = {
   id: 'trazo',
   name: 'STICKBRAWL',
-  players: '1 a 4 jugadores',
+  players: '1 a 4, misma pantalla',
   blurb: 'Un stickman con armas contra sombras. Camina por la pared y por las caras de una caja.',
   min: 1,
 };
@@ -152,7 +152,7 @@ const TRAZO: CatalogItem = {
 const ORUGA: CatalogItem = {
   id: 'oruga',
   name: 'TANKS TANKS',
-  players: '1 a 4 jugadores',
+  players: '1 a 4, misma pantalla',
   blurb: 'Tanques que se disparan en arco y rompen la tierra. Gana el primero en ganar 3 rondas.',
   min: 1,
 };
@@ -308,7 +308,7 @@ export class Modes {
 
   private readonly home = byId('home');
   /** Menús del inicio: el principal y el de Modo Fiesta (local u online). */
-  private readonly homeMenus = [byId('home-menu'), byId('home-fiesta-menu')];
+  private readonly homeMenus = [byId('home-menu'), byId('home-fiesta-menu'), byId('home-amigos-menu')];
   private homePage = 0;
   private readonly consoleEl = byId('console');
   private readonly games = byId('console-games');
@@ -324,6 +324,7 @@ export class Modes {
     const w = window as unknown as { RasterApp?: { quit?: () => void } };
     this.isApp = !!w.RasterApp?.quit || /Electron/i.test(navigator.userAgent);
     byId('home-exit').hidden = !this.isApp;
+    byId('amigos-vpn').hidden = !opts.openVpn;
     // Unirme a otro RASTER (D-086): en la app de Android, donde el celular es la pantalla y el
     // control a la vez. `?unirse` lo muestra en cualquier lado (pruebas).
     byId('home-join').hidden = !((/Android/i.test(navigator.userAgent) && !!w.RasterApp) || new URLSearchParams(location.search).has('unirse'));
@@ -625,11 +626,18 @@ export class Modes {
 
   // ─── Inicio ───
 
-  /** Cambia de menú en el inicio (0: principal, 1: Modo Fiesta). */
+  /** Cambia de menú en el inicio (0: principal, 1: Modo Fiesta, 2: Con amigos). Al volver, el cursor queda en la opción por la que se entró. */
   private showHomePage(page: number): void {
+    const from = ['', 'fiesta', 'amigos'][this.homePage];
     this.homePage = page;
     this.homeMenus.forEach((m, i) => (m.hidden = i !== page));
-    this.selectHome(0);
+    this.selectHome(page === 0 && from ? Math.max(0, this.homeItems().findIndex((li) => li.dataset.go === from)) : 0);
+  }
+
+  /** La cruz en el inicio: a los lados, la opción que sigue; arriba y abajo, la otra fila. */
+  private moveHome(dir: 'left' | 'right' | 'up' | 'down'): void {
+    if (dir === 'left' || dir === 'right') this.selectHome(this.homeSel + (dir === 'right' ? 1 : -1));
+    else this.selectHome(otherRow(this.homeItems(), this.homeSel, dir));
   }
 
   private homeItems(): HTMLElement[] {
@@ -645,10 +653,14 @@ export class Modes {
 
   private activateHome(li: HTMLElement | undefined = this.homeItems()[this.homeSel]): void {
     const go = li?.dataset.go;
-    const shut = go === 'consola' || go === 'arte' || go === 'fiesta' || go === 'unirse' ? this.closing('raster') : undefined;
+    const shut = go === 'consola' || go === 'arte' || go === 'fiesta' || go === 'unirse' || go === 'amigos' ? this.closing('raster') : undefined;
     if (shut) this.openNotice(shut);
-    else if (go === 'consola') this.go(go);
+    else if (go === 'consola') this.openCatalog();
     else if (go === 'fiesta') this.showHomePage(1);
+    else if (go === 'amigos') this.showHomePage(2);
+    else if (go === 'amigos-aqui') this.openCatalog(true);
+    else if (go === 'amigos-linea') this.playOnline();
+    else if (go === 'amigos-vpn') this.opts.openVpn?.();
     else if (go === 'fiesta-local') {
       this.showHomePage(0);
       // Desde el menú se entra a la sala de espera (QR, código, mesas), no a lo último que se
@@ -664,6 +676,25 @@ export class Modes {
     else if (go === 'comunidad') this.opts.openCommunity?.();
     else if (go === 'arte') this.opts.openArt?.();
     else if (go === 'unirse') void this.searchJoin();
+  }
+
+  /** `together`: solo lo que se juega entre varios en este dispositivo ("Con amigos", sin internet). */
+  private openCatalog(together = false): void {
+    this.showHomePage(0);
+    this.online = false;
+    if (this.together !== together) {
+      this.together = together;
+      this.gameSel = 0;
+      this.renderGames();
+    }
+    this.go('consola');
+  }
+
+  /** En línea: abre DAKART directo en sus salas. Si no está bajado, lleva a la Tienda. */
+  private playOnline(): void {
+    this.openCatalog();
+    this.online = true;
+    this.launch(this.catalog().findIndex((c) => c.id === LEAD || c === DAKART_TO_GET));
   }
 
   /** Busca otros RASTER en el wifi y muestra sus salas para entrar como jugador (D-086). */
@@ -811,7 +842,20 @@ export class Modes {
 
   // ─── Catálogo ───
 
+  private together = false;
+  /** Se entró por "En línea": DAKART abre en sus salas. */
+  private online = false;
+
   private catalog(): CatalogItem[] {
+    const all = this.wholeCatalog();
+    // Con los dedos DAKART no se puede partir en dos: ahí los amigos van en línea.
+    if (!this.together) return all;
+    return all
+      .filter((c) => c === ESTELA || c === TRAZO || c === ORUGA || (c.id === LEAD && c !== DAKART_TO_GET && !this.touch))
+      .map((c) => (c.id === LEAD ? { ...c, players: '2 a 4, pantalla partida' } : c));
+  }
+
+  private wholeCatalog(): CatalogItem[] {
     const guest = (g: GuestGame): CatalogItem => ({
       id: g.id,
       name: g.name,
@@ -822,7 +866,7 @@ export class Modes {
     });
     const lead = this.guests.find((g) => g.id === LEAD);
     return [
-      ...(lead ? [{ ...guest(lead), players: 'Solo o multijugador' }] : window.__RASTER_WEB__ ? [] : [DAKART_TO_GET]),
+      ...(lead ? [{ ...guest(lead), players: 'Solo o en línea' }] : window.__RASTER_WEB__ ? [] : [DAKART_TO_GET]),
       ...this.guests.filter((g) => g.id === NEXT).map(guest),
       ESTELA,
       TRAZO,
@@ -850,6 +894,11 @@ export class Modes {
   }
 
   private renderGames(): void {
+    byId('console-title').textContent = this.together ? 'En este dispositivo' : 'Catálogo';
+    const sub = byId('console-sub');
+    sub.hidden = !this.together;
+    sub.textContent = this.touch ? 'Sin internet, un control por persona' : 'Sin internet, todos en la misma pantalla';
+    this.consoleEl.classList.toggle('is-together', this.together);
     this.games.replaceChildren(
       ...this.catalog().map((item, i) => {
         const li = document.createElement('li');
@@ -873,16 +922,8 @@ export class Modes {
 
   /** La cruz sobre los cuadros: a los lados pasa al siguiente; arriba y abajo cambia de fila. */
   private moveGame(dir: 'left' | 'right' | 'up' | 'down'): void {
-    const n = this.games.children.length;
-    if (dir === 'left' || dir === 'right') return this.selectGame(this.gameSel + (dir === 'right' ? 1 : -1));
-    const cols = getComputedStyle(this.games).gridTemplateColumns.split(' ').length;
-    // El primero (DAKART) ocupa su fila entero; los cuadros van debajo.
-    const rowOf = (i: number) => (i === 0 ? 0 : 1 + Math.floor((i - 1) / cols));
-    const col = this.gameSel === 0 ? 0 : (this.gameSel - 1) % cols;
-    const lastRow = rowOf(n - 1);
-    // Al pasarse de la última fila vuelve a la primera, y al revés. La última puede estar incompleta.
-    const row = (rowOf(this.gameSel) + (dir === 'down' ? 1 : -1) + lastRow + 1) % (lastRow + 1);
-    this.selectGame(row === 0 ? 0 : Math.min(1 + (row - 1) * cols + col, n - 1));
+    if (dir === 'left' || dir === 'right') this.selectGame(this.gameSel + (dir === 'right' ? 1 : -1));
+    else this.selectGame(otherRow([...this.games.children] as HTMLElement[], this.gameSel, dir));
   }
 
   private selectGame(i: number, reveal = true): void {
@@ -938,6 +979,8 @@ export class Modes {
       this.openLineup(item, by);
       return;
     }
+    if (item.id === LEAD) enterAt(this.online || this.together ? 'amigos' : null);
+    this.online = false;
     sock.emit('screen:guest', item.id);
   }
 
@@ -954,6 +997,17 @@ export class Modes {
     this.lineupGame = item;
     this.startPending = null;
     if (by) this.joinInput(by);
+    // En el celular, si solo está quien tocó no hay nada que preguntar. En ORUGA sí: ahí se arma el tanque.
+    if (by === `pad:${TOUCH_PAD}` && item !== ORUGA && this.padInfo.length === 1 && this.lineupCount() === 1) {
+      this.lineupStart();
+      window.setTimeout(() => {
+        if (this.lineupGame !== item || !this.startPending) return;
+        this.lineup.open(item.name, item.id); // el servidor se demora: se muestra quién está mientras llega
+        this.renderLineup();
+        this.syncTouch();
+      }, 700);
+      return;
+    }
     this.lineup.open(item.name, item.id);
     this.renderLineup();
   }
@@ -1304,33 +1358,52 @@ export class Modes {
     if (this.roomMode === 'invitado') this.openPause(fromGame);
   }
 
-  private openPause(fromGame = false): void {
+  private openPause(fromGame = false, at = 'seguir'): void {
     if (this.mode !== 'consola' || this.roomMode === 'lobby' || this.pause.isOpen) return;
     const own = this.roomMode === 'estela' || this.roomMode === 'trazo' || this.roomMode === 'oruga';
     const guest = this.roomMode === 'invitado';
-    const items: PauseItem[] = [{ id: 'seguir', label: fromGame ? 'Volver al juego' : 'Seguir' }];
-    // Con los dedos, lo que más se busca va arriba y a la vista; ajustar el proyector y las teclas sobran (D-179).
-    const fingers = !!this.touch;
-    if (fingers) items.push({ id: 'catalogo', label: 'Catálogo de juegos' });
+    const items: PauseItem[] = [{ id: 'seguir', label: fromGame ? 'Volver al juego' : 'Seguir', look: 'main' }];
     if (own || guest) items.push({ id: 'otra', label: 'Volver a empezar' });
+    items.push({ id: 'catalogo', label: 'Cambiar de juego' });
+    items.push({ id: 'ajustes', label: 'Ajustes', hint: this.touch ? 'Sonido y música' : 'Sonido, música y proyección' });
+    items.push({ id: 'inicio', label: 'Salir al inicio', look: 'minor' });
     if (own) {
-      if (this.opts.calibrate && !fingers) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
       this.opts.socket()?.emit('screen:pause', true);
       this.pausedByMenu = true;
     }
-    if (guest) {
-      if (this.opts.calibrate && !fingers) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
-      this.pauseGuest(true);
-    }
-    const snd = this.opts.sound;
-    if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: fingers ? 'Toca para cambiar' : 'A para cambiar' });
-    const lite = this.opts.lite;
-    if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
-    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: fingers ? '' : 'F2, o LB y RB juntos fuera del juego' });
-    if (!fingers) items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' }, { id: 'catalogo', label: 'Catálogo de juegos' });
-    items.push({ id: 'inicio', label: 'Salir al inicio' });
-    this.pause.open(items, 0, this.controlsHelp());
+    if (guest) this.pauseGuest(true);
+    this.pauseFromGame = fromGame;
+    this.inSettings = false;
+    this.pause.setTitle('Pausa');
+    this.pause.open(items, items.findIndex((it) => it.id === at), this.controlsHelp());
     this.syncTouch();
+  }
+
+  private pauseFromGame = false;
+  private inSettings = false;
+  /** Los ajustes van aparte: se tocan de vez en cuando y tapaban lo que se busca siempre (D-190). */
+  private openPauseSettings(): void {
+    // Con los dedos, ajustar el proyector y medir el retraso sobran (D-179).
+    const fingers = !!this.touch;
+    const snd = this.opts.sound;
+    const lite = this.opts.lite;
+    const items: PauseItem[] = [];
+    if (snd) items.push({ id: 'sonido', label: snd.muted ? 'Sonido: apagado' : 'Sonido: prendido', hint: fingers ? 'Toca para cambiar' : 'A para cambiar' });
+    if (this.opts.openMusic) items.push({ id: 'musica', label: 'Música', hint: fingers ? '' : 'F2, o LB y RB juntos fuera del juego' });
+    if (lite) items.push({ id: 'liviano', label: lite.on ? 'Modo liviano: prendido' : 'Modo liviano: apagado', hint: 'Para equipos lentos' });
+    if (this.opts.calibrate && !fingers) items.push({ id: 'proyeccion', label: 'Ajustar proyección', hint: 'Si se movió el proyector' });
+    if (!fingers) items.push({ id: 'retraso', label: 'Prueba de retraso', hint: 'Si se siente lento en el proyector' });
+    items.push({ id: 'atras', label: 'Volver', look: 'minor' });
+    this.inSettings = true;
+    this.pause.setTitle('Ajustes');
+    this.pause.open(items);
+  }
+
+  /** B o Esc: de los ajustes a la pausa, y de la pausa al juego. */
+  private backPause(): void {
+    if (!this.inSettings) return this.closePause();
+    this.pause.close();
+    this.openPause(this.pauseFromGame, 'ajustes');
   }
 
   /** Cómo se juega lo que está en pantalla, en una línea (va en el menú de pausa). */
@@ -1385,6 +1458,8 @@ export class Modes {
 
   private pickPause(id: string): void {
     if (id === 'seguir') this.closePause();
+    else if (id === 'ajustes') this.openPauseSettings();
+    else if (id === 'atras') this.backPause();
     else if (id === 'otra') {
       this.closePause(false);
       this.pausedByMenu = false;
@@ -1589,8 +1664,7 @@ export class Modes {
     }
     if (this.mode === 'inicio') {
       if (!pressed || this.opts.blocked?.()) return;
-      if (button === 'up' || button === 'left') this.selectHome(this.homeSel - 1);
-      else if (button === 'down' || button === 'right') this.selectHome(this.homeSel + 1);
+      if (button === 'up' || button === 'down' || button === 'left' || button === 'right') this.moveHome(button);
       else if (button === 'a' || button === 'start') this.activateHome();
       else if (button === 'b' && this.homePage > 0) this.showHomePage(0);
       return;
@@ -1637,7 +1711,8 @@ export class Modes {
       if (button === 'up' || button === 'left') this.pause.move(-1);
       else if (button === 'down' || button === 'right') this.pause.move(1);
       else if (button === 'a') this.pause.accept();
-      else if (button === 'b' || button === 'start') this.closePause();
+      else if (button === 'b') this.backPause();
+      else if (button === 'start') this.closePause();
       return;
     }
     if (this.roomMode === 'lobby') {
@@ -1726,8 +1801,7 @@ export class Modes {
     }
     if (this.mode === 'inicio') {
       if (!pressed) return;
-      if (action === 'up' || action === 'left') this.selectHome(this.homeSel - 1);
-      else if (action === 'down' || action === 'right') this.selectHome(this.homeSel + 1);
+      if (action === 'up' || action === 'down' || action === 'left' || action === 'right') this.moveHome(action);
       else if (action === 'a') this.activateHome();
       else if ((e.code === 'Escape' || e.code === 'Backspace') && this.homePage > 0) this.showHomePage(0);
       else return;
@@ -1807,7 +1881,8 @@ export class Modes {
       if (action === 'up' || action === 'left') this.pause.move(-1);
       else if (action === 'down' || action === 'right') this.pause.move(1);
       else if (action === 'a') this.pause.accept();
-      else if (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Backspace') this.closePause();
+      else if (e.code === 'KeyP') this.closePause();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.backPause();
       return;
     }
     if (this.roomMode === 'estela' || this.roomMode === 'trazo' || this.roomMode === 'oruga') {
@@ -1924,6 +1999,33 @@ function updateText(s: UpdateState): string {
   if (s.phase === 'lista') return s.how === 'guarda' ? `La ${s.version} está lista: guardar en Descargas` : `La ${s.version} está lista: instalar`;
   if (s.phase === 'error') return `${s.error ?? 'No se pudo bajar'}`;
   return `Salió la ${s.version} (${s.mb} MB)`;
+}
+
+/** El elemento de la fila de arriba o de abajo que queda más cerca; pasada la última fila, da la vuelta. */
+function otherRow(items: HTMLElement[], from: number, dir: 'up' | 'down'): number {
+  const at = items[from];
+  if (!at) return 0;
+  const down = dir === 'down';
+  const top = (e: HTMLElement): number => e.offsetTop;
+  const bottom = (e: HTMLElement): number => e.offsetTop + e.offsetHeight;
+  const x = at.offsetLeft + at.offsetWidth / 2;
+  // Entre bordes, no entre centros: la foto grande de DAKART ocupa dos filas.
+  const beyond = items.filter((e) => (down ? top(e) >= bottom(at) - 2 : bottom(e) <= top(at) + 2));
+  const pool = beyond.length ? beyond : items;
+  const edge = down ? Math.min(...pool.map(top)) : Math.max(...pool.map(bottom));
+  const row = pool.filter((e) => Math.abs((down ? top(e) : bottom(e)) - edge) < 8);
+  const far = (e: HTMLElement): number => Math.max(0, e.offsetLeft - x, x - e.offsetLeft - e.offsetWidth);
+  return items.indexOf(row.reduce((a, b) => (far(b) < far(a) ? b : a)));
+}
+
+/** Le deja dicho a DAKART en qué menú abrir (lo lee y lo borra al arrancar). */
+function enterAt(menu: 'amigos' | null): void {
+  try {
+    if (menu) sessionStorage.setItem('dakart.entrar', menu);
+    else sessionStorage.removeItem('dakart.entrar');
+  } catch {
+    /* sin permiso para guardar: abre en su portada */
+  }
 }
 
 function isAction(b: PadButton): b is Action {

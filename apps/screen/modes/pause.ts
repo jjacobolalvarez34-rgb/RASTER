@@ -6,6 +6,8 @@ export interface PauseItem {
   id: string;
   label: string;
   hint?: string;
+  /** Cuánto pesa: la que casi siempre se busca va grande; la que casi nunca, chica. */
+  look?: 'main' | 'minor';
 }
 
 export class PauseMenu {
@@ -74,7 +76,7 @@ export class PauseMenu {
     this.list.innerHTML = items
       .map(
         (it, i) =>
-          `<li role="menuitem" data-id="${esc(it.id)}" data-i="${i}" data-testid="pause-${esc(it.id)}"><b>${esc(it.label)}</b>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}</li>`,
+          `<li role="menuitem"${it.look ? ` class="is-${it.look}"` : ''} data-id="${esc(it.id)}" data-i="${i}" data-testid="pause-${esc(it.id)}"><b>${esc(it.label)}</b>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}</li>`,
       )
       .join('');
     this.el.hidden = false;
