@@ -43,7 +43,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [ ] Directo completo contra un servidor local, con corte y reconexión; micrófono; que el sonido caiga con la imagen; una hora seguida; Liviana y 768.
   - [ ] Ícono y programa para abrir con doble clic.
   - [Dueño] Revisar en YouTube Studio que su canal pueda transmitir en vivo; la primera vez puede tardar hasta 24 horas.
-  - [ ] En Ultra, la sombra de contacto deja una trama de cuadritos en la sal y la nieve.
+  - [x] (Paso 227) En Ultra, la sombra de contacto deja una trama de cuadritos en la sal y la nieve.
 - [hecho 2026-12-28] **RASTER 0.6.5 publicada por el dueño.** Los seis archivos son iguales a los compilados y su RASTER instalado ya es la 0.6.5.
 - [hecho 2026-12-28, Paso 214; sale en la próxima versión instalable] (2026-12-28) **Portada de RASTER: dos textos se montan abajo a la izquierda.** Lo vio el dueño: mientras conecta, el recuadro "Conectando con el servidor…" (`#status`, `apps/screen/index.html:160`) queda encima de la ayuda "Mando: cruz y A · Teclado: flechas y Enter…". Darle a cada uno su sitio y mirarlo en computador y celular. No entra en el instalador 0.6.4 ya hecho.
 - [hecho 2026-12-28, Paso 215, D-183, DAKART 1.0.5; falta que el dueño lo pruebe] (2026-12-28) **DAKART: que alguien pueda ir a ayudar a quien quedó dañado del todo.** Palabras del dueño: "que en multijugador y en general, te puedan ayudar si te quedas absolutamente dañado… que alguien pueda ir a ayudarte". Por diseñar antes de tocar código:
@@ -379,7 +379,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [retomado y hecho en parte el 2026-12-29, D-192] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas. Le gusta como está y no quiere que se cambie. Si se retoma, como opción aparte y apagada.
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
-  - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
+  - [x] (Paso 227, D-193; falta que el dueño publique la sala con `pnpm publicar` y lo pruebe con amigos) **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.
   - [ ] (2026-12-26, pedido del dueño; va después de las montañas y la música) **DAKART, que una carrera se sienta como una etapa del Dakar:**
     - [hecho 2026-12-26; falta que el dueño lo vea] **Inicio por escenas,** cada una se salta con B, igual que la largada: (1) animación del logo con montañas al fondo e imágenes que van pasando, de paisajes, carretera y ambientes; (2) los narradores salen, dicen dónde estamos y quiénes compiten; (3) tomas de las carpas y los equipos preparándose; (4) el mapa completo con las rutas posibles, sencillo; y luego la largada. La animación del logo la entrega el dueño. Usar las cámaras que ya hay y el dron.
     - **Voz con nombres de jugadores en línea** (pregunta del dueño: "con la misma voz armar un audio para cualquier palabra"). Propuesta: grabar números, países y carros, y nombrar así a cualquiera; después, que la sala pida cada nombre a ElevenLabs una vez y lo guarde. Necesita créditos y, para cobrar, un plan pago.

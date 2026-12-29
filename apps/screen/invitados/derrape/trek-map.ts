@@ -39,6 +39,10 @@ export class TrekMap {
   private last: [number, number] = [1e9, 1e9];
   /** Metros recorridos. */
   gone = 0;
+  /** El punto que marcó el copiloto. Se borra al llegar. */
+  mark: [number, number] | null = null;
+  /** La mira con la que se marca, de 0 a 1 sobre la carta grande. */
+  aim: [number, number] | null = null;
 
   constructor(private readonly small: HTMLCanvasElement, private readonly strip: HTMLCanvasElement, private readonly big: HTMLCanvasElement) {
     this.g = small.getContext('2d')!;
@@ -76,6 +80,7 @@ export class TrekMap {
     this.peaks = summits(w);
     this.last = [1e9, 1e9];
     this.gone = 0;
+    this.mark = this.aim = null;
   }
 
   private follow(r: Race): void {
@@ -132,6 +137,14 @@ export class TrekMap {
     });
     // De los rivales solo se sabe si están cerca: como el polvo que se ve en el horizonte. A los amigos se les ve siempre, con su nombre.
     r.racers.forEach((a, n) => { if (n && !a.out && (a.id !== undefined || Math.hypot(a.car.x - me.x, a.car.z - me.z) < 900)) { g.fillStyle = a.sos ? '#e4572e' : '#2e6bff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(a.car.x), Y(a.car.z), 6 * big, 0, 7); g.fill(); g.stroke(); if (a.id !== undefined) { g.font = `700 ${all ? 19 : 15}px 'IBM Plex Mono', monospace`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(244,238,222,.9)'; g.strokeText(a.name, X(a.car.x) + 10 * big, Y(a.car.z)); g.fillStyle = INK; g.fillText(a.name, X(a.car.x) + 10 * big, Y(a.car.z)); } } });
+    if (this.mark) this.pin(g, X(this.mark[0]), Y(this.mark[1]), big);
+    if (all && this.aim) {
+      const x = this.aim[0] * S, y = this.aim[1] * S;
+      g.strokeStyle = INK; g.lineWidth = 3;
+      g.beginPath(); g.arc(x, y, 20, 0, 7);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { g.moveTo(x + a * 10, y + b * 10); g.lineTo(x + a * 34, y + b * 34); }
+      g.stroke();
+    }
     axes(me, M);
     g.save();
     g.translate(X(me.x), Y(me.z));
@@ -141,6 +154,15 @@ export class TrekMap {
     g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill();
     g.restore();
   }
+
+  /** El banderín de la marca. */
+  private pin(g: CanvasRenderingContext2D, x: number, y: number, k: number): void {
+    g.fillStyle = '#f5a623'; g.strokeStyle = '#1a1210'; g.lineWidth = 2.4 * k; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 26 * k); g.lineTo(x + 19 * k, y - 19 * k); g.lineTo(x, y - 12 * k); g.fill(); g.stroke();
+    g.beginPath(); g.arc(x, y, 3.4 * k, 0, 7); g.fill(); g.stroke();
+  }
+  /** Qué punto del mundo queda en ese lugar de la carta grande, de 0 a 1. */
+  spot(u: number, v: number): [number, number] { return [(0.5 - u) * SIDE, (0.5 - v) * SIDE]; }
 
   /** La carta entera para la apertura: las rutas conocidas se van trazando y los hitos aparecen al pasar por ellos. `k` va de 0 a 1. */
   tour(canvas: HTMLCanvasElement, r: Race, k: number): void {
@@ -186,6 +208,7 @@ export class TrekMap {
   draw(r: Race, open: boolean): void {
     this.follow(r);
     const c = r.racers[0]!.car, S = this.small.width;
+    if (this.mark && Math.hypot(this.mark[0] - c.x, this.mark[1] - c.z) < 45) this.mark = null;
     if (!open) this.paint(this.g, S, c.x, c.z, S / 1500, r, false);
     else {
       const T = this.big.width;
@@ -212,6 +235,10 @@ export class TrekMap {
     g.globalAlpha = 1;
     g.fillStyle = '#fff';
     g.beginPath(); g.moveTo(W / 2, 13); g.lineTo(W / 2 - 8, 0); g.lineTo(W / 2 + 8, 0); g.fill();
+    if (this.mark) {
+      const to = bearing(car.x, car.z, ...this.mark), off = ((to.cap - cap + 540) % 360) - 180;
+      this.pin(g, W / 2 + clamp(off, -58, 58) * per, H - 4, 1.5);
+    }
     if (!h) return;
     const to = bearing(car.x, car.z, h.x, h.z), off = ((to.cap - cap + 540) % 360) - 180, x = W / 2 + clamp(off, -57, 57) * per;
     g.fillStyle = '#ff2d55';

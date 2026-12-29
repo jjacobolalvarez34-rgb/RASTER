@@ -8303,3 +8303,31 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Para las voces nuevas: quién lee los anuncios y si quiere reportero en la carpa.
 
 **Sigue:** lo demás de la lista de DAKART.
+
+## 2026-12-29 — Paso 227: DAKART, copiloto y transmisión en la sala, y la sombra de Ultra
+
+**Pedido:** seguir con lo demás de la lista de DAKART ("todo lo que se pueda").
+
+**Qué se hizo**
+- **Tres puestos en la sala** (D-193): piloto, copiloto y transmisión, en el renglón "Tu puesto".
+  - El copiloto va en el carro de un amigo, le canta señas y le marca puntos en la carta.
+  - Quien lleva la transmisión escoge las cámaras que ven los demás.
+  - Con la carrera andando, quien llega tarde ya no espera: puede subirse con alguien.
+- **Calidad Alta y Ultra:** la sombra debajo de los carros ya no deja una trama de cuadritos en la sal y la nieve. También se fueron unas rayas tenues de lado a lado que salían cerca del borde de abajo.
+- Código nuevo: `apps/screen/invitados/derrape/posts.ts`. Las reglas están en `packages/games/derrape/room.ts`.
+
+**Cómo se probó**
+- Tres ventanas a la vez en la misma sala (piloto, copiloto y cámaras) y otra vuelta con el copiloto en tamaño celular (800 × 360): la seña le llega al piloto, el punto marcado aparece en su brújula y su pantallita sigue la cámara escogida. Al quedar fuera el piloto, el copiloto pasa a la transmisión.
+- La sombra: capturas de antes y después en la sal y en la nieve, en Ultra.
+- Pruebas de lógica de DAKART: 443 de 444 en la corrida completa. La que faltó pasó del límite de 5 s con el PC cargado (tardó 5,3); se le dio el margen de las demás y pasa.
+- Tipos y estilo limpios. La web compilada: 13 de 13.
+
+**Sin comprobar:** un control de verdad, un celular de verdad, oír las señas y la voz entre copiloto y piloto, y una sala por internet.
+
+**Lo que no salió a la primera:** a las rayas se les buscaron dos causas que no eran (el borde de la pantalla y los decimales en mapas grandes). El arreglo que quedó es darle a la sombra un margen de ángulo. Por qué se tuerce esa fila no quedó explicado.
+
+**Pendiente del usuario**
+- `pnpm publicar` en `apps/sala`: sin eso los puestos no aparecen en las salas en línea. En la red local ya funcionan.
+- Probar con amigos: uno maneja, otro de copiloto y otro con las cámaras.
+
+**Sigue:** lo demás de la lista de DAKART.

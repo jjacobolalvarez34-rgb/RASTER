@@ -426,3 +426,107 @@ describe('DAKART: los eventos', () => {
     expect(parseEvents({})).toEqual([]);
   });
 });
+
+describe('DAKART con amigos: los puestos de quien no maneja', () => {
+  const at = (race: Race): Uint8Array<ArrayBuffer> => new Uint8Array(pack(race.racers[0]!, race.time, 5).slice().buffer as ArrayBuffer);
+  const solo = (): Race => newRace({ map: 'travesia', car: 'toro', level: 'normal', seed: 1, rivals: 0, track: buildTrack(mapById(MAPS[0]!.id)) });
+  it('el copiloto y la transmisión no corren, pero reciben la carrera; nadie los espera para la salida', () => {
+    const { room, peers, ids, say, clock } = open(4), crew = () => peers[0]!.last('sala')!.crew;
+    expect(peers[0]!.last('sala')!.can).toContain('puestos');
+    say(1, { t: 'puesto', as: 'copi', con: ids[0] });
+    say(2, { t: 'puesto', as: 'tele' });
+    say(3, { t: 'puesto', as: 'tele' }); // ya hay quien la lleve
+    expect(crew().map((m) => m.post)).toEqual([undefined, 'copi', 'tele', undefined]);
+    expect(crew()[1]!.with).toBe(ids[0]);
+    say(0, { t: 'arranca' });
+    expect(peers[1]!.last('arranca')!.grid.map((g) => g.id).sort()).toEqual([ids[0], ids[3]]);
+    say(0, { t: 'listo' }); say(3, { t: 'listo' });
+    expect(room.phase).toBe('carrera');
+    clock.t += 5000;
+    const race = solo(); race.time = 1;
+    room.message(ids[0]!, at(race));
+    expect([1, 2, 3].map((i) => peers[i]!.raw.length)).toEqual([1, 1, 1]);
+    // Ellos no pueden contar posiciones ni llegadas.
+    room.message(ids[1]!, at(race));
+    say(1, { t: 'llego', time: 1 }); say(2, { t: 'fuera', boom: false });
+    expect(peers[0]!.raw).toHaveLength(0);
+    expect(crew().slice(1, 3).some((m) => m.finish || m.out)).toBe(false);
+    say(0, { t: 'llego', time: 1 }); say(3, { t: 'llego', time: 1 });
+    expect(room.phase).toBe('espera');
+  });
+  it('las señas y la marca le llegan solo a su piloto, y no a cualquier ritmo', () => {
+    const { peers, ids, say, clock } = open(3);
+    say(1, { t: 'puesto', as: 'copi', con: ids[0] });
+    say(1, { t: 'sena', s: 'izq' });
+    expect(peers[0]!.last('sena')).toBeUndefined(); // todavía no corren
+    say(0, { t: 'arranca' }); say(0, { t: 'listo' }); say(2, { t: 'listo' });
+    clock.t += 5000;
+    say(1, { t: 'sena', s: 'izq' });
+    say(1, { t: 'sena', s: 'der' }); // muy seguida
+    expect(peers[0]!.last('sena')).toEqual({ t: 'sena', s: 'izq' });
+    clock.t += 300;
+    say(1, { t: 'sena', s: 'inventada' });
+    say(1, { t: 'marca', at: [12.4, 'x'] });
+    expect(peers[0]!.log.filter((m) => m.t === 'sena' || m.t === 'marca')).toHaveLength(1);
+    say(1, { t: 'marca', at: [120.4, -88.6] });
+    expect(peers[0]!.last('marca')!.at).toEqual([120, -89]);
+    clock.t += 300;
+    say(2, { t: 'sena', s: 'ojo' }); // un piloto no canta
+    expect(peers[2]!.log.some((m) => m.t === 'sena' || m.t === 'marca')).toBe(false);
+    expect(peers[0]!.log.filter((m) => m.t === 'sena')).toHaveLength(1);
+  });
+  it('la toma la ven todos, también quien llega después, y se suelta si quien la lleva se va', () => {
+    const { room, peers, ids, say, clock } = open(2), eye = new Fake();
+    say(1, { t: 'puesto', as: 'tele' });
+    say(0, { t: 'arranca' }); say(0, { t: 'listo' });
+    clock.t += 5000;
+    say(1, { t: 'toma', cam: 'nave', who: ids[0] });
+    say(1, { t: 'toma', cam: 'dron', who: 77 });
+    say(0, { t: 'toma', cam: 'dron', who: ids[0] });
+    expect(peers[0]!.last('toma')).toBeUndefined();
+    say(1, { t: 'toma', cam: 'dron', who: ids[0] });
+    expect(peers[0]!.last('toma')).toEqual({ t: 'toma', cam: 'dron', who: ids[0] });
+    const id = room.enter(eye, JSON.stringify({ t: 'hola', v: VERSION, key: 'mira------', ver: true }), false)!;
+    room.message(id, JSON.stringify({ t: 'listo' }));
+    expect(eye.last('toma')!.cam).toBe('dron');
+    room.leave(ids[1]!, undefined, true);
+    expect(eye.last('toma')!.cam).toBeNull();
+  });
+  it('si se va el piloto, su copiloto pasa a otro que vaya solo o vuelve a manejar; sin nadie que maneje no se sale', () => {
+    const { room, peers, ids, say } = open(3), crew = () => peers[2]!.last('sala')!.crew;
+    say(2, { t: 'puesto', as: 'copi', con: ids[1] });
+    room.leave(ids[1]!, undefined, true);
+    expect(crew().find((m) => m.id === ids[2])!.with).toBe(ids[0]);
+    say(0, { t: 'puesto', as: 'tele' });
+    expect(crew().find((m) => m.id === ids[2])!.post).toBeUndefined();
+    say(2, { t: 'puesto', as: 'copi', con: ids[0] });
+    expect(crew().find((m) => m.id === ids[2])!.post).toBeUndefined(); // la transmisión no lleva copiloto
+    room.leave(ids[2]!, undefined, true);
+    say(0, { t: 'arranca' });
+    expect(room.phase).toBe('espera');
+  });
+  it('quien llega con la carrera andando puede subirse con alguien, y ve cómo va', () => {
+    const { room, peers, ids, say, run } = open(2), late = new Fake();
+    run();
+    const race = solo(); race.time = 1;
+    room.message(ids[0]!, at(race));
+    const id = room.enter(late, hello('tarde', 'Tarde'), false)!;
+    expect(late.last('arranca')).toBeUndefined();
+    room.message(id, JSON.stringify({ t: 'puesto', as: 'copi' }));
+    expect(late.last('arranca')!.grid).toHaveLength(2);
+    room.message(id, JSON.stringify({ t: 'listo' }));
+    expect(late.last('ya')).toBeDefined();
+    expect(late.raw).toHaveLength(1);
+    // Quien está corriendo no puede soltar el volante a mitad de camino.
+    say(0, { t: 'puesto', as: 'tele' });
+    expect(peers[0]!.last('sala')!.crew[0]!.post).toBeUndefined();
+  });
+  it('el carro del piloto queda de primero para su copiloto, y el campamento es el mismo para todos', () => {
+    const crew = [1, 2, 3].map((id) => ({ id, name: `P${id}`, car: 'toro', paint: 0 })), track = buildTrek('travesia'), make = (o: { me: number; ride?: number }): Race => newRace({ map: 'travesia', car: 'toro', level: 'normal', seed: 1, crew, track, ...o });
+    const copi = make({ me: 9, ride: 3 }), pilot = make({ me: 3 });
+    expect(copi.racers.map((a) => a.id)).toEqual([3, 1, 2]);
+    expect(onlooker(copi)).toBe(true);
+    expect([copi.racers[0]!.car.x, copi.racers[0]!.car.z]).toEqual([pilot.racers[0]!.car.x, pilot.racers[0]!.car.z]);
+    expect(copi.arrival).toEqual(pilot.arrival);
+  }, 30_000);
+});

@@ -7,7 +7,7 @@ import { CAMS, COVER, type Director, WIPE } from './broadcast.ts';
 import { dakartLogo } from './logo.ts';
 import { byRank, HOSTS, type Line } from './talk.ts';
 
-export interface TvState { line: Line | null; clock: string; help: string; live: boolean; speed: string; side: Side }
+export interface TvState { line: Line | null; clock: string; help: string; live: boolean; speed: string; side: Side; /** Quién lleva las cámaras. */ by?: string }
 /** Con qué se llena el recuadro de la cabina. */
 export interface Side { /** Una foto de donde se corre; cambia con cada visita. */ photo(n: number): string; map(c: HTMLCanvasElement): void }
 /** Las tres dunas de la transición, con los colores del logo: sol, arcilla y noche. Miden una pantalla y media. */
@@ -129,7 +129,7 @@ export class TvPanel {
     this.box.classList.toggle('told', !!o.line?.board);
     this.put(e.live, o.live ? 'EN VIVO' : 'REPETICIÓN');
     e.live.classList.toggle('tape', !o.live);
-    this.put(e.cam, CAMS[tv.cam] + (d.cam ? ' (fija)' : ''));
+    this.put(e.cam, CAMS[tv.cam] + (d.led && o.by ? ` · cámaras de ${o.by}` : d.cam ? ' (fija)' : ''));
     this.put(e.clock, o.clock);
     this.put(e.help, o.help);
     e.help.hidden = !o.help;

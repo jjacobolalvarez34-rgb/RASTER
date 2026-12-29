@@ -664,6 +664,14 @@ export class Sound {
     this.tone(at, 0.6, 'sine', 100, 22, 1.1 * k, to);
     this.hit(at + 0.05, 0.6, 'highpass', 2600, 0.24 * k, to, 0.5);
   }
+  /** Lo que canta el copiloto: cada seña con su dibujo, y las de los lados suenan de ese lado. */
+  call(s: 'izq' | 'der' | 'dale' | 'frena' | 'ojo'): void {
+    const at = this.ctx.currentTime + 0.005, pan = this.ctx.createStereoPanner();
+    pan.pan.value = s === 'izq' ? -0.85 : s === 'der' ? 0.85 : 0;
+    pan.connect(this.fx);
+    for (const [n, f] of { izq: [740, 740], der: [740, 740], dale: [620, 930], frena: [520, 330], ojo: [990, 990, 990] }[s].entries()) this.tone(at + n * 0.1, 0.085, 'square', f, f, 0.16, pan, 4200);
+    setTimeout(() => pan.disconnect(), 900);
+  }
   /** Toques del menú. */
   tick(kind: 'mueve' | 'entra' | 'no'): void {
     const at = this.ctx.currentTime + 0.005;

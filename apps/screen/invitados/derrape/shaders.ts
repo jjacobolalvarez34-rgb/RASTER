@@ -1125,7 +1125,9 @@ void main() {
   vec3 p = worldAt(at);
   float dist = distance(p, uEye);
   if (dist > 160.0) { frag = vec4(1.0); return; }
-  vec3 px = worldAt(at + vec2(uPx.x, 0.0)), mx = worldAt(at - vec2(uPx.x, 0.0)), py = worldAt(at + vec2(0.0, uPx.y)), my = worldAt(at - vec2(0.0, uPx.y));
+  // La inclinación se mide a dos puntos: a uno, un error de milímetros la tuerce.
+  vec2 s = uPx * 2.0;
+  vec3 px = worldAt(at + vec2(s.x, 0.0)), mx = worldAt(at - vec2(s.x, 0.0)), py = worldAt(at + vec2(0.0, s.y)), my = worldAt(at - vec2(0.0, s.y));
   vec3 dx = distance(px, p) < distance(mx, p) ? px - p : p - mx, dy = distance(py, p) < distance(my, p) ? py - p : p - my;
   vec3 n = normalize(cross(dx, dy));
   float R = 0.9, rad = clamp(R * uTall / dist, 2.0 * uPx.y, 0.12);
@@ -1136,7 +1138,7 @@ void main() {
     float t = a + float(i) * 2.39996, f = sqrt((float(i) + 0.5) / 10.0);
     vec3 v = worldAt(vUv + vec2(cos(t) * uPx.x / uPx.y, sin(t)) * f * rad) - p;
     float q = dot(v, v);
-    sum += max(dot(v, n) - 0.02 - dist * 0.0012, 0.0) / (q + 0.02) * smoothstep(R * R * 2.2, 0.0, q);
+    sum += max(dot(v, n) - 0.02 - dist * 0.0012 - sqrt(q) * 0.07, 0.0) / (q + 0.02) * smoothstep(R * R * 2.2, 0.0, q);
   }
   frag = vec4(clamp(1.0 - sum * 0.34, 0.0, 1.0));
 }`;
@@ -1237,7 +1239,9 @@ void main() {
   } else c = here.rgb;
   if (uOn.x > 0.0) {
     float a = 0.0;
-    for (int i = 0; i < 4; i++) a += texture(uAo, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * uPx * 2.0).r;
+    // Cuatro lecturas justo en las esquinas de sus puntos: así juntan los 4 x 4 giros completos. Corridas, dejaban una trama en la sal y la nieve.
+    vec2 hp = 1.0 / vec2(textureSize(uAo, 0)), c0 = round(vUv / hp) * hp;
+    for (int i = 0; i < 4; i++) a += texture(uAo, c0 + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * hp).r;
     a *= 0.25;
     float l = dot(c, vec3(0.3, 0.6, 0.1));
     c *= mix(1.0, a, uOn.x * smoothstep(3.0, 0.4, l));

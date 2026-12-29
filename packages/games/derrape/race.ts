@@ -183,7 +183,7 @@ const BEHIND = 14;
 const ONE_LINE = 10, STAGGER = 9;
 /** Segundos antes de la salida en la Travesía: alcanza para ver a los equipos. */
 export const INTRO = 8.4;
-export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** El guion de la etapa, en el rally. */ tale?: Tale; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean; /** Con amigos: este computador lleva los carros de la máquina. */ drive?: boolean; /** Con ayuda y penalizaciones. */ rules?: boolean }
+export interface RaceOptions { map: string; car: string; level: Level; seed: number; rivals?: number; paint?: number; land?: string; track?: Track; name?: string; tune?: Tune; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; me?: number; /** Este equipo solo mira, y va en el carro de este piloto: queda de primero. */ ride?: number; /** El guion de la etapa, en el rally. */ tale?: Tale; /** Se mira la carrera de uno solo: `crew` es él con sus rivales. */ cast?: boolean; /** Con amigos: este computador lleva los carros de la máquina. */ drive?: boolean; /** Con ayuda y penalizaciones. */ rules?: boolean }
 
 /** Cómo maneja un rival con amigos. El azar es suyo: el de la carrera tiene que salir igual para todos. */
 function brainOf(name: string, r: () => number): NonNullable<Racer['brain']> {
@@ -212,6 +212,7 @@ export function newRace(o: RaceOptions): Race {
   const eyes = !!friends && !friends.some((f) => f.id === o.me);
   if (!eyes) racers.push(racer(tuned(carById(o.car), o.tune ?? FACTORY), o.name ?? 'Tú', o.paint ?? 0, o.land ?? HOME, friends ? Math.max(0, friends.findIndex((f) => f.id === o.me)) : rivals));
   friends?.forEach((f, i) => { if (f.id !== o.me) racers.push({ ...racer(carById(f.car), f.name, f.paint, f.land ?? HOME, i), id: f.id, ...(o.drive && f.id >= BOT ? { brain: brainOf(f.name, rng(o.seed + f.id)) } : {}) }); });
+  if (eyes && o.ride) racers.sort((a, b) => Number(b.id === o.ride) - Number(a.id === o.ride));
   // Los que se manejan aquí van antes que los que llegan por la red: así chocan con todos.
   if (o.drive) racers.sort((a, b) => Number(a.id !== undefined && !a.brain) - Number(b.id !== undefined && !b.brain));
   for (let i = 0; i < rivals && !friends; i++) {

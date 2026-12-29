@@ -6,7 +6,7 @@ import type { Race, Racer } from '../../../../packages/games/derrape/race.ts';
 import { parseEvents, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import type { Cause } from '../../../../packages/games/derrape/fault.ts';
 import { due, lineUp, mine, reach } from '../../../../packages/games/derrape/race.ts';
-import { BOT, FEW, MAX_CREW, N, newCode, official, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
+import { BOT, FEW, MAX_CREW, N, newCode, official, pack, RATE, RATE_MANY, SIZE, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type Sign, type ToRoom, type Why } from '../../../../packages/games/derrape/wire.ts';
 
 export type Where = 'local' | 'linea';
 /** Sala por internet: solo si al compilar se dijo dónde quedó (VITE_SALA_URL). */
@@ -38,6 +38,11 @@ export interface Calls {
   multa(id: number, con: number, s: number, why: Cause): void;
   rescate(id: number, by: number, s: number): void;
   carro(v: Float32Array): void;
+  /** Tu copiloto cantó algo, o marcó un punto en la carta. */
+  sena(s: Sign): void;
+  marca(at: [number, number] | null): void;
+  /** Quien lleva la transmisión cambió de cámara, o la soltó. */
+  toma(cam: string | null, who: number): void;
   /** Alguien quiere conectarse directo para hablar. */
   cable(id: number, d: string): void;
   /** Se acabó: la sala no dejó entrar o la conexión no volvió. */
@@ -111,6 +116,8 @@ export class Link {
 
   get host(): boolean { return !!this.sala && this.sala.host === this.id; }
   get crew(): Mate[] { return this.sala?.crew ?? []; }
+  /** Uno mismo, como lo ve la sala. El público no está en la lista. */
+  get mine(): Mate | undefined { return this.crew.find((m) => m.id === this.id); }
   /** Lo que sabe hacer esta sala: una publicada antes puede no tenerlo. */
   can(what: Can): boolean { return this.sala?.can?.includes(what) ?? false; }
   /** Este computador lleva los carros de la máquina en la carrera que corre. */
@@ -250,6 +257,9 @@ export class Link {
       else if (m.t === 'multa') this.on.multa(m.id, m.con, m.s, m.why);
       else if (m.t === 'rescate') this.on.rescate(m.id, m.by, m.s);
       else if (m.t === 'cable') this.on.cable(m.id, m.d);
+      else if (m.t === 'sena') this.on.sena(m.s);
+      else if (m.t === 'marca') this.on.marca(m.at);
+      else if (m.t === 'toma') this.on.toma(m.cam, m.who);
       else if (m.t === 'error') this.end(WHY[m.why] ?? WHY['sin-red']);
     };
     ws.onclose = () => {

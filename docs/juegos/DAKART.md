@@ -192,6 +192,20 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **En carrera:** nombre y distancia sobre cada carro, y los amigos siempre a la vista en la carta de la Travesía. La pausa no detiene la carrera.
 - **Si se cae la conexión** el juego intenta volver durante 20 segundos. Mientras tanto ese carro frena y no estorba.
 
+### Los puestos (D-193)
+
+En la sala, el renglón "Tu puesto". Quien no toca nada es piloto.
+
+- **Copiloto:** va en el carro de un piloto y ve lo mismo que él. Uno por piloto.
+  - Le canta cinco señas: izquierda, derecha, dale, frena y ojo. Al piloto le salen en grande y suenan; las de los lados suenan de ese lado.
+  - En la carta grande le marca un punto. Al piloto le aparece un banderín en su carta y en la brújula, y se borra al llegar.
+  - Con la voz prendida, los dos se oyen de lleno. Los demás lo oyen donde va el carro.
+  - Si el piloto queda fuera, llega o se va, sigue la carrera por la transmisión.
+- **Transmisión:** una persona por sala. Escoge cámara y carro, y eso ven todos los que tengan la transmisión abierta, también el público. Si la deja en automática o se va, vuelve a escoger el juego. Los narradores siguen solos.
+- Ninguno de los dos corre: no salen en la tabla ni hacen esperar la salida. Sin nadie que maneje no se puede salir.
+- Con la carrera andando, quien no la está corriendo puede subirse con alguien o tomar las cámaras.
+- En pantalla dividida, en los eventos y en la carrera de uno solo no hay puestos.
+
 ### La voz (D-191)
 
 Apagada de entrada. Se prende en la sala o en la pausa, en el renglón "Voz", y se habla mientras se aprieta: H, el stick izquierdo hundido, o el botón Hablar en el celular.
@@ -219,6 +233,9 @@ Apagada de entrada. Se prende en la sala o en la pausa, en el renglón "Voz", y 
 | Transmisión: pantallita, completa, quitar | B | Cruceta abajo | — |
 | Radio: siguiente canción; después de la última, apagada | G | Hundir el stick derecho | — |
 | Hablar, con la voz prendida (D-191) | H, sostenida | Stick izquierdo hundido | — (con el juego en el celular, botón Hablar) |
+| Copiloto: señas (D-193) | Flechas y Espacio | Cruceta o stick, y A | — (con el juego en el celular, los botones de abajo) |
+| Copiloto: marcar un punto en la carta | T, flechas y Enter, o clic | X, stick y A | — (con el juego en el celular, tocar la carta) |
+| Transmisión: cámaras (D-193) | 1 a 8, flechas para el carro | Y, cruceta a los lados | — (con el juego en el celular, los botones de arriba) |
 | Pausa, sonido | P o Escape, M | Start | Pausa |
 
 La columna Celular es la del celular usado como control de una pantalla.
@@ -369,7 +386,6 @@ Mínima, a 832x400, da 114 en Selva y 105 en la Travesía. Sin tarjeta de video 
 - Probarlo en el proyector, con celulares reales y con mando.
 - Abrir la carta de la Travesía con el celular usado como control. Con el juego abierto en el celular ya se puede.
 - El taller y la gasolina solo existen en las etapas abiertas.
-- En la sala de amigos, escoger puesto: piloto, copiloto o transmisión.
 - La voz de la comentarista, y un guion más largo para los dos.
 - Repetición de la carrera y sacar el video.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.

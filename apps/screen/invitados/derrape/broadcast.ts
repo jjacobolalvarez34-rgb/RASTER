@@ -80,6 +80,8 @@ export class Director {
   roomy = false;
   /** Este director está en la ruta: nunca corta a la cabina. Es el del recuadro. */
   field = false;
+  /** Las cámaras las lleva alguien de la sala: aquí solo se cambia cuando esa persona cambia. */
+  led = false;
   private visits = 0;
   /** Cuántos cortes lleva: cambia con cada uno. */
   cuts = 0;
@@ -101,16 +103,22 @@ export class Director {
 
   /** Las cámaras que hay en esta carrera. */
   static list(r: Race): Cam[] { return (Object.keys(CAMS) as Cam[]).filter((c) => c !== 'estudio' || !!booth(r)); }
-  next(r: Race): void { const l = [null, ...Director.list(r)]; this.cam = l[(l.indexOf(this.cam) + 1) % l.length]!; this.left = 0; }
+  next(r: Race): void { const l = [null, ...Director.list(r)]; this.pick(l[(l.indexOf(this.cam) + 1) % l.length]!); }
+  /** Una cámara fija, o la que quiera el director. */
+  pick(cam: Cam | null): void { this.cam = cam; this.led = false; this.left = 0; }
   follow(r: Race, by: number): void {
     const now = this.who ?? this.tv.who, n = r.racers.length;
     this.who = (now + by + n) % n;
+    this.led = false;
     this.left = 0;
   }
   /** Todavía están hablando de lo que se ve: el plano espera, sin pasarse. */
   wait(): void { if (this.age < 14) this.left = Math.max(this.left, 0.4); }
   /** Pide un plano ya. Lo usan la apertura y los golpes que vale la pena ver. */
   cutTo(r: Race, cam: Cam, who: number, seconds: number): void { this.cut(r, cam, who, seconds); }
+
+  /** La toma que puso quien lleva la transmisión: se queda hasta que ponga otra. */
+  lead(r: Race, cam: Cam, who: number): void { this.led = true; this.cut(r, cam, who, 1e6); }
 
   step(r: Race, heli: Heli, dt: number): Tv {
     this.age += dt; this.left -= dt; this.clock += dt;
@@ -120,7 +128,7 @@ export class Director {
       if (this.held && this.veil >= COVER) { const h = this.held; this.held = null; this.air(r, h.cam, h.who, h.seconds); }
       if (this.veil > WIPE) this.veil = -1;
     }
-    if (!this.held && (!c || this.left <= 0 || this.lost(r, c, dt))) this.cut(r);
+    if (!this.held && (!c || this.left <= 0 || this.lost(r, c, dt))) { if (this.led) this.lead(r, this.tv.cam, this.tv.who); else this.cut(r); }
     // Si hay que ver a alguien que está lejos, el helicóptero ya está allá.
     const now = r.racers[this.tv.who]!.car;
     if (this.tv.cam === 'helicoptero' && span(heli.p, [now.x, now.y, now.z]) > 220) { heli.reset(); heli.step(r, now, 0); }
@@ -137,7 +145,7 @@ export class Director {
   }
   /** Pasó algo: si nadie fijó un carro a mano, la cámara se va para allá de una vez. */
   hot(r: Race, h: Hot): void {
-    if (this.who !== null || !r.racers[h.who]) return;
+    if (this.led || this.who !== null || !r.racers[h.who]) return;
     if (this.tv.who === h.who && this.tv.cam !== 'estudio') { this.left = Math.max(this.left, 4.5); return; }
     // Los de la cabina alcanzan a decir lo suyo, salvo que alguien se haya estrellado.
     if (this.tv.cam === 'estudio' && r.time > 5 && this.age < 8 && h.why !== 'golpe' && h.why !== 'fuera') return;

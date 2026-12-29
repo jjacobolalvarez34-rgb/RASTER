@@ -68,11 +68,24 @@ export interface Mate {
   voice?: boolean;
   /** Segundos acumulados en el rally de la sala. Sin él, todavía no ha corrido ninguna etapa. */
   total?: number;
+  /** No maneja: guía a un piloto o lleva las cámaras. Sin él, es piloto. */
+  post?: Post;
+  /** El piloto con el que va el copiloto. */
+  with?: number;
 }
 /** El tiempo que vale: la llegada con sus penalizaciones. 0 = no ha llegado. */
 export const official = (m: { finish: number; fine?: number }): number => (m.finish ? Math.max(0.1, m.finish + (m.fine ?? 0)) : 0);
 /** Lo que sabe hacer una sala. Las que se publicaron antes no lo dicen: el juego no ofrece lo que ahí no existe. */
-export type Can = 'saca' | 'bots' | 'rally' | 'reglas' | 'voz';
+export type Can = 'saca' | 'bots' | 'rally' | 'reglas' | 'voz' | 'puestos';
+/** Los puestos de quien no maneja (D-193). */
+export type Post = 'copi' | 'tele';
+/** Lo que el copiloto le canta al piloto. */
+export const SIGNS = ['izq', 'der', 'dale', 'frena', 'ojo'] as const;
+export type Sign = (typeof SIGNS)[number];
+/** Las cámaras que puede escoger quien lleva la transmisión. */
+export const SHOTS = ['helicoptero', 'poste', 'bajo', 'grua', 'dron', 'lado', 'abordo', 'estudio'] as const;
+/** Milisegundos entre dos señas del mismo copiloto. */
+export const CALM = 250;
 /** Cuántos pueden tener la voz prendida: cada uno le habla directo a los demás, y con más se ahoga una conexión de casa. */
 export const MAX_VOICE = 8;
 /** Letras que caben en el mensaje con el que dos juegos se encuentran para hablarse directo. */
@@ -97,6 +110,11 @@ export type FromRoom =
   | { t: 'multa'; id: number; con: number; s: number; why: Cause }
   /** Levantaron a `id`. `by` 0 = el camión. `s`: los segundos que se le devuelven a quien ayudó. */
   | { t: 'rescate'; id: number; by: number; s: number }
+  /** Tu copiloto te canta algo, o te marca un punto en la carta (sin punto, lo borra). */
+  | { t: 'sena'; s: Sign }
+  | { t: 'marca'; at: [number, number] | null }
+  /** Quien lleva la transmisión puso esta cámara sobre este carro. Sin cámara: vuelve a escoger el director de cada quien. */
+  | { t: 'toma'; cam: string | null; who: number }
   /** Lo que mandó `id` para conectarse directo con uno. La sala no lo lee. */
   | { t: 'cable'; id: number; d: string }
   | { t: 'error'; why: Why };
@@ -108,6 +126,11 @@ export type ToRoom =
   | { t: 'plan'; map: string; level: string; open?: boolean; rally?: number | null }
   /** Prende o apaga su voz. */
   | { t: 'voz'; on: boolean }
+  /** Escoge su puesto. `con`: de qué piloto es copiloto; sin él, del primero que esté solo. */
+  | { t: 'puesto'; as: Post | null; con?: number }
+  | { t: 'sena'; s: Sign }
+  | { t: 'marca'; at: [number, number] | null }
+  | { t: 'toma'; cam: string | null; who: number }
   /** Para `id`, y para nadie más. */
   | { t: 'cable'; id: number; d: string }
   /** Quien manda saca a alguien de la sala. */

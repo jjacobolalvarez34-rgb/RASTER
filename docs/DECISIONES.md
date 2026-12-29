@@ -1875,3 +1875,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - En el rally no hay, para no cortar la historia.
 - Las letras van en trazos y no en fuentes: pesan menos y no hay que esperar a que carguen. Salen de `scripts/dakart-pauta.py`, que lee la página de Mamut Herd del computador del dueño.
 - No se mide nada ni se abre ninguna página. Funciona sin internet.
+
+## D-193 — DAKART: en la sala hay tres puestos: piloto, copiloto y transmisión
+
+**Fecha:** 2026-12-29. Lo había pedido el dueño para la sala de amigos.
+
+**Decisión**
+- **El copiloto y quien transmite son gente de la sala que no corre.** Ocupan puesto, pero no salen en la fila, no suman tiempo y nadie los espera para la salida.
+- **El copiloto va dentro del carro de otro.** En su equipo ese carro queda de primero en la lista: así la cámara, la brújula, la carta y el tablero son los mismos del piloto, sin escribir otra pantalla.
+- **La sala decide quién le habla a quién.** Las señas y la marca le llegan solo a su piloto, y solo si las manda su copiloto. Hay cinco señas fijas, sin texto libre, y máximo cuatro por segundo.
+- **Las cámaras viajan como una orden** (cuál cámara y sobre qué carro), no como video: cada equipo dibuja la suya. Quien mira puede escoger otra por su cuenta y volver con "arriba".
+- **Un copiloto por piloto y una sola persona en las cámaras.** Si se va el piloto, su copiloto pasa a otro que vaya solo; si no hay, vuelve a manejar.
+
+**Costo**
+- Del carro del piloto solo viaja lo que ya viajaba: al copiloto no le salen gasolina, turbo ni nitro.
+- Una sala publicada antes de esto no ofrece los puestos. Un juego de antes puede estar en la misma sala, pero no ve las señas ni sigue las cámaras.

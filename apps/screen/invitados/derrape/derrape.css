@@ -3169,8 +3169,8 @@ body:not(.fingers) #thumbs,
   transform: skewX(9deg);
 }
 #thumbs [data-tap='back'],
-#thumbs:not([data-face='race']) [data-tap='view'],
-#thumbs:not([data-face='race'], [data-face='opening']) [data-tap='pause'],
+#thumbs:not([data-face='race'], [data-face='copi']) [data-tap='view'],
+#thumbs:not([data-face='race'], [data-face='copi'], [data-face='opening']) [data-tap='pause'],
 #thumbs.home [data-tap='back'],
 #thumbs:not([data-face='race']) :is(.th-wheel, .th-feet) {
   display: none;
@@ -3598,4 +3598,138 @@ body.fingers #mic-key {
   height: 66px;
   padding: 0;
   border-radius: 50%;
+}
+
+/* ---- Los puestos: lo que canta el copiloto y la barra con la que lo hace (D-193) ---- */
+#hud-sign {
+  position: absolute;
+  top: 17vh;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2vh;
+  padding: 1vh 3.4vh 1vh 1vh;
+  background: #f3ead9;
+  border: 0.6vh solid #1a1210;
+  color: #1a1210;
+  font: 900 max(22px, 6.4vh) / 1 var(--raster-font-display);
+  text-shadow: none;
+  white-space: nowrap;
+  transform: translateX(-50%) skewX(-9deg);
+  animation: sena-entra 1.9s both;
+}
+#hud-sign[hidden] {
+  display: none;
+}
+#hud-sign[data-sign='frena'] {
+  background: #e4572e;
+}
+#hud-sign[data-sign='ojo'] {
+  background: #f5a623;
+}
+#hud-sign svg {
+  width: 1.6em;
+  height: 1.6em;
+  padding: 0.18em;
+  background: #1a1210;
+  fill: none;
+  stroke: #f3ead9;
+  stroke-width: 3;
+}
+@keyframes sena-entra {
+  0% {
+    opacity: 0;
+    scale: 1.35;
+  }
+  9%,
+  82% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+/* Entre la carta y el dibujo del carro. */
+#hud-copi {
+  position: absolute;
+  left: calc(4vw + 33vh);
+  right: calc(4vw + 54vh);
+  bottom: 4.5vh;
+  display: none;
+  justify-content: center;
+  gap: 1vh;
+}
+body.riding #hud:not(:has(#hud-sheet:not([hidden]))) #hud-copi {
+  display: flex;
+}
+#hud-copi button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.6vh;
+  min-width: max(58px, 12vh);
+  padding: 1vh 0.8vh;
+  border: 0.35vh solid #f3ead9;
+  border-radius: 1vh;
+  background: #1a1210c8;
+  color: #f3ead9;
+  font: 700 max(12px, 1.9vh) / 1 var(--raster-font-mono);
+  text-shadow: none;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#hud-copi svg {
+  width: max(24px, 4.4vh);
+  height: max(24px, 4.4vh);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+}
+#hud-copi button.on {
+  animation: dicha 0.5s;
+}
+@keyframes dicha {
+  0%,
+  45% {
+    border-color: #f5a623;
+    background: #f5a623;
+    color: #1a1210;
+  }
+}
+/* Del carro del piloto solo se sabe lo que viaja por la red: sin gasolina, turbo ni nitro. */
+body.riding :is(#hud-fuel, #hud-turbo, #hud-nitro, #hud-cam) {
+  display: none;
+}
+body.riding :is(#hud-chart, #hud-sheet) {
+  pointer-events: auto;
+  cursor: pointer;
+}
+body.riding #hud-big {
+  cursor: crosshair;
+}
+/* Con los dedos: los lados en el pulgar izquierdo y lo demás en el derecho, sin tapar el carro. */
+body.riding.fingers #hud-copi {
+  left: var(--safe-l);
+  right: var(--safe-r);
+  bottom: var(--safe-b);
+}
+body.riding.fingers #hud-copi button:nth-child(3) {
+  margin-left: auto;
+}
+body.riding.fingers #hud-copi button {
+  min-width: 74px;
+  min-height: 66px;
+}
+/* La barra queda debajo de la voz del radio. */
+body.riding #hud-voice {
+  bottom: 19vh;
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud-sign,
+  #hud-copi button.on {
+    animation: none;
+  }
 }

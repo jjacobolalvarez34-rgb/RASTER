@@ -37,6 +37,27 @@ function air(r: Race, seconds: number, seed = 1, drive = false, wake?: (t: numbe
   return { shots, lines, wild };
 }
 
+describe('DAKART: las cámaras que lleva alguien de la sala', () => {
+  it('se queda en la toma que puso hasta que ponga otra, aunque la cámara pierda al carro o pase algo', () => {
+    const r = start(3), d = new Director(4), h = new Heli();
+    r.time = 0;
+    d.lead(r, 'poste', 2);
+    for (let t = 0; t < 40; t += 0.05) {
+      for (let i = 0; i < 6; i++) { tickRace(r, autopilot(r), DT); r.events.length = 0; }
+      d.hot(r, { who: 0, why: 'golpe' });
+      h.step(r, r.racers[d.tv.who]!.car, 0.05);
+      const v = d.step(r, h, 0.05);
+      expect(v.who).toBe(2);
+      // Si no hay dónde poner una cámara quieta, sale el dron.
+      expect(['poste', 'dron']).toContain(v.cam);
+    }
+    d.lead(r, 'abordo', 1); d.step(r, h, 0.05);
+    expect([d.tv.cam, d.tv.who]).toEqual(['abordo', 1]);
+    d.follow(r, 1); d.step(r, h, 0.05);
+    expect([d.led, d.tv.who]).toEqual([false, 2]);
+  });
+});
+
 describe('DAKART: salida', () => {
   it('todos en fila, uno al lado del otro y mirando al mismo lado, cada quien con su carpa atrás y la cabina de última', () => {
     const r = start(7), m = new Float64Array(9), way = r.racers.map((a) => { axes(a.car, m); return Math.atan2(m[6]!, m[8]!); });

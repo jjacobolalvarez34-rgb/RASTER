@@ -158,7 +158,7 @@ describe('DAKART con amigos: la sala decide', () => {
   });
   it('con un juego de antes en la sala, se corre sin estas reglas', () => {
     const { say, run, ids, fine, peers, sala } = open(2, (i) => i === 0);
-    expect(sala().can).toEqual(['saca', 'bots', 'voz', 'rally']);
+    expect(sala().can).toEqual(['saca', 'bots', 'voz', 'puestos', 'rally']);
     run();
     expect(peers[0]!.last('arranca')!.rules).toBeUndefined();
     for (const i of [0, 1]) say(i, { t: 'culpa', id: ids[1], con: ids[0], s: 20, why: 'atras' });

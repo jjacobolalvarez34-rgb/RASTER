@@ -5,7 +5,7 @@
 export type Foot = 'gas' | 'brake' | 'hand' | 'nitro';
 /** Los botones de un toque. */
 export type Tap = 'pause' | 'view' | 'rescue' | 'back' | 'next' | 'prev' | 'cam' | 'off' | 'skip' | 'shoot' | 'tone' | 'plate' | 'close';
-export type Face = 'no' | 'race' | 'tv' | 'photo' | 'opening' | 'menu';
+export type Face = 'no' | 'race' | 'copi' | 'tv' | 'photo' | 'opening' | 'menu';
 interface Spot { foot: Foot; x: number; y: number; w: number; h: number }
 
 /** Cuánto gira el pulgar según dónde está en la franja: `x` de -1 (borde izquierdo) a 1. Positivo es a la izquierda, como en el juego. */
