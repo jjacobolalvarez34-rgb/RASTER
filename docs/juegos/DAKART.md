@@ -169,6 +169,29 @@ Fotos de la tierra que se va a correr, tomadas dentro del juego, que pasan una a
 
 O, los dos sticks a la vez, o clic en la camarita. Congela la carrera; con Enter o A se toma la foto. C o X cambia el tono, T o Y quita la placa, Escape o B vuelve. Con amigos y en pantalla dividida la foto es instantánea. Se guarda en Descargas como `dakart-fecha-hora.png`. Código en `photo.ts`.
 
+## La repetición (D-194)
+
+Al terminar una carrera, el resultado trae **"Ver repetición"**. La carrera se vuelve a correr entera, con los mismos golpes, el mismo polvo y los mismos ruidos, y se mira con otras cámaras.
+
+- **Los momentos se marcan solos** en la línea de tiempo: salida, saltos, derrapes largos, derribos, choques fuertes, adelantos, explosiones y meta. Abre por el mejor, y se salta de uno a otro.
+- **Cámaras:** automática (las de la transmisión, que cortan solas), la del piloto, o una fija: helicóptero, dron, carro escolta, ruta, a ras de piso, grúa y a bordo. "Otros cortes" cambia las que escogió la automática. Se puede seguir a cualquier carro.
+- **Velocidad:** normal, lenta, muy lenta o doble.
+- **Guardar video:** el trozo marcado, de 1 a 60 segundos, sale como MP4 de 1920 × 1080 (o 1080 × 1920 si es vertical) a 30 cuadros, con el sonido de la carrera, con o sin música, y el logo en la esquina. Queda en Descargas. Sale igual de fluido en un equipo lento: solo se demora más.
+- En vertical, los lados que no van a salir se ven oscuros, y el lente se abre para que el carro quepa.
+- No hay repetición de la escuela, de las carreras con amigos ni en pantalla dividida. En la app de Android se puede ver, pero no guardar.
+
+| | Teclado | Control |
+|---|---|---|
+| Momento anterior y siguiente | Q y E | LB y RB |
+| Reproducir o pausar | Espacio | A |
+| Adelantar y devolver | Flechas a los lados | Izquierda y derecha |
+| Velocidad | X | Arriba |
+| Cámara, carro y otros cortes | C, V y T | X y Y (otros cortes no) |
+| Dónde empieza y dónde termina el trozo | I y O | LT y RT |
+| Forma y música | F y N | Abajo y Select |
+| Guardar video | Enter | Start |
+| Volver | Esc | B |
+
 ## En este equipo: de dos a cuatro
 
 En MULTIJUGADOR, "En este equipo" (D-147, D-169). Cada quien aprieta A en su control (Cruz en PlayStation) o Enter en el teclado, y queda en su parte. El jugador 1 vuelve a apretar para empezar; con cuatro arranca solo. De a dos, en el menú van uno al lado del otro y manejando uno arriba y otro abajo. De a tres y de a cuatro, un cuadro cada uno. El jugador 1 escoge el mapa y da la salida. No necesita internet.
@@ -387,7 +410,7 @@ Mínima, a 832x400, da 114 en Selva y 105 en la Travesía. Sin tarjeta de video 
 - Abrir la carta de la Travesía con el celular usado como control. Con el juego abierto en el celular ya se puede.
 - El taller y la gasolina solo existen en las etapas abiertas.
 - La voz de la comentarista, y un guion más largo para los dos.
-- Repetición de la carrera y sacar el video.
+- Repetición de las carreras con amigos.
 - La primera carrera en Alta demora hasta unos 10 segundos en cargar en ese mismo equipo.
 
 ## Dónde está el código
@@ -401,6 +424,7 @@ Mínima, a 832x400, da 114 en Selva y 105 en la Travesía. Sin tarjeta de video 
 - Campamento de la meta: `packages/games/derrape/arrival.ts` (qué va dónde) y `village.ts` (modelos).
 - Salida y banderas: `camp.ts` y `packages/games/derrape/flags.ts`.
 - Transmisión: `broadcast.ts` (cámaras y director), `talk.ts` (narración), `narrator.ts` (las frases grabadas), `tv.ts` (letreros), `cast.ts` (presentadores y camarógrafos), `crew.ts` (helicóptero, cabina y público).
+- Repetición: `replay.ts` en las reglas (la cinta); `film.ts` (momentos y tomas), `film-room.ts` (la pantalla), `clip.ts` (el video) y `mp4.ts` (el archivo).
 - Culpa de los choques: `fault.ts`. Carro varado y ayuda: `rescue.ts`. Las dos en las reglas.
 - Travesía: `lands.ts` (las tres tierras), `relief/` (alturas reales, las genera `scripts/relieve/`), `world.ts` y `trek.ts` (mundo y reglas), `ground.ts` (terreno y pasto) y `trek-map.ts` (carta y brújula).
 

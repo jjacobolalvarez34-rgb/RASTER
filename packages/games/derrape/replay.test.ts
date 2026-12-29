@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { back, newRace, tickRace, autopilot, type Race } from './race.ts';
+import { newCareer } from './career.ts';
+import { stageOf, taleOf } from './rally.ts';
 import { Player, Reel } from './replay.ts';
 
 /** Una carrera con de todo: cuadros disparejos, cambios a mano, nitro y vueltas a la vía. */
@@ -42,4 +44,28 @@ describe('La repetición', () => {
     expect(JSON.stringify(state(r))).toBe(was);
     expect(reel.spots[0]!.length / 3).toBeGreaterThan(14 * 4 - 2);
   }, 30_000);
+  it('la cámara lenta pasa por los mismos estados, y se sabe por dónde iba cada carro', () => {
+    const { reel } = film('sal', 14), a = new Player(reel), b = new Player(reel);
+    a.jump(6); b.jump(6);
+    a.run(3);
+    for (let t = 6; t < 9 - 1e-9; t += 1 / 240) b.to(t);
+    b.to(9);
+    expect(state(b.race)).toEqual(state(a.race));
+    const c = b.race.racers[1]!.car, p = reel.where(1, 9)!;
+    expect(Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2])).toBeLessThan(0.6);
+    expect(reel.where(99, 3)).toBeNull();
+  }, 30_000);
+  it('una etapa del rally, con su guion, también se repite igual desde la mitad', () => {
+    const c = newCareer('colibri'), s = stageOf(c)!, r = newRace({ map: s.map, car: 'colibri', level: 'normal', seed: 3, rivals: 5, tale: taleOf(c), rules: true }), reel = new Reel(r);
+    // Alguien va a quedar varado: esa lista también hay que copiarla.
+    r.tale!.stuck.set(r.racers[2]!.name, { until: 0, secs: 9, at: 0 });
+    for (let t = 0; t < 34; t += 1 / 60) { const i = autopilot(r, 1); reel.before(i); tickRace(r, i, 1 / 60); reel.after(); r.events.length = 0; }
+    const b = new Player(reel);
+    b.jump(24); b.jump(3);
+    b.jump(reel.seconds);
+    while (!b.end) b.step();
+    expect(b.race.tale!.stuck).not.toBe(r.tale!.stuck);
+    expect(state(b.race)).toEqual(state(r));
+    expect([...b.race.tale!.flags]).toEqual([...r.tale!.flags]);
+  }, 60_000);
 });

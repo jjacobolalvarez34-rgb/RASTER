@@ -1890,3 +1890,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo**
 - Del carro del piloto solo viaja lo que ya viajaba: al copiloto no le salen gasolina, turbo ni nitro.
 - Una sala publicada antes de esto no ofrece los puestos. Un juego de antes puede estar en la misma sala, pero no ve las señas ni sigue las cámaras.
+
+## D-194 — DAKART: el video de la repetición se dibuja de nuevo, no se graba la pantalla
+
+**Fecha:** 2026-12-29. El dueño había pedido repetición y exportar video, para publicidad.
+
+**Decisión**
+- **La repetición es la carrera corrida otra vez.** Se guarda lo que hizo el jugador en cada paso, y con la misma semilla sale idéntica. Pesa muy poco y permite cualquier cámara.
+- **El video se arma cuadro por cuadro** desde esa carrera: primero el sonido, después la imagen, con los mismos cortes. Por eso un PC lento entrega un video fluido.
+- **Lo codifica el navegador** (WebCodecs, H.264 y AAC, que es lo que reciben WhatsApp e Instagram), y el archivo MP4 lo arma código propio (`mp4.ts`, unas cien líneas). Ninguna dependencia nueva, y funciona sin internet.
+- **Nada sale del equipo:** el video queda en Descargas.
+
+**Costo**
+- Guardar toma varias veces lo que dura el trozo: en el ThinkPad del dueño, unos 27 segundos para 6 de video.
+- Con amigos no hay repetición: los demás carros los mueve cada quien en su equipo, así que no se pueden volver a correr. Habría que guardar por dónde pasó cada uno.
+- La voz de quienes narran y la radio no salen en el video. La radio además es música aparte; la que suena la arma el juego.

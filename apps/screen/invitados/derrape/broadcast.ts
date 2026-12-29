@@ -3,7 +3,7 @@
 
 import { axes, type Car } from '../../../../packages/games/derrape/physics.ts';
 import { along, type Race } from '../../../../packages/games/derrape/race.ts';
-import { gridHeight, place, type Track } from '../../../../packages/games/derrape/track.ts';
+import { gridHeight, heightAt, place, project, type Track } from '../../../../packages/games/derrape/track.ts';
 import { clamp, lerp, rng } from '../../../../packages/games/derrape/util.ts';
 import { BOOTH } from './crew.ts';
 import type { V3 } from './gl.ts';
@@ -26,6 +26,9 @@ const M = new Float64Array(9);
 const nose = (c: Car): number => { axes(c, M); return Math.atan2(M[6]!, M[8]!); };
 const span = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const ground = (t: Track, x: number, z: number): number => Math.max(gridHeight(t, x, z), t.waterY);
+const AT = { s: 0, d: 0, i: 0 };
+/** El piso donde se puede parar una cámara: la vía va más alta que el terreno, y con el terreno solo quedaba enterrada. */
+const floor = (t: Track, x: number, z: number): number => { if (t.world) return ground(t, x, z); project(t, x, z, -1, AT); return Math.max(ground(t, x, z), heightAt(t, AT.s, AT.d, x, z)); };
 /** Si entre dos puntos no se atraviesa el terreno. */
 export function clear(t: Track, a: V3, b: V3): boolean {
   const n = Math.min(40, Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2]) / 5));
@@ -229,7 +232,7 @@ export class Director {
     let best: V3 | null = null, top = 0;
     for (let i = 0; i < 12; i++) {
       const s = 1.5 + this.dice() * 1.9, p = this.soon(r, who, s), q = this.soon(r, who, s + 0.4), h = Math.atan2(q[0] - p[0], q[2] - p[2]), side = this.dice() < 0.5 ? 1 : -1, off = side * ((t.world ? 0 : t.map.half * 0.75) + near + this.dice() * wide);
-      const x = p[0] + Math.cos(h) * off, z = p[2] - Math.sin(h) * off, e: V3 = [x, Math.max(ground(t, x, z), t.world ? -1e9 : p[1] - 1.5) + low + this.dice() * tall, z];
+      const x = p[0] + Math.cos(h) * off, z = p[2] - Math.sin(h) * off, e: V3 = [x, Math.max(floor(t, x, z), t.world ? -1e9 : p[1] - 1.5) + low + this.dice() * tall, z];
       if (this.crowded(t, e)) continue;
       let score = 0;
       for (const k of [0.4, 1, s, s + 0.8, s + 1.6]) { const g = this.soon(r, who, k); if (clear(t, e, [g[0], g[1] + 1, g[2]])) score += 1; }

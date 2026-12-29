@@ -20,6 +20,10 @@ import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/eve
 import { CAUSES } from '../../../../packages/games/derrape/fault.ts';
 import { AID, fallen } from '../../../../packages/games/derrape/rescue.ts';
 import { CALM, cleanName, CODE_SIZE, FEW, LETTERS, MAX_VOICE, newCode, official, SHOTS, SIGNS, type Listed, type Sign } from '../../../../packages/games/derrape/wire.ts';
+import { Reel } from '../../../../packages/games/derrape/replay.ts';
+import { canFilm } from './clip.ts';
+import { Moments } from './film.ts';
+import { FilmRoom } from './film-room.ts';
 import { padKind, Pads, type PadButton } from '../../input/pads.ts';
 import { Director, type Cam, type Tv } from './broadcast.ts';
 import { carOf, choices, chosen, postName, SAY, SIGN_KEYS, SignBoard } from './posts.ts';
@@ -156,7 +160,7 @@ let station = Math.floor(Math.random() * SONGS.length);
 /** Suena en el menú, y al volante desde la cuenta de salida: es la misma canción, que sigue donde iba. En la transmisión y en la presentación de la etapa no; con la pantallita abierta, a la mitad. Devuelve si está sonando. */
 function onRadio(dt: number): boolean {
   if (!sound || audio?.state !== 'running') return false;
-  const on = settings.radio && !half?.n && !muted && !opening && !waiting && !loading && air !== 'grande' && (mode === 'menu' ? !logo && !duo : mode === 'race' && !!race && race.time >= -3.4 && !tent && !show && (!paused || !!race.net || (resting && rows[row]?.name === 'Radio')));
+  const on = settings.radio && !film && !half?.n && !muted && !opening && !waiting && !loading && air !== 'grande' && (mode === 'menu' ? !logo && !duo : mode === 'race' && !!race && race.time >= -3.4 && !tent && !show && (!paused || !!race.net || (resting && rows[row]?.name === 'Radio')));
   if (!on && !radio) return false;
   radio ??= new Radio(sound.radio, () => sound!.plug(), station, (s) => { station = SONGS.indexOf(s); if (mode === 'race') radioCard(s.name, s.style); });
   if ((card -= dt) <= 0) $('hud-radio').hidden = true;
@@ -367,6 +371,7 @@ addEventListener('keydown', (e) => {
   if (e.isTrusted || e.code.startsWith('Numpad')) byHand(false);
   device = e.code.startsWith('Numpad') ? 'celular' : 'teclado';
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (film && e.code !== 'KeyM') { e.preventDefault(); film.key(e.code, e.repeat); return; }
   if (mode === 'menu' && !loading && device === 'teclado' && rows[row]?.type && (e.key.length === 1 || e.key === 'Backspace')) { e.preventDefault(); idle = 0; rows[row]!.type!(e.key); return; }
   if (e.code === 'KeyH' && voice) { e.preventDefault(); talkKey = true; return; }
   if (e.repeat && !((mode === 'menu' || resting) && MENU[e.code] && MENU[e.code] !== 'ok')) return;
@@ -430,7 +435,7 @@ function byHand(on: boolean): void {
 }
 /** Qué controles tocan ahora. */
 function faceUp(): void {
-  const to: Face = !fingers || logo || loading || waiting ? 'no' : photo ? 'photo' : mode === 'menu' || resting ? 'menu' : mode !== 'race' || paused ? 'no' : opening || lift ? 'opening' : watching || air === 'grande' ? 'tv' : ride ? 'copi' : 'race';
+  const to: Face = !fingers || film || logo || loading || waiting ? 'no' : photo ? 'photo' : mode === 'menu' || resting ? 'menu' : mode !== 'race' || paused ? 'no' : opening || lift ? 'opening' : watching || air === 'grande' ? 'tv' : ride ? 'copi' : 'race';
   thumbs.show(to);
   const back = to === 'menu' && screen === 'inicio' && !toRaster;
   if (seen.get('th-back') !== String(back)) { seen.set('th-back', String(back)); thumbs.el.classList.toggle('home', back); }
@@ -439,6 +444,7 @@ function faceUp(): void {
 const pinOn = (e: PointerEvent): void => { const c = $('hud-big'); pinAt(e.offsetX / c.clientWidth, e.offsetY / c.clientHeight); };
 /** Un toque en la pantalla, por fuera de los botones. Dice si ya sirvió para algo. */
 function screenTap(e: PointerEvent): boolean {
+  if (film) return true;
   if (mode === 'demo') { showMenu('inicio'); return true; }
   if (lift && !paused) { lift.skip(); return true; }
   if (opening && !paused && mode === 'race') { opening.ask(false); return true; }
@@ -478,6 +484,7 @@ function onPad(pad: string, button: PadButton, pressed: boolean): void {
   if (duo) { if (pad !== 'r') duo.pad(Number(pad), button, pressed); return; }
   const id = `${pad}:${button}`;
   idle = 0;
+  if (film) { device = 'mando'; byHand(false); return film.pad(button, pressed); }
   if (!pressed) { held.delete(id); return; }
   byHand(false);
   device = 'mando';
@@ -529,7 +536,7 @@ function nextView(): void {
   save();
 }
 function rescue(): void {
-  if (race && !paused && race.time > 0 && race.racers[0]!.down <= 0 && !race.racers[0]!.sos && !race.over) back(race, 0);
+  if (race && !paused && race.time > 0 && race.racers[0]!.down <= 0 && !race.racers[0]!.sos && !race.over) { back(race, 0); reel?.rescued(); }
 }
 /** La carta grande de la Travesía. No pausa: mirarla cuesta. */
 let sheet = false, cross = false, pads = 0;
@@ -865,6 +872,46 @@ const OVER = new Set(['pausa', 'control', 'graficos', 'efectos', 'sonido']);
 /** Solo dentro de RASTER: abre su menú de pausa. */
 const toRaster = half ? half.raster : inRaster ? (): void => window.parent.postMessage({ raster: 'pausa', menu: true }, '*') : null;
 /** `menu`: con el menú de la pausa. Sin él, la carrera solo se congela. */
+/** Lo que se hizo en la última carrera, para verla otra vez, y lo que valió la pena (D-194). Se borra al empezar otra. */
+let reel: Reel | null = null, moments = new Moments(), film: FilmRoom | null = null;
+const filmRow = (): Row[] => (!half && reel && reel.seconds > 5 ? [{ name: 'Ver repetición', tip: canFilm() && canSave() ? 'Con las cámaras de la transmisión, en cámara lenta, y el trozo que quieras guardado como video.' : 'Con las cámaras de la transmisión y en cámara lenta.', go: openFilm }] : []);
+function openFilm(): void {
+  if (!reel || film || loading) return;
+  const was = race, from = screen, at = row, name: Record<string, string> = { a: 'A', b: 'B', x: 'X', y: 'Y', up: 'Arriba', down: 'Abajo', start: 'Start', select: 'Select' }, map = reel.race.track.map.id;
+  stage.load(reel.race.track);
+  stage.tv = null;
+  document.body.classList.add('film');
+  sound?.tune(lookOf(map), seed); sound?.music(0.34);
+  film = new FilmRoom(reel, moments, {
+    stage, canvas, look: lookOf(map), mute: MINE,
+    sound: () => (audio?.state === 'running' ? sound : null),
+    glyph: (b) => btn(name[b] ?? b.toUpperCase()),
+    device: () => (fingers ? 'dedos' : device === 'mando' ? 'mando' : 'teclado'),
+    show(r) { race = r; },
+    draw(r, tv, dt, w, h) {
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      clock += dt;
+      stage.tv = tv;
+      renderer.draw(stage.shot(r, dt, clock, { at: r.time }), stage.particles, w, h);
+    },
+    size: () => renderer.fit(innerWidth, innerHeight, pace.scale),
+    // Para el video se dibuja sin afán: nunca por debajo de Media.
+    rich(on) { if (!on) return applyQuality(); const l = Object.keys(PRESETS) as Preset[], q = PRESETS[l[Math.max(l.indexOf('media'), l.indexOf(preset()))]!]; renderer.setQuality(q); stage.particles.amount = q.grains; },
+    close() {
+      film!.el.remove();
+      film = null;
+      document.body.classList.remove('film');
+      race = was;
+      stage.tv = null;
+      if (sound) { sound.ear = sound.look = null; }
+      stage.reset();
+      sound?.music(0.28); sound?.tune('ciudad', 3);
+      last = performance.now();
+      showMenu(from, at);
+    },
+  });
+  document.body.append(film.el);
+}
 function setPaused(on: boolean, menu = on): void {
   if (!on && photo) return closePhoto();
   paused = on;
@@ -1512,7 +1559,7 @@ const NOW = 'Al volante', ELSE = 'Lo demás';
 const CAMPS: Record<string, Screen> = rallyScreens({
   bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
   career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
-  show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: () => levelRow(), gala: () => void start('rally', STAGES.at(-1)!.map, { again: true, gala: true }), hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
+  show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: () => levelRow(), gala: () => void start('rally', STAGES.at(-1)!.map, { again: true, gala: true }), hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome, film: () => filmRow(),
 });
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
@@ -1700,6 +1747,7 @@ const SCREENS: Record<string, Screen> = {
       ...(kind === 'historia' && verdict!.pass && pick.chapter < STORY.length - 1 ? [{ name: 'Siguiente', go: () => { pick.chapter++; showMenu('historia'); } }] : []),
       ...(kind === 'travesia' && luck === undefined && race!.racers[0]!.finish && pick.land < TREKS.length - 1 ? [{ name: 'Siguiente etapa', go: () => { pick.land++; showMenu('travesia'); } }] : []),
       ...(kind === 'rally' || kind === 'extra' ? [{ name: 'Seguir', as: 'corre' as const, go: () => showMenu('rally-fin') }] : [{ name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck, again: true }) }]),
+      ...filmRow(),
       ...(kind === 'travesia' && luck !== undefined ? [{ name: 'Otros hitos', go: () => void start(kind, race!.track.map.id) }] : []),
       ...(kind === 'rally' || kind === 'extra' ? [] : [{ name: 'Salir al menú', go: () => showMenu(kind) }]),
     ],
@@ -1891,6 +1939,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   outcome = null;
   race = newRace({ drive: o.drive, rules: o.crew ? !!o.rules : !o.demo && k !== 'escuela' && !!trekById(map), tale: own && k === 'rally' && !o.gala ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name)) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' && !o.demo ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? GUESTS[seed % GUESTS.length]! : cleanName(settings.name), crew: o.crew, me: link?.id, ride: o.ride, cast: o.cast });
   if (own) board(own, race);
+  reel = null; moments = new Moments();
   if (k === 'contra' || k === 'escuela') race.time = -3.4;
   lesson = k === 'escuela' ? new Lesson(hands()) : null;
   handsWere = '';
@@ -2251,6 +2300,8 @@ let last = performance.now(), hand = false, waited = false, tapeT = 0;
 let drive: ((r: Race) => CarInput) | null = null;
 const ear = new Ear();
 function advance(dt: number): void {
+  // La radio se calla: lo que suena es la carrera.
+  if (film) { onRadio(dt); return film.advance(dt); }
   clock += dt;
   tuner();
   if (audio?.state === 'running' && !loading && ear.feed(performance.now(), audio.currentTime * 1000)) sound?.light();
@@ -2282,10 +2333,16 @@ function advance(dt: number): void {
     let run = dt;
     if (typeof real === 'number') { const off = real - r.time - r.rest; if (Math.abs(off) > 0.4) r.time = real; else run += clamp(off, -dt * 0.1, dt * 0.1); }
     if (paused) r.racers[0]!.car.manual = false;
-    tickRace(r, paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : (lastInput = drive ? drive(r) : ride ? noInput() : readInput(dt)), run);
+    const input = paused || tent ? { ...noInput(), hand: true } : mode === 'demo' ? autopilot(r, 1) : (lastInput = drive ? drive(r) : ride ? noInput() : readInput(dt));
+    // La cinta de la repetición. Con amigos no hay: los demás carros los mueve cada quien en su equipo.
+    const taping = mode === 'race' && !r.net && !tent && !lift && kind !== 'escuela';
+    if (taping) (reel ??= new Reel(r)).before(input);
+    tickRace(r, input, run);
+    if (taping) reel!.after();
     if (ride) moveAim(dt);
     for (const e of r.events) {
       stage.on(e, r);
+      if (taping) moments.hear(e, r, reel!.seconds);
       if (stage.broke && e.type === 'choque') sound?.glass(stage.broke, e.x, e.z, r, at);
       if (ride && mode === 'race') { sound?.on(e, r, at); if (!OTHERS.has(e.type) || !('who' in e) || !e.who) tell(e, r); }
       else if (show || mode === 'demo') { talk?.on(e, r); if (!MINE.has(e.type)) sound?.on(e, r, at); }
@@ -2349,6 +2406,7 @@ function exhibit(): void {
 const toPlay = (): string => (fingers ? 'Toca la pantalla para jugar' : 'Aprieta cualquier botón para jugar');
 let hook: ((e: RaceEvent) => void) | null = null, silent = false;
 function render(dt: number): void {
+  if (film) return film.render(dt);
   if (fingers) faceUp();
   const [w, h] = renderer.fit(innerWidth, innerHeight, pace.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -2418,9 +2476,9 @@ function frame(now: number): void {
   last = now;
   const dt = clamp(ms / 1000, 0, 0.1);
   // La foto del menú tapa el juego: fuera del menú no puede quedar puesta, se haya salido por donde se haya salido.
-  if (mode !== 'menu' && backdrop.on) backdrop.show(null);
+  if ((mode !== 'menu' || film) && backdrop.on) backdrop.show(null);
   voiceFrame(now);
-  if (loading) return;
+  if (loading || film?.busy) return;
   advance(dt);
   feel(dt);
   // Con una foto tapando el garaje no hay nada que dibujar, y el equipo descansa.
@@ -2446,7 +2504,8 @@ const api = {
   step(dt: number, n = 1): void { for (let i = 0; i < n; i++) { advance(dt); feel(dt); } render(dt); },
   pilot(skill: number | null): void { drive = skill === null ? null : (r) => autopilot(r, skill); },
   listen(f: typeof hook): void { hook = f; },
-  jump(s: number, d = 0, v = 20): void { if (!race) return; race.time = Math.max(race.time, 0.1); putCar(race.racers[0]!.car, race.track, s, d, v); stage.reset(); },
+  get film() { return film; }, openFilm, get reel() { return reel; }, get moments() { return moments; },
+  jump(s: number, d = 0, v = 20): void { if (!race) return; reel = null; moments = new Moments(); race.time = Math.max(race.time, 0.1); putCar(race.racers[0]!.car, race.track, s, d, v); stage.reset(); },
   /** Lo pide el programa que transmite. `null`: vuelve a la calidad de los ajustes. */
   air30(k: OnAir | null): void { casting = k; sound?.space(deep()); applyQuality(); },
   setPreset(p: Preset | 'auto'): void { settings.preset = p; settings.off = []; applyQuality(); },

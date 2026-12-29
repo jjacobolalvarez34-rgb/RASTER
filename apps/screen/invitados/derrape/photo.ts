@@ -60,8 +60,14 @@ export class Photo {
   }
 }
 
-let logo: Promise<HTMLImageElement> | null = null;
-const logoOf = (): Promise<HTMLImageElement> => (logo ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `data:image/svg+xml,${encodeURIComponent(dakartLogo('todo', '', '#1a1210').replace('<svg ', '<svg width="1144" height="346" '))}`; }));
+type Ink = 'oscuro' | 'claro';
+const logos = new Map<Ink, Promise<HTMLImageElement>>();
+/** El logo como imagen, con las letras oscuras para la placa o claras para ponerlo sobre un video. */
+export function logoOf(ink: Ink = 'oscuro'): Promise<HTMLImageElement> {
+  let l = logos.get(ink);
+  if (!l) logos.set(ink, (l = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `data:image/svg+xml,${encodeURIComponent(dakartLogo('todo', '', ink === 'claro' ? undefined : '#1a1210').replace('<svg ', '<svg width="1144" height="346" '))}`; })));
+  return l;
+}
 export interface Caption { title: string; detail: string }
 /** El nombre del archivo, con la fecha y la hora de aquí. */
 export function fileName(d = new Date()): string {

@@ -8331,3 +8331,27 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Probar con amigos: uno maneja, otro de copiloto y otro con las cámaras.
 
 **Sigue:** lo demás de la lista de DAKART.
+
+## 2026-12-29 — Paso 228: DAKART, repetición y guardar video
+
+**Pedido:** seguir con la lista de DAKART. Esto estaba anotado como "repetición y exportar video, para publicidad".
+
+**Qué se hizo**
+- **"Ver repetición"** en el resultado de cada carrera y de cada etapa del rally (D-194). Los mejores momentos quedan marcados solos, se escoge cámara, carro y velocidad, y se marca el trozo que se quiere.
+- **"Guardar video":** ese trozo sale como MP4 de 1920 × 1080 o vertical de 1080 × 1920, con sonido y con el logo de DAKART en la esquina.
+- El motor de la repetición ya estaba escrito y probado, pero no estaba conectado al juego. Se conectó, y se arregló que se rompía en las etapas del rally.
+- **Arreglo en las cámaras de la ruta, también en la transmisión en vivo:** la cámara "a ras de piso" a veces quedaba enterrada, porque medía la altura del terreno y no la de la vía.
+- Código nuevo en `apps/screen/invitados/derrape/`: `film.ts` (momentos y tomas), `film-room.ts` (la pantalla), `clip.ts` (el video) y `mp4.ts` (el archivo).
+
+**Cómo se probó**
+- En Chrome y en Chromium, con teclado, con botones de control simulados y en tamaño celular (780 × 360) con toques.
+- Videos hechos de verdad: horizontal de 6 s en 27 s, vertical de 6 s, y vertical en cámara lenta. `ffprobe` confirma H.264 con AAC, y se miraron los cuadros. También se canceló uno a la mitad.
+- El programa de escritorio (Electron) dice que sabe hacer H.264 y AAC; ahí solo se preguntó, no se guardó un video.
+- Pruebas de lógica de DAKART: 454 de 454. La web compilada: 13 de 13. Tipos y estilo limpios. Después de esas corridas solo se quitó el botón en pantalla dividida, y se revisaron otra vez tipos y estilo.
+
+**Sin comprobar:** oír el video, un control y un celular de verdad, Firefox, y guardar desde RASTER.exe.
+
+**Pendiente del usuario**
+- Correr una carrera, entrar a "Ver repetición", guardar un video y oírlo. Decir si los momentos marcados son los que valen la pena y si el logo va bien en esa esquina.
+
+**Sigue:** lo demás de la lista de DAKART.

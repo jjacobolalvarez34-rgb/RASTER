@@ -14,11 +14,12 @@ const COPY = 1200, SPOT = 30;
 const MOST = 15 * 60 / DT;
 
 /** Copia de una carrera. La pista, los adornos y las fichas de los carros no cambian nunca: esos se comparten. */
-const SHARED = new Set(['track', 'way', 'spec', 'prop', 'camp', 'arrival']);
+const SHARED = new Set(['track', 'way', 'spec', 'prop', 'camp', 'arrival', 'cues']);
 function copy<T>(v: T, key = ''): T {
   if (typeof v !== 'object' || v === null || SHARED.has(key)) return v;
   if (ArrayBuffer.isView(v)) return (v as unknown as Float32Array).slice() as unknown as T;
   if (v instanceof Set) return new Set(v) as unknown as T;
+  if (v instanceof Map) return new Map([...v].map(([k, q]) => [k, copy(q)])) as unknown as T;
   if (Array.isArray(v)) return v.map((q) => copy(q)) as unknown as T;
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(v)) out[k] = copy((v as Record<string, unknown>)[k], k);
@@ -44,6 +45,13 @@ export class Reel {
   }
   get full(): boolean { return this.steps >= MOST; }
   get seconds(): number { return this.steps * DT; }
+  /** Por dónde iba un carro en ese momento de la cinta. */
+  where(who: number, seconds: number): [number, number, number] | null {
+    const l = this.spots[who], n = l ? l.length / 3 : 0;
+    if (!l || !n) return null;
+    const q = Math.max(0, Math.min(n - 1, seconds / (SPOT * DT))), i = Math.min(n - 1, Math.floor(q)) * 3, j = Math.min((n - 1) * 3, i + 3), u = q - Math.floor(q), mix = (k: number): number => l[i + k]! + (l[j + k]! - l[i + k]!) * u;
+    return [mix(0), mix(1), mix(2)];
+  }
   private still(): void { this.stills.push({ row: this.n, steps: this.steps, race: copy(this.race) }); }
   private spot(): void { this.race.racers.forEach((a, n) => { this.spots[n]!.push(a.car.x, a.car.y, a.car.z); }); }
   /** El jugador pidió volver a la vía: pasa entre un paso y otro. */
@@ -103,6 +111,12 @@ export class Player {
     stepRace(r, i);
     this.steps++;
     if (++this.done >= t[o]!) { this.done = 0; this.row++; }
+  }
+  /** Sigue hasta un momento exacto, aunque caiga entre dos pasos: así la cámara lenta también sale pareja. */
+  to(seconds: number): RaceEvent[] {
+    while (!this.end && this.steps * DT + DT <= seconds + 1e-9) this.step();
+    this.race.rest = this.end ? 0 : Math.max(0, Math.min(DT, seconds - this.steps * DT));
+    return this.race.events.splice(0);
   }
   /** Avanza segundos y devuelve lo que pasó. */
   run(seconds: number): RaceEvent[] {

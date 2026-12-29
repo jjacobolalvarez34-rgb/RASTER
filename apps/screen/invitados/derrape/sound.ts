@@ -105,7 +105,7 @@ export class Sound {
   private yardAt = 1;
   private readonly echo: GainNode;
   private readonly gears: { osc: OscillatorNode; gain: GainNode };
-  private readonly takes = new Map<string, Take>();
+  private takes = new Map<string, Take>();
   private mine: Motor | null = null;
   private readonly others = new Map<string, Motor>();
   private readonly ax = new Float64Array(9);
@@ -259,6 +259,8 @@ export class Sound {
   }
 
   /** Prepara los motores de la carrera: el del jugador completo y los rivales con menos trozos. `breathe` deja dibujar entre uno y otro. */
+  /** Usa los motores que ya calculó otro sonido: hacerlos de nuevo toma segundos. */
+  share(from: Sound): void { this.takes = from.takes; }
   async load(cars: string[], map: string, breathe: () => Promise<void>): Promise<void> {
     const job = ++this.job, c = this.ctx, mine = cars[0]!;
     this.echo.gain.value = ECHO[map] ?? 0.13;
