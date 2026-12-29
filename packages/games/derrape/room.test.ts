@@ -6,7 +6,7 @@ import { KEEP, Room, SLOW, type Peer } from './room.ts';
 import { buildTrack } from './track.ts';
 import { mapById, MAPS } from './maps.ts';
 import { buildTrek } from './trek.ts';
-import { BOT, BYTES, cleanCode, cleanName, CODE_SIZE, FEW, LETTERS, MAX_CREW, MAX_EYES, N, newCode, pack, RATE, unpack, unpackAll, VERSION, type FromRoom } from './wire.ts';
+import { BOT, BYTES, cleanCode, cleanName, CODE_SIZE, FEW, CABLE, LETTERS, MAX_CREW, MAX_EYES, MAX_VOICE, N, newCode, pack, RATE, unpack, unpackAll, VERSION, type FromRoom } from './wire.ts';
 
 class Fake implements Peer {
   log: FromRoom[] = [];
@@ -37,6 +37,33 @@ describe('DAKART con amigos: la sala', () => {
     expect(room.enter(extra, hello('otro'), false)).toBeNull();
     expect(extra.last('error')!.why).toBe('llena');
     expect(extra.closed).toBe(true);
+  });
+  it('la voz: apagada de entrada, y el mensaje para conectarse le llega solo a quien va dirigido', () => {
+    const { peers, say, room } = open(3), eye = new Fake(), crew = () => peers[0]!.last('sala')!.crew;
+    room.enter(eye, JSON.stringify({ t: 'hola', v: VERSION, key: 'mira------', ver: true }), false);
+    expect(peers[0]!.last('sala')!.can).toContain('voz');
+    expect(crew().some((m) => m.voice)).toBe(false);
+    say(0, { t: 'voz', on: true });
+    say(0, { t: 'cable', id: 2, d: 'antes' });
+    expect(peers[1]!.last('cable')).toBeUndefined(); // el otro no la ha prendido
+    say(1, { t: 'voz', on: true });
+    expect(crew().map((m) => !!m.voice)).toEqual([true, true, false]);
+    say(0, { t: 'cable', id: 2, d: 'x'.repeat(CABLE) });
+    expect(peers[1]!.last('cable')).toMatchObject({ id: 1 });
+    expect(peers[2]!.last('cable')).toBeUndefined();
+    expect(eye.last('cable')).toBeUndefined();
+    // Ni a uno mismo, ni más largo de la cuenta, ni desde quien la tiene apagada.
+    say(0, { t: 'cable', id: 1, d: 'eco' });
+    say(1, { t: 'cable', id: 1, d: 'y'.repeat(CABLE + 1) });
+    say(2, { t: 'cable', id: 1, d: 'cola' });
+    expect(peers[0]!.last('cable')).toBeUndefined();
+    say(1, { t: 'voz', on: false });
+    expect(crew().map((m) => !!m.voice)).toEqual([true, false, false]);
+  });
+  it('la voz tiene cupo, y en la carrera de uno solo no hay', () => {
+    const { peers, say } = open(MAX_VOICE + 2);
+    for (let i = 0; i < MAX_VOICE + 2; i++) say(i, { t: 'voz', on: true });
+    expect(peers[0]!.last('sala')!.crew.filter((m) => m.voice)).toHaveLength(MAX_VOICE);
   });
   it('con un juego viejo en la sala el cupo vuelve a ser de ocho, y a uno viejo no lo deja entrar a una de más', () => {
     const mixed = open(FEW - 1), was = new Fake(), ninth = new Fake();

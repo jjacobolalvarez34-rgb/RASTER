@@ -64,13 +64,19 @@ export interface Mate {
   out: boolean;
   /** Lo maneja el computador de quien manda. */
   bot?: boolean;
+  /** Prendió la voz: oye y, si tiene micrófono, habla. */
+  voice?: boolean;
   /** Segundos acumulados en el rally de la sala. Sin él, todavía no ha corrido ninguna etapa. */
   total?: number;
 }
 /** El tiempo que vale: la llegada con sus penalizaciones. 0 = no ha llegado. */
 export const official = (m: { finish: number; fine?: number }): number => (m.finish ? Math.max(0.1, m.finish + (m.fine ?? 0)) : 0);
 /** Lo que sabe hacer una sala. Las que se publicaron antes no lo dicen: el juego no ofrece lo que ahí no existe. */
-export type Can = 'saca' | 'bots' | 'rally' | 'reglas';
+export type Can = 'saca' | 'bots' | 'rally' | 'reglas' | 'voz';
+/** Cuántos pueden tener la voz prendida: cada uno le habla directo a los demás, y con más se ahoga una conexión de casa. */
+export const MAX_VOICE = 8;
+/** Letras que caben en el mensaje con el que dos juegos se encuentran para hablarse directo. */
+export const CABLE = 8000;
 /** El rally de la sala: la etapa que sigue (desde 0) y cuántas se han corrido. */
 export interface Tour { stage: number; ran: number }
 /** Segundos que se le suman, sobre el último en llegar, a quien no termina una etapa del rally con amigos. */
@@ -91,6 +97,8 @@ export type FromRoom =
   | { t: 'multa'; id: number; con: number; s: number; why: Cause }
   /** Levantaron a `id`. `by` 0 = el camión. `s`: los segundos que se le devuelven a quien ayudó. */
   | { t: 'rescate'; id: number; by: number; s: number }
+  /** Lo que mandó `id` para conectarse directo con uno. La sala no lo lee. */
+  | { t: 'cable'; id: number; d: string }
   | { t: 'error'; why: Why };
 export type ToRoom =
   /** `ver`: viene a mirar la carrera, no a correr. `cap`: con cuántos sabe correr este juego. */
@@ -98,6 +106,10 @@ export type ToRoom =
   | { t: 'yo'; name: string; car: string; paint: number; land?: string }
   /** `rally`: desde qué etapa se corre (vuelve a cero la tabla), o null para carreras sueltas. */
   | { t: 'plan'; map: string; level: string; open?: boolean; rally?: number | null }
+  /** Prende o apaga su voz. */
+  | { t: 'voz'; on: boolean }
+  /** Para `id`, y para nadie más. */
+  | { t: 'cable'; id: number; d: string }
   /** Quien manda saca a alguien de la sala. */
   | { t: 'saca'; id: number }
   /** Los rivales de la máquina que corren con todos. */

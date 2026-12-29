@@ -362,9 +362,12 @@ export class Sound {
     }
   }
 
-  mute(on: boolean): void {
-    this.out.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02);
-  }
+  private mutedAll = false;
+  private dimmed = 1;
+  mute(on: boolean): void { this.mutedAll = on; this.level(0.02); }
+  /** Baja todo el juego mientras un amigo habla. */
+  dim(v: number): void { if (v !== this.dimmed) { this.dimmed = v; this.level(0.15); } }
+  private level(ease: number): void { this.out.gain.setTargetAtTime(this.mutedAll ? 0 : this.dimmed, this.ctx.currentTime, ease); }
   /** Dice una frase, con el nombre adelante si lo trae. Si alguien seguía hablando, se le va la voz de a poco. */
   narrate(bits: readonly Bit[]): void {
     this.shush(0.3);

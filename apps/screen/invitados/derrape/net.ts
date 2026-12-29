@@ -38,6 +38,8 @@ export interface Calls {
   multa(id: number, con: number, s: number, why: Cause): void;
   rescate(id: number, by: number, s: number): void;
   carro(v: Float32Array): void;
+  /** Alguien quiere conectarse directo para hablar. */
+  cable(id: number, d: string): void;
   /** Se acabó: la sala no dejó entrar o la conexión no volvió. */
   fin(why: string): void;
 }
@@ -247,6 +249,7 @@ export class Link {
       else if (m.t === 'fuera') this.on.fuera(m.id, m.boom);
       else if (m.t === 'multa') this.on.multa(m.id, m.con, m.s, m.why);
       else if (m.t === 'rescate') this.on.rescate(m.id, m.by, m.s);
+      else if (m.t === 'cable') this.on.cable(m.id, m.d);
       else if (m.t === 'error') this.end(WHY[m.why] ?? WHY['sin-red']);
     };
     ws.onclose = () => {

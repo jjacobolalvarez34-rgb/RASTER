@@ -8,9 +8,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - **(2026-12-29, pedido del dueño, "urgentemente y desde ya", probando la web y DAKART en el celular) Manda sobre lo de abajo.**
   1. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
   2. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.
-  3. [ ] (DAKART hecho: Paso 220, D-186; faltan los de RASTER) **Urgente: los menús son incómodos, en general y no solo en el celular,** los de RASTER y los de DAKART. No son los controles de manejo: son muchos botones para muchas cosas y no se siente la jerarquía. "Yo que ya he estado horas jugando"; una persona nueva se pierde. La pantalla principal sí tiene jerarquía; las demás no.
-  4. [ ] (DAKART hecho: Paso 220; falta RASTER) **"Con amigos": separar bien las dos formas de jugar.** "En este dispositivo" está bien y se queda, pero es sin internet; aparte va el multijugador en línea. Hoy no se distinguen, y en el navegador del celular abre directo la de este dispositivo.
-  5. [ ] (DAKART hecho: Paso 220; falta RASTER) **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.
+  3. [x] (DAKART: Paso 220, D-186. RASTER: Paso 224, D-190; falta que el dueño los pruebe) **Urgente: los menús son incómodos, en general y no solo en el celular,** los de RASTER y los de DAKART. No son los controles de manejo: son muchos botones para muchas cosas y no se siente la jerarquía. "Yo que ya he estado horas jugando"; una persona nueva se pierde. La pantalla principal sí tiene jerarquía; las demás no.
+  4. [x] (Pasos 220 y 224; falta que el dueño lo pruebe) **"Con amigos": separar bien las dos formas de jugar.** "En este dispositivo" está bien y se queda, pero es sin internet; aparte va el multijugador en línea. Hoy no se distinguen, y en el navegador del celular abre directo la de este dispositivo.
+  5. [x] (Pasos 220 y 224) **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.
   6. [x] (Paso 222, D-187; falta que el dueño lo oiga) **La música del comienzo de DAKART no le gusta.** Debe empezar la radio, y que se pueda cambiar la emisora, arriba a la derecha o algo así.
   7. [x] (Paso 222, D-187; falta que el dueño lo vea; hay frases por grabar) **El final del rally es muy seco.** "Ya me estaba metiendo en la historia y el final fue re a…". Quiere un cierre de verdad, con premiación.
   8. [x] (Paso 222, D-188; falta que el dueño lo vea) (no tan urgente) **Cuando el carro queda inutilizable:** animación de un helicóptero que llega y otros carros que vienen a llevárselo, para que no sea tan abrupto.
@@ -20,7 +20,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   12. [x] (Paso 223, D-189; falta que el dueño lo vea) **Lo que sale solo cuando nadie toca nada:** quiere ver ahí una transmisión, con música de fondo y sonidos.
     - Hoy no es una grabación: a los 28 segundos arranca una carrera manejada por la máquina, dura 45, y va sin transmisión ni música (`demo` en `derrape.ts`).
     - **Aprobado por el dueño ("que empiece como una transmisión de verdad"):** la transmisión en vivo (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. En la web, el navegador no deja sonar nada hasta el primer toque.
-  13. [ ] **Micrófono de cercanía: aprobado (2026-12-29).** Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Va directo entre jugadores y, si la red no deja, un aviso; sin servidor intermedio.
+  13. [x] (Paso 225, D-191; falta que el dueño publique la sala con `pnpm publicar` y lo pruebe con alguien) **Micrófono de cercanía: aprobado (2026-12-29).** Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Va directo entre jugadores y, si la red no deja, un aviso; sin servidor intermedio.
   14. [ ] **La transmisión, más de verdad.** Primero se planea; las voces nuevas esperan los créditos (el dueño dará unos 120.000, "pero aún no").
     - Planos del presentador con una imagen o la carrera en vivo al lado.
     - Que a veces salga la tabla y narren cómo van las cosas.

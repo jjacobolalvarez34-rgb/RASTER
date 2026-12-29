@@ -8253,3 +8253,34 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** abrir DAKART, no tocar nada medio minuto y ver si así lo quería.
 
 **Sigue:** los menús de RASTER (puntos 3, 4 y 5).
+
+## 2026-12-29 — Paso 224: los menús de RASTER, con jerarquía
+
+**Pedido:** puntos 3, 4 y 5 de la lista del dueño, la parte de RASTER.
+
+**Qué se hizo:** lo de D-190, en la web y en la aplicación.
+
+**Cómo se probó:** capturas en computador (1366 × 768) y en tamaño celular (800 × 360) de inicio, "Con amigos", catálogo, pausa y ajustes. Pasaron las 13 pruebas de la web compilada y las 12 de la aplicación que tocan menús, pausa y catálogo; no se corrió la partida simulada completa.
+
+**Pendiente del usuario:** abrir RASTER en el celular y en el computador, y decir si ya se entiende a dónde ir.
+
+**Sigue:** el micrófono de cercanía de DAKART (punto 13).
+
+## 2026-12-29 — Paso 225: DAKART, micrófono de cercanía
+
+**Pedido:** punto 13, aprobado por el dueño.
+
+**Qué se hizo**
+- La voz: D-191. Se prende en la sala o en la pausa, y ahí mismo se silencia a quien se quiera (`voice.ts`, `room.ts`).
+- Arreglo de algo que quedó mal en el Paso 222: en la sala, la radio tapaba el comienzo del cuadro "En la sala".
+- Tres pruebas viejas de la aplicación puestas al día: dos suponían que SLATER.IO era el primer juego del catálogo, y otra no conocía la pausa propia de RISCO.
+
+**Cómo se probó:** dos navegadores en la misma sala con un micrófono simulado. Se conectan directo y suena solo al apretar. El volumen fue 1,70 a 7 metros, 0,61 a 76, y 0 a 365. Capturas de la sala, la carrera y la pausa en computador y tamaño celular. Pasaron las 45 pruebas de la sala, la voz y los menús, tipos y estilo.
+
+**Sin comprobar:** voces de verdad, dos casas distintas, un celular real, y la app de Android (que no pide permiso de micrófono: ahí solo se oiría).
+
+**Pendiente del usuario**
+- Para que funcione por internet hay que publicar la sala: `pnpm publicar`. Mientras no se publique, el renglón "Voz" no aparece en las salas en línea.
+- Probarlo con un amigo en otra casa.
+
+**Sigue:** el plan de la transmisión (punto 14).

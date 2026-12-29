@@ -190,6 +190,15 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **En carrera:** nombre y distancia sobre cada carro, y los amigos siempre a la vista en la carta de la Travesía. La pausa no detiene la carrera.
 - **Si se cae la conexión** el juego intenta volver durante 20 segundos. Mientras tanto ese carro frena y no estorba.
 
+### La voz (D-191)
+
+Apagada de entrada. Se prende en la sala o en la pausa, en el renglón "Voz", y se habla mientras se aprieta: H, el stick izquierdo hundido, o el botón Hablar en el celular.
+
+- Corriendo te oyen los que van cerca: de lleno hasta 14 metros, nada desde 170. En la sala se oyen todos.
+- "Silenciar" calla a alguien solo para uno.
+- Va directo entre los equipos. Si la red de alguien no deja, el juego lo avisa.
+- Hasta ocho personas. No hay en eventos ni para el público.
+
 ## Cómo se maneja
 
 | | Teclado | Mando | Celular |
@@ -207,6 +216,7 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 | Abrir la carta (Travesía) | T | Cruceta arriba | — |
 | Transmisión: pantallita, completa, quitar | B | Cruceta abajo | — |
 | Radio: siguiente canción; después de la última, apagada | G | Hundir el stick derecho | — |
+| Hablar, con la voz prendida (D-191) | H, sostenida | Stick izquierdo hundido | — (con el juego en el celular, botón Hablar) |
 | Pausa, sonido | P o Escape, M | Start | Pausa |
 
 La columna Celular es la del celular usado como control de una pantalla.

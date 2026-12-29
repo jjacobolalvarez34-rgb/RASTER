@@ -2320,6 +2320,17 @@ body.resting :is(#hud, #count, #intro, #tv) {
   }
 }
 
+/* Lo que va a la derecha empieza debajo de la radio. */
+body:has(#tuner:not([hidden])) #menu[data-screen='sala'] #menu-info {
+  top: calc(5vh + max(44px, 6.4vh) + 1.6vh);
+  max-height: 84vh;
+}
+@media (max-height: 480px) {
+  body:has(#tuner:not([hidden])) #menu #menu-info:not(:empty) {
+    max-height: calc(96vh - 5vh - 52px);
+  }
+}
+
 /* ---- La presentación de la etapa ---- */
 body.opening #hud,
 body.opening #intro,
@@ -3413,4 +3424,69 @@ body.resting #thumbs {
   opacity: 0;
   /* Menos de 16 y el iPhone acerca la página al escribir. */
   font-size: 16px;
+}
+
+/* El micrófono de cercanía (D-191): el botón para hablar y quién se está oyendo. */
+#mic {
+  position: absolute;
+  z-index: 6;
+  left: max(18px, env(safe-area-inset-left));
+  top: 44%;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+#mic[hidden] {
+  display: none;
+}
+#mic-key {
+  padding: 8px 14px;
+  border: 2px solid rgb(243 234 217 / 0.4);
+  background: rgb(26 18 16 / 0.72);
+  color: #f3ead9;
+  font: inherit;
+  font-size: 15px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#mic.on #mic-key {
+  border-color: #f5a623;
+  background: #f5a623;
+  color: #1a1210;
+}
+#mic-who {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#mic-who li {
+  padding: 4px 12px;
+  border-left: 4px solid #f5a623;
+  background: rgb(26 18 16 / 0.72);
+  color: #f3ead9;
+  font-size: 16px;
+}
+/* Encima del volante y debajo del mapa. */
+body.fingers #mic {
+  top: auto;
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  grid-auto-flow: column;
+  align-items: center;
+}
+/* En la sala, abajo a la derecha: a la izquierda están los renglones. */
+body:has(#menu:not([hidden])[data-screen='sala']) #mic {
+  top: auto;
+  right: max(4vw, env(safe-area-inset-right));
+  bottom: 4vh;
+  left: auto;
+  z-index: 13;
+}
+body.fingers #mic-key {
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  border-radius: 50%;
 }

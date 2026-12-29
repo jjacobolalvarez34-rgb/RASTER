@@ -18,7 +18,7 @@ import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import { CAUSES } from '../../../../packages/games/derrape/fault.ts';
 import { AID, fallen } from '../../../../packages/games/derrape/rescue.ts';
-import { cleanName, CODE_SIZE, FEW, LETTERS, newCode, official, type Listed } from '../../../../packages/games/derrape/wire.ts';
+import { cleanName, CODE_SIZE, FEW, LETTERS, MAX_VOICE, newCode, official, type Listed } from '../../../../packages/games/derrape/wire.ts';
 import { padKind, Pads, type PadButton } from '../../input/pads.ts';
 import { Director } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
@@ -26,6 +26,7 @@ import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Duo, myHalf } from './duo.ts';
 import { Account } from './account.ts';
 import { canSave, develop, keep, Photo, TONES } from './photo.ts';
+import { loudness, side, Voice } from './voice.ts';
 import { BRAKES, Lesson, sheetOf, type Hands } from './lesson.ts';
 import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
@@ -365,6 +366,7 @@ addEventListener('keydown', (e) => {
   device = e.code.startsWith('Numpad') ? 'celular' : 'teclado';
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (mode === 'menu' && !loading && device === 'teclado' && rows[row]?.type && (e.key.length === 1 || e.key === 'Backspace')) { e.preventDefault(); idle = 0; rows[row]!.type!(e.key); return; }
+  if (e.code === 'KeyH' && voice) { e.preventDefault(); talkKey = true; return; }
   if (e.repeat && !((mode === 'menu' || resting) && MENU[e.code] && MENU[e.code] !== 'ok')) return;
   idle = 0;
   if (logo) return logo();
@@ -394,8 +396,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') return shiftGear(-1);
   if (KEYS[e.code]) held.set(e.code, KEYS[e.code]!);
 });
-addEventListener('keyup', (e) => { held.delete(e.code); photo?.key(e.code, false); duo?.key(e, false); });
-addEventListener('blur', () => { held.clear(); photo?.release(); duo?.blur(); });
+addEventListener('keyup', (e) => { if (e.code === 'KeyH') talkKey = false; held.delete(e.code); photo?.key(e.code, false); duo?.key(e, false); });
+addEventListener('blur', () => { talkKey = talkTap = false; voice?.talk(false); held.clear(); photo?.release(); duo?.blur(); });
 addEventListener('pointerdown', (e) => {
   wake();
   idle = 0;
@@ -849,7 +851,7 @@ const specs = (): string => {
 /** La carrera contra la máquina que se está dejando ver, y cuáles de sus carros explotaron. */
 let cast: Link | null = null;
 const booms = new Set<number>();
-const SILENT: Calls = { sala() {}, arranca() {}, golpe() {}, multa() {}, rescate() {}, fuera() {}, carro() {}, fin() { cast = null; } };
+const SILENT: Calls = { sala() {}, arranca() {}, golpe() {}, multa() {}, rescate() {}, fuera() {}, carro() {}, cable() {}, fin() { cast = null; } };
 const LIVE: Record<Settings['air'], string> = { no: 'no', local: 'en esta red', linea: 'por internet' };
 /** Dónde puede salir al aire desde esta página. */
 const places = (): Settings['air'][] => ['no', ...(here || (location.protocol === 'http:' && !noRooms()) ? ['local' as const] : []), ...(ONLINE ? ['linea' as const] : [])];
@@ -887,6 +889,7 @@ const NEWS = 6000;
 let firing: number | null = null, sure = false;
 const calls: Calls = {
   sala(now, before) {
+    syncVoice();
     if (before && link && !link.watch) {
       const came = now.crew.filter((m) => !m.bot && m.id !== link!.id && !before.crew.some((q) => q.id === m.id)), gone = before.crew.filter((m) => !m.bot && !now.crew.some((q) => q.id === m.id));
       if (came.length || gone.length) {
@@ -953,6 +956,7 @@ const calls: Calls = {
     else if (name) toast(`${name} vuelve a la carrera`);
   },
   carro(v) { if (race?.net) hear(race, v); },
+  cable(id, d) { void voice?.hear(id, d); },
   fin(why) {
     const to = happening ? 'evento' : link?.watch ? 'ver' : 'amigos';
     if (half) return half.quit();
@@ -1116,6 +1120,97 @@ function toGarage(from: string): void { SCREENS.garaje!.back = from; showMenu('g
 const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', as: 'menor', value: () => `${myName()}, ${carById(settings.car).name}`, go: () => toGarage(from) });
 const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
+// ---- El micrófono de cercanía (D-191) ----
+let voice: Voice | null = null, voiceOf: Link | null = null, talkKey = false, talkTap = false, voiceAt = 0, voiceShown = '', heardAt = 0;
+const mateName = (id: number): string => link?.crew.find((m) => m.id === id)?.name ?? 'Alguien';
+function hang(): void {
+  if (!voice) return;
+  const v = voice;
+  voice = null; talkKey = talkTap = false;
+  v.stop();
+  if (voiceOf === link) link?.send({ t: 'voz', on: false });
+  voiceOf = null;
+  sound?.dim(1);
+  paintVoice();
+}
+async function toggleVoice(): Promise<void> {
+  if (voice) { hang(); refresh(); return; }
+  if (!link?.can('voz') || half) return;
+  if (link.crew.filter((m) => m.voice).length >= MAX_VOICE) { toast(`Ya hay ${MAX_VOICE} con la voz prendida`, 'bad', 3000); return; }
+  wake();
+  const mine = voiceOf = link, v = voice = new Voice(() => audio, link.where === 'linea', {
+    send: (id, d) => mine.send({ t: 'cable', id, d }),
+    changed: () => { if (screen === 'sala' && mode === 'menu') refresh(); paintVoice(); },
+    blocked: (id) => toast(`La red no deja hablar directo con ${mateName(id)}`, 'bad', 5000),
+  });
+  refresh();
+  const why = await v.start();
+  if (voice !== v || link !== mine) return;
+  mine.send({ t: 'voz', on: true });
+  if (why) toast(why, 'bad', 6000);
+}
+/** Cambió la sala: a quién llamar y a quién colgarle. */
+function syncVoice(): void {
+  if (!voice?.ready || !link || voiceOf !== link) return;
+  const me = link.crew.find((m) => m.id === link!.id);
+  // Se cayó la conexión y volvió con otro puesto: la sala no sabe que la tenía prendida.
+  if (me && !me.voice) link.send({ t: 'voz', on: true });
+  voice.sync(link.crew, link.id);
+}
+/** En cada cuadro: si se está apretando, y qué tan cerca va cada quien. */
+function voiceFrame(now: number): void {
+  if (!voice) return;
+  if (voiceOf !== link || !link) return hang();
+  const pad = (navigator.getGamepads?.() ?? []).some((p) => p?.mapping === 'standard' && p.buttons[10]?.pressed && !p.buttons[11]?.pressed);
+  voice.talk(talkKey || talkTap || pad);
+  if (now - voiceAt < 90) return;
+  voiceAt = now;
+  // Corriendo, según la distancia. En la sala o después de llegar, todos los que tampoco corren se oyen de lleno.
+  const r = race?.net && !show && mode === 'race' && !loading ? race : null, mine = r?.racers[0], rolling = !!mine && !mine.finish && !mine.out, look = sound?.look?.f;
+  for (const m of link.crew) {
+    if (!m.voice || m.id === link.id) continue;
+    const a = r?.racers.find((q) => q.id === m.id), runs = a ? !a.finish && !a.out : link.sala?.phase === 'carrera' && m.racing && !m.finish && !m.out;
+    if (rolling !== runs) { voice.place(m.id, 0, 0); continue; }
+    if (!rolling || !a) { voice.place(m.id, muted ? 0 : 1.3, 0); continue; }
+    const dx = a.car.x - mine.car.x, dz = a.car.z - mine.car.z, d = Math.hypot(dx, a.car.y - mine.car.y, dz);
+    voice.place(m.id, muted ? 0 : loudness(d) * 1.7, look ? side(dx, dz, look[0]!, look[2]!) : 0);
+  }
+  // Mientras alguien habla, el juego baja un poco para que se entienda.
+  if (voice.speakers().length) heardAt = now;
+  sound?.dim(heardAt && now - heardAt < 700 ? 0.5 : 1);
+  paintVoice();
+}
+/** Quién habla ahora, y el botón para hablar. */
+function paintVoice(): void {
+  const box = $('mic'), show2 = !!voice && (mode === 'race' || (mode === 'menu' && screen === 'sala'));
+  const who = show2 ? voice!.speakers().map(mateName) : [], hint = !voice?.mic ? 'Solo oyes' : fingers ? 'Hablar' : device === 'mando' ? 'L3 para hablar' : 'H para hablar';
+  const text = show2 ? `${voice!.talking}|${fingers}|${hint}|${who.join()}` : '';
+  if (text === voiceShown) return;
+  voiceShown = text;
+  box.hidden = !show2;
+  if (!show2) return;
+  box.classList.toggle('on', voice!.talking);
+  $('mic-key').textContent = voice!.talking ? 'Te oyen' : hint;
+  ($('mic-key') as HTMLButtonElement).disabled = !voice!.mic;
+  $('mic-who').innerHTML = who.map((n) => `<li>${esc(n)}</li>`).join('');
+}
+{
+  const b = $('mic-key'), end = (): void => { talkTap = false; };
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'touch') byHand(true); wake(); talkTap = true; try { b.setPointerCapture(e.pointerId); } catch { /* ya se levantó */ } });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(n, end);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+let hushAt = 0;
+/** Los renglones de la voz: van en la sala y en la pausa. */
+function voiceRows(group: string): Row[] {
+  if (half || !link?.can('voz')) return [];
+  const others = link.crew.filter((m) => m.voice && m.id !== link!.id), aim = others[wrap(hushAt, Math.max(1, others.length))];
+  const how = fingers ? 'Mantén el botón <b>Hablar</b> mientras hablas.' : device === 'mando' ? 'Mantén hundido el stick izquierdo mientras hablas.' : 'Mantén la <b>H</b> mientras hablas.';
+  return [
+    { name: 'Voz', group, value: () => (!voice ? 'apagada' : !voice.ready ? 'pidiendo permiso' : voice.mic ? 'prendida' : 'solo oyes'), tip: () => (voice ? `${how} En la carrera te oyen los que van cerca.` : 'Para hablar con los que van cerca. Va directo entre ustedes, sin pasar por la sala: cada uno podría ver la dirección de internet del otro. Úsala con gente conocida.'), turn: () => void toggleVoice() },
+    ...(voice && aim ? [{ name: 'Silenciar', group, tip: 'Escoge a quién con las flechas. Solo tú dejas de oírlo.', value: () => `${aim.name}: ${voice?.stateOf(aim.id) === 'no' ? 'la red no deja' : voice?.hushed.has(aim.id) ? 'callado' : 'se oye'}`, turn: (d: 1 | -1) => { hushAt = wrap(others.indexOf(aim) + d, others.length); refresh(); }, go: () => { if (!voice?.hushed.delete(aim.id)) voice?.hushed.add(aim.id); refresh(); } }] : []),
+  ];
+}
 const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code, undefined, peek); else paintMenu(); };
 /** El código se escribe con teclado: el del computador o, con el dedo, el del celular. Con un mando se escoge letra por letra. */
 const typing = (): boolean => fingers || device === 'teclado';
@@ -1132,6 +1227,7 @@ function roomList(s: NonNullable<Link['sala']>, me: number): string {
   const state = (m: (typeof s.crew)[number], i: number): string => [
     s.rally?.ran ? (m.total === undefined ? 'recién llega' : i ? `+${clockText(m.total - first)}` : clockText(m.total)) : '',
     !m.on && !m.bot ? 'sin conexión' : m.id === s.host ? 'manda' : m.bot ? 'máquina' : s.rally?.ran ? '' : 'en la sala',
+    m.voice ? 'con voz' : '',
   ].filter(Boolean).join(' · ');
   const line = (m: (typeof s.crew)[number], i: number): string => `<li${m.id === me ? ' class="me"' : m.bot ? ' class="bot"' : ''}><b>${s.rally?.ran ? `${i + 1}. ` : ''}${esc(m.name)}${m.id === me ? ' (tú)' : ''}</b><span>${esc(carById(m.car).name)}</span><em>${state(m, i)}</em></li>`;
   const told = news && performance.now() - news.at < NEWS ? `<p class="news" role="status">${esc(news.text)}</p>` : '';
@@ -1250,6 +1346,7 @@ const FRIENDS: Record<string, Screen> = {
         ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', group: CREW, value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
         ...(way ? [{ name: 'Copiar enlace', group: CREW, value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
           { name: 'Enlace para ver', group: CREW, value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
+        ...voiceRows(CREW),
         ...(s.phase === 'espera' ? [pilotRow('sala')] : []),
         { name: half ? 'Dejar la pantalla dividida' : 'Salir de la sala', go: leave },
       ];
@@ -1408,6 +1505,7 @@ const SCREENS: Record<string, Screen> = {
       ...(half || !canSave() || opening ? [] : [{ name: 'Tomar una foto', group: NOW, tip: () => fingers ? 'La carrera se congela y le das vueltas al carro con el dedo.' : `Manejando: ${device === 'mando' ? 'hundir los dos sticks a la vez' : 'tecla <b>O</b>'}.`, go: openPhoto }]),
       ...(fingers && !half && !opening ? [{ name: 'Volver a la vía', group: NOW, tip: 'Pone el carro otra vez en el camino.', go: () => { setPaused(false); rescue(); } }, { name: 'Transmisión en vivo', group: NOW, value: () => ({ no: 'apagada', mini: 'en una esquina', grande: 'en toda la pantalla' })[air], turn: () => { openTv(NEXT[air]); } }] : []),
       { name: 'Vista', group: NOW, tip: () => `Manejando: ${fingers ? 'el botón de la cámara, arriba' : device === 'mando' ? btn('Y') : 'tecla <b>C</b>'}.`, value: () => ({ cerca: 'cerca', lejos: 'lejos', capo: 'capó', cabina: 'cabina' })[VIEWS[settings.view]!], turn: (d) => { settings.view = wrap(settings.view + d, VIEWS.length); stage.view = VIEWS[settings.view]!; save(); } },
+      ...(race?.net && !show ? voiceRows(NOW) : []),
       { name: 'Ajustes y controles', group: ELSE, go: () => showMenu('ajustes') },
       ...(toRaster ? [{ name: 'Configuración RASTER', group: ELSE, tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []),
       ...(race?.net ? [{ name: 'Volver a la sala', group: ELSE, go: quit }] : [{ name: 'Volver a empezar', group: ELSE, go: () => abandon(true) }, { name: 'Dejar la carrera', group: ELSE, go: () => abandon() }]),
@@ -2192,6 +2290,7 @@ function frame(now: number): void {
   const dt = clamp(ms / 1000, 0, 0.1);
   // La foto del menú tapa el juego: fuera del menú no puede quedar puesta, se haya salido por donde se haya salido.
   if (mode !== 'menu' && backdrop.on) backdrop.show(null);
+  voiceFrame(now);
   if (loading) return;
   advance(dt);
   feel(dt);
@@ -2212,7 +2311,7 @@ const api = {
   get lift() { return lift; }, callHelp,
   openTv, get air() { return air; }, get director() { return director; }, panel,
   get duo() { return duo; }, openDuo,
-  start, showMenu, autopilot, finish, get career() { return career; }, set career(c: Career | null) { career = c; }, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
+  toggleVoice, get voice() { return voice; }, start, showMenu, autopilot, finish, get career() { return career; }, set career(c: Career | null) { career = c; }, join, create, get link() { return link; }, get cast() { return cast; }, get waiting() { return waiting; },
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
   step(dt: number, n = 1): void { for (let i = 0; i < n; i++) { advance(dt); feel(dt); } render(dt); },
@@ -2237,4 +2336,8 @@ if (half) {
 } else if (!invited && !navigator.webdriver) { logo = splash(muted, () => { logo = null; faceUp(); $('menu').classList.add('arrive'); setTimeout(() => $('menu').classList.remove('arrive'), 1200); }); faceUp(); } else $('splash').remove();
 if (!half && !navigator.webdriver) void lookEvents();
 void account?.sync();
+// RASTER avisa que se entró por "Con amigos": se abre ahí.
+let enter: string | null = null;
+try { enter = sessionStorage.getItem('dakart.entrar'); sessionStorage.removeItem('dakart.entrar'); } catch { /* sin permiso: abre en la portada */ }
+if (enter === 'amigos' && !half && !invited) showMenu('amigos');
 if (invited) { const watch = toWatch(location.search); showMenu(watch ? 'ver' : 'amigos'); void join(invited, undefined, watch); }

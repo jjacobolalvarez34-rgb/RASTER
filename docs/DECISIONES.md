@@ -1826,3 +1826,36 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Mientras está al aire, un letrero fijo dice cómo entrar a jugar.
 
 **Costo:** carga una tierra completa, así que tarda más en salir y calienta más que antes.
+
+## D-190 — Los menús de RASTER: una cosa grande por pantalla, y lo demás adentro (2026-12-29)
+
+**Por qué:** el dueño, probando en el celular, los encontró incómodos: muchos botones iguales, sin jerarquía, y no se entendía qué era con internet y qué sin internet.
+
+**Decisión**
+- **Inicio:** "Jugar" grande, "Con amigos" debajo, Modo Fiesta y Arte medianos, y Cuenta, Comunidad y lo demás chicos.
+- **"Con amigos"** tiene dos caminos con su etiqueta: "En línea" (con internet) abre DAKART directo en sus salas; "En este dispositivo" (sin internet) deja solo los juegos de varios en la misma pantalla. La conexión por VPN queda ahí, chica, y sigue también en el catálogo.
+- **Pausa:** cinco opciones en vez de nueve. Sonido, música, modo liviano, proyección y retraso pasan a "Ajustes". B o Esc devuelve de los ajustes a la pausa.
+- **Catálogo en la web:** sin el cuadro de jugadores, que ahí quedaba vacío. DAKART ocupa cuatro cuadros y se ven cinco juegos sin bajar.
+- **Celular:** los menús usan toda la pantalla a lo ancho y las letras son más grandes. Si solo está quien tocó, no se pregunta "¿Quién juega?" (en TANKS TANKS sí, porque ahí se arma el tanque).
+- El botón para entrar a la partida dice "Jugar".
+
+**Costo:** quien ya sabía de memoria dónde estaban sonido o proyección en la pausa tiene un paso más.
+
+## D-191 — DAKART: micrófono de cercanía, directo entre los jugadores (2026-12-29)
+
+**Por qué:** el dueño lo aprobó: hablar con quien va cerca, apagado de entrada, apretando para hablar, y solo entre amigos.
+
+**Decisión**
+- **La voz va directo** de un equipo a otro (WebRTC, que ya trae el navegador: no se agrega ninguna dependencia). La sala solo pasa el mensaje con el que se encuentran, y solo entre dos que prendieron la voz.
+- **Sin servidor que la retransmita.** Si la red de alguien no deja, el juego lo dice y se sigue sin voz con esa persona.
+- **Se transmite solo mientras se aprieta:** H en el teclado, el stick izquierdo hundido en el control, o el botón Hablar en el celular.
+- **Distancia:** hasta 14 metros se oye de lleno, desde 170 no se oye, y suena del lado donde va el otro carro. En la sala y después de llegar se oyen todos los que tampoco corren. Mientras alguien habla, el juego baja a la mitad.
+- **Hasta ocho con la voz prendida** por sala: cada uno le habla directo a los demás, y con más se ahoga una conexión de casa.
+- No hay en los eventos, ni para el público, ni en la carrera de uno solo.
+- Sin micrófono o sin permiso, igual se oye a los demás.
+
+**Costo**
+- Al ir directo, cada uno podría ver la dirección de internet del otro. El juego lo dice antes de prenderla.
+- Para encontrarse por internet cada equipo le pregunta su dirección a Cloudflare, donde ya están las salas. Por ahí no pasa la voz. En red local no se usa.
+- Las redes muy cerradas (algunas de datos de celular o de oficina) no van a dejar.
+- El navegador solo da el micrófono en páginas seguras: en la red local por `http`, los demás equipos oyen pero no hablan.

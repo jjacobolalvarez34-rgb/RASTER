@@ -7,7 +7,7 @@ import { CAUSES, FINES, type Cause } from './fault.ts';
 import { COUNTRIES, HOME } from './flags.ts';
 import { AID } from './rescue.ts';
 import { MAPS, RALLY_IDS, TREK_IDS } from './maps.ts';
-import { cleanName, FEW, MAX_CREW, MAX_EYES, BOT, BYTES, LAG, HELPING, N, official, SOS, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Tour, type Why } from './wire.ts';
+import { CABLE, cleanName, FEW, MAX_CREW, MAX_VOICE, MAX_EYES, BOT, BYTES, LAG, HELPING, N, official, SOS, unpackAll, VERSION, type Can, type FromRoom, type Listed, type Mate, type Phase, type ToRoom, type Tour, type Why } from './wire.ts';
 
 export interface Peer { send(data: string | Uint8Array): void; close(): void }
 interface Seat extends Mate { fine: number; /** Conoce la ayuda y las penalizaciones. */ rules: boolean; /** Desde cuándo está varado, o ayudando; 0 = no. */ sos: number; giving: number; /** Hora de su última penalización. */ fined: number; /** Este equipo. */ gear: string; /** Sabe del rally con amigos. */ tours: boolean; /** Quién lo lleva, si es de la máquina. */ driver: number; key: string; cap: number; fresh: boolean; peer: Peer | null; gone: number; budget: number; at: number; last: Uint8Array | null; hurt: Extract<FromRoom, { t: 'golpe' }> | null }
@@ -208,6 +208,8 @@ export class Room {
       w.finish = Math.max(0.1, Number.isFinite(said) && (this.solo ? said < 86_400 : w.bot ? said > real - 2 && said < real + 3600 : Math.abs(said - real) < 2) ? said : real);
       this.share(); this.check();
     } else if (m.t === 'fuera') { if (!run) return; w.out = true; this.all({ t: 'fuera', id: id2, boom: m.boom === true }, s); this.share(); this.check(); }
+    else if (m.t === 'voz') this.speak(s, m.on === true);
+    else if (m.t === 'cable') this.pass(s, m);
     else if (m.t === 'culpa') this.blame(s, m, now);
     else if (m.t === 'rescate') this.thank(s, Number(m.by), now);
     else if (id !== this.host) return;
@@ -228,7 +230,19 @@ export class Room {
 
   /** Todos los juegos de la sala conocen la ayuda y las penalizaciones. */
   private get fair(): boolean { return this.seats.every((s) => s.bot || s.rules); }
-  get can(): Can[] { return this.event || this.solo ? [] : ['saca', 'bots', ...(this.seats.every((s) => s.bot || s.tours) ? ['rally' as const] : []), ...(this.fair ? ['reglas' as const] : [])]; }
+  get can(): Can[] { return this.event || this.solo ? [] : ['saca', 'bots', 'voz', ...(this.seats.every((s) => s.bot || s.tours) ? ['rally' as const] : []), ...(this.fair ? ['reglas' as const] : [])]; }
+  /** Prende o apaga su voz. En un evento o en la carrera de uno solo no hay: ahí no son amigos. */
+  private speak(s: Seat, on: boolean): void {
+    if (on && (!this.can.includes('voz') || this.seats.filter((q) => q.voice && q !== s).length >= MAX_VOICE)) return;
+    if (on === !!s.voice) return;
+    if (on) s.voice = true; else delete s.voice;
+    this.share();
+  }
+  /** Le lleva a otro lo que necesita para conectarse directo. Solo entre dos que prendieron la voz. */
+  private pass(s: Seat, m: Extract<ToRoom, { t: 'cable' }>): void {
+    const to = this.seats.find((q) => q.id === m.id && q !== s && !q.bot);
+    if (s.voice && to?.voice && typeof m.d === 'string' && m.d.length <= CABLE) this.tell(to, { t: 'cable', id: s.id, d: m.d });
+  }
   /** Un computador dice de quién fue la culpa de un choque. Se cobra cuando el del otro carro dice lo mismo; si los dos carros los lleva él, basta con él. */
   private blame(s: Seat, m: Extract<ToRoom, { t: 'culpa' }>, now: number): void {
     const p = this.seats.find((q) => q.id === m.id), q = this.seats.find((v) => v.id === m.con), runs = (v: Seat | undefined): v is Seat => !!v && v.racing && !v.finish && !v.out, voice = (v: Seat): number => (v.bot ? v.driver : v.id);
@@ -379,7 +393,7 @@ export class Room {
     if (COUNTRIES.some((c) => c.id === m.land)) s.land = m.land as string;
   }
   private share(): void {
-    this.all({ t: 'sala', can: this.can, ...(this.rally ? { rally: this.rally } : {}), host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, ...(this.event ? { event: this.event } : {}), max: this.max, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, fine, out, bot, total }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(fine ? { fine } : {}), ...(bot ? { bot } : {}), ...(total === undefined ? {} : { total }) })), eyes: this.eyes.length });
+    this.all({ t: 'sala', can: this.can, ...(this.rally ? { rally: this.rally } : {}), host: this.host, phase: this.phase, map: this.map, level: this.level, solo: this.solo, open: this.open, ...(this.event ? { event: this.event } : {}), max: this.max, crew: this.seats.map(({ id, name, car, paint, land, on, racing, ready, finish, fine, out, bot, voice, total }) => ({ id, name, car, paint, land, on, racing, ready, finish, out, ...(fine ? { fine } : {}), ...(bot ? { bot } : {}), ...(voice ? { voice } : {}), ...(total === undefined ? {} : { total }) })), eyes: this.eyes.length });
   }
   private tell(s: Seat | Eye, m: FromRoom): void { s.peer?.send(JSON.stringify(m)); }
   private all(m: FromRoom, but?: Seat): void { const d = JSON.stringify(m); for (const s of this.seats) if (s !== but) s.peer?.send(d); for (const e of this.eyes) e.peer.send(d); }
@@ -387,6 +401,6 @@ export class Room {
 
 const nums = (v: unknown, n: number): number[] => Array.from({ length: n }, (_, i) => { const q = Number(Array.isArray(v) ? v[i] : 0); return Number.isFinite(q) ? Math.round(Math.min(5, Math.max(-5, q)) * 1000) / 1000 : 0; });
 function read(raw: unknown): ToRoom | null {
-  if (typeof raw !== 'string' || raw.length > 1500) return null;
+  if (typeof raw !== 'string' || raw.length > (raw.startsWith('{"t":"cable"') ? CABLE * 2 : 1500)) return null;
   try { const m = JSON.parse(raw) as ToRoom; return m && typeof m === 'object' && typeof m.t === 'string' ? m : null; } catch { return null; }
 }

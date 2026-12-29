@@ -22,7 +22,7 @@ export interface OpenRooms { rooms: Listed[]; doors: Doors[] }
 
 export class DerrapeRooms {
   private rooms = new Map<string, Room>();
-  private wss = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false });
+  private wss = new WebSocketServer({ noServer: true, maxPayload: 16_384, perMessageDeflate: false });
   private timer: ReturnType<typeof setInterval>;
 
   constructor() {

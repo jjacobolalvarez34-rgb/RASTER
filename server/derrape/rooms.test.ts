@@ -70,7 +70,7 @@ describe('DAKART con amigos: conexión de verdad', () => {
     await until(() => bad.closed);
     const big = new Guy('ACDEF?nueva=1', 'Ana');
     await until(() => big.last('sala'));
-    big.ws.send('x'.repeat(5000));
+    big.ws.send('x'.repeat(20_000));
     await until(() => big.closed);
   });
 });
