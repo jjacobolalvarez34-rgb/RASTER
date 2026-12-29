@@ -8164,6 +8164,7 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - En PENDIENTES: la idea del juego de ciudad y superpotencias (sin empezar), lo que falta del Directo DAKART y la nota del calor (89 a 90 °C).
 - Se leyó, sin tocarlo, `EDITOR-DE-CIUDAD.md` de `velora-pc`, la base que el dueño quiere para ese juego.
 - La 0.6.5 publicada es la misma que se compiló: los seis archivos dan el mismo sha256, y el RASTER instalado del dueño ya es esa versión.
+- Quedaron anotados los diez pedidos del dueño después de probar la web y DAKART en el celular (sonido, menús, "Con amigos", radio, intro, final del rally y rescate). Pidió no empezarlos todavía.
 
 **Cómo se probó:** solo cambiaron documentos; no se corrieron pruebas.
 

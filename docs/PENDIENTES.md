@@ -5,6 +5,18 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- **(2026-12-29, pedido del dueño, "urgentemente y desde ya", probando la web y DAKART en el celular) Manda sobre lo de abajo.**
+  1. [ ] **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
+  2. [ ] **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.
+  3. [ ] **Urgente: los menús en el celular son incómodos,** los de RASTER (en la web y en general) y los de DAKART. No son los controles de manejo, son los menús: muchos botones para muchas cosas y no se siente la jerarquía. La pantalla principal sí la tiene; las demás no.
+  4. [ ] **"Con amigos" está mal planteado.** En el navegador del celular abre "en este dispositivo", como si varios pudieran jugar en un mismo celular, y no. Es multijugador, y puede ser en línea o sin internet: organizarlo así.
+  5. [ ] **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.
+  6. [ ] **La música del comienzo de DAKART no le gusta.** Debe empezar la radio, y que se pueda cambiar la emisora, arriba a la derecha o algo así.
+  7. [ ] **El final del rally es muy seco.** "Ya me estaba metiendo en la historia y el final fue re a…". Quiere un cierre de verdad, con premiación.
+  8. [ ] (no tan urgente) **Cuando el carro queda inutilizable:** animación de un helicóptero que llega y otros carros que vienen a llevárselo, para que no sea tan abrupto.
+  9. [ ] Preguntó cuál es la diferencia entre el freno de mano y el freno normal en el celular: si él no la nota, el juego no la explica bien.
+  10. [ ] **Al abrir DAKART debe salir primero su intro y luego el menú.** Hoy empieza muy de golpe.
+  - **Pidió no empezar todavía** ("no hagas nada aun"): espera su señal.
 - [idea del dueño, 2026-12-29; **sin empezar, espera su señal** ("aun no")] **Juego de ciudad y superpotencias.** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
   - **Lo que pidió:** algo como Megacity o SimCity, con su ciudad, súper realista y con mecánicas realistas: noticias, PIB, producción, problemas y sabotajes.
   - **Multijugador de superpotencias.** No solo ciudades: tal vez también empresas que se vuelven multinacionales.
