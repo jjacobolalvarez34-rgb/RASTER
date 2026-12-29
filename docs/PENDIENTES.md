@@ -8,14 +8,18 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - **(2026-12-29, pedido del dueño, "urgentemente y desde ya", probando la web y DAKART en el celular) Manda sobre lo de abajo.**
   1. [ ] **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
   2. [ ] **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.
-  3. [ ] **Urgente: los menús en el celular son incómodos,** los de RASTER (en la web y en general) y los de DAKART. No son los controles de manejo, son los menús: muchos botones para muchas cosas y no se siente la jerarquía. La pantalla principal sí la tiene; las demás no.
-  4. [ ] **"Con amigos" está mal planteado.** En el navegador del celular abre "en este dispositivo", como si varios pudieran jugar en un mismo celular, y no. Es multijugador, y puede ser en línea o sin internet: organizarlo así.
+  3. [ ] **Urgente: los menús son incómodos, en general y no solo en el celular,** los de RASTER y los de DAKART. No son los controles de manejo: son muchos botones para muchas cosas y no se siente la jerarquía. "Yo que ya he estado horas jugando"; una persona nueva se pierde. La pantalla principal sí tiene jerarquía; las demás no.
+  4. [ ] **"Con amigos": separar bien las dos formas de jugar.** "En este dispositivo" está bien y se queda, pero es sin internet; aparte va el multijugador en línea. Hoy no se distinguen, y en el navegador del celular abre directo la de este dispositivo.
   5. [ ] **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.
   6. [ ] **La música del comienzo de DAKART no le gusta.** Debe empezar la radio, y que se pueda cambiar la emisora, arriba a la derecha o algo así.
   7. [ ] **El final del rally es muy seco.** "Ya me estaba metiendo en la historia y el final fue re a…". Quiere un cierre de verdad, con premiación.
   8. [ ] (no tan urgente) **Cuando el carro queda inutilizable:** animación de un helicóptero que llega y otros carros que vienen a llevárselo, para que no sea tan abrupto.
   9. [ ] Preguntó cuál es la diferencia entre el freno de mano y el freno normal en el celular: si él no la nota, el juego no la explica bien.
   10. [ ] **Al abrir DAKART debe salir primero su intro y luego el menú.** Hoy empieza muy de golpe.
+  11. [ ] **Menú principal de DAKART: innovar.** Como está hoy le gusta. Lo que falta es lo que pasa al entrar a cada cosa: opciones que deberían llevar otras adentro, y algo visual distinto en cada una, no siempre el carro a la derecha.
+  12. [ ] **Lo que sale solo cuando nadie toca nada:** quiere ver ahí una transmisión, con música de fondo y sonidos.
+    - Hoy no es una grabación: a los 28 segundos arranca una carrera manejada por la máquina, dura 45, y va sin transmisión ni música (`demo` en `derrape.ts`).
+    - Propuesta de Claude, sin aprobar: poner la transmisión de verdad (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. No pesa más al descargar y cada vez sale una distinta. En la web, el navegador no deja sonar nada hasta el primer toque.
   - **Pidió no empezar todavía** ("no hagas nada aun"): espera su señal.
 - [idea del dueño, 2026-12-29; **sin empezar, espera su señal** ("aun no")] **Juego de ciudad y superpotencias.** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
   - **Lo que pidió:** algo como Megacity o SimCity, con su ciudad, súper realista y con mecánicas realistas: noticias, PIB, producción, problemas y sabotajes.
@@ -532,7 +536,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [ ] **Voz para cualquier apodo en línea:** que la sala le pida cada nombre raro a ElevenLabs una sola vez y lo guarde. Necesita la clave de ElevenLabs en Cloudflare, y esa la pone el dueño. Mientras tanto se dice el país.
   - [ ] **Las 78 frases viejas de Chucho se hicieron con el plan gratis,** que no da licencia comercial. Volver a grabarlas costaría cerca de 1.500 créditos. El dueño no quiere por ahora; preguntarle antes de cobrar por DAKART.
   - [ ] Clonar la voz del dueño: "aún no".
-  - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar.
+  - [ ] **Micrófono de cercanía en línea** (idea del dueño, 2026-12-27; preguntó si le carga el gasto a Cloudflare). La voz iría directo entre jugadores (WebRTC) y la sala solo los presenta. Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Falta decidir qué hacer con las redes que no dejan la conexión directa: el relevo puede costar. (2026-12-29: lo volvió a preguntar, "es un voice chat con proximidad, ¿no?". Sí. Sigue esperando su sí para hacerlo.)
 - (2026-12-27, respuestas del dueño) La pantalla dividida funciona con todos los controles. `VITE_SITE_URL` ya quedó en Cloudflare Pages. Va en la etapa 8 del rally. Los videos se los pasó a otra sesión. El sonido con audífonos quedó hecho el 2026-12-28 (D-178); falta que lo pruebe.
 - **(2026-12-27, pedido del dueño, con foto) La sala en línea de DAKART.** Ya probó el multijugador con un amigo y funciona. Falta, en este orden:
   - [x] Que se vea quién entró, sin confundirlo con la carrera anterior (Paso 203).
