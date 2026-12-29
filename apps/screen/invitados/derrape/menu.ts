@@ -53,6 +53,7 @@ export class Backdrop {
   private key = '';
   private since = 0;
   constructor(private readonly box: HTMLElement) {}
+  get on(): boolean { return this.key !== ''; }
   /** Ya tapa el dibujo por completo. */
   get full(): boolean { return this.key !== '' && performance.now() - this.since > 450; }
   show(s: Scene | null): void {

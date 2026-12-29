@@ -8209,3 +8209,15 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** recorrer los menús en el celular y decir qué sobra o qué no se entiende.
 
 **Sigue:** la intro que no sale al abrir y la radio en el menú (puntos 6 y 10), y después los menús de RASTER.
+
+## 2026-12-29 — Paso 221: urgente, la foto del menú tapaba la carrera
+
+**Qué pasaba:** desde el Paso 220 (subido a las 14:35), al entrar a correr en DAKART la foto del menú quedaba puesta encima del juego. Se oía y se manejaba, pero no se veía la pista. Fue un error de ese cambio: la foto solo se quitaba al pintar otra pantalla del menú, y al correr no se pinta ninguna.
+
+**Por qué no se vio antes de subir:** las capturas del Paso 220 fueron de los menús; no se entró a correr desde ellos.
+
+**Qué se hizo:** fuera del menú la foto se quita siempre, se salga por donde se salga (`derrape.ts`, `menu.ts`).
+
+**Cómo se probó:** entrando con clics por Solo, Carrera libre y Correr. En la web publicada se vio el error; con el arreglo, en local, la pista se ve completa.
+
+**Sigue:** agregar esa entrada a correr en `pnpm test:web`, para que no vuelva a pasar, y guardar la radio en el menú, la premiación y el rescate.

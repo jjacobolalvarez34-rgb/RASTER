@@ -2095,6 +2095,8 @@ function frame(now: number): void {
   const ms = now - last;
   last = now;
   const dt = clamp(ms / 1000, 0, 0.1);
+  // La foto del menú tapa el juego: fuera del menú no puede quedar puesta, se haya salido por donde se haya salido.
+  if (mode !== 'menu' && backdrop.on) backdrop.show(null);
   if (loading) return;
   advance(dt);
   feel(dt);
