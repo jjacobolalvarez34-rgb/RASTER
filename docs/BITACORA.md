@@ -8221,3 +8221,35 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Cómo se probó:** entrando con clics por Solo, Carrera libre y Correr. En la web publicada se vio el error; con el arreglo, en local, la pista se ve completa.
 
 **Sigue:** agregar esa entrada a correr en `pnpm test:web`, para que no vuelva a pasar, y guardar la radio en el menú, la premiación y el rescate.
+
+## 2026-12-29 — Paso 222: DAKART, intro, radio en el menú, premiación, rescate y los dos frenos
+
+**Pedido:** puntos 6 a 10 de la lista del dueño.
+
+**Qué se hizo**
+- Intro antes del menú, radio en el menú y premiación al terminar el rally: D-187.
+- Helicóptero y grúa que se llevan el carro inutilizable: D-188.
+- Frenos: la escuela tiene un paso para el freno girando y otro para el freno de mano; lo explican también Ajustes, los botones del celular y un aviso la primera vez.
+- `pnpm test:web` ahora entra a correr y revisa que la foto del menú no quede encima (el error del Paso 221).
+
+**Cómo se probó:** 421 pruebas de DAKART, tipos y estilo en verde. Capturas de la intro y la premiación en celular (800 × 360) y computador, y del rescate en Travesía y Cañón.
+
+**Sin comprobar:** la sala con varias personas, la pantalla dividida, el celular en vertical, un celular de verdad y cómo suena.
+
+**Pendiente del usuario:** abrir DAKART en el celular y mirar intro, radio y frenos. La premiación se ve al pasar la etapa 14; el rescate, al destruir el carro.
+
+**Sigue:** lo que sale solo cuando nadie toca nada (punto 12).
+
+## 2026-12-29 — Paso 223: DAKART, si nadie toca nada sale una transmisión de verdad
+
+**Pedido:** punto 12: ver ahí una transmisión con música y sonidos, "que empiece como una transmisión de verdad".
+
+**Qué se hizo:** lo de D-189. A los 28 segundos en la portada sale el programa entero: animación del logo, vuelo por la tierra, cabina, equipos y carta, y después la carrera con cámaras, tabla, narradores, música y motores. La maneja la máquina, con ocho carros, y va cambiando entre las tres tierras abiertas.
+
+**Cómo se probó:** recorrido completo en computador y en tamaño celular, con capturas; las pruebas de la transmisión, tipos y estilo en verde. Con cualquier botón o toque vuelve al menú, también si se toca mientras carga.
+
+**Sin comprobar:** oírlo, y cuánto calienta un celular de verdad si se queda solo.
+
+**Pendiente del usuario:** abrir DAKART, no tocar nada medio minuto y ver si así lo quería.
+
+**Sigue:** los menús de RASTER (puntos 3, 4 y 5).

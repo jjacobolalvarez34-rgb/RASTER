@@ -2,6 +2,7 @@
 // cabina con la lista de equipos, las carpas y la carta con las rutas. Todo se graba en vivo dentro del juego; lo único
 // hecho de antemano es la animación del logo (intro.mp4). Cada escena se salta sola y después viene la largada.
 
+import { dakartLogo } from './logo.ts';
 import { carById } from '../../../../packages/games/derrape/cars.ts';
 import { countryById, flagSvg } from '../../../../packages/games/derrape/flags.ts';
 import type { Race } from '../../../../packages/games/derrape/race.ts';
@@ -102,6 +103,8 @@ export interface Host {
   /** Con qué se está jugando, para decir qué botón salta. */
   keys(): string;
   muted(): boolean;
+  /** No hay jugador: ningún equipo se resalta como propio. */
+  nobody?: boolean;
   end(): void;
 }
 export class Opening {
@@ -136,7 +139,7 @@ export class Opening {
     v.onended = v.onerror = () => { if (this.now?.scene === 'logo') this.skip(); };
     b.insertBefore(v, this.el.black);
     const w = r.track.world;
-    this.team(r.racers.map((a, i) => ({ name: a.name, car: a.car.spec.id, land: a.land, me: !i })));
+    this.team(r.racers.map((a, i) => ({ name: a.name, car: a.car.spec.id, land: a.land, me: !i && !host.nobody })));
     if (w) this.el.route.replaceChildren(...['Salida', ...w.hitos.map((h) => h.name)].map((name, i) => { const li = document.createElement('li'); li.textContent = name; li.style.setProperty('--i', String(i)); return li; }));
     if (pre) { b.classList.add('pre'); this.el.live.hidden = false; this.el.names.replaceChildren(...pre.event.sponsors.map((v) => { const n = document.createElement('b'); n.textContent = v; return n; })); }
     document.body.append(b);
@@ -249,22 +252,32 @@ export class Opening {
   }
 }
 
-/** La animación del logo al abrir el juego. Cualquier botón la salta; si el navegador no puede con el video, no aparece. */
+/**
+ * La animación del logo al abrir el juego. Los navegadores no dejan sonar nada antes del primer toque: donde no dejan, primero
+ * sale el logo quieto y se pide un toque, y mientras tanto el video se va bajando. Devuelve lo que hace cualquier botón:
+ * empezar y, si ya está andando, saltar.
+ */
 export function splash(muted: boolean, done: () => void): () => void {
-  const box = document.createElement('div'), v = document.createElement('video');
-  let over = false;
-  const end = (): void => { if (over) return; over = true; v.pause(); box.classList.add('out'); setTimeout(() => { box.remove(); v.removeAttribute('src'); v.load(); }, 450); done(); };
-  box.id = 'splash';
-  box.dataset.testid = 'derrape-logo';
+  const box = document.getElementById('splash')!, v = document.createElement('video'), gate = document.createElement('div');
+  let state: 'pide' | 'anda' | 'fin' = 'anda', patience = 0;
+  const end = (): void => { if (state === 'fin') return; state = 'fin'; clearTimeout(patience); v.pause(); box.classList.add('out'); setTimeout(() => { box.remove(); v.removeAttribute('src'); v.load(); }, 450); done(); };
+  const run = (): void => {
+    state = 'anda'; gate.className = 'gate'; v.muted = muted;
+    // Con mala señal se espera un rato, con el logo a la vista; un toque lo salta.
+    clearTimeout(patience); patience = window.setTimeout(() => { if (v.currentTime < 0.05) end(); }, 8000);
+    // Un mando no cuenta como toque: ahí va sin sonido.
+    v.play().catch((e: Error) => { if (state !== 'anda' || e.name !== 'NotAllowedError') throw e; v.muted = true; return v.play(); }).catch(end);
+  };
+  gate.className = 'gate';
+  gate.innerHTML = `${dakartLogo()}<p>${matchMedia('(pointer: coarse)').matches ? 'Toca para empezar' : 'Aprieta cualquier tecla'}</p>`;
+  v.playsInline = true; v.preload = 'auto'; v.muted = muted;
   v.src = new URL('intro.mp4', location.href).href;
-  v.playsInline = true; v.muted = muted;
-  v.onended = v.onerror = end;
-  box.append(v);
-  box.addEventListener('pointerdown', end);
-  document.body.append(box);
-  void v.play().catch(() => { v.muted = true; return v.play(); }).catch(end);
-  // Si no arrancó en dos segundos y medio, no se hace esperar a nadie.
-  setTimeout(() => { if (v.currentTime < 0.05) end(); }, 2500);
-  setTimeout(end, 9000);
-  return end;
+  v.onended = v.onerror = () => { if (state === 'anda') end(); };
+  v.onplaying = () => { gate.remove(); setTimeout(end, 9000); };
+  box.append(v, gate);
+  const press = (): void => { if (state === 'pide') run(); else end(); };
+  box.addEventListener('click', press);
+  patience = window.setTimeout(() => { if (v.currentTime < 0.05) end(); }, 8000);
+  v.play().catch((e: Error) => { if (state !== 'anda') return; if (e.name !== 'NotAllowedError') return end(); clearTimeout(patience); state = 'pide'; gate.classList.add('ask'); });
+  return press;
 }

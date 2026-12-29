@@ -323,6 +323,8 @@ export const NAMES: readonly string[] = `Alejandra Alejandro Alex Alicia Álvaro
 
 const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const BY = new Map(NAMES.map((n) => [plain(n), n]));
+/** Quién maneja el carro del jugador cuando no hay jugador. Todos tienen el nombre grabado. */
+export const GUESTS = ['Valentina', 'Mateo', 'Camila', 'Andrés', 'Sofía', 'Tomás'] as const;
 /** El nombre común que trae un apodo: "juan123" y "Juan Pérez" son Juan; "x_Camila_x" es Camila. Si no hay, nada. */
 export function common(nick: string): string | null {
   for (const w of plain(nick.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')).split(/[^a-z]+/)) { const n = BY.get(w); if (n) return n; }

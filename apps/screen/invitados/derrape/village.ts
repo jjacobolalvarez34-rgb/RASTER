@@ -157,9 +157,39 @@ function crowd(n: number): MeshData {
   return s.done();
 }
 /** Quien maneja, de pie y con overol del color de su carro. En el podio celebra; con `calm` está quieto. */
-export function pilotModel(paint: V3, trim: V3, n: number, calm = false): MeshData {
+export function pilotModel(paint: V3, trim: V3, n: number, calm = false, name = ''): MeshData {
+  const s = new Shape(), who = FACES[name], base = { skin: SKINS[n % 5]!, hair: HAIRS[n % 4]!, long: n % 2 === 0, ...who }, does = calm ? 'quieto' : n % 3 ? 'arriba' : 'uno';
+  const one = (): void => {
+    person(s, { ...base, shirt: paint, pants: paint, cap: trim }, does);
+    if (who?.patch) s.use(cloth([0.01, 0.01, 0.012])).box(0.07, 0.055, 0.02, 0.045, 1.695, 0.146).box(0.27, 0.014, 0.27, 0, 1.735, 0.02);
+    if (who?.beard) s.use(cloth(base.hair)).box(0.17, 0.09, 0.05, 0, 1.565, 0.12).box(0.12, 0.03, 0.03, 0, 1.635, 0.145);
+  };
+  if (!who?.twin) { one(); return s.done(); }
+  // Las Gemelas van de a dos, hombro con hombro.
+  for (const k of [-1, 1]) s.with({ t: [k * 0.3, 0, k * 0.05], r: [0, -k * 0.12, 0], s: 0.95 }, one);
+  return s.done();
+}
+/** Cómo es cada rival de la historia. Los demás salen al azar. */
+const FACES: Record<string, { skin: V3; hair: V3; long: boolean; patch?: true; beard?: true; twin?: true }> = {
+  'Nadia Vela': { skin: SKINS[3]!, hair: [0.1, 0.05, 0.02], long: true },
+  'El Tuerto': { skin: SKINS[0]!, hair: [0.02, 0.012, 0.01], long: false, patch: true, beard: true },
+  'Don Cemento': { skin: SKINS[1]!, hair: [0.4, 0.39, 0.37], long: false, beard: true },
+  'Las Gemelas': { skin: SKINS[4]!, hair: [0.015, 0.012, 0.012], long: true, twin: true },
+  'Óxido': { skin: SKINS[4]!, hair: [0.22, 0.12, 0.04], long: false, beard: true },
+  Kilo: { skin: SKINS[0]!, hair: [0.02, 0.012, 0.01], long: false },
+};
+/** El cable de remolque: de un metro, hacia +z. Se estira al ponerlo. */
+export function ropeModel(): MeshData {
   const s = new Shape();
-  person(s, { skin: SKINS[n % 5]!, hair: HAIRS[n % 4]!, shirt: paint, pants: paint, long: n % 2 === 0, cap: trim }, calm ? 'quieto' : n % 3 ? 'arriba' : 'uno');
+  s.use({ color: sun, rough: 0.6 }).tube([0, 0, 0], [0, 0, 1], 0.045, 0.045, 5);
+  return s.done();
+}
+/** Doña Berta: overol de taller, canas y gorra. */
+export function chiefModel(): MeshData {
+  const s = new Shape();
+  person(s, { skin: [0.42, 0.22, 0.13], hair: [0.42, 0.4, 0.38], shirt: hex('#23405c'), pants: hex('#23405c'), long: true, cap: clay }, 'quieto');
+  // El trapo del taller, al hombro.
+  s.use(cloth(pale)).box(0.13, 0.03, 0.26, 0.17, 1.44, 0).box(0.13, 0.26, 0.02, 0.17, 1.31, 0.135);
   return s.done();
 }
 export function villageModel(what: What, n: number): MeshData | null {

@@ -180,6 +180,7 @@ test('se puede instalar, y lo que ya se abrió abre sin internet (D-180)', async
 test.describe('en un celular', () => {
   test.use({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' });
   test('la página no se corre, y DAKART trae sus controles y su salida (D-179)', async ({ page }) => {
+    test.setTimeout(150_000);
     await page.goto(`${HOME}/jugar/`);
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('home-install')).toBeVisible();
@@ -193,16 +194,29 @@ test.describe('en un celular', () => {
     expect(await still()).toEqual([0, 0, 0, 0]);
     // El código de una sala se escribe con el teclado del celular, sin que se cuele ninguna letra al tocarlo.
     const row = (name: string): Locator => game.locator('#menu .row', { hasText: name }).first();
+    // Con los dedos, "Volver" es la flecha de arriba.
+    const back = game.locator('[data-tap="back"]');
     await row('MULTIJUGADOR').tap();
     await row('Entrar con código').tap();
     await row('Código').tap();
     await page.keyboard.type('CDF');
     await expect(row('Código').locator('.val')).toHaveText('C D F _ ·');
-    await row('Volver').tap();
+    await back.tap();
     await expect(row('Entrar con código')).toBeVisible();
-    await row('Volver').tap();
+    await back.tap();
+    // Al correr no puede quedar la foto del menú encima de la pista (Paso 221).
+    await row('Solo').tap();
+    await row('Carrera libre').tap();
+    await expect(game.locator('#scene')).toBeVisible();
+    await row('Correr').tap();
+    await expect(game.locator('body')).toHaveClass(/racing/, { timeout: 60_000 });
+    await expect(game.locator('#scene')).toBeHidden();
+    await game.locator('[data-tap="pause"]').tap();
+    await row('Dejar la carrera').tap();
+    await back.tap();
+    await back.tap();
     await expect(row('Solo')).toBeVisible();
-    await game.locator('[data-tap="back"]').tap();
+    await back.tap();
     await expect(page.getByTestId('console')).toBeVisible();
   });
 });

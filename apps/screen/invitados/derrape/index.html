@@ -7,9 +7,11 @@
     <link rel="icon" href="/invitados/derrape/icono.svg" type="image/svg+xml" />
     <style>
       html { background: #000; }
+      #splash { position: fixed; inset: 0; z-index: 40; background: #000; }
     </style>
   </head>
   <body>
+    <div id="splash" data-testid="derrape-logo"></div>
     <!-- DAKART como juego invitado (D-016, D-125): RASTER le pasa las teclas de los celulares y el mando. -->
     <canvas id="view"></canvas>
     <div id="scene" aria-hidden="true"><div class="photo"></div><p class="caption" hidden><b></b><span></span></p></div>
@@ -63,6 +65,7 @@
       <figure id="hud-sheet" hidden><canvas id="hud-big" width="1000" height="1000" aria-label="Carta de la Travesía"></canvas><figcaption id="hud-known"></figcaption></figure>
     </div>
     <div id="count" hidden></div>
+    <div id="lift" hidden role="status" data-testid="derrape-rescate"><b>Fuera de carrera</b><span>Tu equipo viene por el carro</span><small id="lift-keys"></small></div>
     <main id="menu" data-testid="derrape-menu">
       <h1 id="menu-title" aria-label="DAKART"></h1>
       <p id="menu-sub"></p>
@@ -75,6 +78,11 @@
       <label>Contraseña, de 6 caracteres o más<input id="ac-pass" type="password" name="password" autocomplete="current-password" maxlength="120" /></label>
       <button type="submit" id="account-go">Crear cuenta</button>
     </form>
+    <div id="tuner" role="group" aria-label="Radio" hidden data-testid="derrape-radio">
+      <button type="button" tabindex="-1" data-d="-1" aria-label="Canción anterior"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M9 1L2 8L9 15" /></svg></button>
+      <button type="button" tabindex="-1" data-d="0" aria-label="Prender o apagar la radio"><i aria-hidden="true"></i><b></b><span></span><small aria-hidden="true"></small></button>
+      <button type="button" tabindex="-1" data-d="1" aria-label="Canción siguiente"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M1 1L8 8L1 15" /></svg></button>
+    </div>
     <p id="menu-help"></p>
     <section id="load" hidden><div class="reel" aria-hidden="true"></div><div class="logo"></div><div class="what"><b id="load-name"></b><span id="load-place"></span></div><p class="tip"></p></section>
     <section id="photo" aria-label="Cámara de fotos" data-testid="derrape-foto"><i></i><i></i><i></i><i></i><p id="photo-help"></p></section>

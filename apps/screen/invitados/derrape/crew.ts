@@ -11,7 +11,7 @@ const lit = (color: V3, glow: number): Mat3 => ({ color, glow, layer: 'brillo' }
 const cloth = (color: V3): Mat3 => ({ color, rough: 0.9 });
 
 /** Helicóptero de televisión, con la trompa hacia +z. La hélice va aparte porque gira. */
-export function heliModel(): MeshData {
+export function heliModel(name = 'DAKART TV'): MeshData {
   const s = new Shape(), N = 14;
   const ring = (z: number, y: number, w: number, h: number): V3[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * Math.PI * 2; return [Math.sin(a) * w, y + Math.cos(a) * h, z]; });
   const hull: [number, number, number, number][] = [[2.72, -0.32, 0.05, 0.05], [2.5, -0.26, 0.46, 0.36], [2.0, -0.12, 0.78, 0.66], [1.3, 0, 0.93, 0.88], [0.4, 0.04, 0.96, 0.95], [-0.7, 0.1, 0.9, 0.88], [-1.5, 0.28, 0.6, 0.58], [-2.1, 0.44, 0.3, 0.3], [-4.6, 0.68, 0.17, 0.17], [-5.9, 0.8, 0.12, 0.13]];
@@ -41,7 +41,7 @@ export function heliModel(): MeshData {
   s.use(lit([1, 0.05, 0.03], 1)).with({ t: [0, -0.92, -0.6] }, () => s.blob(0.07, 4, 6));
   s.use(lit([0.05, 1, 0.2], 0.9)).with({ t: [0, 1.95, -5.95] }, () => s.blob(0.05, 4, 6));
   // El nombre, por los dos lados de la puerta.
-  for (const k of [-1, 1]) s.with({ r: [0, (k * Math.PI) / 2, 0] }, () => write(s, 'DAKART TV', -k * 0.1, -0.42, 0.955, 1.7, 0.2, lit([0.05, 0.03, 0.03], 0)));
+  for (const k of [-1, 1]) s.with({ r: [0, (k * Math.PI) / 2, 0] }, () => write(s, name, -k * 0.1, -0.42, 0.955, 1.7, 0.2, lit([0.05, 0.03, 0.03], 0)));
   return s.done();
 }
 /** Hélice de arriba: cuatro palas largas. */

@@ -8,7 +8,7 @@ export type Device = 'teclado' | 'mando' | 'celular';
 /** Con qué se está jugando y cómo tiene puestos los controles. */
 export interface Hands { device: Device; btn: (b: string) => string; manual: boolean; triggers: boolean; /** Con los dedos en la pantalla del juego. */ touch?: boolean }
 /** Lo que pasó en este cuadro. */
-export interface Seen { input: CarInput; view: number; aim: number; sheet: boolean }
+export interface Seen { input: CarInput; /** Apretó el freno de mano, no el freno girando. */ lever: boolean; view: number; aim: number; sheet: boolean }
 interface Memory { left: number; right: number; hold: number; view: number; opened: boolean }
 export interface Step {
   id: string;
@@ -41,12 +41,14 @@ function near(r: Race, back: number): void {
   putCar(c, r.track, Math.max(20, h.s - back), 0, 0);
   r.events.push({ type: 'vuelve', who: 0 } as never);
 }
+const sliding = (r: Race, e: Seen): boolean => Math.abs(r.racers[0]!.car.speed) > 6 && e.input.hand && Math.abs(e.input.steer) > 0.2;
 export const STEPS: readonly Step[] = [
   { id: 'gas', title: 'Acelera', text: (h) => `Mantén ${gasOf(h)} hasta pasar de 50 km/h.`, done: (r) => (r.racers[0]!.car.speed * 3.6) / 50 },
   { id: 'freno', title: 'Frena', text: (h) => `Ahora ${brakeOf(h)} hasta parar. Si sigues, el carro da reversa.`, done: (r, _e, m) => { const v = r.racers[0]!.car.speed; if (v > 8) m.opened = true; return m.opened ? (v < 1.5 ? 1 : 0.9 - v / 25) : 0; } },
   { id: 'giro', title: 'Gira', text: (h) => `Andando, gira a los dos lados con ${pick(h, 'A y D, o las flechas', 'el stick izquierdo', tap(h, 'la franja de la izquierda', 'izquierda y derecha'))}.`, done: (r, e, m, dt) => { if (r.racers[0]!.car.speed > 4) { if (e.input.steer > 0.4) m.left += dt; if (e.input.steer < -0.4) m.right += dt; } return (Math.min(0.7, m.left) + Math.min(0.7, m.right)) / 1.4; } },
   { id: 'cambios', title: 'Cambia de marcha', text: (h) => `${upOf(h)} sube y ${downOf(h)} baja. Sube cuando el tacómetro llegue a lo rojo, hasta tercera.`, not: (h) => !h.manual, done: (r) => (r.racers[0]!.car.gear - 1) / 2 },
-  { id: 'derrape', title: 'Derrapa', text: (h) => `Con velocidad, gira y toca ${handOf(h)}. La cola se va de lado y la curva se cierra.`, done: (r, e, m, dt) => { const c = r.racers[0]!.car; if (Math.abs(c.speed) > 6 && e.input.hand && Math.abs(e.input.steer) > 0.25) m.hold += dt; return m.hold / 0.7; } },
+  { id: 'curva', title: 'Frena girando', text: (h) => `Con velocidad, gira a fondo y toca ${brakeOf(h)}. El freno también sirve para derrapar: la cola se va de lado y el carro pierde velocidad.`, done: (r, e, m, dt) => { if (sliding(r, e) && !e.lever) m.hold += dt; return m.hold / 0.6; } },
+  { id: 'derrape', title: 'Ahora con el freno de mano', text: (h) => `Gira y toca ${handOf(h)}${h.device === 'celular' && !h.touch ? '' : ', sin soltar el acelerador'}. No es para parar: derrapa aunque gires poco, y sales de la curva con más velocidad.`, done: (r, e, m, dt) => { if (sliding(r, e) && e.lever) m.hold += dt; return m.hold / 0.7; } },
   { id: 'nitro', title: 'Usa el nitro', text: (h) => `Acelera y mantén ${nitroOf(h)}. Se recarga derrapando y saltando.`, begin: (r) => { r.racers[0]!.nitro = 1; }, done: (r, _e, m, dt) => { if (r.racers[0]!.car.boost > 0.2) m.hold += dt; return m.hold / 0.8; } },
   { id: 'camara', title: 'Cambia la cámara', text: (h) => `${pick(h, 'C', h.btn('Y'), 'El botón de la cámara')} pasa por las cuatro vistas: cerca, lejos, capó y cabina.`, not: remote, done: (_r, e, m) => { if (m.view < 0) m.view = e.view; return e.view === m.view ? 0 : 1; } },
   { id: 'atras', title: 'Mira atrás', text: (h) => `Mantén ${pick(h, 'Z', 'el stick derecho hacia abajo', '')}. En la cabina verás el retrovisor.`, not: phone, done: (_r, e, m, dt) => { if (Math.abs(e.aim) > 2.2) m.hold += dt; return m.hold / 0.4; } },
@@ -95,6 +97,8 @@ export class Lesson {
     if (this.at + 1 >= this.steps.length) this.over = true; else this.at++;
   }
 }
+/** En qué se diferencian los dos frenos. El juego convierte el freno en derrape al girar a fondo (`brakeOrDrift`). */
+export const BRAKES = 'El <b>freno</b> para el carro; girando a fondo, además derrapa. El <b>freno de mano</b> no es para parar: derrapa aunque gires poco y sin soltar el acelerador.';
 /** Todos los controles, para tenerlos a la vista. */
 export function sheetOf(h: Hands): [what: string, how: string][] {
   const all: [string, string][] = [

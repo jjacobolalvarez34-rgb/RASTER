@@ -180,3 +180,8 @@ Al final también se grabaron los textos del campamento. **Lo que costó de verd
 ## Lo que falta grabar
 
 Diez frases de Marisol en las etapas 11 a 14 del rally siguen con la voz anterior. Cuestan unos 430 créditos y quedan cerca de 129: se graban desde el 27 de enero de 2027.
+
+**La premiación del rally (D-187).** Salen en letras; se graban cuando el dueño ponga los créditos. Los nombres ya están grabados con Chucho.
+
+- **Chucho:** "Ocho salieron de la primera playa y ocho llegaron a la última." / "Y ahora sí, al podio." / "En el tercer lugar…" / "¡En el tercer lugar, tú!" / "En el segundo…" / "¡En el segundo, tú!" / "Y quien gana el DAKART, después de catorce etapas…" / "¡Eres tú!" / "Esto fue el DAKART. Nos vemos en la próxima largada."
+- **Marisol:** "Catorce etapas. Por todo esto pasaste." / "Y hay que decirlo: de todos los que han salido, casi nadie llega."

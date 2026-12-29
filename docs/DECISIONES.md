@@ -1791,3 +1791,38 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Flechas y mando se mueven hacia donde está el botón, no por orden de lista: con tarjetas al lado, la lista no servía.
 
 **Costo:** cuando la foto tapa todo, el 3D de atrás no se dibuja: esas pantallas calientan menos que antes.
+
+## D-187 — DAKART: abre con su intro, el menú suena a radio y el rally termina con premiación (2026-12-29)
+
+**Por qué:** el dueño dijo que el juego empezaba "muy de golpe", que la música del menú no le gustaba y que el final del rally era muy seco.
+
+**Decisión**
+- **Intro:** sale siempre antes del menú. Antes se rendía si el video no cargaba en 2,5 segundos, y con datos de celular no se veía nunca; ahora espera hasta 8 con el logo puesto.
+- **Radio:** el menú pone la misma radio del carro, desde una emisora al azar. Se cambia o se apaga arriba a la derecha, o con G. La música generada queda solo para la carrera.
+- **Premiación:** cinco escenas en el campamento de la última meta, con las frases ya grabadas de los rivales. Se usa el podio y el público que ya existían.
+- Las frases nuevas salen en letras. No se graban hasta que haya créditos.
+
+**Costo:** la intro pide un toque al empezar, porque el navegador no deja sonar nada sin él.
+
+## D-188 — DAKART: por el carro inutilizable vienen y se lo llevan (2026-12-29)
+
+**Por qué:** quedar fuera era un corte seco al campamento. El dueño pidió un helicóptero y otros carros que vengan por él.
+
+**Decisión**
+- Tres tomas, 12 segundos: helicóptero, llegada de la camioneta y el planchón, y salida con el carro amarrado.
+- La carrera no se detiene: los rivales siguen y el resultado no cambia.
+- Se salta con cualquier botón. Si el carro cayó lejos de la vía, no sale.
+- Es solo de quien juega: por los rivales destruidos no va nadie, para no gastar equipo.
+
+## D-189 — DAKART: cuando nadie toca nada sale la transmisión completa, no un video (2026-12-29)
+
+**Por qué:** antes arrancaba una carrera muda, sin narradores, por 45 segundos. El dueño aprobó una transmisión de verdad.
+
+**Decisión**
+- Se usa lo mismo que ve quien corre: la presentación de la etapa y el director de la transmisión, sobre una carrera que maneja la máquina. Un video pesaría más y siempre sería el mismo.
+- Solo en las tres tierras abiertas, porque ahí hay cabina. Rota entre ellas; no se muestran las etapas del rally.
+- Dura la presentación más dos minutos y medio de carrera, y vuelve al menú.
+- El carro que sería del jugador lo lleva alguien con nombre grabado, para que los narradores no digan "Tú".
+- Mientras está al aire, un letrero fijo dice cómo entrar a jugar.
+
+**Costo:** carga una tierra completa, así que tarda más en salir y calienta más que antes.

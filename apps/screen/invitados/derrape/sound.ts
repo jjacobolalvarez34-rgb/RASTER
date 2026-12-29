@@ -461,12 +461,15 @@ export class Sound {
     }
     glide(p, v, at, t);
   }
+  /** La gente en la premiación, de 0 a 1. */
+  ovation = 0;
   /** El motor y los ruidos continuos, según cómo va el carro. */
   update(r: Race | null, at: number, playing: boolean): void {
     const L = this.loops;
     if (!r || !playing) {
       for (const m of [this.mine, ...this.others.values()]) m?.hush(at);
-      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, L.lluvia.gain, L.techo.gain, L.izq.gain, L.der.gain, this.whistle.gain, this.chop, this.round.peligro.gain, this.round.gente.gain]) this.set(g.gain, 0, at, 0.05);
+      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, L.lluvia.gain, L.techo.gain, L.izq.gain, L.der.gain, this.whistle.gain, this.chop, this.round.peligro.gain]) this.set(g.gain, 0, at, 0.05);
+      this.set(this.round.gente.gain.gain, this.ovation, at, 0.35);
       return;
     }
     // Desde una cámara lejana, el carro propio suena según a cuánto está y cambia de tono al pasar.

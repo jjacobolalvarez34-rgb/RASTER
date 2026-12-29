@@ -696,6 +696,18 @@ Todo el guion es dato: las tres primeras etapas en `packages/games/derrape/rally
 |  | Chucho Ibáñez | ¡TERMINÓ EL DAKART! ¡CATORCE ETAPAS! ¡Señoras y señores, qué viaje! |
 |  | Doña Berta | Apaga el motor. Escucha. …Ya no hay que ir a ningún lado. |
 
+## La premiación (D-187)
+
+Sale sola al terminar la etapa 14 y se puede volver a ver desde el campamento. Código en `ceremony.ts`.
+
+1. **La playa:** la cámara llega al campamento de la última meta.
+2. **Las cuentas:** el puesto en cada etapa, la general, el tiempo total, a cuántos ayudó y cuántos carros usó.
+3. **La gente:** los siete rivales, cada uno con su despedida grabada. Nadia cierra.
+4. **El podio:** tercero, segundo y primero de la tabla general, con papelitos y público. El nombre sale cuando lo dicen.
+5. **Doña Berta** y el cierre de Chucho.
+
+Con cada toque se pasa a la escena que sigue. Las frases nuevas de Chucho y Marisol salen en letras hasta que se graben: están en [DAKART-VOCES.md](DAKART-VOCES.md).
+
 ## La última playa, después de la etapa 14
 
 - **Doña Berta** *(solo si vas primero en la tabla)*: Treinta años arreglando carros y nunca había visto a nadie ganar esto con uno que arreglé yo. No voy a llorar. Es la sal. Dame acá esas llaves.

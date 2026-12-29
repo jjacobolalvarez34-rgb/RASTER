@@ -8,7 +8,7 @@ import { buildTrek, TREK } from '../../../../packages/games/derrape/trek.ts';
 import { STAGES } from '../../../../packages/games/derrape/rally.ts';
 import { END } from '../../../../packages/games/derrape/rally-acts.ts';
 import { take, told } from './narrator.ts';
-import { ABOUT, carName, common, HERS, LIVE, NAMES, PLACE, PODIUM } from './script.ts';
+import { ABOUT, carName, common, GUESTS, HERS, LIVE, NAMES, PLACE, PODIUM } from './script.ts';
 import { chapter } from './opening.ts';
 import { TAKES as TOLD } from './rally-takes.ts';
 import { TAKES } from './takes.ts';
@@ -67,3 +67,4 @@ describe('DAKART: guion de la transmisión', () => {
     expect(k.name(r, 1)).toBe('xXdarkXx');
   }, 120_000);
 });
+it('quien maneja el carro cuando nadie juega tiene el nombre grabado', () => { for (const n of GUESTS) expect(common(n), n).toBe(n); });

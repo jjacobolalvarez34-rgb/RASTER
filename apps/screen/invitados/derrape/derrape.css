@@ -1161,6 +1161,9 @@ body.racing {
   background: #000a;
   font-size: 1.7vh;
 }
+.fingers .tv-help {
+  font-size: 13px;
+}
 /* La pantallita: el dibujo lo pega el lienzo debajo de este marco. */
 .tv-wipe {
   position: absolute;
@@ -2137,6 +2140,37 @@ body.resting :is(#hud, #count, #intro, #tv) {
   opacity: 0;
   pointer-events: none;
 }
+#splash .gate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5vh;
+  background: #000;
+  cursor: pointer;
+}
+#splash .gate svg {
+  width: min(56vw, 120vh);
+}
+#splash .gate p {
+  margin: 0;
+  font: 700 max(15px, 2.6vh) / 1 var(--raster-font-mono);
+  color: #f3ead9;
+  opacity: 0;
+}
+#splash .gate.ask p {
+  animation: ask 1.8s ease-in-out infinite;
+}
+@keyframes ask {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 #splash video,
 #opening video {
   position: absolute;
@@ -2145,6 +2179,145 @@ body.resting :is(#hud, #count, #intro, #tv) {
   height: 100%;
   object-fit: cover;
   background: #000;
+}
+
+/* Después del logo el menú entra, no aparece de golpe. */
+#menu.arrive :is(#menu-title, #menu-sub, .row) {
+  animation: arrive 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+#menu.arrive .row {
+  animation-delay: 0.16s;
+}
+#menu.arrive .row:nth-child(n + 2) {
+  animation-delay: 0.24s;
+}
+#menu.arrive .row:nth-child(n + 3) {
+  animation-delay: 0.32s;
+}
+#menu.arrive .row:nth-child(n + 5) {
+  animation-delay: 0.4s;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: -7vh 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu.arrive *,
+  #splash .gate.ask p {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ---- La radio en el menú (D-187) ---- */
+#tuner {
+  position: absolute;
+  right: 4vw;
+  top: 5vh;
+  z-index: 12;
+  display: flex;
+  align-items: stretch;
+  height: max(44px, 6.4vh);
+  background: #0f0a09d9;
+  color: #f3ead9;
+  transform: skewX(-9deg);
+}
+#tuner button {
+  position: relative;
+  min-width: max(40px, 5.4vh);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--raster-font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+#tuner button:hover {
+  background: #f3ead91f;
+}
+#tuner svg {
+  display: block;
+  height: 1.9vh;
+  min-height: 13px;
+  margin: auto;
+  transform: skewX(9deg);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+#tuner [data-d='0'] {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 1.4vh;
+  width: max(190px, 34vh);
+  padding: 0 1.2vh;
+}
+#tuner [data-d='0'] > * {
+  transform: skewX(9deg);
+}
+#tuner i {
+  grid-row: 1 / 3;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(currentColor 0 0) 0 100% / 4px 25% no-repeat, linear-gradient(currentColor 0 0) 7px 100% / 4px 25% no-repeat, linear-gradient(currentColor 0 0) 14px 100% / 4px 25% no-repeat;
+  opacity: 0.5;
+}
+#tuner.live i {
+  color: #f5a623;
+  opacity: 1;
+  animation: bars 0.9s steps(1) infinite;
+}
+@keyframes bars {
+  0% {
+    background-size: 4px 40%, 4px 90%, 4px 60%;
+  }
+  25% {
+    background-size: 4px 80%, 4px 50%, 4px 100%;
+  }
+  50% {
+    background-size: 4px 100%, 4px 70%, 4px 35%;
+  }
+  75% {
+    background-size: 4px 55%, 4px 100%, 4px 75%;
+  }
+}
+#tuner b {
+  overflow: hidden;
+  font: 800 max(12.5px, 1.9vh) / 1.2 var(--raster-font-display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#tuner span {
+  grid-column: 2;
+  margin-left: 0.35em;
+  overflow: hidden;
+  font: 600 max(11px, 1.6vh) / 1.3 var(--raster-font-mono);
+  opacity: 0.7;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#tuner small {
+  grid-area: 1 / 3 / 3;
+  font: 700 max(11px, 1.6vh) / 1 var(--raster-font-mono);
+  opacity: 0.6;
+}
+/* Al lado de la flecha de volver. */
+.fingers #tuner {
+  right: calc(var(--safe-r) + 64px);
+  top: var(--safe-t);
+}
+.fingers:has(#thumbs.home) #tuner {
+  right: calc(var(--safe-r) + 6px);
+}
+@media (orientation: portrait) {
+  .fingers #tuner [data-d='0'] {
+    width: 150px;
+  }
 }
 
 /* ---- La presentación de la etapa ---- */
@@ -2381,6 +2554,168 @@ body.opening #count {
 #opening.pre .op-map canvas {
   height: 62vh;
   width: 62vh;
+}
+/* Vienen por el carro (D-188). */
+#lift {
+  position: absolute;
+  left: 4.5vw;
+  top: 7vh;
+  z-index: 20;
+  color: #f3ead9;
+  text-shadow: 0 0 2.4vh #1a1210;
+  pointer-events: none;
+  animation: op-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#lift b {
+  display: block;
+  font: 900 max(24px, 6.4vh) / 1 var(--raster-font-display);
+  transform: skewX(-9deg);
+  transform-origin: 0 100%;
+}
+#lift span {
+  display: inline-block;
+  margin-top: 1.6vh;
+  padding: 0.7vh 1.6vh;
+  background: #e4572e;
+  color: #1a1210;
+  font: 600 max(14px, 2.4vh) / 1.3 var(--raster-font-mono);
+  text-shadow: none;
+}
+#lift small {
+  position: fixed;
+  right: 4.5vw;
+  bottom: 5vh;
+  padding: 0.8vh 1.4vh;
+  background: #1a1210b3;
+  font: 600 max(12px, 1.8vh) / 1.3 var(--raster-font-mono);
+}
+body.lifting #hud {
+  display: none !important;
+}
+
+/* La premiación del rally (D-187). */
+#opening.gala .op-card {
+  left: auto;
+  right: 4.5vw;
+  bottom: 24vh;
+}
+#opening.gala[data-scene='berta'] .op-card {
+  border-color: #f5a623;
+}
+#opening .op-sum {
+  position: absolute;
+  inset: 0;
+  padding: 11vh 4.5vw 0;
+  background: linear-gradient(90deg, #1a1210eb 0, #1a1210c4 58%, #1a121000 92%);
+}
+#opening .op-sum h2 {
+  margin: 0 0 3vh;
+  font: 900 max(24px, 6.4vh) / 1 var(--raster-font-display);
+  transform: skewX(-9deg);
+  transform-origin: 0 100%;
+}
+#opening .op-sum ol {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1vh;
+  width: min(62vw, 104vh);
+}
+#opening .op-sum li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1vh 1.2vh;
+  background: #f3ead91a;
+  transform: skewX(-9deg);
+  animation: op-in 0.4s calc(0.3s + var(--i) * 0.16s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+#opening .op-sum li b {
+  font: 900 max(15px, 3.4vh) / 1 var(--raster-font-display);
+}
+#opening .op-sum li small {
+  font-size: max(11px, 1.7vh);
+  opacity: 0.7;
+}
+#opening .op-sum li[data-p='1'] {
+  background: #f5a623;
+  color: #1a1210;
+}
+#opening .op-sum li:is([data-p='2'], [data-p='3']) {
+  background: #f3ead9;
+  color: #1a1210;
+}
+#opening .op-sum dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.4vh 4vh;
+  width: min(72vw, 128vh);
+  margin: 4vh 0 0;
+}
+#opening .op-sum dt {
+  font-size: max(12px, 1.9vh);
+  opacity: 0.8;
+}
+#opening .op-sum dd {
+  margin: 0.4vh 0 0;
+  font: 900 max(16px, 3.4vh) / 1.1 var(--raster-font-display);
+}
+#opening .op-step {
+  position: absolute;
+  left: 4.5vw;
+  bottom: 17vh;
+  display: flex;
+  align-items: center;
+  gap: 2.6vh;
+  padding: 1.6vh 3.4vh 1.6vh 2vh;
+  background: #1a1210eb;
+  transform: skewX(-9deg);
+  animation: op-in 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#opening .op-step.late {
+  visibility: hidden;
+}
+#opening .op-step b {
+  font: 900 max(34px, 10vh) / 1 var(--raster-font-display);
+  color: #f5a623;
+}
+#opening .op-step p {
+  margin: 0;
+}
+#opening .op-step strong {
+  display: block;
+  font: 900 max(20px, 5.4vh) / 1.1 var(--raster-font-display);
+}
+#opening .op-step span {
+  font-size: max(13px, 2.2vh);
+}
+#opening .op-end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2.6vh;
+  padding-bottom: 8vh;
+  background: #1a121066;
+  animation: op-late 2.4s 0.8s both;
+}
+#opening .op-end svg {
+  width: min(56vw, 110vh);
+}
+#opening .op-end p {
+  margin: 0;
+  font: 900 max(18px, 4.6vh) / 1 var(--raster-font-display);
+}
+#opening .op-end span {
+  font-size: max(13px, 2.1vh);
+}
+#opening :is(.op-sum, .op-step, .op-end, .op-card, .op-title)[hidden] {
+  display: none;
+}
+@keyframes op-late {
+  from {
+    opacity: 0;
+  }
 }
 #opening .op-black {
   position: absolute;
@@ -2781,6 +3116,9 @@ body:not(.fingers) #thumbs,
   border-radius: 8px;
   font: 700 12.5px/1.15 var(--raster-font-mono);
   text-align: center;
+}
+.th-feet span small {
+  font: 500 11px/1 var(--raster-font-mono);
 }
 .th-feet span[data-foot='gas'] {
   border-color: #f5a623;

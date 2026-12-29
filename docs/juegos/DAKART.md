@@ -35,7 +35,7 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 
 ## La escuela de manejo (D-168)
 
-Está en el menú principal y tiene hasta once pasos en el salar de la Travesía, sin rivales. Cada paso dice qué botón es en lo que se tiene en la mano y se cumple al hacerlo. Los cambios solo salen si van a mano; con el celular se quitan cámara, mirar atrás y carta. Al final ofrece el rally o la Travesía. No guarda marcas ni cuenta para el rally. El código está en `lesson.ts`.
+Está en el menú principal y tiene hasta doce pasos en el salar de la Travesía, sin rivales. Cada paso dice qué botón es en lo que se tiene en la mano y se cumple al hacerlo. Los cambios solo salen si van a mano; con el celular se quitan cámara, mirar atrás y carta. Al final ofrece el rally o la Travesía. No guarda marcas ni cuenta para el rally. El código está en `lesson.ts`.
 
 ## El rally
 Es la historia principal desde el 2026-12-26 (D-153): catorce etapas, todas listas desde D-158: salinas, páramo, desierto, cañones, un salar inundado, selva, altiplano, un volcán, cerros pintados, glaciar, bosque de otoño, fiordos, una noche con aurora y la última playa. Reglas, papeles de los rivales y todos los textos en [DAKART-RALLY.md](DAKART-RALLY.md).
@@ -84,6 +84,8 @@ Corriendo solo en la Travesía y en el rally, y con amigos en cualquier mapa, ch
 - El puesto y la tabla del rally usan el tiempo ya con castigos y descuentos.
 
 ### Quedar fuera
+Antes van por el carro (D-188): sobrevuela el helicóptero de rescate, llegan una camioneta y un planchón, y se lo llevan amarrado. Dura unos 12 segundos, se salta con cualquier botón y la carrera sigue corriendo mientras tanto. Si el carro cayó lejos de la vía, no va nadie. Código: `recovery.ts`.
+
 Quien queda fuera aparece en su carpa del campamento de la meta, con el carro como quedó. En las pistas cerradas aparece en el garaje, con su carpa. La carrera sigue de verdad y el menú dice cuántos faltan. Puede escoger "Ver transmisión", "Otra vez" o "Salir al menú"; con amigos, "Ver transmisión" o "Ir a la sala". Viendo la transmisión, los lados cambian de carro, A o Enter la cámara, arriba le devuelve el mando al director, y B o Escape vuelve a la carpa. Cuando ya no corre nadie, vuelve sola a la carpa y dice quién ganó (D-138).
 
 ### Las tres etapas
@@ -112,6 +114,9 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
 - **Personajes** (D-143): dos familias, nada realistas. "Una seña" es gente de caricatura: Chucho con sombrero vueltiao y bigotazo, Marisol con pelo enorme y gafas amarillas. "Cabeza de señal" son aparatos: Chucho televisor, Marisol pantalla redonda, y el camarógrafo es un trípode con una cámara por cabeza. En cada carrera se sortea la familia de cada quien, así que se mezclan; los camarógrafos cambian de un hito a otro. En una sala todos ven a los mismos. Abren la boca al hablar y parpadean.
 - **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras y con voz, los dos (`narrador.mp3` y `envivo.mp3`, 790 frases hechas con ElevenLabs), sin internet. Conversan: a cada frase de Chucho le sigue la respuesta de Marisol (D-177). De fondo va una música de estudio muy baja (`fondo.mp3`), que se quita en Ajustes, Sonido; los motores quedan detrás de las voces. A cada quien le dicen por su nombre, si es uno de los 169 grabados; si no, por su país. Reglas y guion en `DAKART-VOCES.md`. Se apaga en Ajustes, Sonido.
+
+### Cuando nadie toca nada (D-189)
+A los 28 segundos en la portada sale una transmisión completa sobre una carrera que maneja la máquina: presentación, cabina y dos minutos y medio de carrera con narradores, música y motores. Rota entre las tres tierras abiertas. Cualquier botón o toque vuelve al menú.
 
 ### Ver una carrera de otro
 "En vivo", en la portada, muestra las carreras que se están corriendo en ese momento (D-139): salas de amigos y carreras contra la máquina.
@@ -145,7 +150,7 @@ Una carrera con nombre y hora (D-151). La crea un moderador en la página, en Co
 
 Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en vivo dentro del juego; lo único hecho de antemano es la animación del logo. Código en `opening.ts`.
 
-1. **Logo:** la animación del dueño (`intro.mp4`, 6 segundos con sonido). También sale al abrir el juego.
+1. **Logo:** la animación del dueño (`intro.mp4`, 6 segundos con sonido). También sale al abrir el juego, antes del menú (D-187). Como el navegador no deja sonar nada hasta el primer toque, primero sale el logo quieto con "Toca para empezar".
 2. **La tierra:** tres vuelos de dron por la ruta, con el nombre del lugar y la bienvenida de Chucho.
 3. **La cabina:** los presentadores cuentan la etapa, y al lado va la lista de equipos con bandera y carro.
 4. **Los equipos:** hasta tres tomas de los carros con sus pilotos frente a la carpa. Quien juega sale de último.
@@ -208,7 +213,7 @@ La columna Celular es la del celular usado como control de una pantalla.
 
 **Con el juego abierto en el mismo celular** (D-179):
 - A la izquierda, una franja: mientras más al lado esté el dedo, más gira.
-- A la derecha, Acelerar, Freno, Freno de mano y Nitro. Un solo pulgar sostiene Acelerar y se desliza al nitro o al freno de mano.
+- A la derecha, Acelerar, Freno ("para"), Freno de mano ("derrapa") y Nitro. Un solo pulgar sostiene Acelerar y se desliza al nitro o al freno de mano.
 - Donde se puede reparar, Nitro dice Reparar.
 - Arriba, cámara y pausa. Si el carro queda atascado sale "Volver a la vía".
 - En la Travesía, tocar la carta la abre y la cierra.
@@ -237,6 +242,7 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Vidrios** (D-162): cada golpe fuerte agrieta el vidrio que tiene enfrente. Los de los lados se desgranan y dejan el hueco, y con golpes muy duros se parte el retrovisor. Desde la cabina se maneja mirando entre las grietas. Quedan nuevos al reparar. El Sapo no lleva vidrios.
 - **Luces** (D-163): todos los carros llevan faros y luces de atrás, suaves de día y fuertes de noche o en tormenta. Alumbran la vía, el polvo y la lluvia, y se ven venir entre el humo. Un golpe hondo en un faro lo apaga.
 - **El piso cambia el manejo:** asfalto, grava, barro, arena, nieve, hielo, roca, sal, pasto, metal y agua.
+- **Los dos frenos:** el freno para el carro y, girando a fondo a más de 30 km/h, también derrapa. El freno de mano no es para parar: derrapa con poco giro y sin soltar el acelerador. Lo explican la escuela, con un paso para cada uno, Ajustes y un aviso la primera vez que pasa.
 - **Cambios:** automáticos o a mano, en Ajustes, Control. Con teclado vienen automáticos y con mando, a mano; con el celular siempre son automáticos. A mano: E sube y Q baja; en el mando, RB y LB, o RT y LT si se eligen los gatillos (ahí A acelera, X frena y RB es nitro). El tacómetro se pone rojo cuando toca subir. Cada carro tiene su propia caja, y la automática mira acelerador, freno y si las llantas patinan.
 - **Tope por marcha:** cada marcha tiene una velocidad máxima, y el tablero la muestra junto a las vueltas ("tope 59"). El nitro lleva más rápido a ese tope, pero no lo pasa por mucho: hay que cambiar. En la última marcha sí sube la máxima. Con el Colibrí, de 223 km/h sin nitro a 292 con nitro.
 - **Golpes:** cada choque es una fuerza en el punto donde pegó, respecto al centro de masa: de frente la trompa se clava, y a quien embisten por detrás le levantan la cola. Postes, faroles, avisos, cactus, palmas y pinos se parten si el golpe alcanza, y caen; rocas, robles y edificios no.
@@ -249,7 +255,7 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Sonido:** cada motor se calcula por cilindros, con su orden de encendido y su escape (D-126). Los motores suenan muy por encima del suelo y de la música.
 - **De dónde viene cada sonido** (D-171): motores y golpes se oyen desde su lugar, también atrás, arriba y abajo. Se nota más con audífonos. Si el equipo no alcanza, el sonido se aligera solo (D-185).
 - **El carro propio alrededor de quien maneja** (D-178): el motor adelante, el escape atrás y los graves al centro. Lo lejano suena más apagado, y lo que pasa cerca zumba.
-- **Radio del carro** (D-150): seis canciones propias (pop, metal, jazz, cumbia, funk y surf) que suenan de fondo al manejar. Se prende con la cuenta de salida, dice qué canción empezó y en la carrera siguiente sigue por donde iba. En la presentación y en la transmisión completa se calla; con la pantallita suena a la mitad, y baja cuando hablan los narradores. En dos en el mismo computador suena una sola. Volumen en Ajustes, Sonido.
+- **Radio del carro** (D-150): seis canciones propias (pop, metal, jazz, cumbia, funk y surf) que suenan de fondo al manejar. Suena desde el menú: empieza en una emisora al azar y se cambia o se apaga arriba a la derecha, o con G (D-187). En carrera se prende con la cuenta de salida, dice qué canción empezó y en la carrera siguiente sigue por donde iba. En la presentación y en la transmisión completa se calla; con la pantallita suena a la mitad, y baja cuando hablan los narradores. En dos en el mismo computador suena una sola. Volumen en Ajustes, Sonido.
 - **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva seis cilindros en línea y responde al instante.
 - **Nitro:** se llena con derrapes, saltos, rozar peligros y cajas de la pista.
 - **Daño:** los golpes fuertes bajan la vida del carro. Sin vida o al caer a un vacío, vuelve a la vía unos segundos después.

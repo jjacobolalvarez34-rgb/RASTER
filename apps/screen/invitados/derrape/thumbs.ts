@@ -62,8 +62,8 @@ export class Thumbs {
       <div class="th-top">${icon('back', 'Volver')}${icon('view', 'Cambiar la cámara')}${icon('pause', 'Pausa')}</div>
       <div class="th-wheel" data-testid="tactil-volante" aria-label="Volante"><i></i><b></b><i></i></div>
       <div class="th-feet" data-testid="tactil-pedales">
-        <span data-foot="hand">Freno de mano</span><span data-foot="nitro" id="th-nitro">Nitro</span>
-        <span data-foot="brake">Freno</span><span data-foot="gas">Acelerar</span>
+        <span data-foot="hand">Freno de mano<small>derrapa</small></span><span data-foot="nitro" id="th-nitro">Nitro</span>
+        <span data-foot="brake">Freno<small>para</small></span><span data-foot="gas">Acelerar</span>
       </div>
       <div class="th-row" data-for="race">${key('rescue', 'Volver a la vía')}</div>
       <div class="th-row" data-for="tv">${key('prev', 'Anterior', 'Carro anterior')}${key('next', 'Siguiente', 'Carro siguiente')}${key('cam', 'Cámara')}${key('off', 'Quitar')}</div>
