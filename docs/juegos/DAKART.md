@@ -21,14 +21,16 @@ Un tipo de Dakar que corra en computadores sin muchos recursos. No solo rally: t
 | 3 | Historia por etapas, y más mundos | Tres etapas abiertas: la original, Nevado y La Gran Duna. Falta la historia |
 | 4 | Varios jugadores y equipos. Propuesta: alguien con el celular hace de copiloto y es el único que ve la carta | Por aprobar |
 
-## Los menús (D-157)
+## Los menús (D-157, D-186)
 
+- **Regla:** cada pantalla tiene una sola opción grande en ámbar, la que lleva a correr; lo demás va agrupado y más chico. Al lado se ve el lugar que se va a correr; el carro, solo cuando se está escogiendo. Código: `menu.ts`.
+- **Multijugador:** En línea (crear sala, entrar con código) aparte de Sin internet (en este dispositivo, en este wifi).
 - **Portada:** dos modos grandes, Solo y MULTIJUGADOR (antes "Con amigos"); debajo, En vivo, Garaje y Ajustes.
 - **Solo:** Rally, Travesía, Carrera libre, Contrarreloj y Clásico.
 - **Garaje:** el único lugar donde se cambian nombre, país, color y puesta a punto. Se abre también desde el rally, las salas y los eventos, y vuelve a donde se abrió. El carro se puede cambiar además en cada modo.
 - **Letreros** (D-167): placa crema que informa, ámbar que avisa y arcilla que manda parar. Curvas numeradas como las notas del copiloto, avisos 60 metros antes y mojones de kilómetro. Código: `signs.ts`.
 - **Cuenta de RASTER** (D-166): se abre desde el Garaje. Guarda carros, estrellas, marcas, puesta a punto y el rally en curso para seguir en otro equipo. Sin cuenta o sin internet todo queda en este equipo. Código: `account.ts` (pantalla) y `save.ts` (cómo se junta).
-- **Ajustes:** Control, Gráficos y Sonido. Los efectos van en su propia pantalla y solo salen los que trae la calidad escogida.
+- **Ajustes:** tres fichas, Controles, Gráficos y Sonido. Los efectos van en su propia pantalla y solo salen los que trae la calidad escogida.
 - Cada opción explica abajo lo que hace, y al volver el cursor queda donde estaba.
 
 ## La escuela de manejo (D-168)

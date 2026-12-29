@@ -1777,3 +1777,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Si aun así se atrasa tres segundos seguidos, se aligera solo: un rival, sin eco ni ubicación.
 
 **Costo:** el sonido llega unas 30 milésimas después que antes, y la mezcla quedó un poco más baja.
+
+## D-186 — DAKART: cada pantalla del menú con una sola cosa importante y su propia cara (2026-12-29)
+
+**Por qué:** el dueño encontró los menús incómodos en general, no solo en el celular: muchos botones del mismo tamaño, sin jerarquía, y siempre el mismo carro a la derecha. La portada le gusta y se queda.
+
+**Decisión**
+- Cada pantalla tiene una sola opción grande, en ámbar: la que lleva a correr. Lo demás va más chico y agrupado con un título ("La carrera", "Tu carro", "En el campamento").
+- El botón para entrar a una carrera dice "Correr", nunca "Salir".
+- Lo que se ve al lado depende de dónde se está: el lugar que se va a correr, un televisor en "En vivo", tarjetas con foto en Solo. El carro sale solo cuando se está escogiendo el carro.
+- Multijugador separa "En línea" de "Sin internet". Lo que en un celular no se puede hacer queda visible, apagado y con la razón.
+- Ajustes son tres fichas (Controles, Gráficos, Sonido), no tres pantallas distintas.
+- Flechas y mando se mueven hacia donde está el botón, no por orden de lista: con tarjetas al lado, la lista no servía.
+
+**Costo:** cuando la foto tapa todo, el 3D de atrás no se dibuja: esas pantallas calientan menos que antes.

@@ -8195,3 +8195,17 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** oír una largada y una transmisión en `rastermamut.pages.dev`, cuando Cloudflare termine de publicar.
 
 **Sigue:** los menús (punto 3 de PENDIENTES).
+
+## 2026-12-29 — Paso 220: DAKART, los menús con jerarquía
+
+**Pedido:** los menús son incómodos en general; "Con amigos" no distingue en línea de sin internet; el botón "Salir" para entrar a correr no gusta; algo visual distinto en cada sección.
+
+**Qué se hizo:** lo de D-186, en `menu.ts` (nuevo), `derrape.ts`, `derrape.css`, `rally-camp.ts` y `bench.ts`. La portada quedó igual. El dueño dio la señal de hacer toda la lista y dejó el equipo libre; Spotify se cerró a pedido suyo.
+
+**Cómo se probó:** 412 pruebas de DAKART, tipos y estilo en verde. Capturas de 20 pantallas en celular (800 × 360) y de las principales en computador (1366 × 768). Recorrido con teclado por tarjetas, fichas y campamento.
+
+**Sin comprobar:** la sala con varias personas, la pantalla dividida, el celular en vertical y un celular de verdad.
+
+**Pendiente del usuario:** recorrer los menús en el celular y decir qué sobra o qué no se entiende.
+
+**Sigue:** la intro que no sale al abrir y la radio en el menú (puntos 6 y 10), y después los menús de RASTER.

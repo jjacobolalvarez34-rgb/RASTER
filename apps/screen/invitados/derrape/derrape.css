@@ -296,7 +296,8 @@ body.racing {
 }
 /* Las medidas de la puesta a punto van debajo del carro, para verlo mientras se cambia. */
 @media (min-height: 481px) and (min-aspect-ratio: 1) {
-  #menu:is([data-screen='puesta'], [data-screen='partes'], [data-screen='manejo']) #menu-info {
+  #menu:is([data-screen='puesta'], [data-screen='partes'], [data-screen='manejo']) #menu-info,
+  #menu-info:has(.specs) {
     position: fixed;
     right: 4vw;
     bottom: 4vh;
@@ -432,6 +433,421 @@ body.racing {
 .stats dd {
   margin: 0;
   font: 700 1.25em var(--raster-font-display);
+}
+/* ---- Lo que se ve detrás del menú (D-186) ---- */
+#scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0f0a09;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+#scene.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s;
+}
+#scene .photo {
+  position: absolute;
+  inset: 0;
+}
+#scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: scene-in 0.4s both, scene-drift 26s ease-in-out infinite alternate;
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scene-drift {
+  from {
+    transform: scale(1.04) translateX(1.4%);
+  }
+  to {
+    transform: scale(1.12) translateX(-1.4%);
+  }
+}
+/* El nombre del lugar, como la placa de un hito. */
+#scene .caption {
+  position: absolute;
+  right: 5vw;
+  bottom: 7vh;
+  max-width: 44vw;
+  margin: 0;
+  display: grid;
+  gap: 0.8vh;
+  padding: 1.8vh 2.6vh;
+  text-align: right;
+  background: #0f0a09d9;
+  border-right: 0.7vh solid #e4572e;
+}
+#scene .caption b {
+  font: 900 max(20px, 5vh)/1 var(--raster-font-display);
+  letter-spacing: -0.03em;
+  color: #f3ead9;
+}
+#scene .caption span {
+  font-size: max(13px, 2vh);
+  line-height: 1.4;
+  color: #cfc4b2;
+}
+/* En vivo: un televisor a la derecha. */
+#scene[data-kind='tele'] .photo {
+  inset: 13vh 5vw 22vh auto;
+  width: 47vw;
+  overflow: hidden;
+  background: #1a1210;
+  border: 1.4vh solid #1a1210;
+  outline: 0.3vh solid #f3ead9;
+}
+#scene[data-kind='tele'] .photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, #0000 0 3px, #0004 3px 4px);
+}
+#scene[data-kind='tele'] .caption {
+  right: 5vw;
+  bottom: 9vh;
+  width: 47vw;
+  max-width: none;
+  box-sizing: border-box;
+  text-align: left;
+  border-right: 0;
+  border-left: 0.7vh solid #e4572e;
+  background: none;
+}
+#scene[data-kind='tele'] .caption b {
+  font-size: max(16px, 3vh);
+}
+/* Sin foto: la noche del taller, con la cinta inclinada del logo. */
+#scene[data-kind='liso'] {
+  background: linear-gradient(99deg, #0000 72%, #e4572e14 72% 79%, #0000 79% 82%, #f5a62312 82% 85%, #0000 85%), #0f0a09;
+}
+#menu[data-look='tarjetas']::before {
+  display: none;
+}
+/* ---- Qué pesa y qué no ---- */
+.row.corre {
+  padding-block: 1.9vh;
+  font-size: max(19px, 4vh);
+  font-weight: 900;
+  color: #fff6e8;
+  background: #c2421c;
+  border-left-color: #f5a623;
+  text-shadow: none;
+}
+.row.corre[aria-selected='true'] {
+  color: #1a1210;
+  background: #f5a623;
+  border-left-color: #fff6e8;
+}
+#menu.tight .row.corre {
+  padding-block: 1.4vh;
+  font-size: max(17px, 3.2vh);
+}
+.row.menor,
+.row.atras {
+  width: fit-content;
+  min-width: 34%;
+  padding-block: 0.8vh;
+  font: 500 max(13px, 1.9vh)/1.3 var(--raster-font-mono);
+  background: none;
+  border-left-color: #0000;
+}
+.row.atras::before {
+  content: '←';
+  position: absolute;
+  left: 0.2vh;
+}
+.row.atras {
+  min-width: 0;
+  margin-top: 0.8vh;
+  padding-left: 3.4vh;
+}
+.row:is(.menor, .atras)[aria-selected='true'] {
+  background: var(--arena);
+  border-left-color: var(--arcilla);
+}
+.fingers .row.atras {
+  display: none;
+}
+.row .val {
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#menu .group {
+  display: grid;
+  gap: 0.7vh;
+  min-width: 0;
+}
+#menu .group h3 {
+  margin: 1.5vh 0 0.2vh;
+  font: 700 max(13px, 1.9vh)/1.2 var(--raster-font-mono);
+  color: var(--sol);
+}
+#menu .group p {
+  margin: 0 0 0.6vh;
+  font-size: max(12.5px, 1.8vh);
+  line-height: 1.35;
+  color: #cfc4b2;
+}
+/* ---- Pestañas ---- */
+.row.fichas {
+  display: flex;
+  gap: 0;
+  padding: 0;
+  margin-bottom: 1.4vh;
+  background: none;
+  border-left: 0;
+  border-bottom: 0.4vh solid var(--arcilla);
+}
+.row.fichas span {
+  flex: 1;
+  padding: 1.3vh 1.6vh;
+  text-align: center;
+  transform: none;
+  font-size: max(14px, 2.3vh);
+  color: var(--raster-gray);
+}
+.row.fichas span.on {
+  color: #fff6e8;
+  background: #c2421c;
+}
+.row.fichas[aria-selected='true'] {
+  background: none;
+  transform: skewX(-9deg);
+}
+.row.fichas[aria-selected='true'] span.on {
+  color: #1a1210;
+  background: var(--sol);
+}
+/* ---- Tarjetas ---- */
+#menu[data-look='tarjetas'] {
+  width: auto;
+  right: 5vw;
+}
+#menu[data-look='tarjetas'] #menu-rows {
+  flex: 1;
+  min-height: 0;
+  margin-top: 2.4vh;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr auto;
+  gap: 1.6vh;
+}
+.row.foto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.7vh;
+  min-width: 0;
+  min-height: 0;
+  padding: 1.8vh 2.2vh;
+  overflow: hidden;
+  color: #f3ead9;
+  background: #1a1210;
+  border: 0.35vh solid #f3ead922;
+  transform: none;
+  transition: border-color 0.12s;
+}
+.row.foto::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #0f0a09f2 4%, #0f0a09b0 38%, #0f0a0900 74%), var(--foto) center / cover;
+  transition: scale 0.35s;
+}
+.row.foto > * {
+  position: relative;
+  transform: none;
+}
+.row.foto span {
+  font-size: max(16px, 3vh);
+  font-weight: 800;
+}
+.row.foto small {
+  font: 400 max(12.5px, 1.9vh)/1.35 var(--raster-font-mono);
+  color: #dccfba;
+}
+.row.foto[aria-selected='true'] {
+  color: #fff6e8;
+  background: #1a1210;
+  border: 0.35vh solid var(--sol);
+  box-shadow: inset 0 -0.9vh 0 var(--sol);
+  transform: none;
+}
+.row.foto[aria-selected='true']::before {
+  scale: 1.05;
+}
+.row.foto[aria-disabled='true'] {
+  opacity: 0.6;
+}
+.row.foto[aria-disabled='true']::before {
+  filter: grayscale(1);
+}
+/* Solo: la historia manda; las demás, al lado. */
+#menu[data-screen='carreras'] .row.foto:first-child {
+  grid-row: 1 / 3;
+}
+#menu[data-screen='carreras'] .row.foto:first-child span {
+  font-size: max(24px, 6.4vh);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+#menu[data-screen='carreras'] .row.foto:first-child small {
+  font-size: max(13.5px, 2.2vh);
+  max-width: 46ch;
+}
+#menu[data-look='tarjetas'] .row:not(.foto):not(.group *) {
+  align-self: center;
+  justify-self: start;
+}
+/* Multijugador: en línea a un lado, sin internet al otro. */
+#menu[data-screen='amigos'] #menu-rows {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  column-gap: 4vw;
+}
+#menu[data-screen='amigos'] .group {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+  min-height: 0;
+}
+#menu[data-screen='amigos'] .group h3 {
+  margin: 0;
+  font: 900 max(17px, 3.4vh)/1 var(--raster-font-display);
+  color: var(--arena);
+}
+#menu[data-screen='amigos'] .group:nth-of-type(1) .row.foto {
+  flex: 1;
+}
+#menu[data-screen='amigos'] .group .row.foto {
+  flex: 1;
+}
+#menu[data-screen='amigos'] .group .row.foto:first-of-type {
+  flex: 1.5;
+}
+#menu[data-look='tarjetas'] #menu-info:empty {
+  display: none;
+}
+/* ---- Dos columnas: la pausa ---- */
+#menu[data-look='dos'] {
+  width: min(90vw, 150vh);
+}
+#menu[data-look='dos'] #menu-rows {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7vh 4vh;
+  align-items: start;
+}
+#menu[data-look='dos'] .row.corre {
+  grid-column: 1 / -1;
+}
+#menu .keys + .dim {
+  margin-top: 2vh;
+}
+/* Los controles y la música, al lado de sus ajustes: ahí no hay carro. */
+@media (min-aspect-ratio: 1) {
+  #menu:is([data-screen='control'], [data-screen='sonido'], [data-screen='graficos']) #menu-info {
+    position: fixed;
+    right: 5vw;
+    top: 19vh;
+    bottom: auto;
+    width: 41vw;
+    max-height: 74vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    background: none;
+  }
+}
+@media (max-height: 480px) {
+  #menu:not([data-look='tarjetas']) .row.corre {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  #menu[data-look='tarjetas'] {
+    top: 5vh;
+    bottom: 4vh;
+  }
+  #menu[data-look='tarjetas'] #menu-rows {
+    margin: 5.5vh 0 0;
+    padding: 0;
+  }
+  #menu[data-screen='amigos'] #menu-rows {
+    margin-top: 2vh;
+    padding-right: 0;
+  }
+  .row.foto {
+    padding: 1.6vh 2vh;
+  }
+  /* En el televisor el pie ya dice lo que pasa. */
+  #scene.on[data-kind='tele'] ~ #menu #menu-info:not(:has(.bad)) {
+    display: none;
+  }
+  #menu[data-screen='carreras'] .row.foto:not(:first-child) small,
+  #menu[data-screen='amigos'] .group p {
+    display: none;
+  }
+  #scene .caption {
+    bottom: 6vh;
+    padding: 1.8vh 2.4vh;
+    max-width: 36vw;
+  }
+  /* Con el nombre del lugar abajo, la explicación sube. */
+  #scene.on[data-kind='lugar'] ~ #menu:not([data-screen^='rally']):not([data-screen='sala']) #menu-info:not(:empty) {
+    top: 19vh;
+    bottom: auto;
+    max-height: 42vh;
+  }
+  #scene[data-kind='tele'] .photo {
+    inset: 19vh 3vw 30vh auto;
+    width: 41vw;
+  }
+  #scene[data-kind='tele'] .caption {
+    right: 3vw;
+    width: 41vw;
+    max-width: none;
+    bottom: 11vh;
+  }
+}
+@media (max-aspect-ratio: 1) {
+  #menu[data-look='tarjetas'] #menu-rows,
+  #menu[data-screen='amigos'] #menu-rows,
+  #menu[data-look='dos'] #menu-rows {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    overflow: hidden auto;
+  }
+  .row.foto {
+    min-height: 13vh;
+  }
+  #menu[data-screen='carreras'] .row.foto:first-child {
+    grid-row: auto;
+    min-height: 24vh;
+  }
+  #scene[data-kind='tele'] .photo,
+  #scene[data-kind='tele'] .caption {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #scene img {
+    animation: none;
+  }
 }
 #menu-help {
   position: absolute;
@@ -2591,8 +3007,10 @@ body.resting #thumbs {
   top: 5vh;
 }
 /* Los renglones del menú: de un dedo de alto, y la lista se arrastra. */
-.fingers #menu {
+.fingers #menu:not([data-look='tarjetas'], [data-look='dos']) {
   width: min(52vw, 96vh);
+}
+.fingers #menu {
   left: max(4vw, env(safe-area-inset-left));
 }
 .fingers #menu-rows {
@@ -2617,6 +3035,22 @@ body.resting #thumbs {
     font-size: 17px;
   }
   .fingers .row.big small {
+    display: none;
+  }
+  /* Lo que no es correr va de a dos, para que todo quede a la vista sin rodar. */
+  .fingers #menu[data-screen='inicio'] #menu-rows {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fingers #menu[data-screen='inicio'] .row.big {
+    grid-column: 1 / -1;
+    min-height: 50px;
+  }
+  .fingers #menu[data-screen='inicio'] .row:not(.big) {
+    display: flex;
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .fingers #menu[data-screen='inicio'] .row:not(.big) .val {
     display: none;
   }
   /* Un aviso largo se parte en dos: a los lados están el mapa y el plano del carro. */

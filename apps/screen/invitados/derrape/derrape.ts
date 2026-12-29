@@ -29,16 +29,17 @@ import { canSave, develop, keep, Photo, TONES } from './photo.ts';
 import { Lesson, sheetOf, type Hands } from './lesson.ts';
 import { Link, stayInside, openEvents, openOnline, ONLINE, openRooms, type Calls, type Me, type OpenRooms, type Where } from './net.ts';
 import { readNotes, type Note } from './notes.ts';
-import { closeLoading, openLoading } from './loading.ts';
+import { closeLoading, openLoading, photosOf } from './loading.ts';
 import { Opening, splash, type Chapter } from './opening.ts';
 import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
+import { Backdrop, near, type Row, type Scene, type Way } from './menu.ts';
 import { Ear, Pace } from './pace.ts';
 import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
-import { board, bonus, readCareer, settle, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
-import { stageOf, taleOf, talksOf, STAGES, taleWith } from '../../../../packages/games/derrape/rally.ts';
+import { board, bonus, readCareer, settle, standing, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { extraOf, stageOf, taleOf, talksOf, STAGES, taleWith } from '../../../../packages/games/derrape/rally.ts';
 import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
 import { prepare } from './ahead.ts';
 import { rallyScreens } from './rally-camp.ts';
@@ -733,7 +734,8 @@ async function shoot(): Promise<void> {
 /** La pausa del juego (D-172): se ve el menú encima de la carrera. `restAfter`: al cerrar la cámara de fotos se vuelve a ella. */
 let resting = false, restAfter = false, byRaster = false;
 /** Las pantallas del menú que se pueden abrir sin salir de la carrera. */
-const OVER = new Set(['pausa', 'controles', 'ajustes', 'control', 'graficos', 'efectos', 'sonido']);
+const ALIAS: Record<string, string> = { ajustes: 'control', controles: 'control' };
+const OVER = new Set(['pausa', 'control', 'graficos', 'efectos', 'sonido']);
 /** Solo dentro de RASTER: abre su menú de pausa. */
 const toRaster = half ? half.raster : inRaster ? (): void => window.parent.postMessage({ raster: 'pausa', menu: true }, '*') : null;
 /** `menu`: con el menú de la pausa. Sin él, la carrera solo se congela. */
@@ -787,8 +789,7 @@ addEventListener('raster-lite', (e) => { lite = (e as CustomEvent<{ on: boolean 
 // ---- Menús ----
 /** `tip`: lo que se cuenta debajo cuando se está parado en ese renglón. */
 /** Con `about` el renglón sale grande, con su explicación adentro: son los modos de la portada. */
-interface Row { name: string; about?: string; tip?: string | (() => string); value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean; type?: (key: string) => void }
-interface Screen { title: string | (() => string); sub?: () => string; rows: () => Row[]; info?: () => string; back?: string; tight?: boolean }
+interface Screen { title: string | (() => string); sub?: () => string; rows: () => Row[]; info?: () => string; back?: string; tight?: boolean; /** Cómo se reparte: en tarjetas, o en dos columnas. */ look?: 'tarjetas' | 'dos'; /** Qué se ve detrás. Sin eso, el garaje. */ scene?: () => Scene | null }
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const wrap = (v: number, n: number): number => ((v % n) + n) % n;
 const starsOf = (n: number): string => `<span class="stars" role="img" aria-label="${n} de 3 estrellas">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -802,9 +803,10 @@ const eyed = (): string => eyeing ?? settings.car;
 const SHELF = [...CARS].sort((a, b) => (a.day ?? 0) - (b.day ?? 0)).map((c) => c.id);
 /** El carro que acaba de entregar una etapa. */
 let gift: string | null = null;
-const carRow = (): Row => ({ name: 'Carro', tip: () => (garage().length < CARS.length ? 'Cada etapa del rally entrega uno nuevo.' : ''), value: () => carById(settings.car).name, turn: (d) => { const l = garage(); settings.car = l[wrap(l.indexOf(settings.car) + d, l.length)]!; save(); } });
-const levelRow = (): Row => ({ name: 'Dificultad', value: () => LEVELS[settings.level].name, turn: (d) => { const l = Object.keys(LEVELS) as Level[]; settings.level = l[wrap(l.indexOf(settings.level) + d, 3)]!; save(); } });
-const backRow = (to: string): Row => ({ name: 'Volver', go: () => goBack(to) });
+const YOURS = 'Tu carro', RACE = 'La carrera';
+const carRow = (): Row => ({ name: 'Carro', group: YOURS, tip: () => (garage().length < CARS.length ? 'Cada etapa del rally entrega uno nuevo.' : ''), value: () => carById(settings.car).name, turn: (d) => { const l = garage(); settings.car = l[wrap(l.indexOf(settings.car) + d, l.length)]!; save(); } });
+const levelRow = (group?: string): Row => ({ name: 'Dificultad', ...(group ? { group } : {}), value: () => LEVELS[settings.level].name, turn: (d) => { const l = Object.keys(LEVELS) as Level[]; settings.level = l[wrap(l.indexOf(settings.level) + d, 3)]!; save(); } });
+const backRow = (to: string): Row => ({ name: 'Volver', as: 'atras', go: () => goBack(to) });
 const specs = (): string => {
   const c = carById(eyed()), bar = (n: string, v: number): string => `<span>${n}</span><i style="--v:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i>`;
   return `<p>${esc(c.line)}</p><div class="specs">${bar('Fuerza', c.power / c.mass / 470)}${bar('Turbo', c.turbo.push / 0.42)}${bar('Agarre', (c.grip - 0.9) / 0.4)}${bar('Tierra', c.dirt)}${bar('Aguante', c.armor / 2.6)}${bar('Salto', c.travel / 0.46)}</div>`;
@@ -1007,12 +1009,13 @@ const lookAround = async (): Promise<void> => {
 setInterval(() => { if (mode === 'menu' && (screen === 'amigos' || screen === 'ver') && !link && !document.hidden) void lookAround(); }, 3000);
 addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text') ?? '', v = codeIn(text); if (v && mode === 'menu' && ['codigo', 'amigos', 'ver'].includes(screen)) void join(v, undefined, toWatch(text) || screen === 'ver' || (screen === 'codigo' && peek)); });
 const fresh = (): void => { save(); link?.dress(who()); account?.touch(); };
+const PILOT = 'Quien maneja';
 const nameRow = (): Row => ({
-  name: 'Nombre', tip: 'Teclea para escribir el tuyo, o cámbialo con las flechas.', value: () => (badge ? `${badge} (tu tarjeta)` : settings.name || '…'), off: () => !!badge,
+  group: PILOT, name: 'Nombre', tip: 'Teclea para escribir el tuyo, o cámbialo con las flechas.', value: () => (badge ? `${badge} (tu tarjeta)` : settings.name || '…'), off: () => !!badge,
   turn: (d) => { if (badge) return; settings.name = NICKS[wrap(NICKS.indexOf(settings.name) + d, NICKS.length)]!; fresh(); },
   type: (k) => { if (badge) return; const old = NICKS.includes(settings.name) ? '' : settings.name; settings.name = k === 'Backspace' ? [...old].slice(0, -1).join('') : [...old + k].slice(0, 14).join(''); fresh(); paintMenu(); },
 });
-const landRow = (then: () => void): Row => ({ name: 'País', value: () => countryById(settings.land).name, turn: (d) => { settings.land = COUNTRIES[wrap(COUNTRIES.findIndex((c) => c.id === settings.land) + d, COUNTRIES.length)]!.id; then(); } });
+const landRow = (then: () => void): Row => ({ name: 'País', group: PILOT, value: () => countryById(settings.land).name, turn: (d) => { settings.land = COUNTRIES[wrap(COUNTRIES.findIndex((c) => c.id === settings.land) + d, COUNTRIES.length)]!.id; then(); } });
 // ---- La cuenta de RASTER (D-166) ----
 /** En una partida para dos cada mitad corre con lo de este equipo: la cuenta la maneja la página entera. */
 const account: Account | null = half ? null : new Account({
@@ -1037,7 +1040,7 @@ const account: Account | null = half ? null : new Account({
 });
 let joining: 'nueva' | 'mia' = 'nueva';
 const field = (id: string): HTMLInputElement => $<HTMLInputElement>(id);
-const accountRow = (): Row[] => (account ? [{ name: 'Cuenta de RASTER', tip: 'La misma de PULSO y de la web. Guarda tus carros y tu rally para seguir en otro equipo.', value: () => (account.on ? 'conectada' : 'sin entrar'), go: () => { if (!account.on) account.note = ''; showMenu('cuenta'); } }] : []);
+const accountRow = (): Row[] => (account ? [{ name: 'Cuenta de RASTER', group: PILOT, tip: 'La misma de PULSO y de la web. Guarda tus carros y tu rally para seguir en otro equipo.', value: () => (account.on ? 'conectada' : 'sin entrar'), go: () => { if (!account.on) account.note = ''; showMenu('cuenta'); } }] : []);
 /** Los campos se escriben con el teclado, o con el teclado en pantalla de RASTER. */
 function typeIn(id: string): void { field(id).focus(); }
 async function enterAccount(): Promise<void> {
@@ -1074,10 +1077,10 @@ const TUNING = new Set(['puesta', 'partes', 'manejo']);
 function toBench(from: string, aim: string | null = null, car: string | null = null): void { bench = { car, aim }; const s = SCREENS['puesta']!; s.back = from; showMenu('puesta'); }
 /** El carro que se ve detrás del menú, con lo que lleva puesto. */
 const inShop = (): CarSpec => { const id = TUNING.has(screen) ? benchCar() : screen === 'rally-fin' && gift ? gift : career && screen.startsWith('rally') ? career.car : eyed(); return tuned(carById(id), tuneOf(id)); };
-const benchRow = (from: string, aim?: () => string): Row => ({ name: 'Puesta a punto', tip: () => (aim ? `Llantas, suspensión y caja. Aquí conviene: <b>${adviceFor(aim())}</b>.` : 'Llantas, alerón, suspensión, frenos y caja. Hay ajustes listos si no quieres moverle a todo.'), value: () => readyName(tuneOf(settings.car)), go: () => toBench(from, aim?.() ?? null) });
+const benchRow = (from: string, aim?: () => string): Row => ({ name: 'Puesta a punto', group: YOURS, tip: () => (aim ? `Llantas, suspensión y caja. Aquí conviene: <b>${adviceFor(aim())}</b>.` : 'Llantas, alerón, suspensión, frenos y caja. Hay ajustes listos si no quieres moverle a todo.'), value: () => readyName(tuneOf(settings.car)), go: () => toBench(from, aim?.() ?? null) });
 /** Carro, color, nombre y país se cambian en un solo lugar: el garaje, que vuelve a donde se abrió. */
 function toGarage(from: string): void { SCREENS.garaje!.back = from; showMenu('garaje'); }
-const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', value: () => `${myName()}, ${carById(settings.car).name}`, go: () => toGarage(from) });
+const pilotRow = (from: string): Row => ({ name: 'Nombre y carro', as: 'menor', value: () => `${myName()}, ${carById(settings.car).name}`, go: () => toGarage(from) });
 const COURSES = [...TREKS, ...MAPS].map((m) => m.id);
 const planRow = (map: string, level: string): void => link?.send({ t: 'plan', map, level });
 const addLetter = (l: string): void => { if (code.length < CODE_SIZE) code += l; if (code.length === CODE_SIZE) void join(code, undefined, peek); else paintMenu(); };
@@ -1112,6 +1115,7 @@ function crewList(s: NonNullable<Link['sala']>, me: number): string {
 /** Bajado de la tienda en un RASTER anterior a las salas (0.6.1 o menos). */
 const noRooms = (): boolean => looked && !here && !ONLINE && location.pathname.startsWith('/juegos/');
 const OLD = '<p>Para correr con amigos o ver sus carreras, actualiza RASTER: esta versión todavía no trae las salas.</p>';
+const CREW = 'La gente';
 const setBots = (n: number): void => link?.send({ t: 'bots', list: RIVALS.slice(0, n).map(({ name, car, paint, land }) => ({ name, car, paint, land })) });
 /** Lo que escoge quien manda antes de la salida. Lo que una sala vieja no sabe hacer, no se ofrece. */
 function hostRows(s: NonNullable<Link['sala']>): Row[] {
@@ -1119,23 +1123,30 @@ function hostRows(s: NonNullable<Link['sala']>): Row[] {
   const rally = (stage: number | null): void => link?.send({ t: 'plan', map: s.map, level: s.level, rally: stage });
   const aim = others.find((m) => m.id === firing) ?? others[0];
   return [
-    ...(over ? [] : [{ name: tour ? `Correr la etapa ${tour.stage + 1}` : 'Empezar', go: () => link?.send({ t: 'arranca' }) }]),
-    ...(link!.can('rally') || tour ? [{ name: 'Se corre', tip: 'El rally son catorce etapas seguidas. Los tiempos se suman y gana el menor.', value: () => (tour ? 'el rally' : 'una carrera'), turn: () => rally(tour ? null : 0), off: () => !!tour?.ran && !over }] : []),
-    ...(!tour ? [{ name: 'Mapa', value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) }]
-      : tour.ran ? [{ name: 'Terminar el rally', tip: 'Borra la tabla y vuelve a las carreras sueltas.', go: () => rally(null) }]
-      : [{ name: 'Etapa', tip: 'Desde cuál se empieza.', value: () => `${tour.stage + 1} de ${STAGES.length}`, turn: (d: 1 | -1) => rally(wrap(link!.sala!.rally!.stage + d, STAGES.length)) }]),
-    { name: 'Dificultad', value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!) },
-    ...(link!.can('bots') ? [{ name: 'Rivales de la máquina', tip: 'Los lleva tu computador. Si te vas, se quedan por el camino.', value: () => (bots ? String(bots) : 'ninguno'), turn: (d: 1 | -1) => setBots(wrap(link!.crew.filter((m) => m.bot).length + d, RIVALS.length + 1)) }] : []),
+    ...(over ? [] : [{ name: tour ? `Correr la etapa ${tour.stage + 1}` : 'Correr', as: 'corre' as const, go: () => link?.send({ t: 'arranca' }) }]),
+    ...(link!.can('rally') || tour ? [{ name: 'Se corre', group: RACE, tip: 'El rally son catorce etapas seguidas. Los tiempos se suman y gana el menor.', value: () => (tour ? 'el rally' : 'una carrera'), turn: () => rally(tour ? null : 0), off: () => !!tour?.ran && !over }] : []),
+    ...(!tour ? [{ name: 'Mapa', group: RACE, value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) }]
+      : tour.ran ? [{ name: 'Terminar el rally', group: RACE, tip: 'Borra la tabla y vuelve a las carreras sueltas.', go: () => rally(null) }]
+      : [{ name: 'Etapa', group: RACE, tip: 'Desde cuál se empieza.', value: () => `${tour.stage + 1} de ${STAGES.length}`, turn: (d: 1 | -1) => rally(wrap(link!.sala!.rally!.stage + d, STAGES.length)) }]),
+    { name: 'Dificultad', group: RACE, value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!) },
+    ...(link!.can('bots') ? [{ name: 'Rivales de la máquina', group: RACE, tip: 'Los lleva tu computador. Si te vas, se quedan por el camino.', value: () => (bots ? String(bots) : 'ninguno'), turn: (d: 1 | -1) => setBots(wrap(link!.crew.filter((m) => m.bot).length + d, RIVALS.length + 1)) }] : []),
     ...(link!.can('saca') && aim && !half ? [{
-      name: sure ? `¿Sacar a ${aim.name}?` : 'Expulsar', tip: sure ? 'Aprieta otra vez para confirmar. No podrá volver a esta sala.' : 'Escoge a quién con las flechas.', value: () => (sure ? 'sí, sacar' : aim.name),
+      group: CREW, name: sure ? `¿Sacar a ${aim.name}?` : 'Expulsar', tip: sure ? 'Aprieta otra vez para confirmar. No podrá volver a esta sala.' : 'Escoge a quién con las flechas.', value: () => (sure ? 'sí, sacar' : aim.name),
       turn: (d: 1 | -1) => { sure = false; firing = others[wrap(others.indexOf(aim) + d, others.length)]!.id; refresh(); },
       go: () => { firing = aim.id; if (sure) { link?.send({ t: 'saca', id: aim.id }); firing = null; } sure = !sure; refresh(); if (sure) setTimeout(() => { if (sure) { sure = false; if (screen === 'sala') refresh(); } }, 4000); },
     }] : []),
   ];
 }
+const NET = 'En línea', NEAR = 'Sin internet';
+/** La pantalla dividida pide controles: en un celular, con los dedos, no hay cómo. */
+const splits = (): boolean => !fingers || (navigator.getGamepads?.() ?? []).some((p) => p?.connected);
+const PLAIN = (): Scene => ({ kind: 'liso' });
+/** La foto de la tierra, hasta que se toca algo del carro: ahí se ve el carro. */
+const placeOf = (map: () => string) => (): Scene | null => (rows[row]?.group === YOURS ? null : { kind: 'lugar', map: map(), name: mapOf(map()).name, line: mapOf(map()).place });
+const TELE = (): Scene => { const q = channels().find((v) => v.busy) ?? channels()[0], e = agenda[0]; return { kind: 'tele', map: q?.map ?? e?.map ?? 'duna', name: q ? `${q.host} en ${mapOf(q.map).name}` : e ? e.name : 'Nadie corriendo ahora', line: q ? 'En vivo' : e ? whenOf(e.at, serverNow()) : 'Fuera del aire' }; };
 const FRIENDS: Record<string, Screen> = {
   eventos: {
-    title: 'Eventos', back: 'ver', sub: () => 'Carreras con hora. La transmisión empieza media hora antes.',
+    title: 'Eventos', back: 'ver', scene: TELE, sub: () => 'Carreras con hora. La transmisión empieza media hora antes.',
     rows: () => [
       ...agenda.slice(0, 7).map((e): Row => ({ name: e.name, value: () => whenOf(e.at, serverNow()), go: () => { happening = e; trouble = ''; copied = ''; showMenu('evento'); } })),
       backRow('ver'),
@@ -1143,12 +1154,12 @@ const FRIENDS: Record<string, Screen> = {
     info: () => (agenda.length ? '<p class="dim">Las horas salen en la hora de este equipo.</p>' : askedEvents < 0 ? '<p>Buscando…</p>' : '<p>Ahora no hay ninguno programado.</p>'),
   },
   evento: {
-    title: () => happening!.name, back: 'eventos', tight: true,
+    title: () => happening!.name, back: 'eventos', tight: true, scene: () => ({ kind: 'lugar', map: happening!.map }),
     sub: () => { const e = happening!, now = serverNow(); return `${mapOf(e.map).name}, dificultad ${LEVELS[e.level as Level].name.toLowerCase()}. ${e.at > now ? `Sale ${whenOf(e.at, now)}${e.at - now < 3_600_000 ? '' : `, faltan ${countOf(e.at - now)}`}.` : 'Ya salió: la puedes ver.'}`; },
     rows: () => {
       const e = happening!, now = serverNow(), early = !isOpen(e, now), gate = (watch: boolean): void => { if (link || !isOpen(e, serverNow()) || (!watch && serverNow() > e.at)) return; void join(e.code, 'linea', watch); };
       return [
-        { name: 'Correr', value: () => (early ? `abre a las ${hourOf(e.at - 30 * 60_000)}` : now > e.at ? 'ya salió' : ''), go: () => gate(false), off: () => early || now > e.at },
+        { name: 'Correr', as: 'corre', value: () => (early ? `abre a las ${hourOf(e.at - 30 * 60_000)}` : now > e.at ? 'ya salió' : ''), go: () => gate(false), off: () => early || now > e.at },
         { name: 'Ver la transmisión', value: () => (early ? `desde las ${hourOf(e.at - 30 * 60_000)}` : ''), go: () => gate(true), off: () => early },
         pilotRow('evento'), backRow('eventos'),
       ];
@@ -1156,19 +1167,22 @@ const FRIENDS: Record<string, Screen> = {
     info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : eventInfo(happening!)),
   },
   amigos: {
-    title: 'Multijugador', back: 'inicio', sub: () => 'Hasta cuatro en este equipo, o hasta veinte, cada quien en el suyo.',
+    title: 'Multijugador', back: 'inicio', look: 'tarjetas', scene: PLAIN,
     rows: () => [
-      { name: 'En este equipo', tip: 'De dos a cuatro con la pantalla dividida. Cada quien con su control; uno puede usar el teclado.', go: openDuo },
-      ...(ONLINE ? [{ name: 'Crear sala por internet', go: () => create('linea') }] : []),
-      ...(here ? [{ name: ONLINE ? 'Crear sala en red local' : 'Crear sala', go: () => create('local') }] : []),
-      ...(here?.rooms ?? []).filter((q) => !q.solo).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, value: () => `${q.players} de ${q.max ?? FEW}`, go: () => void join(q.code, 'local') })),
-      { name: 'Entrar con código', go: () => askCode(false) },
+      ...(ONLINE ? [
+        { name: 'Crear sala', as: 'foto', group: NET, note: 'Cada quien en su celular o computador. Hasta veinte.', img: 'canon', about: 'Te da un enlace y un código para mandarles.', go: () => create('linea') },
+        { name: 'Entrar con código', as: 'foto', group: NET, img: 'costa', about: `Las ${CODE_SIZE} letras que te pasaron.`, go: () => askCode(false) },
+      ] satisfies Row[] : []),
+      { name: 'En este dispositivo', as: 'foto', group: NEAR, note: 'Todos en el mismo sitio.', img: 'ciudad', about: splits() ? 'De dos a cuatro en la misma pantalla, cada quien con su control.' : 'Pide una pantalla grande y un control por persona. En el celular, corran en línea.', off: () => !splits(), go: () => { if (splits()) openDuo(); } },
+      ...(here ? [{ name: 'Crear sala en este wifi', as: 'foto', group: NEAR, img: 'refineria', about: 'Cada quien en su equipo, todos en la misma red.', go: () => create('local') } satisfies Row] : []),
+      ...(here?.rooms ?? []).filter((q) => !q.solo).slice(0, 3).map((q): Row => ({ name: `Sala de ${q.host}`, group: NEAR, value: () => `${q.players} de ${q.max ?? FEW}`, go: () => void join(q.code, 'local') })),
+      ...(ONLINE || !here ? [] : [{ name: 'Entrar con código', group: NEAR, go: () => askCode(false) }]),
       pilotRow('amigos'), backRow('inicio'),
     ],
-    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : `${noRooms() ? OLD : '<p>Crea una sala y manda el enlace: tus amigos lo abren en el navegador y entran.</p>'}${here ? '<p class="dim">Red local: todos en el mismo wifi, o en la misma VPN (Tailscale, Radmin, ZeroTier).</p>' : ''}`),
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : noRooms() ? OLD : ''),
   },
   codigo: {
-    title: () => (peek ? 'Ver' : 'Entrar'), back: 'amigos', sub: () => `Las ${CODE_SIZE} letras que ve quien creó la sala.`,
+    title: () => (peek ? 'Ver' : 'Entrar'), back: 'amigos', scene: PLAIN, sub: () => `Las ${CODE_SIZE} letras que ve quien creó la sala.`,
     rows: () => [
       {
         name: 'Código', value: () => [...code, ...(code.length < CODE_SIZE ? [typing() ? '_' : LETTERS[letter]!] : []), ...Array<string>(Math.max(0, CODE_SIZE - code.length - 1)).fill('·')].join(' '),
@@ -1176,13 +1190,13 @@ const FRIENDS: Record<string, Screen> = {
         go: () => { if (code.length === CODE_SIZE) void join(code, undefined, peek); else if (!typing()) addLetter(LETTERS[letter]!); },
         type: (k) => { if (k === 'Backspace') { code = code.slice(0, -1); paintMenu(); } else if (LETTERS.includes(k.toUpperCase())) addLetter(k.toUpperCase()); },
       },
-      { name: 'Borrar letra', go: () => { code = code.slice(0, -1); paintMenu(); }, off: () => !code },
+      { name: 'Borrar letra', as: 'menor', go: () => { code = code.slice(0, -1); paintMenu(); }, off: () => !code },
       backRow(peek ? 'ver' : 'amigos'),
     ],
     info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : fingers ? '<p>Toca <b>Código</b> y escríbelas. Si te mandaron el enlace, ábrelo: entras sin código.</p>' : `<p>Escríbelas o pega el enlace con <b>Ctrl V</b>.</p><p class="dim">Con el mando o el celular: a los lados cambias la letra y con <b>${btn('A')}</b> la pones.</p>`),
   },
   sala: {
-    title: () => (half ? `Jugador ${half.n + 1}` : `Sala ${link?.code ?? ''}`), tight: true,
+    title: () => (half ? `Jugador ${half.n + 1}` : `Sala ${link?.code ?? ''}`), tight: true, scene: () => (link?.sala && !half ? { kind: 'lugar', map: link.sala.map } : null),
     sub: () => {
       const s = link?.sala, me = s?.crew.find((m) => m.id === link!.id), boss = s?.crew.find((m) => m.id === s.host)?.name ?? '';
       if (!s) return '';
@@ -1200,9 +1214,9 @@ const FRIENDS: Record<string, Screen> = {
       return [
         ...(s.event && s.phase === 'espera' ? [{ name: 'Ver la previa', go: () => void preshow() }] : []),
         ...(link!.host && s.phase === 'espera' ? hostRows(s) : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
-        ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
-        ...(way ? [{ name: 'Copiar enlace', value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
-          { name: 'Enlace para ver', value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
+        ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', group: CREW, value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
+        ...(way ? [{ name: 'Copiar enlace', group: CREW, value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
+          { name: 'Enlace para ver', group: CREW, value: () => (copied === 'ver' ? 'copiado' : 'sin correr'), go: () => void copyText(way.url.replace('?sala=', '?ver=')).then((ok) => { copied = ok ? 'ver' : ''; if (!ok) toast('No se pudo copiar', 'bad'); refresh(); }) }] : []),
         ...(s.phase === 'espera' ? [pilotRow('sala')] : []),
         { name: half ? 'Dejar la pantalla dividida' : 'Salir de la sala', go: leave },
       ];
@@ -1214,18 +1228,18 @@ const FRIENDS: Record<string, Screen> = {
     },
   },
   ver: {
-    title: 'En vivo', back: 'inicio', sub: () => 'Las carreras de otros, con narradores. Tú solo miras.',
+    title: 'En vivo', back: 'inicio', scene: TELE, sub: () => 'Las carreras de otros, con narradores. Tú solo miras.',
     rows: () => [
-      ...channels().map((q): Row => ({ name: `${q.solo ? 'Carrera' : 'Sala'} de ${q.host}`, value: () => (q.busy ? mapOf(q.map).name : 'por salir'), go: () => void join(q.code, q.where, true) })),
+      ...channels().map((q): Row => ({ group: 'Ahora', name: `${q.solo ? 'Carrera' : 'Sala'} de ${q.host}`, value: () => (q.busy ? mapOf(q.map).name : 'por salir'), go: () => void join(q.code, q.where, true) })),
       ...(ONLINE ? [{ name: 'Eventos', tip: 'Carreras con hora, para correr o para ver.', value: () => (agenda[0] ? whenOf(agenda[0].at, serverNow()) : ''), go: () => { showMenu('eventos'); void lookEvents(); } }] : []),
       { name: 'Ver con código', go: () => askCode(true) },
-      { name: 'Mostrar mis carreras', value: () => LIVE[places().includes(settings.air) ? settings.air : 'no'], turn: (d) => { const l = places(); settings.air = l[wrap(l.indexOf(settings.air) + d, l.length)]!; save(); } },
+      { name: 'Mostrar mis carreras', as: 'menor', tip: 'Cuando corres contra la máquina, los demás te ven con tu apodo.', value: () => LIVE[places().includes(settings.air) ? settings.air : 'no'], turn: (d) => { const l = places(); settings.air = l[wrap(l.indexOf(settings.air) + d, l.length)]!; save(); } },
       backRow('inicio'),
     ],
-    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : noRooms() ? OLD : `${channels().length ? '<p>Puedes entrar con la carrera andando.</p>' : '<p>Ahora no hay nadie corriendo.</p><p class="dim">En cuanto alguien empiece una carrera abierta, aparece aquí. También puedes pedir el <b>enlace para ver</b> de una sala.</p>'}<p class="dim">Cuando corres contra la máquina, los demás te ven con tu apodo.</p>`),
+    info: () => (trouble ? `<p class="bad">${esc(trouble)}</p>` : link ? '<p>Conectando…</p>' : noRooms() ? OLD : `${channels().length ? '<p>Puedes entrar con la carrera andando.</p>' : '<p class="dim">En cuanto alguien empiece una carrera abierta, aparece aquí. También puedes pedir el <b>enlace para ver</b> de una sala.</p>'}`),
   },
   publico: {
-    title: () => `Sala ${link?.code ?? ''}`, tight: true,
+    title: () => `Sala ${link?.code ?? ''}`, tight: true, scene: () => (link?.sala ? { kind: 'tele', map: link.sala.map } : null),
     sub: () => { const s = link?.sala; return !s ? '' : !link!.online ? 'Se cayó la conexión. Volviendo a entrar…' : s.event ? `${s.event.name}. Sale en ${countOf(s.event.at - link!.clock)}.` : s.phase === 'espera' ? `${mapOf(s.map).name}. La transmisión empieza sola cuando den la salida.` : `Entrando a ${mapOf(s.map).name}…`; },
     rows: () => [...(link?.sala?.event && link.sala.phase === 'espera' ? [{ name: 'Ver la previa', go: () => void preshow() }] : []), { name: 'Dejar de ver', go: leave }],
     info: () => (link?.sala ? crewList(link.sala, 0) : ''),
@@ -1238,6 +1252,16 @@ const padState = (): string => { const pad = myPads()[0]; return !pad ? 'No hay 
 const stiffState = (): string => (stiff.state === 'listo' ? 'El de PS5 está listo, por cable.' : stiff.state === 'cable' ? 'Ese control está por Bluetooth: conéctalo por cable.' : stiff.state === 'no' ? 'Este navegador no puede usarlos: sirven en la app de PC, en Chrome y en Edge.' : 'Conecta el de PS5 por cable, párate en Probar y dale Enter o clic para dar el permiso.');
 /** Los efectos que trae la calidad puesta: los demás no se muestran. */
 const extras = (): typeof TOGGLES => TOGGLES.filter(([k, , none]) => PRESETS[preset()][k] !== none);
+/** Los ajustes son una sola pantalla con pestañas. */
+const TABS = [['control', 'Controles'], ['graficos', 'Gráficos'], ['sonido', 'Sonido']] as const;
+const tabRow = (at: number): Row => ({ name: 'Ajustes', as: 'fichas', tabs: TABS.map((t) => t[1]), tab: at, turn: (d) => showMenu(TABS[wrap(at + d, TABS.length)]![0]) });
+const rasterRow = (): Row[] => (toRaster && !resting ? [{ name: 'Configuración RASTER', as: 'menor', tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []);
+const NOW = 'Al volante', ELSE = 'Lo demás';
+const CAMPS: Record<string, Screen> = rallyScreens({
+  bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
+  career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
+  show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: () => levelRow(), hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
+});
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
   ...ACCOUNT,
@@ -1245,18 +1269,16 @@ const SCREENS: Record<string, Screen> = {
     car: benchCar, tune: () => tuneOf(benchCar()), aim: () => (bench.aim ? { id: bench.aim, name: mapOf(bench.aim).name } : null), show: (id) => showMenu(id), back: (to) => goBack(to === 'garaje' ? SCREENS['puesta']!.back! : to),
     keep: (t) => { if (sameTune(t, FACTORY)) delete settings.tunes[benchCar()]; else settings.tunes[benchCar()] = t; save(); account?.touch(); },
   }),
-  ...rallyScreens({
-    bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
-    career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
-    show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: levelRow, hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome,
-  }),
+  ...CAMPS,
+  rally: { ...CAMPS['rally']!, scene: () => { const s = career ? stageOf(career)?.map : 'rally1', at = rows[row]?.name; return s && at !== 'Carro' && at !== 'Taller' && at !== 'Puesta a punto' ? { kind: 'lugar', map: s } : null; } },
+  'rally-extra': { ...CAMPS['rally-extra']!, scene: () => { const x = career && extraOf(career); return x ? { kind: 'lugar', map: x.map } : null; } },
   escuela: {
-    title: 'Escuela', back: 'inicio', sub: () => 'Pasos cortos en campo abierto, sin rivales.',
+    title: 'Escuela', back: 'inicio', scene: () => ({ kind: 'lugar', map: 'travesia' }), sub: () => 'Pasos cortos en campo abierto, sin rivales.',
     rows: () => [
-      { name: 'Empezar', tip: 'Cada paso dice qué botón es en lo que tengas en la mano. Se puede saltar cualquiera.', go: () => void start('escuela', 'travesia', { luck: null }) },
+      { name: 'Empezar', as: 'corre', tip: 'Cada paso dice qué botón es en lo que tengas en la mano. Se puede saltar cualquiera.', go: () => void start('escuela', 'travesia', { luck: null }) },
       backRow('inicio'),
     ],
-    info: controls,
+    info: () => (fingers ? '' : controls()),
   },
   'escuela-fin': {
     title: 'Listo', back: 'inicio', sub: () => 'Ya sabes todo lo que hace falta para correr.',
@@ -1281,140 +1303,129 @@ const SCREENS: Record<string, Screen> = {
     ...(videoCard.soft ? { info: () => '<p class="bad"><b>Va lento porque dibuja sin la tarjeta de video.</b> Cómo prenderla: Ajustes, Gráficos.</p>' } : {}),
   },
   carreras: {
-    title: 'Solo', back: 'inicio', sub: () => 'Contra la máquina o contra el reloj.',
-    rows: () => [
-      { name: 'Rally', tip: 'La historia, etapa por etapa, contra los mismos siete rivales.', value: () => (career ? `etapa ${career.stage + 1}` : 'nuevo'), go: () => { kind = 'rally'; showMenu('rally'); } },
-      { name: 'Travesía', tip: 'Ocho kilómetros sin camino marcado. La ruta la escoges tú.', go: () => { kind = 'travesia'; showMenu('travesia'); } },
-      { name: 'Carrera libre', tip: 'Escoge la pista, los rivales y la dificultad.', go: () => { kind = 'libre'; showMenu('libre'); } },
-      { name: 'Contrarreloj', tip: 'Tú contra tu mejor tiempo.', go: () => { kind = 'contra'; showMenu('contra'); } },
-      { name: 'Clásico', tip: 'Nueve pistas, una tras otra. Algunas también entregan carros.', value: () => `capítulo ${open(progress) + 1} de ${STORY.length}`, go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
-      backRow('inicio'),
-    ],
+    title: 'Solo', back: 'inicio', look: 'tarjetas', scene: PLAIN,
+    rows: () => {
+      const s = career ? stageOf(career) : null;
+      return [
+        { name: career ? 'Seguir el rally' : 'Rally', as: 'foto', img: s?.map ?? 'rally1', shot: 1, about: career ? (s ? `Etapa ${career.stage + 1} de ${STAGES.length}, ${mapOf(s.map).name}. Vas de ${standing(career)}.º.` : 'Terminado. Puedes empezar otro.') : `La historia: ${STAGES.length} etapas contra los mismos siete rivales. Cada una entrega un carro.`, go: () => { kind = 'rally'; showMenu('rally'); } },
+        { name: 'Travesía', as: 'foto', img: 'duna', about: 'Ocho kilómetros sin camino marcado.', go: () => { kind = 'travesia'; showMenu('travesia'); } },
+        { name: 'Carrera libre', as: 'foto', img: 'bosque', about: 'Tú escoges pista y rivales.', go: () => { kind = 'libre'; showMenu('libre'); } },
+        { name: 'Contrarreloj', as: 'foto', img: 'canon', about: 'Contra tu mejor tiempo.', go: () => { kind = 'contra'; showMenu('contra'); } },
+        { name: 'Clásico', as: 'foto', img: 'nieve', about: `Nueve pistas seguidas. Vas en la ${open(progress) + 1}.`, go: () => { kind = 'historia'; pick.chapter = open(progress); showMenu('historia'); } },
+        backRow('inicio'),
+      ];
+    },
   },
   historia: {
-    title: () => mapById(STORY[pick.chapter]!.map).name, back: 'carreras',
+    title: () => mapById(STORY[pick.chapter]!.map).name, back: 'carreras', scene: () => (rows[row]?.group === YOURS ? null : { kind: 'lugar', map: STORY[pick.chapter]!.map }),
     sub: () => STORY[pick.chapter]!.before.join(' '),
     rows: () => [
-      { name: 'Correr', go: () => void start('historia', STORY[pick.chapter]!.map) },
-      { name: 'Capítulo', value: () => `${pick.chapter + 1} de ${STORY.length}`, turn: (d) => { pick.chapter = wrap(pick.chapter + d, open(progress) + 1); showMenu('historia', row); } },
-      levelRow(), carRow(), backRow('carreras'),
+      { name: 'Correr', as: 'corre', go: () => void start('historia', STORY[pick.chapter]!.map) },
+      { name: 'Capítulo', group: RACE, value: () => `${pick.chapter + 1} de ${STORY.length}`, turn: (d) => { pick.chapter = wrap(pick.chapter + d, open(progress) + 1); showMenu('historia', row); } },
+      levelRow(RACE), carRow(), backRow('carreras'),
     ],
     info: () => { const c = STORY[pick.chapter]!, s = progress.stars[c.map]; return `<p>${starsOf(s ?? 0)}</p><p class="dim">Pasa: llega entre los ${PASS[settings.level]} primeros. Segunda estrella: gana. Tercera: ${esc(c.goal.text.toLowerCase())}.</p>`; },
   },
   libre: {
-    title: 'Carrera libre', back: 'carreras', sub: () => mapById(MAPS[pick.map]!.id).place,
+    title: 'Carrera libre', back: 'carreras', scene: placeOf(() => MAPS[pick.map]!.id),
     rows: () => [
-      { name: 'Correr', go: () => void start('libre', MAPS[pick.map]!.id) },
-      { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); showMenu('libre', row); } },
-      { name: 'Rivales', value: () => String(pick.rivals), turn: (d) => { pick.rivals = 1 + wrap(pick.rivals - 1 + d, 7); } },
-      levelRow(), carRow(), benchRow('libre', () => MAPS[pick.map]!.id), backRow('carreras'),
+      { name: 'Correr', as: 'corre', go: () => void start('libre', MAPS[pick.map]!.id) },
+      { name: 'Mapa', group: RACE, value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); showMenu('libre', row); } },
+      { name: 'Rivales', group: RACE, value: () => String(pick.rivals), turn: (d) => { pick.rivals = 1 + wrap(pick.rivals - 1 + d, 7); } },
+      levelRow(RACE), carRow(), benchRow('libre', () => MAPS[pick.map]!.id), backRow('carreras'),
     ],
-    info: specs,
+    info: () => (rows[row]?.group === YOURS ? specs() : ''),
   },
   contra: {
-    title: 'Contrarreloj', back: 'carreras', sub: () => 'Tú contra tu mejor vuelta. El carro azul es tu fantasma.',
+    title: 'Contrarreloj', back: 'carreras', scene: placeOf(() => MAPS[pick.map]!.id), sub: () => 'Tú contra tu mejor vuelta. El carro azul es tu fantasma.',
     rows: () => [
-      { name: 'Correr', go: () => void start('contra', MAPS[pick.map]!.id) },
-      { name: 'Mapa', value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); } },
+      { name: 'Correr', as: 'corre', go: () => void start('contra', MAPS[pick.map]!.id) },
+      { name: 'Mapa', group: RACE, value: () => MAPS[pick.map]!.name, turn: (d) => { pick.map = wrap(pick.map + d, MAPS.length); } },
       carRow(), benchRow('contra', () => MAPS[pick.map]!.id), backRow('carreras'),
     ],
     info: () => { const t = progress.times[MAPS[pick.map]!.id]; return `<p>Mejor tiempo: <b>${t ? clockText(t) : 'sin marca'}</b></p>`; },
   },
   travesia: {
-    title: () => TREKS[pick.land]!.name, back: 'carreras', sub: () => TREKS[pick.land]!.place,
+    title: 'Travesía', back: 'carreras', scene: placeOf(() => TREKS[pick.land]!.id),
     rows: () => [
-      { name: 'Correr', tip: () => `Busca la torre roja y blanca de cada hito, o su humo. En su círculo verde, mantén <b>F</b>, el clic o <b>${btn('X')}</b> del control: te reparan y te llenan el tanque.`, go: () => void start('travesia', TREKS[pick.land]!.id) },
-      { name: 'Etapa', value: () => `${pick.land + 1} de ${TREKS.length}`, turn: (d) => { pick.land = wrap(pick.land + d, TREKS.length); showMenu('travesia', row); } },
-      { name: 'Hitos', tip: 'Los fijos son siempre los mismos y guardan tu marca. Al azar cambian en cada salida.', value: () => (pick.random ? 'al azar' : 'fijos'), turn: () => { pick.random = !pick.random; showMenu('travesia', row); } },
-      { name: 'Rivales', value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
-      levelRow(), carRow(), benchRow('travesia', () => TREKS[pick.land]!.id), backRow('carreras'),
+      { name: 'Correr', as: 'corre', tip: () => `Busca la torre roja y blanca de cada hito, o su humo. En su círculo verde, mantén <b>F</b>, el clic o <b>${btn('X')}</b> del control: te reparan y te llenan el tanque.`, go: () => void start('travesia', TREKS[pick.land]!.id) },
+      { name: 'Lugar', group: RACE, value: () => TREKS[pick.land]!.name, turn: (d) => { pick.land = wrap(pick.land + d, TREKS.length); showMenu('travesia', row); } },
+      { name: 'Hitos', group: RACE, tip: 'Los fijos son siempre los mismos y guardan tu marca. Al azar cambian en cada salida.', value: () => (pick.random ? 'al azar' : 'fijos'), turn: () => { pick.random = !pick.random; showMenu('travesia', row); } },
+      { name: 'Rivales', group: RACE, value: () => (pick.crew ? String(pick.crew) : 'solo'), turn: (d) => { pick.crew = wrap(pick.crew + d, 8); } },
+      levelRow(RACE), carRow(), benchRow('travesia', () => TREKS[pick.land]!.id), backRow('carreras'),
     ],
-    info: () => `${pick.random ? '' : `<p>Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b></p>`}<p class="dim"><b>T</b> o la cruceta arriba abre la carta. <b>R</b> o ${btn('Select')} te devuelve a piso firme.</p>`,
+    info: () => `${pick.random ? '' : `<p>Mejor tiempo: <b>${progress.times[TREKS[pick.land]!.id] ? clockText(progress.times[TREKS[pick.land]!.id]!) : 'sin marca'}</b></p>`}`,
   },
   garaje: {
     title: () => carById(eyed()).name, back: 'inicio', tight: true,
     sub: () => { const c = carById(eyed()); return carOpen(progress, c.id) ? 'Listo para salir.' : `Se gana al pasar la etapa ${c.day} del rally${c.after ? `, o ${mapById(c.after).name} en Clásico` : ''}.`; },
     rows: () => [
-      { name: 'Carro', tip: () => `Tienes ${garage().length} de ${CARS.length}.`, value: () => (carOpen(progress, eyed()) ? carById(eyed()).name : `${carById(eyed()).name}, por ganar`), turn: (d) => { const id = SHELF[wrap(SHELF.indexOf(eyed()) + d, SHELF.length)]!; eyeing = carOpen(progress, id) ? null : id; if (!eyeing) { settings.car = id; fresh(); } showMenu('garaje', row); } },
-      { name: 'Color', value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
+      { name: 'Carro', group: YOURS, tip: () => `Tienes ${garage().length} de ${CARS.length}.`, value: () => (carOpen(progress, eyed()) ? carById(eyed()).name : `${carById(eyed()).name}, por ganar`), turn: (d) => { const id = SHELF[wrap(SHELF.indexOf(eyed()) + d, SHELF.length)]!; eyeing = carOpen(progress, id) ? null : id; if (!eyeing) { settings.car = id; fresh(); } showMenu('garaje', row); } },
+      { name: 'Color', group: YOURS, value: () => `${settings.paint + 1} de ${PAINTS.length}`, turn: (d) => { settings.paint = wrap(settings.paint + d, PAINTS.length); fresh(); } },
       ...(eyeing ? [] : [benchRow('garaje')]),
       nameRow(), landRow(fresh), ...accountRow(), backRow(SCREENS.garaje!.back!),
     ],
     info: () => `${flagSvg(countryById(settings.land))}${specs()}`,
   },
   pausa: {
-    title: 'Pausa', sub: () => (race?.net ? 'La carrera sigue sin ti.' : (race?.track.map.name ?? '')),
+    title: 'Pausa', look: 'dos', sub: () => (race?.net ? 'La carrera sigue sin ti.' : (race?.track.map.name ?? '')),
     rows: () => [
-      { name: 'Seguir', go: () => setPaused(false) },
-      ...(!half?.n && sound && !radio?.dead ? [{ name: 'Radio', tip: () => fingers ? 'La música del carro.' : `Manejando: ${device === 'mando' ? 'hundir el stick derecho' : 'tecla <b>G</b>'}.`, value: () => (settings.radio ? SONGS[radio?.at ?? 0]!.name : 'apagada'), turn: dial }] : []),
-      ...(half || !canSave() || opening ? [] : [{ name: 'Tomar una foto', tip: () => fingers ? 'La carrera se congela y le das vueltas al carro con el dedo.' : `Manejando: ${device === 'mando' ? 'hundir los dos sticks a la vez' : 'tecla <b>O</b>'}.`, go: openPhoto }]),
-      ...(fingers && !half && !opening ? [{ name: 'Volver a la vía', tip: 'Pone el carro otra vez en el camino.', go: () => { setPaused(false); rescue(); } }, { name: 'Transmisión en vivo', value: () => ({ no: 'apagada', mini: 'en una esquina', grande: 'en toda la pantalla' })[air], turn: () => { openTv(NEXT[air]); } }] : []),
-      { name: 'Vista', tip: () => `Manejando: ${fingers ? 'el botón de la cámara, arriba' : device === 'mando' ? btn('Y') : 'tecla <b>C</b>'}.`, value: () => ({ cerca: 'cerca', lejos: 'lejos', capo: 'capó', cabina: 'cabina' })[VIEWS[settings.view]!], turn: (d) => { settings.view = wrap(settings.view + d, VIEWS.length); stage.view = VIEWS[settings.view]!; save(); } },
-      { name: 'Controles', tip: 'Qué hace cada botón.', go: () => showMenu('controles') },
-      { name: 'Ajustes', go: () => showMenu('ajustes') },
-      ...(toRaster ? [{ name: 'Configuración RASTER', tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []),
-      ...(race?.net ? [{ name: 'Salir a la sala', go: quit }] : [{ name: 'Volver a empezar', go: () => abandon(true) }, { name: 'Salir', tip: 'Se deja la carrera.', go: () => abandon() }]),
-    ],
-  },
-  controles: {
-    title: 'Controles', tight: true, get back() { return resting ? 'pausa' : 'ajustes'; }, sub: () => (fingers ? 'Con los dedos en la pantalla.' : device === 'celular' ? 'Con el celular.' : device === 'mando' ? 'Con el control.' : 'Con el teclado. Toca un botón del control para ver los suyos.'),
-    rows: () => [backRow(resting ? 'pausa' : 'ajustes')],
-    info: () => controls(),
-  },
-  ajustes: {
-    title: 'Ajustes', back: 'inicio', sub: () => 'Se guardan en este equipo.',
-    rows: () => [
-      ...(resting ? [] : [{ name: 'Controles', tip: 'Qué hace cada botón.', go: () => showMenu('controles') }]),
-      { name: 'Control', tip: 'Cambios de marcha, vibración y gatillos.', go: () => showMenu('control') },
-      { name: 'Gráficos', tip: 'Calidad del dibujo, cámara y efectos.', go: () => showMenu('graficos') },
-      { name: 'Sonido', tip: 'Radio del carro, narradores y todo lo demás.', go: () => showMenu('sonido') },
-      ...(toRaster && !resting ? [{ name: 'Configuración RASTER', tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []),
-      backRow('inicio'),
+      { name: 'Seguir', as: 'corre', go: () => setPaused(false) },
+      ...(!half?.n && sound && !radio?.dead ? [{ name: 'Radio', group: NOW, tip: () => fingers ? 'La música del carro.' : `Manejando: ${device === 'mando' ? 'hundir el stick derecho' : 'tecla <b>G</b>'}.`, value: () => (settings.radio ? SONGS[radio?.at ?? 0]!.name : 'apagada'), turn: dial }] : []),
+      ...(half || !canSave() || opening ? [] : [{ name: 'Tomar una foto', group: NOW, tip: () => fingers ? 'La carrera se congela y le das vueltas al carro con el dedo.' : `Manejando: ${device === 'mando' ? 'hundir los dos sticks a la vez' : 'tecla <b>O</b>'}.`, go: openPhoto }]),
+      ...(fingers && !half && !opening ? [{ name: 'Volver a la vía', group: NOW, tip: 'Pone el carro otra vez en el camino.', go: () => { setPaused(false); rescue(); } }, { name: 'Transmisión en vivo', group: NOW, value: () => ({ no: 'apagada', mini: 'en una esquina', grande: 'en toda la pantalla' })[air], turn: () => { openTv(NEXT[air]); } }] : []),
+      { name: 'Vista', group: NOW, tip: () => `Manejando: ${fingers ? 'el botón de la cámara, arriba' : device === 'mando' ? btn('Y') : 'tecla <b>C</b>'}.`, value: () => ({ cerca: 'cerca', lejos: 'lejos', capo: 'capó', cabina: 'cabina' })[VIEWS[settings.view]!], turn: (d) => { settings.view = wrap(settings.view + d, VIEWS.length); stage.view = VIEWS[settings.view]!; save(); } },
+      { name: 'Ajustes y controles', group: ELSE, go: () => showMenu('ajustes') },
+      ...(toRaster ? [{ name: 'Configuración RASTER', group: ELSE, tip: 'Proyección, música, sonido y catálogo.', go: toRaster }] : []),
+      ...(race?.net ? [{ name: 'Volver a la sala', group: ELSE, go: quit }] : [{ name: 'Volver a empezar', group: ELSE, go: () => abandon(true) }, { name: 'Dejar la carrera', group: ELSE, go: () => abandon() }]),
     ],
   },
   control: {
-    title: 'Control', back: 'ajustes', sub: () => 'Cómo se cambia de marcha y qué te devuelve el control.',
+    title: 'Ajustes', back: 'inicio', scene: PLAIN,
     rows: () => [
+      tabRow(0),
       { name: 'Cambios con teclado', tip: '<b>E</b> sube y <b>Q</b> baja. En manual, cambia cuando el tacómetro se ponga rojo.', value: () => (settings.keyGears === 'manual' ? 'manuales' : 'automáticos'), turn: () => { settings.keyGears = settings.keyGears === 'manual' ? 'auto' : 'manual'; save(); } },
       { name: 'Cambios con control', tip: padKeys, value: () => (settings.padGears === 'manual' ? 'manuales' : 'automáticos'), turn: () => { settings.padGears = settings.padGears === 'manual' ? 'auto' : 'manual'; save(); } },
       { name: 'Cambiar con', tip: padKeys, value: () => (settings.padShift === 'gatillos' ? `${btn('LT')} y ${btn('RT')}` : `${btn('LB')} y ${btn('RB')}`), turn: () => { settings.padShift = settings.padShift === 'gatillos' ? 'botones' : 'gatillos'; save(); }, off: () => settings.padGears !== 'manual' },
       { name: 'Vibración', tip: () => `Se sienten los golpes, las caídas, los cambios, el piso y las llantas cuando patinan. ${padState()}`, value: () => ['no', 'suave', 'completa'][settings.rumble]!, turn: (d) => { settings.rumble = wrap(settings.rumble + d, 3) as 0 | 1 | 2; save(); trial = clock + TRIAL; } },
       { name: 'Gatillos duros (PS5)', tip: () => `En primera el acelerador pesa y se suelta al subir de marcha. ${stiffState()}`, value: () => (settings.stiff ? 'sí' : 'no'), turn: () => { settings.stiff = !settings.stiff; save(); } },
       { name: 'Probar', tip: () => `${padState()} ${stiffState()}`, go: () => { trial = clock + TRIAL; if (settings.stiff && stiff.state === 'libre') void stiff.ask().then(() => { trial = clock + TRIAL; refresh(); }); } },
-      backRow('ajustes'),
+      ...rasterRow(), backRow('inicio'),
     ],
-    info: () => '<p class="dim">Para mirar atrás, deja oprimida la <b>Z</b> o lleva el stick derecho hacia abajo. Desde la cabina se mira el retrovisor.</p>',
+    info: () => controls() + '<p class="dim">Para mirar atrás, deja oprimida la <b>Z</b> o lleva el stick derecho hacia abajo. Desde la cabina se mira el retrovisor.</p>',
   },
   graficos: {
-    title: 'Gráficos', back: 'ajustes', sub: () => 'Si el juego va lento, baja la calidad.',
+    title: 'Ajustes', back: 'inicio', scene: PLAIN,
     rows: () => [
-      { name: 'Calidad', tip: 'Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.', value: () => (settings.preset === 'auto' ? `Automática (${NAMES[preset()]})` : NAMES[settings.preset]), turn: (d) => { const l = ['auto', ...Object.keys(PRESETS)] as Settings['preset'][]; settings.preset = l[wrap(l.indexOf(settings.preset) + d, l.length)]!; settings.off = []; save(); applyQuality(); } },
+      tabRow(1),
+      { name: 'Calidad', tip: 'Si va lento, baja la calidad. Automática mide este equipo. En todas, el dibujo se achica un poco si baja de 30 cuadros.', value: () => (settings.preset === 'auto' ? `Automática (${NAMES[preset()]})` : NAMES[settings.preset]), turn: (d) => { const l = ['auto', ...Object.keys(PRESETS)] as Settings['preset'][]; settings.preset = l[wrap(l.indexOf(settings.preset) + d, l.length)]!; settings.off = []; save(); applyQuality(); } },
       { name: 'Efectos', tip: () => (extras().length ? 'Para quitar uno por uno los que trae esta calidad.' : 'Esta calidad no trae efectos para quitar.'), value: () => (extras().length ? `${extras().filter(([k]) => !settings.off.includes(k)).length} de ${extras().length}` : 'ninguno'), go: () => { if (extras().length) showMenu('efectos'); }, off: () => !extras().length },
       { name: 'Cámara tranquila', tip: 'Menos sacudidas y menos ladeo.', value: () => (settings.calm ? 'sí' : 'no'), turn: () => { settings.calm = !settings.calm; save(); applyQuality(); } },
       { name: 'Presentación de la etapa', tip: 'La entrada antes de correr: la tierra, los equipos y la carta.', value: () => (settings.opening ? 'sí' : 'no'), turn: () => { settings.opening = !settings.opening; save(); } },
       { name: 'Ver cuadros por segundo', value: () => (settings.fps ? 'sí' : 'no'), turn: () => { settings.fps = !settings.fps; save(); applyQuality(); } },
-      backRow('ajustes'),
+      ...rasterRow(), backRow('inicio'),
     ],
     info: () => (videoCard.soft ? NO_CARD : `<p class="dim">Tarjeta de video: ${esc(videoCard.name)}.</p>`),
   },
   efectos: {
-    title: 'Efectos', back: 'graficos', tight: true, sub: () => `Los que trae la calidad ${NAMES[preset()]}. Quitar algunos la hace más rápida.`,
+    title: 'Efectos', back: 'graficos', tight: true, scene: PLAIN, sub: () => `Los que trae la calidad ${NAMES[preset()]}. Quitar algunos la hace más rápida.`,
     rows: () => [
       ...extras().map(([k, name]): Row => ({ name, value: () => (settings.off.includes(k) ? 'no' : 'sí'), turn: () => { settings.off = settings.off.includes(k) ? settings.off.filter((v) => v !== k) : [...settings.off, k]; save(); applyQuality(); } })),
       backRow('graficos'),
     ],
   },
   sonido: {
-    title: 'Sonido', back: 'ajustes', sub: () => 'La radio suena al volante. En la transmisión hablan los narradores.',
+    title: 'Ajustes', back: 'inicio', scene: PLAIN,
     rows: () => [
+      tabRow(2),
       { name: 'Radio del carro', value: () => (settings.radio ? LOUDS[settings.loud]! : 'no'), turn: (d) => { const v = wrap((settings.radio ? settings.loud + 1 : 0) + d, 4); settings.radio = v > 0; if (v) settings.loud = v - 1; save(); } },
       { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
       { name: 'Música de la transmisión', value: () => (settings.bed ? 'sí' : 'no'), turn: () => { settings.bed = !settings.bed; save(); } },
       { name: 'Sonido con ubicación', tip: 'Cada cosa suena desde donde está: a los lados, atrás, arriba o abajo. Con audífonos se nota mucho más.', value: () => (settings.space && !half ? 'sí' : 'no'), turn: () => { settings.space = !settings.space; sound?.space(deep()); save(); }, off: () => !!half },
       { name: 'Todo el sonido', value: () => (muted ? 'no' : 'sí'), turn: () => setMuted(!muted) },
-      backRow('ajustes'),
+      ...rasterRow(), backRow('inicio'),
     ],
-    info: () => `<p>Manejando, <b>G</b> o hundir el stick derecho cambia de canción; después de la última se apaga.</p><dl class="stats">${SONGS.map((s) => `<div><dt>${s.name}</dt><dd>${s.style}</dd></div>`).join('')}</dl><p class="dim">La voz de quien relata está hecha con ElevenLabs (elevenlabs.io).</p>`,
+    info: () => `<p>${fingers ? 'La canción se cambia desde la pausa' : 'Manejando, <b>G</b> o hundir el stick derecho cambia de canción'}; después de la última se apaga.</p><dl class="stats">${SONGS.map((s) => `<div><dt>${s.name}</dt><dd>${s.style}</dd></div>`).join('')}</dl><p class="dim">La voz de quien relata está hecha con ElevenLabs (elevenlabs.io).</p>`,
   },
   fin: {
     title: () => (race!.racers[0]!.out ? 'Fuera de carrera' : kind === 'contra' || (race!.trek && race!.solo) ? clockText(official(race!.racers[0]!)) : race!.place === 1 ? 'Ganaste' : `${race!.place}.º puesto`),
@@ -1429,13 +1440,13 @@ const SCREENS: Record<string, Screen> = {
       return verdict!.pass ? c.after : `Para pasar hay que llegar entre los ${PASS[race!.level]} primeros.`;
     },
     rows: () => tent && race!.net ? [
-      ...(running(race!) ? [{ name: 'Ver transmisión', go: watch }] : []),
+      ...(running(race!) ? [{ name: 'Ver transmisión', as: 'corre' as const, go: watch }] : []),
       { name: 'Ir a la sala', go: () => showMenu('sala') },
     ] : [
-      ...(tent && running(race!) ? [{ name: 'Ver transmisión', go: watch }] : []),
+      ...(tent && running(race!) ? [{ name: 'Ver transmisión', as: 'corre' as const, go: watch }] : []),
       ...(kind === 'historia' && verdict!.pass && pick.chapter < STORY.length - 1 ? [{ name: 'Siguiente', go: () => { pick.chapter++; showMenu('historia'); } }] : []),
       ...(kind === 'travesia' && luck === undefined && race!.racers[0]!.finish && pick.land < TREKS.length - 1 ? [{ name: 'Siguiente etapa', go: () => { pick.land++; showMenu('travesia'); } }] : []),
-      ...(kind === 'rally' || kind === 'extra' ? [{ name: 'Seguir', go: () => showMenu('rally-fin') }] : [{ name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck, again: true }) }]),
+      ...(kind === 'rally' || kind === 'extra' ? [{ name: 'Seguir', as: 'corre' as const, go: () => showMenu('rally-fin') }] : [{ name: 'Otra vez', go: () => void start(kind, race!.track.map.id, { luck, again: true }) }]),
       ...(kind === 'travesia' && luck !== undefined ? [{ name: 'Otros hitos', go: () => void start(kind, race!.track.map.id) }] : []),
       ...(kind === 'rally' || kind === 'extra' ? [] : [{ name: 'Salir al menú', go: () => showMenu(kind) }]),
     ],
@@ -1452,6 +1463,7 @@ let screen = 'inicio', row = 0, rows: Row[] = [];
 const left: Record<string, string> = {};
 const goBack = (to: string): void => { showMenu(resting && to === 'inicio' ? 'pausa' : to); const i = rows.findIndex((r) => r.name === left[to]); if (i > 0) { row = i; paintMenu(); } };
 function showMenu(id: string, at = 0): void {
+  id = ALIAS[id] ?? id;
   if (resting) { if (OVER.has(id)) return rest(id, at); setPaused(false); }
   pre = false;
   $('account').hidden = id !== 'cuenta' || !!account?.on;
@@ -1500,24 +1512,36 @@ function setTitle(text: string): void {
   const t = $('menu-title');
   if (text === 'DAKART') t.innerHTML = dakartLogo(); else t.textContent = text;
 }
+let buttons: HTMLButtonElement[] = [];
+const backdrop = new Backdrop($('scene'));
+/** El botón que queda hacia ese lado. Volver, con el dedo, no se ve. */
+const beside = (way: Way): number => near(buttons.map((b) => (b.offsetParent ? b.getBoundingClientRect() : null)), row, way);
 function paintMenu(): void {
   const s = SCREENS[screen]!, box = $('menu-rows'), top = box.scrollTop, was = $('menu').dataset.screen;
+  backdrop.show(resting || mode !== 'menu' ? null : (s.scene?.() ?? null));
+  $('menu').dataset.look = s.look ?? '';
   help(); converse();
   $('menu').dataset.screen = screen;
   $('menu').classList.toggle('tight', !!s.tight);
   setTitle(typeof s.title === 'string' ? s.title : s.title());
   $('menu-sub').textContent = s.sub?.() ?? '';
-  box.replaceChildren(...rows.map((r, i) => {
+  buttons = rows.map((r, i) => {
     const b = document.createElement('button');
-    b.className = 'row';
+    b.className = `row ${r.as ?? ''}`;
     b.tabIndex = -1;
     b.setAttribute('role', 'menuitem');
     b.setAttribute('aria-selected', String(i === row));
     if (r.off?.()) b.setAttribute('aria-disabled', 'true');
+    if (r.tabs) {
+      b.append(...r.tabs.map((t, n) => { const q = document.createElement('span'); q.textContent = t; q.classList.toggle('on', n === r.tab); return q; }));
+      b.addEventListener('click', (e) => { const n = [...b.children].indexOf((e.target as Element).closest('span')!); if (n >= 0 && n !== r.tab) { sound?.tick('mueve'); showMenu(TABS[n]![0]); } });
+      return b;
+    }
+    if (r.img) b.style.setProperty('--foto', `url("${photosOf(r.img)[r.shot ?? 0]!}")`);
     const n = document.createElement('span');
     n.textContent = r.name;
     b.append(n);
-    if (r.about) { const a = document.createElement('small'); a.textContent = r.about; b.classList.add('big'); b.append(a); }
+    if (r.about) { const a = document.createElement('small'); a.textContent = r.about; if (!r.as) b.classList.add('big'); b.append(a); }
     if (r.value) { const v = document.createElement('span'); v.className = r.turn ? 'val turn' : 'val'; v.textContent = r.value(); b.append(v); }
     b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch' && row !== i) { row = i; paintMenu(); } });
     b.addEventListener('click', (e) => {
@@ -1528,9 +1552,23 @@ function paintMenu(): void {
       press(r.go ? 'ok' : v && e.detail > 0 && e.clientX < v.left + Math.max(44, v.width / 2) && e.clientX > v.left - 24 ? 'left' : 'right');
     });
     return b;
-  }));
+  });
+  // Los que van juntos quedan en su propio bloque, con su título.
+  const blocks: HTMLElement[] = [];
+  rows.forEach((r, i) => {
+    if (!r.group) { blocks.push(buttons[i]!); return; }
+    let g = blocks.at(-1);
+    if (g?.dataset.group !== r.group) {
+      g = document.createElement('section'); g.className = 'group'; g.dataset.group = r.group;
+      const h = document.createElement('h3'); h.textContent = r.group; g.append(h);
+      if (r.note) { const p = document.createElement('p'); p.textContent = r.note; g.append(p); }
+      blocks.push(g);
+    }
+    g.append(buttons[i]!);
+  });
+  box.replaceChildren(...blocks);
   // Con el dedo la lista se arrastra: repintarla no puede devolverla a otro lado.
-  if (fingers && was === screen) box.scrollTop = top; else box.children[row]?.scrollIntoView({ block: 'nearest' });
+  if (fingers && was === screen) box.scrollTop = top; else if (row === 0) box.scrollTop = 0; else buttons[row]?.scrollIntoView({ block: 'nearest' });
   const tip = rows[row]?.tip;
   $('menu-info').innerHTML = `${tip ? `<p class="tip">${typeof tip === 'string' ? tip : tip()}</p>` : ''}${s.info?.() ?? ''}`;
 }
@@ -1547,7 +1585,13 @@ function typeRow(r: Row): void {
 }
 function press(m: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
   if (loading) return;
-  const r = rows[row]!;
+  const r = rows[row]!, look = SCREENS[screen]!.look;
+  // Entre tarjetas y columnas se va para donde se apunta.
+  if ((m === 'left' || m === 'right' || ((m === 'up' || m === 'down') && look === 'tarjetas')) && look && !(r.turn && (m === 'left' || m === 'right'))) {
+    const to = beside(m);
+    if (to >= 0) { row = to; sound?.tick('mueve'); paintMenu(); }
+    return;
+  }
   if (m === 'up' || m === 'down') { row = wrap(row + (m === 'up' ? -1 : 1), rows.length); sound?.tick('mueve'); return paintMenu(); }
   if (m === 'back' && screen === 'pausa') { sound?.tick('no'); return setPaused(false); }
   if (m === 'back' && screen === 'publico') { sound?.tick('no'); return leave(); }
@@ -2054,6 +2098,8 @@ function frame(now: number): void {
   if (loading) return;
   advance(dt);
   feel(dt);
+  // Con una foto tapando el garaje no hay nada que dibujar, y el equipo descansa.
+  if (mode === 'menu' && !race && backdrop.full) return;
   render(dt);
   const mark = stage.gl.fenceSync(stage.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (mark) queue.push(mark);

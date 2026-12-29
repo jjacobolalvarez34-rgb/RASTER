@@ -8,15 +8,15 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - **(2026-12-29, pedido del dueño, "urgentemente y desde ya", probando la web y DAKART en el celular) Manda sobre lo de abajo.**
   1. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
   2. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.
-  3. [ ] **Urgente: los menús son incómodos, en general y no solo en el celular,** los de RASTER y los de DAKART. No son los controles de manejo: son muchos botones para muchas cosas y no se siente la jerarquía. "Yo que ya he estado horas jugando"; una persona nueva se pierde. La pantalla principal sí tiene jerarquía; las demás no.
-  4. [ ] **"Con amigos": separar bien las dos formas de jugar.** "En este dispositivo" está bien y se queda, pero es sin internet; aparte va el multijugador en línea. Hoy no se distinguen, y en el navegador del celular abre directo la de este dispositivo.
-  5. [ ] **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.
+  3. [ ] (DAKART hecho: Paso 220, D-186; faltan los de RASTER) **Urgente: los menús son incómodos, en general y no solo en el celular,** los de RASTER y los de DAKART. No son los controles de manejo: son muchos botones para muchas cosas y no se siente la jerarquía. "Yo que ya he estado horas jugando"; una persona nueva se pierde. La pantalla principal sí tiene jerarquía; las demás no.
+  4. [ ] (DAKART hecho: Paso 220; falta RASTER) **"Con amigos": separar bien las dos formas de jugar.** "En este dispositivo" está bien y se queda, pero es sin internet; aparte va el multijugador en línea. Hoy no se distinguen, y en el navegador del celular abre directo la de este dispositivo.
+  5. [ ] (DAKART hecho: Paso 220; falta RASTER) **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.
   6. [ ] **La música del comienzo de DAKART no le gusta.** Debe empezar la radio, y que se pueda cambiar la emisora, arriba a la derecha o algo así.
   7. [ ] **El final del rally es muy seco.** "Ya me estaba metiendo en la historia y el final fue re a…". Quiere un cierre de verdad, con premiación.
   8. [ ] (no tan urgente) **Cuando el carro queda inutilizable:** animación de un helicóptero que llega y otros carros que vienen a llevárselo, para que no sea tan abrupto.
   9. [ ] **Freno de mano en el celular: el botón se queda** (respuesta del dueño). Preguntó en qué se diferencia del normal: el normal ya derrapa solo al girar fuerte (`brakeOrDrift`). Falta que el juego lo explique mejor.
   10. [ ] **Al abrir DAKART debe salir primero su intro y luego el menú.** Hoy empieza muy de golpe.
-  11. [ ] **Menú principal de DAKART: innovar.** Como está hoy le gusta. Lo que falta es lo que pasa al entrar a cada cosa: opciones que deberían llevar otras adentro, y algo visual distinto en cada una, no siempre el carro a la derecha.
+  11. [x] (Paso 220, D-186; falta que el dueño lo vea) **Menú principal de DAKART: innovar.** Como está hoy le gusta. Lo que falta es lo que pasa al entrar a cada cosa: opciones que deberían llevar otras adentro, y algo visual distinto en cada una, no siempre el carro a la derecha.
   12. [ ] **Lo que sale solo cuando nadie toca nada:** quiere ver ahí una transmisión, con música de fondo y sonidos.
     - Hoy no es una grabación: a los 28 segundos arranca una carrera manejada por la máquina, dura 45, y va sin transmisión ni música (`demo` en `derrape.ts`).
     - **Aprobado por el dueño ("que empiece como una transmisión de verdad"):** la transmisión en vivo (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. En la web, el navegador no deja sonar nada hasta el primer toque.

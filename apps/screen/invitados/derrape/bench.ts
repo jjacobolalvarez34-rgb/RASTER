@@ -1,13 +1,13 @@
 // DAKART: la puesta a punto del carro (D-160). Tres pantallas: lo general, con ajustes ya listos para quien no sabe;
 // la suspensión por partes; y llantas, frenos y fuerza.
 
+import type { Row } from './menu.ts';
 import { carById, type CarSpec } from '../../../../packages/games/derrape/cars.ts';
 import { rideHeight } from '../../../../packages/games/derrape/physics.ts';
 import { ADVICE, FACTORY, READY, readyOf, sameTune, TIRES, tuned, WINGS, wingOf, type Preset, type Tire, type Tune } from '../../../../packages/games/derrape/setup.ts';
 import type { Surface } from '../../../../packages/games/derrape/maps.ts';
 import { DESIGNS } from './car-designs.ts';
 
-interface Row { name: string; tip?: string | (() => string); value?: () => string; turn?: (d: 1 | -1) => void; go?: () => void; off?: () => boolean }
 export interface Bench {
   /** El carro que está en el taller, sus ajustes y para dónde va. */
   car: () => string;
@@ -47,7 +47,7 @@ export function benchScreens(d: Bench): Record<string, { title: string | (() => 
     turn: (q) => { const v = spin(d.tune()[keys[0]], q); set(Object.fromEntries(keys.map((k) => [k, v]))); },
   });
   const gear = num('Caja', 'gear', (v) => `${v < 0 ? 'corta' : v > 0 ? 'larga' : 'de fábrica'}, ${Math.round(tuned(spec(), d.tune()).top)} km/h`, 'Corta sale más fuerte de las curvas. Larga corre más en las rectas.');
-  const info = (): string => sheet(spec(), d.tune()), back = (to: string): Row => ({ name: 'Volver', go: () => d.back(to) });
+  const info = (): string => sheet(spec(), d.tune()), back = (to: string): Row => ({ name: 'Volver', as: 'atras', go: () => d.back(to) });
   return {
     puesta: {
       title: 'Puesta a punto', back: 'garaje',
