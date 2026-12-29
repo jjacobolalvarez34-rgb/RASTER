@@ -112,6 +112,7 @@ La carrera se puede ver como un programa de televisión en vivo, en las etapas a
 - **Cámaras:** helicóptero que se ve y se oye en el cielo, camarógrafos en la ruta, a ras de piso, grúa, dron, carro escolta, a bordo y la cabina.
 - **Quién decide:** un director automático. Muestra más a quien va adelante, pero también las peleas, los golpes y a quien lleva rato sin salir. Si alguien se estrella, corta para allá. A pantalla completa, Y o C fija la cámara, y la cruceta a los lados o X cambia de carro.
 - **Cabina:** sale al abrir y, cada minuto más o menos, cuando la carrera está tranquila. Chucho suelta algo, Marisol le contesta y se vuelve a la ruta. Si alguien se estrella, la cámara se va para allá.
+- **Con algo al lado (D-192):** a pantalla completa, cada visita a la cabina rota entre la carrera en vivo en un recuadro, la tabla en grande, una foto del lugar y la carta con todos los carros. Se habla de lo que se muestra. Cuando narran los puestos en plena carrera, la lista de la esquina crece.
 - **Personajes** (D-143): dos familias, nada realistas. "Una seña" es gente de caricatura: Chucho con sombrero vueltiao y bigotazo, Marisol con pelo enorme y gafas amarillas. "Cabeza de señal" son aparatos: Chucho televisor, Marisol pantalla redonda, y el camarógrafo es un trípode con una cámara por cabeza. En cada carrera se sortea la familia de cada quien, así que se mezclan; los camarógrafos cambian de un hito a otro. En una sala todos ven a los mismos. Abren la boca al hablar y parpadean.
 - **Narradores:** Chucho Ibáñez relata y Marisol Duarte comenta; son inventados. Dicen lo que está pasando de verdad y no repiten una frase hasta haber usado todas las parecidas. Siempre en letras y con voz, los dos (`narrador.mp3` y `envivo.mp3`, 790 frases hechas con ElevenLabs), sin internet. Conversan: a cada frase de Chucho le sigue la respuesta de Marisol (D-177). De fondo va una música de estudio muy baja (`fondo.mp3`), que se quita en Ajustes, Sonido; los motores quedan detrás de las voces. A cada quien le dicen por su nombre, si es uno de los 169 grabados; si no, por su país. Reglas y guion en `DAKART-VOCES.md`. Se apaga en Ajustes, Sonido.
 
@@ -150,6 +151,7 @@ Una carrera con nombre y hora (D-151). La crea un moderador en la página, en Co
 
 Antes de la largada, en las tierras abiertas y corriendo sin amigos. Se graba en vivo dentro del juego; lo único hecho de antemano es la animación del logo. Código en `opening.ts`.
 
+0. **Publicidad (D-192):** la cortinilla de Mamut Herd, una vez por sesión, y un anuncio de 6 segundos que va rotando entre sus productos. En el rally no hay. Código en `ads.ts`.
 1. **Logo:** la animación del dueño (`intro.mp4`, 6 segundos con sonido). También sale al abrir el juego, antes del menú (D-187). Como el navegador no deja sonar nada hasta el primer toque, primero sale el logo quieto con "Toca para empezar".
 2. **La tierra:** tres vuelos de dron por la ruta, con el nombre del lugar y la bienvenida de Chucho.
 3. **La cabina:** los presentadores cuentan la etapa, y al lado va la lista de equipos con bandera y carro.

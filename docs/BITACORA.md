@@ -8284,3 +8284,22 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Probarlo con un amigo en otra casa.
 
 **Sigue:** el plan de la transmisión (punto 14).
+
+## 2026-12-29 — Paso 226: DAKART, la transmisión con recuadro, tabla y publicidad
+
+**Pedido:** punto 14 de la lista del dueño.
+
+**Qué se hizo**
+- El plan de la transmisión, en dos partes: `docs/juegos/DAKART-TRANSMISION.md`. Para sacar los textos se leyeron, sin tocarlos, la página, el catálogo y el kit de marca de Mamut Herd.
+- La parte 1, que no gasta créditos: la cabina con la carrera, la tabla, una foto o la carta al lado, y la publicidad del comienzo (D-192).
+
+**Cómo se probó:** capturas de los siete anuncios y de las cuatro formas de la cabina en computador (1366 × 768) y tamaño celular (800 × 360). Con el recuadro abierto, en este computador y en calidad mínima, siguió a 60 cuadros por segundo. Tipos y estilo sin errores. Pruebas de DAKART: 433; en la corrida completa pasaron 431 y fallaron dos que no eran de este paso (la lista de lo que sabe hacer una sala no incluía la voz del Paso 225, y al cerrar ese paso no se corrieron). Se corrigieron y pasaron al repetirlas. Web compilada: 13 de 13. No se corrió la partida simulada completa: este cambio no toca RASTER.
+
+**Sin comprobar:** oírlo, un celular de verdad, y la previa de un evento con el anuncio puesto.
+
+**Pendiente del usuario**
+- Correr una tierra abierta y ver la entrada completa. Después abrir la transmisión a pantalla completa y dejarla un par de minutos, hasta que vuelva a la cabina.
+- Decir si le sirven los siete anuncios.
+- Para las voces nuevas: quién lee los anuncios y si quiere reportero en la carpa.
+
+**Sigue:** lo demás de la lista de DAKART.

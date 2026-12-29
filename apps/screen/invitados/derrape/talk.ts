@@ -9,13 +9,13 @@ import { along, rank, running, type Race, type RaceEvent } from '../../../../pac
 import { airtime } from '../../../../packages/games/derrape/rally.ts';
 import { storm } from '../../../../packages/games/derrape/tale.ts';
 import { rng } from '../../../../packages/games/derrape/util.ts';
-import type { Cam } from './broadcast.ts';
+import type { Aside, Cam } from './broadcast.ts';
 import { CLIPS, take, type Clip } from './narrator.ts';
 import { ABOUT, carName, common, HERS, LAND, LIVE, PLACE, PODIUM, WET } from './script.ts';
 
 /** Los dos de la cabina y, en el rally, Doña Berta. */
 export const HOSTS = ['Chucho Ibáñez', 'Marisol Duarte', 'Doña Berta'] as const;
-export interface Line { who: 0 | 1 | 2; text: string; clips?: readonly Clip[]; /** De quién se habla, y si se grita. Se dice solo si hace rato no se nombra. */ tag?: string; loud?: boolean }
+export interface Line { who: 0 | 1 | 2; text: string; clips?: readonly Clip[]; /** De quién se habla, y si se grita. Se dice solo si hace rato no se nombra. */ tag?: string; loud?: boolean; /** Está contando los puestos: la tabla se muestra en grande. */ board?: boolean }
 /** Una frase, con su grabación si la hay. */
 export function line(who: 0 | 1 | 2, ...parts: readonly string[]): Line {
   const clips = parts.map((p) => take(who, p)).filter((c) => !!c);
@@ -84,6 +84,7 @@ export class Talk {
   private tags: { key: string; names: string[] } = { key: '', names: [] };
   private seeing = 0;
   private cam: Cam = 'helicoptero';
+  private aside: Aside | undefined;
   private bye = false;
   /** Noticia para la cámara. Quien la lee la borra. */
   hot: Hot | null = null;
@@ -158,15 +159,29 @@ export class Talk {
     else if (running(r) || this.runs(r, 0)) this.add(1, this.lines(r.racers.length === 1 ? 'solo' : 'entra', { reply: 1 }), 9);
   }
   /** Entró un plano nuevo: se cuenta quién es, si no se ha dicho. */
-  cut(r: Race, cam: Cam, who: number): void {
-    this.cam = cam; this.seeing = who;
+  cut(r: Race, cam: Cam, who: number, aside?: Aside): void {
+    this.cam = cam; this.seeing = who; this.aside = aside;
     // En la cabina se conversa. Lo de la carrera que no era urgente ya no viene al caso.
-    if (cam === 'estudio') { if (r.time > 5) { this.wait = this.wait.filter((t) => !t.kind); this.chat(8); } return; }
+    if (cam === 'estudio') { if (r.time > 5) { this.wait = this.wait.filter((t) => !t.kind); if (!this.beside(r, aside)) this.chat(8); else if (this.turn && !this.turn.big) this.turn.lines.length = Math.min(1, this.turn.lines.length); } return; }
     if (!this.runs(r, who) || this.met.has(who) || r.time < 4 || (this.still[who] ?? 0) > 3) return;
     this.met.add(who);
     const lines = this.lines('quien', { name: this.name(r, who), reply: 0 }), car = ABOUT[r.racers[who]!.car.spec.id], hers = car && this.one([car]);
     if (hers) lines.push(line(1, hers));
     this.add(1, lines, 4, { ok: () => this.runs(r, who), car: who, must: true });
+  }
+  /** En la cabina se habla de lo que se está mostrando al lado. */
+  private beside(r: Race, aside?: Aside): boolean {
+    // Si ya quitaron el recuadro, no viene al caso.
+    const ok = (): boolean => this.aside === aside;
+    if (aside === 'tabla') { this.told.set('orden', this.clock); return this.places(r, 8, ok); }
+    if (aside === 'carta') return this.add(2, this.hers('mapa'), 8, { ok });
+    const land = LAND[r.track.map.id];
+    return aside === 'foto' && !!land && this.add(2, this.lines(land, { reply: 1 }), 8, { ok });
+  }
+  /** Los tres primeros, mientras sigan corriendo y en ese orden. */
+  private places(r: Race, keep: number, also = (): boolean => true): boolean {
+    const by = byRank(r).slice(0, 3), t = this.one(CLIPS.orden!.map((c) => c[0]), true);
+    return by.every((n) => this.runs(r, n)) && this.podium(r, by, keep, () => also() && byRank(r).slice(0, 3).join() === by.join(), t ? [t] : []);
   }
   private chat(keep: number): boolean { return this.add(2, this.lines('mesa', { reply: 1 }), keep); }
   on(e: RaceEvent, r: Race): void {
@@ -240,7 +255,7 @@ export class Talk {
   private forget(n: number): void { this.wait = this.wait.filter((t) => t.car !== n); }
   /** Los de adelante, por su nombre. */
   private podium(r: Race, by: readonly number[], keep: number, ok?: () => boolean, first: readonly string[] = []): boolean {
-    return this.add(first.length ? 1 : 0, [line(0, ...first, ...by.slice(0, 3).flatMap((n, i) => [PODIUM[i]!, `${this.name(r, n)}.`]))], keep, ok ? { ok } : {});
+    return this.add(first.length ? 1 : 0, [{ ...line(0, ...first, ...by.slice(0, 3).flatMap((n, i) => [PODIUM[i]!, `${this.name(r, n)}.`])), board: true }], keep, ok ? { ok } : {});
   }
   /** Mira quién adelantó a quién. Un cambio cuenta cuando se sostiene un momento. */
   private watch(r: Race): void {
@@ -299,9 +314,7 @@ export class Talk {
       [5, () => runs && this.gap(r, who)],
       [runs && Math.hypot(a.car.vx, a.car.vz) > 38 ? 4 : 0, () => this.due('rapido', 30) && this.add(1, this.lines('rapido', { name: this.name(r, who), loud: true }), 2, on)],
       [r.racers.length > 2 && far < 0.7 && !r.racers.some((q) => q.finish) ? 2.5 : 0, () => {
-        if (!this.due('orden', 110)) return false;
-        const by = byRank(r).slice(0, 3), t = this.one(CLIPS.orden!.map((c) => c[0]));
-        return by.every((n) => this.runs(r, n)) && this.podium(r, by, 3, () => byRank(r).slice(0, 3).join() === by.join(), t ? [t] : []);
+        return this.due('orden', 110) && this.places(r, 3);
       }],
       [land ? 2.5 : 0, () => this.due('tierra', 22) && this.add(1, this.lines(land!), 5)],
       [sky ? 2.5 : 0, () => this.due('clima', 45) && this.add(1, this.lines(sky, { reply: 1 }), 5)],

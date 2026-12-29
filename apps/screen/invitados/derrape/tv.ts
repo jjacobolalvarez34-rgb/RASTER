@@ -7,7 +7,9 @@ import { CAMS, COVER, type Director, WIPE } from './broadcast.ts';
 import { dakartLogo } from './logo.ts';
 import { byRank, HOSTS, type Line } from './talk.ts';
 
-export interface TvState { line: Line | null; clock: string; help: string; live: boolean; speed: string }
+export interface TvState { line: Line | null; clock: string; help: string; live: boolean; speed: string; side: Side }
+/** Con qué se llena el recuadro de la cabina. */
+export interface Side { /** Una foto de donde se corre; cambia con cada visita. */ photo(n: number): string; map(c: HTMLCanvasElement): void }
 /** Las tres dunas de la transición, con los colores del logo: sol, arcilla y noche. Miden una pantalla y media. */
 const WAVES = [
   ['#f5a623', 'M0 18C34 2 70 0 98 12S140 22 160 8V136C128 150 100 146 70 136S24 132 0 142Z'],
@@ -27,6 +29,13 @@ export class TvPanel {
   /** El marco de la pantallita, para saber dónde pegar la imagen. */
   readonly frame: HTMLElement;
   private readonly wipe = document.createElement('div');
+  /** El recuadro de la cabina, y dentro el marco donde se pega la carrera. */
+  private readonly side = document.createElement('div');
+  readonly window = document.createElement('div');
+  private readonly note = document.createElement('p');
+  private readonly board = document.createElement('div');
+  private readonly chart = document.createElement('canvas');
+  private readonly image = document.createElement('img');
   constructor() {
     const b = this.box;
     b.id = 'tv';
@@ -38,7 +47,11 @@ export class TvPanel {
     // Tres dunas y el logo. La última tapa todo; las otras asoman antes al subir y se van después.
     this.wipe.className = 'tv-wipe'; this.wipe.hidden = true;
     this.wipe.innerHTML = `${WAVES.map(([c, d]) => `<svg viewBox="0 0 160 150" preserveAspectRatio="none"><path fill="${c}" d="${d}"/></svg>`).join('')}<div>${dakartLogo()}</div>`;
-    b.append(this.wipe);
+    this.side.className = 'tv-side'; this.side.hidden = true;
+    this.window.className = 'tv-window'; this.board.className = 'tv-board'; this.image.alt = '';
+    this.chart.width = this.chart.height = 900;
+    this.side.append(this.window, this.board, this.chart, this.image, this.note);
+    b.append(this.side, this.wipe);
     this.el.logo.innerHTML = dakartLogo();
     document.getElementById('hud')!.before(b);
   }
@@ -47,6 +60,8 @@ export class TvPanel {
   set mini(on: boolean) { this.box.classList.toggle('mini', on); }
   /** Todavía no hay imagen. */
   set tuning(on: boolean) { this.box.classList.toggle('tuning', on); }
+  /** Ya hay imagen de la carrera para el recuadro. */
+  set feed(on: boolean) { this.window.classList.toggle('on', on); }
   get on(): boolean { return !this.box.hidden; }
   /** Deja la imagen limpia, sin un solo letrero. */
   set clean(on: boolean) { this.bare = on; this.box.classList.toggle('bare', on); }
@@ -63,6 +78,35 @@ export class TvPanel {
     });
     this.el.list.replaceChildren(...this.rows.map((q) => q.box));
     this.el.list.hidden = r.racers.length < 2;
+  }
+  /** Pone al lado de la mesa lo que toque: la carrera, la tabla, una foto o la carta. */
+  private beside(r: Race, d: Director, o: TvState, fresh: boolean): void {
+    const a = d.tv.aside, s = this.side;
+    this.box.classList.toggle('beside', !!a);
+    if (s.hidden !== !a) s.hidden = !a;
+    if (!a) return;
+    if (fresh) {
+      s.dataset.what = a;
+      if (a === 'foto') this.image.src = o.side.photo(d.cuts);
+      s.classList.remove('in'); void s.offsetWidth; s.classList.add('in');
+    }
+    this.put(this.note, a === 'tabla' ? 'Así va la carrera' : a === 'carta' ? 'La ruta, y por dónde va cada quien' : a === 'foto' ? r.track.map.name : 'La carrera, en vivo');
+    if (!fresh && this.tick % 20) return;
+    if (a === 'carta') o.side.map(this.chart);
+    if (a !== 'tabla') return;
+    const order = byRank(r), first = along(r, r.racers[order[0]!]!);
+    this.board.replaceChildren(...order.map((n, i) => {
+      const b = r.racers[n]!, li = document.createElement('div'), [p, f, name, car, gap] = ['b', 'i', 'strong', 'span', 'em'].map((t) => document.createElement(t)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+      p.textContent = String(i + 1); f.innerHTML = flagSvg(countryById(b.land)); name.textContent = b.name; car.textContent = carById(b.car.spec.id).name; gap.textContent = this.gap(r, n, i, first - along(r, b)) || 'adelante';
+      li.append(p, f, name, car, gap);
+      return li;
+    }));
+    this.board.classList.toggle('many', order.length > 10);
+  }
+  /** Cómo va cada quien respecto al primero. */
+  private gap(r: Race, n: number, i: number, gap: number): string {
+    const b = r.racers[n]!;
+    return b.out ? 'fuera' : b.sos ? 'varado' : b.finish ? 'meta' : i && r.time > 3 ? `+${gap < 995 ? `${Math.max(0, Math.round(gap / 5) * 5)} m` : `${(gap / 1000).toFixed(1).replace('.', ',')} km`}` : '';
   }
   /** Sube las dunas y las deja seguir de largo. `s`: segundos desde que empezó; -1 si no hay. */
   private sweep(s: number): void {
@@ -81,6 +125,8 @@ export class TvPanel {
   draw(r: Race, d: Director, o: TvState): void {
     const tv = d.tv, a = r.racers[tv.who]!, e = this.el, studio = tv.cam === 'estudio';
     this.sweep(d.veil);
+    this.beside(r, d, o, this.cut !== d.cuts);
+    this.box.classList.toggle('told', !!o.line?.board);
     this.put(e.live, o.live ? 'EN VIVO' : 'REPETICIÓN');
     e.live.classList.toggle('tape', !o.live);
     this.put(e.cam, CAMS[tv.cam] + (d.cam ? ' (fija)' : ''));
@@ -107,7 +153,7 @@ export class TvPanel {
       const q = this.rows[i]!, b = r.racers[n]!, gap = first - along(r, b), flag = flagSvg(countryById(b.land));
       this.put(q.n, String(i + 1)); this.put(q.name, b.name);
       if (this.was.get(q.flag) !== flag) { this.was.set(q.flag, flag); q.flag.innerHTML = flag; }
-      this.put(q.gap, b.out ? 'fuera' : b.sos ? 'varado' : b.finish ? 'meta' : i && r.time > 3 ? `+${gap < 995 ? `${Math.max(0, Math.round(gap / 5) * 5)} m` : `${(gap / 1000).toFixed(1).replace('.', ',')} km`}` : '');
+      this.put(q.gap, this.gap(r, n, i, gap));
       q.box.classList.toggle('now', n === tv.who && !studio);
     });
   }

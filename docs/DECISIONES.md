@@ -1859,3 +1859,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Para encontrarse por internet cada equipo le pregunta su dirección a Cloudflare, donde ya están las salas. Por ahí no pasa la voz. En red local no se usa.
 - Las redes muy cerradas (algunas de datos de celular o de oficina) no van a dejar.
 - El navegador solo da el micrófono en páginas seguras: en la red local por `http`, los demás equipos oyen pero no hablan.
+
+## D-192 — DAKART: la cabina muestra algo al lado, y la presentación abre con publicidad de Mamut Herd
+
+**Fecha:** 2026-12-29. Lo pidió el dueño ("que empiece como una transmisión de verdad"). El plan completo está en `docs/juegos/DAKART-TRANSMISION.md`.
+
+**La cabina**
+- A pantalla completa, cada visita rota: la carrera, la tabla, una foto y la carta. En la pantallita no cabe nada y sigue igual.
+- Las cámaras de la carrera no se tocaron. El recuadro tiene su propio director, que nunca corta a la cabina, y se dibuja con lo mismo de la pantallita.
+- Mientras hablan de lo que se ve, el plano espera, máximo 14 segundos.
+
+**La publicidad**
+- Solo lo que la página de Mamut Herd da por disponible o en beta, con sus mismas frases, letras y colores. Sin precios, cifras ni clientes.
+- PULSO no se anuncia mientras tenga Find Your Flame. Hay una prueba que lo cuida.
+- En el rally no hay, para no cortar la historia.
+- Las letras van en trazos y no en fuentes: pesan menos y no hay que esperar a que carguen. Salen de `scripts/dakart-pauta.py`, que lee la página de Mamut Herd del computador del dueño.
+- No se mide nada ni se abre ninguna página. Funciona sin internet.

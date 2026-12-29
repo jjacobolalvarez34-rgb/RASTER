@@ -4,6 +4,7 @@
 import { DOORS, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import type { Race } from '../../../../packages/games/derrape/race.ts';
 import type { Mate } from '../../../../packages/games/derrape/wire.ts';
+import { SPOT } from './ads.ts';
 import { booth } from './broadcast.ts';
 import { parade, talk as chat, type Cut } from './opening.ts';
 import { LIVE } from './script.ts';
@@ -51,7 +52,7 @@ export function round(r: Race, p: Pre, lap: number): Cut[] {
   talk(lap ? joke(lap * 2) : [...chat(LIVE.abre![3]!), her(`Esto es ${e.name}. La salida es a las ${hourOf(e.at)}, en ${r.track.map.name}.`), ...(e.note ? [her(e.note)] : [])]);
   if (e.sponsors.length) cuts.push({ scene: 'apoyo', shot: (lap + 1) % 3, seconds: 7 });
   cuts.push(...parade(Math.min(n, r.racers.length)));
-  cuts.push({ scene: 'mapa', shot: 0, seconds: 11 });
+  cuts.push({ scene: 'pauta', shot: 0, seconds: SPOT }, { scene: 'mapa', shot: 0, seconds: 11 });
   talk([...joke(lap * 2 + 1), her(camp(n)), ...(lap && e.note && lap % 3 === 0 ? [her(e.note)] : [])]);
   return cuts;
 }

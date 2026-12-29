@@ -15,7 +15,10 @@ export const CAMS: Record<Cam, string> = { helicoptero: 'Helicóptero', poste: '
 /** Las que se quedan quietas donde las pusieron y giran para seguir al carro. */
 const FIXED = new Set<Cam>(['poste', 'bajo', 'grua']);
 /** Lo que ve la cámara que está al aire. */
-export interface Tv { cam: Cam; who: number; eye: V3; look: V3; fov: number }
+/** Lo que acompaña a quienes narran, al lado de la mesa. */
+export type Aside = 'carrera' | 'tabla' | 'foto' | 'carta';
+const ASIDES: readonly Aside[] = ['carrera', 'tabla', 'foto', 'carta'];
+export interface Tv { /** Solo en la cabina. */ aside?: Aside; cam: Cam; who: number; eye: V3; look: V3; fov: number }
 /** Por dónde va a pasar un carro dentro de unos segundos. En una repetición se sabe; en vivo se calcula. */
 export type Ahead = (who: number, seconds: number) => V3 | null;
 
@@ -73,6 +76,11 @@ export class Director {
   /** Cámara y carro fijados a mano; sin ellos, escoge el director. */
   cam: Cam | null = null;
   who: number | null = null;
+  /** Hay campo para poner algo al lado de la mesa. En la pantallita no cabe. */
+  roomy = false;
+  /** Este director está en la ruta: nunca corta a la cabina. Es el del recuadro. */
+  field = false;
+  private visits = 0;
   /** Cuántos cortes lleva: cambia con cada uno. */
   cuts = 0;
   /** Segundos del plano al aire y los que le quedan. */
@@ -99,6 +107,8 @@ export class Director {
     this.who = (now + by + n) % n;
     this.left = 0;
   }
+  /** Todavía están hablando de lo que se ve: el plano espera, sin pasarse. */
+  wait(): void { if (this.age < 14) this.left = Math.max(this.left, 0.4); }
   /** Pide un plano ya. Lo usan la apertura y los golpes que vale la pena ver. */
   cutTo(r: Race, cam: Cam, who: number, seconds: number): void { this.cut(r, cam, who, seconds); }
 
@@ -156,7 +166,7 @@ export class Director {
   }
   /** Cada tanto, si la carrera está tranquila, se vuelve un momento a la cabina. */
   private rest(r: Race): boolean {
-    return this.cam === null && this.who === null && r.time > 30 && this.clock - this.desk > 50 && this.clock - this.news > 6 && !!booth(r) && !r.racers.some((a) => a.finish);
+    return !this.field && this.cam === null && this.who === null && r.time > 30 && this.clock - this.desk > 50 && this.clock - this.news > 6 && !!booth(r) && !r.racers.some((a) => a.finish);
   }
   private pickCam(r: Race, who: number): Cam {
     if (this.cam && (this.cam !== 'estudio' || booth(r))) return this.cam;
@@ -185,8 +195,15 @@ export class Director {
     this.frame = { helicoptero: 15 + this.dice() * 11, poste: 5.5 + this.dice() * 6, bajo: 6, grua: 10 + this.dice() * 6, dron: 0, lado: 0, abordo: 0, estudio: 0 }[use];
     const time = { helicoptero: 6.5, poste: 9, bajo: 6, grua: 9, dron: 5.5, lado: 5, abordo: 4, estudio: 5 }[use];
     this.left = seconds || time * (0.8 + this.dice() * 0.45);
+    const aside = use === 'estudio' && this.roomy && r.time > 5 ? this.beside(r) : undefined;
+    if (aside) this.left = Math.max(this.left, 9);
     if (FIXED.has(use)) { const e = this.spot(r, who, use); if (e) this.tv = { cam: use, who, eye: e, look: this.at(r, who), fov: 0.5 }; else use = 'dron'; }
-    if (!FIXED.has(use)) this.tv = { cam: use, who, eye: [NaN, 0, 0], look: this.at(r, who), fov: 0.8 };
+    if (!FIXED.has(use)) this.tv = { cam: use, who, eye: [NaN, 0, 0], look: this.at(r, who), fov: 0.8, ...(aside ? { aside } : {}) };
+  }
+  /** Qué va al lado en esta visita a la cabina. Rotan; con un solo carro no hay tabla. */
+  private beside(r: Race): Aside {
+    const a = ASIDES[this.visits++ % ASIDES.length]!;
+    return a === 'tabla' && r.racers.length < 2 ? this.beside(r) : a;
   }
   private at(r: Race, who: number): V3 { const c = r.racers[who]!.car; return [c.x + c.vx * r.rest, c.y + c.vy * r.rest, c.z + c.vz * r.rest]; }
   /** Por dónde va a estar un carro. */
@@ -225,7 +242,8 @@ export class Director {
     const glide = (goal: V3, k: number): void => { if (first) tv.eye = [...goal]; else { const u = 1 - Math.exp(-dt * k); for (let i = 0; i < 3; i++) tv.eye[i] = tv.eye[i]! + [c.vx, c.vy, c.vz][i]! * dt * 0.96 + (goal[i]! - tv.eye[i]!) * u; } tv.eye[1] = Math.max(tv.eye[1], ground(r.track, tv.eye[0], tv.eye[2]) + 0.6, r.track.world ? -1e9 : p[1] - 0.2); };
     if (tv.cam === 'estudio') {
       const b = booth(r)!, cos = Math.cos(b.rot), sin = Math.sin(b.rot), slide = 0.5 - Math.min(1, this.age / 6), put = (q: V3, dx = 0): V3 => [b.x + cos * (q[0] + dx) + sin * q[2], b.y + q[1], b.z - sin * (q[0] + dx) + cos * q[2]];
-      tv.eye = put(BOOTH.eye, slide * 0.9); tv.look = put(BOOTH.look); tv.fov = 0.72;
+      // Con algo al lado se mira un poco a la derecha: la mesa queda a la izquierda y el recuadro no tapa a nadie.
+      tv.eye = put(BOOTH.eye, slide * (tv.aside ? 0.6 : 0.9)); tv.look = put(BOOTH.look, tv.aside ? 1.2 : 0); tv.fov = tv.aside ? 0.84 : 0.72;
     } else if (tv.cam === 'helicoptero') {
       tv.eye = [heli.p[0], heli.p[1] - 1.6, heli.p[2]];
       const d = span(tv.eye, p), h = hand(d * 0.006);

@@ -259,10 +259,10 @@ export class Stage {
   fly(r: Race, dt: number, who = 0): void { if (this.rescue) Object.assign(this.heli, this.rescue.heli, { roll: 0 }); else this.heli.step(r, r.racers[who]!.car, dt); }
   /** La misma carrera, vista por la televisión, sin mover ni un pelo de la cámara del jugador. */
   aside(r: Race, tv: Tv, time: number): Shot {
-    const { eye, look, fov, fresh, shake, hurtFlash } = this;
+    const { eye, look, fov, fresh, shake, hurtFlash } = this, was = this.tv;
     this.tv = tv;
     const shot = this.shot(r, 0, time);
-    this.tv = null;
+    this.tv = was;
     Object.assign(this, { eye, look, fov, fresh, shake, hurtFlash });
     return shot;
   }

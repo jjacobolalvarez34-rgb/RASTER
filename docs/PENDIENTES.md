@@ -21,7 +21,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     - Hoy no es una grabación: a los 28 segundos arranca una carrera manejada por la máquina, dura 45, y va sin transmisión ni música (`demo` en `derrape.ts`).
     - **Aprobado por el dueño ("que empiece como una transmisión de verdad"):** la transmisión en vivo (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. En la web, el navegador no deja sonar nada hasta el primer toque.
   13. [x] (Paso 225, D-191; falta que el dueño publique la sala con `pnpm publicar` y lo pruebe con alguien) **Micrófono de cercanía: aprobado (2026-12-29).** Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Va directo entre jugadores y, si la red no deja, un aviso; sin servidor intermedio.
-  14. [ ] **La transmisión, más de verdad.** Primero se planea; las voces nuevas esperan los créditos (el dueño dará unos 120.000, "pero aún no").
+  14. [ ] **La transmisión, más de verdad.** Plan en `docs/juegos/DAKART-TRANSMISION.md`. La parte 1 (recuadro, tabla y publicidad) está hecha: Paso 226, D-192; falta que el dueño la vea. La parte 2, las voces nuevas, espera los créditos (el dueño dará unos 120.000, "pero aún no").
     - Planos del presentador con una imagen o la carrera en vivo al lado.
     - Que a veces salga la tabla y narren cómo van las cosas.
     - Publicidad del comienzo con lo de Mamut Herd: revisar los repositorios del dueño que son de esa marca (solo leer) y sacar de ahí nombres, logos y textos reales.
@@ -376,7 +376,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [hecho] (paso 146, D-136) **DAKART, transmisión en vivo:** cámaras, helicóptero, cabina, narradores y pantallita para verla manejando.
   - [hecho] (paso 148, D-138) **DAKART, al quedar fuera:** aparecer en la carpa y escoger entre salir y ver la transmisión.
   - [hecho] (paso 147, D-137) **DAKART, meta con campamento,** inspirado en la llegada de cada etapa de un Dakar.
-  - [detenido por el dueño] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas. Le gusta como está y no quiere que se cambie. Si se retoma, como opción aparte y apagada.
+  - [retomado y hecho en parte el 2026-12-29, D-192] **DAKART, más oficio de televisión:** presentadores que vuelven durante la carrera, con recuadro y moviéndose; tomas largas y cortas. Le gusta como está y no quiere que se cambie. Si se retoma, como opción aparte y apagada.
   - [hecho] (paso 149, D-139) **DAKART, "Ver transmisión" en el menú:** ver una carrera de verdad mientras se corre, de amigos o contra la máquina.
   - [hecho] (paso 149, D-140) **DAKART instalable:** en su propio `.zip` de la tienda, fuera del programa. Falta que el dueño lo suba.
   - [ ] **DAKART, puestos en la sala de amigos:** piloto; copiloto, en el mismo carro y con la carta para guiar; o transmisión, manejando las cámaras.

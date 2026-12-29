@@ -2,6 +2,7 @@
 // cabina con la lista de equipos, las carpas y la carta con las rutas. Todo se graba en vivo dentro del juego; lo único
 // hecho de antemano es la animación del logo (intro.mp4). Cada escena se salta sola y después viene la largada.
 
+import { adBreak, adHtml, markVideo, nextAd } from './ads.ts';
 import { dakartLogo } from './logo.ts';
 import { carById } from '../../../../packages/games/derrape/cars.ts';
 import { countryById, flagSvg } from '../../../../packages/games/derrape/flags.ts';
@@ -19,7 +20,7 @@ import { common, HERS, LIVE } from './script.ts';
 import { HOSTS, line, type Line } from './talk.ts';
 import { CLIPS, take, told } from './narrator.ts';
 
-export type Scene = 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa' | 'apoyo';
+export type Scene = 'marca' | 'pauta' | 'logo' | 'tierra' | 'cabina' | 'equipos' | 'mapa' | 'apoyo';
 /** Los cortes de la apertura, en orden. `shot`: qué toma de la escena es. */
 export interface Cut { scene: Scene; shot: number; seconds: number; /** Lo que se conversa, en orden (previa de un evento). */ lines?: Line[] }
 const FLIGHTS = 3;
@@ -72,7 +73,7 @@ export function shoot(r: Race, c: Cut, s: number): Tv {
     return { cam: 'bajo', who, eye: [x, ground(t, x, z) + 0.75 + k * 0.45, z], look: [a.x - Math.sin(h) * 1.4, a.y + 0.55, a.z - Math.cos(h) * 1.4], fov: 0.86 };
   }
   // Un vuelo de dron siguiendo la ruta. El logo va encima de la primera toma, y la carta sobre uno más alto y más lento.
-  const [at, side, up] = c.scene === 'mapa' ? OVER : FLY[c.scene === 'logo' ? 0 : c.shot]!, from = t.length * at, go = from + s * (c.scene === 'mapa' ? 20 : 34), p = place(t, go, side * 34), q = place(t, go + 190, 0);
+  const [at, side, up] = c.scene === 'mapa' ? OVER : FLY[c.scene === 'tierra' ? c.shot : 0]!, from = t.length * at, go = from + s * (c.scene === 'mapa' ? 20 : 34), p = place(t, go, side * 34), q = place(t, go + 190, 0);
   let y = 0;
   // La altura mira hacia adelante: así pasa las lomas sin dar brincos.
   for (let i = 0; i <= 6; i++) { const g = place(t, go + i * 22, side * 34); y = Math.max(y, ground(t, g.x, g.z) + up * (1 - i * 0.08)); }
@@ -113,7 +114,9 @@ export class Opening {
   private readonly words: ReturnType<typeof lines>;
   private readonly box = document.createElement('div');
   private readonly video = document.createElement('video');
-  private readonly el: Record<'black' | 'title' | 'place' | 'sub' | 'list' | 'card' | 'flag' | 'name' | 'car' | 'map' | 'route' | 'talk' | 'host' | 'text' | 'skip' | 'live' | 'event' | 'count' | 'crowd' | 'by' | 'names', HTMLElement>;
+  /** La cortinilla de Mamut Herd. */
+  private readonly mark = document.createElement('video');
+  private readonly el: Record<'black' | 'title' | 'place' | 'sub' | 'list' | 'card' | 'flag' | 'name' | 'car' | 'map' | 'route' | 'talk' | 'host' | 'text' | 'skip' | 'live' | 'event' | 'count' | 'crowd' | 'by' | 'names' | 'ad', HTMLElement>;
   private n = 0;
   private age = 0;
   private said: Line | null = null;
@@ -124,13 +127,13 @@ export class Opening {
 
   /** Con `pre` es la previa de un evento: da vueltas hasta que la sala dé la salida. */
   constructor(private r: Race, private readonly host: Host, private readonly pre: Pre | null = null, private readonly part: Chapter | null = null) {
-    this.cuts = pre ? round(r, pre, 0) : part ? chapter(r, part) : script(r);
+    this.cuts = pre ? round(r, pre, 0) : part ? chapter(r, part) : r.track.world ? [...adBreak(), ...script(r)] : script(r);
     this.words = part ? { tierra: [hostOf(part.open[0]!)], cabina: [], mapa: part.open.slice(1).map(hostOf) } : lines(r);
     this.tv = shoot(r, this.cuts[0]!, 0);
     const b = this.box;
     b.id = 'opening';
     b.dataset.testid = 'derrape-apertura';
-    b.innerHTML = '<div class="op-title" data-k="title" hidden><b data-k="place"></b><span data-k="sub"></span></div><ol data-k="list" hidden></ol><div class="op-card" data-k="card" hidden><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-map" data-k="map" hidden><canvas width="1000" height="1000"></canvas><ol data-k="route"></ol></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-by" data-k="by" hidden><span>Con el apoyo de</span><p data-k="names"></p></div><div class="op-live" data-k="live" hidden><i>En vivo</i><b data-k="event"></b><strong data-k="count"></strong><span data-k="crowd"></span></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>';
+    b.innerHTML = '<div class="op-title" data-k="title" hidden><b data-k="place"></b><span data-k="sub"></span></div><ol data-k="list" hidden></ol><div class="op-card" data-k="card" hidden><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-map" data-k="map" hidden><canvas width="1000" height="1000"></canvas><ol data-k="route"></ol></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-by" data-k="by" hidden><span>Con el apoyo de</span><p data-k="names"></p></div><div class="op-live" data-k="live" hidden><i>En vivo</i><b data-k="event"></b><strong data-k="count"></strong><span data-k="crowd"></span></div><div class="op-ad" data-k="ad" hidden></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>';
     this.el = Object.fromEntries([...b.querySelectorAll<HTMLElement>('[data-k]')].map((e) => [e.dataset.k!, e])) as Opening['el'];
     const v = this.video;
     v.src = new URL('intro.mp4', location.href).href;
@@ -138,6 +141,11 @@ export class Opening {
     // Si este navegador no puede con el video, se sigue con lo demás.
     v.onended = v.onerror = () => { if (this.now?.scene === 'logo') this.skip(); };
     b.insertBefore(v, this.el.black);
+    const m = this.mark;
+    m.className = 'op-mark'; m.playsInline = m.muted = true; m.preload = 'auto'; m.hidden = true;
+    if (this.cuts[0]?.scene === 'marca') m.src = markVideo();
+    m.onerror = () => { if (this.now?.scene === 'marca') this.skip(); };
+    b.insertBefore(m, this.el.black);
     const w = r.track.world;
     this.team(r.racers.map((a, i) => ({ name: a.name, car: a.car.spec.id, land: a.land, me: !i && !host.nobody })));
     if (w) this.el.route.replaceChildren(...['Salida', ...w.hitos.map((h) => h.name)].map((name, i) => { const li = document.createElement('li'); li.textContent = name; li.style.setProperty('--i', String(i)); return li; }));
@@ -158,11 +166,15 @@ export class Opening {
       this.n = 0;
       return this.enter();
     }
-    const { el, r, video } = this, was = this.cuts[this.n - 1]?.scene, fresh = was !== c.scene;
+    const { el, r, video, mark } = this, was = this.cuts[this.n - 1]?.scene, fresh = was !== c.scene;
     this.age = 0;
     this.box.dataset.scene = c.scene;
     video.hidden = c.scene !== 'logo';
     if (c.scene === 'logo') void video.play().catch(() => { video.muted = true; return video.play(); }).catch(() => { if (this.now?.scene === 'logo') this.skip(); }); else video.pause();
+    mark.hidden = c.scene !== 'marca';
+    if (c.scene === 'marca') void mark.play().catch(() => { if (this.now?.scene === 'marca') this.skip(); }); else mark.pause();
+    el.ad.hidden = c.scene !== 'pauta';
+    if (c.scene === 'pauta') el.ad.innerHTML = adHtml(nextAd()); else el.ad.replaceChildren();
     el.title.hidden = c.scene !== 'tierra'; el.list.hidden = c.scene !== 'cabina'; el.card.hidden = c.scene !== 'equipos'; el.map.hidden = c.scene !== 'mapa'; el.by.hidden = c.scene !== 'apoyo';
     if (this.pre && c.scene === 'cabina') this.roll();
     if (c.scene === 'tierra') {
@@ -178,7 +190,7 @@ export class Opening {
     }
     // El corte: un parpadeo a negro entre escenas, y seco entre tomas de la misma.
     if (fresh) { el.black.classList.remove('in'); void el.black.offsetWidth; el.black.classList.add('in'); }
-    if (fresh && (c.scene === 'logo' || c.scene === 'apoyo' || (this.pre && c.scene === 'tierra'))) this.talk(null);
+    if (fresh && (c.scene === 'logo' || c.scene === 'pauta' || c.scene === 'apoyo' || (this.pre && c.scene === 'tierra'))) this.talk(null);
     this.step(0);
   }
   /** El letrero de la previa: qué evento es, cuánto falta y cuánta gente hay. */
@@ -230,7 +242,7 @@ export class Opening {
   get locked(): boolean { return !!this.part?.locked; }
   /** Piden pasar: la escena o, con `all`, toda la presentación. Dice si se pudo. */
   ask(all: boolean): boolean { if (this.locked) return false; if (all) this.close(); else this.skip(); return true; }
-  pause(on: boolean): void { if (this.now?.scene === 'logo') { if (on) this.video.pause(); else void this.video.play().catch(() => {}); } }
+  pause(on: boolean): void { const v = this.now?.scene === 'logo' ? this.video : this.now?.scene === 'marca' ? this.mark : null; if (v) { if (on) v.pause(); else void v.play().catch(() => {}); } this.box.classList.toggle('quieta', on); }
   mute(on: boolean): void { this.video.muted = on; }
   /** A la escena que sigue. Las tomas de una misma escena se saltan juntas. */
   skip(): void {
@@ -245,7 +257,7 @@ export class Opening {
     if (this.over) return;
     this.over = true;
     this.talk(null);
-    this.video.pause(); this.video.removeAttribute('src'); this.video.load();
+    this.video.pause(); this.video.removeAttribute('src'); this.video.load(); this.mark.removeAttribute('src'); this.mark.load();
     this.box.remove();
     document.body.classList.remove('opening');
     this.host.end();

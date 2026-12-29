@@ -4,6 +4,7 @@
 import { Thumbs, type Face, type Tap } from './thumbs.ts';
 import { dakartLogo } from './logo.ts';
 import './derrape.css';
+import './pauta.css';
 import { CARS, carById, type CarSpec } from '../../../../packages/games/derrape/cars.ts';
 import { FACTORY, readTune, sameTune, tuned, type Tune } from '../../../../packages/games/derrape/setup.ts';
 import { adviceFor, benchScreens, readyName } from './bench.ts';
@@ -20,7 +21,7 @@ import { CAUSES } from '../../../../packages/games/derrape/fault.ts';
 import { AID, fallen } from '../../../../packages/games/derrape/rescue.ts';
 import { cleanName, CODE_SIZE, FEW, LETTERS, MAX_VOICE, newCode, official, type Listed } from '../../../../packages/games/derrape/wire.ts';
 import { padKind, Pads, type PadButton } from '../../input/pads.ts';
-import { Director } from './broadcast.ts';
+import { Director, type Tv } from './broadcast.ts';
 import { PAINTS } from './car-models.ts';
 import { codeIn, copyText, NICKS, Tags, toWatch } from './friends.ts';
 import { Duo, myHalf } from './duo.ts';
@@ -522,6 +523,8 @@ type Air = 'no' | 'mini' | 'grande';
 const NEXT: Record<Air, Air> = { no: 'mini', mini: 'grande', grande: 'no' };
 let air: Air = 'no', small: Renderer | null = null, shown = -1, picture = false, retry = 0;
 let director: Director | null = null, talk: Talk | null = null, said: Line | null = null, aired = 0;
+/** El director del recuadro: mientras se está en la cabina, sigue la carrera por su lado. */
+let roving: Director | null = null;
 const panel = new TvPanel();
 /** Abre o cierra la televisión. La carrera sigue: el carro propio hace lo que diga su dueño, y si nadie lo maneja se queda quieto. */
 function openTv(to: Air): void {
@@ -534,7 +537,7 @@ function openTv(to: Air): void {
   $('hud').classList.toggle('off', to === 'grande');
   sound?.music(to === 'grande' ? 0 : on ? 0.2 : 0.34);
   if (sound) sound.ear = null;
-  shown = -1; picture = false; retry = 0;
+  shown = -1; picture = false; retry = 0; roving = null;
   panel.tuning = false;
   // De la pantallita a la grande sigue el mismo programa.
   if (on && was !== 'no') { aired = 0; return openSheet(false); }
@@ -559,10 +562,17 @@ function airTime(r: Race, dt: number): void {
   talk!.voiced = heard(); talk!.hush = voices.on;
   talk!.step(r, d.tv.who, dt);
   if (talk!.hot) { d.hot(r, talk!.hot); talk!.hot = null; }
+  d.roomy = air === 'grande';
   const tv = d.step(r, stage.heli, dt);
+  if (tv.aside !== 'carrera') roving = null;
+  else {
+    if (!roving) { roving = new Director(Math.floor(Math.random() * 1e6)); roving.field = true; roving.cutTo(r, 'helicoptero', byRank(r)[0]!, 4); shown = -1; picture = panel.feed = false; }
+    roving.step(r, stage.heli, dt);
+  }
   stage.tv = air === 'grande' ? tv : null;
-  if (d.cuts !== cuts) talk!.cut(r, d.tv.cam, d.tv.who);
+  if (d.cuts !== cuts) talk!.cut(r, d.tv.cam, d.tv.who, d.tv.aside);
   const l = talk!.now;
+  if (tv.aside && tv.aside !== 'carrera' && l && (tv.aside !== 'tabla' || l.board)) d.wait();
   // La voz del equipo queda para cuando las grabaciones no se pudieron cargar.
   if (l !== said) { said = l; if (l) { if (l.clips && heard()) { utter(l.clips, l.who < 2 ? { seat: l.who as 0 | 1 } : {}); const then = talk!.next?.clips; if (then) void bits(audio!, then).catch(() => {}); } else { quiet(); if (settings.voice && !muted && !voiceTape()) speak(l); } } }
   // En la cabina, el primer asiento es el de ella.
@@ -570,7 +580,7 @@ function airTime(r: Race, dt: number): void {
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
   if (sound && air === 'grande') sound.ear = { x: e[0], y: e[1], z: e[2], fx: (q[0] - e[0]) / far, fz: (q[2] - e[2]) / far };
   const pad = device === 'mando';
-  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', help: mode === 'demo' ? toPlay() : aired >= 12 || fingers ? '' : watching ? `${pad ? btn('B') : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : r.racers[0]!.out ? 'volver a la carpa' : 'ver tu resultado'} · ${pad || device === 'celular' ? `${pad ? btn('A') : 'A'}: cámara · A los lados: carro` : 'Enter: cámara · Flechas: carro'}` : (pad ? `Cruceta abajo: quitar · ${btn('Y')}: cámara · Cruceta a los lados: carro` : 'B: quitar · C: cámara · X: carro') });
+  panel.draw(r, d, { line: l, clock: clockText(Math.max(0, r.time)), live: true, speed: '', side: { photo: (n) => { const l = photosOf(r.track.map.id); return l[n % l.length]!; }, map: (c) => chart.air(c, r, d.tv.who) }, help: mode === 'demo' ? toPlay() : aired >= 12 || fingers ? '' : watching ? `${pad ? btn('B') : device === 'celular' ? 'Abajo' : 'Escape'}: ${show ? 'salir' : r.racers[0]!.out ? 'volver a la carpa' : 'ver tu resultado'} · ${pad || device === 'celular' ? `${pad ? btn('A') : 'A'}: cámara · A los lados: carro` : 'Enter: cámara · Flechas: carro'}` : (pad ? `Cruceta abajo: quitar · ${btn('Y')}: cámara · Cruceta a los lados: carro` : 'B: quitar · C: cámara · X: carro') });
 }
 // ---- En la carpa ----
 /** Quien queda fuera espera en su carpa mientras la carrera sigue; desde ahí puede ver la transmisión. */
@@ -2228,7 +2238,7 @@ function render(dt: number): void {
   // En pausa, quien narra se calla a media palabra; al volver sigue desde ahí.
   const mum = paused && !live?.net;
   if (mum !== silent) { silent = mum; wait(mum); if (mum || live) sound?.hold(mum); else quiet(); }
-  if (live) { stage.fly(live, still, director?.tv.who ?? 0); if (director && !mum) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.chopper = h; sound.rain = stage.pouring; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
+  if (live) { stage.fly(live, still, (roving ?? director)?.tv.who ?? 0); if (director && !mum) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.chopper = h; sound.rain = stage.pouring; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
   if (photo) { photo.step(dt, myPads()); stage.tv = photo.tv(); }
   // En grande, lo mismo: hasta que se pueda dibujar entera, se sigue viendo el carro.
   const big = live && air === 'grande' && mode === 'race' && !show && !photo && !!stage.tv;
@@ -2244,20 +2254,21 @@ function render(dt: number): void {
     shot = stage.shot(live, 0, clock, { ghost, at: live.time });
     renderer.draw(shot, stage.particles, w, h);
   }
-  if (live && director && air === 'mini' && !photo && !resting) corner(live, w, h);
+  if (live && director && air === 'mini' && !photo && !resting) corner(live, w, h, director.tv, panel.frame);
+  else if (live && roving && stage.tv && air === 'grande' && !photo) corner(live, w, h, roving.tv, panel.window);
 }
 /** La pantallita: se dibuja aparte, chica y sin adornos, unas veinte veces por segundo, y se pega en su marco en cada cuadro. */
 const tiny = (): Renderer => { if (!small) { small = new Renderer(stage.gl, renderer); small.setQuality({ ...PRESETS.minima, tufts: PRESETS.minima.tufts }); } return small; };
-function corner(r: Race, w: number, h: number): void {
+function corner(r: Race, w: number, h: number, tv: Tv, frame: HTMLElement): void {
   const small = tiny();
-  const box = panel.frame.getBoundingClientRect(), kx = w / innerWidth, ky = h / innerHeight;
+  const box = frame.getBoundingClientRect(), kx = w / innerWidth, ky = h / innerHeight;
   // Mientras se arman sus programas no hay imagen: se prueba cuatro veces por segundo, sin detener a quien maneja.
   if (shown < 0 || clock - shown >= (picture ? 0.045 : 0.25)) {
     shown = clock;
-    const tall = clamp(Math.round((box.height * ky) / 2) * 2, 120, 260), wide = Math.round((tall * box.width) / Math.max(1, box.height) / 2) * 2;
+    const tall = clamp(Math.round((box.height * ky) / 2) * 2, 120, air === 'mini' ? 260 : 300), wide = Math.round((tall * box.width) / Math.max(1, box.height) / 2) * 2;
     small.aside(wide, tall);
-    picture = small.tryDraw(stage.aside(r, director!.tv, clock), stage.particles, wide, tall);
-    panel.tuning = !picture;
+    picture = small.tryDraw(stage.aside(r, tv, clock), stage.particles, wide, tall);
+    if (air === 'mini') panel.tuning = !picture; else panel.feed = picture;
   }
   if (picture) small.paste(box.left * kx, h - box.bottom * ky, box.width * kx, box.height * ky);
 }

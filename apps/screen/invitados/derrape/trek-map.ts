@@ -171,6 +171,18 @@ export class TrekMap {
     r.track.world!.hitos.forEach((h, i, l) => { if (r.track.marks![i]! <= k * r.track.length + 1 || k >= 1) mark(h.x, h.z, h.name, i === l.length - 1); });
   }
 
+  /** La carta de la transmisión: la ruta entera y dónde va cada carro. `now`: el que se estaba viendo. */
+  air(canvas: HTMLCanvasElement, r: Race, now: number): void {
+    this.tour(canvas, r, 1);
+    const g = canvas.getContext('2d')!, z = canvas.width / N;
+    r.racers.forEach((a, n) => {
+      if (a.out) return;
+      const [x, y] = this.at(a.car.x, a.car.z), me = n === now;
+      g.fillStyle = me ? '#f5a623' : '#2e6bff'; g.strokeStyle = '#fff'; g.lineWidth = 5;
+      g.beginPath(); g.arc(x * z, y * z, me ? 17 : 12, 0, 7); g.stroke(); g.fill();
+    });
+  }
+
   draw(r: Race, open: boolean): void {
     this.follow(r);
     const c = r.racers[0]!.car, S = this.small.width;

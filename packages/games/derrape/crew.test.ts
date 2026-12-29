@@ -173,7 +173,7 @@ describe('DAKART con amigos: el rally', () => {
   });
   it('un juego que no sabe del rally no lo estropea: ni se ofrece con él, ni entra después', () => {
     const { room, say, sala } = open(1), old = new Fake(), later = new Fake(), id = room.enter(old, hello('viejo', { rally: undefined }), false)!;
-    expect(sala().can).toEqual(['saca', 'bots']);
+    expect(sala().can).toEqual(['saca', 'bots', 'voz']);
     say(0, { t: 'plan', map: 'costa', level: 'normal', rally: 0 });
     expect(sala().rally).toBeUndefined();
     room.leave(id, undefined, true);
