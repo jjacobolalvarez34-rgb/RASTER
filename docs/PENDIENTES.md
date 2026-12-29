@@ -5,6 +5,23 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- [idea del dueño, 2026-12-29; **sin empezar, espera su señal** ("aun no")] **Juego de ciudad y superpotencias.** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
+  - **Lo que pidió:** algo como Megacity o SimCity, con su ciudad, súper realista y con mecánicas realistas: noticias, PIB, producción, problemas y sabotajes.
+  - **Multijugador de superpotencias.** No solo ciudades: tal vez también empresas que se vuelven multinacionales.
+  - **Modos:** uno infinito, en el que se avanza de a poco, y otro por rondas.
+  - **Base:** el editor de ciudad de Velora para PC, `D:\Repositorios\velora-pc\EDITOR-DE-CIUDAD.md`. Es de otra sesión: solo se lee. Volver a leerlo antes de empezar, porque sigue cambiando.
+  - **Lo que hay allí (leído el 2026-12-29):** ciudad 3D con tráfico, gente, clima y hora, 520 lotes y 18 piezas, todo de geometría propia en C#. Medido en este mismo equipo: 14 a 21 ms por cuadro a 1366 × 768.
+  - **Lo que no hay:** la cámara es fija, las calles también, cada cambio rearma toda la ciudad, y no hay dinero, población ni reglas.
+  - **Por decidir con el dueño:** el motor (ese documento recomienda Unity o Godot; RASTER corre en el navegador), el nombre, qué se hace desde el celular y qué se ve en la pared, y si empieza por la ciudad, los países o las empresas.
+- [en pausa, 2026-12-29] **Directo DAKART (Paso 217, D-184).** Llega a 24 o 25 cuadros por segundo y la meta es 30 fijos.
+  - [Dueño] **Calor:** el sensor del equipo marca entre 89 y 90 °C, también con las pruebas cerradas. El dueño cree que por eso iba lento y tal vez lo arregla el 2026-12-30.
+  - [ ] Repetir la medida con el equipo fresco y VS Code cerrado, antes de recortar más calidad. Lo medido hasta hoy puede estar afectado por el calor.
+  - [ ] Bajar lo que falte de procesador: sonido y lectura de mandos.
+  - [ ] Directo completo contra un servidor local, con corte y reconexión; micrófono; que el sonido caiga con la imagen; una hora seguida; Liviana y 768.
+  - [ ] Ícono y programa para abrir con doble clic.
+  - [Dueño] Revisar en YouTube Studio que su canal pueda transmitir en vivo; la primera vez puede tardar hasta 24 horas.
+  - [ ] En Ultra, la sombra de contacto deja una trama de cuadritos en la sal y la nieve.
+- [hecho 2026-12-28] **RASTER 0.6.5 publicada por el dueño.** Los seis archivos son iguales a los compilados y su RASTER instalado ya es la 0.6.5.
 - [hecho 2026-12-28, Paso 214; sale en la próxima versión instalable] (2026-12-28) **Portada de RASTER: dos textos se montan abajo a la izquierda.** Lo vio el dueño: mientras conecta, el recuadro "Conectando con el servidor…" (`#status`, `apps/screen/index.html:160`) queda encima de la ayuda "Mando: cruz y A · Teclado: flechas y Enter…". Darle a cada uno su sitio y mirarlo en computador y celular. No entra en el instalador 0.6.4 ya hecho.
 - [hecho 2026-12-28, Paso 215, D-183, DAKART 1.0.5; falta que el dueño lo pruebe] (2026-12-28) **DAKART: que alguien pueda ir a ayudar a quien quedó dañado del todo.** Palabras del dueño: "que en multijugador y en general, te puedan ayudar si te quedas absolutamente dañado… que alguien pueda ir a ayudarte". Por diseñar antes de tocar código:
   - Con amigos: otro jugador llega hasta el carro parado y lo ayuda. Definir qué hace falta (acercarse, quedarse quieto, gastar un repuesto propio) y cuánto tarda.
