@@ -8124,9 +8124,10 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - El programa de Windows abre y muestra el Inicio nuevo; contestan la pantalla, el control y RISCO.
 - APK: versión 0.6.5 (15) y la misma firma de la 0.6.4. En Windows, Android y Linux no hay claves adentro.
 - Cinco pruebas e2e del catálogo. Tres fallaron por suponer el orden viejo (con PULSO bajado, va de segundo); ahora buscan el juego por su nombre y pasan.
+- El dueño publicó la sala de internet. Dos conexiones de prueba contra ella: conoce las reglas, no cobra con un solo testigo y con los dos cobra el menor castigo.
 
 **Sin comprobar:** instalar encima de una 0.6.4 y abrir los APK y el paquete de Linux en un equipo de verdad.
 
-**Pendiente del usuario:** publicar la versión `0.6.5` con los seis archivos y correr `pnpm publicar` en `apps/sala`.
+**Pendiente del usuario:** publicar la versión `0.6.5` con los seis archivos y ver si su RASTER instalado avisa y actualiza.
 
 **Sigue:** lo que diga el dueño; la lista está en PENDIENTES.
