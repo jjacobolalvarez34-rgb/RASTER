@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Pace } from './pace.ts';
+import { Ear, Pace } from './pace.ts';
 
 /** Pasa `seconds` de cuadros de `ms`; `waited` = la tarjeta va atrasada. Devuelve cuántas veces pidió menos calidad. */
 const run = (p: Pace, seconds: number, ms: number, waited: boolean, base = 1): number => {
@@ -44,5 +44,18 @@ describe('DAKART: resolución automática', () => {
       if (p.scale !== was) { changes++; was = p.scale; }
     }
     expect(changes).toBeLessThan(14);
+  });
+});
+
+describe('DAKART: el sonido que no alcanza', () => {
+  /** Un cuadro cada 16 ms; por cada segundo, el reloj del sonido pierde `lost` milésimas. */
+  const go = (e: Ear, seconds: number, lost: number, t = 5000): number => { let n = 0; for (let k = 0; k < seconds * 1000; k += 16) if (e.feed(t + k, t + k - (k / 1000) * lost)) n++; return n; };
+  it('pide aligerar cuando se atrasa varios segundos seguidos', () => expect(go(new Ear(), 6, 60)).toBe(1));
+  it('no se asusta con un reloj apenas distinto', () => expect(go(new Ear(), 60, 1)).toBe(0));
+  it('ni con un tirón suelto, ni con la página dormida', () => {
+    const e = new Ear();
+    let n = 0;
+    for (let k = 0, lag = 0; k < 40_000; k += 16) { if (k % 10_000 === 0) lag += 80; if (k === 20_000) { k += 9000; lag += 8000; } if (e.feed(5000 + k, 5000 + k - lag)) n++; }
+    expect(n).toBe(0);
   });
 });

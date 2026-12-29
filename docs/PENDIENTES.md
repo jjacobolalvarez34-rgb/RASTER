@@ -6,8 +6,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
 - **(2026-12-29, pedido del dueño, "urgentemente y desde ya", probando la web y DAKART en el celular) Manda sobre lo de abajo.**
-  1. [ ] **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
-  2. [ ] **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.
+  1. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
+  2. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.
   3. [ ] **Urgente: los menús son incómodos, en general y no solo en el celular,** los de RASTER y los de DAKART. No son los controles de manejo: son muchos botones para muchas cosas y no se siente la jerarquía. "Yo que ya he estado horas jugando"; una persona nueva se pierde. La pantalla principal sí tiene jerarquía; las demás no.
   4. [ ] **"Con amigos": separar bien las dos formas de jugar.** "En este dispositivo" está bien y se queda, pero es sin internet; aparte va el multijugador en línea. Hoy no se distinguen, y en el navegador del celular abre directo la de este dispositivo.
   5. [ ] **El botón "Salir" para entrar a la partida no le gusta.** Mejor "Jugar", "Correr" o algo así.

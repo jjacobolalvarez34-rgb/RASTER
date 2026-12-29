@@ -1763,3 +1763,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - La imagen se pide al motor que dibuja el juego, al tamaño de la ventana, y la amplía el codificador de la tarjeta. Pedirla ya en 1080p obliga a dibujar la página entera más grande.
 - La calidad para transmitir vive en DAKART y no cambia ninguna de las otras.
 - La clave de YouTube la pega el dueño en el programa; se guarda cifrada con su cuenta de Windows y se borra de los registros.
+
+## D-185 — DAKART: el sonido no puede costar más de lo que el equipo aguanta (2026-12-29)
+
+**Por qué:** el dueño oía reventar el sonido en la largada y al abrir la transmisión. Eran dos cosas: la mezcla se pasaba de 1 y se recortaba, y con ocho carros el sonido gastaba cerca del 90 % de un núcleo, así que no alcanzaba a entregarse a tiempo.
+
+**Decisión**
+- Lo que está en silencio se desconecta: calla y no cuesta.
+- Los filtros leen sus perillas cada 3 milésimas, no en cada muestra, y a ninguna perilla se le pide lo mismo dos veces.
+- Se oyen los tres rivales más cercanos, no los siete.
+- Al final de la mezcla hay un tope suave: nada pasa de 1.
+- El sonido se prepara con 40 milésimas de margen en vez de 10.
+- Si aun así se atrasa tres segundos seguidos, se aligera solo: un rival, sin eco ni ubicación.
+
+**Costo:** el sonido llega unas 30 milésimas después que antes, y la mezcla quedó un poco más baja.

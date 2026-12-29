@@ -55,3 +55,24 @@ export class Pace {
     return 'medida';
   }
 }
+
+/** ¿El equipo alcanza a calcular el sonido? Si no, el reloj del sonido se queda atrás del de verdad, y cada hueco es un chasquido. */
+export class Ear {
+  private low = Infinity;
+  private was = Infinity;
+  private since = 0;
+  private strikes = 0;
+  /** Con la hora de verdad y la del sonido, en milisegundos. Devuelve si toca aligerarlo: tres segundos malos seguidos, o casi. */
+  feed(now: number, heard: number): boolean {
+    this.low = Math.min(this.low, now - heard);
+    if (now - this.since < 1000) return false;
+    // Un segundo larguísimo es la página dormida o cargando, no el sonido.
+    const fair = now - this.since < 1600, lost = this.low - this.was;
+    this.was = this.low; this.low = Infinity; this.since = now;
+    if (!fair) return false;
+    this.strikes = lost > 20 ? this.strikes + 1 : Math.max(0, this.strikes - 0.25);
+    if (this.strikes < 3) return false;
+    this.strikes = 0;
+    return true;
+  }
+}

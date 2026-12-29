@@ -6,7 +6,7 @@ import { LEVELS, nearby as standing, type Race, type RaceEvent } from '../../../
 import { clamp, rng } from '../../../../packages/games/derrape/util.ts';
 import { engineLoop, gravel, POINTS, squeal } from './engine.ts';
 import type { Bit } from './narrator.ts';
-import { brush, Place, seen, type Ears } from './space.ts';
+import { brush, glide, Place, seen, slow, type Ears } from './space.ts';
 
 /** Cuánto chilla la caja de cada carro: los de carreras llevan piñones rectos. */
 const WHINE: Record<string, number> = { colibri: 1, mula: 0.3, avispa: 1.1, sapo: 0.5, buitre: 0.45, toro: 0.35, cometa: 1.4, grillo: 0.8, lince: 0.95, tapir: 0.35, mamut: 0.3, condor: 0.7, zorro: 1.2, iguana: 0.8, armadillo: 0.6 };
@@ -45,6 +45,7 @@ class Motor {
   private readonly to: AudioNode[];
   /** Hora en que se calló. Callado un rato se desconecta: ubicar el silencio también cuesta. */
   private off = 0;
+  get heard(): boolean { return this.off === 0; }
   constructor(ctx: BaseAudioContext, readonly id: string, on: Take[], off: Take[], to: AudioNode[], placed: boolean) {
     const at = ctx.currentTime + 0.02;
     this.points = on.map((t) => t.rpm);
@@ -69,19 +70,27 @@ class Motor {
     const u = clamp(Math.log(rpm / P[k]!) / Math.log(P[k + 1]! / P[k]!), 0, 1), both = this.tracks.length > P.length;
     this.tracks.forEach((t, n) => {
       const q = n % P.length, near = q === k ? (1 - u) ** 0.75 : q === k + 1 ? u ** 0.75 : 0;
-      t.src.playbackRate.setTargetAtTime(rpm / t.rpm, at, ease);
-      t.gain.gain.setTargetAtTime(near * (both ? (t.load ? load ** 0.7 : (1 - load) ** 0.7 * 0.75) : 1), at, 0.02);
+      glide(t.src.playbackRate, rpm / t.rpm, at, ease);
+      glide(t.gain.gain, near * (both ? (t.load ? load ** 0.7 : (1 - load) ** 0.7 * 0.75) : 1), at, 0.02);
     });
-    this.gain.gain.setTargetAtTime(vol, at, 0.02);
+    glide(this.gain.gain, vol, at, 0.02);
   }
   hush(at: number): void {
     if (this.off < 0) return;
-    if (!this.off) { this.off = at; this.gain.gain.setTargetAtTime(0, at, 0.05); } else if (at - this.off > 0.5) { this.gain.disconnect(); this.off = -1; }
+    if (!this.off) { this.off = at; glide(this.gain.gain, 0, at, 0.05); } else if (at - this.off > 0.5) { this.gain.disconnect(); this.off = -1; }
   }
   stop(): void { for (const t of this.tracks) t.src.stop(); this.gain.disconnect(); this.place?.close(); }
 }
 
 interface Word { s: AudioBufferSourceNode; g: GainNode; at: number; bit: Bit }
+/** Cuántos rivales se oyen a la vez. Más no se distinguen, y cada uno cuesta. */
+const HEARD = 3;
+/** Hasta aquí la mezcla pasa igual; de aquí a 1 se dobla suave. Sin esto, los picos se recortan y el sonido revienta. */
+const KNEE = 0.72;
+export const soft = (x: number): number => { const a = Math.abs(x); return a <= KNEE ? x : Math.sign(x) * (KNEE + (0.98 - KNEE) * Math.tanh((a - KNEE) / (0.98 - KNEE))); };
+/** Lo que se pasa de 1 también tiene que caber en la curva. */
+const ROOM = 3;
+
 /** Lo que falta por decir de una frase que se corta en el segundo `now`. */
 export const left = (words: readonly Pick<Word, 'at' | 'bit'>[], now: number): Bit[] => words.map(({ at, bit }) => { const gone = Math.max(0, now - at); return { ...bit, from: bit.from + gone, long: bit.long - gone }; }).filter((b) => b.long > 0.05);
 
@@ -160,7 +169,10 @@ export class Sound {
     this.out = c.createGain();
     const press = c.createDynamicsCompressor();
     press.threshold.value = -14; press.ratio.value = 5; press.attack.value = 0.004; press.release.value = 0.16;
-    this.out.connect(press).connect(c.destination);
+    const trim = c.createGain(), top = c.createWaveShaper(), curve = new Float32Array(4097);
+    for (let i = 0; i < curve.length; i++) curve[i] = soft(((i / (curve.length - 1)) * 2 - 1) * ROOM);
+    top.curve = curve; trim.gain.value = 0.8 / ROOM;
+    this.out.connect(press).connect(trim).connect(top).connect(c.destination);
     this.fx = c.createGain();
     this.song = c.createGain();
     this.fx.gain.value = 0.9; this.song.gain.value = 0.55;
@@ -191,7 +203,7 @@ export class Sound {
     for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
 
     const osc = (type: OscillatorType): OscillatorNode => { const o = c.createOscillator(); o.type = type; o.frequency.value = 40; o.start(); return o; };
-    const filter = (type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const filter = (type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; slow(b.frequency, b.gain); return b; };
     const silent = (): GainNode => { const g = c.createGain(); g.gain.value = 0; return g; };
     const take = (data: Float32Array<ArrayBuffer>): AudioBuffer => { const b = c.createBuffer(1, data.length, c.sampleRate); b.copyToChannel(data, 0); return b; };
     // El aire libre: un eco corto y opaco, distinto en cada oído.
@@ -200,7 +212,7 @@ export class Sound {
     room.buffer = ir;
     this.echo = c.createGain(); this.echo.gain.value = 0.15;
     this.echo.connect(room).connect(this.fx);
-    const whine = (type: OscillatorType): { osc: OscillatorNode; gain: GainNode } => { const o = osc(type), g = silent(); o.connect(g).connect(this.fx); return { osc: o, gain: g }; };
+    const whine = (type: OscillatorType): { osc: OscillatorNode; gain: GainNode } => { const o = osc(type), g = silent(); o.connect(g); this.nap(g, this.fx); return { osc: o, gain: g }; };
     // El motor propio, repartido alrededor. Los graves no se reparten: el oído no sabe de dónde vienen, y así siguen empujando.
     const part = (type: BiquadFilterType, f: number, vol: number, to: AudioNode): BiquadFilterNode => { const b = filter(type, f, 0.5), g = c.createGain(); g.gain.value = vol; b.connect(g).connect(to); return b; };
     this.own = c.createGain(); this.whole = c.createGain(); this.whole.connect(this.motors);
@@ -220,7 +232,7 @@ export class Sound {
     const loop = (type: BiquadFilterType, f: number, q: number, buf = this.noise, to: AudioNode = this.fx): { gain: GainNode; cut: BiquadFilterNode } => {
       const s = c.createBufferSource(), b = filter(type, f, q), g = silent();
       s.buffer = buf; s.loop = true; s.start();
-      s.connect(b).connect(g).connect(to);
+      s.connect(b).connect(g); this.nap(g, to);
       return { gain: g, cut: b };
     };
     // El viento y la lluvia rodean: cada oído oye los suyos. Las gotas del techo son golpecitos sueltos.
@@ -241,7 +253,7 @@ export class Sound {
     s.buffer = this.noise; s.loop = true; low.type = 'lowpass'; low.frequency.value = 360; low.Q.value = 1.2;
     beat.gain.value = 0.5; lfo.type = 'sawtooth'; lfo.frequency.value = 13; deep.gain.value = 0.55; g.gain.value = 0;
     lfo.connect(deep).connect(beat.gain);
-    s.connect(low).connect(beat).connect(g).connect(this.spots.heli.in);
+    s.connect(low).connect(beat).connect(g); this.nap(g, this.spots.heli.in);
     s.start(); lfo.start();
     return g;
   }
@@ -284,8 +296,13 @@ export class Sound {
   }
 
   private deep = true;
+  private heard = HEARD;
+  private vol = 1;
+  /** El equipo no alcanza: un solo rival, sin eco ni ubicación. Suena más sencillo, pero no revienta. */
+  light(): void { this.heard = 1; this.echo.disconnect(); this.space(false); }
   /** Sonido con ubicación (adelante, atrás, arriba y abajo) o solo a los lados. */
   space(on: boolean): void {
+    on &&= this.heard > 1;
     this.deep = on;
     this.own.disconnect();
     for (const n of on ? this.split : [this.whole]) this.own.connect(n);
@@ -411,6 +428,7 @@ export class Sound {
   }
   /** Baja la música sola (menús) o la deja plena. */
   music(v: number, at = this.ctx.currentTime): void {
+    this.vol = v;
     this.song.gain.setTargetAtTime(v, at, 0.2);
   }
   /** Cada mapa arma su propio bajo y su propia melodía. */
@@ -428,8 +446,20 @@ export class Sound {
     this.nextStep = -1;
   }
 
+  /** Los ruidos continuos y por dónde salen. `off`: desde cuándo están en silencio; -1, desconectado. */
+  private readonly naps = new Map<AudioParam, { g: GainNode; to: AudioNode; off: number }>();
+  /** Un ruido continuo empieza dormido: conectado y en silencio, cuesta casi lo mismo que sonando. */
+  private nap(g: GainNode, to: AudioNode): void { this.naps.set(g.gain, { g, to, off: -1 }); }
   private set(p: AudioParam, v: number, at: number, t = 0.03): void {
-    p.setTargetAtTime(v, at, t);
+    const n = this.naps.get(p);
+    if (n) {
+      if (v < 0.0008) {
+        v = 0;
+        if (n.off < 0) return;
+        if (!n.off) n.off = at; else if (at - n.off > Math.max(0.5, t * 8)) { n.g.disconnect(); n.off = -1; return; }
+      } else { if (n.off < 0) n.g.connect(n.to); n.off = 0; }
+    }
+    glide(p, v, at, t);
   }
   /** El motor y los ruidos continuos, según cómo va el carro. */
   update(r: Race | null, at: number, playing: boolean): void {
@@ -500,10 +530,16 @@ export class Sound {
     this.set(L.ruge.gain.gain, r.chaser?.on ? clamp(1 - (c.s - r.chaser.s) / 110, 0, 1) * 0.9 : 0, at, 0.1);
     // Cada rival suena con su motor: el más cercano de cada carro, desde su lado y con el tono que cambia al cruzarse.
     const hx = ear?.x ?? c.x, hz = ear?.z ?? c.z, hvx = ear ? 0 : c.vx, hvz = ear ? 0 : c.vz, most = ear ? 220 : 80;
+    const close: { m: Motor; o: typeof c; near: number; rank: number }[] = [];
     for (const [id, m] of this.others) {
       let near = 1e9, o = null;
       for (let n = 1; n < r.racers.length; n++) { const a = r.racers[n]!, q = Math.hypot(a.car.x - hx, a.car.z - hz); if (a.car.spec.id === id && a.down <= 0 && !a.out && q < near) { near = q; o = a.car; } }
-      if (!o || near > most) { m.hush(at); continue; }
+      // El que ya suena lleva ventaja: dos carros parejos no se quitan el turno a cada rato.
+      if (!o || near > most) m.hush(at); else close.push({ m, o, near, rank: m.heard ? near * 0.8 - 2 : near });
+    }
+    close.sort((a, b) => a.rank - b.rank);
+    for (const [n, { m, o, near }] of close.entries()) {
+      if (n >= this.heard) { m.hush(at); continue; }
       const dx = o.x - hx, dz = o.z - hz, away = near > 1 ? ((o.vx - hvx) * dx + (o.vz - hvz) * dz) / near : 0;
       m.place!.aim(E, o.x, o.y, o.z, at);
       m.drive(clamp(o.rpm, 1100, 7600) * clamp(1 - away / 340, 0.85, 1.15), 1, (1.25 * clamp(1 - near / most, 0, 1) ** 2) / (1 + near / 16), at, 0.03);
@@ -514,6 +550,8 @@ export class Sound {
 
   /** Programa la música que falta hasta `until`. */
   play(until: number): void {
+    // Sin volumen no se programa ninguna nota.
+    if (!this.vol) { this.nextStep = -1; return; }
     const dt = 60 / BPM / 4;
     if (this.nextStep < 0 || until - this.nextStep > 1) this.nextStep = until - 0.1;
     while (this.nextStep < until) {
@@ -524,7 +562,7 @@ export class Sound {
   }
   private hit(at: number, len: number, type: BiquadFilterType, f: number, vol: number, to: AudioNode, q = 0.8, end = f): void {
     const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = this.noise; b.type = type; b.Q.value = q;
+    s.buffer = this.noise; b.type = type; b.Q.value = q; slow(b.frequency);
     b.frequency.setValueAtTime(f, at); b.frequency.exponentialRampToValueAtTime(Math.max(30, end), at + len);
     g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0008, at + len);
     s.connect(b).connect(g).connect(to);
@@ -535,7 +573,7 @@ export class Sound {
     o.type = type;
     o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(Math.max(15, end), at + len);
     g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0008, at + len);
-    if (cut) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.setValueAtTime(cut, at); b.frequency.exponentialRampToValueAtTime(Math.max(80, cut * 0.25), at + len); b.Q.value = 5; o.connect(b).connect(g); } else o.connect(g);
+    if (cut) { const b = c.createBiquadFilter(); b.type = 'lowpass'; slow(b.frequency); b.frequency.setValueAtTime(cut, at); b.frequency.exponentialRampToValueAtTime(Math.max(80, cut * 0.25), at + len); b.Q.value = 5; o.connect(b).connect(g); } else o.connect(g);
     g.connect(to);
     o.start(at); o.stop(at + len + 0.02);
   }

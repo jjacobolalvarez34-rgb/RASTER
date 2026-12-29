@@ -32,7 +32,7 @@ import { readNotes, type Note } from './notes.ts';
 import { closeLoading, openLoading } from './loading.ts';
 import { Opening, splash, type Chapter } from './opening.ts';
 import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
-import { Pace } from './pace.ts';
+import { Ear, Pace } from './pace.ts';
 import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
@@ -134,7 +134,7 @@ let sound: Sound | null = null, audio: AudioContext | null = null, muted = false
 try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 function wake(): void {
   if (!audio) {
-    try { audio = new AudioContext({ latencyHint: casting ? 'playback' : 'interactive' }); sound = new Sound(audio); sound.space(deep()); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
+    try { audio = new AudioContext({ latencyHint: casting ? 'playback' : 0.04 }); sound = new Sound(audio); sound.space(deep()); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
   } else revive(audio);
 }
 asMedia();
@@ -1906,8 +1906,10 @@ function tell(e: RaceEvent, r: Race): void {
 // ---- Un cuadro ----
 let last = performance.now(), hand = false, waited = false, tapeT = 0;
 let drive: ((r: Race) => CarInput) | null = null;
+const ear = new Ear();
 function advance(dt: number): void {
   clock += dt;
+  if (audio?.state === 'running' && !loading && ear.feed(performance.now(), audio.currentTime * 1000)) sound?.light();
   if (waiting) {
     const t = link?.time;
     if (link?.sala?.event && t) put('load-place', `Salida en ${countOf(-t * 1000)}`);

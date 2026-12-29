@@ -245,7 +245,7 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Mapa:** una carta de papel con relieve, curvas de nivel, agua, saltos y kilómetros, que gira con el carro. Muestra las curvas que vienen, los rivales y a quien persigue.
 - **Nitro en el derrape:** sostiene el derrape aunque no se acelere y empuja hacia donde va el carro, así que lo alarga.
 - **Sonido:** cada motor se calcula por cilindros, con su orden de encendido y su escape (D-126). Los motores suenan muy por encima del suelo y de la música.
-- **De dónde viene cada sonido** (D-171): motores y golpes se oyen desde su lugar, también atrás, arriba y abajo. Se nota más con audífonos.
+- **De dónde viene cada sonido** (D-171): motores y golpes se oyen desde su lugar, también atrás, arriba y abajo. Se nota más con audífonos. Si el equipo no alcanza, el sonido se aligera solo (D-185).
 - **El carro propio alrededor de quien maneja** (D-178): el motor adelante, el escape atrás y los graves al centro. Lo lejano suena más apagado, y lo que pasa cerca zumba.
 - **Radio del carro** (D-150): seis canciones propias (pop, metal, jazz, cumbia, funk y surf) que suenan de fondo al manejar. Se prende con la cuenta de salida, dice qué canción empezó y en la carrera siguiente sigue por donde iba. En la presentación y en la transmisión completa se calla; con la pantallita suena a la mitad, y baja cuando hablan los narradores. En dos en el mismo computador suena una sola. Volumen en Ajustes, Sonido.
 - **Turbo:** carga con el motor alto y tarda distinto en cada carro. Sin carga el motor rinde menos. Al soltar el acelerador se descarga con un "psss"; los de rally lo mantienen cargado y truenan por el escape. El Buitre lleva seis cilindros en línea y responde al instante.

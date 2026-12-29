@@ -1,6 +1,14 @@
 // DAKART: de dónde viene cada sonido (D-171). El navegador trae medido cómo le llega un sonido a cada oído según su
 // dirección (HRTF); encima se exagera un poco lo de atrás y lo de abajo, que es lo que menos se distingue.
 
+/** Lo último que se le pidió a cada perilla. Pedirle otra vez lo mismo en cada cuadro la deja calculando sin parar. */
+const asked = new WeakMap<AudioParam, number>();
+const same = (p: AudioParam, v: number, slack: number): boolean => { const was = asked.get(p); if (was !== undefined && (v === was || (v !== 0 && Math.abs(v - was) <= slack))) return true; asked.set(p, v); return false; };
+/** Lleva una perilla hasta `v` de a poco, si de verdad cambió. */
+export function glide(p: AudioParam, v: number, at: number, t: number): void { if (!same(p, v, Math.abs(v) * 0.001)) p.setTargetAtTime(v, at, t); }
+/** Estas perillas se leen cada 3 milésimas y no en cada muestra: en un filtro, eso es casi todo lo que cuesta. */
+export function slow(...params: AudioParam[]): void { for (const p of params) try { p.automationRate = 'k-rate'; } catch { /* este navegador no deja: suena igual, solo cuesta más */ } }
+
 /** Dónde están los oídos y hacia dónde miran. */
 export interface Ears { p: readonly number[]; f: readonly number[]; u: readonly number[]; r: readonly number[] }
 export function seen(p: readonly number[], f: readonly number[], up: readonly number[]): Ears {
@@ -32,7 +40,7 @@ export class Place {
   private plain = false;
   constructor(ctx: BaseAudioContext, to: readonly AudioNode[]) {
     this.in = ctx.createBiquadFilter();
-    this.in.type = 'highshelf'; this.in.frequency.value = 2600; this.in.gain.value = 0;
+    this.in.type = 'highshelf'; this.in.frequency.value = 2600; this.in.gain.value = 0; slow(this.in.gain, this.in.frequency);
     this.out = ctx.createPanner();
     this.out.panningModel = 'HRTF'; this.out.distanceModel = 'linear'; this.out.rolloffFactor = 0;
     this.out.positionZ.value = -1;
@@ -43,10 +51,8 @@ export class Place {
   flat(on: boolean): void { this.plain = on; this.out.panningModel = on ? 'equalpower' : 'HRTF'; }
   aim(e: Ears, x: number, y: number, z: number, at: number): void {
     const t = toward(e, x, y, z), o = this.out, side = Math.max(-0.8, Math.min(0.8, t.right));
-    o.positionX.setValueAtTime(this.plain ? side : t.right, at);
-    o.positionY.setValueAtTime(this.plain ? 0 : t.up, at);
-    o.positionZ.setValueAtTime(this.plain ? -Math.sqrt(1 - side * side) : -t.front, at);
-    this.in.gain.setTargetAtTime(this.plain ? 0 : shade(t.up, t.front) + haze(Math.hypot(x - e.p[0]!, y - e.p[1]!, z - e.p[2]!)), at, 0.05);
+    for (const [p, v] of [[o.positionX, this.plain ? side : t.right], [o.positionY, this.plain ? 0 : t.up], [o.positionZ, this.plain ? -Math.sqrt(1 - side * side) : -t.front]] as const) if (!same(p, v, 0.004)) p.setValueAtTime(v, at);
+    glide(this.in.gain, this.plain ? 0 : shade(t.up, t.front) + haze(Math.hypot(x - e.p[0]!, y - e.p[1]!, z - e.p[2]!)), at, 0.05);
   }
   close(): void { this.in.disconnect(); this.out.disconnect(); }
 }

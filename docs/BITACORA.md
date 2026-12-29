@@ -8171,3 +8171,27 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Dónde quedó:** el dueño reinicia el equipo. Nada empezado, todo subido. Son doce pedidos, los primeros de PENDIENTES.
 
 **Sigue:** cuando el dueño dé la señal, empezar por el sonido que totea en la largada (punto 1) y seguir en orden.
+
+## 2026-12-29 — Paso 219: DAKART, el sonido que reventaba
+
+**Pedido:** urgente. El sonido "totea", sobre todo en la largada, con y sin audífonos, y a veces se daña al darle a "Ver transmisión" después de terminar.
+
+**Qué era**
+- La mezcla se pasaba del máximo casi todo el tiempo, hasta con un solo carro, y se recortaba.
+- Con ocho carros, calcular el sonido gastaba el 89,5 % de un núcleo. En la largada no alcanzaba y quedaban huecos.
+
+**Qué se hizo:** lo de D-185, en `sound.ts`, `space.ts`, `pace.ts` y `derrape.ts`.
+
+**Medido en este equipo** (Cañón, ocho carros)
+- Costo del sonido: de 89,5 % a 16,9 % de un núcleo; sin ubicación, de 56,9 % a 12,7 %.
+- Atraso en la largada: de unos 450 ms acumulados a un salto suelto de unos 20.
+- Atraso con "Ver transmisión" al terminar: de 2.200 ms en 14 segundos a 30.
+- Picos en la largada: ninguna muestra recortada; antes, en todas las medidas.
+
+**Cómo se probó:** código viejo y nuevo con la misma prueba, 84 pruebas de la pantalla de DAKART, tipos y estilo en verde.
+
+**Sin comprobar:** oírlo con parlantes y audífonos, y en un celular de verdad.
+
+**Pendiente del usuario:** oír una largada y una transmisión en `rastermamut.pages.dev`, cuando Cloudflare termine de publicar.
+
+**Sigue:** los menús (punto 3 de PENDIENTES).

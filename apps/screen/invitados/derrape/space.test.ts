@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { left } from './sound.ts';
+import { left, soft } from './sound.ts';
 import { brush, haze, seen, shade, toward } from './space.ts';
 
 // Mirando hacia +z, con el cielo en +y: la derecha queda en -x.
@@ -49,5 +49,12 @@ describe('DAKART: pausar a quien narra', () => {
     expect(brush(2, 0, 40, 4)).toBeGreaterThan(brush(8, 0, 40, 4));
     expect(brush(2, 0, 40, 4)).toBeGreaterThan(brush(2, 0, 8, 4));
     expect(brush(80, 0, 40, 4)).toBe(0);
+  });
+});
+
+describe('DAKART: la mezcla no se recorta', () => {
+  it('lo normal pasa igual y lo que se pasa se dobla sin llegar a 1', () => {
+    expect(soft(0.5)).toBe(0.5);
+    for (let x = 0; x < 3; x += 0.01) { expect(soft(x)).toBeLessThan(1); expect(soft(x + 0.01)).toBeGreaterThanOrEqual(soft(x)); expect(soft(-x)).toBeCloseTo(-soft(x)); }
   });
 });
