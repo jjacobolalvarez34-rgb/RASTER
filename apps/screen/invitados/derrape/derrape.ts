@@ -33,7 +33,7 @@ import { closeLoading, openLoading } from './loading.ts';
 import { Opening, splash, type Chapter } from './opening.ts';
 import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
 import { Pace } from './pace.ts';
-import { cardOf, guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
+import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
@@ -113,9 +113,13 @@ const TOGGLES: [key: keyof Quality, name: string, none: number | boolean][] = [
   ['shadow', 'Sombras del sol', 0], ['ao', 'Sombra de contacto', false], ['mirror', 'Reflejos del agua', false], ['caustics', 'Luz bajo el agua', false], ['shafts', 'Niebla con rayos', false], ['bloom', 'Resplandor', false], ['blur', 'Desenfoque de velocidad', false], ['smooth', 'Bordes suaves', false], ['detail', 'Relieve de materiales', false],
 ];
 const preset = (): Preset => (settings.preset === 'auto' ? (lite && auto !== 'minima' ? 'baja' : auto) : settings.preset);
+/** Lo está transmitiendo Directo DAKART: calidad propia y 30 cuadros por segundo, los mismos del video. */
+let casting: OnAir | null = null;
+/** El sonido con ubicación es para los audífonos de quien juega; a muchos oyendo lo mismo no les sirve, y cuesta. */
+const deep = (): boolean => settings.space && !half && !casting;
 function applyQuality(): void {
-  const q: Quality = { ...PRESETS[preset()] };
-  for (const [k, , none] of TOGGLES) if (settings.off.includes(k)) (q as unknown as Record<string, number | boolean>)[k] = none;
+  const q: Quality = { ...(casting ? ON_AIR[casting] : PRESETS[preset()]) };
+  if (!casting) for (const [k, , none] of TOGGLES) if (settings.off.includes(k)) (q as unknown as Record<string, number | boolean>)[k] = none;
   pace.reset();
   renderer.setQuality(q);
   stage.particles.amount = q.grains;
@@ -130,7 +134,7 @@ let sound: Sound | null = null, audio: AudioContext | null = null, muted = false
 try { muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 function wake(): void {
   if (!audio) {
-    try { audio = new AudioContext({ latencyHint: 'interactive' }); sound = new Sound(audio); sound.space(settings.space && !half); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
+    try { audio = new AudioContext({ latencyHint: casting ? 'playback' : 'interactive' }); sound = new Sound(audio); sound.space(deep()); if (half?.n) sound.music = () => {}; sound.mute(muted); if (race) { sound.tune(lookOf(race.track.map.id), race.seed); void engines(); } } catch { audio = null; }
   } else revive(audio);
 }
 asMedia();
@@ -1406,7 +1410,7 @@ const SCREENS: Record<string, Screen> = {
       { name: 'Radio del carro', value: () => (settings.radio ? LOUDS[settings.loud]! : 'no'), turn: (d) => { const v = wrap((settings.radio ? settings.loud + 1 : 0) + d, 4); settings.radio = v > 0; if (v) settings.loud = v - 1; save(); } },
       { name: 'Voz de los narradores', value: () => (settings.voice ? 'sí' : 'no'), turn: () => { settings.voice = !settings.voice; if (!settings.voice) quiet(); else if (audio) void loadVoice(audio); save(); } },
       { name: 'Música de la transmisión', value: () => (settings.bed ? 'sí' : 'no'), turn: () => { settings.bed = !settings.bed; save(); } },
-      { name: 'Sonido con ubicación', tip: 'Cada cosa suena desde donde está: a los lados, atrás, arriba o abajo. Con audífonos se nota mucho más.', value: () => (settings.space && !half ? 'sí' : 'no'), turn: () => { settings.space = !settings.space; sound?.space(settings.space); save(); }, off: () => !!half },
+      { name: 'Sonido con ubicación', tip: 'Cada cosa suena desde donde está: a los lados, atrás, arriba o abajo. Con audífonos se nota mucho más.', value: () => (settings.space && !half ? 'sí' : 'no'), turn: () => { settings.space = !settings.space; sound?.space(deep()); save(); }, off: () => !!half },
       { name: 'Todo el sonido', value: () => (muted ? 'no' : 'sí'), turn: () => setMuted(!muted) },
       backRow('ajustes'),
     ],
@@ -2021,11 +2025,11 @@ function corner(r: Race, w: number, h: number): void {
 /** Si la tarjeta no alcanza, primero menos tamaño; en automática, y solo si sigue muy lento, una calidad menos. */
 function adapt(ms: number, waited: boolean): void {
   if (document.hidden || loading || mode === 'menu' || ms > 400) return pace.clear();
-  const told = pace.feed(ms, waited, PRESETS[preset()].scale);
+  const told = pace.feed(ms, waited, renderer.q.scale);
   if (!told) return;
-  put('fps', `${Math.round(1000 / pace.mean)} c/s · ${canvas.width}×${canvas.height} · ${NAMES[preset()]}`);
+  put('fps', `${Math.round(1000 / pace.mean)} c/s · ${canvas.width}×${canvas.height} · ${casting ? 'Directo' : NAMES[preset()]}`);
   const l = Object.keys(PRESETS) as Preset[], i = l.indexOf(auto);
-  if (told === 'menos' && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; if (kept) rich = false; else drops++; applyQuality(); }
+  if (told === 'menos' && !casting && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; if (kept) rich = false; else drops++; applyQuality(); }
 }
 /** Cuadros mandados a la tarjeta que todavía no termina. Si se le amontonan, el navegador frena de golpe. */
 const queue: WebGLSync[] = [];
@@ -2040,6 +2044,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
   // Las partes dibujan; esta página descansa.
   if (duo) return;
+  if (casting && now - last < 30) return;
   if (busy() && now - last < 250) { waited = true; return; }
   const ms = now - last;
   last = now;
@@ -2068,6 +2073,8 @@ const api = {
   pilot(skill: number | null): void { drive = skill === null ? null : (r) => autopilot(r, skill); },
   listen(f: typeof hook): void { hook = f; },
   jump(s: number, d = 0, v = 20): void { if (!race) return; race.time = Math.max(race.time, 0.1); putCar(race.racers[0]!.car, race.track, s, d, v); stage.reset(); },
+  /** Lo pide el programa que transmite. `null`: vuelve a la calidad de los ajustes. */
+  air30(k: OnAir | null): void { casting = k; sound?.space(deep()); applyQuality(); },
   setPreset(p: Preset | 'auto'): void { settings.preset = p; settings.off = []; applyQuality(); },
 };
 (window as unknown as { __derrape: typeof api }).__derrape = api;

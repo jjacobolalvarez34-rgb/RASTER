@@ -34,6 +34,8 @@ export interface Quality {
   grains: number;
   /** Matas de pasto por lado alrededor de la cámara (solo en el mundo abierto). */
   tufts: number;
+  /** El color de cada lugar (contraste, tinte, viñeta) puesto al pintar, sin `hdr`. */
+  grade?: boolean;
 }
 export const PRESETS: Record<Preset, Quality> = {
   minima: { scale: 0.55, hdr: false, shadow: 0, soft: 1, detail: false, lights: 0, mirror: false, ao: false, shafts: false, bloom: false, smooth: false, caustics: false, blur: false, far: 240, swap: 20, grains: 0.25, tufts: 0 },
@@ -41,6 +43,13 @@ export const PRESETS: Record<Preset, Quality> = {
   media: { scale: 1, hdr: true, shadow: 1024, soft: 1, detail: true, lights: 3, mirror: false, ao: false, shafts: false, bloom: true, smooth: false, caustics: true, blur: true, far: 420, swap: 55, grains: 0.8, tufts: 72 },
   alta: { scale: 1, hdr: true, shadow: 2048, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 560, swap: 80, grains: 1, tufts: 96 },
   ultra: { scale: 1.25, hdr: true, shadow: 4096, soft: 2, detail: true, lights: 6, mirror: true, ao: true, shafts: true, bloom: true, smooth: true, caustics: true, blur: true, far: 760, swap: 130, grains: 1, tufts: 128 },
+};
+
+export type OnAir = 'directo' | 'liviana';
+/** Para transmitir a internet: el terreno de Ultra (distancia, relieve, sombras suaves) sin las pasadas de toda la pantalla, que en una tarjeta sencilla cuestan más que todo lo demás junto. */
+export const ON_AIR: Record<OnAir, Quality> = {
+  directo: { ...PRESETS.baja, scale: 0.7, shadow: 2048, soft: 2, detail: true, far: 760, swap: 130, grains: 1, grade: true },
+  liviana: { ...PRESETS.baja, scale: 0.6, detail: true, far: 760, swap: 130, grade: true },
 };
 
 export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; front?: number; indoor?: boolean; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array }
@@ -129,6 +138,7 @@ export class Renderer {
     this.size = [0, 0];
   }
   private prog(name: string, vert: string, frag: string, defines: string[] = []): Program {
+    if (this.q.grade && !this.q.hdr && frag.includes('toScreen')) defines = [...defines, 'GRADE'];
     const key = `${name}|${defines.join()}`;
     let p = this.progs.get(key);
     if (!p) this.progs.set(key, (p = new Program(this.gl, vert, frag, defines)));
@@ -346,6 +356,7 @@ export class Renderer {
     const { gl } = this, m = shot.mood;
     p.m('uVP', vp).f('uEye', ...shot.eye).f('uSun', ...sun).f('uSunCol', ...m.sunCol).f('uSkyTop', ...m.top).f('uSkyMid', ...m.mid).f('uSkyLow', ...m.low).f('uFogCol', ...m.fog);
     p.f('uFog', shot.scenery ? m.mist[0] : 0.002, shot.focus[1] - 4, m.mist[1], m.mist[2]).f('uTime', shot.time);
+    if (this.q.grade) p.f('uLook', m.look[0] * (shot.dim ?? 1), m.look[1], m.look[2], m.look[3]).f('uTint', ...m.tint).f('uView', this.size[0]!, this.size[1]!);
     p.tex('uNoise', 1, gl.TEXTURE_2D, this.noise);
   }
 

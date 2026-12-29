@@ -8131,3 +8131,27 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** publicar la versión `0.6.5` con los seis archivos y ver si su RASTER instalado avisa y actualiza.
 
 **Sigue:** lo que diga el dueño; la lista está en PENDIENTES.
+
+## 2026-12-28 — Paso 217: Directo DAKART, el programa para transmitir (a medias)
+
+**Pedido:** el dueño quiere hacer directos en YouTube, sobre todo de la transmisión de DAKART, en 1080p y sin que el juego se trabe, con el terreno lo más realista posible.
+
+**Qué se hizo**
+- Programa propio en `scripts/directo` (D-184): abre DAKART en su ventana, toma la imagen y el sonido del mismo motor que los dibuja, y la tarjeta de video los comprime a 1920x1080. Trae ventanita de control, micrófono, prueba de 20 segundos, copia del directo, reconexión y la clave cifrada.
+- DAKART tiene una calidad para transmitir (`ON_AIR` en `renderer.ts`): distancia, relieve y sombras suaves de Ultra, y el color de cada lugar puesto al pintar. En el mismo cuadro cuesta de 13 a 18 ms contra 51 a 66 de Ultra. Solo se prende si la pide el programa.
+- En esa calidad el juego va a 30 cuadros por segundo y el sonido con ubicación se apaga.
+
+**Medido en este equipo**
+- Capturando en 1080p con otro método: Alta 7 cuadros por segundo, Ultra 3,5.
+- El programa graba 1080p con sonido, a unos 24 o 25 cuadros por segundo; la mejor prueba dio 28. La meta es 30 fijos.
+- Lo que frena es el procesador, entre 97 y 100 %. VS Code gastaba cerca de un cuarto durante las pruebas. El sonido del juego era lo más pesado; con los cambios, el total bajó de cerca de 70 % a 50 %.
+
+**Cómo se probó:** 80 pruebas de la pantalla de DAKART, tipos y estilo en verde. Cuadros contados en el video final con una marca que cambia en cada uno.
+
+**Sin comprobar:** el directo completo (servidor local, corte y reconexión), el micrófono, que el sonido caiga con la imagen, una hora seguida, y la opción Liviana y el video a 768 con los últimos cambios. La última prueba se cortó porque se cerró la ventana.
+
+**Dónde quedó:** en pausa por pedido del dueño. No hay todavía un .exe para abrir.
+
+**Sigue:** repetir la medida con VS Code cerrado, bajar lo que falte de procesador (sonido y lectura de mandos), probar el directo contra un servidor local y armar el programa.
+
+**Visto de paso:** en Ultra, la sombra de contacto deja una trama de cuadritos en el piso claro (sal y nieve).

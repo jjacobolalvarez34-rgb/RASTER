@@ -1753,3 +1753,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 - Ayudar no pide botón: basta parar cerca. Funciona igual en celular, mando y teclado.
 - A quien ayuda se le devuelve el tiempo más 6 segundos, medido por la sala y una vez por pareja.
 - El camión llega una sola vez por carrera, para que cuidar el carro siga importando.
+
+## D-184 — Programa propio para transmitir DAKART (2026-12-28)
+
+**Por qué:** en el equipo del dueño (dos núcleos, Intel HD 4600), OBS deja el juego entre 16 y 29 cuadros por segundo, según el tamaño y la forma de capturar.
+
+**Decisión**
+- Un programa aparte (`scripts/directo`) con Electron, que ya usa RASTER, y ffmpeg solo para enviar. No se agrega ninguna dependencia al repositorio.
+- La imagen se pide al motor que dibuja el juego, al tamaño de la ventana, y la amplía el codificador de la tarjeta. Pedirla ya en 1080p obliga a dibujar la página entera más grande.
+- La calidad para transmitir vive en DAKART y no cambia ninguna de las otras.
+- La clave de YouTube la pega el dueño en el programa; se guarda cifrada con su cuenta de Windows y se borra de los registros.

@@ -19,7 +19,20 @@ vec3 skyAt(vec3 d) {
 `;
 const TONE = `
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+#ifdef GRADE
+// El color de cada lugar puesto al pintar: da casi lo mismo que juntarlo todo al final y no cuesta otra pasada.
+uniform vec4 uLook; // exposición, contraste, saturación, viñeta
+uniform vec3 uTint;
+uniform vec2 uView;
+vec3 toScreen(vec3 c) {
+  c = mix(vec3(0.5), pow(aces(c * uLook.x * uTint), vec3(1.0 / 2.2)), uLook.y);
+  c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, uLook.z);
+  vec2 mid = gl_FragCoord.xy / uView - vec2(0.5, 0.52);
+  return max(c * (1.0 - uLook.w * smoothstep(0.12, 0.62, dot(mid, mid))), 0.0);
+}
+#else
 vec3 toScreen(vec3 c) { return pow(aces(c), vec3(1.0 / 2.2)); }
+#endif
 `;
 
 /** El dibujo de una grieta: rayos que salen del golpe, arcos que los unen y el centro molido.

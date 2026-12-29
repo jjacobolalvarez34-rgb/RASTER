@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Directo DAKART</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 24px 24px; background: #1a1210; color: #f3ead9; font: 14px/1.4 'Segoe UI', sans-serif; user-select: none; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+  body[data-e='vivo'] h1, .mal { color: #ff7a4f; }
+  #nota { min-height: 40px; margin: 4px 0 14px; color: #b8ad9e; }
+  #nota.mal { color: #ff7a4f; }
+  label, .t { display: block; margin: 14px 0 6px; color: #b8ad9e; }
+  input[type='password'], select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #5b4b43; background: #2e2420; color: inherit; font: inherit; }
+  .barra { height: 6px; margin-top: 8px; background: #2e2420; }
+  .barra i { display: block; height: 100%; width: 0; background: #f5a623; }
+  .check { display: flex; gap: 8px; align-items: center; margin: 14px 0 0; color: inherit; }
+  button { width: 100%; min-height: 40px; margin-top: 10px; border: 1px solid #5b4b43; background: none; color: inherit; font: inherit; cursor: pointer; }
+  button:hover { border-color: #f3ead9; }
+  button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid #f5a623; outline-offset: 2px; }
+  #ir { min-height: 58px; margin-top: 16px; border: 0; background: #e4572e; color: #1a1210; font-size: 18px; font-weight: 700; }
+  body[data-anda='si'] #ir { background: none; border: 1px solid #e4572e; color: #ff7a4f; }
+  #mic[aria-pressed='true'] { background: #f3ead9; color: #1a1210; }
+  small { display: block; margin-top: 12px; color: #b8ad9e; }
+</style>
+<h1 id="titulo">Abriendo DAKART</h1>
+<p id="nota" role="status"></p>
+<label for="clave">Clave de transmisión de YouTube</label>
+<input id="clave" type="password" autocomplete="off" spellcheck="false">
+<label for="imagen">Imagen del juego</label>
+<select id="imagen">
+  <option value="directo">Para directo (recomendada)</option>
+  <option value="liviana">Liviana, si se ve trabado</option>
+  <option value="juego">La que elija en los ajustes del juego</option>
+</select>
+<label for="video">Tamaño del video</label>
+<select id="video">
+  <option value="1080">1080p (mejor calidad en YouTube)</option>
+  <option value="768">768p, si se ve trabado</option>
+</select>
+<div class="t">Sonido del juego</div>
+<div class="barra"><i id="n1"></i></div>
+<button id="mic" aria-pressed="false">Micrófono apagado (Ctrl+Alt+M)</button>
+<div class="barra"><i id="n2"></i></div>
+<label class="check"><input id="copia" type="checkbox"> Guardar también una copia del directo</label>
+<button id="ir">Empezar directo</button>
+<button id="probar">Grabar una prueba de 20 segundos</button>
+<small>Ctrl+Alt+D esconde o muestra esta ventana. No sale en el video.</small>
+<script src="panel.js"></script>
+</html>
