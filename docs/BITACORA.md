@@ -8396,3 +8396,27 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Correr con alguien, entrar a "Ver repetición" desde la sala y guardar un video.
 
 **Sigue:** lo demás de la lista de DAKART.
+
+## 2026-12-29 — Paso 231: PULSO, dos escenas nuevas (Ascensor y Tocadiscos)
+
+**Pedido:** seguir con todo lo que se pueda de DAKART, PULSO y RASTER. En PULSO estas dos escenas eran lo único anotado como "se puede tomar ya".
+
+**Qué se hizo** (en `ballmusic`, rama `raster`)
+- **Ascensor:** cada palabra es un piso. Se mantiene para subir y se suelta en el piso de la palabra; al acertar se prende la luz.
+- **Tocadiscos:** la letra va escrita en el surco y la bola es la aguja. Se baja en una palabra y se levanta en la siguiente.
+- Salen solas en las canciones y también como piezas del editor. El detalle está en `docs/HISTORIA.md` y `docs/ESCENAS.md` de ballmusic.
+
+**Cómo se probó:** las 208 pruebas de PULSO, y capturas en 1280 x 720, en 390 x 844 y en MÍNIMA.
+
+**Sin comprobar:** que se entiendan y se sientan justas jugando.
+
+**Ojo:** en las canciones sin nivel hecho a mano, el reparto de escenas puede cambiar en algunos tramos.
+
+**La copia de PULSO que viene en RASTER (`store/juegos/pulso`) no se tocó:** tiene los cambios de canciones del dueño, y estas escenas todavía no están ahí.
+
+**Pendiente del usuario**
+- Jugar las dos: en el editor de PULSO, se ponen como pieza y se les da PROBAR.
+- Decir si se pasan a la copia de PULSO que viene en RASTER.
+- Antes de que PULSO sea público: quitar Find Your Flame.
+
+**Sigue:** lo que no dependa del dueño. En PULSO, el tráiler espera que lo vea y las cinemáticas esperan un estilo aprobado.
