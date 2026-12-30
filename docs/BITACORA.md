@@ -8991,3 +8991,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Efectos reducidos, cerrado:** DAKART y la pantalla se ven igual con y sin la opción de Windows (mismas animaciones, misma imagen). Las pruebas largas de PULSO pasaron: 12 de 12.
 
 **Pendiente del usuario:** correr dos etapas del rally con alguien y decir si los repuestos alcanzan.
+
+## 2026-12-30 — Paso 266: APAGÓN se puede manejar en un celular
+
+**Por qué:** al recorrer el tutorial en tamaño de celular, el capítulo de las vecinas se atoraba y los despachos se salían de la pantalla.
+
+**Qué se hizo**
+- **Despachos** (Economía, Gente, Región, Diario): caben de pie y acostado, con el botón de cerrar siempre a la vista.
+- **La interfaz se congelaba** después de deslizar un despacho con el dedo, hasta el siguiente toque. Corregido.
+- **Acostado, la ficha del lote quedaba detrás del menú** y no se podía reparar ni reformar. Ahora ocupa el centro y el menú se quita mientras está abierta.
+- **Tutorial:** acostado, la ficha va al lado. Si el lote señalado queda tapado por un panel o fuera de la pantalla, el mapa se corre solo hasta donde se vea.
+- **Ayudas:** con el dedo ya no hablan de ratón, Shift ni Escape.
+
+**Cómo se probó:** un robot hizo los cinco capítulos acostado (820×412) sin atorarse. De pie (412×820) también pasaron los cinco; con la versión final se repitieron el 1 y el 3. En el 1, el paso «Mira alrededor» lo saltó el robot, porque movía la rueda sobre la ficha; antes, con el punto bien puesto, había pasado. En computador, con los cambios del tutorial, el 1, el 3 y el 4. Las 43 pruebas de reglas, tipos y estilo, en verde. Falta un celular de verdad: esto se hizo en Chrome con toques simulados.
+
+**Pendiente del usuario:** nada obligatorio. APAGÓN sigue siendo de computador y no está publicado.

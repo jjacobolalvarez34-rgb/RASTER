@@ -7,7 +7,7 @@ import { lotX, lotZ, type Engine } from './engine.ts';
 import { icon } from './icons.ts';
 import type { Session } from './session.ts';
 import type { Sound } from './sound.ts';
-import type { Desk, Ui } from './ui.ts';
+import { TOUCH, type Desk, type Ui } from './ui.ts';
 
 /** Lo que se señala: un botón de la interfaz (selector) o un lote de la ciudad (número). Vale el primero que se vea. */
 type Target = string | number;
@@ -50,22 +50,22 @@ const guard = (g: Guide): number => { const e = front(g), up = wallsOf(g.me, e).
 export const CHAPTERS: Chapter[] = [
   { name: 'El barrio', says: 'Moverte, construir y hacer correr el tiempo', end: 'Ya sabes levantar un barrio. Lo que sigue es pagarlo.', steps: [
     { t: 'Esta es Vela', p: 'Dos caseríos, una huerta, un pozo, un molino y una tienda. Tienes diez años para que mande en la región. Hay otras tres ciudades con el mismo plan.', ok: 'Empezar' },
-    { t: 'Mira alrededor', p: () => (matchMedia('(pointer: coarse)').matches ? 'Arrastra con un dedo para mover el mapa. Junta o separa dos dedos para alejarte o acercarte.' : 'Arrastra para mover el mapa, usa la rueda para acercarte y el clic derecho para girar. También sirven W A S D, Q y E.'), set: (g) => { g.base = g.ui.seenCam; }, done: (g) => g.ui.seenCam > g.base + 3 },
+    { t: 'Mira alrededor', p: TOUCH ? 'Arrastra con un dedo para mover el mapa. Junta o separa dos dedos para alejarte o acercarte.' : 'Arrastra para mover el mapa, usa la rueda para acercarte y el clic derecho para girar. También sirven W A S D, Q y E.', set: (g) => { g.base = g.ui.seenCam; }, done: (g) => g.ui.seenCam > g.base + 3 },
     { t: 'En qué año vas', p: () => `Aquí está el mes y el año. Se empieza en marzo del año 1 y la partida se cierra a los diez años, en el mes ${MATCH_MONTHS}. La rayita de abajo es lo que va corrido del mes.`, to: () => ['.when'] },
-    { t: 'Lo que tienes', p: 'El número grande es lo que hay. El chiquito es lo que sube o baja cada mes: si va en rojo, se acaba. Pasa el ratón por cualquiera y te dice de dónde sale.', to: () => ['.cells'] },
+    { t: 'Lo que tienes', p: `El número grande es lo que hay. El chiquito es lo que sube o baja cada mes: si va en rojo, se acaba. ${TOUCH ? 'Deja el dedo sobre cualquiera' : 'Pasa el ratón por cualquiera'} y te dice de dónde sale.`, to: () => ['.cells'] },
     build('caserio', 'Tu primera casa', 'Sin casas no llega nadie y sin gente nadie trabaja. Abre Vivienda, escoge Caserío y ponlo donde quieras, cerca de lo que ya hay.'),
     { t: 'Que corra el tiempo', p: 'Está en pausa para que leas tranquilo. Dale al botón de muy rápido. Con Espacio se para y se sigue cuando quieras, y en pausa también puedes construir.', to: () => [play], done: (g) => !g.ses.paused },
     { t: 'Espera la obra', p: 'El letrero dice cuántos meses faltan. Cada obra ocupa una cuadrilla, y abajo a la derecha ves cuántas te quedan libres.', run: true, to: (g) => (g.ses.paused ? [play] : ['#dock .crew']), done: (g) => g.me.buildings.every((b) => b.work <= 0) },
     build('huerta', 'El suelo importa', 'Más gente come más. Al escoger la Huerta, los lotes con luz tibia son los que rinden de más: en tierra fértil da 50 % extra.', (g) => bestLot(g.me, 'huerta', (l) => siteOf(g.me, l, 'huerta').mult > 1)),
     build('molino', 'Todo se enchufa', 'Cada obra gasta energía. Si el número de arriba queda en negativo, hay apagones. Un molino rinde 50 % más con seis lotes vacíos alrededor, así que dale espacio.', (g) => bestLot(g.me, 'molino', (l) => siteOf(g.me, l, 'molino').mult > 1)),
-    { t: 'Pregúntale al lote', p: 'Suelta lo que tengas en la mano con Escape y toca un lote vacío. Te dice qué suelo es y para qué sirve.', set: (g) => { g.spot = g.me.lots.findIndex((q, l) => !q && isOpen(g.me, l) && g.me.terrain[l] === 'fertile' && canPlace(g.me, 'huerta', l).ok); g.look(g.spot); }, to: (g) => (g.ui.sel >= 0 ? ['#pick'] : [g.spot]), done: (g) => g.ui.sel >= 0 && !at(g.me, g.ui.sel) },
+    { t: 'Pregúntale al lote', p: `${TOUCH ? 'Toca' : 'Suelta lo que tengas en la mano con Escape y toca'} un lote vacío. Te dice qué suelo es y para qué sirve.`, set: (g) => { g.spot = g.me.lots.findIndex((q, l) => !q && isOpen(g.me, l) && g.me.terrain[l] === 'fertile' && canPlace(g.me, 'huerta', l).ok); g.look(g.spot); }, to: (g) => (g.ui.sel >= 0 ? ['#pick'] : [g.spot]), done: (g) => g.ui.sel >= 0 && !at(g.me, g.ui.sel) },
     { t: 'Buen lugar para', p: 'Aquí salen las obras que más ganan en ese lote, y puedes escogerlas de una vez. Si queda lejos, también dice lo que cuesta abrir el camino.', stay: true, to: () => ['#pick'] },
     { t: 'Los letreros', p: 'Un edificio con letrero necesita algo. El molino está muy gastado y así se daña más fácil. Tócalo y repáralo.', set: (g) => { const b = g.me.buildings.find((q) => q.kind === 'molino' && q.work <= 0) ?? g.me.buildings[0]!; b.wear = 0.72; g.spot = b.lot; g.look(b.lot); fundLesson(g.me, repairPrice(g.w, g.me, b.lot), 0); }, to: (g) => (g.ui.sel === g.spot ? ['#pick [data-do=repair]'] : [g.spot]), done: (g) => (at(g.me, g.spot)?.wear ?? 0) < 0.4 },
     { t: 'Los avisos', p: 'Cuando no sepas qué hacer, mira aquí. Dice qué está fallando, de lo más urgente a lo menos, y al tocar uno se abre lo que lo arregla.', to: () => ['#advice .fold', '#advice'] },
   ] },
   { name: 'El dinero y la gente', says: 'Cuentas, comercio, confianza y la primera etapa', end: 'Vela ya es una ciudad de Industria, y escogiste qué clase de ciudad es.', steps: [
     { t: 'Vela creció', p: (g) => `Es ${dateOf(g.w)}. La ciudad siguió creciendo mientras no mirabas y ya casi puede pasar a la segunda etapa. Antes, mira cómo se paga todo esto.`, ok: 'Seguir', to: () => ['.when'] },
-    { t: 'Abre Economía', p: 'Aquí está todo el dinero. También se abre con la tecla F.', to: inDesk('economy'), done: (g) => g.ui.desk === 'economy' },
+    { t: 'Abre Economía', p: `Aquí está todo el dinero.${TOUCH ? '' : ' También se abre con la tecla F.'}`, to: inDesk('economy'), done: (g) => g.ui.desk === 'economy' },
     { t: 'Las cuentas del mes', p: 'Lo que entra y lo que sale. Casi todo entra por impuestos y negocios, y se va en mantener edificios. Si abajo queda en rojo varios meses, frena las obras.', stay: true, to: inDesk('economy', '.desk .two section') },
     { t: 'Mueve el impuesto', p: 'Más impuesto trae más dinero y menos confianza. Desde 20 % la gente empieza a sentirlo. Muévelo a donde quieras.', stay: true, set: (g) => { g.base = g.me.policy.tax; }, to: inDesk('economy', '[data-in=tax]'), done: (g) => g.me.policy.tax !== g.base },
     { t: 'Contrata una cuadrilla', p: 'Con más cuadrillas haces más obras a la vez. Cada una cobra todos los meses, haya obra o no.', stay: true, set: (g) => { g.base = g.me.hired ?? 0; g.me.money = Math.max(g.me.money, 900); }, to: inDesk('economy', '[data-do=crew][data-v="1"]'), done: (g) => (g.me.hired ?? 0) > g.base },
@@ -128,7 +128,7 @@ if (CHAPTERS.length !== LESSONS) throw new Error('Capítulos y ciudades del tuto
 export class Guide {
   /** Para comparar con lo que había al empezar el paso. */
   base = 0; spot = -1; foe = 1; clash: Clash | null = null;
-  private i = -1; private won = 0; private readonly card = document.createElement('div'); private readonly ring = document.createElement('div'); private html = ''; private ended = false; private target: Element | number | null = null; private seen: Element | null = null; private at = 0; private near = '';
+  private i = -1; private won = 0; private readonly card = document.createElement('div'); private readonly ring = document.createElement('div'); private html = ''; private ended = false; private target: Element | number | null = null; private seen: Element | null = null; private at = 0; private near = ''; private lost = 0;
   constructor(readonly n: number, readonly ui: Ui, readonly ses: Session, readonly eng: Engine, private readonly snd: Sound, private readonly go: { next: (n: number) => void; leave: () => void; fresh: () => void }) {
     this.card.id = 'guide'; this.card.className = 'slab'; this.ring.id = 'ring'; ui.root.append(this.card, this.ring); ui.root.classList.add('lesson');
     // La que queda más a mano para el capítulo de las vecinas.
@@ -170,9 +170,18 @@ export class Guide {
   }
   private aim(s: Step): void {
     this.target = null; for (const q of s.to?.(this) ?? []) { if (typeof q === 'number') { if (q >= 0) this.target = q; } else { const e = this.ui.root.querySelector(q); if (e && e.getClientRects().length) this.target = e; } if (this.target !== null) break; }
-    if (this.target instanceof Element && this.target !== this.seen) { this.seen = this.target; if (this.target.closest('.desk .body')) this.target.scrollIntoView({ block: 'nearest' }); }
+    if (this.target instanceof Element && this.target !== this.seen) { this.seen = this.target; if (this.target.closest('.desk .body, #pick')) this.target.scrollIntoView({ block: 'nearest' }); }
     // Con la ficha en la mano, el lote que se sugiere tiene que quedar a la vista.
-    const key = typeof this.target === 'number' && this.ui.placing ? `${this.ui.placing}${this.target}` : ''; if (key && key !== this.near) { const p = this.eng.project(lotX(this.target as number), 0, lotZ(this.target as number)); if (!this.near || !p || p[0] < 0.1 || p[0] > 0.72 || p[1] < 0.18 || p[1] > 0.66) this.look(this.target as number); this.near = key; }
+    const key = typeof this.target === 'number' && this.ui.placing ? `${this.ui.placing}${this.target}` : ''; if (key && key !== this.near) { const p = this.eng.project(lotX(this.target as number), 0, lotZ(this.target as number)); if (!this.near || !p || p[0] < 0.1 || p[0] > 0.72 || p[1] < 0.18 || p[1] > 0.66) this.look(this.target as number); this.near = key; this.lost = 0; }
+    // Si el lote queda por fuera o debajo de un panel, el mapa se corre solo hasta donde se vea.
+    if (typeof this.target !== 'number') this.lost = 0; else { const p = this.eng.project(lotX(this.target), 0, lotZ(this.target)); if (p && this.free(p[0], p[1])) this.lost = 0; else if (++this.lost > 5) { this.lost = 0; this.uncover(this.target, p); } }
+  }
+  /** Si ese punto de la pantalla es ciudad y no un panel. */
+  private free(x: number, y: number): boolean { if (x <= 0.02 || x >= 0.98 || y <= 0.02 || y >= 0.98) return false; const e = document.elementFromPoint(x * innerWidth, y * innerHeight); return !!e && (e instanceof HTMLCanvasElement && !e.closest('#map') || !!e.closest('#signs')); }
+  private uncover(l: number, p: ArrayLike<number> | null): void {
+    if (!p || p[0]! < -0.5 || p[0]! > 1.5 || p[1]! < -0.5 || p[1]! > 1.5) { this.look(l); return; } let best: [number, number] | null = null, far = 9;
+    for (let y = 0.16; y < 0.9; y += 0.06) for (let x = 0.12; x < 0.9; x += 0.06) { const d = Math.hypot(x - p[0]!, y - p[1]!); if (d < far && [[0, 0], [-0.05, 0], [0.05, 0], [0, -0.07], [0, 0.07]].every(([a, b]) => this.free(x + a!, y + b!))) { far = d; best = [x, y]; } }
+    if (best) this.eng.cam.pan((best[0] - p[0]!) * innerWidth, (best[1] - p[1]!) * innerHeight, innerHeight); else this.look(l);
   }
   private follow(): void {
     const q = this.target; if (q === null || q instanceof Element && !q.isConnected) { this.ring.hidden = true; return; } let x: number, y: number, w: number, h: number;

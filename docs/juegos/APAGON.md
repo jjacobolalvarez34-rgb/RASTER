@@ -145,5 +145,6 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 
 ## Lo que falta
 
-- Multijugador, celulares y pared: se hablan después con el dueño.
+- Multijugador, control desde celulares y pared: se hablan después con el dueño.
+- Jugarlo en el navegador de un celular ya cabe, de pie y acostado, pero falta probarlo en uno de verdad.
 - Publicarlo en la página: espera su visto bueno.
