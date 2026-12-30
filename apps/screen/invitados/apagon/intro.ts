@@ -7,7 +7,7 @@ import type { Kit } from './kit.ts';
 import { LETTERS, WORD } from './mark.ts';
 import type { Sound } from './sound.ts';
 
-const CELL = 4.8, ROW = 6, FIRST = 3;
+const CELL = 4.8, ROW = (SIDE - 1) / 2, FIRST = ROW - 3, EDGE = (SIDE - 13) / 2;
 /** Lote de cada letra, y el de la O. */
 export const MARK_LOTS = WORD.map((_, i) => ROW * SIDE + FIRST + i), O_LOT = MARK_LOTS[4]!;
 interface Rect { r: number; c: number; w: number; h: number }
@@ -68,9 +68,9 @@ export function markWorld(demo: World): World {
   const w = structuredClone(demo); w.seed += 7919; const c = w.cities[0]!, any = c.buildings[0]!; c.buildings = c.buildings.filter((b) => Math.floor(b.lot / SIDE) < ROW); c.lots = c.lots.map(() => 0);
   c.terrain = c.terrain.map((t) => (t === 'river' ? 'plain' : t)); let id = 1; const tall = [...c.buildings];
   for (let l = 0; l < LOTS; l++) {
-    const y = Math.floor(l / SIDE), x = l % SIDE; if (y > ROW) continue; let b = c.buildings.find((q) => q.lot === l);
+    const y = Math.floor(l / SIDE), x = l % SIDE; if (y > ROW || y < EDGE || x < EDGE || x >= SIDE - EDGE) continue; let b = c.buildings.find((q) => q.lot === l);
     if (!b) { const from = y < ROW && tall.length ? tall[(l * 7) % tall.length]! : any; b = { ...from, lot: l, seed: from.seed + l * 13 }; c.buildings.push(b); }
-    if ((y === ROW - 1 || y === ROW - 2) && x > 0 && x < 11) b.kind = LOW[(l * 5) % LOW.length]!;
+    if ((y === ROW - 1 || y === ROW - 2) && x > EDGE && x < EDGE + 11) b.kind = LOW[(l * 5) % LOW.length]!;
     Object.assign(b, { id: ++id, work: 0, next: undefined, wear: 0, hurt: 0, lit: true, idle: false, eff: 1 }); c.lots[l] = id;
   }
   return w;
@@ -82,7 +82,7 @@ export class Intro {
   t = 0; private cut = false; private spark = false;
   private readonly order: { l: number; at: number }[];
   constructor(private readonly eng: Engine, private readonly snd: Sound) {
-    this.order = []; for (let l = 0; l < LOTS; l++) if (!MARK_LOTS.includes(l)) this.order.push({ l, at: 5.15 + Math.hypot((l % SIDE) - 11, Math.floor(l / SIDE) - 0) * 0.075 });
+    this.order = []; for (let l = 0; l < LOTS; l++) if (!MARK_LOTS.includes(l)) this.order.push({ l, at: 5.15 + Math.hypot((l % SIDE) - EDGE - 11, Math.floor(l / SIDE) - EDGE) * 0.075 });
     eng.set({ win: 0 }); for (const l of MARK_LOTS) eng.set({ lot: l, grow: 0, lit: 0 }); this.frame(0);
   }
   frame(dt: number): boolean {

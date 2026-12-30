@@ -1,13 +1,13 @@
 // APAGÓN: todo lo que se mueve. Carros, gente, grúas, obreros, pájaros, fuego y humo.
 // Aquí solo se dice qué hay y dónde; el movimiento lo hace la tarjeta (ACTOR_VS y SPARK_VS), cada cuadro, encima de la ciudad quieta.
-import { LOTS, SIDE, kind, type City } from './rules.ts';
+import { LOTS, SIDE, kind, type City, type Roads } from './rules.ts';
 import { CLOTH, Kit, type Built } from './kit.ts';
 
 /** Cómo se mueve una caja viva. Los números son los de ACTOR_VS. */
 export const MOVE = { blade: 0, alongX: 1, alongZ: 2, crane: 3, load: 4, cable: 5, walk: 6, wing: 7, work: 8, still: 9 } as const;
 /** Chispas: 0 farola, 1 y 2 luz de carro, 3 dron, 4 fuego, 5 humo de fábrica, 6 vapor, 7 humo negro, 8 humo de cocina, 9 polvo, 10 soldadura, 11 brillo del río. */
 export interface Spot { built: Built | null; rot: number; lit: number; grow: number; growTo: number; smoke: boolean; work: boolean; crane: number; /** 0 sano, 1 humea, 2 arde. */ fire: number; /** Recién terminado. */ fresh: boolean }
-export interface Scene { calm: boolean; city: City; lots: Spot[]; era: number; traffic: number; pitch: number; riverAt: (z: number) => number }
+export interface Scene { calm: boolean; city: City; lots: Spot[]; era: number; traffic: number; pitch: number; roads: Roads; riverAt: (z: number) => number }
 
 type RGB = [number, number, number];
 const rgb = (h: string): RGB => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2) as RGB;
@@ -17,12 +17,12 @@ const DARK: RGB = [0.006, 0.006, 0.007], SOFT: RGB = [0.022, 0.020, 0.019], YELL
 /** Un número de 0 a 1 que siempre sale igual para lo mismo. */
 const h1 = (a: number, b = 0): number => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-export function alive({ calm, city: c, lots, era, traffic, pitch: P, riverAt }: Scene): { sparks: Float32Array; actors: Float32Array } {
+export function alive({ calm, city: c, lots, era, traffic, pitch: P, roads, riverAt }: Scene): { sparks: Float32Array; actors: Float32Array } {
   const v: number[] = [], m: number[] = [], mid = (SIDE - 1) / 2;
   const box = (x: number, y: number, z: number, rot: number, w: number, h: number, d: number, phase: number, q: RGB, speed: number, move: number, a = 0, b = 0, e = 0): void => { m.push(x, y, z, rot, w, h, d, phase, q[0], q[1], q[2], speed, move, a, b, e); };
   // Con «Menos movimiento» se quedan el fuego y las obras, que avisan de algo; lo demás se quita.
   const puff = (x: number, y: number, z: number, t: number, s: number, tone = 0, size = 0, u = 0.1): void => { v.push(x, y, z, t, s, tone, size, u); };
-  const has = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < SIDE && y < SIDE && c.lots[y * SIDE + x]! > 0;
+  const has = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < SIDE && y < SIDE && c.lots[y * SIDE + x]! > 0 && c.terrain[y * SIDE + x] !== 'river';
   const ids = new Map(c.buildings.map((b) => [b.lot, b] as const)), crowd = Math.min(1, 0.45 + c.people / 700);
 
   for (let l = 0; l < LOTS; l++) {
@@ -64,7 +64,7 @@ export function alive({ calm, city: c, lots, era, traffic, pitch: P, riverAt }: 
     // Recién terminado: una nube de polvo que se abre.
     if (q.fresh) for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283; puff(ox + Math.cos(a) * 13, 0.6, oz + Math.sin(a) * 13, 9, h1(i, l), 0, 1.7, i / 26); }
     // Gente por el andén de los lotes que están trabajando.
-    if (!calm && done && !q.work && q.fire < 2 && (b.lit || fam === 'homes')) {
+    if (!calm && done && b.kind !== 'puente' && !q.work && q.fire < 2 && (b.lit || fam === 'homes')) {
       const n = Math.round((fam === 'homes' ? 4 : fam === 'trade' || fam === 'services' || fam === 'money' ? 5 : fam === 'food' ? 2 : 3) * crowd);
       for (let i = 0; i < n; i++) stroll(ox, oz, h1(l, i + 20), i);
     }
@@ -78,11 +78,13 @@ export function alive({ calm, city: c, lots, era, traffic, pitch: P, riverAt }: 
     box(x, 0.03, z, 0, 0.7, 0.05, 0.6, ph, SOFT, s, MOVE.walk, R, 0); box(x, 0.05, z, 0, 0.45, 0.85, 0.4, ph, PANTS[k % PANTS.length]!, s, MOVE.walk, R, 0); box(x, 0.05, z, 0, 0.66, 0.78, 0.46, ph, SHIRT[k % SHIRT.length]!, s, MOVE.walk, R, 0.85); box(x, 0.05, z, 0, 0.42, 0.44, 0.42, ph, SKIN[k % SKIN.length]!, s, MOVE.walk, R, 1.63);
   }
 
+  // Por encima de cada puente se cruza en las dos direcciones.
+  if (!calm) for (const b of c.buildings) if (b.kind === 'puente' && b.work <= 0) { const x = ((b.lot % SIDE) - mid - 0.5) * P, z = (Math.floor(b.lot / SIDE) - mid) * P; for (let i = 0; i < 4; i++) { const g = i % 2 ? 1 : -1, ph = (i >> 1) * 0.5 + 0.1 * h1(b.lot, i), tone = (era < 2.5 ? OLD : CARS)[(b.lot + i) % 4]!, put = (w: number, h: number, d: number, q: RGB, ahead: number, y: number): void => { box(x, 5.35, z + g * 1.75, 0, w, h, d, ph, q, 5, MOVE.alongX, g * P, ahead, y); }; put(4, 0.8, 1.8, tone, 0, 0.35); put(2, 0.65, 1.6, GLASS, -0.2, 1.1); for (const w of [-1.2, 1.2]) put(0.7, 0.6, 1.95, DARK, w, 0.05); } }
   if (calm) return { sparks: new Float32Array(v), actors: new Float32Array(m) };
   // Carros: van por los tramos de calle seguidos, cada uno por su derecha.
   const r = new Kit(77, 1, 1).r, much = Math.min(1, 0.25 + traffic * 0.6) * (era < 2 ? 0.45 : 1), night = era > 2.5;
   for (const dir of [1, 2]) for (let j = 0; j < SIDE - 1; j++) for (let i = 0; i < SIDE; i++) {
-    const road = (a: number): boolean => (dir === 1 ? has(a, j) || has(a, j + 1) : has(j, a) || has(j + 1, a));
+    const road = (a: number): boolean => (dir === 1 ? has(a, j) || has(a, j + 1) || roads.h[(j + 1) * SIDE + a]! > 0 : has(j, a) || has(j + 1, a) || roads.v[a * SIDE + j + 1]! > 0);
     if (!road(i)) continue; let e = i; while (e + 1 < SIDE && road(e + 1)) e++;
     const len = (e - i + 1) * P, start = (i - mid - 0.5) * P, line = (j - mid + 0.5) * P;
     // En cada carril todos van a lo mismo y repartidos: así no se encima ninguno.
@@ -107,6 +109,6 @@ export function alive({ calm, city: c, lots, era, traffic, pitch: P, riverAt }: 
     for (let i = 0; i < 7; i++) { const ph = h1(f, 5) + i * 0.012, rr = R + (i % 2 ? 1 : -1) * i * 0.8; for (const s of [-1, 1]) box(x, y + h1(i, f) * 2, z, 0, 0.24, 0.05, 0.8, ph, BIRD, 0.026 * (f % 2 ? 1 : -1), MOVE.wing, rr, s, h1(i, 9)); }
   }
   // El río brilla y corre.
-  for (let i = 0; i < 90; i++) { const z = (h1(i, 11) - 0.5) * 520; puff(riverAt(z) + (h1(i, 12) - 0.5) * 13, 0.12, z, 11, h1(i, 13)); }
+  for (let i = 0; i < 130; i++) { const z = (h1(i, 11) - 0.5) * SIDE * P * 1.15; puff(riverAt(z) + (h1(i, 12) - 0.5) * 13, 0.12, z, 11, h1(i, 13)); }
   return { sparks: new Float32Array(v), actors: new Float32Array(m) };
 }

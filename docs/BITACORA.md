@@ -8889,3 +8889,23 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** con el navegador pidiendo movimiento reducido, la entrada corre, la ciudad se mueve y los números destellan. Tipos y estilo en verde.
 
 **Qué falta:** la misma dependencia sigue en DAKART, PULSO, la pantalla, el panel y la web. Está en `docs/PENDIENTES.md`.
+
+## 2026-12-30 — Paso 260: APAGÓN crece hacia afuera, se construye lejos y la distancia cuenta
+
+**Qué pidió el dueño:** que el terreno crezca en cada etapa y pueda hacerse mucho más grande, construir lejos de lo que ya se tiene, que eso defina cómo se mueven los recursos, y que los puertos vayan junto al río. También puentes, un tutorial guiado y que las ciudades puedan chocar: esas dos últimas siguen después.
+
+**Qué se hizo**
+- **Mapa de 21 por 21** (antes 13 por 13). La ciudad nace en un cuadro de 11 por 11 y cada etapa corre la cerca: 15, 19 y 21. Lo que falta por abrir se ve más oscuro, con una línea punteada.
+- **Se construye en cualquier lote abierto.** Si queda apartado se paga el camino, que aparece solo y lleva carros.
+- **Reparto:** el centro reparte a 4 lotes a la redonda; mercado y embarcadero a 3, estación a 4, puerto y Portal a 5, Zona franca a 6. Más allá se pierde 8 % por lote, hasta 56 %. A las casas lejanas les llega menos gente. Hay una capa nueva, «Reparto», que lo muestra.
+- **Solo junto al río:** embarcadero, puerto, pesquera y represa.
+- **Puente** (Industria): va sobre el río y abre la otra orilla, que tiene una veta grande y tierra fértil. Si es el único paso y al otro lado hay edificios, no se puede demoler.
+- Las partidas guardadas con el mapa viejo se acomodan solas en el centro del nuevo.
+- La bruma ya no lava la ciudad vista de lejos, y el mapa pequeño se acerca a lo que está abierto.
+
+**Cómo se probó**
+- 40 pruebas de reglas en verde, cuatro de ellas nuevas. Tipos y estilo en verde.
+- 389 toques al azar en cuatro etapas, sin errores. 60 cuadros por segundo quieto y cerca de 52 girando.
+- Equilibrio con partidas simuladas: Aprendiz 5 de 5, Normal 5 de 12, Difícil 1 de 6, rondas en Normal 3 de 6. Son pocas partidas, pero se parecen a lo de antes.
+
+**Dónde quedó:** jugable. Sigue lo de las fronteras y después el tutorial.

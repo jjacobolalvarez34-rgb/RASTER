@@ -1,7 +1,7 @@
 // APAGÓN: el motor de dibujo. La ciudad son lotes de 34 metros; cada edificio es un paquete de cubos que se arma aparte y se
 // rehace solo cuando cambia. Con la cámara quieta la imagen se va afinando sola (sombras de cielo, desenfoque de lente); al
 // moverla se dibuja a menos tamaño y se junta con los cuadros de antes. Baja sola la calidad si el equipo no da.
-import { SIDE, LOTS, around, at, kind, winter, xOf, yOf, type Building, type City, type World } from './rules.ts';
+import { SIDE, LOTS, around, at, bridged, isOpen, kind, roadsOf, type Roads, winter, xOf, yOf, type Building, type City, type World } from './rules.ts';
 import { cross, frustum, invert, lookAt, mul, norm, ortho, sees, type GL, type Mat, type V3 } from '../derrape/gl.ts';
 import { drawAtlas } from './atlas.ts';
 import { alive } from './alive.ts';
@@ -13,8 +13,10 @@ import * as S from './shaders.ts';
 import { lookAtEra, type Look } from './skins.ts';
 
 export const PITCH = 34;
-export const lotX = (l: number): number => (xOf(l) - 6) * PITCH;
-export const lotZ = (l: number): number => (yOf(l) - 6) * PITCH;
+/** El lote del centro, en cada eje. */
+const MID = (SIDE - 1) / 2, GLOW = SIDE * 3;
+export const lotX = (l: number): number => (xOf(l) - MID) * PITCH;
+export const lotZ = (l: number): number => (yOf(l) - MID) * PITCH;
 const CITY = SIDE * PITCH, SLOTS = 4, SHADOW = 1024;
 
 /** Un programa de dibujo. Se arma sin trancar la página; hasta que esté listo no se usa. */
@@ -78,10 +80,11 @@ export class Engine {
   private readonly tG: WebGLTexture; private readonly tW: WebGLTexture; private readonly tO: WebGLTexture; private readonly tLight: WebGLTexture; private readonly tMap: WebGLTexture;
   private readonly sparkBuf: WebGLBuffer; private readonly sparkVao: WebGLVertexArrayObject; private sparks = 0;
   private readonly moverBuf: WebGLBuffer; private readonly moverVao: WebGLVertexArrayObject; private movers = 0;
-  private readonly river = new Float32Array(17);
+  private readonly river = new Float32Array(SIDE + 4);
+  private roads: Roads = { h: new Uint8Array(LOTS), v: new Uint8Array(LOTS) };
   private readonly lots: Lot[] = Array.from({ length: LOTS }, () => ({ key: '', main: null, built: null, rot: 0, crane: null, craneTop: 0, lit: 1, litTo: 1, grow: 1e4, growTo: 1e4, wear: 0, fear: 0, smoke: false, down: false, fire: 0, fresh: 0, glows: [], tint: [0, 0, 0, 0], dirty: false, work: false }));
   private far: { pack: Pack; x: number; z: number; rot: number; lit: number; id: number; key: string }[] = [];
-  private farKey = ''; private terrainKey = '';
+  private farKey = ''; private terrainKey = ''; private landKey = '';
   private city: City | null = null; private world: World | null = null;
   private size: Size | null = null;
   private look: Look = lookAtEra(1, 0);
@@ -138,7 +141,7 @@ export class Engine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     this.fShadow = this.fbo(null, this.tShadow); gl.drawBuffers([gl.NONE]);
     this.tG = this.tex(SIDE, SIDE, gl.RGBA8, gl.NEAREST); this.tO = this.tex(SIDE, SIDE, gl.RGBA8, gl.NEAREST); this.tW = this.tex(SIDE, SIDE, gl.RGBA8, gl.LINEAR);
-    this.tLight = this.tex(LOTS * SLOTS, 2, gl.RGBA32F, gl.NEAREST); this.tMap = this.tex(39, 39, gl.RGBA16F, gl.LINEAR);
+    this.tLight = this.tex(LOTS * SLOTS, 2, gl.RGBA32F, gl.NEAREST); this.tMap = this.tex(GLOW, GLOW, gl.RGBA16F, gl.LINEAR);
     [this.sparkVao, this.sparkBuf] = this.instanced([[2, 4], [3, 4]], false);
     [this.moverVao, this.moverBuf] = this.instanced([[2, 4], [3, 4], [4, 4], [5, 4]], true);
     this.letters();
@@ -205,7 +208,7 @@ export class Engine {
     if (other) { this.era = c.era; this.cold = this.coldTo; this.mood = this.moodTo; }
     const tk = `${w.seed}/${c.id}`;
     if (tk !== this.terrainKey) { this.terrainKey = tk; this.terrain(c); }
-    const builtNow = c.lots.map((id) => id > 0); let ground = other;
+    const land = `${c.era}${bridged(c) ? 1 : 0}`, builtNow = c.lots.map((id) => id > 0); let ground = other || land !== this.landKey; this.landKey = land;
     for (let l = 0; l < LOTS; l++) {
       const b = c.lots[l] ? at(c, l) : undefined, q = this.lots[l]!;
       const near = !b && around(l).some((m) => builtNow[m]);
@@ -228,13 +231,13 @@ export class Engine {
   }
   private terrain(c: City): void {
     // El centro del río en cada fila, y cómo sigue hacia afuera.
-    const mid = Array.from({ length: SIDE }, (_, y) => { let s = 0, n = 0; for (let x = 0; x < SIDE; x++) if (c.terrain[y * SIDE + x] === 'river') { s += (x - 6) * PITCH; n++; } return n ? s / n : NaN; });
+    const mid = Array.from({ length: SIDE }, (_, y) => { let s = 0, n = 0; for (let x = 0; x < SIDE; x++) if (c.terrain[y * SIDE + x] === 'river') { s += (x - MID) * PITCH; n++; } return n ? s / n : NaN; });
     let lastOne = mid.find((v) => !Number.isNaN(v)) ?? -400;
-    for (let i = 0; i < 17; i++) { const v = mid[i - 2]; if (v !== undefined && !Number.isNaN(v)) lastOne = v; this.river[i] = i < 2 ? (mid[0] ?? lastOne) - (2 - i) * 14 : i > 14 ? (mid[12] ?? lastOne) + (i - 14) * 14 : lastOne; }
+    for (let i = 0; i < SIDE + 4; i++) { const v = mid[i - 2]; if (v !== undefined && !Number.isNaN(v)) lastOne = v; this.river[i] = i < 2 ? (mid[0] ?? lastOne) - (2 - i) * 14 : i > SIDE + 1 ? (mid[SIDE - 1] ?? lastOne) + (i - SIDE - 1) * 14 : lastOne; }
   }
   private groundMaps(c: City): void {
-    const gl = this.gl, a = new Uint8Array(LOTS * 4), b = new Uint8Array(LOTS * 4);
-    for (let l = 0; l < LOTS; l++) { const on = c.lots[l]! > 0, t = c.terrain[l]; a.set([on ? 255 : 0, on ? 255 : 0, 0, 255], l * 4); b.set([t === 'fertile' ? 255 : 0, t === 'ore' ? 255 : 0, t === 'wood' ? 255 : 0, on ? 255 : 0], l * 4); }
+    const gl = this.gl, a = new Uint8Array(LOTS * 4), b = new Uint8Array(LOTS * 4), { h, v } = (this.roads = roadsOf(c));
+    for (let l = 0; l < LOTS; l++) { const on = c.lots[l]! > 0, t = c.terrain[l]; a.set([on && t !== 'river' ? 255 : 0, on ? 255 : 0, v[l]! * 255, h[l]! * 255], l * 4); b.set([t === 'fertile' ? 255 : 0, t === 'ore' ? 255 : 0, t === 'wood' ? 255 : 0, isOpen(c, l) ? 0 : 255], l * 4); }
     gl.activeTexture(gl.TEXTURE0);
     for (const [t, d] of [[this.tG, a], [this.tW, b]] as const) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIDE, SIDE, gl.RGBA, gl.UNSIGNED_BYTE, d); }
   }
@@ -246,7 +249,7 @@ export class Engine {
     others.forEach((o, i) => {
       const key = `${o.era}.${Math.round(Math.sqrt(o.people) / 7)}`, lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length)); let f = this.far.find((q) => q.id === o.id);
       // Una silueta por vez: rearmar las tres de golpe se notaba como un tirón.
-      if (!f || (f.key !== key && !made)) { made = !!f; const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = 3.5 + i * 0.95 + c.id * 0.6, pack = this.pack(s.cubes, s.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: Math.sin(a) * 520, z: Math.cos(a) * 520, rot: a, lit: 1, id: o.id, key }; this.far.push(f); } }
+      if (!f || (f.key !== key && !made)) { made = !!f; const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = 3.5 + i * 0.95 + c.id * 0.6, pack = this.pack(s.cubes, s.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: Math.sin(a) * 660, z: Math.cos(a) * 660, rot: a, lit: 1, id: o.id, key }; this.far.push(f); } }
       f.lit = lit;
     });
   }
@@ -271,7 +274,7 @@ export class Engine {
     let built: Built;
     const own = this.staged ? this.mark!.makes.get(l) : undefined;
     if (own) { const k = new Kit(l * 31 + 5, 1, 4); own(k); built = k.out; q.rot = 0; }
-    else if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
+    else if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = b.kind === 'puente' ? 0 : [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
     else { const near = around(l).some((m) => c.lots[m]); built = wild(c.terrain[l] ?? 'plain', this.world!.seed + l * 31 + c.id * 977, near ? 1 : 0.7, near); q.rot = 0; if (c.terrain[l] === 'river') built = this.offRiver(built, l); }
     q.built = built;
     const co = Math.round(Math.cos(q.rot)), si = Math.round(Math.sin(q.rot));
@@ -290,27 +293,27 @@ export class Engine {
   /** De quién es el terreno que se ve: cambia al mirar otra ciudad. */
   get mapKey(): string { return this.terrainKey; }
   /** Por dónde va el centro del río a esa altura. */
-  riverAt(z: number): number { const t = Math.max(0, Math.min(15.999, z / PITCH + 8)), i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f); return this.river[i]! + (this.river[i + 1]! - this.river[i]!) * s + Math.sin(z * 0.07) * 1.4; }
+  riverAt(z: number): number { const t = Math.max(0, Math.min(SIDE + 2.999, z / PITCH + MID + 2)), i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f); return this.river[i]! + (this.river[i + 1]! - this.river[i]!) * s + Math.sin(z * 0.07) * 1.4; }
   private offRiver(b: Built, l: number): Built { b.cubes = b.cubes.map((q) => { const z = q.z + lotZ(l), side = q.x > 0 ? 1 : -1; return { ...q, x: this.riverAt(z) - lotX(l) + side * (9.5 + Math.abs(q.x) * 0.25) }; }); return b; }
 
   /** Luz de letreros y mapa de luz de la calle. */
   private lamps(): void {
-    const gl = this.gl, a = this.light, W = LOTS * SLOTS, map = new Float32Array(39 * 39 * 4), cell = CITY / 39; a.fill(0);
+    const gl = this.gl, a = this.light, W = LOTS * SLOTS, map = new Float32Array(GLOW * GLOW * 4), cell = CITY / GLOW; a.fill(0);
     this.lots.forEach((q, l) => {
       const on = this.city?.lots[l] ? q.lit : 0, base = on * (0.10 + 0.05 * this.era), gl2: { x: number; z: number; r: number; g: number; b: number; f: number }[] = [];
       const shine = this.staged && l === this.mark!.lot ? this.mark!.lit : on;
       q.glows.forEach((g, i) => { const k = (l * SLOTS + i) * 4; a.set([g.x, g.y, g.z, 0], k); a.set([g.r, g.g, g.b, g.f * 0.62 * shine], W * 4 + k); gl2.push({ x: g.x, z: g.z, r: g.r, g: g.g, b: g.b, f: g.f * shine * 0.0075 * Math.exp(-g.y / 26) }); });
-      if (on > 0) gl2.push({ x: lotX(l), z: lotZ(l), r: 1, g: 0.62, b: 0.3, f: base });
+      if (on > 0 && this.city?.terrain[l] !== 'river') gl2.push({ x: lotX(l), z: lotZ(l), r: 1, g: 0.62, b: 0.3, f: base });
       if (q.fire > 1) gl2.push({ x: lotX(l), z: lotZ(l), r: 1, g: 0.36, b: 0.08, f: 0.9 });
-      for (const g of gl2) { const cx = (g.x / CITY + 0.5) * 39 - 0.5, cz = (g.z / CITY + 0.5) * 39 - 0.5; for (let j = Math.max(0, Math.floor(cz - 3)); j <= Math.min(38, cz + 3); j++) for (let i = Math.max(0, Math.floor(cx - 3)); i <= Math.min(38, cx + 3); i++) { const d = ((i - cx) ** 2 + (j - cz) ** 2) * cell * cell, f = g.f * Math.exp(-d / 420), k = (j * 39 + i) * 4; map[k]! += g.r * f; map[k + 1]! += g.g * f; map[k + 2]! += g.b * f; } }
+      for (const g of gl2) { const cx = (g.x / CITY + 0.5) * GLOW - 0.5, cz = (g.z / CITY + 0.5) * GLOW - 0.5; for (let j = Math.max(0, Math.floor(cz - 3)); j <= Math.min(GLOW - 1, cz + 3); j++) for (let i = Math.max(0, Math.floor(cx - 3)); i <= Math.min(GLOW - 1, cx + 3); i++) { const d = ((i - cx) ** 2 + (j - cz) ** 2) * cell * cell, f = g.f * Math.exp(-d / 420), k = (j * GLOW + i) * 4; map[k]! += g.r * f; map[k + 1]! += g.g * f; map[k + 2]! += g.b * f; } }
     });
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tLight); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, 2, gl.RGBA, gl.FLOAT, a);
-    gl.bindTexture(gl.TEXTURE_2D, this.tMap); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 39, 39, gl.RGBA, gl.FLOAT, map);
+    gl.bindTexture(gl.TEXTURE_2D, this.tMap); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GLOW, GLOW, gl.RGBA, gl.FLOAT, map);
   }
   /** Lo vivo: luces que titilan, humo, fuego, carros, gente, grúas. */
   private live(): void {
     const c = this.city, gl = this.gl; if (!c) return;
-    const { sparks, actors } = alive({ calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
+    const { sparks, actors } = alive({ calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.sparkBuf); gl.bufferData(gl.ARRAY_BUFFER, sparks, gl.DYNAMIC_DRAW); this.sparks = sparks.length / 8;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.moverBuf); gl.bufferData(gl.ARRAY_BUFFER, actors, gl.DYNAMIC_DRAW); this.movers = actors.length / 16;
   }
@@ -343,7 +346,7 @@ export class Engine {
     if (k < 1) { gl.enable(gl.BLEND); gl.blendColor(k, k, k, k); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); } else gl.disable(gl.BLEND);
     this.tri(); gl.disable(gl.BLEND);
   }
-  private skin(p: Prog): Prog { const gl = this.gl, k = this.look; gl.uniform3fv(p.u('TM'), k.m); gl.uniform4fv(p.u('TP'), k.p); gl.uniform3fv(p.u('TG'), k.g); return p.f('st', this.mood).f('T', this.time); }
+  private skin(p: Prog): Prog { const gl = this.gl, k = this.look; gl.uniform3fv(p.u('TM'), k.m); gl.uniform4fv(p.u('TP'), k.p); gl.uniform3fv(p.u('TG'), k.g); return p.f('st', this.mood).f('T', this.time).f('fz', this.staged ? 0 : Math.max(0, this.cam.now.dist - 160) * 0.95); }
 
   private shadow(d: V3): void {
     const gl = this.gl, { x, z, dist } = this.cam.now, k = Math.min(250, Math.max(95, dist * 0.95)), c: V3 = [x, 20, z], up: V3 = Math.abs(d[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0];
@@ -499,7 +502,7 @@ export class Engine {
       for (let i = 0; i < 3; i++) { const p = (a[i]! - eye[i]!) / dir[i]!, q = (b[i]! - eye[i]!) / dir[i]!; n = Math.max(n, Math.min(p, q)); f = Math.min(f, Math.max(p, q)); }
       if (n < f && n < bt) { bt = n; best = l; }
     }
-    if (dir[1] < -0.01) { const t = -eye[1] / dir[1], x = Math.floor((eye[0] + dir[0] * t) / PITCH + 6.5), z = Math.floor((eye[2] + dir[2] * t) / PITCH + 6.5); if (t < bt && x >= 0 && z >= 0 && x < SIDE && z < SIDE) return z * SIDE + x; }
+    if (dir[1] < -0.01) { const t = -eye[1] / dir[1], x = Math.floor((eye[0] + dir[0] * t) / PITCH + MID + 0.5), z = Math.floor((eye[2] + dir[2] * t) / PITCH + MID + 0.5); if (t < bt && x >= 0 && z >= 0 && x < SIDE && z < SIDE) return z * SIDE + x; }
     return best;
   }
   /** Dónde cae un punto de la ciudad en la pantalla, de 0 a 1, o nada si queda detrás. */
@@ -509,7 +512,7 @@ export class Engine {
   }
   /** Que la cámara no quede metida en una torre: si pasa, sube. */
   dodge(dt: number): void {
-    const s = this.size; if (!s || !this.city) return; const { eye } = this.cam.shot(s.w, s.h), x = Math.round(eye[0] / PITCH + 6), z = Math.round(eye[2] / PITCH + 6); if (x < 0 || z < 0 || x >= SIDE || z >= SIDE) return; const l = z * SIDE + x;
+    const s = this.size; if (!s || !this.city) return; const { eye } = this.cam.shot(s.w, s.h), x = Math.round(eye[0] / PITCH + MID), z = Math.round(eye[2] / PITCH + MID); if (x < 0 || z < 0 || x >= SIDE || z >= SIDE) return; const l = z * SIDE + x;
     if (this.city.lots[l] && eye[1] < this.topOf(l) + 5 && Math.abs(eye[0] - lotX(l)) < 15 && Math.abs(eye[2] - lotZ(l)) < 15) { this.cam.goal.pitch = Math.min(1.36, Math.max(this.cam.goal.pitch, this.cam.now.pitch) + dt * 1.6); this.cam.goal.dist += dt * 40; }
   }
   topOf(l: number): number { const q = this.lots[l]; return q?.main ? q.main.top * Math.min(1, q.grow) : 0; }

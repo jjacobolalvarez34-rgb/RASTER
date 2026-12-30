@@ -183,6 +183,17 @@ export const MAKES: Record<string, Make> = {
     for (const [x, z, c] of [[-3.6, 4.4, '#6b4c31'], [3.6, 5.4, '#b8472f'], [7.8, 6.6, '#3f7f7a'], [-8.4, 7, '#6b4c31']] as const) { k.add(x, 0.1, z, 1.5, 0.7, 4.4, c); for (const g of [-1, 1]) k.add(x, 0.3, z + g * 2.6, 0.8, 0.65, 0.9, c); k.add(x, 0.75, z, 1.1, 0.1, 4, WOOD[2]!); for (let q = 0; q < 3; q++) k.add(x, 0.8, z - 1.2 + q * 1.1, 0.9, k.rr(0.5, 0.9), 0.8, k.el(['#c4a254', '#8c5a2b', '#5b7338', '#b8472f'])); }
     k.tree(10, -10, 6); k.tree(-11, -2.4, 4.6); k.lamp(1.8, 1, 4); k.lamp(-1.6, 10.4, 3.4); k.glow(4, 3, -3, 'ffb45a', 20);
   },
+  puente(k) {
+    // Tres arcos de piedra de orilla a orilla. El río pasa por debajo, así que no lleva piso.
+    const tone = ['c4', 'c5', 'c6'] as const, top = 5.2;
+    for (const g of [-1, 1]) { k.add(g * 15.2, 0, 0, 4, top, 11, 'c5', 8); for (let i = 0; i < 3; i++) k.add(g * (12.6 - i * 0.4), 0, (i - 1) * 4.2, 1, 1.6 + i * 0.5, 2.6, '#7d776c'); }
+    for (const x of [-5.6, 5.6]) { k.add(x, 0, 0, 2.6, top - 1, 9.4, 'c4', 8); for (const g of [-1, 1]) { k.add(x, 0, g * 5.4, 1.7, 2.6, 1.6, 'c6'); k.add(x, 2.6, g * 5.2, 1.1, 0.8, 1.1, 'c5'); } }
+    for (const x of [-10.2, 0, 10.2]) for (let i = 0; i < 6; i++) for (const g of [-1, 1]) { const w = 4.4 - i * 0.62; k.add(x + g * (4.6 - w / 2), top - 0.7 - (5 - i) * 0.42 - 0.42, 0, w * 0.55, 0.46, 9.2, tone[i % 3]!); }
+    k.add(0, top - 0.7, 0, 34, 0.9, 10, 'c5'); k.add(0, top + 0.2, 0, 34, 0.14, 7.4, 'm2'); for (let i = 0; i < 9; i++) k.add(-15 + i * 3.75, top + 0.34, 0, 1.6, 0.03, 0.2, '#d9cdb4');
+    for (const g of [-1, 1]) { k.add(0, top + 0.2, g * 4.6, 34, 1.1, 0.5, 'c4'); k.add(0, top + 1.3, g * 4.6, 34, 0.24, 0.8, 'c6'); for (let i = 0; i < 9; i++) k.add(-16 + i * 4, top + 0.2, g * 4.6, 0.9, 1.7, 0.9, 'c5');
+      for (const x of [-12, -4, 4, 12]) { k.add(x, top + 1.9, g * 4.6, 0.18, 3.2, 0.18, 'm1'); k.add(x, top + 5, g * 4.6, 0.6, 0.6, 0.6, 'l0', 3); k.spark(x, top + 5.3, g * 4.6, 0, 3, 0, 0.1); } }
+    k.glow(0, top + 4, 0, 'ffb45a', 9);
+  },
   taberna(k) {
     k.add(0, 0, 0, 24.6, 0.2, 24.6, '#7d7462'); const w = k.el(PAINT), t = k.el(TILE), T: Box = [-2.6, -5.6, 14, 8.6]; k.add(-2.6, 0.2, -5.6, 14, 3.4, 8.6, BRICK[1]!, 8); k.add(-2.6, 3.6, -5.6, 14.8, 0.35, 9.4, WOOD[0]!); k.add(-2.6, 3.95, -5.6, 14.4, 3.2, 9, w, 8); for (let i = 0; i < 5; i++) k.add(-2.6, 7.15 + i * 0.6, -5.6, 15.4, 0.65, 10 - i * 2, t, 8);
     for (let f = 0; f < 4; f++) for (let a = -Kit.len(T, f) / 2 + 1.6; a < Kit.len(T, f) / 2 - 1; a += 2.7) { k.face(T, f, a, 4.7, 1.1, 1.5, 0.3, '#241a12', 6); if (f !== 2 || Math.abs(a) > 1.4) k.face(T, f, a, 1.2, 1.5, 1.5, 0.14, '#241a12', 6); } for (let a = -6.4; a < 7; a += 2.7) k.add(-2.6 + a, 3.95, -1, 0.24, 3.2, 0.24, WOOD[0]!);
@@ -328,8 +339,8 @@ export function skyline(seed: number, size: number, era: number): Built {
 /** Colinas de cubos alrededor del valle. */
 export function hills(seed: number): Built {
   const k = new Kit(seed, 1, 1);
-  for (let i = 0; i < 90; i++) { const a = (i / 90) * 6.283 + k.rr(-0.03, 0.03), q = k.rr(330, 620), h = k.rr(8, 34) * (0.4 + q / 700), w = k.rr(60, 130); k.add(Math.cos(a) * q, -2, Math.sin(a) * q, w, h, w * k.rr(0.6, 1), k.el(['#4a5535', '#56603a', '#4f5638'])); k.add(Math.cos(a) * q + k.rr(-10, 10), h - 3, Math.sin(a) * q, w * 0.6, h * 0.5, w * 0.5, k.el(['#4f5a38', '#5d6340', '#6a6a52'])); }
-  for (let i = 0; i < 260; i++) { const a = k.rr(0, 6.283), q = k.rr(242, 330), x = Math.cos(a) * q, z = Math.sin(a) * q; k.pine(x, z, k.rr(7, 14)); }
+  for (let i = 0; i < 90; i++) { const a = (i / 90) * 6.283 + k.rr(-0.03, 0.03), q = k.rr(470, 780), h = k.rr(8, 34) * (0.4 + q / 700), w = k.rr(60, 130); k.add(Math.cos(a) * q, -2, Math.sin(a) * q, w, h, w * k.rr(0.6, 1), k.el(['#4a5535', '#56603a', '#4f5638'])); k.add(Math.cos(a) * q + k.rr(-10, 10), h - 3, Math.sin(a) * q, w * 0.6, h * 0.5, w * 0.5, k.el(['#4f5a38', '#5d6340', '#6a6a52'])); }
+  for (let i = 0; i < 260; i++) { const a = k.rr(0, 6.283), q = k.rr(378, 470), x = Math.cos(a) * q, z = Math.sin(a) * q; k.pine(x, z, k.rr(7, 14)); }
   return k.out;
 }
 void MET;

@@ -1,6 +1,6 @@
 // APAGÓN: la cámara. Gira, se acerca y se corre sobre la ciudad; siempre llega suave a donde se le pide.
 import { cross, mul, type Mat, type V3 } from '../derrape/gl.ts';
-export const NEAR = 1.5, FAR = 1500;
+export const NEAR = 1.5, FAR = 1900;
 export interface View { x: number; y: number; z: number; dist: number; yaw: number; pitch: number; fov: number; ap: number }
 export interface Shot { VP: Mat; eye: V3; F: V3; R: V3; U: V3; t: number; as: number }
 const KEYS = ['x', 'y', 'z', 'dist', 'yaw', 'pitch', 'fov', 'ap'] as const;
@@ -10,14 +10,14 @@ export class Camera {
   /** Distancia a la que se enfoca. */
   focus = 150;
   /** Hasta dónde se puede ir. */
-  span = 215;
+  span = 350;
   speed = 1;
   jump(v: Partial<View>): void { Object.assign(this.goal, v); Object.assign(this.now, this.goal); this.focus = this.now.dist; }
   go(v: Partial<View>): void { Object.assign(this.goal, v); this.clamp(); }
   clamp(): void {
     const g = this.goal, s = this.span;
     g.x = Math.max(-s, Math.min(s, g.x)); g.z = Math.max(-s, Math.min(s, g.z));
-    g.dist = Math.max(42, Math.min(430, g.dist)); g.pitch = Math.max(0.12, Math.min(1.36, g.pitch));
+    g.dist = Math.max(42, Math.min(620, g.dist)); g.pitch = Math.max(0.12, Math.min(1.36, g.pitch));
     g.ap = g.dist * 0.0013; g.y = Math.max(2, Math.min(60, g.y));
   }
   /** Corre la vista en la pantalla: `dx`, `dy` en pixeles. */

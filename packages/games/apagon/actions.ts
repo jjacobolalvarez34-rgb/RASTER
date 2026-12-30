@@ -2,7 +2,7 @@
 import { DOCTRINES, ERAS, RES_NAME, RES_THE, kind, nextTier, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { between, clamp, roll } from './rng.ts';
 import {
-  BLOC_NAME, SIDE, TICKS, addMod, around, at, debtOf, modOf, monthOf, pact, place, tell,
+  BLOC_NAME, SIDE, TICKS, addMod, around, at, bankOf, bridged, debtOf, opensAt, roadTo, modOf, monthOf, pact, place, tell,
   type Bloc, type City, type TradeMode, type World,
 } from './world.ts';
 import { borrow, creditOf, feeOf, siegeOn } from './economy.ts';
@@ -47,11 +47,17 @@ function charge(w: World, c: City, p: Price): void {
   if (extra) { const n = p.mat - c.stock.material; w.market.flow.material -= n; c.stock.material = p.mat; c.tally.bought += n; }
   c.money -= p.money + extra; c.stock.material -= p.mat;
 }
+/** Lo que cuesta abrir el camino hasta un lote apartado. */
+export const roadPrice = (c: City, lot: number): number => Math.round(roadTo(c, lot) * [0, 8, 18, 40, 80][c.era]!);
 export function canPlace(c: City, id: string, lot: number): Result {
   if (lot < 0 || lot >= SIDE * SIDE || !Number.isInteger(lot)) return no('Fuera del mapa');
-  if (c.terrain[lot] === 'river') return no('Es el río');
+  const bridge = id === 'puente', side = bankOf(c.terrain, lot);
   if (c.lots[lot]) return no('Ese lote está ocupado');
-  if (!around(lot).some((l) => c.lots[l])) return no('Muy lejos: construye al lado de la ciudad');
+  if (opensAt(lot) > c.era) return no(`Ese terreno se abre en la etapa ${ERAS[opensAt(lot) - 1]?.name ?? ''}`);
+  if (side === 0 && !bridge) return no('Es el río: ahí solo va un puente');
+  if (side !== 0 && bridge) return no('El puente va sobre el río');
+  if (side < 0 && !bridged(c)) return no('Es la otra orilla: primero hace falta un puente');
+  if (kind(id).site?.must && !around(lot).some((l) => c.terrain[l] === kind(id).site?.near)) return no('Tiene que ir junto al río');
   if (kind(id).unique && c.buildings.some((b) => b.kind === id || b.next === id)) return no('Solo puede haber una');
   return yes();
 }
@@ -240,7 +246,9 @@ export function act(w: World, id: number, cmd: Cmd): Result {
     case 'build': {
       const a = canPlace(c, cmd.id, cmd.lot); if (!a.ok) return a;
       const b = canBuild(w, c, cmd.id); if (!b.ok) return b;
-      charge(w, c, priceOf(w, c, kind(cmd.id)));
+      const road = roadPrice(c, cmd.lot), p = priceOf(w, c, kind(cmd.id)); p.money += road;
+      if (road) { const x = afford(w, c, p); if (!x.ok) return no(`${x.why}, contando el camino (${n0(road)})`); }
+      charge(w, c, p);
       if (c.terrain[cmd.lot] === 'wood' && cmd.id !== 'parque') c.stock.material += 5;
       place(w, c, cmd.id, cmd.lot);
       return yes();
@@ -255,6 +263,7 @@ export function act(w: World, id: number, cmd: Cmd): Result {
     }
     case 'demolish': {
       const b = at(c, cmd.lot); if (!b) return no('Ahí no hay nada');
+      if (b.kind === 'puente' && !b.work && c.buildings.filter((x) => x.kind === 'puente' && !x.work).length === 1 && c.buildings.some((x) => bankOf(c.terrain, x.lot) < 0)) return no('Es el único paso a la otra orilla, y allá hay edificios');
       c.stock.material += kind(b.kind).mat * 0.35;
       c.buildings = c.buildings.filter((x) => x !== b); c.lots[cmd.lot] = 0;
       return yes();

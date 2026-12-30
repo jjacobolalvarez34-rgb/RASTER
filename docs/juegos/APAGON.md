@@ -17,6 +17,9 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 - El reloj avanza solo: 20 segundos por mes a velocidad normal, y se puede acelerar o pausar. Se construye también en pausa.
 - **Todo está conectado.** La gente necesita techo, agua, comida, luz, empleo y servicios. Los edificios necesitan gente, energía y material. Lo que falla tumba lo que depende de eso.
 - **Dónde se pone cada cosa importa:** tierra fértil, veta, río, vecinos y humo cambian cuánto rinde. Al colocar, el mapa muestra dónde rinde más.
+- **El terreno crece:** se empieza con 11 por 11 lotes y cada etapa abre más, hasta 21 por 21. Dentro de lo abierto se construye donde se quiera.
+- **Reparto:** lo que queda lejos del centro paga su camino y pierde 8 % por lote de viaje, hasta 56 %. Mercados, estaciones y puertos reparten a su alrededor y lo arreglan.
+- **El río:** embarcadero, puerto, pesquera y represa solo van en la orilla. Un puente abre el otro lado, donde está la mejor veta.
 - **Energía:** si no alcanza, se corta por prioridad, y la persona decide el orden. Las plantas queman material y las baterías guardan lo que sobra. De afuera solo entra por cable hasta el 35 % del cupo: el resto se produce en casa.
 - **La red se puede caer.** Pasado el 90 % de carga, o con plantas gastadas, una planta puede dispararse y quedar fuera uno o dos meses. Si las demás no aguantan lo que ella dejaba, caen también: esa es la cascada que da nombre al juego. Se evita con plantas de sobra, mantenimiento y baterías.
 - **Cuadrillas:** limitan cuántas obras van a la vez. Se pueden contratar hasta tres más, con costo de entrada y sueldo mensual.
@@ -36,7 +39,7 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 | Concreto | Torres, hospital, agencia, sabotaje y deuda | 7.000 habitantes, 1.250 |
 | Neón | Todo gigante, la Bolsa, el reactor, la Gran Vela | 17.000 habitantes, 3.300 |
 
-Hay 62 edificios en diez familias. Cada familia tiene una línea principal que se mejora de etapa en etapa en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
+Hay 63 edificios en diez familias. Cada familia tiene una línea principal que se mejora de etapa en etapa en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
 
 ### Las alternativas
 

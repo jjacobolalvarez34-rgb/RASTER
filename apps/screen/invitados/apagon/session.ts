@@ -1,5 +1,5 @@
 // APAGÓN: la partida en curso. Lleva el reloj, guarda sola cada mes y avisa cuando algo cambia.
-import { TICKS, TICK_SECONDS, act, choose, indexOf, makeWorld, monthOf, step, takePerk, type City, type Cmd, type Difficulty, type Mode, type Result, type World } from './rules.ts';
+import { TICKS, TICK_SECONDS, act, choose, indexOf, makeWorld, monthOf, step, takePerk, widen, type City, type Cmd, type Difficulty, type Mode, type Result, type World } from './rules.ts';
 const KEY = 'apagon:partida', OPT = 'apagon:ajustes', PAST = 'apagon:ciudades';
 /** Una partida terminada, para recordarla en la portada. */
 export interface Past { city: string; level: Difficulty; mode: Mode; won: boolean; how: string; by: string; month: number; score: number; people: number }
@@ -17,7 +17,7 @@ export class Session {
   onStep: () => void = () => undefined;
   constructor(world: World) { this.world = world; }
   static fresh(o: { name: string; difficulty: Difficulty; mode: Mode; seed: number }): Session { return new Session(makeWorld(o)); }
-  static saved(): World | null { try { const t = localStorage.getItem(KEY); if (!t) return null; const w = JSON.parse(t) as World; return w.v === 1 && !w.over && w.cities.length === 4 ? w : null; } catch { return null; } }
+  static saved(): World | null { try { const t = localStorage.getItem(KEY); if (!t) return null; const w = JSON.parse(t) as World; return w.v === 1 && !w.over && w.cities.length === 4 ? widen(w) : null; } catch { return null; } }
   /** Guarda cómo terminó, la más reciente primero. */
   static remember(w: World): void { const me = w.cities[0]!, o = w.over; if (!o || w.doneEvents.recordada) return; w.doneEvents.recordada = 1; const q: Past = { city: me.name, level: w.difficulty, mode: w.mode, won: o.winner === 0, how: o.how, by: w.cities[o.winner]?.name ?? '', month: monthOf(w), score: w.round ? w.round.points[0] ?? 0 : indexOf(w, me), people: Math.round(me.people) }; try { localStorage.setItem(PAST, JSON.stringify([q, ...past()].slice(0, 20))); } catch { /* igual */ } }
   static forget(): void { try { localStorage.removeItem(KEY); } catch { /* igual */ } }

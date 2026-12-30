@@ -35,6 +35,12 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 - [ ] **Quitar la dependencia de los efectos reducidos del sistema en todo lo demás (regla del dueño, 2026-12-30).** APAGÓN ya está (Paso 259). Faltan: DAKART (`derrape.css`, `pauta.css`, `loading.ts`), la pantalla (`style.css`, `card/cards.ts`), el panel (`operador/style.css`), la web (`landing/`), `packages/brand` (`retro.css`, `shake.ts`), los SVG de `docs/marca` y PULSO, allí con el mismo cambio en su repositorio.
 - [**en curso**, señal del dueño 2026-12-29 en la noche] **APAGÓN: el juego de ciudad y superpotencias.** Documento: `docs/juegos/APAGON.md`.
   - [ ] **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
+  - [ ] **[en curso] Terreno, reparto y fronteras (pedido 2026-12-30).** En este orden:
+    1. [hecho, Paso 260] El terreno crece en cada etapa. El pedazo inicial grande le gusta, pero que se pueda hacer mucho más grande.
+    2. [hecho, Paso 260] Construir lejos de lo que ya se tiene, con libertad, y que la distancia defina cómo se mueven los recursos.
+    3. [hecho, Paso 260] Puertos y todo lo del río, solo junto al río. Puentes para cruzar a la otra orilla.
+    4. **Que las ciudades puedan chocar:** al crecer, las fronteras se tocan y toca hacer barricadas y cosas así.
+    5. **Tutorial guiado de todo, como si fuera una partida.** "Me serviría MUCHÍSIMO". Va de último, para que enseñe las reglas nuevas.
   - **La orden:** trabajar toda la noche, sin parar, para que lo pruebe al levantarse. Juego solo, en el navegador; los eventos con RASTER se miran después.
   - Interfaz y juego "chéveres", difícil de ganar, con mucha información que haga pensar pero que se entienda, y con la calidad gráfica del prototipo.
   - Más tipos de edificios: se empieza con cosas pequeñas, no con gigantes.

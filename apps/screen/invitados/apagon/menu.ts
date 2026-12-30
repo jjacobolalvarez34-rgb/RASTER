@@ -1,6 +1,6 @@
 // APAGÓN: portada, partida nueva, ajustes, pausa y final.
 import type { Difficulty, Mode, World } from './rules.ts';
-import { ERAS, MATCH_MONTHS, PEOPLE, dateOf, indexOf, makeWorld, monthOf, step } from './rules.ts';
+import { ERAS, MATCH_MONTHS, PEOPLE, dateOf, indexOf, makeWorld, monthOf, step, widen } from './rules.ts';
 import type { Engine } from './engine.ts';
 import { Intro, MARK_MAKES, O_LOT, markWorld, rest, theWindow } from './intro.ts';
 import CITY from './ciudad.json';
@@ -21,7 +21,7 @@ export class Menu {
   }
   skip(): void { this.view = 'none'; this.el.hidden = true; }
   /** Arma el escenario del nombre. */
-  private scene(): void { this.demo ??= structuredClone(CITY) as unknown as World; const e = this.eng; e.select = e.hover = -1; e.ghost = null; e.overlay(null); if (!e.staged) { this.night ??= markWorld(this.demo); e.stage(this.night, MARK_MAKES, theWindow, O_LOT); } e.mood = e.moodTo = 0.9; e.cold = e.coldTo = 0; }
+  private scene(): void { this.demo ??= widen(structuredClone(CITY) as unknown as World); const e = this.eng; e.select = e.hover = -1; e.ghost = null; e.overlay(null); if (!e.staged) { this.night ??= markWorld(this.demo); e.stage(this.night, MARK_MAKES, theWindow, O_LOT); } e.mood = e.moodTo = 0.9; e.cold = e.coldTo = 0; }
   intro(direct = false): void { if (direct || options.calm) { this.home(); return; } this.go.leave(); this.scene(); this.film = new Intro(this.eng, this.snd); if (this.snd.awake) { this.roll(); return; }
     // El navegador no deja sonar hasta que alguien toque: por eso la puerta.
     this.show('gate', `<button data-m="enter"><span class="mark">${markSvg('#5a5955', 1)}</span><span>Entrar</span></button>`); }

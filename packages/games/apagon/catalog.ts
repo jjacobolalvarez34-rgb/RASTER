@@ -29,8 +29,12 @@ export interface Kind {
   /** Humo que echa: baja con la distancia, hasta tres lotes. */
   smoke?: number;
   /** Dónde rinde más. */
-  site?: { terrain?: Terrain; near?: Terrain; mult: number; else?: number; hint: string };
+  site?: { terrain?: Terrain; near?: Terrain; mult: number; else?: number; hint: string;
+    /** Solo se puede poner ahí. */
+    must?: boolean };
   unique?: boolean;
+  /** Reparte: a cuántos lotes a la redonda llega lo que se produce sin perderse en el camino. */
+  reach?: number;
   /** Otra manera de resolver lo mismo: no sale de reformar nada ni se reforma. */
   side?: boolean;
   /** Cuánto pierde en pleno invierno, de 0 a 1. */
@@ -57,7 +61,7 @@ export const KINDS: readonly Kind[] = [
   k('frigorifico', 'Frigorífico', 'food', 3, 'essential', 370, 68, 2, 44, 20, 'Cosecha guardada en frío: no le importa el invierno.', { gives: { food: 105 }, uses: { water: 22, energy: 16 } }),
   k('vertical', 'Granja vertical', 'food', 4, 'essential', 820, 140, 3, 70, 48, 'Cultivo bajo lámparas. Come energía todo el día.', { gives: { food: 240 }, uses: { water: 30, energy: 48 } }),
   k('corral', 'Corral', 'food', 1, 'essential', 42, 5, 1, 6, 2, 'Huevos y leche. Menos que una huerta, pero igual en invierno y casi sin agua.', { gives: { food: 10 }, uses: { water: 1 }, side: true }),
-  k('pesquera', 'Pesquera', 'food', 2, 'essential', 150, 26, 2, 26, 8, 'Lanchas y redes. No gasta agua ni le teme al invierno, pero vive del río.', { gives: { food: 40 }, uses: { energy: 3 }, site: { near: 'river', mult: 1, else: 0.2, hint: 'Lejos del río: casi nada' }, side: true }),
+  k('pesquera', 'Pesquera', 'food', 2, 'essential', 150, 26, 2, 26, 8, 'Lanchas y redes. No gasta agua ni le teme al invierno, pero solo se hace en la orilla.', { gives: { food: 40 }, uses: { energy: 3 }, site: { near: 'river', mult: 1, else: 0.2, must: true, hint: 'Solo junto al río' }, side: true }),
   k('invernadero', 'Invernadero', 'food', 3, 'essential', 300, 46, 2, 24, 17, 'Vidrio y calor. Menos cosecha que el frigorífico y la mitad de energía.', { gives: { food: 74 }, uses: { water: 18, energy: 8 }, site: { terrain: 'fertile', mult: 1.35, hint: 'Tierra fértil: +35 %' }, side: true }),
 
   k('pozo', 'Pozo', 'water', 1, 'essential', 40, 6, 1, 4, 2, 'Una bomba de mano y un tanquecito.', { gives: { water: 24 }, site: { near: 'river', mult: 1.5, hint: 'Junto al río: +50 %' } }),
@@ -72,7 +76,7 @@ export const KINDS: readonly Kind[] = [
   k('reactor', 'Reactor', 'energy', 4, 'essential', 1000, 190, 4, 60, 95, 'Mucha luz y nada de humo. Descuidado, asusta.', { gives: { energy: 360 }, uses: { water: 40, goods: 4 } }),
   k('bateria', 'Banco de baterías', 'energy', 3, 'essential', 260, 55, 2, 4, 8, 'Guarda lo que sobra para cuando falte.', { store: 90, side: true }),
   k('carbonera', 'Carbonera', 'energy', 1, 'essential', 62, 7, 1, 7, 3, 'Un motor viejo y un montón de carbón. Da más que un molino, y ensucia.', { gives: { energy: 20 }, uses: { material: 1.6 }, smoke: 1.2, side: true }),
-  k('represa', 'Represa', 'energy', 2, 'essential', 290, 70, 4, 10, 9, 'Cara y lenta de hacer. Después no pide carbón ni echa humo.', { gives: { energy: 46 }, site: { near: 'river', mult: 1, else: 0.1, hint: 'Lejos del río no sirve' }, side: true }),
+  k('represa', 'Represa', 'energy', 2, 'essential', 290, 70, 4, 10, 9, 'Cara y lenta de hacer. Después no pide carbón ni echa humo.', { gives: { energy: 46 }, site: { near: 'river', mult: 1, else: 0.1, must: true, hint: 'Solo junto al río' }, side: true }),
   k('solar', 'Campo solar', 'energy', 3, 'essential', 380, 62, 2, 4, 9, 'Sin humo, sin carbón y sin nadie. En invierno da poco más de la mitad.', { gives: { energy: 72 }, cold: 0.45, side: true }),
 
   k('cantera', 'Cantera', 'material', 1, 'industry', 45, 0, 1, 12, 2, 'Pico, pala y polvo.', { gives: { material: 8 }, smoke: 0.6, site: { terrain: 'ore', mult: 1.7, hint: 'Sobre la veta: +70 %' } }),
@@ -94,12 +98,13 @@ export const KINDS: readonly Kind[] = [
   k('bolsa', 'La Bolsa', 'money', 4, 'commerce', 1200, 210, 4, 120, 70, 'Donde se decide cuánto vale la región.', { money: 330, influence: 1, uses: { energy: 36 }, unique: true }),
   k('casino', 'Casino', 'money', 3, 'commerce', 480, 84, 3, 62, 30, 'Deja más que una torre de oficinas. También trae a quien se lleva lo ajeno.', { money: 172, security: -1.2, uses: { energy: 26, goods: 2 }, side: true }),
 
-  k('mercado', 'Mercado', 'trade', 1, 'commerce', 55, 6, 1, 10, 3, 'Toldos y básculas. Por aquí entra y sale todo.', { quota: 26, money: 4 }),
-  k('estacion', 'Estación de carga', 'trade', 2, 'commerce', 175, 36, 2, 24, 10, 'Rieles y bodegas hacia las otras ciudades.', { quota: 75, money: 8, uses: { energy: 4 } }),
-  k('portal', 'Portal', 'trade', 3, 'commerce', 430, 85, 3, 44, 28, 'Dos patas y una aduana colgada. En el borde del mapa rinde más.', { quota: 190, money: 16, uses: { energy: 13 }, site: { mult: 1.4, hint: 'En el borde del mapa: +40 %' } }),
-  k('franca', 'Zona franca', 'trade', 4, 'commerce', 920, 170, 3, 70, 64, 'Medio mundo pasa por aquí sin quitarse el abrigo.', { quota: 440, money: 45, influence: 1, uses: { energy: 32 } }),
-  k('embarcadero', 'Embarcadero', 'trade', 1, 'commerce', 72, 10, 1, 9, 3, 'Canoas cargadas hasta el borde. Mueve más que el mercado, si hay río.', { quota: 40, money: 3, site: { near: 'river', mult: 1, else: 0.3, hint: 'Lejos del río: casi nada' }, side: true }),
-  k('muelle', 'Puerto', 'trade', 2, 'commerce', 250, 50, 3, 34, 13, 'Barcazas en vez de trenes. Mueve casi el doble, si hay río.', { quota: 135, money: 10, uses: { energy: 6 }, site: { near: 'river', mult: 1, else: 0.35, hint: 'Lejos del río: la tercera parte' }, side: true }),
+  k('mercado', 'Mercado', 'trade', 1, 'commerce', 55, 6, 1, 10, 3, 'Toldos y básculas. Por aquí entra y sale todo.', { quota: 26, money: 4, reach: 3 }),
+  k('estacion', 'Estación de carga', 'trade', 2, 'commerce', 175, 36, 2, 24, 10, 'Rieles y bodegas hacia las otras ciudades.', { quota: 75, money: 8, reach: 4, uses: { energy: 4 } }),
+  k('portal', 'Portal', 'trade', 3, 'commerce', 430, 85, 3, 44, 28, 'Dos patas y una aduana colgada. En las afueras rinde más.', { quota: 190, money: 16, reach: 5, uses: { energy: 13 }, site: { mult: 1.4, hint: 'En las afueras: +40 %' } }),
+  k('franca', 'Zona franca', 'trade', 4, 'commerce', 920, 170, 3, 70, 64, 'Medio mundo pasa por aquí sin quitarse el abrigo.', { quota: 440, money: 45, reach: 6, influence: 1, uses: { energy: 32 } }),
+  k('embarcadero', 'Embarcadero', 'trade', 1, 'commerce', 72, 10, 1, 9, 3, 'Canoas cargadas hasta el borde. Mueve más que el mercado, y solo se hace en la orilla.', { quota: 40, money: 3, reach: 3, site: { near: 'river', mult: 1, else: 0.3, must: true, hint: 'Solo junto al río' }, side: true }),
+  k('muelle', 'Puerto', 'trade', 2, 'commerce', 250, 50, 3, 34, 13, 'Barcazas en vez de trenes. Mueve casi el doble, y solo se hace en la orilla.', { quota: 135, money: 10, reach: 5, uses: { energy: 6 }, site: { near: 'river', mult: 1, else: 0.35, must: true, hint: 'Solo junto al río' }, side: true }),
+  k('puente', 'Puente', 'trade', 2, 'commerce', 165, 45, 3, 4, 5, 'Va sobre el río y abre la otra orilla para construir. También pasan carretas: sube un poco el cupo.', { quota: 22, reach: 2, side: true }),
 
   k('plaza', 'Plaza', 'services', 1, 'services', 60, 8, 1, 4, 4, 'Un parque, una fuente y un consultorio.', { serves: 130 }),
   k('escuela', 'Escuela', 'services', 2, 'services', 175, 32, 2, 18, 14, 'Forma técnicos. Sin técnicos no hay concreto.', { serves: 340, uses: { energy: 3 } }),

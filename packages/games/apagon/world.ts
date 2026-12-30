@@ -4,7 +4,7 @@ import { between, clamp, pick, roll, seedOf, type Rng } from './rng.ts';
 import type { Recess, Round } from './rounds.ts';
 
 /** Lotes por lado. */
-export const SIDE = 13;
+export const SIDE = 21;
 export const LOTS = SIDE * SIDE;
 export const CENTER = (LOTS - 1) / 2;
 /** Cuatro pasos por mes. A velocidad normal un paso dura cinco segundos: 120 meses son 40 minutos. */
@@ -142,15 +142,64 @@ export function around(lot: number, r = 1): number[] {
   cache[key] = out;
   return out;
 }
-export const isEdge = (lot: number): boolean => xOf(lot) === 0 || yOf(lot) === 0 || xOf(lot) === SIDE - 1 || yOf(lot) === SIDE - 1;
+/** La etapa en que se abre un lote: la ciudad nace en un cuadro de once por once y cada etapa corre la cerca. */
+export const opensAt = (lot: number): Era => clamp(Math.ceil((far(lot, CENTER) - 3) / 2), 1, 4) as Era;
+/** De qué lado del río queda: 0 es el río, 1 la orilla donde nace la ciudad, −1 la otra. */
+export function bankOf(terrain: readonly Terrain[], lot: number): -1 | 0 | 1 {
+  if (terrain[lot] === 'river') return 0;
+  const y = yOf(lot) * SIDE, x = terrain.indexOf('river', y) - y;
+  return x < 0 || x >= SIDE || (xOf(lot) > x) === (xOf(CENTER) > x) ? 1 : -1;
+}
+const spans = (c: City): number[] => c.buildings.filter((b) => b.kind === 'puente' && b.work <= 0).map((b) => b.lot);
+export const bridged = (c: City): boolean => c.buildings.some((b) => b.kind === 'puente' && b.work <= 0);
+/** Si ese lote ya es parte del terreno de la ciudad. */
+export const isOpen = (c: City, lot: number): boolean => opensAt(lot) <= c.era && (bankOf(c.terrain, lot) >= 0 || bridged(c));
+/** Lotes de viaje entre dos puntos. Para pasar a la otra orilla toca ir hasta un puente. */
+export function trip(c: City, a: number, b: number): number {
+  const p = bankOf(c.terrain, a), q = bankOf(c.terrain, b);
+  return p * q >= 0 ? far(a, b) : Math.min(99, ...spans(c).map((s) => far(a, s) + far(s, b)));
+}
+/** Cuántos lotes de camino hay que abrir para llegar hasta ahí. Pegado a la ciudad, ninguno. */
+export function roadTo(c: City, lot: number): number {
+  let best = 99;
+  for (const b of c.buildings) { if (far(b.lot, lot) - 1 >= best) continue; best = Math.min(best, trip(c, b.lot, lot) - 1); if (best <= 0) return 0; }
+  return best;
+}
+export interface Roads { /** Camino por el borde de arriba de cada lote. */ h: Uint8Array; /** Y por el borde izquierdo. */ v: Uint8Array }
+/** Los caminos que unen los barrios sueltos con el resto. Salen solos de dónde está construido: no se guardan. */
+export function roadsOf(c: City): Roads {
+  const h = new Uint8Array(LOTS), v = new Uint8Array(LOTS), left = new Set(c.lots.flatMap((id, l) => (id ? [l] : []))), groups: number[][] = [];
+  while (left.size) {
+    const g = [left.values().next().value as number]; left.delete(g[0]!);
+    for (const l of g) for (const m of around(l)) if (left.delete(m)) g.push(m);
+    groups.push(g);
+  }
+  groups.sort((a, b) => b.length - a.length);
+  const net = groups.shift() ?? [];
+  while (groups.length) {
+    let top = 1e9, pair: [number, number, number] | null = null;
+    groups.forEach((g, i) => { for (const a of g) for (const b of net) { const d = Math.abs(xOf(a) - xOf(b)) + Math.abs(yOf(a) - yOf(b)) + (bankOf(c.terrain, a) * bankOf(c.terrain, b) < 0 ? 200 : 0); if (d < top) { top = d; pair = [a, b, i]; } } });
+    if (!pair) break;
+    const [a, b, i] = pair as [number, number, number];
+    // De la esquina más cercana de uno a la del otro, por los bordes de los lotes.
+    const side = (p: number, q: number): [number, number] => (p < q ? [p + 1, q] : p > q ? [p, q + 1] : [p, p]);
+    const [x0, x1] = side(xOf(a), xOf(b)), [y0, y1] = side(yOf(a), yOf(b));
+    for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x++) h[y0 * SIDE + x] = 1;
+    for (let y = Math.min(y0, y1); y < Math.max(y0, y1); y++) v[y * SIDE + x1] = 1;
+    net.push(...(groups.splice(i, 1)[0] ?? []));
+  }
+  return { h, v };
+}
+/** Lotes libres donde todavía se puede construir. */
+export const freeLots = (c: City): number => c.lots.reduce((a, id, l) => a + (!id && c.terrain[l] !== 'river' && isOpen(c, l) ? 1 : 0), 0);
 
 /** El suelo: un río que cruza, tierra fértil cerca, una veta de piedra lejos y bosque suelto. */
 export function makeTerrain(seed: number): Terrain[] {
   const r: Rng = { s: seedOf(seed, 7) };
   const t: Terrain[] = Array.from({ length: LOTS }, () => 'plain');
-  // El río se queda de un solo lado: nunca pasa por el centro, donde nace la ciudad.
-  const west = roll(r) < 0.5, lo = west ? 1 : 8, hi = west ? 4 : 11;
-  let x = west ? between(r, 2, 3.4) : between(r, 8.6, 10);
+  // El río se queda de un solo lado: nunca pasa por el centro, donde nace la ciudad, y siempre toca el terreno de la primera etapa.
+  const west = roll(r) < 0.5, lo = west ? 5 : 12, hi = west ? 8 : 15;
+  let x = west ? between(r, 5.4, 7.4) : between(r, 12.6, 14.6);
   const lean = between(r, -0.12, 0.12);
   for (let y = 0; y < SIDE; y++) {
     t[y * SIDE + Math.round(clamp(x, lo, hi))] = 'river';
@@ -160,7 +209,7 @@ export function makeTerrain(seed: number): Terrain[] {
     if (y < SIDE - 1 && Math.abs(now - before) > 1) x = before + Math.sign(now - before);
   }
   const blob = (kindOf: Terrain, n: number, size: number, ok: (l: number) => boolean): void => {
-    for (let i = 0, guard = 0; i < n && guard < 200; guard++) {
+    for (let i = 0, guard = 0; i < n && guard < 900; guard++) {
       const l = Math.floor(roll(r) * LOTS);
       if (t[l] !== 'plain' || !ok(l)) continue;
       t[l] = kindOf; i++;
@@ -168,11 +217,17 @@ export function makeTerrain(seed: number): Terrain[] {
     }
   };
   const river = (l: number): boolean => around(l, 2).some((m) => t[m] === 'river');
-  blob('fertile', 4, 0.42, (l) => river(l) && far(l, CENTER) > 1);
+  blob('fertile', 9, 0.42, (l) => river(l) && far(l, CENTER) > 1);
   blob('fertile', 1, 0.3, (l) => far(l, CENTER) === 2);
-  blob('ore', 2, 0.4, (l) => !river(l) && far(l, CENTER) >= 3);
+  blob('fertile', 3, 0.5, (l) => !river(l) && far(l, CENTER) > 6);
+  blob('ore', 5, 0.45, (l) => !river(l) && far(l, CENTER) >= 5);
+  blob('ore', 1, 0.4, (l) => !river(l) && far(l, CENTER) >= 3 && far(l, CENTER) <= 4);
   blob('ore', 1, 0.15, (l) => far(l, CENTER) === 2);
-  blob('wood', 9, 0.4, (l) => far(l, CENTER) > 1);
+  // La otra orilla vale el puente: una veta grande y tierra buena.
+  blob('ore', 1, 0.55, (l) => bankOf(t, l) < 0 && far(l, CENTER) <= 7);
+  blob('fertile', 1, 0.5, (l) => bankOf(t, l) < 0);
+  blob('wood', 2, 0.5, (l) => far(l, CENTER) > 1 && far(l, CENTER) < 5 && bankOf(t, l) > 0);
+  blob('wood', 20, 0.45, (l) => far(l, CENTER) > 2);
   if (t[CENTER] !== 'river') t[CENTER] = 'plain';
   return t;
 }
@@ -228,6 +283,21 @@ export function place(w: World, c: City, id: string, lot: number, done = false):
   return b;
 }
 export const at = (c: City, lot: number): Building | undefined => { const id = c.lots[lot]; return id ? c.buildings.find((b) => b.id === id) : undefined; };
+
+/** Las partidas guardadas con el mapa de antes, de trece por trece, quedan en el centro del grande. */
+export function widen(w: World): World {
+  const OLD = 13, off = (SIDE - OLD) / 2;
+  for (const c of w.cities) {
+    if (c.lots.length !== OLD * OLD) continue;
+    const was = c.terrain, to = (l: number): number => (Math.floor(l / OLD) + off) * SIDE + (l % OLD) + off, land = makeTerrain(seedOf(w.seed, c.id + 1)).map<Terrain>((t) => (t === 'river' ? 'plain' : t));
+    was.forEach((t, l) => { land[to(l)] = t; });
+    // El río sigue derecho hacia los bordes nuevos.
+    for (let y = 0; y < SIDE; y++) { const from = clamp(y - off, 0, OLD - 1); if (y - off !== from) land[y * SIDE + off + was.slice(from * OLD, (from + 1) * OLD).indexOf('river')] = 'river'; }
+    c.terrain = land; c.lots = Array.from({ length: LOTS }, () => 0);
+    for (const b of c.buildings) { b.lot = to(b.lot); c.lots[b.lot] = b.id; }
+  }
+  return w;
+}
 
 export function makeWorld(opt: { seed: number; name?: string; difficulty?: Difficulty; mode?: Mode }): World {
   const price = Object.fromEntries(RES.map((r) => [r, BASE_PRICE[r]])) as Record<Res, number>;

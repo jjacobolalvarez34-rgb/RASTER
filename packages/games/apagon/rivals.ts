@@ -1,7 +1,7 @@
 // APAGÓN: cómo piensan las otras ciudades. También sirve de consejero: es la misma cuenta, dicha en voz alta.
 import { DOCTRINES, KINDS, kind, nextTier, type Family, type Kind, type Res, type Stock } from './catalog.ts';
 import { between, clamp, pick, roll } from './rng.ts';
-import { BLOCS, CENTER, LOTS, PEOPLE, around, debtOf, far, pact, persona, winter, type City, type World } from './world.ts';
+import { BLOCS, CENTER, LOTS, PEOPLE, around, debtOf, far, freeLots, opensAt, pact, persona, roadTo, winter, type City, type World } from './world.ts';
 import { WORKING, balanceOf, creditOf, peopleNeed, siteOf, smokeAt } from './economy.ts';
 import { goalOf } from './rounds.ts';
 import { MAX_HIRED, act, bankDebt, busy, canBuild, canPlace, canUpgrade, crewPrice, crews, eraNeeds, type Op } from './actions.ts';
@@ -47,6 +47,8 @@ export function wants(w: World, c: City): Want[] {
   if (c.era >= 2 && c.rep.security < c.people / 520 && c.people > 300) out.push({ family: 'power', id: 'cuartel', weight: 1.1, why: 'Hay muchos robos' });
   if (c.era >= 2 && count('radio') < 1) out.push({ family: 'power', id: 'radio', weight: 1, why: 'Sin influencia nadie te oye' });
   if (c.era >= 3 && count('agencia') < 1) out.push({ family: 'power', id: 'agencia', weight: 1.1, why: 'Te espían y tú no' });
+  // Se acaba el terreno de este lado: hay que cruzar.
+  if (c.era >= 2 && count('puente') < 1 && freeLots(c) < 14) out.push({ family: 'trade', id: 'puente', weight: 1.7, why: 'Se acaba el terreno a este lado del río' });
   if (work >= 1.02 && full < 0.84 && c.rep.clients > 0.9) out.push({ family: 'money', weight: 0.8, why: 'Hace falta entrar más dinero' });
   // Por rondas, las rivales también van por la meta.
   const goal = w.round && !c.human ? goalOf(w.round.goal) : null;
@@ -73,11 +75,12 @@ export function wayOut(w: World, c: City): WayOut {
 
 /** El mejor lote para un edificio, o −1. */
 export function bestLot(c: City, id: string): number {
-  const kd = kind(id);
+  const kd = kind(id), seek = Boolean(kd.site?.terrain ?? kd.site?.near) || id === 'puente' || id === 'portal';
   let best = -1, top = -1e9;
   for (let l = 0; l < LOTS; l++) {
-    if (c.lots[l] || c.terrain[l] === 'river' || !canPlace(c, id, l).ok) continue;
-    let s = siteOf(c, l, id).mult * 10 - far(l, CENTER) * 0.35;
+    // Lejos solo se mira lo que busca un suelo especial: lo demás crece pegado.
+    if (c.lots[l] || opensAt(l) > c.era || (!seek && !around(l).some((m) => c.lots[m])) || !canPlace(c, id, l).ok) continue;
+    let s = siteOf(c, l, id).mult * 10 - far(l, CENTER) * 0.35 - (seek ? roadTo(c, l) * 0.9 : 0);
     const near = around(l);
     if (kd.homes || kd.family === 'services') s -= smokeAt(c, l) * 2.2;
     if ((kd.smoke ?? 0) > 0) s -= around(l, 3).reduce((a, m) => { const b = c.lots[m] ? c.buildings.find((x) => x.lot === m) : undefined; return a + (b && kind(b.kind).homes ? 1.1 / far(m, l) : 0); }, 0) * (kd.smoke ?? 0);
@@ -108,7 +111,7 @@ export function buildFor(w: World, c: City, x: Want): 'done' | 'save' | 'no' {
   if (!top) return 'no';
   // A veces, la otra manera: represa si hay río, bosque si hay bosque. Solo donde rinde de verdad.
   if (!x.id && roll(w.rng) < (c.era > 1 ? 0.3 : 0.2)) {
-    const other = KINDS.filter((k) => k.side && k.family === x.family && k.id !== 'bateria' && k.era <= c.era && k.era >= top.era - 1 && canBuild(w, c, k.id).ok);
+    const other = KINDS.filter((k) => k.side && k.family === x.family && k.id !== 'bateria' && k.id !== 'puente' && k.era <= c.era && k.era >= top.era - 1 && canBuild(w, c, k.id).ok);
     const kd = other.length ? pick(w.rng, other) : null, lot = kd ? bestLot(c, kd.id) : -1;
     if (kd && lot >= 0) { const m = siteOf(c, lot, kd.id).mult; if (m >= 1 && (!kd.site?.terrain || m > 1.2)) return act(w, c.id, { t: 'build', id: kd.id, lot }).ok ? 'done' : 'no'; }
   }

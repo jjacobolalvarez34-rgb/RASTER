@@ -1,6 +1,6 @@
 // APAGÓN: arranque. Une la ciudad dibujada, las reglas, la interfaz y el sonido.
 import './ui.css';
-import { Engine } from './engine.ts';
+import { Engine, lotX, lotZ } from './engine.ts';
 import { Menu } from './menu.ts';
 import { Session, options } from './session.ts';
 import { Sound } from './sound.ts';
@@ -40,7 +40,7 @@ canvas.addEventListener('pointermove', (e) => {
 const up = (e: PointerEvent): void => { const p = held.get(e.pointerId); held.delete(e.pointerId); if (p && moved < 6 && ui && e.type === 'pointerup') { if (p.b === 2) ui.back(); else if (p.b === 0) ui.tap(e.clientX, e.clientY, e.shiftKey || e.ctrlKey); } };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => ui?.leave());
 canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); });
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!ui) return; ui.seenCam++; const f = Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), h = eng.pick(e.clientX / innerWidth, e.clientY / innerHeight); if (f < 1 && h >= 0) { const g = eng.cam.goal, k = (1 - f) * 0.7; g.x += (((h % 13) - 6) * 34 - g.x) * k; g.z += ((Math.floor(h / 13) - 6) * 34 - g.z) * k; } eng.cam.zoom(f); }, { passive: false });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!ui) return; ui.seenCam++; const f = Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), h = eng.pick(e.clientX / innerWidth, e.clientY / innerHeight); if (f < 1 && h >= 0) { const g = eng.cam.goal, k = (1 - f) * 0.7; g.x += (lotX(h) - g.x) * k; g.z += (lotZ(h) - g.z) * k; } eng.cam.zoom(f); }, { passive: false });
 addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type === 'text') return; if (menu.key(e)) return; const k = e.key.toLowerCase(); if (!ui || !ses || e.ctrlKey || e.metaKey || e.altKey) return;
   if ('wasdqe'.includes(k) || k.startsWith('arrow')) { keys.add(k); e.preventDefault(); return; }

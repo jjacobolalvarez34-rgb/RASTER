@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bestLot, canPlace, choose, debtOf, goalOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, takePerk, think, upkeepOf, wants, wayOut, type City, type World,
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, far, freeLots, goalOf, haul, isOpen, kind, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, takePerk, think, upkeepOf, wants, wayOut, widen, type City, type World,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -24,7 +24,7 @@ describe('APAGÓN: lo que se construye', () => {
     expect(side.length).toBeGreaterThanOrEqual(20);
     for (const k of side) expect(nextTier(k.id)).toBeNull();
     for (const k of KINDS) expect(nextTier(k.id)?.side ?? false).toBe(false);
-    const c = you(fresh()), wet = c.terrain.findIndex((t, l) => t !== 'river' && around(l).some((m) => c.terrain[m] === 'river')), dry = c.terrain.findIndex((t, l) => t !== 'river' && !around(l).some((m) => c.terrain[m] === 'river'));
+    const c = you(fresh()), wet = c.terrain.findIndex((t, l) => t !== 'river' && haul(c, l) === 0 && around(l).some((m) => c.terrain[m] === 'river')), dry = c.terrain.findIndex((t, l) => t !== 'river' && !around(l).some((m) => c.terrain[m] === 'river'));
     for (const id of ['represa', 'pesquera', 'muelle', 'embarcadero']) { expect(siteOf(c, wet, id).mult).toBeCloseTo(1); expect(siteOf(c, dry, id).mult).toBeLessThan(0.5); }
   });
   it('el índice y la etapa quedan anotados cada mes para contar la partida al final', () => {
@@ -55,9 +55,47 @@ describe('APAGÓN: lo que se construye', () => {
     expect(at(c, lot)?.work).toBe(TICKS);
     expect(act(w, 0, { t: 'build', id: 'losa', lot: bestLot(c, 'losa') }).ok).toBe(false); // es de otra etapa
   });
+  it('el terreno crece con cada etapa y siempre alcanza para empezar', () => {
+    for (let s = 1; s < 60; s++) {
+      const c = you(makeWorld({ seed: s })), open: number[] = [];
+      for (const era of [1, 2, 3, 4] as const) { c.era = era; open.push(freeLots(c)); }
+      expect(open[0]).toBeGreaterThan(24); for (let i = 1; i < 4; i++) expect(open[i]!).toBeGreaterThan(open[i - 1]! + 10);
+      c.era = 1; const first = c.terrain.filter((_, l) => isOpen(c, l));
+      for (const t of ['fertile', 'ore', 'wood', 'river'] as const) expect(first).toContain(t);
+      expect(c.terrain.some((_, l) => isOpen(c, l) && around(l).some((m) => c.terrain[m] === 'river'))).toBe(true);
+    }
+    const w = fresh(), c = you(w), out = c.terrain.findIndex((_, l) => opensAt(l) === 2 && bankOf(c.terrain, l) > 0);
+    const why = canPlace(c, 'huerta', out); expect(why.ok ? '' : why.why).toContain('Industria');
+  });
+  it('los puertos van junto al río, y un puente abre la otra orilla', () => {
+    const w = fresh(), c = you(w); c.era = 2; c.money = 5000; c.stock.material = 900;
+    const wet = (l: number): boolean => around(l).some((m) => c.terrain[m] === 'river');
+    for (const id of ['muelle', 'embarcadero', 'represa', 'pesquera']) for (let l = 0; l < LOTS; l++) if (canPlace(c, id, l).ok) expect(wet(l)).toBe(true);
+    const over = (): number[] => c.lots.map((_, l) => l).filter((l) => bankOf(c.terrain, l) < 0 && canPlace(c, 'huerta', l).ok);
+    const at0 = bestLot(c, 'puente'); expect(c.terrain[at0]).toBe('river'); expect(over()).toHaveLength(0);
+    expect(act(w, 0, { t: 'build', id: 'puente', lot: at0 }).ok).toBe(true); expect(over()).toHaveLength(0);
+    at(c, at0)!.work = 0; const there = over(); expect(there.length).toBeGreaterThan(0);
+    place(w, c, 'huerta', there[0]!, true); expect(act(w, 0, { t: 'demolish', lot: at0 }).ok).toBe(false);
+  });
+  it('se puede construir lejos: cuesta el camino, se pierde en el viaje y un mercado lo arregla', () => {
+    const w = fresh(), c = you(w); c.money = 900; c.stock.material = 300;
+    const lot = c.lots.map((_, l) => l).filter((l) => canPlace(c, 'taller', l).ok && canPlace(c, 'mercado', l - 1).ok && haul(c, l) > 0).sort((a, b) => far(b, CENTER) - far(a, CENTER))[0]!;
+    const road = roadPrice(c, lot), was = c.money, p = priceOf(w, c, kind('taller')).money; expect(road).toBeGreaterThan(0);
+    expect(act(w, 0, { t: 'build', id: 'taller', lot }).ok).toBe(true); expect(was - c.money).toBe(p + road);
+    expect(roadsOf(c).h.some((x) => x) || roadsOf(c).v.some((x) => x)).toBe(true); expect(roadTo(c, lot - 1)).toBe(0);
+    const before = siteOf(c, lot, 'taller').mult; expect(before).toBeLessThan(1);
+    place(w, c, 'mercado', lot - 1, true); expect(siteOf(c, lot, 'taller').mult).toBeGreaterThan(before); expect(haul(c, lot)).toBe(0);
+  });
+  it('una partida guardada con el mapa viejo pasa al grande sin perder nada', () => {
+    const w = fresh(), c = you(w), keep = c.buildings.length, off = 4, small = (l: number): number => (Math.floor(l / SIDE) - off) * 13 + (l % SIDE) - off;
+    for (const q of w.cities) { const t = q.terrain, lots = q.lots, ids = [...Array(LOTS).keys()].filter((l) => { const x = l % SIDE - off, y = Math.floor(l / SIDE) - off; return x >= 0 && y >= 0 && x < 13 && y < 13; }); q.terrain = ids.map((l) => t[l]!); q.lots = ids.map((l) => lots[l]!); for (const b of q.buildings) b.lot = small(b.lot); }
+    widen(w); expect(c.lots).toHaveLength(LOTS); expect(c.buildings).toHaveLength(keep); expect(c.buildings.every((b) => c.lots[b.lot] === b.id && c.terrain[b.lot] !== 'river')).toBe(true);
+    for (let y = 0; y < SIDE; y++) expect(c.terrain.slice(y * SIDE, (y + 1) * SIDE).filter((t) => t === 'river').length).toBeGreaterThan(0);
+    months(w, 2);
+  });
   it('una huerta rinde más en tierra fértil y el molino en espacio abierto', () => {
     const c = you(fresh());
-    const f = c.terrain.findIndex((t, l) => t === 'fertile' && !c.lots[l]);
+    const f = c.terrain.findIndex((t, l) => t === 'fertile' && haul(c, l) === 0 && !c.lots[l]);
     expect(siteOf(c, f, 'huerta').mult).toBeCloseTo(1.5);
     expect(siteOf(c, f, 'huerta').notes[0]).toContain('fértil');
   });

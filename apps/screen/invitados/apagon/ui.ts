@@ -1,7 +1,7 @@
 // APAGÓN: la interfaz. Solo pregunta y ordena; quien decide si se puede son las reglas.
 import {
   BLOCS, BLOC_NAME, CALM_MONTHS, DOCTRINES, PERKS, ROUNDS, ERAS, FAMILIES, FAMILY_NAME, GRID_NAME, HEGEMONY, KINDS, LOAD_LIMIT, LOTS, MATCH_MONTHS, MAX_HIRED, OPS, PEOPLE, RES, RES_NAME, TICKS, VOTES, WORKING,
-  goalOf, roundLeft, standing, around, at, balanceOf, bankDebt, busy, canBuild, canOp, canPlace, canUpgrade, caughtChance, creditOf, creditorOf, crewPrice, crewWage, crews, dateOf, debtOf, eraNeeds, eventOf, feeOf, giftPrice, cash, indexOf, kind, loadOf, monthOf, nextTier, nextVote,
+  goalOf, roundLeft, standing, around, at, balanceOf, isOpen, roadPrice, spillOf, bankDebt, busy, canBuild, canOp, canPlace, canUpgrade, caughtChance, creditOf, creditorOf, crewPrice, crewWage, crews, dateOf, debtOf, eraNeeds, eventOf, feeOf, giftPrice, cash, indexOf, kind, loadOf, monthOf, nextTier, nextVote,
   opPrice, pact, pactMood, persona, planOf, priceOf, rateOf, repairPrice, riskOf, shareOf, siegeOn, siteOf, smokeAt, spareOf, topUp, upkeepOf, votesOf, wants, wayOut, winners, weights,
   type Bloc, type City, type Cmd, type Family, type Goal, type Grid, type Kind, type Op, type Res, type Stock, type TradeMode, type World,
 } from './rules.ts';
@@ -33,8 +33,8 @@ const TRADES: [TradeMode, string, string][] = [['auto', 'Todo', 'Vende lo que so
 const CARE = ['Abandono', 'Normal', 'A fondo'] as const;
 export type Desk = 'economy' | 'people' | 'region' | 'news';
 const DESKS: [Desk, string, string, string][] = [['economy', 'Economía', 'economy', 'F'], ['people', 'Gente', 'bloc', 'G'], ['region', 'Región', 'region', 'R'], ['news', 'Diario', 'news', 'N']];
-type Layer = 'none' | 'energy' | 'smoke' | 'wear' | 'eff' | 'terrain';
-const LAYERS: [Layer, string, string][] = [['none', 'Ciudad', 'eye'], ['energy', 'Energía', 'energy'], ['smoke', 'Humo', 'smoke'], ['wear', 'Desgaste', 'wear'], ['eff', 'Rendimiento', 'eff'], ['terrain', 'Suelo', 'terrain']];
+type Layer = 'none' | 'reach' | 'energy' | 'smoke' | 'wear' | 'eff' | 'terrain';
+const LAYERS: [Layer, string, string][] = [['none', 'Ciudad', 'eye'], ['reach', 'Reparto', 'trade'], ['energy', 'Energía', 'energy'], ['smoke', 'Humo', 'smoke'], ['wear', 'Desgaste', 'wear'], ['eff', 'Rendimiento', 'eff'], ['terrain', 'Suelo', 'terrain']];
 const LUZ = [255, 170, 84], RED = [255, 78, 46], CAL = [190, 184, 172], BLUE = [110, 178, 206];
 
 /** Mes en que se pregunta qué clase de ciudad va a ser. */
@@ -190,16 +190,16 @@ export class Ui {
     this.peek = id; const c = this.me; if (!id || this.placing || !this.fam || this.desk || this.viewing) { this.put('info', ''); return; }
     this.put('info', [kind(id)].map((kd) => {
       const p = priceOf(this.w, c, kd), can = canBuild(this.w, c, kd.id), extra = topUp(this.w, c, p), locked = kd.era > c.era, lack = can.ok ? this.lack(c, kd) : '';
-      return `<div class="slab card ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''}"><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div><p>${kd.says}${kd.side ? ' No se reforma.' : ''}</p>${this.io(kd)}<div class="rows"><div><span>Mantenerlo al mes</span><span>${sign(-kd.upkeep) || '0'}</span></div><div><span>Obra</span><span>${mes(kd.months)}</span></div></div>${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? (lack ? `<div class="why soft">${icon('alert')}${lack}</div>` : '') : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</div>`;
+      return `<div class="slab card ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''}"><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div><p>${kd.says}${kd.side ? ' No se reforma.' : ''}</p>${this.io(kd)}<div class="rows"><div><span>Mantenerlo al mes</span><span>${sign(-kd.upkeep) || '0'}</span></div><div><span>Obra</span><span>${mes(kd.months)}</span></div>${kd.reach ? `<div><span>Reparte a</span><span>${kd.reach} lotes a la redonda</span></div>` : ''}</div>${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? (lack ? `<div class="why soft">${icon('alert')}${lack}</div>` : '') : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</div>`;
     }).join(''));
   }
   private picked(): string {
     if (this.sel < 0 || this.desk || this.placing) return ''; const c = this.w.cities[this.viewing]!, mine = this.viewing === 0, b = at(c, this.sel), x = `<button class="sq x" data-do="unpick" aria-label="Cerrar">${icon('close')}</button>`;
     if (!b) {
-      if (!mine) return ''; const t = c.terrain[this.sel]!, name = { plain: 'Lote plano', fertile: 'Tierra fértil', ore: 'Veta de piedra', wood: 'Bosque', river: 'El río' }[t], says = { plain: 'Sirve para lo que quieras.', fertile: 'Huertas y granjas rinden más aquí.', ore: 'Canteras y hornos rinden más aquí.', wood: 'Al construir encima quedan 5 de material.', river: 'No se construye, pero al lado el agua rinde más.' }[t];
-      const sm = smokeAt(c, this.sel), ok = canPlace(c, 'plaza', this.sel);
-      const best = ok.ok ? KINDS.filter((k) => k.era <= c.era && !k.unique).map((k) => { const s = siteOf(c, this.sel, k.id); return { k, s, v: s.mult + (k.site?.else !== undefined && s.mult >= 1 ? 0.3 : 0) }; }).filter((q) => q.v > 1.05).sort((p, q) => q.v - p.v || q.k.era - p.k.era).slice(0, 3) : [];
-      return `${x}<h3>${name}</h3><p>${ok.ok || t === 'river' ? says : esc(ok.why)}</p>${sm > 0.3 ? `<div class="rows"><div><span>Humo que llega</span><span class="${sm > 2 ? 'bad' : ''}">${sm > 2 ? 'Mucho' : sm > 1 ? 'Algo' : 'Poco'}</span></div></div>` : ''}${best.length ? `<div class="k">Buen lugar para</div><div class="acts">${best.map((q) => `<button class="btn" data-do="card" data-v="${q.k.id}">${q.k.name}${q.s.mult > 1.05 ? ` ${sign((q.s.mult - 1) * 100)} %` : ''}</button>`).join('')}</div>` : ''}`;
+      if (!mine) return ''; const t = c.terrain[this.sel]!, name = { plain: 'Lote plano', fertile: 'Tierra fértil', ore: 'Veta de piedra', wood: 'Bosque', river: 'El río' }[t], says = { plain: 'Sirve para lo que quieras.', fertile: 'Huertas y granjas rinden más aquí.', ore: 'Canteras y hornos rinden más aquí.', wood: 'Al construir encima quedan 5 de material.', river: 'Puertos y pesca van al lado. Encima solo va un puente, que abre la otra orilla.' }[t];
+      const sm = smokeAt(c, this.sel), ok = canPlace(c, c.terrain[this.sel] === 'river' && c.era > 1 ? 'puente' : 'plaza', this.sel), road = ok.ok ? roadPrice(c, this.sel) : 0, lost = ok.ok ? spillOf(c, this.sel) : 0;
+      const best = ok.ok ? KINDS.filter((k) => k.era <= c.era && !k.unique && canPlace(c, k.id, this.sel).ok).map((k) => { const s = siteOf(c, this.sel, k.id); return { k, s, v: s.mult + (k.site?.else !== undefined && s.mult >= 1 ? 0.3 : 0) }; }).filter((q) => q.v > 1.05).sort((p, q) => q.v - p.v || q.k.era - p.k.era).slice(0, 3) : [];
+      return `${x}<h3>${name}</h3><p>${ok.ok || t === 'river' ? says : esc(ok.why)}</p>${sm > 0.3 ? `<div class="rows"><div><span>Humo que llega</span><span class="${sm > 2 ? 'bad' : ''}">${sm > 2 ? 'Mucho' : sm > 1 ? 'Algo' : 'Poco'}</span></div></div>` : ''}${road || lost ? `<div class="rows">${road ? `<div><span>Abrir el camino</span><span>${num(road)}</span></div>` : ''}${lost ? `<div><span>Se pierde en el viaje</span><span class="bad">${pct(lost)}</span></div>` : ''}</div>` : ''}${best.length ? `<div class="k">Buen lugar para</div><div class="acts">${best.map((q) => `<button class="btn" data-do="card" data-v="${q.k.id}">${q.k.name}${q.s.mult > 1.05 ? ` ${sign((q.s.mult - 1) * 100)} %` : ''}</button>`).join('')}</div>` : ''}`;
     }
     const kd = kind(b.kind), n = nextTier(b.kind), site = siteOf(c, b.lot, b.kind), rows: string[] = [], row = (a: string, v: string, cls = ''): void => { rows.push(`<div><span>${a}</span><span class="${cls}">${v}</span></div>`); };
     if (b.work > 0) row(b.next ? `Se convierte en ${kind(b.next).name}` : 'En obra', `${Math.ceil(b.work / TICKS)} ${Math.ceil(b.work / TICKS) === 1 ? 'mes' : 'meses'}`);
@@ -307,8 +307,9 @@ export class Ui {
     } else if (this.layer !== 'none') {
       any = true;
       for (const b of c.buildings) { const kd = kind(b.kind); if (this.layer === 'energy') { const g = kd.gives?.energy ?? 0, u = kd.uses?.energy ?? 0; if (g) set(b.lot, LUZ, 1); else if (!b.lit && !b.idle) set(b.lot, RED, 1); else if (u) set(b.lot, CAL, 0.35 + Math.min(0.6, u / 40)); } else if (this.layer === 'wear') set(b.lot, b.hurt || b.wear > 0.45 ? RED : CAL, b.hurt ? 1 : 0.15 + b.wear * 1.2); else if (this.layer === 'eff') set(b.lot, b.idle || b.eff < 0.6 ? RED : b.eff > 1.05 ? LUZ : CAL, b.idle ? 0.4 : b.eff < 0.6 ? 0.9 : b.eff > 1.05 ? 0.9 : 0.4); }
+      if (this.layer === 'reach') for (let l = 0; l < LOTS; l++) if (isOpen(c, l) && c.terrain[l] !== 'river') { const s = spillOf(c, l), b = at(c, l); if (b && kind(b.kind).reach) set(l, LUZ, 1); else if (s > 0) set(l, RED, 0.12 + s * 1.3); else set(l, LUZ, 0.42); }
       if (this.layer === 'smoke') for (let l = 0; l < LOTS; l++) { const s = smokeAt(c, l); if (s > 0.25) set(l, RED, 0.12 + s * 0.2); } if (this.layer === 'terrain') for (let l = 0; l < LOTS; l++) { const t = c.terrain[l]; if (t === 'fertile') set(l, [150, 176, 78], 0.8); else if (t === 'ore') set(l, CAL, 0.85); else if (t === 'river' || around(l).some((m) => c.terrain[m] === 'river')) set(l, BLUE, t === 'river' ? 0.9 : 0.45); }
-      leg = { energy: key(LUZ, 'Genera') + key(CAL, 'Gasta') + key(RED, 'A oscuras'), smoke: key(RED, 'Humo: entre más fuerte, peor para vivir'), wear: key(CAL, 'Gastado') + key(RED, 'Por dañarse'), eff: key(LUZ, 'Rinde de más') + key(CAL, 'Normal') + key(RED, 'Rinde poco'), terrain: key([150, 176, 78], 'Fértil') + key(CAL, 'Veta') + key(BLUE, 'Agua cerca'), none: '' }[this.layer];
+      leg = { reach: key(LUZ, 'Llega completo') + key(RED, 'Se pierde en el camino') + '<span class="k">Reparten el centro, los mercados, las estaciones y los puertos</span>', energy: key(LUZ, 'Genera') + key(CAL, 'Gasta') + key(RED, 'A oscuras'), smoke: key(RED, 'Humo: entre más fuerte, peor para vivir'), wear: key(CAL, 'Gastado') + key(RED, 'Por dañarse'), eff: key(LUZ, 'Rinde de más') + key(CAL, 'Normal') + key(RED, 'Rinde poco'), terrain: key([150, 176, 78], 'Fértil') + key(CAL, 'Veta') + key(BLUE, 'Agua cerca'), none: '' }[this.layer];
     }
     const k = any ? `${this.viewing}${d.join('')}` : ''; if (k !== this.layerKey) { this.layerKey = k; this.eng.overlay(any ? d : null); } this.put('legend', this.desk || (this.fam && !this.placing) ? '' : leg);
   }
@@ -351,7 +352,7 @@ export class Ui {
     if (d !== 'demolish') this.sure = 0; this.snd.sfx('click');
     switch (d) {
       case 'crew': this.order({ t: 'crew', n: v === '1' ? 1 : -1 }); return;
-      case 'lot': this.sel = Number(v); this.eng.select = this.sel; this.fam = null; this.desk = null; this.eng.cam.go({ x: ((this.sel % 13) - 6) * 34, z: (Math.floor(this.sel / 13) - 6) * 34, dist: Math.min(this.eng.cam.goal.dist, 170) }); break;
+      case 'lot': this.sel = Number(v); this.eng.select = this.sel; this.fam = null; this.desk = null; this.eng.cam.go({ x: lotX(this.sel), z: lotZ(this.sel), dist: Math.min(this.eng.cam.goal.dist, 170) }); break;
       case 'speed': this.ses.speed = Number(v); this.ses.paused = false; break; case 'pause': this.ses.paused = !this.ses.paused; break; case 'menu': this.onMenu(); return;
       case 'era': this.eraOpen = !this.eraOpen; this.seenEra = true; break; case 'fam': this.openFam(v as Family); return; case 'card': this.choose(v); return;
       case 'advice': this.usedAdvice = true; this.openFam(v as Family, true); if (id && kind(id).era <= this.me.era) this.choose(id); return; case 'desk': this.openDesk(v as Desk); return; case 'rival': this.rival = Number(v); this.desk = 'region'; this.fam = null; break;
@@ -393,8 +394,8 @@ export class Ui {
     this.mouse = { x, y }; const l = this.eng.pick(x / innerWidth, y / innerHeight, this.placing !== null); this.hoverLot = l; const e = this.eng, c = this.me, box = this.el.place!;
     if (this.placing) {
       const can = canPlace(c, this.placing, l); e.hover = l; e.hoverBad = !can.ok; e.ghost = l >= 0 && !c.lots[l] ? { kind: this.placing, lot: l, ok: can.ok, seed: this.seed } : null;
-      const s = l >= 0 && can.ok ? siteOf(c, l, this.placing) : null, kd = kind(this.placing), sm = s && (kd.homes || kd.family === 'services') ? smokeAt(c, l) : 0;
-      box.innerHTML = l < 0 ? '' : can.ok && s ? `<b>${kd.name}${s.mult === 1 ? '' : `: ${sign((s.mult - 1) * 100)} %`}</b>${s.notes.map((n) => `<span class="${s.mult < 1 ? 'bad' : 'lit'}">${esc(n)}</span>`).join('<br>')}${sm > 1 ? `<span class="bad">${sm > 2 ? 'Mucho humo aquí' : 'Llega humo'}</span>` : ''}` : `<span class="bad">${esc(can.ok ? '' : can.why)}</span>`; box.hidden = l < 0; box.style.left = `${Math.min(x, innerWidth - 290)}px`; box.style.top = `${Math.min(y, innerHeight - 160)}px`;
+      const s = l >= 0 && can.ok ? siteOf(c, l, this.placing) : null, kd = kind(this.placing), sm = s && (kd.homes || kd.family === 'services') ? smokeAt(c, l) : 0, road = s ? roadPrice(c, l) : 0;
+      box.innerHTML = l < 0 ? '' : can.ok && s ? `<b>${kd.name}${s.mult === 1 ? '' : `: ${sign((s.mult - 1) * 100)} %`}</b>${s.notes.map((n) => `<span class="${s.mult < 1 ? 'bad' : 'lit'}">${esc(n)}</span>`).join('<br>')}${sm > 1 ? `<span class="bad">${sm > 2 ? 'Mucho humo aquí' : 'Llega humo'}</span>` : ''}${road ? `<span>Más ${num(road)} por abrir el camino</span>` : ''}` : `<span class="bad">${esc(can.ok ? '' : can.why)}</span>`; box.hidden = l < 0; box.style.left = `${Math.min(x, innerWidth - 290)}px`; box.style.top = `${Math.min(y, innerHeight - 160)}px`;
     } else { const shown = this.w.cities[this.viewing]!, q = l >= 0 && !this.desk ? at(shown, l) : undefined; this.signs.over = q ? l : -1; this.signs.name = q ? `${kind(q.kind).name}${q.work || q.idle || q.hurt ? '' : `, ${pct(q.eff)}`}` : ''; e.hover = l; e.hoverBad = false; box.hidden = true; }
   }
   leave(): void { this.signs.over = -1; this.eng.hover = -1; this.eng.ghost = null; this.el.place!.hidden = true; }

@@ -1982,3 +1982,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño vio la pantalla muy llena y la ciudad muy quieta. En una pantalla de 1366×681 la barra y las fichas tapaban media ciudad.
 
 **Qué implica:** lo que se mueve se dibuja en la capa viva (`alive.ts`), encima de la imagen quieta que se afina sola. Nada animado debe entrar en la ciudad quieta: obligaría a dibujarla completa en cada cuadro.
+
+## D-201: en APAGÓN se construye donde se quiera, y la distancia es la que cobra
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** se quita la regla de construir pegado a la ciudad. El límite es el terreno abierto, que crece con cada etapa. Lo que queda lejos paga camino y pierde parte de lo que produce, salvo que haya cerca algo que reparta: mercado, estación, puerto o el centro.
+
+**Por qué:** el dueño pidió más libertad y que el lugar definiera cómo se mueven los recursos. Trazar calles a mano sería trabajo sin decisión, así que los caminos salen solos.
+
+**Qué implica:** el camino y el reparto no se guardan en la partida, se calculan de dónde está cada edificio (`roadsOf` y `haul`). El tamaño del mapa está en `SIDE`; nada debe escribir el número a mano.

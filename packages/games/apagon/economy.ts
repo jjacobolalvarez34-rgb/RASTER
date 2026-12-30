@@ -2,7 +2,7 @@
 import { BASE_PRICE, ERAS, RES, STOCKS, kind, type Family, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { clamp } from './rng.ts';
 import {
-  BLOCS, DT, addMod, around, debtOf, emptyReport, far, isEdge, modOf, pact, persona, tell, winter,
+  BLOCS, CENTER, DT, addMod, around, debtOf, emptyReport, far, modOf, pact, persona, tell, trip, winter,
   type Bloc, type Building, type City, type Flow, type Line, type Report, type World,
 } from './world.ts';
 
@@ -20,6 +20,22 @@ const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = 
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
 export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.92, dificil: 0.96, brutal: 1.12 } as const;
 
+/** A cuántos lotes a la redonda reparte el centro, con carretas y a pie. */
+export const TOWN = 4;
+/** Lo que se pierde por cada lote de viaje que nadie reparte, y lo más que se puede perder. */
+export const SPILL = 0.08, SPILL_MAX = 0.56;
+/** Lotes que le sobran al viaje: de ese lote al sitio que reparte más cerca, menos lo que ese sitio alcanza. */
+export function haul(c: City, lot: number): number {
+  let d = trip(c, lot, CENTER) - TOWN;
+  for (const b of c.buildings) {
+    if (d <= 0) return 0;
+    const r = kind(b.kind).reach;
+    if (r && (b.work <= 0 || b.next) && !b.idle && b.hurt <= 0) d = Math.min(d, trip(c, lot, b.lot) - r);
+  }
+  return Math.max(0, d);
+}
+export const spillOf = (c: City, lot: number): number => Math.min(SPILL_MAX, haul(c, lot) * SPILL);
+
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */
 export function siteOf(c: City, lot: number, id: string): Site {
@@ -35,7 +51,9 @@ export function siteOf(c: City, lot: number, id: string): Site {
   } else if (id === 'molino') { if (near.length - near.filter((l) => c.lots[l]).length >= 6) { mult *= 1.5; notes.push('Espacio abierto: +50 %'); } }
   else if (id === 'tienda') { if (fam('homes') >= 3) { mult *= 1.4; notes.push('Rodeada de viviendas: +40 %'); } }
   else if (id === 'reuso') { if (fam('homes') >= 3) { mult *= 1.6; notes.push('Entre viviendas: +60 %'); } }
-  else if (id === 'portal') { if (isEdge(lot)) { mult *= 1.4; notes.push('Borde del mapa: +40 %'); } }
+  else if (id === 'portal') { if (far(lot, CENTER) >= 7) { mult *= 1.4; notes.push('En las afueras: +40 %'); } }
+  // Quien reparte no pierde nada, y a un árbol le da igual.
+  if (!kd.reach && id !== 'parque') { const x = spillOf(c, lot); if (x > 0) { mult *= 1 - x; notes.push(`Lejos del reparto: −${String(Math.round(x * 100))} %`); } }
   if (id === 'oficinas') {
     const n = Math.min(3, near.filter((l) => builtAt(c, l)?.kind === 'oficinas').length);
     if (n) { mult *= 1 + 0.12 * n; notes.push(`${String(n)} ${n === 1 ? 'torre vecina' : 'torres vecinas'}: +${String(12 * n)} %`); }
@@ -123,6 +141,7 @@ export function stepCity(w: World, c: City): void {
   if (c.eraWork > 0 && --c.eraWork === 0) {
     c.era = Math.min(4, c.era + 1) as City['era'];
     c.needsDoctrine = c.era;
+    if (c.human) tell(w, 'bien', 'La cerca se corrió', `Con la etapa ${ERAS[c.era - 1]?.name ?? ''} se abrió terreno alrededor de la ciudad.`, c.id);
   }
 
   const ready = c.buildings.filter((b) => b.work === 0 || b.next !== null);
@@ -130,7 +149,7 @@ export function stepCity(w: World, c: City): void {
   const K = (b: Building): Kind => info.get(b) as Kind;
 
   // Gente y empleo: primero se llena lo esencial.
-  for (const b of ready) { const kd = K(b); if (!b.idle) rep.jobs += kd.jobs; rep.homes += kd.homes ?? 0; }
+  for (const b of ready) { const kd = K(b); if (!b.idle) rep.jobs += kd.jobs; rep.homes += (kd.homes ?? 0) * (kd.homes ? 1 - spillOf(c, b.lot) : 1); }
   rep.workers = c.people * WORKING;
   const vital = ready.reduce((a, b) => a + (K(b).grid === 'essential' && !b.idle ? K(b).jobs : 0), 0);
   const s1 = vital ? clamp(rep.workers / vital, 0, 1) : 1;
