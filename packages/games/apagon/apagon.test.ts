@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, around, at, bestLot, canPlace, choose, debtOf, goalOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, takePerk, wants, type City, type World,
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, around, at, bestLot, canPlace, choose, debtOf, goalOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, takePerk, upkeepOf, wants, wayOut, type City, type World,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -164,6 +164,21 @@ describe('APAGÓN: la partida', { timeout: 40000 }, () => {
   it('quien no hace nada pierde', () => {
     const w = play(41, 'normal', -1);
     expect(w.over!.winner).not.toBe(0);
+  });
+  it('sin un peso, las tiendas igual consiguen mercancía: de la quiebra se puede salir', () => {
+    const w = fresh(9), c = you(w); expect(act(w, 0, { t: 'build', id: 'mercado', lot: bestLot(c, 'mercado') }).ok).toBe(true); months(w, 8); c.money = 15; c.stock.goods = 0; for (const b of c.buildings) if (kind(b.kind).gives?.goods) b.idle = true;
+    const shops = c.buildings.filter((b) => b.kind === 'tienda' && !b.work).length; expect(shops).toBeGreaterThan(0);
+    months(w, 1); expect(c.rep.flow.goods.bought).toBeGreaterThan(0);
+  });
+  it('cuando se gasta más de lo que entra, dice una salida que sirve', () => {
+    const w = fresh(9), c = you(w); months(w, 1); expect(wayOut(w, c).to).toBe('trade');
+    act(w, 0, { t: 'build', id: 'mercado', lot: bestLot(c, 'mercado') }); months(w, 6); c.stock.material = 400; expect(wayOut(w, c).says).toContain('material');
+    c.stock.material = c.stock.food = c.stock.water = 10; c.policy.tax = 8; c.confidence = 70; expect(wayOut(w, c).says).toContain('impuesto');
+  });
+  it('lo que cuesta cada edificio suma lo mismo que el renglón de mantenimiento', () => {
+    const w = play(5, 'normal', 0.9, (x) => { if (monthOf(x) === 40) x.over = { winner: 0, how: 'indice', month: 40 }; }), c = you(w); w.over = null; w.pending = null; w.recess = null; step(w);
+    const line = c.rep.money.find((l) => l.label === 'Mantenimiento')!.value, sum = c.buildings.filter((b) => b.work === 0 || b.next).reduce((n, b) => n + upkeepOf(w, c, b), 0);
+    expect(Math.abs(sum + line) / sum).toBeLessThan(0.05);
   });
   it('por rondas son ocho metas distintas, se para en cada descanso y gana quien sume más', () => {
     const w = play(3, 'normal', 0.9, undefined, undefined, 'rondas'), r = w.round!;

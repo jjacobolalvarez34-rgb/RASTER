@@ -65,6 +65,8 @@ export interface Report {
   clients: number;
   /** Meses de carbón que les quedan a las plantas. 99 si no queman nada. */
   fuel: number;
+  /** Qué parte de sus empleos llenan los esenciales y los demás. */
+  staff?: [number, number];
 }
 export interface Persona { id: string; name: string; says: string; bold: number; trade: number; money: number; build: Partial<Record<string, number>>; taste: string[] }
 export interface City {

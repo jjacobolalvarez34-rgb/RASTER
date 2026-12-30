@@ -21,6 +21,7 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 - **La red se puede caer.** Pasado el 90 % de carga, o con plantas gastadas, una planta puede dispararse y quedar fuera uno o dos meses. Si las demás no aguantan lo que ella dejaba, caen también: esa es la cascada que da nombre al juego. Se evita con plantas de sobra, mantenimiento y baterías.
 - **Cuadrillas:** limitan cuántas obras van a la vez. Se pueden contratar hasta tres más, con costo de entrada y sueldo mensual.
 - **Un edificio con poca gente cuesta menos** de mantener, para que quien construyó de más pueda levantarse. Si aun así falta plata, el sobregiro se vuelve deuda y al final interviene la Liga.
+- **De la quiebra se puede salir.** Las tiendas consiguen mercancía aunque la caja esté vacía, porque sin mercancía no venden. En Economía están los edificios que más se comen: se pueden apagar, mejorar o demoler. Las rivales hacen lo mismo cuando quedan sin plata.
 - **Mercado de la región:** cinco recursos con precio propio que se mueve según lo que compran y venden las cuatro ciudades. Cada etapa sube el cupo.
 - **Cuatro grupos** (barrios, obreros, comerciantes y técnicos) opinan por separado, y la pantalla dice por qué. Juntos forman la confianza.
 - **Invierno** cada año: menos cosecha y más consumo.
@@ -85,11 +86,12 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Lo que se midió
 
-- Ciudad del jugador manejada por la misma lógica de las rivales, con las alternativas ya puestas: gana 49 de 54 en Aprendiz, 13 de 66 en Normal, 2 de 24 en Difícil, y en Brutal 4 de 48 (medido antes de los edificios pequeños). Con tan pocas partidas, Difícil y Brutal no se distinguen bien por victorias.
-- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 95 % en Normal (las 66 partidas de Normal se midieron con 96 %), 106 % en Difícil y 115 % en Brutal.
-- Las partidas cierran en promedio entre los meses 100 y 116 de 120: de 33 a 39 minutos.
-- Etapas hacia los meses 25, 58 y 87 de 120.
-- **Por rondas** (56 partidas): gana 12 de 14 en Aprendiz, 4 de 28 en Normal y 2 de 14 en Difícil, sin apuntarle a la meta de cada ronda. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72.
+- Ciudad del jugador manejada por la misma lógica de las rivales: gana 24 de 26 en Aprendiz, 6 de 28 en Normal, 4 de 28 en Difícil y 3 de 28 en Brutal.
+- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 95 % en Normal, 106 % en Difícil y 126 % en Brutal.
+- Las partidas cierran en promedio hacia el mes 117 de 120 en Normal (39 minutos) y hacia el 92 en Aprendiz (31 minutos).
+- Etapas hacia los meses 27, 50 y 80 de 120.
+- **Por rondas:** en Normal gana 3 de 14 sin apuntarle a la meta de cada ronda. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72. En Aprendiz (12 de 14) y Difícil (2 de 14) se midió antes de que las rivales aprendieran a salir de la quiebra.
+- **Sin final:** dos partidas de prueba pasaron de los 25 años antes de que la ciudad quebrara. Antes quebraba entre los años 14 y 20.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 
 ## Imagen

@@ -8701,3 +8701,25 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Vistas las pantallas nuevas a 1366 × 768: menú, meta, descanso, etapa, región y final.
 
 **Pendiente del usuario:** probar los dos modos y decir cuál le gusta más; oír la música y ver el tráiler.
+
+## 2026-12-30 — Paso 247: APAGÓN, ciudades que salen de la quiebra
+
+**Cómo se encontró:** probando Sin final a 40 años. La ciudad del jugador quebraba entre los años 14 y 20, y varias rivales quedaban en 20 de dinero desde el año 5, sin construir nada más. También pasaba en la partida normal.
+
+**La causa:** sin plata no se compraban bienes, sin bienes las tiendas no vendían, y sin ventas no había plata. Mientras tanto guardaban material que podían vender.
+
+**Qué se hizo**
+- Las tiendas consiguen mercancía aunque la caja esté vacía. Vale también para el jugador.
+- Las rivales sin plata suben impuestos, venden el material guardado, dejan de pedir préstamos y tumban lo que sobra.
+- **Economía muestra los edificios que más se comen,** por tipo. Al tocar uno lleva al que peor va. La ficha de cada edificio dice lo que cuesta de verdad y lo que deja.
+- **El aviso de "se gasta más de lo que entra" ahora dice la salida:** hacer un mercado, vender lo guardado, surtir las tiendas, tumbar lo que sobra, subir el impuesto o pedir prestado, con la cifra. Al tocarlo abre donde se hace.
+- El consejero pone el mercado entre lo primero. Un robot que no lo construyó pasó 90 meses pegado en Barrio, con 496 de material que no podía vender.
+- Aviso nuevo: entra poco material para tantas obras. Antes decía "Sin material no hay obras" con 694 guardados.
+- **Niveles medidos otra vez.** Brutal subió porque no se notaba más duro que Difícil.
+
+**Cómo se probó**
+- 194 partidas simuladas con las reglas nuevas, contando las de calibrar Brutal. Las rivales de Normal pasan sin plata cerca del 20 % del tiempo; antes de enseñarles a tumbar lo que sobra era cerca del 40 %.
+- 32 pruebas en verde, tres nuevas. Estilo y tipos limpios.
+- Una partida entera en Normal con clics de verdad, siguiendo solo lo que dice la pantalla: 496 clics, 93 obras, cero errores. Industria en el mes 32, Concreto en el 57 y Neón en el 89. La ganó una rival.
+
+**Pendiente del usuario:** jugar una partida y decir si se entiende por qué va perdiendo plata cuando la pierde.

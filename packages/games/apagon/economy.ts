@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.95, dificil: 1.06, brutal: 1.15 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.95, dificil: 1.06, brutal: 1.26 } as const;
 
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */
@@ -136,6 +136,7 @@ export function stepCity(w: World, c: City): void {
   const s1 = vital ? clamp(rep.workers / vital, 0, 1) : 1;
   const rest = rep.jobs - vital;
   const s2 = rest > 0 ? clamp((rep.workers - vital * s1) / rest, 0, 1) : 1;
+  rep.staff = [s1, s2];
   const employed = Math.min(rep.workers, rep.jobs);
   const idleShare = rep.workers > 0 ? 1 - employed / rep.workers : 0;
   const mood = unrest(c);
@@ -252,10 +253,12 @@ export function stepCity(w: World, c: City): void {
   const urgent = [...STOCKS].filter(buys).sort((a, b) => months(a) - months(b));
   for (const r of urgent) {
     const fuel = needMat / DT;
-    const gap = (r === 'material' ? Math.max(target(r) * 0.3, fuel * 2.5, step) : target(r)) - c.stock[r];
+    const shop = r === 'goods' ? usesOf('goods') : 0;
+    let gap = (r === 'material' ? Math.max(target(r) * 0.3, fuel * 2.5, step) : target(r)) - c.stock[r];
     if (gap <= 0) continue;
     // Lo de comer y beber, y el carbón de las plantas, se compran aunque duela; lo demás, solo si hay con qué.
-    if (r !== 'food' && r !== 'water' && !(r === 'material' && c.stock.material < fuel * 1.2) && c.money < 60) continue;
+    // Los bienes de las tiendas también: sin mercancía no venden, y sin vender no hay cómo salir de la quiebra.
+    if (r !== 'food' && r !== 'water' && !(r === 'material' && c.stock.material < fuel * 1.2) && c.money < 60) { gap = Math.min(gap, shop * 1.1 * DT - c.stock.goods); if (r !== 'goods' || gap <= 0) continue; }
     const got = buy(r, Math.min(gap, (f[r].need * 1.3 + gap * 0.5) * DT));
     c.stock[r] += got;
     if (f[r].short > 0 && got > 0) { const x = Math.min(got, f[r].short * DT); c.stock[r] -= x; f[r].short -= x / DT; f[r].used += x / DT; }
@@ -286,10 +289,9 @@ export function stepCity(w: World, c: City): void {
   pay('Negocios', shops * rep.clients * modOf(c, 'xMoney'));
   // Una ciudad grande cuesta más que la suma de sus partes: oficinas, papeles y gente que los firma.
   pay('Gobierno', -(c.people * 0.03 * c.era + Math.pow(ready.length, 1.45) * 0.05 * c.era));
-  const careCost = [0.62, 1, 1.55][c.policy.care] ?? 1;
   if (c.hired) pay('Cuadrillas contratadas', -c.hired * crewWage(c));
   // Un edificio sin gente cuesta menos: así quien construyó de más puede levantarse.
-  pay('Mantenimiento', -ready.reduce((a, b) => a + K(b).upkeep * (b.idle ? 0.4 : 0.4 + 0.6 * (K(b).jobs ? (K(b).grid === 'essential' ? s1 : s2) : 1)) * (1 + 0.6 * b.wear) * (K(b).era > 2 ? 1.35 : 1), 0) * careCost * modOf(c, 'xUpkeep') * (1 + 0.35 * clamp(w.market.inflation, 0, 1)));
+  pay('Mantenimiento', -ready.reduce((a, b) => a + upkeepOf(w, c, b), 0));
   for (const s of w.sieges) if (s.to === c.id && s.until > w.tick) {
     const by = w.cities[s.by], toll = c.rep.gdp * TOLL;
     if (by) { by.money += toll * DT; pay(`Peaje de ${by.name}`, -toll); }
@@ -393,4 +395,18 @@ export function bail(w: World, c: City): void {
   addMod(w, c, 'intervenida', 'La Liga manda en las cuentas', 'xBuild', 1.3, 12);
   addMod(w, c, 'intervenida', 'La Liga manda en las cuentas', 'comerciantes', -10, 12);
   tell(w, c.human ? 'grave' : 'rival', `La Liga interviene ${c.name}`, c.human ? 'No había con qué pagar. Perdonan parte de la deuda y las obras cuestan 30 % más durante un año. A la tercera, pierdes la ciudad.' : `${persona(c.persona)?.name ?? c.name} no pudo pagar sus deudas.`, c.id);
+}
+
+/** Lo que cuesta mantener un edificio este mes: con su gente, su desgaste y el cuidado que se escogió. */
+export function upkeepOf(w: World, c: City, b: Building): number {
+  const kd = kind(b.kind), [s1, s2] = c.rep.staff ?? [1, 1], staff = kd.jobs ? (kd.grid === 'essential' ? s1 : s2) : 1;
+  return kd.upkeep * (b.idle ? 0.4 : 0.4 + 0.6 * staff) * (1 + 0.6 * b.wear) * (kd.era > 2 ? 1.35 : 1) * ([0.62, 1, 1.55][c.policy.care] ?? 1) * modOf(c, 'xUpkeep') * (1 + 0.35 * clamp(w.market.inflation, 0, 1));
+}
+/** Lo que un edificio deja y lo que se come al mes, a los precios de hoy. No cuenta lo que no se vende: techo, salud o votos. */
+export function balanceOf(w: World, c: City, b: Building): { gives: number; costs: number } {
+  const kd = kind(b.kind); if (b.work && !b.next) return { gives: 0, costs: 0 };
+  let gives = 0, costs = upkeepOf(w, c, b); if (b.idle) return { gives, costs };
+  gives += (kd.money ?? 0) * b.eff * c.rep.clients * modOf(c, 'xMoney');
+  for (const r of RES) { gives += (kd.gives?.[r] ?? 0) * b.eff * w.market.price[r]; costs += (kd.uses?.[r] ?? 0) * w.market.price[r]; }
+  return { gives, costs };
 }

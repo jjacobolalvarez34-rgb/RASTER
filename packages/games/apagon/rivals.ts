@@ -1,8 +1,8 @@
 // APAGÓN: cómo piensan las otras ciudades. También sirve de consejero: es la misma cuenta, dicha en voz alta.
 import { DOCTRINES, KINDS, kind, nextTier, type Family, type Kind, type Res, type Stock } from './catalog.ts';
 import { between, clamp, pick, roll } from './rng.ts';
-import { BLOCS, CENTER, LOTS, around, debtOf, far, pact, persona, winter, type City, type World } from './world.ts';
-import { WORKING, creditOf, peopleNeed, siteOf, smokeAt } from './economy.ts';
+import { BLOCS, CENTER, LOTS, PEOPLE, around, debtOf, far, pact, persona, winter, type City, type World } from './world.ts';
+import { WORKING, balanceOf, creditOf, peopleNeed, siteOf, smokeAt } from './economy.ts';
 import { goalOf } from './rounds.ts';
 import { MAX_HIRED, act, bankDebt, busy, canBuild, canPlace, canUpgrade, crewPrice, crews, eraNeeds, type Op } from './actions.ts';
 
@@ -38,8 +38,10 @@ export function wants(w: World, c: City): Want[] {
   if (c.era >= 2 && g > 0) out.push({ family: 'goods', weight: 1.1 + g * 2, why: 'Faltan bienes en las tiendas' });
   const quota = c.rep.quota + comingOf(c, (k) => k.quota ?? 0);
   if ((c.rep.quotaUsed > c.rep.quota * 0.88 && quota < c.people * (0.16 + 0.05 * c.era)) || quota < c.people * 0.12) out.push({ family: 'trade', weight: 1.4, why: 'El comercio va al tope' });
+  // Sin mercado no entra ni sale nada: ni mercancía para las tiendas ni plata por lo que sobra.
+  if (quota < 1 && c.people > 55) out.push({ family: 'trade', weight: 3, why: 'Sin mercado no se compra ni se vende' });
   const m = f.material.made + coming(c, 'material') - f.material.need - comingOf(c, (k) => k.uses?.material ?? 0);
-  if (m < ([0, 7, 20, 48, 90][c.era] ?? 0)) out.push({ family: 'material', weight: 1.9 + (c.stock.material < 30 * c.era ? 1.2 : 0), why: 'Sin material no hay obras' });
+  if (m < ([0, 7, 20, 48, 90][c.era] ?? 0)) out.push({ family: 'material', weight: 1.9 + (c.stock.material < 30 * c.era ? 1.2 : 0), why: c.stock.material < 30 * c.era * c.era ? 'Sin material no hay obras' : 'Entra poco material para tantas obras' });
   if (c.rep.smoke > 1.1 && c.buildings.filter((b) => b.kind === 'parque').length < 4 + c.era * 2) out.push({ family: 'power', id: 'parque', weight: 1 + (c.rep.smoke - 1) * 0.9, why: 'El humo llega a las casas' });
   const count = (id: string): number => c.buildings.filter((b) => b.kind === id || b.next === id).length;
   if (c.era >= 2 && c.rep.security < c.people / 520 && c.people > 300) out.push({ family: 'power', id: 'cuartel', weight: 1.1, why: 'Hay muchos robos' });
@@ -51,6 +53,22 @@ export function wants(w: World, c: City): Want[] {
   if (goal) { const x = out.find((q) => q.family === goal.build && !q.id); if (x) x.weight += 1.3; else out.push({ family: goal.build, weight: 1.6, why: goal.name, ...(goal.build === 'power' ? { id: c.era > 2 ? 'agencia' : c.era > 1 ? 'radio' : 'parque' } : {}) }); }
   if (!out.length) out.push({ family: 'money', weight: 0.9, why: 'Hace falta entrar más dinero' }, { family: 'homes', weight: 0.8, why: 'La ciudad puede crecer' });
   return out.sort((a, b) => b.weight - a.weight);
+}
+
+export interface WayOut { says: string; to: 'economy' | 'trade' | 'goods' | 'homes' }
+/** Cuando se gasta más de lo que entra: la salida que más sirve hoy, con su cifra. */
+export function wayOut(w: World, c: City): WayOut {
+  const r = c.rep, f = r.flow, quota = r.quota + comingOf(c, (k) => k.quota ?? 0), n = (v: number): string => Math.round(v).toLocaleString('es-CO');
+  const pile = (['material', 'food', 'goods', 'water'] as Stock[]).map((x) => ({ x, v: Math.max(0, c.stock[x] - f[x].need * 3) * w.market.price[x] })).sort((a, b) => b.v - a.v)[0]!;
+  const shops = c.buildings.filter((b) => !b.work && !b.idle && kind(b.kind).money && kind(b.kind).uses?.goods).length;
+  const name = { material: 'material', food: 'comida', goods: 'bienes', water: 'agua' }[pile.x as 'food'];
+  if (quota < 1) return { says: 'Un mercado deja vender lo que sobra y surte las tiendas', to: 'trade' };
+  if (pile.v > 90 * c.era * c.era) return { says: `Tienes ${n(c.stock[pile.x])} de ${name}. Vende una parte en Economía`, to: 'economy' };
+  if (shops > 1 && c.stock.goods < 1 && f.goods.made + f.goods.bought < f.goods.need * 0.6) return { says: 'Las tiendas no tienen qué vender. Produce bienes o sube el cupo', to: r.quotaUsed > r.quota * 0.9 ? 'trade' : 'goods' };
+  if (r.jobs > r.workers * 1.3) return { says: `${n((r.jobs - r.workers) * PEOPLE)} empleos vacíos. Apaga o tumba lo que más se come`, to: 'economy' };
+  if (c.policy.tax < 16 && c.confidence > 50) return { says: `El impuesto está en ${n(c.policy.tax)} %. La gente aguanta un poco más`, to: 'economy' };
+  const room = creditOf(c) - debtOf(c); if (debtOf(c) < creditOf(c) * 0.35 && room > 60) return { says: `Te prestan hasta ${n(room)}. Sirve si es para algo que deje plata`, to: 'economy' };
+  return { says: 'Mira en Economía qué se la está comiendo', to: 'economy' };
 }
 
 /** El mejor lote para un edificio, o −1. */
@@ -104,6 +122,14 @@ export function buildFor(w: World, c: City, x: Want): 'done' | 'save' | 'no' {
   return 'save';
 }
 
+/** Con la mitad de los empleos vacíos, cada edificio de más le quita gente a los demás: se tumba el que peor cuenta deja. */
+function prune(w: World, c: City): void {
+  const f = c.rep.flow, spare = (r: Res): boolean => f[r].made > f[r].need * 1.5;
+  const of = c.buildings.filter((b) => { const k = kind(b.kind); return !b.work && !k.homes && !k.unique && k.jobs > 0 && k.family !== 'services' && !(['energy', 'water', 'food', 'material', 'goods'] as Res[]).some((r) => (k.gives?.[r] ?? 0) > 0 && !spare(r)); });
+  const left = (b: City['buildings'][number]): number => { const v = balanceOf(w, c, b); return v.gives - v.costs; };
+  const x = of.sort((a, b) => left(a) - left(b))[0]; if (x && left(x) < 0) act(w, c.id, { t: 'demolish', lot: x.lot });
+}
+
 /** Un mes de una ciudad manejada por la máquina. `skill` de 0 a 1: qué tanto acierta. */
 export function think(w: World, c: City, skill = 1): void {
   const p = persona(c.persona), r = w.rng;
@@ -112,17 +138,21 @@ export function think(w: World, c: City, skill = 1): void {
     act(w, c.id, { t: 'doctrine', id: (list.find((d) => p?.taste.includes(d.id)) ?? pick(r, list)).id });
   }
   // Impuestos: lo que aguante la gente.
-  const t = c.policy.tax;
-  if (c.confidence < 46 && t > 12) act(w, c.id, { t: 'tax', v: t - 2 });
+  // Sin plata se aprieta: impuesto más alto, se vende el material guardado y no se pide más.
+  const t = c.policy.tax, net = c.rep.money.reduce((a, l) => a + l.value, 0), broke = c.money < 45 * c.era && (net < 0 || debtOf(c) > creditOf(c) * 0.4);
+  c.policy.keep.material = broke ? 0.4 : 2;
+  if (broke && c.confidence > 38 && t < 24) act(w, c.id, { t: 'tax', v: t + 1 });
+  else if (c.confidence < (broke ? 36 : 46) && t > 12) act(w, c.id, { t: 'tax', v: t - 2 });
   else if (c.confidence > 60 && t < 26) act(w, c.id, { t: 'tax', v: t + 1 });
   const short = c.rep.flow.food.short + c.rep.flow.water.short;
   if (c.policy.ration ? short === 0 && c.stock.food > c.rep.flow.food.need : short > 1) act(w, c.id, { t: 'ration', v: !c.policy.ration });
   const wear = c.buildings.reduce((a, b) => a + b.wear, 0) / Math.max(1, c.buildings.length);
   act(w, c.id, { t: 'care', v: wear > 0.2 && c.money > 200 ? 2 : wear < 0.03 ? 1 : c.policy.care });
   c.policy.keep.food = 3; c.policy.keep.water = 2;
+  if (broke && c.rep.jobs > c.rep.workers * 1.3) prune(w, c);
   // Deuda: se pide para crecer, no para sobrevivir.
   const debt = debtOf(c), lim = creditOf(c);
-  if (c.money < 130 * c.era * c.era && debt < lim * 0.45 && c.confidence > 45) act(w, c.id, { t: 'loan', n: lim * 0.22 });
+  if (c.money < 130 * c.era * c.era && debt < lim * 0.45 && c.confidence > 45 && !broke) act(w, c.id, { t: 'loan', n: lim * 0.22 });
   else if (c.money > 420 * c.era * c.era && debt > 0) act(w, c.id, { t: 'repay', n: c.money * 0.35 });
 
   const needs = eraNeeds(c);
