@@ -33,6 +33,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     - Esto levanta lo que estaba detenido en "más oficio de televisión". Las cámaras que ya hay en carrera no se cambian.
   - **Señal del dueño (2026-12-29): "necesito que hagas todo, de lo urgente que te dije para abajo", DAKART, PULSO y RASTER.** Se hace en este orden y se sigue con lo demás de la lista.
 - [**en curso**, señal del dueño 2026-12-29 en la noche] **APAGÓN: el juego de ciudad y superpotencias.** Documento: `docs/juegos/APAGON.md`.
+  - [ ] **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
   - **La orden:** trabajar toda la noche, sin parar, para que lo pruebe al levantarse. Juego solo, en el navegador; los eventos con RASTER se miran después.
   - Interfaz y juego "chéveres", difícil de ganar, con mucha información que haga pensar pero que se entienda, y con la calidad gráfica del prototipo.
   - Más tipos de edificios: se empieza con cosas pequeñas, no con gigantes.
