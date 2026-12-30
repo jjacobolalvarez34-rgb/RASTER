@@ -8771,3 +8771,18 @@ Las reglas y lo que se dejó por fuera están en D-176.
 1. Recompilar la pantalla y ver las cartas y los sucesos nuevos a 1366 × 768.
 2. Armar el tráiler nuevo, revisarlo por cuadros y sacar la copia para celular.
 3. Repetir la prueba de clics al azar con las reglas de los Pasos 247 a 251.
+
+## 2026-12-30 — Paso 252: APAGÓN, que los niveles se noten
+
+**Cómo se encontró:** al medir con los sucesos nuevos, Normal (6 de 24) y Difícil (8 de 30) salían iguales.
+
+**Qué se hizo:** en Normal las rivales producen 87 % de lo que produce el jugador; antes 95 %. Los otros niveles quedan igual.
+
+**Cómo se probó:** partidas simuladas de diez años, ganadas por la ciudad del jugador:
+- Aprendiz: 24 de 26.
+- Normal: 21 de 40, con los tres finales de victoria repartidos.
+- Difícil: 12 de 70.
+- Brutal: 2 de 30.
+- Por rondas: 12 de 15 en Aprendiz, 11 de 30 en Normal y 0 de 15 en Difícil.
+
+Falta correr todas las pruebas juntas: se hace al terminar la grabación del tráiler, que tiene ocupado el equipo.
