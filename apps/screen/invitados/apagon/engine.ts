@@ -88,7 +88,26 @@ export class Engine {
   private booted = false; private noiseDone = false;
   private light = new Float32Array(LOTS * SLOTS * 8);
   private overlayOn = false;
-  readonly quake = { x: 0, y: 0 };
+  /** Escenario del nombre: qué se arma en ciertos lotes, y la ventana que tiene luz propia. */
+  private mark: { world: World; makes: Map<number, (k: Kit) => void>; win: Pack | null; lot: number; lit: number } | null = null;
+  stage(world: World, makes: Map<number, (k: Kit) => void>, win: (k: Kit) => void, lot: number): void {
+    this.drop(this.mark?.win ?? null); const k = new Kit(3, 1, 4); win(k); this.mark = { world, makes, win: this.pack(k.out.cubes, k.out.top), lot, lit: 0 }; this.sync(world, world.cities[0]!);
+  }
+  /** Desde dónde empieza el agua en el escenario del nombre. */
+  private readonly sea = 25;
+  private drawWin(p: Prog): void { const k = this.mark!, w = k.win, gl = this.gl; if (!w || (this.lots[k.lot]?.grow ?? 0) < 0.9) return; p.f('uO', lotX(k.lot), 0, lotZ(k.lot)).f('uR', 1, 0).f('uGrow', 1e4).f('uS', k.lit, 0, k.lit, 0); gl.bindVertexArray(w.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, w.n); }
+  /** La cámara se puso a mano: este cuadro es de movimiento. */
+  moving(): void { this.moveOnce = true; }
+  get staged(): boolean { return !!this.mark && this.mark.world === this.world; }
+  /** Pone luz, altura o la ventana a mano. Solo para la entrada y el tráiler. */
+  set(v: { lot?: number; lit?: number; grow?: number; win?: number; far?: number }): void {
+    const q = v.lot === undefined ? null : this.lots[v.lot]!; let hit = false;
+    if (q && v.lit !== undefined && q.lit !== v.lit) { q.lit = q.litTo = v.lit; hit = this.lampsDirty = true; }
+    if (q && v.grow !== undefined && q.grow !== v.grow) { q.grow = q.growTo = v.grow; hit = true; }
+    if (v.win !== undefined && this.mark && this.mark.lit !== v.win) { this.mark.lit = v.win; hit = this.lampsDirty = true; }
+    if (v.far !== undefined) for (const f of this.far) if (f.id >= 0 && f.lit !== v.far) { f.lit = v.far; hit = true; }
+    if (hit) { this.since = 0; this.restless = Math.max(this.restless, 0.2); }
+  }
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -239,7 +258,9 @@ export class Engine {
     const b = c.lots[l] ? at(c, l) : undefined; q.dirty = false;
     this.drop(q.main); this.drop(q.crane); q.main = null; q.crane = null;
     let built: Built;
-    if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
+    const own = this.staged ? this.mark!.makes.get(l) : undefined;
+    if (own) { const k = new Kit(l * 31 + 5, 1, 4); own(k); built = k.out; q.rot = 0; }
+    else if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
     else { const near = around(l).some((m) => c.lots[m]); built = wild(c.terrain[l] ?? 'plain', this.world!.seed + l * 31 + c.id * 977, near ? 1 : 0.7, near); q.rot = 0; if (c.terrain[l] === 'river') built = this.offRiver(built, l); }
     q.built = built;
     const co = Math.round(Math.cos(q.rot)), si = Math.round(Math.sin(q.rot));
@@ -263,7 +284,8 @@ export class Engine {
     const gl = this.gl, a = this.light, W = LOTS * SLOTS, map = new Float32Array(39 * 39 * 4), cell = CITY / 39; a.fill(0);
     this.lots.forEach((q, l) => {
       const on = this.city?.lots[l] ? q.lit : 0, base = on * (0.10 + 0.05 * this.era), gl2: { x: number; z: number; r: number; g: number; b: number; f: number }[] = [];
-      q.glows.forEach((g, i) => { const k = (l * SLOTS + i) * 4; a.set([g.x, g.y, g.z, 0], k); a.set([g.r, g.g, g.b, g.f * 0.62 * on], W * 4 + k); gl2.push({ x: g.x, z: g.z, r: g.r, g: g.g, b: g.b, f: g.f * on * 0.0075 * Math.exp(-g.y / 26) }); });
+      const shine = this.staged && l === this.mark!.lot ? this.mark!.lit : on;
+      q.glows.forEach((g, i) => { const k = (l * SLOTS + i) * 4; a.set([g.x, g.y, g.z, 0], k); a.set([g.r, g.g, g.b, g.f * 0.62 * shine], W * 4 + k); gl2.push({ x: g.x, z: g.z, r: g.r, g: g.g, b: g.b, f: g.f * shine * 0.0075 * Math.exp(-g.y / 26) }); });
       if (on > 0) gl2.push({ x: lotX(l), z: lotZ(l), r: 1, g: 0.62, b: 0.3, f: base });
       for (const g of gl2) { const cx = (g.x / CITY + 0.5) * 39 - 0.5, cz = (g.z / CITY + 0.5) * 39 - 0.5; for (let j = Math.max(0, Math.floor(cz - 3)); j <= Math.min(38, cz + 3); j++) for (let i = Math.max(0, Math.floor(cx - 3)); i <= Math.min(38, cx + 3); i++) { const d = ((i - cx) ** 2 + (j - cz) ** 2) * cell * cell, f = g.f * Math.exp(-d / 420), k = (j * 39 + i) * 4; map[k]! += g.r * f; map[k + 1]! += g.g * f; map[k + 2]! += g.b * f; } }
     });
@@ -347,10 +369,18 @@ export class Engine {
     }
     p.f('uTint', 0, 0, 0, 0);
     for (const f of this.far) if (f.id < 0 || sees(fr, f.x, 40, f.z, 180)) { p.f('uO', f.x, 0, f.z).f('uR', Math.cos(f.rot), Math.sin(f.rot)).f('uGrow', 1e4).f('uS', f.lit, 0, f.lit, 0); gl.bindVertexArray(f.pack.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, f.pack.n); count += f.pack.n; }
+    if (this.staged) this.drawWin(p);
     this.stats.cubes = count;
+    if (this.staged) {
+      // El agua del frente: la ciudad otra vez, de cabeza, con el espejo un poco torcido en cada pasada para que se riegue.
+      const a = this.time * 7.3 + this.n * 2.39996, r = Math.sqrt((this.n * 0.61803 + this.jt * 0.381966) % 1), M = new Float32Array([1, 0, 0, 0, Math.cos(a) * r * 0.045, -1 - Math.sin(a) * r * 0.10, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      p.m('VP', mul(m.VP, M)); gl.frontFace(gl.CW); gl.colorMask(true, true, true, true);
+      for (const [, l] of list) { const y = yOf(l); if (y < 3) continue; const q = this.lots[l]!; p.f('uS', q.lit, q.wear, q.lit > 0.05 ? q.lit : 0, 0); this.draw(p, q, l, (k) => k.big); }
+      this.drawWin(p); gl.frontFace(gl.CCW); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    }
     gl.disable(gl.CULL_FACE);
-    const g = this.skin(this.p.ground.use()); g.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).f('uEra', this.era).f('uTraffic', this.traffic).t('sh', 0, this.tShadow).t('no', 3, this.tNoise).t('lm', 4, this.tMap).t('tG', 5, this.tG).t('tW', 6, this.tW).t('tO', 7, this.tO);
-    gl.uniform1fv(g.u('rv'), this.river); gl.bindVertexArray(this.plane); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const g = this.skin(this.p.ground.use()); g.f('uSea', this.staged ? this.sea : 1e6); g.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).f('uEra', this.era).f('uTraffic', this.traffic).t('sh', 0, this.tShadow).t('no', 3, this.tNoise).t('lm', 4, this.tMap).t('tG', 5, this.tG).t('tW', 6, this.tW).t('tO', 7, this.tO);
+    gl.uniform1fv(g.u('rv'), this.river); gl.bindVertexArray(this.plane); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
     this.skin(this.p.sky.use()).f('F', ...m.F).f('R', ...m.R).f('U', ...m.U).f('ta', m.as / m.t, 1 / m.t).f('uSun', ...this.look.dir).t('no', 3, this.tNoise); this.tri();
   }
   private bloom(t: WebGLTexture, s: Size): void {

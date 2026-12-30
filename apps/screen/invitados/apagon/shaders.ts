@@ -66,7 +66,7 @@ export const GROUND_VS = `${HEAD}
 layout(location=0)in vec2 p;uniform mat4 VP;out vec3 w;void main(){w=vec3(p.x,0.,p.y);gl_Position=VP*vec4(w,1);}`;
 export const GROUND_FS = `${HEAD}${LIT}
 in vec3 w;out vec4 O;
-uniform sampler2D tG,tW,tO,lm;uniform float rv[17];uniform float uEra,uCity,uTraffic;
+uniform sampler2D tG,tW,tO,lm;uniform float rv[17];uniform float uEra,uCity,uTraffic,uSea;
 /* tG: r construido, g luz, b obra. tW: r fértil, g veta, b bosque, a construido suave. tO: color de aviso por lote. */
 const float P=34.;
 vec4 lot(vec2 i){if(any(lessThan(i,vec2(0)))||any(greaterThan(i,vec2(12.))))return vec4(0);return texelFetch(tG,ivec2(i),0);}
@@ -89,6 +89,7 @@ void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+6.5,li=floor(lc),a=(fr
  float rd=river(g);float hw=9.+min(26.,max(0.,max(abs(g.x),abs(g.y))-240.)*.08);float wet=0.;
  if(rd<hw+3.4){float bank=rd+(z1.r-.5)*2.6;if(road>.5&&rd<hw+1.){b=mix(b,mix(vec3(.16,.11,.07),TM[0],paved)*(.75+.5*step(.1,fract(g.x*.5+g.y*.5))),.8);}else{b=mix(b,TG[3]*.8,smoothstep(hw+3.,hw+1.,bank));wet=smoothstep(hw+.5,hw-.4,bank);b=mix(b,TG[4]*(.6+.5*z.r),wet);}}
  b=mix(b,vec3(.60,.65,.70)*TG[7].z,(1.-wet)*(1.-road*.55)*snow(z1.r*.6+z2.g*.45));
+ float mar=step(uSea,g.y);if(mar>.5){b=mix(TG[3]*.35,TG[4]*.35,smoothstep(uSea,uSea+.6,g.y));road=0.;gl=0.;wet=smoothstep(uSea,uSea+.6,g.y);z1=mix(z1,texture(no,g*vec2(.02,.12)),.8);}
  float vi=shade(w,vec3(0,1,0));vec3 I=Lc*vi*L.y*2.6*(1.-.5*wet)+haze(0.)*1.6;
  vec3 lmC=texture(lm,g/uCity+.5).rgb;I+=lmC*3.2;
  if(road>.5){
@@ -97,7 +98,8 @@ void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+6.5,li=floor(lc),a=(fr
  vec3 c=b*I;if(wet>.01||gl>.01){vec3 nn=normalize(vec3((z1.r-.5)*.5,1.,(z1.g-.5)*.5));vec3 R=reflect(normalize(w-eye),nn);float fr=.06+.94*pow(1.-max(dot(-normalize(w-eye),vec3(0,1,0)),0.),4.);E+=haze(10.+R.y*170.)*fr*(wet*1.3+gl*.35)+lmC*wet*1.7*(.4+z1.g);}
  vec4 ov=in_?texelFetch(tO,ivec2(li),0):vec4(0);
  if(ov.a>.01){float hat=step(.5,fract((a.x+a.y)*.16));float in2=step(max(k.x,k.y),13.2);E+=ov.rgb*ov.a*in2*(.16+.12*hat+.9*frame(a,13.,.5));c*=1.-.45*ov.a*in2;}
- O=vec4(fogged(c,E,w,D),1);}`;
+ float si=mar*wet*(.30+.45*pow(1.-max(dot(normalize(eye-w),vec3(0,1,0)),0.),3.))*(.62+.76*smoothstep(.3,.7,texture(no,g*vec2(.012,.16)).r));
+ O=vec4(fogged(c,E,w,D),1.-min(si,.9));}`;
 
 export const QUAD_VS = `#version 300 es
 out vec2 u;void main(){u=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(u*2.-1.,.99999,1);}`;
