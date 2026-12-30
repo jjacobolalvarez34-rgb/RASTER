@@ -210,10 +210,13 @@ Hasta veinte, cada quien en su computador, en cualquiera de los mapas (D-130, D-
 - **Manda quien la creó:** escoge mapa y dificultad, da la salida y puede **expulsar** (se confirma apretando dos veces). El expulsado no vuelve a entrar a esa sala. Si quien manda se va, manda otro.
 - **Rivales de la máquina** (D-176): de cero a siete. Los lleva el computador de quien manda. Si se va, los que iban corriendo se quedan por el camino. Si la sala se llena, le dejan el puesto a la gente.
 - **El rally con amigos** (D-176): las catorce etapas en orden, desde la que se escoja, con tabla acumulada.
+  - **El carro y los repuestos pasan de una etapa a otra** (D-203), como en el rally de uno. Se empieza con 3 repuestos. Ganar una etapa da 2 y cualquier otro puesto da 3. Quien no llega recibe 3 y el carro vuelve remolcado, con parte del daño arreglado.
+  - **Taller,** en la sala entre etapas: cada arreglo gasta un repuesto. Cambiar de carro no borra los golpes del otro. Los rivales de la máquina salen enteros.
+  - **Presentación:** la tierra y la ruta, con sus voces, unos 15 segundos antes de cada etapa. Se ve una vez, se puede saltar y se apaga en Ajustes. Quien la salta espera a los demás. En pantalla dividida no sale.
   - Quien no llega suma el tiempo del último más cinco minutos. Si no llega nadie, la etapa se repite.
   - Quien entra a mitad arranca con el tiempo del último de la tabla.
   - Se oyen Chucho, Marisol y Berta. No se nombra a los rivales que no corren, y no salen los carros varados del guion. Entre amigos sí se pueden ayudar (D-183).
-  - Cada quien sale con el carro entero y tres repuestos. Los golpes no pasan a la etapa siguiente, y no toca el rally guardado de nadie.
+  - No toca el rally guardado de nadie.
 - **Una sala publicada antes de esto** no muestra expulsar, rivales, rally, ayuda ni penalizaciones: el juego solo ofrece lo que la sala sabe hacer.
 - **En carrera:** nombre y distancia sobre cada carro, y los amigos siempre a la vista en la carta de la Travesía. La pausa no detiene la carrera.
 - **Si se cae la conexión** el juego intenta volver durante 20 segundos. Mientras tanto ese carro frena y no estorba.

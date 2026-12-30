@@ -8974,3 +8974,20 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** 43 pruebas de reglas en verde y toques al azar en las cuatro etapas, 10 segundos en cada una, sin errores.
 
 **Qué sigue:** que el dueño juegue otra en Normal y diga si se siente mejor.
+
+## 2026-12-30 — Paso 265: DAKART, el rally con amigos ya se siente un rally
+
+**Por qué:** era lo que quedaba anotado del rally con amigos (D-176). El dueño salió y pidió avanzar en lo pendiente.
+
+**Qué se hizo** (D-203)
+- **Los golpes y los repuestos pasan de una etapa a otra,** y los demás ven el carro golpeado desde la salida, sin que suene como un choque nuevo.
+- **Taller en la sala,** entre etapas, y un renglón que dice con qué se volvió: repuestos ganados o carro remolcado.
+- **Presentación de cada etapa** antes de salir, para todos a la vez. La sala dice en qué campamento están y qué viene, sin nombrar rivales que no corren.
+- **La etapa que sigue se va armando** mientras están en la sala.
+- **Un arreglo:** quien se salía mientras los demás cargaban quedaba como si estuviera corriendo. Ahora se avisa que no va.
+
+**Cómo se probó:** dos jugadores en dos ventanas con una sala local, dos etapas seguidas: presentación en los dos, uno la salta y espera, golpes, cierre, taller y salida con el carro como quedó. Sin errores. Las 466 pruebas de DAKART y su sala, en verde. Falta con dos equipos de verdad y por internet.
+
+**Efectos reducidos, cerrado:** DAKART y la pantalla se ven igual con y sin la opción de Windows (mismas animaciones, misma imagen). Las pruebas largas de PULSO pasaron: 12 de 12.
+
+**Pendiente del usuario:** correr dos etapas del rally con alguien y decir si los repuestos alcanzan.

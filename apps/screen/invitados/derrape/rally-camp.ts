@@ -34,13 +34,14 @@ export interface Desk {
   outcome: () => Outcome | { place: number; won: number } | null;
 }
 const CAMP = 'En el campamento';
-const kitText = (n: number): string => (n === 1 ? '1 repuesto' : `${n} repuestos`);
+export const stateOf = (c: Career): string => (c.body.health > 85 && c.body.parts.every((v) => v < 0.12) ? 'entero' : c.body.health > 50 ? 'golpeado' : 'muy dañado');
+export const kitText = (n: number): string => (n === 1 ? '1 repuesto' : `${n} repuestos`);
 const behind = (s: number): string => { const t = Math.round(s); return `+${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 export function rallyScreens(d: Desk): Record<string, { title: string | (() => string); sub: () => string; rows: () => Row[]; info: () => string; back: string }> {
   const now = (): Career => d.career()!, back: Row = { name: 'Volver al campamento', as: 'atras', go: () => d.back('rally') };
   const board = (c: Career): string => `<ol class="table">${table(c).map((q, i) => `<li${q.name === 'yo' ? ' class="me"' : ''}><b>${i + 1}</b><span>${q.name === 'yo' ? 'Tú' : d.esc(q.name)}</span><i>${i ? behind(q.gap) : d.clock(q.time)}</i></li>`).join('')}</ol>`;
-  const state = (c: Career): string => (c.body.health > 85 && c.body.parts.every((v) => v < 0.12) ? 'entero' : c.body.health > 50 ? 'golpeado' : 'muy dañado');
+  const state = stateOf;
   /** Lo que entrega la etapa que sigue, si todavía no se tiene. */
   const prize = (c: Career): string => { const p = prizeOf(c.stage + 1); return p && !d.cars().includes(p.id) ? `Al pasarla ganas el <b>${p.name}</b>.` : ''; };
   let wipe = false;

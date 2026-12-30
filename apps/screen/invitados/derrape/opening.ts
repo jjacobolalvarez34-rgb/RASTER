@@ -31,14 +31,14 @@ const FLY: readonly [at: number, side: number, up: number][] = [[0.2, 1, 26], [0
 const OVER: (typeof FLY)[number] = [0.38, -1, 48];
 
 /** La presentación de una etapa del rally: qué se dice y si ya se puede saltar. */
-export interface Chapter { open: readonly Say[]; first: boolean; /** La primera vez se ve entera. */ locked: boolean }
+export interface Chapter { open: readonly Say[]; first: boolean; /** La primera vez se ve entera. */ locked: boolean; /** Con amigos: sin el logo ni los equipos, que ya se vieron en la sala. */ short?: boolean }
 const hostOf = ([who, text]: Say): Line => { const c = told(who, text); return { who: who === 'marisol' ? 1 : who === 'berta' ? 2 : 0, text, ...(c ? { clips: [c] } : {}) }; };
 /** La de una etapa del rally: la tierra, los equipos y la carta, cada una lo que toma leer lo que se dice. El logo, solo en la primera. */
 export function chapter(r: Race, k: Chapter): Cut[] {
   if (!r.track.world) return [];
   const [land, ...rest] = k.open, cuts: Cut[] = k.first ? [{ scene: 'logo', shot: 0, seconds: 6.2 }] : [], fly = Math.max(3, (long(hostOf(land!)) + 0.6) / FLIGHTS);
   for (let i = 0; i < FLIGHTS; i++) cuts.push({ scene: 'tierra', shot: i, seconds: fly });
-  cuts.push(...parade(r.racers.length));
+  if (!k.short) cuts.push(...parade(r.racers.length));
   cuts.push({ scene: 'mapa', shot: 0, seconds: rest.reduce((n, v) => n + long(hostOf(v)), 1.2) });
   return cuts;
 }

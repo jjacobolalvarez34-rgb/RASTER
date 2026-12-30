@@ -76,7 +76,7 @@ export function board(c: Career, r: Race): void {
   a.parts.set(c.body.parts); a.dents.set(c.body.dents);
   a.car.wear = c.body.wear; a.car.bent = c.body.bent;
 }
-const bodyOf = (a: Racer): Wear => ({ health: Math.max(5, a.health), parts: [...a.parts], dents: [...a.dents], wear: a.car.wear, bent: a.car.bent });
+export const bodyOf = (a: Racer): Wear => ({ health: Math.max(5, a.health), parts: [...a.parts], dents: [...a.dents], wear: a.car.wear, bent: a.car.bent });
 export const addKits = (c: Career, n: number): void => { c.kits = clamp(c.kits + n, 0, FULL); };
 
 export interface Outcome { place: number; time: number; won: number; /** Puesto en la general, antes y después. */ was: number; now: number }

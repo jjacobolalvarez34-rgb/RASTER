@@ -102,6 +102,8 @@ export class Link {
   private wait = 0;
   private dentT = 0;
   private dentSum = 0;
+  /** Todavía no ha contado cómo sale su carro. */
+  private dentNew = true;
   private out: Float32Array | null = null;
   private sums: number[] = [];
   private told: boolean[] = [];
@@ -148,7 +150,9 @@ export class Link {
       let sum = 0;
       for (const v of a.dents) sum += v;
       for (const v of a.parts) sum += v;
-      if (sum !== this.dentSum) { this.dentSum = sum; this.send({ t: 'golpe', d: [...a.dents], p: [...a.parts] }); }
+      // Los golpes que trae de la etapa anterior no son nuevos.
+      if (sum !== this.dentSum) { this.dentSum = sum; this.send({ t: 'golpe', d: [...a.dents], p: [...a.parts], ...(this.dentNew ? { old: true } : {}) }); }
+      this.dentNew = false;
       for (const q of bots) {
         let all = 0;
         for (const v of q.dents) all += v;
@@ -213,7 +217,7 @@ export class Link {
     this.at = !this.at || Math.abs(at - this.at) > 1500 ? at : Math.min(at, this.at + 3);
   }
   /** Antes de cada carrera. */
-  fresh(): void { this.at = 0; this.wait = 0; this.dentT = 0; this.dentSum = 0; this.sums = []; this.told = []; }
+  fresh(): void { this.at = 0; this.wait = 0; this.dentT = 0; this.dentSum = 0; this.dentNew = true; this.sums = []; this.told = []; }
 
   leave(): void { this.bye(); }
   private bye = (): void => {

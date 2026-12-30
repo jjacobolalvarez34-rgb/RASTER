@@ -48,11 +48,12 @@ import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
-import { DAYS, board, bonus, readCareer, settle, standing, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { DAYS, board, bonus, broken, mend, readCareer, settle, standing, swap, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { briefWith, convoyOf, openWith, stow, type Convoy } from '../../../../packages/games/derrape/convoy.ts';
 import { extraOf, stageOf, taleOf, talksOf, STAGES, taleWith } from '../../../../packages/games/derrape/rally.ts';
 import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
 import { prepare } from './ahead.ts';
-import { rallyScreens } from './rally-camp.ts';
+import { kitText, rallyScreens, stateOf } from './rally-camp.ts';
 import { FORCE, Motors, Touch, Triggers, triggers, FIRST_GEAR, type Feel } from './rumble.ts';
 import { Voices } from './voices.ts';
 import { bits, loadStory, loadVoice, storyTape, told as toldBy, voiceTape, type Bit, type Clip } from './narrator.ts';
@@ -1025,6 +1026,23 @@ function refresh(): void {
 }
 /** La carrera de uno solo trae sus propios hitos. */
 const onAir = (m: NonNullable<Link['run']>): { luck?: number | null; cast?: boolean } => (m.stage !== undefined ? { luck: null } : m.luck === undefined ? {} : { luck: m.luck, cast: true });
+// ---- El rally con amigos: lo que se lleva de una etapa a otra (D-203) ----
+let convoy: Convoy | null = null, hauled: Race | null = null;
+const keepConvoy = (): void => store.set('convoy', JSON.stringify(convoy));
+/** El carro y los repuestos propios en el rally de esta sala. null si no se está corriendo uno. */
+function mule(): Convoy | null {
+  const t = link?.sala?.rally;
+  if (!t || link!.watch) return null;
+  if (!convoy || convoy.code !== link!.code || convoy.ran !== t.ran || convoy.own.stage !== t.stage) { convoy = convoyOf(store.get('convoy'), link!.code, t, settings.car); keepConvoy(); }
+  if (convoy.own.car !== settings.car) { swap(convoy.own, settings.car); keepConvoy(); }
+  return convoy;
+}
+/** La sala cerró la etapa. Si contó, el carro queda como llegó; si nadie llegó, se repite y queda como salió. */
+function unload(now: NonNullable<Link['sala']>): void {
+  if (!hauled || now.phase !== 'espera') return;
+  if (convoy && now.rally?.ran === convoy.ran + 1 && link?.code === convoy.code) { stow(convoy, hauled, now.crew, link.id, now.rally); keepConvoy(); }
+  hauled = null;
+}
 /** Lo último que pasó en la sala: quién entró o salió. */
 let news: { text: string; at: number } | null = null;
 const NEWS = 6000;
@@ -1033,6 +1051,9 @@ let firing: number | null = null, sure = false;
 const calls: Calls = {
   sala(now, before) {
     syncVoice();
+    unload(now);
+    // Se salió mientras los demás cargaban: que no lo esperen en la meta.
+    if (now.phase === 'carrera' && before?.phase === 'carga' && !race && !loading && !film && now.crew.some((m) => m.id === link?.id && m.racing)) link?.send({ t: 'fuera', boom: false });
     if (before && link && !link.watch) {
       const came = now.crew.filter((m) => !m.bot && m.id !== link!.id && !before.crew.some((q) => q.id === m.id)), gone = before.crew.filter((m) => !m.bot && !now.crew.some((q) => q.id === m.id));
       if (came.length || gone.length) {
@@ -1422,7 +1443,18 @@ function crewList(s: NonNullable<Link['sala']>, me: number): string {
 /** Bajado de la tienda en un RASTER anterior a las salas (0.6.1 o menos). */
 const noRooms = (): boolean => looked && !here && !ONLINE && location.pathname.startsWith('/juegos/');
 const OLD = '<p>Para correr con amigos o ver sus carreras, actualiza RASTER: esta versión todavía no trae las salas.</p>';
-const CREW = 'La gente';
+const CREW = 'La gente', TENT = 'Tu carro';
+const cap = (t: string): string => t[0]!.toUpperCase() + t.slice(1);
+/** El taller entre etapas. Solo para quien maneja, y mientras no se está corriendo. */
+function shopRow(s: NonNullable<Link['sala']>): Row[] {
+  const v = s.phase === 'espera' && s.rally && STAGES[s.rally.stage] && !link!.mine?.post ? mule() : null;
+  return v ? [{ name: 'Taller', group: TENT, tip: 'Los golpes de una etapa siguen ahí en la próxima. Cada arreglo gasta un repuesto.', value: () => `carro ${stateOf(v.own)}, ${kitText(v.own.kits)}`, go: () => showMenu('sala-taller') }] : [];
+}
+/** Con qué se volvió de la última etapa. */
+function haulText(s: NonNullable<Link['sala']>): string {
+  const v = s.phase === 'espera' && s.rally?.ran && !link!.mine?.post ? mule() : null;
+  return v?.last ? `<p>${v.last.towed ? 'No llegaste: tu carro volvió remolcado. ' : ''}${v.last.won ? `Te dieron <b>${kitText(v.last.won)}</b>. ` : ''}Tienes ${v.own.kits}.</p>` : '';
+}
 const setBots = (n: number): void => link?.send({ t: 'bots', list: RIVALS.slice(0, n).map(({ name, car, paint, land }) => ({ name, car, paint, land })) });
 /** Lo que escoge quien manda antes de la salida. Lo que una sala vieja no sabe hacer, no se ofrece. */
 function hostRows(s: NonNullable<Link['sala']>): Row[] {
@@ -1431,7 +1463,8 @@ function hostRows(s: NonNullable<Link['sala']>): Row[] {
   const aim = others.find((m) => m.id === firing) ?? others[0];
   return [
     ...(over ? [] : [{ name: tour ? `Correr la etapa ${tour.stage + 1}` : 'Correr', as: 'corre' as const, go: () => { if (s.crew.some((m) => m.on && !m.bot && !m.post)) link?.send({ t: 'arranca' }); else toast('Falta alguien que maneje', 'bad', 2500); } }]),
-    ...(link!.can('rally') || tour ? [{ name: 'Se corre', group: RACE, tip: 'El rally son catorce etapas seguidas. Los tiempos se suman y gana el menor.', value: () => (tour ? 'el rally' : 'una carrera'), turn: () => rally(tour ? null : 0), off: () => !!tour?.ran && !over }] : []),
+    ...shopRow(s),
+    ...(link!.can('rally') || tour ? [{ name: 'Se corre', group: RACE, tip: 'El rally son catorce etapas seguidas. Los tiempos se suman y gana el menor. Los golpes y los repuestos pasan de una a otra.', value: () => (tour ? 'el rally' : 'una carrera'), turn: () => rally(tour ? null : 0), off: () => !!tour?.ran && !over }] : []),
     ...(!tour ? [{ name: 'Mapa', group: RACE, value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) }]
       : tour.ran ? [{ name: 'Terminar el rally', group: RACE, tip: 'Borra la tabla y vuelve a las carreras sueltas.', go: () => rally(null) }]
       : [{ name: 'Etapa', group: RACE, tip: 'Desde cuál se empieza.', value: () => `${tour.stage + 1} de ${STAGES.length}`, turn: (d: 1 | -1) => rally(wrap(link!.sala!.rally!.stage + d, STAGES.length)) }]),
@@ -1512,7 +1545,7 @@ const FRIENDS: Record<string, Screen> = {
       if (s.phase !== 'espera') return me?.racing ? 'Ya terminaste. Los demás siguen corriendo.' : me?.post ? 'La carrera sigue: puedes volver a tu puesto.' : 'Hay una carrera andando: entras en la próxima.';
       const level = `dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}`, best = s.crew.filter((m) => m.total !== undefined).sort((a, b) => a.total! - b.total!)[0];
       if (s.rally && !STAGES[s.rally.stage]) return best ? `Se acabó el rally. Ganó ${best.name}.` : 'Se acabó el rally.';
-      const where = s.rally ? `Rally, etapa ${s.rally.stage + 1} de ${STAGES.length}: ${mapOf(s.map).name}, ${level}.` : `${mapOf(s.map).name}, ${level}.`;
+      const where = s.rally ? `${STAGES[s.rally.stage]!.camp}. ${briefWith(s.rally.stage, s.crew.filter((m) => !m.post).map((m) => m.name))} ${cap(level)}.` : `${mapOf(s.map).name}, ${level}.`;
       return link!.host ? `${where} Empieza cuando estén todos.` : `${where} ${boss} escoge el mapa y da la salida.`;
     },
     rows: () => {
@@ -1521,6 +1554,7 @@ const FRIENDS: Record<string, Screen> = {
       return [
         ...(s.event && s.phase === 'espera' ? [{ name: 'Ver la previa', go: () => void preshow() }] : []),
         ...(s.phase !== 'espera' && link!.mine?.post && link!.run ? [{ name: 'Volver a tu puesto', as: 'corre' as const, go: () => void tuneIn(link!.run!) }] : []),
+        ...(link!.host && s.phase === 'espera' ? [] : shopRow(s)),
         ...(link!.host && s.phase === 'espera' ? hostRows(s) : link!.host ? [{ name: 'Terminar la carrera', go: () => link?.send({ t: 'cierra' }) }] : []),
         ...(link!.host && link!.where === 'linea' && s.phase === 'espera' ? [{ name: 'Quién puede verla', group: CREW, value: () => (link!.sala!.open ? 'cualquiera' : 'con el enlace'), turn: () => link?.send({ t: 'plan', map: s.map, level: s.level, open: !link!.sala!.open }) }] : []),
         ...(way ? [{ name: 'Copiar enlace', group: CREW, value: () => (copied === 'sala' ? 'copiado' : way.kind), ...(list.length > 1 ? { turn: (d: 1 | -1) => { door = wrap(door + d, list.length); copied = ''; } } : {}), go: () => void copyText(way.url).then((ok) => { copied = ok ? 'sala' : ''; if (!ok) toast('Cópialo a mano', 'bad'); refresh(); }) },
@@ -1535,8 +1569,18 @@ const FRIENDS: Record<string, Screen> = {
     info: () => {
       const s = link?.sala, list = invites(), way = list[wrap(door, Math.max(1, list.length))];
       if (!s) return '';
-      return `${crewList(s, link!.id)}${s.eyes ? `<p class="dim">${s.eyes === 1 ? '1 persona viendo' : `${s.eyes} personas viendo`}</p>` : ''}${way ? `<p class="dim link">${esc(way.url)}</p>` : half ? '' : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
+      return `${haulText(s)}${crewList(s, link!.id)}${s.eyes ? `<p class="dim">${s.eyes === 1 ? '1 persona viendo' : `${s.eyes} personas viendo`}</p>` : ''}${way ? `<p class="dim link">${esc(way.url)}</p>` : half ? '' : `<p class="dim">Dales el código: <b>${esc(link!.code)}</b></p>`}`;
     },
+  },
+  'sala-taller': {
+    title: 'Taller', back: 'sala', sub: () => `Tienes ${kitText(mule()?.own.kits ?? 0)}. Cada arreglo gasta uno. Los que sobren van contigo: sirven para reparar en plena ruta.`,
+    rows: () => {
+      const v = mule();
+      if (!v) return [backRow('sala')];
+      const hurt = PARTS.map((name, i) => ({ name, i, v: v.own.body.parts[i]! })).filter((p) => p.v > 0.01).sort((a, b) => b.v - a.v);
+      return [...hurt.map((p): Row => ({ name: p.name, value: () => `${Math.max(1, Math.round(p.v * 100))} % de daño`, off: () => v.own.kits < 1, go: () => { if (mend(v.own, p.i)) keepConvoy(); showMenu('sala-taller', row); } })), backRow('sala')];
+    },
+    info: () => { const v = mule(); return v ? `<p>${esc(carById(v.own.car).name)}: ${Math.round(v.own.body.health)} % de aguante. ${broken(v.own) ? 'Lo primero es el motor y la dirección.' : 'No hay nada que arreglar.'}</p>` : ''; },
   },
   ver: {
     title: 'En vivo', back: 'inicio', scene: TELE, sub: () => 'Las carreras de otros, con narradores. Tú solo miras.',
@@ -1810,6 +1854,8 @@ function showMenu(id: string, at = 0): void {
   if (id.startsWith('rally') && settings.voice && audio) loadStory();
   // La próxima etapa se va armando mientras se está en el campamento.
   if (id.startsWith('rally') && career && !hand) { const next = stageOf(career)?.map; if (next && !tracks.has(next)) prepare(next, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } }); }
+  const ahead = id === 'sala' && !half && !hand && link?.sala?.phase === 'espera' && link.sala.rally ? STAGES[link.sala.rally.stage]?.map : undefined;
+  if (ahead && !tracks.has(ahead)) prepare(ahead, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } });
   $('hud').hidden = true;
   $('intro').hidden = true;
   $('menu').hidden = false;
@@ -1947,10 +1993,12 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   // Los hitos de siempre son los de la campaña. En lo demás salen al azar, y con amigos les tocan los mismos a todos.
   luck = !trekById(map) || o.luck === null || k === 'rally' || (k === 'travesia' && !pick.random) ? undefined : (o.luck ?? seed);
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
-  const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null;
+  const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null, van = o.crew && o.stage !== undefined && !o.show ? mule() : null;
   outcome = null;
   race = newRace({ drive: o.drive, rules: o.crew ? !!o.rules : !o.demo && k !== 'escuela' && !!trekById(map), tale: own && k === 'rally' && !o.gala ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name)) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' && !o.demo ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? GUESTS[seed % GUESTS.length]! : cleanName(settings.name), crew: o.crew, me: link?.id, ride: o.ride, cast: o.cast });
   if (own) board(own, race);
+  hauled = van ? race : null;
+  if (van) { board(van.own, race); if (race.tale) race.tale.kits = van.own.kits; }
   reel = null; moments = new Moments();
   if (k === 'contra' || k === 'escuela') race.time = -3.4;
   lesson = k === 'escuela' ? new Lesson(hands()) : null;
@@ -2009,9 +2057,17 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
       for (const m of link.sala.crew) if (m.finish) arrive(race, m.id, m.finish); else if (m.out) { drop(race, m.id, false); const a = race.racers.find((q) => q.id === m.id); if (a) a.haul = -1; }
       race.events.length = 0;
     }
-    waiting = true;
-    $('load-place').textContent = show ? 'Esperando la señal' : 'Esperando a los demás';
-    link.send({ t: 'listo' });
+    const ready = (): void => {
+      waiting = true;
+      $('load-place').textContent = show ? 'Esperando la señal' : 'Esperando a los demás';
+      link?.send({ t: 'listo' });
+    };
+    // La presentación de la etapa, una vez. Todos la ven a la vez, y quien la salta espera en la pantalla de carga.
+    const open = van && !half && settings.opening && !hand && race.trek && van.seen < o.stage! ? openWith(o.stage!, o.crew.map((c) => c.name)) : [];
+    if (open.length < 2) return ready();
+    van!.seen = o.stage!; keepConvoy();
+    presentStage(race, null, { open, first: false, locked: false, short: true }, () => { if (!link) return; void openLoading($('load'), map, true); $('load').hidden = false; ready(); });
+    closeLoading($('load'));
     return;
   }
   if (o.demo) {
@@ -2060,7 +2116,7 @@ function gala(): void {
   });
 }
 /** La presentación de la etapa. La carrera espera quieta hasta que termine o la salten. Con `event`, la previa: da vueltas hasta la salida. */
-function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter | null = null): void {
+function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter | null = null, then: (() => void) | null = null): void {
   stage.eve = true;
   sound?.music(0);
   opening = new Opening(r, {
@@ -2069,7 +2125,7 @@ function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter |
     keys: () => mode === 'demo' ? toPlay() : fingers ? 'Toca la pantalla para seguir' : event ? (device === 'mando' ? `${btn('B')}: otra toma · ${btn('Start')}: a la sala` : device === 'celular' ? 'Un botón: otra toma' : 'B: otra toma · Enter: a la sala') : (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
     nobody: mode === 'demo',
-    end() { const back = pre; if (part && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); store.set('rally', JSON.stringify(career)); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); else if (mode === 'demo') openTv('grande'); },
+    end() { const back = pre; if (part && !then && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); store.set('rally', JSON.stringify(career)); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); else if (mode === 'demo') openTv('grande'); else then?.(); },
   }, event && { event, left: () => event.at - (link?.clock ?? Date.now()), crew: () => link?.crew ?? [], gather, eyes: () => link?.sala?.eyes ?? 0, me: link?.id ?? 0 }, part);
 }
 function finish(): void {
@@ -2327,6 +2383,8 @@ function advance(dt: number): void {
     if (watching) openTv('grande');
     else if (ride) { const n = race!.racers[0]!.name; toast(`Vas con ${n}`, 'good', 2600); }
   }
+  // La sala ya dio la salida: lo que falte de la presentación no se ve.
+  if (opening && race?.net && !pre && link?.at) opening.close();
   if (opening) {
     if (paused) return;
     opening.step(dt);

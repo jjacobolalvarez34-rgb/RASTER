@@ -2002,3 +2002,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** lo pidió el dueño. Mucha gente apaga las animaciones de Windows para aligerar el equipo, no porque le molesten, y veía los juegos quietos o a medias. Las pruebas tampoco lo mostraban.
 
 **Qué implica:** quien quiera menos movimiento lo pide en los ajustes de cada juego, donde los haya: «Menos movimiento» en APAGÓN y «Movimiento de la letra» en PULSO, apagados de entrada. Al revisar una animación se prueba también con el navegador pidiendo movimiento reducido: debe verse igual.
+
+## D-203: en el rally con amigos cada computador guarda su propio carro
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** los golpes y los repuestos que pasan de una etapa a otra los guarda el equipo de cada jugador, atados al código de la sala. La sala sigue llevando los tiempos y la tabla, y no cambió. El carro solo cuenta como corrido cuando la sala cierra la etapa: si nadie llega, se repite con el carro como salió.
+
+**Por qué:** cada computador ya calcula su propio carro, así que la sala no podría comprobar el daño. Guardarlo ahí sería más mensajes y otra versión de la sala para no ganar nada. Funciona con la sala que ya está publicada y con quien tenga una versión anterior del juego, que corre siempre con el carro entero.
+
+**Los premios van al revés que en el rally de uno:** quien gana recibe 2 repuestos y los demás 3. Con amigos, un mal día no debe sacar a nadie de la pelea.
