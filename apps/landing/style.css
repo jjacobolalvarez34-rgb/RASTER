@@ -1506,16 +1506,6 @@ body.menu-open {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lvl {
-    transition: none;
-  }
-
-  .lvl:hover,
-  .lvl:focus-within {
-    transform: none;
-  }
-}
 
 /* ─── Posts de la comunidad (D-090): pestañas, preguntas, paredes, comentarios y reacciones ─── */
 /* Comunidad (2026-12-15, igual que en la app): título con "+ Publicar" a la derecha, pestañas
@@ -1976,11 +1966,6 @@ button.rx[aria-pressed='true'] {
   background: var(--raster-surface);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .post-card {
-    transition: none;
-  }
-}
 
 /* "Lo que publiqué" (D-101): lo propio, con su estado. */
 .mine-list {
@@ -2222,11 +2207,6 @@ button.rx[aria-pressed='true'] {
   }
   12% {
     transform: scale(1.2);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pulso-link i {
-    animation: none;
   }
 }
 .site-menu a[data-tone='pulso'] {

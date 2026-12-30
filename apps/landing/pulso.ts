@@ -553,10 +553,6 @@ function mountList(form: HTMLFormElement, list: HTMLElement, state: HTMLElement,
 function karaoke(ol: HTMLOListElement, times: number[]): void {
   const items = [...ol.children] as HTMLElement[];
   if (!items.length) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    ol.classList.add('is-still');
-    return;
-  }
   let at = 0;
   const step = () => {
     if (!ol.isConnected) return;

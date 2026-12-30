@@ -778,12 +778,6 @@ body.grid-bg {
   animation: blink 1.1s steps(1, end) infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .conn.is-on i,
-  .rounds i.is-now {
-    animation: none;
-  }
-}
 
 /* El fondo de la tarjeta tapaba el marco HUD: se declaran juntos. */
 .now.hud {

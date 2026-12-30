@@ -1,5 +1,5 @@
 // APAGÓN: las señales que flotan encima de los edificios. Dicen qué le pasa a cada uno sin tener que tocarlo.
-import { RES, RES_NAME, TICKS, canUpgrade, kind, nextTier, type Building, type City, type Res, type Stock, type World } from './rules.ts';
+import { RES, RES_NAME, TICKS, canUpgrade, edgeOf, inward, kind, lostAt, nextTier, type Building, type City, type Res, type Stock, type World } from './rules.ts';
 import { lotX, lotZ, type Engine } from './engine.ts';
 import { icon } from './icons.ts';
 
@@ -14,6 +14,7 @@ export function signsOf(w: World, c: City): Sign[] {
   for (const b of c.buildings) {
     const kd = kind(b.kind), lack = lacks(c, b);
     if (b.work > 0) { const all = kind(b.next ?? b.kind).months * TICKS, left = Math.ceil(b.work / TICKS); add(b, 2, 'work', 'wrench', `${b.next ? `Pasa a ${kind(b.next).name}` : 'En obra'}: ${left} ${left === 1 ? 'mes' : 'meses'}`, { part: 1 - b.work / Math.max(1, all), left }); }
+    else if (lostAt(c, b.lot)) { const by = w.cities.find((o) => o !== c && (c.lost?.[edgeOf(c, o.id)] ?? 0) > 0 && inward(c, b.lot, edgeOf(c, o.id)) < 0); add(b, 0, 'bad', 'push', `Lo tiene ${by?.name ?? 'una vecina'}: se recupera empujando de vuelta`); }
     else if (b.hurt > 0) { const left = Math.ceil(b.hurt / TICKS); add(b, 0, 'bad', 'fire', `Dañado: vuelve en ${left} ${left === 1 ? 'mes' : 'meses'}`); }
     else if (b.idle) add(b, 6, 'off', 'off', 'Lo apagaste');
     else if (!b.lit) add(b, 1, 'bad', 'energy', 'Sin energía');

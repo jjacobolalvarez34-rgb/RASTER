@@ -62,7 +62,7 @@ export class Shake {
     this.maxRot = opt.maxRot ?? 0.012;
     this.maxZoom = opt.maxZoom ?? 0.025;
     this.decay = opt.decay ?? 1.5;
-    this.amount = opt.amount ?? (prefersReducedMotion() ? 0.35 : 1);
+    this.amount = opt.amount ?? 1;
   }
 
   /** Cuánto trauma hay ahora (0 a 1). */
@@ -120,14 +120,6 @@ function wave(t: number, freq: number, phase: number): number {
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
-}
-
-function prefersReducedMotion(): boolean {
-  try {
-    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
 }
 
 /**

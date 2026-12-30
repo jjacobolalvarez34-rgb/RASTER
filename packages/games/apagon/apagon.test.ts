@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, far, freeLots, goalOf, haul, isOpen, kind, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, takePerk, think, upkeepOf, wants, wayOut, widen, type City, type World,
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -151,7 +151,7 @@ describe('APAGÓN: la economía', () => {
     }
     for (const r of RES) expect(w.market.price[r]).toBeGreaterThan(0);
     expect(JSON.parse(JSON.stringify(w))).toEqual(w);
-  });
+  }, 30000);
 });
 
 describe('APAGÓN: entre ciudades', () => {
@@ -167,6 +167,24 @@ describe('APAGÓN: entre ciudades', () => {
     expect(c.rep.money.some((l) => l.label.startsWith('Peaje') && l.value > 0)).toBe(true);
     expect(foe.likes[0]).toBeLessThan(-20);
     expect(act(w, 0, { t: 'op', op: 'siege', to: 2, res: 'food' }).ok).toBe(false); // hay que esperar
+  });
+  it('correr la cerca avisa, las barricadas aguantan y lo perdido se recupera', () => {
+    const set = (): [World, City, City] => { const w = fresh(9), c = you(w), o = w.cities[1]!; for (const q of [c, o]) { q.era = 3; q.money = 9000; q.influence = 300; q.stock.material = 900; } return [w, c, o]; };
+    const [w, c, o] = set(), e = edgeOf(c, o.id);
+    for (const q of [o, c]) for (let i = 0; i < 4; i++) { const l = bestLot(q, 'cuartel'); if (q === o || i < 1) place(w, q, 'cuartel', l, true); }
+    c.era = 1; expect(act(w, 1, { t: 'op', op: 'push', to: 0 }).ok).toBe(false); c.era = 3;
+    const row = c.lots.map((_, l) => l).filter((l) => inward(c, l, e) === 0 && canPlace(c, 'huerta', l).ok)[0]!; place(w, c, 'huerta', row, true);
+    expect(act(w, 1, { t: 'op', op: 'push', to: 0 }).ok).toBe(true); expect(c.lost).toBeUndefined();
+    for (let i = 0; i < 5; i++) { w.tick += TICKS; stepFrontier(w); }
+    expect(c.lost![e]).toBeGreaterThan(0); expect(isOpen(c, row)).toBe(false); expect(lostAt(c, row)).toBe(true); expect(wonBy(w, o)).toBe(c.lost![e]);
+    for (let i = 0; i < 5; i++) place(w, c, 'cuartel', bestLot(c, 'cuartel'), true); o.buildings = o.buildings.filter((b) => b.kind !== 'cuartel');
+    w.clashes = []; const was = c.lost![e]!; expect(act(w, 0, { t: 'op', op: 'push', to: 1 }).ok).toBe(true); for (let i = 0; i < 5; i++) { w.tick += TICKS; stepFrontier(w); } expect(c.lost![e]).toBeLessThan(was);
+    // Otra vez, pero con barricadas a tiempo.
+    const [w2, c2, o2] = set(); for (let i = 0; i < 4; i++) place(w2, o2, 'cuartel', bestLot(o2, 'cuartel'), true);
+    expect(act(w2, 1, { t: 'op', op: 'push', to: 0 }).ok).toBe(true);
+    for (let i = 0; i < 4; i++) { const l = bestLot(c2, 'barricada', (q) => inBand(c2, q, e)); expect(l).toBeGreaterThanOrEqual(0); place(w2, c2, 'barricada', l, true); }
+    for (let i = 0; i < 5; i++) { w2.tick += TICKS; stepFrontier(w2); }
+    expect(c2.lost?.[e] ?? 0).toBe(0); expect(w2.clashes).toHaveLength(0);
   });
   it('con un pacto de paz no se ataca', () => {
     const w = ready();

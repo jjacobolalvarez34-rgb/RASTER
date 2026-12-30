@@ -2336,13 +2336,6 @@ body.has-photo .oruga {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .message .winner-name,
-  .message .winner-logo,
-  .podium-step {
-    animation: none;
-  }
-}
 
 /* ─── Simulador de proyección (D-006, sim/projection.ts) ─────────────────────
    Lo de la pantalla pierde contraste y color; encima, la pared multiplica (su color),
@@ -2906,13 +2899,6 @@ html.sim-far body {
   font: clamp(13px, 1.1vw, 18px) var(--raster-font-mono);
   color: var(--raster-gray);
 }
-@media (prefers-reduced-motion: reduce) {
-  .mode-card,
-  .mode-card.is-nope {
-    transition: none;
-    animation: none;
-  }
-}
 
 /* ─── ¿Quién juega? de ORUGA: cada uno arma su tanque con la cruz ─── */
 .lineup-tank {
@@ -3047,16 +3033,6 @@ html.sim-far body {
 .lineup-btn:disabled {
   opacity: 0.5;
   cursor: default;
-}
-@media (prefers-reduced-motion: reduce) {
-  .lineup,
-  .lineup-card {
-    animation: none;
-    transition: none;
-  }
-  .lineup-card.is-press {
-    transform: none;
-  }
 }
 
 /* ─── Asistente Objeto 3D (Etapa 7): alambre de la caja y panel a la derecha ─── */
@@ -4906,16 +4882,6 @@ p.ce-field {
     justify-content: start;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cm,
-  .cm-card,
-  .cm-card.is-ghost .cm-thumb {
-    animation: none;
-  }
-  .cm-card-btn {
-    transition: none;
-  }
-}
 
 /* ─── Arte: el Estudio en la pantalla (D-065). Usa el marco de la comunidad (.cm-*). ─── */
 .ar-box {
@@ -5343,9 +5309,6 @@ body.mode-consola:not(.console-playing) .touch-pad.is-menu:not(.is-lineup) .touc
   0%, 30% { transform: rotate(0); }
   60%, 100% { transform: rotate(-90deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .touch-turn-phone { animation: none; transform: rotate(-90deg); }
-}
 .touch-turn-go,
 .touch-turn-skip {
   min-height: 48px;
@@ -5732,11 +5695,6 @@ body.mode-consola:not(.console-playing) .touch-pad.is-menu:not(.is-lineup) .touc
   border: 1px solid var(--raster-line);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card-announce {
-    transition: none;
-  }
-}
 
 /* ─── Música (D-096): el panel de Sonora encima de todo, a la derecha, como el de Steam ─── */
 .music {
@@ -5856,11 +5814,6 @@ body.mode-consola:not(.console-playing) .touch-pad.is-menu:not(.is-lineup) .touc
 @keyframes music-eq {
   to {
     transform: scaleY(0.9);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .music.is-playing .music-eq b {
-    animation: none;
   }
 }
 .music-text {
@@ -6336,11 +6289,6 @@ body.mode-consola:not(.console-playing) .touch-pad.is-menu:not(.is-lineup) .touc
 @keyframes cm-viewer-in {
   from {
     opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cm-viewer {
-    animation: none;
   }
 }
 

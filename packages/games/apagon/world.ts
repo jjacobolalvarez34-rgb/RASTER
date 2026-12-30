@@ -2,6 +2,7 @@
 import { BASE_PRICE, GRIDS, RES, doctrine, kind, type Era, type Grid, type ModKey, type Res, type Stock, type Terrain } from './catalog.ts';
 import { between, clamp, pick, roll, seedOf, type Rng } from './rng.ts';
 import type { Recess, Round } from './rounds.ts';
+import type { Clash } from './frontier.ts';
 
 /** Lotes por lado. */
 export const SIDE = 21;
@@ -87,6 +88,8 @@ export interface City {
   likes: number[];
   hist: Hist;
   dead: boolean;
+  /** Franjas perdidas por cada lado: norte, oriente, sur y occidente. */
+  lost?: number[];
   /** Lo que ya le han avisado, para no repetir. */
   told: Record<string, number>;
   /** Lo que ha hecho en la partida. */
@@ -111,6 +114,8 @@ export interface World {
   /** Lo que se ha decidido: mes, suceso y salida. Con esto se cuenta la partida al final. */
   chose?: [month: number, event: string, choice: number][];
   over: Over | null; uid: number;
+  /** Ciudades empujándose la cerca. */
+  clashes?: Clash[];
   /** Solo en el modo por rondas. */
   round?: Round; recess?: Recess | null;
   /** Reparto del último voto de la Liga. */
@@ -144,6 +149,14 @@ export function around(lot: number, r = 1): number[] {
 }
 /** La etapa en que se abre un lote: la ciudad nace en un cuadro de once por once y cada etapa corre la cerca. */
 export const opensAt = (lot: number): Era => clamp(Math.ceil((far(lot, CENTER) - 3) / 2), 1, 4) as Era;
+/** Lotes desde el centro hasta la cerca, en cada etapa. */
+export const REACH = [0, 5, 7, 9, 10] as const;
+/** Si ese lote quedó del otro lado de la cerca que corrió una vecina. */
+export function lostAt(c: City, lot: number): boolean {
+  const n = c.lost; if (!n) return false;
+  const r = REACH[c.era], m = xOf(CENTER), x = xOf(lot), y = yOf(lot);
+  return y < m - r + (n[0] ?? 0) || x > m + r - (n[1] ?? 0) || y > m + r - (n[2] ?? 0) || x < m - r + (n[3] ?? 0);
+}
 /** De qué lado del río queda: 0 es el río, 1 la orilla donde nace la ciudad, −1 la otra. */
 export function bankOf(terrain: readonly Terrain[], lot: number): -1 | 0 | 1 {
   if (terrain[lot] === 'river') return 0;
@@ -153,7 +166,7 @@ export function bankOf(terrain: readonly Terrain[], lot: number): -1 | 0 | 1 {
 const spans = (c: City): number[] => c.buildings.filter((b) => b.kind === 'puente' && b.work <= 0).map((b) => b.lot);
 export const bridged = (c: City): boolean => c.buildings.some((b) => b.kind === 'puente' && b.work <= 0);
 /** Si ese lote ya es parte del terreno de la ciudad. */
-export const isOpen = (c: City, lot: number): boolean => opensAt(lot) <= c.era && (bankOf(c.terrain, lot) >= 0 || bridged(c));
+export const isOpen = (c: City, lot: number): boolean => opensAt(lot) <= c.era && !lostAt(c, lot) && (bankOf(c.terrain, lot) >= 0 || bridged(c));
 /** Lotes de viaje entre dos puntos. Para pasar a la otra orilla toca ir hasta un puente. */
 export function trip(c: City, a: number, b: number): number {
   const p = bankOf(c.terrain, a), q = bankOf(c.terrain, b);

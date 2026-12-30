@@ -2,12 +2,13 @@
 import { DOCTRINES, ERAS, RES_NAME, RES_THE, kind, nextTier, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { between, clamp, roll } from './rng.ts';
 import {
-  BLOC_NAME, SIDE, TICKS, addMod, around, at, bankOf, bridged, debtOf, opensAt, roadTo, modOf, monthOf, pact, place, tell,
+  BLOC_NAME, SIDE, TICKS, addMod, around, at, bankOf, bridged, debtOf, lostAt, opensAt, roadTo, modOf, monthOf, pact, place, tell,
   type Bloc, type City, type TradeMode, type World,
 } from './world.ts';
+import { atFront, pushBar, startPush } from './frontier.ts';
 import { borrow, creditOf, feeOf, siegeOn } from './economy.ts';
 
-export type Op = 'spy' | 'siege' | 'dump' | 'lure' | 'propaganda' | 'sabotage' | 'debt' | 'hack';
+export type Op = 'spy' | 'siege' | 'dump' | 'lure' | 'propaganda' | 'sabotage' | 'debt' | 'hack' | 'push';
 export type Cmd =
   | { t: 'build'; id: string; lot: number } | { t: 'upgrade'; lot: number } | { t: 'demolish'; lot: number } | { t: 'idle'; lot: number } | { t: 'repair'; lot: number }
   | { t: 'tax'; v: number } | { t: 'care'; v: number } | { t: 'ration'; v: boolean } | { t: 'order'; v: Grid[] } | { t: 'trade'; res: Res; v: TradeMode } | { t: 'keep'; res: Stock; v: number }
@@ -54,6 +55,8 @@ export function canPlace(c: City, id: string, lot: number): Result {
   const bridge = id === 'puente', side = bankOf(c.terrain, lot);
   if (c.lots[lot]) return no('Ese lote está ocupado');
   if (opensAt(lot) > c.era) return no(`Ese terreno se abre en la etapa ${ERAS[opensAt(lot) - 1]?.name ?? ''}`);
+  if (lostAt(c, lot)) return no('Ese lado lo tiene tomado una vecina');
+  if (id === 'barricada' && !atFront(c, lot)) return no('Va cerca de la cerca con una vecina');
   if (side === 0 && !bridge) return no('Es el río: ahí solo va un puente');
   if (side !== 0 && bridge) return no('El puente va sobre el río');
   if (side < 0 && !bridged(c)) return no('Es la otra orilla: primero hace falta un puente');
@@ -97,6 +100,7 @@ export interface OpInfo { op: Op; name: string; says: string; era: number; influ
 /** Meter la mano en otra ciudad. Todo cuesta, y casi todo deja huella. */
 export const OPS: readonly OpInfo[] = [
   { op: 'spy', name: 'Espiar', says: 'Ves sus cuentas de verdad y su ciudad durante 12 meses. Y con alguien adentro es la mitad de fácil que te descubran.', era: 2, influence: 8, money: (c) => 16 * c.era * c.era, wait: 2 },
+  { op: 'push', name: 'Correr la cerca', says: 'En 3 meses tu gente empuja la frontera, hasta dos franjas. Cada franja sube 4 % tus negocios y a ella se le para lo que tenga encima. Con cuarteles empujas más; la frenan sus barricadas.', era: 2, influence: 8, money: (c) => 30 * c.era * c.era, wait: 10 },
   { op: 'propaganda', name: 'Propaganda', says: 'Le quita 12 puntos a uno de sus grupos durante 6 meses.', era: 2, influence: 14, money: (c) => 24 * c.era * c.era, needs: 'radio', wait: 5 },
   { op: 'lure', name: 'Llevarse gente', says: 'Hasta 7 % de su gente se muda contigo, si aquí se vive mejor y hay casas.', era: 2, influence: 12, money: (c) => 26 * c.era * c.era, wait: 6 },
   { op: 'siege', name: 'Bloqueo', says: 'Esa ciudad no compra ni vende una cosa durante 4 meses. Lo que ella movía pasa por ti: le cobras peaje cada mes y te sube el cupo 20 %.', era: 2, influence: 18, money: (c) => 22 * c.era * c.era, needs: 'trade', wait: 6 },
@@ -120,6 +124,7 @@ export function canOp(w: World, c: City, op: Op, to: number): Result {
   if (until > w.tick) return no(`Listo en ${String(Math.ceil((until - w.tick) / TICKS))} meses`);
   if (pact(w, c.id, to, 'paz') && op !== 'spy' && op !== 'dump' && op !== 'debt') return no('Tienen un pacto de paz');
   if (c.influence < o.influence) return no(`Faltan ${n0(o.influence - c.influence)} de influencia`);
+  if (op === 'push') { const x = pushBar(w, c, t); if (x) return no(x); }
   if (op === 'debt' && bankDebt(t) < 60) return no('Le debe muy poco al banco');
   if (op === 'lure' && c.confidence < t.confidence - 4) return no('Allá se vive mejor que aquí');
   if (op === 'lure' && c.rep.homes - c.people < 4) return no('No tienes casas para recibirlos');
@@ -211,6 +216,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       seenByHuman(`Explota ${kind(hit.kind).name.toLowerCase()} en ${t.name}`, `${caught ? `Todo apunta a ${c.name}.` : 'Nadie se atribuye nada.'} Queda parada 3 meses.`);
       return yes(`${kind(hit.kind).name} parada 3 meses${caught ? ', pero saben que fuiste tú' : ''}`);
     }
+    case 'push': startPush(w, c, t); grudge(w, c, t, 22); return yes(`En 3 meses empujan a ${t.name}`);
     case 'debt': {
       const n = bankDebt(t) / 3;
       const d = t.debts.find((x) => x.owner === -1);
@@ -272,6 +278,7 @@ export function act(w: World, id: number, cmd: Cmd): Result {
     case 'repair': {
       const b = at(c, cmd.lot); if (!b) return no('Ahí no hay nada');
       const price = repairPrice(w, c, cmd.lot);
+      if (lostAt(c, b.lot)) return no('Ese lado lo tiene tomado una vecina');
       if (b.wear < 0.03 && !b.hurt) return no('Está como nuevo');
       if (c.money < price) return no(`Faltan ${n0(price - c.money)} de dinero`);
       c.money -= price; b.wear = 0; b.hurt = Math.min(b.hurt, TICKS);

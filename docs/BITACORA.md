@@ -8909,3 +8909,38 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - Equilibrio con partidas simuladas: Aprendiz 5 de 5, Normal 5 de 12, Difícil 1 de 6, rondas en Normal 3 de 6. Son pocas partidas, pero se parecen a lo de antes.
 
 **Dónde quedó:** jugable. Sigue lo de las fronteras y después el tutorial.
+
+## 2026-12-30 — Paso 261: ninguna animación depende de los efectos reducidos, en todo RASTER y en PULSO
+
+**Qué pidió el dueño:** quitar de una vez esa dependencia de todo. Estaba anotada desde el Paso 259.
+
+**Qué se hizo**
+- Se quitó `prefers-reduced-motion` de DAKART, la pantalla, el panel, la web (también la parte de PULSO), `packages/brand`, los logos animados e intros de `docs/marca` y la maqueta vieja de `docs/producto`. Todos esos bloques solo apagaban animaciones, así que se fueron enteros.
+- La sacudida de cámara ya no baja sola a la tercera parte. El fundido entre páginas de la comunidad de PULSO ahora es para todos.
+- PULSO: el mismo cambio en su repositorio, rama `raster`, y las mismas líneas en la copia de `store/juegos/pulso/`. La canción que puso el dueño no se tocó.
+
+**Ojo con PULSO:** antes, si el sistema tenía las animaciones apagadas, el movimiento de la letra arrancaba en SUAVE, y al guardar cualquier ajuste quedaba así. No se le cambia a nadie lo que tenga guardado: quien lo quiera de vuelta lo pone en GOLPE en los ajustes.
+
+**Cómo se probó**
+- Con el navegador pidiendo movimiento reducido y sin pedirlo se ven las mismas animaciones: PULSO 10 y 10, la web 22 y 22, la comunidad de PULSO 13 y 13. DAKART y la pantalla no se alcanzaron a comparar así: la pantalla cambia de página al abrir y cortó el guion. En su código ya no queda ninguna referencia.
+- PULSO: sus pruebas en verde, salvo la de pinchos, que no se confirmó que terminara.
+- RASTER: 1344 de 1349 en la tanda completa, con el PC cargado. De las cinco que fallaron, solo se vieron los detalles de una, por pasarse de 5 segundos. Se repitieron las carpetas `brand`, `landing`, `card` y APAGÓN y esa prueba: 151 de 151. **Falta repetir la tanda completa con el PC libre.**
+
+## 2026-12-30 — Paso 262: en APAGÓN las ciudades chocan (jugable, falta medir)
+
+**Qué pidió el dueño:** que las ciudades puedan chocar y toque hacer barricadas.
+
+**Qué se hizo**
+- **Fronteras** (`frontier.ts`): cada rival queda de un lado del mapa; el del río queda libre. Desde Industria las cercas se tocan.
+- **Correr la cerca,** desde Región: avisa con 3 meses y quita hasta dos franjas. Lo que quede en una franja perdida deja de trabajar. Se recupera empujando de vuelta, y cada franja ganada sube 4 % los negocios. La paz lo cancela.
+- **Barricada,** en Poder: 1,1 de defensa por ese lado. Los cuarteles también suman.
+- **Se ve:** la gente llega con antorchas, la franja perdida queda con banderas rojas, y el mapa pequeño marca el lado. El aviso lleva la cámara hasta allá y deja lista una barricada.
+
+**Cómo se probó:** 41 pruebas de reglas, tipos y estilo en verde; capturas a 1366×681; 60 cuadros por segundo. En 15 partidas simuladas el primer choque llegó entre los meses 33 y 78, y casi siempre se alcanza a defender.
+
+**Dónde quedó:** el dueño salió de viaje, sin internet por unas horas, y pidió cerrar. Se juega sin conexión con `Jugar APAGON.cmd`.
+
+**Qué sigue**
+1. Medir el equilibrio: Normal dio 2 de 10 ganadas y antes 5 de 12. Son pocas partidas, pero puede haber quedado más duro.
+2. Toques al azar en las cuatro etapas y poner las fronteras en `docs/juegos/APAGON.md`.
+3. El tutorial guiado, como una partida. El plan: tarjeta abajo a la derecha, un anillo que señala qué tocar, pasos que esperan la acción de verdad, y saltos de tiempo entre etapas. No debe pisar la partida guardada.

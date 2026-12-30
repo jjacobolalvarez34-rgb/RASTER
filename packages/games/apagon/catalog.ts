@@ -118,6 +118,7 @@ export const KINDS: readonly Kind[] = [
   k('parque', 'Arboleda', 'power', 1, 'services', 40, 0, 1, 1, 2, 'Se traga el humo de los lotes vecinos y calma a los barrios.', { smoke: -1.6 }),
   k('radio', 'Emisora', 'power', 2, 'services', 160, 28, 2, 10, 9, 'Influencia, y una voz para hablarle a la ciudad de al lado.', { influence: 2, uses: { energy: 4 } }),
   k('cuartel', 'Cuartel', 'power', 2, 'services', 170, 32, 2, 20, 12, 'Menos robos y menos sabotajes. Demasiados asustan.', { security: 1, uses: { energy: 3 } }),
+  k('barricada', 'Barricada', 'power', 2, 'services', 90, 26, 1, 6, 6, 'Sacos, buses viejos y tambores prendidos. Aguanta cuando una vecina corre la cerca por ese lado.', { side: true }),
   k('agencia', 'Agencia', 'power', 3, 'services', 420, 75, 3, 30, 30, 'Oficialmente, aquí no trabaja nadie. Espía y sabotea.', { influence: 3, security: 0.5, uses: { energy: 8 } }),
   k('vela', 'La Gran Vela', 'power', 4, 'services', 2600, 520, 8, 60, 120, 'La torre más alta de la región. Prendida doce meses seguidos, ganas.', { influence: 4, uses: { energy: 90 }, unique: true }),
 ];

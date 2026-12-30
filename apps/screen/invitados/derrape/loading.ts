@@ -12,7 +12,6 @@ export const photosOf = (map: string): string[] => Array.from({ length: PHOTOS[m
 const TREK = ['En cada hito paras 10 segundos y el equipo te repara el carro.', 'No hay camino marcado: tú escoges por dónde.', 'La carta no pausa la carrera. Mírala en terreno plano.', 'Los saltos largos y los derrapes cargan el nitro.', 'La transmisión en vivo se puede ver mientras manejas.'];
 const TRACK = ['Frena antes de la curva y acelera al salir.', 'Derrapar carga el nitro. Guárdalo para la recta.', 'Los golpes dañan partes distintas: mira el plano del carro.', 'Si te quedas atascado, puedes volver a la pista.'];
 
-const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Pone las fotos y espera, sin pasarse de medio segundo, a que la primera se pueda ver. */
 export async function openLoading(box: HTMLElement, map: string, trek: boolean): Promise<void> {
   const reel = box.querySelector<HTMLElement>('.reel')!, tips = trek ? TREK : TRACK;
@@ -29,7 +28,6 @@ export async function openLoading(box: HTMLElement, map: string, trek: boolean):
   });
   await Promise.race([imgs[0]!.decode().catch(() => {}), new Promise((ok) => setTimeout(ok, 500))]);
   reel.replaceChildren(...imgs);
-  if (reduced()) { for (const i of imgs.slice(1)) i.remove(); imgs[0]!.style.opacity = '1'; return; }
   const a = FADE / all, b = STEP / all, one = urls.length === 1;
   for (const [i, img] of imgs.entries()) {
     const side = i % 2 ? -1 : 1, from = `scale(1.05) translateX(${side * 1.2}%)`, to = `scale(1.13) translateX(${-side * 1.2}%)`;

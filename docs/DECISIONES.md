@@ -1992,3 +1992,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el dueño pidió más libertad y que el lugar definiera cómo se mueven los recursos. Trazar calles a mano sería trabajo sin decisión, así que los caminos salen solos.
 
 **Qué implica:** el camino y el reparto no se guardan en la partida, se calculan de dónde está cada edificio (`roadsOf` y `haul`). El tamaño del mapa está en `SIDE`; nada debe escribir el número a mano.
+
+## D-202: ningún producto mira los efectos reducidos del sistema
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** `prefers-reduced-motion` no se usa en ninguna parte, ni en CSS ni en código. Reemplaza lo que decían las decisiones anteriores sobre bajar o apagar animaciones con «reducir movimiento» (la sacudida de cámara y la comunidad de PULSO, entre otras).
+
+**Por qué:** lo pidió el dueño. Mucha gente apaga las animaciones de Windows para aligerar el equipo, no porque le molesten, y veía los juegos quietos o a medias. Las pruebas tampoco lo mostraban.
+
+**Qué implica:** quien quiera menos movimiento lo pide en los ajustes de cada juego, donde los haya: «Menos movimiento» en APAGÓN y «Movimiento de la letra» en PULSO, apagados de entrada. Al revisar una animación se prueba también con el navegador pidiendo movimiento reducido: debe verse igual.

@@ -334,12 +334,3 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ad *,
-  .ad .puerta i + i {
-    animation: none;
-  }
-  .ad .nota {
-    transform: translateY(58px);
-  }
-}

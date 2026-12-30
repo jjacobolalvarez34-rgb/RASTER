@@ -183,6 +183,21 @@ export const MAKES: Record<string, Make> = {
     for (const [x, z, c] of [[-3.6, 4.4, '#6b4c31'], [3.6, 5.4, '#b8472f'], [7.8, 6.6, '#3f7f7a'], [-8.4, 7, '#6b4c31']] as const) { k.add(x, 0.1, z, 1.5, 0.7, 4.4, c); for (const g of [-1, 1]) k.add(x, 0.3, z + g * 2.6, 0.8, 0.65, 0.9, c); k.add(x, 0.75, z, 1.1, 0.1, 4, WOOD[2]!); for (let q = 0; q < 3; q++) k.add(x, 0.8, z - 1.2 + q * 1.1, 0.9, k.rr(0.5, 0.9), 0.8, k.el(['#c4a254', '#8c5a2b', '#5b7338', '#b8472f'])); }
     k.tree(10, -10, 6); k.tree(-11, -2.4, 4.6); k.lamp(1.8, 1, 4); k.lamp(-1.6, 10.4, 3.4); k.glow(4, 3, -3, 'ffb45a', 20);
   },
+  barricada(k) {
+    // Hacia −z queda la vecina: el motor la gira para que mire a la cerca.
+    k.add(0, 0, 0, 24.8, 0.12, 24.8, '#6b5f49'); const sack = ['#a8946c', '#b7a47c', '#94825e', '#c2b089'];
+    for (let y = 0; y < 4; y++) for (let i = 0; i < 12 - y; i++) k.add(-11.5 + y * 0.95 + i * 1.92, 0.1 + y * 0.72, -10 + (i % 2) * 0.2 + y * 0.16, 1.86, 0.74, 1.5 - y * 0.12, k.el(sack));
+    for (const g of [-1, 1]) for (let y = 0; y < 3; y++) for (let i = 0; i < 4 - y; i++) k.add(g * 11.4, 0.1 + y * 0.72, -7.9 + i * 1.75 + y * 0.6, 1.4, 0.74, 1.7, k.el(sack));
+    // Un bus viejo atravesado, sin llantas, con tablas en las ventanas.
+    k.add(-3.4, 0.35, -5.2, 11.5, 3, 3, '#b8472f'); k.add(-3.4, 1.85, -5.2, 11.6, 0.95, 3.06, '#23201d'); for (let i = 0; i < 6; i++) k.add(-8 + i * 1.9, 1.75, -6.76, 0.5, 1.2, 0.12, '#8a6a42'); k.add(-3.4, 3.35, -5.2, 10.8, 0.22, 2.6, '#8f3a28'); k.add(2.45, 0.9, -5.2, 0.2, 0.5, 2.2, '#d8d2c4');
+    for (const x of [-7.2, 0.6]) k.add(x, 0.05, -5.2, 1.3, 0.6, 3.1, '#17181a');
+    // Garita con reflector, tablones y llantas.
+    for (const [x, z] of [[6.4, -6.6], [9.4, -6.6], [6.4, -3.6], [9.4, -3.6]] as const) k.add(x, 0, z, 0.35, 6.4, 0.35, '#6a4c30'); k.add(7.9, 6.2, -5.1, 4.2, 0.3, 4.2, '#7d5a38'); for (const [x, z, w, d] of [[7.9, -7, 4.2, 0.2], [7.9, -3.2, 4.2, 0.2], [6, -5.1, 0.2, 4], [9.8, -5.1, 0.2, 4]] as const) k.add(x, 6.5, z, w, 1, d, '#8a6a42'); k.add(7.9, 9.2, -5.1, 4.8, 0.25, 4.8, '#4d5358'); for (const x of [6.2, 9.6]) k.add(x, 6.5, -5.1, 0.2, 2.8, 0.2, '#6a4c30');
+    k.add(7.9, 7.5, -7.3, 0.8, 0.6, 0.5, 'l0', 3); k.glow(7.9, 7.6, -8, 'ffd9a0', 8); for (let i = 0; i < 9; i++) k.drum(3.6 + (i % 3) * 1.5, 0.1 + Math.floor(i / 3) * 0.5, -8 + (Math.floor(i / 3) % 2) * 0.4, 0.75, 0.5, '#1d1e20');
+    // Tambores prendidos y las carpas de los que se quedan de noche.
+    for (const [x, z] of [[-9.6, -1.6], [2.8, 0.6], [9.2, 2.2]] as const) { k.drum(x, 0.1, z, 0.7, 1.7, '#7a4030'); k.spark(x, 1.9, z, 4, 0, 0.42, 0.5); k.spark(x + 0.1, 1.9, z, 4, 0, 0.36, 0.8); k.spark(x, 2.8, z, 7, 0, 0.35, 0.4); k.glow(x, 2.6, z, 'ff8a3a', 7); }
+    for (const [x, z, c] of [[-7, 6.4, '#5b6a4a'], [0.4, 7.6, '#8f8a78'], [7, 7.2, '#4f6470']] as const) for (let i = 0; i < 4; i++) k.add(x, 0.1 + i * 0.62, z, 5 - i * 1.25, 0.64, 5.4, c); for (let i = 0; i < 7; i++) k.add(k.rr(-11, 11), 0.1, k.rr(1, 11.5), 1.1, 0.9, 1.1, k.el(['#8a6a42', '#7d5a38', '#a8946c']));
+  },
   puente(k) {
     // Tres arcos de piedra de orilla a orilla. El río pasa por debajo, así que no lleva piso.
     const tone = ['c4', 'c5', 'c6'] as const, top = 5.2;

@@ -113,8 +113,7 @@ export class CardAnnouncer {
         return;
       }
       drawn = t;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      drawPlayerCard(this.canvas, card, c.name, c.color, still ? 0 : t / 1000, still ? 1 : Math.min(1, age / ENTER_MS));
+      drawPlayerCard(this.canvas, card, c.name, c.color, t / 1000, Math.min(1, age / ENTER_MS));
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);

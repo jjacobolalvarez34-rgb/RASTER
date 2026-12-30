@@ -31,7 +31,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-f
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
-@media(prefers-reduced-motion:reduce){.layer,.toast,#sect,#orient,#hint,#card{transition:none!important}.reel,#tape,#busy.on,#resumeCount b.beat{animation:none!important}}
+
 @media(prefers-contrast:more){#hud .tl,#hud .tr,#menu footer{flex:none;padding-top:14px;color:#ccc}#list .row .m,#list .grp,#dex button{color:#ccc}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .glow{text-shadow:0 0 6px #fff,0 0 22px rgba(255,255,255,.55)}
@@ -100,7 +100,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @keyframes ldOnda{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.5);opacity:0}}
 #loading .ld-step{font:10px var(--mono);letter-spacing:.34em;color:#fff;min-height:1.4em}
 #loading .ld-tip{font:11px var(--mono);color:#777;margin-top:30px;line-height:1.8;letter-spacing:.08em;text-transform:uppercase}
-@media (prefers-reduced-motion:reduce){.ld-o i{animation:none}}@keyframes bz{to{letter-spacing:.6em}}
+@keyframes bz{to{letter-spacing:.6em}}
 .iconbtns{position:fixed;z-index:7;right:22px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px}
 .iconbtns button{width:34px;height:34px;border:1px solid #3a3a3a;border-radius:50%;font:12px var(--mono);color:#bbb;background:#000;transition:.2s}
 @media(pointer:coarse){.iconbtns{right:max(14px,env(safe-area-inset-right))}.iconbtns button{width:46px;height:46px;font-size:15px;background:rgba(0,0,0,.55);-webkit-tap-highlight-color:transparent}html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}html{touch-action:pan-x pan-y}/* En las listas tapaban JUGAR */body:not(.portada) #hud:not(.on)~.iconbtns{display:none}}
@@ -264,7 +264,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #results.fin{background:radial-gradient(ellipse at center,rgba(0,0,0,.8) 20%,rgba(0,0,0,.12) 85%)}
 #results.on #rank{animation:rankIn .7s .15s cubic-bezier(.2,1.5,.4,1) both}#results.on .stats div{animation:statIn .5s both}#results.on .stats div:nth-child(1){animation-delay:.45s}#results.on .stats div:nth-child(2){animation-delay:.55s}#results.on .stats div:nth-child(3){animation-delay:.65s}#results.on .stats div:nth-child(4){animation-delay:.75s}#results.on .stats div:nth-child(5){animation-delay:.85s}#results.on .rec{animation:statIn .5s 1.2s both}
 @keyframes rankIn{0%{opacity:0;transform:scale(3.2) rotate(-14deg);filter:blur(14px)}100%{opacity:1;transform:none;filter:none}}@keyframes statIn{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){#results.on #rank,#results.on .stats div,#results.on .rec{animation-name:statFade}}@keyframes statFade{0%{opacity:0}100%{opacity:1}}
+
 #rank{font-size:clamp(90px,18vw,170px);font-weight:800;line-height:.8;letter-spacing:-.08em;margin:6px 0 0}
 #karaoke{position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));text-align:center;pointer-events:none;padding:0 20px}
 #kLine{display:block;font-weight:800;font-size:clamp(15px,2.6vw,26px);letter-spacing:.02em;text-transform:uppercase;color:#fff;text-shadow:0 0 14px rgba(255,255,255,.8)}
@@ -402,7 +402,7 @@ body.editing #toasts{top:150px}
 body.portada #bPause{display:none!important}
 @media(max-height:520px){.av{width:42px}#nowp div{margin-top:0}#nowp small,.pf-tx small,#cvFoot{display:none}#cvList{top:55%;gap:1px}#cvList b{font-size:23px}#cvList span{font-size:8px;margin-top:1px}#cvList button{padding:3px 14px 3px 0}}
 @media(max-width:760px) and (orientation:portrait){#cvList{left:50%;top:auto;bottom:12%;transform:translate(-50%,30px);gap:.6vh}#portada[data-st=abierta] #cvList{transform:translate(-50%,0)}#cvList b{font-size:clamp(21px,6.4vw,38px)}#cvList button{padding-block:2px}#cvList span{margin-top:2px}#nowp div button{width:40px;height:40px}.pf-tx{min-width:0}.av{width:46px}#profile{padding-right:6px;gap:10px}.pf-tx i,#cvFoot,#nowp small{display:none}#nowp{top:auto;right:auto;left:16px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:left;transform:translateY(20px)}#nowp div{justify-content:flex-start;margin:0 0 0 -10px}.cv-start{bottom:24%}#menu header>div:last-child{font-size:0;white-space:nowrap}}
-@media(prefers-reduced-motion:reduce){.cv-start{animation:none!important}}
+
 /* El perfil. */
 #ppCard:not([hidden]){display:flex;align-items:center;gap:18px;text-align:left;margin-top:18px}#ppCard b{font:800 26px/1 var(--sans);letter-spacing:-.03em}#ppCard p{margin:8px 0 0;font:11px/1.6 var(--mono);color:#999}
 #perfil{background:rgba(0,0,0,.97)}#ppName{width:100%;background:#0b0b0c;border:1px solid #444;border-radius:10px;padding:12px 14px;font:700 16px var(--sans);color:#fff;user-select:text;-webkit-user-select:text}
@@ -859,7 +859,7 @@ const DIFFS={
  extremo:{label:'EXTREMO',about:'PALABRA POR PALABRA · 1 VIDA',vMul:1.38,gapMul:.72,cuts:7,run:.85,cutGap:.24,hole:1.6,small:.24,tilt:1.15,step:1.2,frag:.2,fake:8,hzMul:1.9,storm:.42,stormGap:.88,spd:.24,scoreMul:3,lives:1}};
 let diffKey=store.get('pulso-diff')||'normal';if(!DIFFS[diffKey])diffKey='normal';
 let DIFF=DIFFS[diffKey];
-const SET=Object.assign({vol:90,quality:'auto',touch:'gestos',fps:0,gfx:null,kin:matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'golpe'},store.get('pulso-set')||{});
+const SET=Object.assign({vol:90,quality:'auto',touch:'gestos',fps:0,gfx:null,kin:'golpe'},store.get('pulso-set')||{});
 // Dentro de RASTER (en un marco) la pared es pública: controles fijos (RASTER manda las teclas) y sin mando directo.
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 /** El editor de niveles es para PC: mouse, teclado y algo de espacio. La opción sale siempre; si no cabe, noEdit dice por qué. */
@@ -2965,7 +2965,7 @@ function pausePoint(){const p=practice;if(!p)return;const q=p.points[pzSel];$('p
 function pausePick(d){const p=practice;if(!p)return false;pzSel=clamp(pzSel+d,0,p.points.length-1);pausePoint();const i=navButtons('pause').indexOf($('pPoint'));navPanel='pause';navSel=i;navMove('pause',0);if(navSel!==i){navSel=i;navMove('pause',0)}return true}
 /** La bola brinca a la opción b. */
 function pauseBall(b){const o=$('pzBall');if(!b||!o||!b.firstElementChild)return;const y=b.offsetTop+b.firstElementChild.offsetTop+b.firstElementChild.offsetHeight/2,y0=o.dataset.y===undefined?y:+o.dataset.y;o.dataset.y=y;o.style.transform='translate(0,'+y+'px)';
-  if(y!==y0&&o.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)o.animate([{transform:`translate(0,${y0}px)`},{transform:`translate(-18px,${(y0+y)/2-10}px)`,easing:'ease-in'},{transform:`translate(0,${y}px) scale(1.25,.75)`,offset:.85},{transform:`translate(0,${y}px)`}],{duration:200,easing:'ease-out'})}
+  if(y!==y0&&o.animate)o.animate([{transform:`translate(0,${y0}px)`},{transform:`translate(-18px,${(y0+y)/2-10}px)`,easing:'ease-in'},{transform:`translate(0,${y}px) scale(1.25,.75)`,offset:.85},{transform:`translate(0,${y}px)`}],{duration:200,easing:'ease-out'})}
 $('pzList').addEventListener('pointermove',e=>{const b=e.target.closest('button'),i=b?navButtons('pause').indexOf(b):-1;if(i<0||navPanel==='pause'&&navSel===i)return;navPanel='pause';navSel=i;navMove('pause',0)});
 $('pPrac').onclick=()=>pracFrom(gt);$('pReal').onclick=()=>{if(loadingOn())return;$('pause').classList.remove('on');stopAudio();startGame(curSong)};
 $('pPoint').onclick=e=>{const d=e.target.dataset&&+e.target.dataset.d;if(d)pausePick(d);else pracGo(pzSel,'')};
@@ -6450,7 +6450,7 @@ function coverGo(i){const b=coverItems()[i];if(b)COVER_GO[b.dataset.go]()}
  *  crece hasta tapar todo (queda detrás la nueva); si solo abre un panel, vuelve al logo. */
 function coverTap(i){const b=coverItems()[i];if(!b)return;const go=b.dataset.go;coverFly(b.firstElementChild,()=>COVER_GO[go](),go==='set'||go==='edit'&&!canEdit())}
 const FLY_IN=.3,FLY_BACK=.36,FLY_OPEN=.34;
-function coverFly(el,go,stay){const C=COVER;if(C.fly)return;if(C.st!=='abierta'||C.m<1||!C.br||matchMedia('(prefers-reduced-motion:reduce)').matches){go();return}
+function coverFly(el,go,stay){const C=COVER;if(C.fly)return;if(C.st!=='abierta'||C.m<1||!C.br){go();return}
   const r=el.getBoundingClientRect();C.fly={el,go,stay,t:0,hit:false,x0:C.bx,y0:C.by,x:r.left+Math.min(r.width*.5,W*.2),y:r.top+r.height*.13-C.br};$('cvBall').style.opacity=0;if(bus)sfx('jump')}
 /** Un cuadro del vuelo. Se dibuja de último, encima del logo. */
 function coverFlyStep(dt){const C=COVER,f=C.fly;if(!f)return;f.t+=Math.min(dt,.05);const r=C.br,ball=(x,y,s,sq)=>{if(GFX.glow){g.globalCompositeOperation='lighter';g.globalAlpha=.8;g.drawImage(glowSprite,x-r*2.6*s,y-r*2.6*s,r*5.2*s,r*5.2*s);g.globalCompositeOperation='source-over'}g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.ellipse(x,y+r*sq*.5,r*s*(1+sq*.5),r*s*(1-sq*.5),0,0,TAU);g.fill()};
@@ -6467,7 +6467,7 @@ function coverFlyEnd(){COVER.fly=null;$('cvBall').style.opacity='';$('portada').
 /** La bola brinca a la opción elegida: las palabras del menú también son plataformas. */
 function coverSelect(i,now){const bs=coverItems(),b=bs[i],ball=$('cvBall'),was=COVER.sel;COVER.sel=i;bs.forEach((x,k)=>x.classList.toggle('on',k===i));if(!b)return;
   const y=b.offsetTop+b.firstElementChild.offsetHeight/2+b.firstElementChild.offsetTop,y0=ball.dataset.y===undefined?y:+ball.dataset.y;ball.dataset.y=y;ball.style.transform='translate(0,'+y+'px)';
-  if(!now&&i!==was){if(bus)sfx('jump');if(ball.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)ball.animate([{transform:`translate(0,${y0}px)`},{transform:`translate(-26px,${(y0+y)/2-14}px)`,easing:'ease-in'},{transform:`translate(0,${y}px) scale(1.25,.75)`,offset:.85},{transform:`translate(0,${y}px)`}],{duration:240,easing:'ease-out'})}}
+  if(!now&&i!==was){if(bus)sfx('jump');if(ball.animate)ball.animate([{transform:`translate(0,${y0}px)`},{transform:`translate(-26px,${(y0+y)/2-14}px)`,easing:'ease-in'},{transform:`translate(0,${y}px) scale(1.25,.75)`,offset:.85},{transform:`translate(0,${y}px)`}],{duration:240,easing:'ease-out'})}}
 function coverKey(e){const k=e.key,act=actionFor(KEYS,keyCodeOf(e)),raster=EMBEDDED&&!e.isTrusted;
   if(k==='Tab'||e.ctrlKey||e.metaKey||e.altKey||/^(F\d+|Shift|m|M|f|F)$/.test(k))return;
   if(k==='Enter'||k===' '){e.preventDefault();if(!e.repeat)coverPress()}

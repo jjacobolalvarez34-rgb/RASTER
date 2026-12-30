@@ -93,7 +93,7 @@ Cada paso es un commit.
 - **Tino** ("para no cansar la vista", jornadas largas): el color de marca ocupa poco espacio y nunca va en fondos grandes; fondo que no es el extremo puro y texto casi negro (o casi blanco); los colores fuertes aparecen solo donde hay algo que mirar ("un día sin problemas se ve casi todo neutro").
 - **Portal Mamut:** el acento se usa para **una sola cosa por pantalla**.
 - **Prodigia web** (presupuesto "sin saturación"): nunca más de **dos sistemas de partículas** a la vez; las partículas nunca tapan texto; **nada se mueve detrás de lo que se está leyendo**; solo se anima `transform` y `opacity`; la salida es más rápida que la entrada.
-- **Antesala:** **un efecto protagonista por pantalla**; los fondos animados no van encima de lo importante; `prefers-reduced-motion` apaga los efectos de fondo.
+- **Antesala:** **un efecto protagonista por pantalla**; los fondos animados no van encima de lo importante. Nada depende de los efectos reducidos del sistema (regla 11 de `docs/DISENO.md`).
 - **Cuadre y Prodigia web:** el color nunca es la única señal (también forma o palabra); probar en varios tamaños sin que nada se corte ni aparezca scroll de lado.
 
 ---

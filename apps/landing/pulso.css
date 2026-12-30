@@ -980,10 +980,6 @@ textarea {
 .karaoke li.on time {
   color: var(--d);
 }
-.karaoke.is-still li {
-  opacity: 0.85;
-}
-
 /* ─── Publicar ─── */
 /* En un computador se usa todo el ancho: a la izquierda la canción y la letra; a la derecha los datos y mandar. */
 .pub {
@@ -2047,13 +2043,11 @@ button.face[aria-pressed='true'] {
   }
 }
 /* De una página a otra, un fundido corto con la barra quieta. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-  .pn {
-    view-transition-name: barra;
-  }
+@view-transition {
+  navigation: auto;
+}
+.pn {
+  view-transition-name: barra;
 }
 
 @media (max-width: 760px) {
@@ -2115,14 +2109,3 @@ button.face[aria-pressed='true'] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
-  html {
-    scroll-behavior: auto;
-  }
-}

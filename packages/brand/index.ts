@@ -1,15 +1,12 @@
 // Marca RASTER en la web: logos animados e intro que SIEMPRE se reproducen.
 //
-// Los SVG de docs/marca/ apagan su animación con `prefers-reduced-motion`. Aquí se
-// quita esa regla y se usan como imagen aislada (blob): así la intro se ve aunque el
-// celular tenga "reducir movimiento" o ahorro de batería (decisión del dueño, D-013).
+// Los SVG de docs/marca/ se usan como imagen aislada (blob). Nada depende de los efectos
+// reducidos del sistema (D-013 y regla 11 de docs/DISENO.md).
 
 import introSvg from '../../docs/marca/animados/raster-logo-intro.svg?raw';
 import glitchSvg from '../../docs/marca/animados/raster-logo-glitch.svg?raw';
 import introVideo from '../../docs/marca/intro/raster-intro-logo.mp4?url';
 import introVideoVertical from '../../docs/marca/intro/raster-intro-logo-vertical.mp4?url';
-
-const REDUCED_MOTION_RULE = /@media \(prefers-reduced-motion: reduce\)\{[^{}]*\{[^{}]*\}\}/g;
 
 const urls = new Map<string, string>();
 
@@ -17,7 +14,7 @@ const urls = new Map<string, string>();
 function alwaysAnimated(svg: string): string {
   let url = urls.get(svg);
   if (!url) {
-    url = URL.createObjectURL(new Blob([svg.replace(REDUCED_MOTION_RULE, '')], { type: 'image/svg+xml' }));
+    url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     urls.set(svg, url);
   }
   return url;

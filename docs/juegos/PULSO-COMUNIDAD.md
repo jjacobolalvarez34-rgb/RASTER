@@ -123,7 +123,7 @@ En la página del nivel:
 - **Cabecera grande:** portada animada, título enorme, artista y estadísticas (duración, líneas, palabras por segundo y bajadas).
 - **"Así empieza":** las primeras líneas se encienden una por una a su tiempo real, como el menú de PULSO.
 
-Con "menos movimiento" activado, todo queda quieto.
+Se mueve siempre, tenga como tenga las animaciones el sistema (regla 11 de `docs/DISENO.md`).
 
 Lo que tenía hasta el 2026-12-15:
 

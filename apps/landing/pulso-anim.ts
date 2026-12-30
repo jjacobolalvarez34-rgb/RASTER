@@ -1,13 +1,10 @@
 // Movimiento de la comunidad de PULSO (D-118): la bolita del juego salta de barra en barra sobre
 // el ecualizador de arriba y los títulos se encienden palabra por palabra, como la letra al cantar.
-// Con "reducir movimiento" en el sistema no se mueve nada.
-
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Parte un título en palabras para que se enciendan una por una (el dibujo está en pulso.css). */
 export function sing(title: HTMLElement): void {
   const words = (title.textContent ?? '').trim().split(/\s+/).filter(Boolean);
-  if (!words.length || still()) return;
+  if (!words.length) return;
   title.replaceChildren(
     ...words.flatMap((word, i) => {
       const w = document.createElement('span');
@@ -45,7 +42,7 @@ export function equalizer(eq: HTMLElement): void {
     return b;
   });
   eq.append(...bars);
-  if (still() || !eq.animate || !('IntersectionObserver' in window)) return;
+  if (!eq.animate || !('IntersectionObserver' in window)) return;
 
   const ball = document.createElement('b');
   ball.className = 'pn-ball';

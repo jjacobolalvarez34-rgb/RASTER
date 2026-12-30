@@ -7,6 +7,7 @@ import { stepMarket } from './market.ts';
 import { think } from './rivals.ts';
 import { rivalLuck, rollEvent } from './events.ts';
 import { loadOf, stepGrid } from './grid.ts';
+import { holdLost, stepFrontier } from './frontier.ts';
 import { champion, monthOfRound, startRounds } from './rounds.ts';
 
 export * from './catalog.ts';
@@ -17,6 +18,7 @@ export * from './rivals.ts';
 export * from './events.ts';
 export * from './grid.ts';
 export * from './rounds.ts';
+export * from './frontier.ts';
 
 /** Cuánto hay que mover del dinero de la región, y por cuántos meses, para ganar por economía. */
 export const HEGEMONY = 0.42;
@@ -42,7 +44,7 @@ export function step(w: World): void {
   w.sieges = w.sieges.filter((s) => s.until > w.tick);
   w.pacts = w.pacts.filter((p) => p.until > w.tick);
   w.seen = w.seen.filter((s) => s.until > w.tick);
-  for (const c of w.cities) stepCity(w, c);
+  for (const c of w.cities) { holdLost(c); stepCity(w, c); }
   stepMarket(w);
   if (w.tick % TICKS === 0) month(w);
 }
@@ -63,6 +65,7 @@ function month(w: World): void {
   }
   for (const r of RES) { const h = w.market.hist[r]; h.push(Math.round(w.market.price[r] * 100) / 100); if (h.length > 400) h.shift(); }
   for (const c of w.cities) stepGrid(w, c);
+  stepFrontier(w);
   if (isVoteMonth(m)) vote(w);
   for (const c of w.cities) if (!c.human) { think(w, c, SKILL[w.difficulty]); rivalLuck(w, c); }
   bulletin(w);

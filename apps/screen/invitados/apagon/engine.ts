@@ -1,7 +1,7 @@
 // APAGÓN: el motor de dibujo. La ciudad son lotes de 34 metros; cada edificio es un paquete de cubos que se arma aparte y se
 // rehace solo cuando cambia. Con la cámara quieta la imagen se va afinando sola (sombras de cielo, desenfoque de lente); al
 // moverla se dibuja a menos tamaño y se junta con los cuadros de antes. Baja sola la calidad si el equipo no da.
-import { SIDE, LOTS, around, at, bridged, isOpen, kind, roadsOf, type Roads, winter, xOf, yOf, type Building, type City, type World } from './rules.ts';
+import { SIDE, LOTS, around, at, bridged, edgeOf, frontsOf, inward, isOpen, kind, roadsOf, type Roads, winter, xOf, yOf, type Building, type City, type Front, type World } from './rules.ts';
 import { cross, frustum, invert, lookAt, mul, norm, ortho, sees, type GL, type Mat, type V3 } from '../derrape/gl.ts';
 import { drawAtlas } from './atlas.ts';
 import { alive } from './alive.ts';
@@ -84,7 +84,7 @@ export class Engine {
   private roads: Roads = { h: new Uint8Array(LOTS), v: new Uint8Array(LOTS) };
   private readonly lots: Lot[] = Array.from({ length: LOTS }, () => ({ key: '', main: null, built: null, rot: 0, crane: null, craneTop: 0, lit: 1, litTo: 1, grow: 1e4, growTo: 1e4, wear: 0, fear: 0, smoke: false, down: false, fire: 0, fresh: 0, glows: [], tint: [0, 0, 0, 0], dirty: false, work: false }));
   private far: { pack: Pack; x: number; z: number; rot: number; lit: number; id: number; key: string }[] = [];
-  private farKey = ''; private terrainKey = ''; private landKey = '';
+  private frontKey = ''; private farKey = ''; private terrainKey = ''; private landKey = '';
   private city: City | null = null; private world: World | null = null;
   private size: Size | null = null;
   private look: Look = lookAtEra(1, 0);
@@ -208,7 +208,7 @@ export class Engine {
     if (other) { this.era = c.era; this.cold = this.coldTo; this.mood = this.moodTo; }
     const tk = `${w.seed}/${c.id}`;
     if (tk !== this.terrainKey) { this.terrainKey = tk; this.terrain(c); }
-    const land = `${c.era}${bridged(c) ? 1 : 0}`, builtNow = c.lots.map((id) => id > 0); let ground = other || land !== this.landKey; this.landKey = land;
+    const land = `${c.era}${bridged(c) ? 1 : 0}${c.lost?.join() ?? ''}`, builtNow = c.lots.map((id) => id > 0); let ground = other || land !== this.landKey; this.landKey = land;
     for (let l = 0; l < LOTS; l++) {
       const b = c.lots[l] ? at(c, l) : undefined, q = this.lots[l]!;
       const near = !b && around(l).some((m) => builtNow[m]);
@@ -226,9 +226,12 @@ export class Engine {
       if (Math.abs(q.litTo - q.lit) > 0.02) this.sparksDirty = true;
     }
     if (ground) { this.groundMaps(c); this.sparksDirty = true; }
+    const fronts = JSON.stringify(this.fronts()); if (fronts !== this.frontKey) { this.frontKey = fronts; this.sparksDirty = true; }
     this.horizon(w, c);
     this.touch();
   }
+  /** Las fronteras donde pasa algo: alguien empuja o ya hay una franja del otro lado. */
+  private fronts(): Front[] { return this.world && this.city && !this.staged ? frontsOf(this.world, this.city).filter((f) => f.dir || f.lost) : []; }
   private terrain(c: City): void {
     // El centro del río en cada fila, y cómo sigue hacia afuera.
     const mid = Array.from({ length: SIDE }, (_, y) => { let s = 0, n = 0; for (let x = 0; x < SIDE; x++) if (c.terrain[y * SIDE + x] === 'river') { s += (x - MID) * PITCH; n++; } return n ? s / n : NaN; });
@@ -243,13 +246,13 @@ export class Engine {
   }
   /** Las otras ciudades se ven al fondo, más grandes y más prendidas según cómo les va. */
   private horizon(w: World, c: City): void {
-    const others = w.cities.filter((o) => o.id !== c.id), base = `${w.seed}/${c.id}`;
+    const others = w.cities.filter((o) => o.id !== c.id), base = `${w.seed}/${c.id}${this.staged ? 's' : ''}`;
     if (base !== this.farKey) { this.farKey = base; for (const f of this.far) this.drop(f.pack); const h = hills(w.seed + c.id * 7); this.far = [{ pack: this.pack(h.cubes, h.top), x: 0, z: 0, rot: 0, lit: 0, id: -1, key: '' }]; }
     let made = false;
     others.forEach((o, i) => {
       const key = `${o.era}.${Math.round(Math.sqrt(o.people) / 7)}`, lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length)); let f = this.far.find((q) => q.id === o.id);
       // Una silueta por vez: rearmar las tres de golpe se notaba como un tirón.
-      if (!f || (f.key !== key && !made)) { made = !!f; const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = 3.5 + i * 0.95 + c.id * 0.6, pack = this.pack(s.cubes, s.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: Math.sin(a) * 660, z: Math.cos(a) * 660, rot: a, lit: 1, id: o.id, key }; this.far.push(f); } }
+      if (!f || (f.key !== key && !made)) { made = !!f; const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = this.staged ? 3.5 + i * 0.95 + c.id * 0.6 : [Math.PI, Math.PI / 2, 0, -Math.PI / 2][edgeOf(c, o.id)]! + 0.1 * (i - 1), off = this.staged ? 660 : 610, pack = this.pack(s.cubes, s.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: Math.sin(a) * off, z: Math.cos(a) * off, rot: a, lit: 1, id: o.id, key }; this.far.push(f); } }
       f.lit = lit;
     });
   }
@@ -274,7 +277,7 @@ export class Engine {
     let built: Built;
     const own = this.staged ? this.mark!.makes.get(l) : undefined;
     if (own) { const k = new Kit(l * 31 + 5, 1, 4); own(k); built = k.out; q.rot = 0; }
-    else if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = b.kind === 'puente' ? 0 : [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
+    else if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = b.kind === 'puente' ? 0 : b.kind === 'barricada' ? [0, Math.PI / 2, Math.PI, -Math.PI / 2][([0, 1, 2, 3] as const).reduce((a, e) => (Math.abs(inward(c, l, e)) < Math.abs(inward(c, l, a)) ? e : a))]! : [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
     else { const near = around(l).some((m) => c.lots[m]); built = wild(c.terrain[l] ?? 'plain', this.world!.seed + l * 31 + c.id * 977, near ? 1 : 0.7, near); q.rot = 0; if (c.terrain[l] === 'river') built = this.offRiver(built, l); }
     q.built = built;
     const co = Math.round(Math.cos(q.rot)), si = Math.round(Math.sin(q.rot));
@@ -313,7 +316,7 @@ export class Engine {
   /** Lo vivo: luces que titilan, humo, fuego, carros, gente, grúas. */
   private live(): void {
     const c = this.city, gl = this.gl; if (!c) return;
-    const { sparks, actors } = alive({ calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
+    const { sparks, actors } = alive({ fronts: this.fronts(), calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.sparkBuf); gl.bufferData(gl.ARRAY_BUFFER, sparks, gl.DYNAMIC_DRAW); this.sparks = sparks.length / 8;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.moverBuf); gl.bufferData(gl.ARRAY_BUFFER, actors, gl.DYNAMIC_DRAW); this.movers = actors.length / 16;
   }

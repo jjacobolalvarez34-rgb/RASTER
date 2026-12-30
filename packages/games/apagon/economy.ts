@@ -2,7 +2,7 @@
 import { BASE_PRICE, ERAS, RES, STOCKS, kind, type Family, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { clamp } from './rng.ts';
 import {
-  BLOCS, CENTER, DT, addMod, around, debtOf, emptyReport, far, modOf, pact, persona, tell, trip, winter,
+  BLOCS, CENTER, DT, addMod, around, debtOf, emptyReport, far, lostAt, modOf, pact, persona, tell, trip, winter,
   type Bloc, type Building, type City, type Flow, type Line, type Report, type World,
 } from './world.ts';
 
@@ -149,7 +149,7 @@ export function stepCity(w: World, c: City): void {
   const K = (b: Building): Kind => info.get(b) as Kind;
 
   // Gente y empleo: primero se llena lo esencial.
-  for (const b of ready) { const kd = K(b); if (!b.idle) rep.jobs += kd.jobs; rep.homes += (kd.homes ?? 0) * (kd.homes ? 1 - spillOf(c, b.lot) : 1); }
+  for (const b of ready) { const kd = K(b); if (!b.idle) rep.jobs += kd.jobs; rep.homes += kd.homes && !lostAt(c, b.lot) ? kd.homes * (1 - spillOf(c, b.lot)) : 0; }
   rep.workers = c.people * WORKING;
   const vital = ready.reduce((a, b) => a + (K(b).grid === 'essential' && !b.idle ? K(b).jobs : 0), 0);
   const s1 = vital ? clamp(rep.workers / vital, 0, 1) : 1;

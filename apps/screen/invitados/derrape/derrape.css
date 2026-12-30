@@ -844,11 +844,6 @@ body.racing {
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #scene img {
-    animation: none;
-  }
-}
 #menu-help {
   position: absolute;
   left: 5vw;
@@ -1391,12 +1386,6 @@ body.racing {
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tv-top b::before,
-  .tv-card.in {
-    animation: none;
-  }
-}
 
 #hud-place {
   position: absolute;
@@ -2212,16 +2201,6 @@ body.resting :is(#hud, #count, #intro, #tv) {
   text-align: center;
   padding: 10vw;
 }
-@media (prefers-reduced-motion: reduce) {
-  .row,
-  #hud-place b,
-  #hud-plan .part,
-  #hud-pit svg,
-  #load::after {
-    transition: none;
-    animation: none !important;
-  }
-}
 @media (max-aspect-ratio: 1) {
   #menu {
     width: 88vw;
@@ -2310,13 +2289,6 @@ body.resting :is(#hud, #count, #intro, #tv) {
   from {
     opacity: 0;
     translate: -7vh 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #menu.arrive *,
-  #splash .gate.ask p {
-    animation: none;
-    opacity: 1;
   }
 }
 
@@ -2855,11 +2827,6 @@ body.lifting #hud {
   from {
     opacity: 0;
     transform: translateX(-3vh);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #opening * {
-    animation: none !important;
   }
 }
 
@@ -3726,12 +3693,6 @@ body.riding.fingers #hud-copi button {
 /* La barra queda debajo de la voz del radio. */
 body.riding #hud-voice {
   bottom: 19vh;
-}
-@media (prefers-reduced-motion: reduce) {
-  #hud-sign,
-  #hud-copi button.on {
-    animation: none;
-  }
 }
 
 /* ---- La repetición (D-194) ---- */

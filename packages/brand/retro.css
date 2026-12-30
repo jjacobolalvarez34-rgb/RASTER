@@ -157,14 +157,3 @@
   }
 }
 
-/* En los celulares se respeta "reducir movimiento" (la pantalla proyectada no:
-   es un espacio público y su animación es parte del espectáculo). La intro del logo
-   se reproduce siempre (D-013). */
-@media (prefers-reduced-motion: reduce) {
-  body:not(.motion-always) .fx-crt::after,
-  body:not(.motion-always) .rgb-glitch,
-  body:not(.motion-always) .ticker-track,
-  body:not(.motion-always) .pop-in {
-    animation: none;
-  }
-}

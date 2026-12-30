@@ -122,7 +122,6 @@ footer{padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:12px 28px;just
   .night{grid-template-columns:1fr}.night div{border-right:0;border-bottom:1px solid var(--line)}.night div:last-child{border-bottom:0}
 }
 @media (max-width:600px){nav .links{display:none}nav .btn{margin-left:auto}.sun{right:-20%;width:90vw}}
-@media (prefers-reduced-motion:reduce){.floor i,.ticker div,.eq i,.phone .pads span,.box::after{animation:none}}
 </style>
 </head>
 <body>
@@ -236,8 +235,6 @@ footer{padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:12px 28px;just
   // Estela jugándose sola en la pared de la portada (y una versión mini en la tarjeta PLAY).
   const COLORS = ['#FF2D55', '#00FF85', '#5C8BFF', '#F2F2F2'];
   const NAMES = ['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4'];
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   function game(canvas, { lines = 4, speed = 70, width = 3, score = null } = {}) {
     const ctx = canvas.getContext('2d');
     let W = 0, H = 0, ps = [], pts = COLORS.map(() => 0), last = 0, visible = true;
@@ -291,7 +288,7 @@ footer{padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:12px 28px;just
     };
     const ro = new ResizeObserver(fit); ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting)); io.observe(canvas);
-    if (!reduce) requestAnimationFrame(step); else setTimeout(fit, 0);
+    requestAnimationFrame(step);
   }
 
   game(document.getElementById('estela'), { lines: 4, speed: 90, width: 4, score: document.getElementById('score') });

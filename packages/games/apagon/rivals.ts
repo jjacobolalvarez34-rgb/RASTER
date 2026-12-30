@@ -4,7 +4,11 @@ import { between, clamp, pick, roll } from './rng.ts';
 import { BLOCS, CENTER, LOTS, PEOPLE, around, debtOf, far, freeLots, opensAt, pact, persona, roadTo, winter, type City, type World } from './world.ts';
 import { WORKING, balanceOf, creditOf, peopleNeed, siteOf, smokeAt } from './economy.ts';
 import { goalOf } from './rounds.ts';
+import { edgeOf, holdOf, inBand, pushBar, pushOf } from './frontier.ts';
 import { MAX_HIRED, act, bankDebt, busy, canBuild, canPlace, canUpgrade, crewPrice, crews, eraNeeds, type Op } from './actions.ts';
+
+/** Qué tan seguido molestan las rivales. */
+const HEAT = { aprendiz: 0.35, normal: 0.75, dificil: 1.05, brutal: 1.4 } as const;
 
 export interface Want { family: Family; weight: number; why: string; id?: string }
 /** Lo que ya viene en camino cuenta como si estuviera. */
@@ -74,12 +78,12 @@ export function wayOut(w: World, c: City): WayOut {
 }
 
 /** El mejor lote para un edificio, o −1. */
-export function bestLot(c: City, id: string): number {
-  const kd = kind(id), seek = Boolean(kd.site?.terrain ?? kd.site?.near) || id === 'puente' || id === 'portal';
+export function bestLot(c: City, id: string, ok: (lot: number) => boolean = () => true): number {
+  const kd = kind(id), seek = Boolean(kd.site?.terrain ?? kd.site?.near) || id === 'puente' || id === 'portal' || id === 'barricada';
   let best = -1, top = -1e9;
   for (let l = 0; l < LOTS; l++) {
     // Lejos solo se mira lo que busca un suelo especial: lo demás crece pegado.
-    if (c.lots[l] || opensAt(l) > c.era || (!seek && !around(l).some((m) => c.lots[m])) || !canPlace(c, id, l).ok) continue;
+    if (c.lots[l] || opensAt(l) > c.era || (!seek && !around(l).some((m) => c.lots[m])) || !canPlace(c, id, l).ok || !ok(l)) continue;
     let s = siteOf(c, l, id).mult * 10 - far(l, CENTER) * 0.35 - (seek ? roadTo(c, l) * 0.9 : 0);
     const near = around(l);
     if (kd.homes || kd.family === 'services') s -= smokeAt(c, l) * 2.2;
@@ -160,6 +164,7 @@ export function think(w: World, c: City, skill = 1): void {
   if (c.money < 130 * c.era * c.era && debt < lim * 0.45 && c.confidence > 45 && !broke) act(w, c.id, { t: 'loan', n: lim * 0.22 });
   else if (c.money > 420 * c.era * c.era && debt > 0) act(w, c.id, { t: 'repay', n: c.money * 0.35 });
 
+  defend(w, c, skill);
   const needs = eraNeeds(c);
   const near = c.era < 4 && c.eraWork === 0 && needs.slice(0, 2).every((n) => n.have >= n.want * 0.97);
   if (near && act(w, c.id, { t: 'advance' }).ok) return;
@@ -180,13 +185,33 @@ export function think(w: World, c: City, skill = 1): void {
   if (w.mode === 'partida' && c.era === 4 && c.money > 4200 && c.stock.material > 420 && !c.buildings.some((b) => b.kind === 'vela') && c.rep.flow.energy.made > c.rep.flow.energy.need + 60) {
     const lot = bestLot(c, 'vela'); if (lot >= 0) act(w, c.id, { t: 'build', id: 'vela', lot });
   }
-  if (p) scheme(w, c, p.bold, p.trade, p.money);
+  if (p) { border(w, c, p.bold); scheme(w, c, p.bold, p.trade, p.money); }
+}
+
+/** Si una vecina viene a correr la cerca, barricadas de ese lado. */
+function defend(w: World, c: City, skill: number): void {
+  for (const q of w.clashes ?? []) {
+    const by = w.cities[q.by]; if (q.to !== c.id || !by) continue;
+    const e = edgeOf(c, q.by), soon = c.buildings.filter((b) => b.kind === 'barricada' && b.work > 0 && inBand(c, b.lot, e)).length;
+    if (holdOf(c, e) + 1.1 * soon > pushOf(by) + 0.5 || roll(w.rng) > 0.25 + skill * 0.7) continue;
+    const lot = bestLot(c, 'barricada', (l) => inBand(c, l, e)); if (lot >= 0) act(w, c.id, { t: 'build', id: 'barricada', lot });
+  }
+}
+
+/** La frontera: se empuja a quien esté flojo de ese lado, y antes a quien tenga algo tomado. */
+function border(w: World, c: City, bold: number): void {
+  if (w.tick < 24 * 4 || roll(w.rng) > 0.13 * bold * HEAT[w.difficulty]) return;
+  const t = w.cities.filter((o) => o !== c && !pushBar(w, c, o) && !pact(w, c.id, o.id, 'paz')).map((o) => {
+    const mine = (c.lost?.[edgeOf(c, o.id)] ?? 0) > 0;
+    return { o, s: pushOf(c) - holdOf(o, edgeOf(o, c.id)) + (mine ? 1 : 0) - (c.likes[o.id] ?? 0) * 0.01 + between(w.rng, 0, 0.8) };
+  }).sort((a, b) => b.s - a.s)[0];
+  if (t && t.s > 0.3) act(w, c.id, { t: 'op', op: 'push', to: t.o.id });
 }
 
 /** La parte fea: a quién molestar, con qué y cuándo. */
 function scheme(w: World, c: City, bold: number, trade: number, money: number): void {
   const r = w.rng;
-  const heat = { aprendiz: 0.35, normal: 0.75, dificil: 1.05, brutal: 1.4 }[w.difficulty];
+  const heat = HEAT[w.difficulty];
   if (w.tick < 24 * 4) heatless(w, c); // los dos primeros años nadie ataca
   else if (roll(r) < 0.34 * bold * heat) {
     const foes = w.cities.filter((o) => o !== c && !pact(w, c.id, o.id, 'paz'));
