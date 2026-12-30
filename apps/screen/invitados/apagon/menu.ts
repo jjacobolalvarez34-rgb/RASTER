@@ -1,9 +1,10 @@
 // APAGÓN: portada, partida nueva, ajustes, pausa y final.
 import type { Difficulty, Mode, World } from './rules.ts';
-import { ERAS, MATCH_MONTHS, PEOPLE, dateOf, indexOf, makeWorld, monthOf, step, widen } from './rules.ts';
+import { ERAS, MATCH_MONTHS, PEOPLE, dateOf, growLesson, indexOf, makeWorld, monthOf, step, widen } from './rules.ts';
 import type { Engine } from './engine.ts';
 import { Intro, MARK_MAKES, O_LOT, markWorld, rest, theWindow } from './intro.ts';
 import CITY from './ciudad.json';
+import { CHAPTERS, learned } from './guide.ts';
 import { markSvg } from './mark.ts';
 import { Session, options, past, saveOptions } from './session.ts';
 import type { Sound } from './sound.ts';
@@ -13,7 +14,7 @@ const LEVELS: [Difficulty, string, string][] = [['aprendiz', 'Aprendiz', 'Las ot
 const HOME_VIEW = { x: -17, y: 14, z: 0, dist: 214, yaw: 0.03, pitch: 0.07, fov: 0.62 };
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export class Menu {
-  private view: 'none' | 'home' | 'new' | 'set' | 'help' | 'pause' | 'end' | 'intro' | 'gate' | 'past' = 'none'; private demo: World | null = null; private night: World | null = null; private film: Intro | null = null; private rolling = false; private t = 0; private resume: (() => void) | null = null; private ses: Session | null = null;
+  private view: 'none' | 'home' | 'new' | 'set' | 'help' | 'pause' | 'end' | 'intro' | 'gate' | 'past' | 'learn' | 'wait' = 'none'; private demo: World | null = null; private night: World | null = null; private film: Intro | null = null; private rolling = false; private t = 0; private resume: (() => void) | null = null; private ses: Session | null = null;
   private pick: { name: string; level: Difficulty; mode: Mode } = { name: 'Vela', level: 'normal', mode: 'partida' };
   constructor(private readonly el: HTMLElement, private readonly eng: Engine, private readonly snd: Sound, private readonly go: Hooks) {
     el.addEventListener('click', (e) => { if (this.view === 'intro') { this.snd.wake(); this.home(); return; } const b = (e.target as Element).closest<HTMLElement>('[data-m]'); if (b) { this.snd.wake(); this.snd.sfx('click'); this.act(b.dataset.m!, b.dataset.v ?? ''); } });
@@ -31,8 +32,20 @@ export class Menu {
   home(): void {
     this.go.leave(); this.ses = null; const s = Session.saved();
     this.scene(); rest(this.eng); this.film = null; this.rolling = false; this.eng.cam.jump(HOME_VIEW); this.eng.moving(); this.snd.scene('menu');
-    this.show('home', `<div class="mark"><p class="sub">Siempre hay una ventana prendida.</p></div><nav>${s ? `<button data-m="continue">Continuar<small>${esc(s.cities[0]!.name)}, ${ERAS[s.cities[0]!.era - 1]!.name}, ${dateOf(s)}</small></button>` : ''}<button data-m="new">Partida nueva</button>${past().length ? '<button data-m="past">Tus ciudades</button>' : ''}<button data-m="help">Cómo se juega</button><button data-m="set">Ajustes</button></nav>`);
+    this.show('home', `<div class="mark"><p class="sub">Siempre hay una ventana prendida.</p></div><nav>${s ? `<button data-m="continue">Continuar<small>${esc(s.cities[0]!.name)}, ${ERAS[s.cities[0]!.era - 1]!.name}, ${dateOf(s)}</small></button>` : ''}<button data-m="new">Partida nueva</button><button data-m="learn">Aprender jugando</button>${past().length ? '<button data-m="past">Tus ciudades</button>' : ''}<button data-m="help">Cómo se juega</button><button data-m="set">Ajustes</button></nav>`);
   }
+  /** Los capítulos del tutorial. Se puede entrar por cualquiera. */
+  learn(): void {
+    this.go.leave(); this.ses = null; this.scene(); rest(this.eng); this.eng.cam.jump(HOME_VIEW); this.snd.scene('menu'); const ok = learned(), first = CHAPTERS.findIndex((_, i) => !ok.includes(i + 1)) + 1;
+    this.show('learn', `<div class="form learn"><h2 style="font-size:2.5rem;line-height:2.625rem;font-weight:800">Aprender jugando</h2><p>Una partida guiada de cinco capítulos. Entra por el que quieras: cada uno trae su ciudad lista, y tu partida guardada no se toca.</p><div class="caps">${CHAPTERS.map((c, i) => `<button class="${i + 1 === first ? 'on' : ''}" data-m="lesson" data-v="${i + 1}"><span class="n">${i + 1}</span><span><b>${c.name}</b><span class="k">${c.says}</span></span><span class="k">${ok.includes(i + 1) ? 'Hecho' : ''}</span></button>`).join('')}</div><div class="acts"><button class="btn" data-m="home">Volver</button></div></div>`);
+    this.el.querySelector<HTMLElement>('.caps .on, .caps button')?.focus({ preventScroll: true });
+  }
+  /** Hace crecer la ciudad del capítulo de a poquitos, para que la pantalla no se congele, y entra. */
+  lesson(n: number): void {
+    this.go.leave(); this.ses = null; this.scene(); this.show('wait', `<div class="mark"><p class="sub">${n > 1 ? 'Pasan los meses en Vela' : 'Vela'}</p></div>`); const grow = growLesson(n, step), sub = this.el.querySelector('.sub')!;
+    const some = (): void => { if (this.view !== 'wait') return; const end = performance.now() + 24; for (;;) { const r = grow.next(); if (r.done) { this.skip(); this.go.play(r.value); return; } if (performance.now() > end) { const d = dateOf(r.value); sub.textContent = d.charAt(0).toUpperCase() + d.slice(1); break; } } setTimeout(some, 0); }; setTimeout(some, 30);
+  }
+  found(): void { this.go.leave(); this.ses = null; this.scene(); rest(this.eng); this.eng.cam.jump(HOME_VIEW); this.snd.scene('menu'); this.fresh(); }
   /** Las partidas terminadas: con quién, hasta dónde y cómo acabó. */
   private old(): void {
     const l = past(), won = l.filter((q) => q.won).length, MODE = { partida: 'Diez años', rondas: 'Por rondas', infinito: 'Sin final' }, HOW: Record<string, string> = { hegemonia: 'moviendo el dinero de la región', acreedor: 'comprando deudas', liga: 'desde la Liga', vela: 'con la Gran Vela', indice: 'por índice', rondas: 'por puntos' };
@@ -50,7 +63,7 @@ export class Menu {
     const row = (a: string, b: string): string => `<div><span>${a}</span><span>${b}</span></div>`;
     this.show('help', `<div class="form help" style="max-width:56rem"><h2 style="font-size:2.5rem;line-height:2.625rem;font-weight:800">Cómo se juega</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem"><div style="display:grid;gap:.75rem;align-content:start"><p>Tienes un caserío y diez años. Hay otras tres ciudades con el mismo plan que tú.</p><p>Todo está enchufado: la gente necesita techo, agua, comida y luz; los edificios necesitan gente, energía y material. Si algo falla, lo que depende de eso falla después.</p><p>Las plantas de energía se disparan. Una red a más de 90\u00a0% de carga, o sin mantenimiento, cae más fácil, y la que cae puede llevarse a otras. Guarda margen.</p><p>Pasa por cuatro etapas: Barrio, Industria, Concreto y Neón. Cada una abre edificios más grandes y problemas más caros.</p><p>Lo que te falte se compra afuera. Lo que te sobre se vende. Por eso mismo te pueden bloquear, y tú a ellas.</p><p>La confianza es tu vida: si pasa seis meses por debajo de 20, pierdes la ciudad.</p></div><div style="display:grid;gap:.75rem;align-content:start"><p>Cada tanto la ciudad te pide decidir, o una rival te escribe. Ninguna salida es gratis, y algunas vuelven meses después.</p><p>Por rondas hay ocho metas, una tras otra. Cada una da puntos a las cuatro y al cerrar escoges una ayuda para la que sigue.</p><div class="rows">${row('Mover el mapa', 'Arrastrar o W A S D')}${row('Girar', 'Clic derecho o Q E')}${row('Acercar', 'Rueda')}${row('Abrir edificios', '1 a 0')}${row('Seguir poniendo del mismo', 'Shift y clic')}${row('Mejorar lo escogido', 'U')}${row('Economía, Gente, Región, Diario', 'F G R N')}${row('Cambiar de capa', 'L')}${row('Abrir o cerrar avisos y noticias', 'V')}${row('Pausa', 'Espacio')}${row('Velocidad', 'Coma y punto')}${row('Esconder la interfaz', 'H')}</div></div></div><div class="acts"><button class="btn main" data-m="back">Volver</button></div></div>`);
   }
-  pause(s: Session, resume: () => void): void { this.ses = s; this.resume = resume; this.show('pause', `<div class="mark" style="width:22rem">${markSvg()}<p class="sub">${esc(s.me.name)}, ${dateOf(s.world)}. Guardada.</p></div><nav><button data-m="resume">Seguir</button><button data-m="help">Cómo se juega</button><button data-m="set">Ajustes</button><button data-m="home">Salir a la portada</button></nav>`); }
+  pause(s: Session, resume: () => void): void { this.ses = s; this.resume = resume; this.show('pause', `<div class="mark" style="width:22rem">${markSvg()}<p class="sub">${esc(s.me.name)}, ${dateOf(s.world)}. ${s.world.lesson ? `Capítulo ${s.world.lesson} de ${CHAPTERS.length}` : 'Guardada'}.</p></div><nav><button data-m="resume">Seguir</button><button data-m="help">Cómo se juega</button><button data-m="set">Ajustes</button>${s.world.lesson ? '<button data-m="learn">Capítulos</button>' : ''}<button data-m="home">Salir a la portada</button></nav>`); }
   end(s: Session): void {
     if (this.view === 'end') return; s.save(); Session.remember(s.world); const w = s.world, o = w.over!, win = o.winner === 0, who = w.cities[o.winner]!, me = s.me;
     const how = { hegemonia: 'moviendo casi la mitad del dinero de la región', acreedor: 'comprando las deudas de las demás', liga: 'desde la silla de la Liga', vela: 'con la Gran Vela prendida un año entero', indice: 'con el índice más alto a los diez años', rondas: `con ${w.round?.points[o.winner] ?? 0} puntos en ocho rondas${(w.round?.points ?? []).filter((p) => p === w.round?.points[o.winner]).length > 1 ? '. Hubo empate y decidió el índice' : ''}`, caida: '', quiebra: '' }[o.how];
@@ -65,7 +78,7 @@ export class Menu {
       case 'enter': this.snd.wake(); this.roll(); break;
       case 'continue': { const w = Session.saved(); if (w) { this.skip(); this.go.play(w); } break; } case 'new': this.go.leave(); this.ses = null; this.fresh(); break; case 'level': p.level = v as Difficulty; this.fresh(); break; case 'mode': p.mode = v as Mode; this.fresh(); break;
       case 'start': this.skip(); this.ses = null; { const w = makeWorld({ seed: Math.floor(Math.random() * 1e6), name: p.name, difficulty: p.level, mode: p.mode }); step(w); this.go.play(w); } break;
-      case 'set': this.settings(); break; case 'help': this.help(); break; case 'past': this.old(); break; case 'back': this.back(); break; case 'home': this.home(); break; case 'resume': this.skip(); this.resume?.(); break;
+      case 'learn': this.learn(); break; case 'lesson': this.lesson(Number(v)); break; case 'set': this.settings(); break; case 'help': this.help(); break; case 'past': this.old(); break; case 'back': this.back(); break; case 'home': this.home(); break; case 'resume': this.skip(); this.resume?.(); break;
       case 'on': { const w = this.ses!.world; w.over = null; w.mode = 'infinito'; delete w.round; delete w.doneEvents.recordada; this.skip(); this.go.play(w); break; } case 'opt': { const [k, b] = v.split(':') as ['tips' | 'calm', string]; options[k] = b === '1'; saveOptions(); this.settings(); break; } case 'full': if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen(); break; default:
     }
   }

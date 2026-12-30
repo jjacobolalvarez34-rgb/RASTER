@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, fundLesson, busy, crews, eraNeeds, LESSONS, growLesson, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -307,4 +307,17 @@ describe('APAGÓN: la partida', { timeout: 40000 }, () => {
     expect(w.over?.how).toBe('caida');
   });
   it('el consejero siempre tiene algo que decir', () => { const w = fresh(); months(w, 3); const x = wants(w, you(w)); expect(x.length).toBeGreaterThan(0); expect(x[0]!.why.length).toBeGreaterThan(8); expect(kind('vela').unique).toBe(true); });
+});
+
+describe('APAGÓN: las ciudades del tutorial', () => {
+  const ready = (n: number): World => { const g = growLesson(n, step); for (;;) { const r = g.next(); if (r.done) return r.value; } };
+  it('cada capítulo arranca en la etapa que enseña, siempre igual y sin nada pendiente', () => {
+    const all = Array.from({ length: LESSONS }, (_, i) => ready(i + 1));
+    expect(all.map((w) => you(w).era)).toEqual([1, 1, 2, 2, 3]);
+    for (const w of all) { expect(w.over).toBeNull(); expect(w.pending).toBeNull(); expect(w.clashes ?? []).toHaveLength(0); expect(you(w).needsDoctrine).toBeNull(); expect(you(w).eraWork).toBe(0); expect(you(w).confidence).toBeGreaterThan(40); }
+    expect(monthOf(all[1]!)).toBeLessThan(30); expect(all[3]!.cities.every((c) => c.era >= 2)).toBe(true);
+    expect(eraNeeds(you(all[1]!)).filter((n) => n.label === 'Tipos de edificio' || n.label === 'Habitantes').every((n) => n.ok)).toBe(true);
+    expect(JSON.stringify(ready(4))).toBe(JSON.stringify(all[3]));
+  }, 60_000);
+  it('siempre deja con qué hacer la obra del paso', () => { const w = ready(4), c = you(w); c.money = 0; c.stock.material = 0; fundLesson(c, 300, 60); expect(busy(c)).toBeLessThan(crews(c)); expect(c.money).toBeGreaterThan(300); expect(c.stock.material).toBeGreaterThan(60); }, 30_000);
 });

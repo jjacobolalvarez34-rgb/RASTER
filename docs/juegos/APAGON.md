@@ -39,11 +39,11 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 | Concreto | Torres, hospital, agencia, sabotaje y deuda | 7.000 habitantes, 1.250 |
 | Neón | Todo gigante, la Bolsa, el reactor, la Gran Vela | 17.000 habitantes, 3.300 |
 
-Hay 63 edificios en diez familias. Cada familia tiene una línea principal que se mejora de etapa en etapa en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
+Hay 64 edificios en diez familias. Cada familia tiene una línea principal que se mejora de etapa en etapa en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
 
 ### Las alternativas
 
-Veintiún edificios no salen de mejorar otro ni se mejoran: son otra manera de resolver lo mismo, con su ventaja y su precio.
+Veintidós edificios no salen de mejorar otro ni se mejoran: son otra manera de resolver lo mismo, con su ventaja y su precio.
 
 - **En Barrio, los pequeños:** *Finca* (menos gente, se da de comer sola), *Corral* (casi sin agua y sin invierno), *Carbonera* (más que un molino, quema material y ensucia), *Leñador* (pide bosque), *Embarcadero* (más que el mercado, solo junto al río) y *Taberna* (atiende a pocos, deja dinero y alguna pelea).
 - **Vivienda:** *Casa taller* (menos gente, da empleo y bienes) y *Casas jardín* (la mitad de gente que una losa, con servicios y aire limpio).
@@ -55,14 +55,31 @@ Veintiún edificios no salen de mejorar otro ni se mejoran: son otra manera de r
 - **Negocios:** *Casino* (deja más que una torre de oficinas y trae robos).
 - **Comercio:** *Puerto* (casi el doble que la estación, solo junto al río).
 - **Servicios:** *Cine* (deja dinero, no forma técnicos), *Universidad* (atiende a menos gente, forma el triple de técnicos) y *Estadio* (uno por ciudad, atiende a muchos y gasta mucha luz).
+- **Poder:** *Barricada* (defiende un solo lado del mapa; ver Fronteras).
 
 ### Contra las otras tres
 
-Pactos de comercio y no agresión, y ocho operaciones: espiar, propaganda, llevarse gente, bloqueo, inundar el mercado, sabotaje, comprar su deuda y apagón. Todas cuestan influencia, tienen riesgo de que te descubran y dejan algo a favor. También hay dos superpotencias y multinacionales que ofrecen tratos con letra pequeña.
+Pactos de comercio y no agresión, y nueve operaciones: espiar, correr la cerca, propaganda, llevarse gente, bloqueo, inundar el mercado, sabotaje, comprar su deuda y apagón. Todas cuestan influencia, tienen riesgo de que te descubran y dejan algo a favor. También hay dos superpotencias y multinacionales que ofrecen tratos con letra pequeña.
+
+**Fronteras** (`frontier.ts`). Cada rival queda siempre de un lado del mapa, y el lado del río queda libre. Desde que las dos ciudades llegan a Industria, las cercas se tocan y cualquiera puede *correr la cerca*:
+
+- Avisa con tres meses. Quien defiende alcanza a poner barricadas de ese lado (1,1 cada una, hasta cuatro lotes de la línea). Los cuarteles suman 0,4 en todos los lados.
+- Si gana el que empuja, se lleva hasta dos franjas. Lo que haya encima deja de trabajar, no se pierde: vuelve al recuperarla empujando de vuelta. Cada franja ganada sube 4 % los negocios.
+- Si la defensa aguanta, los barrios quedan más contentos y las barricadas, golpeadas. Un pacto de paz lo cancela.
+- **La vista Fronteras,** junto al mapa pequeño, dice qué ciudad hay de cada lado, con cuánto empuja y con cuánto se aguanta. También se llega desde Región, con *Ver la frontera*.
 
 **Sucesos.** Hay 44 y salen cada cuatro a seis meses. Cada uno tiene dos o tres salidas, dice lo que cuesta y ninguna es gratis. Seis son historias (`stories.ts`): lo que se escoge vuelve meses después con la etiqueta "Lo que decidiste". Todo lo que el jugador deba saber para escoger va en la pista, incluido el riesgo; lo único que se calla es qué trae la vuelta.
 
 **Cartas.** Seis de esos sucesos los mandan las otras ciudades (`letters.ts`): comercio, tregua, cuota por dejarte en paz, alianza contra quien va ganando, material para su obra y compra de votos. Quien escribe sale de cómo va la partida, y Ferralia, Puerto Umbra y Cénit hablan cada una a su manera.
+
+### Aprender jugando
+
+Una partida guiada en cinco capítulos: El barrio, El dinero y la gente, La Industria, Las vecinas y Cómo se gana. Está en la portada.
+
+- Cada paso dice una sola cosa, la señala con un aro y espera a que se haga de verdad. Los que son solo para leer se pasan con un botón, y cualquiera se puede saltar.
+- Se entra por el capítulo que se quiera. Cada uno trae la misma ciudad un poco más grande, siempre igual para todo el mundo.
+- El reloj está en pausa salvo en los pasos que esperan algo. No hay sucesos por sorpresa y la ciudad no se puede perder.
+- La partida guardada no se toca y el tutorial no cuenta en *Tus ciudades*.
 
 ### Tres maneras de jugar
 
@@ -123,8 +140,8 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 
 ## Dónde está cada cosa
 
-- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`.
-- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`), interfaz (`ui`, `signs`, `minimap`, `menu`, `ui.css`), sonido y arranque.
+- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts` y las ciudades del tutorial en `lesson.ts`.
+- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`), interfaz (`ui`, `signs`, `minimap`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
 
 ## Lo que falta
 

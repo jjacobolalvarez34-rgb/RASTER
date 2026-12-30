@@ -19,9 +19,9 @@ export class Session {
   static fresh(o: { name: string; difficulty: Difficulty; mode: Mode; seed: number }): Session { return new Session(makeWorld(o)); }
   static saved(): World | null { try { const t = localStorage.getItem(KEY); if (!t) return null; const w = JSON.parse(t) as World; return w.v === 1 && !w.over && w.cities.length === 4 ? widen(w) : null; } catch { return null; } }
   /** Guarda cómo terminó, la más reciente primero. */
-  static remember(w: World): void { const me = w.cities[0]!, o = w.over; if (!o || w.doneEvents.recordada) return; w.doneEvents.recordada = 1; const q: Past = { city: me.name, level: w.difficulty, mode: w.mode, won: o.winner === 0, how: o.how, by: w.cities[o.winner]?.name ?? '', month: monthOf(w), score: w.round ? w.round.points[0] ?? 0 : indexOf(w, me), people: Math.round(me.people) }; try { localStorage.setItem(PAST, JSON.stringify([q, ...past()].slice(0, 20))); } catch { /* igual */ } }
+  static remember(w: World): void { if (w.lesson) return; const me = w.cities[0]!, o = w.over; if (!o || w.doneEvents.recordada) return; w.doneEvents.recordada = 1; const q: Past = { city: me.name, level: w.difficulty, mode: w.mode, won: o.winner === 0, how: o.how, by: w.cities[o.winner]?.name ?? '', month: monthOf(w), score: w.round ? w.round.points[0] ?? 0 : indexOf(w, me), people: Math.round(me.people) }; try { localStorage.setItem(PAST, JSON.stringify([q, ...past()].slice(0, 20))); } catch { /* igual */ } }
   static forget(): void { try { localStorage.removeItem(KEY); } catch { /* igual */ } }
-  save(): void { try { if (this.world.over) Session.forget(); else localStorage.setItem(KEY, JSON.stringify(this.world)); } catch { /* sin espacio: la partida sigue */ } }
+  save(): void { if (this.world.lesson) return; try { if (this.world.over) Session.forget(); else localStorage.setItem(KEY, JSON.stringify(this.world)); } catch { /* sin espacio: la partida sigue */ } }
   get me(): City { return this.world.cities[0]!; }
   get running(): boolean { return !this.paused && this.held.size === 0 && !this.world.over; }
   hold(why: string, on: boolean): void { if (on) this.held.add(why); else this.held.delete(why); }

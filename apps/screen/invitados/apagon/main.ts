@@ -1,6 +1,7 @@
 // APAGÓN: arranque. Une la ciudad dibujada, las reglas, la interfaz y el sonido.
 import './ui.css';
 import { Engine, lotX, lotZ } from './engine.ts';
+import { Guide } from './guide.ts';
 import { Menu } from './menu.ts';
 import { Session, options } from './session.ts';
 import { Sound } from './sound.ts';
@@ -10,7 +11,7 @@ import { makeWorld, step, think, type World } from './rules.ts';
 
 const canvas = document.getElementById('city') as HTMLCanvasElement, root = document.getElementById('ui')!, home = document.getElementById('home')!;
 const eng = new Engine(canvas), snd = new Sound(), q = new URLSearchParams(location.search);
-let ses: Session | null = null, ui: Ui | null = null;
+let ses: Session | null = null, ui: Ui | null = null, guide: Guide | null = null;
 void document.fonts.load('700 40px Archivo').then(() => { eng.letters(); });
 // Manda el ajuste del juego («Menos movimiento»), no el de Windows: mucha gente apaga allá las animaciones para aligerar el equipo, y la ciudad quedaba congelada.
 const quiet = (): void => { document.documentElement.classList.toggle('calm', options.calm); }; quiet(); addEventListener('click', () => { setTimeout(quiet, 0); });
@@ -19,15 +20,16 @@ const quiet = (): void => { document.documentElement.classList.toggle('calm', op
 function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz', every = 1): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4; i++) { if (i % every === 0) think(w, w.cities[0]!, 0.9); step(w); w.pending = null; w.over = null; } return w; }
 
 function play(w: World): void {
-  ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
+  guide?.close(); guide = null; ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
   ui = new Ui(root, eng, ses, snd); const u = ui, s = ses;
-  s.onStep = () => { eng.sync(w, w.cities[u.viewing]!); u.refresh(); hum(); };
+  s.onStep = () => { guide?.tick(); eng.sync(w, w.cities[u.viewing]!); u.refresh(); hum(); };
   const hum = (): void => { snd.mood(s.me.confidence, s.me.rep.dark / Math.max(1, s.me.buildings.length), Math.max(0, Math.min(1, (330 - eng.cam.now.dist) / 260))); }; hum();
   u.onMenu = () => { s.hold('menu', true); s.save(); root.hidden = true; menu.pause(s, () => { s.hold('menu', false); root.hidden = false; }); };
   u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e as 1}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
   snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.goal.yaw = 0.72; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: 0.5 }); s.save(); u.refresh();
+  if (w.lesson) guide = new Guide(w.lesson, u, s, eng, snd, { next: (n) => { menu.lesson(n); }, leave: () => { menu.learn(); }, fresh: () => { menu.found(); } });
 }
-const menu = new Menu(home, eng, snd, { play, leave: () => { ses = null; ui = null; root.hidden = true; } });
+const menu = new Menu(home, eng, snd, { play, leave: () => { guide?.close(); guide = null; ses = null; ui = null; root.hidden = true; } });
 
 // ---------- ratón, dedos y teclado ----------
 const held = new Map<number, { x: number; y: number; b: number }>(); let moved = 0, gap = 0; const keys = new Set<string>();
@@ -55,11 +57,11 @@ function loop(t: number): void {
   eng.resize(innerWidth, innerHeight, devicePixelRatio); menu.frame(dt);
   if (ses && ui) {
     const c = eng.cam, sp = 560 * dt, on = (...k: string[]): boolean => k.some((x) => keys.has(x)); if (keys.size) { ui.seenCam += dt; c.pan((on('a', 'arrowleft') ? sp : 0) - (on('d', 'arrowright') ? sp : 0), (on('w', 'arrowup') ? sp : 0) - (on('s', 'arrowdown') ? sp : 0), innerHeight); if (on('q')) c.turn(-dt * 1.5); if (on('e')) c.turn(dt * 1.5); }
-    eng.dodge(dt); ses.advance(dt); ui.tick(); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); } else if (eng.stats.mode === 'mueve') ui.minimap();
+    eng.dodge(dt); ses.advance(dt); ui.tick(); if (!root.hidden) guide?.frame(t); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); } else if (eng.stats.mode === 'mueve') ui.minimap();
   }
   eng.frame(t);
 }
 requestAnimationFrame(loop);
 if (q.has('m')) { const w = grown(Number(q.get('s') ?? 5), Number(q.get('m')), (q.get('dif') ?? 'aprendiz') as World['difficulty']); w.pending = null; menu.skip(); play(w); }
 else menu.intro(q.has('directo'));
-Object.assign(window, { apagon: { eng, menu, rules, snd, options, grown, play, get ses() { return ses; }, get ui() { return ui; } } });
+Object.assign(window, { apagon: { eng, menu, rules, snd, options, grown, play, get ses() { return ses; }, get ui() { return ui; }, get guide() { return guide; } } });

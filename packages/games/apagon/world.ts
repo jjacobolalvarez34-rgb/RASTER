@@ -118,6 +118,8 @@ export interface World {
   clashes?: Clash[];
   /** Solo en el modo por rondas. */
   round?: Round; recess?: Recess | null;
+  /** Capítulo del tutorial. Esas ciudades no se guardan ni cuentan como partida. */
+  lesson?: number;
   /** Reparto del último voto de la Liga. */
   vote: { month: number; bids: number[]; winner: number } | null;
 }

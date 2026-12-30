@@ -19,6 +19,7 @@ export * from './events.ts';
 export * from './grid.ts';
 export * from './rounds.ts';
 export * from './frontier.ts';
+export * from './lesson.ts';
 
 /** Cuánto hay que mover del dinero de la región, y por cuántos meses, para ganar por economía. */
 export const HEGEMONY = 0.42;

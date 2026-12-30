@@ -8946,3 +8946,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 3. El tutorial guiado, como una partida. El plan: tarjeta abajo a la derecha, un anillo que señala qué tocar, pasos que esperan la acción de verdad, y saltos de tiempo entre etapas. No debe pisar la partida guardada.
 
 **Nota al cierre:** el dueño hizo un acceso directo a `Jugar APAGON.cmd` en la carpeta del proyecto. Se queda donde está; `.gitignore` ahora deja por fuera los `.lnk`, porque son de cada PC.
+
+## 2026-12-30 — Paso 263: APAGÓN se aprende jugando, y las fronteras se ven
+
+**Qué pidió el dueño:** un tutorial guiado de todo lo que hay hoy, como si fuera una partida. Jugó hasta la tercera etapa, nadie le chocó y no entendió cómo ver los choques. Los conflictos militares quedan anotados: dijo "aún no".
+
+**Qué se hizo**
+- **Aprender jugando,** en la portada: cinco capítulos con 64 pasos. Un aro señala lo que toca y el paso espera a que se haga de verdad. Se entra por cualquier capítulo y la partida guardada no se toca.
+- **Vista Fronteras,** junto al mapa pequeño: un letrero por vecina que no se sale de la pantalla (tranquila, cuándo llega, qué te quitó), y abajo con cuánto empuja cada una contra lo que aguantas. En Región hay un botón *Ver la frontera*. Sirve también en las partidas normales.
+- **En celular de pie** los números de arriba no cabían y desaparecían. Ahora van en su propio renglón, y la ficha del lote queda por encima del mapa.
+
+**Cómo se probó**
+- Un guion hizo los cinco capítulos tocando solo lo que señala el aro, con movimiento reducido pedido por el navegador. Los cinco se terminan y no hay errores. En tamaño de celular se recorrió solo el primero.
+- Con una partida guardada: entrar a un capítulo, pausar, salir y continuar. La partida quedó idéntica.
+- 43 pruebas de reglas, tipos y estilo en verde. La tanda completa de RASTER, corrida antes de estos cambios y con 30 segundos de margen por prueba en vez de 5, dio 1349 de 1349. Las cinco fallas del Paso 261 eran de tiempo.
+
+**Qué sigue:** medir si Normal aprieta de más, y toques al azar en las cuatro etapas.
