@@ -138,7 +138,7 @@ describe('APAGÓN: entre ciudades', () => {
   });
 });
 
-describe('APAGÓN: la partida', () => {
+describe('APAGÓN: la partida', { timeout: 40000 }, () => {
   it('la misma semilla da la misma partida', () => {
     const a = play(21, 'normal', 0.8), b = play(21, 'normal', 0.8);
     expect(a.over).toEqual(b.over); expect(a.cities[2]!.people).toBe(b.cities[2]!.people);

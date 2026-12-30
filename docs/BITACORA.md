@@ -8551,3 +8551,24 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Con capturas de cada pantalla. En partidas de la máquina contra sí misma (7 por nivel), la ciudad del jugador ganó 6 en aprendiz, 1 en normal y ninguna en brutal.
 
 **Sin hacer todavía:** entrada animada, música y sonidos, aparecer en la web y una partida completa jugada a mano.
+
+## 2026-12-30 — Paso 239: APAGÓN, entrada animada, música y sonido
+
+**Pedido:** nombre con logo animado, y música distinta en cada etapa que suene hecha por personas, sin campanas ni sonidos genéricos.
+
+**Qué se hizo**
+- **Entrada animada:** las letras de APAGÓN son torres de la misma ciudad, frente al agua que las refleja. Se apagan y queda una sola ventana encendida. La portada usa ese mismo lugar.
+- **Once piezas de música propias,** hechas con programas en `scripts/apagon/`: dos por etapa, la de la portada, la de ganar y la de perder. Usan cuerdas pulsadas y frotadas, flauta, acordeón, voces, metales y tambores calculados desde cero. Ninguna melodía está copiada.
+- **La música responde a la partida:** cada archivo trae aparte lo que canta y lo que golpea. En crisis suben los golpes y en un apagón todo suena detrás de una pared.
+- Sonidos de botones, obras y avisos, y un ambiente por etapa.
+- **Se abre con doble clic** en `Jugar APAGON.cmd`. El juego tiene su propia compilación y no entra en la página ni en el instalador (D-198).
+- La interfaz crece en pantallas grandes y se acomoda en las pequeñas.
+
+**Cómo se probó**
+- Las 20 pruebas de las reglas, tipos y estilo en verde. Una falló por tiempo mientras se generaba la música al lado; sola pasó, y a ese grupo se le dio más plazo.
+- En el navegador: la música pasa de la entrada a la portada y a la etapa, los cuatro canales llegan separados, en crisis los golpes suben y en apagón los agudos bajan 19 decibelios.
+- **Claude no puede oír la música.** Solo midió volumen, equilibrio y espectro. Si suena bien o no, lo dice el dueño.
+
+**Pendiente del usuario:** oírla y decir qué pieza no convence.
+
+**Sigue:** jugar una partida completa por la interfaz, probar el archivo de doble clic y hacer el tráiler al final.

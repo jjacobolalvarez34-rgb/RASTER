@@ -1947,3 +1947,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo**
 - En el equipo del dueño, a 1366×768, ir en la cabina cuesta unos 9 ms más por cuadro que la vista de afuera en calidad media. Es lo mismo que costaba la cabina anterior.
 - La sombra de las piezas entre sí es aproximada: una mano no deja su sombra en el tablero.
+
+## D-198: APAGÓN es un juego aparte, en el navegador y con motor propio
+
+**Fecha:** 2026-12-30. El dueño pidió un juego de ciudad solo, en el navegador, y dejar los eventos con RASTER para después.
+
+**Decisión**
+- **No entra al catálogo de RASTER ni al instalador.** Tiene su propia compilación (`vite.apagon.config.ts`) y se abre con `Jugar APAGON.cmd`. Tampoco se publica en la página hasta que el dueño lo diga.
+- **Las reglas van aparte del dibujo,** en `packages/games/apagon/`, sin nada del navegador. Así se prueban partidas completas en segundos, y un servidor podría usarlas si un día hay multijugador.
+- **El dibujo es WebGL2 propio,** a partir del prototipo del dueño, sin librería 3D. Una ciudad de cubos repetidos no necesita más, y así se controla la calidad en su equipo.
+- **La música se fabrica con código.** No hay instrumentos grabados en el equipo, y bajar otros necesita permiso. Los archivos quedan en el repositorio con el programa que los hizo.
+- **El nombre, APAGÓN,** sale de la falla en cascada. No es una revisión de marcas.
+
+**Costo**
+- La música pesa unos megas y los instrumentos imitan a los de verdad, pero no lo son. Con grabaciones libres sonaría mejor.
+- El motor solo sabe dibujar esta ciudad.

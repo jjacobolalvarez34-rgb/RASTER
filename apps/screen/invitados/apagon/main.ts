@@ -19,10 +19,11 @@ function grown(seed: number, months: number, difficulty: World['difficulty'] = '
 function play(w: World): void {
   ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
   ui = new Ui(root, eng, ses, snd); const u = ui, s = ses;
-  s.onStep = () => { eng.sync(w, w.cities[u.viewing]!); u.refresh(); snd.mood(s.me.confidence); };
+  s.onStep = () => { eng.sync(w, w.cities[u.viewing]!); u.refresh(); hum(); };
+  const hum = (): void => { snd.mood(s.me.confidence, s.me.rep.dark / Math.max(1, s.me.buildings.length), Math.max(0, Math.min(1, (330 - eng.cam.now.dist) / 260))); }; hum();
   u.onMenu = () => { s.hold('menu', true); s.save(); root.hidden = true; menu.pause(s, () => { s.hold('menu', false); root.hidden = false; }); };
-  u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
-  snd.scene(`era${s.me.era}`); eng.cam.speed = 1; eng.cam.goal.yaw = 0.72; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: 0.5 }); s.save(); u.refresh();
+  u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e as 1}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
+  snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.goal.yaw = 0.72; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: 0.5 }); s.save(); u.refresh();
 }
 const menu = new Menu(home, eng, snd, { play, grown, leave: () => { ses = null; ui = null; root.hidden = true; } });
 
@@ -52,11 +53,11 @@ function loop(t: number): void {
   eng.resize(innerWidth, innerHeight, devicePixelRatio); menu.frame(dt);
   if (ses && ui) {
     const c = eng.cam, sp = 560 * dt, on = (...k: string[]): boolean => k.some((x) => keys.has(x)); if (keys.size) { ui.seenCam += dt; c.pan((on('a', 'arrowleft') ? sp : 0) - (on('d', 'arrowright') ? sp : 0), (on('w', 'arrowup') ? sp : 0) - (on('s', 'arrowdown') ? sp : 0), innerHeight); if (on('q')) c.turn(-dt * 1.5); if (on('e')) c.turn(dt * 1.5); }
-    ses.advance(dt); ui.tick(); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); }
+    eng.dodge(dt); ses.advance(dt); ui.tick(); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); }
   }
   eng.frame(t);
 }
 requestAnimationFrame(loop);
 if (q.has('m')) { const w = grown(Number(q.get('s') ?? 5), Number(q.get('m')), (q.get('dif') ?? 'aprendiz') as World['difficulty']); w.pending = null; menu.skip(); play(w); }
 else menu.intro(q.has('directo'));
-Object.assign(window, { apagon: { eng, menu, options, grown, play, get ses() { return ses; }, get ui() { return ui; } } });
+Object.assign(window, { apagon: { eng, menu, snd, options, grown, play, get ses() { return ses; }, get ui() { return ui; } } });

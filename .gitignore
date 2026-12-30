@@ -37,3 +37,4 @@ apps/android/.kotlin/
 
 # Temporales de wrangler (apps/sala)
 .wrangler/
+__pycache__/

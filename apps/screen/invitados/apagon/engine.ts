@@ -233,7 +233,7 @@ export class Engine {
   /** Las otras ciudades se ven al fondo, más grandes y más prendidas según cómo les va. */
   private horizon(w: World, c: City): void {
     const others = w.cities.filter((o) => o.id !== c.id), key = `${w.seed}/${c.id}/${others.map((o) => `${o.era}.${Math.round(Math.sqrt(o.people) / 7)}`).join('-')}`;
-    if (key === this.farKey) { for (const f of this.far) { const o = w.cities[f.id]; if (o && f.id >= 0) f.lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark); } return; }
+    if (key === this.farKey) { for (const f of this.far) { const o = w.cities[f.id]; if (o && f.id >= 0) f.lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length)); } return; }
     this.farKey = key; for (const f of this.far) this.drop(f.pack);
     const h = hills(w.seed + c.id * 7);
     this.far = [{ pack: this.pack(h.cubes, h.top), x: 0, z: 0, rot: 0, lit: 0, id: -1 }];
@@ -494,6 +494,11 @@ export class Engine {
   project(x: number, y: number, z: number): [number, number] | null {
     const s = this.size; if (!s) return null; const m = this.cam.shot(s.w, s.h).VP, w = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!; if (w < 1) return null;
     return [((m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) / w) * 0.5 + 0.5, 0.5 - ((m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) / w) * 0.5];
+  }
+  /** Que la cámara no quede metida en una torre: si pasa, sube. */
+  dodge(dt: number): void {
+    const s = this.size; if (!s || !this.city) return; const { eye } = this.cam.shot(s.w, s.h), x = Math.round(eye[0] / PITCH + 6), z = Math.round(eye[2] / PITCH + 6); if (x < 0 || z < 0 || x >= SIDE || z >= SIDE) return; const l = z * SIDE + x;
+    if (this.city.lots[l] && eye[1] < this.topOf(l) + 5 && Math.abs(eye[0] - lotX(l)) < 15 && Math.abs(eye[2] - lotZ(l)) < 15) { this.cam.goal.pitch = Math.min(1.36, Math.max(this.cam.goal.pitch, this.cam.now.pitch) + dt * 1.6); this.cam.goal.dist += dt * 40; }
   }
   topOf(l: number): number { const q = this.lots[l]; return q?.main ? q.main.top * Math.min(1, q.grow) : 0; }
 }

@@ -1,0 +1,82 @@
+# APAGÓN
+
+Juego de ciudad para una persona, en el navegador. Levantas una ciudad desde un caserío hasta una metrópoli de neón, contra otras tres que juegan con las mismas reglas. Una partida normal dura unos 40 minutos.
+
+**El nombre** sale del fenómeno que manda en el juego: la falla en cascada. Una planta se cae, la que sigue no aguanta la carga, y la oscuridad corre de un sector a otro. La O del logo es una ventana que nunca se apaga: *Siempre hay una ventana prendida.* La Liga, donde votan las cuatro ciudades, se inspira en la Liga Hanseática.
+
+Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (D-198).
+
+## Cómo se abre
+
+- **Doble clic en `Jugar APAGON.cmd`,** en la raíz del repositorio. Funciona sin internet.
+- `pnpm apagon` compila de nuevo y lo abre. Queda en `dist/juegos/apagon/`, que se puede subir tal cual a cualquier alojamiento.
+- Mientras se desarrolla: `http://localhost:5173/invitados/apagon/index.html`. Con `?m=60&s=5&dif=normal` abre una ciudad ya crecida (meses, semilla, dificultad).
+
+## Cómo se juega
+
+- El reloj avanza solo: 20 segundos por mes a velocidad normal, y se puede acelerar o pausar. Se construye también en pausa.
+- **Todo está conectado.** La gente necesita techo, agua, comida, luz, empleo y servicios. Los edificios necesitan gente, energía y material. Lo que falla tumba lo que depende de eso.
+- **Dónde se pone cada cosa importa:** tierra fértil, veta, río, vecinos y humo cambian cuánto rinde. Al colocar, el mapa muestra dónde rinde más.
+- **Energía:** si no alcanza, se corta por prioridad, y la persona decide el orden. Las plantas queman material y las baterías guardan lo que sobra.
+- **Mercado de la región:** cinco recursos con precio propio que se mueve según lo que compran y venden las cuatro ciudades. Cada etapa sube el cupo.
+- **Cuatro grupos** (barrios, obreros, comerciantes y técnicos) opinan por separado, y la pantalla dice por qué. Juntos forman la confianza.
+- **Invierno** cada año: menos cosecha y más consumo.
+- **Repetir cansa:** desde cierto número de negocios iguales, cada uno rinde menos.
+
+### Etapas
+
+| Etapa | Lo que cambia | Para llegar |
+|---|---|---|
+| Barrio | Casas, huertas, molino, tiendas | se empieza aquí |
+| Industria | Ladrillo, carbón, fábricas, humo y las primeras operaciones | 2.300 habitantes, 450 de dinero |
+| Concreto | Torres, hospital, agencia, sabotaje y deuda | 7.000 habitantes, 1.250 |
+| Neón | Todo gigante, la Bolsa, el reactor, la Gran Vela | 17.000 habitantes, 3.300 |
+
+Hay 42 edificios en diez familias; casi todos se mejoran al de la etapa siguiente en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
+
+### Contra las otras tres
+
+Pactos de comercio y no agresión, y ocho operaciones: espiar, propaganda, llevarse gente, bloqueo, inundar el mercado, sabotaje, comprar su deuda y apagón. Todas cuestan influencia, tienen riesgo de que te descubran y dejan algo a favor. También hay dos superpotencias y multinacionales que ofrecen tratos con letra pequeña, y 20 sucesos que piden una decisión.
+
+### Cómo se gana
+
+- **Hegemonía:** en Neón, mover 42 % del dinero de la región durante seis meses.
+- **La Liga:** cuatro presidencias. Se vota cada año desde el cuarto, con influencia puesta a ciegas.
+- **Acreedor:** ser dueño de más de la mitad de la deuda de dos ciudades.
+- **La Gran Vela:** construirla y tenerla prendida doce meses seguidos.
+- **A los diez años,** el índice más alto: economía, gente, confianza, presidencias y etapa.
+
+Se pierde con seis meses de confianza por debajo de 20, o con tres intervenciones de la Liga por quiebra. El modo **Sin final** no tiene ganador.
+
+## Lo que se midió
+
+- Ciudad del jugador manejada por la misma lógica de las rivales, siete partidas por nivel: gana 6 en aprendiz, 1 en normal y ninguna en brutal.
+- Etapas hacia los meses 25, 58 y 87 de 120.
+- En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
+
+## Imagen
+
+- Sale del prototipo del dueño. Los edificios son listas de cubos con materiales; cada etapa tiene su luz.
+- Con la cámara quieta la imagen se afina sola: sombra de cielo, desenfoque de lente y bordes limpios. Al moverla se dibuja a menos tamaño y se junta con los cuadros anteriores.
+- **Identidad:** asfalto `#14171a`, concreto, cal `#ece7dc`, una sola luz tibia `#ffbd75` y rojo `#ff6a4d` solo para peligro. Letra Archivo, incluida en el juego. Cortes a 45 grados.
+- **La entrada:** las seis letras son torres en medio de la ciudad. Suben, se prenden, la red se cae y vuelve una ventana. La portada se queda en ese mismo sitio.
+
+## Música y sonido
+
+Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` tiene los instrumentos y `musica.py` las piezas.
+
+- **Barrio:** guitarra, tiple, quena, violín y cueros, con aire de bambuco. **Industria:** acordeón, arcos graves, hierro y pisón. **Concreto:** cuerdas que giran, arpa, trompas y coro. **Neón:** sintetizador tibio, quena, chelo y coro.
+- Cada etapa tiene dos piezas propias, con ratos de solo ciudad entre una y otra.
+- Los músicos no van exactos: cada uno entra un poco antes o después, con su vibrato y su afinación.
+- El archivo trae cuatro canales: dos cantan y dos golpean. Con la confianza baja el golpe sube; en un apagón todo se oye detrás de una pared.
+- Para rehacerla: `python scripts/apagon/musica.py [pieza]` y `python scripts/apagon/efectos.py`. Necesita numpy, scipy y ffmpeg.
+
+## Dónde está cada cosa
+
+- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`.
+- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`), interfaz (`ui`, `menu`, `ui.css`), sonido y arranque.
+
+## Lo que falta
+
+- Multijugador, celulares y pared: se hablan después con el dueño.
+- Publicarlo en la página: espera su visto bueno.
