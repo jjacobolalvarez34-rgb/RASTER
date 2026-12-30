@@ -8877,3 +8877,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - 597 toques al azar en cuatro etapas, sin errores. 36 pruebas de reglas, tipos y estilo en verde.
 
 **Dónde quedó:** listo para que el dueño recargue la página y opine. El tráiler muestra la versión vieja: hay que grabarlo otra vez cuando esté la música nueva.
+
+## 2026-12-30 — Paso 259: APAGÓN ya no se congela con las animaciones de Windows apagadas
+
+**Cómo se encontró:** el dueño preguntó si la entrada dependía de los efectos reducidos. Su Windows tiene las animaciones apagadas, y con eso el juego detenía el reloj de todo lo vivo y quitaba las animaciones de la interfaz. Por eso él veía la ciudad quieta. Las pruebas no lo mostraban: el navegador de prueba no las tiene apagadas.
+
+**Qué se hizo**
+- APAGÓN ya no mira el sistema. Solo manda su ajuste «Menos movimiento», apagado de entrada.
+- La regla del dueño, nada depende de los efectos reducidos, quedó en `docs/DISENO.md`. Decía lo contrario.
+
+**Cómo se probó:** con el navegador pidiendo movimiento reducido, la entrada corre, la ciudad se mueve y los números destellan. Tipos y estilo en verde.
+
+**Qué falta:** la misma dependencia sigue en DAKART, PULSO, la pantalla, el panel y la web. Está en `docs/PENDIENTES.md`.

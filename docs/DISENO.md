@@ -83,6 +83,6 @@ RASTER se proyecta horas en un bar. Estas reglas valen para todas las pantallas,
 8. **El color nunca es la única señal.** Lo elegido también cambia de forma o lleva palabra (botón presionado, borde, número).
 9. **Cabe en cualquier tamaño.** Nada se corta ni hay scroll de lado en 1366×768, 1280×720, 1920×1080, 4:3, 960×540 (proyector Android), 2K, 4K y ultra ancha; el control, de pie y acostado. Se revisa con `node scripts/capturas.mjs`.
 10. **Se puede entrar sin QR.** La dirección corta y el código de sala, grandes, en la sala y en el Catálogo.
-11. **`prefers-reduced-motion`** apaga los efectos de fondo (salvo en la pantalla del bar, que lo fuerza con `motion-always`, y ahí manda esta lista).
+11. **Nada depende de los efectos reducidos del sistema** (`prefers-reduced-motion`). Regla del dueño: mucha gente apaga las animaciones de Windows para aligerar el equipo y vería todo congelado. Si un juego ofrece menos movimiento, es un ajuste suyo, apagado de entrada.
 
 **Ojo en el proyector:** el casi negro emite un poco de luz; si en la pared se ve el borde de la imagen como un rectángulo tenue, se vuelve a `--raster-black` en `.fx-bg`.

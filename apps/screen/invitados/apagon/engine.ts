@@ -69,7 +69,7 @@ export class Engine {
   /** Era que se ve: cambia despacio, para que el paso de etapa se note. */
   era = 1; eraTo = 1; cold = 0; coldTo = 0; mood = 0.85; moodTo = 0.85; dim = 1; dimTo = 1;
   hover = -1; select = -1; ghost: Ghost | null = null; hoverBad = false;
-  time = 30; reduced = false; traffic = 1; calm = false;
+  time = 30; traffic = 1; calm = false;
   private readonly p: Record<'cube' | 'depth' | 'ground' | 'sky' | 'spark' | 'mover' | 'blur' | 'final' | 'noise' | 'taa' | 'copy' | 'frame' | 'ghost', Prog>;
   private readonly ext: { COMPLETION_STATUS_KHR: number } | null;
   private readonly box: WebGLBuffer; private readonly empty: WebGLVertexArrayObject;
@@ -424,7 +424,7 @@ export class Engine {
   frame(now: number): void {
     const gl = this.gl, dtMs = this.last ? now - this.last : 16, dt = Math.min(0.1, dtMs / 1000); this.last = now;
     if (!this.ready() || !this.size || gl.isContextLost()) return;
-    const s = this.size; if (!this.reduced) this.time += dt;
+    const s = this.size; this.time += dt;
     if (!this.noiseDone) { this.noiseDone = true; const f = this.fbo(this.tNoise); gl.viewport(0, 0, 256, 256); gl.disable(gl.DEPTH_TEST); this.p.noise.use(); this.tri(); gl.deleteFramebuffer(f); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tNoise); gl.generateMipmap(gl.TEXTURE_2D); }
     this.build(this.fresh ? 40 : 5);
     this.ease(dt);

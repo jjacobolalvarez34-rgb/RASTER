@@ -12,7 +12,8 @@ const canvas = document.getElementById('city') as HTMLCanvasElement, root = docu
 const eng = new Engine(canvas), snd = new Sound(), q = new URLSearchParams(location.search);
 let ses: Session | null = null, ui: Ui | null = null;
 void document.fonts.load('700 40px Archivo').then(() => { eng.letters(); });
-eng.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Manda el ajuste del juego («Menos movimiento»), no el de Windows: mucha gente apaga allá las animaciones para aligerar el equipo, y la ciudad quedaba congelada.
+const quiet = (): void => { document.documentElement.classList.toggle('calm', options.calm); }; quiet(); addEventListener('click', () => { setTimeout(quiet, 0); });
 
 /** Deja jugar a la máquina `months` meses: para la ciudad del fondo y para las pruebas. */
 function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz', every = 1): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4; i++) { if (i % every === 0) think(w, w.cities[0]!, 0.9); step(w); w.pending = null; w.over = null; } return w; }
