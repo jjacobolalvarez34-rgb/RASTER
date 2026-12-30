@@ -8572,3 +8572,23 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** oírla y decir qué pieza no convence.
 
 **Sigue:** jugar una partida completa por la interfaz, probar el archivo de doble clic y hacer el tráiler al final.
+
+## 2026-12-30 — Paso 240: APAGÓN, la red que se cae y una partida completa por la interfaz
+
+**Pedido:** el mismo de la noche. Que sea difícil de ganar y haga pensar, pero que se entienda.
+
+**Qué se hizo**
+- **Falla en cascada:** con la red muy cargada o las plantas gastadas, una planta se dispara y puede arrastrar a las demás (D-199). La interfaz muestra la carga y el riesgo.
+- **Cuadrillas contratadas:** sirven para gastar cuando sobra el dinero y faltan manos.
+- **Tres trampas corregidas.** Las plantas se quedaban sin combustible y la ciudad ya no se levantaba: ahora el carbón se compra primero y las fábricas no lo gastan. La energía de afuera se comía todo el cupo: ahora tiene tope. Y quien construía de más quedaba pobre durante años: un edificio con poca gente cuesta menos.
+- **Ayudas que faltaban:** aviso cuando se gasta más de lo que entra, cuando hay dinero y faltan cuadrillas, y cuando cae una planta, con botón que lleva la cámara hasta ella.
+- Los primeros pasos ya no se quedan pegados si la persona hizo algo más adelantado.
+
+**Cómo se probó**
+- Dos partidas en el juego compilado, con clics de verdad y siguiendo solo los consejos del ayudante, en Normal. La primera se perdió en el mes 91 a oscuras y dejó ver las trampas. La segunda llegó a los 120 meses sin errores, con 18 ms por cuadro. Se perdió por índice. **Esas dos partidas son anteriores a las cuadrillas y al último ajuste.**
+- 16 partidas sin pantalla por nivel con las reglas finales: la ciudad del jugador gana 11 en aprendiz, 4 en normal, 1 en difícil y 2 en brutal.
+- 25 de 25 pruebas de las reglas y tipos limpios.
+
+**Sin resolver:** en esa partida larga hubo un tirón de unos 0,6 segundos. Falta saber de dónde sale.
+
+**Sigue:** repetir la partida con las reglas finales, buscar el tirón y hacer el tráiler.

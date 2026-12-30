@@ -71,6 +71,8 @@ export interface City {
   era: Era; eraWork: number; doctrines: string[]; needsDoctrine: Era | null;
   money: number; influence: number; debts: Debt[]; bailouts: number;
   stock: Record<Stock, number>; charge: number;
+  /** Cuadrillas contratadas aparte de las de la etapa. */
+  hired?: number;
   people: number; blocs: Record<Bloc, number>; confidence: number;
   terrain: Terrain[]; buildings: Building[]; lots: number[];
   policy: Policy; mods: Mod[];

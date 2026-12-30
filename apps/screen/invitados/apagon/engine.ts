@@ -74,7 +74,7 @@ export class Engine {
   private readonly moverBuf: WebGLBuffer; private readonly moverVao: WebGLVertexArrayObject; private movers = 0;
   private readonly river = new Float32Array(17);
   private readonly lots: Lot[] = Array.from({ length: LOTS }, () => ({ key: '', main: null, built: null, rot: 0, crane: null, craneTop: 0, lit: 1, litTo: 1, grow: 1e4, growTo: 1e4, wear: 0, fear: 0, smoke: false, down: false, glows: [], tint: [0, 0, 0, 0], dirty: false, work: false }));
-  private far: { pack: Pack; x: number; z: number; rot: number; lit: number; id: number }[] = [];
+  private far: { pack: Pack; x: number; z: number; rot: number; lit: number; id: number; key: string }[] = [];
   private farKey = ''; private terrainKey = '';
   private city: City | null = null; private world: World | null = null;
   private size: Size | null = null;
@@ -232,12 +232,15 @@ export class Engine {
   }
   /** Las otras ciudades se ven al fondo, más grandes y más prendidas según cómo les va. */
   private horizon(w: World, c: City): void {
-    const others = w.cities.filter((o) => o.id !== c.id), key = `${w.seed}/${c.id}/${others.map((o) => `${o.era}.${Math.round(Math.sqrt(o.people) / 7)}`).join('-')}`;
-    if (key === this.farKey) { for (const f of this.far) { const o = w.cities[f.id]; if (o && f.id >= 0) f.lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length)); } return; }
-    this.farKey = key; for (const f of this.far) this.drop(f.pack);
-    const h = hills(w.seed + c.id * 7);
-    this.far = [{ pack: this.pack(h.cubes, h.top), x: 0, z: 0, rot: 0, lit: 0, id: -1 }];
-    others.forEach((o, i) => { const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = 3.5 + i * 0.95 + c.id * 0.6; this.far.push({ pack: this.pack(s.cubes, s.top), x: Math.sin(a) * 520, z: Math.cos(a) * 520, rot: a, lit: 1, id: o.id }); });
+    const others = w.cities.filter((o) => o.id !== c.id), base = `${w.seed}/${c.id}`;
+    if (base !== this.farKey) { this.farKey = base; for (const f of this.far) this.drop(f.pack); const h = hills(w.seed + c.id * 7); this.far = [{ pack: this.pack(h.cubes, h.top), x: 0, z: 0, rot: 0, lit: 0, id: -1, key: '' }]; }
+    let made = false;
+    others.forEach((o, i) => {
+      const key = `${o.era}.${Math.round(Math.sqrt(o.people) / 7)}`, lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length)); let f = this.far.find((q) => q.id === o.id);
+      // Una silueta por vez: rearmar las tres de golpe se notaba como un tirón.
+      if (!f || (f.key !== key && !made)) { made = !!f; const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = 3.5 + i * 0.95 + c.id * 0.6, pack = this.pack(s.cubes, s.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: Math.sin(a) * 520, z: Math.cos(a) * 520, rot: a, lit: 1, id: o.id, key }; this.far.push(f); } }
+      f.lit = lit;
+    });
   }
   /** Arma lotes pendientes sin pasarse de `ms` milisegundos. */
   private build(ms: number): boolean {
@@ -324,7 +327,7 @@ export class Engine {
 
   // ---------- pantalla ----------
   resize(cssW: number, cssH: number, dpr: number): void {
-    const gl = this.gl, k = Math.min(dpr, Math.sqrt(1.6e6 / (cssW * cssH))), w = Math.max(2, Math.round(cssW * k)), h = Math.max(2, Math.round(cssH * k)), id = `${w}x${h}/${this.stats.scaleMove}/${this.stats.scaleStill}`;
+    const gl = this.gl, k = Math.min(dpr, Math.sqrt(this.most / (cssW * cssH))), w = Math.max(2, Math.round(cssW * k)), h = Math.max(2, Math.round(cssH * k)), id = `${w}x${h}/${this.stats.scaleMove}/${this.stats.scaleStill}`;
     if (this.size?.id === id) return; const old = this.size;
     const small = (a: number, b: number, f: number = gl.R11F_G11F_B10F): Buf => { const W = Math.max(2, a | 0), H = Math.max(2, b | 0), tex = this.tex(W, H, f, gl.LINEAR); return { tex, w: W, h: H, fb: this.fbo(tex) }; };
     const stage = (s: number): Stage => { const W = Math.max(2, (w * s) | 0), H = Math.max(2, (h * s) | 0), c = this.tex(W, H, gl.R11F_G11F_B10F, gl.LINEAR), d = this.tex(W, H, gl.DEPTH_COMPONENT24, gl.NEAREST); return { w: W, h: H, c, d, f: this.fbo(c, d) }; };
@@ -336,6 +339,8 @@ export class Engine {
     old?.free(); this.pv = null; this.depth = mov.d; this.touch(); this.moveOnce = true;
   }
   private moveOnce = true;
+  /** Tope de pixeles que se dibujan. El tráiler lo sube. */
+  most = 1.6e6;
   private tri(): void { const gl = this.gl; gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   private blit(t: WebGLTexture, o: Buf, k = 1): void {
     const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, o.fb); gl.viewport(0, 0, o.w, o.h); gl.disable(gl.DEPTH_TEST); this.p.copy.use().t('t', 0, t);
@@ -452,6 +457,16 @@ export class Engine {
     } else { this.present(s, this.mix()); st.mode = 'quieto'; }
     st.samples = this.n; st.ms += (dtMs - st.ms) * 0.1;
   }
+  /** Para grabar el tráiler: un cuadro hecho con `n` pasadas mientras el obturador está abierto. `pose` pone la cámara, de 0 a 1. */
+  film(n: number, dt: number, pose: (k: number) => void): void {
+    const s = this.size; if (!s || !this.ready()) return; this.time += dt; while (this.pending) this.build(1000);
+    this.ease(dt); if (this.lampsDirty) { this.lampsDirty = false; this.lamps(); } if (this.sparksDirty) { this.sparksDirty = false; this.live(); }
+    for (let i = 0; i < n; i++) {
+      pose(i / n); const F = s.fin, a = this.cam.now.ap, h = HEX[(i * 7) % 160]!; this.n = i; this.aim(i * 2);
+      this.pass(F, this.cam.shot(F.w, F.h, h[0] * a, h[1] * a, (((i * 0.754877) % 1) - 0.5) * 2, (((i * 0.56984) % 1) - 0.5) * 2), true); this.blit(F.c, s.acc, 1 / (i + 1));
+    }
+    pose(0.5); this.depth = s.fin.d; this.shadowKey = ''; this.bloom(s.acc.tex, s); this.present(s, 1);
+  }
   private mix(): number { const x = Math.max(0, Math.min(1, (this.n - 8) / 20)); return x * x * (3 - 2 * x); }
   /** Lo que cambia despacio: luces que se van y vuelven, obras que suben, estación, ánimo. */
   private ease(dt: number): void {
@@ -479,10 +494,10 @@ export class Engine {
   }
 
   // ---------- preguntas de la interfaz ----------
-  /** Qué lote hay bajo un punto de la pantalla (0 a 1). −1 si ninguno. */
-  pick(u: number, v: number): number {
+  /** Qué lote hay bajo un punto de la pantalla (0 a 1). −1 si ninguno. Con `flat` solo mira el suelo: al construir, una torre no tapa el lote de atrás. */
+  pick(u: number, v: number, flat = false): number {
     const s = this.size; if (!s) return -1; const { eye, dir } = this.cam.ray(u, v, s.w, s.h); let best = -1, bt = 1e9;
-    for (let l = 0; l < LOTS; l++) {
+    for (let l = 0; l < LOTS && !flat; l++) {
       if (!this.city?.lots[l]) continue; const top = (this.lots[l]!.main?.top ?? 1) * Math.min(1, this.lots[l]!.grow), a = [lotX(l) - 11, 0, lotZ(l) - 11], b = [lotX(l) + 11, top, lotZ(l) + 11]; let n = 0, f = 1e9;
       for (let i = 0; i < 3; i++) { const p = (a[i]! - eye[i]!) / dir[i]!, q = (b[i]! - eye[i]!) / dir[i]!; n = Math.max(n, Math.min(p, q)); f = Math.min(f, Math.max(p, q)); }
       if (n < f && n < bt) { bt = n; best = l; }

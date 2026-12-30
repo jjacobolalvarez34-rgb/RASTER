@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.8, normal: 1, dificil: 1.12, brutal: 1.25 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.84, normal: 0.96, dificil: 1.08, brutal: 1.2 } as const;
 
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */
@@ -95,6 +95,10 @@ export const MATERIAL_KEEP = [0, 52, 145, 340, 420] as const;
 /** Parte de lo que mueve al mes que paga una ciudad bloqueada. */
 export const TOLL = 0.035;
 export const DARK_EFF = 0.15;
+/** Lo que cobra al mes cada cuadrilla contratada. */
+export const crewWage = (c: City): number => 6 * c.era ** 2;
+/** Parte del cupo de comercio que cabe como energía. */
+export const WIRE = 0.35;
 
 function unrest(c: City): number { return c.confidence < 20 ? 0.5 : c.confidence < 40 ? 0.8 : c.confidence > 78 ? 1.06 : 1; }
 
@@ -146,29 +150,9 @@ export function stepCity(w: World, c: City): void {
   const plants = ready.filter((b) => K(b).gives?.energy);
   const needMat = plants.reduce((a, b) => a + (K(b).uses?.material ?? 0) * (b.idle ? 0 : 1), 0) * DT;
   const needWat = plants.reduce((a, b) => a + (K(b).uses?.water ?? 0) * (b.idle ? 0 : 1), 0) * DT;
-  const fuelM = needMat ? clamp(c.stock.material / needMat, 0, 1) : 1, fuelW = needWat ? clamp(c.stock.water / needWat, 0, 1) : 1;
-  for (const b of plants) {
-    const u = K(b).uses;
-    const fuel = Math.min(u?.material ? fuelM : 1, u?.water ? fuelW : 1);
-    b.eff *= fuel;
-    f.energy.made += (K(b).gives?.energy ?? 0) * b.eff * modOf(c, 'xEnergy');
-  }
   const quota = ready.reduce((a, b) => a + (K(b).quota ?? 0) * b.eff * (b.lit || !K(b).uses?.energy ? 1 : DARK_EFF), 0) * modOf(c, 'xQuota');
   rep.quota = quota;
   let free = quota * DT;
-  const fill = rep.homes ? clamp(c.people / rep.homes, 0, 1) : 0;
-  const xUse = modOf(c, 'xEnergyUse');
-  const users = ready.filter((b) => K(b).uses?.energy && !b.idle && b.hurt === 0).map((b) => {
-    const kd = K(b);
-    const need = (kd.uses?.energy ?? 0) * xUse * (kd.homes ? (0.25 + 0.75 * fill) * (1 + 0.35 * cold) : 1 + 0.08 * cold) * (b.next ? 0.5 : 1);
-    return { b, need, rank: c.policy.order.indexOf(kd.grid), d: plants.length ? Math.min(...plants.map((p) => far(p.lot, b.lot))) : 9 };
-  });
-  const demand = users.reduce((a, u) => a + u.need, 0);
-  f.energy.need = demand;
-  let have = f.energy.made * DT;
-  const want = demand * DT;
-  rep.store = ready.reduce((a, b) => a + (K(b).store ?? 0) * (b.hurt || b.idle ? 0 : 1), 0);
-  if (have < want && c.charge > 0) { const x = Math.min(c.charge, want - have); c.charge -= x; have += x; }
   const money: Record<string, number> = {};
   const pay = (label: string, v: number): void => { money[label] = (money[label] ?? 0) + v; };
   const fee = feeOf(w, c);
@@ -190,7 +174,31 @@ export function stepCity(w: World, c: City): void {
     c.money += out * p; pay('Ventas afuera', out * p / DT);
     return out;
   };
-  if (have < want && buys('energy')) have += buy('energy', want - have);
+  // El combustible va antes que cualquier otra compra: sin carbón no hay planta, y comprar la energía hecha gasta diez veces más cupo.
+  if (c.stock.material < needMat * 2 && buys('material')) c.stock.material += buy('material', needMat * 3 - c.stock.material);
+  if (c.stock.water < needWat * 1.2 && buys('water')) c.stock.water += buy('water', needWat * 2 - c.stock.water);
+  const fuelM = needMat ? clamp(c.stock.material / needMat, 0, 1) : 1, fuelW = needWat ? clamp(c.stock.water / needWat, 0, 1) : 1;
+  for (const b of plants) {
+    const u = K(b).uses;
+    const fuel = Math.min(u?.material ? fuelM : 1, u?.water ? fuelW : 1);
+    b.eff *= fuel;
+    f.energy.made += (K(b).gives?.energy ?? 0) * b.eff * modOf(c, 'xEnergy');
+  }
+  const fill = rep.homes ? clamp(c.people / rep.homes, 0, 1) : 0;
+  const xUse = modOf(c, 'xEnergyUse');
+  const users = ready.filter((b) => K(b).uses?.energy && !b.idle && b.hurt === 0).map((b) => {
+    const kd = K(b);
+    const need = (kd.uses?.energy ?? 0) * xUse * (kd.homes ? (0.25 + 0.75 * fill) * (1 + 0.35 * cold) : 1 + 0.08 * cold) * (b.next ? 0.5 : 1);
+    return { b, need, rank: c.policy.order.indexOf(kd.grid), d: plants.length ? Math.min(...plants.map((p) => far(p.lot, b.lot))) : 9 };
+  });
+  const demand = users.reduce((a, u) => a + u.need, 0);
+  f.energy.need = demand;
+  let have = f.energy.made * DT;
+  const want = demand * DT;
+  rep.store = ready.reduce((a, b) => a + (K(b).store ?? 0) * (b.hurt || b.idle ? 0 : 1), 0);
+  if (have < want && c.charge > 0) { const x = Math.min(c.charge, want - have); c.charge -= x; have += x; }
+  // La línea con las otras ciudades es delgada: ayuda, pero no reemplaza a una planta grande.
+  if (have < want && buys('energy')) have += buy('energy', Math.min(want - have, quota * DT * WIRE));
   let left = have;
   const order = [...users].sort((a, b) => a.rank - b.rank || a.d - b.d || a.b.id - b.b.id);
   const cut: Partial<Record<Grid, number>> = {};
@@ -222,7 +230,7 @@ export function stepCity(w: World, c: City): void {
     g.need = ppl + shop;
     let s = c.stock[r] + make * DT;
     const a = Math.min(s, ppl * DT); s -= a;
-    const b = Math.min(s, shop * DT); s -= b;
+    const keep = r === 'material' ? needMat : r === 'water' ? needWat : 0, b = Math.min(Math.max(0, s - keep), shop * DT); s -= b;
     ratio[r] = shop > 0 ? b / (shop * DT) : 1;
     g.used = (a + b) / DT;
     g.short = Math.max(0, ppl - a / DT);
@@ -276,7 +284,9 @@ export function stepCity(w: World, c: City): void {
   // Una ciudad grande cuesta más que la suma de sus partes: oficinas, papeles y gente que los firma.
   pay('Gobierno', -(c.people * 0.03 * c.era + Math.pow(ready.length, 1.45) * 0.05 * c.era));
   const careCost = [0.62, 1, 1.55][c.policy.care] ?? 1;
-  pay('Mantenimiento', -ready.reduce((a, b) => a + K(b).upkeep * (b.idle ? 0.4 : 1) * (1 + 0.6 * b.wear) * (K(b).era > 2 ? 1.35 : 1), 0) * careCost * modOf(c, 'xUpkeep') * (1 + 0.35 * clamp(w.market.inflation, 0, 1)));
+  if (c.hired) pay('Cuadrillas contratadas', -c.hired * crewWage(c));
+  // Un edificio sin gente cuesta menos: así quien construyó de más puede levantarse.
+  pay('Mantenimiento', -ready.reduce((a, b) => a + K(b).upkeep * (b.idle ? 0.4 : 0.4 + 0.6 * (K(b).jobs ? (K(b).grid === 'essential' ? s1 : s2) : 1)) * (1 + 0.6 * b.wear) * (K(b).era > 2 ? 1.35 : 1), 0) * careCost * modOf(c, 'xUpkeep') * (1 + 0.35 * clamp(w.market.inflation, 0, 1)));
   for (const s of w.sieges) if (s.to === c.id && s.until > w.tick) {
     const by = w.cities[s.by], toll = c.rep.gdp * TOLL;
     if (by) { by.money += toll * DT; pay(`Peaje de ${by.name}`, -toll); }

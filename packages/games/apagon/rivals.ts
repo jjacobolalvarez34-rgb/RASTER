@@ -3,7 +3,7 @@ import { DOCTRINES, KINDS, kind, nextTier, type Family, type Kind, type Res, typ
 import { between, clamp, pick, roll } from './rng.ts';
 import { BLOCS, CENTER, LOTS, around, debtOf, far, pact, persona, winter, type City, type World } from './world.ts';
 import { WORKING, creditOf, peopleNeed, siteOf, smokeAt } from './economy.ts';
-import { act, bankDebt, busy, canBuild, canPlace, canUpgrade, crews, eraNeeds, type Op } from './actions.ts';
+import { MAX_HIRED, act, bankDebt, busy, canBuild, canPlace, canUpgrade, crewPrice, crews, eraNeeds, type Op } from './actions.ts';
 
 export interface Want { family: Family; weight: number; why: string; id?: string }
 /** Lo que ya viene en camino cuenta como si estuviera. */
@@ -119,6 +119,8 @@ export function think(w: World, c: City, skill = 1): void {
   const near = c.era < 4 && c.eraWork === 0 && needs.slice(0, 2).every((n) => n.have >= n.want * 0.97);
   if (near && act(w, c.id, { t: 'advance' }).ok) return;
   const saving = near && c.confidence > 45;
+  if ((c.hired ?? 0) < MAX_HIRED && busy(c) >= crews(c) && !near && c.money > crewPrice(c) * 3) act(w, c.id, { t: 'crew', n: 1 });
+  else if (c.hired && c.money < 40 * c.era && busy(c) < crews(c)) act(w, c.id, { t: 'crew', n: -1 });
   for (let i = 0; i < 3 && busy(c) < crews(c); i++) {
     const list = wants(w, c).map((x) => ({ ...x, weight: x.weight * (p?.build[x.id ? 'power' : x.family] ?? 1) * between(r, 1 - 0.5 * (1.1 - skill), 1 + 0.5 * (1.1 - skill)) })).sort((a, b) => b.weight - a.weight);
     if (saving) { const first = list[0]; if (!first || first.weight < 3.2) break; }

@@ -5,6 +5,7 @@ import { Menu } from './menu.ts';
 import { Session, options } from './session.ts';
 import { Sound } from './sound.ts';
 import { Ui } from './ui.ts';
+import * as rules from './rules.ts';
 import { makeWorld, step, think, type World } from './rules.ts';
 
 const canvas = document.getElementById('city') as HTMLCanvasElement, root = document.getElementById('ui')!, home = document.getElementById('home')!;
@@ -60,4 +61,4 @@ function loop(t: number): void {
 requestAnimationFrame(loop);
 if (q.has('m')) { const w = grown(Number(q.get('s') ?? 5), Number(q.get('m')), (q.get('dif') ?? 'aprendiz') as World['difficulty']); w.pending = null; menu.skip(); play(w); }
 else menu.intro(q.has('directo'));
-Object.assign(window, { apagon: { eng, menu, snd, options, grown, play, get ses() { return ses; }, get ui() { return ui; } } });
+Object.assign(window, { apagon: { eng, menu, rules, snd, options, grown, play, get ses() { return ses; }, get ui() { return ui; } } });

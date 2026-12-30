@@ -6,6 +6,7 @@ import { bail, stepCity } from './economy.ts';
 import { stepMarket } from './market.ts';
 import { think } from './rivals.ts';
 import { rivalLuck, rollEvent } from './events.ts';
+import { loadOf, stepGrid } from './grid.ts';
 
 export * from './catalog.ts';
 export * from './world.ts';
@@ -13,6 +14,7 @@ export * from './economy.ts';
 export * from './actions.ts';
 export * from './rivals.ts';
 export * from './events.ts';
+export * from './grid.ts';
 
 /** Cuánto hay que mover del dinero de la región, y por cuántos meses, para ganar por economía. */
 export const HEGEMONY = 0.42;
@@ -56,6 +58,7 @@ function month(w: World): void {
     if (!c.human && c.fear >= 4) { bail(w, c); for (const b of BLOCS) c.blocs[b] = 48; c.people *= 0.85; c.fear = 0; }
   }
   for (const r of RES) { const h = w.market.hist[r]; h.push(Math.round(w.market.price[r] * 100) / 100); if (h.length > 400) h.shift(); }
+  for (const c of w.cities) stepGrid(w, c);
   if (isVoteMonth(m)) vote(w);
   for (const c of w.cities) if (!c.human) { think(w, c, SKILL[w.difficulty]); rivalLuck(w, c); }
   bulletin(w);
@@ -134,6 +137,7 @@ function bulletin(w: World): void {
   const c = w.cities[0] as City, m = monthOf(w), f = c.rep.flow, t = c.told;
   const once = (key: string, on: boolean, rest: number, say: () => void): void => { if (on && (t[key] ?? -99) + rest <= m) { t[key] = m; say(); } };
   once('dark', c.rep.dark > 0, 3, () => { tell(w, 'mal', `Faltan ${String(Math.ceil(f.energy.short))} de energía`, `${String(c.rep.dark)} ${c.rep.dark === 1 ? 'edificio' : 'edificios'} a oscuras. En Gente puedes escoger a quién se le corta primero.`); });
+  once('load', m >= 10 && c.rep.dark === 0 && loadOf(c) > 0.96, 9, () => { tell(w, 'mal', `La red va al ${String(Math.round(loadOf(c) * 100))} % de su carga`, 'Pasando de 90 %, una planta se puede disparar y llevarse a otras. Deja margen, repara o pon baterías.'); });
   once('fuel', c.rep.fuel < 1, 4, () => { tell(w, 'grave', 'A las plantas se les acaba el material', 'Queman material para dar energía. Compra o guarda más antes de seguir construyendo.'); });
   once('food', f.food.short > 0.5, 3, () => { tell(w, 'grave', 'No alcanza la comida', `Faltan ${String(Math.ceil(f.food.short))} al mes. Es lo que más rápido tumba la confianza.`); });
   once('water', f.water.short > 0.5, 3, () => { tell(w, 'grave', 'Los tanques están vacíos', `Faltan ${String(Math.ceil(f.water.short))} de agua al mes.`); });

@@ -17,7 +17,10 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 - El reloj avanza solo: 20 segundos por mes a velocidad normal, y se puede acelerar o pausar. Se construye también en pausa.
 - **Todo está conectado.** La gente necesita techo, agua, comida, luz, empleo y servicios. Los edificios necesitan gente, energía y material. Lo que falla tumba lo que depende de eso.
 - **Dónde se pone cada cosa importa:** tierra fértil, veta, río, vecinos y humo cambian cuánto rinde. Al colocar, el mapa muestra dónde rinde más.
-- **Energía:** si no alcanza, se corta por prioridad, y la persona decide el orden. Las plantas queman material y las baterías guardan lo que sobra.
+- **Energía:** si no alcanza, se corta por prioridad, y la persona decide el orden. Las plantas queman material y las baterías guardan lo que sobra. De afuera solo entra por cable hasta el 35 % del cupo: el resto se produce en casa.
+- **La red se puede caer.** Pasado el 90 % de carga, o con plantas gastadas, una planta puede dispararse y quedar fuera uno o dos meses. Si las demás no aguantan lo que ella dejaba, caen también: esa es la cascada que da nombre al juego. Se evita con plantas de sobra, mantenimiento y baterías.
+- **Cuadrillas:** limitan cuántas obras van a la vez. Se pueden contratar hasta tres más, con costo de entrada y sueldo mensual.
+- **Un edificio con poca gente cuesta menos** de mantener, para que quien construyó de más pueda levantarse. Si aun así falta plata, el sobregiro se vuelve deuda y al final interviene la Liga.
 - **Mercado de la región:** cinco recursos con precio propio que se mueve según lo que compran y venden las cuatro ciudades. Cada etapa sube el cupo.
 - **Cuatro grupos** (barrios, obreros, comerciantes y técnicos) opinan por separado, y la pantalla dice por qué. Juntos forman la confianza.
 - **Invierno** cada año: menos cosecha y más consumo.
@@ -50,7 +53,8 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Lo que se midió
 
-- Ciudad del jugador manejada por la misma lógica de las rivales, siete partidas por nivel: gana 6 en aprendiz, 1 en normal y ninguna en brutal.
+- Ciudad del jugador manejada por la misma lógica de las rivales, 16 partidas por nivel: gana 11 en aprendiz, 4 en normal, 1 en difícil y 2 en brutal. Con tan pocas partidas, difícil y brutal no se distinguen bien por victorias.
+- Las partidas cierran en promedio entre los meses 105 y 115 de 120: de 35 a 38 minutos.
 - Etapas hacia los meses 25, 58 y 87 de 120.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 

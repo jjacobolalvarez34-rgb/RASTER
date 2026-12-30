@@ -1962,3 +1962,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo**
 - La música pesa unos megas y los instrumentos imitan a los de verdad, pero no lo son. Con grabaciones libres sonaría mejor.
 - El motor solo sabe dibujar esta ciudad.
+
+## D-199: en APAGÓN la red eléctrica se cae por carga, no por azar puro
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** el riesgo de que una planta se dispare depende de la carga de la red y del desgaste de la planta, y la caída de una puede arrastrar a las demás. La interfaz muestra la carga, lo que hay de sobra y el riesgo de cada planta.
+
+**Por qué:** el juego se llama por la falla en cascada y antes casi no ocurría. Así el apagón se puede prever y evitar, y es una decisión: gastar en plantas de sobra o arriesgarse.
+
+**Qué implica:** en Aprendiz el riesgo es la mitad. Las reglas están en `packages/games/apagon/grid.ts`.

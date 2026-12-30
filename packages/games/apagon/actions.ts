@@ -12,6 +12,7 @@ export type Cmd =
   | { t: 'build'; id: string; lot: number } | { t: 'upgrade'; lot: number } | { t: 'demolish'; lot: number } | { t: 'idle'; lot: number } | { t: 'repair'; lot: number }
   | { t: 'tax'; v: number } | { t: 'care'; v: number } | { t: 'ration'; v: boolean } | { t: 'order'; v: Grid[] } | { t: 'trade'; res: Res; v: TradeMode } | { t: 'keep'; res: Stock; v: number }
   | { t: 'loan'; n: number } | { t: 'repay'; n: number } | { t: 'spot'; res: Stock; n: number }
+  | { t: 'crew'; n: 1 | -1 }
   | { t: 'advance' } | { t: 'doctrine'; id: string }
   | { t: 'op'; op: Op; to: number; res?: Res; bloc?: Bloc } | { t: 'pact'; kind: 'comercio' | 'paz'; to: number } | { t: 'gift'; to: number } | { t: 'bid'; n: number };
 export type Result = { ok: true; note?: string } | { ok: false; why: string };
@@ -20,7 +21,10 @@ const yes = (note?: string): Result => (note === undefined ? { ok: true } : { ok
 const n0 = (x: number): string => Math.round(x).toLocaleString('es-CO');
 
 /** Obras que se pueden llevar a la vez. */
-export const crews = (c: City): number => [0, 2, 3, 4, 5][c.era] ?? 2;
+export const crews = (c: City): number => ([0, 2, 3, 4, 5][c.era] ?? 2) + (c.hired ?? 0);
+export const MAX_HIRED = 3;
+/** Lo que cuesta contratar otra cuadrilla. Cada una cobra además todos los meses. */
+export const crewPrice = (c: City): number => Math.round((160 * c.era ** 2 * (1 + 0.8 * (c.hired ?? 0))) / 10) * 10;
 export const busy = (c: City): number => c.buildings.filter((b) => b.work > 0).length;
 export interface Price { money: number; mat: number }
 export function priceOf(w: World, c: City, kd: Kind, reform = false): Price {
@@ -55,7 +59,7 @@ export function canBuild(w: World, c: City, id: string): Result {
   const kd = kind(id);
   if (kd.era > c.era) return no(`Se abre en la etapa ${ERAS[kd.era - 1]?.name ?? ''}`);
   if (kd.unique && c.buildings.some((b) => b.kind === id || b.next === id)) return no('Solo puede haber una');
-  if (busy(c) >= crews(c)) return no(`Las ${String(crews(c))} cuadrillas están ocupadas`);
+  if (busy(c) >= crews(c)) return no(`Las ${String(crews(c))} cuadrillas están ocupadas${(c.hired ?? 0) < MAX_HIRED ? '. En Economía puedes contratar otra' : ''}`);
   return afford(w, c, priceOf(w, c, kd));
 }
 export function canUpgrade(w: World, c: City, lot: number): Result {
@@ -66,7 +70,7 @@ export function canUpgrade(w: World, c: City, lot: number): Result {
   if (b.work > 0) return no('Está en obra');
   if (n.era > c.era) return no(`Se abre en la etapa ${ERAS[n.era - 1]?.name ?? ''}`);
   if (n.unique && c.buildings.some((x) => x.kind === n.id || x.next === n.id)) return no('Solo puede haber una');
-  if (busy(c) >= crews(c)) return no(`Las ${String(crews(c))} cuadrillas están ocupadas`);
+  if (busy(c) >= crews(c)) return no(`Las ${String(crews(c))} cuadrillas están ocupadas${(c.hired ?? 0) < MAX_HIRED ? '. En Economía puedes contratar otra' : ''}`);
   return afford(w, c, priceOf(w, c, n, true));
 }
 export interface Need { label: string; have: number; want: number; ok: boolean }
@@ -263,6 +267,13 @@ export function act(w: World, id: number, cmd: Cmd): Result {
       if (c.money < price) return no(`Faltan ${n0(price - c.money)} de dinero`);
       c.money -= price; b.wear = 0; b.hurt = Math.min(b.hurt, TICKS);
       return yes('Reparado');
+    }
+    case 'crew': {
+      const now = c.hired ?? 0;
+      if (cmd.n < 0) { if (!now) return no('Solo están las de siempre'); if (busy(c) >= crews(c)) return no('Todas están en obra'); c.hired = now - 1; return yes('Una cuadrilla menos'); }
+      if (now >= MAX_HIRED) return no('No hay más gente que sepa de obra');
+      const price = crewPrice(c); if (c.money < price) return no(`Faltan ${n0(price - c.money)} de dinero`);
+      c.money -= price; c.hired = now + 1; return yes('Llegó otra cuadrilla');
     }
     case 'tax': c.policy.tax = clamp(Math.round(cmd.v), 5, 45); return yes();
     case 'care': c.policy.care = clamp(Math.round(cmd.v), 0, 2); return yes();

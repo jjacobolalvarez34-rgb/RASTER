@@ -1,7 +1,7 @@
 // Abre APAGÓN en el navegador, ya compilado y sin internet: node scripts/apagon/jugar.mjs [--no-abrir]
-// Si falta compilar, lo hace primero. Se cierra con Ctrl+C o cerrando la ventana.
+// Si falta compilar o el código cambió, lo hace primero. Se cierra con Ctrl+C o cerrando la ventana.
 import { spawn, spawnSync } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,10 @@ const repo = fileURLToPath(new URL('../../', import.meta.url)), root = join(repo
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.mp4': 'video/mp4' };
 const show = () => { if (!process.argv.includes('--no-abrir')) spawn(process.platform === 'win32' ? 'cmd' : 'xdg-open', process.platform === 'win32' ? ['/c', 'start', '', home] : [home], { detached: true, stdio: 'ignore' }); };
 
-if (!existsSync(join(root, 'index.html'))) {
-  console.log('Compilando APAGÓN por primera vez...');
+const newest = (dir) => readdirSync(dir, { withFileTypes: true }).reduce((t, e) => Math.max(t, e.isDirectory() ? newest(join(dir, e.name)) : statSync(join(dir, e.name)).mtimeMs), 0);
+const made = existsSync(join(root, 'index.html')) ? statSync(join(root, 'index.html')).mtimeMs : 0;
+if (made < Math.max(newest(join(repo, 'apps', 'screen', 'invitados', 'apagon')), newest(join(repo, 'packages', 'games', 'apagon')))) {
+  console.log('Compilando APAGÓN, son unos segundos...');
   const r = spawnSync('node', [join(repo, 'apps', 'screen', 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--config', 'vite.apagon.config.ts', '--configLoader', 'runner', '--logLevel', 'warn'], { cwd: join(repo, 'apps', 'screen'), stdio: 'inherit' });
   if (r.status !== 0) process.exit(1);
 }
