@@ -2006,7 +2006,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
       const now = link.run;
       if (now && now.seed !== seed) return tuneIn(now);
       // Los que ya llegaron o quedaron fuera no son noticia.
-      for (const m of link.sala.crew) if (m.finish) arrive(race, m.id, m.finish); else if (m.out) drop(race, m.id, false);
+      for (const m of link.sala.crew) if (m.finish) arrive(race, m.id, m.finish); else if (m.out) { drop(race, m.id, false); const a = race.racers.find((q) => q.id === m.id); if (a) a.haul = -1; }
       race.events.length = 0;
     }
     waiting = true;
@@ -2426,7 +2426,7 @@ function render(dt: number): void {
   // En pausa, quien narra se calla a media palabra; al volver sigue desde ahí.
   const mum = paused && !live?.net;
   if (mum !== silent) { silent = mum; wait(mum); if (mum || live) sound?.hold(mum); else quiet(); }
-  if (live) { stage.fly(live, still, (roving ?? director)?.tv.who ?? 0); if (director && !mum) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, h = stage.heli.p; sound.chopper = h; sound.rain = stage.pouring; sound.heli = Math.hypot(h[0] - (e?.[0] ?? c.x), h[1] - (e?.[1] ?? c.y), h[2] - (e?.[2] ?? c.z)); } }
+  if (live) { stage.fly(live, still, (roving ?? director)?.tv.who ?? 0); if (director && !mum) airTime(live, still); if (sound) { const e = stage.tv?.eye, c = live.racers[0]!.car, near = (h: readonly number[]): number => Math.hypot(h[0]! - (e?.[0] ?? c.x), h[1]! - (e?.[1] ?? c.y), h[2]! - (e?.[2] ?? c.z)), h = stage.choppers.reduce((p, q) => (near(q) < near(p) ? q : p), stage.heli.p); sound.chopper = h; sound.rain = stage.pouring; sound.heli = near(h); } }
   if (photo) { photo.step(dt, myPads()); stage.tv = photo.tv(); }
   // En grande, lo mismo: hasta que se pueda dibujar entera, se sigue viendo el carro.
   const big = live && air === 'grande' && mode === 'race' && (!show || !!ride) && !photo && !!stage.tv;

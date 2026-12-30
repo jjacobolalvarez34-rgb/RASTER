@@ -5,7 +5,7 @@
 import { CARS, carById, type CarSpec } from './cars.ts';
 import { FACTORY, tuned, type Tune } from './setup.ts';
 import { judge, TRAIL, trail, type Cause } from './fault.ts';
-import { assist, lendHand, noHelp, strand, waitAid, type Help } from './rescue.ts';
+import { assist, hauled, lendHand, noHelp, strand, waitAid, type Help } from './rescue.ts';
 import { BREAKS, hitCars, hitSolid, tickFallen, type Fallen, type Stuff } from './crash.ts';
 import { danger, sow, strike, tickHazard, type Hazard, type HazardNoise } from './hazards.ts';
 import { mapById } from './maps.ts';
@@ -70,6 +70,8 @@ export interface Racer {
   lost: number;
   /** Hora en la que quedó varado, esperando ayuda; 0 = no. */
   sos: number;
+  /** Hora en la que salieron a recoger el carro de un amigo que quedó fuera; 0 = no, -1 = ya se lo llevaron. */
+  haul: number;
   /** Segundos que lleva recibiendo ayuda o, si está parado junto a un varado, dándola. */
   aid: number;
   giving: boolean;
@@ -206,7 +208,7 @@ export function newRace(o: RaceOptions): Race {
   const mid = friends ? 1e9 : Math.floor(rivals / 2), many = rivals + 1 > ONE_LINE, grid = (n: number): [number, number] => many && track.world ? [LINE + (n % 2) * STAGGER, ((rivals / 2 - n) * ROOM) / 2] : track.world ? [LINE, (rivals / 2 - (n === rivals && !friends ? mid : n < mid ? n : friends ? n : n + 1)) * ROOM] : [16 + (rivals - n) * Math.min(7.5, 61 / rivals), (n % 2 ? 1 : -1) * track.map.half * 0.42];
   const racer = (spec: CarSpec, name: string, paint: number, land: string, n: number): Racer => {
     const [s, d] = grid(n);
-    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, core: 0, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0, sos: 0, aid: 0, giving: false, fine: 0, judged: 0, trail: new Float32Array(TRAIL) };
+    return { car: newCar(spec, track, s, d), name, paint, land, input: noInput(), health: 100, core: 0, nitro: 0.35, down: 0, out: 0, dents: new Float32Array(DENTS * 4), parts: new Float32Array(PARTS.length), fuel: 1, passed: 0, pit: 0, fix: 0, sore: [-9, 0], ghost: 0, finish: 0, home: 0, blame: -1, blameT: -9, lost: 0, sos: 0, haul: 0, aid: 0, giving: false, fine: 0, judged: 0, trail: new Float32Array(TRAIL) };
   };
   // Si `me` no está en la lista, este equipo solo mira: todos los carros llegan por la red.
   const eyes = !!friends && !friends.some((f) => f.id === o.me);
@@ -302,7 +304,8 @@ export function stepRace(r: Race, input: CarInput): void {
     a.ghost = Math.max(0, a.ghost - DT);
     if (a.out) {
       // Inutilizable: rueda hasta parar y se queda ahí, estorbando.
-      if (r.time - a.out < 12) stepCar(c, Math.abs(c.speed) < 1 ? { ...NOTHING, hand: true } : { ...NOTHING, brake: 0.25 }, t);
+      if (hauled(r, a)) { c.vx = 0; c.vy = 0; c.vz = 0; }
+      else if (r.time - a.out < 12) stepCar(c, Math.abs(c.speed) < 1 ? { ...NOTHING, hand: true } : { ...NOTHING, brake: 0.25 }, t);
       else { c.vx = 0; c.vy = 0; c.vz = 0; }
       c.rpm = 0;
       return;
@@ -674,12 +677,12 @@ function carsTouch(r: Race): void {
   const list = r.racers;
   for (let i = 0; i < list.length; i++) {
     const a = list[i]!;
-    if (a.down > 0 || a.ghost > 0 || a.fix > SAFE) continue;
+    if (a.down > 0 || a.ghost > 0 || a.haul || a.fix > SAFE) continue;
     // Con amigos, cada quien resuelve solo sus propios choques.
     if (a.net) break;
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j]!;
-      if (b.down > 0 || b.ghost > 0 || b.fix > SAFE) continue;
+      if (b.down > 0 || b.ghost > 0 || b.haul || b.fix > SAFE) continue;
       const A = a.car, B = b.car;
       if (Math.abs(A.x - B.x) > 7 || Math.abs(A.z - B.z) > 7 || Math.abs(A.y - B.y) > 1.9) continue;
       axes(A, M);

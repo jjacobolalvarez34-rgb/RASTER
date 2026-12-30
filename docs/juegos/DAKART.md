@@ -86,6 +86,8 @@ Corriendo solo en la Travesía y en el rally, y con amigos en cualquier mapa, ch
 ### Quedar fuera
 Antes van por el carro (D-188): sobrevuela el helicóptero de rescate, llegan una camioneta y un planchón, y se lo llevan amarrado. Dura unos 12 segundos, se salta con cualquier botón y la carrera sigue corriendo mientras tanto. Si el carro cayó lejos de la vía, no va nadie. Código: `recovery.ts`.
 
+**Con amigos lo ven todos (D-196).** Quien pase por ahí ve el helicóptero, la camioneta y el planchón llevándose el carro, y a los 30 segundos ya no queda nada en la vía. Desde que salen a recogerlo, ese carro no estorba a nadie. También sale en la repetición. Quien entra a mirar tarde ya no lo ve. La cámara de quien quedó fuera busca un ángulo sin árboles por delante.
+
 Quien queda fuera aparece en su carpa del campamento de la meta, con el carro como quedó. En las pistas cerradas aparece en el garaje, con su carpa. La carrera sigue de verdad y el menú dice cuántos faltan. Puede escoger "Ver transmisión", "Otra vez" o "Salir al menú"; con amigos, "Ver transmisión" o "Ir a la sala". Viendo la transmisión, los lados cambian de carro, A o Enter la cámara, arriba le devuelve el mando al director, y B o Escape vuelve a la carpa. Cuando ya no corre nadie, vuelve sola a la carpa y dice quién ganó (D-138).
 
 ### Las tres etapas

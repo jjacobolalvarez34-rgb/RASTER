@@ -6,7 +6,7 @@ const HOME = 'http://localhost:4180';
 const GAMES = ['derrape', 'pulso', 'estela', 'trazo', 'oruga', 'paseo-de-noche', 'risco'] as const;
 const OWN: readonly string[] = ['estela', 'trazo', 'oruga'];
 /** Esto solo lo da el programa instalado; el juego pregunta y sigue sin él. */
-const OPTIONAL = [/\/youtube\/estado$/, /\/espacio$/];
+const OPTIONAL = [/\/youtube\/estado$/, /\/espacio$/, /localhost:4180\/sala\/abiertas$/];
 
 function watch(page: Page): string[] {
   const bad: string[] = [];

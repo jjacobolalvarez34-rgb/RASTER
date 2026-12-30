@@ -98,6 +98,9 @@ describe('La repetición', () => {
     expect(state(p.race)).toEqual(state(r));
     expect(p.race.racers.map((a) => [a.fine, a.finish, a.out])).toEqual(r.racers.map((a) => [a.fine, a.finish, a.out]));
     expect(seen).toEqual(events);
+    // Al que quedó fuera le mandan el equipo, a la misma hora en la carrera y en la repetición.
+    expect(r.racers[1]!.haul).toBeGreaterThan(24.5);
+    expect(p.race.racers[1]!.haul).toBe(r.racers[1]!.haul);
     // Y saltando, con las copias de la mitad: ni se pierde ni se repite nada de lo que llegó.
     b.jump(31); b.jump(9.99); b.jump(10.01); b.jump(25); b.run(99);
     expect(state(b.race)).toEqual(state(r));

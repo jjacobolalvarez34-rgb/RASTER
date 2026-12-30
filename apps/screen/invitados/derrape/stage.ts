@@ -33,7 +33,7 @@ import { propModel, THING_OF, thingModel, type Thing as Kind } from './prop-mode
 import { boothModel, SPOTS } from './set.ts';
 import { goalModel, pilotModel, STEPS, truck, villageModel, chiefModel, ropeModel } from './village.ts';
 import { beside } from './ceremony.ts';
-import type { Ride, Scene } from './recovery.ts';
+import { Recovery, type Ride, type Scene } from './recovery.ts';
 import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 import { platesModel } from './plates.ts';
@@ -121,8 +121,20 @@ export class Stage {
   }
   /** Vienen por el carro del jugador, que no da más. */
   rescue: Scene | null = null;
-  private pickup(r: Race, dt: number, time: number, out: Thing[]): void {
-    const { truck: a, pickup: b, pilot, rope } = this.rescue!, me = r.racers[0]!, [p1, p2] = PAINTS[me.paint % PAINTS.length]!;
+  /** Los equipos que vienen por los amigos que quedaron fuera, y dónde va cada helicóptero, para que suene. */
+  private readonly crews = new Map<number, Recovery>();
+  readonly choppers: V3[] = [];
+  /** El rescate de un amigo como va ahora; null cuando ya se lo llevaron. */
+  private fetching(r: Race, n: number): Recovery | null {
+    const a = r.racers[n]!;
+    if (a.haul < 0) return null;
+    let k = this.crews.get(n);
+    // Al saltar en la repetición la carrera es otra copia: se arma de nuevo.
+    if (k?.who !== a) this.crews.set(n, (k = new Recovery(r, n)));
+    return k.see(r.time + r.rest - a.haul) ? k : null;
+  }
+  private pickup(r: Race, who: number, scene: Scene, dt: number, time: number, out: Thing[]): void {
+    const { truck: a, pickup: b, pilot, rope } = scene, me = r.racers[who]!, [p1, p2] = PAINTS[me.paint % PAINTS.length]!;
     const pose = ({ p, f }: Ride, y: number): Mat => { const n = Math.hypot(f[0], f[2]) || 1, l: V3 = [f[2] / n, 0, -f[0] / n], u: V3 = [f[1] * l[2], f[2] * l[0] - f[0] * l[2], -f[1] * l[0]]; return frame(l, u, f, [p[0], p[1] + y, p[2]]); };
     out.push({ mesh: this.keep('camion rescate', () => truck(0, false)), m: pose(a, 0) });
     this.carThings(out, 'mula', pose(b, 0.86), { paint: me.paint, dirt: 0.35 });
@@ -133,7 +145,7 @@ export class Stage {
     }
     if (dt <= 0) return;
     // El viento de la hélice levanta el polvo, y las ruedas también.
-    const h = this.heli.p, floor = gridHeight(r.track, h[0], h[2]), low = clamp(1 - (h[1] - floor - 8) / 26, 0, 1), P = this.particles, dust = this.mood.dust;
+    const h = scene.heli.p, floor = gridHeight(r.track, h[0], h[2]), low = clamp(1 - (h[1] - floor - 8) / 26, 0, 1), P = this.particles, dust = this.mood.dust;
     if (low > 0 && Math.random() < dt * 55 * low) { const w = Math.random() * 6.283, v = 7 + Math.random() * 7; P.add(KIND.humo, [h[0] + Math.sin(w) * 4, floor + 0.3, h[2] + Math.cos(w) * 4], [Math.sin(w) * v, 0.7, Math.cos(w) * v], dust, 0.3 * low, 1.1, 1.5, { grow: 3, drag: 0.9 }); }
     for (const q of [a, b]) if (q.on && Math.random() < dt * 16) P.add(KIND.humo, [q.p[0] - q.f[0] * 3, q.p[1] + 0.3, q.p[2] - q.f[2] * 3], [0, 0.8, 0], dust, 0.3, 0.8, 1.3, { grow: 2 });
   }
@@ -266,14 +278,14 @@ export class Stage {
     Object.assign(this, { eye, look, fov, fresh, shake, hurtFlash });
     return shot;
   }
-  private helicopter(time: number, out: Thing[]): void {
-    const h = this.heli, [cy, sy, cp, sp, cr, sr] = [Math.cos(h.yaw), Math.sin(h.yaw), Math.cos(h.pitch), Math.sin(h.pitch), Math.cos(h.roll), Math.sin(h.roll)];
+  private helicopter(time: number, out: Thing[], h: { p: V3; yaw: number; pitch: number; roll: number } = this.heli, rescue = !!this.rescue): void {
+    const [cy, sy, cp, sp, cr, sr] = [Math.cos(h.yaw), Math.sin(h.yaw), Math.cos(h.pitch), Math.sin(h.pitch), Math.cos(h.roll), Math.sin(h.roll)];
     const f: V3 = [sy * cp, -sp, cy * cp], l: V3 = [cy, 0, -sy], u: V3 = [f[1] * l[2] - f[2] * l[1], f[2] * l[0] - f[0] * l[2], f[0] * l[1] - f[1] * l[0]];
     const m = frame([l[0] * cr + u[0] * sr, l[1] * cr + u[1] * sr, l[2] * cr + u[2] * sr], [u[0] * cr - l[0] * sr, u[1] * cr - l[1] * sr, u[2] * cr - l[2] * sr], f, h.p);
     const keep = (key: string, build: () => ReturnType<typeof tentModel>): Mesh => { let q = this.rings.get(key); if (!q) this.rings.set(key, (q = upload(this.gl, build()))); return q; };
     const top = spinY(time * 31), tail = spinX(time * 43);
     top[13] = 1.8; top[14] = -0.2; tail[12] = 0.28; tail[13] = 0.95; tail[14] = -5.85;
-    out.push({ mesh: this.rescue ? keep('heli rescate', () => heliModel('RESCATE')) : keep('heli', () => heliModel()), m }, { mesh: keep('helice', rotorModel), m: mul(m, top) }, { mesh: keep('cola', tailModel), m: mul(m, tail) });
+    out.push({ mesh: rescue ? keep('heli rescate', () => heliModel('RESCATE')) : keep('heli', () => heliModel()), m }, { mesh: keep('helice', rotorModel), m: mul(m, top) }, { mesh: keep('cola', tailModel), m: mul(m, tail) });
   }
   /** Dos camarógrafos en cada hito. Siguen al carro que se acerca y se quitan si les va a pasar por encima. */
   private crew(r: Race, out: Thing[]): void {
@@ -358,6 +370,8 @@ export class Stage {
     this.home = false;
     this.awards = null;
     this.rescue = null;
+    this.crews.clear();
+    this.choppers.length = 0;
     this.particles.clear();
     this.marks.clear();
     this.booms = [];
@@ -506,21 +520,27 @@ export class Stage {
     const away = (o: { s: number; x: number; z: number }): number => (w ? Math.hypot(o.x - mid.x, o.z - mid.z) : Math.abs(o.s - c.s));
     this.dusk = this.fresh ? (mood.head ? 1 : 0) : clamp(this.dusk + (mood.head ? dt : -dt) * 0.8, 0, 1);
     const seen: { a: Racer; n: number; m: Mat; far: number }[] = [];
+    const jobs: { n: number; k: Recovery }[] = [];
+    this.choppers.length = 0;
     r.racers.forEach((a, n) => {
-      const far = Math.hypot(a.car.x - mid.x, a.car.z - mid.z);
+      // Al amigo que quedó fuera se lo están llevando, o ya se lo llevaron.
+      const job = a.haul ? this.fetching(r, n) : null, car = job?.car ?? a.car;
+      if (a.haul && !job) { if (n < MAX_CREW) this.marks.blob(n, [0, -999, 0], [0, 0, 0], [0, 0, 0], 0); return; }
+      const far = Math.hypot(car.x - mid.x, car.z - mid.z);
+      if (job) { this.choppers.push(job.scene.heli.p); if (far < (w ? 900 : 330)) jobs.push({ n, k: job }); }
       if (w && (n || tv) && dt > 0 && far > 60 && far < 1500) this.plume(a, dt);
       if (far > (w ? 900 : 330)) return;
       // Destruido: queda el casco negro hasta volver. Recién vuelto: parpadea.
       if (a.ghost > 0 && Math.floor(a.ghost * 12) % 2 === 0 && !(cab && !n)) return;
-      const m = Stage.pose(a.car, r.rest);
+      const m = Stage.pose(car, job ? 0 : r.rest);
       // En el taller: el gato lo levanta, las llantas salen y vuelven una por una, y la lata se va enderezando.
       const lift = a.fix * a.fix * (3 - 2 * a.fix), work = n ? 0 : a.sos ? a.aid / AID.secs : (r.trek?.stop ?? 0) / REPAIR;
       if (!a.out) seen.push({ a, n, m, far });
       if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
       if (cab && !n) this.cabin(things, a.car, m, a.paint);
-      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: a.car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out || a.sos ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out || a.sos ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
-      if (dt > 0 && far < 110) this.trails(a, n, dt, far, lights);
-      if (n < MAX_CREW) this.shadow(n, a.car, t);
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out || a.sos ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out || a.sos ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
+      if (dt > 0 && far < 110 && !job?.towed) this.trails(a, n, dt, far, lights);
+      if (n < MAX_CREW) this.shadow(n, car, t);
     });
     // El camión de asistencia: llega cerrado y abre el toldo al parar.
     const tow = towAt(r);
@@ -543,7 +563,8 @@ export class Stage {
       things.push({ mesh: this.thing(j.kind === 'barril' ? 'barril' : j.kind), m: facing(j.rot, [j.x, j.y + (j.kind === 'barril' ? 0.46 : 0), j.z]) });
     }
     if (w) { this.hitos(r, dt, things); this.camp(r, time, things, lights); if (r.arrival) this.village(r, time, things); this.crew(r, things); }
-    if (this.rescue) this.pickup(r, dt, time, things);
+    if (this.rescue) this.pickup(r, 0, this.rescue, dt, time, things);
+    for (const { n, k } of jobs) { this.pickup(r, n, k.scene, dt, time, things); this.helicopter(time, things, { ...k.scene.heli, roll: 0 }, true); }
     if (tv?.cam !== 'helicoptero') this.helicopter(time, things);
     for (const s of w ? [] : [LINE_ROAD, r.finishS]) if (Math.abs(s - c0) < 420) { const p = place(t, s, 0); const text = s === r.finishS ? 'META' : 'SALIDA'; things.push({ mesh: this.keep(`portico ${text}`, () => gateModel(t.map.half, text)), m: facing(p.h, [p.x, p.y, p.z]) }); }
     for (const { key, make, m } of this.signs) if (Math.abs(m[12]! - c.x) + Math.abs(m[14]! - c.z) < 200) things.push({ mesh: this.keep(key, make), m });

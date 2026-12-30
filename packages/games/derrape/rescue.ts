@@ -4,7 +4,7 @@
 
 import { axes, DT, steerMax } from './physics.ts';
 import type { Race, Racer } from './race.ts';
-import { nearest } from './track.ts';
+import { gridHeight, nearest } from './track.ts';
 import { clamp } from './util.ts';
 import { BOT } from './wire.ts';
 
@@ -105,6 +105,18 @@ export function lendHand(r: Race): void {
   const b = me.out || me.finish || Math.abs(me.car.speed) > 1.5 ? undefined : r.racers.find((q) => q.net && q.sos && Math.abs(q.car.speed) < 2 && apart(q, me) < AID.near);
   me.giving = !!b;
   me.aid = b ? Math.min(AID.secs, me.aid + DT) : 0;
+}
+/** Se puede ir a buscar: en el agua, en el aire o de cabeza en un hueco, no. */
+export function towable(r: Race, a: Racer): boolean {
+  const c = a.car;
+  return Math.abs(c.y - gridHeight(r.track, c.x, c.z)) < 2.5 && c.y > r.track.waterY - 0.2 && Math.hypot(c.vx, c.vz) < 4;
+}
+/** El carro de un amigo que quedó fuera: cuando para, sale su equipo a recogerlo (D-196). Se apunta la hora y nada más: con
+ *  eso cada pantalla dibuja lo mismo, también en la repetición. Dice si ya van por él; desde ahí no estorba a nadie. */
+export function hauled(r: Race, a: Racer): boolean {
+  const ago = r.time - a.out;
+  if (!a.haul && a.net && a.id !== undefined && a.id < BOT && ago > 1.7 && ago < 12 && towable(r, a)) a.haul = r.time;
+  return !!a.haul;
 }
 /** El varado más cercano al que este jugador podría ayudar. */
 export function fallen(r: Race, within = 500): { a: Racer; far: number } | null {

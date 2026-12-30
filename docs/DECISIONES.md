@@ -1918,3 +1918,17 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo**
 - Cada equipo tiene su propia versión: los carros de los demás se ven como llegaron por esa red, con sus tirones si los hubo.
 - Memoria, calculada: cerca de 9 MB en una carrera de ocho y quince minutos, y unos 16 MB con veinte. Al servidor no le cuesta nada.
+
+## D-196 — DAKART: el rescate del carro lo ven todos, sin mandar nada nuevo por la red
+
+**Fecha:** 2026-12-29. Lo pidió el dueño. Completa D-188, donde solo lo veía quien quedaba fuera.
+
+**Decisión**
+- **Cada equipo arma el rescate por su cuenta.** La sala ya avisa quién quedó fuera; cuando ese carro para, cada carrera apunta la hora (`haul`) y con eso dibuja todo. No hay mensajes nuevos ni hay que publicar la sala otra vez.
+- **Se mueve una copia del carro, no el carro.** La carrera queda igual, y por eso la repetición también sale igual y muestra el rescate.
+- **Desde que salen por él, el carro no choca con nadie.** Si no, alguien se estrellaría contra un carro que en su pantalla ya se llevaron.
+- **La cámara escoge el ángulo al empezar cada toma,** probando varios y descartando los que tengan un árbol o una roca por delante.
+
+**Costo**
+- Dos personas pueden verlo con una fracción de segundo de diferencia.
+- El carro inutilizable de un amigo deja de ser un obstáculo a los pocos segundos.

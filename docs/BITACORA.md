@@ -8420,3 +8420,26 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Antes de que PULSO sea público: quitar Find Your Flame.
 
 **Sigue:** lo que no dependa del dueño. En PULSO, el tráiler espera que lo vea y las cinemáticas esperan un estilo aprobado.
+
+## 2026-12-29 — Paso 232: DAKART, el rescate del carro lo ven todos
+
+**Pedido:** que en el multijugador los demás también vean el helicóptero y el camión llevándose el carro de un amigo, y que los árboles no tapen la cámara.
+
+**Qué se hizo** (D-196)
+- Cuando un amigo queda fuera y su carro para, los demás ven el helicóptero, la camioneta y el planchón que se lo lleva. A los 30 segundos ya no queda nada.
+- Desde que salen a recogerlo, ese carro no choca con nadie.
+- Sale también en la repetición, y suena el helicóptero que esté más cerca.
+- La cámara de quien quedó fuera prueba varios ángulos y escoge uno sin árboles por delante.
+- No cambia nada en la sala: no hay que volver a publicarla por esto.
+
+**Cómo se probó**
+- Dos ventanas de Chrome en una sala local, en el Bosque: la otra persona ve llegar el camión, el remolque y el helicóptero alejándose, y al final la vía queda vacía.
+- Pruebas nuevas: con un árbol en medio escoge otro ángulo; en el bosque, menos del 5 % de las tomas quedan tapadas; y el rescate de un amigo no altera la carrera ni la repetición.
+- Pruebas de lógica de DAKART: 459 de 459. Tipos y estilo limpios. La web compilada: 12 de 13 en la primera vuelta. La que falló (`Con amigos separa…`) fallaba a ratos y no por este cambio: el juego pregunta si hay salas en este equipo, en la web no las hay, y la prueba lo contaba como error si la respuesta llegaba a tiempo. Se agregó a las preguntas opcionales de `tests/web/jugar.spec.ts` y se repitió sola seis veces: pasó las seis.
+
+**Sin comprobar:** una sala por internet, el sonido, el celular, y con más de dos personas.
+
+**Pendiente del usuario**
+- Correr con alguien, que uno de los dos destruya el carro, y mirar el rescate desde el otro.
+
+**Sigue:** lo demás de la lista de DAKART.

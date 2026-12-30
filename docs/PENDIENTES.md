@@ -14,6 +14,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   6. [x] (Paso 222, D-187; falta que el dueño lo oiga) **La música del comienzo de DAKART no le gusta.** Debe empezar la radio, y que se pueda cambiar la emisora, arriba a la derecha o algo así.
   7. [x] (Paso 222, D-187; falta que el dueño lo vea; hay frases por grabar) **El final del rally es muy seco.** "Ya me estaba metiendo en la historia y el final fue re a…". Quiere un cierre de verdad, con premiación.
   8. [x] (Paso 222, D-188; falta que el dueño lo vea) (no tan urgente) **Cuando el carro queda inutilizable:** animación de un helicóptero que llega y otros carros que vienen a llevárselo, para que no sea tan abrupto.
+     - [x] (Paso 232, D-196; falta que el dueño lo vea) **Con amigos, que los demás también vean el rescate,** y que los árboles no tapen la cámara.
   9. [x] (Paso 222; falta que el dueño lo pruebe) **Freno de mano en el celular: el botón se queda** (respuesta del dueño). Preguntó en qué se diferencia del normal: el normal ya derrapa solo al girar fuerte (`brakeOrDrift`). Falta que el juego lo explique mejor.
   10. [x] (Paso 222, D-187; falta que el dueño lo vea) **Al abrir DAKART debe salir primero su intro y luego el menú.** Hoy empieza muy de golpe.
   11. [x] (Paso 220, D-186; falta que el dueño lo vea) **Menú principal de DAKART: innovar.** Como está hoy le gusta. Lo que falta es lo que pasa al entrar a cada cosa: opciones que deberían llevar otras adentro, y algo visual distinto en cada una, no siempre el carro a la derecha.
