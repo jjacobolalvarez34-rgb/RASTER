@@ -3919,3 +3919,70 @@ body.film #view {
     display: none;
   }
 }
+
+/* ---- Celular ---- */
+/* Lo que dice el narrador puede ocupar tres renglones: el nombre de la etapa va encima, no detrás. */
+@media (max-height: 480px) {
+  #opening .op-title {
+    bottom: calc(5vh + 88px);
+  }
+}
+/* De pie no hay lado derecho: la gente y las tablas van debajo de los renglones, y todo rueda. */
+@media (max-aspect-ratio: 1) {
+  .fingers #menu {
+    top: calc(var(--safe-t) + 64px);
+    right: calc(var(--safe-r) + 6px);
+    overflow: hidden auto;
+    scrollbar-width: none;
+    padding-right: 1.6vh;
+  }
+  .fingers #menu:not([data-look='tarjetas'], [data-look='dos']) {
+    width: auto;
+  }
+  .fingers #menu > * {
+    flex-shrink: 0;
+  }
+  .fingers #menu::before {
+    position: fixed;
+    inset: 0;
+  }
+  /* En el garaje se escoge mirando el carro: el menú empieza debajo. */
+  .fingers #menu:is([data-screen='garaje'], [data-screen='sala-taller']) {
+    top: 50vh;
+  }
+  .fingers #menu:is([data-screen='garaje'], [data-screen='sala-taller'])::before {
+    background: linear-gradient(#0f0a0900 34%, #0f0a09d9 52%, #0f0a09 70%);
+  }
+  .fingers #menu:not([data-screen='inicio']) #menu-title {
+    font-size: min(6.4vh, 10vw);
+  }
+  #menu:is([data-screen='sala'], [data-screen='rally'], [data-screen='rally-fin']) #menu-info,
+  body:has(#tuner:not([hidden])) #menu[data-screen='sala'] #menu-info {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 2.4vh;
+  }
+  #opening .op-talk {
+    max-width: none;
+    right: 4.5vw;
+    bottom: calc(5vh + 52px);
+  }
+  #opening .op-title {
+    right: 4.5vw;
+    bottom: calc(5vh + 190px);
+  }
+  #opening .op-title b {
+    font-size: min(11vh, 13vw);
+  }
+  #opening .op-map {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding-bottom: 30vh;
+  }
+  #opening .op-map canvas {
+    width: min(44vh, 84vw);
+    height: min(44vh, 84vw);
+  }
+}

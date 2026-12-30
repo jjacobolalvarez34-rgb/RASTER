@@ -2490,6 +2490,8 @@ function render(dt: number): void {
   const big = live && air === 'grande' && mode === 'race' && (!show || !!ride) && !photo && !!stage.tv;
   if (big && clock < retry) stage.tv = null;
   let shot = race && tent && !watching && !race.arrival && race.racers[0]!.out ? stage.pit(race.racers[0]!, clock) : race && (mode !== 'menu' || screen === 'fin') ? stage.shot(race, paused ? 0 : dt, clock, { ghost, at: race.time }) : stage.garage(inShop(), settings.paint, clock, who());
+  // En un celular de pie el menú va abajo y no al lado: el carro queda al centro y arriba.
+  if (fingers && innerWidth < innerHeight && mode === 'menu' && (screen === 'garaje' || screen === 'sala-taller')) { shot.eye = [0, 2.1, shot.eye[2] * 1.75]; shot.to = [0, -1.15, 0]; }
   if (sound && live) sound.look = { f: [shot.to[0] - shot.eye[0], shot.to[1] - shot.eye[1], shot.to[2] - shot.eye[2]], u: shot.up };
   if (paused && !photo) shot.dim = resting ? 0.35 : 0.5;
   if ((race?.net || race?.tale) && air !== 'grande' && !photo) tags.draw(race, shot, innerWidth, innerHeight);

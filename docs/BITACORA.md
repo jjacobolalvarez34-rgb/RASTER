@@ -9006,3 +9006,20 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** un robot hizo los cinco capítulos acostado (820×412) sin atorarse. De pie (412×820) también pasaron los cinco; con la versión final se repitieron el 1 y el 3. En el 1, el paso «Mira alrededor» lo saltó el robot, porque movía la rueda sobre la ficha; antes, con el punto bien puesto, había pasado. En computador, con los cambios del tutorial, el 1, el 3 y el 4. Las 43 pruebas de reglas, tipos y estilo, en verde. Falta un celular de verdad: esto se hizo en Chrome con toques simulados.
 
 **Pendiente del usuario:** nada obligatorio. APAGÓN sigue siendo de computador y no está publicado.
+
+## 2026-12-30 — Paso 267: DAKART en un celular de pie
+
+**Por qué:** al revisar en tamaño de celular el taller nuevo del rally con amigos, de pie la tabla de la sala se montaba sobre el menú. Además, el narrador tapaba el nombre de la etapa.
+
+**Qué se hizo**
+- **De pie, el menú ocupa todo el ancho** y se desliza con el dedo. Antes usaba la mitad y cortaba los textos.
+- **Sala y rally:** la gente y la tabla van debajo de los renglones.
+- **Garaje y taller de la sala:** el menú va abajo y el carro arriba, al centro y entero.
+- **Presentación de la etapa:** lo que dice el narrador ya no tapa el renglón de la etapa, ni de pie ni acostado.
+- En computador, televisor y pantalla dividida no cambia nada. La sala de internet tampoco cambió.
+
+**Cómo se probó:** dos jugadores en una sala local, uno acostado (740×340) y otro de pie (390×760), con toques simulados: presentación, cierre de etapa y tabla deslizada con el dedo, sin errores. De pie se miraron inicio, Solo, Multijugador, Rally, Ajustes, Travesía, garaje y Escuela. Tipos y estilo en verde. No se corrieron las pruebas de lógica: solo cambiaron estilos y la cámara del garaje. El taller de la sala usa el mismo acomodo del garaje, pero de pie no se miró. Falta un celular de verdad.
+
+**Qué queda para trabajar sin el dueño:** nada grande. Lo abierto en `docs/PENDIENTES.md` espera una respuesta, una prueba o créditos suyos, o está en pausa por el calor del equipo.
+
+**Pendiente del usuario:** jugar otra partida de APAGÓN en Normal y el tutorial; decidir la música de APAGÓN; correr dos etapas del rally con alguien.
