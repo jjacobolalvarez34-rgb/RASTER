@@ -8611,7 +8611,7 @@ Las reglas y lo que se dejó por fuera están en D-176.
 
 **Sigue:** el tráiler.
 
-## 2026-12-30 — Paso 242: APAGÓN, el tráiler (en curso)
+## 2026-12-30 — Paso 242: APAGÓN, el tráiler
 
 **Pedido:** un tráiler épico con la mejor calidad de sonido, al final de todo.
 
@@ -8624,6 +8624,24 @@ Las reglas y lo que se dejó por fuera están en D-176.
 
 **Cómo se probó**
 - Tres cuadros por toma, y las cinco con interfaz a tamaño real. Estilo y tipos limpios.
-- **Falta:** grabar las tomas (va en segundo plano), montar el video y revisarlo completo. El sonido solo se puede medir, no oír.
+- El video terminado revisado de punta a punta con un cuadro cada 2,25 segundos: sin negros en medio ni cuadros congelados, y los diez letreros se leen.
+- Sonido: −13,8 LUFS en total, pico en −1,5 dB. **Claude no puede oírlo;** si la música convence o no, lo dice el dueño.
 
-**Para seguir si se corta:** con `pnpm dev` abierto, `node scripts/apagon/trailer.mjs grabar` (se salta las tomas que ya están en `.tmp/ap/tr/`), `node scripts/apagon/trailer-letras.mjs`, y `python scripts/apagon/trailer-montaje.py sonido` y luego `video`.
+**Dónde quedó:** `.tmp/APAGON-videos/`, con el original (330 MB) y una copia para celular (42 MB). No está en el repositorio ni publicado.
+
+**Para rehacerlo:** con `pnpm dev` abierto, `node scripts/apagon/trailer.mjs grabar` (se salta las tomas que ya están en `.tmp/ap/tr/`), `node scripts/apagon/trailer-letras.mjs`, y `python scripts/apagon/trailer-montaje.py sonido` y luego `video`.
+
+## 2026-12-30 — Paso 243: APAGÓN, los primeros minutos y prueba de todos los botones
+
+**Pedido:** que el juego se entienda y que funcione todo.
+
+**Qué se hizo**
+- **La primera decisión espera.** "¿Qué clase de ciudad va a ser?" salía antes de tocar nada, y no se puede cambiar después. Ahora la pregunta llega en julio del primer año, el quinto mes de juego.
+- **Primeros pasos en mejor orden:** después de la primera casa enseña la lista de lo urgente. Antes mandaba a construir un molino cuando sobraba energía.
+- Al esconder la interfaz con H sale un aviso de cómo devolverla, y Escape también sirve.
+
+**Cómo se probó**
+- Los primeros meses jugados paso a paso con capturas: mover, construir, atender el consejo, Economía, etapa, Gente. Cerrar y volver con Continuar conserva la partida.
+- Casi mil toques al azar en todos los botones, en una ciudad de cada etapa: espionaje, sabotaje, bloqueos, pactos, préstamos, ajustes y cambio de partida. Cero errores y ninguna cifra dañada.
+
+**Pendiente del usuario:** jugar una partida, oír la música y ver el tráiler.

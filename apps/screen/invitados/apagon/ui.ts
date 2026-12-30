@@ -30,11 +30,13 @@ type Layer = 'none' | 'energy' | 'smoke' | 'wear' | 'eff' | 'terrain';
 const LAYERS: [Layer, string, string][] = [['none', 'Ciudad', 'eye'], ['energy', 'Energía', 'energy'], ['smoke', 'Humo', 'smoke'], ['wear', 'Desgaste', 'wear'], ['eff', 'Rendimiento', 'eff'], ['terrain', 'Suelo', 'terrain']];
 const LUZ = [255, 170, 84], RED = [255, 78, 46], CAL = [190, 184, 172], BLUE = [110, 178, 206];
 
+/** Mes en que se pregunta qué clase de ciudad va a ser. */
+const FIRST_CHOICE = 4;
 const TIPS: { id: string; title: string; text: string; done: (u: Ui) => boolean }[] = [
   { id: 'mover', title: 'Mira alrededor', text: 'Arrastra para mover el mapa, rueda para acercarte y clic derecho para girar. También sirven W A S D y Q E.', done: (u) => u.seenCam > 3 },
   { id: 'casa', title: 'Tu primera obra', text: 'Abre Vivienda abajo, escoge Caserío y ponlo al lado de lo que ya hay. Sin casas nadie llega, sin gente nadie trabaja.', done: (u) => u.me.tally.built > 0 || u.me.buildings.some((b) => b.work > 0) },
-  { id: 'energia', title: 'Todo se enchufa', text: 'Arriba, cada número trae lo que entra y lo que sale al mes. Si la energía queda en negativo hay apagones. Levanta un molino lejos de otros edificios: rinde 50 % más.', done: (u) => u.me.buildings.filter((b) => kind(b.kind).family === 'energy').length > 1 },
   { id: 'consejo', title: 'A la izquierda está lo urgente', text: 'La lista de abajo dice qué está fallando y por qué. Tócala y te abre lo que sirve para arreglarlo.', done: (u) => u.usedAdvice },
+  { id: 'energia', title: 'Todo se enchufa', text: 'Arriba, cada número trae lo que entra y lo que sale al mes. Cada obra gasta energía: si queda en negativo hay apagones. Ten otro molino antes de que falte. Lejos de otros edificios rinde 50 % más.', done: (u) => u.me.buildings.filter((b) => kind(b.kind).family === 'energy').length > 1 },
   { id: 'comercio', title: 'Nadie vive solo', text: 'Lo que sobra se vende y lo que falta se compra, hasta donde aguante tu cupo de comercio. Un mercado lo sube. Mira Economía.', done: (u) => u.seenDesk.has('economy') },
   { id: 'etapa', title: 'La siguiente etapa', text: 'Toca el nombre de tu ciudad, arriba a la izquierda: ahí está lo que falta para pasar a Industria y las cinco formas de ganar.', done: (u) => u.seenEra },
 ];
@@ -221,7 +223,8 @@ export class Ui {
     const c = this.me, w = this.w; let h = '';
     const ev = w.pending ? eventOf(w.pending.event) : null;
     if (w.over) { this.ses.hold('modal', true); this.put('modal', ''); this.onEnd(); return; }
-    if (c.needsDoctrine) { const e = ERAS[c.needsDoctrine - 1]!; h = `<div class="slab"><span class="k">Etapa ${e.name}. Se escoge una vez y no se cambia</span><h2>${c.needsDoctrine === 1 ? `¿Qué clase de ciudad va a ser ${esc(c.name)}?` : `${e.says}`}</h2><div class="choices">${DOCTRINES.filter((d) => d.era === c.needsDoctrine).map((d) => `<button class="choice" data-do="doctrine" data-v="${d.id}"><b>${d.name}</b><p>${d.good}</p><p class="minus">${d.bad}</p></button>`).join('')}</div></div>`; }
+    // La primera espera unos meses: nadie escoge bien antes de saber de qué se trata.
+    if (c.needsDoctrine && (c.needsDoctrine > 1 || monthOf(w) >= FIRST_CHOICE)) { const e = ERAS[c.needsDoctrine - 1]!; h = `<div class="slab"><span class="k">Etapa ${e.name}. Se escoge una vez y no se cambia</span><h2>${c.needsDoctrine === 1 ? `¿Qué clase de ciudad va a ser ${esc(c.name)}?` : `${e.says}`}</h2><div class="choices">${DOCTRINES.filter((d) => d.era === c.needsDoctrine).map((d) => `<button class="choice" data-do="doctrine" data-v="${d.id}"><b>${d.name}</b><p>${d.good}</p><p class="minus">${d.bad}</p></button>`).join('')}</div></div>`; }
     else if (ev) h = `<div class="slab"><span class="k">${ev.tag}</span><h2>${esc(ev.title)}</h2><p class="lead">${esc(ev.body(w, c))}</p><div class="choices">${ev.choices.map((q, i) => { const no = q.can?.(w, c) ?? null; return `<button class="choice" data-do="answer" data-v="${i}" ${no ? 'disabled' : ''}><b>${esc(q.label)}</b><p>${esc(q.hint)}</p>${no ? `<p class="minus">${esc(no)}</p>` : ''}</button>`; }).join('')}</div></div>`;
     else if (this.eraOpen) {
       const n = eraNeeds(c), e = ERAS[c.era], ok = n.every((q) => q.ok) && !c.eraWork, eta = c.eraWork ? `Las obras terminan en ${mes(Math.ceil(c.eraWork / TICKS))}.` : '';
@@ -331,11 +334,11 @@ export class Ui {
     this.sel = l === this.sel ? -1 : l; this.eng.select = this.sel; if (this.sel >= 0) { this.fam = null; this.snd.sfx('open'); } this.refresh();
   }
   /** Vuelve un paso atrás. Devuelve si había algo que cerrar. */
-  back(): boolean { if (this.placing) this.stop(); else if (this.eraOpen) this.eraOpen = false; else if (this.desk) this.desk = null; else if (this.sel >= 0) { this.sel = -1; this.eng.select = -1; } else if (this.fam) this.fam = null; else if (this.viewing) { this.visit(0); return true; } else return false; this.snd.sfx('close'); this.refresh(); return true; }
+  back(): boolean { if (this.cine) this.cine = false; else if (this.placing) this.stop(); else if (this.eraOpen) this.eraOpen = false; else if (this.desk) this.desk = null; else if (this.sel >= 0) { this.sel = -1; this.eng.select = -1; } else if (this.fam) this.fam = null; else if (this.viewing) { this.visit(0); return true; } else return false; this.snd.sfx('close'); this.refresh(); return true; }
   key(k: string): boolean {
     const i = '1234567890'.indexOf(k); if (i >= 0) { const f = FAMILIES[i]!; if (this.fam === f) { const list = this.kindsOf(f).filter((q) => canBuild(this.w, this.me, q.id).ok); if (list.length) { const at0 = list.findIndex((q) => q.id === this.placing); this.placing = null; this.choose(list[(at0 + 1) % list.length]!.id); return true; } } else this.openFam(f); return true; }
     const d = DESKS.find((q) => q[3].toLowerCase() === k); if (d) { this.openDesk(d[0]); return true; }
-    if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); return true; }
+    if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); if (this.cine) this.say('Interfaz escondida. H o Escape la devuelve'); return true; }
     return false;
   }
   center(l: number): void { this.eng.cam.go({ x: lotX(l), z: lotZ(l) }); }
