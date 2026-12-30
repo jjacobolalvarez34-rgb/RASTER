@@ -1,0 +1,322 @@
+// APAGÓN: la interfaz. Solo pregunta y ordena; quien decide si se puede son las reglas.
+import {
+  BLOCS, BLOC_NAME, DOCTRINES, ERAS, FAMILIES, FAMILY_NAME, GRID_NAME, HEGEMONY, KINDS, LOTS, MATCH_MONTHS, OPS, PEOPLE, RES, RES_NAME, SIDE, TICKS, VOTES, WORKING,
+  around, at, bankDebt, busy, canBuild, canOp, canPlace, canUpgrade, caughtChance, creditOf, creditorOf, crews, dateOf, debtOf, eraNeeds, eventOf, feeOf, giftPrice, indexOf, kind, monthOf, nextTier, nextVote,
+  opPrice, pact, pactMood, persona, planOf, priceOf, rateOf, repairPrice, shareOf, siegeOn, siteOf, smokeAt, topUp, votesOf, wants, weights,
+  type Bloc, type City, type Cmd, type Family, type Grid, type Kind, type Op, type Res, type Stock, type TradeMode, type World,
+} from './rules.ts';
+import type { Engine } from './engine.ts';
+import { lotX, lotZ } from './engine.ts';
+import { icon } from './icons.ts';
+import { options, type Session } from './session.ts';
+import type { Sound } from './sound.ts';
+import { thumb } from './thumb.ts';
+
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const num = (v: number): string => (Math.abs(v) >= 100000 ? `${(v / 1000).toLocaleString('es-CO', { maximumFractionDigits: 0 })} mil` : Math.round(v).toLocaleString('es-CO'));
+const sign = (v: number, d = 0): string => { const r = d ? Math.round(v * 10) / 10 : Math.round(v); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toLocaleString('es-CO')}`; };
+const pct = (v: number): string => `${Math.round(v * 100)} %`;
+const heads = (v: number): string => num(v * PEOPLE);
+/** Texto de ayuda en renglones: `rótulo|valor`. */
+const tip = (...rows: string[]): string => ` data-tip="${esc(rows.filter(Boolean).join('\n'))}"`;
+const meter = (v: number, cls = '', mark?: number): string => `<div class="meter ${cls}"><i style="width:${Math.max(0, Math.min(100, v * 100)).toFixed(1)}%"></i>${mark === undefined ? '' : `<b style="left:${(mark * 100).toFixed(1)}%"></b>`}</div>`;
+const RICON: Record<Res | 'money', string> = { money: 'money', energy: 'energy', water: 'water', food: 'food', material: 'material', goods: 'goods' };
+const TRADES: [TradeMode, string, string][] = [['auto', 'Todo', 'Vende lo que sobra y compra lo que falta'], ['compra', 'Compra', 'Compra lo que falta y guarda lo que sobra'], ['vende', 'Vende', 'Vende lo que sobra y aguanta lo que falta'], ['solo', 'Nada', 'No pasa por el comercio']];
+const CARE = ['Abandono', 'Normal', 'A fondo'] as const;
+export type Desk = 'economy' | 'people' | 'region' | 'news';
+const DESKS: [Desk, string, string, string][] = [['economy', 'Economía', 'economy', 'F'], ['people', 'Gente', 'bloc', 'G'], ['region', 'Región', 'region', 'R'], ['news', 'Diario', 'news', 'N']];
+type Layer = 'none' | 'energy' | 'smoke' | 'wear' | 'eff' | 'terrain';
+const LAYERS: [Layer, string, string][] = [['none', 'Ciudad', 'eye'], ['energy', 'Energía', 'energy'], ['smoke', 'Humo', 'smoke'], ['wear', 'Desgaste', 'wear'], ['eff', 'Rendimiento', 'eff'], ['terrain', 'Suelo', 'terrain']];
+const LUZ = [255, 170, 84], RED = [255, 78, 46], CAL = [190, 184, 172], BLUE = [110, 178, 206];
+
+const TIPS: { id: string; title: string; text: string; done: (u: Ui) => boolean }[] = [
+  { id: 'mover', title: 'Mira alrededor', text: 'Arrastra para mover el mapa, rueda para acercarte y clic derecho para girar. También sirven W A S D y Q E.', done: (u) => u.seenCam > 3 },
+  { id: 'casa', title: 'Tu primera obra', text: 'Abre Vivienda abajo, escoge Caserío y ponlo al lado de lo que ya hay. Sin casas nadie llega, sin gente nadie trabaja.', done: (u) => u.me.tally.built > 0 || u.me.buildings.some((b) => b.work > 0) },
+  { id: 'energia', title: 'Todo se enchufa', text: 'Arriba, cada número trae lo que entra y lo que sale al mes. Si la energía queda en negativo hay apagones. Levanta un molino lejos de otros edificios: rinde 50 % más.', done: (u) => u.me.rep.flow.energy.made > 16 || u.me.buildings.some((b) => b.kind === 'molino' && b.work > 0) },
+  { id: 'consejo', title: 'A la izquierda está lo urgente', text: 'La lista de abajo dice qué está fallando y por qué. Tócala y te abre lo que sirve para arreglarlo.', done: (u) => u.usedAdvice },
+  { id: 'comercio', title: 'Nadie vive solo', text: 'Lo que sobra se vende y lo que falta se compra, hasta donde aguante tu cupo de comercio. Un mercado lo sube. Mira Economía.', done: (u) => u.seenDesk.has('economy') },
+  { id: 'etapa', title: 'La siguiente etapa', text: 'Toca el nombre de tu ciudad, arriba a la izquierda: ahí está lo que falta para pasar a Industria y las cinco formas de ganar.', done: (u) => u.seenEra },
+];
+
+export class Ui {
+  fam: Family | null = null; placing: string | null = null; sel = -1; desk: Desk | null = null; layer: Layer = 'none'; viewing = 0; rival = 1; eraOpen = false; cine = false;
+  seenCam = 0; usedAdvice = false; seenEra = false; seenDesk = new Set<Desk>();
+  onMenu: () => void = () => undefined; onEnd: () => void = () => undefined; onEra: (era: number) => void = () => undefined;
+  private readonly el: Record<string, HTMLElement> = {}; private readonly was = new Map<HTMLElement, string>(); private down = false; private queued = false;
+  private newsAt = 0; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private ordering: Grid | null = null;
+  constructor(readonly root: HTMLElement, readonly eng: Engine, readonly ses: Session, readonly snd: Sound) {
+    root.innerHTML = ['bar', 'advice', 'toasts', 'legend', 'cards', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
+    for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
+    this.el.toasts!.hidden = false; this.el.map!.innerHTML = `<canvas width="156" height="156"></canvas><div class="modes"></div>`;
+    root.addEventListener('pointerdown', () => { this.down = true; }); addEventListener('pointerup', () => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); });
+    root.addEventListener('click', (e) => { this.click(e); }); root.addEventListener('input', (e) => { this.input(e.target as HTMLInputElement); });
+    root.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest('button'); if (t && !(t as HTMLButtonElement).disabled && t !== (e.relatedTarget as Element | null)?.closest?.('button')) this.snd.sfx('over'); this.showTip((e.target as Element).closest('[data-tip]')); });
+    root.addEventListener('pointerleave', () => { this.showTip(null); });
+    this.el.map!.querySelector('canvas')!.addEventListener('click', (e) => { const r = (e.target as HTMLElement).getBoundingClientRect(); this.eng.cam.go({ x: ((e.clientX - r.left) / r.width - 0.5) * SIDE * 34, z: ((e.clientY - r.top) / r.height - 0.5) * SIDE * 34 }); });
+    this.newsAt = ses.world.news.length; this.eraWas = ses.me.era;
+  }
+  get w(): World { return this.ses.world; } get me(): City { return this.ses.me; }
+
+  private put(id: string, html: string): void { const e = this.el[id]!; const show = html !== ''; if (e.hidden === show) e.hidden = !show; if (this.was.get(e) === html) return; this.was.set(e, html); const body = e.querySelector('.body'), top = body?.scrollTop ?? 0; e.innerHTML = html; const b2 = e.querySelector('.body'); if (b2 && top) b2.scrollTop = top; if (this.tipFor && !this.tipFor.isConnected) this.showTip(null); }
+  /** Vuelve a pintar todo lo que cambió. */
+  refresh(): void {
+    if (this.down) { this.queued = true; return; }
+    const c = this.me; this.root.classList.toggle('cine', this.cine);
+    if (c.era !== this.eraWas) { this.eraWas = c.era; this.onEra(c.era); }
+    this.put('bar', this.bar(c)); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing && !this.placing ? this.cards(c) : ''); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
+    const v = this.viewing ? this.w.cities[this.viewing] : null; this.put('banner', v ? `<span>Estás viendo ${esc(v.name)}</span><button class="btn" data-do="home">Volver a ${esc(c.name)}</button>` : '');
+    this.modal(); this.minimap(); this.paintLayer(); this.news();
+  }
+  tick(): void { const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
+
+  // ---------- barra ----------
+  private bar(c: City): string {
+    const r = c.rep, f = r.flow, w = this.w, net = r.money.reduce((a, l) => a + l.value, 0), needs = eraNeeds(c), ready = c.era < 4 && !c.eraWork && needs.every((n) => n.ok);
+    const cell = (id: string, name: string, big: string, small: string, cls: string, t: string): string => `<div class="cell ${cls} c-${id}"${t}>${icon(id)}<b>${big}</b><span class="k">${small}</span><span hidden>${name}</span></div>`;
+    const stock = (x: Stock): string => {
+      const q = f[x], d = q.made + q.bought - q.used - q.sold, months = q.need > 0.5 ? c.stock[x] / q.need : 99, siege = siegeOn(w, c, x);
+      return cell(RICON[x], RES_NAME[x], num(c.stock[x]), siege ? 'bloqueo' : sign(d) || '0', q.short > 0.5 || siege ? 'bad' : months < 1 && d < 0 ? 'warn' : '', tip(`${RES_NAME[x]}|${num(c.stock[x])}`, `Se produce|${sign(q.made)}`, `Se compra|${sign(q.bought)}`, `Se gasta|${sign(-q.used)}`, `Se vende|${sign(-q.sold)}`, q.short > 0.5 ? `Falta|${num(q.short)}` : '', q.need > 0.5 ? `Alcanza para|${months > 24 ? 'más de 2 años' : `${(Math.round(months * 10) / 10).toLocaleString('es-CO')} meses`}` : ''));
+    };
+    const e = f.energy, bal = e.made - e.need;
+    const speeds = ([[1, 'play', 'Normal'], [2, 'fast', 'Rápido'], [4, 'faster', 'Muy rápido']] as const).map(([v, i, n]) => `<button class="sq ${!this.ses.paused && this.ses.speed === v ? 'on' : ''}" data-do="speed" data-v="${v}" aria-label="${n}"${tip(`${n}|×${v}`)}>${icon(i)}</button>`).join('');
+    return `<button class="town ${ready ? 'go' : ''}" data-do="era"${tip('Etapa, metas y cómo se gana')}><b>${esc(c.name)}</b><span class="k">${c.eraWork ? `Obra mayor: ${Math.ceil(c.eraWork / TICKS)} meses` : ready ? `Lista para ${ERAS[c.era]!.name}` : `${ERAS[c.era - 1]!.name} · ${needs.length ? `${needs.filter((n) => n.ok).length} de ${needs.length}` : 'última etapa'}`}</span></button><div class="cells">${[
+      cell('money', 'Dinero', num(c.money), sign(net) || '0', c.money < 40 ? 'bad' : net < 0 ? 'warn' : '', tip(`Dinero|${num(c.money)}`, ...r.money.filter((l) => Math.abs(l.value) >= 0.5).map((l) => `${l.label}|${sign(l.value)}`), `Queda al mes|${sign(net)}`)),
+      cell('energy', 'Energía', `${sign(bal)}`, `${num(e.made)}/${num(e.need)}`, r.dark ? 'bad' : bal < e.need * 0.06 ? 'warn' : '', tip(`Se genera|${num(e.made)}`, `Se necesita|${num(e.need)}`, e.bought > 0.5 ? `Se compra|${num(e.bought)}` : '', e.sold > 0.5 ? `Se vende|${num(e.sold)}` : '', r.store ? `Baterías|${num(c.charge)} de ${num(r.store)}` : '', r.dark ? `A oscuras|${r.dark} edificios` : '', r.fuel < 90 ? `Combustible para|${r.fuel > 24 ? 'más de 2 años' : `${(Math.round(r.fuel * 10) / 10).toLocaleString('es-CO')} meses`}` : '')),
+      stock('water'), stock('food'), stock('material'), stock('goods'),
+      cell('people', 'Gente', heads(c.people), `de ${heads(r.homes)}`, '', tip(`Habitantes|${heads(c.people)}`, `Viviendas para|${heads(r.homes)}`, `En edad de trabajar|${heads(c.people * WORKING)}`, `Empleos|${heads(r.jobs)}`, `Servicios para|${heads(r.serves)}`)),
+      cell('confidence', 'Confianza', `${Math.round(c.confidence)}`, `/100`, c.confidence < 30 ? 'bad' : c.confidence < 45 ? 'warn' : '', tip('Confianza de la ciudad, de 0 a 100', ...BLOCS.filter((b) => weights(c)[b] > 0).map((b) => `${BLOC_NAME[b]} (pesa ${pct(weights(c)[b])})|${Math.round(c.blocs[b])}`), 'Por debajo de 20 durante 6 meses, pierdes')),
+      cell('influence', 'Influencia', num(c.influence), sign(r.influence, 1), '', tip('Influencia', 'Sirve para espiar, pactar, atacar y votar en la Liga', `Entra al mes|${sign(r.influence, 1)}`)),
+    ].join('')}</div><div class="clock"><div class="when"${tip(w.mode === 'infinito' ? `Mes|${monthOf(w) + 1}` : `Mes|${monthOf(w) + 1} de ${MATCH_MONTHS}`, `Próxima votación de la Liga|en ${nextVote(monthOf(w)) - monthOf(w)} meses`)}><b>${dateOf(w)}</b><i></i></div><button class="sq ${this.ses.paused ? 'on' : ''}" data-do="pause" aria-label="Pausa"${tip('Pausa|Espacio')}>${icon('pause')}</button>${speeds}<button class="sq" data-do="menu" aria-label="Menú">${icon('menu')}</button></div>`;
+  }
+
+  // ---------- consejero ----------
+  private threats(c: City): string[] {
+    const w = this.w, out: string[] = [], add = (i: string, t: string, s: string, to: string): void => { out.push(`<button class="hot" data-do="${to}">${icon(i)}<b>${esc(t)}</b><span class="k">${esc(s)}</span></button>`); };
+    if (c.fear > 0) add('alert', `Pierdes la ciudad en ${6 - c.fear} meses`, 'Confianza por debajo de 20', 'desk:people');
+    for (const o of w.cities) if (o !== c && !o.dead) { if (o.candle > 0) add('power', `La Gran Vela de ${o.name}`, `${o.candle} de 12 meses prendida`, `rival:${o.id}`); if (o.reign > 0) add('economy', `${o.name} domina la región`, `${o.reign} de 6 meses. Hay que frenarla`, `rival:${o.id}`); if (o.presidencies >= VOTES - 1) add('region', `${o.name} va por la última votación`, `${o.presidencies} de ${VOTES} presidencias`, `rival:${o.id}`); }
+    for (const s of w.sieges) if (s.to === 0) add('siege', `Bloqueo de ${RES_NAME[s.res].toLowerCase()}`, `Fue ${w.cities[s.by]!.name}. Quedan ${Math.ceil((s.until - w.tick) / TICKS)} meses`, `rival:${s.by}`);
+    if (c.expelled > w.tick) add('region', 'Fuera de la Liga', `Sin comercio ${Math.ceil((c.expelled - w.tick) / TICKS)} meses`, 'desk:region');
+    return out;
+  }
+  private advice(c: City): string {
+    if (this.desk || this.viewing) return ''; const out: string[] = [];
+    if (options.tips && monthOf(this.w) < 30 && this.w.mode !== 'infinito') { const i = TIPS.findIndex((t) => !this.w.doneEvents[`tip:${t.id}`]), t = TIPS[i]; if (t) { if (t.done(this)) { this.w.doneEvents[`tip:${t.id}`] = 1; return this.advice(c); } out.push(`<div class="tip"><span class="k">Primeros pasos, ${i + 1} de ${TIPS.length}</span><b>${t.title}</b><p>${t.text}</p><button data-do="tips-off">No mostrar más</button></div>`); } }
+    out.push(...this.threats(c).slice(0, 3));
+    const seen = new Set<string>();
+    for (const x of wants(this.w, c)) { if (seen.has(x.why) || seen.size >= 3) continue; seen.add(x.why); const hot = x.weight > 4; out.push(`<button class="${hot ? 'hot' : ''}" data-do="advice" data-v="${x.id ? 'power' : x.family}" data-id="${x.id ?? ''}">${icon(x.id ? 'power' : x.family)}<b>${esc(x.why)}</b><span class="k">${hot ? 'Urgente: ' : ''}${x.id ? kind(x.id).name : FAMILY_NAME[x.family]}</span></button>`); }
+    return out.join('');
+  }
+
+  // ---------- abajo ----------
+  private dock(c: City): string {
+    const need = new Set(wants(this.w, c).slice(0, 3).map((x) => (x.id ? 'power' : x.family)));
+    const fams = FAMILIES.map((f, i) => `<button class="tab ${this.fam === f ? 'on' : ''} ${need.has(f) ? 'want' : ''}" data-do="fam" data-v="${f}"><kbd>${(i + 1) % 10}</kbd>${icon(f)}<span>${FAMILY_NAME[f]}</span></button>`).join('');
+    const free = crews(c) - busy(c);
+    const desks = DESKS.map(([d, n, i, k]) => `<button class="tab ${this.desk === d ? 'on' : ''}" data-do="desk" data-v="${d}"><kbd>${k}</kbd>${icon(i)}<span>${n}</span></button>`).join('');
+    this.crewText = free > 0 ? `${free} de ${crews(c)} cuadrillas libres` : 'Todas las cuadrillas ocupadas';
+    return `<div class="fams"${''}>${fams}</div><div class="desks">${desks}</div>`;
+  }
+  private crewText = '';
+  private io(kd: Kind, mult = 1): string {
+    const q = (i: string, v: string, cls = 'plus'): string => `<span class="${cls}">${icon(i)}${v}</span>`; const out: string[] = [];
+    if (kd.homes) out.push(q('homes', `${heads(kd.homes)} personas`)); if (kd.serves) out.push(q('services', `para ${heads(kd.serves)}`)); if (kd.money) out.push(q('money', `+${num(kd.money * mult)}`)); if (kd.quota) out.push(q('trade', `cupo +${num(kd.quota * mult)}`));
+    if (kd.influence) out.push(q('influence', `+${kd.influence}`)); if (kd.security) out.push(q('lock', `seguridad +${String(kd.security).replace('.', ',')}`)); if (kd.store) out.push(q('energy', `guarda ${kd.store}`));
+    for (const [r, v] of Object.entries(kd.gives ?? {})) out.push(q(RICON[r as Res], `+${num(v * mult)}`)); for (const [r, v] of Object.entries(kd.uses ?? {})) out.push(q(RICON[r as Res], `−${v}`, 'minus'));
+    if (kd.jobs) out.push(q('people', `${heads(kd.jobs)} empleos`, 'minus')); if (kd.smoke && kd.smoke > 0) out.push(q('smoke', 'humo', 'minus')); return `<div class="io">${out.join('')}</div>`;
+  }
+  private kindsOf(f: Family): Kind[] { return KINDS.filter((k) => k.family === f); }
+  private cards(c: City): string {
+    return this.kindsOf(this.fam!).map((kd) => {
+      const p = priceOf(this.w, c, kd), can = canBuild(this.w, c, kd.id), extra = topUp(this.w, c, p), locked = kd.era > c.era;
+      return `<button class="slab card ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''} ${this.placing === kd.id ? 'on' : ''}" data-do="card" data-v="${kd.id}"${tip(kd.says, `Mantenerlo al mes|${sign(-kd.upkeep)}`, `Obra|${kd.months} ${kd.months === 1 ? 'mes' : 'meses'}`, this.crewText)}><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div>${this.io(kd)}${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? '' : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</button>`;
+    }).join('');
+  }
+  private picked(): string {
+    if (this.sel < 0 || this.desk || this.placing) return ''; const c = this.w.cities[this.viewing]!, mine = this.viewing === 0, b = at(c, this.sel), x = `<button class="sq x" data-do="unpick" aria-label="Cerrar">${icon('close')}</button>`;
+    if (!b) {
+      if (!mine) return ''; const t = c.terrain[this.sel]!, name = { plain: 'Lote plano', fertile: 'Tierra fértil', ore: 'Veta de piedra', wood: 'Bosque', river: 'El río' }[t], says = { plain: 'Sirve para lo que quieras.', fertile: 'Huertas y granjas rinden más aquí.', ore: 'Canteras y hornos rinden más aquí.', wood: 'Al construir encima quedan 5 de material.', river: 'No se construye, pero al lado el agua rinde más.' }[t];
+      const sm = smokeAt(c, this.sel), ok = canPlace(c, 'plaza', this.sel);
+      const best = ok.ok ? KINDS.filter((k) => k.era <= c.era && !k.unique).map((k) => ({ k, s: siteOf(c, this.sel, k.id) })).filter((q) => q.s.mult > 1.05).sort((p, q) => q.s.mult - p.s.mult || q.k.era - p.k.era).slice(0, 3) : [];
+      return `${x}<h3>${name}</h3><p>${ok.ok || t === 'river' ? says : esc(ok.why)}</p>${sm > 0.3 ? `<div class="rows"><div><span>Humo que llega</span><span class="${sm > 2 ? 'bad' : ''}">${sm > 2 ? 'Mucho' : sm > 1 ? 'Algo' : 'Poco'}</span></div></div>` : ''}${best.length ? `<div class="k">Aquí rinden más</div><div class="acts">${best.map((q) => `<button class="btn" data-do="card" data-v="${q.k.id}">${q.k.name} ${sign((q.s.mult - 1) * 100)} %</button>`).join('')}</div>` : ''}`;
+    }
+    const kd = kind(b.kind), n = nextTier(b.kind), site = siteOf(c, b.lot, b.kind), rows: string[] = [], row = (a: string, v: string, cls = ''): void => { rows.push(`<div><span>${a}</span><span class="${cls}">${v}</span></div>`); };
+    if (b.work > 0) row(b.next ? `Se convierte en ${kind(b.next).name}` : 'En obra', `${Math.ceil(b.work / TICKS)} ${Math.ceil(b.work / TICKS) === 1 ? 'mes' : 'meses'}`);
+    if (!b.work || b.next) { row('Rinde', b.idle ? 'Apagado' : pct(b.eff), !b.idle && b.eff < 0.6 ? 'bad' : ''); if (!b.lit && !b.idle) row('Sin energía', 'A oscuras', 'bad'); if (b.eff < 0.9 && !b.idle && b.lit) { const lack = (Object.keys(kd.uses ?? {}) as Res[]).filter((r) => c.rep.flow[r].short > 0.2 || (r !== 'energy' && c.stock[r as Stock] < 1)); if (lack.length) row('Le falta', lack.map((r) => RES_NAME[r].toLowerCase()).join(' y '), 'bad'); if (kd.jobs && c.rep.jobs > c.rep.workers * 1.03) row('Falta gente', `${heads(c.rep.jobs - c.rep.workers)} empleos vacíos`, 'bad'); if (kd.family === 'money' && c.rep.clients < 0.95) row('Faltan clientes', pct(c.rep.clients), 'bad'); } if (b.hurt) row('Dañado', `${Math.ceil(b.hurt / TICKS)} meses`, 'bad'); row('Desgaste', b.wear < 0.1 ? 'Poco' : pct(b.wear), b.wear > 0.45 ? 'bad' : ''); if (kd.homes || kd.family === 'services') { const sm = smokeAt(c, b.lot); row('Humo que llega', sm > 2 ? 'Mucho' : sm > 1 ? 'Algo' : 'Nada', sm > 2 ? 'bad' : ''); } row('Mantenerlo al mes', num(kd.upkeep)); }
+    let acts = '';
+    if (mine) {
+      const fix = repairPrice(this.w, c, b.lot);
+      if (n) { const p = priceOf(this.w, c, n, true), can = canUpgrade(this.w, c, b.lot); acts += `<button class="btn main wide" data-do="upgrade" ${can.ok ? '' : 'disabled'}${tip(`${kd.name} pasa a ${n.name}`, n.says, can.ok ? `Obra|${n.months} meses` : can.why)}>${icon('up')}${n.name}: ${num(p.money)} y ${num(p.mat)} de material</button>`; if (!can.ok) acts += `<p class="bad">${esc(can.why)}</p>`; }
+      if (!b.work || b.next) { if (b.wear > 0.05 || b.hurt) acts += `<button class="btn" data-do="repair" ${c.money < fix ? 'disabled' : ''}>${icon('wrench')}Reparar: ${num(fix)}</button>`; acts += `<button class="btn" data-do="idle"${tip(b.idle ? 'Vuelve a trabajar y a gastar' : 'Deja de gastar y de producir. La gente se queda sin ese empleo')}>${icon('off')}${b.idle ? 'Prender' : 'Apagar'}</button>`; }
+      acts += `<button class="btn hot" data-do="demolish"${tip('Queda el lote libre y vuelve un tercio del material')}>${icon('demolish')}${this.sure === b.id ? '¿Seguro?' : 'Demoler'}</button>`;
+    }
+    return `${x}<div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><p>${kd.says}</p></div></div>${this.io(kd, site.mult)}${site.notes.length ? `<p class="${site.mult < 1 ? 'bad' : 'lit'}">${site.notes.map(esc).join('. ')}</p>` : ''}<div class="rows">${rows.join('')}</div>${acts ? `<div class="acts">${acts}</div>` : ''}`;
+  }
+  private sure = 0;
+
+  // ---------- despachos ----------
+  private deskOf(d: Desk): string {
+    const [, name] = DESKS.find((x) => x[0] === d)!, sub = { economy: 'De dónde sale y a dónde va', people: 'Quién te aguanta y por qué', region: 'Las otras tres y la Liga', news: 'Lo que se supo' }[d];
+    return `<header><h2>${name}</h2><span class="k">${sub}</span><button class="sq" data-do="desk" data-v="${d}" aria-label="Cerrar">${icon('close')}</button></header>${{ economy: () => this.economy(), people: () => this.people(), region: () => this.region(), news: () => this.paper() }[d]()}`;
+  }
+  private range(id: string, v: number, a: number, b: number, st = 1): string { return `<input type="range" data-in="${id}" min="${a}" max="${b}" step="${st}" value="${v}" style="--v:${(((v - a) / Math.max(1e-6, b - a)) * 100).toFixed(1)}%" aria-label="${id}">`; }
+  private line(h: number[], n = 24): string { const a = h.slice(-n); if (a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), k = hi - lo || 1; return `<svg class="sparkline" viewBox="0 0 96 24" preserveAspectRatio="none"><path d="M${a.map((v, i) => `${((i / (a.length - 1)) * 96).toFixed(1)} ${(22 - ((v - lo) / k) * 20).toFixed(1)}`).join('L')}"/></svg>`; }
+  private economy(): string {
+    const c = this.me, w = this.w, r = c.rep, net = r.money.reduce((a, l) => a + l.value, 0), debt = debtOf(c), cred = creditOf(c), fee = feeOf(w, c), room = Math.max(0, c.rep.quota * 1.5 - (c.told.spot ?? 0));
+    const rows = r.money.filter((l) => Math.abs(l.value) >= 0.5).sort((a, b) => b.value - a.value).map((l) => `<div><span>${esc(l.label)}</span><span class="${l.value < 0 ? '' : 'lit'}">${sign(l.value)}</span></div>`).join('');
+    const res = RES.map((x) => {
+      const f = r.flow[x], p = w.market.price[x], h = w.market.hist[x], was = h[Math.max(0, h.length - 13)] ?? p, ch = p / Math.max(0.01, was) - 1, st = x === 'energy' ? null : (x as Stock), siege = siegeOn(w, c, x);
+      return `<tr><td>${icon(RICON[x])}${RES_NAME[x]}${siege ? ' <span class="bad">bloqueo</span>' : ''}</td><td class="n">${st ? num(c.stock[st]) : '·'}</td><td>${sign(f.made)}</td><td>${sign(-f.used)}</td><td>${sign(f.bought)}</td><td>${sign(-f.sold)}</td><td><span class="n">${p.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> <span class="k">${Math.abs(ch) < 0.015 ? '' : sign(ch * 100) + ' %'}</span></td><td${tip(`Precio de ${RES_NAME[x].toLowerCase()}, dos años`, `Más bajo|${Math.min(...h.slice(-24)).toLocaleString('es-CO')}`, `Más alto|${Math.max(...h.slice(-24)).toLocaleString('es-CO')}`)}>${this.line(h)}</td></tr>`;
+    }).join('');
+    const rules = RES.map((x) => { const st = x === 'energy' ? null : (x as Stock), n = 25 * c.era * c.era; return `<div style="display:grid;grid-template-columns:5.5rem auto 1fr auto;gap:.75rem;align-items:center"><b>${RES_NAME[x]}</b><div class="seg">${TRADES.map(([m, l, t]) => `<button class="${c.policy.trade[x] === m ? 'on' : ''}" data-do="trade" data-v="${m}" data-id="${x}"${tip(t)}>${l}</button>`).join('')}</div>${st ? `<div${tip('Cuántos meses de reserva quieres antes de vender')} style="display:grid;grid-template-columns:1fr 4.75rem;gap:.5rem;align-items:center">${this.range(`keep:${st}`, c.policy.keep[st], 0, 8)}<span class="k">${c.policy.keep[st]} meses</span></div>` : '<span></span>'}${st ? `<div class="acts" style="flex-wrap:nowrap"><button class="btn" data-do="spot" data-v="${n}" data-id="${st}" ${room < 1 ? 'disabled' : ''}${tip(`Comprar ${n} ya mismo|${num(-n * w.market.price[st] * (1 + fee + 0.04))}`)}>+${n}</button><button class="btn" data-do="spot" data-v="-${n}" data-id="${st}" ${room < 1 || c.stock[st] < n ? 'disabled' : ''}${tip(`Vender ${n} ya mismo|+${num(n * w.market.price[st] * (1 - fee - 0.04))}`)}>−${n}</button></div>` : '<span></span>'}</div>`; }).join('');
+    const step = Math.max(50, Math.round((cred * 0.2) / 50) * 50);
+    return `<div class="body two"><div style="display:grid;gap:1.25rem;align-content:start"><section><h3>Cuentas del mes</h3><div class="rows">${rows}<div><b>Queda</b><b class="${net < 0 ? 'bad' : 'lit'}">${sign(net)}</b></div></div></section><section><h3>Impuesto: ${c.policy.tax} %</h3>${this.range('tax', c.policy.tax, 5, 45)}<p class="k">Más impuesto, más dinero y menos confianza. Desde 20 % se empieza a sentir.</p></section><section><h3>Deuda</h3><div class="rows"><div><span>Debes</span><span class="${debt > cred * 0.8 ? 'bad' : ''}">${num(debt)}</span></div><div><span>Te prestan hasta</span><span>${num(cred)}</span></div><div><span>Interés al mes</span><span>${(rateOf(c) * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %</span></div>${c.debts.filter((q) => q.owner >= 0).map((q) => `<div><span>De eso, a ${esc(w.cities[q.owner]!.name)}</span><span class="bad">${num(q.left)}</span></div>`).join('')}${c.bailouts ? `<div><span>Veces que te intervino la Liga</span><span class="bad">${c.bailouts} de 3</span></div>` : ''}</div><div class="acts" style="margin-top:.5rem"><button class="btn" data-do="loan" data-v="${step}" ${cred - debt < 20 ? 'disabled' : ''}>Pedir ${num(Math.min(step, Math.max(0, cred - debt)))}</button><button class="btn" data-do="repay" data-v="${step}" ${debt < 1 || c.money < 1 ? 'disabled' : ''}>Pagar ${num(Math.min(step, debt))}</button></div></section></div><div style="display:grid;gap:1.25rem;align-content:start"><section><table><thead><tr><th>Al mes</th><th>Hay</th><th>Produce</th><th>Gasta</th><th>Compra</th><th>Vende</th><th>Precio</th><th>Dos años</th></tr></thead><tbody>${res}</tbody></table></section><section><h3>Comercio</h3><p class="k" style="margin-bottom:.5rem">Cupo usado ${num(r.quotaUsed)} de ${num(r.quota)}. Cada compra paga ${pct(fee)} de peaje: baja con pactos y con mejores puertos.</p>${meter(r.quotaUsed / Math.max(1, r.quota), r.quotaUsed > r.quota * 0.95 ? 'bad' : '')}<div style="display:grid;gap:.5rem;margin-top:.875rem">${rules}</div></section></div></div>`;
+  }
+  private people(): string {
+    const c = this.me, w8 = weights(c), r = c.rep;
+    const bl = BLOCS.map((b) => { const on = w8[b] > 0, lines = [...r.blocs[b]].filter((l) => Math.abs(l.value) >= 0.5).sort((p, q) => Math.abs(q.value) - Math.abs(p.value)).slice(0, 7), v = c.blocs[b]; return `<section class="bloc"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>${BLOC_NAME[b]}</h3><span class="big ${v < 34 ? 'bad' : ''}">${on ? Math.round(v) : '·'}</span></div>${on ? meter(v / 100, v < 34 ? 'bad' : v > 60 ? 'lit' : '') : ''}<span class="k">${on ? `Pesan ${pct(w8[b])} de la confianza` : 'Llegan en la etapa Industria'}</span><div class="rows">${on ? lines.map((l) => `<div><span>${esc(l.label)}</span><span class="${l.value < 0 ? 'bad' : ''}">${sign(l.value)}</span></div>`).join('') : ''}</div></section>`; }).join('');
+    const m = (n: string, a: number, b: number, t: string): string => `<div${tip(t)}><div style="display:flex;justify-content:space-between"><span>${n}</span><b>${heads(a)} de ${heads(b)}</b></div>${meter(a / Math.max(1, b), a / Math.max(1, b) < 0.8 ? 'bad' : '')}</div>`;
+    return `<div class="body" style="grid-template-columns:repeat(4,1fr)">${bl}</div><div class="body half" style="flex:none;border-top:1px solid var(--junta);padding-top:1rem"><section style="display:grid;gap:.75rem;align-content:start">${m('Techo', r.homes, c.people, 'Viviendas contra habitantes. Si no hay techo, dejan de llegar')}${m('Empleo', r.jobs, c.people * WORKING, 'Empleos contra gente en edad de trabajar')}${m('Servicios', r.serves, c.people, 'Salud y escuela contra habitantes')}<div style="display:flex;justify-content:space-between;align-items:center"><span${tip('Cuánto se le mete a mantener los edificios. A fondo cuesta más, pero se dañan menos')}>Mantenimiento</span><div class="seg">${CARE.map((n, i) => `<button class="${c.policy.care === i ? 'on' : ''}" data-do="care" data-v="${i}">${n}</button>`).join('')}</div></div><div style="display:flex;justify-content:space-between;align-items:center"><span${tip('Se gasta 28 % menos comida y 25 % menos agua. A nadie le gusta')}>Racionar comida y agua</span><div class="seg"><button class="${c.policy.ration ? '' : 'on'}" data-do="ration" data-v="0">No</button><button class="${c.policy.ration ? 'on' : ''}" data-do="ration" data-v="1">Sí</button></div></div></section><section><h3>Si falta energía, se corta de abajo hacia arriba</h3><div class="rows" style="margin-top:.375rem">${c.policy.order.map((g, i) => `<div style="align-items:center"><span>${i + 1}. ${GRID_NAME[g]}</span><span style="display:flex"><button class="sq" style="height:1.75rem" data-do="order" data-v="${g}" data-id="-1" ${i ? '' : 'disabled'} aria-label="Subir">${icon('up')}</button><button class="sq" style="height:1.75rem" data-do="order" data-v="${g}" data-id="1" ${i < 4 ? '' : 'disabled'} aria-label="Bajar">${icon('down')}</button></span></div>`).join('')}</div></section></div>`;
+  }
+  private region(): string {
+    const w = this.w, c = this.me, o = w.cities[this.rival] ?? w.cities[1]!, m = monthOf(w), all = w.cities;
+    const seen = w.seen.some((s) => s.by === 0 && s.of === o.id), like = Math.round(o.likes[0] ?? 0), feel = like > 35 ? 'Te aprecian' : like > 8 ? 'Te ven bien' : like > -10 ? 'Les da igual' : like > -38 ? 'Te miran mal' : 'Te odian';
+    const tabs = all.slice(1).map((q) => `<button class="${q === o ? 'on' : ''}" data-do="rival" data-v="${q.id}"><b>${esc(q.name)}</b><span class="k">${ERAS[q.era - 1]!.name} · ${heads(q.people)} hab.</span>${meter(shareOf(w, q) / 0.6)}<span class="k">Mueve ${pct(shareOf(w, q))} de la región</span></button>`).join('');
+    // Las cinco formas de ganar y quién va adelante en cada una.
+    const lead = (f: (q: City) => number): City => all.reduce((a, b) => (f(b) > f(a) ? b : a)), who = (q: City): string => (q === c ? 'Tú' : esc(q.name));
+    const race = ([['Hegemonía', (q: City) => shareOf(w, q) / HEGEMONY, (q: City) => `${pct(shareOf(w, q))} de 42 %`, 'Mover 42 % del dinero de la región durante 6 meses, desde la etapa Neón'], ['Acreedor', (q: City) => creditorOf(w, q).length / 2, (q: City) => `${creditorOf(w, q).length} de 2 ciudades`, 'Que dos ciudades te deban más de la mitad de su deuda'], ['Liga', (q: City) => q.presidencies / VOTES, (q: City) => `${q.presidencies} de ${VOTES} votos`, 'Ganar cuatro votaciones de la Liga. Hay una al año desde el cuarto'], ['Gran Vela', (q: City) => q.candle / 12, (q: City) => `${q.candle} de 12 meses`, 'Construir la Gran Vela y que no se apague en 12 meses'], ['Índice', (q: City) => indexOf(w, q) / 1000, (q: City) => `${indexOf(w, q)} puntos`, 'Si se acaban los diez años, gana el índice más alto']] as [string, (q: City) => number, (q: City) => string, string][]).map(([n, f, t, h]) => { const l = lead(f), v = f(l); return `<div${tip(h, ...all.map((q) => `${q === c ? 'Tú' : q.name}|${t(q)}`))}><b>${n}</b>${meter(v, l !== c && v > 0.7 ? 'bad' : l === c ? 'lit' : '')}<span class="k">${v > 0 ? `${who(l)}: ${t(l)}` : 'Nadie todavía'}</span></div>`; }).join('');
+    const val = (t: string, v: string, cls = ''): string => `<div><span>${t}</span><span class="${cls}">${v}</span></div>`, tr = pact(w, 0, o.id, 'comercio'), pz = pact(w, 0, o.id, 'paz');
+    const info = seen ? `${val('Dinero', num(o.money))}${val('Confianza', String(Math.round(o.confidence)), o.confidence < 35 ? 'bad' : '')}${val('Energía que le sobra', sign(o.rep.flow.energy.made - o.rep.flow.energy.need))}${val('Comida guardada', num(o.stock.food))}${val('Deuda', num(debtOf(o)))}${val('Seguridad', String(Math.round(o.rep.security)))}` : `${val('Dinero, energía y reservas', 'Hay que espiar')}${val('Confianza', o.confidence > 60 ? 'Se ve bien' : o.confidence > 38 ? 'Hay quejas' : 'Hay protestas')}`;
+    const ops = OPS.map((q) => { const can = canOp(w, c, q.op, o.id), p = opPrice(c, q, o), risk = q.op === 'dump' || q.op === 'debt' || q.op === 'lure' ? '' : `Te descubren: ${pct(caughtChance(o) * (seen ? 0.5 : 1))}`; return `<button class="op" data-do="op" data-v="${q.op}" ${can.ok ? '' : 'disabled'}>${icon(q.op)}<b>${q.name}<span class="k">${num(p.money)} y ${q.influence} infl.</span></b><p>${q.says}</p>${can.ok ? `<span class="k">${risk}</span>` : `<span class="why">${esc(can.why)}</span>`}</button>`; }).join('');
+    const bid = Math.min(c.told.bid ?? 0, Math.floor(c.influence)), votes = all.map((q) => ({ q, v: votesOf(w, q, q === c ? bid : Math.floor(q.influence * 0.55)) })).sort((a, b) => b.v - a.v), gift = giftPrice(c);
+    const series = all.map((q) => ({ q, h: q.hist.gdp.slice(-60) })), top = Math.max(10, ...series.flatMap((s) => s.h)), n = Math.max(2, ...series.map((s) => s.h.length));
+    const ends = series.map((s) => ({ q: s.q, y: 1 - (s.h[s.h.length - 1] ?? 0) / top })).sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i]!.y = Math.max(ends[i]!.y, ends[i - 1]!.y + 0.13);
+    const chart = `<div class="plot"${tip('Lo que mueve cada ciudad al mes', ...series.map((s) => `${s.q === c ? 'Tú' : s.q.name}|${num(s.h[s.h.length - 1] ?? 0)}`))}><svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none">${[0, 50, 100].map((y) => `<line x1="0" x2="100" y1="${y}" y2="${y}"/>`).join('')}${[...series].reverse().map((s) => (s.h.length > 1 ? `<path class="${s.q === c ? 'me' : ''}" d="M${s.h.map((v, i) => `${((i / (n - 1)) * 100).toFixed(1)} ${(100 - (v / top) * 100).toFixed(1)}`).join('L')}"/>` : '')).join('')}</svg>${ends.map((e) => `<span class="${e.q === c ? 'me' : ''}" style="top:${(e.y * 100).toFixed(0)}%">${esc(e.q.name)}</span>`).join('')}</div>`;
+    return `<div class="body" style="grid-template-columns:1fr;gap:1rem"><div class="race">${race}</div><div style="display:grid;grid-template-columns:13rem 1fr;gap:1.25rem"><div class="cityTabs">${tabs}</div><div style="display:grid;gap:.875rem;align-content:start"><div style="display:flex;justify-content:space-between;gap:1rem;align-items:start"><div><h3 style="font-size:1.25rem">${esc(o.name)}</h3><p class="k">${esc(persona(o.persona)?.says ?? '')}</p></div><div class="acts" style="justify-content:flex-end;flex:none">${seen ? `<button class="btn" data-do="visit" data-v="${o.id}">${icon('eye')}Ver su ciudad</button>` : ''}<button class="btn" data-do="pact" data-v="comercio" ${tr || c.influence < 8 ? 'disabled' : ''}${tip(tr ? `Vence en ${Math.ceil((tr.until - w.tick) / TICKS)} meses` : 'Dos años de peaje más bajo para las dos. Cuesta 8 de influencia', tr ? '' : `Dirán que sí|${pactMood(w, c, o, 'comercio') > 12 ? 'seguro' : pactMood(w, c, o, 'comercio') > -4 ? 'puede ser' : 'difícil'}`)}>${tr ? 'Hay pacto comercial' : 'Pacto comercial'}</button><button class="btn" data-do="pact" data-v="paz" ${pz || c.influence < 12 ? 'disabled' : ''}${tip(pz ? `Vence en ${Math.ceil((pz.until - w.tick) / TICKS)} meses` : 'Año y medio sin atacarse. Cuesta 12 de influencia', pz ? '' : `Dirán que sí|${pactMood(w, c, o, 'paz') > 22 ? 'seguro' : pactMood(w, c, o, 'paz') > 6 ? 'puede ser' : 'difícil'}`)}>${pz ? 'Hay paz' : 'Pacto de paz'}</button><button class="btn" data-do="gift" ${c.money < gift ? 'disabled' : ''}${tip('Les caes mejor: +14')}>Regalar ${num(gift)}</button></div></div><div class="half" style="display:grid;gap:0 1.25rem"><div class="rows">${val('Cómo te ven', `${feel} (${sign(like)})`, like < -20 ? 'bad' : '')}${val('Le debe al banco', num(bankDebt(o)))}</div><div class="rows">${info}</div></div>${seen ? `<p>${esc(planOf(w, o))}</p>` : ''}<div class="ops">${ops}</div></div></div><div class="half" style="display:grid;gap:1.25rem 1.75rem;border-top:1px solid var(--junta);padding-top:1rem"><section><h3>Lo que mueve cada una, últimos cinco años</h3><div style="height:.75rem"></div>${chart}</section><section><h3>La Liga vota en ${nextVote(m) - m} meses</h3><p class="k">Preside quien más votos junte. Pon influencia: es a ciegas y se gasta.</p>${this.range('bid', bid, 0, Math.max(1, Math.floor(c.influence)))}<div class="rows"><div><span>Pones</span><span>${bid} de ${Math.floor(c.influence)}</span></div>${votes.map((v) => `<div><span>${v.q === c ? 'Tú' : esc(v.q.name)}${v.q.presidencies ? `, ${v.q.presidencies} de ${VOTES}` : ''}</span><span>${v.q === c ? '' : 'cerca de '}${Math.round(v.v)}</span></div>`).join('')}</div></section></div></div>`;
+  }
+  private paper(): string {
+    const list = [...this.w.news].reverse().slice(0, 40), when = (m: number): string => { const k = monthOf(this.w) - m; return k <= 0 ? 'Este mes' : k === 1 ? 'Hace un mes' : k < 24 ? `Hace ${k} meses` : `Hace ${Math.floor(k / 12)} años`; };
+    return list.length ? `<div class="body paper">${list.map((n, i) => `<article class="${n.tone} ${i ? '' : 'top'}"><span class="k">${when(n.month)}</span><b>${esc(n.title)}</b><p>${esc(n.body)}</p></article>`).join('')}</div>` : '<p class="k">Todavía no pasa nada que valga la tinta.</p>';
+  }
+
+  // ---------- decisiones ----------
+  private modal(): void {
+    const c = this.me, w = this.w; let h = '';
+    const ev = w.pending ? eventOf(w.pending.event) : null;
+    if (w.over) { this.ses.hold('modal', true); this.put('modal', ''); this.onEnd(); return; }
+    if (c.needsDoctrine) { const e = ERAS[c.needsDoctrine - 1]!; h = `<div class="slab"><span class="k">Etapa ${e.name}. Se escoge una vez y no se cambia</span><h2>${c.needsDoctrine === 1 ? `¿Qué clase de ciudad va a ser ${esc(c.name)}?` : `${e.says}`}</h2><div class="choices">${DOCTRINES.filter((d) => d.era === c.needsDoctrine).map((d) => `<button class="choice" data-do="doctrine" data-v="${d.id}"><b>${d.name}</b><p>${d.good}</p><p class="minus">${d.bad}</p></button>`).join('')}</div></div>`; }
+    else if (ev) h = `<div class="slab"><span class="k">${ev.tag}</span><h2>${esc(ev.title)}</h2><p class="lead">${esc(ev.body(w, c))}</p><div class="choices">${ev.choices.map((q, i) => { const no = q.can?.(w, c) ?? null; return `<button class="choice" data-do="answer" data-v="${i}" ${no ? 'disabled' : ''}><b>${esc(q.label)}</b><p>${esc(q.hint)}</p>${no ? `<p class="minus">${esc(no)}</p>` : ''}</button>`; }).join('')}</div></div>`;
+    else if (this.eraOpen) {
+      const n = eraNeeds(c), e = ERAS[c.era], ok = n.every((q) => q.ok) && !c.eraWork, eta = c.eraWork ? `Las obras terminan en ${Math.ceil(c.eraWork / TICKS)} meses.` : '';
+      h = `<div class="slab"><span class="k">${esc(c.name)}, etapa ${ERAS[c.era - 1]!.name}${c.doctrines.length ? `. ${c.doctrines.map((d) => DOCTRINES.find((q) => q.id === d)!.name).join(', ')}` : ''}</span>${e ? `<h2>Para pasar a ${e.name}</h2><p class="lead">${e.says} ${eta}</p><div style="display:grid;grid-template-columns:repeat(${n.length},1fr);gap:1rem">${n.map((q) => `<div><span class="k">${q.label}</span><div class="n">${num(q.have)} de ${num(q.want)}</div>${meter(q.have / q.want, q.ok ? 'lit' : '')}</div>`).join('')}</div><p class="k">El dinero y el material se gastan al empezar. Lo demás solo hay que tenerlo.</p><div class="acts"><button class="btn main" data-do="advance" ${ok ? '' : 'disabled'}>${icon('up')}Empezar la obra mayor: ${e.months} meses</button></div>` : '<h2>Ya llegaste a Neón</h2><p class="lead">No hay más etapas. Lo que sigue es ganar.</p>'}<div class="rows"><div><b>Cinco formas de ganar</b><span></span></div><div><span>Hegemonía: mover 42 % del dinero de la región durante 6 meses, ya en Neón</span><span>${pct(shareOf(w, c))}</span></div><div><span>Acreedor: que dos ciudades te deban más de la mitad de su deuda</span><span>${creditorOf(w, c).length} de 2</span></div><div><span>Liga: ganar cuatro votaciones</span><span>${c.presidencies} de ${VOTES}</span></div><div><span>Gran Vela: construirla y que no se apague en 12 meses</span><span>${c.candle} de 12</span></div>${w.mode === 'infinito' ? '' : `<div><span>Índice: tener el más alto cuando se cumplan diez años</span><span>${indexOf(w, c)} puntos</span></div>`}</div><div class="acts"><button class="btn" data-do="era">Seguir jugando</button></div></div>`;
+    }
+    this.ses.hold('modal', h !== ''); this.put('modal', h);
+  }
+
+  // ---------- mapa y capas ----------
+  private minimap(): void {
+    this.el.map!.hidden = false; const cv = this.el.map!.querySelector('canvas')!, x = cv.getContext('2d')!, c = this.w.cities[this.viewing]!, s = 12;
+    const T = { plain: '#2e3427', fertile: '#4f5830', ore: '#5d574c', wood: '#26331f', river: '#33535f' };
+    for (let l = 0; l < LOTS; l++) { const b = c.lots[l] ? at(c, l) : undefined; x.fillStyle = T[c.terrain[l]!]; x.fillRect((l % SIDE) * s, Math.floor(l / SIDE) * s, s, s); if (b) { const f = kind(b.kind).family; x.fillStyle = b.work && !b.next ? '#5a5955' : !b.lit && !b.idle ? '#ff6a4d' : f === 'homes' ? '#ece7dc' : f === 'money' || f === 'trade' ? '#ffbd75' : f === 'energy' || f === 'water' || f === 'food' ? '#8fc3d6' : '#a9a397'; x.fillRect((l % SIDE) * s + 1.5, Math.floor(l / SIDE) * s + 1.5, s - 3, s - 3); } }
+    const v = this.eng.cam.now, k = s / 34, X = (a: number): number => (a / 34 + 6.5) * s, r = v.dist * 0.42 * k; x.save(); x.translate(X(v.x), X(v.z)); x.rotate(-v.yaw); x.strokeStyle = '#ece7dc'; x.lineWidth = 1.5; x.strokeRect(-r, -r * 0.7, r * 2, r * 1.4); x.restore();
+    const h = LAYERS.map(([id, n, i]) => `<button class="${this.layer === id ? 'on' : ''}" data-do="layer" data-v="${id}" aria-label="${n}"${tip(`Ver ${n.toLowerCase()}|L`)}>${icon(i)}</button>`).join(''), m = this.el.map!.querySelector('.modes')!; if (this.was.get(m as HTMLElement) !== h) { this.was.set(m as HTMLElement, h); m.innerHTML = h; }
+  }
+  private layerKey = '';
+  private paintLayer(): void {
+    const c = this.w.cities[this.viewing]!, d = new Uint8Array(LOTS * 4), set = (l: number, q: number[], a: number): void => { d.set([q[0]!, q[1]!, q[2]!, Math.round(255 * Math.max(0, Math.min(1, a)))], l * 4); }; let any = false, leg = '';
+    const key = (q: number[], t: string): string => `<span><i style="background:rgb(${q.join()})"></i>${t}</span>`;
+    if (this.placing) {
+      any = true; let good = 0, half = false;
+      for (let l = 0; l < LOTS; l++) if (canPlace(c, this.placing, l).ok) { const m = siteOf(c, l, this.placing).mult; if (m > 1.02) { set(l, LUZ, 0.75); good++; } else if (m < 0.98) { set(l, RED, 0.4); half = true; } else set(l, CAL, 0.28); }
+      leg = `<b>${kind(this.placing).name}</b>${good ? key(LUZ, 'Rinde más') : ''}${key(CAL, 'Se puede')}${half ? key(RED, 'Rinde menos') : ''}<span class="k">Clic para poner, Shift para seguir, Esc para soltar</span>`;
+    } else if (this.layer !== 'none') {
+      any = true;
+      for (const b of c.buildings) { const kd = kind(b.kind); if (this.layer === 'energy') { const g = kd.gives?.energy ?? 0, u = kd.uses?.energy ?? 0; if (g) set(b.lot, LUZ, 1); else if (!b.lit && !b.idle) set(b.lot, RED, 1); else if (u) set(b.lot, CAL, 0.35 + Math.min(0.6, u / 40)); } else if (this.layer === 'wear') set(b.lot, b.hurt || b.wear > 0.45 ? RED : CAL, b.hurt ? 1 : 0.15 + b.wear * 1.2); else if (this.layer === 'eff') set(b.lot, b.idle || b.eff < 0.6 ? RED : b.eff > 1.05 ? LUZ : CAL, b.idle ? 0.4 : b.eff < 0.6 ? 0.9 : b.eff > 1.05 ? 0.9 : 0.4); }
+      if (this.layer === 'smoke') for (let l = 0; l < LOTS; l++) { const s = smokeAt(c, l); if (s > 0.25) set(l, RED, 0.12 + s * 0.2); } if (this.layer === 'terrain') for (let l = 0; l < LOTS; l++) { const t = c.terrain[l]; if (t === 'fertile') set(l, [150, 176, 78], 0.8); else if (t === 'ore') set(l, CAL, 0.85); else if (t === 'river' || around(l).some((m) => c.terrain[m] === 'river')) set(l, BLUE, t === 'river' ? 0.9 : 0.45); }
+      leg = { energy: key(LUZ, 'Genera') + key(CAL, 'Gasta') + key(RED, 'A oscuras'), smoke: key(RED, 'Humo: entre más fuerte, peor para vivir'), wear: key(CAL, 'Gastado') + key(RED, 'Por dañarse'), eff: key(LUZ, 'Rinde de más') + key(CAL, 'Normal') + key(RED, 'Rinde poco'), terrain: key([150, 176, 78], 'Fértil') + key(CAL, 'Veta') + key(BLUE, 'Agua cerca'), none: '' }[this.layer];
+    }
+    const k = any ? `${this.viewing}${d.join('')}` : ''; if (k !== this.layerKey) { this.layerKey = k; this.eng.overlay(any ? d : null); } this.put('legend', this.desk || (this.fam && !this.placing) ? '' : leg);
+  }
+
+  // ---------- avisos ----------
+  private news(): void {
+    const n = this.w.news, t = this.el.toasts!; if (this.newsAt > n.length) this.newsAt = n.length; const fresh = n.slice(this.newsAt); this.newsAt = n.length;
+    for (const a of fresh.slice(-3)) {
+      if (this.desk === 'news' || (a.tone === 'rival' && Math.random() < 0.4)) continue; const e = document.createElement('button'); e.className = a.tone; e.dataset.do = 'desk'; e.dataset.v = 'news'; e.innerHTML = `<b>${esc(a.title)}</b><p>${esc(a.body)}</p>`; t.append(e); while (t.children.length > 3) t.firstElementChild!.remove();
+      this.snd.sfx(a.tone === 'grave' ? 'bad' : 'news'); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, a.tone === 'grave' ? 13000 : 9000);
+    }
+  }
+  say(text: string, bad = false): void { const e = this.el.say!; e.textContent = text; e.className = bad ? 'no' : ''; e.hidden = false; clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => { e.hidden = true; }, 2600); this.snd.sfx(bad ? 'no' : 'coin'); }
+  private showTip(t: Element | null): void {
+    this.tipFor = t; const b = this.el.tipbox!; if (!t) { b.hidden = true; return; }
+    b.innerHTML = (t.getAttribute('data-tip') ?? '').split('\n').map((l) => { const [a, v] = l.split('|'); return `<div class="r"><span>${esc(a!)}</span>${v === undefined ? '' : `<b>${esc(v)}</b>`}</div>`; }).join(''); b.hidden = false;
+    const r = t.getBoundingClientRect(), q = b.getBoundingClientRect(); b.style.left = `${Math.max(8, Math.min(innerWidth - q.width - 8, r.left + r.width / 2 - q.width / 2))}px`; b.style.top = `${r.bottom + q.height + 10 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - q.height - 6)}px`;
+  }
+
+  // ---------- manos ----------
+  private order(cmd: Cmd, good?: string): boolean { const r = this.ses.do(cmd); if (!r.ok) this.say(r.why, true); else if (r.note ?? good) this.say(r.note ?? good ?? ''); this.after(); return r.ok; }
+  after(): void { this.eng.sync(this.w, this.w.cities[this.viewing]!); this.down = false; this.refresh(); }
+  private click(e: Event): void {
+    const b = (e.target as Element).closest<HTMLElement>('[data-do]'); if (!b || (b as HTMLButtonElement).disabled) return; const [d, arg] = b.dataset.do!.split(':'), v = b.dataset.v ?? arg ?? '', id = b.dataset.id ?? ''; this.down = false; this.showTip(null);
+    if (d !== 'demolish') this.sure = 0; this.snd.sfx('click');
+    switch (d) {
+      case 'speed': this.ses.speed = Number(v); this.ses.paused = false; break; case 'pause': this.ses.paused = !this.ses.paused; break; case 'menu': this.onMenu(); return;
+      case 'era': this.eraOpen = !this.eraOpen; this.seenEra = true; break; case 'fam': this.openFam(v as Family); return; case 'card': this.choose(v); return;
+      case 'advice': this.usedAdvice = true; this.openFam(v as Family, true); if (id && kind(id).era <= this.me.era) this.choose(id); return; case 'desk': this.openDesk(v as Desk); return; case 'rival': this.rival = Number(v); this.desk = 'region'; this.fam = null; break;
+      case 'unpick': this.sel = -1; break; case 'upgrade': if (this.order({ t: 'upgrade', lot: this.sel })) this.snd.sfx('build'); return; case 'repair': this.order({ t: 'repair', lot: this.sel }); return; case 'idle': this.order({ t: 'idle', lot: this.sel }); return;
+      case 'demolish': { const x = at(this.me, this.sel); if (!x) return; if (this.sure !== x.id) { this.sure = x.id; break; } this.sure = 0; this.sel = -1; this.order({ t: 'demolish', lot: x.lot }); return; }
+      case 'trade': this.order({ t: 'trade', res: id as Res, v: v as TradeMode }); return; case 'spot': this.order({ t: 'spot', res: id as Stock, n: Number(v) }); return; case 'loan': this.order({ t: 'loan', n: Number(v) }); return; case 'repay': this.order({ t: 'repay', n: Number(v) }); return;
+      case 'care': this.order({ t: 'care', v: Number(v) }); return; case 'ration': this.order({ t: 'ration', v: v === '1' }); return;
+      case 'order': { const o = [...this.me.policy.order], i = o.indexOf(v as Grid), j = i + Number(id); if (j < 0 || j > 4) return; [o[i], o[j]] = [o[j]!, o[i]!]; this.order({ t: 'order', v: o }); return; }
+      case 'op': this.launch(v as Op); return; case 'pact': this.order({ t: 'pact', kind: v as 'comercio' | 'paz', to: this.rival }); return; case 'gift': this.order({ t: 'gift', to: this.rival }); return;
+      case 'visit': this.visit(Number(v)); return; case 'home': this.visit(0); return; case 'layer': this.layer = v as Layer; break;
+      case 'doctrine': this.order({ t: 'doctrine', id: v }); return; case 'advance': if (this.order({ t: 'advance' })) { this.eraOpen = false; this.snd.sfx('era'); this.after(); } return;
+      case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s); } this.after(); return; } case 'tips-off': options.tips = false; break;
+      default: return;
+    }
+    this.refresh();
+  }
+  /** Sabotear, bloquear y demás: si hace falta escoger algo, se escoge lo que más duele. */
+  private launch(op: Op): void {
+    const t = this.w.cities[this.rival]!, f = t.rep.flow; let res: Res | undefined, bloc: Bloc | undefined;
+    if (op === 'siege') res = [...RES].sort((a, b) => f[b].bought * this.w.market.price[b] - f[a].bought * this.w.market.price[a])[0]; if (op === 'dump') res = (['water', 'food', 'material', 'goods'] as Stock[]).sort((a, b) => this.me.stock[b] * this.w.market.price[b] - this.me.stock[a] * this.w.market.price[a])[0]; if (op === 'propaganda') bloc = [...BLOCS].sort((a, b) => t.blocs[a] - t.blocs[b])[0];
+    if (this.order({ t: 'op', op, to: this.rival, ...(res ? { res } : {}), ...(bloc ? { bloc } : {}) })) this.snd.sfx('dark');
+  }
+  private input(t: HTMLInputElement): void {
+    const id = t.dataset.in; if (!id) return; const v = Number(t.value); if (id === 'tax') this.ses.do({ t: 'tax', v }); else if (id === 'bid') this.ses.do({ t: 'bid', n: v }); else if (id.startsWith('keep:')) this.ses.do({ t: 'keep', res: id.slice(5) as Stock, v });
+    t.style.setProperty('--v', `${((v - Number(t.min)) / Math.max(1, Number(t.max) - Number(t.min))) * 100}%`); this.queued = true;
+  }
+  visit(id: number): void { this.viewing = id; this.sel = -1; this.fam = null; this.stop(); this.desk = null; this.layerKey = '-'; this.eng.select = -1; this.eng.cam.go({ x: 0, z: 0, dist: 260 }); this.after(); }
+  openFam(f: Family, keep = false): void { if (this.viewing) this.visit(0); this.stop(); this.desk = null; this.sel = -1; this.eng.select = -1; this.fam = this.fam === f && !keep ? null : f; this.snd.sfx(this.fam ? 'open' : 'close'); this.refresh(); }
+  openDesk(d: Desk): void { if (this.viewing) this.visit(0); this.stop(); this.fam = null; this.desk = this.desk === d ? null : d; this.seenDesk.add(d); this.snd.sfx(this.desk ? 'open' : 'close'); this.refresh(); }
+  choose(id: string): void {
+    const kd = kind(id); if (this.placing === id) { this.stop(); this.refresh(); return; } this.fam = kd.family; const can = canBuild(this.w, this.me, id); if (!can.ok) { this.say(can.why, true); this.refresh(); return; }
+    this.placing = id; this.sel = -1; this.eng.select = -1; this.seed++; this.snd.sfx('click'); this.hover(this.mouse.x, this.mouse.y); this.refresh();
+  }
+  stop(): void { this.placing = null; this.eng.ghost = null; this.el.place!.hidden = true; }
+  /** El ratón sobre la ciudad. */
+  hover(x: number, y: number): void {
+    this.mouse = { x, y }; const l = this.eng.pick(x / innerWidth, y / innerHeight); this.hoverLot = l; const e = this.eng, c = this.me, box = this.el.place!;
+    if (this.placing) {
+      const can = canPlace(c, this.placing, l); e.hover = l; e.hoverBad = !can.ok; e.ghost = l >= 0 && !c.lots[l] ? { kind: this.placing, lot: l, ok: can.ok, seed: this.seed } : null;
+      const s = l >= 0 && can.ok ? siteOf(c, l, this.placing) : null, kd = kind(this.placing), sm = s && (kd.homes || kd.family === 'services') ? smokeAt(c, l) : 0;
+      box.innerHTML = l < 0 ? '' : can.ok && s ? `<b>${kd.name}${s.mult === 1 ? '' : `: ${sign((s.mult - 1) * 100)} %`}</b>${s.notes.map((n) => `<span class="${s.mult < 1 ? 'bad' : 'lit'}">${esc(n)}</span>`).join('<br>')}${sm > 1 ? `<span class="bad">${sm > 2 ? 'Mucho humo aquí' : 'Llega humo'}</span>` : ''}` : `<span class="bad">${esc(can.ok ? '' : can.why)}</span>`; box.hidden = l < 0; box.style.left = `${Math.min(x, innerWidth - 290)}px`; box.style.top = `${Math.min(y, innerHeight - 160)}px`;
+    } else { e.hover = l; e.hoverBad = false; box.hidden = true; }
+  }
+  leave(): void { this.eng.hover = -1; this.eng.ghost = null; this.el.place!.hidden = true; }
+  /** Clic sobre la ciudad. `more`: seguir poniendo del mismo. */
+  tap(x: number, y: number, more: boolean): void {
+    this.hover(x, y); const l = this.hoverLot;
+    if (this.placing) { const id = this.placing, r = this.ses.do({ t: 'build', id, lot: l }); if (!r.ok) { this.say(r.why, true); return; } this.snd.sfx('build'); this.seed++; if (!more || !canBuild(this.w, this.me, id).ok) this.stop(); this.after(); this.hover(x, y); return; }
+    if (this.desk) { this.desk = null; this.refresh(); return; }
+    this.sel = l === this.sel ? -1 : l; this.eng.select = this.sel; if (this.sel >= 0) { this.fam = null; this.snd.sfx('open'); } this.refresh();
+  }
+  /** Vuelve un paso atrás. Devuelve si había algo que cerrar. */
+  back(): boolean { if (this.placing) this.stop(); else if (this.eraOpen) this.eraOpen = false; else if (this.desk) this.desk = null; else if (this.sel >= 0) { this.sel = -1; this.eng.select = -1; } else if (this.fam) this.fam = null; else if (this.viewing) { this.visit(0); return true; } else return false; this.snd.sfx('close'); this.refresh(); return true; }
+  key(k: string): boolean {
+    const i = '1234567890'.indexOf(k); if (i >= 0) { const f = FAMILIES[i]!; if (this.fam === f) { const list = this.kindsOf(f).filter((q) => canBuild(this.w, this.me, q.id).ok); if (list.length) { const at0 = list.findIndex((q) => q.id === this.placing); this.placing = null; this.choose(list[(at0 + 1) % list.length]!.id); return true; } } else this.openFam(f); return true; }
+    const d = DESKS.find((q) => q[3].toLowerCase() === k); if (d) { this.openDesk(d[0]); return true; }
+    if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); return true; }
+    return false;
+  }
+  center(l: number): void { this.eng.cam.go({ x: lotX(l), z: lotZ(l) }); }
+}

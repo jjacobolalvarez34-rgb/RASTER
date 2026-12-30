@@ -36,10 +36,10 @@ export function wants(w: World, c: City): Want[] {
   const g = gap('goods');
   if (c.era >= 2 && g > 0) out.push({ family: 'goods', weight: 1.1 + g * 2, why: 'Faltan bienes en las tiendas' });
   const quota = c.rep.quota + comingOf(c, (k) => k.quota ?? 0);
-  if (c.rep.quotaUsed > c.rep.quota * 0.88 || quota < c.people * 0.12) out.push({ family: 'trade', weight: 1.4, why: 'El comercio va al tope' });
+  if ((c.rep.quotaUsed > c.rep.quota * 0.88 && quota < c.people * (0.16 + 0.05 * c.era)) || quota < c.people * 0.12) out.push({ family: 'trade', weight: 1.4, why: 'El comercio va al tope' });
   const m = f.material.made + coming(c, 'material') - f.material.need - comingOf(c, (k) => k.uses?.material ?? 0);
   if (m < ([0, 7, 20, 48, 90][c.era] ?? 0)) out.push({ family: 'material', weight: 1.9 + (c.stock.material < 30 * c.era ? 1.2 : 0), why: 'Sin material no hay obras' });
-  if (c.rep.smoke > 1.1) out.push({ family: 'power', id: 'parque', weight: 1 + (c.rep.smoke - 1) * 0.9, why: 'El humo llega a las casas' });
+  if (c.rep.smoke > 1.1 && c.buildings.filter((b) => b.kind === 'parque').length < 4 + c.era * 2) out.push({ family: 'power', id: 'parque', weight: 1 + (c.rep.smoke - 1) * 0.9, why: 'El humo llega a las casas' });
   const count = (id: string): number => c.buildings.filter((b) => b.kind === id || b.next === id).length;
   if (c.era >= 2 && c.rep.security < c.people / 520 && c.people > 300) out.push({ family: 'power', id: 'cuartel', weight: 1.1, why: 'Hay muchos robos' });
   if (c.era >= 2 && count('radio') < 1) out.push({ family: 'power', id: 'radio', weight: 1, why: 'Sin influencia nadie te oye' });

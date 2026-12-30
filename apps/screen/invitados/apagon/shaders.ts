@@ -7,6 +7,7 @@ float h1(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract(
 uniform float st,T;uniform vec3 TM[11];uniform vec4 TP[2];uniform vec3 TG[8];
 #define LO TM[7]
 #define HI TM[8]
+float snow(float n){float k=TP[0].z;return smoothstep(.78-.68*k,.98-.62*k,n)*min(1.,k*2.5);}
 vec3 haze(float y){vec3 l=mix(LO*vec3(1.35,.42,.30),LO,smoothstep(.0,.6,st));return mix(l,HI,smoothstep(-10.,115.,y));}
 `;
 /** Lo que comparte todo lo que recibe luz. */
@@ -51,7 +52,7 @@ void main(){float K=C.a,sd=A.x,on=step(A.y,uS.x*1.25-.02);vec3 n=N,b=pal(C.rgb),
    vec3 t=texture(at,(vec2(mod(id,2.),floor(id/2.))+clamp(v,.01,.99))/vec2(2.,10.)).rgb;vec2 px=fract(vec2(max(S.x,S.z),S.y)*v*4.);t=mix(vec3(dot(t,vec3(.3,.6,.1))),t,max(TP[1].x,.55));t*=.72+.28*step(.14,px.x)*step(.14,px.y);b=t*.25;E+=t*2.1*uS.z*max(TP[1].y,.4);}else b=vec3(.03);}
  else if(K>5.5&&K<6.5){float li=step(h1(vec2(sd*91.,A.y*37.)),mix(.3,1.,st)*TP[0].x+.12)*step(.05,uS.x)*step(A.y*.6,uS.x);vec2 fr=abs(fract(u/vec2(W,S.y))-.5);b=mix(vec3(.05,.045,.04),vec3(.02,.02,.022),step(max(fr.x,fr.y),.42));g=.35;E+=li*TM[4]*(.7+.9*h1(vec2(sd*7.,3.)))*step(max(fr.x,fr.y),.44)*step(.04,fr.x)*1.15;}
  else if(K>7.5){vec2 br=q/vec2(.5,.25);br.x+=.5*mod(floor(br.y),2.);vec2 bf=fract(br);b*=1.-.22*max(step(bf.x,.10),step(bf.y,.16))*ce;b*=.86+.28*h1(floor(br)+sd);}
- if(n.y>.5)b=mix(b,vec3(.62,.67,.72)*TG[7].z,TP[0].z*smoothstep(.12,.36,z.r*.6+z2.g*.5));else if(K<.5||K>7.5)b=mix(b,vec3(.6,.65,.7)*TG[7].z,TP[0].z*.3*step(.72,z2.r)*step(fract(lp.y/S.y),.98));
+ if(n.y>.5)b=mix(b,vec3(.62,.67,.72)*TG[7].z,snow(z.r*.6+z2.g*.5));else if(K<.5||K>7.5)b=mix(b,vec3(.6,.65,.7)*TG[7].z,TP[0].z*.3*step(.72,z2.r)*step(fract(lp.y/S.y),.98));
  float vi=shade(w,Nw);
  vec3 I=Lc*vi*max(dot(Nw,L),0.)*2.6+haze(w.y)*1.6;
  vec3 lmC=texture(lm,w.xz/uCity+.5).rgb;
@@ -87,7 +88,7 @@ void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+6.5,li=floor(lc),a=(fr
  else if(me.r>.5)b=mix(vec3(.13,.105,.075),vec3(.050,.050,.048),paved)*(.7+.6*z1.r);
  float rd=river(g);float hw=9.+min(26.,max(0.,max(abs(g.x),abs(g.y))-240.)*.08);float wet=0.;
  if(rd<hw+3.4){float bank=rd+(z1.r-.5)*2.6;if(road>.5&&rd<hw+1.){b=mix(b,mix(vec3(.16,.11,.07),TM[0],paved)*(.75+.5*step(.1,fract(g.x*.5+g.y*.5))),.8);}else{b=mix(b,TG[3]*.8,smoothstep(hw+3.,hw+1.,bank));wet=smoothstep(hw+.5,hw-.4,bank);b=mix(b,TG[4]*(.6+.5*z.r),wet);}}
- b=mix(b,vec3(.60,.65,.70)*TG[7].z,TP[0].z*(1.-wet)*(1.-road*.55)*smoothstep(.10,.42,z1.r*.6+z2.g*.45));
+ b=mix(b,vec3(.60,.65,.70)*TG[7].z,(1.-wet)*(1.-road*.55)*snow(z1.r*.6+z2.g*.45));
  float vi=shade(w,vec3(0,1,0));vec3 I=Lc*vi*L.y*2.6*(1.-.5*wet)+haze(0.)*1.6;
  vec3 lmC=texture(lm,g/uCity+.5).rgb;I+=lmC*3.2;
  if(road>.5){

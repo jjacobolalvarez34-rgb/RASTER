@@ -11,6 +11,7 @@ export const RES: readonly Res[] = ['energy', 'water', 'food', 'material', 'good
 export const STOCKS: readonly Stock[] = ['water', 'food', 'material', 'goods'];
 export const BASE_PRICE: Record<Res, number> = { energy: 1, water: 1, food: 2, material: 3, goods: 5 };
 export const RES_NAME: Record<Res, string> = { energy: 'Energía', water: 'Agua', food: 'Comida', material: 'Material', goods: 'Bienes' };
+export const RES_THE: Record<Res, string> = { energy: 'la energía', water: 'el agua', food: 'la comida', material: 'el material', goods: 'los bienes' };
 export const FAMILIES: readonly Family[] = ['homes', 'food', 'water', 'energy', 'material', 'goods', 'money', 'trade', 'services', 'power'];
 export const FAMILY_NAME: Record<Family, string> = {
   homes: 'Vivienda', food: 'Comida', water: 'Agua', energy: 'Energía', material: 'Material', goods: 'Bienes', money: 'Negocios', trade: 'Comercio', services: 'Servicios', power: 'Poder',
@@ -108,8 +109,8 @@ export interface EraInfo { era: Era; name: string; says: string; people: number;
 export const ERAS: readonly EraInfo[] = [
   { era: 1, name: 'Barrio', says: 'Casas, huertas y un molino.', people: 0, money: 0, mat: 0, variety: 0, months: 0 },
   { era: 2, name: 'Industria', says: 'Ladrillo, carbón y sirenas.', people: 230, money: 450, mat: 80, variety: 7, months: 2 },
-  { era: 3, name: 'Concreto', says: 'Torres, deuda y secretos.', people: 800, money: 1500, mat: 240, variety: 9, months: 3 },
-  { era: 4, name: 'Neón', says: 'Todo prendido. Todo depende de todo.', people: 2100, money: 4200, mat: 600, variety: 11, months: 3 },
+  { era: 3, name: 'Concreto', says: 'Torres, deuda y secretos.', people: 700, money: 1250, mat: 210, variety: 9, months: 3 },
+  { era: 4, name: 'Neón', says: 'Todo prendido. Todo depende de todo.', people: 1700, money: 3300, mat: 480, variety: 11, months: 3 },
 ];
 
 export interface Doctrine { id: string; era: Era; name: string; good: string; bad: string; mods: Partial<Record<ModKey, number>> }

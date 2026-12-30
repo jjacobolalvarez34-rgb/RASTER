@@ -8524,7 +8524,7 @@ Las reglas y lo que se dejó por fuera están en D-176.
 
 **Qué se hizo**
 - **Nombre: APAGÓN,** por la falla en cascada: cuando una planta se cae y se lleva a las demás. Una búsqueda en la web no mostró otro juego con ese nombre; no es una revisión de marcas.
-- Las reglas están en `packages/games/apagon/`, separadas del dibujo: 41 edificios en cuatro etapas (Barrio, Industria, Concreto, Neón), cuatro grupos sociales, energía que se reparte por prioridad y distancia, mercado regional, invierno, 20 sucesos con decisiones, tres ciudades rivales, dos superpotencias, multinacionales, ocho formas de atacar y cuatro formas de ganar antes de tiempo.
+- Las reglas están en `packages/games/apagon/`, separadas del dibujo: 42 edificios en cuatro etapas (Barrio, Industria, Concreto, Neón), cuatro grupos sociales, energía que se reparte por prioridad y distancia, mercado regional, invierno, 20 sucesos con decisiones, tres ciudades rivales, dos superpotencias, multinacionales, ocho formas de atacar y cuatro formas de ganar antes de tiempo.
 - Las ciudades rivales usan las mismas reglas que quien juega.
 
 **Cómo se probó**
@@ -8533,3 +8533,21 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Se corrigió lo que se le criticó al documento: atacar solo daba pérdidas. Ahora un bloqueo cobra peaje y la gente que se va de una ciudad llega a otra.
 
 **Sigue:** el dibujo en 3D a partir del prototipo del dueño.
+
+## 2026-12-30 — Paso 238: APAGÓN, el dibujo y la interfaz
+
+**Pedido:** el mismo de la noche. Que el juego y su interfaz sean buenos, con mucha información que haga pensar pero que se entienda, sin bajar la calidad gráfica del prototipo.
+
+**Qué se hizo**
+- **La ciudad se dibuja en el navegador** con un motor propio, en `apps/screen/invitados/apagon/`. Cada etapa cambia la luz y los materiales; el invierno trae nieve y la crisis pone el cielo rojo. Con la cámara quieta la imagen se afina sola.
+- **La interfaz completa:** barra con lo que entra y sale, ayudante con primeros pasos y avisos, diez familias de edificios con retrato, cuatro escritorios (Economía, Gente, Región, Diario), seis capas sobre el mapa, ficha de cada edificio, sucesos con decisiones y visita a las ciudades rivales.
+- La ficha de un edificio dice por qué rinde poco: falta gente, clientes, energía o material.
+- Portada, partida nueva, ajustes, ayuda, pausa y final. La partida se guarda sola en el navegador.
+- **Reglas ajustadas:** repetir muchas veces el mismo negocio rinde cada vez menos, y la victoria por hegemonía solo cuenta desde Neón.
+
+**Cómo se probó**
+- 20 de 20 pruebas de las reglas, tipos y estilo limpios.
+- En el equipo del dueño, a 1366×768, unos 17 ms por cuadro en las cuatro etapas.
+- Con capturas de cada pantalla. En partidas de la máquina contra sí misma (7 por nivel), la ciudad del jugador ganó 6 en aprendiz, 1 en normal y ninguna en brutal.
+
+**Sin hacer todavía:** entrada animada, música y sonidos, aparecer en la web y una partida completa jugada a mano.

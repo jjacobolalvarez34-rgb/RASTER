@@ -1,0 +1,25 @@
+// APAGÓN: los íconos. Bloques y cortes a 45 grados en una rejilla de 24, como los edificios.
+const P: Record<string, string> = {
+  money: 'M4 6h16v12H4zM7 9v6h10V9zM10.5 9.8h3v4.4h-3z',
+  energy: 'M13 2 5 13h5l-2 9 11-13h-6l3-7z',
+  water: 'M12 2 6 10v6l3 4h6l3-4v-6zM9 11v4l2 2.6h1.5V16L11 14v-3z',
+  food: 'M11 22V9h2v13zM5 7l5 3v5l-5-3zM19 7l-5 3v5l5-3zM9.5 2h5v6L12 10 9.5 8z',
+  material: 'M3 13h8v7H3zM13 13h8v7h-8zM8 4h8v7H8z',
+  goods: 'M4 7l8-4 8 4v10l-8 4-8-4zM11 11 6 8.5v7l5 2.6zM18 8.5 13 11v7.1l5-2.6z',
+  people: 'M8 4h4v5H8zM5 11h10v9H5zM16 7h3v4h-3zM16.5 13H20v7h-3.5z',
+  confidence: 'M3 3h18v18H3zM6 6v5h5V6zM13 6v5h5V6zM6 13v5h5v-5z',
+  influence: 'M4 9h5l7-5v16l-7-5H4zM18 9h2v6h-2z',
+  homes: 'M12 3 2 12h3v9h5v-6h4v6h5v-9h3z',
+  services: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  trade: 'M3 8h11V4l7 6-7 6v-4H3zM3 18h18v3H3z',
+  power: 'M11 9h2v13h-2zM8 4l4-2 4 2v5H8zM3 3h2v7H3zM19 3h2v7h-2z',
+  play: 'M6 4l13 8-13 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', fast: 'M3 5l8 7-8 7zM12 5l9 7-9 7z', faster: 'M2 6l6 6-6 6zM9 6l6 6-6 6zM16 6l6 6-6 6z',
+  menu: 'M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z', close: 'M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z', lock: 'M7 10V6l3-3h4l3 3v4h2v11H5V10zM10 10h4V7l-1-1h-2l-1 1z',
+  up: 'M12 3l9 9h-5v9H8v-9H3z', down: 'M12 21l-9-9h5V3h8v9h5z', wrench: 'M14 3h5l-3 3v3h3l3-3v5l-4 3h-4l-7 7-4-4 7-7V6z', demolish: 'M3 19h18v2H3zM5 11h5v7H5zM11 14h4v4h-4zM13 3h3v6h5v3h-8zM17 14h3v4h-3z', off: 'M11 2h2v10h-2zM5 6l2 2v7l3 3h4l3-3V8l2-2 1 2v8l-5 5H9l-5-5V8z',
+  economy: 'M3 3h3v15h15v3H3zM8 12h3v5H8zM12.5 8h3v9h-3zM17 5h3v12h-3z', region: 'M9 2h6v5H9zM2 16h6v6H2zM16 16h6v6h-6zM11 8h2v4h6v3h-2v-1H7v1H5v-3h6z', news: 'M3 4h15v16H3zM5.500 6.500v4h10v-4zM5.500 13h10v1.500h-10zM5.500 16h7v1.500h-7zM19 8h2v12h-2z', bloc: 'M4 5h4v4H4zM10 3h4v4h-4zM16 5h4v4h-4zM3 11h6v9H3zM10 9h4v11h-4zM15 11h6v9h-6z',
+  layers: 'M12 2l10 5-10 5L2 7zM2 11l10 5 10-5v3l-10 5-10-5z', smoke: 'M8 21h6V10H8zM9 7l3-4h5l3 3-2 3h-6z', wear: 'M4 3h16v18H4zM12 3l-2 6 3 3-3 9h2l3-9-3-3 2-6z', eff: 'M12 4 3 13v5h3v-4l6-6 6 6v4h3v-5zM11 11h2v8h-2z', terrain: 'M2 20 9 7l4 7 3-5 6 11z', eye: 'M2 12l6-6h8l6 6-6 6H8zM10 9v6h4V9z',
+  alert: 'M12 2 1 21h22zM11 9h2v6h-2zM11 17h2v2h-2z', ok: 'M4 12l3-3 3 3 7-8 3 3-10 11z', sound: 'M3 9h5l5-5v16l-5-5H3zM16 8h2v8h-2zM20 5h2v14h-2z', mute: 'M3 9h5l5-5v16l-5-5H3zM16 9l2-2 5 8-2 2z',
+  spy: 'M2 12l6-6h8l6 6-6 6H8zM10 9v6h4V9z', propaganda: 'M4 9h5l7-5v16l-7-5H4zM18 9h2v6h-2z', lure: 'M4 4h4v5H4zM3 11h7v9H3zM11 12h5V8l6 6-6 6v-4h-5z', siege: 'M3 5h18v4H3zM5 9h3v11H5zM10.500 9h3v11h-3zM16 9h3v11h-3z', dump: 'M3 3h18v4H3zM11 8h2v5h5l-6 8-6-8h5z', sabotage: 'M10 8h4V5l3-3v3h3v3h-5v3l3 4v5l-3 2H9l-3-2v-5l4-4z', debt: 'M4 3h13l3 3v15H4zM7 7v2h8V7zM7 11v2h10v-2zM7 15v2h6v-2z', hack: 'M13 2 5 13h5l-2 9 11-13h-6l3-7zM2 2l2-1 18 20-2 1z',
+  help: 'M7 3h10l3 3v6l-6 3v2h-4v-4l6-3V7H8v3H4V6zM10 19h4v3h-4z', save: 'M3 3h14l4 4v14H3zM7 5v5h9V5zM7 14v5h10v-5z', star: 'M10 2h4v7h7v4h-7v9h-4v-9H3V9h7z', clock: 'M4 3h16v18H4zM11 7v7h6v-2h-4V7z',
+};
+export const icon = (id: string, cls = ''): string => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${P[id] ?? P.star!}"/></svg>`;

@@ -147,7 +147,7 @@ describe('APAGÓN: la partida', () => {
     const at4: number[] = [];
     const ends = [31, 32, 33].map((s) => { let seen = false; const w = play(s, 'normal', 0.9, (x) => { if (!seen && x.cities.some((c) => c.era === 4)) { seen = true; at4.push(monthOf(x)); } }); return w.over!.month; });
     for (const m of ends) { expect(m).toBeGreaterThan(70); expect(m).toBeLessThanOrEqual(120); }
-    for (const m of at4) { expect(m).toBeGreaterThan(55); expect(m).toBeLessThan(105); }
+    for (const m of at4) { expect(m).toBeGreaterThan(55); expect(m).toBeLessThan(110); }
   });
   it('quien no hace nada pierde', () => {
     const w = play(41, 'normal', -1);

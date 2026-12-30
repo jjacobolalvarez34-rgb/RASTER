@@ -1,12 +1,62 @@
-import { makeWorld, step, think, wants } from './rules.ts';
+// APAGÓN: arranque. Une la ciudad dibujada, las reglas, la interfaz y el sonido.
+import './ui.css';
 import { Engine } from './engine.ts';
-const e = new Engine(document.getElementById('city') as HTMLCanvasElement), q = new URLSearchParams(location.search);
-const w = makeWorld({ seed: Number(q.get('s') ?? 5), difficulty: 'aprendiz' });
-for (let i = 0, n = Number(q.get('m') ?? 0) * 4; i < n && !w.over; i++) { think(w, w.cities[0]!, 0.9); step(w); if (w.pending) w.pending = null; }
-void wants;
-e.sync(w, w.cities[Number(q.get('c') ?? 0)]!);
-e.cam.jump({ dist: Number(q.get('d') ?? 200), pitch: Number(q.get('p') ?? 0.55), yaw: Number(q.get('y') ?? 0.72) });
-if (q.has('e')) { e.era = e.eraTo = Number(q.get('e')); } if (q.has('co')) e.cold = e.coldTo = Number(q.get('co')); if (q.has('st')) e.mood = e.moodTo = Number(q.get('st'));
-const loop = (t: number): void => { requestAnimationFrame(loop); e.resize(innerWidth, innerHeight, devicePixelRatio); e.frame(t); };
+import { Menu } from './menu.ts';
+import { Session, options } from './session.ts';
+import { Sound } from './sound.ts';
+import { Ui } from './ui.ts';
+import { makeWorld, step, think, type World } from './rules.ts';
+
+const canvas = document.getElementById('city') as HTMLCanvasElement, root = document.getElementById('ui')!, home = document.getElementById('home')!;
+const eng = new Engine(canvas), snd = new Sound(), q = new URLSearchParams(location.search);
+let ses: Session | null = null, ui: Ui | null = null;
+void document.fonts.load('700 40px Archivo').then(() => { eng.letters(); });
+eng.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Deja jugar a la máquina `months` meses: para la ciudad del fondo y para las pruebas. */
+function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz'): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4 && !w.over; i++) { think(w, w.cities[0]!, 0.9); step(w); w.pending = null; } w.over = null; return w; }
+
+function play(w: World): void {
+  ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
+  ui = new Ui(root, eng, ses, snd); const u = ui, s = ses;
+  s.onStep = () => { eng.sync(w, w.cities[u.viewing]!); u.refresh(); snd.mood(s.me.confidence); };
+  u.onMenu = () => { s.hold('menu', true); s.save(); root.hidden = true; menu.pause(s, () => { s.hold('menu', false); root.hidden = false; }); };
+  u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
+  snd.scene(`era${s.me.era}`); eng.cam.speed = 1; eng.cam.goal.yaw = 0.72; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: 0.5 }); s.save(); u.refresh();
+}
+const menu = new Menu(home, eng, snd, { play, grown, leave: () => { ses = null; ui = null; root.hidden = true; } });
+
+// ---------- ratón, dedos y teclado ----------
+const held = new Map<number, { x: number; y: number; b: number }>(); let moved = 0, gap = 0; const keys = new Set<string>();
+canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); if (held.size === 1) moved = 0; gap = 0; snd.wake(); });
+canvas.addEventListener('pointermove', (e) => {
+  const p = held.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') ui?.hover(e.clientX, e.clientY); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (!ui) return;
+  if (held.size === 2) { const [a, b] = [...held.values()]; if (!a || !b) return; const d = Math.hypot(a.x - b.x, a.y - b.y); if (gap) eng.cam.zoom(gap / d); gap = d; eng.cam.pan(dx / 2, dy / 2, innerHeight); ui.seenCam++; return; }
+  if (moved < 6) return; ui.seenCam += 0.1; if (p.b === 2 || p.b === 1 || e.shiftKey) eng.cam.turn(-dx * 0.005, dy * 0.004); else eng.cam.pan(dx, dy, innerHeight);
+});
+const up = (e: PointerEvent): void => { const p = held.get(e.pointerId); held.delete(e.pointerId); if (p && moved < 6 && ui && e.type === 'pointerup') { if (p.b === 2) ui.back(); else if (p.b === 0) ui.tap(e.clientX, e.clientY, e.shiftKey || e.ctrlKey); } };
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => ui?.leave());
+canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!ui) return; ui.seenCam++; const f = Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), h = eng.pick(e.clientX / innerWidth, e.clientY / innerHeight); if (f < 1 && h >= 0) { const g = eng.cam.goal, k = (1 - f) * 0.7; g.x += (((h % 13) - 6) * 34 - g.x) * k; g.z += ((Math.floor(h / 13) - 6) * 34 - g.z) * k; } eng.cam.zoom(f); }, { passive: false });
+addEventListener('keydown', (e) => {
+  if ((e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type === 'text') return; if (menu.key(e)) return; const k = e.key.toLowerCase(); if (!ui || !ses || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ('wasdqe'.includes(k) || k.startsWith('arrow')) { keys.add(k); e.preventDefault(); return; }
+  if (e.repeat) return; if (k === ' ') { e.preventDefault(); ses.paused = !ses.paused; snd.sfx('click'); ui.refresh(); } else if (k === 'escape') { if (!ui.back()) ui.onMenu(); } else if (k === '+' || k === '=') eng.cam.zoom(0.85); else if (k === '-') eng.cam.zoom(1.18); else if (k === '.' || k === ',') { const v = [1, 2, 4], i = v.indexOf(ses.speed) + (k === '.' ? 1 : -1); ses.speed = v[Math.max(0, Math.min(2, i))]!; ses.paused = false; ui.refresh(); } else ui.key(k);
+});
+addEventListener('keyup', (e) => { keys.delete(e.key.toLowerCase()); }); addEventListener('blur', () => { keys.clear(); held.clear(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) ses?.save(); snd.volumes(); }); addEventListener('pagehide', () => { ses?.save(); }); addEventListener('pointerdown', () => { snd.wake(); }, { once: true });
+
+let last = 0, map = 0;
+function loop(t: number): void {
+  requestAnimationFrame(loop); const dt = Math.min(0.25, (t - last) / 1000); last = t; if (document.hidden) return;
+  eng.resize(innerWidth, innerHeight, devicePixelRatio); menu.frame(dt);
+  if (ses && ui) {
+    const c = eng.cam, sp = 560 * dt, on = (...k: string[]): boolean => k.some((x) => keys.has(x)); if (keys.size) { ui.seenCam += dt; c.pan((on('a', 'arrowleft') ? sp : 0) - (on('d', 'arrowright') ? sp : 0), (on('w', 'arrowup') ? sp : 0) - (on('s', 'arrowdown') ? sp : 0), innerHeight); if (on('q')) c.turn(-dt * 1.5); if (on('e')) c.turn(dt * 1.5); }
+    ses.advance(dt); ui.tick(); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); }
+  }
+  eng.frame(t);
+}
 requestAnimationFrame(loop);
-Object.assign(window, { e, w });
+if (q.has('m')) { const w = grown(Number(q.get('s') ?? 5), Number(q.get('m')), (q.get('dif') ?? 'aprendiz') as World['difficulty']); w.pending = null; menu.skip(); play(w); }
+else menu.intro(q.has('directo'));
+Object.assign(window, { apagon: { eng, menu, options, grown, play, get ses() { return ses; }, get ui() { return ui; } } });

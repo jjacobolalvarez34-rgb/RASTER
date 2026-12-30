@@ -1,5 +1,5 @@
 // APAGÓN: todo lo que una ciudad puede hacer. El mundo manda: cada orden dice si se pudo y, si no, por qué.
-import { DOCTRINES, ERAS, RES_NAME, kind, nextTier, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
+import { DOCTRINES, ERAS, RES_NAME, RES_THE, kind, nextTier, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { between, clamp, roll } from './rng.ts';
 import {
   BLOC_NAME, SIDE, TICKS, addMod, around, at, debtOf, modOf, monthOf, pact, place, tell,
@@ -156,7 +156,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       addMod(w, c, 'bloqueando', `Bloqueas a ${t.name}`, 'xQuota', 1.2, 4);
       grudge(w, c, t, 30);
       t.tally.hits++;
-      seenByHuman(`${c.name} bloquea la ${RES_NAME[r].toLowerCase()} de ${t.name}`, mine ? `Durante 4 meses no puedes comprar ni vender ${RES_NAME[r].toLowerCase()}. Vive de tu reserva o produce.` : 'Los barcos dan la vuelta en la bahía.');
+      seenByHuman(`${c.name} bloquea ${RES_THE[r]} de ${t.name}`, mine ? `Durante 4 meses no puedes comprar ni vender ${RES_NAME[r].toLowerCase()}. Vive de tu reserva o produce.` : 'Los barcos dan la vuelta en la bahía.');
       return yes(`${t.name} no comercia ${RES_NAME[r].toLowerCase()} por 4 meses`);
     }
     case 'dump': {

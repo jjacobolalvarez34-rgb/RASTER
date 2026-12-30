@@ -41,6 +41,11 @@ export function siteOf(c: City, lot: number, id: string): Site {
   }
   if (kd.family === 'goods' && fam('trade') > 0) { mult *= 1.12; notes.push('Junto al comercio: +12 %'); }
   if (kd.family === 'money' && fam('services') > 0) { mult *= 1.08; notes.push('Junto a un servicio: +8 %'); }
+  if (kd.family === 'trade' || kd.family === 'money') {
+    // Los negocios repetidos se quitan la clientela.
+    const n = c.buildings.reduce((a, b) => a + (b.kind === id && b.lot !== lot ? 1 : 0), 0) - 4;
+    if (n > 0) { const m = 1 / (1 + 0.07 * n); mult *= m; notes.push(`Ya hay ${String(n + 4)} iguales: −${String(Math.round((1 - m) * 100))} %`); }
+  }
   return { mult, notes };
 }
 const byLot = new WeakMap<Building[], Map<number, Building>>();

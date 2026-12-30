@@ -109,7 +109,7 @@ function judge(w: World): Over | null {
   if (you.fear >= FALL_MONTHS) return over(best(w, 1), 'caida');
   if (you.bailouts >= BAILOUTS) return over(best(w, 1), 'quiebra');
   for (const c of w.cities) {
-    c.reign = c.era >= 3 && shareOf(w, c) >= HEGEMONY ? c.reign + 1 : 0;
+    c.reign = c.era >= 4 && shareOf(w, c) >= HEGEMONY ? c.reign + 1 : 0;
     if (c.reign === 1) tell(w, c.human ? 'bien' : 'grave', `${c.name} mueve ${String(Math.round(shareOf(w, c) * 100))} % de la región`, c.human ? `Sostenlo ${String(REIGN)} meses y ganas.` : `Si lo sostiene ${String(REIGN)} meses, gana. Hay que frenarla.`, c.id);
     const v = c.buildings.find((b) => b.kind === 'vela' && b.work === 0);
     if (v && v.lit && v.hurt === 0 && !v.idle) c.candle++; else if (v) c.candle = Math.max(0, c.candle - 1);
