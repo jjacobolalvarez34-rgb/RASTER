@@ -8797,3 +8797,16 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - La hoja de las cartas ocupa el mismo ancho que las opciones.
 
 **Cómo se probó:** recorrido en el navegador con cero errores. 35 pruebas en verde con el balance del Paso 252; tipos y estilo limpios.
+
+## 2026-12-30 — Paso 254: APAGÓN, tráiler nuevo con los edificios de ahora
+
+**Qué se hizo**
+- Grabadas otra vez las 26 tomas de juego a 1920 × 1080, cuadro por cuadro, con las 64 construcciones. El logo, la música y los letreros son los mismos.
+- La toma del estadio y el casino es nueva. La del apagón de una sola torre volvió a la ciudad que tiene más aire entre edificios.
+- `trailer.mjs` y `trailer-montaje.py` aceptan `SALIDA` (carpeta de tomas), `PAGINA` (de dónde grabar) y `VIDEO` (archivo final), para no pisar un tráiler ya hecho.
+
+**Dónde está:** `.tmp/APAGON-videos/APAGON-trailer-2.mp4` y su copia para celular. El anterior sigue al lado, sin tocar.
+
+**Cómo se probó:** hojas con un cuadro cada 2,25 segundos, sin congelados ni cuadros negros. Dura 1 min 47 s. Volumen de −13,8 LUFS y picos de −1,5 dB. El sonido solo está medido: **falta que lo oiga una persona.**
+
+**Pendiente del usuario:** ver el tráiler y decir si la música le gusta.
