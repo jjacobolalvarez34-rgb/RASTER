@@ -78,7 +78,7 @@ describe('La repetición', () => {
     for (let i = 0; i < at(40); i++) {
       // Los mensajes llegan tarde, disparejos y a veces en desorden.
       for (let k = 0; k < mail.length; k++) if (mail[k]!.at <= i) { reel.hear(mail[k]!.v); mail.splice(k--, 1); }
-      if (i === at(12)) reel.tell((q) => dress(q, 2, q.racers[1]!.dents.map(() => 0.2), q.racers[1]!.parts.map(() => 0.3)));
+      if (i === at(12)) reel.tell((q) => dress(q, 2, Array.from(q.racers[1]!.dents, () => 0.2), Array.from(q.racers[1]!.parts, () => 0.3)));
       if (i === at(15)) { back(r, 0); reel.rescued(); }
       if (i === at(18)) reel.tell((q) => { q.time += 0.6; });
       if (i === at(20)) reel.tell((q) => { q.racers[2]!.fine = 10; });

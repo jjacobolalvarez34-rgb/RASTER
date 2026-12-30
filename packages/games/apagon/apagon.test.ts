@@ -214,7 +214,7 @@ describe('APAGÓN: entre ciudades', () => {
       expect(again.when(w, c)).toBe(0);
       w.tick += months * TICKS;
       expect(again.when(w, c), back).toBeGreaterThan(5);
-      for (let k = 0; k < again.choices.length; k++) { const x = structuredClone(w); x.pending = { event: back, data: {}, until: 0 }; expect(choose(x, k), back).not.toBeNull(); expect(again.when(x, you(x)), back).toBe(0); }
+      for (let k = 0; k < again.choices.length; k++) { const x = (JSON.parse(JSON.stringify(w)) as typeof w); x.pending = { event: back, data: {}, until: 0 }; expect(choose(x, k), back).not.toBeNull(); expect(again.when(x, you(x)), back).toBe(0); }
     }
   });
   it('las cartas tienen remitente, hablan con su voz y dejan firmado lo que dicen', () => {
@@ -292,7 +292,7 @@ describe('APAGÓN: la partida', { timeout: 40000 }, () => {
     expect(r.log[7]!.rows[0]!.points).toBe(2 * r.log[0]!.rows[0]!.points);
   });
   it('en el descanso el tiempo no corre hasta escoger una de las tres ayudas', () => {
-    const w = makeWorld({ seed: 6, mode: 'rondas' }); you(w).needsDoctrine = 0;
+    const w = makeWorld({ seed: 6, mode: 'rondas' }); you(w).needsDoctrine = null;
     months(w, ROUND_MONTHS + 3); expect(w.recess).toBeTruthy(); expect(new Set(w.recess!.perks).size).toBe(3); const t = w.tick; months(w, 2); expect(w.tick).toBe(t);
     const q = w.recess!, no = PERKS.find((p) => !q.perks.includes(p.id))!; expect(takePerk(w, no.id)).toBeNull(); expect(w.recess).toBeTruthy();
     expect(q.perks.some((id) => PERKS.find((p) => p.id === id)!.fit.includes(q.next))).toBe(true); for (const g of GOALS) expect(PERKS.some((p) => p.fit.includes(g.id))).toBe(true);
