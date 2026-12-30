@@ -1972,3 +1972,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** el juego se llama por la falla en cascada y antes casi no ocurría. Así el apagón se puede prever y evitar, y es una decisión: gastar en plantas de sobra o arriesgarse.
 
 **Qué implica:** en Aprendiz el riesgo es la mitad. Las reglas están en `packages/games/apagon/grid.ts`.
+
+## D-200: en APAGÓN la interfaz vive en las esquinas y cada edificio dice lo suyo
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** la barra de abajo se cambia por una cuadrícula en la esquina, junto al mapa. Los avisos y las noticias se pliegan. El estado de cada edificio se muestra con una señal encima de él. El verde se usa solo para lo que sube o se gana.
+
+**Por qué:** el dueño vio la pantalla muy llena y la ciudad muy quieta. En una pantalla de 1366×681 la barra y las fichas tapaban media ciudad.
+
+**Qué implica:** lo que se mueve se dibuja en la capa viva (`alive.ts`), encima de la imagen quieta que se afina sola. Nada animado debe entrar en la ciudad quieta: obligaría a dibujarla completa en cada cuadro.

@@ -7,7 +7,7 @@ export type Ink = string;
 export type Skin = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
 export interface Cube { x: number; y: number; z: number; w: number; h: number; d: number; r: number; g: number; b: number; k: Skin; s: number; u: number }
 export interface Glow { x: number; y: number; z: number; r: number; g: number; b: number; f: number }
-/** Luces y humos vivos: 0 farola o antena, 3 dron, 4 fuego, 5 humo de chimenea, 6 vapor. */
+/** Luces y humos vivos: 0 farola o antena, 3 dron, 4 fuego, 5 humo de chimenea, 6 vapor, 8 humo de cocina. */
 export interface Spark { x: number; y: number; z: number; t: number; s: number; c: number; v: number; u: number }
 /** Algo que gira o se mueve: aspas, grúas. */
 export interface Mover { x: number; y: number; z: number; w: number; h: number; d: number; r: number; g: number; b: number; kind: number; s: number }
@@ -125,7 +125,8 @@ export class Kit {
     this.add(x, 0, z, w + 0.4, 0.4, d + 0.4, 'c4'); this.add(x, 0.4, z, w, h - 0.4, d, wall, 8);
     const T: Box = [x, z, w, d], n = 4, span = (turn ? w : d) + 1.2;
     for (let i = 0; i < n; i++) { const s = span * (1 - i / n); if (turn) this.add(x, h + i * 0.5, z, s, 0.55, d + 0.9, tile, 8); else this.add(x, h + i * 0.5, z, w + 0.9, 0.55, s, tile, 8); }
-    if (this.r() < 0.6) this.add(x + w * 0.28, h + 0.6, z + d * 0.18, 0.7, 2.2, 0.7, '#6f4334', 8);
+    // El humo no usa el azar de la casa: si lo usara, cambiaría la forma de todo lo que viene después.
+    if (this.r() < 0.6) { this.add(x + w * 0.28, h + 0.6, z + d * 0.18, 0.7, 2.2, 0.7, '#6f4334', 8); const s = Math.abs(Math.sin(x * 12.9 + z * 78.2)) % 1; if (s > 0.35) for (let i = 0; i < 5; i++) this.out.sparks.push({ x: x + w * 0.28, y: h + 2.8, z: z + d * 0.18, t: 8, s: (s * 7 + i * 0.37) % 1, c: 0, v: 0, u: i / 5 + s * 0.1 }); }
     const door = this.ri(0, 3);
     for (let f = 0; f < 4; f++) {
       const L = Kit.len(T, f);

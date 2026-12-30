@@ -3,7 +3,7 @@ import { BRICK, CLOTH, CON, Kit, LEAF, MET, PAINT, TILE, WOOD, type Box, type Bu
 
 type Make = (k: Kit) => void;
 const slab = (k: Kit, c: Ink = 'm3'): void => { k.add(0, 0, 0, 25, 0.4, 25, c); };
-const yard = (k: Kit): void => { k.add(0, 0, 0, 24.6, 0.12, 24.6, '#6b5b45'); };
+const yard = (k: Kit): void => { k.add(0, 0, 0, 24.6, 0.12, 24.6, '#6d6a55'); };
 
 // Las siete estructuras grandes del prototipo.
 function modular(k: Kit, x: number, z: number, w: number, d: number, top: number, c: Ink): [Box, number] {
@@ -310,10 +310,10 @@ export function wild(terrain: string, seed: number, fine: number, near: boolean)
   else { for (let i = 0; i < n(8); i++) k.add(k.rr(-15, 15), 0, k.rr(-15, 15), k.rr(0.4, 1.1), k.rr(0.2, 0.7), k.rr(0.4, 1), k.el(['#6c7a42', '#77753f', '#5f6b3a'])); if (k.r() < 0.5) k.tree(k.rr(-12, 12), k.rr(-12, 12), k.rr(3.6, 6)); }
   return k.out;
 }
-/** Andamio y grúa mientras hay obra. */
+/** Andamio y torre de la grúa mientras hay obra. El brazo gira: va en alive.ts. */
 export function crane(seed: number, h: number): Built {
   const k = new Kit(seed, 1, 2), H = h + 9;
-  lattice(k, 10.6, -10.6, 1.5, 0, H, 'ox'); k.add(6, H, -10.6, 22, 0.7, 0.9, 'ox'); k.add(13.6, H - 1.4, -10.6, 2, 2, 1.8, 'c6'); k.add(10.6, H + 0.7, -10.6, 0.4, 3, 0.4, 'ox'); k.add(-1, H - 6, -10.6, 0.1, 6, 0.1, 'm1'); k.add(-1, H - 7, -10.6, 1.5, 1, 1.5, 'c7'); k.spark(10.6, H + 4, -10.6, 0, 0, 0, 0.02);
+  lattice(k, 10.6, -10.6, 1.5, 0, H, '#f2b632'); k.out.top = H;
   for (let i = 0; i < 8; i++) k.crate(k.rr(-12, 12), k.r() < 0.5 ? -12 : 12);
   for (let y = 0; y < Math.min(h, 40); y += 2.6) for (const g of [-1, 1]) { k.add(g * 12.4, y + 2.4, 0, 0.7, 0.12, 24.6, WOOD[1]!); k.add(0, y + 2.4, g * 12.4, 24.6, 0.12, 0.7, WOOD[1]!); }
   for (let a = -12; a <= 12; a += 4) for (const g of [-1, 1]) { k.add(g * 12.4, 0, a, 0.14, Math.min(h, 40), 0.14, 'm4'); k.add(a, 0, g * 12.4, 0.14, Math.min(h, 40), 0.14, 'm4'); }

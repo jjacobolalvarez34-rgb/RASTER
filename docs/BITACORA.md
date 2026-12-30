@@ -8856,3 +8856,24 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Queda por revisar:** por rondas, Normal (2 de 16) y Difícil (3 de 14) no se distinguen.
 
 **Dónde quedó:** volvió el dueño. Despertadores apagados.
+
+## 2026-12-30 — Paso 258: APAGÓN se mueve, la ciudad se separa del terreno y la pantalla se despeja
+
+**Qué pidió el dueño:** los edificios estaban muy quietos, no se distinguía ciudad de terreno, faltaban señales encima de los edificios, los números de arriba debían ponerse verdes al ganar y rojos al perder, las noticias debían abrirse y cerrarse, el menú de abajo podía ir en cuadrícula y el mapa pequeño no se veía bien.
+
+**Qué se hizo**
+- **Movimiento** (`alive.ts`): la grúa gira y sube carga mientras hay obra, con obreros, polvo y soldadura. Lo dañado arde con humo negro y llega un camión de bomberos; cuando ya casi vuelve, solo humea. Hay carros, camiones y buses por su carril, gente por los andenes, bandadas, humo de cocina y brillo en el río. Al terminar una obra sale una nube de polvo.
+- **Color:** en Barrio e Industria el sol ya no lo tiñe todo de naranja. El pasto es verde, el río azul, las calles más oscuras y cada lote tiene andén claro.
+- **Señales** (`signs.ts`): dañado, sin energía, en obra con meses y avance, qué recurso falta, desgastado, sin gente, apagado y se puede mejorar. Máximo 14 a la vez, lo grave primero. Al pasar el ratón sale el nombre del edificio y cuánto rinde.
+- **Números:** destello verde o rojo cuando cambian, y lo que entra o sale al mes queda en verde o rojo.
+- **Avisos, primeros pasos y noticias** se abren y se cierran, y el juego recuerda cómo quedaron. La tecla V hace todo a la vez. Las noticias muestran el título y se abren para leerlas.
+- **Cuadrícula:** la barra de lado a lado se fue. En la esquina quedan el mapa y una cuadrícula de 5 por 3. Al abrir una familia salen sus edificios en otra cuadrícula, y la ficha completa solo del que se señala.
+- **Mapa pequeño** (`minimap.ts`): con calles, río, cultivos y bosque, un color por familia, y gira con la cámara.
+- «Menos movimiento», en Ajustes, ahora sí quita carros, gente, pájaros y humo. Antes el ajuste lo prometía y no lo hacía. El fuego y las obras se quedan, porque avisan de algo.
+
+**Cómo se probó**
+- Capturas de las cuatro etapas, la portada y el arranque a 1366×681, y la interfaz a 1024×640 y 1920×1000.
+- 60 cuadros por segundo con la cámara quieta en las cuatro etapas, hasta con 71 edificios.
+- 597 toques al azar en cuatro etapas, sin errores. 36 pruebas de reglas, tipos y estilo en verde.
+
+**Dónde quedó:** listo para que el dueño recargue la página y opine. El tráiler muestra la versión vieja: hay que grabarlo otra vez cuando esté la música nueva.

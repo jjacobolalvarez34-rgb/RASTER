@@ -54,7 +54,7 @@ function loop(t: number): void {
   eng.resize(innerWidth, innerHeight, devicePixelRatio); menu.frame(dt);
   if (ses && ui) {
     const c = eng.cam, sp = 560 * dt, on = (...k: string[]): boolean => k.some((x) => keys.has(x)); if (keys.size) { ui.seenCam += dt; c.pan((on('a', 'arrowleft') ? sp : 0) - (on('d', 'arrowright') ? sp : 0), (on('w', 'arrowup') ? sp : 0) - (on('s', 'arrowdown') ? sp : 0), innerHeight); if (on('q')) c.turn(-dt * 1.5); if (on('e')) c.turn(dt * 1.5); }
-    eng.dodge(dt); ses.advance(dt); ui.tick(); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); }
+    eng.dodge(dt); ses.advance(dt); ui.tick(); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); } else if (eng.stats.mode === 'mueve') ui.minimap();
   }
   eng.frame(t);
 }

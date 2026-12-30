@@ -1,14 +1,16 @@
 // APAGÓN: la interfaz. Solo pregunta y ordena; quien decide si se puede son las reglas.
 import {
-  BLOCS, BLOC_NAME, CALM_MONTHS, DOCTRINES, PERKS, ROUNDS, ERAS, FAMILIES, FAMILY_NAME, GRID_NAME, HEGEMONY, KINDS, LOAD_LIMIT, LOTS, MATCH_MONTHS, MAX_HIRED, OPS, PEOPLE, RES, RES_NAME, SIDE, TICKS, VOTES, WORKING,
+  BLOCS, BLOC_NAME, CALM_MONTHS, DOCTRINES, PERKS, ROUNDS, ERAS, FAMILIES, FAMILY_NAME, GRID_NAME, HEGEMONY, KINDS, LOAD_LIMIT, LOTS, MATCH_MONTHS, MAX_HIRED, OPS, PEOPLE, RES, RES_NAME, TICKS, VOTES, WORKING,
   goalOf, roundLeft, standing, around, at, balanceOf, bankDebt, busy, canBuild, canOp, canPlace, canUpgrade, caughtChance, creditOf, creditorOf, crewPrice, crewWage, crews, dateOf, debtOf, eraNeeds, eventOf, feeOf, giftPrice, cash, indexOf, kind, loadOf, monthOf, nextTier, nextVote,
   opPrice, pact, pactMood, persona, planOf, priceOf, rateOf, repairPrice, riskOf, shareOf, siegeOn, siteOf, smokeAt, spareOf, topUp, upkeepOf, votesOf, wants, wayOut, winners, weights,
   type Bloc, type City, type Cmd, type Family, type Goal, type Grid, type Kind, type Op, type Res, type Stock, type TradeMode, type World,
 } from './rules.ts';
 import type { Engine } from './engine.ts';
 import { lotX, lotZ } from './engine.ts';
+import { MiniMap } from './minimap.ts';
+import { Signs, signsOf } from './signs.ts';
 import { icon } from './icons.ts';
-import { options, type Session } from './session.ts';
+import { options, saveOptions, type Session } from './session.ts';
 import type { Sound } from './sound.ts';
 import { onThumbs, thumb } from './thumb.ts';
 
@@ -39,8 +41,8 @@ const LUZ = [255, 170, 84], RED = [255, 78, 46], CAL = [190, 184, 172], BLUE = [
 const FIRST_CHOICE = 4;
 const TIPS: { id: string; title: string; text: string; done: (u: Ui) => boolean }[] = [
   { id: 'mover', title: 'Mira alrededor', text: 'Arrastra para mover el mapa, rueda para acercarte y clic derecho para girar. También sirven W A S D y Q E.', done: (u) => u.seenCam > 3 },
-  { id: 'casa', title: 'Tu primera obra', text: 'Abre Vivienda abajo, escoge Caserío y ponlo al lado de lo que ya hay. Sin casas nadie llega, sin gente nadie trabaja.', done: (u) => u.me.tally.built > 0 || u.me.buildings.some((b) => b.work > 0) },
-  { id: 'consejo', title: 'A la izquierda está lo urgente', text: 'La lista de abajo dice qué está fallando y por qué. Tócala y te abre lo que sirve para arreglarlo.', done: (u) => u.usedAdvice },
+  { id: 'casa', title: 'Tu primera obra', text: 'Abre Vivienda en la cuadrícula, escoge Caserío y ponlo al lado de lo que ya hay. Sin casas nadie llega, sin gente nadie trabaja.', done: (u) => u.me.tally.built > 0 || u.me.buildings.some((b) => b.work > 0) },
+  { id: 'consejo', title: 'Lo urgente está en Avisos', text: 'Dice qué está fallando. Toca uno y te abre lo que sirve para arreglarlo. Si estorban, se cierran con un toque.', done: (u) => u.usedAdvice },
   { id: 'energia', title: 'Todo se enchufa', text: 'Arriba, cada número trae lo que entra y lo que sale al mes. Cada obra gasta energía: si queda en negativo hay apagones. Ten otro molino antes de que falte. Lejos de otros edificios rinde 50 % más.', done: (u) => u.me.buildings.filter((b) => kind(b.kind).family === 'energy').length > 1 },
   { id: 'comercio', title: 'Nadie vive solo', text: 'Lo que sobra se vende y lo que falta se compra, hasta donde aguante tu cupo de comercio. Un mercado lo sube. Mira Economía.', done: (u) => u.seenDesk.has('economy') },
   { id: 'etapa', title: 'La siguiente etapa', text: 'Toca el nombre de tu ciudad, arriba a la izquierda: ahí está lo que falta para pasar a Industria y cómo se gana.', done: (u) => u.seenEra },
@@ -51,17 +53,18 @@ export class Ui {
   private outWas = 0; seenCam = 0; usedAdvice = false; seenEra = false; seenDesk = new Set<Desk>();
   onMenu: () => void = () => undefined; onEnd: () => void = () => undefined; onEra: (era: number) => void = () => undefined;
   private readonly el: Record<string, HTMLElement> = {}; private readonly was = new Map<HTMLElement, string>(); private down = false; private queued = false;
-  private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private ordering: Grid | null = null;
+  private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private peek = ''; private unread = 0; private signs!: Signs; private mini!: MiniMap; private vals: Record<string, number> = {}; private readonly beats = new Map<string, { d: number; at: number }>(); private ordering: Grid | null = null;
   constructor(readonly root: HTMLElement, readonly eng: Engine, readonly ses: Session, readonly snd: Sound) {
-    root.innerHTML = ['bar', 'advice', 'toasts', 'legend', 'cards', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
+    root.innerHTML = ['signs', 'bar', 'advice', 'toasts', 'legend', 'cards', 'info', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
     for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
     onThumbs(() => { this.refresh(); });
-    this.el.toasts!.hidden = false; this.el.map!.innerHTML = `<canvas width="156" height="156"></canvas><div class="modes"></div>`;
+    this.el.toasts!.hidden = this.el.signs!.hidden = false; this.el.toasts!.innerHTML = '<button class="fold" data-do="feed"></button><div class="list"></div>'; this.el.map!.innerHTML = `<canvas aria-label="Mapa"></canvas><div class="modes"></div>`; this.mini = new MiniMap(this.el.map!.querySelector('canvas')!, eng); this.signs = new Signs(this.el.signs!, eng);
     root.addEventListener('pointerdown', () => { this.down = true; }); addEventListener('pointerup', () => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); });
     root.addEventListener('click', (e) => { this.click(e); }); root.addEventListener('input', (e) => { this.input(e.target as HTMLInputElement); });
-    root.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest('button'); if (t && !(t as HTMLButtonElement).disabled && t !== (e.relatedTarget as Element | null)?.closest?.('button')) this.snd.sfx('over'); this.showTip((e.target as Element).closest('[data-tip]')); });
-    root.addEventListener('pointerleave', () => { this.showTip(null); });
-    this.el.map!.querySelector('canvas')!.addEventListener('click', (e) => { const r = (e.target as HTMLElement).getBoundingClientRect(); this.eng.cam.go({ x: ((e.clientX - r.left) / r.width - 0.5) * SIDE * 34, z: ((e.clientY - r.top) / r.height - 0.5) * SIDE * 34 }); });
+    root.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest('button'); if (t && !(t as HTMLButtonElement).disabled && t !== (e.relatedTarget as Element | null)?.closest?.('button')) this.snd.sfx('over'); this.showTip((e.target as Element).closest('[data-tip]')); this.look((e.target as Element).closest<HTMLElement>('#cards [data-do=card]')?.dataset.v ?? ''); });
+    root.addEventListener('focusin', (e) => { this.look((e.target as Element).closest<HTMLElement>('#cards [data-do=card]')?.dataset.v ?? ''); });
+    root.addEventListener('pointerleave', () => { this.showTip(null); this.look(''); });
+    this.el.map!.querySelector('canvas')!.addEventListener('click', (e) => { const r = (e.target as HTMLElement).getBoundingClientRect(); this.eng.cam.go(this.mini.toCity((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)); });
     this.newsAt = ses.world.news.length; this.eraWas = ses.me.era;
   }
   get w(): World { return this.ses.world; } get me(): City { return this.ses.me; }
@@ -73,29 +76,29 @@ export class Ui {
     const c = this.me; this.root.classList.toggle('cine', this.cine);
     if (c.era !== this.eraWas) { this.eraWas = c.era; this.onEra(c.era); }
     const out = c.rep.dark / Math.max(1, c.buildings.length); if (out > this.outWas + 0.1) { this.snd.sfx('dark'); this.outWas = out; } else if (this.outWas > 0.1 && out < 0.04) { this.snd.sfx('power'); this.outWas = 0; } else this.outWas = Math.min(this.outWas, out);
-    this.put('bar', this.bar(c)); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing && !this.placing ? this.cards(c) : ''); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
+    this.put('bar', this.bar(c)); this.beat(c); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing ? this.cards(c) : ''); this.look(this.peek); this.signs.set(this.viewing || this.desk ? [] : signsOf(this.w, c)); this.root.classList.toggle('desking', !!this.desk); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
     const v = this.viewing ? this.w.cities[this.viewing] : null; this.put('banner', v ? `<span>Estás viendo ${esc(v.name)}</span><button class="btn" data-do="home">Volver a ${esc(c.name)}</button>` : '');
     this.modal(); this.minimap(); this.paintLayer(); this.news();
   }
-  tick(): void { const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
+  tick(): void { this.signs.place(); const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
 
   // ---------- barra ----------
   private bar(c: City): string {
     const r = c.rep, f = r.flow, w = this.w, net = r.money.reduce((a, l) => a + l.value, 0), needs = eraNeeds(c), ready = c.era < 4 && !c.eraWork && needs.every((n) => n.ok);
-    const cell = (id: string, name: string, big: string, small: string, cls: string, t: string): string => `<div class="cell ${cls} c-${id}"${t}>${icon(id)}<b>${big}</b><span class="k">${small}</span><span hidden>${name}</span></div>`;
+    const cell = (id: string, name: string, big: string, small: string, cls: string, t: string, way = 0): string => `<div class="cell ${cls} c-${id}"${t}>${icon(id)}<b>${big}</b><span class="k ${way > 0 ? 'gana' : way < 0 ? 'pierde' : ''}">${small}</span><span hidden>${name}</span></div>`;
     const stock = (x: Stock): string => {
       const q = f[x], d = q.made + q.bought - q.used - q.sold, months = q.need > 0.5 ? c.stock[x] / q.need : 99, siege = siegeOn(w, c, x);
-      return cell(RICON[x], RES_NAME[x], num(c.stock[x]), siege ? 'bloqueo' : sign(d) || '0', q.short > 0.5 || siege ? 'bad' : months < 1 && d < 0 ? 'warn' : '', tip(`${RES_NAME[x]}|${num(c.stock[x])}`, `Se produce|${sign(q.made)}`, `Se compra|${sign(q.bought)}`, `Se gasta|${sign(-q.used)}`, `Se vende|${sign(-q.sold)}`, q.short > 0.5 ? `Falta|${num(q.short)}` : '', q.need > 0.5 ? `Alcanza para|${months > 24 ? 'más de 2 años' : `${(Math.round(months * 10) / 10).toLocaleString('es-CO')} meses`}` : ''));
+      return cell(RICON[x], RES_NAME[x], num(c.stock[x]), siege ? 'bloqueo' : sign(d) || '0', q.short > 0.5 || siege ? 'bad' : months < 1 && d < 0 ? 'warn' : '', tip(`${RES_NAME[x]}|${num(c.stock[x])}`, `Se produce|${sign(q.made)}`, `Se compra|${sign(q.bought)}`, `Se gasta|${sign(-q.used)}`, `Se vende|${sign(-q.sold)}`, q.short > 0.5 ? `Falta|${num(q.short)}` : '', q.need > 0.5 ? `Alcanza para|${months > 24 ? 'más de 2 años' : `${(Math.round(months * 10) / 10).toLocaleString('es-CO')} meses`}` : ''), siege ? -1 : Math.round(d));
     };
     const e = f.energy, bal = e.made - e.need;
     const speeds = ([[1, 'play', 'Normal'], [2, 'fast', 'Rápido'], [4, 'faster', 'Muy rápido']] as const).map(([v, i, n]) => `<button class="sq ${!this.ses.paused && this.ses.speed === v ? 'on' : ''}" data-do="speed" data-v="${v}" aria-label="${n}"${tip(`${n}|×${v}`)}>${icon(i)}</button>`).join('');
     return `<button class="town ${ready ? 'go' : ''}" data-do="era"${tip('Etapa, metas y cómo se gana')}><b>${esc(c.name)}</b><span class="k">${c.eraWork ? `Obra mayor: ${mes(Math.ceil(c.eraWork / TICKS))}` : ready ? `Lista para ${ERAS[c.era]!.name}` : `${ERAS[c.era - 1]!.name} · ${needs.length ? `${needs.filter((n) => n.ok).length} de ${needs.length}` : 'última etapa'}`}</span></button><div class="cells">${[
-      cell('money', 'Dinero', num(c.money), sign(net) || '0', c.money < 40 ? 'bad' : net < 0 ? 'warn' : '', tip(`Dinero|${num(c.money)}`, ...r.money.filter((l) => Math.abs(l.value) >= 0.5).map((l) => `${l.label}|${sign(l.value)}`), `Queda al mes|${sign(net)}`)),
+      cell('money', 'Dinero', num(c.money), sign(net) || '0', c.money < 40 ? 'bad' : net < 0 ? 'warn' : '', tip(`Dinero|${num(c.money)}`, ...r.money.filter((l) => Math.abs(l.value) >= 0.5).map((l) => `${l.label}|${sign(l.value)}`), `Queda al mes|${sign(net)}`), Math.round(net)),
       cell('energy', 'Energía', `${sign(bal)}`, e.made + e.need > 1998 ? `usa ${pct(loadOf(c))}` : `${num(e.made)}/${num(e.need)}`, r.dark ? 'bad' : loadOf(c) > LOAD_LIMIT ? 'warn' : '', tip(`Se genera|${num(e.made)}`, `Se necesita|${num(e.need)}`, `Carga de la red|${pct(loadOf(c))}`, `Si falla la planta mayor|${spareOf(c) >= 1 ? 'aguanta' : `cubres ${pct(Math.max(0, spareOf(c)))}`}`, e.bought > 0.5 ? `Se compra|${num(e.bought)}` : '', e.sold > 0.5 ? `Se vende|${num(e.sold)}` : '', r.store ? `Baterías|${num(c.charge)} de ${num(r.store)}` : '', r.dark ? `A oscuras|${r.dark} edificios` : '', r.fuel < 90 ? `Combustible para|${r.fuel > 24 ? 'más de 2 años' : `${(Math.round(r.fuel * 10) / 10).toLocaleString('es-CO')} meses`}` : '')),
       stock('water'), stock('food'), stock('material'), stock('goods'),
       cell('people', 'Gente', heads(c.people), `de ${heads(r.homes)}`, '', tip(`Habitantes|${heads(c.people)}`, `Viviendas para|${heads(r.homes)}`, `En edad de trabajar|${heads(c.people * WORKING)}`, `Empleos|${heads(r.jobs)}`, `Servicios para|${heads(r.serves)}`)),
       cell('confidence', 'Confianza', `${Math.round(c.confidence)}`, `/100`, c.confidence < 30 ? 'bad' : c.confidence < 45 ? 'warn' : '', tip('Confianza de la ciudad, de 0 a 100', ...BLOCS.filter((b) => weights(c)[b] > 0).map((b) => `${BLOC_NAME[b]} (pesa ${pct(weights(c)[b])})|${Math.round(c.blocs[b])}`), 'Por debajo de 20 durante 6 meses, pierdes')),
-      cell('influence', 'Influencia', num(c.influence), sign(r.influence, 1), '', tip('Influencia', 'Sirve para espiar, pactar, atacar y votar en la Liga', `Entra al mes|${sign(r.influence, 1)}`)),
+      cell('influence', 'Influencia', num(c.influence), sign(r.influence, 1), '', tip('Influencia', 'Sirve para espiar, pactar, atacar y votar en la Liga', `Entra al mes|${sign(r.influence, 1)}`), r.influence),
     ].join('')}</div><div class="clock"><div class="when"${tip(w.round ? `Ronda ${w.round.n} de ${ROUNDS}|quedan ${mes(roundLeft(w))}` : w.mode === 'infinito' ? `Mes|${monthOf(w) + 1}` : `Mes|${monthOf(w) + 1} de ${MATCH_MONTHS}`, `Próxima votación de la Liga|en ${mes(nextVote(monthOf(w)) - monthOf(w))}`)}><b>${dateOf(w)}</b><i></i></div><button class="sq ${this.ses.paused ? 'on' : ''}" data-do="pause" aria-label="Pausa"${tip('Pausa|Espacio')}>${icon('pause')}</button>${speeds}<button class="sq" data-do="menu" aria-label="Menú">${icon('menu')}</button></div>`;
   }
 
@@ -120,11 +123,13 @@ export class Ui {
   }
   private advice(c: City): string {
     if (this.desk || this.viewing) return ''; const out: string[] = [], byRound = !!this.w.round; let tight = byRound ? 1 : 0; if (byRound) out.push(this.round());
-    if (options.tips && monthOf(this.w) < 30 && this.w.mode !== 'infinito') { const past = TIPS.reduce((n, t, k) => (t.done(this) ? k : n), -1); TIPS.forEach((t, k) => { if (k <= past) this.w.doneEvents[`tip:${t.id}`] = 1; }); const i = TIPS.findIndex((t) => !this.w.doneEvents[`tip:${t.id}`]), t = TIPS[i]; if (t) { out.push(`<div class="tip"><span class="k">Primeros pasos, ${i + 1} de ${TIPS.length}</span><b>${t.title}</b><p>${t.text}</p><button data-do="tips-off">No mostrar más</button></div>`); if (byRound) tight = 2; } }
-    out.push(...this.threats(c).slice(0, 3 - tight)); const go = this.missing(c); if (go) out.push(go);
+    if (options.tips && monthOf(this.w) < 30 && this.w.mode !== 'infinito') { const past = TIPS.reduce((n, t, k) => (t.done(this) ? k : n), -1); TIPS.forEach((t, k) => { if (k <= past) this.w.doneEvents[`tip:${t.id}`] = 1; }); const i = TIPS.findIndex((t) => !this.w.doneEvents[`tip:${t.id}`]), t = TIPS[i]; if (t) { out.push(options.steps ? `<div class="tip"><button class="fold" data-do="steps" aria-expanded="true">Primeros pasos, ${i + 1} de ${TIPS.length}${icon('fold')}</button><b>${t.title}</b><p>${t.text}</p><button class="never" data-do="tips-off">No mostrar más</button></div>` : `<button class="tip shut" data-do="steps" aria-expanded="false"${tip(t.title, t.text)}><b>Paso ${i + 1}: ${t.title}</b>${icon('fold')}</button>`); if (byRound) tight = 2; } }
+    const first = out.length; out.push(...this.threats(c).slice(0, 3 - tight)); const go = this.missing(c); if (go) out.push(go);
     const seen = new Set<string>();
-    for (const x of wants(this.w, c)) { if (seen.has(x.why) || seen.size >= (go ? 2 : 3) - tight) continue; seen.add(x.why); const hot = x.weight > 4; out.push(`<button class="${hot ? 'hot' : ''}" data-do="advice" data-v="${x.id ? 'power' : x.family}" data-id="${x.id ?? ''}">${icon(x.id ? 'power' : x.family)}<b>${esc(x.why)}</b><span class="k">${hot ? 'Urgente: ' : ''}${x.id ? kind(x.id).name : FAMILY_NAME[x.family]}</span></button>`); }
-    return out.join('');
+    for (const x of wants(this.w, c)) { if (seen.has(x.why) || seen.size >= (go ? 2 : 3) - tight) continue; seen.add(x.why); const hot = x.weight > 4; out.push(`<button class="${hot ? 'hot' : ''}" data-do="advice" data-v="${x.id ? 'power' : x.family}" data-id="${x.id ?? ''}"${tip(`${esc(x.why)}|${hot ? 'Urgente' : ''}`, `Se arregla en|${x.id ? kind(x.id).name : FAMILY_NAME[x.family]}`)}>${icon(x.id ? 'power' : x.family)}<b>${esc(x.why)}</b></button>`); }
+    const n = out.length - first, hot = out.slice(first).filter((s) => s.startsWith('<button class="hot"')).length; if (!n) return out.join('');
+    out.splice(first, 0, `<button class="fold ${hot ? 'hot' : ''}" data-do="hints" aria-expanded="${options.hints}"${tip(options.hints ? 'Cerrar los avisos|V' : 'Abrir los avisos|V')}>${icon('alert')}<b>${n === 1 ? '1 aviso' : `${n} avisos`}</b>${icon('fold')}</button>`);
+    return options.hints ? out.join('') : `${out.slice(0, first + 1).join('')}<div class="chips">${out.slice(first + 1).join('')}</div>`;
   }
 
   /** La meta de la ronda y cómo van las cuatro. */
@@ -143,10 +148,11 @@ export class Ui {
   private dock(c: City): string {
     const need = new Set(wants(this.w, c).slice(0, 3).map((x) => (x.id ? 'power' : x.family)));
     const fams = FAMILIES.map((f, i) => `<button class="tab ${this.fam === f ? 'on' : ''} ${need.has(f) ? 'want' : ''}" data-do="fam" data-v="${f}"><kbd>${(i + 1) % 10}</kbd>${icon(f)}<span>${FAMILY_NAME[f]}</span></button>`).join('');
-    const free = crews(c) - busy(c);
+    const free = Math.max(0, crews(c) - busy(c));
     const desks = DESKS.map(([d, n, i, k]) => `<button class="tab ${this.desk === d ? 'on' : ''}" data-do="desk" data-v="${d}"><kbd>${k}</kbd>${icon(i)}<span>${n}</span></button>`).join('');
+    const crew = `<button class="tab crew ${free > 0 ? '' : 'none'}" data-do="desk:economy"${tip(free > 0 ? 'Cuadrillas libres|' + free : 'Todas las cuadrillas están ocupadas', 'Se contratan en Economía')}>${icon('wrench')}<span>${free === 1 ? '1 libre' : `${free} libres`}</span></button>`;
     this.crewText = free > 0 ? `${free} de ${crews(c)} cuadrillas libres` : 'Todas las cuadrillas ocupadas';
-    return `<div class="fams"${''}>${fams}</div><div class="desks">${desks}</div>`;
+    return `${fams}${desks}${crew}`;
   }
   private crewText = '';
   private io(kd: Kind, mult = 1): string {
@@ -156,10 +162,10 @@ export class Ui {
     for (const [r, v] of Object.entries(kd.gives ?? {})) out.push(q(RICON[r as Res], `+${num(v * mult)}`)); for (const [r, v] of Object.entries(kd.uses ?? {})) out.push(q(RICON[r as Res], `−${String(v).replace('.', ',')}`, 'minus'));
     if (kd.jobs) out.push(q('people', `${heads(kd.jobs)} empleos`, 'minus')); if (kd.smoke) out.push(kd.smoke > 0 ? q('smoke', 'humo', 'minus') : q('smoke', 'limpia el aire')); if (kd.cold) out.push(q('alert', `invierno −${String(Math.round(kd.cold * 100))} %`, 'minus')); if (kd.teaches !== undefined) out.push(q('people', kd.teaches ? `técnicos ×${kd.teaches}` : 'sin técnicos', kd.teaches ? 'plus' : 'minus')); return `<div class="io">${out.join('')}</div>`;
   }
-  /** Las fichas de una familia, por etapa. Lo que está a dos etapas todavía no se muestra, y caben siete: salen las más viejas. */
+  /** Las fichas de una familia, por etapa. Lo que está a dos etapas todavía no se muestra, y caben ocho: salen las más viejas. */
   /** La Gran Vela solo sirve donde se puede ganar con ella. */
   private fits(k: Kind): boolean { return k.id !== 'vela' || this.w.mode === 'partida'; }
-  private kindsOf(f: Family): Kind[] { const e = this.me.era + 1; return KINDS.filter((k) => k.family === f && k.era <= e && this.fits(k)).sort((a, b) => a.era - b.era).slice(-7); }
+  private kindsOf(f: Family): Kind[] { const e = this.me.era + 1; return KINDS.filter((k) => k.family === f && k.era <= e && this.fits(k)).sort((a, b) => a.era - b.era).slice(-8); }
   /** Lo que faltaría con esa obra terminada, contando las que ya van en camino. Vacío si alcanza. `old`: lo que se reforma. */
   private lack(c: City, kd: Kind, old?: Kind): string {
     const f = c.rep.flow, on = c.buildings.filter((b) => b.work > 0).map((b) => ({ a: kind(b.next ?? b.kind), z: b.next ? kind(b.kind) : undefined, k: 0.5 })); on.push({ a: kd, z: old, k: 1 });
@@ -171,12 +177,21 @@ export class Ui {
     const room = -0.06 * c.rep.workers; if (free < room && free + kd.jobs - (old?.jobs ?? 0) >= room) return `Faltarían ${heads(-free)} trabajadores`;
     return '';
   }
+  /** La cuadrícula de edificios: retrato, nombre y precio. Lo demás sale en la ficha al pasar por encima. */
   private cards(c: City): string {
-    const list = this.kindsOf(this.fam!), many = list.length > 5 ? 'many' : '';
-    return list.map((kd) => {
+    const list = this.kindsOf(this.fam!), cell = list.map((kd) => {
+      const p = priceOf(this.w, c, kd), can = canBuild(this.w, c, kd.id), locked = kd.era > c.era;
+      return `<button class="kind ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''} ${this.placing === kd.id ? 'on' : ''}" data-do="card" data-v="${kd.id}" aria-label="${kd.name}, ${num(p.money)}"><img src="${thumb(kd.id)}" alt=""><b>${kd.name}</b><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon(locked ? 'lock' : 'money')}${locked ? ERAS[kd.era - 1]!.name : num(p.money)}</span></button>`;
+    });
+    while (cell.length < 4 || (cell.length > 4 && cell.length < 8)) cell.push('<i></i>'); return cell.join('');
+  }
+  /** La ficha del edificio que se está mirando en la cuadrícula. */
+  private look(id: string): void {
+    this.peek = id; const c = this.me; if (!id || this.placing || !this.fam || this.desk || this.viewing) { this.put('info', ''); return; }
+    this.put('info', [kind(id)].map((kd) => {
       const p = priceOf(this.w, c, kd), can = canBuild(this.w, c, kd.id), extra = topUp(this.w, c, p), locked = kd.era > c.era, lack = can.ok ? this.lack(c, kd) : '';
-      return `<button class="slab card ${many} ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''} ${this.placing === kd.id ? 'on' : ''}" data-do="card" data-v="${kd.id}"${tip(kd.says + (kd.side ? ' No se reforma.' : ''), `Mantenerlo al mes|${sign(-kd.upkeep)}`, `Obra|${mes(kd.months)}`, this.crewText)}><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div>${this.io(kd)}${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? (lack ? `<div class="why soft">${icon('alert')}${lack}</div>` : '') : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</button>`;
-    }).join('');
+      return `<div class="slab card ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''}"><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div><p>${kd.says}${kd.side ? ' No se reforma.' : ''}</p>${this.io(kd)}<div class="rows"><div><span>Mantenerlo al mes</span><span>${sign(-kd.upkeep) || '0'}</span></div><div><span>Obra</span><span>${mes(kd.months)}</span></div></div>${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? (lack ? `<div class="why soft">${icon('alert')}${lack}</div>` : '') : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</div>`;
+    }).join(''));
   }
   private picked(): string {
     if (this.sel < 0 || this.desk || this.placing) return ''; const c = this.w.cities[this.viewing]!, mine = this.viewing === 0, b = at(c, this.sel), x = `<button class="sq x" data-do="unpick" aria-label="Cerrar">${icon('close')}</button>`;
@@ -204,7 +219,7 @@ export class Ui {
   // ---------- despachos ----------
   private deskOf(d: Desk): string {
     const [, name] = DESKS.find((x) => x[0] === d)!, sub = { economy: 'De dónde sale y a dónde va', people: 'Quién te aguanta y por qué', region: 'Las otras tres y la Liga', news: 'Lo que se supo' }[d];
-    return `<header><h2>${name}</h2><span class="k">${sub}</span><button class="sq" data-do="desk" data-v="${d}" aria-label="Cerrar">${icon('close')}</button></header>${{ economy: () => this.economy(), people: () => this.people(), region: () => this.region(), news: () => this.paper() }[d]()}`;
+    return `<header><h2>${name}</h2><span class="k">${sub}</span><div class="seg">${DESKS.map(([k, n]) => `<button class="${k === d ? 'on' : ''}" data-do="${k === d ? 'stay' : 'desk'}" data-v="${k}">${n}</button>`).join('')}</div><button class="sq" data-do="desk" data-v="${d}" aria-label="Cerrar">${icon('close')}</button></header>${{ economy: () => this.economy(), people: () => this.people(), region: () => this.region(), news: () => this.paper() }[d]()}`;
   }
   private range(id: string, v: number, a: number, b: number, st = 1): string { return `<input type="range" data-in="${id}" min="${a}" max="${b}" step="${st}" value="${v}" style="--v:${(((v - a) / Math.max(1e-6, b - a)) * 100).toFixed(1)}%" aria-label="${id}">`; }
   private line(h: number[], n = 24): string { const a = h.slice(-n); if (a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), k = hi - lo || 1; return `<svg class="sparkline" viewBox="0 0 96 24" preserveAspectRatio="none"><path d="M${a.map((v, i) => `${((i / (a.length - 1)) * 96).toFixed(1)} ${(22 - ((v - lo) / k) * 20).toFixed(1)}`).join('L')}"/></svg>`; }
@@ -277,11 +292,8 @@ export class Ui {
   }
 
   // ---------- mapa y capas ----------
-  private minimap(): void {
-    this.el.map!.hidden = false; const cv = this.el.map!.querySelector('canvas')!, x = cv.getContext('2d')!, c = this.w.cities[this.viewing]!, s = 12;
-    const T = { plain: '#2e3427', fertile: '#4f5830', ore: '#5d574c', wood: '#26331f', river: '#33535f' };
-    for (let l = 0; l < LOTS; l++) { const b = c.lots[l] ? at(c, l) : undefined; x.fillStyle = T[c.terrain[l]!]; x.fillRect((l % SIDE) * s, Math.floor(l / SIDE) * s, s, s); if (b) { const f = kind(b.kind).family; x.fillStyle = b.work && !b.next ? '#5a5955' : !b.lit && !b.idle ? '#ff6a4d' : f === 'homes' ? '#ece7dc' : f === 'money' || f === 'trade' ? '#ffbd75' : f === 'energy' || f === 'water' || f === 'food' ? '#8fc3d6' : '#a9a397'; x.fillRect((l % SIDE) * s + 1.5, Math.floor(l / SIDE) * s + 1.5, s - 3, s - 3); } }
-    const v = this.eng.cam.now, k = s / 34, X = (a: number): number => (a / 34 + 6.5) * s, r = v.dist * 0.42 * k; x.save(); x.translate(X(v.x), X(v.z)); x.rotate(-v.yaw); x.strokeStyle = '#ece7dc'; x.lineWidth = 1.5; x.strokeRect(-r, -r * 0.7, r * 2, r * 1.4); x.restore();
+  minimap(): void {
+    this.el.map!.hidden = false; this.mini.draw(this.w.cities[this.viewing]!);
     const h = LAYERS.map(([id, n, i]) => `<button class="${this.layer === id ? 'on' : ''}" data-do="layer" data-v="${id}" aria-label="${n}"${tip(`Ver ${n.toLowerCase()}|L`)}>${icon(i)}</button>`).join(''), m = this.el.map!.querySelector('.modes')!; if (this.was.get(m as HTMLElement) !== h) { this.was.set(m as HTMLElement, h); m.innerHTML = h; }
   }
   private layerKey = '';
@@ -303,10 +315,25 @@ export class Ui {
 
   // ---------- avisos ----------
   private news(): void {
-    const n = this.w.news, t = this.el.toasts!; if (this.newsAt > n.length) this.newsAt = n.length; const fresh = n.slice(this.newsAt); this.newsAt = n.length;
+    const n = this.w.news, t = this.el.toasts!.querySelector('.list')!; if (this.newsAt > n.length) this.newsAt = n.length; const fresh = n.slice(this.newsAt); this.newsAt = n.length; if (this.desk === 'news') this.unread = 0;
     for (const a of fresh.slice(-3)) {
-      if (this.desk === 'news' || (a.tone === 'rival' && Math.random() < 0.4)) continue; const e = document.createElement('button'); e.className = a.tone; e.dataset.do = 'desk'; e.dataset.v = 'news'; e.innerHTML = `<b>${esc(a.title)}</b><p>${esc(a.body)}</p>`; t.append(e); while (t.children.length > 3) t.firstElementChild!.remove();
-      this.snd.sfx(a.tone === 'grave' ? 'bad' : 'news'); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, a.tone === 'grave' ? 13000 : 9000);
+      if (this.desk === 'news' || (a.tone === 'rival' && Math.random() < 0.4)) continue; this.snd.sfx(a.tone === 'grave' ? 'bad' : 'news'); if (!options.feed) { this.unread++; continue; }
+      const e = document.createElement('div'); e.className = a.tone; e.innerHTML = `<button data-do="open" class="${a.tone === 'grave' ? 'open' : ''}"><b>${esc(a.title)}</b><p>${esc(a.body)}</p></button><button class="x" data-do="drop" aria-label="Quitar">${icon('close')}</button>`; t.append(e); while (t.children.length > 3) t.firstElementChild!.remove();
+      // Se va sola, salvo que la persona la haya abierto para leerla.
+      setTimeout(() => { if (a.tone !== 'grave' && e.querySelector('.open')) return; e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, a.tone === 'grave' ? 13000 : 9000);
+    }
+    const f = this.el.toasts!.querySelector<HTMLElement>('.fold')!, h = `${icon('news')}<b>Noticias</b>${this.unread ? `<em>${Math.min(99, this.unread)}</em>` : ''}${icon('fold')}`; f.setAttribute('aria-expanded', String(options.feed)); if (this.was.get(f) !== h) { this.was.set(f, h); f.innerHTML = h; }
+  }
+  /** Abre o cierra un panel y lo recuerda para la próxima vez. */
+  private flip(k: string): void { if (k === 'hints' || k === 'steps' || k === 'feed') options[k] = !options[k]; if (options.feed) this.unread = 0; else this.el.toasts!.querySelector('.list')!.replaceChildren(); saveOptions(); this.snd.sfx(options.hints || options.feed ? 'open' : 'close'); this.refresh(); }
+  /** Los números de arriba: verde cuando suben, rojo cuando bajan. */
+  private beat(c: City): void {
+    const e = c.rep.flow.energy, now: Record<string, number> = { money: c.money, energy: e.made - e.need, water: c.stock.water, food: c.stock.food, material: c.stock.material, goods: c.stock.goods, people: c.people * PEOPLE, confidence: c.confidence, influence: c.influence }, t = performance.now();
+    for (const [k, v] of Object.entries(now)) {
+      const r = Math.round(v), was = this.vals[k]; this.vals[k] = r; if (was !== undefined && was !== r) this.beats.set(k, { d: r - was, at: t });
+      const b = this.beats.get(k); if (!b || t - b.at > 1600) continue; const q = this.el.bar!.querySelector<HTMLElement>(`.c-${k}`); if (!q || q.dataset.at === String(b.at)) continue;
+      // La barra se vuelve a pintar entera: el destello sigue desde donde iba, no arranca otra vez.
+      q.dataset.at = String(b.at); q.classList.remove('sube', 'baja'); void q.offsetWidth; q.style.setProperty('--since', `${Math.round(b.at - t)}ms`); q.classList.add(b.d > 0 ? 'sube' : 'baja'); if (k === 'money') q.dataset.d = sign(b.d);
     }
   }
   say(text: string, bad = false): void { const e = this.el.say!; e.textContent = text; e.className = bad ? 'no' : ''; e.hidden = false; clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => { e.hidden = true; }, 2600); this.snd.sfx(bad ? 'no' : 'coin'); }
@@ -328,7 +355,7 @@ export class Ui {
       case 'speed': this.ses.speed = Number(v); this.ses.paused = false; break; case 'pause': this.ses.paused = !this.ses.paused; break; case 'menu': this.onMenu(); return;
       case 'era': this.eraOpen = !this.eraOpen; this.seenEra = true; break; case 'fam': this.openFam(v as Family); return; case 'card': this.choose(v); return;
       case 'advice': this.usedAdvice = true; this.openFam(v as Family, true); if (id && kind(id).era <= this.me.era) this.choose(id); return; case 'desk': this.openDesk(v as Desk); return; case 'rival': this.rival = Number(v); this.desk = 'region'; this.fam = null; break;
-      case 'unpick': this.sel = -1; break; case 'upgrade': if (this.order({ t: 'upgrade', lot: this.sel })) this.snd.sfx('build'); return; case 'repair': this.order({ t: 'repair', lot: this.sel }); return; case 'idle': this.order({ t: 'idle', lot: this.sel }); return;
+      case 'unpick': this.sel = -1; break; case 'sign': this.sel = Number(v); this.eng.select = this.sel; this.fam = null; break; case 'hints': case 'steps': case 'feed': this.flip(d); return; case 'open': b.classList.toggle('open'); return; case 'drop': b.parentElement?.remove(); return; case 'upgrade': if (this.order({ t: 'upgrade', lot: this.sel })) this.snd.sfx('build'); return; case 'repair': this.order({ t: 'repair', lot: this.sel }); return; case 'idle': this.order({ t: 'idle', lot: this.sel }); return;
       case 'demolish': { const x = at(this.me, this.sel); if (!x) return; if (this.sure !== x.id) { this.sure = x.id; break; } this.sure = 0; this.sel = -1; this.order({ t: 'demolish', lot: x.lot }); return; }
       case 'trade': this.order({ t: 'trade', res: id as Res, v: v as TradeMode }); return; case 'spot': this.order({ t: 'spot', res: id as Stock, n: Number(v) }); return; case 'loan': this.order({ t: 'loan', n: Number(v) }); return; case 'repay': this.order({ t: 'repay', n: Number(v) }); return;
       case 'care': this.order({ t: 'care', v: Number(v) }); return; case 'ration': this.order({ t: 'ration', v: v === '1' }); return;
@@ -337,7 +364,7 @@ export class Ui {
       case 'visit': this.visit(Number(v)); return; case 'home': this.visit(0); return; case 'layer': this.layer = v as Layer; break;
       case 'doctrine': this.order({ t: 'doctrine', id: v }); return; case 'advance': if (this.order({ t: 'advance' })) { this.eraOpen = false; this.snd.sfx('era'); this.after(); } return;
       case 'perk': { const s = this.ses.perk(v); if (s) this.say(s); this.after(); return; }
-      case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s); } this.after(); return; } case 'tips-off': options.tips = false; break;
+      case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s); } this.after(); return; } case 'tips-off': options.tips = false; saveOptions(); break;
       default: return;
     }
     this.refresh();
@@ -362,14 +389,15 @@ export class Ui {
   stop(): void { this.placing = null; this.eng.ghost = null; this.el.place!.hidden = true; }
   /** El ratón sobre la ciudad. */
   hover(x: number, y: number): void {
+    this.signs.over = -1;
     this.mouse = { x, y }; const l = this.eng.pick(x / innerWidth, y / innerHeight, this.placing !== null); this.hoverLot = l; const e = this.eng, c = this.me, box = this.el.place!;
     if (this.placing) {
       const can = canPlace(c, this.placing, l); e.hover = l; e.hoverBad = !can.ok; e.ghost = l >= 0 && !c.lots[l] ? { kind: this.placing, lot: l, ok: can.ok, seed: this.seed } : null;
       const s = l >= 0 && can.ok ? siteOf(c, l, this.placing) : null, kd = kind(this.placing), sm = s && (kd.homes || kd.family === 'services') ? smokeAt(c, l) : 0;
       box.innerHTML = l < 0 ? '' : can.ok && s ? `<b>${kd.name}${s.mult === 1 ? '' : `: ${sign((s.mult - 1) * 100)} %`}</b>${s.notes.map((n) => `<span class="${s.mult < 1 ? 'bad' : 'lit'}">${esc(n)}</span>`).join('<br>')}${sm > 1 ? `<span class="bad">${sm > 2 ? 'Mucho humo aquí' : 'Llega humo'}</span>` : ''}` : `<span class="bad">${esc(can.ok ? '' : can.why)}</span>`; box.hidden = l < 0; box.style.left = `${Math.min(x, innerWidth - 290)}px`; box.style.top = `${Math.min(y, innerHeight - 160)}px`;
-    } else { e.hover = l; e.hoverBad = false; box.hidden = true; }
+    } else { const shown = this.w.cities[this.viewing]!, q = l >= 0 && !this.desk ? at(shown, l) : undefined; this.signs.over = q ? l : -1; this.signs.name = q ? `${kind(q.kind).name}${q.work || q.idle || q.hurt ? '' : `, ${pct(q.eff)}`}` : ''; e.hover = l; e.hoverBad = false; box.hidden = true; }
   }
-  leave(): void { this.eng.hover = -1; this.eng.ghost = null; this.el.place!.hidden = true; }
+  leave(): void { this.signs.over = -1; this.eng.hover = -1; this.eng.ghost = null; this.el.place!.hidden = true; }
   /** Clic sobre la ciudad. `more`: seguir poniendo del mismo. */
   tap(x: number, y: number, more: boolean): void {
     this.hover(x, y); const l = this.hoverLot;
@@ -382,6 +410,7 @@ export class Ui {
   key(k: string): boolean {
     const i = '1234567890'.indexOf(k); if (i >= 0) { const f = FAMILIES[i]!; if (this.fam === f) { const list = this.kindsOf(f).filter((q) => canBuild(this.w, this.me, q.id).ok); if (list.length) { const at0 = list.findIndex((q) => q.id === this.placing); this.placing = null; this.choose(list[(at0 + 1) % list.length]!.id); return true; } } else this.openFam(f); return true; }
     const d = DESKS.find((q) => q[3].toLowerCase() === k); if (d) { this.openDesk(d[0]); return true; }
+    if (k === 'v') { const on = !options.hints; options.hints = options.steps = options.feed = on; this.flip(''); return true; }
     if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); if (this.cine) this.say('Interfaz escondida. H o Escape la devuelve'); return true; }
     return false;
   }
