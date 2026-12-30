@@ -8469,3 +8469,21 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Correr en la cabina y decir si va fluido.
 
 **Sigue:** lo demás de la lista de DAKART.
+
+## 2026-12-29 — Paso 234: DAKART, el video a bordo en vertical
+
+**Pedido:** al dueño le gustó el video. Pidió otro "para horizontal"; como el primero ya es horizontal, se entendió que lo quiere vertical, para celular.
+
+**Qué se hizo**
+- La misma escena, grabada de nuevo en 1080×1920 con el lente más abierto, no recortada. Se ven el timón, las manos y el techo.
+- Letreros y subtítulos más grandes, lejos de los bordes donde las redes ponen sus botones.
+
+- Entregado: 34 s, con el mismo sonido del horizontal. Está en `.tmp/vc/`, fuera del repositorio. No se publicó.
+
+**Cómo se probó:** hojas de cuadros de todo el video. No cambió código del juego.
+
+**Sin comprobar:** cómo suena, y cómo se ve dentro de Instagram o TikTok.
+
+**Pendiente del usuario:** verlo en el celular, y decir si lo quería vertical.
+
+**Sigue:** la lista de DAKART.
