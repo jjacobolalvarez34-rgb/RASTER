@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, fundLesson, busy, crews, eraNeeds, LESSONS, growLesson, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
+  REIGN, indexOf, rankOf, waysOf,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -306,6 +307,14 @@ describe('APAGÓN: la partida', { timeout: 40000 }, () => {
     you(w).fear = 6; for (const b of BLOCS) you(w).blocs[b] = 0; months(w, 1);
     expect(w.over?.how).toBe('caida');
   });
+  it('dice qué tan cerca está cada ciudad de ganar, y avisa antes de que gane', () => {
+    const w = fresh(), o = w.cities[1]!; months(w, 2); expect(waysOf(w, o)).toHaveLength(4); for (const c of w.cities) for (const q of waysOf(w, c)) { expect(q.v).toBeGreaterThanOrEqual(0); expect(q.v).toBeLessThanOrEqual(1); }
+    o.presidencies = 3; expect(waysOf(w, o)[0]).toMatchObject({ id: 'liga', v: 0.75 }); o.presidencies = 0;
+    o.reign = REIGN; for (const c of w.cities) c.rep.gdp = c === o ? 1000 : 100; expect(waysOf(w, o)[0]).toMatchObject({ id: 'hegemonia', v: 1 });
+    o.reign = 0; for (const c of w.cities) if (c !== o) { c.debts = [{ owner: o.id, left: 5000 }]; } expect(waysOf(w, o)[0]!.id).toBe('acreedor');
+    const r = rankOf(w); expect(new Set(r).size).toBe(4); expect(indexOf(w, r[0]!)).toBeGreaterThanOrEqual(indexOf(w, r[3]!));
+  });
+  it('cada año sale en el diario cómo quedaron las cuatro', () => { const w = fresh(); months(w, 13); const n = w.news.find((x) => x.title.startsWith('El año en la región')); expect(n).toBeDefined(); for (const c of w.cities) expect(n!.body).toContain(c.name); });
   it('el consejero siempre tiene algo que decir', () => { const w = fresh(); months(w, 3); const x = wants(w, you(w)); expect(x.length).toBeGreaterThan(0); expect(x[0]!.why.length).toBeGreaterThan(8); expect(kind('vela').unique).toBe(true); });
 });
 

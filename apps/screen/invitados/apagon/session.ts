@@ -4,8 +4,8 @@ const KEY = 'apagon:partida', OPT = 'apagon:ajustes', PAST = 'apagon:ciudades';
 /** Una partida terminada, para recordarla en la portada. */
 export interface Past { city: string; level: Difficulty; mode: Mode; won: boolean; how: string; by: string; month: number; score: number; people: number }
 export const past = (): Past[] => { try { const l = JSON.parse(localStorage.getItem(PAST) ?? '[]') as unknown; return Array.isArray(l) ? (l as Past[]).filter((q) => typeof q?.city === 'string' && typeof q.month === 'number').slice(0, 20) : []; } catch { return []; } };
-export interface Options { music: number; sfx: number; pauseOnEvent: boolean; tips: boolean; calm: boolean; /** Qué paneles están abiertos. */ hints: boolean; steps: boolean; feed: boolean }
-export const options: Options = { music: 0.7, sfx: 0.8, pauseOnEvent: true, tips: true, calm: false, hints: true, steps: true, feed: true };
+export interface Options { music: number; sfx: number; pauseOnEvent: boolean; tips: boolean; calm: boolean; /** Qué paneles están abiertos. */ hints: boolean; steps: boolean; feed: boolean; rank: boolean }
+export const options: Options = { music: 0.7, sfx: 0.8, pauseOnEvent: true, tips: true, calm: false, hints: true, steps: true, feed: true, rank: innerHeight > 500 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(OPT) ?? '{}')); } catch { /* sin memoria del navegador se juega igual */ }
 export const saveOptions = (): void => { try { localStorage.setItem(OPT, JSON.stringify(options)); } catch { /* igual */ } };
 

@@ -123,9 +123,13 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - Sale del prototipo del dueño. Los edificios son listas de cubos con materiales; cada etapa tiene su luz.
 - **Lo vivo va aparte** (`alive.ts`) y se dibuja cada cuadro encima de la ciudad quieta: grúas, obreros, carros, gente, pájaros, fuego y humo.
 - **Las noticias se ven** (`scenes.ts`): cada suceso tiene su escena en la calle, con un letrero para encontrarla. Los problemas (hambre, sed, apagón, robos, protestas) también, mientras duren.
-- **La región** (`region.ts`): al alejarse (rueda, botón «Región» o M) se ven las otras tres ciudades con sus edificios de verdad y una ficha cada una. Se entra a las que ya se espiaron.
+- **La región** (`region.ts`): al alejarse (rueda, botón «Alejarse» del mapa o M) se ven las otras tres ciudades con sus edificios de verdad y una ficha cada una. Se entra a las que ya se espiaron.
 - **Señales sobre los edificios** (`signs.ts`): dañado, sin energía, en obra, qué le falta, desgastado, apagado o listo para mejorar. Máximo 14.
 - **La interfaz va en las esquinas:** arriba los números, que se ponen verdes al subir y rojos al bajar; a la izquierda los avisos y a la derecha las noticias, que se pliegan (tecla V); abajo el mapa y la cuadrícula para construir.
+- **Orden de la interfaz:** arriba van tres grupos: dinero y energía en grande, reservas en chico, gente y política. Una raya debajo de cada número dice cuánto hay o cuánto alcanza. Abajo, construir va separado de informarse. Un rombo tibio marca la familia que conviene; el borde entero, solo lo urgente.
+- **El mapa** (`minimap.ts`) dice quién queda de cada lado y dónde está pasando algo, y se pinta con la vista escogida. El color de cada familia es el mismo de su botón. Cada vista trae su cifra y lleva a lo que peor está.
+- **Las gráficas** (`charts.ts`): barras y líneas con el valor siempre escrito. Al señalar una línea se lee cualquier mes.
+- **Cómo van las cuatro** queda a la vista a la derecha, con el índice de cada una. Desde la mitad de cualquier victoria la rival sale en rojo y el diario lo cuenta; cerca del final sale también en los avisos. Cada enero el diario publica la tabla. Sus cuentas por dentro siguen siendo cosa de espías.
 - Con la cámara quieta la imagen se afina sola: sombra de cielo y bordes limpios. Jugando todo está enfocado; el desenfoque de lente es solo de la portada.
 - **Identidad:** asfalto `#14171a`, concreto, cal `#ece7dc`, una sola luz tibia `#ffbd75` y rojo `#ff6a4d` solo para peligro. Letra Archivo, incluida en el juego. Cortes a 45 grados.
 - **La entrada:** las seis letras son torres en medio de la ciudad. Suben, se prenden, la red se cae y vuelve una ventana. La portada se queda en ese mismo sitio.
@@ -143,7 +147,7 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 ## Dónde está cada cosa
 
 - `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts` y las ciudades del tutorial en `lesson.ts`.
-- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`, `scenes`, `region`), interfaz (`ui`, `signs`, `minimap`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
+- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`, `scenes`, `region`), interfaz (`ui`, `signs`, `minimap`, `charts`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
 
 ## Lo que falta
 

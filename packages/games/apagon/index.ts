@@ -114,6 +114,28 @@ export function indexOf(w: World, c: City): number {
 export function creditorOf(w: World, c: City): City[] {
   return w.cities.filter((o) => { if (o === c) return false; const all = debtOf(o); return all > Math.max(300, o.rep.gdp * 0.6) && (o.debts.find((d) => d.owner === c.id)?.left ?? 0) > all / 2; });
 }
+/** Una forma de ganar y qué tan cerca está alguien: 0 es nada y 1 es ganada. */
+export interface Way { id: 'hegemonia' | 'acreedor' | 'liga' | 'vela'; name: string; v: number; says: string; left: string }
+/** Desde aquí ya hay que preocuparse. */
+export const NEAR = 0.5;
+/** Lo que una ciudad lleva de cada victoria, de lo más cercano a lo más lejano. Todo se ve desde afuera: no hay que espiar. */
+export function waysOf(w: World, c: City): Way[] {
+  const share = shareOf(w, c), pctOf = (v: number): string => `${String(Math.round(v * 100))} %`;
+  const owed = w.cities.filter((o) => o !== c).map((o) => { const all = debtOf(o); return all > Math.max(300, o.rep.gdp * 0.6) ? Math.min(1, (o.debts.find((d) => d.owner === c.id)?.left ?? 0) / (all / 2)) : 0; }).sort((a, b) => b - a), own = creditorOf(w, c).length;
+  const v = c.buildings.find((b) => b.kind === 'vela'), up = !!v && v.work === 0;
+  const list: Way[] = [
+    { id: 'hegemonia', name: 'Hegemonía', v: 0.6 * clamp((share - 0.25) / (HEGEMONY - 0.25), 0, 1) + 0.4 * Math.min(1, c.reign / REIGN), says: c.reign ? `${String(c.reign)} de ${String(REIGN)} meses` : pctOf(share), left: c.reign ? `Le faltan ${String(REIGN - c.reign)} meses con más de ${pctOf(HEGEMONY)}` : `Mueve ${pctOf(share)} de la región. Con ${pctOf(HEGEMONY)} por ${String(REIGN)} meses gana` },
+    { id: 'acreedor', name: 'Acreedor', v: ((owed[0] ?? 0) + (owed[1] ?? 0)) / 2, says: `${String(own)} de 2 ciudades`, left: own ? 'Ya es dueña de la deuda de una ciudad. Con otra gana' : 'Está comprando deudas. Con las de dos ciudades gana' },
+    { id: 'liga', name: 'Liga', v: Math.min(1, c.presidencies / VOTES), says: `${String(c.presidencies)} de ${String(VOTES)} votos`, left: `Ha presidido ${String(c.presidencies)} de ${String(VOTES)} veces` },
+    { id: 'vela', name: 'Gran Vela', v: up ? NEAR + (1 - NEAR) * Math.min(1, c.candle / CANDLE) : v ? NEAR : 0, says: up ? `${String(c.candle)} de ${String(CANDLE)} meses` : v ? 'En obra' : 'Sin empezar', left: up ? `Lleva ${String(c.candle)} de ${String(CANDLE)} meses prendida` : 'La está construyendo. Prendida un año, gana' },
+  ];
+  return list.sort((a, b) => b.v - a.v);
+}
+/** Las cuatro, de la que va mejor a la que va peor. En rondas mandan los puntos. */
+export function rankOf(w: World): City[] {
+  const p = (c: City): number => (w.round ? (w.round.points[c.id] ?? 0) * 1000 : 0) + indexOf(w, c);
+  return w.cities.map((c) => ({ c, p: p(c) })).sort((a, b) => b.p - a.p || a.c.id - b.c.id).map((q) => q.c);
+}
 function judge(w: World): Over | null {
   const month0 = monthOf(w);
   const over = (winner: number, how: Over['how']): Over => ({ winner, how, month: month0 });
@@ -161,5 +183,8 @@ function bulletin(w: World): void {
   once('winter', s === 9, 6, () => { tell(w, 'dato', 'En dos meses llega el frío', 'Las casas gastan 35 % más energía, y huertas y granjas dan 40 % menos.'); });
   for (const mark of [100, 250, 500, 1000, 2000, 4000]) once(`ppl${String(mark)}`, c.people >= mark, 9999, () => { tell(w, 'bien', `Ya somos ${(mark * 10).toLocaleString('es-CO')}`, 'El registro civil pidió otra mesa.'); });
   once('vote', isVoteMonth(m + 2), 6, () => { tell(w, 'dato', 'En dos meses vota la Liga', w.mode === 'partida' ? 'Pon influencia en Región. Cuatro presidencias y gobiernas.' : 'Pon influencia en Región: presidir baja el peaje.'); });
+  // Cómo van las otras: se cuenta antes de que ganen, no cuando ya ganaron.
+  if (w.mode === 'partida') for (const o of w.cities) if (!o.human) for (const q of waysOf(w, o)) if (q.id !== 'liga') once(`cerca${String(o.id)}:${q.id}`, q.v >= NEAR && o.reign === 0 && o.candle === 0, 18, () => { tell(w, 'grave', `${o.name} puede ganar por ${q.name}`, `${q.left}.`, o.id); });
+  if (w.mode !== 'rondas') once('anuario', m >= 9 && seasonMonth(w) === 0, 6, () => { const r = rankOf(w), i = r.indexOf(c); tell(w, i === 0 ? 'bien' : 'dato', `El año en la región: vas ${['de primera', 'de segunda', 'de tercera', 'de última'][i] ?? ''}`, `${r.map((o, n) => `${String(n + 1)}. ${o.name}, ${String(indexOf(w, o))} puntos`).join('. ')}.`); });
   for (const o of w.cities) if (!o.human) once(`era${String(o.id)}:${String(o.era)}`, o.era > 1 && o.eraWork === 0, 9999, () => { tell(w, 'rival', `${o.name} entra en otra etapa`, `Ya va por ${['', 'Barrio', 'Industria', 'Concreto', 'Neón'][o.era] ?? ''}.`, o.id); });
 }

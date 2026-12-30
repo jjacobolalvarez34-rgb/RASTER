@@ -9071,3 +9071,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** visto desde otra ciudad, el lado por donde a ella la empujan puede no coincidir con dónde se ve tu ciudad, porque las reglas le dan a cada una su propio norte.
 
 **Qué sigue:** el mapa, las gráficas, que se note cómo van las otras y el orden de la interfaz.
+
+## 2026-12-30 — Paso 271: APAGÓN, el mapa, las gráficas, cómo van las otras y el orden de la interfaz
+
+**Por qué:** el dueño dijo que el mapa debe mostrar información prominente, que las gráficas explican mejor, que no se ve venir cuando otra gana y que había que revisar el orden, los colores y los tamaños.
+
+**Qué se hizo**
+- **Mapa:** las vistas llevan nombre y ya no son íconos sueltos. Al escoger una, el mapa pequeño también se pinta así. Muestra quién queda de cada lado y dónde pasa algo. Al pasar el cursor dice qué hay en cada lote. La leyenda da la cifra («5 viviendas con humo») y un botón «Ir al peor».
+- **Gráficas** (`charts.ts`, nuevo): en Economía, lo que entra y sale del dinero, lo guardado en tres años y cada recurso con lo que produce, gasta y comercia. En Gente, qué sube y qué baja a cada grupo, con la confianza y los habitantes en el tiempo. En Región, las cuatro ciudades en cada forma de ganar; antes solo salía la que iba adelante.
+- **Cómo van las otras:** una tabla siempre a la vista con las cuatro. Cuando una rival pasa de la mitad de una victoria sale en rojo y en las noticias. Cada enero el diario publica la tabla. La regla es `waysOf` y solo usa lo que se ve desde afuera; lo secreto sigue siendo del espionaje.
+- **Orden:** arriba, dinero y energía más grandes, y las reservas en su grupo. Abajo, construir separado de los despachos. Antes se marcaban tres familias con borde completo; ahora el borde es solo para lo urgente.
+
+**Cómo se probó:** 45 pruebas de lógica (2 nuevas), tipos y estilo en verde. Pantallas en 1366×681 y en tamaño de celular, de pie y acostado, con el navegador pidiendo movimiento reducido. Se forzó una rival con tres presidencias y otra con la Gran Vela en obra, y salieron las alertas. Los cinco capítulos del tutorial pasaron completos. Falta un celular de verdad.
+
+**Se sabe y queda así:** en un celular los nombres de las vistas del mapa no caben y quedan los íconos; al tocar uno, la leyenda dice el nombre. Con el teléfono acostado la tabla de las cuatro arranca plegada.
+
+**Qué sigue:** los sonidos: instrumentos mejor hechos para la misma música y más efectos. Preguntarle al dueño qué más notó del mapa.
