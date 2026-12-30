@@ -11,6 +11,8 @@ export interface Happening {
   /** Meses hasta que pueda repetirse. */
   rest: number;
   choices: readonly Choice[];
+  /** Si es una carta, qué ciudad la manda. */
+  by?: (w: World, c: City) => City | undefined;
 }
 export const has = (c: City, id: string): boolean => c.buildings.some((b) => b.kind === id && b.work === 0);
 export const count = (c: City, id: string): number => c.buildings.filter((b) => b.kind === id && b.work === 0).length;

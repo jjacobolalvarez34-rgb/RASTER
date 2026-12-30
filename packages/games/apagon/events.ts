@@ -4,6 +4,7 @@ import { TICKS, addMod, monthOf, tell, winter, type City, type World } from './w
 import { borrow } from './economy.ts';
 import { cash, count, favor, has, hurtOne, lift, need, type Happening } from './happen.ts';
 import { STORIES } from './stories.ts';
+import { LETTERS } from './letters.ts';
 export type { Choice, Happening } from './happen.ts';
 
 export const EVENTS: readonly Happening[] = [
@@ -157,6 +158,7 @@ export const EVENTS: readonly Happening[] = [
       { label: 'Que lo vean por televisión', hint: 'Técnicos −3', go: (_w, c) => { lift(c, 'tecnicos', -3); return 'Se vio borroso.'; } },
     ] },
   ...STORIES,
+  ...LETTERS,
 ];
 export const eventOf = (id: string): Happening | undefined => EVENTS.find((e) => e.id === id);
 
@@ -180,8 +182,8 @@ export function choose(w: World, i: number): string | null {
   if (!c || !e) return null;
   const x = e.choices[i];
   if (!x || x.can?.(w, c)) return null;
-  const said = x.go(w, c);
+  const who = e.by?.(w, c)?.name, said = x.go(w, c);
   w.pending = null;
-  tell(w, 'dato', e.title, said, c.id);
+  tell(w, 'dato', who ? `${who}: ${e.title.toLowerCase()}` : e.title, said, c.id);
   return said;
 }

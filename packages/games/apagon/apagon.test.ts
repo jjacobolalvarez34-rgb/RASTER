@@ -142,7 +142,7 @@ describe('APAGÓN: entre ciudades', () => {
       for (let i = 0; i < e.choices.length; i++) {
         const w = ready(); w.pending = { event: e.id, data: {}, until: 0 };
         expect(e.choices[i]!.hint.length).toBeGreaterThan(8);
-        expect(e.body(w, you(w)).length).toBeGreaterThan(20);
+        if (!e.by) expect(e.body(w, you(w)).length).toBeGreaterThan(20);
         if (choose(w, i) !== null) expect(w.pending).toBeNull();
         for (const b of BLOCS) expect(Number.isFinite(you(w).blocs[b])).toBe(true);
       }
@@ -159,6 +159,25 @@ describe('APAGÓN: entre ciudades', () => {
       w.tick += months * TICKS;
       expect(again.when(w, c), back).toBeGreaterThan(5);
       for (let k = 0; k < again.choices.length; k++) { const x = structuredClone(w); x.pending = { event: back, data: {}, until: 0 }; expect(choose(x, k), back).not.toBeNull(); expect(again.when(x, you(x)), back).toBe(0); }
+    }
+  });
+  it('las cartas tienen remitente, hablan con su voz y dejan firmado lo que dicen', () => {
+    const stage: Record<string, (w: World) => void> = {
+      cartaComercio: () => undefined,
+      cartaPaz: (w) => { w.cities[1]!.likes[0] = -50; },
+      cartaAmenaza: (w) => { w.cities[1]!.rep.gdp = you(w).rep.gdp * 3 + 50; },
+      cartaAlianza: (w) => { w.cities[1]!.rep.gdp = you(w).rep.gdp * 6 + 500; },
+      cartaMaterial: (w) => { you(w).stock.material = 400; w.cities[2]!.stock.material = 0; },
+      cartaVoto: () => undefined,
+    };
+    const all = EVENTS.filter((e) => e.by); expect(all.map((e) => e.id).sort()).toEqual(Object.keys(stage).sort());
+    for (const e of all) for (let i = 0; i < e.choices.length; i++) {
+      const w = ready(), c = you(w); w.tick = 43 * TICKS; c.money = 1e5; c.influence = 100; stage[e.id]!(w);
+      const who = e.by!(w, c)!; expect(e.when(w, c), e.id).toBeGreaterThan(0); expect(who.human).toBe(false); expect(e.body(w, c)).toContain('«');
+      w.pending = { event: e.id, data: {}, until: 0 }; choose(w, i);
+      for (const o of w.cities) { expect(o.money, e.id).toBeGreaterThanOrEqual(0); expect(o.stock.material).toBeGreaterThanOrEqual(0); }
+      if (i === 0 && e.id === 'cartaComercio') expect(w.pacts).toContainEqual(expect.objectContaining({ kind: 'comercio', b: who.id }));
+      if (i === 0 && e.id !== 'cartaComercio' && ['cartaPaz', 'cartaAmenaza'].includes(e.id)) expect(w.pacts).toContainEqual(expect.objectContaining({ kind: 'paz', b: who.id }));
     }
   });
   it('un préstamo se cobra por lo que se prestó, aunque la ciudad haya crecido', () => {

@@ -57,7 +57,9 @@ Veintiún edificios no salen de mejorar otro ni se mejoran: son otra manera de r
 
 Pactos de comercio y no agresión, y ocho operaciones: espiar, propaganda, llevarse gente, bloqueo, inundar el mercado, sabotaje, comprar su deuda y apagón. Todas cuestan influencia, tienen riesgo de que te descubran y dejan algo a favor. También hay dos superpotencias y multinacionales que ofrecen tratos con letra pequeña, y 20 sucesos que piden una decisión.
 
-**Sucesos.** Hay 38 y salen cada cuatro a seis meses. Cada uno tiene dos o tres salidas, dice lo que cuesta y ninguna es gratis. Seis son historias (`stories.ts`): lo que se escoge vuelve meses después con la etiqueta "Lo que decidiste". Todo lo que el jugador deba saber para escoger va en la pista, incluido el riesgo; lo único que se calla es qué trae la vuelta.
+**Sucesos.** Hay 44 y salen cada cuatro a seis meses. Cada uno tiene dos o tres salidas, dice lo que cuesta y ninguna es gratis. Seis son historias (`stories.ts`): lo que se escoge vuelve meses después con la etiqueta "Lo que decidiste". Todo lo que el jugador deba saber para escoger va en la pista, incluido el riesgo; lo único que se calla es qué trae la vuelta.
+
+**Cartas.** Seis de esos sucesos los mandan las otras ciudades (`letters.ts`): comercio, tregua, cuota por dejarte en paz, alianza contra quien va ganando, material para su obra y compra de votos. Quien escribe sale de cómo va la partida, y Ferralia, Puerto Umbra y Cénit hablan cada una a su manera.
 
 ### Tres maneras de jugar
 

@@ -8744,3 +8744,14 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Archivos: `packages/games/apagon/stories.ts` (nuevos) y `happen.ts` (piezas comunes).
 
 **Cómo se probó:** 24 partidas simuladas en Normal: de 18 a 25 sucesos cada una, unos cuatro repetidos. El jugador simulado gana 4 de 24, parecido a antes. Dos pruebas nuevas: cada historia vuelve una sola vez y el préstamo no crece. Falta verlos en pantalla.
+
+## 2026-12-30 — Paso 250: APAGÓN, las rivales te escriben
+
+**Por qué:** las rivales firmaban pactos entre ellas, pero al jugador nunca le proponían nada.
+
+**Qué se hizo**
+- **Seis cartas,** cada una con dos o tres salidas: comercio, tregua, cuota por dejarte en paz, alianza contra quien va ganando, material para su obra y compra de votos.
+- La que escribe sale de cómo va la partida: la que mejor te ve propone comercio, la que peor te ve propone tregua y la más fuerte amenaza.
+- Cada ciudad tiene su voz. El aviso de la decisión dice de quién era la carta.
+
+**Cómo se probó:** 24 partidas simuladas en Normal: unas tres cartas por partida, y el jugador simulado gana 6 de 24. Una prueba nueva arma cada situación y toma cada salida. Tipos y estilo limpios. Falta verlas en pantalla.
