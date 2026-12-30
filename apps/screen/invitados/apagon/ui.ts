@@ -136,16 +136,27 @@ export class Ui {
     const q = (i: string, v: string, cls = 'plus'): string => `<span class="${cls}">${icon(i)}${v}</span>`; const out: string[] = [];
     if (kd.homes) out.push(q('homes', `${heads(kd.homes)} personas`)); if (kd.serves) out.push(q('services', `para ${heads(kd.serves)}`)); if (kd.money) out.push(q('money', `+${num(kd.money * mult)}`)); if (kd.quota) out.push(q('trade', `cupo +${num(kd.quota * mult)}`));
     if (kd.influence) out.push(q('influence', `+${String(kd.influence).replace('.', ',')}`)); if (kd.security) out.push(q('lock', `seguridad ${kd.security > 0 ? '+' : '−'}${String(Math.abs(kd.security)).replace('.', ',')}`, kd.security > 0 ? 'plus' : 'minus')); if (kd.store) out.push(q('energy', `guarda ${kd.store}`));
-    for (const [r, v] of Object.entries(kd.gives ?? {})) out.push(q(RICON[r as Res], `+${num(v * mult)}`)); for (const [r, v] of Object.entries(kd.uses ?? {})) out.push(q(RICON[r as Res], `−${v}`, 'minus'));
+    for (const [r, v] of Object.entries(kd.gives ?? {})) out.push(q(RICON[r as Res], `+${num(v * mult)}`)); for (const [r, v] of Object.entries(kd.uses ?? {})) out.push(q(RICON[r as Res], `−${String(v).replace('.', ',')}`, 'minus'));
     if (kd.jobs) out.push(q('people', `${heads(kd.jobs)} empleos`, 'minus')); if (kd.smoke) out.push(kd.smoke > 0 ? q('smoke', 'humo', 'minus') : q('smoke', 'limpia el aire')); if (kd.cold) out.push(q('alert', `invierno −${String(Math.round(kd.cold * 100))} %`, 'minus')); if (kd.teaches !== undefined) out.push(q('people', kd.teaches ? `técnicos ×${kd.teaches}` : 'sin técnicos', kd.teaches ? 'plus' : 'minus')); return `<div class="io">${out.join('')}</div>`;
   }
   /** Las fichas de una familia, por etapa. Lo que está a dos etapas todavía no se muestra, y caben siete: salen las más viejas. */
   private kindsOf(f: Family): Kind[] { const e = this.me.era + 1; return KINDS.filter((k) => k.family === f && k.era <= e).sort((a, b) => a.era - b.era).slice(-7); }
+  /** Lo que faltaría con esa obra terminada, contando las que ya van en camino. Vacío si alcanza. `old`: lo que se reforma. */
+  private lack(c: City, kd: Kind, old?: Kind): string {
+    const f = c.rep.flow, on = c.buildings.filter((b) => b.work > 0).map((b) => ({ a: kind(b.next ?? b.kind), z: b.next ? kind(b.kind) : undefined, k: 0.5 })); on.push({ a: kd, z: old, k: 1 });
+    const net = (r: 'energy' | 'water'): number => on.reduce((n, q) => n + (q.a.gives?.[r] ?? 0) - (q.a.uses?.[r] ?? 0) - ((q.z?.gives?.[r] ?? 0) - (q.z?.uses?.[r] ?? 0)) * q.k, f[r].made - f[r].need);
+    const e = net('energy'), a = net('water'), free = c.rep.workers - c.rep.jobs - on.reduce((n, q) => n + q.a.jobs - (q.z?.jobs ?? 0), 0);
+    if (kd.uses?.energy && !kd.gives?.energy && e < 0) return `Quedarías ${num(-e)} corto de energía`;
+    if (kd.uses?.water && !kd.gives?.water && a < 0) return `Quedarías ${num(-a)} corto de agua al mes`;
+    // Solo si es esta obra la que lo causa: si ya falta gente, repetirlo en cada ficha no dice nada.
+    const room = -0.06 * c.rep.workers; if (free < room && free + kd.jobs - (old?.jobs ?? 0) >= room) return `Faltarían ${heads(-free)} trabajadores`;
+    return '';
+  }
   private cards(c: City): string {
     const list = this.kindsOf(this.fam!), many = list.length > 5 ? 'many' : '';
     return list.map((kd) => {
-      const p = priceOf(this.w, c, kd), can = canBuild(this.w, c, kd.id), extra = topUp(this.w, c, p), locked = kd.era > c.era;
-      return `<button class="slab card ${many} ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''} ${this.placing === kd.id ? 'on' : ''}" data-do="card" data-v="${kd.id}"${tip(kd.says + (kd.side ? ' No se reforma.' : ''), `Mantenerlo al mes|${sign(-kd.upkeep)}`, `Obra|${mes(kd.months)}`, this.crewText)}><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div>${this.io(kd)}${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? '' : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</button>`;
+      const p = priceOf(this.w, c, kd), can = canBuild(this.w, c, kd.id), extra = topUp(this.w, c, p), locked = kd.era > c.era, lack = can.ok ? this.lack(c, kd) : '';
+      return `<button class="slab card ${many} ${can.ok ? '' : 'no'} ${locked ? 'locked' : ''} ${this.placing === kd.id ? 'on' : ''}" data-do="card" data-v="${kd.id}"${tip(kd.says + (kd.side ? ' No se reforma.' : ''), `Mantenerlo al mes|${sign(-kd.upkeep)}`, `Obra|${mes(kd.months)}`, this.crewText)}><div class="top"><img src="${thumb(kd.id)}" alt=""><div><h3>${kd.name}</h3><div class="cost"><span class="${!locked && c.money < p.money ? 'bad' : ''}">${icon('money')}${num(p.money)}</span>${p.mat ? `<span class="${!locked && extra ? 'lit' : ''}">${icon('material')}${num(p.mat)}</span>` : ''}</div></div></div>${this.io(kd)}${kd.site ? `<div class="hint">${kd.site.hint}</div>` : ''}${can.ok ? (lack ? `<div class="why soft">${icon('alert')}${lack}</div>` : '') : `<div class="why">${icon(locked ? 'lock' : 'alert')}${esc(can.why)}</div>`}</button>`;
     }).join('');
   }
   private picked(): string {
@@ -163,7 +174,7 @@ export class Ui {
     let acts = '';
     if (mine) {
       const fix = repairPrice(this.w, c, b.lot);
-      if (n) { const p = priceOf(this.w, c, n, true), can = canUpgrade(this.w, c, b.lot); acts += `<button class="btn main wide" data-do="upgrade" ${can.ok ? '' : 'disabled'}${tip(`${kd.name} pasa a ${n.name}`, n.says, can.ok ? `Obra|${mes(n.months)}` : can.why)}>${icon('up')}${n.name}: ${num(p.money)} y ${num(p.mat)} de material</button>`; if (!can.ok) acts += `<p class="bad">${esc(can.why)}</p>`; }
+      if (n) { const p = priceOf(this.w, c, n, true), can = canUpgrade(this.w, c, b.lot); acts += `<button class="btn main wide" data-do="upgrade" ${can.ok ? '' : 'disabled'}${tip(`${kd.name} pasa a ${n.name}`, n.says, can.ok ? `Obra|${mes(n.months)}` : can.why)}>${icon('up')}${n.name}: ${num(p.money)} y ${num(p.mat)} de material</button>`; const lack = can.ok ? this.lack(c, n, kd) : ''; if (!can.ok || lack) acts += `<p class="${can.ok ? 'lit' : 'bad'}">${esc(can.ok ? lack : can.why)}</p>`; }
       if (!b.work || b.next) { if (b.wear > 0.05 || b.hurt) acts += `<button class="btn" data-do="repair" ${c.money < fix ? 'disabled' : ''}>${icon('wrench')}Reparar: ${num(fix)}</button>`; acts += `<button class="btn" data-do="idle"${tip(b.idle ? 'Vuelve a trabajar y a gastar' : 'Deja de gastar y de producir. La gente se queda sin ese empleo')}>${icon('off')}${b.idle ? 'Prender' : 'Apagar'}</button>`; }
       acts += `<button class="btn hot" data-do="demolish"${tip('Queda el lote libre y vuelve un tercio del material')}>${icon('demolish')}${this.sure === b.id ? '¿Seguro?' : 'Demoler'}</button>`;
     }

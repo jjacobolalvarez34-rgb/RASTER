@@ -29,7 +29,7 @@ export function wants(w: World, c: City): Want[] {
   const homes = c.rep.homes + comingOf(c, (k) => k.homes ?? 0), jobs = c.rep.jobs + comingOf(c, (k) => k.jobs);
   const full = c.people / Math.max(1, homes);
   const work = jobs / Math.max(1, c.people * WORKING);
-  if (full > 0.84 && c.confidence > 44) out.push({ family: 'homes', weight: 1.2 + (full - 0.84) * 9 + clamp(work - 1, 0, 1) * 3, why: 'No hay dónde meter más gente' });
+  if (full > 0.84 && c.confidence > 44) out.push({ family: 'homes', weight: 1.2 + (full - 0.84) * 9 + clamp(work - 1, 0, 1) * 3, why: work > 1.12 ? 'Hay más empleos que gente' : 'No hay dónde meter más gente' });
   if (work < 1.02) out.push({ family: 'money', weight: (1.4 + (1.02 - work) * 8) * (c.rep.clients < 0.95 ? 0.6 : 1), why: 'Hay gente sin empleo' }, { family: 'goods', weight: 1.2 + (1.02 - work) * 7, why: 'Hay gente sin empleo' });
   const care = (c.rep.serves + comingOf(c, (k) => k.serves ?? 0)) / Math.max(1, c.people);
   if (care < 1) out.push({ family: 'services', weight: 1.1 + (1 - care) * 4.5, why: 'Los servicios no alcanzan para todos' });

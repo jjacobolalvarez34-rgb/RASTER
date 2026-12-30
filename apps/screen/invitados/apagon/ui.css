@@ -69,6 +69,8 @@ h2 { margin: 0; font-size: 1.5rem; line-height: 1.75rem; font-weight: 700; } h3 
 
 .opens { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .5rem .25rem; margin-top: .375rem; } .opens div { display: grid; justify-items: center; gap: .125rem; text-align: center; font-size: .8125rem; line-height: 1rem; color: var(--concreto-2); } .opens img { width: 3.5rem; height: 3.5rem; } .opens.thin { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 0; } .opens.thin img { width: 100%; height: auto; max-width: 3.25rem; }
 
+.card .why.soft { color: var(--luz); }
+
 /* Lo que está escogido */
 #pick { position: absolute; right: .75rem; bottom: calc(var(--dock) + .75rem); width: 19rem; padding: .875rem; display: flex; flex-direction: column; gap: .625rem; }
 #pick .top { display: flex; gap: .75rem; } #pick img { width: 5.5rem; height: 5.5rem; margin: -.25rem; flex: none; } #pick p { font-size: .9375rem; line-height: 1.25rem; color: var(--cemento); } #pick .x { position: absolute; top: .375rem; right: .375rem; }
