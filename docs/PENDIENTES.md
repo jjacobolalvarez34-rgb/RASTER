@@ -42,6 +42,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     5. [ ] **Las noticias se ven en la ciudad:** cuando pasa algo, que haya una situación visible de lo que describe, si es posible.
     6. [ ] **Alejarse hasta ver la región o el continente:** ahí están las otras ciudades y se puede ir a verlas.
     7. [ ] **Mejorar el mapa:** debe mostrar información prominente. Dice que se está dando cuenta de varias cosas del mapa: preguntarle cuáles.
+    8. [ ] **Más información explicada con gráficas,** no solo con números y texto.
+    9. [ ] **Conciencia de las otras ciudades:** cuando otra gana, no se vio venir. Lo secreto sigue siendo del espionaje, pero tiene que notarse cómo van.
+    10. [ ] **Revisar la jerarquía de la interfaz:** orden de los botones, qué se muestra, y cómo (colores, tamaños).
     - Lo demás le gustó.
   - [ ] **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
   - [ ] **[en curso] Terreno, reparto y fronteras (pedido 2026-12-30).** En este orden:
