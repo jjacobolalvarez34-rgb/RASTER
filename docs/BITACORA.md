@@ -8801,7 +8801,7 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 ## 2026-12-30 — Paso 254: APAGÓN, tráiler nuevo con los edificios de ahora
 
 **Qué se hizo**
-- Grabadas otra vez las 26 tomas de juego a 1920 × 1080, cuadro por cuadro, con las 64 construcciones. El logo, la música y los letreros son los mismos.
+- Grabadas otra vez las 26 tomas de juego a 1920 × 1080, cuadro por cuadro, con los 62 edificios. El logo, la música y los letreros son los mismos.
 - La toma del estadio y el casino es nueva. La del apagón de una sola torre volvió a la ciudad que tiene más aire entre edificios.
 - `trailer.mjs` y `trailer-montaje.py` aceptan `SALIDA` (carpeta de tomas), `PAGINA` (de dónde grabar) y `VIDEO` (archivo final), para no pisar un tráiler ya hecho.
 
