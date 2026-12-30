@@ -8923,7 +8923,7 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Cómo se probó**
 - Con el navegador pidiendo movimiento reducido y sin pedirlo se ven las mismas animaciones: PULSO 10 y 10, la web 22 y 22, la comunidad de PULSO 13 y 13. DAKART y la pantalla no se alcanzaron a comparar así: la pantalla cambia de página al abrir y cortó el guion. En su código ya no queda ninguna referencia.
-- PULSO: sus pruebas en verde, salvo la de pinchos, que no se confirmó que terminara.
+- PULSO: en verde las pruebas que se corrieron (portada, pausa, escenas, editor, niveles, jefes, pinchos). Faltó repetir las de «pasable» y «variantes jugadas».
 - RASTER: 1344 de 1349 en la tanda completa, con el PC cargado. De las cinco que fallaron, solo se vieron los detalles de una, por pasarse de 5 segundos. Se repitieron las carpetas `brand`, `landing`, `card` y APAGÓN y esa prueba: 151 de 151. **Falta repetir la tanda completa con el PC libre.**
 
 ## 2026-12-30 — Paso 262: en APAGÓN las ciudades chocan (jugable, falta medir)
