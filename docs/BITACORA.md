@@ -8944,3 +8944,5 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 1. Medir el equilibrio: Normal dio 2 de 10 ganadas y antes 5 de 12. Son pocas partidas, pero puede haber quedado más duro.
 2. Toques al azar en las cuatro etapas y poner las fronteras en `docs/juegos/APAGON.md`.
 3. El tutorial guiado, como una partida. El plan: tarjeta abajo a la derecha, un anillo que señala qué tocar, pasos que esperan la acción de verdad, y saltos de tiempo entre etapas. No debe pisar la partida guardada.
+
+**Nota al cierre:** el dueño hizo un acceso directo a `Jugar APAGON.cmd` en la carpeta del proyecto. Se queda donde está; `.gitignore` ahora deja por fuera los `.lnk`, porque son de cada PC.

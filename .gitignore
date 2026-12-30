@@ -38,3 +38,6 @@ apps/android/.kotlin/
 # Temporales de wrangler (apps/sala)
 .wrangler/
 __pycache__/
+
+# Accesos directos de Windows: son de cada PC
+*.lnk
