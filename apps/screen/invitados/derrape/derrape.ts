@@ -2514,7 +2514,7 @@ const api = {
   /** Quita el reloj: cada cuadro se pide a mano. */
   manual(on: boolean): void { if (hand && !on) { hand = false; last = performance.now(); requestAnimationFrame(frame); } hand = on; },
   step(dt: number, n = 1): void { for (let i = 0; i < n; i++) { advance(dt); feel(dt); } render(dt); },
-  pilot(skill: number | null): void { drive = skill === null ? null : (r) => autopilot(r, skill); },
+  pilot(skill: number | null | ((r: Race) => CarInput)): void { drive = skill === null || typeof skill === 'function' ? skill : (r) => autopilot(r, skill); },
   listen(f: typeof hook): void { hook = f; },
   get film() { return film; }, openFilm, get reel() { return reel; }, get moments() { return moments; },
   jump(s: number, d = 0, v = 20): void { if (!race) return; reel = null; moments = new Moments(); race.time = Math.max(race.time, 0.1); putCar(race.racers[0]!.car, race.track, s, d, v); stage.reset(); },

@@ -5,6 +5,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- **(2026-12-29, pedido del dueño) DAKART: la cabina más realista, y un video con ella.**
+  1. [x] (Paso 233, D-197) **Cabina más realista,** según la calidad gráfica que esté puesta.
+  2. [x] (Paso 233; falta que el dueño lo vea y lo oiga) **Video grabado en la cabina,** montado como transmisión: va manejando y narran, mira a los lados y por el retrovisor; de la nada mira atrás, acelera, mete turbo y sale volando, con cámara lenta y efectos de sonido; explota, y cierra con "Instala RASTER" o "Juega RASTER".
 - **(2026-12-29, pedido del dueño, "urgentemente y desde ya", probando la web y DAKART en el celular) Manda sobre lo de abajo.**
   1. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el sonido de DAKART "totea"** (revienta). Sobre todo en la largada; "suena terrible", con y sin audífonos.
   2. [x] (Paso 219, D-185; falta que el dueño lo oiga) **Urgente: el audio a veces se daña al darle a "Ver transmisión"** después de ganar, terminar la carrera o quedar fuera.

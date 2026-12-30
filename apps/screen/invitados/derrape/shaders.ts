@@ -112,6 +112,43 @@ float shadowAt(vec3 q) {
 /** Lo común con el terreno del mundo abierto (ground.ts). */
 export const COMMON = FRAME + SKY + TONE + SHADE;
 
+/** La cabina por dentro (cockpit.ts). El techo tapa el cielo: la luz solo entra por las ventanas, y eso se calcula con las medidas
+ *  del carro, sin mapa de sombras. Por eso el sol dibuja el parabrisas en el tablero y se corre al girar. */
+const INTERIOR = `
+uniform mat4 uCar;
+uniform vec4 uCab[3]; // (atrás, adelante, atrás arriba, adelante arriba), (techo, cintura, ancho abajo, ancho arriba) y la luz de los relojes
+vec3 toCar(vec3 v) { return v * mat3(uCar); }
+// Un rayo que sale desde adentro: 1 si se va por un vidrio, 0 si pega en lata. \`soft\`: qué tan borroso es el borde, por metro.
+float paneAt(vec3 p, vec3 l, float soft) {
+  vec4 a = uCab[0], b = uCab[1];
+  float tall = b.x - b.y, up = p.y - b.y, sx = l.x < 0.0 ? -1.0 : 1.0;
+  float kf = (a.w - a.y) / tall, kb = (a.z - a.x) / tall, ks = (b.w - b.z) / tall;
+  float dF = l.z - kf * l.y, dB = kb * l.y - l.z, dS = sx * l.x - ks * l.y;
+  float tF = dF > 0.0001 ? max(a.y + kf * up - p.z, 0.0) / dF : 100.0, tB = dB > 0.0001 ? max(p.z - a.x - kb * up, 0.0) / dB : 100.0, tS = dS > 0.0001 ? max(b.z + ks * up - sx * p.x, 0.0) / dS : 100.0;
+  float t = min(tF, min(tB, tS)), e = 0.004 + soft * t;
+  vec3 q = p + l * t;
+  float y = q.y - b.y, h = clamp(y / tall, 0.0, 1.0), d;
+  if (t == tS) { float zf = a.y + kf * y - q.z, zb = q.z - a.x - kb * y, post = abs(q.z - mix(mix(a.x, a.y, 0.46), mix(a.z, a.w, 0.5), h)); d = min(min(zf, zb) - 0.07, post - 0.045); }
+  else d = b.z + ks * y - abs(q.x) - 0.07;
+  d = min(d, min(y - 0.02, tall - y - 0.07));
+  return smoothstep(-e, e, d);
+}
+// Lo que alumbra cada ventana según su tamaño, qué tan lejos queda y hacia dónde mira la pieza.
+vec3 glow4(vec3 p, vec3 n, vec3 sky, vec3 land) {
+  vec4 a = uCab[0], b = uCab[1];
+  float tall = b.x - b.y, y = b.y + tall * 0.5, w = (b.z + b.w) * 0.5, zf = (a.y + a.w) * 0.5, zb = (a.x + a.z) * 0.5, span = zf - zb;
+  vec3 sum = (sky + land) * 0.035;
+  for (int i = 0; i < 4; i++) {
+    vec3 c = i == 0 ? vec3(0.0, y, zf) : i == 1 ? vec3(0.0, y, zb) : vec3(i == 2 ? w : -w, y, (zf + zb) * 0.5), v = c - p;
+    float area = i < 2 ? 2.0 * w * tall : span * tall * 0.8, q = dot(v, v), r = sqrt(q);
+    v /= r;
+    float face = max(dot(n, v) * 0.82 + 0.18, 0.0), out1 = i < 2 ? abs(v.z) : abs(v.x);
+    sum += mix(land, sky, smoothstep(-0.3, 0.45, v.y + 0.12 + n.y * 0.25)) * area * face * (0.25 + 0.75 * out1) / (3.1416 * q + area);
+  }
+  return sum;
+}
+`;
+
 export const SCENE_VERT = `
 in vec3 aPos; in vec4 aNormal; in vec4 aColor; in vec4 aMat;
 #ifdef INST
@@ -126,10 +163,16 @@ in vec2 aRoad;
 out vec2 vRoad;
 #endif
 uniform mat4 uVP, uModel;
+invariant gl_Position; // la cabina se dibuja dos veces y tiene que caer en el mismo punto
 uniform float uTime;
 uniform vec4 uWind; // fuerza x, z, ráfaga
 #ifdef SKIN
 uniform vec4 uDent[8]; // abolladuras: lugar en el carro y hondura
+#endif
+#ifdef CABIN
+uniform vec3 uSun, uSunCol, uSkyTop, uSkyMid, uDirt;
+out vec3 vIn, vSky, vLand;
+${INTERIOR}
 #endif
 uniform vec3 uSink; // cuánto se hunde lo lejano (curva del horizonte)
 out vec3 vPos, vLocal, vNormal;
@@ -188,6 +231,14 @@ void main() {
   vRoad = aRoad;
 #endif
   vPos = p; vNormal = n;
+#ifdef CABIN
+  // La luz de las ventanas cambia despacio: se calcula en los vértices y casi no cuesta.
+  vIn = toCar(p - uCar[3].xyz);
+  // El piso le devuelve su color a la cabina: arena tibia en el desierto, verde apagado en el bosque.
+  vLand = mix(uDirt, vec3(dot(uDirt, vec3(0.3, 0.59, 0.11))), 0.45) * (uSkyMid * 0.6 + uSunCol * max(uSun.y, 0.0) * 0.75);
+  vSky = uCab[1].z > 0.0 ? glow4(vIn, toCar(normalize(n)), mix(uSkyMid, uSkyTop, 0.3), vLand) * 2.9 : mix(vLand, uSkyMid, 0.5 + 0.3 * n.y) * 0.75;
+  vec3 g = uCab[2].xyz - vIn; vSky += vec3(1.0, 0.62, 0.32) * 0.0035 / (0.012 + dot(g, g));
+#endif
   vMat = vec4(aMat.xyz / 255.0, 0.0);
   vLayer = layer;
 #ifdef SKIN
@@ -195,7 +246,12 @@ void main() {
   if (layer == 15) for (int i = 0; i < 8; i++) if (uDent[i].w > 0.2 && distance(vLocal, uDent[i].xyz) < 0.2 + uDent[i].w * 0.8) vMat.z = 0.0;
 #endif
 #ifdef SHADOW
-  vec4 q = uShadowVP * vec4(p + normalize(n) * 0.06, 1.0);
+  vec3 at = p + normalize(n) * 0.06;
+#ifdef CABIN
+  // Por dentro, el techo y los parales los calcula paneAt: aquí solo importa lo que tape al carro entero (un árbol, un muro).
+  if (uCab[1].z > 0.0) at = p + uSun * 3.4;
+#endif
+  vec4 q = uShadowVP * vec4(at, 1.0);
   vShadow = q.xyz * 0.5 + 0.5;
 #endif
 #ifdef CLIP
@@ -251,6 +307,11 @@ uniform vec3 uDirt;
 uniform vec4 uCrack[4]; // vidrio roto: lugar en el carro y cuánto
 uniform float uFront; // qué tan prendidos van los faros
 uniform float uIndoor; // 1 en la cabina propia: la lata tapa los faros de los demás
+#endif
+#ifdef CABIN
+in vec3 vIn, vSky, vLand;
+uniform vec3 uDirt;
+${INTERIOR}
 #endif
 out vec4 frag;
 ${SKY}
@@ -390,6 +451,7 @@ void main() {
   else if (layer == 20) { tex = 5; scale = 0.55; }
   else if (layer == 21) { tex = 0; detail = 0.0; }
   else if (layer == 22) { tex = 2; scale = 0.5; }
+  else if (layer >= 23) { tex = 0; detail = 0.0; }
   else if (layer == 9) { sss = 1.0; scale = 0.5; detail = rough < 0.7 ? 0.3 : 1.0; } // las hojas sueltas ya traen su forma; el dibujo de racimos es para copas enteras
   else if (layer == 5) { sss = 0.5; scale = 0.16; }
   else if (layer == 7) scale = 0.32;
@@ -473,7 +535,7 @@ void main() {
   col *= mix(1.0, t.r * 2.0, detail * mix(0.55, 1.0, fine));
 #ifdef DETAIL
   rough = clamp(rough + (t.a - 0.55) * 0.55 * detail, 0.04, 1.0);
-  if (layer != 14 && layer != 16) {
+  if (layer != 14 && layer != 16 && detail > 0.0) {
     // Relieve: inclina la normal según la textura, con el marco sacado de la pantalla.
     vec2 b = (t.gb * 2.0 - 1.0) * fine;
     vec3 dp1 = dFdx(vPos), dp2 = dFdy(vPos);
@@ -482,6 +544,43 @@ void main() {
     vec3 T = p2 * du1.x + p1 * du2.x, B = p2 * du1.y + p1 * du2.y;
     float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
     N = normalize(N + (T * b.x + B * b.y) * inv);
+  }
+#endif
+
+#if defined(CABIN) && defined(DETAIL)
+  // Forros de la cabina, a su tamaño real: grano de cuero, tela tejida y carbono.
+  if (layer >= 23) {
+    vec2 q = uv / scale, e = vec2(0.00035, 0.0);
+    float px = length(fwidth(q)), near = smoothstep(0.0022, 0.0005, px);
+    vec3 T = axis == 0 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), B = axis == 1 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    T = mat3(uCar) * T; B = mat3(uCar) * B;
+    vec4 soil = texture(uNoise, q * 1.7), fine2 = texture(uNoise, q * 9.0);
+    if (layer == 23) {
+#ifndef FINE
+      // En Media, el grano solo se pinta.
+      float h0 = min(texture(uNoise, q * 38.0).b, 0.35);
+#else
+      float h0 = min(texture(uNoise, q * 38.0).b, 0.35), hx = min(texture(uNoise, (q + e.xy) * 38.0).b, 0.35), hy = min(texture(uNoise, (q + e.yx) * 38.0).b, 0.35);
+      N = normalize(N - (T * (hx - h0) + B * (hy - h0)) * 1.5 * near);
+#endif
+      col *= mix(1.0, 0.7 + h0, near) * (0.88 + 0.24 * soil.r);
+      rough = clamp(rough + (0.2 - h0) * 0.3 * near + (soil.g - 0.5) * 0.22, 0.05, 1.0);
+    } else if (layer == 24) {
+      vec2 w = q * 620.0, c = fract(w) - 0.5; float over = step(0.5, fract((floor(w.x) + floor(w.y)) * 0.5)), h = over > 0.5 ? cos(c.x * 3.1416) : cos(c.y * 3.1416);
+      float show = smoothstep(0.0011, 0.0003, px);
+      N = normalize(N + (T * (over > 0.5 ? c.x : 0.0) + B * (over > 0.5 ? 0.0 : c.y)) * 0.9 * show);
+      col *= mix(1.0, 0.45 + 0.8 * h, show) * (0.8 + 0.4 * soil.r) * (0.9 + 0.2 * fine2.g);
+      // La tela prende el borde con la luz de lado.
+      sss = 0.35; rim = 0.1; rough = 1.0;
+    } else if (layer == 25) {
+      vec2 w = q * 240.0; float d = floor(w.y), run = fract((w.x + d) * 0.25), up = step(0.5, run);
+      float show = smoothstep(0.004, 0.0012, px), bend = up > 0.5 ? cos((fract(w.y) - 0.5) * 2.6) : cos((fract(w.x) - 0.5) * 2.6);
+      N = normalize(N + (up > 0.5 ? B * (fract(w.y) - 0.5) : T * (fract(w.x) - 0.5)) * 0.35 * show);
+      col *= mix(1.0, (0.35 + 0.9 * up) * bend, show * 0.8); rough = 0.16;
+    }
+    // Polvo de la ruta: se posa en lo que mira hacia arriba y se junta en los rincones.
+    float dusty = clamp((G.y * 0.8 + 0.05) * (0.25 + 1.2 * soil.r * fine2.r * 1.6) - 0.14, 0.0, 0.5) * uCab[2].w * 0.5 * smoothstep(1.02, 0.6, ao);
+    col = mix(col, uDirt * 0.55, dusty); rough = mix(rough, 0.95, dusty);
   }
 #endif
 
@@ -624,6 +723,7 @@ void main() {
 
   // Mojado: oscurece, alisa y en lo hondo deja charcos que reflejan.
   float puddle = 0.0;
+#ifndef CABIN
   if (uWet > 0.0) {
     float open = smoothstep(0.3, 0.9, G.y);
 #ifdef ROAD
@@ -636,6 +736,7 @@ void main() {
     N = normalize(mix(N, G, puddle));
     N.xz += (texture(uNoise, vPos.xz * 0.6 + uTime * vec2(0.31, 0.27)).rg - 0.5) * 0.05 * puddle;
   }
+#endif
   col = max(col, 0.0);
   if (uLamp.y > 0.0 && (layer == 14 || layer == 10)) col *= 1.0 - uLamp.y * smoothstep(0.25, 0.75, texture(uNoise, vLocal.xz * 0.35 + vLocal.y * 0.3).r) * 0.6;
 
@@ -650,6 +751,11 @@ void main() {
   shade *= texture(uBake, (vPos.xz - uWorld.xy) * uWorld.z).b;
 #endif
   vec3 sky = mix(uSkyLow * 0.55, mix(uSkyMid, uSkyTop, 0.55), N.y * 0.5 + 0.5);
+#ifdef CABIN
+  bool box = uCab[1].z > 0.0;
+  if (box) shade *= paneAt(vIn, toCar(uSun), 0.03);
+  sky = vSky;
+#endif
   vec3 spec0 = mix(vec3(0.04), col, metal), base = col * (1.0 - metal);
   vec3 light = base * (sky * ao + uSunCol * wrap * shade);
   // Luz que atraviesa hojas y nieve desde atrás.
@@ -671,6 +777,15 @@ void main() {
   vec3 R = reflect(-V, N), seen = skyAt(R);
   // Bajo el horizonte refleja la tierra, no el cielo.
   seen = mix(seen, mix(sky, seen, gloss), step(0.0, 1.0 - metal));
+#ifdef CABIN
+  // Adentro solo refleja el paisaje lo que mira hacia una ventana; lo demás refleja la cabina a oscuras.
+#ifdef DETAIL
+  float win = box ? paneAt(vIn, toCar(R), 0.03 + rough * 0.5) : 0.8;
+#else
+  float win = 0.25;
+#endif
+  seen = mix(sky * 0.4, mix(vLand, skyAt(R), smoothstep(-0.12 - rough * 0.3, 0.05 + rough * 0.3, R.y)), win);
+#endif
 #ifdef MIRROR
   if (puddle > 0.02 || (uWet > 0.4 && G.y > 0.96 && rough < 0.6)) {
     float level = smoothstep(1.3, 0.1, abs(vPos.y - uMirrorY));
@@ -679,7 +794,12 @@ void main() {
     seen = mix(seen, m, level * smoothstep(0.62, 0.1, rough));
   }
 #endif
-  light += env * seen * mix(0.35, 1.0, ao) * mix(0.35, 1.0, gloss) * mix(0.55, 1.0, shade);
+  light += env * seen * mix(0.35, 1.0, ao) * mix(0.35, 1.0, gloss) *
+#ifdef CABIN
+    1.0;
+#else
+    mix(0.55, 1.0, shade);
+#endif
 #ifdef SKIN
   // Laca: una capa lisa encima de la pintura, con su propio reflejo y una piel de naranja casi invisible.
   if (coat > 0.01) {
@@ -699,11 +819,15 @@ void main() {
     if (q > k) continue;
     L /= q;
     float f = pow(1.0 - q / k, 2.0) * 14.0 / (6.0 + q * q);
+#ifdef CABIN
+    // Los postes y las explosiones entran por las ventanas y barren la cabina.
+    if (box) f *= paneAt(vIn, toCar(L), 0.1) * 0.7;
+#endif
     float nl = mix(max(dot(N, L), 0.0), 0.5, sss * 0.5);
     light += uLightCol[i].rgb * f * (base * nl + spec0 * pow(max(dot(N, normalize(L + V)), 0.0), mix(180.0, 8.0, rough)) * (1.5 - rough) * 3.0);
   }
 #endif
-#ifdef HEADS
+#if defined(HEADS) && !defined(CABIN)
   for (int i = 0; i < HEADS; i++) {
     if (uHead[i].w <= 0.0) continue;
     vec3 L;
@@ -783,6 +907,67 @@ void main() {
   frag = vec4(c, a);
 #else
   frag = vec4(toScreen(c), a);
+#endif
+}`;
+
+/** El parabrisas entero visto desde adentro: polvo con la marca de las plumillas, reflejo del tablero, franja de arriba y gotas. */
+export const PANE_FRAG = `
+in vec3 vPos, vAt;
+${FRAME}
+uniform sampler2D uNoise;
+uniform vec3 uPane[4], uDirt;
+uniform vec4 uWipe;  // dónde nacen las dos plumillas y qué tan largas son
+uniform float uRain, uGrime, uRush;
+out vec4 frag;
+${SKY}
+${TONE}
+float drop1(vec2 p, float cells, float seed, out vec2 tilt) {
+  vec2 q = p * cells, c = floor(q), f = fract(q) - 0.5;
+  vec4 r = texture(uNoise, (c + 0.5 + seed * 17.0) / 256.0 * 7.0);
+  float life = fract(uTime * (0.12 + 0.3 * r.g) + r.r * 7.0), size = (0.1 + 0.26 * r.b) * step(0.55 - 0.25 * uRain, fract(r.r * 13.7 + r.g * 5.1)) * smoothstep(0.0, 0.05, life) * smoothstep(1.0, 0.7, life);
+  vec2 d = f - (vec2(r.g, r.r) - 0.5) * 0.45 - vec2(0.0, life * uRush * 0.25);
+  d.y *= mix(1.0, 0.6, uRush);
+  float k = length(d);
+  tilt = d / max(size, 0.001);
+  return size > 0.02 ? smoothstep(size, size * 0.78, k) : 0.0;
+}
+void main() {
+  vec3 right = normalize(uPane[0] - uPane[1]), low = (uPane[0] + uPane[1]) * 0.5, up = (uPane[2] + uPane[3]) * 0.5 - low;
+  float tall = length(up); up /= tall;
+  vec3 V = normalize(vPos - uEye);
+  vec2 p = vec2(dot(vAt - low, right), dot(vAt - low, up));
+  float sun = max(dot(V, uSun), 0.0), glare = 0.12 * pow(sun, 3.0) + 0.9 * pow(sun, 24.0);
+  vec3 day = uSkyMid * 0.5 + uSkyTop * 0.2, lit = day * 0.5 + uSunCol * glare;
+  // Las plumillas barren dos abanicos: adentro queda casi limpio y en el borde se arruma el polvo.
+  vec2 a = p - vec2(uWipe.x, -0.03), b = p - vec2(uWipe.y, -0.03);
+  float ra = length(a), rb = length(b), la = uWipe.z, lb = uWipe.w;
+  float in1 = max(smoothstep(la + 0.012, la - 0.012, ra), smoothstep(lb + 0.012, lb - 0.012, rb)), rib = max(exp(-pow((ra - la) / 0.011, 2.0)) * step(la, rb + la - lb), exp(-pow((rb - lb) / 0.011, 2.0)) * step(lb, ra + lb - la));
+  vec4 n1 = texture(uNoise, p * 0.8 + 0.3), n2 = texture(uNoise, p * 5.0);
+  float arc = texture(uNoise, vec2(min(ra, rb) * 9.0, 0.37)).r;
+  float grime = uGrime * ((1.0 - in1) * (0.1 + 0.34 * n1.r * n2.g * 1.7 + 0.2 * smoothstep(0.25, 0.0, tall - p.y) + 0.25 * smoothstep(0.14, 0.0, p.y)) + in1 * smoothstep(0.5, 0.75, arc) * 0.035 + rib * 0.16);
+  // Mugrecitas y bichos.
+  float spot = smoothstep(0.93, 0.985, texture(uNoise, p * 0.9).a * (0.86 + 0.14 * n2.r)) * uGrime * 0.5;
+  vec3 c = uDirt * (day * 0.9 + uSunCol * (0.1 + glare * 0.8));
+  float k = clamp(grime * (0.5 + 0.8 * glare) + spot * 0.4, 0.0, 0.5);
+  vec3 sum = c * k;
+  // El tablero se refleja en el vidrio inclinado, sobre todo abajo.
+  float refl = 0.028 * smoothstep(tall * 0.8, 0.0, p.y) * (0.6 + 0.8 * n1.g);
+  sum += (uDirt * 0.3 + 0.1) * (day + uSunCol * max(uSun.y, 0.0) * 0.8) * refl; k = k + refl * 0.5 * (1.0 - k);
+  // Franja oscura de arriba.
+  float band = smoothstep(tall - 0.13, tall - 0.045, p.y) * 0.82;
+  sum *= 1.0 - band; k = k + band * (1.0 - k);
+  if (uRain > 0.0) {
+    vec2 t1, t2; float w1 = drop1(p, 26.0, 1.0, t1), w2 = drop1(p + 0.37, 58.0, 2.0, t2) * 0.8;
+    float wipe = mix(1.0, 0.45, in1), wet = max(w1, w2) * wipe; vec2 t = w1 > w2 ? t1 : t2;
+    // Cada gota es un lente: muestra el paisaje al revés, claro abajo y oscuro arriba, con un brillo.
+    vec3 g = mix(uSkyLow * 0.35, uSkyMid * 1.15, smoothstep(0.5, -0.7, t.y)) + (uSkyTop + uSkyMid) * 0.9 * smoothstep(0.35, 0.05, length(t - vec2(-0.3, 0.42)));
+    float film = wet * 0.72;
+    sum = mix(sum, g, film); k = k + film * (1.0 - k);
+  }
+#ifdef HDR
+  frag = vec4(sum, k);
+#else
+  frag = vec4(toScreen(sum / max(k, 0.02)) * k, k);
 #endif
 }`;
 
@@ -1119,6 +1304,7 @@ in vec2 vUv;
 ${DEPTH}
 uniform vec2 uPx;
 uniform float uTall; // píxeles que mide un metro a un metro
+uniform float uIn;   // dentro de la cabina las piezas son chicas: la sombra de contacto también
 out vec4 frag;
 void main() {
   vec2 at = (floor(vUv / uPx + 0.25) + 0.5) * uPx;
@@ -1130,7 +1316,8 @@ void main() {
   vec3 px = worldAt(at + vec2(s.x, 0.0)), mx = worldAt(at - vec2(s.x, 0.0)), py = worldAt(at + vec2(0.0, s.y)), my = worldAt(at - vec2(0.0, s.y));
   vec3 dx = distance(px, p) < distance(mx, p) ? px - p : p - mx, dy = distance(py, p) < distance(my, p) ? py - p : p - my;
   vec3 n = normalize(cross(dx, dy));
-  float R = 0.9, rad = clamp(R * uTall / dist, 2.0 * uPx.y, 0.12);
+  bool tiny = uIn > 0.0 && dist < 1.7;
+  float R = tiny ? 0.16 : 0.9, rad = clamp(R * uTall / dist, 2.0 * uPx.y, 0.12), skip = tiny ? 0.004 : 0.02;
   // El giro se repite cada 4 x 4 puntos: al juntarlos en el último paso no queda grano.
   ivec2 g = ivec2(gl_FragCoord.xy) & 3;
   float a = float((g.x * 5 + g.y * 9 + ((g.x ^ g.y) & 1) * 3) & 15) / 16.0 * 6.283, sum = 0.0;
@@ -1138,7 +1325,7 @@ void main() {
     float t = a + float(i) * 2.39996, f = sqrt((float(i) + 0.5) / 10.0);
     vec3 v = worldAt(vUv + vec2(cos(t) * uPx.x / uPx.y, sin(t)) * f * rad) - p;
     float q = dot(v, v);
-    sum += max(dot(v, n) - 0.02 - dist * 0.0012 - sqrt(q) * 0.07, 0.0) / (q + 0.02) * smoothstep(R * R * 2.2, 0.0, q);
+    sum += max(dot(v, n) - skip - dist * 0.0012 - sqrt(q) * 0.07, 0.0) / (q + skip * skip * 40.0 + (tiny ? 0.0 : 0.004)) * (tiny ? 0.2 : 1.0) * smoothstep(R * R * 2.2, 0.0, q);
   }
   frag = vec4(clamp(1.0 - sum * 0.34, 0.0, 1.0));
 }`;

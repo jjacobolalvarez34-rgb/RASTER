@@ -52,7 +52,7 @@ export const ON_AIR: Record<OnAir, Quality> = {
   liviana: { ...PRESETS.baja, scale: 0.6, detail: true, far: 760, swap: 130, grade: true },
 };
 
-export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; front?: number; indoor?: boolean; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array }
+export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; front?: number; indoor?: boolean; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array; /** Pieza de adentro: el carro, las medidas de sus ventanas y la luz de los relojes. */ room?: { car: Mat; box: Float32Array } }
 export interface Light { p: V3; c: V3; reach: number }
 export interface Shot {
   eye: V3;
@@ -83,6 +83,8 @@ export interface Shot {
   rear?: { eye: V3; to: V3; up: V3; glass: Mat; size: readonly [number, number]; live: boolean; broken?: number };
   /** El parabrisas roto, desde la cabina: el carro, las cuatro esquinas del vidrio y sus grietas. */
   screen?: { m: Mat; pane: Float32Array; cracks: Float32Array };
+  /** El parabrisas entero, con su mugre: el carro, las esquinas y las plumillas. */
+  pane?: { m: Mat; pane: Float32Array; wipe: readonly [number, number, number, number]; grime: number };
   /** Lámparas que se ven en la pintura: más de 1 = estudio. */
   strips?: number;
 }
@@ -258,6 +260,18 @@ export class Renderer {
       gl.bindVertexArray(this.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    if (shot.pane && q.detail) {
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      const p = this.prog('vidrio', S.CRACK_VERT, S.PANE_FRAG, q.hdr ? ['HDR'] : []).use(), m = shot.mood;
+      this.common(p, shot, vp, sun);
+      p.m('uModel', shot.pane.m).v3('uPane[0]', shot.pane.pane).f('uWipe', ...shot.pane.wipe).f('uDirt', ...m.dust).f('uGrime', shot.pane.grime).f('uRain', m.rain === 'lluvia' ? 1 : 0).f('uRush', Math.min(1, Math.hypot(...shot.vel) / 30));
+      gl.bindVertexArray(this.empty);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
     if (shot.screen) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
@@ -311,7 +325,7 @@ export class Renderer {
     if (t.copy) sp.tex('uDepth', 3, gl.TEXTURE_2D, t.copy.depth);
     particles.draw(sp, shot.scenery ? shot.mood.rain : undefined, shot.eye, shot.vel, shot.time, shot.mood.mid, shot.mood.pour);
     gl.disable(gl.BLEND);
-    if (t.main) this.post(shot, vp, back, sun, shadowVP, w, h, h / (2 * Math.tan(shot.fov / 2)));
+    if (t.main) this.post(shot, proj, vp, back, sun, shadowVP, w, h, h / (2 * Math.tan(shot.fov / 2)));
     gl.depthMask(true);
     gl.bindVertexArray(null);
   }
@@ -407,11 +421,27 @@ export class Renderer {
     };
     const one = mat();
     // Primero lo cercano y grande: tapa a lo demás y ahorra trabajo.
+    // La cabina propia lleva su programa: ni piel, ni golpes, ni faros; a cambio, la luz que entra por las ventanas.
+    if (!dark && shot.things.some((o) => o.room)) {
+      const room = shot.things.filter((o) => o.room), put = (c: Program, o: Thing): void => {
+        c.m('uModel', o.m);
+        gl.bindVertexArray(o.mesh.vao);
+        gl.drawElements(gl.TRIANGLES, o.mesh.count, gl.UNSIGNED_INT, 0);
+        this.stats.calls++;
+      };
+      // Primero solo la profundidad: adentro casi todo tapa a algo, y pintar lo tapado es lo que cuesta.
+      const flat = this.prog('sombra', S.SCENE_VERT, S.SHADOW_FRAG, []).use().m('uVP', vp);
+      gl.colorMask(false, false, false, false);
+      for (const o of room) put(flat, o);
+      gl.colorMask(true, true, true, true);
+      const c = setup(q.soft > 1 ? ['CABIN', 'FINE'] : ['CABIN']).f('uDirt', ...m.dust);
+      for (const o of room) put(c.v4('uCab[0]', o.room!.box).m('uCar', o.room!.car), o);
+    }
     const p = setup(dark ? [] : ['SKIN']);
     if (!dark) p.tex('uSkin', 5, gl.TEXTURE_2D, this.noise).f('uBox', 0, 0, 0, 0).f('uCoat', 0, 0, 0, shot.strips ?? 0).f('uDirt', ...m.dust);
     let worn = false;
     for (const o of shot.things) {
-      if (dark && o.shadow === false) continue;
+      if (dark ? o.shadow === false || o.room : o.room) continue;
       const x = o.m[12]!, y = o.m[13]!, z = o.m[14]!, r = o.mesh.radius * Math.max(Math.hypot(o.m[0]!, o.m[1]!, o.m[2]!), Math.hypot(o.m[4]!, o.m[5]!, o.m[6]!), Math.hypot(o.m[8]!, o.m[9]!, o.m[10]!));
       if (Math.hypot(x - eye[0], z - eye[2]) - r > (ground && !dark ? 3200 : far) || !sees(planes, x, y, z, r)) continue;
       p.m('uModel', o.m);
@@ -463,13 +493,15 @@ export class Renderer {
     sc.drawLand(planes, eye, far, dark || pass === 'reflejo' ? 1 : 0);
   }
 
-  private post(shot: Shot, vp: Mat, back: Mat, sun: V3, shadowVP: Mat | null, w: number, h: number, tall: number): void {
+  private post(shot: Shot, proj: Mat, vp: Mat, back: Mat, sun: V3, shadowVP: Mat | null, w: number, h: number, tall: number): void {
     const { gl, q, t } = this, m = shot.mood;
     gl.disable(gl.DEPTH_TEST);
     const to = (o: Target | null): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, o?.fb ?? this.dest?.fb ?? null); gl.viewport(0, 0, o?.w ?? w, o?.h ?? h); };
     if (t.ao) {
       to(t.ao);
-      this.prog('ao', S.FULL_VERT, S.SSAO_FRAG).use().m('uBack', back).f('uEye', ...shot.eye).f('uPx', 1 / w, 1 / h).f('uTall', tall / h).tex('uDepth', 0, gl.TEXTURE_2D, t.copy!.depth);
+      // Se mide desde el ojo: lejos del origen del mapa, los números grandes pierden milímetros y la cabina se llena de manchas.
+      const near = invert(mul(proj, lookAt([0, 0, 0], [shot.to[0] - shot.eye[0], shot.to[1] - shot.eye[1], shot.to[2] - shot.eye[2]], shot.up)));
+      this.prog('ao', S.FULL_VERT, S.SSAO_FRAG).use().m('uBack', near).f('uEye', 0, 0, 0).f('uPx', 1 / w, 1 / h).f('uTall', tall / h).f('uIn', shot.inside ?? 0).tex('uDepth', 0, gl.TEXTURE_2D, t.copy!.depth);
       this.full();
     }
     const shafts = !!(t.fog && shadowVP && shot.scenery);

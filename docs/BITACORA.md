@@ -8443,3 +8443,29 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Correr con alguien, que uno de los dos destruya el carro, y mirar el rescate desde el otro.
 
 **Sigue:** lo demás de la lista de DAKART.
+
+## 2026-12-29 — Paso 233: DAKART, la cabina más realista y un video a bordo
+
+**Pedido:** mejorar la cabina para que se vea más realista según la calidad gráfica, y grabar en ella una escena montada como transmisión, que termine en explosión.
+
+**Qué se hizo** (D-197)
+- Interior nuevo en los quince carros: tablero tapizado con costuras, relojes con números, silla, jaula acolchada, consola, carta de ruta, guantes y manga.
+- El sol y las luces de la calle entran por las ventanas y se mueven al girar. El parabrisas junta polvo y se ven los arcos de los limpiaparabrisas. Los espejos de las puertas reflejan.
+- La calidad decide el detalle, y cuesta lo mismo que la cabina anterior.
+- Video a bordo del Colibrí (34 s, 1920×1080): maneja, mira a los lados y al espejo, mira atrás, turbo, vuelo en cámara lenta, explosión y cierre "Juega DAKART. Instala RASTER". Usa voces ya grabadas, la radio del juego, el sonido de la carrera y efectos hechos con código. No gastó créditos.
+- El video está armado: el camión de atrás, el salto y la explosión se provocaron con un guion. Las imágenes salen del juego.
+- Queda en `.tmp/vc/`, fuera del repositorio. No se publicó.
+
+**Error encontrado mirando el video:** el retrovisor y el techo se llenaban de manchas al alejarse del inicio del mapa. Era la sombra de contacto, que perdía precisión. Ahora se mide desde el ojo.
+
+**Cómo se probó**
+- Capturas de nueve carros, en desierto, bosque, nieve, cañón y ciudad de noche, en mínima, media, alta y ultra.
+- Pruebas de lógica de DAKART: 461 de 461. Tipos y estilo limpios. Web compilada: 13 de 13. Las tres se corrieron antes del arreglo de las manchas; después se repitieron tipos y estilo, y se comparó el mismo cuadro antes y después.
+
+**Sin comprobar:** el celular, la pantalla partida, y cómo suena el video: el volumen se midió, pero no se oyó.
+
+**Pendiente del usuario**
+- Ver el video con audio y decir qué cambiar.
+- Correr en la cabina y decir si va fluido.
+
+**Sigue:** lo demás de la lista de DAKART.

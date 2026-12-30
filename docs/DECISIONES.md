@@ -1932,3 +1932,18 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo**
 - Dos personas pueden verlo con una fracción de segundo de diferencia.
 - El carro inutilizable de un amigo deja de ser un obstáculo a los pocos segundos.
+
+## D-197 — DAKART: la cabina se alumbra por las ventanas, con cálculo y sin mapas de sombra
+
+**Fecha:** 2026-12-29. Lo pidió el dueño: la cabina más realista, según la calidad gráfica.
+
+**Decisión**
+- **La luz se calcula, no se guarda en una imagen.** Para cada punto del interior se pregunta si la línea hacia el sol sale por una ventana. Con eso salen las manchas de sol y los reflejos, sin un mapa de sombras más.
+- **La cabina tiene su propio programa de dibujo** y se dibuja primero. Lo que tapa ya no se pinta detrás.
+- **Los materiales son fórmulas** (cuero, tela, carbono, plástico), sin imágenes nuevas que descargar.
+- **La sombra de contacto se mide desde el ojo.** Con las coordenadas del mapa, a varios cientos de metros del origen se perdían milímetros y la cabina y el retrovisor se llenaban de manchas.
+- **La calidad decide el detalle:** relieve fino en alta y ultra, grano pintado en media, forma con luz sencilla en mínima y baja.
+
+**Costo**
+- En el equipo del dueño, a 1366×768, ir en la cabina cuesta unos 9 ms más por cuadro que la vista de afuera en calidad media. Es lo mismo que costaba la cabina anterior.
+- La sombra de las piezas entre sí es aproximada: una mano no deja su sombra en el tablero.

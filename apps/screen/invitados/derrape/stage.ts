@@ -184,7 +184,7 @@ export class Stage {
   }
   /** Tablero, agujas, volante y brazos del carro propio. */
   private cabin(out: Thing[], c: Car, m: Mat, paint: number): void {
-    const k = this.inside(c.spec.id, c.spec), [p1, p2] = PAINTS[paint % PAINTS.length]!, base = { paint: p1, paint2: p2, indoor: true };
+    const k = this.inside(c.spec.id, c.spec), [p1, p2] = PAINTS[paint % PAINTS.length]!, base = { paint: p1, paint2: p2, indoor: true, room: { car: m, box: k.at.box } };
     const put = (mesh: Mesh, local: Mat, shadow = true): void => { out.push({ mesh, m: mul(m, local), ...base, shadow }); };
     put(k.mesh, mat());
     const cos = Math.cos(RAKE), sin = Math.sin(RAKE), tilt = (p: V3, a: number): Mat => { const x = Math.cos(a), y = Math.sin(a); return frame([x, -y * cos, -y * sin], [y, x * cos, x * sin], [0, -sin, cos], p); };
@@ -588,13 +588,15 @@ export class Stage {
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
     const to: V3 = hood ? [eye[0] + see[0] * 10, eye[1] + see[1] * 10, eye[2] + see[2] * 10] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
     // Retrovisor: el cristal, la escena de atrás y la cabeza que va hacia él.
-    let rear: Shot['rear'], screen: Shot['screen'], fov = this.fov;
+    let rear: Shot['rear'], screen: Shot['screen'], pane: Shot['pane'], fov = this.fov;
     if (cab) {
-      const { glass: q, rear: seen } = this.inside(c.spec.id, c.spec).at, turn = (a: V3): V3 => [M[0]! * a[0] + M[3]! * a[1] + M[6]! * a[2], M[1]! * a[0] + M[4]! * a[1] + M[7]! * a[2], M[2]! * a[0] + M[5]! * a[1] + M[8]! * a[2]];
+      const { glass: q, rear: seen, wipe } = this.inside(c.spec.id, c.spec).at, turn = (a: V3): V3 => [M[0]! * a[0] + M[3]! * a[1] + M[6]! * a[2], M[1]! * a[0] + M[4]! * a[1] + M[7]! * a[2], M[2]! * a[0] + M[5]! * a[1] + M[8]! * a[2]];
       const o = turn(q.p), n = turn(q.n), p: V3 = [c.x + c.vx * r.rest + o[0], c.y + c.vy * r.rest + o[1], c.z + c.vz * r.rest + o[2]], e = this.peer * this.peer * (3 - 2 * this.peer), d = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) || 1;
       const w0 = turn(seen), from: V3 = [p[0] - o[0] + w0[0], p[1] - o[1] + w0[1], p[2] - o[2] + w0[2]];
       rear = { eye: from, to: [from[0] - M[6]! * 10 - M[3]! * 0.5, from[1] - M[7]! * 10 - M[4]! * 0.5, from[2] - M[8]! * 10 - M[5]! * 0.5], up: [M[3]!, M[4]!, M[5]!], glass: frame(turn(q.u), turn(q.v), n, p), size: GLASS, live: e > 0 };
       screen = this.split(c.spec.id, me.dents, Stage.pose(c, r.rest), dt);
+      const hull = DESIGNS[c.spec.id]?.cabin;
+      if (wipe && hull) pane = { m: Stage.pose(c, r.rest), pane: new Float32Array(windshield(hull, -rideHeight(c.spec)).flat()), wipe, grime: 0.75 };
       if (screen) rear.broken = clamp((screen.cracks[3]! + screen.cracks[7]! - 0.75) * 2, 0, 1);
       for (let i = 0; i < 3; i++) to[i] = eye[i]! + lerp((to[i]! - eye[i]!) / 10, (p[i]! - eye[i]!) / d, e) * 10;
       fov = lerp(fov, 2 * Math.atan((GLASS[0] / 0.6) * 0.5625 / d), e);
@@ -605,7 +607,7 @@ export class Stage {
     const roll = shaky(time, 5) * k * 0.05 + (hood || tv ? 0 : clamp(c.drift, -0.6, 0.6) * 0.06);
     const up: V3 = hood ? U : [Math.cos(yaw) * roll, 1, -Math.sin(yaw) * roll];
     return {
-      eye, to, up, fov, rear, screen, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, heads,
+      eye, to, up, fov, rear, screen, pane, near: cab || tv?.cam === 'abordo' ? 0.15 : undefined, inside: cab ? 2.4 : 0, focus: tv ? [...tv.look] : [c.x + see[0] * 18, c.y, c.z + see[2] * 18], vel: tv && !['dron', 'lado', 'abordo'].includes(tv.cam) ? [0, 0, 0] : [c.vx, c.vy, c.vz], time, things, lights, heads,
       mirrorY: c.y - rideHeight(c.spec), speed: tv ? 0 : (clamp((c.speed - 24) / 40, 0, 1) + c.boost * 0.5) * (cab ? 0.25 : 1), hurt: tv || this.home ? 0 : Math.max(this.hurtFlash * 0.7, me.health < 30 && me.down <= 0 ? 0.35 + 0.2 * Math.sin(time * 7) : 0), mood, scenery: this.scenery, marks: this.marks, strips: mood.head ? 0.7 : 0,
     };
   }

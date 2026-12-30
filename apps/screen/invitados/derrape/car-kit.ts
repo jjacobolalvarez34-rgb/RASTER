@@ -190,7 +190,7 @@ export function mirrors(s: Shape, x: number, y: number, z: number, big = 1): voi
   s.both((k) => {
     s.use(TRIM).tube([k * (x - 0.07), y - 0.03, z], [k * (x + 0.05), y, z - 0.01], 0.012, 0.012, 5);
     s.use(PAINT).with({ t: [k * (x + 0.1 * big), y + 0.02, z] }, () => s.box(0.17 * big, 0.12 * big, 0.09, 0, 0, 0, [0.86, 0.7]));
-    slab(s, GLASS, 0.14 * big, 0.085 * big, 0.01, k * (x + 0.1 * big), y + 0.02, z - 0.048);
+    slab(s, { color: [0.62, 0.66, 0.7], rough: 0.04, metal: 1 }, 0.14 * big, 0.085 * big, 0.01, k * (x + 0.1 * big), y + 0.02, z - 0.048);
   });
 }
 export function wipers(s: Shape, c: Cabin): void {

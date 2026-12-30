@@ -9,6 +9,8 @@ export const LAYER = {
   ventana: 13, pintura: 14, brillo: 15, vidrio: 16, lava: 17, caucho: 18, fachada: 19,
   /** Solo en las casas: pared encalada, vidrio con cuarto detrás y techo de teja. */
   cal: 20, cuarto: 21, teja: 22,
+  /** Solo dentro de la cabina: cuero o plástico con grano, tela tejida y fibra de carbono. */
+  cuero: 23, tela: 24, carbono: 25,
 } as const;
 export type Layer = keyof typeof LAYER;
 export interface Mat3 { color: V3; rough?: number; metal?: number; glow?: number; layer?: Layer }
