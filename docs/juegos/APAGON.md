@@ -132,7 +132,7 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - **Cómo van las cuatro** queda a la vista a la derecha, con el índice de cada una. Desde la mitad de cualquier victoria la rival sale en rojo y el diario lo cuenta; cerca del final sale también en los avisos. Cada enero el diario publica la tabla. Sus cuentas por dentro siguen siendo cosa de espías.
 - Con la cámara quieta la imagen se afina sola: sombra de cielo y bordes limpios. Jugando todo está enfocado; el desenfoque de lente es solo de la portada.
 - **Identidad:** asfalto `#14171a`, concreto, cal `#ece7dc`, una sola luz tibia `#ffbd75` y rojo `#ff6a4d` solo para peligro. Letra Archivo, incluida en el juego. Cortes a 45 grados.
-- **La entrada:** las seis letras son torres en medio de la ciudad. Suben, se prenden, la red se cae y vuelve una ventana. La portada se queda en ese mismo sitio.
+- **La entrada:** las seis letras son torres en medio de la ciudad. Seis grúas las levantan en cámara rápida mientras pasan tres días, se prenden, la red se cae y vuelve una ventana. No se puede saltar (pedido del dueño). La portada se queda en ese mismo sitio.
 
 ## Música y sonido
 

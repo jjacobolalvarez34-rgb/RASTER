@@ -44,7 +44,7 @@ export class Signs {
   /** Cada cuadro. */
   place(): void {
     const far = this.eng.cam.now.dist > 290; this.root.classList.toggle('far', far);
-    for (const [l, q] of this.at) { const s = q.side ? this.rim(l, q) : q.pos ? this.point(q.pos[0], 9, q.pos[1]) : this.spot(l); if (s !== q.spot) { q.spot = s; q.el.style.transform = s; } }
+    for (const [l, q] of this.at) { const s = q.side ? this.rim(l, q) : q.pos ? this.event(q.pos, q) : this.spot(l); if (s !== q.spot) { q.spot = s; q.el.style.transform = s; } }
     const on = this.over >= 0 && this.name !== ''; if (this.tag.hidden === on) this.tag.hidden = !on; if (!on) return;
     if (this.tag.textContent !== this.name) this.tag.textContent = this.name; this.tag.classList.toggle('up', this.at.has(this.over)); const s = this.spot(this.over); if (s !== this.tagSpot) { this.tagSpot = s; this.tag.style.transform = s; }
   }
@@ -53,6 +53,11 @@ export class Signs {
     const p = this.eng.project(lotX(l), 6, lotZ(l)); if (!p) return 'translate(-99rem,0)'; q.wide ||= q.el.offsetWidth; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), small = innerWidth < 860;
     const lo = small ? 0.75 : 17.5, hi = innerWidth / rem - q.wide / rem - (this.root.parentElement!.classList.contains('lesson') && !small ? 20.5 : 1), x = Math.max(lo, Math.min(hi, p[0] * innerWidth / rem)), low = innerHeight / rem - (x < 39.5 ? 20.5 : 13.75), y = Math.max(6.5, Math.min(low, p[1] * innerHeight / rem));
     return `translate(${(x * rem).toFixed(1)}px,${(y * rem).toFixed(1)}px)`;
+  }
+  /** El letrero de una escena no se mete debajo de los avisos: se corre al lado. */
+  private event(at: [number, number], q: { el: HTMLElement; wide?: number }): string {
+    const p = this.eng.project(at[0], 9, at[1]); if (!p) return 'translate(-99rem,0)'; q.wide ||= q.el.offsetWidth; let x = p[0] * innerWidth; const y = p[1] * innerHeight, box = innerWidth < 860 ? null : this.root.parentElement!.querySelector('#advice')?.getBoundingClientRect();
+    if (box?.width && y > box.top && y < box.bottom + 36 && x + q.wide > box.left && x < box.right + 24) x = box.right + 24; return `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
   private spot(l: number): string { return this.point(lotX(l), Math.max(5, this.eng.topOf(l)) + 3, lotZ(l)); }
   private point(x: number, y: number, z: number): string { const p = this.eng.project(x, y, z); return p ? `translate(${(p[0] * innerWidth).toFixed(1)}px,${(p[1] * innerHeight).toFixed(1)}px)` : 'translate(-99rem,0)'; }

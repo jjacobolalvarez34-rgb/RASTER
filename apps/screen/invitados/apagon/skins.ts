@@ -56,3 +56,9 @@ export function lookAtEra(era: number, cold: number): Look {
   }
   return { m, p, g, sun, sunK, dir };
 }
+/** Pone la hora del día encima de la piel: el sol cruza el cielo y las sombras barren la calle. `at`: 0 amanece, 0,25 mediodía, 0,5 anochece. `how`: cuánto pesa. */
+export function daylight(k: Look, at: number, how: number): void {
+  const a = at * Math.PI * 2, up = Math.sin(a), day = Math.max(0, Math.min(1, up * 1.6 + 0.25)), low = 1 - Math.max(0, Math.min(1, up * 1.5)), w = how * day;
+  const s: C3 = [1.9, 1.62 - low * 0.55, 1.3 - low * 0.85]; for (let j = 0; j < 3; j++) { k.sun[j] = mix(k.sun[j]!, s[j]!, w); k.m[21 + j] = mix(k.m[21 + j]!, [0.17, 0.16, 0.15][j]!, w * 0.8); k.m[24 + j] = mix(k.m[24 + j]!, [0.10, 0.16, 0.24][j]!, w * 0.8); k.m[27 + j] = mix(k.m[27 + j]!, [0.78, 0.86, 0.98][j]!, w); }
+  k.sunK = mix(k.sunK, 0.62, w); k.dir = [mix(k.dir[0], Math.cos(a) * 0.9, w), mix(k.dir[1], 0.3 + 0.6 * Math.max(0, up), w), mix(k.dir[2], 0.5, w)];
+}

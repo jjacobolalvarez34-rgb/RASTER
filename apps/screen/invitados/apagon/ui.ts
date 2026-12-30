@@ -46,7 +46,7 @@ const LUZ = [255, 170, 84], RED = [255, 78, 46], CAL = [190, 184, 172], BLUE = [
 /** Lo que se oye con algunas noticias y escenas. */
 const NOISE: Record<string, Sfx> = { incendio: 'siren', ladrones: 'siren', corrupcion: 'siren', espia: 'siren', robos: 'siren', huelga: 'crowd', protesta: 'crowd', moneda: 'crowd', ninos: 'crowd', hambre: 'crowd', sed: 'crowd', festival: 'cheer', grado: 'cheer', mural: 'cheer', invento: 'cheer' };
 /** Botones que ya suenan a lo que hacen: no llevan el toque de siempre. */
-const OWN = new Set(['card', 'fam', 'desk', 'crew', 'upgrade', 'repair', 'idle', 'spot', 'loan', 'repay', 'pact', 'gift', 'op', 'doctrine', 'perk', 'answer', 'advance', 'pause', 'speed', 'layer', 'visit', 'go', 'home', 'atlas', 'hints', 'steps', 'feed', 'rank']);
+const OWN = new Set(['card', 'fam', 'desk', 'crew', 'upgrade', 'repair', 'idle', 'spot', 'loan', 'repay', 'pact', 'gift', 'op', 'doctrine', 'perk', 'answer', 'advance', 'pause', 'speed', 'layer', 'visit', 'go', 'home', 'atlas', 'straight', 'hints', 'steps', 'feed', 'rank']);
 /** Mes en que se pregunta qué clase de ciudad va a ser. */
 const FIRST_CHOICE = 4;
 const TIPS: { id: string; title: string; text: string; done: (u: Ui) => boolean }[] = [
@@ -68,7 +68,7 @@ export class Ui {
     root.innerHTML = ['signs', 'towns', 'bar', 'advice', 'toasts', 'legend', 'cards', 'info', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
     for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
     onThumbs(() => { this.refresh(); });
-    this.el.toasts!.hidden = this.el.signs!.hidden = false; this.el.toasts!.innerHTML = '<div class="rank"></div><button class="fold feed" data-do="feed"></button><div class="list"></div>'; this.el.map!.innerHTML = `<canvas aria-label="Mapa" data-tip=""></canvas><div class="modes"></div>`; this.mini = new MiniMap(this.el.map!.querySelector('canvas')!, eng); this.signs = new Signs(this.el.signs!, eng); this.towns = new RegionCards(this.el.towns!);
+    this.el.toasts!.hidden = this.el.signs!.hidden = false; this.el.toasts!.innerHTML = '<div class="rank"></div><button class="fold feed" data-do="feed"></button><div class="list"></div>'; this.el.map!.innerHTML = `<canvas aria-label="Mapa" data-tip=""></canvas><button class="north" data-do="straight" hidden${tip('Volver a la vista de siempre|C')} aria-label="Volver a la vista de siempre">${icon('up')}</button><div class="modes"></div>`; this.mini = new MiniMap(this.el.map!.querySelector('canvas')!, eng); this.signs = new Signs(this.el.signs!, eng); this.towns = new RegionCards(this.el.towns!);
     root.addEventListener('pointerdown', () => { this.down = true; }); const up = (): void => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); };
     // Al deslizar con el dedo el navegador se queda con el gesto y no llega pointerup: sin touchend la interfaz se congela.
     addEventListener('pointerup', up); addEventListener('touchend', up); addEventListener('touchcancel', up);
@@ -486,7 +486,7 @@ export class Ui {
       case 'care': this.order({ t: 'care', v: Number(v) }); return; case 'ration': this.order({ t: 'ration', v: v === '1' }); return;
       case 'order': { const o = [...this.me.policy.order], i = o.indexOf(v as Grid), j = i + Number(id); if (j < 0 || j > 4) return; [o[i], o[j]] = [o[j]!, o[i]!]; this.order({ t: 'order', v: o }); return; }
       case 'op': this.launch(v as Op); return; case 'pact': this.order({ t: 'pact', kind: v as 'comercio' | 'paz', to: this.rival }, 'pact'); return; case 'gift': this.order({ t: 'gift', to: this.rival }, 'pay'); return;
-      case 'visit': case 'go': this.travel(Number(v)); return; case 'home': this.travel(0); return; case 'atlas': this.atlas(); return; case 'layer': this.layer = v as Layer; this.snd.sfx('layer'); break;
+      case 'visit': case 'go': this.travel(Number(v)); return; case 'home': this.travel(0); return; case 'atlas': this.atlas(); return; case 'straight': this.straight(); return; case 'layer': this.layer = v as Layer; this.snd.sfx('layer'); break;
       case 'doctrine': this.order({ t: 'doctrine', id: v }, 'pact'); return; case 'advance': if (this.order({ t: 'advance' })) { this.eraOpen = false; this.snd.sfx('era'); this.after(); } return;
       case 'perk': { const s = this.ses.perk(v); if (s) this.say(s, false, 'pact'); this.after(); return; }
       case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s, false, 'pact'); } this.after(); return; } case 'tips-off': options.tips = false; saveOptions(); break;
@@ -506,6 +506,7 @@ export class Ui {
   }
   /** Mira en cada cuadro si ya se está en la región, o si al acercarse se llegó a otra ciudad. */
   private roam(): void {
+    const turned = this.crooked(), off = Math.abs(turned) > 0.12 || (this.eng.cam.goal.dist < WIDE && Math.abs(this.eng.cam.goal.pitch - 0.62) > 0.2), nor = this.el.map!.querySelector<HTMLElement>('.north')!; if (nor.hidden === off) nor.hidden = !off; if (off) nor.style.setProperty('--turn', `${turned.toFixed(2)}rad`);
     const cam = this.eng.cam, wide = cam.now.dist > WIDE; if (wide !== this.wide) { this.wide = wide; this.root.classList.toggle('regional', wide); this.el.towns!.hidden = !wide; if (wide) { this.stop(); this.fam = null; this.sel = -1; this.eng.select = -1; } this.refresh(); }
     if (wide) this.towns.place(this.eng.spots, (x, y, z) => this.eng.project(x, y, z));
     if (this.flight >= 0) { const s = this.eng.spots.find((q) => q.id === this.flight); if (!s || Math.hypot(cam.now.x - s.x, cam.now.z - s.z) + Math.abs(cam.now.dist - cam.goal.dist) < 60) { const id = this.flight; this.flight = -1; cam.free = false; cam.speed = 1; if (s) this.enter(id, 300); } return; }
@@ -523,6 +524,10 @@ export class Ui {
     const s = this.eng.spots.find((q) => q.id === id); if (!s) return; const cam = this.eng.cam; for (const v of [cam.now, cam.goal]) { v.x -= s.x; v.z -= s.z; }
     this.viewing = id; this.sel = -1; this.fam = null; this.stop(); this.desk = null; this.layerKey = '-'; this.eng.select = -1; this.after(); this.eng.touch(true); if (dist) cam.go({ x: 0, z: 0, dist, pitch: 0.62 });
   }
+  /** Cuánto se torció la vista de como abre el juego, por el camino más corto. */
+  private crooked(): number { const d = this.eng.cam.goal.yaw - Math.PI / 4; return d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI; }
+  /** Endereza la cámara sin moverla del sitio: la esquina, la inclinación y una distancia cómoda. */
+  private straight(): void { const cam = this.eng.cam, g = cam.goal, wide = g.dist > WIDE; this.snd.sfx('fly'); cam.go({ yaw: g.yaw - this.crooked(), ...(wide ? {} : { pitch: 0.62, dist: Math.max(110, Math.min(300, g.dist)) }) }); }
   /** Se aleja hasta ver toda la región, o vuelve. */
   private atlas(): void {
     if (this.w.lesson) return; const cam = this.eng.cam; if (cam.goal.dist > cam.most * 0.8) { this.travel(this.viewing); return; } const q = this.eng.spots, co = Math.cos(cam.goal.yaw), si = Math.sin(cam.goal.yaw), mid = (f: (s: { x: number; z: number }) => number): number => (Math.min(...q.map(f)) + Math.max(...q.map(f))) / 2, side = mid((s) => s.x * co - s.z * si), deep = mid((s) => s.x * si + s.z * co);
@@ -561,7 +566,7 @@ export class Ui {
   key(k: string): boolean {
     const i = '1234567890'.indexOf(k); if (i >= 0) { const f = FAMILIES[i]!; if (this.fam === f) { const list = this.kindsOf(f).filter((q) => canBuild(this.w, this.me, q.id).ok); if (list.length) { const at0 = list.findIndex((q) => q.id === this.placing); this.placing = null; this.choose(list[(at0 + 1) % list.length]!.id); return true; } } else this.openFam(f); return true; }
     const d = DESKS.find((q) => q[3].toLowerCase() === k); if (d) { this.openDesk(d[0]); return true; }
-    if (k === 'm') { this.atlas(); return true; }
+    if (k === 'm') { this.atlas(); return true; } if (k === 'c') { this.straight(); return true; }
     if (k === 'v') { const on = !options.hints; options.hints = options.steps = options.feed = options.rank = on; this.flip(''); return true; }
     if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.snd.sfx('layer'); this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }, 'upgrade'); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); if (this.cine) this.say('Interfaz escondida. H o Escape la devuelve'); return true; }
     return false;

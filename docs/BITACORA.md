@@ -9102,3 +9102,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** en el navegador se hizo cada acción y se anotó qué efecto disparaba. Los 25 sonidos cargan y ninguno está mudo ni saturado. Junto al río sube el río, en el centro sube la gente y de lejos no suena nada. Tipos y estilo en verde y capítulo 1 del tutorial completo. **Nadie los ha oído todavía:** solo se midieron.
 
 **Qué sigue:** que el dueño los oiga y diga cuáles no le gustan, de los nuevos y de los de antes. Los instrumentos de la música mejorarían con grabaciones libres de instrumentos de verdad, y para descargarlas hace falta su permiso.
+
+## 2026-12-30 — Paso 273: APAGÓN, la entrada con grúas y cómo enderezar la cámara
+
+**Por qué:** el dueño pidió que la entrada no se pueda saltar y que se vean grúas construyendo las letras en cámara rápida, para que se sienta más realista. Mientras jugaba, además, la cámara le quedó girada y no encontró cómo devolverla.
+
+**Qué se hizo**
+- **Entrada:** seis grúas suben por tramos, giran a tirones, llevan carga hasta el piso que se está haciendo y se desarman antes del apagón. Las letras suben piso por piso, con soldadura y polvo. Mientras tanto pasan tres días: el sol cruza el cielo y las sombras barren la calle. El corte sigue en el mismo segundo, así que la música no cambió.
+- **No se salta:** ni con clic ni con teclas. Con el ajuste propio «Menos movimiento» se sigue entrando directo a la portada, como antes.
+- **Cámara:** al ir a mirar una frontera la vista gira para verla de frente y no había cómo volver. Ahora, si está girada o muy inclinada, sale un botón en la esquina del mapa que la endereza. También sirve la tecla C, y el tutorial lo dice.
+- El letrero de una noticia ya no se mete debajo de los avisos: se corre al lado.
+
+**Cómo se probó:** la entrada cuadro por cuadro y completa, con el navegador pidiendo movimiento reducido. Con Escape, Enter, espacio y clics encima sigue hasta el final y llega a la portada de siempre, sin grúas. La cámara vuelve con el botón y con la C. Tipos y estilo en verde; las reglas del juego no cambiaron. El corrimiento del letrero no se probó con una noticia en ese sitio exacto.
+
+**Se sabe y queda así:** la entrada va entrecortada en el PC del dueño, con tirones de 200 a 500 ms. La de antes mide parecido, y bajar la resolución o quitar las sombras no lo cambia. Se midió con su partida abierta en otra ventana; falta repetirlo con ella cerrada.
+
+**Qué sigue:** los instrumentos de la música con las grabaciones libres, que ya están descargadas y con permiso.

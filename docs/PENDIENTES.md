@@ -45,6 +45,10 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     8. [hecho, Paso 271; falta que lo vea] **Más información explicada con gráficas,** no solo con números y texto.
     9. [hecho, Paso 271; falta que lo vea] **Conciencia de las otras ciudades:** cuando otra gana, no se vio venir. Lo secreto sigue siendo del espionaje, pero tiene que notarse cómo van.
     10. [hecho, Paso 271; falta que lo vea] **Revisar la jerarquía de la interfaz:** orden de los botones, qué se muestra, y cómo (colores, tamaños).
+    11. [hecho, Paso 273; falta que lo vea] **La entrada no se puede saltar** y las letras se construyen con grúas en cámara rápida.
+    12. [hecho, Paso 273; falta que lo vea] La cámara se quedaba girada después de mirar una frontera y no había cómo devolverla: botón en el mapa y tecla C.
+    13. [ ] Con permiso del dueño (2026-12-30): mejorar los instrumentos con grabaciones libres (VSCO 2 CE y la guitarra española de FreePats, ya descargadas en `.tmp/grab`). Las mismas piezas, mejor tocadas.
+    14. [ ] La entrada va entrecortada en su PC, también la de antes. Medirla con el juego cerrado en las demás pestañas para saber de dónde viene.
     - Lo demás le gustó.
   - [ ] **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
   - [ ] **[en curso] Terreno, reparto y fronteras (pedido 2026-12-30).** En este orden:

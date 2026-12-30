@@ -2,7 +2,7 @@
 // y queda una sola ventana, la de la O. La portada se queda en ese mismo sitio.
 import type { World } from './rules.ts';
 import { LOTS, SIDE } from './rules.ts';
-import type { Engine } from './engine.ts';
+import { lotX, lotZ, type Engine } from './engine.ts';
 import type { Kit } from './kit.ts';
 import { LETTERS, WORD } from './mark.ts';
 import type { Sound } from './sound.ts';
@@ -76,6 +76,34 @@ export function markWorld(demo: World): World {
   return w;
 }
 
+/** Las grúas de la obra, en cámara rápida: una detrás de cada hueco entre letras. */
+type Ink3 = [number, number, number];
+const YEL: Ink3 = [0.86, 0.44, 0.03], GREY: Ink3 = [0.24, 0.26, 0.27], PALE: Ink3 = [0.85, 0.80, 0.70], BLACK: Ink3 = [0.01, 0.01, 0.012], WOODY: Ink3 = [0.36, 0.14, 0.05], VESTS: Ink3 = [0.85, 0.2, 0.02];
+const TALL = [51, 60, 47, 56, 64, 50], PART = 2.6, luck = (a: number, b: number): number => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+/** `t` es el tiempo de la película; `tops` dice por dónde va cada letra. */
+function cranes(t: number, tops: number[]): { boxes: number[]; dots: number[] } {
+  const boxes: number[] = [], dots: number[] = [], box = (x: number, y: number, z: number, rot: number, w: number, h: number, d: number, q: Ink3): void => { boxes.push(x, y, z, rot, w, h, d, 0, q[0], q[1], q[2], 0, 9, 0, 0, 0); };
+  TALL.forEach((full, j) => {
+    // Sube por tramos, como suben de verdad, y al final se desarma igual.
+    const up = Math.min(1, Math.max(0, (t - 0.05 - j * 0.09) / 0.75)), down = Math.min(1, Math.max(0, (t - 4.02 - j * 0.07) / 0.6)), H = Math.round((full * Math.min(up, 1 - down)) / PART) * PART; if (H <= 0) return;
+    const x = lotX(MARK_LOTS[0]!) - 17 + j * 34, z = lotZ(MARK_LOTS[0]!) - 13, W = 1.9;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) box(x + (a * W) / 2, 0, z + (b * W) / 2, 0, 0.42, H, 0.42, YEL);
+    for (let y = PART; y <= H; y += PART) for (const g of [-1, 1]) { box(x, y - 0.3, z + (g * W) / 2, 0, W, 0.3, 0.3, YEL); box(x + (g * W) / 2, y - 0.3, z, 0, 0.3, 0.3, W, YEL); }
+    box(x, 0, z, 0, 4.4, 1.6, 4.4, GREY); if (up < 1 || down > 0) return;
+    // El brazo da un tirón, para, da otro: horas de trabajo en un parpadeo.
+    const beat = t * 2.3 + j * 0.37, k = Math.floor(beat), f = Math.min(1, (beat - k) / 0.7), e = f * f * (3 - 2 * f), at = (n: number): number => (luck(j, n) - 0.5) * 2.7 + (n % 2 ? 1.57 : -1.2), rot = at(k) + (at(k + 1) - at(k)) * e, c = Math.cos(rot), s = Math.sin(rot);
+    const arm = (off: number, y: number, w: number, h: number, d: number, q: Ink3): void => { box(x + off * c, y, z + off * s, rot, w, h, d, q); };
+    arm(9, H, 34, 0.7, 0.7, YEL); arm(9, H + 2.2, 34, 0.45, 0.45, YEL); for (let i = 0; i < 12; i++) arm(-7 + i * 2.9, H + 0.5, 0.32, 1.9, 0.32, YEL);
+    arm(-6.4, H - 1.6, 3.4, 2.6, 2.2, GREY); arm(1.7, H - 2.4, 2, 2.3, 2, PALE); arm(2.1, H - 1.6, 1.6, 1.1, 2.1, BLACK); arm(0, H + 0.6, 0.7, 5.4, 0.7, YEL);
+    // La carga sube desde la calle hasta el piso que se está haciendo.
+    const top = Math.max(tops[Math.max(0, j - 1)]!, tops[Math.min(5, j)]!) + 3, y = k % 2 ? top : 3 + (top - 3) * e, out = 10 + 12 * luck(j, k + 40) * (1 - e) + 12 * luck(j, k + 41) * e; if (y > H - 3) return;
+    arm(out, H - 0.6, 1.4, 0.7, 1.4, GREY); arm(out, y + 1.3, 0.22, H - y - 1.6, 0.22, BLACK); arm(out, y, 5.4, 1.3, 1.8, [WOODY, PALE, VESTS][(k + j) % 3]!);
+  });
+  // Chispas de soldadura y polvo en el piso que va subiendo.
+  tops.forEach((y, i) => { if (y < 1 || y > 37.5) return; const x = lotX(MARK_LOTS[i]!), z = lotZ(MARK_LOTS[i]!); for (let n = 0; n < 4; n++) dots.push(x + (luck(i, n) - 0.5) * 26, y - 0.4 - luck(n, i) * 3, z + 7.4, 10, luck(i, n + 9), 3, 1.7, 0.1); for (let n = 0; n < 5; n++) dots.push(x + (luck(i, n + 20) - 0.5) * 30, 0.5, z + 9 + luck(n, i) * 3, 9, luck(i, n), 0, 1.5, n / 5); });
+  return { boxes, dots };
+}
+const FLOORS = 16;
 const LEN = 9.6, ease = (t: number): number => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
 /** La película de la entrada, por segundos. Devuelve si sigue. */
 export class Intro {
@@ -87,7 +115,9 @@ export class Intro {
   }
   frame(dt: number): boolean {
     const e = this.eng; this.t += dt; const t = this.t;
-    MARK_LOTS.forEach((l, i) => { const g = ease((t - 0.5 - i * 0.26) / 1.9), off = 6.0 + [0, 0.13, 0.22, 0.38, 0.75, 0.5][i]!; e.set({ lot: l, grow: g >= 1 ? 1 : g, lit: t < off - 0.35 ? ease((t - 1.4 - i * 0.26) / 1.4) : t < off ? (Math.sin(t * 53 + i * 9) > 0.1 ? 0.75 : 0.18) : 0 }); });
+    const tops: number[] = []; MARK_LOTS.forEach((l, i) => { const k = Math.max(0, Math.min(1, (t - 0.75 - i * 0.14) / 2.55)) * FLOORS, n = Math.floor(k), g = Math.min(1, (n + ease((k - n) * 1.8)) / FLOORS); tops.push(g * 38); const off = 6.0 + [0, 0.13, 0.22, 0.38, 0.75, 0.5][i]!; e.set({ lot: l, grow: g >= 1 ? 1 : g, lit: t < off - 0.35 ? ease((t - 3.3 - i * 0.12) / 0.7) : t < off ? (Math.sin(t * 53 + i * 9) > 0.1 ? 0.75 : 0.18) : 0 }); });
+    // Tres días en cuatro segundos; la obra termina de noche, justo antes del corte.
+    e.hour = t < 4.4 ? { at: 0.93 + (t / 4.4) * 2.8, how: ease(t / 0.3) * (1 - ease((t - 3.9) / 0.5)) } : null; e.crew(t < 4.95 ? cranes(t, tops) : null);
     for (const q of this.order) e.set({ lot: q.l, lit: t < q.at ? 1 : t < q.at + 0.16 ? 0.3 : 0 });
     e.set({ far: 1 - ease((t - 5.0) / 0.9) });
     if (!this.cut && t > 5.1) { this.cut = true; this.snd.sfx('dark'); }
@@ -98,6 +128,7 @@ export class Intro {
 }
 /** Cómo queda la portada: todo apagado menos la ventana; la ciudad vuelve de a poco. */
 export function rest(eng: Engine): void {
+  eng.crew(null); eng.hour = null;
   for (let l = 0; l < LOTS; l++) if (MARK_LOTS.includes(l)) eng.set({ lot: l, grow: 1, lit: 0 });
   eng.set({ win: 1, far: 0.25 });
 }

@@ -12,7 +12,7 @@ import { Kit, type Built, type Cube, type Glow } from './kit.ts';
 import { COAST, land, layout, town, townKey, type Spot } from './region.ts';
 import { sceneKey, situationsOf, type Situation } from './scenes.ts';
 import * as S from './shaders.ts';
-import { lookAtEra, type Look } from './skins.ts';
+import { daylight, lookAtEra, type Look } from './skins.ts';
 
 export const PITCH = 34;
 /** El lote del centro, en cada eje. */
@@ -116,6 +116,11 @@ export class Engine {
   /** La cámara se puso a mano: este cuadro es de movimiento. */
   moving(): void { this.moveOnce = true; }
   get staged(): boolean { return !!this.mark && this.mark.world === this.world; }
+  /** Lo que la entrada agrega encima de lo vivo: las grúas (16 números por caja) y sus chispas (8 por chispa). Se cambia en cada cuadro. */
+  private extra: { boxes: number[]; dots: number[] } | null = null; private base: { sparks: Float32Array; actors: Float32Array } = { sparks: new Float32Array(0), actors: new Float32Array(0) };
+  crew(v: { boxes: number[]; dots: number[] } | null): void { if (!v && !this.extra) return; this.extra = v; this.upload(); this.touch(); }
+  /** Hora del día mientras pasa la obra: 0 amanece, 0,5 anochece. `null` deja la luz de siempre. */
+  hour: { at: number; how: number } | null = null;
   /** Pone luz, altura o la ventana a mano. Solo para la entrada y el tráiler. */
   set(v: { lot?: number; lit?: number; grow?: number; win?: number; far?: number }): void {
     const q = v.lot === undefined ? null : this.lots[v.lot]!; let hit = false;
@@ -336,8 +341,13 @@ export class Engine {
   }
   /** Lo vivo: luces que titilan, humo, fuego, carros, gente, grúas. */
   private live(): void {
-    const c = this.city, gl = this.gl; if (!c) return;
-    const { sparks, actors } = alive({ fronts: this.fronts(), now: this.now, calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
+    const c = this.city; if (!c) return;
+    this.base = alive({ fronts: this.fronts(), now: this.now, calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
+    this.upload();
+  }
+  private upload(): void {
+    const gl = this.gl, x = this.extra, join = (a: Float32Array, b: number[]): Float32Array => { const v = new Float32Array(a.length + b.length); v.set(a); v.set(b, a.length); return v; };
+    const sparks = x ? join(this.base.sparks, x.dots) : this.base.sparks, actors = x ? join(this.base.actors, x.boxes) : this.base.actors;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.sparkBuf); gl.bufferData(gl.ARRAY_BUFFER, sparks, gl.DYNAMIC_DRAW); this.sparks = sparks.length / 8;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.moverBuf); gl.bufferData(gl.ARRAY_BUFFER, actors, gl.DYNAMIC_DRAW); this.movers = actors.length / 16;
   }
@@ -502,7 +512,7 @@ export class Engine {
     const slide = (a: number, b: number, sp: number): number => (Math.abs(b - a) < 0.004 ? b : a + (b - a) * (1 - Math.exp(-dt * sp)));
     const was = [this.era, this.cold, this.mood, this.dim].join(); this.era = slide(this.era, this.eraTo, 0.9); this.cold = slide(this.cold, this.coldTo, 0.8); this.mood = slide(this.mood, this.moodTo, 0.7); this.dim = slide(this.dim, this.dimTo, 5);
     if (was !== [this.era, this.cold, this.mood, this.dim].join()) busy = true;
-    this.look = lookAtEra(this.era, this.cold);
+    this.look = lookAtEra(this.era, this.cold); if (this.hour) daylight(this.look, this.hour.at, this.hour.how);
     if (lamps) this.lampsDirty = true;
     this.restless = busy ? 0.6 : Math.max(0, this.restless - dt); if (busy) this.since = 0;
   }
