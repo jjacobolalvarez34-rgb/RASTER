@@ -1,5 +1,6 @@
 // APAGÓN: arranque. Une la ciudad dibujada, las reglas, la interfaz y el sonido.
 import './ui.css';
+import { LENS } from './camera.ts';
 import { Engine, lotX, lotZ } from './engine.ts';
 import { Guide } from './guide.ts';
 import { Menu } from './menu.ts';
@@ -26,7 +27,7 @@ function play(w: World): void {
   const hum = (): void => { snd.mood(s.me.confidence, s.me.rep.dark / Math.max(1, s.me.buildings.length), Math.max(0, Math.min(1, (330 - eng.cam.now.dist) / 260))); }; hum();
   u.onMenu = () => { s.hold('menu', true); s.save(); root.hidden = true; menu.pause(s, () => { s.hold('menu', false); root.hidden = false; }); };
   u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e as 1}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
-  snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.goal.yaw = 0.72; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: 0.5 }); s.save(); u.refresh();
+  snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.goal.yaw = Math.PI / 4; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: LENS }); s.save(); u.refresh();
   if (w.lesson) guide = new Guide(w.lesson, u, s, eng, snd, { next: (n) => { menu.lesson(n); }, leave: () => { menu.learn(); }, fresh: () => { menu.found(); } });
 }
 const menu = new Menu(home, eng, snd, { play, leave: () => { guide?.close(); guide = null; ses = null; ui = null; root.hidden = true; } });

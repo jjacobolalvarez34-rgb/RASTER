@@ -9023,3 +9023,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Qué queda para trabajar sin el dueño:** nada grande. Lo abierto en `docs/PENDIENTES.md` espera una respuesta, una prueba o créditos suyos, o está en pausa por el calor del equipo.
 
 **Pendiente del usuario:** jugar otra partida de APAGÓN en Normal y el tutorial; decidir la música de APAGÓN; correr dos etapas del rally con alguien.
+
+## 2026-12-30 — Paso 268: APAGÓN, nítido al moverse y con otra perspectiva (en pausa)
+
+**Por qué:** el dueño jugó y dijo que el desenfoque al moverse le quita gracia, y que algo de la perspectiva le molesta a la vista sin saber qué.
+
+**Qué era**
+- **Desenfoque:** al moverse, cada cuadro se dibujaba al 80 % y se mezclaba en un 90 % con los anteriores. Quieto, además, lo cercano y lo lejano salían borrosos.
+- **Perspectiva:** la ciudad estaba girada 41 grados y no 45, así que unas calles subían a 27 grados y otras a 34. Y el lente era tan corto que las torres se abrían hacia arriba.
+
+**Qué se hizo:** jugando, todo está enfocado y casi no se mezclan cuadros. La cámara mira desde más lejos con un lente largo, a 45 grados exactos. La portada conserva su lente.
+
+**Cómo se probó:** imágenes de antes y después, quieto y en movimiento. Tipos y estilo en verde. Moviéndose, la media fue de 25 ms por cuadro al 80 % y de 35 al 100 %; quedó en 85 %, que no se midió aparte. El capítulo 1 del tutorial pasó completo. **Sin cerrar:** en el capítulo 3 la pestaña de prueba se cayó una vez. Al repetirlo llegó al paso 10 sin caerse y se acabó el tiempo de la prueba. No se sabe si fue la memoria del equipo o el cambio.
+
+**Dónde quedó:** el dueño pidió pausa. De las escenas de las noticias, la vista de la región, los sonidos y el mapa no hay nada escrito todavía; están en `docs/PENDIENTES.md`.
+
+**Qué sigue, cuando él diga:** repetir el capítulo 3, preguntarle qué vio del mapa y seguir la lista.

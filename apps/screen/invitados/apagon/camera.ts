@@ -1,9 +1,13 @@
 // APAGÓN: la cámara. Gira, se acerca y se corre sobre la ciudad; siempre llega suave a donde se le pide.
 import { cross, mul, type Mat, type V3 } from '../derrape/gl.ts';
-export const NEAR = 1.5, FAR = 1900;
+export const NEAR = 1.5, FAR = 2600;
 export interface View { x: number; y: number; z: number; dist: number; yaw: number; pitch: number; fov: number; ap: number }
 export interface Shot { VP: Mat; eye: V3; F: V3; R: V3; U: V3; t: number; as: number }
 const KEYS = ['x', 'y', 'z', 'dist', 'yaw', 'pitch', 'fov', 'ap'] as const;
+/** El juego se mira con un lente largo: las torres no se abren hacia arriba y todo mide parecido, esté cerca o lejos. La portada usa el suyo. */
+export const LENS = 0.24;
+/** Cuántas veces más lejos hay que pararse con ese lente para ver el mismo pedazo de ciudad que con el de siempre. */
+const away = (fov: number): number => (fov < 0.5 ? Math.tan(0.25) / Math.tan(fov / 2) : 1);
 export class Camera {
   now: View = { x: 0, y: 6, z: 0, dist: 150, yaw: 0.72, pitch: 0.5, fov: 0.5, ap: 0.25 };
   goal: View = { ...this.now };
@@ -12,17 +16,20 @@ export class Camera {
   /** Hasta dónde se puede ir. */
   span = 350;
   speed = 1;
-  jump(v: Partial<View>): void { Object.assign(this.goal, v); Object.assign(this.now, this.goal); this.focus = this.now.dist; }
+  jump(v: Partial<View>): void { Object.assign(this.goal, v); Object.assign(this.now, this.goal); this.focus = this.reach; }
+  /** A qué distancia de verdad está el ojo. `dist` es cuánta ciudad se ve. */
+  get reach(): number { return this.now.dist * away(this.now.fov); }
   go(v: Partial<View>): void { Object.assign(this.goal, v); this.clamp(); }
   clamp(): void {
     const g = this.goal, s = this.span;
     g.x = Math.max(-s, Math.min(s, g.x)); g.z = Math.max(-s, Math.min(s, g.z));
     g.dist = Math.max(42, Math.min(620, g.dist)); g.pitch = Math.max(0.12, Math.min(1.36, g.pitch));
-    g.ap = g.dist * 0.0013; g.y = Math.max(2, Math.min(60, g.y));
+    // Jugando todo está enfocado: lo borroso de adelante y de atrás es solo para la portada.
+    g.ap = g.fov < 0.4 ? 0 : g.dist * 0.0013; g.y = Math.max(2, Math.min(60, g.y));
   }
   /** Corre la vista en la pantalla: `dx`, `dy` en pixeles. */
   pan(dx: number, dy: number, height: number): void {
-    const g = this.goal, k = (2 * Math.tan(g.fov / 2) * g.dist) / height, c = Math.cos(this.now.yaw), s = Math.sin(this.now.yaw), f = 1 / Math.max(0.35, Math.sin(this.now.pitch));
+    const g = this.goal, k = (2 * Math.tan(g.fov / 2) * g.dist * away(g.fov)) / height, c = Math.cos(this.now.yaw), s = Math.sin(this.now.yaw), f = 1 / Math.max(0.35, Math.sin(this.now.pitch));
     g.x -= dx * k * c + dy * k * f * s; g.z -= -dx * k * s + dy * k * f * c; this.clamp();
   }
   zoom(f: number): void { this.goal.dist *= f; this.clamp(); }
@@ -34,12 +41,12 @@ export class Camera {
       const d = this.goal[q] - this.now[q];
       if (Math.abs(d) > (q === 'yaw' || q === 'pitch' || q === 'fov' ? 4e-4 : 0.012 * Math.max(1, this.now.dist / 120))) { this.now[q] += d * k; if (q !== 'ap') moved = true; } else this.now[q] = this.goal[q];
     }
-    this.focus += (this.now.dist - this.focus) * Math.min(1, k * 1.5);
-    if (Math.abs(this.focus - this.now.dist) < 0.05) this.focus = this.now.dist;
+    const r = this.reach; this.focus += (r - this.focus) * Math.min(1, k * 1.5);
+    if (Math.abs(this.focus - r) < 0.05) this.focus = r;
     return moved;
   }
   shot(W: number, H: number, lx = 0, ly = 0, jx = 0, jy = 0): Shot {
-    const { x, y, z, dist, yaw, pitch, fov } = this.now, ca = Math.cos(yaw), sa = Math.sin(yaw), as = W / H, fo = this.focus;
+    const { x, y, z, yaw, pitch, fov } = this.now, dist = this.reach, ca = Math.cos(yaw), sa = Math.sin(yaw), as = W / H, fo = this.focus;
     const F: V3 = [-sa * Math.cos(pitch), -Math.sin(pitch), -ca * Math.cos(pitch)], R: V3 = [ca, 0, -sa], U = cross(R, F);
     const t = 1 / Math.tan((as < 1 ? fov * 1.45 : fov) / 2);
     const eye = [x, y, z].map((p, i) => p - F[i]! * dist + R[i]! * lx + U[i]! * ly) as V3;
