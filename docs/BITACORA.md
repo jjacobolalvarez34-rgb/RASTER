@@ -8732,3 +8732,15 @@ Las reglas y lo que se dejó por fuera están en D-176.
 
 **Cómo se probó:** vistas las tres pantallas a 1366 × 768. Un final repetido no se anota dos veces. Tipos y estilo limpios.
 - Revisado también a 1024 × 640 y 1920 × 1080. En pantallas bajitas la meta de la ronda se acorta para no tapar lo urgente. Si dos ciudades empatan una ronda, ahora dice las dos.
+
+## 2026-12-30 — Paso 249: APAGÓN, historias que vuelven
+
+**Por qué:** en una partida salen unos 23 sucesos y solo había 20 distintos. Se repetían.
+
+**Qué se hizo**
+- **18 sucesos nuevos, 38 en total.** Entre ellos el túnel caro o barato, la periodista del humo, la semilla del barco, la vecina que pide prestado, los niños de los talleres, el espía del termo y la señora que no vende su casa.
+- **Seis vuelven meses después** según lo que se escogió, con la etiqueta "Lo que decidiste". El túnel barato gotea, la semilla no deja semilla y el préstamo se cobra o se cambia por un favor.
+- El préstamo se cobra por lo que se prestó, aunque la ciudad haya cambiado de etapa.
+- Archivos: `packages/games/apagon/stories.ts` (nuevos) y `happen.ts` (piezas comunes).
+
+**Cómo se probó:** 24 partidas simuladas en Normal: de 18 a 25 sucesos cada una, unos cuatro repetidos. El jugador simulado gana 4 de 24, parecido a antes. Dos pruebas nuevas: cada historia vuelve una sola vez y el préstamo no crece. Falta verlos en pantalla.

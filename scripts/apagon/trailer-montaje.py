@@ -1,9 +1,10 @@
 # Une las tomas, los letreros y el sonido del tráiler de APAGÓN.
 #   python scripts/apagon/trailer-montaje.py sonido     deja .tmp/ap/tr/mezcla.wav
 #   python scripts/apagon/trailer-montaje.py video      deja .tmp/ap/APAGON-trailer.mp4 (necesita las 27 tomas y los letreros)
-import json, subprocess, sys
+import json, os, subprocess, sys
 import numpy as np
-T, MUS, SR = '.tmp/ap/tr', '.tmp/ap/mus/trailer.wav', 48000
+# SALIDA cambia la carpeta de las tomas y VIDEO el archivo final.
+T, MUS, SR = os.environ.get('SALIDA', '.tmp/ap/tr'), '.tmp/ap/mus/trailer.wav', 48000
 def ff(*a): subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *a], check=True)
 def load(path):
     raw = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-i', path, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], check=True, capture_output=True).stdout
@@ -36,5 +37,5 @@ def video():
         args += ['-framerate', '30', '-start_number', str(at), '-t', f"{l['count'] / 30:.4f}", '-i', f'{T}/l/%05d.png']; at += l['count']
         chain.append(f"[{k + 1}:v]setpts=PTS-STARTPTS+{l['from']:.4f}/TB[l{k}];[{last}][l{k}]overlay=0:780:eof_action=pass[v{k}]"); last = f'v{k}'
     chain.append(f'[{last}]fade=in:0:12,fade=out:st=106.2:d=0.9,format=yuv420p[v]')
-    ff(*args, '-i', f'{T}/mezcla.wav', '-filter_complex', ';'.join(chain), '-map', '[v]', '-map', f'{len(lines) + 1}:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-r', '30', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', '.tmp/ap/APAGON-trailer.mp4')
+    ff(*args, '-i', f'{T}/mezcla.wav', '-filter_complex', ';'.join(chain), '-map', '[v]', '-map', f'{len(lines) + 1}:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-r', '30', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', os.environ.get('VIDEO', '.tmp/ap/APAGON-trailer.mp4'))
 {'sonido': sound, 'video': video}[sys.argv[1]]()

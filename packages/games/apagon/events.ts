@@ -1,30 +1,10 @@
 // APAGÓN: lo que pasa sin que nadie lo pida. Cada suceso se puede tomar de varias formas, y ninguna es gratis.
-import { kind } from './catalog.ts';
 import { clamp, roll } from './rng.ts';
-import { BLOCS, TICKS, addMod, monthOf, tell, winter, type Bloc, type City, type World } from './world.ts';
+import { TICKS, addMod, monthOf, tell, winter, type City, type World } from './world.ts';
 import { borrow } from './economy.ts';
-
-export interface Choice { label: string; hint: string; can?: (w: World, c: City) => string | null; go: (w: World, c: City) => string }
-export interface Happening {
-  id: string; tag: string; title: string; body: (w: World, c: City) => string;
-  /** Peso en el sorteo; 0 si no viene al caso. */
-  when: (w: World, c: City) => number;
-  /** Meses hasta que pueda repetirse. */
-  rest: number;
-  choices: readonly Choice[];
-}
-const has = (c: City, id: string): boolean => c.buildings.some((b) => b.kind === id && b.work === 0);
-const count = (c: City, id: string): number => c.buildings.filter((b) => b.kind === id && b.work === 0).length;
-const cash = (c: City, n: number): number => Math.round(n * [0, 1, 2.6, 6, 13][c.era]!);
-const need = (n: number) => (_w: World, c: City): string | null => (c.money >= cash(c, n) ? null : `Cuesta ${String(cash(c, n))}`);
-const lift = (c: City, b: Bloc | 'todos', v: number): void => { for (const x of BLOCS) if (b === 'todos' || x === b) c.blocs[x] = clamp(c.blocs[x] + v, 0, 100); };
-const hurtOne = (w: World, c: City, ids: string[], months: number): string => {
-  const list = c.buildings.filter((b) => ids.includes(b.kind) && b.work === 0 && !b.hurt);
-  const b = list[Math.floor(roll(w.rng) * list.length)];
-  if (b) b.hurt = months * TICKS;
-  return b ? kind(b.kind).name : '';
-};
-const favor = (w: World, id: 'boreas' | 'austral', c: City, v: number): void => { const p = w.powers.find((x) => x.id === id), o = w.powers.find((x) => x.id !== id); if (p) p.favor[c.id] = clamp((p.favor[c.id] ?? 0) + v, -100, 100); if (o && v > 0) o.favor[c.id] = clamp((o.favor[c.id] ?? 0) - v * 0.6, -100, 100); };
+import { cash, count, favor, has, hurtOne, lift, need, type Happening } from './happen.ts';
+import { STORIES } from './stories.ts';
+export type { Choice, Happening } from './happen.ts';
 
 export const EVENTS: readonly Happening[] = [
   { id: 'sequia', tag: 'Clima', title: 'No llueve desde hace semanas', rest: 26,
@@ -176,6 +156,7 @@ export const EVENTS: readonly Happening[] = [
       { label: 'Apagar todo', hint: 'Los cuatro grupos +6. Un mes de negocios a media marcha', go: (w, c) => { lift(c, 'todos', 6); addMod(w, c, 'cometa', 'La noche del cometa', 'xMoney', 0.7, 1); return 'Hubo una hora sin una sola ventana. Después, todas.'; } },
       { label: 'Que lo vean por televisión', hint: 'Técnicos −3', go: (_w, c) => { lift(c, 'tecnicos', -3); return 'Se vio borroso.'; } },
     ] },
+  ...STORIES,
 ];
 export const eventOf = (id: string): Happening | undefined => EVENTS.find((e) => e.id === id);
 

@@ -148,6 +148,25 @@ describe('APAGÓN: entre ciudades', () => {
       }
     }
   });
+  it('lo que se escoge en una historia vuelve meses después, una sola vez', () => {
+    const first: [string, number, string, number][] = [['tunel', 0, 'tunel2', 7], ['tunel', 1, 'gotera', 7], ['nota', 1, 'nota2', 5], ['semilla', 0, 'semilla2', 9], ['vecina', 0, 'vecina2', 8], ['ninos', 0, 'grado', 22]];
+    for (const [id, i, back, months] of first) {
+      const w = ready(), c = you(w), again = EVENTS.find((e) => e.id === back)!;
+      expect(again.when(w, c)).toBe(0);
+      c.money = 1e5; w.pending = { event: id, data: {}, until: 0 };
+      expect(choose(w, i), id).not.toBeNull();
+      expect(again.when(w, c)).toBe(0);
+      w.tick += months * TICKS;
+      expect(again.when(w, c), back).toBeGreaterThan(5);
+      for (let k = 0; k < again.choices.length; k++) { const x = structuredClone(w); x.pending = { event: back, data: {}, until: 0 }; expect(choose(x, k), back).not.toBeNull(); expect(again.when(x, you(x)), back).toBe(0); }
+    }
+  });
+  it('un préstamo se cobra por lo que se prestó, aunque la ciudad haya crecido', () => {
+    const w = ready(), c = you(w); c.era = 1; c.money = 1000; w.pending = { event: 'vecina', data: {}, until: 0 };
+    choose(w, 0); const lent = 1000 - c.money; c.era = 4; const before = c.money;
+    w.pending = { event: 'vecina2', data: {}, until: 0 }; choose(w, 1);
+    expect(c.money - before).toBe(lent);
+  });
 });
 
 describe('APAGÓN: la partida', { timeout: 40000 }, () => {

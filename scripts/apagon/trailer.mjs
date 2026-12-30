@@ -6,12 +6,12 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const [mode = 'previa', x1, x2] = process.argv.slice(2), OUT = '.tmp/ap/tr', full = mode === 'grabar', W = full ? 1920 : Number(x1 ?? 960), H = Math.round((W * 9) / 16), PASSES = Number(process.env.PASADAS ?? (full ? 14 : 8)), FPS = 30;
+const [mode = 'previa', x1, x2] = process.argv.slice(2), OUT = process.env.SALIDA ?? '.tmp/ap/tr', full = mode === 'grabar', W = full ? 1920 : Number(x1 ?? 960), H = Math.round((W * 9) / 16), PASSES = Number(process.env.PASADAS ?? (full ? 14 : 8)), FPS = 30;
 mkdirSync(`${OUT}/c`, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('pageerror', (e) => { console.log('ERROR', String(e.stack ?? e).slice(0, 500)); });
-await page.goto('http://localhost:5173/invitados/apagon/index.html?directo'); await page.waitForFunction(() => window.apagon?.eng.ready(), null, { timeout: 60000 });
+await page.goto(process.env.PAGINA ?? 'http://localhost:5173/invitados/apagon/index.html?directo'); await page.waitForFunction(() => window.apagon?.eng.ready(), null, { timeout: 60000 });
 await page.addScriptTag({ content: readFileSync(new URL('./trailer-tomas.js', import.meta.url), 'utf8') });
 await page.addStyleTag({ content: 'html, body { background: transparent !important; } .solo #city { visibility: hidden; } *, *::before, *::after { transition: none !important; animation: none !important; }' });
 const list = await page.evaluate(() => window.TOMAS());
