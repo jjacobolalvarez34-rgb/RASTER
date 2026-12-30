@@ -8487,3 +8487,21 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** verlo en el celular, y decir si lo quería vertical.
 
 **Sigue:** la lista de DAKART.
+
+## 2026-12-29 — Paso 235: DAKART, la sala de internet publicada
+
+**Pedido:** el dueño autorizó que Claude corra `pnpm publicar` en `apps/sala` siempre que haga falta. Vale solo para la sala.
+
+**Qué se hizo**
+- Se publicó la sala. No había nadie jugando en ese momento.
+- Desde ahora tiene, por internet, la ayuda al carro varado, las penalizaciones por chocar, la voz entre amigos y los puestos.
+
+**Cómo se probó**
+- Antes: ensayo sin publicar, tipos limpios y 92 de 92 pruebas de salas.
+- Después: dos jugadores de prueba entraron a una sala por internet. La sala ofrece `saca bots voz puestos rally reglas`, y los dos quedaron con la voz prendida. Al salir no quedó nada en la lista de carreras abiertas.
+
+**Sin comprobar:** una carrera completa por internet y el sonido del micrófono entre dos casas.
+
+**Pendiente del usuario:** correr con alguien, prender la voz y chocarse a propósito.
+
+**Sigue:** la cabina nueva en celular y pantalla partida, y el programa del directo.

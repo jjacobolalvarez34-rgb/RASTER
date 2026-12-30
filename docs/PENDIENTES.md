@@ -25,7 +25,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   12. [x] (Paso 223, D-189; falta que el dueño lo vea) **Lo que sale solo cuando nadie toca nada:** quiere ver ahí una transmisión, con música de fondo y sonidos.
     - Hoy no es una grabación: a los 28 segundos arranca una carrera manejada por la máquina, dura 45, y va sin transmisión ni música (`demo` en `derrape.ts`).
     - **Aprobado por el dueño ("que empiece como una transmisión de verdad"):** la transmisión en vivo (cámaras, narradores y radio) sobre esa misma carrera, en vez de un video. En la web, el navegador no deja sonar nada hasta el primer toque.
-  13. [x] (Paso 225, D-191; falta que el dueño publique la sala con `pnpm publicar` y lo pruebe con alguien) **Micrófono de cercanía: aprobado (2026-12-29).** Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Va directo entre jugadores y, si la red no deja, un aviso; sin servidor intermedio.
+  13. [x] (Paso 225, D-191; sala publicada en el Paso 235; falta que el dueño lo pruebe con alguien) **Micrófono de cercanía: aprobado (2026-12-29).** Apagado de entrada, apretar para hablar, silenciar a cualquiera y solo entre amigos. Va directo entre jugadores y, si la red no deja, un aviso; sin servidor intermedio.
   14. [ ] **La transmisión, más de verdad.** Plan en `docs/juegos/DAKART-TRANSMISION.md`. La parte 1 (recuadro, tabla y publicidad) está hecha: Paso 226, D-192; falta que el dueño la vea. La parte 2, las voces nuevas, espera los créditos (el dueño dará unos 120.000, "pero aún no"). El guion ya está escrito en `docs/juegos/DAKART-GUION-2.md` (Paso 229): falta que el dueño lo apruebe y diga quién lee los anuncios. Costaría unos 5.560 créditos, o cerca de 11.000 repitiendo todo una vez.
     - Planos del presentador con una imagen o la carrera en vivo al lado.
     - Que a veces salga la tabla y narren cómo van las cosas.
@@ -555,5 +555,5 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [x] Que quien creó la sala pueda expulsar.
   - [x] Bots en la sala, de cero a siete.
   - [x] El rally con amigos, con tabla acumulada (D-176).
-  - [ ] **[dueño] Correr `pnpm publicar` en `apps/sala`:** hasta entonces, en las salas por internet no salen expulsar, bots ni rally.
+  - [x] (2026-12-29, Paso 235) **Sala publicada por Claude,** con ayuda, penalizaciones, voz y puestos. El dueño autorizó que Claude la publique siempre que cambie.
   - [ ] Ideas para después: golpes y repuestos que pasan de etapa, campamento y presentación en el rally con amigos.
