@@ -142,7 +142,9 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 - Cada etapa tiene dos piezas propias, con ratos de solo ciudad entre una y otra.
 - Los músicos no van exactos: cada uno entra un poco antes o después, con su vibrato y su afinación.
 - El archivo trae cuatro canales: dos cantan y dos golpean. Con la confianza baja el golpe sube; en un apagón todo se oye detrás de una pared.
-- Para rehacerla: `python scripts/apagon/musica.py [pieza]` y `python scripts/apagon/efectos.py`. Necesita numpy, scipy y ffmpeg.
+- **Efectos:** cada cosa que se hace suena a lo suyo: escoger, obra entregada, demoler, reformar, reparar, pagar, firmar, abrir una carta, votar, espiar, un ataque a la cerca, una protesta, una sirena, un aplauso. Están en `gestos.py`.
+- **Lo que queda cerca se oye:** río, obras, gente, fábricas y fuego suben y se corren de lado según dónde esté la cámara.
+- Para rehacerla: `python scripts/apagon/musica.py [pieza]` `python scripts/apagon/efectos.py` y `python scripts/apagon/gestos.py`. Necesita numpy, scipy y ffmpeg.
 
 ## Dónde está cada cosa
 

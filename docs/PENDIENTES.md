@@ -38,7 +38,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     1. [hecho, Paso 268; falta que lo vea] No le gusta el desenfoque al moverse.
     2. [hecho, Paso 268; falta que lo vea] La perspectiva le molesta a la vista y no sabe por qué: averiguarlo y arreglarlo.
     3. [ ] **La música le gustó mucho tal como es.** Se conservan las piezas; lo que mejora son los instrumentos o sonidos.
-    4. [ ] Algunos efectos de sonido no le convencen y hacen falta muchos más.
+    4. [en curso, Paso 272] Algunos efectos de sonido no le convencen y hacen falta muchos más. Ya están los que faltaban; falta que los oiga y diga cuáles de los 12 de antes no le gustan.
     5. [hecho, Paso 269; falta que lo vea] **Las noticias se ven en la ciudad:** cuando pasa algo, que haya una situación visible de lo que describe, si es posible.
     6. [hecho, Paso 270; falta que lo vea] **Alejarse hasta ver la región o el continente:** ahí están las otras ciudades y se puede ir a verlas.
     7. [hecho, Paso 271; falta que lo vea y diga qué más notó] **Mejorar el mapa:** debe mostrar información prominente. Dice que se está dando cuenta de varias cosas del mapa: preguntarle cuáles.

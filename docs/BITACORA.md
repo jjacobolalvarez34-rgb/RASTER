@@ -9087,3 +9087,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** en un celular los nombres de las vistas del mapa no caben y quedan los íconos; al tocar uno, la leyenda dice el nombre. Con el teléfono acostado la tabla de las cuatro arranca plegada.
 
 **Qué sigue:** los sonidos: instrumentos mejor hechos para la misma música y más efectos. Preguntarle al dueño qué más notó del mapa.
+
+## 2026-12-30 — Paso 272: APAGÓN, los efectos de sonido que faltaban
+
+**Por qué:** el dueño dijo que algunos efectos no le convencen y que hacen falta más. La música le gustó como es.
+
+**Qué se hizo**
+- **20 efectos nuevos** (`scripts/apagon/gestos.py`): el juego tenía 12 para todo, y pagar, firmar, reparar o demoler sonaban al mismo clic o a la misma moneda. Son de madera, papel, hierro, cuero, cuerda y voces, sin campanas ni pitidos.
+- **Lo que queda cerca se oye:** río, obras, gente, fábricas y fuego, más fuerte y de su lado según la cámara. En pausa, obras y fábricas bajan.
+- Las noticias que llegan juntas ya no suenan una encima de otra: se oye la más importante.
+- De paso: las flechas del teclado ya mueven los controles deslizantes; antes el juego se quedaba con la tecla.
+- Los 12 efectos de antes y la música quedaron intactos.
+
+**Cómo se probó:** en el navegador se hizo cada acción y se anotó qué efecto disparaba. Los 25 sonidos cargan y ninguno está mudo ni saturado. Junto al río sube el río, en el centro sube la gente y de lejos no suena nada. Tipos y estilo en verde y capítulo 1 del tutorial completo. **Nadie los ha oído todavía:** solo se midieron.
+
+**Qué sigue:** que el dueño los oiga y diga cuáles no le gustan, de los nuevos y de los de antes. Los instrumentos de la música mejorarían con grabaciones libres de instrumentos de verdad, y para descargarlas hace falta su permiso.

@@ -13,7 +13,7 @@ import { NEARBY, RegionCards, WIDE } from './region.ts';
 import { Signs, signsOf, type Sign } from './signs.ts';
 import { icon } from './icons.ts';
 import { options, saveOptions, type Session } from './session.ts';
-import type { Sound } from './sound.ts';
+import type { NearBy, Sfx, Sound } from './sound.ts';
 import { onThumbs, thumb } from './thumb.ts';
 
 /** Una cifra no se separa de su signo ni de su unidad al partir el renglón. */
@@ -43,6 +43,10 @@ type Layer = 'none' | 'front' | 'reach' | 'energy' | 'smoke' | 'wear' | 'eff' | 
 const LAYERS: [Layer, string, string, string][] = [['none', 'Ciudad', 'eye', 'Cada color es una familia de edificios'], ['front', 'Fronteras', 'push', 'Quién queda de cada lado y con cuánta fuerza'], ['reach', 'Reparto', 'trade', 'Hasta dónde llega lo que se reparte'], ['energy', 'Energía', 'energy', 'Quién da luz, quién la gasta y quién está a oscuras'], ['smoke', 'Humo', 'smoke', 'A quién le llega'], ['wear', 'Desgaste', 'wear', 'Qué está por dañarse'], ['eff', 'Rinde', 'eff', 'Cuánto rinde cada edificio'], ['terrain', 'Suelo', 'terrain', 'Tierra fértil, vetas y río']];
 const LUZ = [255, 170, 84], RED = [255, 78, 46], CAL = [190, 184, 172], BLUE = [110, 178, 206];
 
+/** Lo que se oye con algunas noticias y escenas. */
+const NOISE: Record<string, Sfx> = { incendio: 'siren', ladrones: 'siren', corrupcion: 'siren', espia: 'siren', robos: 'siren', huelga: 'crowd', protesta: 'crowd', moneda: 'crowd', ninos: 'crowd', hambre: 'crowd', sed: 'crowd', festival: 'cheer', grado: 'cheer', mural: 'cheer', invento: 'cheer' };
+/** Botones que ya suenan a lo que hacen: no llevan el toque de siempre. */
+const OWN = new Set(['card', 'fam', 'desk', 'crew', 'upgrade', 'repair', 'idle', 'spot', 'loan', 'repay', 'pact', 'gift', 'op', 'doctrine', 'perk', 'answer', 'advance', 'pause', 'speed', 'layer', 'visit', 'go', 'home', 'atlas', 'hints', 'steps', 'feed', 'rank']);
 /** Mes en que se pregunta qué clase de ciudad va a ser. */
 const FIRST_CHOICE = 4;
 const TIPS: { id: string; title: string; text: string; done: (u: Ui) => boolean }[] = [
@@ -87,9 +91,28 @@ export class Ui {
     const out = c.rep.dark / Math.max(1, c.buildings.length); if (out > this.outWas + 0.1) { this.snd.sfx('dark'); this.outWas = out; } else if (this.outWas > 0.1 && out < 0.04) { this.snd.sfx('power'); this.outWas = 0; } else this.outWas = Math.min(this.outWas, out);
     this.put('bar', this.bar(c)); this.beat(c); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing ? this.cards(c) : ''); this.look(this.peek); if (this.wide) this.towns.set(this.w, this.viewing); this.signs.set(this.desk || this.wide ? [] : [...(this.viewing ? [] : this.layer === 'front' && !this.placing ? this.neighbours(c) : signsOf(this.w, c)), ...this.scenes()]); this.root.classList.toggle('desking', !!this.desk); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
     const v = this.viewing ? this.w.cities[this.viewing] : null; this.put('banner', this.wide ? `<span>La región</span><button class="btn" data-do="go" data-v="${this.viewing}">Volver a ${esc((v ?? c).name)}</button>` : v ? `<span>Estás viendo ${esc(v.name)}</span><button class="btn" data-do="home">Volver a ${esc(c.name)}</button>` : '');
-    this.modal(); this.paintLayer(); this.minimap(); this.rank(); this.news(); this.watch();
+    this.modal(); this.paintLayer(); this.minimap(); this.rank(); this.news(); this.watch(); this.finished(c);
   }
-  tick(): void { this.signs.place(); this.roam(); const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
+  tick(): void { this.signs.place(); this.roam(); this.listen(); const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
+
+  /** Suena cuando una cuadrilla entrega una obra. */
+  private works = new Set<number>();
+  private finished(c: City): void {
+    const now = new Set(c.buildings.filter((b) => b.work > 0).map((b) => b.id)), alive = new Set(c.buildings.map((b) => b.id)); if ([...this.works].some((id) => !now.has(id) && alive.has(id)) && !this.w.pending) this.snd.sfx('done'); this.works = now;
+  }
+  private heard = 0;
+  /** Le cuenta al sonido qué hay cerca de la cámara: el río, las obras, la gente, las fábricas y el fuego. */
+  private listen(): void {
+    const t = performance.now(); if (t - this.heard < 350) return; this.heard = t;
+    const { x, z, dist, yaw } = this.eng.cam.now, c = this.w.cities[this.viewing]!, close = Math.max(0, Math.min(1, (340 - dist) / 250)), slow = this.ses.paused ? 0.35 : 1, best: Record<NearBy, { v: number; pan: number }> = { rio: { v: 0, pan: 0 }, obra: { v: 0, pan: 0 }, gente: { v: 0, pan: 0 }, fabrica: { v: 0, pan: 0 }, fuego: { v: 0, pan: 0 } };
+    const at1 = (id: NearBy, sx: number, sz: number, k: number): void => { const d = Math.hypot(sx - x, sz - z) / (dist * 0.5 + 16), v = (k * close) / (1 + d * d * d), side = ((sx - x) * Math.cos(yaw) - (sz - z) * Math.sin(yaw)) / dist; if (v > best[id].v) best[id] = { v, pan: Math.max(-0.7, Math.min(0.7, side)) }; };
+    if (close > 0 && !this.wide) {
+      at1('rio', this.eng.riverAt(z), z, 0.7);
+      for (const b of c.buildings) { const f = kind(b.kind).family, bx = lotX(b.lot), bz = lotZ(b.lot); if (b.work > 0) at1('obra', bx, bz, 0.9 * slow); else if (b.hurt > 0) at1('fuego', bx, bz, 0.6); else if (b.lit && !b.idle && (f === 'material' || f === 'goods' || f === 'energy')) at1('fabrica', bx, bz, 0.5 * slow); else if (f === 'trade') at1('gente', bx, bz, 0.45); else if (f === 'homes' || f === 'money') at1('gente', bx, bz, 0.16); }
+      if (!this.viewing) for (const s of this.eng.now) at1(s.id === 'incendio' || s.id === 'precio' ? 'fuego' : 'gente', s.x, s.z, 1);
+    }
+    this.snd.hear(best);
+  }
 
   // ---------- barra ----------
   private bar(c: City): string {
@@ -310,7 +333,7 @@ export class Ui {
     for (const s of this.eng.now) {
       const was = this.sawScene.get(s.id); this.sawScene.set(s.id, m); if (s.tone === 'ask' || s.tone === 'good' || (was !== undefined && m - was < 6) || this.desk === 'news' || !options.feed) continue;
       const e = document.createElement('div'), t = this.el.toasts!.querySelector('.list')!; e.className = 'mal'; e.innerHTML = `<button data-do="scene" data-v="${s.id}" class="open"><b>${esc(s.title)}</b><p>${esc(s.says)}</p><span class="see">${icon('eye')}Ir a ver</span></button><button class="x" data-do="drop" aria-label="Quitar">${icon('close')}</button>`; t.append(e); while (t.children.length > 3) t.firstElementChild!.remove();
-      setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, 11000);
+      setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, 11000); if (NOISE[s.id]) this.snd.sfx(NOISE[s.id]!);
     }
   }
 
@@ -323,7 +346,7 @@ export class Ui {
     // La primera espera unos meses: nadie escoge bien antes de saber de qué se trata.
     if (w.recess) { if (this.roundWas !== w.round!.n) { this.roundWas = w.round!.n; this.snd.sfx('era'); } h = this.recess(); }
     else if (c.needsDoctrine && (c.needsDoctrine > 1 || monthOf(w) >= FIRST_CHOICE)) { const e = ERAS[c.needsDoctrine - 1]!; h = `<div class="slab"><span class="k">Etapa ${e.name}. Se escoge una vez y no se cambia</span><h2>${c.needsDoctrine === 1 ? `¿Qué clase de ciudad va a ser ${esc(c.name)}?` : `${e.says}`}</h2><div class="choices">${DOCTRINES.filter((d) => d.era === c.needsDoctrine).map((d) => `<button class="choice" data-do="doctrine" data-v="${d.id}"><b>${d.name}</b><p>${tied(d.good)}</p><p class="minus">${tied(d.bad)}</p></button>`).join('')}</div>${e.era > 1 ? opens(e.era) : ''}</div>`; }
-    else if (ev) { const who = ev.by?.(w, c), key = `${ev.id}${w.doneEvents[ev.id] ?? 0}`; if (this.evWas !== key) { this.evWas = key; this.snd.sfx(who ? 'open' : 'news'); }
+    else if (ev) { const who = ev.by?.(w, c), key = `${ev.id}${w.doneEvents[ev.id] ?? 0}`; if (this.evWas !== key) { this.evWas = key; this.snd.sfx(who ? 'letter' : NOISE[ev.id] ?? 'news'); }
       h = `<div class="slab"><div class="head"><span class="k">${who ? `Carta de ${esc(who.name)}` : ev.tag}</span>${this.eng.now.some((s) => s.id === ev.id) ? `<button class="btn" data-do="scene" data-v="${ev.id}">${icon('eye')}Ver en la ciudad</button>` : ''}</div><h2>${esc(ev.title)}</h2>${who ? `<blockquote class="letter"><p>${esc(ev.body(w, c))}</p><footer>${esc(who.name)}</footer></blockquote>` : `<p class="lead">${esc(ev.body(w, c))}</p>`}<div class="choices">${ev.choices.map((q, i) => { const no = q.can?.(w, c) ?? null; return `<button class="choice" data-do="answer" data-v="${i}" ${no ? 'disabled' : ''}><b>${esc(q.label)}</b>${q.can?.n ? `<p class="cost">${icon('money')}${num(cash(c, q.can.n))}</p>` : ''}<p>${esc(tied(q.hint))}</p>${no ? `<p class="minus">${esc(no)}</p>` : ''}</button>`; }).join('')}</div></div>`; }
     else if (this.eraOpen) {
       const n = eraNeeds(c), e = ERAS[c.era], ok = n.every((q) => q.ok) && !c.eraWork, eta = c.eraWork ? `Las obras terminan en ${mes(Math.ceil(c.eraWork / TICKS))}.` : '';
@@ -409,12 +432,14 @@ export class Ui {
   // ---------- avisos ----------
   private news(): void {
     const n = this.w.news, t = this.el.toasts!.querySelector('.list')!; if (this.newsAt > n.length) this.newsAt = n.length; const fresh = n.slice(this.newsAt); this.newsAt = n.length; if (this.desk === 'news') this.unread = 0;
+    let loud: Sfx | '' = ''; const rate = (s: Sfx): number => ['news', 'cheer', 'vote', 'bad', 'push'].indexOf(s);
     for (const a of fresh.slice(-3)) {
-      if (this.desk === 'news' || (a.tone === 'rival' && Math.random() < 0.4)) continue; this.snd.sfx(a.tone === 'grave' ? 'bad' : 'news'); if (!options.feed) { this.unread++; continue; }
+      if (this.desk === 'news' || (a.tone === 'rival' && Math.random() < 0.4)) continue; const s: Sfx = a.title.includes('va a correr la cerca') && a.tone === 'grave' ? 'push' : a.title.includes('preside la Liga') ? 'vote' : a.tone === 'grave' ? 'bad' : a.title.startsWith('Ya somos') || a.title.includes('vas de primera') ? 'cheer' : 'news'; if (!loud || rate(s) > rate(loud)) loud = s; if (!options.feed) { this.unread++; continue; }
       const e = document.createElement('div'); e.className = a.tone; e.innerHTML = `<button data-do="open" class="${a.tone === 'grave' ? 'open' : ''}"><b>${esc(a.title)}</b><p>${esc(a.body)}</p></button><button class="x" data-do="drop" aria-label="Quitar">${icon('close')}</button>`; t.append(e); while (t.children.length > 3) t.firstElementChild!.remove();
       // Se va sola, salvo que la persona la haya abierto para leerla.
       setTimeout(() => { if (a.tone !== 'grave' && e.querySelector('.open')) return; e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, a.tone === 'grave' ? 13000 : 9000);
     }
+    if (loud) this.snd.sfx(loud);
     const f = this.el.toasts!.querySelector<HTMLElement>('.feed')!, h = `${icon('news')}<b>Noticias</b>${this.unread ? `<em>${Math.min(99, this.unread)}</em>` : ''}${icon('fold')}`; f.setAttribute('aria-expanded', String(options.feed)); if (this.was.get(f) !== h) { this.was.set(f, h); f.innerHTML = h; }
   }
   /** Abre o cierra un panel y lo recuerda para la próxima vez. */
@@ -429,7 +454,7 @@ export class Ui {
       q.dataset.at = String(b.at); q.classList.remove('sube', 'baja'); void q.offsetWidth; q.style.setProperty('--since', `${Math.round(b.at - t)}ms`); q.classList.add(b.d > 0 ? 'sube' : 'baja'); if (k === 'money') q.dataset.d = sign(b.d);
     }
   }
-  say(text: string, bad = false): void { const e = this.el.say!; e.textContent = text; e.className = bad ? 'no' : ''; e.hidden = false; clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => { e.hidden = true; }, 2600); this.snd.sfx(bad ? 'no' : 'coin'); }
+  say(text: string, bad = false, s: Sfx = 'coin'): void { const e = this.el.say!; e.textContent = text; e.className = bad ? 'no' : ''; e.hidden = false; clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => { e.hidden = true; }, 2600); this.snd.sfx(bad ? 'no' : s); }
   private showTip(t: Element | null): void {
     this.tipFor = t; const b = this.el.tipbox!; if (!t) { b.hidden = true; return; }
     b.innerHTML = (t.getAttribute('data-tip') ?? '').split('\n').map((l) => { const [a, v] = l.split('|'); return `<div class="r"><span>${esc(a!)}</span>${v === undefined ? '' : `<b>${esc(v)}</b>`}</div>`; }).join(''); b.hidden = false;
@@ -441,30 +466,30 @@ export class Ui {
   private toFront(e: Edge): void {
     this.toEdge(e); this.desk = null; this.sel = -1; this.openFam('power', true); this.choose('barricada');
   }
-  private order(cmd: Cmd, good?: string): boolean { const r = this.ses.do(cmd); if (!r.ok) this.say(r.why, true); else if (r.note ?? good) this.say(r.note ?? good ?? ''); this.after(); return r.ok; }
+  private order(cmd: Cmd, s: Sfx = 'coin'): boolean { const r = this.ses.do(cmd); if (!r.ok) this.say(r.why, true); else if (r.note) this.say(r.note, false, r.note.includes('dijo que no') ? 'no' : s); else if (s !== 'coin') this.snd.sfx(s); this.after(); return r.ok; }
   after(): void { this.eng.sync(this.w, this.w.cities[this.viewing]!); this.down = false; this.refresh(); }
   private click(e: Event): void {
     const b = (e.target as Element).closest<HTMLElement>('[data-do]'); if (!b || (b as HTMLButtonElement).disabled) return; const [d, arg] = b.dataset.do!.split(':'), v = b.dataset.v ?? arg ?? '', id = b.dataset.id ?? ''; this.down = false; this.showTip(null);
-    if (d !== 'demolish') this.sure = 0; this.snd.sfx('click');
+    if (d !== 'demolish') this.sure = 0; if (!OWN.has(d!)) this.snd.sfx('click');
     switch (d) {
-      case 'crew': this.order({ t: 'crew', n: v === '1' ? 1 : -1 }); return;
+      case 'crew': this.order({ t: 'crew', n: v === '1' ? 1 : -1 }, 'pay'); return;
       case 'lot': this.sel = Number(v); this.eng.select = this.sel; this.fam = null; this.desk = null; this.eng.cam.go({ x: lotX(this.sel), z: lotZ(this.sel), dist: Math.min(this.eng.cam.goal.dist, 170) }); break;
-      case 'speed': this.ses.speed = Number(v); this.ses.paused = false; break; case 'pause': this.ses.paused = !this.ses.paused; break; case 'menu': this.onMenu(); return;
+      case 'speed': this.ses.speed = Number(v); this.ses.paused = false; this.snd.sfx('go'); break; case 'pause': this.ses.paused = !this.ses.paused; this.snd.sfx(this.ses.paused ? 'pause' : 'go'); break; case 'menu': this.onMenu(); return;
       case 'era': this.eraOpen = !this.eraOpen; this.seenEra = true; break; case 'fam': this.openFam(v as Family); return; case 'card': this.choose(v); return;
       case 'advice': this.usedAdvice = true; this.openFam(v as Family, true); if (id && kind(id).era <= this.me.era) this.choose(id); return; case 'desk': this.openDesk(v as Desk); return; case 'rival': this.rival = Number(v); this.desk = 'region'; this.fam = null; break;
       case 'scene': this.toScene(v); break; case 'letter': this.away = false; break;
       case 'border': this.desk = null; this.fam = null; this.sel = -1; this.eng.select = -1; this.layer = 'front'; this.toEdge(edgeOf(this.me, Number(v)), 260); break;
       case 'front': this.toFront(Number(v) as Edge); return;
-      case 'unpick': this.sel = -1; break; case 'sign': if (b.dataset.city) { this.rival = Number(b.dataset.city); this.openDesk('region'); return; } this.sel = Number(v); this.eng.select = this.sel; this.fam = null; break; case 'hints': case 'steps': case 'feed': case 'rank': this.flip(d); return; case 'open': b.classList.toggle('open'); return; case 'drop': b.parentElement?.remove(); return; case 'upgrade': if (this.order({ t: 'upgrade', lot: this.sel })) this.snd.sfx('build'); return; case 'repair': this.order({ t: 'repair', lot: this.sel }); return; case 'idle': this.order({ t: 'idle', lot: this.sel }); return;
-      case 'demolish': { const x = at(this.me, this.sel); if (!x) return; if (this.sure !== x.id) { this.sure = x.id; break; } this.sure = 0; this.sel = -1; this.order({ t: 'demolish', lot: x.lot }); return; }
-      case 'trade': this.order({ t: 'trade', res: id as Res, v: v as TradeMode }); return; case 'spot': this.order({ t: 'spot', res: id as Stock, n: Number(v) }); return; case 'loan': this.order({ t: 'loan', n: Number(v) }); return; case 'repay': this.order({ t: 'repay', n: Number(v) }); return;
+      case 'unpick': this.sel = -1; break; case 'sign': if (b.dataset.city) { this.rival = Number(b.dataset.city); this.openDesk('region'); return; } this.sel = Number(v); this.eng.select = this.sel; this.fam = null; break; case 'hints': case 'steps': case 'feed': case 'rank': this.flip(d); return; case 'open': b.classList.toggle('open'); return; case 'drop': b.parentElement?.remove(); return; case 'upgrade': this.order({ t: 'upgrade', lot: this.sel }, 'upgrade'); return; case 'repair': this.order({ t: 'repair', lot: this.sel }, 'repair'); return; case 'idle': this.order({ t: 'idle', lot: this.sel }, 'switch'); return;
+      case 'demolish': { const x = at(this.me, this.sel); if (!x) return; if (this.sure !== x.id) { this.sure = x.id; break; } this.sure = 0; this.sel = -1; this.order({ t: 'demolish', lot: x.lot }, 'demolish'); return; }
+      case 'trade': this.order({ t: 'trade', res: id as Res, v: v as TradeMode }); return; case 'spot': this.order({ t: 'spot', res: id as Stock, n: Number(v) }, 'pay'); return; case 'loan': this.order({ t: 'loan', n: Number(v) }, 'pay'); return; case 'repay': this.order({ t: 'repay', n: Number(v) }, 'pay'); return;
       case 'care': this.order({ t: 'care', v: Number(v) }); return; case 'ration': this.order({ t: 'ration', v: v === '1' }); return;
       case 'order': { const o = [...this.me.policy.order], i = o.indexOf(v as Grid), j = i + Number(id); if (j < 0 || j > 4) return; [o[i], o[j]] = [o[j]!, o[i]!]; this.order({ t: 'order', v: o }); return; }
-      case 'op': this.launch(v as Op); return; case 'pact': this.order({ t: 'pact', kind: v as 'comercio' | 'paz', to: this.rival }); return; case 'gift': this.order({ t: 'gift', to: this.rival }); return;
-      case 'visit': case 'go': this.travel(Number(v)); return; case 'home': this.travel(0); return; case 'atlas': this.atlas(); return; case 'layer': this.layer = v as Layer; break;
-      case 'doctrine': this.order({ t: 'doctrine', id: v }); return; case 'advance': if (this.order({ t: 'advance' })) { this.eraOpen = false; this.snd.sfx('era'); this.after(); } return;
-      case 'perk': { const s = this.ses.perk(v); if (s) this.say(s); this.after(); return; }
-      case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s); } this.after(); return; } case 'tips-off': options.tips = false; saveOptions(); break;
+      case 'op': this.launch(v as Op); return; case 'pact': this.order({ t: 'pact', kind: v as 'comercio' | 'paz', to: this.rival }, 'pact'); return; case 'gift': this.order({ t: 'gift', to: this.rival }, 'pay'); return;
+      case 'visit': case 'go': this.travel(Number(v)); return; case 'home': this.travel(0); return; case 'atlas': this.atlas(); return; case 'layer': this.layer = v as Layer; this.snd.sfx('layer'); break;
+      case 'doctrine': this.order({ t: 'doctrine', id: v }, 'pact'); return; case 'advance': if (this.order({ t: 'advance' })) { this.eraOpen = false; this.snd.sfx('era'); this.after(); } return;
+      case 'perk': { const s = this.ses.perk(v); if (s) this.say(s, false, 'pact'); this.after(); return; }
+      case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s, false, 'pact'); } this.after(); return; } case 'tips-off': options.tips = false; saveOptions(); break;
       default: return;
     }
     this.refresh();
@@ -473,11 +498,11 @@ export class Ui {
   private launch(op: Op): void {
     const t = this.w.cities[this.rival]!, f = t.rep.flow; let res: Res | undefined, bloc: Bloc | undefined;
     if (op === 'siege') res = [...RES].sort((a, b) => f[b].bought * this.w.market.price[b] - f[a].bought * this.w.market.price[a])[0]; if (op === 'dump') res = (['water', 'food', 'material', 'goods'] as Stock[]).sort((a, b) => this.me.stock[b] * this.w.market.price[b] - this.me.stock[a] * this.w.market.price[a])[0]; if (op === 'propaganda') bloc = [...BLOCS].sort((a, b) => t.blocs[a] - t.blocs[b])[0];
-    if (this.order({ t: 'op', op, to: this.rival, ...(res ? { res } : {}), ...(bloc ? { bloc } : {}) })) this.snd.sfx('dark');
+    this.order({ t: 'op', op, to: this.rival, ...(res ? { res } : {}), ...(bloc ? { bloc } : {}) }, op === 'spy' ? 'spy' : op === 'push' ? 'push' : 'dark');
   }
   private input(t: HTMLInputElement): void {
     const id = t.dataset.in; if (!id) return; const v = Number(t.value); if (id === 'tax') this.ses.do({ t: 'tax', v }); else if (id === 'bid') this.ses.do({ t: 'bid', n: v }); else if (id.startsWith('keep:')) this.ses.do({ t: 'keep', res: id.slice(5) as Stock, v });
-    t.style.setProperty('--v', `${((v - Number(t.min)) / Math.max(1, Number(t.max) - Number(t.min))) * 100}%`); this.queued = true;
+    t.style.setProperty('--v', `${((v - Number(t.min)) / Math.max(1, Number(t.max) - Number(t.min))) * 100}%`); this.snd.sfx('slide'); this.queued = true;
   }
   /** Mira en cada cuadro si ya se está en la región, o si al acercarse se llegó a otra ciudad. */
   private roam(): void {
@@ -490,7 +515,7 @@ export class Ui {
   private sees(id: number): boolean { return id === 0 || this.w.seen.some((s) => s.by === 0 && s.of === id); }
   /** Va volando hasta otra ciudad. */
   travel(id: number): void {
-    const cam = this.eng.cam; this.desk = null; this.fam = null; this.sel = -1; this.eng.select = -1; this.stop(); if (id === this.viewing) { cam.go({ x: 0, z: 0, dist: 300, pitch: 0.62 }); this.refresh(); return; }
+    const cam = this.eng.cam; this.desk = null; this.fam = null; this.sel = -1; this.eng.select = -1; this.stop(); this.snd.sfx('fly'); if (id === this.viewing) { cam.go({ x: 0, z: 0, dist: 300, pitch: 0.62 }); this.refresh(); return; }
     const s = this.eng.spots.find((q) => q.id === id); if (!s || options.calm) { this.visit(id); return; } this.flight = id; cam.free = true; cam.speed = 0.3; cam.go({ x: s.x, z: s.z, dist: 700, pitch: 0.7 }); this.refresh();
   }
   /** Cambia de ciudad sin mover la vista: la nueva pasa a ser el centro. */
@@ -501,14 +526,14 @@ export class Ui {
   /** Se aleja hasta ver toda la región, o vuelve. */
   private atlas(): void {
     if (this.w.lesson) return; const cam = this.eng.cam; if (cam.goal.dist > cam.most * 0.8) { this.travel(this.viewing); return; } const q = this.eng.spots, co = Math.cos(cam.goal.yaw), si = Math.sin(cam.goal.yaw), mid = (f: (s: { x: number; z: number }) => number): number => (Math.min(...q.map(f)) + Math.max(...q.map(f))) / 2, side = mid((s) => s.x * co - s.z * si), deep = mid((s) => s.x * si + s.z * co);
-    this.desk = null; this.fam = null; cam.goal.dist = cam.most; cam.go({ x: side * co + deep * si, z: deep * co - side * si, dist: cam.most, pitch: 0.84 }); this.refresh();
+    this.snd.sfx('fly'); this.desk = null; this.fam = null; cam.goal.dist = cam.most; cam.go({ x: side * co + deep * si, z: deep * co - side * si, dist: cam.most, pitch: 0.84 }); this.refresh();
   }
   visit(id: number): void { this.viewing = id; this.sel = -1; this.fam = null; this.stop(); this.desk = null; this.layerKey = '-'; this.eng.select = -1; this.eng.cam.go({ x: 0, z: 0, dist: 260 }); this.after(); }
   openFam(f: Family, keep = false): void { if (this.viewing) this.visit(0); this.stop(); this.desk = null; this.sel = -1; this.eng.select = -1; this.fam = this.fam === f && !keep ? null : f; this.snd.sfx(this.fam ? 'open' : 'close'); this.refresh(); }
   openDesk(d: Desk): void { if (this.viewing) this.visit(0); this.stop(); this.fam = null; this.desk = this.desk === d ? null : d; this.seenDesk.add(d); this.snd.sfx(this.desk ? 'open' : 'close'); this.refresh(); }
   choose(id: string): void {
     const kd = kind(id); if (this.placing === id) { this.stop(); this.refresh(); return; } this.fam = kd.family; const can = canBuild(this.w, this.me, id); if (!can.ok) { this.say(can.why, true); this.refresh(); return; }
-    this.placing = id; this.sel = -1; this.eng.select = -1; this.seed++; this.snd.sfx('click'); this.hover(this.mouse.x, this.mouse.y); this.refresh();
+    this.placing = id; this.sel = -1; this.eng.select = -1; this.seed++; this.snd.sfx('pick'); this.hover(this.mouse.x, this.mouse.y); this.refresh();
   }
   stop(): void { this.placing = null; this.eng.ghost = null; this.el.place!.hidden = true; }
   /** El ratón sobre la ciudad. */
@@ -537,8 +562,8 @@ export class Ui {
     const i = '1234567890'.indexOf(k); if (i >= 0) { const f = FAMILIES[i]!; if (this.fam === f) { const list = this.kindsOf(f).filter((q) => canBuild(this.w, this.me, q.id).ok); if (list.length) { const at0 = list.findIndex((q) => q.id === this.placing); this.placing = null; this.choose(list[(at0 + 1) % list.length]!.id); return true; } } else this.openFam(f); return true; }
     const d = DESKS.find((q) => q[3].toLowerCase() === k); if (d) { this.openDesk(d[0]); return true; }
     if (k === 'm') { this.atlas(); return true; }
-    if (k === 'v') { const on = !options.hints; options.hints = options.steps = options.feed = on; this.flip(''); return true; }
-    if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); if (this.cine) this.say('Interfaz escondida. H o Escape la devuelve'); return true; }
+    if (k === 'v') { const on = !options.hints; options.hints = options.steps = options.feed = options.rank = on; this.flip(''); return true; }
+    if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.snd.sfx('layer'); this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }, 'upgrade'); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); if (this.cine) this.say('Interfaz escondida. H o Escape la devuelve'); return true; }
     return false;
   }
   center(l: number): void { this.eng.cam.go({ x: lotX(l), z: lotZ(l) }); }
