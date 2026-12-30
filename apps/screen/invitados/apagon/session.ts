@@ -1,5 +1,5 @@
 // APAGÓN: la partida en curso. Lleva el reloj, guarda sola cada mes y avisa cuando algo cambia.
-import { TICKS, TICK_SECONDS, act, choose, makeWorld, monthOf, step, type City, type Cmd, type Difficulty, type Mode, type Result, type World } from './rules.ts';
+import { TICKS, TICK_SECONDS, act, choose, makeWorld, monthOf, step, takePerk, type City, type Cmd, type Difficulty, type Mode, type Result, type World } from './rules.ts';
 const KEY = 'apagon:partida', OPT = 'apagon:ajustes';
 export interface Options { music: number; sfx: number; pauseOnEvent: boolean; tips: boolean; calm: boolean }
 export const options: Options = { music: 0.7, sfx: 0.8, pauseOnEvent: true, tips: true, calm: false };
@@ -29,4 +29,6 @@ export class Session {
   }
   do(cmd: Cmd): Result { return act(this.world, 0, cmd); }
   answer(i: number): string | null { return choose(this.world, i); }
+  /** La ayuda entre ronda y ronda. */
+  perk(id: string): string | null { const s = takePerk(this.world, id); if (s) this.save(); return s; }
 }

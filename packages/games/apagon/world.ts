@@ -1,6 +1,7 @@
 // APAGÓN: el estado del mundo. Todo es JSON: se guarda, se copia y se manda por la red tal cual.
 import { BASE_PRICE, GRIDS, RES, doctrine, kind, type Era, type Grid, type ModKey, type Res, type Stock, type Terrain } from './catalog.ts';
 import { between, clamp, pick, roll, seedOf, type Rng } from './rng.ts';
+import type { Recess, Round } from './rounds.ts';
 
 /** Lotes por lado. */
 export const SIDE = 13;
@@ -15,7 +16,7 @@ export const MATCH_MONTHS = 120;
 export const PEOPLE = 10;
 
 export type Difficulty = 'aprendiz' | 'normal' | 'dificil' | 'brutal';
-export type Mode = 'partida' | 'infinito';
+export type Mode = 'partida' | 'rondas' | 'infinito';
 export type Bloc = 'barrios' | 'obreros' | 'comerciantes' | 'tecnicos';
 export const BLOCS: readonly Bloc[] = ['barrios', 'obreros', 'comerciantes', 'tecnicos'];
 export const BLOC_NAME: Record<Bloc, string> = { barrios: 'Barrios', obreros: 'Obreros', comerciantes: 'Comerciantes', tecnicos: 'Técnicos' };
@@ -98,7 +99,7 @@ export interface Siege { by: number; to: number; res: Res; until: number }
 export interface Seen { by: number; of: number; until: number }
 export interface Power { id: 'boreas' | 'austral'; name: string; says: string; favor: number[] }
 export interface Pending { event: string; data: Record<string, number | string>; until: number }
-export interface Over { winner: number; how: 'hegemonia' | 'acreedor' | 'liga' | 'vela' | 'indice' | 'caida' | 'quiebra'; month: number }
+export interface Over { winner: number; how: 'hegemonia' | 'acreedor' | 'liga' | 'vela' | 'indice' | 'caida' | 'quiebra' | 'rondas'; month: number }
 export interface World {
   v: 1; seed: number; rng: Rng; tick: number; difficulty: Difficulty; mode: Mode;
   cities: City[]; market: Market; news: News[]; pacts: Pact[]; sieges: Siege[]; seen: Seen[];
@@ -106,6 +107,8 @@ export interface World {
   /** Lo que espera respuesta de la persona que juega. */
   pending: Pending | null; nextEvent: number; doneEvents: Record<string, number>;
   over: Over | null; uid: number;
+  /** Solo en el modo por rondas. */
+  round?: Round; recess?: Recess | null;
   /** Reparto del último voto de la Liga. */
   vote: { month: number; bids: number[]; winner: number } | null;
 }

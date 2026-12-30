@@ -44,7 +44,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - **La idea original (2026-12-29).** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
   - **Lo que pidió:** algo como Megacity o SimCity, con su ciudad, súper realista y con mecánicas realistas: noticias, PIB, producción, problemas y sabotajes.
   - **Multijugador de superpotencias.** No solo ciudades: tal vez también empresas que se vuelven multinacionales.
-  - **Modos:** uno infinito, en el que se avanza de a poco, y otro por rondas.
+  - **Modos:** uno infinito, en el que se avanza de a poco, y otro por rondas. *Hechos los dos en APAGÓN (Paso 246), además de la partida de diez años.*
   - **Base:** el editor de ciudad de Velora para PC, `D:\Repositorios\velora-pc\EDITOR-DE-CIUDAD.md`. Es de otra sesión: solo se lee. Volver a leerlo antes de empezar, porque sigue cambiando.
   - **Lo que hay allí (leído el 2026-12-29):** ciudad 3D con tráfico, gente, clima y hora, 520 lotes y 18 piezas, todo de geometría propia en C#. Medido en este mismo equipo: 14 a 21 ms por cuadro a 1366 × 768.
   - **Lo que no hay:** la cámara es fija, las calles también, cada cambio rearma toda la ciudad, y no hay dinero, población ni reglas.

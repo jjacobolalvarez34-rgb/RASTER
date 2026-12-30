@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, KINDS, LOTS, OPS, RES, SIDE, TICKS, act, around, at, bestLot, canPlace, choose, debtOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, wants, type City, type World,
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, around, at, bestLot, canPlace, choose, debtOf, goalOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, takePerk, wants, type City, type World,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -164,6 +164,22 @@ describe('APAGÓN: la partida', { timeout: 40000 }, () => {
   it('quien no hace nada pierde', () => {
     const w = play(41, 'normal', -1);
     expect(w.over!.winner).not.toBe(0);
+  });
+  it('por rondas son ocho metas distintas, se para en cada descanso y gana quien sume más', () => {
+    const w = play(3, 'normal', 0.9, undefined, undefined, 'rondas'), r = w.round!;
+    expect(w.over!.how).toBe('rondas'); expect(monthOf(w)).toBe(ROUNDS * ROUND_MONTHS); expect(w.recess ?? null).toBeNull();
+    expect(new Set(r.log.map((q) => q.goal)).size).toBe(ROUNDS);
+    for (const q of r.log) { const low = goalOf(q.goal).low, v = q.rows.map((x) => x.value); expect(v).toEqual([...v].sort((x, y) => (low ? x - y : y - x))); }
+    expect(r.points[w.over!.winner]).toBe(Math.max(...r.points));
+    expect(r.log[7]!.rows[0]!.points).toBe(2 * r.log[0]!.rows[0]!.points);
+  });
+  it('en el descanso el tiempo no corre hasta escoger una de las tres ayudas', () => {
+    const w = makeWorld({ seed: 6, mode: 'rondas' }); you(w).needsDoctrine = 0;
+    months(w, ROUND_MONTHS + 3); expect(w.recess).toBeTruthy(); expect(new Set(w.recess!.perks).size).toBe(3); const t = w.tick; months(w, 2); expect(w.tick).toBe(t);
+    const q = w.recess!, no = PERKS.find((p) => !q.perks.includes(p.id))!; expect(takePerk(w, no.id)).toBeNull(); expect(w.recess).toBeTruthy();
+    expect(q.perks.some((id) => PERKS.find((p) => p.id === id)!.fit.includes(q.next))).toBe(true); for (const g of GOALS) expect(PERKS.some((p) => p.fit.includes(g.id))).toBe(true);
+    expect(takePerk(w, q.perks[0]!)).toBeTruthy(); expect(w.round!.n).toBe(2); expect(w.round!.goal).toBe(q.next); months(w, 1); expect(w.tick).toBe(t + TICKS);
+    expect(JSON.parse(JSON.stringify(w))).toEqual(w);
   });
   it('en infinito no hay ganador, pero la ciudad sí se puede perder', () => {
     const w = makeWorld({ seed: 2, mode: 'infinito' });

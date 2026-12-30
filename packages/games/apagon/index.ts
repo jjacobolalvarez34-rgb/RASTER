@@ -7,6 +7,7 @@ import { stepMarket } from './market.ts';
 import { think } from './rivals.ts';
 import { rivalLuck, rollEvent } from './events.ts';
 import { loadOf, stepGrid } from './grid.ts';
+import { champion, monthOfRound, startRounds } from './rounds.ts';
 
 export * from './catalog.ts';
 export * from './world.ts';
@@ -15,6 +16,7 @@ export * from './actions.ts';
 export * from './rivals.ts';
 export * from './events.ts';
 export * from './grid.ts';
+export * from './rounds.ts';
 
 /** Cuánto hay que mover del dinero de la región, y por cuántos meses, para ganar por economía. */
 export const HEGEMONY = 0.42;
@@ -34,7 +36,8 @@ export const FALL_MONTHS = 6;
 const SKILL = { aprendiz: 0.45, normal: 0.75, dificil: 0.92, brutal: 1 } as const;
 
 export function step(w: World): void {
-  if (w.over) return;
+  if (w.over || w.recess) return;
+  if (w.mode === 'rondas' && !w.round) startRounds(w);
   w.tick++;
   w.sieges = w.sieges.filter((s) => s.until > w.tick);
   w.pacts = w.pacts.filter((p) => p.until > w.tick);
@@ -65,6 +68,7 @@ function month(w: World): void {
   bulletin(w);
   if (w.pending && w.pending.until <= w.tick) w.pending.until = w.tick + TICKS; // un suceso espera lo que haga falta
   rollEvent(w);
+  monthOfRound(w);
   w.over = judge(w);
 }
 
@@ -88,7 +92,7 @@ function vote(w: World): void {
   w.vote = { month: monthOf(w), bids, winner: win };
   addMod(w, c, 'presidencia', 'Preside la Liga', 'fee', -0.05, 12);
   addMod(w, c, 'presidencia', 'Preside la Liga', 'comerciantes', 4, 12);
-  tell(w, c.human ? 'bien' : 'rival', `${c.name} preside la Liga`, `Va por ${String(c.presidencies)} de ${String(VOTES)}. Quien llegue a ${String(VOTES)} gobierna la región.`, c.id);
+  tell(w, c.human ? 'bien' : 'rival', `${c.name} preside la Liga`, w.mode !== 'partida' ? 'Un año con el peaje más bajo y los comerciantes contentos.' : `Va por ${String(c.presidencies)} de ${String(VOTES)}. Quien llegue a ${String(VOTES)} gobierna la región.`, c.id);
   // A quien más atacó, si nadie lo quiere, lo sacan de la mesa.
   const bully = w.cities.map((o) => ({ o, l: w.cities.reduce((a, x) => (x === o ? a : a + (x.likes[o.id] ?? 0)), 0) / 3 })).sort((a, b) => a.l - b.l)[0];
   if (bully && bully.l < -38 && bully.o !== c) {
@@ -114,11 +118,12 @@ function judge(w: World): Over | null {
   if (you.bailouts >= BAILOUTS) return over(best(w, 1), 'quiebra');
   for (const c of w.cities) {
     c.reign = c.era >= 4 && shareOf(w, c) >= HEGEMONY ? c.reign + 1 : 0;
-    if (c.reign === 1) tell(w, c.human ? 'bien' : 'grave', `${c.name} mueve ${String(Math.round(shareOf(w, c) * 100))} % de la región`, c.human ? `Sostenlo ${String(REIGN)} meses y ganas.` : `Si lo sostiene ${String(REIGN)} meses, gana. Hay que frenarla.`, c.id);
+    if (c.reign === 1 && w.mode === 'partida') tell(w, c.human ? 'bien' : 'grave', `${c.name} mueve ${String(Math.round(shareOf(w, c) * 100))} % de la región`, c.human ? `Sostenlo ${String(REIGN)} meses y ganas.` : `Si lo sostiene ${String(REIGN)} meses, gana. Hay que frenarla.`, c.id);
     const v = c.buildings.find((b) => b.kind === 'vela' && b.work === 0);
     if (v && v.lit && v.hurt === 0 && !v.idle) c.candle++; else if (v) c.candle = Math.max(0, c.candle - 1);
-    if (v && c.candle === 1) tell(w, c.human ? 'bien' : 'grave', `Prenden la Gran Vela en ${c.name}`, `Doce meses sin que se apague, y gana ${c.name}.`, c.id);
+    if (v && c.candle === 1 && w.mode === 'partida') tell(w, c.human ? 'bien' : 'grave', `Prenden la Gran Vela en ${c.name}`, `Doce meses sin que se apague, y gana ${c.name}.`, c.id);
   }
+  if (w.mode === 'rondas') { const won = champion(w, (c) => indexOf(w, c)); return won === null ? null : over(won, 'rondas'); }
   if (w.mode === 'infinito') return null;
   for (const c of w.cities) {
     if (c.reign >= REIGN) return over(c.id, 'hegemonia');
@@ -151,6 +156,6 @@ function bulletin(w: World): void {
   const s = seasonMonth(w);
   once('winter', s === 9, 6, () => { tell(w, 'dato', 'En dos meses llega el frío', 'Las casas gastan 35 % más energía, y huertas y granjas dan 40 % menos.'); });
   for (const mark of [100, 250, 500, 1000, 2000, 4000]) once(`ppl${String(mark)}`, c.people >= mark, 9999, () => { tell(w, 'bien', `Ya somos ${(mark * 10).toLocaleString('es-CO')}`, 'El registro civil pidió otra mesa.'); });
-  once('vote', isVoteMonth(m + 2), 6, () => { tell(w, 'dato', 'En dos meses vota la Liga', 'Pon influencia en Región. Cuatro presidencias y gobiernas.'); });
+  once('vote', isVoteMonth(m + 2), 6, () => { tell(w, 'dato', 'En dos meses vota la Liga', w.mode === 'partida' ? 'Pon influencia en Región. Cuatro presidencias y gobiernas.' : 'Pon influencia en Región: presidir baja el peaje.'); });
   for (const o of w.cities) if (!o.human) once(`era${String(o.id)}:${String(o.era)}`, o.era > 1 && o.eraWork === 0, 9999, () => { tell(w, 'rival', `${o.name} entra en otra etapa`, `Ya va por ${['', 'Barrio', 'Industria', 'Concreto', 'Neón'][o.era] ?? ''}.`, o.id); });
 }

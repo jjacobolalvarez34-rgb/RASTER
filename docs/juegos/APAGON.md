@@ -56,7 +56,22 @@ Veintiún edificios no salen de mejorar otro ni se mejoran: son otra manera de r
 
 Pactos de comercio y no agresión, y ocho operaciones: espiar, propaganda, llevarse gente, bloqueo, inundar el mercado, sabotaje, comprar su deuda y apagón. Todas cuestan influencia, tienen riesgo de que te descubran y dejan algo a favor. También hay dos superpotencias y multinacionales que ofrecen tratos con letra pequeña, y 20 sucesos que piden una decisión.
 
-### Cómo se gana
+### Tres maneras de jugar
+
+- **Diez años:** la partida completa, unos 40 minutos. Se gana de cinco maneras, las de abajo.
+- **Por rondas:** ocho rondas de nueve meses, unos 25 minutos. Cada ronda tiene una meta y las cuatro ciudades compiten por ella.
+- **Sin final:** nadie gana. Sigue hasta que caiga la ciudad.
+
+### Por rondas
+
+- **Diez metas** y salen ocho, sin repetir: gente nueva, obras, confianza, luz de sobra, dinero movido, caja, ventas afuera, aire limpio, influencia y cupos de vivienda. Las difíciles no salen al principio.
+- **Puntos por puesto:** 4, 2, 1 y 0. La última ronda vale el doble. Si dos empatan en una meta, las dos se llevan el puesto de arriba. Si empatan al final, decide el índice.
+- **Entre ronda y ronda el tiempo se para.** Se ve cómo quedó, cuál es la meta que sigue y se escoge una de tres ayudas. Al menos una le sirve de frente a esa meta. Las otras pueden servir más a la ciudad.
+- Las rivales también construyen para la meta.
+- Todo va un poco más rápido que en la partida larga, igual para las cuatro: la gente llega 35 % más rápido, construir cuesta 15 % menos y los negocios rinden 15 % más.
+- La Gran Vela, las presidencias y las demás victorias no cuentan.
+
+### Cómo se gana en diez años
 
 - **Hegemonía:** en Neón, mover 42 % del dinero de la región durante seis meses.
 - **La Liga:** cuatro presidencias. Se vota cada año desde el cuarto, con influencia puesta a ciegas.
@@ -66,7 +81,7 @@ Pactos de comercio y no agresión, y ocho operaciones: espiar, propaganda, lleva
 
 Al terminar, una gráfica muestra el índice de las cuatro ciudades mes a mes, cuándo se entró a cada etapa y en qué mes cambió la punta.
 
-Se pierde con seis meses de confianza por debajo de 20, o con tres intervenciones de la Liga por quiebra. El modo **Sin final** no tiene ganador.
+Se pierde con seis meses de confianza por debajo de 20, o con tres intervenciones de la Liga por quiebra. Eso vale en los tres modos.
 
 ## Lo que se midió
 
@@ -74,6 +89,7 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 95 % en Normal (las 66 partidas de Normal se midieron con 96 %), 106 % en Difícil y 115 % en Brutal.
 - Las partidas cierran en promedio entre los meses 100 y 116 de 120: de 33 a 39 minutos.
 - Etapas hacia los meses 25, 58 y 87 de 120.
+- **Por rondas** (56 partidas): gana 12 de 14 en Aprendiz, 4 de 28 en Normal y 2 de 14 en Difícil, sin apuntarle a la meta de cada ronda. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 
 ## Imagen
@@ -95,7 +111,7 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 
 ## Dónde está cada cosa
 
-- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`.
+- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`.
 - `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`), interfaz (`ui`, `menu`, `ui.css`), sonido y arranque.
 
 ## Lo que falta

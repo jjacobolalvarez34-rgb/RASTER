@@ -3,6 +3,7 @@ import { DOCTRINES, KINDS, kind, nextTier, type Family, type Kind, type Res, typ
 import { between, clamp, pick, roll } from './rng.ts';
 import { BLOCS, CENTER, LOTS, around, debtOf, far, pact, persona, winter, type City, type World } from './world.ts';
 import { WORKING, creditOf, peopleNeed, siteOf, smokeAt } from './economy.ts';
+import { goalOf } from './rounds.ts';
 import { MAX_HIRED, act, bankDebt, busy, canBuild, canPlace, canUpgrade, crewPrice, crews, eraNeeds, type Op } from './actions.ts';
 
 export interface Want { family: Family; weight: number; why: string; id?: string }
@@ -45,6 +46,9 @@ export function wants(w: World, c: City): Want[] {
   if (c.era >= 2 && count('radio') < 1) out.push({ family: 'power', id: 'radio', weight: 1, why: 'Sin influencia nadie te oye' });
   if (c.era >= 3 && count('agencia') < 1) out.push({ family: 'power', id: 'agencia', weight: 1.1, why: 'Te espían y tú no' });
   if (work >= 1.02 && full < 0.84 && c.rep.clients > 0.9) out.push({ family: 'money', weight: 0.8, why: 'Hace falta entrar más dinero' });
+  // Por rondas, las rivales también van por la meta.
+  const goal = w.round && !c.human ? goalOf(w.round.goal) : null;
+  if (goal) { const x = out.find((q) => q.family === goal.build && !q.id); if (x) x.weight += 1.3; else out.push({ family: goal.build, weight: 1.6, why: goal.name, ...(goal.build === 'power' ? { id: c.era > 2 ? 'agencia' : c.era > 1 ? 'radio' : 'parque' } : {}) }); }
   if (!out.length) out.push({ family: 'money', weight: 0.9, why: 'Hace falta entrar más dinero' }, { family: 'homes', weight: 0.8, why: 'La ciudad puede crecer' });
   return out.sort((a, b) => b.weight - a.weight);
 }
@@ -138,7 +142,7 @@ export function think(w: World, c: City, skill = 1): void {
     }
     if (!did) break;
   }
-  if (c.era === 4 && c.money > 4200 && c.stock.material > 420 && !c.buildings.some((b) => b.kind === 'vela') && c.rep.flow.energy.made > c.rep.flow.energy.need + 60) {
+  if (w.mode === 'partida' && c.era === 4 && c.money > 4200 && c.stock.material > 420 && !c.buildings.some((b) => b.kind === 'vela') && c.rep.flow.energy.made > c.rep.flow.energy.need + 60) {
     const lot = bestLot(c, 'vela'); if (lot >= 0) act(w, c.id, { t: 'build', id: 'vela', lot });
   }
   if (p) scheme(w, c, p.bold, p.trade, p.money);

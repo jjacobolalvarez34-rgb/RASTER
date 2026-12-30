@@ -8682,3 +8682,22 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - 246 partidas simuladas y los primeros meses jugados paso a paso, sin errores.
 
 **Pendiente del usuario:** jugar una partida, oír la música y ver el tráiler.
+
+## 2026-12-30 — Paso 246: APAGÓN por rondas
+
+**Pedido:** "uno infinito, en el que se avanza de a poco, y otro por rondas". El infinito ya estaba.
+
+**Qué se hizo**
+- **Modo por rondas:** ocho rondas de nueve meses, unos 25 minutos. Cada una tiene su meta, como sumar gente, tener luz de sobra o vender afuera. Las cuatro ciudades compiten por ella y se llevan 4, 2, 1 y 0 puntos. La última vale doble.
+- **Entre ronda y ronda** el juego se para, muestra cómo quedó, dice qué meta sigue y deja escoger una de tres ayudas.
+- **La meta siempre está a la vista,** arriba a la izquierda, con lo que lleva cada ciudad y sus puntos. La pantalla final muestra los puntos ronda por ronda.
+- **Las fichas avisan antes de construir** si la obra deja corta de energía, agua o gente. El consejero ya no dice que falta vivienda cuando lo que sobra es empleo.
+- **Avisos corregidos:** en Sin final se hablaba de victorias que en ese modo no cuentan, como la Gran Vela o las cuatro presidencias. Ya no salen, y la Gran Vela solo aparece en el menú de la partida de diez años.
+
+**Cómo se probó**
+- 29 pruebas en verde, dos nuevas. Estilo y tipos limpios.
+- 56 partidas simuladas por rondas: 12 de 14 ganadas en Aprendiz, 4 de 28 en Normal y 2 de 14 en Difícil. Eso es siguiendo solo los consejos, sin apuntarle a cada meta.
+- Una partida entera por rondas en Normal con clics de verdad: 72 meses, 332 clics, 72 obras y cero errores.
+- Vistas las pantallas nuevas a 1366 × 768: menú, meta, descanso, etapa, región y final.
+
+**Pendiente del usuario:** probar los dos modos y decir cuál le gusta más; oír la música y ver el tráiler.
