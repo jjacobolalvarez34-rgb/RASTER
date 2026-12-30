@@ -8667,3 +8667,18 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Una partida entera en Normal con clics de verdad, siguiendo solo los consejos y usando alternativas: 120 meses, 490 clics, 91 obras y cero errores. La ganó una rival con la Gran Vela. Cuadro típico de 18 ms y el peor de 140.
 
 **Pendiente del usuario:** jugar una partida, oír la música y ver el tráiler. El tráiler se grabó antes de estos edificios, así que no salen en él.
+
+## 2026-12-30 — Paso 245: APAGÓN, seis edificios pequeños para que Barrio también haga pensar
+
+**Pedido:** más tipos de edificios, y "no se puede empezar con cosas gigantes desde un inicio".
+
+**Qué se hizo**
+- Las alternativas empezaban en Industria, y Barrio dura unos diez minutos. Ahora hay seis pequeñas: finca, corral, carbonera, leñador, embarcadero y taberna. En total son 62 edificios.
+- Si una familia pasa de siete fichas, salen del menú las más viejas.
+- Con más de donde escoger, Aprendiz bajó a 46 victorias de 66. Las rivales de ese nivel ahora producen menos y volvió a 49 de 54.
+
+**Cómo se probó**
+- 27 pruebas en verde, estilo y tipos limpios. Cada edificio visto de cerca en el juego.
+- 246 partidas simuladas y los primeros meses jugados paso a paso, sin errores.
+
+**Pendiente del usuario:** jugar una partida, oír la música y ver el tráiler.

@@ -85,7 +85,7 @@ export function buildFor(w: World, c: City, x: Want): 'done' | 'save' | 'no' {
   const top = fam.sort((a, b) => b.era - a.era)[0];
   if (!top) return 'no';
   // A veces, la otra manera: represa si hay río, bosque si hay bosque. Solo donde rinde de verdad.
-  if (!x.id && c.era >= 2 && roll(w.rng) < 0.3) {
+  if (!x.id && roll(w.rng) < (c.era > 1 ? 0.3 : 0.2)) {
     const other = KINDS.filter((k) => k.side && k.family === x.family && k.id !== 'bateria' && k.era <= c.era && k.era >= top.era - 1 && canBuild(w, c, k.id).ok);
     const kd = other.length ? pick(w.rng, other) : null, lot = kd ? bestLot(c, kd.id) : -1;
     if (kd && lot >= 0) { const m = siteOf(c, lot, kd.id).mult; if (m >= 1 && (!kd.site?.terrain || m > 1.2)) return act(w, c.id, { t: 'build', id: kd.id, lot }).ok ? 'done' : 'no'; }

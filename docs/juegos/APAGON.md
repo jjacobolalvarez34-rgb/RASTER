@@ -35,12 +35,13 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 | Concreto | Torres, hospital, agencia, sabotaje y deuda | 7.000 habitantes, 1.250 |
 | Neón | Todo gigante, la Bolsa, el reactor, la Gran Vela | 17.000 habitantes, 3.300 |
 
-Hay 56 edificios en diez familias. Cada familia tiene una línea principal que se mejora de etapa en etapa en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
+Hay 62 edificios en diez familias. Cada familia tiene una línea principal que se mejora de etapa en etapa en el mismo lote. Al entrar a cada etapa se escoge una de tres doctrinas, y no se cambia.
 
 ### Las alternativas
 
-Quince edificios no salen de mejorar otro ni se mejoran: son otra manera de resolver lo mismo, con su ventaja y su precio.
+Veintiún edificios no salen de mejorar otro ni se mejoran: son otra manera de resolver lo mismo, con su ventaja y su precio.
 
+- **En Barrio, los pequeños:** *Finca* (menos gente, se da de comer sola), *Corral* (casi sin agua y sin invierno), *Carbonera* (más que un molino, quema material y ensucia), *Leñador* (pide bosque), *Embarcadero* (más que el mercado, solo junto al río) y *Taberna* (atiende a pocos, deja dinero y alguna pelea).
 - **Vivienda:** *Casa taller* (menos gente, da empleo y bienes) y *Casas jardín* (la mitad de gente que una losa, con servicios y aire limpio).
 - **Comida:** *Pesquera* (sin agua y sin invierno, solo junto al río) e *Invernadero* (menos cosecha y la mitad de energía).
 - **Agua:** *Planta de reúso* (no necesita río, necesita viviendas al lado).
@@ -69,8 +70,8 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Lo que se midió
 
-- Ciudad del jugador manejada por la misma lógica de las rivales, con las alternativas ya puestas: gana 12 de 12 en Aprendiz, 12 de 48 en Normal, 3 de 48 en Difícil y 4 de 48 en Brutal. Con tan pocas partidas, Difícil y Brutal no se distinguen bien por victorias.
-- Lo que producen las rivales frente al jugador: 82 % en Aprendiz, 96 % en Normal, 106 % en Difícil y 115 % en Brutal.
+- Ciudad del jugador manejada por la misma lógica de las rivales, con las alternativas ya puestas: gana 49 de 54 en Aprendiz, 13 de 66 en Normal, 2 de 24 en Difícil, y en Brutal 4 de 48 (medido antes de los edificios pequeños). Con tan pocas partidas, Difícil y Brutal no se distinguen bien por victorias.
+- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 95 % en Normal (las 66 partidas de Normal se midieron con 96 %), 106 % en Difícil y 115 % en Brutal.
 - Las partidas cierran en promedio entre los meses 100 y 116 de 120: de 33 a 39 minutos.
 - Etapas hacia los meses 25, 58 y 87 de 120.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.

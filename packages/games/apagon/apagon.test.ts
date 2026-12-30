@@ -13,7 +13,7 @@ describe('APAGÓN: lo que se construye', () => {
     const first = KINDS.filter((k) => k.era === 1);
     expect(new Set(first.map((k) => k.family)).size).toBe(10);
     expect(KINDS.length).toBeGreaterThanOrEqual(38);
-    for (const k of first) if (k.family !== 'power') {
+    for (const k of first) if (k.family !== 'power' && !k.side) {
       let n = k, steps = 0;
       for (let x = nextTier(n.id); x; x = nextTier(n.id)) { expect(x.era).toBe(n.era + 1); expect(x.cost).toBeGreaterThan(n.cost); n = x; steps++; }
       expect(steps).toBe(3);
@@ -21,11 +21,11 @@ describe('APAGÓN: lo que se construye', () => {
   });
   it('las alternativas no se cruzan con la línea que se reforma, y las que piden río rinden solo ahí', () => {
     const side = KINDS.filter((k) => k.side);
-    expect(side.length).toBeGreaterThanOrEqual(14);
+    expect(side.length).toBeGreaterThanOrEqual(20);
     for (const k of side) expect(nextTier(k.id)).toBeNull();
     for (const k of KINDS) expect(nextTier(k.id)?.side ?? false).toBe(false);
     const c = you(fresh()), wet = c.terrain.findIndex((t, l) => t !== 'river' && around(l).some((m) => c.terrain[m] === 'river')), dry = c.terrain.findIndex((t, l) => t !== 'river' && !around(l).some((m) => c.terrain[m] === 'river'));
-    for (const id of ['represa', 'pesquera', 'muelle']) { expect(siteOf(c, wet, id).mult).toBeCloseTo(1); expect(siteOf(c, dry, id).mult).toBeLessThan(0.5); }
+    for (const id of ['represa', 'pesquera', 'muelle', 'embarcadero']) { expect(siteOf(c, wet, id).mult).toBeCloseTo(1); expect(siteOf(c, dry, id).mult).toBeLessThan(0.5); }
   });
   it('el índice y la etapa quedan anotados cada mes para contar la partida al final', () => {
     const w = fresh(); months(w, 5);

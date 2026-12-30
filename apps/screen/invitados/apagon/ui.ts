@@ -139,8 +139,8 @@ export class Ui {
     for (const [r, v] of Object.entries(kd.gives ?? {})) out.push(q(RICON[r as Res], `+${num(v * mult)}`)); for (const [r, v] of Object.entries(kd.uses ?? {})) out.push(q(RICON[r as Res], `−${v}`, 'minus'));
     if (kd.jobs) out.push(q('people', `${heads(kd.jobs)} empleos`, 'minus')); if (kd.smoke) out.push(kd.smoke > 0 ? q('smoke', 'humo', 'minus') : q('smoke', 'limpia el aire')); if (kd.cold) out.push(q('alert', `invierno −${String(Math.round(kd.cold * 100))} %`, 'minus')); if (kd.teaches !== undefined) out.push(q('people', kd.teaches ? `técnicos ×${kd.teaches}` : 'sin técnicos', kd.teaches ? 'plus' : 'minus')); return `<div class="io">${out.join('')}</div>`;
   }
-  /** Las fichas de una familia, por etapa. Lo que está a dos etapas todavía no se muestra. */
-  private kindsOf(f: Family): Kind[] { const e = this.me.era + 1; return KINDS.filter((k) => k.family === f && k.era <= e).sort((a, b) => a.era - b.era); }
+  /** Las fichas de una familia, por etapa. Lo que está a dos etapas todavía no se muestra, y caben siete: salen las más viejas. */
+  private kindsOf(f: Family): Kind[] { const e = this.me.era + 1; return KINDS.filter((k) => k.family === f && k.era <= e).sort((a, b) => a.era - b.era).slice(-7); }
   private cards(c: City): string {
     const list = this.kindsOf(this.fam!), many = list.length > 5 ? 'many' : '';
     return list.map((kd) => {
