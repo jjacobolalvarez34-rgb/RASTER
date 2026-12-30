@@ -1,0 +1,57 @@
+// APAGÓN: la cámara. Gira, se acerca y se corre sobre la ciudad; siempre llega suave a donde se le pide.
+import { cross, mul, type Mat, type V3 } from '../derrape/gl.ts';
+export const NEAR = 1.5, FAR = 1500;
+export interface View { x: number; y: number; z: number; dist: number; yaw: number; pitch: number; fov: number; ap: number }
+export interface Shot { VP: Mat; eye: V3; F: V3; R: V3; U: V3; t: number; as: number }
+const KEYS = ['x', 'y', 'z', 'dist', 'yaw', 'pitch', 'fov', 'ap'] as const;
+export class Camera {
+  now: View = { x: 0, y: 6, z: 0, dist: 150, yaw: 0.72, pitch: 0.5, fov: 0.5, ap: 0.25 };
+  goal: View = { ...this.now };
+  /** Distancia a la que se enfoca. */
+  focus = 150;
+  /** Hasta dónde se puede ir. */
+  span = 215;
+  speed = 1;
+  jump(v: Partial<View>): void { Object.assign(this.goal, v); Object.assign(this.now, this.goal); this.focus = this.now.dist; }
+  go(v: Partial<View>): void { Object.assign(this.goal, v); this.clamp(); }
+  clamp(): void {
+    const g = this.goal, s = this.span;
+    g.x = Math.max(-s, Math.min(s, g.x)); g.z = Math.max(-s, Math.min(s, g.z));
+    g.dist = Math.max(42, Math.min(430, g.dist)); g.pitch = Math.max(0.12, Math.min(1.36, g.pitch));
+    g.ap = g.dist * 0.0013; g.y = Math.max(2, Math.min(60, g.y));
+  }
+  /** Corre la vista en la pantalla: `dx`, `dy` en pixeles. */
+  pan(dx: number, dy: number, height: number): void {
+    const g = this.goal, k = (2 * Math.tan(g.fov / 2) * g.dist) / height, c = Math.cos(this.now.yaw), s = Math.sin(this.now.yaw), f = 1 / Math.max(0.35, Math.sin(this.now.pitch));
+    g.x -= dx * k * c + dy * k * f * s; g.z -= -dx * k * s + dy * k * f * c; this.clamp();
+  }
+  zoom(f: number): void { this.goal.dist *= f; this.clamp(); }
+  turn(a: number, b = 0): void { this.goal.yaw += a; this.goal.pitch += b; this.clamp(); }
+  /** Avanza `dt` segundos. Devuelve si se movió. */
+  step(dt: number): boolean {
+    const k = 1 - Math.exp(-dt * 9 * this.speed); let moved = false;
+    for (const q of KEYS) {
+      const d = this.goal[q] - this.now[q];
+      if (Math.abs(d) > (q === 'yaw' || q === 'pitch' || q === 'fov' ? 4e-4 : 0.012 * Math.max(1, this.now.dist / 120))) { this.now[q] += d * k; if (q !== 'ap') moved = true; } else this.now[q] = this.goal[q];
+    }
+    this.focus += (this.now.dist - this.focus) * Math.min(1, k * 1.5);
+    if (Math.abs(this.focus - this.now.dist) < 0.05) this.focus = this.now.dist;
+    return moved;
+  }
+  shot(W: number, H: number, lx = 0, ly = 0, jx = 0, jy = 0): Shot {
+    const { x, y, z, dist, yaw, pitch, fov } = this.now, ca = Math.cos(yaw), sa = Math.sin(yaw), as = W / H, fo = this.focus;
+    const F: V3 = [-sa * Math.cos(pitch), -Math.sin(pitch), -ca * Math.cos(pitch)], R: V3 = [ca, 0, -sa], U = cross(R, F);
+    const t = 1 / Math.tan((as < 1 ? fov * 1.45 : fov) / 2);
+    const eye = [x, y, z].map((p, i) => p - F[i]! * dist + R[i]! * lx + U[i]! * ly) as V3;
+    const d = (a: V3): number => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2];
+    const P = new Float32Array([t / as, 0, 0, 0, 0, t, 0, 0, -((t / as) * lx) / fo - jx / W, -(t * ly) / fo - jy / H, (FAR + NEAR) / (NEAR - FAR), -1, 0, 0, (2 * FAR * NEAR) / (NEAR - FAR), 0]);
+    const V = new Float32Array([R[0], U[0], -F[0], 0, R[1], U[1], -F[1], 0, R[2], U[2], -F[2], 0, -d(R), -d(U), d(F), 1]);
+    return { VP: mul(P, V), eye, F, R, U, t, as };
+  }
+  /** Hacia dónde apunta un punto de la pantalla (0 a 1). */
+  ray(u: number, v: number, W: number, H: number): { eye: V3; dir: V3 } {
+    const s = this.shot(W, H), a = ((u * 2 - 1) * s.as) / s.t, b = (1 - v * 2) / s.t;
+    const d = s.F.map((f, i) => f + s.R[i]! * a + s.U[i]! * b) as V3, l = Math.hypot(...d);
+    return { eye: s.eye, dir: d.map((q) => q / l) as V3 };
+  }
+}
