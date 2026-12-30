@@ -3,7 +3,9 @@ import { kind } from './catalog.ts';
 import { clamp, roll } from './rng.ts';
 import { BLOCS, TICKS, type Bloc, type City, type World } from './world.ts';
 
-export interface Choice { label: string; hint: string; can?: (w: World, c: City) => string | null; go: (w: World, c: City) => string }
+/** Si se puede escoger: null, o por qué no. Con `n` es un precio, y la pantalla lo dice siempre. */
+export type Gate = ((w: World, c: City) => string | null) & { n?: number };
+export interface Choice { label: string; hint: string; can?: Gate; go: (w: World, c: City) => string }
 export interface Happening {
   id: string; tag: string; title: string; body: (w: World, c: City) => string;
   /** Peso en el sorteo; 0 si no viene al caso. */
@@ -17,7 +19,7 @@ export interface Happening {
 export const has = (c: City, id: string): boolean => c.buildings.some((b) => b.kind === id && b.work === 0);
 export const count = (c: City, id: string): number => c.buildings.filter((b) => b.kind === id && b.work === 0).length;
 export const cash = (c: City, n: number): number => Math.round(n * [0, 1, 2.6, 6, 13][c.era]!);
-export const need = (n: number) => (_w: World, c: City): string | null => (c.money >= cash(c, n) ? null : `Cuesta ${String(cash(c, n))}`);
+export const need = (n: number): Gate => Object.assign((_w: World, c: City): string | null => (c.money >= cash(c, n) ? null : `Te faltan ${String(Math.ceil(cash(c, n) - c.money))}`), { n });
 export const lift = (c: City, b: Bloc | 'todos', v: number): void => { for (const x of BLOCS) if (b === 'todos' || x === b) c.blocs[x] = clamp(c.blocs[x] + v, 0, 100); };
 export const hurtOne = (w: World, c: City, ids: string[], months: number): string => {
   const list = c.buildings.filter((b) => ids.includes(b.kind) && b.work === 0 && !b.hurt);

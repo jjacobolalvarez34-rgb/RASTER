@@ -8786,3 +8786,14 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Por rondas: 12 de 15 en Aprendiz, 11 de 30 en Normal y 0 de 15 en Difícil.
 
 Falta correr todas las pruebas juntas: se hace al terminar la grabación del tráiler, que tiene ocupado el equipo.
+
+## 2026-12-30 — Paso 253: APAGÓN, sucesos y cartas revisados en pantalla
+
+**Qué se hizo**
+- Vistos en pantalla a 1366 × 768 los 24 sucesos y cartas nuevos: ninguno se sale ni muestra textos rotos.
+- **El precio se ve siempre** en cada salida que cuesta dinero. Antes solo salía cuando no alcanzaba, así que "Pagas" no decía cuánto.
+- Cuando no alcanza, dice cuánto falta.
+- Las cifras ya no se separan de su signo ni del % al partir el renglón.
+- La hoja de las cartas ocupa el mismo ancho que las opciones.
+
+**Cómo se probó:** recorrido en el navegador con cero errores. 35 pruebas en verde con el balance del Paso 252; tipos y estilo limpios.

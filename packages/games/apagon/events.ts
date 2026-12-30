@@ -5,6 +5,7 @@ import { borrow } from './economy.ts';
 import { cash, count, favor, has, hurtOne, lift, need, type Happening } from './happen.ts';
 import { STORIES } from './stories.ts';
 import { LETTERS } from './letters.ts';
+export { cash } from './happen.ts';
 export type { Choice, Happening } from './happen.ts';
 
 export const EVENTS: readonly Happening[] = [
