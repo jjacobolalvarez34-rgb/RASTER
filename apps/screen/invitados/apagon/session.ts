@@ -1,6 +1,9 @@
 // APAGÓN: la partida en curso. Lleva el reloj, guarda sola cada mes y avisa cuando algo cambia.
-import { TICKS, TICK_SECONDS, act, choose, makeWorld, monthOf, step, takePerk, type City, type Cmd, type Difficulty, type Mode, type Result, type World } from './rules.ts';
-const KEY = 'apagon:partida', OPT = 'apagon:ajustes';
+import { TICKS, TICK_SECONDS, act, choose, indexOf, makeWorld, monthOf, step, takePerk, type City, type Cmd, type Difficulty, type Mode, type Result, type World } from './rules.ts';
+const KEY = 'apagon:partida', OPT = 'apagon:ajustes', PAST = 'apagon:ciudades';
+/** Una partida terminada, para recordarla en la portada. */
+export interface Past { city: string; level: Difficulty; mode: Mode; won: boolean; how: string; by: string; month: number; score: number; people: number }
+export const past = (): Past[] => { try { const l = JSON.parse(localStorage.getItem(PAST) ?? '[]') as unknown; return Array.isArray(l) ? (l as Past[]).filter((q) => typeof q?.city === 'string' && typeof q.month === 'number').slice(0, 20) : []; } catch { return []; } };
 export interface Options { music: number; sfx: number; pauseOnEvent: boolean; tips: boolean; calm: boolean }
 export const options: Options = { music: 0.7, sfx: 0.8, pauseOnEvent: true, tips: true, calm: false };
 try { Object.assign(options, JSON.parse(localStorage.getItem(OPT) ?? '{}')); } catch { /* sin memoria del navegador se juega igual */ }
@@ -15,6 +18,8 @@ export class Session {
   constructor(world: World) { this.world = world; }
   static fresh(o: { name: string; difficulty: Difficulty; mode: Mode; seed: number }): Session { return new Session(makeWorld(o)); }
   static saved(): World | null { try { const t = localStorage.getItem(KEY); if (!t) return null; const w = JSON.parse(t) as World; return w.v === 1 && !w.over && w.cities.length === 4 ? w : null; } catch { return null; } }
+  /** Guarda cómo terminó, la más reciente primero. */
+  static remember(w: World): void { const me = w.cities[0]!, o = w.over; if (!o || w.doneEvents.recordada) return; w.doneEvents.recordada = 1; const q: Past = { city: me.name, level: w.difficulty, mode: w.mode, won: o.winner === 0, how: o.how, by: w.cities[o.winner]?.name ?? '', month: monthOf(w), score: w.round ? w.round.points[0] ?? 0 : indexOf(w, me), people: Math.round(me.people) }; try { localStorage.setItem(PAST, JSON.stringify([q, ...past()].slice(0, 20))); } catch { /* igual */ } }
   static forget(): void { try { localStorage.removeItem(KEY); } catch { /* igual */ } }
   save(): void { try { if (this.world.over) Session.forget(); else localStorage.setItem(KEY, JSON.stringify(this.world)); } catch { /* sin espacio: la partida sigue */ } }
   get me(): City { return this.world.cities[0]!; }

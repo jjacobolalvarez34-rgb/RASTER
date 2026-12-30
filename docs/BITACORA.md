@@ -8723,3 +8723,11 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Una partida entera en Normal con clics de verdad, siguiendo solo lo que dice la pantalla: 496 clics, 93 obras, cero errores. Industria en el mes 32, Concreto en el 57 y Neón en el 89. La ganó una rival.
 
 **Pendiente del usuario:** jugar una partida y decir si se entiende por qué va perdiendo plata cuando la pierde.
+
+## 2026-12-30 — Paso 248: APAGÓN recuerda tus partidas
+
+**Qué se hizo**
+- **Tus ciudades,** en la portada: las últimas veinte partidas terminadas, con modo, nivel, cómo acabaron, gente, meses y puntos. Aparece cuando ya hay alguna. Queda en ese navegador, no se envía a ningún lado.
+- **Partida nueva avisa** que reemplaza la guardada, y dice cuál es. Antes la borraba sin decir nada.
+
+**Cómo se probó:** vistas las tres pantallas a 1366 × 768. Un final repetido no se anota dos veces. Tipos y estilo limpios.
