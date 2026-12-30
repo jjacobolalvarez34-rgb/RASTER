@@ -8962,3 +8962,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - 43 pruebas de reglas, tipos y estilo en verde. La tanda completa de RASTER, corrida antes de estos cambios y con 30 segundos de margen por prueba en vez de 5, dio 1349 de 1349. Las cinco fallas del Paso 261 eran de tiempo.
 
 **Qué sigue:** medir si Normal aprieta de más, y toques al azar en las cuatro etapas.
+
+## 2026-12-30 — Paso 264: APAGÓN en Normal aprieta menos
+
+**Por qué:** el dueño dijo que iba muy apretado en la tercera etapa. Al medir, tenía razón: con las fronteras, el piloto automático ganaba 12 de 36 partidas en Normal. Antes ganaba 17 de 36.
+
+**Qué se hizo:** en Normal las rivales producen 90 % de lo que produce el jugador, en vez de 92 %. Con las mismas 36 partidas el piloto gana 19. Con 87 % y con 89 % ganaba 25, demasiado fácil.
+
+**Por rondas** no se tocó. La medida vieja (1 de 16 en Normal) usaba un piloto que no miraba la meta de la ronda, y las rivales sí la miran. Con uno que le apunta gana 8 de 8 en Aprendiz, 14 de 24 en Normal y 8 de 16 en Difícil.
+
+**Cómo se probó:** 43 pruebas de reglas en verde y toques al azar en las cuatro etapas, 10 segundos en cada una, sin errores.
+
+**Qué sigue:** que el dueño juegue otra en Normal y diga si se siente mejor.

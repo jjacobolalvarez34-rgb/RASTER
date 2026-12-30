@@ -39,10 +39,10 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     1. [hecho, Paso 260] El terreno crece en cada etapa. El pedazo inicial grande le gusta, pero que se pueda hacer mucho más grande.
     2. [hecho, Paso 260] Construir lejos de lo que ya se tiene, con libertad, y que la distancia defina cómo se mueven los recursos.
     3. [hecho, Paso 260] Puertos y todo lo del río, solo junto al río. Puentes para cruzar a la otra orilla.
-    4. [jugable, Paso 262; falta medir el equilibrio] **Que las ciudades puedan chocar:** al crecer, las fronteras se tocan y toca hacer barricadas y cosas así.
+    4. [hecho, Pasos 262 a 264; falta que el dueño lo pruebe] **Que las ciudades puedan chocar:** al crecer, las fronteras se tocan y toca hacer barricadas y cosas así.
     5. [hecho 2026-12-30, Paso 263; falta que el dueño lo pruebe] **Tutorial guiado de todo, como si fuera una partida.** "Me serviría MUCHÍSIMO". Va de último, para que enseñe las reglas nuevas.
     6. [ ] **Conflictos militares (idea del dueño, 2026-12-30): "aún no".** No empezar hasta que él lo diga.
-    7. **Lo que vio al jugar (2026-12-30):** iba en la tercera etapa, muy apretado, no le chocó ninguna rival y no entendió cómo ver los choques. Hecho en el Paso 263: vista Fronteras y el capítulo Las vecinas. Falta revisar si Normal aprieta de más.
+    7. **Lo que vio al jugar (2026-12-30):** iba en la tercera etapa, muy apretado, no le chocó ninguna rival y no entendió cómo ver los choques. Hecho en el Paso 263: vista Fronteras y el capítulo Las vecinas. Normal quedó más suave en el Paso 264.
   - **La orden:** trabajar toda la noche, sin parar, para que lo pruebe al levantarse. Juego solo, en el navegador; los eventos con RASTER se miran después.
   - Interfaz y juego "chéveres", difícil de ganar, con mucha información que haga pensar pero que se entienda, y con la calidad gráfica del prototipo.
   - Más tipos de edificios: se empieza con cosas pequeñas, no con gigantes.

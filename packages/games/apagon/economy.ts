@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.92, dificil: 0.96, brutal: 1.12 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.9, dificil: 0.96, brutal: 1.12 } as const;
 
 /** A cuántos lotes a la redonda reparte el centro, con carretas y a pie. */
 export const TOWN = 4;
