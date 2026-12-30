@@ -33,7 +33,7 @@ export const nextVote = (m: number): number => Math.max(FIRST_VOTE, (Math.floor(
 export const FALL = 20;
 export const FALL_MONTHS = 6;
 
-const SKILL = { aprendiz: 0.45, normal: 0.75, dificil: 0.92, brutal: 1 } as const;
+const SKILL = { aprendiz: 0.45, normal: 0.55, dificil: 0.92, brutal: 1 } as const;
 
 export function step(w: World): void {
   if (w.over || w.recess) return;

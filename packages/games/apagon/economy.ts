@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.87, dificil: 1.06, brutal: 1.26 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.92, dificil: 1.06, brutal: 1.26 } as const;
 
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */
@@ -215,10 +215,11 @@ export function stepCity(w: World, c: City): void {
   for (const b of ready) if (!K(b).uses?.energy) b.lit = true;
   f.energy.used = (have - left) / DT;
   f.energy.short = Math.max(0, demand - f.energy.used);
+  let spare = 0; // la luz que sobra se vende al final: si se vende antes, se come el cupo con que se compra lo que falta
   if (left > 0) {
     const room = Math.max(0, rep.store - c.charge), x = Math.min(room, left);
     c.charge += x; left -= x;
-    if (sells('energy') && left > 0.5) sell('energy', left * 0.9);
+    if (sells('energy') && left > 0.5) spare = left * 0.9;
   }
   c.charge = Math.min(c.charge, rep.store);
 
@@ -263,9 +264,13 @@ export function stepCity(w: World, c: City): void {
     c.stock[r] += got;
     if (f[r].short > 0 && got > 0) { const x = Math.min(got, f[r].short * DT); c.stock[r] -= x; f[r].short -= x / DT; f[r].used += x / DT; }
   }
-  for (const r of STOCKS) {
+  // Lo que sobra sale por lo que mejor se paga: el cupo es uno solo para todo.
+  for (const r of (['energy', ...STOCKS] as const).filter(sells).sort((a, b) => w.market.price[b] - w.market.price[a])) {
+    if (r === 'energy') { sell(r, spare); continue; }
     const over = c.stock[r] - target(r) * 1.1 - 8;
-    if (over > 0 && sells(r)) c.stock[r] -= sell(r, Math.min(over, over * 0.5 + f[r].made * DT));
+    if (over > 0) c.stock[r] -= sell(r, Math.min(over, over * 0.5 + f[r].made * DT));
+  }
+  for (const r of STOCKS) {
     const cap = 160 + target(r) * 3 + c.people * 0.2;
     if (c.stock[r] > cap) c.stock[r] = cap;
   }

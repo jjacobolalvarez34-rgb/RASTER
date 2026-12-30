@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, around, at, bestLot, canPlace, choose, debtOf, goalOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, takePerk, upkeepOf, wants, wayOut, type City, type World,
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bestLot, canPlace, choose, debtOf, goalOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, takePerk, think, upkeepOf, wants, wayOut, type City, type World,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -179,6 +179,15 @@ describe('APAGÓN: entre ciudades', () => {
       if (i === 0 && e.id === 'cartaComercio') expect(w.pacts).toContainEqual(expect.objectContaining({ kind: 'comercio', b: who.id }));
       if (i === 0 && e.id !== 'cartaComercio' && ['cartaPaz', 'cartaAmenaza'].includes(e.id)) expect(w.pacts).toContainEqual(expect.objectContaining({ kind: 'paz', b: who.id }));
     }
+  });
+  it('la luz que sobra no se come el cupo: primero se compra lo que falta y después sale lo que mejor se paga', () => {
+    const w = fresh(7), c = you(w); for (let i = 0; i < 60; i++) { think(w, c, 0.9); step(w); w.pending = null; }
+    addMod(w, c, 'prueba', 'Luz de sobra', 'xEnergy', 40, 12);
+    c.money = 5000; c.stock.goods = 0; c.stock.food = 900; c.stock.water = 900; c.stock.material = 3000; w.market.price.material = 3; w.market.price.energy = 0.8;
+    step(w);
+    const f = c.rep.flow; expect(f.energy.made).toBeGreaterThan(f.energy.need + c.rep.quota);
+    expect(f.goods.bought).toBeGreaterThan(0);
+    expect(f.material.sold).toBeGreaterThan(0); expect(f.energy.sold).toBeLessThan(f.material.sold);
   });
   it('un préstamo se cobra por lo que se prestó, aunque la ciudad haya crecido', () => {
     const w = ready(), c = you(w); c.era = 1; c.money = 1000; w.pending = { event: 'vecina', data: {}, until: 0 };

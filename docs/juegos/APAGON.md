@@ -22,7 +22,7 @@ Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (
 - **Cuadrillas:** limitan cuántas obras van a la vez. Se pueden contratar hasta tres más, con costo de entrada y sueldo mensual.
 - **Un edificio con poca gente cuesta menos** de mantener, para que quien construyó de más pueda levantarse. Si aun así falta plata, el sobregiro se vuelve deuda y al final interviene la Liga.
 - **De la quiebra se puede salir.** Las tiendas consiguen mercancía aunque la caja esté vacía, porque sin mercancía no venden. En Economía están los edificios que más se comen: se pueden apagar, mejorar o demoler. Las rivales hacen lo mismo cuando quedan sin plata.
-- **Mercado de la región:** cinco recursos con precio propio que se mueve según lo que compran y venden las cuatro ciudades. Cada etapa sube el cupo.
+- **Mercado de la región:** cinco recursos con precio propio que se mueve según lo que compran y venden las cuatro ciudades. Cada etapa sube el cupo. El comercio automático compra primero lo que falta y después vende lo que sobra, empezando por lo que mejor se paga.
 - **Cuatro grupos** (barrios, obreros, comerciantes y técnicos) opinan por separado, y la pantalla dice por qué. Juntos forman la confianza.
 - **Invierno** cada año: menos cosecha y más consumo.
 - **Repetir cansa:** desde cierto número de negocios iguales, cada uno rinde menos.
@@ -90,11 +90,11 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Lo que se midió
 
-- Ciudad del jugador manejada por la misma lógica de las rivales: gana 24 de 26 en Aprendiz, 21 de 40 en Normal, 12 de 70 en Difícil y 2 de 30 en Brutal. Medido con los sucesos y las cartas puestos. Sirve para comparar niveles, no dice cuánto va a ganar una persona.
-- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 87 % en Normal, 106 % en Difícil y 126 % en Brutal.
-- Las partidas cierran en promedio hacia el mes 116 de 120 en Normal (39 minutos) y hacia el 92 en Aprendiz (31 minutos).
-- Etapas hacia los meses 27, 50 y 80 de 120.
-- **Por rondas,** sin apuntarle a la meta de cada ronda: gana 12 de 15 en Aprendiz, 11 de 30 en Normal y 0 de 15 en Difícil. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72.
+- Ciudad del jugador manejada por la misma lógica de las rivales: gana 12 de 12 en Aprendiz, 11 de 28 en Normal, 2 de 32 en Difícil y 1 de 14 en Brutal. Medido con los sucesos, las cartas y el comercio del Paso 256. Sirve para comparar niveles, no dice cuánto va a ganar una persona.
+- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 92 % en Normal, 106 % en Difícil y 126 % en Brutal. En Aprendiz y Normal además deciden peor. Con menos de 90 % en Normal se quedaban sin plata y dejaban de ser rivales.
+- Las partidas cierran en promedio hacia el mes 118 de 120 en Normal (39 minutos) y hacia el 99 en Aprendiz (33 minutos).
+- Etapas hacia los meses 29, 50 y 81 de 120.
+- **Por rondas,** sin apuntarle a la meta de cada ronda: gana 8 de 12 en Aprendiz, 5 de 20 en Normal y 0 de 12 en Difícil. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72.
 - **Sin final:** dos partidas de prueba pasaron de los 25 años antes de que la ciudad quebrara. Antes quebraba entre los años 14 y 20.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 

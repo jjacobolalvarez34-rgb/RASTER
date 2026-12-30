@@ -8823,3 +8823,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - 697 toques al azar en las cuatro etapas: cero errores.
 - Una partida entera en Normal con clics de verdad: 382 clics, 71 obras y cero errores. Fue lenta (Industria en el mes 38, Concreto en el 65) porque el robot escoge al azar y el equipo compilaba a la vez. En 18 partidas simuladas el ritmo sigue igual: Industria entre los meses 21 y 38, Neón hacia el 80.
 - Final y ayuda vistos a 1366 × 768 y 1024 × 640.
+
+## 2026-12-30 — Paso 256: APAGÓN, el comercio vende lo que mejor se paga
+
+**Cómo se encontró:** mirando la ciudad en la etapa Neón. Perdía 863 al mes con 1.333 de material guardado sin vender.
+
+**La causa:** la energía que sobraba se vendía antes que todo lo demás. Se comía el cupo, y no quedaba ni para comprar los bienes de las tiendas ni para vender el material. Le pasaba igual a la persona que juega.
+
+**Qué se hizo**
+- El comercio automático compra primero lo que falta. Después vende lo que sobra, empezando por lo que mejor se paga.
+- **Normal otra vez.** Con el 87 % del Paso 252 las rivales pasaban un tercio del tiempo sin plata. Ahora producen 92 % y a cambio deciden peor. Quedan más cerca en el índice y siguen siendo ganables.
+
+**Cómo se probó**
+- La ciudad que quebraba (semilla 301) ahora crece: en el mes 108 tiene 47.000 habitantes; antes tenía 23.500.
+- Partidas simuladas con la versión final, ganadas por la ciudad del jugador: 12 de 12 en Aprendiz, 11 de 28 en Normal, 2 de 32 en Difícil y 1 de 14 en Brutal. Por rondas: 8 de 12, 5 de 20 y 0 de 12.
+- En Normal las rivales siguen un 28 % del tiempo con menos de 60 de dinero, contra 8 % en Difícil. Queda por mejorar.
+- Una prueba nueva, que falla con la regla vieja y pasa con la nueva.
