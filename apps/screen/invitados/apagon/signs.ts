@@ -4,7 +4,7 @@ import { lotX, lotZ, type Engine } from './engine.ts';
 import { icon } from './icons.ts';
 
 /** `tone`: bad arde o falla, warn hay que mirarlo, work en obra, off apagado, good se puede mejorar. */
-export interface Sign { lot: number; tone: 'bad' | 'warn' | 'work' | 'off' | 'good'; icon: string; says: string; /** De 0 a 1, cuánto va la obra. */ part?: number; /** Meses que faltan. */ left?: number; rank: number; /** Letrero con texto, el de una vecina: al tocarlo se abre Región. */ label?: string; city?: number }
+export interface Sign { lot: number; tone: 'bad' | 'warn' | 'work' | 'off' | 'good'; icon: string; says: string; /** De 0 a 1, cuánto va la obra. */ part?: number; /** Meses que faltan. */ left?: number; rank: number; /** Letrero con texto, el de una vecina: al tocarlo se abre Región. */ label?: string; city?: number; /** Una escena de la calle: dónde queda y cuál es. */ spot?: [number, number]; scene?: string }
 const MOST = 14, MOST_UP = 3;
 
 const lacks = (c: City, b: Building): Res | undefined => { const u = kind(b.kind).uses ?? {}; return RES.find((r) => r !== 'energy' && u[r] && (c.rep.flow[r].short > 0.2 || c.stock[r as Stock] < 1)); };
@@ -28,7 +28,7 @@ export function signsOf(w: World, c: City): Sign[] {
 
 /** Pone cada señal encima de su edificio y la mueve con la cámara. */
 export class Signs {
-  private readonly at = new Map<number, { el: HTMLElement; key: string; spot: string; side?: boolean; wide?: number }>();
+  private readonly at = new Map<number, { el: HTMLElement; key: string; spot: string; side?: boolean; wide?: number; pos?: [number, number] }>();
   private readonly tag: HTMLElement; private tagSpot = '';
   /** Lote que se está señalando con el ratón. */
   over = -1; name = '';
@@ -37,14 +37,14 @@ export class Signs {
     const keep = new Set(list.map((s) => s.lot)); for (const [l, q] of this.at) if (!keep.has(l)) { q.el.remove(); this.at.delete(l); }
     for (const s of list) {
       let q = this.at.get(s.lot); if (!q) { const el = document.createElement('button'); el.dataset.do = 'sign'; el.dataset.v = String(s.lot); this.root.append(el); q = { el, key: '', spot: '' }; this.at.set(s.lot, q); }
-      const key = `${s.tone}${s.icon}${s.says}${s.label ?? ''}${s.part?.toFixed(2) ?? ''}`; if (key === q.key) continue; q.key = key; q.side = !!s.label; q.wide = 0; q.el.className = `sign ${s.tone}${s.label ? ' side' : ''}`; if (s.city) q.el.dataset.city = String(s.city); else delete q.el.dataset.city; q.el.dataset.tip = s.says; q.el.setAttribute('aria-label', s.says);
+      const key = `${s.tone}${s.icon}${s.says}${s.label ?? ''}${s.part?.toFixed(2) ?? ''}${s.spot?.join() ?? ''}`; if (key === q.key) continue; q.key = key; q.side = !!s.label && !s.spot; if (s.spot) q.pos = s.spot; else delete q.pos; if (s.scene) { q.el.dataset.do = 'scene'; q.el.dataset.v = s.scene; } q.wide = 0; q.el.className = `sign ${s.tone}${s.scene ? ' side scene' : s.label ? ' side' : ''}`; if (s.city) q.el.dataset.city = String(s.city); else delete q.el.dataset.city; q.el.dataset.tip = s.says; q.el.setAttribute('aria-label', s.says);
       q.el.innerHTML = s.label ? `${icon(s.icon)}<b>${s.label}</b>` : `${icon(s.icon)}${s.left ? `<b>${s.left}</b><i style="width:${(100 * (s.part ?? 0)).toFixed(0)}%"></i>` : ''}`;
     }
   }
   /** Cada cuadro. */
   place(): void {
     const far = this.eng.cam.now.dist > 290; this.root.classList.toggle('far', far);
-    for (const [l, q] of this.at) { const s = q.side ? this.rim(l, q) : this.spot(l); if (s !== q.spot) { q.spot = s; q.el.style.transform = s; } }
+    for (const [l, q] of this.at) { const s = q.side ? this.rim(l, q) : q.pos ? this.point(q.pos[0], 9, q.pos[1]) : this.spot(l); if (s !== q.spot) { q.spot = s; q.el.style.transform = s; } }
     const on = this.over >= 0 && this.name !== ''; if (this.tag.hidden === on) this.tag.hidden = !on; if (!on) return;
     if (this.tag.textContent !== this.name) this.tag.textContent = this.name; this.tag.classList.toggle('up', this.at.has(this.over)); const s = this.spot(this.over); if (s !== this.tagSpot) { this.tagSpot = s; this.tag.style.transform = s; }
   }
@@ -54,5 +54,6 @@ export class Signs {
     const lo = small ? 0.75 : 17.5, hi = innerWidth / rem - q.wide / rem - (this.root.parentElement!.classList.contains('lesson') && !small ? 20.5 : 1), x = Math.max(lo, Math.min(hi, p[0] * innerWidth / rem)), low = innerHeight / rem - (x < 39.5 ? 20.5 : 13.75), y = Math.max(6.5, Math.min(low, p[1] * innerHeight / rem));
     return `translate(${(x * rem).toFixed(1)}px,${(y * rem).toFixed(1)}px)`;
   }
-  private spot(l: number): string { const p = this.eng.project(lotX(l), Math.max(5, this.eng.topOf(l)) + 3, lotZ(l)); return p ? `translate(${(p[0] * innerWidth).toFixed(1)}px,${(p[1] * innerHeight).toFixed(1)}px)` : 'translate(-99rem,0)'; }
+  private spot(l: number): string { return this.point(lotX(l), Math.max(5, this.eng.topOf(l)) + 3, lotZ(l)); }
+  private point(x: number, y: number, z: number): string { const p = this.eng.project(x, y, z); return p ? `translate(${(p[0] * innerWidth).toFixed(1)}px,${(p[1] * innerHeight).toFixed(1)}px)` : 'translate(-99rem,0)'; }
 }

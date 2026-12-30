@@ -9,6 +9,7 @@ import { options } from './session.ts';
 import { MAKES, crane, hills, skyline, wild } from './builds.ts';
 import { Camera, FAR, NEAR, type Shot } from './camera.ts';
 import { Kit, type Built, type Cube, type Glow } from './kit.ts';
+import { sceneKey, situationsOf, type Situation } from './scenes.ts';
 import * as S from './shaders.ts';
 import { lookAtEra, type Look } from './skins.ts';
 
@@ -84,6 +85,8 @@ export class Engine {
   private roads: Roads = { h: new Uint8Array(LOTS), v: new Uint8Array(LOTS) };
   private readonly lots: Lot[] = Array.from({ length: LOTS }, () => ({ key: '', main: null, built: null, rot: 0, crane: null, craneTop: 0, lit: 1, litTo: 1, grow: 1e4, growTo: 1e4, wear: 0, fear: 0, smoke: false, down: false, fire: 0, fresh: 0, glows: [], tint: [0, 0, 0, 0], dirty: false, work: false }));
   private far: { pack: Pack; x: number; z: number; rot: number; lit: number; id: number; key: string }[] = [];
+  /** Lo que está pasando ahora en la ciudad que se mira. */
+  now: Situation[] = []; private nowKey = ''; /** Los lotes donde hay una escena: se les quitan los árboles y las piedras. */ private cleared = new Set<number>();
   private frontKey = ''; private farKey = ''; private terrainKey = ''; private landKey = '';
   private city: City | null = null; private world: World | null = null;
   private size: Size | null = null;
@@ -209,10 +212,12 @@ export class Engine {
     const tk = `${w.seed}/${c.id}`;
     if (tk !== this.terrainKey) { this.terrainKey = tk; this.terrain(c); }
     const land = `${c.era}${bridged(c) ? 1 : 0}${c.lost?.join() ?? ''}`, builtNow = c.lots.map((id) => id > 0); let ground = other || land !== this.landKey; this.landKey = land;
+    this.now = this.staged ? [] : situationsOf(w, c); const now = sceneKey(this.now); if (now !== this.nowKey) { this.nowKey = now; this.sparksDirty = true; }
+    this.cleared = new Set(this.now.filter((s) => !s.wide && !s.shut.length).map((s) => s.lot));
     for (let l = 0; l < LOTS; l++) {
       const b = c.lots[l] ? at(c, l) : undefined, q = this.lots[l]!;
       const near = !b && around(l).some((m) => builtNow[m]);
-      const key = b ? `${tk}:${b.kind}:${b.seed}` : `${tk}:-:${c.terrain[l]}:${near ? 1 : 0}`;
+      const key = b ? `${tk}:${b.kind}:${b.seed}` : `${tk}:-:${c.terrain[l]}:${near ? 1 : 0}${this.cleared.has(l) ? 's' : ''}`;
       if (key !== q.key) { q.key = key; q.dirty = true; ground = true; if (b && !other && b.work > 0) { q.grow = 0.5; q.lit = 0; } else q.lit = 1; }
       const total = b ? kind(b.next ?? b.kind).months * 4 : 0, doing = !!b && b.work > 0;
       if (doing !== q.work) { if (q.work && b && !other && key === q.key) q.fresh = this.time + 2.6; q.work = doing; q.dirty = true; }
@@ -278,7 +283,7 @@ export class Engine {
     const own = this.staged ? this.mark!.makes.get(l) : undefined;
     if (own) { const k = new Kit(l * 31 + 5, 1, 4); own(k); built = k.out; q.rot = 0; }
     else if (b) { const k = new Kit(b.seed, 1, kind(b.kind).era), mk = MAKES[b.kind]; mk?.(k); built = k.out; q.rot = b.kind === 'puente' ? 0 : b.kind === 'barricada' ? [0, Math.PI / 2, Math.PI, -Math.PI / 2][([0, 1, 2, 3] as const).reduce((a, e) => (Math.abs(inward(c, l, e)) < Math.abs(inward(c, l, a)) ? e : a))]! : [0, 0, Math.PI / 2, -Math.PI / 2][b.seed % 4]!; }
-    else { const near = around(l).some((m) => c.lots[m]); built = wild(c.terrain[l] ?? 'plain', this.world!.seed + l * 31 + c.id * 977, near ? 1 : 0.7, near); q.rot = 0; if (c.terrain[l] === 'river') built = this.offRiver(built, l); }
+    else { const near = around(l).some((m) => c.lots[m]); built = wild(c.terrain[l] ?? 'plain', this.world!.seed + l * 31 + c.id * 977, near ? 1 : 0.7, near); q.rot = 0; if (c.terrain[l] === 'river') built = this.offRiver(built, l); if (this.cleared.has(l)) built.cubes = [...built.cubes.filter((k) => Math.max(Math.abs(k.x), Math.abs(k.z)) > 14 || k.h < 0.2), { ...built.cubes[0]!, h: 0.01, y: -0.5 }]; }
     q.built = built;
     const co = Math.round(Math.cos(q.rot)), si = Math.round(Math.sin(q.rot));
     q.glows = built.glows.sort((a, d) => d.f - a.f).slice(0, SLOTS).map((g) => ({ ...g, x: g.x * co - g.z * si + lotX(l), z: g.x * si + g.z * co + lotZ(l) }));
@@ -316,7 +321,7 @@ export class Engine {
   /** Lo vivo: luces que titilan, humo, fuego, carros, gente, grúas. */
   private live(): void {
     const c = this.city, gl = this.gl; if (!c) return;
-    const { sparks, actors } = alive({ fronts: this.fronts(), calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
+    const { sparks, actors } = alive({ fronts: this.fronts(), now: this.now, calm: this.calm, city: c, era: this.era, traffic: this.traffic, pitch: PITCH, roads: this.roads, riverAt: (z) => this.riverAt(z), lots: this.lots.map((q) => ({ built: q.built, rot: q.rot, lit: q.litTo, grow: q.grow, growTo: q.growTo, smoke: q.smoke, work: q.work, crane: q.crane ? q.craneTop : 0, fire: q.fire, fresh: q.fresh > 0 })) });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.sparkBuf); gl.bufferData(gl.ARRAY_BUFFER, sparks, gl.DYNAMIC_DRAW); this.sparks = sparks.length / 8;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.moverBuf); gl.bufferData(gl.ARRAY_BUFFER, actors, gl.DYNAMIC_DRAW); this.movers = actors.length / 16;
   }

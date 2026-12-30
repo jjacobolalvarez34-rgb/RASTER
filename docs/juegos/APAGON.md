@@ -122,9 +122,10 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 - Sale del prototipo del dueño. Los edificios son listas de cubos con materiales; cada etapa tiene su luz.
 - **Lo vivo va aparte** (`alive.ts`) y se dibuja cada cuadro encima de la ciudad quieta: grúas, obreros, carros, gente, pájaros, fuego y humo.
+- **Las noticias se ven** (`scenes.ts`): cada suceso tiene su escena en la calle, con un letrero para encontrarla. Los problemas (hambre, sed, apagón, robos, protestas) también, mientras duren.
 - **Señales sobre los edificios** (`signs.ts`): dañado, sin energía, en obra, qué le falta, desgastado, apagado o listo para mejorar. Máximo 14.
 - **La interfaz va en las esquinas:** arriba los números, que se ponen verdes al subir y rojos al bajar; a la izquierda los avisos y a la derecha las noticias, que se pliegan (tecla V); abajo el mapa y la cuadrícula para construir.
-- Con la cámara quieta la imagen se afina sola: sombra de cielo, desenfoque de lente y bordes limpios. Al moverla se dibuja a menos tamaño y se junta con los cuadros anteriores.
+- Con la cámara quieta la imagen se afina sola: sombra de cielo y bordes limpios. Jugando todo está enfocado; el desenfoque de lente es solo de la portada.
 - **Identidad:** asfalto `#14171a`, concreto, cal `#ece7dc`, una sola luz tibia `#ffbd75` y rojo `#ff6a4d` solo para peligro. Letra Archivo, incluida en el juego. Cortes a 45 grados.
 - **La entrada:** las seis letras son torres en medio de la ciudad. Suben, se prenden, la red se cae y vuelve una ventana. La portada se queda en ese mismo sitio.
 
@@ -141,7 +142,7 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 ## Dónde está cada cosa
 
 - `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts` y las ciudades del tutorial en `lesson.ts`.
-- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`), interfaz (`ui`, `signs`, `minimap`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
+- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`, `scenes`), interfaz (`ui`, `signs`, `minimap`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
 
 ## Lo que falta
 

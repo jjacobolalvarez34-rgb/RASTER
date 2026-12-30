@@ -9039,3 +9039,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Dónde quedó:** el dueño pidió pausa. De las escenas de las noticias, la vista de la región, los sonidos y el mapa no hay nada escrito todavía; están en `docs/PENDIENTES.md`.
 
 **Qué sigue, cuando él diga:** repetir el capítulo 3, preguntarle qué vio del mapa y seguir la lista.
+
+## 2026-12-30 — Paso 269: APAGÓN, las noticias se ven en la ciudad
+
+**Por qué:** el dueño pidió que, cuando pase algo de las noticias, haya en la ciudad una situación visible de lo que describe.
+
+**Qué se hizo**
+- **Cada suceso tiene su escena** (`scenes.ts`), con gente, carros y cosas: la fila del agua en la sequía, el paro con pancartas y canecas encendidas, carpas de salud, la caravana en la entrada, barcos de guerra en el río, la fiesta con fuegos artificiales, la casa de la señora que no vende. Las cartas de las vecinas llegan con su delegación.
+- **Los problemas también se ven sin que haya carta:** filas por comida o por agua, velas en un apagón, carpas si no hay casas, gente buscando trabajo, robos, protestas, camiones varados en un puerto cerrado.
+- **Para encontrarlas:** un letrero encima, el botón «Ver en la ciudad» en la carta (el juego espera y una barra arriba permite volver a decidir) y «Ir a ver» en el aviso.
+- Se ponen en un lote libre cerca del edificio que viene al caso, sin nada alto delante. Si no hay lote, en la calle, y esa cuadra se cierra a los carros. Si se construye en ese lote, la escena se corre a otro.
+- Varias se quedan unos meses después de decidir. Se ven también con «Menos movimiento», porque avisan de algo.
+
+**Cómo se probó:** foto de los 44 sucesos y cartas, uno por uno, y el recorrido completo en 1366×681: carta, ver, volver y decidir, con el navegador pidiendo movimiento reducido. Sin errores. 43 pruebas, tipos y estilo en verde. El capítulo 3 del tutorial, que se había caído una vez en el Paso 268, pasó completo en 36 segundos. De los problemas sin carta solo se miraron en pantalla la protesta y los robos. Falta verlo en un celular.
+
+**Qué sigue:** alejarse hasta ver la región con las otras ciudades.

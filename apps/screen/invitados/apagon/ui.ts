@@ -57,7 +57,7 @@ export class Ui {
   private outWas = 0; seenCam = 0; usedAdvice = false; seenEra = false; seenDesk = new Set<Desk>();
   onMenu: () => void = () => undefined; onEnd: () => void = () => undefined; onEra: (era: number) => void = () => undefined;
   private readonly el: Record<string, HTMLElement> = {}; private readonly was = new Map<HTMLElement, string>(); private down = false; private queued = false;
-  private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private peek = ''; private unread = 0; private signs!: Signs; private mini!: MiniMap; private vals: Record<string, number> = {}; private readonly beats = new Map<string, { d: number; at: number }>(); private ordering: Grid | null = null;
+  private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private peek = ''; /** La carta se guarda un momento para mirar la ciudad. */ private away = false; private readonly sawScene = new Map<string, number>(); private unread = 0; private signs!: Signs; private mini!: MiniMap; private vals: Record<string, number> = {}; private readonly beats = new Map<string, { d: number; at: number }>(); private ordering: Grid | null = null;
   constructor(readonly root: HTMLElement, readonly eng: Engine, readonly ses: Session, readonly snd: Sound) {
     root.innerHTML = ['signs', 'bar', 'advice', 'toasts', 'legend', 'cards', 'info', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
     for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
@@ -82,9 +82,9 @@ export class Ui {
     const c = this.me; this.root.classList.toggle('cine', this.cine);
     if (c.era !== this.eraWas) { this.eraWas = c.era; this.onEra(c.era); }
     const out = c.rep.dark / Math.max(1, c.buildings.length); if (out > this.outWas + 0.1) { this.snd.sfx('dark'); this.outWas = out; } else if (this.outWas > 0.1 && out < 0.04) { this.snd.sfx('power'); this.outWas = 0; } else this.outWas = Math.min(this.outWas, out);
-    this.put('bar', this.bar(c)); this.beat(c); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing ? this.cards(c) : ''); this.look(this.peek); this.signs.set(this.viewing || this.desk ? [] : this.layer === 'front' && !this.placing ? this.neighbours(c) : signsOf(this.w, c)); this.root.classList.toggle('desking', !!this.desk); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
+    this.put('bar', this.bar(c)); this.beat(c); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing ? this.cards(c) : ''); this.look(this.peek); this.signs.set(this.desk ? [] : [...(this.viewing ? [] : this.layer === 'front' && !this.placing ? this.neighbours(c) : signsOf(this.w, c)), ...this.scenes()]); this.root.classList.toggle('desking', !!this.desk); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
     const v = this.viewing ? this.w.cities[this.viewing] : null; this.put('banner', v ? `<span>Estás viendo ${esc(v.name)}</span><button class="btn" data-do="home">Volver a ${esc(c.name)}</button>` : '');
-    this.modal(); this.minimap(); this.paintLayer(); this.news();
+    this.modal(); this.minimap(); this.paintLayer(); this.news(); this.watch();
   }
   tick(): void { this.signs.place(); const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
 
@@ -285,6 +285,24 @@ export class Ui {
     return list.length ? `<div class="body paper">${list.map((n, i) => `<article class="${n.tone} ${i ? '' : 'top'}"><span class="k">${when(n.month)}</span><b>${esc(n.title)}</b><p>${esc(n.body)}</p></article>`).join('')}</div>` : '<p class="k">Todavía no pasa nada que valga la tinta.</p>';
   }
 
+  // ---------- lo que se ve en la calle ----------
+  /** Un letrero encima de cada escena, para encontrarla. */
+  private scenes(): Sign[] { return this.placing ? [] : this.eng.now.map((s, i) => ({ lot: 9000 + i, tone: s.tone === 'ask' ? 'work' : s.tone, icon: s.icon, says: `${s.title}. ${s.says}`, rank: 0, label: s.title, spot: [s.x, s.z], scene: s.id })); }
+  /** Lleva la cámara hasta la escena. */
+  private toScene(id: string): void {
+    const s = this.eng.now.find((q) => q.id === id); if (!s) return; this.desk = null; this.fam = null; this.sel = -1; this.eng.select = -1; if (this.w.pending) this.away = true;
+    this.eng.cam.go({ x: s.wide ? this.eng.riverAt(s.z) : s.x, y: 3, z: s.z, dist: s.wide ? 150 : 88, pitch: 0.62 });
+  }
+  /** Avisa de lo que empieza a verse mal, con el camino para ir a mirarlo. */
+  private watch(): void {
+    if (this.viewing || this.w.lesson) return; const m = monthOf(this.w);
+    for (const s of this.eng.now) {
+      const was = this.sawScene.get(s.id); this.sawScene.set(s.id, m); if (s.tone === 'ask' || s.tone === 'good' || (was !== undefined && m - was < 6) || this.desk === 'news' || !options.feed) continue;
+      const e = document.createElement('div'), t = this.el.toasts!.querySelector('.list')!; e.className = 'mal'; e.innerHTML = `<button data-do="scene" data-v="${s.id}" class="open"><b>${esc(s.title)}</b><p>${esc(s.says)}</p><span class="see">${icon('eye')}Ir a ver</span></button><button class="x" data-do="drop" aria-label="Quitar">${icon('close')}</button>`; t.append(e); while (t.children.length > 3) t.firstElementChild!.remove();
+      setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); }, 380); }, 11000);
+    }
+  }
+
   // ---------- decisiones ----------
   private modal(): void {
     const c = this.me, w = this.w; let h = '';
@@ -295,12 +313,14 @@ export class Ui {
     if (w.recess) { if (this.roundWas !== w.round!.n) { this.roundWas = w.round!.n; this.snd.sfx('era'); } h = this.recess(); }
     else if (c.needsDoctrine && (c.needsDoctrine > 1 || monthOf(w) >= FIRST_CHOICE)) { const e = ERAS[c.needsDoctrine - 1]!; h = `<div class="slab"><span class="k">Etapa ${e.name}. Se escoge una vez y no se cambia</span><h2>${c.needsDoctrine === 1 ? `¿Qué clase de ciudad va a ser ${esc(c.name)}?` : `${e.says}`}</h2><div class="choices">${DOCTRINES.filter((d) => d.era === c.needsDoctrine).map((d) => `<button class="choice" data-do="doctrine" data-v="${d.id}"><b>${d.name}</b><p>${tied(d.good)}</p><p class="minus">${tied(d.bad)}</p></button>`).join('')}</div>${e.era > 1 ? opens(e.era) : ''}</div>`; }
     else if (ev) { const who = ev.by?.(w, c), key = `${ev.id}${w.doneEvents[ev.id] ?? 0}`; if (this.evWas !== key) { this.evWas = key; this.snd.sfx(who ? 'open' : 'news'); }
-      h = `<div class="slab"><span class="k">${who ? `Carta de ${esc(who.name)}` : ev.tag}</span><h2>${esc(ev.title)}</h2>${who ? `<blockquote class="letter"><p>${esc(ev.body(w, c))}</p><footer>${esc(who.name)}</footer></blockquote>` : `<p class="lead">${esc(ev.body(w, c))}</p>`}<div class="choices">${ev.choices.map((q, i) => { const no = q.can?.(w, c) ?? null; return `<button class="choice" data-do="answer" data-v="${i}" ${no ? 'disabled' : ''}><b>${esc(q.label)}</b>${q.can?.n ? `<p class="cost">${icon('money')}${num(cash(c, q.can.n))}</p>` : ''}<p>${esc(tied(q.hint))}</p>${no ? `<p class="minus">${esc(no)}</p>` : ''}</button>`; }).join('')}</div></div>`; }
+      h = `<div class="slab"><div class="head"><span class="k">${who ? `Carta de ${esc(who.name)}` : ev.tag}</span>${this.eng.now.some((s) => s.id === ev.id) ? `<button class="btn" data-do="scene" data-v="${ev.id}">${icon('eye')}Ver en la ciudad</button>` : ''}</div><h2>${esc(ev.title)}</h2>${who ? `<blockquote class="letter"><p>${esc(ev.body(w, c))}</p><footer>${esc(who.name)}</footer></blockquote>` : `<p class="lead">${esc(ev.body(w, c))}</p>`}<div class="choices">${ev.choices.map((q, i) => { const no = q.can?.(w, c) ?? null; return `<button class="choice" data-do="answer" data-v="${i}" ${no ? 'disabled' : ''}><b>${esc(q.label)}</b>${q.can?.n ? `<p class="cost">${icon('money')}${num(cash(c, q.can.n))}</p>` : ''}<p>${esc(tied(q.hint))}</p>${no ? `<p class="minus">${esc(no)}</p>` : ''}</button>`; }).join('')}</div></div>`; }
     else if (this.eraOpen) {
       const n = eraNeeds(c), e = ERAS[c.era], ok = n.every((q) => q.ok) && !c.eraWork, eta = c.eraWork ? `Las obras terminan en ${mes(Math.ceil(c.eraWork / TICKS))}.` : '';
       h = `<div class="slab"><span class="k">${esc(c.name)}, etapa ${ERAS[c.era - 1]!.name}${c.doctrines.length ? `. ${c.doctrines.map((d) => DOCTRINES.find((q) => q.id === d)!.name).join(', ')}` : ''}</span>${e ? `<h2>Para pasar a ${e.name}</h2><p class="lead">${e.says} ${eta}</p><div style="display:grid;grid-template-columns:repeat(${n.length},1fr);gap:1rem">${n.map((q) => `<div><span class="k">${q.label}</span><div class="n">${num(q.have)} de ${num(q.want)}</div>${meter(q.have / q.want, q.ok ? 'lit' : '')}</div>`).join('')}</div><p class="k">El dinero y el material se gastan al empezar. Lo demás solo hay que tenerlo.</p><div class="acts"><button class="btn main" data-do="advance" ${ok ? '' : 'disabled'}>${icon('up')}Empezar la obra mayor: ${mes(e.months)}</button></div>${opens(e.era, true)}` : `<h2>Ya llegaste a Neón</h2><p class="lead">No hay más etapas.${w.mode === 'infinito' ? '' : ' Lo que sigue es ganar.'}</p>`}<div class="rows">${w.mode !== 'partida' ? `<div><b>${w.round ? `Gana quien sume más puntos en ${ROUNDS} rondas` : 'Sin final: nadie gana. Así va el índice'}</b><span></span></div>${[...w.cities].sort((a, b) => (w.round ? (w.round.points[b.id] ?? 0) - (w.round.points[a.id] ?? 0) : 0) || indexOf(w, b) - indexOf(w, a)).map((q) => `<div><span>${esc(q.name)}</span><span>${w.round ? w.round.points[q.id] ?? 0 : indexOf(w, q)} puntos</span></div>`).join('')}` : `<div><b>Cinco formas de ganar</b><span></span></div><div><span>Hegemonía: mover 42 % del dinero de la región durante 6 meses, ya en Neón</span><span>${pct(shareOf(w, c))}</span></div><div><span>Acreedor: que dos ciudades te deban más de la mitad de su deuda</span><span>${creditorOf(w, c).length} de 2</span></div><div><span>Liga: ganar cuatro votaciones</span><span>${c.presidencies} de ${VOTES}</span></div><div><span>Gran Vela: construirla y que no se apague en 12 meses</span><span>${c.candle} de 12</span></div><div><span>Índice: tener el más alto cuando se cumplan diez años</span><span>${indexOf(w, c)} puntos</span></div>`}</div><div class="acts"><button class="btn" data-do="era">Seguir jugando</button></div></div>`;
     }
-    this.ses.hold('modal', h !== ''); this.put('modal', h);
+    if (!ev || w.over || w.recess) this.away = false; const slim = this.away && !!ev && h !== '';
+    if (slim) h = `<div class="slab slim"><span><b>${esc(ev.title)}</b><span class="k">El juego espera tu respuesta</span></span><button class="btn main" data-do="letter">Decidir</button></div>`;
+    this.el.modal!.classList.toggle('away', slim); this.ses.hold('modal', h !== ''); this.put('modal', h);
   }
 
   // ---------- mapa y capas ----------
@@ -393,6 +413,7 @@ export class Ui {
       case 'speed': this.ses.speed = Number(v); this.ses.paused = false; break; case 'pause': this.ses.paused = !this.ses.paused; break; case 'menu': this.onMenu(); return;
       case 'era': this.eraOpen = !this.eraOpen; this.seenEra = true; break; case 'fam': this.openFam(v as Family); return; case 'card': this.choose(v); return;
       case 'advice': this.usedAdvice = true; this.openFam(v as Family, true); if (id && kind(id).era <= this.me.era) this.choose(id); return; case 'desk': this.openDesk(v as Desk); return; case 'rival': this.rival = Number(v); this.desk = 'region'; this.fam = null; break;
+      case 'scene': this.toScene(v); break; case 'letter': this.away = false; break;
       case 'border': this.desk = null; this.fam = null; this.sel = -1; this.eng.select = -1; this.layer = 'front'; this.toEdge(edgeOf(this.me, Number(v)), 260); break;
       case 'front': this.toFront(Number(v) as Edge); return;
       case 'unpick': this.sel = -1; break; case 'sign': if (b.dataset.city) { this.rival = Number(b.dataset.city); this.openDesk('region'); return; } this.sel = Number(v); this.eng.select = this.sel; this.fam = null; break; case 'hints': case 'steps': case 'feed': this.flip(d); return; case 'open': b.classList.toggle('open'); return; case 'drop': b.parentElement?.remove(); return; case 'upgrade': if (this.order({ t: 'upgrade', lot: this.sel })) this.snd.sfx('build'); return; case 'repair': this.order({ t: 'repair', lot: this.sel }); return; case 'idle': this.order({ t: 'idle', lot: this.sel }); return;

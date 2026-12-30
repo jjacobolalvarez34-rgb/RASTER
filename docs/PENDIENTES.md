@@ -34,12 +34,12 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - **Señal del dueño (2026-12-29): "necesito que hagas todo, de lo urgente que te dije para abajo", DAKART, PULSO y RASTER.** Se hace en este orden y se sigue con lo demás de la lista.
 - [x] **Quitar la dependencia de los efectos reducidos del sistema en todo (regla del dueño, 2026-12-30).** Hecho en el Paso 261: RASTER completo y PULSO.
 - [**en curso**, señal del dueño 2026-12-29 en la noche] **APAGÓN: el juego de ciudad y superpotencias.** Documento: `docs/juegos/APAGON.md`.
-  - [ ] **[en pausa, la pidió el dueño] APAGÓN, lo que dijo al jugar (2026-12-30, tarde):**
+  - [ ] **[en curso] APAGÓN, lo que dijo al jugar (2026-12-30, tarde):**
     1. [hecho, Paso 268; falta que lo vea] No le gusta el desenfoque al moverse.
     2. [hecho, Paso 268; falta que lo vea] La perspectiva le molesta a la vista y no sabe por qué: averiguarlo y arreglarlo.
     3. [ ] **La música le gustó mucho tal como es.** Se conservan las piezas; lo que mejora son los instrumentos o sonidos.
     4. [ ] Algunos efectos de sonido no le convencen y hacen falta muchos más.
-    5. [ ] **Las noticias se ven en la ciudad:** cuando pasa algo, que haya una situación visible de lo que describe, si es posible.
+    5. [hecho, Paso 269; falta que lo vea] **Las noticias se ven en la ciudad:** cuando pasa algo, que haya una situación visible de lo que describe, si es posible.
     6. [ ] **Alejarse hasta ver la región o el continente:** ahí están las otras ciudades y se puede ir a verlas.
     7. [ ] **Mejorar el mapa:** debe mostrar información prominente. Dice que se está dando cuenta de varias cosas del mapa: preguntarle cuáles.
     8. [ ] **Más información explicada con gráficas,** no solo con números y texto.
