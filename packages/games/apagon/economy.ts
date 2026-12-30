@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.92, dificil: 1.06, brutal: 1.26 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.75, normal: 0.92, dificil: 0.96, brutal: 1.12 } as const;
 
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */

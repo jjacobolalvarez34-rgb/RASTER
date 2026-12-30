@@ -138,16 +138,18 @@ export function think(w: World, c: City, skill = 1): void {
     act(w, c.id, { t: 'doctrine', id: (list.find((d) => p?.taste.includes(d.id)) ?? pick(r, list)).id });
   }
   // Impuestos: lo que aguante la gente.
+  const income = c.rep.money.reduce((a, l) => a + Math.max(0, l.value), 0);
   // Sin plata se aprieta: impuesto más alto, se vende el material guardado y no se pide más.
   const t = c.policy.tax, net = c.rep.money.reduce((a, l) => a + l.value, 0), broke = c.money < 45 * c.era && (net < 0 || debtOf(c) > creditOf(c) * 0.4);
   c.policy.keep.material = broke ? 0.4 : 2;
   if (broke && c.confidence > 38 && t < 24) act(w, c.id, { t: 'tax', v: t + 1 });
-  else if (c.confidence < (broke ? 36 : 46) && t > 12) act(w, c.id, { t: 'tax', v: t - 2 });
+  // Casi todo lo que entra son impuestos: solo se bajan si de verdad hay inconformes, o si la caja lo aguanta.
+  else if (t > 12 && (c.confidence < 36 || (!broke && c.confidence < 46 && (net > income * 0.12 || c.confidence < 40)))) act(w, c.id, { t: 'tax', v: t - 2 });
   else if (c.confidence > 60 && t < 26) act(w, c.id, { t: 'tax', v: t + 1 });
   const short = c.rep.flow.food.short + c.rep.flow.water.short;
   if (c.policy.ration ? short === 0 && c.stock.food > c.rep.flow.food.need : short > 1) act(w, c.id, { t: 'ration', v: !c.policy.ration });
   const wear = c.buildings.reduce((a, b) => a + b.wear, 0) / Math.max(1, c.buildings.length);
-  act(w, c.id, { t: 'care', v: wear > 0.2 && c.money > 200 ? 2 : wear < 0.03 ? 1 : c.policy.care });
+  act(w, c.id, { t: 'care', v: broke ? 1 : wear > 0.2 && c.money > 200 ? 2 : wear < 0.03 ? 1 : c.policy.care });
   c.policy.keep.food = 3; c.policy.keep.water = 2;
   if (broke && c.rep.jobs > c.rep.workers * 1.3) prune(w, c);
   // Deuda: se pide para crecer, no para sobrevivir.
@@ -162,7 +164,7 @@ export function think(w: World, c: City, skill = 1): void {
   if ((c.hired ?? 0) < MAX_HIRED && busy(c) >= crews(c) && !near && c.money > crewPrice(c) * 3) act(w, c.id, { t: 'crew', n: 1 });
   else if (c.hired && c.money < 40 * c.era && busy(c) < crews(c)) act(w, c.id, { t: 'crew', n: -1 });
   for (let i = 0; i < 3 && busy(c) < crews(c); i++) {
-    const list = wants(w, c).map((x) => ({ ...x, weight: x.weight * (p?.build[x.id ? 'power' : x.family] ?? 1) * between(r, 1 - 0.5 * (1.1 - skill), 1 + 0.5 * (1.1 - skill)) })).sort((a, b) => b.weight - a.weight);
+    const list = wants(w, c).map((x) => ({ ...x, weight: x.weight * (p?.build[x.id === 'parque' ? 'parque' : x.id ? 'power' : x.family] ?? 1) * between(r, 1 - 0.5 * (1.1 - skill), 1 + 0.5 * (1.1 - skill)) })).sort((a, b) => b.weight - a.weight);
     if (saving) { const first = list[0]; if (!first || first.weight < 3.2) break; }
     let did = false;
     for (const x of list.slice(0, skill > 0.6 ? 4 : 2)) {

@@ -119,7 +119,7 @@ export interface World {
 
 export const PERSONAS: readonly Persona[] = [
   { id: 'ferralia', name: 'Ferralia', says: 'Hornos y orgullo. Si algo sobra en el mercado, lo inundó ella.', bold: 0.55, trade: 0.9, money: 0.9, build: { material: 1.5, goods: 1.5, energy: 1.2 }, taste: ['oficio', 'carbon', 'plan', 'red'] },
-  { id: 'umbra', name: 'Puerto Umbra', says: 'Sonríe, firma y cierra el puerto. Vive de lo que a ti te falta.', bold: 0.9, trade: 1.5, money: 1, build: { trade: 1.7, power: 1.4 }, taste: ['puerto', 'banca', 'secreto', 'paraiso'] },
+  { id: 'umbra', name: 'Puerto Umbra', says: 'Sonríe, firma y cierra el puerto. Vive de lo que a ti te falta.', bold: 0.9, trade: 1.5, money: 1, build: { trade: 1.5, power: 1.3, money: 1.3, parque: 0.7 }, taste: ['puerto', 'banca', 'secreto', 'paraiso'] },
   { id: 'cenit', name: 'Cénit', says: 'Compra deudas como quien compra pan. Nunca grita.', bold: 0.65, trade: 1, money: 1.6, build: { money: 1.6, services: 1.3 }, taste: ['campo', 'banca', 'jardin', 'cabildo'] },
 ];
 export const persona = (id: string): Persona | undefined => PERSONAS.find((p) => p.id === id);

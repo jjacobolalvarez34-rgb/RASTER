@@ -8839,3 +8839,20 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - Partidas simuladas con la versión final, ganadas por la ciudad del jugador: 12 de 12 en Aprendiz, 11 de 28 en Normal, 2 de 32 en Difícil y 1 de 14 en Brutal. Por rondas: 8 de 12, 5 de 20 y 0 de 12.
 - En Normal las rivales siguen un 28 % del tiempo con menos de 60 de dinero, contra 8 % en Difícil. Queda por mejorar.
 - Una prueba nueva, que falla con la regla vieja y pasa con la nueva.
+
+## 2026-12-30 — Paso 257: APAGÓN, rivales que no se quiebran solas
+
+**Qué se hizo**
+- Las rivales bajaban el impuesto apenas alguien se quejaba, aunque de ahí sale casi todo lo que entra. Ahora solo lo bajan si hay inconformes de verdad o si la caja lo aguanta.
+- Sin plata, dejan de pagar mantenimiento a fondo.
+- Puerto Umbra se llenaba de arboledas. Ahora construye más negocios.
+- Como administran mejor, Difícil bajó a 96 % de producción y Brutal a 112 %. El menú ya no dice las cifras viejas.
+
+**Cómo se probó**
+- 28 partidas contra la versión anterior: quebradas y paradas, Puerto Umbra pasó del 30 % al 17 % del tiempo. En Neón, las tres juntas, del 36 % al 15 %.
+- Partidas ganadas por la ciudad simulada: 8 de 8 en Aprendiz, 17 de 36 en Normal, 10 de 30 en Difícil y 2 de 28 en Brutal.
+- Se probó y se descartó: que con poca plata prioricen negocios, vivienda o apagar edificios. Ninguna mejoró.
+
+**Queda por revisar:** por rondas, Normal (2 de 16) y Difícil (3 de 14) no se distinguen.
+
+**Dónde quedó:** volvió el dueño. Despertadores apagados.

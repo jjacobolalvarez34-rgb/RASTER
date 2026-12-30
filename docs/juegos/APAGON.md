@@ -90,11 +90,11 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Lo que se midió
 
-- Ciudad del jugador manejada por la misma lógica de las rivales: gana 12 de 12 en Aprendiz, 11 de 28 en Normal, 2 de 32 en Difícil y 1 de 14 en Brutal. Medido con los sucesos, las cartas y el comercio del Paso 256. Sirve para comparar niveles, no dice cuánto va a ganar una persona.
-- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 92 % en Normal, 106 % en Difícil y 126 % en Brutal. En Aprendiz y Normal además deciden peor. Con menos de 90 % en Normal se quedaban sin plata y dejaban de ser rivales.
+- Ciudad del jugador manejada por la misma lógica de las rivales: gana 8 de 8 en Aprendiz, 17 de 36 en Normal, 10 de 30 en Difícil y 2 de 28 en Brutal. Medido con las reglas del Paso 257. Sirve para comparar niveles, no dice cuánto va a ganar una persona.
+- Lo que producen las rivales frente al jugador: 75 % en Aprendiz, 92 % en Normal, 96 % en Difícil y 112 % en Brutal. En Aprendiz y Normal además deciden peor. Con menos de 90 % en Normal se quedaban sin plata y dejaban de ser rivales.
 - Las partidas cierran en promedio hacia el mes 118 de 120 en Normal (39 minutos) y hacia el 99 en Aprendiz (33 minutos).
 - Etapas hacia los meses 29, 50 y 81 de 120.
-- **Por rondas,** sin apuntarle a la meta de cada ronda: gana 8 de 12 en Aprendiz, 5 de 20 en Normal y 0 de 12 en Difícil. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72.
+- **Por rondas,** sin apuntarle a la meta de cada ronda: gana 7 de 8 en Aprendiz, 2 de 16 en Normal y 3 de 14 en Difícil. Son pocas partidas: Normal y Difícil todavía no se distinguen aquí. Industria llega hacia el mes 20 y Concreto hacia el 40, de 72.
 - **Sin final:** dos partidas de prueba pasaron de los 25 años antes de que la ciudad quebrara. Antes quebraba entre los años 14 y 20.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 

@@ -9,7 +9,7 @@ import { Session, options, past, saveOptions } from './session.ts';
 import type { Sound } from './sound.ts';
 import { chosen, readRecap, recap } from './recap.ts';
 interface Hooks { play: (w: World) => void; leave: () => void }
-const LEVELS: [Difficulty, string, string][] = [['aprendiz', 'Aprendiz', 'Las otras tres se equivocan seguido'], ['normal', 'Normal', 'Juegan bien y atacan si te descuidas'], ['dificil', 'Difícil', 'Producen 6 % más y no perdonan'], ['brutal', 'Brutal', 'Producen 26 % más. Suerte']];
+const LEVELS: [Difficulty, string, string][] = [['aprendiz', 'Aprendiz', 'Las otras tres se equivocan seguido'], ['normal', 'Normal', 'Juegan bien, se equivocan a ratos y atacan si te descuidas'], ['dificil', 'Difícil', 'Casi no se equivocan y no perdonan'], ['brutal', 'Brutal', 'No se equivocan y producen 12 % más. Suerte']];
 const HOME_VIEW = { x: -17, y: 14, z: 0, dist: 214, yaw: 0.03, pitch: 0.07, fov: 0.62 };
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export class Menu {
