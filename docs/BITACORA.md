@@ -8505,3 +8505,15 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** correr con alguien, prender la voz y chocarse a propósito.
 
 **Sigue:** la cabina nueva en celular y pantalla partida, y el programa del directo.
+
+## 2026-12-29 — Paso 236: juego de la ciudad, leído el documento del dueño
+
+**Pedido:** leer el documento que el dueño armó y dar una opinión; y usar todas las herramientas que ayuden cuando se haga.
+
+**Qué se hizo**
+- Se leyó completo y se le dieron la opinión y las correcciones sugeridas. Quedaron resumidas en `docs/PENDIENTES.md`, junto a la idea.
+- No se empezó nada del juego. No se comprobaron las fuentes ni la simulación que cita el documento.
+
+**Pendiente del usuario:** decir si los celulares entran desde el principio, dejar en Descargas el prototipo, la identidad visual y la simulación, y dar la señal.
+
+**Sigue:** la cabina de DAKART en celular y pantalla partida, y el programa del directo.

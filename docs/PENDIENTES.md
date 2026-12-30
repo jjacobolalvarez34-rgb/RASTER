@@ -40,6 +40,10 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - **Lo que hay allí (leído el 2026-12-29):** ciudad 3D con tráfico, gente, clima y hora, 520 lotes y 18 piezas, todo de geometría propia en C#. Medido en este mismo equipo: 14 a 21 ms por cuadro a 1366 × 768.
   - **Lo que no hay:** la cámara es fija, las calles también, cada cambio rearma toda la ciudad, y no hay dinero, población ni reglas.
   - **Agregado el 2026-12-29:** lo más realista y complejo posible. No quiere la vista desde arriba: 3D o 2.5D, tipo Age of Empires; nombró Urbek como referencia (solo el tipo de vista y de juego, sin copiar nada). La gracia son las mecánicas y la dificultad: tantas variables que sea difícil.
+  - **Documento del juego (2026-12-29):** el dueño lo armó con otro Claude. Está en `D:\Admin\Downloads\Receta de ciudad brutalista modular.md`: reglas, economía simulada, PvP, plan por etapas y cómo construir la ciudad en WebGL2. Propone hacerlo en el navegador.
+    - Lo que se le señaló: atacar no conviene según su propia simulación; en un Duelo de dos, dos de las cuatro formas de ganar no se pueden usar; no aparecen el celular y la pared; faltan superpotencias, multinacionales, noticias, PIB y modo infinito.
+    - **Pedido para cuando arranque:** usar todas las habilidades y herramientas que ayuden ("todas PERO TODAS").
+    - Falta que el dueño diga si los celulares entran desde el principio, que deje en Descargas `neon/index.html`, "Identidad visual del juego" y el código de la simulación, y que dé la señal.
   - **Por decidir con el dueño:** el motor (ese documento recomienda Unity o Godot; RASTER corre en el navegador), el nombre, qué se hace desde el celular y qué se ve en la pared, y si empieza por la ciudad, los países o las empresas.
 - [en pausa, 2026-12-29] **Directo DAKART (Paso 217, D-184).** Llega a 24 o 25 cuadros por segundo y la meta es 30 fijos.
   - [Dueño] **Calor:** el sensor del equipo marca entre 89 y 90 °C, también con las pruebas cerradas. El dueño cree que por eso iba lento y tal vez lo arregla el 2026-12-30.
