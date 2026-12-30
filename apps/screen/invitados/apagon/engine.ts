@@ -460,7 +460,7 @@ export class Engine {
   /** Para grabar el tráiler: un cuadro hecho con `n` pasadas mientras el obturador está abierto. `pose` pone la cámara, de 0 a 1. */
   film(n: number, dt: number, pose: (k: number) => void): void {
     const s = this.size; if (!s || !this.ready()) return; this.time += dt; while (this.pending) this.build(1000);
-    this.ease(dt); if (this.lampsDirty) { this.lampsDirty = false; this.lamps(); } if (this.sparksDirty) { this.sparksDirty = false; this.live(); }
+    this.ease(dt); if (this.lampsDirty) { this.lampsDirty = false; this.lamps(); } if (this.sparksDirty) { this.sparksDirty = false; this.live(); } this.ghostMake();
     for (let i = 0; i < n; i++) {
       pose(i / n); const F = s.fin, a = this.cam.now.ap, h = HEX[(i * 7) % 160]!; this.n = i; this.aim(i * 2);
       this.pass(F, this.cam.shot(F.w, F.h, h[0] * a, h[1] * a, (((i * 0.754877) % 1) - 0.5) * 2, (((i * 0.56984) % 1) - 0.5) * 2), true); this.blit(F.c, s.acc, 1 / (i + 1));

@@ -8610,3 +8610,20 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - 25 de 25 pruebas de las reglas, tipos y estilo limpios.
 
 **Sigue:** el tráiler.
+
+## 2026-12-30 — Paso 242: APAGÓN, el tráiler (en curso)
+
+**Pedido:** un tráiler épico con la mejor calidad de sonido, al final de todo.
+
+**Qué se hizo**
+- **27 tomas** sacadas del motor del juego, no de imágenes aparte: una ventana, el barrio, la industria, el concreto, la crisis, el apagón, Neón y el nombre. Dura 1 minuto y 47 segundos, a 1920×1080.
+- La cámara busca sola un ángulo en el que no se meta dentro de un edificio.
+- Diez letreros cuyas letras se prenden como ventanas y se apagan como en un corte.
+- Mezcla de la música propia del tráiler con efectos del juego: arranca suave, casi se calla en el apagón y vuelve con fuerza en Neón.
+- Detalles del juego vistos al revisar las tomas: decía "1 meses", y en Neón la cifra de energía salía cortada. Ahora ahí dice qué parte de la red se usa.
+
+**Cómo se probó**
+- Tres cuadros por toma, y las cinco con interfaz a tamaño real. Estilo y tipos limpios.
+- **Falta:** grabar las tomas (va en segundo plano), montar el video y revisarlo completo. El sonido solo se puede medir, no oír.
+
+**Para seguir si se corta:** con `pnpm dev` abierto, `node scripts/apagon/trailer.mjs grabar` (se salta las tomas que ya están en `.tmp/ap/tr/`), `node scripts/apagon/trailer-letras.mjs`, y `python scripts/apagon/trailer-montaje.py sonido` y luego `video`.
