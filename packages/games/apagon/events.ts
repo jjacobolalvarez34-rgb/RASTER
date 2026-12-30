@@ -185,6 +185,7 @@ export function choose(w: World, i: number): string | null {
   if (!x || x.can?.(w, c)) return null;
   const who = e.by?.(w, c)?.name, said = x.go(w, c);
   w.pending = null;
+  (w.chose ??= []).push([monthOf(w), e.id, i]); if (w.chose.length > 90) w.chose.shift();
   tell(w, 'dato', who ? `${who}: ${e.title.toLowerCase()}` : e.title, said, c.id);
   return said;
 }

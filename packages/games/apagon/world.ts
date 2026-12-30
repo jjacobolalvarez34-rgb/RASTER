@@ -108,6 +108,8 @@ export interface World {
   powers: Power[]; tension: number;
   /** Lo que espera respuesta de la persona que juega. */
   pending: Pending | null; nextEvent: number; doneEvents: Record<string, number>;
+  /** Lo que se ha decidido: mes, suceso y salida. Con esto se cuenta la partida al final. */
+  chose?: [month: number, event: string, choice: number][];
   over: Over | null; uid: number;
   /** Solo en el modo por rondas. */
   round?: Round; recess?: Recess | null;

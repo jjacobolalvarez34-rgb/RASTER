@@ -8810,3 +8810,16 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** hojas con un cuadro cada 2,25 segundos, sin congelados ni cuadros negros. Dura 1 min 47 s. Volumen de −13,8 LUFS y picos de −1,5 dB. El sonido solo está medido: **falta que lo oiga una persona.**
 
 **Pendiente del usuario:** ver el tráiler y decir si la música le gusta.
+
+## 2026-12-30 — Paso 255: APAGÓN, el final cuenta lo que decidiste
+
+**Qué se hizo**
+- **Lo que decidiste,** en la pantalla final: hasta cuatro decisiones con su fecha. Primero las que volvieron, después las cartas y después las más recientes.
+- "Cómo se juega" explica las decisiones y las cartas, tiene fondo oscuro y cabe en pantallas bajitas.
+- En pantallas angostas los nombres de las etapas ya no se enciman en la gráfica.
+- La copia del tráiler para celular está lista: `.tmp/APAGON-videos/APAGON-trailer-2-celular.mp4`, 1920 × 1080 y 72 MB.
+
+**Cómo se probó**
+- 697 toques al azar en las cuatro etapas: cero errores.
+- Una partida entera en Normal con clics de verdad: 382 clics, 71 obras y cero errores. Fue lenta (Industria en el mes 38, Concreto en el 65) porque el robot escoge al azar y el equipo compilaba a la vez. En 18 partidas simuladas el ritmo sigue igual: Industria entre los meses 21 y 38, Neón hacia el 80.
+- Final y ayuda vistos a 1366 × 768 y 1024 × 640.
