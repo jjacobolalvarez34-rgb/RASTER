@@ -8517,3 +8517,19 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Pendiente del usuario:** decir si los celulares entran desde el principio, dejar en Descargas el prototipo, la identidad visual y la simulación, y dar la señal.
 
 **Sigue:** la cabina de DAKART en celular y pantalla partida, y el programa del directo.
+
+## 2026-12-29 — Paso 237: APAGÓN, las reglas del juego de ciudad
+
+**Pedido:** hacer durante la noche el juego de ciudad, solo y en el navegador: difícil, con mucha información pero claro, con edificios que empiezan pequeños, partidas de 40 minutos, nombre bien pensado, logo animado, música por etapas y tráiler.
+
+**Qué se hizo**
+- **Nombre: APAGÓN,** por la falla en cascada: cuando una planta se cae y se lleva a las demás. Una búsqueda en la web no mostró otro juego con ese nombre; no es una revisión de marcas.
+- Las reglas están en `packages/games/apagon/`, separadas del dibujo: 41 edificios en cuatro etapas (Barrio, Industria, Concreto, Neón), cuatro grupos sociales, energía que se reparte por prioridad y distancia, mercado regional, invierno, 20 sucesos con decisiones, tres ciudades rivales, dos superpotencias, multinacionales, ocho formas de atacar y cuatro formas de ganar antes de tiempo.
+- Las ciudades rivales usan las mismas reglas que quien juega.
+
+**Cómo se probó**
+- Decenas de partidas completas sin pantalla. Las etapas llegan hacia los minutos 10, 18 y 29, y la partida cierra entre el 34 y el 40.
+- 20 pruebas nuevas en verde, tipos y estilo limpios.
+- Se corrigió lo que se le criticó al documento: atacar solo daba pérdidas. Ahora un bloqueo cobra peaje y la gente que se va de una ciudad llega a otra.
+
+**Sigue:** el dibujo en 3D a partir del prototipo del dueño.

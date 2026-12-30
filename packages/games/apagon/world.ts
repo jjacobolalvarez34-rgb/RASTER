@@ -1,0 +1,265 @@
+// APAGÓN: el estado del mundo. Todo es JSON: se guarda, se copia y se manda por la red tal cual.
+import { BASE_PRICE, GRIDS, RES, doctrine, kind, type Era, type Grid, type ModKey, type Res, type Stock, type Terrain } from './catalog.ts';
+import { between, clamp, pick, roll, seedOf, type Rng } from './rng.ts';
+
+/** Lotes por lado. */
+export const SIDE = 13;
+export const LOTS = SIDE * SIDE;
+export const CENTER = (LOTS - 1) / 2;
+/** Cuatro pasos por mes. A velocidad normal un paso dura cinco segundos: 120 meses son 40 minutos. */
+export const TICKS = 4;
+export const DT = 1 / TICKS;
+export const TICK_SECONDS = 5;
+export const MATCH_MONTHS = 120;
+/** En pantalla la gente va por diez: una casa de tres no llena una ciudad. */
+export const PEOPLE = 10;
+
+export type Difficulty = 'aprendiz' | 'normal' | 'dificil' | 'brutal';
+export type Mode = 'partida' | 'infinito';
+export type Bloc = 'barrios' | 'obreros' | 'comerciantes' | 'tecnicos';
+export const BLOCS: readonly Bloc[] = ['barrios', 'obreros', 'comerciantes', 'tecnicos'];
+export const BLOC_NAME: Record<Bloc, string> = { barrios: 'Barrios', obreros: 'Obreros', comerciantes: 'Comerciantes', tecnicos: 'Técnicos' };
+
+export interface Building {
+  id: number; kind: string; lot: number; seed: number;
+  /** Pasos que le faltan a la obra. */
+  work: number;
+  /** Si se está reformando: en qué se convierte. */
+  next: string | null;
+  /** Desgaste, de 0 a 1. */
+  wear: number;
+  /** Pasos que le faltan para volver de un daño. */
+  hurt: number;
+  /** Con luz en este paso. */
+  lit: boolean;
+  /** Cuánto rinde (1 = lo que dice su ficha). */
+  eff: number;
+  /** El jugador lo apagó. */
+  idle: boolean;
+}
+export interface Mod { id: string; label: string; key: ModKey; value: number; until: number }
+export interface Line { label: string; value: number }
+export interface Flow { made: number; used: number; need: number; bought: number; sold: number; short: number }
+export type TradeMode = 'auto' | 'solo' | 'vende' | 'compra';
+export interface Policy {
+  tax: number;
+  /** 0 abandono, 1 normal, 2 a fondo. */
+  care: number;
+  /** Racionar comida y agua. */
+  ration: boolean;
+  /** A quién se protege primero en un apagón. */
+  order: Grid[];
+  trade: Record<Res, TradeMode>;
+  /** Meses de reserva que se quieren tener de cada cosa. */
+  keep: Record<Stock, number>;
+}
+export interface Debt { owner: number; left: number }
+export interface Report {
+  flow: Record<Res, Flow>;
+  money: Line[];
+  blocs: Record<Bloc, Line[]>;
+  jobs: number; workers: number; homes: number; serves: number; quota: number; quotaUsed: number; security: number; influence: number; store: number; smoke: number;
+  gdp: number; dark: number; limit: number;
+  /** Qué parte de lo que ofrecen los negocios encuentra quien lo compre. */
+  clients: number;
+  /** Meses de carbón que les quedan a las plantas. 99 si no queman nada. */
+  fuel: number;
+}
+export interface Persona { id: string; name: string; says: string; bold: number; trade: number; money: number; build: Partial<Record<string, number>>; taste: string[] }
+export interface City {
+  id: number; name: string; human: boolean; persona: string;
+  era: Era; eraWork: number; doctrines: string[]; needsDoctrine: Era | null;
+  money: number; influence: number; debts: Debt[]; bailouts: number;
+  stock: Record<Stock, number>; charge: number;
+  people: number; blocs: Record<Bloc, number>; confidence: number;
+  terrain: Terrain[]; buildings: Building[]; lots: number[];
+  policy: Policy; mods: Mod[];
+  rep: Report;
+  /** Meses seguidos con la confianza por el piso, con la hegemonía y con la vela prendida. */
+  fear: number; reign: number; candle: number;
+  presidencies: number; expelled: number;
+  /** Qué tan bien se llevan los demás con esta ciudad, de −100 a 100. */
+  likes: number[];
+  hist: Hist;
+  dead: boolean;
+  /** Lo que ya le han avisado, para no repetir. */
+  told: Record<string, number>;
+  /** Lo que ha hecho en la partida. */
+  tally: { built: number; attacks: number; hits: number; blackouts: number; bought: number; sold: number };
+}
+export interface Hist { people: number[]; confidence: number[]; gdp: number[]; money: number[]; energy: number[] }
+export interface Market { price: Record<Res, number>; flow: Record<Res, number>; hist: Record<Res, number[]>; inflation: number }
+export type NewsTone = 'bien' | 'mal' | 'grave' | 'dato' | 'rival';
+export interface News { month: number; tone: NewsTone; title: string; body: string; city: number }
+export interface Pact { kind: 'comercio' | 'paz'; a: number; b: number; until: number }
+export interface Siege { by: number; to: number; res: Res; until: number }
+export interface Seen { by: number; of: number; until: number }
+export interface Power { id: 'boreas' | 'austral'; name: string; says: string; favor: number[] }
+export interface Pending { event: string; data: Record<string, number | string>; until: number }
+export interface Over { winner: number; how: 'hegemonia' | 'acreedor' | 'liga' | 'vela' | 'indice' | 'caida' | 'quiebra'; month: number }
+export interface World {
+  v: 1; seed: number; rng: Rng; tick: number; difficulty: Difficulty; mode: Mode;
+  cities: City[]; market: Market; news: News[]; pacts: Pact[]; sieges: Siege[]; seen: Seen[];
+  powers: Power[]; tension: number;
+  /** Lo que espera respuesta de la persona que juega. */
+  pending: Pending | null; nextEvent: number; doneEvents: Record<string, number>;
+  over: Over | null; uid: number;
+  /** Reparto del último voto de la Liga. */
+  vote: { month: number; bids: number[]; winner: number } | null;
+}
+
+export const PERSONAS: readonly Persona[] = [
+  { id: 'ferralia', name: 'Ferralia', says: 'Hornos y orgullo. Si algo sobra en el mercado, lo inundó ella.', bold: 0.55, trade: 0.9, money: 0.9, build: { material: 1.5, goods: 1.5, energy: 1.2 }, taste: ['oficio', 'carbon', 'plan', 'red'] },
+  { id: 'umbra', name: 'Puerto Umbra', says: 'Sonríe, firma y cierra el puerto. Vive de lo que a ti te falta.', bold: 0.9, trade: 1.5, money: 1, build: { trade: 1.7, power: 1.4 }, taste: ['puerto', 'banca', 'secreto', 'paraiso'] },
+  { id: 'cenit', name: 'Cénit', says: 'Compra deudas como quien compra pan. Nunca grita.', bold: 0.65, trade: 1, money: 1.6, build: { money: 1.6, services: 1.3 }, taste: ['campo', 'banca', 'jardin', 'cabildo'] },
+];
+export const persona = (id: string): Persona | undefined => PERSONAS.find((p) => p.id === id);
+
+export const xOf = (lot: number): number => lot % SIDE;
+export const yOf = (lot: number): number => Math.floor(lot / SIDE);
+export const far = (a: number, b: number): number => Math.max(Math.abs(xOf(a) - xOf(b)), Math.abs(yOf(a) - yOf(b)));
+const AROUND: number[][][] = [];
+/** Lotes a `r` o menos, sin contar el propio. */
+export function around(lot: number, r = 1): number[] {
+  const key = lot * 4 + r;
+  const cache = (AROUND[0] ??= []) as unknown as number[][];
+  const got = cache[key];
+  if (got) return got;
+  const out: number[] = [];
+  for (let y = yOf(lot) - r; y <= yOf(lot) + r; y++) for (let x = xOf(lot) - r; x <= xOf(lot) + r; x++) {
+    const l = y * SIDE + x;
+    if (x >= 0 && y >= 0 && x < SIDE && y < SIDE && l !== lot) out.push(l);
+  }
+  cache[key] = out;
+  return out;
+}
+export const isEdge = (lot: number): boolean => xOf(lot) === 0 || yOf(lot) === 0 || xOf(lot) === SIDE - 1 || yOf(lot) === SIDE - 1;
+
+/** El suelo: un río que cruza, tierra fértil cerca, una veta de piedra lejos y bosque suelto. */
+export function makeTerrain(seed: number): Terrain[] {
+  const r: Rng = { s: seedOf(seed, 7) };
+  const t: Terrain[] = Array.from({ length: LOTS }, () => 'plain');
+  // El río se queda de un solo lado: nunca pasa por el centro, donde nace la ciudad.
+  const west = roll(r) < 0.5, lo = west ? 1 : 8, hi = west ? 4 : 11;
+  let x = west ? between(r, 2, 3.4) : between(r, 8.6, 10);
+  const lean = between(r, -0.12, 0.12);
+  for (let y = 0; y < SIDE; y++) {
+    t[y * SIDE + Math.round(clamp(x, lo, hi))] = 'river';
+    const before = Math.round(clamp(x, lo, hi));
+    x = clamp(x + lean + between(r, -0.75, 0.75), lo, hi);
+    const now = Math.round(x);
+    if (y < SIDE - 1 && Math.abs(now - before) > 1) x = before + Math.sign(now - before);
+  }
+  const blob = (kindOf: Terrain, n: number, size: number, ok: (l: number) => boolean): void => {
+    for (let i = 0, guard = 0; i < n && guard < 200; guard++) {
+      const l = Math.floor(roll(r) * LOTS);
+      if (t[l] !== 'plain' || !ok(l)) continue;
+      t[l] = kindOf; i++;
+      for (const m of around(l)) if (t[m] === 'plain' && roll(r) < size) t[m] = kindOf;
+    }
+  };
+  const river = (l: number): boolean => around(l, 2).some((m) => t[m] === 'river');
+  blob('fertile', 4, 0.42, (l) => river(l) && far(l, CENTER) > 1);
+  blob('fertile', 1, 0.3, (l) => far(l, CENTER) === 2);
+  blob('ore', 2, 0.4, (l) => !river(l) && far(l, CENTER) >= 3);
+  blob('ore', 1, 0.15, (l) => far(l, CENTER) === 2);
+  blob('wood', 9, 0.4, (l) => far(l, CENTER) > 1);
+  if (t[CENTER] !== 'river') t[CENTER] = 'plain';
+  return t;
+}
+
+export const emptyFlow = (): Flow => ({ made: 0, used: 0, need: 0, bought: 0, sold: 0, short: 0 });
+export function emptyReport(): Report {
+  return {
+    flow: { energy: emptyFlow(), water: emptyFlow(), food: emptyFlow(), material: emptyFlow(), goods: emptyFlow() },
+    money: [], blocs: { barrios: [], obreros: [], comerciantes: [], tecnicos: [] },
+    jobs: 0, workers: 0, homes: 0, serves: 0, quota: 0, quotaUsed: 0, security: 0, influence: 0, store: 0, smoke: 0, gdp: 0, dark: 0, limit: 0, clients: 1, fuel: 99,
+  };
+}
+export function defaultPolicy(): Policy {
+  return {
+    tax: 20, care: 1, ration: false, order: [...GRIDS],
+    trade: { energy: 'auto', water: 'auto', food: 'auto', material: 'auto', goods: 'auto' },
+    keep: { water: 2, food: 2, material: 2, goods: 1 },
+  };
+}
+
+function makeCity(w: World, id: number, name: string, human: boolean, who: string): City {
+  const c: City = {
+    id, name, human, persona: who, era: 1, eraWork: 0, doctrines: [], needsDoctrine: 1,
+    money: 620, influence: 10, debts: [], bailouts: 0,
+    stock: { water: 60, food: 90, material: 95, goods: 16 }, charge: 0,
+    people: 62, blocs: { barrios: 62, obreros: 62, comerciantes: 60, tecnicos: 60 }, confidence: 62,
+    terrain: makeTerrain(seedOf(w.seed, id + 1)), buildings: [], lots: Array.from({ length: LOTS }, () => 0),
+    policy: defaultPolicy(), mods: [], rep: emptyReport(), fear: 0, reign: 0, candle: 0, presidencies: 0, expelled: 0,
+    likes: [0, 0, 0, 0], hist: { people: [], confidence: [], gdp: [], money: [], energy: [] }, dead: false, told: {},
+    tally: { built: 0, attacks: 0, hits: 0, blackouts: 0, bought: 0, sold: 0 },
+  };
+  // Lo que ya había: dos caseríos, un pozo, una huerta, un molino y unas tiendas alrededor del centro.
+  const spots = [CENTER, ...around(CENTER), ...around(CENTER, 2)].filter((l) => c.terrain[l] !== 'river');
+  const take = (id2: string, want: (l: number) => number): void => {
+    const free = spots.filter((l) => !c.lots[l]).sort((a, b) => want(b) - want(a) || far(a, CENTER) - far(b, CENTER));
+    const lot = free[0];
+    if (lot !== undefined) place(w, c, id2, lot, true);
+  };
+  take('caserio', (l) => (l === CENTER ? 1 : 0));
+  take('caserio', () => 0);
+  take('huerta', (l) => (c.terrain[l] === 'fertile' ? 1 : 0));
+  take('pozo', (l) => (around(l).some((m) => c.terrain[m] === 'river') ? 1 : 0));
+  take('molino', (l) => far(l, CENTER));
+  take('tienda', () => 0);
+  return c;
+}
+
+export function place(w: World, c: City, id: string, lot: number, done = false): Building {
+  const kd = kind(id);
+  const b: Building = { id: ++w.uid, kind: id, lot, seed: Math.floor(roll(w.rng) * 1e9), work: done ? 0 : kd.months * TICKS, next: null, wear: 0, hurt: 0, lit: true, eff: 1, idle: false };
+  c.buildings.push(b);
+  c.lots[lot] = b.id;
+  return b;
+}
+export const at = (c: City, lot: number): Building | undefined => { const id = c.lots[lot]; return id ? c.buildings.find((b) => b.id === id) : undefined; };
+
+export function makeWorld(opt: { seed: number; name?: string; difficulty?: Difficulty; mode?: Mode }): World {
+  const price = Object.fromEntries(RES.map((r) => [r, BASE_PRICE[r]])) as Record<Res, number>;
+  const w: World = {
+    v: 1, seed: opt.seed, rng: { s: seedOf(opt.seed, 1) }, tick: 0, difficulty: opt.difficulty ?? 'normal', mode: opt.mode ?? 'partida',
+    cities: [], market: { price, flow: { energy: 0, water: 0, food: 0, material: 0, goods: 0 }, hist: Object.fromEntries(RES.map((r) => [r, [BASE_PRICE[r]]])) as Record<Res, number[]>, inflation: 0 },
+    news: [], pacts: [], sieges: [], seen: [],
+    powers: [
+      { id: 'boreas', name: 'Bloque Bóreas', says: 'Presta energía y pide silencio.', favor: [0, 0, 0, 0] },
+      { id: 'austral', name: 'Unión Austral', says: 'Presta dinero y pide votos.', favor: [0, 0, 0, 0] },
+    ],
+    tension: 20, pending: null, nextEvent: 5, doneEvents: {}, over: null, uid: 0, vote: null,
+  };
+  w.cities.push(makeCity(w, 0, opt.name?.trim() || 'Vela', true, ''));
+  PERSONAS.forEach((p, i) => { w.cities.push(makeCity(w, i + 1, p.name, false, p.id)); });
+  return w;
+}
+
+export const monthOf = (w: World): number => Math.floor(w.tick / TICKS);
+/** 0 enero … 11 diciembre. La partida arranca en marzo: hay tiempo antes del invierno. */
+export const seasonMonth = (w: World): number => (monthOf(w) + 2) % 12;
+/** Qué tan invierno es, de 0 a 1. */
+export const winter = (w: World): number => { const m = seasonMonth(w); return m === 11 || m === 0 || m === 1 ? 1 : m === 10 || m === 2 ? 0.45 : 0; };
+export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
+export const dateOf = (w: World): string => `${MONTHS[seasonMonth(w)] ?? ''}, año ${Math.floor((monthOf(w) + 2) / 12) + 1}`;
+
+export function modOf(c: City, key: ModKey): number {
+  const times = key.startsWith('x');
+  let v = times ? 1 : 0;
+  for (const id of c.doctrines) { const m = doctrine(id)?.mods[key]; if (m !== undefined) v = times ? v * m : v + m; }
+  for (const m of c.mods) if (m.key === key) v = times ? v * m.value : v + m.value;
+  return v;
+}
+export function addMod(w: World, c: City, id: string, label: string, key: ModKey, value: number, months: number): void {
+  c.mods = c.mods.filter((m) => !(m.id === id && m.key === key));
+  c.mods.push({ id, label, key, value, until: w.tick + Math.round(months * TICKS) });
+}
+export function tell(w: World, tone: NewsTone, title: string, body: string, city = 0): void {
+  w.news.push({ month: monthOf(w), tone, title, body, city });
+  if (w.news.length > 160) w.news.splice(0, w.news.length - 160);
+}
+export const debtOf = (c: City): number => c.debts.reduce((a, d) => a + d.left, 0);
+export const pact = (w: World, a: number, b: number, k: Pact['kind']): Pact | undefined => w.pacts.find((p) => p.kind === k && ((p.a === a && p.b === b) || (p.a === b && p.b === a)));
+export { pick, roll, between };

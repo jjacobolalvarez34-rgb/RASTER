@@ -32,7 +32,16 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     - Publicidad del comienzo con lo de Mamut Herd: revisar los repositorios del dueño que son de esa marca (solo leer) y sacar de ahí nombres, logos y textos reales.
     - Esto levanta lo que estaba detenido en "más oficio de televisión". Las cámaras que ya hay en carrera no se cambian.
   - **Señal del dueño (2026-12-29): "necesito que hagas todo, de lo urgente que te dije para abajo", DAKART, PULSO y RASTER.** Se hace en este orden y se sigue con lo demás de la lista.
-- [idea del dueño, 2026-12-29; **sin empezar, espera su señal** ("aun no")] **Juego de ciudad y superpotencias.** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
+- [**en curso**, señal del dueño 2026-12-29 en la noche] **APAGÓN: el juego de ciudad y superpotencias.** Documento: `docs/juegos/APAGON.md`.
+  - **La orden:** trabajar toda la noche, sin parar, para que lo pruebe al levantarse. Juego solo, en el navegador; los eventos con RASTER se miran después.
+  - Interfaz y juego "chéveres", difícil de ganar, con mucha información que haga pensar pero que se entienda, y con la calidad gráfica del prototipo.
+  - Más tipos de edificios: se empieza con cosas pequeñas, no con gigantes.
+  - Una partida normal completa dura unos 40 minutos.
+  - **Nombre bien pensado,** basado en organizaciones o fenómenos, con logo de buen diseño y su animación.
+  - **Música:** distinta en cada etapa, inspirada en cómo lo hace Age of Empires, que suene humana, "sin sonidos genéricos como esas campanas". La interfaz también puede mirar hacia allá, sin quedar saturada.
+  - **Tráiler épico al final,** con la mejor calidad de sonido posible.
+  - Alarma a las 5 para ver cómo va. Apenas vuelva el dueño, abrirle la carpeta de los videos de DAKART.
+  - **La idea original (2026-12-29).** Va de la mano con las proyecciones, y también con visores 3D o realidad virtual.
   - **Lo que pidió:** algo como Megacity o SimCity, con su ciudad, súper realista y con mecánicas realistas: noticias, PIB, producción, problemas y sabotajes.
   - **Multijugador de superpotencias.** No solo ciudades: tal vez también empresas que se vuelven multinacionales.
   - **Modos:** uno infinito, en el que se avanza de a poco, y otro por rondas.

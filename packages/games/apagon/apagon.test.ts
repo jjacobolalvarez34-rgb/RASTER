@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, KINDS, LOTS, OPS, RES, SIDE, TICKS, act, around, at, bestLot, canPlace, choose, debtOf, kind, makeTerrain, makeWorld, monthOf, nextTier, siteOf, smokeAt, step, wants, type City, type World,
+} from './index.ts';
+import { play } from './sim.ts';
+
+const months = (w: World, n: number): void => { for (let i = 0; i < n * TICKS; i++) { w.pending = null; step(w); } };
+const you = (w: World): City => w.cities[0]!;
+const fresh = (seed = 5): World => { const w = makeWorld({ seed, name: 'Vela' }); act(w, 0, { t: 'doctrine', id: 'campo' }); return w; };
+
+describe('APAGÓN: lo que se construye', () => {
+  it('hay algo pequeño de cada familia desde el principio y todo crece hasta la última etapa', () => {
+    const first = KINDS.filter((k) => k.era === 1);
+    expect(new Set(first.map((k) => k.family)).size).toBe(10);
+    expect(KINDS.length).toBeGreaterThanOrEqual(38);
+    for (const k of first) if (k.family !== 'power') {
+      let n = k, steps = 0;
+      for (let x = nextTier(n.id); x; x = nextTier(n.id)) { expect(x.era).toBe(n.era + 1); expect(x.cost).toBeGreaterThan(n.cost); n = x; steps++; }
+      expect(steps).toBe(3);
+    }
+  });
+  it('ningún edificio ni doctrina repite nombre, y cada etapa ofrece tres doctrinas', () => {
+    expect(new Set(KINDS.map((k) => k.name)).size).toBe(KINDS.length);
+    for (const e of ERAS) expect(DOCTRINES.filter((d) => d.era === e.era)).toHaveLength(3);
+  });
+  it('el río cruza el mapa entero y el centro queda libre', () => {
+    for (let s = 1; s < 60; s++) {
+      const t = makeTerrain(s);
+      expect(t).toHaveLength(LOTS);
+      for (let y = 0; y < SIDE; y++) expect(t.slice(y * SIDE, (y + 1) * SIDE)).toContain('river');
+      expect(t[CENTER]).not.toBe('river');
+      expect(t).toContain('fertile'); expect(t).toContain('ore');
+    }
+  });
+  it('se construye al lado de la ciudad, no en el río ni encima de otro', () => {
+    const w = fresh(), c = you(w);
+    expect(canPlace(c, 'huerta', CENTER).ok).toBe(false);
+    expect(canPlace(c, 'huerta', 0).ok).toBe(false);
+    const river = c.terrain.findIndex((t) => t === 'river');
+    expect(canPlace(c, 'huerta', river).ok).toBe(false);
+    const lot = bestLot(c, 'huerta');
+    expect(act(w, 0, { t: 'build', id: 'huerta', lot })).toEqual({ ok: true });
+    expect(at(c, lot)?.work).toBe(TICKS);
+    expect(act(w, 0, { t: 'build', id: 'losa', lot: bestLot(c, 'losa') }).ok).toBe(false); // es de otra etapa
+  });
+  it('una huerta rinde más en tierra fértil y el molino en espacio abierto', () => {
+    const c = you(fresh());
+    const f = c.terrain.findIndex((t, l) => t === 'fertile' && !c.lots[l]);
+    expect(siteOf(c, f, 'huerta').mult).toBeCloseTo(1.5);
+    expect(siteOf(c, f, 'huerta').notes[0]).toContain('fértil');
+  });
+});
+
+describe('APAGÓN: la economía', () => {
+  it('la ciudad del comienzo aguanta sola varios meses', () => {
+    const w = fresh(); months(w, 6);
+    expect(you(w).confidence).toBeGreaterThan(38);
+    expect(w.over).toBeNull();
+  });
+  it('sin energía se apagan primero los que el jugador dejó de últimos', () => {
+    const w = fresh(3), c = you(w);
+    for (const b of c.buildings) if (b.kind === 'molino') b.idle = true;
+    c.policy.trade.energy = 'solo';
+    c.policy.order = ['homes', 'essential', 'services', 'commerce', 'industry'];
+    step(w);
+    expect(c.rep.dark).toBeGreaterThan(0);
+    expect(c.rep.flow.energy.short).toBeGreaterThan(0);
+  });
+  it('sin comida la confianza cae, y dice que es por la comida', () => {
+    const w = fresh(4), c = you(w);
+    c.stock.food = 0; c.policy.trade.food = 'solo';
+    for (const b of c.buildings) if (b.kind === 'huerta') b.idle = true;
+    const was = c.confidence;
+    for (let i = 0; i < 8; i++) { c.stock.food = 0; step(w); }
+    expect(c.confidence).toBeLessThan(was - 8);
+    expect(c.rep.blocs.barrios[0]?.label).toBe('Sin comida');
+  });
+  it('el humo se siente cerca y una arboleda lo baja', () => {
+    const w = fresh(6), c = you(w);
+    c.era = 3; c.money = 1e5; c.stock.material = 1e4;
+    act(w, 0, { t: 'build', id: 'central', lot: bestLot(c, 'central') });
+    months(w, 4);
+    const plant = c.buildings.find((b) => b.kind === 'central')!;
+    const near = around(plant.lot)[0]!;
+    const dirty = smokeAt(c, near);
+    expect(dirty).toBeGreaterThan(1);
+    expect(smokeAt(c, plant.lot === 0 ? LOTS - 1 : 0)).toBeLessThan(dirty);
+  });
+  it('gastar más de lo que hay se vuelve deuda, y pasarse del tope trae a la Liga', () => {
+    const w = fresh(7), c = you(w);
+    c.money = -50; step(w);
+    expect(debtOf(c)).toBeGreaterThan(40);
+    expect(c.money).toBeGreaterThanOrEqual(0);
+    c.money = -99999; step(w);
+    expect(c.bailouts).toBe(1);
+  });
+  it('nada se vuelve NaN ni negativo en una partida larga', () => {
+    const w = play(11, 'normal', 0.7);
+    for (const c of w.cities) {
+      for (const v of [c.money, c.people, c.confidence, c.influence, ...Object.values(c.stock), ...Object.values(c.blocs)]) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(0); }
+    }
+    for (const r of RES) expect(w.market.price[r]).toBeGreaterThan(0);
+    expect(JSON.parse(JSON.stringify(w))).toEqual(w);
+  });
+});
+
+describe('APAGÓN: entre ciudades', () => {
+  const ready = (): World => { const w = fresh(9); for (const c of w.cities) { c.era = 4; c.influence = 200; c.money = 1e5; } months(w, 1); return w; };
+  it('un bloqueo corta el comercio de esa cosa, le cobra peaje a la otra y deja rencor', () => {
+    const w = ready(), foe = w.cities[1]!;
+    const c = you(w);
+    act(w, 0, { t: 'build', id: 'mercado', lot: bestLot(c, 'mercado') }); months(w, 2);
+    expect(act(w, 0, { t: 'op', op: 'siege', to: 1, res: 'food' }).ok).toBe(true);
+    foe.stock.food = 0; step(w);
+    expect(foe.rep.flow.food.bought).toBe(0);
+    expect(foe.rep.money.some((l) => l.label.startsWith('Peaje') && l.value < 0)).toBe(true);
+    expect(c.rep.money.some((l) => l.label.startsWith('Peaje') && l.value > 0)).toBe(true);
+    expect(foe.likes[0]).toBeLessThan(-20);
+    expect(act(w, 0, { t: 'op', op: 'siege', to: 2, res: 'food' }).ok).toBe(false); // hay que esperar
+  });
+  it('con un pacto de paz no se ataca', () => {
+    const w = ready();
+    w.pacts.push({ kind: 'paz', a: 0, b: 1, until: 1e6 });
+    expect(act(w, 0, { t: 'op', op: 'lure', to: 1 })).toMatchObject({ ok: false, why: 'Tienen un pacto de paz' });
+  });
+  it('todo lo que se puede hacer contra otra ciudad cuesta influencia', () => { for (const o of OPS) expect(o.influence).toBeGreaterThan(0); });
+  it('cada suceso tiene al menos dos salidas y todas dicen lo que cuestan', () => {
+    for (const e of EVENTS) {
+      expect(e.choices.length).toBeGreaterThanOrEqual(2);
+      for (let i = 0; i < e.choices.length; i++) {
+        const w = ready(); w.pending = { event: e.id, data: {}, until: 0 };
+        expect(e.choices[i]!.hint.length).toBeGreaterThan(8);
+        expect(e.body(w, you(w)).length).toBeGreaterThan(20);
+        if (choose(w, i) !== null) expect(w.pending).toBeNull();
+        for (const b of BLOCS) expect(Number.isFinite(you(w).blocs[b])).toBe(true);
+      }
+    }
+  });
+});
+
+describe('APAGÓN: la partida', () => {
+  it('la misma semilla da la misma partida', () => {
+    const a = play(21, 'normal', 0.8), b = play(21, 'normal', 0.8);
+    expect(a.over).toEqual(b.over); expect(a.cities[2]!.people).toBe(b.cities[2]!.people);
+  });
+  it('dura lo que tiene que durar y pasa por las cuatro etapas', () => {
+    const at4: number[] = [];
+    const ends = [31, 32, 33].map((s) => { let seen = false; const w = play(s, 'normal', 0.9, (x) => { if (!seen && x.cities.some((c) => c.era === 4)) { seen = true; at4.push(monthOf(x)); } }); return w.over!.month; });
+    for (const m of ends) { expect(m).toBeGreaterThan(70); expect(m).toBeLessThanOrEqual(120); }
+    for (const m of at4) { expect(m).toBeGreaterThan(55); expect(m).toBeLessThan(105); }
+  });
+  it('quien no hace nada pierde', () => {
+    const w = play(41, 'normal', -1);
+    expect(w.over!.winner).not.toBe(0);
+  });
+  it('en infinito no hay ganador, pero la ciudad sí se puede perder', () => {
+    const w = makeWorld({ seed: 2, mode: 'infinito' });
+    you(w).presidencies = 9; months(w, 2);
+    expect(w.over).toBeNull();
+    you(w).fear = 6; for (const b of BLOCS) you(w).blocs[b] = 0; months(w, 1);
+    expect(w.over?.how).toBe('caida');
+  });
+  it('el consejero siempre tiene algo que decir', () => { const w = fresh(); months(w, 3); const x = wants(w, you(w)); expect(x.length).toBeGreaterThan(0); expect(x[0]!.why.length).toBeGreaterThan(8); expect(kind('vela').unique).toBe(true); });
+});
