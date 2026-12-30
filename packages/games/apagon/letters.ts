@@ -56,7 +56,7 @@ export const LETTERS: readonly Happening[] = [
       { label: 'Quedarse al margen', hint: 'Nada cambia', go: () => 'Contestaste con una postal del puerto.' },
     ] },
   { id: 'cartaMaterial', tag: 'Carta', title: 'Necesitan material para su obra', rest: 20, by: builder,
-    body: (w, c) => `${voice(builder(w, c), { ferralia: '«Un horno sin piedra es una chimenea triste.', umbra: '«No preguntes para qué es.', cenit: '«Pagamos por encima, de contado.' })} Te compramos ${String(load(c))} de material, hoy, a peso y medio del precio».`,
+    body: (w, c) => `${voice(builder(w, c), { ferralia: '«Un horno sin piedra es una chimenea triste.', umbra: '«No preguntes para qué es.', cenit: '«Pagamos por encima, de contado.' })} Te compramos ${String(load(c))} de material hoy mismo, a una vez y media su precio».`,
     when: (w, c) => (load(c) >= 25 * c.era && builder(w, c) ? 1.3 : 0),
     choices: [
       { label: 'Vendérselo', hint: 'Sale 40 % de tu material a 1,5 veces su precio. Su obra avanza', go: (w, c) => { const o = builder(w, c), n = load(c), p = n * w.market.price.material * 1.5; c.stock.material -= n; c.money += p; if (o) { o.stock.material += n; o.money -= Math.min(Math.max(0, o.money), p); } mind(o, c, 4); return `Salieron ${String(n)} de material en una noche.`; } },

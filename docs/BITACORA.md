@@ -8755,3 +8755,19 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Cada ciudad tiene su voz. El aviso de la decisión dice de quién era la carta.
 
 **Cómo se probó:** 24 partidas simuladas en Normal: unas tres cartas por partida, y el jugador simulado gana 6 de 24. Una prueba nueva arma cada situación y toma cada salida. Tipos y estilo limpios. Falta verlas en pantalla.
+
+## 2026-12-30 — Paso 251: APAGÓN, las cartas parecen cartas (en curso)
+
+**Qué se hizo**
+- Las cartas de las rivales salen en una hoja clara con la firma de la ciudad.
+- Los sucesos y las cartas suenan al llegar. Antes aparecían en silencio.
+- Corregida una frase de la carta que pide material.
+
+**Cómo se probó:** solo tipos y estilo, limpios. **Falta verlo en pantalla:** la copia compilada se está usando para grabar el tráiler y no se puede recompilar todavía.
+
+**Dónde quedó:** grabando las 26 tomas del tráiler nuevo en `.tmp/ap/tr2` (registro en `.tmp/grabar.txt`). El tráiler anterior sigue en `.tmp/APAGON-videos`.
+
+**Qué sigue**
+1. Recompilar la pantalla y ver las cartas y los sucesos nuevos a 1366 × 768.
+2. Armar el tráiler nuevo, revisarlo por cuadros y sacar la copia para celular.
+3. Repetir la prueba de clics al azar con las reglas de los Pasos 247 a 251.
