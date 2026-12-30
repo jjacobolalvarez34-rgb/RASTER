@@ -8592,3 +8592,21 @@ Las reglas y lo que se dejó por fuera están en D-176.
 **Sin resolver:** en esa partida larga hubo un tirón de unos 0,6 segundos. Falta saber de dónde sale.
 
 **Sigue:** repetir la partida con las reglas finales, buscar el tirón y hacer el tráiler.
+
+## 2026-12-30 — Paso 241: APAGÓN, el tirón resuelto y qué falta para pasar de etapa
+
+**Pedido:** el mismo de la noche.
+
+**Qué se hizo**
+- **El tirón de medio segundo** salía de dibujar los retratos de los edificios al abrir una familia. Ahora los dibuja otro hilo apenas abre el juego.
+- **La portada abre más rápido:** antes calculaba diez años de ciudad cada vez. Ahora la ciudad viene hecha en `ciudad.json`, que se rehace con `scripts/apagon/ciudad.mjs`.
+- **Aviso nuevo, "Para Concreto falta material":** dice qué falta para la etapa siguiente, cuánto y cómo conseguirlo. En la partida de prueba la ciudad se quedó años en Industria con 20.000 en la caja y la interfaz no decía por qué.
+- Con la gente lista para el paso, la ciudad compra sola el material que falta.
+- El menú decía que en Difícil las rivales producen 12 % más y en Brutal 25 %. Los valores son 8 % y 20 %, y ya lo dice así.
+
+**Cómo se probó**
+- Partida completa en Normal con clics de verdad, siguiendo los consejos: 120 meses sin errores, 18 ms por cuadro y el peor en 114 ms (antes 573). Llegó a Neón en el mes 101 y perdió por índice.
+- 24 partidas sin pantalla por nivel, 48 en Normal: la ciudad del jugador gana 22 en aprendiz, 9 de 48 en normal, 3 en difícil y 4 en brutal. Estas cifras reemplazan las del Paso 240.
+- 25 de 25 pruebas de las reglas, tipos y estilo limpios.
+
+**Sigue:** el tráiler.

@@ -15,7 +15,7 @@ void document.fonts.load('700 40px Archivo').then(() => { eng.letters(); });
 eng.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Deja jugar a la máquina `months` meses: para la ciudad del fondo y para las pruebas. */
-function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz'): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4 && !w.over; i++) { think(w, w.cities[0]!, 0.9); step(w); w.pending = null; } w.over = null; return w; }
+function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz', every = 1): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4; i++) { if (i % every === 0) think(w, w.cities[0]!, 0.9); step(w); w.pending = null; w.over = null; } return w; }
 
 function play(w: World): void {
   ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
@@ -26,7 +26,7 @@ function play(w: World): void {
   u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e as 1}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
   snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.goal.yaw = 0.72; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: 0.5 }); s.save(); u.refresh();
 }
-const menu = new Menu(home, eng, snd, { play, grown, leave: () => { ses = null; ui = null; root.hidden = true; } });
+const menu = new Menu(home, eng, snd, { play, leave: () => { ses = null; ui = null; root.hidden = true; } });
 
 // ---------- ratón, dedos y teclado ----------
 const held = new Map<number, { x: number; y: number; b: number }>(); let moved = 0, gap = 0; const keys = new Set<string>();

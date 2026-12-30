@@ -10,7 +10,7 @@ import { lotX, lotZ } from './engine.ts';
 import { icon } from './icons.ts';
 import { options, type Session } from './session.ts';
 import type { Sound } from './sound.ts';
-import { thumb } from './thumb.ts';
+import { onThumbs, thumb } from './thumb.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export const num = (v: number): string => (Math.abs(v) >= 100000 ? `${(v / 1000).toLocaleString('es-CO', { maximumFractionDigits: 0 })} mil` : Math.round(v).toLocaleString('es-CO'));
@@ -47,6 +47,7 @@ export class Ui {
   constructor(readonly root: HTMLElement, readonly eng: Engine, readonly ses: Session, readonly snd: Sound) {
     root.innerHTML = ['bar', 'advice', 'toasts', 'legend', 'cards', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
     for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
+    onThumbs(() => { this.refresh(); });
     this.el.toasts!.hidden = false; this.el.map!.innerHTML = `<canvas width="156" height="156"></canvas><div class="modes"></div>`;
     root.addEventListener('pointerdown', () => { this.down = true; }); addEventListener('pointerup', () => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); });
     root.addEventListener('click', (e) => { this.click(e); }); root.addEventListener('input', (e) => { this.input(e.target as HTMLInputElement); });
@@ -102,12 +103,19 @@ export class Ui {
     if (c.expelled > w.tick) add('region', 'Fuera de la Liga', `Sin comercio ${Math.ceil((c.expelled - w.tick) / TICKS)} meses`, 'desk:region');
     return out;
   }
+  /** Con casi todo listo para la etapa siguiente, dice qué falta y cómo se consigue. */
+  private missing(c: City): string {
+    const next = ERAS[c.era], needs = eraNeeds(c), lack = needs.filter((n) => !n.ok), x = lack[0]; if (!next || c.eraWork > 0 || !x || lack.length > 2 || c.people < next.people * 0.75) return '';
+    const worst = BLOCS.flatMap((b) => c.rep.blocs[b]).reduce((a, l) => (l.value < a.value ? l : a), { label: '', value: 0 });
+    const how = { Habitantes: 'Más vivienda y gente contenta', 'Tipos de edificio': 'Construye algo que no tengas', Confianza: `Lo que más molesta: ${worst.label.toLowerCase()}`, Dinero: 'Frena las obras un par de meses', Material: 'Se está comprando. Frena las obras' }[x.label] ?? '';
+    return `<button data-do="${x.label === 'Confianza' ? 'desk:people' : 'era'}">${icon('up')}<b>Para ${esc(next.name)} ${/s$/.test(x.label) || x.label.startsWith('Tipos') ? 'faltan' : 'falta'} ${x.label.toLowerCase()}</b><span class="k">${num(x.have)} de ${num(x.want)}. ${esc(how)}</span></button>`;
+  }
   private advice(c: City): string {
     if (this.desk || this.viewing) return ''; const out: string[] = [];
     if (options.tips && monthOf(this.w) < 30 && this.w.mode !== 'infinito') { const past = TIPS.reduce((n, t, k) => (t.done(this) ? k : n), -1); TIPS.forEach((t, k) => { if (k <= past) this.w.doneEvents[`tip:${t.id}`] = 1; }); const i = TIPS.findIndex((t) => !this.w.doneEvents[`tip:${t.id}`]), t = TIPS[i]; if (t) { out.push(`<div class="tip"><span class="k">Primeros pasos, ${i + 1} de ${TIPS.length}</span><b>${t.title}</b><p>${t.text}</p><button data-do="tips-off">No mostrar más</button></div>`); } }
-    out.push(...this.threats(c).slice(0, 3));
+    out.push(...this.threats(c).slice(0, 3)); const go = this.missing(c); if (go) out.push(go);
     const seen = new Set<string>();
-    for (const x of wants(this.w, c)) { if (seen.has(x.why) || seen.size >= 3) continue; seen.add(x.why); const hot = x.weight > 4; out.push(`<button class="${hot ? 'hot' : ''}" data-do="advice" data-v="${x.id ? 'power' : x.family}" data-id="${x.id ?? ''}">${icon(x.id ? 'power' : x.family)}<b>${esc(x.why)}</b><span class="k">${hot ? 'Urgente: ' : ''}${x.id ? kind(x.id).name : FAMILY_NAME[x.family]}</span></button>`); }
+    for (const x of wants(this.w, c)) { if (seen.has(x.why) || seen.size >= (go ? 2 : 3)) continue; seen.add(x.why); const hot = x.weight > 4; out.push(`<button class="${hot ? 'hot' : ''}" data-do="advice" data-v="${x.id ? 'power' : x.family}" data-id="${x.id ?? ''}">${icon(x.id ? 'power' : x.family)}<b>${esc(x.why)}</b><span class="k">${hot ? 'Urgente: ' : ''}${x.id ? kind(x.id).name : FAMILY_NAME[x.family]}</span></button>`); }
     return out.join('');
   }
 

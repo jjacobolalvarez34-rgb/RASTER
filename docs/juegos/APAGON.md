@@ -53,8 +53,8 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Lo que se midió
 
-- Ciudad del jugador manejada por la misma lógica de las rivales, 16 partidas por nivel: gana 11 en aprendiz, 4 en normal, 1 en difícil y 2 en brutal. Con tan pocas partidas, difícil y brutal no se distinguen bien por victorias.
-- Las partidas cierran en promedio entre los meses 105 y 115 de 120: de 35 a 38 minutos.
+- Ciudad del jugador manejada por la misma lógica de las rivales, 24 partidas por nivel y 48 en Normal: gana 22 en aprendiz, 9 de 48 en normal, 3 en difícil y 4 en brutal. Con tan pocas partidas, difícil y brutal no se distinguen bien por victorias.
+- Las partidas cierran en promedio entre los meses 100 y 116 de 120: de 33 a 39 minutos.
 - Etapas hacia los meses 25, 58 y 87 de 120.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 

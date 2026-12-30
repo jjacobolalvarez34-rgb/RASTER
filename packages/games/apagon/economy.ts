@@ -1,5 +1,5 @@
 // APAGÓN: lo que le pasa a una ciudad en un paso (un cuarto de mes). Las cifras del informe van por mes.
-import { BASE_PRICE, RES, STOCKS, kind, type Family, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
+import { BASE_PRICE, ERAS, RES, STOCKS, kind, type Family, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { clamp } from './rng.ts';
 import {
   BLOCS, DT, addMod, around, debtOf, emptyReport, far, isEdge, modOf, pact, persona, tell, winter,
@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.84, normal: 0.96, dificil: 1.08, brutal: 1.2 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.82, normal: 1, dificil: 1.08, brutal: 1.2 } as const;
 
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */
@@ -245,11 +245,13 @@ export function stepCity(w: World, c: City): void {
   // Comercio automático: primero lo que falta, luego lo que sobra.
   // El material no se gasta mes a mes sino en obras: se guarda para la próxima etapa y solo se compra lo mínimo.
   const target = (r: Stock): number => (r === 'material' ? (MATERIAL_KEEP[c.era] ?? 0) * c.policy.keep.material + f.material.need : f[r].need * c.policy.keep[r]);
+  // Con la gente lista para la etapa siguiente, se compra también el material que pide el paso.
+  const next = ERAS[c.era], step = next && c.eraWork === 0 && c.people >= next.people ? next.mat * 1.05 : 0;
   const months = (r: Stock): number => c.stock[r] / ((r === 'material' ? Math.max(1, needMat / DT) : f[r].need) + 1);
   const urgent = [...STOCKS].filter(buys).sort((a, b) => months(a) - months(b));
   for (const r of urgent) {
     const fuel = needMat / DT;
-    const gap = (r === 'material' ? Math.max(target(r) * 0.3, fuel * 2.5) : target(r)) - c.stock[r];
+    const gap = (r === 'material' ? Math.max(target(r) * 0.3, fuel * 2.5, step) : target(r)) - c.stock[r];
     if (gap <= 0) continue;
     // Lo de comer y beber, y el carbón de las plantas, se compran aunque duela; lo demás, solo si hay con qué.
     if (r !== 'food' && r !== 'water' && !(r === 'material' && c.stock.material < fuel * 1.2) && c.money < 60) continue;
