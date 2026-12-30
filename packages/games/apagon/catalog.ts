@@ -31,6 +31,12 @@ export interface Kind {
   /** Dónde rinde más. */
   site?: { terrain?: Terrain; near?: Terrain; mult: number; else?: number; hint: string };
   unique?: boolean;
+  /** Otra manera de resolver lo mismo: no sale de reformar nada ni se reforma. */
+  side?: boolean;
+  /** Cuánto pierde en pleno invierno, de 0 a 1. */
+  cold?: number;
+  /** Cuántos técnicos forma por persona atendida. */
+  teaches?: number;
   says: string;
 }
 
@@ -42,47 +48,61 @@ export const KINDS: readonly Kind[] = [
   k('vecindad', 'Vecindad', 'homes', 2, 'homes', 150, 28, 2, 0, 6, 'Ladrillo alrededor de un patio. Más gente en el mismo lote.', { homes: 80, uses: { energy: 4 } }),
   k('losa', 'Losa', 'homes', 3, 'homes', 340, 65, 2, 0, 14, 'Un bloque largo sobre pilares, con torre de escaleras.', { homes: 180, uses: { energy: 10 } }),
   k('colmena', 'Colmena', 'homes', 4, 'homes', 760, 130, 3, 0, 32, 'Cuarenta pisos de cápsulas. Si se queda sin luz, nadie sube.', { homes: 380, uses: { energy: 24 } }),
+  k('casataller', 'Casa taller', 'homes', 2, 'homes', 165, 28, 2, 16, 7, 'Abajo se trabaja, arriba se duerme. Caben menos, pero nadie pierde el día en el camino.', { homes: 52, gives: { goods: 5 }, uses: { energy: 4, material: 2 }, side: true }),
+  k('jardines', 'Casas jardín', 'homes', 3, 'homes', 330, 52, 2, 0, 16, 'La mitad de gente que una losa, con patio, consultorio y árboles que se tragan el humo.', { homes: 92, serves: 210, uses: { energy: 6, water: 6 }, smoke: -0.8, side: true }),
 
-  k('huerta', 'Huerta', 'food', 1, 'essential', 45, 4, 1, 10, 2, 'Surcos y una caseta. En invierno da menos.', { gives: { food: 15 }, uses: { water: 4 }, site: { terrain: 'fertile', mult: 1.5, hint: 'Tierra fértil: +50 %' } }),
-  k('granja', 'Granja con silo', 'food', 2, 'essential', 140, 24, 2, 22, 7, 'Tractores y silo. En invierno da menos.', { gives: { food: 42 }, uses: { water: 10, energy: 4 }, site: { terrain: 'fertile', mult: 1.4, hint: 'Tierra fértil: +40 %' } }),
+  k('huerta', 'Huerta', 'food', 1, 'essential', 45, 4, 1, 10, 2, 'Surcos y una caseta. En invierno da menos.', { gives: { food: 15 }, cold: 0.4, uses: { water: 4 }, site: { terrain: 'fertile', mult: 1.5, hint: 'Tierra fértil: +50 %' } }),
+  k('granja', 'Granja con silo', 'food', 2, 'essential', 140, 24, 2, 22, 7, 'Tractores y silo. En invierno da menos.', { gives: { food: 42 }, cold: 0.4, uses: { water: 10, energy: 4 }, site: { terrain: 'fertile', mult: 1.4, hint: 'Tierra fértil: +40 %' } }),
   k('frigorifico', 'Frigorífico', 'food', 3, 'essential', 370, 68, 2, 44, 20, 'Cosecha guardada en frío: no le importa el invierno.', { gives: { food: 105 }, uses: { water: 22, energy: 16 } }),
   k('vertical', 'Granja vertical', 'food', 4, 'essential', 820, 140, 3, 70, 48, 'Cultivo bajo lámparas. Come energía todo el día.', { gives: { food: 240 }, uses: { water: 30, energy: 48 } }),
+  k('pesquera', 'Pesquera', 'food', 2, 'essential', 150, 26, 2, 26, 8, 'Lanchas y redes. No gasta agua ni le teme al invierno, pero vive del río.', { gives: { food: 40 }, uses: { energy: 3 }, site: { near: 'river', mult: 1, else: 0.2, hint: 'Lejos del río: casi nada' }, side: true }),
+  k('invernadero', 'Invernadero', 'food', 3, 'essential', 300, 46, 2, 24, 17, 'Vidrio y calor. Menos cosecha que el frigorífico y la mitad de energía.', { gives: { food: 74 }, uses: { water: 18, energy: 8 }, site: { terrain: 'fertile', mult: 1.35, hint: 'Tierra fértil: +35 %' }, side: true }),
 
   k('pozo', 'Pozo', 'water', 1, 'essential', 40, 6, 1, 4, 2, 'Una bomba de mano y un tanquecito.', { gives: { water: 24 }, site: { near: 'river', mult: 1.5, hint: 'Junto al río: +50 %' } }),
   k('acueducto', 'Acueducto', 'water', 2, 'essential', 135, 28, 2, 8, 6, 'Tanque elevado y tubería para medio barrio.', { gives: { water: 72 }, uses: { energy: 4 }, site: { near: 'river', mult: 1.35, hint: 'Junto al río: +35 %' } }),
   k('bombeo', 'Estación de bombeo', 'water', 3, 'essential', 330, 65, 2, 16, 16, 'Chupa el río. Lejos del agua rinde la mitad.', { gives: { water: 190 }, uses: { energy: 15 }, site: { near: 'river', mult: 1, else: 0.5, hint: 'Lejos del río: la mitad' } }),
   k('desaladora', 'Desaladora', 'water', 4, 'essential', 780, 140, 3, 30, 42, 'Agua en cualquier lote, pagada en energía.', { gives: { water: 430 }, uses: { energy: 52 } }),
+  k('reuso', 'Planta de reúso', 'water', 3, 'essential', 310, 58, 2, 18, 18, 'Limpia lo que el barrio ya usó. No necesita río: necesita vecinos.', { gives: { water: 115 }, uses: { energy: 13 }, site: { mult: 1.6, hint: 'Con 3 viviendas al lado: +60 %' }, side: true }),
 
   k('molino', 'Molino', 'energy', 1, 'essential', 50, 8, 1, 3, 2, 'Aspas y un generador. Quiere espacio abierto alrededor.', { gives: { energy: 11 }, site: { mult: 1.5, hint: 'Con 6 o más lotes vacíos al lado: +50 %' } }),
   k('vapor', 'Central de vapor', 'energy', 2, 'essential', 165, 32, 2, 16, 10, 'Carbón, caldera y chimenea. Ensucia tres lotes a la redonda.', { gives: { energy: 48 }, uses: { material: 3, water: 5 }, smoke: 2 }),
   k('central', 'Gran central', 'energy', 3, 'essential', 420, 82, 3, 34, 28, 'Tres chimeneas. Todo depende de ella: ese es el problema.', { gives: { energy: 140 }, uses: { material: 8, water: 14 }, smoke: 3 }),
   k('reactor', 'Reactor', 'energy', 4, 'essential', 1000, 190, 4, 60, 95, 'Mucha luz y nada de humo. Descuidado, asusta.', { gives: { energy: 360 }, uses: { water: 40, goods: 4 } }),
-  k('bateria', 'Banco de baterías', 'energy', 3, 'essential', 260, 55, 2, 4, 8, 'Guarda lo que sobra para cuando falte.', { store: 90 }),
+  k('bateria', 'Banco de baterías', 'energy', 3, 'essential', 260, 55, 2, 4, 8, 'Guarda lo que sobra para cuando falte.', { store: 90, side: true }),
+  k('represa', 'Represa', 'energy', 2, 'essential', 290, 70, 4, 10, 9, 'Cara y lenta de hacer. Después no pide carbón ni echa humo.', { gives: { energy: 46 }, site: { near: 'river', mult: 1, else: 0.1, hint: 'Lejos del río no sirve' }, side: true }),
+  k('solar', 'Campo solar', 'energy', 3, 'essential', 380, 62, 2, 4, 9, 'Sin humo, sin carbón y sin nadie. En invierno da poco más de la mitad.', { gives: { energy: 72 }, cold: 0.45, side: true }),
 
   k('cantera', 'Cantera', 'material', 1, 'industry', 45, 0, 1, 12, 2, 'Pico, pala y polvo.', { gives: { material: 8 }, smoke: 0.6, site: { terrain: 'ore', mult: 1.7, hint: 'Sobre la veta: +70 %' } }),
   k('ladrillera', 'Ladrillera', 'material', 2, 'industry', 145, 18, 2, 28, 7, 'Hornos prendidos noche y día.', { gives: { material: 23 }, uses: { energy: 8, water: 3 }, smoke: 1.6, site: { terrain: 'ore', mult: 1.45, hint: 'Sobre la veta: +45 %' } }),
   k('cementera', 'Cementera', 'material', 3, 'industry', 370, 55, 2, 50, 20, 'De aquí sale todo el concreto de la ciudad.', { gives: { material: 58 }, uses: { energy: 25, water: 8 }, smoke: 2.6, site: { terrain: 'ore', mult: 1.3, hint: 'Sobre la veta: +30 %' } }),
   k('recicladora', 'Recicladora', 'material', 4, 'industry', 800, 110, 3, 70, 48, 'La ciudad se come a sí misma. No necesita veta.', { gives: { material: 128 }, uses: { energy: 52 }, smoke: 0.6 }),
+  k('aserradero', 'Aserradero', 'material', 2, 'industry', 130, 10, 2, 24, 6, 'Madera en vez de ladrillo. Casi no ensucia, pero pide bosque.', { gives: { material: 15 }, uses: { energy: 3 }, smoke: 0.4, site: { terrain: 'wood', mult: 1.7, hint: 'En el bosque: +70 %' }, side: true }),
 
   k('taller', 'Taller', 'goods', 1, 'industry', 55, 6, 1, 14, 3, 'Carpintería, costura y arreglos.', { gives: { goods: 5 }, uses: { material: 3, energy: 1 } }),
   k('fabrica', 'Fábrica', 'goods', 2, 'industry', 185, 32, 2, 46, 10, 'Techo de sierra y sirena a las seis.', { gives: { goods: 18 }, uses: { material: 9, energy: 11 }, smoke: 1.4 }),
   k('racimo', 'Racimo', 'goods', 3, 'industry', 430, 80, 3, 88, 28, 'Cápsulas de producción enchufadas a un núcleo.', { gives: { goods: 44 }, uses: { material: 18, energy: 28 }, smoke: 1 }),
   k('automata', 'Autómata', 'goods', 4, 'industry', 960, 160, 3, 70, 70, 'Casi sin gente. Produce mucho y emplea poco.', { gives: { goods: 105 }, uses: { material: 36, energy: 76 }, smoke: 0.6 }),
+  k('laboratorio', 'Laboratorio', 'goods', 4, 'industry', 890, 130, 3, 84, 62, 'Poco volumen y mucho valor: gasta casi nada de material y da de qué hablar.', { gives: { goods: 62 }, influence: 1.5, uses: { material: 6, energy: 44 }, side: true }),
 
   k('tienda', 'Tiendas', 'money', 1, 'commerce', 50, 5, 1, 12, 2, 'Venden a quien vive al lado: rodéalas de casas.', { money: 15, uses: { goods: 1 }, site: { mult: 1.4, hint: 'Con 3 viviendas al lado: +40 %' } }),
   k('banco', 'Banco', 'money', 2, 'commerce', 185, 32, 2, 26, 8, 'Presta, guarda y opina. Sube lo que te prestan.', { money: 44, uses: { energy: 4 } }),
   k('oficinas', 'Torre modular', 'money', 3, 'commerce', 450, 85, 3, 88, 26, 'Oficinas apiladas. Juntas rinden más: +12 % por vecina, hasta tres.', { money: 118, uses: { energy: 15, water: 1 } }),
   k('bolsa', 'La Bolsa', 'money', 4, 'commerce', 1200, 210, 4, 120, 70, 'Donde se decide cuánto vale la región.', { money: 330, influence: 1, uses: { energy: 36 }, unique: true }),
+  k('casino', 'Casino', 'money', 3, 'commerce', 480, 84, 3, 62, 30, 'Deja más que una torre de oficinas. También trae a quien se lleva lo ajeno.', { money: 172, security: -1.2, uses: { energy: 26, goods: 2 }, side: true }),
 
   k('mercado', 'Mercado', 'trade', 1, 'commerce', 55, 6, 1, 10, 3, 'Toldos y básculas. Por aquí entra y sale todo.', { quota: 26, money: 4 }),
   k('estacion', 'Estación de carga', 'trade', 2, 'commerce', 175, 36, 2, 24, 10, 'Rieles y bodegas hacia las otras ciudades.', { quota: 75, money: 8, uses: { energy: 4 } }),
   k('portal', 'Portal', 'trade', 3, 'commerce', 430, 85, 3, 44, 28, 'Dos patas y una aduana colgada. En el borde del mapa rinde más.', { quota: 190, money: 16, uses: { energy: 13 }, site: { mult: 1.4, hint: 'En el borde del mapa: +40 %' } }),
   k('franca', 'Zona franca', 'trade', 4, 'commerce', 920, 170, 3, 70, 64, 'Medio mundo pasa por aquí sin quitarse el abrigo.', { quota: 440, money: 45, influence: 1, uses: { energy: 32 } }),
+  k('muelle', 'Puerto', 'trade', 2, 'commerce', 250, 50, 3, 34, 13, 'Barcazas en vez de trenes. Mueve casi el doble, si hay río.', { quota: 135, money: 10, uses: { energy: 6 }, site: { near: 'river', mult: 1, else: 0.35, hint: 'Lejos del río: la tercera parte' }, side: true }),
 
   k('plaza', 'Plaza', 'services', 1, 'services', 60, 8, 1, 4, 4, 'Un parque, una fuente y un consultorio.', { serves: 130 }),
   k('escuela', 'Escuela', 'services', 2, 'services', 175, 32, 2, 18, 14, 'Forma técnicos. Sin técnicos no hay concreto.', { serves: 340, uses: { energy: 3 } }),
   k('hospital', 'Zigurat', 'services', 3, 'services', 410, 78, 3, 45, 34, 'Hospital y registro civil en terrazas.', { serves: 900, uses: { energy: 9, water: 4 } }),
   k('ministerio', 'Invertida', 'services', 4, 'services', 900, 155, 3, 90, 82, 'Base angosta, cabeza enorme. Es un ministerio.', { serves: 2100, influence: 2, uses: { energy: 18 } }),
+  k('cine', 'Cine', 'services', 2, 'services', 170, 28, 2, 16, 9, 'La gente sale contenta y deja plata en la taquilla. No forma técnicos.', { serves: 210, money: 14, uses: { energy: 8 }, teaches: 0, side: true }),
+  k('universidad', 'Universidad', 'services', 3, 'services', 500, 92, 3, 50, 40, 'Atiende a menos que un hospital, forma tres veces más técnicos y opina de todo.', { serves: 520, influence: 1.5, uses: { energy: 9 }, teaches: 3, side: true }),
+  k('estadio', 'Estadio', 'services', 3, 'services', 780, 150, 4, 60, 46, 'Media ciudad cabe adentro. El domingo también hay que pagar la luz.', { serves: 1150, money: 46, security: -0.5, uses: { energy: 34 }, teaches: 0, unique: true, side: true }),
 
   k('parque', 'Arboleda', 'power', 1, 'services', 40, 0, 1, 1, 2, 'Se traga el humo de los lotes vecinos y calma a los barrios.', { smoke: -1.6 }),
   k('radio', 'Emisora', 'power', 2, 'services', 160, 28, 2, 10, 9, 'Influencia, y una voz para hablarle a la ciudad de al lado.', { influence: 2, uses: { energy: 4 } }),
@@ -97,11 +117,11 @@ export function kind(id: string): Kind {
   if (!x) throw new Error(`Edificio desconocido: ${id}`);
   return x;
 }
-/** El mismo edificio, una etapa más arriba. La batería, la arboleda y lo de poder no se reforman. */
+/** El mismo edificio, una etapa más arriba. Lo de poder y las alternativas (`side`) no se reforman. */
 export function nextTier(id: string): Kind | null {
   const x = kind(id);
-  if (x.family === 'power' || x.id === 'bateria') return null;
-  return KINDS.find((y) => y.family === x.family && y.era === x.era + 1 && y.id !== 'bateria') ?? null;
+  if (x.family === 'power' || x.side) return null;
+  return KINDS.find((y) => y.family === x.family && y.era === x.era + 1 && !y.side) ?? null;
 }
 
 export interface EraInfo { era: Era; name: string; says: string; people: number; money: number; mat: number; variety: number; months: number }

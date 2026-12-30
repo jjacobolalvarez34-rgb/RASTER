@@ -8645,3 +8645,25 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - Casi mil toques al azar en todos los botones, en una ciudad de cada etapa: espionaje, sabotaje, bloqueos, pactos, préstamos, ajustes y cambio de partida. Cero errores y ninguna cifra dañada.
 
 **Pendiente del usuario:** jugar una partida, oír la música y ver el tráiler.
+
+## 2026-12-30 — Paso 244: APAGÓN, catorce edificios que obligan a escoger y el final contado en una gráfica
+
+**Pedido:** "obviamente crea más tipos de edificios", que toque pensar y que se entienda.
+
+**Qué se hizo**
+- **Catorce edificios nuevos.** Antes cada familia tenía uno por etapa, y construir era subir una escalera. Ahora hay otra manera de resolver casi todo: represa o carbón, puerto o tren, casino o torre de oficinas. La lista está en `docs/juegos/APAGON.md`.
+- Cada uno con su forma, y su retrato en el menú. Las ciudades rivales también los usan donde les rinden.
+- **Las fichas del menú** caben aunque haya siete, y muestran lo que antes solo decía el texto: invierno, seguridad, técnicos, aire. Lo que está a dos etapas ya no se muestra.
+- El panel de etapa muestra lo que se abre en la siguiente, y al entrar aparece cada edificio con su nombre.
+- Al tocar un lote vacío, sugiere también lo que solo sirve ahí, como la represa junto al río.
+- **La pantalla final cuenta la partida:** el índice de las cuatro ciudades mes a mes, cuándo entraste a cada etapa y en qué mes cambió la punta. Al pasar el mouse da los puntos de cada una.
+- El índice ya no baja de cero: una rival terminaba con −221 puntos.
+- **Niveles ajustados.** Con las alternativas Normal quedó muy duro (4 de 48), así que las rivales producen algo menos en los tres niveles altos.
+
+**Cómo se probó**
+- 27 pruebas de las reglas en verde, dos nuevas. Estilo y tipos limpios.
+- Cada edificio nuevo visto de cerca dentro del juego. Se corrigieron las grúas del puerto, la luz del casino y la cancha del estadio.
+- 156 partidas simuladas con los valores finales: Aprendiz se gana siempre, Normal una de cada cuatro, y Difícil y Brutal menos de una de cada diez.
+- Una partida entera en Normal con clics de verdad, siguiendo solo los consejos y usando alternativas: 120 meses, 490 clics, 91 obras y cero errores. La ganó una rival con la Gran Vela. Cuadro típico de 18 ms y el peor de 140.
+
+**Pendiente del usuario:** jugar una partida, oír la música y ver el tráiler. El tráiler se grabó antes de estos edificios, así que no salen en él.

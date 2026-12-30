@@ -18,7 +18,7 @@ const DRINKS = 0.1;
 const WANTS = [0, 0, 0.022, 0.045, 0.075] as const;
 const X: Record<Res, 'xEnergy' | 'xWater' | 'xFood' | 'xMaterial' | 'xGoods'> = { energy: 'xEnergy', water: 'xWater', food: 'xFood', material: 'xMaterial', goods: 'xGoods' };
 /** A quien juega contra las máquinas, el nivel le cambia lo que ellas rinden, no lo que rinde quien juega. */
-export const RIVAL_EDGE = { aprendiz: 0.82, normal: 1, dificil: 1.08, brutal: 1.2 } as const;
+export const RIVAL_EDGE = { aprendiz: 0.82, normal: 0.96, dificil: 1.06, brutal: 1.15 } as const;
 
 export interface Site { mult: number; notes: string[] }
 /** Cuánto rinde un edificio en ese lote, y por qué. Sirve igual para uno construido que para uno por construir. */
@@ -34,6 +34,7 @@ export function siteOf(c: City, lot: number, id: string): Site {
     if (near.some((l) => c.terrain[l] === s.near)) { mult *= s.mult; if (s.mult > 1) notes.push(s.hint); } else if (s.else !== undefined) { mult *= s.else; notes.push(s.hint); }
   } else if (id === 'molino') { if (near.length - near.filter((l) => c.lots[l]).length >= 6) { mult *= 1.5; notes.push('Espacio abierto: +50 %'); } }
   else if (id === 'tienda') { if (fam('homes') >= 3) { mult *= 1.4; notes.push('Rodeada de viviendas: +40 %'); } }
+  else if (id === 'reuso') { if (fam('homes') >= 3) { mult *= 1.6; notes.push('Entre viviendas: +60 %'); } }
   else if (id === 'portal') { if (isEdge(lot)) { mult *= 1.4; notes.push('Borde del mapa: +40 %'); } }
   if (id === 'oficinas') {
     const n = Math.min(3, near.filter((l) => builtAt(c, l)?.kind === 'oficinas').length);
@@ -182,7 +183,7 @@ export function stepCity(w: World, c: City): void {
     const u = K(b).uses;
     const fuel = Math.min(u?.material ? fuelM : 1, u?.water ? fuelW : 1);
     b.eff *= fuel;
-    f.energy.made += (K(b).gives?.energy ?? 0) * b.eff * modOf(c, 'xEnergy');
+    f.energy.made += (K(b).gives?.energy ?? 0) * b.eff * (1 - (K(b).cold ?? 0) * cold) * modOf(c, 'xEnergy');
   }
   const fill = rep.homes ? clamp(c.people / rep.homes, 0, 1) : 0;
   const xUse = modOf(c, 'xEnergyUse');
@@ -239,7 +240,7 @@ export function stepCity(w: World, c: City): void {
   const choke = (r: Stock): void => { if (ratio[r] < 1) for (const b of ready) if (K(b).uses?.[r] && !K(b).gives?.energy) b.eff *= 0.1 + 0.9 * ratio[r]; };
   spend('water', made('water')); choke('water');
   spend('material', made('material')); choke('material');
-  spend('food', ready.reduce((a, b) => a + (K(b).gives?.food ?? 0) * b.eff * (b.kind === 'huerta' || b.kind === 'granja' ? 1 - 0.4 * cold : 1), 0) * modOf(c, 'xFood'));
+  spend('food', ready.reduce((a, b) => a + (K(b).gives?.food ?? 0) * b.eff * (1 - (K(b).cold ?? 0) * cold), 0) * modOf(c, 'xFood'));
   spend('goods', made('goods')); choke('goods');
 
   // Comercio automático: primero lo que falta, luego lo que sobra.
@@ -341,7 +342,7 @@ export function stepCity(w: World, c: City): void {
   add('comerciantes', 'No hay qué vender', -24 * shortGoods);
   const reach = quota / Math.max(1, c.people * 0.12);
   add('comerciantes', reach >= 1 ? 'Buen comercio' : 'Poco comercio', reach >= 1 ? Math.min(9, 4 + 2 * reach) : -14 * (1 - reach));
-  const learned = ready.reduce((a, b) => a + (K(b).family === 'services' && K(b).era >= 2 ? (K(b).serves ?? 0) * b.eff : 0), 0) / Math.max(1, c.people);
+  const learned = ready.reduce((a, b) => a + (K(b).family === 'services' && K(b).era >= 2 ? (K(b).serves ?? 0) * (K(b).teaches ?? 1) * b.eff : 0), 0) / Math.max(1, c.people);
   add('tecnicos', learned >= 0.8 ? 'Buena educación' : 'Faltan escuelas', learned >= 0.8 ? 9 : -24 * (0.8 - learned)); add('tecnicos', 'Apagones', -52 * Math.max(darkHomes, darkShops)); add('tecnicos', 'Sin bienes', -22 * shortGoods);
   add('tecnicos', 'Humo', -5 * Math.min(4, rep.smoke)); if (over > 4) add('tecnicos', 'Impuestos altos', -0.7 * (over - 4));
   if (c.policy.ration) { add('barrios', 'Racionamiento', -11); add('obreros', 'Racionamiento', -8); add('tecnicos', 'Racionamiento', -4); }

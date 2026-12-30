@@ -74,7 +74,7 @@ export function bestLot(c: City, id: string): number {
 export function buildFor(w: World, c: City, x: Want): 'done' | 'save' | 'no' {
   // Primero el carbón de las plantas; las obras pueden esperar.
   if (c.rep.fuel < 1.5 && x.weight < 5) return 'save';
-  const fam = KINDS.filter((k) => (x.id ? k.id === x.id : k.family === x.family && !['bateria', 'bolsa', 'vela', 'parque'].includes(k.id)) && k.era <= c.era);
+  const fam = KINDS.filter((k) => (x.id ? k.id === x.id : k.family === x.family && !k.side && !['bolsa', 'vela', 'parque'].includes(k.id)) && k.era <= c.era);
   if (x.family === 'money' && c.era === 4 && !c.buildings.some((b) => b.kind === 'bolsa' || b.next === 'bolsa')) fam.push(kind('bolsa'));
   // Reformar lo viejo sale más barato y no gasta lote.
   if (!x.id) for (const b of c.buildings) {
@@ -84,6 +84,12 @@ export function buildFor(w: World, c: City, x: Want): 'done' | 'save' | 'no' {
   }
   const top = fam.sort((a, b) => b.era - a.era)[0];
   if (!top) return 'no';
+  // A veces, la otra manera: represa si hay río, bosque si hay bosque. Solo donde rinde de verdad.
+  if (!x.id && c.era >= 2 && roll(w.rng) < 0.3) {
+    const other = KINDS.filter((k) => k.side && k.family === x.family && k.id !== 'bateria' && k.era <= c.era && k.era >= top.era - 1 && canBuild(w, c, k.id).ok);
+    const kd = other.length ? pick(w.rng, other) : null, lot = kd ? bestLot(c, kd.id) : -1;
+    if (kd && lot >= 0) { const m = siteOf(c, lot, kd.id).mult; if (m >= 1 && (!kd.site?.terrain || m > 1.2)) return act(w, c.id, { t: 'build', id: kd.id, lot }).ok ? 'done' : 'no'; }
+  }
   for (const kd of fam) {
     if (kd !== top && x.weight < 3.4 && !(kd.era === top.era)) continue;
     const can = canBuild(w, c, kd.id);

@@ -89,7 +89,7 @@ export interface City {
   /** Lo que ha hecho en la partida. */
   tally: { built: number; attacks: number; hits: number; blackouts: number; bought: number; sold: number };
 }
-export interface Hist { people: number[]; confidence: number[]; gdp: number[]; money: number[]; energy: number[] }
+export interface Hist { people: number[]; confidence: number[]; gdp: number[]; money: number[]; energy: number[]; /** Puntos del índice y etapa en cada mes: con esto se cuenta la partida al final. */ index?: number[]; era?: number[] }
 export interface Market { price: Record<Res, number>; flow: Record<Res, number>; hist: Record<Res, number[]>; inflation: number }
 export type NewsTone = 'bien' | 'mal' | 'grave' | 'dato' | 'rival';
 export interface News { month: number; tone: NewsTone; title: string; body: string; city: number }
@@ -245,6 +245,8 @@ export const seasonMonth = (w: World): number => (monthOf(w) + 2) % 12;
 /** Qué tan invierno es, de 0 a 1. */
 export const winter = (w: World): number => { const m = seasonMonth(w); return m === 11 || m === 0 || m === 1 ? 1 : m === 10 || m === 2 ? 0.45 : 0; };
 export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
+/** La fecha de un mes cualquiera de la partida, contando desde cero. */
+export const dateAt = (m: number): string => `${MONTHS[(m + 2) % 12] ?? ''} del año ${Math.floor((m + 2) / 12) + 1}`;
 export const dateOf = (w: World): string => `${MONTHS[seasonMonth(w)] ?? ''}, año ${Math.floor((monthOf(w) + 2) / 12) + 1}`;
 
 export function modOf(c: City, key: ModKey): number {

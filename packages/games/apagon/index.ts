@@ -53,6 +53,7 @@ function month(w: World): void {
     const h = c.hist;
     h.people.push(Math.round(c.people)); h.confidence.push(Math.round(c.confidence)); h.gdp.push(Math.round(c.rep.gdp)); h.money.push(Math.round(c.money));
     h.energy.push(Math.round(c.rep.flow.energy.made - c.rep.flow.energy.need) || 0);
+    (h.index ??= []).push(indexOf(w, c)); (h.era ??= []).push(c.era);
     c.fear = c.confidence < FALL ? c.fear + 1 : 0;
     if (c.human && c.fear > 0) tell(w, 'grave', `${String(FALL_MONTHS - c.fear)} meses para perder la ciudad`, 'La confianza está por el piso. Mira en Gente qué grupo no aguanta más.', c.id);
     if (!c.human && c.fear >= 4) { bail(w, c); for (const b of BLOCS) c.blocs[b] = 48; c.people *= 0.85; c.fear = 0; }
@@ -99,7 +100,7 @@ function vote(w: World): void {
 /** Puntos para cuando se acaba el tiempo, de 0 a 1000. */
 export function indexOf(w: World, c: City): number {
   const ppl = c.people / Math.max(1, w.cities.reduce((a, o) => a + o.people, 0));
-  return Math.round(300 * Math.min(1, shareOf(w, c) / 0.42) + 200 * Math.min(1, ppl / 0.42) + 320 * (c.confidence / 100) + 40 * Math.min(3, c.presidencies) + 11 * c.era - 60 * c.bailouts);
+  return Math.max(0, Math.round(300 * Math.min(1, shareOf(w, c) / 0.42) + 200 * Math.min(1, ppl / 0.42) + 320 * (c.confidence / 100) + 40 * Math.min(3, c.presidencies) + 11 * c.era - 60 * c.bailouts));
 }
 /** Cuántas ciudades le deben a esta más de la mitad de lo que deben. */
 export function creditorOf(w: World, c: City): City[] {

@@ -7,8 +7,9 @@ import CITY from './ciudad.json';
 import { markSvg } from './mark.ts';
 import { Session, options, saveOptions } from './session.ts';
 import type { Sound } from './sound.ts';
+import { readRecap, recap } from './recap.ts';
 interface Hooks { play: (w: World) => void; leave: () => void }
-const LEVELS: [Difficulty, string, string][] = [['aprendiz', 'Aprendiz', 'Las otras tres se equivocan seguido'], ['normal', 'Normal', 'Juegan bien y atacan si te descuidas'], ['dificil', 'Difícil', 'Producen 8 % más y no perdonan'], ['brutal', 'Brutal', 'Producen 20 % más. Suerte']];
+const LEVELS: [Difficulty, string, string][] = [['aprendiz', 'Aprendiz', 'Las otras tres se equivocan seguido'], ['normal', 'Normal', 'Juegan bien y atacan si te descuidas'], ['dificil', 'Difícil', 'Producen 6 % más y no perdonan'], ['brutal', 'Brutal', 'Producen 15 % más. Suerte']];
 const HOME_VIEW = { x: -17, y: 14, z: 0, dist: 214, yaw: 0.03, pitch: 0.07, fov: 0.62 };
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export class Menu {
@@ -25,7 +26,7 @@ export class Menu {
     // El navegador no deja sonar hasta que alguien toque: por eso la puerta.
     this.show('gate', `<button data-m="enter"><span class="mark">${markSvg('#5a5955', 1)}</span><span>Entrar</span></button>`); }
   private roll(): void { this.show('intro', ''); this.rolling = true; this.snd.scene('entrada'); }
-  private show(v: Menu['view'], html: string): void { this.view = v; this.el.hidden = false; this.el.className = v === 'home' ? 'front' : v === 'intro' ? 'bare' : v === 'gate' ? 'gate' : v === 'pause' || v === 'end' ? '' : 'set'; this.el.innerHTML = html; this.el.querySelector<HTMLElement>('nav button, .form button.on, [data-m=enter]')?.focus({ preventScroll: true }); }
+  private show(v: Menu['view'], html: string): void { this.view = v; this.el.hidden = false; this.el.className = v === 'home' ? 'front' : v === 'intro' ? 'bare' : v === 'gate' ? 'gate' : v === 'end' ? 'end' : v === 'pause' ? '' : 'set'; this.el.innerHTML = html; this.el.querySelector<HTMLElement>('nav button, .form button.on, [data-m=enter]')?.focus({ preventScroll: true }); }
   private back(): void { if (this.ses) this.pause(this.ses, this.resume ?? (() => undefined)); else this.home(); }
   home(): void {
     this.go.leave(); this.ses = null; const s = Session.saved();
@@ -49,7 +50,7 @@ export class Menu {
     const how = { hegemonia: 'moviendo casi la mitad del dinero de la región', acreedor: 'comprando las deudas de las demás', liga: 'desde la silla de la Liga', vela: 'con la Gran Vela prendida un año entero', indice: 'con el índice más alto a los diez años', caida: '', quiebra: '' }[o.how];
     const title = o.how === 'caida' ? `${me.name} se quedó sin nadie que le creyera` : o.how === 'quiebra' ? `La Liga se queda con ${me.name}` : win ? `Ganó ${me.name}` : `Ganó ${who.name}`;
     const row = (a: string, b: string): string => `<div><span>${a}</span><span>${b}</span></div>`; this.snd.scene(win ? 'gana' : 'pierde');
-    this.show('end', `<div class="mark" style="width:min(46rem,60vw)"><h2 style="font-size:3.5rem;line-height:3.5rem;font-weight:850">${esc(title)}</h2><p class="sub">${win ? `Lo lograste ${how}, en ${monthOf(w)} meses.` : how ? `Lo hizo ${how}.` : o.how === 'caida' ? 'Seis meses con la confianza por el piso. Se fue hasta el que barría la plaza.' : 'Tres intervenciones. Ya no quedaba qué perdonar.'}</p><div class="rows" style="margin-top:1.25rem;max-width:30rem">${[...w.cities].sort((a, b) => indexOf(w, b) - indexOf(w, a)).map((c) => row(`${esc(c.name)}, ${(c.people * PEOPLE).toLocaleString('es-CO', { maximumFractionDigits: 0 })} habitantes`, `${indexOf(w, c)} puntos`)).join('')}${row('Obras terminadas', String(me.tally.built))}${row('Meses con apagones', String(me.tally.blackouts))}</div></div><nav>${win && monthOf(w) < MATCH_MONTHS + 1 ? '<button data-m="on">Seguir con esta ciudad<small>Sin final</small></button>' : ''}<button data-m="new">Otra partida</button><button data-m="home">Portada</button></nav>`); this.ses = s;
+    this.show('end', `<div class="mark"><h2>${esc(title)}</h2><p class="sub">${win ? `Lo lograste ${how}${o.how === 'indice' ? '' : `, en ${monthOf(w)} meses`}.` : how ? `Lo hizo ${how}.` : o.how === 'caida' ? 'Seis meses con la confianza por el piso. Se fue hasta el que barría la plaza.' : 'Tres intervenciones. Ya no quedaba qué perdonar.'}</p><div class="sum"><div class="rows">${[...w.cities].sort((a, b) => indexOf(w, b) - indexOf(w, a)).map((c) => row(`${esc(c.name)}, ${(c.people * PEOPLE).toLocaleString('es-CO', { maximumFractionDigits: 0 })} habitantes`, `${indexOf(w, c)} puntos`)).join('')}${row('Obras terminadas', String(me.tally.built))}${row('Meses con apagones', String(me.tally.blackouts))}</div>${recap(w)}</div></div><nav>${win && monthOf(w) < MATCH_MONTHS + 1 ? '<button data-m="on">Seguir con esta ciudad<small>Sin final</small></button>' : ''}<button data-m="new">Otra partida</button><button data-m="home">Portada</button></nav>`); this.ses = s; readRecap(this.el, w);
   }
   private act(m: string, v: string): void {
     const p = this.pick;

@@ -19,6 +19,18 @@ describe('APAGÓN: lo que se construye', () => {
       expect(steps).toBe(3);
     }
   });
+  it('las alternativas no se cruzan con la línea que se reforma, y las que piden río rinden solo ahí', () => {
+    const side = KINDS.filter((k) => k.side);
+    expect(side.length).toBeGreaterThanOrEqual(14);
+    for (const k of side) expect(nextTier(k.id)).toBeNull();
+    for (const k of KINDS) expect(nextTier(k.id)?.side ?? false).toBe(false);
+    const c = you(fresh()), wet = c.terrain.findIndex((t, l) => t !== 'river' && around(l).some((m) => c.terrain[m] === 'river')), dry = c.terrain.findIndex((t, l) => t !== 'river' && !around(l).some((m) => c.terrain[m] === 'river'));
+    for (const id of ['represa', 'pesquera', 'muelle']) { expect(siteOf(c, wet, id).mult).toBeCloseTo(1); expect(siteOf(c, dry, id).mult).toBeLessThan(0.5); }
+  });
+  it('el índice y la etapa quedan anotados cada mes para contar la partida al final', () => {
+    const w = fresh(); months(w, 5);
+    for (const c of w.cities) { expect(c.hist.index).toHaveLength(c.hist.people.length); expect(c.hist.era?.at(-1)).toBe(c.era); expect(Math.min(...c.hist.index!)).toBeGreaterThanOrEqual(0); }
+  });
   it('ningún edificio ni doctrina repite nombre, y cada etapa ofrece tres doctrinas', () => {
     expect(new Set(KINDS.map((k) => k.name)).size).toBe(KINDS.length);
     for (const e of ERAS) expect(DOCTRINES.filter((d) => d.era === e.era)).toHaveLength(3);
