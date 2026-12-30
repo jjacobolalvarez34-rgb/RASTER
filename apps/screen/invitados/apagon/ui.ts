@@ -2,7 +2,7 @@
 import {
   BLOCS, BLOC_NAME, CALM_MONTHS, DOCTRINES, PERKS, ROUNDS, ERAS, FAMILIES, FAMILY_NAME, GRID_NAME, HEGEMONY, KINDS, LOAD_LIMIT, LOTS, MATCH_MONTHS, MAX_HIRED, OPS, PEOPLE, RES, RES_NAME, SIDE, TICKS, VOTES, WORKING,
   goalOf, roundLeft, standing, around, at, balanceOf, bankDebt, busy, canBuild, canOp, canPlace, canUpgrade, caughtChance, creditOf, creditorOf, crewPrice, crewWage, crews, dateOf, debtOf, eraNeeds, eventOf, feeOf, giftPrice, indexOf, kind, loadOf, monthOf, nextTier, nextVote,
-  opPrice, pact, pactMood, persona, planOf, priceOf, rateOf, repairPrice, riskOf, shareOf, siegeOn, siteOf, smokeAt, spareOf, topUp, upkeepOf, votesOf, wants, wayOut, weights,
+  opPrice, pact, pactMood, persona, planOf, priceOf, rateOf, repairPrice, riskOf, shareOf, siegeOn, siteOf, smokeAt, spareOf, topUp, upkeepOf, votesOf, wants, wayOut, winners, weights,
   type Bloc, type City, type Cmd, type Family, type Goal, type Grid, type Kind, type Op, type Res, type Stock, type TradeMode, type World,
 } from './rules.ts';
 import type { Engine } from './engine.ts';
@@ -132,9 +132,9 @@ export class Ui {
   }
   /** Entre ronda y ronda: cómo quedó, qué sigue y una ayuda para eso. */
   private recess(): string {
-    const w = this.w, r = w.round!, q = w.recess!, g = goalOf(q.log.goal), next = goalOf(q.next), mine = q.log.rows.findIndex((x) => x.city === 0), first = w.cities[q.log.rows[0]!.city]!;
+    const w = this.w, r = w.round!, q = w.recess!, g = goalOf(q.log.goal), next = goalOf(q.next), mine = q.log.rows.findIndex((x) => x.city === 0), top = winners(w, q.log), many = q.log.rows.filter((x) => x.points === q.log.rows[0]!.points).length, won = mine < many;
     const rows = q.log.rows.map((x) => `<tr class="${x.city ? '' : 'me'}"><td>${esc(w.cities[x.city]!.name)}</td><td>${mark(g, x.value)}</td><td>${sign(x.points) || '0'}</td><td>${r.points[x.city] ?? 0}</td></tr>`).join('');
-    return `<div class="slab recess"><span class="k">Se cerró la ronda ${r.n} de ${ROUNDS}: ${g.name}</span><h2>${mine === 0 ? `Ganó ${esc(first.name)}` : `Ganó ${esc(first.name)}. Quedaste de ${PLACE[mine]!.toLowerCase()}`}</h2><table class="board"><thead><tr><th>Ciudad</th><th>${g.unit}</th><th>Puntos</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="next"><span class="k">Sigue la ronda ${r.n + 1}${r.n + 1 === ROUNDS ? ', la última. Vale doble' : ''}</span><h3>${next.name}</h3><p>${next.says}</p></div><span class="k">Escoge una ayuda para empezar</span><div class="choices">${q.perks.map((id) => { const p = PERKS.find((x) => x.id === id)!; return `<button class="choice" data-do="perk" data-v="${id}"><b>${p.name}</b><p>${p.says}</p></button>`; }).join('')}</div></div>`;
+    return `<div class="slab recess"><span class="k">Se cerró la ronda ${r.n} de ${ROUNDS}: ${g.name}</span><h2>${many > 1 ? 'Empataron' : 'Ganó'} ${esc(top)}${won ? '' : `. Quedaste de ${PLACE[mine]!.toLowerCase()}`}</h2><table class="board"><thead><tr><th>Ciudad</th><th>${g.unit}</th><th>Puntos</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="next"><span class="k">Sigue la ronda ${r.n + 1}${r.n + 1 === ROUNDS ? ', la última. Vale doble' : ''}</span><h3>${next.name}</h3><p>${next.says}</p></div><span class="k">Escoge una ayuda para empezar</span><div class="choices">${q.perks.map((id) => { const p = PERKS.find((x) => x.id === id)!; return `<button class="choice" data-do="perk" data-v="${id}"><b>${p.name}</b><p>${p.says}</p></button>`; }).join('')}</div></div>`;
   }
 
   // ---------- abajo ----------

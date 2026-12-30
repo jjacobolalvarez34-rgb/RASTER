@@ -8731,3 +8731,4 @@ Las reglas y lo que se dejó por fuera están en D-176.
 - **Partida nueva avisa** que reemplaza la guardada, y dice cuál es. Antes la borraba sin decir nada.
 
 **Cómo se probó:** vistas las tres pantallas a 1366 × 768. Un final repetido no se anota dos veces. Tipos y estilo limpios.
+- Revisado también a 1024 × 640 y 1920 × 1080. En pantallas bajitas la meta de la ronda se acorta para no tapar lo urgente. Si dos ciudades empatan una ronda, ahora dice las dos.

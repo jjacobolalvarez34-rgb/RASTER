@@ -24,7 +24,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'gente', name: 'Llega gente', says: 'Gana la ciudad que más habitantes sume en la ronda.', unit: 'personas', how: 'cambio', of: (c) => c.people * 10, from: 1, build: 'homes' },
   { id: 'obras', name: 'Pura obra', says: 'Gana la que más obras termine.', unit: 'obras', how: 'cambio', of: (c) => c.tally.built, from: 1, build: 'homes' },
   { id: 'plaza', name: 'La plaza contenta', says: 'Gana la confianza más alta, en promedio de los nueve meses.', unit: 'de confianza', how: 'promedio', digits: 1, of: (c) => c.confidence, from: 1, build: 'services' },
-  { id: 'luz', name: 'Luz de sobra', says: 'Gana la que más energía genere por encima de lo que gasta. Un apagón pesa.', unit: '% de sobra', how: 'promedio', of: (c) => { const e = c.rep.flow.energy; return Math.min(150, 100 * (e.made / Math.max(5, e.need) - 1)) - (c.rep.dark ? 40 : 0); }, from: 1, build: 'energy' },
+  { id: 'luz', name: 'Luz de sobra', says: 'Gana la que más energía genere por encima de lo que gasta. Un apagón pesa.', unit: '% de sobra', how: 'promedio', of: (c) => { const e = c.rep.flow.energy; return Math.min(400, 100 * (e.made / Math.max(5, e.need) - 1)) - (c.rep.dark ? 40 : 0); }, from: 1, build: 'energy' },
   { id: 'plata', name: 'Que se mueva la plata', says: 'Gana la que más dinero mueva en toda la ronda.', unit: 'de movimiento', how: 'suma', of: (c) => c.rep.gdp, from: 2, build: 'money' },
   { id: 'caja', name: 'La caja llena', says: 'Cuenta el dinero que tengas el último día, menos lo que debas.', unit: 'en caja', how: 'final', of: (c) => c.money - debtOf(c), from: 2, build: 'money' },
   { id: 'afuera', name: 'Vender afuera', says: 'Gana la que más unidades venda a las otras ciudades.', unit: 'vendidas', how: 'cambio', of: (c) => c.tally.sold, from: 2, build: 'trade' },
@@ -77,15 +77,17 @@ export function standing(w: World): { city: number; value: number }[] {
   const v = w.cities.map((c, i) => ({ city: c.id, value: g.how === 'final' ? g.of(c) : g.how === 'cambio' ? g.of(c) - (r.base[i] ?? 0) : g.how === 'suma' ? (r.sum[i] ?? 0) : (r.sum[i] ?? 0) / k }));
   return v.sort((a, b) => (g.low ? a.value - b.value : b.value - a.value) || a.city - b.city);
 }
+/** Quién ganó una ronda, o quiénes, si empataron. */
+export const winners = (w: World, q: RoundLog): string => { const n = q.rows.filter((x) => x.points === q.rows[0]!.points).map((x) => w.cities[x.city]!.name); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]!}` : n[0]!; };
 export function monthOfRound(w: World): void {
   const r = w.round; if (!r) return; const g = goalOf(r.goal);
   w.cities.forEach((c, i) => { r.sum[i] = (r.sum[i] ?? 0) + g.of(c); }); r.months++;
   if (r.months < ROUND_MONTHS) return;
-  const last = r.n >= ROUNDS, list = standing(w), at = (v: number): number => list.findIndex((q) => Math.abs(q.value - v) < 1e-6);
+  const last = r.n >= ROUNDS, list = standing(w), at = (v: number): number => list.findIndex((q) => Math.abs(q.value - v) < 0.05);
   // Empate: las dos se llevan el puesto de arriba.
   const rows = list.map((q) => ({ ...q, points: PRIZE[at(q.value) as 0 | 1 | 2 | 3] * (last ? 2 : 1) })), log: RoundLog = { goal: r.goal, rows };
   for (const q of rows) r.points[q.city] = (r.points[q.city] ?? 0) + q.points; r.log.push(log);
-  const first = w.cities[rows[0]!.city]!; tell(w, first.human ? 'bien' : 'rival', `Ronda ${String(r.n)}: ${first.name}`, `Ganó "${g.name}" y se lleva ${String(rows[0]!.points)} puntos.`, first.id);
+  const first = w.cities[rows[0]!.city]!, both = winners(w, log); tell(w, first.human ? 'bien' : 'rival', `Ronda ${String(r.n)}: ${both}`, `${both === first.name ? 'Ganó' : 'Ganaron'} "${g.name}" y se ${both === first.name ? 'lleva' : 'llevan'} ${String(rows[0]!.points)} puntos.`, first.id);
   if (last) return;
   const used = r.log.map((q) => q.goal), next = draw(w, r.n + 1, used), good = PERKS.filter((p) => p.fit.includes(next)), sure = pick(w.rng, good), bag = PERKS.filter((p) => p !== sure), perks = [sure.id];
   while (perks.length < 3) perks.push(bag.splice(Math.floor(roll(w.rng) * bag.length), 1)[0]!.id);
