@@ -1,6 +1,7 @@
 // APAGÓN: arranque. Une la ciudad dibujada, las reglas, la interfaz y el sonido.
 import './ui.css';
 import { LENS } from './camera.ts';
+import { MOST } from './region.ts';
 import { Engine, lotX, lotZ } from './engine.ts';
 import { Guide } from './guide.ts';
 import { Menu } from './menu.ts';
@@ -27,7 +28,7 @@ function play(w: World): void {
   const hum = (): void => { snd.mood(s.me.confidence, s.me.rep.dark / Math.max(1, s.me.buildings.length), Math.max(0, Math.min(1, (330 - eng.cam.now.dist) / 260))); }; hum();
   u.onMenu = () => { s.hold('menu', true); s.save(); root.hidden = true; menu.pause(s, () => { s.hold('menu', false); root.hidden = false; }); };
   u.onEnd = () => { root.hidden = true; menu.end(s); }; u.onEra = (e) => { snd.scene(`era${e as 1}`); snd.sfx('era'); eng.cam.go({ dist: 330, pitch: 0.42 }); };
-  snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.goal.yaw = Math.PI / 4; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: LENS }); s.save(); u.refresh();
+  snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.free = false; eng.cam.most = w.lesson ? 620 : MOST * (innerWidth < innerHeight ? 1.5 : 1); eng.cam.goal.yaw = Math.PI / 4; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: LENS }); s.save(); u.refresh();
   if (w.lesson) guide = new Guide(w.lesson, u, s, eng, snd, { next: (n) => { menu.lesson(n); }, leave: () => { menu.learn(); }, fresh: () => { menu.found(); } });
 }
 const menu = new Menu(home, eng, snd, { play, leave: () => { guide?.close(); guide = null; ses = null; ui = null; root.hidden = true; } });
@@ -43,7 +44,7 @@ canvas.addEventListener('pointermove', (e) => {
 const up = (e: PointerEvent): void => { const p = held.get(e.pointerId); held.delete(e.pointerId); if (p && moved < 6 && ui && e.type === 'pointerup') { if (p.b === 2) ui.back(); else if (p.b === 0) ui.tap(e.clientX, e.clientY, e.shiftKey || e.ctrlKey); } };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => ui?.leave());
 canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); });
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!ui) return; ui.seenCam++; const f = Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), h = eng.pick(e.clientX / innerWidth, e.clientY / innerHeight); if (f < 1 && h >= 0) { const g = eng.cam.goal, k = (1 - f) * 0.7; g.x += (lotX(h) - g.x) * k; g.z += (lotZ(h) - g.z) * k; } eng.cam.zoom(f); }, { passive: false });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!ui) return; ui.seenCam++; const f = Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), at = [e.clientX / innerWidth, e.clientY / innerHeight] as const, g = eng.cam.goal, h = g.dist > 620 ? -1 : eng.pick(...at), to = f >= 1 ? null : h >= 0 ? { x: lotX(h), z: lotZ(h) } : g.dist > 620 ? eng.ground(...at) : null; if (to) { const k = (1 - f) * (h >= 0 ? 0.7 : 1); g.x += (to.x - g.x) * k; g.z += (to.z - g.z) * k; } eng.cam.zoom(f); }, { passive: false });
 addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type === 'text') return; if (menu.key(e)) return; const k = e.key.toLowerCase(); if (!ui || !ses || e.ctrlKey || e.metaKey || e.altKey) return;
   if ('wasdqe'.includes(k) || k.startsWith('arrow')) { keys.add(k); e.preventDefault(); return; }

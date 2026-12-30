@@ -7,8 +7,9 @@ import { drawAtlas } from './atlas.ts';
 import { alive } from './alive.ts';
 import { options } from './session.ts';
 import { MAKES, crane, hills, skyline, wild } from './builds.ts';
-import { Camera, FAR, NEAR, type Shot } from './camera.ts';
+import { Camera, FAR, type Shot } from './camera.ts';
 import { Kit, type Built, type Cube, type Glow } from './kit.ts';
+import { COAST, land, layout, town, townKey, type Spot } from './region.ts';
 import { sceneKey, situationsOf, type Situation } from './scenes.ts';
 import * as S from './shaders.ts';
 import { lookAtEra, type Look } from './skins.ts';
@@ -85,8 +86,12 @@ export class Engine {
   private roads: Roads = { h: new Uint8Array(LOTS), v: new Uint8Array(LOTS) };
   private readonly lots: Lot[] = Array.from({ length: LOTS }, () => ({ key: '', main: null, built: null, rot: 0, crane: null, craneTop: 0, lit: 1, litTo: 1, grow: 1e4, growTo: 1e4, wear: 0, fear: 0, smoke: false, down: false, fire: 0, fresh: 0, glows: [], tint: [0, 0, 0, 0], dirty: false, work: false }));
   private far: { pack: Pack; x: number; z: number; rot: number; lit: number; id: number; key: string }[] = [];
+  /** Dónde queda cada ciudad de la región, vista desde la que se mira. */
+  spots: Spot[] = [];
   /** Lo que está pasando ahora en la ciudad que se mira. */
   now: Situation[] = []; private nowKey = ''; /** Los lotes donde hay una escena: se les quitan los árboles y las piedras. */ private cleared = new Set<number>();
+  /** Cuánto se corrió la región para dejar en el centro la ciudad que se mira. */
+  private shift: [number, number] = [0, 0];
   private frontKey = ''; private farKey = ''; private terrainKey = ''; private landKey = '';
   private city: City | null = null; private world: World | null = null;
   private size: Size | null = null;
@@ -137,7 +142,7 @@ export class Engine {
     this.box = this.buffer(new Float32Array(cube));
     this.empty = gl.createVertexArray();
     const flat = (r: number): WebGLVertexArrayObject => { const v = gl.createVertexArray(); gl.bindVertexArray(v); this.buffer(new Float32Array([-r, -r, r, -r, -r, r, r, r])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); return v; };
-    this.plane = flat(1100); this.frameVao = flat(1);
+    this.plane = flat(6000); this.frameVao = flat(1);
     this.tNoise = this.tex(256, 256, gl.RGBA8, gl.LINEAR, gl.REPEAT, 9);
     this.tAtlas = this.tex(1024, 1280, gl.SRGB8_ALPHA8, gl.LINEAR, gl.CLAMP_TO_EDGE, 8);
     this.tShadow = this.tex(SHADOW, SHADOW, gl.DEPTH_COMPONENT24, gl.LINEAR);
@@ -251,8 +256,10 @@ export class Engine {
   }
   /** Las otras ciudades se ven al fondo, más grandes y más prendidas según cómo les va. */
   private horizon(w: World, c: City): void {
+    this.spots = this.staged ? [] : layout(w, c.id); const own = this.spots.find((s) => s.id === 0); this.shift = own ? [-own.x, -own.z] : [0, 0];
     const others = w.cities.filter((o) => o.id !== c.id), base = `${w.seed}/${c.id}${this.staged ? 's' : ''}`;
-    if (base !== this.farKey) { this.farKey = base; for (const f of this.far) this.drop(f.pack); const h = hills(w.seed + c.id * 7); this.far = [{ pack: this.pack(h.cubes, h.top), x: 0, z: 0, rot: 0, lit: 0, id: -1, key: '' }]; }
+    if (base !== this.farKey) { this.farKey = base; for (const f of this.far) this.drop(f.pack); const h = this.staged ? hills(w.seed + c.id * 7) : land(w); this.far = [{ pack: this.pack(h.cubes, h.top), x: -this.shift[0], z: -this.shift[1], rot: 0, lit: 0, id: -1, key: '' }]; }
+    if (!this.staged) { this.towns(w, others); return; }
     let made = false;
     others.forEach((o, i) => {
       const key = `${o.era}.${Math.round(Math.sqrt(o.people) / 7)}`, lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length)); let f = this.far.find((q) => q.id === o.id);
@@ -260,6 +267,15 @@ export class Engine {
       if (!f || (f.key !== key && !made)) { made = !!f; const s = skyline(w.seed * 3 + o.id * 101, Math.min(1, o.people / 4200), o.era), a = this.staged ? 3.5 + i * 0.95 + c.id * 0.6 : [Math.PI, Math.PI / 2, 0, -Math.PI / 2][edgeOf(c, o.id)]! + 0.1 * (i - 1), off = this.staged ? 660 : 610, pack = this.pack(s.cubes, s.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: Math.sin(a) * off, z: Math.cos(a) * off, rot: a, lit: 1, id: o.id, key }; this.far.push(f); } }
       f.lit = lit;
     });
+  }
+  /** Las otras ciudades, con los edificios que de verdad tienen. Una por vez, para que no se sienta. */
+  private towns(w: World, others: City[]): void {
+    let made = false;
+    for (const o of others) {
+      const s = this.spots.find((q) => q.id === o.id)!, key = townKey(o); let f = this.far.find((q) => q.id === o.id);
+      if (!f || (f.key !== key && !made)) { made = !!f; const t = town(o, (x, z) => Math.abs(s.x + x - this.riverAt(s.z + z)) < 30), pack = this.pack(t.cubes, t.top); if (f) { this.drop(f.pack); f.pack = pack; f.key = key; } else { f = { pack, x: s.x, z: s.z, rot: 0, lit: 1, id: o.id, key }; this.far.push(f); } }
+      f.lit = o.dead ? 0.05 : 1 - 0.8 * Math.min(1, o.rep.dark / Math.max(1, o.buildings.length));
+    }
   }
   /** Arma lotes pendientes sin pasarse de `ms` milisegundos. */
   private build(ms: number): boolean {
@@ -354,7 +370,7 @@ export class Engine {
     if (k < 1) { gl.enable(gl.BLEND); gl.blendColor(k, k, k, k); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); } else gl.disable(gl.BLEND);
     this.tri(); gl.disable(gl.BLEND);
   }
-  private skin(p: Prog): Prog { const gl = this.gl, k = this.look; gl.uniform3fv(p.u('TM'), k.m); gl.uniform4fv(p.u('TP'), k.p); gl.uniform3fv(p.u('TG'), k.g); return p.f('st', this.mood).f('T', this.time).f('fz', this.staged ? 0 : Math.max(0, this.cam.reach - 160) * 0.95); }
+  private skin(p: Prog): Prog { const gl = this.gl, k = this.look; gl.uniform3fv(p.u('TM'), k.m); gl.uniform4fv(p.u('TP'), k.p); gl.uniform3fv(p.u('TG'), k.g); return p.f('st', this.mood).f('T', this.time).f('fz', this.staged ? 0 : Math.max(0, this.cam.reach - 160) * 0.95 + Math.max(0, this.cam.now.dist - 500) * 0.75); }
 
   private shadow(d: V3): void {
     const gl = this.gl, { x, z, dist } = this.cam.now, k = Math.min(250, Math.max(95, dist * 0.95)), c: V3 = [x, 20, z], up: V3 = Math.abs(d[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0];
@@ -377,10 +393,10 @@ export class Engine {
     list.sort((a, b) => a[0] - b[0]); let count = 0;
     for (const [d, l] of list) {
       const q = this.lots[l]!; p.f('uS', q.lit, q.wear, q.lit > 0.05 ? q.lit : 0, 0).f('uTint', ...q.tint);
-      this.draw(p, q, l, (k) => { const n = full ? (d > 230 ? Math.max(k.big, Math.floor(k.n * 0.7)) : k.n) : d < 170 * det ? k.n : Math.max(k.big, Math.floor(k.n * (d < 260 * det ? 0.75 : 0.45))); count += n; return n; });
+      this.draw(p, q, l, (k) => { const n = this.cam.now.dist > 1000 ? k.big : full ? (d > 230 ? Math.max(k.big, Math.floor(k.n * 0.7)) : k.n) : d < 170 * det ? k.n : Math.max(k.big, Math.floor(k.n * (d < 260 * det ? 0.75 : 0.45))); count += n; return n; });
     }
     p.f('uTint', 0, 0, 0, 0);
-    for (const f of this.far) if (f.id < 0 || sees(fr, f.x, 40, f.z, 180)) { p.f('uO', f.x, 0, f.z).f('uR', Math.cos(f.rot), Math.sin(f.rot)).f('uGrow', 1e4).f('uS', f.lit, 0, f.lit, 0); gl.bindVertexArray(f.pack.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, f.pack.n); count += f.pack.n; }
+    for (const f of this.far) if (f.id < 0 || sees(fr, f.x, 40, f.z, this.staged ? 180 : 420)) { p.f('uO', f.x, 0, f.z).f('uR', Math.cos(f.rot), Math.sin(f.rot)).f('uGrow', 1e4).f('uS', f.lit, 0, f.lit, 0); gl.bindVertexArray(f.pack.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, f.pack.n); count += f.pack.n; }
     if (this.staged) this.drawWin(p);
     this.stats.cubes = count;
     if (this.staged) {
@@ -391,7 +407,7 @@ export class Engine {
       this.drawWin(p); gl.frontFace(gl.CCW); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     }
     gl.disable(gl.CULL_FACE);
-    const g = this.skin(this.p.ground.use()); g.f('uSea', this.staged ? this.sea : 1e6); g.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).f('uEra', this.era).f('uTraffic', this.traffic).t('sh', 0, this.tShadow).t('no', 3, this.tNoise).t('lm', 4, this.tMap).t('tG', 5, this.tG).t('tW', 6, this.tW).t('tO', 7, this.tO);
+    const g = this.skin(this.p.ground.use()); g.f('uSea', this.staged ? this.sea : COAST - this.shift[1]); g.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).f('uEra', this.era).f('uTraffic', this.traffic).t('sh', 0, this.tShadow).t('no', 3, this.tNoise).t('lm', 4, this.tMap).t('tG', 5, this.tG).t('tW', 6, this.tW).t('tO', 7, this.tO);
     gl.uniform1fv(g.u('rv'), this.river); gl.bindVertexArray(this.plane); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
     this.skin(this.p.sky.use()).f('F', ...m.F).f('R', ...m.R).f('U', ...m.U).f('ta', m.as / m.t, 1 / m.t).f('uSun', ...this.look.dir).t('no', 3, this.tNoise); this.tri();
   }
@@ -405,7 +421,7 @@ export class Engine {
   private present(s: Size, k: number): void {
     const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, s.w, s.h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     this.skin(this.p.final.use()).t('t', 0, s.acc.tex).t('tv', 4, s.hi[0].tex).t('b1', 1, s.b[0]!.tex).t('b2', 2, s.b[2]!.tex).f('mz', k).f('uDim', this.dim).f('res', s.w, s.h); this.tri();
-    const m = this.cam.shot(s.w, s.h), dz = this.depth ?? s.mov.d, le = [this.cam.now.ap * k, m.t, NEAR, FAR];
+    const m = this.cam.shot(s.w, s.h), dz = this.depth ?? s.mov.d, le = [this.cam.now.ap * k, m.t, this.cam.near, FAR];
     const common = (p: Prog): Prog => this.skin(p.use()).m('VP', m.VP).f('res', s.w, s.h).f('le', ...le).f('eye', ...m.eye).f('L', ...this.look.dir).f('Lc', ...this.lit()).f('fo', this.cam.focus).t('dz', 0, dz).t('no', 3, this.tNoise);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     // Marcos en el suelo.
@@ -502,6 +518,8 @@ export class Engine {
   }
 
   // ---------- preguntas de la interfaz ----------
+  /** Qué punto del suelo hay bajo la pantalla. */
+  ground(u: number, v: number): { x: number; z: number } | null { const s = this.size; if (!s) return null; const { eye, dir } = this.cam.ray(u, v, s.w, s.h); if (dir[1] > -0.01) return null; const t = -eye[1] / dir[1]; return { x: eye[0] + dir[0] * t, z: eye[2] + dir[2] * t }; }
   /** Qué lote hay bajo un punto de la pantalla (0 a 1). −1 si ninguno. Con `flat` solo mira el suelo: al construir, una torre no tapa el lote de atrás. */
   pick(u: number, v: number, flat = false): number {
     const s = this.size; if (!s) return -1; const { eye, dir } = this.cam.ray(u, v, s.w, s.h); let best = -1, bt = 1e9;

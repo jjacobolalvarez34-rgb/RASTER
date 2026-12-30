@@ -77,7 +77,7 @@ float frame(vec2 a,float r,float th){vec2 k=abs(a);float d=max(max(k.x,k.y)-r,(k
 void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+${MID}.5,li=floor(lc),a=(fract(lc)-.5)*P;bool in_=all(greaterThanEqual(li,vec2(0)))&&all(lessThan(li,vec2(${SIDE})));
  vec4 z=texture(no,g*.013),z1=texture(no,g*.06),z2=texture(no,g*.31);vec4 tw=texture(tW,g/uCity+.5);if(!in_)tw=vec4(0,0,.25*z.g,1);
  vec3 E=vec3(0);float gl=0.;
- vec3 b=mix(TG[0],TG[0]*vec3(1.20,1.12,.78),smoothstep(.35,.7,z.r));b*=.62+.75*z1.r;b*=.75+.5*z2.g;
+ vec3 b=mix(TG[0],TG[0]*vec3(1.20,1.12,.78),smoothstep(.35,.7,z.r));b*=.62+.75*z1.r;if(!in_&&uSea>1000.){vec4 zz=texture(no,g*.0009+.37),z4=texture(no,g*.0031);b*=.55+.55*zz.r;b=mix(b,b*vec3(1.32,1.02,.74),smoothstep(.42,.66,z4.r*.6+zz.g*.4));}b*=.75+.5*z2.g;
  float fur=.5+.5*sin((g.x*.35+g.y)*2.1);b*=.82+.36*texture(no,g*.11+.3).g;b=mix(b,mix(TG[1],TG[2],.55*fur+.3*z1.g),smoothstep(.25,.7,tw.r+(z1.r-.5)*.5));
  b=mix(b,TG[3]*(.6+.8*z2.r),smoothstep(.3,.7,tw.g+(z1.g-.5)*.6));b=mix(b,b*vec3(.55,.62,.5),smoothstep(.2,.8,tw.b));
  vec4 me=lot(li);vec2 sx=sign(a);float bx=max(me.r,lot(li+vec2(sx.x,0)).r),bz=max(me.r,lot(li+vec2(0,sx.y)).r),bd=max(max(bx,bz),lot(li+sx).r);
@@ -89,10 +89,10 @@ void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+${MID}.5,li=floor(lc),
   float dash=step(fract((r1>.5?g.y:g.x)*.16),.5);b+=vec3(.10)*paved*(1.-side)*smoothstep(.13,.05,dist)*dash*step(min(e.x+step(r1+r3,.5)*9.,e.y+step(r2+r3,.5)*9.),.2);}
  else if(me.r>.5)b=mix(vec3(.105,.098,.078),vec3(.050,.050,.048),paved)*(.7+.6*z1.r);
  if(tw.a>.01&&road<.5){b=mix(b,b*vec3(.40,.46,.44),smoothstep(.35,.65,tw.a));if(in_)b=mix(b,vec3(.62,.57,.46),smoothstep(.030,.018,abs(tw.a-.5))*step(.42,fract((g.x+g.y)*.09)));}
- float rd=river(g);float hw=9.+min(26.,max(0.,max(abs(g.x),abs(g.y))-${(SIDE * 34) / 2 + 19}.)*.08);float wet=0.;
+ float rd=river(g);float hw=9.+min(uSea<1000.?26.:5.,max(0.,max(abs(g.x),abs(g.y))-${(SIDE * 34) / 2 + 19}.)*.08);float wet=0.;
  if(rd<hw+3.4){float bank=rd+(z1.r-.5)*2.6;if(road>.5&&rd<hw+1.){b=mix(b,mix(vec3(.16,.11,.07),TM[0],paved)*(.75+.5*step(.1,fract(g.x*.5+g.y*.5))),.8);}else{b=mix(b,TG[3]*.8,smoothstep(hw+3.,hw+1.,bank));wet=smoothstep(hw+.5,hw-.4,bank);b=mix(b,TG[4]*(.6+.5*z.r),wet);}}
  b=mix(b,vec3(.60,.65,.70)*TG[7].z,(1.-wet)*(1.-road*.55)*snow(z1.r*.6+z2.g*.45));
- float mar=step(uSea,g.y);if(mar>.5){b=mix(TG[3]*.35,TG[4]*.35,smoothstep(uSea,uSea+.6,g.y));road=0.;gl=0.;wet=smoothstep(uSea,uSea+.6,g.y);z1=mix(z1,texture(no,g*vec2(.02,.12)),.8);}
+ float mar=step(uSea+(uSea<1000.?0.:sin(g.x*.006)*46.+sin(g.x*.017+1.)*19.+(z.r-.5)*60.),g.y);if(mar>.5){b=mix(TG[3]*.35,TG[4]*.35,smoothstep(uSea,uSea+.6,g.y));road=0.;gl=0.;wet=smoothstep(uSea,uSea+.6,g.y);z1=mix(z1,texture(no,g*vec2(.02,.12)),.8);}
  float vi=shade(w,vec3(0,1,0));vec3 I=Lc*vi*L.y*2.6*(1.-.5*wet)+haze(0.)*1.6;
  vec3 lmC=texture(lm,g/uCity+.5).rgb;I+=lmC*3.2;
  if(road>.5){

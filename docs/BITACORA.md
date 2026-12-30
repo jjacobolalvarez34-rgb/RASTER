@@ -9054,3 +9054,20 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** foto de los 44 sucesos y cartas, uno por uno, y el recorrido completo en 1366×681: carta, ver, volver y decidir, con el navegador pidiendo movimiento reducido. Sin errores. 43 pruebas, tipos y estilo en verde. El capítulo 3 del tutorial, que se había caído una vez en el Paso 268, pasó completo en 36 segundos. De los problemas sin carta solo se miraron en pantalla la protesta y los robos. Falta verlo en un celular.
 
 **Qué sigue:** alejarse hasta ver la región con las otras ciudades.
+
+## 2026-12-30 — Paso 270: APAGÓN, alejarse hasta ver la región
+
+**Por qué:** el dueño quiere alejarse, ver la región o el continente con las otras ciudades, y poder ir a verlas.
+
+**Qué se hizo**
+- **La rueda ya no se detiene en el borde de la ciudad:** se sigue alejando hasta ver las cuatro, con el río, las carreteras, los sembrados, el monte, la cordillera y el mar al sur (`region.ts`). También con el botón «Región» del mapa o la tecla M.
+- **Las otras ciudades son las de verdad:** se dibujan con los edificios que tienen en ese momento, así que se ve cuando una crece.
+- **Una ficha por ciudad:** puesto, etapa, habitantes, cuánto mueve y lo más importante que está haciendo. Si está por ganar o viene por tu frontera, sale en rojo.
+- **Se puede ir:** con el botón, tocando la ciudad o solo acercándose. Para entrar hay que haberla espiado; si no, la cámara se queda afuera y lo dice.
+- En el tutorial no se puede alejar, para no perderse.
+
+**Cómo se probó:** en 1366×681, ida y vuelta a Puerto Umbra con el botón. En tamaño de celular, de pie y acostado, entrada a Cénit acercándose, antes y después de espiarla. La portada sigue igual y el capítulo 5 del tutorial pasó completo. En la ciudad, 16,7 ms por cuadro con el método del Paso 268; en otra medida, con la partida andando, la región salió más liviana que la ciudad (33 contra 48). Tipos y estilo en verde; las reglas no cambiaron. Falta un celular de verdad.
+
+**Se sabe y queda así:** visto desde otra ciudad, el lado por donde a ella la empujan puede no coincidir con dónde se ve tu ciudad, porque las reglas le dan a cada una su propio norte.
+
+**Qué sigue:** el mapa, las gráficas, que se note cómo van las otras y el orden de la interfaz.

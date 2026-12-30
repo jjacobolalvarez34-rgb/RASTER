@@ -40,7 +40,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     3. [ ] **La música le gustó mucho tal como es.** Se conservan las piezas; lo que mejora son los instrumentos o sonidos.
     4. [ ] Algunos efectos de sonido no le convencen y hacen falta muchos más.
     5. [hecho, Paso 269; falta que lo vea] **Las noticias se ven en la ciudad:** cuando pasa algo, que haya una situación visible de lo que describe, si es posible.
-    6. [ ] **Alejarse hasta ver la región o el continente:** ahí están las otras ciudades y se puede ir a verlas.
+    6. [hecho, Paso 270; falta que lo vea] **Alejarse hasta ver la región o el continente:** ahí están las otras ciudades y se puede ir a verlas.
     7. [ ] **Mejorar el mapa:** debe mostrar información prominente. Dice que se está dando cuenta de varias cosas del mapa: preguntarle cuáles.
     8. [ ] **Más información explicada con gráficas,** no solo con números y texto.
     9. [ ] **Conciencia de las otras ciudades:** cuando otra gana, no se vio venir. Lo secreto sigue siendo del espionaje, pero tiene que notarse cómo van.

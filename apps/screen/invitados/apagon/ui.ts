@@ -8,6 +8,7 @@ import {
 import type { Engine } from './engine.ts';
 import { lotX, lotZ } from './engine.ts';
 import { MiniMap } from './minimap.ts';
+import { NEARBY, RegionCards, WIDE } from './region.ts';
 import { Signs, signsOf, type Sign } from './signs.ts';
 import { icon } from './icons.ts';
 import { options, saveOptions, type Session } from './session.ts';
@@ -57,12 +58,12 @@ export class Ui {
   private outWas = 0; seenCam = 0; usedAdvice = false; seenEra = false; seenDesk = new Set<Desk>();
   onMenu: () => void = () => undefined; onEnd: () => void = () => undefined; onEra: (era: number) => void = () => undefined;
   private readonly el: Record<string, HTMLElement> = {}; private readonly was = new Map<HTMLElement, string>(); private down = false; private queued = false;
-  private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private peek = ''; /** La carta se guarda un momento para mirar la ciudad. */ private away = false; private readonly sawScene = new Map<string, number>(); private unread = 0; private signs!: Signs; private mini!: MiniMap; private vals: Record<string, number> = {}; private readonly beats = new Map<string, { d: number; at: number }>(); private ordering: Grid | null = null;
+  private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private peek = ''; /** La carta se guarda un momento para mirar la ciudad. */ private away = false; private readonly sawScene = new Map<string, number>(); private unread = 0; private signs!: Signs; private towns!: RegionCards; /** A dónde se va viajando. */ private flight = -1; /** Mirando la región entera. */ wide = false; private mini!: MiniMap; private vals: Record<string, number> = {}; private readonly beats = new Map<string, { d: number; at: number }>(); private ordering: Grid | null = null;
   constructor(readonly root: HTMLElement, readonly eng: Engine, readonly ses: Session, readonly snd: Sound) {
-    root.innerHTML = ['signs', 'bar', 'advice', 'toasts', 'legend', 'cards', 'info', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
+    root.innerHTML = ['signs', 'towns', 'bar', 'advice', 'toasts', 'legend', 'cards', 'info', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
     for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
     onThumbs(() => { this.refresh(); });
-    this.el.toasts!.hidden = this.el.signs!.hidden = false; this.el.toasts!.innerHTML = '<button class="fold" data-do="feed"></button><div class="list"></div>'; this.el.map!.innerHTML = `<canvas aria-label="Mapa"></canvas><div class="modes"></div>`; this.mini = new MiniMap(this.el.map!.querySelector('canvas')!, eng); this.signs = new Signs(this.el.signs!, eng);
+    this.el.toasts!.hidden = this.el.signs!.hidden = false; this.el.toasts!.innerHTML = '<button class="fold" data-do="feed"></button><div class="list"></div>'; this.el.map!.innerHTML = `<canvas aria-label="Mapa"></canvas><button class="zoomout" data-do="atlas" data-tip="Alejarse hasta ver las otras ciudades|M">${icon('region')}Región</button><div class="modes"></div>`; this.mini = new MiniMap(this.el.map!.querySelector('canvas')!, eng); this.signs = new Signs(this.el.signs!, eng); this.towns = new RegionCards(this.el.towns!);
     root.addEventListener('pointerdown', () => { this.down = true; }); const up = (): void => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); };
     // Al deslizar con el dedo el navegador se queda con el gesto y no llega pointerup: sin touchend la interfaz se congela.
     addEventListener('pointerup', up); addEventListener('touchend', up); addEventListener('touchcancel', up);
@@ -82,11 +83,11 @@ export class Ui {
     const c = this.me; this.root.classList.toggle('cine', this.cine);
     if (c.era !== this.eraWas) { this.eraWas = c.era; this.onEra(c.era); }
     const out = c.rep.dark / Math.max(1, c.buildings.length); if (out > this.outWas + 0.1) { this.snd.sfx('dark'); this.outWas = out; } else if (this.outWas > 0.1 && out < 0.04) { this.snd.sfx('power'); this.outWas = 0; } else this.outWas = Math.min(this.outWas, out);
-    this.put('bar', this.bar(c)); this.beat(c); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing ? this.cards(c) : ''); this.look(this.peek); this.signs.set(this.desk ? [] : [...(this.viewing ? [] : this.layer === 'front' && !this.placing ? this.neighbours(c) : signsOf(this.w, c)), ...this.scenes()]); this.root.classList.toggle('desking', !!this.desk); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
-    const v = this.viewing ? this.w.cities[this.viewing] : null; this.put('banner', v ? `<span>Estás viendo ${esc(v.name)}</span><button class="btn" data-do="home">Volver a ${esc(c.name)}</button>` : '');
+    this.put('bar', this.bar(c)); this.beat(c); this.put('advice', this.advice(c)); this.put('dock', this.dock(c)); this.put('cards', this.fam && !this.desk && !this.viewing ? this.cards(c) : ''); this.look(this.peek); if (this.wide) this.towns.set(this.w, this.viewing); this.signs.set(this.desk || this.wide ? [] : [...(this.viewing ? [] : this.layer === 'front' && !this.placing ? this.neighbours(c) : signsOf(this.w, c)), ...this.scenes()]); this.root.classList.toggle('desking', !!this.desk); this.put('pick', this.picked()); this.put('desk', this.desk ? this.deskOf(this.desk) : '');
+    const v = this.viewing ? this.w.cities[this.viewing] : null; this.put('banner', this.wide ? `<span>La región</span><button class="btn" data-do="go" data-v="${this.viewing}">Volver a ${esc((v ?? c).name)}</button>` : v ? `<span>Estás viendo ${esc(v.name)}</span><button class="btn" data-do="home">Volver a ${esc(c.name)}</button>` : '');
     this.modal(); this.minimap(); this.paintLayer(); this.news(); this.watch();
   }
-  tick(): void { this.signs.place(); const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
+  tick(): void { this.signs.place(); this.roam(); const b = this.el.bar!.querySelector<HTMLElement>('.when i'); if (b) b.style.setProperty('--m', this.ses.part.toFixed(3)); }
 
   // ---------- barra ----------
   private bar(c: City): string {
@@ -422,7 +423,7 @@ export class Ui {
       case 'care': this.order({ t: 'care', v: Number(v) }); return; case 'ration': this.order({ t: 'ration', v: v === '1' }); return;
       case 'order': { const o = [...this.me.policy.order], i = o.indexOf(v as Grid), j = i + Number(id); if (j < 0 || j > 4) return; [o[i], o[j]] = [o[j]!, o[i]!]; this.order({ t: 'order', v: o }); return; }
       case 'op': this.launch(v as Op); return; case 'pact': this.order({ t: 'pact', kind: v as 'comercio' | 'paz', to: this.rival }); return; case 'gift': this.order({ t: 'gift', to: this.rival }); return;
-      case 'visit': this.visit(Number(v)); return; case 'home': this.visit(0); return; case 'layer': this.layer = v as Layer; break;
+      case 'visit': case 'go': this.travel(Number(v)); return; case 'home': this.travel(0); return; case 'atlas': this.atlas(); return; case 'layer': this.layer = v as Layer; break;
       case 'doctrine': this.order({ t: 'doctrine', id: v }); return; case 'advance': if (this.order({ t: 'advance' })) { this.eraOpen = false; this.snd.sfx('era'); this.after(); } return;
       case 'perk': { const s = this.ses.perk(v); if (s) this.say(s); this.after(); return; }
       case 'answer': { const s = this.ses.answer(Number(v)); if (s) { this.newsAt = this.w.news.length; this.say(s); } this.after(); return; } case 'tips-off': options.tips = false; saveOptions(); break;
@@ -440,6 +441,30 @@ export class Ui {
     const id = t.dataset.in; if (!id) return; const v = Number(t.value); if (id === 'tax') this.ses.do({ t: 'tax', v }); else if (id === 'bid') this.ses.do({ t: 'bid', n: v }); else if (id.startsWith('keep:')) this.ses.do({ t: 'keep', res: id.slice(5) as Stock, v });
     t.style.setProperty('--v', `${((v - Number(t.min)) / Math.max(1, Number(t.max) - Number(t.min))) * 100}%`); this.queued = true;
   }
+  /** Mira en cada cuadro si ya se está en la región, o si al acercarse se llegó a otra ciudad. */
+  private roam(): void {
+    const cam = this.eng.cam, wide = cam.now.dist > WIDE; if (wide !== this.wide) { this.wide = wide; this.root.classList.toggle('regional', wide); this.el.towns!.hidden = !wide; if (wide) { this.stop(); this.fam = null; this.sel = -1; this.eng.select = -1; } this.refresh(); }
+    if (wide) this.towns.place(this.eng.spots, (x, y, z) => this.eng.project(x, y, z));
+    if (this.flight >= 0) { const s = this.eng.spots.find((q) => q.id === this.flight); if (!s || Math.hypot(cam.now.x - s.x, cam.now.z - s.z) + Math.abs(cam.now.dist - cam.goal.dist) < 60) { const id = this.flight; this.flight = -1; cam.free = false; cam.speed = 1; if (s) this.enter(id, 300); } return; }
+    if (cam.goal.dist > 780 || cam.goal.dist < NEARBY - 200) return; const s = this.eng.spots.find((q) => q.id !== this.viewing && Math.hypot(cam.goal.x - q.x, cam.goal.z - q.z) < 430); if (!s) return;
+    if (this.sees(s.id)) this.enter(s.id); else { cam.goal.dist = 800; this.say(`Para entrar a ${this.w.cities[s.id]!.name} hay que espiarla`, true); }
+  }
+  private sees(id: number): boolean { return id === 0 || this.w.seen.some((s) => s.by === 0 && s.of === id); }
+  /** Va volando hasta otra ciudad. */
+  travel(id: number): void {
+    const cam = this.eng.cam; this.desk = null; this.fam = null; this.sel = -1; this.eng.select = -1; this.stop(); if (id === this.viewing) { cam.go({ x: 0, z: 0, dist: 300, pitch: 0.62 }); this.refresh(); return; }
+    const s = this.eng.spots.find((q) => q.id === id); if (!s || options.calm) { this.visit(id); return; } this.flight = id; cam.free = true; cam.speed = 0.3; cam.go({ x: s.x, z: s.z, dist: 700, pitch: 0.7 }); this.refresh();
+  }
+  /** Cambia de ciudad sin mover la vista: la nueva pasa a ser el centro. */
+  private enter(id: number, dist = 0): void {
+    const s = this.eng.spots.find((q) => q.id === id); if (!s) return; const cam = this.eng.cam; for (const v of [cam.now, cam.goal]) { v.x -= s.x; v.z -= s.z; }
+    this.viewing = id; this.sel = -1; this.fam = null; this.stop(); this.desk = null; this.layerKey = '-'; this.eng.select = -1; this.after(); this.eng.touch(true); if (dist) cam.go({ x: 0, z: 0, dist, pitch: 0.62 });
+  }
+  /** Se aleja hasta ver toda la región, o vuelve. */
+  private atlas(): void {
+    if (this.w.lesson) return; const cam = this.eng.cam; if (cam.goal.dist > cam.most * 0.8) { this.travel(this.viewing); return; } const q = this.eng.spots, co = Math.cos(cam.goal.yaw), si = Math.sin(cam.goal.yaw), mid = (f: (s: { x: number; z: number }) => number): number => (Math.min(...q.map(f)) + Math.max(...q.map(f))) / 2, side = mid((s) => s.x * co - s.z * si), deep = mid((s) => s.x * si + s.z * co);
+    this.desk = null; this.fam = null; cam.goal.dist = cam.most; cam.go({ x: side * co + deep * si, z: deep * co - side * si, dist: cam.most, pitch: 0.84 }); this.refresh();
+  }
   visit(id: number): void { this.viewing = id; this.sel = -1; this.fam = null; this.stop(); this.desk = null; this.layerKey = '-'; this.eng.select = -1; this.eng.cam.go({ x: 0, z: 0, dist: 260 }); this.after(); }
   openFam(f: Family, keep = false): void { if (this.viewing) this.visit(0); this.stop(); this.desk = null; this.sel = -1; this.eng.select = -1; this.fam = this.fam === f && !keep ? null : f; this.snd.sfx(this.fam ? 'open' : 'close'); this.refresh(); }
   openDesk(d: Desk): void { if (this.viewing) this.visit(0); this.stop(); this.fam = null; this.desk = this.desk === d ? null : d; this.seenDesk.add(d); this.snd.sfx(this.desk ? 'open' : 'close'); this.refresh(); }
@@ -450,7 +475,7 @@ export class Ui {
   stop(): void { this.placing = null; this.eng.ghost = null; this.el.place!.hidden = true; }
   /** El ratón sobre la ciudad. */
   hover(x: number, y: number): void {
-    this.signs.over = -1;
+    this.signs.over = -1; if (this.wide) { this.eng.hover = -1; return; }
     this.mouse = { x, y }; const l = this.eng.pick(x / innerWidth, y / innerHeight, this.placing !== null); this.hoverLot = l; const e = this.eng, c = this.me, box = this.el.place!;
     if (this.placing) {
       const can = canPlace(c, this.placing, l); e.hover = l; e.hoverBad = !can.ok; e.ghost = l >= 0 && !c.lots[l] ? { kind: this.placing, lot: l, ok: can.ok, seed: this.seed } : null;
@@ -462,16 +487,18 @@ export class Ui {
   leave(): void { this.signs.over = -1; this.eng.hover = -1; this.eng.ghost = null; this.el.place!.hidden = true; }
   /** Clic sobre la ciudad. `more`: seguir poniendo del mismo. */
   tap(x: number, y: number, more: boolean): void {
+    if (this.wide) { const g = this.eng.ground(x / innerWidth, y / innerHeight), s = g && this.eng.spots.find((q) => Math.hypot(g.x - q.x, g.z - q.z) < 420); if (this.desk) { this.desk = null; this.refresh(); } else if (s) { if (this.sees(s.id)) this.travel(s.id); else { this.rival = s.id; this.openDesk('region'); } } return; }
     this.hover(x, y); const l = this.hoverLot;
     if (this.placing) { const id = this.placing, r = this.ses.do({ t: 'build', id, lot: l }); if (!r.ok) { this.say(r.why, true); return; } this.snd.sfx('build'); this.seed++; if (!more || !canBuild(this.w, this.me, id).ok) this.stop(); this.after(); this.hover(x, y); return; }
     if (this.desk) { this.desk = null; this.refresh(); return; }
     this.sel = l === this.sel ? -1 : l; this.eng.select = this.sel; if (this.sel >= 0) { this.fam = null; this.snd.sfx('open'); } this.refresh();
   }
   /** Vuelve un paso atrás. Devuelve si había algo que cerrar. */
-  back(): boolean { if (this.cine) this.cine = false; else if (this.placing) this.stop(); else if (this.eraOpen) this.eraOpen = false; else if (this.desk) this.desk = null; else if (this.sel >= 0) { this.sel = -1; this.eng.select = -1; } else if (this.fam) this.fam = null; else if (this.viewing) { this.visit(0); return true; } else return false; this.snd.sfx('close'); this.refresh(); return true; }
+  back(): boolean { if (this.cine) this.cine = false; else if (this.placing) this.stop(); else if (this.eraOpen) this.eraOpen = false; else if (this.desk) this.desk = null; else if (this.sel >= 0) { this.sel = -1; this.eng.select = -1; } else if (this.fam) this.fam = null; else if (this.wide) this.travel(this.viewing); else if (this.viewing) { this.travel(0); return true; } else return false; this.snd.sfx('close'); this.refresh(); return true; }
   key(k: string): boolean {
     const i = '1234567890'.indexOf(k); if (i >= 0) { const f = FAMILIES[i]!; if (this.fam === f) { const list = this.kindsOf(f).filter((q) => canBuild(this.w, this.me, q.id).ok); if (list.length) { const at0 = list.findIndex((q) => q.id === this.placing); this.placing = null; this.choose(list[(at0 + 1) % list.length]!.id); return true; } } else this.openFam(f); return true; }
     const d = DESKS.find((q) => q[3].toLowerCase() === k); if (d) { this.openDesk(d[0]); return true; }
+    if (k === 'm') { this.atlas(); return true; }
     if (k === 'v') { const on = !options.hints; options.hints = options.steps = options.feed = on; this.flip(''); return true; }
     if (k === 'l') { this.layer = LAYERS[(LAYERS.findIndex((q) => q[0] === this.layer) + 1) % LAYERS.length]![0]; this.refresh(); return true; } if (k === 'u' && this.sel >= 0) { this.order({ t: 'upgrade', lot: this.sel }); return true; } if (k === 'h') { this.cine = !this.cine; this.refresh(); if (this.cine) this.say('Interfaz escondida. H o Escape la devuelve'); return true; }
     return false;
