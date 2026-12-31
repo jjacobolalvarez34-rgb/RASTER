@@ -9270,3 +9270,20 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Falta en la Tienda:** el paquete publicado es el de antes de esto. Subir otro pide permiso.
 
 **Qué sigue:** la guerra de prueba, jugable y aparte del juego. El dueño ya dijo que sí, y que perder deje herida económica y quite territorio.
+
+## 2026-12-31 — Paso 284: APAGÓN, una guerra de prueba que se juega aparte
+
+**Por qué:** el dueño no entendió la guerra en el papel, y la frontera de hoy no lo absorbe. Dijo que sí a probarla en una partida corta, fuera del juego. A mitad de camino corrigió la idea: soldados en formación y no personas sueltas, que salgan del pueblo, que la gente se una o no, y que mantenerlos cueste.
+
+**Qué se hizo**
+- `apps/screen/invitados/apagon/guerra/` (nuevo): reglas (`war.ts`), escenario (`scene.ts`), tropas (`troops.ts`), caras (`people.ts`) y pantalla (`main.ts`). Usa la ciudad y el dibujo de APAGÓN.
+- **Cómo se juega:** Ferralia llega en tres meses por un puente. Se arrastran compañías a tres zonas, se buscan voluntarios o se obliga a la gente, se compran armas y se cierra la avenida para que pasen los camiones. La zapa tumba el puente, las torres de la fábrica enemiga o arregla la planta. Se termina negociando.
+- **La raya de luz** es la frontera: se mueve a la vista, con trincheras, humo y la fila de camiones atascada cuando cae el puente.
+- `engine.ts` y `region.ts` aceptan piezas y tropas de afuera. Al juego no le cambia nada.
+- Se abre con `Jugar la guerra.cmd` (puerto 4191). No va en la web ni en la Tienda.
+
+**Cómo se probó:** partidas simuladas con siete maneras de jugar: sin hacer nada se pierde la ciudad, y con voluntarios, armas y el puente caído se gana cerca del mes 7. También se jugó con el ratón en una ventana de 1366 de ancho, entre 17 y 28 milisegundos por cuadro. Ahí salieron y se arreglaron tres fallas: la pregunta del apagón no se abría sola, un clic se podía perder cuando el letrero se actualizaba, y los letreros se montaban. La hoja final se revisó adelantando los meses. Tipos, estilo y pruebas de lógica en verde. No se corrió la prueba e2e.
+
+**Pendiente del usuario:** jugarla y decir si lo engancha, qué no se entiende y si dura bien. Siguen sin respuesta: si la guerra va antes que Décadas, y si las vías llevan trancones.
+
+**Qué sigue:** con su opinión, ajustar la prueba o empezar el paso 1 del plan (la ciudad muestra cómo va, y la policía aparte).

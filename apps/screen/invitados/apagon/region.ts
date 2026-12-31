@@ -10,10 +10,13 @@ export const APART = 800, WIDE = 900, MOST = 2750, NEARBY = 620;
 /** Dónde empieza el mar, al sur. */
 export const COAST = 1330;
 export interface Spot { id: number; x: number; z: number }
+/** Para armar una escena con las ciudades en otro sitio. El juego no lo usa: solo la guerra de prueba. */
+export const staged: { at: ((w: World, view: number) => Spot[]) | null } = { at: null };
 
 const riverX = (c: City, row: number): number => { let s = 0, n = 0; for (let x = 0; x < SIDE; x++) if (c.terrain[row * SIDE + x] === 'river') { s += (x - MID) * P; n++; } return n ? s / n : 0; };
 /** Dónde queda cada ciudad vista desde `view`. El mapa se arma desde la del jugador, así que siempre es el mismo. */
 export function layout(w: World, view: number): Spot[] {
+  if (staged.at) return staged.at(w, view);
   const home = w.cities[0]!, all = w.cities.map((o): Spot => {
     if (o === home) return { id: 0, x: 0, z: 0 }; const e = edgeOf(home, o.id);
     // Las del norte y el sur se corren para que el río pase también por ellas.

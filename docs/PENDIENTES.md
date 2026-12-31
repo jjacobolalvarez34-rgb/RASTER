@@ -58,6 +58,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [ ] **APAGÓN, lo que pidió después de jugar más (2026-12-31).** Todo está planeado en `docs/juegos/APAGON-GUERRA.md`; no se ha construido nada.
     1. La frontera debe ser con guerra: mecánicas, y personajes bien diseñados.
        - Leyó el resumen del plan y no entendió cómo se juega. La frontera de hoy la entendió, pero visualmente no le gustó y la mecánica no lo absorbe. Se le explicó con un ejemplo y se le propuso una guerra de prueba, jugable y aparte, antes de meterla en el juego. **Dijo que sí** ("dale dale").
+       - Vio una foto y corrigió: nada de personas sueltas; **soldados en formación que salen del pueblo, la gente se une o no, y mantenerlos cuesta**.
+       - [hecha, Paso 284; falta que la juegue] La guerra de prueba se abre con `Jugar la guerra.cmd`. No está en el juego, ni en la web, ni en la Tienda. Si no lo engancha, se cambia ahí antes de tocar APAGÓN.
        - Decidió: quien manda un frente no se muere. Perder deja herida económica y quita territorio.
     0. [hecho, Paso 283; falta que lo vea] **En invierno los edificios se confunden:** revisar los gráficos y los cortes.
     0b. [hecho, Paso 283; falta que lo vea] **El humo:** que se vea como nubecitas donde haya más humo.

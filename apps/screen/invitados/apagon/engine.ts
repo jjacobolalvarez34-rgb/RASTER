@@ -9,7 +9,7 @@ import { options } from './session.ts';
 import { MAKES, crane, hills, skyline, wild } from './builds.ts';
 import { Camera, FAR, type Shot } from './camera.ts';
 import { Kit, type Built, type Cube, type Glow } from './kit.ts';
-import { COAST, land, layout, town, townKey, type Spot } from './region.ts';
+import { COAST, land, layout, town, townKey, type Spot, staged } from './region.ts';
 import { sceneKey, situationsOf, type Situation } from './scenes.ts';
 import * as S from './shaders.ts';
 import { daylight, lookAtEra, type Look } from './skins.ts';
@@ -118,6 +118,13 @@ export class Engine {
   get staged(): boolean { return !!this.mark && this.mark.world === this.world; }
   /** Lo que la entrada agrega encima de lo vivo: las grúas (16 números por caja) y sus chispas (8 por chispa). Se cambia en cada cuadro. */
   private extra: { boxes: number[]; dots: number[] } | null = null; private base: { sparks: Float32Array; actors: Float32Array } = { sparks: new Float32Array(0), actors: new Float32Array(0) };
+  /** Lo que arma la guerra de prueba: piezas quietas (puente, torres, mina) y la tropa, que cambia en cada cuadro. En el juego no hay nada de esto. */
+  private readonly laid = new Map<string, Pack>(); private troop: { mv: WebGLVertexArrayObject; mb: WebGLBuffer; m: number; sv: WebGLVertexArrayObject; sb: WebGLBuffer; s: number } | null = null;
+  lay(id: string, b: Built | null): void { this.drop(this.laid.get(id) ?? null); this.laid.delete(id); if (b) this.laid.set(id, this.pack(b.cubes, b.top)); this.shadowKey = ''; this.touch(); }
+  march(boxes: Float32Array, m: number, dots: Float32Array, s: number): void {
+    const gl = this.gl; if (!this.troop) { const [mv, mb] = this.instanced([[2, 4], [3, 4], [4, 4], [5, 4]], true), [sv, sb] = this.instanced([[2, 4], [3, 4]], false); this.troop = { mv, mb, m: 0, sv, sb, s: 0 }; }
+    const t = this.troop; gl.bindBuffer(gl.ARRAY_BUFFER, t.mb); gl.bufferData(gl.ARRAY_BUFFER, boxes.subarray(0, m * 16), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, t.sb); gl.bufferData(gl.ARRAY_BUFFER, dots.subarray(0, s * 8), gl.DYNAMIC_DRAW); t.m = m; t.s = s;
+  }
   crew(v: { boxes: number[]; dots: number[] } | null): void { if (!v && !this.extra) return; this.extra = v; this.upload(); this.touch(); }
   /** Hora del día mientras pasa la obra: 0 amanece, 0,5 anochece. `null` deja la luz de siempre. */
   hour: { at: number; how: number } | null = null;
@@ -255,7 +262,7 @@ export class Engine {
   }
   private groundMaps(c: City): void {
     const gl = this.gl, a = new Uint8Array(LOTS * 4), b = new Uint8Array(LOTS * 4), { h, v } = (this.roads = roadsOf(c));
-    for (let l = 0; l < LOTS; l++) { const on = c.lots[l]! > 0, t = c.terrain[l]; a.set([on && t !== 'river' ? 255 : 0, on ? 255 : 0, v[l]! * 255, h[l]! * 255], l * 4); b.set([t === 'fertile' ? 255 : 0, t === 'ore' ? 255 : 0, t === 'wood' ? 255 : 0, isOpen(c, l) ? 0 : 255], l * 4); }
+    for (let l = 0; l < LOTS; l++) { const on = c.lots[l]! > 0, t = c.terrain[l]; a.set([on && t !== 'river' ? 255 : 0, on ? 255 : 0, v[l]! * 255, h[l]! * 255], l * 4); b.set([t === 'fertile' ? 255 : 0, t === 'ore' ? 255 : 0, t === 'wood' ? 255 : 0, isOpen(c, l) || staged.at ? 0 : 255], l * 4); }
     gl.activeTexture(gl.TEXTURE0);
     for (const [t, d] of [[this.tG, a], [this.tW, b]] as const) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIDE, SIDE, gl.RGBA, gl.UNSIGNED_BYTE, d); }
   }
@@ -388,7 +395,9 @@ export class Engine {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fShadow); gl.viewport(0, 0, SHADOW, SHADOW); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     const p = this.p.depth.use().m('VP', this.LVP);
     for (let l = 0; l < LOTS; l++) { const q = this.lots[l]!; if (Math.hypot(lotX(l) - x, lotZ(l) - z) > k * 1.5) continue; this.draw(p, q, l, (n) => n.big, 30); }
+    this.still(p);
   }
+  private still(p: Prog): void { const gl = this.gl; for (const k of this.laid.values()) { p.f('uO', 0, 0, 0).f('uR', 1, 0).f('uGrow', 1e4); gl.bindVertexArray(k.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, k.n); } }
   /** Dibuja el lote: edificio y, si hay obra, andamio y grúa. */
   private draw(p: Prog, q: Lot, l: number, many: (k: Pack) => number, verts = 36): void {
     const gl = this.gl;
@@ -407,6 +416,7 @@ export class Engine {
     }
     p.f('uTint', 0, 0, 0, 0);
     for (const f of this.far) if (f.id < 0 || sees(fr, f.x, 40, f.z, this.staged ? 180 : 420)) { p.f('uO', f.x, 0, f.z).f('uR', Math.cos(f.rot), Math.sin(f.rot)).f('uGrow', 1e4).f('uS', f.lit, 0, f.lit, 0); gl.bindVertexArray(f.pack.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, f.pack.n); count += f.pack.n; }
+    if (this.laid.size) { p.f('uS', 1, 0, 1, 0); this.still(p); }
     if (this.staged) this.drawWin(p);
     this.stats.cubes = count;
     if (this.staged) {
@@ -440,13 +450,13 @@ export class Engine {
       if (this.select >= 0) { p.f('uF', lotX(this.select), lotZ(this.select), 14.6 + 0.35 * Math.sin(this.time * 3), 0.42).f('uC', 1, 0.52, 0.18, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
       if (this.hover >= 0 && this.hover !== this.select) { const bad = this.hoverBad; p.f('uF', lotX(this.hover), lotZ(this.hover), 14, 0.3).f('uC', ...(bad ? [1, 0.15, 0.07] : [0.85, 0.78, 0.66]), bad ? 1 : 0.8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
-    if (this.movers) { const p = common(this.p.mover); void p; gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(this.moverVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.movers); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); }
+    const tr = this.troop; if (this.movers || tr?.m) { const p = common(this.p.mover); void p; gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(this.moverVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.movers); if (tr?.m) { gl.bindVertexArray(tr.mv); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, tr.m); } gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); }
     if (this.ghost && this.ghostPack) {
       const g = this.ghost, p = common(this.p.ghost); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
       p.f('uO', lotX(g.lot), 0, lotZ(g.lot)).f('uR', 1, 0).f('uGrow', 1e4).f('uC', ...(g.ok ? [1, 0.72, 0.42] : [1, 0.26, 0.16]), 0.9);
       gl.bindVertexArray(this.ghostPack.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.ghostPack.n); gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST);
     }
-    if (this.sparks) { common(this.p.spark); gl.bindVertexArray(this.sparkVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.sparks); }
+    if (this.sparks || tr?.s) { common(this.p.spark); gl.bindVertexArray(this.sparkVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.sparks); if (tr?.s) { gl.bindVertexArray(tr.sv); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tr.s); } }
     gl.disable(gl.BLEND);
   }
   private lit(): V3 { const k = this.look, f = k.sunK; return [0, 1, 2].map((i) => k.m[27 + i]! * (1 - f) + k.sun[i]! * f) as V3; }

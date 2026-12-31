@@ -79,6 +79,13 @@ Cada una son 200 habitantes que dejan de trabajar. Cada cuartel sostiene dos. Ca
 
 Ninguna gana sola, y se sabe por qué se perdió.
 
+**Lo que pidió el dueño (2026-12-31):** que no se arrastren personas sueltas, sino soldados en formación; que salgan del pueblo, que la gente se una o no, y que mantenerlos cueste. Queda así, y ya se puede probar:
+
+- **Compañía formada:** un bloque con bandera, número y camión de provisiones. Quien la manda habla, pero lo que se mueve en el mapa es el bloque.
+- **Voluntarios:** cada mes se une gente según lo cansada que esté la ciudad. Al juntar 200 se forma otra compañía, y aprende con los meses.
+- **Obligar a 200:** llegan de una vez, pero sube el cansancio, y cada vez más.
+- **Sueldo:** cada compañía cobra todos los meses, y más si está en el campo. Sin plata se van para la casa.
+
 ### La fuerza
 
 **Fuerza = compañías × equipo × suministro × ánimo × terreno.** Se multiplica: lo que falte arruina lo demás. La pantalla muestra las cinco cifras, con la peor marcada.
