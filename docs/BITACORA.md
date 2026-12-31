@@ -9133,4 +9133,4 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Se sabe y queda así:** la quena es una flauta con soplo agregado y el chelo que canta es un grupo pequeño. Las piezas de antes están en `.tmp/ap/ogg-antes` y en git. El tráiler sigue con la música vieja.
 
-**Qué sigue:** que el dueño oiga las otras en el juego y responda las cinco preguntas del plan.
+**Qué sigue:** el dueño confirmó el orden del plan y que la guerra se pueda apagar. Al volver se empieza por los consejeros. Falta que oiga las otras piezas en el juego.

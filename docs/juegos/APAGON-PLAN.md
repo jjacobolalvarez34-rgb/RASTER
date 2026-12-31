@@ -1,6 +1,6 @@
 # APAGÓN: qué sigue
 
-**Estado:** propuesta, 2026-12-30. No hay nada construido. El dueño pidió solo la planeación después de jugar una hora en Sin final.
+**Estado:** el dueño confirmó el orden el 2026-12-30. No hay nada construido; se empieza por los consejeros cuando él diga. El dueño pidió solo la planeación después de jugar una hora en Sin final.
 
 **Lo que dijo:** le encanta lo complejo. Falta aprender más cosas y todavía no lee todas las gráficas. Debería haber alguien que sugiera. Después de Neón se pone un poco monótono. Quiere el tema militar, igual de complejo. Pregunta cómo va a funcionar el online.
 
@@ -104,8 +104,8 @@ Con un tratado que se negocia: franjas, reparaciones, deuda, lado sin armas o in
 
 ## Lo que decide el dueño
 
-1. ¿Ese orden, o lo militar antes que Neón?
+1. [confirmado: este orden] ¿Ese orden, o lo militar antes que Neón?
 2. ¿Los consejeros con cara y nombre, o solo su cargo? Recomendado: con cara y nombre, para que uno los recuerde.
-3. ¿La guerra se puede apagar al crear la partida? Recomendado: sí.
+3. [respondió "me parece"] ¿La guerra se puede apagar al crear la partida? Recomendado: sí.
 4. ¿Décadas también en la partida de diez años, o solo en Sin final? Recomendado: solo en Sin final, para no alargarla.
 5. ¿El online empieza por rondas? Recomendado: sí.

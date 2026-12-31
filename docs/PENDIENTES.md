@@ -50,7 +50,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     13. [hecho, Paso 274; falta que oiga las otras diez dentro del juego] Con permiso del dueño (2026-12-30): mejorar los instrumentos con grabaciones libres (VSCO 2 CE y la guitarra española de FreePats, ya descargadas en `.tmp/grab`). Las mismas piezas, mejor tocadas.
     14. [ ] La entrada va entrecortada en su PC, también la de antes. Medirla con el juego cerrado en las demás pestañas para saber de dónde viene.
     - Lo demás le gustó.
-  - [ ] **[planeado, sin construir] Después de una hora en Sin final (2026-12-30, noche).** Plan en `docs/juegos/APAGON-PLAN.md`; falta que responda las cinco preguntas del final.
+  - [ ] **[orden confirmado; sigue el punto 1, los consejeros, cuando él vuelva] Después de una hora en Sin final (2026-12-30, noche).** Plan en `docs/juegos/APAGON-PLAN.md`; quedan tres preguntas del final (consejeros con cara, Décadas y online por rondas).
     1. No pudo pasar a la primera, y aún no lee todas las gráficas: que haya alguien que sugiera cosas.
     2. Después de llegar a Neón se siente un poco monótono.
     3. **Lo militar: ya dio la señal, pero solo para planear.** Igual de complejo que lo demás. No construir hasta que apruebe el plan.
