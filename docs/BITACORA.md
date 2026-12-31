@@ -9161,4 +9161,6 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **De paso:** la página publicada ya sirve APAGÓN en `/jugar/invitados/apagon/`.
 
-**Qué sigue:** que el dueño lo vea. Falta su permiso para subir APAGÓN a la Tienda del programa. Después, Neón y lo que sigue.
+**Después de verlo:** al dueño no le gustó. Se hace otro con otra idea.
+
+**Qué sigue:** preguntarle por dónde va el nuevo. Falta su permiso para subir APAGÓN a la Tienda del programa. Después, Neón y lo que sigue.
