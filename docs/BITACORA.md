@@ -9128,8 +9128,8 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - Voces, tiple, acordeón y hierros siguen hechos con código. Decisión D-204.
 - `sonido.py`, `musica.py` y la entrada de `efectos.py` ya lo usan. Los efectos del juego no cambian.
 
-**Cómo se probó:** solo la afinación, nota por nota: queda a 6 centavos o menos, menos un chelo agudo que se iba 18. Se cambió la forma de medirlo y falta comprobarlo.
+**Cómo se probó:** solo la afinación, nota por nota: queda a 6 centavos o menos, y el chelo agudo que se iba 18 ya quedó en 3. La pieza de la portada quedó con el mismo largo y volumen que la anterior y con 6 saltos bruscos de sonido donde antes había 24. Nadie la ha oído todavía: solo se midió.
 
-**Dónde quedó:** ninguna pieza nueva está revisada ni en el juego compilado. La de la portada se está armando. Las anteriores están copiadas en `.tmp/ap/mus-antes` y `.tmp/ap/ogg-antes`, y en git.
+**Dónde quedó:** el dueño tiene las dos versiones de la portada para oírlas. Las otras diez se arman en `.tmp/ap/nueva` (variable `APAGON_SALIDA`), sin tocar las del juego. Las anteriores están copiadas en `.tmp/ap/mus-antes` y `.tmp/ap/ogg-antes`, y en git.
 
-**Qué sigue:** comparar la portada con la de antes, que el dueño oiga las dos, y si le gusta armar las otras diez y la entrada.
+**Qué sigue:** que el dueño diga si le gusta. Si sí, revisar las otras diez, armar la entrada y pasarlas al juego.

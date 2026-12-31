@@ -7,7 +7,7 @@ import sonido
 sonido.de_verdad()
 from sonido import *
 
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'apps', 'screen', 'invitados', 'apagon', 'musica')
+OUT = os.environ.get('APAGON_SALIDA') or os.path.join(os.path.dirname(__file__), '..', '..', 'apps', 'screen', 'invitados', 'apagon', 'musica')
 V = {k: [midi(x) for x in v.split()] for k, v in {
     'D': 'D3 A3 D4 F#4', 'C': 'C3 G3 C4 E4', 'G': 'G2 D3 G3 B3 G4', 'Bm': 'B2 F#3 B3 D4 F#4', 'Em': 'E2 B2 E3 G3 B3 E4', 'A': 'A2 E3 A3 C#4 E4', 'Am': 'A2 E3 A3 C4 E4', 'Dm': 'D3 A3 D4 F4', 'Bb': 'Bb2 F3 Bb3 D4 F4', 'F': 'F2 C3 F3 A3 C4 F4', 'Gm': 'G2 D3 G3 Bb3 D4 G4', 'E': 'E2 B2 E3 G#3 B3 E4', 'Dm9': 'D3 A3 E4 F4', 'Asus': 'A2 E3 A3 D4 E4', 'F/A': 'A2 F3 C4 F4', 'Dm/F': 'F2 D3 A3 F4',
     'Cm': 'C3 G3 C4 Eb4', 'Ab': 'Ab2 Eb3 Ab3 C4 Eb4', 'Eb': 'Eb3 Bb3 Eb4 G4', 'Fm': 'F2 C3 F3 Ab3 C4', 'Db': 'Db3 Ab3 Db4 F4', 'F#m': 'F#2 C#3 F#3 A3 C#4', 'C#': 'C#3 G#3 C#4 F4', 'Bm7': 'B2 F#3 A3 D4 F#4'}.items()}
@@ -53,7 +53,7 @@ def master(s, spec, name, target=-18.0, ir=None, tail=3.5, fade=None, one=False)
     print(f"{name:9s} {n / SR:6.1f} s  volumen {loud(a + b):.1f}  pico {np.abs(a + b).max():.2f}  octavas {' '.join(f'{o - max(oct_):.0f}' for o in oct_)}")
     if one: write(os.path.join(OUT, f'{name}.ogg'), a + b, 96)
     else: write(os.path.join(OUT, f'{name}.ogg'), np.concatenate([a, b]), 150)
-    write(os.path.join(OUT, '..', '..', '..', '..', '..', '.tmp', 'ap', 'mus', f'{name}.wav'), a + b); return a, b
+    write(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '.tmp', 'ap', 'mus', f'{name}.wav'), a + b); return a, b
 
 
 # ---------- la portada: una ventana ----------
