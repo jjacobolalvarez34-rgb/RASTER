@@ -134,6 +134,9 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - **«¿Cómo alcanzo a la primera?»,** en la tabla de las cuatro: parte la distancia en lo que cuenta el índice y dice qué da más puntos hoy.
 - **«¿Y si…?»** prueba la orden en dos copias de la ciudad, con el mismo azar, y dice qué cambiaría. No cuenta sucesos ni lo que hagan las rivales, y lo avisa. También sale al escoger un edificio.
 - **De cerca** los edificios muestran tableros de concreto, marcos, persianas y gente en las ventanas, y la calle tiene grietas, tapas y cebras. En Neón los letreros alumbran menos para que se vean los cortes.
+- **El invierno** no tapa la ciudad: las calles quedan despejadas, la nieve cubre los techos a medias y deja libre el borde, y el suelo va más oscuro que los techos.
+- **El humo** se ve como nubecitas encima de los lotes donde ya molesta; donde enferma hay dos y son más oscuras.
+- **Al mover la cámara** se dibuja con menos detalle lejos para no trabarse. Si el equipo va sobrado, el detalle vuelve solo.
 - **Las gráficas** (`charts.ts`): barras y líneas con el valor siempre escrito. Al señalar una línea se lee cualquier mes.
 - **Cómo van las cuatro** queda a la vista a la derecha, con el índice de cada una. Desde la mitad de cualquier victoria la rival sale en rojo y el diario lo cuenta; cerca del final sale también en los avisos. Cada enero el diario publica la tabla. Sus cuentas por dentro siguen siendo cosa de espías.
 - Con la cámara quieta la imagen se afina sola: sombra de cielo y bordes limpios. Jugando todo está enfocado. En Ajustes se puede pedir desenfoque de fondo, y «Siempre nítida» para no bajar la resolución al moverse; las dos vienen apagadas.

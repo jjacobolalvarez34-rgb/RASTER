@@ -50,9 +50,9 @@ export function lookAtEra(era: number, cold: number): Look {
   if (cold > 0) {
     const c = cold * 0.8, tone = (k: number, v: C3, how: number): void => { const l = (m[k * 3]! + m[k * 3 + 1]! + m[k * 3 + 2]!) / 3; for (let j = 0; j < 3; j++) m[k * 3 + j] = mix(m[k * 3 + j]!, l * v[j]!, c * how); };
     tone(7, [0.86, 1.02, 1.16], 0.75); tone(8, [0.82, 1.02, 1.22], 0.8); tone(9, [0.84, 1.0, 1.2], 0.9);
-    p[2] = cold; p[3] = p[3]! * (1 - 0.12 * cold); p[7] = p[7]! * (1 + 0.25 * cold);
+    p[2] = cold; p[3] = p[3]! * (1 - 0.12 * cold); p[7] = p[7]! * (1 + 0.05 * cold);
     for (let j = 0; j < 3; j++) { sun[j] = mix(sun[j]!, [0.95, 1, 1.12][j]!, c * 0.7); g[15 + j] = g[15 + j]! * (1 - 0.6 * c); }
-    sunK *= 1 - 0.4 * c;
+    sunK *= 1 - 0.1 * c;
   }
   return { m, p, g, sun, sunK, dir };
 }

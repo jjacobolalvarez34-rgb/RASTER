@@ -1,12 +1,12 @@
 // APAGÓN: todo lo que se mueve. Carros, gente, grúas, obreros, pájaros, fuego y humo.
 // Aquí solo se dice qué hay y dónde; el movimiento lo hace la tarjeta (ACTOR_VS y SPARK_VS), cada cuadro, encima de la ciudad quieta.
-import { LOTS, SIDE, kind, lineOf, type City, type Front, type Roads } from './rules.ts';
+import { LOTS, SIDE, kind, lineOf, smokeAt, type City, type Front, type Roads } from './rules.ts';
 import { CLOTH, Kit, type Built } from './kit.ts';
 import { stage, type Situation } from './scenes.ts';
 
 /** Cómo se mueve una caja viva. Los números son los de ACTOR_VS. */
 export const MOVE = { blade: 0, alongX: 1, alongZ: 2, crane: 3, load: 4, cable: 5, walk: 6, wing: 7, work: 8, still: 9 } as const;
-/** Chispas: 0 farola, 1 y 2 luz de carro, 3 dron, 4 fuego, 5 humo de fábrica, 6 vapor, 7 humo negro, 8 humo de cocina, 9 polvo, 10 soldadura, 11 brillo del río. */
+/** Chispas: 0 farola, 1 y 2 luz de carro, 3 dron, 4 fuego, 5 humo de fábrica, 6 vapor, 7 humo negro, 8 humo de cocina, 9 polvo, 10 soldadura, 11 brillo del río, 12 nube de humo. */
 export interface Spot { built: Built | null; rot: number; lit: number; grow: number; growTo: number; smoke: boolean; work: boolean; crane: number; /** 0 sano, 1 humea, 2 arde. */ fire: number; /** Recién terminado. */ fresh: boolean }
 export interface Scene { fronts: Front[]; /** Lo que está pasando en la calle. */ now: readonly Situation[]; calm: boolean; city: City; lots: Spot[]; era: number; traffic: number; pitch: number; roads: Roads; riverAt: (z: number) => number }
 
@@ -102,6 +102,11 @@ export function alive({ fronts, now, calm, city: c, lots, era, traffic, pitch: P
   }
 
   // Lo que está pasando en la calle avisa de algo: también se ve siempre.
+  // El humo se queda quieto encima de donde más hay: una nubecita donde ya molesta, dos y más oscuras donde enferma. Nunca tantas que tapen la ciudad.
+  for (let l = 0; l < LOTS; l++) {
+    const s = smokeAt(c, l); if (s < 1.1 || !ids.has(l) || (s < 2 && h1(l, 65) > 0.5)) continue;
+    for (let i = 0; i < (s > 3.4 ? 2 : 1); i++) puff((l % SIDE - mid + (h1(l, i + 60) - 0.5) * 0.7) * P, 9 + era * 4 + h1(l, i + 61) * 9, (Math.floor(l / SIDE) - mid + (h1(i + 62, l) - 0.5) * 0.7) * P, 12, h1(l, i + 63), Math.min(1, (s - 0.6) / 3.4), 3 + 0.9 * Math.min(4, s) + 1.4 * h1(i, l + 64));
+  }
   for (const s of now) stage({ box, puff, person, river: riverAt }, s);
   const shut = new Set(now.flatMap((s) => s.shut));
 

@@ -136,7 +136,7 @@ Mismas reglas que el gabinete: caras de bloques con cortes a 45 grados, luz por 
 **En tu ciudad**
 
 - **Irene Salcedo, Defensa.** Entra al gabinete al construir el primer cuartel. Pelo gris muy corto, cicatriz en la ceja, abrigo de obra con hombreras rectas. Habla poco y nunca promete. Pelea con Hacienda por la plata.
-- **Quien manda cada frente.** Se escoge entre cuatro. Suben de rango si sobreviven y se pueden perder:
+- **Quien manda cada frente.** Se escoge entre cuatro. Suben de rango con cada guerra. No se mueren (decisión del dueño, 2026-12-31): perder un frente deja herida económica y quita territorio:
   - **Bruno Lasso:** ancho de hombros, casco de minería. Aguanta más, avanza lento.
   - **Candelaria Mena:** trenza larga, gafas de soldar en la frente. La zapa trabaja el doble; gasta más material.
   - **Ovidio Rentería:** flaco, radio en la espalda, siempre mojado. Necesita la mitad del suministro; su gente se cansa antes.
@@ -198,6 +198,6 @@ Cada paso sirve solo, así que se puede jugar y opinar entre uno y otro.
 ## Lo que decide el dueño
 
 1. ¿Esto va antes que Décadas y Obras de época? Recomendado: sí.
-2. ¿Quién manda cada frente se puede perder para siempre? Recomendado: sí, le da peso a cada orden.
+2. [respondió: no] ¿Quién manda cada frente se puede perder para siempre? Lo que se pierde es plata y territorio.
 3. ¿Los nombres y las pintas de los personajes? Antes de construir se le muestra una lámina con todos.
 4. ¿Vías como están aquí o más simples, sin trancones? Recomendado: con trancones, avisando solo el peor.

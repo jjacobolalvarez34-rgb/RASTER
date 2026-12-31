@@ -501,7 +501,7 @@ export class Engine {
     }
     pose(0.5); this.depth = s.fin.d; this.shadowKey = ''; this.bloom(s.acc.tex, s); this.present(s, 1);
   }
-  private mix(): number { const x = Math.max(0, Math.min(1, (this.n - 8) / 20)); return x * x * (3 - 2 * x); }
+  private mix(): number { const x = Math.max(0, Math.min(1, (this.n - 6) / 13)); return x * x * (3 - 2 * x); }
   /** Lo que cambia despacio: luces que se van y vuelven, obras que suben, estación, ánimo. */
   private ease(dt: number): void {
     let busy = false, lamps = false; const k = 1 - Math.exp(-dt * 3.2);
@@ -522,6 +522,8 @@ export class Engine {
   private adapt(mode: 'mueve' | 'afina', ms: number): void {
     const st = this.stats; if (this.sharp) { st.mode = mode; return; } if (st.mode !== mode || ms > 900 || this.pending) { st.mode = mode; this.slow = this.fast = 0; return; }
     if (ms > (mode === 'mueve' ? 36 : 62)) this.slow++; else this.slow = Math.max(0, this.slow - 1);
+    // Si va sobrado, devuelve lo que había quitado: antes lo quitaba una vez y no volvía nunca.
+    if (mode === 'mueve' && ms < 25) { if (++this.fast > 45) { this.fast = 0; if (st.scaleMove < 0.85) st.scaleMove = Math.min(0.85, st.scaleMove / 0.88); else if (this.det < 1) this.det = Math.min(1, this.det / 0.75); } } else if (ms > 32) this.fast = 0;
     if (this.slow < 7) return; this.slow = 0;
     if (mode === 'mueve') { if (this.det > 0.45) this.det *= 0.75; else if (st.scaleMove > 0.65) st.scaleMove = Math.max(0.65, st.scaleMove * 0.88); } else if (st.scaleStill > 0.85) st.scaleStill = Math.max(0.85, st.scaleStill * 0.92);
   }

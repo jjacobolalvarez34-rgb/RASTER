@@ -9255,3 +9255,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** responder las cuatro preguntas del plan. Conectar ElevenLabs para la cuenta de Chucho. Oír el turbo.
 
 **Qué sigue:** si confirma el orden, la lámina de personajes y el paso 1 (la ciudad muestra cómo va y la policía aparte).
+
+## 2026-12-31 — Paso 283: APAGÓN, invierno que se lee, humo en nubecitas y detalle que vuelve
+
+**Por qué:** el dueño dijo que en invierno los edificios se confunden, pidió el humo como nubecitas donde haya más, y notó que jugando se ve con menos gráficos que en las fotos que toma Claude.
+
+**Qué se hizo**
+- **Invierno** (`shaders.ts`, `skins.ts`): la nieve pintaba techos, calles y suelo del mismo gris. Ahora las calles están despejadas, los techos conservan su color en los bordes y en las tejas, el suelo es más oscuro que los techos y cada bloque tiene su filo.
+- **Humo** (`alive.ts`): una nubecita encima de cada lote donde el humo ya molesta, dos y más oscuras donde enferma. Sale del mismo dato que usan las reglas.
+- **Gráficos al jugar** (`engine.ts`): tenía razón. Al mover la cámara el juego quitaba detalle lejos si el equipo iba lento, y no lo devolvía en toda la partida. Ahora vuelve cuando va sobrado, y al soltar la cámara la imagen se afina en menos pasadas. Las fotos siempre se tomaron con la cámara quieta, por eso se veían mejor.
+
+**Cómo se probó:** fotos del antes y el después en las cuatro etapas, en invierno y en verano, y con humo de más. En una ventana de verdad de 1366 de ancho, moviendo la cámara en Neón: unos 30 milisegundos por cuadro, igual que antes, con detalle 0,75 en vez de 0,42. Tipos, estilo y pruebas de lógica: en verde (50 de 50).
+
+**Falta en la Tienda:** el paquete publicado es el de antes de esto. Subir otro pide permiso.
+
+**Qué sigue:** la guerra de prueba, jugable y aparte del juego. El dueño ya dijo que sí, y que perder deje herida económica y quite territorio.
