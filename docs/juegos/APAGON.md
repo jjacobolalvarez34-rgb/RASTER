@@ -4,7 +4,7 @@ Juego de ciudad para una persona, en el navegador. Levantas una ciudad desde un 
 
 **El nombre** sale del fenómeno que manda en el juego: la falla en cascada. Una planta se cae, la que sigue no aguanta la carga, y la oscuridad corre de un sector a otro. La O del logo es una ventana que nunca se apaga: *Siempre hay una ventana prendida.* La Liga, donde votan las cuatro ciudades, se inspira en la Liga Hanseática.
 
-Está en el catálogo de RASTER (D-205): en la web viene incluido y en el programa se baja de la Tienda. Se juega con mouse y teclado o con los dedos; no usa los celulares como control ni sirve todavía con mando.
+Está en el catálogo de RASTER (D-205): en la web viene incluido y en el programa se baja de la Tienda (publicada la 0.9.0 el 2026-12-31). Se juega con mouse y teclado o con los dedos; no usa los celulares como control ni sirve todavía con mando.
 
 ## Cómo se abre
 
@@ -165,4 +165,4 @@ Las piezas son propias (`scripts/apagon/musica.py`). Guitarra, arpa, contrabajo,
 
 - Multijugador, control desde celulares y pared: se hablan después con el dueño.
 - Jugarlo en el navegador de un celular ya cabe, de pie y acostado, pero falta probarlo en uno de verdad.
-- Subir el paquete a la Tienda para quien usa el programa instalado: espera su permiso.
+- Guerra, vías y mapa grande: planeado en `APAGON-GUERRA.md`, sin construir.

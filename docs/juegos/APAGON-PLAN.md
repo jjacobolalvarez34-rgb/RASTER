@@ -41,6 +41,8 @@ Los avisos de hoy dicen qué está fallando. Nadie dice qué conviene hacer cuan
 
 ## 3. Lo militar
 
+**El plan completo está en `APAGON-GUERRA.md`** (2026-12-31): guerra, vías, mapa grande, policía y personajes. Lo de abajo fue la primera idea; si algo se contradice, manda ese. Propone hacerse antes que Neón: falta que el dueño lo confirme.
+
 **La idea:** la guerra es una carga para la ciudad, no otro juego pegado encima. No se mueven soldados uno por uno. Se decide cuánto de la ciudad se pone a pelear, con qué, por cuál lado y hasta cuándo.
 
 ### De dónde sale una fuerza

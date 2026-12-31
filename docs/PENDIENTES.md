@@ -53,8 +53,16 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [ ] **Pedidos sueltos del dueño mientras se hacían los consejeros (2026-12-30, noche):**
     1. [hecho, Paso 275; falta que lo vea] Neón brilla demasiado y no se definen los cortes.
     2. [hecho, Paso 275; falta que lo vea] Más detalle de cerca en general, y que no se desenfoque al acercarse, salvo que sea un ajuste de gráficos.
-    3. [hecho en la web, Paso 275; el dueño ya dio permiso para la Tienda y el paquete está listo y probado en `dist/para-subir/juegos-apagon-0.9.0/`: falta subir sus dos archivos a la versión `juegos` de GitHub, porque aquí no hay sesión de `gh`] **Meter APAGÓN en RASTER** ("así como está, ya puedes meterlo en raster"). Con esto queda levantada la reserva de D-198.
-    4. [hecho, Pasos 277 a 279; falta que vea y oiga el final de goma] **Logo animado** para finales de reels: las grúas arman el nombre, se va la luz y queda el logo de goma sobre negro. Está en `dist/apagon-logo/`.
+    3. [hecho; el dueño la subió a la Tienda el 2026-12-31 y se comprobó] **Meter APAGÓN en RASTER** ("así como está, ya puedes meterlo en raster"). Con esto queda levantada la reserva de D-198.
+    4. [hecho, Pasos 277 a 279; el final de goma le gustó] **Logo animado** para finales de reels: las grúas arman el nombre, se va la luz y queda el logo de goma sobre negro. Está en `dist/apagon-logo/`.
+  - [ ] **APAGÓN, lo que pidió después de jugar más (2026-12-31).** Todo está planeado en `docs/juegos/APAGON-GUERRA.md`; no se ha construido nada.
+    1. La frontera debe ser con guerra: mecánicas, y personajes bien diseñados.
+    2. Estación de policía aparte del cuartel, que es militar.
+    3. Mapa mucho más grande, si no daña la economía.
+    4. Puentes y más diseños de vías; rutas óptimas y trancones, si no resulta demasiado.
+    5. No nota que la ciudad se vea mejor o peor según cómo va.
+    6. Nunca ha construido la torre de energía (la Gran Vela): no sabe cómo. El juego debe explicarlo mejor.
+    7. Ya escogió música, así que el tráiler se puede volver a grabar con ella.
   - [ ] **DAKART, la largada (pedido del dueño, 2026-12-31):**
     1. [hecho, Paso 280] Grabar un gameplay en distintas cámaras, quizá una largada: que quien maneja mire a los lados y arranque. Aclaró después: del rally a campo abierto, no de las carreras, y buscando caminos propios en vez de seguir el marcado.
     2. Que Chucho diga "¡Tres! ¡Dos! ¡Uno! ¡Ya!", con los créditos que quedan de ElevenLabs. Autorizó gastarlos en esto. Falta el audio: el conector de ElevenLabs no está en la sesión. El texto para pedirlo está en `docs/juegos/DAKART-VOCES.md`. Cuando llegue, va en la cuenta del juego y encima del video.
@@ -66,14 +74,14 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     3. **Lo militar: ya dio la señal, pero solo para planear.** Igual de complejo que lo demás. No construir hasta que apruebe el plan.
     4. Preguntó cómo va a funcionar el online.
     - Le encanta lo complejo que es.
-  - [ ] **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
+  - [x] (Paso 274; el 2026-12-31 dijo que le gustó) **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
   - [ ] **[en curso] Terreno, reparto y fronteras (pedido 2026-12-30).** En este orden:
     1. [hecho, Paso 260] El terreno crece en cada etapa. El pedazo inicial grande le gusta, pero que se pueda hacer mucho más grande.
     2. [hecho, Paso 260] Construir lejos de lo que ya se tiene, con libertad, y que la distancia defina cómo se mueven los recursos.
     3. [hecho, Paso 260] Puertos y todo lo del río, solo junto al río. Puentes para cruzar a la otra orilla.
     4. [hecho, Pasos 262 a 264; falta que el dueño lo pruebe] **Que las ciudades puedan chocar:** al crecer, las fronteras se tocan y toca hacer barricadas y cosas así.
-    5. [hecho 2026-12-30, Paso 263; falta que el dueño lo pruebe] **Tutorial guiado de todo, como si fuera una partida.** "Me serviría MUCHÍSIMO". Va de último, para que enseñe las reglas nuevas.
-    6. [ ] **Conflictos militares (idea del dueño, 2026-12-30): "aún no".** No empezar hasta que él lo diga.
+    5. [hecho 2026-12-30, Paso 263; lo hizo, le gustó y le sirvió] **Tutorial guiado de todo, como si fuera una partida.** "Me serviría MUCHÍSIMO". Va de último, para que enseñe las reglas nuevas.
+    6. [planeado, sin construir] **Guerra (2026-12-31).** Plan en `docs/juegos/APAGON-GUERRA.md`: espera sus cuatro respuestas.
     7. **Lo que vio al jugar (2026-12-30):** iba en la tercera etapa, muy apretado, no le chocó ninguna rival y no entendió cómo ver los choques. Hecho en el Paso 263: vista Fronteras y el capítulo Las vecinas. Normal quedó más suave en el Paso 264.
   - **La orden:** trabajar toda la noche, sin parar, para que lo pruebe al levantarse. Juego solo, en el navegador; los eventos con RASTER se miran después.
   - Interfaz y juego "chéveres", difícil de ganar, con mucha información que haga pensar pero que se entienda, y con la calidad gráfica del prototipo.

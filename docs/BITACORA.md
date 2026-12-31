@@ -9237,3 +9237,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** lo mismo del Paso 280: oír el turbo, y la cuenta de Chucho en ElevenLabs.
 
 **Qué sigue:** poner la cuenta de Chucho en el juego y en los dos videos.
+
+## 2026-12-31 — Paso 282: APAGÓN, plan de la guerra, las vías y el mapa grande
+
+**Por qué:** después de jugar más, el dueño pidió planear la frontera como una guerra, con personajes. También preguntó por policía, un mapa más grande, vías con trancones, y dijo que no nota si la ciudad va bien o mal.
+
+**Qué se hizo**
+- `docs/juegos/APAGON-GUERRA.md` (nuevo): el plan completo, en cinco pasos que se pueden jugar por separado. No se construyó nada.
+- Se midió cuánto terreno se usa: en tres partidas de prueba, una ciudad en Neón ocupa entre 63 y 75 lotes de 238 a 298. Por eso el terreno nuevo es tierra de nadie con zonas que valen algo, y no más espacio vacío.
+- Se revisó por qué la ciudad se ve casi igual: la luz cambia con la confianza, pero sobre todo por debajo de 50.
+- **Tienda:** el dueño subió APAGÓN 0.9.0. Se comprobó: el catálogo publicado es idéntico al preparado y el paquete tiene el tamaño correcto.
+
+**Lo que dijo el dueño:** le gustaron el logo de goma, la música con instrumentos grabados y el tutorial. PULSO, todavía no.
+
+**Pendiente del usuario:** responder las cuatro preguntas del plan. Conectar ElevenLabs para la cuenta de Chucho. Oír el turbo.
+
+**Qué sigue:** si confirma el orden, la lámina de personajes y el paso 1 (la ciudad muestra cómo va y la policía aparte).
