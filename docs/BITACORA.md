@@ -9294,6 +9294,8 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Qué se hizo:** se anotó en `docs/PENDIENTES.md`: se traba al caer de muy alto, el manubrio y quizá las llantas no se mueven con realismo, y a veces se laguea. Se leyó el código para responderle si se puede cargar solo lo que se ve. Buena parte ya se hace; la pantallita de la transmisión es la primera sospechosa, porque dibuja la carrera otra vez. No se midió ni se cambió el juego.
 
-**Pendiente del usuario:** probar un rato con la transmisión apagada y decir si se laguea menos. Sigue pendiente jugar la guerra de prueba.
+**Después, el dueño aclaró:** la pantallita no es la causa del lag. Lo poco que se ve de la vía está bien, porque así es en un carro de verdad. El camino le parece a veces muy marcado para un rally, pero pidió dejarlo así.
 
-**Qué sigue:** cuando dé la señal, medir una caída y la pantallita, y después arreglar el manubrio.
+**Pendiente del usuario:** jugar la guerra de prueba.
+
+**Qué sigue:** cuando dé la señal, medir una etapa en cabina y una caída desde alto, y después arreglar el manubrio y las llantas.
