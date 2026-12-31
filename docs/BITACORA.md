@@ -9358,3 +9358,17 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** pedir la indexación cuando se renueve la cuota, y escoger la canción.
 
 **Qué sigue:** con la canción escogida, grabar una versión y armar el nivel.
+
+## 2026-12-31 — Paso 291: PULSO, la cámara quieta para jugar
+
+**Por qué:** el dueño avisó que en el modo normal la cámara se mueve demasiado y todo tiembla. La causa es la cámara de los videos, que salta con cada palabra y quedó puesta también para jugar.
+
+**Qué se hizo:** NORMAL ahora es una cámara tranquila: pocos cambios, sin vueltas completas y con el temblor a un tercio. En Ajustes, MOVIMIENTO DE LA CÁMARA tiene SUAVE, NORMAL y AL MÁXIMO; esta última es la de antes, sin cambios. No se tocaron los giros de la pista, que son del nivel, ni la canción del dueño. También quedaron anotadas las tres canciones que escogió: The House of the Rising Sun, Drunken Sailor y Wellerman.
+
+**Cómo se probó:** jugando 20 segundos de «Fight Your Evil Side», la cámara giraba 38 grados por segundo y ahora 2. Las pruebas de PULSO siguen corriendo, de a una y con prioridad baja, porque el dueño tiene Toro Visual abierto.
+
+**Dónde quedó:** el cambio está en la copia de trabajo de PULSO (`.tmp/pausa/wt`), sin subir. Falta que terminen las pruebas, subirlo a la rama `raster`, pasarlo a `store/juegos/pulso/index.html` y verlo en la web.
+
+**Pendiente del usuario:** probar la cámara cuando esté en la web, decir si también quiere menos giros de la pista y dar el sí para descargar las tres grabaciones.
+
+**Qué sigue:** publicar el cambio y armar los tres niveles.

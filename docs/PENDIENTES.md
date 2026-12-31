@@ -11,7 +11,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   3. Poner `rastermamut.pages.dev/dakart/` en el Instagram de DAKART y el enlace de RASTER en su Instagram y YouTube.
   4. Para saber si ya está: buscar `site:rastermamut.pages.dev`. El 31 salía vacío, que es lo normal con una web nueva.
 - [ ] [Decidir] **PULSO: con qué canción se reemplaza Find Your Flame.** El dueño la puso porque es conocida: la gente necesita un nivel con una letra que ya se sepa para sentir suyo el juego. El reemplazo tiene que cumplir eso. No se quita hasta que haya uno o él lo diga.
-  - Propuestas de Claude: "Bella ciao" (la recomendada), "The House of the Rising Sun" o "Drunken Sailor", en una versión grabada para PULSO. Son tradicionales; antes de publicar hay que revisar los derechos de la letra que se use.
+  - **Escogidas por el dueño (2026-12-31): "The House of the Rising Sun", "Drunken Sailor" y "Wellerman".** Bella ciao no. Se hacen los tres niveles; si lo convencen, van al menú principal y Find Your Flame deja de venir de fábrica, **pero no se borra de la comunidad**.
+  - Grabaciones libres encontradas, sin bajar todavía: Rising Sun, de HoliznaCC0 (CC0, 5:06); Drunken Sailor, del coro Midshipmen Glee Club, 1977 (dominio público en EE. UU., 2:43); Wellerman, de Alexander Nakarada (CC BY 4.0, con crédito, 2:00). Falta el sí para descargarlas.
+  - Wellerman: el dueño dice que no tiene derechos y casi todas las fuentes coinciden; una dice que la letra de 1973 sigue protegida. Revisarlo antes de publicarla.
   - Una canción comercial famosa necesita permiso de quien tiene la canción y de quien tiene la grabación. Las de NCS también piden licencia para juegos.
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
@@ -457,7 +459,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - Al quitarlo: `HECHOS` en `01b-niveles.js` de ballmusic, su texto en el menú y sus pruebas. Hay que poner otro nivel de entrada (por ejemplo, uno de la banda).
   - El aviso sale solo cada vez que se corre `pnpm tienda`, hasta que se quite.
 
-- [Dueño] (2026-12-28) **PULSO, nivel de Find Your Flame:** hay algo que no le gustó de cómo está hecho el nivel. Falta que diga qué.
+- [Dueño] (2026-12-28) **IMPORTANTE. PULSO, Find Your Flame: la cámara se mueve demasiado y todo tiembla demasiado,** en el modo normal (lo dijo el 2026-12-31). "Es demasiado, incluso para mí que juego un montón de rhythm games". Hecho (Paso 291); falta que lo pruebe. Queda por decidir si también se espacian los giros de la pista (vertical y de cabeza), que son del diseño original.
 
 - [hecho 2026-12-28, D-179 y D-180; falta que el dueño lo pruebe en su celular, Paso 207] (pedido urgente del dueño) **RASTER en el celular:** que la interfaz no se corra, que la app web se pueda instalar, que los controles sirvan en los juegos, sobre todo en DAKART y PULSO, y que los botones no estorben.
 
