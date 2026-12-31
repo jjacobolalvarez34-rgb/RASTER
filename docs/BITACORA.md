@@ -9328,9 +9328,23 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Qué sigue:** si dice que sí, el mapa del sitio, la página de error y una página con texto por juego.
 
-## 2026-12-31 · Paso 288: el archivo de Google para verificar la web
+## 2026-12-31 — Paso 288: el archivo de Google para verificar la web
 
 - **Pedido del dueño:** dejó en Descargas el archivo que le dio Google Search Console.
 - **Hecho:** `googled9e2fa9c1738cda7.html` queda en `apps/landing/public/` y sale en la raíz de la web. No se puede borrar: Google lo vuelve a mirar cada tanto, y sin él se pierde la verificación.
 - En Descargas había otro, del 18 de septiembre, con otra clave. No se puso: cada archivo le da permiso sobre la web a una cuenta.
 - **Sigue:** las páginas de DAKART y APAGÓN (en curso, Paso 289).
+
+## 2026-12-31 — Paso 289: DAKART y APAGÓN con su página, y la web lista para Google
+
+**Por qué:** el dueño quiere que al buscar RASTER, o un juego, salga y lleve directo a él. Aclaró que solo van DAKART, PULSO y APAGÓN, dentro de la misma web y en la barra de arriba.
+
+**Qué se hizo:** `/dakart/` y `/apagon/`, con el logo, los colores y la letra de cada juego, imágenes del juego y el botón para jugar. Están en la barra, en el menú del celular y en el pie. La web ya da `robots.txt`, mapa del sitio, página de error propia y los datos que Google usa para juegos. PULSO conserva su página; solo cambiaron el título y la descripción que muestra Google. Search Console quedó verificado por el dueño.
+
+**Decisiones:** D-207.
+
+**Cómo se probó:** pruebas de lógica de la web en verde (100), con una nueva para estas páginas; recorrido de la web compilada (barra, página, juego y página de error); revisión a la vista en computador y celular, también con efectos reducidos.
+
+**Pendiente del usuario:** enviar `sitemap.xml` en Search Console y pedir la indexación de las cuatro páginas. Poner el enlace de DAKART en su Instagram. Decidir cuándo se quita Find Your Flame: PULSO va a salir en Google.
+
+**Qué sigue:** su opinión de la guerra de prueba.

@@ -170,7 +170,7 @@ for (const id of GAMES) {
 
 test('las demás páginas abren sin nada roto', async ({ page }) => {
   const bad = watch(page);
-  for (const path of ['/', '/descargas/', '/comunidad/', '/pulso/']) {
+  for (const path of ['/', '/dakart/', '/apagon/', '/descargas/', '/comunidad/', '/pulso/']) {
     await page.goto(HOME + path, { waitUntil: 'load' });
     await expect(page.locator('h1').first()).toBeVisible();
   }
@@ -244,4 +244,23 @@ test.describe('en un celular', () => {
     await back.tap();
     await expect(page.getByTestId('console')).toBeVisible();
   });
+});
+
+test('DAKART y APAGÓN tienen su página, se llega desde la barra y su botón abre el juego', async ({ page }) => {
+  for (const [name, path, game] of [['DAKART', '/dakart/', 'derrape'], ['APAGÓN', '/apagon/', 'apagon']] as const) {
+    await page.goto(`${HOME}/`);
+    await page.locator('.top-nav').getByRole('link', { name }).click();
+    await expect(page).toHaveURL(HOME + path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.getByTestId('game-play').click();
+    await expect(page).toHaveURL(new RegExp(`/jugar/invitados/${game}/$`));
+  }
+});
+
+test('una dirección que no existe da la página de error, también desde adentro', async ({ page }) => {
+  const r = await page.goto(`${HOME}/no/existe/`);
+  expect(r?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aquí no hay nada proyectado');
+  await expect(page.locator('.top-brand img')).toHaveJSProperty('complete', true);
+  expect(await page.locator('.top-brand img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });

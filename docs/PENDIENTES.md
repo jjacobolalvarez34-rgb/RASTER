@@ -392,9 +392,9 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - El QR de la pared no depende de esto: usa la dirección del equipo en la red del local.
   - Cuidar al cambiar: conservar la dirección vieja para los QR y enlaces ya repartidos; lo guardado en el navegador (ciudades de APAGÓN, ajustes) no pasa solo a otra dirección; actualizar `VITE_SITE_URL` y las direcciones permitidas para entrar con la cuenta; volver a compilar los instaladores.
 - [ ] **Que al buscar RASTER en Google salga (pedido del dueño, 2026-12-31).**
-  - Hoy: la página tiene título, descripción e imagen para compartir. Le faltan `robots.txt`, el mapa del sitio y una página de error (cualquier dirección que no existe muestra la portada), y los juegos casi no tienen texto que Google pueda leer.
-  - [Claude] Hacer eso, una página con texto por juego y los datos que Google usa para las fichas. Se puede hacer ya, con la dirección gratis; `VITE_SITE_URL` permite cambiarla después.
-  - [Dueño] Con su cuenta de Google, dar de alta la página en Search Console; poner el enlace en Instagram, YouTube y la web de Mamut Herd.
+  - Hecho (Pasos 288 y 289): mapa del sitio, `robots.txt`, página de error, datos para Google, y una página propia para DAKART (`/dakart/`) y APAGÓN (`/apagon/`), como la de PULSO. Todo dentro de `rastermamut.pages.dev`; no se crean sitios aparte. El dueño ya verificó la web en Search Console.
+  - [Dueño] En Search Console: enviar `sitemap.xml` y pedir la indexación de la portada, `/dakart/`, `/apagon/` y `/pulso/`. Poner `rastermamut.pages.dev/dakart/` en el Instagram de DAKART, y el enlace de RASTER en su Instagram, YouTube y la web de Mamut Herd.
+  - [Claude] En dos o tres semanas, mirar con el dueño qué dice Search Console. "Raster" sola es una palabra común y muy peleada: lo realista es salir primero con "RASTER Mamut Herd", "DAKART juego" y "APAGÓN juego de ciudad".
   - Ojo: «raster» sola es una palabra muy usada en imagen digital. Meta realista: «raster mamut herd», «raster juegos en la pared», DAKART y APAGÓN.
 - [Dueño] Dominio y contacto real para "Quiero una demo" (`VITE_SITE_URL` y `VITE_CONTACT_URL` en `apps/landing/.env`).
 - [Claude] **Modo online (versión paga, D-018):** cuentas, suscripción, récords y lugares en la nube, catálogo descargable, jugar fuera de la red local. Con Supabase para cuentas y datos; la partida sigue en el servidor de RASTER.

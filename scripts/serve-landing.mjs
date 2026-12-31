@@ -28,7 +28,13 @@ createServer((req, res) => {
     if (!path.endsWith('/')) return res.writeHead(301, { location: `${path}/` }).end();
     file = join(file, 'index.html');
   }
-  if (!existsSync(file)) return res.writeHead(404, { 'content-type': 'text/plain' }).end('404');
+  if (!existsSync(file)) {
+    // Como Cloudflare Pages: si hay 404.html, esa es la página de error.
+    const lost = join(root, '404.html');
+    if (!existsSync(lost)) return res.writeHead(404, { 'content-type': 'text/plain' }).end('404');
+    res.writeHead(404, { 'content-type': TYPES['.html'] });
+    return createReadStream(lost).pipe(res);
+  }
   res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream' });
   createReadStream(file).pipe(res);
 }).listen(port, '127.0.0.1', () => console.log(`Web compilada: http://localhost:${port}/`));

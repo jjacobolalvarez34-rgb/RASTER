@@ -1,0 +1,280 @@
+/* Las páginas de DAKART (/dakart/) y APAGÓN (/apagon/). Cada una con su identidad, no con la de RASTER (como PULSO, D-105).
+   Sin JavaScript. La plantilla está en games.ts. */
+@import '../../docs/marca/fuentes/fuentes.css';
+
+@font-face {
+  font-family: Archivo;
+  src: url('../screen/invitados/apagon/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+.gp-dakart {
+  --back: #1a1210;
+  --ink: #f3ead9;
+  --soft: #d3c4ae;
+  --line: rgb(243 234 217 / 0.16);
+  --accent: #f5a623;
+  --button: #e4572e;
+  --button-ink: #1a1210;
+  --title: 900 clamp(22px, 2.5vw, 34px) / 1.12 'Unbounded', sans-serif;
+  --text: 400 clamp(16px, 1.15vw, 18px) / 1.65 'IBM Plex Mono', monospace;
+}
+
+.gp-apagon {
+  --back: #14171a;
+  --ink: #ece7dc;
+  --soft: #b9b3a7;
+  --line: rgb(236 231 220 / 0.13);
+  --accent: #ffbd75;
+  --button: #ffbd75;
+  --button-ink: #14171a;
+  --title: 800 clamp(26px, 3vw, 42px) / 1.05 Archivo, Arial, sans-serif;
+  --text: 400 clamp(17px, 1.2vw, 19px) / 1.6 Archivo, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #000;
+}
+
+.gp {
+  --pad: clamp(18px, 5vw, 76px);
+  margin: 0;
+  color: var(--ink);
+  background: var(--back);
+  font: var(--text);
+  overflow-x: hidden;
+}
+
+.gp a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.gp a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.gp p,
+.gp dl,
+.gp h1,
+.gp h2 {
+  margin: 0;
+}
+
+.gp svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gp-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(16px, env(safe-area-inset-top)) var(--pad) 16px;
+}
+
+.gp-logo {
+  width: 132px;
+}
+
+.gp a.gp-raster {
+  padding: 11px 14px;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--back) 78%, transparent);
+  text-decoration: none;
+}
+
+.gp a.gp-raster:hover {
+  color: var(--accent);
+}
+
+/* ─── Portada ─── */
+.gp-hero {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: min(100svh, 860px);
+}
+
+.gp-hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gp-hero-text {
+  position: relative;
+  padding: 220px var(--pad) clamp(32px, 5vw, 60px);
+  background: linear-gradient(to top, var(--back) 6%, color-mix(in srgb, var(--back) 80%, transparent) 50%, transparent);
+}
+
+.gp-hero h1 {
+  width: min(100%, 620px);
+}
+
+.gp-hero h1 + p {
+  max-width: 34ch;
+  margin: 22px 0 26px;
+  font-size: clamp(19px, 1.9vw, 27px);
+  line-height: 1.35;
+}
+
+.gp .gp-play {
+  display: inline-block;
+  padding: 17px 32px;
+  color: var(--button-ink);
+  background: var(--button);
+  font: var(--title);
+  font-size: 19px;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.gp .gp-play:hover {
+  background: var(--ink);
+}
+
+.gp-dakart .gp-play {
+  transform: skewX(-9deg);
+}
+
+.gp-apagon .gp-play {
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+
+/* El corte de la esquina se come el borde de foco: en APAGÓN el foco cambia el color. */
+.gp-apagon .gp-play:focus-visible {
+  background: var(--ink);
+}
+
+.gp-note {
+  max-width: 52ch;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.gp-play + .gp-note {
+  margin-top: 18px;
+}
+
+/* ─── Datos ─── */
+.gp-facts,
+.gp-keys dl {
+  display: grid;
+  gap: 22px 36px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+
+.gp-facts {
+  margin: 0 var(--pad) !important;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.gp dt {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.gp dd {
+  margin: 3px 0 0;
+}
+
+/* ─── Las partes: imagen y texto, que se turnan de lado ─── */
+.gp-part {
+  display: grid;
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(44px, 6vw, 84px) var(--pad) 0;
+}
+
+.gp-part img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gp-apagon .gp-part img {
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+}
+
+.gp h2 {
+  font: var(--title);
+  text-wrap: balance;
+}
+
+.gp-part p {
+  max-width: 56ch;
+  margin-top: 16px;
+  color: var(--soft);
+}
+
+@media (min-width: 860px) {
+  /* A lo ancho el texto se apoya en la izquierda y la imagen queda limpia a la derecha. */
+  .gp-hero-text {
+    background:
+      linear-gradient(to top, var(--back), transparent 26%),
+      linear-gradient(to right, color-mix(in srgb, var(--back) 88%, transparent), color-mix(in srgb, var(--back) 55%, transparent) 38%, transparent 62%);
+    padding-top: 100px;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+  }
+
+  .gp-hero h1 {
+    width: min(42vw, 620px);
+  }
+
+  .gp-part {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .gp-part:nth-of-type(odd) {
+    grid-template-columns: 1fr 1.35fr;
+  }
+
+  .gp-part:nth-of-type(odd) img {
+    order: 1;
+  }
+}
+
+.gp-keys {
+  padding: clamp(52px, 7vw, 96px) var(--pad);
+}
+
+.gp-keys dl {
+  margin: 24px 0 36px;
+}
+
+.gp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: 26px var(--pad) max(26px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.gp-foot a {
+  display: inline-block;
+  padding: 6px 0;
+}

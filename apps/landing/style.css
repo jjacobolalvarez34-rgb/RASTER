@@ -2260,3 +2260,110 @@ button.rx[aria-pressed='true'] {
 .art-col {
   min-width: 0;
 }
+
+/* ─── DAKART y APAGÓN en la barra y en el menú: cada uno con su color y su letra, como PULSO ─── */
+.top-nav a.game-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  font-size: 11px;
+  line-height: 1;
+  transition: background 0.2s, color 0.2s;
+}
+
+.top-nav a.dakart-link {
+  color: #f3ead9;
+  background: #1a1210;
+  border: 1px solid #e4572e;
+  font-family: var(--raster-font-display);
+  font-weight: 900;
+  transform: skewX(-9deg);
+}
+
+.top-nav a.dakart-link:hover {
+  color: #1a1210;
+  background: #f5a623;
+}
+
+.top-nav a.apagon-link {
+  color: #ece7dc;
+  background: #2a2f33;
+  font-family: Archivo, 'Arial Narrow', Arial, sans-serif;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: 0.06em;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+
+/* La ventana prendida de su logo. */
+.apagon-link i {
+  width: 6px;
+  height: 11px;
+  background: #ffbd75;
+}
+
+.top-nav a.apagon-link:hover {
+  color: #14171a;
+  background: #ffbd75;
+}
+
+.apagon-link:hover i {
+  background: #14171a;
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url('../screen/invitados/apagon/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* La barra lleva ocho cosas: si no caben, primero se van las secciones de la misma portada. */
+@media (max-width: 1240px) {
+  .top-nav a[href^='#'] {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .top-nav a[href$='comunidad/'] {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .top-nav a.game-link {
+    display: none;
+  }
+}
+
+.site-menu a[data-tone='dakart'] {
+  border: 1px solid #e4572e;
+  background: #1a1210;
+}
+
+.site-menu a[data-tone='dakart'] b {
+  color: #f3ead9;
+}
+
+.site-menu a[data-tone='apagon'] {
+  border: 1px solid #ffbd75;
+  background: #14171a;
+}
+
+.site-menu a[data-tone='apagon'] b {
+  color: #ece7dc;
+  font-family: Archivo, Arial, sans-serif;
+  font-weight: 800;
+}
+
+/* Página que no existe (404.html) */
+.lost {
+  min-height: 60vh;
+}
+
+.lost .hero-actions {
+  justify-content: flex-start;
+}

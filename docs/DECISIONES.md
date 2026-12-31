@@ -2044,3 +2044,11 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué así y no con frases fijas:** el juego cambia de reglas seguido, y un texto escrito a mano se vuelve mentira sin que nadie lo note. Una prueba automática da cada consejo en ciudades de ejemplo y falla si alguno es imposible.
 
 **Costo:** la cuenta toma cerca de medio segundo, y por eso corre aparte para no trabar la ciudad. Es una estimación, porque no adivina sucesos ni rivales, y el juego lo dice.
+
+## D-207: DAKART y APAGÓN tienen página propia dentro de la web de RASTER
+
+**Decisión:** `/dakart/` y `/apagon/`, cada una con la identidad de su juego y su enlace en la barra, como PULSO. Los demás juegos no llevan página (lo pidió el dueño). No se abren sitios ni dominios aparte.
+
+**Por qué:** quien busca el juego debe llegar directo a él, y un solo sitio suma para todos. Tampoco cuesta nada.
+
+**Cómo:** los textos viven en `apps/landing/games.ts` y la página sale escrita al compilar, sin JavaScript, para que Google y la gente lean lo mismo.

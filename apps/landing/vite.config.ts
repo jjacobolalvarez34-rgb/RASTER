@@ -17,6 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { factsFor, GAMES, pageAt, robots, shareImage, sitemap } from './games.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -55,19 +56,26 @@ function site(env: Record<string, string>): Plugin {
   const siteUrl = (env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
   return {
     name: 'raster-site',
-    transformIndexHtml(html, ctx) {
-      if (!siteUrl) return html;
-      const path = ctx.path.replace(/index\.html$/, '');
+    // Antes que Vite: así las imágenes y los estilos de DAKART y APAGÓN se tratan como los de las demás.
+    transformIndexHtml: { order: 'pre', handler(page, ctx) {
+      const path = ctx.path.replace(/index\.html$/, ''), html = pageAt(ctx.path) ?? page;
+      if (!siteUrl || path === '/404.html') return html;
       const url = siteUrl + path;
       const tags = [
         `<link rel="canonical" href="${url}">`,
         `<meta property="og:url" content="${url}">`,
-        `<meta property="og:image" content="${siteUrl}/compartir.png">`,
-        `<meta name="twitter:image" content="${siteUrl}/compartir.png">`,
-      ].join('\n    ');
-      return html.replace('</head>', `    ${tags}\n  </head>`);
-    },
+        `<meta property="og:image" content="${siteUrl}/${shareImage(path)}">`,
+        `<meta name="twitter:image" content="${siteUrl}/${shareImage(path)}">`,
+      ], facts = factsFor(path, siteUrl);
+      if (facts) tags.push(`<script type="application/ld+json">${JSON.stringify(facts).replace(/</g, '\\u003c')}</script>`);
+      return html.replace('</head>', () => `    ${tags.join('\n    ')}\n  </head>`);
+    } },
     closeBundle() {
+      // Para Google: qué páginas hay. El mapa necesita la dirección completa; sin ella no se inventa.
+      writeFileSync(join(outDir, 'robots.txt'), robots(siteUrl));
+      if (siteUrl) writeFileSync(join(outDir, 'sitemap.xml'), sitemap(siteUrl));
+      // La página de error sale en cualquier dirección: lo suyo se pide desde la raíz.
+      const lost = join(outDir, '404.html'); writeFileSync(lost, readFileSync(lost, 'utf8').replace(/((?:src|href)=")\.\//g, '$1/'));
       // PULSO lista la comunidad dentro del juego (D-116). Lee de aquí dónde está la nube: la misma dirección y la misma
       // clave pública que ya van en las páginas. Así no quedan escritas en el juego ni en su repo.
       const cloud = { url: (env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''), key: (env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim() };
@@ -98,6 +106,8 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           index: join(here, 'index.html'),
+          error: join(here, '404.html'),
+          ...Object.fromEntries(GAMES.map((g) => [g.id, join(here, g.id, 'index.html')])),
           descargas: join(here, 'descargas', 'index.html'),
           comunidad: join(here, 'comunidad', 'index.html'),
           'comunidad-ver': join(here, 'comunidad', 'ver', 'index.html'),
