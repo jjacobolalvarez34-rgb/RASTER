@@ -9180,3 +9180,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** subir esos dos archivos a la versión `juegos`, quitando primero el `catalogo.json` viejo, o hacer `gh auth login` para que lo suba Claude. Ver y oír el logo nuevo.
 
 **Qué sigue:** Neón y lo que sigue.
+
+## 2026-12-30 — Paso 278: APAGÓN, el logo animado sin frase y con un final más largo
+
+**Por qué:** el dueño vio el logo de las grúas y pidió quitar la frase de abajo y que el final durara más.
+
+**Qué se hizo:** en `scripts/apagon/logo-animado.mjs` salió la frase, y el video pasó de 6,6 a 10,5 segundos. El nombre completo ya prendido se queda unos cinco segundos; antes era uno. Mientras tanto la cámara sigue acercándose despacio y la ciudad de atrás vuelve a prenderse, desde la ventana hacia afuera. La música del juego se acababa ahí, así que `scripts/apagon/efectos.py cierre` escribe un final para el logo: la misma frase del chelo, que ahora resuelve, con cuerdas debajo. La entrada del juego no cambió.
+
+**Cómo se probó:** se revisaron ocho momentos de cada formato, y del video final la duración, los últimos cuadros y el volumen. El sonido solo se midió: nadie lo ha oído.
+
+**Pendiente del usuario:** ver y oír el logo. Sigue pendiente subir APAGÓN a la Tienda (Paso 277).
+
+**Qué sigue:** Neón y lo que sigue.

@@ -1,5 +1,5 @@
-// El logo animado de APAGÓN, para cerrar reels y videos (6,6 s): las grúas del juego arman el nombre en cámara
-// rápida, se va la luz y vuelve la ventana de la O. Es la entrada del juego, más corta y con otra cámara.
+// El logo animado de APAGÓN, para cerrar reels y videos (10,5 s): las grúas del juego arman el nombre en cámara
+// rápida, se va la luz, vuelve la ventana de la O y detrás de ella la ciudad. Es la entrada del juego, más corta y con otra cámara.
 //   node --experimental-strip-types scripts/apagon/logo-animado.mjs [vertical|horizontal]        lo graba en dist/apagon-logo/
 //   ... hoja [vertical|horizontal]   unos momentos en .tmp/ap/, para revisar
 // Necesita Chrome, ffmpeg y el juego compilado servido en PAGINA (python -m http.server 4190 -d dist/juegos/apagon).
@@ -8,20 +8,21 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { LETTERS, WORD } from '../../apps/screen/invitados/apagon/mark.ts';
 
-const OUT = 'dist/apagon-logo', FPS = 30, LEN = 6.6, args = process.argv.slice(2), sheet = args.includes('hoja'), PASSES = sheet ? 6 : 12;
+const OUT = 'dist/apagon-logo', FPS = 30, LEN = 10.6, args = process.argv.slice(2), sheet = args.includes('hoja'), PASSES = sheet ? 6 : 12;
 /** La cámara: `a` donde empieza, pegada a la obra; `b` donde termina, con el nombre completo. */
 const KINDS = {
-  vertical: { w: 1080, h: 1920, text: 45, under: 0.715, clear: 150, a: { x: -66, y: 32, z: 0, dist: 74, yaw: -0.5, pitch: 0.03, fov: 1.05 }, b: { x: -17, y: 20, z: 0, dist: 214, yaw: 0.02, pitch: 0.04, fov: 1.12 } },
-  horizontal: { w: 1920, h: 1080, text: 46, under: 0.945, clear: 40, a: { x: -58, y: 30, z: 0, dist: 104, yaw: -0.62, pitch: 0.02, fov: 0.66 }, b: { x: -17, y: 14, z: 0, dist: 226, yaw: 0.02, pitch: 0.06, fov: 0.62 } },
+  vertical: { w: 1080, h: 1920, clear: 150, a: { x: -66, y: 32, z: 0, dist: 74, yaw: -0.5, pitch: 0.03, fov: 1.05 }, b: { x: -17, y: 20, z: 0, dist: 214, yaw: 0.02, pitch: 0.04, fov: 1.12 } },
+  horizontal: { w: 1920, h: 1080, clear: 40, a: { x: -58, y: 30, z: 0, dist: 104, yaw: -0.62, pitch: 0.02, fov: 0.66 }, b: { x: -17, y: 14, z: 0, dist: 226, yaw: 0.02, pitch: 0.06, fov: 0.62 } },
 };
 mkdirSync(OUT, { recursive: true });
 
-// ---------- el sonido: la entrada del juego, recortada a este tiempo ----------
+// ---------- el sonido: la entrada del juego, recortada a este tiempo, y un cierre propio ----------
 const SND = 'apps/screen/invitados/apagon/musica', ORDER = ['over', 'click', 'open', 'close', 'build', 'no', 'news', 'bad', 'coin', 'era', 'dark', 'power'], wav = `${OUT}/sonido.wav`;
 {
   const hits = [...[0.1, 0.42, 0.74, 1.06, 1.36].map((t) => ['build', t, 0.28]), ...[1.67, 1.77, 1.86, 1.95, 2.04, 2.13].map((t, i) => ['build', t, 0.42 + i * 0.05]), ['dark', 2.8, 0.95], ['power', 3.9, 0.85]];
   const fx = hits.map(([n, t, v], i) => `[1:a]atrim=${ORDER.indexOf(n) * 4}:${ORDER.indexOf(n) * 4 + 3.9},asetpts=PTS-STARTPTS,volume=${v},adelay=${Math.round(t * 1000)}:all=1[h${i}]`).join(';');
-  const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', `${SND}/entrada.ogg`, '-i', `${SND}/efectos.ogg`, '-filter_complex', `[0:a]atrim=2.3:6.4,asetpts=PTS-STARTPTS,afade=t=in:d=0.08,afade=t=out:st=2.85:d=0.9[a];[0:a]atrim=7.6:10.4,asetpts=PTS-STARTPTS,volume=1.25,adelay=3930:all=1[b];${fx};[a][b]${hits.map((_, i) => `[h${i}]`).join('')}amix=inputs=${hits.length + 2}:normalize=0:duration=longest,loudnorm=I=-15:TP=-1.5:LRA=11,apad,atrim=0:${LEN},afade=t=out:st=${LEN - 0.3}:d=0.3`, '-ar', '48000', '-ac', '2', wav], { stdio: 'inherit' });
+  const end = '.tmp/apagon-cierre.ogg'; if (spawnSync('python', ['scripts/apagon/efectos.py', 'cierre', end], { stdio: 'inherit' }).status) throw new Error('no salió la música del final');
+  const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', `${SND}/entrada.ogg`, '-i', `${SND}/efectos.ogg`, '-i', end, '-filter_complex', `[0:a]atrim=2.3:6.4,asetpts=PTS-STARTPTS,afade=t=in:d=0.08,afade=t=out:st=2.85:d=0.9[a];[2:a]asetpts=PTS-STARTPTS,volume=0.8,adelay=3930:all=1[b];${fx};[a][b]${hits.map((_, i) => `[h${i}]`).join('')}amix=inputs=${hits.length + 2}:normalize=0:duration=longest,loudnorm=I=-15:TP=-1.5:LRA=11,apad,atrim=0:${LEN},afade=t=out:st=${LEN - 0.3}:d=0.3`, '-ar', '48000', '-ac', '2', wav], { stdio: 'inherit' });
   if (r.status) throw new Error('ffmpeg falló con el sonido');
 }
 
@@ -58,17 +59,18 @@ for (const [name, o] of Object.entries(KINDS)) {
     };
     // La obra va a paso y medio, el apagón al doble, y desde que vuelve la ventana corre normal.
     const when = (t) => (t < 2.8 ? mix(0.7, 5.05, t / 2.8) : t < 3.95 ? mix(5.05, 7.35, (t - 2.8) / 1.15) : 7.35 + (t - 3.95) * 1);
-    const view = (t) => { const k = soft(t / 3.05), v = {}; for (const q of Object.keys(o.a)) v[q] = q === 'dist' ? Math.exp(mix(Math.log(o.a.dist), Math.log(o.b.dist), k)) : mix(o.a[q], o.b[q], k); v.dist *= 1 - 0.035 * clamp((t - 3.05) / 3.3); v.ap = v.dist * 0.0009; return v; };
-    const text = 'Siempre hay una ventana prendida.', c = cv.getContext('2d'); let was = when(0);
+    const view = (t) => { const k = soft(t / 3.05), v = {}; for (const q of Object.keys(o.a)) v[q] = q === 'dist' ? Math.exp(mix(Math.log(o.a.dist), Math.log(o.b.dist), k)) : mix(o.a[q], o.b[q], k); v.dist *= 1 - 0.08 * clamp((t - 3.05) / 7.55); v.ap = v.dist * 0.0009; return v; };
+    // Con el nombre ya prendido, la ciudad vuelve de a poco, de la ventana hacia afuera.
+    const back = (t) => { const e = (x) => { const q = clamp(x); return q * q * (3 - 2 * q); }; for (const q of film.order) eng.set({ lot: q.l, lit: 0.75 * e((t - 5.7 - (q.at - 5.15) * 2.2) / 0.9) }); eng.set({ far: 0.7 * e((t - 6.6) / 2.6) }); };
+    const c = cv.getContext('2d'); let was = when(0);
     window.shot = async (t, n) => {
-      const now = when(t), dt = Math.max(1e-4, now - was); was = now; film.t = now; film.frame(0); eng.film(n, dt, (k) => { eng.cam.jump(view(t + (k * 0.5) / FPS)); });
-      c.globalAlpha = 1; c.drawImage(city, 0, 0, o.w, o.h); wash(c, t); c.font = `600 ${o.text}px Archivo`; let x = o.w / 2 - c.measureText(text).width / 2;
-      if (t > 5) { c.shadowColor = 'rgba(10,12,14,.8)'; c.shadowBlur = 18; for (const [i, q] of [...text].entries()) { const adv = c.measureText(text.slice(0, i + 1)).width - c.measureText(text.slice(0, i)).width; c.globalAlpha = clamp((t - 5 - Math.abs(i - 24) * 0.018) / 0.25); c.fillStyle = '#ece7dc'; c.fillText(q, x, o.h * o.under); x += adv; } c.shadowBlur = 0; c.shadowColor = 'transparent'; }
+      const now = when(t), dt = Math.max(1e-4, now - was); was = now; film.t = now; film.frame(0); if (t > 5.5) back(t); eng.film(n, dt, (k) => { eng.cam.jump(view(t + (k * 0.5) / FPS)); });
+      c.globalAlpha = 1; c.drawImage(city, 0, 0, o.w, o.h); wash(c, t);
       const b = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.97)), u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s);
     };
   }, { o, FPS, glyphs: WORD.map((l) => LETTERS[l]) });
   const shot = async (t, n = PASSES) => Buffer.from(await page.evaluate(([t, n]) => window.shot(t, n), [t, n]), 'base64'), t0 = Date.now();
-  if (sheet) { for (const [i, t] of [0.2, 0.7, 1.4, 2.1, 3.2, 4.5, 4.9, 6.4].entries()) { for (let q = 4; q > 0; q--) await shot(Math.max(0, t - q * 0.12), 1); writeFileSync(`.tmp/ap/gruas-${name}-${i}.jpg`, await shot(t)); } console.log(name, Date.now() - t0, 'ms'); await page.close(); continue; }
+  if (sheet) { for (const [i, t] of [1.4, 3.2, 4.5, 5.6, 6.4, 7.4, 8.6, 10.5].entries()) { for (let q = 4; q > 0; q--) await shot(Math.max(0, t - q * 0.12), 1); writeFileSync(`.tmp/ap/gruas-${name}-${i}.jpg`, await shot(t)); } console.log(name, Date.now() - t0, 'ms'); await page.close(); continue; }
   const file = `${OUT}/apagon-logo-${name}.mp4`, ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-i', wav, '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', file], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let f = 0; f < Math.round(LEN * FPS); f++) if (!ff.stdin.write(await shot(f / FPS))) await new Promise((r) => { ff.stdin.once('drain', r); });
   ff.stdin.end(); await new Promise((r, no) => { ff.on('close', (q) => { if (q) no(new Error(`ffmpeg ${q}`)); else r(); }); }); console.log(name, ((Date.now() - t0) / 1000).toFixed(0), 's'); await page.close();
