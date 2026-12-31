@@ -4,10 +4,14 @@ const KEY = 'apagon:partida', OPT = 'apagon:ajustes', PAST = 'apagon:ciudades';
 /** Una partida terminada, para recordarla en la portada. */
 export interface Past { city: string; level: Difficulty; mode: Mode; won: boolean; how: string; by: string; month: number; score: number; people: number }
 export const past = (): Past[] => { try { const l = JSON.parse(localStorage.getItem(PAST) ?? '[]') as unknown; return Array.isArray(l) ? (l as Past[]).filter((q) => typeof q?.city === 'string' && typeof q.month === 'number').slice(0, 20) : []; } catch { return []; } };
-export interface Options { music: number; sfx: number; pauseOnEvent: boolean; tips: boolean; calm: boolean; /** Qué paneles están abiertos. */ hints: boolean; steps: boolean; feed: boolean; rank: boolean }
-export const options: Options = { music: 0.7, sfx: 0.8, pauseOnEvent: true, tips: true, calm: false, hints: true, steps: true, feed: true, rank: innerHeight > 500 };
+export interface Options { music: number; sfx: number; pauseOnEvent: boolean; tips: boolean; calm: boolean; /** Qué paneles están abiertos. */ hints: boolean; steps: boolean; feed: boolean; rank: boolean; /** Si habla el gabinete. */ council: boolean; /** Gráficos: resolución siempre completa, y desenfoque de lo lejano. */ crisp: boolean; blur: boolean }
+export const options: Options = { music: 0.7, sfx: 0.8, pauseOnEvent: true, tips: true, calm: false, hints: true, steps: true, feed: true, rank: innerHeight > 500, council: true, crisp: false, blur: false };
 try { Object.assign(options, JSON.parse(localStorage.getItem(OPT) ?? '{}')); } catch { /* sin memoria del navegador se juega igual */ }
 export const saveOptions = (): void => { try { localStorage.setItem(OPT, JSON.stringify(options)); } catch { /* igual */ } };
+
+/** Dentro de RASTER el sonido y la pausa los puede pedir la pantalla; suelto, nadie. */
+export const host = { on: window.parent !== window, muted: false };
+if (host.on) try { host.muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 
 export class Session {
   world: World; speed = 1; paused = false;

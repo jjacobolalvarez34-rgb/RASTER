@@ -4,7 +4,7 @@ Juego de ciudad para una persona, en el navegador. Levantas una ciudad desde un 
 
 **El nombre** sale del fenómeno que manda en el juego: la falla en cascada. Una planta se cae, la que sigue no aguanta la carga, y la oscuridad corre de un sector a otro. La O del logo es una ventana que nunca se apaga: *Siempre hay una ventana prendida.* La Liga, donde votan las cuatro ciudades, se inspira en la Liga Hanseática.
 
-Va por su cuenta: no entra al catálogo de RASTER ni se controla con celulares (D-198).
+Está en el catálogo de RASTER (D-205): en la web viene incluido y en el programa se baja de la Tienda. Se juega con mouse y teclado o con los dedos; no usa los celulares como control ni sirve todavía con mando.
 
 ## Cómo se abre
 
@@ -118,6 +118,8 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - **Sin final:** dos partidas de prueba pasaron de los 25 años antes de que la ciudad quebrara. Antes quebraba entre los años 14 y 20.
 - En el equipo del dueño, a 1366×768: unos 17 ms por cuadro con unos 16.000 cubos.
 
+- **Hacer caso sirve:** la misma ciudad mediana, sola y con un consejo al mes, hasta el mes 90. Con mal juego pasó de 527 a 694 puntos de promedio y mejoró en 3 de 3; con juego regular, de 647 a 707, mejor en 2 de 3.
+
 ## Imagen
 
 - Sale del prototipo del dueño. Los edificios son listas de cubos con materiales; cada etapa tiene su luz.
@@ -128,9 +130,13 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - **La interfaz va en las esquinas:** arriba los números, que se ponen verdes al subir y rojos al bajar; a la izquierda los avisos y a la derecha las noticias, que se pliegan (tecla V); abajo el mapa y la cuadrícula para construir.
 - **Orden de la interfaz:** arriba van tres grupos: dinero y energía en grande, reservas en chico, gente y política. Una raya debajo de cada número dice cuánto hay o cuánto alcanza. Abajo, construir va separado de informarse. Un rombo tibio marca la familia que conviene; el borde entero, solo lo urgente.
 - **El mapa** (`minimap.ts`) dice quién queda de cada lado y dónde está pasando algo, y se pinta con la vista escogida. El color de cada familia es el mismo de su botón. Cada vista trae su cifra y lleva a lo que peor está.
+- **El gabinete** (`cabinet.ts`, `faces.ts`): Nora Baena en Hacienda, Elías Toro en Obras, Amparo Ríos en Barrios y Simón Duarte en Relaciones. Habla una sola persona, máximo una vez al mes, con la cifra y tres salidas: hacerlo, «Muéstrame», que abre la gráfica con el punto señalado, y «¿Y si lo hago?». Se apaga en Ajustes.
+- **«¿Cómo alcanzo a la primera?»,** en la tabla de las cuatro: parte la distancia en lo que cuenta el índice y dice qué da más puntos hoy.
+- **«¿Y si…?»** prueba la orden en dos copias de la ciudad, con el mismo azar, y dice qué cambiaría. No cuenta sucesos ni lo que hagan las rivales, y lo avisa. También sale al escoger un edificio.
+- **De cerca** los edificios muestran tableros de concreto, marcos, persianas y gente en las ventanas, y la calle tiene grietas, tapas y cebras. En Neón los letreros alumbran menos para que se vean los cortes.
 - **Las gráficas** (`charts.ts`): barras y líneas con el valor siempre escrito. Al señalar una línea se lee cualquier mes.
 - **Cómo van las cuatro** queda a la vista a la derecha, con el índice de cada una. Desde la mitad de cualquier victoria la rival sale en rojo y el diario lo cuenta; cerca del final sale también en los avisos. Cada enero el diario publica la tabla. Sus cuentas por dentro siguen siendo cosa de espías.
-- Con la cámara quieta la imagen se afina sola: sombra de cielo y bordes limpios. Jugando todo está enfocado; el desenfoque de lente es solo de la portada.
+- Con la cámara quieta la imagen se afina sola: sombra de cielo y bordes limpios. Jugando todo está enfocado. En Ajustes se puede pedir desenfoque de fondo, y «Siempre nítida» para no bajar la resolución al moverse; las dos vienen apagadas.
 - **Identidad:** asfalto `#14171a`, concreto, cal `#ece7dc`, una sola luz tibia `#ffbd75` y rojo `#ff6a4d` solo para peligro. Letra Archivo, incluida en el juego. Cortes a 45 grados.
 - **La entrada:** las seis letras son torres en medio de la ciudad. Seis grúas las levantan en cámara rápida mientras pasan tres días, se prenden, la red se cae y vuelve una ventana. No se puede saltar (pedido del dueño). La portada se queda en ese mismo sitio.
 
@@ -148,11 +154,11 @@ Las piezas son propias (`scripts/apagon/musica.py`). Guitarra, arpa, contrabajo,
 
 ## Dónde está cada cosa
 
-- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts` y las ciudades del tutorial en `lesson.ts`.
+- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts`, los consejos y las cuentas de «¿Y si…?» en `advice.ts`, y las ciudades del tutorial en `lesson.ts`.
 - `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`, `scenes`, `region`), interfaz (`ui`, `signs`, `minimap`, `charts`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
 
 ## Lo que falta
 
 - Multijugador, control desde celulares y pared: se hablan después con el dueño.
 - Jugarlo en el navegador de un celular ya cabe, de pie y acostado, pero falta probarlo en uno de verdad.
-- Publicarlo en la página: espera su visto bueno.
+- Subir el paquete a la Tienda para quien usa el programa instalado: espera su permiso.

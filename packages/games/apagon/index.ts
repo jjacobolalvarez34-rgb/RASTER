@@ -20,6 +20,7 @@ export * from './grid.ts';
 export * from './rounds.ts';
 export * from './frontier.ts';
 export * from './lesson.ts';
+export * from './advice.ts';
 
 /** Cuánto hay que mover del dinero de la región, y por cuántos meses, para ganar por economía. */
 export const HEGEMONY = 0.42;
@@ -68,6 +69,7 @@ function month(w: World): void {
   for (const c of w.cities) stepGrid(w, c);
   stepFrontier(w);
   if (isVoteMonth(m)) vote(w);
+  if (w.draft) return;
   for (const c of w.cities) if (!c.human) { think(w, c, SKILL[w.difficulty]); rivalLuck(w, c); }
   bulletin(w);
   if (w.pending && w.pending.until <= w.tick) w.pending.until = w.tick + TICKS; // un suceso espera lo que haga falta
@@ -105,11 +107,14 @@ function vote(w: World): void {
   }
 }
 
-/** Puntos para cuando se acaba el tiempo, de 0 a 1000. */
-export function indexOf(w: World, c: City): number {
+export type IndexPart = 'economia' | 'gente' | 'confianza' | 'liga' | 'etapa' | 'rescates';
+/** De qué está hecho el índice. La suma de las partes es el índice. */
+export function indexParts(w: World, c: City): Record<IndexPart, number> {
   const ppl = c.people / Math.max(1, w.cities.reduce((a, o) => a + o.people, 0));
-  return Math.max(0, Math.round(300 * Math.min(1, shareOf(w, c) / 0.42) + 200 * Math.min(1, ppl / 0.42) + 320 * (c.confidence / 100) + 40 * Math.min(3, c.presidencies) + 11 * c.era - 60 * c.bailouts));
+  return { economia: 300 * Math.min(1, shareOf(w, c) / 0.42), gente: 200 * Math.min(1, ppl / 0.42), confianza: 320 * (c.confidence / 100), liga: 40 * Math.min(3, c.presidencies), etapa: 11 * c.era, rescates: -60 * c.bailouts };
 }
+/** Puntos para cuando se acaba el tiempo, de 0 a 1000. */
+export const indexOf = (w: World, c: City): number => Math.max(0, Math.round(Object.values(indexParts(w, c)).reduce((a, v) => a + v, 0)));
 /** Cuántas ciudades le deben a esta más de la mitad de lo que deben. */
 export function creditorOf(w: World, c: City): City[] {
   return w.cities.filter((o) => { if (o === c) return false; const all = debtOf(o); return all > Math.max(300, o.rep.gdp * 0.6) && (o.debts.find((d) => d.owner === c.id)?.left ?? 0) > all / 2; });

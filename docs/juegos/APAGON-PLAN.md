@@ -1,12 +1,12 @@
 # APAGÓN: qué sigue
 
-**Estado:** el dueño confirmó el orden el 2026-12-30. No hay nada construido; se empieza por los consejeros cuando él diga. El dueño pidió solo la planeación después de jugar una hora en Sin final.
+**Estado:** el dueño confirmó el orden el 2026-12-30. Los consejeros ya están en el juego (Paso 275); sigue Neón. El dueño pidió solo la planeación después de jugar una hora en Sin final.
 
 **Lo que dijo:** le encanta lo complejo. Falta aprender más cosas y todavía no lee todas las gráficas. Debería haber alguien que sugiera. Después de Neón se pone un poco monótono. Quiere el tema militar, igual de complejo. Pregunta cómo va a funcionar el online.
 
 **Orden propuesto:** 1. consejeros, 2. Neón y lo que sigue, 3. lo militar, 4. en línea. Los consejeros van primero porque también van a enseñar lo militar. El online va de último para no rehacerlo cada vez que cambien las reglas.
 
-## 1. El gabinete: cuatro personas que aconsejan
+## 1. El gabinete: cuatro personas que aconsejan (hecho, Paso 275)
 
 Los avisos de hoy dicen qué está fallando. Nadie dice qué conviene hacer cuando nada falla, y ahí es donde uno se queda mirando las gráficas sin saber qué buscar.
 

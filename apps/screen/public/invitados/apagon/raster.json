@@ -1,0 +1,15 @@
+{
+  "name": "APAGÓN (beta)",
+  "author": "Mamut Herd",
+  "entry": "index.html",
+  "players": 1,
+  "buttons": [
+    { "action": "left", "code": "ArrowLeft", "key": "ArrowLeft", "label": "Izquierda" },
+    { "action": "right", "code": "ArrowRight", "key": "ArrowRight", "label": "Derecha" },
+    { "action": "up", "code": "ArrowUp", "key": "ArrowUp", "label": "Arriba" },
+    { "action": "down", "code": "ArrowDown", "key": "ArrowDown", "label": "Abajo" },
+    { "action": "a", "code": "Space", "key": " ", "label": "Pausar" }
+  ],
+  "touch": true,
+  "controls": "Mouse y teclado, o los dedos en la pantalla. Clic: construir y escoger. Rueda: acercar. Espacio: detener el tiempo. Escape: soltar y menú."
+}

@@ -6,7 +6,7 @@ import { activeSession, el, env, headers, loginForm, saveSession, type Session }
 import { isModerator } from './revisar.ts';
 
 export const KINDS: Record<NoticeKind, string> = { aviso: 'Un aviso: se lee y se cierra', cierre: 'Cerrar: no deja entrar hasta que lo retires' };
-export const APPS: Record<string, string> = { raster: 'Todo RASTER', derrape: 'Solo DAKART', pulso: 'Solo PULSO', risco: 'Solo RISCO', trazo: 'Solo STICKBRAWL', oruga: 'Solo TANKS TANKS', estela: 'Solo SLATER.IO' };
+export const APPS: Record<string, string> = { raster: 'Todo RASTER', derrape: 'Solo DAKART', pulso: 'Solo PULSO', apagon: 'Solo APAGÓN', risco: 'Solo RISCO', trazo: 'Solo STICKBRAWL', oruga: 'Solo TANKS TANKS', estela: 'Solo SLATER.IO' };
 export const PLACES: Record<NoticePlace, string> = { todas: 'En todas partes', instalada: 'Solo donde está instalado', web: 'Solo en la página' };
 export type Draft = Omit<Notice, 'id'>;
 export class NoticeError extends Error {}

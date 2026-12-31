@@ -120,6 +120,8 @@ export interface World {
   round?: Round; recess?: Recess | null;
   /** Capítulo del tutorial. Esas ciudades no se guardan ni cuentan como partida. */
   lesson?: number;
+  /** Una copia para calcular qué pasaría: nadie decide nada, no hay sucesos ni noticias. */
+  draft?: boolean;
   /** Reparto del último voto de la Liga. */
   vote: { month: number; bids: number[]; winner: number } | null;
 }

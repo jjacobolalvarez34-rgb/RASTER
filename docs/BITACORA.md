@@ -9134,3 +9134,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** la quena es una flauta con soplo agregado y el chelo que canta es un grupo pequeño. Las piezas de antes están en `.tmp/ap/ogg-antes` y en git. El tráiler sigue con la música vieja.
 
 **Qué sigue:** el dueño confirmó el orden del plan y que la guerra se pueda apagar. Al volver se empieza por los consejeros. Falta que oiga las otras piezas en el juego.
+
+## 2026-12-30 — Paso 275: APAGÓN, consejeros, Neón más definido, detalle de cerca y entrada al catálogo
+
+**Por qué:** es el punto 1 del plan que confirmó el dueño. Mientras se hacía pidió bajar el brillo de Neón, más detalle de cerca sin desenfoque, y meter el juego en RASTER.
+
+**Qué se hizo**
+- **Consejeros:** cuatro personas con cara y nombre. Habla una a la vez, máximo una por mes, con su cifra, «Muéstrame» y «¿Y si lo hago?». En la tabla de las ciudades, «¿Cómo alcanzo a la primera?» parte la distancia en lo que cuenta el índice. Se apagan en Ajustes. Decisión D-206.
+- **Neón:** los letreros alumbran menos la pared de al lado y hay menos resplandor. Los bordes de los bloques se marcan.
+- **De cerca:** más detalle en fachadas y calles. Lo borroso venía de otra cosa: con la cámara quieta, el juego bajaba la resolución a la mitad si el equipo iba lento y nunca la devolvía. Ya no baja de 85 %. En Ajustes quedaron «Siempre nítida» y «Desenfoque de fondo», apagados.
+- **En RASTER:** está en el catálogo y en la web, con su dibujo, y sale en los avisos, en la comunidad y en los números del local. Decisión D-205.
+
+**Cómo se probó:** 50 pruebas de lógica (5 nuevas), tipos y estilo en verde. En partidas de máquina, hacer caso subió el puntaje en 5 de 6. La interfaz se revisó en PC y en tamaño de celular, de pie y acostado, con el navegador pidiendo movimiento reducido. La ciudad va a los mismos cuadros por segundo que antes del detalle nuevo (entre 30 y 60). En la web compilada abren, se mueven y vuelven al catálogo los ocho juegos, y lo ya abierto sirve sin internet. Los cinco capítulos del tutorial pasaron completos. También salieron bien 120 pruebas de tienda, catálogo y página. De paso, en un celular acostado el botón «Listo» de Ajustes quedaba fuera de la pantalla y ya se alcanza. Falta un celular de verdad.
+
+**Se sabe y queda así:** no se juega con mando. Quien tenga el programa instalado no lo ve hasta que el paquete se suba a la Tienda.
+
+**Qué sigue:** el logo animado para finales de reels. Preguntarle al dueño si se sube el paquete a la Tienda. Después, Neón y lo que sigue. Recordatorio: Find Your Flame sigue en PULSO y hay que quitarlo antes de hacerlo público.

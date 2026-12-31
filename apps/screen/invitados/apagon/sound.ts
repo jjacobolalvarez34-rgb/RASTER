@@ -1,6 +1,6 @@
 // APAGÓN: el sonido. La música va por etapas y en dos capas dentro del mismo archivo (canales 1 y 2 cantan, 3 y 4 golpean):
 // cuando la ciudad está mal, el golpe se adelanta y el resto se oye como detrás de una pared.
-import { options } from './session.ts';
+import { host, options } from './session.ts';
 export type Sfx = 'over' | 'click' | 'open' | 'close' | 'build' | 'no' | 'news' | 'bad' | 'coin' | 'era' | 'dark' | 'power' | (typeof GEST)[number];
 /** Los sonidos de cada cosa que se hace. Salen de `scripts/apagon/gestos.py`, en este mismo orden. */
 const GEST = ['pick', 'done', 'demolish', 'upgrade', 'repair', 'switch', 'pause', 'go', 'pay', 'pact', 'letter', 'push', 'crowd', 'siren', 'cheer', 'fly', 'vote', 'spy', 'slide', 'layer'] as const, STEP = 2.6;
@@ -34,7 +34,7 @@ export class Sound {
   }
   wake(): void { if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined); }
   private to(p: AudioParam, v: number, s = 0.3): void { const t = this.ctx!.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, s / 3); }
-  volumes(): void { if (!this.ctx) return; const off = document.hidden ? 0 : 1; this.to(this.music.gain, options.music ** 1.6 * 1.1 * off, 0.4); this.to(this.fx.gain, options.sfx ** 1.6 * off, 0.1); this.to(this.air.gain, options.sfx ** 1.6 * 0.9 * off, 0.4); }
+  volumes(): void { if (!this.ctx) return; const off = document.hidden || host.muted ? 0 : 1; this.to(this.music.gain, options.music ** 1.6 * 1.1 * off, 0.4); this.to(this.fx.gain, options.sfx ** 1.6 * off, 0.1); this.to(this.air.gain, options.sfx ** 1.6 * 0.9 * off, 0.4); }
   sfx(n: Sfx): void {
     const c = this.ctx; if (!c || !this.bank || c.state !== 'running') return; if (n === 'over') { if (c.currentTime - this.lastOver < 0.05) return; this.lastOver = c.currentTime; }
     // El mismo sonido dos veces a la vez solo suena más duro: se espera un poco.

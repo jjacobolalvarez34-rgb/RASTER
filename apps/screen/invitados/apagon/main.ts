@@ -5,7 +5,7 @@ import { MOST } from './region.ts';
 import { Engine, lotX, lotZ } from './engine.ts';
 import { Guide } from './guide.ts';
 import { Menu } from './menu.ts';
-import { Session, options } from './session.ts';
+import { Session, host, options } from './session.ts';
 import { Sound } from './sound.ts';
 import { Ui } from './ui.ts';
 import * as rules from './rules.ts';
@@ -16,7 +16,7 @@ const eng = new Engine(canvas), snd = new Sound(), q = new URLSearchParams(locat
 let ses: Session | null = null, ui: Ui | null = null, guide: Guide | null = null;
 void document.fonts.load('700 40px Archivo').then(() => { eng.letters(); });
 // Manda el ajuste del juego («Menos movimiento»), no el de Windows: mucha gente apaga allá las animaciones para aligerar el equipo, y la ciudad quedaba congelada.
-const quiet = (): void => { document.documentElement.classList.toggle('calm', options.calm); }; quiet(); addEventListener('click', () => { setTimeout(quiet, 0); });
+const quiet = (): void => { document.documentElement.classList.toggle('calm', options.calm); eng.crisp(options.crisp); if (eng.cam.soft !== options.blur) { eng.cam.soft = options.blur; eng.cam.clamp(); eng.moving(); } }; quiet(); addEventListener('click', () => { setTimeout(quiet, 0); });
 
 /** Deja jugar a la máquina `months` meses: para la ciudad del fondo y para las pruebas. */
 function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz', every = 1): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4; i++) { if (i % every === 0) think(w, w.cities[0]!, 0.9); step(w); w.pending = null; w.over = null; } return w; }
@@ -52,6 +52,10 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { keys.delete(e.key.toLowerCase()); }); addEventListener('blur', () => { keys.clear(); held.clear(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) ses?.save(); snd.volumes(); }); addEventListener('pagehide', () => { ses?.save(); }); addEventListener('pointerdown', () => { snd.wake(); }, { once: true });
+
+// RASTER avisa cuando abre su menú encima y cuando alguien apaga el sonido.
+addEventListener('raster-pause', (e) => { ses?.hold('raster', (e as CustomEvent<{ paused: boolean }>).detail.paused); });
+addEventListener('raster-sound', (e) => { host.muted = (e as CustomEvent<{ muted: boolean }>).detail.muted; snd.volumes(); });
 
 let last = 0, map = 0;
 function loop(t: number): void {

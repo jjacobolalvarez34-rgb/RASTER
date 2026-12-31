@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, fundLesson, busy, crews, eraNeeds, LESSONS, growLesson, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
   REIGN, indexOf, rankOf, waysOf,
+  CABINET, REST, adviceOf, gapOf, markAdvice, pickAdvice, shortcut, whatIf,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -316,6 +317,47 @@ describe('APAGÓN: la partida', { timeout: 40000 }, () => {
   });
   it('cada año sale en el diario cómo quedaron las cuatro', () => { const w = fresh(); months(w, 13); const n = w.news.find((x) => x.title.startsWith('El año en la región')); expect(n).toBeDefined(); for (const c of w.cities) expect(n!.body).toContain(c.name); });
   it('el consejero siempre tiene algo que decir', () => { const w = fresh(); months(w, 3); const x = wants(w, you(w)); expect(x.length).toBeGreaterThan(0); expect(x[0]!.why.length).toBeGreaterThan(8); expect(kind('vela').unique).toBe(true); });
+});
+
+describe('APAGÓN: el gabinete', { timeout: 40000 }, () => {
+  const at = (seed: number, month: number, skill = 0.4): World => { const w = play(seed, 'normal', skill, (x) => { if (monthOf(x) >= month) x.over = { winner: 0, how: 'indice', month }; }, undefined, 'infinito'); w.over = null; w.pending = null; return w; };
+  const twin = (w: World): World => JSON.parse(JSON.stringify(w)) as World;
+  it('nunca propone algo que no se pueda hacer, y siempre da una cifra', () => {
+    let seen = 0;
+    for (const [seed, m] of [[3, 6], [3, 30], [5, 60], [8, 85]] as const) {
+      const w = at(seed, m);
+      for (const a of adviceOf(w, you(w))) {
+        expect(CABINET.some((q) => q.id === a.by)).toBe(true); expect(a.title.length).toBeLessThan(48);
+        if (a.cmd) { seen++; const r = act(twin(w), 0, a.cmd); expect(r.ok, `${a.title}: ${r.ok ? '' : r.why}`).toBe(true); }
+      }
+    }
+    expect(seen).toBeGreaterThan(8);
+  });
+  it('la distancia con la primera es la suma de sus partes, y el índice también', () => {
+    const w = at(5, 60), c = you(w), g = gapOf(w, c);
+    expect(g.parts.reduce((n, q) => n + q.gap, 0)).toBeCloseTo(g.total, 6);
+    expect(Math.abs(g.total - (indexOf(w, g.rival) - indexOf(w, c)))).toBeLessThanOrEqual(1);
+  });
+  it('calcular "¿Y si…?" no toca la ciudad de verdad, y lo imposible no se calcula', () => {
+    const w = at(5, 40), c = you(w), before = JSON.stringify(w);
+    const q = whatIf(w, c, { t: 'tax', v: 30 })!;
+    expect(q.with.net).toBeGreaterThan(q.without.net);
+    shortcut(w, c); adviceOf(w, c); gapOf(w, c);
+    expect(JSON.stringify(w)).toBe(before);
+    expect(whatIf(w, c, { t: 'demolish', lot: LOTS + 5 })).toBeNull();
+  });
+  it('un consejo rechazado no se repite enseguida', () => {
+    const w = at(5, 40), c = you(w), a = pickAdvice(w, c)!;
+    markAdvice(w, c, a, REST.refused);
+    expect(pickAdvice(w, c)?.key).not.toBe(a.key);
+  });
+  it('hacer caso ayuda a una ciudad mediana', () => {
+    const cap = (x: World): void => { if (monthOf(x) >= 70) x.over = { winner: 0, how: 'indice', month: 70 }; };
+    const obey = (x: World): void => { const c = you(x), a = pickAdvice(x, c); if (a) { act(x, 0, a.cmd!); markAdvice(x, c, a, REST.said); } };
+    let alone = 0, heard = 0;
+    for (const s of [2, 3, 4]) { const a = play(s, 'normal', 0.3, cap, undefined, 'infinito'), b = play(s, 'normal', 0.3, cap, obey, 'infinito'); alone += indexOf(a, you(a)); heard += indexOf(b, you(b)); }
+    expect(heard).toBeGreaterThan(alone);
+  });
 });
 
 describe('APAGÓN: las ciudades del tutorial', () => {

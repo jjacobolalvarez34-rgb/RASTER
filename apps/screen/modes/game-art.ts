@@ -3,6 +3,7 @@
 // escribir el nombre. Los dibujos son SVG: livianos, nítidos en cualquier pared y sin archivos.
 // Los colores salen de docs/marca/tokens.css.
 
+import { markSvg } from '../invitados/apagon/mark.ts';
 import { dakartLogo } from '../invitados/derrape/logo.ts';
 
 export interface GameLook {
@@ -96,6 +97,21 @@ const PULSO = svg(`
   <circle cx="246" cy="93" r="62" fill="url(#art-pulso-luz)"/>
   <svg x="35" y="16" width="250" height="116" viewBox="-28 -118 548 254"><circle cx="403.8" cy="-97" r="5.2" fill="#fff" fill-opacity="0.09"/><circle cx="410.8" cy="-74" r="7.2" fill="#fff" fill-opacity="0.16"/><circle cx="417.3" cy="-48" r="9.5" fill="#fff" fill-opacity="0.25"/><circle cx="423.3" cy="-19" r="12" fill="#fff" fill-opacity="0.36"/><circle cx="429.3" cy="13" r="14.5" fill="#fff" fill-opacity="0.5"/><path d="M3.1 0H54.46Q71.24 0 79.6 7.98Q87.95 15.96 87.95 30.7Q87.95 45.84 78.85 54.37Q69.74 62.89 51.05 62.89H34.13V100H3.1ZM34.13 42.63H41.7Q50.64 42.63 54.26 39.53Q57.87 36.43 57.87 31.58Q57.87 26.88 54.73 23.6Q51.59 20.33 42.93 20.33H34.13Z" fill="#fff"/><path d="M162.19 0H193.03V59.62Q193.03 68.49 190.26 76.36Q187.5 84.24 181.6 90.14Q175.7 96.04 169.22 98.43Q160.22 101.77 147.6 101.77Q140.3 101.77 131.67 100.75Q123.04 99.73 117.24 96.69Q111.44 93.66 106.63 88.06Q101.83 82.47 100.05 76.53Q97.19 66.98 97.19 59.62V0H128.02V61.05Q128.02 69.24 132.56 73.84Q137.09 78.44 145.14 78.44Q153.12 78.44 157.66 73.91Q162.19 69.37 162.19 61.05Z" fill="#fff"/><path d="M206.49 0H237.39V75.38H285.62V100H206.49Z" fill="#fff"/><path d="M287.28 66.92 316.68 65.08Q317.63 72.24 320.57 75.99Q325.34 82.06 334.21 82.06Q340.83 82.06 344.41 78.96Q347.99 75.85 347.99 71.76Q347.99 67.87 344.58 64.8Q341.17 61.73 328.75 59Q308.43 54.43 299.76 46.86Q291.03 39.29 291.03 27.56Q291.03 19.85 295.5 12.99Q299.97 6.14 308.94 2.22Q317.91 -1.71 333.53 -1.71Q352.7 -1.71 362.76 5.42Q372.82 12.55 374.73 28.1L345.6 29.81Q344.44 23.06 340.72 19.99Q337.01 16.92 330.46 16.92Q325.07 16.92 322.34 19.2Q319.61 21.49 319.61 24.76Q319.61 27.15 321.86 29.06Q324.05 31.04 332.23 32.74Q352.49 37.11 361.26 41.58Q370.02 46.04 374.01 52.66Q378 59.28 378 67.46Q378 77.08 372.68 85.2Q367.36 93.32 357.81 97.51Q348.26 101.71 333.73 101.71Q308.22 101.71 298.4 91.88Q288.58 82.06 287.28 66.92Z" fill="#fff"/><circle cx="435.3" cy="49.5" r="45" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="435.3" cy="49.5" r="17" fill="#fff"/><circle cx="435.3" cy="49.5" r="57" fill="none" stroke="#fff" stroke-width="1.4" stroke-opacity=".4"/></svg>`);
 
+/** APAGÓN: el nombre hecho de bloques sobre una ciudad a oscuras, con la ventana de la O prendida y su luz en la calle. */
+const APAGON = ((): string => {
+  const NIGHT = '#14171a', WARM = '#ffbd75';
+  // Torres de ancho y alto distintos, con algún corte a 45 grados y casi todo apagado.
+  const far = [[0, 58, 26], [30, 44, 20], [54, 66, 24], [84, 50, 18], [232, 48, 22], [258, 62, 26], [288, 40, 32]].map(([x, y, w]) => `<path d="M${x} 150V${y! + 7}l7-7H${x! + w!}V150z"/>`).join('');
+  const near = [[-4, 92, 34], [34, 104, 26], [66, 96, 30], [100, 110, 24], [196, 106, 28], [228, 94, 30], [262, 102, 26], [292, 88, 34]].map(([x, y, w]) => `<path d="M${x} 150V${y}H${x! + w! - 6}l6 6V150z"/>`).join('');
+  const lit = [[12, 104], [44, 120], [80, 112], [238, 108], [272, 118], [304, 100]].map(([x, y]) => `<rect x="${x}" y="${y}" width="4" height="6"/>`).join('');
+  return svg(`
+  <defs><linearGradient id="art-apagon-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${NIGHT}"/><stop offset="1" stop-color="#3a3835"/></linearGradient>
+  <radialGradient id="art-apagon-luz"><stop offset="0" stop-color="${WARM}" stop-opacity="0.5"/><stop offset="1" stop-color="${WARM}" stop-opacity="0"/></radialGradient></defs>
+  <rect width="320" height="150" fill="url(#art-apagon-cielo)"/><g fill="#23272a">${far}</g>
+  <ellipse cx="198" cy="66" rx="74" ry="62" fill="url(#art-apagon-luz)"/><g fill="#0f1113">${near}</g><g fill="${WARM}" opacity="0.75">${lit}</g>
+  ${markSvg().replace('<svg ', '<svg x="60" y="40" width="200" height="50.7" ')}`);
+})();
+
 /** Paseo de noche (solo en la web): la gatita en el tejado, con la luna. */
 const PASEO = svg(`
   <defs><linearGradient id="art-paseo-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${INK}"/><stop offset="1" stop-color="#1b1440"/></linearGradient></defs>
@@ -149,6 +165,7 @@ export const GAME_LOOKS: Record<string, GameLook> = {
   risco: { art: RISCO, cover: square(RISCO, 118, -10, 170, INK, EARTH), tagline: 'Sube la pared de saliente en saliente.' },
   derrape: { art: DAKART, cover: DAKART_WIDE, tagline: 'Rally en nueve lugares que se quieren caer encima.' },
   pulso: { art: PULSO, cover: square(PULSO, 25, -56, 270, '#000'), tagline: 'La letra de la canción es el nivel.' },
+  apagon: { art: APAGON, cover: square(APAGON, 50, -40, 220, '#14171a', '#0f1113'), tagline: 'Siempre hay una ventana prendida.' },
   'paseo-de-noche': { art: PASEO, cover: square(PASEO, 148, 0, 150, INK, '#0B0B12'), tagline: 'Pasea a la gatita por el pueblo.' },
   amigo: { art: AMIGO, cover: square(AMIGO, 24, -52, 272), tagline: 'Juega con alguien que está en otra casa.' },
   tienda: { art: TIENDA, cover: square(TIENDA, 75, 0, 170), tagline: 'Baja más juegos.' },

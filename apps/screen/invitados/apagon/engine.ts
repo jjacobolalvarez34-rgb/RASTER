@@ -380,7 +380,7 @@ export class Engine {
     if (k < 1) { gl.enable(gl.BLEND); gl.blendColor(k, k, k, k); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); } else gl.disable(gl.BLEND);
     this.tri(); gl.disable(gl.BLEND);
   }
-  private skin(p: Prog): Prog { const gl = this.gl, k = this.look; gl.uniform3fv(p.u('TM'), k.m); gl.uniform4fv(p.u('TP'), k.p); gl.uniform3fv(p.u('TG'), k.g); return p.f('st', this.mood).f('T', this.time).f('fz', this.staged ? 0 : Math.max(0, this.cam.reach - 160) * 0.95 + Math.max(0, this.cam.now.dist - 500) * 0.75); }
+  private skin(p: Prog): Prog { const gl = this.gl, k = this.look; gl.uniform3fv(p.u('TM'), k.m); gl.uniform4fv(p.u('TP'), k.p); gl.uniform3fv(p.u('TG'), k.g); return p.f('st', this.mood).f('T', this.time).f('zo', this.staged ? 1 : this.cam.now.dist / this.cam.reach).f('fz', this.staged ? 0 : Math.max(0, this.cam.reach - 160) * 0.95 + Math.max(0, this.cam.now.dist - 500) * 0.75); }
 
   private shadow(d: V3): void {
     const gl = this.gl, { x, z, dist } = this.cam.now, k = Math.min(250, Math.max(95, dist * 0.95)), c: V3 = [x, 20, z], up: V3 = Math.abs(d[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0];
@@ -516,11 +516,14 @@ export class Engine {
     if (lamps) this.lampsDirty = true;
     this.restless = busy ? 0.6 : Math.max(0, this.restless - dt); if (busy) this.since = 0;
   }
+  /** Con «Siempre nítida» la imagen nunca baja de resolución, aunque el equipo vaya lento. */
+  crisp(on: boolean): void { const st = this.stats; if (this.sharp === on) return; this.sharp = on; if (on) { st.scaleMove = 1; st.scaleStill = 1; } this.slow = 0; }
+  private sharp = false;
   private adapt(mode: 'mueve' | 'afina', ms: number): void {
-    const st = this.stats; if (st.mode !== mode || ms > 900 || this.pending) { st.mode = mode; this.slow = this.fast = 0; return; }
+    const st = this.stats; if (this.sharp) { st.mode = mode; return; } if (st.mode !== mode || ms > 900 || this.pending) { st.mode = mode; this.slow = this.fast = 0; return; }
     if (ms > (mode === 'mueve' ? 36 : 62)) this.slow++; else this.slow = Math.max(0, this.slow - 1);
     if (this.slow < 7) return; this.slow = 0;
-    if (mode === 'mueve') { if (this.det > 0.45) this.det *= 0.75; else if (st.scaleMove > 0.65) st.scaleMove = Math.max(0.65, st.scaleMove * 0.88); } else if (st.scaleStill > 0.5) st.scaleStill = Math.max(0.5, st.scaleStill * 0.85);
+    if (mode === 'mueve') { if (this.det > 0.45) this.det *= 0.75; else if (st.scaleMove > 0.65) st.scaleMove = Math.max(0.65, st.scaleMove * 0.88); } else if (st.scaleStill > 0.85) st.scaleStill = Math.max(0.85, st.scaleStill * 0.92);
   }
   private ghostMake(): void {
     const g = this.ghost, key = g ? `${g.kind}:${g.seed}` : ''; if (key === this.ghostKey) return; this.ghostKey = key; this.drop(this.ghostPack); this.ghostPack = null; if (!g) return;

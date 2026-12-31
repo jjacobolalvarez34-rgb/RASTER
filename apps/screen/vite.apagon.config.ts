@@ -1,5 +1,6 @@
-// APAGÓN va por su cuenta (D-198): es un juego de una persona en el navegador, no entra al catálogo de RASTER.
-// Compila la página sola, con rutas relativas, en dist/juegos/apagon/. Se abre con `pnpm apagon`.
+// APAGÓN en el catálogo (D-205): en la web va incluido y en el programa se baja de la Tienda, como DAKART.
+// Compila la página sola, con rutas relativas, en dist/juegos/apagon/. De ahí la empaca `pnpm tienda`, y
+// `pnpm apagon` la abre suelta.
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
@@ -10,6 +11,7 @@ export default defineConfig({
   base: './',
   // Sin .env: no lleva ningún dato del dueño.
   envDir: here('./web'),
-  publicDir: false,
+  // raster.json queda en la raíz del paquete.
+  publicDir: here('./public/invitados/apagon'),
   build: { outDir: here('../../dist/juegos/apagon'), emptyOutDir: true, target: 'es2022', assetsInlineLimit: 2048 },
 });

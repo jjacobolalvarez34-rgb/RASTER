@@ -39,7 +39,7 @@ export default defineConfig({
     outDir: here('../../dist/web'),
     emptyOutDir: true,
     target: 'es2022',
-    rollupOptions: { input: { main: here('./index.html'), risco: here('./invitados/risco/index.html'), derrape: here('./invitados/derrape/index.html') } },
+    rollupOptions: { input: { main: here('./index.html'), risco: here('./invitados/risco/index.html'), derrape: here('./invitados/derrape/index.html'), apagon: here('./invitados/apagon/index.html') } },
   },
   plugins: [
     {
@@ -49,8 +49,8 @@ export default defineConfig({
         outDir = config.build.outDir;
       },
       // La misma página de la pantalla, arrancando por web/boot.ts.
-      // `pre`: antes de que Vite lea los scripts de la página (si no, compila main.ts sin el servidor).
-      transformIndexHtml: { order: 'pre', handler: (html) => html.replace('./main.ts', './web/boot.ts').replace('<link rel="icon" id="favicon">', `$&${APP}`) },
+      // `pre`: antes de que Vite lea los scripts de la página (si no, compila main.ts sin el servidor). Solo esa: APAGÓN también se llama main.ts.
+      transformIndexHtml: { order: 'pre', handler: (html, { path }) => (path === '/index.html' ? html.replace('./main.ts', './web/boot.ts').replace('<link rel="icon" id="favicon">', `$&${APP}`) : html) },
       // PULSO viene en la tienda (D-032); en la web va incluido como juego invitado.
       writeBundle(_, bundle) {
         const pulso = here('../../store/juegos/pulso');

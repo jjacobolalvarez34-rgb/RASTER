@@ -1,7 +1,7 @@
 // Arma la tienda para publicar (D-032): `pnpm tienda`.
 // Lee cada juego de store/juegos/<id>/ (su raster.json y un tienda.json con versión, descripción y
 // jugadores), lo empaca en un .zip y escribe dist/tienda/catalogo.json con el tamaño y la huella.
-// Los que se escriben en este repositorio (DAKART, D-140) solo tienen ahí su tienda.json: `pnpm tienda` los
+// Los que se escriben en este repositorio (DAKART y APAGÓN, D-140) solo tienen ahí su tienda.json: `pnpm tienda` los
 // compila primero en dist/juegos/<id>/ y de ahí salen.
 // Lo que queda en dist/tienda/ se sube tal cual a la versión "juegos" de GitHub.
 

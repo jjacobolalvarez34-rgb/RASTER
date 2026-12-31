@@ -20,6 +20,8 @@ export class Camera {
   most = CLOSE;
   /** En un viaje de una ciudad a otra no hay borde. */
   free = false;
+  /** Desenfocar lo que queda lejos del centro, como en una foto. */
+  soft = false;
   private tilt = 0.62;
   /** Lo más cercano que se dibuja. Desde muy lejos se corre, para que los pisos no titilen. */
   get near(): number { return this.now.fov < 0.4 ? Math.max(NEAR, (this.reach - 900) * 0.35) : NEAR; }
@@ -31,8 +33,8 @@ export class Camera {
     const g = this.goal, s = this.free ? 4000 : this.span + Math.max(0, Math.min(1, (g.dist - CLOSE) / 80)) * 1000;
     g.x = Math.max(-s, Math.min(s, g.x)); g.z = Math.max(-s, Math.min(s, g.z));
     g.dist = Math.max(42, Math.min(this.most, g.dist)); g.pitch = Math.max(0.12, Math.min(1.36, g.pitch));
-    // Jugando todo está enfocado: lo borroso de adelante y de atrás es solo para la portada.
-    g.ap = g.fov < 0.4 ? 0 : g.dist * 0.0013; g.y = Math.max(2, Math.min(60, g.y));
+    // Jugando todo está enfocado, salvo que se pida el desenfoque en Ajustes. La portada siempre lo lleva.
+    g.ap = g.fov < 0.4 ? (this.soft ? this.reach * 0.0011 : 0) : g.dist * 0.0013; g.y = Math.max(2, Math.min(60, g.y));
   }
   /** Corre la vista en la pantalla: `dx`, `dy` en pixeles. */
   pan(dx: number, dy: number, height: number): void {

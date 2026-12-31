@@ -1953,7 +1953,7 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Fecha:** 2026-12-30. El dueño pidió un juego de ciudad solo, en el navegador, y dejar los eventos con RASTER para después.
 
 **Decisión**
-- **No entra al catálogo de RASTER ni al instalador.** Tiene su propia compilación (`vite.apagon.config.ts`) y se abre con `Jugar APAGON.cmd`. Tampoco se publica en la página hasta que el dueño lo diga.
+- (Cambiado por D-205: ya está en el catálogo y en la web.) **No entra al catálogo de RASTER ni al instalador.** Tiene su propia compilación (`vite.apagon.config.ts`) y se abre con `Jugar APAGON.cmd`. Tampoco se publica en la página hasta que el dueño lo diga.
 - **Las reglas van aparte del dibujo,** en `packages/games/apagon/`, sin nada del navegador. Así se prueban partidas completas en segundos, y un servidor podría usarlas si un día hay multijugador.
 - **El dibujo es WebGL2 propio,** a partir del prototipo del dueño, sin librería 3D. Una ciudad de cubos repetidos no necesita más, y así se controla la calidad en su equipo.
 - **La música se fabrica con código.** No hay instrumentos grabados en el equipo, y bajar otros necesita permiso. Los archivos quedan en el repositorio con el programa que los hizo.
@@ -2022,3 +2022,25 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Lo que sigue hecho con código:** voces, tiple, acordeón, maracas, palmas y hierros, porque esos bancos no los traen. La quena se toca con una flauta grabada y un poco de soplo agregado: es lo más cercano que hay libre, pero no es una quena. El chelo que canta es una fila pequeña, no un solista.
 
 **Dónde queda:** las grabaciones (unos 690 MB) no van al repositorio ni al juego; solo van las piezas ya mezcladas, que pesan lo mismo que antes. Para rehacer la música hay que tener los bancos en `.tmp/grab`; `scripts/apagon/grabaciones.py` dice de dónde bajarlos. Sin ellos se toca con los instrumentos imitados y el programa lo avisa.
+
+## D-205: APAGÓN entra al catálogo de RASTER
+
+**Fecha:** 2026-12-30. Lo pidió el dueño: «así como está, ya puedes meterlo en raster». Cambia esa parte de D-198.
+
+**Decisión:** va igual que DAKART (D-140). En la web viene incluido, y en el programa se baja de la Tienda. Así se actualiza sin reinstalar RASTER, y el instalador no carga sus 25 MB, que son casi todos de música.
+
+**Cómo se porta dentro:** se detiene cuando RASTER abre su menú, respeta el botón de sonido y trae «Volver a RASTER» en la portada. Como al llegar ya se tocó la pantalla, la entrada arranca sola, sin la puerta.
+
+**Se presenta como beta y de una persona, con mouse y teclado o con los dedos.** No simula el mouse con un mando: es un juego de señalar lotes y leer gráficas, y a medias se jugaría mal.
+
+`Jugar APAGON.cmd` y `pnpm apagon` siguen abriéndolo suelto.
+
+## D-206: los consejos de APAGÓN salen de las mismas reglas y se prueban en una copia de la ciudad
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** cada consejo es una orden que hoy se puede dar, con la cifra que lo sostiene. Nadie aconseja lo que no se puede pagar. «¿Y si…?» juega los meses que siguen en dos copias, con la orden y sin ella y con el mismo azar, así que la diferencia es de la orden.
+
+**Por qué así y no con frases fijas:** el juego cambia de reglas seguido, y un texto escrito a mano se vuelve mentira sin que nadie lo note. Una prueba automática da cada consejo en ciudades de ejemplo y falla si alguno es imposible.
+
+**Costo:** la cuenta toma cerca de medio segundo, y por eso corre aparte para no trabar la ciudad. Es una estimación, porque no adivina sucesos ni rivales, y el juego lo dice.
