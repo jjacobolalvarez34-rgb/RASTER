@@ -9287,3 +9287,13 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** jugarla y decir si lo engancha, qué no se entiende y si dura bien. Siguen sin respuesta: si la guerra va antes que Décadas, y si las vías llevan trancones.
 
 **Qué sigue:** con su opinión, ajustar la prueba o empezar el paso 1 del plan (la ciudad muestra cómo va, y la policía aparte).
+
+## 2026-12-31 — Paso 285: DAKART, lo que vio el dueño jugando en cabina
+
+**Por qué:** terminó la primera etapa solo con la cámara de cabina y pidió anotar lo que notó.
+
+**Qué se hizo:** se anotó en `docs/PENDIENTES.md`: se traba al caer de muy alto, el manubrio y quizá las llantas no se mueven con realismo, y a veces se laguea. Se leyó el código para responderle si se puede cargar solo lo que se ve. Buena parte ya se hace; la pantallita de la transmisión es la primera sospechosa, porque dibuja la carrera otra vez. No se midió ni se cambió el juego.
+
+**Pendiente del usuario:** probar un rato con la transmisión apagada y decir si se laguea menos. Sigue pendiente jugar la guerra de prueba.
+
+**Qué sigue:** cuando dé la señal, medir una caída y la pantallita, y después arreglar el manubrio.
