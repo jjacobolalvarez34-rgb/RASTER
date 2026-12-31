@@ -9322,6 +9322,8 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **También pidió** que RASTER salga al buscarlo en Google. Se revisó la página publicada y quedó anotado qué le falta y quién hace cada cosa.
 
-**Pendiente del usuario:** escoger el nombre y comprar el dominio, o decir si Mamut Herd ya tiene uno. Jugar la guerra de prueba.
+**Después, el dueño aclaró:** no tiene dominio y no va a comprar uno hasta que algo le genere ingresos. Se sigue con la dirección gratis.
 
-**Qué sigue:** con el dominio, conectarlo a la web y hacer las puertas de cada juego.
+**Pendiente del usuario:** decir si se hace lo de Google con la dirección gratis. Jugar la guerra de prueba.
+
+**Qué sigue:** si dice que sí, el mapa del sitio, la página de error y una página con texto por juego.
