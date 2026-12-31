@@ -22,7 +22,7 @@ const quiet = (): void => { document.documentElement.classList.toggle('calm', op
 function grown(seed: number, months: number, difficulty: World['difficulty'] = 'aprendiz', every = 1): World { const w = makeWorld({ seed, difficulty }); for (let i = 0; i < months * 4; i++) { if (i % every === 0) think(w, w.cities[0]!, 0.9); step(w); w.pending = null; w.over = null; } return w; }
 
 function play(w: World): void {
-  guide?.close(); guide = null; ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
+  guide?.close(); guide = null; ui?.close(); ses = new Session(w); root.hidden = false; home.hidden = true; eng.sync(w, w.cities[0]!);
   ui = new Ui(root, eng, ses, snd); const u = ui, s = ses;
   s.onStep = () => { guide?.tick(); eng.sync(w, w.cities[u.viewing]!); u.refresh(); hum(); };
   const hum = (): void => { snd.mood(s.me.confidence, s.me.rep.dark / Math.max(1, s.me.buildings.length), Math.max(0, Math.min(1, (330 - eng.cam.now.dist) / 260))); }; hum();
@@ -31,7 +31,7 @@ function play(w: World): void {
   snd.scene(`era${s.me.era as 1}`); eng.cam.speed = 1; eng.cam.free = false; eng.cam.most = w.lesson ? 620 : MOST * (innerWidth < innerHeight ? 1.5 : 1); eng.cam.goal.yaw = Math.PI / 4; eng.cam.go({ x: 0, y: 4, z: 0, dist: 120 + s.me.era * 40, pitch: 0.62, fov: LENS }); s.save(); u.refresh();
   if (w.lesson) guide = new Guide(w.lesson, u, s, eng, snd, { next: (n) => { menu.lesson(n); }, leave: () => { menu.learn(); }, fresh: () => { menu.found(); } });
 }
-const menu = new Menu(home, eng, snd, { play, leave: () => { guide?.close(); guide = null; ses = null; ui = null; root.hidden = true; } });
+const menu = new Menu(home, eng, snd, { play, leave: () => { guide?.close(); guide = null; ui?.close(); ses = null; ui = null; root.hidden = true; } });
 
 // ---------- ratón, dedos y teclado ----------
 const held = new Map<number, { x: number; y: number; b: number }>(); let moved = 0, gap = 0; const keys = new Set<string>();

@@ -9299,3 +9299,17 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** jugar la guerra de prueba.
 
 **Qué sigue:** cuando dé la señal, medir una etapa en cabina y una caída desde alto, y después arreglar el manubrio y las llantas.
+
+## 2026-12-31 — Paso 286: APAGÓN, el final de una partida ya no sale en la siguiente
+
+**Por qué:** el dueño terminó una partida, empezó otra y, al tocar cualquier opción, se le abrió la conclusión de la anterior.
+
+**Causa:** cada partida crea su interfaz sobre la misma página, y la anterior nunca se soltaba. Las dos oían cada clic; la vieja veía que su partida había terminado y mostraba su final.
+
+**Qué se hizo:** `Ui` tiene `close()`, que suelta sus clics y deja de pintar. `main.ts` lo llama al empezar otra partida y al salir a la portada.
+
+**Cómo se probó:** se reprodujo con la versión anterior (el final salía al primer clic) y, con la nueva, el mismo recorrido no lo abre. Tipos, estilo y pruebas de lógica en verde.
+
+**Pendiente del usuario:** recargar y probarlo. Decidir si se sube a la Tienda una versión nueva: la 0.9.0 tiene este error y no trae lo del Paso 283.
+
+**Qué sigue:** lo que diga de la guerra de prueba.

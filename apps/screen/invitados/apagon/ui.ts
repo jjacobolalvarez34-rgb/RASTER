@@ -67,18 +67,22 @@ export class Ui {
   onMenu: () => void = () => undefined; onEnd: () => void = () => undefined; onEra: (era: number) => void = () => undefined;
   private readonly el: Record<string, HTMLElement> = {}; private readonly was = new Map<HTMLElement, string>(); private down = false; private queued = false;
   private newsAt = 0; private evWas = ''; private hoverLot = -1; private mouse = { x: 0, y: 0 }; private tipFor: Element | null = null; private sayTimer = 0; private seed = 1; private eraWas = 1; private roundWas = 0; private peek = ''; /** La carta se guarda un momento para mirar la ciudad. */ private away = false; private readonly sawScene = new Map<string, number>(); private unread = 0; private signs!: Signs; private towns!: RegionCards; /** A dónde se va viajando. */ private flight = -1; /** Mirando la región entera. */ wide = false; private mini!: MiniMap; private vals: Record<string, number> = {}; private readonly beats = new Map<string, { d: number; at: number }>(); private ordering: Grid | null = null;
+  private readonly gone = new AbortController();
+  /** Suelta la pantalla. Sin esto, la partida anterior sigue oyendo los clics de la nueva y abre su propio final. */
+  close(): void { this.gone.abort(); clearTimeout(this.sayTimer); }
   constructor(readonly root: HTMLElement, readonly eng: Engine, readonly ses: Session, readonly snd: Sound) {
+    const { signal } = this.gone;
     root.innerHTML = ['signs', 'towns', 'bar', 'advice', 'toasts', 'legend', 'cards', 'info', 'pick', 'desk', 'banner', 'place', 'dock', 'map', 'modal', 'say', 'tipbox'].map((id) => `<div id="${id}"${id === 'desk' ? ' class="slab desk"' : id === 'pick' ? ' class="slab"' : ''} hidden></div>`).join('');
     for (const e of Array.from(root.children) as HTMLElement[]) this.el[e.id] = e;
     onThumbs(() => { this.refresh(); });
     this.el.toasts!.hidden = this.el.signs!.hidden = false; this.el.toasts!.innerHTML = '<div class="rank"></div><button class="fold feed" data-do="feed"></button><div class="list"></div>'; this.el.map!.innerHTML = `<canvas aria-label="Mapa" data-tip=""></canvas><button class="north" data-do="straight" hidden${tip('Volver a la vista de siempre|C')} aria-label="Volver a la vista de siempre">${icon('up')}</button><div class="modes"></div>`; this.mini = new MiniMap(this.el.map!.querySelector('canvas')!, eng); this.signs = new Signs(this.el.signs!, eng); this.towns = new RegionCards(this.el.towns!);
-    root.addEventListener('pointerdown', () => { this.down = true; }); const up = (): void => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); };
+    root.addEventListener('pointerdown', () => { this.down = true; }, { signal }); const up = (): void => { setTimeout(() => { this.down = false; if (this.queued) { this.queued = false; this.refresh(); } }, 0); };
     // Al deslizar con el dedo el navegador se queda con el gesto y no llega pointerup: sin touchend la interfaz se congela.
-    addEventListener('pointerup', up); addEventListener('touchend', up); addEventListener('touchcancel', up);
-    root.addEventListener('click', (e) => { this.click(e); }); root.addEventListener('input', (e) => { this.input(e.target as HTMLInputElement); });
-    root.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest('button'); if (t && !(t as HTMLButtonElement).disabled && t !== (e.relatedTarget as Element | null)?.closest?.('button')) this.snd.sfx('over'); this.showTip((e.target as Element).closest('[data-tip]')); this.look((e.target as Element).closest<HTMLElement>('#cards [data-do=card]')?.dataset.v ?? ''); });
-    root.addEventListener('focusin', (e) => { this.look((e.target as Element).closest<HTMLElement>('#cards [data-do=card]')?.dataset.v ?? ''); });
-    root.addEventListener('pointerleave', () => { this.showTip(null); this.look(''); });
+    addEventListener('pointerup', up, { signal }); addEventListener('touchend', up, { signal }); addEventListener('touchcancel', up, { signal });
+    root.addEventListener('click', (e) => { this.click(e); }, { signal }); root.addEventListener('input', (e) => { this.input(e.target as HTMLInputElement); }, { signal });
+    root.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest('button'); if (t && !(t as HTMLButtonElement).disabled && t !== (e.relatedTarget as Element | null)?.closest?.('button')) this.snd.sfx('over'); this.showTip((e.target as Element).closest('[data-tip]')); this.look((e.target as Element).closest<HTMLElement>('#cards [data-do=card]')?.dataset.v ?? ''); }, { signal });
+    root.addEventListener('focusin', (e) => { this.look((e.target as Element).closest<HTMLElement>('#cards [data-do=card]')?.dataset.v ?? ''); }, { signal });
+    root.addEventListener('pointerleave', () => { this.showTip(null); this.look(''); }, { signal });
     this.el.map!.querySelector('canvas')!.addEventListener('click', (e) => { const r = (e.target as HTMLElement).getBoundingClientRect(); this.eng.cam.go(this.mini.toCity((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)); });
     this.el.map!.querySelector('canvas')!.addEventListener('pointermove', (e) => { this.point(e); }); this.el.desk!.addEventListener('pointermove', (e) => { this.trace(e); });
     this.newsAt = ses.world.news.length; this.eraWas = ses.me.era;
@@ -88,7 +92,7 @@ export class Ui {
   private put(id: string, html: string): void { const e = this.el[id]!; const show = html !== ''; if (e.hidden === show) e.hidden = !show; if (this.was.get(e) === html) return; this.was.set(e, html); const body = e.querySelector('.body'), top = body?.scrollTop ?? 0; e.innerHTML = html; const b2 = e.querySelector('.body'); if (b2 && top) b2.scrollTop = top; if (this.tipFor && !this.tipFor.isConnected) this.showTip(null); }
   /** Vuelve a pintar todo lo que cambió. */
   refresh(): void {
-    if (this.down) { this.queued = true; return; }
+    if (this.gone.signal.aborted) return; if (this.down) { this.queued = true; return; }
     const c = this.me; this.root.classList.toggle('cine', this.cine);
     if (c.era !== this.eraWas) { this.eraWas = c.era; this.onEra(c.era); }
     const out = c.rep.dark / Math.max(1, c.buildings.length); if (out > this.outWas + 0.1) { this.snd.sfx('dark'); this.outWas = out; } else if (this.outWas > 0.1 && out < 0.04) { this.snd.sfx('power'); this.outWas = 0; } else this.outWas = Math.min(this.outWas, out);

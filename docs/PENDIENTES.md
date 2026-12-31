@@ -62,6 +62,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
        - [hecha, Paso 284; falta que la juegue] La guerra de prueba se abre con `Jugar la guerra.cmd`. No está en el juego, ni en la web, ni en la Tienda. Si no lo engancha, se cambia ahí antes de tocar APAGÓN.
        - Decidió: quien manda un frente no se muere. Perder deja herida económica y quita territorio.
     0. [hecho, Paso 283; falta que lo vea] **En invierno los edificios se confunden:** revisar los gráficos y los cortes.
+    0a. [hecho, Paso 286; falta que lo pruebe] **Error:** al empezar otra partida, cualquier botón abría la conclusión de la anterior. La versión 0.9.0 de la Tienda lo tiene; subir otra pide permiso.
     0b. [hecho, Paso 283; falta que lo vea] **El humo:** que se vea como nubecitas donde haya más humo.
     0c. [hecho, Paso 283] **Jugando se ve con menos gráficos que en las fotos.** Al mover la cámara se quitaba detalle y no volvía.
     2. Estación de policía aparte del cuartel, que es militar.
