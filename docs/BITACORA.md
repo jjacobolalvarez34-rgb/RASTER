@@ -9207,3 +9207,21 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** ver y oír el logo. Sigue pendiente subir APAGÓN a la Tienda (Paso 277).
 
 **Qué sigue:** Neón y lo que sigue. Los reels como un programa de verdad quedaron en PENDIENTES.
+
+## 2026-12-31 — Paso 280: DAKART, video de una largada a campo abierto y el pito del turbo
+
+**Por qué:** el dueño pidió un gameplay del rally en distintas cámaras, no de las carreras: quien maneja mira a los lados, arranca y se va por caminos propios. También dijo que el motor sonaba más suave que antes y que el pito del turbo sonaba durísimo.
+
+**Qué se hizo:**
+- `scripts/dakart-rumbo.mjs` (nuevo): graba el juego de verdad, con su sonido. Calcula una ruta lejos de la que siguen los rivales, la ensaya una vez y después la graba con once cámaras. Deja aparte el sonido y el segundo en que cae cada número de la cuenta.
+- `stage.ts`: opción `seated`, apagada en el juego, para que la cuenta se vea desde el carro al grabar.
+- `sound.ts`: el pito del turbo era un tono solo, que subía hasta 8.500 Hz. Ahora es sobre todo soplo de aire, con un tono más bajo y más suave. La descarga al soltar el acelerador baja un poco y el motor sube un poco.
+- `docs/juegos/DAKART-VOCES.md`: el texto exacto para que Chucho diga la cuenta.
+
+**Cómo se probó:** tipos y estilo en verde. De las 466 pruebas de DAKART pasaron 464; las otras dos (`opening` y `preshow`) se pasaron de su minuto con el PC cargado, porque armaban los tres mundos en una sola prueba. Se partieron en una por mundo, con las mismas comprobaciones, y pasan. Del video se revisaron 24 momentos: 55 segundos, 1080p a 60 cuadros. El pito agudo ya no aparece en el espectro. El sonido solo se midió: nadie lo ha oído. Queda en `dist/dakart-videos/`, con el sonido aparte.
+
+**No se pudo:** la cuenta de Chucho. El conector de ElevenLabs no está en esta sesión. El juego sigue con el pito de siempre en la cuenta.
+
+**Pendiente del usuario:** oír el turbo en el juego y ver el video. Volver a conectar ElevenLabs, o generar la cuenta con el texto de `DAKART-VOCES.md` y dejarla en Descargas. Sigue pendiente subir APAGÓN a la Tienda (Paso 277).
+
+**Qué sigue:** poner la cuenta en el juego y en el video cuando exista. Después, Neón y lo que sigue.

@@ -188,6 +188,12 @@ Al final también se grabaron los textos del campamento. **Lo que costó de verd
 
 ## Lo que falta grabar
 
+**La cuenta de salida (pedida el 31 de diciembre de 2026, con permiso para gastar los créditos).** Chucho nunca ha grabado los números. Una sola toma, con la voz y el modelo de arriba:
+
+`[shouting] [excited] [fast sports commentary] ¡Tres! [long pause] ¡Dos! [long pause] ¡Uno! [long pause] ¡Yaaa!`
+
+Va en la cuenta del juego, en lugar del pito, y encima del video de la largada: `scripts/dakart-rumbo.mjs` deja anotado en qué segundo cae cada número.
+
 Diez frases de Marisol en las etapas 11 a 14 del rally siguen con la voz anterior. Cuestan unos 430 créditos y quedan cerca de 129: se graban desde el 27 de enero de 2027.
 
 **La premiación del rally (D-187).** Salen en letras; se graban cuando el dueño ponga los créditos. Los nombres ya están grabados con Chucho.

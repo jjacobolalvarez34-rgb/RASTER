@@ -84,6 +84,8 @@ export class Stage {
   scenery: Scenery | null = null;
   mood: Mood = MOODS.bosque!;
   view: View = 'cerca';
+  /** Para grabar: la cuenta de salida se ve desde el carro, sin la vuelta de la cámara. */
+  seated = false;
   /** Cámara: lugar, hacia dónde mira y sacudida. */
   private eye: V3 = [0, 4, -8];
   private yaw = 0;
@@ -510,7 +512,7 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = r.tale ? stormy(this.mood, storm(r.tale, r.time), r.tale.sky.rain) : this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && r.time >= -0.7 && !me.finish && !shop && !this.home;
+    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = r.tale ? stormy(this.mood, storm(r.tale, r.time), r.tale.sky.rain) : this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && (r.time >= -0.7 || this.seated) && !me.finish && !shop && !this.home;
     this.crater(t, dt);
     this.pouring = mood.rain === 'lluvia' ? mood.pour ?? POUR : 0;
     // El temblor sacude la cámara mientras dura, y se va apagando.
@@ -582,7 +584,7 @@ export class Stage {
     axes(c, M);
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
     if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
-    const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || this.home || r.time < -0.7 ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop && !this.home), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
+    const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || this.home || r.time < -0.7 && !this.seated ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop && !this.home), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
     // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
     const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
@@ -875,7 +877,7 @@ export class Stage {
       this.fresh = true;
       return;
     }
-    if (r.time < -0.7) {
+    if (r.time < -0.7 && !this.seated) {
       // Salida: la cámara da la vuelta de la trompa a la cola.
       const k = smooth(-3.4, -0.7, r.time), a = nose + Math.PI * (0.12 + 0.88 * k), far = lerp(5.2, 7, k), up = lerp(0.7, 2.5, k);
       // En la fila hay un carro a cada lado: la cámara pasa por encima, no por el medio.

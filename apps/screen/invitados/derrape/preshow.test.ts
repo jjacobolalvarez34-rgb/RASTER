@@ -21,20 +21,19 @@ describe('la previa de un evento', () => {
     expect([countOf(3_909_000), countOf(754_000), countOf(6_100), countOf(-5)]).toEqual(['1:05:09', '12:34', '0:07', '0:00']);
     expect([isOpen(event, AT - DOORS - 1), isOpen(event, AT - DOORS)]).toEqual([false, true]);
   });
-  it('en cada tierra y en cada vuelta hay cámara para todo, con sala vacía o llena', () => {
-    for (const t of TREKS) {
-      const track = buildTrek(t.id);
-      // El campamento puede tener menos carros que la sala: los recién llegados entran en la vuelta siguiente.
-      for (const [here, room] of [[1, 0], [1, 20], [20, 20], [8, 2]] as const) {
-        const r = newRace({ map: t.id, car: 'colibri', level: 'normal', seed: 4, track, crew: mates(here), me: 1 });
-        for (let lap = 0; lap < 4; lap++) {
-          const cuts = round(r, pre(room), lap);
-          expect(cuts.some((c) => c.scene === 'equipos')).toBe(room > 0);
-          for (const c of cuts) {
-            if (c.scene === 'equipos') expect(r.racers[teamAt(r, c.shot)]).toBeDefined();
-            const v = shoot(r, c, c.seconds / 2);
-            expect([...v.eye, ...v.look].every(Number.isFinite), `${t.id} ${c.scene} ${c.shot}`).toBe(true);
-          }
+  // Una por tierra: armarlas todas en una sola prueba se pasaba del minuto en un PC cargado.
+  it.each(TREKS.map((t) => [t.id, t] as const))('en %s hay cámara para todo en cada vuelta, con sala vacía o llena', (_, t) => {
+    const track = buildTrek(t.id);
+    // El campamento puede tener menos carros que la sala: los recién llegados entran en la vuelta siguiente.
+    for (const [here, room] of [[1, 0], [1, 20], [20, 20], [8, 2]] as const) {
+      const r = newRace({ map: t.id, car: 'colibri', level: 'normal', seed: 4, track, crew: mates(here), me: 1 });
+      for (let lap = 0; lap < 4; lap++) {
+        const cuts = round(r, pre(room), lap);
+        expect(cuts.some((c) => c.scene === 'equipos')).toBe(room > 0);
+        for (const c of cuts) {
+          if (c.scene === 'equipos') expect(r.racers[teamAt(r, c.shot)]).toBeDefined();
+          const v = shoot(r, c, c.seconds / 2);
+          expect([...v.eye, ...v.look].every(Number.isFinite), `${t.id} ${c.scene} ${c.shot}`).toBe(true);
         }
       }
     }

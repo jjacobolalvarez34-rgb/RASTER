@@ -112,7 +112,7 @@ export class Sound {
   private job = 0;
   private load01 = 0;
   private gear = 1;
-  private readonly loops: Record<'llanta' | 'tierra' | 'piedra' | 'viento' | 'nitro' | 'ruge' | 'agua' | 'lluvia' | 'techo' | 'izq' | 'der', { gain: GainNode; cut: BiquadFilterNode }>;
+  private readonly loops: Record<'llanta' | 'tierra' | 'piedra' | 'viento' | 'nitro' | 'turbo' | 'ruge' | 'agua' | 'lluvia' | 'techo' | 'izq' | 'der', { gain: GainNode; cut: BiquadFilterNode }>;
   private readonly whistle: { osc: OscillatorNode; gain: GainNode };
   private puff = 0;
   private shift = 0;
@@ -192,7 +192,7 @@ export class Sound {
     this.radio.connect(low).connect(high).connect(this.cab).connect(this.out);
     // Los motores van por su propio canal, el más fuerte de todos: grave que empuja el pecho, filo arriba, y apretado para que nunca se pierda.
     this.yard = c.createGain();
-    this.motors = c.createGain(); this.motors.gain.value = 1.5;
+    this.motors = c.createGain(); this.motors.gain.value = 1.8;
     const deep = c.createBiquadFilter(), edge = c.createBiquadFilter(), tight = c.createDynamicsCompressor();
     deep.type = 'lowshelf'; deep.frequency.value = 130; deep.gain.value = 6;
     edge.type = 'peaking'; edge.frequency.value = 2300; edge.Q.value = 0.8; edge.gain.value = 3.5;
@@ -224,7 +224,7 @@ export class Sound {
     const bright = filter('highshelf', 900); bright.gain.value = 8; bright.connect(capo.in);
     this.split = [part('lowpass', 210, 0.88, this.motors), part('highpass', 420, 0.7, bright), part('highpass', 420, 0.5, cola.in), part('highpass', 420, 1, near)];
     for (const to of this.split) this.own.connect(to);
-    this.whistle = whine('triangle');
+    this.whistle = whine('sine');
     this.gears = whine('triangle');
     const spot = (): Place => new Place(c, [this.fx]);
     this.spots = { escape: spot(), llantas: spot(), heli: spot(), cazador: spot(), peligro: spot(), gente: spot(), capo, cola, izq: spot(), der: spot() };
@@ -242,7 +242,7 @@ export class Sound {
       for (let i = 0; i < w.length; i++) w[i] = r() * 2 - 1;
       for (let k = 0; k < 420; k++) { const from = Math.floor(r() * o.length), k1 = 0.25 + r() ** 3 * 0.75, len = 90 + Math.floor(r() * 260); for (let i = 0; i < len; i++) o[(from + i) % o.length]! += (r() * 2 - 1) * k1 * Math.exp((-i / len) * 5); }
     }
-    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate)), this.spots.llantas.in), tierra: loop('lowpass', 620, 0.6, this.noise, this.spots.llantas.in), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate)), this.spots.llantas.in), viento: loop('bandpass', 500, 0.5, wide), nitro: loop('bandpass', 1700, 0.8, this.noise, this.spots.escape.in), ruge: loop('lowpass', 150, 1, this.noise, this.spots.cazador.in), agua: loop('highpass', 1500, 0.5, this.noise, this.spots.llantas.in), lluvia: loop('highpass', 1700, 0.4, wide), techo: loop('bandpass', 1500, 0.4, drops), izq: loop('bandpass', 700, 0.6, this.noise, this.spots.izq.in), der: loop('bandpass', 700, 0.6, this.noise, this.spots.der.in) };
+    this.loops = { llanta: loop('bandpass', 1150, 0.7, take(squeal(c.sampleRate)), this.spots.llantas.in), tierra: loop('lowpass', 620, 0.6, this.noise, this.spots.llantas.in), piedra: loop('lowpass', 3000, 0.5, take(gravel(c.sampleRate)), this.spots.llantas.in), viento: loop('bandpass', 500, 0.5, wide), nitro: loop('bandpass', 1700, 0.8, this.noise, this.spots.escape.in), turbo: loop('bandpass', 3000, 5), ruge: loop('lowpass', 150, 1, this.noise, this.spots.cazador.in), agua: loop('highpass', 1500, 0.5, this.noise, this.spots.llantas.in), lluvia: loop('highpass', 1700, 0.4, wide), techo: loop('bandpass', 1500, 0.4, drops), izq: loop('bandpass', 700, 0.6, this.noise, this.spots.izq.in), der: loop('bandpass', 700, 0.6, this.noise, this.spots.der.in) };
     this.round = { peligro: loop('lowpass', 420, 0.9, this.noise, this.spots.peligro.in), gente: loop('bandpass', 950, 0.55, take(cheer(c.sampleRate)), this.spots.gente.in) };
     this.chop = this.blades(c);
   }
@@ -473,7 +473,7 @@ export class Sound {
     const L = this.loops;
     if (!r || !playing) {
       for (const m of [this.mine, ...this.others.values()]) m?.hush(at);
-      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.ruge.gain, L.agua.gain, L.lluvia.gain, L.techo.gain, L.izq.gain, L.der.gain, this.whistle.gain, this.chop, this.round.peligro.gain]) this.set(g.gain, 0, at, 0.05);
+      for (const g of [this.gears.gain, L.llanta.gain, L.tierra.gain, L.piedra.gain, L.viento.gain, L.nitro.gain, L.turbo.gain, L.ruge.gain, L.agua.gain, L.lluvia.gain, L.techo.gain, L.izq.gain, L.der.gain, this.whistle.gain, this.chop, this.round.peligro.gain]) this.set(g.gain, 0, at, 0.05);
       this.set(this.round.gente.gain.gain, this.ovation, at, 0.35);
       return;
     }
@@ -505,12 +505,16 @@ export class Sound {
     this.set(this.gears.gain.gain, on * 0.011 * WHINE[c.spec.id]! * clamp(v / 14, 0, 1) * (cut ? 0.2 : 0.55 + 0.45 * load), at);
     if (on && c.gear !== this.gear) { this.hit(at, 0.05, 'bandpass', 420, 0.5, this.fx, 1.1, 160); this.hit(at + 0.035, 0.03, 'bandpass', 2100, 0.13, this.fx, 2); }
     if (on && choke && Math.random() < 0.25) this.crack(at, 0.22);
-    // Turbo: silbido que sube con la carga, soplido entrecortado al soltar y estallidos en el escape. El compresor del Buitre chilla con las vueltas.
+    // Turbo: aire que silba y sube con la carga, soplido entrecortado al soltar y estallidos en el escape. El compresor del Buitre chilla con las vueltas.
+    // Se queda por debajo de los 5.000 Hz, donde el motor lo tapa: más arriba va solo y perfora, aunque suene bajito.
     const tb = c.spec.turbo, belt = tb.lag < 0.3;
-    this.set(this.whistle.osc.frequency, belt ? 900 + c.rpm * 0.52 : 2400 + c.turbo * 5400 + c.rpm * 0.12, at, 0.05);
-    this.set(this.whistle.gain.gain, on * (belt ? 0.03 * load * high : 0.022 * c.turbo * c.turbo * load), at, 0.05);
+    const pitch = belt ? 900 + c.rpm * 0.4 : 1700 + c.turbo * 2200 + c.rpm * 0.1, blow = belt ? load * high : c.turbo * c.turbo * load;
+    this.set(this.whistle.osc.frequency, pitch, at, 0.05);
+    this.set(L.turbo.cut.frequency, pitch, at, 0.05);
+    this.set(L.turbo.gain.gain, on * 0.05 * blow, at, 0.05);
+    this.set(this.whistle.gain.gain, on * (belt ? 0.012 : 0.006) * blow, at, 0.05);
     if (on && c.puff > 0.85 && this.puff < 0.5) {
-      if (!belt) for (let i = 0, t = at, gap = 0.03; i < 6; i++, t += gap, gap *= 1.16) this.hit(t, 0.045 + i * 0.006, 'bandpass', 2900 - i * 260, 0.42 - i * 0.055, this.fx, 0.9, 1100);
+      if (!belt) for (let i = 0, t = at, gap = 0.03; i < 6; i++, t += gap, gap *= 1.16) this.hit(t, 0.045 + i * 0.006, 'bandpass', 2900 - i * 260, 0.34 - i * 0.045, this.fx, 0.9, 1100);
       if (tb.hold > 0.3) for (let i = 0, t = at + 0.07; i < 4; i++, t += 0.05 + Math.random() * 0.09) this.crack(t, 0.5 - i * 0.07);
     } else if (on && cut && this.shift <= 0 && c.gear > this.gear && c.rpm > 5200) this.crack(at + 0.03, 0.42);
     this.puff = c.puff; this.shift = c.shift; this.gear = c.gear;
