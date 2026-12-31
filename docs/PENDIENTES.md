@@ -37,7 +37,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [ ] **[en curso] APAGÓN, lo que dijo al jugar (2026-12-30, tarde):**
     1. [hecho, Paso 268; falta que lo vea] No le gusta el desenfoque al moverse.
     2. [hecho, Paso 268; falta que lo vea] La perspectiva le molesta a la vista y no sabe por qué: averiguarlo y arreglarlo.
-    3. [ ] **La música le gustó mucho tal como es.** Se conservan las piezas; lo que mejora son los instrumentos o sonidos.
+    3. [hecho, Paso 274] **La música le gustó mucho tal como es.** Se conservan las piezas; mejoraron los instrumentos. Oyó la portada: "me gusta la nueva".
     4. [en curso, Paso 272] Algunos efectos de sonido no le convencen y hacen falta muchos más. Ya están los que faltaban; falta que los oiga y diga cuáles de los 12 de antes no le gustan.
     5. [hecho, Paso 269; falta que lo vea] **Las noticias se ven en la ciudad:** cuando pasa algo, que haya una situación visible de lo que describe, si es posible.
     6. [hecho, Paso 270; falta que lo vea] **Alejarse hasta ver la región o el continente:** ahí están las otras ciudades y se puede ir a verlas.
@@ -47,9 +47,15 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     10. [hecho, Paso 271; falta que lo vea] **Revisar la jerarquía de la interfaz:** orden de los botones, qué se muestra, y cómo (colores, tamaños).
     11. [hecho, Paso 273; falta que lo vea] **La entrada no se puede saltar** y las letras se construyen con grúas en cámara rápida.
     12. [hecho, Paso 273; falta que lo vea] La cámara se quedaba girada después de mirar una frontera y no había cómo devolverla: botón en el mapa y tecla C.
-    13. [ ] Con permiso del dueño (2026-12-30): mejorar los instrumentos con grabaciones libres (VSCO 2 CE y la guitarra española de FreePats, ya descargadas en `.tmp/grab`). Las mismas piezas, mejor tocadas.
+    13. [hecho, Paso 274; falta que oiga las otras diez dentro del juego] Con permiso del dueño (2026-12-30): mejorar los instrumentos con grabaciones libres (VSCO 2 CE y la guitarra española de FreePats, ya descargadas en `.tmp/grab`). Las mismas piezas, mejor tocadas.
     14. [ ] La entrada va entrecortada en su PC, también la de antes. Medirla con el juego cerrado en las demás pestañas para saber de dónde viene.
     - Lo demás le gustó.
+  - [ ] **[planeado, sin construir] Después de una hora en Sin final (2026-12-30, noche).** Plan en `docs/juegos/APAGON-PLAN.md`; falta que responda las cinco preguntas del final.
+    1. No pudo pasar a la primera, y aún no lee todas las gráficas: que haya alguien que sugiera cosas.
+    2. Después de llegar a Neón se siente un poco monótono.
+    3. **Lo militar: ya dio la señal, pero solo para planear.** Igual de complejo que lo demás. No construir hasta que apruebe el plan.
+    4. Preguntó cómo va a funcionar el online.
+    - Le encanta lo complejo que es.
   - [ ] **Rehacer la música de APAGÓN (pedido 2026-12-30, después de ver el tráiler).** El dueño dice que quedó con los sonidos genéricos que había pedido no usar, tipo campanas. Vale para el tráiler y para el juego. Debe sonar lo más humano posible y con música propia para cada etapa. Hoy todo se fabrica con código (`scripts/apagon/`); sospecha sin confirmar: el arpa y las cuerdas punteadas suenan a campanita. Antes de rehacerla, hablar con el dueño si se usan grabaciones de instrumentos de verdad con licencia libre (hay que descargarlas) o créditos de ElevenLabs.
   - [ ] **[en curso] Terreno, reparto y fronteras (pedido 2026-12-30).** En este orden:
     1. [hecho, Paso 260] El terreno crece en cada etapa. El pedazo inicial grande le gusta, pero que se pueda hacer mucho más grande.

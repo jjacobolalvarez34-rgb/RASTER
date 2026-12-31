@@ -9119,17 +9119,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Qué sigue:** los instrumentos de la música con las grabaciones libres, que ya están descargadas y con permiso.
 
-## 2026-12-30 — Paso 274 (en curso): APAGÓN, la misma música con instrumentos grabados
+## 2026-12-30 — Paso 274: APAGÓN, la misma música con instrumentos grabados y el plan de lo que sigue
 
-**Por qué:** al dueño le gustaron las piezas y pidió mejorar los instrumentos. Dio permiso para descargar dos bancos libres.
+**Por qué:** al dueño le gustaron las piezas y pidió mejorar los instrumentos. Oyó la portada de las dos formas y escogió la nueva. Después jugó una hora en Sin final y pidió una planeación.
 
-**Qué se hizo hasta ahora**
-- `scripts/apagon/grabaciones.py` (nuevo) toca las mismas notas con grabaciones: guitarra, arpa, contrabajo, cuerdas, trompas, violín, chelos, flauta y cueros grandes. Las notas ligadas se funden entre sí y cada fuerza usa su propia grabación.
-- Voces, tiple, acordeón y hierros siguen hechos con código. Decisión D-204.
-- `sonido.py`, `musica.py` y la entrada de `efectos.py` ya lo usan. Los efectos del juego no cambian.
+**Qué se hizo**
+- `scripts/apagon/grabaciones.py` (nuevo) toca las mismas notas con grabaciones libres: guitarra, arpa, contrabajo, cuerdas, trompas, violín, chelos, flauta y cueros grandes. Decisión D-204.
+- Voces, tiple, acordeón y hierros siguen hechos con código. Los efectos del juego no cambiaron.
+- Las once piezas y la entrada quedaron en el juego y compiladas.
+- **Plan** (`docs/juegos/APAGON-PLAN.md`): consejeros, qué pasa después de Neón, lo militar y el online. No se construyó nada.
 
-**Cómo se probó:** solo la afinación, nota por nota: queda a 6 centavos o menos, y el chelo agudo que se iba 18 ya quedó en 3. La pieza de la portada quedó con el mismo largo y volumen que la anterior y con 6 saltos bruscos de sonido donde antes había 24. Nadie la ha oído todavía: solo se midió.
+**Cómo se probó:** afinación nota por nota, a 6 centavos o menos. Las piezas duran lo mismo que antes y suenan al mismo volumen, sin saturar. Los saltos bruscos de sonido bajaron o quedaron parecidos (barrio pasó de 13 a 14). El dueño solo ha oído la portada. No se abrió el juego para revisar, porque él iba a jugar DAKART en el mismo equipo.
 
-**Dónde quedó:** el dueño tiene las dos versiones de la portada para oírlas. Las otras diez se arman en `.tmp/ap/nueva` (variable `APAGON_SALIDA`), sin tocar las del juego. Las anteriores están copiadas en `.tmp/ap/mus-antes` y `.tmp/ap/ogg-antes`, y en git.
+**Se sabe y queda así:** la quena es una flauta con soplo agregado y el chelo que canta es un grupo pequeño. Las piezas de antes están en `.tmp/ap/ogg-antes` y en git. El tráiler sigue con la música vieja.
 
-**Qué sigue:** que el dueño diga si le gusta. Si sí, revisar las otras diez, armar la entrada y pasarlas al juego.
+**Qué sigue:** que el dueño oiga las otras en el juego y responda las cinco preguntas del plan.
