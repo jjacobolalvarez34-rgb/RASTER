@@ -53,8 +53,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   - [ ] **Pedidos sueltos del dueño mientras se hacían los consejeros (2026-12-30, noche):**
     1. [hecho, Paso 275; falta que lo vea] Neón brilla demasiado y no se definen los cortes.
     2. [hecho, Paso 275; falta que lo vea] Más detalle de cerca en general, y que no se desenfoque al acercarse, salvo que sea un ajuste de gráficos.
-    3. [hecho en la web, Paso 275; para el programa instalado falta subir el paquete a la Tienda, con su permiso] **Meter APAGÓN en RASTER** ("así como está, ya puedes meterlo en raster"). Con esto queda levantada la reserva de D-198.
-    4. [ ] **Logo animado** para finales de reels y cosas así. Se tomó como el de APAGÓN. **El primero no le gustó** (la fachada plana que se apaga y se aleja, Paso 276): hacer otro con otra idea, no retocar ese.
+    3. [hecho en la web, Paso 275; el dueño ya dio permiso para la Tienda y el paquete está listo y probado en `dist/para-subir/juegos-apagon-0.9.0/`: falta subir sus dos archivos a la versión `juegos` de GitHub, porque aquí no hay sesión de `gh`] **Meter APAGÓN en RASTER** ("así como está, ya puedes meterlo en raster"). Con esto queda levantada la reserva de D-198.
+    4. [hecho de nuevo, Paso 277; falta que lo vea] **Logo animado** para finales de reels. El primero (una fachada plana que se apaga) no le gustó por la idea. Escogió las grúas del juego armando el nombre. Está en `dist/apagon-logo/`.
   - [ ] **[los consejeros ya están, Paso 275; sigue Neón] Después de una hora en Sin final (2026-12-30, noche).** Plan en `docs/juegos/APAGON-PLAN.md`; quedan tres preguntas del final (consejeros con cara, Décadas y online por rondas).
     1. No pudo pasar a la primera, y aún no lee todas las gráficas: que haya alguien que sugiera cosas.
     2. Después de llegar a Neón se siente un poco monótono.

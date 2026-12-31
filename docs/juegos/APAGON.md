@@ -154,7 +154,7 @@ Las piezas son propias (`scripts/apagon/musica.py`). Guitarra, arpa, contrabajo,
 
 ## Logo animado
 
-`node --experimental-strip-types scripts/apagon/logo-animado.mjs` deja en `dist/apagon-logo/` el cierre para reels y videos: vertical (1080×1920) y horizontal (1920×1080) de 4,8 segundos, uno sin fondo de 2,9 segundos para ponerlo encima de otro video, y el logo quieto en PNG. Una fachada prendida se apaga, queda una ventana, y al alejarse es la de la O: su luz descubre el nombre. La música es el final de la entrada del juego.
+`node --experimental-strip-types scripts/apagon/logo-animado.mjs` graba el cierre para reels y videos con el motor del juego: vertical (1080×1920) y horizontal (1920×1080), de 6,6 segundos, en `dist/apagon-logo/`. Las grúas arman el nombre en cámara rápida, se va la luz, y la ventana de la O se prende y alumbra las demás letras. Es la entrada del juego, más corta y con otra cámara. Necesita el juego compilado y servido en el puerto 4190.
 
 ## Dónde está cada cosa
 

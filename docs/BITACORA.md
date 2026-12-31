@@ -9164,3 +9164,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Después de verlo:** al dueño no le gustó. Se hace otro con otra idea.
 
 **Qué sigue:** preguntarle por dónde va el nuevo. Falta su permiso para subir APAGÓN a la Tienda del programa. Después, Neón y lo que sigue.
+
+## 2026-12-30 — Paso 277: APAGÓN, otro logo animado, con las grúas del juego
+
+**Por qué:** el primero (Paso 276) no le gustó al dueño, por la idea. De cuatro caminos escogió las grúas armando el nombre.
+
+**Qué se hizo:** `scripts/apagon/logo-animado.mjs` se rehízo. Ahora graba el juego de verdad: seis grúas levantan las letras mientras pasan los días, se va la luz, y la ventana de la O se prende y su luz se riega por el nombre. La cámara empieza pegada a la obra y termina con el nombre completo. La música es la misma entrada del juego, recortada, con golpes de obra. Dura 6,6 segundos. El de sin fondo desapareció, porque este necesita la ciudad.
+
+**Cómo se probó:** se revisaron ocho momentos de cada formato y el video final cuadro a cuadro por encima. El sonido solo se midió.
+
+**Se sabe y queda así:** la luz que se riega por las letras se agrega al grabar; en el juego la portada sigue igual.
+
+**Tienda:** el dueño dio permiso. `dist/para-subir/juegos-apagon-0.9.0/` tiene `apagon-0.9.0.zip` y un `catalogo.json` que es el publicado más APAGÓN, sin tocar DAKART ni PULSO. Se instaló desde la Tienda en un RASTER 0.6.5 aparte y abrió. No se ha podido subir: `gh` no tiene sesión en este PC y la extensión de Chrome solo sube hasta 10 MB.
+
+**Pendiente del usuario:** subir esos dos archivos a la versión `juegos`, quitando primero el `catalogo.json` viejo, o hacer `gh auth login` para que lo suba Claude. Ver y oír el logo nuevo.
+
+**Qué sigue:** Neón y lo que sigue.
