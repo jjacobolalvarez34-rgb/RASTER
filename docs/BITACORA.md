@@ -9313,3 +9313,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** recargar y probarlo. Decidir si se sube a la Tienda una versión nueva: la 0.9.0 tiene este error y no trae lo del Paso 283.
 
 **Qué sigue:** lo que diga de la guerra de prueba.
+
+## 2026-12-31 — Paso 287: dirección propia para RASTER y los juegos, revisada
+
+**Por qué:** el dueño quiere que RASTER tenga su propia dirección, y preguntó si los juegos también pueden y si eso daña el QR.
+
+**Qué se hizo:** se revisó el código. El QR de la pared sale de la red del local, así que no cambia. La web, los enlaces de sala y el QR de la comunidad salen de `VITE_SITE_URL`. La propuesta y lo que hay que cuidar quedaron en `docs/PENDIENTES.md`. No se cambió nada.
+
+**También pidió** que RASTER salga al buscarlo en Google. Se revisó la página publicada y quedó anotado qué le falta y quién hace cada cosa.
+
+**Pendiente del usuario:** escoger el nombre y comprar el dominio, o decir si Mamut Herd ya tiene uno. Jugar la guerra de prueba.
+
+**Qué sigue:** con el dominio, conectarlo a la web y hacer las puertas de cada juego.
