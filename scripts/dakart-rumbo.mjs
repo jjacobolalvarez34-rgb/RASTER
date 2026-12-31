@@ -1,6 +1,6 @@
 // Graba un pedazo de DAKART en campo abierto, con su sonido de verdad: la largada desde la cabina y el carro buscando su propio camino, lejos de las rutas de los demás.
 // Uso: node scripts/dakart-rumbo.mjs CARPETA NOMBRE ['{"mapa":"rally3","semilla":4}'] [fotos]
-//   Antes: el juego en http://localhost:5199 (en apps/screen: npx vite --configLoader runner --port 5199 --strictPort). W H FPS CALIDAD cambian la medida. FPS tiene que dividir a 60.
+//   Antes: el juego en http://localhost:5199 (en apps/screen: npx vite --configLoader runner --port 5199 --strictPort). W H FPS CALIDAD cambian la medida; con H mayor que W sale vertical y se acomoda solo. FPS tiene que dividir a 60.
 //   fija: todo desde una sola vista del juego (cabina, cerca, lejos, capo).
 //   sonido en vez de fotos: solo el .wav, sin dibujar.
 //   fotos: en vez del video, dos imágenes por plano y por dónde pasó. Sale NOMBRE.mp4, NOMBRE.wav (solo el sonido) y NOMBRE.json (en qué segundo cae cada número de la cuenta).
@@ -40,6 +40,8 @@ await p.addInitScript(([azar, largo]) => {
 await p.goto('http://localhost:5199/invitados/derrape/index.html', { waitUntil: 'commit', timeout: 60000 });
 await p.waitForFunction(() => !!window.__derrape, null, { timeout: 60000 });
 await p.addStyleTag({ content: '#intro,#hud-help,#load{display:none!important} body.limpia>*:not(#view){display:none!important}' });
+// En vertical el tablero ancho tapa el carro: se queda lo que se lee de una mirada, lejos de los bordes.
+if (+H > +W) await p.addStyleTag({ content: '#hud-chart,#hud-plan,#hud-chips,#hud-dash .bar,#hud-top,#hud-radio{display:none!important} #hud-place{left:7vw;top:8vh;font-size:6vh} #hud-time{right:7vw;top:9.2vh} #hud-compass{top:17vh;width:86vw;max-width:none} #hud-cap{white-space:nowrap;font-size:1.8vh} body:not(.fuera) #hud-dash{display:none} #hud-dash{right:19vw;width:62vw;bottom:auto;top:25vh} #hud-speed{justify-content:center} #count{font-size:22vh} #count.go{font-size:15vh}' });
 // El ensayo se guarda: mientras no cambien la etapa ni la forma de manejar, sirve para la siguiente grabación.
 const memoria = path.join(dir, `${nombre}-ensayo.json`), clave = JSON.stringify([T.mapa, T.carro, T.semilla, T.azar, T.vuelta, T.tope, T.salta, T.calma, FIN]), antes = fs.existsSync(memoria) ? JSON.parse(fs.readFileSync(memoria, 'utf8')) : null, visto = antes?.clave === clave ? antes : null;
 const info = await p.evaluate(async ([T, planos, FIN, RAIZ, CALIDAD, guardado]) => {
@@ -99,8 +101,13 @@ const info = await p.evaluate(async ([T, planos, FIN, RAIZ, CALIDAD, guardado]) 
     if (espera > 0) { espera--; r.time = -3.35; }
     const t = r.time, s = n / 60, q = T.fija ? (window.unica ??= { a: -9, ve: T.fija, letras: true }) : lista.findLast((z) => t >= z.a), u = clamp((t - q.a) / ((lista[lista.indexOf(q) + 1]?.a ?? FIN) - q.a), 0, 1);
     const v = Math.hypot(mio.vx, mio.vz); if (v > 3) { const z = 1 - Math.exp(-3 / 60); hx += (mio.vx / v - hx) * z; hz += (mio.vz / v - hz) * z; const m = Math.hypot(hx, hz); hx /= m; hz /= m; } y0 += (mio.y - y0) * (1 - Math.exp(-5 / 60));
-    if (q !== plano) { plano = q; ojo = null; document.body.classList.toggle('limpia', !q.letras); if (q.ve) { g.stage.tv = null; g.stage.view = q.ve; g.sound.ear = null; g.stage.reset?.(); } }
-    if (q.cam) { const c = q.cam(t, k, u), d = [c.look[0] - c.eye[0], c.look[2] - c.eye[2]], m = Math.hypot(...d) || 1; g.stage.tv = { who: 0, cam: 'dron', ...c }; g.sound.ear = { x: c.eye[0], y: c.eye[1], z: c.eye[2], fx: d[0] / m, fz: d[1] / m }; }
+    if (q !== plano) { plano = q; ojo = null; document.body.classList.toggle('limpia', !q.letras); document.body.classList.toggle('fuera', q.ve !== 'cabina'); if (q.ve) { g.stage.tv = null; g.stage.view = q.ve; g.sound.ear = null; g.stage.reset?.(); } }
+    if (q.cam) {
+      const c = q.cam(t, k, u), e = [mio.x, y0 + 1, mio.z];
+      // En vertical cabe menos a los lados: se mira más al carro, y lo que estaba muy cerca se aleja.
+      if (innerHeight > innerWidth) { c.look = c.look.map((v, i) => v + (e[i] - v) * 0.7); if (Math.hypot(...c.eye.map((v, i) => v - e[i])) < 11) c.eye = piso(c.eye.map((v, i) => e[i] + (v - e[i]) * 1.3), 0.7); }
+      const d = [c.look[0] - c.eye[0], c.look[2] - c.eye[2]], m = Math.hypot(...d) || 1; g.stage.tv = { who: 0, cam: 'dron', ...c }; g.sound.ear = { x: c.eye[0], y: c.eye[1], z: c.eye[2], fx: d[0] / m, fz: d[1] / m };
+    }
     // La cabeza: a la izquierda, a la derecha y al frente antes de salir; después, una mirada corta a cada lado.
     g.stage.aim = t < 0 ? (s < 0.7 ? 0 : s < 2.1 ? 1.25 : s < 3.6 ? -1.15 : 0) : q.ve === 'cabina' && t > 16.6 ? (t < 17.6 ? 0.7 : t > 18.4 && t < 19.4 ? -0.7 : 0) : 0;
     g.step(1 / 60); n++; hora += 1000 / 60; for (const [z, [cuando, f]] of [...alarmas]) if (hora >= cuando) { alarmas.delete(z); f(); }

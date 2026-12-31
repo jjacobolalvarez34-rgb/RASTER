@@ -9225,3 +9225,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** oír el turbo en el juego y ver el video. Volver a conectar ElevenLabs, o generar la cuenta con el texto de `DAKART-VOCES.md` y dejarla en Descargas. Sigue pendiente subir APAGÓN a la Tienda (Paso 277).
 
 **Qué sigue:** poner la cuenta en el juego y en el video cuando exista. Después, Neón y lo que sigue.
+
+## 2026-12-31 — Paso 281: DAKART, la largada en vertical
+
+**Por qué:** el dueño pidió el mismo video en vertical.
+
+**Qué se hizo:** `scripts/dakart-rumbo.mjs` se acomoda solo cuando el alto es mayor que el ancho. No es un recorte: se graba de nuevo. Se quitan el mapa y las barras, que tapaban el carro; la velocidad va arriba y desaparece en la cabina, donde se ven los relojes. Las cámaras miran más al carro. El juego no cambia.
+
+**Cómo se probó:** se revisaron 26 fotos de las once tomas antes de grabar. Del video final se revisaron otros 26 momentos: 55 segundos, 1080x1920 a 60 cuadros. Queda en `dist/dakart-videos/dakart-largada-vertical.mp4`. El sonido solo se midió.
+
+**Pendiente del usuario:** lo mismo del Paso 280: oír el turbo, y la cuenta de Chucho en ElevenLabs.
+
+**Qué sigue:** poner la cuenta de Chucho en el juego y en los dos videos.
