@@ -3,6 +3,17 @@
 Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitácora lo anota).
 **Leyenda:** [Claude] lo puede hacer Claude solo · [Dueño] lo tiene que hacer o probar el dueño · [Equipo] necesita equipo (proyector, mini PC, Android) · [Decidir] necesita una decisión del dueño.
 
+## Importante (pedido del dueño, 2026-12-31)
+
+- [ ] [Dueño] **Google, desde el 1 de enero de 2027:** el 31 se acabó la cuota diaria de Search Console.
+  1. En **Sitemaps**, enviar `sitemap.xml`, si no se ha enviado.
+  2. En **Inspección de URLs**, pedir la indexación, una vez cada una: `https://rastermamut.pages.dev/`, `/dakart/` y `/apagon/`.
+  3. Poner `rastermamut.pages.dev/dakart/` en el Instagram de DAKART y el enlace de RASTER en su Instagram y YouTube.
+  4. Para saber si ya está: buscar `site:rastermamut.pages.dev`. El 31 salía vacío, que es lo normal con una web nueva.
+- [ ] [Decidir] **PULSO: con qué canción se reemplaza Find Your Flame.** El dueño la puso porque es conocida: la gente necesita un nivel con una letra que ya se sepa para sentir suyo el juego. El reemplazo tiene que cumplir eso. No se quita hasta que haya uno o él lo diga.
+  - Propuestas de Claude: "Bella ciao" (la recomendada), "The House of the Rising Sun" o "Drunken Sailor", en una versión grabada para PULSO. Son tradicionales; antes de publicar hay que revisar los derechos de la letra que se use.
+  - Una canción comercial famosa necesita permiso de quien tiene la canción y de quien tiene la grabación. Las de NCS también piden licencia para juegos.
+
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
 - **(2026-12-29, pedido del dueño) DAKART: la cabina más realista, y un video con ella.**

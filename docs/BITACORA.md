@@ -9348,3 +9348,13 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** enviar `sitemap.xml` en Search Console y pedir la indexación de las cuatro páginas. Poner el enlace de DAKART en su Instagram. Decidir cuándo se quita Find Your Flame: PULSO va a salir en Google.
 
 **Qué sigue:** su opinión de la guerra de prueba.
+
+## 2026-12-31 — Paso 290: lo de Google y el reemplazo de Find Your Flame, anotados
+
+**Por qué:** el dueño pidió dejar lo de Google como pendiente importante, y sugerencias de una canción conocida, con letra, para reemplazar Find Your Flame en PULSO.
+
+**Qué se hizo:** los dos quedaron al comienzo de `docs/PENDIENTES.md`, con la razón del dueño: la gente necesita una letra que ya conozca. No se cambió nada en PULSO.
+
+**Pendiente del usuario:** pedir la indexación cuando se renueve la cuota, y escoger la canción.
+
+**Qué sigue:** con la canción escogida, grabar una versión y armar el nivel.
