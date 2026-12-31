@@ -57,6 +57,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     4. [hecho, Pasos 277 a 279; el final de goma le gustó] **Logo animado** para finales de reels: las grúas arman el nombre, se va la luz y queda el logo de goma sobre negro. Está en `dist/apagon-logo/`.
   - [ ] **APAGÓN, lo que pidió después de jugar más (2026-12-31).** Todo está planeado en `docs/juegos/APAGON-GUERRA.md`; no se ha construido nada.
     1. La frontera debe ser con guerra: mecánicas, y personajes bien diseñados.
+       - Leyó el resumen del plan y no entendió cómo se juega. La frontera de hoy la entendió, pero visualmente no le gustó y la mecánica no lo absorbe. Se le explicó con un ejemplo y se le propuso una guerra de prueba, jugable y aparte, antes de meterla en el juego. Falta su respuesta.
     2. Estación de policía aparte del cuartel, que es militar.
     3. Mapa mucho más grande, si no daña la economía.
     4. Puentes y más diseños de vías; rutas óptimas y trancones, si no resulta demasiado.

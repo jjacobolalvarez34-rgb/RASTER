@@ -9250,6 +9250,8 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Lo que dijo el dueño:** le gustaron el logo de goma, la música con instrumentos grabados y el tutorial. PULSO, todavía no.
 
+**Después:** el dueño dijo que no entendió cómo se juega la parte militar, y que la frontera de hoy no le gusta visualmente ni lo absorbe. Se le propuso probarla en una guerra jugable aparte.
+
 **Pendiente del usuario:** responder las cuatro preguntas del plan. Conectar ElevenLabs para la cuenta de Chucho. Oír el turbo.
 
 **Qué sigue:** si confirma el orden, la lámina de personajes y el paso 1 (la ciudad muestra cómo va y la policía aparte).
