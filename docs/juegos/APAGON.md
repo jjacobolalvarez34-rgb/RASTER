@@ -152,6 +152,10 @@ Las piezas son propias (`scripts/apagon/musica.py`). Guitarra, arpa, contrabajo,
 - **Lo que queda cerca se oye:** río, obras, gente, fábricas y fuego suben y se corren de lado según dónde esté la cámara.
 - Para rehacerla: `python scripts/apagon/musica.py [pieza]`, `python scripts/apagon/efectos.py` y `python scripts/apagon/gestos.py`. Necesita numpy, scipy y ffmpeg.
 
+## Logo animado
+
+`node --experimental-strip-types scripts/apagon/logo-animado.mjs` deja en `dist/apagon-logo/` el cierre para reels y videos: vertical (1080×1920) y horizontal (1920×1080) de 4,8 segundos, uno sin fondo de 2,9 segundos para ponerlo encima de otro video, y el logo quieto en PNG. Una fachada prendida se apaga, queda una ventana, y al alejarse es la de la O: su luz descubre el nombre. La música es el final de la entrada del juego.
+
 ## Dónde está cada cosa
 
 - `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts`, los consejos y las cuentas de «¿Y si…?» en `advice.ts`, y las ciudades del tutorial en `lesson.ts`.

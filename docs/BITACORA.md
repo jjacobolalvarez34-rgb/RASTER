@@ -9150,3 +9150,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** no se juega con mando. Quien tenga el programa instalado no lo ve hasta que el paquete se suba a la Tienda.
 
 **Qué sigue:** el logo animado para finales de reels. Preguntarle al dueño si se sube el paquete a la Tienda. Después, Neón y lo que sigue. Recordatorio: Find Your Flame sigue en PULSO y hay que quitarlo antes de hacerlo público.
+
+## 2026-12-30 — Paso 276: APAGÓN, logo animado para cerrar reels
+
+**Por qué:** lo pidió el dueño para finales de reels y videos. Se entendió que era el de APAGÓN.
+
+**Qué se hizo:** `scripts/apagon/logo-animado.mjs` (nuevo) dibuja una fachada con las ventanas prendidas. Se va la luz, queda una sola, y al alejarse la cámara es la de la O, que alumbra el nombre letra por letra. Suena con el corte, la chispa y la última frase de la entrada del juego. Sale vertical, horizontal, sin fondo y en PNG quieto, en `dist/apagon-logo/`, que no va al repositorio.
+
+**Cómo se probó:** se revisaron cuadros de los tres, el color del fondo contra el de la marca, la transparencia y el volumen, que no satura. Nadie lo ha oído todavía. El de sin fondo no se probó en un editor de video.
+
+**De paso:** la página publicada ya sirve APAGÓN en `/jugar/invitados/apagon/`.
+
+**Qué sigue:** que el dueño lo vea. Falta su permiso para subir APAGÓN a la Tienda del programa. Después, Neón y lo que sigue.
