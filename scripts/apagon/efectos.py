@@ -77,6 +77,7 @@ def ambient():
         y = y + wet(y, room(1.6))[:, :n + X] * .35; k = np.linspace(0, 1, X); y[:, :X] = y[:, :X] * np.sqrt(k) + y[:, n:n + X] * np.sqrt(1 - k); y = y[:, :n]; y *= db(-30 - loud(y)); write(os.path.join(OUT, f'aire-{name}.ogg'), y, 56); print('aire', name, round(loud(y), 1))
 
 def entrance():
+    import sonido; sonido.de_verdad(); globals().update({k: getattr(sonido, k) for k in ('pluck', 'section', 'solo', 'hit')})
     s = Song(104, 9, 2, .004); D = 10.4; n = int(D * SR); y = np.zeros((2, n)); ir = room(2.8, .02); cut = 5.13
     def put(t, x, g): x = np.stack([x, x]) if x.ndim == 1 else x; i = int(t * SR); x = x[:, max(0, -i):]; i = max(0, i); L = min(x.shape[1], n - i); y[:, i:i + L] += x[:, :L] * g
     beat = cut / 8

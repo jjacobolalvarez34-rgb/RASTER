@@ -3,6 +3,8 @@ Uso: python scripts/apagon/musica.py [pieza ...]   (sin nombres, todas)
 Cada pieza sale en un solo archivo de cuatro canales: los dos primeros cantan y acompanan, los otros dos llevan el golpe."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
+import sonido
+sonido.de_verdad()
 from sonido import *
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'apps', 'screen', 'invitados', 'apagon', 'musica')
@@ -35,7 +37,7 @@ def master(s, spec, name, target=-18.0, ir=None, tail=3.5, fade=None, one=False)
     ir = ir if ir is not None else room(2.1); n = int((s.end + tail) * SR); g = {'a': np.zeros((2, n)), 'b': np.zeros((2, n))}; sends = {'a': np.zeros((2, n)), 'b': np.zeros((2, n))}
     for bus, x in s.bus.items():
         grp, vol, box, eco, fx = spec[bus]; x = x[:, :n]; x = np.pad(x, ((0, 0), (0, n - x.shape[1])))
-        if box: b = body(box); x = np.stack([sg.oaconvolve(q, b)[:n] for q in x])
+        if box and not (GRABADO and box == 'guitarra'): b = body(box); x = np.stack([sg.oaconvolve(q, b)[:n] for q in x])
         if fx: x = fx(x)
         x = x * db(vol - loud(x)); g[grp] += x; sends[grp] += x * eco
     for k in g:

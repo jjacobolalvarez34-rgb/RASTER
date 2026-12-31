@@ -9118,3 +9118,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** la entrada va entrecortada en el PC del dueño, con tirones de 200 a 500 ms. La de antes mide parecido, y bajar la resolución o quitar las sombras no lo cambia. Se midió con su partida abierta en otra ventana; falta repetirlo con ella cerrada.
 
 **Qué sigue:** los instrumentos de la música con las grabaciones libres, que ya están descargadas y con permiso.
+
+## 2026-12-30 — Paso 274 (en curso): APAGÓN, la misma música con instrumentos grabados
+
+**Por qué:** al dueño le gustaron las piezas y pidió mejorar los instrumentos. Dio permiso para descargar dos bancos libres.
+
+**Qué se hizo hasta ahora**
+- `scripts/apagon/grabaciones.py` (nuevo) toca las mismas notas con grabaciones: guitarra, arpa, contrabajo, cuerdas, trompas, violín, chelos, flauta y cueros grandes. Las notas ligadas se funden entre sí y cada fuerza usa su propia grabación.
+- Voces, tiple, acordeón y hierros siguen hechos con código. Decisión D-204.
+- `sonido.py`, `musica.py` y la entrada de `efectos.py` ya lo usan. Los efectos del juego no cambian.
+
+**Cómo se probó:** solo la afinación, nota por nota: queda a 6 centavos o menos, menos un chelo agudo que se iba 18. Se cambió la forma de medirlo y falta comprobarlo.
+
+**Dónde quedó:** ninguna pieza nueva está revisada ni en el juego compilado. La de la portada se está armando. Las anteriores están copiadas en `.tmp/ap/mus-antes` y `.tmp/ap/ogg-antes`, y en git.
+
+**Qué sigue:** comparar la portada con la de antes, que el dueño oiga las dos, y si le gusta armar las otras diez y la entrada.

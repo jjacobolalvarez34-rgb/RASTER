@@ -2012,3 +2012,13 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** cada computador ya calcula su propio carro, así que la sala no podría comprobar el daño. Guardarlo ahí sería más mensajes y otra versión de la sala para no ganar nada. Funciona con la sala que ya está publicada y con quien tenga una versión anterior del juego, que corre siempre con el carro entero.
 
 **Los premios van al revés que en el rally de uno:** quien gana recibe 2 repuestos y los demás 3. Con amigos, un mal día no debe sacar a nadie de la pelea.
+
+## D-204: la música de APAGÓN se toca con grabaciones libres de instrumentos de verdad
+
+**Fecha:** 2026-12-30.
+
+**Decisión:** las piezas siguen siendo las mismas, nota por nota, pero guitarra, arpa, contrabajo, cuerdas, trompas, violín, chelos, flauta y cueros grandes salen de grabaciones de músicos. Son dos bancos de dominio público (CC0): VSCO 2 Community Edition y la guitarra española de FreePats. El dueño dio permiso para descargarlos.
+
+**Lo que sigue hecho con código:** voces, tiple, acordeón, maracas, palmas y hierros, porque esos bancos no los traen. La quena se toca con una flauta grabada y un poco de soplo agregado: es lo más cercano que hay libre, pero no es una quena. El chelo que canta es una fila pequeña, no un solista.
+
+**Dónde queda:** las grabaciones (unos 690 MB) no van al repositorio ni al juego; solo van las piezas ya mezcladas, que pesan lo mismo que antes. Para rehacer la música hay que tener los bancos en `.tmp/grab`; `scripts/apagon/grabaciones.py` dice de dónde bajarlos. Sin ellos se toca con los instrumentos imitados y el programa lo avisa.

@@ -1,4 +1,4 @@
-"""APAGON: los instrumentos. Nada grabado: cada uno imita como suena de verdad la cosa.
+"""APAGON: los instrumentos. Aqui cada uno imita como suena de verdad la cosa; `de_verdad()` cambia los que tienen grabacion (ver grabaciones.py).
 
 Cuerda pulsada: una onda que va y viene por la cuerda y se gasta, con la caja del instrumento.
 Arcos, vientos y voces: varios musicos a la vez, cada uno con su afinacion, su vibrato y su demora.
@@ -323,3 +323,13 @@ def write(path, x, kbps=96):
 def loud(x):
     """Volumen percibido aproximado (LUFS) por tramos."""
     y = shelf(hp(x, 38), 1500, 4); w = int(0.4 * SR); p = np.array([(y[:, i:i + w] ** 2).mean(1).sum() for i in range(0, y.shape[1] - w, w // 2)]); q = -0.691 + 10 * np.log10(p + 1e-12); g = q > -60; m = 10 * np.log10(p[g].mean()) - 0.691 if g.any() else -99; g &= q > m - 10; return 10 * np.log10(p[g].mean()) - 0.691
+
+
+GRABADO = False
+def de_verdad():
+    """Pone los instrumentos grabados en lugar de los imitados, si estan las grabaciones. Despues hay que volver a importar los nombres."""
+    global pluck, section, solo, hit, GRABADO
+    import grabaciones
+    if GRABADO: return True
+    if not grabaciones.HAY: print('Sin las grabaciones (ver grabaciones.py): se toca con los instrumentos imitados.'); return False
+    pluck, section, solo, hit = grabaciones.wrap(dict(globals())); GRABADO = True; return True

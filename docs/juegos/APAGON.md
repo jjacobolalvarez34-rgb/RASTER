@@ -136,7 +136,7 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 
 ## Música y sonido
 
-Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` tiene los instrumentos y `musica.py` las piezas.
+Las piezas son propias (`scripts/apagon/musica.py`). Guitarra, arpa, contrabajo, cuerdas, trompas, violín, chelos, flauta y cueros grandes son grabaciones de instrumentos de verdad, de dominio público (`grabaciones.py`, D-204). Voces, tiple, acordeón y hierros se fabrican con código (`sonido.py`), igual que los efectos.
 
 - **Barrio:** guitarra, tiple, quena, violín y cueros, con aire de bambuco. **Industria:** acordeón, arcos graves, hierro y pisón. **Concreto:** cuerdas que giran, arpa, trompas y coro. **Neón:** sintetizador tibio, quena, chelo y coro.
 - Cada etapa tiene dos piezas propias, con ratos de solo ciudad entre una y otra.
@@ -144,7 +144,7 @@ Todo se fabrica con código, sin grabaciones ajenas: `scripts/apagon/sonido.py` 
 - El archivo trae cuatro canales: dos cantan y dos golpean. Con la confianza baja el golpe sube; en un apagón todo se oye detrás de una pared.
 - **Efectos:** cada cosa que se hace suena a lo suyo: escoger, obra entregada, demoler, reformar, reparar, pagar, firmar, abrir una carta, votar, espiar, un ataque a la cerca, una protesta, una sirena, un aplauso. Están en `gestos.py`.
 - **Lo que queda cerca se oye:** río, obras, gente, fábricas y fuego suben y se corren de lado según dónde esté la cámara.
-- Para rehacerla: `python scripts/apagon/musica.py [pieza]` `python scripts/apagon/efectos.py` y `python scripts/apagon/gestos.py`. Necesita numpy, scipy y ffmpeg.
+- Para rehacerla: `python scripts/apagon/musica.py [pieza]`, `python scripts/apagon/efectos.py` y `python scripts/apagon/gestos.py`. Necesita numpy, scipy y ffmpeg.
 
 ## Dónde está cada cosa
 
