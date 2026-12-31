@@ -9192,3 +9192,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** ver y oír el logo. Sigue pendiente subir APAGÓN a la Tienda (Paso 277).
 
 **Qué sigue:** Neón y lo que sigue.
+
+## 2026-12-31 — Paso 279: APAGÓN, el logo animado termina de goma sobre negro; receta de la voz de Chucho
+
+**Por qué:** al dueño le gustó el logo, pero pidió que terminara en el logo sobre fondo negro, con una animación como de goma. También preguntó cuál es la voz de Chucho y con qué ajustes se graba, porque la usó y le sonó muy distinta.
+
+**Qué se hizo:**
+- `scripts/apagon/goma.mjs` (nuevo): la ciudad se apaga y queda el nombre plano sobre negro puro. Cada letra es un resorte: se agacha, salta, cae y tiembla. La Ó salta de última, más alto, y al caer empuja a las vecinas; la tilde va suelta y rebota. La ventana nunca se apaga. `logo-animado.mjs` lo pega donde estaban las letras de la ciudad. El video pasa de 10,5 a 12,6 segundos.
+- `efectos.py cierre`: por cada letra que cae suena un bajo de cuerda que se estira, y con la Ó llega el acorde final.
+- `docs/juegos/DAKART-VOCES.md`: la receta exacta de la voz de Chucho.
+
+**Cómo se probó:** se revisaron veinte momentos del final en vertical y en horizontal. El sonido solo se midió: nadie lo ha oído.
+
+**Pendiente del usuario:** ver y oír el logo. Sigue pendiente subir APAGÓN a la Tienda (Paso 277).
+
+**Qué sigue:** Neón y lo que sigue. Los reels como un programa de verdad quedaron en PENDIENTES.

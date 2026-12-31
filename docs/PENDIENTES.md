@@ -54,7 +54,8 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     1. [hecho, Paso 275; falta que lo vea] Neón brilla demasiado y no se definen los cortes.
     2. [hecho, Paso 275; falta que lo vea] Más detalle de cerca en general, y que no se desenfoque al acercarse, salvo que sea un ajuste de gráficos.
     3. [hecho en la web, Paso 275; el dueño ya dio permiso para la Tienda y el paquete está listo y probado en `dist/para-subir/juegos-apagon-0.9.0/`: falta subir sus dos archivos a la versión `juegos` de GitHub, porque aquí no hay sesión de `gh`] **Meter APAGÓN en RASTER** ("así como está, ya puedes meterlo en raster"). Con esto queda levantada la reserva de D-198.
-    4. [hecho de nuevo, Paso 277; falta que lo vea] **Logo animado** para finales de reels. El primero (una fachada plana que se apaga) no le gustó por la idea. Escogió las grúas del juego armando el nombre. Está en `dist/apagon-logo/`.
+    4. [hecho, Pasos 277 a 279; falta que vea y oiga el final de goma] **Logo animado** para finales de reels: las grúas arman el nombre, se va la luz y queda el logo de goma sobre negro. Está en `dist/apagon-logo/`.
+  - [ ] **Reels de DAKART como un programa de verdad (idea del dueño, 2026-12-31).** El del carro que hizo así funcionó. Propuesta: una serie de "DAKART en vivo", con la jugada ya empezada, marcador, Chucho gritando y Marisol rematando; tres seguidos con el mismo formato, para comparar. Falta que él diga si se hace.
   - [ ] **[los consejeros ya están, Paso 275; sigue Neón] Después de una hora en Sin final (2026-12-30, noche).** Plan en `docs/juegos/APAGON-PLAN.md`; quedan tres preguntas del final (consejeros con cara, Décadas y online por rondas).
     1. No pudo pasar a la primera, y aún no lee todas las gráficas: que haya alguien que sugiera cosas.
     2. Después de llegar a Neón se siente un poco monótono.

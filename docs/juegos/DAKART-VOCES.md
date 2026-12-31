@@ -177,6 +177,15 @@ Al final también se grabaron los textos del campamento. **Lo que costó de verd
 2. `python scripts/dakart-voces.py <carpeta> <salida.mp3> <salida.ts>` corta cada tanda, empareja el volumen y arma `envivo.mp3` con `takes.ts`. Si los silencios no alcanzan para separar, la tanda puede traer `cuts`: desde y hasta, en segundos. Avisa si una frase dura mucho más o mucho menos de lo esperado.
 3. `script.test.ts` falla si a una frase del guion le falta la grabación.
 
+## La voz de Chucho, exacta
+
+- **Voz:** "El Faraon 5 - Football commentator", de la biblioteca de ElevenLabs (`QpDQJR3frbDwOhTIo8nW`).
+- **Modelo:** `eleven_v4`, en las 37 tandas. Con otro modelo suena a otra persona, y las indicaciones entre corchetes no funcionan igual.
+- **Ajustes:** ninguno. Nunca se tocó estabilidad, similitud, estilo ni velocidad: van como vienen.
+- **El texto** empieza con la indicación en inglés. En vivo, `[excited] [sports commentary]` o `[excited] [fast sports commentary]`. En las jugadas fuertes, `[shouting] [breathless] [fast sports commentary]`. En lo tranquilo, `[calm] [sports commentary]`.
+- Frases cortas, con signos de admiración, separadas por `[long pause]` y varias por tanda. Lo que se alarga se escribe alargado: "¡Lo pasa, LO PASA, LO PASÓOOO!".
+- **Después de grabar** solo se corta y se empareja el volumen. En el juego además lleva debajo motores y música.
+
 ## Lo que falta grabar
 
 Diez frases de Marisol en las etapas 11 a 14 del rally siguen con la voz anterior. Cuestan unos 430 créditos y quedan cerca de 129: se graban desde el 27 de enero de 2027.

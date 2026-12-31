@@ -93,18 +93,25 @@ def entrance():
     v = solo([(.02, .95, 57, .5), (.97, .33, 62, .55), (1.3, 1.1, 60, .6)], 'chelo', 3); v = np.stack([v, v]); v = v / np.abs(v).max() * .26; q = np.pad(v, ((0, 0), (int(7.85 * SR), n)))[:, :n]; y += q + wet(q, ir)[:, :n] * .5
     y = glue(y); y *= .9 / np.abs(y).max(); y[:, -int(.8 * SR):] *= np.linspace(1, 0, int(.8 * SR)); write(os.path.join(OUT, 'entrada.ogg'), y, 112); print('entrada', round(loud(y), 1))
 
-def closing(path):
-    """El final del logo animado: la frase del chelo de la entrada, que aqui si llega a casa, y las cuerdas que la reciben."""
-    import sonido; sonido.de_verdad(); globals().update({k: getattr(sonido, k) for k in ('section', 'solo', 'hit')})
-    D = 6.8; n = int(D * SR); y = np.zeros((2, n)); ir = room(3.0, .02)
+def closing(path, lands):
+    """El final del logo animado: la frase del chelo de la entrada, que aqui si llega a casa, y las cuerdas que la reciben.
+    Despues, un bajo de cuerda por cada letra de goma que cae (`lands`, en segundos) y el acorde de llegada."""
+    import sonido; sonido.de_verdad(); globals().update({k: getattr(sonido, k) for k in ('section', 'solo', 'hit', 'pluck')})
+    D = 8.67; n = int(D * SR); y = np.zeros((2, n)); ir = room(3.0, .02)
     def put(t, x, g): x = np.stack([x, x]) if x.ndim == 1 else x; i = max(0, int(t * SR)); L = min(x.shape[1], n - i); y[:, i:i + L] += x[:, :L] * g
-    v = solo([(.02, .95, 57, .5), (.97, .33, 62, .55), (1.3, .42, 64, .6), (1.72, 3.6, 66, .62)], 'chelo', 3); put(0, v / np.abs(v).max(), .30)
+    v = solo([(.02, .95, 57, .5), (.97, .33, 62, .55), (1.3, .42, 64, .6), (1.72, 2.45, 66, .62)], 'chelo', 3); put(0, v / np.abs(v).max(), .30)
     bed = np.zeros((2, n))
     for m, a, g in ((38, 1.5, 1.0), (45, 1.6, .8), (50, 1.55, .8), (57, 1.8, .7), (62, 2.1, .6), (69, 2.5, .4)):
-        t, x = section(a, 5.2 - a, m, .5, 7, 'cuerdas', 'entra', .8, 0, seed=m); i = max(0, int(t * SR)); L = min(x.shape[1], n - i); bed[:, i:i + L] += x[:, :L] * g
+        t, x = section(a, 4.1 - a, m, .5, 7, 'cuerdas', 'entra', .8, 0, seed=m); i = max(0, int(t * SR)); L = min(x.shape[1], n - i); bed[:, i:i + L] += x[:, :L] * g
     y += bed / np.abs(bed).max() * .34; put(1.62, hit('taiko', .5), .22)
+    # Goma: la nota del bajo cae y vuelve a subir, como un caucho que se estira.
+    def boing(m, v, wob):
+        x = pluck(m, v, 1.4, 'bajo'); x = x if x.ndim == 1 else x.mean(0); t = np.arange(len(x)) / SR; rate = 1 + wob * np.exp(-t * 5.5) * np.cos(2 * np.pi * 3.4 * t); return np.interp(np.cumsum(rate), np.arange(len(x)), x, right=0) * np.exp(-t * 2.2) / (np.abs(x).max() + 1e-9)
+    for i, (t, m) in enumerate(zip(lands, (38, 45, 50, 54, 26 + 12, 57))):
+        big = i == 4; put(t, boing(m, .95 if big else .7, .22 if big else .16), .34 if big else .2); put(t, hit('taiko', .8 if big else .3), .26 if big else .06)
+    for m, g in ((50, .2), (57, .17), (62, .15), (66, .13), (69, .1)): t, x = section(lands[4] + .02, 2.0, m, .45, 6, 'cuerdas', 'medio', .8, 0, seed=m); put(t, x / np.abs(x).max() * np.linspace(1, .35, x.shape[1]), g * .75)
     y += wet(y, ir)[:, :n] * .55; y = glue(y); y *= .8 / np.abs(y).max(); y[:, -int(1.2 * SR):] *= np.linspace(1, 0, int(1.2 * SR)) ** 1.5; write(path, y, 160); print('cierre', round(loud(y), 1))
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['cierre']: closing(sys.argv[2]); sys.exit()
+    if sys.argv[1:2] == ['cierre']: closing(sys.argv[2], [float(q) for q in sys.argv[3:]]); sys.exit()
     for w in sys.argv[1:] or ('efectos', 'ambientes', 'entrada'): {'efectos': effects, 'ambientes': ambient, 'entrada': entrance}[w]()
