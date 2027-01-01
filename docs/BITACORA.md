@@ -9392,3 +9392,17 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Qué sigue:** los otros dos niveles.
 
 **Visto de paso:** en dos niveles de metal la letra parece ir unos 0,2 segundos tarde. Anotado en PENDIENTES; no se tocó.
+
+## 2026-12-31 — Paso 293: PULSO, The House of the Rising Sun de prueba
+
+**Por qué:** es la segunda de las tres canciones conocidas. El dueño dejó en Descargas la grabación de The Animals con su letra.
+
+**Qué se hizo:** nivel completo, con luces y cinco escenas (cartas, tocadiscos, sol, carretera y papel), en la misma copia de prueba de Wellerman. La letra sincronizada era de otra versión y terminaba corrida 11 segundos: los tiempos se sacaron del audio. También se corrigió que PULSO le ponía a toda canción incluida la licencia de la banda de metal.
+
+**Decisión:** la grabación de The Animals tiene dueño. Se queda solo en este PC, fuera del repositorio; para publicar hace falta una versión libre o permiso.
+
+**Cómo se probó:** el piloto la termina en las cuatro dificultades y sin choques en el navegador. Los dos niveles abren sin errores, también con efectos reducidos.
+
+**Pendiente del usuario:** jugar los dos niveles y decir si lo convencen. Confirmar la descarga de Drunken Sailor en metal pirata.
+
+**Qué sigue:** Drunken Sailor.
