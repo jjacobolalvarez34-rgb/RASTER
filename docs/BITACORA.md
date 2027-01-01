@@ -9429,6 +9429,8 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Cómo se probó:** pruebas de canciones incluidas (6 de 6) y de lógica (46 de 46) de PULSO. En el navegador, las dos abren desde el menú, arrancan y quedan guardadas, con los efectos reducidos encendidos.
 
+**Error de Claude:** debió decirle al dueño, antes de que la buscara, que la grabación de The Animals solo servía para probar. Para que la juegue en la web sin publicarla, quedó como archivo `.pulso` en `.tmp/canciones/rising-para-importar`: se importa y se guarda solo en su navegador. Probado en la página publicada.
+
 **Pendiente del usuario:** jugarlas y decir si lo convencen; escoger la grabación libre de Rising Sun.
 
 **Qué sigue:** su opinión. La tienda del programa instalado no se tocó: esa versión se publica aparte.
