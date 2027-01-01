@@ -9374,3 +9374,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Qué sigue:** publicar el cambio y armar los tres niveles.
 
 **Anotado después:** la grabación de DAKART que sale al quedarse quieto tiene las voces robóticas y no trae motores. Quedó en `docs/PENDIENTES.md`; no se ha tocado.
+
+## 2026-12-31 — Paso 292: la cámara de PULSO en la web y el nivel de Wellerman
+
+**Por qué:** cerrar el arreglo de la cámara y empezar las tres canciones conocidas que escogió el dueño para reemplazar a Find Your Flame.
+
+**Qué se hizo:**
+- **Cámara:** pasó a `store/juegos/pulso/index.html`, que es lo que sale en la web. Solo cambiaron esas líneas; la canción del dueño quedó igual.
+- **Wellerman:** nivel completo, con letra, tiempos por palabra, luces y cinco escenas de mar y tormenta. Está en una copia de prueba (`.tmp/canciones/PULSO-prueba/index.html`). No se ha subido ni está en el menú.
+- **Drunken Sailor:** se descargó el coro de 1977, pero cambia de velocidad y de tono todo el tiempo y no sirve de base. Se propuso la versión en metal del mismo autor de Wellerman.
+- **The House of the Rising Sun:** Free Music Archive pide cuenta para descargar. Se propusieron dos versiones libres de Internet Archive.
+
+**Cómo se probó:** la cámara, jugando 15 segundos: gira 2 grados por segundo (antes 38) y el acercamiento bajó de 0,49 a 0,14. PULSO abre sin errores en el navegador, también con efectos reducidos. El piloto termina Wellerman en las cuatro dificultades y sin choques en el navegador.
+
+**Pendiente del usuario:** probar la cámara y Wellerman, y escoger las grabaciones de las otras dos. Antes de publicar Wellerman hay que revisar los derechos de la letra, que una fuente discute. Find Your Flame se quita antes de que PULSO sea público.
+
+**Qué sigue:** los otros dos niveles.

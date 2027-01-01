@@ -623,7 +623,7 @@ body.practica #pracbar{display:flex}body.practica #lives{display:none!important}
   <div class="st-body">
   <section data-pane="juego">
     <div class="st-row"><span class="setlab">VOLUMEN <b id="vVal">90</b></span><input type="range" id="vVol" min="0" max="100" value="90" aria-label="Volumen"></div>
-    <div class="st-row"><span class="setlab">MOVIMIENTO DE LA LETRA</span><div class="seg" id="kSeg"><button data-k="golpe" class="on">A GOLPES</button><button data-k="suave">SUAVE</button></div></div>
+    <div class="st-row"><span class="setlab">MOVIMIENTO DE LA CÁMARA</span><div class="seg" id="kSeg"><button data-k="suave">SUAVE</button><button data-k="golpe" class="on">NORMAL</button><button data-k="todo">AL MÁXIMO</button></div></div>
     <div class="st-row"><span class="setlab">CUADROS POR SEGUNDO A LA VISTA</span><div class="seg" id="fSeg"><button data-f="1">SÍ</button><button data-f="0" class="on">NO</button></div></div>
     <div class="st-row"><span class="setlab">TUS RÉCORDS</span><div class="seg"><button id="setReset">BORRAR RÉCORDS</button></div></div>
   </section>
@@ -1381,16 +1381,22 @@ function kinMoves(words,lines){const out=[],by=new Map();for(const w of words)if
   return out}
 /** Salto rápido que se pasa un poco y vuelve. */
 function kinSnap(p){if(p<=0)return 0;if(p>=1)return 1;const c=1.5,q=p-1;return 1+(c+1)*q*q*q+c*q*q}
+const kinEase=p=>p<=0?0:p>=1?1:p*p*(3-2*p);
+/** La cámara para jugar: una pose cada CALM_GAP segundos y no una por palabra, sin vueltas completas, y una letra que se
+ *  atraviesa muy de vez en cuando. Lo que alguien puso a mano en su nivel se respeta. */
+const CALM_GAP=1.8,CALM_DIVE=14;
+function kinCalm(moves,stunts,own){let last=-9,dive=-CALM_DIVE/2;const hand=own||[];
+  return{moves:moves.filter(m=>m.t-last>=CALM_GAP&&(last=m.t,true)),stunts:stunts.filter(s=>hand.includes(s)||s.k==='dive'&&s.t-dive>=CALM_DIVE&&(dive=s.t,true))}}
 /** La pose i cuando ya pasaron d segundos: sigue acercándose y girando despacio, y si nadie canta vuelve al centro. */
 function kinDrift(moves,i,d){const m=moves[i];if(!m)return CAM_REST;const f=Math.min(d,1.6),c=Math.min(1,Math.max(0,(d-1.6)/1.2)),w=1-c*c*(3-2*c),o={z:m.z*(1+.035*f),r:m.r+(i%2?1:-1)*.022*f,dx:m.dx,dy:m.dy};
   for(const n of ['z','r','dx','dy'])o[n]=CAM_REST[n]+(o[n]-CAM_REST[n])*w;return o}
 /** Pose de la cámara en t: sale solo del tiempo. Entre palabras sigue derivando, nunca está quieta. */
-function kinCamAt(moves,stunts,t,amp){let lo=0,hi=moves.length;while(lo<hi){const m=lo+hi>>1;moves[m].t<=t+.05?lo=m+1:hi=m}
-  const o={},d=lo?t+.05-moves[lo-1].t:0,k=lo?kinSnap(d/.24):1,b=kinDrift(moves,lo-1,d),a=kinDrift(moves,lo-2,lo>1?moves[lo-1].t-moves[lo-2].t:0);
+function kinCamAt(moves,stunts,t,amp,calm){let lo=0,hi=moves.length;while(lo<hi){const m=lo+hi>>1;moves[m].t<=t+.05?lo=m+1:hi=m}
+  const o={},d=lo?t+.05-moves[lo-1].t:0,k=!lo?1:calm?kinEase(d/.9):kinSnap(d/.24),b=kinDrift(moves,lo-1,d),a=kinDrift(moves,lo-2,lo>1?moves[lo-1].t-moves[lo-2].t:0);
   for(const n of ['z','r','dx','dy'])o[n]=CAM_REST[n]+(a[n]+(b[n]-a[n])*k-CAM_REST[n])*amp;
   for(const s of stunts){const p=(t-s.t)/s.dur;if(p<=0||p>=1)continue;const q=p*p*(3-2*p),h=(p-.5)/.28;
     if(s.k==='spin'){o.r+=s.side*Math.PI*2*q;o.z*=1-.24*Math.sin(Math.PI*p)}
-    else o.z*=p<.5?1+.5*Math.pow(p*2,3):p<.78?1.5-.72*h*h*(3-2*h):.78+.22*((p-.78)/.22)}
+    else o.z*=1+(calm?.35:1)*((p<.5?1+.5*Math.pow(p*2,3):p<.78?1.5-.72*h*h*(3-2*h):.78+.22*((p-.78)/.22))-1)}
   return o}
 /** Momentos en que hay que actuar: bordes de hueco y peligros. Las piruetas solo van donde no hay ninguno. */
 function kinQuiet(busy,t,len){return !busy.some(b=>b>t-.05&&b<t+len+.12)}
@@ -2776,7 +2782,7 @@ const cam={x:0,y:0,zoom:1,rot:0,flowGoal:0,flow:0,dyn:.5,ax:.5,ay:.5,shot:SHOTS.
 let trS=sampleTriggers(null,0,{}),showTrig=/[?&]disparadores\b/.test(location.search);
 window.__pulsoTriggers=()=>LV&&LV.triggers?{count:LV.triggers.list.length,state:{...trS}}:null;
 function setShot(name,cut){cam.shot=SHOTS[name];cam.shotT=0;if(name==='intro'){const s=shotTarget();cam.zoom=s.z;cam.rot=s.r;cam.ax=s.ax;cam.ay=s.ay}else if(cut)flash=Math.max(flash,.08)}
-function shotTarget(){const s=cam.shot;let z=s.z*(1+Math.min(.12,cam.shotT*.018)),ax=s.ax,ay=s.ay;if(portrait){z=1+(z-1)*.5;ax=Math.min(ax,.3)}
+function shotTarget(){const s=cam.shot;let z=s.z*(1+Math.min(.12,cam.shotT*.018)),ax=s.ax,ay=s.ay;if(!portrait&&!kinMax()&&s!==SHOTS.intro&&s!==SHOTS.outro)z=1+(z-1)*.5;if(portrait){z=1+(z-1)*.5;ax=Math.min(ax,.3)}
 
   const f=cam.flowGoal,vf=Math.abs(Math.sin(f)),sg=Math.sin(f)<0?1:-1,back=Math.max(0,-Math.cos(f));ax=lerp(lerp(ax,.5+.07*sg,vf),1-ax,back);ay=lerp(ay,.5+.25*sg,vf);z*=lerp(1,portrait?1.05:.74,vf*vf);
   return{z,ax,ay,r:s.r*(1-vf*.6)*(.45+cam.dyn)}}
@@ -3147,12 +3153,12 @@ function update(t,dt){
 
   const en=energyAt(LV.S.an,t);cam.dyn+=(en-cam.dyn)*(1-Math.exp(-dt*.8));
   const bk=Math.round(cam.dyn*8);if(bk!==enBucket){enBucket=bk;$('hEn').innerHTML='ENERGÍA '+'▮'.repeat(bk)+'<i>'+'▮'.repeat(8-bk)+'</i>'}
-  cam.flow+=(cam.flowGoal-cam.flow)*(1-Math.exp(-dt*lerp(1.2,2.4,cam.dyn)*(kinOn()?2:1)));
-  const s=shotTarget(),k=1-Math.exp(-dt*lerp(.55,1.5,cam.dyn)*(kinOn()?2.4:1));
+  cam.flow+=(cam.flowGoal-cam.flow)*(1-Math.exp(-dt*lerp(1.2,2.4,cam.dyn)*(kinMax()?2:1)));
+  const s=shotTarget(),k=1-Math.exp(-dt*lerp(.55,1.5,cam.dyn)*(kinMax()?2.4:1));
   cam.shotT+=dt;cam.zoom+=(s.z-cam.zoom)*k;cam.rot+=(s.r-cam.rot)*k;cam.ax+=(s.ax-cam.ax)*k;cam.ay+=(s.ay-cam.ay)*k;
   const fy=b.state==='asc'?b.y:inFlight()?lerp(corrY,b.y,.2):lerp(b.groundY-R,b.y,.32)+(kinOn()?0:pathDrop(LV.path.vAt(t))*.3),cx=b.x+Math.sin(t*.5)*8;
   if(respawnCam>0){respawnCam=Math.max(0,respawnCam-dt);const rk=1-Math.exp(-dt*7);cam.x+=(cx-cam.x)*rk;cam.y+=(fy-cam.y)*rk}
-  else{cam.y+=(fy-cam.y)*(1-Math.exp(-dt*(kinOn()?4.5:2)));cam.x=cx}
+  else{cam.y+=(fy-cam.y)*(1-Math.exp(-dt*(kinMax()?4.5:kinOn()?3:2)));cam.x=cx}
   cam.air+=((b.grounded?0:1)-cam.air)*(1-Math.exp(-dt*4));
   const sec=LV.lines[curLine]?LV.lines[curLine].section:'';
   bars+=((Math.abs(Math.sin(cam.flowGoal))>.8?.02:(/CORO/i.test(sec)||t<0||b.state==='asc')?.115:.05)-bars)*(1-Math.exp(-dt*1.5));
@@ -3163,9 +3169,9 @@ function fx(dt,t){
   powStep(dt);for(let i=rings.length-1;i>=0;i--){rings[i].life+=dt;if(rings[i].life>.5)rings.splice(i,1)}
   flash=Math.max(0,flash-dt*1.6);cam.shake=Math.max(0,cam.shake-dt*4);
   trS=sampleTriggers(LV&&LV.triggers,t,trS);if(trS.shake>cam.shake)cam.shake=trS.shake;
-  cam.sx=(Math.random()-.5)*cam.shake*9;cam.sy=(Math.random()-.5)*cam.shake*9;
-  const dy=cam.dyn;cam.zE=cam.zoom*(1+beat*(.006+.045*dy))*(1-cam.air*.05)*trS.zoom*(1+kin.z);kinDecay(dt);
-  cam.rE=kin.r+trS.rot+cam.rot+cam.flow+(Math.sin(t*.6)*.008+Math.sin(t*.23)*.007)*(.4+1.8*dy)+cam.air*.012+beat*dy*dy*.014*Math.sin(t*1.7);
+  const sk=9*cam.shake*shakeK(),mv=kinMax()?1:.5;cam.sx=(Math.random()-.5)*sk;cam.sy=(Math.random()-.5)*sk;
+  const dy=cam.dyn;cam.zE=cam.zoom*(1+beat*(.006+.045*dy)*mv)*(1-cam.air*.05)*trS.zoom*(1+kin.z);kinDecay(dt);
+  cam.rE=kin.r+trS.rot+cam.rot*mv+cam.flow+(Math.sin(t*.6)*.008+Math.sin(t*.23)*.007)*(.4+1.8*dy)+cam.air*.012+beat*dy*dy*.014*mv*Math.sin(t*1.7);
   if(analyser){analyser.getByteFrequencyData(fData);analyser.getByteTimeDomainData(tData);let s=0;for(let i=1;i<6;i++)s+=fData[i];s/=5*255;
     bassAvg+=(s-bassAvg)*Math.min(1,dt*2);beat=Math.max(beat-dt*3.5,clamp((s-bassAvg)*3.2,0,1))}
   kinCamera(t,dt);
@@ -3261,12 +3267,17 @@ function drawRobotSign(t,Z){if(mode==='editor')return;let h=null;for(let i=hzI;i
   const sx=clamp((M.a*x+M.c*y+M.e)/DPR,Math.min(120,W*.3),W-Math.min(120,W*.3)),sy=clamp((M.b*x+M.d*y+M.f)/DPR,H*.21,H*.68);
   g.save();g.setTransform(DPR,0,0,DPR,0,0);g.translate(sx,sy);g.globalAlpha=a*on;g.fillStyle=g.strokeStyle='#ff527e';g.lineWidth=3;g.lineJoin='round';g.beginPath();g.moveTo(0,-22);g.lineTo(21,15);g.lineTo(-21,15);g.closePath();g.stroke();g.fillRect(-2,-9,4,13);g.fillRect(-2,8,4,4);
   g.globalAlpha=a;g.font=fontAt(17);g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+18;g.fillStyle='#000';g.fillRect(-w/2,-56,w,25);g.fillStyle='#fff';g.fillText(txt,0,-43);g.restore();g.textAlign='left';g.fillStyle=g.strokeStyle='#fff'}
-// Tipografía cinética: cámara a golpes, remates y escenas. Se apaga en Ajustes (LETRA: SUAVE).
+// Tipografía cinética: cámara, remates y escenas. En Ajustes, MOVIMIENTO: SUAVE la apaga, NORMAL es para jugar y AL MÁXIMO es
+// la de los videos, que salta con cada palabra.
 const kin={z:0,r:0,side:1,c:CAM_REST,p:CAM_REST,vy:0};
-const kinOn=()=>SET.kin!=='suave';
+const kinOn=()=>SET.kin!=='suave',kinMax=()=>SET.kin==='todo';
+/** Cuánto se mueve la cámara y cuánto tiembla, según el ajuste. */
+const kinK=()=>kinMax()?1:.3,shakeK=()=>kinMax()?1:kinOn()?.35:.2;
+/** Las poses y piruetas que tocan con el ajuste puesto. */
+const kinNow=()=>kinMax()?LV:LV.calm||(LV.calm=kinCalm(LV.moves,LV.stunts||[],LV.handStunts));
 /** Qué tan fuerte se mueve todo: sube con la energía y con la racha. */
 const kinAmp=e=>(.55+.45*clamp(e,0,1))*(.85+.3*Math.min(1,combo/32));
-function kinPunch(z,r){if(!kinOn())return;kin.side=-kin.side;kin.z=Math.min(.24,kin.z+z);kin.r=clamp(kin.r+r*kin.side,-.13,.13)}
+function kinPunch(z,r){if(!kinOn())return;kin.side=-kin.side;const k=kinK();kin.z=Math.min(.24*k,kin.z+z*k);kin.r=clamp(kin.r+r*k*kin.side,-.13*k,.13*k)}
 function kinDecay(dt){const k=Math.exp(-dt*7);kin.z*=k;kin.r*=k}
 /** Pixeles de pantalla que quedan delante de la bola, mirando hacia donde corre (la cámara puede estar de lado). */
 function kinAhead(ax,ay,rot){const c=Math.cos(rot),s=Math.sin(rot),x=c>.01?(W-ax)/c:c<-.01?-ax/c:1e9,y=s>.01?(H-ay)/s:s<-.01?-ay/s:1e9;return Math.max(1,Math.min(x,y))}
@@ -3278,10 +3289,10 @@ function kinRoom(dir){const c=Math.cos(dir),s=Math.sin(dir),k=clamp((1-c)/.35,0,
 const kinSpot={k:0,x:.3,y:.58};
 /** La coreografía de la cámara en cada cuadro. El zoom nunca deja ver menos de KIN_SEE segundos de camino. */
 function kinCamera(t,dt){if(!LV||!LV.moves||!kinOn()||ball.state==='asc'){kin.c=kin.p=CAM_REST;kin.vy=kinSpot.k=0;return}
-  const amp=(portrait?.55:1)*(.9+.25*Math.min(1,combo/24));kin.c=kinCamAt(LV.moves,LV.stunts,t,amp);kin.p=kinCamAt(LV.moves,LV.stunts,t-.045,amp);
+  const now=kinNow(),calm=!kinMax(),amp=kinK()*(portrait?.55:1)*(.9+.25*Math.min(1,combo/24));kin.c=kinCamAt(now.moves,now.stunts,t,amp,calm);kin.p=kinCamAt(now.moves,now.stunts,t-.045,amp,calm);
   kin.vy+=((ball.grounded?0:clamp(ball.vy/JUMP,-1,1))-kin.vy)*(1-Math.exp(-dt*9));
-  cam.zE*=kin.c.z*(1+.16*escNext*escNext);cam.rE+=kin.c.r+kin.vy*.07;
-  let rest=cam.rE;for(const s of LV.stunts)if(s.k==='spin'&&t>s.t&&t<s.t+s.dur){const p=(t-s.t)/s.dur;rest-=s.side*Math.PI*2*p*p*(3-2*p)}
+  cam.zE*=kin.c.z*(1+.16*escNext*escNext);cam.rE+=kin.c.r+kin.vy*.07*kinK();
+  let rest=cam.rE;for(const s of now.stunts)if(s.k==='spin'&&t>s.t&&t<s.t+s.dur){const p=(t-s.t)/s.dur;rest-=s.side*Math.PI*2*p*p*(3-2*p)}
   // Hacia dónde va de verdad en la pantalla: el giro de la cámara más lo empinado del camino.
   const v=LV.path.vAt(t),slope=Math.atan2(pathDrop(v),v*.5),dir=rest+slope,room=kinRoom(dir),rk=1-Math.exp(-dt*5);for(const n in room)kinSpot[n]+=(room[n]-kinSpot[n])*rk;
   // La bola nunca se va a la orilla: si la cámara la empuja, el cuadro se corre para dejar ver el piso donde va a caer.
@@ -3295,7 +3306,7 @@ function kinBlur(ax,ay){if(!GFX.glow||!LV||!LV.moves||!kinOn()||mode==='rewind')
   const n=GFX.bg>1?4:2;for(let i=1;i<=n;i++){const k=i/n;g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=Math.min(.34,.12+m*.16)*(1-k*.55);g.translate(ax-dx*k,ay-dy*k);g.rotate(-dr*k*.8);const s=1+dz*k*.8;g.scale(s,s);g.drawImage(blurC,-ax,-ay,W,H)}
   g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1}
 /** Atravesar la letra: crece alrededor de la bola hasta que pasas por su hueco. Lo de adentro se ve siempre. */
-function drawDive(t,ax,ay){if(!LV||!LV.stunts||!kinOn())return;for(const s of LV.stunts){if(s.k!=='dive')continue;const p=(t-s.t)/(s.dur*.62);if(p<=0||p>=1)continue;
+function drawDive(t,ax,ay){if(!LV||!LV.moves||!LV.stunts||!kinOn())return;for(const s of kinNow().stunts){if(s.k!=='dive')continue;const p=(t-s.t)/(s.dur*.62);if(p<=0||p>=1)continue;
     const z=base*.55*Math.pow(26,p);g.save();g.setTransform(DPR,0,0,DPR,0,0);g.translate(ax,ay);g.rotate(s.side*(.5-.6*p));g.scale(z,z);g.font=fontAt(220);g.textAlign='center';g.textBaseline='alphabetic';g.globalAlpha=Math.min(1,p*6)*(1-.35*p);g.fillStyle=s.side>0?'#ffd23f':'#fff';g.fillText(s.ch,0,220*CAPR/2);g.restore();g.globalAlpha=1}}
 /** Remate: caer saltando sobre la palabra fuerte de la frase. */
 function kinSmash(b,w,t){w.rem=t;combo+=2;if(combo>maxCombo)maxCombo=combo;setMult();addScore(320);addResonance(10);dashCd=Math.max(0,dashCd-.6);
@@ -3319,7 +3330,7 @@ function drawScene(t){if(!LV||!LV.scenes||!LV.scenes.length||!kinOn())return;con
   else{g.fillStyle=col(s);g.fillRect(0,0,W,H)}
   // La misma luz y los mismos garabatos de las escenas, al fondo, para que todo sea el mismo lugar.
   if(GFX.bg){g.globalAlpha=1;g.drawImage(escLight0(KIN_WORLD),0,0,W,H);g.strokeStyle=`hsl(${s.h},60%,${s.l+25}%)`;g.lineCap='round';for(let j=0;j<8;j++){const z=.25+.5*seed(j,51),X=((seed(j,52)*1.3*W-cam.x*base*z*.35)%(W*1.3)+W*1.3)%(W*1.3)-W*.15,Y=((seed(j,53)*1.3*H-cam.y*base*z*.3)%(H*1.3)+H*1.3)%(H*1.3)-H*.15,q=inOut((t-s.t-j*.06)/.9);if(q<=0)continue;g.save();g.translate(X,Y);g.rotate(seed(j,54)*6+Math.sin(t*.5+j)*.25+cam.rE*.5);const e=1+beat*.16;g.scale(e,e);g.globalAlpha=.8;g.lineWidth=(2+4*z)*base*1.2;escDoodle(Math.floor(seed(j,s.t+5)*6),H*(.03+.08*z),q);g.restore()}}
-  const f=(t-s.t)/.6;if(GFX.bg&&f<1&&s.word&&!LV.stunts.some(q=>q.k==='dive'&&Math.abs(q.t-s.t)<.8)){g.save();g.translate(W*.55,H*.45);g.rotate((i%2?-1:1)*(.25-.2*f));const z=(.7+7*f*f)*base;g.scale(z,z);g.font=fontAt(150);g.textAlign='center';g.textBaseline='middle';g.globalAlpha=.34*Math.sin(Math.PI*clamp(f,0,1));g.fillStyle=`hsl(${s.h},90%,72%)`;g.fillText(s.word,0,0);g.restore()}
+  const f=(t-s.t)/.6;if(GFX.bg&&f<1&&s.word&&!kinNow().stunts.some(q=>q.k==='dive'&&Math.abs(q.t-s.t)<.8)){g.save();g.translate(W*.55,H*.45);g.rotate((i%2?-1:1)*(.25-.2*f));const z=(.7+7*f*f)*base;g.scale(z,z);g.font=fontAt(150);g.textAlign='center';g.textBaseline='middle';g.globalAlpha=.34*Math.sin(Math.PI*clamp(f,0,1));g.fillStyle=`hsl(${s.h},90%,72%)`;g.fillText(s.word,0,0);g.restore()}
   g.globalAlpha=1}
 // Jugar y dibujar las escenas (ver 07c-escenas.js).
 const escLane=s=>s.d.play==='carril'||s.d.play==='giro',escPlays=s=>s.d.play;
@@ -3450,7 +3461,7 @@ function escWord(m,f,x,y,w,h,fill,o={}){const C=escChars(m,f),n=C.l.length,z=Mat
     escPut(c.ch,fo,fill,0,0,sz,o.line);
     g.restore()});
   g.restore();return z}
-const escSoft=()=>kinOn()?1:.25;
+const escSoft=()=>kinMax()?1:kinOn()?.55:.25;
 /** Entrada y salida suaves de 0 a 1. */
 const inOut=p=>p<=0?0:p>=1?1:p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
 const escLit=(m,t)=>m.ws[0].lit?t-m.ws[0].lit:undefined;

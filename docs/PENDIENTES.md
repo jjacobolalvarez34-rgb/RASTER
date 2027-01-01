@@ -12,7 +12,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
   4. Para saber si ya está: buscar `site:rastermamut.pages.dev`. El 31 salía vacío, que es lo normal con una web nueva.
 - [ ] [Decidir] **PULSO: con qué canción se reemplaza Find Your Flame.** El dueño la puso porque es conocida: la gente necesita un nivel con una letra que ya se sepa para sentir suyo el juego. El reemplazo tiene que cumplir eso. No se quita hasta que haya uno o él lo diga.
   - **Escogidas por el dueño (2026-12-31): "The House of the Rising Sun", "Drunken Sailor" y "Wellerman".** Bella ciao no. Se hacen los tres niveles; si lo convencen, van al menú principal y Find Your Flame deja de venir de fábrica, **pero no se borra de la comunidad**.
-  - Grabaciones libres encontradas, sin bajar todavía: Rising Sun, de HoliznaCC0 (CC0, 5:06); Drunken Sailor, del coro Midshipmen Glee Club, 1977 (dominio público en EE. UU., 2:43); Wellerman, de Alexander Nakarada (CC BY 4.0, con crédito, 2:00). Falta el sí para descargarlas.
+  - Grabaciones libres encontradas, sin bajar todavía: Rising Sun, de HoliznaCC0 (CC0, 5:06); Drunken Sailor, del coro Midshipmen Glee Club, 1977 (dominio público en EE. UU., 2:43); Wellerman, de Alexander Nakarada (CC BY 4.0, con crédito, 2:00). Dio el sí el 2026-12-31: Wellerman ya es un nivel de prueba; las otras dos necesitan otra grabación (Paso 292).
   - Wellerman: el dueño dice que no tiene derechos y casi todas las fuentes coinciden; una dice que la letra de 1973 sigue protegida. Revisarlo antes de publicarla.
   - Una canción comercial famosa necesita permiso de quien tiene la canción y de quien tiene la grabación. Las de NCS también piden licencia para juegos.
 
