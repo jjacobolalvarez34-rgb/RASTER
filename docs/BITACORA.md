@@ -9494,3 +9494,11 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 - No tiene sonido, y es un solo cuarto.
 
 **Qué sigue:** la opinión del dueño. Para llevarlo al juego hay que decidir antes si se usa el motor recortado, con esa primera espera, o si se pasa el estilo al dibujo que RISCO ya tiene.
+
+## 2027-01-01 — Paso 300: seguir con RISCO queda en pendientes
+
+**Pedido:** anotar en pendientes que se sigue con RISCO.
+
+**Qué se hizo:** quedó en `docs/PENDIENTES.md`, a partir de la escena del Paso 299. Solo se anotó; no se empezó nada.
+
+**Qué sigue:** cuando el dueño dé la señal, escoger el color de la criatura y el camino (motor recortado o pasar el estilo al dibujo actual).
