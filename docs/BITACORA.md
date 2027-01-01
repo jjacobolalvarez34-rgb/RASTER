@@ -9365,9 +9365,9 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 
 **Qué se hizo:** NORMAL ahora es una cámara tranquila: pocos cambios, sin vueltas completas y con el temblor a un tercio. En Ajustes, MOVIMIENTO DE LA CÁMARA tiene SUAVE, NORMAL y AL MÁXIMO; esta última es la de antes, sin cambios. No se tocaron los giros de la pista, que son del nivel, ni la canción del dueño. También quedaron anotadas las tres canciones que escogió: The House of the Rising Sun, Drunken Sailor y Wellerman.
 
-**Cómo se probó:** jugando 20 segundos de «Fight Your Evil Side», la cámara giraba 38 grados por segundo y ahora 2. Las pruebas de PULSO siguen corriendo, de a una y con prioridad baja, porque el dueño tiene Toro Visual abierto.
+**Cómo se probó:** jugando 20 segundos de «Fight Your Evil Side», la cámara giraba 38 grados por segundo y ahora 2. Después de esa medida se bajó un poco más el acercamiento, y eso todavía no se ha visto en un navegador. Los 26 grupos de pruebas de PULSO, en verde.
 
-**Dónde quedó:** el cambio está en la copia de trabajo de PULSO (`.tmp/pausa/wt`), sin subir. Falta que terminen las pruebas, subirlo a la rama `raster`, pasarlo a `store/juegos/pulso/index.html` y verlo en la web.
+**Dónde quedó:** el cambio está en la rama `raster` de PULSO. Falta una comprobación corta en navegador (espera a que el dueño cierre Toro Visual), pasarlo a `store/juegos/pulso/index.html` y verlo en la web.
 
 **Pendiente del usuario:** probar la cámara cuando esté en la web, decir si también quiere menos giros de la pista y dar el sí para descargar las tres grabaciones.
 
