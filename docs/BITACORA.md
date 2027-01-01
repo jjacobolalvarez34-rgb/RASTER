@@ -9406,3 +9406,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** jugar los dos niveles y decir si lo convencen. Confirmar la descarga de Drunken Sailor en metal pirata.
 
 **Qué sigue:** Drunken Sailor.
+
+## 2026-12-31 — Paso 294: PULSO, Drunken Sailor de prueba; ya están los tres
+
+**Por qué:** era la última de las tres canciones conocidas que escogió el dueño.
+
+**Qué se hizo:** nivel completo sobre la versión en metal pirata de Alexander Nakarada (CC BY 4.0), en la misma copia de prueba. No tiene voz: la letra tradicional va sobre la melodía de la guitarra, palabra por nota. Cuatro escenas; la navaja cae en el verso de la navaja.
+
+**Cómo se probó:** el piloto la termina en las cuatro dificultades y sin choques en el navegador. Fotos revisadas a la vista.
+
+**Pendiente del usuario:** jugar los tres y decir si lo convencen. Si sí: van al menú, Find Your Flame deja de venir de fábrica (sin borrarla de la comunidad), y The House of the Rising Sun se rehace con una grabación libre.
+
+**Qué sigue:** su opinión; después, lo que diga `docs/PENDIENTES.md`.
