@@ -9390,3 +9390,5 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** probar la cámara y Wellerman, y escoger las grabaciones de las otras dos. Antes de publicar Wellerman hay que revisar los derechos de la letra, que una fuente discute. Find Your Flame se quita antes de que PULSO sea público.
 
 **Qué sigue:** los otros dos niveles.
+
+**Visto de paso:** en dos niveles de metal la letra parece ir unos 0,2 segundos tarde. Anotado en PENDIENTES; no se tocó.

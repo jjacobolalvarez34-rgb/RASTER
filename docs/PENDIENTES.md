@@ -18,6 +18,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- [ ] [Decidir] (2026-12-31) **PULSO, los tres niveles de metal:** la letra parece ir unos 0,2 segundos tarde contra la voz, medido en dos de los tres. Se corrige igual que en Wellerman, si el dueño dice que sí.
 - [ ] (2026-12-31) **DAKART, la grabación que sale cuando nadie toca nada:** suena con las voces robóticas de antes y sin sonido de motor. Debe llevar las voces actuales y los motores.
 - **(2026-12-29, pedido del dueño) DAKART: la cabina más realista, y un video con ella.**
   1. [x] (Paso 233, D-197) **Cabina más realista,** según la calidad gráfica que esté puesta.
