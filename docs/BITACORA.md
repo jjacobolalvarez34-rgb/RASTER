@@ -9434,3 +9434,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** jugarlas y decir si lo convencen; escoger la grabación libre de Rising Sun.
 
 **Qué sigue:** su opinión. La tienda del programa instalado no se tocó: esa versión se publica aparte.
+
+## 2027-01-01 — Paso 296: la web se quedaba en la versión vieja de los juegos
+
+**Por qué:** al dueño no le salieron las canciones nuevas de PULSO en `/jugar/`.
+
+**La causa:** Cloudflare redirige `juego/index.html` a `juego/`. El modo sin internet (`apps/screen/web/app/sw.js`) tomaba esa redirección como una falla y abría lo guardado. Quien ya hubiera abierto PULSO, DAKART o APAGÓN dentro de RASTER seguía para siempre con esa versión. Viene desde D-180. La revisión del Paso 295 no lo vio porque abrió el juego directo y en un navegador limpio.
+
+**Qué se hizo:** la redirección se entrega tal cual y el navegador pide la página nueva. Sin internet sigue abriendo lo guardado.
+
+**Cómo se probó:** en un navegador de verdad con las mismas redirecciones de Cloudflare: antes, al publicar otra versión seguía saliendo la vieja; ahora sale la nueva, y sin internet también abre. Prueba nueva: `apps/screen/web/sw.test.ts`.
+
+**Ojo:** al publicar algo de la web, revisarlo entrando por `/jugar/` con una visita anterior guardada, no solo en limpio.
+
+**Pendiente del usuario:** cerrar las pestañas de RASTER y volver a entrar. El navegador cambia al arreglo cuando no queda ninguna abierta.
+
+**Qué sigue:** los paquetes de la Tienda.

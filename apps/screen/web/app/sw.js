@@ -47,7 +47,9 @@ async function fresh(event) {
   });
   if (!old) return net;
   event.waitUntil(net.catch(() => {}));
-  return Promise.race([net.then((r) => (r.ok ? r : old), () => old), new Promise((ok) => setTimeout(ok, WAIT, old))]);
+  // Cloudflare redirige `juego/index.html` a `juego/`: eso no es una falla. Se entrega tal cual y el navegador pide la otra,
+  // que sí trae lo último. Si se contestara lo guardado, el juego se quedaría para siempre en la versión vieja.
+  return Promise.race([net.then((r) => (r.ok || r.type === 'opaqueredirect' ? r : old), () => old), new Promise((ok) => setTimeout(ok, WAIT, old))]);
 }
 /** Videos y audios piden pedazos: sin red se cortan de lo guardado. */
 async function piece(request) {
