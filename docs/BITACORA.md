@@ -9467,3 +9467,15 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** subir los cuatro archivos a la versión `juegos` de GitHub, borrando antes el `catalogo.json` viejo.
 
 **Qué sigue:** comprobar lo publicado cuando lo suba, y su opinión de las canciones.
+
+## 2027-01-01 — Paso 298: dos habilidades de pixel art para todos los proyectos
+
+**Pedido:** instalar pixelcore (xikhar) y wet-pixels (DeadInternetStudios) para todos los proyectos.
+
+**Qué se hizo:** los dos repositorios, con licencia MIT, están en `D:\Repositorios\skills-pixel`, con un acceso desde la carpeta de habilidades de Claude. Se llaman `/pixelcore` y `/pixel`. Antes se buscaron en su código conexiones a internet, instaladores y ganchos: no aparecieron.
+
+**Cómo se probó:** pixelcore pasó su revisión completa con la gráfica de este PC. Con wet-pixels se importó y exportó el dibujo de muestra.
+
+**Se sabe y queda así:** la luz y el clima de wet-pixels necesitan Godot 4.8, que no está instalado. En RASTER no se cambió ningún juego.
+
+**Qué sigue:** que el dueño diga en qué las quiere usar; el candidato es RISCO. Siguen esperando su opinión las canciones de PULSO y la subida a la Tienda.
