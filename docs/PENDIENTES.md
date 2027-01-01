@@ -18,6 +18,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Pedidos al vuelo (anotados en el momento, se hacen en orden después de la tarea en curso)
 
+- [ ] (2026-12-31) **DAKART, la grabación que sale cuando nadie toca nada:** suena con las voces robóticas de antes y sin sonido de motor. Debe llevar las voces actuales y los motores.
 - **(2026-12-29, pedido del dueño) DAKART: la cabina más realista, y un video con ella.**
   1. [x] (Paso 233, D-197) **Cabina más realista,** según la calidad gráfica que esté puesta.
   2. [x] (Paso 233; al dueño le gustó) **Video grabado en la cabina,** montado como transmisión: va manejando y narran, mira a los lados y por el retrovisor; de la nada mira atrás, acelera, mete turbo y sale volando, con cámara lenta y efectos de sonido; explota, y cierra con "Instala RASTER" o "Juega RASTER".

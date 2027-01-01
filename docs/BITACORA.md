@@ -9372,3 +9372,5 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** probar la cámara cuando esté en la web, decir si también quiere menos giros de la pista y dar el sí para descargar las tres grabaciones.
 
 **Qué sigue:** publicar el cambio y armar los tres niveles.
+
+**Anotado después:** la grabación de DAKART que sale al quedarse quieto tiene las voces robóticas y no trae motores. Quedó en `docs/PENDIENTES.md`; no se ha tocado.
