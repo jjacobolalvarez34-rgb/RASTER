@@ -660,3 +660,5 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [x] El rally con amigos, con tabla acumulada (D-176).
   - [x] (2026-12-29, Paso 235) **Sala publicada por Claude,** con ayuda, penalizaciones, voz y puestos. El dueño autorizó que Claude la publique siempre que cambie.
   - [x] (2026-12-30, Paso 265, D-203; falta que el dueño lo pruebe con alguien) Golpes y repuestos que pasan de etapa, taller y presentación en el rally con amigos. Las conversaciones del campamento siguen solo en el rally de uno: cuentan lo que ese jugador hizo.
+
+- [Decidir] (2027-01-01) **RISCO con el estilo de la escena de prueba** (Paso 299, `.tmp/risco-escena/`). Si le gusta al dueño: escoger entre usar pixelcore recortado (primera carga de unos 20 segundos en el PC de él) o pasar el estilo al dibujo actual de RISCO.

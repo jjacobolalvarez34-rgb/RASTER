@@ -9479,3 +9479,18 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** la luz y el clima de wet-pixels necesitan Godot 4.8, que no está instalado. En RASTER no se cambió ningún juego.
 
 **Qué sigue:** que el dueño diga en qué las quiere usar; el candidato es RISCO. Siguen esperando su opinión las canciones de PULSO y la subida a la Tienda.
+
+## 2027-01-01 — Paso 299: escena de prueba de RISCO con pixelcore
+
+**Pedido:** una sola escena pequeña del primer nivel de RISCO, con mejor personaje, fondo, piso y efectos, para ver el potencial. Después el dueño sugirió cambiarle el color a la criatura y recordó que nada en RISCO puede depender de los efectos reducidos.
+
+**Qué se hizo:** una escena jugable aparte, en `.tmp/risco-escena/` (código en `.tmp/risco-pixelcore/`, fuera de git). Usa la física real de RISCO. Tiene luz calculada, arcos rotos con la ciudad detrás, piso mojado, liana y pasto que se mueven, y una criatura nueva dibujada por partes. La criatura tiene cinco colores (tecla V); queda en blanco luna, el que más se ve. **El juego no se tocó.**
+
+**Cómo se probó:** en Chrome con la gráfica de este PC y con los efectos reducidos encendidos, abriendo el archivo directamente. 53 a 58 cuadros por segundo, teclas y recorrido automático bien, sin errores. En RISCO, el resto de RASTER y el motor de la escena no hay nada que dependa de `prefers-reduced-motion`.
+
+**Se sabe y queda así:**
+- pixelcore, tal como viene, se queda colgado en esta gráfica (Intel HD 4600): sus shaders son demasiado grandes. La escena usa una copia recortada del motor.
+- La primera vez tarda unos 20 segundos en abrir; después, unos 6.
+- No tiene sonido, y es un solo cuarto.
+
+**Qué sigue:** la opinión del dueño. Para llevarlo al juego hay que decidir antes si se usa el motor recortado, con esa primera espera, o si se pasa el estilo al dibujo que RISCO ya tiene.
