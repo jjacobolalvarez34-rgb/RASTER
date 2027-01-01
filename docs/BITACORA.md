@@ -9418,3 +9418,17 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** jugar los tres y decir si lo convencen. Si sí: van al menú, Find Your Flame deja de venir de fábrica (sin borrarla de la comunidad), y The House of the Rising Sun se rehace con una grabación libre.
 
 **Qué sigue:** su opinión; después, lo que diga `docs/PENDIENTES.md`.
+
+## 2026-12-31 — Paso 295: PULSO, Wellerman y Drunken Sailor en la web
+
+**Por qué:** el dueño pidió subir las canciones nuevas a RASTER para jugarlas ahí.
+
+**Qué se hizo:** las dos salen de primeras en el menú de PULSO, con su crédito y su licencia (CC BY 4.0). En la copia de RASTER solo cambiaron tres líneas y se sumaron los dos archivos; la canción del dueño quedó intacta. Find Your Flame sigue en el menú.
+
+**Decisión:** The House of the Rising Sun no se subió: la web es pública y la grabación es de The Animals. Sigue en la copia de prueba de este PC.
+
+**Cómo se probó:** pruebas de canciones incluidas (6 de 6) y de lógica (46 de 46) de PULSO. En el navegador, las dos abren desde el menú, arrancan y quedan guardadas, con los efectos reducidos encendidos.
+
+**Pendiente del usuario:** jugarlas y decir si lo convencen; escoger la grabación libre de Rising Sun.
+
+**Qué sigue:** su opinión. La tienda del programa instalado no se tocó: esa versión se publica aparte.
