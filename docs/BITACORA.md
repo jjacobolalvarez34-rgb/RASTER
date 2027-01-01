@@ -9450,3 +9450,20 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** cerrar las pestañas de RASTER y volver a entrar. El navegador cambia al arreglo cuando no queda ninguna abierta.
 
 **Qué sigue:** los paquetes de la Tienda.
+
+## 2027-01-01 — Paso 297: paquetes nuevos para la Tienda (PULSO 2.29.0, DAKART 1.1.0, APAGÓN 0.9.1)
+
+**Por qué:** el dueño pidió armar los archivos para actualizar los juegos en la Tienda.
+
+**Qué se hizo:** los tres paquetes y su catálogo quedaron en `dist/para-subir/juegos-2027-01-01/`. Los tres habían cambiado desde lo publicado:
+- **PULSO 2.29.0:** cámara más quieta, y Wellerman y Drunken Sailor en el menú.
+- **DAKART 1.1.0:** todo lo hecho desde el 28 de diciembre: repeticiones, transmisión en vivo, micrófono de cercanía, intro, menús y rally con amigos.
+- **APAGÓN 0.9.1:** el final de una partida ya no sale en la siguiente, invierno más claro, humo y detalle.
+
+**Cómo se probó:** se instalaron desde la Tienda en un RASTER 0.6.5 aparte, y los tres abren sin errores. Ningún paquete lleva claves ni la guerra de prueba. No se jugaron partidas completas desde lo instalado.
+
+**Se sabe y queda así:** DAKART 1.1.0 todavía trae la grabación de espera con las voces viejas y sin motores (está en `PENDIENTES.md`). PULSO lleva Find Your Flame: hay que quitarla antes de hacerlo público.
+
+**Pendiente del usuario:** subir los cuatro archivos a la versión `juegos` de GitHub, borrando antes el `catalogo.json` viejo.
+
+**Qué sigue:** comprobar lo publicado cuando lo suba, y su opinión de las canciones.
