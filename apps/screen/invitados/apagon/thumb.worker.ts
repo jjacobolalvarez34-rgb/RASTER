@@ -35,4 +35,5 @@ export function draw(id: string): OffscreenCanvas {
   }
   return c;
 }
-for (const k of KINDS) void draw(k.id).convertToBlob().then((blob) => { postMessage([k.id, blob]); });
+// Espera a que se lo pidan: durante la entrada le quitaba la tarjeta gráfica a la película.
+onmessage = () => { onmessage = null; for (const k of KINDS) void draw(k.id).convertToBlob().then((blob) => { postMessage([k.id, blob]); }); };

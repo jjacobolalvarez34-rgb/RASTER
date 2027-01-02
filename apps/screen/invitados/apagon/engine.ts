@@ -533,6 +533,9 @@ export class Engine {
   /** Con «Siempre nítida» la imagen nunca baja de resolución, aunque el equipo vaya lento. */
   crisp(on: boolean): void { const st = this.stats; if (this.sharp === on) return; this.sharp = on; if (on) { st.scaleMove = 1; st.scaleStill = 1; } this.slow = 0; }
   private sharp = false;
+  /** Mientras corre la entrada: menos resolución desde el principio, en vez de bajarla a mitad de camino. */
+  cine(on: boolean): void { const st = this.stats; if (on) { this.before = st.scaleMove; if (!this.sharp) st.scaleMove = Math.min(0.7, st.scaleMove); } else if (!this.sharp) st.scaleMove = this.before; }
+  private before = 0.85;
   private adapt(mode: 'mueve' | 'afina', ms: number): void {
     const st = this.stats; if (this.sharp) { st.mode = mode; return; } if (st.mode !== mode || ms > 900 || this.pending) { st.mode = mode; this.slow = this.fast = 0; return; }
     if (ms > (mode === 'mueve' ? 36 : 62)) this.slow++; else this.slow = Math.max(0, this.slow - 1);

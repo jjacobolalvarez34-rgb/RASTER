@@ -7,6 +7,7 @@ import { Guide } from './guide.ts';
 import { Menu } from './menu.ts';
 import { Session, host, options } from './session.ts';
 import { Sound } from './sound.ts';
+import { makeThumbs } from './thumb.ts';
 import { Ui } from './ui.ts';
 import * as rules from './rules.ts';
 import { makeWorld, step, think, type World } from './rules.ts';
@@ -59,10 +60,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) ses?.
 addEventListener('raster-pause', (e) => { ses?.hold('raster', (e as CustomEvent<{ paused: boolean }>).detail.paused); });
 addEventListener('raster-sound', (e) => { host.muted = (e as CustomEvent<{ muted: boolean }>).detail.muted; snd.volumes(); });
 
-let last = 0, map = 0;
+let last = 0, map = 0, late = 0;
 function loop(t: number): void {
-  requestAnimationFrame(loop); const dt = Math.min(0.25, (t - last) / 1000); last = t; if (document.hidden) return;
-  eng.resize(innerWidth, innerHeight, devicePixelRatio); menu.frame(dt);
+  requestAnimationFrame(loop);
+  // La entrada va pareja: si el equipo no llega a 60, se dibuja un refresco sí y uno no. Entre 60 y 20 por ratos se ven tirones; a 30 fijos, no.
+  if (!menu.playing) late = 0; else if (late >= 5) { if (t - last < 27) return; } else if (!eng.pending && t - last > 24) late++;
+  const dt = Math.min(0.25, (t - last) / 1000); last = t; if (document.hidden) return;
+  eng.resize(innerWidth, innerHeight, devicePixelRatio); menu.frame(dt); if (!menu.opening) makeThumbs();
   if (ses && ui) {
     const c = eng.cam, sp = 560 * dt, on = (...k: string[]): boolean => k.some((x) => keys.has(x)); if (keys.size) { ui.seenCam += dt; c.pan((on('a', 'arrowleft') ? sp : 0) - (on('d', 'arrowright') ? sp : 0), (on('w', 'arrowup') ? sp : 0) - (on('s', 'arrowdown') ? sp : 0), innerHeight); if (on('q')) c.turn(-dt * 1.5); if (on('e')) c.turn(dt * 1.5); }
     eng.dodge(dt); ses.advance(dt); ui.tick(); if (!root.hidden) guide?.frame(t); if ((map += dt) > 0.4) { map = 0; if (eng.stats.mode === 'mueve') ui.refresh(); } else if (eng.stats.mode === 'mueve') ui.minimap();

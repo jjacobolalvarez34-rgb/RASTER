@@ -9761,3 +9761,28 @@ Son 17 tomas del juego con su interfaz a la vista. Cada una lleva una frase cort
 **Pendiente del usuario:** jugar y decir si ahora sí se nota; decidir lo de la Gran Vela en «Sin final».
 
 **Qué sigue:** medir por qué la entrada de APAGÓN va entrecortada.
+
+## 2027-01-02 — Paso 315: la entrada de APAGÓN ya no va entrecortada
+
+**Pedido del dueño:** la entrada va a tirones en su PC; medir de dónde viene.
+
+**De dónde venía:**
+- La tarjeta gráfica tardaba unos 32 ms por cuadro, justo en el borde de dos refrescos de pantalla. Unos cuadros alcanzaban y otros no.
+- Al mismo tiempo se dibujaban las miniaturas de los 64 edificios, que le quitaban la gráfica a la película. De ahí salían los saltos del comienzo, de hasta 0,3 segundos.
+
+**Qué se hizo:**
+- Las miniaturas se dibujan cuando la entrada termina. Están listas unos 4 segundos después de salir la portada; quien entre antes a una partida las ve vacías un momento.
+- El agua del frente ya no calcula calles ni pasto que no se ven, y la película usa un poco menos de resolución.
+- Si el equipo no llega a 60 cuadros, la entrada va a 30 fijos. En un equipo rápido sigue a 60.
+
+**Medido en este PC:** de 254 cuadros, 252 duran lo mismo. El peor salto bajó de unos 300 ms a unos 50.
+
+**También:** en celular la franja de la Gran Vela (Paso 314) quedaba aplastada y no se veía. Corregido.
+
+**El paquete de APAGÓN 0.10.0** en `dist/para-subir/juegos-2027-01-02/` se rehízo con todo esto.
+
+**Cómo se probó:** mediciones en Chrome a 1366 por 768, fotos de la entrada, la portada y la franja en celular, tipos y estilo limpios. No se midió en el programa instalado ni con otras pestañas pesadas abiertas.
+
+**Pendiente del usuario:** abrir APAGÓN y ver si la entrada ya va suave.
+
+**Qué sigue:** el resumen de la noche.

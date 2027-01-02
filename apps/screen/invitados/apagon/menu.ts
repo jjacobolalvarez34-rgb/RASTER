@@ -34,12 +34,16 @@ export class Menu {
   intro(direct = false): void { if (direct || options.calm) { this.home(); return; } this.go.leave(); this.scene(); this.film = new Intro(this.eng, this.snd); if (this.snd.awake) { this.roll(); return; }
     // El navegador no deja sonar hasta que alguien toque: por eso la puerta.
     this.show('gate', `<button data-m="enter"><span class="mark">${markSvg('#5a5955', 1)}</span><span>Entrar</span></button>`); }
-  private roll(): void { this.show('intro', ''); this.rolling = true; this.snd.scene('entrada'); }
+  /** Si está corriendo la película de la entrada. */
+  get playing(): boolean { return this.rolling && !!this.film; }
+  /** Si la entrada está puesta, aunque todavía espere a que alguien toque. */
+  get opening(): boolean { return !!this.film; }
+  private roll(): void { this.show('intro', ''); this.rolling = true; this.eng.cine(true); this.snd.scene('entrada'); }
   private show(v: Menu['view'], html: string): void { this.view = v; this.el.hidden = false; this.el.className = v === 'home' ? 'front' : v === 'intro' ? 'bare' : v === 'gate' ? 'gate' : v === 'end' ? 'end' : v === 'pause' ? '' : 'set'; this.el.innerHTML = html; this.el.querySelector<HTMLElement>('nav button, .form button.on, [data-m=enter]')?.focus({ preventScroll: true }); }
   private back(): void { if (this.link && !this.ses) { this.lobby(); return; } if (this.ses) this.pause(this.ses, this.resume ?? (() => undefined)); else this.home(); }
   home(): void {
     this.go.leave(); this.part(); const s = Session.saved(), last = lastRoom();
-    this.scene(); rest(this.eng); this.film = null; this.rolling = false; this.eng.cam.jump(HOME_VIEW); this.eng.moving(); this.snd.scene('menu');
+    this.scene(); rest(this.eng); if (this.playing) this.eng.cine(false); this.film = null; this.rolling = false; this.eng.cam.jump(HOME_VIEW); this.eng.moving(); this.snd.scene('menu');
     this.show('home', `<div class="mark"><p class="sub">Siempre hay una ventana prendida.</p></div><nav>${last ? '<button data-m="return">Volver con tus amigos<small>La partida sigue</small></button>' : ''}${s ? `<button data-m="continue">Continuar<small>${esc(s.cities[0]!.name)}, ${ERAS[s.cities[0]!.era - 1]!.name}, ${dateOf(s)}</small></button>` : ''}<button data-m="new">Partida nueva</button><button data-m="friends">Con amigos</button><button data-m="learn">Aprender jugando</button><div class="less">${past().length ? '<button data-m="past">Tus ciudades</button>' : ''}<button data-m="help">Cómo se juega</button><button data-m="set">Ajustes</button>${host.on ? '<button data-m="raster">Volver a RASTER</button>' : ''}</div></nav>`);
   }
   // ---------- con amigos ----------
@@ -47,7 +51,7 @@ export class Menu {
   private part(): void { this.ses = null; this.game = null; this.link?.leave(); this.link = null; }
   /** La entrada: nombre, código o abrir una sala. `code`: el del enlace que mandaron. */
   friends(code = this.code, trouble = ''): void {
-    this.go.leave(); this.part(); this.code = cleanCode(code); this.trouble = trouble; this.scene(); rest(this.eng); this.film = null; this.rolling = false; this.eng.cam.jump(HOME_VIEW); this.eng.moving(); this.snd.scene('menu'); this.door();
+    this.go.leave(); this.part(); this.code = cleanCode(code); this.trouble = trouble; this.scene(); rest(this.eng); if (this.playing) this.eng.cine(false); this.film = null; this.rolling = false; this.eng.cam.jump(HOME_VIEW); this.eng.moving(); this.snd.scene('menu'); this.door();
     if (!this.asked) void localDoors().then((d) => { this.asked = true; this.doors = d; this.where = places(d)[0] ?? 'linea'; if (this.view === 'friends') this.door(); });
   }
   private door(busy = false): void { const e = document.activeElement as HTMLInputElement | null, n = e && this.el.contains(e) ? e.name : ''; this.show('friends', entrance(this.who, this.code, this.doors, this.where, this.trouble, busy)); const f = this.el.querySelector<HTMLInputElement>(`input[name=${n || (this.who.name ? 'code' : 'who')}]`); if (f) { f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); } }

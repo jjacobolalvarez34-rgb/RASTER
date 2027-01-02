@@ -64,7 +64,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     11. [hecho, Paso 273; falta que lo vea] **La entrada no se puede saltar** y las letras se construyen con grúas en cámara rápida.
     12. [hecho, Paso 273; falta que lo vea] La cámara se quedaba girada después de mirar una frontera y no había cómo devolverla: botón en el mapa y tecla C.
     13. [hecho, Paso 274; falta que oiga las otras diez dentro del juego] Con permiso del dueño (2026-12-30): mejorar los instrumentos con grabaciones libres (VSCO 2 CE y la guitarra española de FreePats, ya descargadas en `.tmp/grab`). Las mismas piezas, mejor tocadas.
-    14. [ ] La entrada va entrecortada en su PC, también la de antes. Medirla con el juego cerrado en las demás pestañas para saber de dónde viene.
+    14. [hecho, Paso 315; falta que lo vea] La entrada va entrecortada en su PC, también la de antes. Medirla con el juego cerrado en las demás pestañas para saber de dónde viene.
     - Lo demás le gustó.
   - [ ] **Pedidos sueltos del dueño mientras se hacían los consejeros (2026-12-30, noche):**
     1. [hecho, Paso 275; falta que lo vea] Neón brilla demasiado y no se definen los cortes.

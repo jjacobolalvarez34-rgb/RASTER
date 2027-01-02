@@ -91,7 +91,11 @@ const float P=34.;
 vec4 lot(vec2 i){if(any(lessThan(i,vec2(0)))||any(greaterThan(i,vec2(${SIDE - 1}.))))return vec4(0);return texelFetch(tG,ivec2(i),0);}
 float river(vec2 q){float t=clamp(q.y/P+${MID + 2}.,0.,${SIDE + 2}.999);float i=floor(t),f=t-i;f=f*f*(3.-2.*f);float a=rv[int(i)],b=rv[int(i)+1];float sl=(b-a)/P;return abs(q.x-mix(a,b,f)-sin(q.y*.07)*1.4)*inversesqrt(1.+sl*sl*1.4);}
 float frame(vec2 a,float r,float th){vec2 k=abs(a);float d=max(max(k.x,k.y)-r,(k.x+k.y)*.7071-r*1.24);return smoothstep(th,0.,abs(d));}
-void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+${MID}.5,li=floor(lc),a=(fract(lc)-.5)*P;bool in_=all(greaterThanEqual(li,vec2(0)))&&all(lessThan(li,vec2(${SIDE})));
+void main(){vec2 g=w.xz;float D=length(eye-w);
+ /* El agua del frente de la portada tapa media pantalla: va derecho, sin calcular calles ni pasto que no se ven. */
+ if(uSea<1000.&&g.y>uSea+.6){vec4 n1=mix(texture(no,g*.06),texture(no,g*vec2(.02,.12)),.8);vec3 lq=texture(lm,g/uCity+.5).rgb,V=normalize(w-eye),I=Lc*shade(w,vec3(0,1,0))*L.y*1.3+haze(0.)*1.6+lq*3.2,R=reflect(V,normalize(vec3((n1.r-.5)*.5,1.,(n1.g-.5)*.5)));
+  vec3 E=haze(10.+R.y*170.)*(.06+.94*pow(1.-max(-V.y,0.),4.))*1.3+lq*1.7*(.4+n1.g);float si=(.30+.45*pow(1.-max(-V.y,0.),3.))*(.62+.76*smoothstep(.3,.7,texture(no,g*vec2(.012,.16)).r));O=vec4(fogged(TG[4]*.35*I,E,w,D),1.-min(si,.9));return;}
+ vec2 lc=g/P+${MID}.5,li=floor(lc),a=(fract(lc)-.5)*P;bool in_=all(greaterThanEqual(li,vec2(0)))&&all(lessThan(li,vec2(${SIDE})));
  vec4 z=texture(no,g*.013),z1=texture(no,g*.06),z2=texture(no,g*.31);vec4 tw=texture(tW,g/uCity+.5);if(!in_)tw=vec4(0,0,.25*z.g,1);
  vec3 E=vec3(0);float gl=0.;
  vec3 b=mix(TG[0],TG[0]*vec3(1.20,1.12,.78),smoothstep(.35,.7,z.r));b*=.62+.75*z1.r;if(!in_&&uSea>1000.){vec4 zz=texture(no,g*.0009+.37),z4=texture(no,g*.0031);b*=.55+.55*zz.r;b=mix(b,b*vec3(1.32,1.02,.74),smoothstep(.42,.66,z4.r*.6+zz.g*.4));}b*=.75+.5*z2.g;
