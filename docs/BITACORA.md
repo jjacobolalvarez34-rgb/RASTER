@@ -9502,3 +9502,11 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Qué se hizo:** quedó en `docs/PENDIENTES.md`, a partir de la escena del Paso 299. Solo se anotó; no se empezó nada.
 
 **Qué sigue:** cuando el dueño dé la señal, escoger el color de la criatura y el camino (motor recortado o pasar el estilo al dibujo actual).
+
+## 2027-01-01 — Paso 301: Google dice que no pudo leer el sitemap
+
+**Qué pasó:** el dueño envió `sitemap.xml` en Search Console y salió "No se ha podido leer el sitemap".
+
+**Cómo se probó:** el archivo responde 200, es XML válido con 9 direcciones, llega igual con el nombre de Googlebot, `robots.txt` lo permite y las 9 páginas responden 200. No se cambió nada. Desde aquí no se puede comprobar si Cloudflare frena a las máquinas reales de Google.
+
+**Qué sigue:** que el dueño haga "Probar URL publicada" con la portada en Search Console. Si pasa, esperar unos días y mirar otra vez; si falla, el motivo que salga ahí dice qué arreglar.
