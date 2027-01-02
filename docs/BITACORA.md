@@ -9890,3 +9890,15 @@ Todo lo que el dueño pidió al irse a dormir está hecho y subido: multijugador
 **Pendiente del usuario:** correr el Rally 2027 (*Solo*, Rally 2027) y decir si alguna etapa quedó muy dura o muy larga.
 
 **Qué sigue:** rehacer el paquete de DAKART para la Tienda y volver a grabar los videos.
+
+## 2027-01-02 — Paso 322: paquete nuevo de DAKART y cámaras para el terreno nuevo
+
+**Qué se hizo**
+- El paquete de DAKART 1.2.0 de `dist/para-subir/juegos-2027-01-02/` se rehízo con el relieve real. Los tres paquetes coinciden con la suma del catálogo. Sigue siendo 1.2.0 porque en la Tienda publicada todavía está la 1.1.0.
+- Las cámaras de las tomas del Rally 2027 (`scripts/dakart-tomas.mjs`) se acomodaron al terreno nuevo: el mar, el palmar, Hisma y Al-Ula quedaban por fuera del cuadro.
+
+**Cómo se probó:** fotos de las once tomas. Las pruebas del juego son las del Paso 321: el juego no cambió.
+
+**Dónde quedó:** se están grabando otra vez los dos videos del Rally 2027. Falta repetir el reel 3 de "DAKART en vivo", que también muestra el terreno anterior.
+
+**Pendiente del usuario:** subir los cuatro archivos de esa carpeta a la Tienda. **Recordatorio:** quitar Find Your Flame antes de que PULSO sea público; este paquete todavía lo trae.
