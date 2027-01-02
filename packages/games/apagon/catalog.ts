@@ -121,7 +121,7 @@ export const KINDS: readonly Kind[] = [
   k('policia', 'Policía', 'power', 2, 'services', 150, 26, 2, 18, 11, 'Una estación con sus patrullas: menos robos y menos sabotajes. Demasiadas asustan.', { security: 1.1, uses: { energy: 3 }, side: true }),
   k('barricada', 'Barricada', 'power', 2, 'services', 90, 26, 1, 6, 6, 'Sacos, buses viejos y tambores prendidos. Aguanta cuando una vecina corre la cerca por ese lado.', { side: true }),
   k('agencia', 'Agencia', 'power', 3, 'services', 420, 75, 3, 30, 30, 'Oficialmente, aquí no trabaja nadie. Espía y sabotea.', { influence: 3, security: 0.5, uses: { energy: 8 } }),
-  k('vela', 'La Gran Vela', 'power', 4, 'services', 2600, 520, 8, 60, 120, 'La torre más alta de la región. Prendida doce meses seguidos, ganas.', { influence: 4, uses: { energy: 90 }, unique: true }),
+  k('vela', 'La Gran Vela', 'power', 4, 'services', 2600, 520, 8, 60, 120, 'La torre más alta de la región. Prendida doce meses, gana la partida de diez años. En Sin final, cada doce meses da confianza e influencia.', { influence: 4, uses: { energy: 90 }, unique: true }),
 ];
 
 const BY_ID = new Map(KINDS.map((x) => [x.id, x]));

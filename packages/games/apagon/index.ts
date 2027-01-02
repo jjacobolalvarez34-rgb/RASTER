@@ -6,6 +6,7 @@ import { bail, stepCity } from './economy.ts';
 import { stepMarket } from './market.ts';
 import { think } from './rivals.ts';
 import { deliver, rivalLuck, rollEvent } from './events.ts';
+import { lift } from './happen.ts';
 import { loadOf, stepGrid } from './grid.ts';
 import { holdLost, stepFrontier } from './frontier.ts';
 import { champion, monthOfRound, startRounds } from './rounds.ts';
@@ -26,6 +27,8 @@ export * from './advice.ts';
 export const HEGEMONY = 0.42;
 export const REIGN = 6;
 export const CANDLE = 12;
+/** En Sin final nadie gana: cada doce meses prendida, la Gran Vela da esto. */
+export const CANDLE_GIFT = { trust: 6, influence: 30 };
 /** Veces que la Liga puede intervenir tu ciudad antes de quedarse con ella. */
 export const BAILOUTS = 3;
 export const VOTES = 4;
@@ -159,7 +162,7 @@ function judge(w: World): Over | null {
     if (v && c.candle === 1 && w.mode === 'partida') { const lit: [string, string] = [`Prenden la Gran Vela en ${c.name}`, `Doce meses sin que se apague, y gana ${c.name}.`]; tellAbout(w, c, ['bien', ...lit], ['grave', ...lit]); }
   }
   if (w.mode === 'rondas') { const won = champion(w, (c) => indexOf(w, c)); return won === null ? null : over(won, 'rondas'); }
-  if (w.mode === 'infinito') return null;
+  if (w.mode === 'infinito') { for (const c of w.cities) if (c.candle >= CANDLE) anniversary(w, c); return null; }
   for (const c of w.cities) {
     if (c.reign >= REIGN) return over(c.id, 'hegemonia');
     if (c.candle >= CANDLE) return over(c.id, 'vela');
@@ -168,6 +171,11 @@ function judge(w: World): Over | null {
   }
   if (month0 >= MATCH_MONTHS) return over(best(w, 0), 'indice');
   return null;
+}
+/** La Gran Vela cumple un año en Sin final: da su premio y vuelve a contar. */
+function anniversary(w: World, c: City): void {
+  const n = (c.told.velas ?? 0) + 1; c.told.velas = n; c.candle = 0; lift(c, 'todos', CANDLE_GIFT.trust); c.influence = Math.min(200, c.influence + CANDLE_GIFT.influence);
+  const t = `La Gran Vela de ${c.name} cumple ${n === 1 ? 'un año' : `${String(n)} años`} prendida`; tellAbout(w, c, ['bien', t, `La gente confía más, y ganas ${String(CANDLE_GIFT.influence)} de influencia.`], ['dato', t, `Toda la región habla de ${c.name}.`]);
 }
 /** En línea, quien pierde la ciudad no acaba la partida de los demás: la Liga la entrega a la máquina. */
 function fall(w: World, c: City, how: 'caida' | 'quiebra'): void {

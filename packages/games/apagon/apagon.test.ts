@@ -363,7 +363,13 @@ describe('APAGÓN: el gabinete', { timeout: 40000 }, () => {
     const a = adviceOf(w, c).find((x) => x.key === 'vela')!; expect(a.cmd).toMatchObject({ t: 'build', id: 'vela' }); expect(act(w, 0, a.cmd!).ok).toBe(true);
     c.money = 0; c.stock.material = 0; expect(ok()).toContain('era,money,material'); expect(candleSteps(w, c)[4]!.have).toBeLessThan(8);
     const v = c.buildings.find((b) => b.kind === 'vela')!; v.work = 0; v.lit = true; c.candle = 5; expect(ok()).toBe('era,money,material,energy,work'); expect(candleSteps(w, c)[5]!.says).toBe('5 de 12 meses');
-    w.mode = 'infinito'; expect(adviceOf(w, c).some((x) => x.key === 'vela')).toBe(false);
+    w.mode = 'rondas'; expect(adviceOf(w, c).some((x) => x.key === 'vela')).toBe(false);
+  });
+  it('en Sin final, la Gran Vela no acaba la partida: cada doce meses prendida da su premio y vuelve a contar', () => {
+    const w = at(5, 30), c = you(w); w.mode = 'infinito'; w.over = null; c.era = 4; c.money = 300; expect(adviceOf(w, c).find((a) => a.key === 'vela')!.why).toContain('Cada doce meses prendida');
+    c.money = 99999; c.stock.material = 9999; c.rep.flow.energy.made = c.rep.flow.energy.need + 200; expect(act(w, 0, adviceOf(w, c).find((x) => x.key === 'vela')!.cmd!).ok).toBe(true);
+    for (const n of [1, 2]) { c.candle = 12; c.influence = 20; for (const b of BLOCS) c.blocs[b] = 50; c.buildings.find((b) => b.kind === 'vela')!.work = 99999; months(w, 1); expect([w.over, c.candle, c.told.velas]).toEqual([null, 0, n]); expect(c.influence).toBeGreaterThanOrEqual(50); }
+    expect(w.news.some((q) => q.title.includes('cumple 2 años'))).toBe(true);
   });
   it('un consejo rechazado no se repite enseguida', () => {
     const w = at(5, 40), c = you(w), a = pickAdvice(w, c)!;

@@ -9902,3 +9902,20 @@ Todo lo que el dueño pidió al irse a dormir está hecho y subido: multijugador
 **Dónde quedó:** se están grabando otra vez los dos videos del Rally 2027. Falta repetir el reel 3 de "DAKART en vivo", que también muestra el terreno anterior.
 
 **Pendiente del usuario:** subir los cuatro archivos de esa carpeta a la Tienda. **Recordatorio:** quitar Find Your Flame antes de que PULSO sea público; este paquete todavía lo trae.
+
+## 2027-01-02 — Paso 323: la Gran Vela también en Sin final
+
+**Pedido del dueño:** sí a la Gran Vela en *Sin final*, que es como él juega casi siempre.
+
+**Cómo funciona ahí**
+- Se construye igual, en la etapa Neón, y *Región* muestra los seis pasos.
+- Como en ese modo nadie gana, no acaba la partida: cada doce meses prendida sube la confianza y da 30 de influencia, sale en el diario y vuelve a contar. Un mes apagada le resta uno, como siempre.
+- Elías Toro la aconseja también, con menos insistencia que en la partida de diez años.
+- Las ciudades rivales no la construyen en este modo. Por rondas sigue sin existir.
+- Quien gane con ella y siga jugando recibe el primer premio el mes siguiente.
+
+**Cómo se probó:** las 48 pruebas de `apagon.test.ts`, con una nueva de este modo; tipos y estilo limpios. Todavía no se ha visto en el juego: el PC estaba grabando los videos de DAKART.
+
+**Pendiente del usuario:** construirla en *Sin final* y decir si el premio se siente poco o mucho.
+
+**Qué sigue:** verla en el juego, rehacer el paquete de APAGÓN y terminar los videos del Rally 2027.

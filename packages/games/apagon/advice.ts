@@ -115,11 +115,11 @@ export function adviceOf(w: World, c: City): Advice[] {
   if (wear > 0.22 && c.policy.care < 2 && c.money > 90 * era2) add({ by: 'obras', key: 'care', weight: 1.6 + wear * 4, title: 'Sube el mantenimiento a fondo', why: `El desgaste promedio va en ${n0(wear * 100)} %. Lo gastado rinde menos y se daña más.`, look: { desk: 'people', mark: 'care' }, cmd: { t: 'care', v: 2 } });
   const lost = c.buildings.filter((b) => !b.work && !b.idle && spillOf(c, b.lot) > 0.2);
   if (lost.length > 4) { const cmd = planFor(w, c, { family: 'trade' }); if (cmd) add({ by: 'obras', key: 'reach', weight: 1.3 + lost.length * 0.05, title: `${nameOf(c, cmd)} cerca de lo que queda lejos`, why: `${String(lost.length)} edificios pierden más de 20 % en el viaje.`, look: { layer: 'reach', lot: lost.sort((a, b) => spillOf(c, b.lot) - spillOf(c, a.lot))[0]!.lot }, cmd, family: 'trade' }); }
-  // La Gran Vela solo gana la partida de diez años. Se dice desde que empieza Neón: qué falta, con su cifra.
-  if (w.mode === 'partida' && c.era === 4) {
-    const v = c.buildings.find((b) => b.kind === 'vela'), need = candleSteps(w, c).find((s) => !s.ok && s.id !== 'work' && s.id !== 'lit'), cmd = v || need ? null : planFor(w, c, { family: 'power', id: 'vela' }), look: Look = { desk: 'region', mark: 'vela' };
-    if (cmd) add({ by: 'obras', key: 'vela', weight: 5.2, title: 'Construye la Gran Vela', why: `Ya alcanza para todo. Son ${months(kind('vela').months)} de obra, y ${months(CANDLE)} prendida ganan la partida.`, look, family: 'power', cmd });
-    else if (!v && need) add({ by: 'obras', key: 'vela', weight: 2.4, title: need.id === 'energy' ? 'Deja energía libre para la Gran Vela' : 'Ahorra para la Gran Vela', why: `${need.name}: ${need.says}. Prendida ${months(CANDLE)}, ganas.`, look, family: need.id === 'energy' ? 'energy' : 'power' });
+  // La Gran Vela gana la partida de diez años, y en Sin final da un premio cada año. Se dice desde que empieza Neón: qué falta, con su cifra.
+  if (w.mode !== 'rondas' && c.era === 4) {
+    const wins = w.mode === 'partida', v = c.buildings.find((b) => b.kind === 'vela'), need = candleSteps(w, c).find((s) => !s.ok && s.id !== 'work' && s.id !== 'lit'), cmd = v || need ? null : planFor(w, c, { family: 'power', id: 'vela' }), look: Look = { desk: 'region', mark: 'vela' };
+    if (cmd) add({ by: 'obras', key: 'vela', weight: wins ? 5.2 : 3, title: 'Construye la Gran Vela', why: `Ya alcanza para todo. Son ${months(kind('vela').months)} de obra. ${wins ? `${months(CANDLE)} prendida ganan la partida` : 'Cada doce meses prendida, da confianza e influencia'}.`, look, family: 'power', cmd });
+    else if (!v && need) add({ by: 'obras', key: 'vela', weight: wins ? 2.4 : 1.2, title: need.id === 'energy' ? 'Deja energía libre para la Gran Vela' : 'Ahorra para la Gran Vela', why: `${need.name}: ${need.says}. ${wins ? `Prendida ${months(CANDLE)}, ganas` : 'Cada doce meses prendida, da confianza e influencia'}.`, look, family: need.id === 'energy' ? 'energy' : 'power' });
   }
   if (c.era < 4 && !c.eraWork && can(w, c, { t: 'advance' })) add({ by: 'obras', key: 'advance', weight: 5, title: `Empieza la obra mayor a ${ERAS[c.era]!.name}`, why: `Ya están los ${String(eraNeeds(c).length)} requisitos. Tarda ${months(ERAS[c.era]!.months)}.`, look: { desk: 'people', mark: 'folk' }, cmd: { t: 'advance' } });
 

@@ -86,7 +86,7 @@ Una partida guiada en cinco capítulos: El barrio, El dinero y la gente, La Indu
 
 - **Diez años:** la partida completa, unos 40 minutos. Se gana de cinco maneras, las de abajo.
 - **Por rondas:** ocho rondas de nueve meses, unos 25 minutos. Cada ronda tiene una meta y las cuatro ciudades compiten por ella.
-- **Sin final:** nadie gana. Sigue hasta que caiga la ciudad.
+- **Sin final:** nadie gana. Sigue hasta que caiga la ciudad. La Gran Vela sí se construye: cada doce meses prendida sube la confianza y da 30 de influencia, y vuelve a contar. Las rivales no la construyen en este modo.
 
 ### Por rondas
 
@@ -116,7 +116,7 @@ Cada persona gobierna una de las cuatro ciudades desde su computador. Las que fa
 - **Hegemonía:** en Neón, mover 42 % del dinero de la región durante seis meses.
 - **La Liga:** cuatro presidencias. Se vota cada año desde el cuarto, con influencia puesta a ciegas.
 - **Acreedor:** ser dueño de más de la mitad de la deuda de dos ciudades.
-- **La Gran Vela:** construirla en Neón y juntar doce meses prendida; un mes apagada le resta uno. En Región salen los seis pasos (etapa, dinero, material, energía que sobre, obra y meses prendida) con lo que hay de cada uno, y Elías Toro avisa cuándo ya alcanza. Solo existe en este modo.
+- **La Gran Vela:** construirla en Neón y juntar doce meses prendida; un mes apagada le resta uno. En Región salen los seis pasos (etapa, dinero, material, energía que sobre, obra y meses prendida) con lo que hay de cada uno, y Elías Toro avisa cuándo ya alcanza. También se construye en Sin final, pero allá no gana: da un premio cada año. Por rondas no existe.
 - **A los diez años,** el índice más alto: economía, gente, confianza, presidencias y etapa.
 
 Al terminar, una gráfica muestra el índice de las cuatro ciudades mes a mes, cuándo se entró a cada etapa y en qué mes cambió la punta.
