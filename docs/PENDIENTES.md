@@ -5,7 +5,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
 
 ## Importante (pedido del dueño, 2026-12-31)
 
-- [ ] [Dueño] **Google, desde el 1 de enero de 2027:** el 31 se acabó la cuota diaria de Search Console.
+- [ ] [Dueño] **Google, desde el 2 de enero de 2027:** el 31 y el 1 se acabó la cuota diaria de Search Console. El sitemap ya está enviado (sale "no se ha podido leer"; el archivo está bien y Google sí entra a la portada: volver a mirarlo hacia el 5 de enero). Falta pedir la indexación, una sola vez por página, empezando por la portada.
   1. En **Sitemaps**, enviar `sitemap.xml`, si no se ha enviado.
   2. En **Inspección de URLs**, pedir la indexación, una vez cada una: `https://rastermamut.pages.dev/`, `/dakart/` y `/apagon/`.
   3. Poner `rastermamut.pages.dev/dakart/` en el Instagram de DAKART y el enlace de RASTER en su Instagram y YouTube.

@@ -9510,3 +9510,5 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** el archivo responde 200, es XML válido con 9 direcciones, llega igual con el nombre de Googlebot, `robots.txt` lo permite y las 9 páginas responden 200. No se cambió nada. Desde aquí no se puede comprobar si Cloudflare frena a las máquinas reales de Google.
 
 **Qué sigue:** que el dueño haga "Probar URL publicada" con la portada en Search Console. Si pasa, esperar unos días y mirar otra vez; si falla, el motivo que salga ahí dice qué arreglar.
+
+**Después, el mismo día:** "Probar URL publicada" dio bien: la portada está disponible para Google. Al pedir la indexación salió "Cuota superada", así que queda para el 2 de enero.
