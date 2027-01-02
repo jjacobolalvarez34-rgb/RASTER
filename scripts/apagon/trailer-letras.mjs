@@ -1,12 +1,13 @@
 // Los letreros del tráiler de APAGÓN: cada letra se prende como una ventana y se apaga como en un corte.
 //   node scripts/apagon/trailer-letras.mjs [solo una hoja: hoja]
+// SALIDA cambia la carpeta y LINEAS trae otros letreros en un archivo JSON: [[desde, hasta, texto]].
 // Deja .tmp/ap/tr/l/NNNNN.png (fondo transparente, 30 por segundo, solo donde hay texto) y letras.json con los tiempos.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const OUT = '.tmp/ap/tr', FPS = 30, H = 300, sheet = process.argv[2] === 'hoja';
+const OUT = process.env.SALIDA ?? '.tmp/ap/tr', FPS = 30, H = 300, sheet = process.argv[2] === 'hoja';
 /** [desde, hasta, texto] en segundos de la música. */
-const LINES = [
+const LINES = process.env.LINEAS ? JSON.parse(readFileSync(process.env.LINEAS, 'utf8')) : [
   [1.7, 5.15, 'Todo empieza con una ventana.'], [11.0, 14.5, 'Levanta un barrio.'], [27.0, 30.5, 'Préndele el carbón.'], [43.0, 46.5, 'Hazla crecer hasta que no quepa.'],
   [58.9, 61.2, 'Todo depende de todo.'], [68.7, 71.8, 'Que no se apague.'], [74.8, 77.2, 'Cuatro etapas. Cuarenta minutos.'], [82.8, 85.2, 'Tres ciudades que quieren lo mismo.'], [85.5, 87.9, 'Cinco formas de ganar.'],
   [99.4, 106.0, 'Siempre hay una ventana prendida.'],

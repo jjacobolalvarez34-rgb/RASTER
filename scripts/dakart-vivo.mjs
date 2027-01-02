@@ -2,8 +2,9 @@
 // Uso: node scripts/dakart-vivo.mjs CARPETA NOMBRE '{"mapa":"travesia","hasta":40}'
 //   Antes: el juego en http://localhost:5199 (npx vite en apps/screen). W H FPS CALIDAD cambian la medida. FPS tiene que dividir a 60.
 //   mapa · semilla: otra carrera · azar: otro director y otras frases · desde y hasta: segundos de carrera que se graban (la salida es el 0; en la Travesía la previa empieza antes)
+//   mudos: sin los presentadores, para ponerles otras frases después
 //   planos: [[segundo, cámara, carro, cuánto dura]] para dirigir a mano (sin lo último, dura hasta el siguiente) · fija: una sola cámara · carro: a quién sigue · limpia: sin los letreros · seco: no graba, solo cuenta qué cámaras y qué frases salen
-// Sale NOMBRE.mp4 y NOMBRE.json (cada corte y cada frase, con su segundo en el video).
+// Sale NOMBRE.mp4 y NOMBRE.json (cada corte, cada frase y cada cambio en la tabla, con su segundo en el video).
 /* global __derrape, paso, cinta, cinta0 */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,15 +27,18 @@ await p.goto('http://localhost:5199/invitados/derrape/index.html', { waitUntil: 
 await p.waitForFunction(() => !!window.__derrape, null, { timeout: 60000 });
 await p.addStyleTag({ content: T.limpia ? 'body>*:not(#view){display:none!important}' : '#tv [data-k=help],#intro{display:none!important}' });
 const info = await p.evaluate(async (T) => {
-  const g = __derrape; Object.assign(g.settings, { opening: false, radio: false, voice: true });
+  const g = __derrape; Object.assign(g.settings, { opening: false, radio: false, voice: !T.mudos });
   g.setPreset('minima'); g.manual(true); g.pilot(0.9); dispatchEvent(new PointerEvent('pointerdown', { button: 2 }));
-  await g.start('libre', T.mapa, { seed: T.semilla, again: true });
+  const rally = /^(rally|arabia)(\d+)$/.exec(T.mapa);
+  if (rally) { const C = await import(`/@fs/${T.raiz}/packages/games/derrape/career.ts`); g.career = Object.assign(C.newCareer('colibri', rally[1] === 'arabia' ? 2027 : 2026), { stage: +rally[2] - 1 }); }
+  await g.start(rally ? 'rally' : 'libre', T.mapa, { seed: T.semilla, again: true });
+  const { byRank } = await import('/invitados/derrape/talk.ts');
   const N = await import('/invitados/derrape/narrator.ts'); for (let i = 0; i < 100 && !N.voiceTape(); i++) await new Promise((r) => setTimeout(r, 100));
   const r = g.race; r.tale = null; g.openTv('grande');
   // En el video la voz va delante: sale por su cuenta y lo demás un poco más bajo.
   const s = g.sound; s.vox.disconnect(); s.vox.gain.value = 1.9; s.vox.connect(cinta.destination); s.out.gain.value = 0.62;
   if (T.fija) { g.director.cam = T.fija; if (T.carro !== undefined) g.director.who = T.carro; g.director.cutTo(r, T.fija, T.carro ?? 0, 6); }
-  const planos = [...T.planos], log = []; let n = 0, was = '', said = ''; window.cinta0 = -1;
+  const planos = [...T.planos], log = []; let n = 0, was = '', said = '', orden = ''; window.cinta0 = -1;
   const VALE = { choque: (e) => e.hard > 9, puesto: () => true, salto: () => true, vuelo: () => true, aterriza: (e) => (e.hard ?? 9) > 5, explota: () => true, poste: () => true, vuelca: () => true };
   g.listen((e) => { if (VALE[e.type]?.(e)) log.push([+(n / 60).toFixed(2), +r.time.toFixed(2), 'suceso', `${e.type} ${r.racers[e.who ?? 0]?.name ?? ''} ${Math.round(e.hard ?? 0) || ''}`]); });
   // Los letreros se mueven y se quitan con el reloj de la carrera, no con el de verdad: grabar es mucho más lento.
@@ -54,6 +58,7 @@ const info = await p.evaluate(async (T) => {
     if (foto) window.foto = document.querySelector('#view').toDataURL('image/jpeg', 0.94);
     const d = g.director?.tv, cut = d ? `${d.cam}·${r.racers[d.who].name}` : '';
     if (cut !== was) log.push([+(n / 60).toFixed(2), +r.time.toFixed(2), 'cámara', (was = cut)]);
+    const tabla = byRank(r).map((i) => r.racers[i].name).join(','); if (tabla !== orden) log.push([+(n / 60).toFixed(2), +r.time.toFixed(2), 'tabla', (orden = tabla)]);
     const line = document.querySelector('#tv [data-k=text]')?.textContent ?? ''; if (line !== said && line) log.push([+(n / 60).toFixed(2), +r.time.toFixed(2), 'frase', line]); said = line;
     const paro = cinta.suspend(n / 60); if (n === 1) window.fin = cinta.startRendering(); else cinta.resume(); await paro;
     return r.time;
@@ -62,7 +67,7 @@ const info = await p.evaluate(async (T) => {
   while (r.time < T.desde) await paso();
   window.cinta0 = n / 60;
   return { voz: !!N.voiceTape(), desde: r.time, camaras: Object.keys(g.director.constructor.list(r)).length, rivales: r.racers.map((a) => a.name) };
-}, T);
+}, { ...T, raiz: path.resolve(import.meta.dirname, '..').replace(/\\/g, '/') });
 console.log(nombre, JSON.stringify(info), Math.round((Date.now() - t0) / 1000) + ' s');
 if (!T.seco) await p.evaluate((q) => __derrape.setPreset(q), CALIDAD);
 const mudo = path.join(dir, `${nombre}-mudo.mp4`), wav = path.join(dir, `${nombre}.f32`);

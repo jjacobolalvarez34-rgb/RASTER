@@ -1,6 +1,7 @@
 // Graba las tomas del tráiler de APAGÓN cuadro por cuadro.
 //   node scripts/apagon/trailer.mjs previa [ancho]        una hoja por toma, en .tmp/ap/tr/p-NN-{a,b,c}.jpg
 //   node scripts/apagon/trailer.mjs grabar [desde] [hasta]  las tomas en .tmp/ap/tr/NN.mp4 (se salta las que ya estén)
+// TOMAS=explica-tomas.js graba el tráiler que explica el juego. SALIDA, PAGINA y PASADAS cambian la carpeta, de dónde se graba y la calidad.
 // Necesita el servidor de desarrollo de la pantalla en el puerto 5173 y ffmpeg.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('pageerror', (e) => { console.log('ERROR', String(e.stack ?? e).slice(0, 500)); });
 await page.goto(process.env.PAGINA ?? 'http://localhost:5173/invitados/apagon/index.html?directo'); await page.waitForFunction(() => window.apagon?.eng.ready(), null, { timeout: 60000 });
-await page.addScriptTag({ content: readFileSync(new URL('./trailer-tomas.js', import.meta.url), 'utf8') });
+await page.addScriptTag({ content: readFileSync(new URL(process.env.TOMAS ?? 'trailer-tomas.js', import.meta.url), 'utf8') });
 await page.addStyleTag({ content: 'html, body { background: transparent !important; } .solo #city { visibility: hidden; } *, *::before, *::after { transition: none !important; animation: none !important; }' });
 const list = await page.evaluate(() => window.TOMAS());
 const shoot = async (i, t, still) => Buffer.from((await page.evaluate(([i, t, n, still]) => window.TOMA.frame(i, t, n, still), [i, t, PASSES, still])).split(',')[1], 'base64');

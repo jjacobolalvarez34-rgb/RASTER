@@ -1,6 +1,6 @@
 {
-  "version": "0.9.1",
+  "version": "0.10.0",
   "file": "apagon",
-  "description": "Levanta una ciudad desde un caserío hasta el neón, contra otras tres que quieren lo mismo. Energía, gente, comercio, deudas y espías, en partidas de unos 40 minutos, por rondas o sin final. Trae un tutorial de cinco capítulos. Se juega con mouse y teclado.",
-  "players": "1"
+  "description": "Levanta una ciudad desde un caserío hasta el neón, contra otras tres que quieren lo mismo. Energía, gente, comercio, deudas y espías, en partidas de unos 40 minutos, por rondas o sin final. Se juega solo o con hasta tres amigos en línea, cada uno con su ciudad. Trae un tutorial de cinco capítulos. Se juega con mouse y teclado.",
+  "players": "1 · con amigos hasta 4"
 }

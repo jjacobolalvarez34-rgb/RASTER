@@ -9662,3 +9662,19 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Falta:** los videos, y el paquete de DAKART para la Tienda con esta versión.
 
 **Qué sigue:** grabar las tomas y armar el video del Rally 2027.
+
+## 2027-01-02 — Paso 310: paquetes de la Tienda y sala publicada
+
+**Por qué:** los cambios de esta noche y de ayer no le llegan a quien tiene el programa instalado hasta que se suban a la Tienda.
+
+**Qué se hizo**
+- Paquetes nuevos en `dist/para-subir/juegos-2027-01-02/`: **PULSO 2.30.0** (cámara quieta y música al final), **DAKART 1.2.0** (cabina nueva, aviso de la transmisión y los dos rallies) y **APAGÓN 0.10.0** (multijugador y menú). El de DAKART 1.1.1 ya no hace falta subirlo.
+- La sala de internet quedó publicada con los dos rallies, sin nadie jugando en ese momento. La web ya trae el Rally 2027 y el APAGÓN nuevo.
+- `docs/producto/DAKART-PUBLICIDAD.md` explica los dos rallies y qué no decir del nuevo.
+- Herramientas para los videos que siguen: `dakart-rally27.py`, `dakart-reel.py`, `dakart-rotulos.mjs` y las tomas del tráiler que explica APAGÓN (`docs/juegos/APAGON-TRAILER.md`). Todavía no se ha terminado ningún video.
+
+**Cómo se probó:** los tres paquetes se abren completos y coinciden con la suma del catálogo. No se instalaron desde la Tienda.
+
+**Pendiente del usuario:** subir los cuatro archivos de esa carpeta a la Tienda. **Recordatorio:** quitar Find Your Flame antes de que PULSO sea público; este paquete todavía lo trae.
+
+**Qué sigue:** el video del Rally 2027, los reels de DAKART en vivo y el tráiler de APAGÓN.

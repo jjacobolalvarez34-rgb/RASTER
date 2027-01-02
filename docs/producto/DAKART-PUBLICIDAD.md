@@ -1,6 +1,6 @@
 # DAKART: todo lo que necesitas para hacerle publicidad
 
-Este documento es para quien vaya a hacer la publicidad de DAKART (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **27 de diciembre de 2026** (DAKART 1.0.4, beta). Si algo no está aquí, pregúntalo antes de escribirlo.
+Este documento es para quien vaya a hacer la publicidad de DAKART (otra sesión de Claude, un diseñador o un community manager). No necesitas conocer el código ni haber jugado. Todo lo que está aquí es cierto al **2 de enero de 2027** (DAKART 1.2.0, beta). Si algo no está aquí, pregúntalo antes de escribirlo.
 
 La carpeta trae este documento, los logos en SVG y PNG (`logos/`) y 25 capturas del juego (`capturas/`), explicadas en la sección 10.
 
@@ -20,7 +20,7 @@ La carpeta trae este documento, los logos en SVG y PNG (`logos/`) y 25 capturas 
 
 ## 2. Los tres ganchos
 
-Si solo hay espacio para tres cosas, son estas, en este orden. El rally de catorce etapas (sección 4) es el cuarto.
+Si solo hay espacio para tres cosas, son estas, en este orden. Los dos rallies con historia (sección 4) son el cuarto.
 
 1. **La transmisión en vivo.** Mientras corres, un director automático arma un programa de televisión con tu carrera: helicóptero, camarógrafos en la ruta, dron, grúa, cámara a ras de piso y a bordo. Dos presentadores comentan lo que está pasando de verdad. Se mira en una esquina mientras manejas o a pantalla completa. También puedes ver en vivo la carrera de otra persona.
 2. **No hay camino marcado.** En las etapas abiertas tienes un mundo de 8 × 8 km, una brújula y una carta de papel con relieve. Cinco hitos entre la salida y la meta. La ruta la escoges tú.
@@ -45,9 +45,32 @@ Lo que pasa en una etapa:
 
 Un piloto automático que conoce el camino tarda cerca de 5 minutos y 45 segundos en la Travesía. A una persona le toma más.
 
-## 4. El rally: catorce etapas
+## 4. Los dos rallies
 
-La historia principal. Catorce etapas de mundo abierto, cada una con su tierra, su clima y su problema. Entre una y otra hay campamento: se repara, se habla con los rivales y se ve la tabla. Doña Berta, la jefa de mecánicos, te habla por el radio. **Cada etapa entrega un carro nuevo.**
+Cada uno tiene su historia, sus tierras y su avance aparte. Se puede empezar por cualquiera.
+
+### Rally 2027: diez etapas por Arabia
+
+Es el nuevo. Cada etapa pasa por un lugar que existe. Se puede decir **"en lugares de verdad"**; no digas "relieve real" ni "recreación", porque las montañas imitan cada sitio pero no salen de datos medidos.
+
+| Etapa | Lugar | Qué se ve |
+|---|---|---|
+| 1. Mar Rojo | Costa de Yanbu | De la playa a los cerros de granito, por un palmar |
+| 2. Hisma | Norte de Arabia | Arena roja y cerros de piedra que parecen barcos |
+| 3. Al-Ula | Al-Ula | Pasillos de roca dorada y tumbas de dos mil años |
+| 4. Jáibar | Campo de Jáibar | Piedra negra y volcanes blancos, dormidos |
+| 5. El Nafud | El gran Nafud | Dunas rojas de sesenta metros |
+| 6. El Filo del Mundo | Meseta de Tuwaiq | Una pared de trescientos metros, y hay que bajar |
+| 7. El Cuarto Vacío | Rub al-Jali | Arena hasta donde alcanza la vista. Esa noche no hay taller |
+| 8. Bir Hima | Bir Hima | De noche, entre rocas con dibujos antiguos |
+| 9. Las nubes de Asir | Montañas de Asir | Pinos, barro y nubes a tres mil metros |
+| 10. La Tihama | Costa del sur | La última bajada, hasta el mar |
+
+**Las voces del Rally 2027 todavía no están grabadas:** la historia sale en subtítulos. No anuncies que es hablada. No cuentes quién espera en la última playa.
+
+### Rally 2026: catorce etapas
+
+El primero, y el que ya tiene todas sus voces. Catorce etapas de mundo abierto, cada una con su tierra, su clima y su problema. Entre una y otra hay campamento: se repara, se habla con los rivales y se ve la tabla. Doña Berta, la jefa de mecánicos, te habla por el radio. **Cada etapa entrega un carro nuevo.**
 
 | Etapa | Tierra | Qué tiene de distinto |
 |---|---|---|

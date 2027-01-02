@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "file": "dakart",
-  "description": "Rally del desierto: una historia de catorce etapas, nueve pistas, quince carros, pantalla dividida, salas con amigos, cámara de fotos y la carrera transmitida en vivo, con helicóptero y narradores. Voz hecha con ElevenLabs (elevenlabs.io).",
+  "description": "Rally del desierto: dos rallies con historia, veinticuatro etapas, nueve pistas, quince carros, pantalla dividida, salas con amigos, cámara de fotos y la carrera transmitida en vivo, con helicóptero y narradores. Voz hecha con ElevenLabs (elevenlabs.io).",
   "players": "1 a 4 · con amigos hasta 20"
 }
