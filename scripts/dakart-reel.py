@@ -27,7 +27,7 @@ fin = frase(0, G['cierre'], os.path.join(T, 'fin.wav')); assert fin + .7 < FIN
 # Letreros: arriba EN VIVO y la tabla de los cuatro primeros; abajo, quién habla y qué dice. Todo lejos de los botones de las redes.
 CSS = '''.v{position:absolute;left:60px;top:262px;display:flex;font:700 34px/1 Unbounded}.v b{background:var(--arcilla);color:#000;padding:16px 22px}.v b::before{content:'';display:inline-block;width:18px;height:18px;border-radius:50%;background:#000;margin-right:14px}.v span{background:#1a1210e0;padding:16px 22px;font:700 30px/34px 'IBM Plex Mono'}
 ol{position:absolute;left:60px;top:346px;width:470px;padding:0;list-style:none;font:500 30px/1 'IBM Plex Mono'}li{display:flex;gap:20px;padding:13px 20px;margin-bottom:5px;background:#1a1210d0}li b{color:var(--sol)}li.yo{background:var(--arena);color:#000}li.yo b{color:#000}
-.s{position:absolute;left:60px;right:120px;top:1290px;display:flex;flex-direction:column;align-items:flex-start}.s i{font:700 28px/1 'IBM Plex Mono';background:var(--c);color:#000;padding:10px 16px}.s p{font:700 46px/1.25 Unbounded;background:#1a1210e6;padding:20px 24px;text-wrap:balance}'''
+.s{position:absolute;left:60px;right:120px;top:640px;display:flex;flex-direction:column;align-items:flex-start}.s i{font:700 28px/1 'IBM Plex Mono';background:var(--c);color:#000;padding:10px 16px}.s p{font:700 46px/1.25 Unbounded;background:#1a1210e6;padding:20px 24px;text-wrap:balance}'''
 log = json.load(open(os.path.join(DIR, G['toma'] + '.json'), encoding='utf8')); tabla = [(r[0], r[3].split(',')) for r in log if r[2] == 'tabla']
 # Un adelanto que dura menos de medio segundo no cambia la tabla: si no, parpadea.
 pasos = []
@@ -43,8 +43,9 @@ json.dump([dict(ancho=W, alto=H, **{'css': CSS, **h}) for h in hojas], open(os.p
 subprocess.run(['node', os.path.join(RAIZ, 'scripts/dakart-rotulos.mjs'), os.path.join(T, 'hojas.json'), T], check=True, cwd=RAIZ)
 
 ent, fil, v = ['-ss', D, '-t', LARGO, '-i', os.path.join(DIR, G['toma'] + '.mp4')], ['[0:v]fps=60,setpts=PTS-STARTPTS[v0]'], 'v0'
+# Cada letrero se lee una sola vez y se queda puesto: repetirlo con -loop lo volvía a abrir en cada cuadro.
 def pone(f, a, b):
-    global v; n = (len([x for x in ent if x == '-i'])); ent.extend(['-loop', 1, '-framerate', FPS, '-t', LARGO, '-i', os.path.join(T, f)]); fil.append("[%s][%d:v]overlay=enable='gte(t,%.3f)*lt(t,%.3f)'[v%d]" % (v, n, a, b, n)); v = 'v%d' % n
+    global v; n = (len([x for x in ent if x == '-i'])); ent.extend(['-i', os.path.join(T, f)]); fil.append("[%s][%d:v]overlay=eof_action=repeat:enable='gte(t,%.3f)*lt(t,%.3f)'[v%d]" % (v, n, a, b, n)); v = 'v%d' % n
 pone('aire.png', 0, LARGO)
 for i, (t, _) in enumerate(pasos): pone('t%d.png' % i, t, pasos[i + 1][0] if i + 1 < len(pasos) else LARGO)
 for i, (t, *_) in enumerate(voces): pone('s%d.png' % i, t, min(LARGO, t + dura[i] + .25, voces[i + 1][0] if i + 1 < len(voces) else 99))

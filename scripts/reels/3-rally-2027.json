@@ -1,0 +1,35 @@
+{
+ "toma": "r3",
+ "desde": 0.8,
+ "hasta": 15,
+ "titulo": "Rally 2027",
+ "voz": [
+  [
+   0.2,
+   0,
+   "¡Arena, arena y más arena! ¿Quién se llevó el mar?"
+  ],
+  [
+   3.8,
+   1,
+   "Aquí hubo mar, Chucho. Hace mucho."
+  ],
+  [
+   7.0,
+   0,
+   "¡Se están contando los tornillos!"
+  ],
+  [
+   9.8,
+   0,
+   "¡Uy! ¡Le quitó la pintura!"
+  ],
+  [
+   11.8,
+   1,
+   "Eso se arregla con martillo."
+  ]
+ ],
+ "yo": "Mapache",
+ "cierre": "Si usted también quiere correr, junte a sus amigos y abran una sala en DAKART."
+}

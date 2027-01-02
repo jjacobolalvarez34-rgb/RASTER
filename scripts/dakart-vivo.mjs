@@ -3,7 +3,7 @@
 //   Antes: el juego en http://localhost:5199 (npx vite en apps/screen). W H FPS CALIDAD cambian la medida. FPS tiene que dividir a 60.
 //   mapa · semilla: otra carrera · azar: otro director y otras frases · desde y hasta: segundos de carrera que se graban (la salida es el 0; en la Travesía la previa empieza antes)
 //   mudos: sin los presentadores, para ponerles otras frases después
-//   planos: [[segundo, cámara, carro, cuánto dura]] para dirigir a mano (sin lo último, dura hasta el siguiente) · fija: una sola cámara · carro: a quién sigue · limpia: sin los letreros · seco: no graba, solo cuenta qué cámaras y qué frases salen
+//   planos: [[segundo, cámara, carro, cuánto dura]] para dirigir a mano (sin lo último, dura hasta el siguiente) · manda: solo salen esos planos, sin que un choque se lleve la cámara · fija: una sola cámara · carro: a quién sigue · limpia: sin los letreros · seco: no graba, solo cuenta qué cámaras y qué frases salen
 // Sale NOMBRE.mp4 y NOMBRE.json (cada corte, cada frase y cada cambio en la tabla, con su segundo en el video).
 /* global __derrape, paso, cinta, cinta0 */
 import { spawn } from 'node:child_process';
@@ -52,7 +52,7 @@ const info = await p.evaluate(async (T) => {
   };
   // Un paso de la carrera y el mismo pedazo de sonido.
   window.paso = async (foto) => {
-    if (planos.length && r.time >= planos[0][0]) { const [a, cam, who, dura] = planos.shift(); g.director.cutTo(r, cam, who ?? g.director.tv.who, dura ?? (planos.length ? planos[0][0] - a + 0.5 : 4)); }
+    if (planos.length && r.time >= planos[0][0]) { const [a, cam, who, dura] = planos.shift(); if (T.manda) g.director.lead(r, cam, who ?? g.director.tv.who); else g.director.cutTo(r, cam, who ?? g.director.tv.who, dura ?? (planos.length ? planos[0][0] - a + 0.5 : 4)); }
     g.step(1 / 60); n++; letreros();
     // La foto va antes de esperar el sonido: después el dibujo ya se borró.
     if (foto) window.foto = document.querySelector('#view').toDataURL('image/jpeg', 0.94);

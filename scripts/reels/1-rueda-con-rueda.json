@@ -1,0 +1,40 @@
+{
+ "toma": "r1",
+ "desde": 0,
+ "hasta": 17.8,
+ "titulo": "Rueda con rueda",
+ "voz": [
+  [
+   0.2,
+   0,
+   "¡No cabe ni una hoja de papel entre esos dos!"
+  ],
+  [
+   3.2,
+   1,
+   "Y ninguno afloja. Así me gusta."
+  ],
+  [
+   6.5,
+   0,
+   "¡Ay, mamita, qué porrazo!"
+  ],
+  [
+   8.85,
+   0,
+   "¡Se metió donde no cabía!"
+  ],
+  [
+   10.8,
+   1,
+   "Cabía, Chucho. Con dos dedos de sobra, pero cabía."
+  ],
+  [
+   14.95,
+   0,
+   "¡Pues yo cerré los ojos!"
+  ]
+ ],
+ "yo": "Mapache",
+ "cierre": "Si usted también quiere correr, junte a sus amigos y abran una sala en DAKART."
+}

@@ -9700,3 +9700,24 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** ver los dos videos con sonido, y decir si se publican.
 
 **Qué sigue:** los reels de "DAKART en vivo" y el tráiler de APAGÓN.
+
+## 2027-01-02 — Paso 312: los tres reels de "DAKART en vivo"
+
+**Pedido del dueño:** escribir los guiones de los reels como un programa de verdad y grabarlos de una vez.
+
+**Qué hay,** en `D:\Admin\Downloads\DAKART-videos`, verticales y a 60 cuadros:
+- `DAKART-en-vivo-1-rueda-con-rueda.mp4` (23 s): la ciudad de noche; un choque de tres deja pasar a Mapache de tercero a primero.
+- `DAKART-en-vivo-2-lava-de-verdad.mp4` (22 s): el volcán, con un adelanto al primer puesto.
+- `DAKART-en-vivo-3-rally-2027.mp4` (20 s): el Cuarto Vacío, con un vuelco.
+
+Los tres llevan lo mismo: EN VIVO, la tabla que cambia sola, Chucho gritando, Marisol rematando y el logo al final. Las carreras son del juego; solo se escogieron las cámaras. Las frases ya estaban grabadas, así que no se gastaron créditos.
+
+**Los guiones** y cómo hacer otro están en `docs/juegos/DAKART-EN-VIVO.md`. Cada guion es un archivo en `scripts/reels/`.
+
+**Herramientas:** `dakart-vivo.mjs` tiene la opción `manda`, para que un choque no se lleve la cámara. `dakart-reel.py` abría cada letrero en cada cuadro y no terminaba ni en diez minutos; ahora tarda unos tres. El juego no cambió.
+
+**Cómo se probó:** hojas de fotogramas de los tres y medida del volumen. Nadie los ha oído todavía. No se publicó nada.
+
+**Pendiente del usuario:** verlos con sonido y decir cuál formato le gusta más, y si se publican.
+
+**Qué sigue:** el tráiler que explica APAGÓN.

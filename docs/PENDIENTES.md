@@ -98,7 +98,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     4. [hecho lo grande, Paso 305: las congeladas al bajar la calidad y al entrar a la cabina] **A veces se laguea. Preguntó si en primera persona se puede cargar solo lo que se ve.** Se puede, y en buena parte ya se hace: carros, camino y objetos fuera de la vista no se dibujan. **El dueño dice que la pantallita de la transmisión no es la causa.** Sigue: medir una etapa en cabina y ver en qué se va el tiempo (sombras, reflejos, polvo, suelo, cálculo).
     5. [se deja así] En su foto casi no se ve la vía: dice que así se ve desde un carro de verdad. No es falla.
     6. [se deja así, no cambiar] El camino a veces se ve demasiado marcado, cuando en un rally cada quien decide por dónde va. Pidió expresamente no cambiarlo; queda solo como opinión.
-  - [ ] **Reels de DAKART como un programa de verdad (idea del dueño, 2026-12-31).** El del carro que hizo así funcionó. Propuesta: una serie de "DAKART en vivo", con la jugada ya empezada, marcador, Chucho gritando y Marisol rematando; tres seguidos con el mismo formato, para comparar. Falta que él diga si se hace.
+  - [x] (Paso 312) **Reels de DAKART como un programa de verdad (idea del dueño, 2026-12-31).** El del carro que hizo así funcionó. Propuesta: una serie de "DAKART en vivo", con la jugada ya empezada, marcador, Chucho gritando y Marisol rematando; tres seguidos con el mismo formato, para comparar. Falta que él diga si se hace.
   - [ ] **[los consejeros ya están, Paso 275; sigue Neón] Después de una hora en Sin final (2026-12-30, noche).** Plan en `docs/juegos/APAGON-PLAN.md`; quedan tres preguntas del final (consejeros con cara, Décadas y online por rondas).
     1. No pudo pasar a la primera, y aún no lee todas las gráficas: que haya alguien que sugiera cosas.
     2. Después de llegar a Neón se siente un poco monótono.
@@ -670,7 +670,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   2. [hecho, Paso 306; falta que él lo juegue] **PULSO, la cámara marea.** Se acerca y se aleja demasiado y tiembla demasiado, desde el inicio. «Cuando estaba estático era mejor». Quiere la cámara quieta, y movimiento solo en alguna parte, nunca desde el comienzo.
      - [hecho, Paso 306] (mismo día) **Las letras que aparecen en el modo normal** se repiten demasiado: «me gusta, pero se spamea mucho». Solo en momentos importantes, o mejor ninguna.
      - [hecho, Paso 306; falta que él la oiga] (mismo día) **Música para el menú del final**, el que sale al acabar un nivel.
-  3. [ ] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
+  3. [hecho, Paso 312; falta que él los vea] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
   4. [ ] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
   5. [Decidir] **APAGÓN, la guerra de prueba:** le parece chévere, pero no lo convence y no sabe por qué. **No se mete al juego todavía.** Buscar con él qué le falta.
 

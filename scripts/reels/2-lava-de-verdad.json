@@ -1,0 +1,40 @@
+{
+ "toma": "r2",
+ "desde": 0,
+ "hasta": 16.9,
+ "titulo": "Lava de verdad",
+ "voz": [
+  [
+   0.3,
+   0,
+   "¡Eso es lava! ¡Lava de verdad!"
+  ],
+  [
+   2.6,
+   1,
+   "A esa velocidad, una piedra chica es una pared."
+  ],
+  [
+   5.5,
+   0,
+   "¡Qué calor! ¡Se me derrite el bigote!"
+  ],
+  [
+   9.0,
+   0,
+   "¡Le robó el puesto y ni las gracias!"
+  ],
+  [
+   11.5,
+   1,
+   "Aquí el que pide permiso llega de último."
+  ],
+  [
+   13.9,
+   1,
+   "Lávese también el bigote. Nos vemos en la próxima."
+  ]
+ ],
+ "yo": "Mapache",
+ "cierre": "Si usted también quiere correr, junte a sus amigos y abran una sala en DAKART."
+}
