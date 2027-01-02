@@ -9531,3 +9531,13 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Se sabe y queda así:** el paquete `dakart-1.1.0.zip` de `dist/para-subir` se armó antes y no trae este cambio. En la web sí sale.
 
 **Qué sigue:** que el dueño lo maneje. De la cabina faltan la trabada al caer de muy alto, las llantas y el lag.
+
+## 2027-01-01 — Paso 303: la Tienda quedó publicada y comprobada
+
+**Qué pasó:** el dueño subió PULSO 2.29.0, DAKART 1.1.0 y APAGÓN 0.9.1 con su catálogo.
+
+**Cómo se probó:** los cuatro archivos publicados son idénticos a los que se armaron (misma huella). El manubrio nuevo ya sale en DAKART de la web, pero no en el paquete de la Tienda, que se armó antes.
+
+**Dónde quedó:** se empezó a leer el código para la trabada al caer, el lag y las llantas de la cabina; no se cambió nada. El dueño pidió primero la lista de pendientes y dirá con qué arrancar.
+
+**Qué sigue:** lo que escoja. Cuando la cabina esté completa, armar DAKART 1.1.1 para la Tienda.
