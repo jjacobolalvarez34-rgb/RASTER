@@ -9822,3 +9822,31 @@ Son 17 tomas del juego con su interfaz a la vista. Cada una lleva una frase cort
 - La sala en internet quedó publicada con la versión 2 de APAGÓN (la de la Policía). Se abrió una sala de prueba desde la web pública: dio código y quedó en espera.
 
 **Cómo se probó:** web compilada y recorrida: el catálogo y los ocho juegos abren. Dos pruebas de la web fallan (*Con amigos* y la del celular); se revisan en el paso siguiente.
+
+## 2027-01-02 · Paso 318: APAGÓN probado entre dos por internet, y la interfaz en ventanas medianas
+
+**Qué se hizo:**
+
+- **Dos personas por internet, desde la web publicada:** una abrió la sala, la otra entró con el enlace y las dos empezaron. Mismo mes, misma ronda, cada una con su ciudad y sin errores. Fueron dos navegadores de prueba en este mismo computador: falta una partida larga con alguien en otra casa.
+- **Las dos pruebas que fallaban en el Paso 317** no eran errores: la web estaba compilada sin la dirección de la sala, y sin ella no sale *Crear sala*. Compilada como en Cloudflare, pasan. Para correr `pnpm test:web` completo hay que cargar antes `.env.local`.
+- **Barra de arriba:** con menos de 1120 de ancho (media pantalla, tableta) las cifras se montaban unas sobre otras. Ahora bajan a su propio renglón, como en el celular.
+- **Ventana central** (cambio de etapa y decisiones): en celular parado y en ventanas medianas el título quedaba debajo de la barra, y en celular acostado el consejero la tapaba. Corregido.
+
+**Cómo se probó:** cifras medidas en seis anchos entre 641 y 1180, sin ninguna por fuera; fotos en 1000x640, 800x360 y 390x760. 86 pruebas de APAGÓN, su servidor y la versión web. El paquete `apagon-0.10.0.zip` se volvió a armar con esto y las firmas de los tres juegos coinciden.
+
+### Resumen de la noche (Pasos 307 a 318)
+
+Todo lo que el dueño pidió al irse a dormir está hecho y subido: multijugador de APAGÓN y su menú, el aviso de la tecla de la transmisión en DAKART, el rally de antes como Rally 2026, el Rally 2027 con su guion y sus videos, los reels, el tráiler de APAGÓN, la Gran Vela explicada, la ciudad que se ve mejor o peor, la entrada sin tirones y la Policía aparte del cuartel.
+
+**Un error de la noche:** `/jugar/` estuvo en negro de las 00:16 a las 5:43 (Paso 317). Ya abre, y hay una prueba que lo evita.
+
+**Pendiente del usuario, para probar:**
+
+1. APAGÓN con alguien en otra casa: `/jugar/`, APAGÓN, *Con amigos*, *Abrir sala*, mandar el enlace.
+2. DAKART, *Solo*, Rally 2027.
+3. APAGÓN solo: si la entrada va pareja, si se nota la ciudad cuando sube o baja la confianza, la Gran Vela en *Región* (partida de diez años) y construir la Policía.
+4. Ver con sonido los cinco videos de `Descargas/DAKART-videos` y los dos de `Descargas/APAGON-videos`. Nadie los ha oído y ninguno está publicado.
+5. Subir los cuatro archivos de `dist/para-subir/juegos-2027-01-02/`. **PULSO todavía lleva Find Your Flame: hay que quitarlo antes de que sea público.**
+6. Pedir en Google la indexación de `/`, `/dakart/` y `/apagon/`.
+
+**Pendiente del usuario, para decidir:** la voz de Salma y conectar ElevenLabs (`docs/juegos/DAKART-RALLY-2027.md`); si la Gran Vela también va en *Sin final*; si las etapas planas del Rally 2026 llevan más lomas y curvas; si se bajan los relieves reales de Arabia; el color de la criatura de RISCO.
