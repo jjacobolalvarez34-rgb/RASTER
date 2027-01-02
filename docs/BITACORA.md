@@ -9868,3 +9868,25 @@ Todo lo que el dueño pidió al irse a dormir está hecho y subido: multijugador
 **Cómo se probó:** la batería completa una vez, y después solo las corregidas. No se repitió entera: lo único que cambió fue el archivo de pruebas.
 
 **Qué sigue:** lo del dueño, en el resumen del Paso 318.
+
+## 2027-01-02 — Paso 321: el Rally 2027 corre por montañas de verdad
+
+**Pedido del dueño:** sí a descargar el relieve real de Arabia. Las etapas planas del Rally 2026 se quedan planas. RISCO, después.
+
+**Qué cambió**
+- Las diez etapas del Rally 2027 salen ahora de alturas medidas: datos públicos SRTM, los mismos de la Travesía (D-211). Van dentro del juego y funcionan sin internet. Suman unos 850 KB.
+- Se reconocen los sitios: la bahía de Yanbu con el Radua al fondo, los volcanes blancos de Jáibar, Yubba detrás de su montaña, el corte de Tuwaiq, las dunas junto a Al-Fau y el filo de Asir, que baja de 436 a 68 metros.
+- Las rutas se volvieron a trazar sobre ese terreno: entre 9,6 y 14,4 kilómetros por etapa. La historia, los nombres y el orden no cambiaron.
+- La etapa 3 terminaba con una vuelta en U entre las casas del pueblo viejo y el carro se estrellaba. Ahora sigue valle abajo.
+
+**Lo que no es exacto:** cada lugar mide entre 14 y 64 kilómetros y se acomoda a ocho, y algunas paradas se corrieron. Está explicado en D-211 y en `docs/juegos/DAKART-RALLY-2027.md`. La ficha de publicidad ya permite decir "relieve real" del Rally 2027.
+
+**Cómo se probó:** 603 pruebas de DAKART, la página y la sala, tipos y estilo, en verde; una de ellas corre las diez etapas con el piloto automático. Se revisaron fotos de las etapas dentro del juego. Nadie las ha manejado a mano todavía.
+
+**Ojo**
+- Los tres videos del Rally 2027 en `Descargas/DAKART-videos` muestran el terreno anterior: hay que volver a grabarlos.
+- Las marcas hechas en el Rally 2027 de la web desde anoche son de otro terreno.
+
+**Pendiente del usuario:** correr el Rally 2027 (*Solo*, Rally 2027) y decir si alguna etapa quedó muy dura o muy larga.
+
+**Qué sigue:** rehacer el paquete de DAKART para la Tienda y volver a grabar los videos.

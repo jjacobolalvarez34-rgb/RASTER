@@ -140,7 +140,7 @@ function roughTrek(seed: number): Raw {
 /** La traen el navegador y Node. */
 declare function atob(s: string): string;
 /** Lee un relieve guardado: cada altura se anotó como la diferencia con lo que prometían sus vecinas. */
-function unpack(r: { n: number; unit: number; data: string }): Float32Array {
+export function unpack(r: { n: number; unit: number; data: string }): Float32Array {
   const s = atob(r.data), n = r.n, out = new Float32Array(n * n);
   let i = 0;
   for (let c = 0; c < n * n; c++) {
@@ -153,7 +153,7 @@ function unpack(r: { n: number; unit: number; data: string }): Float32Array {
   return out;
 }
 /** El relieve a 8 m por punto, con una curva suave (spline cúbica) entre las alturas medidas. */
-function spread(src: Float32Array, n: number): Float32Array {
+export function spread(src: Float32Array, n: number): Float32Array {
   const W = new Float32Array(LOW * 4), I = new Int32Array(LOW), mid = new Float32Array(LOW * n), out = new Float32Array(LOW * LOW);
   for (let i = 0; i < LOW; i++) {
     const f = ((i + 0.5) / LOW) * n - 0.5, q = Math.floor(f), t = f - q;
@@ -164,7 +164,7 @@ function spread(src: Float32Array, n: number): Float32Array {
   for (let z = 0; z < LOW; z++) for (let x = 0; x < LOW; x++) { let v = 0; for (let q = 0; q < 4; q++) v += mid[clamp(I[z]! + q, 0, n - 1) * LOW + x]! * W[z * 4 + q]!; out[z * LOW + x] = v; }
   return out;
 }
-const tilt = (h: Float32Array, c: number, d: number): number => Math.hypot(h[c + d]! - h[c - d]!, h[c + d * LOW]! - h[c - d * LOW]!) / (d * 16);
+export const tilt = (h: Float32Array, c: number, d: number): number => Math.hypot(h[c + d]! - h[c - d]!, h[c + d * LOW]! - h[c - d * LOW]!) / (d * 16);
 
 /** Nevado: la Sierra a mitad de tamaño y con las alturas algo más bajas, para que un carro pueda con ella. */
 const SNOW = 345;

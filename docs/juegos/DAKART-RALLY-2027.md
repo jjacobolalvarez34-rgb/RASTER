@@ -43,7 +43,9 @@ Este año hay guía de ruta: **Salma Al-Yohani**. Su abuelo, de 91 años, cruzab
 | 9. Las nubes de Asir | Abha, Jebel Sauda, Ríyal Alma | Montaña verde, barro, nube y una bajada larga |
 | 10. La Tihama | De Asir a la costa de Al-Birk | Última bajada, llanura y mar al atardecer |
 
-**Qué tan reales son.** Los nombres, el orden, la piedra, los colores y las formas son de cada sitio. Las alturas no están medidas: las arma el juego, y cada mundo cabe en ocho kilómetros. Con relieve medido, como en la Travesía, quedarían más parecidas; hay que descargar los datos y eso lo autoriza el dueño.
+**Qué tan reales son.** Los nombres, el orden, la piedra y los colores son de cada sitio, y desde el 2 de enero de 2027 también las montañas: salen de alturas medidas (D-211). Se reconocen la bahía de Yanbu con el Radua al fondo, los dos volcanes blancos de Jáibar con La Silla en medio, Yubba detrás de su montaña, el corte de Tuwaiq, las cadenas de dunas junto a Al-Fau y el filo de Asir, que baja más de 400 metros.
+
+Cada lugar mide entre 14 y 64 kilómetros y se acomoda a ocho. Algunas paradas se corrieron para que se pueda correr: Ríyal Alma queda arriba de la bajada, y Hegra, más cerca del pueblo viejo.
 
 **De dónde salió la ruta:** de mirar por dónde se corre en rally en esa región. En el juego, la web y los videos **no se nombra ninguna prueba real**: se dice "rally del desierto".
 

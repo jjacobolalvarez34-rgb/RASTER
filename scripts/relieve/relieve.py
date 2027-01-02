@@ -1,5 +1,8 @@
 """Baja el relieve real de las etapas de DAKART y lo deja en packages/games/derrape/relief/.
 
+    python scripts/relieve/relieve.py            las diez del Rally 2027
+    python scripts/relieve/relieve.py ula asir   solo esas; también `cocuy` e `iquique`, las de la Travesía
+
 Solo hace falta si se quiere otra zona u otro tamaño: el resultado ya está en el repositorio. Necesita internet y
 Python con numpy, scipy y pillow. Lo que baja queda en .tmp/relieve/.
 Alturas de SRTM (NASA y USGS, dominio público) por AWS Terrain Tiles.
@@ -7,6 +10,7 @@ Alturas de SRTM (NASA y USGS, dominio público) por AWS Terrain Tiles.
 import base64
 import math
 import os
+import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,8 +25,6 @@ WORK = ROOT / '.tmp/relieve'
 (WORK / 't').mkdir(parents=True, exist_ok=True)
 os.chdir(WORK)
 
-from concurrent.futures import ThreadPoolExecutor
-import numpy as np
 Z=12
 def px(lat,lon): n=256*2**Z; return (lon+180)/360*n,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*n
 def get(a):
@@ -55,6 +57,36 @@ def write(name, h, q, note):
     g=h[::-1,::-1] # en el juego +z es norte y +x oeste
     s=pack(g,q); open(OUT / f'{name}.ts','w',encoding='utf-8',newline='\n').write(f"// {note}\n// Alturas de SRTM (NASA y USGS, dominio público) por AWS Terrain Tiles. Lo genera un script; no se edita a mano.\n\nexport const {name.upper()} = {{ n: {h.shape[0]}, unit: {q}, data: '{s}' }};\n")
     print(name,h.shape,h.min().round(),h.max().round(),len(s)//1024,'KB')
-area('cocuy',6.43,-72.29,26); area('iquique',-20.26,-70.08,22)
-write('cocuy', window('cocuy.npy',38.0,2.0,5.0,16.384,384), 2, 'DAKART: la Sierra Nevada del Cocuy (Colombia), 16 km de lado, una altura cada 43 m.')
-write('iquique', window('iquique.npy',35.9,4.3,8.5,8.192,256), 1, 'DAKART: la costa de Iquique (Chile) y su gran duna, 8 km de lado, una altura cada 32 m.')
+
+# El Rally 2027 (D-211). Centro, kilómetros de lado que caben en los ocho del juego, detalle de la imagen y cuánto se
+# bajan las alturas. Entre más grande el pedazo, más se bajan: así las cuestas quedan como las de verdad.
+ARABIA={
+    'marrojo':(24.411,37.987,64,10,0.16,True,'la costa de Yanbu y el monte Radua'),
+    'hisma':(28.567,36.0615,14,13,0.75,False,'los cerros de arenisca de Hisma'),
+    'ula':(26.705,37.93,25,12,0.55,False,'el valle de Al-Ula y el llano de Hegra'),
+    'jaibar':(25.6575,39.96,16,13,0.6,False,'los volcanes de Harrat Jáibar'),
+    'nafud':(28.02,40.93,14,13,0.6,False,'Yubba y las dunas del Gran Nafud'),
+    'tuwaiq':(24.949,45.99,14,13,1.1,False,'el Filo del Mundo, en la meseta de Tuwaiq'),
+    'vacio':(19.687,45.395,16,13,0.5,False,'las cadenas de dunas del Rub al-Jali, junto a Al-Fau'),
+    'hima':(18.322,44.424,15,13,0.6,False,'los cerros de Bir Hima, en Nayrán'),
+    'asir':(18.259,42.378,26,12,0.24,False,'el filo de Asir, con Abha, Jebel Sauda y Ríyal Alma'),
+    'tihama':(18.264,41.655,50,11,0.28,True,'la costa de la Tihama, en Al-Birk'),
+}
+def smooth(a,b,v): t=np.clip((v-a)/(b-a),0,1); return t*t*(3-2*t)
+def arabia(name, n=256):
+    global Z
+    lat,lon,km,Z,k,sea,note=ARABIA[name]; area(name,lat,lon,km); M=np.load(name+'.npy'); g=8192/n
+    if sea:
+        # El mar es lo que toca el borde oeste sin subir del nivel cero. Más hondo mientras más lejos de la orilla.
+        wet,_=nd.label(M<=0.5); wet=np.isin(wet,np.unique(wet[:,0][wet[:,0]>0])); m=8192/M.shape[0]
+        far=nd.distance_transform_edt(~wet)*m; deep=nd.distance_transform_edt(wet)*m
+        M=np.where(wet,-np.minimum(26,deep*0.06),1.8+smooth(0,900,far)*9+np.maximum(M,0)*k)
+    else: M=(M-np.percentile(M,0.5))*k+14
+    c=(np.arange(n)+0.5)/n*M.shape[0]-0.5; Y,X=np.meshgrid(c,c,indexing='ij')
+    h=nd.map_coordinates(nd.gaussian_filter(M,max(0.6,M.shape[0]/n*0.45)),[Y,X],order=3,mode='nearest')
+    write(name,h,0.5,f'DAKART: {note} (Arabia Saudita). {km} km de lado llevados a 8, con las alturas al {round(k*100)} %.')
+if __name__=='__main__':
+    for name in sys.argv[1:] or ARABIA:
+        if name=='cocuy': Z=12; area('cocuy',6.43,-72.29,26); write('cocuy', window('cocuy.npy',38.0,2.0,5.0,16.384,384), 2, 'DAKART: la Sierra Nevada del Cocuy (Colombia), 16 km de lado, una altura cada 43 m.')
+        elif name=='iquique': Z=12; area('iquique',-20.26,-70.08,22); write('iquique', window('iquique.npy',35.9,4.3,8.5,8.192,256), 1, 'DAKART: la costa de Iquique (Chile) y su gran duna, 8 km de lado, una altura cada 32 m.')
+        else: arabia(name)

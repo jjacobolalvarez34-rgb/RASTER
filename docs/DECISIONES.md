@@ -2095,4 +2095,16 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 
 **Las rutas alternas se amarran a la principal** donde se encuentran (`tied`), para que no haya escalones entre una y otra. Solo en las tierras nuevas: en las viejas habría movido el terreno y las marcas de la gente.
 
-**Las alturas no son medidas.** Cada tierra sale de fórmulas que imitan la geología de su sitio. Usar relieve real, como en D-133, pide descargar datos y queda por preguntar.
+**Las alturas no eran medidas** en la primera versión: cada tierra salía de fórmulas que imitaban la geología de su sitio. Desde D-211 son relieve real.
+
+## D-211: las tierras del Rally 2027 salen de alturas medidas
+
+**Fecha:** 2027-01-02. El dueño dijo que sí a descargar los datos.
+
+**Decisión:** las montañas, los valles, los cráteres y la costa de las diez etapas son los de verdad, de los datos públicos SRTM (NASA y USGS), por AWS Terrain Tiles, igual que en D-133. Se bajaron una vez y van dentro del juego: 85 KB por etapa, unos 850 KB en total. Encima, el juego pone lo que una altura cada 32 metros no alcanza a ver: lomas, médanos, filos de piedra, terrazas y el tipo de piso.
+
+**Qué no es exacto:** cada lugar mide entre 14 y 64 kilómetros y se lleva a 8, con las alturas bajadas casi en la misma proporción para que las cuestas se parezcan a las de verdad. Algunas paradas se corrieron para que la ruta se pueda correr: Ríyal Alma queda arriba de la bajada y no abajo, y Hegra, más cerca del pueblo viejo.
+
+**Las marcas** que alguien haya hecho en el Rally 2027 de la web desde la noche anterior son de otro terreno. No salió en ningún instalable.
+
+**Para rehacerlo:** `python scripts/relieve/relieve.py`, o con el nombre de una sola tierra.

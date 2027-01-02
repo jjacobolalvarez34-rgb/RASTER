@@ -51,7 +51,7 @@ Cada uno tiene su historia, sus tierras y su avance aparte. Se puede empezar por
 
 ### Rally 2027: diez etapas por Arabia
 
-Es el nuevo. Cada etapa pasa por un lugar que existe. Se puede decir **"en lugares de verdad"**; no digas "relieve real" ni "recreación", porque las montañas imitan cada sitio pero no salen de datos medidos.
+Es el nuevo. Cada etapa pasa por un lugar que existe. Se puede decir **"en lugares de verdad"** y **"relieve real"**, con el mismo cuidado de la Travesía: la forma de las montañas sale de datos públicos de altura, acomodada al tamaño del juego. No digas "recreación" ni "copia exacta". Los pueblos y los caminos los pone el juego.
 
 | Etapa | Lugar | Qué se ve |
 |---|---|---|
