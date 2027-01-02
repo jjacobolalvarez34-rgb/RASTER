@@ -673,3 +673,12 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   3. [ ] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
   4. [ ] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
   5. [Decidir] **APAGÓN, la guerra de prueba:** le parece chévere, pero no lo convence y no sabe por qué. **No se mete al juego todavía.** Buscar con él qué le falta.
+
+- (2027-01-01, 23:10, pedidos del dueño al irse a dormir; **modo nocturno**. Primero se termina PULSO, que estaba a mitad)
+  1. [ ] **APAGÓN, el multijugador.** Hacerlo esta noche.
+  2. [ ] **APAGÓN, el menú:** revisar que quede bien hecho.
+  3. [ ] **DAKART, aviso de la transmisión:** en los primeros segundos del rally y de la travesía, una señal pequeña que diga qué tecla presionar para ver la transmisión.
+  4. [ ] **DAKART, el rally de ahora pasa a ser el Rally 2026.**
+  5. [ ] **DAKART, Rally 2027:** otro rally, diseñado de cero, en ubicaciones más reales. Puede basarse en el recorrido del rally de verdad de este año. Adaptar lo que haga falta. Sigue la regla: ni el nombre ni la marca del rally real.
+     - Planear el diálogo. Él conecta ElevenLabs mañana; esta noche, solo escrito.
+     - Promoción: videos del Rally 2027.
