@@ -43,8 +43,8 @@ import { Opening, splash, type Chapter } from './opening.ts';
 import { GUESTS } from './script.ts';
 import { countOf, hourOf, isOpen, whenOf } from './preshow.ts';
 import { Backdrop, near, type Row, type Scene, type Way } from './menu.ts';
-import { Ear, Pace } from './pace.ts';
-import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type Quality } from './renderer.ts';
+import { Ear, nextTry, Pace } from './pace.ts';
+import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type Quality, type Shot } from './renderer.ts';
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
@@ -59,6 +59,7 @@ import { Voices } from './voices.ts';
 import { bits, loadStory, loadVoice, storyTape, told as toldBy, voiceTape, type Bit, type Clip } from './narrator.ts';
 import { byRank, hush, speak, Talk, wait, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
+import { CRACKS } from './glass.ts';
 import { GHOST, Stage, VIEWS, type Ghost } from './stage.ts';
 import { heading, TrekMap } from './trek-map.ts';
 import { asMedia, onGesture, revive } from '../../audio/unlock.ts';
@@ -118,6 +119,8 @@ const pace = new Pace(), best = ((p: Preset, l = Object.keys(PRESETS) as Preset[
 const videoCard = cardOf(gl);
 const NO_CARD = '<p class="bad"><b>Este equipo está dibujando sin la tarjeta de video.</b> Por eso va muy lento, aunque sea bueno.</p><p>En Chrome o Edge: Configuración, Sistema, prende <b>Usar aceleración gráfica cuando esté disponible</b> y vuelve a abrir el navegador. Si ya estaba prendida, actualiza el controlador de la tarjeta.</p>';
 let auto: Preset = best, drops = 0, lite = false;
+/** La automática acaba de bajar (`auto` ya es la nueva), pero se sigue dibujando con la de antes: los programas de la otra se arman por detrás. De golpe congelaban la carrera cuatro segundos. */
+let going = false, spare: Renderer | null = null, tried = -1;
 /** Quien solo mira no maneja: en automática la transmisión usa una calidad más, si el equipo puede. `kept`: la que tenía para jugar. */
 let kept: Preset | null = null, rich = true;
 try { lite = localStorage.getItem('raster-liviano') === 'si'; } catch { /* sin almacenamiento */ }
@@ -129,9 +132,14 @@ const preset = (): Preset => (settings.preset === 'auto' ? (lite && auto !== 'mi
 let casting: OnAir | null = null;
 /** El sonido con ubicación es para los audífonos de quien juega; a muchos oyendo lo mismo no les sirve, y cuesta. */
 const deep = (): boolean => settings.space && !half && !casting;
-function applyQuality(): void {
+function qualityNow(): Quality {
   const q: Quality = { ...(casting ? ON_AIR[casting] : PRESETS[preset()]) };
   if (!casting) for (const [k, , none] of TOGGLES) if (settings.off.includes(k)) (q as unknown as Record<string, number | boolean>)[k] = none;
+  return q;
+}
+function applyQuality(): void {
+  const q = qualityNow();
+  going = false;
   pace.reset();
   renderer.setQuality(q);
   stage.particles.amount = q.grains;
@@ -1972,11 +1980,10 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   opening?.close();
   if (lift) endHelp();
   pre = !!o.pre;
-  // Cada salida vuelve a probar la calidad de este equipo, salvo que ya haya quedado corta dos veces.
-  const l = Object.keys(PRESETS) as Preset[], play = kept ?? auto, mine = drops < 2 ? best : play;
+  const l = Object.keys(PRESETS) as Preset[], play = kept ?? auto, mine = nextTry(l, best, play, drops, kept === null && pace.easy);
   const want = o.show && !o.ride && rich ? l[Math.min(l.indexOf('alta'), l.indexOf(mine) + 1)]! : mine;
   kept = o.show && !o.ride ? play : null;
-  if (settings.preset === 'auto' && auto !== want) { auto = want; applyQuality(); }
+  if (settings.preset === 'auto' && (auto !== want || going)) { auto = want; applyQuality(); }
   kind = k;
   if (!o.demo && !o.crew) run = { k, map, o: { luck: o.luck, car: o.car, level: o.level, seed: o.again ? undefined : o.seed } };
   const m = mapOf(map);
@@ -2030,6 +2037,8 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   $('hud').hidden = !!o.demo;
   // El primer dibujo prepara los programas de la tarjeta de video: se hace detrás de "Cargando" para que la salida no se trabe.
   // Los de la transmisión se dejan armándose, sin esperarlos: así la primera vez que se abre ya casi están.
+  // También la cabina y su vidrio roto, aunque se empiece por fuera: con una tecla se entra.
+  if (!hand && !o.demo) { stage.warm = true; render(0); stage.warm = false; stage.reset(); }
   if (!hand) { render(0); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, new Uint8Array(4)); if (!half && !o.demo) { tiny().aside(320, 180); tiny().tryDraw(stage.aside(race, new Director(1).step(race, stage.heli, 0), clock), stage.particles, 320, 180); stage.heli.reset(); } }
   await engines();
   await nextFrame();
@@ -2502,8 +2511,19 @@ function render(dt: number): void {
     shot = stage.shot(live, 0, clock, { ghost, at: live.time });
     renderer.draw(shot, stage.particles, w, h);
   }
+  settleDown(shot);
   if (live && director && air === 'mini' && !photo && !resting) corner(live, w, h, director.tv, panel.frame);
   else if (live && roving && stage.tv && air === 'grande' && !photo) corner(live, w, h, roving.tv, panel.window);
+}
+/** Prueba la calidad nueva en una imagen chica, cuatro veces por segundo. Cuando sale completa, se cambia. */
+function settleDown(shot: Shot): void {
+  if (!going || Math.abs(clock - tried) < 0.25) return;
+  tried = clock;
+  if (!spare) { spare = new Renderer(stage.gl, renderer); spare.gentle = true; }
+  spare.setQuality(qualityNow());
+  spare.aside(320, 180);
+  // El vidrio roto también, aunque todavía esté sano.
+  if (spare.tryDraw(shot.pane && !shot.screen ? { ...shot, screen: { m: shot.pane.m, pane: shot.pane.pane, cracks: new Float32Array(CRACKS * 4) } } : shot, stage.particles, 320, 180)) applyQuality();
 }
 /** La pantallita: se dibuja aparte, chica y sin adornos, unas veinte veces por segundo, y se pega en su marco en cada cuadro. */
 const tiny = (): Renderer => { if (!small) { small = new Renderer(stage.gl, renderer); small.setQuality({ ...PRESETS.minima, tufts: PRESETS.minima.tufts }); } return small; };
@@ -2527,7 +2547,7 @@ function adapt(ms: number, waited: boolean): void {
   if (!told) return;
   put('fps', `${Math.round(1000 / pace.mean)} c/s · ${canvas.width}×${canvas.height} · ${casting ? 'Directo' : NAMES[preset()]}`);
   const l = Object.keys(PRESETS) as Preset[], i = l.indexOf(auto);
-  if (told === 'menos' && !casting && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; if (kept) rich = false; else drops++; applyQuality(); }
+  if (told === 'menos' && !casting && settings.preset === 'auto' && i > 0) { auto = l[i - 1]!; if (kept) rich = false; else drops++; going = true; }
 }
 /** Cuadros mandados a la tarjeta que todavía no termina. Si se le amontonan, el navegador frena de golpe. */
 const queue: WebGLSync[] = [];
@@ -2581,6 +2601,8 @@ const api = {
   /** Lo pide el programa que transmite. `null`: vuelve a la calidad de los ajustes. */
   air30(k: OnAir | null): void { casting = k; sound?.space(deep()); applyQuality(); },
   setPreset(p: Preset | 'auto'): void { settings.preset = p; settings.off = []; applyQuality(); },
+  /** Como cuando la automática baja en plena carrera. */
+  ease(p: Preset): void { settings.preset = 'auto'; auto = p; going = true; }, get going() { return going; },
 };
 (window as unknown as { __derrape: typeof api }).__derrape = api;
 document.body.append(thumbs.el);

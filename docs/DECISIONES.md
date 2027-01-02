@@ -2052,3 +2052,15 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Por qué:** quien busca el juego debe llegar directo a él, y un solo sitio suma para todos. Tampoco cuesta nada.
 
 **Cómo:** los textos viven en `apps/landing/games.ts` y la página sale escrita al compilar, sin JavaScript, para que Google y la gente lean lo mismo.
+
+## D-208: en DAKART nada se arma por primera vez durante la carrera
+
+**Fecha:** 2027-01-01.
+
+**Decisión:** los programas de la tarjeta de video que usa la cabina, con el vidrio roto incluido, se arman detrás de la pantalla de carga. Cuando la calidad automática baja, la nueva se prepara por detrás, de a un programa, y entra cuando está completa; mientras tanto se sigue dibujando con la de antes.
+
+**Por qué:** armarlos en el momento congelaba el juego: 1,4 segundos al sentarse en la cabina, hasta 0,9 en el primer golpe y 4,2 al bajar de calidad.
+
+**Costo:** la primera carga de cada sesión tarda un poco más, y el cambio de calidad, unos diez segundos en entrar.
+
+**Regla:** un efecto nuevo que solo aparece a veces también se dibuja una vez en la carga (`stage.warm`).

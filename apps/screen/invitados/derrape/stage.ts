@@ -15,7 +15,7 @@ import { MAX_CREW } from '../../../../packages/games/derrape/wire.ts';
 import { snowy, LINE, worldY } from '../../../../packages/games/derrape/world.ts';
 import { booth, Heli, type Tv } from './broadcast.ts';
 import { archModel, tentModel } from './camp.ts';
-import { carModel, openBody, wheelModel, PAINTS, type CarModel } from './car-models.ts';
+import { carModel, openBody, SLUR, smearOf, wheelModel, PAINTS, type CarModel } from './car-models.ts';
 import { crewModel, faceAt, familyOf, hostModel } from './cast.ts';
 import { heliModel, rotorModel, SEATS, tailModel } from './crew.ts';
 import { gradeOf } from './notes.ts';
@@ -39,9 +39,13 @@ import { sunOf, type Light, type Shot, type Thing } from './renderer.ts';
 import { Scenery } from './scenery.ts';
 import { platesModel } from './plates.ts';
 
-interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; wheel: Mesh; skin: Skin; inside?: Inside }
+interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; /** Quieta, girando y a toda. */ wheels: readonly [Mesh, Mesh, Mesh]; skin: Skin; inside?: Inside }
 /** Lo de adentro de un carro, armado la primera vez que se mira. */
-interface Inside { at: Cockpit; body: Mesh; mesh: Mesh; wheel: Mesh; hands: Mesh[][]; needle: Mesh; arm: Mesh }
+interface Inside { at: Cockpit; body: Mesh; mesh: Mesh; wheel: Mesh; hands: Mesh[][]; lever: Mesh; needle: Mesh; arm: Mesh }
+/** Quien maneja va un poquito más alto que su silla: se ve más camino sobre el volante (m). */
+const RISE = 0.04;
+/** Y mira apenas hacia abajo, para que el tablero quede donde estaba. */
+const DIP = 0.06;
 export type View = 'cerca' | 'lejos' | 'capo' | 'cabina';
 export const VIEWS: readonly View[] = ['cerca', 'lejos', 'capo', 'cabina'];
 export interface Ghost { t: Float32Array; n: number; car: string }
@@ -79,7 +83,7 @@ export class Stage {
   readonly marks: Marks;
   private readonly rigs = new Map<string, Rig>();
   private readonly bodies = new Map<string, { model: CarModel; mesh: Mesh }>();
-  private readonly feet = new Map<string, Mesh>();
+  private readonly feet = new Map<string, readonly [Mesh, Mesh, Mesh]>();
   private things = new Map<Kind, Mesh>();
   private logs = new Map<PropKind, Mesh>();
   scenery: Scenery | null = null;
@@ -172,8 +176,8 @@ export class Stage {
     if (!r) {
       const base = stock ? null : this.rig(id), body = `${id} ${wing}`, foot = `${id} ${tire} ${size}`, model = base && wing === spec.wing ? base.model : (this.bodies.get(body)?.model ?? carModel(id, wing));
       if (!this.bodies.has(body)) this.bodies.set(body, { model, mesh: upload(this.gl, model.body) });
-      if (!this.feet.has(foot)) this.feet.set(foot, upload(this.gl, wheelModel(id, tire, size)));
-      this.rigs.set(key, (r = { spec, model, body: this.bodies.get(body)!.mesh, wheel: this.feet.get(foot)!, skin: base?.skin ?? skin(this.gl, spec) }));
+      if (!this.feet.has(foot)) this.feet.set(foot, [upload(this.gl, wheelModel(id, tire, size)), upload(this.gl, wheelModel(id, tire, size, 1)), upload(this.gl, wheelModel(id, tire, size, 2))]);
+      this.rigs.set(key, (r = { spec, model, body: this.bodies.get(body)!.mesh, wheels: this.feet.get(foot)!, skin: base?.skin ?? skin(this.gl, spec) }));
     }
     return r;
   }
@@ -181,7 +185,7 @@ export class Stage {
     const r = this.rig(id, on);
     if (!r.inside) {
       const at = cockpit(id), g = this.gl;
-      r.inside = { at, body: upload(g, openBody(id, on?.wing)), mesh: upload(g, at.mesh), wheel: upload(g, at.wheel), hands: at.hands.map((h) => h.map((q) => upload(g, q))), needle: upload(g, at.needle), arm: upload(g, at.arm) };
+      r.inside = { at, body: upload(g, openBody(id, on?.wing)), mesh: upload(g, at.mesh), wheel: upload(g, at.wheel), hands: at.hands.map((h) => h.map((q) => upload(g, q))), lever: upload(g, at.lever.mesh), needle: upload(g, at.needle), arm: upload(g, at.arm) };
     }
     return r.inside;
   }
@@ -196,13 +200,17 @@ export class Stage {
     put(k.wheel, tilt(hub, helm.angle));
     put(k.needle, tilt(k.at.dials[0], needleAt(c.rpm / 8000)), false);
     put(k.needle, tilt(k.at.dials[1], needleAt((c.speed * 3.6) / 280)), false);
-    // Las manos van en el aro o, al cambiar de agarre, un poco hacia afuera. Los brazos salen del cuerpo, que queda quieto, y llegan a la muñeca.
+    const { foot, knob } = k.at.lever, lc = Math.cos(helm.lever), ls = Math.sin(helm.lever), lean = (p: V3): V3 => [foot[0] + p[0], foot[1] + p[1] * lc + p[2] * ls, foot[2] + p[2] * lc - p[1] * ls];
+    put(k.lever, frame([1, 0, 0], [0, lc, -ls], [0, ls, lc], foot));
+    // Las manos van en el aro o, al cambiar de agarre, un poco hacia afuera; la derecha, además, en la palanca. Los brazos salen del cuerpo, que queda quieto, y llegan a la muñeca.
     helm.hands.forEach((h, i) => {
-      const side = h.side, g = tilt(hub, h.at), to = (q: number, l: V3): number => g[q]! * l[0] + g[q + 4]! * l[1] + g[q + 8]! * l[2] + g[q + 12]!;
+      const side = h.side, go = i ? smooth(0, 1, helm.away) : 0, air = Math.sin(Math.PI * go), open = Math.max(h.lift, go > 0.1 && go < 0.9 ? 0.5 : 0), p = lean(knob);
+      // En la palanca agarra igual que en el aro: el guante se corre hasta que la perilla le quede en la palma.
+      const g = tilt([lerp(hub[0], p[0] - side * 0.172, go), lerp(hub[1], p[1], go) + air * 0.015, lerp(hub[2], p[2], go) - air * 0.045], h.at * (1 - go)), to = (q: number, l: V3): number => g[q]! * l[0] + g[q + 4]! * l[1] + g[q + 8]! * l[2] + g[q + 12]!;
       const off: V3 = [side * 0.018 * h.lift, 0, -0.042 * h.lift], wrist: V3 = [side * 0.199 + off[0], -0.047, -0.058 + off[2]];
       const a: V3 = [to(0, wrist), to(1, wrist), to(2, wrist)];
       for (let q = 0; q < 3; q++) g[q + 12] = to(q, off);
-      put(k.hands[i]![h.lift > 0.3 ? 1 : 0]!, g);
+      put(k.hands[i]![open > 0.3 ? 1 : 0]!, g);
       // La manga no se estira: si la mano llega lejos, el codo la sigue.
       const b: V3 = [k.at.eye[0] + side * (0.27 + 0.08 * clamp(-side * h.at, 0, 1)), k.at.eye[1] - 0.47, k.at.eye[2] + 0.1], rest = Math.hypot(hub[0] + side * 0.199 - b[0], hub[1] - 0.065 - b[1], hub[2] - 0.038 - b[2]), e: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], fit = clamp(rest / Math.hypot(...e), 0.85, 1.1), d: V3 = [e[0] * fit, e[1] * fit, e[2] * fit], n = Math.hypot(d[0], d[2]) || 1, len = Math.hypot(...d);
       const x: V3 = [d[2] / n, 0, -d[0] / n], y: V3 = [(d[1] * x[2] - d[2] * x[1]) / len, (d[2] * x[0] - d[0] * x[2]) / len, (d[0] * x[1] - d[1] * x[0]) / len];
@@ -467,14 +475,20 @@ export class Stage {
     // La carrocería se armó con las medidas de fábrica; las ruedas cuelgan según la suspensión que lleve puesta.
     const on = o.spec ?? sp, set = on.set, sag = 9.81 / ((on.stiff * 2 * Math.PI) ** 2 * 0.62);
     rig.model.hubs.forEach(([x, z], n) => {
-      const axle = n < 2 ? 0 : 1, sink = sag / (set?.k[axle] ?? 1), y0 = on.wheel - sink - rideHeight(on) - (set?.h[axle] ?? 0), w = o.wheels?.[n], local = mul(n < 2 ? spinY(o.steer ?? 0) : mat(), spinX(w?.angle ?? 0));
+      const axle = n < 2 ? 0 : 1, sink = sag / (set?.k[axle] ?? 1), y0 = on.wheel - sink - rideHeight(on) - (set?.h[axle] ?? 0), w = o.wheels?.[n], blur = smearOf(w?.spin ?? 0), local = mul(n < 2 ? spinY(o.steer ?? 0) : mat(), spinX((w?.angle ?? 0) * SLUR[blur]));
       // Cada llanta tiene su cuarto de la reparación: sale, da vueltas y vuelve a su lugar.
       const turn = clamp((o.work ?? 0) * 4.4 - [0, 1, 3, 2][n]! - 0.2, 0, 1), off = Math.sin(turn * Math.PI);
       local[12] = x + Math.sign(x) * off * 0.85; local[13] = y0 + clamp(w ? w.comp : sink, 0, on.travel + 0.05) * (1 - (o.lift ?? 0)) - off * 0.12; local[14] = z;
       // Pinchada: queda sobre el rin.
       if (w?.flat && !turn) { for (let i = 0; i < 11; i++) local[i]! *= 0.88; local[13]! -= on.wheel * 0.12; }
-      out.push({ mesh: rig.wheel, m: mul(m, local), paint, paint2, skin: rig.skin, wheel: true, floor: -sp.wheel * 0.7, dirt: (o.dirt ?? 0) * 0.8 });
+      out.push({ mesh: rig.wheels[blur], m: mul(m, local), paint, paint2, skin: rig.skin, wheel: true, floor: -sp.wheel * 0.7, dirt: (o.dirt ?? 0) * 0.8 });
     });
+  }
+  /** Hacia dónde se ven las delanteras. La física las dobla en un instante; una llanta pesa y llega un pelo después. */
+  private readonly turns: number[] = [];
+  private turned(n: number, steer: number, dt: number): number {
+    const was = this.fresh ? steer : this.turns[n] ?? steer;
+    return (this.turns[n] = was + (steer - was) * (1 - Math.exp(-dt * 13)));
   }
   /** Los vidrios rotos de un carro, según sus abolladuras. */
   private broken(id: string, dents: Float32Array): Float32Array | undefined {
@@ -485,6 +499,8 @@ export class Stage {
   /** Las grietas del parabrisas propio corren: saltan de golpe y luego siguen avanzando un rato. */
   private readonly run = new Float32Array(CRACKS * 4);
   private readonly want = new Float32Array(CRACKS * 4);
+  /** Un dibujo de ensayo, detrás de la carga: la cabina con el vidrio roto, para que la tarjeta arme ya esos programas. Si no, el juego se congela al sentarse y en el primer golpe. */
+  warm = false;
   private split(id: string, dents: Float32Array, m: Mat, dt: number): Shot['screen'] {
     const spec = carById(id), cab = DESIGNS[spec.id]?.cabin, drop = -rideHeight(spec), { run, want } = this;
     if (!cab || cracks(cab, drop, dents, want, 0) <= 0) { run.fill(0); return undefined; }
@@ -522,7 +538,7 @@ export class Stage {
   /** Arma el cuadro de una carrera. `dt` en cero = pausa. */
   shot(r: Race, dt: number, time: number, extra: { ghost?: Ghost | null; at?: number } = {}): Shot {
     this.load(r.track);
-    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = r.tale ? stormy(this.mood, storm(r.tale, r.time), r.tale.sky.rain) : this.mood, w = t.world, shop = this.inShop(r), cab = !tv && this.view === 'cabina' && (r.time >= -0.7 || this.seated) && !me.finish && !shop && !this.home;
+    const tv = this.tv, things: Thing[] = [], lights: Light[] = [], me = r.racers[tv?.who ?? 0]!, c = me.car, t = r.track, mood = r.tale ? stormy(this.mood, storm(r.tale, r.time), r.tale.sky.rain) : this.mood, w = t.world, shop = this.inShop(r), cab = this.warm || (!tv && this.view === 'cabina' && (r.time >= -0.7 || this.seated) && !me.finish && !shop && !this.home);
     this.crater(t, dt);
     this.pouring = mood.rain === 'lluvia' ? mood.pour ?? POUR : 0;
     // El temblor sacude la cámara mientras dura, y se va apagando.
@@ -550,7 +566,7 @@ export class Stage {
       if (!a.out) seen.push({ a, n, m, far });
       if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
       if (cab && !n) this.cabin(things, a.car, m, a.paint, dt);
-      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out || a.sos ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out || a.sos ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
+      this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: car.wheels, lift, work: lift > 0.5 ? work : 0, steer: this.turned(n, car.steer, dt), dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out || a.sos ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out || a.sos ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110 && !job?.towed) this.trails(a, n, dt, far, lights);
       if (n < MAX_CREW) this.shadow(n, car, t);
     });
@@ -598,7 +614,7 @@ export class Stage {
     // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
     const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];
     const jolt = cab ? 0.12 : 1, eye: V3 = [this.eye[0] + shaky(time, 2) * k * 0.5 * jolt, this.eye[1] + shaky(time, 3) * k * 0.4 * jolt, this.eye[2] + shaky(time, 4) * k * 0.5 * jolt];
-    const to: V3 = hood ? [eye[0] + see[0] * 10, eye[1] + see[1] * 10, eye[2] + see[2] * 10] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
+    const dip = cab ? DIP * 10 : 0, to: V3 = hood ? [eye[0] + see[0] * 10 - U[0] * dip, eye[1] + see[1] * 10 - U[1] * dip, eye[2] + see[2] * 10 - U[2] * dip] : [eye[0] + sin * 10, eye[1] + this.lookY * 10, eye[2] + cos * 10];
     // Retrovisor: el cristal, la escena de atrás y la cabeza que va hacia él.
     let rear: Shot['rear'], screen: Shot['screen'], pane: Shot['pane'], fov = this.fov;
     if (cab) {
@@ -606,8 +622,8 @@ export class Stage {
       const o = turn(q.p), n = turn(q.n), p: V3 = [c.x + c.vx * r.rest + o[0], c.y + c.vy * r.rest + o[1], c.z + c.vz * r.rest + o[2]], e = this.peer * this.peer * (3 - 2 * this.peer), d = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) || 1;
       const w0 = turn(seen), from: V3 = [p[0] - o[0] + w0[0], p[1] - o[1] + w0[1], p[2] - o[2] + w0[2]];
       rear = { eye: from, to: [from[0] - M[6]! * 10 - M[3]! * 0.5, from[1] - M[7]! * 10 - M[4]! * 0.5, from[2] - M[8]! * 10 - M[5]! * 0.5], up: [M[3]!, M[4]!, M[5]!], glass: frame(turn(q.u), turn(q.v), n, p), size: GLASS, live: e > 0 };
-      screen = this.split(c.spec.id, me.dents, Stage.pose(c, r.rest), dt);
       const hull = DESIGNS[c.spec.id]?.cabin;
+      screen = this.split(c.spec.id, me.dents, Stage.pose(c, r.rest), dt) ?? (this.warm && hull ? { m: Stage.pose(c, r.rest), pane: new Float32Array(windshield(hull, -rideHeight(c.spec)).flat()), cracks: new Float32Array(CRACKS * 4) } : undefined);
       if (wipe && hull) pane = { m: Stage.pose(c, r.rest), pane: new Float32Array(windshield(hull, -rideHeight(c.spec)).flat()), wipe, grime: 0.75 };
       if (screen) rear.broken = clamp((screen.cracks[3]! + screen.cracks[7]! - 0.75) * 2, 0, 1);
       for (let i = 0; i < 3; i++) to[i] = eye[i]! + lerp((to[i]! - eye[i]!) / 10, (p[i]! - eye[i]!) / d, e) * 10;
@@ -932,7 +948,7 @@ export class Stage {
     const boost = c.boost, wide = this.view === 'lejos';
     this.fov = lerp(this.fov, (this.view === 'capo' ? 1.22 : 1.08) + clamp(v / 62, 0, 1) * (this.view === 'cabina' ? 0.1 : 0.26) + boost * (this.view === 'cabina' ? 0.06 : 0.16), this.fresh ? 1 : 1 - Math.exp(-dt * 4));
     if (this.view === 'cabina') {
-      const e = this.inside(c.spec.id, c.spec).at.eye, soft = this.fresh ? 1 : 1 - Math.exp(-dt * (this.calm ? 9 : 16));
+      const at = this.inside(c.spec.id, c.spec).at.eye, e: V3 = [at[0], at[1] + RISE, at[2]], soft = this.fresh ? 1 : 1 - Math.exp(-dt * (this.calm ? 9 : 16));
       this.eye = [x + M[0]! * e[0] + M[3]! * e[1] + M[6]! * e[2], y + M[1]! * e[0] + M[4]! * e[1] + M[7]! * e[2], z + M[2]! * e[0] + M[5]! * e[1] + M[8]! * e[2]];
       const mix = (a: V3, i: number): V3 => { const q: V3 = [lerp(a[0], M[i]!, soft), lerp(a[1], M[i + 1]!, soft), lerp(a[2], M[i + 2]!, soft)], n = Math.hypot(...q) || 1; return [q[0] / n, q[1] / n, q[2] / n]; };
       this.head = { f: mix(this.head.f, 6), u: mix(this.head.u, 3) };

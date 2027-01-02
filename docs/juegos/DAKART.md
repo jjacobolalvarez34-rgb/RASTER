@@ -297,6 +297,8 @@ En Ajustes, Control. Ahí mismo se prueba.
 - **Un solo freno:** el freno frena derecho y, si se está girando a más de unos 30 km/h, derrapa.
 - **Suspensión:** cada eje tiene su altura, sus resortes, sus amortiguadores y su barra. Se cambian en la puesta a punto (más abajo). Más alto toca fondo menos, pero se ladea más; más duro se ladea menos y brinca en piso roto.
 - **Interior** (D-197): tablero tapizado con costuras, relojes con números, silla de carreras, jaula acolchada, consola, carta de ruta, guantes y manga. La luz entra por las ventanas: el sol deja manchas que se mueven al girar, y de noche entran las luces de la calle. El parabrisas junta polvo, y los limpiaparabrisas dejan su arco. En alta y ultra se suma el relieve fino de cada material; en media el grano es pintado, y en mínima y baja queda la forma con luz sencilla.
+- **Palanca:** al entrar un cambio, la mano derecha suelta el volante, mueve la palanca (hacia atrás sube, hacia adelante baja) y vuelve. Si la izquierda está en el aire, espera. Los ojos van 4 centímetros más arriba que la silla.
+- **Llantas:** nítidas hasta unos 20 km/h; después los radios se corren, y más rápido son un solo disco. Las delanteras llegan al giro un instante después que el volante. Es solo imagen.
 - **Retrovisor** (D-161): en la cabina siempre muestra lo que hay detrás, con la ventana, las sillas y el polvo que uno levanta. Mirar atrás lleva los ojos al espejo y lo acerca. El del Toro muestra una cámara en la cola, porque la carpa tapa.
 - **Vidrios** (D-162): cada golpe fuerte agrieta el vidrio que tiene enfrente. Los de los lados se desgranan y dejan el hueco, y con golpes muy duros se parte el retrovisor. Desde la cabina se maneja mirando entre las grietas. Quedan nuevos al reparar. El Sapo no lleva vidrios.
 - **Luces** (D-163): todos los carros llevan faros y luces de atrás, suaves de día y fuertes de noche o en tormenta. Alumbran la vía, el polvo y la lluvia, y se ven venir entre el humo. Un golpe hondo en un faro lo apaga.
@@ -398,6 +400,8 @@ La calidad es Automática, Mínima, Baja, Media, Alta o Ultra. En Automática mi
 | Media | 34 a 43 | Sombras, relieve, brillo, cáusticas |
 | Alta | 17 a 23 a tamaño completo | Todo |
 
+Desde el paso 305, bajar de calidad en plena carrera no detiene el juego: la nueva se prepara por detrás y entra cuando está lista (D-208). Lo que usa la cabina se prepara en la carga.
+
 Desde el paso 138, si se baja de 30 cuadros el dibujo se achica solo, hasta el 70 % del tamaño, en cualquier calidad. Desde el paso 139 solo se achica si la tarjeta es la que no alcanza, no por un tirón suelto; vuelve a crecer cuando hay alivio, y en Automática nunca baja del 55 % de la pantalla.
 
 En la Travesía, leyendo el contador del juego con el juego del dueño abierto a la vez (así que solo, debería rendir más):
@@ -457,3 +461,14 @@ Reunidas de textos y descripciones, no de fotos vistas: antes de modelar hay que
 | Mula (nueva) | Camionetas T1+ | — | [Hilux T1+](https://toyotagazooracing.com/dakar/release/2021/1117-01/), [Hunter T1+](https://www.topgear.com/car-news/motorsport/updated-prodrive-brx-hunter-t1-ready-dakar-2022), [categorías del Dakar](https://biser3a.com/dakar-rally-categories-explained/) |
 | Toro (retocado) | Camión Kamaz 43509 | — | [Red Bull](https://www.redbull.com/int-en/kamaz-truck-dakar-vehicle-profile) |
 | Grupo B en general | — | — | [HiConsumption](https://hiconsumption.com/motors/best-group-b-rally-cars/), [Motoring Research](https://www.motoringresearch.com/slideshow/the-greatest-group-b-rally-cars/), [Lancia 037](https://en.wikipedia.org/wiki/Lancia_Rally_037) |
+
+## Qué cambia de un modo a otro
+
+La física, el polvo, las sombras, la cabina, las cámaras y el sonido son los mismos en todos. Lo que cambia es a propósito:
+
+- **Travesía:** tres tierras abiertas; dos con relieve real (Cocuy e Iquique). Carro nuevo en cada salida, cuatro rivales que corren a lo suyo y los hitos de siempre o al azar.
+- **Rally:** catorce tierras propias; las tres primeras parten de las de la travesía, a otra hora, y las demás se hacen con fórmulas. Siete rivales que la historia acerca o aleja, nombres sobre los carros, tormentas, noche, repuestos contados, y el carro sigue como quedó en la etapa anterior.
+- **Libre, historia, contra el reloj y las carreras extra:** circuitos cerrados, con las notas del copiloto y los obstáculos de cada pista. Las extra usan el carro del rally, con sus golpes.
+- **Escuela:** sin rivales ni penalizaciones.
+
+Medido en el paso 305: las etapas 4, 5, 7, 8, 9, 10, 12 y 13 del rally suben y bajan entre 0 y 34 metros por kilómetro; las travesías, 79 en promedio. Por mapa cuestan lo mismo a la tarjeta de video.

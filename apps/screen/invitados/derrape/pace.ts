@@ -22,6 +22,8 @@ export class Pace {
 
   /** Vuelve a empezar con la calidad `base` (la parte de la pantalla que dibuja). */
   reset(): void { this.scale = 1; this.clear(); this.slow = this.fine = this.rest = 0; this.wait = 8; this.since = 99; }
+  /** En la última medida al equipo le sobraba. */
+  get easy(): boolean { return this.scale === 1 && this.mean < 21; }
   clear(): void { this.ms.length = 0; this.spent = this.waits = 0; }
 
   /**
@@ -54,6 +56,14 @@ export class Pace {
     }
     return 'medida';
   }
+}
+
+/**
+ * Con qué calidad sale la próxima carrera. Cada salida vuelve a probar la mejor; si ya quedó corta dos veces se queda en la
+ * que iba, y sube de a una cuando sobra: un rato de calor no puede dejar el juego feo hasta cerrarlo.
+ */
+export function nextTry<T>(order: readonly T[], best: T, now: T, drops: number, easy: boolean): T {
+  return drops < 2 ? best : easy ? order[Math.min(order.indexOf(best), order.indexOf(now) + 1)]! : now;
 }
 
 /** ¿El equipo alcanza a calcular el sonido? Si no, el reloj del sonido se queda atrás del de verdad, y cada hueco es un chasquido. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Ear, Pace } from './pace.ts';
+import { Ear, nextTry, Pace } from './pace.ts';
 
 /** Pasa `seconds` de cuadros de `ms`; `waited` = la tarjeta va atrasada. Devuelve cuántas veces pidió menos calidad. */
 const run = (p: Pace, seconds: number, ms: number, waited: boolean, base = 1): number => {
@@ -44,6 +44,23 @@ describe('DAKART: resolución automática', () => {
       if (p.scale !== was) { changes++; was = p.scale; }
     }
     expect(changes).toBeLessThan(14);
+  });
+});
+
+describe('DAKART: calidad de una carrera a la otra', () => {
+  const order = ['minima', 'baja', 'media', 'alta'];
+  it('vuelve a probar la mejor hasta quedar corta dos veces', () => {
+    expect(nextTry(order, 'alta', 'media', 1, false)).toBe('alta');
+    expect(nextTry(order, 'alta', 'baja', 2, false)).toBe('baja');
+  });
+  it('cuando al equipo le sobra sube de a una, sin pasar de la mejor', () => {
+    const p = new Pace();
+    run(p, 20, 45, true);
+    expect(p.easy).toBe(false);
+    run(p, 40, 17, false);
+    expect(p.easy).toBe(true);
+    expect(nextTry(order, 'alta', 'baja', 2, p.easy)).toBe('media');
+    expect(nextTry(order, 'media', 'media', 3, true)).toBe('media');
   });
 });
 

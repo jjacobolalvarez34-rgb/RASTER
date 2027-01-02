@@ -128,6 +128,9 @@ export class Renderer {
 
   /** No espera a los programas que faltan: los deja armándose, dibuja sin ellos y cuenta cuántos fueron en `waiting`. */
   private patient = false;
+  /** De a un programa a la vez: armarlos todos juntos ocupa el procesador entero, y la carrera va a tirones. */
+  gentle = false;
+  private idle: Program | null = null;
   private waiting = 0;
   /** Dibuja sin detener el juego. Devuelve si salió completo; si no, la imagen no sirve y hay que volver a pedirla. */
   tryDraw(shot: Shot, particles: Particles, w: number, h: number): boolean {
@@ -143,6 +146,7 @@ export class Renderer {
     if (this.q.grade && !this.q.hdr && frag.includes('toScreen')) defines = [...defines, 'GRADE'];
     const key = `${name}|${defines.join()}`;
     let p = this.progs.get(key);
+    if (!p && this.patient && this.gentle && this.waiting) { this.waiting++; return (this.idle ??= new Program(this.gl, 'void main() { gl_Position = vec4(2.0); }', 'out vec4 c; void main() { c = vec4(0.0); }')); }
     if (!p) this.progs.set(key, (p = new Program(this.gl, vert, frag, defines)));
     if (!p.settle(!this.patient)) this.waiting++;
     return p;

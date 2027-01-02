@@ -9549,3 +9549,32 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Qué se hizo:** quedaron en `docs/PENDIENTES.md`, en orden. No se cambió código: pidió anotar y no empezar todavía.
 
 **Qué sigue:** esperar su pase.
+
+## 2027-01-01 — Paso 305: DAKART, la mano mete los cambios, sin congeladas y todos los modos comparados
+
+**Qué se pidió:** comparar los modos, porque la travesía se sintió mejor que el rally; que la mano vaya a la palanca; quien maneja, un poquito más alto; la trabada al caer de muy alto, el lag y las llantas.
+
+**Comparación de modos:** física, efectos, cámaras y costo por mapa son iguales. Lo distinto es a propósito (está en `docs/juegos/DAKART.md`), con dos hallazgos:
+
+- **Un error, corregido:** después de dos bajadas automáticas de calidad, el juego se quedaba en baja toda la sesión, aunque el PC ya estuviera desahogado. Ahora sube un escalón en la siguiente carrera.
+- **El terreno, sin tocar:** ocho etapas del rally son mucho más planas que la travesía. Decide el dueño.
+
+**Cabina:**
+
+- La mano derecha suelta el volante, mueve la palanca y vuelve. Nunca quedan las dos en el aire.
+- Los ojos van 4 centímetros más arriba.
+- Los radios de las llantas se corren con la velocidad y las delanteras ya no giran a saltos.
+
+**Congeladas encontradas y corregidas (D-208):**
+
+- El primer golpe fuerte en cabina: entre 145 y 867 milisegundos. Era el vidrio roto, que se armaba en ese momento. Coincide con lo que el dueño notó al caer.
+- Entrar a la cabina antes de la largada: 1.375 milisegundos.
+- Bajar la calidad en plena carrera: de 4,2 a 4,8 segundos; ahora el peor cuadro es de 188 milisegundos.
+
+**Se sabe y queda así:** el primer cuadro después de la carga tarda entre 450 y 900 milisegundos. La cabina cuesta unos 7 milisegundos más por cuadro que la cámara de afuera, y con el PC caliente todo el juego baja: ese límite es de la tarjeta de video.
+
+**Lo que no funcionó:** la primera palanca quedaba tapada por los letreros. La primera medición decía que el rally pesaba más del doble que la travesía; era el PC caliente, y midiendo alternado dan igual.
+
+**Cómo se probó:** 135 pruebas de la pantalla de DAKART en verde (cinco nuevas), tipos y estilo. Capturas de la palanca en nueve carros y de las llantas en dos, con los efectos reducidos encendidos. Las congeladas, medidas antes y después. No lo ha manejado una persona.
+
+**Qué sigue:** el paquete DAKART 1.1.1 para la Tienda, y después PULSO: cámara quieta, letras que aparecen y música del menú final.

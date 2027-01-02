@@ -67,6 +67,8 @@ export interface Cockpit {
   wheel: MeshData;
   /** Cada guante (izquierdo y derecho), agarrado y abierto. Comparten centro con el volante. */
   hands: readonly [readonly [MeshData, MeshData], readonly [MeshData, MeshData]];
+  /** La palanca de cambios, con el pie en el origen; dónde va el pie, y la perilla desde ahí. */
+  lever: { mesh: MeshData; foot: V3; knob: V3 };
   needle: MeshData;
   arm: MeshData;
   /** Ojos, volante y centro de los dos relojes (revoluciones y velocidad), desde el centro del carro. */
@@ -164,6 +166,8 @@ function knob(s: Shape, x: number, y: number, r: number, m: Mat3, turn: number):
 export function cockpit(id: string): Cockpit {
   const spec = carById(id), c = INSIDE[spec.id] ?? INSIDE['colibri']!, drop = -rideHeight(spec), [ex, ey, ez] = c.eye, s = new Shape();
   const depth = Math.min(0.46, c.front - ez - 0.46), edge = c.front - depth, w = c.wide - 0.02, gy = Math.max(c.belt + 0.03, ey - 0.22), lid = Math.max(c.belt, ey - 0.33), gz = edge + 0.015;
+  // La palanca es alta, como en los carros de rally: la perilla queda junto al volante, a la mano y a la vista.
+  const foot: V3 = [ex - 0.27, lid - 0.62, edge - 0.09], knobAt: V3 = [ex - 0.27, ey - 0.2, Math.min(edge - 0.035, ez + 0.54)];
   const B = (x: number, z: number): V3 => [x * c.wide, c.belt, z], T = (x: number, z: number): V3 => [x * c.top, c.roof - 0.02, z];
   // Abajo llega poca luz del cielo; el techo tapa casi toda la de arriba.
   s.shade = (_x, y) => Math.min(0.95, Math.max(0.3, 0.75 + (y - drop - c.belt) * 0.7));
@@ -222,9 +226,9 @@ export function cockpit(id: string): Cockpit {
       s.use(ALU).tube([-ex - 0.05, lid + 0.02, edge + 0.11], [-ex - 0.04, lid + 0.05, edge + 0.115], 0.005, 0.005, 8).tube([-ex + 0.05, lid + 0.02, edge + 0.11], [-ex + 0.04, lid + 0.05, edge + 0.115], 0.005, 0.005, 8);
       // Agarradera del copiloto.
       s.use(RUBBER).tube([-ex - 0.09, lid - 0.1, edge - 0.006], [-ex - 0.075, lid - 0.1, edge - 0.036], 0.008, 0.009, 8).tube([-ex + 0.09, lid - 0.1, edge - 0.006], [-ex + 0.075, lid - 0.1, edge - 0.036], 0.008, 0.009, 8).tube([-ex - 0.075, lid - 0.1, edge - 0.036], [-ex + 0.075, lid - 0.1, edge - 0.036], 0.0095, 0.0095, 10);
-      // Palanca de cambios secuencial con su fuelle, y freno de mano hidráulico.
-      s.with({ t: [0.03, lid - 0.62, edge - 0.09] }, () => s.use(LEATHER).lathe([[0.075, -0.02], [0.062, 0.02], [0.066, 0.034], [0.045, 0.07], [0.049, 0.082], [0.024, 0.13], [0.014, 0.15]], 16));
-      for (const [x, h, m] of [[0.05, 0.36, CHROME], [-0.07, 0.3, c.trim]] as const) { s.use(ALU).tube([x, lid - 0.62, edge - 0.08], [x, lid - 0.62 + h, edge - 0.14], 0.009, 0.008, 10); s.use(m).with({ t: [x, lid - 0.62 + h, edge - 0.14] }, () => s.lathe([[0.001, 0.034], [0.017, 0.028], [0.024, 0.01], [0.019, -0.02], [0.012, -0.034], [0.009, -0.036]], 18)); }
+      // El fuelle de la palanca de cambios, y el freno de mano hidráulico.
+      s.with({ t: foot }, () => s.use(LEATHER).lathe([[0.075, -0.02], [0.062, 0.02], [0.066, 0.034], [0.045, 0.07], [0.049, 0.082], [0.024, 0.13], [0.014, 0.15]], 16));
+      for (const [x, h, m] of [[ex - 0.43, 0.3, c.trim]] as const) { s.use(ALU).tube([x, lid - 0.62, edge - 0.08], [x, lid - 0.62 + h, edge - 0.14], 0.009, 0.008, 10); s.use(m).with({ t: [x, lid - 0.62 + h, edge - 0.14] }, () => s.lathe([[0.001, 0.034], [0.017, 0.028], [0.024, 0.01], [0.019, -0.02], [0.012, -0.034], [0.009, -0.036]], 18)); }
       // Extintor entre las sillas.
       s.with({ t: [0, lid - 0.56, ez - 0.02], r: [Math.PI / 2, 0, 0] }, () => { s.use(WARN).lathe([[0.001, 0.17], [0.03, 0.165], [0.045, 0.14], [0.046, -0.14], [0.03, -0.165], [0.001, -0.17]], 20); s.use(ALU).lathe([[0.0475, 0.07], [0.0475, 0.05]], 20).lathe([[0.0475, -0.05], [0.0475, -0.07]], 20); });
     }
@@ -317,6 +321,10 @@ export function cockpit(id: string): Cockpit {
     one.use(c.trim).tube([k * (R + 0.023), -0.034, -0.043], [k * (R + 0.0265), -0.047, -0.0575], 0.0325, 0.0345, 16);
     return one.done(50);
   };
+  const stick = new Shape(), kn: V3 = [knobAt[0] - foot[0], knobAt[1] - foot[1], knobAt[2] - foot[2]];
+  stick.shade = () => 0.8;
+  stick.use(ALU).tube([0, 0, 0], [0, kn[1] - 0.05, kn[2]], 0.0105, 0.0085, 12).tube([0, kn[1] - 0.056, kn[2]], [0, kn[1] - 0.046, kn[2]], 0.013, 0.013, 14);
+  stick.use(c.trim).with({ t: kn }, () => stick.lathe([[0.001, 0.05], [0.015, 0.046], [0.02, 0.03], [0.0165, 0.004], [0.0175, -0.02], [0.0125, -0.046], [0.01, -0.05]], 20));
   const needle = new Shape();
   needle.use(lit([1, 0.16, 0.03], 0.16)).box(0.0034, DIAL * 0.86, 0.002, 0, DIAL * 0.34, -0.01, [0.5, 1]);
   needle.use(PLASTIC).with({ r: [Math.PI / 2, 0, 0] }, () => needle.lathe([[0.001, -0.013], [0.007, -0.012], [0.008, 0]], 10));
@@ -331,7 +339,7 @@ export function cockpit(id: string): Cockpit {
   const up = (p: V3): V3 => [p[0], p[1] + drop, p[2]];
   const sweep = Math.min(c.wide * 0.82, Math.hypot(c.roof - c.belt, c.front - c.frontTop) * 0.92);
   const box = new Float32Array([c.back, c.front, c.rearTop, c.frontTop, c.roof + drop, c.belt + drop, c.bare ? 0 : c.wide, c.top, ex, gy + drop, gz - 0.03, 1]);
-  return { box, wipe: c.bare ? undefined : [0.62 * c.wide, -0.12 * c.wide, sweep, sweep], mesh: s.done(40), wheel: rim.done(50), hands: [[hand(1, false), hand(1, true)], [hand(-1, false), hand(-1, true)]], needle: needle.done(), arm: arm.done(60), eye: up(c.eye), hub: up([ex, ey - 0.25, ez + 0.47]), dials: [up([ex + 0.069, gy, gz]), up([ex - 0.069, gy, gz])], glass: { p: up(back(0, 0, 0.005)), u: gu, v: gv, n: gn }, rear: up(spec.id === 'toro' ? [0, c.roof, -spec.size[2] / 2 - 0.25] : [0, gp[1] - 0.01, gp[2] - 0.04]) };
+  return { box, wipe: c.bare ? undefined : [0.62 * c.wide, -0.12 * c.wide, sweep, sweep], mesh: s.done(40), wheel: rim.done(50), hands: [[hand(1, false), hand(1, true)], [hand(-1, false), hand(-1, true)]], lever: { mesh: stick.done(50), foot: up(foot), knob: kn }, needle: needle.done(), arm: arm.done(60), eye: up(c.eye), hub: up([ex, ey - 0.25, ez + 0.47]), dials: [up([ex + 0.069, gy, gz]), up([ex - 0.069, gy, gz])], glass: { p: up(back(0, 0, 0.005)), u: gu, v: gv, n: gn }, rear: up(spec.id === 'toro' ? [0, c.roof, -spec.size[2] / 2 - 0.25] : [0, gp[1] - 0.01, gp[2] - 0.04]) };
 }
 /** Hueco de la cabina: la lata de arriba se quita para que quepa quien maneja. */
 export function hollow(id: string): { back: number; front: number; belt: number; wide: number } {

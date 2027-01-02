@@ -9,7 +9,7 @@ import { cabin, CHROME, DARK, hull, PAINT, PAINT2, roofOf, RUBBER, spoiler, STEE
 import { DESIGNS, PIPES, RIMS } from './car-designs.ts';
 import { hollow } from './cockpit.ts';
 import type { MeshData, V3 } from './gl.ts';
-import { hex, Shape } from './mesh.ts';
+import { hex, type Mat3, Shape } from './mesh.ts';
 
 export interface CarModel {
   body: MeshData;
@@ -28,14 +28,21 @@ export const PAINTS: [V3, V3][] = ([
 ] as const).map(([a, b]) => [hex(a), hex(b)]);
 
 /** La llanta con su rin. Cada tipo tiene su dibujo; la mixta es la que trae el carro. */
-export function wheelModel(id: string, tire: Tire = 'mixta', size = 0): MeshData {
+/** Qué tan borrosa se ve una llanta según lo rápido que gira (radianes por segundo): 0 nítida, 1 los radios corridos, 2 un solo disco. Nítida y rápida parece quieta, o que gira al revés. */
+export const smearOf = (spin: number): 0 | 1 | 2 => (Math.abs(spin) < 15 ? 0 : Math.abs(spin) < 42 ? 1 : 2);
+/** La borrosa gira más despacio que la de verdad: así el ojo alcanza a seguirle los visos. */
+export const SLUR = [1, 0.3, 0.2] as const;
+/** `smear`: la misma llanta vista en movimiento. */
+export function wheelModel(id: string, tire: Tire = 'mixta', size = 0, smear: 0 | 1 | 2 = 0): MeshData {
   const spec = CARS.find((c) => c.id === id) ?? CARS[0]!, s = new Shape(), r = spec.wheel * (1 + 0.07 * size), w = (DESIGNS[spec.id]!.tire ?? 0.24) * (1 + 0.06 * size), [rim, spokes, wide, lock] = RIMS[spec.id]!;
   const rough = tire === 'tierra' || (tire === 'mixta' && ['mula', 'sapo', 'toro', 'tapir', 'buitre', 'mamut', 'condor', 'iguana'].includes(spec.id)), face = tire === 'barro' ? 0.925 : rough ? 0.955 : tire === 'nieve' ? 0.975 : 1;
   s.with({ r: [0, 0, Math.PI / 2] }, () => {
     // Llanta con costado redondeado; las de monte, con tacos.
     s.use(RUBBER).lathe([[r * 0.62, -w * 0.4], [r * 0.7, -w * 0.49], [r * 0.84, -w * 0.5], [r * Math.min(face, 0.95), -w * 0.43], [r * face, -w * 0.32], [r * face, w * 0.32], [r * Math.min(face, 0.95), w * 0.43], [r * 0.84, w * 0.5], [r * 0.7, w * 0.49], [r * 0.62, w * 0.4]], 30);
     const n = tire === 'barro' ? 15 : rough ? 20 : 30;
-    if (tire !== 'calle') for (let i = 0; i < n; i++) for (const k of [-1, 1]) {
+    // Girando, los tacos son una banda pareja.
+    if (smear && tire !== 'calle') s.lathe([[r * 0.9, -w * 0.46], [r * 0.985, -w * 0.4], [r * 0.985, w * 0.4], [r * 0.9, w * 0.46]], 30);
+    if (!smear && tire !== 'calle') for (let i = 0; i < n; i++) for (const k of [-1, 1]) {
       const a = (i / n) * Math.PI * 2 + (k > 0 ? Math.PI / n : 0);
       s.with({ r: [0, a, 0] }, () => {
         // Barro: tacos altos y separados, en espina, que se asoman por el costado. Nieve: tacos finos con clavos.
@@ -50,13 +57,22 @@ export function wheelModel(id: string, tire: Tire = 'mixta', size = 0): MeshData
     for (const k of [-1, 1]) {
       // Aro con borde, radios, tuercas y tapa.
       s.use(rim).lathe([[r * 0.65, k * w * 0.4], [r * 0.64, k * w * 0.46], [r * 0.6, k * w * 0.46], [r * 0.57, k * w * 0.38], [r * 0.56, k * w * 0.05]], 28);
-      for (let i = 0; i < spokes; i++) s.with({ r: [0, (i / spokes) * Math.PI * 2, 0] }, () => s.box(r * wide, w * 0.1, r * 0.48, 0, k * w * 0.32, r * 0.34));
+      if (!smear) for (let i = 0; i < spokes; i++) s.with({ r: [0, (i / spokes) * Math.PI * 2, 0] }, () => s.box(r * wide, w * 0.1, r * 0.48, 0, k * w * 0.32, r * 0.34));
+      else {
+        // Cada anillo lleva el color del radio en la parte que alcanza a tapar; lo demás es la sombra de adentro.
+        const tone = (q: number, more = 1): Mat3 => { const part = Math.min(0.94, (spokes * wide) / (Math.PI * 2 * q)) * more; return { ...rim, color: rim.color.map((v) => 0.012 + v * part * 0.8) as V3, metal: (rim.metal ?? 0) * 0.5, rough: 0.55 }; };
+        for (let q = 0; q < 6; q++) { const a = 0.17 + q * 0.072; s.use(tone(a + 0.036)).lathe([[r * a, k * w * 0.35], [r * (a + 0.073), k * w * 0.345]], 30); }
+        const arms = smear === 1 ? spokes : 3, fat = smear === 1 ? wide * 1.5 : 0.34;
+        for (let i = 0; i < arms; i++) for (const q of [0.25, 0.37, 0.49]) s.use(tone(q, smear === 1 ? 1.45 : 1.16)).with({ r: [0, (i / arms) * Math.PI * 2, 0] }, () => s.box(r * fat * (0.7 + q), w * 0.02, r * 0.12, 0, k * w * 0.35, r * q));
+        s.use(rim);
+      }
       s.lathe([[0.001, k * w * 0.4], [r * 0.14, k * w * 0.4], [r * 0.2, k * w * 0.35], [r * 0.2, k * w * 0.2]], 14);
       s.use(CHROME);
-      for (let i = 0; i < 5; i++) { const a = ((i + 0.5) / 5) * Math.PI * 2; s.with({ t: [Math.sin(a) * r * 0.15, k * w * 0.4, Math.cos(a) * r * 0.15] }, () => s.lathe([[r * 0.026, 0], [r * 0.026, k * 0.012], [0.001, k * 0.014]], 6)); }
+      if (smear) s.lathe([[r * 0.13, k * w * 0.405], [r * 0.175, k * w * 0.405]], 20);
+      else for (let i = 0; i < 5; i++) { const a = ((i + 0.5) / 5) * Math.PI * 2; s.with({ t: [Math.sin(a) * r * 0.15, k * w * 0.4, Math.cos(a) * r * 0.15] }, () => s.lathe([[r * 0.026, 0], [r * 0.026, k * 0.012], [0.001, k * 0.014]], 6)); }
       if (lock) {
         s.use(STEEL).lathe([[r * 0.69, k * w * 0.47], [r * 0.68, k * w * 0.5], [r * 0.6, k * w * 0.5], [r * 0.59, k * w * 0.46]], 28);
-        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; s.use(CHROME).box(r * 0.035, w * 0.03, r * 0.035, Math.sin(a) * r * 0.645, k * w * 0.51, Math.cos(a) * r * 0.645); }
+        if (!smear) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; s.use(CHROME).box(r * 0.035, w * 0.03, r * 0.035, Math.sin(a) * r * 0.645, k * w * 0.51, Math.cos(a) * r * 0.645); }
       }
       s.use(PAINT2).lathe([[r * 0.09, k * w * 0.405], [0.001, k * w * 0.42]], 10);
     }

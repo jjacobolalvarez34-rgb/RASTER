@@ -91,11 +91,11 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     1. [hecho, Paso 280] Grabar un gameplay en distintas cámaras, quizá una largada: que quien maneja mire a los lados y arranque. Aclaró después: del rally a campo abierto, no de las carreras, y buscando caminos propios en vez de seguir el marcado.
     2. Que Chucho diga "¡Tres! ¡Dos! ¡Uno! ¡Ya!", con los créditos que quedan de ElevenLabs. Autorizó gastarlos en esto. Falta el audio: el conector de ElevenLabs no está en la sesión. El texto para pedirlo está en `docs/juegos/DAKART-VOCES.md`. Cuando llegue, va en la cuenta del juego y encima del video.
     3. [hecho, Paso 280; falta que él lo oiga] El motor quedó más suave que antes y el pito del turbo suena durísimo.
-  - [ ] **DAKART en cabina (2026-12-31): el dueño terminó la primera etapa del rally solo con esa cámara.** Hecho el manubrio; faltan los puntos 1, 3 y 4.
-    1. **A veces se traba al caer desde muy alto.** Falta la causa: puede ser el golpe contra el suelo, el polvo y los pedazos que salen, o el cálculo de la caída. Medir una caída antes de cambiar algo.
+  - [ ] **DAKART en cabina (2026-12-31): el dueño terminó la primera etapa del rally solo con esa cámara.** Los cuatro puntos están hechos (Pasos 302 y 305).
+    1. [hecho, Paso 305: era el vidrio roto, que se armaba en el primer golpe] **A veces se traba al caer desde muy alto.** Falta la causa: puede ser el golpe contra el suelo, el polvo y los pedazos que salen, o el cálculo de la caída. Medir una caída antes de cambiar algo.
     2. [hecho, Paso 302; falta que él lo maneje] **El movimiento del manubrio no se ve realista.** Visto en el código: gira como mucho 109 grados a cada lado y copia tal cual la dirección de las llantas. Uno de verdad da más vuelta, vuelve solo y tiembla con el terreno.
-    3. **Quizá también el movimiento de las llantas.** Revisar giro, dirección y suspensión.
-    4. **A veces se laguea. Preguntó si en primera persona se puede cargar solo lo que se ve.** Se puede, y en buena parte ya se hace: carros, camino y objetos fuera de la vista no se dibujan. **El dueño dice que la pantallita de la transmisión no es la causa.** Sigue: medir una etapa en cabina y ver en qué se va el tiempo (sombras, reflejos, polvo, suelo, cálculo).
+    3. [hecho, Paso 305] **Quizá también el movimiento de las llantas.** Revisar giro, dirección y suspensión.
+    4. [hecho lo grande, Paso 305: las congeladas al bajar la calidad y al entrar a la cabina] **A veces se laguea. Preguntó si en primera persona se puede cargar solo lo que se ve.** Se puede, y en buena parte ya se hace: carros, camino y objetos fuera de la vista no se dibujan. **El dueño dice que la pantallita de la transmisión no es la causa.** Sigue: medir una etapa en cabina y ver en qué se va el tiempo (sombras, reflejos, polvo, suelo, cálculo).
     5. [se deja así] En su foto casi no se ve la vía: dice que así se ve desde un carro de verdad. No es falla.
     6. [se deja así, no cambiar] El camino a veces se ve demasiado marcado, cuando en un rally cada quien decide por dónde va. Pidió expresamente no cambiarlo; queda solo como opinión.
   - [ ] **Reels de DAKART como un programa de verdad (idea del dueño, 2026-12-31).** El del carro que hizo así funcionó. Propuesta: una serie de "DAKART en vivo", con la jugada ya empezada, marcador, Chucho gritando y Marisol rematando; tres seguidos con el mismo formato, para comparar. Falta que él diga si se hace.
@@ -663,9 +663,13 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 
 - [Claude] (2027-01-01, pedido del dueño) **Seguir con RISCO**, a partir de la escena de prueba (Paso 299, `.tmp/risco-escena/`). Antes de empezar, el dueño escoge el color de la criatura y entre usar pixelcore recortado (primera carga de unos 20 segundos en el PC de él) o pasar el estilo al dibujo actual de RISCO.
 
-- (2027-01-01, noche, pedidos del dueño; en este orden, **sin empezar: esperar a que dé el pase**)
-  1. [ ] **DAKART, cabina:** el manubrio le gustó; el temblor se queda. Falta que al meter cambios la mano se mueva a la palanca, y que quien maneja quede un poquito más alto, para ver más. Después, la trabada al caer, el lag y las llantas, y armar el paquete para la Tienda.
+- (2027-01-01, noche, pedidos del dueño; en este orden; dio el pase)
+  0. [revisado, Paso 305; falta decidir el terreno del rally] **DAKART, comparar todos los modos.** La travesía se le sintió mejor que el rally, en lo visual y quizá en las mecánicas, y no sabe por qué. Revisar qué se metió en un modo y no en el otro, explicárselo y corregir lo que no deba ser distinto.
+     - [Decidir] **Darles más relieve a las etapas 4, 5, 7, 8, 9, 10, 12 y 13 del rally.** Suben y bajan entre 0 y 34 metros por kilómetro; la travesía, 79 en promedio. Cambiar la forma de la tierra cambia etapas que ya le gustaron, así que va con su permiso.
+  1. [hecho, Paso 305; falta que él lo maneje y armar el paquete 1.1.1 de la Tienda] **DAKART, cabina:** el manubrio le gustó; el temblor se queda. Falta que al meter cambios la mano se mueva a la palanca, y que quien maneja quede un poquito más alto, para ver más. Después, la trabada al caer, el lag y las llantas, y armar el paquete para la Tienda.
   2. [ ] **PULSO, la cámara marea.** Se acerca y se aleja demasiado y tiembla demasiado, desde el inicio. «Cuando estaba estático era mejor». Quiere la cámara quieta, y movimiento solo en alguna parte, nunca desde el comienzo.
+     - [ ] (mismo día) **Las letras que aparecen en el modo normal** se repiten demasiado: «me gusta, pero se spamea mucho». Solo en momentos importantes, o mejor ninguna.
+     - [ ] (mismo día) **Música para el menú del final**, el que sale al acabar un nivel.
   3. [ ] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
   4. [ ] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
   5. [Decidir] **APAGÓN, la guerra de prueba:** le parece chévere, pero no lo convence y no sabe por qué. **No se mete al juego todavía.** Buscar con él qué le falta.

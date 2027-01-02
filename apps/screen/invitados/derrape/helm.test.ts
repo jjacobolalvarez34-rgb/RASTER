@@ -45,4 +45,19 @@ describe('volante de la cabina', () => {
     expect(Math.abs(a.angle - b.angle)).toBeLessThan(0.06);
     const at = a.angle; a.step(c, 0); expect(a.angle).toBe(at);
   });
+  it('al meter un cambio la derecha va a la palanca, la jala y vuelve; la izquierda no suelta', () => {
+    const c = car(), h = new Helm(); h.reset(c); let pull = 0, far = 0, left = 0;
+    const watch = (): void => { pull = Math.max(pull, h.lever); far = Math.max(far, h.away); left = Math.max(left, h.hands[0].lift); };
+    c.gear = 2; c.shift = 0.14; h.step(c, DT); expect(h.away).toBeGreaterThan(0);
+    run(h, c, 0.2, watch); expect(far).toBe(1); expect(pull).toBeGreaterThan(0.04);
+    run(h, c, 0.5, watch); expect(h.away).toBe(0); expect(Math.abs(h.lever)).toBeLessThan(0.002); expect(left).toBe(0);
+    c.gear = 1; c.shift = 0.09; let push = 0; run(h, c, 0.3, () => { push = Math.min(push, h.lever); }); expect(push).toBeLessThan(-0.04);
+  });
+  it('girando a fondo y cambiando a la vez, siempre queda una mano en el aro', () => {
+    const c = car(), h = new Helm(); h.reset(c); let t = 0;
+    for (const s of [1, -1, 0.7, -0.8, 1]) { c.steer = c.spec.steer * s; run(h, c, 0.5, () => { if (++t % 13 === 0) { c.gear = c.gear === 3 ? 4 : 3; c.shift = 0.1; } expect(h.away > 0 && h.hands[0].lift > 0).toBe(false); for (const q of h.hands) expect(Math.abs(q.at)).toBeLessThan(1.15); }); }
+  });
+  it('volver a la vía pone otra marcha sin mover la mano', () => {
+    const c = car(), h = new Helm(); h.reset(c); c.gear = 4; c.shift = 0; run(h, c, 0.3); expect(h.away).toBe(0);
+  });
 });
