@@ -81,7 +81,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     0a. [hecho, Paso 286; falta que lo pruebe] **Error:** al empezar otra partida, cualquier botón abría la conclusión de la anterior. La versión 0.9.0 de la Tienda lo tiene; subir otra pide permiso.
     0b. [hecho, Paso 283; falta que lo vea] **El humo:** que se vea como nubecitas donde haya más humo.
     0c. [hecho, Paso 283] **Jugando se ve con menos gráficos que en las fotos.** Al mover la cámara se quitaba detalle y no volvía.
-    2. Estación de policía aparte del cuartel, que es militar.
+    2. [hecho, Paso 316; falta que lo vea] Estación de policía aparte del cuartel, que es militar.
     3. Mapa mucho más grande, si no daña la economía.
     4. Puentes y más diseños de vías; rutas óptimas y trancones, si no resulta demasiado.
     5. [hecho, Paso 314; falta que lo vea] No nota que la ciudad se vea mejor o peor según cómo va.

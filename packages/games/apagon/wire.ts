@@ -6,7 +6,7 @@ import type { Patch } from './view.ts';
 import { BLOCS, LOTS, type Difficulty, type World } from './world.ts';
 
 /** Sube cada vez que las reglas o los mensajes cambian: con versiones distintas cada quien vería otra partida. */
-export const VERSION = 1;
+export const VERSION = 2;
 export const MOST = 4, NAME_SIZE = 14, CITY_SIZE = 16;
 /** Segundos para contestar un suceso, para escoger la ayuda entre rondas y los de una pausa; y cuántas pausas hay por persona. */
 export const ANSWER = 75, PICK = 45, REST = 90, PAUSES = 3;

@@ -128,6 +128,8 @@ export interface World {
   round?: Round; recess?: Recess | null;
   /** En línea: el escritorio de cada ciudad con persona, los tratos sin contestar y a quién se le está hablando. */
   desks?: (Desk | null)[]; offers?: Offer[]; only?: number;
+  /** La partida ya nació con la policía aparte del cuartel. */
+  police?: boolean;
   /** Capítulo del tutorial. Esas ciudades no se guardan ni cuentan como partida. */
   lesson?: number;
   /** Una copia para calcular qué pasaría: nadie decide nada, no hay sucesos ni noticias. */
@@ -313,6 +315,8 @@ export const at = (c: City, lot: number): Building | undefined => { const id = c
 
 /** Las partidas guardadas con el mapa de antes, de trece por trece, quedan en el centro del grande. */
 export function widen(w: World): World {
+  // Antes el cuartel también cuidaba de los robos. A las partidas viejas les quedan dos años de patrullas, para alcanzar a poner la estación.
+  if (!w.police) { w.police = true; for (const c of w.cities) { const n = c.buildings.filter((b) => b.kind === 'cuartel' && b.work <= 0).length; if (n) addMod(w, c, 'relevo', 'Patrullas del cuartel', 'security', 0.6 * n, 24); } }
   const OLD = 13, off = (SIDE - OLD) / 2;
   for (const c of w.cities) {
     if (c.lots.length !== OLD * OLD) continue;
@@ -337,7 +341,7 @@ export function makeWorld(opt: { seed: number; name?: string; difficulty?: Diffi
       { id: 'boreas', name: 'Bloque Bóreas', says: 'Presta energía y pide silencio.', favor: [0, 0, 0, 0] },
       { id: 'austral', name: 'Unión Austral', says: 'Presta dinero y pide votos.', favor: [0, 0, 0, 0] },
     ],
-    tension: 20, pending: null, nextEvent: 5, doneEvents: {}, over: null, uid: 0, vote: null,
+    tension: 20, pending: null, nextEvent: 5, doneEvents: {}, over: null, uid: 0, vote: null, police: true,
   };
   const team = opt.people?.slice(0, 4) ?? [];
   w.cities.push(makeCity(w, 0, (team[0]?.city ?? opt.name)?.trim() || 'Vela', true, ''));

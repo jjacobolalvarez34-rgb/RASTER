@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, fundLesson, busy, crews, eraNeeds, LESSONS, growLesson, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
   REIGN, indexOf, rankOf, waysOf,
-  CABINET, REST, adviceOf, candleSteps, gapOf, markAdvice, pickAdvice, shortcut, whatIf,
+  CABINET, REST, adviceOf, candleSteps, pushOf, gapOf, markAdvice, pickAdvice, shortcut, whatIf,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -32,6 +32,13 @@ describe('APAGÓN: lo que se construye', () => {
   it('el índice y la etapa quedan anotados cada mes para contar la partida al final', () => {
     const w = fresh(); months(w, 5);
     for (const c of w.cities) { expect(c.hist.index).toHaveLength(c.hist.people.length); expect(c.hist.era?.at(-1)).toBe(c.era); expect(Math.min(...c.hist.index!)).toBeGreaterThanOrEqual(0); }
+  });
+  it('la policía baja los robos, el cuartel cuida la frontera, y una partida vieja no amanece con robos', () => {
+    const w = fresh(), c = you(w), o = w.cities[1]!; c.era = 2; expect(kind('policia').security!).toBeGreaterThan(kind('cuartel').security! * 2);
+    const safe = (id: string): [number, number] => { const q = JSON.parse(JSON.stringify(w)) as World, d = you(q); place(q, d, id, bestLot(d, id), true); months(q, 1); return [d.rep.security, pushOf(d)]; };
+    const [pa, pb] = safe('policia'), [ca, cb] = safe('cuartel'); expect(pa).toBeGreaterThan(ca); expect(cb).toBeGreaterThan(pb);
+    c.people = 900; c.rep.security = 0; expect(wants(w, c).some((x) => x.id === 'policia')).toBe(true); expect(wants(w, c).some((x) => x.id === 'cuartel')).toBe(false); o.era = 3; o.people = 900; expect(wants(w, o).some((x) => x.id === 'cuartel')).toBe(true);
+    const old = fresh(); delete old.police; place(old, you(old), 'cuartel', bestLot(you(old), 'cuartel'), true); widen(old); widen(old); expect(you(old).mods.filter((m) => m.key === 'security').reduce((a, m) => a + m.value, 0)).toBeCloseTo(0.6);
   });
   it('ningún edificio ni doctrina repite nombre, y cada etapa ofrece tres doctrinas', () => {
     expect(new Set(KINDS.map((k) => k.name)).size).toBe(KINDS.length);

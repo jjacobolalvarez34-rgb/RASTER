@@ -9786,3 +9786,27 @@ Son 17 tomas del juego con su interfaz a la vista. Cada una lleva una frase cort
 **Pendiente del usuario:** abrir APAGÓN y ver si la entrada ya va suave.
 
 **Qué sigue:** el resumen de la noche.
+
+## 2027-01-02 — Paso 316: APAGÓN, la policía aparte del cuartel
+
+**Pedido del dueño:** una estación de policía aparte del cuartel, que es militar.
+
+**Qué hay:**
+- **Policía,** en *Poder*, desde la etapa Industria: baja los robos y los sabotajes. Se ve con su franja azul, la torre de radio y las patrullas en el patio. Cuesta un poco menos que un cuartel.
+- **Cuartel:** empuja y defiende la frontera. Contra los robos ahora cuenta menos de la mitad.
+- Cuando hay muchos robos, el gabinete aconseja la policía y no un cuartel.
+- Las otras ciudades arman las dos cosas, más o menos en la misma cantidad de antes.
+
+**Las partidas guardadas** siguen sirviendo. Por cada cuartel terminado quedan dos años de patrullas, para alcanzar a construir la estación.
+
+**Con amigos,** todas las personas necesitan esta versión. Una partida con amigos que estuviera abierta se pierde.
+
+**No se tocó la guerra,** que sigue sin convencer al dueño.
+
+**El paquete de APAGÓN 0.10.0** en `dist/para-subir/juegos-2027-01-02/` se rehízo.
+
+**Cómo se probó:** pruebas de APAGÓN, de su servidor y de la sala en verde, con una nueva de este cambio. Seis partidas que juega la máquina, antes y después: los índices quedan en el mismo rango. Fotos del edificio y de su ficha. Nadie ha jugado una partida completa así.
+
+**Pendiente del usuario:** construirla y decir si se ve bien y si hace falta.
+
+**Qué sigue:** publicar la sala con esta versión y el resumen de la noche.

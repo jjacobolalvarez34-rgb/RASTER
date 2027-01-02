@@ -52,7 +52,9 @@ Por eso las tres cosas van juntas: el terreno nuevo es el campo de batalla, y la
 
 ## 3. La policía sale del cuartel
 
-Hoy el cuartel hace dos trabajos: baja los robos y empuja la frontera. Se separan.
+**Hecho sin la guerra en el Paso 316:** la estación y el cuartel ya están separados. Lo demás de esta lista (Comandancia, protestas, efecto por barrio) sigue sin hacer.
+
+El cuartel hacía dos trabajos: bajaba los robos y empujaba la frontera. Se separan.
 
 - **Estación de policía (Industria):** baja los robos, sobre todo en los barrios cercanos, y calma protestas. En Concreto se mejora a **Comandancia**.
 - **Cuartel (Industria):** solo militar. Forma compañías. Ya no baja robos.

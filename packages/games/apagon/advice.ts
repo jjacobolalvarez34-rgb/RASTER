@@ -94,7 +94,7 @@ export function adviceOf(w: World, c: City): Advice[] {
     if (x.why === 'Hay gente sin empleo') return { by: 'barrios', why: `Hay empleo para ${heads(r.jobs)} y buscan ${heads(c.people * WORKING)}.`, look: { desk: 'people', mark: 'jobs' } };
     if (res) return { by: 'obras', why: res === 'energy' ? `Se generan ${n0(f.energy.made)} y se necesitan ${n0(f.energy.need)}. La red va al ${n0(loadOf(c) * 100)} %.` : `Entran ${n1(f[res].made)} de ${THING[res as Stock]} al mes y se gastan ${n1(f[res].need)}. Hay ${n0(c.stock[res as Stock])} guardados.`, look: { desk: 'economy', mark: `res:${res}` } };
     if (x.id === 'parque') return { by: 'barrios', why: 'El humo de las fábricas llega a las casas y tumba la confianza.', look: { layer: 'smoke' } };
-    if (x.id === 'cuartel') return { by: 'barrios', why: `Hay seguridad ${n1(r.security)} para ${heads(c.people)} personas.`, look: { desk: 'people', mark: 'bloc:barrios' } };
+    if (x.id === 'policia') return { by: 'barrios', why: `Hay seguridad ${n1(r.security)} para ${heads(c.people)} personas.`, look: { desk: 'people', mark: 'bloc:barrios' } };
     if (x.id === 'radio' || x.id === 'agencia') return { by: 'relaciones', why: `Entran ${n1(r.influence)} de influencia al mes. Con ella se pacta, se espía y se vota.`, look: { desk: 'region', mark: 'vote' } };
     if (x.family === 'homes') return { by: 'barrios', why: `Hay techo para ${heads(r.homes)} y ya son ${heads(c.people)}. Sin casas no llega nadie.`, look: { desk: 'people', mark: 'homes' } };
     if (x.family === 'services') return { by: 'barrios', why: `Los servicios alcanzan para ${heads(r.serves)} de ${heads(c.people)} personas.`, look: { desk: 'people', mark: 'serves' } };

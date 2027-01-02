@@ -64,6 +64,7 @@ Pactos de comercio y no agresión, y nueve operaciones: espiar, correr la cerca,
 **Fronteras** (`frontier.ts`). Cada rival queda siempre de un lado del mapa, y el lado del río queda libre. Desde que las dos ciudades llegan a Industria, las cercas se tocan y cualquiera puede *correr la cerca*:
 
 - Avisa con tres meses. Quien defiende alcanza a poner barricadas de ese lado (1,1 cada una, hasta cuatro lotes de la línea). Los cuarteles suman 0,4 en todos los lados.
+- **La policía va aparte del cuartel.** La policía (Industria, en Poder) baja los robos y los sabotajes; el cuartel empuja y defiende la frontera, y contra los robos casi no cuenta.
 - Si gana el que empuja, se lleva hasta dos franjas. Lo que haya encima deja de trabajar, no se pierde: vuelve al recuperarla empujando de vuelta. Cada franja ganada sube 4 % los negocios.
 - Si la defensa aguanta, los barrios quedan más contentos y las barricadas, golpeadas. Un pacto de paz lo cancela.
 - **La vista Fronteras,** junto al mapa pequeño, dice qué ciudad hay de cada lado, con cuánto empuja y con cuánto se aguanta. También se llega desde Región, con *Ver la frontera*.

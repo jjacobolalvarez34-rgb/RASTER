@@ -48,7 +48,9 @@ export function wants(w: World, c: City): Want[] {
   if (m < ([0, 7, 20, 48, 90][c.era] ?? 0)) out.push({ family: 'material', weight: 1.9 + (c.stock.material < 30 * c.era ? 1.2 : 0), why: c.stock.material < 30 * c.era * c.era ? 'Sin material no hay obras' : 'Entra poco material para tantas obras' });
   if (c.rep.smoke > 1.1 && c.buildings.filter((b) => b.kind === 'parque').length < 4 + c.era * 2) out.push({ family: 'power', id: 'parque', weight: 1 + (c.rep.smoke - 1) * 0.9, why: 'El humo llega a las casas' });
   const count = (id: string): number => c.buildings.filter((b) => b.kind === id || b.next === id).length;
-  if (c.era >= 2 && c.rep.security < c.people / 520 && c.people > 300) out.push({ family: 'power', id: 'cuartel', weight: 1.1, why: 'Hay muchos robos' });
+  if (c.era >= 2 && c.rep.security < c.people / 520 && c.people > 300) out.push({ family: 'power', id: 'policia', weight: 1.1, why: 'Hay muchos robos' });
+  // Las máquinas también se arman para la frontera. A una persona eso se lo dice el gabinete solo cuando la empujan.
+  if (!c.human && c.era >= 2 && c.people > 300 && count('cuartel') < c.era - 1) out.push({ family: 'power', id: 'cuartel', weight: 1.2, why: 'La frontera está sola' });
   if (c.era >= 2 && count('radio') < 1) out.push({ family: 'power', id: 'radio', weight: 1, why: 'Sin influencia nadie te oye' });
   if (c.era >= 3 && count('agencia') < 1) out.push({ family: 'power', id: 'agencia', weight: 1.1, why: 'Te espían y tú no' });
   // Se acaba el terreno de este lado: hay que cruzar.

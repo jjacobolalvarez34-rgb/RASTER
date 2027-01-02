@@ -183,6 +183,20 @@ export const MAKES: Record<string, Make> = {
     for (const [x, z, c] of [[-3.6, 4.4, '#6b4c31'], [3.6, 5.4, '#b8472f'], [7.8, 6.6, '#3f7f7a'], [-8.4, 7, '#6b4c31']] as const) { k.add(x, 0.1, z, 1.5, 0.7, 4.4, c); for (const g of [-1, 1]) k.add(x, 0.3, z + g * 2.6, 0.8, 0.65, 0.9, c); k.add(x, 0.75, z, 1.1, 0.1, 4, WOOD[2]!); for (let q = 0; q < 3; q++) k.add(x, 0.8, z - 1.2 + q * 1.1, 0.9, k.rr(0.5, 0.9), 0.8, k.el(['#c4a254', '#8c5a2b', '#5b7338', '#b8472f'])); }
     k.tree(10, -10, 6); k.tree(-11, -2.4, 4.6); k.lamp(1.8, 1, 4); k.lamp(-1.6, 10.4, 3.4); k.glow(4, 3, -3, 'ffb45a', 20);
   },
+  policia(k) {
+    const BLUE = '#2f5d8a', WHITE = '#c9c4b6', T: [number, number, number, number] = [-3.5, -5.5, 16, 11]; slab(k, 'c5');
+    k.add(T[0], 0.4, T[1], T[2], 8.4, T[3], 'c8', 1); k.add(T[0], 4, T[1], T[2] + 0.3, 1.1, T[3] + 0.3, BLUE); k.add(T[0], 8.8, T[1], T[2] + 1, 0.6, T[3] + 1, 'c6'); k.roof(T, 9.4, false);
+    // La entrada, con su alero azul y la luz de siempre prendida.
+    k.add(-5.5, 0.4, 0.8, 5, 3.2, 1.8, 'c9'); k.add(-5.5, 3.6, 1.2, 6, 0.5, 3, BLUE); k.face([-5.5, 0.8, 5, 1.8], 2, 0, 0.7, 2.4, 2.4, 0.15, '#1d1a17', 6);
+    for (const s of [-1, 1]) { k.add(-5.5 + s * 3.4, 0.4, 3, 0.25, 3.4, 0.25, 'm2'); k.add(-5.5 + s * 3.4, 3.8, 3, 0.8, 0.8, 0.8, 'l2', 3); }
+    // La torre de radio.
+    k.add(8.6, 0.4, -8.2, 5, 15, 5, 'c6', 1); k.add(8.6, 12.6, -8.2, 5.3, 1, 5.3, BLUE); k.add(8.6, 15.4, -8.2, 5.8, 0.6, 5.8, 'm2'); k.mast(8.6, 16, -8.2, 9);
+    for (const s of [-1, 1]) k.add(8.6 + s * 1.7, 16, -6.4, 0.9, 0.6, 0.9, s > 0 ? 'l1' : 'l2', 3);
+    // El patio: las patrullas en batería y el mástil.
+    for (let i = 0; i < 6; i++) k.add(-10.2 + i * 3.6, 0.42, 7.6, 0.14, 0.04, 6, 'c9');
+    for (let i = 0; i < 5; i++) { if (i === 3) continue; const x = -8.4 + i * 3.6; k.add(x, 0.6, 7.6, 1.9, 0.9, 4.3, WHITE); k.add(x, 0.95, 7.6, 1.96, 0.3, 4.36, BLUE); k.add(x, 1.5, 7.2, 1.6, 0.75, 2.1, '#15181a'); k.add(x, 2.25, 7.2, 1.5, 0.12, 1.7, WHITE); k.add(x, 1.5, 9, 1.7, 0.08, 1.1, BLUE); k.add(x, 1.5, 5.7, 1.7, 0.08, 0.6, BLUE); k.add(x - 0.4, 2.37, 7.2, 0.7, 0.3, 0.5, '#c2301c'); k.add(x + 0.4, 2.37, 7.2, 0.7, 0.3, 0.5, '#1f5fc4'); }
+    k.add(9.6, 0.4, 2, 0.18, 10, 0.18, 'm5'); k.add(10.9, 8.5, 2, 2.4, 1.6, 0.08, BLUE); k.tree(10.6, 10.4, 4.6); k.glow(-5.5, 5, 6, 'cfe0ff', 26);
+  },
   barricada(k) {
     // Hacia −z queda la vecina: el motor la gira para que mire a la cerca.
     k.add(0, 0, 0, 24.8, 0.12, 24.8, '#6b5f49'); const sack = ['#a8946c', '#b7a47c', '#94825e', '#c2b089'];
