@@ -29,10 +29,10 @@ window.TOMAS = async () => {
 
   // 0. La ciudad de noche, entera. 1. Se apaga por sectores.
   toma(0, 5, () => show(world(6, 120), { era: 4, mood: 0.95 }), (t, u) => view({ dist: 250, yaw: 0.55, pitch: 0.24, y: 22 }, { dist: 360, yaw: 0.85, pitch: 0.34, y: 22 }, u));
-  toma(5, 10, () => { show(world(6, 120), { era: 4, mood: 0.3 }); all = lots(); casa = of('homes').sort((a, b) => near(a, 40, 60) - near(b, 40, 60))[0]; },
-    (t, u) => { all.forEach((l) => { const w = 0.5 + near(l, 200, 200) * 0.0062; eng.set({ lot: l, lit: l === casa || t < w ? 1 : t < w + 0.1 ? 0.25 : 0 }); }); eng.set({ far: 1 - ease((t - 0.6) / 2.2) }); return view({ dist: 360, yaw: 0.85, pitch: 0.34, y: 22 }, at(casa, { dist: 240, yaw: 1.05, pitch: 0.3, y: 20 }), ease(u)); });
+  toma(5, 10, () => { show(world(6, 120), { era: 4, mood: 0.3 }); all = lots(); },
+    (t, u) => { all.forEach((l) => { const w = 0.5 + near(l, 200, 200) * 0.0062; eng.set({ lot: l, lit: t < w ? 1 : t < w + 0.1 ? 0.25 : 0 }); }); eng.set({ far: 1 - ease((t - 0.6) / 2.2) }); return view({ dist: 360, yaw: 0.85, pitch: 0.34, y: 22 }, { dist: 420, yaw: 1, pitch: 0.36, y: 22 }, ease(u)); });
   // 2. El título va sobre la única ventana prendida.
-  toma(10, 13.5, () => { show(world(6, 120), { era: 4, mood: 0.3, lit: 0, far: 0 }); }, (t, u) => { for (let l = 0; l < LOTS; l++) eng.set({ lot: l, lit: l === casa ? 1 : 0 }); eng.set({ far: 0 }); return view(at(casa, { dist: 240, yaw: 1.05, pitch: 0.3, y: 20 }), at(casa, { dist: 205, yaw: 1.12, pitch: 0.28, y: 18 }), u); });
+  toma(10, 13.5, () => { bare(); apagon.menu.scene(); eng.era = eng.eraTo = 4; eng.mood = eng.moodTo = 0.3; }, (t) => { for (let l = 0; l < LOTS; l++) eng.set({ lot: l, grow: 1, lit: 0 }); eng.set({ far: 0, win: 1 }); return { x: -24, y: 15.5, z: 0, dist: 196 + 3 * t, yaw: -0.09 + 0.01 * t, pitch: 0.07, fov: 0.62, ap: 0.2 }; });
   // 3. Una casa, y llega gente.
   toma(13.5, 20, () => page(world(7, 14), (u, s, w) => { Object.assign(w.cities[0], { money: 900, hired: 3 }); w.cities[0].stock.material = 400; u.openFam('homes'); u.choose('caserio'); casa = rules.bestLot(w.cities[0], 'caserio'); }),
     (t, u) => {
@@ -49,11 +49,11 @@ window.TOMAS = async () => {
   toma(27.5, 34, () => page(world(7, 46), (u) => { casa = of('goods')[0] ?? of('energy')[0]; u.sel = casa; eng.select = casa; u.refresh(); }), (t, u) => { corre(0.5); eng.select = casa; return view(at(casa, { dist: 150, yaw: 0.5, pitch: 0.44 }), at(casa, { dist: 125, yaw: 0.72, pitch: 0.4 }), u); }, { ui: true });
   // 6. La cascada.
   toma(34, 41, () => page(world(7, 92), (u, s, w) => { const p = city.buildings.filter((b) => rules.kind(b.kind).gives?.energy); p.slice(0, 3).forEach((b) => { b.hurt = 6; }); w.news.length = 0; rules.step(w); w.pending = null; rules.tell(w, 'grave', `Cascada: cayeron ${Math.min(3, p.length)} plantas`, 'La red iba al 98 % de su carga, y las demás no aguantaron.'); casa = p[0]?.lot ?? 0; eng.sync(w, city); u.refresh(); }),
-    (t, u) => { apagon.ses.paused = true; eng.mood = eng.moodTo = mix(0.8, 0.06, ease(t / 2)); for (const l of lots()) { const w = 0.7 + near(l, LX(casa), LZ(casa)) * 0.011; eng.set({ lot: l, lit: t < w ? 1 : t < w + 0.1 ? 0.25 : 0 }); } eng.set({ far: 1 - ease((t - 2) / 1.5) }); return view(at(casa, { dist: 190, yaw: 0.5, pitch: 0.42, y: 16 }), at(casa, { dist: 330, yaw: 0.72, pitch: 0.44, y: 16 }), ease(u)); }, { ui: true });
+    (t, u) => { apagon.ses.paused = true; eng.mood = eng.moodTo = mix(0.8, 0.06, ease(t / 2)); for (const l of lots()) { const w = 0.7 + near(l, LX(casa), LZ(casa)) * 0.011; eng.set({ lot: l, lit: t < w ? 1 : t < w + 0.1 ? 0.25 : 0 }); } eng.set({ far: 1 - ease((t - 2) / 1.5) }); return view(at(casa, { dist: 330, yaw: 0.5, pitch: 0.56, y: 16 }), { dist: 470, yaw: 0.72, pitch: 0.5, x: 0, z: 0, y: 16 }, ease(u)); }, { ui: true });
   // 7. El mercado.
   toma(41, 47.5, () => page(world(7, 60), (u) => u.openDesk('economy')), (t, u) => { corre(7); return view({ dist: 230, yaw: 0.4, pitch: 0.42 }, { dist: 215, yaw: 0.52, pitch: 0.42 }, u); }, { ui: true });
   // 8. Las cuatro ciudades en el mismo mapa.
-  toma(47.5, 54, () => { page(world(7, 72)); bare(); eng.cam.free = true; }, (t, u) => { const s = eng.spots, x = s.reduce((a, q) => a + q.x, 0) / s.length, z = s.reduce((a, q) => a + q.z, 0) / s.length; return view({ dist: 260, yaw: 0.785, pitch: 0.5, y: 8 }, { dist: 2300, yaw: 0.785, pitch: 0.72, x, z, y: 8 }, ease(u * 1.15)); });
+  toma(47.5, 54, () => { page(world(7, 72)); bare(); eng.cam.free = true; }, (t, u) => { const s = eng.spots, x = s.reduce((a, q) => a + q.x, 0) / s.length, z = s.reduce((a, q) => a + q.z, 0) / s.length; return view({ dist: 260, yaw: 0.785, pitch: 0.5, y: 8 }, { dist: 2000, yaw: 0.785, pitch: 0.72, x, z, y: 8 }, ease(u * 1.15)); });
   // 9. Una carta, y se contesta.
   toma(54, 61, () => page(world(7, 72), (u, s, w) => { w.pending = { event: 'cartaComercio', data: {}, until: 0 }; u.refresh(); }),
     (t, u) => { const b = document.querySelector('#ui .choice[data-v="0"]'); if (b && t > 3.6) b.style.cssText = 'outline:3px solid #ffbd75;outline-offset:3px'; if (t > 5 && !paso && b) { paso = 1; b.click(); } apagon.ses.held.add('toma'); return view({ dist: 220, yaw: 0.6, pitch: 0.44 }, { dist: 210, yaw: 0.68, pitch: 0.44 }, u); }, { ui: true });
@@ -62,7 +62,7 @@ window.TOMAS = async () => {
     toma(61 + i * 2.2, 63.2 + i * 2.2, () => { show(world(7, m), { era, mood: 0.9 }); all = lots().sort((a, b) => near(a) - near(b)); }, (t, u) => { all.forEach((l, k) => eng.set({ lot: l, grow: Math.max(0.02, ease((t + 0.5 - k * 0.9 / all.length) / 0.7)) })); return view({ dist, yaw: 0.55 + i * 0.12, pitch: 0.4, y: 10 }, { dist: dist * 0.94, yaw: 0.7 + i * 0.12, pitch: 0.36, y: 10 }, u); });
   });
   // 14. Cómo va la carrera entre las cuatro.
-  toma(69.8, 76.5, () => page(world(7, 112), (u, s, w) => { w.mode = 'infinito'; u.openDesk('region'); }), (t, u) => { corre(5); return view({ dist: 300, yaw: 0.5, pitch: 0.42, y: 12 }, { dist: 280, yaw: 0.62, pitch: 0.42, y: 12 }, u); }, { ui: true });
+  toma(69.8, 76.5, () => page(world(7, 72), (u) => u.openDesk('region')), (t, u) => { corre(5); return view({ dist: 300, yaw: 0.5, pitch: 0.42, y: 12 }, { dist: 280, yaw: 0.62, pitch: 0.42, y: 12 }, u); }, { ui: true });
   // 15. Con amigos: dos ciudades vecinas, prendidas.
   toma(76.5, 82, () => { page(world(7, 120)); bare(); eng.cam.free = true; }, (t, u) => { const q = eng.spots.find((s) => s.id) ?? { x: 800, z: 0 }; return view({ x: 0, z: 0, dist: 420, yaw: 0.785, pitch: 0.4, y: 12 }, { x: q.x, z: q.z, dist: 560, yaw: 0.95, pitch: 0.44, y: 12 }, ease(u)); });
   // 16. El nombre.

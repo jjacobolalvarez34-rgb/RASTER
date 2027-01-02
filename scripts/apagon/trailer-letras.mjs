@@ -1,6 +1,7 @@
 // Los letreros del tráiler de APAGÓN: cada letra se prende como una ventana y se apaga como en un corte.
 //   node scripts/apagon/trailer-letras.mjs [solo una hoja: hoja]
 // SALIDA cambia la carpeta y LINEAS trae otros letreros en un archivo JSON: [[desde, hasta, texto]].
+// FONDO cambia la sombra de abajo: con la interfaz puesta hace falta más oscura.
 // Deja .tmp/ap/tr/l/NNNNN.png (fondo transparente, 30 por segundo, solo donde hay texto) y letras.json con los tiempos.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -17,7 +18,7 @@ const font = readFileSync('apps/screen/invitados/apagon/archivo.woff2').toString
 const browser = await chromium.launch({ channel: 'chrome' }), page = await browser.newPage({ viewport: { width: 1920, height: H } });
 await page.setContent(`<style>@font-face{font-family:A;src:url(data:font/woff2;base64,${font}) format('woff2');font-weight:100 900;font-stretch:62% 125%}
 body{margin:0;background:transparent;width:1920px;height:${H}px;position:relative;overflow:hidden}
-#s{position:absolute;inset:0;background:linear-gradient(to top,rgba(8,9,11,.72),rgba(8,9,11,.34) 45%,transparent)}
+#s{position:absolute;inset:0;background:linear-gradient(to top,${process.env.FONDO ?? 'rgba(8,9,11,.72),rgba(8,9,11,.34) 45%,transparent'})}
 p{position:absolute;left:104px;bottom:92px;margin:0;font:680 74px/1 A;font-stretch:106%;letter-spacing:-.012em;white-space:pre;color:#ece7dc}</style><div id=s></div><p></p>`);
 await page.evaluate(() => document.fonts.load('680 74px A'));
 await page.evaluate(() => {

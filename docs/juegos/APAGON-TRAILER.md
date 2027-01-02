@@ -6,7 +6,7 @@ Una frase por escena, y en pantalla pasa exactamente lo que dice la frase. Dura 
 |---|---|---|
 | 0 | Una ciudad grande, de noche, toda prendida | Esta ciudad la levantas tú. |
 | 5 | La oscuridad la cruza, sector por sector | Y se puede apagar entera. |
-| 10 | Una sola ventana prendida | APAGÓN · Un juego de construir ciudades |
+| 10 | El nombre hecho con edificios, a oscuras, con una sola ventana prendida | Un juego de construir ciudades. |
 | 13,5 | Se pone una casa y se construye | Pones una casa. Llega gente. |
 | 20 | Cuatro obras seguidas | La gente pide agua, comida, luz y trabajo. |
 | 27,5 | El panel de un edificio | Cada edificio necesita a los otros. |

@@ -86,7 +86,7 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     4. Puentes y más diseños de vías; rutas óptimas y trancones, si no resulta demasiado.
     5. No nota que la ciudad se vea mejor o peor según cómo va.
     6. Nunca ha construido la torre de energía (la Gran Vela): no sabe cómo. El juego debe explicarlo mejor.
-    7. Ya escogió música, así que el tráiler se puede volver a grabar con ella.
+    7. [hecho, Paso 313; falta que lo vea] Ya escogió música, así que el tráiler se puede volver a grabar con ella.
   - [ ] **DAKART, la largada (pedido del dueño, 2026-12-31):**
     1. [hecho, Paso 280] Grabar un gameplay en distintas cámaras, quizá una largada: que quien maneja mire a los lados y arranque. Aclaró después: del rally a campo abierto, no de las carreras, y buscando caminos propios en vez de seguir el marcado.
     2. Que Chucho diga "¡Tres! ¡Dos! ¡Uno! ¡Ya!", con los créditos que quedan de ElevenLabs. Autorizó gastarlos en esto. Falta el audio: el conector de ElevenLabs no está en la sesión. El texto para pedirlo está en `docs/juegos/DAKART-VOCES.md`. Cuando llegue, va en la cuenta del juego y encima del video.
@@ -671,7 +671,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
      - [hecho, Paso 306] (mismo día) **Las letras que aparecen en el modo normal** se repiten demasiado: «me gusta, pero se spamea mucho». Solo en momentos importantes, o mejor ninguna.
      - [hecho, Paso 306; falta que él la oiga] (mismo día) **Música para el menú del final**, el que sale al acabar un nivel.
   3. [hecho, Paso 312; falta que él los vea] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
-  4. [ ] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
+  4. [hecho, Paso 313; falta que lo vea] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
   5. [Decidir] **APAGÓN, la guerra de prueba:** le parece chévere, pero no lo convence y no sabe por qué. **No se mete al juego todavía.** Buscar con él qué le falta.
 
 - (2027-01-01, 23:10, pedidos del dueño al irse a dormir; **modo nocturno**. Primero se termina PULSO, que estaba a mitad)

@@ -9721,3 +9721,21 @@ Los tres llevan lo mismo: EN VIVO, la tabla que cambia sola, Chucho gritando, Ma
 **Pendiente del usuario:** verlos con sonido y decir cuál formato le gusta más, y si se publican.
 
 **Qué sigue:** el tráiler que explica APAGÓN.
+
+## 2027-01-02 — Paso 313: el tráiler que explica APAGÓN
+
+**Pedido del dueño:** que el tráiler explique mejor el juego, porque el de antes no se entiende, y con la música que le gustó.
+
+**Qué hay,** en `D:\Admin\Downloads\APAGON-videos`:
+- `APAGON-explica.mp4`: 90 segundos, 1920 por 1080.
+- `APAGON-explica-celular.mp4`: el mismo, más liviano (18 MB), para mandarlo por mensaje.
+
+Son 17 tomas del juego con su interfaz a la vista. Cada una lleva una frase corta: qué se hace, qué pide la gente, qué pasa si cae una planta, cómo se vende y se compra, quiénes compiten, cuánto dura y con cuántas personas se juega. El guion está en `docs/juegos/APAGON-TRAILER.md`.
+
+**Herramientas:** el nombre ahora sale hecho con edificios, con una sola ventana prendida, y los letreros llevan una sombra más oscura para leerse sobre la interfaz.
+
+**Cómo se probó:** hojas de fotogramas de todo el video y medida del volumen (−14 LUFS). Nadie lo ha oído todavía. No se publicó.
+
+**Pendiente del usuario:** verlo con sonido y decir si ahora sí se entiende el juego.
+
+**Qué sigue:** explicar la Gran Vela dentro del juego y que la ciudad se vea mejor o peor según cómo va.

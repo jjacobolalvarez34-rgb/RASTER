@@ -4,7 +4,7 @@
 import json, os, re, subprocess, sys
 import numpy as np
 T, SR, M = os.environ.get('SALIDA', '.tmp/ap/ex'), 48000, 'apps/screen/invitados/apagon/musica/'
-LINEAS = [[.5, 4.7, 'Esta ciudad la levantas tú.'], [5.4, 9.6, 'Y se puede apagar entera.'], [10.2, 13.3, 'APAGÓN. Un juego de construir ciudades.'], [13.8, 19.7, 'Pones una casa. Llega gente.'], [20.3, 27.2, 'La gente pide agua, comida, luz y trabajo.'],
+LINEAS = [[.5, 4.7, 'Esta ciudad la levantas tú.'], [5.4, 9.6, 'Y se puede apagar entera.'], [10.2, 13.3, 'Un juego de construir ciudades.'], [13.8, 19.7, 'Pones una casa. Llega gente.'], [20.3, 27.2, 'La gente pide agua, comida, luz y trabajo.'],
           [27.8, 33.7, 'Cada edificio necesita a los otros.'], [34.3, 40.7, 'Si una planta cae, puede tumbar a las demás.'], [41.3, 47.2, 'Vende lo que te sobra. Compra lo que te falta.'], [47.8, 53.7, 'Otras tres ciudades quieren ganarte.'],
           [54.3, 60.7, 'Te proponen tratos. Tú decides.'], [61.3, 69.5, 'De caserío a metrópoli, en cuatro etapas.'], [70.1, 76.2, 'Una partida: unos 40 minutos.'], [76.8, 81.7, 'Juega solo o con hasta tres amigos en línea.'], [84, 89.6, 'Juégalo gratis en tu navegador.']]
 # (pieza, desde qué segundo suena, a qué segundo del video entra, hasta cuándo, decibelios)
@@ -35,7 +35,7 @@ def sonido():
     mide = float(re.findall(r'I:\s+(-[\d.]+) LUFS', sale(y, 'ebur128', '-f', 'null', '-'))[-1])
     sale(y * 10 ** ((-14 - mide) / 20), 'alimiter=limit=0.84:level=false:attack=5:release=120', '-c:a', 'pcm_s24le', f'{T}/mezcla.wav'); print('mezcla', mide, 'LUFS, llevada a -14')
 def video():
-    json.dump(LINEAS, open(f'{T}/lineas.json', 'w', encoding='utf8')); subprocess.run(['node', 'scripts/apagon/trailer-letras.mjs'], check=True, env={**os.environ, 'SALIDA': T, 'LINEAS': f'{T}/lineas.json'})
+    json.dump(LINEAS, open(f'{T}/lineas.json', 'w', encoding='utf8')); subprocess.run(['node', 'scripts/apagon/trailer-letras.mjs'], check=True, env={**os.environ, 'SALIDA': T, 'LINEAS': f'{T}/lineas.json', 'FONDO': 'rgba(8,9,11,.96),rgba(8,9,11,.9) 52%,transparent'})
     n = len([f for f in os.listdir(T) if f[:2].isdigit() and f.endswith('.mp4')]); open(f'{T}/lista.txt', 'w').write(''.join(f"file '{i:02d}.mp4'\n" for i in range(n))); lines = json.load(open(f'{T}/letras.json', encoding='utf-8'))
     args, chain, at, last = ['-f', 'concat', '-safe', '0', '-i', f'{T}/lista.txt'], [], 0, '0:v'
     for k, l in enumerate(lines):
