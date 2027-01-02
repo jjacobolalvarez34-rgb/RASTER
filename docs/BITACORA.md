@@ -9850,3 +9850,13 @@ Todo lo que el dueño pidió al irse a dormir está hecho y subido: multijugador
 6. Pedir en Google la indexación de `/`, `/dakart/` y `/apagon/`.
 
 **Pendiente del usuario, para decidir:** la voz de Salma y conectar ElevenLabs (`docs/juegos/DAKART-RALLY-2027.md`); si la Gran Vela también va en *Sin final*; si las etapas planas del Rally 2026 llevan más lomas y curvas; si se bajan los relieves reales de Arabia; el color de la criatura de RISCO.
+
+## 2027-01-02 · Paso 319: la batería completa de pruebas, al cerrar la noche
+
+**Por qué:** el error de `/jugar/` (Paso 317) pasó por no correr la prueba de la web tras un cambio del servidor.
+
+**Resultado, a las 6:07 a. m.:** 1440 de 1440 pruebas de lógica; estilo limpio en `apps`, `packages`, `server` y `scripts`; tipos limpios en los juegos, la pantalla, la sala y el servidor; las 16 pruebas de la web compilada como en Cloudflare. No se corrió la partida simulada completa (`pnpm test:e2e`).
+
+**Regla desde ahora:** si cambia algo de `server/`, se corre también `pnpm test:web`, con `.env.local` cargado.
+
+**Qué sigue:** la lista de la noche está completa. Lo que falta es del dueño y está en el resumen del Paso 318.
