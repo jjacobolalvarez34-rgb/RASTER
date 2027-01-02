@@ -65,6 +65,8 @@ const INSIDE: Record<string, Inside> = {
 export interface Cockpit {
   mesh: MeshData;
   wheel: MeshData;
+  /** Cada guante (izquierdo y derecho), agarrado y abierto. Comparten centro con el volante. */
+  hands: readonly [readonly [MeshData, MeshData], readonly [MeshData, MeshData]];
   needle: MeshData;
   arm: MeshData;
   /** Ojos, volante y centro de los dos relojes (revoluciones y velocidad), desde el centro del carro. */
@@ -298,20 +300,23 @@ export function cockpit(id: string): Cockpit {
   rim.with({ r: [Math.PI / 2, 0, 0] }, () => { rim.use(CARBON).lathe([[0.001, 0.0], [0.044, 0.001], [0.051, 0.006], [0.052, 0.014], [0.04, 0.05]], 32); rim.use(ALU).lathe([[0.034, 0.03], [0.047, 0.032], [0.047, 0.044], [0.034, 0.046]], 28); });
   rim.use(c.trim).with({ r: [Math.PI / 2, 0, 0] }, () => rim.lathe([[0.001, -0.006], [0.02, -0.005], [0.0235, 0.002]], 28));
   for (const [x, y, m] of [[0.036, 0.018, WARN], [-0.036, 0.018, { color: hex('#1f7a3a'), rough: 0.4 }], [0.034, -0.022, { color: hex('#d8a21a'), rough: 0.4 }], [-0.034, -0.022, SMOOTHP]] as [number, number, Mat3][]) rim.with({ t: [x, y, 0], r: [Math.PI / 2, 0, 0] }, () => { rim.use(ALU).lathe([[0.0062, -0.001], [0.0078, -0.001], [0.008, 0.004]], 14); rim.use(m).lathe([[0.001, -0.0055], [0.0052, -0.005], [0.0062, 0.001]], 14); });
-  rim.both((k) => {
+  // Los guantes van aparte del aro: cuando gira mucho, sueltan y vuelven a agarrar (helm.ts).
+  const hand = (k: 1 | -1, open: boolean): MeshData => {
+    const one = new Shape();
     // Guantes cerrados sobre el aro. Cada dedo son tres huesos con su coyuntura; el pulgar monta sobre el rayo.
-    const bone = (pts: V3[], r: number[]): void => { for (let i = 1; i < pts.length; i++) { rim.tube(pts[i - 1]!, pts[i]!, r[i - 1]!, r[i]!, 10); rim.with({ t: pts[i]! }, () => rim.blob(r[i]! * 1.03, 6, 10)); } };
-    rim.use(GLOVE).with({ t: [k * (R + 0.02), -0.004, -0.016], r: [0, k * 0.35, k * 0.1] }, () => rim.with({ s: [0.52, 1.0, 0.74] }, () => rim.blob(0.05, 10, 14)));
+    const bone = (pts: V3[], r: number[]): void => { for (let i = 1; i < pts.length; i++) { one.tube(pts[i - 1]!, pts[i]!, r[i - 1]!, r[i]!, 10); one.with({ t: pts[i]! }, () => one.blob(r[i]! * 1.03, 6, 10)); } };
+    one.use(GLOVE).with({ t: [k * (R + 0.02), -0.004, -0.016], r: [0, k * 0.35, k * 0.1] }, () => one.with({ s: [0.52, 1.0, 0.74] }, () => one.blob(0.05, 10, 14)));
     for (let i = 0; i < 4; i++) {
       const y = 0.037 - i * 0.0205, long = [0.96, 1.05, 1, 0.86][i]!, r = [0.0102, 0.0106, 0.0102, 0.0092][i]!, o = R + 0.0005;
-      bone([[k * (o + 0.027), y * 0.92 - 0.002, -0.012], [k * (o + 0.0265 * long), y, 0.011], [k * (o + 0.004), y + 0.001, 0.0285 * long], [k * (o - 0.0185 * long), y + 0.002, 0.017]], [r * 1.12, r * 1.08, r, r * 0.86]);
-      rim.use({ ...c.trim, layer: 'liso' }).with({ t: [k * (o + 0.0355), y * 0.94, -0.004], r: [0, 0, 0] }, () => rim.box(0.004, 0.0125, 0.017, 0, 0, 0, [0.7, 0.8])); rim.use(GLOVE);
+      bone([[k * (o + 0.027), y * 0.92 - 0.002, -0.012], [k * (o + 0.0265 * long), y, 0.011], ...(open ? [[k * (o + 0.012), y * 1.12, 0.036 * long], [k * (o - 0.009), y * 1.2, 0.05 * long]] as V3[] : [[k * (o + 0.004), y + 0.001, 0.0285 * long], [k * (o - 0.0185 * long), y + 0.002, 0.017]] as V3[])], [r * 1.12, r * 1.08, r, r * 0.86]);
+      one.use({ ...c.trim, layer: 'liso' }).with({ t: [k * (o + 0.0355), y * 0.94, -0.004], r: [0, 0, 0] }, () => one.box(0.004, 0.0125, 0.017, 0, 0, 0, [0.7, 0.8])); one.use(GLOVE);
     }
-    bone([[k * (R + 0.012), 0.004, -0.032], [k * (R + 0.004), 0.034, -0.03], [k * (R - 0.012), 0.056, -0.022], [k * (R - 0.024), 0.07, -0.012]], [0.0165, 0.0135, 0.0118, 0.0095]);
+    bone([[k * (R + 0.012), 0.004, -0.032], [k * (R + 0.004), 0.034, -0.03], ...(open ? [[k * (R - 0.006), 0.06, -0.034], [k * (R - 0.012), 0.08, -0.036]] as V3[] : [[k * (R - 0.012), 0.056, -0.022], [k * (R - 0.024), 0.07, -0.012]] as V3[])], [0.0165, 0.0135, 0.0118, 0.0095]);
     // Muñeca y puño del guante, con su velcro.
-    rim.use(GLOVE).tube([k * (R + 0.019), -0.018, -0.024], [k * (R + 0.026), -0.045, -0.055], 0.029, 0.032, 16);
-    rim.use(c.trim).tube([k * (R + 0.023), -0.034, -0.043], [k * (R + 0.0265), -0.047, -0.0575], 0.0325, 0.0345, 16);
-  });
+    one.use(GLOVE).tube([k * (R + 0.019), -0.018, -0.024], [k * (R + 0.026), -0.045, -0.055], 0.029, 0.032, 16);
+    one.use(c.trim).tube([k * (R + 0.023), -0.034, -0.043], [k * (R + 0.0265), -0.047, -0.0575], 0.0325, 0.0345, 16);
+    return one.done(50);
+  };
   const needle = new Shape();
   needle.use(lit([1, 0.16, 0.03], 0.16)).box(0.0034, DIAL * 0.86, 0.002, 0, DIAL * 0.34, -0.01, [0.5, 1]);
   needle.use(PLASTIC).with({ r: [Math.PI / 2, 0, 0] }, () => needle.lathe([[0.001, -0.013], [0.007, -0.012], [0.008, 0]], 10));
@@ -326,7 +331,7 @@ export function cockpit(id: string): Cockpit {
   const up = (p: V3): V3 => [p[0], p[1] + drop, p[2]];
   const sweep = Math.min(c.wide * 0.82, Math.hypot(c.roof - c.belt, c.front - c.frontTop) * 0.92);
   const box = new Float32Array([c.back, c.front, c.rearTop, c.frontTop, c.roof + drop, c.belt + drop, c.bare ? 0 : c.wide, c.top, ex, gy + drop, gz - 0.03, 1]);
-  return { box, wipe: c.bare ? undefined : [0.62 * c.wide, -0.12 * c.wide, sweep, sweep], mesh: s.done(40), wheel: rim.done(50), needle: needle.done(), arm: arm.done(60), eye: up(c.eye), hub: up([ex, ey - 0.25, ez + 0.47]), dials: [up([ex + 0.069, gy, gz]), up([ex - 0.069, gy, gz])], glass: { p: up(back(0, 0, 0.005)), u: gu, v: gv, n: gn }, rear: up(spec.id === 'toro' ? [0, c.roof, -spec.size[2] / 2 - 0.25] : [0, gp[1] - 0.01, gp[2] - 0.04]) };
+  return { box, wipe: c.bare ? undefined : [0.62 * c.wide, -0.12 * c.wide, sweep, sweep], mesh: s.done(40), wheel: rim.done(50), hands: [[hand(1, false), hand(1, true)], [hand(-1, false), hand(-1, true)]], needle: needle.done(), arm: arm.done(60), eye: up(c.eye), hub: up([ex, ey - 0.25, ez + 0.47]), dials: [up([ex + 0.069, gy, gz]), up([ex - 0.069, gy, gz])], glass: { p: up(back(0, 0, 0.005)), u: gu, v: gv, n: gn }, rear: up(spec.id === 'toro' ? [0, c.roof, -spec.size[2] / 2 - 0.25] : [0, gp[1] - 0.01, gp[2] - 0.04]) };
 }
 /** Hueco de la cabina: la lata de arriba se quita para que quepa quien maneja. */
 export function hollow(id: string): { back: number; front: number; belt: number; wide: number } {

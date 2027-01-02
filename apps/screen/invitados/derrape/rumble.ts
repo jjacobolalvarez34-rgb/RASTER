@@ -10,7 +10,7 @@ import type { Surface } from '../../../../packages/games/derrape/maps.ts';
 /** Los dos motores del control (grave y fino) y los de los gatillos, de 0 a 1. */
 export interface Feel { strong: number; weak: number; left: number; right: number }
 /** Qué tanto raspa cada piso. */
-const ROUGH: Record<Surface, number> = { asfalto: 0.02, metal: 0.12, roca: 0.42, grava: 0.5, sal: 0.14, arena: 0.24, barro: 0.32, pasto: 0.28, nieve: 0.14, hielo: 0.05, agua: 0.45 };
+export const ROUGH: Record<Surface, number> = { asfalto: 0.02, metal: 0.12, roca: 0.42, grava: 0.5, sal: 0.14, arena: 0.24, barro: 0.32, pasto: 0.28, nieve: 0.14, hielo: 0.05, agua: 0.45 };
 /** Nada, suave y fuerte. */
 export const FORCE = [0, 0.5, 1] as const;
 

@@ -23,6 +23,7 @@ import { bendModel, gateModel, hitoModel, kmModel, warnModel } from './signs.ts'
 import { DESIGNS } from './car-designs.ts';
 import { airOf, burnt, flare, haze, HEADS } from './lamps.ts';
 import { cracks, CRACKS, windshield } from './glass.ts';
+import { Helm } from './helm.ts';
 import { GLASS, cockpit, needleAt, RAKE, type Cockpit } from './cockpit.ts';
 import { mat, mul, upload, type GL, type Mat, type Mesh, type V3, type MeshData } from './gl.ts';
 import { skin, type Skin } from './livery.ts';
@@ -40,7 +41,7 @@ import { platesModel } from './plates.ts';
 
 interface Rig { spec: ReturnType<typeof carById>; model: CarModel; body: Mesh; wheel: Mesh; skin: Skin; inside?: Inside }
 /** Lo de adentro de un carro, armado la primera vez que se mira. */
-interface Inside { at: Cockpit; body: Mesh; mesh: Mesh; wheel: Mesh; needle: Mesh; arm: Mesh }
+interface Inside { at: Cockpit; body: Mesh; mesh: Mesh; wheel: Mesh; hands: Mesh[][]; needle: Mesh; arm: Mesh }
 export type View = 'cerca' | 'lejos' | 'capo' | 'cabina';
 export const VIEWS: readonly View[] = ['cerca', 'lejos', 'capo', 'cabina'];
 export interface Ghost { t: Float32Array; n: number; car: string }
@@ -180,28 +181,37 @@ export class Stage {
     const r = this.rig(id, on);
     if (!r.inside) {
       const at = cockpit(id), g = this.gl;
-      r.inside = { at, body: upload(g, openBody(id, on?.wing)), mesh: upload(g, at.mesh), wheel: upload(g, at.wheel), needle: upload(g, at.needle), arm: upload(g, at.arm) };
+      r.inside = { at, body: upload(g, openBody(id, on?.wing)), mesh: upload(g, at.mesh), wheel: upload(g, at.wheel), hands: at.hands.map((h) => h.map((q) => upload(g, q))), needle: upload(g, at.needle), arm: upload(g, at.arm) };
     }
     return r.inside;
   }
   /** Tablero, agujas, volante y brazos del carro propio. */
-  private cabin(out: Thing[], c: Car, m: Mat, paint: number): void {
+  private cabin(out: Thing[], c: Car, m: Mat, paint: number, dt: number): void {
     const k = this.inside(c.spec.id, c.spec), [p1, p2] = PAINTS[paint % PAINTS.length]!, base = { paint: p1, paint2: p2, indoor: true, room: { car: m, box: k.at.box } };
     const put = (mesh: Mesh, local: Mat, shadow = true): void => { out.push({ mesh, m: mul(m, local), ...base, shadow }); };
     put(k.mesh, mat());
     const cos = Math.cos(RAKE), sin = Math.sin(RAKE), tilt = (p: V3, a: number): Mat => { const x = Math.cos(a), y = Math.sin(a); return frame([x, -y * cos, -y * sin], [y, x * cos, x * sin], [0, -sin, cos], p); };
-    const turn = clamp(c.steer / c.spec.steer, -1, 1) * 1.9, hub = k.at.hub;
-    put(k.wheel, tilt(hub, turn));
+    const hub = k.at.hub, helm = this.helm;
+    if (this.fresh || this.held !== c) { helm.reset(c); this.held = c; } else helm.step(c, dt);
+    put(k.wheel, tilt(hub, helm.angle));
     put(k.needle, tilt(k.at.dials[0], needleAt(c.rpm / 8000)), false);
     put(k.needle, tilt(k.at.dials[1], needleAt((c.speed * 3.6) / 280)), false);
-    // Los brazos salen del cuerpo, que queda quieto, y llegan a la muñeca, que gira con el volante.
-    for (const side of [1, -1]) {
-      const g = tilt(hub, turn), l: V3 = [side * 0.199, -0.047, -0.058], at = (q: number): number => g[q]! * l[0] + g[q + 4]! * l[1] + g[q + 8]! * l[2] + g[q + 12]!;
-      const a: V3 = [at(0), at(1), at(2)], b: V3 = [k.at.eye[0] + side * 0.27, k.at.eye[1] - 0.47, k.at.eye[2] + 0.1], d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = Math.hypot(d[0], d[2]) || 1, len = Math.hypot(...d);
+    // Las manos van en el aro o, al cambiar de agarre, un poco hacia afuera. Los brazos salen del cuerpo, que queda quieto, y llegan a la muñeca.
+    helm.hands.forEach((h, i) => {
+      const side = h.side, g = tilt(hub, h.at), to = (q: number, l: V3): number => g[q]! * l[0] + g[q + 4]! * l[1] + g[q + 8]! * l[2] + g[q + 12]!;
+      const off: V3 = [side * 0.018 * h.lift, 0, -0.042 * h.lift], wrist: V3 = [side * 0.199 + off[0], -0.047, -0.058 + off[2]];
+      const a: V3 = [to(0, wrist), to(1, wrist), to(2, wrist)];
+      for (let q = 0; q < 3; q++) g[q + 12] = to(q, off);
+      put(k.hands[i]![h.lift > 0.3 ? 1 : 0]!, g);
+      // La manga no se estira: si la mano llega lejos, el codo la sigue.
+      const b: V3 = [k.at.eye[0] + side * (0.27 + 0.08 * clamp(-side * h.at, 0, 1)), k.at.eye[1] - 0.47, k.at.eye[2] + 0.1], rest = Math.hypot(hub[0] + side * 0.199 - b[0], hub[1] - 0.065 - b[1], hub[2] - 0.038 - b[2]), e: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], fit = clamp(rest / Math.hypot(...e), 0.85, 1.1), d: V3 = [e[0] * fit, e[1] * fit, e[2] * fit], n = Math.hypot(d[0], d[2]) || 1, len = Math.hypot(...d);
       const x: V3 = [d[2] / n, 0, -d[0] / n], y: V3 = [(d[1] * x[2] - d[2] * x[1]) / len, (d[2] * x[0] - d[0] * x[2]) / len, (d[0] * x[1] - d[1] * x[0]) / len];
       put(k.arm, frame(x, y, d, a));
-    }
+    });
   }
+  private readonly helm = new Helm();
+  /** El carro que se venía manejando: si cambia, el volante empieza derecho. */
+  private held: Car | null = null;
   /** Círculo a rayas pegado al terreno: hasta dónde llega el taller, o dónde se marca el hito que sigue. */
   private ring(t: Track, n: number, kind: 'taller' | 'hito'): Mesh {
     const key = `${kind}${n}`;
@@ -539,7 +549,7 @@ export class Stage {
       const lift = a.fix * a.fix * (3 - 2 * a.fix), work = n ? 0 : a.sos ? a.aid / AID.secs : (r.trek?.stop ?? 0) / REPAIR;
       if (!a.out) seen.push({ a, n, m, far });
       if (lift > 0) { m[13]! += lift * (0.5 + a.car.spec.wheel * 0.6); if (dt > 0) this.workshop(a, m, n ? (time * 0.1 + n * 0.3) % 1 : work, dt, lights); }
-      if (cab && !n) this.cabin(things, a.car, m, a.paint);
+      if (cab && !n) this.cabin(things, a.car, m, a.paint, dt);
       this.carThings(things, a.car.spec.id, m, { spec: a.car.spec, tag: far < 45 ? a : undefined, open: cab && !n, paint: a.paint, dents: work > 0 ? a.dents.map((v, i) => (i % 4 === 3 ? v * (1 - work) : v)) : a.dents, wheels: car.wheels, lift, work: lift > 0.5 ? work : 0, steer: a.car.steer, dirt: clamp(0.12 + (a.car.s / r.finishS) * 0.75, 0, 0.85) * (mood.wet > 0.9 ? 0.45 : 1), brake: a.out || a.sos ? 0.02 : a.input.brake > 0.1 || a.input.hand ? 1.6 + this.dusk * 0.6 : 0.3 + this.dusk * 0.35, front: a.out || a.sos ? 0.03 : 0.5 + this.dusk * 0.9, hurt: a.out ? 1 : (1 - a.health / 100) * 0.9 * (1 - work) });
       if (dt > 0 && far < 110 && !job?.towed) this.trails(a, n, dt, far, lights);
       if (n < MAX_CREW) this.shadow(n, car, t);

@@ -9512,3 +9512,22 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Qué sigue:** que el dueño haga "Probar URL publicada" con la portada en Search Console. Si pasa, esperar unos días y mirar otra vez; si falla, el motivo que salga ahí dice qué arreglar.
 
 **Después, el mismo día:** "Probar URL publicada" dio bien: la portada está disponible para Google. Al pedir la indexación salió "Cuota superada", así que queda para el 2 de enero.
+
+## 2027-01-01 — Paso 302: DAKART, el manubrio de la cabina con peso y manos que sueltan
+
+**Pedido:** que el movimiento del manubrio se vea realista. Hubo una pausa a mitad y se siguió el mismo día.
+
+**Qué se hizo** (`helm.ts`, nuevo; `stage.ts` y `cockpit.ts` lo usan):
+- El aro gira hasta 195 grados por lado; antes, 109.
+- Pesa: llega con un poco de demora, se devuelve solo y se pasa un poquito. Antes copiaba las llantas al instante.
+- Tiembla según el piso, y si una sola llanta pisa una piedra, jala hacia ese lado. En el aire no tiembla.
+- Las manos van aparte del aro. Si gira mucho, sueltan, abren los dedos y vuelven a agarrar, siempre con la otra puesta. Cada una se queda en su lado.
+- **El manejo no cambia:** es solo imagen.
+
+**Lo que no funcionó:** primero las manos pasaban por encima del aro, y el brazo tapaba los relojes. Los golpes del terreno también quedaron fuertes al principio; se bajaron un tercio.
+
+**Cómo se probó:** cinco pruebas nuevas (peso, regreso, manos, terreno, pausa y cuadros por segundo), las demás de la pantalla de DAKART, tipos y estilo. En el juego, con los efectos reducidos encendidos: capturas girando a tope y volviendo en el Colibrí, y a medio giro en el Mamut y el Toro; y con el piloto automático, una etapa en la duna y otra en la selva. Las 130 pruebas de la pantalla pasan; todas juntas, dos se pasaron del minuto porque el PC iba cargado, y por partes pasaron. No lo ha manejado una persona.
+
+**Se sabe y queda así:** el paquete `dakart-1.1.0.zip` de `dist/para-subir` se armó antes y no trae este cambio. En la web sí sale.
+
+**Qué sigue:** que el dueño lo maneje. De la cabina faltan la trabada al caer de muy alto, las llantas y el lag.

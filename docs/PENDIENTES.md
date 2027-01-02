@@ -91,9 +91,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     1. [hecho, Paso 280] Grabar un gameplay en distintas cámaras, quizá una largada: que quien maneja mire a los lados y arranque. Aclaró después: del rally a campo abierto, no de las carreras, y buscando caminos propios en vez de seguir el marcado.
     2. Que Chucho diga "¡Tres! ¡Dos! ¡Uno! ¡Ya!", con los créditos que quedan de ElevenLabs. Autorizó gastarlos en esto. Falta el audio: el conector de ElevenLabs no está en la sesión. El texto para pedirlo está en `docs/juegos/DAKART-VOCES.md`. Cuando llegue, va en la cuenta del juego y encima del video.
     3. [hecho, Paso 280; falta que él lo oiga] El motor quedó más suave que antes y el pito del turbo suena durísimo.
-  - [ ] **DAKART en cabina (2026-12-31): el dueño terminó la primera etapa del rally solo con esa cámara.** Anotado; no se ha tocado nada.
+  - [ ] **DAKART en cabina (2026-12-31): el dueño terminó la primera etapa del rally solo con esa cámara.** Hecho el manubrio; faltan los puntos 1, 3 y 4.
     1. **A veces se traba al caer desde muy alto.** Falta la causa: puede ser el golpe contra el suelo, el polvo y los pedazos que salen, o el cálculo de la caída. Medir una caída antes de cambiar algo.
-    2. **El movimiento del manubrio no se ve realista.** Visto en el código: gira como mucho 109 grados a cada lado y copia tal cual la dirección de las llantas. Uno de verdad da más vuelta, vuelve solo y tiembla con el terreno.
+    2. [hecho, Paso 302; falta que él lo maneje] **El movimiento del manubrio no se ve realista.** Visto en el código: gira como mucho 109 grados a cada lado y copia tal cual la dirección de las llantas. Uno de verdad da más vuelta, vuelve solo y tiembla con el terreno.
     3. **Quizá también el movimiento de las llantas.** Revisar giro, dirección y suspensión.
     4. **A veces se laguea. Preguntó si en primera persona se puede cargar solo lo que se ve.** Se puede, y en buena parte ya se hace: carros, camino y objetos fuera de la vista no se dibujan. **El dueño dice que la pantallita de la transmisión no es la causa.** Sigue: medir una etapa en cabina y ver en qué se va el tiempo (sombras, reflejos, polvo, suelo, cálculo).
     5. [se deja así] En su foto casi no se ve la vía: dice que así se ve desde un carro de verdad. No es falla.
